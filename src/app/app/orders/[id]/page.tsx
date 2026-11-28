@@ -2475,9 +2475,10 @@ export default async function OrderPage({
 
       <RevealHashTarget />
       {/* Até "Marcos do pedido" (dono, 27/11/2026): resumo, itens e marcos
-          à esquerda; "Venda ao cliente" e "Pagamento do cliente" recolhidos
-          na lateral direita, um acima do outro, sem fixar na rolagem. Em
-          tela estreita, os dois quadros recolhidos vêm no alto. */}
+          à esquerda; "Venda ao cliente" e "Pagamento do cliente" na lateral
+          direita, um acima do outro, sem fixar na rolagem, abertos e
+          recolhíveis (dono, 28/11/2026; a venda com até 3 produtos à vista).
+          Em tela estreita, os dois quadros vêm no alto. */}
       <div
         className={
           asideVisible
@@ -2878,11 +2879,7 @@ export default async function OrderPage({
               Vê quem vê valores na Wellmix (ou grava) e o cliente do pedido;
               grava quem tem "Gravar a venda ao cliente". */}
           {showSale ? (
-            <AsideFold
-              id="order-sale"
-              title={t("orderSale.title")}
-              open={saleNotice === "saved"}
-            >
+            <AsideFold id="order-sale" title={t("orderSale.title")} open>
               <OrderSaleContent
                 order={order}
                 items={items}

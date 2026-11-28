@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { recordOrderSaleAction } from "@/app/app/actions/order-sale";
 import { CURRENCIES } from "@/lib/currencies";
 import { formatAmount } from "@/lib/workflow/money";
 import { MoneyInput } from "./money-input";
 import { SubmitButton } from "./submit-button";
 import { Select, cx } from "./ui";
+import { useVisibleRows } from "./visible-rows";
 
 /** Um produto do pedido no card "Venda ao cliente". */
 export interface OrderSaleLine {
@@ -36,6 +37,8 @@ export interface OrderSaleLabels {
   priceOf: string;
   /** Nome de cada moeda (BRL → "Real (BRL)"…). */
   currencyNames: Record<string, string>;
+  /** "Mais {n} produtos: role a lista." (lista com rolagem). */
+  more?: string;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -56,6 +59,7 @@ export function OrderSaleForm({
   editable,
   locale,
   labels,
+  visibleRows,
 }: {
   orderId: string;
   lines: OrderSaleLine[];
@@ -64,8 +68,16 @@ export function OrderSaleForm({
   editable: boolean;
   locale: string;
   labels: OrderSaleLabels;
+  /**
+   * Lateral do pedido (dono, 28/11/2026): no máximo tantos produtos à vista,
+   * os outros pela rolagem; o total fica sempre fora dela.
+   */
+  visibleRows?: number;
 }) {
   const [code, setCode] = useState(currency);
+  const listRef = useRef<HTMLDivElement>(null);
+  const scroll = useVisibleRows(listRef, lines.length, visibleRows);
+  const limited = scroll.limited;
   const [raw, setRaw] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       lines.map((l) => [
@@ -123,7 +135,12 @@ export function OrderSaleForm({
           {labels.colSubtotal}
         </span>
       </div>
-      <div className="divide-y divide-zinc-100">
+      <div
+        ref={listRef}
+        className={cx("divide-y divide-zinc-100", scroll.className)}
+        style={scroll.style}
+        data-order-sale-scroll={limited ? visibleRows : undefined}
+      >
         {lines.map((l, i) => {
           const unit = unitOf(l.itemId);
           const subtotal = subtotals[i];
@@ -196,6 +213,14 @@ export function OrderSaleForm({
           );
         })}
       </div>
+      {limited && labels.more ? (
+        <p
+          className="mt-1.5 text-[11px] text-zinc-500"
+          data-order-sale-more={lines.length - visibleRows!}
+        >
+          {fill(labels.more, { n: String(lines.length - visibleRows!) })}
+        </p>
+      ) : null}
     </div>
   );
 

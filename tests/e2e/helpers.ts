@@ -54,7 +54,7 @@ export async function openOrder(page: Page, url: string) {
 }
 
 /**
- * Quadro recolhido da lateral direita do pedido (dono, 27/11/2026): "Venda
+ * Quadro da lateral direita do pedido (dono, 27/11/2026; abertos desde 28/11): "Venda
  * ao cliente" ou "Pagamento do cliente".
  */
 export async function openOrderFold(

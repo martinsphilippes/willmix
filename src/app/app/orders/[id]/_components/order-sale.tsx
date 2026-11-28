@@ -135,6 +135,12 @@ function CargoSummary({
   );
 }
 
+/**
+ * Produtos à vista na "Venda ao cliente" da lateral do pedido (dono,
+ * 28/11/2026): os outros pela rolagem, e o total sempre fora dela.
+ */
+const SALE_VISIBLE_ROWS = 3;
+
 export async function OrderSaleContent({
   order,
   items,
@@ -221,8 +227,11 @@ export async function OrderSaleContent({
           recordedCurrency={order.sellCurrency ?? null}
           editable={editable}
           locale={t.intl}
+          // Lateral do pedido (dono, 28/11/2026): até 3 produtos à vista.
+          visibleRows={SALE_VISIBLE_ROWS}
           labels={{
             colProduct: t("orderSale.col.product"),
+            more: t("orderSale.more", { n: "{n}" }),
             colSubtotal: t("orderSale.col.subtotal"),
             lineBoxes: t("orderSale.line.boxes", { n: "{n}" }),
             lineCbm: t("orderSale.line.cbm", { n: "{n}" }),
@@ -285,8 +294,11 @@ export async function OrderSaleContent({
           recordedTotal={view.recordedTotal}
           editable={editable}
           locale={t.intl}
+          // Lateral do pedido (dono, 28/11/2026): até 3 produtos à vista.
+          visibleRows={SALE_VISIBLE_ROWS}
           labels={{
             colProduct: t("orderSale.col.product"),
+            more: t("orderSale.more", { n: "{n}" }),
             colQty: t("orderSale.col.qty"),
             colUnit: t("orderSale.col.unit"),
             colSubtotal: t("orderSale.col.subtotal"),
