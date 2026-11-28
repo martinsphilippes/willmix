@@ -15,6 +15,11 @@ import { Badge, StepDot, cx, formatDate, isOverdue } from "./ui";
  * tem tarefa liberada agora já vem aberto, com os campos. Substitui a antiga
  * tabela "Etapas do pedido" na visão da Wellmix (o motor continua nas etapas
  * por baixo até as fases 4 e 5).
+ *
+ * Cada bloco recolhe e abre pelo título (dono, 28/11/2026). Começa aberto só
+ * o bloco em andamento (com um marco em andamento) e o que tem um marco já
+ * aberto (tarefa do login liberada agora, ?stage=): a tarefa não fica
+ * escondida. Recolhido, o título diz quantos marcos estão concluídos.
  */
 
 const TONE = {
@@ -50,18 +55,56 @@ export function OrderMilestoneTimeline({
 }) {
   const blocks = [...new Set(items.map((i) => i.view.block))];
   return (
-    <div className="space-y-4" data-order-milestones>
-      {blocks.map((block) => (
-        <div key={block} data-milestone-block={block}>
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-            {t(blockLabelKey(block))}
-          </h3>
-          {/* Sem <ol>/<li>: os itens do pedido dentro do marco são <li> (os
-              testes e a tela acham a linha do item pelo <li> mais próximo). */}
-          <div role="list" className="space-y-1.5">
-            {items
-              .filter((i) => i.view.block === block)
-              .map((item) => (
+    <div className="space-y-3" data-order-milestones>
+      {blocks.map((block) => {
+        const mine = items.filter((i) => i.view.block === block);
+        const active = mine.some((i) => i.view.state === "active");
+        const open = active || mine.some((i) => i.expanded);
+        const counted = mine.filter((i) => i.view.state !== "na");
+        const done = counted.filter((i) => i.view.state === "done").length;
+        return (
+          <details
+            key={block}
+            open={open}
+            className="group/block"
+            data-milestone-block={block}
+            data-milestone-block-active={active ? "" : undefined}
+          >
+            <summary
+              className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 group-open/block:mb-1.5 [&::-webkit-details-marker]:hidden"
+              data-milestone-block-toggle={block}
+            >
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                {t(blockLabelKey(block))}
+              </h3>
+              <span className="flex items-center gap-2 text-xs text-zinc-500">
+                <span
+                  className="tabular-nums"
+                  data-milestone-block-count={`${done}/${counted.length}`}
+                >
+                  {t("milestone.block.progress", {
+                    done,
+                    total: counted.length,
+                  })}
+                </span>
+                <svg
+                  aria-hidden
+                  viewBox="0 0 20 20"
+                  className="h-4 w-4 shrink-0 transition-transform group-open/block:rotate-180"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 8l5 5 5-5" />
+                </svg>
+              </span>
+            </summary>
+            {/* Sem <ol>/<li>: os itens do pedido dentro do marco são <li> (os
+                testes e a tela acham a linha do item pelo <li> mais próximo). */}
+            <div role="list" className="space-y-1.5">
+              {mine.map((item) => (
                 <MilestoneRow
                   key={item.view.key}
                   item={item}
@@ -69,9 +112,10 @@ export function OrderMilestoneTimeline({
                   t={t}
                 />
               ))}
-          </div>
-        </div>
-      ))}
+            </div>
+          </details>
+        );
+      })}
     </div>
   );
 }

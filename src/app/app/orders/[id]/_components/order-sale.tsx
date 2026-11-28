@@ -327,7 +327,7 @@ export async function OrderSaleContent({
   }
 
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-4">
+    <div className="rounded-2xl bg-white p-4">
       {saved ? (
         <div className="mb-3">
           <Alert tone="success">{t("orderSale.saved")}</Alert>

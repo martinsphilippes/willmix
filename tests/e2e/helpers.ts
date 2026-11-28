@@ -36,8 +36,8 @@ export async function login(page: Page, email: string) {
 /**
  * Tela do pedido até "Marcos do pedido" (dono, 27/11/2026): o restante
  * (documentos, produção, recebimento, financeiro, embarque...) abre com um
- * clique em "Ver o restante do pedido". Aberto, fica aberto neste pedido até
- * o próximo login (cookie `orderRest`).
+ * clique em "Ver o restante do pedido" e volta recolhido a cada visita (dono,
+ * 28/11/2026), também na volta de uma ação sem âncora.
  */
 export async function showOrderRest(page: Page) {
   const rest = page.locator("[data-order-rest]");
