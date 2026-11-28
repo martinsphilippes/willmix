@@ -318,7 +318,7 @@ Nenhuma. **E24–E27** (decisão do dono, 14/11/2026) entraram como passos do ma
 
 - Regra pura: `src/lib/milestones.ts` (`MILESTONES`, `orderMilestones`). Os marcos juntam os passos do menu (`src/lib/flow.ts`), então cada item do pedido e cada passo do embarque já cai no marco certo.
 - Subtarefas de um pedido: `src/lib/services/milestones.ts` (`orderSubtasks`, `milestonesOf`).
-- Tela: linha do tempo "Marcos do pedido" no detalhe do pedido (Wellmix), `src/components/order-milestone-timeline.tsx`; o detalhe de cada marco é montado em `src/app/app/orders/[id]/page.tsx` (mesmos `RequirementRow` e Server Actions de antes). A janela de parceiros usa `src/components/quick-dialog.tsx`.
+- Tela: linha do tempo "Marcos do pedido" no detalhe do pedido (Wellmix), `src/components/order-milestone-timeline.tsx`; o detalhe de cada marco é montado em `src/app/app/orders/[id]/page.tsx` (mesmos `RequirementRow` e Server Actions de antes). A janela de parceiros usa `src/components/quick-dialog.tsx`. Desde 28/11/2026 (dono), cada bloco (Pedido, Produção, Entrega) recolhe e abre pelo título, para todos os logins; começa aberto só o bloco com um marco em andamento e o que tem um marco já aberto (tarefa do login liberada agora ou `?stage=`), e o título recolhido diz quantos marcos estão concluídos (`data-milestone-block`, `data-milestone-block-count`).
 - Textos: `src/i18n/modules/milestones.ts`.
 - Testes: `tests/unit/milestones.test.ts` e `tests/unit/milestones-order.test.ts`; fase 4a também em `tests/unit/order-summary.test.ts` (`facts.m`), `tests/unit/tasks-order.test.ts` (grupos por marco) e `tests/unit/orders-filter.test.ts` (filtro de marco).
 
