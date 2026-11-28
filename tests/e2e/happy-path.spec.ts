@@ -435,11 +435,14 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   // docs/ORDER_SALE.md): o administrador grava o preço de cada produto no
   // detalhe do pedido; o total do pedido é a soma.
   await openOrder(page, orderUrl);
-  // Na lateral direita, recolhida (dono, 27/11/2026): um clique abre.
+  // Na lateral direita, aberta por padrão (dono, 28/11/2026) e recolhível.
   const saleCard = page.locator('[data-order-section="order-sale"]');
-  await expect(saleCard).not.toHaveAttribute("open", "");
+  await expect(saleCard).toHaveAttribute("open", "");
+  await saleCard.locator('[data-order-aside-toggle="order-sale"]').click();
   await expect(saleCard.locator('[data-order-sale-form="edit"]')).toBeHidden();
   await openOrderFold(page, "order-sale");
+  // Um produto só: sem a rolagem dos 3 à vista.
+  await expect(saleCard.locator("[data-order-sale-scroll]")).toHaveCount(0);
   await expect(saleCard.locator('[data-order-sale-form="edit"]')).toBeVisible();
   // Caixas, cubagem e containers no topo do card (dono, 24/11/2026). Sem o
   // Sankhya ligado (modo memória), o preço continua digitado.
@@ -515,10 +518,12 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     '[data-order-section="customer-payment"]',
   );
   await expect(customerPayment).toBeVisible();
-  // Abaixo da venda, na lateral direita, recolhido (dono, 27/11/2026).
+  // Abaixo da venda, na lateral direita, aberto por padrão (dono,
+  // 28/11/2026).
   await expect(
     page.locator("[data-order-aside] [data-order-aside-fold]"),
   ).toHaveCount(2);
+  await expect(customerPayment).toHaveAttribute("open", "");
   await openOrderFold(page, "customer-payment");
   const choosePlan = customerPayment.locator("[data-customer-payment-choose]");
   await choosePlan

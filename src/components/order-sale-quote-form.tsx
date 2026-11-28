@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { recordOrderSaleFormatAction } from "@/app/app/actions/order-sale";
 import {
   quotePrice,
@@ -11,6 +11,7 @@ import type { SaleFormat } from "@/lib/order-terms";
 import { formatAmount } from "@/lib/workflow/money";
 import { SubmitButton } from "./submit-button";
 import { cx } from "./ui";
+import { useVisibleRows } from "./visible-rows";
 
 /** Um produto do pedido no card "Venda ao cliente" com os preços da cotação. */
 export interface QuoteSaleLine {
@@ -56,6 +57,8 @@ export interface QuoteSaleLabels {
   reasonNoProduct: string;
   reasonNoPrice: string;
   reasonFailed: string;
+  /** "Mais {n} produtos: role a lista." (lista com rolagem). */
+  more?: string;
 }
 
 type Slot = ItemSalePrices | "loading" | "failed";
@@ -84,6 +87,7 @@ export function OrderSaleQuoteForm({
   editable,
   locale,
   labels,
+  visibleRows,
 }: {
   orderId: string;
   lines: QuoteSaleLine[];
@@ -95,8 +99,15 @@ export function OrderSaleQuoteForm({
   editable: boolean;
   locale: string;
   labels: QuoteSaleLabels;
+  /**
+   * Lateral do pedido (dono, 28/11/2026): no máximo tantos produtos à vista,
+   * os outros pela rolagem; o total fica sempre fora dela.
+   */
+  visibleRows?: number;
 }) {
   const [format, setFormat] = useState<SaleFormat | null>(initialFormat);
+  const listRef = useRef<HTMLUListElement>(null);
+  const scroll = useVisibleRows(listRef, lines.length, visibleRows);
   const [slots, setSlots] = useState<Record<string, Slot>>(() =>
     Object.fromEntries(lines.map((l) => [l.itemId, l.initial ?? "loading"])),
   );
@@ -220,7 +231,12 @@ export function OrderSaleQuoteForm({
             : labels.colSubtotal}
         </span>
       </div>
-      <ul className="divide-y divide-zinc-100">
+      <ul
+        ref={listRef}
+        className={cx("divide-y divide-zinc-100", scroll.className)}
+        style={scroll.style}
+        data-order-sale-scroll={scroll.limited ? visibleRows : undefined}
+      >
         {lines.map((l, i) => {
           const slot = slots[l.itemId] ?? "loading";
           const problems =
@@ -286,6 +302,14 @@ export function OrderSaleQuoteForm({
           );
         })}
       </ul>
+      {scroll.limited && labels.more ? (
+        <p
+          className="mt-1.5 text-[11px] text-zinc-500"
+          data-order-sale-more={lines.length - visibleRows!}
+        >
+          {fill(labels.more, { n: String(lines.length - visibleRows!) })}
+        </p>
+      ) : null}
     </div>
   );
 

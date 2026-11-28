@@ -38,8 +38,8 @@ export async function CustomerPaymentGate({
   /** Título da seção (a mesma moldura das outras seções do pedido). */
   title: string;
   /**
-   * Na lateral direita do pedido, recolhido (dono, 27/11/2026): abre na volta
-   * de uma ação dele (?payment=, ?charges=, ?charge=) ou pela âncora.
+   * Na lateral direita do pedido, num quadro que começa aberto e se recolhe
+   * com um clique (dono, 27 e 28/11/2026).
    */
   folded?: boolean;
   /** Volta de uma ação (?payment=, ?charges=, ?charge=). */
@@ -538,12 +538,8 @@ export async function CustomerPaymentGate({
       </div>
   );
   if (folded) {
-    const returned =
-      !!notice.payment ||
-      notice.charges !== undefined ||
-      !!notice.charge;
     return (
-      <AsideFold id="customer-payment" title={title} open={returned}>
+      <AsideFold id="customer-payment" title={title} open>
         {body}
       </AsideFold>
     );

@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 
 /*
- * Quadro recolhido da lateral direita do pedido (dono, 27/11/2026): "Venda
+ * Quadro recolhível da lateral direita do pedido (dono, 27/11/2026): "Venda
  * ao cliente" e "Pagamento do cliente", um acima do outro, sem fixar na
- * rolagem. Fechado, é uma linha com o título; aberto, mostra o mesmo de
- * antes. Abre sozinho na volta de uma ação dele e pela âncora
- * (`RevealHashTarget`).
+ * rolagem. Começam abertos (dono, 28/11/2026); fechado, é uma linha com o
+ * título. A âncora abre o que estiver fechado (`RevealHashTarget`).
  */
 export function AsideFold({
   id,
