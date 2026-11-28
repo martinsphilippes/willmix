@@ -2758,7 +2758,7 @@ export default async function OrderPage({
           no lugar da tabela "Etapas do pedido". Os campos ficam só nos
           marcos em que o login tem tarefa liberada agora. */}
       {wellmix ? (
-        <OrderSection id="order-stages" title={t("milestone.title")}>
+        <OrderSection id="order-stages" title={t("milestone.title")} boxed>
           <p
             className="mb-3 text-xs leading-relaxed text-zinc-500"
             data-stage-mine-hint={mineOnly ? "" : undefined}
@@ -2809,7 +2809,7 @@ export default async function OrderPage({
         /* Cliente, fornecedor e parceiros (fase 5c): os marcos em que o
            login atua ou acompanha, no lugar da tabela "Etapas do pedido",
            com os mesmos itens e as mesmas ações. */
-        <OrderSection id="order-stages" title={t("milestone.title")}>
+        <OrderSection id="order-stages" title={t("milestone.title")} boxed>
           <p className="mb-3 text-xs leading-relaxed text-zinc-500">
             {t("milestone.partnerHint")}
           </p>
@@ -4387,7 +4387,8 @@ const MILESTONE_PART_TASKS: Partial<Record<OrderPartKey, MilestoneKey[]>> = {
 /**
  * Parte da tela do pedido em linhas: título na cor da marca (como no pedido em
  * lista) e o conteúdo (tabela) na largura toda. O id é a âncora do índice.
- * `boxed`: num bloco branco (dono, 28/11/2026: Resumo e Itens do pedido);
+ * `boxed`: num bloco branco (dono, 28/11/2026: Resumo, Itens e Marcos do
+ * pedido);
  * `collapsible`: no bloco branco, recolhe e abre pelo título (começa aberto).
  */
 function OrderSection({
