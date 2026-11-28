@@ -24,6 +24,7 @@ export const pt = {
   "milestone.state.waiting": "Aguardando {name}",
   "milestone.state.na": "Não se aplica",
   "milestone.title": "Marcos do pedido",
+  "milestone.block.progress": "{done} de {total} concluídos",
   "milestone.hint":
     'Os 16 marcos do mapa do processo, na ordem. Cada marco junta as subtarefas do pedido e só libera quando os anteriores concluem. Os campos aparecem nos marcos em que há tarefa liberada agora; os outros abrem em "Ver detalhes", só leitura.',
   "milestone.mineHint":
@@ -98,6 +99,7 @@ export const en: Record<keyof typeof pt, string> = {
   "milestone.state.waiting": "Waiting for {name}",
   "milestone.state.na": "Not applicable",
   "milestone.title": "Order milestones",
+  "milestone.block.progress": "{done} of {total} done",
   "milestone.hint":
     'The 16 milestones of the process map, in order. Each groups the order\'s subtasks and opens only when the previous ones are done. Fields appear in the milestones with a task released now; the others open in "See details", read-only.',
   "milestone.mineHint":
@@ -168,6 +170,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "milestone.state.waiting": "等待{name}",
   "milestone.state.na": "不适用",
   "milestone.title": "订单里程碑",
+  "milestone.block.progress": "已完成 {done}/{total}",
   "milestone.hint":
     "流程图中的 16 个里程碑，按顺序排列。每个里程碑汇总订单的子任务，只有前面的完成后才会开放。当前有任务的里程碑显示填写栏；其他里程碑在“查看详情”中只读显示。",
   "milestone.mineHint":

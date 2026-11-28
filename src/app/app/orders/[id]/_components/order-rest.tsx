@@ -1,41 +1,25 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { ORDER_REST_COOKIE } from "@/lib/order-rest";
+import { useEffect, type ReactNode } from "react";
 
 /*
  * Tela do pedido até "Marcos do pedido" (dono, 27/11/2026): o restante fica
- * num quadro recolhido, aberto com um clique. Aberto, o cookie guarda o
- * pedido, e o restante continua aberto quando uma ação dele volta para a
- * tela (src/lib/order-rest.ts).
+ * num quadro recolhido, aberto com um clique, e volta recolhido a cada visita
+ * (dono, 28/11/2026). A âncora de outra tela abre sozinha
+ * (`RevealHashTarget`).
  */
 export function OrderRest({
-  orderId,
-  open,
   label,
   hint,
   children,
 }: {
-  orderId: string;
-  /** Aberto pelo cookie deste pedido. */
-  open: boolean;
   label: string;
   hint: string;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  const remember = () => {
-    const opened = ref.current?.open ?? false;
-    window.document.cookie = opened
-      ? `${ORDER_REST_COOKIE}=${encodeURIComponent(orderId)}; path=/; samesite=lax`
-      : `${ORDER_REST_COOKIE}=; path=/; max-age=0; samesite=lax`;
-  };
   return (
     <details
-      ref={ref}
       id="order-rest"
-      open={open}
-      onToggle={remember}
       className="group/rest mt-6 min-w-0 scroll-mt-24"
       data-order-rest=""
     >

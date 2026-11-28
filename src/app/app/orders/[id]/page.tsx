@@ -77,7 +77,6 @@ import {
 import { ASSIGN_HREF, type MissingAssignment } from "@/lib/assign-href";
 import { DistributeLink } from "@/components/distribute-link";
 import { notFound, redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { getCurrentUser } from "@/lib/auth/session";
 import { sheetSummaryWithoutPrice } from "@/lib/services/purchase-sheet-calc";
 import { requireScreen } from "@/lib/auth/guard";
@@ -87,7 +86,6 @@ import { OrderSaleContent } from "./_components/order-sale";
 import { CustomerPaymentGate } from "./_components/customer-payment";
 import { AsideFold } from "./_components/aside-fold";
 import { OrderRest, RevealHashTarget } from "./_components/order-rest";
-import { ORDER_REST_COOKIE } from "@/lib/order-rest";
 import { customerPaymentVisible } from "@/lib/services/customer-payment";
 import {
   canSeeSellPrice,
@@ -309,9 +307,6 @@ export default async function OrderPage({
     charge: chargeNotice,
     item: itemQuery,
   } = await searchParams;
-  // "Ver o restante do pedido" aberto neste pedido (src/lib/order-rest.ts).
-  const restOpen =
-    (await cookies()).get(ORDER_REST_COOKIE)?.value === id;
   // Grupo aberto no pedido (?stage=CHAVE ou ?stage=all, links antigos).
   const stageParam = typeof stageQuery === "string" ? stageQuery : null;
   // Pedido de compra: papel das tarefas de arte e certificado coerente com
@@ -2491,7 +2486,7 @@ export default async function OrderPage({
       {/* Resumo do pedido numa linha: o que este papel pode ver (vazio = não
           aparece). Para o parceiro, só se sobrar algo útil. */}
       {cargo || !orderInfoItems.length ? null : (
-        <OrderSection id="order-summary" title={t("orderView.summary")}>
+        <OrderSection id="order-summary" title={t("orderView.summary")} boxed>
           <Table>
             <thead>
               <tr>
@@ -2521,7 +2516,11 @@ export default async function OrderPage({
       {/* Itens do pedido: um produto por linha (variação, quantidade e,
           para a Wellmix, foto e preço de compra). */}
       {cargo ? null : (
-        <OrderSection id="order-items" title={t("orderView.items")}>
+        <OrderSection
+          id="order-items"
+          title={t("orderView.items")}
+          collapsible
+        >
           {focusItem ? (
             <div className="mb-3" data-order-item-focus={focusItem.id}>
               <Alert tone="info">
@@ -2917,12 +2916,10 @@ export default async function OrderPage({
       </div>
 
       {/* O que vem abaixo de "Marcos do pedido" fica recolhido (dono,
-          27/11/2026): cada pendência se faz na tela da sua área; um clique
-          mostra tudo, e a âncora de outra tela (#production, #receiving...)
-          abre sozinha. */}
+          27/11/2026) e volta recolhido a cada visita (28/11/2026): cada
+          pendência se faz na tela da sua área; um clique mostra tudo, e a
+          âncora de outra tela (#production, #receiving...) abre sozinha. */}
       <OrderRest
-        orderId={id}
-        open={restOpen}
         label={t("orderView.rest.show")}
         hint={t("orderView.rest.hint")}
       >
@@ -4390,22 +4387,62 @@ const MILESTONE_PART_TASKS: Partial<Record<OrderPartKey, MilestoneKey[]>> = {
 /**
  * Parte da tela do pedido em linhas: título na cor da marca (como no pedido em
  * lista) e o conteúdo (tabela) na largura toda. O id é a âncora do índice.
+ * `boxed`: num bloco branco (dono, 28/11/2026: Resumo e Itens do pedido);
+ * `collapsible`: no bloco branco, recolhe e abre pelo título (começa aberto).
  */
 function OrderSection({
   id,
   title,
   actions,
+  boxed = false,
+  collapsible = false,
   children,
 }: {
   id: string;
   title: ReactNode;
   actions?: ReactNode;
+  boxed?: boolean;
+  collapsible?: boolean;
   children: ReactNode;
 }) {
+  const box =
+    "rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-sm shadow-zinc-900/[0.03] sm:p-4";
+  if (collapsible)
+    return (
+      <details
+        id={id}
+        open
+        className={cx("group/section mt-6 min-w-0 scroll-mt-24", box)}
+        data-order-section={id}
+      >
+        <summary
+          className="-m-1 flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-lg p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 group-open/section:mb-2 [&::-webkit-details-marker]:hidden"
+          data-order-section-toggle={id}
+        >
+          <h2 className="text-base font-semibold text-brand-700">{title}</h2>
+          <span className="flex items-center gap-2">
+            {actions}
+            <svg
+              aria-hidden
+              viewBox="0 0 20 20"
+              className="h-4 w-4 shrink-0 text-zinc-500 transition-transform group-open/section:rotate-180"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 8l5 5 5-5" />
+            </svg>
+          </span>
+        </summary>
+        {children}
+      </details>
+    );
   return (
     <section
       id={id}
-      className="mt-6 min-w-0 scroll-mt-24"
+      className={cx("mt-6 min-w-0 scroll-mt-24", boxed && box)}
       data-order-section={id}
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
