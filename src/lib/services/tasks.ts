@@ -1804,6 +1804,41 @@ export async function pendingTasksFor(
       );
     }
   }
+  // Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): o
+  // fornecedor preenche (ou corrige o devolvido) e a Wellmix valida.
+  if (wellmix || user.role === "supplier") {
+    try {
+      const { inspectionSheetTasks } = await import("./inspection-sheet");
+      const ptText = translator("pt");
+      for (const p of await inspectionSheetTasks(user)) {
+        const values = { n: p.order.number, count: p.count };
+        const title = `inspectionSheet.task.${p.kind}.title` as DictionaryKey;
+        const detail = `inspectionSheet.task.${p.kind}.detail` as DictionaryKey;
+        tasks.push(
+          finish(
+            {
+              kind: "import_step",
+              title: ptText(title, values),
+              detail: ptText(detail, values),
+              text: { title, detail, values },
+              link: `/app/orders/${p.order.id}/inspection-sheet`,
+              stepKey: "inspection_sheet",
+              dueAt: null,
+              requestId: p.order.requestId,
+              orderNumber: p.order.number,
+              customerId: p.order.customerId,
+              ownerUserId: p.order.ownerUserId ?? null,
+            },
+            now,
+          ),
+        );
+      }
+    } catch (error) {
+      const { isSchemaMissing } = await import("@/lib/db/errors");
+      // Tabela nova ainda não publicada: sem estas pendências.
+      if (!isSchemaMissing(error)) throw error;
+    }
+  }
   // Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md):
   // check list e packing list do fornecedor, invoice da trading e BL da
   // marítima (sem marítima designada, da Wellmix).

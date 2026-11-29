@@ -60,6 +60,7 @@ import {
   LANE_KEYS,
   baseKeyOf,
   isAutoGateKey,
+  isInspectionSheetKey,
   isLeadTimeKey,
   isSampleOrderKey,
   itemIdOf,
@@ -471,6 +472,28 @@ export default async function OrderPage({
       "CLOSED",
     ].includes(order.status) &&
     (await import("@/lib/services/shipping-docs")).canView(user, order);
+  /* Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): a Wellmix
+     e o fornecedor do pedido, da Inspeção em diante. */
+  const inspectionSheetVisible =
+    [
+      "INSPECTION",
+      "SHIPPING",
+      "CUSTOMS",
+      "TRANSPORT",
+      "DELIVERED",
+      "CLOSED",
+    ].includes(order.status) &&
+    (await import("@/lib/services/inspection-sheet")).canViewInspectionSheet(
+      user,
+      order,
+    );
+  const inspectionSheetProgress = inspectionSheetVisible
+    ? await (
+        await import("@/lib/services/inspection-sheet")
+      )
+        .inspectionSheetProgress(order.id)
+        .catch(() => null)
+    : null;
   /* Container na origem (pedido de compra, mapa R19 a R26). */
   const originSteps =
     purchaseFlow &&
@@ -2482,437 +2505,455 @@ export default async function OrderPage({
         }
         data-order-layout={asideVisible ? "aside" : "single"}
       >
-      <div className="min-w-0" data-order-main>
-      {/* Resumo do pedido numa linha: o que este papel pode ver (vazio = não
+        <div className="min-w-0" data-order-main>
+          {/* Resumo do pedido numa linha: o que este papel pode ver (vazio = não
           aparece). Para o parceiro, só se sobrar algo útil. */}
-      {cargo || !orderInfoItems.length ? null : (
-        <OrderSection id="order-summary" title={t("orderView.summary")} boxed>
-          <Table>
-            <thead>
-              <tr>
-                {orderInfoItems.map(([label], i) => (
-                  <Th key={i}>{label}</Th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr className={rowClass} data-order-summary>
-                {orderInfoItems.map(([, value], i) => (
-                  <Td key={i} className="whitespace-nowrap">
-                    {value}
-                  </Td>
-                ))}
-              </tr>
-            </tbody>
-          </Table>
-          {wellmix && !isCancelled && order.erpSyncStatus === "pending" ? (
-            <p className="mt-2 text-xs text-amber-700">
-              {t("orders.erp.pending")}
-            </p>
-          ) : null}
-        </OrderSection>
-      )}
+          {cargo || !orderInfoItems.length ? null : (
+            <OrderSection
+              id="order-summary"
+              title={t("orderView.summary")}
+              boxed
+            >
+              <Table>
+                <thead>
+                  <tr>
+                    {orderInfoItems.map(([label], i) => (
+                      <Th key={i}>{label}</Th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className={rowClass} data-order-summary>
+                    {orderInfoItems.map(([, value], i) => (
+                      <Td key={i} className="whitespace-nowrap">
+                        {value}
+                      </Td>
+                    ))}
+                  </tr>
+                </tbody>
+              </Table>
+              {wellmix && !isCancelled && order.erpSyncStatus === "pending" ? (
+                <p className="mt-2 text-xs text-amber-700">
+                  {t("orders.erp.pending")}
+                </p>
+              ) : null}
+            </OrderSection>
+          )}
 
-      {/* Itens do pedido: um produto por linha (variação, quantidade e,
+          {/* Itens do pedido: um produto por linha (variação, quantidade e,
           para a Wellmix, foto e preço de compra). */}
-      {cargo ? null : (
-        <OrderSection
-          id="order-items"
-          title={t("orderView.items")}
-          collapsible
-        >
-          {focusItem ? (
-            <div className="mb-3" data-order-item-focus={focusItem.id}>
-              <Alert tone="info">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span>{t("orderView.focus", { name: focusItem.name })}</span>
-                  <ChatOpenButton
-                    target={{ orderId: order.id, orderItemId: focusItem.id }}
-                    label={`${t("chat.openItem")}: ${focusItem.name}`}
-                  />
-                  <TextLink href={`/app/orders/${order.id}#order-items`}>
-                    {t("orderView.focusAll", { n: items.length })}
-                  </TextLink>
-                </span>
-              </Alert>
-            </div>
-          ) : null}
-          {/* Tabela padrão de itens do pedido (dono, 22 e 23/11/2026;
+          {cargo ? null : (
+            <OrderSection
+              id="order-items"
+              title={t("orderView.items")}
+              collapsible
+            >
+              {focusItem ? (
+                <div className="mb-3" data-order-item-focus={focusItem.id}>
+                  <Alert tone="info">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>
+                        {t("orderView.focus", { name: focusItem.name })}
+                      </span>
+                      <ChatOpenButton
+                        target={{
+                          orderId: order.id,
+                          orderItemId: focusItem.id,
+                        }}
+                        label={`${t("chat.openItem")}: ${focusItem.name}`}
+                      />
+                      <TextLink href={`/app/orders/${order.id}#order-items`}>
+                        {t("orderView.focusAll", { n: items.length })}
+                      </TextLink>
+                    </span>
+                  </Alert>
+                </div>
+              ) : null}
+              {/* Tabela padrão de itens do pedido (dono, 22 e 23/11/2026;
               docs/ORDER_TABLES.md): as colunas padrão primeiro e as do
               pedido de compra (preço de compra e total) no fim. Situação,
               Status e Prazo são os do pedido (todos os itens andam juntos). */}
-          <Table>
-            <thead>
-              <tr data-order-items-standard>
-                <Th className="w-10 text-right">{itemHead("sequence")}</Th>
-                {itemMedia ? (
-                  <Th className="w-14">{itemHead("photo")}</Th>
-                ) : null}
-                <Th>{itemHead("step")}</Th>
-                <Th>{itemHead("status")}</Th>
-                <Th>{itemHead("sla")}</Th>
-                {itemMedia ? <Th>{itemHead("code")}</Th> : null}
-                <Th>{itemHead("description")}</Th>
-                {itemSale ? (
-                  <>
-                    <Th className="text-right">{itemHead("priceNoIpi")}</Th>
-                    <Th className="text-right">{itemHead("priceIpi")}</Th>
-                    <Th className="text-right">
-                      {itemHead("priceIpiFreight")}
-                    </Th>
-                  </>
-                ) : null}
-                <Th className="text-right">{itemHead("perBox")}</Th>
-                {itemMedia ? (
-                  <Th className="text-right">{itemHead("perInner")}</Th>
-                ) : null}
-                <Th className="text-right">{itemHead("boxes")}</Th>
-                <Th className="text-right">{itemHead("pieces")}</Th>
-                {wellmix ? (
-                  <Th className="text-right">{itemHead("cbm")}</Th>
-                ) : null}
-                {purchasePrice ? (
-                  <>
-                    <Th className="text-right">
-                      {t("orderView.col.unitPrice")}
-                    </Th>
-                    <Th className="text-right">{t("orderView.col.total")}</Th>
-                  </>
-                ) : null}
-                <Th />
-              </tr>
-            </thead>
-            <tbody>
-              {shownItems.map((i) => {
-                const index = items.indexOf(i);
-                const product = i.productId
-                  ? itemProducts.find((p) => p.id === i.productId)
-                  : null;
-                const perBox =
-                  i.variant?.masterBoxQty ??
-                  itemBoxQty.get(i.productId ?? "") ??
-                  null;
-                const itemHref = `/app/orders/${order.id}?item=${encodeURIComponent(i.id)}#order-items`;
-                const cbm = product
-                  ? itemLogistics({
-                      quantity: i.quantity,
-                      variant: i.variant,
-                      product,
-                    }).cbm
-                  : null;
-                const salePrice = (value: number | null) =>
-                  value !== null
-                    ? formatMoney(value, itemSaleCurrency, t)
-                    : "—";
-                return (
-                  <tr key={i.id} className={rowClass} data-order-item>
-                    <Td className="text-right tabular-nums">{index + 1}</Td>
+              <Table>
+                <thead>
+                  <tr data-order-items-standard>
+                    <Th className="w-10 text-right">{itemHead("sequence")}</Th>
                     {itemMedia ? (
-                      <Td className="w-14">
-                        <PhotoGallery
-                          name={i.name}
-                          {...galleryProps(t, itemGallery(product))}
-                        />
-                      </Td>
+                      <Th className="w-14">{itemHead("photo")}</Th>
                     ) : null}
-                    <Td className="whitespace-nowrap">
-                      {headMilestone && !isCancelled
-                        ? milestoneTitle(t, headMilestone)
-                        : stageName(order.status)}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      {headTurn ? (
-                        <Badge tone={turnTone(headTurn)}>
-                          {headTurnMine
-                            ? t("turn.waiting.you")
-                            : t(turnWaitingKey(headTurn))}
-                        </Badge>
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
-                    <Td
-                      className={
-                        overdue
-                          ? "whitespace-nowrap font-semibold tabular-nums text-red-700"
-                          : "whitespace-nowrap tabular-nums"
-                      }
-                    >
-                      {headTurn && itemDue ? formatDate(itemDue, t) : "—"}
-                    </Td>
-                    {itemMedia ? (
-                      <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
-                        {product?.sku ?? "—"}
-                      </Td>
-                    ) : null}
-                    <Td className="min-w-44 font-medium">
-                      {/* O produto neste pedido (só ele, com a conversa dele). */}
-                      <TextLink
-                        href={itemHref}
-                        className="text-zinc-900 no-underline hover:underline"
-                        data-order-item-open
-                      >
-                        {i.name}
-                      </TextLink>
-                      {i.variant ? (
-                        <span className="block text-xs font-normal text-zinc-600">
-                          {variantCell(i)}
-                        </span>
-                      ) : null}
-                      {/* Variações de cor: cada cor na própria linha, do
-                          mesmo produto (a soma é a quantidade do item). */}
-                      <ColorLines
-                        colors={i.colors}
-                        name={i.name}
-                        unit={i.unit}
-                        intl={t.intl}
-                      />
-                    </Td>
+                    <Th>{itemHead("step")}</Th>
+                    <Th>{itemHead("status")}</Th>
+                    <Th>{itemHead("sla")}</Th>
+                    {itemMedia ? <Th>{itemHead("code")}</Th> : null}
+                    <Th>{itemHead("description")}</Th>
                     {itemSale ? (
                       <>
-                        <Td className="text-right">—</Td>
-                        <Td className="whitespace-nowrap text-right tabular-nums">
-                          {salePrice(itemSalePrices.ipi)}
-                        </Td>
-                        <Td className="whitespace-nowrap text-right tabular-nums">
-                          {salePrice(itemSalePrices.ipiFreight)}
-                        </Td>
+                        <Th className="text-right">{itemHead("priceNoIpi")}</Th>
+                        <Th className="text-right">{itemHead("priceIpi")}</Th>
+                        <Th className="text-right">
+                          {itemHead("priceIpiFreight")}
+                        </Th>
                       </>
                     ) : null}
-                    <Td
-                      className="whitespace-nowrap text-right tabular-nums"
-                      data-order-item-per-box
-                    >
-                      {perBox !== null ? perBox.toLocaleString(t.intl) : "—"}
-                    </Td>
+                    <Th className="text-right">{itemHead("perBox")}</Th>
                     {itemMedia ? (
-                      <Td className="whitespace-nowrap text-right tabular-nums">
-                        {product?.innerBoxQty
-                          ? product.innerBoxQty.toLocaleString(t.intl)
-                          : "—"}
-                      </Td>
+                      <Th className="text-right">{itemHead("perInner")}</Th>
                     ) : null}
-                    <Td
-                      className="whitespace-nowrap text-right tabular-nums"
-                      data-order-item-boxes
-                    >
-                      {/* Sem peças por caixa, "—" (não um 0 enganoso). */}
-                      {perBox !== null && perBox > 0
-                        ? boxesFor(i.quantity, perBox).toLocaleString(t.intl)
-                        : "—"}
-                    </Td>
-                    <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
-                      {i.quantity.toLocaleString(t.intl)} {i.unit}
-                    </Td>
+                    <Th className="text-right">{itemHead("boxes")}</Th>
+                    <Th className="text-right">{itemHead("pieces")}</Th>
                     {wellmix ? (
-                      <Td className="whitespace-nowrap text-right tabular-nums">
-                        {cbm !== null
-                          ? cbm.toLocaleString(t.intl, {
-                              maximumFractionDigits: 3,
-                            })
-                          : "—"}
-                      </Td>
+                      <Th className="text-right">{itemHead("cbm")}</Th>
                     ) : null}
                     {purchasePrice ? (
                       <>
-                        <Td className="whitespace-nowrap text-right tabular-nums">
-                          {i.unitPrice !== null
-                            ? formatMoney(i.unitPrice, order.fobCurrency, t)
+                        <Th className="text-right">
+                          {t("orderView.col.unitPrice")}
+                        </Th>
+                        <Th className="text-right">
+                          {t("orderView.col.total")}
+                        </Th>
+                      </>
+                    ) : null}
+                    <Th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {shownItems.map((i) => {
+                    const index = items.indexOf(i);
+                    const product = i.productId
+                      ? itemProducts.find((p) => p.id === i.productId)
+                      : null;
+                    const perBox =
+                      i.variant?.masterBoxQty ??
+                      itemBoxQty.get(i.productId ?? "") ??
+                      null;
+                    const itemHref = `/app/orders/${order.id}?item=${encodeURIComponent(i.id)}#order-items`;
+                    const cbm = product
+                      ? itemLogistics({
+                          quantity: i.quantity,
+                          variant: i.variant,
+                          product,
+                        }).cbm
+                      : null;
+                    const salePrice = (value: number | null) =>
+                      value !== null
+                        ? formatMoney(value, itemSaleCurrency, t)
+                        : "—";
+                    return (
+                      <tr key={i.id} className={rowClass} data-order-item>
+                        <Td className="text-right tabular-nums">{index + 1}</Td>
+                        {itemMedia ? (
+                          <Td className="w-14">
+                            <PhotoGallery
+                              name={i.name}
+                              {...galleryProps(t, itemGallery(product))}
+                            />
+                          </Td>
+                        ) : null}
+                        <Td className="whitespace-nowrap">
+                          {headMilestone && !isCancelled
+                            ? milestoneTitle(t, headMilestone)
+                            : stageName(order.status)}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          {headTurn ? (
+                            <Badge tone={turnTone(headTurn)}>
+                              {headTurnMine
+                                ? t("turn.waiting.you")
+                                : t(turnWaitingKey(headTurn))}
+                            </Badge>
+                          ) : (
+                            "—"
+                          )}
+                        </Td>
+                        <Td
+                          className={
+                            overdue
+                              ? "whitespace-nowrap font-semibold tabular-nums text-red-700"
+                              : "whitespace-nowrap tabular-nums"
+                          }
+                        >
+                          {headTurn && itemDue ? formatDate(itemDue, t) : "—"}
+                        </Td>
+                        {itemMedia ? (
+                          <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
+                            {product?.sku ?? "—"}
+                          </Td>
+                        ) : null}
+                        <Td className="min-w-44 font-medium">
+                          {/* O produto neste pedido (só ele, com a conversa dele). */}
+                          <TextLink
+                            href={itemHref}
+                            className="text-zinc-900 no-underline hover:underline"
+                            data-order-item-open
+                          >
+                            {i.name}
+                          </TextLink>
+                          {i.variant ? (
+                            <span className="block text-xs font-normal text-zinc-600">
+                              {variantCell(i)}
+                            </span>
+                          ) : null}
+                          {/* Variações de cor: cada cor na própria linha, do
+                          mesmo produto (a soma é a quantidade do item). */}
+                          <ColorLines
+                            colors={i.colors}
+                            name={i.name}
+                            unit={i.unit}
+                            intl={t.intl}
+                          />
+                        </Td>
+                        {itemSale ? (
+                          <>
+                            <Td className="text-right">—</Td>
+                            <Td className="whitespace-nowrap text-right tabular-nums">
+                              {salePrice(itemSalePrices.ipi)}
+                            </Td>
+                            <Td className="whitespace-nowrap text-right tabular-nums">
+                              {salePrice(itemSalePrices.ipiFreight)}
+                            </Td>
+                          </>
+                        ) : null}
+                        <Td
+                          className="whitespace-nowrap text-right tabular-nums"
+                          data-order-item-per-box
+                        >
+                          {perBox !== null
+                            ? perBox.toLocaleString(t.intl)
                             : "—"}
                         </Td>
-                        <Td className="whitespace-nowrap text-right tabular-nums">
-                          {i.unitPrice !== null
-                            ? formatMoney(
-                                Math.round(i.unitPrice * i.quantity * 100) /
-                                  100,
-                                order.fobCurrency,
-                                t,
+                        {itemMedia ? (
+                          <Td className="whitespace-nowrap text-right tabular-nums">
+                            {product?.innerBoxQty
+                              ? product.innerBoxQty.toLocaleString(t.intl)
+                              : "—"}
+                          </Td>
+                        ) : null}
+                        <Td
+                          className="whitespace-nowrap text-right tabular-nums"
+                          data-order-item-boxes
+                        >
+                          {/* Sem peças por caixa, "—" (não um 0 enganoso). */}
+                          {perBox !== null && perBox > 0
+                            ? boxesFor(i.quantity, perBox).toLocaleString(
+                                t.intl,
                               )
                             : "—"}
                         </Td>
-                      </>
-                    ) : null}
-                    <Td className="w-20 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        {focusItem ? null : (
-                          <OpenLink
-                            href={itemHref}
-                            label={`${t("orderView.openItem")}: ${i.name}`}
-                          />
-                        )}
-                        <ChatOpenButton
-                          target={{ orderId: order.id, orderItemId: i.id }}
-                          label={`${t("chat.openItem")}: ${i.name}`}
-                        />
-                      </div>
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        </OrderSection>
-      )}
+                        <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
+                          {i.quantity.toLocaleString(t.intl)} {i.unit}
+                        </Td>
+                        {wellmix ? (
+                          <Td className="whitespace-nowrap text-right tabular-nums">
+                            {cbm !== null
+                              ? cbm.toLocaleString(t.intl, {
+                                  maximumFractionDigits: 3,
+                                })
+                              : "—"}
+                          </Td>
+                        ) : null}
+                        {purchasePrice ? (
+                          <>
+                            <Td className="whitespace-nowrap text-right tabular-nums">
+                              {i.unitPrice !== null
+                                ? formatMoney(i.unitPrice, order.fobCurrency, t)
+                                : "—"}
+                            </Td>
+                            <Td className="whitespace-nowrap text-right tabular-nums">
+                              {i.unitPrice !== null
+                                ? formatMoney(
+                                    Math.round(i.unitPrice * i.quantity * 100) /
+                                      100,
+                                    order.fobCurrency,
+                                    t,
+                                  )
+                                : "—"}
+                            </Td>
+                          </>
+                        ) : null}
+                        <Td className="w-20 text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            {focusItem ? null : (
+                              <OpenLink
+                                href={itemHref}
+                                label={`${t("orderView.openItem")}: ${i.name}`}
+                              />
+                            )}
+                            <ChatOpenButton
+                              target={{ orderId: order.id, orderItemId: i.id }}
+                              label={`${t("chat.openItem")}: ${i.name}`}
+                            />
+                          </div>
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            </OrderSection>
+          )}
 
-      {/* Wellmix (fase 3, docs/MILESTONES.md): a linha do tempo dos 16 marcos
+          {/* Wellmix (fase 3, docs/MILESTONES.md): a linha do tempo dos 16 marcos
           no lugar da tabela "Etapas do pedido". Os campos ficam só nos
           marcos em que o login tem tarefa liberada agora. */}
-      {wellmix ? (
-        <OrderSection id="order-stages" title={t("milestone.title")} boxed>
-          <p
-            className="mb-3 text-xs leading-relaxed text-zinc-500"
-            data-stage-mine-hint={mineOnly ? "" : undefined}
-          >
-            {t(mineOnly ? "milestone.mineHint" : "milestone.hint")}
-          </p>
-          {mineOnly && !myAnything ? (
-            <p className="mb-3 text-sm text-zinc-600" data-stage-mine-empty>
-              {t("orderView.mine.empty")}
-              {order.ownerUserId
-                ? ` ${t("orderView.mine.owner", { name: userName(order.ownerUserId) })}`
-                : ""}
-            </p>
-          ) : null}
-          {blockedRows.map((row) => (
-            <form
-              key={row.key}
-              action={unblockMilestoneAction}
-              className="mb-3 flex flex-wrap items-center gap-2"
-              data-milestone-unblock={row.key}
-            >
-              <input type="hidden" name="orderId" value={order.id} />
-              <input type="hidden" name="milestone" value={row.key} />
-              <span className="text-sm font-medium text-amber-900">
-                {t("milestone.blocked", {
-                  milestone: milestoneTitle(t, row.key),
-                })}
-              </span>
-              <SubmitButton variant="secondary">
-                {t("orders.unblock")}
-              </SubmitButton>
-            </form>
-          ))}
-          <OrderMilestoneTimeline items={milestoneItems} t={t} />
-          {/* Relatório da inspeção: sempre à vista depois que a inspeção
+          {wellmix ? (
+            <OrderSection id="order-stages" title={t("milestone.title")} boxed>
+              <p
+                className="mb-3 text-xs leading-relaxed text-zinc-500"
+                data-stage-mine-hint={mineOnly ? "" : undefined}
+              >
+                {t(mineOnly ? "milestone.mineHint" : "milestone.hint")}
+              </p>
+              {mineOnly && !myAnything ? (
+                <p className="mb-3 text-sm text-zinc-600" data-stage-mine-empty>
+                  {t("orderView.mine.empty")}
+                  {order.ownerUserId
+                    ? ` ${t("orderView.mine.owner", { name: userName(order.ownerUserId) })}`
+                    : ""}
+                </p>
+              ) : null}
+              {blockedRows.map((row) => (
+                <form
+                  key={row.key}
+                  action={unblockMilestoneAction}
+                  className="mb-3 flex flex-wrap items-center gap-2"
+                  data-milestone-unblock={row.key}
+                >
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <input type="hidden" name="milestone" value={row.key} />
+                  <span className="text-sm font-medium text-amber-900">
+                    {t("milestone.blocked", {
+                      milestone: milestoneTitle(t, row.key),
+                    })}
+                  </span>
+                  <SubmitButton variant="secondary">
+                    {t("orders.unblock")}
+                  </SubmitButton>
+                </form>
+              ))}
+              <OrderMilestoneTimeline items={milestoneItems} t={t} />
+              {/* Relatório da inspeção: sempre à vista depois que a inspeção
               começa. */}
-          {inspection ? (
-            <div className="mt-4 min-w-0">
-              <InspectionResultCard
-                t={t}
-                report={inspection}
-                userName={userName}
-              />
-            </div>
-          ) : null}
-        </OrderSection>
-      ) : (
-        /* Cliente, fornecedor e parceiros (fase 5c): os marcos em que o
+              {inspection ? (
+                <div className="mt-4 min-w-0">
+                  <InspectionResultCard
+                    t={t}
+                    report={inspection}
+                    userName={userName}
+                  />
+                </div>
+              ) : null}
+            </OrderSection>
+          ) : (
+            /* Cliente, fornecedor e parceiros (fase 5c): os marcos em que o
            login atua ou acompanha, no lugar da tabela "Etapas do pedido",
            com os mesmos itens e as mesmas ações. */
-        <OrderSection id="order-stages" title={t("milestone.title")} boxed>
-          <p className="mb-3 text-xs leading-relaxed text-zinc-500">
-            {t("milestone.partnerHint")}
-          </p>
-          {partnerItems.length ? (
-            <OrderMilestoneTimeline items={partnerItems} t={t} />
-          ) : !partnerParts.length ? (
-            <Empty>{t("common.none")}</Empty>
-          ) : null}
-          {/* Partes do pedido com cartão ou página própria em que o login
+            <OrderSection id="order-stages" title={t("milestone.title")} boxed>
+              <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+                {t("milestone.partnerHint")}
+              </p>
+              {partnerItems.length ? (
+                <OrderMilestoneTimeline items={partnerItems} t={t} />
+              ) : !partnerParts.length ? (
+                <Empty>{t("common.none")}</Empty>
+              ) : null}
+              {/* Partes do pedido com cartão ou página própria em que o login
               atua (como as linhas da tabela de antes), com o marco delas. */}
-          {partnerParts.length ? (
-            <ul
-              className="mt-3 divide-y divide-zinc-100 rounded-lg border border-zinc-200 px-3"
-              data-order-parts
-            >
-              {partnerParts.map(({ part, milestone }) => (
-                <li
-                  key={`part-${part.key}`}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2"
-                  data-order-part={part.key}
-                  data-order-part-state={part.state}
-                  data-order-part-milestone={milestone}
+              {partnerParts.length ? (
+                <ul
+                  className="mt-3 divide-y divide-zinc-100 rounded-lg border border-zinc-200 px-3"
+                  data-order-parts
                 >
-                  <span className="text-sm text-zinc-700">
-                    ↳ {t(`orderParts.${part.key}` as DictionaryKey)}
-                    <span className="ml-1.5 text-xs text-zinc-500">
-                      {milestoneTitle(t, milestone)}
-                      {part.detail ? ` · ${part.detail}` : ""}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <Badge
-                      tone={
-                        part.state === "done"
-                          ? "success"
-                          : part.state === "active"
-                            ? "warning"
-                            : "neutral"
-                      }
+                  {partnerParts.map(({ part, milestone }) => (
+                    <li
+                      key={`part-${part.key}`}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2"
+                      data-order-part={part.key}
+                      data-order-part-state={part.state}
+                      data-order-part-milestone={milestone}
                     >
-                      {t(`orderParts.state.${part.state}` as DictionaryKey)}
-                    </Badge>
-                    <TextLink
-                      href={part.href}
-                      className="text-sm"
-                      data-order-part-open={part.key}
-                    >
-                      {t("orderParts.open")}
-                    </TextLink>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </OrderSection>
-      )}
-
-      </div>
-      {asideVisible ? (
-        <aside
-          className="order-first mt-6 flex min-w-0 flex-col gap-3 xl:order-none"
-          data-order-aside
-        >
-          {/* Venda ao cliente por pedido e por produto (dono, 14/11/2026;
+                      <span className="text-sm text-zinc-700">
+                        ↳ {t(`orderParts.${part.key}` as DictionaryKey)}
+                        <span className="ml-1.5 text-xs text-zinc-500">
+                          {milestoneTitle(t, milestone)}
+                          {part.detail ? ` · ${part.detail}` : ""}
+                        </span>
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <Badge
+                          tone={
+                            part.state === "done"
+                              ? "success"
+                              : part.state === "active"
+                                ? "warning"
+                                : "neutral"
+                          }
+                        >
+                          {t(`orderParts.state.${part.state}` as DictionaryKey)}
+                        </Badge>
+                        <TextLink
+                          href={part.href}
+                          className="text-sm"
+                          data-order-part-open={part.key}
+                        >
+                          {t("orderParts.open")}
+                        </TextLink>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </OrderSection>
+          )}
+        </div>
+        {asideVisible ? (
+          <aside
+            className="order-first mt-6 flex min-w-0 flex-col gap-3 xl:order-none"
+            data-order-aside
+          >
+            {/* Venda ao cliente por pedido e por produto (dono, 14/11/2026;
               docs/ORDER_SALE.md): o preço de cada produto e o total (a soma).
               Vê quem vê valores na Wellmix (ou grava) e o cliente do pedido;
               grava quem tem "Gravar a venda ao cliente". */}
-          {showSale ? (
-            <AsideFold id="order-sale" title={t("orderSale.title")} open>
-              <OrderSaleContent
-                order={order}
-                items={items}
-                user={user}
-                products={itemProducts}
-                editable={wellmix && can(user, "sale.record") && !isCancelled}
-                readOnlyNote={wellmix && !can(user, "sale.record")}
-                saved={saleNotice === "saved"}
-                t={t}
-              />
-            </AsideFold>
-          ) : null}
-          {/* Pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
+            {showSale ? (
+              <AsideFold id="order-sale" title={t("orderSale.title")} open>
+                <OrderSaleContent
+                  order={order}
+                  items={items}
+                  user={user}
+                  products={itemProducts}
+                  editable={wellmix && can(user, "sale.record") && !isCancelled}
+                  readOnlyNote={wellmix && !can(user, "sale.record")}
+                  saved={saleNotice === "saved"}
+                  t={t}
+                />
+              </AsideFold>
+            ) : null}
+            {/* Pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
               a forma de pagamento com a alçada, o vendedor, as parcelas e os
               boletos do Sankhya. */}
-          {showPayment ? (
-            <CustomerPaymentGate
-              user={user}
-              order={order}
-              notice={{
-                payment:
-                  typeof paymentNotice === "string" ? paymentNotice : undefined,
-                charges:
-                  typeof chargesNotice === "string" ? chargesNotice : undefined,
-                charge:
-                  typeof chargeNotice === "string" ? chargeNotice : undefined,
-              }}
-              title={t("customerPayment.title")}
-              folded
-              t={t}
-            />
-          ) : null}
-        </aside>
-      ) : null}
+            {showPayment ? (
+              <CustomerPaymentGate
+                user={user}
+                order={order}
+                notice={{
+                  payment:
+                    typeof paymentNotice === "string"
+                      ? paymentNotice
+                      : undefined,
+                  charges:
+                    typeof chargesNotice === "string"
+                      ? chargesNotice
+                      : undefined,
+                  charge:
+                    typeof chargeNotice === "string" ? chargeNotice : undefined,
+                }}
+                title={t("customerPayment.title")}
+                folded
+                t={t}
+              />
+            ) : null}
+          </aside>
+        ) : null}
       </div>
 
       {/* O que vem abaixo de "Marcos do pedido" fica recolhido (dono,
@@ -2923,418 +2964,874 @@ export default async function OrderPage({
         label={t("orderView.rest.show")}
         hint={t("orderView.rest.hint")}
       >
-      {/* Documentos: um por linha, com a trilha visualizado/confirmado.
+        {/* Documentos: um por linha, com a trilha visualizado/confirmado.
           Logo depois de Etapas do pedido, antes dos outros blocos (dono,
           14/11/2026); o link Documentos da Certificação leva até aqui. */}
-      <OrderSection id="order-documents" title={t("orders.documents")}>
-        {visibleDocs.length === 0 ? (
-          <Empty>{t("common.none")}</Empty>
-        ) : (
-          <>
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t("orderView.col.document")}</Th>
-                  <Th>{t("orderView.col.type")}</Th>
-                  <Th className="text-right">{t("orderView.col.version")}</Th>
-                  <Th>{t("orderView.col.trail")}</Th>
-                  <Th />
-                </tr>
-              </thead>
-              <tbody>
-                {visibleDocs.map((d) => (
-                  <tr key={d.id} className={rowClass} data-order-document>
-                    <Td className="min-w-44">
-                      <a
-                        href={`/api/files/${d.id}`}
-                        className={cx(linkClass, "block max-w-72 truncate")}
-                        target="_blank"
-                        title={d.name}
-                      >
-                        {d.name}
-                      </a>
-                    </Td>
-                    <Td className="whitespace-nowrap text-zinc-700">
-                      {t(`docType.${d.type}` as DictionaryKey)}
-                    </Td>
-                    <Td className="whitespace-nowrap text-right tabular-nums text-zinc-700">
-                      v{d.version}
-                    </Td>
-                    <Td className="min-w-40">
-                      {documentTrails[d.id] ? (
-                        <AckTrail
-                          t={t}
-                          summary={documentTrails[d.id]}
-                          showNames={wellmix}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
-                    <Td className="whitespace-nowrap text-right">
-                      {documentTrails[d.id] &&
-                      d.uploadedByUserId !== user.id ? (
-                        confirmedDocs.has(d.id) ? (
-                          <span className="text-xs text-emerald-700">
-                            ✓ {t("orders.ack.confirmedDoc")}
-                          </span>
-                        ) : (
-                          <form action={acknowledgeDocumentAction}>
-                            <input
-                              type="hidden"
-                              name="documentId"
-                              value={d.id}
-                            />
-                            <input
-                              type="hidden"
-                              name="back"
-                              value={`/app/orders/${order.id}`}
-                            />
-                            <SubmitTextButton className="min-h-9 text-xs">
-                              {t("orders.ack.confirmDoc")}
-                            </SubmitTextButton>
-                          </form>
-                        )
-                      ) : null}
-                    </Td>
+        <OrderSection id="order-documents" title={t("orders.documents")}>
+          {visibleDocs.length === 0 ? (
+            <Empty>{t("common.none")}</Empty>
+          ) : (
+            <>
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>{t("orderView.col.document")}</Th>
+                    <Th>{t("orderView.col.type")}</Th>
+                    <Th className="text-right">{t("orderView.col.version")}</Th>
+                    <Th>{t("orderView.col.trail")}</Th>
+                    <Th />
                   </tr>
-                ))}
-              </tbody>
-            </Table>
-            <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
-              {t("orders.ack.hint")}
-            </p>
-          </>
-        )}
-      </OrderSection>
+                </thead>
+                <tbody>
+                  {visibleDocs.map((d) => (
+                    <tr key={d.id} className={rowClass} data-order-document>
+                      <Td className="min-w-44">
+                        <a
+                          href={`/api/files/${d.id}`}
+                          className={cx(linkClass, "block max-w-72 truncate")}
+                          target="_blank"
+                          title={d.name}
+                        >
+                          {d.name}
+                        </a>
+                      </Td>
+                      <Td className="whitespace-nowrap text-zinc-700">
+                        {t(`docType.${d.type}` as DictionaryKey)}
+                      </Td>
+                      <Td className="whitespace-nowrap text-right tabular-nums text-zinc-700">
+                        v{d.version}
+                      </Td>
+                      <Td className="min-w-40">
+                        {documentTrails[d.id] ? (
+                          <AckTrail
+                            t={t}
+                            summary={documentTrails[d.id]}
+                            showNames={wellmix}
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </Td>
+                      <Td className="whitespace-nowrap text-right">
+                        {documentTrails[d.id] &&
+                        d.uploadedByUserId !== user.id ? (
+                          confirmedDocs.has(d.id) ? (
+                            <span className="text-xs text-emerald-700">
+                              ✓ {t("orders.ack.confirmedDoc")}
+                            </span>
+                          ) : (
+                            <form action={acknowledgeDocumentAction}>
+                              <input
+                                type="hidden"
+                                name="documentId"
+                                value={d.id}
+                              />
+                              <input
+                                type="hidden"
+                                name="back"
+                                value={`/app/orders/${order.id}`}
+                              />
+                              <SubmitTextButton className="min-h-9 text-xs">
+                                {t("orders.ack.confirmDoc")}
+                              </SubmitTextButton>
+                            </form>
+                          )
+                        ) : null}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+              <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
+                {t("orders.ack.hint")}
+              </p>
+            </>
+          )}
+        </OrderSection>
 
-      {showAfterSales ? (
-        <div id="after-sales" className="mt-6 min-w-0 scroll-mt-24">
-          <AfterSalesCard
-            t={t}
-            afterSales={afterSales}
-            orderId={order.id}
-            user={user}
-            wellmix={wellmix}
-            answeredBy={userName(afterSales?.answeredByUserId ?? null)}
-          />
-        </div>
-      ) : null}
-
-      {showFollowUp && items[0] ? (
-        <div id="followup" className="mt-6 min-w-0 scroll-mt-24">
-          <FollowUpCard
-            t={t}
-            order={order}
-            item={items[0]}
-            photoDocumentId={followProduct?.primaryPhotoDocumentId ?? null}
-            derived={derivedRequests}
-            wellmix={wellmix}
-          />
-        </div>
-      ) : null}
-
-      <div className="mt-6 flex min-w-0 flex-col gap-6">
-        {/* Frete marítimo pedido às companhias (só a Wellmix). */}
-        {wellmix && order.status !== "CANCELLED" ? (
-          <FreightOrderCard
-            t={t}
-            user={user}
-            orderId={order.id}
-            notice={typeof freightNotice === "string" ? freightNotice : null}
-            count={
-              typeof freightN === "string" && /^\d{1,3}$/.test(freightN)
-                ? Number(freightN)
-                : 0
-            }
-            error={typeof error === "string" ? error : null}
-          />
-        ) : null}
-        {/* Pagamento ao fornecedor: fora do fluxo das etapas (condição do
-            fornecedor, parcelas e, para a Wellmix, o pagamento da vez). */}
-        {showSupplierPayment ? (
-          <SupplierPaymentCard
-            order={order}
-            t={t}
-            wellmix={financeAccess}
-            fxToday={financeAccess ? (finance?.fxToday ?? null) : null}
-            notice={
-              typeof paid === "string" &&
-              [
-                "transfer_copied",
-                "finance_email",
-                "finance_whatsapp",
-                "marked",
-              ].includes(paid)
-                ? t(`supplierPay.done.${paid}` as DictionaryKey)
-                : termsNotice === "applied"
-                  ? t("supplierTerms.applied")
-                  : null
-            }
-          />
-        ) : null}
-
-        {/* Inspeção do pedido de compra (mapa R10): tentativas esgotadas, a
-            Wellmix confirma o cancelamento com a mensagem ao fornecedor. */}
-        {wellmix && exhaustedItems.length && order.status !== "CANCELLED" ? (
-          <div id="inspection-cancel" className="scroll-mt-24">
-            <Alert tone="danger">
-              <div className="space-y-2" data-inspection-cancel>
-                <p className="font-semibold">{t("inspectionCancel.title")}</p>
-                <p>
-                  {t("inspectionCancel.body", {
-                    items: exhaustedItems.map((v) => v.item.name).join(", "),
-                    n: String(Math.max(...exhaustedItems.map((v) => v.rounds))),
-                    max: String(maxAttempts),
-                  })}
-                </p>
-                {canCancel ? (
-                  <form action={cancelOrderAction} className="space-y-2">
-                    <input type="hidden" name="orderId" value={order.id} />
-                    <input
-                      type="hidden"
-                      name="reason"
-                      value="quality_rejected"
-                    />
-                    <Field label={t("inspectionCancel.message")}>
-                      <Textarea
-                        name="note"
-                        required
-                        minLength={3}
-                        maxLength={1000}
-                        rows={3}
-                        className="bg-white"
-                      />
-                    </Field>
-                    <label className="flex items-start gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        name="confirm"
-                        value="1"
-                        required
-                        className="mt-0.5"
-                      />
-                      <span>{t("inspectionCancel.confirm")}</span>
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      <SubmitButton variant="danger">
-                        {t("inspectionCancel.submit")}
-                      </SubmitButton>
-                      <LinkButton
-                        href="/app/booking/selection"
-                        variant="secondary"
-                      >
-                        {t("inspectionCancel.selection")}
-                      </LinkButton>
-                    </div>
-                  </form>
-                ) : (
-                  <p className="text-xs">
-                    {t("inspectionCancel.noPermission")}
-                  </p>
-                )}
-              </div>
-            </Alert>
+        {showAfterSales ? (
+          <div id="after-sales" className="mt-6 min-w-0 scroll-mt-24">
+            <AfterSalesCard
+              t={t}
+              afterSales={afterSales}
+              orderId={order.id}
+              user={user}
+              wellmix={wellmix}
+              answeredBy={userName(afterSales?.answeredByUserId ?? null)}
+            />
           </div>
         ) : null}
 
-        {/* Produção (Fase C): ETD, follow 5/15/25, inspeção agendada e por SKU. */}
-        {productionView ? (
-          <ProductionCard
-            t={t}
-            user={user}
-            order={order}
-            view={productionView}
-            wellmix={wellmix}
-            names={productionNames}
-            notice={
-              typeof productionNotice === "string" &&
-              ["saved", "followup", "scheduled", "inspected", "fixed"].includes(
-                productionNotice,
-              )
-                ? t(`production.done.${productionNotice}` as DictionaryKey)
-                : null
-            }
-          />
+        {showFollowUp && items[0] ? (
+          <div id="followup" className="mt-6 min-w-0 scroll-mt-24">
+            <FollowUpCard
+              t={t}
+              order={order}
+              item={items[0]}
+              photoDocumentId={followProduct?.primaryPhotoDocumentId ?? null}
+              derived={derivedRequests}
+              wellmix={wellmix}
+            />
+          </div>
         ) : null}
 
-        {/* Entrega no CD do comprador (mapa E17?/E18; docs/DELIVERY.md). */}
-        {buyerDelivery && !buyerDelivery.own ? (
-          <Card title={t("buyerDelivery.title")} dense>
-            <div data-buyer-delivery>
-              <p className="mb-3 text-sm text-zinc-600">
-                {t("buyerDelivery.hint")}
-              </p>
-              <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs text-zinc-500">
-                    {t("buyerDelivery.buyer")}
-                  </dt>
-                  <dd className="font-medium">
-                    {buyerDelivery.buyer?.name ?? "—"}
-                  </dd>
+        <div className="mt-6 flex min-w-0 flex-col gap-6">
+          {/* Frete marítimo pedido às companhias (só a Wellmix). */}
+          {wellmix && order.status !== "CANCELLED" ? (
+            <FreightOrderCard
+              t={t}
+              user={user}
+              orderId={order.id}
+              notice={typeof freightNotice === "string" ? freightNotice : null}
+              count={
+                typeof freightN === "string" && /^\d{1,3}$/.test(freightN)
+                  ? Number(freightN)
+                  : 0
+              }
+              error={typeof error === "string" ? error : null}
+            />
+          ) : null}
+          {/* Pagamento ao fornecedor: fora do fluxo das etapas (condição do
+            fornecedor, parcelas e, para a Wellmix, o pagamento da vez). */}
+          {showSupplierPayment ? (
+            <SupplierPaymentCard
+              order={order}
+              t={t}
+              wellmix={financeAccess}
+              fxToday={financeAccess ? (finance?.fxToday ?? null) : null}
+              notice={
+                typeof paid === "string" &&
+                [
+                  "transfer_copied",
+                  "finance_email",
+                  "finance_whatsapp",
+                  "marked",
+                ].includes(paid)
+                  ? t(`supplierPay.done.${paid}` as DictionaryKey)
+                  : termsNotice === "applied"
+                    ? t("supplierTerms.applied")
+                    : null
+              }
+            />
+          ) : null}
+
+          {/* Inspeção do pedido de compra (mapa R10): tentativas esgotadas, a
+            Wellmix confirma o cancelamento com a mensagem ao fornecedor. */}
+          {wellmix && exhaustedItems.length && order.status !== "CANCELLED" ? (
+            <div id="inspection-cancel" className="scroll-mt-24">
+              <Alert tone="danger">
+                <div className="space-y-2" data-inspection-cancel>
+                  <p className="font-semibold">{t("inspectionCancel.title")}</p>
+                  <p>
+                    {t("inspectionCancel.body", {
+                      items: exhaustedItems.map((v) => v.item.name).join(", "),
+                      n: String(
+                        Math.max(...exhaustedItems.map((v) => v.rounds)),
+                      ),
+                      max: String(maxAttempts),
+                    })}
+                  </p>
+                  {canCancel ? (
+                    <form action={cancelOrderAction} className="space-y-2">
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <input
+                        type="hidden"
+                        name="reason"
+                        value="quality_rejected"
+                      />
+                      <Field label={t("inspectionCancel.message")}>
+                        <Textarea
+                          name="note"
+                          required
+                          minLength={3}
+                          maxLength={1000}
+                          rows={3}
+                          className="bg-white"
+                        />
+                      </Field>
+                      <label className="flex items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          name="confirm"
+                          value="1"
+                          required
+                          className="mt-0.5"
+                        />
+                        <span>{t("inspectionCancel.confirm")}</span>
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        <SubmitButton variant="danger">
+                          {t("inspectionCancel.submit")}
+                        </SubmitButton>
+                        <LinkButton
+                          href="/app/booking/selection"
+                          variant="secondary"
+                        >
+                          {t("inspectionCancel.selection")}
+                        </LinkButton>
+                      </div>
+                    </form>
+                  ) : (
+                    <p className="text-xs">
+                      {t("inspectionCancel.noPermission")}
+                    </p>
+                  )}
                 </div>
-                <div>
-                  <dt className="text-xs text-zinc-500">
-                    {t("buyerDelivery.address")}
-                  </dt>
-                  <dd data-buyer-address>
-                    {buyerDelivery.buyer?.address || buyerDelivery.buyer?.city
-                      ? [
-                          buyerDelivery.buyer?.address,
-                          buyerDelivery.buyer?.city,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : t("buyerDelivery.noAddress")}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-zinc-500">
-                    {t("buyerDelivery.carrier")}
-                  </dt>
-                  <dd>
-                    {buyerDelivery.carrier?.name ??
-                      t("buyerDelivery.noCarrier")}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-zinc-500">
-                    {t("buyerDelivery.confirm")}
-                  </dt>
-                  <dd>{t("buyerDelivery.confirmBuyer")}</dd>
-                </div>
-              </dl>
+              </Alert>
             </div>
-          </Card>
-        ) : buyerDelivery?.own && isWellmix(user) ? (
-          <p className="text-sm text-zinc-600" data-buyer-delivery-own>
-            {t("buyerDelivery.wellmix")}
-          </p>
-        ) : null}
-        {/* Porto de chegada e transportadora padrão (mapa E12? a E14). */}
-        {delivery ? (
-          <div id="delivery" className="min-w-0 scroll-mt-24">
-            <Card title={t("delivery.port.title")} dense>
-              <p className="mb-3 text-sm text-zinc-600">
-                {t("delivery.port.hint", {
-                  itapoa: delivery.itapoa,
-                  other: delivery.other,
-                })}
-              </p>
-              {portNotice === "saved" ? (
+          ) : null}
+
+          {/* Produção (Fase C): ETD, follow 5/15/25, inspeção agendada e por SKU. */}
+          {productionView ? (
+            <ProductionCard
+              t={t}
+              user={user}
+              order={order}
+              view={productionView}
+              wellmix={wellmix}
+              names={productionNames}
+              notice={
+                typeof productionNotice === "string" &&
+                [
+                  "saved",
+                  "followup",
+                  "scheduled",
+                  "inspected",
+                  "fixed",
+                ].includes(productionNotice)
+                  ? t(`production.done.${productionNotice}` as DictionaryKey)
+                  : null
+              }
+            />
+          ) : null}
+
+          {/* Entrega no CD do comprador (mapa E17?/E18; docs/DELIVERY.md). */}
+          {buyerDelivery && !buyerDelivery.own ? (
+            <Card title={t("buyerDelivery.title")} dense>
+              <div data-buyer-delivery>
+                <p className="mb-3 text-sm text-zinc-600">
+                  {t("buyerDelivery.hint")}
+                </p>
+                <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs text-zinc-500">
+                      {t("buyerDelivery.buyer")}
+                    </dt>
+                    <dd className="font-medium">
+                      {buyerDelivery.buyer?.name ?? "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-zinc-500">
+                      {t("buyerDelivery.address")}
+                    </dt>
+                    <dd data-buyer-address>
+                      {buyerDelivery.buyer?.address || buyerDelivery.buyer?.city
+                        ? [
+                            buyerDelivery.buyer?.address,
+                            buyerDelivery.buyer?.city,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : t("buyerDelivery.noAddress")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-zinc-500">
+                      {t("buyerDelivery.carrier")}
+                    </dt>
+                    <dd>
+                      {buyerDelivery.carrier?.name ??
+                        t("buyerDelivery.noCarrier")}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-zinc-500">
+                      {t("buyerDelivery.confirm")}
+                    </dt>
+                    <dd>{t("buyerDelivery.confirmBuyer")}</dd>
+                  </div>
+                </dl>
+              </div>
+            </Card>
+          ) : buyerDelivery?.own && isWellmix(user) ? (
+            <p className="text-sm text-zinc-600" data-buyer-delivery-own>
+              {t("buyerDelivery.wellmix")}
+            </p>
+          ) : null}
+          {/* Porto de chegada e transportadora padrão (mapa E12? a E14). */}
+          {delivery ? (
+            <div id="delivery" className="min-w-0 scroll-mt-24">
+              <Card title={t("delivery.port.title")} dense>
+                <p className="mb-3 text-sm text-zinc-600">
+                  {t("delivery.port.hint", {
+                    itapoa: delivery.itapoa,
+                    other: delivery.other,
+                  })}
+                </p>
+                {portNotice === "saved" ? (
+                  <div className="mb-3">
+                    <Alert tone="success">{t("delivery.port.saved")}</Alert>
+                  </div>
+                ) : null}
+                <form
+                  action={setArrivalPortAction}
+                  className="flex flex-wrap items-end gap-2"
+                  data-arrival-port-form
+                >
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <Select
+                    name="port"
+                    defaultValue={delivery.view.port ?? ""}
+                    aria-label={t("delivery.port.label")}
+                    required
+                  >
+                    <option value="" disabled>
+                      {t("delivery.port.label")}
+                    </option>
+                    {(["IOA", "ITJ", "NVT", "OTHER"] as const).map((p) => (
+                      <option key={p} value={p}>
+                        {t(`delivery.port.${p}`)}
+                      </option>
+                    ))}
+                  </Select>
+                  <SubmitButton variant="secondary">
+                    {t("delivery.port.save")}
+                  </SubmitButton>
+                </form>
+                {delivery.view.port ? (
+                  <div className="mt-3 text-sm" data-carrier-suggestion>
+                    {delivery.view.hired ? (
+                      <Alert tone="success">
+                        {t("delivery.carrier.hired", {
+                          name: delivery.view.carrier!.name,
+                        })}
+                      </Alert>
+                    ) : delivery.view.carrier ? (
+                      <form
+                        action={assignPartnerAction}
+                        className="flex flex-wrap items-center gap-2"
+                        data-carrier-hire
+                      >
+                        <input type="hidden" name="orderId" value={order.id} />
+                        <input type="hidden" name="field" value="carrierId" />
+                        <input
+                          type="hidden"
+                          name="partyId"
+                          value={delivery.view.carrier.id}
+                        />
+                        <span>
+                          {t("delivery.carrier.suggested", {
+                            name: delivery.view.carrier.name,
+                          })}
+                        </span>
+                        <SubmitButton>
+                          {t("delivery.carrier.hire", {
+                            name: delivery.view.carrier.name,
+                          })}
+                        </SubmitButton>
+                      </form>
+                    ) : (
+                      <Alert tone="warning">
+                        {t("delivery.carrier.missing", {
+                          name: delivery.view.carrierName,
+                        })}
+                      </Alert>
+                    )}
+                  </div>
+                ) : null}
+              </Card>
+            </div>
+          ) : null}
+          {/* Incoterm do pedido de compra (mapa R17?): EXW abre a transportadora
+            e os custos de origem antes do container na fábrica. */}
+          {purchaseFlow && isWellmix(user) && originSteps.length ? (
+            <Card title={t("exw.title")} dense>
+              <p className="mb-3 text-sm text-zinc-600">{t("exw.hint")}</p>
+              {incotermNotice === "saved" ? (
                 <div className="mb-3">
-                  <Alert tone="success">{t("delivery.port.saved")}</Alert>
+                  <Alert tone="success">{t("exw.saved")}</Alert>
                 </div>
               ) : null}
               <form
-                action={setArrivalPortAction}
+                action={setPurchaseIncotermAction}
                 className="flex flex-wrap items-end gap-2"
-                data-arrival-port-form
+                data-incoterm-form
               >
                 <input type="hidden" name="orderId" value={order.id} />
                 <Select
-                  name="port"
-                  defaultValue={delivery.view.port ?? ""}
-                  aria-label={t("delivery.port.label")}
-                  required
+                  name="incoterm"
+                  defaultValue={order.incoterm === "EXW" ? "EXW" : "FOB"}
+                  aria-label={t("exw.title")}
                 >
-                  <option value="" disabled>
-                    {t("delivery.port.label")}
-                  </option>
-                  {(["IOA", "ITJ", "NVT", "OTHER"] as const).map((p) => (
-                    <option key={p} value={p}>
-                      {t(`delivery.port.${p}`)}
-                    </option>
-                  ))}
+                  <option value="FOB">FOB</option>
+                  <option value="EXW">EXW</option>
                 </Select>
-                <SubmitButton variant="secondary">
-                  {t("delivery.port.save")}
-                </SubmitButton>
+                <SubmitButton variant="secondary">{t("exw.save")}</SubmitButton>
               </form>
-              {delivery.view.port ? (
-                <div className="mt-3 text-sm" data-carrier-suggestion>
-                  {delivery.view.hired ? (
-                    <Alert tone="success">
-                      {t("delivery.carrier.hired", {
-                        name: delivery.view.carrier!.name,
-                      })}
-                    </Alert>
-                  ) : delivery.view.carrier ? (
-                    <form
-                      action={assignPartnerAction}
-                      className="flex flex-wrap items-center gap-2"
-                      data-carrier-hire
-                    >
-                      <input type="hidden" name="orderId" value={order.id} />
-                      <input type="hidden" name="field" value="carrierId" />
-                      <input
-                        type="hidden"
-                        name="partyId"
-                        value={delivery.view.carrier.id}
-                      />
-                      <span>
-                        {t("delivery.carrier.suggested", {
-                          name: delivery.view.carrier.name,
-                        })}
-                      </span>
-                      <SubmitButton>
-                        {t("delivery.carrier.hire", {
-                          name: delivery.view.carrier.name,
-                        })}
-                      </SubmitButton>
-                    </form>
-                  ) : (
-                    <Alert tone="warning">
-                      {t("delivery.carrier.missing", {
-                        name: delivery.view.carrierName,
-                      })}
-                    </Alert>
-                  )}
-                </div>
-              ) : null}
             </Card>
-          </div>
-        ) : null}
-        {/* Incoterm do pedido de compra (mapa R17?): EXW abre a transportadora
-            e os custos de origem antes do container na fábrica. */}
-        {purchaseFlow && isWellmix(user) && originSteps.length ? (
-          <Card title={t("exw.title")} dense>
-            <p className="mb-3 text-sm text-zinc-600">{t("exw.hint")}</p>
-            {incotermNotice === "saved" ? (
-              <div className="mb-3">
-                <Alert tone="success">{t("exw.saved")}</Alert>
-              </div>
-            ) : null}
-            <form
-              action={setPurchaseIncotermAction}
-              className="flex flex-wrap items-end gap-2"
-              data-incoterm-form
-            >
-              <input type="hidden" name="orderId" value={order.id} />
-              <Select
-                name="incoterm"
-                defaultValue={order.incoterm === "EXW" ? "EXW" : "FOB"}
-                aria-label={t("exw.title")}
-              >
-                <option value="FOB">FOB</option>
-                <option value="EXW">EXW</option>
-              </Select>
-              <SubmitButton variant="secondary">{t("exw.save")}</SubmitButton>
-            </form>
-          </Card>
-        ) : null}
-        {/* Container na origem (mapa R19 a R26): vazio na fábrica, carregamento,
+          ) : null}
+          {/* Container na origem (mapa R19 a R26): vazio na fábrica, carregamento,
             lacre e número, volta ao porto e o rastreio diário do Comex interno. */}
-        {originSteps.length ? (
+          {originSteps.length ? (
+            <ImportFlowCard
+              t={t}
+              order={order}
+              steps={originSteps}
+              names={productionNames}
+              title={t("originFlow.title")}
+              anchor="container-origin"
+              error={stepCard === "container-origin" ? stepError : null}
+              notice={
+                typeof importNotice === "string" &&
+                ["submitted", "validated", "rejected"].includes(importNotice)
+                  ? t(`importFlow.done.${importNotice}` as DictionaryKey)
+                  : null
+              }
+            />
+          ) : null}
+          {/* Amostras (mapa R12 a R16): retirada, envios ao Brasil (4 × 3 × Nm)
+            e à China (1 × 3 × Nm), recebimento, fotos reais e devolução. */}
+          {samplesSteps.length ? (
+            <div id="samples" className="min-w-0 scroll-mt-24 space-y-3">
+              <Card title={t("samplesFlow.title")} dense>
+                <p className="mb-3 text-sm text-zinc-600">
+                  {t("samplesFlow.hint")}
+                </p>
+                {samplesSplit.length ? (
+                  <Table tools={false}>
+                    <thead>
+                      <tr>
+                        <Th>{t("samplesFlow.col.product")}</Th>
+                        <Th className="text-right">
+                          {t("samplesFlow.col.brazil")}
+                        </Th>
+                        <Th className="text-right">
+                          {t("samplesFlow.col.china")}
+                        </Th>
+                        <Th className="text-right">
+                          {t("samplesFlow.col.total")}
+                        </Th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {samplesSplit.map((l) => (
+                        <tr key={l.itemId} data-sample-split={l.itemId}>
+                          <Td>{productNameText(t, l.name)}</Td>
+                          <Td className="text-right" data-split-brazil>
+                            {l.brazil}
+                          </Td>
+                          <Td className="text-right" data-split-china>
+                            {l.china}
+                          </Td>
+                          <Td className="text-right">{l.total}</Td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                ) : null}
+                {realMediaVisible ? (
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-zinc-600">
+                      {t("realMedia.orderHint")}
+                    </p>
+                    <LinkButton
+                      href={`/app/orders/${order.id}/real-media`}
+                      variant="secondary"
+                      data-real-media-link
+                    >
+                      {t("realMedia.open")}
+                    </LinkButton>
+                  </div>
+                ) : null}
+              </Card>
+              {showroom ? (
+                <Card title={t("showroom.title")} dense>
+                  <div data-showroom>
+                    {showroomCard && typeof error === "string" ? (
+                      <div className="mb-3">
+                        <Alert tone="danger">
+                          {t(`showroom.error.${error}` as DictionaryKey) !==
+                          `showroom.error.${error}`
+                            ? t(`showroom.error.${error}` as DictionaryKey)
+                            : error}
+                        </Alert>
+                      </div>
+                    ) : null}
+                    {showroomNotice === "received" ? (
+                      <div className="mb-3">
+                        <Alert tone="success">{t("showroom.done")}</Alert>
+                      </div>
+                    ) : null}
+                    {showroom.receipt ? (
+                      <p className="mb-2 text-sm text-zinc-600">
+                        <Badge
+                          tone={
+                            showroom.receipt.divergent ? "danger" : "success"
+                          }
+                        >
+                          <span
+                            data-showroom-status={
+                              showroom.receipt.divergent ? "divergent" : "ok"
+                            }
+                          >
+                            {t(
+                              showroom.receipt.divergent
+                                ? "showroom.divergent"
+                                : "showroom.ok",
+                            )}
+                          </span>
+                        </Badge>{" "}
+                        {t("showroom.received", {
+                          date: formatDate(showroom.receipt.receivedAt, t),
+                          name:
+                            productionNames.get(
+                              showroom.receipt.receivedByUserId,
+                            ) ?? "",
+                        })}
+                        {showroom.receipt.note
+                          ? ` · ${showroom.receipt.note}`
+                          : ""}
+                      </p>
+                    ) : (
+                      <p className="mb-3 text-sm text-zinc-600">
+                        {showroom.open
+                          ? t("showroom.hint")
+                          : t("showroom.waiting")}
+                      </p>
+                    )}
+                    {showroom.open ? (
+                      <form
+                        action={receiveShowroomAction}
+                        className="space-y-3"
+                        data-showroom-form
+                      >
+                        <input type="hidden" name="orderId" value={order.id} />
+                        <Table tools={false}>
+                          <thead>
+                            <tr>
+                              <Th>{t("samplesFlow.col.product")}</Th>
+                              <Th className="text-right">
+                                {t("showroom.col.expected")}
+                              </Th>
+                              <Th className="text-right">
+                                {t("showroom.col.received")}
+                              </Th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {showroom.lines.map((l) => (
+                              <tr key={l.itemId} data-showroom-line={l.itemId}>
+                                <Td>{productNameText(t, l.name)}</Td>
+                                <Td className="text-right">{l.expected}</Td>
+                                <Td className="text-right">
+                                  {showroom.canReceive ? (
+                                    <>
+                                      <input
+                                        type="hidden"
+                                        name="itemId"
+                                        value={l.itemId}
+                                      />
+                                      <Input
+                                        dense
+                                        type="number"
+                                        min={0}
+                                        step={1}
+                                        required
+                                        name={`received_${l.itemId}`}
+                                        defaultValue={l.received}
+                                        aria-label={t("showroom.col.received")}
+                                        className="w-24 text-right"
+                                      />
+                                    </>
+                                  ) : (
+                                    l.received
+                                  )}
+                                </Td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                        {showroom.canReceive ? (
+                          <>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <Field label={t("showroom.note")}>
+                                <Input name="note" maxLength={1000} />
+                              </Field>
+                              <Field label={t("showroom.photo")}>
+                                <Input
+                                  type="file"
+                                  name="photo"
+                                  accept="image/*"
+                                />
+                              </Field>
+                            </div>
+                            <SubmitButton>{t("showroom.submit")}</SubmitButton>
+                          </>
+                        ) : null}
+                      </form>
+                    ) : null}
+                  </div>
+                </Card>
+              ) : null}
+              <ImportFlowCard
+                t={t}
+                order={order}
+                steps={samplesSteps}
+                names={productionNames}
+                title={t("samplesFlow.title")}
+                anchor="samples-flow"
+                error={stepCard === "samples-flow" ? stepError : null}
+                notice={
+                  typeof importNotice === "string" &&
+                  ["submitted", "validated", "rejected"].includes(importNotice)
+                    ? t(`importFlow.done.${importNotice}` as DictionaryKey)
+                    : null
+                }
+              />
+            </div>
+          ) : null}
+          {/* Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): as
+            fotos e os dados da planilha FOR-CI-0001, validados pela Wellmix. */}
+          {inspectionSheetVisible ? (
+            <Card title={t("inspectionSheet.open")} dense>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-zinc-600">
+                  {t("inspectionSheet.orderHint")}
+                  {inspectionSheetProgress?.total ? (
+                    <span className="ml-1 text-zinc-500">
+                      {t("inspectionSheet.orderProgress", {
+                        approved: String(inspectionSheetProgress.approved),
+                        total: String(inspectionSheetProgress.total),
+                        submitted: String(inspectionSheetProgress.submitted),
+                      })}
+                    </span>
+                  ) : null}
+                </p>
+                <LinkButton
+                  href={`/app/orders/${order.id}/inspection-sheet`}
+                  variant="secondary"
+                  data-inspection-sheet-link
+                >
+                  {t("inspectionSheet.open")}
+                </LinkButton>
+              </div>
+            </Card>
+          ) : null}
+          {/* Documentos do embarque (docs/SHIPPING_DOCS.md): check list de carga,
+            packing list, invoice e BL conferidos pelo sistema. */}
+          {shippingDocsVisible ? (
+            <Card title={t("shippingDocs.open")} dense>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-zinc-600">
+                  {t("shippingDocs.orderHint")}
+                </p>
+                <LinkButton
+                  href={`/app/orders/${order.id}/shipping-docs`}
+                  variant="secondary"
+                  data-shipping-docs-link
+                >
+                  {t("shippingDocs.open")}
+                </LinkButton>
+              </div>
+            </Card>
+          ) : null}
+          {/* Certificação (Fase F): memorial, laboratório e registro com o OCP,
+            e o selo de certificação que a agência aplica na arte. */}
           <ImportFlowCard
             t={t}
             order={order}
-            steps={originSteps}
+            // O selo e a arte com o selo vêm primeiro (é o que libera o pedido).
+            // Laudo e registro saíram da tela (o PDF do memorial/selo basta,
+            // dono 10/11/2026); pedido antigo que já os preencheu continua
+            // mostrando, para o dado não sumir.
+            steps={certCardSteps}
             names={productionNames}
-            title={t("originFlow.title")}
-            anchor="container-origin"
-            error={stepCard === "container-origin" ? stepError : null}
+            title={t("certFlow.title")}
+            anchor="certification"
+            featured={importFlow.CERT_FEATURED_STEPS}
+            // Memorial e selo: quem envia (a certificadora do pedido) lê como
+            // anexar; quem só acompanha, que é ela quem envia (dono, 14/11/2026).
+            featuredHint={t(
+              certSteps.some(
+                (v) =>
+                  importFlow.CERT_FEATURED_STEPS.includes(v.template.key) &&
+                  v.canSubmit,
+              )
+                ? "certFlow.featured.hint"
+                : "certFlow.featured.follow",
+            )}
+            error={stepCard === "certification" ? stepError : null}
+            replaced={typeof certReplaced === "string" ? certReplaced : null}
+            replaceFailed={
+              stepCard === "certification" && typeof replaceFailed === "string"
+                ? replaceFailed
+                : null
+            }
+            hints={[
+              ...(certSteps.some((v) => v.template.key === "cert_seal")
+                ? [t("certFlow.sealHint")]
+                : []),
+              // Todo pedido precisa de selo: sem certificadora, a Wellmix designa.
+              ...(certNotNeeded
+                ? [
+                    <span key="no-cert" data-cert-not-needed>
+                      {t("certFlow.noCertNeeded")}
+                    </span>,
+                  ]
+                : []),
+              ...(wellmix && !order.ocpId && certSteps.length && !certNotNeeded
+                ? [
+                    <span key="no-ocp" data-cert-missing="ocp">
+                      {t("certFlow.notify.noOcp.body")}{" "}
+                      <a href="#order-partners" className={linkClass}>
+                        {t("certFlow.assign.ocp")}
+                      </a>
+                    </span>,
+                  ]
+                : []),
+              // Arte feita pela Wellmix sem designer: quem fica com a aplicação
+              // do selo e onde escolher o designer.
+              ...(certMissingDesigner && !certNotNeeded
+                ? [
+                    <span key="no-designer" data-cert-missing="designer">
+                      {t("certFlow.missingHint.designer", {
+                        who:
+                          certMissingDesigner.label ??
+                          t("certFlow.assignee.team"),
+                      })}{" "}
+                      <a href="#artwork" className={linkClass}>
+                        {t("certFlow.assign.designer")}
+                      </a>
+                    </span>,
+                  ]
+                : []),
+              ...(certMissingAnalyst && !certNotNeeded
+                ? [
+                    <span key="no-analyst" data-cert-missing="analyst">
+                      {t("certFlow.missingHint.analyst")}{" "}
+                      <DistributeLink t={t} />
+                    </span>,
+                  ]
+                : []),
+              // A certificação pedida na ficha: só para quem abre a ficha
+              // aqui (a Wellmix e a certificadora), não para a agência ou o comex.
+              ...((wellmix || certifier) && certSheet?.certificationNote?.trim()
+                ? [
+                    t("certFlow.sheetNote", {
+                      note: certSheet.certificationNote.trim(),
+                    }),
+                  ]
+                : []),
+              // Certificadora: onde está o pedido completo para gerar o selo.
+              ...(certifier && certSteps.length
+                ? [
+                    <span key="dossier" data-certifier-dossier>
+                      {t("certFlow.dossier.hint")}{" "}
+                      {sheetHref ? (
+                        <>
+                          <TextLink href={sheetHref}>
+                            {t("sheet.view")}
+                          </TextLink>
+                          {" · "}
+                        </>
+                      ) : null}
+                      <a href="#order-items" className={linkClass}>
+                        {t("orderView.items")}
+                      </a>
+                      {" · "}
+                      <a href="#order-documents" className={linkClass}>
+                        {t("orders.documents")}
+                      </a>
+                    </span>,
+                  ]
+                : []),
+              ...(certifier && certSteps.length && dossierCerts.length
+                ? [
+                    <span key="certs" data-certifier-certs>
+                      {t("certFlow.dossier.certs")}
+                      <span className="mt-1 block space-y-0.5">
+                        {dossierCerts.map(({ cert, status }) => (
+                          <span key={cert.id} className="block">
+                            {[
+                              cert.kind,
+                              cert.name,
+                              cert.number
+                                ? `${t("catalog.cert.number")} ${cert.number}`
+                                : null,
+                              cert.issuer,
+                              t(
+                                `catalog.cert.status.${status}` as DictionaryKey,
+                              ),
+                              cert.validUntil
+                                ? `${t("catalog.cert.validUntil")} ${formatDate(cert.validUntil, t)}`
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                            {cert.documentId ? (
+                              <>
+                                {" · "}
+                                <a
+                                  href={`/api/files/${cert.documentId}`}
+                                  className={linkClass}
+                                >
+                                  {t("catalog.cert.open")}
+                                </a>
+                              </>
+                            ) : null}
+                          </span>
+                        ))}
+                      </span>
+                    </span>,
+                  ]
+                : []),
+            ]}
+            notice={
+              typeof certNotice === "string" &&
+              ["submitted", "validated", "rejected"].includes(certNotice)
+                ? t(`importFlow.done.${certNotice}` as DictionaryKey)
+                : null
+            }
+          />
+
+          {/* Recebimento (Fase E): lacre, checklist, divergência por SKU, RIC, fechamento. */}
+          {receivingView ? (
+            <ReceivingCard
+              t={t}
+              order={order}
+              view={receivingView}
+              canQuality={await receivingSvc.canDoQuality(user)}
+              showCustomerValues={canSeeMoney(user) || can(user, "sale.record")}
+              showSupplierValues={canSeePurchasePrice(user)}
+              notice={
+                typeof receivingNotice === "string" &&
+                [
+                  "saved",
+                  "counted",
+                  "ric",
+                  "returned",
+                  "closed",
+                  "quality",
+                ].includes(receivingNotice)
+                  ? t(`receiving.done.${receivingNotice}` as DictionaryKey)
+                  : null
+              }
+            />
+          ) : null}
+          {/* Lotes com divergência (mapa E21, E24 a E27; dono, 15/11/2026). */}
+          <OrderDivergenceLots user={user} order={order} t={t} />
+          {/* Divergência no recebimento: Comunicar a Compras, Fornecedor,
+            Evidência e Financeiro (mapa E24 a E27). */}
+          <ImportFlowCard
+            t={t}
+            order={order}
+            steps={divergenceSteps}
+            names={productionNames}
+            title={t("divergenceFlow.title")}
+            anchor="divergence-flow"
+            hints={[t("divergenceFlow.hint")]}
+            error={stepCard === "divergence-flow" ? stepError : null}
             notice={
               typeof importNotice === "string" &&
               ["submitted", "validated", "rejected"].includes(importNotice)
@@ -3342,197 +3839,595 @@ export default async function OrderPage({
                 : null
             }
           />
-        ) : null}
-        {/* Amostras (mapa R12 a R16): retirada, envios ao Brasil (4 × 3 × Nm)
-            e à China (1 × 3 × Nm), recebimento, fotos reais e devolução. */}
-        {samplesSteps.length ? (
-          <div id="samples" className="min-w-0 scroll-mt-24 space-y-3">
-            <Card title={t("samplesFlow.title")} dense>
-              <p className="mb-3 text-sm text-zinc-600">
-                {t("samplesFlow.hint")}
-              </p>
-              {samplesSplit.length ? (
-                <Table tools={false}>
-                  <thead>
-                    <tr>
-                      <Th>{t("samplesFlow.col.product")}</Th>
-                      <Th className="text-right">
-                        {t("samplesFlow.col.brazil")}
-                      </Th>
-                      <Th className="text-right">
-                        {t("samplesFlow.col.china")}
-                      </Th>
-                      <Th className="text-right">
-                        {t("samplesFlow.col.total")}
-                      </Th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {samplesSplit.map((l) => (
-                      <tr key={l.itemId} data-sample-split={l.itemId}>
-                        <Td>{productNameText(t, l.name)}</Td>
-                        <Td className="text-right" data-split-brazil>
-                          {l.brazil}
-                        </Td>
-                        <Td className="text-right" data-split-china>
-                          {l.china}
-                        </Td>
-                        <Td className="text-right">{l.total}</Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              ) : null}
-              {realMediaVisible ? (
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm text-zinc-600">
-                    {t("realMedia.orderHint")}
-                  </p>
-                  <LinkButton
-                    href={`/app/orders/${order.id}/real-media`}
-                    variant="secondary"
-                    data-real-media-link
-                  >
-                    {t("realMedia.open")}
-                  </LinkButton>
-                </div>
-              ) : null}
-            </Card>
-            {showroom ? (
-              <Card title={t("showroom.title")} dense>
-                <div data-showroom>
-                  {showroomCard && typeof error === "string" ? (
-                    <div className="mb-3">
-                      <Alert tone="danger">
-                        {t(`showroom.error.${error}` as DictionaryKey) !==
-                        `showroom.error.${error}`
-                          ? t(`showroom.error.${error}` as DictionaryKey)
-                          : error}
-                      </Alert>
-                    </div>
-                  ) : null}
-                  {showroomNotice === "received" ? (
-                    <div className="mb-3">
-                      <Alert tone="success">{t("showroom.done")}</Alert>
-                    </div>
-                  ) : null}
-                  {showroom.receipt ? (
-                    <p className="mb-2 text-sm text-zinc-600">
-                      <Badge
-                        tone={showroom.receipt.divergent ? "danger" : "success"}
-                      >
-                        <span
-                          data-showroom-status={
-                            showroom.receipt.divergent ? "divergent" : "ok"
-                          }
-                        >
-                          {t(
-                            showroom.receipt.divergent
-                              ? "showroom.divergent"
-                              : "showroom.ok",
-                          )}
-                        </span>
-                      </Badge>{" "}
-                      {t("showroom.received", {
-                        date: formatDate(showroom.receipt.receivedAt, t),
-                        name:
-                          productionNames.get(
-                            showroom.receipt.receivedByUserId,
-                          ) ?? "",
-                      })}
-                      {showroom.receipt.note
-                        ? ` · ${showroom.receipt.note}`
-                        : ""}
-                    </p>
-                  ) : (
-                    <p className="mb-3 text-sm text-zinc-600">
-                      {showroom.open
-                        ? t("showroom.hint")
-                        : t("showroom.waiting")}
-                    </p>
-                  )}
-                  {showroom.open ? (
-                    <form
-                      action={receiveShowroomAction}
-                      className="space-y-3"
-                      data-showroom-form
-                    >
-                      <input type="hidden" name="orderId" value={order.id} />
-                      <Table tools={false}>
-                        <thead>
-                          <tr>
-                            <Th>{t("samplesFlow.col.product")}</Th>
-                            <Th className="text-right">
-                              {t("showroom.col.expected")}
-                            </Th>
-                            <Th className="text-right">
-                              {t("showroom.col.received")}
-                            </Th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {showroom.lines.map((l) => (
-                            <tr key={l.itemId} data-showroom-line={l.itemId}>
-                              <Td>{productNameText(t, l.name)}</Td>
-                              <Td className="text-right">{l.expected}</Td>
-                              <Td className="text-right">
-                                {showroom.canReceive ? (
-                                  <>
-                                    <input
-                                      type="hidden"
-                                      name="itemId"
-                                      value={l.itemId}
-                                    />
-                                    <Input
-                                      dense
-                                      type="number"
-                                      min={0}
-                                      step={1}
-                                      required
-                                      name={`received_${l.itemId}`}
-                                      defaultValue={l.received}
-                                      aria-label={t("showroom.col.received")}
-                                      className="w-24 text-right"
-                                    />
-                                  </>
-                                ) : (
-                                  l.received
-                                )}
-                              </Td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                      {showroom.canReceive ? (
+          {/* Artes (Fase F): designer, não conformidade por SKU, baixar todas. */}
+          {artworkView ? (
+            <ArtworkCard
+              t={t}
+              order={order}
+              view={artworkView}
+              wellmix={wellmix}
+              notice={
+                typeof artworkNotice === "string" &&
+                [
+                  "designer",
+                  "reported",
+                  "fixed",
+                  "accepted",
+                  "reopened",
+                ].includes(artworkNotice)
+                  ? t(`artwork.done.${artworkNotice}` as DictionaryKey)
+                  : null
+              }
+            />
+          ) : null}
+        </div>
+
+        {/* Containers em que o pedido está (cliente e parceiros: só código e ETA). */}
+        {wellmix || containers.length > 0 ? (
+          <OrderSection
+            id="order-containers"
+            title={t("orders.containers.title")}
+          >
+            {containers.length === 0 ? (
+              <Empty>{t("orders.containers.none")}</Empty>
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>{t("orderView.col.container")}</Th>
+                    {wellmix ? (
+                      <>
+                        <Th>{t("orderView.col.containerType")}</Th>
+                        <Th>{t("orders.containers.etd")}</Th>
+                      </>
+                    ) : null}
+                    <Th>{t("orders.containers.eta")}</Th>
+                    {wellmix ? <Th>{t("orderView.col.status")}</Th> : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {containers.map((c) => (
+                    <tr key={c.id} className={rowClass} data-order-container>
+                      <Td className="whitespace-nowrap font-semibold">
+                        {wellmix ? (
+                          <TextLink href={`/app/containers/${c.id}`}>
+                            {c.code}
+                          </TextLink>
+                        ) : (
+                          c.code
+                        )}
+                      </Td>
+                      {wellmix ? (
                         <>
-                          <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label={t("showroom.note")}>
-                              <Input name="note" maxLength={1000} />
-                            </Field>
-                            <Field label={t("showroom.photo")}>
-                              <Input
-                                type="file"
-                                name="photo"
-                                accept="image/*"
-                              />
-                            </Field>
-                          </div>
-                          <SubmitButton>{t("showroom.submit")}</SubmitButton>
+                          <Td className="whitespace-nowrap">{c.type}</Td>
+                          <Td className="whitespace-nowrap tabular-nums">
+                            {formatDate(c.etd, t)}
+                          </Td>
                         </>
                       ) : null}
-                    </form>
+                      <Td className="whitespace-nowrap tabular-nums">
+                        {formatDate(c.eta, t)}
+                      </Td>
+                      {wellmix ? (
+                        <Td className="whitespace-nowrap">
+                          <Badge
+                            tone={
+                              c.status === "closed" || c.status === "arrived"
+                                ? "success"
+                                : c.status === "shipped"
+                                  ? "info"
+                                  : "neutral"
+                            }
+                          >
+                            {t(`orders.containers.status.${c.status}`)}
+                          </Badge>
+                        </Td>
+                      ) : null}
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </OrderSection>
+        ) : null}
+
+        {/* Financeiro do pedido (só administrador): custo, câmbio e margem
+          detalhados; os valores principais estão nos cartões do alto. */}
+        {finance && financeAccess ? (
+          <OrderSection id="order-finance" title={t("orderView.finance")}>
+            <Table>
+              <thead>
+                <tr>
+                  <Th className="text-right">{t("finance.cost")}</Th>
+                  {!isCancelled &&
+                  fxRateLines(t, finance) &&
+                  finance.fxBasis !== "same" ? (
+                    <Th>{t("finance.fx")}</Th>
                   ) : null}
-                </div>
-              </Card>
+                  <Th className="text-right">{t("finance.margin")}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className={rowClass}>
+                  <Td className="whitespace-nowrap text-right tabular-nums">
+                    {finance.cost !== null ? (
+                      <span data-finance-cost="">
+                        {approx(
+                          formatMoney(finance.cost, finance.sellCurrency, t),
+                          finance.estimated,
+                        )}
+                        {costEstimateNote(t, finance) ? (
+                          <span className="block text-xs text-zinc-500">
+                            {costEstimateNote(t, finance)}
+                          </span>
+                        ) : null}
+                      </span>
+                    ) : isCancelled ? (
+                      // Cancelado sem nada pago: não há custo a mostrar.
+                      "—"
+                    ) : (
+                      t("finance.fxMissing")
+                    )}
+                  </Td>
+                  {!isCancelled &&
+                  fxRateLines(t, finance) &&
+                  finance.fxBasis !== "same" ? (
+                    <Td>
+                      <span data-finance-fx="">
+                        {fxRateLines(t, finance)!.main}
+                        {fxRateLines(t, finance)!.notes.map((n, i) => (
+                          <span key={i} className="block text-xs text-zinc-500">
+                            {n}
+                          </span>
+                        ))}
+                      </span>
+                    </Td>
+                  ) : null}
+                  <Td className="whitespace-nowrap text-right tabular-nums">
+                    {/* Cancelado não é venda: sem margem (como na tela Financeiro). */}
+                    {finance.margin !== null && !isCancelled ? (
+                      <span
+                        className={
+                          finance.margin < 0
+                            ? "font-medium text-red-700"
+                            : "font-medium text-emerald-700"
+                        }
+                      >
+                        {approx(
+                          formatMoney(finance.margin, finance.sellCurrency, t),
+                          finance.estimated,
+                        )}
+                        {finance.marginPct !== null
+                          ? ` (${finance.marginPct.toLocaleString(t.intl, { maximumFractionDigits: 1 })}%)`
+                          : ""}
+                        {fxEffectText(t, finance) ? (
+                          <span
+                            title={fxEffectText(t, finance)!.title}
+                            className={cx(
+                              "block text-xs",
+                              fxEffectText(t, finance)!.negative
+                                ? "text-red-700"
+                                : "text-emerald-700",
+                            )}
+                            data-fx-effect=""
+                          >
+                            {fxEffectText(t, finance)!.text}
+                          </span>
+                        ) : null}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                </tr>
+              </tbody>
+            </Table>
+            {/* Frete das ordens de venda ligadas: linha própria (já no custo). */}
+            <SalesFreightLine order={order} finance={finance} t={t} />
+            {/* Pagamento ao fornecedor feito sem o câmbio do banco: o campo de
+              informar fica na tabela de pagamentos, logo abaixo. */}
+            {!isCancelled && missingFxText(t, finance) ? (
+              <p
+                className="mt-2 text-xs font-semibold text-amber-800"
+                data-fx-missing={finance.missingFx.length}
+              >
+                {missingFxText(t, finance)}{" "}
+                <a href="#payments" className={cx(linkClass, "text-xs")}>
+                  {t("finance.fx.setTitle")}
+                </a>
+              </p>
             ) : null}
+            {finance.receivable > 0 ? (
+              <details className="mt-3 rounded-xl border border-zinc-200 bg-white">
+                <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold text-brand-700 [&::-webkit-details-marker]:hidden">
+                  {t("orderView.registerReceipt")}
+                </summary>
+                <form
+                  action={registerCustomerPaymentAction}
+                  className="grid gap-2 border-t border-zinc-200 p-3 sm:grid-cols-2 lg:grid-cols-[10rem_8rem_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end"
+                >
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <Field label={t("orders.value")}>
+                    <MoneyInput
+                      locale={t.intl}
+                      name="amount"
+                      watchField="currency"
+                      required
+                      defaultAmount={finance.receivable}
+                      className="w-full"
+                    />
+                  </Field>
+                  <Field label={t("common.currency")}>
+                    <CurrencySelect
+                      name="currency"
+                      value={finance.sellCurrency}
+                      t={t}
+                    />
+                  </Field>
+                  <Field label={t("finance.method")}>
+                    <Input name="method" placeholder={t("ph.finance.method")} />
+                  </Field>
+                  <Field label={t("requests.payment.proof")}>
+                    <Input name="proof" type="file" />
+                  </Field>
+                  <SubmitButton>{t("finance.registerReceipt")}</SubmitButton>
+                </form>
+              </details>
+            ) : null}
+          </OrderSection>
+        ) : null}
+
+        {/* Pagamentos: um por linha (cliente e fornecedor, conforme o papel). */}
+        {visiblePayments.length > 0 ? (
+          <OrderSection id="payments" title={t("orders.payments")}>
+            {financeAccess && fxSaved === "saved" ? (
+              <p className="mb-2 text-xs font-medium text-emerald-700">
+                {t("finance.fx.savedNotice")}
+              </p>
+            ) : null}
+            <Table>
+              <thead>
+                <tr>
+                  <Th>{t("orderView.col.date")}</Th>
+                  <Th>{t("orderView.col.from")}</Th>
+                  <Th className="text-right">{t("orderView.col.amount")}</Th>
+                  <Th>{t("orderView.col.status")}</Th>
+                  <Th>{t("orderView.col.note")}</Th>
+                  <Th>{t("orderView.col.proof")}</Th>
+                  {wellmix ? <Th>{t("orderView.col.fx")}</Th> : null}
+                  {showTrail ? <Th>{t("orderView.col.trail")}</Th> : null}
+                  <Th />
+                </tr>
+              </thead>
+              <tbody>
+                {visiblePayments.map((p) => (
+                  <tr key={p.id} className={rowClass} data-order-payment>
+                    <Td className="whitespace-nowrap tabular-nums">
+                      {formatDate(p.confirmedAt ?? p.createdAt, t)}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {p.direction === "customer_in"
+                        ? t("common.customer")
+                        : t("common.supplier")}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
+                      {formatMoney(p.amount, p.currency, t)}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      <Badge
+                        tone={p.status === "pending" ? "warning" : "success"}
+                      >
+                        {t(`paymentStatus.${p.status}`)}
+                      </Badge>
+                    </Td>
+                    <Td>
+                      <span
+                        className="block max-w-56 truncate"
+                        title={p.note ?? undefined}
+                      >
+                        {p.note ?? "—"}
+                      </span>
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {p.proofDocumentId &&
+                      docById(p.proofDocumentId) &&
+                      canSeeDoc(user, docById(p.proofDocumentId)!) ? (
+                        <a
+                          href={`/api/files/${p.proofDocumentId}`}
+                          className={cx(linkClass, "text-xs")}
+                          target="_blank"
+                        >
+                          {t("requests.payment.proof")}
+                        </a>
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    {wellmix ? (
+                      <Td>
+                        {/* Câmbio do pagamento ao fornecedor (custo real no
+                          financeiro): só a Wellmix vê e informa depois de pago. */}
+                        {p.direction === "supplier_out" &&
+                        p.currency.toUpperCase() !== "BRL" &&
+                        (p.status === "confirmed" || p.status === "received")
+                          ? (() => {
+                              // Informar (sem câmbio) ou corrigir (câmbio já salvo).
+                              const fxForm = (
+                                <form
+                                  action={setSupplierPaymentFxAction}
+                                  className="mt-1.5 flex flex-wrap items-end gap-2"
+                                  data-payment-fx-form={p.id}
+                                >
+                                  <input
+                                    type="hidden"
+                                    name="orderId"
+                                    value={order.id}
+                                  />
+                                  <input
+                                    type="hidden"
+                                    name="paymentId"
+                                    value={p.id}
+                                  />
+                                  <div className="w-36 min-w-0">
+                                    <Field
+                                      label={t("finance.fx.setTitle")}
+                                      hint={
+                                        p.fxRate ? undefined : (
+                                          <>
+                                            <span className="block">
+                                              {t("finance.fx.paymentMissing")}
+                                            </span>
+                                            {/* Cotação automática do dia, só de referência. */}
+                                            {fxReferenceText(
+                                              t,
+                                              finance?.fxToday ?? null,
+                                              p.currency,
+                                            ) ? (
+                                              <span
+                                                className="block"
+                                                data-fx-reference=""
+                                              >
+                                                {fxReferenceText(
+                                                  t,
+                                                  finance?.fxToday ?? null,
+                                                  p.currency,
+                                                )}
+                                              </span>
+                                            ) : null}
+                                          </>
+                                        )
+                                      }
+                                    >
+                                      <Input
+                                        name="fxRate"
+                                        type="number"
+                                        step="any"
+                                        min="0"
+                                        required
+                                        defaultValue={p.fxRate ?? undefined}
+                                        placeholder={t("finance.fx.unitHint", {
+                                          currency: p.currency,
+                                        })}
+                                      />
+                                    </Field>
+                                  </div>
+                                  <SubmitButton variant="secondary">
+                                    {t("finance.fx.setSave")}
+                                  </SubmitButton>
+                                </form>
+                              );
+                              if (!p.fxRate) return fxForm;
+                              return (
+                                <div data-payment-fx={p.id}>
+                                  <p className="text-xs text-zinc-500">
+                                    {t("finance.fx.paymentRate", {
+                                      rate: p.fxRate.toLocaleString(t.intl, {
+                                        minimumFractionDigits: 4,
+                                        maximumFractionDigits: 4,
+                                      }),
+                                      currency: p.currency,
+                                    })}
+                                  </p>
+                                  <details>
+                                    <summary className="cursor-pointer text-xs font-medium text-brand-700">
+                                      {t("finance.fx.correct")}
+                                    </summary>
+                                    {fxForm}
+                                  </details>
+                                </div>
+                              );
+                            })()
+                          : "—"}
+                      </Td>
+                    ) : null}
+                    {showTrail ? (
+                      <Td className="min-w-40">
+                        {paymentTrails[p.id] ? (
+                          <AckTrail
+                            t={t}
+                            summary={paymentTrails[p.id]}
+                            showNames={wellmix}
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </Td>
+                    ) : null}
+                    <Td className="whitespace-nowrap text-right">
+                      {p.direction === "supplier_out" &&
+                      p.status !== "received" &&
+                      (user.role === "supplier" || wellmix) ? (
+                        <form action={acknowledgePaymentAction}>
+                          <input type="hidden" name="paymentId" value={p.id} />
+                          <input
+                            type="hidden"
+                            name="back"
+                            value={`/app/orders/${order.id}`}
+                          />
+                          <SubmitButton variant="secondary">
+                            {t("orders.confirmReceipt")}
+                          </SubmitButton>
+                        </form>
+                      ) : null}
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </OrderSection>
+        ) : null}
+
+        {/* Multas: uma por linha; nova multa para diretorias e admin (docs/ACCESS.md). */}
+        {wellmix || user.role === "legal" || visiblePenalties.length > 0 ? (
+          <OrderSection id="order-penalties" title={t("orders.penalties")}>
+            {visiblePenalties.length === 0 ? (
+              <Empty>{t("penalties.empty")}</Empty>
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th className="text-right">{t("orderView.col.amount")}</Th>
+                    <Th>{t("orderView.col.status")}</Th>
+                    <Th>{t("orderView.col.reason")}</Th>
+                    <Th>{t("orderView.col.partyResponsible")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visiblePenalties.map((p) => (
+                    <tr key={p.id} className={rowClass} data-order-penalty>
+                      <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
+                        {formatMoney(p.amount, p.currency, t)}
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        <Badge
+                          tone={p.status === "open" ? "danger" : "neutral"}
+                        >
+                          {t(`penaltyStatus.${p.status}`)}
+                        </Badge>
+                      </Td>
+                      <Td className="min-w-56 text-zinc-700">{p.reason}</Td>
+                      <Td className="whitespace-nowrap">
+                        {partyName(p.responsiblePartyId)}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            {wellmix && canOpen(user, "penalties") ? (
+              <details className="mt-3 rounded-xl border border-zinc-200 bg-white">
+                <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold text-brand-700 transition hover:text-brand-800 [&::-webkit-details-marker]:hidden">
+                  {t("orders.penalty.new")}
+                </summary>
+                <form
+                  action={createPenaltyAction}
+                  className="grid gap-2 border-t border-zinc-200 p-3 sm:grid-cols-2"
+                >
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <div className="sm:col-span-2">
+                    <Field label={t("orders.penalty.reason")}>
+                      <Textarea name="reason" required rows={2} />
+                    </Field>
+                  </div>
+                  <Field label={t("orders.value")}>
+                    <MoneyInput
+                      locale={t.intl}
+                      name="amount"
+                      watchField="currency"
+                      required
+                      className="w-full"
+                    />
+                  </Field>
+                  <Field label={t("common.currency")}>
+                    <CurrencySelect name="currency" value="BRL" t={t} />
+                  </Field>
+                  <Field label={t("orders.penalty.responsible")}>
+                    <Select name="responsiblePartyId" defaultValue="">
+                      <option value="">—</option>
+                      {[
+                        order.supplierId,
+                        order.agencyId,
+                        order.brokerId,
+                        order.shippingLineId,
+                        order.carrierId,
+                      ]
+                        .filter((v): v is string => !!v)
+                        .map((pid) => (
+                          <option key={pid} value={pid}>
+                            {partyName(pid)}
+                          </option>
+                        ))}
+                    </Select>
+                  </Field>
+                  <Field label={t("orders.penalty.evidence")}>
+                    <Input name="evidence" type="file" />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <SubmitButton variant="danger">
+                      {t("orders.penalty.new")}
+                    </SubmitButton>
+                  </div>
+                </form>
+              </details>
+            ) : null}
+          </OrderSection>
+        ) : null}
+
+        {wellmix ? (
+          <div id="snapshot" className="mt-6 min-w-0 scroll-mt-24">
+            <SnapshotCard
+              t={t}
+              snapshot={snapshot}
+              showPrice={canSeePurchasePrice(user)}
+              orderId={order.id}
+              supplierName={partyName(snapshot?.supplierId ?? null)}
+              createdBy={userName(snapshot?.createdByUserId ?? null)}
+            />
+          </div>
+        ) : null}
+
+        {canCancel || user.role === "customer" ? (
+          <div className="mt-6 flex min-w-0 flex-col gap-6">
+            {canCancel ? (
+              <AdminCancelCard
+                t={t}
+                order={order}
+                money={
+                  finance
+                    ? {
+                        received: formatMoney(
+                          finance.received,
+                          finance.sellCurrency,
+                          t,
+                        ),
+                        paid: formatMoney(finance.paid, finance.fobCurrency, t),
+                      }
+                    : null
+                }
+              />
+            ) : null}
+            {user.role === "customer" ? (
+              <CustomerCancelCard
+                t={t}
+                order={order}
+                canRequest={canRequestCancel}
+              />
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Embarque e desembaraço (Fase D): booking, BL, invoice, numerário,
+          DI... A última seção da tela, depois de todas as outras (dono,
+          14/11/2026); a linha da tabela Etapas do pedido leva até aqui
+          (#import-flow). */}
+        {importSteps.length ? (
+          <div className="mt-6 min-w-0" data-order-import-flow>
             <ImportFlowCard
               t={t}
               order={order}
-              steps={samplesSteps}
+              steps={importSteps}
               names={productionNames}
-              title={t("samplesFlow.title")}
-              anchor="samples-flow"
-              error={stepCard === "samples-flow" ? stepError : null}
+              error={stepCard === "import-flow" ? stepError : null}
               notice={
                 typeof importNotice === "string" &&
                 ["submitted", "validated", "rejected"].includes(importNotice)
@@ -3542,818 +4437,6 @@ export default async function OrderPage({
             />
           </div>
         ) : null}
-        {/* Documentos do embarque (docs/SHIPPING_DOCS.md): check list de carga,
-            packing list, invoice e BL conferidos pelo sistema. */}
-        {shippingDocsVisible ? (
-          <Card title={t("shippingDocs.open")} dense>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-zinc-600">
-                {t("shippingDocs.orderHint")}
-              </p>
-              <LinkButton
-                href={`/app/orders/${order.id}/shipping-docs`}
-                variant="secondary"
-                data-shipping-docs-link
-              >
-                {t("shippingDocs.open")}
-              </LinkButton>
-            </div>
-          </Card>
-        ) : null}
-        {/* Certificação (Fase F): memorial, laboratório e registro com o OCP,
-            e o selo de certificação que a agência aplica na arte. */}
-        <ImportFlowCard
-          t={t}
-          order={order}
-          // O selo e a arte com o selo vêm primeiro (é o que libera o pedido).
-          // Laudo e registro saíram da tela (o PDF do memorial/selo basta,
-          // dono 10/11/2026); pedido antigo que já os preencheu continua
-          // mostrando, para o dado não sumir.
-          steps={certCardSteps}
-          names={productionNames}
-          title={t("certFlow.title")}
-          anchor="certification"
-          featured={importFlow.CERT_FEATURED_STEPS}
-          // Memorial e selo: quem envia (a certificadora do pedido) lê como
-          // anexar; quem só acompanha, que é ela quem envia (dono, 14/11/2026).
-          featuredHint={t(
-            certSteps.some(
-              (v) =>
-                importFlow.CERT_FEATURED_STEPS.includes(v.template.key) &&
-                v.canSubmit,
-            )
-              ? "certFlow.featured.hint"
-              : "certFlow.featured.follow",
-          )}
-          error={stepCard === "certification" ? stepError : null}
-          replaced={typeof certReplaced === "string" ? certReplaced : null}
-          replaceFailed={
-            stepCard === "certification" && typeof replaceFailed === "string"
-              ? replaceFailed
-              : null
-          }
-          hints={[
-            ...(certSteps.some((v) => v.template.key === "cert_seal")
-              ? [t("certFlow.sealHint")]
-              : []),
-            // Todo pedido precisa de selo: sem certificadora, a Wellmix designa.
-            ...(certNotNeeded
-              ? [
-                  <span key="no-cert" data-cert-not-needed>
-                    {t("certFlow.noCertNeeded")}
-                  </span>,
-                ]
-              : []),
-            ...(wellmix && !order.ocpId && certSteps.length && !certNotNeeded
-              ? [
-                  <span key="no-ocp" data-cert-missing="ocp">
-                    {t("certFlow.notify.noOcp.body")}{" "}
-                    <a href="#order-partners" className={linkClass}>
-                      {t("certFlow.assign.ocp")}
-                    </a>
-                  </span>,
-                ]
-              : []),
-            // Arte feita pela Wellmix sem designer: quem fica com a aplicação
-            // do selo e onde escolher o designer.
-            ...(certMissingDesigner && !certNotNeeded
-              ? [
-                  <span key="no-designer" data-cert-missing="designer">
-                    {t("certFlow.missingHint.designer", {
-                      who:
-                        certMissingDesigner.label ??
-                        t("certFlow.assignee.team"),
-                    })}{" "}
-                    <a href="#artwork" className={linkClass}>
-                      {t("certFlow.assign.designer")}
-                    </a>
-                  </span>,
-                ]
-              : []),
-            ...(certMissingAnalyst && !certNotNeeded
-              ? [
-                  <span key="no-analyst" data-cert-missing="analyst">
-                    {t("certFlow.missingHint.analyst")} <DistributeLink t={t} />
-                  </span>,
-                ]
-              : []),
-            // A certificação pedida na ficha: só para quem abre a ficha
-            // aqui (a Wellmix e a certificadora), não para a agência ou o comex.
-            ...((wellmix || certifier) && certSheet?.certificationNote?.trim()
-              ? [
-                  t("certFlow.sheetNote", {
-                    note: certSheet.certificationNote.trim(),
-                  }),
-                ]
-              : []),
-            // Certificadora: onde está o pedido completo para gerar o selo.
-            ...(certifier && certSteps.length
-              ? [
-                  <span key="dossier" data-certifier-dossier>
-                    {t("certFlow.dossier.hint")}{" "}
-                    {sheetHref ? (
-                      <>
-                        <TextLink href={sheetHref}>{t("sheet.view")}</TextLink>
-                        {" · "}
-                      </>
-                    ) : null}
-                    <a href="#order-items" className={linkClass}>
-                      {t("orderView.items")}
-                    </a>
-                    {" · "}
-                    <a href="#order-documents" className={linkClass}>
-                      {t("orders.documents")}
-                    </a>
-                  </span>,
-                ]
-              : []),
-            ...(certifier && certSteps.length && dossierCerts.length
-              ? [
-                  <span key="certs" data-certifier-certs>
-                    {t("certFlow.dossier.certs")}
-                    <span className="mt-1 block space-y-0.5">
-                      {dossierCerts.map(({ cert, status }) => (
-                        <span key={cert.id} className="block">
-                          {[
-                            cert.kind,
-                            cert.name,
-                            cert.number
-                              ? `${t("catalog.cert.number")} ${cert.number}`
-                              : null,
-                            cert.issuer,
-                            t(`catalog.cert.status.${status}` as DictionaryKey),
-                            cert.validUntil
-                              ? `${t("catalog.cert.validUntil")} ${formatDate(cert.validUntil, t)}`
-                              : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                          {cert.documentId ? (
-                            <>
-                              {" · "}
-                              <a
-                                href={`/api/files/${cert.documentId}`}
-                                className={linkClass}
-                              >
-                                {t("catalog.cert.open")}
-                              </a>
-                            </>
-                          ) : null}
-                        </span>
-                      ))}
-                    </span>
-                  </span>,
-                ]
-              : []),
-          ]}
-          notice={
-            typeof certNotice === "string" &&
-            ["submitted", "validated", "rejected"].includes(certNotice)
-              ? t(`importFlow.done.${certNotice}` as DictionaryKey)
-              : null
-          }
-        />
-
-        {/* Recebimento (Fase E): lacre, checklist, divergência por SKU, RIC, fechamento. */}
-        {receivingView ? (
-          <ReceivingCard
-            t={t}
-            order={order}
-            view={receivingView}
-            canQuality={await receivingSvc.canDoQuality(user)}
-            showCustomerValues={canSeeMoney(user) || can(user, "sale.record")}
-            showSupplierValues={canSeePurchasePrice(user)}
-            notice={
-              typeof receivingNotice === "string" &&
-              [
-                "saved",
-                "counted",
-                "ric",
-                "returned",
-                "closed",
-                "quality",
-              ].includes(receivingNotice)
-                ? t(`receiving.done.${receivingNotice}` as DictionaryKey)
-                : null
-            }
-          />
-        ) : null}
-        {/* Lotes com divergência (mapa E21, E24 a E27; dono, 15/11/2026). */}
-        <OrderDivergenceLots user={user} order={order} t={t} />
-        {/* Divergência no recebimento: Comunicar a Compras, Fornecedor,
-            Evidência e Financeiro (mapa E24 a E27). */}
-        <ImportFlowCard
-          t={t}
-          order={order}
-          steps={divergenceSteps}
-          names={productionNames}
-          title={t("divergenceFlow.title")}
-          anchor="divergence-flow"
-          hints={[t("divergenceFlow.hint")]}
-          error={stepCard === "divergence-flow" ? stepError : null}
-          notice={
-            typeof importNotice === "string" &&
-            ["submitted", "validated", "rejected"].includes(importNotice)
-              ? t(`importFlow.done.${importNotice}` as DictionaryKey)
-              : null
-          }
-        />
-        {/* Artes (Fase F): designer, não conformidade por SKU, baixar todas. */}
-        {artworkView ? (
-          <ArtworkCard
-            t={t}
-            order={order}
-            view={artworkView}
-            wellmix={wellmix}
-            notice={
-              typeof artworkNotice === "string" &&
-              [
-                "designer",
-                "reported",
-                "fixed",
-                "accepted",
-                "reopened",
-              ].includes(artworkNotice)
-                ? t(`artwork.done.${artworkNotice}` as DictionaryKey)
-                : null
-            }
-          />
-        ) : null}
-      </div>
-
-      {/* Containers em que o pedido está (cliente e parceiros: só código e ETA). */}
-      {wellmix || containers.length > 0 ? (
-        <OrderSection
-          id="order-containers"
-          title={t("orders.containers.title")}
-        >
-          {containers.length === 0 ? (
-            <Empty>{t("orders.containers.none")}</Empty>
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t("orderView.col.container")}</Th>
-                  {wellmix ? (
-                    <>
-                      <Th>{t("orderView.col.containerType")}</Th>
-                      <Th>{t("orders.containers.etd")}</Th>
-                    </>
-                  ) : null}
-                  <Th>{t("orders.containers.eta")}</Th>
-                  {wellmix ? <Th>{t("orderView.col.status")}</Th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {containers.map((c) => (
-                  <tr key={c.id} className={rowClass} data-order-container>
-                    <Td className="whitespace-nowrap font-semibold">
-                      {wellmix ? (
-                        <TextLink href={`/app/containers/${c.id}`}>
-                          {c.code}
-                        </TextLink>
-                      ) : (
-                        c.code
-                      )}
-                    </Td>
-                    {wellmix ? (
-                      <>
-                        <Td className="whitespace-nowrap">{c.type}</Td>
-                        <Td className="whitespace-nowrap tabular-nums">
-                          {formatDate(c.etd, t)}
-                        </Td>
-                      </>
-                    ) : null}
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {formatDate(c.eta, t)}
-                    </Td>
-                    {wellmix ? (
-                      <Td className="whitespace-nowrap">
-                        <Badge
-                          tone={
-                            c.status === "closed" || c.status === "arrived"
-                              ? "success"
-                              : c.status === "shipped"
-                                ? "info"
-                                : "neutral"
-                          }
-                        >
-                          {t(`orders.containers.status.${c.status}`)}
-                        </Badge>
-                      </Td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </OrderSection>
-      ) : null}
-
-      {/* Financeiro do pedido (só administrador): custo, câmbio e margem
-          detalhados; os valores principais estão nos cartões do alto. */}
-      {finance && financeAccess ? (
-        <OrderSection id="order-finance" title={t("orderView.finance")}>
-          <Table>
-            <thead>
-              <tr>
-                <Th className="text-right">{t("finance.cost")}</Th>
-                {!isCancelled &&
-                fxRateLines(t, finance) &&
-                finance.fxBasis !== "same" ? (
-                  <Th>{t("finance.fx")}</Th>
-                ) : null}
-                <Th className="text-right">{t("finance.margin")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className={rowClass}>
-                <Td className="whitespace-nowrap text-right tabular-nums">
-                  {finance.cost !== null ? (
-                    <span data-finance-cost="">
-                      {approx(
-                        formatMoney(finance.cost, finance.sellCurrency, t),
-                        finance.estimated,
-                      )}
-                      {costEstimateNote(t, finance) ? (
-                        <span className="block text-xs text-zinc-500">
-                          {costEstimateNote(t, finance)}
-                        </span>
-                      ) : null}
-                    </span>
-                  ) : isCancelled ? (
-                    // Cancelado sem nada pago: não há custo a mostrar.
-                    "—"
-                  ) : (
-                    t("finance.fxMissing")
-                  )}
-                </Td>
-                {!isCancelled &&
-                fxRateLines(t, finance) &&
-                finance.fxBasis !== "same" ? (
-                  <Td>
-                    <span data-finance-fx="">
-                      {fxRateLines(t, finance)!.main}
-                      {fxRateLines(t, finance)!.notes.map((n, i) => (
-                        <span key={i} className="block text-xs text-zinc-500">
-                          {n}
-                        </span>
-                      ))}
-                    </span>
-                  </Td>
-                ) : null}
-                <Td className="whitespace-nowrap text-right tabular-nums">
-                  {/* Cancelado não é venda: sem margem (como na tela Financeiro). */}
-                  {finance.margin !== null && !isCancelled ? (
-                    <span
-                      className={
-                        finance.margin < 0
-                          ? "font-medium text-red-700"
-                          : "font-medium text-emerald-700"
-                      }
-                    >
-                      {approx(
-                        formatMoney(finance.margin, finance.sellCurrency, t),
-                        finance.estimated,
-                      )}
-                      {finance.marginPct !== null
-                        ? ` (${finance.marginPct.toLocaleString(t.intl, { maximumFractionDigits: 1 })}%)`
-                        : ""}
-                      {fxEffectText(t, finance) ? (
-                        <span
-                          title={fxEffectText(t, finance)!.title}
-                          className={cx(
-                            "block text-xs",
-                            fxEffectText(t, finance)!.negative
-                              ? "text-red-700"
-                              : "text-emerald-700",
-                          )}
-                          data-fx-effect=""
-                        >
-                          {fxEffectText(t, finance)!.text}
-                        </span>
-                      ) : null}
-                    </span>
-                  ) : (
-                    "—"
-                  )}
-                </Td>
-              </tr>
-            </tbody>
-          </Table>
-          {/* Frete das ordens de venda ligadas: linha própria (já no custo). */}
-          <SalesFreightLine order={order} finance={finance} t={t} />
-          {/* Pagamento ao fornecedor feito sem o câmbio do banco: o campo de
-              informar fica na tabela de pagamentos, logo abaixo. */}
-          {!isCancelled && missingFxText(t, finance) ? (
-            <p
-              className="mt-2 text-xs font-semibold text-amber-800"
-              data-fx-missing={finance.missingFx.length}
-            >
-              {missingFxText(t, finance)}{" "}
-              <a href="#payments" className={cx(linkClass, "text-xs")}>
-                {t("finance.fx.setTitle")}
-              </a>
-            </p>
-          ) : null}
-          {finance.receivable > 0 ? (
-            <details className="mt-3 rounded-xl border border-zinc-200 bg-white">
-              <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold text-brand-700 [&::-webkit-details-marker]:hidden">
-                {t("orderView.registerReceipt")}
-              </summary>
-              <form
-                action={registerCustomerPaymentAction}
-                className="grid gap-2 border-t border-zinc-200 p-3 sm:grid-cols-2 lg:grid-cols-[10rem_8rem_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end"
-              >
-                <input type="hidden" name="orderId" value={order.id} />
-                <Field label={t("orders.value")}>
-                  <MoneyInput
-                    locale={t.intl}
-                    name="amount"
-                    watchField="currency"
-                    required
-                    defaultAmount={finance.receivable}
-                    className="w-full"
-                  />
-                </Field>
-                <Field label={t("common.currency")}>
-                  <CurrencySelect
-                    name="currency"
-                    value={finance.sellCurrency}
-                    t={t}
-                  />
-                </Field>
-                <Field label={t("finance.method")}>
-                  <Input name="method" placeholder={t("ph.finance.method")} />
-                </Field>
-                <Field label={t("requests.payment.proof")}>
-                  <Input name="proof" type="file" />
-                </Field>
-                <SubmitButton>{t("finance.registerReceipt")}</SubmitButton>
-              </form>
-            </details>
-          ) : null}
-        </OrderSection>
-      ) : null}
-
-      {/* Pagamentos: um por linha (cliente e fornecedor, conforme o papel). */}
-      {visiblePayments.length > 0 ? (
-        <OrderSection id="payments" title={t("orders.payments")}>
-          {financeAccess && fxSaved === "saved" ? (
-            <p className="mb-2 text-xs font-medium text-emerald-700">
-              {t("finance.fx.savedNotice")}
-            </p>
-          ) : null}
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t("orderView.col.date")}</Th>
-                <Th>{t("orderView.col.from")}</Th>
-                <Th className="text-right">{t("orderView.col.amount")}</Th>
-                <Th>{t("orderView.col.status")}</Th>
-                <Th>{t("orderView.col.note")}</Th>
-                <Th>{t("orderView.col.proof")}</Th>
-                {wellmix ? <Th>{t("orderView.col.fx")}</Th> : null}
-                {showTrail ? <Th>{t("orderView.col.trail")}</Th> : null}
-                <Th />
-              </tr>
-            </thead>
-            <tbody>
-              {visiblePayments.map((p) => (
-                <tr key={p.id} className={rowClass} data-order-payment>
-                  <Td className="whitespace-nowrap tabular-nums">
-                    {formatDate(p.confirmedAt ?? p.createdAt, t)}
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    {p.direction === "customer_in"
-                      ? t("common.customer")
-                      : t("common.supplier")}
-                  </Td>
-                  <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
-                    {formatMoney(p.amount, p.currency, t)}
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    <Badge
-                      tone={p.status === "pending" ? "warning" : "success"}
-                    >
-                      {t(`paymentStatus.${p.status}`)}
-                    </Badge>
-                  </Td>
-                  <Td>
-                    <span
-                      className="block max-w-56 truncate"
-                      title={p.note ?? undefined}
-                    >
-                      {p.note ?? "—"}
-                    </span>
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    {p.proofDocumentId &&
-                    docById(p.proofDocumentId) &&
-                    canSeeDoc(user, docById(p.proofDocumentId)!) ? (
-                      <a
-                        href={`/api/files/${p.proofDocumentId}`}
-                        className={cx(linkClass, "text-xs")}
-                        target="_blank"
-                      >
-                        {t("requests.payment.proof")}
-                      </a>
-                    ) : (
-                      "—"
-                    )}
-                  </Td>
-                  {wellmix ? (
-                    <Td>
-                      {/* Câmbio do pagamento ao fornecedor (custo real no
-                          financeiro): só a Wellmix vê e informa depois de pago. */}
-                      {p.direction === "supplier_out" &&
-                      p.currency.toUpperCase() !== "BRL" &&
-                      (p.status === "confirmed" || p.status === "received")
-                        ? (() => {
-                            // Informar (sem câmbio) ou corrigir (câmbio já salvo).
-                            const fxForm = (
-                              <form
-                                action={setSupplierPaymentFxAction}
-                                className="mt-1.5 flex flex-wrap items-end gap-2"
-                                data-payment-fx-form={p.id}
-                              >
-                                <input
-                                  type="hidden"
-                                  name="orderId"
-                                  value={order.id}
-                                />
-                                <input
-                                  type="hidden"
-                                  name="paymentId"
-                                  value={p.id}
-                                />
-                                <div className="w-36 min-w-0">
-                                  <Field
-                                    label={t("finance.fx.setTitle")}
-                                    hint={
-                                      p.fxRate ? undefined : (
-                                        <>
-                                          <span className="block">
-                                            {t("finance.fx.paymentMissing")}
-                                          </span>
-                                          {/* Cotação automática do dia, só de referência. */}
-                                          {fxReferenceText(
-                                            t,
-                                            finance?.fxToday ?? null,
-                                            p.currency,
-                                          ) ? (
-                                            <span
-                                              className="block"
-                                              data-fx-reference=""
-                                            >
-                                              {fxReferenceText(
-                                                t,
-                                                finance?.fxToday ?? null,
-                                                p.currency,
-                                              )}
-                                            </span>
-                                          ) : null}
-                                        </>
-                                      )
-                                    }
-                                  >
-                                    <Input
-                                      name="fxRate"
-                                      type="number"
-                                      step="any"
-                                      min="0"
-                                      required
-                                      defaultValue={p.fxRate ?? undefined}
-                                      placeholder={t("finance.fx.unitHint", {
-                                        currency: p.currency,
-                                      })}
-                                    />
-                                  </Field>
-                                </div>
-                                <SubmitButton variant="secondary">
-                                  {t("finance.fx.setSave")}
-                                </SubmitButton>
-                              </form>
-                            );
-                            if (!p.fxRate) return fxForm;
-                            return (
-                              <div data-payment-fx={p.id}>
-                                <p className="text-xs text-zinc-500">
-                                  {t("finance.fx.paymentRate", {
-                                    rate: p.fxRate.toLocaleString(t.intl, {
-                                      minimumFractionDigits: 4,
-                                      maximumFractionDigits: 4,
-                                    }),
-                                    currency: p.currency,
-                                  })}
-                                </p>
-                                <details>
-                                  <summary className="cursor-pointer text-xs font-medium text-brand-700">
-                                    {t("finance.fx.correct")}
-                                  </summary>
-                                  {fxForm}
-                                </details>
-                              </div>
-                            );
-                          })()
-                        : "—"}
-                    </Td>
-                  ) : null}
-                  {showTrail ? (
-                    <Td className="min-w-40">
-                      {paymentTrails[p.id] ? (
-                        <AckTrail
-                          t={t}
-                          summary={paymentTrails[p.id]}
-                          showNames={wellmix}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
-                  ) : null}
-                  <Td className="whitespace-nowrap text-right">
-                    {p.direction === "supplier_out" &&
-                    p.status !== "received" &&
-                    (user.role === "supplier" || wellmix) ? (
-                      <form action={acknowledgePaymentAction}>
-                        <input type="hidden" name="paymentId" value={p.id} />
-                        <input
-                          type="hidden"
-                          name="back"
-                          value={`/app/orders/${order.id}`}
-                        />
-                        <SubmitButton variant="secondary">
-                          {t("orders.confirmReceipt")}
-                        </SubmitButton>
-                      </form>
-                    ) : null}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </OrderSection>
-      ) : null}
-
-      {/* Multas: uma por linha; nova multa para diretorias e admin (docs/ACCESS.md). */}
-      {wellmix || user.role === "legal" || visiblePenalties.length > 0 ? (
-        <OrderSection id="order-penalties" title={t("orders.penalties")}>
-          {visiblePenalties.length === 0 ? (
-            <Empty>{t("penalties.empty")}</Empty>
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th className="text-right">{t("orderView.col.amount")}</Th>
-                  <Th>{t("orderView.col.status")}</Th>
-                  <Th>{t("orderView.col.reason")}</Th>
-                  <Th>{t("orderView.col.partyResponsible")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {visiblePenalties.map((p) => (
-                  <tr key={p.id} className={rowClass} data-order-penalty>
-                    <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
-                      {formatMoney(p.amount, p.currency, t)}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      <Badge tone={p.status === "open" ? "danger" : "neutral"}>
-                        {t(`penaltyStatus.${p.status}`)}
-                      </Badge>
-                    </Td>
-                    <Td className="min-w-56 text-zinc-700">{p.reason}</Td>
-                    <Td className="whitespace-nowrap">
-                      {partyName(p.responsiblePartyId)}
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-          {wellmix && canOpen(user, "penalties") ? (
-            <details className="mt-3 rounded-xl border border-zinc-200 bg-white">
-              <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold text-brand-700 transition hover:text-brand-800 [&::-webkit-details-marker]:hidden">
-                {t("orders.penalty.new")}
-              </summary>
-              <form
-                action={createPenaltyAction}
-                className="grid gap-2 border-t border-zinc-200 p-3 sm:grid-cols-2"
-              >
-                <input type="hidden" name="orderId" value={order.id} />
-                <div className="sm:col-span-2">
-                  <Field label={t("orders.penalty.reason")}>
-                    <Textarea name="reason" required rows={2} />
-                  </Field>
-                </div>
-                <Field label={t("orders.value")}>
-                  <MoneyInput
-                    locale={t.intl}
-                    name="amount"
-                    watchField="currency"
-                    required
-                    className="w-full"
-                  />
-                </Field>
-                <Field label={t("common.currency")}>
-                  <CurrencySelect name="currency" value="BRL" t={t} />
-                </Field>
-                <Field label={t("orders.penalty.responsible")}>
-                  <Select name="responsiblePartyId" defaultValue="">
-                    <option value="">—</option>
-                    {[
-                      order.supplierId,
-                      order.agencyId,
-                      order.brokerId,
-                      order.shippingLineId,
-                      order.carrierId,
-                    ]
-                      .filter((v): v is string => !!v)
-                      .map((pid) => (
-                        <option key={pid} value={pid}>
-                          {partyName(pid)}
-                        </option>
-                      ))}
-                  </Select>
-                </Field>
-                <Field label={t("orders.penalty.evidence")}>
-                  <Input name="evidence" type="file" />
-                </Field>
-                <div className="sm:col-span-2">
-                  <SubmitButton variant="danger">
-                    {t("orders.penalty.new")}
-                  </SubmitButton>
-                </div>
-              </form>
-            </details>
-          ) : null}
-        </OrderSection>
-      ) : null}
-
-      {wellmix ? (
-        <div id="snapshot" className="mt-6 min-w-0 scroll-mt-24">
-          <SnapshotCard
-            t={t}
-            snapshot={snapshot}
-            showPrice={canSeePurchasePrice(user)}
-            orderId={order.id}
-            supplierName={partyName(snapshot?.supplierId ?? null)}
-            createdBy={userName(snapshot?.createdByUserId ?? null)}
-          />
-        </div>
-      ) : null}
-
-      {canCancel || user.role === "customer" ? (
-        <div className="mt-6 flex min-w-0 flex-col gap-6">
-          {canCancel ? (
-            <AdminCancelCard
-              t={t}
-              order={order}
-              money={
-                finance
-                  ? {
-                      received: formatMoney(
-                        finance.received,
-                        finance.sellCurrency,
-                        t,
-                      ),
-                      paid: formatMoney(finance.paid, finance.fobCurrency, t),
-                    }
-                  : null
-              }
-            />
-          ) : null}
-          {user.role === "customer" ? (
-            <CustomerCancelCard
-              t={t}
-              order={order}
-              canRequest={canRequestCancel}
-            />
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* Embarque e desembaraço (Fase D): booking, BL, invoice, numerário,
-          DI... A última seção da tela, depois de todas as outras (dono,
-          14/11/2026); a linha da tabela Etapas do pedido leva até aqui
-          (#import-flow). */}
-      {importSteps.length ? (
-        <div className="mt-6 min-w-0" data-order-import-flow>
-          <ImportFlowCard
-            t={t}
-            order={order}
-            steps={importSteps}
-            names={productionNames}
-            error={stepCard === "import-flow" ? stepError : null}
-            notice={
-              typeof importNotice === "string" &&
-              ["submitted", "validated", "rejected"].includes(importNotice)
-                ? t(`importFlow.done.${importNotice}` as DictionaryKey)
-                : null
-            }
-          />
-        </div>
-      ) : null}
       </OrderRest>
     </>
   );
@@ -4860,6 +4943,11 @@ function gateHrefOf(
     return {
       href: `/app/orders/${orderId}#production`,
       label: "purchaseSequence.gate.sku",
+    };
+  if (isInspectionSheetKey(base))
+    return {
+      href: `/app/orders/${orderId}/inspection-sheet`,
+      label: "purchaseSequence.gate.inspectionSheet",
     };
   const productId = items.find((i) => i.id === itemIdOf(r.key))?.productId;
   if (!productId) return null;

@@ -865,3 +865,78 @@ export async function fillBookMeta(page: Page, itemType = "Teste E2E") {
   // linhas divergem e o book não fecha; coberto em book-work.spec.ts).
   await page.locator("[data-book-item-type]").fill(itemType);
 }
+
+/**
+ * Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): o fornecedor
+ * logado envia uma foto em cada grupo de cada produto, informa o que o portal
+ * não tem e envia para a Wellmix validar.
+ */
+export async function sendInspectionSheet(page: Page, orderUrl: string) {
+  await page.goto(`${orderUrl}/inspection-sheet`);
+  const rows = page.locator("[data-inspection-sheet-row]");
+  await expect(rows.first()).toBeVisible();
+  const ids = await rows.evaluateAll((els) =>
+    els.map((el) => el.getAttribute("data-inspection-sheet-row")!),
+  );
+  for (const id of ids) {
+    const row = page.locator(`[data-inspection-sheet-row="${id}"]`);
+    const slots = await row
+      .locator("[data-inspection-add]")
+      .evaluateAll((els) =>
+        els.map((el) => el.getAttribute("data-inspection-add")!),
+      );
+    for (const slot of slots) {
+      await row
+        .locator(`[data-inspection-add="${slot}"] input[type=file]`)
+        .setInputFiles(png);
+      await expect(
+        row.locator(`[data-inspection-slot="${slot}"] [data-inspection-photo]`),
+      ).toHaveCount(1, { timeout: 30_000 });
+    }
+    // Dados que o portal não tem: bruto maior que o líquido, códigos com os
+    // dígitos certos.
+    const values: Record<string, string> = {
+      ean13: "7891234567895",
+      dun14Master: "17891234567892",
+      dun14Inner: "",
+      innerQty: "",
+      masterQty: "12",
+      grossUnitKg: "1,2",
+      netUnitKg: "1",
+      grossMasterKg: "15",
+      netMasterKg: "12",
+      cbmPerCarton: "0,05",
+      factoryCode: "F-E2E",
+      price: "2,5",
+    };
+    const fields = row.locator(
+      "[data-inspection-field] input, [data-inspection-field] select",
+    );
+    for (let i = 0; i < (await fields.count()); i++) {
+      const field = fields.nth(i);
+      const key = ((await field.getAttribute("name")) ?? "").split("_")[0];
+      if ((await field.evaluate((el) => el.tagName)) === "SELECT")
+        await field.selectOption("USD");
+      else await field.fill(key in values ? values[key] : "10");
+    }
+  }
+  await page.locator("[data-inspection-sheet-submit]").click();
+  await page.waitForURL(/done=submitted/);
+  for (const id of ids)
+    await expect(
+      page.locator(`[data-inspection-sheet-row="${id}"]`),
+    ).toHaveAttribute("data-inspection-sheet-status", "submitted");
+}
+
+/** A Wellmix (logada) valida todas as linhas enviadas do relatório. */
+export async function approveInspectionSheet(page: Page, orderUrl: string) {
+  await page.goto(`${orderUrl}/inspection-sheet`);
+  for (let guard = 0; guard < 50; guard++) {
+    const approve = page.locator("[data-inspection-sheet-approve]");
+    if (!(await approve.count())) break;
+    await approve.first().click();
+    await page.waitForURL(/done=approved/);
+    await page.goto(`${orderUrl}/inspection-sheet`);
+  }
+  await expect(page.locator("[data-inspection-sheet-concluded]")).toBeVisible();
+}

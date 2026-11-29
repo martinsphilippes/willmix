@@ -324,7 +324,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       progress: { status: "pending" },
     });
     expect(rows.INSPECTION).toMatchObject({
-      later: ["sku_approved"],
+      later: ["inspection_sheet_approved", "sku_approved"],
       progress: { status: "pending" },
     });
     expect(rows.SHIPPING).toMatchObject({

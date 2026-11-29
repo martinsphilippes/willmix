@@ -1771,6 +1771,27 @@ create index if not exists "sku_inspections_by_item" on public."sku_inspections"
 create index if not exists "sku_inspections_created" on public."sku_inspections" ("createdAt");
 create index if not exists "sku_inspections_created_id" on public."sku_inspections" ("createdAt", "id");
 
+create table if not exists public."inspection_sheets" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."inspection_sheets" enable row level security;
+alter table public."inspection_sheets" add column if not exists "orderId" text;
+alter table public."inspection_sheets" add column if not exists "orderItemId" text;
+alter table public."inspection_sheets" add column if not exists "status" text;
+alter table public."inspection_sheets" add column if not exists "photos" jsonb;
+alter table public."inspection_sheets" add column if not exists "values" jsonb;
+alter table public."inspection_sheets" add column if not exists "reviewNote" text;
+alter table public."inspection_sheets" add column if not exists "submittedByUserId" text;
+alter table public."inspection_sheets" add column if not exists "submittedAt" timestamptz;
+alter table public."inspection_sheets" add column if not exists "reviewedByUserId" text;
+alter table public."inspection_sheets" add column if not exists "reviewedAt" timestamptz;
+create index if not exists "inspection_sheets_by_order" on public."inspection_sheets" ("orderId");
+create unique index if not exists "inspection_sheets_item_unique" on public."inspection_sheets" ("orderItemId");
+create index if not exists "inspection_sheets_created" on public."inspection_sheets" ("createdAt");
+create index if not exists "inspection_sheets_created_id" on public."inspection_sheets" ("createdAt", "id");
+
 create table if not exists public."import_steps" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),
