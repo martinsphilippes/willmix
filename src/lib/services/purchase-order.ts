@@ -6,6 +6,7 @@ import {
   withoutPlaceholder,
 } from "@/lib/placeholder-name";
 import { buildPurchaseRounds } from "@/lib/purchase-rounds";
+import { adjustedRounds } from "@/lib/inquiry-order";
 import { colorTotals, planMatches, splitByColor } from "@/lib/color-split";
 import { assertCan } from "@/lib/auth/function-access";
 
@@ -136,6 +137,12 @@ export interface PurchaseOrderLine {
   requestId: string;
   /** Peças; vazio = a quantidade da solicitação. */
   quantity: number | null;
+  /**
+   * Peças de cada entrega da programação, ajustadas na conferência do pedido
+   * da consulta (docs/INQUIRY_ORDER.md); nulo numa entrega = a da
+   * solicitação. Só sem variações de cor (a divisão por cor é por entrega).
+   */
+  rounds?: Array<number | null> | null;
 }
 
 /**
@@ -187,10 +194,18 @@ export async function createPurchaseOrder(
   const ordered = ids.map((id) => {
     const request = requests.find((r) => r.id === id)!;
     const product = products.find((p) => p.id === request.productId)!;
-    // Com programação de compra, o total é a soma das rodadas (não se ajusta aqui).
-    const asked = request.schedule?.items.length
-      ? null
-      : (lines.find((l) => l.requestId === id)?.quantity ?? null);
+    const line = lines.find((l) => l.requestId === id);
+    // Com programação de compra, o total é a soma das rodadas; as peças de
+    // cada entrega podem vir ajustadas da conferência do pedido da consulta.
+    let schedule = request.schedule?.items.length ? request.schedule : null;
+    if (schedule && line?.rounds && !request.colorPlan) {
+      const adjusted = adjustedRounds(schedule, line.rounds);
+      if (!adjusted) throw new PurchaseOrderError("purchase_order_qty_invalid");
+      schedule = adjusted;
+    }
+    const asked = schedule
+      ? schedule.items.reduce((sum, i) => sum + i.quantity, 0)
+      : (line?.quantity ?? null);
     const quantity = Math.round(asked ?? request.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 1e9)
       throw new PurchaseOrderError("purchase_order_qty_invalid");
@@ -200,7 +215,7 @@ export async function createPurchaseOrder(
     // dividida de novo entre as mesmas cores, em caixas master inteiras; se
     // não fecha, recusa (nada muda sozinho).
     const colors = orderColors(request, quantity);
-    return { request, product, quantity, unitPrice, colors };
+    return { request, product, quantity, unitPrice, colors, schedule };
   });
   if (ordered.some((o) => !o.product))
     throw new PurchaseOrderError("purchase_order_not_ready");
@@ -209,7 +224,7 @@ export async function createPurchaseOrder(
   const planned = buildPurchaseRounds(
     ordered.map((o) => ({
       productId: o.product.id,
-      schedule: o.request.schedule ?? null,
+      schedule: o.schedule,
       colorPlan: o.request.colorPlan ?? null,
     })),
   );

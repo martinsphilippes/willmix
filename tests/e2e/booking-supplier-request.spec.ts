@@ -812,25 +812,47 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     ),
   ).not.toHaveText("—");
   const requestId = requestUrl.split("/").pop()!;
-  await page.locator(`[data-request-to-order="${requestId}"]`).click();
-  await page.waitForURL(/[?&]pick=/);
-  // O quadro "Gerar pedido de compra" abre com só esta solicitação marcada;
-  // outras do mesmo fornecedor podem ser marcadas para entrar juntas.
-  const group = page.locator(
-    `form:has([data-purchase-candidate="${requestId}"])`,
-  );
+  // A linha encerrada ainda oferece o "Gerar pedido" de sempre.
   await expect(
-    group.locator(
-      `[data-purchase-candidate="${requestId}"] input[type=checkbox]`,
-    ),
-  ).toBeChecked();
+    page.locator(`[data-request-to-order="${requestId}"]`),
+  ).toBeVisible();
+  // Pedido da consulta (dono, 29/11/2026; docs/INQUIRY_ORDER.md): a Consulta
+  // conta os itens cadastrados e, com tudo decidido, leva à conferência.
+  await page.goto(requestUrl);
+  const orderSummary = page.locator("[data-inquiry-order-summary]");
   await expect(
-    group.locator(
-      `[data-purchase-candidate]:not([data-purchase-candidate="${requestId}"]) input[type=checkbox]:checked`,
-    ),
+    orderSummary.locator('[data-inquiry-order-count="registered"]'),
+  ).toHaveText("1 cadastrados");
+  await expect(
+    orderSummary.locator("[data-inquiry-order-pending]"),
   ).toHaveCount(0);
-  await group.locator("[data-purchase-submit]").click();
-  await page.waitForURL(/\/app\/orders\/[^/?]+\?purchase=created/);
+  await orderSummary.locator("[data-inquiry-order-open]").click();
+  await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
+  await expect(page.locator("h1").first()).toContainText(
+    "Confirmar o pedido da consulta",
+  );
+  const orderLine = page.locator(`[data-inquiry-order-line="${requestId}"]`);
+  await expect(orderLine.locator("input[type=checkbox]")).toBeChecked();
+  await expect(orderLine).toContainText(`Copo de vidro ${TAG}`);
+  // Último ajuste da quantidade: caixas e totais acompanham na hora.
+  const qtyInput = orderLine.locator("[data-inquiry-order-qty]");
+  const agreedQty = await qtyInput.inputValue();
+  const cartonsCell = orderLine.locator("[data-inquiry-order-cartons]");
+  const cartonsBefore = await cartonsCell.textContent();
+  await qtyInput.fill(String(Number(agreedQty) * 3));
+  await expect(cartonsCell).not.toHaveText(cartonsBefore ?? "");
+  await qtyInput.fill(agreedQty);
+  await expect(cartonsCell).toHaveText(cartonsBefore ?? "");
+  // Sem credencial do Sankhya no teste: o pedido nasce só no portal e a
+  // página diz isso, com o "Abrir o pedido".
+  await page.click("[data-inquiry-order-submit]");
+  await page.waitForURL(/[?&]created=/);
+  const createdNotice = page.locator("[data-inquiry-order-created]");
+  await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
+  await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(1);
+  await expect(page.locator("[data-inquiry-order-line]")).toHaveCount(0);
+  await createdNotice.getByRole("link", { name: "Abrir o pedido" }).click();
+  await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   await expect(
     // Fase 5e: o selo do pedido mostra o marco atual (não a etapa).
     page.getByText("1. Pedido novo").first(),
