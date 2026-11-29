@@ -13,7 +13,7 @@ export const pt = {
   "inquiryOrder.submit": "Criar pedido no Sankhya",
   "inquiryOrder.submitPortal": "Criar pedido",
   "inquiryOrder.submitHint":
-    "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya. O pedido segue no bloco Pedido.",
+    "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya (com programação, um pedido por entrega, quando cada uma nasce). O pedido segue no bloco Pedido.",
   "inquiryOrder.submitHintOff":
     "A execução no Sankhya está desligada: o pedido é criado só no portal e pode ser enviado ao Sankhya depois, nesta mesma página.",
   "inquiryOrder.summary.title": "Pedido da consulta",
@@ -96,6 +96,12 @@ export const pt = {
     "Há item aprovado sem cadastro ou sem a amostra aprovada: o pedido só sai com todos prontos.",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "O fornecedor não tem o código do Sankhya (CODPARC): sem ele o pedido não vai ao Sankhya. Confira o cadastro do fornecedor.",
+  "inquiryOrder.notice.sankhyaRounds":
+    "É o pedido pai da programação: no Sankhya, cada entrega é um pedido próprio, incluído quando o pedido da entrega nasce.",
+  "inquiryOrder.orders.round": "Programação {n} do pedido pai #{parent}",
+  "inquiryOrder.orders.byRound":
+    "Pedido pai: um pedido por entrega ({done} de {total} nascidos)",
+  "inquiryOrder.orders.track": "track {track}",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -190,6 +196,12 @@ export const en: Record<keyof typeof pt, string> = {
     "An approved item is not registered or its sample is not approved: the order needs all of them ready.",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "The supplier has no Sankhya code (CODPARC): without it the order cannot go to Sankhya. Check the supplier's record.",
+  "inquiryOrder.notice.sankhyaRounds":
+    "This is the parent order of the schedule: in Sankhya each delivery is its own order, added when the delivery's order is created.",
+  "inquiryOrder.orders.round": "Delivery {n} of parent order #{parent}",
+  "inquiryOrder.orders.byRound":
+    "Parent order: one order per delivery ({done} of {total} created)",
+  "inquiryOrder.orders.track": "track {track}",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -280,4 +292,10 @@ export const zh: Record<keyof typeof pt, string> = {
     "有已批准的产品尚未建档或样品未批准：全部就绪后才能生成订单。",
   "inquiryOrder.error.inquiry_order_supplier_code":
     "供应商没有 Sankhya 代码（CODPARC）：没有它订单无法发送到 Sankhya。请检查供应商档案。",
+  "inquiryOrder.notice.sankhyaRounds":
+    "这是采购计划的父订单：在 Sankhya 中每一批都是独立订单，在该批订单生成时写入。",
+  "inquiryOrder.orders.round": "父订单 #{parent} 的第 {n} 批",
+  "inquiryOrder.orders.byRound":
+    "父订单：每批一张订单（已生成 {done}/{total}）",
+  "inquiryOrder.orders.track": "track {track}",
 };

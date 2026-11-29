@@ -24,6 +24,7 @@ import {
   requestItemSpecs,
   type RequestItemSpecs,
 } from "@/lib/supplier-request-specs";
+import { isRoundsParent } from "@/lib/purchase-rounds";
 import { audit } from "./audit";
 import {
   createPurchaseOrder,
@@ -80,6 +81,8 @@ export interface InquirySankhyaState {
 
 export interface InquiryOrderRecord {
   order: Order;
+  /** Pedido pai (a entrega de uma programação); nulo no pedido da consulta. */
+  parent: Order | null;
   items: number;
   /** Último envio ao Sankhya registrado. */
   lastSend: ProcessEvent | null;
@@ -167,6 +170,18 @@ export async function inquiryOrderView(
     purchaseOrderCustomer(),
     lastSends(orderIds),
   ]);
+  // As entregas já nascidas dos pedidos pai (cada uma é um pedido).
+  const children = orderIds.length
+    ? await store
+        .list("orders", { filter: { parentOrderId: orderIds } })
+        .catch(() => [] as Order[])
+    : [];
+  const childSends = await lastSends(children.map((c) => c.id));
+  const childItems = children.length
+    ? await store.list("order_items", {
+        filter: { orderId: children.map((c) => c.id) },
+      })
+    : [];
   const productOf = new Map(products.map((p) => [p.id, p]));
   const many = !!anchor.batchId && rows.length > 1;
   const items = rows.map((request, index): InquiryOrderItem => {
@@ -198,11 +213,23 @@ export async function inquiryOrderView(
     sankhya,
     orders: orders
       .sort((a, b) => a.number - b.number)
-      .map((order) => ({
-        order,
-        items: rows.filter((r) => r.orderId === order.id).length,
-        lastSend: sends.get(order.id) ?? null,
-      })),
+      .flatMap((order): InquiryOrderRecord[] => [
+        {
+          order,
+          parent: null,
+          items: rows.filter((r) => r.orderId === order.id).length,
+          lastSend: sends.get(order.id) ?? null,
+        },
+        ...children
+          .filter((c) => c.parentOrderId === order.id)
+          .sort((a, b) => (a.roundIndex ?? 0) - (b.roundIndex ?? 0))
+          .map((child) => ({
+            order: child,
+            parent: order,
+            items: childItems.filter((i) => i.orderId === child.id).length,
+            lastSend: childSends.get(child.id) ?? null,
+          })),
+      ]),
   };
 }
 
@@ -211,6 +238,11 @@ export type InquirySendResult =
   | { status: "done"; nunota: string }
   /** Execução desligada ou sem credencial: o pedido fica só no portal. */
   | { status: "off" }
+  /**
+   * Pedido pai de uma programação de compra: não é um documento do Sankhya.
+   * Cada entrega é um pedido próprio e vai quando o pedido dela nasce.
+   */
+  | { status: "rounds" }
   | { status: "error"; detail: string };
 
 const errorText = (error: unknown) =>
@@ -243,23 +275,38 @@ async function orderCurrencyCode(
     : { ok: true, code };
 }
 
+/** O AD_TRACKID que o Sankhya gerou para a nota (o código do pedido). */
+async function trackOf(nunota: string): Promise<string | null> {
+  if (!/^\d+$/.test(nunota)) return null;
+  try {
+    const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+    const table = await executeQuery(
+      `SELECT AD_TRACKID FROM TGFCAB WHERE NUNOTA = ${nunota}`,
+    );
+    const track = String(table.rows[0]?.AD_TRACKID ?? "").trim();
+    return track || null;
+  } catch (error) {
+    console.error("[inquiry-order] track", error);
+    return null;
+  }
+}
+
 /**
- * Inclui o pedido de compra no Sankhya (uma vez: com o NUNOTA gravado, nada
+ * Inclui um pedido de compra no Sankhya (uma vez: com o NUNOTA gravado, nada
  * vai de novo). Nunca lança: o que deu errado fica no pedido ("falhou"), no
  * registro de Processos e na página, com "Enviar de novo".
+ *
+ * O pedido pai de uma programação de compra não vai (dono, 29/11/2026): no
+ * Sankhya cada entrega é um pedido, com o seu documento, faturamento e
+ * pagamento; o pai só as reúne no portal. Fica o registro, que marca as
+ * entregas dele para irem ao Sankhya quando nascerem.
  */
-export async function sendOrderToSankhya(
-  user: User,
-  orderId: string,
-  reference: string | null = null,
+async function sendNote(
+  actor: User | null,
+  order: Order,
+  reference: string | null,
 ): Promise<InquirySendResult> {
-  assertWellmix(user);
-  assertScreen(user, "orders");
-  assertCan(user, "purchaseOrder.generate");
   const store = getStore();
-  const order = await store.get("orders", orderId);
-  if (!order || order.flow !== "supplier_request")
-    throw new PurchaseOrderError("not_found");
   if (order.sankhyaCode) return { status: "done", nunota: order.sankhyaCode };
   const { getSankhyaErpSettings, getSankhyaConfigStatus } =
     await import("@/lib/integrations/sankhya-settings");
@@ -284,9 +331,16 @@ export async function sendOrderToSankhya(
         detail: detail.slice(0, 3000),
         nunotaBefore: null,
         nunotaAfter: nunota,
-        createdByUserId: user.id,
+        createdByUserId: actor?.id ?? null,
       })
       .catch((error) => console.error("[inquiry-order] log", error));
+  if (isRoundsParent(order)) {
+    await log(
+      "skipped",
+      "Pedido pai da programação: cada entrega vai ao Sankhya como um pedido próprio, quando nasce",
+    );
+    return { status: "rounds" };
+  }
   if (!credentials.config || !erp.ordersEnabled) {
     await log(
       "simulated",
@@ -324,8 +378,13 @@ export async function sendOrderToSankhya(
     const created = await createNote(note);
     if (!created.nunota)
       return fail("o Sankhya não devolveu o número da nota (NUNOTA)");
+    // O TRACK_ID é o código do pedido no Sankhya (docs/SANKHYA_TRACK_ID.md):
+    // o Sankhya gera na inclusão; o portal lê e guarda, e é por ele que a
+    // carga dos pedidos reconhece este pedido.
+    const track = await trackOf(created.nunota);
     await store.update("orders", order.id, {
       sankhyaCode: created.nunota,
+      ...(track ? { sankhyaTrackId: track } : {}),
       erpNumber:
         erp.erpNumberField === "NUNOTA"
           ? created.nunota
@@ -333,20 +392,65 @@ export async function sendOrderToSankhya(
       erpSyncStatus: "synced",
     });
     await audit(
-      user,
+      actor,
       "order.erp_sync",
       "order",
       order.id,
-      `Sankhya: pedido de compra ${created.nunota} incluído (TOP ${erp.topOrder})`,
+      `Sankhya: pedido de compra ${created.nunota} incluído (TOP ${erp.topOrder}${track ? `, track ${track}` : ""})`,
     );
     await log(
       "done",
-      `Sankhya: nota ${created.nunota} incluída (TOP ${erp.topOrder})`,
+      `Sankhya: nota ${created.nunota} incluída (TOP ${erp.topOrder})${track ? `, track ${track}` : ", sem o TRACK_ID lido"}`,
       created.nunota,
     );
     return { status: "done", nunota: created.nunota };
   } catch (error) {
     return fail(errorText(error));
+  }
+}
+
+/** O envio pelo botão da página: só a Wellmix que gera pedido de compra. */
+export async function sendOrderToSankhya(
+  user: User,
+  orderId: string,
+  reference: string | null = null,
+): Promise<InquirySendResult> {
+  assertWellmix(user);
+  assertScreen(user, "orders");
+  assertCan(user, "purchaseOrder.generate");
+  const order = await getStore().get("orders", orderId);
+  if (!order || order.flow !== "supplier_request")
+    throw new PurchaseOrderError("not_found");
+  return sendNote(user, order, reference);
+}
+
+/**
+ * O pedido de uma entrega acabou de nascer (docs/PURCHASE_SCHEDULE.md): se o
+ * pai veio da conferência da consulta, a entrega vai ao Sankhya como um
+ * pedido próprio. Nunca lança (o nascimento do pedido não depende disso).
+ */
+export async function sendRoundOrderToSankhya(
+  actor: User | null,
+  child: Order,
+): Promise<void> {
+  try {
+    if (!child.parentOrderId) return;
+    const store = getStore();
+    const marks = await store.list("process_events", {
+      filter: { orderId: child.parentOrderId, event: INQUIRY_ORDER_EVENT },
+      limit: 1,
+    });
+    if (!marks.length) return;
+    const parent = await store.get("orders", child.parentOrderId);
+    await sendNote(
+      actor,
+      child,
+      parent
+        ? `programação ${child.roundIndex ?? "?"} do pedido pai #${parent.number}`
+        : null,
+    );
+  } catch (error) {
+    console.error("[inquiry-order] round", error);
   }
 }
 

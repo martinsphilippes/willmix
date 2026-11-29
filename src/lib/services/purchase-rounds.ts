@@ -107,6 +107,10 @@ async function spawnParent(
   const created: Order[] = [];
   for (const round of dueRounds(rounds, today)) {
     const child = await createRoundOrder(user, parent, round, rounds.length);
+    // Pedido da consulta (docs/INQUIRY_ORDER.md): cada entrega é um pedido
+    // próprio no Sankhya, incluído quando nasce.
+    const { sendRoundOrderToSankhya } = await import("./inquiry-order");
+    await sendRoundOrderToSankhya(user, child);
     round.orderId = child.id;
     round.createdAt = child.createdAt;
     created.push(child);

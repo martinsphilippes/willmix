@@ -190,7 +190,9 @@ export default async function InquiryOrderPage({
                   })
                 : sendStatus === "error"
                   ? t("inquiryOrder.notice.sankhyaError")
-                  : t("inquiryOrder.notice.sankhyaOff")}{" "}
+                  : sendStatus === "rounds"
+                    ? t("inquiryOrder.notice.sankhyaRounds")
+                    : t("inquiryOrder.notice.sankhyaOff")}{" "}
               <Link
                 href={`/app/orders/${shown.order.id}`}
                 className={linkClass}
@@ -298,7 +300,7 @@ export default async function InquiryOrderPage({
                 </tr>
               </thead>
               <tbody>
-                {view.orders.map(({ order, items, lastSend }) => (
+                {view.orders.map(({ order, parent, items, lastSend }) => (
                   <tr key={order.id} data-inquiry-order-record={order.id}>
                     <Td>
                       <Link
@@ -307,14 +309,33 @@ export default async function InquiryOrderPage({
                       >
                         #{order.number}
                       </Link>
+                      {parent ? (
+                        <span className="block text-xs text-zinc-500">
+                          {t("inquiryOrder.orders.round", {
+                            n: order.roundIndex ?? "—",
+                            parent: parent.number,
+                          })}
+                        </span>
+                      ) : null}
                     </Td>
                     <Td className="tabular-nums">{items}</Td>
                     <Td data-inquiry-order-sankhya={order.id}>
-                      {order.sankhyaCode ? (
+                      {order.purchaseRounds?.length ? (
+                        <Badge tone="info">
+                          {t("inquiryOrder.orders.byRound", {
+                            done: order.purchaseRounds.filter((r) => r.orderId)
+                              .length,
+                            total: order.purchaseRounds.length,
+                          })}
+                        </Badge>
+                      ) : order.sankhyaCode ? (
                         <Badge tone="success">
                           {t("inquiryOrder.orders.synced", {
                             nunota: order.sankhyaCode,
                           })}
+                          {order.sankhyaTrackId
+                            ? ` · ${t("inquiryOrder.orders.track", { track: order.sankhyaTrackId })}`
+                            : ""}
                         </Badge>
                       ) : lastSend?.status === "error" ? (
                         <Badge tone="danger">
@@ -332,7 +353,9 @@ export default async function InquiryOrderPage({
                       </span>
                     </Td>
                     <Td>
-                      {!order.sankhyaCode && order.status !== "CANCELLED" ? (
+                      {!order.sankhyaCode &&
+                      !order.purchaseRounds?.length &&
+                      order.status !== "CANCELLED" ? (
                         <form action={resendInquiryOrderAction}>
                           <input type="hidden" name="id" value={anchor.id} />
                           <input

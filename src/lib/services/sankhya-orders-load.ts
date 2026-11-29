@@ -554,6 +554,18 @@ async function loadOrdersChunk(
     }),
   ]);
   const existingById = new Map(existing.map((o) => [o.id, o]));
+  // Pedido que o portal incluiu no Sankhya (docs/INQUIRY_ORDER.md): o
+  // TRACK_ID é o código do pedido e já está no pedido do portal; a carga não
+  // cria outro com o mesmo track.
+  const portalTracks = new Set(
+    (
+      await store
+        .list("orders", { filter: { sankhyaTrackId: keys } as never })
+        .catch(() => [])
+    )
+      .filter((o) => !o.id.startsWith("snk-"))
+      .map((o) => o.sankhyaTrackId),
+  );
   const supplierByCode = sankhyaSuppliersByCode(suppliers);
   const productByCode = new Map(products.map((p) => [p.sankhyaCode, p]));
   const companies = new Map<string, Party>();
@@ -571,6 +583,7 @@ async function loadOrdersChunk(
       if (progress.skipped.length < MAX_SKIPPED)
         progress.skipped.push({ key: row.key, reason });
     };
+    if (portalTracks.has(row.key)) continue;
     if (!isReplenishmentTrack(row) && isCancelledTrack(row)) {
       // Cancelado no meio do processo: não entra no portal (dono,
       // 23/11/2026). O pedido que uma carga anterior gravou sai.
