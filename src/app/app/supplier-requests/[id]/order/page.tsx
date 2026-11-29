@@ -1,0 +1,476 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
+import { requireScreen } from "@/lib/auth/guard";
+import { isWellmix } from "@/lib/auth/permissions";
+import { canOpen } from "@/lib/auth/screens";
+import { canSeePurchasePrice } from "@/lib/auth/function-access";
+import { getStore } from "@/lib/db";
+import { getT } from "@/i18n/server";
+import { productNameText } from "@/i18n";
+import type { DictionaryKey } from "@/i18n/dictionaries";
+import { errorTextFor } from "@/i18n/error-text";
+import { defaultPicked } from "@/lib/inquiry-order";
+import {
+  canOrderInquiry,
+  inquiryOrderView,
+} from "@/lib/services/inquiry-order";
+import { PURCHASE_ORDER_MAX_ITEMS } from "@/lib/services/purchase-order";
+import {
+  Alert,
+  Badge,
+  Card,
+  LinkButton,
+  PageHeader,
+  Table,
+  Td,
+  Th,
+  formatDate,
+  linkClass,
+} from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
+import {
+  confirmInquiryOrderAction,
+  resendInquiryOrderAction,
+} from "../../../actions/inquiry-order";
+import {
+  InquiryOrderLines,
+  type InquiryOrderLine,
+} from "../../_components/inquiry-order-lines";
+import {
+  InquiryOrderSummaryCard,
+  inquiryItemName,
+} from "../../_components/inquiry-order-summary";
+
+/*
+ * Conferência do pedido da consulta (dono, 29/11/2026;
+ * docs/INQUIRY_ORDER.md): tudo o que foi alinhado na Consulta, já com os
+ * produtos cadastrados (de book, reposição ou encomenda), e a quantidade de
+ * cada item para o último ajuste. "Criar pedido" gera o pedido de compra e o
+ * inclui no Sankhya; o pedido segue no bloco Pedido.
+ */
+export default async function InquiryOrderPage({
+  params,
+  searchParams,
+}: PageProps<"/app/supplier-requests/[id]/order">) {
+  const user = await getCurrentUser();
+  const { id } = await params;
+  if (!user) redirect(`/login?next=/app/supplier-requests/${id}/order`);
+  requireScreen(user, "quotes");
+  // Só a Wellmix que gera pedido de compra; os outros voltam à Consulta.
+  if (!isWellmix(user) || !canOrderInquiry(user))
+    redirect(`/app/supplier-requests/${id}`);
+  const query = await searchParams;
+  const one = (k: string) => {
+    const v = query[k];
+    return typeof v === "string" ? v : "";
+  };
+  const t = await getT();
+  const view = await inquiryOrderView(user, id);
+  if (!view) notFound();
+  const { anchor, supplier, customer, summary, sankhya } = view;
+  const showPrice = canSeePurchasePrice(user);
+  const intl = t.intl;
+  const num = (n: number | null | undefined, digits = 4) =>
+    n === null || n === undefined
+      ? "—"
+      : n.toLocaleString(intl, { maximumFractionDigits: digits });
+
+  // Origem (Book, Encomenda ou Reposição), como na lista de Consultas.
+  const demandIds = anchor.bookingLotId
+    ? []
+    : [...new Set(view.items.flatMap((i) => i.request.demandIds ?? []))];
+  const demands = demandIds.length
+    ? await getStore()
+        .list("requests", { filter: { id: demandIds } })
+        .catch(() => [])
+    : [];
+  const origin = anchor.bookingLotId
+    ? t("quotation.origin.book")
+    : [
+        demands.some((d) => d.origin !== "replenishment") || !demands.length
+          ? t("quotation.origin.order")
+          : null,
+        demands.some((d) => d.origin === "replenishment")
+          ? t("quotation.origin.replenishment")
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+
+  const ready = view.items.filter((i) => i.state === "ready");
+  const picked = new Set(
+    defaultPicked(
+      ready.map((i) => ({ id: i.request.id, scheduleKey: i.scheduleKey })),
+      PURCHASE_ORDER_MAX_ITEMS,
+    ),
+  );
+  const lines: InquiryOrderLine[] = ready.map((i) => {
+    const r = i.request;
+    const units = Math.max(1, r.variant?.units ?? 1);
+    return {
+      id: r.id,
+      label: i.label,
+      name: productNameText(t, inquiryItemName(i)),
+      productHref:
+        i.product && canOpen(user, "products")
+          ? `/app/products/${i.product.id}`
+          : null,
+      sku: i.product?.sku ?? null,
+      code: i.product?.sankhyaCode ?? null,
+      photoId: r.item.photoDocumentId ?? null,
+      variant:
+        [
+          r.variant?.variation,
+          units > 1 ? t("inquiryOrder.line.set", { n: units }) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null,
+      price: showPrice ? i.price : null,
+      currency: i.currency,
+      moq: i.moq,
+      leadTimeDays: i.leadTimeDays,
+      incoterm: i.incoterm,
+      masterQty: i.specs.masterCartonQty ?? null,
+      cbmPerCarton: i.specs.cbmPerCarton ?? null,
+      quantity: r.quantity,
+      rounds: r.schedule?.items.length
+        ? r.schedule.items.map((round, index) => ({
+            index: index + 1,
+            date: formatDate(round.expectedAt, intl),
+            quantity: round.quantity,
+          }))
+        : null,
+      roundsLocked: !!r.colorPlan?.rows.length,
+      scheduleKey: i.scheduleKey,
+      checked: picked.has(r.id),
+    };
+  });
+  const outside = view.items.filter((i) => i.state !== "ready");
+  const currencies = [...new Set(ready.map((i) => i.currency ?? "—"))];
+
+  const error = one("error");
+  const created = one("created");
+  const sent = one("sent");
+  const sendStatus = one("sankhya");
+  const shown = view.orders.find((o) => o.order.id === (created || sent));
+
+  return (
+    <>
+      <PageHeader
+        t={t}
+        title={t("inquiryOrder.title", { n: anchor.number })}
+        subtitle={[supplier?.name, origin].filter(Boolean).join(" · ")}
+        actions={
+          <LinkButton href={`/app/supplier-requests/${anchor.id}`}>
+            {t("inquiryOrder.back")}
+          </LinkButton>
+        }
+      />
+      <div className="space-y-3">
+        {error ? (
+          <Alert tone="danger">
+            {errorTextFor(t, error, [
+              "inquiryOrder.error",
+              "purchaseOrder.error",
+              "common",
+            ])}
+          </Alert>
+        ) : null}
+        {shown && created ? (
+          <div
+            data-inquiry-order-created={shown.order.id}
+            data-inquiry-order-send={sendStatus}
+          >
+            <Alert tone={sendStatus === "error" ? "warning" : "success"}>
+              {t("inquiryOrder.notice.created", { n: shown.order.number })}{" "}
+              {sendStatus === "done"
+                ? t("inquiryOrder.notice.sankhyaDone", {
+                    nunota: shown.order.sankhyaCode ?? "—",
+                  })
+                : sendStatus === "error"
+                  ? t("inquiryOrder.notice.sankhyaError")
+                  : t("inquiryOrder.notice.sankhyaOff")}{" "}
+              <Link
+                href={`/app/orders/${shown.order.id}`}
+                className={linkClass}
+              >
+                {t("inquiryOrder.notice.openOrder")}
+              </Link>
+            </Alert>
+          </div>
+        ) : null}
+        {shown && sent ? (
+          <Alert tone={sendStatus === "done" ? "success" : "warning"}>
+            {sendStatus === "done"
+              ? t("inquiryOrder.notice.sankhyaDone", {
+                  nunota: shown.order.sankhyaCode ?? "—",
+                })
+              : sendStatus === "error"
+                ? t("inquiryOrder.notice.sankhyaError")
+                : t("inquiryOrder.notice.sankhyaOff")}
+          </Alert>
+        ) : null}
+
+        <InquiryOrderSummaryCard
+          view={view}
+          canRegister={canOpen(user, "productRegistration")}
+          withButton={false}
+          t={t}
+        />
+
+        <Card title={t("inquiryOrder.terms.title")}>
+          <dl
+            className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4"
+            data-inquiry-order-terms
+          >
+            {(
+              [
+                ["supplier", supplier?.name ?? "—"],
+                ["supplierCode", supplier?.sankhyaCode ?? "—"],
+                ["buyer", customer?.name ?? "—"],
+                ["origin", origin],
+                ["currency", currencies.join(" / ") || "—"],
+                [
+                  "incoterm",
+                  [...new Set(ready.map((i) => i.incoterm ?? "—"))].join(
+                    " / ",
+                  ) || "—",
+                ],
+                ["top", sankhya.top === null ? "—" : String(sankhya.top)],
+                [
+                  "sankhya",
+                  t(
+                    sankhya.on
+                      ? "inquiryOrder.terms.sankhyaOn"
+                      : sankhya.configured
+                        ? "inquiryOrder.terms.sankhyaOff"
+                        : "inquiryOrder.terms.sankhyaNone",
+                  ),
+                ],
+              ] as const
+            ).map(([key, value]) => (
+              <div key={key}>
+                <dt className="text-xs text-zinc-500">
+                  {t(`inquiryOrder.terms.${key}` as DictionaryKey)}
+                </dt>
+                <dd className="font-medium text-zinc-900">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {!customer ? (
+            <div className="mt-3">
+              <Alert tone="warning">
+                {t("purchaseOrder.error.purchase_order_customer_missing")}
+              </Alert>
+            </div>
+          ) : null}
+          {sankhya.on && !supplier?.sankhyaCode ? (
+            <div className="mt-3">
+              <Alert tone="warning">
+                {t("inquiryOrder.error.inquiry_order_supplier_code")}
+              </Alert>
+            </div>
+          ) : null}
+          {sankhya.on &&
+          currencies.some(
+            (c) =>
+              c !== "—" && c.toUpperCase() !== sankhya.currency.toUpperCase(),
+          ) ? (
+            <p className="mt-3 text-xs text-zinc-500">
+              {t("inquiryOrder.terms.currencyNote", {
+                currency: sankhya.currency,
+              })}
+            </p>
+          ) : null}
+        </Card>
+
+        {view.orders.length ? (
+          <Card title={t("inquiryOrder.orders.title")}>
+            <Table tools={false}>
+              <thead>
+                <tr>
+                  <Th>{t("inquiryOrder.orders.order")}</Th>
+                  <Th>{t("inquiryOrder.orders.items")}</Th>
+                  <Th>{t("inquiryOrder.orders.sankhya")}</Th>
+                  <Th>{t("inquiryOrder.orders.detail")}</Th>
+                  <Th />
+                </tr>
+              </thead>
+              <tbody>
+                {view.orders.map(({ order, items, lastSend }) => (
+                  <tr key={order.id} data-inquiry-order-record={order.id}>
+                    <Td>
+                      <Link
+                        href={`/app/orders/${order.id}`}
+                        className={linkClass}
+                      >
+                        #{order.number}
+                      </Link>
+                    </Td>
+                    <Td className="tabular-nums">{items}</Td>
+                    <Td data-inquiry-order-sankhya={order.id}>
+                      {order.sankhyaCode ? (
+                        <Badge tone="success">
+                          {t("inquiryOrder.orders.synced", {
+                            nunota: order.sankhyaCode,
+                          })}
+                        </Badge>
+                      ) : lastSend?.status === "error" ? (
+                        <Badge tone="danger">
+                          {t("inquiryOrder.orders.failed")}
+                        </Badge>
+                      ) : (
+                        <Badge tone="warning">
+                          {t("inquiryOrder.orders.pending")}
+                        </Badge>
+                      )}
+                    </Td>
+                    <Td>
+                      <span className="block max-w-xl whitespace-normal text-xs text-zinc-600">
+                        {lastSend?.detail ?? "—"}
+                      </span>
+                    </Td>
+                    <Td>
+                      {!order.sankhyaCode && order.status !== "CANCELLED" ? (
+                        <form action={resendInquiryOrderAction}>
+                          <input type="hidden" name="id" value={anchor.id} />
+                          <input
+                            type="hidden"
+                            name="orderId"
+                            value={order.id}
+                          />
+                          <SubmitButton
+                            variant="secondary"
+                            pendingText={t("inquiryOrder.pending")}
+                            disabled={!sankhya.on}
+                            title={
+                              sankhya.on
+                                ? undefined
+                                : t("inquiryOrder.terms.sankhyaOff")
+                            }
+                            data-inquiry-order-resend={order.id}
+                          >
+                            {t("inquiryOrder.orders.resend")}
+                          </SubmitButton>
+                        </form>
+                      ) : null}
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Card>
+        ) : null}
+
+        {lines.length ? (
+          <Card title={t("inquiryOrder.lines.title")}>
+            <p className="mb-3 text-sm text-zinc-600">
+              {t("inquiryOrder.lines.hint")}
+            </p>
+            <form action={confirmInquiryOrderAction} className="space-y-3">
+              <input type="hidden" name="id" value={anchor.id} />
+              <InquiryOrderLines
+                lines={lines}
+                intl={intl}
+                showPrice={showPrice}
+                max={PURCHASE_ORDER_MAX_ITEMS}
+                labels={{
+                  include: t("purchaseOrder.col.include"),
+                  number: t("inquiryOrder.col.number"),
+                  product: t("purchaseOrder.col.product"),
+                  price: t("purchaseOrder.col.price"),
+                  moq: t("purchaseOrder.col.moq"),
+                  leadTime: t("purchaseOrder.col.leadTime"),
+                  incoterm: t("inquiryOrder.col.incoterm"),
+                  perCarton: t("inquiryOrder.col.perCarton"),
+                  quantity: t("purchaseOrder.col.quantity"),
+                  cartons: t("inquiryOrder.col.cartons"),
+                  cbm: t("inquiryOrder.col.cbm"),
+                  total: t("inquiryOrder.col.total"),
+                  totals: t("inquiryOrder.lines.totals"),
+                  picked: t("inquiryOrder.lines.picked", { n: "{n}" }),
+                  delivery: t("inquiryOrder.lines.delivery", { n: "{n}" }),
+                  roundsLocked: t("inquiryOrder.lines.roundsLocked"),
+                  belowMoq: t("inquiryOrder.lines.belowMoq"),
+                  mixedSchedule: t(
+                    "purchaseOrder.error.purchase_order_schedule_mixed",
+                  ),
+                  tooMany: t("purchaseOrder.error.purchase_order_too_many"),
+                }}
+              />
+              {summary.canOrder ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <SubmitButton
+                    pendingText={t("inquiryOrder.pending")}
+                    disabled={!customer}
+                    data-inquiry-order-submit
+                  >
+                    {t(
+                      sankhya.on
+                        ? "inquiryOrder.submit"
+                        : "inquiryOrder.submitPortal",
+                    )}
+                  </SubmitButton>
+                  <span className="text-xs text-zinc-500">
+                    {t(
+                      sankhya.on
+                        ? "inquiryOrder.submitHint"
+                        : "inquiryOrder.submitHintOff",
+                    )}
+                  </span>
+                </div>
+              ) : (
+                <Alert tone="warning">
+                  {t("inquiryOrder.blocked.pending")}
+                </Alert>
+              )}
+            </form>
+          </Card>
+        ) : !view.orders.length ? (
+          <Alert tone="info">{t("inquiryOrder.lines.none")}</Alert>
+        ) : null}
+
+        {outside.length ? (
+          <Card title={t("inquiryOrder.outside.title")}>
+            <Table tools={false}>
+              <thead>
+                <tr>
+                  <Th>{t("inquiryOrder.col.number")}</Th>
+                  <Th>{t("purchaseOrder.col.product")}</Th>
+                  <Th>{t("purchaseOrder.col.quantity")}</Th>
+                  <Th>{t("inquiryOrder.outside.state")}</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {outside.map((i) => (
+                  <tr key={i.request.id} data-inquiry-order-outside={i.state}>
+                    <Td className="whitespace-nowrap tabular-nums">
+                      <Link
+                        href={`/app/supplier-requests/${i.request.id}?view=item`}
+                        className={linkClass}
+                      >
+                        {i.label}
+                      </Link>
+                    </Td>
+                    <Td>
+                      <span className="block max-w-96 whitespace-normal">
+                        {productNameText(t, inquiryItemName(i))}
+                      </span>
+                    </Td>
+                    <Td className="tabular-nums">
+                      {num(i.request.quantity, 0)}
+                    </Td>
+                    <Td>
+                      {t(`inquiryOrder.state.${i.state}` as DictionaryKey)}
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Card>
+        ) : null}
+      </div>
+    </>
+  );
+}

@@ -116,6 +116,11 @@ import {
 } from "@/lib/quote-negotiation";
 import { lastPurchases } from "@/lib/services/purchase-strategy";
 import { QuotationQuotePage } from "../_components/quote-pages";
+import { InquiryOrderSummaryCard } from "../_components/inquiry-order-summary";
+import {
+  canOrderInquiry,
+  inquiryOrderView,
+} from "@/lib/services/inquiry-order";
 import { SamplingCard } from "../_components/sampling";
 import { ItemImagesCard } from "../_components/item-images";
 import { samplingSlaDays } from "@/lib/services/supplier-request-sampling";
@@ -324,6 +329,15 @@ export default async function SupplierRequestPage({
         translate: (key) => t(key as DictionaryKey),
       }),
     ]);
+    // Pedido da consulta: só a Wellmix que gera pedido de compra, e só com
+    // algum item decidido (antes disso não há o que contar).
+    const orderView =
+      canOrderInquiry(user) && rows.some((p) => p.decidedAt)
+        ? await inquiryOrderView(user, r.id).catch((error) => {
+            console.error("inquiryOrderView", error);
+            return null;
+          })
+        : null;
     return (
       <>
         <PageHeader
@@ -373,6 +387,18 @@ export default async function SupplierRequestPage({
                   <input type="hidden" name="view" value="table" />
                 </>
               }
+              t={t}
+            />
+          </div>
+        ) : null}
+        {/* Pedido da consulta (dono, 29/11/2026; docs/INQUIRY_ORDER.md):
+            quantos itens estão cadastrados, o que falta e o "Criar pedido". */}
+        {orderView ? (
+          <div className="mb-3">
+            <InquiryOrderSummaryCard
+              view={orderView}
+              canRegister={canOpen(user, "productRegistration")}
+              withButton
               t={t}
             />
           </div>
