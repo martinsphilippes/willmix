@@ -459,8 +459,8 @@ export async function selectAndOpenSupplierRequest(
 }
 
 /**
- * Tela do produto: as seções vêm recolhidas. Abre todas (a tela lembra as
- * abertas na aba e reabre sozinha depois de cada salvamento).
+ * Tela do produto: abre todas as seções e mostra todas as abas (a tela
+ * lembra as seções abertas e a aba, e volta igual depois de cada salvamento).
  */
 export async function gotoProduct(page: Page, id: string) {
   await page.goto(`/app/products/${id}`);
@@ -470,6 +470,13 @@ export async function gotoProduct(page: Page, id: string) {
   await folds.evaluateAll((els) =>
     els.forEach((el) => ((el as HTMLDetailsElement).open = true)),
   );
+  // Abas da ficha (dono, 29/11/2026): o teste enxerga todos os temas de uma
+  // vez, como na página comprida de antes.
+  await page
+    .locator("[data-tab-panel]")
+    .evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLElement).hidden = false)),
+    );
 }
 
 /**

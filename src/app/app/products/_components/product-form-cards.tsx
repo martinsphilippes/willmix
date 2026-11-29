@@ -106,11 +106,7 @@ export function ProductFormCards({
 }) {
   return (
     <div className="grid items-start gap-2 lg:grid-cols-2">
-      <FoldCard
-        title={t("catalog.section.product")}
-        fold="product"
-        defaultOpen={isNew ? true : undefined}
-      >
+      <FoldCard title={t("catalog.section.product")} fold="product" defaultOpen>
         <div className="space-y-2">
           <FieldRow
             label={t("common.name")}
@@ -307,7 +303,7 @@ export function ProductFormCards({
       <FoldCard
         title={t("catalog.section.supplier")}
         fold="supplier"
-        defaultOpen={isNew ? true : undefined}
+        defaultOpen
       >
         <div className="space-y-2">
           <FieldRow
@@ -415,7 +411,7 @@ export function ProductFormCards({
       <FoldCard
         title={t("catalog.section.packaging")}
         fold="packaging"
-        defaultOpen={isNew ? true : undefined}
+        defaultOpen
       >
         <div className="space-y-2">
           <FieldRow
@@ -526,11 +522,7 @@ export function ProductFormCards({
 
       {/* Um texto só: as observações do cadastro, as da ficha mestre e a
             descrição para e-commerce (a caixa diz se vai para lá). */}
-      <FoldCard
-        title={t("catalog.section.notes")}
-        fold="notes"
-        defaultOpen={isNew ? true : undefined}
-      >
+      <FoldCard title={t("catalog.section.notes")} fold="notes" defaultOpen>
         <div data-field-anchor="notes ecommerceDescription">
           <Textarea
             name="notes"

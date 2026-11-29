@@ -47,8 +47,6 @@ import {
 } from "@/lib/services/opportunities";
 import { getSettings } from "@/lib/settings";
 import { checkRequiredAttributes } from "@/lib/ai/prompts";
-import { getAiAdapter } from "@/lib/integrations/ai";
-import { listSuggestions } from "@/lib/services/ai-suggestions";
 import { loadProductCycle } from "@/lib/services/product-cycle";
 import { cancelledOrderIds } from "@/lib/services/order-status";
 import { getT } from "@/i18n/server";
@@ -86,11 +84,7 @@ import {
 import { CertificationsSection } from "../_components/certifications-section";
 import { TaxSection } from "../_components/tax-section";
 import { catalogError } from "../_components/shared";
-import {
-  AiSection,
-  collectAiPhotos,
-  visionError,
-} from "../_components/ai-section";
+import { visionError } from "../_components/ai-section";
 import { CycleCard } from "../_components/cycle-card";
 import { ApprovalCard } from "../_components/approval-card";
 import {
@@ -107,6 +101,10 @@ import { SheetPhotoChecklist } from "../_components/sheet-photo-checklist";
 import { MissingFields } from "@/components/missing-fields";
 import { FoldSection } from "@/components/fold-section";
 import { FoldMemory } from "@/components/fold-memory";
+import { TabBar } from "@/components/tab-panels";
+import { isWellmix } from "@/lib/auth/permissions";
+import { canOpen } from "@/lib/auth/screens";
+import { SankhyaRegistration } from "../_components/sankhya-registration";
 import { missingFieldsView } from "@/components/missing-fields-view";
 import { productSuppliersView } from "@/lib/services/product-suppliers";
 import { unifiedProductNotes } from "@/lib/sheet-registration";
@@ -143,6 +141,16 @@ export default async function ProductSheetPage({
   // docs/LINHA_DE_VISAO.md). O servidor também recusa a gravação.
   const seesPrice = canSeePurchasePrice(user);
   const { id } = await params;
+  // O cadastro feito na tela Cadastrar produto (o que foi ao Sankhya): só a
+  // Wellmix vê, na aba "Cadastro no Sankhya".
+  const registrationRequest = isWellmix(user)
+    ? ((
+        await getStore().list("supplier_requests", {
+          filter: { productId: id },
+          limit: 5,
+        })
+      ).find((r) => !!r.registration) ?? null)
+    : null;
   const {
     error,
     saved,
@@ -153,23 +161,14 @@ export default async function ProductSheetPage({
     at: saveToken,
     from: errorFrom,
     fields: invalidFields,
-    ai: aiNotice,
     board,
     created,
     approval: approvalDone,
   } = await searchParams;
   const sheet = await loadProductSheet(id);
   if (!sheet) notFound();
-  const {
-    product,
-    photos,
-    measurements,
-    schedules,
-    supplier,
-    line,
-    sourcing,
-    documents,
-  } = sheet;
+  const { product, photos, measurements, schedules, supplier, line, sourcing } =
+    sheet;
   const t = await getT();
   const store = getStore();
   const [lines, suppliers, users] = await Promise.all([
@@ -204,7 +203,6 @@ export default async function ProductSheetPage({
     compliance,
     settings,
     fillOpportunities,
-    suggestions,
     cycle,
     scheduleCancelledOrders,
   ] = await Promise.all([
@@ -213,12 +211,10 @@ export default async function ProductSheetPage({
     checkProductCompliance(id),
     getSettings(),
     containerFillOpportunities(user),
-    // Visão de Produto: sugestões por foto (IA) e ciclo contínuo do produto.
-    listSuggestions("product", id),
+    // Ciclo contínuo do produto.
     loadProductCycle(id),
     cancelledOrderIds(schedules.map((s) => s.orderId)),
   ]);
-  const aiAdapter = getAiAdapter(settings);
   // Ficha mestre (ou rascunho a partir das colunas do produto) e o que falta nela.
   const [masterSheet, masterSupplier] = await Promise.all([
     getProductSheet(product.id),
@@ -277,12 +273,6 @@ export default async function ProductSheetPage({
     masterContainer?.capacityCbm ?? null,
   );
   const attributeCheck = checkRequiredAttributes(product, line);
-  const aiPhotos = collectAiPhotos(
-    photos,
-    documents,
-    product.primaryPhotoDocumentId,
-    (kind) => t(`catalog.photoKind.${kind}` as DictionaryKey),
-  );
   const containerFits = fillOpportunities.flatMap((c) => {
     const fit = c.suggestions.find((s) => s.productId === product.id);
     return fit ? [{ ...c, fit }] : [];
@@ -424,8 +414,7 @@ export default async function ProductSheetPage({
       ) : null}
       <ActionError
         t={t}
-        // Erro da sugestão da IA aparece na própria seção (lá embaixo).
-        code={errorFrom === "ai" ? undefined : error}
+        code={error}
         text={errorText}
         fields={invalidFields}
         token={saveToken}
@@ -435,809 +424,860 @@ export default async function ProductSheetPage({
         <ApprovalCard t={t} productId={product.id} approval={approval} />
       ) : null}
 
-      {/* ---- Ficha (um formulário, seções em cards) ---- */}
-      <div id="sheet" className="scroll-mt-4" />
-      {/* Refeito quando o produto ou a ficha mudam no servidor (ex.: sugestão
+      {/* Abas por tema (dono, 29/11/2026): a ficha deixou de ser uma página
+          só, comprida; os quadros vêm abertos. */}
+      <TabBar
+        ariaLabel={t("productTabs.label")}
+        storageKey={`product:${product.id}`}
+        tabs={[
+          { id: "cadastro", label: t("productTabs.registration") },
+          { id: "compra", label: t("productTabs.purchase") },
+          { id: "fotos", label: t("productTabs.photos") },
+          { id: "fiscal", label: t("productTabs.tax") },
+          { id: "atributos", label: t("productTabs.attributes") },
+          ...(registrationRequest
+            ? [{ id: "sankhya", label: t("productTabs.sankhya") }]
+            : []),
+        ]}
+      />
+      <FoldMemory storageKey={`product:${product.id}`} />
+
+      <div data-tab-panel="cadastro">
+        {/* ---- Ficha (um formulário, seções em cards) ---- */}
+        <div id="sheet" className="scroll-mt-4" />
+        {/* Refeito quando o produto ou a ficha mudam no servidor (ex.: sugestão
           da IA aplicada, ficha mestre salva): sem isto os campos continuavam
           com o valor antigo até recarregar, e salvar desfazia o que mudou. O
           que foi digitado e não salvo volta pelo rascunho (guarda abaixo). */}
-      <FormDraftGuard
-        key={`guard|${productFormKey}`}
-        formId="product-form"
-        storageKey={`product-form:${id}`}
-        userId={user.id}
-        failed={typeof error === "string" && !!error}
-        saved={saved === "1"}
-        token={productFormKey}
-        message={t("sheet.draftRestored")}
-        discardLabel={t("sheet.draftDiscard")}
-      />
-      <form
-        key={productFormKey}
-        id="product-form"
-        action={updateProductSheetAction}
-        className="mt-4 space-y-4"
-      >
-        <input type="hidden" name="id" value={product.id} />
-        {/* Cadastro em quadros recolhidos (linha fina; um toque abre ou fecha),
+        <FormDraftGuard
+          key={`guard|${productFormKey}`}
+          formId="product-form"
+          storageKey={`product-form:${id}`}
+          userId={user.id}
+          failed={typeof error === "string" && !!error}
+          saved={saved === "1"}
+          token={productFormKey}
+          message={t("sheet.draftRestored")}
+          discardLabel={t("sheet.draftDiscard")}
+        />
+        <form
+          key={productFormKey}
+          id="product-form"
+          action={updateProductSheetAction}
+          className="mt-4 space-y-4"
+        >
+          <input type="hidden" name="id" value={product.id} />
+          {/* Cadastro em quadros recolhidos (linha fina; um toque abre ou fecha),
             com letra menor. Identificação e produto são um quadro só. */}
-        <ProductFormCards
-          t={t}
-          product={product}
-          lines={lines}
-          seesPrice={seesPrice}
-          autoSpec={autoSpec}
-          specExtras={{
-            capacityMl: masterView.capacityMl ?? null,
-            packageType: masterView.packageType ?? null,
-            powerSource: masterView.powerSource ?? null,
-            powerDetail: masterView.powerDetail ?? null,
-          }}
-          pantones={product.colorPantones ?? masterSheet?.colorPantones ?? []}
-          notesView={notesView}
-          cbmComputed={cbmComputed}
-          cbmShown={cbmShown}
-          sheetField={sheetField}
-          sheetRequired={sheetRequired}
-          supplier={supplier}
-          supplierControl={
-            <Select
-              name="supplierId"
-              defaultValue={product.supplierId ?? ""}
-              dense
-            >
-              <option value="">{t("catalog.noSupplier")}</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-          }
-          status={
-            approval ? (
-              // Aguardando a aprovação (ou recusado): só a aprovação ativa
-              // o produto (docs/NEW_PRODUCT.md); a caixa fica travada.
-              <label
-                className="inline-flex min-h-8 cursor-not-allowed items-center gap-2 text-[13px] font-medium text-zinc-500"
-                data-product-active-locked
+          <ProductFormCards
+            t={t}
+            product={product}
+            lines={lines}
+            seesPrice={seesPrice}
+            autoSpec={autoSpec}
+            specExtras={{
+              capacityMl: masterView.capacityMl ?? null,
+              packageType: masterView.packageType ?? null,
+              powerSource: masterView.powerSource ?? null,
+              powerDetail: masterView.powerDetail ?? null,
+            }}
+            pantones={product.colorPantones ?? masterSheet?.colorPantones ?? []}
+            notesView={notesView}
+            cbmComputed={cbmComputed}
+            cbmShown={cbmShown}
+            sheetField={sheetField}
+            sheetRequired={sheetRequired}
+            supplier={supplier}
+            supplierControl={
+              <Select
+                name="supplierId"
+                defaultValue={product.supplierId ?? ""}
+                dense
               >
-                <input type="hidden" name="active" value="off" />
-                <input
-                  type="checkbox"
-                  disabled
-                  defaultChecked={false}
-                  className="h-4 w-4 accent-brand-600"
-                />
-                {t("catalog.active")} · {t("productApproval.activeLocked")}
-              </label>
+                <option value="">{t("catalog.noSupplier")}</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            }
+            status={
+              approval ? (
+                // Aguardando a aprovação (ou recusado): só a aprovação ativa
+                // o produto (docs/NEW_PRODUCT.md); a caixa fica travada.
+                <label
+                  className="inline-flex min-h-8 cursor-not-allowed items-center gap-2 text-[13px] font-medium text-zinc-500"
+                  data-product-active-locked
+                >
+                  <input type="hidden" name="active" value="off" />
+                  <input
+                    type="checkbox"
+                    disabled
+                    defaultChecked={false}
+                    className="h-4 w-4 accent-brand-600"
+                  />
+                  {t("catalog.active")} · {t("productApproval.activeLocked")}
+                </label>
+              ) : (
+                <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-[13px] font-medium text-zinc-800">
+                  <input type="hidden" name="active" value="off" />
+                  <input
+                    type="checkbox"
+                    name="active"
+                    value="on"
+                    defaultChecked={product.active}
+                    className="h-4 w-4 cursor-pointer accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                  />
+                  {t("catalog.active")}
+                </label>
+              )
+            }
+            sourcing={sourcing}
+          />
+
+          {/* Salvar sempre à vista, numa barra fixa no pé da tela (dono,
+            29/11/2026: ficava solto no meio da página). */}
+          <div
+            className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
+            data-product-save-bar
+          >
+            <span className="hidden text-xs text-zinc-500 sm:inline">
+              {t("productTabs.saveHint")}
+            </span>
+            <SubmitButton className="w-full py-3 sm:w-auto sm:py-2">
+              {t("catalog.saveSheet")}
+            </SubmitButton>
+          </div>
+        </form>
+      </div>
+
+      <div data-tab-panel="compra" hidden>
+        {/* ---- Fornecedores deste produto (vários; quem cota entra sozinho) ---- */}
+        <FoldSection
+          defaultOpen
+          title={t("productSuppliers.title")}
+          fold="suppliers"
+          className="mt-4"
+          bare
+        >
+          <SuppliersCard
+            t={t}
+            productId={product.id}
+            rows={supplierRows}
+            suppliers={suppliers}
+            done={typeof suppliersDone === "string" ? suppliersDone : null}
+            showPrice={seesPrice}
+          />
+        </FoldSection>
+
+        {/* ---- Variações (modelo, tamanho, acabamento): o produto espelha a de referência ---- */}
+        <FoldSection
+          defaultOpen
+          title={t("productVariants.title")}
+          fold="variants"
+          className="mt-2"
+          bare
+        >
+          <VariantsCard
+            t={t}
+            productId={product.id}
+            variants={variants}
+            done={typeof variantsDone === "string" ? variantsDone : null}
+            errorText={errorFrom === "variants" ? errorText : null}
+            showPrice={seesPrice}
+          />
+        </FoldSection>
+
+        {/* ---- Ficha de compra mestre: a mesma ficha do pedido; pedidos e cotações deste produto nascem dela ---- */}
+        <FoldSection
+          defaultOpen
+          id="product-sheet"
+          title={t("productSheet.title")}
+          fold="sheet"
+          className="mt-2"
+          badge={
+            masterMissing.length === 0 ? (
+              <Badge tone="success">{t("productSheet.complete")}</Badge>
+            ) : masterSheet ? (
+              <Badge tone="warning">
+                {t("productSheet.partial", { n: masterMissing.length })}
+              </Badge>
             ) : (
-              <label className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-[13px] font-medium text-zinc-800">
-                <input type="hidden" name="active" value="off" />
-                <input
-                  type="checkbox"
-                  name="active"
-                  value="on"
-                  defaultChecked={product.active}
-                  className="h-4 w-4 cursor-pointer accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-                />
-                {t("catalog.active")}
-              </label>
+              <Badge tone="neutral">{t("productSheet.none")}</Badge>
             )
           }
-          sourcing={sourcing}
-        />
-
-        {/* Botão principal no fim, fixo ao alcance do polegar no celular. */}
-        <div className="sticky bottom-0 z-10 -mx-4 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
-          <SubmitButton className="w-full py-3 sm:w-auto sm:py-2">
-            {t("catalog.saveSheet")}
-          </SubmitButton>
-        </div>
-      </form>
-
-      {/* ---- Fornecedores deste produto (vários; quem cota entra sozinho) ---- */}
-      <FoldMemory storageKey={`product:${product.id}`} />
-      <FoldSection
-        title={t("productSuppliers.title")}
-        fold="suppliers"
-        className="mt-4"
-        bare
-      >
-        <SuppliersCard
-          t={t}
-          productId={product.id}
-          rows={supplierRows}
-          suppliers={suppliers}
-          done={typeof suppliersDone === "string" ? suppliersDone : null}
-          showPrice={seesPrice}
-        />
-      </FoldSection>
-
-      {/* ---- Variações (modelo, tamanho, acabamento): o produto espelha a de referência ---- */}
-      <FoldSection
-        title={t("productVariants.title")}
-        fold="variants"
-        className="mt-2"
-        bare
-      >
-        <VariantsCard
-          t={t}
-          productId={product.id}
-          variants={variants}
-          done={typeof variantsDone === "string" ? variantsDone : null}
-          errorText={errorFrom === "variants" ? errorText : null}
-          showPrice={seesPrice}
-        />
-      </FoldSection>
-
-      {/* ---- Ficha de compra mestre: a mesma ficha do pedido; pedidos e cotações deste produto nascem dela ---- */}
-      <FoldSection
-        id="product-sheet"
-        title={t("productSheet.title")}
-        fold="sheet"
-        className="mt-2"
-        badge={
-          masterMissing.length === 0 ? (
-            <Badge tone="success">{t("productSheet.complete")}</Badge>
-          ) : masterSheet ? (
-            <Badge tone="warning">
-              {t("productSheet.partial", { n: masterMissing.length })}
-            </Badge>
-          ) : (
-            <Badge tone="neutral">{t("productSheet.none")}</Badge>
-          )
-        }
-      >
-        <div className="space-y-3">
-          <p className="max-w-3xl text-sm leading-relaxed text-zinc-600">
-            {t("productSheet.hint")}
-          </p>
-          {/* Foto do quadro: preenche a ficha mestre e aponta divergências. */}
-          <SheetBoardReader
-            showPrice={seesPrice}
-            t={t}
-            scope="product"
-            sheetKey={product.id}
-            view={await sheetReadingView(product.id, masterView)}
-            canRead
-            canResolve
-            error={error}
-            board={board}
-          />
-          {/* Quem fabrica este produto (cartões por fornecedor). */}
-          <ProductManufacturerCards
-            t={t}
-            productId={product.id}
-            rows={await productCards(user, product.id)}
-          />
-          {sheetSaved === "complete" ? (
-            <Alert tone="success">{t("productSheet.saved")}</Alert>
-          ) : masterMissing.length ? (
-            // Cada campo que falta é clicável e leva até ele; logo depois de
-            // salvar, a tela já vai para o primeiro.
-            <MissingFields
-              // Cada salvamento com pendência remonta o aviso e leva de novo ao campo.
-              key={typeof saveToken === "string" ? saveToken : "idle"}
-              {...missingFieldsView(
-                t,
-                sheetSaved === "partial"
-                  ? "productSheet.savedPartial"
-                  : "productSheet.missing",
-                masterMissing,
-              )}
-              tone={sheetSaved === "partial" ? "warning" : "neutral"}
-              autoFocus={sheetSaved === "partial"}
-            />
-          ) : null}
-          <SheetSafety
-            // Refeito junto com a ficha (abaixo): devolve o digitado e não salvo.
-            key={`guard|${masterFormKey}`}
-            t={t}
-            formId="product-sheet-form"
-            storageKey={`product:${id}`}
-            userId={user.id}
-            // Erro que veio deste formulário (a página tem outros formulários).
-            error={
-              typeof error === "string" &&
-              (error === "invalid_fields" || typeof sheetSaved !== "string")
-                ? error
-                : undefined
-            }
-            fields={invalidFields}
-            saved={typeof sheetSaved === "string" && !!sheetSaved}
-            token={saveToken}
-          />
-          <p className="text-xs text-zinc-500" data-master-photos>
-            {t("productSheet.photos", { n: masterPhotoKinds.length })}
-            {masterPhotoKinds.length < 5 ? (
-              <>
-                {" "}
-                <TextLink href="#sheet-photos" className="font-medium">
-                  {t("productSheet.photosLink")}
-                </TextLink>
-              </>
-            ) : null}
-          </p>
-          <form
-            // Refeita quando a ficha ou o produto mudam no servidor (ex.: material
-            // e cor da sugestão da IA): sem isto mostrava o valor antigo.
-            key={masterFormKey}
-            id="product-sheet-form"
-            action={saveProductSheetAction}
-            // Mesma grade de 2 colunas da ficha do pedido: cards pequenos lado a lado.
-            className="grid gap-4 lg:grid-cols-2"
-            data-sheet-sections-root
-          >
-            <input type="hidden" name="productId" value={product.id} />
-            <PurchaseSheetFields
-              t={t}
-              sheet={masterView}
-              plan={masterPlan}
-              containerType={masterContainer.code}
-              containerTypes={settings.containerTypes}
-              editSupplier
-              editCustoms
-              lotRequired={false}
-              master
-              missing={masterMissing}
-              photosHref="#photos"
-              // Caixas repetidas ficam só no cadastro, acima.
-              omitRegistration
-              registrationSupplierName={
-                suppliers.find((s) => s.id === product.supplierId)?.name ?? null
-              }
-              supplierId={product.supplierId}
-              ncmSuggestions={ncmChipsView(
-                t,
-                await ncmSuggestionsFor(product.id),
-              )}
-            />
-            <p className="text-xs text-zinc-500 lg:order-7 lg:col-span-2">
-              {t("productSheet.photosHint")}
+        >
+          <div className="space-y-3">
+            <p className="max-w-3xl text-sm leading-relaxed text-zinc-600">
+              {t("productSheet.hint")}
             </p>
-            <div className="lg:order-7 lg:col-span-2">
-              <SubmitButton>{t("productSheet.save")}</SubmitButton>
-            </div>
-          </form>
-        </div>
-      </FoldSection>
+            {/* Foto do quadro: preenche a ficha mestre e aponta divergências. */}
+            <SheetBoardReader
+              showPrice={seesPrice}
+              t={t}
+              scope="product"
+              sheetKey={product.id}
+              view={await sheetReadingView(product.id, masterView)}
+              canRead
+              canResolve
+              error={error}
+              board={board}
+            />
+            {/* Quem fabrica este produto (cartões por fornecedor). */}
+            <ProductManufacturerCards
+              t={t}
+              productId={product.id}
+              rows={await productCards(user, product.id)}
+            />
+            {sheetSaved === "complete" ? (
+              <Alert tone="success">{t("productSheet.saved")}</Alert>
+            ) : masterMissing.length ? (
+              // Cada campo que falta é clicável e leva até ele; logo depois de
+              // salvar, a tela já vai para o primeiro.
+              <MissingFields
+                // Cada salvamento com pendência remonta o aviso e leva de novo ao campo.
+                key={typeof saveToken === "string" ? saveToken : "idle"}
+                {...missingFieldsView(
+                  t,
+                  sheetSaved === "partial"
+                    ? "productSheet.savedPartial"
+                    : "productSheet.missing",
+                  masterMissing,
+                )}
+                tone={sheetSaved === "partial" ? "warning" : "neutral"}
+                autoFocus={sheetSaved === "partial"}
+              />
+            ) : null}
+            <SheetSafety
+              // Refeito junto com a ficha (abaixo): devolve o digitado e não salvo.
+              key={`guard|${masterFormKey}`}
+              t={t}
+              formId="product-sheet-form"
+              storageKey={`product:${id}`}
+              userId={user.id}
+              // Erro que veio deste formulário (a página tem outros formulários).
+              error={
+                typeof error === "string" &&
+                (error === "invalid_fields" || typeof sheetSaved !== "string")
+                  ? error
+                  : undefined
+              }
+              fields={invalidFields}
+              saved={typeof sheetSaved === "string" && !!sheetSaved}
+              token={saveToken}
+            />
+            <p className="text-xs text-zinc-500" data-master-photos>
+              {t("productSheet.photos", { n: masterPhotoKinds.length })}
+              {masterPhotoKinds.length < 5 ? (
+                <>
+                  {" "}
+                  <TextLink href="#sheet-photos" className="font-medium">
+                    {t("productSheet.photosLink")}
+                  </TextLink>
+                </>
+              ) : null}
+            </p>
+            <form
+              // Refeita quando a ficha ou o produto mudam no servidor (ex.: material
+              // e cor da sugestão da IA): sem isto mostrava o valor antigo.
+              key={masterFormKey}
+              id="product-sheet-form"
+              action={saveProductSheetAction}
+              // Mesma grade de 2 colunas da ficha do pedido: cards pequenos lado a lado.
+              className="grid gap-4 lg:grid-cols-2"
+              data-sheet-sections-root
+            >
+              <input type="hidden" name="productId" value={product.id} />
+              <PurchaseSheetFields
+                t={t}
+                sheet={masterView}
+                plan={masterPlan}
+                containerType={masterContainer.code}
+                containerTypes={settings.containerTypes}
+                editSupplier
+                editCustoms
+                lotRequired={false}
+                master
+                missing={masterMissing}
+                photosHref="#photos"
+                // Caixas repetidas ficam só no cadastro, acima.
+                omitRegistration
+                registrationSupplierName={
+                  suppliers.find((s) => s.id === product.supplierId)?.name ??
+                  null
+                }
+                supplierId={product.supplierId}
+                ncmSuggestions={ncmChipsView(
+                  t,
+                  await ncmSuggestionsFor(product.id),
+                )}
+              />
+              <p className="text-xs text-zinc-500 lg:order-7 lg:col-span-2">
+                {t("productSheet.photosHint")}
+              </p>
+              <div className="lg:order-7 lg:col-span-2">
+                <SubmitButton>{t("productSheet.save")}</SubmitButton>
+              </div>
+            </form>
+          </div>
+        </FoldSection>
+      </div>
 
-      {/* ---- Fotos e medições ---- */}
-      <div className="mt-2 grid gap-2 lg:grid-cols-2 lg:items-start">
-        <FoldSection title={t("catalog.photos")} fold="photos">
-          <div id="photos" className="scroll-mt-24" />
-          {/* Erro do envio de fotos aparece aqui, onde a pessoa está. */}
-          {errorFrom === "photos" && errorText ? (
-            <div className="mb-3">
-              <Alert tone="danger">{errorText}</Alert>
-            </div>
-          ) : null}
-          {/* As 5 fotos que a ficha mestre exige: o que falta, com envio direto. */}
-          <SheetPhotoChecklist
-            t={t}
-            productId={product.id}
-            photos={photos}
-            canEdit
-          />
-          {photosByKind.length === 0 ? (
-            <Empty>{t("catalog.photos.empty")}</Empty>
-          ) : (
-            <div className="space-y-3">
-              {photosByKind.map((group) => (
-                <div key={group.kind}>
-                  <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                    {t(`catalog.photoKind.${group.kind}` as DictionaryKey)}
-                  </h3>
-                  <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-5">
-                    {group.items.map((photo) => (
-                      <li key={photo.id} className="min-w-0 space-y-1">
-                        <a
-                          href={`/api/files/${photo.documentId}`}
-                          target="_blank"
-                          className="block"
-                        >
-                          <Thumb
-                            photo={photo}
-                            alt={
-                              photo.caption ?? productNameText(t, product.name)
-                            }
-                          />
-                        </a>
-                        {photo.caption ? (
-                          <p className="truncate text-xs text-zinc-600">
-                            {photo.caption}
-                          </p>
+      <div data-tab-panel="fotos" hidden>
+        {/* ---- Fotos e medições ---- */}
+        <div className="mt-2 grid gap-2 lg:grid-cols-2 lg:items-start">
+          <FoldSection defaultOpen title={t("catalog.photos")} fold="photos">
+            <div id="photos" className="scroll-mt-24" />
+            {/* Erro do envio de fotos aparece aqui, onde a pessoa está. */}
+            {errorFrom === "photos" && errorText ? (
+              <div className="mb-3">
+                <Alert tone="danger">{errorText}</Alert>
+              </div>
+            ) : null}
+            {/* As 5 fotos que a ficha mestre exige: o que falta, com envio direto. */}
+            <SheetPhotoChecklist
+              t={t}
+              productId={product.id}
+              photos={photos}
+              canEdit
+            />
+            {photosByKind.length === 0 ? (
+              <Empty>{t("catalog.photos.empty")}</Empty>
+            ) : (
+              <div className="space-y-3">
+                {photosByKind.map((group) => (
+                  <div key={group.kind}>
+                    <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                      {t(`catalog.photoKind.${group.kind}` as DictionaryKey)}
+                    </h3>
+                    <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-5">
+                      {group.items.map((photo) => (
+                        <li key={photo.id} className="min-w-0 space-y-1">
+                          <a
+                            href={`/api/files/${photo.documentId}`}
+                            target="_blank"
+                            className="block"
+                          >
+                            <Thumb
+                              photo={photo}
+                              alt={
+                                photo.caption ??
+                                productNameText(t, product.name)
+                              }
+                            />
+                          </a>
+                          {photo.caption ? (
+                            <p className="truncate text-xs text-zinc-600">
+                              {photo.caption}
+                            </p>
+                          ) : null}
+                          {photo.isPrimary ? (
+                            <Badge tone="brand">
+                              {t("catalog.photos.primary")}
+                            </Badge>
+                          ) : (
+                            <form action={setPrimaryPhotoAction}>
+                              <input
+                                type="hidden"
+                                name="productId"
+                                value={product.id}
+                              />
+                              <input
+                                type="hidden"
+                                name="photoId"
+                                value={photo.id}
+                              />
+                              <SubmitTextButton className="text-xs">
+                                {t("catalog.photos.setPrimary")}
+                              </SubmitTextButton>
+                            </form>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </FoldSection>
+
+          <FoldSection
+            defaultOpen
+            title={t("catalog.measurements")}
+            fold="measurements"
+          >
+            <div id="measurements" />
+            {measurements.length === 0 ? (
+              <Empty>{t("catalog.measurements.empty")}</Empty>
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>{t("catalog.measurements.kind")}</Th>
+                    <Th className="text-right">
+                      {t("catalog.measurements.declared")}
+                    </Th>
+                    <Th className="text-right">
+                      {t("catalog.measurements.measured")}
+                    </Th>
+                    <Th>{t("common.date")}</Th>
+                    <Th>{t("catalog.measurements.by")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {measurements.map((m) => (
+                    <tr key={m.id} className={rowClass}>
+                      <Td>
+                        {t(`catalog.measureKind.${m.kind}` as DictionaryKey)}
+                        {m.note ? (
+                          <span className="block text-xs text-zinc-500">
+                            {m.note}
+                          </span>
                         ) : null}
-                        {photo.isPrimary ? (
-                          <Badge tone="brand">
-                            {t("catalog.photos.primary")}
-                          </Badge>
-                        ) : (
-                          <form action={setPrimaryPhotoAction}>
-                            <input
-                              type="hidden"
-                              name="productId"
-                              value={product.id}
-                            />
-                            <input
-                              type="hidden"
-                              name="photoId"
-                              value={photo.id}
-                            />
-                            <SubmitTextButton className="text-xs">
-                              {t("catalog.photos.setPrimary")}
-                            </SubmitTextButton>
-                          </form>
-                        )}
+                      </Td>
+                      <Td className="whitespace-nowrap text-right tabular-nums">
+                        {m.declaredValue !== null
+                          ? `${m.declaredValue} ${m.unit}`
+                          : "—"}
+                      </Td>
+                      <Td className="whitespace-nowrap text-right font-medium tabular-nums">
+                        {m.measuredValue} {m.unit}
+                        {m.photoDocumentId ? (
+                          <a
+                            href={`/api/files/${m.photoDocumentId}`}
+                            target="_blank"
+                            className={cx(linkClass, "ml-2 text-xs")}
+                          >
+                            📷
+                          </a>
+                        ) : null}
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        {formatDate(m.measuredAt, t)}
+                      </Td>
+                      <Td>{userName(m.measuredByUserId)}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+            <form
+              action={addProductMeasurementAction}
+              className="@container mt-3 space-y-2 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3"
+            >
+              <input type="hidden" name="productId" value={product.id} />
+              <div className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
+                <Field label={t("catalog.measurements.kind")}>
+                  <Select name="kind" defaultValue="weight_net" dense>
+                    {MEASUREMENT_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`catalog.measureKind.${k}` as DictionaryKey)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label={t("catalog.measurements.unit")}>
+                  <Input
+                    name="unit"
+                    required
+                    defaultValue="kg"
+                    placeholder={t("ph.measure.unit")}
+                    dense
+                  />
+                </Field>
+                <Field label={t("catalog.measurements.declared")}>
+                  <NumberInput name="declaredValue" />
+                </Field>
+                <Field label={t("catalog.measurements.measured")}>
+                  <NumberInput name="measuredValue" required />
+                </Field>
+                <div className="col-span-2 @lg:col-span-4">
+                  <Field label={t("common.note")}>
+                    <Input name="note" maxLength={500} dense />
+                  </Field>
+                </div>
+              </div>
+              <PhotoInput
+                name="photo"
+                multiple={false}
+                label={t("catalog.measurements.photo")}
+              />
+              <SubmitButton variant="secondary" className="w-full sm:w-auto">
+                {t("catalog.measurements.add")}
+              </SubmitButton>
+            </form>
+          </FoldSection>
+        </div>
+
+        {/* A programação de compra saiu do cadastro (dono, 11/11/2026): é da
+          operação de um produto já comprado, não do cadastro. As programações
+          gravadas continuam no banco. */}
+      </div>
+
+      {/* Mesmo tema da aba "Compra e fornecedores" (segundo painel dela). */}
+      <div data-tab-panel="compra" hidden>
+        {/* ---- Oportunidade de compra (faixas + container); preço FOB é interno ---- */}
+        {seesPrice ? (
+          <FoldSection
+            defaultOpen
+            title={t("catalog.opp.title")}
+            fold="opportunity"
+            className="mt-2"
+          >
+            <div id="opportunity" className="scroll-mt-4" />
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="min-w-0 space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                  {t("catalog.opp.tiers")}
+                </h3>
+                {tiers.length === 0 ? (
+                  <Empty>{t("catalog.opp.tiers.empty")}</Empty>
+                ) : (
+                  <ul className="divide-y divide-zinc-100 rounded-lg border border-zinc-200/80 text-[13px]">
+                    {tiers.map((tier) => (
+                      <li
+                        key={tier.minQty}
+                        className="flex items-center justify-between gap-3 px-3 py-1.5"
+                      >
+                        <span className="text-zinc-700">
+                          {t("catalog.opp.from")}{" "}
+                          <span className="font-semibold tabular-nums text-zinc-900">
+                            {tier.minQty}
+                          </span>
+                        </span>
+                        <span className="font-semibold tabular-nums text-zinc-900">
+                          {money(tier.price)}
+                        </span>
                       </li>
                     ))}
                   </ul>
-                </div>
-              ))}
-            </div>
-          )}
-        </FoldSection>
-
-        <FoldSection title={t("catalog.measurements")} fold="measurements">
-          <div id="measurements" />
-          {measurements.length === 0 ? (
-            <Empty>{t("catalog.measurements.empty")}</Empty>
-          ) : (
-            <Table>
-              <thead>
-                <tr>
-                  <Th>{t("catalog.measurements.kind")}</Th>
-                  <Th className="text-right">
-                    {t("catalog.measurements.declared")}
-                  </Th>
-                  <Th className="text-right">
-                    {t("catalog.measurements.measured")}
-                  </Th>
-                  <Th>{t("common.date")}</Th>
-                  <Th>{t("catalog.measurements.by")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {measurements.map((m) => (
-                  <tr key={m.id} className={rowClass}>
-                    <Td>
-                      {t(`catalog.measureKind.${m.kind}` as DictionaryKey)}
-                      {m.note ? (
-                        <span className="block text-xs text-zinc-500">
-                          {m.note}
-                        </span>
-                      ) : null}
-                    </Td>
-                    <Td className="whitespace-nowrap text-right tabular-nums">
-                      {m.declaredValue !== null
-                        ? `${m.declaredValue} ${m.unit}`
-                        : "—"}
-                    </Td>
-                    <Td className="whitespace-nowrap text-right font-medium tabular-nums">
-                      {m.measuredValue} {m.unit}
-                      {m.photoDocumentId ? (
-                        <a
-                          href={`/api/files/${m.photoDocumentId}`}
-                          target="_blank"
-                          className={cx(linkClass, "ml-2 text-xs")}
-                        >
-                          📷
-                        </a>
-                      ) : null}
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      {formatDate(m.measuredAt, t)}
-                    </Td>
-                    <Td>{userName(m.measuredByUserId)}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-          <form
-            action={addProductMeasurementAction}
-            className="@container mt-3 space-y-2 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3"
-          >
-            <input type="hidden" name="productId" value={product.id} />
-            <div className="grid grid-cols-2 gap-2 @lg:grid-cols-4">
-              <Field label={t("catalog.measurements.kind")}>
-                <Select name="kind" defaultValue="weight_net" dense>
-                  {MEASUREMENT_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {t(`catalog.measureKind.${k}` as DictionaryKey)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={t("catalog.measurements.unit")}>
-                <Input
-                  name="unit"
-                  required
-                  defaultValue="kg"
-                  placeholder={t("ph.measure.unit")}
-                  dense
-                />
-              </Field>
-              <Field label={t("catalog.measurements.declared")}>
-                <NumberInput name="declaredValue" />
-              </Field>
-              <Field label={t("catalog.measurements.measured")}>
-                <NumberInput name="measuredValue" required />
-              </Field>
-              <div className="col-span-2 @lg:col-span-4">
-                <Field label={t("common.note")}>
-                  <Input name="note" maxLength={500} dense />
-                </Field>
-              </div>
-            </div>
-            <PhotoInput
-              name="photo"
-              multiple={false}
-              label={t("catalog.measurements.photo")}
-            />
-            <SubmitButton variant="secondary" className="w-full sm:w-auto">
-              {t("catalog.measurements.add")}
-            </SubmitButton>
-          </form>
-        </FoldSection>
-      </div>
-
-      {/* A programação de compra saiu do cadastro (dono, 11/11/2026): é da
-          operação de um produto já comprado, não do cadastro. As programações
-          gravadas continuam no banco. */}
-      {/* ---- Oportunidade de compra (faixas + container); preço FOB é interno ---- */}
-      {seesPrice ? (
-        <FoldSection
-          title={t("catalog.opp.title")}
-          fold="opportunity"
-          className="mt-2"
-        >
-          <div id="opportunity" className="scroll-mt-4" />
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="min-w-0 space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                {t("catalog.opp.tiers")}
-              </h3>
-              {tiers.length === 0 ? (
-                <Empty>{t("catalog.opp.tiers.empty")}</Empty>
-              ) : (
-                <ul className="divide-y divide-zinc-100 rounded-lg border border-zinc-200/80 text-[13px]">
-                  {tiers.map((tier) => (
-                    <li
-                      key={tier.minQty}
-                      className="flex items-center justify-between gap-3 px-3 py-1.5"
-                    >
-                      <span className="text-zinc-700">
-                        {t("catalog.opp.from")}{" "}
-                        <span className="font-semibold tabular-nums text-zinc-900">
-                          {tier.minQty}
-                        </span>
-                      </span>
-                      <span className="font-semibold tabular-nums text-zinc-900">
-                        {money(tier.price)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <form
-                action={saveProductPriceTiersAction}
-                className="space-y-2 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3"
-              >
-                <input type="hidden" name="productId" value={product.id} />
-                {analysis?.source === "param" ? (
-                  <input type="hidden" name="qty" value={analysis.quantity} />
-                ) : null}
-                <Field
-                  label={t("catalog.opp.tiers")}
-                  hint={t("catalog.opp.tiersHint")}
+                )}
+                <form
+                  action={saveProductPriceTiersAction}
+                  className="space-y-2 rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3"
                 >
-                  <Textarea
-                    name="tiers"
-                    rows={3}
-                    placeholder={"500;9.50\n1000;8.90"}
-                    defaultValue={formatPriceTiers(tiers)}
-                    dense
-                    className={"min-h-0 max-w-56 font-mono"}
-                  />
-                </Field>
-                <SubmitButton
-                  variant="secondary"
-                  className="w-full sm:w-auto"
-                  pendingText="…"
-                >
-                  {t("catalog.opp.saveTiers")}
-                </SubmitButton>
-              </form>
-            </div>
-
-            <div className="min-w-0 space-y-2">
-              {/* Quantidade (campo curto) com o botão ao lado. */}
-              <form
-                method="get"
-                action={`/app/products/${product.id}#opportunity`}
-                className="flex flex-wrap items-start gap-2"
-              >
-                <div className="w-44">
+                  <input type="hidden" name="productId" value={product.id} />
+                  {analysis?.source === "param" ? (
+                    <input type="hidden" name="qty" value={analysis.quantity} />
+                  ) : null}
                   <Field
-                    label={t("catalog.opp.quantity")}
-                    hint={
-                      analysis
-                        ? t(
-                            `catalog.opp.quantitySource.${analysis.source}` as DictionaryKey,
-                          )
-                        : undefined
-                    }
+                    label={t("catalog.opp.tiers")}
+                    hint={t("catalog.opp.tiersHint")}
                   >
-                    <Input
-                      name="qty"
-                      type="number"
-                      min={1}
-                      step={1}
-                      inputMode="numeric"
-                      defaultValue={analysis?.quantity ?? ""}
+                    <Textarea
+                      name="tiers"
+                      rows={3}
+                      placeholder={"500;9.50\n1000;8.90"}
+                      defaultValue={formatPriceTiers(tiers)}
                       dense
+                      className={"min-h-0 max-w-56 font-mono"}
                     />
                   </Field>
-                </div>
-                <SubmitButton
-                  type="submit"
-                  variant="secondary"
-                  className="mt-6"
+                  <SubmitButton
+                    variant="secondary"
+                    className="w-full sm:w-auto"
+                    pendingText="…"
+                  >
+                    {t("catalog.opp.saveTiers")}
+                  </SubmitButton>
+                </form>
+              </div>
+
+              <div className="min-w-0 space-y-2">
+                {/* Quantidade (campo curto) com o botão ao lado. */}
+                <form
+                  method="get"
+                  action={`/app/products/${product.id}#opportunity`}
+                  className="flex flex-wrap items-start gap-2"
                 >
-                  {t("catalog.opp.analyze")}
-                </SubmitButton>
-              </form>
-              {tiers.length === 0 ? (
-                <p className="text-sm text-zinc-600">
-                  {t("catalog.opp.tiers.empty")}
-                </p>
-              ) : !analysis ? (
-                <p className="text-sm text-zinc-600">
-                  {t("catalog.opp.noQuantity")}
-                </p>
-              ) : opportunity ? (
-                <div className="space-y-2 rounded-lg border border-brand-200 bg-brand-50/60 p-3">
-                  <DescriptionList
-                    items={[
-                      [
-                        t("catalog.opp.today"),
-                        `${opportunity.quantity} × ${money(opportunity.currentUnitPrice)} = ${money(opportunity.currentTotal)}`,
-                      ],
-                      [
-                        t("catalog.opp.nextTier"),
-                        `${opportunity.nextTier.minQty} × ${money(opportunity.nextTier.price)} = ${money(opportunity.nextTotal)}`,
-                      ],
-                      [
-                        t("catalog.opp.extraUnits"),
-                        `${opportunity.extraQuantity}${
-                          boxesForQuantity(product, opportunity.extraQuantity)
-                            ? ` (${boxesForQuantity(product, opportunity.extraQuantity)} ${t("catalog.opp.boxes")})`
-                            : ""
-                        }`,
-                      ],
-                      [
-                        t("catalog.opp.unitSaving"),
-                        `${money(opportunity.unitSaving)} (${opportunity.unitSavingPercent.toLocaleString(t.intl, { maximumFractionDigits: 1 })}%)`,
-                      ],
-                      [
-                        t("catalog.opp.totalDifference"),
-                        `${opportunity.totalDifference > 0 ? "+" : ""}${money(opportunity.totalDifference)}`,
-                      ],
-                      [
-                        t("catalog.opp.marginal"),
-                        money(opportunity.marginalUnitCost),
-                      ],
-                    ]}
-                  />
-                  <p className="break-words border-t border-brand-200/70 pt-2 font-mono text-xs text-zinc-700">
-                    {t("catalog.opp.formula")}: {opportunity.formula}
-                  </p>
-                  <p className="text-xs text-brand-800/80">
-                    {t("catalog.opp.deterministic")}
-                  </p>
-                </div>
-              ) : (
-                <Alert tone="neutral">{t("catalog.opp.none")}</Alert>
-              )}
-              <p className="text-xs text-zinc-500">
-                {t("catalog.opp.internal")}
-              </p>
-            </div>
-          </div>
-
-          {containerFits.length > 0 ? (
-            <div className="mt-3 border-t border-zinc-100 pt-3">
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                {t("catalog.opp.container.title")}
-              </h3>
-              <ul className="space-y-1.5 text-sm">
-                {containerFits.map((c) => (
-                  <li
-                    key={c.containerId}
-                    className="flex flex-wrap items-center gap-x-2 gap-y-1"
-                  >
-                    <TextLink
-                      href={`/app/containers/${c.containerId}`}
-                      className="font-mono font-semibold text-zinc-900 no-underline hover:underline"
+                  <div className="w-44">
+                    <Field
+                      label={t("catalog.opp.quantity")}
+                      hint={
+                        analysis
+                          ? t(
+                              `catalog.opp.quantitySource.${analysis.source}` as DictionaryKey,
+                            )
+                          : undefined
+                      }
                     >
-                      {c.containerCode}
-                    </TextLink>
-                    {c.customer ? (
-                      <span className="text-zinc-500">· {c.customer}</span>
-                    ) : null}
-                    <span className="text-zinc-800">
-                      {t("catalog.opp.container.line", {
-                        boxes: c.fit.boxes,
-                        units: c.fit.units ?? "—",
-                        cbm: c.remainingCbm.toLocaleString(t.intl, {
-                          maximumFractionDigits: 2,
-                        }),
-                      })}
-                    </span>
-                    <OpenLink
-                      href={`/app/containers/${c.containerId}`}
-                      label={t("catalog.opp.container.open")}
-                    />
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-zinc-500">
-                {t("catalog.opp.container.formula")} ·{" "}
-                {t("catalog.opp.deterministic")}
-              </p>
-            </div>
-          ) : null}
-        </FoldSection>
-      ) : null}
-
-      {/* ---- NCM e certificações lado a lado (o que a linha exige para importar) ---- */}
-      <div className="mt-2 grid gap-2 lg:grid-cols-2 lg:items-start">
-        {/* ---- Segunda Onda: classificação fiscal (NCM) ---- */}
-        <FoldSection title={t("catalog.tax.title")} fold="tax">
-          <TaxSection
-            product={product}
-            rows={taxRows}
-            users={users}
-            user={user}
-            t={t}
-            back="sheet"
-          />
-        </FoldSection>
-        {/* ---- Certificações e compliance ---- */}
-        <FoldSection title={t("catalog.cert.title")} fold="certifications">
-          <CertificationsSection
-            entity="product"
-            entityId={product.id}
-            certs={certs}
-            check={compliance}
-            suggestedKinds={compliance.required}
-            users={users}
-            user={user}
-            t={t}
-            warningDays={settings.certificationExpiryWarningDays}
-          />
-        </FoldSection>
-      </div>
-
-      {/* ---- Atributos da linha e sugestão por foto lado a lado ---- */}
-      <div className="mt-2 grid gap-2 lg:grid-cols-2 lg:items-start">
-        {/* ---- Visão de Produto: atributos exigidos pela linha (determinístico) ---- */}
-        <FoldSection title={t("vision.attrs.title")} fold="attributes">
-          <div id="attributes" className="scroll-mt-4" />
-          <p className="mb-2 text-sm text-zinc-600">{t("vision.attrs.hint")}</p>
-          {attributeCheck.required.length === 0 ? (
-            <p className="text-sm text-zinc-500">{t("vision.attrs.none")}</p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                  {t("vision.attrs.present")} ({attributeCheck.present.length})
-                </h3>
-                <ul className="flex flex-wrap gap-1.5">
-                  {attributeCheck.present.map((a) => (
-                    <li key={a}>
-                      <Badge tone="success">✓ {a}</Badge>
-                    </li>
-                  ))}
-                  {attributeCheck.present.length === 0 ? (
-                    <li className="text-xs text-zinc-500">—</li>
-                  ) : null}
-                </ul>
-              </div>
-              <div>
-                <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-red-700">
-                  {t("vision.attrs.missing")} ({attributeCheck.missing.length})
-                </h3>
-                <ul className="flex flex-wrap gap-1.5">
-                  {attributeCheck.missing.map((a) => (
-                    <li key={a}>
-                      <Badge tone="danger">✗ {a}</Badge>
-                    </li>
-                  ))}
-                  {attributeCheck.missing.length === 0 ? (
-                    <li className="text-xs text-zinc-500">—</li>
-                  ) : null}
-                </ul>
-                {attributeCheck.missing.length > 0 ? (
-                  <a
-                    href="#sheet"
-                    className={cx(linkClass, "mt-2 inline-block text-xs")}
+                      <Input
+                        name="qty"
+                        type="number"
+                        min={1}
+                        step={1}
+                        inputMode="numeric"
+                        defaultValue={analysis?.quantity ?? ""}
+                        dense
+                      />
+                    </Field>
+                  </div>
+                  <SubmitButton
+                    type="submit"
+                    variant="secondary"
+                    className="mt-6"
                   >
-                    {t("vision.attrs.fill")}
-                  </a>
-                ) : null}
-              </div>
-              <div>
-                <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700">
-                  {t("vision.attrs.manual")} ({attributeCheck.manual.length})
-                </h3>
-                <ul className="flex flex-wrap gap-1.5">
-                  {attributeCheck.manual.map((a) => (
-                    <li key={a}>
-                      <Badge tone="warning">? {a}</Badge>
-                    </li>
-                  ))}
-                  {attributeCheck.manual.length === 0 ? (
-                    <li className="text-xs text-zinc-500">—</li>
-                  ) : null}
-                </ul>
-                {attributeCheck.manual.length > 0 ? (
-                  <p className="mt-2 text-xs text-zinc-500">
-                    {t("vision.attrs.manualHint")}
+                    {t("catalog.opp.analyze")}
+                  </SubmitButton>
+                </form>
+                {tiers.length === 0 ? (
+                  <p className="text-sm text-zinc-600">
+                    {t("catalog.opp.tiers.empty")}
                   </p>
-                ) : null}
+                ) : !analysis ? (
+                  <p className="text-sm text-zinc-600">
+                    {t("catalog.opp.noQuantity")}
+                  </p>
+                ) : opportunity ? (
+                  <div className="space-y-2 rounded-lg border border-brand-200 bg-brand-50/60 p-3">
+                    <DescriptionList
+                      items={[
+                        [
+                          t("catalog.opp.today"),
+                          `${opportunity.quantity} × ${money(opportunity.currentUnitPrice)} = ${money(opportunity.currentTotal)}`,
+                        ],
+                        [
+                          t("catalog.opp.nextTier"),
+                          `${opportunity.nextTier.minQty} × ${money(opportunity.nextTier.price)} = ${money(opportunity.nextTotal)}`,
+                        ],
+                        [
+                          t("catalog.opp.extraUnits"),
+                          `${opportunity.extraQuantity}${
+                            boxesForQuantity(product, opportunity.extraQuantity)
+                              ? ` (${boxesForQuantity(product, opportunity.extraQuantity)} ${t("catalog.opp.boxes")})`
+                              : ""
+                          }`,
+                        ],
+                        [
+                          t("catalog.opp.unitSaving"),
+                          `${money(opportunity.unitSaving)} (${opportunity.unitSavingPercent.toLocaleString(t.intl, { maximumFractionDigits: 1 })}%)`,
+                        ],
+                        [
+                          t("catalog.opp.totalDifference"),
+                          `${opportunity.totalDifference > 0 ? "+" : ""}${money(opportunity.totalDifference)}`,
+                        ],
+                        [
+                          t("catalog.opp.marginal"),
+                          money(opportunity.marginalUnitCost),
+                        ],
+                      ]}
+                    />
+                    <p className="break-words border-t border-brand-200/70 pt-2 font-mono text-xs text-zinc-700">
+                      {t("catalog.opp.formula")}: {opportunity.formula}
+                    </p>
+                    <p className="text-xs text-brand-800/80">
+                      {t("catalog.opp.deterministic")}
+                    </p>
+                  </div>
+                ) : (
+                  <Alert tone="neutral">{t("catalog.opp.none")}</Alert>
+                )}
+                <p className="text-xs text-zinc-500">
+                  {t("catalog.opp.internal")}
+                </p>
               </div>
             </div>
-          )}
-          {attributeCheck.required.length > 0 &&
-          attributeCheck.missing.length === 0 &&
-          attributeCheck.manual.length === 0 ? (
-            <p className="mt-2 text-xs text-emerald-700">
-              {t("vision.attrs.allPresent")}
-            </p>
-          ) : null}
-        </FoldSection>
-        {/* ---- Sugestão por foto (IA): humano confirma campo a campo ---- */}
-        <FoldSection title={t("vision.ai.title")} fold="ai">
-          <AiSection
-            entity="product"
-            entityId={product.id}
-            photos={aiPhotos}
-            suggestions={suggestions}
-            mode={aiAdapter.mode}
-            model={aiAdapter.model}
-            user={user}
-            users={users}
-            current={{
-              category: product.category,
-              description: product.specification,
-              material: product.material,
-              color: product.color,
-            }}
-            t={t}
-            back={`/app/products/${product.id}`}
-            notice={aiNotice === "applied" ? "applied" : null}
-            error={errorFrom === "ai" ? errorText : null}
-          />
-        </FoldSection>
+
+            {containerFits.length > 0 ? (
+              <div className="mt-3 border-t border-zinc-100 pt-3">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                  {t("catalog.opp.container.title")}
+                </h3>
+                <ul className="space-y-1.5 text-sm">
+                  {containerFits.map((c) => (
+                    <li
+                      key={c.containerId}
+                      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                    >
+                      <TextLink
+                        href={`/app/containers/${c.containerId}`}
+                        className="font-mono font-semibold text-zinc-900 no-underline hover:underline"
+                      >
+                        {c.containerCode}
+                      </TextLink>
+                      {c.customer ? (
+                        <span className="text-zinc-500">· {c.customer}</span>
+                      ) : null}
+                      <span className="text-zinc-800">
+                        {t("catalog.opp.container.line", {
+                          boxes: c.fit.boxes,
+                          units: c.fit.units ?? "—",
+                          cbm: c.remainingCbm.toLocaleString(t.intl, {
+                            maximumFractionDigits: 2,
+                          }),
+                        })}
+                      </span>
+                      <OpenLink
+                        href={`/app/containers/${c.containerId}`}
+                        label={t("catalog.opp.container.open")}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-zinc-500">
+                  {t("catalog.opp.container.formula")} ·{" "}
+                  {t("catalog.opp.deterministic")}
+                </p>
+              </div>
+            ) : null}
+          </FoldSection>
+        ) : null}
       </div>
 
-      {/* ---- Ciclo contínuo do produto ---- */}
-      {cycle ? (
-        <FoldSection
-          title={t("vision.cycle.title")}
-          fold="cycle"
-          className="mt-2"
-        >
-          <CycleCard
-            cycle={cycle}
-            productId={product.id}
+      <div data-tab-panel="fiscal" hidden>
+        {/* ---- NCM e certificações lado a lado (o que a linha exige para importar) ---- */}
+        <div className="mt-2 grid gap-2 lg:grid-cols-2 lg:items-start">
+          {/* ---- Segunda Onda: classificação fiscal (NCM) ---- */}
+          <FoldSection defaultOpen title={t("catalog.tax.title")} fold="tax">
+            <TaxSection
+              product={product}
+              rows={taxRows}
+              users={users}
+              user={user}
+              t={t}
+              back="sheet"
+            />
+          </FoldSection>
+          {/* ---- Certificações e compliance ---- */}
+          <FoldSection
+            defaultOpen
+            title={t("catalog.cert.title")}
+            fold="certifications"
+          >
+            <CertificationsSection
+              entity="product"
+              entityId={product.id}
+              certs={certs}
+              check={compliance}
+              suggestedKinds={compliance.required}
+              users={users}
+              user={user}
+              t={t}
+              warningDays={settings.certificationExpiryWarningDays}
+            />
+          </FoldSection>
+        </div>
+      </div>
+
+      <div data-tab-panel="atributos" hidden>
+        {/* ---- Atributos da linha (a "Sugestão por foto (IA)" saiu desta tela;
+          dono, 29/11/2026) ---- */}
+        <div className="mt-2">
+          {/* ---- Visão de Produto: atributos exigidos pela linha (determinístico) ---- */}
+          <FoldSection
+            defaultOpen
+            title={t("vision.attrs.title")}
+            fold="attributes"
+          >
+            <div id="attributes" className="scroll-mt-4" />
+            <p className="mb-2 text-sm text-zinc-600">
+              {t("vision.attrs.hint")}
+            </p>
+            {attributeCheck.required.length === 0 ? (
+              <p className="text-sm text-zinc-500">{t("vision.attrs.none")}</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                    {t("vision.attrs.present")} ({attributeCheck.present.length}
+                    )
+                  </h3>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {attributeCheck.present.map((a) => (
+                      <li key={a}>
+                        <Badge tone="success">✓ {a}</Badge>
+                      </li>
+                    ))}
+                    {attributeCheck.present.length === 0 ? (
+                      <li className="text-xs text-zinc-500">—</li>
+                    ) : null}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-red-700">
+                    {t("vision.attrs.missing")} ({attributeCheck.missing.length}
+                    )
+                  </h3>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {attributeCheck.missing.map((a) => (
+                      <li key={a}>
+                        <Badge tone="danger">✗ {a}</Badge>
+                      </li>
+                    ))}
+                    {attributeCheck.missing.length === 0 ? (
+                      <li className="text-xs text-zinc-500">—</li>
+                    ) : null}
+                  </ul>
+                  {attributeCheck.missing.length > 0 ? (
+                    <a
+                      href="#sheet"
+                      className={cx(linkClass, "mt-2 inline-block text-xs")}
+                    >
+                      {t("vision.attrs.fill")}
+                    </a>
+                  ) : null}
+                </div>
+                <div>
+                  <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700">
+                    {t("vision.attrs.manual")} ({attributeCheck.manual.length})
+                  </h3>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {attributeCheck.manual.map((a) => (
+                      <li key={a}>
+                        <Badge tone="warning">? {a}</Badge>
+                      </li>
+                    ))}
+                    {attributeCheck.manual.length === 0 ? (
+                      <li className="text-xs text-zinc-500">—</li>
+                    ) : null}
+                  </ul>
+                  {attributeCheck.manual.length > 0 ? (
+                    <p className="mt-2 text-xs text-zinc-500">
+                      {t("vision.attrs.manualHint")}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            )}
+            {attributeCheck.required.length > 0 &&
+            attributeCheck.missing.length === 0 &&
+            attributeCheck.manual.length === 0 ? (
+              <p className="mt-2 text-xs text-emerald-700">
+                {t("vision.attrs.allPresent")}
+              </p>
+            ) : null}
+          </FoldSection>
+        </div>
+
+        {/* ---- Ciclo contínuo do produto ---- */}
+        {cycle ? (
+          <FoldSection
+            defaultOpen
+            title={t("vision.cycle.title")}
+            fold="cycle"
+            className="mt-2"
+          >
+            <CycleCard
+              cycle={cycle}
+              productId={product.id}
+              t={t}
+              linkAccess={entityLinkAccess(user)}
+            />
+          </FoldSection>
+        ) : null}
+      </div>
+
+      {registrationRequest ? (
+        <div data-tab-panel="sankhya" hidden className="mt-3">
+          <SankhyaRegistration
+            request={registrationRequest}
+            sankhyaCode={product.sankhyaCode ?? null}
+            sku={product.sku ?? null}
+            canOpen={canOpen(user, "productRegistration")}
             t={t}
-            linkAccess={entityLinkAccess(user)}
           />
-        </FoldSection>
+        </div>
       ) : null}
     </>
   );

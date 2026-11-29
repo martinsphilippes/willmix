@@ -100,3 +100,15 @@ Testes:
 - Aprovar ou recusar direto da lista de Pendências, sem abrir a ficha.
 - Itens obrigatórios antes de pedir a aprovação (ex.: foto principal, NCM).
 - Prazo (SLA) da aprovação, com o aviso de atraso.
+
+## Ficha do produto em abas (dono, 29/11/2026)
+
+A ficha do produto (`/app/products/<id>`) era uma página só, comprida, com os quadros recolhidos e o "Salvar" no meio. Primeira etapa da revisão pedida pelo dono:
+
+- **Abas por tema** (`src/components/tab-panels.tsx`, painéis `data-tab-panel`): Cadastro (o formulário), Compra e fornecedores (fornecedores, variações, ficha de compra mestre e oportunidade de compra), Fotos e medições, Fiscal e certificações, Atributos e ciclo e, quando o produto passou pela tela Cadastrar produto, **Cadastro no Sankhya**. Trocar de aba não recarrega nem perde o digitado; a aba aberta é lembrada e um link com âncora abre a aba certa.
+- **Quadros abertos** por padrão (`FoldSection defaultOpen`), também os do formulário.
+- **Salvar numa barra fixa** no pé da tela, em qualquer tamanho de tela, dentro da aba Cadastro.
+- **Cadastro no Sankhya** (`_components/sankhya-registration.tsx`): o CODPROD, o código Wellmix, o último envio e tudo o que foi gravado na tela Cadastrar produto, por seção e só o que tem valor; só consulta, com o atalho para a tela (só a Wellmix).
+- **Saiu** o quadro "Sugestão por foto (IA)" desta tela (as sugestões gravadas continuam no banco).
+
+Segunda etapa, à espera do dono: quais campos do formulário da ficha saem ou mudam (a lista está na resposta de 29/11/2026). Nenhum campo foi tirado ainda.
