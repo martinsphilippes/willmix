@@ -139,12 +139,13 @@ export function MultiField({
   const names = chosen.map((c) => c.name).join(" | ");
   return (
     <div className="space-y-1" data-registration-multi={fieldId}>
-      {/* Os escolhidos ficam dentro do campo, antes da busca (dono, 29/11/2026). */}
-      <div className="relative flex min-h-9 flex-wrap items-center gap-1 rounded-md border border-zinc-300 bg-white px-1.5 py-1 shadow-sm focus-within:border-zinc-500 focus-within:ring-1 focus-within:ring-zinc-400">
+      {/* Os escolhidos ficam dentro do campo, antes da busca; numa linha, o
+          campo tem a mesma altura dos outros (dono, 29/11/2026). */}
+      <div className="relative flex min-h-8 flex-wrap items-center gap-x-1 gap-y-0.5 rounded-md border border-zinc-300 bg-white px-1.5 py-[3px] shadow-sm focus-within:border-zinc-500 focus-within:ring-1 focus-within:ring-zinc-400">
         {chosen.map((c) => (
           <span
             key={c.code}
-            className="inline-flex max-w-full items-center gap-0.5 rounded bg-zinc-100 py-0.5 pl-1.5 pr-0.5 text-xs text-zinc-800"
+            className="inline-flex max-w-full items-center gap-0.5 rounded bg-zinc-100 pl-1.5 pr-0.5 text-xs leading-5 text-zinc-800"
             data-registration-multi-item={c.code}
             title={`${c.code} - ${c.name}`}
           >
@@ -170,7 +171,7 @@ export function MultiField({
           ariaLabel={ariaLabel}
           labels={labels.picker}
           className="!static min-w-24 flex-1"
-          inputClassName="!border-0 !bg-transparent !px-1 !py-0.5 !shadow-none !outline-none !ring-0 focus:!ring-0"
+          inputClassName="!h-6 !min-h-0 !border-0 !bg-transparent !px-1 !py-0 !shadow-none !outline-none !ring-0 focus:!ring-0"
           onChoose={(o) => {
             if (!o) return;
             setChosen((list) =>
