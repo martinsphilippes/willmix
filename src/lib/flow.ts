@@ -207,6 +207,8 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   production_video: "production/inspection",
   supplier_conformity: "production/inspection",
   sku_approved: "production/inspection",
+  inspection_sheet_sent: "production/inspection",
+  inspection_sheet_approved: "production/inspection",
   // Embarque (R27).
   ship_date: "production/shipment",
   vessel: "production/shipment",
@@ -260,6 +262,8 @@ function importStep(stepKey: string): Ref | null {
     return "order/certification";
   if (stepKey.startsWith("samples_")) return "production/sample";
   if (stepKey.startsWith("shipping_")) return "production/cargo-docs";
+  // Relatório de inspeção por produto (docs/INSPECTION_SHEET.md).
+  if (stepKey === "inspection_sheet") return "production/inspection";
   // Divergência no recebimento (mapa E24 a E27): na Armazenagem, marco 16.
   if (stepKey.startsWith("divergence_")) return "delivery/storage";
   switch (stepKey) {

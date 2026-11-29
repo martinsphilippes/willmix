@@ -3106,6 +3106,35 @@ export interface ProductionTrack extends BaseRow {
   updatedByUserId: string | null;
 }
 
+/*
+ * Relatório de inspeção por produto do pedido (planilha FOR-CI-0001 da
+ * Wellmix; docs/INSPECTION_SHEET.md): o fornecedor envia as fotos de cada
+ * grupo e informa o que o portal ainda não tem; a Wellmix valida linha a linha.
+ */
+export const INSPECTION_SHEET_STATUSES = [
+  "draft",
+  "submitted",
+  "approved",
+  "rejected",
+] as const;
+export type InspectionSheetStatus = (typeof INSPECTION_SHEET_STATUSES)[number];
+
+export interface InspectionSheet extends BaseRow {
+  orderId: string;
+  orderItemId: string;
+  status: InspectionSheetStatus;
+  /** Fotos por grupo (`INSPECTION_PHOTO_SLOTS`): ids dos documentos. */
+  photos: Record<string, string[]> | null;
+  /** Só o que o fornecedor informou (o que o portal já tem não é copiado). */
+  values: Record<string, number | string> | null;
+  /** Devolvido pela Wellmix: o que corrigir. */
+  reviewNote: string | null;
+  submittedByUserId: string | null;
+  submittedAt: string | null;
+  reviewedByUserId: string | null;
+  reviewedAt: string | null;
+}
+
 /** Inspeção de um item (SKU) do pedido, rodada a rodada. */
 export interface SkuInspection extends BaseRow {
   orderId: string;
@@ -4981,6 +5010,7 @@ export interface Tables {
   message_reads: MessageRead;
   production_tracks: ProductionTrack;
   sku_inspections: SkuInspection;
+  inspection_sheets: InspectionSheet;
   shipping_docs: ShippingDoc;
   real_media: RealMedia;
   showroom_receipts: ShowroomReceipt;
@@ -6780,6 +6810,25 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_order", type: "key", columns: ["orderId"] },
       { key: "by_item", type: "key", columns: ["orderItemId"] },
+    ],
+  },
+  inspection_sheets: {
+    label: "Relatório de inspeção por produto do pedido (FOR-CI-0001)",
+    columns: {
+      orderId: id(),
+      orderItemId: id(),
+      status: enumOf(INSPECTION_SHEET_STATUSES),
+      photos: json(),
+      values: json(),
+      reviewNote: text(),
+      submittedByUserId: id(false),
+      submittedAt: datetime(),
+      reviewedByUserId: id(false),
+      reviewedAt: datetime(),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "item_unique", type: "unique", columns: ["orderItemId"] },
     ],
   },
   import_steps: {

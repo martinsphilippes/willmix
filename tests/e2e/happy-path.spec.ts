@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import {
+  approveInspectionSheet,
   approveMilestoneRows,
   bookingSheet,
   fillMyRequirements,
@@ -11,6 +12,7 @@ import {
   pdf,
   png,
   selectAndOpenSupplierRequest,
+  sendInspectionSheet,
 } from "./helpers";
 
 /** Marca única por execução: a busca acha só os itens deste teste. */
@@ -1326,6 +1328,12 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   // 9. Inspeção (mapa R3/R4?): o fornecedor manda as fotos, o peso, o vídeo
   // da produção e a declaração de conformidade. Nestes pedidos não há peso
   // declarado para comparar (sem ficha de compra).
+  // Antes da declaração, o relatório de inspeção por produto (planilha
+  // FOR-CI-0001; docs/INSPECTION_SHEET.md): as fotos de cada grupo e os dados
+  // que o portal não tem; o pedido leva até ele.
+  await openOrder(page, orderUrl);
+  await expect(page.locator("[data-inspection-sheet-link]")).toBeVisible();
+  await sendInspectionSheet(page, orderUrl);
   // Com as medidas extras ligadas, são 15 itens do fornecedor.
   await fillMyRequirements(
     page,
@@ -1359,6 +1367,9 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   );
   expect(page.url()).toContain(`/app/flow/production/inspection/${inspId}`);
   await page.waitForLoadState("networkidle");
+  // A Wellmix valida o relatório de inspeção linha a linha: com ele e os
+  // SKUs aprovados, o passo Inspeção conclui.
+  await approveInspectionSheet(page, orderUrl);
   await openOrder(page, orderUrl);
   await expect(page.locator("[data-sku-item]").first()).toHaveAttribute(
     "data-sku-status",

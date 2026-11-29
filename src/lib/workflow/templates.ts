@@ -9,6 +9,8 @@ import { isOrderOpen } from "@/lib/order-status";
 import { stepOfItem } from "@/lib/milestones";
 import {
   DOWN_PAYMENT_KEY,
+  INSPECTION_SHEET_APPROVED_KEY,
+  INSPECTION_SHEET_SENT_KEY,
   PRODUCTION_VIDEO_KEY,
   SKU_APPROVED_KEY,
   SUPPLIER_CONFORMITY_KEY,
@@ -301,6 +303,22 @@ export const PURCHASE_INSPECTION_REQUIREMENTS: RequirementTemplate[] = [
     type: "file",
     required: true,
     role: "supplier",
+  },
+  // Relatório de inspeção por produto (FOR-CI-0001; docs/INSPECTION_SHEET.md):
+  // o sistema confere os dois pela tela do relatório.
+  {
+    key: INSPECTION_SHEET_SENT_KEY,
+    label: "Relatório de inspeção enviado (fotos e dados de cada produto)",
+    type: "confirm",
+    required: true,
+    role: "supplier",
+  },
+  {
+    key: INSPECTION_SHEET_APPROVED_KEY,
+    label: "Relatório de inspeção validado pela Wellmix",
+    type: "confirm",
+    required: true,
+    role: "operator",
   },
   {
     key: SUPPLIER_CONFORMITY_KEY,

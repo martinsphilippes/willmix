@@ -148,6 +148,7 @@ import * as sampleOrder from "./sample-order";
 import * as desks from "./desks";
 import * as inspectionSequence from "./inspection-sequence";
 import * as shippingDocs from "./shipping-docs";
+import * as inspectionSheet from "./inspection-sheet";
 import * as supplierInvoice from "./supplier-invoice";
 import * as sampleFlow from "./sample-flow";
 import * as exwOrigin from "./exw-origin";
@@ -338,6 +339,7 @@ export const modulesPt = {
   ...desks.pt,
   ...inspectionSequence.pt,
   ...shippingDocs.pt,
+  ...inspectionSheet.pt,
   ...supplierInvoice.pt,
   ...sampleFlow.pt,
   ...exwOrigin.pt,
@@ -530,6 +532,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...desks.en,
   ...inspectionSequence.en,
   ...shippingDocs.en,
+  ...inspectionSheet.en,
   ...supplierInvoice.en,
   ...sampleFlow.en,
   ...exwOrigin.en,
@@ -722,6 +725,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...desks.zh,
   ...inspectionSequence.zh,
   ...shippingDocs.zh,
+  ...inspectionSheet.zh,
   ...supplierInvoice.zh,
   ...sampleFlow.zh,
   ...exwOrigin.zh,
