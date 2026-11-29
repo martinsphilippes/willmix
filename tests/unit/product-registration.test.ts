@@ -347,7 +347,44 @@ describe("de-para com a TGFPRO", () => {
     expect(lib.missingRequired({ descrPt: "x" }, "portal")).toEqual(["group"]);
     expect(
       lib.missingRequired({ descrPt: "x", group: "l" }, "sankhya"),
-    ).toEqual(["brand", "unit", "grossWeight", "ncm"]);
+    ).toEqual([
+      "brand",
+      "productManager",
+      "unit",
+      "grossWeight",
+      "masterQty",
+      "ncm",
+    ]);
+    // Condicional: as medidas da caixa só com as peças; a pilha só com o
+    // tipo de alimentação; o motivo só no descontinuado.
+    expect(
+      lib.missingRequired(
+        {
+          descrPt: "x",
+          group: "l",
+          "brand:name": "V",
+          productManager: "1",
+          unit: "UN",
+          grossWeight: "0,3",
+          ncm: "70133700",
+          masterQty: "48",
+          masterHeight: "0,5",
+          innerQty: "12",
+          powerType: "1",
+          discontinued: "S",
+        },
+        "sankhya",
+      ),
+    ).toEqual([
+      "discontinuedReason",
+      "batteryType",
+      "batteryQty",
+      "masterWidth",
+      "masterDepth",
+      "innerHeight",
+      "innerWidth",
+      "innerDepth",
+    ]);
     // A marca escolhida só pelo nome já vale.
     expect(
       lib.missingRequired(
@@ -355,9 +392,14 @@ describe("de-para com a TGFPRO", () => {
           descrPt: "x",
           group: "l",
           "brand:name": "VIDROS",
+          productManager: "1",
           unit: "UN",
           grossWeight: "0,3",
           ncm: "70133700",
+          masterQty: "48",
+          masterHeight: "0,5",
+          masterWidth: "0,6",
+          masterDepth: "0,4",
         },
         "sankhya",
       ),
@@ -450,8 +492,38 @@ describe("de-para com a TGFPRO", () => {
       lengthCm: 10,
       grossWeightKg: 0.35,
       masterBoxQty: 48,
-      cbm: 0.12,
     });
+    // O CBM não é digitado: sai das três medidas da master.
+    expect(patch).not.toHaveProperty("cbm");
+    expect(
+      lib.productPatch({
+        ...values,
+        masterHeight: "0,5",
+        masterWidth: "0,6",
+        masterDepth: "0,4",
+      }).cbm,
+    ).toBe(0.12);
+    // Opções fixas do Sankhya: o apelido acha a opção; o que não é opção sai.
+    const options = {
+      productManager: {
+        column: "AD_GP_RESPONSAVEL",
+        source: "known" as const,
+        options: [
+          { value: "1", label: "WELLINGTON RODRIGUES" },
+          { value: "2", label: "FLAVIA DELUCA" },
+        ],
+      },
+      powerType: {
+        column: "AD_TIPOALIMENTACAO",
+        source: "known" as const,
+        options: [{ value: "1", label: "PILHA" }],
+      },
+    };
+    const fixed = lib.normalizeOptions(
+      { productManager: "Well", powerType: "N", descrPt: "x" },
+      options,
+    );
+    expect(fixed).toEqual({ productManager: "1", descrPt: "x" });
   });
 });
 
@@ -782,7 +854,9 @@ describe("tela Cadastrar produto", () => {
         ...ctx!.values,
         group: line.id,
         height: "0,25",
-        masterCbm: "0,15",
+        masterHeight: "0,5",
+        masterWidth: "0,5",
+        masterDepth: "0,6",
         "pantone:name": "Pantone 286 C",
       },
       [],
@@ -879,6 +953,9 @@ describe("tela Cadastrar produto", () => {
       group: line.id,
       "brand:name": "VIDROS",
       unit: "UN",
+      productManager: "1",
+      // A inner do book fica de fora: sem as medidas, não poderia ir.
+      innerQty: "",
       masterHeight: "0,5",
       masterWidth: "0,6",
       masterDepth: "0,4",
@@ -930,7 +1007,7 @@ describe("tela Cadastrar produto", () => {
       ATIVO: "S",
     });
     expect(create.values).not.toHaveProperty("CODMARCA");
-    // A master (com as três medidas) vai; a inner, só com as peças, não.
+    // A master vai com as três medidas (sem a inner neste cadastro).
     expect(master).toEqual({
       entity: "VolumeAlternativo",
       values: {
@@ -965,9 +1042,6 @@ describe("tela Cadastrar produto", () => {
         values: { CSTIPIENT: "0", CSTIPISAI: "50", GRUPOPIS: "B" },
       },
     });
-    expect(saved?.registration?.skipped).toEqual(
-      expect.arrayContaining(["innerHeight:box_incomplete"]),
-    );
     expect(saved?.registration?.values.supplierRef).toBeUndefined();
     expect(saved?.registration?.sendDetail).toContain(
       "produto 31001 incluído · caixas CX · sub-abas: 2 incluídos · código Wellmix WG31001",
@@ -989,6 +1063,7 @@ describe("tela Cadastrar produto", () => {
     try {
       await reg.sendRegistration(admin, request.id, {
         ...after!.values,
+        innerQty: "",
         grossWeight: "0,4",
         pantone: "30,40",
       });
@@ -1012,6 +1087,41 @@ describe("tela Cadastrar produto", () => {
     ]);
   });
 
+  it("com o Sankhya ligado, falta de obrigatório recusa antes de criar o produto", async () => {
+    const request = await approvedWithSample("REG-6");
+    await approveSample(request.id);
+    const line = (
+      await getStore().list("product_lines", { filter: { active: true } })
+    )[0];
+    const ctx = await reg.registrationContext(admin, request.id);
+    erp.saves = [];
+    erp.on = true;
+    try {
+      await expect(
+        reg.registerProduct(
+          admin,
+          request.id,
+          {
+            ...ctx!.values,
+            group: line.id,
+            "brand:name": "VIDROS",
+            unit: "UN",
+          },
+          [],
+        ),
+      ).rejects.toMatchObject({
+        message: "registration_sankhya_required",
+        // As medidas das caixas que têm as peças preenchidas.
+        fields: expect.arrayContaining(["f.masterHeight", "f.innerDepth"]),
+      });
+    } finally {
+      erp.on = false;
+    }
+    expect(erp.saves).toEqual([]);
+    const saved = await getStore().get("supplier_requests", request.id);
+    expect(saved?.productId ?? null).toBeNull();
+  });
+
   it("NCM fora da tabela de IPI do Sankhya: não inclui e diz o motivo", async () => {
     const request = await approvedWithSample("REG-7");
     await approveSample(request.id);
@@ -1026,7 +1136,17 @@ describe("tela Cadastrar produto", () => {
       const result = await reg.registerProduct(
         admin,
         request.id,
-        { ...ctx!.values, group: line.id, "brand:name": "VIDROS", unit: "UN" },
+        {
+          ...ctx!.values,
+          group: line.id,
+          "brand:name": "VIDROS",
+          unit: "UN",
+          productManager: "1",
+          innerQty: "",
+          masterHeight: "0,5",
+          masterWidth: "0,6",
+          masterDepth: "0,4",
+        },
         [],
       );
       expect(result.send).toBe("error");
@@ -1076,6 +1196,11 @@ describe("tela Cadastrar produto", () => {
           group: line.id,
           "brand:name": "VIDROS",
           unit: "UN",
+          productManager: "1",
+          innerQty: "",
+          masterHeight: "0,5",
+          masterWidth: "0,6",
+          masterDepth: "0,4",
         },
         [],
       );

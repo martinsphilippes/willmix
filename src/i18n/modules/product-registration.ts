@@ -4,6 +4,7 @@
  * Os nomes dos campos seguem a tela do Sankhya e a planilha de cadastro.
  */
 export const pt = {
+  "productRegistration.sankhya.title": "Campos e listas do Sankhya",
   "tasks.group.product_registration": "Cadastrar produto",
   "nav.productRegistration": "Cadastrar produto",
   "productRegistration.task.title": "Cadastrar o produto: consulta nº {n}",
@@ -148,7 +149,7 @@ export const pt = {
   "productRegistration.error.registration_required":
     "Preencha os campos obrigatórios para cadastrar: a descrição e o grupo (linha).",
   "productRegistration.error.registration_sankhya_required":
-    "Para enviar ao Sankhya, preencha os obrigatórios dele: marca, unidade padrão, código fabricante e uma linha com grupo do Sankhya. O cadastro no portal ficou gravado.",
+    "Faltam campos obrigatórios (em vermelho): marca, unidade, peso bruto, NCM e a caixa master com as três medidas. Nada foi enviado ao Sankhya.",
   "productRegistration.error.registration_invalid":
     "Algum número ou data não dá para ler: confira os campos marcados.",
   "productRegistration.error.registration_admin_only":
@@ -295,7 +296,7 @@ export const pt = {
   "productRegistration.field.assortmentQty": "Sortimento (quantidade)",
   "productRegistration.field.assortmentColor": "Sortimento cor",
   "productRegistration.field.assortmentModel": "Sortimento modelo",
-  "productRegistration.field.capacity": "Capacidade volumétrica (ex.: 450ML)",
+  "productRegistration.field.capacity": "Capacidade (ex.: 450ML)",
   "productRegistration.field.dishwasher": "Lava-louças",
   "productRegistration.field.oven": "Forno",
   "productRegistration.field.microwave": "Micro-ondas",
@@ -324,12 +325,10 @@ export const pt = {
   "productRegistration.field.masterHeight": "Altura da master",
   "productRegistration.field.masterWidth": "Largura da master",
   "productRegistration.field.masterDepth": "Profundidade da master",
-  "productRegistration.field.masterCbm": "CBM master",
   "productRegistration.field.innerQty": "Peças por caixa inner",
   "productRegistration.field.innerHeight": "Altura da inner",
   "productRegistration.field.innerWidth": "Largura da inner",
   "productRegistration.field.innerDepth": "Profundidade da inner",
-  "productRegistration.field.innerCbm": "CBM inner",
   "productRegistration.field.ncm": "NCM",
   "productRegistration.field.ipiCode": "Código IPI",
   "productRegistration.field.additionalInfo": "Informações adicionais",
@@ -346,10 +345,13 @@ export const pt = {
   "productRegistration.lists.kind.pantone": "Pantone",
   "productRegistration.lists.kind.seasonality": "Sazonalidade",
   "productRegistration.m3.hint":
-    "O M3 da peça (obrigatório no Sankhya) sai da caixa master: volume ÷ peças. As caixas vão como volumes alternativos (inner IN, master CX), com as três medidas.",
+    "O Sankhya calcula o M3 da caixa pelas três medidas. As caixas vão como volumes alternativos (inner IN, master CX).",
+  "productRegistration.requiredLegend":
+    "obrigatório; em vermelho, o que falta preencher ou escolher",
 };
 
 export const en = {
+  "productRegistration.sankhya.title": "Sankhya fields and lists",
   "tasks.group.product_registration": "Register product",
   "nav.productRegistration": "Register product",
   "productRegistration.task.title": "Register the product: inquiry #{n}",
@@ -494,7 +496,7 @@ export const en = {
   "productRegistration.error.registration_required":
     "Fill in the required fields to register: the description and the group (line).",
   "productRegistration.error.registration_sankhya_required":
-    "To send to Sankhya, fill in its required fields: brand, default unit, manufacturer code and a line with a Sankhya group. The portal registration was saved.",
+    "Required fields are missing (in red): brand, unit, gross weight, NCM and the master carton with its three measures. Nothing was sent to Sankhya.",
   "productRegistration.error.registration_invalid":
     "A number or date cannot be read: check the highlighted fields.",
   "productRegistration.error.registration_admin_only":
@@ -641,7 +643,7 @@ export const en = {
   "productRegistration.field.assortmentQty": "Assortment (quantity)",
   "productRegistration.field.assortmentColor": "Color assortment",
   "productRegistration.field.assortmentModel": "Model assortment",
-  "productRegistration.field.capacity": "Volume capacity (e.g. 450ML)",
+  "productRegistration.field.capacity": "Capacity (e.g. 450ML)",
   "productRegistration.field.dishwasher": "Dishwasher safe",
   "productRegistration.field.oven": "Oven safe",
   "productRegistration.field.microwave": "Microwave safe",
@@ -668,12 +670,10 @@ export const en = {
   "productRegistration.field.masterHeight": "Master height",
   "productRegistration.field.masterWidth": "Master width",
   "productRegistration.field.masterDepth": "Master depth",
-  "productRegistration.field.masterCbm": "Master CBM",
   "productRegistration.field.innerQty": "Pieces per inner carton",
   "productRegistration.field.innerHeight": "Inner height",
   "productRegistration.field.innerWidth": "Inner width",
   "productRegistration.field.innerDepth": "Inner depth",
-  "productRegistration.field.innerCbm": "Inner CBM",
   "productRegistration.field.ncm": "NCM",
   "productRegistration.field.ipiCode": "IPI code",
   "productRegistration.field.additionalInfo": "Additional information",
@@ -690,10 +690,13 @@ export const en = {
   "productRegistration.lists.kind.pantone": "Pantone",
   "productRegistration.lists.kind.seasonality": "Seasonality",
   "productRegistration.m3.hint":
-    "The piece M3 (required by Sankhya) comes from the master carton: volume ÷ pieces. Cartons are sent as alternative volumes (inner IN, master CX), with the three measures.",
+    "Sankhya computes the carton M3 from the three measures. Cartons are sent as alternative volumes (inner IN, master CX).",
+  "productRegistration.requiredLegend":
+    "required; in red, what is still missing",
 };
 
 export const zh = {
+  "productRegistration.sankhya.title": "Sankhya 字段与列表",
   "tasks.group.product_registration": "登记产品",
   "nav.productRegistration": "登记产品",
   "productRegistration.task.title": "登记产品：报价第 {n} 号",
@@ -837,7 +840,7 @@ export const zh = {
   "productRegistration.error.registration_required":
     "请填写登记必填项：描述和组（产品线）。",
   "productRegistration.error.registration_sankhya_required":
-    "发送到 Sankhya 需要填写其必填项：品牌、默认单位、制造商编码和带 Sankhya 组的产品线。门户登记已保存。",
+    "缺少必填字段（红色）：品牌、单位、毛重、NCM 以及含三项尺寸的外箱。未向 Sankhya 发送任何内容。",
   "productRegistration.error.registration_invalid":
     "有数字或日期无法识别：请检查标出的字段。",
   "productRegistration.error.registration_admin_only":
@@ -1005,12 +1008,10 @@ export const zh = {
   "productRegistration.field.masterHeight": "外箱高度",
   "productRegistration.field.masterWidth": "外箱宽度",
   "productRegistration.field.masterDepth": "外箱深度",
-  "productRegistration.field.masterCbm": "外箱体积",
   "productRegistration.field.innerQty": "每内盒件数",
   "productRegistration.field.innerHeight": "内盒高度",
   "productRegistration.field.innerWidth": "内盒宽度",
   "productRegistration.field.innerDepth": "内盒深度",
-  "productRegistration.field.innerCbm": "内盒体积",
   "productRegistration.field.ncm": "NCM",
   "productRegistration.field.ipiCode": "IPI 代码",
   "productRegistration.field.additionalInfo": "附加信息",
@@ -1027,5 +1028,6 @@ export const zh = {
   "productRegistration.lists.kind.pantone": "Pantone",
   "productRegistration.lists.kind.seasonality": "季节性",
   "productRegistration.m3.hint":
-    "单件 M3（Sankhya 必填）来自外箱：体积 ÷ 件数。箱子作为替代单位发送（内箱 IN、外箱 CX），需三项尺寸。",
+    "Sankhya 根据三项尺寸计算箱体 M3。箱子作为替代单位发送（内箱 IN、外箱 CX）。",
+  "productRegistration.requiredLegend": "必填；红色为尚未填写或选择的字段",
 };

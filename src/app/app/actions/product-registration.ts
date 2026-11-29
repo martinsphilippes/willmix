@@ -108,10 +108,9 @@ export async function registrationAction(form: FormData) {
 }
 
 /** Lê de novo as listas do Sankhya (grupos, linha, embalagem, unidades...). */
-export async function refreshRegistrationListsAction(form: FormData) {
+export async function refreshRegistrationListsAction() {
   const user = await requireUser();
-  const raw = str(form, "id");
-  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
+  const back = `${LIST}/sankhya`;
   await run(`${back}#campos-sankhya`, async () => {
     const svc = await import("@/lib/services/product-registration");
     svc.assertRegistration(user);
@@ -125,8 +124,7 @@ export async function refreshRegistrationListsAction(form: FormData) {
 /** Tabela de cada lista ("TABELA.CODIGO.NOME"), escolhida pelo administrador. */
 export async function saveRegistrationListSourcesAction(form: FormData) {
   const user = await requireUser();
-  const raw = str(form, "id");
-  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
+  const back = `${LIST}/sankhya`;
   await run(`${back}#campos-sankhya`, async () => {
     const svc = await import("@/lib/services/product-registration");
     svc.assertRegistration(user);
@@ -142,10 +140,9 @@ export async function saveRegistrationListSourcesAction(form: FormData) {
 }
 
 /** Lê de novo os campos da TGFPRO no dicionário do Sankhya. */
-export async function loadRegistrationDictionaryAction(form: FormData) {
+export async function loadRegistrationDictionaryAction() {
   const user = await requireUser();
-  const raw = str(form, "id");
-  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
+  const back = `${LIST}/sankhya`;
   await run(`${back}#campos-sankhya`, async () => {
     const svc = await import("@/lib/services/product-registration");
     const dictionary = await svc.loadProductDictionary(user);
@@ -159,8 +156,7 @@ export async function loadRegistrationDictionaryAction(form: FormData) {
 /** De-para escolhido pelo administrador (coluna da TGFPRO por campo). */
 export async function saveRegistrationFieldMapAction(form: FormData) {
   const user = await requireUser();
-  const raw = str(form, "id");
-  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
+  const back = `${LIST}/sankhya`;
   await run(`${back}#campos-sankhya`, async () => {
     const map: Record<string, string> = {};
     for (const [key, value] of form.entries())

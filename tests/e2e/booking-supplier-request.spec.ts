@@ -788,22 +788,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await login(page, "joao@lojista.com");
   expect((await page.goto(showcaseHref))?.status()).toBe(404);
 
-  // 5. Libera na vitrine e grava o CODPROD (sem Sankhya: "não conferido").
+  // 5. Libera na vitrine (o CODPROD vem do envio ao Sankhya; o quadro
+  // "Produto" saiu desta tela, dono, 29/11/2026).
   await login(page, "admin@wellmix.com");
   await page.goto(registrationUrl);
   await page.click("[data-request-product-release]");
   await page.waitForURL(/[?&]product=released/);
-  await page.fill("[data-request-product-erp-input]", "40123");
-  await page.click("[data-request-product-erp-save]");
-  await page.waitForURL(/[?&]erp=(checked|unchecked)/);
-  await expect(page.locator("[data-request-product-erp-code]")).toContainText(
-    "40123",
-  );
-  await page.goto(productHref!);
-  await expect(page.locator("[data-product-erp-code]")).toHaveAttribute(
-    "data-product-erp-code",
-    "40123",
-  );
 
   await login(page, "joao@lojista.com");
   expect((await page.goto(showcaseHref))?.status()).toBe(200);

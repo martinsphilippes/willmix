@@ -219,7 +219,9 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "identity",
     "text",
     ["Gerente de Produto", "GERENTE DE PRODUTO"],
-    { column: "AD_GP_RESPONSAVEL", max: 120 },
+    // Obrigatório (dono, 29/11/2026): todo produto tem um GP da lista do
+    // Sankhya; o de quem cuida da solicitação vem escolhido pelo nome.
+    { column: "AD_GP_RESPONSAVEL", max: 120, required: "sankhya" },
   ),
   f(
     "seasonality",
@@ -593,7 +595,7 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "master",
     "int",
     ["Qtde de Peças na Caixa Master", "QUANTIDADE DE PEÇAS  - CAIXA MASTER"],
-    { unit: "pcs", target: "TGFVOA.QUANTIDADE (CX)" },
+    { unit: "pcs", target: "TGFVOA.QUANTIDADE (CX)", required: "sankhya" },
   ),
   f(
     "masterHeight",
@@ -616,10 +618,6 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Profundidade da Master", "PROFUNDIDADE DA MASTER (M)"],
     { unit: "m", target: "TGFVOA.AD_ESPESSURA (CX)" },
   ),
-  f("masterCbm", "master", "number", ["CBM Master", "CBM MASTER (M³)"], {
-    unit: "m3",
-    target: "",
-  }),
   f(
     "innerQty",
     "inner",
@@ -648,10 +646,6 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Profundidade da Inner", "PROFUNDIDADE DA INNER (M)"],
     { unit: "m", target: "TGFVOA.AD_ESPESSURA (IN)" },
   ),
-  f("innerCbm", "inner", "number", ["CBM Inner", "CBM INNER (M³)"], {
-    unit: "m3",
-    target: "",
-  }),
   // Fiscal.
   f("ncm", "fiscal", "text", ["NCM"], {
     column: "NCM",
@@ -898,6 +892,38 @@ export function invalidFields(values: RegistrationValues): string[] {
 }
 
 /** Obrigatórios sem valor, para gravar no portal ou para enviar ao Sankhya. */
+/**
+ * Obrigatório conforme o que foi preenchido (dono, 29/11/2026): as medidas
+ * da caixa só com as peças da caixa, a pilha só com o tipo de alimentação, o
+ * motivo só no descontinuado.
+ */
+export const REQUIRED_IF: Readonly<
+  Record<string, { field: string; equals?: string }>
+> = {
+  masterHeight: { field: "masterQty" },
+  masterWidth: { field: "masterQty" },
+  masterDepth: { field: "masterQty" },
+  innerHeight: { field: "innerQty" },
+  innerWidth: { field: "innerQty" },
+  innerDepth: { field: "innerQty" },
+  batteryType: { field: "powerType" },
+  batteryQty: { field: "powerType" },
+  accessoryBatteryType: { field: "accessoryPowerType" },
+  accessoryBatteryQty: { field: "accessoryPowerType" },
+  discontinuedReason: { field: "discontinued", equals: "S" },
+};
+
+/** A condição do obrigatório condicional vale com estes valores. */
+export function requiredIfActive(
+  id: string,
+  values: RegistrationValues,
+): boolean {
+  const rule = REQUIRED_IF[id];
+  if (!rule) return false;
+  const other = values[rule.field]?.trim() ?? "";
+  return rule.equals ? other === rule.equals : other !== "";
+}
+
 export function missingRequired(
   values: RegistrationValues,
   level: "portal" | "sankhya",
@@ -905,7 +931,8 @@ export function missingRequired(
   return REGISTRATION_FIELDS.filter(
     (x) =>
       (x.required === "portal" ||
-        (level === "sankhya" && x.required === "sankhya")) &&
+        (level === "sankhya" &&
+          (x.required === "sankhya" || requiredIfActive(x.id, values)))) &&
       !values[x.id]?.trim() &&
       // Da lista só com o nome (a marca vinda do semelhante): vale.
       !(x.sendName && values[nameKey(x.id)]?.trim()),
@@ -922,7 +949,36 @@ export function matchOption(
     options.find((o) => o.value === raw) ??
     options.find((o) => labelKey(o.value) === key) ??
     options.find((o) => labelKey(o.label) === key);
-  return hit ? hit.value : null;
+  if (hit) return hit.value;
+  // O começo do nome, quando só uma opção começa assim ("Well" → WELLINGTON
+  // RODRIGUES): o gerente de produto do portal é o apelido.
+  const starts =
+    key.length >= 3
+      ? options.filter((o) => labelKey(o.label).startsWith(key))
+      : [];
+  return starts.length === 1 ? starts[0].value : null;
+}
+
+/**
+ * Campos com opções fixas do Sankhya (gerente de produto, tipo de
+ * alimentação...): o valor vira o código da opção; o que não é opção sai
+ * (dono, 29/11/2026: "Well" e "N" apareciam na lista e não eram gravados).
+ */
+export function normalizeOptions(
+  values: RegistrationValues,
+  columns: Record<string, ColumnResolution>,
+): RegistrationValues {
+  const out = { ...values };
+  for (const field of REGISTRATION_FIELDS) {
+    const options = columns[field.id]?.options ?? [];
+    if (!options.length || field.type === "yesno" || field.lookup) continue;
+    const raw = out[field.id];
+    if (!raw) continue;
+    const hit = matchOption(options, raw);
+    if (hit) out[field.id] = hit;
+    else delete out[field.id];
+  }
+  return out;
 }
 
 const plain = (n: number) =>
@@ -1084,7 +1140,6 @@ export function prefillValues(source: RegistrationSource): RegistrationValues {
     netWeight: shown(source.netWeightKg),
     grossWeight: shown(source.grossWeightKg),
     masterQty: shown(source.masterQty, 0),
-    masterCbm: shown(source.masterCbm),
     innerQty: shown(source.innerQty, 0),
     ncm: source.ncm ?? undefined,
     specificationInfo: source.notes ?? undefined,
@@ -1115,7 +1170,10 @@ export function mergeValues(
     if (!draft[nameKey(field.id)]) draft[nameKey(field.id)] = draft[field.id];
     delete draft[field.id];
   }
-  return { ...prefill, ...cleanValues(draft) };
+  // Com rascunho gravado, vale só ele: o campo que a pessoa esvaziou (a inner
+  // que veio do book e não existe) não volta com o valor do processo.
+  const kept = cleanValues(draft);
+  return Object.keys(kept).length ? kept : prefill;
 }
 
 /**
@@ -1197,14 +1255,15 @@ const numberOf = (values: RegistrationValues, id: string): number | null => {
 
 /**
  * M3 de uma peça (TGFPRO.M3, obrigatório com o peso bruto): o volume da
- * caixa master dividido pelas peças dela (pelas medidas; sem elas, pelo CBM
- * digitado); sem a master, o volume da embalagem individual.
+ * caixa master (altura × largura × profundidade) dividido pelas peças dela;
+ * sem a master, o volume da embalagem individual. O CBM não é digitado
+ * (dono, 29/11/2026): o Sankhya calcula o da caixa.
  */
 export function productM3(values: RegistrationValues): number | null {
   const n = (id: string) => numberOf(values, id);
   const qty = n("masterQty");
   const [h, w, d] = [n("masterHeight"), n("masterWidth"), n("masterDepth")];
-  const box = h && w && d ? h * w * d : n("masterCbm");
+  const box = h && w && d ? h * w * d : null;
   if (box && qty) return Math.round((box / qty) * 1e6) / 1e6;
   const [ph, pw, pd] = [n("packHeight"), n("packWidth"), n("packDepth")];
   return ph && pw && pd ? Math.round(ph * pw * pd * 1e6) / 1e6 : null;
@@ -1364,7 +1423,13 @@ export function productPatch(
   set("boxHeightCm", num("masterHeight", 100));
   set("boxWidthCm", num("masterWidth", 100));
   set("boxLengthCm", num("masterDepth", 100));
-  set("cbm", num("masterCbm"));
+  // CBM da caixa master: das três medidas (não é mais digitado).
+  const [bh, bw, bd] = [
+    num("masterHeight"),
+    num("masterWidth"),
+    num("masterDepth"),
+  ];
+  if (bh && bw && bd) set("cbm", Math.round(bh * bw * bd * 1e6) / 1e6);
   return out;
 }
 
