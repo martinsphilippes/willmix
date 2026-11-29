@@ -50,29 +50,39 @@ Vale para as três origens. A consulta de reposição ou de encomenda chega aqui
 - **O que vai:** `CACSP.incluirNota` com a **TOP do pedido de compra** das Configurações (`topOrder`, hoje 1101), empresa, natureza, centro de resultado e condição de pagamento das Configurações (ou a do pedido), o fornecedor pelo CODPARC, cada item pelo CODPROD com a quantidade e o preço negociado, e a observação "Portal Wellmix: pedido #N · consulta nº X". É a mesma montagem das regras de Processos (`buildPortalNote`).
 - **Moeda:** igual à das Configurações do Sankhya, vai o código de lá. Diferente (a consulta em RMB, as Configurações em USD), o código sai da tabela de moedas do Sankhya (TSIMOE) pelo nome; sem um nome único que sirva, o envio para com o motivo, para o preço não entrar na moeda errada.
 - **Conferido antes de criar o pedido:** com a execução ligada, o fornecedor precisa do CODPARC (`inquiry_order_supplier_code`) e cada produto do CODPROD (o item fica "Sem CODPROD").
+- **Programação de compra:** o pedido pai não vai; cada entrega vai como um pedido próprio quando nasce (seção 5, item 3).
+- **TRACK_ID:** lido da nota incluída e guardado no pedido (seção 5, itens 2 e 4).
 - **Uma vez só:** com o NUNOTA gravado no pedido (`orders.sankhyaCode`), nada vai de novo. As regras de Processos também pulam o pedido que já tem nota.
 - **Se falha:** o pedido existe no portal, fica com `erpSyncStatus = failed`, o motivo aparece em "Pedidos desta consulta" e o botão envia de novo.
 - **Registro:** cada envio (feito, desligado ou com erro) fica em `process_events` com o evento `order:sankhya_send`.
 
 ## 4. Código
 
-| Parte                        | Arquivo                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------ |
-| Regras puras                 | `src/lib/inquiry-order.ts`                                                                 |
-| Leitura, confirmação e envio | `src/lib/services/inquiry-order.ts`                                                        |
-| Entregas ajustadas no pedido | `src/lib/services/purchase-order.ts` (`PurchaseOrderLine.rounds`)                          |
-| Ações                        | `src/app/app/actions/inquiry-order.ts`                                                     |
-| Quadro da Consulta           | `src/app/app/supplier-requests/_components/inquiry-order-summary.tsx`                      |
-| Página e tabela              | `src/app/app/supplier-requests/[id]/order/page.tsx`, `_components/inquiry-order-lines.tsx` |
-| Textos                       | `src/i18n/modules/inquiry-order.ts`                                                        |
-| Testes                       | `tests/unit/inquiry-order.test.ts`; `tests/e2e/booking-supplier-request.spec.ts` (passo 6) |
+| Parte                        | Arquivo                                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Regras puras                 | `src/lib/inquiry-order.ts`                                                                                                          |
+| Leitura, confirmação e envio | `src/lib/services/inquiry-order.ts`                                                                                                 |
+| Entregas ajustadas no pedido | `src/lib/services/purchase-order.ts` (`PurchaseOrderLine.rounds`)                                                                   |
+| Ações                        | `src/app/app/actions/inquiry-order.ts`                                                                                              |
+| Quadro da Consulta           | `src/app/app/supplier-requests/_components/inquiry-order-summary.tsx`                                                               |
+| Página e tabela              | `src/app/app/supplier-requests/[id]/order/page.tsx`, `_components/inquiry-order-lines.tsx`                                          |
+| Textos                       | `src/i18n/modules/inquiry-order.ts`                                                                                                 |
+| Testes                       | `tests/unit/inquiry-order.test.ts`, `tests/unit/inquiry-order-send.test.ts`; `tests/e2e/booking-supplier-request.spec.ts` (passo 6) |
 
 Sem mudança de esquema.
 
-## 5. Em aberto (para o dono e o técnico do Sankhya)
+## 5. Respostas do dono (29/11/2026)
 
-1. **TOP:** o pedido entra direto na TOP do pedido de compra das Configurações (1101). A cadeia do Sankhya começa na pre-order 1100 (docs/SANKHYA_INTEGRACAO.md). Confirmar se o pedido do portal deve nascer como 1100 ou 1101.
-2. **TRACK_ID:** o portal não envia `AD_TRACKID`. Confirmar se o Sankhya gera sozinho na inclusão pela API.
-3. **Programação de compra:** vai um pedido com o total dos itens. Confirmar se cada entrega deve ser um documento próprio no Sankhya.
-4. **Carga dos pedidos:** a carga do Sankhya por track vai enxergar esse documento. Conferir, no primeiro pedido enviado, que ela reconhece o pedido do portal pelo NUNOTA e não cria outro.
-5. **Campos próprios (AD\_) do cabeçalho e do item** que o pedido de compra exige e a montagem ainda não envia: saem do primeiro envio de teste.
+1. **TOP:** o pedido nasce como **1101** (a TOP do pedido de compra das Configurações).
+2. **TRACK_ID:** o Sankhya gera sozinho na inclusão. O portal lê o `AD_TRACKID` da nota incluída e guarda em `orders.sankhyaTrackId`; aparece em "Pedidos desta consulta".
+3. **Programação de compra: um pedido por entrega.** Cada entrega é um pedido, com o seu documento para assinar, o seu faturamento e o seu pagamento, todos sob o pedido pai. É o modelo do portal (docs/PURCHASE_SCHEDULE.md: o pai guarda o total e a Preparação; cada entrega nasce como pedido filho no dia combinado). No Sankhya:
+   - o **pedido pai não é enviado** (não é um documento). O envio dele fica registrado como "pedido pai" em `process_events`, e é essa marca que liga o envio das entregas;
+   - **cada entrega vai ao Sankhya quando o pedido dela nasce** (`sendRoundOrderToSankhya`, chamado no nascimento do filho), com as peças daquela entrega e a observação "programação N do pedido pai #X";
+   - a página mostra o pai ("um pedido por entrega, N de M nascidos") e, abaixo, cada entrega nascida com o NUNOTA, o track e o "Enviar ao Sankhya de novo".
+4. **Unicidade pelo TRACK_ID:** o que identifica o pedido é o track; o NUNOTA muda a cada documento. A carga dos pedidos (por track) não cria outro pedido quando o track já está num pedido do portal (`portalTracks` em `src/lib/services/sankhya-orders-load.ts`).
+
+## 6. Em aberto
+
+1. **Andamento do pedido do portal pelo Sankhya:** a carga hoje só deixa de duplicar o pedido do portal; ela ainda não atualiza nele a etapa, o embarque e o recebimento que o Sankhya registra para o mesmo track. Fica para a etapa do sincronismo (docs/SANKHYA_INTEGRACAO.md, seção 7).
+2. **Ligação do pai no Sankhya:** os pedidos das entregas vão como documentos independentes; a ligação com o pai fica só no portal e na observação. Confirmar com o técnico se o Sankhya precisa de um campo para isso.
+3. **Campos próprios (AD\_) do cabeçalho e do item** que o pedido de compra exige e a montagem ainda não envia: saem do primeiro envio real.
