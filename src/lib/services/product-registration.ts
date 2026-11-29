@@ -20,6 +20,7 @@ import {
   applySimilar,
   cleanValues,
   matchMultiNames,
+  normalizeOptions,
   MULTI_NAME_SEPARATOR,
   CREATE_DEFAULTS,
   NEVER_SEND,
@@ -838,6 +839,7 @@ export async function registrationContext(
     saved && saved.lineId && !saved.group
       ? { ...saved, group: saved.lineId }
       : saved;
+  const columns = resolveColumns(dict, overrides);
   return {
     request,
     item,
@@ -847,7 +849,10 @@ export async function registrationContext(
     product,
     lines,
     values: withGenerated(
-      matchMultiNames(mergeValues(prefill, draft), lookups.lists),
+      normalizeOptions(
+        matchMultiNames(mergeValues(prefill, draft), lookups.lists),
+        columns,
+      ),
       product,
     ),
     prefill,
@@ -858,7 +863,7 @@ export async function registrationContext(
     family: lot?.familyCode
       ? { code: lot.familyCode, name: familyRow?.name ?? lot.familyCode }
       : null,
-    columns: resolveColumns(dict, overrides),
+    columns,
     dictionary: dict,
     overrides,
     state: registrationState({
@@ -969,6 +974,16 @@ async function applyToProduct(
   return saved;
 }
 
+/** Credencial do Sankhya gravada e execução ligada: o cadastro é enviado. */
+async function sankhyaSendOn(): Promise<boolean> {
+  const { getSankhyaErpSettings, getSankhyaConfigStatus } = await settings();
+  const [erp, credentials] = await Promise.all([
+    getSankhyaErpSettings(),
+    getSankhyaConfigStatus(),
+  ]);
+  return !!credentials.config && !!erp.ordersEnabled;
+}
+
 /**
  * Cadastra o produto no portal com o formulário (nome, linha e o resto da
  * ficha), liga os itens do book e tenta enviar ao Sankhya. O envio que não
@@ -993,6 +1008,16 @@ export async function registerProduct(
       "registration_required",
       missing.map((id) => `f.${id}`),
     );
+  // Com o envio ao Sankhya ligado, o que ele exige é conferido antes de
+  // criar o produto no portal (dono, 29/11/2026).
+  if (await sankhyaSendOn()) {
+    const lacking = missingRequired(values, "sankhya");
+    if (lacking.length)
+      throw new ProductRegistrationError(
+        "registration_sankhya_required",
+        lacking.map((id) => `f.${id}`),
+      );
+  }
   // O Grupo escolhido leva à linha do portal (o produto do portal precisa dela).
   const { line } = await lineForGroup(values.group);
   const { createProductFromRequest } =
@@ -1070,7 +1095,6 @@ function portalProductValues(p: Product): RegistrationValues {
     masterHeight: meters(p.boxHeightCm),
     masterWidth: meters(p.boxWidthCm),
     masterDepth: meters(p.boxLengthCm),
-    masterCbm: shownNumber(p.cbm),
   } as Record<string, unknown>);
 }
 

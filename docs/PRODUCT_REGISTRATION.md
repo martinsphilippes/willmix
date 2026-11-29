@@ -275,3 +275,17 @@ Fiscal pelo NCM: os 10 produtos mais recentes ativos, de revenda e com Marca Wel
 - **Layout da embalagem**: segue texto em `AD_LAYOUTEMB`.
 - **Nunca provados pela API**: alterar produto, incluir caixas e a primeira inclusão com o usuário do portal. O técnico pede o primeiro teste com `ATIVO` N e `AD_VOLGUARANI` N; o portal manda S nos dois.
 - **Nenhum produto foi incluído com o de-para antigo**: a única tentativa (27/11) foi recusada pelo Sankhya por falta do CST do IPI (conferido em `process_events` em 29/11).
+
+## Ajustes do formulário depois do primeiro envio (dono, 29/11/2026)
+
+O primeiro produto incluído pela tela (CODPROD 25267, código Wellmix WX25267, gerado pelo Sankhya) foi sem a caixa master, o gerente de produto e o tipo de alimentação. O que mudou:
+
+- **Multi-seleção**: os escolhidos ficam dentro do campo, antes da busca (`MultiField`).
+- **Gravar de novo altera**: com o CODPROD, "Gravar e enviar" altera o produto, a caixa que já existe (pela chave) e as sub-abas (inclui e tira).
+- **Opções fixas do Sankhya** (gerente de produto, tipos de alimentação e de pilha, situação da embalagem): só as opções da lista aparecem; o valor que o processo traz vira o código (pelo nome ou pelo começo dele, "Well" → WELLINGTON RODRIGUES) e o que não é opção sai (`normalizeOptions`).
+- **Obrigatórios**: asterisco vermelho e o campo vazio em vermelho, que volta ao normal ao preencher (`RequiredWatcher`). Sempre: descrição, grupo, marca, gerente de produto, unidade, peso bruto, peças da caixa master e NCM. Conforme o que foi preenchido (`REQUIRED_IF`): as três medidas da caixa só com as peças da caixa (master e inner), o tipo e a quantidade de pilha só com o tipo de alimentação (produto e acessório) e o motivo só no descontinuado. Com o envio ao Sankhya ligado, faltando obrigatório o portal recusa antes de criar o produto.
+- **CBM saiu** (master e inner): o Sankhya calcula pelas três medidas. O CBM do produto no portal e o M3 da peça saem das medidas da master.
+- **Tamanho dos campos**: grade de 12 colunas, de 4 a 6 campos por linha, cada um do tamanho do seu conteúdo; correlatos na mesma linha (`FIELD_SPAN`, `ROW_START`). Gerente, sazonalidade, hotsell e combate numa linha.
+- **Rascunho gravado vale sozinho**: o campo que a pessoa esvaziou não volta com o valor do processo.
+- **Saíram da tela** o quadro "Produto" (associar a um produto do catálogo e CODPROD à mão) e as tabelas "Campos no Sankhya" e "Listas do Sankhya". "Liberar na vitrine" ficou no quadro do alto; as duas tabelas foram para `/app/product-registration/sankhya`, só do administrador (link na lista).
+- **Fotos**: o produto nasce com a foto principal do item, a arte da Wellmix posta na Seleção (como foto de embalagem) e as outras fotos da linha do book. Antes ia só a principal. Fotos para o Sankhya continuam à espera do técnico.

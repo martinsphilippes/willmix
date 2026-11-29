@@ -2,46 +2,28 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isAdmin, isWellmix } from "@/lib/auth/permissions";
-import { canOpen } from "@/lib/auth/screens";
+import { isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
-import { getStore } from "@/lib/db";
 import {
   ncmFiscalPreview,
   registrationContext,
   similarChoices,
 } from "@/lib/services/product-registration";
 import { NCM_FISCAL_COLUMNS } from "@/lib/ncm-fiscal";
-import { LIST_KINDS, sourceText } from "@/lib/services/sankhya-lookups";
 import { samplingOf } from "@/lib/supplier-request-sampling";
-import {
-  REGISTRATION_FIELDS,
-  registrationField,
-} from "@/lib/product-registration";
+import { registrationField } from "@/lib/product-registration";
 import { FieldErrors } from "@/components/field-errors";
 import { fieldNamesParam } from "@/components/action-error";
 import { PhotoGallery } from "@/components/photo-gallery";
-import {
-  Alert,
-  Badge,
-  Card,
-  Input,
-  Table,
-  Td,
-  Th,
-  formatDate,
-  linkClass,
-} from "@/components/ui";
+import { Alert, Badge, Card, formatDate, linkClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import {
   DealSummary,
   ItemList,
-  RequestProductCard,
-  type RequestProductData,
 } from "../../supplier-requests/_components/request-product";
 import {
   RegistrationForm,
@@ -49,12 +31,7 @@ import {
 } from "../_components/registration-form";
 import type { GroupTuple } from "../_components/lookup-fields";
 import { SimilarColumn, SimilarModal } from "../_components/similar";
-import {
-  loadRegistrationDictionaryAction,
-  refreshRegistrationListsAction,
-  saveRegistrationFieldMapAction,
-  saveRegistrationListSourcesAction,
-} from "../../actions/product-registration";
+import { releaseRequestProductAction } from "../../actions/supplier-requests";
 
 /*
  * Cadastrar produto: um produto (docs/PRODUCT_REGISTRATION.md). No alto, o
@@ -127,49 +104,6 @@ export default async function ProductRegistrationDetailPage({
       ? t(`productRegistration.erp.reason.${last.sendDetail}`)
       : null;
 
-  // O quadro de associar / vitrine / CODPROD (as regras da Cotação: também
-  // a tela Cotação).
-  // Sem produto, "É semelhante a algum do catálogo?" (coluna da direita)
-  // tomou o lugar do "Já existe no catálogo?" (dono, 27/11/2026).
-  let productData: RequestProductData | null = null;
-  if (canOpen(user, "quotes") && ctx.product) {
-    const svc = await import("@/lib/services/supplier-request-product");
-    const store = getStore();
-    const q = {
-      items: one("iq").slice(0, 80),
-      products: one("pq").slice(0, 80),
-      erp: one("eq").slice(0, 80),
-    };
-    const [choices, catalog, erpSearch, linked] = await Promise.all([
-      svc.requestItemChoices(r, q.items),
-      ctx.product
-        ? Promise.resolve([])
-        : q.products
-          ? svc.searchCatalogProducts(q.products)
-          : svc.suggestCatalogProducts(r),
-      ctx.product && q.erp ? svc.searchSankhyaProducts(q.erp) : null,
-      ctx.product
-        ? store.list("booking_items", {
-            filter: { productId: ctx.product.id },
-          })
-        : Promise.resolve([]),
-    ]);
-    productData = {
-      request: r,
-      product: ctx.product,
-      linkedCount: linked.length,
-      lines: ctx.lines,
-      choices,
-      catalog,
-      erp: erpSearch,
-      query: q,
-      suggestedName: ctx.values.descrPt ?? "",
-      deal: seesPrice
-        ? svc.agreedConditions(r)
-        : { ...svc.agreedConditions(r), price: null, currency: null },
-      readiness: [],
-    };
-  }
   const { agreedConditions, searchCatalogProducts, suggestCatalogProducts } =
     await import("@/lib/services/supplier-request-product");
   // Produtos parecidos: a busca digitada ou as sugestões pelo código da
@@ -283,8 +217,7 @@ export default async function ProductRegistrationDetailPage({
   let items = null;
   if (!ctx.product && r.bookingItemId) {
     const svc = await import("@/lib/services/supplier-request-product");
-    const choices =
-      productData?.choices ?? (await svc.requestItemChoices(r, ""));
+    const choices = await svc.requestItemChoices(r, "");
     const suggested = new Set(choices.suggested.map((c) => c.item.id));
     const all = [
       ...choices.suggested,
@@ -406,6 +339,7 @@ export default async function ProductRegistrationDetailPage({
                       href={`/app/products/${ctx.product.id}`}
                       className={linkClass}
                       data-registration-product
+                      data-request-product-open
                     >
                       {productNameText(t, ctx.product.name)}
                       {ctx.product.sankhyaCode
@@ -461,9 +395,33 @@ export default async function ProductRegistrationDetailPage({
                     })}
                   </p>
                 ) : null}
-                <p className="text-xs text-zinc-500">
-                  {t("productRegistration.photos.hint")}
-                </p>
+                {ctx.product ? (
+                  r.showcaseReleasedAt ? (
+                    <p className="text-xs text-zinc-600">
+                      {t("srProduct.released", {
+                        date: formatDate(r.showcaseReleasedAt, t),
+                      })}
+                    </p>
+                  ) : (
+                    <form
+                      action={releaseRequestProductAction}
+                      className="flex flex-wrap items-center gap-2"
+                    >
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="home" value="registration" />
+                      <span className="text-xs text-amber-800">
+                        {t("srProduct.hidden")}
+                      </span>
+                      <SubmitButton
+                        variant="secondary"
+                        pendingText={t("srProduct.pending")}
+                        data-request-product-release
+                      >
+                        {t("srProduct.release")}
+                      </SubmitButton>
+                    </form>
+                  )
+                ) : null}
               </div>
             </div>
           </Card>
@@ -481,197 +439,6 @@ export default async function ProductRegistrationDetailPage({
             items={items}
             t={t}
           />
-
-          {productData ? (
-            <div className="mt-4" data-request-product>
-              <RequestProductCard
-                data={productData}
-                t={t}
-                home="registration"
-              />
-            </div>
-          ) : null}
-
-          {isAdmin(user) ? (
-            <div className="mt-4" id="campos-sankhya">
-              <Card dense title={t("productRegistration.map.title")}>
-                <p className="mb-2 text-xs text-zinc-600">
-                  {t("productRegistration.map.intro")}
-                </p>
-                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-zinc-700" data-registration-dictionary>
-                    {ctx.dictionary
-                      ? t("productRegistration.map.loaded", {
-                          date: formatDate(ctx.dictionary.loadedAt, t),
-                          n: ctx.dictionary.fields.length,
-                        })
-                      : t("productRegistration.map.notLoaded")}
-                  </span>
-                  <form action={loadRegistrationDictionaryAction}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <SubmitButton
-                      variant="secondary"
-                      pendingText={t("productRegistration.pending")}
-                    >
-                      {t("productRegistration.map.load")}
-                    </SubmitButton>
-                  </form>
-                </div>
-                <form action={saveRegistrationFieldMapAction}>
-                  <input type="hidden" name="id" value={r.id} />
-                  <Table tools={false}>
-                    <thead>
-                      <tr>
-                        <Th>{t("productRegistration.map.col.field")}</Th>
-                        <Th>{t("productRegistration.map.col.column")}</Th>
-                        <Th>{t("productRegistration.map.col.source")}</Th>
-                        <Th>{t("productRegistration.map.col.options")}</Th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {REGISTRATION_FIELDS.map((field) => {
-                        const res = ctx.columns[field.id];
-                        return (
-                          <tr key={field.id} data-registration-map={field.id}>
-                            <Td>
-                              {t(
-                                `productRegistration.field.${field.id}` as DictionaryKey,
-                              )}
-                            </Td>
-                            <Td>
-                              <Input
-                                name={`map.${field.id}`}
-                                defaultValue={ctx.overrides[field.id] ?? ""}
-                                placeholder={res?.column ?? field.column ?? ""}
-                                maxLength={40}
-                                className="w-44 font-mono"
-                                aria-label={t(
-                                  `productRegistration.field.${field.id}` as DictionaryKey,
-                                )}
-                              />
-                            </Td>
-                            <Td className="text-xs">
-                              {t(
-                                `productRegistration.map.source.${res?.source ?? "none"}` as DictionaryKey,
-                              )}
-                              {res?.absent
-                                ? ` (${t("productRegistration.map.absent")})`
-                                : ""}
-                            </Td>
-                            <Td className="text-xs">
-                              {res?.options.length
-                                ? t("productRegistration.map.options", {
-                                    n: res.options.length,
-                                  })
-                                : "—"}
-                            </Td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </Table>
-                  <div className="mt-2">
-                    <SubmitButton
-                      pendingText={t("productRegistration.pending")}
-                    >
-                      {t("productRegistration.map.save")}
-                    </SubmitButton>
-                  </div>
-                </form>
-              </Card>
-              <Card
-                dense
-                className="mt-4"
-                title={t("productRegistration.lists.title")}
-              >
-                <div data-registration-lists>
-                  <p className="mb-2 text-xs text-zinc-600">
-                    {t("productRegistration.lists.intro")}
-                  </p>
-                  <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="text-zinc-700">
-                      {ctx.lookups.loadedAt
-                        ? t("productRegistration.lists.loaded", {
-                            date: formatDate(ctx.lookups.loadedAt, t),
-                          })
-                        : t("productRegistration.lists.notLoaded")}
-                    </span>
-                    <form action={refreshRegistrationListsAction}>
-                      <input type="hidden" name="id" value={r.id} />
-                      <SubmitButton
-                        variant="secondary"
-                        pendingText={t("productRegistration.pending")}
-                      >
-                        {t("productRegistration.lists.refresh")}
-                      </SubmitButton>
-                    </form>
-                  </div>
-                  <form action={saveRegistrationListSourcesAction}>
-                    <input type="hidden" name="id" value={r.id} />
-                    <Table tools={false}>
-                      <thead>
-                        <tr>
-                          <Th>{t("productRegistration.lists.col.list")}</Th>
-                          <Th>{t("productRegistration.lists.col.source")}</Th>
-                          <Th>{t("productRegistration.lists.col.options")}</Th>
-                          <Th>{t("productRegistration.lists.col.error")}</Th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr data-registration-list="group">
-                          <Td>{t("productRegistration.lists.groups")}</Td>
-                          <Td className="font-mono text-xs">
-                            TGFGRU.CODGRUPOPROD.DESCRGRUPOPROD
-                          </Td>
-                          <Td className="tabular-nums">
-                            {ctx.groupsFromSankhya ? ctx.groups.length : 0}
-                          </Td>
-                          <Td className="text-xs">—</Td>
-                        </tr>
-                        {LIST_KINDS.map((kind) => {
-                          const list = ctx.lookups.lists[kind];
-                          return (
-                            <tr key={kind} data-registration-list={kind}>
-                              <Td>
-                                {t(
-                                  `productRegistration.lists.kind.${kind}` as DictionaryKey,
-                                )}
-                              </Td>
-                              <Td>
-                                <Input
-                                  name={`source.${kind}`}
-                                  defaultValue={ctx.lookupSources[kind] ?? ""}
-                                  placeholder={sourceText(list?.source)}
-                                  maxLength={130}
-                                  className="w-72 font-mono"
-                                  aria-label={t(
-                                    `productRegistration.lists.kind.${kind}` as DictionaryKey,
-                                  )}
-                                />
-                              </Td>
-                              <Td className="tabular-nums">
-                                {list?.options.length ?? 0}
-                              </Td>
-                              <Td className="max-w-64 text-xs text-amber-800">
-                                {list?.error ?? "—"}
-                              </Td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </Table>
-                    <div className="mt-2">
-                      <SubmitButton
-                        pendingText={t("productRegistration.pending")}
-                      >
-                        {t("productRegistration.lists.save")}
-                      </SubmitButton>
-                    </div>
-                  </form>
-                </div>
-              </Card>
-            </div>
-          ) : null}
         </div>
         <aside className="min-w-0 xl:sticky xl:top-20 xl:z-20 xl:max-h-[calc(100vh-6rem)] xl:self-start xl:overflow-y-auto">
           <SimilarColumn

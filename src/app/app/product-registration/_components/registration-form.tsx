@@ -6,6 +6,8 @@ import {
   REGISTRATION_FIELDS,
   REGISTRATION_SECTIONS,
   MULTI_NAME_SEPARATOR,
+  REQUIRED_IF,
+  requiredIfActive,
   matchOption,
   multiCodes,
   nameKey,
@@ -24,6 +26,7 @@ import type {
   RegistrationLookups,
 } from "@/lib/services/sankhya-lookups";
 import { registrationAction } from "../../actions/product-registration";
+import { RequiredWatcher } from "./required-watcher";
 import {
   GroupField,
   LookupField,
@@ -125,8 +128,9 @@ function ColumnHint({
   if (elsewhere)
     return (
       <span
-        className="block text-[11px] leading-4 text-zinc-400"
+        className="block truncate text-[11px] leading-4 text-zinc-400"
         data-registration-column={field.subEntity ?? field.target ?? ""}
+        title={elsewhere}
       >
         {elsewhere}
       </span>
@@ -139,10 +143,11 @@ function ColumnHint({
   return (
     <span
       className={cx(
-        "block text-[11px] leading-4",
+        "block truncate text-[11px] leading-4",
         resolution?.column ? "text-zinc-400" : "text-amber-700",
       )}
       data-registration-column={resolution?.column ?? ""}
+      title={text}
     >
       {text}
     </span>
@@ -162,12 +167,11 @@ function OptionSelect({
   t: Translate;
   attrs?: Record<string, string>;
 }) {
-  const current = value ? (matchOption(options, value) ?? value) : "";
-  const known = options.some((o) => o.value === current);
+  // Só as opções do Sankhya: o que não é opção não aparece nem é gravado.
+  const current = value ? (matchOption(options, value) ?? "") : "";
   return (
     <Select name={name} defaultValue={current} {...attrs}>
       <option value="">{t("common.select")}</option>
-      {!known && current ? <option value={current}>{current}</option> : null}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.value === o.label ? o.label : `${o.value} - ${o.label}`}
@@ -401,12 +405,84 @@ function FieldControl({
   }
 }
 
-const WIDE = new Set<RegistrationField["type"]>(["longtext"]);
-const DOUBLE = new Set<RegistrationField["type"]>([
-  "code",
-  "lookup",
-  "multi",
-  "partner",
+/*
+ * Tamanho dos campos (dono, 29/11/2026): numa grade de 12 colunas, cada
+ * campo ocupa só o que o maior valor, o rótulo ou a legenda pedem, de 4 a 6
+ * por linha; assuntos correlatos (altura, largura, profundidade) ficam na
+ * mesma linha.
+ */
+type Span = 2 | 3 | 4 | 5 | 6 | 8 | 12;
+const SPAN_CLASS: Record<Span, string> = {
+  2: "col-span-1 sm:col-span-2 lg:col-span-2",
+  3: "col-span-2 sm:col-span-3 lg:col-span-3",
+  4: "col-span-2 sm:col-span-3 lg:col-span-4",
+  5: "col-span-2 sm:col-span-6 lg:col-span-5",
+  6: "col-span-2 sm:col-span-6 lg:col-span-6",
+  8: "col-span-2 sm:col-span-6 lg:col-span-8",
+  12: "col-span-2 sm:col-span-6 lg:col-span-12",
+};
+const TYPE_SPAN: Record<RegistrationField["type"], Span> = {
+  text: 3,
+  longtext: 12,
+  number: 2,
+  int: 2,
+  yesno: 2,
+  date: 2,
+  code: 3,
+  lookup: 3,
+  multi: 4,
+  partner: 4,
+};
+const FIELD_SPAN: Record<string, Span> = {
+  descrPt: 6,
+  descrEn: 6,
+  // Gerente, sazonalidade, hotsell e combate na mesma linha.
+  seasonality: 5,
+  group: 8,
+  productLine: 4,
+  supplierRef: 2,
+  discontinuedReason: 4,
+  capacity: 2,
+  packageLayout: 2,
+  ncm: 2,
+};
+/**
+ * Marcas do obrigatório no quadro do campo: sempre, ou conforme outro campo
+ * (`data-required-if`); `data-missing` no vazio. O `RequiredWatcher` refaz
+ * as marcas enquanto a pessoa preenche.
+ */
+function requiredAttrs(
+  field: RegistrationField,
+  values: RegistrationValues,
+): Record<string, string> {
+  const rule = REQUIRED_IF[field.id];
+  if (!field.required && !rule) return {};
+  const on = !!field.required || requiredIfActive(field.id, values);
+  const filled =
+    !!values[field.id] || (!!field.sendName && !!values[nameKey(field.id)]);
+  return {
+    "data-registration-required": field.id,
+    ...(rule && !field.required
+      ? {
+          "data-required-if": rule.field,
+          ...(rule.equals ? { "data-required-equals": rule.equals } : {}),
+        }
+      : {}),
+    ...(on ? {} : { "data-required-off": "1" }),
+    ...(on && !filled ? { "data-missing": "1" } : {}),
+  };
+}
+
+/** Campos que começam uma linha nova (o assunto correlato fica junto). */
+const ROW_START = new Set([
+  "productManager",
+  "factoryCode",
+  "discontinued",
+  "requestsPurchase",
+  "packHeight",
+  "composition",
+  "assortmentQty",
+  "accessoryPowerType",
 ]);
 
 function SectionCard({
@@ -429,18 +505,22 @@ function SectionCard({
       title={t(`productRegistration.section.${section}` as DictionaryKey)}
     >
       <div
-        className="grid gap-x-3 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-6 lg:grid-cols-12"
         data-registration-section={section}
       >
         {fields.map((field) => (
           <div
             key={field.id}
             className={cx(
-              "min-w-0",
-              WIDE.has(field.type) && "sm:col-span-2 lg:col-span-4",
-              DOUBLE.has(field.type) && "sm:col-span-2",
+              "group/field min-w-0",
+              SPAN_CLASS[FIELD_SPAN[field.id] ?? TYPE_SPAN[field.type]],
+              ROW_START.has(field.id) && "lg:col-start-1",
+              // Obrigatório vazio: rótulo e campo em vermelho.
+              (field.required || REQUIRED_IF[field.id]) &&
+                "data-[missing]:[&_[data-field-label]]:text-red-700 data-[missing]:[&_input:not([type=hidden])]:border-red-500 data-[missing]:[&_select]:border-red-500 data-[missing]:[&_textarea]:border-red-500",
             )}
             data-registration-field={field.id}
+            {...requiredAttrs(field, values)}
           >
             {/* Rótulo com o campo dentro: o aviso de erro acha o nome. */}
             <FieldBox
@@ -451,17 +531,14 @@ function SectionCard({
               }
             >
               <span
-                className="block text-xs font-medium leading-5 text-zinc-700"
+                className="block truncate text-xs font-medium leading-5 text-zinc-700"
+                title={fieldLabel(t, field.id)}
                 data-field-label=""
               >
                 {fieldLabel(t, field.id)}
-                {field.required ? (
+                {field.required || REQUIRED_IF[field.id] ? (
                   <span
-                    className={
-                      field.required === "portal"
-                        ? "text-red-600"
-                        : "text-amber-600"
-                    }
+                    className="text-red-600 group-data-[required-off]/field:hidden"
                     aria-hidden
                   >
                     {" *"}
@@ -610,7 +687,15 @@ export function RegistrationForm({
           t={t}
         />
       ))}
+      <RequiredWatcher formId="cadastro" />
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white/95 p-3 shadow-sm backdrop-blur">
+        <span
+          className="mr-auto text-xs text-zinc-600"
+          data-registration-legend
+        >
+          <span className="text-red-600">*</span>{" "}
+          {t("productRegistration.requiredLegend")}
+        </span>
         <SubmitButton
           name="intent"
           value="draft"

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isWellmix } from "@/lib/auth/permissions";
+import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
@@ -104,6 +104,17 @@ export default async function ProductRegistrationPage({
         title={t("productRegistration.title")}
         subtitle={t("productRegistration.subtitle")}
       />
+      {isAdmin(user) ? (
+        <p className="-mt-2 mb-3 text-xs">
+          <Link
+            href="/app/product-registration/sankhya"
+            className={linkClass}
+            data-registration-sankhya-link
+          >
+            {t("productRegistration.sankhya.title")}
+          </Link>
+        </p>
+      ) : null}
       {/* Os números do passo (sempre os em aberto). */}
       <div
         className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"

@@ -138,50 +138,50 @@ export function MultiField({
     .map((o) => ({ id: o.code, name: o.name, code: o.code }));
   const names = chosen.map((c) => c.name).join(" | ");
   return (
-    <div className="space-y-1.5" data-registration-multi={fieldId}>
-      {chosen.length ? (
-        <ul className="flex flex-wrap gap-1">
-          {chosen.map((c) => (
-            <li
-              key={c.code}
-              className="inline-flex items-center gap-1 rounded-full bg-zinc-100 py-0.5 pl-2 pr-1 text-xs text-zinc-800"
-              data-registration-multi-item={c.code}
+    <div className="space-y-1" data-registration-multi={fieldId}>
+      {/* Os escolhidos ficam dentro do campo, antes da busca (dono, 29/11/2026). */}
+      <div className="relative flex min-h-9 flex-wrap items-center gap-1 rounded-md border border-zinc-300 bg-white px-1.5 py-1 shadow-sm focus-within:border-zinc-500 focus-within:ring-1 focus-within:ring-zinc-400">
+        {chosen.map((c) => (
+          <span
+            key={c.code}
+            className="inline-flex max-w-full items-center gap-0.5 rounded bg-zinc-100 py-0.5 pl-1.5 pr-0.5 text-xs text-zinc-800"
+            data-registration-multi-item={c.code}
+            title={`${c.code} - ${c.name}`}
+          >
+            <span className="truncate">{c.name}</span>
+            <button
+              type="button"
+              className="rounded px-1 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900"
+              aria-label={labels.remove.replace("{name}", c.name)}
+              onClick={() =>
+                setChosen((list) => list.filter((x) => x.code !== c.code))
+              }
             >
-              <span>
-                {c.code} - {c.name}
-              </span>
-              <button
-                type="button"
-                className="rounded-full px-1 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900"
-                aria-label={labels.remove.replace("{name}", c.name)}
-                onClick={() =>
-                  setChosen((list) => list.filter((x) => x.code !== c.code))
-                }
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {/* A chave nova limpa o campo de busca depois de cada escolha. */}
-      <SearchPicker
-        key={round}
-        options={searchOptions}
-        marker="registration-lookup"
-        kind={fieldId}
-        ariaLabel={ariaLabel}
-        labels={labels.picker}
-        onChoose={(o) => {
-          if (!o) return;
-          setChosen((list) =>
-            list.some((x) => x.code === o.id)
-              ? list
-              : [...list, { code: o.id, name: o.name }],
-          );
-          setRound((n) => n + 1);
-        }}
-      />
+              ×
+            </button>
+          </span>
+        ))}
+        {/* A chave nova limpa a busca depois de cada escolha. */}
+        <SearchPicker
+          key={round}
+          options={searchOptions}
+          marker="registration-lookup"
+          kind={fieldId}
+          ariaLabel={ariaLabel}
+          labels={labels.picker}
+          className="!static min-w-24 flex-1"
+          inputClassName="!border-0 !bg-transparent !px-1 !py-0.5 !shadow-none !outline-none !ring-0 focus:!ring-0"
+          onChoose={(o) => {
+            if (!o) return;
+            setChosen((list) =>
+              list.some((x) => x.code === o.id)
+                ? list
+                : [...list, { code: o.id, name: o.name }],
+            );
+            setRound((n) => n + 1);
+          }}
+        />
+      </div>
       {pending && !chosen.length ? (
         <p className="text-xs text-amber-700" data-registration-multi-pending>
           {labels.unmatched.replace("{name}", pending)}
