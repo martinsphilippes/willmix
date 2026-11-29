@@ -205,3 +205,73 @@ A lista `/app/product-registration` continua no nível do produto, com mais do q
 - **Buscador** acima da tabela, sempre à vista: acha em qualquer coluna, com as palavras em qualquer ordem e sem acento (o da tabela padrão, `alwaysSearch` em `Table`; antes só aparecia a partir de 6 linhas). Vale também nas duas listas de Consultas.
 - **Completude** pelos mesmos valores da tela do produto: o que o processo preencheu mais o rascunho.
 - **Prazo**: corre a partir da amostra aprovada (com "Necessita amostragem") ou da aprovação da cotação. Usa o prazo "Cadastro e fiscal" das Configurações (`purchaseRegistrationSlaDays`, padrão 3 dias). Antes da amostra, "Corre depois da amostra".
+
+## Devolutiva do técnico do Sankhya (28/11/2026; aplicada em 29/11/2026)
+
+O técnico devolveu o dicionário (`Dicionario-Portal-Wellmix-28-11-v3.xlsx`) com o de-para campo a campo, e o dono tirou da aba Dicionário os campos que não ficam no formulário. O que está nesta seção vale por cima das seções 2, 4 e 8, onde elas dizem diferente (o "WX" + CODPROD, a marca pelo código, a maioria fiscal sobre todos os produtos).
+
+### Campos do formulário
+
+- **Saíram** (não estão no Excel): nome do Supplier e da Factory em texto, código do fabricante (nº da loja), contato do fornecedor, Empresa, Cores disponíveis, Código IPI e as "Informações adicionais" antigas. Rascunho antigo: as informações adicionais passam para o campo novo e a composição, as cores e o Pantone em texto viram o nome (a lista acha o código).
+- **Entraram**: **Factory no Sankhya (fábrica)** (`factory` → `CODFAB`, o CODPARC da fábrica), **Observações** (`obsInfo` → `AD_OBSWELLMIX`) e **Informações adicionais** (`specificationInfo` → `AD_OBS_GP_COMPRAS`).
+- **Rótulos do Excel**: "Descrição complementar", "Supplier no Sankhya (parceiro fornecedor preferencial)", "SKU na Factory/Supplier (código do item na fábrica)" (`factoryCode` → `AD_FACTORYCODE`), "Unidade de venda/fatura" e "Código Wellmix (gerado pelo Sankhya)" (`supplierRef` → `REFFORN`, só leitura).
+
+### De-para que mudou
+
+| Campo                                                                      | Coluna                                                                        | Regra                                           |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- |
+| Descrição (pt e inglês)                                                    | `DESCRPROD`, `AD_DESCRPRODINGLES`                                             | até 100 caracteres                              |
+| Descrição complementar                                                     | `CARACTERISTICAS`                                                             | texto longo (nunca `COMPLDESC`)                 |
+| Marca                                                                      | `MARCA`                                                                       | vai o **nome**; o `CODMARCA` o Sankhya preenche |
+| Marca Wellmix                                                              | `AD_CODMARCAWELL`                                                             | código da lista                                 |
+| ANATEL, INMETRO, ANVISA                                                    | `AD_OBRIGACERT`, `AD_OBRIGACERTINM`, `AD_OBRIGACERTANV`                       | S/N                                             |
+| Controle remoto, lava-louças, forno, micro-ondas                           | `AD_C_REMOTO`, `AD_LAVALOUCAS`, `AD_FORNO`, `AD_MICROONDAS`                   | S/N                                             |
+| Medidas da peça                                                            | `AD_EMBALTURA`, `AD_EMBLARGURA`, `AD_EMBESPESSURA`                            | metros                                          |
+| Embalagem individual                                                       | `ALTURA`, `LARGURA`, `ESPESSURA`                                              | metros                                          |
+| Capacidade                                                                 | `AD_CAPACIDADEVOL`                                                            | texto ("450ML")                                 |
+| Gerente de produto, situação da embalagem, tipos de alimentação e de pilha | `AD_GP_RESPONSAVEL`, `AD_SITUACAOEMB`, `AD_TIPOALIMENTACAO*`, `AD_TIPOPILHA*` | o número da opção                               |
+| Porto                                                                      | `AD_IDPORTO`                                                                  | código da lista `AD_PORTO`                      |
+
+Nunca vão (`NEVER_SEND`): `CODMARCA`, `AD_COMPOSICAOT`, `AD_CORESDISP`, `AD_PANTONE`, `AD_TIPOEMBALAGEM` e `COMPLDESC`.
+
+### Opções que vêm do Sankhya
+
+| Campo                                    | De onde                                                                             |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| Grupo                                    | `TGFGRU` ativo, analítico e abaixo de 900000000                                     |
+| Cód. linha                               | `AD_LINHA` (CODLINHA, LINHA)                                                        |
+| Tipo de embalagem                        | `AD_TIPOSEMBALAGEM`                                                                 |
+| Unidades                                 | `TGFVOL`                                                                            |
+| Marca                                    | `TGFMAR`; vazia, os nomes da `AD_MARCASWELL` (só o nome vai)                        |
+| Marca Wellmix                            | `AD_MARCASWELL`                                                                     |
+| País                                     | `TSIPAI`                                                                            |
+| Porto                                    | `AD_PORTO` (ID, PORTO)                                                              |
+| Composição, Cores, Pantone               | `AD_COMPOSICOES`, `AD_CORES`, `AD_PANTONES` (CODIGO, DESCRICAO), vários por produto |
+| Sazonalidade                             | `AD_SAZONALIDADE` (CODIGO, SAZONALIDADE), vários por produto                        |
+| Supplier e fábrica                       | parceiros do portal com código do Sankhya (`/api/product-registration/partners`)    |
+| Opções fixas (gerente, situação, pilhas) | dicionário do Sankhya (TDDOPC)                                                      |
+
+As listas têm versão (`LOOKUPS_VERSION`): mudou a tabela, a cópia antiga é lida de novo. O dicionário é lido de novo depois de 12 horas (campos novos, como o `AD_OBRIGACERTANV`).
+
+### Ordem do envio (`sendNow`)
+
+1. **Produto** (`Produto`). Na inclusão, nesta ordem (o de depois vale): fixos (`CREATE_DEFAULTS`: `REFFORN` "0", `AD_BELGOS` S, `USOPROD` R, `UTILIZAWMS` S, `USALOCAL` S, `ORIGPROD` 1, `TEMICMS` S, `DECVLR` 3, `DECQTD` 4), os das Configurações, os fiscais do NCM, o `CODIPI` da `TGFIPN` e o formulário, com `M3` e `ATIVO` S. Na alteração, só o formulário, sem `REFFORN`.
+2. **Caixas** (`VolumeAlternativo`, TGFVOA): inner (`IN`) e depois master (`CX`), com `QUANTIDADE`, `AD_ALTURA`, `AD_LARGURA`, `AD_ESPESSURA`, `DIVIDEMULTIPLICA` M, `ATIVO` S e `AD_VOLGUARANI` (CX = S, IN = N). Caixa sem as três medidas não vai e aparece em "não foram". A que o produto já tem é alterada pela chave.
+3. **Sub-abas** (`AD_COMPOSICAOPROD`, `AD_CORPROD`, `AD_PANTONEPROD`, `AD_SAZONALIDADEPROD`): inclui o que falta e tira (`DatasetSP.removeRecord`) o que saiu do formulário.
+4. **Código Wellmix**: lê o `REFFORN` que o Sankhya gerou e grava no SKU do produto do portal. O portal nunca escreve o `REFFORN`.
+
+Um passo de depois que falha não desfaz o produto: o envio fica com erro, com o que não foi, e "Enviar de novo" refaz.
+
+Antes de incluir, o portal confere: marca, unidade, peso bruto, NCM e o M3 da peça (master: volume ÷ peças; sem as medidas, o CBM digitado; sem master, a embalagem individual); o NCM na `TGFIPN`; e os campos de IPI (`TEMIPICOMPRA`, `TEMIPIVENDA`, `CSTIPIENT`, `CSTIPISAI`), que vêm dos produtos com o mesmo NCM. Faltando, não inclui e diz o que falta.
+
+Fiscal pelo NCM: os 10 produtos mais recentes ativos, de revenda e com Marca Wellmix (sem nenhum, os ativos; sem ativo, todos), a maioria por coluna. Colunas: `ORIGPROD`, `TEMICMS`, `TEMIPICOMPRA`, `TEMIPIVENDA`, `CSTIPIENT`, `CSTIPISAI`, `CODIPI`, `CLASSUBTRIB`, `CODESPECST`, `GRUPOPIS`, `GRUPOCOFINS`, `DECVLR`, `DECQTD`.
+
+### O que falta (com o técnico ou com a Wellmix)
+
+- **Parceiro novo no Sankhya**: o portal só escolhe Supplier e fábrica que já têm código. A inclusão do parceiro pela API espera `AD_TIPOFORN`, cidade (`CODCID`) e endereço.
+- **Fotos**: qual campo é a principal, o formato e onde ficam as demais.
+- **Código de barras**: EAN do produto e o da caixa (14 dígitos): quem gera.
+- **Marca nativa** (`TGFMAR`) ainda vazia: até a carga, valem os nomes das marcas Wellmix.
+- **Layout da embalagem**: segue texto em `AD_LAYOUTEMB`.
+- **Nunca provados pela API**: alterar produto, incluir caixas e a primeira inclusão com o usuário do portal. O técnico pede o primeiro teste com `ATIVO` N e `AD_VOLGUARANI` N; o portal manda S nos dois.
+- **Nenhum produto foi incluído com o de-para antigo**: a única tentativa (27/11) foi recusada pelo Sankhya por falta do CST do IPI (conferido em `process_events` em 29/11).

@@ -46,9 +46,18 @@ export const LIST_KINDS: readonly ListKind[] = [
   "brand",
   "brandWellmix",
   "country",
+  "port",
+  "composition",
+  "color",
+  "pantone",
+  "seasonality",
 ];
 
+/** Muda quando as tabelas das listas mudam: a cópia antiga é lida de novo. */
+const LOOKUPS_VERSION = 2;
+
 export interface RegistrationLookups {
+  version?: number;
   loadedAt: string | null;
   lists: Partial<Record<ListKind, LookupList>>;
 }
@@ -59,7 +68,7 @@ const TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_OPTIONS = 5000;
 
 /** Coluna da TGFPRO de cada lista (para achar a tabela no dicionário). */
-export const LIST_COLUMN: Record<ListKind, string> = {
+export const LIST_COLUMN: Partial<Record<ListKind, string>> = {
   line: "AD_CODLINHA",
   packageType: "AD_CODTIPOEMB",
   unit: "CODVOL",
@@ -68,12 +77,35 @@ export const LIST_COLUMN: Record<ListKind, string> = {
   country: "CODPAIS",
 };
 
-/** Tabelas padrão do Sankhya (as AD_ são achadas no dicionário). */
+/**
+ * A tabela de cada lista, confirmada pelo técnico do Sankhya (28/11/2026,
+ * aba "Consultas" da devolutiva). O administrador ainda pode trocar.
+ */
 const KNOWN: Partial<Record<ListKind, LookupSource>> = {
   unit: { table: "TGFVOL", code: "CODVOL", name: "DESCRVOL" },
+  // Marca nativa. Enquanto a TGFMAR não é carregada, valem os nomes das
+  // marcas Wellmix (`BRAND_FALLBACK`): só o nome vai ao Sankhya.
   brand: { table: "TGFMAR", code: "CODIGO", name: "DESCRICAO" },
+  brandWellmix: { table: "AD_MARCASWELL", code: "CODIGO", name: "DESCRICAO" },
   country: { table: "TSIPAI", code: "CODPAIS", name: "DESCRICAO" },
+  line: { table: "AD_LINHA", code: "CODLINHA", name: "LINHA" },
+  packageType: {
+    table: "AD_TIPOSEMBALAGEM",
+    code: "CODIGO",
+    name: "DESCRICAO",
+  },
+  port: { table: "AD_PORTO", code: "ID", name: "PORTO" },
+  composition: { table: "AD_COMPOSICOES", code: "CODIGO", name: "DESCRICAO" },
+  color: { table: "AD_CORES", code: "CODIGO", name: "DESCRICAO" },
+  pantone: { table: "AD_PANTONES", code: "CODIGO", name: "DESCRICAO" },
+  seasonality: {
+    table: "AD_SAZONALIDADE",
+    code: "CODIGO",
+    name: "SAZONALIDADE",
+  },
 };
+
+const BRAND_FALLBACK: ListKind = "brandWellmix";
 
 /** "TABELA.CODIGO.NOME" → a fonte (nomes só com letras, números e "_"). */
 export function parseSource(
@@ -184,7 +216,9 @@ export async function registrationLookups(
 ): Promise<RegistrationLookups> {
   const cached = await readLookups();
   const fresh =
-    cached.loadedAt && Date.now() - Date.parse(cached.loadedAt) < TTL_MS;
+    cached.version === LOOKUPS_VERSION &&
+    cached.loadedAt &&
+    Date.now() - Date.parse(cached.loadedAt) < TTL_MS;
   if (fresh && !options.refresh) return cached;
   const { getSankhyaConfigStatus } = await settings();
   if (!(await getSankhyaConfigStatus()).config) return cached;
@@ -195,7 +229,8 @@ export async function registrationLookups(
     let source: LookupSource | null =
       parseSource(overrides[kind]) ?? KNOWN[kind] ?? null;
     try {
-      source ??= await discover(LIST_COLUMN[kind]);
+      const column = LIST_COLUMN[kind];
+      source ??= column ? await discover(column) : null;
       if (!source) {
         lists[kind] = {
           source: null,
@@ -213,7 +248,15 @@ export async function registrationLookups(
       };
     }
   }
+  // Marca: a tabela nativa ainda vazia usa os nomes das marcas Wellmix.
+  if (!lists.brand?.options.length && lists[BRAND_FALLBACK]?.options.length)
+    lists.brand = {
+      source: lists.brand?.source ?? null,
+      options: lists[BRAND_FALLBACK]!.options,
+      error: lists.brand?.error ?? "empty_fallback",
+    };
   const out: RegistrationLookups = {
+    version: LOOKUPS_VERSION,
     loadedAt: new Date().toISOString(),
     lists,
   };

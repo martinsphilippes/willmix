@@ -602,6 +602,34 @@ export async function datasetSave(
   return { columns: fields, rows: result };
 }
 
+/** DatasetSP.removeRecord: apaga um registro pela chave. */
+export async function datasetRemove(
+  input: { entity: string; pk: Record<string, string | number> },
+  options: SankhyaClientOptions = {},
+): Promise<void> {
+  const keys = Object.keys(input.pk);
+  if (!ENTITY_NAME.test(input.entity) || !keys.length)
+    throw new SankhyaError(
+      "sankhya_service",
+      `entidade inválida: ${input.entity}`,
+    );
+  if (keys.some((k) => !PATH_NAME.test(k)))
+    throw new SankhyaError("sankhya_service", "campos inválidos");
+  await callService(
+    "DatasetSP.removeRecord",
+    {
+      entityName: input.entity,
+      standAlone: false,
+      pks: [
+        Object.fromEntries(
+          Object.entries(input.pk).map(([k, v]) => [k, String(v)]),
+        ),
+      ],
+    },
+    options,
+  );
+}
+
 /** Valor no formato do CACSP: { "$": "valor" }. */
 const wrap = (fields: Record<string, string | number | null | undefined>) =>
   Object.fromEntries(

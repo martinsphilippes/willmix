@@ -5,14 +5,14 @@ import {
   ncmFiscalFrom,
   ncmFiscalNote,
   ncmFiscalQuery,
-  wellmixSku,
 } from "@/lib/ncm-fiscal";
 
 /*
  * Campos fiscais pelo NCM (dono, 27/11/2026; docs/PRODUCT_REGISTRATION.md,
  * seção "Campos fiscais pelo NCM"): por coluna, o valor da maioria dos
  * produtos do Sankhya com o mesmo NCM (empate: o mais recente), os ativos
- * primeiro. E o SKU da Wellmix: "WX" + CODPROD.
+ * primeiro. Técnico do Sankhya (28/11/2026): os 10 mais recentes de revenda
+ * com Marca Wellmix.
  */
 describe("campos fiscais pelo NCM", () => {
   it("o NCM só com os 8 dígitos", () => {
@@ -25,15 +25,21 @@ describe("campos fiscais pelo NCM", () => {
   it("a consulta só leva o NCM limpo e as colunas da lista", () => {
     const sql = ncmFiscalQuery("7009.92.00", ["CSTIPIENT", "DROP TABLE X"]);
     expect(sql).toBe(
-      "SELECT TOP 300 CODPROD, ATIVO, CSTIPIENT FROM TGFPRO WHERE NCM IN ('70099200', '7009.92.00') ORDER BY CODPROD DESC",
+      "SELECT TOP 300 CODPROD, ATIVO, USOPROD, AD_CODMARCAWELL, CSTIPIENT FROM TGFPRO WHERE NCM IN ('70099200', '7009.92.00') ORDER BY CODPROD DESC",
     );
     expect(() => ncmFiscalQuery("7009'; --")).toThrow();
     expect(() => ncmFiscalQuery("70099200", ["XPTO"])).toThrow();
-    // Origem, "Usado como" e a exceção da TIPI dependem do item, não do NCM.
+    // Os que o técnico mandou não enviar ficam de fora.
     expect(NCM_FISCAL_COLUMNS).toContain("CSTIPIENT");
-    expect(NCM_FISCAL_COLUMNS).not.toContain("ORIGPROD");
-    expect(NCM_FISCAL_COLUMNS).not.toContain("USOPROD");
-    expect(NCM_FISCAL_COLUMNS).not.toContain("CODEXNCM");
+    expect(NCM_FISCAL_COLUMNS).toContain("TEMIPICOMPRA");
+    for (const never of [
+      "CODENQIPIENT",
+      "GRUPOICMS",
+      "NATEFDCONTM410M810",
+      "PERCCMTNAC",
+      "CODEXNCM",
+    ])
+      expect(NCM_FISCAL_COLUMNS).not.toContain(never);
   });
 
   it("por coluna, a maioria; empate, o mais recente; vazio não conta", () => {
@@ -68,6 +74,44 @@ describe("campos fiscais pelo NCM", () => {
     });
   });
 
+  it("valem os 10 mais recentes de revenda com Marca Wellmix (técnico, 28/11/2026)", () => {
+    const resale = (codprod: number, cst: number) => ({
+      CODPROD: codprod,
+      ATIVO: "S",
+      USOPROD: "R",
+      AD_CODMARCAWELL: 6,
+      CSTIPIENT: cst,
+    });
+    const fiscal = ncmFiscalFrom(
+      "70099200",
+      [
+        // 12 de revenda: só os 10 mais recentes (CODPROD 3 a 12) contam.
+        ...Array.from({ length: 12 }, (_, i) => resale(i + 1, i < 2 ? 3 : 0)),
+        // Consumo e sem Marca Wellmix: fora, mesmo mais recentes.
+        {
+          CODPROD: 90,
+          ATIVO: "S",
+          USOPROD: "C",
+          AD_CODMARCAWELL: 6,
+          CSTIPIENT: 49,
+        },
+        {
+          CODPROD: 91,
+          ATIVO: "S",
+          USOPROD: "R",
+          AD_CODMARCAWELL: null,
+          CSTIPIENT: 49,
+        },
+      ],
+      ["CSTIPIENT"],
+    );
+    expect(fiscal).toMatchObject({
+      products: 10,
+      values: { CSTIPIENT: "0" },
+      counts: { CSTIPIENT: 10 },
+    });
+  });
+
   it("sem ativo, valem os inativos; sem nenhum, nada vai", () => {
     const inactive = ncmFiscalFrom("70099200", [
       { CODPROD: 5, ATIVO: "N", CSTIPIENT: 3 },
@@ -86,10 +130,5 @@ describe("campos fiscais pelo NCM", () => {
       "fiscal do NCM 70099200 (1 produto(s), só inativos): CSTIPIENT=3",
     );
     expect(ncmFiscalNote(null, null)).toContain("sem NCM");
-  });
-
-  it("o SKU da Wellmix é WX + CODPROD", () => {
-    expect(wellmixSku(25253)).toBe("WX25253");
-    expect(wellmixSku(" 31001 ")).toBe("WX31001");
   });
 });

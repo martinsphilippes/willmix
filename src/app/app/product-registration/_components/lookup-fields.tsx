@@ -63,6 +63,145 @@ export function LookupField({
 }
 
 /**
+ * Parceiro do Sankhya (Supplier e fábrica; técnico, 28/11/2026): busca no
+ * servidor entre os parceiros com código no Sankhya; o valor é o CODPARC.
+ */
+export function PartnerField({
+  fieldId,
+  initial,
+  labels,
+  ariaLabel,
+}: {
+  fieldId: string;
+  initial: LookupChoice | null;
+  labels: SearchPickerLabels;
+  ariaLabel: string;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  return (
+    <div data-registration-partner={fieldId}>
+      <SearchPicker
+        endpoint="/api/product-registration/partners"
+        summary
+        marker="registration-lookup"
+        kind={fieldId}
+        name={`f.${fieldId}`}
+        initial={
+          initial
+            ? { id: initial.code, name: initial.name, code: initial.code }
+            : null
+        }
+        ariaLabel={ariaLabel}
+        labels={labels}
+        onChoose={(o) => setName(o?.name ?? "")}
+      />
+      <input type="hidden" name={`f.${fieldId}:name`} value={name} />
+    </div>
+  );
+}
+
+export interface MultiLabels {
+  picker: SearchPickerLabels;
+  /** "Tirar {name}". */
+  remove: string;
+  /** "Fora da lista do Sankhya: {name}. Escolha na lista." */
+  unmatched: string;
+}
+
+/**
+ * Vários itens de uma lista do Sankhya (composição, cores, Pantone e
+ * sazonalidade; técnico, 28/11/2026): cada escolhido vira uma etiqueta e
+ * vai para a sub-aba do produto. Os códigos vão em `f.<campo>` separados por
+ * vírgula e os nomes em `f.<campo>:name`.
+ */
+export function MultiField({
+  fieldId,
+  options,
+  initial,
+  pending,
+  labels,
+  ariaLabel,
+}: {
+  fieldId: string;
+  options: readonly LookupChoice[];
+  initial: readonly LookupChoice[];
+  /** Nome que veio do processo e não está na lista (só aviso). */
+  pending: string | null;
+  labels: MultiLabels;
+  ariaLabel: string;
+}) {
+  const [chosen, setChosen] = useState<LookupChoice[]>([...initial]);
+  const [round, setRound] = useState(0);
+  const taken = new Set(chosen.map((c) => c.code));
+  const searchOptions: SearchOption[] = options
+    .filter((o) => !taken.has(o.code))
+    .map((o) => ({ id: o.code, name: o.name, code: o.code }));
+  const names = chosen.map((c) => c.name).join(" | ");
+  return (
+    <div className="space-y-1.5" data-registration-multi={fieldId}>
+      {chosen.length ? (
+        <ul className="flex flex-wrap gap-1">
+          {chosen.map((c) => (
+            <li
+              key={c.code}
+              className="inline-flex items-center gap-1 rounded-full bg-zinc-100 py-0.5 pl-2 pr-1 text-xs text-zinc-800"
+              data-registration-multi-item={c.code}
+            >
+              <span>
+                {c.code} - {c.name}
+              </span>
+              <button
+                type="button"
+                className="rounded-full px-1 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900"
+                aria-label={labels.remove.replace("{name}", c.name)}
+                onClick={() =>
+                  setChosen((list) => list.filter((x) => x.code !== c.code))
+                }
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {/* A chave nova limpa o campo de busca depois de cada escolha. */}
+      <SearchPicker
+        key={round}
+        options={searchOptions}
+        marker="registration-lookup"
+        kind={fieldId}
+        ariaLabel={ariaLabel}
+        labels={labels.picker}
+        onChoose={(o) => {
+          if (!o) return;
+          setChosen((list) =>
+            list.some((x) => x.code === o.id)
+              ? list
+              : [...list, { code: o.id, name: o.name }],
+          );
+          setRound((n) => n + 1);
+        }}
+      />
+      {pending && !chosen.length ? (
+        <p className="text-xs text-amber-700" data-registration-multi-pending>
+          {labels.unmatched.replace("{name}", pending)}
+        </p>
+      ) : null}
+      <input
+        type="hidden"
+        name={`f.${fieldId}`}
+        value={chosen.map((c) => c.code).join(",")}
+      />
+      <input
+        type="hidden"
+        name={`f.${fieldId}:name`}
+        value={chosen.length ? names : (pending ?? "")}
+      />
+    </div>
+  );
+}
+
+/**
  * Um Grupo da lista, com os níveis acima dele, em tupla para a página não
  * pesar: [valor, código, nome, sub grupo, nome, coleção, nome, categoria,
  * nome]. Níveis que faltam ficam vazios.

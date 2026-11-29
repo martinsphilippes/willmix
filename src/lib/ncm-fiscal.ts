@@ -11,33 +11,34 @@
  */
 
 /**
- * As colunas da TGFPRO que dependem do NCM: IPI (situação tributária na
- * entrada e na saída, se tem IPI, a alíquota e o enquadramento legal),
- * ICMS (grupo, substituição tributária e CEST), PIS/COFINS (grupo e natureza
- * da receita) e a carga tributária média por NCM (IBPT). Ficam de fora as que
- * dependem do item e não do NCM: origem, "Usado como" e a exceção da TIPI.
+ * As colunas da TGFPRO que vão pelo padrão do NCM (técnico do Sankhya,
+ * 28/11/2026): origem, ICMS, IPI (se tem, situação tributária na entrada e
+ * na saída e o código), substituição tributária e CEST, grupo de PIS e de
+ * COFINS e as casas decimais. Não vão (vazias nos produtos recentes): o
+ * enquadramento legal do IPI, os grupos de ICMS, a natureza do PIS/COFINS e
+ * as cargas médias.
  */
 export const NCM_FISCAL_COLUMNS = [
-  "CSTIPIENT",
-  "CSTIPISAI",
+  "ORIGPROD",
+  "TEMICMS",
   "TEMIPICOMPRA",
   "TEMIPIVENDA",
+  "CSTIPIENT",
+  "CSTIPISAI",
   "CODIPI",
-  "CODENQIPIENT",
-  "CODENQIPISAI",
-  "GRUPOICMS",
-  "GRUPOICMS2",
   "CLASSUBTRIB",
   "CODESPECST",
   "GRUPOPIS",
   "GRUPOCOFINS",
-  "NATEFDCONTM410M810",
-  "PERCCMTNAC",
-  "PERCCMTIMP",
-  "PERCCMTEST",
-  "PERCCMTMUN",
-  "PERCCMTFED",
+  "DECVLR",
+  "DECQTD",
 ] as const;
+
+/**
+ * Padrão do técnico do Sankhya (28/11/2026): os produtos de revenda da
+ * Wellmix mais recentes do NCM (ativos, USOPROD = R e com Marca Wellmix).
+ */
+export const NCM_FISCAL_RECENT = 10;
 
 /** Quantos produtos do NCM são lidos (os mais recentes). */
 export const NCM_FISCAL_SAMPLE = 300;
@@ -67,7 +68,7 @@ export function ncmFiscalQuery(
   const cols = columns.filter((c) => allowed.has(c));
   if (!cols.length) throw new Error("nenhuma coluna fiscal");
   return [
-    `SELECT TOP ${NCM_FISCAL_SAMPLE} CODPROD, ATIVO, ${cols.join(", ")}`,
+    `SELECT TOP ${NCM_FISCAL_SAMPLE} CODPROD, ATIVO, USOPROD, AD_CODMARCAWELL, ${cols.join(", ")}`,
     `FROM TGFPRO WHERE NCM IN ('${digits}', '${dotted(digits)}')`,
     "ORDER BY CODPROD DESC",
   ].join(" ");
@@ -112,10 +113,20 @@ export function ncmFiscalFrom(
   const upper = rows.map((r) =>
     Object.fromEntries(Object.entries(r).map(([k, v]) => [k.toUpperCase(), v])),
   );
+  const recent = (list: typeof upper) =>
+    list.slice().sort((a, b) => codeOf(b) - codeOf(a));
   const active = upper.filter((r) => valueText(r.ATIVO) === "S");
-  const pool = (active.length ? active : upper)
-    .slice()
-    .sort((a, b) => codeOf(b) - codeOf(a));
+  // Primeiro os de revenda da Wellmix (os 10 mais recentes); sem nenhum,
+  // todos os ativos; sem ativo, todos.
+  const resale = recent(
+    active.filter(
+      (r) =>
+        valueText(r.USOPROD) === "R" && valueText(r.AD_CODMARCAWELL) !== null,
+    ),
+  ).slice(0, NCM_FISCAL_RECENT);
+  const pool = resale.length
+    ? resale
+    : recent(active.length ? active : upper);
   const values: Record<string, string> = {};
   const counts: Record<string, number> = {};
   for (const column of columns) {
@@ -162,7 +173,3 @@ export function ncmFiscalNote(fiscal: NcmFiscal | null, ncm: string | null) {
     .map(([k, v]) => `${k}=${v}`)
     .join(", ")}`;
 }
-
-/** O SKU da Wellmix no REFFORN: "WX" + CODPROD (dono, 27/11/2026). */
-export const wellmixSku = (codprod: string | number) =>
-  `WX${String(codprod).trim()}`;

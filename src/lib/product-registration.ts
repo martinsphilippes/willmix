@@ -57,9 +57,21 @@ export type RegistrationFieldType =
    * 27/11/2026): grupo, linha, tipo de embalagem, unidades, marcas e país.
    * Sem a lista (Sankhya fora do ar ou não configurado), vira um "code".
    */
-  | "lookup";
+  | "lookup"
+  /**
+   * Vários códigos de uma lista do Sankhya (técnico, 28/11/2026):
+   * composição, cores solicitadas, Pantone e sazonalidade. Os códigos ficam
+   * separados por vírgula e vão para a sub-aba do produto (`subEntity`),
+   * uma linha por código, depois da inclusão.
+   */
+  | "multi"
+  /**
+   * Parceiro do Sankhya (CODPARC), achado pela busca nos parceiros do
+   * portal que têm código do Sankhya: o Supplier e a fábrica.
+   */
+  | "partner";
 
-/** Listas do Sankhya que os campos "lookup" usam. */
+/** Listas do Sankhya que os campos "lookup" e "multi" usam. */
 export const LOOKUP_KINDS = [
   "group",
   "line",
@@ -68,6 +80,11 @@ export const LOOKUP_KINDS = [
   "brand",
   "brandWellmix",
   "country",
+  "port",
+  "composition",
+  "color",
+  "pantone",
+  "seasonality",
 ] as const;
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
@@ -94,10 +111,19 @@ export interface RegistrationField {
   max?: number;
   /** Lista do Sankhya do campo "lookup". */
   lookup?: LookupKind;
-  /** Coluna que recebe o nome escolhido (a marca vai em CODMARCA e MARCA). */
+  /** Coluna que recebe o nome escolhido, além do código. */
   nameColumn?: string;
-  /** Só no portal: nunca vai ao Sankhya (ex.: nome da Factory). */
+  /** Vai o nome escolhido na lista, não o código (a marca, em MARCA). */
+  sendName?: boolean;
+  /** Só no portal: nunca vai ao Sankhya. */
   portalOnly?: boolean;
+  /** Sub-aba do produto (entidade) que recebe os códigos do campo "multi". */
+  subEntity?: string;
+  /**
+   * Vai ao Sankhya fora da TGFPRO (volume alternativo); o texto diz onde
+   * ("" = não vai: o Sankhya calcula).
+   */
+  target?: string;
   /**
    * Gerado na inclusão no Sankhya (o SKU = REFFORN, "WX" + CODPROD; dono,
    * 27/11/2026): só mostrado, nunca digitado, pré-preenchido, copiado do
@@ -108,7 +134,29 @@ export interface RegistrationField {
 
 /** Tipo que tem o nome ao lado do código. */
 export const hasName = (field: Pick<RegistrationField, "type">) =>
-  field.type === "code" || field.type === "lookup";
+  field.type === "code" ||
+  field.type === "lookup" ||
+  field.type === "multi" ||
+  field.type === "partner";
+
+/** Fora da TGFPRO: sub-aba, volume alternativo ou só no portal. */
+export const outsideProduct = (field: RegistrationField) =>
+  !!field.portalOnly || field.type === "multi" || field.target !== undefined;
+
+/** Os códigos de um campo "multi" (só números, sem repetir). */
+export function multiCodes(raw: string | undefined): string[] {
+  return [
+    ...new Set(
+      (raw ?? "")
+        .split(",")
+        .map((x) => x.trim())
+        .filter((x) => /^\d{1,9}$/.test(x)),
+    ),
+  ];
+}
+
+/** Separador dos nomes de um campo "multi" (só para mostrar). */
+export const MULTI_NAME_SEPARATOR = " | ";
 
 const f = (
   id: string,
@@ -138,21 +186,28 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "identity",
     "text",
     ["Descrição", "Descrição do Produto", "DESCRIÇÃO PORTUGUÊS"],
-    { column: "DESCRPROD", required: "portal", max: 160 },
+    { column: "DESCRPROD", required: "portal", max: 100 },
   ),
   f("descrEn", "identity", "text", ["Descrição Inglês", "DESCRIÇÃO INGLÊS"], {
-    max: 250,
+    column: "AD_DESCRPRODINGLES",
+    max: 100,
   }),
-  f("descrSale", "identity", "text", ["Descrição Venda", "DESCRIÇÃO VENDA"], {
-    max: 250,
-  }),
-  // Marca: o código (CODMARCA, a lupa da tela do Sankhya) e o nome (MARCA).
+  // Descrição complementar: o campo "Características" (COMPLDESC é do
+  // Sankhya, que grava nele o código Wellmix).
+  f(
+    "descrSale",
+    "identity",
+    "longtext",
+    ["Características", "Descrição Venda", "DESCRIÇÃO VENDA"],
+    { column: "CARACTERISTICAS", max: 2000 },
+  ),
+  // Marca nativa: vai só o nome, em MARCA; o Sankhya liga o CODMARCA.
   f("brand", "identity", "lookup", ["Marca", "NOME DA MARCA"], {
-    column: "CODMARCA",
-    nameColumn: "MARCA",
+    column: "MARCA",
+    sendName: true,
     lookup: "brand",
     required: "sankhya",
-    max: 12,
+    max: 60,
   }),
   f("brandWellmix", "identity", "lookup", ["Marca Wellmix"], {
     column: "AD_CODMARCAWELL",
@@ -164,17 +219,21 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "identity",
     "text",
     ["Gerente de Produto", "GERENTE DE PRODUTO"],
-    { max: 120 },
+    { column: "AD_GP_RESPONSAVEL", max: 120 },
   ),
   f(
     "seasonality",
     "identity",
-    "text",
+    "multi",
     ["Sazonalidade", "SAZONALIDADE (PREENCHER: NATAL,CRIANÇAS)"],
-    { max: 120 },
+    { lookup: "seasonality", subEntity: "AD_SAZONALIDADEPROD" },
   ),
-  yes("hotsell", "identity", ["Hotsell", "HOTSELL (S/N)"]),
-  yes("combat", "identity", ["Combate", "COMBATE (S/N)"]),
+  yes("hotsell", "identity", ["Hotsell", "HOTSELL (S/N)"], "N", {
+    column: "AD_HOTSELL",
+  }),
+  yes("combat", "identity", ["Combate", "COMBATE (S/N)"], "N", {
+    column: "AD_COMBATE",
+  }),
   // Grupo e linha (dono, 27/11/2026): só o Grupo e o Cód. Linha, escolhidos
   // nas listas do Sankhya; Sub grupo, Coleção e Categoria vêm do Grupo.
   f("group", "group", "lookup", ["Grupo", "CÓDIGO DO GRUPO"], {
@@ -190,23 +249,13 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Cód.Linha", "Cód. Linha", "Código da Linha", "Linha", "NOME DA LINHA"],
     { column: "AD_CODLINHA", lookup: "line", max: 12 },
   ),
-  // Supplier e Factory (dono, 27/11/2026): as duas entidades do book. O
-  // Supplier é o que vai ao Sankhya (Parceiro fornecedor preferencial); a
-  // Factory fica no portal, com o nº da loja e os dados dela.
-  f(
-    "supplierName",
-    "supplier",
-    "text",
-    ["Supplier", "Fornecedor", "FORNECEDOR"],
-    {
-      max: 160,
-      portalOnly: true,
-    },
-  ),
+  // Supplier e Factory (técnico do Sankhya, 28/11/2026): os dois vão pelo
+  // código do parceiro (CODPARC): o Supplier em CODPARCFORN e a fábrica em
+  // CODFAB (Cód. Fabricante). O código do item na fábrica, em AD_FACTORYCODE.
   f(
     "supplierCode",
     "supplier",
-    "code",
+    "partner",
     [
       "Parceiro Fornecedor preferencial",
       "Parceiro Fornecedor",
@@ -214,33 +263,19 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ],
     { column: "CODPARCFORN", max: 12 },
   ),
-  f("factoryName", "supplier", "text", ["Factory", "Fábrica"], {
-    max: 160,
-    portalOnly: true,
+  f("factory", "supplier", "partner", ["Cód. Fabricante", "Fábrica"], {
+    column: "CODFAB",
+    max: 12,
   }),
-  f(
-    "factoryStore",
-    "supplier",
-    "text",
-    ["Código Fabricante", "CÓDIGO FABRICANTE"],
-    { max: 60 },
-  ),
-  f(
-    "supplierContact",
-    "supplier",
-    "text",
-    ["Fornec.Adress Phone", "Fornec. Adress/Phone", "FORNEC. ADRESS/PHONE"],
-    { column: "AD_DADOSFABRICANTE", max: 250 },
-  ),
   f(
     "factoryCode",
     "supplier",
     "text",
-    ["Factory Code", "CÓDIGO FABRICA (PRODUTO)", "Código Fábrica"],
-    { column: "AD_FACTORYCODE", max: 60 },
+    ["Factory Code", "CÓDIGO FABRICA (PRODUTO)", "CÓDIGO FABRICANTE"],
+    { column: "AD_FACTORYCODE", max: 100 },
   ),
-  // O REFFORN da Wellmix é o SKU (código WX), não o código do fornecedor
-  // nem o da fábrica: nasce na inclusão, "WX" + CODPROD (dono, 27/11/2026).
+  // O REFFORN é o código Wellmix: vai "0" na inclusão e o Sankhya troca
+  // pelo código (inicial do grupo + número; técnico, 28/11/2026). Só leitura.
   f("supplierRef", "supplier", "text", ["Referência do Fornecedor"], {
     column: "REFFORN",
     generated: true,
@@ -254,18 +289,17 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   f(
     "port",
     "supplier",
-    "code",
+    "lookup",
     ["Porto de embarque", "Porto Preferencial", "PORTO DE EMBARQUE"],
-    { column: "AD_IDPORTO", max: 12 },
+    { column: "AD_IDPORTO", lookup: "port", max: 12 },
   ),
   f(
     "leadTime",
     "supplier",
     "int",
     ["Lead time de compra", "LEAD TIME DE COMPRA (EX: 90)", "Lead Time"],
-    { unit: "days" },
+    { column: "LEADTIME", unit: "days" },
   ),
-  f("company", "supplier", "int", ["Empresa", "EMPRESA"]),
   // Unidades e situação.
   f("unit", "status", "lookup", ["Unidade padrão", "Unidade"], {
     column: "CODVOL",
@@ -284,14 +318,18 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     column: "AD_DESCONTINUADO",
   }),
   f("discontinuedReason", "status", "text", ["Motivo Descontinuado"], {
-    max: 250,
+    column: "AD_MOTIVODESCONTINUADO",
+    max: 100,
   }),
-  f("discontinuedAt", "status", "date", ["Data Descontinuado"]),
+  f("discontinuedAt", "status", "date", ["Data Descontinuado"], {
+    column: "AD_DHDESCONTINUADO",
+  }),
   yes(
     "requestsPurchase",
     "status",
     ["Solicita compra?", "Solicita compra"],
     "S",
+    { column: "SOLCOMPRA" },
   ),
   yes(
     "canTrade",
@@ -301,114 +339,183 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
       "Permite comprar/vender este produto",
     ],
     "S",
+    { column: "PERMCOMPPROD" },
   ),
-  yes("catalog", "status", ["Catálogo Produto", "Catálogo"], "S"),
-  yes("usesMfgDate", "status", ["Utiliza data de Fabricação"]),
-  yes("usesExpiry", "status", ["Utiliza data de Validade"]),
-  yes("mapa", "status", ["Obrigatório MAPA"]),
-  yes("dumping", "status", ["Dumping"]),
+  yes("catalog", "status", ["Catálogo Produto", "Catálogo"], "S", {
+    column: "AD_CATALOGO",
+  }),
+  yes("usesMfgDate", "status", ["Utiliza data de Fabricação"], "N", {
+    column: "USALOTEDTFAB",
+  }),
+  yes("usesExpiry", "status", ["Utiliza data de Validade"], "N", {
+    column: "USALOTEDTVAL",
+  }),
+  yes("mapa", "status", ["Obrigatório MAPA"], "N", { column: "AD_MAPA" }),
+  yes("dumping", "status", ["Dumping"], "N", { column: "AD_DUMPING" }),
   // Certificações.
-  yes("anatel", "certs", ["Obrig. Certif. ANATEL", "ANATEL (S/N)"]),
-  yes("inmetro", "certs", ["Obrig. Certif. INMETRO", "INMETRO (S/N)"]),
-  yes("anvisa", "certs", ["Obrig. Certif. ANVISA", "ANVISA (S/N)"]),
+  yes("anatel", "certs", ["Obrig. Certific. ANATEL", "ANATEL (S/N)"], "N", {
+    column: "AD_OBRIGACERT",
+  }),
+  yes("inmetro", "certs", ["Obrig. Certific. INMETRO", "INMETRO (S/N)"], "N", {
+    column: "AD_OBRIGACERTINM",
+  }),
+  yes("anvisa", "certs", ["Obrig. Certific. ANVISA", "ANVISA (S/N)"], "N", {
+    column: "AD_OBRIGACERTANV",
+  }),
   // Características do produto.
-  yes("sound", "features", ["Produto tem SOM", "PRODUTO TEM SOM (S/N)"]),
-  yes("light", "features", ["Produto tem LUZ", "PRODUTO TEM LUZ (S/N)"]),
-  yes("movement", "features", [
-    "Produto tem MOVIMENTO",
-    "PRODUTO TEM MOVIMENTO (S/N)",
-  ]),
-  yes("freeWheel", "features", ["Roda livre", "RODA LIVRE (S/N)"]),
-  yes("friction", "features", ["A fricção", "A FRICÇÃO (S/N)", "Fricção"]),
-  yes("windUp", "features", ["A corda", "A CORDA (S/N)"]),
-  yes("bumpAndGo", "features", ["Bate e volta", "BATE E VOLTA (S/N)"]),
-  yes("remote", "features", [
-    "Com controle remoto",
-    "COM CONTROLE REMOTO (S/N)",
-  ]),
-  f("ageRange", "features", "int", ["Faixa Etária", "FAIXA ETÁRIA (NÚMERO)"]),
-  f("composition", "features", "text", ["Composição", "COMPOSIÇÃO"], {
-    max: 250,
+  yes("sound", "features", ["Produto tem SOM", "PRODUTO TEM SOM (S/N)"], "N", {
+    column: "AD_SOM",
+  }),
+  yes("light", "features", ["Produto tem LUZ", "PRODUTO TEM LUZ (S/N)"], "N", {
+    column: "AD_LUZ",
+  }),
+  yes(
+    "movement",
+    "features",
+    ["Produto tem MOVIMENTO", "PRODUTO TEM MOVIMENTO (S/N)"],
+    "N",
+    { column: "AD_MOVIMENTO" },
+  ),
+  yes("freeWheel", "features", ["Roda livre", "RODA LIVRE (S/N)"], "N", {
+    column: "AD_RODALIVRE",
+  }),
+  yes("friction", "features", ["A fricção", "A FRICÇÃO (S/N)"], "N", {
+    column: "AD_FRICCAO",
+  }),
+  yes("windUp", "features", ["A corda", "A CORDA (S/N)"], "N", {
+    column: "AD_A_CORDA",
+  }),
+  yes("bumpAndGo", "features", ["Bate e volta", "BATE E VOLTA (S/N)"], "N", {
+    column: "AD_BATEVOLTA",
+  }),
+  yes(
+    "remote",
+    "features",
+    ["Controle Remoto", "COM CONTROLE REMOTO (S/N)"],
+    "N",
+    { column: "AD_C_REMOTO" },
+  ),
+  f("ageRange", "features", "int", ["Faixa Etária", "FAIXA ETÁRIA (NÚMERO)"], {
+    column: "AD_FAIXAETARIA",
+  }),
+  // Composição, cores solicitadas e Pantone: listas do Sankhya, vários por
+  // produto, gravados nas sub-abas do produto depois da inclusão (técnico,
+  // 28/11/2026). O Sankhya monta sozinho os textos AD_COMPOSICAOT,
+  // AD_CORESDISP e AD_PANTONE.
+  f("composition", "features", "multi", ["Composição", "COMPOSIÇÃO"], {
+    lookup: "composition",
+    subEntity: "AD_COMPOSICAOPROD",
   }),
   f(
     "requestedColor",
     "features",
-    "text",
-    ["Cor solicitada", "COR SOLICITADA (TEXTO)"],
-    { max: 120 },
+    "multi",
+    ["Cores solicitadas", "COR SOLICITADA (TEXTO)"],
+    { lookup: "color", subEntity: "AD_CORPROD" },
   ),
-  f("colors", "features", "text", ["Cores Disponíveis", "Cores"], {
-    max: 250,
+  f("pantone", "features", "multi", ["Pantone", "PANTONE"], {
+    lookup: "pantone",
+    subEntity: "AD_PANTONEPROD",
   }),
-  f("pantone", "features", "text", ["Pantone", "PANTONE"], { max: 120 }),
-  f("assortmentQty", "features", "int", ["Sortimento", "QTD SORTIMENTO"]),
-  yes("assortmentColor", "features", [
-    "Sortimento Cor",
-    "SORTIMENTO COR (S/N)",
-  ]),
-  yes("assortmentModel", "features", [
-    "Sortimento Modelo",
-    "SORTIMENTO MODELO (S/N)",
-  ]),
+  f("assortmentQty", "features", "int", ["Sortimento", "QTD SORTIMENTO"], {
+    column: "AD_SORT",
+  }),
+  yes(
+    "assortmentColor",
+    "features",
+    ["Sortimento Cor", "SORTIMENTO COR (S/N)"],
+    "N",
+    { column: "AD_SORT_COR" },
+  ),
+  yes(
+    "assortmentModel",
+    "features",
+    ["Sortimento Modelo", "SORTIMENTO MODELO (S/N)"],
+    "N",
+    { column: "AD_SORT_MODELO" },
+  ),
+  // Texto com a unidade, como os produtos recentes ("450ML", "1,8L").
   f(
     "capacity",
     "features",
-    "number",
-    ["Capacidade Volumétrica", "Capacidade", "CAPACIDADE (ML/KG)"],
-    { unit: "ml" },
+    "text",
+    ["Capacidade Volumétrica", "CAPACIDADE (ML/KG)"],
+    { column: "AD_CAPACIDADEVOL", max: 60 },
   ),
-  yes("dishwasher", "features", ["Lava-louças", "LAVA-LOUÇAS (S/N)"]),
-  yes("oven", "features", ["Forno", "FORNO (S/N)"]),
-  yes("microwave", "features", [
-    "Microondas",
-    "Micro-ondas",
-    "MICROONDAS (S/N)",
-  ]),
-  // Alimentação: pilhas e baterias.
+  yes(
+    "dishwasher",
+    "features",
+    ["Vai a lava Louças", "LAVA-LOUÇAS (S/N)"],
+    "N",
+    { column: "AD_LAVALOUCAS" },
+  ),
+  yes("oven", "features", ["Vai ao forno", "FORNO (S/N)"], "N", {
+    column: "AD_FORNO",
+  }),
+  yes(
+    "microwave",
+    "features",
+    ["Vai ao Micro Ondas", "MICROONDAS (S/N)"],
+    "N",
+    { column: "AD_MICROONDAS" },
+  ),
+  // Alimentação: pilhas e baterias (listas do dicionário: vai o número).
   f(
     "powerType",
     "power",
     "text",
     ["Tipo Alimentação Produto", "TIPO ALIMENTAÇÃO PRODUTO"],
-    { max: 120 },
+    { column: "AD_TIPOALIMENTACAO", max: 120 },
   ),
   f(
     "batteryType",
     "power",
     "text",
     ["Tipo Pilha/Bateria Produto", "TIPO PILHA/ BATERIA PRODUTO"],
-    { max: 120 },
+    { column: "AD_TIPOPILHA", max: 120 },
   ),
-  f("batteryQty", "power", "int", [
-    "Qtd Pilha Bateria Produto",
-    "QTD PILHA BATERIA PRODUTO",
-  ]),
+  f(
+    "batteryQty",
+    "power",
+    "int",
+    ["Qtd Pilha Bateria Produto", "QTD PILHA BATERIA PRODUTO"],
+    { column: "AD_QTDEPILHA" },
+  ),
   f(
     "accessoryPowerType",
     "power",
     "text",
     ["Tipo Alimentação Acessório", "TIPO ALIMENTAÇÃO ACESSÓRIO"],
-    { max: 120 },
+    { column: "AD_TIPOALIMENTACAOACES", max: 120 },
   ),
   f(
     "accessoryBatteryType",
     "power",
     "text",
     ["Tipo Pilha/Bateria Acessório", "TIPO PILHA/ BATERIA ACESSÓRIO"],
-    { max: 120 },
+    { column: "AD_TIPOPILHAACES", max: 120 },
   ),
-  f("accessoryBatteryQty", "power", "int", [
-    "Qtd Pilha/Bateria Acessório",
-    "QTD PILHA/ BATERIA ACESSÓRIO",
-  ]),
+  f(
+    "accessoryBatteryQty",
+    "power",
+    "int",
+    ["Qtd Pilha/Bateria Acessório", "QTD PILHA/ BATERIA ACESSÓRIO"],
+    { column: "AD_QTDEBATERIA" },
+  ),
   // Embalagem.
-  f("packageStatus", "packing", "text", ["Situação Embalagem"], { max: 120 }),
-  f("packageLayout", "packing", "text", ["Layout da Embalagem"], { max: 250 }),
+  f("packageStatus", "packing", "text", ["Situação Embalagem"], {
+    column: "AD_SITUACAOEMB",
+    max: 120,
+  }),
+  f("packageLayout", "packing", "text", ["Layout da Embalagem"], {
+    column: "AD_LAYOUTEMB",
+    max: 100,
+  }),
   f(
     "packageType",
     "packing",
     "lookup",
-    ["Cód. Tipo Embalagem", "Tipo de Embalagem", "TIPO DE EMBALAGEM"],
+    ["Cód. Tipo Embalagem", "TIPO DE EMBALAGEM"],
     { column: "AD_CODTIPOEMB", lookup: "packageType", max: 12 },
   ),
   f(
@@ -416,54 +523,59 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "packing",
     "int",
     ["Qtde de Peças na Embalagem", "QUANTIDADE DE PEÇAS NA EMBALAGEM"],
-    { unit: "pcs" },
+    { column: "AD_QTDEPECASEMB", unit: "pcs" },
   ),
   f(
     "piecesPerDisplay",
     "packing",
     "int",
     ["Qtde de peças no Display", "QUANTIDADE DE PEÇAS NO DISPLAY"],
-    { unit: "pcs" },
+    { column: "AD_QTDEEMBDISP", unit: "pcs" },
   ),
+  // A embalagem individual vai em ALTURA/LARGURA/ESPESSURA; a peça sem
+  // embalagem, em AD_EMB* (técnico, 28/11/2026; antes ia trocado).
   f(
     "packHeight",
     "packing",
     "number",
-    ["Altura da Embalagem Individual", "ALTURA DA EMBALAGEM INDIVIDUAL (M)"],
-    { unit: "m" },
+    ["Altura", "ALTURA DA EMBALAGEM INDIVIDUAL (M)"],
+    { column: "ALTURA", unit: "m" },
   ),
   f(
     "packWidth",
     "packing",
     "number",
-    ["Largura da Embalagem Individual", "LARGURA DA EMBALAGEM INDIVIDUAL (M)"],
-    { unit: "m" },
+    ["Largura", "LARGURA DA EMBALAGEM INDIVIDUAL (M)"],
+    { column: "LARGURA", unit: "m" },
   ),
   f(
     "packDepth",
     "packing",
     "number",
-    [
-      "Profundidade da Embalagem Individual",
-      "PROFUNDIDADE  DA EMBALAGEM INDIVIDUAL (M)",
-    ],
-    { unit: "m" },
+    ["Espessura/Profundidade", "PROFUNDIDADE  DA EMBALAGEM INDIVIDUAL (M)"],
+    { column: "ESPESSURA", unit: "m" },
   ),
   // A peça: medidas e pesos.
-  f("height", "measures", "number", ["Altura", "ALTURA DA PEÇA (M)"], {
-    column: "ALTURA",
-    unit: "m",
-  }),
-  f("width", "measures", "number", ["Largura", "LARGURA DA PEÇA (M)"], {
-    column: "LARGURA",
-    unit: "m",
-  }),
+  f(
+    "height",
+    "measures",
+    "number",
+    ["Altura Produto sem Embalagem (m)", "ALTURA DA PEÇA (M)"],
+    { column: "AD_EMBALTURA", unit: "m" },
+  ),
+  f(
+    "width",
+    "measures",
+    "number",
+    ["Largura Produto sem Embalagem (m)", "LARGURA DA PEÇA (M)"],
+    { column: "AD_EMBLARGURA", unit: "m" },
+  ),
   f(
     "depth",
     "measures",
     "number",
-    ["Espessura", "Profundidade", "PROFUNDIDADE DA PEÇA (M)"],
-    { column: "ESPESSURA", unit: "m" },
+    ["Profundidade Produto sem Embalagem (m)", "PROFUNDIDADE DA PEÇA (M)"],
+    { column: "AD_EMBESPESSURA", unit: "m" },
   ),
   f("netWeight", "measures", "number", ["Peso Líquido", "PESO LÍQUIDO (KG)"], {
     column: "PESOLIQ",
@@ -471,88 +583,92 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   }),
   f("grossWeight", "measures", "number", ["Peso Bruto", "PESO BRUTO (KG)"], {
     column: "PESOBRUTO",
+    required: "sankhya",
     unit: "kg",
   }),
-  // Caixa master.
+  // Caixa master e inner: volumes alternativos do produto (TGFVOA; CX e
+  // IN), gravados depois da inclusão. O CBM o Sankhya calcula das medidas.
   f(
     "masterQty",
     "master",
     "int",
     ["Qtde de Peças na Caixa Master", "QUANTIDADE DE PEÇAS  - CAIXA MASTER"],
-    { unit: "pcs" },
+    { unit: "pcs", target: "TGFVOA.QUANTIDADE (CX)" },
   ),
   f(
     "masterHeight",
     "master",
     "number",
     ["Altura da Master", "ALTURA DA MASTER (M)"],
-    {
-      unit: "m",
-    },
+    { unit: "m", target: "TGFVOA.AD_ALTURA (CX)" },
   ),
   f(
     "masterWidth",
     "master",
     "number",
     ["Largura da Master", "LARGURA DA MASTER (M)"],
-    { unit: "m" },
+    { unit: "m", target: "TGFVOA.AD_LARGURA (CX)" },
   ),
   f(
     "masterDepth",
     "master",
     "number",
     ["Profundidade da Master", "PROFUNDIDADE DA MASTER (M)"],
-    { unit: "m" },
+    { unit: "m", target: "TGFVOA.AD_ESPESSURA (CX)" },
   ),
   f("masterCbm", "master", "number", ["CBM Master", "CBM MASTER (M³)"], {
     unit: "m3",
+    target: "",
   }),
-  // Caixa inner.
   f(
     "innerQty",
     "inner",
     "int",
     ["Qtde de Peças na Caixa Inner", "QUANTIDADE DE PEÇAS  - CAIXA INNER"],
-    { unit: "pcs" },
+    { unit: "pcs", target: "TGFVOA.QUANTIDADE (IN)" },
   ),
   f(
     "innerHeight",
     "inner",
     "number",
     ["Altura da Inner", "ALTURA DA INNER (M)"],
-    {
-      unit: "m",
-    },
+    { unit: "m", target: "TGFVOA.AD_ALTURA (IN)" },
   ),
   f(
     "innerWidth",
     "inner",
     "number",
     ["Largura da Inner", "LARGURA DA INNER (M)"],
-    {
-      unit: "m",
-    },
+    { unit: "m", target: "TGFVOA.AD_LARGURA (IN)" },
   ),
   f(
     "innerDepth",
     "inner",
     "number",
     ["Profundidade da Inner", "PROFUNDIDADE DA INNER (M)"],
-    { unit: "m" },
+    { unit: "m", target: "TGFVOA.AD_ESPESSURA (IN)" },
   ),
   f("innerCbm", "inner", "number", ["CBM Inner", "CBM INNER (M³)"], {
     unit: "m3",
+    target: "",
   }),
   // Fiscal.
-  f("ncm", "fiscal", "text", ["NCM"], { column: "NCM", max: 10 }),
-  f("ipiCode", "fiscal", "text", ["Código IPI", "CÓDIGO IPI"], { max: 20 }),
+  f("ncm", "fiscal", "text", ["NCM"], {
+    column: "NCM",
+    required: "sankhya",
+    max: 10,
+  }),
   // Informações adicionais.
+  f("obsInfo", "other", "longtext", ["Observação Wellmix", "Observações"], {
+    column: "AD_OBSWELLMIX",
+    max: 2000,
+  }),
   f(
-    "additionalInfo",
+    "specificationInfo",
     "other",
     "longtext",
-    ["Informações Adicionais", "INFORMAÇÕES ADICIONAIS", "Características"],
-    { max: 2000 },
+    ["Comments and Specifications", "INFORMAÇÕES ADICIONAIS"],
+    { column: "AD_OBS_GP_COMPRAS", max: 4000 },
   ),
 ];
 
@@ -584,6 +700,15 @@ export function cleanValues(raw: Record<string, unknown>): RegistrationValues {
       : [field.id]) {
       const v = raw[key];
       if (typeof v !== "string") continue;
+      if (field.type === "multi") {
+        // Só os códigos da lista; o nome é a conferência de quem lê.
+        const text =
+          key === field.id
+            ? multiCodes(v).slice(0, 40).join(",")
+            : v.replace(/\s+/g, " ").trim().slice(0, 1500);
+        if (text) out[key] = text;
+        continue;
+      }
       const max = key === field.id ? (field.max ?? 120) : 120;
       const text =
         field.type === "longtext"
@@ -688,7 +813,7 @@ export function resolveColumns(
     (column && dictionary?.options[column]) || [];
   for (const field of REGISTRATION_FIELDS) {
     const override = overrides[field.id]?.trim().toUpperCase();
-    if (field.portalOnly && !override) {
+    if (outsideProduct(field) && !override) {
       out[field.id] = { column: null, source: "none", options: [] };
       continue;
     }
@@ -781,7 +906,9 @@ export function missingRequired(
     (x) =>
       (x.required === "portal" ||
         (level === "sankhya" && x.required === "sankhya")) &&
-      !values[x.id]?.trim(),
+      !values[x.id]?.trim() &&
+      // Da lista só com o nome (a marca vinda do semelhante): vale.
+      !(x.sendName && values[nameKey(x.id)]?.trim()),
   ).map((x) => x.id);
 }
 
@@ -828,8 +955,11 @@ export function sankhyaPayload(
     const raw = values[field.id]?.trim();
     const resolution = columns[field.id];
     let value: string | null = null;
-    if (field.portalOnly || field.generated) continue;
+    if (outsideProduct(field) || field.generated) continue;
     if (field.id === "group") value = groupCode;
+    // O nome escolhido na lista (a marca), não o código.
+    else if (field.sendName)
+      value = values[nameKey(field.id)]?.trim() || raw || null;
     else if (!raw) value = null;
     else if (field.type === "number" || field.type === "int") {
       const n = registrationNumber(field, raw);
@@ -847,7 +977,11 @@ export function sankhyaPayload(
       });
       continue;
     }
-    if (resolution.options.length && field.type !== "yesno") {
+    if (
+      resolution.options.length &&
+      field.type !== "yesno" &&
+      !field.sendName
+    ) {
       const option = matchOption(resolution.options, value);
       if (option === null) {
         skipped.push({ id: field.id, reason: "option" });
@@ -893,10 +1027,9 @@ export interface RegistrationSource {
   /** Supplier do book (o que vai ao Sankhya): nome e código do parceiro. */
   supplierName: string | null;
   supplierCode: string | null;
-  /** Factory do book: nome, nº da loja e o contato (Fornec. Adress Phone). */
+  /** Factory do book: nome e código do parceiro no Sankhya (CODFAB). */
   factoryName: string | null;
-  factoryStore: string | null;
-  factoryContact: string | null;
+  factoryCode_: string | null;
   /** País e porto dos outros produtos do mesmo fornecedor no Sankhya. */
   countryCode: string | null;
   countryName: string | null;
@@ -926,21 +1059,22 @@ export function prefillValues(source: RegistrationSource): RegistrationValues {
     descrPt: source.name ?? source.description ?? undefined,
     descrEn: source.description ?? source.name ?? undefined,
     productManager: source.productManager ?? undefined,
-    supplierName: source.supplierName ?? undefined,
     supplierCode: source.supplierCode ?? undefined,
     [nameKey("supplierCode")]: source.supplierName ?? undefined,
-    factoryName: source.factoryName ?? undefined,
-    factoryStore: source.factoryStore ?? undefined,
-    supplierContact: source.factoryContact ?? undefined,
+    factory: source.factoryCode_ ?? undefined,
+    [nameKey("factory")]: source.factoryName ?? undefined,
     factoryCode: source.factoryCode ?? undefined,
     country: source.countryCode ?? undefined,
     [nameKey("country")]: source.countryName ?? undefined,
     port: source.portCode ?? undefined,
     leadTime: shown(source.leadTimeDays, 0),
-    composition: source.material ?? undefined,
-    colors: source.colors ?? undefined,
-    requestedColor: source.variation ?? undefined,
-    capacity: shown(source.capacityMl),
+    // Listas do Sankhya: o nome do processo; o código, a lista acha por ele.
+    [nameKey("composition")]: source.material ?? undefined,
+    [nameKey("requestedColor")]: source.variation ?? source.colors ?? undefined,
+    capacity:
+      source.capacityMl === null || source.capacityMl === undefined
+        ? undefined
+        : `${shown(source.capacityMl)}ML`,
     powerType: source.powerDetail ?? undefined,
     [nameKey("packageType")]: source.packageType ?? undefined,
     piecesPerPackage: shown(source.piecesPerPackage, 0),
@@ -953,7 +1087,7 @@ export function prefillValues(source: RegistrationSource): RegistrationValues {
     masterCbm: shown(source.masterCbm),
     innerQty: shown(source.innerQty, 0),
     ncm: source.ncm ?? undefined,
-    additionalInfo: source.notes ?? undefined,
+    specificationInfo: source.notes ?? undefined,
   };
   const certs = new Set(source.certifications.map((c) => labelKey(c)));
   for (const id of ["inmetro", "anatel", "anvisa"] as const)
@@ -970,7 +1104,189 @@ export function mergeValues(
   saved: RegistrationValues | null | undefined,
 ): RegistrationValues {
   if (!saved) return prefill;
-  return { ...prefill, ...saved };
+  const draft = { ...saved };
+  // Rascunho de antes de 29/11/2026: as informações adicionais mudaram de
+  // campo, e composição, cores e Pantone eram texto (agora, códigos).
+  if (draft.additionalInfo && !draft.specificationInfo)
+    draft.specificationInfo = draft.additionalInfo;
+  for (const field of REGISTRATION_FIELDS) {
+    if (field.type !== "multi" || !draft[field.id]) continue;
+    if (multiCodes(draft[field.id]).length) continue;
+    if (!draft[nameKey(field.id)]) draft[nameKey(field.id)] = draft[field.id];
+    delete draft[field.id];
+  }
+  return { ...prefill, ...cleanValues(draft) };
+}
+
+/**
+ * Campos "multi" que só têm o nome (o material do book, a variação da
+ * Seleção, um rascunho antigo em texto): acha na lista do Sankhya os códigos
+ * pelos nomes (separados por "|", ",", ";", "/" ou "+"). O que não está na
+ * lista continua só como nome, à vista de quem cadastra.
+ */
+export function matchMultiNames(
+  values: RegistrationValues,
+  lists: Partial<
+    Record<string, { options: ReadonlyArray<{ code: string; name: string }> }>
+  >,
+): RegistrationValues {
+  const out = { ...values };
+  for (const field of REGISTRATION_FIELDS) {
+    if (field.type !== "multi" || !field.lookup) continue;
+    const name = out[nameKey(field.id)];
+    if (out[field.id] || !name) continue;
+    const options = lists[field.lookup]?.options ?? [];
+    if (!options.length) continue;
+    const byName = new Map(options.map((o) => [labelKey(o.name), o]));
+    const whole = byName.get(labelKey(name));
+    const hits = whole
+      ? [whole]
+      : name
+          .split(/[|,;/+]/)
+          .map((part) => byName.get(labelKey(part)))
+          .filter((o): o is { code: string; name: string } => !!o);
+    if (!hits.length) continue;
+    const unique = [...new Map(hits.map((o) => [o.code, o])).values()];
+    out[field.id] = unique.map((o) => o.code).join(",");
+    out[nameKey(field.id)] = unique
+      .map((o) => o.name)
+      .join(MULTI_NAME_SEPARATOR);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Inclusão: valores fixos, M3, caixas e sub-abas (técnico, 28/11/2026)      */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * O que vai na inclusão sem campo na tela (provado pelo técnico em
+ * 28/11/2026): REFFORN "0" (o Sankhya troca pelo código Wellmix), a marca
+ * de cadastro vindo do portal, produto de revenda com WMS e local, origem
+ * estrangeira (importação direta), ICMS e as casas decimais. Os valores
+ * fixos das Configurações e os fiscais do NCM vêm por cima.
+ */
+export const CREATE_DEFAULTS: Readonly<Record<string, string>> = {
+  REFFORN: "0",
+  AD_BELGOS: "S",
+  USOPROD: "R",
+  UTILIZAWMS: "S",
+  USALOCAL: "S",
+  ORIGPROD: "1",
+  TEMICMS: "S",
+  DECVLR: "3",
+  DECQTD: "4",
+};
+
+/** Colunas que o Sankhya preenche sozinho: nunca vão. */
+export const NEVER_SEND: readonly string[] = [
+  "CODMARCA",
+  "AD_COMPOSICAOT",
+  "AD_CORESDISP",
+  "AD_PANTONE",
+  "AD_TIPOEMBALAGEM",
+  "COMPLDESC",
+];
+
+const numberOf = (values: RegistrationValues, id: string): number | null => {
+  const field = registrationField(id);
+  if (!field) return null;
+  const n = registrationNumber(field, values[id]);
+  return n !== null && Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/**
+ * M3 de uma peça (TGFPRO.M3, obrigatório com o peso bruto): o volume da
+ * caixa master dividido pelas peças dela (pelas medidas; sem elas, pelo CBM
+ * digitado); sem a master, o volume da embalagem individual.
+ */
+export function productM3(values: RegistrationValues): number | null {
+  const n = (id: string) => numberOf(values, id);
+  const qty = n("masterQty");
+  const [h, w, d] = [n("masterHeight"), n("masterWidth"), n("masterDepth")];
+  const box = h && w && d ? h * w * d : n("masterCbm");
+  if (box && qty) return Math.round((box / qty) * 1e6) / 1e6;
+  const [ph, pw, pd] = [n("packHeight"), n("packWidth"), n("packDepth")];
+  return ph && pw && pd ? Math.round(ph * pw * pd * 1e6) / 1e6 : null;
+}
+
+export interface VolumePayload {
+  /** IN = caixa inner; CX = caixa master. */
+  unit: "IN" | "CX";
+  values: Record<string, string>;
+}
+
+/**
+ * As caixas do produto como volumes alternativos (TGFVOA): a inner primeiro
+ * e a master por último (o Sankhya grava no produto o M3 da última). Caixa
+ * com as peças e sem as três medidas não vai: fica em `incomplete`. O M3 da
+ * caixa o Sankhya calcula.
+ */
+export function volumePayloads(values: RegistrationValues): {
+  volumes: VolumePayload[];
+  incomplete: string[];
+} {
+  const volumes: VolumePayload[] = [];
+  const incomplete: string[] = [];
+  for (const [unit, prefix] of [
+    ["IN", "inner"],
+    ["CX", "master"],
+  ] as const) {
+    const qty = numberOf(values, `${prefix}Qty`);
+    if (!qty) continue;
+    const dims = ["Height", "Width", "Depth"].map((x) =>
+      numberOf(values, `${prefix}${x}`),
+    );
+    if (dims.some((x) => !x)) {
+      incomplete.push(
+        ...["Height", "Width", "Depth"]
+          .filter((_, i) => !dims[i])
+          .map((x) => `${prefix}${x}`),
+      );
+      continue;
+    }
+    volumes.push({
+      unit,
+      values: {
+        CODVOL: unit,
+        DIVIDEMULTIPLICA: "M",
+        QUANTIDADE: plain(qty),
+        AD_ALTURA: plain(dims[0]!),
+        AD_LARGURA: plain(dims[1]!),
+        AD_ESPESSURA: plain(dims[2]!),
+        ATIVO: "S",
+        // Vol Guarani: a master entra nos preços dos canais de venda.
+        AD_VOLGUARANI: unit === "CX" ? "S" : "N",
+      },
+    });
+  }
+  return { volumes, incomplete };
+}
+
+/** As sub-abas do produto: entidade → códigos escolhidos no formulário. */
+export function subTabCodes(
+  values: RegistrationValues,
+): Array<{ id: string; entity: string; codes: string[] }> {
+  return REGISTRATION_FIELDS.filter(
+    (x) => x.type === "multi" && x.subEntity,
+  ).map((x) => ({
+    id: x.id,
+    entity: x.subEntity!,
+    codes: multiCodes(values[x.id]),
+  }));
+}
+
+/** O que mudar numa sub-aba: incluir o que falta e tirar o que saiu. */
+export function subTabDiff(
+  wanted: readonly string[],
+  existing: readonly string[],
+): { add: string[]; remove: string[] } {
+  const have = new Set(existing);
+  const want = new Set(wanted);
+  return {
+    add: wanted.filter((c) => !have.has(c)),
+    remove: existing.filter((c) => !want.has(c)),
+  };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1027,14 +1343,15 @@ export function productPatch(
   ) => {
     if (value !== undefined) out[key] = value;
   };
-  set("name", text("descrPt", 160));
+  set("name", text("descrPt", 100));
   // O SKU (REFFORN) vem do Sankhya depois da inclusão, nunca do formulário.
   set("supplierSku", text("factoryCode", 60));
   // A marca do portal é o nome (TGFPRO.MARCA); sem a lista, o código digitado.
   set("brand", text(nameKey("brand"), 60) ?? text("brand", 60));
-  set("material", text("composition", 120));
-  set("color", text("colors", 120) ?? text("requestedColor", 120));
-  set("pantone", text("pantone", 120));
+  // Composição, cores e Pantone: os nomes escolhidos nas listas.
+  set("material", text(nameKey("composition"), 120));
+  set("color", text(nameKey("requestedColor"), 120));
+  set("pantone", text(nameKey("pantone"), 120));
   set("ncm", text("ncm", 10));
   // Medidas da planilha em metros; no portal, centímetros.
   set("heightCm", num("height", 100));
@@ -1154,11 +1471,14 @@ export function valuesFromSankhyaRow(
   const raw: Record<string, string> = {};
   for (const field of REGISTRATION_FIELDS) {
     const column = columns[field.id]?.column;
-    if (!column || field.portalOnly || field.generated) continue;
+    if (!column || outsideProduct(field) || field.generated) continue;
     const v = upper.get(column);
     if (v === null || v === undefined || String(v).trim() === "") continue;
     const text = String(v).trim();
-    if (field.type === "yesno") {
+    if (field.sendName) {
+      // Só o nome: a lista acha o código por ele.
+      raw[nameKey(field.id)] = text;
+    } else if (field.type === "yesno") {
       if (text === "S" || text === "N") raw[field.id] = text;
     } else if (field.type === "date") {
       const d = isoDate(text);
@@ -1193,7 +1513,10 @@ export function similarCandidates(
   const defaults = registrationDefaults();
   return REGISTRATION_FIELDS.filter((field) => {
     if (field.generated) return false;
-    const own = prefill[field.id];
+    // O que o processo trouxe só pelo nome (o material do book) também conta.
+    const own =
+      prefill[field.id] ||
+      (hasName(field) ? prefill[nameKey(field.id)] : undefined);
     const fromProcess = !!own && own !== defaults[field.id];
     // Da lista sem o código (só o nome, do cadastro do portal): também vale.
     const has =
