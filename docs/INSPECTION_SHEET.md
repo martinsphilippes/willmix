@@ -63,8 +63,8 @@ Regras:
   vê campo aberto no que falta (em amarelo enquanto vazio). Zero no cadastro
   conta como dado que falta.
 - O relatório **guarda só o que o fornecedor informou**
-  (`inspection_sheets.values`) e **não altera o cadastro do produto nem o
-  pedido** (ver "Decisões em aberto").
+  (`inspection_sheets.values`); o cadastro do produto só muda quando a
+  Wellmix valida a linha (seção 5.1).
 - Peso bruto precisa ser maior que o líquido (peça e caixa master).
 - Moeda e preço só aparecem para quem vê o preço de compra do pedido
   (`canSeeOrderPurchasePrice`): o fornecedor do pedido e a Wellmix com a
@@ -125,16 +125,73 @@ passo Produção → Inspeção. Avisos: envio → Wellmix; devolução → forn
   em `src/lib/services/purchase-gates.ts`.
 - Textos: `src/i18n/modules/inspection-sheet.ts` (pt, en, zh).
 
-## 5. Decisões em aberto (dono)
+## 5. Respostas do dono (29/11/2026)
 
-1. **Copiar para o cadastro do produto** o que o fornecedor informou (EAN,
-   medidas, pesos, caixa) quando a Wellmix valida a linha? Hoje fica só no
-   relatório, para não mudar o cadastro nem o Sankhya sem a sua decisão.
-2. **Fotos antigas do passo** ("Foto sem embalagem", "Foto com embalagem",
-   "Foto na balança" e "Peso medido", uma por pedido): continuam no passo. Se
-   o relatório por produto as substitui no pedido de compra, elas saem.
-3. **Validação do relatório × aprovação por SKU** (cartão Produção): hoje são
-   duas decisões da Wellmix no mesmo passo. Podem virar uma só.
-4. **Dado que o portal tem e o fornecedor mediu diferente**: hoje o campo
-   fica fechado com o dado do portal. Se o fornecedor deve poder contestar,
-   entra uma coluna "medido" com a comparação.
+As quatro decisões que ficaram em aberto na primeira entrega. Onde o texto
+das seções de cima diz outra coisa, vale o que está aqui.
+
+### 5.1 Validar copia para o cadastro do produto
+
+Quando a Wellmix valida a linha, o cadastro do produto recebe **o que o
+fornecedor informou e o cadastro não tinha** (`productPatchOf`,
+`copyToProduct`). Nunca passa por cima de um dado que o cadastro já tem, e
+nunca copia moeda, preço, track ou quantidade do pedido.
+
+| Coluna do relatório                     | Campo do cadastro (`products`)                        |
+| --------------------------------------- | ----------------------------------------------------- |
+| Factory Code                            | `supplierSku`                                         |
+| Produto: comprimento, largura, altura   | `lengthCm`, `widthCm`, `heightCm`                     |
+| Embalagem: comprimento, largura, altura | `packLengthCm`, `packWidthCm`, `packHeightCm` (novos) |
+| EAN-13                                  | `ean`                                                 |
+| DUN-14 master e inner                   | `dun14Master`, `dun14Inner` (novos)                   |
+| Peças na master e na inner              | `masterBoxQty`, `innerBoxQty`                         |
+| CBM (por caixa)                         | `cbm`                                                 |
+| G.W e N.W da peça                       | `grossWeightKg`, `netWeightKg`                        |
+| G.W e N.W da caixa master               | `masterGrossWeightKg`, `masterNetWeightKg` (novos)    |
+
+- Os campos novos do cadastro passam a alimentar o relatório dos próximos
+  pedidos do mesmo produto (o fornecedor não digita de novo).
+- A mudança vai para a auditoria (`inspection_sheet.product_update`, com o
+  antes e o depois) e os itens automáticos do produto são conferidos de novo.
+- **Não vai ao Sankhya**: a cópia muda só o cadastro do portal.
+- Quando o dado do pedido vem da variação do item, o relatório continua
+  mostrando a variação (ela vale antes do cadastro).
+
+### 5.2 As fotos antigas do passo continuam
+
+"Foto sem embalagem", "Foto com embalagem", "Foto na balança" e "Peso medido"
+(uma por pedido) seguem no passo Inspeção, junto com o relatório.
+
+### 5.3 Validar a linha e aprovar o SKU: uma decisão só
+
+Nos pedidos com o relatório no passo, **validar a linha é aprovar o SKU**
+(a rodada de `sku_inspections` nasce junto, `inspectSku` com `viaSheet`):
+
+- o cartão Produção troca o "Aprovar" pelo atalho "Aprovar pelo relatório de
+  inspeção"; aprovar por lá é recusado (`use_inspection_sheet`);
+- valem as regras da aprovação do SKU (docs/PRODUCTION.md): só depois da
+  **declaração de conformidade** (a tela mostra "falta a declaração" no lugar
+  do "Validar"), nunca com as tentativas esgotadas, e o reprovado só depois
+  de o fornecedor dizer o que corrigiu;
+- **Devolver** a linha é só correção do relatório (foto ruim, dado errado):
+  não conta tentativa nem mexe no ETD;
+- **Reprovar** o produto (qualidade) continua no cartão Produção, com as
+  tentativas, o ETD + 1 dia e o cancelamento.
+
+Pedidos sem os itens do relatório continuam aprovando o SKU pelo cartão.
+
+### 5.4 "Medido": o fornecedor contesta o dado do portal
+
+Nas colunas do cadastro (a tabela de 5.1) em que o portal já tem o dado, a
+célula mostra o dado e, abaixo, o campo **medido**: o fornecedor informa o
+que mediu **quando é diferente** (igual ao portal não é gravado;
+`inspection_sheets.measured`). Moeda, preço, track, código Wellmix e peças
+do pedido não se contestam.
+
+- A Wellmix vê "Medido: …" em vermelho na célula.
+- Ao validar uma linha com diferença, a caixa **"Atualizar o cadastro com o
+  medido pelo fornecedor"** (desmarcada) decide se o medido vai para o
+  cadastro, por cima do dado atual. Sem marcar, o cadastro fica como está e
+  a diferença fica registrada no relatório.
+- "Validar todas as enviadas" nunca leva o medido ao cadastro.
+- As contas (caixas do pedido, CBM total) seguem pelo dado do portal.

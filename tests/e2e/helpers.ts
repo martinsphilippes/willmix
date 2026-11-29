@@ -914,7 +914,10 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
     );
     for (let i = 0; i < (await fields.count()); i++) {
       const field = fields.nth(i);
-      const key = ((await field.getAttribute("name")) ?? "").split("_")[0];
+      const name = (await field.getAttribute("name")) ?? "";
+      // "Medido" (o portal já tem o dado): fica em branco.
+      if (name.startsWith("m_")) continue;
+      const key = name.split("_")[0];
       if ((await field.evaluate((el) => el.tagName)) === "SELECT")
         await field.selectOption("USD");
       else await field.fill(key in values ? values[key] : "10");

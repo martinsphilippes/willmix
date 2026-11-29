@@ -883,18 +883,23 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       x.createdAt.localeCompare(y.createdAt),
     );
     // O relatório por produto (fotos e dados) vem antes da declaração.
-    await sendInspectionSheet(supplierA, order.id, admin);
-    // A declaração espera as fotos, o peso e o vídeo; a Wellmix, a declaração.
-    await expect(
-      submit(supplierA, order.id, "supplier_conformity", { value: "ok" }),
-    ).rejects.toThrow("lane_prerequisite");
+    await sendInspectionSheet(supplierA, order.id);
+    const sheet = await import("@/lib/services/inspection-sheet");
+    // Uma decisão só: o SKU é aprovado ao validar a linha do relatório.
+    const approve = (itemId: string) =>
+      sheet.reviewInspectionSheet(admin, order.id, [itemId], "approved", null);
     await expect(
       production.inspectSku(admin, order.id, {
         orderItemId: a.id,
         result: "approved",
         note: null,
       }),
-    ).rejects.toThrow("conformity_required");
+    ).rejects.toThrow("use_inspection_sheet");
+    // A declaração espera as fotos, o peso e o vídeo; a Wellmix, a declaração.
+    await expect(
+      submit(supplierA, order.id, "supplier_conformity", { value: "ok" }),
+    ).rejects.toThrow("lane_prerequisite");
+    await expect(approve(a.id)).rejects.toThrow("conformity_required");
     await media();
     // Reprovado 1 a 3 vezes: ETD +1 dia e volta à produção a cada vez.
     for (let round = 1; round <= 3; round++) {
@@ -925,24 +930,14 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     });
     expect(production.attemptsExhausted(last, 3)).toBe(true);
     await production.respondSku(supplierA, last.id, "Tentamos de novo");
-    await expect(
-      production.inspectSku(admin, order.id, {
-        orderItemId: a.id,
-        result: "approved",
-        note: null,
-      }),
-    ).rejects.toThrow("attempts_exhausted");
+    await expect(approve(a.id)).rejects.toThrow("attempts_exhausted");
     expect(
       (await store.list("audit_log", { filter: { entityId: order.id } })).some(
         (e) => e.action === "production.attempts_exhausted",
       ),
     ).toBe(true);
     // O outro produto aprovado não libera o embarque sozinho.
-    await production.inspectSku(admin, order.id, {
-      orderItemId: b.id,
-      result: "approved",
-      note: null,
-    });
+    await approve(b.id);
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
   });
 
@@ -983,18 +978,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     ).toMatchObject({ status: "done", value: "sent" });
     await submit(supplierA, order.id, "supplier_conformity", { value: "ok" });
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
-    for (const item of items)
-      await production.inspectSku(admin, order.id, {
-        orderItemId: item.id,
-        result: "approved",
-        note: null,
-      });
-    expect(
-      (await requirementsOf(order.id)).find((r) => r.key === "sku_approved"),
-    ).toMatchObject({ status: "done", value: "approved" });
-    // O embarque espera também a Wellmix validar o relatório de inspeção.
-    expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
+    // Validar as linhas do relatório aprova os SKUs (uma decisão só).
     const sheet = await import("@/lib/services/inspection-sheet");
+    expect((await production.productionView(order)).sheetGated).toBe(true);
     await sheet.reviewInspectionSheet(
       admin,
       order.id,
@@ -1002,6 +988,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       "approved",
       null,
     );
+    expect(
+      (await requirementsOf(order.id)).find((r) => r.key === "sku_approved"),
+    ).toMatchObject({ status: "done", value: "approved" });
     expect(
       (await requirementsOf(order.id)).find(
         (r) => r.key === "inspection_sheet_approved",
@@ -1081,6 +1070,18 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         expect.objectContaining({ kind: "review", count: 2 }),
       ]),
     );
+    // Validar aprova o SKU, e isso espera a declaração de conformidade.
+    expect(
+      (await sheet.inspectionSheetView(admin, order.id))!.awaitingConformity,
+    ).toBe(true);
+    await expect(
+      sheet.reviewInspectionSheet(admin, order.id, [b.id], "approved", null),
+    ).rejects.toThrow("conformity_required");
+    for (const key of ["photo_unpacked", "photo_packed", "photo_scale"])
+      await submit(supplierA, order.id, key, { file: `${key}.pdf` });
+    await submit(supplierA, order.id, "weight_measured", { value: "15" });
+    await submit(supplierA, order.id, "production_video", { file: "v.pdf" });
+    await submit(supplierA, order.id, "supplier_conformity", { value: "ok" });
     // Devolver exige o motivo; devolvida, a parte do fornecedor reabre.
     await expect(
       sheet.reviewInspectionSheet(admin, order.id, [a.id], "rejected", " "),
@@ -1092,6 +1093,14 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       "rejected",
       "Foto da balança sem o visor",
     );
+    // Validar a linha: o SKU fica aprovado e o cadastro ganha o que o
+    // fornecedor informou e ele não tinha (nunca moeda nem preço).
+    const productOf = async (itemId: string) =>
+      (await store.get(
+        "products",
+        (await store.get("order_items", itemId))!.productId!,
+      ))!;
+    expect((await productOf(b.id)).dun14Master ?? null).toBeNull();
     await sheet.reviewInspectionSheet(
       admin,
       order.id,
@@ -1099,6 +1108,18 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       "approved",
       null,
     );
+    expect(await productOf(b.id)).toMatchObject({
+      dun14Master: "17891234567892",
+      packLengthCm: 12,
+      masterGrossWeightKg: 15,
+      masterNetWeightKg: 12,
+    });
+    const production = await import("@/lib/services/production");
+    expect(
+      production
+        .latestByItem(await production.inspectionsOf(order.id))
+        .get(b.id),
+    ).toMatchObject({ result: "approved" });
     expect(await gate("inspection_sheet_sent")).toMatchObject({
       status: "pending",
     });
@@ -1106,18 +1127,43 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       status: "pending",
     });
     const returned = (await sheet.inspectionSheetView(supplierA, order.id))!;
-    expect(returned.lines.find((l) => l.item.id === a.id)!.sheet).toMatchObject(
-      {
-        status: "rejected",
-        reviewNote: "Foto da balança sem o visor",
-      },
-    );
+    const lineA = returned.lines.find((l) => l.item.id === a.id)!;
+    expect(lineA.sheet).toMatchObject({
+      status: "rejected",
+      reviewNote: "Foto da balança sem o visor",
+    });
     expect(await sheet.inspectionSheetTasks(supplierA)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ kind: "redo", count: 1 }),
       ]),
     );
-    // O fornecedor corrige e reenvia; a Wellmix valida e o item conclui.
+    // "Medido": no dado que o portal tem, o fornecedor informa o que mediu
+    // quando é diferente; igual ao portal não conta.
+    const packed = lineA.row.cells.packLengthCm;
+    expect(packed).toMatchObject({ from: "supplier", contestable: false });
+    const before = await productOf(a.id);
+    await store.update("products", before.id, { grossWeightKg: 0.9 });
+    await sheet.saveInspectionValues(supplierA, order.id, [
+      { itemId: a.id, values: {}, measured: { grossUnitKg: "0,9" } },
+    ]);
+    const same = (await sheet.inspectionSheetView(admin, order.id))!.lines.find(
+      (l) => l.item.id === a.id,
+    )!;
+    expect(same.row.cells.grossUnitKg.contestable).toBe(true);
+    expect(same.row.divergent).toEqual([]);
+    await sheet.saveInspectionValues(supplierA, order.id, [
+      { itemId: a.id, values: {}, measured: { grossUnitKg: "1,05" } },
+    ]);
+    const differs = (await sheet.inspectionSheetView(
+      admin,
+      order.id,
+    ))!.lines.find((l) => l.item.id === a.id)!;
+    expect(differs.row.cells.grossUnitKg).toMatchObject({
+      value: 0.9,
+      measured: 1.05,
+    });
+    expect(differs.row.divergent).toEqual(["grossUnitKg"]);
+    // O fornecedor reenvia; a Wellmix valida levando o medido ao cadastro.
     expect(await sheet.submitInspectionSheet(supplierA, order.id)).toBe(1);
     await sheet.reviewInspectionSheet(
       admin,
@@ -1125,15 +1171,19 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       [a.id],
       "approved",
       null,
+      {
+        useMeasured: true,
+      },
     );
+    expect((await productOf(a.id)).grossWeightKg).toBe(1.05);
     expect(await gate("inspection_sheet_sent")).toMatchObject({
       status: "done",
     });
+    expect(await gate("sku_approved")).toMatchObject({ status: "done" });
     expect(await gate("inspection_sheet_approved")).toMatchObject({
       status: "done",
       value: "approved",
     });
-    // O relatório não muda o cadastro do produto.
     const view = (await sheet.inspectionSheetView(admin, order.id))!;
     expect(view.progress.approvedAll).toBe(true);
   });

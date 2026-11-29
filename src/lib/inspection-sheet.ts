@@ -170,13 +170,62 @@ export interface SheetCell {
   from: "portal" | "supplier" | "calc" | null;
   /** O fornecedor informa esta coluna (o portal não tem o dado). */
   fillable: boolean;
+  /**
+   * O portal tem o dado e o fornecedor pode informar o que mediu, se for
+   * diferente (coluna "medido").
+   */
+  contestable: boolean;
+  /** O que o fornecedor mediu, diferente do portal; nulo = não contestou. */
+  measured: SheetValue;
+}
+
+/**
+ * Coluna do relatório → campo do cadastro do produto: o que a validação da
+ * Wellmix copia para o cadastro e o que o fornecedor pode contestar. Track,
+ * código Wellmix, moeda, preço e peças do pedido não são do cadastro.
+ */
+export const INSPECTION_PRODUCT_FIELDS: Partial<
+  Record<InspectionField, keyof Product>
+> = {
+  factoryCode: "supplierSku",
+  productLengthCm: "lengthCm",
+  productWidthCm: "widthCm",
+  productHeightCm: "heightCm",
+  packLengthCm: "packLengthCm",
+  packWidthCm: "packWidthCm",
+  packHeightCm: "packHeightCm",
+  ean13: "ean",
+  dun14Master: "dun14Master",
+  dun14Inner: "dun14Inner",
+  masterQty: "masterBoxQty",
+  innerQty: "innerBoxQty",
+  cbmPerCarton: "cbm",
+  grossUnitKg: "grossWeightKg",
+  netUnitKg: "netWeightKg",
+  grossMasterKg: "masterGrossWeightKg",
+  netMasterKg: "masterNetWeightKg",
+};
+
+export const isContestableField = (key: InspectionField) =>
+  key in INSPECTION_PRODUCT_FIELDS;
+
+/** Mesmo valor (número com vírgula ou ponto, texto sem caixa nem espaço). */
+export function sameSheetValue(a: SheetValue, b: SheetValue): boolean {
+  if (a === null || b === null) return a === b;
+  const [x, y] = [Number(a), Number(b)];
+  if (typeof a === "number" || typeof b === "number")
+    return Number.isFinite(x) && Number.isFinite(y) && Math.abs(x - y) < 1e-9;
+  return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 }
 
 export interface SheetRowInput {
   order: Pick<Order, "sankhyaTrackId" | "fobCurrency">;
   item: Pick<OrderItem, "quantity" | "unitPrice" | "variant" | "colors">;
   product: Partial<Product> | null;
-  sheet: Pick<InspectionSheet, "photos" | "values" | "status"> | null;
+  sheet: Pick<
+    InspectionSheet,
+    "photos" | "values" | "status" | "measured"
+  > | null;
 }
 
 export interface SheetRow {
@@ -189,6 +238,8 @@ export interface SheetRow {
   /** Peso bruto menor ou igual ao líquido (peça ou caixa master). */
   weightIssue: boolean;
   complete: boolean;
+  /** Colunas em que o fornecedor mediu diferente do portal. */
+  divergent: InspectionField[];
 }
 
 /** Tem valor: zero (ou negativo) no cadastro é dado que falta. */
@@ -221,12 +272,12 @@ export function portalValues(
     productLengthCm: pick(v?.lengthCm, p?.lengthCm),
     productWidthCm: pick(v?.widthCm, p?.widthCm),
     productHeightCm: pick(v?.heightCm, p?.heightCm),
-    packLengthCm: null,
-    packWidthCm: null,
-    packHeightCm: null,
+    packLengthCm: pick(p?.packLengthCm),
+    packWidthCm: pick(p?.packWidthCm),
+    packHeightCm: pick(p?.packHeightCm),
     ean13: pick(p?.ean),
-    dun14Master: null,
-    dun14Inner: null,
+    dun14Master: pick(p?.dun14Master),
+    dun14Inner: pick(p?.dun14Inner),
     currency: known(item.unitPrice)
       ? pick(v?.currency, order.fobCurrency, p?.currency)
       : null,
@@ -239,8 +290,8 @@ export function portalValues(
     cbmTotal: null,
     grossUnitKg: pick(v?.grossWeightKg, p?.grossWeightKg),
     netUnitKg: pick(v?.netWeightKg, p?.netWeightKg),
-    grossMasterKg: null,
-    netMasterKg: null,
+    grossMasterKg: pick(p?.masterGrossWeightKg),
+    netMasterKg: pick(p?.masterNetWeightKg),
   };
 }
 
@@ -252,23 +303,33 @@ export const hasAssortment = (item: SheetRowInput["item"]) =>
 export function sheetRow(input: SheetRowInput): SheetRow {
   const portal = portalValues(input);
   const supplied = input.sheet?.values ?? {};
+  const measuredBy = input.sheet?.measured ?? {};
   const cells = {} as Record<InspectionField, SheetCell>;
+  const plain = { contestable: false, measured: null };
   for (const key of INSPECTION_FIELDS) {
     const rule = INSPECTION_FIELD_RULES[key];
     const fromPortal = portal[key];
     if (rule.source === "calc") {
-      cells[key] = { value: null, from: null, fillable: false };
+      cells[key] = { value: null, from: null, fillable: false, ...plain };
       continue;
     }
     if (known(fromPortal)) {
-      cells[key] = { value: fromPortal, from: "portal", fillable: false };
+      const contestable = isContestableField(key);
+      const own = contestable ? measuredBy[key] : null;
+      cells[key] = {
+        value: fromPortal,
+        from: "portal",
+        fillable: false,
+        contestable,
+        measured: known(own) && !sameSheetValue(own, fromPortal) ? own : null,
+      };
       continue;
     }
     const fillable = rule.source === "fill";
     const own = fillable ? supplied[key] : null;
     cells[key] = known(own)
-      ? { value: own, from: "supplier", fillable }
-      : { value: null, from: null, fillable };
+      ? { value: own, from: "supplier", fillable, ...plain }
+      : { value: null, from: null, fillable, ...plain };
   }
   // Caixas do pedido e CBM total: conta das colunas já resolvidas.
   const pieces = Number(cells.pieces.value);
@@ -279,6 +340,7 @@ export function sheetRow(input: SheetRowInput): SheetRow {
     value: cartons,
     from: cartons === null ? null : "calc",
     fillable: false,
+    ...plain,
   };
   const cbm = Number(cells.cbmPerCarton.value);
   const total = cartons !== null && cbm > 0 ? round(cbm * cartons, 3) : null;
@@ -286,6 +348,7 @@ export function sheetRow(input: SheetRowInput): SheetRow {
     value: total,
     from: total === null ? null : "calc",
     fillable: false,
+    ...plain,
   };
 
   const assortment = hasAssortment(input.item);
@@ -319,7 +382,31 @@ export function sheetRow(input: SheetRowInput): SheetRow {
     missingSlots,
     weightIssue,
     complete: !missingFields.length && !missingSlots.length && !weightIssue,
+    divergent: INSPECTION_FIELDS.filter((k) => cells[k].measured !== null),
   };
+}
+
+/**
+ * O que a validação da linha copia para o cadastro do produto: o que o
+ * fornecedor informou e o cadastro não tem; com `useMeasured`, também o que
+ * ele mediu diferente (por cima do cadastro).
+ */
+export function productPatchOf(
+  row: SheetRow,
+  product: Partial<Product>,
+  useMeasured: boolean,
+): Partial<Product> {
+  const patch: Record<string, string | number> = {};
+  for (const key of INSPECTION_FIELDS) {
+    const column = INSPECTION_PRODUCT_FIELDS[key];
+    if (!column) continue;
+    const cell = row.cells[key];
+    if (cell.from === "supplier" && known(cell.value)) {
+      if (!known(product[column])) patch[column] = cell.value;
+    } else if (useMeasured && known(cell.measured))
+      patch[column] = cell.measured;
+  }
+  return patch as Partial<Product>;
 }
 
 export class InspectionSheetValueError extends Error {

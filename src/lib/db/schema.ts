@@ -1087,6 +1087,18 @@ export interface Product extends BaseRow {
   sankhyaCode?: string | null;
   /** EAN (código de barras); no Sankhya fica em REFERENCIA. */
   ean?: string | null;
+  /**
+   * Dados do relatório de inspeção (docs/INSPECTION_SHEET.md) que o cadastro
+   * não tinha: embalagem da peça (cm), DUN-14 da caixa master e da inner e
+   * os pesos da caixa master (kg). Copiados quando a Wellmix valida a linha.
+   */
+  packLengthCm?: number | null;
+  packWidthCm?: number | null;
+  packHeightCm?: number | null;
+  dun14Master?: string | null;
+  dun14Inner?: string | null;
+  masterGrossWeightKg?: number | null;
+  masterNetWeightKg?: number | null;
   /** Última sincronização com o Sankhya (docs/SANKHYA.md, fase 3). Alterado depois = pendente. */
   sankhyaSyncedAt?: string | null;
   /** Fotos que vieram do Sankhya (TGFPRO.IMAGEM e AD_IMAGEM*): versão e foto de cada coluna. */
@@ -3127,6 +3139,11 @@ export interface InspectionSheet extends BaseRow {
   photos: Record<string, string[]> | null;
   /** Só o que o fornecedor informou (o que o portal já tem não é copiado). */
   values: Record<string, number | string> | null;
+  /**
+   * O que o fornecedor mediu diferente do que o portal tem (só as colunas
+   * com dado no portal; igual ao portal não é gravado).
+   */
+  measured?: Record<string, number | string> | null;
   /** Devolvido pela Wellmix: o que corrigir. */
   reviewNote: string | null;
   submittedByUserId: string | null;
@@ -5282,6 +5299,13 @@ export const TABLES: Record<TableName, TableDef> = {
       minStock: float(),
       sankhyaCode: str(40),
       ean: str(20),
+      packLengthCm: float(),
+      packWidthCm: float(),
+      packHeightCm: float(),
+      dun14Master: str(20),
+      dun14Inner: str(20),
+      masterGrossWeightKg: float(),
+      masterNetWeightKg: float(),
       sankhyaSyncedAt: datetime(),
       sankhyaImages: json(),
       approvalStatus: enumOf(PRODUCT_APPROVAL_STATUSES, false),
@@ -6820,6 +6844,7 @@ export const TABLES: Record<TableName, TableDef> = {
       status: enumOf(INSPECTION_SHEET_STATUSES),
       photos: json(),
       values: json(),
+      measured: json(),
       reviewNote: text(),
       submittedByUserId: id(false),
       submittedAt: datetime(),

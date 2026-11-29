@@ -79,9 +79,14 @@ export default async function InspectionSheetPage({
   if (!view) notFound();
   const t = await getT();
   const { order, lines, progress, canFill, canReview, showPrice } = view;
+  const awaitingConformity = view.awaitingConformity;
   const errorCode = typeof error === "string" ? error : "";
   const errorText = errorCode
-    ? errorTextFor(t, errorCode, ["inspectionSheet.error", "orders.error"])
+    ? errorTextFor(t, errorCode, [
+        "inspectionSheet.error",
+        "production.error",
+        "orders.error",
+      ])
     : null;
   const doneKey =
     `inspectionSheet.done.${typeof done === "string" ? done : ""}` as DictionaryKey;
@@ -273,7 +278,13 @@ export default async function InspectionSheetPage({
                     ))}
                     {canReview ? (
                       <Td>
-                        <ReviewCell t={t} orderId={order.id} line={line} />
+                        <ReviewCell
+                          t={t}
+                          orderId={order.id}
+                          line={line}
+                          awaitingConformity={awaitingConformity}
+                          gated={view.gated}
+                        />
                       </Td>
                     ) : null}
                   </tr>
@@ -323,7 +334,7 @@ export default async function InspectionSheetPage({
             </p>
           </form>
         ) : null}
-        {canReview && submitted.length > 1 ? (
+        {canReview && submitted.length > 1 && !awaitingConformity ? (
           <form action={reviewInspectionSheetAction} className="mt-4">
             <input type="hidden" name="orderId" value={order.id} />
             <input type="hidden" name="decision" value="approved" />
@@ -375,7 +386,8 @@ function ValueCell({
       : typeof cell.value === "number"
         ? number(cell.value)
         : cell.value;
-  if (!(cell.fillable && editable))
+  if (!(cell.fillable && editable)) {
+    const contest = cell.contestable && editable;
     return (
       <Td
         className={cx(
@@ -384,6 +396,7 @@ function ValueCell({
           cell.from === "calc" && "text-zinc-500",
         )}
         data-inspection-field={field}
+        data-inspection-divergent={cell.measured !== null ? "yes" : undefined}
       >
         <span
           title={
@@ -395,8 +408,41 @@ function ValueCell({
         >
           {shown}
         </span>
+        {contest ? (
+          <Input
+            dense
+            form={FORM_ID}
+            name={`m_${field}_${line.item.id}`}
+            aria-label={`${label}: ${t("inspectionSheet.measured.label")}`}
+            title={t("inspectionSheet.measured.label")}
+            inputMode={
+              rule.kind === "text"
+                ? "text"
+                : rule.kind === "decimal"
+                  ? "decimal"
+                  : "numeric"
+            }
+            maxLength={rule.kind === "text" ? 60 : 20}
+            defaultValue={cell.measured === null ? "" : String(cell.measured)}
+            placeholder={t("inspectionSheet.measured.placeholder")}
+            className={cx(
+              "mt-1 block w-24 text-xs",
+              rule.kind !== "text" && "ml-auto text-right",
+            )}
+          />
+        ) : cell.measured !== null ? (
+          <span className="mt-0.5 block text-xs font-medium text-red-700">
+            {t("inspectionSheet.measured.shown", {
+              value:
+                typeof cell.measured === "number"
+                  ? number(cell.measured)
+                  : cell.measured,
+            })}
+          </span>
+        ) : null}
       </Td>
     );
+  }
   const name = `${field}_${line.item.id}`;
   const className = cx(
     "w-28",
@@ -575,15 +621,19 @@ function PhotoSlot({
   );
 }
 
-/** Wellmix: valida a linha enviada ou devolve com o que corrigir. */
+/** Wellmix: valida a linha enviada (e aprova o SKU) ou devolve com o que corrigir. */
 function ReviewCell({
   t,
   orderId,
   line,
+  awaitingConformity,
+  gated,
 }: {
   t: T;
   orderId: string;
   line: InspectionSheetLine;
+  awaitingConformity: boolean;
+  gated: boolean;
 }) {
   if (line.row.status !== "submitted")
     return (
@@ -599,18 +649,46 @@ function ReviewCell({
       <input type="hidden" name="itemId" value={line.item.id} />
     </>
   );
+  const divergent = line.row.divergent.length;
   return (
     <div className="space-y-2">
-      <form action={reviewInspectionSheetAction}>
-        {hidden}
-        <input type="hidden" name="decision" value="approved" />
-        <SubmitButton
-          pendingText={t("requirement.sending")}
-          data-inspection-sheet-approve
-        >
-          {t("inspectionSheet.review.approve")}
-        </SubmitButton>
-      </form>
+      {awaitingConformity ? (
+        <p className="text-xs text-amber-700" data-inspection-sheet-conformity>
+          {t("inspectionSheet.review.awaitingConformity")}
+        </p>
+      ) : (
+        <form action={reviewInspectionSheetAction} className="space-y-1">
+          {hidden}
+          <input type="hidden" name="decision" value="approved" />
+          {divergent && line.product ? (
+            <label className="flex items-start gap-1.5 text-xs text-zinc-700">
+              <input
+                type="checkbox"
+                name="useMeasured"
+                value="yes"
+                className="mt-0.5"
+                data-inspection-sheet-use-measured
+              />
+              <span>
+                {t("inspectionSheet.review.useMeasured", {
+                  n: String(divergent),
+                })}
+              </span>
+            </label>
+          ) : null}
+          <SubmitButton
+            pendingText={t("requirement.sending")}
+            data-inspection-sheet-approve
+          >
+            {t("inspectionSheet.review.approve")}
+          </SubmitButton>
+          {gated ? (
+            <p className="max-w-52 text-[11px] text-zinc-500">
+              {t("inspectionSheet.review.approveHint")}
+            </p>
+          ) : null}
+        </form>
+      )}
       <details>
         <summary className="cursor-pointer text-xs font-medium text-red-700">
           {t("inspectionSheet.review.return")}
