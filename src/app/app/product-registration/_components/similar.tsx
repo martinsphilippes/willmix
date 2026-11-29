@@ -124,8 +124,11 @@ export function SimilarColumn({
 /** Valor de um campo para ler no quadro (código com o nome; Sim/Não). */
 function shown(values: RegistrationValues, id: string, t: Translate) {
   const field = registrationField(id);
-  const v = values[id] ?? "";
+  // Só o nome (do cadastro do portal): a lista acha o código por ele.
+  const v =
+    values[id] || (field && hasName(field) ? values[nameKey(id)] : "") || "";
   if (!field || !v) return "—";
+  if (field.type === "multi") return values[nameKey(id)] || v;
   if (field.type === "yesno")
     return v === "S"
       ? t("productRegistration.yes")

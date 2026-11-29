@@ -5,8 +5,11 @@ import type { Translate } from "@/i18n";
 import {
   REGISTRATION_FIELDS,
   REGISTRATION_SECTIONS,
+  MULTI_NAME_SEPARATOR,
   matchOption,
+  multiCodes,
   nameKey,
+  outsideProduct,
   type ColumnResolution,
   type RegistrationField,
   type RegistrationSection,
@@ -24,6 +27,8 @@ import { registrationAction } from "../../actions/product-registration";
 import {
   GroupField,
   LookupField,
+  MultiField,
+  PartnerField,
   type GroupLabels,
   type GroupTuple,
   type LookupChoice,
@@ -100,12 +105,32 @@ function initialChoice(
 }
 
 function ColumnHint({
+  field,
   resolution,
   t,
 }: {
+  field: RegistrationField;
   resolution: ColumnResolution | undefined;
   t: Translate;
 }) {
+  // Fora da TGFPRO (técnico, 28/11/2026): a sub-aba do produto ou a caixa.
+  const elsewhere =
+    outsideProduct(field) && !resolution?.column
+      ? field.subEntity
+        ? t("productRegistration.column.subTab", { entity: field.subEntity })
+        : field.target
+          ? t("productRegistration.column", { column: field.target })
+          : null
+      : null;
+  if (elsewhere)
+    return (
+      <span
+        className="block text-[11px] leading-4 text-zinc-400"
+        data-registration-column={field.subEntity ?? field.target ?? ""}
+      >
+        {elsewhere}
+      </span>
+    );
   const text = resolution?.column
     ? t("productRegistration.column", { column: resolution.column })
     : resolution?.source === "off"
@@ -222,6 +247,53 @@ function FieldControl({
       />
     );
   }
+  if (field.type === "partner") {
+    const typed = values[nameKey(field.id)] ?? "";
+    return (
+      <PartnerField
+        fieldId={field.id}
+        initial={value ? { code: value, name: typed || value } : null}
+        labels={extras.groupLabels.picker}
+        ariaLabel={label}
+      />
+    );
+  }
+  if (field.type === "multi" && field.lookup) {
+    const choices = extras.lists[field.lookup as ListKind]?.options ?? [];
+    const typed = values[nameKey(field.id)] ?? "";
+    const names = typed.split(MULTI_NAME_SEPARATOR);
+    const codes = multiCodes(value);
+    if (choices.length || codes.length)
+      return (
+        <MultiField
+          fieldId={field.id}
+          options={choices}
+          initial={codes.map((code, i) => ({
+            code,
+            name:
+              choices.find((o) => o.code === code)?.name ??
+              names[i]?.trim() ??
+              code,
+          }))}
+          pending={codes.length ? null : typed || null}
+          labels={{
+            picker: extras.groupLabels.picker,
+            remove: t("productRegistration.multi.remove"),
+            unmatched: t("productRegistration.multi.unmatched"),
+          }}
+          ariaLabel={label}
+        />
+      );
+    // Sem a lista do Sankhya: só o nome, que fica no portal.
+    return (
+      <Input
+        name={`f.${nameKey(field.id)}`}
+        defaultValue={typed}
+        maxLength={300}
+        aria-label={label}
+      />
+    );
+  }
   if (field.type === "lookup" && field.lookup) {
     const choices = extras.lists[field.lookup as ListKind]?.options ?? [];
     if (choices.length)
@@ -330,7 +402,12 @@ function FieldControl({
 }
 
 const WIDE = new Set<RegistrationField["type"]>(["longtext"]);
-const DOUBLE = new Set<RegistrationField["type"]>(["code", "lookup"]);
+const DOUBLE = new Set<RegistrationField["type"]>([
+  "code",
+  "lookup",
+  "multi",
+  "partner",
+]);
 
 function SectionCard({
   section,
@@ -366,7 +443,13 @@ function SectionCard({
             data-registration-field={field.id}
           >
             {/* Rótulo com o campo dentro: o aviso de erro acha o nome. */}
-            <FieldBox list={field.type === "lookup"}>
+            <FieldBox
+              list={
+                field.type === "lookup" ||
+                field.type === "multi" ||
+                field.type === "partner"
+              }
+            >
               <span
                 className="block text-xs font-medium leading-5 text-zinc-700"
                 data-field-label=""
@@ -393,13 +476,18 @@ function SectionCard({
                 t={t}
               />
             </FieldBox>
-            <ColumnHint resolution={columns[field.id]} t={t} />
+            <ColumnHint field={field} resolution={columns[field.id]} t={t} />
           </div>
         ))}
       </div>
       {section === "group" ? (
         <p className="mt-2 text-xs text-zinc-500">
           {t("productRegistration.groupHint")}
+        </p>
+      ) : null}
+      {section === "master" ? (
+        <p className="mt-2 text-xs text-zinc-500" data-registration-m3-hint>
+          {t("productRegistration.m3.hint")}
         </p>
       ) : null}
       {section === "fiscal" && extras.fiscal ? (

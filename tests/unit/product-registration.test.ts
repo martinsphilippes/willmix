@@ -25,7 +25,15 @@ const erp = {
   refforn: null as string | null,
   /** O CODPROD que a inclusão devolve (nulo: a resposta não traz). */
   created: "31001" as string | null,
+  /** O CODIPI do NCM na TGFIPN (nulo: o NCM não está lá). */
+  ipi: 7 as number | null,
+  /** Caixas (CODVOL) que o produto já tem na TGFVOA. */
+  volumes: [] as string[],
+  /** Sub-aba → códigos que o produto já tem. */
+  tabs: {} as Record<string, number[]>,
+  removes: [] as Array<{ entity: string; pk: Record<string, unknown> }>,
   saves: [] as Array<{
+    entity: string;
     values: Record<string, unknown>;
     pk?: Record<string, unknown>;
     returnFields?: string[];
@@ -53,7 +61,7 @@ vi.mock("@/lib/integrations/sankhya-settings", async (importOriginal) => {
             ...value,
             ordersEnabled: true,
             // O fixo vale onde o NCM não traz; o do NCM vale por cima.
-            productDefaults: { USOPROD: "R", CSTIPIENT: "99" },
+            productDefaults: { CODLOCALPADRAO: "101", CSTIPIENT: "99" },
           }
         : value;
     },
@@ -70,15 +78,35 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
       return { columns: [], rows: erp.ncmRows };
     if (sql.startsWith("SELECT REFFORN FROM TGFPRO"))
       return { columns: ["REFFORN"], rows: [{ REFFORN: erp.refforn }] };
+    if (sql.includes("FROM TGFIPN"))
+      return { columns: ["CODIPI"], rows: [{ CODIPI: erp.ipi }] };
+    if (sql.includes("FROM TGFVOA"))
+      return {
+        columns: ["CODVOL"],
+        rows: erp.volumes.map((v) => ({ CODVOL: v })),
+      };
+    const tab = /^SELECT CODIGO FROM (AD_\w+) WHERE CODPROD/.exec(sql);
+    if (tab)
+      return {
+        columns: ["CODIGO"],
+        rows: (erp.tabs[tab[1]] ?? []).map((c) => ({ CODIGO: c })),
+      };
     throw new Error("Sankhya fora do ar");
   },
+  datasetRemove: async (input: {
+    entity: string;
+    pk: Record<string, unknown>;
+  }) => {
+    erp.removes.push(input);
+  },
   datasetSave: async (input: {
+    entity: string;
     values: Record<string, unknown>;
     pk?: Record<string, unknown>;
     returnFields?: string[];
   }) => {
     erp.saves.push(input);
-    if (!input.pk && erp.created)
+    if (!input.pk && input.entity === "Produto" && erp.created)
       return { columns: ["CODPROD"], rows: [{ CODPROD: erp.created }] };
     return { columns: [], rows: [] };
   },
@@ -107,145 +135,52 @@ const reg = await import("@/lib/services/product-registration");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 type User = import("@/lib/db").User;
 
-/** Cabeçalho da planilha de cadastro (aba CADASTRO, colunas A a BT). */
-const SPREADSHEET = [
-  "DESCRIÇÃO INGLÊS",
-  "DESCRIÇÃO PORTUGUÊS",
-  "DESCRIÇÃO VENDA",
-  "NOME DA LINHA",
-  "CÓDIGO DO GRUPO",
-  "NOME DA MARCA",
-  "CÓDIGO FABRICA\n(PRODUTO)",
-  "COMPOSIÇÃO",
-  "COR SOLICITADA\n(TEXTO)",
-  "PANTONE",
-  "QTD SORTIMENTO",
-  "SORTIMENTO\nCOR\n(S/N)",
-  "SORTIMENTO MODELO\n(S/N)",
-  "TIPO ALIMENTAÇÃO PRODUTO",
-  "TIPO PILHA/ BATERIA PRODUTO",
-  "QTD PILHA BATERIA PRODUTO",
-  "TIPO ALIMENTAÇÃO ACESSÓRIO",
-  "TIPO PILHA/ BATERIA ACESSÓRIO",
-  "QTD PILHA/ BATERIA ACESSÓRIO",
-  "LAVA-LOUÇAS (S/N)",
-  "FORNO\n(S/N)",
-  "MICROONDAS (S/N)",
-  "CAPACIDADE\n(ML/KG)",
-  "PORTO DE EMBARQUE",
-  "GERENTE DE PRODUTO",
-  "ANATEL\n(S/N)",
-  "INMETRO\n(S/N)",
-  "ANVISA\n(S/N)",
-  "TIPO DE EMBALAGEM",
-  "QUANTIDADE DE PEÇAS NA EMBALAGEM",
-  "QUANTIDADE DE PEÇAS NO DISPLAY",
-  "ALTURA DA PEÇA\n(M)",
-  "LARGURA DA PEÇA\n(M)",
-  "PROFUNDIDADE DA PEÇA\n(M)",
-  "HOTSELL\n(S/N)",
-  "COMBATE\n(S/N)",
-  "FORNEC. ADRESS/PHONE",
-  "FAIXA ETÁRIA\n(NÚMERO)",
-  "RODA LIVRE\n(S/N)",
-  "A FRICÇÃO\n(S/N)",
-  "A CORDA\n(S/N)",
-  "BATE E VOLTA\n(S/N)",
-  "PRODUTO TEM SOM\n(S/N)",
-  "PRODUTO TEM LUZ\n(S/N)",
-  "PRODUTO TEM MOVIMENTO\n(S/N)",
-  "COM CONTROLE REMOTO\n(S/N)",
-  "CÓDIGO FABRICANTE",
-  "CÓDIGO PARCEIRO FORNECEDOR PREFERENCIAL",
-  "NCM",
-  "QUANTIDADE DE PEÇAS  - CAIXA MASTER",
-  "ALTURA DA MASTER\n(M)",
-  "LARGURA DA MASTER\n(M)",
-  "PROFUNDIDADE DA MASTER\n(M)",
-  "CBM MASTER\n(M³)",
-  "QUANTIDADE DE PEÇAS  - CAIXA INNER",
-  "ALTURA DA INNER\n(M)",
-  "LARGURA DA INNER\n(M)",
-  "PROFUNDIDADE DA INNER\n(M)",
-  "CBM INNER\n(M³)",
-  "SAZONALIDADE\n(PREENCHER: NATAL,CRIANÇAS)",
-  "FORNECEDOR",
-  "PESO LÍQUIDO\n(KG)",
-  "PESO BRUTO\n(KG)",
-  "ALTURA DA EMBALAGEM INDIVIDUAL\n(M)",
-  "LARGURA DA EMBALAGEM INDIVIDUAL\n(M)",
-  "PROFUNDIDADE  DA EMBALAGEM INDIVIDUAL\n(M)",
-  "INFORMAÇÕES ADICIONAIS",
-  "CÓDIGO IPI",
-  "LEAD TIME DE COMPRA\n(EX: 90)",
-  "EMPRESA",
-];
-/** As duas últimas colunas da planilha são fotos (ficam no portal). */
-const PHOTO_COLUMNS = ["FOTO ORIGEM DO PRODUTO", "FOTO DO PRODUTO NA BALANÇA"];
-
-/** Rótulos da tela "Produto" do Sankhya (aba Compras), na ordem da imagem. */
-const SANKHYA_SCREEN = [
-  "Gerente de Produto",
-  "Marca",
-  "Marca Wellmix",
-  "Grupo",
-  "Cód.Linha",
-  "Fornec.Adress Phone",
-  "Factory Code",
-  "País de origem",
-  "Descrição Inglês",
-  "Unidade padrão",
-  "Unid. Compra",
-  "Descontinuado",
-  "Motivo Descontinuado",
-  "Data Descontinuado",
-  "Solicita compra?",
-  "Permite comprar/vender este produto?",
-  "Catálogo Produto",
-  "Utiliza data de Fabricação",
-  "Utiliza data de Validade",
-  "Obrigatório MAPA",
-  "Dumping",
-  "Obrig. Certif. ANATEL",
-  "Obrig. Certif. INMETRO",
-  "Produto tem SOM",
-  "Produto tem LUZ",
-  "Produto tem MOVIMENTO",
-  "Situação Embalagem",
-  "Layout da Embalagem",
-  "Cód. Tipo Embalagem",
-  "Cores Disponíveis",
-  "Sortimento",
-  "Pantone",
-  "Qtde de Peças na Embalagem",
-  "Qtde de peças no Display",
-  "Capacidade Volumétrica",
-  "Faixa Etária",
-];
-
-const fieldOf = (label: string) => {
-  const key = lib.labelKey(label);
-  return lib.REGISTRATION_FIELDS.find((f) =>
-    f.labels.some((l) => lib.labelKey(l) === key),
-  );
-};
+const fieldOf = (id: string) =>
+  lib.REGISTRATION_FIELDS.find((f) => f.id === id);
 
 describe("catálogo de campos", () => {
-  it("cada coluna da planilha e cada campo da tela do Sankhya tem um campo, sem repetir", () => {
-    expect(SPREADSHEET).toHaveLength(70);
-    expect(SPREADSHEET.length + PHOTO_COLUMNS.length).toBe(72);
-    const used = new Map<string, string>();
-    for (const header of SPREADSHEET) {
-      const field = fieldOf(header);
-      expect(field, header).toBeDefined();
-      // Uma coluna da planilha, um campo.
-      expect(used.get(field!.id), header).toBeUndefined();
-      used.set(field!.id, header);
-    }
-    for (const label of SANKHYA_SCREEN)
-      expect(fieldOf(label), label).toBeDefined();
+  it("só os campos da devolutiva do técnico do Sankhya (28/11/2026), sem repetir", () => {
     const ids = lib.REGISTRATION_FIELDS.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
+    // O dono tirou do dicionário: não estão mais no formulário.
+    for (const gone of [
+      "supplierName",
+      "factoryName",
+      "factoryStore",
+      "supplierContact",
+      "company",
+      "colors",
+      "ipiCode",
+      "additionalInfo",
+    ])
+      expect(fieldOf(gone), gone).toBeUndefined();
+    // Novos: a fábrica (parceiro), as observações e as informações.
+    expect(fieldOf("factory")).toMatchObject({
+      type: "partner",
+      column: "CODFAB",
+    });
+    expect(fieldOf("obsInfo")?.column).toBe("AD_OBSWELLMIX");
+    expect(fieldOf("specificationInfo")?.column).toBe("AD_OBS_GP_COMPRAS");
+    // Nenhum campo grava numa coluna que o Sankhya preenche sozinho.
+    const columns = lib.REGISTRATION_FIELDS.map((f) => f.column);
+    for (const never of lib.NEVER_SEND) expect(columns).not.toContain(never);
+    // Vários por produto: cada um com a sua sub-aba e a sua lista.
+    expect(
+      lib.REGISTRATION_FIELDS.filter((f) => f.type === "multi").map((f) => [
+        f.id,
+        f.subEntity,
+        f.lookup,
+      ]),
+    ).toEqual([
+      ["seasonality", "AD_SAZONALIDADEPROD", "seasonality"],
+      ["composition", "AD_COMPOSICAOPROD", "composition"],
+      ["requestedColor", "AD_CORPROD", "color"],
+      ["pantone", "AD_PANTONEPROD", "pantone"],
+    ]);
+    // Medidas (técnico): a peça em AD_EMB…, a embalagem individual nas nativas.
+    expect(fieldOf("height")?.column).toBe("AD_EMBALTURA");
+    expect(fieldOf("packHeight")?.column).toBe("ALTURA");
+    expect(fieldOf("descrPt")?.max).toBe(100);
   });
 
   it("todo campo e toda seção têm o texto em pt, en e zh", () => {
@@ -293,14 +228,14 @@ describe("de-para com a TGFPRO", () => {
       { column: "CODVOL", label: "Unidade padrão", type: "S" },
       { column: "NCM", label: "NCM", type: "S" },
       { column: "PESOBRUTO", label: "Peso Bruto", type: "F" },
-      { column: "AD_GERPROD", label: "Gerente de Produto", type: "S" },
+      { column: "AD_GP_RESPONSAVEL", label: "Gerente de Produto", type: "I" },
       { column: "AD_FACTORYCODE", label: "Factory Code", type: "S" },
-      { column: "AD_INMETRO", label: "Obrig. Certif. INMETRO", type: "S" },
-      { column: "AD_SITEMB", label: "Situação Embalagem", type: "S" },
-      { column: "AD_DTDESC", label: "Data Descontinuado", type: "D" },
+      { column: "AD_OBRIGACERTINM", label: "Obrig. INMETRO", type: "S" },
+      { column: "AD_SITUACAOEMB", label: "Situação Embalagem", type: "S" },
+      { column: "AD_DHDESCONTINUADO", label: "Data Descontinuado", type: "H" },
     ],
     options: {
-      AD_SITEMB: [
+      AD_SITUACAOEMB: [
         { value: "1", label: "Nova" },
         { value: "2", label: "Alterações (fonte, cor, foto)" },
       ],
@@ -311,25 +246,25 @@ describe("de-para com a TGFPRO", () => {
     const cols = lib.resolveColumns(null);
     expect(cols.descrPt.column).toBe("DESCRPROD");
     expect(cols.group.column).toBe("CODGRUPOPROD");
-    expect(cols.brand.column).toBe("CODMARCA");
-    // Supplier e Factory: o nome do Supplier e o da Factory ficam no portal.
-    expect(cols.supplierName).toMatchObject({ column: null, source: "none" });
-    expect(cols.factoryName).toMatchObject({ column: null, source: "none" });
+    // A marca vai pelo nome (MARCA); o CODMARCA o Sankhya preenche.
+    expect(cols.brand.column).toBe("MARCA");
+    // Supplier e fábrica: os dois pelo código do parceiro.
     expect(cols.supplierCode.column).toBe("CODPARCFORN");
-    expect(cols.productManager).toMatchObject({
-      column: null,
-      source: "none",
-    });
+    expect(cols.factory.column).toBe("CODFAB");
+    expect(cols.productManager.column).toBe("AD_GP_RESPONSAVEL");
+    // Sub-abas e caixas ficam fora da TGFPRO.
+    expect(cols.composition).toMatchObject({ column: null, source: "none" });
+    expect(cols.masterQty).toMatchObject({ column: null, source: "none" });
   });
 
   it("com o dicionário, acha os personalizados pela descrição; coluna conhecida ausente não vai", () => {
     const cols = lib.resolveColumns(dictionary);
     expect(cols.productManager).toMatchObject({
-      column: "AD_GERPROD",
-      source: "dictionary",
+      column: "AD_GP_RESPONSAVEL",
+      source: "known",
     });
     expect(cols.factoryCode.column).toBe("AD_FACTORYCODE");
-    expect(cols.inmetro.column).toBe("AD_INMETRO");
+    expect(cols.inmetro.column).toBe("AD_OBRIGACERTINM");
     expect(cols.packageStatus.options).toHaveLength(2);
     // CODPAIS não está neste dicionário: não vai (o Sankhya recusaria tudo).
     expect(cols.country).toMatchObject({ column: null, absent: true });
@@ -339,13 +274,13 @@ describe("de-para com a TGFPRO", () => {
     const cols = lib.resolveColumns(dictionary, {
       productManager: "-",
       descrSale: "DESCRPROD",
-      pantone: "AD_GERPROD",
+      pantone: "AD_GP_RESPONSAVEL",
     });
     expect(cols.productManager).toMatchObject({ column: null, source: "off" });
     // DESCRPROD já é da descrição em português: o segundo fica de fora.
     expect(cols.descrSale.column).toBeNull();
     expect(cols.pantone).toMatchObject({
-      column: "AD_GERPROD",
+      column: "AD_GP_RESPONSAVEL",
       source: "override",
     });
   });
@@ -359,48 +294,46 @@ describe("de-para com a TGFPRO", () => {
         brand: "10",
         "brand:name": "WELLKIDS",
         group: "linha-1",
-        supplierName: "HOME IN",
+        supplierCode: "4455",
+        "supplierCode:name": "HOME IN",
+        factory: "668",
         unit: "UN",
         ncm: "6912.00.00",
         grossWeight: "0,35",
-        productManager: "Wellington",
+        productManager: "1",
         inmetro: "S",
         packageStatus: "alteracoes (fonte, cor, foto)",
         discontinuedAt: "2026-12-01",
-        pantone: "Azul",
+        pantone: "12,30",
+        "pantone:name": "286 C | 300 C",
+        masterQty: "48",
       },
       cols,
       "10902001",
     );
-    expect(out.values).toMatchObject({
+    expect(out.values).toEqual({
       DESCRPROD: "Caneca 300 ml",
-      CODMARCA: "10",
       MARCA: "WELLKIDS",
       CODGRUPOPROD: "10902001",
       CODVOL: "UN",
       NCM: "69120000",
       PESOBRUTO: "0.35",
-      AD_GERPROD: "Wellington",
-      AD_INMETRO: "S",
-      AD_SITEMB: "2",
-      AD_DTDESC: "01/12/2026",
+      AD_GP_RESPONSAVEL: "1",
+      AD_OBRIGACERTINM: "S",
+      AD_SITUACAOEMB: "2",
+      AD_DHDESCONTINUADO: "01/12/2026",
     });
-    expect(out.skipped).toContainEqual({ id: "pantone", reason: "no_column" });
-    // O SKU (REFFORN) nasce no Sankhya: o formulário nunca o envia, nem um
-    // valor que tenha sobrado de rascunho antigo (dono, 27/11/2026).
-    expect(out.values.REFFORN).toBeUndefined();
+    // CODPARCFORN e CODFAB não estão neste dicionário: não vão.
+    expect(out.skipped.map((x) => x.id)).toEqual(["supplierCode", "factory"]);
+    // O código Wellmix (REFFORN) nasce no Sankhya: o formulário nunca o
+    // envia, nem um valor que tenha sobrado de rascunho antigo.
     expect(out.skipped.map((x) => x.id)).not.toContain("supplierRef");
-    // O nome do Supplier fica no portal: nem vai nem conta como "não foi".
-    expect(Object.values(out.values)).not.toContain("HOME IN");
-    expect(out.skipped.map((x) => x.id)).not.toContain("supplierName");
-    // Sem a coluna MARCA no Sankhya, só o código da marca.
-    const noName = lib.sankhyaPayload(
-      { brand: "10", "brand:name": "WELLKIDS" },
-      cols,
-      null,
-      (c) => c !== "MARCA",
-    );
-    expect(noName.values).toEqual({ CODMARCA: "10" });
+    // Sub-aba e caixa: nem vão no produto nem contam como "não foi".
+    expect(out.skipped.map((x) => x.id)).not.toContain("pantone");
+    expect(out.skipped.map((x) => x.id)).not.toContain("masterQty");
+    // A marca vai só pelo nome; sem o nome, o que foi digitado.
+    const typed = lib.sankhyaPayload({ brand: "VIDROS" }, cols, null);
+    expect(typed.values).toEqual({ MARCA: "VIDROS" });
   });
 
   it("confere números, datas e obrigatórios", () => {
@@ -414,7 +347,21 @@ describe("de-para com a TGFPRO", () => {
     expect(lib.missingRequired({ descrPt: "x" }, "portal")).toEqual(["group"]);
     expect(
       lib.missingRequired({ descrPt: "x", group: "l" }, "sankhya"),
-    ).toEqual(["brand", "unit"]);
+    ).toEqual(["brand", "unit", "grossWeight", "ncm"]);
+    // A marca escolhida só pelo nome já vale.
+    expect(
+      lib.missingRequired(
+        {
+          descrPt: "x",
+          group: "l",
+          "brand:name": "VIDROS",
+          unit: "UN",
+          grossWeight: "0,3",
+          ncm: "70133700",
+        },
+        "sankhya",
+      ),
+    ).toEqual([]);
   });
 
   it("pré-preenche em metros e com as certificações da linha; o portal guarda em cm", () => {
@@ -442,8 +389,7 @@ describe("de-para com a TGFPRO", () => {
       supplierName: "Shenzhen",
       supplierCode: "123",
       factoryName: "Yiwu Factory",
-      factoryStore: "668",
-      factoryContact: "668 / +86 1",
+      factoryCode_: "668",
       countryCode: "1",
       countryName: "CHINA",
       portCode: null,
@@ -466,11 +412,33 @@ describe("de-para com a TGFPRO", () => {
       unit: "UN",
       requestsPurchase: "S",
       "country:name": "CHINA",
-      supplierName: "Shenzhen",
       supplierCode: "123",
-      factoryName: "Yiwu Factory",
-      factoryStore: "668",
-      supplierContact: "668 / +86 1",
+      "supplierCode:name": "Shenzhen",
+      factory: "668",
+      "factory:name": "Yiwu Factory",
+      // O material e a cor do book: só o nome; a lista acha o código.
+      "composition:name": "ceramic",
+      "requestedColor:name": "azul",
+      capacity: "300ML",
+    });
+    expect(values.composition).toBeUndefined();
+    const matched = lib.matchMultiNames(
+      { ...values, "requestedColor:name": "Azul / Verde" },
+      {
+        composition: { options: [{ code: "3", name: "CERAMIC" }] },
+        color: {
+          options: [
+            { code: "8", name: "AZUL" },
+            { code: "9", name: "VERDE" },
+          ],
+        },
+      },
+    );
+    expect(matched).toMatchObject({
+      composition: "3",
+      "composition:name": "CERAMIC",
+      requestedColor: "8,9",
+      "requestedColor:name": "AZUL | VERDE",
     });
     const patch = lib.productPatch(values);
     // O formulário nunca grava o SKU no portal: vem do Sankhya.
@@ -520,7 +488,6 @@ describe("É semelhante a algum do catálogo?", () => {
     fields: [
       { column: "CODMARCA", label: "Marca", type: "I" },
       { column: "MARCA", label: "Marca", type: "S" },
-      { column: "AD_PANTONE", label: "Pantone", type: "S" },
       { column: "AD_SOM", label: "Produto tem SOM", type: "S" },
       { column: "AD_DHDESCONTINUADO", label: "Data Descontinuado", type: "H" },
       { column: "PESOBRUTO", label: "Peso Bruto", type: "F" },
@@ -534,7 +501,6 @@ describe("É semelhante a algum do catálogo?", () => {
       {
         CODMARCA: 10,
         MARCA: "WELLKIDS",
-        AD_PANTONE: "286 C",
         AD_SOM: "S",
         AD_DHDESCONTINUADO: "05/03/2026 00:00:00",
         PESOBRUTO: 0.35,
@@ -542,10 +508,10 @@ describe("É semelhante a algum do catálogo?", () => {
       },
       cols,
     );
+    // A marca: só o nome (o código do Sankhya não é o da lista).
+    expect(values.brand).toBeUndefined();
     expect(values).toMatchObject({
-      brand: "10",
       "brand:name": "WELLKIDS",
-      pantone: "286 C",
       sound: "S",
       discontinuedAt: "2026-03-05",
       grossWeight: "0,35",
@@ -578,8 +544,7 @@ describe("É semelhante a algum do catálogo?", () => {
       supplierName: null,
       supplierCode: null,
       factoryName: null,
-      factoryStore: null,
-      factoryContact: null,
+      factoryCode_: null,
       countryCode: null,
       countryName: null,
       portCode: null,
@@ -590,7 +555,8 @@ describe("É semelhante a algum do catálogo?", () => {
     const similar = {
       brand: "10",
       "brand:name": "WELLKIDS",
-      pantone: "286 C",
+      pantone: "12",
+      "pantone:name": "286 C",
       sound: "S",
       grossWeight: "0,5",
       descrPt: "Outra caneca",
@@ -601,7 +567,7 @@ describe("É semelhante a algum do catálogo?", () => {
       "pantone",
       "sound",
     ]);
-    const out = lib.applySimilar({ ...prefill, pantone: "digitado" }, similar, [
+    const out = lib.applySimilar({ ...prefill, pantone: "40" }, similar, [
       "brand",
       "sound",
     ]);
@@ -609,7 +575,7 @@ describe("É semelhante a algum do catálogo?", () => {
       brand: "10",
       "brand:name": "WELLKIDS",
       sound: "S",
-      pantone: "digitado",
+      pantone: "40",
       grossWeight: "0,35",
     });
   });
@@ -817,14 +783,14 @@ describe("tela Cadastrar produto", () => {
         group: line.id,
         height: "0,25",
         masterCbm: "0,15",
-        pantone: "Pantone 286 C",
+        "pantone:name": "Pantone 286 C",
       },
       [],
     );
     // Sem a credencial do Sankhya (teste): gravado no portal, sem envio.
     expect(result.send).toBe("off");
     const product = await getStore().get("products", result.product.id);
-    // Sem o Sankhya, o produto fica sem SKU (o "WX" + CODPROD vem na
+    // Sem o Sankhya, o produto fica sem SKU (o código Wellmix nasce lá, na
     // inclusão); o código da fábrica fica no código do fornecedor.
     expect(product).toMatchObject({
       name: "Caneca Registro 300 ml",
@@ -862,7 +828,7 @@ describe("tela Cadastrar produto", () => {
     );
   });
 
-  it("inclui no Sankhya sem REFFORN, com os fiscais do NCM, e grava o SKU WX + CODPROD", async () => {
+  it("inclui no Sankhya na ordem do técnico: produto, caixas, sub-abas e o código Wellmix", async () => {
     const request = await approvedWithSample("REG-9");
     await approveSample(request.id);
     const line = (
@@ -872,35 +838,55 @@ describe("tela Cadastrar produto", () => {
       sankhyaCode: "10902001",
     });
     const ctx = await reg.registrationContext(admin, request.id);
-    // Três produtos ativos com o NCM (o inativo não conta): CST 0 na maioria;
-    // no GRUPOPIS, empate, vale o do mais recente (maior CODPROD).
+    // Três produtos de revenda ativos com o NCM (o inativo não conta): CST 0
+    // na maioria; no GRUPOPIS, empate, vale o do mais recente.
+    const resale = { ATIVO: "S", USOPROD: "R", AD_CODMARCAWELL: 6 };
+    const ipiOn = { TEMIPICOMPRA: "S", TEMIPIVENDA: "S" };
     erp.ncmRows = [
-      { CODPROD: 100, ATIVO: "S", CSTIPIENT: 0, CSTIPISAI: 50, GRUPOPIS: "A" },
-      { CODPROD: 300, ATIVO: "S", CSTIPIENT: 0, CSTIPISAI: 50, GRUPOPIS: "B" },
-      { CODPROD: 200, ATIVO: "S", CSTIPIENT: 49, CSTIPISAI: null },
-      { CODPROD: 400, ATIVO: "N", CSTIPIENT: 3, CSTIPISAI: 53 },
+      {
+        CODPROD: 100,
+        ...resale,
+        ...ipiOn,
+        CSTIPIENT: 0,
+        CSTIPISAI: 50,
+        GRUPOPIS: "A",
+      },
+      {
+        CODPROD: 300,
+        ...resale,
+        ...ipiOn,
+        CSTIPIENT: 0,
+        CSTIPISAI: 50,
+        GRUPOPIS: "B",
+      },
+      { CODPROD: 200, ...resale, ...ipiOn, CSTIPIENT: 49, CSTIPISAI: null },
+      { CODPROD: 400, ...resale, ATIVO: "N", CSTIPIENT: 3, CSTIPISAI: 53 },
     ];
-    erp.refforn = null;
+    erp.refforn = "WG31001";
     erp.created = "31001";
+    erp.ipi = 7;
+    erp.volumes = [];
+    erp.tabs = {};
     erp.saves = [];
+    erp.removes = [];
     erp.sql = [];
     erp.loads = [];
     erp.on = true;
+    const form = {
+      ...ctx!.values,
+      // Um REFFORN digitado não vai: o Sankhya gera o código Wellmix.
+      supplierRef: "62387",
+      group: line.id,
+      "brand:name": "VIDROS",
+      unit: "UN",
+      masterHeight: "0,5",
+      masterWidth: "0,6",
+      masterDepth: "0,4",
+      pantone: "12,30",
+      "pantone:name": "286 C | 300 C",
+    };
     try {
-      const result = await reg.registerProduct(
-        admin,
-        request.id,
-        {
-          ...ctx!.values,
-          // Um REFFORN digitado (o código do Supplier) não vai.
-          supplierRef: "62387",
-          group: line.id,
-          brand: "6",
-          "brand:name": "VIDROS",
-          unit: "UN",
-        },
-        [],
-      );
+      const result = await reg.registerProduct(admin, request.id, form, []);
       expect(result.send).toBe("done");
     } finally {
       erp.on = false;
@@ -909,31 +895,66 @@ describe("tela Cadastrar produto", () => {
     expect(erp.sql.find((q) => q.includes("WHERE NCM IN"))).toContain(
       "NCM IN ('70133700', '7013.37.00')",
     );
-    // Sem conferência de repetido pelo REFFORN (dono, 27/11/2026).
+    // Sem conferência de repetido (dono, 27/11/2026).
     expect(erp.loads).toEqual([]);
-    const [create, sku] = erp.saves;
+    const [create, master, ...tabs] = erp.saves;
+    expect(create.entity).toBe("Produto");
     expect(create.pk).toBeUndefined();
     expect(create.returnFields).toEqual(["CODPROD"]);
     expect(create.values).toMatchObject({
+      // Fixos da inclusão (técnico, 28/11/2026).
+      REFFORN: "0",
+      AD_BELGOS: "S",
       USOPROD: "R",
+      UTILIZAWMS: "S",
+      USALOCAL: "S",
+      ORIGPROD: "1",
+      TEMICMS: "S",
+      DECVLR: "3",
+      DECQTD: "4",
+      // Das Configurações.
+      CODLOCALPADRAO: "101",
+      // Do NCM: os produtos de revenda e a TGFIPN.
       CSTIPIENT: "0",
       CSTIPISAI: "50",
+      TEMIPICOMPRA: "S",
       GRUPOPIS: "B",
+      CODIPI: "7",
+      // Do formulário.
+      MARCA: "VIDROS",
       NCM: "70133700",
       CODGRUPOPROD: "10902001",
+      PESOBRUTO: "0.35",
+      // M3 da peça: a master (0,5 × 0,6 × 0,4) ÷ 48 peças.
+      M3: "0.0025",
       ATIVO: "S",
     });
-    expect(create.values).not.toHaveProperty("REFFORN");
-    expect(sku).toEqual({
-      entity: "Produto",
-      pk: { CODPROD: "31001" },
-      values: { REFFORN: "WX31001" },
+    expect(create.values).not.toHaveProperty("CODMARCA");
+    // A master (com as três medidas) vai; a inner, só com as peças, não.
+    expect(master).toEqual({
+      entity: "VolumeAlternativo",
+      values: {
+        CODPROD: "31001",
+        CODVOL: "CX",
+        DIVIDEMULTIPLICA: "M",
+        QUANTIDADE: "48",
+        AD_ALTURA: "0.5",
+        AD_LARGURA: "0.6",
+        AD_ESPESSURA: "0.4",
+        ATIVO: "S",
+        AD_VOLGUARANI: "S",
+      },
     });
+    expect(tabs).toEqual([
+      { entity: "AD_PANTONEPROD", values: { CODPROD: "31001", CODIGO: "12" } },
+      { entity: "AD_PANTONEPROD", values: { CODPROD: "31001", CODIGO: "30" } },
+    ]);
     const saved = await getStore().get("supplier_requests", request.id);
     const product = await getStore().get("products", saved!.productId!);
+    // O código Wellmix é lido do Sankhya, nunca gravado pelo portal.
     expect(product).toMatchObject({
       sankhyaCode: "31001",
-      sku: "WX31001",
+      sku: "WG31001",
       supplierSku: "REG-9",
     });
     expect(saved?.registration).toMatchObject({
@@ -944,34 +965,78 @@ describe("tela Cadastrar produto", () => {
         values: { CSTIPIENT: "0", CSTIPISAI: "50", GRUPOPIS: "B" },
       },
     });
+    expect(saved?.registration?.skipped).toEqual(
+      expect.arrayContaining(["innerHeight:box_incomplete"]),
+    );
     expect(saved?.registration?.values.supplierRef).toBeUndefined();
     expect(saved?.registration?.sendDetail).toContain(
-      "produto 31001 incluído · SKU WX31001",
+      "produto 31001 incluído · caixas CX · sub-abas: 2 incluídos · código Wellmix WG31001",
     );
     expect(saved?.registration?.sendDetail).toContain(
       "fiscal do NCM 70133700 (3 produto(s))",
     );
-    // Depois de incluído, a tela mostra o SKU no campo.
+    // Depois de incluído, a tela mostra o código Wellmix no campo.
     const after = await reg.registrationContext(admin, request.id);
-    expect(after?.values.supplierRef).toBe("WX31001");
+    expect(after?.values.supplierRef).toBe("WG31001");
     expect(after?.state).toBe("done");
 
-    // Reenviar altera o produto e não troca um REFFORN que o Sankhya já tem.
-    erp.refforn = "WX31001";
+    // Reenviar altera o produto (sem REFFORN nem fiscais), altera a caixa
+    // que já existe pela chave e acerta as sub-abas: entra o 40, sai o 12.
     erp.saves = [];
+    erp.volumes = ["CX"];
+    erp.tabs = { AD_PANTONEPROD: [12, 30] };
     erp.on = true;
     try {
       await reg.sendRegistration(admin, request.id, {
         ...after!.values,
         grossWeight: "0,4",
+        pantone: "30,40",
       });
     } finally {
       erp.on = false;
     }
-    expect(erp.saves).toHaveLength(1);
+    expect(erp.saves.map((x) => x.entity)).toEqual([
+      "Produto",
+      "VolumeAlternativo",
+      "AD_PANTONEPROD",
+    ]);
     expect(erp.saves[0].pk).toEqual({ CODPROD: "31001" });
     expect(erp.saves[0].values).not.toHaveProperty("REFFORN");
     expect(erp.saves[0].values).not.toHaveProperty("CSTIPIENT");
+    expect(erp.saves[0].values).not.toHaveProperty("USOPROD");
+    expect(erp.saves[1].pk).toEqual({ CODPROD: "31001", CODVOL: "CX" });
+    expect(erp.saves[1].values).not.toHaveProperty("CODVOL");
+    expect(erp.saves[2].values).toEqual({ CODPROD: "31001", CODIGO: "40" });
+    expect(erp.removes).toEqual([
+      { entity: "AD_PANTONEPROD", pk: { CODPROD: "31001", CODIGO: "12" } },
+    ]);
+  });
+
+  it("NCM fora da tabela de IPI do Sankhya: não inclui e diz o motivo", async () => {
+    const request = await approvedWithSample("REG-7");
+    await approveSample(request.id);
+    const line = (
+      await getStore().list("product_lines", { filter: { active: true } })
+    )[0];
+    const ctx = await reg.registrationContext(admin, request.id);
+    erp.ipi = null;
+    erp.saves = [];
+    erp.on = true;
+    try {
+      const result = await reg.registerProduct(
+        admin,
+        request.id,
+        { ...ctx!.values, group: line.id, "brand:name": "VIDROS", unit: "UN" },
+        [],
+      );
+      expect(result.send).toBe("error");
+    } finally {
+      erp.on = false;
+      erp.ipi = 7;
+    }
+    expect(erp.saves).toEqual([]);
+    const saved = await getStore().get("supplier_requests", request.id);
+    expect(saved?.registration?.sendDetail).toContain("TGFIPN");
   });
 
   it("sem o CODPROD na resposta, acha o incluído pela descrição e pelo grupo", async () => {
@@ -984,8 +1049,20 @@ describe("tela Cadastrar produto", () => {
       sankhyaCode: "10902001",
     });
     const ctx = await reg.registrationContext(admin, request.id);
-    erp.ncmRows = [];
-    erp.refforn = null;
+    // Um produto de revenda com o NCM dá os campos de IPI que o Sankhya exige.
+    erp.ncmRows = [
+      {
+        CODPROD: 100,
+        ATIVO: "S",
+        USOPROD: "R",
+        AD_CODMARCAWELL: 6,
+        TEMIPICOMPRA: "N",
+        TEMIPIVENDA: "N",
+        CSTIPIENT: 49,
+        CSTIPISAI: 99,
+      },
+    ];
+    erp.refforn = "0";
     erp.created = null;
     erp.saves = [];
     erp.loads = [];
@@ -997,7 +1074,7 @@ describe("tela Cadastrar produto", () => {
         {
           ...ctx!.values,
           group: line.id,
-          brand: "6",
+          "brand:name": "VIDROS",
           unit: "UN",
         },
         [],
@@ -1012,13 +1089,10 @@ describe("tela Cadastrar produto", () => {
     expect(erp.loads[0].where).toContain("CODGRUPOPROD = ?");
     const saved = await getStore().get("supplier_requests", request.id);
     const product = await getStore().get("products", saved!.productId!);
-    expect(product).toMatchObject({ sankhyaCode: "31007", sku: "WX31007" });
-    // Sem produto com o NCM: o fixo vale e o detalhe diz.
-    expect(erp.saves[0].values).toMatchObject({ CSTIPIENT: "99" });
-    expect(saved?.registration?.fiscal).toBeNull();
-    expect(saved?.registration?.sendDetail).toContain(
-      "nenhum produto com o NCM 70133700 no Sankhya",
-    );
+    // O Sankhya ainda não gerou o código Wellmix ("0"): o SKU fica vazio.
+    expect(product).toMatchObject({ sankhyaCode: "31007", sku: null });
+    // O do NCM vale por cima do fixo das Configurações.
+    expect(erp.saves[0].values).toMatchObject({ CSTIPIENT: "49" });
   });
 
   it("o semelhante do catálogo traz para o rascunho só os campos marcados", async () => {
@@ -1060,9 +1134,9 @@ describe("tela Cadastrar produto", () => {
       ?.registration?.values;
     expect(saved).toMatchObject({
       descrPt: "Caneca digitada",
-      pantone: "Pantone 300 C",
+      "pantone:name": "Pantone 300 C",
       masterHeight: "0,4",
-      composition: "ceramic",
+      "composition:name": "ceramic",
     });
     expect(saved?.["brand:name"]).toBeUndefined();
   });

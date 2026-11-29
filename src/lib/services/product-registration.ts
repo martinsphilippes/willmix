@@ -19,6 +19,14 @@ import {
   REGISTRATION_FIELDS,
   applySimilar,
   cleanValues,
+  matchMultiNames,
+  MULTI_NAME_SEPARATOR,
+  CREATE_DEFAULTS,
+  NEVER_SEND,
+  productM3,
+  subTabCodes,
+  subTabDiff,
+  volumePayloads,
   groupPath,
   leafGroups,
   similarCandidates,
@@ -49,7 +57,6 @@ import {
   ncmFiscalFrom,
   ncmFiscalNote,
   ncmFiscalQuery,
-  wellmixSku,
   type NcmFiscal,
 } from "@/lib/ncm-fiscal";
 import { audit } from "./audit";
@@ -83,6 +90,7 @@ export class ProductRegistrationError extends Error {
 
 const DICTIONARY_KEY = "sankhya.productDictionary";
 const OVERRIDES_KEY = "sankhya.productFieldMap";
+const DICTIONARY_TTL_MS = 12 * 60 * 60 * 1000;
 
 export function assertRegistration(user: User) {
   assertWellmix(user);
@@ -582,13 +590,6 @@ async function prefillSource(
     : [];
   const line = familyLines.length === 1 ? familyLines[0] : null;
   const variant = request.variant ?? null;
-  // Factory (dono, 27/11/2026): o nº da loja digitado na importação do book
-  // (o código da fábrica), senão o do cadastro dela ou o da planilha.
-  const store_ =
-    lot?.storeNumber?.trim() ||
-    factory?.storeNumber?.trim() ||
-    item?.sheetStore?.trim() ||
-    null;
   return {
     name: it.productName ?? it.description ?? null,
     description: it.description ?? it.productName ?? null,
@@ -612,11 +613,9 @@ async function prefillSource(
     leadTimeDays: deal.leadTimeDays,
     supplierName: supplier?.name ?? lot?.supplierName ?? null,
     supplierCode: supplier?.sankhyaCode ?? null,
-    factoryName: factory?.name ?? null,
-    factoryStore: store_,
-    factoryContact:
-      [store_, factory?.address, factory?.phone].filter(Boolean).join(" / ") ||
-      null,
+    // A fábrica do book, pelo código dela no Sankhya (CODFAB).
+    factoryName: factory?.sankhyaCode ? factory.name : null,
+    factoryCode_: factory?.sankhyaCode ?? null,
     countryCode: mostCommon(
       refs.map((r) => (r.CODPAIS == null ? null : String(r.CODPAIS))),
     ),
@@ -638,6 +637,36 @@ async function prefillSource(
   };
 }
 
+let usableCache: { at: number; codes: Set<string> } | null = null;
+
+/**
+ * Os grupos que aceitam produto (técnico do Sankhya, 28/11/2026): ativos,
+ * analíticos e abaixo de 900000000. Guardados por 30 minutos; sem a
+ * consulta, nulo (valem todos os do último nível).
+ */
+async function usableGroups(): Promise<Set<string> | null> {
+  if (usableCache && Date.now() - usableCache.at < 30 * 60 * 1000)
+    return usableCache.codes;
+  try {
+    const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+    const result = await executeQuery(
+      "SELECT CODGRUPOPROD FROM TGFGRU WHERE ATIVO = 'S' AND ANALITICO = 'S' AND CODGRUPOPROD < 900000000",
+    );
+    const codes = new Set(
+      result.rows
+        .map((r) => Number(r.CODGRUPOPROD))
+        .filter((n) => Number.isInteger(n) && n > 0)
+        .map(String),
+    );
+    if (!codes.size) return null;
+    usableCache = { at: Date.now(), codes };
+    return codes;
+  } catch (error) {
+    console.error("[product-registration] grupos ativos", error);
+    return null;
+  }
+}
+
 /**
  * Os Grupos para escolher (dono, 27/11/2026): os do último nível da árvore do
  * Sankhya, cada um com Sub grupo, Coleção e Categoria. Sem a árvore (Sankhya
@@ -651,7 +680,9 @@ async function groupChoices(
     () => new Map<string, { name: string; parent: string | null }>(),
   );
   if (tree.size) {
+    const usable = await usableGroups();
     const groups = leafGroups(tree)
+      .filter((code) => !usable || usable.has(code))
       .map((code) => groupPath(code, tree))
       .filter((p): p is GroupPath => !!p)
       .map((path) => ({ value: path.group.code, path }))
@@ -760,12 +791,16 @@ export async function registrationContext(
   // Dicionário ainda não lido: lê uma vez do Sankhya (com a credencial) e
   // guarda; sem ele, só os campos padrão têm coluna.
   let dict = dictionary;
-  if (!dict) {
+  // Também quando a cópia tem mais de 12 horas: o Sankhya ganha campos
+  // novos (ex.: AD_OBRIGACERTANV, 28/11/2026) e coluna fora da cópia não vai.
+  const stale =
+    !!dict && Date.now() - Date.parse(dict.loadedAt) > DICTIONARY_TTL_MS;
+  if (!dict || stale) {
     const { getSankhyaConfigStatus } = await settings();
     if ((await getSankhyaConfigStatus()).config)
       dict = await loadProductDictionary(user).catch((error) => {
         console.error("[product-registration] dicionário", error);
-        return null;
+        return dictionary;
       });
   }
   const { samplingApproved } = await import("@/lib/supplier-request-sampling");
@@ -811,7 +846,10 @@ export async function registrationContext(
     factory,
     product,
     lines,
-    values: withGenerated(mergeValues(prefill, draft), product),
+    values: withGenerated(
+      matchMultiNames(mergeValues(prefill, draft), lookups.lists),
+      product,
+    ),
     prefill,
     lookups,
     lookupSources,
@@ -1018,9 +1056,9 @@ function portalProductValues(p: Product): RegistrationValues {
   return cleanValues({
     descrPt: p.name,
     [nameKey("brand")]: p.brand ?? undefined,
-    composition: p.material ?? undefined,
-    colors: p.color ?? undefined,
-    pantone: p.pantone ?? undefined,
+    [nameKey("composition")]: p.material ?? undefined,
+    [nameKey("requestedColor")]: p.color ?? undefined,
+    [nameKey("pantone")]: p.pantone ?? undefined,
     ncm: p.ncm ?? undefined,
     height: meters(p.heightCm),
     width: meters(p.widthCm),
@@ -1089,11 +1127,73 @@ export async function similarProduct(
             ?.name ?? null)
         : null,
     );
-    return { product, values: { ...portal, ...fromErp }, fromSankhya: true };
+    const extra = await similarExtras(product.sankhyaCode, lookups.lists);
+    return {
+      product,
+      values: { ...portal, ...fromErp, ...extra },
+      fromSankhya: true,
+    };
   } catch (error) {
     console.error("[product-registration] semelhante no Sankhya", error);
     return { product, values: portal, fromSankhya: false };
   }
+}
+
+/**
+ * O que o semelhante tem fora da TGFPRO (técnico, 28/11/2026): as sub-abas
+ * (composição, cores, Pantone e sazonalidade) e as caixas (TGFVOA). O que
+ * não der para ler fica de fora.
+ */
+async function similarExtras(
+  code: string,
+  lists: Partial<
+    Record<string, { options: ReadonlyArray<{ code: string; name: string }> }>
+  >,
+): Promise<RegistrationValues> {
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  const raw: Record<string, string> = {};
+  for (const field of REGISTRATION_FIELDS) {
+    if (field.type !== "multi" || !field.subEntity || !field.lookup) continue;
+    try {
+      const rows = await executeQuery(
+        `SELECT CODIGO FROM ${field.subEntity} WHERE CODPROD = ${Number(code)}`,
+      );
+      const codes = rows.rows
+        .map((r) => Number(r.CODIGO))
+        .filter((n) => Number.isInteger(n))
+        .map(String);
+      if (!codes.length) continue;
+      const options = lists[field.lookup]?.options ?? [];
+      raw[field.id] = codes.join(",");
+      raw[nameKey(field.id)] = codes
+        .map((c) => options.find((o) => o.code === c)?.name ?? c)
+        .join(MULTI_NAME_SEPARATOR);
+    } catch (error) {
+      console.error("[product-registration] sub-aba do semelhante", error);
+    }
+  }
+  try {
+    const rows = await executeQuery(
+      `SELECT CODVOL, QUANTIDADE, AD_ALTURA, AD_LARGURA, AD_ESPESSURA FROM TGFVOA WHERE CODPROD = ${Number(code)} AND CODVOL IN ('IN', 'CX')`,
+    );
+    for (const r of rows.rows) {
+      const prefix =
+        textOf(r.CODVOL)?.toUpperCase() === "CX" ? "master" : "inner";
+      for (const [column, id] of [
+        ["QUANTIDADE", "Qty"],
+        ["AD_ALTURA", "Height"],
+        ["AD_LARGURA", "Width"],
+        ["AD_ESPESSURA", "Depth"],
+      ] as const) {
+        const n = Number(r[column]);
+        if (Number.isFinite(n) && n > 0)
+          raw[`${prefix}${id}`] = shownNumber(n) ?? "";
+      }
+    }
+  } catch (error) {
+    console.error("[product-registration] caixas do semelhante", error);
+  }
+  return cleanValues(raw);
 }
 
 /** Os campos que o semelhante pode trazer para esta cotação. */
@@ -1239,32 +1339,137 @@ async function createdCode(
 }
 
 /**
- * O SKU (REFFORN) do produto no Sankhya: o que o Sankhya já tiver; vazio,
- * "WX" + CODPROD, gravado lá (dono, 27/11/2026).
+ * O código Wellmix do produto (REFFORN), que o Sankhya gera na inclusão
+ * (técnico, 28/11/2026: vai "0" e o Sankhya troca, ex.: WG25260). O portal
+ * só lê; vazio ou ainda "0", nulo.
  */
-async function ensureSku(code: string): Promise<string> {
-  const { datasetSave, executeQuery } =
-    await import("@/lib/integrations/sankhya-client");
+async function readSku(code: string): Promise<string | null> {
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
   const current = await executeQuery(
     `SELECT REFFORN FROM TGFPRO WHERE CODPROD = ${Number(code)}`,
   );
   const ref = textOf(current.rows[0]?.REFFORN);
-  if (ref) return ref;
-  const sku = wellmixSku(code);
-  await datasetSave({
-    entity: "Produto",
-    pk: { CODPROD: code },
-    values: { REFFORN: sku },
-  });
-  return sku;
+  return ref && ref !== "0" ? ref : null;
+}
+
+/** O CODIPI do NCM (TGFIPN); nulo quando o NCM não está na tabela. */
+async function ipiCodeOf(ncm: string): Promise<string | null> {
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  const dotted = `${ncm.slice(0, 4)}.${ncm.slice(4, 6)}.${ncm.slice(6)}`;
+  const result = await executeQuery(
+    `SELECT MIN(CODIPI) AS CODIPI FROM TGFIPN WHERE NCM IN ('${ncm}', '${dotted}')`,
+  );
+  const n = Number(result.rows[0]?.CODIPI);
+  return Number.isInteger(n) && n > 0 ? String(n) : null;
+}
+
+/** Sem estes o Sankhya recusa a inclusão (provado pelo técnico em 28/11). */
+const CREATE_REQUIRED = [
+  "MARCA",
+  "PESOBRUTO",
+  "M3",
+  "TEMIPICOMPRA",
+  "TEMIPIVENDA",
+  "CSTIPIENT",
+  "CSTIPISAI",
+] as const;
+
+/**
+ * As caixas (TGFVOA, entidade VolumeAlternativo): a inner primeiro e a
+ * master por último. A que o produto já tem é alterada pela chave.
+ */
+async function sendVolumes(
+  code: string,
+  values: RegistrationValues,
+  isNew: boolean,
+): Promise<string> {
+  const { volumes } = volumePayloads(values);
+  if (!volumes.length) return "";
+  const { datasetSave, executeQuery } =
+    await import("@/lib/integrations/sankhya-client");
+  const existing = new Set<string>();
+  if (!isNew) {
+    const rows = await executeQuery(
+      `SELECT CODVOL FROM TGFVOA WHERE CODPROD = ${Number(code)}`,
+    );
+    for (const r of rows.rows) {
+      const v = textOf(r.CODVOL);
+      if (v) existing.add(v.toUpperCase());
+    }
+  }
+  for (const volume of volumes) {
+    if (existing.has(volume.unit)) {
+      const { CODVOL: _unit, ...rest } = volume.values;
+      void _unit;
+      await datasetSave({
+        entity: "VolumeAlternativo",
+        pk: { CODPROD: code, CODVOL: volume.unit },
+        values: rest,
+      });
+    } else
+      await datasetSave({
+        entity: "VolumeAlternativo",
+        values: { CODPROD: code, ...volume.values },
+      });
+  }
+  return `caixas ${volumes.map((v) => v.unit).join(" e ")}`;
 }
 
 /**
- * Envia e grava o resultado na cotação (e em process_events). Sem CODPROD,
- * inclui um produto novo (sem conferir repetido; dono, 27/11/2026) com os
- * valores fixos, os campos fiscais do NCM e o formulário, nessa ordem (o de
- * depois vale); com CODPROD, altera só o que o formulário tem. Depois, o SKU
- * (REFFORN) "WX" + CODPROD.
+ * As sub-abas (composição, cores, Pantone e sazonalidade): inclui o que
+ * falta e tira o que saiu do formulário.
+ */
+async function sendSubTabs(
+  code: string,
+  values: RegistrationValues,
+  isNew: boolean,
+): Promise<string> {
+  const { datasetSave, datasetRemove, executeQuery } =
+    await import("@/lib/integrations/sankhya-client");
+  let added = 0;
+  let removed = 0;
+  for (const tab of subTabCodes(values)) {
+    if (!isColumnName(tab.entity)) continue;
+    let existing: string[] = [];
+    if (!isNew) {
+      const rows = await executeQuery(
+        `SELECT CODIGO FROM ${tab.entity} WHERE CODPROD = ${Number(code)}`,
+      );
+      existing = rows.rows
+        .map((r) => Number(r.CODIGO))
+        .filter((n) => Number.isInteger(n))
+        .map(String);
+    }
+    const diff = subTabDiff(tab.codes, existing);
+    for (const item of diff.add) {
+      await datasetSave({
+        entity: tab.entity,
+        values: { CODPROD: code, CODIGO: item },
+      });
+      added++;
+    }
+    for (const item of diff.remove) {
+      await datasetRemove({
+        entity: tab.entity,
+        pk: { CODPROD: code, CODIGO: item },
+      });
+      removed++;
+    }
+  }
+  if (!added && !removed) return "";
+  return `sub-abas: ${added} incluídos${removed ? `, ${removed} tirados` : ""}`;
+}
+
+/**
+ * Envia e grava o resultado na cotação (e em process_events), na ordem do
+ * técnico do Sankhya (28/11/2026): o produto, as caixas (inner e depois
+ * master), as sub-abas e a leitura do código Wellmix (REFFORN).
+ *
+ * Sem CODPROD, inclui um produto novo (sem conferir repetido) com os valores
+ * fixos da inclusão, os das Configurações, os fiscais do NCM, o CODIPI da
+ * TGFIPN e o formulário, nessa ordem (o de depois vale); com CODPROD, altera
+ * só o que o formulário tem. Um passo de depois que falha não desfaz o
+ * produto: o envio fica com erro e "Enviar de novo" refaz o que faltou.
  */
 async function sendNow(
   user: User,
@@ -1298,6 +1503,11 @@ async function sendNow(
   const missing = missingRequired(values, "sankhya");
   const line = await store.get("product_lines", product.lineId);
   if (!line?.sankhyaCode) missing.push("group");
+  // M3 da peça (obrigatório no Sankhya): sai da caixa master ou da
+  // embalagem individual.
+  const m3 = productM3(values);
+  if (m3 === null && !product.sankhyaCode)
+    missing.push("masterQty", "masterHeight", "masterWidth", "masterDepth");
   if (missing.length) {
     await saveValues(user, request, values, {
       sendStatus: "error",
@@ -1310,8 +1520,11 @@ async function sendNow(
     );
   }
   let dictionary = await readProductDictionary();
-  if (!dictionary)
-    dictionary = await loadProductDictionary(user).catch(() => null);
+  if (
+    !dictionary ||
+    Date.now() - Date.parse(dictionary.loadedAt) > DICTIONARY_TTL_MS
+  )
+    dictionary = await loadProductDictionary(user).catch(() => dictionary);
   const columns = resolveColumns(dictionary, await readFieldOverrides());
   const present = new Set((dictionary?.fields ?? []).map((f) => f.column));
   const hasColumn = (column: string) => !dictionary || present.has(column);
@@ -1321,40 +1534,64 @@ async function sendNow(
     line!.sankhyaCode!,
     hasColumn,
   );
+  const never = new Set(NEVER_SEND);
+  const clean = (row: Record<string, string>) =>
+    Object.fromEntries(
+      Object.entries(row).filter(([c]) => !never.has(c) && hasColumn(c)),
+    );
+  const formValues = clean({
+    ...payload.values,
+    ...(m3 !== null ? { M3: String(m3) } : {}),
+  });
   const skipped = payload.skipped.map((s) => `${s.id}:${s.reason}`);
+  // Caixa com as peças e sem as três medidas não vai.
+  for (const id of volumePayloads(values).incomplete)
+    skipped.push(`${id}:box_incomplete`);
   let status: SendOutcome;
   let detail: string;
   let code = product.sankhyaCode ?? null;
   const kind = code ? "update" : "create";
   let fiscal: NcmFiscal | null = null;
   let fiscalNote: string | null = null;
+  const problems: string[] = [];
   try {
     const { datasetSave } = await import("@/lib/integrations/sankhya-client");
     if (!code) {
-      // Campos fiscais do NCM: os dos produtos do Sankhya com o mesmo NCM.
       const ncm = ncmDigits(values.ncm);
+      // O NCM precisa estar na tabela de IPI do Sankhya (TGFIPN).
+      const ipi = ncm ? await ipiCodeOf(ncm) : null;
+      if (!ipi)
+        throw new Error(
+          `o NCM ${values.ncm ?? ""} não está na tabela de IPI do Sankhya (TGFIPN); peça ao cadastro para incluir`,
+        );
+      // Campos fiscais do NCM: os dos produtos do Sankhya com o mesmo NCM.
       try {
         fiscal = await readNcmFiscal(ncm, dictionary);
         fiscalNote = ncmFiscalNote(fiscal, ncm);
       } catch (error) {
         fiscalNote = `fiscal do NCM não lido (${errorText(error)})`;
       }
-      const fiscalValues = Object.fromEntries(
-        Object.entries(fiscal?.values ?? {}).filter(([c]) => hasColumn(c)),
-      );
-      const sent = {
+      const sent = clean({
+        ...CREATE_DEFAULTS,
         ...(erp.productDefaults ?? {}),
-        ...fiscalValues,
-        ...payload.values,
+        ...(fiscal?.values ?? {}),
+        CODIPI: ipi,
+        ...formValues,
+        // O código Wellmix: vai "0" e o Sankhya gera.
+        REFFORN: CREATE_DEFAULTS.REFFORN,
         ATIVO: "S",
-      };
+      });
+      const lacking = CREATE_REQUIRED.filter((c) => !sent[c]);
+      if (lacking.length)
+        throw new Error(
+          `faltam campos que o Sankhya exige na inclusão: ${lacking.join(", ")} (os de IPI vêm dos produtos com o mesmo NCM; nenhum produto de revenda com este NCM tem esses campos)`,
+        );
       const saved = await datasetSave({
         entity: "Produto",
         values: sent,
         returnFields: ["CODPROD"],
       });
-      code =
-        textOf(saved.rows[0]?.CODPROD) ?? (await createdCode(payload.values));
+      code = textOf(saved.rows[0]?.CODPROD) ?? (await createdCode(sent));
       if (!code)
         throw new Error(
           "incluído, mas o Sankhya não devolveu o CODPROD e não achei o produto pela descrição e pelo grupo",
@@ -1366,29 +1603,52 @@ async function sendNow(
       });
       detail = `Sankhya: produto ${code} incluído`;
     } else {
+      // Na alteração o código Wellmix (REFFORN) não vai.
+      const { REFFORN: _ref, ...changed } = formValues;
+      void _ref;
       await datasetSave({
         entity: "Produto",
         pk: { CODPROD: code },
-        values: payload.values,
+        values: changed,
       });
       detail = `Sankhya: produto ${code} alterado`;
     }
-    const sku = await ensureSku(code);
+    const isNew = kind === "create";
+    for (const [label, step] of [
+      ["caixas", () => sendVolumes(code!, values, isNew)],
+      ["sub-abas", () => sendSubTabs(code!, values, isNew)],
+    ] as const) {
+      try {
+        const note = await step();
+        if (note) detail = `${detail} · ${note}`;
+      } catch (error) {
+        problems.push(`${label}: ${errorText(error)}`);
+      }
+    }
+    let sku: string | null = null;
+    try {
+      sku = await readSku(code);
+    } catch (error) {
+      problems.push(`código Wellmix: ${errorText(error)}`);
+    }
     await store.update("products", product.id, {
       sankhyaCode: code,
-      sku,
+      ...(sku ? { sku } : {}),
       sankhyaSyncedAt: syncedStamp(),
     });
     await store.update("supplier_requests", request.id, {
       erpCheckedAt: new Date().toISOString(),
     });
-    detail = `${detail} · SKU ${sku}`;
-    status = "done";
+    if (sku) detail = `${detail} · código Wellmix ${sku}`;
+    if (problems.length) {
+      status = "error";
+      detail = `${detail} · não foi: ${problems.join("; ")}`;
+    } else status = "done";
   } catch (error) {
     status = "error";
     detail =
       kind === "create" && code
-        ? `Sankhya: produto ${code} incluído, mas o SKU não foi gravado: ${errorText(error)}`
+        ? `Sankhya: produto ${code} incluído, mas o envio parou: ${errorText(error)}`
         : `Sankhya: ${product.name}: ${errorText(error)}`;
   }
   if (fiscalNote) detail = `${detail} · ${fiscalNote}`;
@@ -1433,7 +1693,7 @@ async function sendNow(
     "product.registration_send",
     "product",
     product.id,
-    `${detail} (cotação nº ${request.number}; ${Object.keys(payload.values).length} campos; fora: ${skipped.length})`,
+    `${detail} (cotação nº ${request.number}; ${Object.keys(formValues).length} campos; fora: ${skipped.length})`,
   );
   return status;
 }
