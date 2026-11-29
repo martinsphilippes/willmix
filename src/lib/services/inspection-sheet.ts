@@ -560,6 +560,17 @@ async function copyToProduct(
   );
   const { refreshGatesForProduct } = await import("./purchase-gates");
   await refreshGatesForProduct(line.product.id, user);
+  // A cópia vai também ao Sankhya (dono, 29/11/2026): o produto pelos campos
+  // que a sincronização já leva (EAN, pesos e medidas da peça) e as peças
+  // por caixa pelos volumes alternativos. Só com a execução ligada; nunca
+  // derruba a validação (o erro fica no registro da sincronização).
+  const { syncSoon, syncProductCartons } =
+    await import("@/lib/integrations/sankhya-sync");
+  await syncSoon(user, "product", line.product.id);
+  await syncProductCartons(user, line.product.id, {
+    CX: patch.masterBoxQty ?? null,
+    IN: patch.innerBoxQty ?? null,
+  });
 }
 
 export interface InspectionSheetTask {
