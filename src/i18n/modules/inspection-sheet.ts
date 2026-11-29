@@ -4,6 +4,18 @@
  * envio do fornecedor e a validação da Wellmix. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  "inspectionSheet.measured.label": "Medido, se diferente",
+  "inspectionSheet.measured.placeholder": "medido",
+  "inspectionSheet.measured.shown": "Medido: {value}",
+  "inspectionSheet.review.useMeasured":
+    "Atualizar o cadastro com o medido pelo fornecedor ({n} dado(s) diferente(s))",
+  "inspectionSheet.review.awaitingConformity":
+    "Para validar, falta a declaração de conformidade do fornecedor.",
+  "inspectionSheet.review.approveHint":
+    "Validar aprova o SKU e copia para o cadastro do produto o que o fornecedor informou.",
+  "inspectionSheet.sku.approveHere": "Aprovar pelo relatório de inspeção",
+  "production.error.use_inspection_sheet":
+    "Neste pedido, o SKU é aprovado ao validar a linha dele no relatório de inspeção.",
   "inspectionSheet.title": "Relatório de inspeção · pedido #{n}",
   "inspectionSheet.subtitle":
     "Planilha FOR-CI-0001: uma linha por produto do pedido. O fornecedor envia as fotos de cada grupo e informa o que o portal ainda não tem; a Wellmix valida cada linha.",
@@ -69,7 +81,7 @@ export const pt = {
   "inspectionSheet.photo.optional": "opcional",
   "inspectionSheet.value.missing": "Informe",
   "inspectionSheet.legend":
-    "Fundo branco: o portal já tem o dado. Campo aberto: o fornecedor informa. Em amarelo: ainda falta. Caixas do pedido e CBM total são calculados.",
+    "Fundo branco: o portal já tem o dado. Campo aberto: o fornecedor informa. Em amarelo: ainda falta. Caixas do pedido e CBM total são calculados. Abaixo do dado do portal, o fornecedor informa o medido quando for diferente (em vermelho para a Wellmix).",
   "inspectionSheet.fromSupplier": "informado pelo fornecedor",
   "inspectionSheet.noProducts": "Este pedido não tem produtos.",
   "inspectionSheet.save": "Salvar",
@@ -140,6 +152,18 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "inspectionSheet.measured.label": "Measured, if different",
+  "inspectionSheet.measured.placeholder": "measured",
+  "inspectionSheet.measured.shown": "Measured: {value}",
+  "inspectionSheet.review.useMeasured":
+    "Update the product record with the supplier's measurements ({n} different value(s))",
+  "inspectionSheet.review.awaitingConformity":
+    "To validate, the supplier's conformity statement is still missing.",
+  "inspectionSheet.review.approveHint":
+    "Validating approves the SKU and copies what the supplier filled in to the product record.",
+  "inspectionSheet.sku.approveHere": "Approve in the inspection report",
+  "production.error.use_inspection_sheet":
+    "In this order, the SKU is approved by validating its row in the inspection report.",
   "inspectionSheet.title": "Inspection report · order #{n}",
   "inspectionSheet.subtitle":
     "Sheet FOR-CI-0001: one row per product of the order. The supplier sends the photos of each group and fills in what the portal does not have yet; Wellmix validates each row.",
@@ -206,7 +230,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inspectionSheet.photo.optional": "optional",
   "inspectionSheet.value.missing": "Fill in",
   "inspectionSheet.legend":
-    "White background: the portal already has the data. Open field: the supplier fills it in. In yellow: still missing. Order cartons and total CBM are calculated.",
+    "White background: the portal already has the data. Open field: the supplier fills it in. In yellow: still missing. Order cartons and total CBM are calculated. Below the portal data, the supplier fills in the measured value when it is different (in red for Wellmix).",
   "inspectionSheet.fromSupplier": "filled in by the supplier",
   "inspectionSheet.noProducts": "This order has no products.",
   "inspectionSheet.save": "Save",
@@ -273,6 +297,18 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inspectionSheet.measured.label": "实测值（如不同）",
+  "inspectionSheet.measured.placeholder": "实测",
+  "inspectionSheet.measured.shown": "实测：{value}",
+  "inspectionSheet.review.useMeasured":
+    "用供应商的实测值更新产品档案（{n} 项不同）",
+  "inspectionSheet.review.awaitingConformity":
+    "需供应商提交符合性声明后才能通过。",
+  "inspectionSheet.review.approveHint":
+    "通过即批准该 SKU，并把供应商填写的数据写入产品档案。",
+  "inspectionSheet.sku.approveHere": "在验货报告中批准",
+  "production.error.use_inspection_sheet":
+    "此订单的 SKU 需在验货报告中通过对应行来批准。",
   "inspectionSheet.title": "验货报告 · 订单 #{n}",
   "inspectionSheet.subtitle":
     "FOR-CI-0001 表格：订单中每个产品一行。供应商上传每组照片并填写系统中尚缺的信息；Wellmix 逐行审核。",
@@ -335,7 +371,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspectionSheet.photo.optional": "可选",
   "inspectionSheet.value.missing": "请填写",
   "inspectionSheet.legend":
-    "白色背景：系统已有数据。可输入栏：由供应商填写。黄色：尚缺。订单箱数和总 CBM 自动计算。",
+    "白色背景：系统已有数据。可输入栏：由供应商填写。黄色：尚缺。订单箱数和总 CBM 自动计算。系统已有的数据下方，供应商可填写不同的实测值（Wellmix 处显示为红色）。",
   "inspectionSheet.fromSupplier": "供应商填写",
   "inspectionSheet.noProducts": "该订单没有产品。",
   "inspectionSheet.save": "保存",

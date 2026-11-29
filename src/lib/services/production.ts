@@ -445,7 +445,7 @@ export async function scheduleInspection(
   return updated;
 }
 
-async function inspectionsOf(orderId: string): Promise<SkuInspection[]> {
+export async function inspectionsOf(orderId: string): Promise<SkuInspection[]> {
   try {
     return await getStore().list("sku_inspections", {
       filter: { orderId },
@@ -475,10 +475,19 @@ export async function inspectSku(
     result: SkuInspectionResult;
     note: string | null;
   },
+  options: { viaSheet?: boolean } = {},
 ) {
   if (!isWellmix(user)) throw new ForbiddenError();
   const order = await loadOrder(orderId);
   const store = getStore();
+  // Pedido com o relatório de inspeção por produto (dono, 29/11/2026;
+  // docs/INSPECTION_SHEET.md): aprovar o SKU e validar a linha do relatório
+  // são uma decisão só, tomada na tela do relatório. Reprovar segue aqui.
+  if (input.result === "approved" && !options.viaSheet) {
+    const { inspectionSheetGated } = await import("./inspection-sheet");
+    if (await inspectionSheetGated(orderId))
+      throw new ProductionError("use_inspection_sheet");
+  }
   const item = await store.get("order_items", input.orderItemId);
   if (!item || item.orderId !== orderId)
     throw new ProductionError("item_not_found");
@@ -681,6 +690,8 @@ export async function respondSku(
 }
 
 export interface ProductionView {
+  /** Pedido com o relatório de inspeção: o SKU é aprovado pela tela dele. */
+  sheetGated?: boolean;
   track: ProductionTrack | null;
   items: { item: OrderItem; latest: SkuInspection | null; rounds: number }[];
   due: { day: number; dueAt: string }[];
@@ -712,7 +723,9 @@ export async function productionView(order: Order): Promise<ProductionView> {
     track && start.auto && start.at && !track.productionStartAt
       ? { ...track, productionStartAt: start.at }
       : track;
+  const { inspectionSheetGated } = await import("./inspection-sheet");
   return {
+    sheetGated: await inspectionSheetGated(order.id).catch(() => false),
     track: shown,
     startAuto: start.auto ? { days: start.days, signed: !!start.at } : null,
     supplierFactory: await supplierFactory(order),

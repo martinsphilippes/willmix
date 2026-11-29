@@ -40,7 +40,13 @@ function entriesOf(form: FormData) {
       const raw = form.get(`${key}_${itemId}`);
       if (typeof raw === "string") values[key] = raw.slice(0, 80);
     }
-    return { itemId, values };
+    // "Medido" das colunas que o portal já tem: `m_<coluna>_<item>`.
+    const measured: Record<string, string> = {};
+    for (const key of INSPECTION_FIELDS) {
+      const raw = form.get(`m_${key}_${itemId}`);
+      if (typeof raw === "string") measured[key] = raw.slice(0, 80);
+    }
+    return { itemId, values, measured };
   });
 }
 
@@ -153,7 +159,9 @@ export async function reviewInspectionSheetAction(form: FormData) {
     const note = z.string().max(1000).parse(str(form, "note")) || null;
     const { reviewInspectionSheet } =
       await import("@/lib/services/inspection-sheet");
-    await reviewInspectionSheet(user, orderId, itemIds(form), decision, note);
+    await reviewInspectionSheet(user, orderId, itemIds(form), decision, note, {
+      useMeasured: str(form, "useMeasured") === "yes",
+    });
     return `${backOf(orderId)}?done=${decision}`;
   });
 }

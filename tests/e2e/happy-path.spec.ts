@@ -1358,17 +1358,12 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   ]);
   await expect(page.locator("[data-flow-inspection-report]")).toBeVisible();
   await expect(page.locator("[data-production-plan]")).toHaveCount(0);
+  // Uma decisão só (dono, 29/11/2026): o SKU é aprovado ao validar a linha
+  // dele no relatório de inspeção; o cartão leva até lá (reprovar segue aqui).
   const skuRow = page.locator("[data-sku-item]").first();
   await expect(skuRow).toHaveAttribute("data-sku-status", "pending");
-  await skuRow.locator("[data-sku-approve]").click();
-  await expect(page.locator("[data-sku-item]").first()).not.toHaveAttribute(
-    "data-sku-status",
-    "pending",
-  );
-  expect(page.url()).toContain(`/app/flow/production/inspection/${inspId}`);
-  await page.waitForLoadState("networkidle");
-  // A Wellmix valida o relatório de inspeção linha a linha: com ele e os
-  // SKUs aprovados, o passo Inspeção conclui.
+  await expect(skuRow.locator("[data-sku-approve]")).toHaveCount(0);
+  await expect(skuRow.locator("[data-sku-approve-sheet]")).toBeVisible();
   await approveInspectionSheet(page, orderUrl);
   await openOrder(page, orderUrl);
   await expect(page.locator("[data-sku-item]").first()).toHaveAttribute(

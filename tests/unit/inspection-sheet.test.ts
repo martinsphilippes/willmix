@@ -4,6 +4,7 @@ import {
   INSPECTION_PHOTO_COLUMNS,
   INSPECTION_PHOTO_SLOTS,
   parseSheetValue,
+  productPatchOf,
   sheetProgress,
   sheetRow,
   type SheetRowInput,
@@ -103,7 +104,9 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
       grossMasterKg: 15,
       netMasterKg: 12,
     };
-    const { assortment: _assortment, ...withoutAssortment } = allPhotos;
+    const without = (key: string, photos: Record<string, string[]>) =>
+      Object.fromEntries(Object.entries(photos).filter(([k]) => k !== key));
+    const withoutAssortment = without("assortment", allPhotos);
     const sheet = {
       status: "draft" as const,
       photos: withoutAssortment,
@@ -123,10 +126,46 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
     expect(mixed.assortment).toBe(true);
     expect(mixed.missingSlots).toEqual(["assortment"]);
     // Sem uma foto obrigatória, falta o grupo.
-    const { packed_back: _back, ...noBack } = withoutAssortment;
+    const noBack = without("packed_back", withoutAssortment);
     expect(row({ sheet: { ...sheet, photos: noBack } }).missingSlots).toEqual([
       "packed_back",
     ]);
+  });
+
+  it("medido: só no dado que o portal tem, e só quando é diferente", () => {
+    const sheet = {
+      status: "draft" as const,
+      photos: {},
+      values: {},
+      measured: { masterQty: 20, netUnitKg: 0.5, price: 9, packLengthCm: 3 },
+    };
+    const r = row({ sheet });
+    expect(r.cells.masterQty).toMatchObject({ value: 24, measured: 20 });
+    // Igual ao portal não é divergência; preço não se contesta; o que o
+    // portal não tem é campo do fornecedor, não "medido".
+    expect(r.cells.netUnitKg.measured).toBeNull();
+    expect(r.cells.price).toMatchObject({ contestable: false, measured: null });
+    expect(r.cells.packLengthCm.contestable).toBe(false);
+    expect(r.divergent).toEqual(["masterQty"]);
+  });
+
+  it("validar copia para o cadastro só o que ele não tem; o medido, só a pedido", () => {
+    const sheet = {
+      status: "submitted" as const,
+      photos: allPhotos,
+      values: { packLengthCm: 12, dun14Master: "17891234567892", price: 3 },
+      measured: { masterQty: 20 },
+    };
+    const r = row({ sheet });
+    expect(productPatchOf(r, product, false)).toEqual({
+      packLengthCm: 12,
+      dun14Master: "17891234567892",
+    });
+    expect(productPatchOf(r, product, true)).toEqual({
+      packLengthCm: 12,
+      dun14Master: "17891234567892",
+      masterBoxQty: 20,
+    });
   });
 
   it("peso bruto precisa ser maior que o líquido", () => {

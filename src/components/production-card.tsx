@@ -19,6 +19,7 @@ import {
   Table,
   Td,
   Textarea,
+  TextLink,
   Th,
   formatDate,
   rowClass,
@@ -586,14 +587,25 @@ export function ProductionCard({
                               maxLength={1000}
                               placeholder={t("production.sku.note")}
                             />
-                            <SubmitButton
-                              name="result"
-                              value="approved"
-                              className="px-2.5 py-1 text-xs"
-                              data-sku-approve
-                            >
-                              {t("production.sku.approve")}
-                            </SubmitButton>
+                            {view.sheetGated ? (
+                              // Aprovar é validar a linha do relatório de
+                              // inspeção (uma decisão só).
+                              <TextLink
+                                href={`/app/orders/${order.id}/inspection-sheet#item-${item.id}`}
+                                data-sku-approve-sheet
+                              >
+                                {t("inspectionSheet.sku.approveHere")}
+                              </TextLink>
+                            ) : (
+                              <SubmitButton
+                                name="result"
+                                value="approved"
+                                className="px-2.5 py-1 text-xs"
+                                data-sku-approve
+                              >
+                                {t("production.sku.approve")}
+                              </SubmitButton>
+                            )}
                             <SubmitButton
                               name="result"
                               value="rejected"
