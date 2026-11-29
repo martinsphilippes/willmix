@@ -315,6 +315,70 @@ describe("envio", () => {
     expect(event.detail).toContain("CODGRUPOPROD");
   });
 
+  it("caixas do produto: muda a quantidade da que existe; a que falta só nasce com as medidas", async () => {
+    await enable();
+    const store = getStore();
+    const [line] = await store.list("product_lines", { limit: 1 });
+    const product = await store.create("products", {
+      ...PRODUCT_EXTRA_DEFAULTS,
+      lineId: line.id,
+      name: "Com caixas",
+      sku: "WX0777",
+      specification: null,
+      active: true,
+      sankhyaCode: "777",
+      masterBoxQty: 24,
+      innerBoxQty: 6,
+    });
+    const saves = (calls: Call[]) =>
+      calls
+        .filter((c) => c.service === "DatasetSP.save")
+        .map((c) => JSON.stringify(c.body));
+    // O Sankhya só tem a master (CX): a quantidade dela muda; a inner, sem
+    // as medidas, fica de fora com o motivo no registro.
+    let calls = fakeSankhya((c) =>
+      c.service === "DbExplorerSP.executeQuery"
+        ? { fieldsMetadata: [{ name: "CODVOL" }], rows: [["CX"]] }
+        : {},
+    );
+    const first = await sync.syncProductCartons(admin, product.id, {
+      CX: 24,
+      IN: 6,
+    });
+    expect(first).toMatchObject({ status: "done" });
+    expect(first!.detail).toContain("CX = 24");
+    expect(first!.detail).toContain("não enviada IN");
+    expect(saves(calls)).toHaveLength(1);
+    expect(saves(calls)[0]).toContain("VolumeAlternativo");
+    // Sem a master no Sankhya: nasce com as medidas da caixa do cadastro.
+    await store.update("products", product.id, {
+      boxHeightCm: 30,
+      boxWidthCm: 40,
+      boxLengthCm: 50,
+    });
+    calls = fakeSankhya((c) =>
+      c.service === "DbExplorerSP.executeQuery"
+        ? { fieldsMetadata: [{ name: "CODVOL" }], rows: [] }
+        : {},
+    );
+    const second = await sync.syncProductCartons(admin, product.id, { CX: 24 });
+    expect(second!.detail).toContain("CX = 24 (nova)");
+    expect(saves(calls)[0]).toContain("AD_ALTURA");
+    // Produto sem código no Sankhya, nada a mudar ou execução desligada: nada.
+    calls = fakeSankhya(() => ({}));
+    expect(await sync.syncProductCartons(admin, product.id, {})).toBeNull();
+    await store.update("products", product.id, { sankhyaCode: null });
+    expect(
+      await sync.syncProductCartons(admin, product.id, { CX: 24 }),
+    ).toBeNull();
+    await enable(false);
+    await store.update("products", product.id, { sankhyaCode: "777" });
+    expect(
+      await sync.syncProductCartons(admin, product.id, { CX: 24 }),
+    ).toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
   it("desligada: nada é enviado", async () => {
     await enable(false);
     const calls = fakeSankhya(() => ({}));

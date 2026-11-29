@@ -153,7 +153,7 @@ nunca copia moeda, preço, track ou quantidade do pedido.
   pedidos do mesmo produto (o fornecedor não digita de novo).
 - A mudança vai para a auditoria (`inspection_sheet.product_update`, com o
   antes e o depois) e os itens automáticos do produto são conferidos de novo.
-- **Não vai ao Sankhya**: a cópia muda só o cadastro do portal.
+- Vai também ao Sankhya (seção 5.5).
 - Quando o dado do pedido vem da variação do item, o relatório continua
   mostrando a variação (ela vale antes do cadastro).
 
@@ -195,3 +195,32 @@ do pedido não se contestam.
   a diferença fica registrada no relatório.
 - "Validar todas as enviadas" nunca leva o medido ao cadastro.
 - As contas (caixas do pedido, CBM total) seguem pelo dado do portal.
+
+### 5.5 A cópia vai também ao Sankhya (dono, 29/11/2026)
+
+Logo depois de copiar para o cadastro, a validação manda a mudança ao
+Sankhya, **só com a execução no Sankhya ligada** (Configurações → Processos)
+e sem nunca derrubar a validação: o resultado de cada envio fica no registro
+da sincronização (`process_events`, `sync:product:update`).
+
+| O que mudou no cadastro              | Como vai                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| EAN-13                               | produto (`REFERENCIA`), pela sincronização de sempre (`syncSoon`, docs/SANKHYA.md)  |
+| G.W e N.W da peça                    | produto (`PESOBRUTO`, `PESOLIQ`)                                                    |
+| Comprimento, largura, altura da peça | produto (`ESPESSURA`, `LARGURA`, `ALTURA`, em metros)                               |
+| Peças na caixa master e na inner     | volumes alternativos (TGFVOA, `QUANTIDADE` da `CX` e da `IN`; `syncProductCartons`) |
+
+- A sincronização do produto é a mesma das outras telas: manda os campos do
+  produto que ela sempre manda, não só os que mudaram.
+- Caixa que o produto ainda não tem no Sankhya precisa das três medidas
+  (regra do técnico, 28/11/2026): a master nasce com as medidas da caixa do
+  cadastro; sem elas (e a inner, que o cadastro não tem medidas), não vai, e
+  o registro diz por quê.
+- Produto sem código no Sankhya segue a regra da sincronização (o novo é
+  incluído; o antigo sem vínculo não é enviado).
+
+**Não vão ao Sankhya**, porque o portal não tem o campo de destino no
+dicionário devolvido pelo técnico: código da fábrica, medidas da embalagem
+da peça, DUN-14 (master e inner), CBM por caixa e os pesos da caixa master.
+Ficam no cadastro do portal. Pergunta ao técnico do Sankhya: em que campo
+de `TGFPRO` ou `TGFVOA` cada um deles deve ser gravado?

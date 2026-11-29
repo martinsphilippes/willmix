@@ -539,6 +539,94 @@ export async function runSankhyaSync(
   return { enabled: true, done, errors, remaining: jobs.length - index };
 }
 
+/**
+ * Peças por caixa do produto → volumes alternativos do Sankhya (TGFVOA; CX =
+ * master, IN = inner), quando o relatório de inspeção validado muda o
+ * cadastro (dono, 29/11/2026; docs/INSPECTION_SHEET.md, 5.5). Só a
+ * quantidade da caixa que o produto já tem lá; caixa que ainda não existe no
+ * Sankhya precisa das três medidas (regra do técnico, 28/11/2026): a master
+ * nasce com as medidas da caixa do cadastro, e sem elas fica de fora, com o
+ * motivo no registro. Nunca lança.
+ */
+export async function syncProductCartons(
+  user: User | null,
+  productId: string,
+  quantities: { CX?: number | null; IN?: number | null },
+): Promise<Logged | null> {
+  const wanted = (["IN", "CX"] as const).filter(
+    (u) => (quantities[u] ?? 0) > 0,
+  );
+  if (!wanted.length) return null;
+  let result: Logged;
+  try {
+    const erp = await getSankhyaErpSettings();
+    if (!erp.ordersEnabled || !erp.syncSince) return null;
+    const product = await getStore().get("products", productId);
+    const code = product?.sankhyaCode ?? "";
+    // Produto ainda sem código no Sankhya: as caixas vão quando ele existir lá.
+    if (!product || !/^\d+$/.test(code)) return null;
+    const rows = await executeQuery(
+      `SELECT CODVOL FROM TGFVOA WHERE CODPROD = ${Number(code)}`,
+    );
+    const existing = new Set(
+      rows.rows.map((r) => String(r.CODVOL ?? "").toUpperCase()),
+    );
+    const done: string[] = [];
+    const skipped: string[] = [];
+    for (const unit of wanted) {
+      const QUANTIDADE = String(quantities[unit]);
+      if (existing.has(unit)) {
+        await datasetSave({
+          entity: "VolumeAlternativo",
+          pk: { CODPROD: code, CODVOL: unit },
+          values: { QUANTIDADE },
+        });
+        done.push(`${unit} = ${QUANTIDADE}`);
+        continue;
+      }
+      const dims = [
+        meters(product.boxHeightCm),
+        meters(product.boxWidthCm),
+        meters(product.boxLengthCm),
+      ];
+      if (unit !== "CX" || dims.some((d) => !d)) {
+        skipped.push(`${unit} (sem as medidas da caixa)`);
+        continue;
+      }
+      await datasetSave({
+        entity: "VolumeAlternativo",
+        values: {
+          CODPROD: code,
+          CODVOL: unit,
+          DIVIDEMULTIPLICA: "M",
+          QUANTIDADE,
+          AD_ALTURA: dims[0],
+          AD_LARGURA: dims[1],
+          AD_ESPESSURA: dims[2],
+          ATIVO: "S",
+          AD_VOLGUARANI: "S",
+        },
+      });
+      done.push(`${unit} = ${QUANTIDADE} (nova)`);
+    }
+    result = {
+      status: done.length ? "done" : "skipped",
+      detail: `Sankhya: produto ${code}, caixas: ${[
+        ...done,
+        ...skipped.map((s) => `não enviada ${s}`),
+      ].join("; ")}`,
+      code,
+    };
+  } catch (error) {
+    result = {
+      status: "error",
+      detail: `Sankhya: caixas do produto: ${errorText(error)}`,
+    };
+  }
+  await log(user, "product", productId, "update", result);
+  return result;
+}
+
 /** Logo depois de uma tela gravar: sincroniza aquele registro. Nunca lança. */
 export async function syncSoon(
   user: User | null,
