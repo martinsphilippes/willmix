@@ -124,9 +124,7 @@ export function ncmFiscalFrom(
         valueText(r.USOPROD) === "R" && valueText(r.AD_CODMARCAWELL) !== null,
     ),
   ).slice(0, NCM_FISCAL_RECENT);
-  const pool = resale.length
-    ? resale
-    : recent(active.length ? active : upper);
+  const pool = resale.length ? resale : recent(active.length ? active : upper);
   const values: Record<string, string> = {};
   const counts: Record<string, number> = {};
   for (const column of columns) {
