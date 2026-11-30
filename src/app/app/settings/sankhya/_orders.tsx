@@ -2,7 +2,17 @@ import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { SankhyaProjectionRow, User } from "@/lib/db";
-import { Alert, Badge, Card, Empty, Table, Td, Th } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Card,
+  Empty,
+  Table,
+  Td,
+  Th,
+  formatDate,
+} from "@/components/ui";
+import type { OrdersDailyState } from "@/lib/services/sankhya-orders-daily";
 import {
   listProjection,
   PROJECTION_SITUATIONS,
@@ -98,6 +108,9 @@ export async function OrdersTab({
   const open = one(q.open);
   const detail = open ? await projectionDetail(user, kind, open) : null;
   const load = await ordersLoadProgress(user);
+  const daily = await (
+    await import("@/lib/services/sankhya-orders-daily")
+  ).getOrdersDaily();
 
   return (
     <div className="space-y-4" id="orders">
@@ -111,7 +124,7 @@ export async function OrdersTab({
         })}
       </Alert>
 
-      <LoadCard t={t} q={q} load={load} />
+      <LoadCard t={t} q={q} load={load} daily={daily} />
 
       <Card title={t("sankhyaOrders.ordersBySituation", { n: total })}>
         <div className="flex flex-wrap gap-2" data-projection-counts>
@@ -516,10 +529,12 @@ function LoadCard({
   t,
   q,
   load,
+  daily,
 }: {
   t: Translate;
   q: Params;
   load: OrdersLoadProgress;
+  daily: OrdersDailyState;
 }) {
   const running = load.phase === "orders" || load.phase === "shipments";
   const auto = one(q.load) === "auto" && running;
@@ -529,6 +544,49 @@ function LoadCard({
     <Card title={t("sankhyaOrders.load.title")}>
       <div className="space-y-3 text-sm" id="orders-load" data-orders-load>
         <p className="text-zinc-600">{t("sankhyaOrders.load.hint")}</p>
+        {/* Carga diária automática (docs/SANKHYA_INTEGRACAO.md, 9.6). */}
+        <div
+          className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2"
+          data-orders-daily={daily.phase}
+        >
+          <p className="font-medium text-zinc-800">
+            {t("sankhyaOrders.daily.title")}
+            {": "}
+            <span className="font-normal">
+              {daily.phase === "failed"
+                ? t("sankhyaOrders.daily.failed", {
+                    phase: t(
+                      `sankhyaOrders.daily.phase.${daily.failedAt ?? "copy"}` as DictionaryKey,
+                    ),
+                    error: daily.error ?? "—",
+                  })
+                : t(
+                    `sankhyaOrders.daily.phase.${daily.phase}` as DictionaryKey,
+                  )}
+            </span>
+          </p>
+          <p className="text-xs text-zinc-600">
+            {t("sankhyaOrders.daily.hint")}
+          </p>
+          {daily.startedAt &&
+          ["copy", "projection", "load"].includes(daily.phase) ? (
+            <p className="text-xs text-zinc-600">
+              {t("sankhyaOrders.daily.started", {
+                date: formatDate(daily.startedAt, t),
+              })}
+            </p>
+          ) : null}
+          {daily.lastSuccessAt ? (
+            <p className="text-xs text-zinc-600">
+              {t("sankhyaOrders.daily.lastSuccess", {
+                date: formatDate(daily.lastSuccessAt, t),
+                created: daily.lastResult?.created ?? 0,
+                updated: daily.lastResult?.updated ?? 0,
+                containers: daily.lastResult?.containers ?? 0,
+              })}
+            </p>
+          ) : null}
+        </div>
         {error ? (
           <Alert tone="danger">
             {t("sankhyaOrders.load.error", { detail: one(q.detail) || "—" })}

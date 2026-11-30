@@ -516,3 +516,48 @@ Conferido pelo técnico na produção do Sankhya, sobre 12 tracks de exemplo e o
 2. Confirmação de D8 (canal) e de D9 (embarque parcial pela API, na primeira escrita).
 3. Gerar boleto pelo portal: existe serviço no Sankhya para isso? (Em verificação com a Wellmix.)
 4. Os 1.046 pedidos em 1104 sem pendência e sem documento seguinte (nem embarque nem recebimento), quase todos de 2024 e 2025: foram cancelados, desmembrados ou embarcados por outro caminho? Estão em "Aguardando definição" na tela de ensaio.
+
+## 9.6 Carga diária automática dos pedidos (dono, 30/11/2026)
+
+Até aqui, pôr cada pedido no marco de hoje pedia três coisas feitas à mão:
+copiar as views de compra (Configurações → Sankhya → Carga do Sankhya), montar
+o ensaio (`scripts/sankhya-projection.sql`, rodado no banco a pedido) e
+carregar os pedidos (Configurações → Sankhya → Pedidos do Sankhya, "Carregar
+os pedidos no portal"). O dono pediu a carga sozinha, todo dia.
+
+**Todo dia, às 06:10 UTC (03:10 em Brasília)**, o cron da Vercel chama
+`/api/jobs/sankhya-orders`, que começa a rodada
+(`src/lib/services/sankhya-orders-daily.ts`, estado em `sankhya.ordersDaily`):
+
+| Fase         | O que faz                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `copy`       | Recomeça e copia as quatro cópias de compra (`stagePurchaseHeaders`, `Items`, `Links`, `Tracks`) pela fila da carga no servidor         |
+| `projection` | O banco refaz o ensaio: `sankhya_projection_start()` agenda no pg_cron uma execução de `sankhya_projection_refresh()` (o SQL do script) |
+| `load`       | A carga dos pedidos no portal (`runOrdersLoadStep`), em passos, com as regras da seção 9 (marcos, embarques, cancelados, reposição)     |
+
+Quem anda com a rodada é o agendador de 30 segundos que já move a fila
+(`/api/jobs/sankhya-load`): com a fila parada, ele chama `tickOrdersDaily`.
+
+Travas:
+
+- não começa por cima de uma carga ligada à mão (fila do servidor ativa ou a
+  carga dos pedidos em andamento pela tela), nem de outra rodada do dia;
+- a cópia que não termina (falhas seguidas no Sankhya, ou parada à mão)
+  **para a rodada**: o ensaio nunca é refeito sobre uma cópia pela metade, e
+  os pedidos ficam como estavam;
+- o ensaio tem 30 minutos e a rodada inteira 8 horas; passou, para;
+- quando para, os administradores recebem o aviso no portal e a tela mostra
+  a fase e o erro.
+
+Na tela (Configurações → Sankhya → Pedidos do Sankhya, quadro "Carga no
+portal"): a linha **Carga diária automática**, com a fase, o início, o erro e
+a última rodada completa. Os botões da carga à mão continuam.
+
+As funções do banco ficam em `supabase/sankhya-projection-fn.sql`, gerado de
+`scripts/sankhya-projection.sql` por `node scripts/sankhya-projection-fn.mjs`.
+Mudou o SQL do ensaio: gerar de novo e aplicar no Supabase. Só no Supabase
+(no modo memória a rodada não começa).
+
+É esta carga que aplica a regra da Inspeção de docs/INSPECTION_SHEET.md, 6.5:
+o pedido que o Sankhya pôs no Booking em diante (ou "Inspecionado") tem a
+Inspeção concluída e o relatório por produto dispensado.

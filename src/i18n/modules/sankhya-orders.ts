@@ -4,6 +4,23 @@
  * mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  "sankhyaOrders.daily.title": "Carga diária automática",
+  "sankhyaOrders.daily.hint":
+    "Todo dia, às 3h10 (Brasília), o portal copia as views de compra do Sankhya, refaz o ensaio e carrega os pedidos, sozinho. Se uma fase falha, para ali e os pedidos ficam como estavam.",
+  "sankhyaOrders.daily.phase.idle": "Ainda não rodou.",
+  "sankhyaOrders.daily.phase.copy": "Copiando as views do Sankhya",
+  "sankhyaOrders.daily.phase.projection": "Refazendo o ensaio no banco",
+  "sankhyaOrders.daily.phase.load": "Carregando os pedidos no portal",
+  "sankhyaOrders.daily.phase.done": "Concluída",
+  "sankhyaOrders.daily.phase.failed": "Parou com erro",
+  "sankhyaOrders.daily.started": "Começou em {date}.",
+  "sankhyaOrders.daily.lastSuccess":
+    "Última rodada completa: {date} ({created} criados, {updated} atualizados, {containers} embarques).",
+  "sankhyaOrders.daily.failed": 'Parou na fase "{phase}": {error}',
+  "sankhyaOrders.daily.notify.subject":
+    "A carga diária dos pedidos do Sankhya parou",
+  "sankhyaOrders.daily.notify.body":
+    'Parou na fase "{phase}": {error}. Os pedidos ficaram como estavam; os marcos não foram atualizados hoje.',
   "sankhyaOrders.load.title": "Carga no portal",
   "sankhyaOrders.load.hint":
     "Grava no portal os pedidos e os embarques deste ensaio, pela regra conferida acima: um pedido por cadeia, sem solicitação de cliente; pendências só nos em andamento; encerrados, interrompidos e aguardando definição sem pendências. Não chama o Sankhya. Rodar de novo atualiza, sem duplicar.",
@@ -86,6 +103,23 @@ export const pt = {
 };
 
 export const en: typeof pt = {
+  "sankhyaOrders.daily.title": "Automatic daily load",
+  "sankhyaOrders.daily.hint":
+    "Every day at 3:10 am (Brasília), the portal copies the Sankhya purchase views, rebuilds the trial and loads the orders, on its own. If a phase fails, it stops there and the orders stay as they were.",
+  "sankhyaOrders.daily.phase.idle": "Has not run yet.",
+  "sankhyaOrders.daily.phase.copy": "Copying the Sankhya views",
+  "sankhyaOrders.daily.phase.projection":
+    "Rebuilding the trial in the database",
+  "sankhyaOrders.daily.phase.load": "Loading the orders into the portal",
+  "sankhyaOrders.daily.phase.done": "Finished",
+  "sankhyaOrders.daily.phase.failed": "Stopped with an error",
+  "sankhyaOrders.daily.started": "Started on {date}.",
+  "sankhyaOrders.daily.lastSuccess":
+    "Last complete run: {date} ({created} created, {updated} updated, {containers} shipments).",
+  "sankhyaOrders.daily.failed": 'Stopped at phase "{phase}": {error}',
+  "sankhyaOrders.daily.notify.subject": "The daily Sankhya order load stopped",
+  "sankhyaOrders.daily.notify.body":
+    'It stopped at phase "{phase}": {error}. The orders stayed as they were; the milestones were not updated today.',
   "sankhyaOrders.load.title": "Load into the portal",
   "sankhyaOrders.load.hint":
     "Writes this trial's orders and shipments into the portal, by the rule checked above: one order per chain, with no customer request; tasks only for orders in progress; closed, interrupted and awaiting-definition orders without tasks. Does not call Sankhya. Running again updates without duplicating.",
@@ -168,6 +202,22 @@ export const en: typeof pt = {
 };
 
 export const zh: typeof pt = {
+  "sankhyaOrders.daily.title": "每日自动加载",
+  "sankhyaOrders.daily.hint":
+    "每天 3:10（巴西利亚时间），系统自动复制 Sankhya 采购视图、重建试运行并加载订单。某一阶段失败则就此停止，订单保持原状。",
+  "sankhyaOrders.daily.phase.idle": "尚未运行。",
+  "sankhyaOrders.daily.phase.copy": "正在复制 Sankhya 视图",
+  "sankhyaOrders.daily.phase.projection": "正在数据库中重建试运行",
+  "sankhyaOrders.daily.phase.load": "正在加载订单",
+  "sankhyaOrders.daily.phase.done": "已完成",
+  "sankhyaOrders.daily.phase.failed": "因错误停止",
+  "sankhyaOrders.daily.started": "开始于 {date}。",
+  "sankhyaOrders.daily.lastSuccess":
+    "上次完整运行：{date}（新建 {created}，更新 {updated}，装运 {containers}）。",
+  "sankhyaOrders.daily.failed": "停在“{phase}”阶段：{error}",
+  "sankhyaOrders.daily.notify.subject": "Sankhya 订单每日加载已停止",
+  "sankhyaOrders.daily.notify.body":
+    "停在“{phase}”阶段：{error}。订单保持原状；今日里程碑未更新。",
   "sankhyaOrders.load.title": "载入门户",
   "sankhyaOrders.load.hint":
     "按上方核对过的规则，将本次试算的订单和装运写入门户：每条单据链一个订单，无客户申请；只有进行中的订单生成待办；已完成、已中断和待定的订单无待办。不调用 Sankhya。再次运行只更新，不重复。",
