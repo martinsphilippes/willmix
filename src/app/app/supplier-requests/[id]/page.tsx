@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
 import { SentMark } from "@/components/sent-mark";
 import { requestTimeline } from "@/lib/services/entity-timeline";
@@ -116,7 +117,7 @@ import {
 } from "@/lib/quote-negotiation";
 import { lastPurchases } from "@/lib/services/purchase-strategy";
 import { QuotationQuotePage } from "../_components/quote-pages";
-import { InquiryOrderSummaryCard } from "../_components/inquiry-order-summary";
+import { InquiryOrderStatus } from "../_components/inquiry-order-summary";
 import {
   canOrderInquiry,
   inquiryOrderView,
@@ -307,10 +308,20 @@ export default async function SupplierRequestPage({
       ))}
     </div>
   );
-  // Linha do tempo da solicitação entre os blocos (docs/FLOW_MENU.md).
-  const timelineCard = wellmix ? (
-    <EntityTimelineCard timeline={await requestTimeline(r)} t={t} />
-  ) : null;
+  // Linha do tempo da solicitação entre os blocos (docs/FLOW_MENU.md). Na
+  // Consulta, a de todos os itens, com o pedido da consulta em 1. Backlog
+  // (dono, 30/11/2026); no produto, a do item.
+  const timelineCard = (
+    timeline: Awaited<ReturnType<typeof requestTimeline>>,
+    backlogExtra?: ReactNode,
+  ) =>
+    wellmix ? (
+      <EntityTimelineCard
+        timeline={timeline}
+        backlogExtra={backlogExtra}
+        t={t}
+      />
+    ) : null;
   if (!itemView) {
     const [rows, slaMinutes, samplingDays] = await Promise.all([
       supplierRequestGroup(user, r),
@@ -364,45 +375,15 @@ export default async function SupplierRequestPage({
             </LinkButton>
           }
         />
-        {timelineCard}
+        {timelineCard(
+          await requestTimeline(rows, {
+            states: orderView
+              ? new Map(orderView.items.map((i) => [i.request.id, i.state]))
+              : undefined,
+          }),
+          orderView ? <InquiryOrderStatus view={orderView} t={t} /> : null,
+        )}
         {noticeBlock}
-        {/* "Necessita amostragem" da consulta (dono, 27/11/2026). */}
-        {wellmix ? (
-          <div className="mb-3">
-            <SamplingNeedForm
-              need={rows.some((p) => samplingRequired(p))}
-              canChange={
-                can(user, "supplierRequest.decide") &&
-                rows.some(
-                  (p) =>
-                    p.status !== "declined" &&
-                    p.status !== "cancelled" &&
-                    !p.orderId,
-                )
-              }
-              action={setSupplierRequestSamplingAction}
-              fields={
-                <>
-                  <input type="hidden" name="id" value={r.id} />
-                  <input type="hidden" name="view" value="table" />
-                </>
-              }
-              t={t}
-            />
-          </div>
-        ) : null}
-        {/* Pedido da consulta (dono, 29/11/2026; docs/INQUIRY_ORDER.md):
-            quantos itens estão cadastrados, o que falta e o "Criar pedido". */}
-        {orderView ? (
-          <div className="mb-3">
-            <InquiryOrderSummaryCard
-              view={orderView}
-              canRegister={canOpen(user, "productRegistration")}
-              withButton
-              t={t}
-            />
-          </div>
-        ) : null}
         <div data-supplier-table>
           <SupplierRequestTable
             rows={rows}
@@ -414,6 +395,32 @@ export default async function SupplierRequestPage({
             bookSpecs={bookSpecs}
             showPrice={seesPrice}
             responsible={responsible}
+            headerActions={
+              wellmix ? (
+                /* "Necessita amostragem" da consulta (dono, 27/11/2026), um
+                   toggle no canto do quadro (dono, 30/11/2026). */
+                <SamplingNeedForm
+                  need={rows.some((p) => samplingRequired(p))}
+                  canChange={
+                    can(user, "supplierRequest.decide") &&
+                    rows.some(
+                      (p) =>
+                        p.status !== "declined" &&
+                        p.status !== "cancelled" &&
+                        !p.orderId,
+                    )
+                  }
+                  action={setSupplierRequestSamplingAction}
+                  fields={
+                    <>
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="view" value="table" />
+                    </>
+                  }
+                  t={t}
+                />
+              ) : null
+            }
             t={t}
           />
         </div>
@@ -1594,7 +1601,7 @@ export default async function SupplierRequestPage({
           </LinkButton>
         }
       />
-      {timelineCard}
+      {timelineCard(await requestTimeline([r]))}
       {noticeBlock}
       {askingMe && canResolve ? (
         <div className="mb-3" data-linked-ask>
