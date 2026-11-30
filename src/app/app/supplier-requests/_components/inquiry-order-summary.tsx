@@ -27,6 +27,121 @@ export const inquiryItemName = (
   item.request.item.description ||
   "—";
 
+function OrderChips({ view, t }: { view: InquiryOrderView; t: Translate }) {
+  const s = view.summary;
+  const chips: Array<[string, number, Tone]> = [
+    ["items", s.total, "neutral"],
+    ["approved", s.approved, "info"],
+    ["registered", s.registered, "success"],
+    ["missing", s.missingProduct + s.missingCode, "warning"],
+    ["waitingSample", s.waitingSample, "warning"],
+    ["undecided", s.undecided, "warning"],
+    ["declined", s.declined, "neutral"],
+    ["ordered", s.ordered, "brand"],
+  ];
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {chips
+        // Sempre: itens, aprovados e cadastrados; o resto, só com algum.
+        .filter(([, n], i) => i < 3 || n > 0)
+        .map(([key, n, tone]) => (
+          <Badge key={key} tone={tone}>
+            <span data-inquiry-order-count={key}>
+              {t(`inquiryOrder.summary.${key}` as DictionaryKey, { n })}
+            </span>
+          </Badge>
+        ))}
+    </div>
+  );
+}
+
+function OrderActions({
+  view,
+  pending,
+  compact,
+  t,
+}: {
+  view: InquiryOrderView;
+  pending: number;
+  compact?: boolean;
+  t: Translate;
+}) {
+  const s = view.summary;
+  const href = `/app/supplier-requests/${view.anchor.id}/order`;
+  return (
+    <div
+      className={
+        compact
+          ? "flex flex-wrap items-center gap-2"
+          : "flex flex-wrap items-center gap-3"
+      }
+    >
+      {s.canOrder ? (
+        <LinkButton
+          href={href}
+          variant="primary"
+          className={compact ? "px-2.5 py-1 text-xs" : undefined}
+          data-inquiry-order-open={view.anchor.id}
+        >
+          {t("inquiryOrder.open")}
+        </LinkButton>
+      ) : (
+        <span
+          className={
+            compact ? "text-xs text-zinc-600" : "text-sm text-zinc-600"
+          }
+          data-inquiry-order-blocked
+        >
+          {t(
+            s.ready === 0 && s.ordered > 0 && pending === 0
+              ? "inquiryOrder.blocked.ordered"
+              : s.approved === 0 && s.undecided === 0
+                ? "inquiryOrder.blocked.none"
+                : "inquiryOrder.blocked.pending",
+          )}
+        </span>
+      )}
+      {view.orders.length ? (
+        <LinkButton
+          href={href}
+          className={compact ? "px-2.5 py-1 text-xs" : undefined}
+          data-inquiry-order-review
+        >
+          {t("inquiryOrder.review", { n: view.orders.length })}
+        </LinkButton>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A situação do pedido da consulta dentro da Linha do tempo, em 1. Backlog
+ * (dono, 30/11/2026): as contagens e o "Criar pedido", sem a lista item a
+ * item (essa fica na conferência do pedido).
+ */
+export function InquiryOrderStatus({
+  view,
+  t,
+}: {
+  view: InquiryOrderView;
+  t: Translate;
+}) {
+  const pending = view.items.filter((i) => PENDING.includes(i.state)).length;
+  return (
+    <div
+      className="mt-2 space-y-1.5 border-t border-brand-200 pt-2"
+      data-inquiry-order-summary
+      data-inquiry-order-compact
+    >
+      <p className="text-xs font-semibold text-brand-700">
+        {t("inquiryOrder.summary.title")}
+      </p>
+      <OrderChips view={view} t={t} />
+      <OrderActions view={view} pending={pending} compact t={t} />
+    </div>
+  );
+}
+
 export function InquiryOrderSummaryCard({
   view,
   canRegister,
@@ -39,34 +154,11 @@ export function InquiryOrderSummaryCard({
   withButton: boolean;
   t: Translate;
 }) {
-  const s = view.summary;
-  const chips: Array<[string, number, Tone]> = [
-    ["items", s.total, "neutral"],
-    ["approved", s.approved, "info"],
-    ["registered", s.registered, "success"],
-    ["missing", s.missingProduct + s.missingCode, "warning"],
-    ["waitingSample", s.waitingSample, "warning"],
-    ["undecided", s.undecided, "warning"],
-    ["declined", s.declined, "neutral"],
-    ["ordered", s.ordered, "brand"],
-  ];
   const pending = view.items.filter((i) => PENDING.includes(i.state));
-  const href = `/app/supplier-requests/${view.anchor.id}/order`;
   return (
     <Card title={t("inquiryOrder.summary.title")}>
       <div className="space-y-3" data-inquiry-order-summary>
-        <div className="flex flex-wrap gap-1.5">
-          {chips
-            // Sempre: itens, aprovados e cadastrados; o resto, só com algum.
-            .filter(([, n], i) => i < 3 || n > 0)
-            .map(([key, n, tone]) => (
-              <Badge key={key} tone={tone}>
-                <span data-inquiry-order-count={key}>
-                  {t(`inquiryOrder.summary.${key}` as DictionaryKey, { n })}
-                </span>
-              </Badge>
-            ))}
-        </div>
+        <OrderChips view={view} t={t} />
         {pending.length ? (
           <div>
             <p className="text-sm font-medium text-zinc-800">
@@ -107,35 +199,7 @@ export function InquiryOrderSummaryCard({
           </div>
         ) : null}
         {withButton ? (
-          <div className="flex flex-wrap items-center gap-3">
-            {s.canOrder ? (
-              <LinkButton
-                href={href}
-                variant="primary"
-                data-inquiry-order-open={view.anchor.id}
-              >
-                {t("inquiryOrder.open")}
-              </LinkButton>
-            ) : (
-              <span
-                className="text-sm text-zinc-600"
-                data-inquiry-order-blocked
-              >
-                {t(
-                  s.ready === 0 && s.ordered > 0 && pending.length === 0
-                    ? "inquiryOrder.blocked.ordered"
-                    : s.approved === 0 && s.undecided === 0
-                      ? "inquiryOrder.blocked.none"
-                      : "inquiryOrder.blocked.pending",
-                )}
-              </span>
-            )}
-            {view.orders.length ? (
-              <LinkButton href={href} data-inquiry-order-review>
-                {t("inquiryOrder.review", { n: view.orders.length })}
-              </LinkButton>
-            ) : null}
-          </div>
+          <OrderActions view={view} pending={pending.length} t={t} />
         ) : null}
       </div>
     </Card>
