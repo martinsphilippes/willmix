@@ -172,3 +172,32 @@ export function currencyCodeOf(
   const found = rows.filter((r) => pattern.test(r.name));
   return found.length === 1 ? found[0].code : null;
 }
+
+/**
+ * Completude do item no Backlog (dono, 30/11/2026): o Backlog só chega a
+ * 100% com o item no pedido. Aberta 20%, respondida 40%, aprovada esperando
+ * a amostra 55% (amostra enviada 65%), sem produto 75%, sem o CODPROD 85%,
+ * pronta para o pedido 90% e no pedido 100%. Recusada ou cancelada: nulo
+ * (fora da conta).
+ */
+export function inquiryItemPercent(
+  row: Pick<SupplierRequest, "status" | "sampling">,
+  state: InquiryItemState,
+): number | null {
+  switch (state) {
+    case "declined":
+      return null;
+    case "undecided":
+      return row.status === "answered" ? 40 : 20;
+    case "waiting_sample":
+      return row.sampling?.status === "submitted" ? 65 : 55;
+    case "missing_product":
+      return 75;
+    case "missing_code":
+      return 85;
+    case "ready":
+      return 90;
+    case "ordered":
+      return 100;
+  }
+}
