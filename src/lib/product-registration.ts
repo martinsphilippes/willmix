@@ -20,20 +20,26 @@ import { parseNumberInput } from "@/lib/number-input";
  * campo que não for achado (ou for achado errado) na própria tela.
  */
 
+/*
+ * Ordem dos blocos (dono, 30/11/2026): Identificação (com o Grupo e a linha,
+ * os códigos Wellmix e Sankhya e o código do item na fábrica), Medidas e
+ * pesos (com as caixas master e inner), Características, Alimentação,
+ * Certificações, Embalagem, Fiscal, Informações adicionais e Supplier e
+ * Factory. "Situação" (descontinuado, solicita compra...) não estava na
+ * lista do dono e fica no fim. "group", "master" e "inner" saíram da tela:
+ * os campos foram para Identificação e Medidas e pesos.
+ */
 export const REGISTRATION_SECTIONS = [
   "identity",
-  "group",
-  "supplier",
-  "status",
-  "certs",
+  "measures",
   "features",
   "power",
+  "certs",
   "packing",
-  "measures",
-  "master",
-  "inner",
   "fiscal",
   "other",
+  "supplier",
+  "status",
 ] as const;
 export type RegistrationSection = (typeof REGISTRATION_SECTIONS)[number];
 
@@ -130,6 +136,16 @@ export interface RegistrationField {
    * semelhante nem enviado pelo formulário.
    */
   generated?: boolean;
+  /**
+   * Valor fixo, fora do formulário (dono, 30/11/2026: a unidade de venda e a
+   * de compra vão sempre "UN - UNIDADE"): gravado e enviado sempre assim.
+   */
+  fixed?: string;
+  /**
+   * Mostrado no cabeçalho, sem edição na tela (dono, 30/11/2026: o Gerente
+   * de Produto vem de quem travou o book ou do produto que já existe).
+   */
+  header?: boolean;
 }
 
 /** Tipo que tem o nome ao lado do código. */
@@ -221,7 +237,14 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Gerente de Produto", "GERENTE DE PRODUTO"],
     // Obrigatório (dono, 29/11/2026): todo produto tem um GP da lista do
     // Sankhya; o de quem cuida da solicitação vem escolhido pelo nome.
-    { column: "AD_GP_RESPONSAVEL", max: 120, required: "sankhya" },
+    // No cabeçalho, sem edição (dono, 30/11/2026): o GP de quem travou o
+    // book ou o do produto que já existe.
+    {
+      column: "AD_GP_RESPONSAVEL",
+      max: 120,
+      required: "sankhya",
+      header: true,
+    },
   ),
   f(
     "seasonality",
@@ -238,7 +261,7 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   }),
   // Grupo e linha (dono, 27/11/2026): só o Grupo e o Cód. Linha, escolhidos
   // nas listas do Sankhya; Sub grupo, Coleção e Categoria vêm do Grupo.
-  f("group", "group", "lookup", ["Grupo", "CÓDIGO DO GRUPO"], {
+  f("group", "identity", "lookup", ["Grupo", "CÓDIGO DO GRUPO"], {
     column: "CODGRUPOPROD",
     lookup: "group",
     required: "portal",
@@ -246,7 +269,7 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   }),
   f(
     "productLine",
-    "group",
+    "identity",
     "lookup",
     ["Cód.Linha", "Cód. Linha", "Código da Linha", "Linha", "NOME DA LINHA"],
     { column: "AD_CODLINHA", lookup: "line", max: 12 },
@@ -271,17 +294,24 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   }),
   f(
     "factoryCode",
-    "supplier",
+    "identity",
     "text",
     ["Factory Code", "CÓDIGO FABRICA (PRODUTO)", "CÓDIGO FABRICANTE"],
     { column: "AD_FACTORYCODE", max: 100 },
   ),
   // O REFFORN é o código Wellmix: vai "0" na inclusão e o Sankhya troca
   // pelo código (inicial do grupo + número; técnico, 28/11/2026). Só leitura.
-  f("supplierRef", "supplier", "text", ["Referência do Fornecedor"], {
+  f("supplierRef", "identity", "text", ["Referência do Fornecedor"], {
     column: "REFFORN",
     generated: true,
     max: 60,
+  }),
+  // Código Sankhya (CODPROD; dono, 30/11/2026): só mostrado, depois da
+  // inclusão; nunca vai no cadastro (o Sankhya gera).
+  f("sankhyaCode", "identity", "text", ["Código Sankhya", "CODPROD"], {
+    generated: true,
+    portalOnly: true,
+    max: 20,
   }),
   f("country", "supplier", "lookup", ["País de origem", "País"], {
     column: "CODPAIS",
@@ -308,12 +338,14 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     lookup: "unit",
     required: "sankhya",
     initial: "UN",
+    fixed: "UN",
     max: 6,
   }),
   f("purchaseUnit", "status", "lookup", ["Unid. Compra", "Unidade de Compra"], {
     column: "CODVOLCOMPRA",
     lookup: "unit",
     initial: "UN",
+    fixed: "UN",
     max: 6,
   }),
   yes("discontinued", "status", ["Descontinuado"], "N", {
@@ -592,56 +624,56 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   // IN), gravados depois da inclusão. O CBM o Sankhya calcula das medidas.
   f(
     "masterQty",
-    "master",
+    "measures",
     "int",
     ["Qtde de Peças na Caixa Master", "QUANTIDADE DE PEÇAS  - CAIXA MASTER"],
     { unit: "pcs", target: "TGFVOA.QUANTIDADE (CX)", required: "sankhya" },
   ),
   f(
     "masterHeight",
-    "master",
+    "measures",
     "number",
     ["Altura da Master", "ALTURA DA MASTER (M)"],
     { unit: "m", target: "TGFVOA.AD_ALTURA (CX)" },
   ),
   f(
     "masterWidth",
-    "master",
+    "measures",
     "number",
     ["Largura da Master", "LARGURA DA MASTER (M)"],
     { unit: "m", target: "TGFVOA.AD_LARGURA (CX)" },
   ),
   f(
     "masterDepth",
-    "master",
+    "measures",
     "number",
     ["Profundidade da Master", "PROFUNDIDADE DA MASTER (M)"],
     { unit: "m", target: "TGFVOA.AD_ESPESSURA (CX)" },
   ),
   f(
     "innerQty",
-    "inner",
+    "measures",
     "int",
     ["Qtde de Peças na Caixa Inner", "QUANTIDADE DE PEÇAS  - CAIXA INNER"],
     { unit: "pcs", target: "TGFVOA.QUANTIDADE (IN)" },
   ),
   f(
     "innerHeight",
-    "inner",
+    "measures",
     "number",
     ["Altura da Inner", "ALTURA DA INNER (M)"],
     { unit: "m", target: "TGFVOA.AD_ALTURA (IN)" },
   ),
   f(
     "innerWidth",
-    "inner",
+    "measures",
     "number",
     ["Largura da Inner", "LARGURA DA INNER (M)"],
     { unit: "m", target: "TGFVOA.AD_LARGURA (IN)" },
   ),
   f(
     "innerDepth",
-    "inner",
+    "measures",
     "number",
     ["Profundidade da Inner", "PROFUNDIDADE DA INNER (M)"],
     { unit: "m", target: "TGFVOA.AD_ESPESSURA (IN)" },
@@ -683,12 +715,22 @@ export function registrationDefaults(): RegistrationValues {
   return out;
 }
 
+/** Nome do valor fixo (a unidade "UN - UNIDADE"). */
+const FIXED_NAMES: Record<string, string> = { UN: "UNIDADE" };
+export const fixedName = (value: string) => FIXED_NAMES[value] ?? value;
+
 /** Só as chaves do catálogo, aparadas e no tamanho máximo. */
 export function cleanValues(raw: Record<string, unknown>): RegistrationValues {
   const out: RegistrationValues = {};
   for (const field of REGISTRATION_FIELDS) {
     // O gerado (SKU) não é guardado no rascunho: vem do produto.
     if (field.generated) continue;
+    // Fixo (unidades): sempre o mesmo, digite-se o que for.
+    if (field.fixed) {
+      out[field.id] = field.fixed;
+      out[nameKey(field.id)] = FIXED_NAMES[field.fixed] ?? field.fixed;
+      continue;
+    }
     for (const key of hasName(field)
       ? [field.id, nameKey(field.id)]
       : [field.id]) {

@@ -4398,6 +4398,12 @@ export interface SupplierRequest extends BaseRow {
    */
   registration?: SupplierRequestRegistration | null;
   /**
+   * Conversa com o Gerente de Produto no Cadastrar produto (dono,
+   * 30/11/2026): as dúvidas de quem cadastra e as respostas do GP, em ordem.
+   * Nulo antes da primeira mensagem.
+   */
+  registrationChat?: RegistrationChatMessage[] | null;
+  /**
    * "Necessita amostragem" (dono, 27/11/2026): só marcada pela Wellmix o
    * fornecedor vê e envia a amostra, e o produto e o pedido de compra
    * esperam a amostra aprovada. Padrão desmarcado; nula nas de antes (ver
@@ -4408,6 +4414,16 @@ export interface SupplierRequest extends BaseRow {
 }
 
 /** O cadastro do produto da cotação aprovada (Cadastrar produto). */
+/** Uma mensagem da conversa com o GP no Cadastrar produto. */
+export interface RegistrationChatMessage {
+  id: string;
+  authorUserId: string;
+  /** O nome de quem escreveu, como estava na hora. */
+  authorName: string;
+  body: string;
+  at: string;
+}
+
 export interface SupplierRequestRegistration {
   /** Valor de cada campo do cadastro (src/lib/product-registration.ts). */
   values: Record<string, string>;
@@ -7396,6 +7412,7 @@ export const TABLES: Record<TableName, TableDef> = {
       demandIds: json(),
       variant: json(),
       registration: jsonLarge(),
+      registrationChat: jsonLarge(),
       samplingNeed: enumOf(YES_NO, false),
     },
     indexes: [

@@ -5,15 +5,18 @@ import { assertScreen } from "@/lib/auth/screens";
 import {
   getStore,
   type BookingItem,
+  type BookingLock,
   type BookingLot,
   type Party,
   type Product,
   type ProductLine,
   type SupplierRequest,
   type SupplierRequestRegistration,
+  type RegistrationChatMessage,
   type User,
 } from "@/lib/db";
 import { normalizeNcm } from "@/lib/fiscal";
+import { itemTypeKey } from "@/lib/booking-locks";
 import {
   OFF,
   REGISTRATION_FIELDS,
@@ -33,6 +36,9 @@ import {
   similarCandidates,
   valuesFromSankhyaRow,
   nameKey,
+  fixedName,
+  labelKey,
+  matchOption,
   type GroupNode,
   type GroupPath,
   invalidFields,
@@ -546,6 +552,26 @@ export interface RegistrationContext {
   groupsFromSankhya: boolean;
   /** Família escolhida antes (a do book), para o aviso de divergência. */
   family: GroupNode | null;
+  /**
+   * O Gerente de Produto do cabeçalho (dono, 30/11/2026), sem edição: o do
+   * produto que já existe ou o de quem travou o book.
+   */
+  manager: RegistrationManager;
+  /** A conversa com o GP (coluna à direita). */
+  chat: RegistrationChatMessage[];
+}
+
+/** De onde veio o GP do cabeçalho. */
+export type ManagerSource = "product" | "lock" | "request" | null;
+
+export interface RegistrationManager {
+  /** O login do GP (para a conversa), quando é uma pessoa do portal. */
+  userId: string | null;
+  /** O nome como veio (do login ou do produto). */
+  name: string | null;
+  /** O valor que vai ao Sankhya (opção da lista de GPs); nulo fora dela. */
+  value: string | null;
+  source: ManagerSource;
 }
 
 /** O mais frequente de uma lista (empate: o primeiro). */
@@ -581,10 +607,7 @@ async function prefillSource(
         .catch(() => [] as Product[])
     : [];
   const refs = siblings.map((p) => p.sankhyaRefs ?? {});
-  const ownerId = lot?.ownerUserId ?? request.createdByUserId;
-  const owner = ownerId
-    ? await store.get("users", ownerId).catch(() => null)
-    : null;
+  const owner = (await managerUser(request, lot)).user;
   // Certificações: as da linha da família do book, quando só uma tem essa família.
   const familyLines = lot?.familyCode
     ? lines.filter((l) => l.familyCode === lot.familyCode)
@@ -636,6 +659,116 @@ async function prefillSource(
         .join("\n") || null,
     certifications: line?.requiredCertifications ?? [],
   };
+}
+
+/**
+ * O GP de quem travou o book (dono, 30/11/2026): a trava do book ou a do tipo
+ * de item dele; sem trava (já liberada), quem gravou a escolha na Seleção de
+ * itens (só quem tinha a trava podia escolher os itens do book travado).
+ */
+async function managerUser(
+  request: SupplierRequest,
+  lot: BookingLot | null,
+): Promise<{ user: User | null; source: ManagerSource }> {
+  const store = getStore();
+  let lockUserId: string | null = null;
+  if (lot) {
+    const locks = await store
+      .list("booking_locks")
+      .catch(() => [] as BookingLock[]);
+    const key = itemTypeKey(lot.itemType);
+    lockUserId =
+      locks.find((l) => l.scope === "lot" && l.lotId === lot.id)?.userId ??
+      (key
+        ? locks.find((l) => l.scope === "type" && l.typeKey === key)?.userId
+        : null) ??
+      null;
+  }
+  const lockUser = lockUserId
+    ? await store.get("users", lockUserId).catch(() => null)
+    : null;
+  if (lockUser) return { user: lockUser, source: "lock" };
+  const creator = request.createdByUserId
+    ? await store.get("users", request.createdByUserId).catch(() => null)
+    : null;
+  if (creator && !creator.partyId) return { user: creator, source: "request" };
+  return { user: null, source: null };
+}
+
+/** O login pelo nome (o GP do produto vem só com o nome do Sankhya). */
+async function userByName(name: string): Promise<User | null> {
+  const key = labelKey(name);
+  if (!key) return null;
+  const users = await getStore()
+    .list("users", { filter: { active: true } })
+    .catch(() => [] as User[]);
+  return users.find((u) => !u.partyId && labelKey(u.name) === key) ?? null;
+}
+
+/**
+ * O GP do cabeçalho: com o produto já cadastrado, o GP dele (o do Sankhya ou
+ * o que foi no cadastro); sem o produto, o de quem travou o book.
+ */
+export async function registrationManager(
+  request: SupplierRequest,
+  lot: BookingLot | null,
+  product: Product | null,
+  columns: Record<string, ColumnResolution>,
+): Promise<RegistrationManager> {
+  const options = columns.productManager?.options ?? [];
+  const optionOf = (raw: string) =>
+    options.length ? matchOption(options, raw) : raw;
+  const labelOf = (value: string) =>
+    options.find((o) => o.value === value)?.label ?? value;
+  if (product) {
+    const fromSankhya = product.sankhyaRefs?.AD_GP_RESPONSAVEL;
+    const raw =
+      (fromSankhya != null && String(fromSankhya).trim()) ||
+      request.registration?.values?.productManager?.trim() ||
+      "";
+    if (raw) {
+      const value = optionOf(raw);
+      const name = value ? labelOf(value) : raw;
+      const user = await userByName(name);
+      return { userId: user?.id ?? null, name, value, source: "product" };
+    }
+  }
+  const { user, source } = await managerUser(request, lot);
+  if (!user) return { userId: null, name: null, value: null, source: null };
+  return {
+    userId: user.id,
+    name: user.name,
+    value: optionOf(user.name),
+    source,
+  };
+}
+
+/** O GP que vale nas gravações (o formulário não muda o GP). */
+async function forcedManager(
+  request: SupplierRequest,
+  raw: Record<string, string>,
+): Promise<Record<string, string>> {
+  const store = getStore();
+  const [lot, product, dictionary, overrides] = await Promise.all([
+    request.bookingLotId
+      ? store.get("booking_lots", request.bookingLotId).catch(() => null)
+      : null,
+    request.productId
+      ? store.get("products", request.productId).catch(() => null)
+      : null,
+    readProductDictionary(),
+    readFieldOverrides(),
+  ]);
+  const manager = await registrationManager(
+    request,
+    lot,
+    product,
+    resolveColumns(dictionary, overrides),
+  );
+  const out = { ...raw };
+  if (manager.value) out.productManager = manager.value;
+  else delete out.productManager;
+  return out;
 }
 
 let usableCache: { at: number; codes: Set<string> } | null = null;
@@ -760,7 +893,16 @@ function withGenerated(
 ): RegistrationValues {
   const out = { ...values };
   delete out.supplierRef;
+  delete out.sankhyaCode;
   if (product?.sankhyaCode && product.sku) out.supplierRef = product.sku;
+  // Código Sankhya (dono, 30/11/2026): o CODPROD do produto, só mostrado.
+  if (product?.sankhyaCode) out.sankhyaCode = product.sankhyaCode;
+  // Unidades fixas em "UN - UNIDADE" (dono, 30/11/2026).
+  for (const field of REGISTRATION_FIELDS)
+    if (field.fixed) {
+      out[field.id] = field.fixed;
+      out[nameKey(field.id)] = fixedName(field.fixed);
+    }
   return out;
 }
 
@@ -840,6 +982,10 @@ export async function registrationContext(
       ? { ...saved, group: saved.lineId }
       : saved;
   const columns = resolveColumns(dict, overrides);
+  const manager = await registrationManager(request, lot, product, columns);
+  const merged = mergeValues(prefill, draft);
+  if (manager.value) merged.productManager = manager.value;
+  else delete merged.productManager;
   return {
     request,
     item,
@@ -849,10 +995,7 @@ export async function registrationContext(
     product,
     lines,
     values: withGenerated(
-      normalizeOptions(
-        matchMultiNames(mergeValues(prefill, draft), lookups.lists),
-        columns,
-      ),
+      normalizeOptions(matchMultiNames(merged, lookups.lists), columns),
       product,
     ),
     prefill,
@@ -872,6 +1015,8 @@ export async function registrationContext(
       sampleApproved: samplingApproved(request),
     }),
     photoDocumentIds: [...new Set(photos)].slice(0, 12),
+    manager,
+    chat: request.registrationChat ?? [],
   };
 }
 
@@ -929,7 +1074,11 @@ export async function saveRegistrationDraft(
 ): Promise<void> {
   assertRegistration(user);
   const request = await approvedRequest(requestId);
-  await saveValues(user, request, cleanValues(raw));
+  await saveValues(
+    user,
+    request,
+    cleanValues(await forcedManager(request, raw)),
+  );
 }
 
 export type SendOutcome = "done" | "error" | "off";
@@ -1001,7 +1150,7 @@ export async function registerProduct(
   const request = await approvedRequest(requestId);
   if (request.productId)
     throw new ProductRegistrationError("request_product_exists");
-  const values = checked(raw);
+  const values = checked(await forcedManager(request, raw));
   const missing = missingRequired(values, "portal");
   if (missing.length)
     throw new ProductRegistrationError(
@@ -1054,7 +1203,7 @@ export async function sendRegistration(
     throw new ProductRegistrationError("request_product_missing");
   const current = await store.get("products", request.productId);
   if (!current) throw new ProductRegistrationError("request_product_not_found");
-  const values = checked(raw);
+  const values = checked(await forcedManager(request, raw));
   // Grupo trocado depois de cadastrar: o produto do portal muda de linha.
   let base = current;
   if (values.group) {
@@ -1780,4 +1929,95 @@ export async function registrationTaskDrafts(
         ownerUserId: null,
       };
     });
+}
+
+/* ------------------------------------------------------------------------ */
+/* Conversa com o GP                                                         */
+/* ------------------------------------------------------------------------ */
+
+/** Tamanho máximo de uma mensagem e quantas ficam na conversa. */
+export const REGISTRATION_CHAT_MAX = 2000;
+const CHAT_KEEP = 300;
+
+/**
+ * Escreve na conversa com o GP (dono, 30/11/2026): quem cadastra tira as
+ * dúvidas e o GP responde. Avisa (só no portal) o GP, quando quem escreve é
+ * outra pessoa, ou quem já escreveu na conversa e quem gravou o cadastro,
+ * quando quem escreve é o GP.
+ */
+export async function postRegistrationChat(
+  user: User,
+  requestId: string,
+  text: string,
+): Promise<void> {
+  assertRegistration(user);
+  const body = text.trim().slice(0, REGISTRATION_CHAT_MAX);
+  if (!body) throw new ProductRegistrationError("registration_chat_empty");
+  const store = getStore();
+  const request = await approvedRequest(requestId);
+  const message: RegistrationChatMessage = {
+    id: crypto.randomUUID(),
+    authorUserId: user.id,
+    authorName: user.name,
+    body,
+    at: new Date().toISOString(),
+  };
+  const chat = [...(request.registrationChat ?? []), message].slice(-CHAT_KEEP);
+  await store.update("supplier_requests", request.id, {
+    registrationChat: chat,
+  });
+  const [lot, product, dictionary, overrides] = await Promise.all([
+    request.bookingLotId
+      ? store.get("booking_lots", request.bookingLotId).catch(() => null)
+      : null,
+    request.productId
+      ? store.get("products", request.productId).catch(() => null)
+      : null,
+    readProductDictionary(),
+    readFieldOverrides(),
+  ]);
+  const manager = await registrationManager(
+    request,
+    lot,
+    product,
+    resolveColumns(dictionary, overrides),
+  );
+  const others =
+    manager.userId && manager.userId !== user.id
+      ? [manager.userId]
+      : [
+          ...new Set(
+            [
+              ...chat.map((m) => m.authorUserId),
+              request.registration?.savedByUserId ?? null,
+            ].filter((id): id is string => !!id && id !== user.id),
+          ),
+        ];
+  if (!others.length) return;
+  const { notify } = await import("./notifications");
+  const preview = body.length > 140 ? `${body.slice(0, 137)}...` : body;
+  await notify(
+    { userIds: others },
+    {
+      link: `/app/product-registration/${request.id}#conversa-gp`,
+      kind: "action",
+      inAppOnly: true,
+      text: (t) => ({
+        subject: t("productRegistration.chat.notifySubject", {
+          n: request.number,
+          name: user.name,
+        }),
+        body: preview,
+      }),
+    },
+  ).catch((error) => {
+    console.error("[product-registration] aviso da conversa", error);
+  });
+  await audit(
+    user,
+    "product_registration.chat",
+    "supplier_requests",
+    request.id,
+    `Conversa com o GP: ${preview}`,
+  ).catch(() => undefined);
 }

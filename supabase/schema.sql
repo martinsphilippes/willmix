@@ -2373,6 +2373,7 @@ alter table public."supplier_requests" add column if not exists "quoteResponseId
 alter table public."supplier_requests" add column if not exists "demandIds" jsonb;
 alter table public."supplier_requests" add column if not exists "variant" jsonb;
 alter table public."supplier_requests" add column if not exists "registration" jsonb;
+alter table public."supplier_requests" add column if not exists "registrationChat" jsonb;
 alter table public."supplier_requests" add column if not exists "samplingNeed" text;
 create index if not exists "supplier_requests_by_supplier" on public."supplier_requests" ("supplierId");
 create index if not exists "supplier_requests_by_item" on public."supplier_requests" ("bookingItemId");

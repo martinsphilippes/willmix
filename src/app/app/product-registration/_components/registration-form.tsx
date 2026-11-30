@@ -445,6 +445,9 @@ const FIELD_SPAN: Record<string, Span> = {
   capacity: 2,
   packageLayout: 2,
   ncm: 2,
+  // Os três códigos na primeira linha de Identificação.
+  sankhyaCode: 3,
+  factoryCode: 4,
 };
 /**
  * Marcas do obrigatório no quadro do campo: sempre, ou conforme outro campo
@@ -475,15 +478,57 @@ function requiredAttrs(
 
 /** Campos que começam uma linha nova (o assunto correlato fica junto). */
 const ROW_START = new Set([
-  "productManager",
-  "factoryCode",
+  "descrPt",
+  "brand",
+  "group",
+  "seasonality",
+  "country",
   "discontinued",
   "requestsPurchase",
   "packHeight",
   "composition",
   "assortmentQty",
   "accessoryPowerType",
+  "masterQty",
+  "innerQty",
 ]);
+
+/**
+ * Ordem dos campos dentro do bloco, quando não é a do catálogo (dono,
+ * 30/11/2026): em Identificação, primeiro os códigos (Wellmix, Sankhya e o
+ * do item na fábrica), depois as descrições, a marca, o Grupo e a linha.
+ */
+const SECTION_ORDER: Partial<Record<RegistrationSection, string[]>> = {
+  identity: [
+    "supplierRef",
+    "sankhyaCode",
+    "factoryCode",
+    "descrPt",
+    "descrEn",
+    "descrSale",
+    "brand",
+    "brandWellmix",
+    "group",
+    "productLine",
+    "seasonality",
+    "hotsell",
+    "combat",
+  ],
+};
+
+/** Os campos do bloco na tela: sem os fixos (unidades) e o do cabeçalho (GP). */
+export function sectionFields(section: RegistrationSection) {
+  const fields = REGISTRATION_FIELDS.filter(
+    (x) => x.section === section && !x.fixed && !x.header,
+  );
+  const order = SECTION_ORDER[section];
+  if (!order) return fields;
+  const rank = (id: string) => {
+    const i = order.indexOf(id);
+    return i < 0 ? order.length : i;
+  };
+  return [...fields].sort((a, b) => rank(a.id) - rank(b.id));
+}
 
 function SectionCard({
   section,
@@ -498,7 +543,8 @@ function SectionCard({
   extras: FormExtras;
   t: Translate;
 }) {
-  const fields = REGISTRATION_FIELDS.filter((x) => x.section === section);
+  const fields = sectionFields(section);
+  if (!fields.length) return null;
   return (
     <Card
       dense
@@ -557,12 +603,12 @@ function SectionCard({
           </div>
         ))}
       </div>
-      {section === "group" ? (
+      {section === "identity" ? (
         <p className="mt-2 text-xs text-zinc-500">
           {t("productRegistration.groupHint")}
         </p>
       ) : null}
-      {section === "master" ? (
+      {section === "measures" ? (
         <p className="mt-2 text-xs text-zinc-500" data-registration-m3-hint>
           {t("productRegistration.m3.hint")}
         </p>

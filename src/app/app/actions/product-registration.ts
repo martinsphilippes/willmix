@@ -107,6 +107,24 @@ export async function registrationAction(form: FormData) {
   redirect(`${target}${target.includes("error=") ? "#cadastro" : anchor}`);
 }
 
+/** Conversa com o GP no Cadastrar produto (dono, 30/11/2026). */
+export async function registrationChatAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "id");
+  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
+  let target = back;
+  try {
+    const id = ID.parse(raw);
+    const body = z.string().trim().min(1).max(2000).parse(str(form, "body"));
+    const svc = await import("@/lib/services/product-registration");
+    await svc.postRegistrationChat(user, id, body);
+  } catch (error) {
+    target = withParams(back, { error: errorCode(back, error) });
+  }
+  revalidatePath(back);
+  redirect(`${target}#conversa-gp`);
+}
+
 /** Lê de novo as listas do Sankhya (grupos, linha, embalagem, unidades...). */
 export async function refreshRegistrationListsAction() {
   const user = await requireUser();
