@@ -14125,6 +14125,13 @@
           "type": "longtext"
         },
         {
+          "key": "registrationChat",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "longtext"
+        },
+        {
           "key": "samplingNeed",
           "required": false,
           "array": false,

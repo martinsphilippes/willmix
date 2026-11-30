@@ -229,19 +229,19 @@ export const pt = {
   "productRegistration.section.identity": "Identificação",
   "productRegistration.section.group": "Grupo e linha",
   "productRegistration.section.supplier": "Supplier e Factory",
-  "productRegistration.section.status": "Unidades e situação",
+  "productRegistration.section.status": "Situação",
   "productRegistration.section.certs": "Certificações",
-  "productRegistration.section.features": "Características do produto",
+  "productRegistration.section.features": "Características",
   "productRegistration.section.power": "Alimentação (pilhas e baterias)",
   "productRegistration.section.packing": "Embalagem",
-  "productRegistration.section.measures": "A peça: medidas e pesos",
+  "productRegistration.section.measures": "Medidas e pesos",
   "productRegistration.section.master": "Caixa master",
   "productRegistration.section.inner": "Caixa inner",
   "productRegistration.section.fiscal": "Fiscal",
   "productRegistration.section.other": "Informações adicionais",
   "productRegistration.field.descrPt": "Descrição (português)",
   "productRegistration.field.descrEn": "Descrição inglês",
-  "productRegistration.field.descrSale": "Descrição complementar",
+  "productRegistration.field.descrSale": "Descrição B2C",
   "productRegistration.field.brand": "Marca",
   "productRegistration.field.brandWellmix": "Marca Wellmix",
   "productRegistration.field.productManager": "Gerente de produto",
@@ -348,6 +348,27 @@ export const pt = {
     "O Sankhya calcula o M3 da caixa pelas três medidas. As caixas vão como volumes alternativos (inner IN, master CX).",
   "productRegistration.requiredLegend":
     "obrigatório; em vermelho, o que falta preencher ou escolher",
+  "productRegistration.field.sankhyaCode": "Código Sankhya (CODPROD)",
+  "productRegistration.header.otherPhotos": "Outras fotos do item",
+  "productRegistration.manager.source.product": "GP do produto cadastrado",
+  "productRegistration.manager.source.lock": "Quem travou o book",
+  "productRegistration.manager.source.request":
+    "Quem gravou a escolha na Seleção de itens",
+  "productRegistration.manager.none":
+    "Sem GP: o book não tem trava nem quem gravou a escolha.",
+  "productRegistration.manager.offList":
+    "Este nome não está na lista de gerentes do Sankhya: o administrador ajusta o nome do login em Equipe.",
+  "productRegistration.chat.title": "Conversa com o GP ({name})",
+  "productRegistration.chat.empty":
+    "Alguma dúvida no cadastro? Escreva para o GP.",
+  "productRegistration.chat.noManager":
+    "Sem GP definido: a mensagem fica registrada aqui.",
+  "productRegistration.chat.placeholder": "Escreva a sua dúvida",
+  "productRegistration.chat.send": "Enviar",
+  "productRegistration.chat.notifySubject":
+    "Cadastrar produto #{n}: mensagem de {name}",
+  "productRegistration.error.registration_chat_empty":
+    "Escreva a mensagem antes de enviar.",
 };
 
 export const en = {
@@ -581,14 +602,14 @@ export const en = {
   "productRegistration.section.features": "Product features",
   "productRegistration.section.power": "Power (batteries)",
   "productRegistration.section.packing": "Packaging",
-  "productRegistration.section.measures": "The piece: dimensions and weights",
+  "productRegistration.section.measures": "Dimensions and weights",
   "productRegistration.section.master": "Master carton",
   "productRegistration.section.inner": "Inner carton",
   "productRegistration.section.fiscal": "Tax",
   "productRegistration.section.other": "Additional information",
   "productRegistration.field.descrPt": "Description (Portuguese)",
   "productRegistration.field.descrEn": "Description (English)",
-  "productRegistration.field.descrSale": "Complementary description",
+  "productRegistration.field.descrSale": "B2C description",
   "productRegistration.field.brand": "Brand",
   "productRegistration.field.brandWellmix": "Wellmix brand",
   "productRegistration.field.productManager": "Product manager",
@@ -693,6 +714,27 @@ export const en = {
     "Sankhya computes the carton M3 from the three measures. Cartons are sent as alternative volumes (inner IN, master CX).",
   "productRegistration.requiredLegend":
     "required; in red, what is still missing",
+  "productRegistration.field.sankhyaCode": "Sankhya code (CODPROD)",
+  "productRegistration.header.otherPhotos": "Other photos of the item",
+  "productRegistration.manager.source.product": "PM of the registered product",
+  "productRegistration.manager.source.lock": "Who locked the book",
+  "productRegistration.manager.source.request":
+    "Who saved the choice in Item selection",
+  "productRegistration.manager.none":
+    "No PM: the book has no lock and no one saved the choice.",
+  "productRegistration.manager.offList":
+    "This name is not in Sankhya’s product manager list: the administrator adjusts the login name in Team.",
+  "productRegistration.chat.title": "Chat with the PM ({name})",
+  "productRegistration.chat.empty":
+    "Any question about the registration? Write to the PM.",
+  "productRegistration.chat.noManager":
+    "No PM defined: the message is kept here.",
+  "productRegistration.chat.placeholder": "Write your question",
+  "productRegistration.chat.send": "Send",
+  "productRegistration.chat.notifySubject":
+    "Product registration #{n}: message from {name}",
+  "productRegistration.error.registration_chat_empty":
+    "Write the message before sending.",
 };
 
 export const zh = {
@@ -921,14 +963,14 @@ export const zh = {
   "productRegistration.section.features": "产品特性",
   "productRegistration.section.power": "电源（电池）",
   "productRegistration.section.packing": "包装",
-  "productRegistration.section.measures": "单件：尺寸和重量",
+  "productRegistration.section.measures": "尺寸和重量",
   "productRegistration.section.master": "外箱",
   "productRegistration.section.inner": "内盒",
   "productRegistration.section.fiscal": "税务",
   "productRegistration.section.other": "附加信息",
   "productRegistration.field.descrPt": "描述（葡萄牙语）",
   "productRegistration.field.descrEn": "描述（英语）",
-  "productRegistration.field.descrSale": "补充描述",
+  "productRegistration.field.descrSale": "B2C 描述",
   "productRegistration.field.brand": "品牌",
   "productRegistration.field.brandWellmix": "Wellmix 品牌",
   "productRegistration.field.productManager": "产品经理",
@@ -1030,4 +1072,20 @@ export const zh = {
   "productRegistration.m3.hint":
     "Sankhya 根据三项尺寸计算箱体 M3。箱子作为替代单位发送（内箱 IN、外箱 CX）。",
   "productRegistration.requiredLegend": "必填；红色为尚未填写或选择的字段",
+  "productRegistration.field.sankhyaCode": "Sankhya 编码（CODPROD）",
+  "productRegistration.header.otherPhotos": "该商品的其他照片",
+  "productRegistration.manager.source.product": "已登记产品的产品经理",
+  "productRegistration.manager.source.lock": "锁定该 Book 的人",
+  "productRegistration.manager.source.request": "在选品中保存选择的人",
+  "productRegistration.manager.none":
+    "无产品经理：该 Book 没有锁定，也没有保存选择的人。",
+  "productRegistration.manager.offList":
+    "该姓名不在 Sankhya 的产品经理列表中：请管理员在团队中调整登录名。",
+  "productRegistration.chat.title": "与产品经理对话（{name}）",
+  "productRegistration.chat.empty": "登记有疑问？请写给产品经理。",
+  "productRegistration.chat.noManager": "未指定产品经理：消息会保存在这里。",
+  "productRegistration.chat.placeholder": "写下您的问题",
+  "productRegistration.chat.send": "发送",
+  "productRegistration.chat.notifySubject": "产品登记 #{n}：{name} 的消息",
+  "productRegistration.error.registration_chat_empty": "请先写消息再发送。",
 };

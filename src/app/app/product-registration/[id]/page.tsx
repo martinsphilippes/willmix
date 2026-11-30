@@ -31,6 +31,7 @@ import {
 } from "../_components/registration-form";
 import type { GroupTuple } from "../_components/lookup-fields";
 import { SimilarColumn, SimilarModal } from "../_components/similar";
+import { ManagerBox, RegistrationChat } from "../_components/manager-chat";
 import { releaseRequestProductAction } from "../../actions/supplier-requests";
 
 /*
@@ -288,7 +289,10 @@ export default async function ProductRegistrationDetailPage({
           </div>
 
           <Card dense className="mb-3">
-            <div className="flex flex-wrap items-start gap-4">
+            <div
+              className="flex flex-wrap items-start gap-4"
+              data-registration-header
+            >
               <PhotoGallery
                 photos={photos}
                 name={name}
@@ -423,6 +427,37 @@ export default async function ProductRegistrationDetailPage({
                   )
                 ) : null}
               </div>
+              <div className="flex min-h-24 w-full flex-col justify-between gap-3 sm:w-auto sm:max-w-[16rem] sm:items-end">
+                <ManagerBox manager={ctx.manager} t={t} />
+                {photos.length > 1 ? (
+                  <ul
+                    className="flex flex-wrap gap-1.5 sm:justify-end"
+                    data-registration-thumbs
+                    aria-label={t("productRegistration.header.otherPhotos")}
+                  >
+                    {photos.slice(1).map((ph, i) => (
+                      <li key={ph.id}>
+                        <PhotoGallery
+                          photos={[
+                            ...photos.slice(i + 1),
+                            ...photos.slice(0, i + 1),
+                          ]}
+                          name={name}
+                          className="h-10 w-10"
+                          badge={false}
+                          labels={{
+                            title: t("supplierRequests.table.photo"),
+                            close: t("supplierRequests.table.close"),
+                            open: t("supplierRequests.table.photoOpen"),
+                            count: t("productRegistration.photos"),
+                            noPhoto: t("supplierRequests.table.noPhoto"),
+                          }}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
             </div>
           </Card>
 
@@ -441,6 +476,13 @@ export default async function ProductRegistrationDetailPage({
           />
         </div>
         <aside className="min-w-0 xl:sticky xl:top-20 xl:z-20 xl:max-h-[calc(100vh-6rem)] xl:self-start xl:overflow-y-auto">
+          <RegistrationChat
+            requestId={r.id}
+            manager={ctx.manager}
+            messages={ctx.chat}
+            userId={user.id}
+            t={t}
+          />
           <SimilarColumn
             requestId={r.id}
             candidates={candidates}

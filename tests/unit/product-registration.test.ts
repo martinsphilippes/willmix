@@ -1289,3 +1289,52 @@ describe("tela Cadastrar produto", () => {
     ).rejects.toMatchObject({ message: "registration_column_invalid" });
   });
 });
+
+describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026)", () => {
+  it("põe os blocos na ordem do dono e os campos nos blocos novos", async () => {
+    const { REGISTRATION_SECTIONS, registrationField } =
+      await import("@/lib/product-registration");
+    expect([...REGISTRATION_SECTIONS]).toEqual([
+      "identity",
+      "measures",
+      "features",
+      "power",
+      "certs",
+      "packing",
+      "fiscal",
+      "other",
+      "supplier",
+      "status",
+    ]);
+    for (const id of [
+      "group",
+      "productLine",
+      "supplierRef",
+      "sankhyaCode",
+      "factoryCode",
+    ])
+      expect(registrationField(id)?.section, id).toBe("identity");
+    for (const id of ["masterQty", "masterDepth", "innerQty", "innerDepth"])
+      expect(registrationField(id)?.section, id).toBe("measures");
+    expect(registrationField("productManager")?.header).toBe(true);
+  });
+
+  it("grava e envia as unidades sempre como UN", async () => {
+    const { cleanValues, sankhyaPayload, resolveColumns } =
+      await import("@/lib/product-registration");
+    const values = cleanValues({
+      unit: "CX",
+      purchaseUnit: "PC",
+      descrPt: "x",
+    });
+    expect(values.unit).toBe("UN");
+    expect(values.purchaseUnit).toBe("UN");
+    expect(values["unit:name"]).toBe("UNIDADE");
+    const payload = sankhyaPayload(values, resolveColumns(null), null);
+    expect(payload.values.CODVOL).toBe("UN");
+    expect(payload.values.CODVOLCOMPRA).toBe("UN");
+    // O Código Sankhya é só mostrado: nunca vai.
+    expect(Object.values(payload.values)).not.toContain("123");
+    expect(cleanValues({ sankhyaCode: "123" }).sankhyaCode).toBeUndefined();
+  });
+});
