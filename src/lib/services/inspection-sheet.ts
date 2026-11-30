@@ -112,6 +112,11 @@ export interface InspectionSheetView {
   /** O pedido tem os itens do relatório no passo Inspeção. */
   gated: boolean;
   /**
+   * A Inspeção foi concluída fora do relatório (o Sankhya pôs o pedido num
+   * marco adiante): o relatório não é exigido e não aceita mais envio.
+   */
+  doneOutside: boolean;
+  /**
    * Validar a linha aprova o SKU, e isso espera a declaração de conformidade
    * do fornecedor (docs/PRODUCTION.md).
    */
@@ -144,7 +149,11 @@ export async function inspectionSheetView(
     store.list("requirements", {
       filter: {
         orderId: order.id,
-        key: [INSPECTION_SHEET_SENT_KEY, SUPPLIER_CONFORMITY_KEY],
+        key: [
+          INSPECTION_SHEET_SENT_KEY,
+          INSPECTION_SHEET_APPROVED_KEY,
+          SUPPLIER_CONFORMITY_KEY,
+        ],
       },
     }),
   ]);
@@ -186,11 +195,20 @@ export async function inspectionSheetView(
         inspection?.result === "rejected" && !inspection.supplierRespondedAt,
     };
   });
-  const live = isOrderOpen(order.status);
+  const progress = sheetProgress(lines.map((l) => l.row.status));
+  // Inspeção dada como concluída sem o relatório: o Sankhya pôs o pedido num
+  // marco que já a superou (dono, 30/11/2026; a carga conclui os itens). O
+  // relatório não é exigido e fica só para consulta.
+  const doneOutside =
+    gates.some(
+      (g) => g.key === INSPECTION_SHEET_APPROVED_KEY && g.status === "done",
+    ) && !progress.approvedAll;
+  const live = isOrderOpen(order.status) && !doneOutside;
   return {
     order,
     lines,
-    progress: sheetProgress(lines.map((l) => l.row.status)),
+    progress,
+    doneOutside,
     canFill: live,
     canReview: live && isWellmix(user),
     showPrice: canSeeOrderPurchasePrice(user, order),

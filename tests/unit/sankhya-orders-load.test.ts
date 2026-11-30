@@ -210,6 +210,14 @@ describe("regras da carga (funções puras)", () => {
     expect(
       plan.doneMilestones("production", "Inspecionado").has("inspection"),
     ).toBe(true);
+    // Booking pelo Sankhya (dono, 30/11/2026): o pedido já superou a
+    // inspeção, e o relatório por produto não é exigido; o Booking em si
+    // segue pelo portal.
+    const booking = plan.doneMilestones("booking", null);
+    expect(booking.has("inspection")).toBe(true);
+    expect(booking.has("production")).toBe(true);
+    expect(booking.has("samples")).toBe(false);
+    expect(booking.has("booking")).toBe(false);
     // Carga já embarcada: inspeção e booking já passaram.
     const shipped = plan.doneMilestones("loading", null);
     expect(shipped.has("inspection")).toBe(true);

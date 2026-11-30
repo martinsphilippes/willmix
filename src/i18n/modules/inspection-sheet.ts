@@ -4,6 +4,8 @@
  * envio do fornecedor e a validação da Wellmix. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  "inspectionSheet.doneOutside":
+    "A inspeção deste pedido foi concluída pelo Sankhya (o pedido já está num marco adiante). O relatório por produto não é exigido e fica só para consulta.",
   "inspectionSheet.fullScreen": "Abrir em tela cheia",
   "inspectionSheet.walk.title": "Como anda a inspeção deste pedido",
   "inspectionSheet.walk.report":
@@ -180,6 +182,8 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "inspectionSheet.doneOutside":
+    "The inspection of this order was completed by Sankhya (the order is already at a later milestone). The report by product is not required and is for reference only.",
   "inspectionSheet.fullScreen": "Open full screen",
   "inspectionSheet.walk.title": "How the inspection of this order is going",
   "inspectionSheet.walk.report":
@@ -353,6 +357,8 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inspectionSheet.doneOutside":
+    "该订单的验货已由 Sankhya 标记完成（订单已处于后续里程碑）。无需提交按产品的报告，仅供查阅。",
   "inspectionSheet.fullScreen": "全屏打开",
   "inspectionSheet.walk.title": "本订单验货进度",
   "inspectionSheet.walk.report": "按产品的报告：每个产品的照片和数据",
