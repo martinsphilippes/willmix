@@ -309,8 +309,8 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   // Código Sankhya (CODPROD; dono, 30/11/2026): só mostrado, depois da
   // inclusão; nunca vai no cadastro (o Sankhya gera).
   f("sankhyaCode", "identity", "text", ["Código Sankhya", "CODPROD"], {
+    column: "CODPROD",
     generated: true,
-    portalOnly: true,
     max: 20,
   }),
   f("country", "supplier", "lookup", ["País de origem", "País"], {
