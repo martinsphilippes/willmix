@@ -1288,6 +1288,74 @@ describe("tela Cadastrar produto", () => {
       reg.saveFieldOverrides(admin, { brand: "1 errado" }),
     ).rejects.toMatchObject({ message: "registration_column_invalid" });
   });
+  it("GP de quem travou o book: no cabeçalho, consulta a tela e conversa, sem gravar (dono, 30/11/2026)", async () => {
+    const request = await approvedWithSample("REG-GP");
+    const store = getStore();
+    // Um GP sem a tela Cadastrar produto, que travou o book.
+    const gp = await store.create("users", {
+      email: "gp.reg@wellmix.com",
+      name: "Gerente Book",
+      role: "operator",
+      partyId: null,
+      locale: "pt",
+      passwordHash: null,
+      active: true,
+      importerId: null,
+      functions: [],
+    } as never);
+    const { canOpen } = await import("@/lib/auth/screens");
+    expect(canOpen(gp, "productRegistration")).toBe(false);
+    await store.create("booking_locks", {
+      scope: "lot",
+      lotId: request.bookingLotId,
+      typeKey: null,
+      itemType: null,
+      userId: gp.id,
+      lockedAt: new Date().toISOString(),
+    });
+    // Quem cadastra vê o GP no cabeçalho, sem poder trocar.
+    const ctx = await reg.registrationContext(admin, request.id);
+    expect(ctx?.manager).toMatchObject({
+      userId: gp.id,
+      name: "Gerente Book",
+      source: "lock",
+    });
+    expect(ctx?.readOnly).toBe(false);
+    await reg.saveRegistrationDraft(admin, request.id, {
+      productManager: "Outra pessoa",
+      unit: "CX",
+    });
+    const saved = await store.get("supplier_requests", request.id);
+    expect(saved?.registration?.values.productManager).toBe("Gerente Book");
+    expect(saved?.registration?.values.unit).toBe("UN");
+    // O GP abre só para consultar e responde na conversa; gravar, não.
+    const gpView = await reg.registrationContext(gp, request.id);
+    expect(gpView?.readOnly).toBe(true);
+    await reg.postRegistrationChat(admin, request.id, "Qual a cor da tampa?");
+    await reg.postRegistrationChat(gp, request.id, "Azul, como no book.");
+    const chat = (await store.get("supplier_requests", request.id))
+      ?.registrationChat;
+    expect(chat?.map((m) => m.authorUserId)).toEqual([admin.id, gp.id]);
+    await expect(
+      reg.saveRegistrationDraft(gp, request.id, { descrPt: "x" }),
+    ).rejects.toThrow();
+    // Outra pessoa da Wellmix sem a tela não abre nem conversa.
+    const other = await store.create("users", {
+      email: "outro.reg@wellmix.com",
+      name: "Outra Pessoa",
+      role: "operator",
+      partyId: null,
+      locale: "pt",
+      passwordHash: null,
+      active: true,
+      importerId: null,
+      functions: [],
+    } as never);
+    await expect(reg.registrationContext(other, request.id)).rejects.toThrow();
+    await expect(
+      reg.postRegistrationChat(other, request.id, "oi"),
+    ).rejects.toThrow();
+  });
 });
 
 describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026)", () => {

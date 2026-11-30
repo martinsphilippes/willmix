@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isWellmix } from "@/lib/auth/permissions";
+import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
@@ -48,7 +48,6 @@ export default async function ProductRegistrationDetailPage({
   const user = await getCurrentUser();
   const { id } = await params;
   if (!user) redirect(`/login?next=/app/product-registration/${id}`);
-  requireScreen(user, "productRegistration");
   if (!isWellmix(user)) notFound();
   const sp = await searchParams;
   const one = (k: string) => {
@@ -56,7 +55,15 @@ export default async function ProductRegistrationDetailPage({
     return typeof v === "string" ? v : "";
   };
   const t = await getT();
-  const ctx = await registrationContext(user, id);
+  // Quem cadastra (tela Cadastrar produto) ou o GP do item, só consultando
+  // e conversando (dono, 30/11/2026); os outros voltam com o "sem acesso".
+  const ctx = await registrationContext(user, id).catch((error) => {
+    if (error instanceof ForbiddenError) {
+      requireScreen(user, "productRegistration");
+      notFound();
+    }
+    throw error;
+  });
   if (!ctx) notFound();
   const r = ctx.request;
   const it = r.item;
@@ -109,13 +116,16 @@ export default async function ProductRegistrationDetailPage({
     await import("@/lib/services/supplier-request-product");
   // Produtos parecidos: a busca digitada ou as sugestões pelo código da
   // fábrica e pela descrição.
+  const readOnly = ctx.readOnly;
   const similarQuery = one("pq").slice(0, 80);
-  const candidates = similarQuery
-    ? await searchCatalogProducts(similarQuery)
-    : await suggestCatalogProducts(r);
+  const candidates = readOnly
+    ? []
+    : similarQuery
+      ? await searchCatalogProducts(similarQuery)
+      : await suggestCatalogProducts(r);
   const similarId = one("similar");
   const similar =
-    similarId && /^[A-Za-z0-9_-]{1,64}$/.test(similarId)
+    !readOnly && similarId && /^[A-Za-z0-9_-]{1,64}$/.test(similarId)
       ? await similarChoices(user, ctx, similarId)
       : null;
   // Os campos com lista: listas do Sankhya e os grupos com os níveis acima.
@@ -162,7 +172,7 @@ export default async function ProductRegistrationDetailPage({
         inactiveOnly: false,
         rows: fiscalRows(sent.values, null),
       };
-  } else {
+  } else if (!readOnly) {
     const preview = await ncmFiscalPreview(ctx.values.ncm, ctx.dictionary);
     if (preview?.kind === "fiscal")
       fiscal = {
@@ -216,7 +226,7 @@ export default async function ProductRegistrationDetailPage({
 
   // Itens do book a ligar (antes de o produto existir).
   let items = null;
-  if (!ctx.product && r.bookingItemId) {
+  if (!readOnly && !ctx.product && r.bookingItemId) {
     const svc = await import("@/lib/services/supplier-request-product");
     const choices = await svc.requestItemChoices(r, "");
     const suggested = new Set(choices.suggested.map((c) => c.item.id));
@@ -279,6 +289,13 @@ export default async function ProductRegistrationDetailPage({
             {erp === "off" && offReason ? (
               <Alert tone="warning">
                 {t("productRegistration.erp.off", { reason: offReason })}
+              </Alert>
+            ) : null}
+            {readOnly ? (
+              <Alert tone="info">
+                <span data-registration-read-only>
+                  {t("productRegistration.readOnly")}
+                </span>
               </Alert>
             ) : null}
             {ctx.state === "waiting_sample" ? (
@@ -399,7 +416,7 @@ export default async function ProductRegistrationDetailPage({
                     })}
                   </p>
                 ) : null}
-                {ctx.product ? (
+                {ctx.product && !readOnly ? (
                   r.showcaseReleasedAt ? (
                     <p className="text-xs text-zinc-600">
                       {t("srProduct.released", {
@@ -472,6 +489,7 @@ export default async function ProductRegistrationDetailPage({
             extras={extras}
             state={ctx.state}
             items={items}
+            readOnly={readOnly}
             t={t}
           />
         </div>
@@ -483,13 +501,15 @@ export default async function ProductRegistrationDetailPage({
             userId={user.id}
             t={t}
           />
-          <SimilarColumn
-            requestId={r.id}
-            candidates={candidates}
-            query={similarQuery}
-            chosen={similarId}
-            t={t}
-          />
+          {readOnly ? null : (
+            <SimilarColumn
+              requestId={r.id}
+              candidates={candidates}
+              query={similarQuery}
+              chosen={similarId}
+              t={t}
+            />
+          )}
         </aside>
       </div>
     </div>
