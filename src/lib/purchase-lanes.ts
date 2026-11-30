@@ -98,14 +98,47 @@ export const INSPECTION_SHEET_SENT_KEY = "inspection_sheet_sent";
 export const INSPECTION_SHEET_APPROVED_KEY = "inspection_sheet_approved";
 export const isInspectionSheetKey = (key: string) =>
   key === INSPECTION_SHEET_SENT_KEY || key === INSPECTION_SHEET_APPROVED_KEY;
-/** O que o fornecedor manda para a inspeção (volta a pendente a cada reprovação). */
-export const INSPECTION_MEDIA_KEYS: readonly string[] = [
+/**
+ * O que o fornecedor manda para a inspeção além do relatório por produto
+ * (volta a pendente a cada reprovação). As fotos e o peso por pedido saíram
+ * do passo (dono, 30/11/2026): o relatório por produto os substitui.
+ */
+export const INSPECTION_MEDIA_KEYS: readonly string[] = [PRODUCTION_VIDEO_KEY];
+
+/**
+ * Itens antigos da Inspeção, um por pedido (fotos, peso, medidas da inspeção
+ * cega) e a aprovação dos SKUs à parte: o relatório de inspeção por produto
+ * os substitui (dono, 30/11/2026; docs/INSPECTION_SHEET.md, seção 6). Pedido
+ * novo não nasce com eles; no pedido antigo, o que ficou pendente deixa de
+ * ser obrigatório e sai das telas (`isRetiredInspectionItem`), e o que já
+ * foi enviado fica como histórico.
+ */
+export const RETIRED_INSPECTION_KEYS: readonly string[] = [
   "photo_unpacked",
   "photo_packed",
   "photo_scale",
   "weight_measured",
-  PRODUCTION_VIDEO_KEY,
+  "gross_weight_measured",
+  "length_measured",
+  "width_measured",
+  "height_measured",
+  "master_box_measured",
+  "inner_box_measured",
+  "master_box_cbm_measured",
+  "material_found",
+  "color_found",
+  SKU_APPROVED_KEY,
 ];
+
+/** Item antigo da Inspeção aposentado: pendente e não obrigatório. */
+export const isRetiredInspectionItem = (r: {
+  key: string;
+  required?: boolean | null;
+  status?: string | null;
+}) =>
+  r.required === false &&
+  r.status !== "done" &&
+  RETIRED_INSPECTION_KEYS.includes(r.key);
 
 /**
  * Itens que o sistema confere sozinho (ninguém marca à mão): o NCM validado
@@ -273,7 +306,9 @@ export function prerequisitesOf(key: string): string[] {
   // relatório depois de enviado.
   if (key === SUPPLIER_CONFORMITY_KEY)
     return [...INSPECTION_MEDIA_KEYS, INSPECTION_SHEET_SENT_KEY];
-  if (key === INSPECTION_SHEET_APPROVED_KEY) return [INSPECTION_SHEET_SENT_KEY];
+  // Validar a linha aprova o SKU, depois da declaração (onde ela existe).
+  if (key === INSPECTION_SHEET_APPROVED_KEY)
+    return [INSPECTION_SHEET_SENT_KEY, SUPPLIER_CONFORMITY_KEY];
   if (key === SKU_APPROVED_KEY) return [SUPPLIER_CONFORMITY_KEY];
   if (key === DOWN_PAYMENT_KEY) return [SIGNED_WELLMIX, SIGNED_SUPPLIER];
   const item = itemIdOf(key);
@@ -306,9 +341,14 @@ export function approvalSourceOf(key: string): string | null {
  */
 export function blockedBy(
   key: string,
-  requirements: Array<Pick<Requirement, "key" | "status">>,
+  requirements: Array<
+    Pick<Requirement, "key" | "status"> & { required?: boolean | null }
+  >,
 ): string[] {
-  const present = new Set(requirements.map((r) => r.key));
+  // Item antigo aposentado não segura ninguém.
+  const present = new Set(
+    requirements.filter((r) => !isRetiredInspectionItem(r)).map((r) => r.key),
+  );
   const done = new Set(
     requirements.filter((r) => r.status === "done").map((r) => r.key),
   );

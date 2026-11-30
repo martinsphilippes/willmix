@@ -4,6 +4,34 @@
  * envio do fornecedor e a validação da Wellmix. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  "inspectionSheet.fullScreen": "Abrir em tela cheia",
+  "inspectionSheet.walk.title": "Como anda a inspeção deste pedido",
+  "inspectionSheet.walk.report":
+    "Relatório por produto: fotos e dados de cada produto",
+  "inspectionSheet.walk.statement":
+    "Vídeo da produção e declaração de conformidade",
+  "inspectionSheet.walk.review": "Validação de cada produto (aprova o SKU)",
+  "inspectionSheet.walk.count": "{done} de {total}",
+  "inspectionSheet.walk.returned": "{n} devolvido(s)",
+  "inspectionSheet.walk.bySupplier": "Fornecedor",
+  "inspectionSheet.walk.byWellmix": "Wellmix",
+  "inspectionSheet.legacy.title": "Inspeção no formato antigo (histórico)",
+  "inspectionSheet.legacy.hint":
+    "Fotos e medidas enviadas por pedido, antes do relatório por produto. Só para consulta.",
+  "inspectionSheet.review.rejectProduct": "Reprovar o produto (qualidade)",
+  "inspectionSheet.review.rejectProductHint":
+    "Conta uma tentativa de aprovação. O fornecedor corrige o produto, diz o que corrigiu e reenvia a linha.",
+  "inspectionSheet.review.rejectProductNote": "O que está errado no produto",
+  "inspectionSheet.review.rejectProductSubmit": "Reprovar o produto",
+  "inspectionSheet.quality.rejected": "Produto reprovado (tentativa {n})",
+  "inspectionSheet.quality.fixed": "Corrigido: {text}",
+  "inspectionSheet.quality.fixLabel": "O que foi corrigido no produto",
+  "inspectionSheet.done.product_rejected":
+    "Produto reprovado. O fornecedor foi avisado.",
+  "inspectionSheet.error.inspection_sheet_fix_required":
+    "Produto reprovado: escreva o que foi corrigido para reenviar a linha. O que foi digitado ficou gravado.",
+  "inspectionSheet.sku.inSheet":
+    "A aprovação, a devolução e a reprovação de cada produto ficam no relatório de inspeção.",
   "inspectionSheet.measured.label": "Medido, se diferente",
   "inspectionSheet.measured.placeholder": "medido",
   "inspectionSheet.measured.shown": "Medido: {value}",
@@ -152,6 +180,34 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "inspectionSheet.fullScreen": "Open full screen",
+  "inspectionSheet.walk.title": "How the inspection of this order is going",
+  "inspectionSheet.walk.report":
+    "Report by product: photos and data of each product",
+  "inspectionSheet.walk.statement": "Production video and conformity statement",
+  "inspectionSheet.walk.review":
+    "Validation of each product (approves the SKU)",
+  "inspectionSheet.walk.count": "{done} of {total}",
+  "inspectionSheet.walk.returned": "{n} returned",
+  "inspectionSheet.walk.bySupplier": "Supplier",
+  "inspectionSheet.walk.byWellmix": "Wellmix",
+  "inspectionSheet.legacy.title": "Inspection in the old format (history)",
+  "inspectionSheet.legacy.hint":
+    "Photos and measurements sent per order, before the report by product. For reference only.",
+  "inspectionSheet.review.rejectProduct": "Reject the product (quality)",
+  "inspectionSheet.review.rejectProductHint":
+    "Counts as an approval attempt. The supplier fixes the product, says what was fixed and sends the row again.",
+  "inspectionSheet.review.rejectProductNote": "What is wrong with the product",
+  "inspectionSheet.review.rejectProductSubmit": "Reject the product",
+  "inspectionSheet.quality.rejected": "Product rejected (attempt {n})",
+  "inspectionSheet.quality.fixed": "Fixed: {text}",
+  "inspectionSheet.quality.fixLabel": "What was fixed in the product",
+  "inspectionSheet.done.product_rejected":
+    "Product rejected. The supplier was notified.",
+  "inspectionSheet.error.inspection_sheet_fix_required":
+    "Rejected product: write what was fixed to send the row again. What you typed was saved.",
+  "inspectionSheet.sku.inSheet":
+    "Approving, returning and rejecting each product is done in the inspection report.",
   "inspectionSheet.measured.label": "Measured, if different",
   "inspectionSheet.measured.placeholder": "measured",
   "inspectionSheet.measured.shown": "Measured: {value}",
@@ -297,6 +353,31 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inspectionSheet.fullScreen": "全屏打开",
+  "inspectionSheet.walk.title": "本订单验货进度",
+  "inspectionSheet.walk.report": "按产品的报告：每个产品的照片和数据",
+  "inspectionSheet.walk.statement": "生产视频和符合性声明",
+  "inspectionSheet.walk.review": "逐个产品审核（批准 SKU）",
+  "inspectionSheet.walk.count": "{done}/{total}",
+  "inspectionSheet.walk.returned": "{n} 个被退回",
+  "inspectionSheet.walk.bySupplier": "供应商",
+  "inspectionSheet.walk.byWellmix": "Wellmix",
+  "inspectionSheet.legacy.title": "旧格式的验货（历史记录）",
+  "inspectionSheet.legacy.hint":
+    "按产品报告启用之前，按订单提交的照片和测量数据。仅供查阅。",
+  "inspectionSheet.review.rejectProduct": "产品不合格（质量）",
+  "inspectionSheet.review.rejectProductHint":
+    "计为一次审批尝试。供应商整改产品、说明整改内容并重新提交该行。",
+  "inspectionSheet.review.rejectProductNote": "产品存在的问题",
+  "inspectionSheet.review.rejectProductSubmit": "判定不合格",
+  "inspectionSheet.quality.rejected": "产品不合格（第 {n} 次）",
+  "inspectionSheet.quality.fixed": "已整改：{text}",
+  "inspectionSheet.quality.fixLabel": "产品整改内容",
+  "inspectionSheet.done.product_rejected": "产品已判定不合格，已通知供应商。",
+  "inspectionSheet.error.inspection_sheet_fix_required":
+    "产品不合格：请填写整改内容后再重新提交。已输入的内容已保存。",
+  "inspectionSheet.sku.inSheet":
+    "每个产品的通过、退回和不合格判定都在验货报告中进行。",
   "inspectionSheet.measured.label": "实测值（如不同）",
   "inspectionSheet.measured.placeholder": "实测",
   "inspectionSheet.measured.shown": "实测：{value}",

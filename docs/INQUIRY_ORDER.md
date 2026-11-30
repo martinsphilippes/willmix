@@ -81,14 +81,6 @@ Sem mudança de esquema.
    - a página mostra o pai ("um pedido por entrega, N de M nascidos") e, abaixo, cada entrega nascida com o NUNOTA, o track e o "Enviar ao Sankhya de novo".
 4. **Unicidade pelo TRACK_ID:** o que identifica o pedido é o track; o NUNOTA muda a cada documento. A carga dos pedidos (por track) não cria outro pedido quando o track já está num pedido do portal (`portalTracks` em `src/lib/services/sankhya-orders-load.ts`).
 
-## 5.1 Linha do tempo, pedido no Backlog e o toggle da amostragem (dono, 30/11/2026)
-
-Vale por cima da seção 1 na Consulta (`/app/supplier-requests/<id>`):
-
-- **Completude da Linha do tempo:** conta todos os itens da consulta (antes, só o aberto) e o Backlog só chega a 100% com os itens no pedido. Por item (`inquiryItemPercent`, `src/lib/inquiry-order.ts`): aberta 20%, respondida 40%, aguardando amostra 55% (amostra enviada 65%), sem cadastro 75%, sem CODPROD 85%, pronta 90%, em pedido 100%; recusada fica fora. Sem pedido, a completude geral é a do Backlog. No passo Cotação, "x de n itens decididos" quando a consulta tem mais de um item. No produto (`?view=item`), a mesma conta só do item.
-- **Pedido da consulta dentro de 1. Backlog:** o quadro separado saiu da Consulta; as contagens e o "Criar pedido" (ou o motivo de não dar) ficam no bloco 1. Backlog da Linha do tempo, sem a lista item a item. A lista "O que falta para criar o pedido" continua no alto da página de conferência.
-- **"Necessita amostragem" como toggle:** um interruptor simples no canto superior direito de "Produtos desta solicitação" (e, na cotação de compra, do quadro dos produtos); a explicação fica na dica ao passar o mouse.
-
 ## 6. Em aberto
 
 1. **Andamento do pedido do portal pelo Sankhya:** a carga hoje só deixa de duplicar o pedido do portal; ela ainda não atualiza nele a etapa, o embarque e o recebimento que o Sankhya registra para o mesmo track. Fica para a etapa do sincronismo (docs/SANKHYA_INTEGRACAO.md, seção 7).

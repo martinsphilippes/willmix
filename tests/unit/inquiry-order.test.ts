@@ -3,7 +3,6 @@ import {
   adjustedRounds,
   currencyCodeOf,
   defaultPicked,
-  inquiryItemPercent,
   inquiryItemState,
   inquiryOrderSummary,
   scheduleKey,
@@ -144,29 +143,5 @@ describe("pedido da consulta", () => {
     expect(
       currencyCodeOf("USD", [...rows, { code: 9, name: "DOLAR TURISMO" }]),
     ).toBeNull();
-  });
-});
-
-describe("completude do item no Backlog (dono, 30/11/2026)", () => {
-  it("só chega a 100% com o item no pedido", () => {
-    const p = (over: Record<string, unknown>, product: unknown = null) => {
-      const r = row(over) as Parameters<typeof inquiryItemState>[0] &
-        Parameters<typeof inquiryItemPercent>[0];
-      return inquiryItemPercent(
-        r,
-        inquiryItemState(r, product as { sankhyaCode?: string } | null, true),
-      );
-    };
-    expect(p({ status: "open" })).toBe(20);
-    expect(p({ status: "answered" })).toBe(40);
-    expect(
-      p({ samplingNeed: "yes", sampling: { status: "pending", files: [] } }),
-    ).toBe(55);
-    expect(p({ productId: null })).toBe(75);
-    expect(p({}, { sankhyaCode: null })).toBe(85);
-    // Amostra aprovada e produto cadastrado ainda não é 100%: falta o pedido.
-    expect(p({}, { sankhyaCode: "9" })).toBe(90);
-    expect(p({ orderId: "o1" }, { sankhyaCode: "9" })).toBe(100);
-    expect(p({ status: "declined" })).toBeNull();
   });
 });

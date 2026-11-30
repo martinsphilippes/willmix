@@ -226,8 +226,13 @@ describe("pendências da Wellmix pela lista pronta do resumo", () => {
     // O teste não compara listas vazias: cada tipo aparece.
     // (A arte aberta do pedido b é da agência dele: vira da Wellmix abaixo,
     // com a arte feita pela Wellmix.)
-    for (const kind of KINDS.filter((k) => k !== "art_fix"))
+    // ("Inspecionar de novo" saiu dos pedidos com o relatório de inspeção
+    // por produto: a nova validação é a linha reenviada dele.)
+    for (const kind of KINDS.filter(
+      (k) => k !== "art_fix" && k !== "sku_inspection",
+    ))
       expect(kinds, kind).toContain(kind);
+    expect(kinds).not.toContain("sku_inspection");
     // Rastreio do container de dois dias atrás: volta hoje.
     const tasks = await pendingTasksFor(scenario.admin);
     expect(

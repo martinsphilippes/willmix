@@ -189,7 +189,6 @@ export function SupplierRequestTable({
   bookSpecs,
   showPrice = true,
   responsible,
-  headerActions,
   t,
 }: {
   rows: SupplierRequest[];
@@ -213,8 +212,6 @@ export function SupplierRequestTable({
    * 7). O fornecedor vê o dele.
    */
   showPrice?: boolean;
-  /** No canto superior direito do quadro ("Necessita amostragem"). */
-  headerActions?: ReactNode;
   t: Translate;
 }) {
   const intl = t.intl;
@@ -1342,7 +1339,7 @@ export function SupplierRequestTable({
   const grouped = bodies.some((b) => b.subs.length > 0);
 
   return (
-    <Card title={k("title")} actions={headerActions}>
+    <Card title={k("title")}>
       <div className="mb-3 space-y-1 text-xs text-zinc-500">
         <p>{k(wellmix ? "hintWellmix" : "hint")}</p>
         {/* Legenda das respostas com os mesmos ícones da coluna: no toque

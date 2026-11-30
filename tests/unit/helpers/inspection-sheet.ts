@@ -46,10 +46,23 @@ export async function fillInspectionSheet(supplier: User, orderId: string) {
         doc.id,
       ]);
     }
+  // O peso bruto fica acima do líquido que o portal já tem (e o contrário).
+  const view = (await sheet.inspectionSheetView(supplier, orderId))!;
   await sheet.saveInspectionValues(
     supplier,
     orderId,
-    items.map((i) => ({ itemId: i.id, values: SHEET_VALUES })),
+    view.lines.map((line) => {
+      const net = Number(line.row.cells.netUnitKg.value);
+      const gross = Number(line.row.cells.grossUnitKg.value);
+      return {
+        itemId: line.item.id,
+        values: {
+          ...SHEET_VALUES,
+          ...(net > 0 ? { grossUnitKg: String(net + 1) } : {}),
+          ...(gross > 0 ? { netUnitKg: String(gross / 2) } : {}),
+        },
+      };
+    }),
   );
   return items;
 }
@@ -70,4 +83,42 @@ export async function sendInspectionSheet(
       "approved",
       null,
     );
+}
+
+/**
+ * Pedido de antes de o relatório virar o passo (dono, 30/11/2026): os itens
+ * antigos da Inspeção, um por pedido, como os pedidos antigos os têm. Os
+ * pedidos novos não nascem com eles.
+ */
+export async function addLegacyInspectionItems(
+  orderId: string,
+  items: Array<{ key: string; type: "photo" | "number" | "text" }> = [
+    { key: "photo_unpacked", type: "photo" },
+    { key: "photo_packed", type: "photo" },
+    { key: "photo_scale", type: "photo" },
+    { key: "weight_measured", type: "number" },
+  ],
+) {
+  const { getStore } = await import("@/lib/db");
+  const { requirementFlowFields } = await import("@/lib/milestones");
+  const store = getStore();
+  for (const item of items)
+    await store.create("requirements", {
+      orderId,
+      stageId: null,
+      key: item.key,
+      label: item.key,
+      type: item.type,
+      required: true,
+      role: "supplier",
+      status: "pending",
+      value: null,
+      documentId: null,
+      submittedByUserId: null,
+      submittedAt: null,
+      note: null,
+      ...requirementFlowFields("INSPECTION", item.key),
+    });
+  const { syncMilestones } = await import("@/lib/services/order-milestones");
+  await syncMilestones(orderId);
 }

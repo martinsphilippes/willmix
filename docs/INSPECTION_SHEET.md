@@ -157,10 +157,10 @@ nunca copia moeda, preço, track ou quantidade do pedido.
 - Quando o dado do pedido vem da variação do item, o relatório continua
   mostrando a variação (ela vale antes do cadastro).
 
-### 5.2 As fotos antigas do passo continuam
+### 5.2 As fotos antigas do passo
 
-"Foto sem embalagem", "Foto com embalagem", "Foto na balança" e "Peso medido"
-(uma por pedido) seguem no passo Inspeção, junto com o relatório.
+Em 29/11 a resposta foi mantê-las. Em 30/11, vendo a tela, o dono mandou
+tirar o que o relatório substitui: saíram (seção 6.2).
 
 ### 5.3 Validar a linha e aprovar o SKU: uma decisão só
 
@@ -224,3 +224,85 @@ dicionário devolvido pelo técnico: código da fábrica, medidas da embalagem
 da peça, DUN-14 (master e inner), CBM por caixa e os pesos da caixa master.
 Ficam no cadastro do portal. Pergunta ao técnico do Sankhya: em que campo
 de `TGFPRO` ou `TGFVOA` cada um deles deve ser gravado?
+
+## 6. O relatório é o passo Inspeção (dono, 30/11/2026)
+
+O dono abriu `/app/flow/production/inspection/<pedido>` e viu o relatório por
+produto somado ao que já existia ("Itens deste passo" com fotos e medidas por
+pedido, o "Resultado da inspeção" antigo e um "Marco atual" errado), sem
+clareza. Decisão: **o passo Inspeção é o relatório por produto**, em todo
+pedido, e o que ele substitui sai. Vale por cima das seções 3, 5.2 e 5.3.
+
+### 6.1 O que é o passo agora
+
+| Ordem | Quem       | O quê                                                                                        |
+| ----- | ---------- | -------------------------------------------------------------------------------------------- |
+| 1     | Fornecedor | Relatório por produto: as fotos de cada grupo e os dados que o portal não tem (e o "medido") |
+| 2     | Fornecedor | Só no pedido de compra: vídeo da produção e declaração de conformidade                       |
+| 3     | Wellmix    | Em cada produto: **validar** (aprova o SKU), **devolver** ou **reprovar o produto**          |
+
+- **Validar**: a linha fica validada, o SKU aprovado e o cadastro recebe o
+  que faltava (seções 5.1, 5.4 e 5.5). No pedido de compra, depois da
+  declaração de conformidade.
+- **Devolver**: correção do relatório (foto ruim, dado errado). Não conta
+  tentativa.
+- **Reprovar o produto** (qualidade): é a reprovação do SKU de
+  docs/PRODUCTION.md, agora na mesma tabela (`rejectInspectionProduct`):
+  conta a tentativa e, no pedido de compra, soma 1 dia ao ETD e volta o
+  vídeo e a declaração a pendentes. A linha volta ao fornecedor, que ao
+  reenviar escreve **o que foi corrigido** (obrigatório,
+  `inspection_sheet_fix_required`).
+- Com todos os produtos validados, o passo conclui e o pedido segue.
+
+Itens do passo no pedido novo (`INSPECTION` em `src/lib/workflow/templates.ts`):
+`inspection_sheet_sent` e `inspection_sheet_approved` em todo pedido; no
+pedido de compra, também `production_video`, `supplier_conformity` e a
+aprovação da pré-produção. O sistema confere os dois do relatório em
+qualquer pedido (`refreshPurchaseGates`).
+
+### 6.2 O que saiu
+
+| Saiu                                                                                   | Por quê                                                          |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Foto sem embalagem, Foto com embalagem, Foto na balança (uma por pedido)               | O relatório pede as fotos por produto, em grupos                 |
+| Peso medido e as medidas da inspeção cega (bruto, medidas, caixas, CBM, material, cor) | O relatório tem as colunas por produto e o "medido"              |
+| "Inspeção aprovada pela Wellmix (todos os SKUs)" como item à parte                     | Validar a linha já aprova o SKU                                  |
+| Quadro "Resultado da inspeção" (comparação por pedido)                                 | Fica só como histórico, recolhido, quando o pedido tem algo nele |
+| Tabela "Inspeção por SKU" do cartão Produção                                           | As três decisões e a correção ficam na tabela do relatório       |
+| Pendências "Corrigir SKU reprovado" e "Inspecionar de novo"                            | São a linha devolvida e a linha reenviada do relatório           |
+
+Lista das chaves aposentadas: `RETIRED_INSPECTION_KEYS`
+(`src/lib/purchase-lanes.ts`). Pedido novo não nasce com elas. Nada é
+apagado: o que já foi enviado nesses itens continua no pedido.
+
+### 6.3 Pedidos abertos antes desta entrega
+
+Pedido com a Inspeção ainda por fazer é **adotado** (`adoptInspectionSheet`):
+ganha os dois itens do relatório, e os itens antigos **pendentes** deixam de
+ser obrigatórios (`required = false`, com a nota "Substituído pelo relatório
+de inspeção por produto") e somem das telas e das Pendências
+(`isRetiredInspectionItem`). Item antigo já enviado fica como está. Pedido
+com a Inspeção concluída não muda.
+
+A adoção roda sozinha quando alguém abre o relatório ou o passo do pedido.
+Em produção, os pedidos abertos foram adotados de uma vez na publicação
+(30/11/2026), pela mesma regra.
+
+### 6.4 A tela do passo (`/app/flow/production/inspection/<pedido>`)
+
+A mesma para a Wellmix e para o fornecedor do pedido, na ordem:
+
+1. Cabeçalho do pedido. O **Marco atual** vem dos marcos (o primeiro em
+   andamento), não mais da etapa antiga: o pedido com a Inspeção e o Booking
+   em andamento aparecia como "13. Embarque" e agora aparece "8. Inspeção".
+2. **Como anda a inspeção deste pedido**: os três passos de 6.1 com a
+   contagem (enviados e validados) e, dentro do passo 2, o vídeo e a
+   declaração com o envio ali mesmo.
+3. **Relatório de inspeção**: a tabela (`InspectionSheetCard`), com "Abrir em
+   tela cheia" (`/app/orders/<id>/inspection-sheet`). As ações voltam para a
+   tela do passo.
+4. Inspeção agendada (cartão Produção, só a data e a observação).
+5. "Inspeção no formato antigo (histórico)", recolhido, só quando existe.
+
+No pedido, o cartão "Relatório de inspeção" e o atalho do item levam à tela
+do passo; o cartão Produção mostra o atalho no lugar da tabela de SKUs.

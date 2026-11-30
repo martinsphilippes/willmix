@@ -46,6 +46,22 @@ const photo = () =>
 
 describe("fotos e arquivos do checklist", () => {
   it("todo requisito de foto nasce obrigatório", async () => {
+    // A linha pede uma foto como opcional: no pedido ela nasce obrigatória.
+    const store = getStore();
+    const product = (await store.get("products", "prod-jarra"))!;
+    const line = (await store.get("product_lines", product.lineId))!;
+    await store.update("product_lines", line.id, {
+      requirements: [
+        ...(line.requirements ?? []),
+        {
+          key: "foto_extra",
+          label: "Foto extra",
+          type: "photo",
+          required: false,
+          role: "supplier",
+        },
+      ],
+    });
     const order = await newOrder();
     const photos = await getStore().list("requirements", {
       filter: { orderId: order.id, type: "photo" },

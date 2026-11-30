@@ -312,28 +312,25 @@ export async function QuoteBoard({
           <Alert tone="success">{t(`quote.notice.${notice}`)}</Alert>
         </div>
       ) : null}
-      {/* "Necessita amostragem" (dono, 27/11/2026): padrão desmarcado; o
-          toggle no canto do quadro dos produtos (dono, 30/11/2026). */}
-      <Card
-        title={t("quote.productsTitle")}
-        actions={
-          <SamplingNeedForm
-            need={quote.samplingNeed === "yes"}
-            canChange={
-              can(user, "purchaseQuote.choose") &&
-              (quote.status === "open" || quote.status === "chosen")
-            }
-            action={setQuoteSamplingAction}
-            fields={
-              <>
-                <input type="hidden" name="quoteId" value={quote.id} />
-                {homeField}
-              </>
-            }
-            t={t}
-          />
-        }
-      >
+      {/* "Necessita amostragem" (dono, 27/11/2026): padrão desmarcado. */}
+      <div className="mb-3">
+        <SamplingNeedForm
+          need={quote.samplingNeed === "yes"}
+          canChange={
+            can(user, "purchaseQuote.choose") &&
+            (quote.status === "open" || quote.status === "chosen")
+          }
+          action={setQuoteSamplingAction}
+          fields={
+            <>
+              <input type="hidden" name="quoteId" value={quote.id} />
+              {homeField}
+            </>
+          }
+          t={t}
+        />
+      </div>
+      <Card title={t("quote.productsTitle")}>
         <Table tools={false}>
           <thead>
             <tr>

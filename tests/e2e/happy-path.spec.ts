@@ -1314,8 +1314,10 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await page.waitForURL(
     new RegExp(`/app/flow/production/inspection/${preId}$`),
   );
+  // O passo do fornecedor: o relatório por produto (a tabela) e o andamento.
+  await expect(page.locator("[data-inspection-walk]")).toBeVisible();
   await expect(
-    page.locator('[data-flow-order-requirement="photo_unpacked"]'),
+    page.locator("[data-inspection-sheet-row]").first(),
   ).toBeVisible();
   await expect(page.locator(`[data-flow-order="${preId}"]`)).not.toContainText(
     /Cliente|Customer|客户/,
@@ -1325,29 +1327,38 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     (await page.goto(`/app/flow/delivery/storage/${preId}`))?.status(),
   ).toBe(404);
 
-  // 9. Inspeção (mapa R3/R4?): o fornecedor manda as fotos, o peso, o vídeo
-  // da produção e a declaração de conformidade. Nestes pedidos não há peso
-  // declarado para comparar (sem ficha de compra).
-  // Antes da declaração, o relatório de inspeção por produto (planilha
-  // FOR-CI-0001; docs/INSPECTION_SHEET.md): as fotos de cada grupo e os dados
-  // que o portal não tem; o pedido leva até ele.
-  await openOrder(page, orderUrl);
-  await expect(page.locator("[data-inspection-sheet-link]")).toBeVisible();
+  // 9. Inspeção (dono, 30/11/2026; docs/INSPECTION_SHEET.md, seção 6): o
+  // relatório por produto é o passo. A tela do passo traz, em ordem, o
+  // relatório (fotos de cada grupo e os dados que o portal não tem), o vídeo
+  // da produção e a declaração de conformidade; os itens antigos por pedido
+  // (fotos, peso, medidas) não existem mais.
+  const inspId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
+  const inspStep = `/app/flow/production/inspection/${inspId}`;
+  await page.goto(inspStep);
+  await expect(page.locator("[data-inspection-walk]")).toBeVisible();
+  await expect(
+    page.locator('[data-flow-order-requirement="photo_unpacked"]'),
+  ).toHaveCount(0);
+  await expect(page.locator("[data-flow-inspection-report]")).toHaveCount(0);
+  if (process.env.SHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SHOT_DIR}/step-supplier-before.png`,
+      fullPage: true,
+    });
   await sendInspectionSheet(page, orderUrl);
-  // Com as medidas extras ligadas, são 15 itens do fornecedor.
-  await fillMyRequirements(
-    page,
-    orderUrl,
-    { 重量: "15", weight: "15", peso: "15" },
-    20,
-  );
-  // A Wellmix aprova o SKU pelo "Resolver" de Produção → Inspeção (a tela
-  // do passo é só a lista para ela): o pedido no passo traz o relatório da
-  // inspeção e a decisão por SKU (docs/FLOW_MENU.md); só então vai ao
-  // Embarque. A ação volta para o pedido no passo.
+  // O vídeo e a declaração (os dois itens do fornecedor que sobram).
+  await fillMyRequirements(page, orderUrl, {}, 6);
+  await page.goto(inspStep);
+  if (process.env.SHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SHOT_DIR}/step-supplier-sent.png`,
+      fullPage: true,
+    });
+  // A Wellmix abre o pedido no passo pelo "Resolver" de Produção → Inspeção
+  // e valida cada produto na tabela: validar a linha aprova o SKU (uma
+  // decisão só), e o pedido segue ao Embarque. A ação volta para o passo.
   await login(page, "admin@wellmix.com");
   await page.goto("/app/flow/production/inspection");
-  const inspId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
   await expect(page.locator("[data-flow-production]")).toHaveCount(0);
   await Promise.all([
     page.waitForURL(new RegExp(`/app/flow/production/inspection/${inspId}$`)),
@@ -1356,20 +1367,33 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
       .first()
       .click(),
   ]);
-  await expect(page.locator("[data-flow-inspection-report]")).toBeVisible();
-  await expect(page.locator("[data-production-plan]")).toHaveCount(0);
-  // Uma decisão só (dono, 29/11/2026): o SKU é aprovado ao validar a linha
-  // dele no relatório de inspeção; o cartão leva até lá (reprovar segue aqui).
-  const skuRow = page.locator("[data-sku-item]").first();
-  await expect(skuRow).toHaveAttribute("data-sku-status", "pending");
-  await expect(skuRow.locator("[data-sku-approve]")).toHaveCount(0);
-  await expect(skuRow.locator("[data-sku-approve-sheet]")).toBeVisible();
-  await approveInspectionSheet(page, orderUrl);
-  await openOrder(page, orderUrl);
-  await expect(page.locator("[data-sku-item]").first()).toHaveAttribute(
-    "data-sku-status",
-    "approved",
+  await expect(page.locator("[data-inspection-walk]")).toBeVisible();
+  // O marco atual vem dos marcos: o pedido está na Inspeção.
+  await expect(page.locator("[data-flow-order-stage]")).toContainText(
+    "Inspeção",
   );
+  await expect(page.locator("[data-production-plan]")).toHaveCount(0);
+  // Sem a tabela de SKUs à parte: as decisões ficam na tabela do relatório.
+  await expect(page.locator("[data-sku-item]")).toHaveCount(0);
+  await expect(
+    page.locator("[data-inspection-sheet-reject-product]").first(),
+  ).toBeAttached();
+  if (process.env.SHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SHOT_DIR}/step-wellmix-review.png`,
+      fullPage: true,
+    });
+  await approveInspectionSheet(page, orderUrl);
+  expect(page.url()).toContain(inspStep);
+  if (process.env.SHOT_DIR)
+    await page.screenshot({
+      path: `${process.env.SHOT_DIR}/step-wellmix-done.png`,
+      fullPage: true,
+    });
+  await openOrder(page, orderUrl);
+  await expect(page.locator("[data-inspection-sheet-link]")).toBeVisible();
+  await expect(page.locator("[data-sku-item]")).toHaveCount(0);
+  await expect(page.locator("[data-sku-in-sheet]")).toBeVisible();
   // Operador da Wellmix: "Etapas do pedido" só com as tarefas dele
   // (docs/PURCHASE_ORDER.md, seção 2e). O pedido de compra é de quem o gerou
   // (o administrador, responsável interno) e os itens do Embarque são do
