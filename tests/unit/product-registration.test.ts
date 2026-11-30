@@ -1298,13 +1298,13 @@ describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026
       "identity",
       "measures",
       "features",
+      "status",
       "power",
       "certs",
       "packing",
       "fiscal",
       "other",
       "supplier",
-      "status",
     ]);
     for (const id of [
       "group",
