@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { blockLabelKey, overviewHref, stepLabelKey } from "@/lib/flow";
@@ -24,9 +25,12 @@ const TONE: Record<EntityStepState, "success" | "brand" | "neutral"> = {
 
 export function EntityTimelineCard({
   timeline,
+  backlogExtra,
   t,
 }: {
   timeline: EntityTimeline;
+  /** Abaixo dos passos de 1. Backlog (o pedido da consulta, dono, 30/11/2026). */
+  backlogExtra?: ReactNode;
   t: Translate;
 }) {
   return (
@@ -97,6 +101,7 @@ export function EntityTimelineCard({
               </li>
             ))}
           </ul>
+          {backlogExtra}
         </li>
         {timeline.blocks.map((b, i) => (
           <li key={b.block}>

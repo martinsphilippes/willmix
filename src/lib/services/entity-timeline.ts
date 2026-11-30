@@ -10,6 +10,11 @@ import {
   requestPercent,
   type ProgressBlock,
 } from "@/lib/flow-progress";
+import {
+  inquiryItemPercent,
+  inquiryItemState,
+  type InquiryItemState,
+} from "@/lib/inquiry-order";
 import { getSettings } from "@/lib/settings";
 import {
   supplierRequestLate,
@@ -177,17 +182,67 @@ export async function bookTimeline(
   };
 }
 
+/**
+ * Linha do tempo da consulta (dono, 30/11/2026): todos os itens da consulta,
+ * não só o aberto, e o Backlog só chega a 100% com os itens no pedido
+ * (`inquiryItemPercent`). `states`: a situação de cada item para o pedido
+ * (`inquiryOrderView`), quando a página já a tem; sem ela, sai do cadastro
+ * do produto (sem exigir o CODPROD).
+ */
 export async function requestTimeline(
-  r: SupplierRequest,
-  now = new Date(),
+  rows: SupplierRequest[],
+  options: {
+    states?: Map<string, InquiryItemState>;
+    now?: Date;
+  } = {},
 ): Promise<EntityTimeline> {
+  const now = options.now ?? new Date();
   const minutes = (await getSettings()).supplierRequestSlaMinutes;
-  const late = supplierRequestLate(r, minutes, now)
-    ? lateDaysSince(supplierRequestSlaDue(r, minutes), now)
-    : 0;
-  const percent = requestPercent(r) ?? 0;
-  const orders = await ordersProgress(r.orderId ? [r.orderId] : [], now);
-  const lotHref = `/app/booking/lots/${r.bookingLotId}#entity-timeline`;
+  let states = options.states;
+  if (!states) {
+    const productIds = [
+      ...new Set(rows.map((r) => r.productId).filter((x): x is string => !!x)),
+    ];
+    const products = productIds.length
+      ? await getStore()
+          .list("products", { filter: { id: productIds } })
+          .catch(() => [])
+      : [];
+    const productOf = new Map(products.map((p) => [p.id, p]));
+    states = new Map(
+      rows.map((r) => [
+        r.id,
+        inquiryItemState(
+          r,
+          r.productId ? (productOf.get(r.productId) ?? null) : null,
+          false,
+        ),
+      ]),
+    );
+  }
+  const stateOf = (r: SupplierRequest) =>
+    states.get(r.id) ?? inquiryItemState(r, null, false);
+  const live = rows.filter((r) => stateOf(r) !== "declined");
+  const percent = mean(live.map((r) => inquiryItemPercent(r, stateOf(r)) ?? 0));
+  const late = Math.max(
+    0,
+    ...live.map((r) =>
+      supplierRequestLate(r, minutes, now)
+        ? lateDaysSince(supplierRequestSlaDue(r, minutes), now)
+        : 0,
+    ),
+  );
+  const orders = await ordersProgress(
+    rows.map((r) => r.orderId).filter((x): x is string => !!x),
+    now,
+  );
+  const fromBook = rows.find((r) => r.bookingLotId);
+  // A cotação está decidida quando nenhum item espera resposta nem amostra.
+  const negotiating = live.filter((r) => {
+    const s = stateOf(r);
+    return s === "undecided" || s === "waiting_sample";
+  });
+  const single = rows.length === 1 ? rows[0] : null;
   return {
     percent,
     overall: overallOf(percent, orders.orders, orders.overall),
@@ -198,7 +253,11 @@ export async function requestTimeline(
         detail: { key: "flow.np.fromBook" },
         lateDays: 0,
         // Só a cotação que veio de um book leva ao book.
-        ...(r.bookingLotId ? { href: lotHref } : {}),
+        ...(fromBook
+          ? {
+              href: `/app/booking/lots/${fromBook.bookingLotId}#entity-timeline`,
+            }
+          : {}),
       },
       {
         key: "selection",
@@ -208,18 +267,25 @@ export async function requestTimeline(
       },
       {
         key: "negotiations",
-        state:
-          percent === 100 || r.orderId
-            ? "done"
-            : requestPercent(r) === null
-              ? "pending"
-              : "current",
-        detail: {
-          key:
-            r.status === "approved"
-              ? `flow.np.sampling.${r.sampling?.status ?? "pending"}`
-              : `supplierRequests.status.${r.status}`,
-        },
+        state: !live.length
+          ? "pending"
+          : negotiating.length
+            ? "current"
+            : "done",
+        detail: single
+          ? {
+              key:
+                single.status === "approved"
+                  ? `flow.np.sampling.${single.sampling?.status ?? "pending"}`
+                  : `supplierRequests.status.${single.status}`,
+            }
+          : {
+              key: "flow.np.decided",
+              values: {
+                decided: live.length - negotiating.length,
+                n: live.length,
+              },
+            },
         lateDays: late,
       },
     ],
