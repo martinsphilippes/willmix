@@ -9,7 +9,9 @@ import {
 } from "@/lib/inspection-sheet";
 import {
   files,
+  flowReturnTo,
   requireUser,
+  withQuery,
   run,
   runInPlace,
   str,
@@ -22,8 +24,18 @@ import {
  */
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
-const backOf = (orderId: string) =>
+const pageOf = (orderId: string) =>
   ID.test(orderId) ? `/app/orders/${orderId}/inspection-sheet` : "/app";
+
+/**
+ * Para onde a ação volta: a tela do passo Inspeção de onde ela veio
+ * (`returnTo`, só /app/flow/...), na âncora da tabela, ou a página do
+ * relatório.
+ */
+const backFor = (form: FormData, orderId: string) => {
+  const step = flowReturnTo(form);
+  return step ? `${step}#inspection-sheet` : pageOf(orderId);
+};
 
 function itemIds(form: FormData, key = "itemId") {
   return z
@@ -31,6 +43,10 @@ function itemIds(form: FormData, key = "itemId") {
     .max(500)
     .parse(form.getAll(key).map(String));
 }
+
+/** `?sheetDone=` antes da âncora (a tela do passo tem os avisos dela). */
+const withDone = (back: string, done: string) =>
+  withQuery(back, "sheetDone", done);
 
 /** Campos do formulário: `<coluna>_<item do pedido>`; só os que vieram. */
 function entriesOf(form: FormData) {
@@ -65,17 +81,24 @@ async function saving(fn: () => Promise<void>) {
 export async function saveInspectionSheetAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  await run(backOf(orderId), async () => {
+  const back = backFor(form, orderId);
+  await run(back, async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     const service = await import("@/lib/services/inspection-sheet");
     await saving(() =>
       service.saveInspectionValues(user, orderId, entriesOf(form)),
     );
-    if (str(form, "intent") !== "submit")
-      return `${backOf(orderId)}?done=saved`;
-    await service.submitInspectionSheet(user, orderId);
-    return `${backOf(orderId)}?done=submitted`;
+    if (str(form, "intent") !== "submit") return withDone(back, "saved");
+    // Produto reprovado: o que o fornecedor corrigiu (`fix_<item>`).
+    const fixes: Record<string, string> = {};
+    for (const itemId of itemIds(form)) {
+      const raw = form.get(`fix_${itemId}`);
+      if (typeof raw === "string" && raw.trim())
+        fixes[itemId] = raw.trim().slice(0, 1000);
+    }
+    await service.submitInspectionSheet(user, orderId, fixes);
+    return withDone(back, "submitted");
   });
 }
 
@@ -84,7 +107,7 @@ export async function addInspectionPhotoAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
   const itemId = str(form, "itemId");
-  await runInPlace(`${backOf(orderId)}#item-${itemId}`, async () => {
+  await runInPlace(backFor(form, orderId), async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     z.string().regex(ID).parse(itemId);
@@ -129,7 +152,7 @@ export async function removeInspectionPhotoAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
   const itemId = str(form, "itemId");
-  await runInPlace(`${backOf(orderId)}#item-${itemId}`, async () => {
+  await runInPlace(backFor(form, orderId), async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     z.string().regex(ID).parse(itemId);
@@ -150,7 +173,8 @@ export async function removeInspectionPhotoAction(form: FormData) {
 export async function reviewInspectionSheetAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  await run(backOf(orderId), async () => {
+  const back = backFor(form, orderId);
+  await run(back, async () => {
     assertScreen(user, "orders");
     z.string().regex(ID).parse(orderId);
     const decision = z
@@ -162,6 +186,23 @@ export async function reviewInspectionSheetAction(form: FormData) {
     await reviewInspectionSheet(user, orderId, itemIds(form), decision, note, {
       useMeasured: str(form, "useMeasured") === "yes",
     });
-    return `${backOf(orderId)}?done=${decision}`;
+    return withDone(back, decision);
+  });
+}
+
+/** Wellmix: reprova o produto na qualidade (conta tentativa). */
+export async function rejectInspectionProductAction(form: FormData) {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const back = backFor(form, orderId);
+  await run(back, async () => {
+    assertScreen(user, "orders");
+    z.string().regex(ID).parse(orderId);
+    const itemId = z.string().regex(ID).parse(str(form, "itemId"));
+    const note = z.string().max(1000).parse(str(form, "note")) || null;
+    const { rejectInspectionProduct } =
+      await import("@/lib/services/inspection-sheet");
+    await rejectInspectionProduct(user, orderId, itemId, note);
+    return withDone(back, "product_rejected");
   });
 }

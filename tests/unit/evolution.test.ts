@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { addLegacyInspectionItems } from "./helpers/inspection-sheet";
 import { itemGroupKey } from "@/lib/order-groups";
 import { groupOf } from "./helpers/groups";
 import { sendForSignature, withTempStore } from "./setup";
@@ -214,6 +215,12 @@ describe("comparação comprado × inspecionado", () => {
           });
       }
     }
+    // Pedido antigo: a inspeção cega por pedido (os novos não nascem com
+    // ela; o relatório por produto é o passo, com a coluna "medido").
+    await addLegacyInspectionItems(orderId, [
+      { key: "weight_measured", type: "number" },
+      { key: "material_found", type: "text" },
+    ]);
     let progress = (await loadOrderProgress(orderId))!;
     const inspection = await groupOf(orderId, "INSPECTION");
     expect(inspection.status).toBe("active");

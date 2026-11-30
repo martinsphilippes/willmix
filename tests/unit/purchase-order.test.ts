@@ -869,9 +869,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
     await production.savePlan(admin, order.id, { etd: "2027-01-10" });
     const media = async () => {
-      for (const key of ["photo_unpacked", "photo_packed", "photo_scale"])
-        await submit(supplierA, order.id, key, { file: `${key}.pdf` });
-      await submit(supplierA, order.id, "weight_measured", { value: "15" });
       await submit(supplierA, order.id, "production_video", {
         file: "video.pdf",
       });
@@ -962,9 +959,12 @@ describe("pedido de compra: sequência do mapa do processo", () => {
         note: null,
       });
     }
-    for (const key of ["photo_unpacked", "photo_packed", "photo_scale"])
-      await submit(supplierA, order.id, key, { file: `${key}.pdf` });
-    await submit(supplierA, order.id, "weight_measured", { value: "15" });
+    // As fotos e o peso por pedido saíram: o relatório os pede por produto.
+    expect(
+      (await requirementsOf(order.id)).some((r) =>
+        ["photo_unpacked", "weight_measured", "sku_approved"].includes(r.key),
+      ),
+    ).toBe(false);
     await submit(supplierA, order.id, "production_video", { file: "v.pdf" });
     // Sem o relatório por produto enviado, a declaração espera.
     await expect(
@@ -988,9 +988,7 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       "approved",
       null,
     );
-    expect(
-      (await requirementsOf(order.id)).find((r) => r.key === "sku_approved"),
-    ).toMatchObject({ status: "done", value: "approved" });
+    expect((await production.productionView(order)).allApproved).toBe(true);
     expect(
       (await requirementsOf(order.id)).find(
         (r) => r.key === "inspection_sheet_approved",
@@ -1077,9 +1075,12 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     await expect(
       sheet.reviewInspectionSheet(admin, order.id, [b.id], "approved", null),
     ).rejects.toThrow("conformity_required");
-    for (const key of ["photo_unpacked", "photo_packed", "photo_scale"])
-      await submit(supplierA, order.id, key, { file: `${key}.pdf` });
-    await submit(supplierA, order.id, "weight_measured", { value: "15" });
+    // As fotos e o peso por pedido saíram: o relatório os pede por produto.
+    expect(
+      (await requirementsOf(order.id)).some((r) =>
+        ["photo_unpacked", "weight_measured", "sku_approved"].includes(r.key),
+      ),
+    ).toBe(false);
     await submit(supplierA, order.id, "production_video", { file: "v.pdf" });
     await submit(supplierA, order.id, "supplier_conformity", { value: "ok" });
     // Devolver exige o motivo; devolvida, a parte do fornecedor reabre.
@@ -1179,7 +1180,6 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(await gate("inspection_sheet_sent")).toMatchObject({
       status: "done",
     });
-    expect(await gate("sku_approved")).toMatchObject({ status: "done" });
     expect(await gate("inspection_sheet_approved")).toMatchObject({
       status: "done",
       value: "approved",
