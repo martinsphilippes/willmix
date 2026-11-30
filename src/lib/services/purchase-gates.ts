@@ -233,7 +233,10 @@ export async function refreshPurchaseGates(
 async function refresh(orderId: string, user: User | null): Promise<number> {
   const store = getStore();
   const order = await store.get("orders", orderId);
-  if (!order || !isPurchaseFlow(order) || closed(order)) return 0;
+  if (!order || closed(order)) return 0;
+  // Fora do pedido de compra, o sistema só confere o relatório de inspeção
+  // por produto (dono, 30/11/2026: o relatório é o passo em todo pedido).
+  const purchase = isPurchaseFlow(order);
   const [requirements, items] = await Promise.all([
     store.list("requirements", { filter: { orderId } }),
     store.list("order_items", { filter: { orderId } }),
@@ -243,8 +246,12 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
   const { requirementReleased } = await import("@/lib/milestone-release");
   const release = (await orderRelease(orderId))?.release;
   const gates = release
-    ? openGates(requirements).filter((r) =>
-        requirementReleased(order, r, release),
+    ? openGates(requirements).filter(
+        (r) =>
+          requirementReleased(order, r, release) &&
+          (purchase ||
+            r.key === INSPECTION_SHEET_SENT_KEY ||
+            r.key === INSPECTION_SHEET_APPROVED_KEY),
       )
     : [];
   if (!gates.length) return 0;

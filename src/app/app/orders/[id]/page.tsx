@@ -61,6 +61,7 @@ import {
   baseKeyOf,
   isAutoGateKey,
   isInspectionSheetKey,
+  isRetiredInspectionItem,
   isLeadTimeKey,
   isSampleOrderKey,
   itemIdOf,
@@ -367,7 +368,12 @@ export default async function OrderPage({
     progress = (await loadOrderProgress(id)) ?? progress;
     sheetState = await sheetProgress(progress.order);
   }
-  const { order, requirements } = progress;
+  const { order } = progress;
+  // Itens antigos da Inspeção substituídos pelo relatório por produto
+  // (docs/INSPECTION_SHEET.md, seção 6): fora da tela.
+  const requirements = progress.requirements.filter(
+    (r) => !isRetiredInspectionItem(r),
+  );
   /* Visão do fornecedor na Preparação do pedido de compra (pedido do dono,
      13/11/2026): só a faca, a foto em alta e o prazo de produção de cada
      produto, e o campo do prazo já vem com o prazo registrado na solicitação
@@ -3609,7 +3615,7 @@ export default async function OrderPage({
                   ) : null}
                 </p>
                 <LinkButton
-                  href={`/app/orders/${order.id}/inspection-sheet`}
+                  href={`/app/flow/production/inspection/${order.id}#inspection-sheet`}
                   variant="secondary"
                   data-inspection-sheet-link
                 >
@@ -4946,7 +4952,7 @@ function gateHrefOf(
     };
   if (isInspectionSheetKey(base))
     return {
-      href: `/app/orders/${orderId}/inspection-sheet`,
+      href: `/app/flow/production/inspection/${orderId}#inspection-sheet`,
       label: "purchaseSequence.gate.inspectionSheet",
     };
   const productId = items.find((i) => i.id === itemIdOf(r.key))?.productId;

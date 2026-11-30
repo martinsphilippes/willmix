@@ -1821,7 +1821,7 @@ export async function pendingTasksFor(
               title: ptText(title, values),
               detail: ptText(detail, values),
               text: { title, detail, values },
-              link: `/app/orders/${p.order.id}/inspection-sheet`,
+              link: `/app/flow/production/inspection/${p.order.id}#inspection-sheet`,
               stepKey: "inspection_sheet",
               dueAt: null,
               requestId: p.order.requestId,

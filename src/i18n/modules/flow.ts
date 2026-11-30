@@ -236,7 +236,7 @@ export const pt = {
     "Do sinal pago ao início da produção: pedidos de compra sem os dados da produção e o ETD.",
   "flow.step.production.inspection": "Inspeção",
   "flow.help.production.inspection":
-    "Fotos, peso e vídeo da produção, conformidade e aprovação dos SKUs.",
+    "Relatório por produto (fotos e dados), vídeo da produção, declaração de conformidade e validação da Wellmix.",
   "flow.step.production.sample": "Amostra",
   "flow.help.production.sample":
     "Retirada e envio das amostras ao Brasil e à agência na China, fotos reais e devolução.",
@@ -540,7 +540,7 @@ export const en: Record<keyof typeof pt, string> = {
     "From the down payment to the start of production: purchase orders without production data and ETD.",
   "flow.step.production.inspection": "Inspection",
   "flow.help.production.inspection":
-    "Production photos, weight and video, conformity and SKU approval.",
+    "Report by product (photos and data), production video, conformity statement and Wellmix validation.",
   "flow.step.production.sample": "Sample",
   "flow.help.production.sample":
     "Sample pickup, shipping to Brazil and to the agency in China, real photos and return.",
@@ -831,7 +831,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "从支付定金到开始生产：尚未填写生产信息和 ETD 的采购订单。",
   "flow.step.production.inspection": "验货",
   "flow.help.production.inspection":
-    "生产照片、重量和视频，合规声明及 SKU 批准。",
+    "按产品的报告（照片和数据）、生产视频、符合性声明及 Wellmix 审核。",
   "flow.step.production.sample": "样品",
   "flow.help.production.sample":
     "样品提取、寄往巴西和中国代理、实拍照片及退回。",

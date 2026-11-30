@@ -866,13 +866,19 @@ export async function fillBookMeta(page: Page, itemType = "Teste E2E") {
   await page.locator("[data-book-item-type]").fill(itemType);
 }
 
+/** O pedido na tela do passo Inspeção (onde fica o relatório por produto). */
+const inspectionStepOf = (orderUrl: string) =>
+  `/app/flow/production/inspection/${new URL(orderUrl, "http://x").pathname
+    .split("/")
+    .pop()}`;
+
 /**
  * Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): o fornecedor
  * logado envia uma foto em cada grupo de cada produto, informa o que o portal
  * não tem e envia para a Wellmix validar.
  */
 export async function sendInspectionSheet(page: Page, orderUrl: string) {
-  await page.goto(`${orderUrl}/inspection-sheet`);
+  await page.goto(inspectionStepOf(orderUrl));
   const rows = page.locator("[data-inspection-sheet-row]");
   await expect(rows.first()).toBeVisible();
   const ids = await rows.evaluateAll((els) =>
@@ -924,7 +930,7 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
     }
   }
   await page.locator("[data-inspection-sheet-submit]").click();
-  await page.waitForURL(/done=submitted/);
+  await page.waitForURL(/sheetDone=submitted/);
   for (const id of ids)
     await expect(
       page.locator(`[data-inspection-sheet-row="${id}"]`),
@@ -933,13 +939,13 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
 
 /** A Wellmix (logada) valida todas as linhas enviadas do relatório. */
 export async function approveInspectionSheet(page: Page, orderUrl: string) {
-  await page.goto(`${orderUrl}/inspection-sheet`);
+  await page.goto(inspectionStepOf(orderUrl));
   for (let guard = 0; guard < 50; guard++) {
     const approve = page.locator("[data-inspection-sheet-approve]");
     if (!(await approve.count())) break;
     await approve.first().click();
-    await page.waitForURL(/done=approved/);
-    await page.goto(`${orderUrl}/inspection-sheet`);
+    await page.waitForURL(/sheetDone=approved/);
+    await page.goto(inspectionStepOf(orderUrl));
   }
   await expect(page.locator("[data-inspection-sheet-concluded]")).toBeVisible();
 }

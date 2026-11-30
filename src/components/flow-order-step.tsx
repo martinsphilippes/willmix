@@ -1,10 +1,24 @@
 import type { Requirement, User } from "@/lib/db/schema";
-import { orderMilestoneText } from "@/lib/milestones";
+import {
+  currentMilestone,
+  milestoneTitle,
+  orderMilestoneText,
+} from "@/lib/milestones";
 import { requirementLabel, productNameText, type Translate } from "@/i18n";
 import { getStore } from "@/lib/db";
 import { canViewOrder, isWellmix } from "@/lib/auth/permissions";
 import { canSubmitRequirement } from "@/lib/workflow/engine";
-import { isRoutedLaneKey, itemIdOf, laneInputKeys } from "@/lib/purchase-lanes";
+import {
+  INSPECTION_SHEET_APPROVED_KEY,
+  INSPECTION_SHEET_SENT_KEY,
+  PRODUCTION_VIDEO_KEY,
+  RETIRED_INSPECTION_KEYS,
+  SUPPLIER_CONFORMITY_KEY,
+  isRetiredInspectionItem,
+  isRoutedLaneKey,
+  itemIdOf,
+  laneInputKeys,
+} from "@/lib/purchase-lanes";
 import {
   blockLabelKey,
   flowStepOfImportKey,
@@ -22,6 +36,7 @@ import { ReceivingCard } from "./receiving-card";
 import { ArtworkCard } from "./artwork-card";
 import { FreightOrderCard } from "./freight-order-card";
 import { InspectionResultCard } from "./inspection-result-card";
+import { InspectionSheetCard } from "./inspection-sheet-card";
 import { ownScreenOf } from "./flow-step-forms";
 import {
   Alert,
@@ -82,6 +97,9 @@ export async function FlowOrderInStep({
     artwork: string | null;
     freight: string | null;
     freightN: number;
+    /** Relatório de inspeção: o erro e o aviso da última ação na tabela. */
+    sheetError?: string | null;
+    sheetDone?: string | null;
   };
 }) {
   const store = getStore();
@@ -91,6 +109,18 @@ export async function FlowOrderInStep({
   if (!order || !canViewOrder(user, order)) return null;
   const id = stepId(step);
   const returnTo = orderInStepHref(step, order.id);
+  // Inspeção: o relatório por produto é o passo (docs/INSPECTION_SHEET.md,
+  // seção 6). Vem antes dos itens: o pedido antigo ganha aqui os itens do
+  // relatório e perde os antigos por pedido.
+  const inspection = step.block === "production" && step.key === "inspection";
+  const sheet =
+    inspection && order.status !== "CANCELLED"
+      ? await (
+          await import("@/lib/services/inspection-sheet")
+        )
+          .inspectionSheetView(user, order.id)
+          .catch(() => null)
+      : null;
   const [requirements, supplier, customer] = await Promise.all([
     store.list("requirements", { filter: { orderId: order.id } }),
     order.supplierId
@@ -103,6 +133,8 @@ export async function FlowOrderInStep({
   // Itens do passo (fase 5g: pelo passo gravado no item), feitos e abertos;
   // o parceiro só vê os do papel dele (ou os que ele pode fazer).
   const mine = requirements
+    // Item antigo da Inspeção substituído pelo relatório: fora da tela.
+    .filter((r) => !isRetiredInspectionItem(r))
     .filter(
       (r) =>
         wellmix || r.role === user.role || canSubmitRequirement(user, order, r),
@@ -118,7 +150,29 @@ export async function FlowOrderInStep({
   // produto sem itens no passo cai em tudo do passo, com o aviso).
   const focused = focus ? mine.filter((r) => itemIdOf(r.key) === focus) : [];
   const focusOn = focused.length > 0;
-  const shown = focusOn ? focused : mine;
+  // Inspeção com o relatório: o relatório e a validação estão na tabela, o
+  // vídeo e a declaração no passo a passo, e o que foi enviado no formato
+  // antigo no histórico; aqui fica só o que sobrar (item da linha).
+  const SHEET_KEYS: string[] = [
+    INSPECTION_SHEET_SENT_KEY,
+    INSPECTION_SHEET_APPROVED_KEY,
+  ];
+  const WALK_KEYS: string[] = [PRODUCTION_VIDEO_KEY, SUPPLIER_CONFORMITY_KEY];
+  const shown = (focusOn ? focused : mine).filter(
+    (r) =>
+      !sheet ||
+      !(
+        SHEET_KEYS.includes(r.key) ||
+        WALK_KEYS.includes(r.key) ||
+        RETIRED_INSPECTION_KEYS.includes(r.key) ||
+        r.key === "inspection_review"
+      ),
+  );
+  const walk = sheet
+    ? WALK_KEYS.map((k) => mine.find((r) => r.key === k)).filter(
+        (r): r is Requirement => !!r,
+      )
+    : [];
   // Depois do envio, volta ao mesmo produto.
   const formReturnTo = focusOn
     ? orderInStepHref(step, order.id, focus)
@@ -142,7 +196,14 @@ export async function FlowOrderInStep({
   // Fase 5d: liberado pelo marco do item, não pela etapa em andamento.
   const { orderRelease } = await import("@/lib/services/order-milestones");
   const { requirementReleased } = await import("@/lib/milestone-release");
-  const release = (await orderRelease(order.id))?.release ?? null;
+  const released = await orderRelease(order.id);
+  const release = released?.release ?? null;
+  // Marco atual pelos marcos (o primeiro em andamento), não pela etapa
+  // antiga do pedido (dono, 30/11/2026: pedido em Inspeção aparecia como
+  // "13. Embarque").
+  const headMilestone = released
+    ? currentMilestone(released.views, order.status)
+    : null;
   const live = (r: Requirement) =>
     !!release && requirementReleased(order, r, release);
   const canAct = (r: Requirement) => {
@@ -197,13 +258,22 @@ export async function FlowOrderInStep({
           .productionView(order)
           .catch(() => null)
       : null;
-  const report =
-    wellmix && step.block === "production" && step.key === "inspection"
+  // Inspeção no formato antigo (medidas e fotos por pedido): só como
+  // histórico, quando o pedido tem algo enviado nele.
+  const legacyReport =
+    wellmix && inspection
       ? await (
           await import("@/lib/services/inspection-report")
         )
           .inspectionReport(order.id)
           .catch(() => null)
+      : null;
+  const report =
+    legacyReport &&
+    (legacyReport.rows.length ||
+      legacyReport.photos.length ||
+      legacyReport.review)
+      ? legacyReport
       : null;
   const receivingSvc = await import("@/lib/services/receiving");
   const receiving =
@@ -269,12 +339,99 @@ export async function FlowOrderInStep({
 
   const nothing =
     !shown.length &&
+    !sheet &&
     !importViews.length &&
     !production &&
     !receiving &&
     !artwork &&
     !freight &&
     !creation;
+
+  /** Um item do passo: situação, quem enviou, o que espera e o formulário. */
+  const itemRow = (r: Requirement) => {
+    const doc = docOf(r.documentId);
+    const own = ownScreenOf(r.key, order.id);
+    return (
+      <li
+        key={r.id}
+        className="flex flex-col gap-2 py-2.5 @container"
+        data-flow-order-requirement={r.key}
+        data-flow-order-item={itemIdOf(r.key) ?? undefined}
+        data-status={r.status}
+      >
+        <div className="min-w-0 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-zinc-900">
+              {requirementLabel(t, r)}
+            </span>
+            <Badge
+              tone={
+                r.status === "done"
+                  ? "success"
+                  : r.status === "rejected"
+                    ? "danger"
+                    : "neutral"
+              }
+            >
+              {t(`reqStatus.${r.status}`)}
+            </Badge>
+          </div>
+          {r.status !== "pending" ? (
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {doc ? (
+                <TextLink href={`/api/files/${doc.id}`} target="_blank">
+                  {doc.name} (v{doc.version})
+                </TextLink>
+              ) : r.value && r.type !== "confirm" ? (
+                <span>{r.value}</span>
+              ) : null}{" "}
+              · {name(r.submittedByUserId)} · {formatDate(r.submittedAt, t)}
+            </p>
+          ) : null}
+          {r.note ? (
+            <p className="mt-0.5 text-xs text-zinc-600">{r.note}</p>
+          ) : null}
+          {laneInputKeys(r.key, requirements).map((input) => {
+            const file = docOf(input.documentId);
+            return file ? (
+              <span
+                key={file.id}
+                className="mr-3 mt-0.5 inline-block text-xs text-zinc-600"
+              >
+                {t(input.label)}:{" "}
+                <TextLink href={`/api/files/${file.id}`} target="_blank">
+                  {file.name} (v{file.version})
+                </TextLink>
+              </span>
+            ) : null;
+          })}
+        </div>
+        {waitingOf(r) ? (
+          // Espera outra tarefa (a validação espera a arte; a arte
+          // final, a validação e o certificado): diz o que falta,
+          // como no detalhe do pedido, sem os botões.
+          <p className="text-xs text-zinc-500" data-flow-order-waiting>
+            {waitingOf(r)}
+          </p>
+        ) : canAct(r) ? (
+          own ? (
+            <div>
+              <LinkButton href={own.href} variant="secondary">
+                {t(own.label)}
+              </LinkButton>
+            </div>
+          ) : (
+            <RequirementForm
+              requirement={r}
+              orderId={order.id}
+              t={t}
+              returnTo={formReturnTo}
+            />
+          )
+        ) : null}
+      </li>
+    );
+  };
 
   return (
     <div className="space-y-4" data-flow-order={order.id}>
@@ -317,7 +474,9 @@ export async function FlowOrderInStep({
           <div>
             <dt className="text-xs text-zinc-500">{t("milestone.current")}</dt>
             <dd className="font-medium text-zinc-900" data-flow-order-stage>
-              {orderMilestoneText(t, order.status)}
+              {headMilestone
+                ? milestoneTitle(t, headMilestone)
+                : orderMilestoneText(t, order.status)}
             </dd>
           </div>
           <div>
@@ -365,6 +524,77 @@ export async function FlowOrderInStep({
       {focus && !focusOn ? (
         <Alert tone="info">{t("flow.order.focus.missing")}</Alert>
       ) : null}
+      {sheet ? (
+        <>
+          {/* O passo, em ordem: quem faz o quê e como está. */}
+          <Card title={t("inspectionSheet.walk.title")}>
+            <ol className="space-y-2 text-sm" data-inspection-walk>
+              <li
+                className="flex flex-wrap items-center gap-2"
+                data-inspection-walk-step="report"
+              >
+                <span className="font-medium text-zinc-900">
+                  1. {t("inspectionSheet.walk.report")}
+                </span>
+                <Badge tone={sheet.progress.sent ? "success" : "neutral"}>
+                  {t("inspectionSheet.walk.count", {
+                    done: String(
+                      sheet.progress.submitted + sheet.progress.approved,
+                    ),
+                    total: String(sheet.progress.total),
+                  })}
+                </Badge>
+                {sheet.progress.rejected ? (
+                  <Badge tone="danger">
+                    {t("inspectionSheet.walk.returned", {
+                      n: String(sheet.progress.rejected),
+                    })}
+                  </Badge>
+                ) : null}
+                <span className="text-xs text-zinc-500">
+                  {t("inspectionSheet.walk.bySupplier")}
+                </span>
+              </li>
+              {walk.length ? (
+                <li data-inspection-walk-step="supplier-items">
+                  <span className="font-medium text-zinc-900">
+                    2. {t("inspectionSheet.walk.statement")}
+                  </span>
+                  <ul className="mt-1 divide-y divide-zinc-100 border-l-2 border-zinc-100 pl-3">
+                    {walk.map(itemRow)}
+                  </ul>
+                </li>
+              ) : null}
+              <li
+                className="flex flex-wrap items-center gap-2"
+                data-inspection-walk-step="review"
+              >
+                <span className="font-medium text-zinc-900">
+                  {walk.length ? 3 : 2}. {t("inspectionSheet.walk.review")}
+                </span>
+                <Badge
+                  tone={sheet.progress.approvedAll ? "success" : "neutral"}
+                >
+                  {t("inspectionSheet.walk.count", {
+                    done: String(sheet.progress.approved),
+                    total: String(sheet.progress.total),
+                  })}
+                </Badge>
+                <span className="text-xs text-zinc-500">
+                  {t("inspectionSheet.walk.byWellmix")}
+                </span>
+              </li>
+            </ol>
+          </Card>
+          <InspectionSheetCard
+            t={t}
+            view={sheet}
+            returnTo={returnTo}
+            error={notices.sheetError ?? null}
+            done={notices.sheetDone ?? null}
+          />
+        </>
+      ) : null}
       {shown.length ? (
         <Card
           title={t(
@@ -384,100 +614,7 @@ export async function FlowOrderInStep({
             </p>
           ) : null}
           <ul className="divide-y divide-zinc-100" data-flow-order-requirements>
-            {shown.map((r) => {
-              const doc = docOf(r.documentId);
-              const own = ownScreenOf(r.key, order.id);
-              return (
-                <li
-                  key={r.id}
-                  className="flex flex-col gap-2 py-2.5 @container"
-                  data-flow-order-requirement={r.key}
-                  data-flow-order-item={itemIdOf(r.key) ?? undefined}
-                  data-status={r.status}
-                >
-                  <div className="min-w-0 text-sm">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-zinc-900">
-                        {requirementLabel(t, r)}
-                      </span>
-                      <Badge
-                        tone={
-                          r.status === "done"
-                            ? "success"
-                            : r.status === "rejected"
-                              ? "danger"
-                              : "neutral"
-                        }
-                      >
-                        {t(`reqStatus.${r.status}`)}
-                      </Badge>
-                    </div>
-                    {r.status !== "pending" ? (
-                      <p className="mt-0.5 text-xs text-zinc-500">
-                        {doc ? (
-                          <TextLink
-                            href={`/api/files/${doc.id}`}
-                            target="_blank"
-                          >
-                            {doc.name} (v{doc.version})
-                          </TextLink>
-                        ) : r.value && r.type !== "confirm" ? (
-                          <span>{r.value}</span>
-                        ) : null}{" "}
-                        · {name(r.submittedByUserId)} ·{" "}
-                        {formatDate(r.submittedAt, t)}
-                      </p>
-                    ) : null}
-                    {r.note ? (
-                      <p className="mt-0.5 text-xs text-zinc-600">{r.note}</p>
-                    ) : null}
-                    {laneInputKeys(r.key, requirements).map((input) => {
-                      const file = docOf(input.documentId);
-                      return file ? (
-                        <span
-                          key={file.id}
-                          className="mr-3 mt-0.5 inline-block text-xs text-zinc-600"
-                        >
-                          {t(input.label)}:{" "}
-                          <TextLink
-                            href={`/api/files/${file.id}`}
-                            target="_blank"
-                          >
-                            {file.name} (v{file.version})
-                          </TextLink>
-                        </span>
-                      ) : null;
-                    })}
-                  </div>
-                  {waitingOf(r) ? (
-                    // Espera outra tarefa (a validação espera a arte; a arte
-                    // final, a validação e o certificado): diz o que falta,
-                    // como no detalhe do pedido, sem os botões.
-                    <p
-                      className="text-xs text-zinc-500"
-                      data-flow-order-waiting
-                    >
-                      {waitingOf(r)}
-                    </p>
-                  ) : canAct(r) ? (
-                    own ? (
-                      <div>
-                        <LinkButton href={own.href} variant="secondary">
-                          {t(own.label)}
-                        </LinkButton>
-                      </div>
-                    ) : (
-                      <RequirementForm
-                        requirement={r}
-                        orderId={order.id}
-                        t={t}
-                        returnTo={formReturnTo}
-                      />
-                    )
-                  ) : null}
-                </li>
-              );
-            })}
+            {shown.map(itemRow)}
           </ul>
         </Card>
       ) : null}
@@ -498,9 +635,15 @@ export async function FlowOrderInStep({
       ) : null}
 
       {report ? (
-        <div data-flow-inspection-report>
+        <details data-flow-inspection-report>
+          <summary className="cursor-pointer text-sm font-medium text-zinc-600">
+            {t("inspectionSheet.legacy.title")}
+          </summary>
+          <p className="my-2 text-xs text-zinc-500">
+            {t("inspectionSheet.legacy.hint")}
+          </p>
           <InspectionResultCard t={t} report={report} userName={name} />
-        </div>
+        </details>
       ) : null}
       {production ? (
         <ProductionCard

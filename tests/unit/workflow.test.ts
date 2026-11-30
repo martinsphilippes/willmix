@@ -1,4 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import {
+  addLegacyInspectionItems,
+  sendInspectionSheet,
+} from "./helpers/inspection-sheet";
+import { isAutoGateKey } from "@/lib/purchase-lanes";
 import { groupItems, groupOf } from "./helpers/groups";
 import {
   ORDER_DOCUMENT_KEYS,
@@ -48,6 +53,8 @@ async function fillStage(
   );
   for (const req of reqs) {
     if (!req.required || req.type === "approval") continue;
+    // Itens que o sistema confere (o relatório de inspeção por produto).
+    if (isAutoGateKey(req.key)) continue;
     // Documento do pedido: tem o caminho próprio (envio e assinaturas).
     if (ORDER_DOCUMENT_KEYS.includes(req.key)) continue;
     // Cada um preenche o que é seu (a Wellmix preenche tudo).
@@ -183,6 +190,9 @@ describe("fluxo completo: solicitação → entrega", () => {
     await completeOrderDocument(by("admin"), order.id);
     expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
 
+    // Pedido antigo: ainda com os itens da Inspeção por pedido (os novos
+    // não nascem com eles; o relatório por produto é o passo).
+    await addLegacyInspectionItems(order.id);
     // inspeção com peso divergente bloqueia
     await fillStage(supplierA, order.id, "INSPECTION", {
       weight_measured: "15",
@@ -221,6 +231,9 @@ describe("fluxo completo: solicitação → entrega", () => {
       weight_measured: "12.1",
     });
     expect((await store.get("requirements", review.id))!.status).toBe("done");
+    // O passo conclui com o relatório por produto enviado e validado.
+    expect((await store.get("orders", order.id))!.status).toBe("INSPECTION");
+    await sendInspectionSheet(supplierA, order.id, by("admin"));
     expect((await store.get("orders", order.id))!.status).toBe("SHIPPING");
 
     // relatório da inspeção conta o que aconteceu

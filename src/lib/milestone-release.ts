@@ -1,3 +1,4 @@
+import { isRetiredInspectionItem } from "@/lib/purchase-lanes";
 import type { Order, Requirement } from "@/lib/db/schema";
 import {
   MILESTONE_KEYS,
@@ -73,6 +74,8 @@ export function requirementReleased(
 ): boolean {
   if (!isOrderOpen(order.status)) return false;
   if (isOffFlowItem(requirement)) return false;
+  // Item antigo da Inspeção substituído pelo relatório por produto.
+  if (isRetiredInspectionItem(requirement)) return false;
   if (canCompleteLater(requirement, release.states.get("shipment"), order))
     return true;
   const key = milestoneOfItem(requirement);
