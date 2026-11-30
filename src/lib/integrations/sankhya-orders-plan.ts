@@ -190,10 +190,15 @@ const PORTAL_ONLY: readonly MilestoneKey[] = [
 /**
  * Marcos dados como feitos no pedido em andamento: os anteriores ao marco
  * atual (pela ordem do portal). Antes do embarque, ficam abertos os que só o
- * portal tem (Certificação, Amostras, Booking) e a Inspeção, feita só quando
- * o Sankhya diz "Inspecionado". Com a carga já embarcada (marco depois do
- * Booking: Carregamento, Embarque, Desembaraço, Nota, Entrega), tudo o que
- * vem antes já passou e fica feito.
+ * portal tem (Certificação, Amostras, Booking). Com a carga já embarcada
+ * (marco depois do Booking: Carregamento, Embarque, Desembaraço, Nota,
+ * Entrega), tudo o que vem antes já passou e fica feito.
+ *
+ * Inspeção (dono, 30/11/2026; docs/INSPECTION_SHEET.md, 6.5): o relatório
+ * por produto é exigido do pedido em andamento, a menos que o Sankhya o
+ * ponha num marco que já superou a inspeção. Isso é o "Inspecionado" ou o
+ * marco do Booking em diante (o Booking só vem depois da produção liberada
+ * pela inspeção; o "Produção" do Sankhya é o pedido ainda por inspecionar).
  */
 export function doneMilestones(
   current: MilestoneKey,
@@ -201,10 +206,11 @@ export function doneMilestones(
 ): Set<MilestoneKey> {
   const rank = MILESTONE_KEYS.indexOf(current);
   const shipped = rank > MILESTONE_KEYS.indexOf("booking");
+  const pastInspection = rank >= MILESTONE_KEYS.indexOf("booking");
   const out = new Set<MilestoneKey>();
   for (const key of MILESTONE_KEYS.slice(0, rank)) {
     if (!shipped && PORTAL_ONLY.includes(key)) continue;
-    if (!shipped && key === "inspection") continue;
+    if (!pastInspection && key === "inspection") continue;
     out.add(key);
   }
   if (/^inspecionado$/i.test((quality ?? "").trim())) out.add("inspection");

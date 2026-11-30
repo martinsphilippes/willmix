@@ -306,3 +306,26 @@ A mesma para a Wellmix e para o fornecedor do pedido, na ordem:
 
 No pedido, o cartão "Relatório de inspeção" e o atalho do item levam à tela
 do passo; o cartão Produção mostra o atalho no lugar da tabela de SKUs.
+
+### 6.5 De quais pedidos o relatório é exigido (dono, 30/11/2026)
+
+**Dos pedidos em andamento**, a menos que uma atualização do Sankhya ponha o
+pedido num marco que já superou a inspeção. Nesse caso a carga dos pedidos
+conclui os itens da Inspeção (como já fazia com os outros marcos) e o
+relatório deixa de ser exigido.
+
+"Já superou a inspeção", na leitura do Sankhya (`doneMilestones`,
+`src/lib/integrations/sankhya-orders-plan.ts`):
+
+- a qualidade "Inspecionado" (ou a data de inspeção, sem ser parcial);
+- o marco do **Booking em diante** (Booking, Carregamento, Embarque,
+  Desembaraço, Nota, Entrega). Antes desta decisão só contava a carga já
+  embarcada; o Booking marcado à mão no Sankhya (`STATUS_SHIPPING` 10)
+  deixava a Inspeção aberta.
+
+O marco "Produção" do Sankhya é o pedido ainda por inspecionar: a Inspeção
+continua aberta e o relatório é exigido.
+
+Na tela, o pedido com a Inspeção concluída assim mostra o aviso "concluída
+pelo Sankhya", e a tabela fica só para consulta (`doneOutside`). Se o
+Sankhya voltar atrás, a carga reabre os itens que ela mesma concluiu.

@@ -120,6 +120,13 @@ export async function InspectionSheetCard({
       {t(doneKey) !== doneKey ? (
         <Alert tone="success">{t(doneKey)}</Alert>
       ) : null}
+      {view.doneOutside ? (
+        <Alert tone="info">
+          <span data-inspection-sheet-outside>
+            {t("inspectionSheet.doneOutside")}
+          </span>
+        </Alert>
+      ) : null}
       {progress.approvedAll ? (
         <Alert tone="success">
           <span data-inspection-sheet-concluded>
