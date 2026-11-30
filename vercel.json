@@ -20,6 +20,10 @@
       "schedule": "40 4 * * *"
     },
     {
+      "path": "/api/jobs/sankhya-orders",
+      "schedule": "10 6 * * *"
+    },
+    {
       "path": "/api/jobs/booking-forecasts",
       "schedule": "17 * * * *"
     }
