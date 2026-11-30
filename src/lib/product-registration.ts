@@ -25,21 +25,21 @@ import { parseNumberInput } from "@/lib/number-input";
  * os códigos Wellmix e Sankhya e o código do item na fábrica), Medidas e
  * pesos (com as caixas master e inner), Características, Alimentação,
  * Certificações, Embalagem, Fiscal, Informações adicionais e Supplier e
- * Factory. "Situação" (descontinuado, solicita compra...) não estava na
- * lista do dono e fica no fim. "group", "master" e "inner" saíram da tela:
+ * Factory. "Situação" (descontinuado, solicita compra...) logo depois de
+ * Características (dono, 30/11/2026). "group", "master" e "inner" saíram da tela:
  * os campos foram para Identificação e Medidas e pesos.
  */
 export const REGISTRATION_SECTIONS = [
   "identity",
   "measures",
   "features",
+  "status",
   "power",
   "certs",
   "packing",
   "fiscal",
   "other",
   "supplier",
-  "status",
 ] as const;
 export type RegistrationSection = (typeof REGISTRATION_SECTIONS)[number];
 
