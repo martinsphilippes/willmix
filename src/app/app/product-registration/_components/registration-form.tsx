@@ -702,6 +702,7 @@ export function RegistrationForm({
   extras,
   state,
   items,
+  readOnly = false,
   t,
 }: {
   requestId: string;
@@ -711,9 +712,30 @@ export function RegistrationForm({
   state: RegistrationState;
   /** Os itens do book a ligar (só antes de o produto existir). */
   items?: ReactNode;
+  /** O GP sem a tela Cadastrar produto: os campos só para ver, sem botões. */
+  readOnly?: boolean;
   t: Translate;
 }) {
   const hasProduct = state === "to_send" || state === "done";
+  if (readOnly)
+    return (
+      <fieldset
+        disabled
+        className="min-w-0 space-y-3"
+        data-registration-form="read-only"
+      >
+        {REGISTRATION_SECTIONS.map((section) => (
+          <SectionCard
+            key={section}
+            section={section}
+            values={values}
+            columns={columns}
+            extras={extras}
+            t={t}
+          />
+        ))}
+      </fieldset>
+    );
   return (
     <form
       action={registrationAction}

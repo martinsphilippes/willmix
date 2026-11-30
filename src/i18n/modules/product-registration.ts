@@ -369,6 +369,8 @@ export const pt = {
     "Cadastrar produto #{n}: mensagem de {name}",
   "productRegistration.error.registration_chat_empty":
     "Escreva a mensagem antes de enviar.",
+  "productRegistration.readOnly":
+    "Você vê este cadastro como o GP do item: só para consultar e responder às dúvidas do time de cadastro na conversa ao lado.",
 };
 
 export const en = {
@@ -735,6 +737,8 @@ export const en = {
     "Product registration #{n}: message from {name}",
   "productRegistration.error.registration_chat_empty":
     "Write the message before sending.",
+  "productRegistration.readOnly":
+    "You see this registration as the item’s PM: view only, and answer the registration team’s questions in the chat on the side.",
 };
 
 export const zh = {
@@ -1088,4 +1092,6 @@ export const zh = {
   "productRegistration.chat.send": "发送",
   "productRegistration.chat.notifySubject": "产品登记 #{n}：{name} 的消息",
   "productRegistration.error.registration_chat_empty": "请先写消息再发送。",
+  "productRegistration.readOnly":
+    "您以该商品产品经理的身份查看此登记：仅供查看，并在旁边的对话中回答产品登记团队的问题。",
 };

@@ -1,7 +1,12 @@
 import "server-only";
 
-import { assertWellmix, isAdmin } from "@/lib/auth/permissions";
-import { assertScreen } from "@/lib/auth/screens";
+import {
+  ForbiddenError,
+  assertWellmix,
+  isAdmin,
+  isWellmix,
+} from "@/lib/auth/permissions";
+import { assertScreen, canOpen } from "@/lib/auth/screens";
 import {
   getStore,
   type BookingItem,
@@ -103,6 +108,10 @@ export function assertRegistration(user: User) {
   assertWellmix(user);
   assertScreen(user, "productRegistration");
 }
+
+/** Quem cadastra: a equipe da Wellmix com a tela Cadastrar produto. */
+export const canRegister = (user: User) =>
+  isWellmix(user) && canOpen(user, "productRegistration");
 
 async function settings() {
   return import("@/lib/integrations/sankhya-settings");
@@ -559,6 +568,8 @@ export interface RegistrationContext {
   manager: RegistrationManager;
   /** A conversa com o GP (coluna à direita). */
   chat: RegistrationChatMessage[];
+  /** O GP sem a tela Cadastrar produto: só consulta e conversa. */
+  readOnly: boolean;
 }
 
 /** De onde veio o GP do cabeçalho. */
@@ -910,7 +921,11 @@ export async function registrationContext(
   user: User,
   requestId: string,
 ): Promise<RegistrationContext | null> {
-  assertRegistration(user);
+  // O GP do item também abre, só para consultar e responder à conversa
+  // (dono, 30/11/2026: quem cadastra é o time de cadastro; o GP trabalhou o
+  // book e tira as dúvidas). Conferido abaixo, depois de achar o GP.
+  assertWellmix(user);
+  const registers = canRegister(user);
   const store = getStore();
   const request = await store.get("supplier_requests", requestId);
   if (!request || request.status !== "approved") return null;
@@ -938,7 +953,7 @@ export async function registrationContext(
   // novos (ex.: AD_OBRIGACERTANV, 28/11/2026) e coluna fora da cópia não vai.
   const stale =
     !!dict && Date.now() - Date.parse(dict.loadedAt) > DICTIONARY_TTL_MS;
-  if (!dict || stale) {
+  if ((!dict || stale) && registers) {
     const { getSankhyaConfigStatus } = await settings();
     if ((await getSankhyaConfigStatus()).config)
       dict = await loadProductDictionary(user).catch((error) => {
@@ -983,6 +998,7 @@ export async function registrationContext(
       : saved;
   const columns = resolveColumns(dict, overrides);
   const manager = await registrationManager(request, lot, product, columns);
+  if (!registers && manager.userId !== user.id) throw new ForbiddenError();
   const merged = mergeValues(prefill, draft);
   if (manager.value) merged.productManager = manager.value;
   else delete merged.productManager;
@@ -1017,6 +1033,7 @@ export async function registrationContext(
     photoDocumentIds: [...new Set(photos)].slice(0, 12),
     manager,
     chat: request.registrationChat ?? [],
+    readOnly: !registers,
   };
 }
 
@@ -1950,22 +1967,11 @@ export async function postRegistrationChat(
   requestId: string,
   text: string,
 ): Promise<void> {
-  assertRegistration(user);
+  assertWellmix(user);
   const body = text.trim().slice(0, REGISTRATION_CHAT_MAX);
   if (!body) throw new ProductRegistrationError("registration_chat_empty");
   const store = getStore();
   const request = await approvedRequest(requestId);
-  const message: RegistrationChatMessage = {
-    id: crypto.randomUUID(),
-    authorUserId: user.id,
-    authorName: user.name,
-    body,
-    at: new Date().toISOString(),
-  };
-  const chat = [...(request.registrationChat ?? []), message].slice(-CHAT_KEEP);
-  await store.update("supplier_requests", request.id, {
-    registrationChat: chat,
-  });
   const [lot, product, dictionary, overrides] = await Promise.all([
     request.bookingLotId
       ? store.get("booking_lots", request.bookingLotId).catch(() => null)
@@ -1982,6 +1988,20 @@ export async function postRegistrationChat(
     product,
     resolveColumns(dictionary, overrides),
   );
+  // Escrevem quem cadastra e o GP do item.
+  if (!canRegister(user) && manager.userId !== user.id)
+    throw new ForbiddenError();
+  const message: RegistrationChatMessage = {
+    id: crypto.randomUUID(),
+    authorUserId: user.id,
+    authorName: user.name,
+    body,
+    at: new Date().toISOString(),
+  };
+  const chat = [...(request.registrationChat ?? []), message].slice(-CHAT_KEEP);
+  await store.update("supplier_requests", request.id, {
+    registrationChat: chat,
+  });
   const others =
     manager.userId && manager.userId !== user.id
       ? [manager.userId]
