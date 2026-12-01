@@ -131,11 +131,22 @@ describe("Gestão do projeto", () => {
     expect(PLATAFORMA_HTML).toBe(html);
   });
 
-  it("quadro por histórias: limite de 3 em andamento e checklist completo para validar", () => {
-    expect(PLATAFORMA_HTML).toContain("const WIP = 3;");
+  it("quadro por histórias: checklist completo para validar, sem limite por coluna", () => {
     expect(PLATAFORMA_HTML).toContain("function bloqueio(a, st)");
+    expect(PLATAFORMA_HTML).not.toContain("const WIP");
     expect(PLATAFORMA_HTML).toContain(
       'const VIEWS = [["kanban","Kanban"],["lista","Lista"],["dono","Visão do dono"]];',
     );
+  });
+
+  it("a gaveta não apaga o que se digita e a ponte não perde pedidos (bug de 01/12/2026)", () => {
+    // Com um campo da gaveta em uso, o redesenho só atualiza o histórico.
+    expect(PLATAFORMA_HTML).toContain("if (!first && keep) {");
+    // A lista chega sempre na mesma ordem: sem mudança, nada se redesenha.
+    expect(PM_SHIM).toContain("rows = rows.slice().sort(");
+    // Pedido só depois do "pronto" da página, reenviado e com prazo.
+    expect(PM_SHIM).toContain("wmPmHello");
+    expect(PM_SHIM).toContain("wmPmReady");
+    expect(PM_SHIM).toContain('e.code = "timeout"');
   });
 });

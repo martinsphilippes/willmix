@@ -43,6 +43,18 @@ comenta e anexa) com o login dele.
   aciona o gesto de voltar do navegador (`overscroll-behavior-x`). Se a versão
   nova do artifact mudar esse trecho do render, o teste da Gestão do projeto
   avisa.
+- Estabilidade (bugs de 01/12/2026: o que se digitava na gaveta sumia e o
+  quadro ficava "carregando" sem fim ou travado no erro):
+  - a lista chega sempre na mesma ordem (por id), então a releitura de 20 s
+    não redesenha nada quando nada mudou;
+  - com qualquer campo da gaveta em uso, o redesenho que vem de fora só
+    atualiza o histórico, e o texto do comentário, do item novo e do ajuste
+    sobrevive ao redesenho;
+  - a ponte só manda pedidos depois do "pronto" da página (`wmPmHello` →
+    `wmPmReady`), reenvia o que ficou sem resposta a cada 8 s (menos o anexo)
+    e desiste em 30 s; o erro de leitura some na próxima leitura boa;
+  - versão nova do portal publicada com a página aberta (Server Action que não
+    existe mais): a página recarrega sozinha, no máximo a cada 2 min.
 - Autor do histórico: o login do portal (o nome vem de `users`).
 - Anexos: guardados no armazenamento do portal; abrem por
   `/app/project-management/file?k=<chave>`, só para os mesmos logins e só
@@ -62,7 +74,8 @@ acompanhar. Desde 01/12/2026:
   Os cartões antigos viraram itens, com o código PW-xxx no texto.
 - Marcar ou desmarcar um item grava na hora, com quem e quando, e vai para o
   histórico. O cartão mostra a barra "x/y".
-- **No máximo 3 em andamento** (`WIP`); a coluna mostra "n/3".
+- Sem limite de cartões por coluna (dono, 01/12/2026: "pode colocar quantos
+  quiser em qualquer das raias"; o limite de 3 em andamento durou uma hora).
 - Só vai para **Em validação** com o checklist todo marcado. O Well aprova
   (Concluído) ou pede ajuste: volta para Em andamento com o ajuste como item
   novo do checklist.
