@@ -8,3 +8,4 @@ package-lock.json
 test-results
 playwright-report
 src/lib/project-management/plataforma-html.ts
+src/lib/project-management/plataforma.html
