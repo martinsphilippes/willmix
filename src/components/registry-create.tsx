@@ -2,11 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createRegistryItemAction } from "@/app/app/actions/sankhya-registry";
+import {
+  createRegistryItemAction,
+  signLayoutFileAction,
+} from "@/app/app/actions/sankhya-registry";
 import type { RegistryLabels, RegistryLevel } from "@/lib/registry-labels";
 import {
   GROUP_NAME_MAX,
-  LAYOUT_LINK_MAX,
+  LAYOUT_FILE_MAX_BYTES,
   LAYOUT_NAME_MAX,
   LINE_NAME_MAX,
   registryName,
@@ -166,7 +169,9 @@ export function RegistryCreateDialog({
   const [collection, setCollection] = useState<Level | null>(null);
   const [subgroup, setSubgroup] = useState<Level | null>(null);
   const [brand, setBrand] = useState<SearchOption | null>(null);
-  const [link, setLink] = useState("");
+  // PDF do layout: sobe direto ao armazenamento ao cadastrar.
+  const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -198,23 +203,61 @@ export function RegistryCreateDialog({
   const levelInput = (l: Level): GroupLevelInput =>
     isFresh(l) ? { name: registryName(l.name) } : { code: l.code };
 
+  const fail = (code: keyof RegistryLabels["errors"], detail?: string | null) =>
+    setError(
+      [
+        labels.errors[code] ?? labels.errors.failed,
+        detail ? labels.detail.replace("{detail}", detail) : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+
+  /** Sobe o PDF por um link assinado; devolve a chave ou nulo (com o erro). */
+  const upload = async (pdf: File): Promise<string | null> => {
+    const signed = await signLayoutFileAction(pdf.name).catch(
+      () => ({ ok: false, error: "upload" }) as const,
+    );
+    if (!signed.ok) {
+      fail(signed.error);
+      return null;
+    }
+    const put = await fetch(signed.url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/pdf", "x-upsert": "false" },
+      body: pdf,
+    }).catch(() => null);
+    if (!put?.ok) {
+      fail("upload");
+      return null;
+    }
+    return signed.key;
+  };
+
   const save = () => {
     if (!ready || pending) return;
     setError(null);
     const clean = registryName(name);
-    const input =
-      kind === "group"
-        ? {
-            kind,
-            name: clean,
-            categoryCode: category!.code,
-            collection: levelInput(collection!),
-            subgroup: levelInput(subgroup!),
-          }
-        : kind === "line"
-          ? { kind, name: clean }
-          : { kind, name: clean, brandCode: brand!.id, link: link.trim() };
     start(async () => {
+      let fileKey: string | null = null;
+      if (kind === "layout" && file) {
+        setUploading(true);
+        fileKey = await upload(file);
+        setUploading(false);
+        if (!fileKey) return;
+      }
+      const input =
+        kind === "group"
+          ? {
+              kind,
+              name: clean,
+              categoryCode: category!.code,
+              collection: levelInput(collection!),
+              subgroup: levelInput(subgroup!),
+            }
+          : kind === "line"
+            ? { kind, name: clean }
+            : { kind, name: clean, brandCode: brand!.id, fileKey };
       const result = await createRegistryItemAction(input).catch(
         (): RegistryResult => ({ ok: false, error: "failed" }),
       );
@@ -223,16 +266,7 @@ export function RegistryCreateDialog({
         dialog.current?.close();
         return;
       }
-      setError(
-        [
-          labels.errors[result.error] ?? labels.errors.failed,
-          result.detail
-            ? labels.detail.replace("{detail}", result.detail)
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" "),
-      );
+      fail(result.error, result.detail);
     });
   };
 
@@ -389,20 +423,38 @@ export function RegistryCreateDialog({
               />
             </div>
             <label className="block">
-              <span className={field}>{labels.link}</span>
+              <span className={field}>{labels.file}</span>
               <input
-                className={inputClass}
-                type="url"
-                value={link}
-                maxLength={LAYOUT_LINK_MAX}
+                type="file"
+                accept="application/pdf,.pdf"
                 disabled={pending}
-                placeholder="https://"
-                autoComplete="off"
-                data-registry-link
-                onChange={(e) => setLink(e.target.value)}
+                className="block w-full text-sm text-zinc-700 file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-zinc-800 hover:file:bg-zinc-50"
+                data-registry-file
+                onChange={(e) => {
+                  const pdf = e.target.files?.[0] ?? null;
+                  setError(null);
+                  if (
+                    pdf &&
+                    pdf.type !== "application/pdf" &&
+                    !/\.pdf$/i.test(pdf.name)
+                  ) {
+                    e.target.value = "";
+                    setFile(null);
+                    setError(labels.filePdf);
+                  } else if (pdf && pdf.size > LAYOUT_FILE_MAX_BYTES) {
+                    e.target.value = "";
+                    setFile(null);
+                    setError(
+                      labels.fileTooBig.replace(
+                        "{max}",
+                        String(LAYOUT_FILE_MAX_BYTES / 1_000_000),
+                      ),
+                    );
+                  } else setFile(pdf);
+                }}
               />
               <span className="mt-1 block text-[11px] text-zinc-500">
-                {labels.linkHint}
+                {labels.fileHint}
               </span>
             </label>
           </>
@@ -431,7 +483,11 @@ export function RegistryCreateDialog({
             onClick={save}
             data-registry-save
           >
-            {pending ? labels.saving : labels.save}
+            {uploading
+              ? labels.uploading
+              : pending
+                ? labels.saving
+                : labels.save}
           </Button>
         </div>
       </div>

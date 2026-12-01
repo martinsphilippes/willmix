@@ -111,23 +111,6 @@ export default async function RegistryPage({
         title={t(`registry.page.${kind}.title` as DictionaryKey)}
         subtitle={t(`registry.page.${kind}.subtitle` as DictionaryKey)}
       />
-      <nav className="mb-3 flex flex-wrap gap-2 text-sm" data-registry-tabs>
-        {REGISTRY_KINDS.map((k) => (
-          <Link
-            key={k}
-            href={`/app/registry/${k}`}
-            aria-current={k === kind ? "page" : undefined}
-            className={cx(
-              "rounded-full border px-3 py-1",
-              k === kind
-                ? "border-brand-600 bg-brand-50 font-medium text-brand-800"
-                : "border-zinc-200 text-zinc-700 hover:bg-zinc-50",
-            )}
-          >
-            {t(`registry.page.${k}.title` as DictionaryKey)}
-          </Link>
-        ))}
-      </nav>
       <ActionError t={t} code={errorCode} text={null} fields={null} />
       {typeof sp.refreshed === "string" ? (
         <div className="mb-3" role="status">

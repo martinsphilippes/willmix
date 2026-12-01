@@ -101,6 +101,24 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
   },
 }));
 
+/* O armazenamento do PDF do layout: o link é o endereço público do arquivo. */
+const files = { off: false, links: [] as string[] };
+vi.mock("@/lib/services/layout-files", () => {
+  class LayoutFileError extends Error {}
+  return {
+    LayoutFileError,
+    signLayoutUpload: async (name: string) => {
+      if (files.off) throw new LayoutFileError("upload_off");
+      return { key: `k-${name}`, url: "https://storage.test/sign" };
+    },
+    layoutFileLink: async (key: string) => {
+      if (files.off) throw new LayoutFileError("upload_off");
+      if (!key.endsWith(".pdf")) throw new LayoutFileError("upload");
+      return `https://storage.test/storage/v1/object/public/layouts/${key}`;
+    },
+  };
+});
+
 const svc = await import("@/lib/services/sankhya-registry");
 const lookups = await import("@/lib/services/sankhya-lookups");
 const families = await import("@/lib/services/sankhya-product-families");
@@ -270,11 +288,11 @@ describe("Cód. da Linha e Layout da embalagem", () => {
     });
   });
 
-  it("o layout vai na AD_LAYOUTS com a marca e a arte, e o produto leva o código em AD_CODLAYOUT", async () => {
+  it("o layout vai na AD_LAYOUTS com a marca e o link do PDF no armazenamento, e o produto leva o código em AD_CODLAYOUT", async () => {
     const option = await svc.createLayout(admin, {
       name: "caixa vermelha",
       brandCode: "11",
-      link: "https://arte.test/b.pdf",
+      fileKey: "abc-caixa.pdf",
     });
     expect(option).toEqual({ code: "9", name: "CAIXA VERMELHA" });
     expect(erp.saves[0]).toEqual({
@@ -282,7 +300,7 @@ describe("Cód. da Linha e Layout da embalagem", () => {
       values: {
         DESCRICAO: "CAIXA VERMELHA",
         CODMARCAWELL: "11",
-        LINK: "https://arte.test/b.pdf",
+        LINK: "https://storage.test/storage/v1/object/public/layouts/abc-caixa.pdf",
         ATIVO: "S",
       },
       returnFields: ["CODIGO"],
@@ -291,10 +309,34 @@ describe("Cód. da Linha e Layout da embalagem", () => {
       option,
     );
     await expect(
-      svc.createLayout(admin, { name: "x", brandCode: "11", link: "arte" }),
-    ).rejects.toMatchObject({ code: "invalid" });
+      svc.createLayout(admin, { name: "x", brandCode: "11", fileKey: "arte" }),
+    ).rejects.toMatchObject({ code: "upload" });
+    // Sem arquivo: o layout vai sem o link.
+    await svc.createLayout(admin, {
+      name: "sem arte",
+      brandCode: "11",
+      fileKey: null,
+    });
+    expect(erp.saves.at(-1)?.values).toEqual({
+      DESCRICAO: "SEM ARTE",
+      CODMARCAWELL: "11",
+      ATIVO: "S",
+    });
+    // O link assinado do envio: só quem cadastra, com o armazenamento.
+    expect(await svc.signLayoutFile(admin, "a.pdf")).toEqual({
+      key: "k-a.pdf",
+      url: "https://storage.test/sign",
+    });
+    await expect(svc.signLayoutFile(customer, "a.pdf")).rejects.toMatchObject({
+      code: "forbidden",
+    });
+    files.off = true;
+    await expect(svc.signLayoutFile(admin, "a.pdf")).rejects.toMatchObject({
+      code: "upload_off",
+    });
+    files.off = false;
     await expect(
-      svc.createLayout(admin, { name: "x", brandCode: "99", link: null }),
+      svc.createLayout(admin, { name: "x", brandCode: "99", fileKey: null }),
     ).rejects.toMatchObject({ code: "invalid" });
     expect(await svc.listLayouts()).toEqual({
       rows: [

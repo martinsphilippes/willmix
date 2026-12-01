@@ -24,8 +24,6 @@ export const pt = {
   "registry.hint.group":
     "O grupo é incluído no Sankhya, que dá o código. Escolha a Categoria e escolha ou crie a Coleção e o Sub grupo acima dele.",
   "registry.hint.line": "A linha é incluída no Sankhya, que dá o código.",
-  "registry.hint.layout":
-    "O layout é incluído no Sankhya, que dá o código. Informe a marca e o endereço da arte.",
   "registry.name.group": "Nome do grupo",
   "registry.name.line": "Nome da linha",
   "registry.name.layout": "Nome do layout",
@@ -37,9 +35,7 @@ export const pt = {
   "registry.newTag": "a criar",
   "registry.pickExisting": "Escolher um que já existe",
   "registry.brand": "Marca Wellmix",
-  "registry.link": "Endereço da arte",
-  "registry.linkHint":
-    "O link do arquivo da arte (https://…). Pode ficar em branco.",
+  "registry.link": "Arquivo do layout",
   "registry.summary": "Será criado no Sankhya: {path}",
   "registry.save": "Cadastrar no Sankhya",
   "registry.saving": "Cadastrando…",
@@ -49,8 +45,6 @@ export const pt = {
     "Seu login não pode cadastrar aqui (só o administrador e quem tem a tela Cadastrar produto).",
   "registry.error.sankhya_off":
     "O Sankhya não está aceitando inclusões agora (credencial ou execução no Sankhya desligada nas Configurações).",
-  "registry.error.invalid":
-    "Confira o que foi preenchido (nome, marca e endereço da arte).",
   "registry.error.exists":
     "Já existe um com este nome. Escolha o que já existe na lista.",
   "registry.error.parent":
@@ -88,6 +82,20 @@ export const pt = {
   "registry.page.count": "{n} no Sankhya",
   "registry.page.countMore": "{n} no Sankhya; mostrando {shown}. Use a busca.",
   "registry.page.empty": "Nada para mostrar.",
+
+  "registry.file": "Arquivo do layout (PDF)",
+  "registry.fileHint":
+    "O PDF sobe para o armazenamento do portal e o link dele é o que vai para o Sankhya. Pode ficar em branco.",
+  "registry.uploading": "Enviando o arquivo…",
+  "registry.fileTooBig": "O PDF passa de {max} MB.",
+  "registry.filePdf": "Escolha um arquivo PDF.",
+  "registry.error.upload":
+    "O arquivo não subiu para o armazenamento. Tente de novo.",
+  "registry.error.upload_off":
+    "O envio do arquivo só funciona no portal publicado (armazenamento do Supabase).",
+  "registry.hint.layout":
+    "O layout é incluído no Sankhya, que dá o código. Informe a marca e envie o PDF do layout.",
+  "registry.error.invalid": "Confira o que foi preenchido (nome e marca).",
 };
 
 export const en = {
@@ -112,8 +120,6 @@ export const en = {
     "The group is created in Sankhya, which assigns the code. Pick the Category, then pick or create the Collection and the Subgroup above it.",
   "registry.hint.line":
     "The line is created in Sankhya, which assigns the code.",
-  "registry.hint.layout":
-    "The layout is created in Sankhya, which assigns the code. Enter the brand and the artwork address.",
   "registry.name.group": "Group name",
   "registry.name.line": "Line name",
   "registry.name.layout": "Layout name",
@@ -125,9 +131,7 @@ export const en = {
   "registry.newTag": "to create",
   "registry.pickExisting": "Pick an existing one",
   "registry.brand": "Wellmix brand",
-  "registry.link": "Artwork address",
-  "registry.linkHint":
-    "The link to the artwork file (https://…). May be left blank.",
+  "registry.link": "Layout file",
   "registry.summary": "Will be created in Sankhya: {path}",
   "registry.save": "Create in Sankhya",
   "registry.saving": "Creating…",
@@ -137,8 +141,6 @@ export const en = {
     "Your login cannot create here (only the administrator and those with the Register product screen).",
   "registry.error.sankhya_off":
     "Sankhya is not accepting new records now (credentials or Sankhya execution turned off in Settings).",
-  "registry.error.invalid":
-    "Check what was filled in (name, brand and artwork address).",
   "registry.error.exists":
     "One with this name already exists. Pick the existing one from the list.",
   "registry.error.parent":
@@ -176,6 +178,19 @@ export const en = {
   "registry.page.count": "{n} in Sankhya",
   "registry.page.countMore": "{n} in Sankhya; showing {shown}. Use the search.",
   "registry.page.empty": "Nothing to show.",
+
+  "registry.file": "Layout file (PDF)",
+  "registry.fileHint":
+    "The PDF is uploaded to the portal storage and its link is what goes to Sankhya. May be left blank.",
+  "registry.uploading": "Uploading the file…",
+  "registry.fileTooBig": "The PDF is larger than {max} MB.",
+  "registry.filePdf": "Choose a PDF file.",
+  "registry.error.upload": "The file was not uploaded to storage. Try again.",
+  "registry.error.upload_off":
+    "File upload only works on the published portal (Supabase storage).",
+  "registry.hint.layout":
+    "The layout is created in Sankhya, which assigns the code. Enter the brand and upload the layout PDF.",
+  "registry.error.invalid": "Check what was filled in (name and brand).",
 };
 
 export const zh = {
@@ -199,8 +214,6 @@ export const zh = {
   "registry.hint.group":
     "分组在 Sankhya 中创建并由其编号。请选择类别，再选择或新建其上的系列集和子分组。",
   "registry.hint.line": "系列在 Sankhya 中创建并由其编号。",
-  "registry.hint.layout":
-    "版式在 Sankhya 中创建并由其编号。请填写品牌和图稿地址。",
   "registry.name.group": "分组名称",
   "registry.name.line": "系列名称",
   "registry.name.layout": "版式名称",
@@ -212,8 +225,7 @@ export const zh = {
   "registry.newTag": "待创建",
   "registry.pickExisting": "选择已有的",
   "registry.brand": "Wellmix 品牌",
-  "registry.link": "图稿地址",
-  "registry.linkHint": "图稿文件链接（https://…），可留空。",
+  "registry.link": "版式文件",
   "registry.summary": "将在 Sankhya 中创建：{path}",
   "registry.save": "在 Sankhya 中创建",
   "registry.saving": "正在创建…",
@@ -223,7 +235,7 @@ export const zh = {
     "您的账号无权在此创建（仅管理员和拥有“产品登记”页面的人员）。",
   "registry.error.sankhya_off":
     "Sankhya 当前不接受新增（设置中的凭据或执行已关闭）。",
-  "registry.error.invalid": "请检查填写内容（名称、品牌和图稿地址）。",
+  "registry.error.invalid": "请检查填写内容（名称和品牌）。",
   "registry.error.exists": "已存在同名记录，请从列表中选择。",
   "registry.error.parent": "所选上级不存在或不属于上一层，请关闭后重试。",
   "registry.error.level":
@@ -258,4 +270,15 @@ export const zh = {
   "registry.page.count": "Sankhya 中 {n} 条",
   "registry.page.countMore": "Sankhya 中 {n} 条；显示 {shown} 条，请使用搜索。",
   "registry.page.empty": "暂无内容。",
+
+  "registry.file": "版式文件（PDF）",
+  "registry.fileHint": "PDF 上传到门户存储，其链接将发送到 Sankhya。可留空。",
+  "registry.uploading": "正在上传文件…",
+  "registry.fileTooBig": "PDF 超过 {max} MB。",
+  "registry.filePdf": "请选择 PDF 文件。",
+  "registry.error.upload": "文件未能上传到存储，请重试。",
+  "registry.error.upload_off":
+    "文件上传仅在已发布的门户（Supabase 存储）中可用。",
+  "registry.hint.layout":
+    "版式在 Sankhya 中创建并由其编号。请填写品牌并上传版式 PDF。",
 };

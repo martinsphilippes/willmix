@@ -4,10 +4,10 @@ import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import {
   GROUP_NAME_MAX,
-  LAYOUT_LINK_MAX,
   LAYOUT_NAME_MAX,
   LINE_NAME_MAX,
   REGISTRY_KINDS,
+  type RegistryErrorCode,
   type RegistryResult,
 } from "@/lib/sankhya-registry";
 import { requireUser, run, str } from "./helpers";
@@ -41,13 +41,12 @@ const schema = z.discriminatedUnion("kind", [
     kind: z.literal("layout"),
     name: name(LAYOUT_NAME_MAX),
     brandCode: CODE,
-    link: z
+    fileKey: z
       .string()
-      .trim()
-      .max(LAYOUT_LINK_MAX)
+      .regex(/^[a-f0-9]{32}-[A-Za-z0-9-]{1,40}\.pdf$/)
       .nullable()
       .optional()
-      .transform((v) => v || null),
+      .transform((v) => v ?? null),
   }),
 ]);
 
@@ -80,6 +79,30 @@ export async function createRegistryItemAction(
       return { ok: false, error: error.code, detail: error.detail };
     console.error("[sankhya-registry] criar", data.kind, error);
     return { ok: false, error: "failed" };
+  }
+}
+
+/**
+ * Link assinado para o navegador subir o PDF do layout direto ao
+ * armazenamento (nada é gravado; o layout é criado depois, com a chave).
+ */
+export async function signLayoutFileAction(
+  name: unknown,
+): Promise<
+  | { ok: true; key: string; url: string }
+  | { ok: false; error: RegistryErrorCode }
+> {
+  const user = await requireUser();
+  const parsed = z.string().trim().min(1).max(255).safeParse(name);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const svc = await import("@/lib/services/sankhya-registry");
+  try {
+    return { ok: true, ...(await svc.signLayoutFile(user, parsed.data)) };
+  } catch (error) {
+    if (error instanceof svc.RegistryError)
+      return { ok: false, error: error.code };
+    console.error("[sankhya-registry] link do PDF", error);
+    return { ok: false, error: "upload" };
   }
 }
 
