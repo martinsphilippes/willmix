@@ -146,3 +146,14 @@ Esquema (aditivo): `supplier_requests.orderDraft` e `orders.importTerms`.
 5. **Padrão das datas** (ETA = ETD + 50 dias; Wellmix = ETA + 10 dias): confirmado pelo dono (01/12/2026), fica como está.
 6. **Andamento pelo Sankhya:** a carga não atualiza no pedido do portal a etapa, o embarque e o recebimento do mesmo track (docs/SANKHYA_INTEGRACAO.md, seção 7).
 7. **Código de linha, Grupo e Layout de embalagem** (itens 1, 2 e 4 do documento do técnico): são do cadastro de produto, não desta tela; ficam para docs/PRODUCT_REGISTRATION.md.
+
+## 8. O pedido só nasce pela tela (dono, 01/12/2026)
+
+O primeiro pedido real (#10000003) saiu pelo quadro antigo "Gerar pedido de compra" da aba Encerradas: sem a tela de criação, sem os dados do pedido, sem ir ao Sankhya e de uma consulta com itens ainda sem decisão. Por isso:
+
+- **O quadro "Gerar pedido de compra" saiu da aba Encerradas.** O pedido das consultas só nasce pela tela de criação do pedido (`/app/supplier-requests/<id>/order`), aberta pelo botão da linha ("Criar pedido" ou "Abrir rascunho do pedido"), pelo quadro da Consulta ou pelo atalho no item. A tela exige a decisão de todos os itens e os aprovados cadastrados, e é nela que se revisam os campos antes de confirmar.
+- **Número do pedido × Sankhya:** o número do portal (#10000003) é a numeração do portal; não é o TRACK_ID nem o NUNOTA. O que o Sankhya devolve aparece em "Pedidos desta consulta" (NUNOTA e track do pai e de cada entrega) e fica em `orders.sankhyaCode`/`sankhyaTrackId`.
+- **Pedidos filhos da programação no portal:** continuam nascendo no dia de cada entrega, depois da Preparação do pai (docs/PURCHASE_SCHEDULE.md); antes disso aparecem como programações no pedido pai e, na tela do pedido da consulta, uma linha por entrega com o documento do Sankhya. Em aberto: o dono decide se os filhos devem nascer no portal já na confirmação.
+- **Pedido → Pedidos (`/app/flow/order/orders`):** a tela abre na aba Pendências (o que espera quem está logado); o pedido novo aparece na aba "Todos no passo".
+
+O pedido de compra direto da Estratégia de compra (docs/PURCHASE_DEMAND.md) segue com o seu painel próprio.

@@ -102,29 +102,22 @@ async function firstPurchase(page: Page): Promise<string> {
   await page.click("[data-request-product-release]");
   await page.waitForURL(/[?&]product=released/);
   await page.goto("/app/supplier-requests?tab=closed");
-  // O botão da linha leva à tela do pedido da consulta (dono, 01/12/2026;
-  // docs/INQUIRY_ORDER.md); o quadro "Gerar pedido de compra" segue aqui.
+  // O pedido só nasce pela tela de criação do pedido (dono, 01/12/2026;
+  // docs/INQUIRY_ORDER.md, seção 8): o botão da linha leva até ela.
+  await page.locator(`[data-request-to-order="${requestId}"]`).click();
+  await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
   await expect(
-    page.locator(`[data-request-to-order="${requestId}"]`),
-  ).toBeVisible();
-  await page.goto(`/app/supplier-requests?tab=closed&pick=${requestId}`);
-  // O quadro "Gerar pedido de compra" abre com só esta solicitação marcada;
-  // outras do mesmo fornecedor podem ser marcadas para entrar juntas.
-  const group = page.locator(
-    `form:has([data-purchase-candidate="${requestId}"])`,
-  );
-  await expect(
-    group.locator(
-      `[data-purchase-candidate="${requestId}"] input[type=checkbox]`,
+    page.locator(
+      `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
-  await expect(
-    group.locator(
-      `[data-purchase-candidate]:not([data-purchase-candidate="${requestId}"]) input[type=checkbox]:checked`,
-    ),
-  ).toHaveCount(0);
-  await group.locator("[data-purchase-submit]").click();
-  await page.waitForURL(/\/app\/orders\/[^/?]+\?purchase=created/);
+  await page.click("[data-inquiry-order-submit]");
+  await page.waitForURL(/[?&]created=/);
+  await page
+    .locator("[data-inquiry-order-created]")
+    .getByRole("link", { name: "Abrir o pedido" })
+    .click();
+  await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   return page.url().split("?")[0];
 }
 
