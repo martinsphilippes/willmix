@@ -370,18 +370,43 @@ export async function createLine(
   return option;
 }
 
+async function layoutLink(key: string): Promise<string> {
+  const files = await import("./layout-files");
+  try {
+    return await files.layoutFileLink(key);
+  } catch (error) {
+    throw new RegistryError(
+      error instanceof files.LayoutFileError && error.message === "upload_off"
+        ? "upload_off"
+        : "upload",
+    );
+  }
+}
+
+/** Link assinado para subir o PDF do layout (quem cadastra). */
+export async function signLayoutFile(
+  user: User,
+  name: string,
+): Promise<{ key: string; url: string }> {
+  await assertCreate(user);
+  const files = await import("./layout-files");
+  try {
+    return await files.signLayoutUpload(name);
+  } catch (error) {
+    throw new RegistryError(
+      error instanceof files.LayoutFileError && error.message === "upload_off"
+        ? "upload_off"
+        : "upload",
+    );
+  }
+}
+
 export async function createLayout(
   user: User,
   input: CreateLayoutInput,
 ): Promise<LookupOption> {
   await assertCreate(user);
   const name = validName(input.name, LAYOUT_NAME_MAX);
-  const link = (input.link ?? "").trim();
-  if (
-    link &&
-    (link.length > LAYOUT_LINK_MAX || !/^https?:\/\/\S+$/i.test(link))
-  )
-    throw new RegistryError("invalid");
   if (!/^\d{1,12}$/.test(input.brandCode)) throw new RegistryError("invalid");
   const lookups = await registrationLookups();
   const brands = lookups.lists.brandWellmix?.options ?? [];
@@ -389,6 +414,9 @@ export async function createLayout(
     throw new RegistryError("invalid");
   if (lookups.lists.layout?.options.some((o) => sameRegistryName(o.name, name)))
     throw new RegistryError("exists");
+  // O link é o endereço do PDF no armazenamento (dono, 01/12/2026).
+  const link = input.fileKey ? await layoutLink(input.fileKey) : "";
+  if (link.length > LAYOUT_LINK_MAX) throw new RegistryError("upload");
   const values: Record<string, string> = {
     DESCRICAO: name,
     CODMARCAWELL: input.brandCode,

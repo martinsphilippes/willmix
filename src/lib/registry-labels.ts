@@ -28,8 +28,15 @@ export interface RegistryLabels {
   /** Volta do nível novo para a lista. */
   pickExisting: string;
   brand: string;
+  /** Coluna da lista: o endereço do arquivo. */
   link: string;
-  linkHint: string;
+  file: string;
+  fileHint: string;
+  /** "Enviando o arquivo…". */
+  uploading: string;
+  /** "O PDF passa de {max} MB." */
+  fileTooBig: string;
+  filePdf: string;
   /** "Será criado no Sankhya: {path}". */
   summary: string;
   save: string;
@@ -71,7 +78,11 @@ export function registryLabels(t: Translate): RegistryLabels {
     pickExisting: t("registry.pickExisting"),
     brand: t("registry.brand"),
     link: t("registry.link"),
-    linkHint: t("registry.linkHint"),
+    file: t("registry.file"),
+    fileHint: t("registry.fileHint"),
+    uploading: t("registry.uploading"),
+    fileTooBig: t("registry.fileTooBig"),
+    filePdf: t("registry.filePdf"),
     summary: t("registry.summary"),
     save: t("registry.save"),
     saving: t("registry.saving"),
@@ -84,6 +95,8 @@ export function registryLabels(t: Translate): RegistryLabels {
       "exists",
       "parent",
       "level",
+      "upload",
+      "upload_off",
       "failed",
     ] as const),
     detail: t("registry.detail"),

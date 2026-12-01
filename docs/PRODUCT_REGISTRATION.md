@@ -318,7 +318,7 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 - A opção abre um modal com o nome já preenchido. O que foi digitado no formulário do produto não se perde: nada recarrega, e o recém-criado fica escolhido no campo.
 - **Grupo**: Categoria (só escolhe; vem a família do book), Coleção e Sub grupo (escolhe um que existe ou cria, pelo mesmo "criar novo"). Com a Coleção nova, o Sub grupo também é novo. O modal mostra o caminho que será criado.
 - **Cód. da Linha**: só o nome.
-- **Layout da embalagem**: nome, Marca Wellmix e o endereço da arte (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
+- **Layout da embalagem**: nome, Marca Wellmix e o PDF do layout (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
 - Só aparece para quem cadastra (administrador ou a tela Cadastrar produto) e com o Sankhya aceitando inclusões (credencial e "execução no Sankhya" ligada). Sem isso, os campos seguem como antes.
 
 ### No Sankhya
@@ -337,9 +337,16 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 - Cada inclusão fica na Auditoria (`sankhya_registry.group`, `.line`, `.layout`).
 - O **Layout da embalagem** do produto deixou de ser texto (`AD_LAYOUTEMB`): é o código do layout, enviado em `AD_CODLAYOUT`. O texto que já estava em rascunhos fica só como nome (`layoutCodeOnly`) e nunca vai como código; quem cadastra escolhe ou cria o layout.
 
+### PDF do layout (dono, 01/12/2026, segunda rodada)
+
+- No lugar do link digitado, quem cadastra envia o **PDF do layout**. O link gravado no Sankhya (`AD_LAYOUTS.LINK`) é o próprio endereço do arquivo no armazenamento do Supabase: `<projeto>.supabase.co/storage/v1/object/public/layouts/<32 letras ao acaso>-<nome>.pdf`.
+- O Sankhya abre o link sem login do portal. Por isso esses PDFs ficam num bucket próprio e **público**, `layouts`, só de PDF (até 50 MB), separado do bucket privado `arquivos`. Só abre quem tem o link. O bucket é criado sozinho no primeiro envio.
+- O navegador sobe o arquivo direto por um link assinado (passa do limite da Vercel); o servidor confere que o arquivo subiu e é PDF antes de incluir o layout. Só no portal publicado (modo Supabase).
+- Código: `src/lib/services/layout-files.ts`, `signLayoutFileAction`.
+
 ### Em Cadastros
 
-Três telas novas, depois de Materiais: **Grupos de produto**, **Cód. da Linha** e **Layouts de embalagem** (`/app/registry/group`, `/line` e `/layout`). Cada uma mostra o que o Sankhya tem (busca, "Atualizar do Sankhya") e o botão de criar, com o mesmo modal. Vê quem abre Produtos; cria quem cadastra.
+Três telas novas, depois de Materiais: **Grupos de produto**, **Cód. da Linha** e **Layouts de embalagem** (`/app/registry/group`, `/line` e `/layout`). Cada uma mostra o que o Sankhya tem (busca, "Atualizar do Sankhya") e o botão de criar, com o mesmo modal. Sem atalhos de uma para a outra no alto da tela: cada uma se abre pelo menu (dono, 01/12/2026). Vê quem abre Produtos; cria quem cadastra.
 
 A tela **Linhas** de sempre (`/app/lines`) não é o Cód. da Linha: as linhas do portal são os grupos do último nível do Sankhya, com o manual e o checklist de preparação. Elas nascem na carga e quando um grupo é escolhido ou criado; o portal não as cria no Sankhya por lá.
 

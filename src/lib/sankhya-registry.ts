@@ -19,6 +19,8 @@ export const GROUP_NAME_MAX = 30;
 export const LINE_NAME_MAX = 60;
 export const LAYOUT_NAME_MAX = 100;
 export const LAYOUT_LINK_MAX = 500;
+/** Teto do PDF do layout (o do armazenamento). */
+export const LAYOUT_FILE_MAX_BYTES = 50_000_000;
 
 /** Como o Sankhya guarda: maiúsculas, um espaço só. */
 export const registryName = (raw: string) =>
@@ -42,8 +44,11 @@ export interface CreateLayoutInput {
   name: string;
   /** Marca Wellmix (CODMARCAWELL). */
   brandCode: string;
-  /** Endereço da arte. */
-  link: string | null;
+  /**
+   * O PDF do layout já no armazenamento (a chave do envio): o link dele vai
+   * ao Sankhya. Nulo: sem arquivo.
+   */
+  fileKey: string | null;
 }
 
 /**
@@ -115,6 +120,8 @@ export type RegistryErrorCode =
   | "exists"
   | "parent"
   | "level"
+  | "upload"
+  | "upload_off"
   | "failed";
 
 export type RegistryResult =
