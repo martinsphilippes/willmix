@@ -585,29 +585,6 @@ describe("envio da Estratégia de Compra", () => {
     );
   });
 
-  it("pedido direto: vai para a aprovação da Diretoria de compras, como antes", async () => {
-    const d = await encomenda("prod-panela");
-    const send = await strategy.sendStrategy(
-      buyer,
-      {
-        lines: [{ demandId: d.id, choice: "last_supplier", recipientIds: [] }],
-        note: null,
-      },
-      t,
-    );
-    expect(send.status).toBe("ok");
-    const decision = (await getStore().get(
-      "purchase_decisions",
-      send.lines[0].decisionId!,
-    ))!;
-    expect(decision).toMatchObject({
-      choice: "last_supplier",
-      status: "pending",
-      quoteId: null,
-    });
-    expect(send.lines[0].recipients).toEqual([]);
-  });
-
   it("recusa o que não pode: vazio, repetido, sem apto, tipo que não cota", async () => {
     const send = (
       lines: Parameters<typeof strategy.sendStrategy>[1]["lines"],

@@ -731,39 +731,35 @@ export function StrategyQueue({
           · {texts.choices[choice]}
         </span>
       </p>
-      {choice === "last_supplier" ? (
-        <p className="text-zinc-600">{texts.direct}</p>
-      ) : (
-        <>
-          {ok.length ? (
-            <p className="text-emerald-800">
-              {fill(texts.receives, { n: ok.length })}:{" "}
-              {ok.map((id) => checks[id]?.name ?? id).join(", ")}
-            </p>
-          ) : null}
-          {out.length ? (
-            <p className="text-amber-800">
-              {fill(texts.blockedOut, { n: out.length })}:{" "}
-              {out
-                .map(
-                  (id) =>
-                    `${checks[id]?.name ?? id} (${(checks[id]?.issues ?? [])
-                      .map((i) => texts.issues[i] ?? i)
-                      .join(" ")})`,
-                )
-                .join(", ")}
-            </p>
-          ) : null}
-          {problem ? (
-            <p
-              className="font-semibold text-red-700"
-              data-strategy-summary-problem
-            >
-              {problem}
-            </p>
-          ) : null}
-        </>
-      )}
+      <>
+        {ok.length ? (
+          <p className="text-emerald-800">
+            {fill(texts.receives, { n: ok.length })}:{" "}
+            {ok.map((id) => checks[id]?.name ?? id).join(", ")}
+          </p>
+        ) : null}
+        {out.length ? (
+          <p className="text-amber-800">
+            {fill(texts.blockedOut, { n: out.length })}:{" "}
+            {out
+              .map(
+                (id) =>
+                  `${checks[id]?.name ?? id} (${(checks[id]?.issues ?? [])
+                    .map((i) => texts.issues[i] ?? i)
+                    .join(" ")})`,
+              )
+              .join(", ")}
+          </p>
+        ) : null}
+        {problem ? (
+          <p
+            className="font-semibold text-red-700"
+            data-strategy-summary-problem
+          >
+            {problem}
+          </p>
+        ) : null}
+      </>
       {canChoose ? (
         <>
           {state.error && sendingKey === line.key && !pending ? (
@@ -1015,12 +1011,6 @@ export function StrategyQueue({
                         />
                       </div>
                     </div>
-                  ) : null}
-                  {option(line, s, "last_supplier", !line.last)}
-                  {s.choice === "last_supplier" ? (
-                    <p className="pl-6 text-xs text-zinc-600">
-                      {texts.directHint}
-                    </p>
                   ) : null}
                 </fieldset>
               ) : null}

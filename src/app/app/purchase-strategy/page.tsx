@@ -4,8 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { PORTAL_MIN_PASSWORD } from "@/lib/services/portal-access";
-import { canOpen } from "@/lib/auth/screens";
-import { can, canSeePurchasePrice } from "@/lib/auth/function-access";
+import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { LOCALE_NAMES, productNameText } from "@/i18n";
@@ -49,7 +48,6 @@ import {
   type StrategyTexts,
 } from "./_components/strategy-queue";
 import { PackingCells, type PackingTexts } from "./_components/packing-cells";
-import { StrategyOrderForm } from "./_components/strategy-order-form";
 import {
   CARD_PRODUCTS,
   CompactPack,
@@ -185,8 +183,6 @@ export default async function PurchaseStrategyPage({
   const canApprove = canApproveStrategy(user);
   // Encerrar a estratégia parada: o Comprador e a Diretoria (dono, 19/11/2026).
   const canClose = canCloseStrategy(user);
-  const canOrder =
-    can(user, "purchaseOrder.generate") && canOpen(user, "orders");
   // Preço da última compra: só com "Ver preço de compra" (dono, 15/11/2026;
   // docs/LINHA_DE_VISAO.md, seção 7). Sem ela, o pedido sai com o preço
   // gravado na decisão.
@@ -385,7 +381,6 @@ export default async function PurchaseStrategyPage({
       skip: t("strategy.option.skip"),
       quote_last: t("strategy.choice.quote_last"),
       quote: t("strategy.choice.quote"),
-      last_supplier: t("strategy.choice.last_supplier"),
     },
     lastHint: t("strategy.option.lastHint"),
     directHint: t("strategy.option.directHint"),
@@ -442,14 +437,6 @@ export default async function PurchaseStrategyPage({
       more: t("strategyCard.more"),
     },
     intl: t.intl,
-  };
-  const orderTexts = {
-    packing: packingTexts,
-    price: t("strategy.last.price"),
-    currency: t("strategy.currency"),
-    leadTime: t("strategyPack.leadTime"),
-    incoterm: t("strategy.last.incoterm"),
-    generate: t("strategy.generateOrder"),
   };
 
   const errorCode = typeof error === "string" ? error : "";
@@ -621,16 +608,6 @@ export default async function PurchaseStrategyPage({
             );
           const refOf = (productId: string) =>
             d.reference?.find((x) => x.productId === productId);
-          const leadTimes = packLines
-            .map((l) => refOf(l.productId)?.leadTimeDays)
-            .filter((n): n is number => typeof n === "number");
-          const leadTime = leadTimes.length ? Math.max(...leadTimes) : null;
-          const orderable =
-            d.status === "approved" &&
-            d.choice === "last_supplier" &&
-            !!ref &&
-            !blocked;
-          const showForm = orderable && canOrder;
           const closedList = [...closed.entries()]
             .map(([id, reason]) =>
               t("strategyPack.closed.item", {
@@ -949,11 +926,6 @@ export default async function PurchaseStrategyPage({
                   {t("strategy.waitingApproval")}
                 </p>
               ) : null}
-              {orderable && !showForm ? (
-                <p className="text-[11px] text-zinc-500">
-                  {t("strategy.waitingOrder")}
-                </p>
-              ) : null}
               {d.status === "approved" &&
               (d.choice === "quote" || d.choice === "quote_last") ? (
                 <p
@@ -1059,44 +1031,6 @@ export default async function PurchaseStrategyPage({
                         </SubmitButton>
                       </div>
                     </form>
-                  </QuickDialog>
-                ) : null}
-                {showForm && ref ? (
-                  <QuickDialog
-                    label={t("strategy.generateOrder")}
-                    title={t("strategyCard.orderTitle", { title })}
-                    closeLabel={t("strategyCard.close")}
-                    tone="primary"
-                    size="lg"
-                    data-strategy-open-order={d.id}
-                  >
-                    <StrategyOrderForm
-                      decisionId={d.id}
-                      lines={packLines.map((line) => {
-                        const price = refOf(line.productId)?.unitPrice;
-                        return {
-                          productId: line.productId,
-                          productName: nameOf(line.productId),
-                          quantity: line.quantity,
-                          planned: line.planned,
-                          basis: line.basis,
-                          // O preço com a precisão gravada (sem arredondar).
-                          unitPrice:
-                            seesPrice && price != null ? String(price) : "",
-                          warnings: packWarnings(line.warnings),
-                        };
-                      })}
-                      seesPrice={seesPrice}
-                      currency={ref.currency ?? "USD"}
-                      leadTime={leadTime !== null ? String(leadTime) : ""}
-                      incoterm={
-                        ref.incoterm === "EXW" || ref.incoterm === "FOB"
-                          ? ref.incoterm
-                          : ""
-                      }
-                      texts={orderTexts}
-                      intl={t.intl}
-                    />
                   </QuickDialog>
                 ) : null}
                 {detailsButton}

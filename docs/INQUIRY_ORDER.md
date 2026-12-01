@@ -165,3 +165,23 @@ O pedido de compra direto da Estratégia de compra (docs/PURCHASE_DEMAND.md) seg
 - A Preparação continua uma só, no pai. O "Liberar" do go-live do histórico (Configurações) tira a espera de tudo o que estiver em espera, inclusive destes filhos.
 - **Pedido → Pedidos** (`/app/flow/order/orders`) é a tela de início dos pedidos: para a Wellmix abre em "Todos no passo", com o pedido que acabou de nascer; as Pendências ficam na outra aba (`?tab=pending`).
 - **Pedido #10000003 desfeito** (01/12/2026): o pedido, o item, as 36 pendências, os marcos, o resumo, a solicitação interna e os 267 avisos foram apagados; a consulta nº 3 voltou a ficar sem pedido e o contador voltou a 10000002. O registro de auditoria ficou.
+
+## 10. Um caminho só para o pedido (dono, 01/12/2026)
+
+Regra do dono: todo o trabalho do Backlog acaba na Consulta, e é dela que o pedido nasce; caminho antigo ou alternativo sai do sistema.
+
+O que saiu:
+
+- **Pedido direto da Estratégia de compra** ("fornecedor da última compra, sem cotação"): a opção, o painel "Gerar pedido de compra" de Em andamento e a ação por trás. Na Estratégia ficam "Cotar com a última compra" e "Cotar com outros parceiros"; as duas abrem a cotação, que vira Consulta, que vira pedido pela tela de criação do pedido.
+- **Quadro "Gerar pedido de compra"** da aba Encerradas (seção 8), com a ação e o componente dele.
+
+Caminhos que criam pedido hoje:
+
+| Caminho                                                                  | Situação                                  |
+| ------------------------------------------------------------------------ | ----------------------------------------- |
+| Tela de criação do pedido da Consulta (`confirmInquiryOrder`)            | **o caminho do portal**                   |
+| Pedidos filhos da programação (`spawnWaitingRounds`)                     | parte do caminho acima                    |
+| Carga dos pedidos do Sankhya (`sankhya-orders-load`)                     | entrada dos pedidos que já existem no ERP |
+| Importação antiga do Sankhya (`sankhya-import`, Configurações → Sankhya) | a conferir com o dono se ainda é usada    |
+
+Ficou no código, sem entrada na tela, para sair numa limpeza seguinte: `createDirectPurchaseOrder` e `orderFromStrategy` (serviços) e os trechos de "Em andamento" que mostram decisão de pedido direto. Em produção não há nenhuma decisão desse tipo.
