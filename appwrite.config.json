@@ -2294,6 +2294,13 @@
           "default": null,
           "type": "varchar",
           "size": 20
+        },
+        {
+          "key": "importTerms",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
         }
       ],
       "indexes": [
@@ -14119,6 +14126,13 @@
         },
         {
           "key": "registration",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "longtext"
+        },
+        {
+          "key": "orderDraft",
           "required": false,
           "array": false,
           "default": null,

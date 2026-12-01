@@ -195,10 +195,7 @@ test("Nova solicitação TS: produto da base, descrição, cálculo da previsão
   await expect(
     audit.locator('[data-price-forecast-audit-input="CODPROD"]'),
   ).toContainText("Código do produto no Sankhya");
-  for (const column of [
-    "PRECO_WD_REFERENCIA",
-    "PRECO_WD_COM_FRETE_REFERENCIA",
-  ])
+  for (const column of ["PRECO_WD_REFERENCIA", "PRECO_WD_COM_FRETE_REFERENCIA"])
     await expect(
       audit.locator(`[data-price-forecast-audit-output="${column}"]`),
     ).toContainText("Na tela");

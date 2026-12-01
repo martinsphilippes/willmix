@@ -320,6 +320,7 @@ alter table public."orders" add column if not exists "sankhyaImportProcesses" bi
 alter table public."orders" add column if not exists "shipmentState" text;
 alter table public."orders" add column if not exists "sankhyaSituation" text;
 alter table public."orders" add column if not exists "sankhyaTrackId" text;
+alter table public."orders" add column if not exists "importTerms" jsonb;
 create unique index if not exists "orders_number_unique" on public."orders" ("number");
 create index if not exists "orders_by_payment_plan" on public."orders" ("paymentPlanStatus");
 create index if not exists "orders_live_by_status" on public."orders" ("status") where "held" is null;
@@ -2373,6 +2374,7 @@ alter table public."supplier_requests" add column if not exists "quoteResponseId
 alter table public."supplier_requests" add column if not exists "demandIds" jsonb;
 alter table public."supplier_requests" add column if not exists "variant" jsonb;
 alter table public."supplier_requests" add column if not exists "registration" jsonb;
+alter table public."supplier_requests" add column if not exists "orderDraft" jsonb;
 alter table public."supplier_requests" add column if not exists "registrationChat" jsonb;
 alter table public."supplier_requests" add column if not exists "samplingNeed" text;
 create index if not exists "supplier_requests_by_supplier" on public."supplier_requests" ("supplierId");

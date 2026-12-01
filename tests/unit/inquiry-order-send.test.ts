@@ -3,8 +3,9 @@ import { withTempStore } from "./setup";
 
 /*
  * Envio do pedido da consulta ao Sankhya (docs/INQUIRY_ORDER.md, respostas
- * do dono de 29/11/2026): o pedido pai de uma programação não é um documento
- * do Sankhya; cada entrega é um pedido próprio, que vai quando nasce.
+ * do dono de 01/12/2026): o pedido pai e um pedido filho por entrega vão na
+ * confirmação; o pedido da entrega que nasce depois no portal recebe o
+ * documento que já foi incluído.
  */
 withTempStore();
 const { getStore, ORDER_EXTRA_DEFAULTS } = await import("@/lib/db");
@@ -70,7 +71,7 @@ const rounds = [
 ];
 
 describe("envio do pedido da consulta ao Sankhya", () => {
-  it("pedido sem programação e sem credencial: fica só no portal, com o registro", async () => {
+  it("sem credencial: o pedido fica só no portal, com o registro", async () => {
     const single = await order({});
     expect(await svc.sendOrderToSankhya(admin, single.id)).toEqual({
       status: "off",
@@ -80,30 +81,45 @@ describe("envio do pedido da consulta ao Sankhya", () => {
     ]);
   });
 
-  it("pedido pai não vai: fica marcado, e a entrega dele vai quando nasce", async () => {
+  it("o pedido de uma entrega vai junto com o pai", async () => {
     const parent = await order({ purchaseRounds: rounds });
-    expect(await svc.sendOrderToSankhya(admin, parent.id)).toEqual({
-      status: "rounds",
+    const child = await order({ parentOrderId: parent.id, roundIndex: 1 });
+    expect(await svc.sendOrderToSankhya(admin, child.id)).toEqual({
+      status: "off",
     });
-    expect((await events(parent.id)).map((e) => e.status)).toEqual(["skipped"]);
-    const child = await order({ parentOrderId: parent.id, roundIndex: 1 });
-    await svc.sendRoundOrderToSankhya(null, child);
-    // Sem credencial no teste: o envio da entrega fica registrado como
-    // "só no portal"; com a execução ligada, é a inclusão da nota.
-    expect((await events(child.id)).map((e) => e.status)).toEqual([
-      "simulated",
-    ]);
-  });
-
-  it("entrega de um pai que não veio da conferência: nada é enviado", async () => {
-    const parent = await order({ purchaseRounds: rounds });
-    const child = await order({ parentOrderId: parent.id, roundIndex: 1 });
-    await svc.sendRoundOrderToSankhya(null, child);
+    // O registro é do pai: é ele que tem os dados do pedido.
     expect(await events(child.id)).toEqual([]);
+    expect((await events(parent.id)).length).toBe(1);
   });
 
-  it("com o NUNOTA gravado, nada vai de novo", async () => {
-    const sent = await order({ sankhyaCode: "555" });
+  it("a entrega incluída na confirmação passa o NUNOTA e o track ao pedido filho que nasce", async () => {
+    const parent = await order({
+      sankhyaCode: "1000",
+      purchaseRounds: [
+        { ...rounds[0], sankhyaCode: "1001", sankhyaTrackId: "T77" },
+      ],
+    });
+    const child = await order({ parentOrderId: parent.id, roundIndex: 1 });
+    await svc.sendRoundOrderToSankhya(null, child);
+    expect(await getStore().get("orders", child.id)).toMatchObject({
+      sankhyaCode: "1001",
+      sankhyaTrackId: "T77",
+      erpSyncStatus: "synced",
+    });
+    // Sem o documento da entrega, o filho nasce sem nota (fica o "Enviar de novo").
+    const other = await order({ purchaseRounds: rounds });
+    const orphan = await order({ parentOrderId: other.id, roundIndex: 1 });
+    await svc.sendRoundOrderToSankhya(null, orphan);
+    expect(
+      (await getStore().get("orders", orphan.id))?.sankhyaCode ?? null,
+    ).toBeNull();
+  });
+
+  it("com o pai e todas as entregas no Sankhya, nada vai de novo", async () => {
+    const sent = await order({
+      sankhyaCode: "555",
+      purchaseRounds: [{ ...rounds[0], sankhyaCode: "556" }],
+    });
     expect(await svc.sendOrderToSankhya(admin, sent.id)).toEqual({
       status: "done",
       nunota: "555",

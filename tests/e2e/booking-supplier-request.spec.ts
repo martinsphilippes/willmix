@@ -846,6 +846,25 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(cartonsCell).not.toHaveText(cartonsBefore ?? "");
   await qtyInput.fill(agreedQty);
   await expect(cartonsCell).toHaveText(cartonsBefore ?? "");
+  // Dados do pedido e rascunho (dono, 01/12/2026): o que foi digitado fica
+  // na consulta, e a lista das encerradas abre o rascunho.
+  await page.fill('[data-inquiry-order-term="brokerCode"]', "80");
+  await page.fill('[data-inquiry-order-term="portCode"]', "62");
+  await page.click("[data-inquiry-order-save-draft]");
+  await page.waitForURL(/[?&]draft=saved/);
+  await expect(page.locator("[data-inquiry-order-draft]")).toBeVisible();
+  await page.goto("/app/supplier-requests?tab=closed");
+  const draftButton = page.locator(`[data-request-to-order="${requestId}"]`);
+  await expect(draftButton).toHaveAttribute("data-request-order-draft", "1");
+  await expect(draftButton).toHaveText("Abrir rascunho do pedido");
+  await draftButton.click();
+  await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
+  await expect(
+    page.locator('[data-inquiry-order-term="brokerCode"]'),
+  ).toHaveValue("80");
+  await expect(
+    page.locator('[data-inquiry-order-term="portCode"]'),
+  ).toHaveValue("62");
   // Sem credencial do Sankhya no teste: o pedido nasce só no portal e a
   // página diz isso, com o "Abrir o pedido".
   await page.click("[data-inquiry-order-submit]");

@@ -346,8 +346,12 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   ).toHaveCount(0);
   await page.locator('[data-supplier-request-tab="closed"]').click();
   await page.waitForURL(/[?&]tab=closed/);
-  await page.locator(`[data-request-to-order="${requestId}"]`).click();
-  await page.waitForURL(/[?&]pick=/);
+  // O botão da linha leva à tela do pedido da consulta (dono, 01/12/2026;
+  // docs/INQUIRY_ORDER.md); o quadro "Gerar pedido de compra" segue aqui.
+  await expect(
+    page.locator(`[data-request-to-order="${requestId}"]`),
+  ).toBeVisible();
+  await page.goto(`/app/supplier-requests?tab=closed&pick=${requestId}`);
   // O quadro "Gerar pedido de compra" abre com só esta solicitação marcada;
   // outras do mesmo fornecedor podem ser marcadas para entrar juntas.
   const group = page.locator(

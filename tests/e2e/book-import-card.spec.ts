@@ -18,10 +18,18 @@ const FIELDS = [
   "[data-book-item-type]",
 ];
 
-type Box = { top: number; left: number; right: number; width: number; height: number };
+type Box = {
+  top: number;
+  left: number;
+  right: number;
+  width: number;
+  height: number;
+};
 
 async function boxOf(page: Page, sel: string): Promise<Box> {
-  const b = await page.locator(`[data-booking-import-form] ${sel}`).boundingBox();
+  const b = await page
+    .locator(`[data-booking-import-form] ${sel}`)
+    .boundingBox();
   return {
     top: Math.round(b!.y),
     left: Math.round(b!.x),
@@ -50,7 +58,9 @@ test("Planilha do book: Moeda padrão estreita e os quatro campos numa linha; a 
     form.locator("[data-field-label]", { hasText: /^Moeda padrão$/ }),
   ).toBeVisible();
   await expect(
-    form.locator("[data-field-label]", { hasText: /^Ou link do Google Sheets$/ }),
+    form.locator("[data-field-label]", {
+      hasText: /^Ou link do Google Sheets$/,
+    }),
   ).toBeVisible();
   await expect(form.locator("[data-book-import-currency-hint]")).toHaveText(
     "Moeda padrão: aplicada apenas aos preços sem moeda na coluna ou no cabeçalho.",

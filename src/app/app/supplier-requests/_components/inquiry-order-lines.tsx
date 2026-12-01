@@ -67,7 +67,10 @@ export function InquiryOrderLines({
   intl,
   showPrice,
   max,
+  initialTyped = {},
 }: {
+  /** O que o rascunho guardou (pelo nome do campo). */
+  initialTyped?: Record<string, string>;
   lines: InquiryOrderLine[];
   labels: InquiryOrderLabels;
   intl: string;
@@ -77,7 +80,7 @@ export function InquiryOrderLines({
   const [checked, setChecked] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(lines.map((l) => [l.id, l.checked])),
   );
-  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [typed, setTyped] = useState<Record<string, string>>(initialTyped);
   const num = (n: number | null, max = 4) =>
     n === null ? "—" : n.toLocaleString(intl, { maximumFractionDigits: max });
   const value = (key: string, fallback: number) =>
@@ -119,6 +122,9 @@ export function InquiryOrderLines({
   ].filter((w): w is string => !!w);
   return (
     <div className="space-y-2" data-inquiry-order-lines>
+      {lines.map((l) => (
+        <input key={l.id} type="hidden" name="lineIds" value={l.id} />
+      ))}
       {warnings.map((w) => (
         <p
           key={w}
