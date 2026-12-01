@@ -6,7 +6,7 @@ Decisão do dono (12/11/2026). Ao gravar a escolha do grupo na Seleção de iten
 
 Decisões do dono (12/11/2026):
 
-- **Pai = total; um filho por rodada.** O pedido de compra gerado vira o **pedido pai**: guarda o total, a negociação e a Preparação. Cada rodada nasce como **pedido filho** no dia combinado.
+- **Pai = total; um filho por rodada.** O pedido de compra gerado vira o **pedido pai**: guarda o total, a negociação e a Preparação. Cada rodada nasce como **pedido filho** no dia combinado. **Desde 01/12/2026** (docs/INQUIRY_ORDER.md, seção 9), os filhos nascem todos na confirmação do pedido, em espera, e começam no dia de cada um com a Preparação do pai concluída.
 - **O filho copia as artes e o certificado, mas assina o próprio contrato.**
 - **A data da 1ª rodada é escolhida na Seleção**; as outras são 1ª data + intervalo × (n − 1).
 

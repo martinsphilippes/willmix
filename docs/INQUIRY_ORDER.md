@@ -157,3 +157,11 @@ O primeiro pedido real (#10000003) saiu pelo quadro antigo "Gerar pedido de comp
 - **Pedido → Pedidos (`/app/flow/order/orders`):** a tela abre na aba Pendências (o que espera quem está logado); o pedido novo aparece na aba "Todos no passo".
 
 O pedido de compra direto da Estratégia de compra (docs/PURCHASE_DEMAND.md) segue com o seu painel próprio.
+
+## 9. Filhos na confirmação e a tela de início dos pedidos (dono, 01/12/2026)
+
+- **Os pedidos filhos nascem no portal já na confirmação** (`spawnWaitingRounds`, chamado pela confirmação da tela do pedido), um por entrega, com as peças dela e o documento do Sankhya daquela entrega. Nascem **em espera** (`orders.held`, o mesmo mecanismo do histórico em espera): aparecem nas telas de pedidos e na tela do pedido da consulta ("em espera até a Preparação do pedido pai e o dia da entrega"), sem pendências e sem avisos.
+- **Quando começam:** com a Preparação do pai concluída e o dia da entrega chegado, o filho sai da espera, recebe a Preparação pronta do pai (artes, certificado) e começa no contrato (`releaseRoundOrder`; o gatilho é o de sempre, `spawnDueRounds`). O pai só encerra quando o último filho começa.
+- A Preparação continua uma só, no pai. O "Liberar" do go-live do histórico (Configurações) tira a espera de tudo o que estiver em espera, inclusive destes filhos.
+- **Pedido → Pedidos** (`/app/flow/order/orders`) é a tela de início dos pedidos: para a Wellmix abre em "Todos no passo", com o pedido que acabou de nascer; as Pendências ficam na outra aba (`?tab=pending`).
+- **Pedido #10000003 desfeito** (01/12/2026): o pedido, o item, as 36 pendências, os marcos, o resumo, a solicitação interna e os 267 avisos foram apagados; a consulta nº 3 voltou a ficar sem pedido e o contador voltou a 10000002. O registro de auditoria ficou.

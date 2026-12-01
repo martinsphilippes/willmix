@@ -713,6 +713,10 @@ export async function confirmInquiryOrder(
   const store = getStore();
   const order = await createPurchaseOrder(user, lines);
   await store.update("orders", order.id, { importTerms: merged });
+  // Os pedidos filhos nascem no portal já na confirmação (dono, 01/12/2026),
+  // em espera até a Preparação do pai; o documento de cada um vai agora.
+  const { spawnWaitingRounds } = await import("./purchase-rounds");
+  await spawnWaitingRounds(user, order.id);
   // O rascunho virou pedido.
   const first = view.items[0]?.request;
   if (first?.orderDraft)

@@ -146,6 +146,8 @@ export const pt = {
   "inquiryOrder.list.create": "Criar pedido",
   "inquiryOrder.list.draft": "Abrir rascunho do pedido",
   "inquiryOrder.list.orders": "Ver os pedidos",
+  "inquiryOrder.orders.waiting":
+    "em espera até a Preparação do pedido pai e o dia da entrega",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -290,6 +292,8 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.list.create": "Create order",
   "inquiryOrder.list.draft": "Open the order draft",
   "inquiryOrder.list.orders": "See the orders",
+  "inquiryOrder.orders.waiting":
+    "waiting for the parent order's Preparation and the delivery date",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -429,4 +433,5 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.list.create": "创建订单",
   "inquiryOrder.list.draft": "打开订单草稿",
   "inquiryOrder.list.orders": "查看订单",
+  "inquiryOrder.orders.waiting": "等待父订单的准备完成及该批日期",
 };
