@@ -62,6 +62,17 @@ async function handle(op: string, a: Record<string, unknown>) {
   }
 }
 
+function reloadOnce() {
+  try {
+    const last = Number(sessionStorage.getItem("pm-reload") || 0);
+    if (Date.now() - last < 120_000) return;
+    sessionStorage.setItem("pm-reload", String(Date.now()));
+  } catch {
+    return;
+  }
+  window.location.reload();
+}
+
 export function ProjectFrame({ src, title }: { src: string; title: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const router = useRouter();
@@ -97,7 +108,15 @@ export function ProjectFrame({ src, title }: { src: string; title: string }) {
       const frame = ref.current?.contentWindow;
       if (ev.origin !== window.location.origin || !frame || ev.source !== frame)
         return;
-      const m = ev.data as Partial<Request> & { wmPmTab?: string };
+      const m = ev.data as Partial<Request> & {
+        wmPmTab?: string;
+        wmPmHello?: number;
+      };
+      if (m.wmPmHello) {
+        // A ponte só manda pedidos depois deste "pronto" (shim.ts).
+        frame.postMessage({ wmPmReady: 1 }, window.location.origin);
+        return;
+      }
       if (typeof m.wmPmTab === "string") {
         // Aba trocada dentro da plataforma: o endereço e o menu acompanham.
         if (isPmTab(m.wmPmTab) && m.wmPmTab !== current.current) {
@@ -113,10 +132,12 @@ export function ProjectFrame({ src, title }: { src: string; title: string }) {
       try {
         result = await handle(m.op, m.args ?? {});
       } catch (error) {
-        result = {
-          ok: false,
-          error: error instanceof Error ? error.message : "failed",
-        };
+        const message = error instanceof Error ? error.message : "failed";
+        // Versão nova do portal publicada com a página aberta: as Server
+        // Actions antigas deixam de existir. Recarrega a página uma vez (no
+        // máximo a cada 2 min) em vez de deixar o quadro travado no erro.
+        if (/server action/i.test(message)) reloadOnce();
+        result = { ok: false, error: message };
       }
       frame.postMessage(
         { wmPmReply: 1, id: m.id, ...result },

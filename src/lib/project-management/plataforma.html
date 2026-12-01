@@ -721,7 +721,6 @@ a.vf:hover{text-decoration:underline}
 .pj-prog i{display:block;height:100%;background:var(--ok)}
 .aval-box ~ div .pj-prog,.body > div > .pj-prog{width:100%}
 .pj-cl{display:inline-flex;align-items:center}
-.kcol header b.pj-over{background:var(--accent);color:#fff}
 </style>
 </head>
 <body>
@@ -8798,7 +8797,6 @@ const PJ = (function(){
   // Dono, 01/12/2026: o quadro com poucas visões, para ficar manejável. As
   // outras continuam abrindo por dentro (ficha de uma pessoa, por exemplo).
   const VIEWS = [["kanban","Kanban"],["lista","Lista"],["dono","Visão do dono"]];
-  const WIP = 3; // no máximo 3 histórias em andamento ao mesmo tempo
   const DAY = 86400000;
   let db = null, user = null, assets = null, dl = null, myId = null, canWrite = null, noDb = false, slow = false, writeErr = "";
   let acts = [], pessoas = [], gotActs = false, gotPes = false, started = false, visible = false;
@@ -8839,9 +8837,9 @@ const PJ = (function(){
     const timer = setTimeout(() => { if (!gotActs) { slow = true; render(); } }, 10000);
     db.collection("atividades").onSnapshot(snap => {
       acts = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
-      if (!snap.metadata.fromCache) { gotActs = true; slow = false; clearTimeout(timer); }
+      if (!snap.metadata.fromCache) { gotActs = true; slow = false; clearTimeout(timer); if (writeErr.startsWith("O quadro não carregou")) writeErr = ""; }
       render();
-    }, e => { clearTimeout(timer); gotActs = true; writeErr = "O quadro não carregou (" + e.code + "). Recarregue a página."; render(); });
+    }, e => { clearTimeout(timer); gotActs = true; writeErr = "O quadro não carregou (" + e.code + "). Tentando de novo…"; render(); });
     db.collection("registros").onSnapshot(snap => { regs = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, () => {});
     db.collection("pessoas").onSnapshot(snap => { pessoas = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a,b) => a.nome.localeCompare(b.nome)); gotPes = true; render(); }, () => { gotPes = true; render(); });
     render();
@@ -8858,12 +8856,11 @@ const PJ = (function(){
     } finally { busy.delete(id); render(); }
   }
   function histEntry(texto, tipo){ return { em: new Date().toISOString(), autor: myId || null, tipo, texto }; }
-  // Regras do quadro por histórias (dono, 01/12/2026): no máximo WIP em
-  // andamento, e só vai para validação com o checklist todo marcado.
+  // Regra do quadro por histórias (dono, 01/12/2026): só vai para validação
+  // com o checklist todo marcado. Sem limite de cartões por coluna (dono,
+  // 01/12/2026: "pode colocar quantos quiser em qualquer das raias").
   function bloqueio(a, st){
     if (!a || a.status === st) return "";
-    if (st === "andamento" && acts.filter(x => x.status === "andamento" && x.id !== a.id).length >= WIP)
-      return `Já há ${WIP} histórias em andamento. Termine ou pause uma antes de começar outra.`;
     const falta = (a.etapas || []).filter(x => !x.ok).length;
     if (st === "validacao" && falta) return `Faltam ${falta} item(ns) do checklist para mandar para validação.`;
     return "";
@@ -8914,7 +8911,7 @@ const PJ = (function(){
   function tipoChip(a){ return a.tipo === "tela" ? `<span class="tagx tipo-t">Tela nova</span>` : a.tipo === "validacao-tela" ? `<span class="tagx tipo-v">Validar tela</span>` : ""; }
   function board(L, w){
     return `<div class="kb">${STS.map(([s,n]) => { const c = L.filter(a => a.status === s).sort((a,b) => (a.prazo || "9") > (b.prazo || "9") ? 1 : -1);
-      return `<div class="kcol" role="region" style="--c:${STC(s)}" data-pj-col="${s}" aria-label="${n}"><header>${n}<b${s === "andamento" && c.length > WIP ? ' class="pj-over" title="Acima do limite de ' + WIP + '"' : ""}>${s === "andamento" ? c.length + "/" + WIP : c.length}</b></header><div class="kl">${c.map(a => `
+      return `<div class="kcol" role="region" style="--c:${STC(s)}" data-pj-col="${s}" aria-label="${n}"><header>${n}<b>${c.length}</b></header><div class="kl">${c.map(a => `
         <article class="kcard" style="--fc:${FRC[a.frente] || "var(--line)"}" draggable="${w}" data-pj-open="${esc(a.id)}" tabindex="0">
           <div class="r1"><span class="cod">${esc(a.id)} · ${esc((etapas().find(E => E.key === etapaDe(a)) || {}).nome || "")}</span>${frChip(a.frente)}</div>${tipoChip(a) || a.ajustes ? `<div>${tipoChip(a)}${a.ajustes ? ` <span class="tagx red">${a.ajustes} ajuste(s)</span>` : ""}</div>` : ""}
           <div class="tt">${esc(a.titulo)}</div>
@@ -9261,7 +9258,7 @@ const PJ = (function(){
     const d = el("pjDrawer"); if (!draft) return;
     if (!first && el("pjF-titulo") && !el("pjF-titulo").disabled) readForm();
     if (!isNew) { const a = acts.find(x => x.id === openId); if (a) { draft.historico = a.historico || []; draft.anexos = a.anexos || []; } }
-    const cTxt = el("pjC") ? el("pjC").value : "";
+    const cTxt = el("pjC") ? el("pjC").value : "", chkTxt = el("pjChkNew") ? el("pjChkNew").value : "", ajTxt = el("pjAj") ? el("pjAj").value : "";
     const ro = !writable(), dis = ro ? " disabled" : "";
     const opt = (L, v) => L.map(([k,n]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(n)}</option>`).join("");
     const pes = [["", "—"]].concat(pessoas.map(p => [p.id, p.nome + (p.ativo === false ? " (desligado)" : "")]));
@@ -9272,7 +9269,9 @@ const PJ = (function(){
     if (user && ids.length) { try { names = await user.profiles(ids); } catch (e) {} }
     if (!draft) return;
     const keep = document.activeElement && d.contains(document.activeElement) ? document.activeElement.id : null;
-    if (!first && keep && keep !== "pjC" && keep.startsWith("pjF")) { const h = el("pjHist"); if (h) h.innerHTML = histHtml(H, names); return; }
+    // Bug de 01/12/2026 (o que se digitava sumia): com qualquer campo da gaveta
+    // em uso, o redesenho que vem de fora só atualiza o histórico.
+    if (!first && keep) { const h = el("pjHist"); if (h) h.innerHTML = histHtml(H, names); return; }
     d.style.setProperty("--c", STC(draft.status));
     d.innerHTML = `<header><div><div class="lbl">${esc(draft.id)}${isNew ? " · nova" : ""}</div><h3>${esc(draft.titulo || "Nova atividade")}</h3></div><button class="x" type="button" data-pj-close aria-label="Fechar">×</button></header>
       <div class="body">
@@ -9310,6 +9309,8 @@ const PJ = (function(){
         `<span style="display:flex;gap:8px"><button class="btn primary" type="button" data-pj-save>Salvar</button><button class="btn" type="button" data-pj-close>Cancelar</button></span>${isNew ? "" : confirmDel ? `<span style="display:flex;gap:6px;align-items:center"><span class="muted" style="font-size:13px">Excluir de vez?</span><button class="btn danger" type="button" data-pj-del2>Excluir</button><button class="btn" type="button" data-pj-del0>Não</button></span>` : `<button class="btn danger" type="button" data-pj-del>Excluir</button>`}`}</div>`;
     d.classList.add("show"); d.setAttribute("aria-hidden", "false"); el("pjScrim").classList.add("show");
     if (el("pjC") && cTxt) el("pjC").value = cTxt;
+    if (el("pjChkNew") && chkTxt && !first) el("pjChkNew").value = chkTxt;
+    if (el("pjAj") && ajTxt) el("pjAj").value = ajTxt;
     if (first) { const t = el("pjF-titulo"); if (t && isNew) t.focus(); }
   }
   function histHtml(H, names){

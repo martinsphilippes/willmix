@@ -10,17 +10,34 @@
  */
 export const PM_SHIM = String.raw`(function () {
   if (window.parent === window) return;
-  var seq = 0, waiting = {}, subs = {}, me = null;
+  var seq = 0, waiting = {}, subs = {}, me = null, ready = false, queue = [];
+  // Bug de 01/12/2026 ("carregando o quadro" sem fim): o pedido saía antes de
+  // a página do portal estar ouvindo e se perdia. Agora a ponte espera o
+  // "pronto" da página (pergunta a cada 0,5 s), reenvia o pedido sem resposta
+  // a cada 8 s (todos são idempotentes, menos o anexo) e desiste em 30 s.
+  function post(w) { window.parent.postMessage({ wmPm: 1, id: w.id, op: w.op, args: w.args }, location.origin); }
+  function hello() { if (!ready) { window.parent.postMessage({ wmPmHello: 1 }, location.origin); setTimeout(hello, 500); } }
+  hello();
   function call(op, args) {
     return new Promise(function (resolve, reject) {
-      var id = ++seq;
-      waiting[id] = { resolve: resolve, reject: reject };
-      window.parent.postMessage({ wmPm: 1, id: id, op: op, args: args || {} }, location.origin);
+      var w = { id: ++seq, op: op, args: args || {}, resolve: resolve, reject: reject, tries: 0 };
+      waiting[w.id] = w;
+      w.stop = setTimeout(function () {
+        if (!waiting[w.id]) return;
+        delete waiting[w.id]; clearInterval(w.again);
+        var e = new Error("timeout"); e.code = "timeout"; reject(e);
+      }, 30000);
+      if (op !== "upload") w.again = setInterval(function () { if (ready && waiting[w.id]) post(w); }, 8000);
+      if (ready) post(w); else queue.push(w);
     });
   }
   window.addEventListener("message", function (ev) {
     if (ev.origin !== location.origin || ev.source !== window.parent) return;
     var m = ev.data || {};
+    if (m.wmPmReady) {
+      if (!ready) { ready = true; var q = queue; queue = []; q.forEach(function (w) { if (waiting[w.id]) post(w); }); }
+      return;
+    }
     if (m.wmPmGo) {
       if (location.hash.slice(1) !== m.wmPmGo) location.hash = m.wmPmGo;
       return;
@@ -28,7 +45,7 @@ export const PM_SHIM = String.raw`(function () {
     if (!m.wmPmReply) return;
     var w = waiting[m.id];
     if (!w) return;
-    delete waiting[m.id];
+    delete waiting[m.id]; clearTimeout(w.stop); clearInterval(w.again);
     if (m.ok) w.resolve(m.value);
     else { var e = new Error(m.error || "failed"); e.code = m.error || "failed"; w.reject(e); }
   });
@@ -52,11 +69,15 @@ export const PM_SHIM = String.raw`(function () {
     var list = subs[c] || [];
     if (!list.length) return Promise.resolve();
     return call("list", { collection: c }).then(function (rows) {
+      // Ordem fixa: o banco devolve as linhas em qualquer ordem, e a lista
+      // "mudava" a cada releitura (redesenho que apagava o que se digitava).
+      rows = rows.slice().sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
       var key = JSON.stringify(rows);
       if (!force && last[c] === key) return;
       last[c] = key;
       (subs[c] || []).forEach(function (s) { try { s.next(snap(rows)); } catch (e) { console.error(e); } });
     }, function (e) {
+      delete last[c]; // a próxima leitura boa entrega de novo e tira o aviso
       (subs[c] || []).forEach(function (s) { if (s.err) try { s.err(e); } catch (x) {} });
     });
   }
