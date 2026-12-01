@@ -11,6 +11,7 @@ import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { errorTextFor } from "@/i18n/error-text";
 import { defaultPicked } from "@/lib/inquiry-order";
+import { missingTerms } from "@/lib/inquiry-order-terms";
 import {
   canOrderInquiry,
   inquiryOrderView,
@@ -20,8 +21,11 @@ import {
   Alert,
   Badge,
   Card,
+  Field,
+  Input,
   LinkButton,
   PageHeader,
+  Select,
   Table,
   Td,
   Th,
@@ -32,6 +36,7 @@ import { SubmitButton } from "@/components/submit-button";
 import {
   confirmInquiryOrderAction,
   resendInquiryOrderAction,
+  saveInquiryOrderDraftAction,
 } from "../../../actions/inquiry-order";
 import {
   InquiryOrderLines,
@@ -99,12 +104,25 @@ export default async function InquiryOrderPage({
         .join(" · ");
 
   const ready = view.items.filter((i) => i.state === "ready");
+  const draft = view.draft;
+  // Com rascunho, vale o que ele marcou e digitou.
   const picked = new Set(
-    defaultPicked(
-      ready.map((i) => ({ id: i.request.id, scheduleKey: i.scheduleKey })),
-      PURCHASE_ORDER_MAX_ITEMS,
-    ),
+    draft
+      ? draft.picked
+      : defaultPicked(
+          ready.map((i) => ({ id: i.request.id, scheduleKey: i.scheduleKey })),
+          PURCHASE_ORDER_MAX_ITEMS,
+        ),
   );
+  const initialTyped: Record<string, string> = {};
+  for (const [id, qty] of Object.entries(draft?.quantities ?? {}))
+    initialTyped[`qty_${id}`] = qty;
+  for (const [id, list] of Object.entries(draft?.rounds ?? {}))
+    list.forEach((qty, i) => {
+      if (qty) initialTyped[`round_${id}_${i + 1}`] = qty;
+    });
+  const terms = view.terms;
+  const termsMissing = sankhya.on ? missingTerms(terms) : [];
   const lines: InquiryOrderLine[] = ready.map((i) => {
     const r = i.request;
     const units = Math.max(1, r.variant?.units ?? 1);
@@ -168,6 +186,9 @@ export default async function InquiryOrderPage({
         }
       />
       <div className="space-y-3">
+        {one("draft") === "saved" ? (
+          <Alert tone="success">{t("inquiryOrder.form.draftNotice")}</Alert>
+        ) : null}
         {error ? (
           <Alert tone="danger">
             {errorTextFor(t, error, [
@@ -190,9 +211,7 @@ export default async function InquiryOrderPage({
                   })
                 : sendStatus === "error"
                   ? t("inquiryOrder.notice.sankhyaError")
-                  : sendStatus === "rounds"
-                    ? t("inquiryOrder.notice.sankhyaRounds")
-                    : t("inquiryOrder.notice.sankhyaOff")}{" "}
+                  : t("inquiryOrder.notice.sankhyaOff")}{" "}
               <Link
                 href={`/app/orders/${shown.order.id}`}
                 className={linkClass}
@@ -320,15 +339,7 @@ export default async function InquiryOrderPage({
                     </Td>
                     <Td className="tabular-nums">{items}</Td>
                     <Td data-inquiry-order-sankhya={order.id}>
-                      {order.purchaseRounds?.length ? (
-                        <Badge tone="info">
-                          {t("inquiryOrder.orders.byRound", {
-                            done: order.purchaseRounds.filter((r) => r.orderId)
-                              .length,
-                            total: order.purchaseRounds.length,
-                          })}
-                        </Badge>
-                      ) : order.sankhyaCode ? (
+                      {order.sankhyaCode ? (
                         <Badge tone="success">
                           {t("inquiryOrder.orders.synced", {
                             nunota: order.sankhyaCode,
@@ -346,6 +357,20 @@ export default async function InquiryOrderPage({
                           {t("inquiryOrder.orders.pending")}
                         </Badge>
                       )}
+                      {/* Um pedido filho por entrega, todos na confirmação. */}
+                      {(order.purchaseRounds ?? []).map((round) => (
+                        <span
+                          key={round.index}
+                          className="mt-1 block whitespace-nowrap text-xs text-zinc-600"
+                          data-inquiry-order-round-doc={`${order.id}:${round.index}`}
+                        >
+                          {t("inquiryOrder.lines.delivery", { n: round.index })}
+                          {": "}
+                          {round.sankhyaCode
+                            ? `${round.sankhyaCode}${round.sankhyaTrackId ? ` · ${t("inquiryOrder.orders.track", { track: round.sankhyaTrackId })}` : ""}`
+                            : t("inquiryOrder.orders.roundPending")}
+                        </span>
+                      ))}
                     </Td>
                     <Td>
                       <span className="block max-w-xl whitespace-normal text-xs text-zinc-600">
@@ -353,8 +378,11 @@ export default async function InquiryOrderPage({
                       </span>
                     </Td>
                     <Td>
-                      {!order.sankhyaCode &&
-                      !order.purchaseRounds?.length &&
+                      {!parent &&
+                      (!order.sankhyaCode ||
+                        (order.purchaseRounds ?? []).some(
+                          (r) => !r.sankhyaCode,
+                        )) &&
                       order.status !== "CANCELLED" ? (
                         <form action={resendInquiryOrderAction}>
                           <input type="hidden" name="id" value={anchor.id} />
@@ -387,69 +415,260 @@ export default async function InquiryOrderPage({
         ) : null}
 
         {lines.length ? (
-          <Card title={t("inquiryOrder.lines.title")}>
-            <p className="mb-3 text-sm text-zinc-600">
-              {t("inquiryOrder.lines.hint")}
-            </p>
-            <form action={confirmInquiryOrderAction} className="space-y-3">
-              <input type="hidden" name="id" value={anchor.id} />
-              <InquiryOrderLines
-                lines={lines}
-                intl={intl}
-                showPrice={showPrice}
-                max={PURCHASE_ORDER_MAX_ITEMS}
-                labels={{
-                  include: t("purchaseOrder.col.include"),
-                  number: t("inquiryOrder.col.number"),
-                  product: t("purchaseOrder.col.product"),
-                  price: t("purchaseOrder.col.price"),
-                  moq: t("purchaseOrder.col.moq"),
-                  leadTime: t("purchaseOrder.col.leadTime"),
-                  incoterm: t("inquiryOrder.col.incoterm"),
-                  perCarton: t("inquiryOrder.col.perCarton"),
-                  quantity: t("purchaseOrder.col.quantity"),
-                  cartons: t("inquiryOrder.col.cartons"),
-                  cbm: t("inquiryOrder.col.cbm"),
-                  total: t("inquiryOrder.col.total"),
-                  totals: t("inquiryOrder.lines.totals"),
-                  picked: t("inquiryOrder.lines.picked", { n: "{n}" }),
-                  delivery: t("inquiryOrder.lines.delivery", { n: "{n}" }),
-                  roundsLocked: t("inquiryOrder.lines.roundsLocked"),
-                  belowMoq: t("inquiryOrder.lines.belowMoq"),
-                  mixedSchedule: t(
-                    "purchaseOrder.error.purchase_order_schedule_mixed",
-                  ),
-                  tooMany: t("purchaseOrder.error.purchase_order_too_many"),
-                }}
+          <form action={confirmInquiryOrderAction} className="space-y-3">
+            <input type="hidden" name="id" value={anchor.id} />
+            <Card title={t("inquiryOrder.form.title")}>
+              <p className="mb-3 text-sm text-zinc-600">
+                {t(
+                  view.termsFromLast
+                    ? "inquiryOrder.form.hintLast"
+                    : "inquiryOrder.form.hint",
+                )}
+              </p>
+              {draft ? (
+                <p
+                  className="mb-3 text-xs text-zinc-500"
+                  data-inquiry-order-draft
+                >
+                  {t("inquiryOrder.form.draftSaved", {
+                    at: formatDate(draft.savedAt, intl),
+                  })}
+                </p>
+              ) : null}
+              <div
+                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                data-inquiry-order-form
+              >
+                {(
+                  [
+                    ["buyerCode", terms.buyerCode, "numeric"],
+                    ["paymentCode", terms.paymentCode, "numeric"],
+                    ["brokerCode", terms.brokerCode, "numeric"],
+                    ["portCode", terms.portCode, "numeric"],
+                  ] as const
+                ).map(([key, value, mode]) => (
+                  <Field
+                    key={key}
+                    label={`${t(`inquiryOrder.form.${key}` as DictionaryKey)}${sankhya.on ? " *" : ""}`}
+                    hint={t(`inquiryOrder.form.${key}Hint` as DictionaryKey)}
+                  >
+                    <Input
+                      name={`t_${key}`}
+                      inputMode={mode}
+                      defaultValue={value}
+                      maxLength={10}
+                      aria-invalid={termsMissing.includes(key) || undefined}
+                      data-inquiry-order-term={key}
+                    />
+                  </Field>
+                ))}
+                <Field
+                  label={`${t("inquiryOrder.form.incoterm")}${sankhya.on ? " *" : ""}`}
+                >
+                  <Select name="t_incoterm" defaultValue={terms.incoterm}>
+                    <option value="">—</option>
+                    {[
+                      ...new Set(
+                        ["FOB", "EXW", "CIF", terms.incoterm].filter(Boolean),
+                      ),
+                    ].map((v) => (
+                      <option key={v} value={v}>
+                        {v}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field
+                  label={t("inquiryOrder.form.currency")}
+                  hint={t("inquiryOrder.form.currencyHint")}
+                >
+                  <Select name="t_currency" defaultValue={terms.currency}>
+                    {[
+                      ...new Set([terms.currency, "USD", "RMB", "EUR", "BRL"]),
+                    ].map((v) => (
+                      <option key={v} value={v}>
+                        {v}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field
+                  label={`${t("inquiryOrder.form.fxRate")}${sankhya.on ? " *" : ""}`}
+                  hint={t("inquiryOrder.form.fxRateHint")}
+                >
+                  <Input
+                    name="t_fxRate"
+                    inputMode="decimal"
+                    defaultValue={terms.fxRate}
+                    maxLength={12}
+                    data-inquiry-order-term="fxRate"
+                  />
+                </Field>
+                <Field
+                  label={`${t("inquiryOrder.form.originRate", { currency: terms.originCurrency })}${sankhya.on ? " *" : ""}`}
+                  hint={t("inquiryOrder.form.originRateHint")}
+                >
+                  <input
+                    type="hidden"
+                    name="t_originCurrency"
+                    value={terms.originCurrency}
+                  />
+                  <Input
+                    name="t_originRate"
+                    inputMode="decimal"
+                    defaultValue={terms.originRate}
+                    maxLength={12}
+                    data-inquiry-order-term="originRate"
+                  />
+                </Field>
+                <Field label={t("inquiryOrder.form.replenishment")}>
+                  <Select
+                    name="t_replenishment"
+                    defaultValue={terms.replenishment ? "yes" : "no"}
+                  >
+                    <option value="no">{t("common.no")}</option>
+                    <option value="yes">{t("common.yes")}</option>
+                  </Select>
+                </Field>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <Field label={t("inquiryOrder.form.note")}>
+                    <Input
+                      name="t_note"
+                      defaultValue={terms.note}
+                      maxLength={400}
+                    />
+                  </Field>
+                </div>
+              </div>
+              <h3 className="mb-2 mt-4 text-sm font-semibold text-zinc-800">
+                {t("inquiryOrder.form.deliveries")}
+              </h3>
+              <p className="mb-2 text-xs text-zinc-500">
+                {t(
+                  terms.deliveries.length > 1
+                    ? "inquiryOrder.form.deliveriesHintMany"
+                    : "inquiryOrder.form.deliveriesHintOne",
+                )}
+              </p>
+              <input
+                type="hidden"
+                name="t_deliveries"
+                value={terms.deliveries.length}
               />
-              {summary.canOrder ? (
+              <Table tools={false}>
+                <thead>
+                  <tr>
+                    <Th>{t("inquiryOrder.form.delivery")}</Th>
+                    <Th>{t("inquiryOrder.form.etd")}</Th>
+                    <Th>{t("inquiryOrder.form.eta")}</Th>
+                    <Th>{t("inquiryOrder.form.wellmixAt")}</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {terms.deliveries.map((d, i) => (
+                    <tr key={i} data-inquiry-order-delivery={i + 1}>
+                      <Td className="whitespace-nowrap">
+                        {terms.deliveries.length > 1
+                          ? t("inquiryOrder.lines.delivery", { n: i + 1 })
+                          : t("inquiryOrder.form.single")}
+                      </Td>
+                      {(
+                        [
+                          ["etd", d.etd],
+                          ["eta", d.eta],
+                          ["wellmix", d.wellmixAt],
+                        ] as const
+                      ).map(([key, value]) => (
+                        <Td key={key}>
+                          <Input
+                            type="date"
+                            name={`d_${key}_${i + 1}`}
+                            defaultValue={value}
+                            className="w-40"
+                            aria-label={`${t(`inquiryOrder.form.${key === "wellmix" ? "wellmixAt" : key}` as DictionaryKey)} ${i + 1}`}
+                          />
+                        </Td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </Card>
+            <Card title={t("inquiryOrder.lines.title")}>
+              <p className="mb-3 text-sm text-zinc-600">
+                {t("inquiryOrder.lines.hint")}
+              </p>
+              <div className="space-y-3">
+                <InquiryOrderLines
+                  lines={lines}
+                  intl={intl}
+                  showPrice={showPrice}
+                  initialTyped={initialTyped}
+                  max={PURCHASE_ORDER_MAX_ITEMS}
+                  labels={{
+                    include: t("purchaseOrder.col.include"),
+                    number: t("inquiryOrder.col.number"),
+                    product: t("purchaseOrder.col.product"),
+                    price: t("purchaseOrder.col.price"),
+                    moq: t("purchaseOrder.col.moq"),
+                    leadTime: t("purchaseOrder.col.leadTime"),
+                    incoterm: t("inquiryOrder.col.incoterm"),
+                    perCarton: t("inquiryOrder.col.perCarton"),
+                    quantity: t("purchaseOrder.col.quantity"),
+                    cartons: t("inquiryOrder.col.cartons"),
+                    cbm: t("inquiryOrder.col.cbm"),
+                    total: t("inquiryOrder.col.total"),
+                    totals: t("inquiryOrder.lines.totals"),
+                    picked: t("inquiryOrder.lines.picked", { n: "{n}" }),
+                    delivery: t("inquiryOrder.lines.delivery", { n: "{n}" }),
+                    roundsLocked: t("inquiryOrder.lines.roundsLocked"),
+                    belowMoq: t("inquiryOrder.lines.belowMoq"),
+                    mixedSchedule: t(
+                      "purchaseOrder.error.purchase_order_schedule_mixed",
+                    ),
+                    tooMany: t("purchaseOrder.error.purchase_order_too_many"),
+                  }}
+                />
                 <div className="flex flex-wrap items-center gap-3">
                   <SubmitButton
+                    variant="secondary"
+                    formAction={saveInquiryOrderDraftAction}
                     pendingText={t("inquiryOrder.pending")}
-                    disabled={!customer}
-                    data-inquiry-order-submit
+                    data-inquiry-order-save-draft
                   >
-                    {t(
-                      sankhya.on
-                        ? "inquiryOrder.submit"
-                        : "inquiryOrder.submitPortal",
-                    )}
+                    {t("inquiryOrder.form.saveDraft")}
                   </SubmitButton>
-                  <span className="text-xs text-zinc-500">
-                    {t(
-                      sankhya.on
-                        ? "inquiryOrder.submitHint"
-                        : "inquiryOrder.submitHintOff",
-                    )}
-                  </span>
+                  {summary.canOrder ? (
+                    <>
+                      <SubmitButton
+                        pendingText={t("inquiryOrder.pending")}
+                        disabled={!customer}
+                        data-inquiry-order-submit
+                      >
+                        {t(
+                          sankhya.on
+                            ? "inquiryOrder.submit"
+                            : "inquiryOrder.submitPortal",
+                        )}
+                      </SubmitButton>
+                      <span className="text-xs text-zinc-500">
+                        {t(
+                          sankhya.on
+                            ? "inquiryOrder.submitHint"
+                            : "inquiryOrder.submitHintOff",
+                        )}
+                      </span>
+                    </>
+                  ) : null}
                 </div>
-              ) : (
-                <Alert tone="warning">
-                  {t("inquiryOrder.blocked.pending")}
-                </Alert>
-              )}
-            </form>
-          </Card>
+                {summary.canOrder ? null : (
+                  <Alert tone="warning">
+                    {t("inquiryOrder.blocked.pending")}
+                  </Alert>
+                )}
+              </div>
+            </Card>
+          </form>
         ) : !view.orders.length ? (
           <Alert tone="info">{t("inquiryOrder.lines.none")}</Alert>
         ) : null}

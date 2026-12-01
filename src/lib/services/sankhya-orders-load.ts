@@ -557,7 +557,7 @@ async function loadOrdersChunk(
   // Pedido que o portal incluiu no Sankhya (docs/INQUIRY_ORDER.md): o
   // TRACK_ID é o código do pedido e já está no pedido do portal; a carga não
   // cria outro com o mesmo track.
-  const portalTracks = new Set(
+  const portalTracks = new Set<string | null | undefined>(
     (
       await store
         .list("orders", { filter: { sankhyaTrackId: keys } as never })
@@ -566,6 +566,13 @@ async function loadOrdersChunk(
       .filter((o) => !o.id.startsWith("snk-"))
       .map((o) => o.sankhyaTrackId),
   );
+  // As entregas incluídas na confirmação, antes de o pedido filho nascer no
+  // portal: o track delas fica na programação do pedido pai.
+  for (const parent of await store
+    .list("orders", { filter: { flow: "supplier_request" } })
+    .catch(() => []))
+    for (const round of parent.purchaseRounds ?? [])
+      if (round.sankhyaTrackId) portalTracks.add(round.sankhyaTrackId);
   const supplierByCode = sankhyaSuppliersByCode(suppliers);
   const productByCode = new Map(products.map((p) => [p.sankhyaCode, p]));
   const companies = new Map<string, Party>();

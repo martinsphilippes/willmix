@@ -122,9 +122,9 @@ test("solicitação: Conversar com a empresa abre o chat na caixa flutuante", as
   await page.goto(requestPath);
   await page.locator("[data-chat-floating-open]").click();
   const theirs = page.locator("[data-chat-floating]");
-  await expect(
-    theirs.locator('[data-chat-identity-block="me"]'),
-  ).toContainText("joao@lojista.com");
+  await expect(theirs.locator('[data-chat-identity-block="me"]')).toContainText(
+    "joao@lojista.com",
+  );
   await expect(
     theirs.locator('[data-chat-identity-block="recipient"]'),
   ).toContainText("admin@wellmix.com");
