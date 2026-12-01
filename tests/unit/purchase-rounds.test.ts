@@ -447,6 +447,62 @@ describe("programação de compra de ponta a ponta", () => {
     );
   });
 
+  it("filhos na confirmação: nascem em espera e começam com a Preparação do pai pronta", async () => {
+    // Dono, 01/12/2026 (docs/INQUIRY_ORDER.md, seção 9).
+    const store = getStore();
+    const today = todayIso();
+    const { requests } = await approvedWith(
+      ["RW-1"],
+      [
+        buildSchedule({
+          intervalDays: 30,
+          firstDate: today,
+          quantities: [1000, 500],
+        }),
+      ],
+    );
+    const parent = await po.createPurchaseOrder(admin, [
+      { requestId: requests[0].id, quantity: null },
+    ]);
+    const born = await rounds.spawnWaitingRounds(admin, parent.id);
+    expect(born.map((o) => o.roundIndex)).toEqual([1, 2]);
+    expect(born.every((o) => o.held === true)).toBe(true);
+    // De novo não duplica.
+    expect(await rounds.spawnWaitingRounds(admin, parent.id)).toEqual([]);
+    const after = (await store.get("orders", parent.id))!;
+    expect(after.purchaseRounds!.every((r) => r.orderId)).toBe(true);
+    expect(after.status).not.toBe("CLOSED");
+    // Em espera: os itens dos filhos não viram pendência.
+    const waitingReqs = await store.list("requirements", {
+      filter: { orderId: born[0].id },
+    });
+    expect(waitingReqs.length).toBeGreaterThan(0);
+    expect(waitingReqs.every((r) => r.held === true)).toBe(true);
+    // Sem a Preparação do pai, ninguém começa.
+    expect(await rounds.spawnDueRounds(null)).toEqual([]);
+
+    await finishLanes(parent.id);
+    // A 1ª entrega é de hoje: sai da espera com a Preparação copiada.
+    const first = (await store.get("orders", born[0].id))!;
+    expect(first.held ?? null).toBeNull();
+    expect(first.status).toBe("PACKAGING");
+    expect(
+      (
+        await store.list("requirements", {
+          filter: { orderId: first.id, held: true },
+        })
+      ).length,
+    ).toBe(0);
+    // A 2ª espera o dia dela; o pai segue aberto.
+    expect((await store.get("orders", born[1].id))!.held).toBe(true);
+    expect((await store.get("orders", parent.id))!.status).not.toBe("CLOSED");
+    const later = new Date(`${addDaysIso(today, 31)}T15:00:00Z`);
+    const started = await rounds.spawnDueRounds(null, { now: later });
+    expect(started.map((o) => o.roundIndex)).toEqual([2]);
+    expect((await store.get("orders", born[1].id))!.held ?? null).toBeNull();
+    expect((await store.get("orders", parent.id))!.status).toBe("CLOSED");
+  });
+
   it("sem o teto de 12 datas: 13 programações viram o pai e 13 filhos, um por data", async () => {
     // Dono, 14/11/2026: o teto de 6 (solicitação) e o de 12 (Seleção) saíram.
     const store = getStore();

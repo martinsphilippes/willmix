@@ -334,6 +334,9 @@ export default async function InquiryOrderPage({
                             n: order.roundIndex ?? "—",
                             parent: parent.number,
                           })}
+                          {order.held
+                            ? ` · ${t("inquiryOrder.orders.waiting")}`
+                            : ""}
                         </span>
                       ) : null}
                     </Td>
