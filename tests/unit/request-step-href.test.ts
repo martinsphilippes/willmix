@@ -45,7 +45,7 @@ describe("o lugar de agir em cada passo da encomenda", () => {
       "/app/supplier-requests/s1",
     );
     expect(href({ key: "purchase_order", supplierRequestId: "s1" })).toBe(
-      "/app/supplier-requests?tab=closed&pick=s1#pedido-de-compra",
+      "/app/supplier-requests/s1/order",
     );
     expect(href({ key: "order", who: "supplier" })).toBe("/app/orders/o1");
   });

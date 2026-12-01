@@ -24,11 +24,6 @@ import { StatusLink } from "@/components/status-link";
 import { SUPPLIER_REQUEST_STATUSES } from "@/lib/db/schema";
 import { fallbackError } from "@/i18n/error-text";
 import {
-  listPurchaseCandidates,
-  purchaseOrderCustomer,
-} from "@/lib/services/purchase-order";
-import { PurchaseOrderCard } from "./_components/purchase-order";
-import {
   requestContainersPerRound,
   requestRounds,
 } from "./_components/request-load";
@@ -218,8 +213,6 @@ export default async function SupplierRequestsPage({
   const closedQuotes = quotes.filter((q) => q.status === "cancelled");
   const tabQuotes = closedTab ? closedQuotes : openQuotes;
   // "Gerar pedido" de uma linha: os produtos dela vêm marcados no quadro.
-  const pickParam = typeof query.pick === "string" ? query.pick : "";
-  const pick = pickParam ? new Set(pickParam.split(",").filter(Boolean)) : null;
   const error = typeof query.error === "string" ? query.error : "";
   const errorKey = [
     `purchaseOrder.error.${error}`,
@@ -275,11 +268,6 @@ export default async function SupplierRequestsPage({
     new Set(tabInvites.map((i) => i.bookingItemId)).size;
   // Pedido de compra (docs/PURCHASE_ORDER.md), só na aba Encerradas: os
   // produtos aprovados de cada fornecedor que ainda não estão em pedido.
-  const purchase =
-    closedTab && showPurchase ? await listPurchaseCandidates(user) : null;
-  const purchaseCustomer = purchase?.length
-    ? await purchaseOrderCustomer()
-    : null;
 
   /* Tabela padrão de pedidos (dono, 22 e 23/11/2026; docs/ORDER_TABLES.md),
      só para a Wellmix: as colunas padrão primeiro, na ordem, e as próprias
@@ -394,17 +382,9 @@ export default async function SupplierRequestsPage({
           );
         })}
       </nav>
-      {purchase?.length ? (
-        <div className="mb-4" id="pedido-de-compra">
-          <PurchaseOrderCard
-            groups={purchase}
-            customer={purchaseCustomer}
-            showPrice={seesPrice}
-            pick={pick}
-            t={t}
-          />
-        </div>
-      ) : null}
+      {/* O quadro "Gerar pedido de compra" saiu daqui (dono, 01/12/2026;
+          docs/INQUIRY_ORDER.md, seção 8): o pedido só nasce pela tela de
+          criação do pedido, aberta pelo botão da linha. */}
       {invitesTab ? (
         <div data-quotation-invites>
           <InvitesTable user={user} t={t} />

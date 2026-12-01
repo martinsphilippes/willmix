@@ -26,7 +26,7 @@ export const pt = {
   "purchaseOrder.detail.inOrder":
     "Este produto está no pedido de compra. Abrir o pedido.",
   "purchaseOrder.detail.generate":
-    "Produto cadastrado: gere o pedido de compra em Solicitações ao fornecedor.",
+    "Produto cadastrado: abra a tela do pedido da consulta para criar o pedido de compra.",
 
   "purchaseOrder.error.purchase_order_choose_items":
     "Marque ao menos um produto para o pedido.",
@@ -106,7 +106,7 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseOrder.detail.inOrder":
     "This product is in a purchase order. Open the order.",
   "purchaseOrder.detail.generate":
-    "Product registered: create the purchase order in Supplier requests.",
+    "Product registered: open the inquiry's order screen to create the purchase order.",
 
   "purchaseOrder.error.purchase_order_choose_items":
     "Tick at least one product for the order.",
@@ -186,7 +186,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseOrder.col.quantity": "数量（件）",
   "purchaseOrder.list.order": "查看采购订单",
   "purchaseOrder.detail.inOrder": "该产品已在采购订单中。打开订单。",
-  "purchaseOrder.detail.generate": "产品已建档：请在供应商询单中生成采购订单。",
+  "purchaseOrder.detail.generate":
+    "产品已建档：请打开咨询单的订单页面创建采购订单。",
 
   "purchaseOrder.error.purchase_order_choose_items": "请至少勾选一个产品。",
   "purchaseOrder.error.purchase_order_too_many": "每张订单最多 30 个产品。",

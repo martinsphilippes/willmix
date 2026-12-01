@@ -59,10 +59,10 @@ export function requestStepHref(
       return can.quotes && step.quoteId
         ? `/app/purchase-quotes/${enc(step.quoteId)}`
         : null;
-    // Gerar o pedido de compra: o quadro com a solicitação aprovada marcada.
+    // Gerar o pedido de compra: a tela de criação do pedido da consulta.
     case "purchase_order":
       return can.quotes && step.supplierRequestId
-        ? `/app/supplier-requests?tab=closed&pick=${enc(step.supplierRequestId)}#pedido-de-compra`
+        ? `/app/supplier-requests/${enc(step.supplierRequestId)}/order`
         : null;
     // Pedido gerado: o pedido, com a etapa atual e os itens dela.
     case "order":
