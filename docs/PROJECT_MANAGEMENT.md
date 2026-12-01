@@ -55,6 +55,15 @@ comenta e anexa) com o login dele.
     e desiste em 30 s; o erro de leitura some na próxima leitura boa;
   - versão nova do portal publicada com a página aberta (Server Action que não
     existe mais): a página recarrega sozinha, no máximo a cada 2 min.
+- Recarga a cada 20 s que subia a tela (bug de 01/12/2026, achado no portal
+  em modo memória com um registro de cada redesenho): a ponte relia as três
+  coleções com `forEach(refresh)`, e o forEach passava a posição da coleção
+  como `force`; "registros" e "pessoas" eram entregues sempre e redesenhavam o
+  quadro e a gaveta. Agora a releitura só redesenha quando algo mudou, e a
+  gaveta guarda a rolagem quando redesenha.
+- Checklist: incluir, tirar, marcar e renomear item (o nome é editável na
+  própria linha) gravam na hora, cada um com a sua linha no histórico; o
+  Salvar também registra o que mudou no checklist.
 - Autor do histórico: o login do portal (o nome vem de `users`).
 - Anexos: guardados no armazenamento do portal; abrem por
   `/app/project-management/file?k=<chave>`, só para os mesmos logins e só

@@ -647,7 +647,11 @@ tr.click:hover td{background:var(--surface-2)}
 .chk{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .chk li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
 .chk label{display:flex;gap:8px;align-items:center;cursor:pointer}
-.chk input:checked + span{text-decoration:line-through;color:var(--muted)}
+.chk li > input[type=checkbox]{flex:none}
+.chk .chk-t{flex:1;min-width:0;font:inherit;font-size:13.5px;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px}
+.chk input.chk-t:hover{border-color:var(--line)}
+.chk input.chk-t:focus{border-color:var(--accent);background:var(--bg);outline:none}
+.chk li.ok .chk-t{text-decoration:line-through;color:var(--muted)}
 .chkadd{display:flex;gap:6px;margin-top:6px}
 .chkadd input{flex:1;min-width:0;font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;padding:6px 8px}
 /* visão do dono: semáforo por etapa, rosca por status e previsto × realizado */
@@ -8855,6 +8859,18 @@ const PJ = (function(){
       return false;
     } finally { busy.delete(id); render(); }
   }
+  // Checklist (dono, 01/12/2026: "adicionei uma atividade no checklist e não
+  // foi para o histórico"): incluir, tirar, marcar e renomear um item gravam
+  // na hora, cada um com a sua linha no histórico.
+  function saveChk(texto){
+    const a = !isNew && draft && acts.find(x => x.id === draft.id); if (!a || !writable()) return;
+    const et = (draft.etapas || []).map(x => Object.assign({}, x));
+    write(a.id, () => db.collection("atividades").doc(a.id).update({ etapas: et, atualizadoEm: new Date().toISOString(), historico: (a.historico || []).concat(histEntry(texto, "registro")) }));
+  }
+  function chkDiff(antes, depois){
+    const A = (antes || []).map(x => x.t), D = (depois || []).map(x => x.t);
+    return [...D.filter(t => !A.includes(t)).map(t => "Item novo: " + t), ...A.filter(t => !D.includes(t)).map(t => "Item retirado: " + t)];
+  }
   function histEntry(texto, tipo){ return { em: new Date().toISOString(), autor: myId || null, tipo, texto }; }
   // Regra do quadro por histórias (dono, 01/12/2026): só vai para validação
   // com o checklist todo marcado. Sem limite de cartões por coluna (dono,
@@ -9272,6 +9288,7 @@ const PJ = (function(){
     // Bug de 01/12/2026 (o que se digitava sumia): com qualquer campo da gaveta
     // em uso, o redesenho que vem de fora só atualiza o histórico.
     if (!first && keep) { const h = el("pjHist"); if (h) h.innerHTML = histHtml(H, names); return; }
+    const top = !first && d.querySelector(".body") ? d.querySelector(".body").scrollTop : 0;
     d.style.setProperty("--c", STC(draft.status));
     d.innerHTML = `<header><div><div class="lbl">${esc(draft.id)}${isNew ? " · nova" : ""}</div><h3>${esc(draft.titulo || "Nova atividade")}</h3></div><button class="x" type="button" data-pj-close aria-label="Fechar">×</button></header>
       <div class="body">
@@ -9297,7 +9314,7 @@ const PJ = (function(){
           <label class="ff full">Próximo passo<input id="pjF-proximo" value="${esc(draft.proximo || "")}"${dis}></label>
           <label class="ff full">Descrição<textarea id="pjF-descricao" rows="4"${dis}>${esc(draft.descricao || "")}</textarea></label>
         </div>
-        <div><div class="lbl">Checklist ${(draft.etapas || []).length ? `(${draft.etapas.filter(x => x.ok).length} de ${draft.etapas.length})` : ""}</div>${(draft.etapas || []).length ? `<div class="pj-prog" style="margin:4px 0 8px"><i style="width:${Math.round(draft.etapas.filter(x => x.ok).length / draft.etapas.length * 100)}%"></i></div>` : ""}<ul class="chk">${(draft.etapas || []).map((x, i) => `<li><label><input type="checkbox" data-pj-chk="${i}"${x.ok ? " checked" : ""}${dis}> <span>${esc(x.t)}</span></label>${ro ? "" : `<button class="x" type="button" data-pj-chkdel="${i}" aria-label="Tirar o item">×</button>`}</li>`).join("") || `<li class="muted" style="font-size:13px">Nenhum item. Divida a história em entregas menores para marcar o que já foi feito.</li>`}</ul>
+        <div><div class="lbl">Checklist ${(draft.etapas || []).length ? `(${draft.etapas.filter(x => x.ok).length} de ${draft.etapas.length})` : ""}</div>${(draft.etapas || []).length ? `<div class="pj-prog" style="margin:4px 0 8px"><i style="width:${Math.round(draft.etapas.filter(x => x.ok).length / draft.etapas.length * 100)}%"></i></div>` : ""}<ul class="chk">${(draft.etapas || []).map((x, i) => `<li${x.ok ? ' class="ok"' : ""}><input type="checkbox" data-pj-chk="${i}" aria-label="Feito"${x.ok ? " checked" : ""}${dis}>${ro ? `<span class="chk-t">${esc(x.t)}</span>` : `<input class="chk-t" id="pjChkT${i}" data-pj-chkt="${i}" value="${esc(x.t)}" aria-label="Item do checklist">`}${ro ? "" : `<button class="x" type="button" data-pj-chkdel="${i}" aria-label="Tirar o item">×</button>`}</li>`).join("") || `<li class="muted" style="font-size:13px">Nenhum item. Divida a história em entregas menores para marcar o que já foi feito.</li>`}</ul>
           ${ro ? "" : `<div class="chkadd"><input id="pjChkNew" placeholder="Novo item, ex.: tela pronta para validar"><button class="btn" type="button" data-pj-chkadd>Adicionar</button></div>`}</div>
         <div><div class="lbl">Anexos</div><div class="anx">${(draft.anexos || []).map(x => `<a href="/_blob/${esc(x.id)}" target="_blank" rel="noopener">${/^image\//.test(x.tipo || "") ? `<img src="/_blob/${esc(x.id)}" alt="">` : "📄"}<span>${esc(x.nome || x.id)}</span></a>`).join("") || `<span class="muted" style="font-size:13px">Nenhum anexo.</span>`}</div>
           ${isNew ? `<p class="muted" style="font-size:12.5px;margin-top:6px">Salve a atividade para anexar arquivos.</p>` : assets && !ro ? `<label class="btn" style="margin-top:8px">Adicionar arquivos<input type="file" id="pjFile" multiple accept="image/*,video/*,application/pdf,text/plain,text/csv" hidden></label><span class="muted" style="font-size:12.5px;margin-left:8px">Prints, PDFs e vídeos até 20 MB.</span>` : `<p class="muted" style="font-size:12.5px;margin-top:6px">Anexar arquivos é para quem é Editor deste artifact.</p>`}</div>
@@ -9308,6 +9325,7 @@ const PJ = (function(){
       <div class="foot">${ro ? `<span class="muted">Somente leitura</span><button class="btn" type="button" data-pj-close>Fechar</button>` :
         `<span style="display:flex;gap:8px"><button class="btn primary" type="button" data-pj-save>Salvar</button><button class="btn" type="button" data-pj-close>Cancelar</button></span>${isNew ? "" : confirmDel ? `<span style="display:flex;gap:6px;align-items:center"><span class="muted" style="font-size:13px">Excluir de vez?</span><button class="btn danger" type="button" data-pj-del2>Excluir</button><button class="btn" type="button" data-pj-del0>Não</button></span>` : `<button class="btn danger" type="button" data-pj-del>Excluir</button>`}`}</div>`;
     d.classList.add("show"); d.setAttribute("aria-hidden", "false"); el("pjScrim").classList.add("show");
+    if (top) d.querySelector(".body").scrollTop = top;
     if (el("pjC") && cTxt) el("pjC").value = cTxt;
     if (el("pjChkNew") && chkTxt && !first) el("pjChkNew").value = chkTxt;
     if (el("pjAj") && ajTxt) el("pjAj").value = ajTxt;
@@ -9332,6 +9350,7 @@ const PJ = (function(){
     let hist = (a && a.historico) || [];
     if (isNew) { hist = [histEntry("Atividade criada", "registro")]; Object.assign(body, { anexos: [], criadoEm: nowI, statusDesde: nowI, tipo: "tarefa" }); }
     else if (a && a.status !== draft.status) { hist = hist.concat(histEntry(`Status: ${STN[a.status] || a.status} → ${STN[draft.status]}`, "status")); body.statusDesde = nowI; }
+    if (!isNew && a) chkDiff(a.etapas, draft.etapas).forEach(t => { hist = hist.concat(histEntry(t, "registro")); });
     if (!isNew && a && a.prazo && draft.prazo && a.prazo !== draft.prazo) { body.prazoHist = (a.prazoHist || []).concat({ de: a.prazo, para: draft.prazo, em: nowI, autor: myId || null }); hist = hist.concat(histEntry(`Prazo: ${br(a.prazo)} → ${br(draft.prazo)}`, "registro")); }
     body.historico = hist;
     const ref = db.collection("atividades").doc(draft.id), wasNew = isNew;
@@ -9386,8 +9405,8 @@ const PJ = (function(){
     if (t.closest("[data-pj-save]")) { save(); return; }
     const apv = t.closest("[data-pj-aprovar]"); if (apv) { avaliar(apv.dataset.pjAprovar, true); return; }
     const ajs = t.closest("[data-pj-ajustar]"); if (ajs) { const txt = (el("pjAj") && el("pjAj").value || "").trim(); if (!txt) { if (el("pjErr")) el("pjErr").textContent = "Escreva o que precisa ajustar."; if (el("pjAj")) el("pjAj").focus(); return; } avaliar(ajs.dataset.pjAjustar, false, txt); return; }
-    if (t.closest("[data-pj-chkadd]") && draft) { const v = (el("pjChkNew").value || "").trim(); if (!v) return; readForm(); draft.etapas = (draft.etapas || []).concat({ t: v, ok: false }); drawer(true); setTimeout(() => el("pjChkNew") && el("pjChkNew").focus(), 0); return; }
-    const cd = t.closest("[data-pj-chkdel]"); if (cd && draft) { readForm(); draft.etapas = draft.etapas.filter((x, i) => i !== +cd.dataset.pjChkdel); drawer(true); return; }
+    if (t.closest("[data-pj-chkadd]") && draft) { const v = (el("pjChkNew").value || "").trim(); if (!v) return; readForm(); draft.etapas = (draft.etapas || []).concat({ t: v, ok: false }); saveChk("Item novo: " + v); drawer(true); setTimeout(() => el("pjChkNew") && el("pjChkNew").focus(), 0); return; }
+    const cd = t.closest("[data-pj-chkdel]"); if (cd && draft) { readForm(); const sai = draft.etapas[+cd.dataset.pjChkdel]; draft.etapas = draft.etapas.filter((x, i) => i !== +cd.dataset.pjChkdel); if (sai) saveChk("Item retirado: " + sai.t); drawer(true); return; }
     const kp = t.closest("[data-pj-kpi]"); if (kp) { const k = kp.dataset.pjKpi; lst.st = new Set(); lst.late = lst.soon = false; lst.prio = "";
       if (k === "ativas") STS.forEach(([s]) => s !== "concluido" && lst.st.add(s)); else if (k === "late") lst.late = true; else if (k === "soon") lst.soon = true; else if (k !== "all") lst.st.add(k);
       view = "lista"; render(); return; }
@@ -9423,6 +9442,7 @@ const PJ = (function(){
   document.addEventListener("keydown", ev => {
     if (ev.key === "Escape" && openId) close();
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches(".kcard,[data-pj-fr],[data-pj-stl],[data-pj-ficha],[data-pj-kpi],[data-pj-go],.pj-kpi[data-pj-view]")) { ev.preventDefault(); ev.target.click(); }
+    if (ev.key === "Enter" && ev.target.matches && ev.target.matches("[data-pj-chkt]")) { ev.preventDefault(); ev.target.blur(); }
     if (ev.key === "Enter" && ev.target.id === "pjChkNew") { ev.preventDefault(); const b = document.querySelector("[data-pj-chkadd]"); if (b) b.click(); }
   });
   document.addEventListener("change", ev => {
@@ -9433,11 +9453,11 @@ const PJ = (function(){
     if (t.id === "pjSwim") { swim = t.checked; try { localStorage.setItem("pj-swim", swim ? "1" : "0"); } catch (e) {} render(); return; }
     if (t.id === "pjFrente") { fFrente = t.value; render(); } else if (t.id === "pjResp") { fResp = t.value; render(); } else if (t.id === "pjFase") { fFase = t.value; render(); }
     else if (t.id === "pjPrio") { lst.prio = t.value; render(); } else if (t.id === "pjLate") { lst.late = t.checked; render(); } else if (t.id === "pjSoon") { lst.soon = t.checked; render(); }
-    else if (t.matches("[data-pj-chk]") && draft) { readForm(); const i = +t.dataset.pjChk, it = draft.etapas[i]; it.ok = t.checked; it.em = t.checked ? new Date().toISOString() : ""; it.por = t.checked ? myId || null : null;
-      const a = !isNew && acts.find(x => x.id === draft.id);
-      if (a && writable()) { const et = (a.etapas || []).map((x, j) => j === i ? Object.assign({}, x, { ok: it.ok, em: it.em, por: it.por }) : x);
-        write(a.id, () => db.collection("atividades").doc(a.id).update({ etapas: et, atualizadoEm: new Date().toISOString(), historico: (a.historico || []).concat(histEntry((it.ok ? "✓ " : "Desmarcado: ") + it.t, "registro")) })); }
-      drawer(true); }
+    else if (t.matches("[data-pj-chk]") && draft) { readForm(); const it = draft.etapas[+t.dataset.pjChk]; it.ok = t.checked; it.em = t.checked ? new Date().toISOString() : ""; it.por = t.checked ? myId || null : null;
+      saveChk((it.ok ? "✓ " : "Desmarcado: ") + it.t); drawer(true); }
+    else if (t.matches("[data-pj-chkt]") && draft) { readForm(); const it = draft.etapas[+t.dataset.pjChkt], v = t.value.trim();
+      if (it && v && v !== it.t) { const de = it.t; it.t = v; saveChk("Item renomeado: " + de + " → " + v); }
+      else if (it && !v) t.value = it.t; }
     else if (t.id === "pjDocT") { docType = t.value; render(); } else if (t.id === "pjOff") { showOff = t.checked; render(); }
     else if (t.id === "pjFile" && t.files && t.files.length) { upload([...t.files]); }
   });
