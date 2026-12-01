@@ -31,6 +31,15 @@ comenta e anexa) com o login dele.
   `atividades`, `pessoas` ou `registros`, `docId` e `data` com o documento
   inteiro, id da linha `<coleção>.<docId>`). O quadro relê a cada 20 s e logo
   depois de cada escrita.
+- Rolagem (bug de 01/12/2026: rolar o Kanban para o lado e ele voltar ao
+  início): a releitura de 20 s só entrega a lista à plataforma quando ela
+  mudou; o render do quadro passa a guardar e devolver a rolagem de cada área
+  rolada da aba Projeto e da gaveta (`withPortalBridge` troca o
+  `function render(){` do quadro, `PM_RENDER`, por um que chama
+  `window.__wmKeepScroll` da ponte); e rolar para o lado no fim do quadro não
+  aciona o gesto de voltar do navegador (`overscroll-behavior-x`). Se a versão
+  nova do artifact mudar esse trecho do render, o teste da Gestão do projeto
+  avisa.
 - Autor do histórico: o login do portal (o nome vem de `users`).
 - Anexos: guardados no armazenamento do portal; abrem por
   `/app/project-management/file?k=<chave>`, só para os mesmos logins e só
