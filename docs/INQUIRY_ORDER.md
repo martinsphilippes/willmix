@@ -114,7 +114,7 @@ A página `/app/supplier-requests/<id>/order` ganhou o quadro **Dados do pedido*
 | Observação                                 | `OBSERVACAO`                                                                         | digitada (vai depois de "Portal Wellmix: pedido #N · consulta nº X")                                           |
 | Por entrega: ETD, ETA, previsão na Wellmix | `AD_DTETD`/`AD_DTETDORIG`, `AD_DTETA`/`AD_DTETAORIG`, `DTPREVENT`/`AD_DTPREVWELLMIX` | ETD = data da entrega na programação (ou hoje + prazo); ETA = ETD + 50 dias; Wellmix = ETA + 10 dias           |
 
-"Último pedido do fornecedor" é o pré-pedido (TOP 1100) mais recente dele no Sankhya, lido na abertura da tela, só com a execução ligada. Os códigos são digitados (número); os nomes não aparecem ainda (7.4).
+"Último pedido do fornecedor" é o pedido de compra (TOP 1101) mais recente dele no Sankhya, lido na abertura da tela, só com a execução ligada. Os códigos são digitados (número); os nomes não aparecem ainda (7.4).
 
 Com a execução no Sankhya ligada, todos são obrigatórios para criar o pedido (`inquiry_order_terms`; chegada depois do embarque e previsão depois da chegada). Desligada, nada é exigido.
 
@@ -126,7 +126,7 @@ Com a execução no Sankhya ligada, todos são obrigatórios para criar o pedido
 
 ### 7.3 Envio: o pedido pai e um filho por entrega, todos na confirmação
 
-- **Documento:** `CACSP.incluirNota`, um por chamada, com o corpo do técnico (`buildImportNote`, `src/lib/inquiry-order-terms.ts`). Fixos em `IMPORT_ORDER_FIXED`: TOP **1100**, CODEMP 3, CODEMPNEGOC 503, CODNAT 203005, CODCENCUS 101006, CODLOCALORIG 10101. Preço negociado em `AD_VLRUNITMOEORIG` (moeda de origem), `VLRUNIT` e `VLRTOT` zerados e `INFORMARPRECO` falso (o Sankhya calcula). O TRACK_ID não é enviado (o Sankhya gera; o portal lê depois).
+- **Documento:** `CACSP.incluirNota`, um por chamada, com o corpo do técnico (`buildImportNote`, `src/lib/inquiry-order-terms.ts`). Fixos em `IMPORT_ORDER_FIXED`: TOP **1101** (dono, 01/12/2026; o documento do técnico trazia 1100, de outra etapa), CODEMP 3, CODEMPNEGOC 503, CODNAT 203005, CODCENCUS 101006, CODLOCALORIG 10101. Preço negociado em `AD_VLRUNITMOEORIG` (moeda de origem), `VLRUNIT` e `VLRTOT` zerados e `INFORMARPRECO` falso (o Sankhya calcula). O TRACK_ID não é enviado (o Sankhya gera; o portal lê depois).
 - **Pedido pai:** o pedido criado, com o total de cada item e as datas da 1ª entrega; sem `AD_NUNOTAPAI`.
 - **Pedidos filhos:** com programação de compra, um por entrega, na mesma confirmação, com as peças e as datas daquela entrega e `AD_NUNOTAPAI` = NUNOTA do pai. O NUNOTA e o track de cada um ficam na programação do pedido pai (`orders.purchaseRounds[].sankhyaCode`/`sankhyaTrackId`); quando o pedido da entrega nasce no portal (docs/PURCHASE_SCHEDULE.md), ele recebe esse documento (`sendRoundOrderToSankhya`), sem incluir outro.
 - **Sem programação:** só o pedido (ele é o pai de quem vier depois).
@@ -139,10 +139,10 @@ Esquema (aditivo): `supplier_requests.orderDraft` e `orders.importTerms`.
 
 ### 7.4 Em aberto
 
-1. **TOP 1100:** confirmado pelo dono (01/12/2026): nesta etapa o pedido é 1100 (pré-pedido). O 1101 de 29/11 é a etapa seguinte da cadeia.
+1. **TOP 1101:** definido pelo dono (01/12/2026): nesta etapa o pedido é **1101**. O 1100 do documento do técnico era o exemplo de outra etapa; o resto do corpo vale igual.
 2. **O que o pai leva:** confirmado pelo dono (01/12/2026): o pai vai com o total dos itens, e cada filho com as peças da sua entrega.
 3. **Pedidos de amostras** (pós inspeção) como filhos do mesmo pai (dono, 01/12/2026): **ainda não enviados**. Falta saber o que o documento leva: a TOP, os itens e as quantidades (as amostras de docs/SAMPLE_FLOW.md) e o preço.
 4. **Listas com nome** para Comprador, Tipo de negociação, Despachante e Porto: hoje são códigos digitados. Falta saber de que tabelas do Sankhya vêm o despachante e o porto.
-5. **Padrão das datas** (ETA = ETD + 50 dias; Wellmix = ETA + 10 dias): saiu do exemplo do técnico. Confirmar ou trocar.
+5. **Padrão das datas** (ETA = ETD + 50 dias; Wellmix = ETA + 10 dias): confirmado pelo dono (01/12/2026), fica como está.
 6. **Andamento pelo Sankhya:** a carga não atualiza no pedido do portal a etapa, o embarque e o recebimento do mesmo track (docs/SANKHYA_INTEGRACAO.md, seção 7).
 7. **Código de linha, Grupo e Layout de embalagem** (itens 1, 2 e 4 do documento do técnico): são do cadastro de produto, não desta tela; ficam para docs/PRODUCT_REGISTRATION.md.

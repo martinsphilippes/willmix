@@ -6,10 +6,13 @@
  * `AD_NUNOTAPAI`). Regras puras, sem banco.
  */
 
-/** Fixos do pré-pedido de importação (documento do técnico, 01/12/2026). */
+/** Fixos do pedido de importação (documento do técnico, 01/12/2026). */
 export const IMPORT_ORDER_FIXED = {
-  /** Pré-pedido de importação. */
-  top: 1100,
+  /**
+   * Pedido de compra: nesta etapa o documento é 1101 (dono, 01/12/2026). O
+   * 1100 do passo a passo do técnico era o exemplo de outra etapa.
+   */
+  top: 1101,
   tipMov: "O",
   codEmp: 3,
   codEmpNegoc: 503,
