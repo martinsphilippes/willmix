@@ -205,7 +205,7 @@ describe("catálogo de campos", () => {
     });
   });
 
-  it("a tela nasce só para o Cadastro; o Comprador, o Gerente de produto, o designer e Vendas não (dono, 01/12/2026)", async () => {
+  it("a tela nasce só para o Cadastro; o Comprador, o Gerente de produto, o Planejamento, o designer e Vendas não (dono, 01/12/2026)", async () => {
     const { canOpen } = await import("@/lib/auth/screens");
     const who = (fn: string) =>
       ({ role: "operator", functions: [fn] }) as Parameters<typeof canOpen>[0];
@@ -215,6 +215,7 @@ describe("catálogo de campos", () => {
     for (const fn of [
       "buyer",
       "product_manager",
+      "planner",
       "designer",
       "sales",
       "quality",
