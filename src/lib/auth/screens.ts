@@ -320,7 +320,9 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "requestSale",
     "quotes",
     "purchaseStrategy",
-    "productRegistration",
+    // Sem o Cadastrar produto (dono, 01/12/2026): o GP trabalha o book até
+    // ficar pronto; quem cadastra é o Cadastro. O GP do item abre a tela só
+    // para consultar e responder na conversa (docs/PRODUCT_REGISTRATION.md).
     "orders",
     "sourcing",
     "reviews",
@@ -345,8 +347,8 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "history",
   ],
   catalog: [
-    "booking",
-    // O Cadastro cadastra o produto do book para o Sankhya.
+    // O Cadastro cadastra o produto do book para o Sankhya, sem editar nem
+    // trabalhar os books (dono, 01/12/2026: saiu o "booking").
     "productRegistration",
     "orders",
     "sourcing",
