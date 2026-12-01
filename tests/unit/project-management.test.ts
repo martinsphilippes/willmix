@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { translator } from "@/i18n";
 import {
@@ -118,5 +120,22 @@ describe("Gestão do projeto", () => {
     expect(PLATAFORMA_HTML).toContain('<header class="top">');
     expect(PLATAFORMA_HTML).toContain('<section id="tab-projeto">');
     expect(PLATAFORMA_HTML).toContain(".wrap{max-width:1240px");
+  });
+
+  it("o .ts gerado é o plataforma.html (o portal é a fonte desde 01/12/2026)", () => {
+    const html = readFileSync(
+      resolve(__dirname, "../../src/lib/project-management/plataforma.html"),
+      "utf8",
+    );
+    // Se falhar: rodar `node scripts/project-management-html.mjs`.
+    expect(PLATAFORMA_HTML).toBe(html);
+  });
+
+  it("quadro por histórias: limite de 3 em andamento e checklist completo para validar", () => {
+    expect(PLATAFORMA_HTML).toContain("const WIP = 3;");
+    expect(PLATAFORMA_HTML).toContain("function bloqueio(a, st)");
+    expect(PLATAFORMA_HTML).toContain(
+      'const VIEWS = [["kanban","Kanban"],["lista","Lista"],["dono","Visão do dono"]];',
+    );
   });
 });

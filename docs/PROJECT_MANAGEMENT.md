@@ -52,13 +52,33 @@ comenta e anexa) com o login dele.
 - Os textos de dentro da plataforma são só em português; o menu tem pt, en
   e zh (`src/i18n/modules/project-management.ts`).
 
-## Atualizar a plataforma
+## Quadro por histórias (01/12/2026)
 
-1. Publicar a versão nova do artifact e baixar o HTML dele.
-2. `node scripts/project-management-html.mjs <arquivo.html>` (regrava
-   `plataforma-html.ts`).
-3. Testes (`tests/unit/project-management.test.ts` confere as abas e a ponte)
-   e o PR de sempre.
+Pedido do dono: o quadro tinha 203 cartões soltos e ficou impossível de
+acompanhar. Desde 01/12/2026:
+
+- Cada cartão é uma **história** (uma entrega que o Well valida de uma vez),
+  com um **checklist** (campo `etapas` da atividade: `{ t, ok, em, por }`).
+  Os cartões antigos viraram itens, com o código PW-xxx no texto.
+- Marcar ou desmarcar um item grava na hora, com quem e quando, e vai para o
+  histórico. O cartão mostra a barra "x/y".
+- **No máximo 3 em andamento** (`WIP`); a coluna mostra "n/3".
+- Só vai para **Em validação** com o checklist todo marcado. O Well aprova
+  (Concluído) ou pede ajuste: volta para Em andamento com o ajuste como item
+  novo do checklist.
+- O quadro mostra só **Kanban**, **Lista** e **Visão do dono**.
+- Cópia do quadro anterior no banco: `backup.project_docs_20261201` (antes da
+  revisão de status) e `backup.project_docs_20261201b` (antes das histórias).
+
+## Mudar a plataforma
+
+Desde 01/12/2026 o portal é a fonte da plataforma (o artifact do claude.ai
+deixou de ser atualizado):
+
+1. Editar `src/lib/project-management/plataforma.html`.
+2. `node scripts/project-management-html.mjs` (regrava `plataforma-html.ts`;
+   o teste da Gestão do projeto falha se os dois ficarem diferentes).
+3. Testes e o PR de sempre.
 
 Os dados do quadro não vão no HTML: ficam em `project_docs`. A carga inicial
 (25/11/2026) veio do banco do artifact (atividades, pessoas e registros).
