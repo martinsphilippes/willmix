@@ -24,7 +24,16 @@ import {
   requestItemSpecs,
   type RequestItemSpecs,
 } from "@/lib/supplier-request-specs";
-import { isRoundsParent } from "@/lib/purchase-rounds";
+import {
+  buildImportNote,
+  IMPORT_ORDER_FIXED,
+  defaultTerms,
+  mergeTerms,
+  missingTerms,
+  type InquiryOrderDraft,
+  type InquiryOrderTerms,
+} from "@/lib/inquiry-order-terms";
+import { fxRateOf } from "@/lib/fx-convert";
 import { audit } from "./audit";
 import {
   createPurchaseOrder,
@@ -77,6 +86,9 @@ export interface InquirySankhyaState {
   top: number | null;
   /** Moeda das Configurações do Sankhya. */
   currency: string;
+  /** Comprador e tipo de negociação padrão das Configurações. */
+  buyerCode: string | null;
+  paymentCode: string | null;
 }
 
 export interface InquiryOrderRecord {
@@ -98,6 +110,12 @@ export interface InquiryOrderView {
   sankhya: InquirySankhyaState;
   /** Pedidos já criados com itens desta consulta. */
   orders: InquiryOrderRecord[];
+  /** Dados do pedido de importação: o padrão com o rascunho por cima. */
+  terms: InquiryOrderTerms;
+  /** Rascunho gravado (no primeiro produto da consulta). */
+  draft: InquiryOrderDraft | null;
+  /** Os códigos vieram do último pedido do fornecedor no Sankhya. */
+  termsFromLast: boolean;
 }
 
 /** Quem cria o pedido da consulta: Wellmix, com Pedidos e "Gerar pedido". */
@@ -117,8 +135,10 @@ async function sankhyaState(): Promise<InquirySankhyaState> {
   return {
     configured,
     on: configured && erp.ordersEnabled,
-    top: erp.topOrder,
+    top: IMPORT_ORDER_FIXED.top,
     currency: erp.currency,
+    buyerCode: erp.codVend ? String(erp.codVend) : null,
+    paymentCode: erp.codTipVenda ? String(erp.codTipVenda) : null,
   };
 }
 
@@ -135,6 +155,34 @@ async function lastSends(orderIds: string[]) {
       out.set(row.orderId, row);
   }
   return out;
+}
+
+/**
+ * Códigos do último pré-pedido do fornecedor no Sankhya (comprador, tipo de
+ * negociação, despachante, porto e incoterm), para a tela já abrir com eles.
+ * Sem pedido anterior ou com erro: nulo (a tela pede).
+ */
+async function lastSupplierTerms(codParc: string) {
+  if (!/^\d+$/.test(codParc)) return null;
+  try {
+    const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+    const table = await executeQuery(
+      `SELECT TOP 1 CODVEND, CODTIPVENDA, AD_CODDESPACHANTE, AD_PORTOEMBARQUE, AD_INCOTERM FROM TGFCAB WHERE CODTIPOPER = ${IMPORT_ORDER_FIXED.top} AND CODPARC = ${codParc} ORDER BY NUNOTA DESC`,
+    );
+    const row = table.rows[0];
+    if (!row) return null;
+    const text = (v: unknown) => (v == null ? "" : String(v).trim());
+    return {
+      buyerCode: text(row.CODVEND),
+      paymentCode: text(row.CODTIPVENDA),
+      brokerCode: text(row.AD_CODDESPACHANTE),
+      portCode: text(row.AD_PORTOEMBARQUE),
+      incoterm: text(row.AD_INCOTERM).toUpperCase(),
+    };
+  } catch (error) {
+    console.error("[inquiry-order] last terms", error);
+    return null;
+  }
 }
 
 /**
@@ -204,7 +252,48 @@ export async function inquiryOrderView(
       scheduleKey: scheduleKey(request.schedule),
     };
   });
+  // Dados do pedido: o que a consulta já diz, os códigos do último pedido
+  // do fornecedor no Sankhya e, por cima, o rascunho.
+  const ready = items.filter((i) => i.state === "ready");
+  const sample = ready[0] ?? items[0];
+  const draft = rows[0]?.orderDraft ?? null;
+  const originCurrency = sample?.currency ?? null;
+  const demandIds = anchor.bookingLotId
+    ? []
+    : [...new Set(rows.flatMap((r) => r.demandIds ?? []))];
+  const [fx, last, demands] = await Promise.all([
+    import("./fx").then((m) => m.getFxRates()).catch(() => null),
+    sankhya.on && detail.supplier?.sankhyaCode
+      ? lastSupplierTerms(detail.supplier.sankhyaCode)
+      : null,
+    demandIds.length
+      ? store.list("requests", { filter: { id: demandIds } }).catch(() => [])
+      : [],
+  ]);
+  const orderRate = fx ? fxRateOf(sankhya.currency, fx.rates) : null;
+  const originRateBrl =
+    fx && originCurrency ? fxRateOf(originCurrency, fx.rates) : null;
+  const base = defaultTerms({
+    today: new Date().toISOString().slice(0, 10),
+    roundDates: (sample?.request.schedule?.items ?? []).map(
+      (i) => i.expectedAt,
+    ),
+    leadTimeDays: sample?.leadTimeDays ?? null,
+    originCurrency,
+    orderCurrency: sankhya.currency,
+    fxRate: orderRate,
+    originRate: orderRate && originRateBrl ? originRateBrl / orderRate : null,
+    incoterm: sample?.incoterm ?? null,
+    replenishment:
+      demands.length > 0 && demands.every((d) => d.origin === "replenishment"),
+    buyerCode: user.sellerCode ?? sankhya.buyerCode,
+    paymentCode: sankhya.paymentCode,
+    last,
+  });
   return {
+    terms: mergeTerms(base, draft?.terms),
+    draft,
+    termsFromLast: !!last,
     anchor,
     supplier: detail.supplier,
     customer,
@@ -234,45 +323,45 @@ export async function inquiryOrderView(
 }
 
 export type InquirySendResult =
-  /** Incluído no Sankhya (ou já estava): o NUNOTA. */
+  /** Incluído no Sankhya (ou já estava): o NUNOTA do pedido pai. */
   | { status: "done"; nunota: string }
   /** Execução desligada ou sem credencial: o pedido fica só no portal. */
   | { status: "off" }
-  /**
-   * Pedido pai de uma programação de compra: não é um documento do Sankhya.
-   * Cada entrega é um pedido próprio e vai quando o pedido dela nasce.
-   */
-  | { status: "rounds" }
   | { status: "error"; detail: string };
 
 const errorText = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).slice(0, 600);
 
-/** CODMOEDA do pedido: o das Configurações ou, noutra moeda, o da TSIMOE. */
-async function orderCurrencyCode(
-  order: Order,
+/** CODMOEDA de uma moeda: o das Configurações ou o da tabela do Sankhya. */
+async function currencyCodes(
+  currencies: string[],
   erp: { currency: string; codMoeda: number | null },
-): Promise<{ ok: true; code: number | null } | { ok: false; reason: string }> {
-  const currency = order.fobCurrency;
-  if (!currency || currency.toUpperCase() === erp.currency.toUpperCase())
-    return { ok: true, code: erp.codMoeda };
+): Promise<
+  { ok: true; codes: Map<string, number> } | { ok: false; reason: string }
+> {
   const { executeQuery } = await import("@/lib/integrations/sankhya-client");
   const table = await executeQuery(
     "SELECT CODMOEDA, NOMEMOEDA FROM TSIMOE ORDER BY CODMOEDA",
   );
-  const code = currencyCodeOf(
-    currency,
-    table.rows.map((r) => ({
-      code: Number(r.CODMOEDA),
-      name: String(r.NOMEMOEDA ?? ""),
-    })),
-  );
-  return code === null
-    ? {
+  const rows = table.rows.map((r) => ({
+    code: Number(r.CODMOEDA),
+    name: String(r.NOMEMOEDA ?? ""),
+  }));
+  const codes = new Map<string, number>();
+  for (const currency of new Set(currencies)) {
+    const code =
+      erp.codMoeda != null &&
+      currency.toUpperCase() === erp.currency.toUpperCase()
+        ? erp.codMoeda
+        : currencyCodeOf(currency, rows);
+    if (code === null)
+      return {
         ok: false,
-        reason: `moeda ${currency} sem código único no Sankhya (TSIMOE); a das Configurações é ${erp.currency}`,
-      }
-    : { ok: true, code };
+        reason: `moeda ${currency} sem código único no Sankhya (TSIMOE)`,
+      };
+    codes.set(currency, code);
+  }
+  return { ok: true, codes };
 }
 
 /** O AD_TRACKID que o Sankhya gerou para a nota (o código do pedido). */
@@ -292,14 +381,13 @@ async function trackOf(nunota: string): Promise<string | null> {
 }
 
 /**
- * Inclui um pedido de compra no Sankhya (uma vez: com o NUNOTA gravado, nada
- * vai de novo). Nunca lança: o que deu errado fica no pedido ("falhou"), no
- * registro de Processos e na página, com "Enviar de novo".
- *
- * O pedido pai de uma programação de compra não vai (dono, 29/11/2026): no
- * Sankhya cada entrega é um pedido, com o seu documento, faturamento e
- * pagamento; o pai só as reúne no portal. Fica o registro, que marca as
- * entregas dele para irem ao Sankhya quando nascerem.
+ * Inclui o pedido de importação no Sankhya (dono e técnico, 01/12/2026;
+ * docs/INQUIRY_ORDER.md, seção 7): o pedido pai e, com programação de
+ * compra, um pedido filho por entrega (`AD_NUNOTAPAI`), todos na
+ * confirmação. Cada documento vai uma vez só: o NUNOTA gravado (no pedido ou
+ * na entrega) não vai de novo, e o "Enviar de novo" completa o que faltou.
+ * Nunca lança: o que deu errado fica no pedido ("falhou"), no registro de
+ * Processos e na página.
  */
 async function sendNote(
   actor: User | null,
@@ -307,7 +395,11 @@ async function sendNote(
   reference: string | null,
 ): Promise<InquirySendResult> {
   const store = getStore();
-  if (order.sankhyaCode) return { status: "done", nunota: order.sankhyaCode };
+  const pendingRounds = (order.purchaseRounds ?? []).filter(
+    (r) => !r.sankhyaCode,
+  );
+  if (order.sankhyaCode && !pendingRounds.length)
+    return { status: "done", nunota: order.sankhyaCode };
   const { getSankhyaErpSettings, getSankhyaConfigStatus } =
     await import("@/lib/integrations/sankhya-settings");
   const [erp, credentials] = await Promise.all([
@@ -326,7 +418,7 @@ async function sendNote(
         orderId: order.id,
         stockAction: "none",
         sankhyaAction: "create_note",
-        top: erp.topOrder,
+        top: IMPORT_ORDER_FIXED.top,
         status,
         detail: detail.slice(0, 3000),
         nunotaBefore: null,
@@ -334,13 +426,6 @@ async function sendNote(
         createdByUserId: actor?.id ?? null,
       })
       .catch((error) => console.error("[inquiry-order] log", error));
-  if (isRoundsParent(order)) {
-    await log(
-      "skipped",
-      "Pedido pai da programação: cada entrega vai ao Sankhya como um pedido próprio, quando nasce",
-    );
-    return { status: "rounds" };
-  }
   if (!credentials.config || !erp.ordersEnabled) {
     await log(
       "simulated",
@@ -352,58 +437,163 @@ async function sendNote(
   }
   const fail = async (detail: string): Promise<InquirySendResult> => {
     await store.update("orders", order.id, { erpSyncStatus: "failed" });
-    await log("error", detail);
+    await log("error", detail, order.sankhyaCode ?? null);
     return { status: "error", detail };
   };
-  if (erp.topOrder == null)
-    return fail("falta a TOP do pedido de compra nas Configurações do Sankhya");
+  const terms = order.importTerms ?? null;
+  if (!terms) return fail("faltam os dados do pedido de importação");
+  const missing = missingTerms(terms);
+  if (missing.length)
+    return fail(`dados do pedido incompletos: ${missing.join(", ")}`);
   try {
-    const { buildPortalNote } =
-      await import("@/lib/integrations/sankhya-orders");
-    const built = await buildPortalNote(erp, erp.topOrder, order, null);
-    if (!built.ok) return fail(built.reason);
-    const currency = await orderCurrencyCode(order, erp);
-    if (!currency.ok) return fail(currency.reason);
-    const note = {
-      ...built.note,
-      header: {
-        ...built.note.header,
-        CODMOEDA: currency.code ?? undefined,
-        OBSERVACAO: [`Portal Wellmix: pedido #${order.number}`, reference]
-          .filter(Boolean)
-          .join(" · "),
-      },
-    };
-    const { createNote } = await import("@/lib/integrations/sankhya-client");
-    const created = await createNote(note);
-    if (!created.nunota)
-      return fail("o Sankhya não devolveu o número da nota (NUNOTA)");
-    // O TRACK_ID é o código do pedido no Sankhya (docs/SANKHYA_TRACK_ID.md):
-    // o Sankhya gera na inclusão; o portal lê e guarda, e é por ele que a
-    // carga dos pedidos reconhece este pedido.
-    const track = await trackOf(created.nunota);
-    await store.update("orders", order.id, {
-      sankhyaCode: created.nunota,
-      ...(track ? { sankhyaTrackId: track } : {}),
-      erpNumber:
-        erp.erpNumberField === "NUNOTA"
-          ? created.nunota
-          : (order.erpNumber ?? created.nunota),
-      erpSyncStatus: "synced",
+    const supplier = order.supplierId
+      ? await store.get("parties", order.supplierId)
+      : null;
+    if (!supplier?.sankhyaCode)
+      return fail(
+        `fornecedor ${supplier?.name ?? "—"} sem código do Sankhya (CODPARC)`,
+      );
+    const orderItems = await store.list("order_items", {
+      filter: { orderId: order.id },
     });
-    await audit(
-      actor,
-      "order.erp_sync",
-      "order",
-      order.id,
-      `Sankhya: pedido de compra ${created.nunota} incluído (TOP ${erp.topOrder}${track ? `, track ${track}` : ""})`,
+    const productIds = orderItems
+      .map((i) => i.productId)
+      .filter((x): x is string => !!x);
+    const products = productIds.length
+      ? await store.list("products", { filter: { id: productIds } })
+      : [];
+    const lineOf = new Map<string, { code: string; price: number | null }>();
+    for (const item of orderItems) {
+      const product = products.find((p) => p.id === item.productId);
+      if (!product?.sankhyaCode)
+        return fail(`produto ${item.name} sem código do Sankhya (CODPROD)`);
+      lineOf.set(product.id, {
+        code: product.sankhyaCode,
+        price: item.unitPrice,
+      });
+    }
+    const currency = await currencyCodes(
+      [terms.currency, terms.originCurrency],
+      erp,
     );
-    await log(
-      "done",
-      `Sankhya: nota ${created.nunota} incluída (TOP ${erp.topOrder})${track ? `, track ${track}` : ", sem o TRACK_ID lido"}`,
-      created.nunota,
-    );
-    return { status: "done", nunota: created.nunota };
+    if (!currency.ok) return fail(currency.reason);
+    const { createNote } = await import("@/lib/integrations/sankhya-client");
+    const today = new Date().toLocaleDateString("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+    });
+    const common = {
+      terms,
+      supplierCode: supplier.sankhyaCode,
+      currencyCode: currency.codes.get(terms.currency)!,
+      originCurrencyCode: currency.codes.get(terms.originCurrency)!,
+      today,
+    };
+    const base = [`Portal Wellmix: pedido #${order.number}`, reference]
+      .filter(Boolean)
+      .join(" · ");
+    const note = (terms.note ?? "").trim();
+
+    // 1. O pedido pai: o total dos itens, com as datas da 1ª entrega.
+    let parentNunota = order.sankhyaCode ?? null;
+    if (!parentNunota) {
+      const created = await createNote(
+        buildImportNote({
+          ...common,
+          delivery: terms.deliveries[0],
+          items: orderItems.map((i) => ({
+            ...lineOf.get(i.productId!)!,
+            quantity: i.quantity,
+          })),
+          parentNunota: null,
+          observation: [base, note].filter(Boolean).join(" · "),
+        }),
+      );
+      if (!created.nunota)
+        return fail("o Sankhya não devolveu o número da nota (NUNOTA)");
+      parentNunota = created.nunota;
+      // O TRACK_ID é o código do pedido no Sankhya: o Sankhya gera, o
+      // portal lê e guarda, e é por ele que a carga reconhece o pedido.
+      const track = await trackOf(parentNunota);
+      await store.update("orders", order.id, {
+        sankhyaCode: parentNunota,
+        ...(track ? { sankhyaTrackId: track } : {}),
+        erpNumber:
+          erp.erpNumberField === "NUNOTA"
+            ? parentNunota
+            : (order.erpNumber ?? parentNunota),
+      });
+      await audit(
+        actor,
+        "order.erp_sync",
+        "order",
+        order.id,
+        `Sankhya: pedido de importação ${parentNunota} incluído (TOP ${IMPORT_ORDER_FIXED.top}${track ? `, track ${track}` : ""})`,
+      );
+      await log(
+        "done",
+        `Sankhya: pedido pai ${parentNunota} incluído${track ? `, track ${track}` : ""}`,
+        parentNunota,
+      );
+    }
+
+    // 2. Um pedido filho por entrega da programação, todos agora.
+    const rounds = (order.purchaseRounds ?? []).map((r) => ({ ...r }));
+    for (const round of rounds) {
+      if (round.sankhyaCode) continue;
+      const delivery =
+        terms.deliveries[round.index - 1] ?? terms.deliveries.at(-1)!;
+      let created: { nunota: string | null };
+      try {
+        created = await createNote(
+          buildImportNote({
+            ...common,
+            delivery,
+            items: round.items
+              .filter((it) => it.quantity > 0 && lineOf.has(it.productId))
+              .map((it) => ({
+                ...lineOf.get(it.productId)!,
+                quantity: it.quantity,
+              })),
+            parentNunota,
+            observation: [
+              base,
+              `programação ${round.index} de ${rounds.length}`,
+              note,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          }),
+        );
+      } catch (error) {
+        return fail(
+          `programação ${round.index} de ${rounds.length}: ${errorText(error)}`,
+        );
+      }
+      if (!created.nunota)
+        return fail(
+          `programação ${round.index}: o Sankhya não devolveu o NUNOTA`,
+        );
+      round.sankhyaCode = created.nunota;
+      round.sankhyaTrackId = await trackOf(created.nunota);
+      await store.update("orders", order.id, { purchaseRounds: rounds });
+      // O pedido da entrega já nasceu no portal: o documento é dele.
+      if (round.orderId)
+        await store.update("orders", round.orderId, {
+          sankhyaCode: round.sankhyaCode,
+          ...(round.sankhyaTrackId
+            ? { sankhyaTrackId: round.sankhyaTrackId }
+            : {}),
+          erpNumber: round.sankhyaCode,
+          erpSyncStatus: "synced",
+        });
+      await log(
+        "done",
+        `Sankhya: programação ${round.index} incluída como ${created.nunota}, filho de ${parentNunota}`,
+        created.nunota,
+      );
+    }
+    await store.update("orders", order.id, { erpSyncStatus: "synced" });
+    return { status: "done", nunota: parentNunota };
   } catch (error) {
     return fail(errorText(error));
   }
@@ -418,52 +608,79 @@ export async function sendOrderToSankhya(
   assertWellmix(user);
   assertScreen(user, "orders");
   assertCan(user, "purchaseOrder.generate");
-  const order = await getStore().get("orders", orderId);
+  const store = getStore();
+  let order = await store.get("orders", orderId);
+  // O pedido de uma entrega vai junto com o pai (é o pai que tem os dados).
+  if (order?.parentOrderId)
+    order = await store.get("orders", order.parentOrderId);
   if (!order || order.flow !== "supplier_request")
     throw new PurchaseOrderError("not_found");
   return sendNote(user, order, reference);
 }
 
 /**
- * O pedido de uma entrega acabou de nascer (docs/PURCHASE_SCHEDULE.md): se o
- * pai veio da conferência da consulta, a entrega vai ao Sankhya como um
- * pedido próprio. Nunca lança (o nascimento do pedido não depende disso).
+ * O pedido de uma entrega acabou de nascer no portal
+ * (docs/PURCHASE_SCHEDULE.md): o documento dela já foi incluído no Sankhya
+ * na confirmação do pedido pai; aqui o NUNOTA e o track passam para o pedido
+ * filho. Nunca lança (o nascimento do pedido não depende disso).
  */
 export async function sendRoundOrderToSankhya(
-  actor: User | null,
+  _actor: User | null,
   child: Order,
 ): Promise<void> {
   try {
-    if (!child.parentOrderId) return;
+    if (!child.parentOrderId || child.sankhyaCode) return;
     const store = getStore();
-    const marks = await store.list("process_events", {
-      filter: { orderId: child.parentOrderId, event: INQUIRY_ORDER_EVENT },
-      limit: 1,
-    });
-    if (!marks.length) return;
     const parent = await store.get("orders", child.parentOrderId);
-    await sendNote(
-      actor,
-      child,
-      parent
-        ? `programação ${child.roundIndex ?? "?"} do pedido pai #${parent.number}`
-        : null,
+    const round = parent?.purchaseRounds?.find(
+      (r) => r.index === child.roundIndex,
     );
+    if (!round?.sankhyaCode) return;
+    await store.update("orders", child.id, {
+      sankhyaCode: round.sankhyaCode,
+      ...(round.sankhyaTrackId ? { sankhyaTrackId: round.sankhyaTrackId } : {}),
+      erpNumber: round.sankhyaCode,
+      erpSyncStatus: "synced",
+    });
   } catch (error) {
     console.error("[inquiry-order] round", error);
   }
 }
 
+/** Grava o rascunho do pedido na consulta (no primeiro produto dela). */
+export async function saveInquiryOrderDraft(
+  user: User,
+  id: string,
+  draft: Omit<InquiryOrderDraft, "savedAt" | "savedByUserId">,
+): Promise<void> {
+  assertWellmix(user);
+  assertScreen(user, "orders");
+  assertCan(user, "purchaseOrder.generate");
+  const detail = await getSupplierRequest(user, id);
+  if (!detail) throw new PurchaseOrderError("not_found");
+  const rows = await supplierRequestGroup(user, detail.request);
+  const first = rows[0] ?? detail.request;
+  await getStore().update("supplier_requests", first.id, {
+    orderDraft: {
+      ...draft,
+      savedAt: new Date().toISOString(),
+      savedByUserId: user.id,
+    },
+  });
+}
+
 /**
  * Confirma a conferência: cria o pedido de compra com os itens marcados (as
- * quantidades ajustadas) e inclui o pedido no Sankhya. O que o Sankhya exige
- * (fornecedor com CODPARC, produtos com CODPROD) é conferido antes, para o
- * pedido não nascer sem ter como ir.
+ * quantidades ajustadas), guarda nele os dados do pedido de importação e
+ * inclui tudo no Sankhya (o pai e uma entrega por filho). O que o Sankhya
+ * exige (dados do pedido, fornecedor com CODPARC, produtos com CODPROD) é
+ * conferido antes, para o pedido não nascer sem ter como ir.
  */
 export async function confirmInquiryOrder(
   user: User,
   id: string,
   lines: PurchaseOrderLine[],
+  terms: InquiryOrderTerms,
 ): Promise<{ order: Order; sankhya: InquirySendResult }> {
   assertWellmix(user);
   assertScreen(user, "orders");
@@ -485,16 +702,25 @@ export async function confirmInquiryOrder(
     if (state !== "ready")
       throw new PurchaseOrderError("inquiry_order_not_ready");
   }
-  if (view.sankhya.on && !view.supplier?.sankhyaCode)
-    throw new PurchaseOrderError("inquiry_order_supplier_code");
+  // A moeda de origem é a do preço negociado, nunca a digitada.
+  const merged = mergeTerms(view.terms, terms);
+  if (view.sankhya.on) {
+    if (!view.supplier?.sankhyaCode)
+      throw new PurchaseOrderError("inquiry_order_supplier_code");
+    if (missingTerms(merged).length)
+      throw new PurchaseOrderError("inquiry_order_terms");
+  }
+  const store = getStore();
   const order = await createPurchaseOrder(user, lines);
-  const sankhya = await sendOrderToSankhya(
+  await store.update("orders", order.id, { importTerms: merged });
+  // O rascunho virou pedido.
+  const first = view.items[0]?.request;
+  if (first?.orderDraft)
+    await store.update("supplier_requests", first.id, { orderDraft: null });
+  const sankhya = await sendNote(
     user,
-    order.id,
+    (await store.get("orders", order.id)) ?? order,
     `consulta nº ${view.anchor.number}`,
   );
-  return {
-    order: (await getStore().get("orders", order.id)) ?? order,
-    sankhya,
-  };
+  return { order: (await store.get("orders", order.id)) ?? order, sankhya };
 }

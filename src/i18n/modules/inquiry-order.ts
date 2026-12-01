@@ -13,7 +13,7 @@ export const pt = {
   "inquiryOrder.submit": "Criar pedido no Sankhya",
   "inquiryOrder.submitPortal": "Criar pedido",
   "inquiryOrder.submitHint":
-    "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya (com programação, um pedido por entrega, quando cada uma nasce). O pedido segue no bloco Pedido.",
+    "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya (com programação, o pedido pai e um pedido filho por entrega, todos agora). O pedido segue no bloco Pedido.",
   "inquiryOrder.submitHintOff":
     "A execução no Sankhya está desligada: o pedido é criado só no portal e pode ser enviado ao Sankhya depois, nesta mesma página.",
   "inquiryOrder.summary.title": "Pedido da consulta",
@@ -102,6 +102,50 @@ export const pt = {
   "inquiryOrder.orders.byRound":
     "Pedido pai: um pedido por entrega ({done} de {total} nascidos)",
   "inquiryOrder.orders.track": "track {track}",
+  "inquiryOrder.form.title": "Dados do pedido",
+  "inquiryOrder.form.hint":
+    "O que o pedido de importação leva ao Sankhya além dos itens. Dá para salvar o rascunho e voltar depois.",
+  "inquiryOrder.form.hintLast":
+    "O que o pedido de importação leva ao Sankhya além dos itens. Comprador, tipo de negociação, despachante e porto vieram do último pedido deste fornecedor no Sankhya: confira. Dá para salvar o rascunho e voltar depois.",
+  "inquiryOrder.form.draftSaved": "Rascunho salvo em {at}.",
+  "inquiryOrder.form.draftNotice":
+    "Rascunho do pedido salvo. Ele fica na consulta até o pedido ser criado.",
+  "inquiryOrder.form.saveDraft": "Salvar rascunho",
+  "inquiryOrder.form.buyerCode": "Comprador",
+  "inquiryOrder.form.buyerCodeHint":
+    "Código do comprador no Sankhya (CODVEND).",
+  "inquiryOrder.form.paymentCode": "Tipo de negociação",
+  "inquiryOrder.form.paymentCodeHint": "Código no Sankhya (CODTIPVENDA).",
+  "inquiryOrder.form.brokerCode": "Despachante",
+  "inquiryOrder.form.brokerCodeHint": "Código do despachante no Sankhya.",
+  "inquiryOrder.form.portCode": "Porto de embarque",
+  "inquiryOrder.form.portCodeHint": "Código do porto no Sankhya.",
+  "inquiryOrder.form.incoterm": "Incoterm",
+  "inquiryOrder.form.currency": "Moeda do pedido",
+  "inquiryOrder.form.currencyHint": "A moeda em que o pedido entra no Sankhya.",
+  "inquiryOrder.form.fxRate": "Taxa da moeda do pedido (R$)",
+  "inquiryOrder.form.fxRateHint":
+    "Quantos reais vale uma unidade da moeda do pedido. Vem do câmbio do dia do portal.",
+  "inquiryOrder.form.originRate": "Taxa da moeda de origem ({currency})",
+  "inquiryOrder.form.originRateHint":
+    "Quanto vale uma unidade da moeda do preço negociado na moeda do pedido; 1 se for a mesma.",
+  "inquiryOrder.form.replenishment": "É reposição?",
+  "inquiryOrder.form.note": "Observação do pedido",
+  "inquiryOrder.form.deliveries": "Datas das entregas",
+  "inquiryOrder.form.deliveriesHintMany":
+    "Cada entrega é um pedido filho do pedido pai no Sankhya, com as datas dela. O pedido pai leva as datas da primeira.",
+  "inquiryOrder.form.deliveriesHintOne": "Entrega única: as datas do pedido.",
+  "inquiryOrder.form.delivery": "Entrega",
+  "inquiryOrder.form.single": "Única",
+  "inquiryOrder.form.etd": "Embarque (ETD)",
+  "inquiryOrder.form.eta": "Chegada (ETA)",
+  "inquiryOrder.form.wellmixAt": "Previsão na Wellmix",
+  "inquiryOrder.orders.roundPending": "ainda não incluída no Sankhya",
+  "inquiryOrder.error.inquiry_order_terms":
+    "Faltam dados do pedido para o Sankhya: comprador, tipo de negociação, despachante, porto, incoterm, as taxas e as datas de cada entrega (chegada depois do embarque, previsão depois da chegada).",
+  "inquiryOrder.list.create": "Criar pedido",
+  "inquiryOrder.list.draft": "Abrir rascunho do pedido",
+  "inquiryOrder.list.orders": "Ver os pedidos",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -202,6 +246,50 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.orders.byRound":
     "Parent order: one order per delivery ({done} of {total} created)",
   "inquiryOrder.orders.track": "track {track}",
+  "inquiryOrder.form.title": "Order data",
+  "inquiryOrder.form.hint":
+    "What the import order carries to Sankhya besides the items. You can save the draft and come back later.",
+  "inquiryOrder.form.hintLast":
+    "What the import order carries to Sankhya besides the items. Buyer, negotiation type, broker and port came from this supplier's last order in Sankhya: please check. You can save the draft and come back later.",
+  "inquiryOrder.form.draftSaved": "Draft saved on {at}.",
+  "inquiryOrder.form.draftNotice":
+    "Order draft saved. It stays in the inquiry until the order is created.",
+  "inquiryOrder.form.saveDraft": "Save draft",
+  "inquiryOrder.form.buyerCode": "Buyer",
+  "inquiryOrder.form.buyerCodeHint": "Buyer code in Sankhya (CODVEND).",
+  "inquiryOrder.form.paymentCode": "Negotiation type",
+  "inquiryOrder.form.paymentCodeHint": "Code in Sankhya (CODTIPVENDA).",
+  "inquiryOrder.form.brokerCode": "Customs broker",
+  "inquiryOrder.form.brokerCodeHint": "Broker code in Sankhya.",
+  "inquiryOrder.form.portCode": "Port of loading",
+  "inquiryOrder.form.portCodeHint": "Port code in Sankhya.",
+  "inquiryOrder.form.incoterm": "Incoterm",
+  "inquiryOrder.form.currency": "Order currency",
+  "inquiryOrder.form.currencyHint": "The currency of the order in Sankhya.",
+  "inquiryOrder.form.fxRate": "Order currency rate (R$)",
+  "inquiryOrder.form.fxRateHint":
+    "How many reais one unit of the order currency is worth. Comes from the portal's rate of the day.",
+  "inquiryOrder.form.originRate": "Origin currency rate ({currency})",
+  "inquiryOrder.form.originRateHint":
+    "How much one unit of the negotiated price's currency is worth in the order currency; 1 if it is the same.",
+  "inquiryOrder.form.replenishment": "Is it a replenishment?",
+  "inquiryOrder.form.note": "Order note",
+  "inquiryOrder.form.deliveries": "Delivery dates",
+  "inquiryOrder.form.deliveriesHintMany":
+    "Each delivery is a child order of the parent order in Sankhya, with its own dates. The parent order carries the dates of the first one.",
+  "inquiryOrder.form.deliveriesHintOne":
+    "Single delivery: the dates of the order.",
+  "inquiryOrder.form.delivery": "Delivery",
+  "inquiryOrder.form.single": "Single",
+  "inquiryOrder.form.etd": "Shipment (ETD)",
+  "inquiryOrder.form.eta": "Arrival (ETA)",
+  "inquiryOrder.form.wellmixAt": "Expected at Wellmix",
+  "inquiryOrder.orders.roundPending": "not in Sankhya yet",
+  "inquiryOrder.error.inquiry_order_terms":
+    "Order data for Sankhya is missing: buyer, negotiation type, broker, port, incoterm, the rates and the dates of each delivery (arrival after shipment, expected date after arrival).",
+  "inquiryOrder.list.create": "Create order",
+  "inquiryOrder.list.draft": "Open the order draft",
+  "inquiryOrder.list.orders": "See the orders",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -298,4 +386,47 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.orders.byRound":
     "父订单：每批一张订单（已生成 {done}/{total}）",
   "inquiryOrder.orders.track": "track {track}",
+  "inquiryOrder.form.title": "订单信息",
+  "inquiryOrder.form.hint":
+    "进口订单除产品外发送到 Sankhya 的内容。可以保存草稿，稍后继续。",
+  "inquiryOrder.form.hintLast":
+    "进口订单除产品外发送到 Sankhya 的内容。采购员、交易类型、报关行和港口取自该供应商在 Sankhya 的上一张订单，请核对。可以保存草稿，稍后继续。",
+  "inquiryOrder.form.draftSaved": "草稿保存于 {at}。",
+  "inquiryOrder.form.draftNotice":
+    "订单草稿已保存，在订单创建前保留在咨询单中。",
+  "inquiryOrder.form.saveDraft": "保存草稿",
+  "inquiryOrder.form.buyerCode": "采购员",
+  "inquiryOrder.form.buyerCodeHint": "Sankhya 中的采购员代码（CODVEND）。",
+  "inquiryOrder.form.paymentCode": "交易类型",
+  "inquiryOrder.form.paymentCodeHint": "Sankhya 中的代码（CODTIPVENDA）。",
+  "inquiryOrder.form.brokerCode": "报关行",
+  "inquiryOrder.form.brokerCodeHint": "Sankhya 中的报关行代码。",
+  "inquiryOrder.form.portCode": "装运港",
+  "inquiryOrder.form.portCodeHint": "Sankhya 中的港口代码。",
+  "inquiryOrder.form.incoterm": "贸易术语",
+  "inquiryOrder.form.currency": "订单币种",
+  "inquiryOrder.form.currencyHint": "订单在 Sankhya 中的币种。",
+  "inquiryOrder.form.fxRate": "订单币种汇率（R$）",
+  "inquiryOrder.form.fxRateHint":
+    "一单位订单币种折合多少雷亚尔。取自门户当日汇率。",
+  "inquiryOrder.form.originRate": "原币汇率（{currency}）",
+  "inquiryOrder.form.originRateHint":
+    "一单位议定价格币种折合多少订单币种；相同则为 1。",
+  "inquiryOrder.form.replenishment": "是否补货？",
+  "inquiryOrder.form.note": "订单备注",
+  "inquiryOrder.form.deliveries": "各批日期",
+  "inquiryOrder.form.deliveriesHintMany":
+    "每一批在 Sankhya 中都是父订单下的子订单，使用各自的日期。父订单使用第一批的日期。",
+  "inquiryOrder.form.deliveriesHintOne": "单批交货：订单的日期。",
+  "inquiryOrder.form.delivery": "批次",
+  "inquiryOrder.form.single": "单批",
+  "inquiryOrder.form.etd": "装运（ETD）",
+  "inquiryOrder.form.eta": "到港（ETA）",
+  "inquiryOrder.form.wellmixAt": "预计到达 Wellmix",
+  "inquiryOrder.orders.roundPending": "尚未写入 Sankhya",
+  "inquiryOrder.error.inquiry_order_terms":
+    "缺少发送到 Sankhya 的订单信息：采购员、交易类型、报关行、港口、贸易术语、汇率以及每批的日期（到港晚于装运，预计到达晚于到港）。",
+  "inquiryOrder.list.create": "创建订单",
+  "inquiryOrder.list.draft": "打开订单草稿",
+  "inquiryOrder.list.orders": "查看订单",
 };

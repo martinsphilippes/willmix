@@ -798,15 +798,24 @@ export default async function SupplierRequestsPage({
                     )}
                   </Td>
                 );
+                const orderDraft = products.some((p) => p.orderDraft);
                 const orderCell = orderState ? (
                   <Td data-request-order-state={orderState.kind}>
                     {orderState.kind === "ready" ? (
+                      // Pedido da consulta (dono, 01/12/2026;
+                      // docs/INQUIRY_ORDER.md, seção 7): abre o rascunho do
+                      // pedido, se existir, ou a tela para criar um novo.
                       <LinkButton
-                        href={`/app/supplier-requests?tab=closed&pick=${orderState.requestIds.join(",")}#pedido-de-compra`}
+                        href={`/app/supplier-requests/${r.id}/order`}
                         variant="primary"
                         data-request-to-order={r.id}
+                        data-request-order-draft={orderDraft ? "1" : undefined}
                       >
-                        {t("supplierRequests.toOrder.submit")}
+                        {t(
+                          orderDraft
+                            ? "inquiryOrder.list.draft"
+                            : "inquiryOrder.list.create",
+                        )}
                       </LinkButton>
                     ) : orderState.kind === "missingProduct" ? (
                       <span className="block max-w-48 whitespace-normal text-xs text-zinc-500">
@@ -821,9 +830,13 @@ export default async function SupplierRequestsPage({
                         })}
                       </span>
                     ) : orderState.kind === "ordered" ? (
-                      <span className="text-xs text-zinc-500">
-                        {t("supplierRequests.toOrder.ordered")}
-                      </span>
+                      <Link
+                        href={`/app/supplier-requests/${r.id}/order`}
+                        className={`${linkClass} text-xs`}
+                        data-request-orders={r.id}
+                      >
+                        {t("inquiryOrder.list.orders")}
+                      </Link>
                     ) : (
                       "—"
                     )}

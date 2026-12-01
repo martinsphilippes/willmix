@@ -66,8 +66,9 @@ test("Encomendas: a conversa do rascunho com o cliente, que passa para a solicit
   // A linha do rascunho: o ícone de mensagem ao lado do abrir.
   await page.goto("/app/requests?situ=draft");
   const row = page.locator(`[data-request-list-draft="${draftId}"]`);
-  const number = (await row.locator("[data-request-number]").textContent())!
-    .trim();
+  const number = (await row
+    .locator("[data-request-number]")
+    .textContent())!.trim();
   const icon = row.locator(`[data-chat-open="draft:${draftId}"]`);
   await expect(icon).toBeVisible();
   await expect(icon).toHaveAttribute("aria-label", /rascunho/);
@@ -95,9 +96,7 @@ test("Encomendas: a conversa do rascunho com o cliente, que passa para a solicit
   // O João lê em Mensagens, no assunto do rascunho.
   await login(page, "joao@lojista.com");
   await page.goto(full!);
-  await expect(
-    page.locator("p", { hasText: `Rascunho ${TAG}` }),
-  ).toBeVisible();
+  await expect(page.locator("p", { hasText: `Rascunho ${TAG}` })).toBeVisible();
   await expect(page.locator("main")).toContainText(`#${number} (rascunho)`);
 
   // O envio: o assunto passa para a solicitação, com a mensagem.

@@ -10,6 +10,10 @@
  * mapeados para `$id`, `$createdAt` e `$updatedAt` no Appwrite.
  */
 
+import type {
+  InquiryOrderDraft,
+  InquiryOrderTerms,
+} from "@/lib/inquiry-order-terms";
 import type { FreightTariffData } from "@/lib/services/freight-tariff-calc";
 import type { OrderItemSaleQuote } from "@/lib/order-sale-quote";
 import type {
@@ -1480,6 +1484,12 @@ export interface Order extends BaseRow {
   sankhyaSituation?: SankhyaOrderSituation | null;
   /** TRACK_ID do Sankhya: o código do pedido de importação (docs/SANKHYA_TRACK_ID.md). */
   sankhyaTrackId?: string | null;
+  /**
+   * Dados do pedido de importação confirmados na conferência da consulta
+   * (docs/INQUIRY_ORDER.md, seção 7): o que vai ao Sankhya no pedido pai e
+   * em cada entrega; fica no pedido para o "Enviar de novo".
+   */
+  importTerms?: InquiryOrderTerms | null;
 }
 
 /** Uma rodada da programação de compra no pedido pai. */
@@ -1497,6 +1507,13 @@ export interface PurchaseRound {
   /** Pedido filho desta rodada (nulo até nascer). */
   orderId: string | null;
   createdAt: string | null;
+  /**
+   * Pedido filho no Sankhya (docs/INQUIRY_ORDER.md, seção 7): todas as
+   * entregas vão na confirmação, antes de o pedido filho nascer no portal;
+   * o NUNOTA e o track ficam aqui e passam para o filho quando ele nasce.
+   */
+  sankhyaCode?: string | null;
+  sankhyaTrackId?: string | null;
 }
 
 export interface OrderItem extends BaseRow {
@@ -4411,6 +4428,13 @@ export interface SupplierRequest extends BaseRow {
    * e não booleano: o banco lê o booleano nulo como falso.
    */
   samplingNeed?: YesNo | null;
+  /**
+   * Rascunho do pedido da consulta (dono, 01/12/2026; docs/INQUIRY_ORDER.md,
+   * seção 7): os dados do pedido de importação, os itens marcados e as
+   * quantidades, gravados no primeiro produto da consulta até o pedido ser
+   * criado. Nulo sem rascunho.
+   */
+  orderDraft?: InquiryOrderDraft | null;
 }
 
 /** O cadastro do produto da cotação aprovada (Cadastrar produto). */
@@ -5483,6 +5507,7 @@ export const TABLES: Record<TableName, TableDef> = {
       shipmentState: enumOf(SHIPMENT_STATES, false),
       sankhyaSituation: enumOf(SANKHYA_ORDER_SITUATIONS, false),
       sankhyaTrackId: str(20),
+      importTerms: json(),
     },
     indexes: [
       { key: "number_unique", type: "unique", columns: ["number"] },
@@ -7412,6 +7437,7 @@ export const TABLES: Record<TableName, TableDef> = {
       demandIds: json(),
       variant: json(),
       registration: jsonLarge(),
+      orderDraft: jsonLarge(),
       registrationChat: jsonLarge(),
       samplingNeed: enumOf(YES_NO, false),
     },

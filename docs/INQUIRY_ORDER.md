@@ -91,6 +91,58 @@ Vale por cima da seção 1 na Consulta (`/app/supplier-requests/<id>`):
 
 ## 6. Em aberto
 
-1. **Andamento do pedido do portal pelo Sankhya:** a carga hoje só deixa de duplicar o pedido do portal; ela ainda não atualiza nele a etapa, o embarque e o recebimento que o Sankhya registra para o mesmo track. Fica para a etapa do sincronismo (docs/SANKHYA_INTEGRACAO.md, seção 7).
-2. **Ligação do pai no Sankhya:** os pedidos das entregas vão como documentos independentes; a ligação com o pai fica só no portal e na observação. Confirmar com o técnico se o Sankhya precisa de um campo para isso.
-3. **Campos próprios (AD\_) do cabeçalho e do item** que o pedido de compra exige e a montagem ainda não envia: saem do primeiro envio real.
+Ver a seção 7.4.
+
+## 7. Tela de criação do pedido, pai e filhos e rascunho (dono e técnico do Sankhya, 01/12/2026)
+
+Vale por cima das seções 3 e 5 onde diferem. O técnico do Sankhya entregou o passo a passo do **pedido de importação (pré-pedido)** pela API, testado com pai e filho; o dono definiu que **todas as entregas vão ao Sankhya já na confirmação**, como pedidos filhos do pedido pai, e pediu o rascunho.
+
+### 7.1 Dados do pedido (a tela)
+
+A página `/app/supplier-requests/<id>/order` ganhou o quadro **Dados do pedido**, antes dos itens:
+
+| Campo                                      | Vai ao Sankhya como                                                                  | De onde vem o que aparece                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Comprador                                  | `CODVEND`                                                                            | último pedido do fornecedor no Sankhya; senão o código de vendedor de quem está logado; senão as Configurações |
+| Tipo de negociação                         | `CODTIPVENDA`                                                                        | último pedido do fornecedor; senão as Configurações                                                            |
+| Despachante                                | `AD_CODDESPACHANTE`                                                                  | último pedido do fornecedor                                                                                    |
+| Porto de embarque                          | `AD_PORTOEMBARQUE`                                                                   | último pedido do fornecedor                                                                                    |
+| Incoterm                                   | `AD_INCOTERM` (e `CIF_FOB`)                                                          | a consulta                                                                                                     |
+| Moeda do pedido e taxa em R$               | `CODMOEDA`, `VLRMOEDA`                                                               | moeda das Configurações do Sankhya e o câmbio do dia do portal                                                 |
+| Taxa da moeda de origem                    | `AD_CODMOEDAORIG`, `AD_VLRMOEDAORIG`                                                 | a moeda do preço negociado (não se troca) e o câmbio do dia; 1 se for a mesma                                  |
+| É reposição?                               | `AD_REPOSICAO`                                                                       | Sim quando a consulta veio só de reposição                                                                     |
+| Observação                                 | `OBSERVACAO`                                                                         | digitada (vai depois de "Portal Wellmix: pedido #N · consulta nº X")                                           |
+| Por entrega: ETD, ETA, previsão na Wellmix | `AD_DTETD`/`AD_DTETDORIG`, `AD_DTETA`/`AD_DTETAORIG`, `DTPREVENT`/`AD_DTPREVWELLMIX` | ETD = data da entrega na programação (ou hoje + prazo); ETA = ETD + 50 dias; Wellmix = ETA + 10 dias           |
+
+"Último pedido do fornecedor" é o pré-pedido (TOP 1100) mais recente dele no Sankhya, lido na abertura da tela, só com a execução ligada. Os códigos são digitados (número); os nomes não aparecem ainda (7.4).
+
+Com a execução no Sankhya ligada, todos são obrigatórios para criar o pedido (`inquiry_order_terms`; chegada depois do embarque e previsão depois da chegada). Desligada, nada é exigido.
+
+### 7.2 Rascunho
+
+- **"Salvar rascunho"** grava na consulta o que está na tela: os dados do pedido, os itens marcados e as quantidades (`supplier_requests.orderDraft`, no primeiro produto da consulta). Não confere nada. É da consulta, não do login: qualquer um que gera pedido abre.
+- Ao reabrir, a tela volta como foi salva. Criar o pedido apaga o rascunho.
+- **Consultas finalizadas** (aba Encerradas da lista): a linha pronta para pedido tem um botão só, **"Abrir rascunho do pedido"** se há rascunho, senão **"Criar pedido"**; os dois levam a esta tela. A linha que já virou pedido tem "Ver os pedidos". O quadro "Gerar pedido de compra" no alto da aba continua.
+
+### 7.3 Envio: o pedido pai e um filho por entrega, todos na confirmação
+
+- **Documento:** `CACSP.incluirNota`, um por chamada, com o corpo do técnico (`buildImportNote`, `src/lib/inquiry-order-terms.ts`). Fixos em `IMPORT_ORDER_FIXED`: TOP **1100**, CODEMP 3, CODEMPNEGOC 503, CODNAT 203005, CODCENCUS 101006, CODLOCALORIG 10101. Preço negociado em `AD_VLRUNITMOEORIG` (moeda de origem), `VLRUNIT` e `VLRTOT` zerados e `INFORMARPRECO` falso (o Sankhya calcula). O TRACK_ID não é enviado (o Sankhya gera; o portal lê depois).
+- **Pedido pai:** o pedido criado, com o total de cada item e as datas da 1ª entrega; sem `AD_NUNOTAPAI`.
+- **Pedidos filhos:** com programação de compra, um por entrega, na mesma confirmação, com as peças e as datas daquela entrega e `AD_NUNOTAPAI` = NUNOTA do pai. O NUNOTA e o track de cada um ficam na programação do pedido pai (`orders.purchaseRounds[].sankhyaCode`/`sankhyaTrackId`); quando o pedido da entrega nasce no portal (docs/PURCHASE_SCHEDULE.md), ele recebe esse documento (`sendRoundOrderToSankhya`), sem incluir outro.
+- **Sem programação:** só o pedido (ele é o pai de quem vier depois).
+- **Parcial:** cada documento vai uma vez. Se uma entrega falha, o pai e as que foram ficam; "Enviar ao Sankhya de novo" inclui só o que falta. A página mostra o NUNOTA do pai e o de cada entrega.
+- **Dados do pedido** confirmados ficam em `orders.importTerms` (é deles que o reenvio sai).
+- **Carga dos pedidos:** não cria pedido nem reposição para o track que já está num pedido do portal ou numa entrega dele.
+- **Caminho da chamada:** o portal chama pelo Gateway (`/gateway/v1/mgecom/service.sbr`), o mesmo do cadastro de produto. O teste do técnico foi pela sessão do usuário (`MobileLoginSP.login` + `openItemMenu`); pelo Gateway está "documentado, não testado". O primeiro pedido real diz se o Gateway aceita; se recusar, a mensagem aparece em "Pedidos desta consulta".
+
+Esquema (aditivo): `supplier_requests.orderDraft` e `orders.importTerms`.
+
+### 7.4 Em aberto
+
+1. **TOP 1100 × 1101:** em 29/11 o dono disse que o pedido nasce como 1101; o documento do técnico (01/12) fixa **1100** (pré-pedido) e foi o testado. O portal segue o documento. Confirmar.
+2. **O que o pai leva:** hoje o pai vai com o total dos itens e cada filho com as peças da sua entrega. Se no Sankhya o pai não deve ter itens (ou não deve somar com os filhos), ajustar.
+3. **Pedidos de amostras** (pós inspeção) como filhos do mesmo pai (dono, 01/12/2026): **ainda não enviados**. Falta saber o que o documento leva: a TOP, os itens e as quantidades (as amostras de docs/SAMPLE_FLOW.md) e o preço.
+4. **Listas com nome** para Comprador, Tipo de negociação, Despachante e Porto: hoje são códigos digitados. Falta saber de que tabelas do Sankhya vêm o despachante e o porto.
+5. **Padrão das datas** (ETA = ETD + 50 dias; Wellmix = ETA + 10 dias): saiu do exemplo do técnico. Confirmar ou trocar.
+6. **Andamento pelo Sankhya:** a carga não atualiza no pedido do portal a etapa, o embarque e o recebimento do mesmo track (docs/SANKHYA_INTEGRACAO.md, seção 7).
+7. **Código de linha, Grupo e Layout de embalagem** (itens 1, 2 e 4 do documento do técnico): são do cadastro de produto, não desta tela; ficam para docs/PRODUCT_REGISTRATION.md.
