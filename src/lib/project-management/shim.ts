@@ -81,8 +81,11 @@ export const PM_SHIM = String.raw`(function () {
       (subs[c] || []).forEach(function (s) { if (s.err) try { s.err(e); } catch (x) {} });
     });
   }
-  setInterval(function () { if (!document.hidden) Object.keys(subs).forEach(refresh); }, 20000);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) Object.keys(subs).forEach(refresh); });
+  // O forEach passava a posição da coleção como "force" ao refresh, e a 2ª e a 3ª
+  // coleções redesenhavam o quadro e a gaveta a cada 20 s (bug de 01/12/2026).
+  function refreshAll() { if (!document.hidden) Object.keys(subs).forEach(function (c) { refresh(c); }); }
+  setInterval(refreshAll, 20000);
+  document.addEventListener("visibilitychange", refreshAll);
   function collection(c) {
     function after(p) { return p.then(function () { return refresh(c); }).then(function () { return undefined; }); }
     return {

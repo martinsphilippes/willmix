@@ -149,4 +149,19 @@ describe("Gestão do projeto", () => {
     expect(PM_SHIM).toContain("wmPmReady");
     expect(PM_SHIM).toContain('e.code = "timeout"');
   });
+
+  it("a releitura de 20 s não força o redesenho e o checklist vai para o histórico (01/12/2026)", () => {
+    // O forEach passava a posição da coleção como "force" ao refresh.
+    expect(PM_SHIM).not.toContain("forEach(refresh)");
+    expect(PM_SHIM).toContain("forEach(function (c) { refresh(c); })");
+    // Incluir, tirar, marcar e renomear item gravam na hora, com histórico.
+    for (const t of [
+      '"Item novo: "',
+      '"Item retirado: "',
+      '"Item renomeado: "',
+    ])
+      expect(PLATAFORMA_HTML).toContain(t);
+    expect(PLATAFORMA_HTML).toContain("function saveChk(texto)");
+    expect(PLATAFORMA_HTML).toContain("data-pj-chkt=");
+  });
 });
