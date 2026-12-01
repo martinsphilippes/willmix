@@ -300,7 +300,7 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "requestTs",
     "quotes",
     "purchaseStrategy",
-    "productRegistration",
+    // Sem o Cadastrar produto (dono, 01/12/2026): o Comprador não cadastra.
     "orders",
     "production",
     "sourcing",
