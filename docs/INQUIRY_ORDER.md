@@ -139,8 +139,8 @@ Esquema (aditivo): `supplier_requests.orderDraft` e `orders.importTerms`.
 
 ### 7.4 Em aberto
 
-1. **TOP 1100 × 1101:** em 29/11 o dono disse que o pedido nasce como 1101; o documento do técnico (01/12) fixa **1100** (pré-pedido) e foi o testado. O portal segue o documento. Confirmar.
-2. **O que o pai leva:** hoje o pai vai com o total dos itens e cada filho com as peças da sua entrega. Se no Sankhya o pai não deve ter itens (ou não deve somar com os filhos), ajustar.
+1. **TOP 1100:** confirmado pelo dono (01/12/2026): nesta etapa o pedido é 1100 (pré-pedido). O 1101 de 29/11 é a etapa seguinte da cadeia.
+2. **O que o pai leva:** confirmado pelo dono (01/12/2026): o pai vai com o total dos itens, e cada filho com as peças da sua entrega.
 3. **Pedidos de amostras** (pós inspeção) como filhos do mesmo pai (dono, 01/12/2026): **ainda não enviados**. Falta saber o que o documento leva: a TOP, os itens e as quantidades (as amostras de docs/SAMPLE_FLOW.md) e o preço.
 4. **Listas com nome** para Comprador, Tipo de negociação, Despachante e Porto: hoje são códigos digitados. Falta saber de que tabelas do Sankhya vêm o despachante e o porto.
 5. **Padrão das datas** (ETA = ETD + 50 dias; Wellmix = ETA + 10 dias): saiu do exemplo do técnico. Confirmar ou trocar.
