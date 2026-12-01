@@ -45,10 +45,16 @@ export const PM_SHIM = String.raw`(function () {
       size: rows.length
     };
   }
-  function refresh(c) {
+  // Última lista entregue por coleção: a releitura de 20 s só redesenha a
+  // plataforma quando algo mudou (redesenhar voltava a rolagem ao início).
+  var last = {};
+  function refresh(c, force) {
     var list = subs[c] || [];
     if (!list.length) return Promise.resolve();
     return call("list", { collection: c }).then(function (rows) {
+      var key = JSON.stringify(rows);
+      if (!force && last[c] === key) return;
+      last[c] = key;
       (subs[c] || []).forEach(function (s) { try { s.next(snap(rows)); } catch (e) { console.error(e); } });
     }, function (e) {
       (subs[c] || []).forEach(function (s) { if (s.err) try { s.err(e); } catch (x) {} });
@@ -62,7 +68,7 @@ export const PM_SHIM = String.raw`(function () {
       onSnapshot: function (next, err) {
         var s = { next: next, err: err };
         (subs[c] = subs[c] || []).push(s);
-        refresh(c);
+        refresh(c, true);
         return function () { subs[c] = (subs[c] || []).filter(function (x) { return x !== s; }); };
       },
       doc: function (id) {
@@ -74,6 +80,32 @@ export const PM_SHIM = String.raw`(function () {
       }
     };
   }
+  // O quadro se redesenha inteiro (innerHTML) a cada mudança; isto guarda a
+  // rolagem de cada área rolada da aba Projeto e da gaveta e a devolve
+  // depois do redesenho (withPortalBridge envolve o render do quadro).
+  window.__wmKeepScroll = function () {
+    var saved = [], root = document.scrollingElement;
+    var els = document.querySelectorAll("#tab-projeto, #tab-projeto *, #pjDrawer, #pjDrawer *");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el.scrollLeft && !el.scrollTop) continue;
+      var host = el.closest("[id]"), sel = null, n = 0;
+      if (host !== el) {
+        sel = el.tagName.toLowerCase() + Array.prototype.map.call(el.classList, function (c) { return "." + CSS.escape(c); }).join("");
+        n = Array.prototype.indexOf.call(host.querySelectorAll(sel), el);
+      }
+      saved.push({ host: host.id, sel: sel, n: n, x: el.scrollLeft, y: el.scrollTop });
+    }
+    var px = root ? root.scrollLeft : 0, py = root ? root.scrollTop : 0;
+    return function () {
+      saved.forEach(function (s) {
+        var host = document.getElementById(s.host);
+        var el = host && (s.sel ? host.querySelectorAll(s.sel)[s.n] : host);
+        if (el) { el.scrollLeft = s.x; el.scrollTop = s.y; }
+      });
+      if (root) { root.scrollLeft = px; root.scrollTop = py; }
+    };
+  };
   function whoami() { return me || (me = call("me")); }
   var api = {
     db: { collection: collection },
@@ -109,10 +141,30 @@ export const PM_SHIM = String.raw`(function () {
   };
 })();`;
 
+/** O render do quadro (aba Projeto) da plataforma, como vem do artifact. */
+export const PM_RENDER = '  function render(){\n    if (!el("pjView")) return;';
+
+/**
+ * O mesmo render, guardando a rolagem antes e devolvendo depois (bug de
+ * 01/12/2026: rolar o Kanban para o lado e, no redesenho seguinte, voltar
+ * ao início).
+ */
+const PM_RENDER_KEEPING_SCROLL =
+  "  function render(){ var keep = window.__wmKeepScroll && window.__wmKeepScroll(); try { return renderBoard(); } finally { if (keep) keep(); } }\n" +
+  '  function renderBoard(){\n    if (!el("pjView")) return;';
+
+/**
+ * Rolar para o lado no fim do quadro não vira o gesto de "voltar" do
+ * navegador (que troca a aba e parece recarregar a tela).
+ */
+const PM_STYLE =
+  "<style>.kb,.pj-tabs,.tablebox,.calbox,.gantt{overscroll-behavior-x:contain}</style>";
+
 /** A plataforma com a ponte no <head> e os anexos servidos pelo portal. */
 export function withPortalBridge(html: string, filePath: string): string {
   return html
-    .replace("<head>", `<head>\n<script>${PM_SHIM}</script>`)
+    .replace("<head>", `<head>\n<script>${PM_SHIM}</script>\n${PM_STYLE}`)
+    .replace(PM_RENDER, PM_RENDER_KEEPING_SCROLL)
     .replaceAll(
       "/_blob/${esc(x.id)}",
       `${filePath}?k=\${esc(encodeURIComponent(x.id))}`,

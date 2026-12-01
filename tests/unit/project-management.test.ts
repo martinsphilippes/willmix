@@ -7,7 +7,11 @@ import {
   projectManagementNav,
 } from "@/lib/project-management";
 import { PLATAFORMA_HTML } from "@/lib/project-management/plataforma-html";
-import { PM_SHIM, withPortalBridge } from "@/lib/project-management/shim";
+import {
+  PM_RENDER,
+  PM_SHIM,
+  withPortalBridge,
+} from "@/lib/project-management/shim";
 
 /*
  * Gestão do projeto (dono, 25/11/2026; docs/PROJECT_MANAGEMENT.md): a
@@ -78,5 +82,21 @@ describe("Gestão do projeto", () => {
     );
     expect(html).not.toContain("/_blob/");
     expect(html).toContain("/app/project-management/file?k=");
+  });
+
+  it("o redesenho do quadro guarda a rolagem (bug de 01/12/2026)", () => {
+    // O render do quadro existe uma vez só no HTML do artifact; se a versão
+    // nova do artifact mudar esse trecho, este teste avisa.
+    expect(PLATAFORMA_HTML.split(PM_RENDER)).toHaveLength(2);
+    const html = withPortalBridge(
+      PLATAFORMA_HTML,
+      "/app/project-management/file",
+    );
+    expect(html).not.toContain(PM_RENDER);
+    expect(html).toContain("window.__wmKeepScroll()");
+    expect(html).toContain("function renderBoard(){");
+    expect(html).toContain("overscroll-behavior-x:contain");
+    // A releitura de 20 s só entrega a lista quando ela mudou.
+    expect(PM_SHIM).toContain("last[c] === key");
   });
 });
