@@ -30,7 +30,8 @@ import {
   RegistrationForm,
   type FormExtras,
 } from "../_components/registration-form";
-import type { GroupTuple } from "../_components/lookup-fields";
+import { groupTuple, type GroupTuple } from "@/lib/sankhya-registry";
+import { registryLabels } from "@/lib/registry-labels";
 import { SimilarColumn, SimilarModal } from "../_components/similar";
 import { ManagerBox, RegistrationChat } from "../_components/manager-chat";
 import { releaseRequestProductAction } from "../../actions/supplier-requests";
@@ -130,17 +131,9 @@ export default async function ProductRegistrationDetailPage({
       ? await similarChoices(user, ctx, similarId)
       : null;
   // Os campos com lista: listas do Sankhya e os grupos com os níveis acima.
-  const groupTuples: GroupTuple[] = ctx.groups.map((g) => [
-    g.value,
-    g.path.group.code,
-    g.path.group.name,
-    g.path.subgroup?.code ?? "",
-    g.path.subgroup?.name ?? "",
-    g.path.collection?.code ?? "",
-    g.path.collection?.name ?? "",
-    g.path.category?.code ?? "",
-    g.path.category?.name ?? "",
-  ]);
+  const groupTuples: GroupTuple[] = ctx.groups.map((g) =>
+    groupTuple(g.value, g.path),
+  );
   // Campos fiscais pelo NCM (dono, 27/11/2026): antes da inclusão, o que vai
   // (lido agora no Sankhya); depois, o que foi.
   const fiscalLabel = (column: string) =>
@@ -191,6 +184,11 @@ export default async function ProductRegistrationDetailPage({
     lists: ctx.lookups.lists,
     groups: groupTuples,
     groupsFromSankhya: ctx.groupsFromSankhya,
+    registry: {
+      canCreate: ctx.registry.canCreate && !readOnly,
+      parents: ctx.registry.parents,
+      labels: registryLabels(t),
+    },
     family: ctx.family,
     groupLabels: {
       picker: {

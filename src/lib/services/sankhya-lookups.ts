@@ -30,6 +30,8 @@ export interface LookupSource {
   table: string;
   code: string;
   name: string;
+  /** Filtro fixo da lista (só nas tabelas conhecidas; ex.: os ativos). */
+  where?: string;
 }
 
 export interface LookupList {
@@ -51,10 +53,11 @@ export const LIST_KINDS: readonly ListKind[] = [
   "color",
   "pantone",
   "seasonality",
+  "layout",
 ];
 
 /** Muda quando as tabelas das listas mudam: a cópia antiga é lida de novo. */
-const LOOKUPS_VERSION = 2;
+const LOOKUPS_VERSION = 3;
 
 export interface RegistrationLookups {
   version?: number;
@@ -102,6 +105,13 @@ const KNOWN: Partial<Record<ListKind, LookupSource>> = {
     table: "AD_SAZONALIDADE",
     code: "CODIGO",
     name: "SAZONALIDADE",
+  },
+  // Layout de embalagem (API do Sankhya, 01/12/2026): só os ativos.
+  layout: {
+    table: "AD_LAYOUTS",
+    code: "CODIGO",
+    name: "DESCRICAO",
+    where: "ATIVO = 'S'",
   },
 };
 
@@ -189,7 +199,7 @@ async function discover(column: string): Promise<LookupSource | null> {
 async function loadList(source: LookupSource): Promise<LookupOption[]> {
   const { executeQuery } = await import("@/lib/integrations/sankhya-client");
   const result = await executeQuery(
-    `SELECT TOP ${MAX_OPTIONS} ${source.code} AS CODIGO, ${source.name} AS NOME FROM ${source.table} ORDER BY ${source.name}`,
+    `SELECT TOP ${MAX_OPTIONS} ${source.code} AS CODIGO, ${source.name} AS NOME FROM ${source.table}${source.where ? ` WHERE ${source.where}` : ""} ORDER BY ${source.name}`,
   );
   const seen = new Set<string>();
   const out: LookupOption[] = [];
@@ -263,6 +273,32 @@ export async function registrationLookups(
   const { writeSetting } = await settings();
   await writeSetting(CACHE_KEY, out);
   return out;
+}
+
+/**
+ * Põe na cópia do portal a opção recém-criada no Sankhya (Cód. Linha e
+ * Layout, 01/12/2026), para ela aparecer já, em qualquer instância, sem
+ * esperar a próxima leitura das listas.
+ */
+export async function appendLookupOption(
+  kind: ListKind,
+  option: LookupOption,
+): Promise<void> {
+  const cached = await readLookups();
+  const list = cached.lists[kind] ?? {
+    source: KNOWN[kind] ?? null,
+    options: [],
+    error: null,
+  };
+  if (list.options.some((o) => o.code === option.code)) return;
+  const options = [...list.options, option].sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+  const { writeSetting } = await settings();
+  await writeSetting(CACHE_KEY, {
+    ...cached,
+    lists: { ...cached.lists, [kind]: { ...list, options } },
+  });
 }
 
 /** Fonte de cada lista escolhida pelo administrador ("TABELA.CODIGO.NOME"). */

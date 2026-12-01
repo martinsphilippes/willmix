@@ -97,6 +97,7 @@ import * as negotiationScreen from "./negotiation-screen";
 import * as quotation from "./quotation";
 import * as orderTable from "./order-table";
 import * as quoteInnerMaterials from "./quote-inner-materials";
+import * as sankhyaRegistry from "./sankhya-registry";
 import * as dieCutStep from "./die-cut-step";
 import * as sheetProgress from "./sheet-progress";
 import * as requirementFiles from "./requirement-files";
@@ -383,6 +384,7 @@ export const modulesPt = {
   ...quotation.pt,
   ...orderTable.pt,
   ...quoteInnerMaterials.pt,
+  ...sankhyaRegistry.pt,
   ...moneyFx.pt,
   ...productRegistration.pt,
   ...inquiries.pt,
@@ -576,6 +578,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...quotation.en,
   ...orderTable.en,
   ...quoteInnerMaterials.en,
+  ...sankhyaRegistry.en,
   ...moneyFx.en,
   ...productRegistration.en,
   ...inquiries.en,
@@ -769,6 +772,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...quotation.zh,
   ...orderTable.zh,
   ...quoteInnerMaterials.zh,
+  ...sankhyaRegistry.zh,
   ...moneyFx.zh,
   ...productRegistration.zh,
   ...inquiries.zh,

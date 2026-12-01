@@ -429,6 +429,20 @@ export function navFor(
           // Catálogo de materiais (dono, 21/11/2026): a lista que o
           // fornecedor escolhe na ficha técnica da cotação.
           ["products", { href: "/app/materials", key: "nav.materials" }],
+          // Grupos, Cód. da Linha e Layouts de embalagem do Sankhya (dono,
+          // 01/12/2026): ver o que há lá e cadastrar.
+          [
+            "products",
+            { href: "/app/registry/group", key: "nav.registryGroups" },
+          ],
+          [
+            "products",
+            { href: "/app/registry/line", key: "nav.registryLines" },
+          ],
+          [
+            "products",
+            { href: "/app/registry/layout", key: "nav.registryLayouts" },
+          ],
           // A vitrine como o cliente vê (de volta ao menu em 16/11/2026):
           // as funções que abrem a tela em Funções e acessos.
           ["explore", { href: "/app/explore", key: "nav.explorePreview" }],
