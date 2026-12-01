@@ -721,7 +721,15 @@ export function RegistrationForm({
     return (
       <fieldset
         disabled
-        className="min-w-0 space-y-3"
+        className={cx(
+          "min-w-0 space-y-3",
+          // Só leitura (dono, 01/12/2026): os campos acinzentados, sem o
+          // vermelho do obrigatório (o GP não preenche).
+          "[&_input:not([type=hidden])]:!border-zinc-200 [&_input:not([type=hidden])]:!bg-zinc-100 [&_input:not([type=hidden])]:!text-zinc-600",
+          "[&_select]:!border-zinc-200 [&_select]:!bg-zinc-100 [&_select]:!text-zinc-600",
+          "[&_textarea]:!border-zinc-200 [&_textarea]:!bg-zinc-100 [&_textarea]:!text-zinc-600",
+          "[&_[data-field-label]]:!text-zinc-600 [&_[data-registration-generated]]:!bg-zinc-100",
+        )}
         data-registration-form="read-only"
       >
         {REGISTRATION_SECTIONS.map((section) => (

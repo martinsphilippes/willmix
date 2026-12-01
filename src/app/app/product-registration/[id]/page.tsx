@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
+import { canOpen } from "@/lib/auth/screens";
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
@@ -339,13 +340,17 @@ export default async function ProductRegistrationDetailPage({
                       {t(`productRegistration.state.${ctx.state}`)}
                     </Badge>
                   </span>
-                  <Link
-                    href={`/app/supplier-requests/${r.id}?view=item`}
-                    className={linkClass}
-                  >
-                    {t("productRegistration.detail.quote")}
-                  </Link>
-                  {ctx.lot ? (
+                  {/* Só os atalhos das telas que quem vê abre (o GP só
+                      consultando pode não ter todas). */}
+                  {canOpen(user, "quotes") ? (
+                    <Link
+                      href={`/app/supplier-requests/${r.id}?view=item`}
+                      className={linkClass}
+                    >
+                      {t("productRegistration.detail.quote")}
+                    </Link>
+                  ) : null}
+                  {ctx.lot && canOpen(user, "booking") ? (
                     <Link
                       href={`/app/booking/lots/${ctx.lot.id}`}
                       className={linkClass}
@@ -355,7 +360,7 @@ export default async function ProductRegistrationDetailPage({
                       })}
                     </Link>
                   ) : null}
-                  {ctx.product ? (
+                  {ctx.product && canOpen(user, "products") ? (
                     <Link
                       href={`/app/products/${ctx.product.id}`}
                       className={linkClass}
@@ -367,6 +372,13 @@ export default async function ProductRegistrationDetailPage({
                         ? ` · CODPROD ${ctx.product.sankhyaCode}`
                         : ""}
                     </Link>
+                  ) : ctx.product ? (
+                    <span className="text-zinc-700" data-registration-product>
+                      {productNameText(t, ctx.product.name)}
+                      {ctx.product.sankhyaCode
+                        ? ` · CODPROD ${ctx.product.sankhyaCode}`
+                        : ""}
+                    </span>
                   ) : null}
                 </p>
                 <p className="text-zinc-700">
