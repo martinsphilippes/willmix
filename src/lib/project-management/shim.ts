@@ -160,10 +160,31 @@ const PM_RENDER_KEEPING_SCROLL =
 const PM_STYLE =
   "<style>.kb,.pj-tabs,.tablebox,.calbox,.gantt{overscroll-behavior-x:contain}</style>";
 
+/**
+ * No portal, a plataforma mostra só o quadro (dono, 01/12/2026: "deixar
+ * apenas a tela do Projeto (Kanban)" e "zerar a margem" para cobrir todo o
+ * espaço): sem o topo, o rodapé e as outras abas, sem a largura máxima de
+ * 1240 px e com o cabeçalho do quadro enxuto.
+ */
+export const PM_EMBED_STYLE =
+  "<style>" +
+  "header.top,footer{display:none!important}" +
+  "main>section:not(#tab-projeto){display:none!important}" +
+  "main>#tab-projeto{display:block!important;padding:10px 0 0}" +
+  "#tab-projeto>.wrap{max-width:none;padding:0 12px}" +
+  "#tab-projeto .sec-head{margin-bottom:10px;align-items:center}" +
+  "#tab-projeto .sec-head .eyebrow,#tab-projeto .sec-head p{display:none}" +
+  "#tab-projeto .sec-head h2{font-size:20px;margin:0}" +
+  ".pj-stick{top:0!important}" +
+  "</style>";
+
 /** A plataforma com a ponte no <head> e os anexos servidos pelo portal. */
 export function withPortalBridge(html: string, filePath: string): string {
   return html
-    .replace("<head>", `<head>\n<script>${PM_SHIM}</script>\n${PM_STYLE}`)
+    .replace(
+      "<head>",
+      `<head>\n<script>${PM_SHIM}</script>\n${PM_STYLE}\n${PM_EMBED_STYLE}`,
+    )
     .replace(PM_RENDER, PM_RENDER_KEEPING_SCROLL)
     .replaceAll(
       "/_blob/${esc(x.id)}",
