@@ -136,6 +136,10 @@ describe("menu lateral", () => {
           "/app/lines",
           // Catálogo de materiais (dono, 21/11/2026).
           "/app/materials",
+          // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
+          "/app/registry/group",
+          "/app/registry/line",
+          "/app/registry/layout",
           "/app/explore",
         ],
       },
@@ -280,7 +284,14 @@ describe("menu lateral", () => {
       // Produtos e a vitrine do cliente (o designer abre as duas).
       {
         group: "nav.group.registry",
-        items: ["/app/products", "/app/materials", "/app/explore"],
+        items: [
+          "/app/products",
+          "/app/materials",
+          "/app/registry/group",
+          "/app/registry/line",
+          "/app/registry/layout",
+          "/app/explore",
+        ],
       },
     ]);
   });

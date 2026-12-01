@@ -21,6 +21,8 @@ import {
 import { Card, Input, Select, Textarea, cx } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { labelKey } from "@/lib/product-registration";
+import type { RegistryLabels } from "@/lib/registry-labels";
+import type { GroupParentTuple } from "@/lib/sankhya-registry";
 import type {
   ListKind,
   RegistrationLookups,
@@ -67,6 +69,12 @@ export interface FormExtras {
   lists: RegistrationLookups["lists"];
   groups: GroupTuple[];
   groupsFromSankhya: boolean;
+  /** "Criar novo" Grupo, Cód. da Linha e Layout no Sankhya (01/12/2026). */
+  registry: {
+    canCreate: boolean;
+    parents: GroupParentTuple[];
+    labels: RegistryLabels;
+  };
   family: { code: string; name: string } | null;
   groupLabels: GroupLabels;
 }
@@ -248,6 +256,14 @@ function FieldControl({
         family={extras.family}
         labels={extras.groupLabels}
         ariaLabel={label}
+        create={
+          extras.registry.canCreate
+            ? {
+                labels: extras.registry.labels,
+                parents: extras.registry.parents,
+              }
+            : null
+        }
       />
     );
   }
@@ -300,7 +316,14 @@ function FieldControl({
   }
   if (field.type === "lookup" && field.lookup) {
     const choices = extras.lists[field.lookup as ListKind]?.options ?? [];
-    if (choices.length)
+    // Cód. da Linha e Layout: "criar novo" na lista (a do layout começa
+    // vazia; com o criar, o campo abre a busca mesmo sem opções).
+    const creatable =
+      extras.registry.canCreate &&
+      (field.lookup === "line" || field.lookup === "layout")
+        ? field.lookup
+        : null;
+    if (choices.length || creatable)
       return (
         <LookupField
           fieldId={field.id}
@@ -312,6 +335,15 @@ function FieldControl({
           )}
           labels={extras.groupLabels.picker}
           ariaLabel={label}
+          create={
+            creatable
+              ? {
+                  kind: creatable,
+                  labels: extras.registry.labels,
+                  data: { brands: extras.lists.brandWellmix?.options ?? [] },
+                }
+              : null
+          }
         />
       );
   }

@@ -114,6 +114,7 @@ export function SearchPicker({
   labels,
   onChoose,
   onDeselect,
+  create,
 }: {
   /** Rota de busca, com os parâmetros fixos (ex.: `/api/products/search?scope=catalog`). */
   endpoint?: string;
@@ -145,6 +146,14 @@ export function SearchPicker({
    * escolher outra). O `onChoose` não é chamado nesse caso.
    */
   onDeselect?: () => void;
+  /**
+   * "Criar novo…" como a última opção da lista (dono, 01/12/2026): o texto
+   * acompanha o que foi digitado e a escolha abre o cadastro com ele.
+   */
+  create?: {
+    label: (text: string) => string;
+    onCreate: (text: string) => void;
+  };
 }) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -225,6 +234,13 @@ export function SearchPicker({
     };
   }, [searching, q, endpoint]);
 
+  // O digitado que vai para o "Criar novo…" (nada, com a escolha no campo).
+  const typed = unchanged ? "" : q;
+  const createNow = () => {
+    setOpen(false);
+    create?.onCreate(typed);
+  };
+
   const choose = (option: SearchOption | null) => {
     if (option?.disabled) return;
     setSelected(option);
@@ -298,7 +314,7 @@ export function SearchPicker({
               e.preventDefault();
               setOpen(true);
               setActive((i) =>
-                Math.min(i + 1, Math.max(options.length - 1, 0)),
+                Math.min(i + 1, Math.max(options.length - (create ? 0 : 1), 0)),
               );
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
@@ -306,6 +322,15 @@ export function SearchPicker({
             } else if (e.key === "Enter" && open && options[active]) {
               e.preventDefault();
               choose(options[active]);
+            } else if (
+              e.key === "Enter" &&
+              open &&
+              create &&
+              !loading &&
+              active >= options.length
+            ) {
+              e.preventDefault();
+              createNow();
             } else if (e.key === "Escape") {
               setOpen(false);
             }
@@ -394,6 +419,24 @@ export function SearchPicker({
               </li>,
             ])
           )}
+          {create && !loading ? (
+            <li
+              role="option"
+              aria-selected={active >= options.length}
+              className={cx(
+                "cursor-pointer border-t border-zinc-100 px-3 py-1.5 font-medium",
+                active >= options.length
+                  ? "bg-brand-50 text-brand-800"
+                  : "text-brand-700",
+              )}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setActive(options.length)}
+              onClick={createNow}
+              {...data("-create")}
+            >
+              + {create.label(typed)}
+            </li>
+          ) : null}
         </ul>
       ) : null}
     </div>

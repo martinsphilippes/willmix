@@ -91,6 +91,7 @@ export const LOOKUP_KINDS = [
   "color",
   "pantone",
   "seasonality",
+  "layout",
 ] as const;
 export type LookupKind = (typeof LOOKUP_KINDS)[number];
 
@@ -541,9 +542,13 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     column: "AD_SITUACAOEMB",
     max: 120,
   }),
-  f("packageLayout", "packing", "text", ["Layout da Embalagem"], {
-    column: "AD_LAYOUTEMB",
-    max: 100,
+  // Layout da embalagem (API do Sankhya, 01/12/2026): o código do layout
+  // cadastrado em AD_LAYOUTS vai em AD_CODLAYOUT (antes, texto em
+  // AD_LAYOUTEMB; o texto antigo do rascunho fica só como nome).
+  f("packageLayout", "packing", "lookup", ["Layout da Embalagem"], {
+    column: "AD_CODLAYOUT",
+    lookup: "layout",
+    max: 12,
   }),
   f(
     "packageType",
@@ -745,7 +750,11 @@ export function cleanValues(raw: Record<string, unknown>): RegistrationValues {
         if (text) out[key] = text;
         continue;
       }
-      const max = key === field.id ? (field.max ?? 120) : 120;
+      // O Layout antigo era texto: inteiro até virar o nome (abaixo).
+      const max =
+        key !== field.id || field.lookup === "layout"
+          ? 120
+          : (field.max ?? 120);
       const text =
         field.type === "longtext"
           ? v.trim().slice(0, max)
@@ -753,6 +762,20 @@ export function cleanValues(raw: Record<string, unknown>): RegistrationValues {
       if (text) out[key] = text;
     }
   }
+  return layoutCodeOnly(out);
+}
+
+/**
+ * O Layout da embalagem era texto livre até 01/12/2026: o que não é código
+ * (só números) fica como o nome, para quem cadastra escolher na lista, e
+ * nunca vai ao Sankhya como código.
+ */
+export function layoutCodeOnly(values: RegistrationValues): RegistrationValues {
+  const raw = values.packageLayout;
+  if (!raw || /^\d{1,12}$/.test(raw)) return values;
+  const out = { ...values };
+  delete out.packageLayout;
+  out[nameKey("packageLayout")] ||= raw;
   return out;
 }
 

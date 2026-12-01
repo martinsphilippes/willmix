@@ -7,6 +7,33 @@ import {
   type SearchPickerLabels,
 } from "@/components/search-picker";
 import { Alert } from "@/components/ui";
+import {
+  RegistryCreateDialog,
+  type RegistryCreateData,
+} from "@/components/registry-create";
+import type { RegistryLabels } from "@/lib/registry-labels";
+import type { GroupParentTuple, GroupTuple } from "@/lib/sankhya-registry";
+
+export type { GroupTuple };
+
+/**
+ * "Criar novo" no fim da lista (dono, 01/12/2026): Cód. da Linha e Layout
+ * da embalagem; no Grupo, com os níveis de cima.
+ */
+export interface LookupCreate {
+  kind: "line" | "layout";
+  labels: RegistryLabels;
+  data: RegistryCreateData;
+}
+
+const createLabel = (
+  labels: RegistryLabels,
+  kind: "group" | "line" | "layout",
+  text: string,
+) =>
+  text
+    ? labels.createNamed[kind].replace("{name}", text.toUpperCase())
+    : labels.create[kind];
 
 /*
  * Campos com as listas do Sankhya no Cadastrar produto (dono, 27/11/2026;
@@ -27,15 +54,22 @@ export function LookupField({
   initial,
   labels,
   ariaLabel,
+  create,
 }: {
   fieldId: string;
   options: readonly LookupChoice[];
   initial: LookupChoice | null;
   labels: SearchPickerLabels;
   ariaLabel: string;
+  create?: LookupCreate | null;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
-  const searchOptions: SearchOption[] = options.map((o) => ({
+  // Os criados aqui entram na lista e ficam escolhidos, sem recarregar.
+  const [added, setAdded] = useState<LookupChoice[]>([]);
+  const [start, setStart] = useState<LookupChoice | null>(initial);
+  const [round, setRound] = useState(0);
+  const [creating, setCreating] = useState<string | null>(null);
+  const searchOptions: SearchOption[] = [...options, ...added].map((o) => ({
     id: o.code,
     name: o.name,
     code: o.code,
@@ -43,21 +77,43 @@ export function LookupField({
   return (
     <div data-registration-lookup={fieldId}>
       <SearchPicker
+        key={round}
         options={searchOptions}
         summary
         marker="registration-lookup"
         kind={fieldId}
         name={`f.${fieldId}`}
         initial={
-          initial
-            ? { id: initial.code, name: initial.name, code: initial.code }
-            : null
+          start ? { id: start.code, name: start.name, code: start.code } : null
         }
         ariaLabel={ariaLabel}
         labels={labels}
         onChoose={(o) => setName(o?.name ?? "")}
+        create={
+          create
+            ? {
+                label: (text) => createLabel(create.labels, create.kind, text),
+                onCreate: setCreating,
+              }
+            : undefined
+        }
       />
       <input type="hidden" name={`f.${fieldId}:name`} value={name} />
+      {create && creating !== null ? (
+        <RegistryCreateDialog
+          kind={create.kind}
+          text={creating}
+          labels={create.labels}
+          data={create.data}
+          onClose={() => setCreating(null)}
+          onCreated={(result) => {
+            setAdded((list) => [...list, result.option]);
+            setStart(result.option);
+            setName(result.option.name);
+            setRound((n) => n + 1);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -202,23 +258,6 @@ export function MultiField({
   );
 }
 
-/**
- * Um Grupo da lista, com os níveis acima dele, em tupla para a página não
- * pesar: [valor, código, nome, sub grupo, nome, coleção, nome, categoria,
- * nome]. Níveis que faltam ficam vazios.
- */
-export type GroupTuple = [
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-];
-
 export interface GroupLabels {
   picker: SearchPickerLabels;
   group: string;
@@ -242,19 +281,31 @@ export function GroupField({
   family,
   labels,
   ariaLabel,
+  create,
 }: {
   groups: readonly GroupTuple[];
   initial: string | null;
   family: { code: string; name: string } | null;
   labels: GroupLabels;
   ariaLabel: string;
+  /** "Criar novo grupo" (dono, 01/12/2026): os níveis de cima da árvore. */
+  create?: {
+    labels: RegistryLabels;
+    parents: readonly GroupParentTuple[];
+  } | null;
 }) {
-  const byValue = new Map(groups.map((g) => [g[0], g]));
+  // Os grupos e os níveis criados aqui entram nas listas, sem recarregar.
+  const [added, setAdded] = useState<GroupTuple[]>([]);
+  const [addedParents, setAddedParents] = useState<GroupParentTuple[]>([]);
+  const [round, setRound] = useState(0);
+  const [creating, setCreating] = useState<string | null>(null);
+  const all = [...groups, ...added];
+  const byValue = new Map(all.map((g) => [g[0], g]));
   const [chosen, setChosen] = useState<GroupTuple | null>(
     initial ? (byValue.get(initial) ?? null) : null,
   );
   // Os da família do book primeiro, sob o título; depois os outros.
-  const options: SearchOption[] = groups
+  const options: SearchOption[] = all
     .map((g) => ({
       id: g[0],
       name: g[2],
@@ -279,6 +330,7 @@ export function GroupField({
   return (
     <div className="space-y-2" data-registration-group>
       <SearchPicker
+        key={round}
         options={options}
         summary
         marker="registration-group"
@@ -294,7 +346,35 @@ export function GroupField({
         ariaLabel={ariaLabel}
         labels={labels.picker}
         onChoose={(o) => setChosen(o ? (byValue.get(o.id) ?? null) : null)}
+        create={
+          create
+            ? {
+                label: (text) => createLabel(create.labels, "group", text),
+                onCreate: setCreating,
+              }
+            : undefined
+        }
       />
+      {create && creating !== null ? (
+        <RegistryCreateDialog
+          kind="group"
+          text={creating}
+          labels={create.labels}
+          data={{
+            parents: [...create.parents, ...addedParents],
+            categoryCode: family?.code ?? null,
+          }}
+          onClose={() => setCreating(null)}
+          onCreated={(result) => {
+            if (!result.group) return;
+            const tuple = result.group;
+            setAdded((list) => [...list, tuple]);
+            setAddedParents((list) => [...list, ...(result.parents ?? [])]);
+            setChosen(tuple);
+            setRound((n) => n + 1);
+          }}
+        />
+      ) : null}
       {chosen ? (
         <dl
           className="grid gap-x-4 gap-y-1 rounded-lg bg-zinc-50 px-3 py-2 text-xs sm:grid-cols-2"

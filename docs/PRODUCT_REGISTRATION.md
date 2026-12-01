@@ -272,7 +272,7 @@ Fiscal pelo NCM: os 10 produtos mais recentes ativos, de revenda e com Marca Wel
 - **Fotos**: qual campo é a principal, o formato e onde ficam as demais.
 - **Código de barras**: EAN do produto e o da caixa (14 dígitos): quem gera.
 - **Marca nativa** (`TGFMAR`) ainda vazia: até a carga, valem os nomes das marcas Wellmix.
-- **Layout da embalagem**: segue texto em `AD_LAYOUTEMB`.
+- **Layout da embalagem**: segue texto em `AD_LAYOUTEMB`. (Mudou em 01/12/2026: é o código do layout em `AD_CODLAYOUT`; ver "Grupo, Cód. da Linha e Layout: buscar e cadastrar".)
 - **Nunca provados pela API**: alterar produto, incluir caixas e a primeira inclusão com o usuário do portal. O técnico pede o primeiro teste com `ATIVO` N e `AD_VOLGUARANI` N; o portal manda S nos dois.
 - **Nenhum produto foi incluído com o de-para antigo**: a única tentativa (27/11) foi recusada pelo Sankhya por falta do CST do IPI (conferido em `process_events` em 29/11).
 
@@ -307,3 +307,46 @@ Vale por cima do que está antes nesta tela (`/app/product-registration/<id>`):
 - **Comprador**: não cadastra (dono, 01/12/2026): sem a tela Cadastrar produto no padrão (`FUNCTION_SCREENS.buyer`).
 - **Planejamento**: não cadastra (dono, 01/12/2026). O padrão do código já não tinha a tela; em produção ela vinha herdada da Cotação e foi tirada.
 - Em produção valem as funções gravadas em Equipe → Funções e acessos. Antes, o Gerente de produto e o Comprador herdavam o Cadastrar produto pela Cotação (`SCREEN_PARENT`) e o Cadastro tinha o Book. Aplicado em 01/12/2026 (a pedido do dono), só nessas três funções e só nessas telas: Comprador e Gerente de produto sem o Cadastrar produto; Cadastro com o Cadastrar produto e sem o Book. As três passaram a ter a lista de telas conhecidas (`knownScreens`), para não herdarem de novo. Na mesma data, também o Planejamento (sem o Cadastrar produto, com `knownScreens`). As diretorias continuam com o Cadastrar produto.
+
+## Grupo, Cód. da Linha e Layout: buscar e cadastrar (dono, 01/12/2026)
+
+Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria ali mesmo, sem sair da tela. As APIs são as que a consultoria do Sankhya passou em 01/12/2026 ("Wellmix: APIs para o portal"), testadas por ela em produção com o usuário da consultoria; falta o teste com o usuário do portal.
+
+### Na tela do produto
+
+- A busca de Grupo, Cód. da Linha e Layout da embalagem tem, no fim da lista, a opção **"Criar novo grupo"** (ou linha, ou layout), que vai mostrando o texto digitado ("Criar novo grupo “BONECAS DE PANO”"). Enter sem nenhuma opção achada abre o cadastro.
+- A opção abre um modal com o nome já preenchido. O que foi digitado no formulário do produto não se perde: nada recarrega, e o recém-criado fica escolhido no campo.
+- **Grupo**: Categoria (só escolhe; vem a família do book), Coleção e Sub grupo (escolhe um que existe ou cria, pelo mesmo "criar novo"). Com a Coleção nova, o Sub grupo também é novo. O modal mostra o caminho que será criado.
+- **Cód. da Linha**: só o nome.
+- **Layout da embalagem**: nome, Marca Wellmix e o endereço da arte (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
+- Só aparece para quem cadastra (administrador ou a tela Cadastrar produto) e com o Sankhya aceitando inclusões (credencial e "execução no Sankhya" ligada). Sem isso, os campos seguem como antes.
+
+### No Sankhya
+
+| O quê | Como |
+|---|---|
+| Cód. da Linha | `DatasetSP.save` na `AD_LINHA` (`LINHA`); o Sankhya numera e o `CODLINHA` volta na resposta |
+| Grupo | o próximo código pela `VW_AD_PROXIMO_GRUPO_WELL` (`CODGRUPAI` = nível de cima) e `DatasetSP.save` na `GrupoProduto` (`CODGRUPOPROD`, `DESCRGRUPOPROD`, `CODGRUPAI`, `ANALITICO`, `ATIVO = S`) |
+| Layout | `DatasetSP.save` na `AD_LAYOUTS` (`DESCRICAO`, `CODMARCAWELL`, `LINK`, `ATIVO = S`); o Sankhya numera |
+
+- Os nomes vão em maiúsculas, como o Sankhya guarda. O do grupo tem até 30 letras.
+- `ANALITICO` = S só no grupo (último nível); Coleção e Sub grupo vão com N. Se a view disser o contrário para o nível escolhido, nada é criado e a tela avisa.
+- Categoria nova (primeiro nível) não entra pela API: pedir à Wellmix.
+- Nível "novo" com o nome de um que já existe ali usa o que existe. Grupo, linha ou layout com nome repetido não é criado.
+- O grupo novo ganha na hora a linha do portal (`product_lines`, como na carga) e fica em `sankhya.createdGroups`, para aparecer em todas as instâncias antes de a árvore guardada (30 min) ser lida de novo. A linha e o layout novos entram na cópia das listas (`sankhya.productLookups`).
+- Cada inclusão fica na Auditoria (`sankhya_registry.group`, `.line`, `.layout`).
+- O **Layout da embalagem** do produto deixou de ser texto (`AD_LAYOUTEMB`): é o código do layout, enviado em `AD_CODLAYOUT`. O texto que já estava em rascunhos fica só como nome (`layoutCodeOnly`) e nunca vai como código; quem cadastra escolhe ou cria o layout.
+
+### Em Cadastros
+
+Três telas novas, depois de Materiais: **Grupos de produto**, **Cód. da Linha** e **Layouts de embalagem** (`/app/registry/group`, `/line` e `/layout`). Cada uma mostra o que o Sankhya tem (busca, "Atualizar do Sankhya") e o botão de criar, com o mesmo modal. Vê quem abre Produtos; cria quem cadastra.
+
+A tela **Linhas** de sempre (`/app/lines`) não é o Cód. da Linha: as linhas do portal são os grupos do último nível do Sankhya, com o manual e o checklist de preparação. Elas nascem na carga e quando um grupo é escolhido ou criado; o portal não as cria no Sankhya por lá.
+
+Código: `src/lib/sankhya-registry.ts`, `src/lib/services/sankhya-registry.ts`, `src/app/app/actions/sankhya-registry.ts`, `src/components/registry-create.tsx`, a opção `create` do `SearchPicker`, `src/app/app/registry/[kind]/page.tsx`.
+
+### Ainda não confirmado
+
+- O teste das três inclusões com o usuário do portal (a consultoria testou com o dela).
+- O que a `VW_AD_PROXIMO_GRUPO_WELL` devolve em `ANALITICO` para cada nível (o portal espera S abaixo de um Sub grupo e N acima).
+- Se o `AD_CODLAYOUT` já está na tela do produto no Sankhya: campo fora do dicionário não é enviado.

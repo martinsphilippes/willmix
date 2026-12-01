@@ -27,6 +27,7 @@ import {
   REGISTRATION_FIELDS,
   applySimilar,
   cleanValues,
+  layoutCodeOnly,
   matchMultiNames,
   normalizeOptions,
   MULTI_NAME_SEPARATOR,
@@ -71,6 +72,7 @@ import {
   ncmFiscalQuery,
   type NcmFiscal,
 } from "@/lib/ncm-fiscal";
+import { groupParents, type GroupParentTuple } from "@/lib/sankhya-registry";
 import { audit } from "./audit";
 import {
   readLookupSources,
@@ -559,6 +561,11 @@ export interface RegistrationContext {
    */
   groups: GroupChoice[];
   groupsFromSankhya: boolean;
+  /**
+   * Criar Grupo, Cód. da Linha e Layout no Sankhya pela própria tela (dono,
+   * 01/12/2026): os níveis de cima do grupo e se dá para criar agora.
+   */
+  registry: { parents: GroupParentTuple[]; canCreate: boolean };
   /** Família escolhida antes (a do book), para o aviso de divergência. */
   family: GroupNode | null;
   /**
@@ -789,7 +796,7 @@ let usableCache: { at: number; codes: Set<string> } | null = null;
  * analíticos e abaixo de 900000000. Guardados por 30 minutos; sem a
  * consulta, nulo (valem todos os do último nível).
  */
-async function usableGroups(): Promise<Set<string> | null> {
+export async function usableGroups(): Promise<Set<string> | null> {
   if (usableCache && Date.now() - usableCache.at < 30 * 60 * 1000)
     return usableCache.codes;
   try {
@@ -817,24 +824,32 @@ async function usableGroups(): Promise<Set<string> | null> {
  * Sankhya, cada um com Sub grupo, Coleção e Categoria. Sem a árvore (Sankhya
  * fora do ar ou não configurado, e nos testes), as linhas do portal.
  */
-async function groupChoices(
-  lines: ProductLine[],
-): Promise<{ groups: GroupChoice[]; fromSankhya: boolean }> {
-  const { sankhyaProductGroups } = await import("./sankhya-product-families");
-  const tree = await sankhyaProductGroups().catch(
-    () => new Map<string, { name: string; parent: string | null }>(),
-  );
+async function groupChoices(lines: ProductLine[]): Promise<{
+  groups: GroupChoice[];
+  fromSankhya: boolean;
+  /** Categorias, Coleções e Sub grupos para o modal "criar novo grupo". */
+  parents: GroupParentTuple[];
+}> {
+  // Com os grupos criados pelo portal por cima (01/12/2026): aparecem na
+  // hora, antes de a árvore guardada ser lida de novo.
+  const { groupTree } = await import("./sankhya-registry");
+  const { tree, created } = await groupTree().catch(() => ({
+    tree: new Map<string, { name: string; parent: string | null }>(),
+    created: new Set<string>(),
+  }));
   if (tree.size) {
     const usable = await usableGroups();
     const groups = leafGroups(tree)
-      .filter((code) => !usable || usable.has(code))
+      .filter((code) => !usable || usable.has(code) || created.has(code))
       .map((code) => groupPath(code, tree))
       .filter((p): p is GroupPath => !!p)
       .map((path) => ({ value: path.group.code, path }))
       .sort((a, b) => a.path.group.name.localeCompare(b.path.group.name));
-    return { groups, fromSankhya: true };
+    const leaves = new Set([...(usable ?? leafGroups(tree)), ...created]);
+    return { groups, fromSankhya: true, parents: groupParents(tree, leaves) };
   }
   return {
+    parents: [],
     groups: lines.map((l) => ({
       value: l.id,
       path: {
@@ -871,8 +886,8 @@ export async function lineForGroup(
     limit: 1,
   });
   if (existing) return { line: existing, groupCode: v };
-  const { sankhyaProductGroups } = await import("./sankhya-product-families");
-  const tree = await sankhyaProductGroups();
+  const { groupTree } = await import("./sankhya-registry");
+  const { tree } = await groupTree();
   const path = groupPath(v, tree);
   if (!path)
     throw new ProductRegistrationError("registration_group_unknown", [
@@ -986,6 +1001,12 @@ export async function registrationContext(
           .catch(() => [])
       : Promise.resolve([]),
   ]);
+  // Criar no Sankhya: quem cadastra, com a execução ligada.
+  const creates =
+    registers &&
+    (await import("./sankhya-registry")
+      .then((m) => m.registryWritable())
+      .catch(() => false));
   const familyRow = lot?.familyCode
     ? families.find((f) => f.code === lot.familyCode)
     : null;
@@ -999,7 +1020,7 @@ export async function registrationContext(
   const columns = resolveColumns(dict, overrides);
   const manager = await registrationManager(request, lot, product, columns);
   if (!registers && manager.userId !== user.id) throw new ForbiddenError();
-  const merged = mergeValues(prefill, draft);
+  const merged = layoutCodeOnly(mergeValues(prefill, draft));
   if (manager.value) merged.productManager = manager.value;
   else delete merged.productManager;
   return {
@@ -1019,6 +1040,7 @@ export async function registrationContext(
     lookupSources,
     groups: groupData.groups,
     groupsFromSankhya: groupData.fromSankhya,
+    registry: { parents: groupData.parents, canCreate: creates },
     family: lot?.familyCode
       ? { code: lot.familyCode, name: familyRow?.name ?? lot.familyCode }
       : null,
