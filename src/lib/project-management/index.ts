@@ -17,10 +17,16 @@ export const PROJECT_MANAGEMENT_EMAILS: readonly string[] = [
 
 export const PROJECT_MANAGEMENT_PATH = "/app/project-management";
 
-/** Abas da plataforma, na ordem do menu dela (o id é o "#" da aba). */
-export const PM_TABS = [
+/**
+ * Abas da plataforma que o portal mostra (o id é o "#" da aba). Desde
+ * 01/12/2026 (dono: "deixar apenas a tela do Projeto (Kanban)"), só o quadro;
+ * a plataforma abre sem o topo e sem as outras abas (shim.ts, PM_EMBED_STYLE).
+ */
+export const PM_TABS = ["projeto"] as const;
+
+/** Abas que o menu tinha até 01/12/2026: os endereços antigos levam ao quadro. */
+export const PM_OLD_TABS: readonly string[] = [
   "visao",
-  "projeto",
   "mapa",
   "processo",
   "raci",
@@ -30,7 +36,7 @@ export const PM_TABS = [
   "roadmap",
   "custos",
   "pendencias",
-] as const;
+];
 export type PmTab = (typeof PM_TABS)[number];
 
 export const isPmTab = (value: unknown): value is PmTab =>

@@ -8,10 +8,13 @@ comenta e anexa) com o login dele.
 
 ## Como funciona
 
-- Menu: grupo **Gestão do projeto** no fim do menu lateral, com uma subaba
-  por aba da plataforma (Visão, Projeto (Kanban), Mapa, Processo, RACI,
-  Personas, O que já foi feito, Telas e integrações, Roadmap, Custos e A
-  validar). Endereço `/app/project-management/<aba>`.
+- Menu: grupo **Gestão do projeto** no fim do menu lateral, só com
+  **Projeto (Kanban)** (`/app/project-management/projeto`). Até 01/12/2026
+  havia uma subaba por aba da plataforma; o dono pediu "deixar apenas a tela do
+  Projeto (Kanban)" e "zerar a margem" para cobrir todo o espaço. Os
+  endereços antigos (`PM_OLD_TABS`) levam ao quadro, e no iframe a plataforma
+  abre sem o topo, o rodapé e as outras abas, sem a largura máxima e com o
+  cabeçalho do quadro enxuto (`PM_EMBED_STYLE` em `shim.ts`).
 - Acesso: todo login de administrador (dono, 25/11/2026, no mesmo dia) e os
   e-mails de `PROJECT_MANAGEMENT_EMAILS` (`src/lib/project-management/index.ts`:
   well@wellmix.com.br e well_wellmix@wellmix.com, o "Master Wellmix"),
