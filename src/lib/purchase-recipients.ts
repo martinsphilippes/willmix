@@ -75,12 +75,12 @@ export function recipientVerdict(input: {
   return { issues, warnings, ok: issues.length === 0 };
 }
 
-/** A escolha de cada produto na Estratégia de Compra. */
-export const STRATEGY_LINE_CHOICES = [
-  "quote_last",
-  "quote",
-  "last_supplier",
-] as const;
+/**
+ * A escolha de cada produto na Estratégia de Compra. O pedido direto com o
+ * fornecedor da última compra ("last_supplier") saiu (dono, 01/12/2026;
+ * docs/INQUIRY_ORDER.md, seção 10): toda compra passa pela Consulta.
+ */
+export const STRATEGY_LINE_CHOICES = ["quote_last", "quote"] as const;
 export type StrategyLineChoice = (typeof STRATEGY_LINE_CHOICES)[number];
 
 /** A escolha cota (abre a Cotação de compra) ou é o pedido direto? */

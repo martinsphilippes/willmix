@@ -4,7 +4,6 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assertScreen } from "@/lib/auth/screens";
-import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { parseNumberInput } from "@/lib/number-input";
 import { getStore } from "@/lib/db";
 import { STRATEGY_LINE_CHOICES } from "@/lib/purchase-recipients";
@@ -58,7 +57,8 @@ export async function openReplenishmentAction(form: FormData) {
   });
 }
 
-const CHOICE = z.enum(["last_supplier", "quote"]);
+// O pedido direto ("last_supplier") saiu (dono, 01/12/2026).
+const CHOICE = z.enum(["quote"]);
 
 /** Estratégia de compra (mapa B10?): o Comprador escolhe para as demandas marcadas. */
 export async function chooseStrategyAction(form: FormData) {
@@ -115,76 +115,11 @@ export async function decideStrategyAction(form: FormData) {
   });
 }
 
-/** Pedido de compra da estratégia "fornecedor da última compra", com as condições conferidas. */
-export async function orderFromStrategyAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/purchase-strategy", async () => {
-    assertScreen(user, "quotes");
-    assertScreen(user, "orders");
-    const id = ID.parse(str(form, "id"));
-    // Sem "Ver preço de compra" a tela não tem preço nem moeda: o serviço
-    // usa os da última compra gravados na decisão (dono, 15/11/2026).
-    const seesPrice = canSeePurchasePrice(user);
-    const QTY = z.number().positive().max(1e9);
-    const price = (raw: string) =>
-      raw
-        ? z.number().nonnegative().max(1e9).parse(parseNumberInput(raw))
-        : null;
-    // Uma linha por produto da solicitação (todos do mesmo fornecedor da
-    // última compra; dono, 18/11/2026).
-    const productIds = z
-      .array(ID)
-      .min(1)
-      .max(200)
-      .parse(form.getAll("productIds").map(String));
-    // Peças: número inteiro, com "526.320" lido como milhar (dono,
-    // 18/11/2026), a mesma leitura da tela que mostra os totais.
-    const lines = productIds.map((productId) => ({
-      productId,
-      quantity: QTY.parse(
-        parseNumberInput(str(form, `quantity__${productId}`), { int: true }),
-      ),
-      unitPrice: seesPrice ? price(str(form, `unitPrice__${productId}`)) : null,
-    }));
-    // O que a tela mostrou (caixas master, inner e cubagem) por produto: o
-    // serviço refaz a conta com a embalagem de agora e recusa se mudou.
-    const seals = Object.fromEntries(
-      productIds
-        .map((productId) => [productId, str(form, `seal__${productId}`)])
-        .filter(([, seal]) => seal && seal.length <= 120),
-    ) as Record<string, string>;
-    const currency = seesPrice
-      ? z
-          .string()
-          .trim()
-          .regex(/^[A-Z]{3}$/)
-          .parse(str(form, "currency").toUpperCase())
-      : "USD";
-    const leadRaw = str(form, "leadTimeDays");
-    const leadTimeDays = leadRaw
-      ? z
-          .number()
-          .int()
-          .min(0)
-          .max(1000)
-          .parse(parseNumberInput(leadRaw, { int: true }))
-      : null;
-    const incotermRaw = str(form, "incoterm");
-    const incoterm = incotermRaw
-      ? z.enum(["EXW", "FOB"]).parse(incotermRaw)
-      : null;
-    const { orderFromStrategy } =
-      await import("@/lib/services/purchase-strategy");
-    const order = await orderFromStrategy(user, id, {
-      currency,
-      leadTimeDays,
-      incoterm,
-      lines,
-      seals,
-    });
-    return `/app/orders/${order.id}?created=1`;
-  });
-}
+/*
+ * O pedido de compra direto da estratégia "fornecedor da última compra" saiu
+ * (dono, 01/12/2026; docs/INQUIRY_ORDER.md, seção 10): o pedido só nasce
+ * pela tela de criação do pedido da Consulta.
+ */
 
 /* Cotação de compra (mapa B13; docs/PURCHASE_DEMAND.md). */
 

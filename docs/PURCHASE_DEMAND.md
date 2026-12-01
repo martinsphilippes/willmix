@@ -1,5 +1,7 @@
 # Compra por demanda: reposição, encomenda, estratégia e cotação
 
+> **01/12/2026 (docs/INQUIRY_ORDER.md, seção 10):** o pedido de compra direto com o fornecedor da última compra saiu da Estratégia. Toda compra vai para a cotação, vira Consulta e o pedido nasce pela tela de criação do pedido. O que este documento diz sobre o pedido direto vale como histórico.
+
 > **22/11/2026 (docs/QUOTATION.md):** a cotação de compra aparece para a Wellmix dentro da **Cotação** (`/app/supplier-requests`), com o quadro comparativo por produto, a conversa e a contraproposta por fornecedor ainda antes de escolher a vencedora (`purchase_quote_responses.negotiation`). `/app/purchase-quotes` continua abrindo.
 
 Desenho do dono de 15/11/2026 (mapa do processo, layout 15; docs/MAPA_PROCESSO.md). Reposição (B10) e Encomenda do cliente (B14) entram na mesma decisão, "Qual a estratégia de compra?" (B10?), que leva direto ao pedido de compra (P2) ou à Cotação de compra (B13), cuja vencedora vira a Solicitação ao fornecedor (B7). As decisões estão em docs/OPEN_DECISIONS.md.

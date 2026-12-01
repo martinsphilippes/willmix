@@ -1612,7 +1612,7 @@ export async function sendStrategy(
     // Item de book: não há última compra nem pedido direto; só cotar.
     if (mine.some(isBookDemand) && l.choice !== "quote")
       throw new PurchaseStrategyError("strategy_book_quote_only");
-    if (l.choice === "quote_last" || l.choice === "last_supplier") {
+    if (l.choice === "quote_last") {
       if (productIds.some((id) => !references.get(id)))
         throw new PurchaseStrategyError("strategy_no_last_purchase");
       if (!sameLastSupplier(productIds, references))
