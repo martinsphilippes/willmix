@@ -67,15 +67,28 @@ export function pendingKind(
 const SYNC_PARTY_TYPES = new Set<Party["type"]>(["supplier", "customer"]);
 
 /**
- * Produto ainda sem código do Sankhya e sem SKU: é o do Cadastrar produto
+ * Produto da Consulta ainda sem código do Sankhya: é o do Cadastrar produto
  * (docs/PRODUCT_REGISTRATION.md), em que o SKU nasce na inclusão. Quem o
  * envia é a tela de cadastro, com os campos dela e o "Enviar de novo". A
  * inclusão genérica daqui não o acha depois (procura pelo SKU) e incluiria
- * outro produto no Sankhya a cada rodada (02/12/2026).
+ * outro produto no Sankhya a cada rodada (02/12/2026). `inRegistration`: o
+ * produto está ligado a um item de consulta (`supplier_requests.productId`).
+ * O produto do "Novo produto" segue na inclusão genérica, como antes.
  */
 export const sentByRegistration = (
-  product: Pick<Product, "sankhyaCode" | "sku">,
-) => !product.sankhyaCode && !product.sku;
+  product: Pick<Product, "sankhyaCode">,
+  inRegistration: boolean,
+) => !product.sankhyaCode && inRegistration;
+
+/** Produtos ligados a um item de consulta (os do Cadastrar produto). */
+async function registrationProductIds(only?: string): Promise<Set<string>> {
+  const rows = await getStore()
+    .list("supplier_requests", only ? { filter: { productId: only } } : {})
+    .catch(() => []);
+  return new Set(
+    rows.map((r) => r.productId).filter((id): id is string => !!id),
+  );
+}
 
 const digits = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
 
@@ -490,6 +503,7 @@ export async function listPendingSync(
     store.list("orders"),
     store.list("order_items"),
   ]);
+  const inRegistration = await registrationProductIds();
   const itemChange = new Map<string, string>();
   for (const i of items)
     itemChange.set(i.orderId, later(itemChange.get(i.orderId), i.updatedAt));
@@ -504,7 +518,11 @@ export async function listPendingSync(
     // Produto novo aguardando a aprovação (ou recusado): fica no portal até
     // ser aprovado (docs/NEW_PRODUCT.md); aprovado, entra como os outros.
     products: products
-      .filter((row) => !awaitingApproval(row) && !sentByRegistration(row))
+      .filter(
+        (row) =>
+          !awaitingApproval(row) &&
+          !sentByRegistration(row, inRegistration.has(row.id)),
+      )
       .map((row) => ({ row, kind: pendingKind(row, since) }))
       .filter((p): p is { row: Product; kind: SyncKind } => p.kind !== null),
     // Só os pedidos que nasceram no portal. O pedido que veio da carga do
@@ -660,7 +678,9 @@ export async function syncSoon(
       if (kind) await syncParty(user, row, erp, kind);
     } else {
       const row = await store.get("products", id);
-      if (!row || awaitingApproval(row) || sentByRegistration(row)) return;
+      if (!row || awaitingApproval(row)) return;
+      const linked = await registrationProductIds(row.id);
+      if (sentByRegistration(row, linked.has(row.id))) return;
       const kind = pendingKind(row, erp.syncSince);
       if (kind) await syncProduct(user, row, erp, kind);
     }
