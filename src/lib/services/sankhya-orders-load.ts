@@ -28,6 +28,8 @@ import {
   isReplenishmentTrack,
   sankhyaReplenishmentId,
   sankhyaReplenishmentGroupId,
+  trackDocuments,
+  realTrackOf,
   trackMilestone,
   trackSituation,
   type TrackShipment,
@@ -82,6 +84,8 @@ export interface OrdersLoadProgress {
   cancelledTracks?: number;
   /** Pedidos de 1100 de cargas anteriores que saíram de Pedidos. */
   removedOrders?: number;
+  /** Tracks que são pedidos incluídos pelo portal: a carga não cria outro. */
+  portalOrders?: number;
   skipped: Array<{ key: string; reason: string }>;
   startedAt: string | null;
   finishedAt: string | null;
@@ -511,6 +515,88 @@ async function removeLoadedOrder(store: Store, orderId: string) {
   await store.remove("orders", orderId);
 }
 
+/** Pedido do portal (ou a entrega dele) que é o dono de um track do ensaio. */
+interface PortalOwner {
+  order: Order;
+  /** Entrega da programação do pedido pai (o documento é dela). */
+  round: number | null;
+  /** Já tem o track gravado no portal. */
+  track: string | null;
+}
+
+/**
+ * Os pedidos que o portal incluiu no Sankhya, para as linhas do bloco: pelo
+ * TRACK_ID e pelo NUNOTA (do pedido e de cada entrega da programação). O
+ * track pode ter ficado sem ler depois da inclusão; pelo NUNOTA a carga
+ * reconhece o pedido assim mesmo (02/12/2026; docs/INQUIRY_ORDER.md, seção
+ * 13). Sem `.catch`: se uma das consultas falha, o passo falha e a rodada
+ * para. Com a lista vazia por engano, a carga criaria de novo, como
+ * `snk-t<track>`, os pedidos que o portal já tem.
+ */
+async function portalDocuments(store: Store, rows: ProjectionOrder[]) {
+  const keys = rows.map((r) => r.key);
+  const docs = [...new Set(rows.flatMap((r) => trackDocuments(r)))];
+  const [byTrack, byDoc, parents] = await Promise.all([
+    store.list("orders", { filter: { sankhyaTrackId: keys } as never }),
+    docs.length
+      ? store.list("orders", { filter: { sankhyaCode: docs } as never })
+      : Promise.resolve([] as Order[]),
+    // As entregas incluídas na confirmação, antes (ou depois) de o pedido
+    // filho nascer no portal: o documento delas fica na programação do pai.
+    store.list("orders", { filter: { flow: "supplier_request" } }),
+  ]);
+  const own = (o: Order) => !o.id.startsWith("snk-");
+  const trackOwner = new Map<string, PortalOwner>();
+  const docOwner = new Map<string, PortalOwner>();
+  for (const order of [...byTrack, ...byDoc].filter(own)) {
+    const owner = { order, round: null, track: order.sankhyaTrackId ?? null };
+    if (order.sankhyaTrackId && !trackOwner.has(order.sankhyaTrackId))
+      trackOwner.set(order.sankhyaTrackId, owner);
+    if (order.sankhyaCode && !docOwner.has(order.sankhyaCode))
+      docOwner.set(order.sankhyaCode, owner);
+  }
+  for (const parent of parents.filter(own))
+    for (const round of parent.purchaseRounds ?? []) {
+      const owner = {
+        order: parent,
+        round: round.index,
+        track: round.sankhyaTrackId ?? null,
+      };
+      if (round.sankhyaTrackId) trackOwner.set(round.sankhyaTrackId, owner);
+      if (round.sankhyaCode) docOwner.set(round.sankhyaCode, owner);
+    }
+  return {
+    of(row: ProjectionOrder): PortalOwner | null {
+      const byKey = trackOwner.get(row.key);
+      if (byKey) return byKey;
+      for (const doc of trackDocuments(row)) {
+        const hit = docOwner.get(doc);
+        if (hit) return hit;
+      }
+      return null;
+    },
+    /** Grava no portal o track que a leitura depois da inclusão não trouxe. */
+    async saveTrack(owner: PortalOwner, row: ProjectionOrder) {
+      const track = realTrackOf(row);
+      if (owner.track || !track) return;
+      owner.track = track;
+      if (owner.round === null) {
+        await store.update("orders", owner.order.id, {
+          sankhyaTrackId: track,
+        });
+        return;
+      }
+      const parent = await store.get("orders", owner.order.id);
+      const rounds = (parent?.purchaseRounds ?? []).map((r) =>
+        r.index === owner.round ? { ...r, sankhyaTrackId: track } : r,
+      );
+      await store.update("orders", owner.order.id, { purchaseRounds: rounds });
+      const child = rounds.find((r) => r.index === owner.round)?.orderId;
+      if (child) await store.update("orders", child, { sankhyaTrackId: track });
+    },
+  };
+}
+
 /**
  * Grava um bloco de pedidos e devolve quantas chaves do bloco ficaram prontas.
  * Passado o prazo do passo, para no pedido seguinte (22/11/2026: 10 pedidos
@@ -554,25 +640,9 @@ async function loadOrdersChunk(
     }),
   ]);
   const existingById = new Map(existing.map((o) => [o.id, o]));
-  // Pedido que o portal incluiu no Sankhya (docs/INQUIRY_ORDER.md): o
-  // TRACK_ID é o código do pedido e já está no pedido do portal; a carga não
-  // cria outro com o mesmo track.
-  const portalTracks = new Set<string | null | undefined>(
-    (
-      await store
-        .list("orders", { filter: { sankhyaTrackId: keys } as never })
-        .catch(() => [])
-    )
-      .filter((o) => !o.id.startsWith("snk-"))
-      .map((o) => o.sankhyaTrackId),
-  );
-  // As entregas incluídas na confirmação, antes de o pedido filho nascer no
-  // portal: o track delas fica na programação do pedido pai.
-  for (const parent of await store
-    .list("orders", { filter: { flow: "supplier_request" } })
-    .catch(() => []))
-    for (const round of parent.purchaseRounds ?? [])
-      if (round.sankhyaTrackId) portalTracks.add(round.sankhyaTrackId);
+  // Pedido que o portal incluiu no Sankhya (docs/INQUIRY_ORDER.md): a carga
+  // não cria outro para o mesmo track nem para o mesmo documento.
+  const portal = await portalDocuments(store, rows);
   const supplierByCode = sankhyaSuppliersByCode(suppliers);
   const productByCode = new Map(products.map((p) => [p.sankhyaCode, p]));
   const companies = new Map<string, Party>();
@@ -590,7 +660,21 @@ async function loadOrdersChunk(
       if (progress.skipped.length < MAX_SKIPPED)
         progress.skipped.push({ key: row.key, reason });
     };
-    if (portalTracks.has(row.key)) continue;
+    const mine = portal.of(row);
+    if (mine) {
+      progress.portalOrders = (progress.portalOrders ?? 0) + 1;
+      // Reconhecido pelo documento, com o track ainda sem ler no portal: o
+      // track do ensaio fica gravado no pedido (ou na entrega) do portal.
+      await portal.saveTrack(mine, row);
+      // Uma carga anterior já tinha criado o pedido deste track (o track do
+      // pedido do portal não tinha sido lido): fica o aviso; nada é apagado.
+      const old = existingById.get(sankhyaOrderId(row.key));
+      if (old)
+        skip(
+          `é o pedido #${mine.order.number} do portal${mine.round ? ` (entrega ${mine.round})` : ""}; o pedido ${old.id} de uma carga anterior ficou duplicado: conferir e apagar`,
+        );
+      continue;
+    }
     if (!isReplenishmentTrack(row) && isCancelledTrack(row)) {
       // Cancelado no meio do processo: não entra no portal (dono,
       // 23/11/2026). O pedido que uma carga anterior gravou sai.

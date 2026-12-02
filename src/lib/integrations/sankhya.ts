@@ -38,6 +38,11 @@ export class LiveSankhyaAdapter implements SankhyaAdapter {
       erp.erpNumberField === "NUNOTA" ? nunota : (fresh.erpNumber ?? nunota);
     if (fresh.sankhyaCode)
       return { status: "synced" as const, erpNumber: show(fresh.sankhyaCode) };
+    // Pedido de importação (tela de criação do pedido): o documento dele é o
+    // da tela, com os dados do pedido; daqui sairia uma 1101 genérica a mais
+    // (docs/INQUIRY_ORDER.md, seção 13). Fica pendente até o envio da tela.
+    const { importOrderOf } = await import("@/lib/services/import-order");
+    if (await importOrderOf(fresh)) return { status: "pending" as const };
     const request = await orderRequest(fresh, store);
     if (request?.sankhyaCode) {
       await store.update("orders", fresh.id, {

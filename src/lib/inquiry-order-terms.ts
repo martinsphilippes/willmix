@@ -273,6 +273,42 @@ export function missingTerms(terms: InquiryOrderTerms): TermField[] {
   return out;
 }
 
+/**
+ * Chave do portal na nota (02/12/2026): vai na OBSERVACAO de cada documento
+ * e é por ela que o portal acha, antes de reenviar, a nota que o Sankhya já
+ * gravou (o envio que estourou o tempo sem resposta). Usa o id do pedido, que
+ * não se repete (o número do portal pode voltar, como o #10000003 desfeito),
+ * e diz qual documento é: o pedido pai, a entrega N ou o pedido de amostras.
+ */
+export type PortalNoteDoc = "parent" | "sample" | number;
+
+const NOTE_KEY_ID = /^[A-Za-z0-9-]{1,64}$/;
+
+export function portalNoteKey(orderId: string, doc: PortalNoteDoc): string {
+  const suffix = doc === "parent" ? "P" : doc === "sample" ? "S" : `R${doc}`;
+  return `WMX-${orderId}-${suffix}`;
+}
+
+/** O trecho comum às chaves de um pedido, para o LIKE; nulo: id que não serve. */
+export const portalNoteKeyPrefix = (orderId: string): string | null =>
+  NOTE_KEY_ID.test(orderId) ? `WMX-${orderId}-` : null;
+
+/** Qual documento do pedido uma observação do Sankhya diz ser (ou nulo). */
+export function portalNoteDocOf(
+  orderId: string,
+  observation: string | null | undefined,
+): PortalNoteDoc | null {
+  const prefix = portalNoteKeyPrefix(orderId);
+  if (!prefix || !observation) return null;
+  const at = observation.indexOf(prefix);
+  if (at < 0) return null;
+  const hit = /^(P|S|R(\d{1,4}))(?![A-Za-z0-9])/.exec(
+    observation.slice(at + prefix.length),
+  );
+  if (!hit) return null;
+  return hit[1] === "P" ? "parent" : hit[1] === "S" ? "sample" : Number(hit[2]);
+}
+
 export interface ImportNoteItem {
   /** CODPROD. */
   code: string;

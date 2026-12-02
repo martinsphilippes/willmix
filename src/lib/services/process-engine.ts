@@ -256,6 +256,12 @@ async function sankhyaAction(
           status: "skipped",
           detail: `Sankhya: já tem a nota ${nunota}`,
         };
+      // Pedido de importação: o documento é o da tela de criação do pedido
+      // (docs/INQUIRY_ORDER.md, seção 13); a regra não inclui outro.
+      const { importOrderOf, IMPORT_ORDER_ONLY } =
+        await import("./import-order");
+      if (await importOrderOf(order))
+        return { status: "skipped", detail: `Sankhya: ${IMPORT_ORDER_ONLY}` };
       const { buildPortalNote } =
         await import("@/lib/integrations/sankhya-orders");
       const built = await buildPortalNote(erp, rule.top!, order, request);

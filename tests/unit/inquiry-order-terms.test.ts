@@ -5,6 +5,9 @@ import {
   deliveryFromEtd,
   mergeTerms,
   missingTerms,
+  portalNoteDocOf,
+  portalNoteKey,
+  portalNoteKeyPrefix,
 } from "@/lib/inquiry-order-terms";
 
 /*
@@ -220,5 +223,41 @@ describe("dados do pedido de importação", () => {
     });
     expect(bare.header).not.toHaveProperty("AD_CODDESPACHANTE");
     expect(bare.header).not.toHaveProperty("AD_PORTOEMBARQUE");
+  });
+});
+
+describe("chave do portal na nota (docs/INQUIRY_ORDER.md, seção 13)", () => {
+  const id = "0b0d6a52-9f0e-4c0a-8a51-2f5f3a1c7d10";
+  it("uma chave por documento do pedido, lida de volta da observação", () => {
+    expect(portalNoteKey(id, "parent")).toBe(`WMX-${id}-P`);
+    expect(portalNoteKey(id, 3)).toBe(`WMX-${id}-R3`);
+    expect(portalNoteKey(id, "sample")).toBe(`WMX-${id}-S`);
+    const obs = (doc: Parameters<typeof portalNoteKey>[1]) =>
+      `Portal Wellmix: pedido #10000007 (${portalNoteKey(id, doc)}) · consulta nº 3`;
+    expect(portalNoteDocOf(id, obs("parent"))).toBe("parent");
+    expect(portalNoteDocOf(id, obs(1))).toBe(1);
+    expect(portalNoteDocOf(id, obs(12))).toBe(12);
+    expect(portalNoteDocOf(id, obs("sample"))).toBe("sample");
+  });
+
+  it("observação de outro pedido, sem chave ou mexida no Sankhya não serve", () => {
+    const other = "11111111-2222-4333-8444-555555555555";
+    expect(
+      portalNoteDocOf(
+        id,
+        `Portal Wellmix: (${portalNoteKey(other, "parent")})`,
+      ),
+    ).toBeNull();
+    expect(portalNoteDocOf(id, "Portal Wellmix: pedido #10000007")).toBeNull();
+    expect(portalNoteDocOf(id, null)).toBeNull();
+    expect(portalNoteDocOf(id, `WMX-${id}-X`)).toBeNull();
+    expect(portalNoteDocOf(id, `WMX-${id}-PX`)).toBeNull();
+  });
+
+  it("id fora do padrão não vira consulta no Sankhya", () => {
+    expect(portalNoteKeyPrefix(id)).toBe(`WMX-${id}-`);
+    expect(portalNoteKeyPrefix("a' OR 1=1 --")).toBeNull();
+    expect(portalNoteKeyPrefix("50%_")).toBeNull();
+    expect(portalNoteDocOf("50%_", "WMX-50%_-P")).toBeNull();
   });
 });

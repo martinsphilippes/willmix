@@ -53,6 +53,15 @@ import {
 } from "../../_components/inquiry-order-summary";
 
 /*
+ * "Criar pedido" e "Enviar ao Sankhya de novo" incluem o pedido pai e um
+ * pedido por entrega, um depois do outro, e cada chamada ao Sankhya pode
+ * levar até 25 s. Com o tempo padrão, a ação era cortada no meio. O serviço
+ * para sozinho antes deste limite e deixa o resto para o "Enviar de novo"
+ * (docs/INQUIRY_ORDER.md, seção 13).
+ */
+export const maxDuration = 300;
+
+/*
  * Conferência do pedido da consulta (dono, 29/11/2026;
  * docs/INQUIRY_ORDER.md): tudo o que foi alinhado na Consulta, já com os
  * produtos cadastrados (de book, reposição ou encomenda), e a quantidade de
@@ -395,10 +404,13 @@ export default async function InquiryOrderPage({
                       </span>
                     </Td>
                     <Td>
+                      {/* Falta um documento, ou o track de um já incluído
+                          (o envio lê de novo). */}
                       {!parent &&
                       (!order.sankhyaCode ||
+                        !order.sankhyaTrackId ||
                         (order.purchaseRounds ?? []).some(
-                          (r) => !r.sankhyaCode,
+                          (r) => !r.sankhyaCode || !r.sankhyaTrackId,
                         )) &&
                       order.status !== "CANCELLED" ? (
                         <form action={resendInquiryOrderAction}>

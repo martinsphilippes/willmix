@@ -119,6 +119,33 @@ export function orderNumberOf(row: Pick<ProjectionOrder, "key" | "data">) {
 /** NUNOTA principal da linha do ensaio (a ponta mais adiantada do track). */
 export const mainKeyOf = (row: Pick<ProjectionOrder, "key" | "data">) =>
   String(row.data?.mainKey ?? row.key);
+/**
+ * NUNOTA de todos os documentos do track: a ponta principal, as pontas
+ * juntadas e a cadeia inteira. É por eles que a carga reconhece o pedido que
+ * o portal incluiu no Sankhya quando o track ainda não foi lido (o portal
+ * guarda o NUNOTA do documento que incluiu; docs/INQUIRY_ORDER.md, seção 13).
+ */
+export function trackDocuments(
+  row: Pick<ProjectionOrder, "key" | "data">,
+): string[] {
+  const docs = [
+    mainKeyOf(row),
+    ...(row.data?.leaves ?? []),
+    ...(row.data?.chain ?? []).map((d) => d?.nunota),
+  ]
+    .map((n) => String(n ?? "").trim())
+    .filter((n) => /^\d+$/.test(n));
+  return [...new Set(docs)];
+}
+
+/** O track de verdade da linha do ensaio (a chave "-NUNOTA" é pedido sem track). */
+export const realTrackOf = (
+  row: Pick<ProjectionOrder, "key" | "data">,
+): string | null => {
+  const track = String(row.data?.track ?? row.key ?? "").trim();
+  return /^\d+$/.test(track) ? track : null;
+};
+
 export const sankhyaItemId = (leaf: string | number, seq: number) =>
   `snk-${leaf}-${seq}`;
 export const sankhyaContainerId = (nunota: string | number) =>

@@ -52,8 +52,8 @@ Vale para as três origens. A consulta de reposição ou de encomenda chega aqui
 - **Conferido antes de criar o pedido:** com a execução ligada, o fornecedor precisa do CODPARC (`inquiry_order_supplier_code`) e cada produto do CODPROD (o item fica "Sem CODPROD").
 - **Programação de compra:** o pedido pai não vai; cada entrega vai como um pedido próprio quando nasce (seção 5, item 3).
 - **TRACK_ID:** lido da nota incluída e guardado no pedido (seção 5, itens 2 e 4).
-- **Uma vez só:** com o NUNOTA gravado no pedido (`orders.sankhyaCode`), nada vai de novo. As regras de Processos também pulam o pedido que já tem nota.
-- **Se falha:** o pedido existe no portal, fica com `erpSyncStatus = failed`, o motivo aparece em "Pedidos desta consulta" e o botão envia de novo.
+- **Uma vez só:** com o NUNOTA gravado no pedido (`orders.sankhyaCode`), nada vai de novo. As regras de Processos também pulam o pedido que já tem nota. Antes de incluir, o portal confere no Sankhya se a nota já existe (seção 13).
+- **Se falha:** o pedido existe no portal, fica com `erpSyncStatus = failed`, o motivo aparece em "Pedidos desta consulta" e o botão envia de novo (seção 13: conferindo antes).
 - **Registro:** cada envio (feito, desligado ou com erro) fica em `process_events` com o evento `order:sankhya_send`.
 
 ## 4. Código
@@ -68,6 +68,7 @@ Vale para as três origens. A consulta de reposição ou de encomenda chega aqui
 | Página e tabela              | `src/app/app/supplier-requests/[id]/order/page.tsx`, `_components/inquiry-order-lines.tsx`                                          |
 | Textos                       | `src/i18n/modules/inquiry-order.ts`                                                                                                 |
 | Testes                       | `tests/unit/inquiry-order.test.ts`, `tests/unit/inquiry-order-send.test.ts`; `tests/e2e/booking-supplier-request.spec.ts` (passo 6) |
+| Sem duplicidade (seção 13)   | `src/lib/services/import-order.ts`, `tests/unit/inquiry-order-resend.test.ts`                                                       |
 
 Sem mudança de esquema.
 
@@ -91,7 +92,7 @@ Vale por cima da seção 1 na Consulta (`/app/supplier-requests/<id>`):
 
 ## 6. Em aberto
 
-Ver a seção 7.4.
+Ver as seções 7.4 e 13.6.
 
 ## 7. Tela de criação do pedido, pai e filhos e rascunho (dono e técnico do Sankhya, 01/12/2026)
 
@@ -130,9 +131,9 @@ Com a execução no Sankhya ligada, todos são obrigatórios para criar o pedido
 - **Pedido pai:** o pedido criado, com o total de cada item e as datas da 1ª entrega; sem `AD_NUNOTAPAI`.
 - **Pedidos filhos:** com programação de compra, um por entrega, na mesma confirmação, com as peças e as datas daquela entrega e `AD_NUNOTAPAI` = NUNOTA do pai. O NUNOTA e o track de cada um ficam na programação do pedido pai (`orders.purchaseRounds[].sankhyaCode`/`sankhyaTrackId`); quando o pedido da entrega nasce no portal (docs/PURCHASE_SCHEDULE.md), ele recebe esse documento (`sendRoundOrderToSankhya`), sem incluir outro.
 - **Sem programação:** só o pedido (ele é o pai de quem vier depois).
-- **Parcial:** cada documento vai uma vez. Se uma entrega falha, o pai e as que foram ficam; "Enviar ao Sankhya de novo" inclui só o que falta. A página mostra o NUNOTA do pai e o de cada entrega.
+- **Parcial:** cada documento vai uma vez. Se uma entrega falha, o pai e as que foram ficam; "Enviar ao Sankhya de novo" inclui só o que falta, depois de conferir no Sankhya o que já está lá (seção 13). A página mostra o NUNOTA do pai e o de cada entrega.
 - **Dados do pedido** confirmados ficam em `orders.importTerms` (é deles que o reenvio sai).
-- **Carga dos pedidos:** não cria pedido nem reposição para o track que já está num pedido do portal ou numa entrega dele.
+- **Carga dos pedidos:** não cria pedido nem reposição para o track que já está num pedido do portal ou numa entrega dele, nem para o documento (NUNOTA) deles enquanto o track não foi lido (seção 13.2).
 - **Caminho da chamada:** o portal chama pelo Gateway (`/gateway/v1/mgecom/service.sbr`), o mesmo do cadastro de produto. O teste do técnico foi pela sessão do usuário (`MobileLoginSP.login` + `openItemMenu`); pelo Gateway está "documentado, não testado". O primeiro pedido real diz se o Gateway aceita; se recusar, a mensagem aparece em "Pedidos desta consulta".
 
 Esquema (aditivo): `supplier_requests.orderDraft` e `orders.importTerms`.
@@ -219,3 +220,65 @@ O técnico mandou o passo a passo revisto, a planilha de de-para (abas APIs, Bel
 2. **A amostra é do pedido, só no primeiro filho.** Com programação de compra, só a 1ª entrega tem o pedido de amostras (definir, aceite do fornecedor e o envio ao Sankhya na TOP 1003, filho do mesmo pai). As outras entregas nascem sem esses itens e seguem direto para a assinatura. Sem programação, a amostra é do próprio pedido.
 3. **Tipo de importação pré-preenchido:** consulta que veio de Encomenda, **Trading encomenda**; de Reposição, **Conta e ordem**; de Book, Normal. Quem cria o pedido pode trocar.
 4. **Comissão:** está fixada no Sankhya, então o portal não envia. Os campos "Comissão (%)" e "Valor da comissão" ficam abertos na tela; em branco, não vão; preenchidos, vão `AD_PERCCOMISSAO` e `AD_VLRCOMISSAO`.
+
+## 13. Sem duplicidade no Sankhya (02/12/2026)
+
+Um levantamento só de leitura achou quatro caminhos em que o portal podia incluir duas notas para o mesmo pedido, ou a carga criar outro pedido para o que o portal já tem. Os quatro foram confirmados no código e corrigidos. Em produção não havia nenhum pedido criado pelo portal (todos os pedidos são da carga), então não há nota antiga a tratar. Vale por cima das seções 3 e 7 onde diferem.
+
+### 13.1 Reenvio depois do tempo estourado
+
+**O que acontecia:** cada chamada ao Sankhya tem 25 s. Se o Sankhya gravava a nota e a resposta não chegava, o pedido ficava "falhou", sem NUNOTA, e o "Enviar ao Sankhya de novo" incluía outra nota.
+
+**Como ficou** (`sendNote`, `src/lib/services/inquiry-order.ts`):
+
+- **Chave do portal na nota.** Cada documento leva, na `OBSERVACAO`, a chave `WMX-<id do pedido>-<documento>` (`portalNoteKey`, `src/lib/inquiry-order-terms.ts`): `P` no pedido pai, `R<n>` na entrega n e `S` no pedido de amostras. Exemplo: `Portal Wellmix: pedido #10000007 (WMX-0b0d…7d10-P) · consulta nº 3`. A chave usa o id do pedido, e não o número, porque o número do portal pode voltar (o #10000003 desfeito na seção 9).
+- **Conferência antes de incluir.** Todo envio começa por uma consulta ao Sankhya (`sentDocuments`): as notas do fornecedor nas TOPs 1101 e 1003 cuja observação tem a chave do pedido. O documento que já está lá fica com o NUNOTA e o track dele, e nada é incluído de novo; o registro diz "já estava no Sankhya". Só o que não aparece é incluído.
+- **Conferência falhou, nada vai.** Se essa consulta falha, o envio para com o motivo e não inclui nada. O mesmo se o Sankhya acha a chave do pedido numa nota mas a observação não diz qual documento é (texto cortado ou mexido): o motivo traz o NUNOTA para conferir.
+- **Envio sem resposta.** Tempo estourado, rede ou erro 5xx do gateway: o portal confere na hora se a nota já aparece. Se aparece, segue com ela. Se não, o pedido fica "falhou" com o motivo "Sem resposta do Sankhya…", e o "Enviar de novo" **espera 2 minutos** (`SEND_COOLDOWN_MS`): antes disso responde "Aguarde N s" e não envia, porque o Sankhya ainda pode estar gravando a nota que a conferência não vê.
+- **Duas notas com a mesma chave** (duplicidade que já exista no Sankhya): o portal fica com a mais antiga e o registro lista as outras, para conferir e cancelar lá.
+- **Pedido de amostras** (`sendSampleOrderToSankhya`): leva a chave `S` e faz a mesma conferência antes de incluir.
+- O motivo do erro passou a trazer o texto do Sankhya (antes aparecia só o código, como `sankhya_service`).
+
+**Por que a observação:** é o único campo de texto livre do documento que o técnico testou. Um campo próprio no cabeçalho (por exemplo `AD_PEDIDOPORTAL`, com índice) seria mais firme, porque a observação pode ser editada no Sankhya; fica como pergunta para o técnico (13.6).
+
+### 13.2 Track não lido
+
+**O que acontecia:** se a leitura do `AD_TRACKID` depois da inclusão falhava, o pedido ficava com o NUNOTA e sem o track, e a falha ia só para o log do servidor. A carga diária reconhecia o pedido do portal só pelo track e criaria outro pedido `snk-t<track>`. A consulta dessa proteção ainda tinha um `.catch(() => [])`: com o banco falhando, a carga seguia sem proteção nenhuma.
+
+**Como ficou:**
+
+- **O NUNOTA é gravado assim que volta**, antes da leitura do track (antes, só depois). O motivo do track não lido fica no registro do envio (`process_events`), na página.
+- **O track é lido de novo** (`refreshPortalTracks`): no job diário (`/api/jobs/reminders`), antes de a carga diária dos pedidos começar (`tickOrdersDaily`) e no "Enviar ao Sankhya de novo", que agora aparece também quando só falta o track. Vale para o pedido, para cada entrega da programação e para o pedido da entrega que já nasceu.
+- **A carga reconhece o pedido do portal também pelo NUNOTA** (`portalDocuments`, `src/lib/services/sankhya-orders-load.ts`): compara os documentos do track (a ponta, as pontas juntadas e a cadeia inteira, `trackDocuments`) com o NUNOTA do pedido do portal e de cada entrega. Vale mesmo depois de o pedido andar no Sankhya (o portal guarda o 1101 e a ponta já é o 1102). Reconhecido assim, a carga grava no pedido do portal o track do ensaio. O quadro da carga conta esses pedidos (`portalOrders`).
+- **O erro não é mais engolido:** se a consulta dos pedidos do portal falha, o passo da carga falha. Na carga diária, a rodada para e os administradores são avisados (docs/SANKHYA_INTEGRACAO.md, 9.6).
+- **Duplicado de carga anterior:** se uma carga antiga já tinha criado o `snk-t<track>` de um pedido do portal, a carga não o atualiza mais e lista o caso em "pulados", com os dois números. **Nada é apagado sozinho.**
+
+### 13.3 Nota genérica depois das duas assinaturas
+
+**O que acontecia:** depois das duas assinaturas, o pedido sem número do ERP ia para o adaptador genérico (`getSankhyaAdapter`), que incluía uma nota na `topOrder` (1101) pela montagem das regras de Processos (`buildPortalNote`), sem os dados do pedido de importação. Para um pedido da consulta cujo envio tinha falhado, saía uma 1101 errada; o "Enviar de novo" depois incluiria a certa ao lado. O mesmo valia para o pedido de uma entrega (os dados ficam no pai) e para uma regra de Processos configurada como "incluir nota".
+
+**Como ficou:** pedido de importação é o que tem `orders.importTerms`, ou a entrega de um que tem (`importOrderOf`, `src/lib/services/import-order.ts`). Para ele:
+
+- a assinatura não envia nada ao Sankhya (`sendOrderToErp`). O aviso à Wellmix diz que o envio não foi concluído, manda usar o "Enviar ao Sankhya de novo" e **não incluir o pedido à mão**, e leva à tela do pedido da consulta;
+- o adaptador genérico devolve "pendente" e a regra de Processos "incluir nota" é pulada, com o motivo no registro;
+- `buildPortalNote` recusa montar a nota (a última barreira, para qualquer caminho genérico futuro).
+
+O pedido já **nasce** com os dados do pedido (`createPurchaseOrder` recebe `importTerms`; antes eram gravados num passo seguinte, e um corte entre os dois deixava o pedido sem a marca).
+
+### 13.4 Tempo da tela
+
+- A página `/app/supplier-requests/<id>/order` declara `maxDuration = 300` (vale para o "Criar pedido" e o "Enviar ao Sankhya de novo"). Antes, com o tempo padrão, pai e filhos em sequência podiam ser cortados no meio.
+- O envio tem 240 s contados desde o começo da confirmação. Antes de cada entrega, se não cabe mais um documento (80 s: inclusão, conferência e track), **o envio para sozinho**: o pedido fica "falhou" com "o tempo da tela acabou… N de M entregas no Sankhya", e o "Enviar de novo" completa.
+- **Corte no meio:** o NUNOTA de cada documento é gravado assim que volta. Se a ação for cortada entre a inclusão e a gravação, a conferência do reenvio (13.1) acha a nota pela chave. Se for cortada antes de os pedidos das entregas nascerem no portal, o reenvio os cria (`spawnWaitingRounds`, só com o pai ainda fora do Sankhya; quem já nasceu fica como está).
+
+### 13.5 Testes
+
+`tests/unit/inquiry-order-resend.test.ts` (os quatro caminhos, com o Sankhya simulado guardando as notas), `tests/unit/sankhya-orders-load.test.ts` (reconhecimento pelo NUNOTA, duplicado antigo e a consulta que falha), `tests/unit/inquiry-order-terms.test.ts` (a chave).
+
+Sem mudança de esquema.
+
+### 13.6 Em aberto
+
+1. **Sincronização diária dos itens (dono decide).** `listPendingSync` (`src/lib/integrations/sankhya-sync.ts`) considera pendente todo pedido nascido no portal com NUNOTA cujo item mudou depois da última sincronização; isso inclui o pedido 1101 criado pela tela e os pedidos das entregas. Hoje a reescrita falha sempre ("É necessário informar o atributo 'NUNOTA'"), então nada chega ao Sankhya. Se passasse a funcionar como está escrita, gravaria o preço negociado em `VLRUNIT`, que no pedido de importação vai zerado (o preço vai em `AD_VLRUNITMOEORIG` e o Sankhya calcula), e não mexeria nos documentos das entregas. **Pergunta:** quando um item muda no portal depois de o pedido ir ao Sankhya, a 1101 deve ser reescrita? Nada foi mudado aqui.
+2. **Campo próprio para a chave do portal** no cabeçalho da nota (técnico do Sankhya), no lugar da observação.
+3. **Etapas antigas da nota:** a conferência olha as TOPs 1101 e 1003. Se o Sankhya cancela a nota, ela sai da TGFCAB e o reenvio inclui outra (é o esperado).

@@ -152,6 +152,13 @@ export interface PurchaseOrderLine {
 export async function createPurchaseOrder(
   user: User,
   lines: PurchaseOrderLine[],
+  /**
+   * Dados do pedido de importação (tela de criação do pedido): o pedido já
+   * nasce com eles. Gravados depois, um corte no meio deixava o pedido sem a
+   * marca que o tira da nota genérica do Sankhya (docs/INQUIRY_ORDER.md,
+   * seção 13).
+   */
+  extra: { importTerms?: Order["importTerms"] } = {},
 ): Promise<Order> {
   assertWellmix(user);
   assertScreen(user, "orders");
@@ -286,6 +293,7 @@ export async function createPurchaseOrder(
     ownerUserId: user.id,
     flow: "supplier_request",
     ...(rounds ? { purchaseRounds: rounds } : {}),
+    ...(extra.importTerms ? { importTerms: extra.importTerms } : {}),
   });
   await store.update("requests", backing.id, { orderId: order.id });
   for (const o of ordered)

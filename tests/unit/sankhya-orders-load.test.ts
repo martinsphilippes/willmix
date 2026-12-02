@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
@@ -360,5 +360,193 @@ describe("carga dos pedidos do Sankhya", () => {
         })
       ).length,
     ).toBe(3);
+  });
+});
+
+describe("pedido que o portal incluiu no Sankhya (docs/INQUIRY_ORDER.md, seção 13)", () => {
+  /** Pedido nascido no portal (não é da carga), com o documento do Sankhya. */
+  const portalOrder = async (over: Record<string, unknown>) => {
+    const store = getStore();
+    const [customer] = await store.list("parties", {
+      filter: { type: "customer" },
+      limit: 1,
+    });
+    const [supplier] = await store.list("parties", {
+      filter: { sankhyaCode: "SNK-F1" } as never,
+      limit: 1,
+    });
+    return store.create("orders", {
+      number: 10_000_000 + Math.floor(Math.random() * 1e6),
+      requestId: null,
+      customerId: customer.id,
+      supplierId: supplier.id,
+      lineId: null,
+      status: "ORDER_CREATED",
+      currentStageId: null,
+      fobTotal: 100,
+      fobCurrency: "USD",
+      erpSyncStatus: "synced",
+      erpNumber: null,
+      flow: "supplier_request",
+      ...over,
+    } as never);
+  };
+  const header = (key: string) =>
+    getStore().create("sankhya_stage_rows", {
+      dataset: "purchaseHeaders",
+      rowKey: key,
+      nunota: Number(key),
+      row: { NUNOTA: Number(key), CODEMP: "3" },
+    } as never);
+
+  it("sem o track lido, a carga reconhece o pedido pelo NUNOTA, não cria outro e grava o track", async () => {
+    const store = getStore();
+    // O pedido pai: track 2100, documento 2100 (1101), track não lido.
+    const parent = await portalOrder({ sankhyaCode: "2100" });
+    // A entrega da programação: documento 2110, com o pedido filho no portal.
+    const child = await portalOrder({
+      sankhyaCode: "2110",
+      parentOrderId: parent.id,
+      roundIndex: 1,
+    });
+    // Entrega incluída antes de o pedido dela nascer no portal: documento 2111.
+    await store.update("orders", parent.id, {
+      purchaseRounds: [
+        {
+          index: 1,
+          expectedAt: "2027-01-10",
+          items: [],
+          orderId: child.id,
+          createdAt: null,
+          sankhyaCode: "2110",
+        },
+        {
+          index: 2,
+          expectedAt: "2027-02-10",
+          items: [],
+          orderId: null,
+          createdAt: null,
+          sankhyaCode: "2111",
+        },
+      ],
+    } as never);
+    // O pedido já andou no Sankhya: o portal guarda o 1101 (2119) e a ponta é o 1102 (2120).
+    const advanced = await portalOrder({ sankhyaCode: "2119" });
+    const rows = [
+      order("2100", "in_progress", "production", {
+        chain: [{ nunota: 2100, top: 1101, pending: true }],
+      }),
+      order("2110", "in_progress", "production", {
+        chain: [{ nunota: 2110, top: 1101, pending: true }],
+      }),
+      order("2111", "in_progress", "production", {
+        chain: [{ nunota: 2111, top: 1101, pending: true }],
+      }),
+      order("2120", "in_progress", "production", {
+        chain: [
+          { nunota: 2119, top: 1101, pending: false },
+          { nunota: 2120, top: 1102, pending: true },
+        ],
+      }),
+    ];
+    for (const r of rows) {
+      await store.create("sankhya_projection", r as never);
+      await header(r.key);
+    }
+    const before = (await store.list("orders")).length;
+    const p = await runAll();
+    expect(p.phase).toBe("done");
+    expect(p.created).toBe(0);
+    expect(p.portalOrders).toBe(4);
+    for (const key of ["2100", "2110", "2111", "2120"])
+      expect(await store.get("orders", `snk-t${key}`)).toBeNull();
+    expect((await store.list("orders")).length).toBe(before);
+    // O track do ensaio fica gravado no pedido, na entrega e no pedido dela.
+    const saved = (await store.get("orders", parent.id))!;
+    expect(saved.sankhyaTrackId).toBe("2100");
+    expect(saved.purchaseRounds?.map((r) => r.sankhyaTrackId)).toEqual([
+      "2110",
+      "2111",
+    ]);
+    expect((await store.get("orders", child.id))?.sankhyaTrackId).toBe("2110");
+    expect((await store.get("orders", advanced.id))?.sankhyaTrackId).toBe(
+      "2120",
+    );
+    // Na rodada seguinte o reconhecimento é pelo track; segue sem criar.
+    const again = await runAll();
+    expect(again.created).toBe(0);
+    expect(again.portalOrders).toBe(4);
+  });
+
+  it("pedido que uma carga anterior já tinha duplicado: avisa e não apaga", async () => {
+    const store = getStore();
+    // O 2000 já foi gravado pela carga como snk-t2000; o portal tem o mesmo documento.
+    const mine = await portalOrder({ sankhyaCode: "2000" });
+    const p = await runAll();
+    expect(await store.get("orders", "snk-t2000")).not.toBeNull();
+    expect(p.skipped.find((x) => x.key === "2000")?.reason).toContain(
+      "snk-t2000",
+    );
+    expect((await store.get("orders", mine.id))?.sankhyaTrackId).toBe("2000");
+    await store.remove("orders", mine.id);
+  });
+
+  it("a consulta dos pedidos do portal falha: o passo falha, em vez de seguir sem a proteção", async () => {
+    const store = getStore();
+    const list = store.list.bind(store);
+    const spy = vi
+      .spyOn(store, "list")
+      .mockImplementation(((
+        table: string,
+        options?: { filter?: Record<string, unknown> },
+      ) =>
+        table === "orders" &&
+        options?.filter &&
+        "sankhyaTrackId" in options.filter
+          ? Promise.reject(new Error("banco fora do ar"))
+          : (list as (...args: unknown[]) => unknown)(
+              table,
+              options,
+            )) as never);
+    try {
+      await load.runOrdersLoadStep(admin, { restart: true });
+      await expect(load.runOrdersLoadStep(admin)).rejects.toThrow(
+        "banco fora do ar",
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    // A trava do passo que falhou vence sozinha; aqui, solta para os outros testes.
+    const { readSetting, writeSetting } =
+      await import("@/lib/integrations/sankhya-settings");
+    const saved = await readSetting<Record<string, unknown>>(
+      load.ORDERS_LOAD_KEY,
+    );
+    await writeSetting(load.ORDERS_LOAD_KEY, { ...saved, lockUntil: null });
+    expect((await runAll()).phase).toBe("done");
+  });
+});
+
+describe("documentos do track (função pura)", () => {
+  it("a ponta, as pontas juntadas e a cadeia; o track de verdade", () => {
+    const row = {
+      key: "500",
+      data: {
+        track: "500",
+        mainKey: "903",
+        leaves: ["903", "905"],
+        chain: [
+          { nunota: 901, top: 1101 },
+          { nunota: 903, top: 1104 },
+        ],
+      },
+    };
+    expect(plan.trackDocuments(row).sort()).toEqual(["901", "903", "905"]);
+    expect(plan.realTrackOf(row)).toBe("500");
+    // Pedido sem track no Sankhya: a chave é "-NUNOTA".
+    expect(plan.realTrackOf({ key: "-903", data: {} })).toBeNull();
+    expect(
+      plan.trackDocuments({ key: "-903", data: { mainKey: "903" } }),
+    ).toEqual(["903"]);
   });
 });
