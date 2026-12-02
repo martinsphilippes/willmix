@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
+import { linkInPhase } from "@/lib/auth/phase";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
@@ -173,6 +174,7 @@ export default async function InquiryOrderPage({
 
   const error = one("error");
   const created = one("created");
+  const ordersOpen = linkInPhase(user, "/app/orders");
   const sent = one("sent");
   const sendStatus = one("sankhya");
   const shown = view.orders.find((o) => o.order.id === (created || sent));
@@ -216,12 +218,16 @@ export default async function InquiryOrderPage({
                 : sendStatus === "error"
                   ? t("inquiryOrder.notice.sankhyaError")
                   : t("inquiryOrder.notice.sankhyaOff")}{" "}
-              <Link
-                href={`/app/orders/${shown.order.id}`}
-                className={linkClass}
-              >
-                {t("inquiryOrder.notice.openOrder")}
-              </Link>
+              {/* Go-live gradual: com a área Pedido fechada para o login,
+                  o atalho para o pedido não aparece (docs/GO_LIVE.md). */}
+              {ordersOpen ? (
+                <Link
+                  href={`/app/orders/${shown.order.id}`}
+                  className={linkClass}
+                >
+                  {t("inquiryOrder.notice.openOrder")}
+                </Link>
+              ) : null}
             </Alert>
           </div>
         ) : null}
@@ -326,12 +332,16 @@ export default async function InquiryOrderPage({
                 {view.orders.map(({ order, parent, items, lastSend }) => (
                   <tr key={order.id} data-inquiry-order-record={order.id}>
                     <Td>
-                      <Link
-                        href={`/app/orders/${order.id}`}
-                        className={linkClass}
-                      >
-                        #{order.number}
-                      </Link>
+                      {ordersOpen ? (
+                        <Link
+                          href={`/app/orders/${order.id}`}
+                          className={linkClass}
+                        >
+                          #{order.number}
+                        </Link>
+                      ) : (
+                        <span>#{order.number}</span>
+                      )}
                       {parent ? (
                         <span className="block text-xs text-zinc-500">
                           {t("inquiryOrder.orders.round", {

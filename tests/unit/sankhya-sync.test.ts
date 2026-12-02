@@ -105,6 +105,21 @@ async function enable(on = true) {
 }
 
 describe("pendências", () => {
+  it("o produto do Cadastrar produto (sem SKU e sem código) não entra na inclusão genérica", () => {
+    // O SKU dele nasce na inclusão feita pela tela de cadastro; a genérica
+    // não o acharia depois e incluiria outro produto a cada rodada.
+    expect(sync.sentByRegistration({ sankhyaCode: null, sku: null })).toBe(
+      true,
+    );
+    expect(sync.sentByRegistration({ sankhyaCode: null, sku: "" })).toBe(true);
+    expect(sync.sentByRegistration({ sankhyaCode: null, sku: "ABC-1" })).toBe(
+      false,
+    );
+    expect(sync.sentByRegistration({ sankhyaCode: "25267", sku: null })).toBe(
+      false,
+    );
+  });
+
   it("nova depois do início = incluir; alterada depois da sincronização = alterar; da carga não volta", () => {
     const since = "2026-11-10T12:00:00.000Z";
     const row = (
