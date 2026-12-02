@@ -116,6 +116,62 @@ export interface InquiryOrderView {
   draft: InquiryOrderDraft | null;
   /** Os códigos vieram do último pedido do fornecedor no Sankhya. */
   termsFromLast: boolean;
+  /** Nomes dos códigos, para a tela sugerir (o que o portal já tem). */
+  options: Record<"buyers" | "payments" | "brokers" | "ports", CodeOption[]>;
+}
+
+export interface CodeOption {
+  code: string;
+  name: string;
+}
+
+/**
+ * Listas com nome para os códigos do pedido (técnico do Sankhya,
+ * 02/12/2026): comprador = vendedores (TGFVEN), tipo de negociação = TGFTPV,
+ * despachante = parceiro, porto = AD_PORTO. Só o que o portal já guarda;
+ * lista que falha vem vazia (o campo aceita o código digitado).
+ */
+async function codeOptions(): Promise<InquiryOrderView["options"]> {
+  const store = getStore();
+  const quiet = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+  const [sellers, payments, brokers, lookups] = await Promise.all([
+    quiet(
+      import("./rca").then((m) => m.loadRcaList()).then((l) => l.sellers),
+      [],
+    ),
+    quiet(store.list("payment_conditions", { filter: { active: true } }), []),
+    quiet(store.list("parties", { filter: { type: "broker" } }), []),
+    quiet(
+      import("./sankhya-lookups").then((m) => m.readLookups()),
+      null,
+    ),
+  ]);
+  const sort = (rows: CodeOption[]) =>
+    rows
+      .filter((r) => r.code)
+      .sort((a, b) => a.name.localeCompare(b.name, "pt"))
+      .slice(0, 2000);
+  return {
+    buyers: sort(
+      sellers
+        .filter((x) => x.active !== false)
+        .map((x) => ({ code: x.code, name: x.name })),
+    ),
+    payments: sort(
+      payments.map((x) => ({ code: String(x.code), name: x.name })),
+    ),
+    brokers: sort(
+      brokers
+        .filter((x) => x.active && x.sankhyaCode)
+        .map((x) => ({ code: x.sankhyaCode!, name: x.name })),
+    ),
+    ports: sort(
+      (lookups?.lists.port?.options ?? []).map((x) => ({
+        code: x.code,
+        name: x.name,
+      })),
+    ),
+  };
 }
 
 /** Quem cria o pedido da consulta: Wellmix, com Pedidos e "Gerar pedido". */
@@ -261,7 +317,7 @@ export async function inquiryOrderView(
   const demandIds = anchor.bookingLotId
     ? []
     : [...new Set(rows.flatMap((r) => r.demandIds ?? []))];
-  const [fx, last, demands] = await Promise.all([
+  const [fx, last, demands, options] = await Promise.all([
     import("./fx").then((m) => m.getFxRates()).catch(() => null),
     sankhya.on && detail.supplier?.sankhyaCode
       ? lastSupplierTerms(detail.supplier.sankhyaCode)
@@ -269,6 +325,7 @@ export async function inquiryOrderView(
     demandIds.length
       ? store.list("requests", { filter: { id: demandIds } }).catch(() => [])
       : [],
+    codeOptions(),
   ]);
   const orderRate = fx ? fxRateOf(sankhya.currency, fx.rates) : null;
   const originRateBrl =
@@ -286,6 +343,8 @@ export async function inquiryOrderView(
     incoterm: sample?.incoterm ?? null,
     replenishment:
       demands.length > 0 && demands.every((d) => d.origin === "replenishment"),
+    customerOrder:
+      demands.length > 0 && demands.some((d) => d.origin !== "replenishment"),
     buyerCode: user.sellerCode ?? sankhya.buyerCode,
     paymentCode: sankhya.paymentCode,
     last,
@@ -294,6 +353,7 @@ export async function inquiryOrderView(
     terms: mergeTerms(base, draft?.terms),
     draft,
     termsFromLast: !!last,
+    options,
     anchor,
     supplier: detail.supplier,
     customer,
@@ -467,6 +527,9 @@ async function sendNote(
       const product = products.find((p) => p.id === item.productId);
       if (!product?.sankhyaCode)
         return fail(`produto ${item.name} sem código do Sankhya (CODPROD)`);
+      // Sem o preço na moeda de origem o Sankhya não calcula o valor.
+      if (item.unitPrice == null)
+        return fail(`produto ${item.name} sem o preço negociado`);
       lineOf.set(product.id, {
         code: product.sankhyaCode,
         price: item.unitPrice,
@@ -644,6 +707,156 @@ export async function sendRoundOrderToSankhya(
     });
   } catch (error) {
     console.error("[inquiry-order] round", error);
+  }
+}
+
+/** Evento do pedido de amostras no registro de Processos. */
+export const SAMPLE_ORDER_EVENT = "order:sankhya_sample";
+
+/**
+ * Pedido de amostras no Sankhya (dono e técnico, 02/12/2026;
+ * docs/INQUIRY_ORDER.md, seção 11): um pedido à parte na TOP 1003, tipo de
+ * importação A, filho do mesmo pedido pai (`AD_NUNOTAPAI`), com as peças de
+ * amostra de cada produto e o preço negociado. Vai quando o fornecedor
+ * aceita o pedido de amostras, uma vez só. Nunca lança.
+ */
+export async function sendSampleOrderToSankhya(
+  actor: User | null,
+  orderId: string,
+  lines: ReadonlyArray<{ productId: string | null; quantity: number }>,
+): Promise<void> {
+  const store = getStore();
+  try {
+    const order = await store.get("orders", orderId);
+    if (!order || order.flow !== "supplier_request") return;
+    // O pai: o pedido que nasceu na tela (o da entrega aponta para ele).
+    const parent = order.parentOrderId
+      ? await store.get("orders", order.parentOrderId)
+      : order;
+    const terms = parent?.importTerms ?? null;
+    // Só os pedidos que foram ao Sankhya pela tela de criação do pedido.
+    if (!parent?.sankhyaCode || !terms) return;
+    const sent = await store.list("process_events", {
+      filter: { orderId: order.id, event: SAMPLE_ORDER_EVENT, status: "done" },
+      limit: 1,
+    });
+    if (sent.length) return;
+    const log = (
+      status: ProcessEvent["status"],
+      detail: string,
+      nunota: string | null = null,
+    ) =>
+      store
+        .create("process_events", {
+          event: SAMPLE_ORDER_EVENT,
+          requestId: order.requestId ?? null,
+          orderId: order.id,
+          stockAction: "none",
+          sankhyaAction: "create_note",
+          top: IMPORT_ORDER_FIXED.sampleTop,
+          status,
+          detail: detail.slice(0, 3000),
+          nunotaBefore: parent.sankhyaCode ?? null,
+          nunotaAfter: nunota,
+          createdByUserId: actor?.id ?? null,
+        })
+        .catch((error) => console.error("[inquiry-order] sample log", error));
+    const { getSankhyaErpSettings, getSankhyaConfigStatus } =
+      await import("@/lib/integrations/sankhya-settings");
+    const [erp, credentials] = await Promise.all([
+      getSankhyaErpSettings(),
+      getSankhyaConfigStatus(),
+    ]);
+    if (!credentials.config || !erp.ordersEnabled) {
+      await log(
+        "simulated",
+        "Execução no Sankhya desligada: amostras só no portal",
+      );
+      return;
+    }
+    try {
+      const supplier = order.supplierId
+        ? await store.get("parties", order.supplierId)
+        : null;
+      if (!supplier?.sankhyaCode) {
+        await log("error", "fornecedor sem código do Sankhya (CODPARC)");
+        return;
+      }
+      const items = await store.list("order_items", {
+        filter: { orderId: order.id },
+      });
+      const productIds = lines
+        .map((l) => l.productId)
+        .filter((x): x is string => !!x);
+      const products = productIds.length
+        ? await store.list("products", { filter: { id: productIds } })
+        : [];
+      const noteItems = [];
+      for (const line of lines) {
+        if (!line.productId || line.quantity <= 0) continue;
+        const product = products.find((p) => p.id === line.productId);
+        if (!product?.sankhyaCode) {
+          await log("error", `produto ${product?.name ?? "—"} sem CODPROD`);
+          return;
+        }
+        noteItems.push({
+          code: product.sankhyaCode,
+          quantity: line.quantity,
+          price:
+            items.find((i) => i.productId === line.productId)?.unitPrice ??
+            null,
+        });
+      }
+      if (!noteItems.length) return;
+      const currency = await currencyCodes(
+        [terms.currency, terms.originCurrency],
+        erp,
+      );
+      if (!currency.ok) {
+        await log("error", currency.reason);
+        return;
+      }
+      const { createNote } = await import("@/lib/integrations/sankhya-client");
+      const created = await createNote(
+        buildImportNote({
+          terms,
+          delivery:
+            terms.deliveries[(order.roundIndex ?? 1) - 1] ??
+            terms.deliveries[0],
+          supplierCode: supplier.sankhyaCode,
+          currencyCode: currency.codes.get(terms.currency)!,
+          originCurrencyCode: currency.codes.get(terms.originCurrency)!,
+          today: new Date().toLocaleDateString("pt-BR", {
+            timeZone: "America/Sao_Paulo",
+          }),
+          items: noteItems,
+          parentNunota: parent.sankhyaCode,
+          observation: `Portal Wellmix: amostras do pedido #${order.number}`,
+          sample: true,
+        }),
+      );
+      if (!created.nunota) {
+        await log("error", "o Sankhya não devolveu o NUNOTA das amostras");
+        return;
+      }
+      const track = await trackOf(created.nunota);
+      await audit(
+        actor,
+        "order.erp_sample",
+        "order",
+        order.id,
+        `Sankhya: pedido de amostras ${created.nunota} incluído (TOP ${IMPORT_ORDER_FIXED.sampleTop}), filho de ${parent.sankhyaCode}`,
+      );
+      await log(
+        "done",
+        `Sankhya: pedido de amostras ${created.nunota} incluído, filho de ${parent.sankhyaCode}${track ? `, track ${track}` : ""}`,
+        created.nunota,
+      );
+    } catch (error) {
+      await log("error", errorText(error));
+    }
+  } catch (error) {
+    console.error("[inquiry-order] sample", error);
   }
 }
 

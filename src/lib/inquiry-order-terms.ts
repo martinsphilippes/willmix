@@ -13,6 +13,8 @@ export const IMPORT_ORDER_FIXED = {
    * 1100 do passo a passo do técnico era o exemplo de outra etapa.
    */
   top: 1101,
+  /** Pedido de amostras (IMP AMOSTRA; técnico do Sankhya, 02/12/2026). */
+  sampleTop: 1003,
   tipMov: "O",
   codEmp: 3,
   codEmpNegoc: 503,
@@ -33,6 +35,12 @@ export interface InquiryOrderDelivery {
   wellmixAt: string;
 }
 
+export const IMPORT_TYPES = ["N", "E", "C", "T"] as const;
+export type ImportType = (typeof IMPORT_TYPES)[number];
+
+/** Incoterms que o Sankhya aceita no pedido de importação. */
+export const IMPORT_INCOTERMS = ["EXW", "FOB", "FCA"] as const;
+
 export interface InquiryOrderTerms {
   /** Comprador (CODVEND). */
   buyerCode: string;
@@ -50,6 +58,12 @@ export interface InquiryOrderTerms {
   incoterm: string;
   /** Reposição (AD_REPOSICAO). */
   replenishment: boolean;
+  /**
+   * Tipo de importação (AD_TIPOIMPORTACAO): N normal, E encomenda, C conta e
+   * ordem, T trading encomenda. A amostra (A) é do pedido de amostras.
+   * Ausente nos gravados antes: N.
+   */
+  importType?: ImportType;
   note: string;
   /** Uma por entrega (a única, sem programação). */
   deliveries: InquiryOrderDelivery[];
@@ -103,6 +117,8 @@ export function defaultTerms(input: {
   originRate: number | null;
   incoterm: string | null;
   replenishment: boolean;
+  /** A consulta veio de encomenda de cliente. */
+  customerOrder?: boolean;
   buyerCode: string | null;
   paymentCode: string | null;
   last?: Partial<
@@ -131,6 +147,7 @@ export function defaultTerms(input: {
     portCode: input.last?.portCode ?? "",
     incoterm: input.incoterm || input.last?.incoterm || "",
     replenishment: input.replenishment,
+    importType: input.customerOrder ? "E" : "N",
     note: "",
     deliveries: dates.map(deliveryFromEtd),
   };
@@ -161,6 +178,11 @@ export function mergeTerms(
       typeof saved.replenishment === "boolean"
         ? saved.replenishment
         : base.replenishment,
+    importType: (IMPORT_TYPES as readonly string[]).includes(
+      saved.importType ?? "",
+    )
+      ? saved.importType
+      : (base.importType ?? "N"),
     note: pick("note"),
     deliveries: base.deliveries.map((d, i) => {
       const s = saved.deliveries?.[i];
@@ -198,9 +220,16 @@ export function missingTerms(terms: InquiryOrderTerms): TermField[] {
   if (!code(terms.paymentCode)) out.push("paymentCode");
   if (rate(terms.fxRate) === null) out.push("fxRate");
   if (rate(terms.originRate) === null) out.push("originRate");
-  if (!code(terms.brokerCode)) out.push("brokerCode");
-  if (!code(terms.portCode)) out.push("portCode");
-  if (!/^[A-Z]{3}$/.test(terms.incoterm.trim().toUpperCase()))
+  // Despachante e porto não são obrigatórios no Sankhya: só não podem vir
+  // com algo que não é código.
+  if (terms.brokerCode.trim() && !code(terms.brokerCode))
+    out.push("brokerCode");
+  if (terms.portCode.trim() && !code(terms.portCode)) out.push("portCode");
+  if (
+    !(IMPORT_INCOTERMS as readonly string[]).includes(
+      terms.incoterm.trim().toUpperCase(),
+    )
+  )
     out.push("incoterm");
   if (
     !terms.deliveries.length ||
@@ -249,12 +278,14 @@ export function buildImportNote(input: {
   items: ImportNoteItem[];
   parentNunota: string | null;
   observation: string;
+  /** Pedido de amostras: TOP 1003 e tipo de importação A. */
+  sample?: boolean;
 }): ImportNote {
   const { terms, delivery } = input;
   const f = IMPORT_ORDER_FIXED;
   return {
     header: {
-      CODTIPOPER: f.top,
+      CODTIPOPER: input.sample ? f.sampleTop : f.top,
       CODEMP: f.codEmp,
       CODEMPNEGOC: f.codEmpNegoc,
       DTNEG: input.today,
@@ -267,7 +298,7 @@ export function buildImportNote(input: {
       CODNAT: f.codNat,
       CODCENCUS: f.codCenCus,
       TIPMOV: f.tipMov,
-      CIF_FOB: terms.incoterm.trim().toUpperCase() === "CIF" ? "C" : "F",
+      CIF_FOB: "F",
       CODMODDOC: 1,
       RATEADO: "N",
       TIPFRETE: "N",
@@ -278,8 +309,12 @@ export function buildImportNote(input: {
       VLRMOEDA: rate(terms.fxRate) ?? 0,
       AD_CODMOEDAORIG: input.originCurrencyCode,
       AD_VLRMOEDAORIG: rate(terms.originRate) ?? 1,
-      AD_CODDESPACHANTE: terms.brokerCode.trim(),
-      AD_PORTOEMBARQUE: terms.portCode.trim(),
+      ...(terms.brokerCode.trim()
+        ? { AD_CODDESPACHANTE: terms.brokerCode.trim() }
+        : {}),
+      ...(terms.portCode.trim()
+        ? { AD_PORTOEMBARQUE: terms.portCode.trim() }
+        : {}),
       AD_INCOTERM: terms.incoterm.trim().toUpperCase(),
       AD_DTETD: brDate(delivery.etd),
       AD_DTETDORIG: brDate(delivery.etd),
@@ -290,6 +325,7 @@ export function buildImportNote(input: {
       AD_VLRCOMISSAO: 0,
       AD_STATUSORCAMENTO: 1,
       AD_REPOSICAO: terms.replenishment ? "S" : "N",
+      AD_TIPOIMPORTACAO: input.sample ? "A" : (terms.importType ?? "N"),
       ...(input.parentNunota ? { AD_NUNOTAPAI: input.parentNunota } : {}),
     },
     items: input.items.map((item) => ({

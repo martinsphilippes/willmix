@@ -70,10 +70,13 @@ describe("dados do pedido de importação", () => {
       "buyerCode",
       "paymentCode",
       "fxRate",
-      "brokerCode",
-      "portCode",
       "incoterm",
     ]);
+    // Despachante e porto não são obrigatórios, mas têm de ser código.
+    expect(missingTerms({ ...t, brokerCode: "abc" })).toContain("brokerCode");
+    // Incoterm: só os que o Sankhya aceita (EXW, FOB, FCA).
+    expect(missingTerms({ ...base(), incoterm: "CIF" })).toEqual(["incoterm"]);
+    expect(missingTerms({ ...base(), incoterm: "FCA" })).toEqual([]);
   });
 
   it("rascunho por cima: o digitado vale; as entregas seguem as de hoje", () => {
@@ -156,5 +159,32 @@ describe("dados do pedido de importação", () => {
     });
     expect(child.header.AD_NUNOTAPAI).toBe("1555237");
     expect(child.header.AD_DTETD).toBe("19/02/2027");
+    // Tipo de importação: o da tela no pedido; amostra na TOP 1003, tipo A.
+    expect(parent.header.AD_TIPOIMPORTACAO).toBe("N");
+    expect(
+      buildImportNote({
+        ...input,
+        terms: { ...terms, importType: "E" },
+        parentNunota: null,
+      }).header.AD_TIPOIMPORTACAO,
+    ).toBe("E");
+    const sample = buildImportNote({
+      ...input,
+      parentNunota: "1555237",
+      sample: true,
+    });
+    expect(sample.header).toMatchObject({
+      CODTIPOPER: 1003,
+      AD_TIPOIMPORTACAO: "A",
+      AD_NUNOTAPAI: "1555237",
+    });
+    // Sem despachante nem porto, os campos não vão.
+    const bare = buildImportNote({
+      ...input,
+      terms: { ...terms, brokerCode: "", portCode: "" },
+      parentNunota: null,
+    });
+    expect(bare.header).not.toHaveProperty("AD_CODDESPACHANTE");
+    expect(bare.header).not.toHaveProperty("AD_PORTOEMBARQUE");
   });
 });
