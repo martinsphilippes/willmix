@@ -636,7 +636,7 @@ Mudou o SQL do ensaio: gerar de novo e aplicar no Supabase. Só no Supabase
 o pedido que o Sankhya pôs no Booking em diante (ou "Inspecionado") tem a
 Inspeção concluída e o relatório por produto dispensado.
 
-### 9.7 A view do cabeçalho de compra: lenta e sem colunas (teste de 02/12/2026)
+### 9.7 A view do cabeçalho de compra: lenta (teste de 02/12/2026)
 
 A cópia do cabeçalho (`VW_AD_PEDCOMPRA_CAB_WELL`) não completa desde 20/11/2026
 à noite, e por isso a rodada diária dos pedidos para na fase `copy`. O dono
@@ -652,29 +652,19 @@ cópia do cabeçalho):
 São cerca de 2,4 s por linha: os 28.908 cabeçalhos levariam umas 19 horas.
 Diminuir a página não resolve, e o piso (`MIN_PAGE`) ficou em 100.
 
-As 10 linhas que vieram mostram que a view **mudou de formato** depois da
-cópia de 20/11/2026:
+**Correção (02/12/2026, resposta do técnico):** a view **não mudou** desde
+22/11/2026; `ETD`, `ETA`, `STATUS_SHIPPING` e os dois portos continuam nela
+(93 colunas). A conclusão anterior veio de as 10 linhas serem pedidos antigos
+com essas colunas em branco, e a cópia não grava as colunas nulas
+(`stageRow`). A conferência das colunas (`STAGE_REQUIRED_COLUMNS`,
+`missingStageColumns`) fica: usa a lista de colunas que o Sankhya devolve, não
+as linhas.
 
-- entraram `TRACK_ID`, `QTD_TRACKS`, `STATUS_LIBERACAO`, `PEDIDO_REPROVADO` e
-  `QTD_REPROVACOES`;
-- saíram `ETD`, `ETA`, `STATUS_SHIPPING`, `COD_PORTO_EMBARQUE`,
-  `COD_PORTO_DESEMBARQUE` e `QTD_CONTAINERS_PEDIDO`.
-
-O ensaio lê `STATUS_SHIPPING`, `ETD` e `ETA` do cabeçalho (o marco do pedido e
-as datas do embarque). Sem elas, a carga poria os pedidos 1104 em "Aguardando
-definição" e apagaria as datas. Por isso a cópia agora confere as colunas
-antes de gravar (`STAGE_REQUIRED_COLUMNS`, `missingStageColumns` em
-`src/lib/integrations/sankhya-stage.ts`): view sem uma coluna exigida para a
-cópia com o nome do que falta, e a cópia anterior fica como estava.
-
-As 10 linhas do teste (NUNOTA 67 a 110, pedidos de 2019 e 2020 já recebidos)
-foram gravadas no formato novo, sem ETD, ETA e STATUS_SHIPPING. Voltam ao
-normal na primeira cópia completa com a view corrigida.
-
-**Para o técnico do Sankhya**: (1) devolver à view `ETD`, `ETA`,
-`STATUS_SHIPPING` e os portos; (2) tornar leves as colunas novas (liberação,
-reprovações e tracks por pedido), que são o que deixou a view lenta, ou
-passá-las para outra view. A alternativa do lado do portal é ler o cabeçalho
-direto da TGFCAB, como já é feito com o track (`purchaseTracks`); depende de
-ele dizer de que colunas saem `ETD`, `ETA`, `STATUS_SHIPPING`,
-`STATUS_RECEBIMENTO` e `CANAL_ADUANEIRO`.
+O que pesa, segundo o técnico, são as colunas de etapa (`ETAPA_*`,
+`TRACK_ID`, `QTD_TRACKS`) e as somas dos itens: cerca de 20 s por 1.000
+linhas cada grupo, e as outras colunas cerca de 2 s. Por isso a cópia do
+cabeçalho deixou o `SELECT *` e lê só as colunas que o ensaio e a carga usam
+(`PURCHASE_HEADER_COLUMNS` em `src/lib/integrations/sankhya-stage.ts`; o
+track continua vindo da TGFCAB, `purchaseTracks`). Coluna nova que o ensaio
+passe a ler entra nessa lista. Se ainda estourar, mandar ao técnico o SELECT
+e a mensagem de erro.
