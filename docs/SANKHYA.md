@@ -338,13 +338,26 @@ A rodada diária usa a mesma carga completa de sempre, sem mudar nenhuma regra d
 
 O que isso quer dizer na prática:
 
-- **Campo que o Sankhya manda, editado no portal:** a edição só fica se chegar ao Sankhya. O portal envia logo depois de gravar o cadastro (sincronização da fase 3, acima), com a execução no Sankhya ligada (ligada em produção desde 27/11/2026). Se o Sankhya recusar o envio, ou com a execução desligada, **a rodada da noite desfaz a edição** e marca o cadastro como sincronizado (`sankhyaSyncedAt`), então a pendência some da lista de "Sincronizar agora". Antes isso só acontecia quando alguém recomeçava a carga; agora é todo dia. Em 02/12/2026 não havia nenhum cadastro com envio pendente.
+- **Campo que o Sankhya manda, editado no portal:** a edição fica até chegar ao Sankhya (regra de 02/12/2026, abaixo, "Cadastro com envio pendente fica protegido"). O portal envia logo depois de gravar o cadastro (sincronização da fase 3, acima), com a execução no Sankhya ligada (ligada em produção desde 27/11/2026). Enviado, o Sankhya e o portal ficam iguais e a carga volta a atualizar o cadastro.
 - **Razão social, inscrição estadual, cidade, país e endereço** do parceiro que já existe no Sankhya não são enviados pelo portal: editados no portal, voltam ao valor do Sankhya na rodada seguinte (quando o Sankhya tem valor).
 - **E-mail e telefone** do parceiro: se o Sankhya não tem (nem no cadastro nem no contato), a carga apaga o do portal. Com a execução ligada o portal envia os dois ao gravar, então normalmente o Sankhya tem.
 - **Produto inativo no portal e ativo no Sankhya** volta a ficar ativo, e o contrário. O produto novo aguardando aprovação não tem código do Sankhya e não é tocado, a não ser que o SKU dele já exista no Sankhya (aí a carga o vincula e traz os campos, inclusive o ativo).
 - O login, o tipo e as famílias do parceiro, as fotos, os preços negociados e o fornecedor escolhido no produto nunca são tocados.
 
-Fica para o dono decidir (seção Pendências): proteger da carga o cadastro com envio pendente ao Sankhya, em vez de desfazer a edição.
+#### Cadastro com envio pendente fica protegido da carga (dono, 02/12/2026)
+
+Na primeira versão da rodada diária, a carga desfazia toda noite a edição feita no portal que não tinha chegado ao Sankhya (envio recusado) e marcava o cadastro como sincronizado, de modo que a pendência sumia. O dono decidiu: **o cadastro com envio pendente ao Sankhya fica protegido da carga, em vez de ter a edição desfeita.**
+
+- **O que é envio pendente** (`src/lib/sankhya-pending.ts`, as mesmas regras da lista de "Sincronizar agora"): fornecedor, cliente ou produto com código do Sankhya, alterado no portal depois do último envio (`updatedAt` depois de `sankhyaSyncedAt` e de `syncSince`). Só o que o portal envia: Trading, Supplier, Factory, a empresa do grupo e o produto aguardando aprovação não contam.
+- **O que a carga faz com ele:** nada. O cadastro inteiro fica como está no portal, a linha da carga sai como **protegido (envio ao Sankhya pendente)**, com a contagem na tabela da Carga completa e no resumo da auditoria, e o cadastro continua pendente (a carga não o marca como enviado).
+- **Quando volta a atualizar:** quando o envio passa. A sincronização grava `sankhyaSyncedAt`, o Sankhya já tem o que o portal tinha, e a rodada seguinte atualiza o cadastro normalmente. O envio é tentado ao gravar a tela, todo dia às 08:00 (`/api/jobs/reminders`) e no "Sincronizar agora" (Configurações → Processos), que lista as pendências; a recusa do Sankhya aparece em "Últimos eventos".
+- **Enquanto o Sankhya recusar o envio, o cadastro fica fora da carga.** É o preço da proteção: o que mudar no Sankhya nesse cadastro não entra no portal até alguém resolver a recusa (corrigir o dado no portal ou o cadastro no Sankhya). A contagem de protegidos na tabela da carga mostra quantos são.
+- **Cadastro nascido no portal e ainda não enviado** (sem código, criado depois de `syncSince`), que a carga acha no Sankhya pelo CNPJ, nome ou SKU: a carga só grava o código. Os dados do portal ficam e vão ao Sankhya como alteração, como a sincronização já fazia ao vincular.
+- **Só com a execução no Sankhya ligada.** Com ela desligada nada vai ser enviado, então o Sankhya segue mandando e a carga sobrescreve, como antes.
+- **Fotos e caixas não criam pendência.** Toda gravação no cadastro conta como alteração (`updatedAt`), também as que vêm do próprio Sankhya fora da carga dos cadastros: a foto nova e a caixa preenchida faziam o produto voltar ao Sankhya como "alterado no portal" e, com a proteção, o deixariam fora da carga até o envio passar. Agora essas duas cargas mantêm o cadastro como estava (`keepSynced`): em dia continua em dia, pendente continua pendente.
+- Os outros pontos da lista acima não mudam: razão social, inscrição estadual, cidade, país e endereço do parceiro continuam voltando ao valor do Sankhya, a não ser que o cadastro esteja com envio pendente.
+
+Testes: `tests/unit/sankhya-load-protect.test.ts`.
 
 ## Pendências (decisões com a Wellmix)
 
@@ -352,7 +365,7 @@ Fica para o dono decidir (seção Pendências): proteger da carga o cadastro com
 2. Fase 2 feita (docs/PROCESSES.md): ligar a execução no Sankhya depois de conferir a simulação.
 3. Fase 3 feita (seção abaixo): conferir os campos que o Sankhya exige ao incluir parceiro e produto (campos fixos) no primeiro uso.
 4. Automatizações candidatas: importar/atualizar produtos, parceiros, estoque e preços do Sankhya (com `logAlteracoesTabelas`); criar no ERP o pedido de compra/venda quando o pedido nasce no portal; enviar a tabela de frete (AD_FREINT, hoje CSV) por `DatasetSP.save`; ler títulos financeiros (a receber/pagar, boletos) e NF-e emitidas para conciliar com o portal.
-5. Rodada diária dos cadastros (02/12/2026, seção "Quem manda em cada campo"): a carga desfaz a edição feita no portal num campo que o Sankhya manda quando o envio ao Sankhya falhou ou a execução está desligada. Decidir se o cadastro com envio pendente deve ficar de fora da carga até o envio passar. Outra melhoria possível: gravar só o cadastro que mudou (hoje a carga regrava os ~50 mil cadastros toda noite).
+5. Rodada diária dos cadastros: **decidido em 02/12/2026**, o cadastro com envio pendente ao Sankhya fica protegido da carga (seção "Cadastro com envio pendente fica protegido da carga"). Melhoria possível, sem decisão pendente: gravar só o cadastro que mudou (hoje a carga regrava os ~50 mil cadastros toda noite).
 
 ## Cadastros de teste para apagar no fim do teste do Sankhya
 

@@ -44,8 +44,10 @@ import {
 } from "./sankhya-relations";
 import {
   DEFAULT_SANKHYA_ERP,
+  getSankhyaErpSettings,
   type SankhyaErpSettings,
 } from "./sankhya-settings";
+import { pendingPartySync, pendingProductSync } from "@/lib/sankhya-pending";
 import {
   findSankhyaSupplier,
   isSankhyaSupplierType,
@@ -70,7 +72,14 @@ import {
  */
 
 export type ImportOutcome =
-  "created" | "linked" | "existing" | "updated" | "skipped";
+  | "created"
+  | "linked"
+  | "existing"
+  | "updated"
+  | "skipped"
+  // Cadastro com envio pendente ao Sankhya: a carga não o sobrescreve
+  // (dono, 02/12/2026; src/lib/sankhya-pending.ts).
+  | "protected";
 
 export type ImportEntity =
   | "productGroups"
@@ -139,7 +148,18 @@ export interface ImportContext {
   lines: ProductLine[];
   parties: Party[];
   products: Product[];
+  /**
+   * Com a execução no Sankhya ligada, o `syncSince`: o cadastro com envio
+   * pendente ao Sankhya (alterado no portal e ainda não enviado) fica
+   * protegido da carga (dono, 02/12/2026). Com a execução desligada nada vai
+   * ser enviado, então o Sankhya segue mandando (nulo).
+   */
+  protectSince: string | null;
 }
+
+/** Motivo gravado na linha do cadastro que a carga não sobrescreveu. */
+export const PROTECTED_REASON =
+  "alteração do portal ainda não enviada ao Sankhya (protegido da carga)";
 
 /**
  * Só os cadastros destes códigos do Sankhya (mais os nascidos no portal, sem
@@ -158,13 +178,16 @@ export async function importContext(
   scope?: ContextScope,
 ): Promise<ImportContext> {
   const store = getStore();
+  const erp = await getSankhyaErpSettings();
+  const protectSince =
+    erp.ordersEnabled && erp.syncSince ? erp.syncSince : null;
   if (!scope) {
     const [lines, parties, products] = await Promise.all([
       store.list("product_lines"),
       store.list("parties"),
       store.list("products"),
     ]);
-    return { user, out: [], update, lines, parties, products };
+    return { user, out: [], update, lines, parties, products, protectSince };
   }
   // Uma nota do histórico usa poucos parceiros e produtos: ler as tabelas
   // inteiras (dezenas de milhares de linhas) a cada nota estourava os 60 s
@@ -196,6 +219,7 @@ export async function importContext(
     lines: lines as ProductLine[],
     parties: parties as Party[],
     products: products as Product[],
+    protectSince,
   };
 }
 
@@ -389,7 +413,16 @@ export async function upsertProducts(
     const groupLine = lineByGroup.get(code(row.CODGRUPOPROD));
     let product = ctx.products.find((p) => p.sankhyaCode === key);
     let outcome: ImportOutcome = "existing";
-    if (product && ctx.update) {
+    let reason: string | undefined;
+    if (
+      product &&
+      ctx.update &&
+      pendingProductSync(product, ctx.protectSince) === "update"
+    ) {
+      // Editado no portal e ainda não enviado ao Sankhya: fica como está.
+      outcome = "protected";
+      reason = PROTECTED_REASON;
+    } else if (product && ctx.update) {
       product = await store.update("products", product.id, {
         ...fields,
         ...(fromView
@@ -416,12 +449,22 @@ export async function upsertProducts(
         (p) => !p.sankhyaCode && (p.sku ?? "").toUpperCase() === sku,
       );
       if (product) {
-        product = await store.update("products", product.id, {
-          sankhyaCode: key,
-          sankhyaSyncedAt: syncedNow(),
-          ...(ctx.update ? fields : {}),
-          ...emptyOnly(product),
-        });
+        // Nascido no portal e ainda não enviado: só ganha o código. Os dados
+        // do portal ficam e vão ao Sankhya como alteração (sem o carimbo de
+        // sincronizado, o cadastro segue pendente).
+        const mine = pendingProductSync(product, ctx.protectSince) === "create";
+        product = await store.update(
+          "products",
+          product.id,
+          mine
+            ? { sankhyaCode: key }
+            : {
+                sankhyaCode: key,
+                sankhyaSyncedAt: syncedNow(),
+                ...(ctx.update ? fields : {}),
+                ...emptyOnly(product),
+              },
+        );
         outcome = "linked";
       }
     }
@@ -451,6 +494,7 @@ export async function upsertProducts(
       outcome,
       id: product.id,
       label: `${product.sku ?? ""} ${product.name}`.trim(),
+      ...(reason ? { reason } : {}),
     });
   }
   return byCode;
@@ -524,6 +568,22 @@ export async function upsertParty(
       : {}),
     ...(data.more ?? {}),
   };
+  if (
+    party &&
+    ctx.update &&
+    pendingPartySync(party, ctx.protectSince) === "update"
+  ) {
+    // Editado no portal e ainda não enviado ao Sankhya: fica como está.
+    ctx.out.push({
+      entity,
+      code: key,
+      outcome: "protected",
+      id: party.id,
+      label: party.name,
+      reason: PROTECTED_REASON,
+    });
+    return party;
+  }
   if (party && ctx.update) {
     party = await store.update("parties", party.id, {
       ...fields,
@@ -540,11 +600,20 @@ export async function upsertParty(
           norm(p.name) === norm(data.name)),
     );
     if (party) {
-      party = await store.update("parties", party.id, {
-        sankhyaCode: key,
-        sankhyaSyncedAt: syncedNow(),
-        ...(ctx.update ? fields : {}),
-      });
+      // Nascido no portal e ainda não enviado: só ganha o código (os dados
+      // do portal vão ao Sankhya como alteração).
+      const mine = pendingPartySync(party, ctx.protectSince) === "create";
+      party = await store.update(
+        "parties",
+        party.id,
+        mine
+          ? { sankhyaCode: key }
+          : {
+              sankhyaCode: key,
+              sankhyaSyncedAt: syncedNow(),
+              ...(ctx.update ? fields : {}),
+            },
+      );
       outcome = "linked";
     }
   }
@@ -1570,7 +1639,7 @@ export async function auditImport(
     "sankhya.import",
     "sankhya",
     scope,
-    `Carga do Sankhya (${scope}): ${count("created")} criados, ${count("updated")} atualizados, ${count("linked")} vinculados, ${count("existing")} já existiam, ${count("skipped")} ignorados`,
+    `Carga do Sankhya (${scope}): ${count("created")} criados, ${count("updated")} atualizados, ${count("linked")} vinculados, ${count("existing")} já existiam, ${count("skipped")} ignorados${count("protected") ? `, ${count("protected")} protegidos (envio ao Sankhya pendente)` : ""}`,
     null,
     lines
       ? {

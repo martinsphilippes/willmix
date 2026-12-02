@@ -11,7 +11,12 @@ import { audit } from "@/lib/services/audit";
 import { imageHashOf } from "@/lib/services/image-hash";
 import { executeQuery, SankhyaError, type SankhyaRow } from "./sankhya-client";
 import type { FullLoadProgress } from "./sankhya-full-load";
-import { readSetting, writeSetting } from "./sankhya-settings";
+import {
+  getSankhyaErpSettings,
+  readSetting,
+  writeSetting,
+} from "./sankhya-settings";
+import { keepSynced } from "@/lib/sankhya-pending";
 
 /*
  * Fotos dos produtos do Sankhya (docs/SANKHYA.md, "Fotos dos produtos"), como
@@ -217,6 +222,8 @@ interface ImageCtx {
   retryMs: number;
   /** "CODPROD COLUNA: erro" das fotos que o Sankhya não entregou nesta rodada. */
   failed: string[];
+  /** Desde quando o portal envia ao Sankhya (`syncSince`; nulo = nunca). */
+  syncSince: string | null;
 }
 
 /** Grava uma imagem como documento + foto do produto (com a miniatura). */
@@ -435,7 +442,12 @@ async function syncProduct(
     photos,
     syncedAt: new Date().toISOString(),
   };
-  const patch: Partial<Product> = { sankhyaImages: state };
+  // A foto veio do Sankhya: não é uma alteração do portal a enviar para lá
+  // (o produto que já tinha envio pendente continua pendente).
+  const patch: Partial<Product> = {
+    sankhyaImages: state,
+    ...keepSynced(product, ctx.syncSince),
+  };
   if (primaryDocumentId) patch.primaryPhotoDocumentId = primaryDocumentId;
   else if (primaryLost) patch.primaryPhotoDocumentId = null;
   // Sem nada novo, só grava a versão quando ela mudou (evita uma gravação
@@ -504,7 +516,14 @@ export async function runImageLoad(
   const columns = await availableColumns(progress);
   progress.startedAt ??= new Date().toISOString();
   const names = columns.map((c) => c.column);
-  const ctx: ImageCtx = { user, counts: {}, photos: 0, retryMs, failed: [] };
+  const ctx: ImageCtx = {
+    user,
+    counts: {},
+    photos: 0,
+    retryMs,
+    failed: [],
+    syncSince: (await getSankhyaErpSettings()).syncSince ?? null,
+  };
   const persist = async () => {
     for (const [o, n] of Object.entries(ctx.counts))
       progress.counts[o as ImageOutcome] =
