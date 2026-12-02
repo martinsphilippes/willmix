@@ -173,7 +173,7 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
         mostrar("p1", 'Agora um cuidado. Voltei no tempo: a conversa ainda está vazia. Ela aceita foto, PDF e Excel. Vídeo não entra.', "[data-request-chat]", foco=False),
         anexar("p2", 'Veja o que acontece se eu escolher um vídeo.', "[data-negotiation-message-file]", "amostra-3d-video.mp4",
                alvo_visual="label:has([data-negotiation-message-file])", acao_em="fim"),
-        clicar("p3", 'Depois, o botão de enviar.', "[data-negotiation-message-submit]", espera={"url": "error=supplier_request_file_type", "rede": True}),
+        clicar("p3", 'Depois, o botão de enviar.', "[data-negotiation-message-submit]", espera={"texto": "Arquivo não aceito", "rede": True}),
         mostrar("p4", 'O portal responde que o arquivo não foi aceito. Nada foi enviado. O vídeo da amostra tem lugar próprio: a amostragem, no próximo módulo.',
                 texto("Arquivo não aceito: envie foto, PDF ou Excel."), pausa=0.6),
     ]),

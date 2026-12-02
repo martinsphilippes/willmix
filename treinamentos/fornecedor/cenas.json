@@ -2057,7 +2057,7 @@
      },
      "acao": "clicar",
      "espera": {
-      "url": "error=supplier_request_file_type",
+      "texto": "Arquivo não aceito",
       "rede": true
      },
      "conta_passo": false,
