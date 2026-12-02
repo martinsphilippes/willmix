@@ -489,10 +489,14 @@ describe("pedido", () => {
   it("itens alterados no portal vão para a nota (quantidade diferente e item novo)", async () => {
     await enable();
     const { order } = await linkedOrder("8001");
+    // A nota ainda é a pre-order (1100): antes do pedido, os itens seguem o
+    // portal.
     const calls = fakeSankhya((c) =>
       c.service === "CRUDServiceProvider.loadRecords"
         ? entities([{ SEQUENCIA: 1, CODPROD: 50, QTDNEG: 100, VLRUNIT: 2 }])
-        : {},
+        : c.service === "DbExplorerSP.executeQuery"
+          ? { fieldsMetadata: [{ name: "CODTIPOPER" }], rows: [[1100]] }
+          : {},
     );
     const pending = await sync.listPendingSync();
     expect(pending.orders.map((o) => o.id)).toContain(order.id);
@@ -514,6 +518,77 @@ describe("pedido", () => {
     expect(
       (await sync.listPendingSync()).orders.map((o) => o.id),
     ).not.toContain(order.id);
+  });
+
+  it("nota na 1101 em diante: os itens não são reescritos (dono, 02/12/2026)", async () => {
+    await enable();
+    const erp = await st.getSankhyaErpSettings();
+    for (const top of [1101, 1104]) {
+      const { order } = await linkedOrder(String(8200 + top));
+      const calls = fakeSankhya((c) =>
+        c.service === "CRUDServiceProvider.loadRecords"
+          ? entities([{ SEQUENCIA: 1, CODPROD: 50, QTDNEG: 100, VLRUNIT: 2 }])
+          : c.service === "DbExplorerSP.executeQuery"
+            ? { fieldsMetadata: [{ name: "CODTIPOPER" }], rows: [[top]] }
+            : {},
+      );
+      expect((await sync.listPendingSync()).orders.map((o) => o.id)).toContain(
+        order.id,
+      );
+      const result = await sync.syncOrderItems(admin, order, erp);
+      expect(result.status).toBe("skipped");
+      expect(result.detail).toContain(`TOP ${top}`);
+      // Nada foi escrito na nota, e o pedido sai das pendências.
+      expect(
+        calls.some((c) => c.service === "CACSP.incluirAlterarItemNota"),
+      ).toBe(false);
+      expect(
+        (await sync.listPendingSync()).orders.map((o) => o.id),
+      ).not.toContain(order.id);
+    }
+    expect(sync.itemsFrozenFrom({ topOrder: null })).toBe(1101);
+  });
+
+  it("nota que o Sankhya não acha: erro, sem reescrever", async () => {
+    await enable();
+    const { order } = await linkedOrder("8300");
+    const calls = fakeSankhya((c) =>
+      c.service === "DbExplorerSP.executeQuery"
+        ? { fieldsMetadata: [{ name: "CODTIPOPER" }], rows: [] }
+        : {},
+    );
+    const result = await sync.syncOrderItems(
+      admin,
+      order,
+      await st.getSankhyaErpSettings(),
+    );
+    expect(result.status).toBe("error");
+    expect(
+      calls.some((c) => c.service === "CACSP.incluirAlterarItemNota"),
+    ).toBe(false);
+  });
+
+  it("pedido de importação (tela de criação do pedido) e as entregas dele não entram nas pendências de itens", async () => {
+    await enable();
+    const store = getStore();
+    const { order: parent } = await linkedOrder("8401");
+    const { order: round } = await linkedOrder("8402");
+    await store.update("orders", parent.id, {
+      importTerms: { incoterm: "FOB" } as never,
+    });
+    await store.update("orders", round.id, { parentOrderId: parent.id });
+    const pending = (await sync.listPendingSync()).orders.map((o) => o.id);
+    expect(pending).not.toContain(parent.id);
+    expect(pending).not.toContain(round.id);
+    // Chamado direto, também não reescreve (nem consulta a nota).
+    const calls = fakeSankhya(() => ({}));
+    const result = await sync.syncOrderItems(
+      admin,
+      (await store.get("orders", round.id))!,
+      await st.getSankhyaErpSettings(),
+    );
+    expect(result.status).toBe("skipped");
+    expect(calls).toHaveLength(0);
   });
 
   it("adaptador: com a execução ligada inclui o pedido; nota já ligada devolve o número", async () => {

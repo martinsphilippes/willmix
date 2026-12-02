@@ -297,6 +297,62 @@ describe("um aviso por pessoa por dia", () => {
   });
 });
 
+describe("pedidos que vieram do Sankhya (dono, 02/12/2026)", () => {
+  /** Quantos pedidos entraram em algum aviso nesta rodada. */
+  const ordersIn = (run: Awaited<ReturnType<typeof runReminders>>) =>
+    "orders" in run ? run.orders : 0;
+
+  /** Um pedido atrasado como a carga do Sankhya o cria (id `snk-…`). */
+  async function sankhyaOrder(name: string, id: string) {
+    const made = await overdueOrder(name);
+    const store = getStore();
+    await store.upsertMany!("orders", [{ ...made.order, id }]);
+    await store.update("orders", made.order.id, { status: "CANCELLED" });
+    await store.update("order_milestones", made.milestone.id, { orderId: id });
+    for (const req of await store.list("requirements", {
+      filter: { orderId: made.order.id },
+    }))
+      await store.update("requirements", req.id, { orderId: id });
+    return { ...made, id };
+  }
+
+  it("por padrão não geram lembrete; os do portal seguem gerando", async () => {
+    const fromErp = await sankhyaOrder("Veio do Sankhya", "snk-t900001");
+    const portal = await overdueOrder("Nasceu no portal");
+    const first = await runReminders();
+    const store = getStore();
+    // Só o pedido do portal entrou no aviso.
+    expect(ordersIn(first)).toBe(1);
+    const [toBuyer] = (await inbox(buyer)).slice(-1);
+    expect(toBuyer.subject).toContain(`#${portal.order.number}`);
+    expect(
+      (await store.get("order_milestones", fromErp.milestone.id))!
+        .reminderSentAt ?? null,
+    ).toBeNull();
+    expect(
+      (await store.get("order_milestones", portal.milestone.id))!
+        .reminderSentAt,
+    ).toBeTruthy();
+  });
+
+  it("com a opção das Configurações ligada, entram no lembrete como os outros", async () => {
+    const { setSetting } = await import("@/lib/settings");
+    const fromErp = await sankhyaOrder("Veio do Sankhya 2", "snk-t900002");
+    expect(ordersIn(await runReminders())).toBe(0);
+    await setSetting("sankhyaOrderReminders", true);
+    try {
+      const run = await runReminders();
+      expect(ordersIn(run)).toBe(1);
+      expect(
+        (await getStore().get("order_milestones", fromErp.milestone.id))!
+          .reminderSentAt,
+      ).toBeTruthy();
+    } finally {
+      await setSetting("sankhyaOrderReminders", false);
+    }
+  });
+});
+
 describe("job de lembretes: cada passo isolado", () => {
   it("o passo que falha volta no JSON e não derruba os outros", async () => {
     const { runRemindersJob, REMINDER_JOB_STEPS } =

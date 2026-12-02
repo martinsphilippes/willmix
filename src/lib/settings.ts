@@ -197,6 +197,13 @@ export const DEFAULT_SETTINGS = {
   /** Dias para lembrar antes do vencimento e depois. */
   reminderDaysBeforeDue: 1,
   /**
+   * Lembrete de prazo dos pedidos que vieram do Sankhya (dono, 02/12/2026;
+   * docs/REMINDERS.md, seção 4): desligado por padrão. Os pedidos da carga
+   * do Sankhya (id `snk-…`) não geram lembrete; os que nascem no portal
+   * seguem gerando. Ligado, entram no lembrete como qualquer outro.
+   */
+  sankhyaOrderReminders: false,
+  /**
    * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
    * docs/ORDER_TERMS.md, "Lembrete da confirmação"): um por dia, no job
    * diário, enquanto a encomenda espera o cliente; depois do último, o

@@ -33,6 +33,9 @@ export const pt = {
   "autoQuote.settings.label": "Encomenda vira consulta sozinha",
   "autoQuote.settings.hint":
     "Sim: a encomenda (aberta pelo cliente ou confirmada por ele) vira consulta na hora para o fornecedor da última compra e os parceiros da família, sem a Estratégia de compra. Não: espera na Estratégia.",
+  "reminders.settings.sankhya": "Lembrete dos pedidos que vêm do Sankhya",
+  "reminders.settings.sankhyaHint":
+    "Não (padrão): os pedidos que vieram da carga do Sankhya não geram lembrete de prazo; os que nascem no portal seguem gerando. Sim: entram no lembrete diário como qualquer outro, um aviso por pessoa por dia.",
   "confirmReminder.notify.subject": "Lembrete: confirme o pedido nº {n}",
   "confirmReminder.notify.body":
     "A Wellmix lançou um pedido para você e ele ainda espera a sua confirmação. Leia o aviso e confirme no portal. Lembrete {count} de {max}.",
@@ -78,6 +81,9 @@ export const en: Record<keyof typeof pt, string> = {
   "autoQuote.settings.label": "Order becomes an inquiry by itself",
   "autoQuote.settings.hint":
     "Yes: the order (opened by the customer or confirmed by them) becomes an inquiry right away for the supplier of the last purchase and the partners of the family, without the purchase strategy. No: it waits in the strategy.",
+  "reminders.settings.sankhya": "Reminders for orders that come from Sankhya",
+  "reminders.settings.sankhyaHint":
+    "No (default): orders that came from the Sankhya load do not generate deadline reminders; those created in the portal still do. Yes: they enter the daily reminder like any other, one notice per person per day.",
   "confirmReminder.notify.subject": "Reminder: confirm order no. {n}",
   "confirmReminder.notify.body":
     "Wellmix placed an order for you and it is still waiting for your confirmation. Read the notice and confirm on the portal. Reminder {count} of {max}.",
@@ -121,6 +127,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "autoQuote.settings.label": "订购自动转为询盘",
   "autoQuote.settings.hint":
     "是：订购（客户提交或客户确认的）立即转为询盘，发给上次采购的供应商和该品类的合作伙伴，无需采购策略。否：在采购策略中等待。",
+  "reminders.settings.sankhya": "来自 Sankhya 的订单的提醒",
+  "reminders.settings.sankhyaHint":
+    "否（默认）：由 Sankhya 加载而来的订单不产生期限提醒；在系统中创建的订单照常提醒。是：与其他订单一样进入每日提醒，每人每天一条。",
   "confirmReminder.notify.subject": "提醒：请确认第 {n} 号订单",
   "confirmReminder.notify.body":
     "Wellmix 为您下了一个订单，仍在等待您的确认。请阅读提示并在门户中确认。第 {count} 次提醒，共 {max} 次。",
