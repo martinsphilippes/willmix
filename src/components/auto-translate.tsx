@@ -2,11 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/db/schema";
-import {
-  AUTO_TRANSLATE_BATCH,
-  guessLocale,
-  isTranslatable,
-} from "@/lib/auto-translate";
+import { AUTO_TRANSLATE_BATCH, wantsTranslation } from "@/lib/auto-translate";
 
 /*
  * Tradução automática da tela (dono, 02/12/2026; docs/TRANSLATION.md). Todo
@@ -75,8 +71,7 @@ export function AutoTranslate({
     const skipped = (el: Element | null) => !el || !!el.closest(SKIP);
 
     /** Precisa de tradução? (palpite rápido; a IA decide o resto). */
-    const wants = (text: string) =>
-      isTranslatable(text) && guessLocale(text) !== locale;
+    const wants = (text: string) => wantsTranslation(text, locale);
 
     const show = (node: Text, state: NodeState) => {
       const want = originalRef.current ? state.original : state.shown;

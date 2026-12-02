@@ -21,13 +21,25 @@ test("textos digitados aparecem no idioma de quem vê, com o original a um toque
   );
   await mode.evaluate((el) => (el as HTMLSelectElement).form!.requestSubmit());
   await page.waitForURL(/\/app\/settings\?ok=1/);
-  // A tela das Configurações (em português) também pede /api/translate com a
-  // IA ligada (o palpite do idioma manda os textos dela com target "pt", 250 ms
-  // depois de abrir). Sair dela antes de interceptar: senão, num servidor
-  // lento (suíte inteira), o pedido dela cai na rota abaixo e falha o "en".
   const appUrl = page.url();
-  await page.goto("about:blank");
   try {
+    // Quem vê em português só manda o que é claramente chinês ou inglês: a tela
+    // das Configurações, toda em português, não chama /api/translate.
+    const ptAsked: string[] = [];
+    const onPtRequest = (req: import("@playwright/test").Request) => {
+      if (req.url().includes("/api/translate"))
+        ptAsked.push(req.postData() ?? "");
+    };
+    page.on("request", onPtRequest);
+    await page.reload();
+    await expect(page.locator('select[name="aiMode"]')).toHaveValue("MOCK");
+    await page.waitForTimeout(1000);
+    page.off("request", onPtRequest);
+    expect(ptAsked).toEqual([]);
+    // Sair da tela em português antes de interceptar: se ela tiver texto em
+    // chinês ou inglês, pede /api/translate com target "pt" 250 ms depois de
+    // abrir e, num servidor lento (suíte inteira), o pedido cai na rota abaixo.
+    await page.goto("about:blank");
     const asked: string[] = [];
     await page.route("**/api/translate", async (route) => {
       const body = route.request().postDataJSON() as {
@@ -41,9 +53,7 @@ test("textos digitados aparecem no idioma de quem vê, com o original a um toque
         results[t] = t.includes("Jarra de vidro") ? "Glass jug 1.5 L" : null;
       await route.fulfill({ json: { results, pending: [] } });
     });
-    await context.addCookies([
-      { name: "wm_locale", value: "en", url: appUrl },
-    ]);
+    await context.addCookies([{ name: "wm_locale", value: "en", url: appUrl }]);
     await page.goto("/app/products?q=Jarra");
     await expect(page.getByText("Glass jug 1.5 L").first()).toBeVisible();
     // O nome digitado foi pedido (a interface o servidor reconhece sozinho).
