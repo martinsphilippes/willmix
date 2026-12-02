@@ -77,6 +77,7 @@ const H = {
     motivo: "A borda veio lascada em duas peças. Mande fotos de outra peça.",
   },
   tigela: { codigo: "SZ-BW50", precisa: "Tigela com tampa de bambu." },
+  recusado: { codigo: "SZ-VS80" },
   convite: {
     codigo: "GZ-C300",
     parceiro: "fornecedor-a",
@@ -87,7 +88,7 @@ const H = {
 // ------------------------------------------------------------ planilhas --
 
 const CABECALHO = [
-  "DATE", "LOCAL", "SUPPLIER NAME", "SKU/FACTORY ITEM CODE", "DESCRIPTION",
+  "PHOTO", "DATE", "LOCAL", "SUPPLIER NAME", "SKU/FACTORY ITEM CODE", "DESCRIPTION",
   "FOB/EXW", "CONI US $/RMB", "PRICE", "QTY/BOX", "QTY/INNER", "N.W./PC",
   "G.W./PC", "CBM", "SIZE(CM) LENGTH", "SIZE(CM) WIDTH", "SIZE(CM) HEIGHT",
   "CAPACITY(ML)", "PACKAGE", "MATERIAL", "MOQ", "PURCHASE QTY IN PCS",
@@ -99,32 +100,41 @@ const hoje = () => {
   return d.replaceAll("-", ".");
 };
 
-function planilha(nome: string, linhas: (string | number)[][]) {
+/** Uma linha por item: [foto (arquivo de _demo/arquivos), ...colunas a partir de DATE]. */
+function planilha(nome: string, linhas: string[][]) {
   return {
     name: nome,
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: Buffer.from(
-      xlsxBytes([{ name: "BOOKING", cells: [CABECALHO, ...linhas.map((l) => l.map(String))] }]),
+      xlsxBytes([{ name: "BOOKING", cells: [CABECALHO, ...linhas.map(([, ...l]) => ["", hoje(), ...l])] }], {
+        // A foto de cada item ancorada na célula PHOTO da linha (como o Excel grava a foto colada).
+        images: linhas.map(([foto], i) => ({
+          sheet: 0, col: 0, row: i + 1, bytes: new Uint8Array(fs.readFileSync(arquivo(foto))), ext: "jpeg" as const,
+        })),
+      }),
     ),
   };
 }
 
 const bookA = () =>
   planilha("book-shenzhen-supplier-a.xlsx", [
-    [hoje(), "Shenzhen", "Shenzhen Supplier A", "SZ-JR15", "Glass jar 1.5L with lid", "FOB", "USD",
+    ["book-sz-jr15-pote.jpg", "Shenzhen", "Shenzhen Supplier A", "SZ-JR15", "Glass jar 1.5L with lid", "FOB", "USD",
       "2.10", "12", "6", "0.62", "0.70", "0.069", "12", "12", "25", "1500", "color box", "glass", "1200", "2400"],
-    [hoje(), "Shenzhen", "Shenzhen Supplier A", "SZ-CP35", "Glass cup 350ml", "FOB", "USD",
+    ["book-sz-cp35-copo.jpg", "Shenzhen", "Shenzhen Supplier A", "SZ-CP35", "Glass cup 350ml", "FOB", "USD",
       "1.25", "48", "12", "0.30", "0.35", "0.12", "8", "8", "12", "350", "color box", "glass", "1000", "3000"],
-    [hoje(), "Shenzhen", "Shenzhen Supplier A", "SZ-BW50", "Glass bowl 500ml", "FOB", "USD",
+    ["book-sz-bw50-tigela.jpg", "Shenzhen", "Shenzhen Supplier A", "SZ-BW50", "Glass bowl 500ml", "FOB", "USD",
       "0.95", "36", "6", "0.28", "0.33", "0.085", "14", "14", "7", "500", "brown box", "glass", "1500", "3600"],
+    // O item que a Wellmix recusa no book (a cena de "Meus books" mostra "Recusado").
+    ["book-sz-vs80-vaso.jpg", "Shenzhen", "Shenzhen Supplier A", H.recusado.codigo, "Glass vase 800ml", "FOB", "USD",
+      "1.60", "12", "4", "0.85", "0.95", "0.08", "12", "12", "26", "800", "brown box", "glass", "1000", "1200"],
   ]);
 
 const bookB = () =>
   planilha("book-guangzhou-supplier-b.xlsx", [
-    [hoje(), "Guangzhou", "Guangzhou Supplier B", "GZ-J150", "Glass jar 1.5L with bamboo lid", "FOB", "USD",
-      "2.35", "12", "6", "0.65", "0.74", "0.072", "12", "12", "26", "1500", "color box", "glass", "1000", "2400"],
-    [hoje(), "Guangzhou", "Guangzhou Supplier B", "GZ-C300", "Glass cup 300ml with handle", "FOB", "USD",
-      "1.40", "48", "12", "0.32", "0.37", "0.13", "9", "8", "11", "300", "color box", "glass", "1000", "2880"],
+    ["book-gz-j150-pote-bambu.jpg", "Guangzhou", "Guangzhou Supplier B", "GZ-J150", "Glass jar 1.5L with bamboo lid", "FOB",
+      "USD", "2.35", "12", "6", "0.65", "0.74", "0.072", "12", "12", "26", "1500", "color box", "glass", "1000", "2400"],
+    ["book-gz-c300-copo-com-alca.jpg", "Guangzhou", "Guangzhou Supplier B", "GZ-C300", "Glass cup 300ml with handle", "FOB",
+      "USD", "1.40", "48", "12", "0.32", "0.37", "0.13", "9", "8", "11", "300", "color box", "glass", "1000", "2880"],
   ]);
 
 // ---------------------------------------------------------- utilitários --
@@ -157,7 +167,8 @@ async function concluir(page: Page, ok: RegExp, oque: string, acao: () => Promis
 
 const arquivo = (nome: string) => {
   const p = path.join(ARQUIVOS, nome);
-  if (!fs.existsSync(p)) throw new Error(`arquivo de demonstração inexistente: ${p}`);
+  if (!fs.existsSync(p))
+    throw new Error(`arquivo de demonstração inexistente: ${p} (gere com _demo/arquivos/gerar_arquivos.py e gerar_fotos_book.py)`);
   return p;
 };
 
@@ -200,12 +211,14 @@ async function fornecedorEmPortugues(page: Page) {
 }
 
 /** Importa a planilha, preenche os dados do book, o NCM e a família e fecha o book. */
-async function importarEFechar(page: Page, file: ReturnType<typeof planilha>, loja: string) {
+async function importarEFechar(page: Page, file: ReturnType<typeof planilha>, loja: string, fornecedor: string) {
   await page.goto("/app/booking/import");
   await page.locator("[data-booking-import-form] input[type=file]").setInputFiles(file);
   await page.locator("[data-book-incoterm]").selectOption("FOB");
   await page.locator("[data-book-store-number]").fill(loja);
   await page.locator("[data-book-item-type]").fill("Utilidades de vidro");
+  // O Supplier do book (o "Fornecedor" da capa e da Seleção de itens).
+  await page.locator("[data-book-supplier-name]").fill(fornecedor);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   const lote = page.url().split("?")[0];
@@ -230,6 +243,16 @@ async function travarBook(page: Page, arquivoNome: string) {
   if (!(await travar.count())) return false;
   await concluir(page, /locked=1/, `travar o book ${arquivoNome}`, () => travar.click());
   return true;
+}
+
+/** Recusa um item no book (travado para quem recusa): ele não vai para a Seleção. */
+async function recusarItem(page: Page, lote: string, codigo: string) {
+  await page.goto(lote);
+  const linha = page.locator("tr[data-booking-item]", { hasText: codigo });
+  await linha.locator("[data-bulk-check]").check();
+  page.once("dialog", (d) => d.accept());
+  await page.locator('[data-bulk-refuse="1"]').click();
+  await expect(page.locator('tr[data-booking-item-worked="refused"]', { hasText: codigo })).toHaveCount(1);
 }
 
 /**
@@ -291,9 +314,10 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     await configurar(page);
     await fornecedorEmPortugues(page);
     await login(page, WELLMIX);
-    await importarEFechar(page, bookB(), "B 208114");
-    await importarEFechar(page, bookA(), "A 154678");
+    await importarEFechar(page, bookB(), "B 208114", "Guangzhou Supplier B");
+    const loteA = await importarEFechar(page, bookA(), "A 154678", "Shenzhen Supplier A");
     await travarBook(page, "book-shenzhen-supplier-a");
+    await recusarItem(page, loteA, H.recusado.codigo);
     const pote = await abrirConsulta(page, H.pote.codigo, H.pote.precisa);
     CONSULTAS[await numeroDaConsulta(page, pote)] = new URL(pote).pathname;
     // O convite: o administrador (o operador só enxerga na Seleção os books travados para ele).
