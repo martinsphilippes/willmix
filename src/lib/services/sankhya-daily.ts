@@ -443,6 +443,15 @@ export async function tickSankhyaDaily(
           return await fail(state, "o ensaio não terminou no banco");
         return state;
       }
+      // Pedidos que o portal incluiu no Sankhya e ficaram sem o track lido:
+      // lê de novo antes da carga. Se o Sankhya não responde, a carga segue
+      // (ela reconhece o pedido do portal também pelo NUNOTA) e a falha fica
+      // no log; o job diário e o "Enviar ao Sankhya de novo" tentam outra vez.
+      await import("./inquiry-order")
+        .then((m) => m.refreshPortalTracks())
+        .catch((error) =>
+          console.error("[sankhya-daily] tracks do portal", error),
+        );
       await runOrdersLoadStep(user, { restart: true });
       const next = { ...state, phase: "load" as const, phaseAt: at };
       await writeSetting(SANKHYA_DAILY_KEY, next);

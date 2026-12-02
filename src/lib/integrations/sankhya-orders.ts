@@ -24,6 +24,15 @@ export async function buildPortalNote(
   request: Request | null,
 ): Promise<BuiltNote> {
   const store = getStore();
+  // Pedido de importação (o da tela de criação do pedido e as entregas dele)
+  // nunca vira nota genérica: sairia uma 1101 sem os dados do pedido, ao lado
+  // da que a tela inclui (docs/INQUIRY_ORDER.md, seção 13).
+  if (order) {
+    const { importOrderOf, IMPORT_ORDER_ONLY } =
+      await import("@/lib/services/import-order");
+    if (await importOrderOf(order))
+      return { ok: false, reason: IMPORT_ORDER_ONLY };
+  }
   // Sem pedido não há fornecedor escolhido (a cotação saiu em 11/11/2026).
   const supplierId = order?.supplierId ?? null;
   if (!supplierId) return { ok: false, reason: "sem fornecedor escolhido" };

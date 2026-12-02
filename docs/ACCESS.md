@@ -257,6 +257,8 @@ Em Pendências (`/app/tasks`) o **operador** vê só o que as funções dele faz
 
 O painel de SLA e as outras telas continuam com a lista completa da Wellmix.
 
+**Lembrete de prazo dos pedidos** (dono, 02/12/2026; docs/REMINDERS.md): o aviso diário de pedido atrasado usa esta mesma regra. Na vez da Wellmix, recebe o operador que veria o item nas Pendências dele (`tasksForFunctions`) e o analista dono do pedido (`orders.ownerUserId`); o administrador, só no pedido sem dono ou no item que nenhum operador faz. Antes ia para todos os logins da equipe. Operador sem relação com o pedido não recebe.
+
 ## Agência de arte por linha (decisão do dono, 13/11/2026)
 
 Em Linhas de produto, cada linha pode ter a **agência de arte** (`product_lines.agencyId`, só agências ativas). O pedido novo herda a agência da linha (antes da regra "a única agência ativa"); ao salvar, os pedidos abertos da linha ainda sem agência a recebem, com o mesmo efeito da troca em Parceiros do pedido (`src/lib/services/line-agency.ts`).

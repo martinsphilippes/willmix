@@ -212,6 +212,14 @@ const PARTNER_ROLES: Role[] = [
   "marketing_agency",
 ];
 
+/**
+ * Os logins ativos que um destino alcança (a mesma leitura de `notify`):
+ * quem monta um aviso por pessoa, como o resumo diário dos lembretes de
+ * prazo, junta os destinos antes de enviar.
+ */
+export const usersOfTarget = (target: NotifyTarget): Promise<User[]> =>
+  resolveUsers(target);
+
 async function resolveUsers(target: NotifyTarget): Promise<User[]> {
   const store = getStore();
   const found = new Map<string, User>();

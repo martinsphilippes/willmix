@@ -279,6 +279,7 @@ Os marcos que só existem no portal (Certificação, Amostras, Booking) seguem a
 | Produto                         | Gravar ou aprovar o produto, cron                                         | `DatasetSP.save` em Produto (TGFPRO). Procura pelo REFFORN                       | `products.sankhyaCode`                                                   | Igual; produto aguardando aprovação não vai                                                                    |
 | Itens do pedido                 | Mudou quantidade ou preço                                                 | `CACSP.incluirAlterarItemNota` (TGFITE)                                          | `orders.sankhyaSyncedAt`                                                 | Item removido no portal não é apagado no Sankhya, só avisado                                                   |
 | Pedido assinado                 | As duas assinaturas                                                       | `CACSP.incluirNota` na TOP do pedido (`topOrder`), ou o NUNOTA que já existe     | `orders.sankhyaCode`, `erpNumber`, `erpSyncStatus`                       | Desligado = mock, e o número é informado à mão; não envia duas vezes                                           |
+| Pedido da consulta (importação) | Tela de criação do pedido e "Enviar ao Sankhya de novo"                   | `CACSP.incluirNota` na 1101, pai e um filho por entrega (`buildImportNote`)      | `orders.sankhyaCode`, `sankhyaTrackId`, `purchaseRounds[]`               | Chave do portal na observação e conferência antes de incluir; nunca pela linha de cima (INQUIRY_ORDER.md, 13)  |
 | Regras de Processos             | Eventos: pedido assinado, cancelado, faturado; início e fim de cada marco | Incluir nota, faturar para a TOP da regra, cancelar                              | NUNOTA novo em `orders.sankhyaCode`; `process_events` com antes e depois | Uma vez por evento e pedido; o marco é marcado antes de disparar; erro não derruba o fluxo                     |
 | Ordem de venda                  | Confirmar a ordem                                                         | `CACSP.incluirNota` na `salesTop`                                                | `sales_orders.erpNumber`, `erpStatus`                                    | Sem a TOP ou desligado: pendente, número à mão; não tenta de novo sozinho                                      |
 
@@ -594,6 +595,19 @@ Sankhya (o do Cadastrar produto, ligado a um item em
 inclusão feita pela tela de cadastro, e a inclusão genérica, que procura o
 produto pelo SKU depois de gravar, incluiria outro a cada rodada. O produto
 do "Novo produto" segue na inclusão genérica, como antes.
+
+**Pedidos que o portal incluiu no Sankhya** (02/12/2026;
+docs/INQUIRY_ORDER.md, seção 13.2): a carga não cria outro pedido para eles.
+Reconhece o pedido do portal pelo TRACK_ID e, enquanto o track não foi lido,
+pelo NUNOTA: o do pedido e o de cada entrega da programação, comparados com
+todos os documentos do track (`trackDocuments`). Reconhecido pelo NUNOTA, o
+track do ensaio é gravado no pedido do portal. Antes de a carga começar, a
+rodada relê no Sankhya os tracks que faltam (`refreshPortalTracks`); se essa
+leitura falha, a carga segue, porque o NUNOTA já protege. A consulta dos
+pedidos do portal não tem mais `.catch`: se ela falha, o passo falha e a
+rodada para, em vez de carregar sem a proteção. O `snk-t<track>` que uma carga
+antiga tenha criado para um pedido do portal aparece em "pulados" e não é
+apagado sozinho.
 
 Travas:
 

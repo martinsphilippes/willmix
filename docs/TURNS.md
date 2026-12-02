@@ -87,6 +87,7 @@ A vez é o papel do próximo item obrigatório do marco atual. Cada item é uma 
   - O fornecedor vê o link só quando a vez é dele.
   - Na lista de cotações do fornecedor, a vez voltou a mostrar a parte ("Aguardando fornecedor"): desde 24/11/2026 aparecia a chave crua do texto.
 - **Pendências**: "Confirmar pedido" (cliente), "Login do cliente a definir" (administrador) e "Decidir a resposta do fornecedor" (Wellmix), além das que já existiam.
+- **Lembrete de prazo do pedido** (dono, 02/12/2026; docs/REMINDERS.md): o aviso diário de marco vencido vai para quem está com a vez. Na vez da Wellmix, só para quem responde pelo pedido: o analista dono e quem tem a função do item (a regra das Pendências); sem dono, o administrador. Um aviso por pessoa por dia, com a lista dos pedidos dela.
 - **Painel de SLA**: a venda aguardando o cliente com o prazo vencido aparece em "Parceiros atrasados". A decisão da Wellmix na negociação entra pelas Pendências da equipe, sem repetir a linha.
 
 ## 4. Devoluções, trocas e ações simultâneas

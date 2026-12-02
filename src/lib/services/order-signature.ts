@@ -735,9 +735,11 @@ export async function signOrderDocument(
       }. As duas assinaturas estão registradas. ${
         erp.synced
           ? `Pedido gerado no Sankhya: ${erp.erpNumber}.`
-          : "Pedido autorizado: gere-o no Sankhya e informe o número no pedido."
+          : erp.importOrder
+            ? 'O envio deste pedido ao Sankhya ainda não foi concluído: use "Enviar ao Sankhya de novo" na tela do pedido da consulta. Não inclua o pedido à mão no Sankhya.'
+            : "Pedido autorizado: gere-o no Sankhya e informe o número no pedido."
       }`,
-      link: `/app/orders/${order.id}/purchase-order`,
+      link: erp.importOrderLink ?? `/app/orders/${order.id}/purchase-order`,
     });
   }
   return signature;
@@ -896,15 +898,45 @@ export async function applyProductionStart(user: User | null, orderId: string) {
  * Sem integração ligada, fica "pendente": a Wellmix gera no ERP e informa o
  * número no pedido. Nunca derruba a assinatura: falha aqui fica no log.
  */
-async function sendOrderToErp(
+export async function sendOrderToErp(
   user: User,
   orderId: string,
-): Promise<{ synced: boolean; erpNumber: string | null }> {
+): Promise<{
+  synced: boolean;
+  erpNumber: string | null;
+  /** Pedido de importação ainda sem o documento no Sankhya. */
+  importOrder?: boolean;
+  /** A tela do pedido da consulta, onde fica o "Enviar ao Sankhya de novo". */
+  importOrderLink?: string | null;
+}> {
   const store = getStore();
   try {
     const order = await store.get("orders", orderId);
     if (!order) return { synced: false, erpNumber: null };
     if (order.erpNumber) return { synced: true, erpNumber: order.erpNumber };
+    // Pedido que nasceu pela tela de criação do pedido (ou a entrega dele):
+    // o documento do Sankhya é o pedido de importação, enviado pela tela. O
+    // adaptador genérico incluiria uma 1101 sem os dados do pedido, e o
+    // "Enviar ao Sankhya de novo" incluiria outra (docs/INQUIRY_ORDER.md,
+    // seção 13). Aqui nada é enviado: quem assina não espera o Sankhya.
+    const { importOrderOf } = await import("./import-order");
+    const importParent = await importOrderOf(order);
+    if (importParent) {
+      const [inquiry] = await store
+        .list("supplier_requests", {
+          filter: { orderId: importParent.id },
+          limit: 1,
+        })
+        .catch(() => []);
+      return {
+        synced: false,
+        erpNumber: null,
+        importOrder: true,
+        importOrderLink: inquiry
+          ? `/app/supplier-requests/${inquiry.id}/order`
+          : null,
+      };
+    }
     const items = await store.list("order_items", { filter: { orderId } });
     const { getSankhyaAdapter } = await import("@/lib/integrations/sankhya");
     const sync = await getSankhyaAdapter().createOrder(order, items);
