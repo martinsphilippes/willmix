@@ -939,39 +939,6 @@
    },
    {
     "id": "q2",
-    "tipo": "clique",
-    "tema": "Onde fica o ETD",
-    "rever": {
-     "cena": "m7-c1-producao",
-     "passo": "p7"
-    },
-    "enunciado": "A produção vai atrasar e você precisa mudar a saída prevista. Clique no campo certo.",
-    "imagem": {
-     "cena": "m7-c1-producao",
-     "passo": "p7"
-    },
-    "feedback": "O campo \"ETD (saída prevista)\" fica no cartão \"Produção\", na tela do pedido."
-   },
-   {
-    "id": "q3",
-    "tipo": "cenario",
-    "tema": "Mudar o ETD",
-    "rever": {
-     "cena": "m7-c1-cuidado",
-     "passo": "p4"
-    },
-    "enunciado": "Você mudou o ETD, clicou em \"Salvar produção\" e o portal respondeu: \"Informe o motivo da mudança do ETD.\" O que fazer?",
-    "alternativas": [
-     "Voltar a data antiga",
-     "Esperar a Wellmix mudar a data",
-     "Informar a data de novo, escrever o motivo no campo \"Motivo da mudança do ETD\" e salvar",
-     "Mandar o motivo só por mensagem"
-    ],
-    "correta": 2,
-    "feedback": "Depois do primeiro ETD, toda mudança pede o motivo. Sem ele, nada é gravado, e a data volta para a anterior: informe de novo, escreva o motivo e salve."
-   },
-   {
-    "id": "q4",
     "tipo": "cenario",
     "tema": "Fábrica ou revenda",
     "rever": {
@@ -980,132 +947,168 @@
     },
     "enunciado": "A sua empresa revende e o produto é feito em outra fábrica. O que muda no cartão \"Produção\"?",
     "alternativas": [
-     "Você não preenche o ETD",
-     "Nada",
      "Você escolhe \"Trade (revenda)\" e informa a fábrica e o endereço dela",
+     "Nada",
+     "Você não preenche o ETD",
      "A inspeção deixa de existir"
     ],
+    "correta": 0,
+    "feedback": "A inspeção acontece onde o produto é feito. Sendo revenda, a fábrica e o endereço precisam estar no cartão."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "As cores do relatório",
+    "rever": {
+     "cena": "m7-c2-relatorio",
+     "passo": "p4"
+    },
+    "enunciado": "No relatório de inspeção, um campo está em amarelo. O que isso quer dizer?",
+    "alternativas": [
+     "Que o portal já tem o dado",
+     "Que é opcional",
+     "Que ainda falta: você precisa preencher",
+     "Que a Wellmix reprovou"
+    ],
     "correta": 2,
-    "feedback": "A Wellmix inspeciona onde o produto é feito. Sendo revenda, a fábrica e o endereço precisam estar no cartão."
+    "feedback": "Fundo branco: o portal já tem. Campo aberto: você informa. Amarelo: ainda falta."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Mandar a foto da frente",
+    "rever": {
+     "cena": "m7-c2-relatorio",
+     "passo": "p5"
+    },
+    "enunciado": "Você vai enviar a foto da frente do item dentro da embalagem. Clique no lugar certo.",
+    "imagem": {
+     "cena": "m7-c2-relatorio",
+     "passo": "p5"
+    },
+    "feedback": "Cada foto tem o seu \"+\" no grupo dela. A foto sobe na hora."
    },
    {
     "id": "q5",
     "tipo": "cenario",
-    "tema": "Inspeção cega",
+    "tema": "Medida diferente",
     "rever": {
-     "cena": "m7-c2-inspecao",
-     "passo": "p2"
+     "cena": "m7-c2-relatorio",
+     "passo": "p15"
     },
-    "enunciado": "A tela avisa que a inspeção é cega. O que isso quer dizer?",
+    "enunciado": "O portal diz que o produto tem 25 cm de altura, mas você mediu 26 cm. O que fazer?",
     "alternativas": [
-     "Que a Wellmix não vê o que você envia",
-     "Que o peso é opcional",
-     "Que você não precisa enviar fotos",
-     "Que você informa o que encontrou sem ver os valores esperados; a Wellmix compara"
+     "Mandar por mensagem",
+     "Reprovar o produto",
+     "Nada: vale o do portal",
+     "Escrever 26 em \"Medido, se diferente\", logo abaixo do dado do portal"
     ],
     "correta": 3,
-    "feedback": "Você informa exatamente o que mediu. Os valores esperados não aparecem, e a comparação é feita pela Wellmix."
+    "feedback": "O medido vai no campo de baixo. A Wellmix vê em vermelho e decide se o cadastro muda."
    },
    {
     "id": "q6",
-    "tipo": "ordenar",
-    "tema": "Ordem da inspeção",
+    "tipo": "cenario",
+    "tema": "Arquivo sem fundo",
     "rever": {
-     "cena": "m7-c2-inspecao",
-     "passo": "p3"
+     "cena": "m7-c2-relatorio",
+     "passo": "p13"
     },
-    "enunciado": "Ponha em ordem o registro da inspeção.",
-    "itens": [
-     "Enviar as fotos sem embalagem, com embalagem e na balança",
-     "Digitar o peso medido e clicar em \"Enviar\"",
-     "Enviar o vídeo da produção",
-     "Clicar em \"Confirmar\" na declaração de conformidade"
+    "enunciado": "Em que formato vai o item sem fundo?",
+    "alternativas": [
+     "Vídeo",
+     "PDF",
+     "PNG ou PSD",
+     "JPG"
     ],
-    "feedback": "A declaração vem por último: o botão \"Confirmar\" só aparece depois das fotos, do peso e do vídeo."
+    "correta": 2,
+    "feedback": "O item sem fundo (transparente) vai em PNG ou PSD."
    },
    {
     "id": "q7",
     "tipo": "clique",
-    "tema": "Enviar o peso medido",
+    "tema": "Enviar o relatório",
     "rever": {
-     "cena": "m7-c2-inspecao",
-     "passo": "p7"
+     "cena": "m7-c2-relatorio",
+     "passo": "p23"
     },
-    "enunciado": "Você digitou o peso medido. Clique no botão que envia esse valor.",
+    "enunciado": "O relatório está completo. Clique no botão que manda para a Wellmix validar.",
     "imagem": {
-     "cena": "m7-c2-inspecao",
-     "passo": "p7"
+     "cena": "m7-c2-relatorio",
+     "passo": "p23"
     },
-    "feedback": "Cada item de valor tem o seu próprio \"Enviar\", na mesma linha."
+    "feedback": "\"Salvar e enviar para validação\" manda as linhas completas. \"Salvar\" só guarda."
    },
    {
     "id": "q8",
-    "tipo": "cenario",
-    "tema": "Valor errado na inspeção",
+    "tipo": "ordenar",
+    "tema": "Ordem da inspeção",
     "rever": {
-     "cena": "m7-c2-cuidado",
-     "passo": "p5"
+     "cena": "m7-c2-relatorio",
+     "passo": "p3"
     },
-    "enunciado": "Você enviou o peso e percebeu que digitou 6,2 em vez de 0,62. O item aparece como concluído. O que fazer?",
-    "alternativas": [
-     "Nada: o portal corrige sozinho",
-     "Apagar o pedido",
-     "Esperar a Wellmix reprovar",
-     "Usar \"Nova medição\" para abrir o campo de novo e enviar o valor certo"
+    "enunciado": "Ponha em ordem o passo da Inspeção.",
+    "itens": [
+     "Preencher e enviar o relatório de cada produto",
+     "Enviar o vídeo da produção",
+     "Confirmar a declaração \"Produto conforme o pedido\"",
+     "A Wellmix valida cada produto"
     ],
-    "correta": 3,
-    "feedback": "A inspeção é cega: o portal aceita o valor digitado. \"Nova medição\" reabre o campo para você enviar o número certo."
+    "feedback": "Primeiro o relatório, depois o vídeo e a declaração, e por fim a validação da Wellmix."
    },
    {
     "id": "q9",
     "tipo": "cenario",
-    "tema": "Itens opcionais",
+    "tema": "Quando a declaração libera",
     "rever": {
-     "cena": "m7-c2-inspecao",
-     "passo": "p8"
+     "cena": "m7-c3-video",
+     "passo": "p3"
     },
-    "enunciado": "Na lista da inspeção há itens marcados \"(opcional)\", como as medidas e a cor. O que fazer com eles?",
+    "enunciado": "O botão \"Confirmar\" da declaração ainda não aparece. Por quê?",
     "alternativas": [
-     "Preencher todos antes da declaração",
-     "Preencher só quando a Wellmix pedir",
-     "Enviar por mensagem",
-     "Apagar da lista"
+     "Porque a Wellmix ainda não pagou",
+     "Porque faltam o relatório enviado ou o vídeo da produção",
+     "Porque o ETD venceu",
+     "Porque o contrato não foi assinado"
     ],
     "correta": 1,
-    "feedback": "Os obrigatórios são as três fotos, o peso medido, o vídeo e a declaração. Os opcionais entram quando a Wellmix pede."
+    "feedback": "A declaração espera o vídeo da produção e o relatório de inspeção enviado."
    },
    {
     "id": "q10",
     "tipo": "cenario",
-    "tema": "Depois de corrigir o SKU",
+    "tema": "Produto reprovado",
     "rever": {
-     "cena": "m7-c3-reprovado",
-     "passo": "p7"
+     "cena": "m7-c4-reprovado",
+     "passo": "p5"
     },
-    "enunciado": "A Wellmix reprovou um SKU. Você corrigiu e clicou em \"Enviar correção\". O que mais precisa fazer?",
+    "enunciado": "A Wellmix reprovou o produto por rebarba na tampa. O que você faz no relatório?",
     "alternativas": [
-     "Enviar de novo as fotos, o peso, o vídeo e a declaração, com o produto corrigido",
-     "Nada: a correção basta",
-     "Abrir uma nova solicitação",
-     "Assinar o contrato outra vez"
+     "Corrige na fábrica, escreve em \"O que foi corrigido no produto\" e envia de novo",
+     "Nada: espera a Wellmix",
+     "Muda o preço",
+     "Abre outra solicitação"
     ],
     "correta": 0,
-    "feedback": "Depois de uma reprovação, os itens da inspeção voltam a pendentes e precisam ser reenviados."
+    "feedback": "Conte o que foi corrigido, troque as fotos que mudaram e clique em \"Salvar e enviar para validação\"."
    },
    {
     "id": "q11",
-    "tipo": "clique",
-    "tema": "Onde descrever a correção",
+    "tipo": "cenario",
+    "tema": "Depois de reenviar o relatório",
     "rever": {
-     "cena": "m7-c3-reprovado",
-     "passo": "p4"
+     "cena": "m7-c4-reprovado",
+     "passo": "p8"
     },
-    "enunciado": "O SKU foi reprovado por rebarba na tampa e você já corrigiu na fábrica. Clique no campo onde descreve a correção.",
-    "imagem": {
-     "cena": "m7-c3-reprovado",
-     "passo": "p4"
-    },
-    "feedback": "Em \"Inspeção por SKU\", o campo \"O que foi corrigido\" fica na linha do item reprovado, ao lado de \"Enviar correção\"."
+    "enunciado": "Você reenviou o relatório corrigido. O que mais falta?",
+    "alternativas": [
+     "Confirmar o sinal",
+     "Enviar de novo o vídeo da produção e confirmar a declaração",
+     "Assinar o contrato de novo",
+     "Nada"
+    ],
+    "correta": 1,
+    "feedback": "Com a reprovação, o vídeo e a declaração voltam para pendente e precisam ser feitos de novo."
    }
   ]
  },

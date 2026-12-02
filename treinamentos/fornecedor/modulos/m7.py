@@ -1,37 +1,56 @@
-# Fornecedor · Módulo 5 · Produção e inspeção
-# Tarefas T11 (produção e ETD; SKU reprovado) e T10 (inspeção: fotos, peso, vídeo, declaração).
-# Dados: pontos f2-m7-base e f2-m7-reprovado.
+# Fornecedor · Módulo 7 · Produção e inspeção
+# Produção e ETD (cartão Produção do pedido) e o passo Inspeção de 30/11/2026: o Relatório de
+# inspeção por produto (fotos por grupo e dados), o vídeo da produção, a declaração de
+# conformidade e a correção do produto reprovado. Dados: pontos f2-m7-base e f2-m7-reprovado
+# (`_demo/e2e/caminho-pedido.spec.ts`). Telas de 02/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Produção e ETD"
-C2 = "2 · Inspeção"
-C3 = "3 · SKU reprovado"
+C2 = "2 · Relatório de inspeção"
+C3 = "3 · Vídeo e declaração"
+C4 = "4 · Produto reprovado"
 
 PLANO = "[data-production-plan] "
-ABRIR = abrir_na_linha("Pedido #1: Inspeção")
-ABRIR_SKU = abrir_na_linha("Corrigir SKU reprovado")
+ABRIR_PEDIDO = abrir_na_linha("Pedido #1: Inspeção")
+ABRIR_RELATORIO = abrir_na_linha("Preencher o relatório de inspeção")
+ABRIR_CORRIGIR = abrir_na_linha("Corrigir o relatório de inspeção")
 NO_PEDIDO = {"url": "/app/orders/[^/?#]+", "rede": True}
-ENVIADO = lambda rotulo: {"some": item(rotulo) + "form:has(input[name=requirementId]):not([data-requirement-clear])", "rede": True}  # noqa: E731
-CORRECAO = "Trocamos o molde da tampa e refizemos as peças com rebarba."
+NA_INSPECAO = {"url": "/app/flow/production/inspection/", "rede": True}
+VER_RESTO = "[data-order-rest-toggle]"
+LINHA = "[data-inspection-sheet-row] "
+VIDEO = 'li[data-flow-order-requirement="production_video"] '
+DECLARACAO = sel("li[data-flow-order-requirement]", "Produto conforme o pedido")
+CORRECAO = "Trocamos o molde da tampa e refizemos as 20 peças com rebarba."
+
+
+def foto(id, fala, slot, arquivo, rotulo, **kw):
+    """Uma foto do relatório: o "+" do grupo; o envio é na hora e a miniatura aparece."""
+    return anexar(id, fala, f'{LINHA}[data-inspection-add="{slot}"] input[type=file]', arquivo,
+                  alvo_visual=f'{LINHA}[data-inspection-add="{slot}"]', rotulo=rotulo, rotulo_lado="acima", acao_em="fim",
+                  espera={"seletor": f'{LINHA}[data-inspection-slot="{slot}"] [data-inspection-photo]', "rede": True}, **kw)
+
+
+def campo(nome):
+    return f'{LINHA}input[name^="{nome}_"]'
+
 
 cenas = [
     abertura("m7-a0-abertura", "Fornecedor", "Produção e inspeção", 7, [
-        'Sinal confirmado, a produção começa. Aqui você aprende a manter a data de saída da carga em dia e a registrar a inspeção do produto pronto.',
-        'E vê o que fazer quando a Wellmix reprova um item.',
+        'Sinal confirmado, a produção começa. Aqui você aprende a manter a data de saída em dia e a fazer a inspeção do produto pronto.',
+        'A inspeção é um relatório por produto, com fotos e dados, mais o vídeo da produção e a sua declaração. Esta parte abre numa próxima fase do go-live do portal.',
     ]),
 
     # ---------------------------------------------------------- 1 · Produção e ETD
-    capitulo("m7-c1-cartao", C1, 1, 3, "Produção e ETD", "A data prevista de saída da carga",
+    capitulo("m7-c1-cartao", C1, 1, 4, "Produção e ETD", "A data prevista de saída da carga",
              "Para começar: a produção e a data de saída."),
     tela("m7-c1-producao", C1, "f2-m7-base", salvar="f2-m7-s1", tarefa="Informar a produção e o ETD", passos=[
-        mostrar("p1", 'Com o sinal aprovado pela Wellmix, chega a pendência do pedido: "Inspeção". Antes dela, você informa a produção e a data de saída.', linha("Pedido #1: Inspeção")),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR, alvo_visual=linha("Pedido #1: Inspeção"), 
-               resumo='Em Pendências, clique no ícone de abrir na linha "Inspeção"', espera=NO_PEDIDO),
-        mostrar("p3", 'Esta é a tela do pedido. Em "Marcos do pedido", cada etapa em que você atua aparece numa faixa. A pré-produção já está concluída, com o sinal verde, e a inspeção está em andamento.',
-                "#order-stages", foco=False),
-        mostrar("p3b", 'Mais abaixo, a linha "Ficha de compra" aparece em andamento, mas ela não gera pendência para você.',
-                '[data-order-part="sheet"]'),
-        mostrar("p4", 'Mais abaixo fica o cartão "Produção". É nele que você informa a data prevista de saída da carga, o ETD.', PLANO.strip(), foco=False),
+        mostrar("p1", 'Com o sinal confirmado, chega a pendência do pedido: "Inspeção". Antes de tudo, informe a produção e a data de saída.',
+                linha("Pedido #1: Inspeção")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_PEDIDO, alvo_visual=linha("Pedido #1: Inspeção"),
+               resumo='Em Pendências, clique no ícone de abrir na linha "Pedido #1: Inspeção"', espera=NO_PEDIDO),
+        clicar("p3", 'Esta é a tela do pedido. Abra "Ver o restante do pedido", mais abaixo.', VER_RESTO, rotulo="Ver o restante do pedido",
+               rotulo_lado="acima", resumo='Clique em "Ver o restante do pedido"', espera={"seletor": PLANO.strip()}),
+        mostrar("p4", 'Aqui fica o cartão "Produção". É nele que você informa a data prevista de saída da carga, o ETD.', PLANO.strip(), foco=False),
         escolher("p5", 'Em "Fornecedor é", diga se você é a fábrica ou uma revenda. Sendo revenda, informe também a fábrica e o endereço dela, porque a inspeção acontece lá.',
                  PLANO + 'select[name="mode"]', "Fábrica", rotulo="Fornecedor é", rotulo_lado="acima", resumo='Em "Fornecedor é", escolha "Fábrica" ou "Trade (revenda)"',
                  acao_em={"apos": "revenda."}),
@@ -45,154 +64,178 @@ cenas = [
                 PLANO + "[data-production-etd]", rotulo="ETD (saída prevista)", rotulo_lado="acima", pausa=0.6),
     ], cuidados=[
         {"erro": '"Informe o motivo da mudança do ETD."',
-         "solucao": 'Depois do primeiro ETD, toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
-    ]),
-    cuidado("m7-c1-cuidado", C1, "f2-m7-s1", antes=[pre("clicar", ABRIR, NO_PEDIDO)], passos=[
-        mostrar("p1", 'Agora um cuidado. Depois do primeiro ETD, toda mudança de data pede o motivo.', PLANO.strip(), foco=False),
-        data("p2", 'Veja: mudo o ETD para cinco dias depois.', PLANO + "[data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima"),
-        clicar("p3", 'E salvo sem escrever o motivo.', PLANO + "[data-production-save]", espera={"url": "error=", "rede": True}),
-        mostrar("p4", 'O portal pede o motivo da mudança do ETD, e nada é gravado.', texto("Informe o motivo da mudança do ETD")),
-        mostrar("p5", 'O motivo vai neste campo, na mesma linha do ETD. Repare que a data voltou para a anterior: informe a nova data de novo, escreva o motivo e salve.', PLANO + 'input[name="etdReason"]',
-                rotulo="Motivo da mudança do ETD", rotulo_lado="abaixo", pausa=0.6),
+         "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
     ]),
     sua_vez("m7-c1-suavez", C1, "Informar o ETD", [
-        'Em Pendências, clique no ícone de abrir na linha "Inspeção"',
-        'Desça até o cartão "Produção"',
+        'Em Pendências, clique no ícone de abrir na linha "Pedido #1: Inspeção"',
+        'Abra "Ver o restante do pedido" e ache o cartão "Produção"',
         'Escolha "Fábrica" ou "Trade" e informe o ETD',
         'Clique em "Salvar produção"',
     ], "Agora é com você: pause o vídeo e informe o ETD de um pedido."),
 
-    # ------------------------------------------------------------------ 2 · Inspeção
-    capitulo("m7-c2-cartao", C2, 2, 3, "Inspeção", "Fotos, peso, vídeo e a declaração de conformidade",
-             "Agora: a inspeção do produto pronto."),
-    tela("m7-c2-inspecao", C2, "f2-m7-s1", salvar="f2-m7-s2", tarefa="Registrar a inspeção do produto", antes=[pre("clicar", ABRIR, NO_PEDIDO)], passos=[
-        mostrar("p1", 'Com o produto pronto, você registra a inspeção. No pedido, a etapa "Inspeção" lista os itens, um por linha.',
-                item("Foto sem embalagem").strip(), foco=False),
-        mostrar("p2", 'Este aviso explica a inspeção cega: você informa exatamente o que encontrou, sem ver os valores esperados. A comparação fica com a Wellmix, que avisa se houver diferença.',
-                texto("Inspeção cega")),
-        anexar("p3", 'Comece pelo item "Foto sem embalagem": use "Tirar ou escolher foto".', item("Foto sem embalagem") + "input[type=file]", "inspecao-sem-embalagem.jpg",
-               alvo_visual=item("Foto sem embalagem") + "[data-photo-button]", rotulo="Tirar ou escolher foto", rotulo_lado="esquerda",
-               resumo='Em "Foto sem embalagem", escolha a foto', acao_em="fim", espera=ENVIADO("Foto sem embalagem")),
-        anexar("p4", 'Depois, a foto com embalagem.', item("Foto com embalagem") + "input[type=file]", "inspecao-com-embalagem.jpg",
-               alvo_visual=item("Foto com embalagem") + "[data-photo-button]", rotulo="Tirar ou escolher foto", rotulo_lado="esquerda",
-               resumo='Em "Foto com embalagem", escolha a foto', acao_em="fim", espera=ENVIADO("Foto com embalagem")),
-        anexar("p5", 'E a foto na balança, com o peso aparecendo.', item("Foto na balança") + "input[type=file]", "inspecao-na-balanca.jpg",
-               alvo_visual=item("Foto na balança") + "[data-photo-button]", rotulo="Tirar ou escolher foto", rotulo_lado="esquerda",
-               resumo='Em "Foto na balança", escolha a foto', acao_em="fim", espera=ENVIADO("Foto na balança")),
-        digitar("p6", 'Em "Peso medido", digite o peso de uma peça, em quilos, como a balança mostrou.', item("Peso medido (kg)") + 'input[name="value"]', "0.62",
-                rotulo="Peso medido (kg)", rotulo_lado="esquerda", resumo='Em "Peso medido (kg)", digite o peso', acao_em={"apos": "peça,"}),
-        clicar("p7", 'E clique em "Enviar", na mesma linha.', item("Peso medido (kg)") + "button[type=submit]", rotulo="Enviar", rotulo_lado="esquerda",
-               resumo='Clique em "Enviar" na linha do peso', espera=ENVIADO("Peso medido (kg)")),
-        mostrar("p8", 'Os itens marcados como opcionais, como o peso bruto, as medidas, os dados da caixa, o material e a cor, você só preenche quando a Wellmix pedir.',
-                item("Peso bruto medido (kg)").strip()),
-        anexar("p9", 'Em "Vídeo da produção", use "Escolher arquivo" para mandar o vídeo.', item("Vídeo da produção") + 'input[aria-label="Escolher arquivo"]',
-               "producao-video.mp4", alvo_visual=item("Vídeo da produção") + "[data-file-button]", rotulo="Escolher arquivo", rotulo_lado="esquerda",
-               resumo='Em "Vídeo da produção", escolha o vídeo', acao_em="fim", espera=ENVIADO("Vídeo da produção")),
-        clicar("p10", 'Por último, a declaração de que o produto está conforme o pedido. O botão "Confirmar" só aparece depois das fotos, do peso e do vídeo. Quando aparecer, é só confirmar.',
-               item("Produto conforme o pedido (declaração do fornecedor)") + "button[type=submit]", rotulo="Confirmar", rotulo_lado="esquerda",
-               resumo='Na declaração de conformidade, clique em "Confirmar"', destaque_em={"em": "botão"},
-               espera=ENVIADO("Produto conforme o pedido (declaração do fornecedor)")),
-        mostrar("p11", 'Declaração feita. A partir daqui, a Wellmix inspeciona cada item do pedido e aprova ou reprova.',
-                item("Inspeção aprovada pela Wellmix (todos os SKUs)").strip(), pausa=0.6),
+    # --------------------------------------------------------- 2 · Relatório de inspeção
+    capitulo("m7-c2-cartao", C2, 2, 4, "Relatório de inspeção", "Fotos e dados de cada produto do pedido",
+             "Agora: o relatório de inspeção."),
+    tela("m7-c2-relatorio", C2, "f2-m7-base", salvar="f2-m7-s2", tarefa="Preencher e enviar o relatório de inspeção", passos=[
+        mostrar("p1", 'Com o produto pronto, chega a pendência "Preencher o relatório de inspeção". É uma linha por produto do pedido.',
+                linha("Preencher o relatório de inspeção")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir.', ABRIR_RELATORIO, alvo_visual=linha("Preencher o relatório de inspeção"),
+               resumo='Em Pendências, abra "Preencher o relatório de inspeção"', espera=NA_INSPECAO),
+        mostrar("p3", 'No alto, "Como anda a inspeção deste pedido": primeiro o relatório por produto, depois o vídeo e a declaração, e por fim a validação da Wellmix.',
+                "[data-inspection-walk]", foco=False),
+        mostrar("p4", 'Mais abaixo, o relatório. Fundo branco: o portal já tem o dado. Campo aberto: você informa. Em amarelo: ainda falta.',
+                texto("Fundo branco: o portal já tem o dado.")),
+        foto("p5", 'As fotos vão por grupo. Primeiro, o item dentro da embalagem: clique no mais de "Frente" e escolha a foto. Ela sobe na hora.',
+             "packed_front", "inspecao-com-embalagem.jpg", "Frente", resumo='No grupo "Item dentro da embalagem", envie a foto da frente'),
+        foto("p6", 'Do mesmo jeito, o verso,', "packed_back", "inspecao-com-embalagem.jpg", "Verso", resumo="Envie a foto do verso"),
+        foto("p7", 'e as laterais.', "packed_sides", "inspecao-com-embalagem.jpg", "Laterais", resumo="Envie a foto das laterais"),
+        foto("p8", 'Depois, o item fora da embalagem. O sortimento, com cada variação, é opcional.', "unpacked", "inspecao-sem-embalagem.jpg",
+             "Item fora da embalagem", resumo="Envie a foto do item fora da embalagem"),
+        foto("p9", 'Na balança: uma foto sem a embalagem,', "scale_unpacked", "inspecao-na-balanca.jpg", "Sem a embalagem, na balança",
+             resumo="Envie a foto na balança, sem a embalagem"),
+        foto("p10", 'e outra com a embalagem, com o peso à vista.', "scale_packed", "inspecao-na-balanca.jpg", "Com a embalagem, na balança",
+             resumo="Envie a foto na balança, com a embalagem"),
+        foto("p11", 'A caixa master na balança,', "master_scale", "inspecao-na-balanca.jpg", "Caixa master na balança",
+             resumo="Envie a foto da caixa master na balança"),
+        foto("p12", 'e as marcações da caixa, as shipping marks.', "master_marks", "inspecao-com-embalagem.jpg", "Marcações da caixa",
+             resumo="Envie a foto das marcações da caixa"),
+        foto("p13", 'Por último, o item sem fundo, em PNG ou PSD.', "cutout", "pote-1500ml-sem-fundo.png", "Enviar PNG ou PSD",
+             resumo="Envie o arquivo sem fundo, em PNG ou PSD"),
+        mostrar("p14", 'Agora os dados. As medidas do produto já estão no portal, em fundo branco: só confira.', campo("m_productLengthCm"),
+                rotulo="Medido, se diferente", rotulo_lado="abaixo"),
+        digitar("p15", 'Se o que você mediu for diferente, escreva no campo de baixo, "Medido, se diferente". Aqui, a altura deu vinte e seis centímetros.',
+                campo("m_productHeightCm"), "26", rotulo="Medido, se diferente", rotulo_lado="abaixo",
+                resumo='Se a medida for diferente, escreva em "Medido, se diferente"'),
+        digitar("p16", 'Os campos abertos são seus. As medidas da embalagem: comprimento,', campo("packLengthCm"), "13",
+                rotulo="Comprimento da embalagem (cm)", rotulo_lado="acima", resumo="Digite as medidas da embalagem"),
+        digitar("p17", 'largura', campo("packWidthCm"), "13", rotulo="Largura da embalagem (cm)", rotulo_lado="acima", resumo="Digite a largura"),
+        digitar("p18", 'e altura.', campo("packHeightCm"), "27", rotulo="Altura da embalagem (cm)", rotulo_lado="acima", resumo="Digite a altura"),
+        digitar("p19", 'O código de barras da peça, o EAN-13,', campo("ean13"), "7891234567895", rotulo="EAN-13", rotulo_lado="acima",
+                resumo="Digite o EAN-13"),
+        digitar("p20", 'e o da caixa master, o DUN-14. A caixa inner, só se houver.', campo("dun14Master"), "17891234567892",
+                rotulo="DUN-14 (caixa master)", rotulo_lado="acima", resumo="Digite o DUN-14 da caixa master"),
+        digitar("p21", 'Os pesos da caixa master: o bruto,', campo("grossMasterKg"), "9,2", rotulo="Peso bruto da caixa master (kg)",
+                rotulo_lado="acima", resumo="Digite o peso bruto da caixa master"),
+        digitar("p22", 'e o líquido.', campo("netMasterKg"), "7,44", rotulo="Peso líquido da caixa master (kg)", rotulo_lado="acima",
+                resumo="Digite o peso líquido da caixa master"),
+        clicar("p23", 'Tudo preenchido? Clique em "Salvar e enviar para validação". Se ainda falta algo, "Salvar" guarda o que já está feito.',
+               "[data-inspection-sheet-submit]", rotulo="Salvar e enviar para validação", rotulo_lado="acima",
+               resumo='Clique em "Salvar e enviar para validação"', espera={"url": "sheetDone=submitted", "rede": True}),
+        mostrar("p24", 'Relatório enviado. Depois de enviada, a linha só muda se a Wellmix devolver.', LINHA.strip(), pausa=0.6),
     ], cuidados=[
-        {"erro": "Enviei um valor errado na inspeção (peso ou medida).",
-         "solucao": 'A inspeção é cega: o portal aceita o que você digitar. Use "Nova medição" para abrir o campo de novo e envie o valor certo.'},
+        {"erro": 'A linha não foi enviada e continua com campos em amarelo',
+         "solucao": 'Só vão as linhas completas: todas as fotos obrigatórias e todos os dados. Complete o que está em amarelo e clique de novo em "Salvar e enviar para validação".'},
     ]),
-    cuidado("m7-c2-cuidado", C2, "f2-m7-s1", antes=[pre("clicar", ABRIR, NO_PEDIDO)], passos=[
-        mostrar("p1", 'Agora um cuidado com os números. Voltei à hora de digitar o peso. Na inspeção cega, o portal aceita o valor que você digitar. Ele não avisa se o número está fora do esperado.',
-                item("Peso medido (kg)").strip(), foco=False),
-        digitar("p2", 'Veja o que acontece com um peso dez vezes maior, digitado por engano.', item("Peso medido (kg)") + 'input[name="value"]', "6.2",
-                rotulo="Peso medido (kg)", rotulo_lado="esquerda"),
-        clicar("p3", 'Depois, o botão de enviar.', item("Peso medido (kg)") + "button[type=submit]", espera=ENVIADO("Peso medido (kg)")),
-        mostrar("p4", 'O item fica concluído, com o valor errado.', item("Peso medido (kg)").strip()),
-        clicar("p5", 'Para corrigir, use "Nova medição".', sel("main a", "Nova medição"), rotulo="Nova medição", rotulo_lado="acima",
-               espera={"url": "remeasure=1", "rede": True}),
-        mostrar("p6", 'O campo abre de novo. Digite o peso certo e envie. Confira sempre o número antes de enviar.',
-                item("Peso medido (kg)") + 'input[name="value"]', rotulo="Peso medido (kg)", rotulo_lado="esquerda", pausa=0.6),
-    ]),
-    sua_vez("m7-c2-suavez", C2, "Registrar a inspeção", [
-        'No pedido, vá até a etapa "Inspeção"',
-        "Envie as três fotos: sem embalagem, com embalagem e na balança",
-        'Digite o peso medido, clique em "Enviar" e mande o vídeo da produção',
-        'Clique em "Confirmar" na declaração de conformidade',
-    ], "Sua vez. Pause o vídeo e registre a inspeção de um pedido."),
+    sua_vez("m7-c2-suavez", C2, "Preencher o relatório de inspeção", [
+        'Em Pendências, abra "Preencher o relatório de inspeção"',
+        'Envie as fotos de cada grupo pelo "+"',
+        'Confira os dados do portal e, se o medido for diferente, escreva em "Medido, se diferente"',
+        'Preencha a embalagem, o EAN-13, o DUN-14 e os pesos da caixa master',
+        'Clique em "Salvar e enviar para validação"',
+    ], "Sua vez. Pause o vídeo e preencha o relatório de inspeção de um produto."),
 
-    # ------------------------------------------------------------- 3 · SKU reprovado
-    capitulo("m7-c3-cartao", C3, 3, 3, "SKU reprovado", "Corrigir, avisar e enviar a inspeção de novo",
-             "Por fim: quando um item é reprovado."),
-    tela("m7-c3-reprovado", C3, "f2-m7-reprovado", tarefa="Corrigir um SKU reprovado", passos=[
-        mostrar("p1", 'A Wellmix inspeciona cada item do pedido, que o portal chama de SKU. Se ela reprova um, chega a pendência "Corrigir SKU reprovado", já com o motivo.',
-                linha("Corrigir SKU reprovado")),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_SKU, alvo_visual=linha("Corrigir SKU reprovado"), 
-               resumo='Em Pendências, clique no ícone de abrir na linha "Corrigir SKU reprovado"', espera=NO_PEDIDO),
-        mostrar("p3", 'Você cai no cartão "Produção". Em "Inspeção por SKU", o resultado aparece como "Reprovado", com a observação da Wellmix.',
-                "[data-sku-item]"),
-        {**digitar("p4", 'Primeiro, resolva o problema na fábrica. Depois, no campo "O que foi corrigido", descreva o que foi feito.',
-                   '[data-sku-item] textarea[name="action"]', CORRECAO, rotulo="O que foi corrigido", rotulo_lado="acima", resumo='Em "O que foi corrigido", descreva o que foi feito', acao_em={"apos": "fábrica."}, pausa=0.4), "sim": False},
-        clicar("p5", 'E clique em "Enviar correção".', "[data-sku-respond]", rotulo="Enviar correção", rotulo_lado="acima", resumo='Clique em "Enviar correção"',
-               espera={"url": "production=", "rede": True}),
-        mostrar("p6", 'Correção enviada. A Wellmix vai inspecionar de novo.', "[data-sku-item]"),
-        mostrar("p7", 'Atenção: quando um item é reprovado, as fotos, o peso, o vídeo e a declaração voltam a ficar pendentes. Envie tudo de novo, agora com o produto corrigido.',
-                item("Foto sem embalagem").strip()),
-        mostrar("p8", 'Agora, o ETD: a cada reprovação, o portal adia a data em um dia. A tela mostra o primeiro ETD, para comparar.', texto("Primeiro ETD"), pausa=0.6),
+    # ------------------------------------------------------------ 3 · Vídeo e declaração
+    capitulo("m7-c3-cartao", C3, 3, 4, "Vídeo e declaração", "O vídeo da produção e a declaração de conformidade",
+             "Agora: o vídeo da produção e a declaração."),
+    tela("m7-c3-video", C3, "f2-m7-s2", salvar="f2-m7-s3", tarefa="Enviar o vídeo e declarar a conformidade", passos=[
+        clicar("p0", 'O vídeo e a declaração ficam na mesma tela da Inspeção. No menu, abra o grupo "Produção".', sel("aside button", "Produção"),
+               resumo='No menu, abra "Produção"', espera={"seletor": "aside a[href='/app/flow/production/inspection']"}),
+        clicar("p0b", 'Clique em "Inspeção".', "aside a[href='/app/flow/production/inspection']", resumo='Clique em "Inspeção"',
+               espera={"url": "/app/flow/production/inspection$", "rede": True}),
+        clicar("p1", 'Na lista, abra o pedido.', sel("main a[data-open-link]", n=0), resumo="Abra o pedido", espera=NA_INSPECAO),
+        anexar("p2", 'Em "Vídeo da produção", use "Escolher arquivo" e mande o vídeo da linha de produção.', VIDEO + 'input[aria-label="Escolher arquivo"]',
+               "producao-video.mp4", alvo_visual=VIDEO + "[data-file-button]", rotulo="Escolher arquivo", rotulo_lado="esquerda",
+               resumo='Em "Vídeo da produção", escolha o vídeo', acao_em="fim", espera={"seletor": VIDEO.strip()[:-1] + '][data-status="done"]', "rede": True}),
+        mostrar("p3", 'Com o relatório e o vídeo enviados, a declaração "Produto conforme o pedido" fica liberada.', DECLARACAO),
+        clicar("p4", 'Confira o produto e clique em "Confirmar".', sel("button[type=submit]", dentro=DECLARACAO), rotulo="Confirmar",
+               rotulo_lado="esquerda", resumo='Na declaração "Produto conforme o pedido", clique em "Confirmar"',
+               espera={"seletor": 'li[data-flow-order-requirement][data-status="done"]:has-text("Produto conforme o pedido")', "rede": True}),
+        mostrar("p5", 'Declaração feita. Agora a Wellmix valida cada produto: aprova, devolve uma linha para correção ou reprova o produto.',
+                "[data-inspection-walk]", foco=False, pausa=0.6),
     ]),
-    sua_vez("m7-c3-suavez", C3, "Corrigir um SKU reprovado", [
-        'Em Pendências, clique no ícone de abrir na linha "Corrigir SKU reprovado"',
-        'Leia a observação em "Inspeção por SKU"',
-        'Descreva a correção em "O que foi corrigido" e clique em "Enviar correção"',
-        "Envie de novo as fotos, o peso, o vídeo e a declaração",
-    ], "Agora você. Pause o vídeo e veja como corrigir um item reprovado."),
+    sua_vez("m7-c3-suavez", C3, "Vídeo e declaração", [
+        'Em "Produção", "Inspeção", abra o pedido',
+        'Em "Vídeo da produção", escolha o vídeo',
+        'Na declaração "Produto conforme o pedido", clique em "Confirmar"',
+    ], "Agora você. Pause, envie o vídeo da produção e faça a declaração."),
 
-    encerramento("m7-z9-resumo", "Produção acompanhada", "ETD em dia, inspeção registrada e correção quando precisar.", [
-        'Resumindo: você mantém o ETD atualizado, registra a inspeção com fotos, peso, vídeo e declaração, e, se algo for reprovado, envia a correção.',
-        'Agora responda ao quiz deste módulo. No próximo, as amostras do pedido e o container.',
+    # ------------------------------------------------------------ 4 · Produto reprovado
+    capitulo("m7-c4-cartao", C4, 4, 4, "Produto reprovado", "Ler o motivo, corrigir e enviar de novo",
+             "Por fim: quando a Wellmix reprova o produto."),
+    tela("m7-c4-reprovado", C4, "f2-m7-reprovado", tarefa="Corrigir um produto reprovado na inspeção", passos=[
+        mostrar("p1", 'Se a Wellmix reprova o produto, chega a pendência "Corrigir o relatório de inspeção".', linha("Corrigir o relatório de inspeção")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir.', ABRIR_CORRIGIR, alvo_visual=linha("Corrigir o relatório de inspeção"),
+               resumo='Em Pendências, abra "Corrigir o relatório de inspeção"', espera=NA_INSPECAO),
+        mostrar("p3", 'Na linha do produto, o motivo: tampa com rebarba em três das vinte peças conferidas.', texto("Devolvido pela Wellmix:")),
+        mostrar("p4", 'Repare: o vídeo e a declaração também voltaram para pendente. Depois da correção, você faz os dois de novo.', VIDEO.strip()),
+        digitar("p5", 'Primeiro, corrija na fábrica. Depois, no campo "O que foi corrigido no produto", conte o que foi feito.',
+                "[data-inspection-sheet-fix]", CORRECAO, rotulo="O que foi corrigido no produto", rotulo_lado="acima",
+                resumo='Em "O que foi corrigido no produto", descreva a correção'),
+        mostrar("p6", 'Se uma foto mudou, troque: a lixeira tira a antiga e o mais acrescenta a nova.', f'{LINHA}[data-inspection-slot="packed_front"]'),
+        clicar("p7", 'E clique em "Salvar e enviar para validação".', "[data-inspection-sheet-submit]", rotulo="Salvar e enviar para validação",
+               rotulo_lado="acima", resumo='Clique em "Salvar e enviar para validação"', espera={"url": "sheetDone=submitted", "rede": True}),
+        mostrar("p8", 'Relatório reenviado. Agora mande o vídeo de novo e confirme a declaração, como no capítulo anterior.', "[data-inspection-walk]",
+                foco=False, pausa=0.6),
+    ]),
+    sua_vez("m7-c4-suavez", C4, "Corrigir um produto reprovado", [
+        'Em Pendências, abra "Corrigir o relatório de inspeção"',
+        'Leia o motivo na linha do produto',
+        'Descreva a correção em "O que foi corrigido no produto" e troque as fotos que mudaram',
+        'Clique em "Salvar e enviar para validação"',
+        'Envie o vídeo de novo e confirme a declaração',
+    ], "Agora você. Pause o vídeo e corrija um produto reprovado."),
+
+    encerramento("m7-z9-resumo", "Produção acompanhada", "ETD em dia, relatório de inspeção, vídeo e declaração.", [
+        'Resumindo: você mantém o ETD em dia, preenche o relatório de inspeção de cada produto, manda o vídeo da produção e confirma a declaração.',
+        'Se a Wellmix reprovar, você corrige, conta o que fez e envia de novo. Agora responda ao quiz deste módulo.',
     ]),
 ]
 
-P, CUP, I, CUI, R = "m7-c1-producao", "m7-c1-cuidado", "m7-c2-inspecao", "m7-c2-cuidado", "m7-c3-reprovado"
+P, R, V, X = "m7-c1-producao", "m7-c2-relatorio", "m7-c3-video", "m7-c4-reprovado"
 perguntas = [
     cenario("q1", "O que é o ETD", (P, "p4"),
             'No cartão "Produção", o que você informa no campo ETD?',
             ['A data em que o contrato foi assinado', 'A data prevista de saída da carga', 'A data do pagamento do sinal', 'A data da inspeção da Wellmix'], 1,
             'ETD é a saída prevista da carga. A Wellmix acompanha a produção por essa data.'),
-    clique("q2", "Onde fica o ETD", (P, "p7"),
-           'A produção vai atrasar e você precisa mudar a saída prevista. Clique no campo certo.',
-           'O campo "ETD (saída prevista)" fica no cartão "Produção", na tela do pedido.'),
-    cenario("q3", "Mudar o ETD", (CUP, "p4"),
-            'Você mudou o ETD, clicou em "Salvar produção" e o portal respondeu: "Informe o motivo da mudança do ETD." O que fazer?',
-            ['Voltar a data antiga', 'Informar a data de novo, escrever o motivo no campo "Motivo da mudança do ETD" e salvar', 'Mandar o motivo só por mensagem', 'Esperar a Wellmix mudar a data'], 1,
-            'Depois do primeiro ETD, toda mudança pede o motivo. Sem ele, nada é gravado, e a data volta para a anterior: informe de novo, escreva o motivo e salve.'),
-    cenario("q4", "Fábrica ou revenda", (P, "p5"),
+    cenario("q2", "Fábrica ou revenda", (P, "p5"),
             'A sua empresa revende e o produto é feito em outra fábrica. O que muda no cartão "Produção"?',
             ['Nada', 'Você escolhe "Trade (revenda)" e informa a fábrica e o endereço dela', 'Você não preenche o ETD', 'A inspeção deixa de existir'], 1,
-            'A Wellmix inspeciona onde o produto é feito. Sendo revenda, a fábrica e o endereço precisam estar no cartão.'),
-    cenario("q5", "Inspeção cega", (I, "p2"),
-            'A tela avisa que a inspeção é cega. O que isso quer dizer?',
-            ['Que você não precisa enviar fotos', 'Que você informa o que encontrou sem ver os valores esperados; a Wellmix compara', 'Que a Wellmix não vê o que você envia', 'Que o peso é opcional'], 1,
-            'Você informa exatamente o que mediu. Os valores esperados não aparecem, e a comparação é feita pela Wellmix.'),
-    ordenar("q6", "Ordem da inspeção", (I, "p3"),
-            'Ponha em ordem o registro da inspeção.',
-            ['Enviar as fotos sem embalagem, com embalagem e na balança', 'Digitar o peso medido e clicar em "Enviar"',
-             'Enviar o vídeo da produção', 'Clicar em "Confirmar" na declaração de conformidade'],
-            'A declaração vem por último: o botão "Confirmar" só aparece depois das fotos, do peso e do vídeo.'),
-    clique("q7", "Enviar o peso medido", (I, "p7"),
-           'Você digitou o peso medido. Clique no botão que envia esse valor.',
-           'Cada item de valor tem o seu próprio "Enviar", na mesma linha.'),
-    cenario("q8", "Valor errado na inspeção", (CUI, "p5"),
-            'Você enviou o peso e percebeu que digitou 6,2 em vez de 0,62. O item aparece como concluído. O que fazer?',
-            ['Nada: o portal corrige sozinho', 'Usar "Nova medição" para abrir o campo de novo e enviar o valor certo', 'Esperar a Wellmix reprovar', 'Apagar o pedido'], 1,
-            'A inspeção é cega: o portal aceita o valor digitado. "Nova medição" reabre o campo para você enviar o número certo.'),
-    cenario("q9", "Itens opcionais", (I, "p8"),
-            'Na lista da inspeção há itens marcados "(opcional)", como as medidas e a cor. O que fazer com eles?',
-            ['Preencher todos antes da declaração', 'Preencher só quando a Wellmix pedir', 'Apagar da lista', 'Enviar por mensagem'], 1,
-            'Os obrigatórios são as três fotos, o peso medido, o vídeo e a declaração. Os opcionais entram quando a Wellmix pede.'),
-    cenario("q10", "Depois de corrigir o SKU", (R, "p7"),
-            'A Wellmix reprovou um SKU. Você corrigiu e clicou em "Enviar correção". O que mais precisa fazer?',
-            ['Nada: a correção basta', 'Enviar de novo as fotos, o peso, o vídeo e a declaração, com o produto corrigido', 'Assinar o contrato outra vez', 'Abrir uma nova solicitação'], 1,
-            'Depois de uma reprovação, os itens da inspeção voltam a pendentes e precisam ser reenviados.'),
-    clique("q11", "Onde descrever a correção", (R, "p4"),
-           'O SKU foi reprovado por rebarba na tampa e você já corrigiu na fábrica. Clique no campo onde descreve a correção.',
-           'Em "Inspeção por SKU", o campo "O que foi corrigido" fica na linha do item reprovado, ao lado de "Enviar correção".'),
+            'A inspeção acontece onde o produto é feito. Sendo revenda, a fábrica e o endereço precisam estar no cartão.'),
+    cenario("q3", "As cores do relatório", (R, "p4"),
+            'No relatório de inspeção, um campo está em amarelo. O que isso quer dizer?',
+            ['Que o portal já tem o dado', 'Que ainda falta: você precisa preencher', 'Que a Wellmix reprovou', 'Que é opcional'], 1,
+            'Fundo branco: o portal já tem. Campo aberto: você informa. Amarelo: ainda falta.'),
+    clique("q4", "Mandar a foto da frente", (R, "p5"),
+           'Você vai enviar a foto da frente do item dentro da embalagem. Clique no lugar certo.',
+           'Cada foto tem o seu "+" no grupo dela. A foto sobe na hora.'),
+    cenario("q5", "Medida diferente", (R, "p15"),
+            'O portal diz que o produto tem 25 cm de altura, mas você mediu 26 cm. O que fazer?',
+            ['Nada: vale o do portal', 'Escrever 26 em "Medido, se diferente", logo abaixo do dado do portal', 'Mandar por mensagem', 'Reprovar o produto'], 1,
+            'O medido vai no campo de baixo. A Wellmix vê em vermelho e decide se o cadastro muda.'),
+    cenario("q6", "Arquivo sem fundo", (R, "p13"),
+            'Em que formato vai o item sem fundo?',
+            ['JPG', 'PNG ou PSD', 'PDF', 'Vídeo'], 1,
+            'O item sem fundo (transparente) vai em PNG ou PSD.'),
+    clique("q7", "Enviar o relatório", (R, "p23"),
+           'O relatório está completo. Clique no botão que manda para a Wellmix validar.',
+           '"Salvar e enviar para validação" manda as linhas completas. "Salvar" só guarda.'),
+    ordenar("q8", "Ordem da inspeção", (R, "p3"),
+            'Ponha em ordem o passo da Inspeção.',
+            ['Preencher e enviar o relatório de cada produto', 'Enviar o vídeo da produção', 'Confirmar a declaração "Produto conforme o pedido"',
+             'A Wellmix valida cada produto'],
+            'Primeiro o relatório, depois o vídeo e a declaração, e por fim a validação da Wellmix.'),
+    cenario("q9", "Quando a declaração libera", (V, "p3"),
+            'O botão "Confirmar" da declaração ainda não aparece. Por quê?',
+            ['Porque a Wellmix ainda não pagou', 'Porque faltam o relatório enviado ou o vídeo da produção', 'Porque o contrato não foi assinado', 'Porque o ETD venceu'], 1,
+            'A declaração espera o vídeo da produção e o relatório de inspeção enviado.'),
+    cenario("q10", "Produto reprovado", (X, "p5"),
+            'A Wellmix reprovou o produto por rebarba na tampa. O que você faz no relatório?',
+            ['Nada: espera a Wellmix', 'Corrige na fábrica, escreve em "O que foi corrigido no produto" e envia de novo', 'Abre outra solicitação', 'Muda o preço'], 1,
+            'Conte o que foi corrigido, troque as fotos que mudaram e clique em "Salvar e enviar para validação".'),
+    cenario("q11", "Depois de reenviar o relatório", (X, "p8"),
+            'Você reenviou o relatório corrigido. O que mais falta?',
+            ['Nada', 'Enviar de novo o vídeo da produção e confirmar a declaração', 'Assinar o contrato de novo', 'Confirmar o sinal'], 1,
+            'Com a reprovação, o vídeo e a declaração voltam para pendente e precisam ser feitos de novo.'),
 ]
 
 MODULO = {"modulo": {"id": 7, "titulo": "Produção e inspeção"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

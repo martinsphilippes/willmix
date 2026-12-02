@@ -4206,23 +4206,37 @@
     },
     {
      "id": "p2",
-     "fala": "Pelo menu, abro \"Meus books\".",
+     "fala": "Pelo menu, abro \"Pedido\".",
      "alvo": {
       "seletor": "aside button",
-      "contem": "Meus books"
+      "contem": "Pedido"
      },
      "acao": "clicar",
      "espera": {
-      "seletor": "aside a[href='/app/orders']"
+      "seletor": "aside a[href='/app/flow/order/orders']"
      },
      "conta_passo": false,
      "sim": false
     },
     {
      "id": "p3",
-     "fala": "E depois \"Pedidos\".",
+     "fala": "Depois \"Pedidos\".",
      "alvo": {
-      "seletor": "aside a[href='/app/orders']"
+      "seletor": "aside a[href='/app/flow/order/orders']"
+     },
+     "acao": "clicar",
+     "espera": {
+      "url": "/app/flow/order/orders",
+      "rede": true
+     },
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p3b",
+     "fala": "E \"Lista de todos os pedidos\".",
+     "alvo": {
+      "seletor": "main a[data-flow-orders-list]"
      },
      "acao": "clicar",
      "espera": {
@@ -4466,11 +4480,11 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Sinal confirmado, a produção começa. Aqui você aprende a manter a data de saída da carga em dia e a registrar a inspeção do produto pronto."
+     "fala": "Sinal confirmado, a produção começa. Aqui você aprende a manter a data de saída em dia e a fazer a inspeção do produto pronto."
     },
     {
      "id": "f2",
-     "fala": "E vê o que fazer quando a Wellmix reprova um item."
+     "fala": "A inspeção é um relatório por produto, com fotos e dados, mais o vídeo da produção e a sua declaração. Esta parte abre numa próxima fase do go-live do portal."
     }
    ],
    "modulo": 7
@@ -4481,7 +4495,7 @@
    "capitulo": "1 · Produção e ETD",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "Parte 1 de 3",
+    "sobretitulo": "Parte 1 de 4",
     "titulo": "Produção e ETD",
     "subtitulo": "A data prevista de saída da carga"
    },
@@ -4504,7 +4518,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Com o sinal aprovado pela Wellmix, chega a pendência do pedido: \"Inspeção\". Antes dela, você informa a produção e a data de saída.",
+     "fala": "Com o sinal confirmado, chega a pendência do pedido: \"Inspeção\". Antes de tudo, informe a produção e a data de saída.",
      "alvo": {
       "seletor": "main table tbody tr",
       "contem": "Pedido #1: Inspeção"
@@ -4526,7 +4540,7 @@
       "seletor": "main table tbody tr",
       "contem": "Pedido #1: Inspeção"
      },
-     "resumo": "Em Pendências, clique no ícone de abrir na linha \"Inspeção\"",
+     "resumo": "Em Pendências, clique no ícone de abrir na linha \"Pedido #1: Inspeção\"",
      "espera": {
       "url": "/app/orders/[^/?#]+",
       "rede": true
@@ -4534,24 +4548,21 @@
     },
     {
      "id": "p3",
-     "fala": "Esta é a tela do pedido. Em \"Marcos do pedido\", cada etapa em que você atua aparece numa faixa. A pré-produção já está concluída, com o sinal verde, e a inspeção está em andamento.",
+     "fala": "Esta é a tela do pedido. Abra \"Ver o restante do pedido\", mais abaixo.",
      "alvo": {
-      "seletor": "#order-stages"
+      "seletor": "[data-order-rest-toggle]"
      },
-     "acao": "mostrar",
-     "foco": false
-    },
-    {
-     "id": "p3b",
-     "fala": "Mais abaixo, a linha \"Ficha de compra\" aparece em andamento, mas ela não gera pendência para você.",
-     "alvo": {
-      "seletor": "[data-order-part=\"sheet\"]"
-     },
-     "acao": "mostrar"
+     "acao": "clicar",
+     "rotulo": "Ver o restante do pedido",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Ver o restante do pedido\"",
+     "espera": {
+      "seletor": "[data-production-plan]"
+     }
     },
     {
      "id": "p4",
-     "fala": "Mais abaixo fica o cartão \"Produção\". É nele que você informa a data prevista de saída da carga, o ETD.",
+     "fala": "Aqui fica o cartão \"Produção\". É nele que você informa a data prevista de saída da carga, o ETD.",
      "alvo": {
       "seletor": "[data-production-plan]"
      },
@@ -4627,100 +4638,9 @@
    "cuidados": [
     {
      "erro": "\"Informe o motivo da mudança do ETD.\"",
-     "solucao": "Depois do primeiro ETD, toda mudança de data pede o motivo. Preencha \"Motivo da mudança do ETD\" e salve de novo."
+     "solucao": "Toda mudança de data pede o motivo. Preencha \"Motivo da mudança do ETD\" e salve de novo."
     }
    ],
-   "modulo": 7
-  },
-  {
-   "id": "m7-c1-cuidado",
-   "tipo": "tela",
-   "capitulo": "1 · Produção e ETD",
-   "estado": "f2-m7-s1",
-   "inicio": {
-    "url": "/app",
-    "antes": [
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "a[data-open-link]",
-       "dentro": {
-        "seletor": "main table tbody tr",
-        "contem": "Pedido #1: Inspeção"
-       }
-      },
-      "espera": {
-       "url": "/app/orders/[^/?#]+",
-       "rede": true
-      }
-     }
-    ]
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "Agora um cuidado. Depois do primeiro ETD, toda mudança de data pede o motivo.",
-     "alvo": {
-      "seletor": "[data-production-plan]"
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p2",
-     "fala": "Veja: mudo o ETD para cinco dias depois.",
-     "alvo": {
-      "seletor": "[data-production-plan] [data-production-etd]"
-     },
-     "acao": "data",
-     "valor": "+40",
-     "rotulo": "ETD (saída prevista)",
-     "rotulo_lado": "acima",
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p3",
-     "fala": "E salvo sem escrever o motivo.",
-     "alvo": {
-      "seletor": "[data-production-plan] [data-production-save]"
-     },
-     "acao": "clicar",
-     "espera": {
-      "url": "error=",
-      "rede": true
-     },
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p4",
-     "fala": "O portal pede o motivo da mudança do ETD, e nada é gravado.",
-     "alvo": {
-      "texto": "Informe o motivo da mudança do ETD",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p5",
-     "fala": "O motivo vai neste campo, na mesma linha do ETD. Repare que a data voltou para a anterior: informe a nova data de novo, escreva o motivo e salve.",
-     "alvo": {
-      "seletor": "[data-production-plan] input[name=\"etdReason\"]"
-     },
-     "acao": "mostrar",
-     "rotulo": "Motivo da mudança do ETD",
-     "rotulo_lado": "abaixo",
-     "pausa": 0.6,
-     "conta_passo": false,
-     "sim": false
-    }
-   ],
-   "sim": false,
    "modulo": 7
   },
   {
@@ -4733,8 +4653,8 @@
     "tipo": "suavez",
     "titulo": "Informar o ETD",
     "itens": [
-     "Em Pendências, clique no ícone de abrir na linha \"Inspeção\"",
-     "Desça até o cartão \"Produção\"",
+     "Em Pendências, clique no ícone de abrir na linha \"Pedido #1: Inspeção\"",
+     "Abra \"Ver o restante do pedido\" e ache o cartão \"Produção\"",
      "Escolha \"Fábrica\" ou \"Trade\" e informe o ETD",
      "Clique em \"Salvar produção\""
     ]
@@ -4750,339 +4670,402 @@
   {
    "id": "m7-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "2 · Inspeção",
+   "capitulo": "2 · Relatório de inspeção",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "Parte 2 de 3",
-    "titulo": "Inspeção",
-    "subtitulo": "Fotos, peso, vídeo e a declaração de conformidade"
+    "sobretitulo": "Parte 2 de 4",
+    "titulo": "Relatório de inspeção",
+    "subtitulo": "Fotos e dados de cada produto do pedido"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Agora: a inspeção do produto pronto."
+     "fala": "Agora: o relatório de inspeção."
     }
    ],
    "modulo": 7
   },
   {
-   "id": "m7-c2-inspecao",
+   "id": "m7-c2-relatorio",
    "tipo": "tela",
-   "capitulo": "2 · Inspeção",
-   "estado": "f2-m7-s1",
+   "capitulo": "2 · Relatório de inspeção",
+   "estado": "f2-m7-base",
    "inicio": {
-    "url": "/app",
-    "antes": [
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "a[data-open-link]",
-       "dentro": {
-        "seletor": "main table tbody tr",
-        "contem": "Pedido #1: Inspeção"
-       }
-      },
-      "espera": {
-       "url": "/app/orders/[^/?#]+",
-       "rede": true
-      }
-     }
-    ]
+    "url": "/app"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "Com o produto pronto, você registra a inspeção. No pedido, a etapa \"Inspeção\" lista os itens, um por linha.",
+     "fala": "Com o produto pronto, chega a pendência \"Preencher o relatório de inspeção\". É uma linha por produto do pedido.",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Foto sem embalagem\"))"
+      "seletor": "main table tbody tr",
+      "contem": "Preencher o relatório de inspeção"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p2",
+     "fala": "Na linha dela, clique no ícone de abrir.",
+     "alvo": {
+      "seletor": "a[data-open-link]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Preencher o relatório de inspeção"
+      }
+     },
+     "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "main table tbody tr",
+      "contem": "Preencher o relatório de inspeção"
+     },
+     "resumo": "Em Pendências, abra \"Preencher o relatório de inspeção\"",
+     "espera": {
+      "url": "/app/flow/production/inspection/",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "No alto, \"Como anda a inspeção deste pedido\": primeiro o relatório por produto, depois o vídeo e a declaração, e por fim a validação da Wellmix.",
+     "alvo": {
+      "seletor": "[data-inspection-walk]"
      },
      "acao": "mostrar",
      "foco": false
     },
     {
-     "id": "p2",
-     "fala": "Este aviso explica a inspeção cega: você informa exatamente o que encontrou, sem ver os valores esperados. A comparação fica com a Wellmix, que avisa se houver diferença.",
+     "id": "p4",
+     "fala": "Mais abaixo, o relatório. Fundo branco: o portal já tem o dado. Campo aberto: você informa. Em amarelo: ainda falta.",
      "alvo": {
-      "texto": "Inspeção cega",
+      "texto": "Fundo branco: o portal já tem o dado.",
       "exato": false
      },
      "acao": "mostrar"
     },
     {
-     "id": "p3",
-     "fala": "Comece pelo item \"Foto sem embalagem\": use \"Tirar ou escolher foto\".",
+     "id": "p5",
+     "fala": "As fotos vão por grupo. Primeiro, o item dentro da embalagem: clique no mais de \"Frente\" e escolha a foto. Ela sobe na hora.",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Foto sem embalagem\")) input[type=file]"
-     },
-     "acao": "anexar",
-     "valor": "{DEMO}/arquivos/inspecao-sem-embalagem.jpg",
-     "alvo_visual": "main li:has(span.font-medium:text-is(\"Foto sem embalagem\")) [data-photo-button]",
-     "rotulo": "Tirar ou escolher foto",
-     "rotulo_lado": "esquerda",
-     "resumo": "Em \"Foto sem embalagem\", escolha a foto",
-     "acao_em": "fim",
-     "espera": {
-      "some": "main li:has(span.font-medium:text-is(\"Foto sem embalagem\")) form:has(input[name=requirementId]):not([data-requirement-clear])",
-      "rede": true
-     }
-    },
-    {
-     "id": "p4",
-     "fala": "Depois, a foto com embalagem.",
-     "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Foto com embalagem\")) input[type=file]"
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"packed_front\"] input[type=file]"
      },
      "acao": "anexar",
      "valor": "{DEMO}/arquivos/inspecao-com-embalagem.jpg",
-     "alvo_visual": "main li:has(span.font-medium:text-is(\"Foto com embalagem\")) [data-photo-button]",
-     "rotulo": "Tirar ou escolher foto",
-     "rotulo_lado": "esquerda",
-     "resumo": "Em \"Foto com embalagem\", escolha a foto",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"packed_front\"]",
+     "rotulo": "Frente",
+     "rotulo_lado": "acima",
      "acao_em": "fim",
      "espera": {
-      "some": "main li:has(span.font-medium:text-is(\"Foto com embalagem\")) form:has(input[name=requirementId]):not([data-requirement-clear])",
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"packed_front\"] [data-inspection-photo]",
       "rede": true
-     }
-    },
-    {
-     "id": "p5",
-     "fala": "E a foto na balança, com o peso aparecendo.",
-     "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Foto na balança\")) input[type=file]"
      },
-     "acao": "anexar",
-     "valor": "{DEMO}/arquivos/inspecao-na-balanca.jpg",
-     "alvo_visual": "main li:has(span.font-medium:text-is(\"Foto na balança\")) [data-photo-button]",
-     "rotulo": "Tirar ou escolher foto",
-     "rotulo_lado": "esquerda",
-     "resumo": "Em \"Foto na balança\", escolha a foto",
-     "acao_em": "fim",
-     "espera": {
-      "some": "main li:has(span.font-medium:text-is(\"Foto na balança\")) form:has(input[name=requirementId]):not([data-requirement-clear])",
-      "rede": true
-     }
+     "resumo": "No grupo \"Item dentro da embalagem\", envie a foto da frente"
     },
     {
      "id": "p6",
-     "fala": "Em \"Peso medido\", digite o peso de uma peça, em quilos, como a balança mostrou.",
+     "fala": "Do mesmo jeito, o verso,",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\")) input[name=\"value\"]"
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"packed_back\"] input[type=file]"
      },
-     "acao": "digitar",
-     "valor": "0.62",
-     "rotulo": "Peso medido (kg)",
-     "rotulo_lado": "esquerda",
-     "resumo": "Em \"Peso medido (kg)\", digite o peso",
-     "acao_em": {
-      "apos": "peça,"
-     }
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/inspecao-com-embalagem.jpg",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"packed_back\"]",
+     "rotulo": "Verso",
+     "rotulo_lado": "acima",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"packed_back\"] [data-inspection-photo]",
+      "rede": true
+     },
+     "resumo": "Envie a foto do verso"
     },
     {
      "id": "p7",
-     "fala": "E clique em \"Enviar\", na mesma linha.",
+     "fala": "e as laterais.",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\")) button[type=submit]"
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"packed_sides\"] input[type=file]"
      },
-     "acao": "clicar",
-     "rotulo": "Enviar",
-     "rotulo_lado": "esquerda",
-     "resumo": "Clique em \"Enviar\" na linha do peso",
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/inspecao-com-embalagem.jpg",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"packed_sides\"]",
+     "rotulo": "Laterais",
+     "rotulo_lado": "acima",
+     "acao_em": "fim",
      "espera": {
-      "some": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\")) form:has(input[name=requirementId]):not([data-requirement-clear])",
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"packed_sides\"] [data-inspection-photo]",
       "rede": true
-     }
+     },
+     "resumo": "Envie a foto das laterais"
     },
     {
      "id": "p8",
-     "fala": "Os itens marcados como opcionais, como o peso bruto, as medidas, os dados da caixa, o material e a cor, você só preenche quando a Wellmix pedir.",
+     "fala": "Depois, o item fora da embalagem. O sortimento, com cada variação, é opcional.",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Peso bruto medido (kg)\"))"
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"unpacked\"] input[type=file]"
      },
-     "acao": "mostrar"
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/inspecao-sem-embalagem.jpg",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"unpacked\"]",
+     "rotulo": "Item fora da embalagem",
+     "rotulo_lado": "acima",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"unpacked\"] [data-inspection-photo]",
+      "rede": true
+     },
+     "resumo": "Envie a foto do item fora da embalagem"
     },
     {
      "id": "p9",
-     "fala": "Em \"Vídeo da produção\", use \"Escolher arquivo\" para mandar o vídeo.",
+     "fala": "Na balança: uma foto sem a embalagem,",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Vídeo da produção\")) input[aria-label=\"Escolher arquivo\"]"
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"scale_unpacked\"] input[type=file]"
      },
      "acao": "anexar",
-     "valor": "{DEMO}/arquivos/producao-video.mp4",
-     "alvo_visual": "main li:has(span.font-medium:text-is(\"Vídeo da produção\")) [data-file-button]",
-     "rotulo": "Escolher arquivo",
-     "rotulo_lado": "esquerda",
-     "resumo": "Em \"Vídeo da produção\", escolha o vídeo",
+     "valor": "{DEMO}/arquivos/inspecao-na-balanca.jpg",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"scale_unpacked\"]",
+     "rotulo": "Sem a embalagem, na balança",
+     "rotulo_lado": "acima",
      "acao_em": "fim",
      "espera": {
-      "some": "main li:has(span.font-medium:text-is(\"Vídeo da produção\")) form:has(input[name=requirementId]):not([data-requirement-clear])",
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"scale_unpacked\"] [data-inspection-photo]",
       "rede": true
-     }
+     },
+     "resumo": "Envie a foto na balança, sem a embalagem"
     },
     {
      "id": "p10",
-     "fala": "Por último, a declaração de que o produto está conforme o pedido. O botão \"Confirmar\" só aparece depois das fotos, do peso e do vídeo. Quando aparecer, é só confirmar.",
+     "fala": "e outra com a embalagem, com o peso à vista.",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Produto conforme o pedido (declaração do fornecedor)\")) button[type=submit]"
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"scale_packed\"] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/inspecao-na-balanca.jpg",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"scale_packed\"]",
+     "rotulo": "Com a embalagem, na balança",
+     "rotulo_lado": "acima",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"scale_packed\"] [data-inspection-photo]",
+      "rede": true
+     },
+     "resumo": "Envie a foto na balança, com a embalagem"
+    },
+    {
+     "id": "p11",
+     "fala": "A caixa master na balança,",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"master_scale\"] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/inspecao-na-balanca.jpg",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"master_scale\"]",
+     "rotulo": "Caixa master na balança",
+     "rotulo_lado": "acima",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"master_scale\"] [data-inspection-photo]",
+      "rede": true
+     },
+     "resumo": "Envie a foto da caixa master na balança"
+    },
+    {
+     "id": "p12",
+     "fala": "e as marcações da caixa, as shipping marks.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"master_marks\"] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/inspecao-com-embalagem.jpg",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"master_marks\"]",
+     "rotulo": "Marcações da caixa",
+     "rotulo_lado": "acima",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"master_marks\"] [data-inspection-photo]",
+      "rede": true
+     },
+     "resumo": "Envie a foto das marcações da caixa"
+    },
+    {
+     "id": "p13",
+     "fala": "Por último, o item sem fundo, em PNG ou PSD.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"cutout\"] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/pote-1500ml-sem-fundo.png",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"cutout\"]",
+     "rotulo": "Enviar PNG ou PSD",
+     "rotulo_lado": "acima",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"cutout\"] [data-inspection-photo]",
+      "rede": true
+     },
+     "resumo": "Envie o arquivo sem fundo, em PNG ou PSD"
+    },
+    {
+     "id": "p14",
+     "fala": "Agora os dados. As medidas do produto já estão no portal, em fundo branco: só confira.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"m_productLengthCm_\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Medido, se diferente",
+     "rotulo_lado": "abaixo"
+    },
+    {
+     "id": "p15",
+     "fala": "Se o que você mediu for diferente, escreva no campo de baixo, \"Medido, se diferente\". Aqui, a altura deu vinte e seis centímetros.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"m_productHeightCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "26",
+     "rotulo": "Medido, se diferente",
+     "rotulo_lado": "abaixo",
+     "resumo": "Se a medida for diferente, escreva em \"Medido, se diferente\""
+    },
+    {
+     "id": "p16",
+     "fala": "Os campos abertos são seus. As medidas da embalagem: comprimento,",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"packLengthCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "13",
+     "rotulo": "Comprimento da embalagem (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite as medidas da embalagem"
+    },
+    {
+     "id": "p17",
+     "fala": "largura",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"packWidthCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "13",
+     "rotulo": "Largura da embalagem (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite a largura"
+    },
+    {
+     "id": "p18",
+     "fala": "e altura.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"packHeightCm_\"]"
+     },
+     "acao": "digitar",
+     "valor": "27",
+     "rotulo": "Altura da embalagem (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite a altura"
+    },
+    {
+     "id": "p19",
+     "fala": "O código de barras da peça, o EAN-13,",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"ean13_\"]"
+     },
+     "acao": "digitar",
+     "valor": "7891234567895",
+     "rotulo": "EAN-13",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o EAN-13"
+    },
+    {
+     "id": "p20",
+     "fala": "e o da caixa master, o DUN-14. A caixa inner, só se houver.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"dun14Master_\"]"
+     },
+     "acao": "digitar",
+     "valor": "17891234567892",
+     "rotulo": "DUN-14 (caixa master)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o DUN-14 da caixa master"
+    },
+    {
+     "id": "p21",
+     "fala": "Os pesos da caixa master: o bruto,",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"grossMasterKg_\"]"
+     },
+     "acao": "digitar",
+     "valor": "9,2",
+     "rotulo": "Peso bruto da caixa master (kg)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o peso bruto da caixa master"
+    },
+    {
+     "id": "p22",
+     "fala": "e o líquido.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] input[name^=\"netMasterKg_\"]"
+     },
+     "acao": "digitar",
+     "valor": "7,44",
+     "rotulo": "Peso líquido da caixa master (kg)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o peso líquido da caixa master"
+    },
+    {
+     "id": "p23",
+     "fala": "Tudo preenchido? Clique em \"Salvar e enviar para validação\". Se ainda falta algo, \"Salvar\" guarda o que já está feito.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-submit]"
      },
      "acao": "clicar",
-     "rotulo": "Confirmar",
-     "rotulo_lado": "esquerda",
-     "resumo": "Na declaração de conformidade, clique em \"Confirmar\"",
-     "destaque_em": {
-      "em": "botão"
-     },
+     "rotulo": "Salvar e enviar para validação",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Salvar e enviar para validação\"",
      "espera": {
-      "some": "main li:has(span.font-medium:text-is(\"Produto conforme o pedido (declaração do fornecedor)\")) form:has(input[name=requirementId]):not([data-requirement-clear])",
+      "url": "sheetDone=submitted",
       "rede": true
      }
     },
     {
-     "id": "p11",
-     "fala": "Declaração feita. A partir daqui, a Wellmix inspeciona cada item do pedido e aprova ou reprova.",
+     "id": "p24",
+     "fala": "Relatório enviado. Depois de enviada, a linha só muda se a Wellmix devolver.",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Inspeção aprovada pela Wellmix (todos os SKUs)\"))"
+      "seletor": "[data-inspection-sheet-row]"
      },
      "acao": "mostrar",
      "pausa": 0.6
     }
    ],
    "salvar": "f2-m7-s2",
-   "tarefa": "Registrar a inspeção do produto",
+   "tarefa": "Preencher e enviar o relatório de inspeção",
    "cuidados": [
     {
-     "erro": "Enviei um valor errado na inspeção (peso ou medida).",
-     "solucao": "A inspeção é cega: o portal aceita o que você digitar. Use \"Nova medição\" para abrir o campo de novo e envie o valor certo."
+     "erro": "A linha não foi enviada e continua com campos em amarelo",
+     "solucao": "Só vão as linhas completas: todas as fotos obrigatórias e todos os dados. Complete o que está em amarelo e clique de novo em \"Salvar e enviar para validação\"."
     }
    ],
-   "modulo": 7
-  },
-  {
-   "id": "m7-c2-cuidado",
-   "tipo": "tela",
-   "capitulo": "2 · Inspeção",
-   "estado": "f2-m7-s1",
-   "inicio": {
-    "url": "/app",
-    "antes": [
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "a[data-open-link]",
-       "dentro": {
-        "seletor": "main table tbody tr",
-        "contem": "Pedido #1: Inspeção"
-       }
-      },
-      "espera": {
-       "url": "/app/orders/[^/?#]+",
-       "rede": true
-      }
-     }
-    ]
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "Agora um cuidado com os números. Voltei à hora de digitar o peso. Na inspeção cega, o portal aceita o valor que você digitar. Ele não avisa se o número está fora do esperado.",
-     "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\"))"
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p2",
-     "fala": "Veja o que acontece com um peso dez vezes maior, digitado por engano.",
-     "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\")) input[name=\"value\"]"
-     },
-     "acao": "digitar",
-     "valor": "6.2",
-     "rotulo": "Peso medido (kg)",
-     "rotulo_lado": "esquerda",
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p3",
-     "fala": "Depois, o botão de enviar.",
-     "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\")) button[type=submit]"
-     },
-     "acao": "clicar",
-     "espera": {
-      "some": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\")) form:has(input[name=requirementId]):not([data-requirement-clear])",
-      "rede": true
-     },
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p4",
-     "fala": "O item fica concluído, com o valor errado.",
-     "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\"))"
-     },
-     "acao": "mostrar",
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p5",
-     "fala": "Para corrigir, use \"Nova medição\".",
-     "alvo": {
-      "seletor": "main a",
-      "contem": "Nova medição"
-     },
-     "acao": "clicar",
-     "rotulo": "Nova medição",
-     "rotulo_lado": "acima",
-     "espera": {
-      "url": "remeasure=1",
-      "rede": true
-     },
-     "conta_passo": false,
-     "sim": false
-    },
-    {
-     "id": "p6",
-     "fala": "O campo abre de novo. Digite o peso certo e envie. Confira sempre o número antes de enviar.",
-     "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Peso medido (kg)\")) input[name=\"value\"]"
-     },
-     "acao": "mostrar",
-     "rotulo": "Peso medido (kg)",
-     "rotulo_lado": "esquerda",
-     "pausa": 0.6,
-     "conta_passo": false,
-     "sim": false
-    }
-   ],
-   "sim": false,
    "modulo": 7
   },
   {
    "id": "m7-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "2 · Inspeção",
+   "capitulo": "2 · Relatório de inspeção",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Registrar a inspeção",
+    "titulo": "Preencher o relatório de inspeção",
     "itens": [
-     "No pedido, vá até a etapa \"Inspeção\"",
-     "Envie as três fotos: sem embalagem, com embalagem e na balança",
-     "Digite o peso medido, clique em \"Enviar\" e mande o vídeo da produção",
-     "Clique em \"Confirmar\" na declaração de conformidade"
+     "Em Pendências, abra \"Preencher o relatório de inspeção\"",
+     "Envie as fotos de cada grupo pelo \"+\"",
+     "Confira os dados do portal e, se o medido for diferente, escreva em \"Medido, se diferente\"",
+     "Preencha a embalagem, o EAN-13, o DUN-14 e os pesos da caixa master",
+     "Clique em \"Salvar e enviar para validação\""
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Sua vez. Pause o vídeo e registre a inspeção de um pedido."
+     "fala": "Sua vez. Pause o vídeo e preencha o relatório de inspeção de um produto."
     }
    ],
    "modulo": 7
@@ -5090,25 +5073,176 @@
   {
    "id": "m7-c3-cartao",
    "tipo": "cartao",
-   "capitulo": "3 · SKU reprovado",
+   "capitulo": "3 · Vídeo e declaração",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "Parte 3 de 3",
-    "titulo": "SKU reprovado",
-    "subtitulo": "Corrigir, avisar e enviar a inspeção de novo"
+    "sobretitulo": "Parte 3 de 4",
+    "titulo": "Vídeo e declaração",
+    "subtitulo": "O vídeo da produção e a declaração de conformidade"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Por fim: quando um item é reprovado."
+     "fala": "Agora: o vídeo da produção e a declaração."
     }
    ],
    "modulo": 7
   },
   {
-   "id": "m7-c3-reprovado",
+   "id": "m7-c3-video",
    "tipo": "tela",
-   "capitulo": "3 · SKU reprovado",
+   "capitulo": "3 · Vídeo e declaração",
+   "estado": "f2-m7-s2",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p0",
+     "fala": "O vídeo e a declaração ficam na mesma tela da Inspeção. No menu, abra o grupo \"Produção\".",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Produção"
+     },
+     "acao": "clicar",
+     "resumo": "No menu, abra \"Produção\"",
+     "espera": {
+      "seletor": "aside a[href='/app/flow/production/inspection']"
+     }
+    },
+    {
+     "id": "p0b",
+     "fala": "Clique em \"Inspeção\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/flow/production/inspection']"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Inspeção\"",
+     "espera": {
+      "url": "/app/flow/production/inspection$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p1",
+     "fala": "Na lista, abra o pedido.",
+     "alvo": {
+      "seletor": "main a[data-open-link]",
+      "n": 0
+     },
+     "acao": "clicar",
+     "resumo": "Abra o pedido",
+     "espera": {
+      "url": "/app/flow/production/inspection/",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Em \"Vídeo da produção\", use \"Escolher arquivo\" e mande o vídeo da linha de produção.",
+     "alvo": {
+      "seletor": "li[data-flow-order-requirement=\"production_video\"] input[aria-label=\"Escolher arquivo\"]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/producao-video.mp4",
+     "alvo_visual": "li[data-flow-order-requirement=\"production_video\"] [data-file-button]",
+     "rotulo": "Escolher arquivo",
+     "rotulo_lado": "esquerda",
+     "resumo": "Em \"Vídeo da produção\", escolha o vídeo",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "li[data-flow-order-requirement=\"production_video\"][data-status=\"done\"]",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "Com o relatório e o vídeo enviados, a declaração \"Produto conforme o pedido\" fica liberada.",
+     "alvo": {
+      "seletor": "li[data-flow-order-requirement]",
+      "contem": "Produto conforme o pedido"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p4",
+     "fala": "Confira o produto e clique em \"Confirmar\".",
+     "alvo": {
+      "seletor": "button[type=submit]",
+      "dentro": {
+       "seletor": "li[data-flow-order-requirement]",
+       "contem": "Produto conforme o pedido"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Confirmar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Na declaração \"Produto conforme o pedido\", clique em \"Confirmar\"",
+     "espera": {
+      "seletor": "li[data-flow-order-requirement][data-status=\"done\"]:has-text(\"Produto conforme o pedido\")",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Declaração feita. Agora a Wellmix valida cada produto: aprova, devolve uma linha para correção ou reprova o produto.",
+     "alvo": {
+      "seletor": "[data-inspection-walk]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "f2-m7-s3",
+   "tarefa": "Enviar o vídeo e declarar a conformidade",
+   "modulo": 7
+  },
+  {
+   "id": "m7-c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Vídeo e declaração",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Vídeo e declaração",
+    "itens": [
+     "Em \"Produção\", \"Inspeção\", abra o pedido",
+     "Em \"Vídeo da produção\", escolha o vídeo",
+     "Na declaração \"Produto conforme o pedido\", clique em \"Confirmar\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora você. Pause, envie o vídeo da produção e faça a declaração."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m7-c4-cartao",
+   "tipo": "cartao",
+   "capitulo": "4 · Produto reprovado",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 4 de 4",
+    "titulo": "Produto reprovado",
+    "subtitulo": "Ler o motivo, corrigir e enviar de novo"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por fim: quando a Wellmix reprova o produto."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m7-c4-reprovado",
+   "tipo": "tela",
+   "capitulo": "4 · Produto reprovado",
    "estado": "f2-m7-reprovado",
    "inicio": {
     "url": "/app"
@@ -5116,124 +5250,121 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "A Wellmix inspeciona cada item do pedido, que o portal chama de SKU. Se ela reprova um, chega a pendência \"Corrigir SKU reprovado\", já com o motivo.",
+     "fala": "Se a Wellmix reprova o produto, chega a pendência \"Corrigir o relatório de inspeção\".",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Corrigir SKU reprovado"
+      "contem": "Corrigir o relatório de inspeção"
      },
      "acao": "mostrar"
     },
     {
      "id": "p2",
-     "fala": "Na linha dela, clique no ícone de abrir, à direita.",
+     "fala": "Na linha dela, clique no ícone de abrir.",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Corrigir SKU reprovado"
+       "contem": "Corrigir o relatório de inspeção"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Corrigir SKU reprovado"
+      "contem": "Corrigir o relatório de inspeção"
      },
-     "resumo": "Em Pendências, clique no ícone de abrir na linha \"Corrigir SKU reprovado\"",
+     "resumo": "Em Pendências, abra \"Corrigir o relatório de inspeção\"",
      "espera": {
-      "url": "/app/orders/[^/?#]+",
+      "url": "/app/flow/production/inspection/",
       "rede": true
      }
     },
     {
      "id": "p3",
-     "fala": "Você cai no cartão \"Produção\". Em \"Inspeção por SKU\", o resultado aparece como \"Reprovado\", com a observação da Wellmix.",
+     "fala": "Na linha do produto, o motivo: tampa com rebarba em três das vinte peças conferidas.",
      "alvo": {
-      "seletor": "[data-sku-item]"
+      "texto": "Devolvido pela Wellmix:",
+      "exato": false
      },
      "acao": "mostrar"
     },
     {
      "id": "p4",
-     "fala": "Primeiro, resolva o problema na fábrica. Depois, no campo \"O que foi corrigido\", descreva o que foi feito.",
+     "fala": "Repare: o vídeo e a declaração também voltaram para pendente. Depois da correção, você faz os dois de novo.",
      "alvo": {
-      "seletor": "[data-sku-item] textarea[name=\"action\"]"
+      "seletor": "li[data-flow-order-requirement=\"production_video\"]"
      },
-     "acao": "digitar",
-     "valor": "Trocamos o molde da tampa e refizemos as peças com rebarba.",
-     "rotulo": "O que foi corrigido",
-     "rotulo_lado": "acima",
-     "resumo": "Em \"O que foi corrigido\", descreva o que foi feito",
-     "acao_em": {
-      "apos": "fábrica."
-     },
-     "pausa": 0.4,
-     "sim": false
+     "acao": "mostrar"
     },
     {
      "id": "p5",
-     "fala": "E clique em \"Enviar correção\".",
+     "fala": "Primeiro, corrija na fábrica. Depois, no campo \"O que foi corrigido no produto\", conte o que foi feito.",
      "alvo": {
-      "seletor": "[data-sku-respond]"
+      "seletor": "[data-inspection-sheet-fix]"
      },
-     "acao": "clicar",
-     "rotulo": "Enviar correção",
+     "acao": "digitar",
+     "valor": "Trocamos o molde da tampa e refizemos as 20 peças com rebarba.",
+     "rotulo": "O que foi corrigido no produto",
      "rotulo_lado": "acima",
-     "resumo": "Clique em \"Enviar correção\"",
-     "espera": {
-      "url": "production=",
-      "rede": true
-     }
+     "resumo": "Em \"O que foi corrigido no produto\", descreva a correção"
     },
     {
      "id": "p6",
-     "fala": "Correção enviada. A Wellmix vai inspecionar de novo.",
+     "fala": "Se uma foto mudou, troque: a lixeira tira a antiga e o mais acrescenta a nova.",
      "alvo": {
-      "seletor": "[data-sku-item]"
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"packed_front\"]"
      },
      "acao": "mostrar"
     },
     {
      "id": "p7",
-     "fala": "Atenção: quando um item é reprovado, as fotos, o peso, o vídeo e a declaração voltam a ficar pendentes. Envie tudo de novo, agora com o produto corrigido.",
+     "fala": "E clique em \"Salvar e enviar para validação\".",
      "alvo": {
-      "seletor": "main li:has(span.font-medium:text-is(\"Foto sem embalagem\"))"
+      "seletor": "[data-inspection-sheet-submit]"
      },
-     "acao": "mostrar"
+     "acao": "clicar",
+     "rotulo": "Salvar e enviar para validação",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Salvar e enviar para validação\"",
+     "espera": {
+      "url": "sheetDone=submitted",
+      "rede": true
+     }
     },
     {
      "id": "p8",
-     "fala": "Agora, o ETD: a cada reprovação, o portal adia a data em um dia. A tela mostra o primeiro ETD, para comparar.",
+     "fala": "Relatório reenviado. Agora mande o vídeo de novo e confirme a declaração, como no capítulo anterior.",
      "alvo": {
-      "texto": "Primeiro ETD",
-      "exato": false
+      "seletor": "[data-inspection-walk]"
      },
      "acao": "mostrar",
+     "foco": false,
      "pausa": 0.6
     }
    ],
-   "tarefa": "Corrigir um SKU reprovado",
+   "tarefa": "Corrigir um produto reprovado na inspeção",
    "modulo": 7
   },
   {
-   "id": "m7-c3-suavez",
+   "id": "m7-c4-suavez",
    "tipo": "cartao",
-   "capitulo": "3 · SKU reprovado",
+   "capitulo": "4 · Produto reprovado",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Corrigir um SKU reprovado",
+    "titulo": "Corrigir um produto reprovado",
     "itens": [
-     "Em Pendências, clique no ícone de abrir na linha \"Corrigir SKU reprovado\"",
-     "Leia a observação em \"Inspeção por SKU\"",
-     "Descreva a correção em \"O que foi corrigido\" e clique em \"Enviar correção\"",
-     "Envie de novo as fotos, o peso, o vídeo e a declaração"
+     "Em Pendências, abra \"Corrigir o relatório de inspeção\"",
+     "Leia o motivo na linha do produto",
+     "Descreva a correção em \"O que foi corrigido no produto\" e troque as fotos que mudaram",
+     "Clique em \"Salvar e enviar para validação\"",
+     "Envie o vídeo de novo e confirme a declaração"
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Agora você. Pause o vídeo e veja como corrigir um item reprovado."
+     "fala": "Agora você. Pause o vídeo e corrija um produto reprovado."
     }
    ],
    "modulo": 7
@@ -5245,16 +5376,16 @@
    "cartao": {
     "tipo": "encerramento",
     "titulo": "Produção acompanhada",
-    "subtitulo": "ETD em dia, inspeção registrada e correção quando precisar."
+    "subtitulo": "ETD em dia, relatório de inspeção, vídeo e declaração."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: você mantém o ETD atualizado, registra a inspeção com fotos, peso, vídeo e declaração, e, se algo for reprovado, envia a correção."
+     "fala": "Resumindo: você mantém o ETD em dia, preenche o relatório de inspeção de cada produto, manda o vídeo da produção e confirma a declaração."
     },
     {
      "id": "f2",
-     "fala": "Agora responda ao quiz deste módulo. No próximo, as amostras do pedido e o container."
+     "fala": "Se a Wellmix reprovar, você corrige, conta o que fez e envia de novo. Agora responda ao quiz deste módulo."
     }
    ],
    "modulo": 7
