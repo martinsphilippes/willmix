@@ -49,6 +49,8 @@ export interface CreateLayoutInput {
    * ao Sankhya. Nulo: sem arquivo.
    */
   fileKey: string | null;
+  /** Endereço do portal (https://…), para montar o link do arquivo. */
+  origin?: string | null;
 }
 
 /**
