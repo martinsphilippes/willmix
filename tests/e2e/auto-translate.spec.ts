@@ -21,6 +21,12 @@ test("textos digitados aparecem no idioma de quem vê, com o original a um toque
   );
   await mode.evaluate((el) => (el as HTMLSelectElement).form!.requestSubmit());
   await page.waitForURL(/\/app\/settings\?ok=1/);
+  // A tela das Configurações (em português) também pede /api/translate com a
+  // IA ligada (o palpite do idioma manda os textos dela com target "pt", 250 ms
+  // depois de abrir). Sair dela antes de interceptar: senão, num servidor
+  // lento (suíte inteira), o pedido dela cai na rota abaixo e falha o "en".
+  const appUrl = page.url();
+  await page.goto("about:blank");
   try {
     const asked: string[] = [];
     await page.route("**/api/translate", async (route) => {
@@ -36,7 +42,7 @@ test("textos digitados aparecem no idioma de quem vê, com o original a um toque
       await route.fulfill({ json: { results, pending: [] } });
     });
     await context.addCookies([
-      { name: "wm_locale", value: "en", url: page.url() },
+      { name: "wm_locale", value: "en", url: appUrl },
     ]);
     await page.goto("/app/products?q=Jarra");
     await expect(page.getByText("Glass jug 1.5 L").first()).toBeVisible();
@@ -56,6 +62,8 @@ test("textos digitados aparecem no idioma de quem vê, com o original a um toque
     await expect(name).toHaveValue("Jarra de vidro 1,5 L");
     await expect(name).toHaveAttribute("title", "Glass jug 1.5 L");
   } finally {
+    // A volta às Configurações (de novo em português) não passa pela rota.
+    await page.unroute("**/api/translate");
     await context.clearCookies({ name: "wm_locale" });
     await openSettingsTab(page, "ia");
     await page.locator('select[name="aiMode"]').selectOption(before);
