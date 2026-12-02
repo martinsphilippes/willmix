@@ -66,6 +66,17 @@ export function pendingKind(
 
 const SYNC_PARTY_TYPES = new Set<Party["type"]>(["supplier", "customer"]);
 
+/**
+ * Produto ainda sem código do Sankhya e sem SKU: é o do Cadastrar produto
+ * (docs/PRODUCT_REGISTRATION.md), em que o SKU nasce na inclusão. Quem o
+ * envia é a tela de cadastro, com os campos dela e o "Enviar de novo". A
+ * inclusão genérica daqui não o acha depois (procura pelo SKU) e incluiria
+ * outro produto no Sankhya a cada rodada (02/12/2026).
+ */
+export const sentByRegistration = (
+  product: Pick<Product, "sankhyaCode" | "sku">,
+) => !product.sankhyaCode && !product.sku;
+
 const digits = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
 
 /** Colunas de endereço do Parceiro guardadas nos códigos (sankhyaRefs). */
@@ -493,7 +504,7 @@ export async function listPendingSync(
     // Produto novo aguardando a aprovação (ou recusado): fica no portal até
     // ser aprovado (docs/NEW_PRODUCT.md); aprovado, entra como os outros.
     products: products
-      .filter((row) => !awaitingApproval(row))
+      .filter((row) => !awaitingApproval(row) && !sentByRegistration(row))
       .map((row) => ({ row, kind: pendingKind(row, since) }))
       .filter((p): p is { row: Product; kind: SyncKind } => p.kind !== null),
     // Só os pedidos que nasceram no portal. O pedido que veio da carga do
@@ -649,7 +660,7 @@ export async function syncSoon(
       if (kind) await syncParty(user, row, erp, kind);
     } else {
       const row = await store.get("products", id);
-      if (!row || awaitingApproval(row)) return;
+      if (!row || awaitingApproval(row) || sentByRegistration(row)) return;
       const kind = pendingKind(row, erp.syncSince);
       if (kind) await syncProduct(user, row, erp, kind);
     }
