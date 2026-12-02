@@ -294,9 +294,10 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     await importarEFechar(page, bookB(), "B 208114");
     await importarEFechar(page, bookA(), "A 154678");
     await travarBook(page, "book-shenzhen-supplier-a");
-    await travarBook(page, "book-guangzhou-supplier-b");
     const pote = await abrirConsulta(page, H.pote.codigo, H.pote.precisa);
     CONSULTAS[await numeroDaConsulta(page, pote)] = new URL(pote).pathname;
+    // O convite: o administrador (o operador só enxerga na Seleção os books travados para ele).
+    await login(page, ADMIN);
     await convidarParaBook(page);
     gravarEnderecos();
     await salvar(page, "f2-m1-base");
