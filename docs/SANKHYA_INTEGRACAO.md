@@ -549,6 +549,13 @@ A sincronização do portal para o Sankhya (`listPendingSync`) não reescreve
 os itens dos pedidos que vieram desta carga (id `snk-…`): eles são espelho
 do ERP.
 
+Ela também não inclui o produto da Consulta que ainda não tem código do
+Sankhya (o do Cadastrar produto, ligado a um item em
+`supplier_requests.productId`; `sentByRegistration`): o SKU dele nasce na
+inclusão feita pela tela de cadastro, e a inclusão genérica, que procura o
+produto pelo SKU depois de gravar, incluiria outro a cada rodada. O produto
+do "Novo produto" segue na inclusão genérica, como antes.
+
 Travas:
 
 - não começa por cima de uma carga ligada à mão (fila do servidor ativa ou a
