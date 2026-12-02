@@ -633,6 +633,21 @@ export default async function SettingsPage({
                   defaultValue={s.reminderDaysBeforeDue}
                 />
               </Field>
+              {/* Lembrete dos pedidos que vieram do Sankhya (dono,
+                  02/12/2026): desligado por padrão. */}
+              <Field
+                label={t("reminders.settings.sankhya")}
+                hint={t("reminders.settings.sankhyaHint")}
+              >
+                <Select
+                  name="sankhyaOrderReminders"
+                  defaultValue={String(s.sankhyaOrderReminders)}
+                  data-setting-sankhya-reminders
+                >
+                  <option value="true">{t("common.yes")}</option>
+                  <option value="false">{t("common.no")}</option>
+                </Select>
+              </Field>
             </div>
           </Group>
           {/* Prazo por marco (fase 5e, docs/MILESTONES.md): no lugar do JSON
