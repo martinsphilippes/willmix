@@ -395,21 +395,34 @@ export function buildImportNote(input: {
       AD_TIPOIMPORTACAO: input.sample ? "A" : (terms.importType ?? "N"),
       ...(input.parentNunota ? { AD_NUNOTAPAI: input.parentNunota } : {}),
     },
-    items: input.items.map((item) => ({
-      SEQUENCIA: null,
-      CODPROD: item.code,
-      CODVOL: "UN",
-      CODLOCALORIG: f.codLocalOrig,
-      CONTROLE: null,
-      QTDNEG: item.quantity,
-      AD_VLRUNITMOEORIG: item.price ?? 0,
-      VLRDESC: 0,
-      PERCDESC: 0,
-      AD_PERCDESCCOM: 0,
-      VLRUNIT: 0,
-      VLRTOT: 0,
-      IGNOREDESCPROMOQTD: "True",
-    })),
+    items: input.items.map((item) => importNoteItem(item)),
     informPrice: false,
+  };
+}
+
+/**
+ * Um item do pedido de importação: preço na moeda de origem
+ * (`AD_VLRUNITMOEORIG`) e valores zerados (o Sankhya calcula). O mesmo
+ * formato na inclusão do pedido e na alteração do item depois (com a
+ * `SEQUENCIA` do item que já está na nota).
+ */
+export function importNoteItem(
+  item: ImportNoteItem,
+  sequence: string | number | null = null,
+): Record<string, string | number | null> {
+  return {
+    SEQUENCIA: sequence,
+    CODPROD: item.code,
+    CODVOL: "UN",
+    CODLOCALORIG: IMPORT_ORDER_FIXED.codLocalOrig,
+    CONTROLE: null,
+    QTDNEG: item.quantity,
+    AD_VLRUNITMOEORIG: item.price ?? 0,
+    VLRDESC: 0,
+    PERCDESC: 0,
+    AD_PERCDESCCOM: 0,
+    VLRUNIT: 0,
+    VLRTOT: 0,
+    IGNOREDESCPROMOQTD: "True",
   };
 }

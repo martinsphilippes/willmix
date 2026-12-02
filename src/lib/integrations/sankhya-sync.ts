@@ -18,6 +18,7 @@ import { sqlTerm } from "./sankhya-dictionary";
 import { awaitingApproval } from "@/lib/product-approval";
 import { fromSankhyaLoad } from "@/lib/sankhya-origin";
 import { importOrderOf } from "@/lib/services/import-order";
+import { importNoteItem } from "@/lib/inquiry-order-terms";
 import {
   pendingKind,
   SYNC_PARTY_TYPES,
@@ -381,32 +382,42 @@ export async function syncProduct(
   return result;
 }
 
-/** A TOP a partir da qual os itens da nota não são mais reescritos. */
-export const itemsFrozenFrom = (erp: Pick<SankhyaErpSettings, "topOrder">) =>
+/**
+ * A TOP a partir da qual o produto do item não é mais trocado (a do pedido,
+ * 1101): daí em diante o portal só altera o item que já está na nota.
+ */
+export const productFixedFrom = (erp: Pick<SankhyaErpSettings, "topOrder">) =>
   erp.topOrder ?? 1101;
 
-/**
- * A nota já está na TOP do pedido (1101) ou adiante? Devolve o texto para o
- * registro, ou nulo quando ainda é cotação ou pre-order. Nota que o Sankhya
- * não acha: erro (não se reescreve o que não se sabe em que etapa está).
- */
-async function frozenTop(
-  nunota: string,
-  erp: SankhyaErpSettings,
-): Promise<string | null> {
+/** A TOP em que a nota está. Nota que o Sankhya não acha: erro, sem escrita. */
+async function noteTop(nunota: string): Promise<number> {
   const current = await executeQuery(
     `SELECT CODTIPOPER FROM TGFCAB WHERE NUNOTA = ${Number(nunota)}`,
   );
   const top = Number(current.rows[0]?.CODTIPOPER);
-  if (!Number.isFinite(top) || !current.rows.length)
+  if (!current.rows.length || !Number.isFinite(top))
     throw new Error("nota não encontrada no Sankhya (TOP desconhecida)");
-  return top >= itemsFrozenFrom(erp) ? `TOP ${top}` : null;
+  return top;
 }
 
 /**
- * Itens do pedido ligado → itens da nota no Sankhya: quantidade e preço que
- * mudaram e itens novos (CACSP.incluirAlterarItemNota). Item que saiu do
- * pedido não é apagado lá: o registro avisa.
+ * Itens do pedido ligado → itens da nota no Sankhya, em qualquer etapa:
+ * quantidade e preço que mudaram no portal vão para a nota
+ * (CACSP.incluirAlterarItemNota). Item que saiu do pedido não é apagado lá: o
+ * registro avisa.
+ *
+ * Regras do dono (02/12/2026; docs/INQUIRY_ORDER.md, 13.6):
+ * - o que acontece no portal é escrito no Sankhya em qualquer etapa que o
+ *   exija, também no pedido de importação (1101) e nas entregas dele;
+ * - o que não faz sentido do pedido (1101) em diante é **trocar o produto**
+ *   do item: daí em diante o portal só altera o item que já está na nota.
+ *   Produto do portal que a nota não tem não é incluído, e o registro diz
+ *   qual. Antes do pedido (cotação e pre-order) o item novo entra, como
+ *   sempre.
+ *
+ * O pedido de importação leva o preço na moeda de origem
+ * (`AD_VLRUNITMOEORIG`) e os valores zerados, como na inclusão
+ * (`importNoteItem`); os outros, o preço em `VLRUNIT`.
  */
 export async function syncOrderItems(
   user: User | null,
@@ -417,31 +428,15 @@ export async function syncOrderItems(
   const nunota = order.sankhyaCode!;
   let result: Logged;
   try {
-    // Do pedido (1101) em diante os itens não mudam mais, por padrão: a nota
-    // não é reescrita (dono, 02/12/2026; docs/INQUIRY_ORDER.md, 13.6). Só a
-    // cotação e a pre-order seguem recebendo as alterações do portal.
-    const frozen = (await importOrderOf(order))
-      ? "pedido de importação (1101)"
-      : await frozenTop(nunota, erp);
-    if (frozen) {
-      await store.update("orders", order.id, {
-        sankhyaSyncedAt: syncedStamp(),
-      });
-      result = {
-        status: "skipped",
-        detail: `Sankhya: nota ${nunota}, ${frozen}: do pedido em diante os itens não são reescritos`,
-      };
-      await log(user, "order", order.id, "update", result, {
-        orderId: order.id,
-        nunota,
-      });
-      return result;
-    }
+    const isImport = !!(await importOrderOf(order));
+    const top = await noteTop(nunota);
+    const fixed = isImport || top >= productFixedFrom(erp);
+    const priceField = isImport ? "AD_VLRUNITMOEORIG" : "VLRUNIT";
     const [items, remote] = await Promise.all([
       store.list("order_items", { filter: { orderId: order.id } }),
       loadRecords({
         entity: "ItemNota",
-        fields: "SEQUENCIA, CODPROD, QTDNEG, VLRUNIT",
+        fields: `SEQUENCIA, CODPROD, QTDNEG, ${priceField}`,
         where: "NUNOTA = ?",
         params: [{ type: "I", value: nunota }],
       }),
@@ -449,6 +444,7 @@ export async function syncOrderItems(
     const used = new Set<number>();
     const changes: NoteInput["items"] = [];
     const missing: string[] = [];
+    const swapped: string[] = [];
     for (const item of items) {
       const product = item.productId
         ? await store.get("products", item.productId)
@@ -460,22 +456,13 @@ export async function syncOrderItems(
       const index = remote.rows.findIndex(
         (r, i) => !used.has(i) && String(r.CODPROD) === product.sankhyaCode,
       );
-      if (index >= 0) {
-        used.add(index);
-        const r = remote.rows[index];
-        const sameQty = Number(r.QTDNEG) === item.quantity;
-        const samePrice =
-          item.unitPrice == null || Number(r.VLRUNIT) === item.unitPrice;
-        if (!sameQty || !samePrice)
-          changes.push({
-            SEQUENCIA: String(r.SEQUENCIA),
-            CODPROD: product.sankhyaCode,
-            QTDNEG: item.quantity,
-            VLRUNIT: item.unitPrice ?? Number(r.VLRUNIT),
-            CODVOL: erp.codVol || "UN",
-            CODEMP: erp.codEmp,
-          });
-      } else {
+      if (index < 0) {
+        // Produto que a nota não tem: do pedido em diante não se troca nem
+        // se acrescenta produto.
+        if (fixed) {
+          swapped.push(item.name);
+          continue;
+        }
         changes.push({
           CODPROD: product.sankhyaCode,
           QTDNEG: item.quantity,
@@ -483,18 +470,54 @@ export async function syncOrderItems(
           CODVOL: erp.codVol || "UN",
           CODEMP: erp.codEmp,
         });
+        continue;
       }
+      used.add(index);
+      const r = remote.rows[index];
+      const remotePrice = Number(r[priceField]);
+      const sameQty = Number(r.QTDNEG) === item.quantity;
+      const samePrice =
+        item.unitPrice == null || remotePrice === item.unitPrice;
+      if (sameQty && samePrice) continue;
+      changes.push(
+        isImport
+          ? importNoteItem(
+              {
+                code: product.sankhyaCode,
+                quantity: item.quantity,
+                price: item.unitPrice ?? remotePrice,
+              },
+              String(r.SEQUENCIA),
+            )
+          : {
+              SEQUENCIA: String(r.SEQUENCIA),
+              CODPROD: product.sankhyaCode,
+              QTDNEG: item.quantity,
+              VLRUNIT: item.unitPrice ?? remotePrice,
+              CODVOL: erp.codVol || "UN",
+              CODEMP: erp.codEmp,
+            },
+      );
     }
     const extra = remote.rows.filter((_, i) => !used.has(i)).length;
-    if (changes.length) await upsertNoteItems(nunota, changes, true);
+    // No pedido de importação o Sankhya calcula os valores (preço não
+    // informado), como na inclusão.
+    if (changes.length) await upsertNoteItems(nunota, changes, !isImport);
     await store.update("orders", order.id, { sankhyaSyncedAt: syncedStamp() });
     result = {
-      status: missing.length ? "error" : changes.length ? "done" : "skipped",
+      status:
+        missing.length || swapped.length
+          ? "error"
+          : changes.length
+            ? "done"
+            : "skipped",
       detail: [
         changes.length
-          ? `Sankhya: nota ${nunota}, ${changes.length} item(ns) incluído(s)/alterado(s)`
-          : `Sankhya: nota ${nunota} já igual ao portal`,
+          ? `Sankhya: nota ${nunota} (TOP ${top}), ${changes.length} item(ns) incluído(s)/alterado(s)`
+          : `Sankhya: nota ${nunota} (TOP ${top}) já igual ao portal`,
         missing.length && `sem código do Sankhya: ${missing.join(", ")}`,
+        swapped.length &&
+          `produto que a nota não tem (do pedido em diante o produto do item não é trocado nem incluído): ${swapped.join(", ")}`,
         extra &&
           `${extra} item(ns) só no Sankhya (remova lá se saiu do pedido)`,
       ]
@@ -537,9 +560,6 @@ export async function listPendingSync(
     store.list("order_items"),
   ]);
   const inRegistration = await registrationProductIds();
-  const importParents = new Set(
-    orders.filter((o) => o.importTerms).map((o) => o.id),
-  );
   const itemChange = new Map<string, string>();
   for (const i of items)
     itemChange.set(i.orderId, later(itemChange.get(i.orderId), i.updatedAt));
@@ -566,12 +586,11 @@ export async function listPendingSync(
     // itens dele (02/12/2026: o job tentava todo dia em três pedidos do
     // histórico, e com a carga diária passariam a ser todos).
     // O pedido de importação (o da tela de criação do pedido e as entregas
-    // dele) nasce na 1101: os itens não são reescritos (dono, 02/12/2026).
+    // dele) entra como os outros: o que muda no portal vai ao Sankhya em
+    // qualquer etapa (dono, 02/12/2026).
     orders: orders.filter(
       (o) =>
         !fromSankhyaLoad(o) &&
-        !o.importTerms &&
-        !(o.parentOrderId && importParents.has(o.parentOrderId)) &&
         !!o.sankhyaCode &&
         /^\d+$/.test(o.sankhyaCode) &&
         o.status !== "CANCELLED" &&

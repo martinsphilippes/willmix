@@ -688,19 +688,45 @@ export async function createNote(
   return { nunota: nunotaOf(json.responseBody) };
 }
 
-/** CACSP.incluirAlterarItemNota: inclui ou altera itens de uma nota existente (SEQUENCIA altera). */
+/**
+ * CACSP.incluirAlterarItemNota: inclui ou altera itens de uma nota existente
+ * (com SEQUENCIA altera; sem, inclui). Pela documentação do Sankhya
+ * ("Incluir e Alterar Itens de Movimentos"), o NUNOTA vai direto no objeto
+ * `nota` (e repetido no item) e **um item por chamada**. Até 02/12/2026 o
+ * portal mandava o NUNOTA num `cabecalho` e todos os itens juntos, e o
+ * Sankhya recusava sempre ("É necessário informar o atributo 'NUNOTA'").
+ * Devolve a resposta do último item.
+ */
 export async function upsertNoteItems(
   nunota: string | number,
   items: NoteInput["items"],
   informPrice = true,
   options: SankhyaClientOptions = {},
 ) {
-  const json = await callService(
-    "CACSP.incluirAlterarItemNota",
-    notePayload({ header: { NUNOTA: nunota }, items, informPrice }),
-    options,
-  );
-  return json.responseBody;
+  let last: unknown = null;
+  for (const item of items) {
+    const json = await callService(
+      "CACSP.incluirAlterarItemNota",
+      {
+        nota: {
+          NUNOTA: String(nunota),
+          itens: {
+            INFORMARPRECO: informPrice ? "True" : "False",
+            item: wrap({
+              NUNOTA: nunota,
+              IGNOREDESCPROMOQTD: "True",
+              // Sem SEQUENCIA é item novo: o campo vai vazio.
+              SEQUENCIA: null,
+              ...item,
+            }),
+          },
+        },
+      },
+      options,
+    );
+    last = json.responseBody;
+  }
+  return last;
 }
 
 /** CACSP.cancelarNota: cancela notas (pedidos faturados não são cancelados). */

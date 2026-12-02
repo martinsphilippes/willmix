@@ -486,70 +486,108 @@ async function linkedOrder(nunota: string | null) {
 }
 
 describe("pedido", () => {
-  it("itens alterados no portal vão para a nota (quantidade diferente e item novo)", async () => {
+  /** Sankhya falso: a nota na TOP dada, com os itens dados. */
+  const noteAt = (
+    top: number,
+    items: Record<string, unknown>[],
+    onItem: () => unknown = () => ({}),
+  ) =>
+    fakeSankhya((c) =>
+      c.service === "CRUDServiceProvider.loadRecords"
+        ? entities(items)
+        : c.service === "DbExplorerSP.executeQuery"
+          ? { fieldsMetadata: [{ name: "CODTIPOPER" }], rows: [[top]] }
+          : c.service === "CACSP.incluirAlterarItemNota"
+            ? onItem()
+            : {},
+    );
+
+  type ItemBody = {
+    nota: {
+      NUNOTA: string;
+      cabecalho?: unknown;
+      itens: {
+        INFORMARPRECO: string;
+        item: Record<string, { $?: string }>;
+      };
+    };
+  };
+  const itemWrites = (calls: Call[]) =>
+    calls
+      .filter((c) => c.service === "CACSP.incluirAlterarItemNota")
+      .map((c) => c.body as ItemBody);
+
+  it("antes do pedido (pre-order): quantidade diferente e item novo vão para a nota, um item por chamada", async () => {
     await enable();
     const { order } = await linkedOrder("8001");
-    // A nota ainda é a pre-order (1100): antes do pedido, os itens seguem o
-    // portal.
-    const calls = fakeSankhya((c) =>
-      c.service === "CRUDServiceProvider.loadRecords"
-        ? entities([{ SEQUENCIA: 1, CODPROD: 50, QTDNEG: 100, VLRUNIT: 2 }])
-        : c.service === "DbExplorerSP.executeQuery"
-          ? { fieldsMetadata: [{ name: "CODTIPOPER" }], rows: [[1100]] }
-          : {},
-    );
+    const calls = noteAt(1100, [
+      { SEQUENCIA: 1, CODPROD: 50, QTDNEG: 100, VLRUNIT: 2 },
+    ]);
     const pending = await sync.listPendingSync();
     expect(pending.orders.map((o) => o.id)).toContain(order.id);
-    await sync.syncOrderItems(admin, order, await st.getSankhyaErpSettings());
-    const upsert = calls.find(
-      (c) => c.service === "CACSP.incluirAlterarItemNota",
-    )!;
-    const items = (
-      upsert.body as {
-        nota: { itens: { item: Array<Record<string, { $?: string }>> } };
-      }
-    ).nota.itens.item;
-    expect(items.map((i) => [i.SEQUENCIA?.$, i.CODPROD.$, i.QTDNEG.$])).toEqual(
-      [
-        ["1", "50", "120"],
-        [undefined, "51", "10"],
-      ],
+    const result = await sync.syncOrderItems(
+      admin,
+      order,
+      await st.getSankhyaErpSettings(),
     );
+    expect(result.status).toBe("done");
+    const writes = itemWrites(calls);
+    // O formato da documentação do Sankhya: o NUNOTA direto na nota (sem
+    // cabeçalho) e um item por chamada.
+    expect(writes).toHaveLength(2);
+    for (const w of writes) {
+      expect(w.nota.NUNOTA).toBe("8001");
+      expect(w.nota.cabecalho).toBeUndefined();
+      expect(Array.isArray(w.nota.itens.item)).toBe(false);
+      expect(w.nota.itens.item.NUNOTA.$).toBe("8001");
+      expect(w.nota.itens.INFORMARPRECO).toBe("True");
+    }
+    expect(
+      writes.map((w) => [
+        w.nota.itens.item.SEQUENCIA.$,
+        w.nota.itens.item.CODPROD.$,
+        w.nota.itens.item.QTDNEG.$,
+      ]),
+    ).toEqual([
+      ["1", "50", "120"],
+      // Item novo: a SEQUENCIA vai vazia.
+      [undefined, "51", "10"],
+    ]);
     expect(
       (await sync.listPendingSync()).orders.map((o) => o.id),
     ).not.toContain(order.id);
   });
 
-  it("nota na 1101 em diante: os itens não são reescritos (dono, 02/12/2026)", async () => {
+  it("do pedido (1101) em diante: a quantidade segue indo; produto que a nota não tem não é incluído (dono, 02/12/2026)", async () => {
     await enable();
     const erp = await st.getSankhyaErpSettings();
     for (const top of [1101, 1104]) {
       const { order } = await linkedOrder(String(8200 + top));
-      const calls = fakeSankhya((c) =>
-        c.service === "CRUDServiceProvider.loadRecords"
-          ? entities([{ SEQUENCIA: 1, CODPROD: 50, QTDNEG: 100, VLRUNIT: 2 }])
-          : c.service === "DbExplorerSP.executeQuery"
-            ? { fieldsMetadata: [{ name: "CODTIPOPER" }], rows: [[top]] }
-            : {},
-      );
-      expect((await sync.listPendingSync()).orders.map((o) => o.id)).toContain(
-        order.id,
-      );
+      const calls = noteAt(top, [
+        { SEQUENCIA: 1, CODPROD: 50, QTDNEG: 100, VLRUNIT: 2 },
+      ]);
       const result = await sync.syncOrderItems(admin, order, erp);
-      expect(result.status).toBe("skipped");
+      // A quantidade alterada no portal vai, em qualquer etapa.
+      const writes = itemWrites(calls);
+      expect(writes).toHaveLength(1);
+      expect(writes[0].nota.itens.item).toMatchObject({
+        SEQUENCIA: { $: "1" },
+        CODPROD: { $: "50" },
+        QTDNEG: { $: "120" },
+      });
+      // O produto 51 não está na nota: não entra, e o registro diz qual.
+      expect(result.status).toBe("error");
       expect(result.detail).toContain(`TOP ${top}`);
-      // Nada foi escrito na nota, e o pedido sai das pendências.
-      expect(
-        calls.some((c) => c.service === "CACSP.incluirAlterarItemNota"),
-      ).toBe(false);
+      expect(result.detail).toContain("não é trocado nem incluído");
+      // Avisado uma vez: o pedido sai das pendências até mudar de novo.
       expect(
         (await sync.listPendingSync()).orders.map((o) => o.id),
       ).not.toContain(order.id);
     }
-    expect(sync.itemsFrozenFrom({ topOrder: null })).toBe(1101);
+    expect(sync.productFixedFrom({ topOrder: null })).toBe(1101);
   });
 
-  it("nota que o Sankhya não acha: erro, sem reescrever", async () => {
+  it("nota que o Sankhya não acha: erro, sem escrever", async () => {
     await enable();
     const { order } = await linkedOrder("8300");
     const calls = fakeSankhya((c) =>
@@ -563,32 +601,90 @@ describe("pedido", () => {
       await st.getSankhyaErpSettings(),
     );
     expect(result.status).toBe("error");
-    expect(
-      calls.some((c) => c.service === "CACSP.incluirAlterarItemNota"),
-    ).toBe(false);
+    expect(itemWrites(calls)).toHaveLength(0);
+    // Continua pendente: tenta de novo na próxima rodada.
+    expect((await sync.listPendingSync()).orders.map((o) => o.id)).toContain(
+      order.id,
+    );
   });
 
-  it("pedido de importação (tela de criação do pedido) e as entregas dele não entram nas pendências de itens", async () => {
+  it("pedido de importação e a entrega dele: a alteração vai ao Sankhya no formato do pedido de importação", async () => {
     await enable();
     const store = getStore();
+    const erp = await st.getSankhyaErpSettings();
     const { order: parent } = await linkedOrder("8401");
     const { order: round } = await linkedOrder("8402");
     await store.update("orders", parent.id, {
       importTerms: { incoterm: "FOB" } as never,
     });
     await store.update("orders", round.id, { parentOrderId: parent.id });
+    // Os dois entram nas pendências, como qualquer pedido nascido no portal.
     const pending = (await sync.listPendingSync()).orders.map((o) => o.id);
-    expect(pending).not.toContain(parent.id);
-    expect(pending).not.toContain(round.id);
-    // Chamado direto, também não reescreve (nem consulta a nota).
-    const calls = fakeSankhya(() => ({}));
+    expect(pending).toContain(parent.id);
+    expect(pending).toContain(round.id);
+
+    for (const [order, nunota] of [
+      [parent, "8401"],
+      [round, "8402"],
+    ] as const) {
+      // Na nota, os dois produtos; no portal, o primeiro mudou de 100 para
+      // 120 peças e o preço dos dois é 2 (na nota, 1,5 e 2).
+      const calls = noteAt(1101, [
+        { SEQUENCIA: 1, CODPROD: 50, QTDNEG: 100, AD_VLRUNITMOEORIG: 1.5 },
+        { SEQUENCIA: 2, CODPROD: 51, QTDNEG: 10, AD_VLRUNITMOEORIG: 2 },
+      ]);
+      const result = await sync.syncOrderItems(
+        admin,
+        (await store.get("orders", order.id))!,
+        erp,
+      );
+      expect(result.status).toBe("done");
+      // A leitura pede o preço na moeda de origem.
+      const read = calls.find(
+        (c) => c.service === "CRUDServiceProvider.loadRecords",
+      )!;
+      expect(JSON.stringify(read.body)).toContain("AD_VLRUNITMOEORIG");
+      const writes = itemWrites(calls);
+      // Só o item que mudou; o outro já estava igual.
+      expect(writes).toHaveLength(1);
+      expect(writes[0].nota.NUNOTA).toBe(nunota);
+      // Preço na moeda de origem, valores zerados e preço não informado: o
+      // Sankhya calcula, como na inclusão.
+      expect(writes[0].nota.itens.INFORMARPRECO).toBe("False");
+      expect(writes[0].nota.itens.item).toMatchObject({
+        SEQUENCIA: { $: "1" },
+        CODPROD: { $: "50" },
+        QTDNEG: { $: "120" },
+        AD_VLRUNITMOEORIG: { $: "2" },
+        VLRUNIT: { $: "0" },
+        VLRTOT: { $: "0" },
+        CODLOCALORIG: { $: "10101" },
+      });
+    }
+  });
+
+  it("pedido de importação: produto trocado no portal não vai ao Sankhya", async () => {
+    await enable();
+    const store = getStore();
+    const { order } = await linkedOrder("8501");
+    await store.update("orders", order.id, {
+      importTerms: { incoterm: "FOB" } as never,
+    });
+    // A nota tem o produto 50 e outro (77) que o portal não tem mais: o 51
+    // do portal seria a troca.
+    const calls = noteAt(1101, [
+      { SEQUENCIA: 1, CODPROD: 50, QTDNEG: 120, AD_VLRUNITMOEORIG: 2 },
+      { SEQUENCIA: 2, CODPROD: 77, QTDNEG: 10, AD_VLRUNITMOEORIG: 2 },
+    ]);
     const result = await sync.syncOrderItems(
       admin,
-      (await store.get("orders", round.id))!,
+      (await store.get("orders", order.id))!,
       await st.getSankhyaErpSettings(),
     );
-    expect(result.status).toBe("skipped");
-    expect(calls).toHaveLength(0);
+    expect(itemWrites(calls)).toHaveLength(0);
+    expect(result.status).toBe("error");
+    expect(result.detail).toContain("não é trocado nem incluído");
+    expect(result.detail).toContain("1 item(ns) só no Sankhya");
   });
 
   it("adaptador: com a execução ligada inclui o pedido; nota já ligada devolve o número", async () => {
