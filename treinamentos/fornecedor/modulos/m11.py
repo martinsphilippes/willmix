@@ -143,9 +143,9 @@ cenas = [
         'Leia o cartão "Programação de compra"',
     ], "Agora você. Pause o vídeo e abra o pedido pai a partir de um pedido filho."),
 
-    encerramento("m11-z9-resumo", "Trilha do fornecedor concluída", "Do book ao embarque, tudo pelo portal.", [
+    encerramento("m11-z9-resumo", "EXW e compra programada", "Os dois casos que mudam o caminho do pedido.", [
         'Resumindo: na compra EXW, você informa a transportadora, a previsão do container e os custos do transporte na origem. Na compra programada, o pedido pai guarda o total, e cada programação vira um pedido filho.',
-        'Com isso, a trilha do fornecedor está completa. Responda ao quiz deste módulo e, depois, ao quiz final.',
+        'Com isso, você viu o caminho inteiro do pedido. Responda ao quiz deste módulo. O próximo é para quem lança o próprio book.',
     ]),
 ]
 
