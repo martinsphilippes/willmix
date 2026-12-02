@@ -134,8 +134,9 @@ cenas = [
     ]),
     cuidado("m6-c3-cuidado", C3, "f2-m6-s1", passos=[
         mostrar("p1", 'Agora um cuidado. Você só assina depois da Wellmix. Voltei no tempo, para logo depois do Die Cut.', "main", foco=False),
-        clicar("p2", 'Pelo menu, abro "Meus books".', sel("aside button", "Meus books"), espera={"seletor": "aside a[href='/app/orders']"}),
-        clicar("p3", 'E depois "Pedidos".', "aside a[href='/app/orders']", espera={"url": "/app/orders$", "rede": True}),
+        clicar("p2", 'Pelo menu, abro "Pedido".', sel("aside button", "Pedido"), espera={"seletor": "aside a[href='/app/flow/order/orders']"}),
+        clicar("p3", 'Depois "Pedidos".', "aside a[href='/app/flow/order/orders']", espera={"url": "/app/flow/order/orders", "rede": True}),
+        clicar("p3b", 'E "Lista de todos os pedidos".', "main a[data-flow-orders-list]", espera={"url": "/app/orders$", "rede": True}),
         clicar("p4", 'O número do pedido abre o documento.', sel("main table tbody tr a", n=0), alvo_visual=linha("#1"), rotulo="Nº do pedido", rotulo_lado="acima", espera={"url": "/purchase-order", "rede": True}),
         mostrar("p5", 'O portal avisa que a Wellmix ainda não assinou, e o campo de envio não aparece. É só esperar: quando for a sua vez, a pendência chega.',
                 texto("A Wellmix ainda não assinou"), pausa=0.6),
