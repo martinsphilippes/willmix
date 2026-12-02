@@ -24,13 +24,13 @@ escreveu em chinês ou inglês.
      não gravar a tradução por engano; a tradução aparece no balão do mouse.
    - Fica de fora: código, números, datas, e-mails, links e o que tem
      `data-no-translate` ou `translate="no"`.
-   - **Quem vê em português** (dono, 02/12/2026): só vai à tradução o que é
-     claramente chinês (qualquer ideograma) ou inglês pelo palpite de palavras
-     comuns (`wantsTranslation`). O português e o texto sem certeza ficam como
-     estão, e uma tela toda em português não chama `/api/translate`. Limite
-     aceito: texto curto em inglês sem palavras comuns ("Glass jug 1.5L") pode
-     ficar em inglês para quem vê em português. Nos outros idiomas, o texto sem
-     certeza continua indo (a IA decide).
+   - **Os três idiomas** (dono, 02/12/2026): todo texto escrito num idioma
+     aparece nos outros dois. Vai à tradução tudo o que não está com certeza
+     no idioma de quem vê (`wantsTranslation`), igual para português, inglês
+     e chinês; sem certeza, a IA decide, e o "já está no idioma" fica
+     guardado sem nova chamada. (A regra do PR 818, que deixava de mandar o
+     texto sem certeza para quem vê em português, foi desfeita a pedido do
+     dono no mesmo dia.)
 
 ## O servidor e o custo
 

@@ -114,18 +114,14 @@ export function guessLocale(text: string): Locale | null {
 }
 
 /**
- * O texto vai para a tradução de quem vê em `locale`? Precisa ser traduzível
- * e não parecer já estar nesse idioma. Para quem vê em português (dono,
- * 02/12/2026) só vai o que é claramente de outro idioma: chinês (qualquer
- * ideograma) ou inglês pelo palpite. O português e o texto sem certeza ficam
- * como estão, e a tela toda em português não chama /api/translate.
+ * O texto vai para a tradução de quem vê em `locale`? Todo texto digitado
+ * num idioma aparece nos outros dois (dono, 02/12/2026): vai tudo o que é
+ * traduzível e não está com certeza no idioma de quem vê, igual nos três
+ * idiomas. Sem certeza, a IA decide (e o "já está no idioma" fica guardado,
+ * sem nova chamada à IA).
  */
 export function wantsTranslation(text: string, locale: Locale): boolean {
-  if (!isTranslatable(text)) return false;
-  const guess = guessLocale(text);
-  if (guess === locale) return false;
-  if (locale !== "pt") return true;
-  return guess === "en" || guess === "zh" || CJK.test(text);
+  return isTranslatable(text) && guessLocale(text) !== locale;
 }
 
 /** Chave do cache no banco: o idioma de destino e o molde. */
