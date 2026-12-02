@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import {
@@ -20,6 +21,14 @@ import { requireUser, run, str } from "./helpers";
  * Sankhya aceita inclusões. A resposta volta para a tela, que escolhe o
  * recém-criado sem recarregar (o formulário do produto não perde nada).
  */
+
+/** O endereço do portal como quem cadastra o abriu (para o link do PDF). */
+async function origin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  return `${proto}://${host}`;
+}
 
 const CODE = z.string().regex(/^\d{1,12}$/);
 const name = (max: number) => z.string().trim().min(1).max(max);
@@ -43,7 +52,7 @@ const schema = z.discriminatedUnion("kind", [
     brandCode: CODE,
     fileKey: z
       .string()
-      .regex(/^[a-f0-9]{32}-[A-Za-z0-9-]{1,40}\.pdf$/)
+      .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/)
       .nullable()
       .optional()
       .transform((v) => v ?? null),
@@ -72,7 +81,7 @@ export async function createRegistryItemAction(
     return {
       ok: true,
       kind: "layout",
-      option: await svc.createLayout(user, data),
+      option: await svc.createLayout(user, { ...data, origin: await origin() }),
     };
   } catch (error) {
     if (error instanceof svc.RegistryError)

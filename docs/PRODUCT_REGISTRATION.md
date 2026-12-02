@@ -337,12 +337,14 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 - Cada inclusão fica na Auditoria (`sankhya_registry.group`, `.line`, `.layout`).
 - O **Layout da embalagem** do produto deixou de ser texto (`AD_LAYOUTEMB`): é o código do layout, enviado em `AD_CODLAYOUT`. O texto que já estava em rascunhos fica só como nome (`layoutCodeOnly`) e nunca vai como código; quem cadastra escolhe ou cria o layout.
 
-### PDF do layout (dono, 01/12/2026, segunda rodada)
+### PDF do layout (dono, 02/12/2026; vale por cima da versão de 01/12)
 
-- No lugar do link digitado, quem cadastra envia o **PDF do layout**. O link gravado no Sankhya (`AD_LAYOUTS.LINK`) é o próprio endereço do arquivo no armazenamento do Supabase: `<projeto>.supabase.co/storage/v1/object/public/layouts/<32 letras ao acaso>-<nome>.pdf`.
-- O Sankhya abre o link sem login do portal. Por isso esses PDFs ficam num bucket próprio e **público**, `layouts`, só de PDF (até 50 MB), separado do bucket privado `arquivos`. Só abre quem tem o link. O bucket é criado sozinho no primeiro envio.
-- O navegador sobe o arquivo direto por um link assinado (passa do limite da Vercel); o servidor confere que o arquivo subiu e é PDF antes de incluir o layout. Só no portal publicado (modo Supabase).
-- Código: `src/lib/services/layout-files.ts`, `signLayoutFileAction`.
+- No lugar do link digitado, quem cadastra envia o **PDF do layout**. O arquivo fica no armazenamento privado do portal (bucket `arquivos`), registrado como documento interno.
+- O link gravado no Sankhya (`AD_LAYOUTS.LINK`) é o endereço do portal que abre o arquivo: `<portal>/api/files/<id do documento>`. Só abre com login do portal, da equipe da Wellmix. Sem login, o navegador vai para a entrada e, depois dela, abre o PDF.
+- Nada fica público. A versão de 01/12/2026 punha os PDFs num bucket público (`layouts`); o dono não quis, e o bucket nem chegou a ser criado.
+- O navegador sobe o arquivo direto por um link assinado (passa do limite da Vercel); o servidor confere que é PDF antes de incluir o layout. Só no portal publicado (modo Supabase).
+- Alternativa em aberto: guardar o arquivo dentro do Sankhya (base64). Depende de a consultoria criar um campo de arquivo na `AD_LAYOUTS` e dizer como enviar.
+- Código: `src/lib/services/layout-files.ts`, `signLayoutFileAction`, a volta pelo login em `src/app/api/files/[id]/route.ts`.
 
 ### Em Cadastros
 

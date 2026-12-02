@@ -101,7 +101,7 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
   },
 }));
 
-/* O armazenamento do PDF do layout: o link é o endereço público do arquivo. */
+/* O PDF do layout: o link é o endereço do portal que abre o arquivo. */
 const files = { off: false, links: [] as string[] };
 vi.mock("@/lib/services/layout-files", () => {
   class LayoutFileError extends Error {}
@@ -111,10 +111,10 @@ vi.mock("@/lib/services/layout-files", () => {
       if (files.off) throw new LayoutFileError("upload_off");
       return { key: `k-${name}`, url: "https://storage.test/sign" };
     },
-    layoutFileLink: async (key: string) => {
+    layoutFileLink: async (user: User, key: string, origin: string) => {
       if (files.off) throw new LayoutFileError("upload_off");
-      if (!key.endsWith(".pdf")) throw new LayoutFileError("upload");
-      return `https://storage.test/storage/v1/object/public/layouts/${key}`;
+      if (!key.endsWith("_pdf")) throw new LayoutFileError("upload");
+      return `${origin}/api/files/doc-${key}`;
     },
   };
 });
@@ -288,11 +288,12 @@ describe("Cód. da Linha e Layout da embalagem", () => {
     });
   });
 
-  it("o layout vai na AD_LAYOUTS com a marca e o link do PDF no armazenamento, e o produto leva o código em AD_CODLAYOUT", async () => {
+  it("o layout vai na AD_LAYOUTS com a marca e o link do portal que abre o PDF, e o produto leva o código em AD_CODLAYOUT", async () => {
     const option = await svc.createLayout(admin, {
       name: "caixa vermelha",
       brandCode: "11",
-      fileKey: "abc-caixa.pdf",
+      fileKey: "abc_caixa_pdf",
+      origin: "https://portal.test",
     });
     expect(option).toEqual({ code: "9", name: "CAIXA VERMELHA" });
     expect(erp.saves[0]).toEqual({
@@ -300,7 +301,7 @@ describe("Cód. da Linha e Layout da embalagem", () => {
       values: {
         DESCRICAO: "CAIXA VERMELHA",
         CODMARCAWELL: "11",
-        LINK: "https://storage.test/storage/v1/object/public/layouts/abc-caixa.pdf",
+        LINK: "https://portal.test/api/files/doc-abc_caixa_pdf",
         ATIVO: "S",
       },
       returnFields: ["CODIGO"],

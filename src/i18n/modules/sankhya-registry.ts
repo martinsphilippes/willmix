@@ -85,7 +85,7 @@ export const pt = {
 
   "registry.file": "Arquivo do layout (PDF)",
   "registry.fileHint":
-    "O PDF sobe para o armazenamento do portal e o link dele é o que vai para o Sankhya. Pode ficar em branco.",
+    "O PDF fica guardado no portal e o link que vai para o Sankhya abre o arquivo com o login do portal. Pode ficar em branco.",
   "registry.uploading": "Enviando o arquivo…",
   "registry.fileTooBig": "O PDF passa de {max} MB.",
   "registry.filePdf": "Escolha um arquivo PDF.",
@@ -181,7 +181,7 @@ export const en = {
 
   "registry.file": "Layout file (PDF)",
   "registry.fileHint":
-    "The PDF is uploaded to the portal storage and its link is what goes to Sankhya. May be left blank.",
+    "The PDF is kept in the portal and the link sent to Sankhya opens the file with the portal login. May be left blank.",
   "registry.uploading": "Uploading the file…",
   "registry.fileTooBig": "The PDF is larger than {max} MB.",
   "registry.filePdf": "Choose a PDF file.",
@@ -272,7 +272,8 @@ export const zh = {
   "registry.page.empty": "暂无内容。",
 
   "registry.file": "版式文件（PDF）",
-  "registry.fileHint": "PDF 上传到门户存储，其链接将发送到 Sankhya。可留空。",
+  "registry.fileHint":
+    "PDF 保存在门户中，发送到 Sankhya 的链接需登录门户后打开文件。可留空。",
   "registry.uploading": "正在上传文件…",
   "registry.fileTooBig": "PDF 超过 {max} MB。",
   "registry.filePdf": "请选择 PDF 文件。",

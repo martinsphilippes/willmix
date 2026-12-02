@@ -370,10 +370,14 @@ export async function createLine(
   return option;
 }
 
-async function layoutLink(key: string): Promise<string> {
+async function layoutLink(
+  user: User,
+  key: string,
+  origin: string,
+): Promise<string> {
   const files = await import("./layout-files");
   try {
-    return await files.layoutFileLink(key);
+    return await files.layoutFileLink(user, key, origin);
   } catch (error) {
     throw new RegistryError(
       error instanceof files.LayoutFileError && error.message === "upload_off"
@@ -414,8 +418,11 @@ export async function createLayout(
     throw new RegistryError("invalid");
   if (lookups.lists.layout?.options.some((o) => sameRegistryName(o.name, name)))
     throw new RegistryError("exists");
-  // O link é o endereço do PDF no armazenamento (dono, 01/12/2026).
-  const link = input.fileKey ? await layoutLink(input.fileKey) : "";
+  // O link é o endereço do portal que abre o PDF com o login (dono,
+  // 02/12/2026); o arquivo fica no armazenamento privado.
+  const link = input.fileKey
+    ? await layoutLink(user, input.fileKey, input.origin ?? "")
+    : "";
   if (link.length > LAYOUT_LINK_MAX) throw new RegistryError("upload");
   const values: Record<string, string> = {
     DESCRICAO: name,
