@@ -45,7 +45,10 @@ export async function DailyCard({ t, q }: { t: Translate; q: Params }) {
       <div id="daily" className="scroll-mt-4" />
       <p className="mb-3 text-sm text-zinc-600">
         {t("sankhyaLoad.daily.hint", {
-          list: DAILY_REGISTRY_ENTITIES.map(entity).join("; "),
+          // Só o nome do cadastro (sem a view entre parênteses).
+          list: DAILY_REGISTRY_ENTITIES.map((e) =>
+            entity(e).replace(/\s*\(.*\)\s*$/, ""),
+          ).join(", "),
         })}
       </p>
       {started && START_REASONS.includes(started) ? (
