@@ -1566,13 +1566,13 @@
     },
     {
      "id": "p2",
-     "fala": "E clique em \"Solicitações ao fornecedor\".",
+     "fala": "E clique em \"Consultas\".",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "clicar",
-     "rotulo": "Solicitações ao fornecedor",
-     "resumo": "Clique em \"Solicitações ao fornecedor\"",
+     "rotulo": "Consultas",
+     "resumo": "Clique em \"Consultas\"",
      "espera": {
       "url": "/app/supplier-requests$",
       "rede": true
@@ -1797,7 +1797,7 @@
     "tipo": "suavez",
     "titulo": "Aprovar a oferta pela tabela",
     "itens": [
-     "Abra \"Meus books\" e clique em \"Solicitações ao fornecedor\"",
+     "Abra \"Meus books\" e clique em \"Consultas\"",
      "Abra uma solicitação clicando no número",
      "Clique no ícone verde, \"Aprovar oferta\"",
      "Confira os valores e confirme em \"Aprovar oferta\""

@@ -94,8 +94,8 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
     tela("m3-c2-icones", C2, "f2-m3-s1", salvar="f2-m3-s2", tarefa="Aprovar ou recusar a oferta pela tabela", passos=[
         clicar("p1", 'Você também chega às solicitações pelo menu. Abra o grupo "Meus books".', sel("aside button", "Meus books"),
                rotulo="Meus books", resumo='Abra o grupo "Meus books"', espera={"seletor": "aside a[href='/app/supplier-requests']"}),
-        clicar("p2", 'E clique em "Solicitações ao fornecedor".', "aside a[href='/app/supplier-requests']",
-               rotulo="Solicitações ao fornecedor", resumo='Clique em "Solicitações ao fornecedor"',
+        clicar("p2", 'E clique em "Consultas".', "aside a[href='/app/supplier-requests']",
+               rotulo="Consultas", resumo='Clique em "Consultas"',
                espera={"url": "/app/supplier-requests$", "rede": True}),
         mostrar("p3", 'A lista mostra as solicitações em negociação: o número, a situação, quantos produtos, a quantidade, as programações e a sua resposta. A número 1 já aparece como "Respondida". Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba "Encerradas".',
                 "main table", foco=False),
@@ -132,7 +132,7 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
                 texto("Oferta recusada."), pausa=0.6),
     ]),
     sua_vez("m3-c2-suavez", C2, "Aprovar a oferta pela tabela", [
-        'Abra "Meus books" e clique em "Solicitações ao fornecedor"',
+        'Abra "Meus books" e clique em "Consultas"',
         'Abra uma solicitação clicando no número',
         'Clique no ícone verde, "Aprovar oferta"',
         'Confira os valores e confirme em "Aprovar oferta"',

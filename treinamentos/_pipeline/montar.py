@@ -114,10 +114,42 @@ def _hora(t: float) -> str:
     return f"{int(h):02d}:{int(m):02d}:{s:06.3f}"
 
 
-def legendas_da_cena(linha: list[dict], tempos: dict, desloc: float) -> list[tuple[float, float, str]]:
+def _blocos_no_tempo(texto: str, ini: float, fim: float) -> list[tuple[float, float, str]]:
+    """Divide o texto em blocos de legenda e reparte o tempo [ini, fim] pelo tamanho de cada um."""
+    blocos = _quebrar(texto)
+    total = sum(len(b) for b in blocos) or 1
+    saida, t = [], ini
+    for b in blocos:
+        dur = (fim - ini) * len(b) / total
+        saida.append((t, t + dur, b))
+        t += dur
+    return saida
+
+
+def _legenda_traduzida(texto: str, frases: list[dict], base: float) -> list[tuple[float, float, str]]:
+    """Legenda em outra língua que a narração (versão em chinês com legenda em português): o
+    passo tem `legenda`. Com o mesmo número de frases dos dois lados, cada frase da legenda
+    fica no tempo da frase falada; senão, o texto todo se reparte no tempo da fala do passo."""
+    from normalizar import dividir_frases
+    if not frases:
+        return []
+    pt = dividir_frases(texto)
+    if len(pt) == len(frases):
+        saida = []
+        for f, fr in zip(pt, frases):
+            saida += _blocos_no_tempo(f, base + fr["inicio"], base + fr["fim"])
+        return saida
+    return _blocos_no_tempo(texto, base + frases[0]["inicio"], base + frases[-1]["fim"])
+
+
+def legendas_da_cena(linha: list[dict], tempos: dict, desloc: float,
+                     legendas: dict | None = None) -> list[tuple[float, float, str]]:
     falas = []
     for reg in linha:
         tp = tempos.get(reg["passo"], {})
+        if legendas and legendas.get(reg["passo"]):
+            falas += _legenda_traduzida(legendas[reg["passo"]], tp.get("frases", []), desloc + reg["inicio"])
+            continue
         for fr in tp.get("frases", []):
             ini, fim = desloc + reg["inicio"] + fr["inicio"], desloc + reg["inicio"] + fr["fim"]
             blocos = _quebrar(fr["texto"])
@@ -159,7 +191,8 @@ def montar_cena(pasta: Path, cena: dict, tempos: dict, render: bool = True) -> d
         if r.get("numero"):
             png = build / "sobreposicoes" / cena["id"] / f"passo-{r['passo']}.png"
             pedidos.append({"tipo": "passo", "numero": r["numero"], "total": r["total"],
-                            "texto": por_id[r["passo"]].get("resumo"), "saida": str(png)})
+                            "texto": por_id[r["passo"]].get("resumo"), "saida": str(png),
+                            **({"lingua": cena["lingua"]} if cena.get("lingua") else {})})
             pilulas.append((png, r["inicio"] + 0.15, r["fim"] - 0.1))
     if pedidos:
         arq = build / "sobreposicoes" / f"{cena['id']}.json"
@@ -221,7 +254,9 @@ def montar_cartao(pasta: Path, cena: dict, tempos: dict, render: bool = True) ->
     pronto = build / "cenas" / f"{cena['id']}.mp4"
     render = render or not pronto.exists()
     if render:
-        pedido.write_text(json.dumps([{**cena["cartao"], "saida": str(png)}], ensure_ascii=False),
+        pedido.write_text(json.dumps([{**cena["cartao"], "saida": str(png),
+                                       **({"lingua": cena["lingua"]} if cena.get("lingua") else {})}],
+                                     ensure_ascii=False),
                           encoding="utf-8")
         subprocess.run(["node", str(AQUI / "cartoes.mjs"), str(pedido)], check=True)
     linha, t = [], float(cena.get("espera_inicial", 0.45))
@@ -280,6 +315,9 @@ def main() -> int:
     dados = json.loads(caminho.read_text(encoding="utf-8"))
     tempos = json.loads((pasta / "_build" / "audio" / "tempos.json").read_text(encoding="utf-8"))
     prontas: dict[str, list[dict]] = {}
+    # Passos com `legenda` (versão traduzida): a faixa .pt-BR.vtt leva esse texto, não a fala.
+    legendas = {c["id"]: {p["id"]: p["legenda"] for p in c.get("passos", []) if p.get("legenda")}
+                for c in dados["cenas"]}
     if a.modulo:
         dados["cenas"] = [c for c in dados["cenas"] if str(c.get("modulo", 1)) in a.modulo]
     for cena in dados["cenas"]:
@@ -299,7 +337,7 @@ def main() -> int:
         juntar(cenas, destino)
         falas, desloc, capitulos = [], 0.0, []
         for c in cenas:
-            falas += legendas_da_cena(c["linha"], tempos.get(c["cena"], {}), desloc)
+            falas += legendas_da_cena(c["linha"], tempos.get(c["cena"], {}), desloc, legendas.get(c["cena"]))
             capitulos.append({"cena": c["cena"], "inicio": round(desloc, 3),
                               "duracao": round(c["duracao"], 3), "capitulo": c.get("titulo")})
             desloc += c["duracao"]

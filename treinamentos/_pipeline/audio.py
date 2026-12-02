@@ -36,6 +36,17 @@ MOTORES = {
     "qwen": {"venv": ".venv-qwen", "script": "motor_qwen.py"},
 }
 
+# Língua da narração: "pt" (padrão) ou "zh" (versão em chinês, voz zh_CN). O narrar.py
+# escolhe pela configuração da voz (`"lingua"`); muda a divisão de frases, a grafia de
+# fala, o reconhecedor (língua do whisper) e a comparação (por caractere no chinês).
+LINGUA = "pt"
+
+
+def usar_lingua(lingua: str | None) -> None:
+    global LINGUA
+    LINGUA = (lingua or "pt")[:2]
+
+
 PAUSA_FRASE = 0.32   # entre frases
 PAUSA_IDEIA = 0.70   # entre ideias (parágrafo ou marcador "¶")
 
@@ -207,15 +218,16 @@ def transcrever(caminho: Path, modelo: str = "large-v3-turbo") -> dict:
         _WHISPER[modelo] = WhisperModel(modelo, device="cpu", compute_type="int8", cpu_threads=4,
                                         download_root=str(CACHE / "whisper"))
     # Entrega o áudio já decodificado (16 kHz mono): não depende do PyAV.
-    segs, _ = _WHISPER[modelo].transcribe(ler_mono(caminho, 16000), language="pt", beam_size=5,
+    extra = {"initial_prompt": "以下是普通话的句子。"} if LINGUA == "zh" else {}
+    segs, _ = _WHISPER[modelo].transcribe(ler_mono(caminho, 16000), language=LINGUA, beam_size=5,
                                   word_timestamps=True, vad_filter=False,
-                                  condition_on_previous_text=False)
+                                  condition_on_previous_text=False, **extra)
     palavras, texto = [], []
     for s in segs:
         texto.append(s.text.strip())
         for w in s.words or []:
             palavras.append({"p": w.word.strip(), "ini": round(w.start, 2), "fim": round(w.end, 2)})
-    return {"texto": " ".join(texto), "palavras": palavras}
+    return {"texto": ("" if LINGUA == "zh" else " ").join(texto), "palavras": palavras}
 
 
 # Grafias que o STT usa para a marca: todas contam como "wellmix".
@@ -247,8 +259,25 @@ def _fundir(texto: str) -> str:
     return re.sub(r"[ea](?=a)|o(?=o)|e(?=e)", "", texto.replace(" ", ""))
 
 
+def _comparar_zh(roteiro: str, transcricao: str) -> dict:
+    """Chinês: compara caractere a caractere, na grafia de fala, ignorando a pontuação.
+    Homófonos (mesmo som, outro caractere) contam como diferença: a lista mostra o par."""
+    from normalizar_zh import chave_zh
+    a, b = chave_zh(roteiro), chave_zh(transcricao)
+    sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
+    difs, erros = [], 0
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            continue
+        erros += max(i2 - i1, j2 - j1)
+        difs.append({"esperado": " ".join(a[i1:i2]), "ouvido": " ".join(b[j1:j2])})
+    return {"palavras": len(a), "erros": erros, "wer": round(erros / max(1, len(a)), 4), "diferencas": difs}
+
+
 def comparar(roteiro: str, transcricao: str) -> dict:
     """Compara o roteiro (grafia original) com o que o STT ouviu, palavra a palavra."""
+    if LINGUA == "zh":
+        return _comparar_zh(roteiro, transcricao)
     pron = carregar_pronuncias()
     a, b = _chave(roteiro, pron), _chave(transcricao, pron)
     sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
@@ -281,6 +310,10 @@ def preparar_falas(texto: str, motor: str) -> list[dict]:
 
     "¶" ou linha em branco marca mudança de ideia (pausa maior).
     """
+    if LINGUA == "zh":
+        from normalizar_zh import dividir_frases_zh, normalizar_zh
+        frases = dividir_frases_zh(texto.replace("¶", "。"))
+        return [{"original": f, "falado": normalizar_zh(f), "pausa_depois": PAUSA_FRASE} for f in frases]
     pron = carregar_pronuncias(motor)
     saida = []
     blocos = [b.strip() for b in re.split(r"\s*(?:¶|\n\s*\n)\s*", texto) if b.strip()]

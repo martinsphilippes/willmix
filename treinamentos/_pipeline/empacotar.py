@@ -51,8 +51,23 @@ def quadro_jpg(pasta: Path, cena: str, passo: str) -> str:
     return f"assets/quadros/{destino.name}"
 
 
+def textos_da_lingua(lingua: str) -> dict:
+    """Textos do player, da página e do empacotador para um papel em outra língua
+    (`pacote/textos.<lingua>.json`); vazio no português, que é o texto do próprio código."""
+    return ler(MODELO / f"textos.{lingua}.json", {}) if lingua and lingua != "pt" else {}
+
+
+def traduzir_player(codigo: str, mapa: dict) -> str:
+    """Troca cada texto entre aspas do player pela tradução (só a cópia do pacote)."""
+    for pt, tr in sorted(mapa.items(), key=lambda kv: -len(kv[0])):
+        codigo = codigo.replace(json.dumps(pt, ensure_ascii=False), json.dumps(tr, ensure_ascii=False))
+    return codigo
+
+
 def empacotar(pasta: Path) -> None:
     d = ler(pasta / "cenas.json")
+    TX = textos_da_lingua((d.get("conta") or {}).get("idioma", "pt"))
+    G = TX.get("geral", {})
     quiz_todos = ler(pasta / "quiz.json")
     quiz_lista = quiz_todos if isinstance(quiz_todos, list) else [quiz_todos]
     por_id = {c["id"]: c for c in d["cenas"]}
@@ -100,8 +115,9 @@ def empacotar(pasta: Path) -> None:
                             "tipo": "digitar" if p["acao"] == "digitar" and not senha else "clique",
                             "valor": p.get("valor") if p["acao"] == "digitar" else None,
                             "instrucao": p.get("resumo") or p.get("fala", ""),
-                            "dica": p.get("dica") or (f"procure “{p['rotulo']}” na tela." if p.get("rotulo")
-                                                      else "releia a instrução e olhe a tela com calma."),
+                            "dica": p.get("dica") or ((G["dica_rotulo"].format(rotulo=p["rotulo"]) if G else
+                                                       f"procure “{p['rotulo']}” na tela.") if p.get("rotulo")
+                                                      else G.get("dica_geral", "releia a instrução e olhe a tela com calma.")),
                         })
                 if passos:
                     simulacoes.append({"id": cena["id"], "titulo": cena.get("tarefa") or cena["capitulo"],
@@ -169,24 +185,27 @@ def empacotar(pasta: Path) -> None:
                     rnd.shuffle(ordem)
                 item.update(itens=q["itens"], embaralhado=ordem)
             perguntas.append(item)
-        modulos.append({"id": "final", "final": True, "titulo": "Quiz final", "video": None, "duracao": 0, "capitulos": [],
+        modulos.append({"id": "final", "final": True, "titulo": G.get("quiz_final", "Quiz final"), "video": None, "duracao": 0, "capitulos": [],
                         "legendas": [], "pausas": [], "simulacoes": [], "quiz": {"corte": final.get("corte", 0.8), "perguntas": perguntas}})
 
     # Nome do papel como se escreve (`nome` em modulos/papel.json: "Agência de arte"); sem ele,
     # a chave do papel com maiúscula ("Fornecedor").
     papel = d.get("nome") or d["papel"].capitalize()
-    dados = {"papel": papel, "titulo": f"Treinamento · {papel}", "modulos": modulos}
+    dados = {"papel": papel, "titulo": G["titulo"].format(papel=papel) if G else f"Treinamento · {papel}",
+             "modulos": modulos}
     assets = pasta / "assets"
     assets.mkdir(exist_ok=True)
     (assets / "dados.js").write_text("window.TREINO = " + json.dumps(dados, ensure_ascii=False) + ";\n", encoding="utf-8")
-    for nome in ("player.css", "player.js"):
-        shutil.copy(MODELO / nome, assets / nome)
+    shutil.copy(MODELO / "player.css", assets / "player.css")
+    (assets / "player.js").write_text(traduzir_player((MODELO / "player.js").read_text(encoding="utf-8"),
+                                                      TX.get("player", {})), encoding="utf-8")
     shutil.copy(TREINO / "_config" / "marca" / "Geist-latin.woff2", assets / "Geist-latin.woff2")
     shutil.copy(TREINO / "_config" / "marca" / "wellmix-logo.svg", assets / "logo.svg")
-    (pasta / "index.html").write_text(
-        (MODELO / "index.html").read_text(encoding="utf-8").replace("__TITULO__", html.escape(dados["titulo"])),
-        encoding="utf-8")
-    (pasta / "guia-rapido.html").write_text(guia_html(papel, guia), encoding="utf-8")
+    pagina = (MODELO / "index.html").read_text(encoding="utf-8")
+    for pt, tr in TX.get("pagina", {}).items():
+        pagina = pagina.replace(pt, tr)
+    (pasta / "index.html").write_text(pagina.replace("__TITULO__", html.escape(dados["titulo"])), encoding="utf-8")
+    (pasta / "guia-rapido.html").write_text(guia_html(papel, guia, G), encoding="utf-8")
     for sobra in (assets / "quadros").glob("*.jpg"):
         if sobra.name not in USADOS:
             sobra.unlink()
@@ -223,17 +242,21 @@ def pagina_artefato(pasta: Path) -> None:
         print(f"artefato: {leve.name} · {leve.stat().st_size / 1e6:.1f} MB")
 
 
-def guia_html(papel: str, guia: list[dict]) -> str:
+def guia_html(papel: str, guia: list[dict], G: dict | None = None) -> str:
     e = html.escape
+    G = {"guia_titulo": "Guia rápido", "guia_modulo": "Módulo", "guia_se_der_errado": "Se der errado",
+         "guia_voltar": "Voltar ao treinamento", "lang": "pt-BR",
+         "guia_rodape": "Os nomes entre aspas são os que aparecem na tela do portal. Gerado do roteiro do treinamento.",
+         **(G or {})}
     blocos = []
     for g in guia:
         passos = "".join(f"<li>{e(p)}</li>" for p in g["passos"])
         cuidados = "".join(f"<li><strong>{e(c['erro'])}</strong> {e(c['solucao'])}</li>" for c in g["cuidados"])
-        blocos.append(f"""<section><p class="mod">Módulo {g['modulo']}</p><h2>{e(g['tarefa'])}</h2><ol>{passos}</ol>"""
-                      + (f"""<h3>Se der errado</h3><ul class="cuidado">{cuidados}</ul>""" if cuidados else "") + "</section>")
+        blocos.append(f"""<section><p class="mod">{e(G['guia_modulo'])} {g['modulo']}</p><h2>{e(g['tarefa'])}</h2><ol>{passos}</ol>"""
+                      + (f"""<h3>{e(G['guia_se_der_errado'])}</h3><ul class="cuidado">{cuidados}</ul>""" if cuidados else "") + "</section>")
     return f"""<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guia rápido · {e(papel)}</title>
+<html lang="{G['lang']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(G['guia_titulo'])} · {e(papel)}</title>
 <style>
 @font-face {{ font-family: "Geist"; font-weight: 100 900; src: url("assets/Geist-latin.woff2") format("woff2"); }}
 body {{ font: 15px/1.5 "Geist", system-ui, sans-serif; color: #17181c; margin: 0; padding: 24px; background: #fff; }}
@@ -247,9 +270,9 @@ ol, ul {{ margin: 0; padding-left: 20px; }} li {{ margin: 3px 0; }} .cuidado {{ 
 footer {{ color: #5c6069; font-size: 12px; margin-top: 10px; }}
 @media print {{ body {{ padding: 0; }} header a {{ display: none; }} section {{ border-color: #999; }} }}
 </style></head><body>
-<header><img src="assets/logo.svg" alt="Wellmix"><h1>Guia rápido · {e(papel)}</h1><a href="index.html">Voltar ao treinamento</a></header>
+<header><img src="assets/logo.svg" alt="Wellmix"><h1>{e(G['guia_titulo'])} · {e(papel)}</h1><a href="index.html">{e(G['guia_voltar'])}</a></header>
 <main>{''.join(blocos)}</main>
-<footer>Os nomes entre aspas são os que aparecem na tela do portal. Gerado do roteiro do treinamento.</footer>
+<footer>{e(G['guia_rodape'])}</footer>
 </body></html>
 """
 

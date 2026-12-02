@@ -19,7 +19,7 @@ function momento(spec, tempos, padrao) {
   if (spec === "fim") return Math.max(0, dur - 0.15);
   if (spec === "inicio") return 0.2;
   const palavras = tempos?.palavras ?? [];
-  const chave = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const chave = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, ""); // + chinês
   const quer = chave(spec.apos ?? spec.em ?? "");
   if (quer) {
     // Procura a palavra (ou o começo de uma expressão) na fala já sintetizada.

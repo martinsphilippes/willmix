@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from audio import comparar, montar, preparar_falas, sintetizar, transcrever
+from audio import comparar, montar, preparar_falas, sintetizar, transcrever, usar_lingua
 
 RAIZ = Path(__file__).resolve().parent.parent
 VOZ_PADRAO = RAIZ / "_config" / "voice.config.json"
@@ -25,6 +25,7 @@ WER_MAXIMO = 0.0  # qualquer palavra ou número diferente é divergência a reso
 
 def carregar_voz(caminho: Path) -> dict:
     cfg = json.loads(caminho.read_text(encoding="utf-8"))
+    usar_lingua(cfg.get("lingua", "pt"))  # "zh": versão em chinês (frases, STT e comparação)
     return {"motor": cfg["motor"], "cfg": {k: cfg[k] for k in ("voz", "velocidade", "seed", "opcoes")
                                            if k in cfg}}
 
@@ -83,6 +84,18 @@ def narrar(cenas_json: Path, voz: dict, so_cenas: list[str] | None, stt: bool) -
                     if conf["wer"] > WER_MAXIMO and not segunda_opiniao(fala, wav, anterior):
                         divergencias += 1
                         print(f"  ≠ {cena['id']}/{passo['id']}: {conf['diferencas']} · 2ª opinião: {anterior.get('diferencas2')}")
+                elif stt:
+                    # Narrada antes com --sem-stt: a conferência é feita agora, sem sintetizar de novo
+                    # (o tempo das frases não muda; só entram as palavras ouvidas e a comparação).
+                    ouvido = transcrever(wav)
+                    conf = comparar(fala, ouvido["texto"])
+                    anterior.update(palavras=ouvido["palavras"], stt=ouvido["texto"],
+                                    wer=conf["wer"], diferencas=conf["diferencas"])
+                    if conf["wer"] > WER_MAXIMO and not segunda_opiniao(fala, wav, anterior):
+                        divergencias += 1
+                        print(f"  ≠ {cena['id']}/{passo['id']}: {conf['diferencas']} · 2ª opinião: {anterior.get('diferencas2')}")
+                    print(f"{cena['id']}/{passo['id']}: conferida")
+                    arq_tempos.write_text(json.dumps(tempos, ensure_ascii=False, indent=1), encoding="utf-8")
                 continue
             res = sintetizar(voz["motor"], voz["cfg"], [f["falado"] for f in falas])
             for f, r in zip(falas, res):

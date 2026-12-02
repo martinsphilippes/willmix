@@ -20,3 +20,4 @@ _demo/*.enderecos.json
 _demo/falha-*.png
 _demo/servidor*.log
 _pipeline/motores/g2pW/
+**/_amostras-voz/*.wav
