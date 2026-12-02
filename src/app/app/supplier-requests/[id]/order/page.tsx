@@ -11,7 +11,11 @@ import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { errorTextFor } from "@/i18n/error-text";
 import { defaultPicked } from "@/lib/inquiry-order";
-import { missingTerms } from "@/lib/inquiry-order-terms";
+import {
+  IMPORT_INCOTERMS,
+  IMPORT_TYPES,
+  missingTerms,
+} from "@/lib/inquiry-order-terms";
 import {
   canOrderInquiry,
   inquiryOrderView,
@@ -444,27 +448,56 @@ export default async function InquiryOrderPage({
               >
                 {(
                   [
-                    ["buyerCode", terms.buyerCode, "numeric"],
-                    ["paymentCode", terms.paymentCode, "numeric"],
-                    ["brokerCode", terms.brokerCode, "numeric"],
-                    ["portCode", terms.portCode, "numeric"],
+                    ["buyerCode", terms.buyerCode, view.options.buyers, true],
+                    [
+                      "paymentCode",
+                      terms.paymentCode,
+                      view.options.payments,
+                      true,
+                    ],
+                    [
+                      "brokerCode",
+                      terms.brokerCode,
+                      view.options.brokers,
+                      false,
+                    ],
+                    ["portCode", terms.portCode, view.options.ports, false],
                   ] as const
-                ).map(([key, value, mode]) => (
-                  <Field
-                    key={key}
-                    label={`${t(`inquiryOrder.form.${key}` as DictionaryKey)}${sankhya.on ? " *" : ""}`}
-                    hint={t(`inquiryOrder.form.${key}Hint` as DictionaryKey)}
-                  >
-                    <Input
-                      name={`t_${key}`}
-                      inputMode={mode}
-                      defaultValue={value}
-                      maxLength={10}
-                      aria-invalid={termsMissing.includes(key) || undefined}
-                      data-inquiry-order-term={key}
-                    />
-                  </Field>
-                ))}
+                ).map(([key, value, options, required]) => {
+                  const chosen = options.find((o) => o.code === value);
+                  return (
+                    <Field
+                      key={key}
+                      label={`${t(`inquiryOrder.form.${key}` as DictionaryKey)}${sankhya.on && required ? " *" : ""}`}
+                      hint={
+                        chosen
+                          ? chosen.name
+                          : t(`inquiryOrder.form.${key}Hint` as DictionaryKey)
+                      }
+                    >
+                      {/* O código, com os nomes que o portal já tem como
+                          sugestão (o Sankhya recebe o código). */}
+                      <Input
+                        name={`t_${key}`}
+                        inputMode="numeric"
+                        defaultValue={value}
+                        maxLength={10}
+                        list={options.length ? `io-${key}` : undefined}
+                        aria-invalid={termsMissing.includes(key) || undefined}
+                        data-inquiry-order-term={key}
+                      />
+                      {options.length ? (
+                        <datalist id={`io-${key}`}>
+                          {options.map((o) => (
+                            <option key={o.code} value={o.code}>
+                              {o.name}
+                            </option>
+                          ))}
+                        </datalist>
+                      ) : null}
+                    </Field>
+                  );
+                })}
                 <Field
                   label={`${t("inquiryOrder.form.incoterm")}${sankhya.on ? " *" : ""}`}
                 >
@@ -472,7 +505,7 @@ export default async function InquiryOrderPage({
                     <option value="">—</option>
                     {[
                       ...new Set(
-                        ["FOB", "EXW", "CIF", terms.incoterm].filter(Boolean),
+                        [...IMPORT_INCOTERMS, terms.incoterm].filter(Boolean),
                       ),
                     ].map((v) => (
                       <option key={v} value={v}>
@@ -533,7 +566,25 @@ export default async function InquiryOrderPage({
                     <option value="yes">{t("common.yes")}</option>
                   </Select>
                 </Field>
-                <div className="sm:col-span-2 lg:col-span-3">
+                <Field
+                  label={t("inquiryOrder.form.importType")}
+                  hint={t("inquiryOrder.form.importTypeHint")}
+                >
+                  <Select
+                    name="t_importType"
+                    defaultValue={terms.importType ?? "N"}
+                    data-inquiry-order-term="importType"
+                  >
+                    {IMPORT_TYPES.map((v) => (
+                      <option key={v} value={v}>
+                        {t(
+                          `inquiryOrder.form.importType.${v}` as DictionaryKey,
+                        )}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <div className="sm:col-span-2">
                   <Field label={t("inquiryOrder.form.note")}>
                     <Input
                       name="t_note"

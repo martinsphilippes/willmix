@@ -219,6 +219,12 @@ export async function acceptSampleOrder(
     value: JSON.stringify(acceptance),
     sampleOrder: true,
   });
+  // Aceito: o pedido de amostras vai ao Sankhya como filho do pedido pai
+  // (docs/INQUIRY_ORDER.md, seção 11). Nunca derruba o aceite.
+  {
+    const { sendSampleOrderToSankhya } = await import("./inquiry-order");
+    await sendSampleOrderToSankhya(user, orderId, view.doc.lines);
+  }
   await audit(
     user,
     "order.sample_order_accepted",

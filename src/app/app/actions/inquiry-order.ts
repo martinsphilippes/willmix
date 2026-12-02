@@ -2,7 +2,10 @@
 
 import { z } from "zod";
 import { parseNumberInput } from "@/lib/number-input";
-import type { InquiryOrderTerms } from "@/lib/inquiry-order-terms";
+import {
+  IMPORT_TYPES,
+  type InquiryOrderTerms,
+} from "@/lib/inquiry-order-terms";
 import { requireUser, run, str } from "./helpers";
 
 /*
@@ -49,6 +52,11 @@ function termsOf(form: FormData): InquiryOrderTerms {
     portCode: short(form, "t_portCode"),
     incoterm: short(form, "t_incoterm", 3).toUpperCase(),
     replenishment: str(form, "t_replenishment") === "yes",
+    importType: (IMPORT_TYPES as readonly string[]).includes(
+      str(form, "t_importType"),
+    )
+      ? (str(form, "t_importType") as InquiryOrderTerms["importType"])
+      : "N",
     note: short(form, "t_note", 400),
     deliveries: Array.from({ length: count }, (_, i) => ({
       etd: date(`d_etd_${i + 1}`),

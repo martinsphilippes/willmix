@@ -142,12 +142,19 @@ export const pt = {
   "inquiryOrder.form.wellmixAt": "Previsão na Wellmix",
   "inquiryOrder.orders.roundPending": "ainda não incluída no Sankhya",
   "inquiryOrder.error.inquiry_order_terms":
-    "Faltam dados do pedido para o Sankhya: comprador, tipo de negociação, despachante, porto, incoterm, as taxas e as datas de cada entrega (chegada depois do embarque, previsão depois da chegada).",
+    "Faltam dados do pedido para o Sankhya: comprador, tipo de negociação, incoterm (EXW, FOB ou FCA), as taxas e as datas de cada entrega (chegada depois do embarque, previsão depois da chegada).",
   "inquiryOrder.list.create": "Criar pedido",
   "inquiryOrder.list.draft": "Abrir rascunho do pedido",
   "inquiryOrder.list.orders": "Ver os pedidos",
   "inquiryOrder.orders.waiting":
     "em espera até a Preparação do pedido pai e o dia da entrega",
+  "inquiryOrder.form.importType": "Tipo de importação",
+  "inquiryOrder.form.importTypeHint":
+    "Vai ao Sankhya no pedido pai e nos filhos; o pedido de amostras vai como Amostra.",
+  "inquiryOrder.form.importType.N": "Normal",
+  "inquiryOrder.form.importType.E": "Encomenda",
+  "inquiryOrder.form.importType.C": "Conta e ordem",
+  "inquiryOrder.form.importType.T": "Trading encomenda",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -294,6 +301,13 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.list.orders": "See the orders",
   "inquiryOrder.orders.waiting":
     "waiting for the parent order's Preparation and the delivery date",
+  "inquiryOrder.form.importType": "Import type",
+  "inquiryOrder.form.importTypeHint":
+    "Sent to Sankhya on the parent and child orders; the sample order goes as Sample.",
+  "inquiryOrder.form.importType.N": "Normal",
+  "inquiryOrder.form.importType.E": "Customer order",
+  "inquiryOrder.form.importType.C": "On account and order",
+  "inquiryOrder.form.importType.T": "Trading order",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -434,4 +448,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.list.draft": "打开订单草稿",
   "inquiryOrder.list.orders": "查看订单",
   "inquiryOrder.orders.waiting": "等待父订单的准备完成及该批日期",
+  "inquiryOrder.form.importType": "进口类型",
+  "inquiryOrder.form.importTypeHint":
+    "随父订单和子订单发送到 Sankhya；样品订单按“样品”发送。",
+  "inquiryOrder.form.importType.N": "普通",
+  "inquiryOrder.form.importType.E": "客户订货",
+  "inquiryOrder.form.importType.C": "代理进口",
+  "inquiryOrder.form.importType.T": "贸易订货",
 };
