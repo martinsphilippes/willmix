@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { QUOTE_SLA_MAX_DAYS, QUOTE_SLA_MIN_DAYS } from "@/lib/sla";
 import {
@@ -18,7 +19,6 @@ import { PricingSettings } from "@/components/pricing-settings";
 import { listByIds } from "@/lib/db/lookup";
 import { SERVER_TABLE_FROM } from "@/lib/server-table";
 import { FiscalTableCard, TaxRateFields } from "@/components/fiscal-settings";
-import { SettingsTabs } from "./_tabs";
 import { fiscalStatus } from "@/lib/services/fiscal";
 import { formatContainerTypes } from "@/lib/services/containers";
 import { aiStatus } from "@/lib/integrations/ai";
@@ -37,6 +37,7 @@ import {
 } from "@/components/ui";
 import { CurrencySelect } from "@/components/currency-select";
 import { FoldSection } from "@/components/fold-section";
+import { TabBar, TabInvalidOpener } from "@/components/tab-panels";
 import { SubmitButton } from "@/components/submit-button";
 import { saveSettingsAction } from "../actions";
 import { ensureDemoAccountsAction } from "../actions/demo";
@@ -86,7 +87,58 @@ function Checkbox({
   );
 }
 
-/** Decisões em aberto parametrizadas (docs/OPEN_DECISIONS.md). Só admin. */
+/**
+ * Grupo de campos do mesmo assunto dentro de uma aba: um quadro com o
+ * subtítulo curto. O quadro é o @container das grades de campos curtos.
+ */
+function Group({
+  title,
+  hint,
+  children,
+}: {
+  title: ReactNode;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card title={title} className="@container">
+      <div className="space-y-3">
+        {hint ? (
+          <p className="-mt-1 text-xs leading-relaxed text-zinc-500">{hint}</p>
+        ) : null}
+        {children}
+      </div>
+    </Card>
+  );
+}
+
+/** Prazos em dias dos passos do pedido de compra (todos de 1 a 365). */
+type PurchaseDaysField =
+  | "purchaseRegistrationSlaDays"
+  | "purchaseArtSlaDays"
+  | "purchaseArtReviewSlaDays"
+  | "purchaseDieCutSlaDays"
+  | "purchaseCertSlaDays"
+  | "purchaseArtFinalSlaDays"
+  | "purchaseSignatureSlaDays"
+  | "purchaseDownPaymentSlaDays"
+  | "purchaseInspectionMediaSlaDays"
+  | "purchaseInspectionReviewSlaDays"
+  | "purchaseInspectionMaxAttempts";
+
+/** Id do formulário único das Configurações (todas as abas). */
+const FORM_ID = "settings-form";
+
+/**
+ * Decisões em aberto parametrizadas (docs/OPEN_DECISIONS.md). Só admin.
+ *
+ * Em abas por assunto (dono, 02/12/2026; docs/SETTINGS.md): o mesmo
+ * `TabBar` da ficha do produto. O formulário continua um só e todos os
+ * campos ficam na página (a aba escondida também é enviada), então a
+ * gravação (`saveSettingsAction`) não mudou. O que tem formulário próprio
+ * (tabela fiscal, teste da IA, contas de demonstração) fica num painel da
+ * mesma aba, fora do formulário.
+ */
 export default async function SettingsPage({
   searchParams,
 }: PageProps<"/app/settings">) {
@@ -216,10 +268,31 @@ export default async function SettingsPage({
         })
       : [];
 
-  /* Seções do formulário em duas colunas (iPad/desktop): cada coluna é um @container e os campos curtos formam grades densas. */
-  const section = "space-y-3 border-t border-zinc-100 pt-3";
-  const h3 = "text-sm font-semibold text-zinc-900";
-  const hintP = "text-xs leading-relaxed text-zinc-500";
+  /* Grades de campos curtos, pela largura do quadro (@container do Group). */
+  const grid = "grid gap-3 @sm:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
+  // Sem dica embaixo: os campos se alinham pela base (rótulos de alturas diferentes).
+  const gridEnd = `${grid} items-end`;
+  const checks = "grid gap-2 @2xl:grid-cols-2";
+  const yesNo = (
+    <>
+      <option value="true">{t("common.yes")}</option>
+      <option value="false">{t("common.no")}</option>
+    </>
+  );
+  /** Prazo em dias (1 a 365) dos passos do pedido de compra. */
+  const days = (name: PurchaseDaysField, label: string) => (
+    <Field label={label}>
+      <Input
+        name={name}
+        type="number"
+        min={1}
+        max={365}
+        step="1"
+        required
+        defaultValue={s[name]}
+      />
+    </Field>
+  );
 
   return (
     <>
@@ -228,845 +301,808 @@ export default async function SettingsPage({
         t={t}
         title={t("settings.title")}
         actions={
-          // Só admin chega aqui: apagar as vendas de teste e recomeçar.
-          <>
-            {/* Formas de pagamento do cliente (docs/CUSTOMER_PAYMENT.md). */}
-            {user.role === "admin" ? (
-              <LinkButton
-                href="/app/settings/payment-plans"
-                variant="secondary"
-                data-settings-payment-plans
-              >
-                {t("paymentPlans.title")}
-              </LinkButton>
-            ) : null}
-            {/* Go-live gradual (docs/GO_LIVE.md): as áreas liberadas nesta
-                fase. As ferramentas de implantação (resumos, histórico em
-                espera, limpeza, cópia do Supabase) foram para o quadro
-                recolhido no pé da tela; o Sankhya abre pelas abas. */}
-            {user.role === "admin" ? (
-              <LinkButton
-                href="/app/settings/phase"
-                variant="secondary"
-                data-settings-phase
-              >
-                {t("rollout.link")}
-              </LinkButton>
-            ) : null}
-          </>
+          /* Go-live gradual (docs/GO_LIVE.md): as áreas liberadas nesta
+             fase; também na aba Acesso e manutenção. Formas de pagamento
+             virou item de Cadastros e o Sankhya, item próprio do menu
+             (dono, 02/12/2026; docs/SETTINGS.md). */
+          user.role === "admin" ? (
+            <LinkButton
+              href="/app/settings/phase"
+              variant="secondary"
+              data-settings-phase
+            >
+              {t("rollout.link")}
+            </LinkButton>
+          ) : null
         }
       />
-      <SettingsTabs t={t} active="general" admin={user.role === "admin"} />
+      {/* Avisos acima das abas: valem para o formulário inteiro. */}
       {ok ? <Alert tone="success">{t("settings.saved")}</Alert> : null}
       {error ? <Alert tone="danger">{errorText}</Alert> : null}
-      <Card className="mt-3">
-        <form action={saveSettingsAction} className="space-y-4">
-          <div className="grid items-start gap-x-6 gap-y-3 lg:grid-cols-2">
-            {/* Coluna 1: fluxo e prazos, SLA, inspeção, containers, conformidade, pagamentos. */}
-            <div className="@container min-w-0 space-y-3">
-              <div className="space-y-3">
-                <h3 className={h3}>{t("settings.section.general")}</h3>
-                <div className="grid items-end gap-3 @sm:grid-cols-2 @xl:grid-cols-4">
-                  <Field label={t("settings.label.customerCanCreateRequest")}>
-                    <Select
-                      name="customerCanCreateRequest"
-                      defaultValue={String(s.customerCanCreateRequest)}
-                    >
-                      <option value="true">{t("common.yes")}</option>
-                      <option value="false">{t("common.no")}</option>
-                    </Select>
-                  </Field>
-                  <Field
-                    label={t("settings.label.autoReplenishmentByStock")}
-                    hint={t("settings.hint.autoReplenishmentByStock")}
-                  >
-                    <Select
-                      defaultValue="false"
-                      disabled
-                      data-auto-replenishment
-                    >
-                      <option value="false">{t("common.no")}</option>
-                    </Select>
-                  </Field>
-                  <Field label={t("settings.label.agencyValidationEnabled")}>
-                    <Select
-                      name="agencyValidationEnabled"
-                      defaultValue={String(s.agencyValidationEnabled)}
-                    >
-                      <option value="true">{t("common.yes")}</option>
-                      <option value="false">{t("common.no")}</option>
-                    </Select>
-                  </Field>
-                  <Field label={t("settings.label.salesTop")}>
-                    <Input
-                      name="salesTop"
-                      inputMode="numeric"
-                      defaultValue={s.salesTop ?? ""}
-                    />
-                  </Field>
-                  <Field
-                    label={t("settings.label.deliveryFreightDefaultBrl")}
-                    hint={t("settings.hint.deliveryFreightDefaultBrl")}
-                  >
-                    <Input
-                      name="deliveryFreightDefaultBrl"
-                      inputMode="decimal"
-                      defaultValue={s.deliveryFreightDefaultBrl ?? ""}
-                      data-settings-delivery-freight
-                    />
-                  </Field>
-                  <Field label={t("settings.label.carrierItapoaName")}>
-                    <Input
-                      name="carrierItapoaName"
-                      maxLength={120}
-                      defaultValue={s.carrierItapoaName}
-                    />
-                  </Field>
-                  <Field label={t("settings.label.carrierDefaultName")}>
-                    <Input
-                      name="carrierDefaultName"
-                      maxLength={120}
-                      defaultValue={s.carrierDefaultName}
-                    />
-                  </Field>
-                  <Field label={t("settings.label.productionStartDays")}>
-                    <Input
-                      name="productionStartDays"
-                      type="number"
-                      step="1"
-                      min="0"
-                      max="365"
-                      defaultValue={s.productionStartDays}
-                    />
-                  </Field>
-                  {/* LPCO (mapa E5): NCMs que exigem a licença da importação. */}
-                  <Field
-                    label={t("settings.label.lpcoNcmPrefixes")}
-                    hint={t("settings.hint.lpcoNcmPrefixes")}
-                  >
-                    <Input
-                      name="lpcoNcmPrefixes"
-                      defaultValue={s.lpcoNcmPrefixes}
-                      placeholder="3304, 9503.00"
-                      data-settings-lpco
-                    />
-                  </Field>
-                  <Field label={t("settings.label.invoiceDays")}>
-                    <Input
-                      name="invoiceDays"
-                      type="number"
-                      step="1"
-                      min="0"
-                      max="365"
-                      defaultValue={s.invoiceDays}
-                    />
-                  </Field>
-                  <Field label={t("settings.label.deliveryConfirmationMode")}>
-                    <Select
-                      name="deliveryConfirmationMode"
-                      defaultValue={s.deliveryConfirmationMode}
-                    >
-                      <option value="BOTH">{t("settings.option.BOTH")}</option>
-                      <option value="CUSTOMER">
-                        {t("settings.option.CUSTOMER")}
-                      </option>
-                      <option value="WELLMIX">
-                        {t("settings.option.WELLMIX")}
-                      </option>
-                    </Select>
-                  </Field>
-                  <Field label={t("settings.label.weightTolerancePercent")}>
-                    <Input
-                      name="weightTolerancePercent"
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      defaultValue={s.weightTolerancePercent}
-                    />
-                  </Field>
-                  <Field label={t("settings.label.reminderDaysBeforeDue")}>
-                    <Input
-                      name="reminderDaysBeforeDue"
-                      type="number"
-                      min="0"
-                      defaultValue={s.reminderDaysBeforeDue}
-                    />
-                  </Field>
-                  {/* Lembrete dos pedidos que vieram do Sankhya (dono,
-                      02/12/2026): desligado por padrão. */}
-                  <Field
-                    label={t("reminders.settings.sankhya")}
-                    hint={t("reminders.settings.sankhyaHint")}
-                  >
-                    <Select
-                      name="sankhyaOrderReminders"
-                      defaultValue={String(s.sankhyaOrderReminders)}
-                      data-setting-sankhya-reminders
-                    >
-                      <option value="true">{t("common.yes")}</option>
-                      <option value="false">{t("common.no")}</option>
-                    </Select>
-                  </Field>
-                  {/* Lembretes da confirmação do cliente (dono, 22/11/2026). */}
-                  <Field
-                    label={t("confirmReminder.settings.label")}
-                    hint={t("confirmReminder.settings.hint")}
-                  >
-                    <Input
-                      name="customerConfirmReminderMax"
-                      type="number"
-                      min={0}
-                      max={10}
-                      step={1}
-                      required
-                      defaultValue={s.customerConfirmReminderMax}
-                      data-setting-confirm-reminders
-                    />
-                  </Field>
-                  {/* O seletor "Integração Sankhya" (MOCK/MANUAL) saiu da tela
-                      (02/12/2026): nada o lia; quem liga a integração é a
-                      "Execução no Sankhya", na aba Processos. */}
-                </div>
-                {/* Prazo por marco (fase 5e, docs/MILESTONES.md): no lugar do
-                    JSON do prazo por etapa. Vazio volta ao padrão. */}
-                <div data-milestone-due-days>
-                  <p className="text-sm font-medium text-zinc-800">
-                    {t("settings.milestoneDue.title")}
-                  </p>
-                  <p className={hintP}>{t("settings.milestoneDue.hint")}</p>
-                  <input
-                    type="hidden"
-                    name="milestoneDueDays.__form"
-                    value="1"
-                  />
-                  <div className="mt-2 grid gap-3 @sm:grid-cols-2 @xl:grid-cols-4">
-                    {MILESTONE_KEYS.map((k) => (
-                      <Field key={k} label={milestoneTitle(t, k)}>
-                        <Input
-                          name={`milestoneDueDays.${k}`}
-                          type="number"
-                          min="0"
-                          max="365"
-                          step="1"
-                          placeholder={String(milestoneDueDaysOf(s)[k] ?? "")}
-                          defaultValue={
-                            (
-                              s.milestoneDueDays as Record<
-                                string,
-                                number
-                              > | null
-                            )?.[k] ?? ""
-                          }
-                        />
-                      </Field>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* SLA de resposta da encomenda: prazo de toda nova solicitação. */}
-              <div className={section}>
-                <h3 className={h3}>{t("sla.settings.title")}</h3>
-                <p className={hintP}>{t("sla.settings.hint")}</p>
-                <div className="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-4">
-                  <Field label={t("sla.settings.days")}>
-                    <Input
-                      name="quoteSlaBusinessDays"
-                      type="number"
-                      min={QUOTE_SLA_MIN_DAYS}
-                      max={QUOTE_SLA_MAX_DAYS}
-                      step="1"
-                      required
-                      defaultValue={s.quoteSlaBusinessDays}
-                    />
-                  </Field>
-                  <Field
-                    label={t("supplierRequests.sla.settingLabel")}
-                    hint={t("supplierRequests.sla.settingHint")}
-                  >
-                    <Input
-                      name="supplierRequestSlaMinutes"
-                      type="number"
-                      min={SUPPLIER_REQUEST_SLA_MIN}
-                      max={SUPPLIER_REQUEST_SLA_MAX}
-                      step="1"
-                      required
-                      defaultValue={s.supplierRequestSlaMinutes}
-                      data-setting-supplier-request-sla
-                    />
-                  </Field>
-                  <Field
-                    label={t("quote.settings.hours")}
-                    hint={t("quote.settings.hoursHint")}
-                  >
-                    <Input
-                      name="purchaseQuoteHours"
-                      type="number"
-                      min={0.01}
-                      max={240}
-                      step="any"
-                      required
-                      defaultValue={s.purchaseQuoteHours}
-                      data-setting-purchase-quote-hours
-                    />
-                  </Field>
-                  {/* Encomenda vira cotação sozinha (dono, 22/11/2026). */}
-                  <Field
-                    label={t("autoQuote.settings.label")}
-                    hint={t("autoQuote.settings.hint")}
-                  >
-                    <Select
-                      name="autoQuoteOrders"
-                      defaultValue={String(s.autoQuoteOrders)}
-                      data-setting-auto-quote
-                    >
-                      <option value="true">{t("common.yes")}</option>
-                      <option value="false">{t("common.no")}</option>
-                    </Select>
-                  </Field>
-                  {/* Conta corrente no menu do fornecedor (dono,
-                      27/11/2026): oculta por padrão. */}
-                  <Field
-                    label={t("inquiries.settings.account")}
-                    hint={t("inquiries.settings.accountHint")}
-                  >
-                    <Select
-                      name="partnerAccountInMenu"
-                      defaultValue={String(s.partnerAccountInMenu)}
-                      data-setting-partner-account
-                    >
-                      <option value="true">{t("common.yes")}</option>
-                      <option value="false">{t("common.no")}</option>
-                    </Select>
-                  </Field>
-                  {/* Carteira: prazo único de atendimento ao cliente
-                      (docs/TRADE_COMERCIAL.md). */}
-                  <Field
-                    label={t("portfolio.settings.sla")}
-                    hint={t("portfolio.settings.slaHint")}
-                  >
-                    <Input
-                      name="attendanceSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step={1}
-                      required
-                      defaultValue={s.attendanceSlaDays}
-                      data-setting-attendance-sla
-                    />
-                  </Field>
-                  <Field
-                    label={t("bookingInvites.settings.sla")}
-                    hint={t("bookingInvites.settings.slaHint")}
-                  >
-                    <Input
-                      name="bookingInviteSlaDays"
-                      type="number"
-                      min={1}
-                      max={30}
-                      step="1"
-                      required
-                      defaultValue={s.bookingInviteSlaDays}
-                      data-setting-booking-invite-sla
-                    />
-                  </Field>
-                  <Field
-                    label={t("bookWork.settings.workOnLot")}
-                    hint={t("bookWork.settings.workOnLotHint")}
-                  >
-                    <Select
-                      name="bookingWorkOnLot"
-                      defaultValue={String(s.bookingWorkOnLot)}
-                      data-setting-booking-work-on-lot
-                    >
-                      <option value="true">{t("common.yes")}</option>
-                      <option value="false">{t("common.no")}</option>
-                    </Select>
-                  </Field>
-                  <Field
-                    label={t("bookWork.settings.sla")}
-                    hint={t("bookWork.settings.slaHint")}
-                  >
-                    <Input
-                      name="bookingLockSlaHours"
-                      type="number"
-                      min={0.25}
-                      max={240}
-                      step="0.25"
-                      required
-                      defaultValue={s.bookingLockSlaHours}
-                      data-setting-booking-lock-sla
-                    />
-                  </Field>
-                  <Field
-                    label={t("sampling.settings.sla")}
-                    hint={t("sampling.settings.slaHint")}
-                  >
-                    <Input
-                      name="samplingSlaDays"
-                      type="number"
-                      min={1}
-                      max={30}
-                      step="1"
-                      required
-                      defaultValue={s.samplingSlaDays}
-                      data-setting-sampling-sla
-                    />
-                  </Field>
-                  <Field label={t("purchaseOrder.settings.artDays")}>
-                    <Input
-                      name="purchaseArtSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseArtSlaDays}
-                    />
-                  </Field>
-                  <Field label={t("purchaseOrder.settings.reviewDays")}>
-                    <Input
-                      name="purchaseArtReviewSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseArtReviewSlaDays}
-                    />
-                  </Field>
-                  <Field label={t("purchaseSequence.settings.dieCutDays")}>
-                    <Input
-                      name="purchaseDieCutSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseDieCutSlaDays}
-                    />
-                  </Field>
-                  <Field
-                    label={t("purchaseSequence.settings.registrationDays")}
-                  >
-                    <Input
-                      name="purchaseRegistrationSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseRegistrationSlaDays}
-                    />
-                  </Field>
-                  <Field label={t("purchaseSequence.settings.certDays")}>
-                    <Input
-                      name="purchaseCertSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseCertSlaDays}
-                    />
-                  </Field>
-                  <Field label={t("purchaseSequence.settings.finalDays")}>
-                    <Input
-                      name="purchaseArtFinalSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseArtFinalSlaDays}
-                    />
-                  </Field>
-                  <Field label={t("purchaseSequence.settings.signatureDays")}>
-                    <Input
-                      name="purchaseSignatureSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseSignatureSlaDays}
-                    />
-                  </Field>
-                  <Field label={t("purchaseSequence.settings.downPaymentDays")}>
-                    <Input
-                      name="purchaseDownPaymentSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseDownPaymentSlaDays}
-                    />
-                  </Field>
-                  <Field
-                    label={t("purchaseSequence.settings.inspectionMediaDays")}
-                  >
-                    <Input
-                      name="purchaseInspectionMediaSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseInspectionMediaSlaDays}
-                    />
-                  </Field>
-                  <Field
-                    label={t("purchaseSequence.settings.inspectionReviewDays")}
-                  >
-                    <Input
-                      name="purchaseInspectionReviewSlaDays"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseInspectionReviewSlaDays}
-                    />
-                  </Field>
-                  <Field
-                    label={t("purchaseSequence.settings.inspectionMaxAttempts")}
-                  >
-                    <Input
-                      name="purchaseInspectionMaxAttempts"
-                      type="number"
-                      min={1}
-                      max={365}
-                      step="1"
-                      required
-                      defaultValue={s.purchaseInspectionMaxAttempts}
-                    />
-                  </Field>
-                </div>
-              </div>
-
-              <div className={section}>
-                <h3 className={h3}>{t("settings.section.inspection")}</h3>
-                <div className="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-3">
-                  <Field
-                    label={t("settings.label.dimensionTolerancePercent")}
-                    hint={t("settings.hint.dimensionTolerancePercent")}
-                  >
-                    <Input
-                      name="dimensionTolerancePercent"
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      defaultValue={s.dimensionTolerancePercent}
-                    />
-                  </Field>
-                  <Field
-                    label={t("settings.label.cbmTolerancePercent")}
-                    hint={t("settings.hint.cbmTolerancePercent")}
-                  >
-                    <Input
-                      name="cbmTolerancePercent"
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      defaultValue={s.cbmTolerancePercent}
-                    />
-                  </Field>
-                  <Field
-                    label={t("settings.label.quantityTolerancePercent")}
-                    hint={t("settings.hint.quantityTolerancePercent")}
-                  >
-                    <Input
-                      name="quantityTolerancePercent"
-                      type="number"
-                      step="0.1"
-                      min="0"
-                      defaultValue={s.quantityTolerancePercent}
-                    />
-                  </Field>
-                </div>
-                <div className="grid gap-2 @xl:grid-cols-2">
-                  <Checkbox
-                    name="inspectionExtendedChecks"
-                    label={t("settings.label.inspectionExtendedChecks")}
-                    checked={s.inspectionExtendedChecks}
-                    hint={t("settings.hint.inspectionExtendedChecks")}
-                  />
-                </div>
-              </div>
-
-              <div className={section}>
-                <h3 className={h3}>{t("settings.section.containers")}</h3>
-                <div className="grid items-start gap-3 @sm:grid-cols-2">
-                  <Field
-                    label={t("settings.label.containerMaxOccupancyPercent")}
-                    hint={t("settings.hint.containerMaxOccupancyPercent")}
-                  >
-                    <Input
-                      name="containerMaxOccupancyPercent"
-                      type="number"
-                      step="1"
-                      min="1"
-                      max="100"
-                      defaultValue={s.containerMaxOccupancyPercent}
-                    />
-                  </Field>
-                  <Checkbox
-                    name="containerAllowMultiCustomer"
-                    label={t("settings.label.containerAllowMultiCustomer")}
-                    checked={s.containerAllowMultiCustomer}
-                    hint={t("settings.hint.containerAllowMultiCustomer")}
-                  />
-                </div>
-                <Field
-                  label={t("settings.containerTypes.label")}
-                  hint={t("settings.hint.containerTypes")}
+      <TabBar
+        ariaLabel={t("settingsTabs.label")}
+        storageKey="settings"
+        tabs={[
+          { id: "book", label: t("settingsTabs.tab.book") },
+          { id: "vendas", label: t("settingsTabs.tab.sales") },
+          { id: "pedido", label: t("settingsTabs.tab.order") },
+          { id: "entrega", label: t("settingsTabs.tab.delivery") },
+          { id: "precos", label: t("settingsTabs.tab.pricing") },
+          { id: "ia", label: t("settingsTabs.tab.ai") },
+          { id: "acesso", label: t("settingsTabs.tab.access") },
+        ]}
+      />
+      {/* Campo inválido numa aba escondida: abre a aba para o aviso aparecer. */}
+      <TabInvalidOpener formId={FORM_ID} />
+      <form
+        id={FORM_ID}
+        action={saveSettingsAction}
+        className="mt-4"
+        data-settings-form
+      >
+        {/* ---- Book e consulta ---- */}
+        <div data-tab-panel="book" className="space-y-4">
+          <Group title={t("settingsTabs.group.book")}>
+            <div className={grid}>
+              <Field
+                label={t("bookingInvites.settings.sla")}
+                hint={t("bookingInvites.settings.slaHint")}
+              >
+                <Input
+                  name="bookingInviteSlaDays"
+                  type="number"
+                  min={1}
+                  max={30}
+                  step="1"
+                  required
+                  defaultValue={s.bookingInviteSlaDays}
+                  data-setting-booking-invite-sla
+                />
+              </Field>
+              <Field
+                label={t("bookWork.settings.workOnLot")}
+                hint={t("bookWork.settings.workOnLotHint")}
+              >
+                <Select
+                  name="bookingWorkOnLot"
+                  defaultValue={String(s.bookingWorkOnLot)}
+                  data-setting-booking-work-on-lot
                 >
+                  {yesNo}
+                </Select>
+              </Field>
+              <Field
+                label={t("bookWork.settings.sla")}
+                hint={t("bookWork.settings.slaHint")}
+              >
+                <Input
+                  name="bookingLockSlaHours"
+                  type="number"
+                  min={0.25}
+                  max={240}
+                  step="0.25"
+                  required
+                  defaultValue={s.bookingLockSlaHours}
+                  data-setting-booking-lock-sla
+                />
+              </Field>
+            </div>
+          </Group>
+          <Group title={t("settingsTabs.group.inquiry")}>
+            <div className={grid}>
+              <Field
+                label={t("supplierRequests.sla.settingLabel")}
+                hint={t("supplierRequests.sla.settingHint")}
+              >
+                <Input
+                  name="supplierRequestSlaMinutes"
+                  type="number"
+                  min={SUPPLIER_REQUEST_SLA_MIN}
+                  max={SUPPLIER_REQUEST_SLA_MAX}
+                  step="1"
+                  required
+                  defaultValue={s.supplierRequestSlaMinutes}
+                  data-setting-supplier-request-sla
+                />
+              </Field>
+              <Field
+                label={t("sampling.settings.sla")}
+                hint={t("sampling.settings.slaHint")}
+              >
+                <Input
+                  name="samplingSlaDays"
+                  type="number"
+                  min={1}
+                  max={30}
+                  step="1"
+                  required
+                  defaultValue={s.samplingSlaDays}
+                  data-setting-sampling-sla
+                />
+              </Field>
+              {days(
+                "purchaseRegistrationSlaDays",
+                t("purchaseSequence.settings.registrationDays"),
+              )}
+            </div>
+          </Group>
+        </div>
+
+        {/* ---- Encomendas e vendas ---- */}
+        <div data-tab-panel="vendas" hidden className="space-y-4">
+          <Group title={t("settingsTabs.group.demands")}>
+            <div className={grid}>
+              <Field label={t("settings.label.customerCanCreateRequest")}>
+                <Select
+                  name="customerCanCreateRequest"
+                  defaultValue={String(s.customerCanCreateRequest)}
+                >
+                  {yesNo}
+                </Select>
+              </Field>
+              {/* SLA de resposta da encomenda: prazo de toda nova solicitação. */}
+              <Field
+                label={t("sla.settings.title")}
+                hint={
+                  <>
+                    <span className="font-medium">
+                      {t("sla.settings.days")}
+                    </span>
+                    {" · "}
+                    {t("sla.settings.hint")}
+                  </>
+                }
+              >
+                <Input
+                  name="quoteSlaBusinessDays"
+                  type="number"
+                  min={QUOTE_SLA_MIN_DAYS}
+                  max={QUOTE_SLA_MAX_DAYS}
+                  step="1"
+                  required
+                  defaultValue={s.quoteSlaBusinessDays}
+                />
+              </Field>
+              {/* Lembretes da confirmação do cliente (dono, 22/11/2026). */}
+              <Field
+                label={t("confirmReminder.settings.label")}
+                hint={t("confirmReminder.settings.hint")}
+              >
+                <Input
+                  name="customerConfirmReminderMax"
+                  type="number"
+                  min={0}
+                  max={10}
+                  step={1}
+                  required
+                  defaultValue={s.customerConfirmReminderMax}
+                  data-setting-confirm-reminders
+                />
+              </Field>
+            </div>
+            <div className={checks}>
+              <Checkbox
+                name="lookupPaused"
+                label={t("settings.label.lookupPaused")}
+                checked={s.lookupPaused}
+                hint={t("operations.settings.hint.lookupPaused")}
+              />
+            </div>
+          </Group>
+          <Group title={t("settingsTabs.group.purchaseQuote")}>
+            <div className={grid}>
+              <Field
+                label={t("quote.settings.hours")}
+                hint={t("quote.settings.hoursHint")}
+              >
+                <Input
+                  name="purchaseQuoteHours"
+                  type="number"
+                  min={0.01}
+                  max={240}
+                  step="any"
+                  required
+                  defaultValue={s.purchaseQuoteHours}
+                  data-setting-purchase-quote-hours
+                />
+              </Field>
+              {/* Encomenda vira cotação sozinha (dono, 22/11/2026). */}
+              <Field
+                label={t("autoQuote.settings.label")}
+                hint={t("autoQuote.settings.hint")}
+              >
+                <Select
+                  name="autoQuoteOrders"
+                  defaultValue={String(s.autoQuoteOrders)}
+                  data-setting-auto-quote
+                >
+                  {yesNo}
+                </Select>
+              </Field>
+            </div>
+          </Group>
+          <Group title={t("settingsTabs.group.sale")}>
+            <div className={grid}>
+              <Field
+                label={t("settings.label.deliveryFreightDefaultBrl")}
+                hint={t("settings.hint.deliveryFreightDefaultBrl")}
+              >
+                <Input
+                  name="deliveryFreightDefaultBrl"
+                  inputMode="decimal"
+                  defaultValue={s.deliveryFreightDefaultBrl ?? ""}
+                  data-settings-delivery-freight
+                />
+              </Field>
+              <Field label={t("settings.label.salesTop")}>
+                <Input
+                  name="salesTop"
+                  inputMode="numeric"
+                  defaultValue={s.salesTop ?? ""}
+                />
+              </Field>
+              {/* Carteira: prazo único de atendimento ao cliente
+                  (docs/TRADE_COMERCIAL.md). */}
+              <Field
+                label={t("portfolio.settings.sla")}
+                hint={t("portfolio.settings.slaHint")}
+              >
+                <Input
+                  name="attendanceSlaDays"
+                  type="number"
+                  min={1}
+                  max={365}
+                  step={1}
+                  required
+                  defaultValue={s.attendanceSlaDays}
+                  data-setting-attendance-sla
+                />
+              </Field>
+            </div>
+            <div className={checks}>
+              <Checkbox
+                name="afterSalesEnabled"
+                label={t("settings.label.afterSalesEnabled")}
+                checked={s.afterSalesEnabled}
+                hint={t("settings.hint.afterSalesEnabled")}
+              />
+            </div>
+          </Group>
+        </div>
+
+        {/* ---- Pedido e produção ---- */}
+        <div data-tab-panel="pedido" hidden className="space-y-4">
+          <Group title={t("settingsTabs.group.art")}>
+            <div className={gridEnd}>
+              <Field label={t("settings.label.agencyValidationEnabled")}>
+                <Select
+                  name="agencyValidationEnabled"
+                  defaultValue={String(s.agencyValidationEnabled)}
+                >
+                  {yesNo}
+                </Select>
+              </Field>
+              {days("purchaseArtSlaDays", t("purchaseOrder.settings.artDays"))}
+              {days(
+                "purchaseArtReviewSlaDays",
+                t("purchaseOrder.settings.reviewDays"),
+              )}
+              {days(
+                "purchaseDieCutSlaDays",
+                t("purchaseSequence.settings.dieCutDays"),
+              )}
+              {days(
+                "purchaseCertSlaDays",
+                t("purchaseSequence.settings.certDays"),
+              )}
+              {days(
+                "purchaseArtFinalSlaDays",
+                t("purchaseSequence.settings.finalDays"),
+              )}
+            </div>
+          </Group>
+          <Group title={t("settingsTabs.group.contract")}>
+            <div className={gridEnd}>
+              {days(
+                "purchaseSignatureSlaDays",
+                t("purchaseSequence.settings.signatureDays"),
+              )}
+              {days(
+                "purchaseDownPaymentSlaDays",
+                t("purchaseSequence.settings.downPaymentDays"),
+              )}
+            </div>
+          </Group>
+          <Group title={t("settingsTabs.group.production")}>
+            <div className={gridEnd}>
+              <Field label={t("settings.label.productionStartDays")}>
+                <Input
+                  name="productionStartDays"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="365"
+                  defaultValue={s.productionStartDays}
+                />
+              </Field>
+              <Field label={t("settings.label.reminderDaysBeforeDue")}>
+                <Input
+                  name="reminderDaysBeforeDue"
+                  type="number"
+                  min="0"
+                  defaultValue={s.reminderDaysBeforeDue}
+                />
+              </Field>
+              {/* Lembrete dos pedidos que vieram do Sankhya (dono,
+                  02/12/2026): desligado por padrão. */}
+              <Field
+                label={t("reminders.settings.sankhya")}
+                hint={t("reminders.settings.sankhyaHint")}
+              >
+                <Select
+                  name="sankhyaOrderReminders"
+                  defaultValue={String(s.sankhyaOrderReminders)}
+                  data-setting-sankhya-reminders
+                >
+                  <option value="true">{t("common.yes")}</option>
+                  <option value="false">{t("common.no")}</option>
+                </Select>
+              </Field>
+            </div>
+          </Group>
+          {/* Prazo por marco (fase 5e, docs/MILESTONES.md): no lugar do JSON
+              do prazo por etapa. Vazio volta ao padrão. */}
+          <Group
+            title={t("settings.milestoneDue.title")}
+            hint={t("settings.milestoneDue.hint")}
+          >
+            <div data-milestone-due-days>
+              <input type="hidden" name="milestoneDueDays.__form" value="1" />
+              <div className={gridEnd}>
+                {MILESTONE_KEYS.map((k) => (
+                  <Field key={k} label={milestoneTitle(t, k)}>
+                    <Input
+                      name={`milestoneDueDays.${k}`}
+                      type="number"
+                      min="0"
+                      max="365"
+                      step="1"
+                      placeholder={String(milestoneDueDaysOf(s)[k] ?? "")}
+                      defaultValue={
+                        (s.milestoneDueDays as Record<string, number> | null)?.[
+                          k
+                        ] ?? ""
+                      }
+                    />
+                  </Field>
+                ))}
+              </div>
+            </div>
+          </Group>
+          <Group title={t("settingsTabs.group.inspection")}>
+            <div className={gridEnd}>
+              {days(
+                "purchaseInspectionMediaSlaDays",
+                t("purchaseSequence.settings.inspectionMediaDays"),
+              )}
+              {days(
+                "purchaseInspectionReviewSlaDays",
+                t("purchaseSequence.settings.inspectionReviewDays"),
+              )}
+              {days(
+                "purchaseInspectionMaxAttempts",
+                t("purchaseSequence.settings.inspectionMaxAttempts"),
+              )}
+            </div>
+            <div className={grid}>
+              <Field label={t("settings.label.weightTolerancePercent")}>
+                <Input
+                  name="weightTolerancePercent"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  defaultValue={s.weightTolerancePercent}
+                />
+              </Field>
+              <Field
+                label={t("settings.label.dimensionTolerancePercent")}
+                hint={t("settings.hint.dimensionTolerancePercent")}
+              >
+                <Input
+                  name="dimensionTolerancePercent"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  defaultValue={s.dimensionTolerancePercent}
+                />
+              </Field>
+              <Field
+                label={t("settings.label.cbmTolerancePercent")}
+                hint={t("settings.hint.cbmTolerancePercent")}
+              >
+                <Input
+                  name="cbmTolerancePercent"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  defaultValue={s.cbmTolerancePercent}
+                />
+              </Field>
+              <Field
+                label={t("settings.label.quantityTolerancePercent")}
+                hint={t("settings.hint.quantityTolerancePercent")}
+              >
+                <Input
+                  name="quantityTolerancePercent"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  defaultValue={s.quantityTolerancePercent}
+                />
+              </Field>
+            </div>
+            <div className={checks}>
+              <Checkbox
+                name="inspectionExtendedChecks"
+                label={t("settings.label.inspectionExtendedChecks")}
+                checked={s.inspectionExtendedChecks}
+                hint={t("settings.hint.inspectionExtendedChecks")}
+              />
+            </div>
+          </Group>
+          <Group title={t("settingsTabs.group.compliance")}>
+            <div className={grid}>
+              <Field
+                label={t("settings.label.certificationExpiryWarningDays")}
+                hint={t("settings.hint.certificationExpiryWarningDays")}
+              >
+                <Input
+                  name="certificationExpiryWarningDays"
+                  type="number"
+                  step="1"
+                  min="0"
+                  defaultValue={s.certificationExpiryWarningDays}
+                />
+              </Field>
+              <Field
+                label={t("purchaseSequence.settings.horizonDays")}
+                hint={t("purchaseSequence.settings.horizonHint")}
+              >
+                <Input
+                  name="certificationHorizonDays"
+                  type="number"
+                  step="1"
+                  min={1}
+                  max={730}
+                  required
+                  defaultValue={s.certificationHorizonDays}
+                />
+              </Field>
+              <Field
+                label={t("settings.label.importerName")}
+                hint={t("operations.settings.hint.importerName")}
+              >
+                <Input
+                  name="importerName"
+                  maxLength={120}
+                  defaultValue={s.importerName}
+                />
+              </Field>
+            </div>
+            <div className={checks}>
+              <Checkbox
+                name="complianceGateEnabled"
+                label={t("settings.label.complianceGateEnabled")}
+                checked={s.complianceGateEnabled}
+                hint={t("settings.hint.complianceGateEnabled")}
+              />
+              <Checkbox
+                name="radarGateEnabled"
+                label={t("settings.label.radarGateEnabled")}
+                checked={s.radarGateEnabled}
+                hint={t("operations.settings.hint.radarGateEnabled")}
+              />
+            </div>
+          </Group>
+          {/* Pagamento ao fornecedor: destino do pedido ao financeiro. */}
+          <Group
+            title={t("supplierPay.settings.title")}
+            hint={t("supplierPay.settings.hint")}
+          >
+            <div className={grid}>
+              <Field label={t("supplierPay.settings.email")}>
+                <Input
+                  name="financeEmail"
+                  type="email"
+                  maxLength={160}
+                  defaultValue={s.financeEmail}
+                />
+              </Field>
+              <Field
+                label={t("supplierPay.settings.whatsapp")}
+                hint={t("supplierPay.settings.whatsappHint")}
+              >
+                <Input
+                  name="financeWhatsapp"
+                  type="tel"
+                  maxLength={24}
+                  defaultValue={s.financeWhatsapp}
+                />
+              </Field>
+            </div>
+          </Group>
+        </div>
+
+        {/* ---- Entrega e containers ---- */}
+        <div data-tab-panel="entrega" hidden className="space-y-4">
+          <Group title={t("settingsTabs.group.carriers")}>
+            <div className="grid items-end gap-3 @2xl:grid-cols-2">
+              <Field label={t("settings.label.carrierItapoaName")}>
+                <Input
+                  name="carrierItapoaName"
+                  maxLength={120}
+                  defaultValue={s.carrierItapoaName}
+                />
+              </Field>
+              <Field label={t("settings.label.carrierDefaultName")}>
+                <Input
+                  name="carrierDefaultName"
+                  maxLength={120}
+                  defaultValue={s.carrierDefaultName}
+                />
+              </Field>
+            </div>
+          </Group>
+          <Group title={t("settingsTabs.group.clearance")}>
+            <div className={grid}>
+              {/* LPCO (mapa E5): NCMs que exigem a licença da importação. */}
+              <Field
+                label={t("settings.label.lpcoNcmPrefixes")}
+                hint={t("settings.hint.lpcoNcmPrefixes")}
+              >
+                <Input
+                  name="lpcoNcmPrefixes"
+                  defaultValue={s.lpcoNcmPrefixes}
+                  placeholder="3304, 9503.00"
+                  data-settings-lpco
+                />
+              </Field>
+              <Field label={t("settings.label.invoiceDays")}>
+                <Input
+                  name="invoiceDays"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="365"
+                  defaultValue={s.invoiceDays}
+                />
+              </Field>
+              <Field label={t("settings.label.deliveryConfirmationMode")}>
+                <Select
+                  name="deliveryConfirmationMode"
+                  defaultValue={s.deliveryConfirmationMode}
+                >
+                  <option value="BOTH">{t("settings.option.BOTH")}</option>
+                  <option value="CUSTOMER">
+                    {t("settings.option.CUSTOMER")}
+                  </option>
+                  <option value="WELLMIX">
+                    {t("settings.option.WELLMIX")}
+                  </option>
+                </Select>
+              </Field>
+            </div>
+          </Group>
+          <Group title={t("settings.section.containers")}>
+            <div className="grid items-start gap-3 @2xl:grid-cols-2">
+              <Field
+                label={t("settings.label.containerMaxOccupancyPercent")}
+                hint={t("settings.hint.containerMaxOccupancyPercent")}
+              >
+                <Input
+                  name="containerMaxOccupancyPercent"
+                  type="number"
+                  step="1"
+                  min="1"
+                  max="100"
+                  defaultValue={s.containerMaxOccupancyPercent}
+                />
+              </Field>
+              <Checkbox
+                name="containerAllowMultiCustomer"
+                label={t("settings.label.containerAllowMultiCustomer")}
+                checked={s.containerAllowMultiCustomer}
+                hint={t("settings.hint.containerAllowMultiCustomer")}
+              />
+            </div>
+            <Field
+              label={t("settings.containerTypes.label")}
+              hint={t("settings.hint.containerTypes")}
+            >
+              <Textarea
+                name="containerTypes"
+                rows={4}
+                className="font-mono text-xs"
+                defaultValue={formatContainerTypes(s.containerTypes)}
+              />
+            </Field>
+          </Group>
+        </div>
+
+        {/* ---- Preços e fiscal ---- */}
+        <div data-tab-panel="precos" hidden className="space-y-4">
+          {/* Preço ao cliente: margem (geral/linha/cliente), frete e câmbio. */}
+          <Group
+            title={t("pricing.settings.title")}
+            hint={t("pricing.settings.hint")}
+          >
+            <PricingSettings
+              t={t}
+              s={s}
+              lines={lines}
+              customers={customers}
+              fewCustomers={fewCustomers}
+              fx={fx}
+            />
+          </Group>
+          {/* Tributos: PIS, COFINS, ICMS, seguro e links da tabela fiscal. */}
+          <div id="tributos" className="scroll-mt-24">
+            <Group
+              title={t("fiscal.settings.title")}
+              hint={t("fiscal.settings.hint")}
+            >
+              <TaxRateFields t={t} s={s} />
+            </Group>
+          </div>
+        </div>
+
+        {/* ---- IA e marketing ---- */}
+        <div data-tab-panel="ia" hidden className="space-y-4">
+          <Group title={t("settingsTabs.group.ai")}>
+            <div className="grid gap-3 @2xl:grid-cols-2">
+              <Field
+                label={
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    {t("settings.label.aiMode")}
+                    <Badge tone={aiEffectiveTone}>
+                      {t("operations.settings.effective")}: {t(aiEffectiveKey)}
+                    </Badge>
+                  </span>
+                }
+                hint={t("operations.settings.hint.aiMode")}
+              >
+                <Select name="aiMode" defaultValue={s.aiMode}>
+                  <option value="AUTO">{t("settings.option.AUTO")}</option>
+                  <option value="MOCK">{t("settings.option.MOCK")}</option>
+                  <option value="MANUAL">{t("settings.option.MANUAL")}</option>
+                </Select>
+              </Field>
+              <Field
+                label={t("settings.label.aiModel")}
+                hint={t("operations.settings.hint.aiModel")}
+              >
+                <Input
+                  name="aiModel"
+                  maxLength={80}
+                  defaultValue={s.aiModel}
+                  className="font-mono text-xs"
+                />
+              </Field>
+            </div>
+          </Group>
+          {/* Referências por IA na escolha do grupo (OpenAI): prompts padrão e modelos. */}
+          <Group
+            title={
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {t("aiRefs.settings.section")}
+                <Badge tone={openaiKey ? "success" : "warning"}>
+                  {t(
+                    openaiKey
+                      ? "aiRefs.settings.key.on"
+                      : "aiRefs.settings.key.off",
+                  )}
+                </Badge>
+              </span>
+            }
+            hint={t("aiRefs.settings.hint")}
+          >
+            <div className="space-y-3" data-settings-ai-references>
+              {(
+                [
+                  ["aiPromptProduct", "aiRefs.kind.product"],
+                  ["aiPromptDetail", "aiRefs.kind.detail"],
+                  ["aiPromptSheet", "aiRefs.kind.sheet"],
+                ] as const
+              ).map(([name, label]) => (
+                <Field key={name} label={t(label)}>
                   <Textarea
-                    name="containerTypes"
-                    rows={4}
+                    name={name}
+                    rows={3}
+                    maxLength={2000}
+                    required
+                    defaultValue={s[name]}
+                  />
+                </Field>
+              ))}
+              <div className="grid gap-3 @2xl:grid-cols-2">
+                <Field label={t("aiRefs.settings.imageModel")}>
+                  <Input
+                    name="openaiImageModel"
+                    maxLength={80}
+                    defaultValue={s.openaiImageModel}
                     className="font-mono text-xs"
-                    defaultValue={formatContainerTypes(s.containerTypes)}
+                  />
+                </Field>
+                <Field label={t("aiRefs.settings.textModel")}>
+                  <Input
+                    name="openaiTextModel"
+                    maxLength={80}
+                    defaultValue={s.openaiTextModel}
+                    className="font-mono text-xs"
                   />
                 </Field>
               </div>
-
-              <div className={section}>
-                <h3 className={h3}>{t("settings.section.compliance")}</h3>
-                <div className="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-3">
-                  <Field
-                    label={t("settings.label.certificationExpiryWarningDays")}
-                    hint={t("settings.hint.certificationExpiryWarningDays")}
-                  >
-                    <Input
-                      name="certificationExpiryWarningDays"
-                      type="number"
-                      step="1"
-                      min="0"
-                      defaultValue={s.certificationExpiryWarningDays}
-                    />
-                  </Field>
-                  <Field
-                    label={t("purchaseSequence.settings.horizonDays")}
-                    hint={t("purchaseSequence.settings.horizonHint")}
-                  >
-                    <Input
-                      name="certificationHorizonDays"
-                      type="number"
-                      step="1"
-                      min={1}
-                      max={730}
-                      required
-                      defaultValue={s.certificationHorizonDays}
-                    />
-                  </Field>
-                </div>
-                <div className="grid gap-2 @xl:grid-cols-2">
-                  <Checkbox
-                    name="complianceGateEnabled"
-                    label={t("settings.label.complianceGateEnabled")}
-                    checked={s.complianceGateEnabled}
-                    hint={t("settings.hint.complianceGateEnabled")}
-                  />
-                  <Checkbox
-                    name="afterSalesEnabled"
-                    label={t("settings.label.afterSalesEnabled")}
-                    checked={s.afterSalesEnabled}
-                    hint={t("settings.hint.afterSalesEnabled")}
-                  />
-                </div>
-              </div>
-
-              {/* Pagamento ao fornecedor: destino do pedido ao financeiro. */}
-              <div className={section}>
-                <h3 className={h3}>{t("supplierPay.settings.title")}</h3>
-                <p className={hintP}>{t("supplierPay.settings.hint")}</p>
-                <div className="grid gap-3 @sm:grid-cols-2">
-                  <Field label={t("supplierPay.settings.email")}>
-                    <Input
-                      name="financeEmail"
-                      type="email"
-                      maxLength={160}
-                      defaultValue={s.financeEmail}
-                    />
-                  </Field>
-                  <Field
-                    label={t("supplierPay.settings.whatsapp")}
-                    hint={t("supplierPay.settings.whatsappHint")}
-                  >
-                    <Input
-                      name="financeWhatsapp"
-                      type="tel"
-                      maxLength={24}
-                      defaultValue={s.financeWhatsapp}
-                    />
-                  </Field>
-                </div>
-              </div>
             </div>
-
-            {/* Coluna 2: IA e importadora, preço ao cliente e tributos. */}
-            <div className="@container min-w-0 space-y-3">
-              {/* Visão de Produto: IA (modo e modelo), marketing studio / kit, gate de RADAR e importadora. */}
-              <div className={`${section} lg:border-t-0 lg:pt-0`}>
-                <h3 className={h3}>{t("operations.settings.section")}</h3>
-                <div className="grid gap-3 @sm:grid-cols-2">
-                  <Field
-                    label={
-                      <span className="inline-flex flex-wrap items-center gap-2">
-                        {t("settings.label.aiMode")}
-                        <Badge tone={aiEffectiveTone}>
-                          {t("operations.settings.effective")}:{" "}
-                          {t(aiEffectiveKey)}
-                        </Badge>
-                      </span>
-                    }
-                    hint={t("operations.settings.hint.aiMode")}
-                  >
-                    <Select name="aiMode" defaultValue={s.aiMode}>
-                      <option value="AUTO">{t("settings.option.AUTO")}</option>
-                      <option value="MOCK">{t("settings.option.MOCK")}</option>
-                      <option value="MANUAL">
-                        {t("settings.option.MANUAL")}
-                      </option>
-                    </Select>
-                  </Field>
-                  <Field
-                    label={t("settings.label.aiModel")}
-                    hint={t("operations.settings.hint.aiModel")}
-                  >
-                    <Input
-                      name="aiModel"
-                      maxLength={80}
-                      defaultValue={s.aiModel}
-                      className="font-mono text-xs"
-                    />
-                  </Field>
-                  <Field
-                    label={t("settings.label.marketingKitDefaultPrice")}
-                    hint={t(
-                      "operations.settings.hint.marketingKitDefaultPrice",
-                    )}
-                  >
-                    <Input
-                      name="marketingKitDefaultPrice"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      defaultValue={s.marketingKitDefaultPrice}
-                    />
-                  </Field>
-                  <Field
-                    label={t("settings.label.marketingKitCurrency")}
-                    hint={t("operations.settings.hint.marketingKitCurrency")}
-                  >
-                    <CurrencySelect
-                      name="marketingKitCurrency"
-                      value={s.marketingKitCurrency}
-                      t={t}
-                    />
-                  </Field>
-                  <div className="min-w-0 @sm:col-span-2">
-                    <Field
-                      label={t("settings.label.importerName")}
-                      hint={t("operations.settings.hint.importerName")}
-                    >
-                      <Input
-                        name="importerName"
-                        maxLength={120}
-                        defaultValue={s.importerName}
-                      />
-                    </Field>
-                  </div>
-                </div>
-                {/* Referências por IA na escolha do grupo (OpenAI): prompts padrão e modelos. */}
-                <div className="space-y-3" data-settings-ai-references>
-                  <p className="text-sm font-semibold text-zinc-800">
-                    {t("aiRefs.settings.section")}{" "}
-                    <Badge tone={openaiKey ? "success" : "warning"}>
-                      {t(
-                        openaiKey
-                          ? "aiRefs.settings.key.on"
-                          : "aiRefs.settings.key.off",
-                      )}
-                    </Badge>
-                  </p>
-                  <p className="text-xs text-zinc-500">
-                    {t("aiRefs.settings.hint")}
-                  </p>
-                  {(
-                    [
-                      ["aiPromptProduct", "aiRefs.kind.product"],
-                      ["aiPromptDetail", "aiRefs.kind.detail"],
-                      ["aiPromptSheet", "aiRefs.kind.sheet"],
-                    ] as const
-                  ).map(([name, label]) => (
-                    <Field key={name} label={t(label)}>
-                      <Textarea
-                        name={name}
-                        rows={3}
-                        maxLength={2000}
-                        required
-                        defaultValue={s[name]}
-                      />
-                    </Field>
-                  ))}
-                  <div className="grid gap-3 @sm:grid-cols-2">
-                    <Field label={t("aiRefs.settings.imageModel")}>
-                      <Input
-                        name="openaiImageModel"
-                        maxLength={80}
-                        defaultValue={s.openaiImageModel}
-                        className="font-mono text-xs"
-                      />
-                    </Field>
-                    <Field label={t("aiRefs.settings.textModel")}>
-                      <Input
-                        name="openaiTextModel"
-                        maxLength={80}
-                        defaultValue={s.openaiTextModel}
-                        className="font-mono text-xs"
-                      />
-                    </Field>
-                  </div>
-                </div>
-                <div className="grid gap-2 @xl:grid-cols-2 @3xl:grid-cols-3">
-                  <Checkbox
-                    name="marketingEnabled"
-                    label={t("settings.label.marketingEnabled")}
-                    checked={s.marketingEnabled}
-                    hint={t("operations.settings.hint.marketingEnabled")}
-                  />
-                  <Checkbox
-                    name="radarGateEnabled"
-                    label={t("settings.label.radarGateEnabled")}
-                    checked={s.radarGateEnabled}
-                    hint={t("operations.settings.hint.radarGateEnabled")}
-                  />
-                  <Checkbox
-                    name="lookupPaused"
-                    label={t("settings.label.lookupPaused")}
-                    checked={s.lookupPaused}
-                    hint={t("operations.settings.hint.lookupPaused")}
-                  />
-                </div>
-              </div>
-              {/* Preço ao cliente: margem (geral/linha/cliente), frete e câmbio. */}
-              <PricingSettings
-                t={t}
-                s={s}
-                lines={lines}
-                customers={customers}
-                fewCustomers={fewCustomers}
-                fx={fx}
+          </Group>
+          <Group title={t("settingsTabs.group.marketing")}>
+            <div className={checks}>
+              <Checkbox
+                name="marketingEnabled"
+                label={t("settings.label.marketingEnabled")}
+                checked={s.marketingEnabled}
+                hint={t("operations.settings.hint.marketingEnabled")}
               />
-              {/* Tributos: PIS, COFINS, ICMS, seguro e links da tabela fiscal. */}
-              <div id="tributos" className="scroll-mt-24 space-y-2">
-                <TaxRateFields t={t} s={s} />
-              </div>
             </div>
-          </div>
+            <div className={grid}>
+              <Field
+                label={t("settings.label.marketingKitDefaultPrice")}
+                hint={t("operations.settings.hint.marketingKitDefaultPrice")}
+              >
+                <Input
+                  name="marketingKitDefaultPrice"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  defaultValue={s.marketingKitDefaultPrice}
+                />
+              </Field>
+              <Field
+                label={t("settings.label.marketingKitCurrency")}
+                hint={t("operations.settings.hint.marketingKitCurrency")}
+              >
+                <CurrencySelect
+                  name="marketingKitCurrency"
+                  value={s.marketingKitCurrency}
+                  t={t}
+                />
+              </Field>
+            </div>
+          </Group>
+        </div>
+
+        {/* ---- Acesso e manutenção ---- */}
+        <div data-tab-panel="acesso" hidden className="space-y-4">
+          <Group title={t("settingsTabs.group.supplierMenu")}>
+            <div className={grid}>
+              {/* Conta corrente no menu do fornecedor (dono, 27/11/2026):
+                  oculta por padrão. */}
+              <Field
+                label={t("inquiries.settings.account")}
+                hint={t("inquiries.settings.accountHint")}
+              >
+                <Select
+                  name="partnerAccountInMenu"
+                  defaultValue={String(s.partnerAccountInMenu)}
+                  data-setting-partner-account
+                >
+                  {yesNo}
+                </Select>
+              </Field>
+            </div>
+          </Group>
+          {/* O seletor "Integração Sankhya" (MOCK/MANUAL) saiu da tela
+              (02/12/2026): nada o lia; quem liga a integração é a
+              "Execução no Sankhya", na aba Processos da Integração Sankhya. */}
           <p className="rounded-lg bg-zinc-50 px-3 py-2 font-mono text-xs text-zinc-600 ring-1 ring-inset ring-zinc-200">
             {t("settings.fixedModes", {
               payment: DEFAULT_SETTINGS.paymentMode,
@@ -1074,87 +1110,34 @@ export default async function SettingsPage({
               email: DEFAULT_SETTINGS.emailMode,
             })}
           </p>
-          <SubmitButton>{t("common.save")}</SubmitButton>
-        </form>
-      </Card>
-      {/* Contas de demonstração: só com elas ligadas; cria as que faltam. */}
-      {showDemo ? (
-        <Card className="mt-4" title={t("settings.demo.title")}>
-          <div id="demo" className="scroll-mt-4" />
-          <p className="mb-3 text-sm text-zinc-600">
-            {t("settings.demo.intro", { password: DEMO_PASSWORD })}
-          </p>
-          {demoCreated !== null && Number.isFinite(demoCreated) ? (
-            demoCreated > 0 ? (
-              <div className="mb-3">
-                <Alert tone="success">
-                  {t("settings.demo.done", { n: String(demoCreated) })}
-                </Alert>
-              </div>
-            ) : // Com falhas, a lista delas já diz o que houve.
-            demoFailures.length === 0 ? (
-              <div className="mb-3">
-                <Alert tone="info">{t("settings.demo.none")}</Alert>
-              </div>
-            ) : null
-          ) : null}
-          {demoFailures.length ? (
-            <div className="mb-3">
-              <Alert tone="danger">
-                {t("settings.demo.failed", { list: demoFailures.join("; ") })}
-              </Alert>
-            </div>
-          ) : null}
-          <ul
-            className="grid gap-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3"
-            data-demo-accounts
-          >
-            {DEMO_USERS.map((u) => {
-              const exists = demoExisting.has(u.email);
-              return (
-                <li
-                  key={u.email}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 px-2.5 py-1.5"
-                  data-demo-account={u.email}
-                  data-demo-exists={exists ? "1" : "0"}
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium text-zinc-900">
-                      {t(`role.${u.role}`)} · {u.name}
-                    </span>
-                    <span className="block truncate text-xs text-zinc-500">
-                      {u.email}
-                    </span>
-                  </span>
-                  <Badge tone={exists ? "success" : "warning"}>
-                    {t(
-                      exists ? "settings.demo.exists" : "settings.demo.missing",
-                    )}
-                  </Badge>
-                </li>
-              );
-            })}
-          </ul>
-          <form action={ensureDemoAccountsAction} className="mt-3">
-            {demoMissing.length ? (
-              <SubmitButton data-demo-create>
-                {t("settings.demo.create")}
-              </SubmitButton>
-            ) : (
-              <p className="text-sm text-emerald-700">
-                {t("settings.demo.allCreated")}
-              </p>
-            )}
-          </form>
-        </Card>
-      ) : null}
-      {/* Tabela fiscal e teste da IA lado a lado. */}
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
-        <FiscalTableCard t={t} status={fiscalInfo} notice={fiscalNotices} />
+        </div>
 
-        {/* Teste real da IA com a configuração salva (mostra provedor/modelo ou o motivo da falha). */}
+        {/* Salvar sempre à vista, numa barra fixa no pé da tela (como na
+            ficha do produto): um Salvar grava todas as abas. */}
+        <div
+          className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
+          data-settings-save-bar
+        >
+          <span className="hidden text-xs text-zinc-500 sm:inline">
+            {t("settingsTabs.saveHint")}
+          </span>
+          <SubmitButton className="w-full py-3 sm:w-auto sm:py-2">
+            {t("common.save")}
+          </SubmitButton>
+        </div>
+      </form>
+
+      {/* Preços e fiscal, fora do formulário: a tabela fiscal tem os
+          formulários dela (planilha e "atualizar agora"). */}
+      <div data-tab-panel="precos" hidden className="mt-4">
+        <FiscalTableCard t={t} status={fiscalInfo} notice={fiscalNotices} />
+      </div>
+
+      {/* IA e marketing, fora do formulário: teste real da IA com a
+          configuração salva (mostra provedor/modelo ou o motivo da falha). */}
+      <div data-tab-panel="ia" hidden className="mt-4">
         <Card title={t("operations.ai.test")}>
-          <div id="ai-test" className="scroll-mt-4" />
+          <div id="ai-test" className="scroll-mt-24" />
           <p className="mb-3 text-sm text-zinc-600">
             {t("operations.ai.testHint")}
           </p>
@@ -1170,37 +1153,123 @@ export default async function SettingsPage({
           </form>
         </Card>
       </div>
-      {/* Ferramentas de implantação e manutenção (02/12/2026): fora do
-          cabeçalho, recolhidas, para ninguém as abrir por engano no dia a
-          dia. Os endereços são os de sempre. */}
-      {user.role === "admin" ? (
-        <FoldSection
-          className="mt-4"
-          fold="settings-tools"
-          title={t("rollout.tools.title")}
-        >
-          <div className="space-y-3 p-4" data-settings-tools>
-            <p className="text-sm text-zinc-600">{t("rollout.tools.hint")}</p>
-            <div className="flex flex-wrap gap-2">
-              {/* Resumo dos pedidos da Control Tower (docs/RESUMOS.md). */}
-              <LinkButton href="/app/settings/summaries" variant="secondary">
-                {t("summaries.link")}
-              </LinkButton>
-              {/* Histórico do Sankhya em espera (docs/SANKHYA.md). */}
-              <LinkButton href="/app/settings/go-live" variant="secondary">
-                {t("rollout.tools.historyHold")}
-              </LinkButton>
-              {/* Cópia do Appwrite para o Supabase: feita em 11/11/2026. */}
-              <LinkButton href="/app/settings/supabase" variant="secondary">
-                {t("supaCopy.link")}
-              </LinkButton>
-              <LinkButton href="/app/settings/reset" variant="danger">
-                {t("reset.link")}
-              </LinkButton>
+
+      {/* Acesso e manutenção, fora do formulário. */}
+      <div data-tab-panel="acesso" hidden className="mt-4 space-y-4">
+        {/* Go-live gradual (docs/GO_LIVE.md): as áreas liberadas nesta fase. */}
+        {user.role === "admin" ? (
+          <Card title={t("settingsTabs.group.golive")}>
+            <p className="mb-3 text-sm text-zinc-600">
+              {t("settingsTabs.golive.hint")}
+            </p>
+            <LinkButton href="/app/settings/phase" variant="secondary">
+              {t("rollout.link")}
+            </LinkButton>
+          </Card>
+        ) : null}
+        {/* Ferramentas de implantação e manutenção (02/12/2026): recolhidas,
+            para ninguém as abrir por engano no dia a dia. Os endereços são
+            os de sempre. */}
+        {user.role === "admin" ? (
+          <FoldSection fold="settings-tools" title={t("rollout.tools.title")}>
+            <div className="space-y-3 p-4" data-settings-tools>
+              <p className="text-sm text-zinc-600">{t("rollout.tools.hint")}</p>
+              <div className="flex flex-wrap gap-2">
+                {/* Resumo dos pedidos da Control Tower (docs/RESUMOS.md). */}
+                <LinkButton href="/app/settings/summaries" variant="secondary">
+                  {t("summaries.link")}
+                </LinkButton>
+                {/* Histórico do Sankhya em espera (docs/SANKHYA.md). */}
+                <LinkButton href="/app/settings/go-live" variant="secondary">
+                  {t("rollout.tools.historyHold")}
+                </LinkButton>
+                {/* Cópia do Appwrite para o Supabase: feita em 11/11/2026. */}
+                <LinkButton href="/app/settings/supabase" variant="secondary">
+                  {t("supaCopy.link")}
+                </LinkButton>
+                <LinkButton href="/app/settings/reset" variant="danger">
+                  {t("reset.link")}
+                </LinkButton>
+              </div>
             </div>
-          </div>
-        </FoldSection>
-      ) : null}
+          </FoldSection>
+        ) : null}
+        {/* Contas de demonstração: só com elas ligadas; cria as que faltam. */}
+        {showDemo ? (
+          <Card title={t("settings.demo.title")}>
+            <div id="demo" className="scroll-mt-24" />
+            <p className="mb-3 text-sm text-zinc-600">
+              {t("settings.demo.intro", { password: DEMO_PASSWORD })}
+            </p>
+            {demoCreated !== null && Number.isFinite(demoCreated) ? (
+              demoCreated > 0 ? (
+                <div className="mb-3">
+                  <Alert tone="success">
+                    {t("settings.demo.done", { n: String(demoCreated) })}
+                  </Alert>
+                </div>
+              ) : // Com falhas, a lista delas já diz o que houve.
+              demoFailures.length === 0 ? (
+                <div className="mb-3">
+                  <Alert tone="info">{t("settings.demo.none")}</Alert>
+                </div>
+              ) : null
+            ) : null}
+            {demoFailures.length ? (
+              <div className="mb-3">
+                <Alert tone="danger">
+                  {t("settings.demo.failed", {
+                    list: demoFailures.join("; "),
+                  })}
+                </Alert>
+              </div>
+            ) : null}
+            <ul
+              className="grid gap-1.5 text-sm sm:grid-cols-2 lg:grid-cols-3"
+              data-demo-accounts
+            >
+              {DEMO_USERS.map((u) => {
+                const exists = demoExisting.has(u.email);
+                return (
+                  <li
+                    key={u.email}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 px-2.5 py-1.5"
+                    data-demo-account={u.email}
+                    data-demo-exists={exists ? "1" : "0"}
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-zinc-900">
+                        {t(`role.${u.role}`)} · {u.name}
+                      </span>
+                      <span className="block truncate text-xs text-zinc-500">
+                        {u.email}
+                      </span>
+                    </span>
+                    <Badge tone={exists ? "success" : "warning"}>
+                      {t(
+                        exists
+                          ? "settings.demo.exists"
+                          : "settings.demo.missing",
+                      )}
+                    </Badge>
+                  </li>
+                );
+              })}
+            </ul>
+            <form action={ensureDemoAccountsAction} className="mt-3">
+              {demoMissing.length ? (
+                <SubmitButton data-demo-create>
+                  {t("settings.demo.create")}
+                </SubmitButton>
+              ) : (
+                <p className="text-sm text-emerald-700">
+                  {t("settings.demo.allCreated")}
+                </p>
+              )}
+            </form>
+          </Card>
+        ) : null}
+      </div>
     </>
   );
 }

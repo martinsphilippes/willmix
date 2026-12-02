@@ -18,7 +18,7 @@ export const pt = {
   "rca.refreshing": "Buscando no Sankhya…",
   "rca.refreshed": "Lista de RCAs atualizada: {n} vendedores do Sankhya.",
   "catalog.error.rca_sankhya":
-    "Não deu para ler os vendedores no Sankhya. Confira a integração em Configurações → Integração Sankhya.",
+    "Não deu para ler os vendedores no Sankhya. Confira a integração em Integração Sankhya.",
   "catalog.error.rca_not_customer": "O RCA é só do cadastro de cliente.",
   "requestPeople.requester": "Solicitante",
   "requestPeople.requesterHint":
@@ -70,7 +70,7 @@ export const en: Record<keyof typeof pt, string> = {
   "rca.refreshing": "Fetching from Sankhya…",
   "rca.refreshed": "Sales rep list updated: {n} sellers from Sankhya.",
   "catalog.error.rca_sankhya":
-    "Could not read the sellers in Sankhya. Check the integration in Settings → Sankhya integration.",
+    "Could not read the sellers in Sankhya. Check the integration in Sankhya integration.",
   "catalog.error.rca_not_customer":
     "The sales rep only applies to customer records.",
   "requestPeople.requester": "Requester",
@@ -121,7 +121,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "rca.refreshing": "正在从 Sankhya 获取…",
   "rca.refreshed": "销售代表列表已更新：Sankhya 中 {n} 名销售员。",
   "catalog.error.rca_sankhya":
-    "无法读取 Sankhya 中的销售员。请在 设置 → Sankhya 集成 中检查集成。",
+    "无法读取 Sankhya 中的销售员。请在 Sankhya 集成 中检查集成。",
   "catalog.error.rca_not_customer": "销售代表只适用于客户档案。",
   "requestPeople.requester": "申请人",
   "requestPeople.requesterHint": "创建申请的人：您的账号。系统按登录会话记录。",

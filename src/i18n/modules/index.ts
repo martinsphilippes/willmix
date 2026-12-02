@@ -196,6 +196,7 @@ import * as moneyFx from "./money-fx";
 import * as productRegistration from "./product-registration";
 import * as inquiries from "./inquiries";
 import * as inquiryOrder from "./inquiry-order";
+import * as settingsTabs from "./settings-tabs";
 
 export const modulesPt = {
   ...messages.pt,
@@ -391,6 +392,7 @@ export const modulesPt = {
   ...productRegistration.pt,
   ...inquiries.pt,
   ...inquiryOrder.pt,
+  ...settingsTabs.pt,
 };
 export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...messages.en,
@@ -586,6 +588,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...productRegistration.en,
   ...inquiries.en,
   ...inquiryOrder.en,
+  ...settingsTabs.en,
 };
 export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...messages.zh,
@@ -781,4 +784,5 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...productRegistration.zh,
   ...inquiries.zh,
   ...inquiryOrder.zh,
+  ...settingsTabs.zh,
 };

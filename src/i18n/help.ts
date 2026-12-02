@@ -87,7 +87,7 @@ export const helpPt = {
   "help.import.body":
     "Importe cadastros em lote por CSV com cabeçalho. Separador vírgula ou ponto e vírgula. Linhas inválidas são ignoradas e contadas.",
   "help.settings.body":
-    'Decisões de negócio parametrizadas: quem cria solicitação, quem confirma entrega, arte da embalagem feita pela agência, tolerância de peso, percentual do sinal, validade da RFQ, prazos por etapa e lembretes. Também: tolerâncias de dimensão, CBM e quantidade da inspeção, checagens estendidas, revisão por preço zerado, tipos de container e regra de consolidação. Mudanças valem para pedidos novos. Seção "IA, marketing e operação": modo da IA (AUTO/MOCK/MANUAL) e modelo, kit de marketing (preço padrão e moeda), gate de RADAR e nome da importadora.',
+    'Decisões de negócio parametrizadas: quem cria solicitação, quem confirma entrega, arte da embalagem feita pela agência, tolerância de peso, percentual do sinal, validade da RFQ, prazos por etapa e lembretes. Também: tolerâncias de dimensão, CBM e quantidade da inspeção, checagens estendidas, revisão por preço zerado, tipos de container e regra de consolidação. Mudanças valem para pedidos novos. Os assuntos ficam em abas (Book e consulta, Encomendas e vendas, Pedido e produção, Entrega e containers, Preços e fiscal, IA e marketing, Acesso e manutenção) e um Salvar só grava todas. Aba "IA e marketing": modo da IA (AUTO/MOCK/MANUAL) e modelo e o kit de marketing (preço padrão e moeda); o gate de RADAR e o nome da importadora ficam em "Pedido e produção".',
   "help.finance.body":
     'Consolida o que já foi lançado: valor vendido ao cliente e recebimentos; custo FOB e pagamentos ao fornecedor. O custo em reais usa o câmbio do banco informado em cada pagamento (R$ por 1 unidade da moeda); o que foi pago sem câmbio e o que ainda falta pagar ao fornecedor são estimados pela cotação automática do dia, e a margem aparece com "~" (estimativa), com a cotação usada à vista. Pagamento feito sem o câmbio do banco aparece na coluna Câmbio como "Falta o câmbio do banco", com o botão "Informar câmbio" ali mesmo. Com o câmbio da venda (gravado na proposta), a margem mostra também quanto o câmbio já mudou o resultado desde a venda.',
   "help.finance.steps":
@@ -183,7 +183,7 @@ export const helpEn: Record<HelpKey, string> = {
   "help.import.body":
     "Bulk import from CSV with header. Comma or semicolon separator. Invalid rows are skipped and counted.",
   "help.settings.body":
-    'Parameterized business decisions: who creates requests, who confirms delivery, packaging artwork made by the agency, weight tolerance, down payment percentage, RFQ validity, stage due days and reminders. Also: inspection tolerances for dimensions, CBM and quantity, extended checks, review on zero price, container types and the consolidation rule. Changes apply to new orders. Section "AI, marketing and operation": AI mode (AUTO/MOCK/MANUAL) and model, marketing kit (default price and currency), RADAR gate and importer name.',
+    'Parameterized business decisions: who creates requests, who confirms delivery, packaging artwork made by the agency, weight tolerance, down payment percentage, RFQ validity, stage due days and reminders. Also: inspection tolerances for dimensions, CBM and quantity, extended checks, review on zero price, container types and the consolidation rule. Changes apply to new orders. Subjects are split into tabs (Book and inquiry, Orders and sales, Purchase order and production, Delivery and containers, Pricing and tax, AI and marketing, Access and maintenance) and a single Save stores all of them. "AI and marketing" tab: AI mode (AUTO/MOCK/MANUAL) and model and the marketing kit (default price and currency); the RADAR gate and the importer name are under "Purchase order and production".',
   "help.finance.body":
     'Consolidates what is already recorded: customer sale and receipts; FOB cost and supplier payments. Cost in the sale currency uses the bank rate entered on each payment (BRL per 1 unit of the currency); what was paid without a rate and what is still payable to the supplier are estimated at the day\'s automatic quote, and the margin shows "~" (estimate) with the quote used. A payment made without the bank rate shows in the FX column as "Missing the bank rate", with the "Enter rate" button right there. With the sale rate (saved on the proposal), the margin also shows how much the exchange rate changed the result since the sale.',
   "help.finance.steps":
@@ -275,7 +275,7 @@ export const helpZh: Record<HelpKey, string> = {
   "help.import.body":
     "通过带表头的 CSV 批量导入。分隔符为逗号或分号。无效行会被跳过并计数。",
   "help.settings.body":
-    "参数化的业务决策：谁可创建需求、谁确认交付、包装设计稿由设计公司制作、重量容差、定金比例、询价有效期、各阶段期限和提醒。另有：验货的尺寸、体积和数量容差、扩展检查、零价复核、集装箱类型和拼箱规则。更改适用于新订单。 “AI、营销与运营”部分：AI 模式（AUTO/MOCK/MANUAL）与模型、营销套件（默认价格与币种）、RADAR 门槛和进口商名称。",
+    "参数化的业务决策：谁可创建需求、谁确认交付、包装设计稿由设计公司制作、重量容差、定金比例、询价有效期、各阶段期限和提醒。另有：验货的尺寸、体积和数量容差、扩展检查、零价复核、集装箱类型和拼箱规则。更改适用于新订单。各主题分在不同页签中（Book 与询价、订货与销售、采购订单与生产、交付与集装箱、价格与税务、AI 与营销、访问与维护），一个“保存”按钮保存全部。“AI 与营销”页签：AI 模式（AUTO/MOCK/MANUAL）与模型、营销套件（默认价格与币种）；RADAR 门槛和进口商名称在“采购订单与生产”页签。",
   "help.finance.body":
     "汇总已登记的数据：客户销售额与收款；FOB 成本与供应商付款。销售币种成本中已支付部分按每笔付款填写的银行汇率折算（每 1 单位外币兑雷亚尔）；未填汇率的付款和尚未支付给供应商的部分按当日自动牌价估算，毛利显示“~”（估算）并注明所用牌价。未填银行汇率的付款在“汇率”列显示“缺少银行汇率”，旁边就有“填写汇率”按钮。有销售时汇率（保存在报价中）时，毛利还会显示自销售以来汇率对结果的影响。",
   "help.finance.steps":

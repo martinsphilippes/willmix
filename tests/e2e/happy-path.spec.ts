@@ -9,6 +9,7 @@ import {
   login,
   openOrder,
   openOrderFold,
+  openSettingsTab,
   pdf,
   png,
   selectAndOpenSupplierRequest,
@@ -1729,7 +1730,8 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
 
   // 14. Contas de demonstração: em Configurações todas existem; o seletor
   // "Demo" do topo troca de conta sem deslogar antes (entra como OCP) e volta.
-  await page.goto("/app/settings");
+  // (aba Acesso e manutenção.)
+  await openSettingsTab(page, "acesso");
   await expect(page.locator("[data-demo-accounts]")).toBeVisible();
   // Banco de antes de um papel novo: o botão cria o que falta.
   const createDemo = page.locator("[data-demo-create]");
@@ -1874,7 +1876,7 @@ test("ficha pela foto do quadro: preenche e a Wellmix decide a divergência", as
 }) => {
   await login(page, "admin@wellmix.com");
   // IA em modo de exemplo (mock): o quadro de exemplo tem MOQ, caixa e material.
-  await page.goto("/app/settings");
+  await openSettingsTab(page, "ia");
   const mode = page.locator('select[name="aiMode"]');
   await mode.selectOption("MOCK");
   await mode.evaluate((el) => (el as HTMLSelectElement).form!.requestSubmit());

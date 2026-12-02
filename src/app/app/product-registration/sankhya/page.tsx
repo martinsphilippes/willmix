@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isAdmin } from "@/lib/auth/permissions";
+import { SANKHYA_PATH } from "@/lib/nav";
 import { getT } from "@/i18n/server";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
@@ -23,6 +24,7 @@ import {
   Alert,
   Card,
   Input,
+  LinkButton,
   PageHeader,
   Table,
   Td,
@@ -88,7 +90,17 @@ export default async function ProductRegistrationSankhyaPage({
 
   return (
     <div data-registration-sankhya id="campos-sankhya">
-      <PageHeader t={t} title={t("productRegistration.sankhya.title")} />
+      <PageHeader
+        t={t}
+        title={t("productRegistration.sankhya.title")}
+        actions={
+          // Tela da área Integração Sankhya (dono, 02/12/2026;
+          // docs/SETTINGS.md): o item do menu acende aqui também.
+          <LinkButton href={SANKHYA_PATH} variant="secondary">
+            {t("nav.sankhya")}
+          </LinkButton>
+        }
+      />
       {notices.length ? (
         <div className="mb-3 space-y-2">
           {notices.map((n) => (

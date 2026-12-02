@@ -51,7 +51,7 @@ export const pt = {
   "inquiryOrder.terms.sankhya": "Envio ao Sankhya",
   "inquiryOrder.terms.sankhyaOn": "Ligado: o pedido é incluído no Sankhya",
   "inquiryOrder.terms.sankhyaOff":
-    "Execução no Sankhya desligada (Configurações → Sankhya)",
+    "Execução no Sankhya desligada (Integração Sankhya → Processos)",
   "inquiryOrder.terms.sankhyaNone": "Sankhya sem credencial neste ambiente",
   "inquiryOrder.terms.currencyNote":
     "A moeda da consulta é diferente da moeda das Configurações do Sankhya ({currency}): o código da moeda do pedido sai da tabela de moedas do Sankhya.",
@@ -207,7 +207,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.terms.sankhya": "Sending to Sankhya",
   "inquiryOrder.terms.sankhyaOn": "On: the order is added to Sankhya",
   "inquiryOrder.terms.sankhyaOff":
-    "Sankhya execution is off (Settings → Sankhya)",
+    "Sankhya execution is off (Sankhya integration → Processes)",
   "inquiryOrder.terms.sankhyaNone":
     "No Sankhya credentials in this environment",
   "inquiryOrder.terms.currencyNote":
@@ -362,7 +362,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.terms.top": "采购订单 TOP",
   "inquiryOrder.terms.sankhya": "发送到 Sankhya",
   "inquiryOrder.terms.sankhyaOn": "已开启：订单写入 Sankhya",
-  "inquiryOrder.terms.sankhyaOff": "Sankhya 执行已关闭（设置 → Sankhya）",
+  "inquiryOrder.terms.sankhyaOff": "Sankhya 执行已关闭（Sankhya 集成 → 流程）",
   "inquiryOrder.terms.sankhyaNone": "此环境没有 Sankhya 凭据",
   "inquiryOrder.terms.currencyNote":
     "咨询单的币种与 Sankhya 设置的币种（{currency}）不同：订单的币种代码取自 Sankhya 的币种表。",

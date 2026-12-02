@@ -12,7 +12,7 @@ Decisões do dono (15/11/2026):
 
 ## 1. Formas de pagamento (Configurações)
 
-A tela fica em **Configurações → Formas de pagamento do cliente** (`/app/settings/payment-plans`) e só o administrador acessa. A tabela é `payment_plans`.
+A tela fica em **Cadastros → Formas de pagamento** (`/app/settings/payment-plans`) e só o administrador acessa. Até 02/12/2026 abria por um botão no cabeçalho das Configurações; o endereço é o mesmo (docs/SETTINGS.md). A tabela é `payment_plans`.
 
 - **Parcelas**: de 1 a 12. Cada parcela tem:
   - um percentual da venda ao cliente;

@@ -92,6 +92,10 @@ export const ROLLOUT_AREAS = [
       "/app/registry",
       "/app/sourcing",
       "/app/import",
+      // Formas de pagamento do cliente: item de Cadastros no endereço de
+      // sempre (dono, 02/12/2026; o prefixo mais longo vence o de
+      // /app/settings).
+      "/app/settings/payment-plans",
     ],
   },
   {

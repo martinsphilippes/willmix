@@ -15,7 +15,6 @@ import {
   Input,
   PageHeader,
   Select,
-  TextLink,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { savePaymentPlanAction } from "../../actions/customer-payment";
@@ -24,10 +23,11 @@ import { savePaymentPlanAction } from "../../actions/customer-payment";
 const ROWS = 6;
 
 /**
- * Configurações → Formas de pagamento do cliente (dono, 15/11/2026;
+ * Cadastros → Formas de pagamento do cliente (dono, 15/11/2026;
  * docs/CUSTOMER_PAYMENT.md): parcelas (% + evento + dias), alçada com quem
  * responde e juros compostos ao mês das parcelas depois da entrega. Só o
- * administrador.
+ * administrador. Desde 02/12/2026 é item de Cadastros no menu (antes, botão
+ * no cabeçalho das Configurações; docs/SETTINGS.md), no mesmo endereço.
  */
 export default async function PaymentPlansPage({
   searchParams,
@@ -178,10 +178,9 @@ export default async function PaymentPlansPage({
   return (
     <>
       <PageHeader t={t} title={t("paymentPlans.title")} />
-      <p className="mb-3 text-sm text-zinc-600">
-        {t("paymentPlans.intro")}{" "}
-        <TextLink href="/app/settings">{t("paymentPlans.back")}</TextLink>
-      </p>
+      {/* Item de Cadastros (dono, 02/12/2026): sem o "voltar às
+          configurações"; o "Voltar" do topo é o das outras telas. */}
+      <p className="mb-3 text-sm text-zinc-600">{t("paymentPlans.intro")}</p>
       {saved ? <Alert tone="success">{t("paymentPlans.saved")}</Alert> : null}
       {error ? (
         <Alert tone="danger">

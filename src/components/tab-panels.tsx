@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cx } from "@/components/ui";
 
 /*
@@ -29,6 +29,9 @@ export function TabBar({
 }) {
   const first = initial ?? tabs[0]?.id ?? "";
   const [active, setActive] = useState(first);
+  // Âncora já levada até a tela: a página que se atualiza (salvar, recarga
+  // dos dados) não rola de novo para ela.
+  const revealed = useRef<string | null>(null);
 
   // Na chegada: a aba da âncora, senão a lembrada.
   useEffect(() => {
@@ -48,16 +51,44 @@ export function TabBar({
     } catch {
       // Sem armazenamento (aba privada): só não lembra.
     }
+    // Âncora de algo dentro de um painel (#fiscal, #demo): o navegador não
+    // rola até o que está escondido; com a aba aberta, leva até lá.
+    let alive = true;
+    const reveal = (tries = 0) => {
+      if (!alive) return;
+      const id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+      const target = id && !ids.has(id) ? document.getElementById(id) : null;
+      const panel = target?.closest<HTMLElement>("[data-tab-panel]");
+      if (!target || !panel) return;
+      if (panel.hidden) {
+        if (tries < 10) requestAnimationFrame(() => reveal(tries + 1));
+        return;
+      }
+      target.scrollIntoView({ block: "start" });
+    };
+    const anchored = fromHash();
     const start =
-      fromHash() ?? (remembered && ids.has(remembered) ? remembered : null);
+      anchored ?? (remembered && ids.has(remembered) ? remembered : null);
     // No próximo quadro: a troca não entra no meio da montagem.
-    const frame = start ? requestAnimationFrame(() => setActive(start)) : 0;
+    const frame = start
+      ? requestAnimationFrame(() => {
+          setActive(start);
+          if (anchored && revealed.current !== window.location.hash) {
+            revealed.current = window.location.hash;
+            reveal();
+          }
+        })
+      : 0;
     const onHash = () => {
       const id = fromHash();
-      if (id) setActive(id);
+      if (!id) return;
+      setActive(id);
+      revealed.current = window.location.hash;
+      reveal();
     };
     window.addEventListener("hashchange", onHash);
     return () => {
+      alive = false;
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", onHash);
     };
@@ -104,4 +135,54 @@ export function TabBar({
       ))}
     </div>
   );
+}
+
+/**
+ * Formulário com campos em mais de uma aba (dono, 02/12/2026,
+ * Configurações): o navegador não mostra o aviso de um campo inválido que
+ * está numa aba escondida, e o envio parava sem dizer nada. Quando nenhum
+ * dos campos inválidos está à vista, abre a aba do primeiro e refaz a
+ * conferência, agora com o campo na tela.
+ */
+export function TabInvalidOpener({ formId }: { formId: string }) {
+  useEffect(() => {
+    const form = document.getElementById(formId);
+    if (!(form instanceof HTMLFormElement)) return;
+    const hiddenPanel = (field: HTMLElement) => {
+      const panel = field.closest<HTMLElement>("[data-tab-panel]");
+      return panel?.hidden ? panel : null;
+    };
+    // Os campos inválidos de uma conferência avisam em sequência.
+    let pass: HTMLElement[] | null = null;
+    const onInvalid = (event: Event) => {
+      if (!(event.target instanceof HTMLElement)) return;
+      if (!pass) {
+        const fields: HTMLElement[] = [];
+        pass = fields;
+        window.setTimeout(() => {
+          pass = null;
+          // Com um campo inválido à vista, o navegador já mostrou o aviso.
+          if (fields.some((field) => !hiddenPanel(field))) return;
+          const panel = hiddenPanel(fields[0]);
+          const tab = panel
+            ? document.querySelector<HTMLElement>(
+                `[data-tab-bar] [data-tab="${panel.dataset.tabPanel}"]`,
+              )
+            : null;
+          if (!panel || !tab) return;
+          tab.click();
+          const report = (tries: number) => {
+            if (!panel.hidden) form.reportValidity();
+            else if (tries < 10) requestAnimationFrame(() => report(tries + 1));
+          };
+          requestAnimationFrame(() => report(0));
+        }, 0);
+      }
+      pass.push(event.target);
+    };
+    // O aviso de campo inválido não sobe (não borbulha): escuta na descida.
+    form.addEventListener("invalid", onInvalid, true);
+    return () => form.removeEventListener("invalid", onInvalid, true);
+  }, [formId]);
+  return null;
 }

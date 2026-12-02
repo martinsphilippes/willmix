@@ -7,6 +7,7 @@ import {
   fillOrderTerms,
   login,
   createdRequestId,
+  openSettingsTab,
 } from "./helpers";
 
 /*
@@ -721,7 +722,7 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
 }) => {
   // O frete de entrega padrão fica nas Configurações (R$ 8.000 de início).
   await login(page, "admin@wellmix.com");
-  await page.goto("/app/settings");
+  await openSettingsTab(page, "vendas");
   await expect(page.locator("[data-settings-delivery-freight]")).toHaveValue(
     "8000",
   );

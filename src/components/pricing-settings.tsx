@@ -50,14 +50,10 @@ export function PricingSettings({
         }).format(fx.rates[c]!)
       : "—";
   return (
-    <div className="space-y-3 border-t border-zinc-100 pt-3">
-      <h3 className="text-sm font-semibold text-zinc-900">
-        {t("pricing.settings.title")}
-      </h3>
-      <p className="text-xs leading-relaxed text-zinc-500">
-        {t("pricing.settings.hint")}
-      </p>
-      {/* Campos curtos em grade densa (pela largura da coluna, @container do pai). */}
+    <div className="space-y-3">
+      {/* O título e a dica vêm do quadro da aba (Configurações → Preços e
+          fiscal). Campos curtos em grade densa (pela largura do quadro,
+          @container do pai). */}
       <div className="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-3">
         <Field
           label={t("pricing.settings.margin")}

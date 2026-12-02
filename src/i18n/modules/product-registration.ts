@@ -80,7 +80,7 @@ export const pt = {
   "productRegistration.erp.reason.not_configured":
     "a integração com o Sankhya não está configurada",
   "productRegistration.erp.reason.execution_off":
-    "a execução no Sankhya está desligada (Configurações → Sankhya → Processos)",
+    "a execução no Sankhya está desligada (Integração Sankhya → Processos)",
   "productRegistration.lastSend": "Último envio: {date} · {status}",
   "productRegistration.lastSend.done": "enviado",
   "productRegistration.lastSend.error": "recusado",
@@ -98,7 +98,7 @@ export const pt = {
     "Nenhum produto ativo com este NCM: valeram os inativos.",
   "productRegistration.ncmFiscal.share": "({count} de {n})",
   "productRegistration.ncmFiscal.none":
-    "Nenhum produto com o NCM {ncm} no Sankhya: os campos fiscais vão só pelos valores fixos (Configurações → Sankhya → Processos → Produto (TGFPRO)).",
+    "Nenhum produto com o NCM {ncm} no Sankhya: os campos fiscais vão só pelos valores fixos (Integração Sankhya → Processos → Produto (TGFPRO)).",
   "productRegistration.ncmFiscal.noNcm":
     "Preencha e grave o NCM para ver os campos fiscais que vão ao Sankhya.",
   "productRegistration.ncmFiscal.error":
@@ -450,7 +450,7 @@ export const en = {
   "productRegistration.erp.reason.not_configured":
     "the Sankhya integration is not configured",
   "productRegistration.erp.reason.execution_off":
-    "execution in Sankhya is off (Settings → Sankhya → Processes)",
+    "execution in Sankhya is off (Sankhya integration → Processes)",
   "productRegistration.lastSend": "Last submission: {date} · {status}",
   "productRegistration.lastSend.done": "sent",
   "productRegistration.lastSend.error": "rejected",
@@ -468,7 +468,7 @@ export const en = {
     "No active product with this NCM: inactive ones were used.",
   "productRegistration.ncmFiscal.share": "({count} of {n})",
   "productRegistration.ncmFiscal.none":
-    "No product with NCM {ncm} in Sankhya: tax fields go only with the fixed values (Settings → Sankhya → Processes → Product (TGFPRO)).",
+    "No product with NCM {ncm} in Sankhya: tax fields go only with the fixed values (Sankhya integration → Processes → Product (TGFPRO)).",
   "productRegistration.ncmFiscal.noNcm":
     "Fill in and save the NCM to see the tax fields sent to Sankhya.",
   "productRegistration.ncmFiscal.error":
@@ -817,7 +817,7 @@ export const zh = {
     "未发送到 Sankhya：{reason}。登记已保存在门户；集成开启后再发送，或在下方填写 CODPROD。",
   "productRegistration.erp.reason.not_configured": "Sankhya 集成尚未配置",
   "productRegistration.erp.reason.execution_off":
-    "Sankhya 执行已关闭（设置 → Sankhya → 流程）",
+    "Sankhya 执行已关闭（Sankhya 集成 → 流程）",
   "productRegistration.lastSend": "最近一次发送：{date} · {status}",
   "productRegistration.lastSend.done": "已发送",
   "productRegistration.lastSend.error": "被拒绝",
@@ -835,7 +835,7 @@ export const zh = {
     "没有该 NCM 的有效产品：使用了停用的产品。",
   "productRegistration.ncmFiscal.share": "（{n} 个中 {count} 个）",
   "productRegistration.ncmFiscal.none":
-    "Sankhya 中没有 NCM {ncm} 的产品：税务字段只按固定值发送（设置 → Sankhya → 流程 → 产品 (TGFPRO)）。",
+    "Sankhya 中没有 NCM {ncm} 的产品：税务字段只按固定值发送（Sankhya 集成 → 流程 → 产品 (TGFPRO)）。",
   "productRegistration.ncmFiscal.noNcm":
     "请填写并保存 NCM，以查看发送到 Sankhya 的税务字段。",
   "productRegistration.ncmFiscal.error":
