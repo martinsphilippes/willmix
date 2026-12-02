@@ -132,6 +132,8 @@ describe("menu lateral", () => {
         group: "nav.group.registry",
         items: [
           "/app/customers",
+          // Formas de pagamento do cliente (dono, 02/12/2026): só o admin.
+          "/app/settings/payment-plans",
           "/app/products",
           "/app/lines",
           // Catálogo de materiais (dono, 21/11/2026).
@@ -146,6 +148,8 @@ describe("menu lateral", () => {
     ]);
     expect(navFooterFor(ADMIN).map((l) => [l.href, l.key])).toEqual([
       ["/app/settings", "nav.settings"],
+      // Integração Sankhya (dono, 02/12/2026): logo abaixo de Configurações.
+      ["/app/settings/sankhya", "nav.sankhya"],
       ["/app/team", "nav.teamAccess"],
       ["/app/audit", "nav.audit"],
     ]);
@@ -251,6 +255,9 @@ describe("menu lateral", () => {
             "/app/payables",
             "/app/dashboards/owner",
             "/app/dashboards/cashflow",
+            // Formas de pagamento do cliente (dono, 02/12/2026): a página
+            // é só do administrador.
+            "/app/settings/payment-plans",
           ].includes(h),
       ),
     );
@@ -773,5 +780,122 @@ describe("Vitrine pelas caixas de acesso", () => {
     expect(isActiveLink(requests!, "/app/supplier-requests/invites/abc")).toBe(
       true,
     );
+  });
+});
+
+/*
+ * Configurações (dono, 02/12/2026; docs/SETTINGS.md): Formas de pagamento
+ * virou item de Cadastros e a Integração Sankhya, item próprio do rodapé,
+ * logo abaixo de Configurações. Os endereços são os de sempre (debaixo de
+ * /app/settings), então Configurações não acende neles.
+ */
+describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", () => {
+  type Who = Parameters<typeof navFor>[0];
+  const PLANS = "/app/settings/payment-plans";
+  const SANKHYA = "/app/settings/sankhya";
+  const registryOf = (user: Who) => {
+    const entry = navFor(user).find(
+      (e) => isNavGroup(e) && e.key === "nav.group.registry",
+    );
+    return entry && isNavGroup(entry) ? entry.items : [];
+  };
+  const footerOf = (user: Who, href: string) =>
+    navFooterFor(user).find((l) => l.href === href);
+
+  it("administrador: Formas de pagamento em Cadastros, logo depois de Clientes", () => {
+    const items = registryOf(ADMIN);
+    expect(items.map((l) => l.href).slice(0, 2)).toEqual([
+      "/app/customers",
+      PLANS,
+    ]);
+    expect(items.find((l) => l.href === PLANS)?.key).toBe("nav.paymentPlans");
+    // Só no grupo Cadastros: não é item do rodapé.
+    expect(navFooterFor(ADMIN).map((l) => l.href)).not.toContain(PLANS);
+  });
+
+  it("administrador: Integração Sankhya no rodapé, logo abaixo de Configurações", () => {
+    const footer = navFooterFor(ADMIN);
+    const at = footer.findIndex((l) => l.href === "/app/settings");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(footer[at + 1]).toMatchObject({
+      href: SANKHYA,
+      key: "nav.sankhya",
+      icon: "sync",
+    });
+  });
+
+  it("só o administrador vê os dois itens (quem abre as duas páginas)", () => {
+    const everyone: Who[] = [
+      { role: "operator", functions: [...WELLMIX_FUNCTIONS] },
+      { role: "operator", functions: ["purchasing_director"] },
+      { role: "operator" },
+      ...ROLES.filter((r) => r !== "admin" && r !== "operator").map((role) => ({
+        role,
+      })),
+    ];
+    for (const who of everyone) {
+      const all = [...flattenNav(navFor(who)), ...navFooterFor(who)].map(
+        (l) => l.href,
+      );
+      expect(all).not.toContain(PLANS);
+      expect(all).not.toContain(SANKHYA);
+    }
+  });
+
+  it("Configurações não acende no Sankhya nem em Formas de pagamento", () => {
+    const settings = footerOf(ADMIN, "/app/settings")!;
+    for (const path of [
+      "/app/settings",
+      "/app/settings/phase",
+      "/app/settings/summaries",
+      "/app/settings/reset",
+    ])
+      expect(isActiveLink(settings, path), path).toBe(true);
+    for (const path of [
+      SANKHYA,
+      `${SANKHYA}/qualquer`,
+      PLANS,
+      `${PLANS}/nova`,
+      "/app/product-registration/sankhya",
+    ])
+      expect(isActiveLink(settings, path), path).toBe(false);
+  });
+
+  it("Integração Sankhya acende na tela dela e nos campos do cadastro de produto", () => {
+    const sankhya = footerOf(ADMIN, SANKHYA)!;
+    for (const path of [SANKHYA, "/app/product-registration/sankhya"])
+      expect(isActiveLink(sankhya, path), path).toBe(true);
+    for (const path of [
+      "/app/settings",
+      PLANS,
+      "/app/product-registration",
+      "/app/product-registration/abc",
+    ])
+      expect(isActiveLink(sankhya, path), path).toBe(false);
+  });
+
+  it("Formas de pagamento acende só na página dela; Cadastrar produto não acende nos campos do Sankhya", () => {
+    const plans = registryOf(ADMIN).find((l) => l.href === PLANS)!;
+    expect(isActiveLink(plans, PLANS)).toBe(true);
+    expect(isActiveLink(plans, "/app/settings")).toBe(false);
+    expect(isActiveLink(plans, SANKHYA)).toBe(false);
+    const registration = flattenNav(navFor(ADMIN)).find(
+      (l) => l.href === "/app/product-registration",
+    )!;
+    expect(isActiveLink(registration, "/app/product-registration")).toBe(true);
+    expect(isActiveLink(registration, "/app/product-registration/abc")).toBe(
+      true,
+    );
+    expect(
+      isActiveLink(registration, "/app/product-registration/sankhya"),
+    ).toBe(false);
+  });
+
+  it("Voltar sem tela anterior: as telas de manutenção voltam às Configurações", () => {
+    const menu = [...flattenNav(navFor(ADMIN)), ...navFooterFor(ADMIN)].flatMap(
+      (l) => [l.href, ...(l.match ?? [])],
+    );
+    expect(parentFor("/app/settings/phase", menu)).toBe("/app/settings");
+    expect(parentFor("/app/settings/reset", menu)).toBe("/app/settings");
   });
 });

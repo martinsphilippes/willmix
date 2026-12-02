@@ -7,7 +7,6 @@ import {
   Card,
   Field,
   Input,
-  PageHeader,
   Select,
   TextLink,
   Textarea,
@@ -20,7 +19,7 @@ import {
   type LoadRecordsInput,
 } from "@/lib/integrations/sankhya-client";
 import { getSankhyaConfigStatus } from "@/lib/integrations/sankhya-settings";
-import { SettingsTabs } from "../_tabs";
+import { SankhyaHeader } from "./_tabs";
 import { IntegrationTab } from "./_integration";
 import { LoadTab } from "./_load";
 import { OrdersTab } from "./_orders";
@@ -41,10 +40,14 @@ import {
 export const maxDuration = 60;
 
 /*
- * Configurações → Sankhya (só o administrador; docs/SANKHYA.md), em duas abas:
+ * Integração Sankhya (só o administrador; docs/SANKHYA.md). Item próprio do
+ * menu desde 02/12/2026 (docs/SETTINGS.md), no endereço de sempre; o título e
+ * as abas ficam em _tabs.tsx:
  * - Integração (padrão; _integration.tsx): credenciais, códigos do ERP e
  *   testes de autenticação, consultas e pedido;
  * - Carga (?tab=load; _load.tsx): mapeamento Sankhya → portal e amostra;
+ * - Pedidos (?tab=orders), Condições de pagamento (?tab=payment) e Processos
+ *   (?tab=process), cada um no arquivo dele;
  * - Explorar (?tab=explore): teste da conexão, dicionário de dados (tabelas, entidades, campos e ligações), consulta
  * de qualquer entidade com ligações, SQL somente leitura e escrita no ERP
  * (registro, pedido/orçamento/cotação, cancelamento). Leituras são GET (o
@@ -113,16 +116,7 @@ export default async function SankhyaPage({
   if (one(q.tab) === "process")
     return (
       <>
-        <PageHeader
-          title={t("processes.title")}
-          subtitle={t("processes.subtitle")}
-          actions={
-            <TextLink href="/app/settings" className="text-sm">
-              {t("sankhya.back")}
-            </TextLink>
-          }
-        />
-        <SettingsTabs t={t} active="process" admin />
+        <SankhyaHeader t={t} active="process" />
         <ProcessTab t={t} q={q} />
       </>
     );
@@ -130,16 +124,7 @@ export default async function SankhyaPage({
   if (one(q.tab) === "payment")
     return (
       <>
-        <PageHeader
-          title={t("paymentConditions.title")}
-          subtitle={t("paymentConditions.subtitle")}
-          actions={
-            <TextLink href="/app/settings" className="text-sm">
-              {t("sankhya.back")}
-            </TextLink>
-          }
-        />
-        <SettingsTabs t={t} active="payment" admin />
+        <SankhyaHeader t={t} active="payment" />
         <PaymentConditionsTab t={t} q={q} />
       </>
     );
@@ -147,16 +132,7 @@ export default async function SankhyaPage({
   if (one(q.tab) === "orders")
     return (
       <>
-        <PageHeader
-          title={t("sankhyaOrders.title")}
-          subtitle={t("sankhyaOrders.subtitle")}
-          actions={
-            <TextLink href="/app/settings" className="text-sm">
-              {t("sankhya.back")}
-            </TextLink>
-          }
-        />
-        <SettingsTabs t={t} active="orders" admin />
+        <SankhyaHeader t={t} active="orders" />
         <OrdersTab t={t} q={q} user={user} />
       </>
     );
@@ -164,16 +140,7 @@ export default async function SankhyaPage({
   if (one(q.tab) === "load")
     return (
       <>
-        <PageHeader
-          title={t("sankhyaInt.tab.load")}
-          subtitle={t("sankhyaLoad.title")}
-          actions={
-            <TextLink href="/app/settings" className="text-sm">
-              {t("sankhya.back")}
-            </TextLink>
-          }
-        />
-        <SettingsTabs t={t} active="load" admin />
+        <SankhyaHeader t={t} active="load" />
         <LoadTab t={t} q={q} />
       </>
     );
@@ -181,16 +148,7 @@ export default async function SankhyaPage({
   if (tab === "integration")
     return (
       <>
-        <PageHeader
-          title={t("sankhyaInt.title")}
-          subtitle={t("sankhyaInt.subtitle")}
-          actions={
-            <TextLink href="/app/settings" className="text-sm">
-              {t("sankhya.back")}
-            </TextLink>
-          }
-        />
-        <SettingsTabs t={t} active="integration" admin />
+        <SankhyaHeader t={t} active="integration" />
         <IntegrationTab t={t} q={q} />
       </>
     );
@@ -267,16 +225,7 @@ export default async function SankhyaPage({
 
   return (
     <>
-      <PageHeader
-        title={t("sankhya.title")}
-        subtitle={t("sankhya.subtitle")}
-        actions={
-          <TextLink href="/app/settings" className="text-sm">
-            {t("sankhya.back")}
-          </TextLink>
-        }
-      />
-      <SettingsTabs t={t} active="explore" admin />
+      <SankhyaHeader t={t} active="explore" />
       {notice("any", null)}
 
       <div className="grid gap-4">

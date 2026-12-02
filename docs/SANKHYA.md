@@ -49,6 +49,8 @@ Entidades comuns: `Produto` (TGFPRO), `Parceiro` (TGFPAR, clientes e fornecedore
 
 ## Tela Configurações → Integração Sankhya
 
+> Desde 02/12/2026 a Integração Sankhya é um item próprio do menu, logo abaixo de Configurações, com o título e as abas dela (docs/SETTINGS.md). Os endereços abaixo não mudaram; onde este documento diz "Configurações → Sankhya", leia "Integração Sankhya".
+
 `/app/settings/sankhya` (aba padrão; só o administrador; código em `src/app/app/settings/sankhya/_integration.tsx`, ações em `src/app/app/actions/sankhya-integration.ts`, configuração em `src/lib/integrations/sankhya-settings.ts`):
 
 1. **Credenciais**: ambiente, Client ID, Client Secret e X-Token (ver acima), com a origem de cada um (tela ou variável).

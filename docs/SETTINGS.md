@@ -1,0 +1,96 @@
+# Configurações em abas, Formas de pagamento em Cadastros e Integração Sankhya (dono, 02/12/2026)
+
+Três pedidos do dono sobre `/app/settings`. Nenhum endereço mudou e a
+gravação é a mesma (`saveSettingsAction`, com os mesmos `name` e `data-*`
+dos campos).
+
+## 1. O que mudou
+
+| Antes                                                                | Agora                                                                                     |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Botão "Formas de pagamento" no cabeçalho das Configurações           | Item **Formas de pagamento** em **Cadastros**, logo depois de Clientes                    |
+| Abas do Sankhya na mesma barra das Configurações (com a aba "Geral") | Item **Integração Sankhya** no rodapé do menu, logo abaixo de Configurações, independente |
+| Um formulário só, em duas colunas, com os assuntos misturados        | **Abas por assunto**, com os campos em grupos; um formulário só e um Salvar               |
+
+## 2. Formas de pagamento (Cadastros)
+
+- Endereço de sempre: `/app/settings/payment-plans`. Só o administrador abre
+  a página, então só ele vê o item (`navFor`, grupo `nav.group.registry`).
+- O link "Voltar às configurações" saiu da página; vale o "Voltar" do topo,
+  como nas outras telas de Cadastros.
+- Go-live gradual (docs/GO_LIVE.md): o endereço fica na área **Cadastros**
+  (`registry` em `ROLLOUT_AREAS`; o prefixo mais longo vence o de
+  `/app/settings`).
+- As formas, as parcelas e a alçada não mudaram (docs/CUSTOMER_PAYMENT.md).
+
+## 3. Integração Sankhya (item próprio)
+
+- Endereço de sempre: `/app/settings/sankhya` (`?tab=load`, `orders`,
+  `payment`, `process`, `explore`). Só o administrador.
+- Item no rodapé do menu (`navFooterFor`), logo abaixo de Configurações, com
+  o ícone das duas setas. Acende em `/app/settings/sankhya` e em
+  `/app/product-registration/sankhya` (campos e listas do Cadastrar produto).
+- **Configurações não acende** nesses endereços nem em Formas de pagamento
+  (`OWN_LINK_SUBPAGES` em `src/lib/nav.ts`). O passo Cadastrar produto também
+  não acende nos campos do Sankhya, para não ficarem dois itens acesos.
+- A tela tem o título **Integração Sankhya** em todas as abas (o subtítulo
+  diz o que a aba trata) e a barra só com as abas dela: Integração, Carga,
+  Pedidos, Condições de pagamento, Processos e Explorar dados. A aba "Geral",
+  que voltava às Configurações, saiu.
+- No cabeçalho, o botão **Campos do cadastro de produto** leva a
+  `/app/product-registration/sankhya`; lá, o botão "Integração Sankhya" volta.
+- Os seletores de teste e os avisos seguem valendo: `data-settings-tab`
+  (ex.: `orders`) e a âncora `#orders-load`.
+
+## 4. Configurações em abas
+
+O mesmo `TabBar` da ficha do produto (`src/components/tab-panels.tsx`): os
+painéis (`[data-tab-panel="<aba>"]`) ficam todos na página e a barra mostra um
+por vez. Trocar de aba não recarrega nem perde o que foi digitado, e a aba
+aberta é lembrada (inclusive depois de salvar).
+
+| Aba (id)                             | O que tem                                                                                                                                                                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Book e consulta** (`book`)         | Book: prazo do convite, trabalhar o book na tela do book, prazo do book travado. Consulta: SLA da negociação, prazo da amostragem, prazo de cadastro e fiscal                                                                                                                        |
+| **Encomendas e vendas** (`vendas`)   | Encomendas: cliente cria solicitação, SLA da encomenda, lembretes da confirmação, busca automática pausada. Cotação de compra: prazo em horas, encomenda vira cotação sozinha. Venda e pós-venda: frete de entrega padrão, TOP de venda, prazo de atendimento da carteira, pós-venda |
+| **Pedido e produção** (`pedido`)     | Arte e certificação (arte pela agência e os prazos), Contrato e sinal, Produção e lembretes, Prazo por marco, Inspeção (prazos, tentativas, tolerâncias e checagens), Conformidade e importação (certificação, bloqueios, RADAR, importadora) e Pagamento ao fornecedor              |
+| **Entrega e containers** (`entrega`) | Transportadoras; NCMs com LPCO, dias do faturamento e quem confirma a entrega; Containers (ocupação, vários clientes, tipos)                                                                                                                                                         |
+| **Preços e fiscal** (`precos`)       | Preço ao cliente (margem geral, por linha e por cliente, frete e câmbio), Tributos da importação e links, e a Tabela fiscal TEC/TIPI                                                                                                                                                 |
+| **IA e marketing** (`ia`)            | Modo e modelo da IA, prompts e modelos da OpenAI, Marketing (studio e kit) e o Teste da IA                                                                                                                                                                                           |
+| **Acesso e manutenção** (`acesso`)   | Conta corrente no menu do fornecedor, os modos fixos, Fases do go-live (também no cabeçalho), as Ferramentas de implantação e manutenção (recolhidas) e as Contas de demonstração                                                                                                    |
+
+Regras da tela:
+
+- **Um formulário só** (`id="settings-form"`): todos os campos ficam na
+  página, e a aba escondida também é enviada. O **Salvar** fica numa barra
+  fixa no pé e grava todas as abas.
+- O que tem formulário próprio (Tabela fiscal, Teste da IA, Contas de
+  demonstração) e os atalhos da aba Acesso ficam num painel da mesma aba,
+  **fora** do formulário principal, abaixo da barra de Salvar.
+- Os avisos de salvo e de erro ficam **acima das abas**.
+- **Campo inválido numa aba escondida**: o navegador não mostra o aviso do
+  que está escondido. O `TabInvalidOpener` abre a aba do primeiro campo
+  inválido e refaz a conferência (só quando nenhum inválido está à vista).
+- **Âncoras**: `/app/settings#<aba>` abre a aba; `#fiscal`, `#tributos`,
+  `#demo` e `#ai-test` abrem a aba em que estão e a tela rola até lá (o
+  `TabBar` passou a rolar até a âncora de dentro de um painel).
+- Saiu o seletor desligado "Reposição automática pelo estoque": não tinha
+  `name` e não gravava nada.
+- Campo novo entra na aba do assunto dele, dentro de um `Group`; aba nova
+  entra na lista do `TabBar` e ganha os painéis com o mesmo id.
+
+## 5. Onde fica no código
+
+- Tela: `src/app/app/settings/page.tsx` (abas, grupos e a barra de Salvar);
+  `src/components/pricing-settings.tsx` e `src/components/fiscal-settings.tsx`
+  (o título de cada um agora vem do quadro da aba).
+- Abas: `src/components/tab-panels.tsx` (`TabBar`, `TabInvalidOpener`).
+- Sankhya: `src/app/app/settings/sankhya/_tabs.tsx` (`SankhyaHeader`: título,
+  atalho e abas) e `page.tsx`; o antigo `settings/_tabs.tsx` saiu.
+- Menu: `src/lib/nav.ts` (`PAYMENT_PLANS_PATH`, `SANKHYA_PATH`,
+  `SANKHYA_REGISTRATION_PATH`, `OWN_LINK_SUBPAGES`), ícone `sync` em
+  `src/components/app-nav.tsx`; área do go-live em `src/lib/rollout.ts`.
+- Textos: `src/i18n/modules/settings-tabs.ts` (pt, en, zh).
+- Testes: `tests/unit/nav.test.ts`, `tests/unit/rollout.test.ts` e
+  `tests/e2e/settings-tabs.spec.ts`. No E2E, `openSettingsTab(page, "<aba>")`
+  (`tests/e2e/helpers.ts`) abre a aba antes de mexer num campo dela.

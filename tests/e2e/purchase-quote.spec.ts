@@ -5,6 +5,7 @@ import {
   grantTeamScreen,
   login,
   openReplenishment,
+  openSettingsTab,
   setManualFx,
 } from "./helpers";
 
@@ -19,7 +20,7 @@ import {
 
 async function setQuoteHours(page: Page, hours: string) {
   await login(page, "admin@wellmix.com");
-  await page.goto("/app/settings");
+  await openSettingsTab(page, "vendas");
   const field = page.locator("[data-setting-purchase-quote-hours]");
   await field.fill(hours);
   await field.evaluate((el) => (el as HTMLInputElement).form!.requestSubmit());

@@ -49,7 +49,8 @@ export type NavIcon =
   | "home"
   | "box"
   | "factory"
-  | "tag";
+  | "tag"
+  | "sync";
 
 export interface NavLink {
   href: string;
@@ -134,6 +135,16 @@ export const SIDEBAR_HIDDEN: readonly string[] = [
   "/app/messages",
   "/app/notifications",
 ];
+
+/**
+ * Telas que moram debaixo de /app/settings e têm item próprio no menu (dono,
+ * 02/12/2026; docs/SETTINGS.md): Formas de pagamento (Cadastros) e
+ * Integração Sankhya (rodapé). Os endereços são os de sempre.
+ */
+export const PAYMENT_PLANS_PATH = "/app/settings/payment-plans";
+export const SANKHYA_PATH = "/app/settings/sankhya";
+/** Campos e listas do cadastro de produto: tela da Integração Sankhya. */
+export const SANKHYA_REGISTRATION_PATH = "/app/product-registration/sankhya";
 
 /** O menu como a barra lateral e o menu do celular mostram: sem SIDEBAR_HIDDEN. */
 export function sidebarNav(entries: NavEntry[]): NavEntry[] {
@@ -436,6 +447,18 @@ export function navFor(
           // Clientes de sempre, com a conta e o login de cada um; quem abre
           // Parceiros abre Clientes.
           ["parties", { href: "/app/customers", key: "nav.customers" }],
+          // Formas de pagamento do cliente (dono, 02/12/2026;
+          // docs/SETTINGS.md): saiu do cabeçalho das Configurações e virou
+          // item de Cadastros, no endereço de sempre. Só o administrador
+          // abre a página.
+          ...(user.role === "admin"
+            ? ([
+                [
+                  "settings",
+                  { href: PAYMENT_PLANS_PATH, key: "nav.paymentPlans" },
+                ],
+              ] as Entry[])
+            : []),
           // NCM a classificar e fichas incompletas contam aqui.
           [
             "products",
@@ -659,7 +682,10 @@ function teamAreaLink(has: Set<Screen>): NavLink | null {
   return null;
 }
 
-/** Itens fixos embaixo do menu lateral: Configurações, Equipe Acessos e Parceiros, Auditoria. */
+/**
+ * Itens fixos embaixo do menu lateral: Configurações, Integração Sankhya (só
+ * o administrador), Equipe Acessos e Parceiros, Auditoria.
+ */
 export function navFooterFor(
   user: Pick<User, "role"> & Partial<Pick<User, "functions">>,
 ): NavLink[] {
@@ -672,6 +698,22 @@ export function navFooterFor(
         "settings",
         { href: "/app/settings", key: "nav.settings", icon: "settings" },
       ],
+      // Integração Sankhya (dono, 02/12/2026): item próprio, logo abaixo de
+      // Configurações e independente delas. Só o administrador abre a
+      // página; acende também nos campos e listas do cadastro de produto.
+      ...(user.role === "admin"
+        ? ([
+            [
+              "settings",
+              {
+                href: SANKHYA_PATH,
+                key: "nav.sankhya",
+                icon: "sync",
+                match: [SANKHYA_REGISTRATION_PATH],
+              },
+            ],
+          ] as Entry[])
+        : []),
     ]),
     // Cargo, chefe, funções e carteira de clientes (Painel de SLA) e os
     // cadastros de parceiros.
@@ -703,6 +745,13 @@ const OWN_LINK_SUBPAGES = [
   "/app/booking/selection",
   "/app/freight/tariff",
   "/app/supplier-requests/invites",
+  // Debaixo de /app/settings, com item próprio (dono, 02/12/2026):
+  // Configurações não acende em Formas de pagamento nem no Sankhya.
+  PAYMENT_PLANS_PATH,
+  SANKHYA_PATH,
+  // Os campos e listas do cadastro de produto são da Integração Sankhya: o
+  // passo Cadastrar produto não acende junto.
+  SANKHYA_REGISTRATION_PATH,
 ];
 
 /** O link vale para a tela atual? "/app" só na própria página; os demais também nas subpáginas. */

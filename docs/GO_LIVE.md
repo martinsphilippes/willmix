@@ -58,7 +58,7 @@ administrador): a caixa "Ligar o go-live gradual" e uma caixa por área.
 | Vendas                         | Estoque, ofertas, ordens de venda, carteira, vitrine, pós-venda e marketing |
 | Financeiro                     | Financeiro, Contas a pagar, comissões, multas e conta corrente              |
 | Painéis                        | Painéis por área e Painel de SLA                                            |
-| Cadastros                      | Produtos, Clientes, Linhas, Materiais e as tabelas do Sankhya               |
+| Cadastros                      | Produtos, Clientes, Formas de pagamento, Linhas, Materiais, tabelas Sankhya |
 | Gestão                         | Equipe, Parceiros, Configurações e Auditoria para quem não é administrador  |
 
 Salvar muda o menu das sessões abertas sozinho, em até um minuto (o carimbo

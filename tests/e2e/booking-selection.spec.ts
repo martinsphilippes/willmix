@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { xlsxBytes } from "../unit/xlsx-fixture";
-import { chooseItem, fillBookMeta, setBookFamily } from "./helpers";
+import {
+  chooseItem,
+  fillBookMeta,
+  openSettingsTab,
+  setBookFamily,
+} from "./helpers";
 
 /*
  * Seleção de itens, abas Itens e Seleção (docs/SUPPLIER_REQUESTS.md): só os
@@ -183,7 +188,7 @@ async function importDraft(
  * ela, vale este.
  */
 async function setManualFx(page: Page) {
-  await page.goto("/app/settings");
+  await openSettingsTab(page, "precos");
   const usd = page.locator('input[name="fxManualRates.USD"]');
   await usd.fill("5.5");
   await page.locator('input[name="fxManualRates.RMB"]').fill("0.78");

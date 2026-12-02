@@ -151,6 +151,15 @@ const ICON_PATHS: Record<NavIcon, ReactNode> = {
       <path d="M7 17h2M11 17h2M15.5 17h1" />
     </>
   ),
+  // Duas setas em círculo: a troca de dados com o Sankhya.
+  sync: (
+    <>
+      <path d="M4.5 11a7.5 7.5 0 0 1 13-4.5l2 2.5" />
+      <path d="M19.5 4.5V9H15" />
+      <path d="M19.5 13a7.5 7.5 0 0 1-13 4.5l-2-2.5" />
+      <path d="M4.5 19.5V15H9" />
+    </>
+  ),
 };
 
 function Icon({ name, className }: { name?: NavIcon; className?: string }) {

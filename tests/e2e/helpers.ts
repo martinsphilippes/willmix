@@ -133,13 +133,28 @@ export async function saveFunction(fn: Locator): Promise<boolean> {
 }
 
 /**
+ * Abas das Configurações (dono, 02/12/2026; docs/SETTINGS.md): os campos
+ * ficam em abas por assunto, todos na página e num formulário só. O teste
+ * chega pela âncora da aba, que a abre, antes de mexer num campo dela.
+ */
+export type SettingsTab =
+  "book" | "vendas" | "pedido" | "entrega" | "precos" | "ia" | "acesso";
+
+export async function openSettingsTab(page: Page, tab: SettingsTab) {
+  await page.goto(`/app/settings#${tab}`);
+  await expect(
+    page.locator(`[data-tab-bar] [data-tab="${tab}"]`),
+  ).toHaveAttribute("aria-selected", "true");
+}
+
+/**
  * Câmbio manual em Configurações (Wellmix). As conversões de moeda das
  * telas precisam de câmbio, e o do dia vem de sites
  * públicos que nem todo ambiente de teste alcança (rede restrita). Com a
  * cotação do dia ela continua valendo; sem ela, vale este.
  */
 export async function setManualFx(page: Page) {
-  await page.goto("/app/settings");
+  await openSettingsTab(page, "precos");
   const usd = page.locator('input[name="fxManualRates.USD"]');
   await usd.fill("5.5");
   await page.locator('input[name="fxManualRates.RMB"]').fill("0.78");
@@ -156,7 +171,7 @@ export async function setManualFx(page: Page) {
  * login de administrador.
  */
 export async function setAutoQuote(page: Page, on: boolean) {
-  await page.goto("/app/settings");
+  await openSettingsTab(page, "vendas");
   const select = page.locator("[data-setting-auto-quote]");
   await select.selectOption(on ? "true" : "false");
   await select.evaluate((el) =>
