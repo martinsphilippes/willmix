@@ -2,6 +2,10 @@ import "server-only";
 
 import { getStore } from "@/lib/db";
 import {
+  AI_CREDENTIALS_KEY,
+  attachAiCredential,
+} from "@/lib/integrations/ai-credential-ref";
+import {
   MILESTONE_KEYS,
   milestoneDueDaysFromStages,
   type MilestoneKey,
@@ -257,6 +261,11 @@ export const DEFAULT_SETTINGS = {
   /** Modelo usado na API (lido a cada chamada; nada fixo em componente). */
   aiModel: "claude-sonnet-5-5",
   /**
+   * Modelo da tradução (tela e conversas; dono, 02/12/2026): o mais barato
+   * que traduz bem. Haiku 5.5 custa 1/20 do Sonnet 5.5 por token.
+   */
+  aiTranslationModel: "claude-haiku-5-5",
+  /**
    * Tradução automática da tela (dono, 02/12/2026; docs/TRANSLATION.md):
    * todo texto digitado no portal aparece no idioma de quem vê, pela IA (só
    * no modo api), com o original a um toque.
@@ -395,6 +404,9 @@ export async function getSettings(): Promise<Settings> {
   const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS };
   for (const row of rows) {
     if (row.key in DEFAULT_SETTINGS) merged[row.key] = row.value;
+    // Credencial da IA (cifrada): presa ao objeto, nunca como campo.
+    else if (row.key === AI_CREDENTIALS_KEY)
+      attachAiCredential(merged, row.value);
   }
   return merged as Settings;
 }
