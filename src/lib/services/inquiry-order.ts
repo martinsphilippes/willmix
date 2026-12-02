@@ -30,8 +30,12 @@ import {
   defaultTerms,
   mergeTerms,
   missingTerms,
+  portalNoteDocOf,
+  portalNoteKey,
+  portalNoteKeyPrefix,
   type InquiryOrderDraft,
   type InquiryOrderTerms,
+  type PortalNoteDoc,
 } from "@/lib/inquiry-order-terms";
 import { fxRateOf } from "@/lib/fx-convert";
 import { audit } from "./audit";
@@ -389,8 +393,17 @@ export type InquirySendResult =
   | { status: "off" }
   | { status: "error"; detail: string };
 
-const errorText = (error: unknown) =>
-  (error instanceof Error ? error.message : String(error)).slice(0, 600);
+/** O motivo com o texto do Sankhya (o `message` do erro é só o código). */
+const errorText = (error: unknown) => {
+  const e = error as { code?: string; detail?: string; message?: string };
+  return (
+    e?.code && e.detail
+      ? `${e.code}: ${e.detail}`
+      : error instanceof Error
+        ? error.message
+        : String(error)
+  ).slice(0, 600);
+};
 
 /** CODMOEDA de uma moeda: o das Configurações ou o da tabela do Sankhya. */
 async function currencyCodes(
@@ -424,28 +437,212 @@ async function currencyCodes(
   return { ok: true, codes };
 }
 
-/** O AD_TRACKID que o Sankhya gerou para a nota (o código do pedido). */
-async function trackOf(nunota: string): Promise<string | null> {
-  if (!/^\d+$/.test(nunota)) return null;
-  try {
-    const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+/**
+ * O AD_TRACKID (o código do pedido no Sankhya) de várias notas, numa consulta.
+ * Lança se a consulta falha: quem chama decide o que fazer e registra.
+ */
+async function readTracks(nunotas: string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(nunotas.filter((n) => /^\d+$/.test(n)))];
+  const out = new Map<string, string>();
+  if (!ids.length) return out;
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  for (let i = 0; i < ids.length; i += 200) {
     const table = await executeQuery(
-      `SELECT AD_TRACKID FROM TGFCAB WHERE NUNOTA = ${nunota}`,
+      `SELECT NUNOTA, AD_TRACKID FROM TGFCAB WHERE NUNOTA IN (${ids.slice(i, i + 200).join(", ")})`,
     );
-    const track = String(table.rows[0]?.AD_TRACKID ?? "").trim();
-    return track || null;
-  } catch (error) {
-    console.error("[inquiry-order] track", error);
-    return null;
+    for (const row of table.rows) {
+      const track = String(row.AD_TRACKID ?? "").trim();
+      if (track) out.set(String(row.NUNOTA), track);
+    }
   }
+  return out;
 }
 
 /**
+ * O track de uma nota recém-incluída. Não lança (a nota já está no Sankhya e
+ * o envio segue), mas devolve o motivo: ele vai para o registro do envio, e o
+ * track que ficou sem ler é lido de novo depois (`refreshPortalTracks`).
+ */
+async function trackOf(
+  nunota: string,
+): Promise<{ track: string | null; error: string | null }> {
+  try {
+    const track = (await readTracks([nunota])).get(nunota) ?? null;
+    return {
+      track,
+      error: track ? null : "o Sankhya ainda não mostra o track",
+    };
+  } catch (error) {
+    console.error("[inquiry-order] track", nunota, error);
+    return { track: null, error: errorText(error) };
+  }
+}
+
+const trackNote = (t: { track: string | null; error: string | null }) =>
+  t.track
+    ? `, track ${t.track}`
+    : `; track ainda não lido (${t.error ?? "sem motivo"}): o portal lê de novo`;
+
+/**
+ * Relê no Sankhya o track dos pedidos do portal que ficaram sem ele (a
+ * leitura depois da inclusão falhou). A carga diária reconhece o pedido do
+ * portal pelo track e pelo NUNOTA; com o track gravado, o pedido também
+ * mostra o código certo (docs/INQUIRY_ORDER.md, seção 13). Olha o documento
+ * do pedido e o de cada entrega da programação. Lança se o Sankhya não
+ * responde: quem chama registra e tenta na rodada seguinte.
+ */
+export async function refreshPortalTracks(
+  orderIds?: string[],
+): Promise<{ read: number; missing: number }> {
+  const store = getStore();
+  const orders = (
+    await store.list("orders", {
+      filter: orderIds?.length
+        ? { id: orderIds }
+        : { flow: "supplier_request" },
+    })
+  ).filter((o) => !o.id.startsWith("snk-"));
+  const numeric = (v: string | null | undefined): v is string =>
+    !!v && /^\d+$/.test(v);
+  const wanted = new Set<string>();
+  for (const order of orders) {
+    if (numeric(order.sankhyaCode) && !order.sankhyaTrackId)
+      wanted.add(order.sankhyaCode);
+    for (const round of order.purchaseRounds ?? [])
+      if (numeric(round.sankhyaCode) && !round.sankhyaTrackId)
+        wanted.add(round.sankhyaCode);
+  }
+  if (!wanted.size) return { read: 0, missing: 0 };
+  const tracks = await readTracks([...wanted]);
+  for (const order of orders) {
+    const own =
+      numeric(order.sankhyaCode) && !order.sankhyaTrackId
+        ? tracks.get(order.sankhyaCode)
+        : undefined;
+    let changed = false;
+    const rounds = (order.purchaseRounds ?? []).map((round) => {
+      const track =
+        numeric(round.sankhyaCode) && !round.sankhyaTrackId
+          ? tracks.get(round.sankhyaCode)
+          : undefined;
+      if (!track) return round;
+      changed = true;
+      return { ...round, sankhyaTrackId: track };
+    });
+    if (own || changed)
+      await store.update("orders", order.id, {
+        ...(own ? { sankhyaTrackId: own } : {}),
+        ...(changed ? { purchaseRounds: rounds } : {}),
+      });
+    // O pedido da entrega que já nasceu no portal leva o mesmo track.
+    for (const round of rounds) {
+      if (!round.orderId || !round.sankhyaTrackId) continue;
+      const before = order.purchaseRounds?.find((r) => r.index === round.index);
+      if (before?.sankhyaTrackId) continue;
+      await store.update("orders", round.orderId, {
+        sankhyaTrackId: round.sankhyaTrackId,
+      });
+    }
+  }
+  return { read: tracks.size, missing: wanted.size - tracks.size };
+}
+
+/** Documento do pedido que o Sankhya já tem (achado pela chave do portal). */
+interface SentDocument {
+  nunota: string;
+  track: string | null;
+  /** Outras notas com a mesma chave (já duplicadas no Sankhya). */
+  others: string[];
+}
+
+/**
+ * Os documentos deste pedido que o Sankhya já gravou, pela chave do portal na
+ * observação (`portalNoteKey`), entre as notas do fornecedor nas TOPs do
+ * pedido de importação e do pedido de amostras. É a conferência de antes de
+ * incluir: o envio que estourou o tempo pode ter sido gravado sem o portal
+ * saber. Lança se a consulta falha (sem conferir, nada é incluído).
+ */
+async function sentDocuments(
+  orderId: string,
+  supplierCode: string,
+): Promise<Map<PortalNoteDoc, SentDocument>> {
+  const prefix = portalNoteKeyPrefix(orderId);
+  if (!prefix) throw new Error(`id do pedido fora do padrão: ${orderId}`);
+  if (!/^\d+$/.test(supplierCode))
+    throw new Error(`CODPARC do fornecedor não é número: ${supplierCode}`);
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  const table = await executeQuery(
+    `SELECT NUNOTA, AD_TRACKID, OBSERVACAO FROM TGFCAB WHERE CODTIPOPER IN (${IMPORT_ORDER_FIXED.top}, ${IMPORT_ORDER_FIXED.sampleTop}) AND CODPARC = ${supplierCode} AND OBSERVACAO LIKE '%${prefix}%' ORDER BY NUNOTA`,
+  );
+  const out = new Map<PortalNoteDoc, SentDocument>();
+  const read = table.rows.map((row) => ({
+    nunota: String(row.NUNOTA ?? "").trim(),
+    track: String(row.AD_TRACKID ?? "").trim() || null,
+    doc: portalNoteDocOf(orderId, String(row.OBSERVACAO ?? "")),
+  }));
+  // O Sankhya achou a chave do pedido, mas não deu para ler de qual
+  // documento é (observação cortada ou devolvida de outro jeito): sem saber,
+  // nada é incluído.
+  const unreadable = read.filter((r) => r.doc === null);
+  if (unreadable.length)
+    throw new Error(
+      `o Sankhya tem ${unreadable.length} nota(s) com a chave deste pedido cuja observação o portal não conseguiu ler (NUNOTA ${unreadable.map((r) => r.nunota || "?").join(", ")})`,
+    );
+  const rows = read
+    .filter((r) => /^\d+$/.test(r.nunota))
+    .sort((a, b) => Number(a.nunota) - Number(b.nunota));
+  for (const row of rows) {
+    const first = out.get(row.doc!);
+    // A mais antiga é a do pedido; as outras ficam no aviso.
+    if (first) first.others.push(row.nunota);
+    else
+      out.set(row.doc!, { nunota: row.nunota, track: row.track, others: [] });
+  }
+  return out;
+}
+
+/**
+ * Começo do motivo do envio que ficou sem resposta: o Sankhya pode ter
+ * gravado a nota. É por ele que o reenvio espera (`SEND_COOLDOWN_MS`).
+ */
+export const SEND_UNCERTAIN = "Sem resposta do Sankhya";
+/** Espera antes de enviar de novo depois de um envio sem resposta. */
+export const SEND_COOLDOWN_MS = 120_000;
+/** Tempo do envio dentro da tela (a página dá 300 s à ação). */
+const SEND_BUDGET_MS = 240_000;
+/** Folga de um documento: inclusão, conferência e track (25 s cada). */
+const SEND_DOCUMENT_MS = 80_000;
+
+/** Sem resposta (tempo, rede, erro do gateway): não se sabe se gravou. */
+const uncertain = (error: unknown) => {
+  const e = error as { code?: string; status?: number };
+  return (
+    e?.code === "sankhya_network" ||
+    (e?.code === "sankhya_http" && (e.status ?? 0) >= 500)
+  );
+};
+
+class UncertainSend extends Error {}
+
+const duplicatesNote = (doc: SentDocument) =>
+  doc.others.length
+    ? `. Atenção: há mais ${doc.others.length} nota(s) com a mesma chave no Sankhya (${doc.others.join(", ")}): conferir e cancelar lá`
+    : "";
+
+/**
  * Inclui o pedido de importação no Sankhya (dono e técnico, 01/12/2026;
- * docs/INQUIRY_ORDER.md, seção 7): o pedido pai e, com programação de
+ * docs/INQUIRY_ORDER.md, seções 7 e 13): o pedido pai e, com programação de
  * compra, um pedido filho por entrega (`AD_NUNOTAPAI`), todos na
- * confirmação. Cada documento vai uma vez só: o NUNOTA gravado (no pedido ou
- * na entrega) não vai de novo, e o "Enviar de novo" completa o que faltou.
+ * confirmação. Cada documento vai uma vez só:
+ *
+ * - o NUNOTA gravado (no pedido ou na entrega) não vai de novo;
+ * - antes de incluir, o portal procura no Sankhya as notas que já levam a
+ *   chave deste pedido (`sentDocuments`) e fica com elas em vez de incluir
+ *   outra (o envio anterior que estourou o tempo, ou a tela cortada no meio);
+ * - o envio que fica sem resposta é conferido na hora e, se a nota ainda não
+ *   aparece, o reenvio espera `SEND_COOLDOWN_MS`;
+ * - o NUNOTA é gravado assim que volta, antes da leitura do track.
+ *
  * Nunca lança: o que deu errado fica no pedido ("falhou"), no registro de
  * Processos e na página.
  */
@@ -453,13 +650,17 @@ async function sendNote(
   actor: User | null,
   order: Order,
   reference: string | null,
+  options: { deadline?: number } = {},
 ): Promise<InquirySendResult> {
   const store = getStore();
-  const pendingRounds = (order.purchaseRounds ?? []).filter(
-    (r) => !r.sankhyaCode,
-  );
-  if (order.sankhyaCode && !pendingRounds.length)
-    return { status: "done", nunota: order.sankhyaCode };
+  const deadline = options.deadline ?? Date.now() + SEND_BUDGET_MS;
+  const toSend = (o: Order) =>
+    !o.sankhyaCode || (o.purchaseRounds ?? []).some((r) => !r.sankhyaCode);
+  const trackless = (o: Order) =>
+    (!!o.sankhyaCode && !o.sankhyaTrackId) ||
+    (o.purchaseRounds ?? []).some((r) => r.sankhyaCode && !r.sankhyaTrackId);
+  if (!toSend(order) && !trackless(order))
+    return { status: "done", nunota: order.sankhyaCode! };
   const { getSankhyaErpSettings, getSankhyaConfigStatus } =
     await import("@/lib/integrations/sankhya-settings");
   const [erp, credentials] = await Promise.all([
@@ -487,6 +688,7 @@ async function sendNote(
       })
       .catch((error) => console.error("[inquiry-order] log", error));
   if (!credentials.config || !erp.ordersEnabled) {
+    if (!toSend(order)) return { status: "done", nunota: order.sankhyaCode! };
     await log(
       "simulated",
       !credentials.config
@@ -494,6 +696,26 @@ async function sendNote(
         : "Execução no Sankhya desligada: pedido só no portal",
     );
     return { status: "off" };
+  }
+  // Documentos já incluídos cujo track ficou sem ler: lê de novo agora.
+  if (trackless(order)) {
+    try {
+      const result = await refreshPortalTracks([order.id]);
+      order = (await store.get("orders", order.id)) ?? order;
+      if (result.read)
+        await log(
+          "done",
+          `Sankhya: track lido de novo (${result.read} documento(s))`,
+          order.sankhyaCode ?? null,
+        );
+    } catch (error) {
+      await log(
+        "error",
+        `track ainda não lido: ${errorText(error)}`,
+        order.sankhyaCode ?? null,
+      );
+    }
+    if (!toSend(order)) return { status: "done", nunota: order.sankhyaCode! };
   }
   const fail = async (detail: string): Promise<InquirySendResult> => {
     await store.update("orders", order.id, { erpSyncStatus: "failed" });
@@ -513,6 +735,7 @@ async function sendNote(
       return fail(
         `fornecedor ${supplier?.name ?? "—"} sem código do Sankhya (CODPARC)`,
       );
+    const supplierCode = supplier.sankhyaCode;
     const orderItems = await store.list("order_items", {
       filter: { orderId: order.id },
     });
@@ -535,79 +758,167 @@ async function sendNote(
         price: item.unitPrice,
       });
     }
+    // O último envio ficou sem resposta há pouco: o Sankhya ainda pode estar
+    // gravando aquela nota, e a conferência de agora não a veria.
+    const lastUncertain = (
+      await store.list("process_events", {
+        filter: { orderId: order.id, event: INQUIRY_ORDER_EVENT },
+      })
+    )
+      .filter(
+        (e) => e.status === "error" && e.detail?.startsWith(SEND_UNCERTAIN),
+      )
+      .reduce((latest, e) => Math.max(latest, Date.parse(e.createdAt)), 0);
+    const waitMs = lastUncertain + SEND_COOLDOWN_MS - Date.now();
+    if (waitMs > 0) {
+      const detail = `Aguarde ${Math.ceil(waitMs / 1000)} s para enviar de novo: o último envio ficou sem resposta e o Sankhya ainda pode estar gravando a nota. Nada foi enviado agora.`;
+      await log("error", detail, order.sankhyaCode ?? null);
+      return { status: "error", detail };
+    }
     const currency = await currencyCodes(
       [terms.currency, terms.originCurrency],
       erp,
     );
     if (!currency.ok) return fail(currency.reason);
+    // Antes de incluir: o que o Sankhya já tem deste pedido.
+    let found: Map<PortalNoteDoc, SentDocument>;
+    try {
+      found = await sentDocuments(order.id, supplierCode);
+    } catch (error) {
+      return fail(
+        `não deu para conferir no Sankhya se o pedido já foi incluído, então nada foi enviado: ${errorText(error)}`,
+      );
+    }
     const { createNote } = await import("@/lib/integrations/sankhya-client");
+    /** Fica com a nota que já existe; senão inclui e confere a sem resposta. */
+    const send = async (
+      doc: PortalNoteDoc,
+      build: () => ReturnType<typeof buildImportNote>,
+    ): Promise<SentDocument & { adopted: boolean }> => {
+      const known = found.get(doc);
+      if (known) return { ...known, adopted: true };
+      let reason = "o Sankhya não devolveu o número da nota (NUNOTA)";
+      try {
+        const created = await createNote(build());
+        if (created.nunota)
+          return {
+            nunota: created.nunota,
+            track: null,
+            others: [],
+            adopted: false,
+          };
+      } catch (error) {
+        if (!uncertain(error)) throw error;
+        reason = errorText(error);
+      }
+      // Sem resposta, ou sem o NUNOTA: a nota pode ter sido gravada.
+      const again = await sentDocuments(order.id, supplierCode)
+        .then((m) => m.get(doc))
+        .catch(() => undefined);
+      if (again) return { ...again, adopted: true };
+      throw new UncertainSend(reason);
+    };
+    const outOfTime = () => Date.now() + SEND_DOCUMENT_MS > deadline;
     const today = new Date().toLocaleDateString("pt-BR", {
       timeZone: "America/Sao_Paulo",
     });
     const common = {
       terms,
-      supplierCode: supplier.sankhyaCode,
+      supplierCode,
       currencyCode: currency.codes.get(terms.currency)!,
       originCurrencyCode: currency.codes.get(terms.originCurrency)!,
       today,
     };
-    const base = [`Portal Wellmix: pedido #${order.number}`, reference]
-      .filter(Boolean)
-      .join(" · ");
     const note = (terms.note ?? "").trim();
+    const observation = (doc: PortalNoteDoc, ...extra: string[]) =>
+      [
+        `Portal Wellmix: pedido #${order.number} (${portalNoteKey(order.id, doc)})`,
+        reference,
+        ...extra,
+        note,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    const adoptedNote =
+      "já estava no Sankhya (envio anterior sem resposta): nada foi incluído de novo";
 
     // 1. O pedido pai: o total dos itens, com as datas da 1ª entrega.
     let parentNunota = order.sankhyaCode ?? null;
     if (!parentNunota) {
-      const created = await createNote(
-        buildImportNote({
-          ...common,
-          delivery: terms.deliveries[0],
-          items: orderItems.map((i) => ({
-            ...lineOf.get(i.productId!)!,
-            quantity: i.quantity,
-          })),
-          parentNunota: null,
-          observation: [base, note].filter(Boolean).join(" · "),
-        }),
-      );
-      if (!created.nunota)
-        return fail("o Sankhya não devolveu o número da nota (NUNOTA)");
-      parentNunota = created.nunota;
-      // O TRACK_ID é o código do pedido no Sankhya: o Sankhya gera, o
-      // portal lê e guarda, e é por ele que a carga reconhece o pedido.
-      const track = await trackOf(parentNunota);
+      let sent: Awaited<ReturnType<typeof send>>;
+      try {
+        sent = await send("parent", () =>
+          buildImportNote({
+            ...common,
+            delivery: terms.deliveries[0],
+            items: orderItems.map((i) => ({
+              ...lineOf.get(i.productId!)!,
+              quantity: i.quantity,
+            })),
+            parentNunota: null,
+            observation: observation("parent"),
+          }),
+        );
+      } catch (error) {
+        if (!(error instanceof UncertainSend)) throw error;
+        return fail(
+          `${SEND_UNCERTAIN} na inclusão do pedido pai (${error.message}). O Sankhya pode ter gravado a nota: aguarde ${SEND_COOLDOWN_MS / 60_000} minutos e use "Enviar ao Sankhya de novo"; o portal confere antes de incluir.`,
+        );
+      }
+      parentNunota = sent.nunota;
+      // O NUNOTA fica gravado já: se a tela for cortada daqui em diante, o
+      // pedido não vai de novo.
       await store.update("orders", order.id, {
         sankhyaCode: parentNunota,
-        ...(track ? { sankhyaTrackId: track } : {}),
         erpNumber:
           erp.erpNumberField === "NUNOTA"
             ? parentNunota
             : (order.erpNumber ?? parentNunota),
       });
+      // O TRACK_ID é o código do pedido no Sankhya: o Sankhya gera, o
+      // portal lê e guarda, e a carga reconhece o pedido por ele (e pelo
+      // NUNOTA, enquanto o track não é lido).
+      const track = sent.track
+        ? { track: sent.track, error: null }
+        : await trackOf(parentNunota);
+      if (track.track)
+        await store.update("orders", order.id, {
+          sankhyaTrackId: track.track,
+        });
       await audit(
         actor,
         "order.erp_sync",
         "order",
         order.id,
-        `Sankhya: pedido de importação ${parentNunota} incluído (TOP ${IMPORT_ORDER_FIXED.top}${track ? `, track ${track}` : ""})`,
+        `Sankhya: pedido de importação ${parentNunota} ${sent.adopted ? "reconhecido pela chave do portal" : "incluído"} (TOP ${IMPORT_ORDER_FIXED.top}${track.track ? `, track ${track.track}` : ""})`,
       );
       await log(
         "done",
-        `Sankhya: pedido pai ${parentNunota} incluído${track ? `, track ${track}` : ""}`,
+        `Sankhya: pedido pai ${parentNunota} ${sent.adopted ? adoptedNote : "incluído"}${trackNote(track)}${duplicatesNote(sent)}`,
         parentNunota,
       );
     }
 
     // 2. Um pedido filho por entrega da programação, todos agora.
-    const rounds = (order.purchaseRounds ?? []).map((r) => ({ ...r }));
+    const rounds = (
+      (await store.get("orders", order.id))?.purchaseRounds ??
+      order.purchaseRounds ??
+      []
+    ).map((r) => ({ ...r }));
     for (const round of rounds) {
       if (round.sankhyaCode) continue;
+      const label = `programação ${round.index} de ${rounds.length}`;
+      // A tela tem tempo contado: o que não coube fica para o "Enviar de
+      // novo", em vez de a ação ser cortada no meio de uma inclusão.
+      if (outOfTime())
+        return fail(
+          `o tempo da tela acabou antes da ${label}: ${rounds.filter((r) => r.sankhyaCode).length} de ${rounds.length} entregas no Sankhya. Use "Enviar ao Sankhya de novo" para completar.`,
+        );
       const delivery =
         terms.deliveries[round.index - 1] ?? terms.deliveries.at(-1)!;
-      let created: { nunota: string | null };
+      let sent: Awaited<ReturnType<typeof send>>;
       try {
-        created = await createNote(
+        sent = await send(round.index, () =>
           buildImportNote({
             ...common,
             delivery,
@@ -618,27 +929,25 @@ async function sendNote(
                 quantity: it.quantity,
               })),
             parentNunota,
-            observation: [
-              base,
-              `programação ${round.index} de ${rounds.length}`,
-              note,
-            ]
-              .filter(Boolean)
-              .join(" · "),
+            observation: observation(round.index, label),
           }),
         );
       } catch (error) {
-        return fail(
-          `programação ${round.index} de ${rounds.length}: ${errorText(error)}`,
-        );
+        if (error instanceof UncertainSend)
+          return fail(
+            `${SEND_UNCERTAIN} na inclusão da ${label} (${error.message}). O Sankhya pode ter gravado a nota: aguarde ${SEND_COOLDOWN_MS / 60_000} minutos e use "Enviar ao Sankhya de novo"; o portal confere antes de incluir.`,
+          );
+        return fail(`${label}: ${errorText(error)}`);
       }
-      if (!created.nunota)
-        return fail(
-          `programação ${round.index}: o Sankhya não devolveu o NUNOTA`,
-        );
-      round.sankhyaCode = created.nunota;
-      round.sankhyaTrackId = await trackOf(created.nunota);
+      round.sankhyaCode = sent.nunota;
       await store.update("orders", order.id, { purchaseRounds: rounds });
+      const track = sent.track
+        ? { track: sent.track, error: null }
+        : await trackOf(sent.nunota);
+      if (track.track) {
+        round.sankhyaTrackId = track.track;
+        await store.update("orders", order.id, { purchaseRounds: rounds });
+      }
       // O pedido da entrega já nasceu no portal: o documento é dele.
       if (round.orderId)
         await store.update("orders", round.orderId, {
@@ -651,8 +960,8 @@ async function sendNote(
         });
       await log(
         "done",
-        `Sankhya: programação ${round.index} incluída como ${created.nunota}, filho de ${parentNunota}`,
-        created.nunota,
+        `Sankhya: ${label} ${sent.adopted ? adoptedNote : "incluída"} como ${sent.nunota}, filho de ${parentNunota}${trackNote(track)}${duplicatesNote(sent)}`,
+        sent.nunota,
       );
     }
     await store.update("orders", order.id, { erpSyncStatus: "synced" });
@@ -678,6 +987,18 @@ export async function sendOrderToSankhya(
     order = await store.get("orders", order.parentOrderId);
   if (!order || order.flow !== "supplier_request")
     throw new PurchaseOrderError("not_found");
+  // A confirmação foi cortada antes de os pedidos das entregas nascerem (o
+  // pai ainda nem foi ao Sankhya): completa aqui, como na confirmação. Quem
+  // já nasceu fica como está.
+  if (order.importTerms && !order.sankhyaCode) {
+    try {
+      const { spawnWaitingRounds } = await import("./purchase-rounds");
+      await spawnWaitingRounds(user, order.id);
+      order = (await store.get("orders", order.id)) ?? order;
+    } catch (error) {
+      console.error("[inquiry-order] entregas no reenvio", order.id, error);
+    }
+  }
   return sendNote(user, order, reference);
 }
 
@@ -816,6 +1137,19 @@ export async function sendSampleOrderToSankhya(
         await log("error", currency.reason);
         return;
       }
+      // Antes de incluir: a nota de amostras deste pedido que o Sankhya já
+      // tenha (um envio anterior sem resposta), pela chave do portal.
+      const existing = (
+        await sentDocuments(order.id, supplier.sankhyaCode)
+      ).get("sample");
+      if (existing) {
+        await log(
+          "done",
+          `Sankhya: pedido de amostras ${existing.nunota} já estava no Sankhya (envio anterior sem resposta): nada foi incluído de novo${duplicatesNote(existing)}`,
+          existing.nunota,
+        );
+        return;
+      }
       const { createNote } = await import("@/lib/integrations/sankhya-client");
       const created = await createNote(
         buildImportNote({
@@ -831,7 +1165,7 @@ export async function sendSampleOrderToSankhya(
           }),
           items: noteItems,
           parentNunota: parent.sankhyaCode,
-          observation: `Portal Wellmix: amostras do pedido #${order.number}`,
+          observation: `Portal Wellmix: amostras do pedido #${order.number} (${portalNoteKey(order.id, "sample")})`,
           sample: true,
         }),
       );
@@ -849,7 +1183,7 @@ export async function sendSampleOrderToSankhya(
       );
       await log(
         "done",
-        `Sankhya: pedido de amostras ${created.nunota} incluído, filho de ${parent.sankhyaCode}${track ? `, track ${track}` : ""}`,
+        `Sankhya: pedido de amostras ${created.nunota} incluído, filho de ${parent.sankhyaCode}${track.track ? `, track ${track.track}` : ""}`,
         created.nunota,
       );
     } catch (error) {
@@ -924,8 +1258,14 @@ export async function confirmInquiryOrder(
       throw new PurchaseOrderError("inquiry_order_terms");
   }
   const store = getStore();
-  const order = await createPurchaseOrder(user, lines);
-  await store.update("orders", order.id, { importTerms: merged });
+  // O tempo do envio conta desde aqui: a tela inteira cabe nos 300 s da
+  // página, e o que não couber fica para o "Enviar ao Sankhya de novo".
+  const deadline = Date.now() + SEND_BUDGET_MS;
+  // O pedido já nasce com os dados do pedido de importação: é a marca que o
+  // mantém fora da nota genérica, mesmo que a tela seja cortada no meio.
+  const order = await createPurchaseOrder(user, lines, {
+    importTerms: merged,
+  });
   // Os pedidos filhos nascem no portal já na confirmação (dono, 01/12/2026),
   // em espera até a Preparação do pai; o documento de cada um vai agora.
   const { spawnWaitingRounds } = await import("./purchase-rounds");
@@ -938,6 +1278,7 @@ export async function confirmInquiryOrder(
     user,
     (await store.get("orders", order.id)) ?? order,
     `consulta nº ${view.anchor.number}`,
+    { deadline },
   );
   return { order: (await store.get("orders", order.id)) ?? order, sankhya };
 }

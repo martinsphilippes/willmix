@@ -34,6 +34,14 @@ export async function GET(request: Request) {
       console.error("[reminders] sankhya-sync", error);
       return null;
     });
+  // Pedidos incluídos pelo portal no Sankhya que ficaram sem o track lido
+  // (docs/INQUIRY_ORDER.md, seção 13): lê de novo.
+  const portalTracks = await import("@/lib/services/inquiry-order")
+    .then((m) => m.refreshPortalTracks())
+    .catch((error) => {
+      console.error("[reminders] portal-tracks", error);
+      return null;
+    });
   // Fotos do Sankhya: recomeça a passada (só baixa o NUVERSAOIMG que mudou).
   const sankhyaImages = await import("@/lib/integrations/sankhya-images")
     .then((m) => m.scheduleImageRefresh())
@@ -118,6 +126,7 @@ export async function GET(request: Request) {
     payablesDue,
     toConfirm,
     sankhya,
+    portalTracks,
     sankhyaImages,
   });
 }
