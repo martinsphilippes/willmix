@@ -178,26 +178,39 @@
     var ult = ler("quiz-" + modulo.id, null);
     c.innerHTML = "<p class='conta'></p><h2></h2><p></p><p></p><div class='acoes' style='justify-content:flex-start'><button class='primario'>Começar</button></div>";
     c.children[0].textContent = Q.total + " perguntas · nota mínima " + Math.round(modulo.quiz.corte * 100) + "%";
-    c.children[1].textContent = modulo.final ? "Quiz final: todos os módulos" : "Quiz do módulo";
-    c.children[2].textContent = modulo.final
-      ? "Situações que juntam o que você viu em todos os módulos. Depois de cada resposta você vê o porquê. As que você errar voltam no fim, e o resultado mostra o que rever, com o trecho do vídeo."
-      : "São situações do dia a dia. Depois de cada resposta você vê o porquê e pode rever o trecho do vídeo. As que você errar voltam no fim.";
+    c.children[1].textContent = "Quiz do módulo";
+    c.children[2].textContent = "São situações do dia a dia. Depois de cada resposta você vê o porquê e pode rever o trecho do vídeo. As que você errar voltam no fim.";
     c.children[3].textContent = ult ? "Sua última nota: " + ult.nota + "%." : "";
     c.querySelector("button").addEventListener("click", pergunta); raiz.appendChild(c);
   }
   function pergunta() {
     var raiz = $("quiz"); raiz.innerHTML = "";
-    if (!Q.fila.length) return resultado();
+    if (!Q.fila.length) return modulo.final ? montarFinal() : resultado();
+    if (modulo.final) trocaDeTela();
     var idx = Q.fila[0], q = modulo.quiz.perguntas[idx], c = document.createElement("div"); c.className = "q";
     var feitas = Q.total - Q.fila.length;
     c.innerHTML = "<p class='conta'></p><h2></h2><div class='corpo'></div><div class='retorno' hidden></div>";
-    c.children[0].textContent = (Q.rodada > 1 ? "Revisão · " : "") + "Pergunta " + (Q.rodada > 1 ? (Q.totalRodada - Q.fila.length + 1) + " de " + Q.totalRodada : (feitas + 1) + " de " + Q.total);
+    c.children[0].textContent = (modulo.final ? "Tentativa " + Q.nTent + " de " + TENTATIVAS + " · " : "") + (Q.rodada > 1 ? "Revisão · " : "") + "Pergunta " + (Q.rodada > 1 ? (Q.totalRodada - Q.fila.length + 1) + " de " + Q.totalRodada : (feitas + 1) + " de " + Q.total);
     c.children[1].textContent = q.enunciado;
     var corpo = c.children[2];
-    function responder(certa) {
+    // Quiz final (decisão do dono, 16/11/2026): o aluno vê a nota no fim, mas não quais acertou.
+    // Sem "Certo/Ainda não", sem explicação, sem cor, sem rodada das erradas.
+    var cego = !!modulo.final;
+    function responder(certa, dada) {
+      if (cego) {
+        // Grava só a resposta dada (não se acertou) e só se, no que está gravado, a tentativa segue aberta
+        // e a pergunta ainda não tem resposta. Senão outra aba já andou: a tela é remontada pelo gravado.
+        if (!registrarFinal(q, dada)) return false;
+        Q.fila.shift();
+        var rc = c.children[3]; rc.hidden = false;
+        rc.className = "retorno neutro"; rc.innerHTML = "<p>Resposta registrada.</p><div class='acoes'></div>";
+        var nc = document.createElement("button"); nc.className = "primario"; nc.textContent = Q.fila.length ? "Próxima" : "Ver resultado";
+        nc.addEventListener("click", montarFinal); rc.querySelector(".acoes").appendChild(nc); nc.focus(); return true;
+      }
       if (!(idx in Q.primeira)) Q.primeira[idx] = certa;
       Q.fila.shift(); if (!certa) Q.erradas.push(idx);
-      var r = c.children[3]; r.hidden = false; r.className = "retorno " + (certa ? "ok" : "nao");
+      var r = c.children[3]; r.hidden = false;
+      r.className = "retorno " + (certa ? "ok" : "nao");
       r.innerHTML = "<p><strong></strong> <span></span></p><div class='acoes'></div>";
       r.querySelector("strong").textContent = certa ? "Certo." : "Ainda não.";
       r.querySelector("span").textContent = q.feedback;
@@ -213,11 +226,13 @@
     }
     if (q.tipo === "cenario") {
       var d = document.createElement("div"); d.className = "alternativas";
-      q.alternativas.forEach(function (a, i) {
-        var b = document.createElement("button"); b.textContent = String.fromCharCode(65 + i) + ") " + a;
+      var perm = (cego && Q.tent.alts[q.id]) || q.alternativas.map(function (_, i) { return i; });
+      perm.forEach(function (i, pos) {
+        var b = document.createElement("button"); b.textContent = String.fromCharCode(65 + pos) + ") " + q.alternativas[i];
         b.addEventListener("click", function () {
-          Array.prototype.forEach.call(d.children, function (x, j) { x.disabled = true; if (j === q.correta) x.classList.add("certa"); });
-          if (i !== q.correta) b.classList.add("errada"); responder(i === q.correta);
+          Array.prototype.forEach.call(d.children, function (x, j) { x.disabled = true; if (!cego && perm[j] === q.correta) x.classList.add("certa"); });
+          if (cego) b.classList.add("escolhida"); else if (i !== q.correta) b.classList.add("errada");
+          responder(i === q.correta, i);
         });
         d.appendChild(b);
       });
@@ -231,12 +246,17 @@
         var r = tela.firstChild.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W, y = (ev.clientY - r.top) / r.height * H, cx = q.caixa, f = 14;
         var certa = x >= cx.x - f && x <= cx.x + cx.w + f && y >= cx.y - f && y <= cx.y + cx.h + f;
         var m = tela.lastChild, k = tela.clientWidth / W;
+        if (cego) { // marca só o lugar do clique; a caixa certa não aparece
+          var lado = Math.max(18, 28 * k); // no celular a tela encolhe: a marca não fica menor que 18 px
+          m.style.left = (x * k - lado / 2) + "px"; m.style.top = (y * k - lado / 2) + "px"; m.style.width = lado + "px"; m.style.height = lado + "px";
+          m.className = "sim-marca neutro"; m.hidden = false; tela.style.cursor = "default"; return responder(certa, { x: Math.round(x), y: Math.round(y) });
+        }
         m.style.left = (cx.x - 6) * k + "px"; m.style.top = (cx.y - 6) * k + "px"; m.style.width = (cx.w + 12) * k + "px"; m.style.height = (cx.h + 12) * k + "px";
         m.className = "sim-marca certo"; m.hidden = false; tela.style.cursor = "default"; responder(certa);
       });
       corpo.appendChild(tela);
     } else if (q.tipo === "ordenar") {
-      var ordem = q.embaralhado.slice(), ol = document.createElement("ol"); ol.className = "ordem";
+      var ordem = ((cego && Q.tent.ord[q.id]) || q.embaralhado).slice(), ol = document.createElement("ol"); ol.className = "ordem";
       function desenhar() {
         ol.innerHTML = "";
         ordem.forEach(function (ix, pos) {
@@ -249,12 +269,12 @@
         });
       }
       desenhar(); corpo.appendChild(ol);
-      var ok = document.createElement("button"); ok.className = "primario"; ok.textContent = "Conferir a ordem";
+      var ok = document.createElement("button"); ok.className = "primario"; ok.textContent = cego ? "Confirmar a ordem" : "Conferir a ordem";
       ok.addEventListener("click", function () {
         ok.disabled = true; Array.prototype.forEach.call(ol.querySelectorAll("button"), function (b) { b.disabled = true; });
         var certa = ordem.every(function (ix, pos) { return ix === pos; });
-        if (!certa) { ordem = q.itens.map(function (_, i) { return i; }); desenhar(); Array.prototype.forEach.call(ol.querySelectorAll("button"), function (b) { b.disabled = true; }); }
-        responder(certa);
+        if (!certa && !cego) { ordem = q.itens.map(function (_, i) { return i; }); desenhar(); Array.prototype.forEach.call(ol.querySelectorAll("button"), function (b) { b.disabled = true; }); }
+        responder(certa, ordem.slice());
       });
       corpo.appendChild(ok);
     }
@@ -285,7 +305,144 @@
     if (m) { abrirModulo(m); irPara(r.t); }
   }
   var montarQuizBase = montarQuiz;
-  montarQuiz = function () { montarQuizBase(); Q.erradas = []; Q.totalRodada = Q.total; };
+  montarQuiz = function () { if (modulo.final) return montarFinal(); montarQuizBase(); Q.erradas = []; Q.totalRodada = Q.total; };
+
+  // ------------------------------------------------------------ quiz final --
+  // Decisões do dono em 16/11/2026: o aluno vê só a nota (não quais acertou); cada tentativa
+  // sorteia 5 perguntas; são 2 tentativas e, depois da segunda, o quiz final fecha ("usou, já era").
+  // A tentativa conta ao começar e fica guardada no navegador: recarregar continua a mesma.
+  // Toda ação relê o que está gravado antes de decidir (duas abas abertas não dão tentativa extra,
+  // sorteio novo nem resposta trocada), e o navegador guarda só a resposta dada, nunca se acertou.
+  var TENTATIVAS = 2, SORTEADAS = 5, memFinal = null, semArmazenamento = false, assinatura = "", semEventos = false, travaAte = 0;
+  function fim() { return T.modulos.filter(function (m) { return m.final; })[0]; }
+  function estadoFinal() {
+    var st = null;
+    if (!semArmazenamento) { try { var v = localStorage.getItem("treino:" + T.papel + ":final"); st = v ? JSON.parse(v) : null; } catch (e) { semArmazenamento = true; } }
+    if (semArmazenamento) st = memFinal; // sem armazenamento no navegador, vale a cópia desta página
+    if (!st || !st.tent || !st.tent.length) st = { v: 2, tent: [] };
+    var ids = {}; fim().quiz.perguntas.forEach(function (q) { ids[q.id] = 1; });
+    st.tent.forEach(function (t) { t.ids = t.ids.filter(function (id) { return ids[id]; }); }); // pergunta retirada depois do sorteio
+    return st;
+  }
+  function salvarFinal(st) {
+    memFinal = st; assinatura = JSON.stringify(st);
+    try { localStorage.setItem("treino:" + T.papel + ":final", assinatura); } catch (e) { semArmazenamento = true; }
+  }
+  function corteFinal() { return Math.round(fim().quiz.corte * 100); }
+  function passou(t) { return t.fim && t.nota >= corteFinal(); }
+  function fechado(st) { return st.tent.some(passou) || (st.tent.length >= TENTATIVAS && st.tent[st.tent.length - 1].fim); }
+  function melhorNota(st) { return st.tent.reduce(function (m, t) { return t.fim ? Math.max(m, t.nota) : m; }, 0); }
+  function embaralhar(v) { v = v.slice(); for (var i = v.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = v[i]; v[i] = v[j]; v[j] = x; } return v; }
+  /** A resposta dada está certa? Calculado só na hora da nota; não fica gravado por pergunta. */
+  function acertou(q, r) {
+    if (r === true || r === false) return r; // tentativa gravada pela versão anterior do player
+    if (r == null) return false;
+    if (q.tipo === "cenario") return r === q.correta;
+    if (q.tipo === "ordenar") return r.length === q.itens.length && r.every(function (ix, pos) { return ix === pos; });
+    if (q.tipo === "clique") { var cx = q.caixa, f = 14; return r.x >= cx.x - f && r.x <= cx.x + cx.w + f && r.y >= cx.y - f && r.y <= cx.y + cx.h + f; }
+    return false;
+  }
+  function sortear(st) {
+    var qs = fim().quiz.perguntas, usadas = {};
+    st.tent.forEach(function (t) { t.ids.forEach(function (id) { usadas[id] = 1; }); });
+    var todas = qs.map(function (q) { return q.id; });
+    // A segunda tentativa prefere as perguntas que não saíram na primeira e só completa com repetidas se faltar.
+    var ids = embaralhar(todas.filter(function (id) { return !usadas[id]; })).concat(embaralhar(todas.filter(function (id) { return usadas[id]; }))).slice(0, Math.min(SORTEADAS, todas.length));
+    var t = { ids: embaralhar(ids), alts: {}, ord: {}, resp: {}, fim: false, certas: null, nota: null, inicio: new Date().toISOString() };
+    qs.forEach(function (q) {
+      if (ids.indexOf(q.id) < 0) return;
+      if (q.tipo === "cenario") t.alts[q.id] = embaralhar(q.alternativas.map(function (_, i) { return i; }));
+      if (q.tipo === "ordenar") { var o, n = 0; do { o = embaralhar(q.itens.map(function (_, i) { return i; })); } while (q.itens.length > 1 && n++ < 50 && o.every(function (ix, pos) { return ix === pos; })); t.ord[q.id] = o; }
+    });
+    return t;
+  }
+  /** Depois de cada troca de tela do quiz final, os cliques são ignorados por meio segundo:
+   *  o segundo clique de um clique duplo não responde a pergunta seguinte nem pula um aviso. */
+  function trocaDeTela() { travaAte = Date.now() + 500; }
+  $("quiz").addEventListener("click", function (ev) {
+    if (modulo && modulo.final && Date.now() < travaAte) { ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+
+  /** Monta a tela do quiz final sempre pelo que está gravado. */
+  function montarFinal() {
+    var st = estadoFinal(); assinatura = JSON.stringify(st);
+    var ult = st.tent[st.tent.length - 1];
+    if (ult && !ult.fim) return retomar(st, st.tent.length);
+    if (fechado(st)) return telaFechado(st);
+    telaAbertura(st);
+  }
+  function telaAbertura(st) {
+    var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela();
+    var k = st.tent.length + 1, n = Math.min(SORTEADAS, fim().quiz.perguntas.length), c = document.createElement("div"); c.className = "q";
+    c.innerHTML = "<p class='conta'></p><h2>Quiz final: todos os módulos</h2><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'><button class='primario'></button></div>";
+    c.children[0].textContent = n + " perguntas sorteadas · nota mínima " + corteFinal() + "% · " + TENTATIVAS + " tentativas";
+    c.children[2].textContent = "Situações que juntam o que você viu em todos os módulos. Cada tentativa sorteia " + n + " perguntas. Você tem " + TENTATIVAS + " tentativas: depois da segunda, o quiz final fica fechado. Você vê a nota no fim; o resultado não mostra quais você acertou.";
+    c.children[3].textContent = k > 1 ? "Esta é a sua última tentativa. Na tentativa 1, a sua nota foi " + st.tent[0].nota + "%." : "";
+    c.children[3].hidden = k === 1;
+    var b = c.querySelector("button"); b.textContent = "Começar a tentativa " + k + " de " + TENTATIVAS;
+    b.addEventListener("click", function () { comecar(k); });
+    raiz.appendChild(c);
+  }
+  /** Começar a tentativa k: só cria se, no gravado, não houver tentativa em andamento, o quiz não estiver
+   *  fechado e a próxima tentativa for mesmo a k. Senão, mostra o que o gravado manda (a tentativa em andamento,
+   *  a tela de fechado ou a abertura certa). A tentativa conta aqui. */
+  function comecar(k) {
+    var st = estadoFinal(), ult = st.tent[st.tent.length - 1];
+    if ((ult && !ult.fim) || fechado(st) || st.tent.length + 1 !== k || st.tent.length >= TENTATIVAS) return montarFinal();
+    st.tent.push(sortear(st)); salvarFinal(st); retomar(st, st.tent.length);
+  }
+  function retomar(st, k) {
+    var t = st.tent[k - 1], qs = fim().quiz.perguntas, pos = {}; qs.forEach(function (q, i) { pos[q.id] = i; });
+    var fila = t.ids.filter(function (id) { return !(id in t.resp); }).map(function (id) { return pos[id]; });
+    if (!fila.length) return concluir(st, k);
+    Q = { fila: fila, primeira: {}, total: t.ids.length, rodada: 1, erradas: [], totalRodada: t.ids.length, tent: t, nTent: k };
+    pergunta();
+  }
+  function registrarFinal(q, dada) {
+    var st = estadoFinal(), t = st.tent[Q.nTent - 1];
+    if (!t || t.fim || st.tent.length !== Q.nTent || t.ids.indexOf(q.id) < 0 || (q.id in t.resp)) { montarFinal(); return false; }
+    t.resp[q.id] = dada; salvarFinal(st); return true;
+  }
+  /** Fecha a tentativa k (uma vez só: tentativa terminada nunca é regravada) e mostra o resultado dela. */
+  function concluir(st, k) {
+    var t = st.tent[k - 1], porId = {}; fim().quiz.perguntas.forEach(function (q) { porId[q.id] = q; });
+    if (!t.fim) {
+      t.certas = t.ids.filter(function (id) { return acertou(porId[id], t.resp[id]); }).length;
+      t.nota = t.ids.length ? Math.round(t.certas / t.ids.length * 100) : 0; t.fim = true; salvarFinal(st);
+      guardar("quiz-final", { nota: melhorNota(st), quando: new Date().toISOString() });
+    }
+    var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela(); var ok = passou(t), c = document.createElement("div"); c.className = "q";
+    c.innerHTML = "<p class='conta'></p><p class='nota'></p><h2></h2><p></p><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'></div>";
+    c.children[0].textContent = "Tentativa " + k + " de " + TENTATIVAS;
+    c.children[1].textContent = t.nota + "%"; c.children[1].style.color = ok ? "var(--ok)" : "var(--erro)";
+    c.children[2].textContent = (ok ? "Aprovado: você acertou " : "Ainda não: você acertou ") + t.certas + " de " + t.ids.length + ".";
+    c.children[3].textContent = "A nota mínima é " + corteFinal() + "%.";
+    c.children[4].textContent = "O quiz final mostra só a nota, sem indicar quais respostas você acertou.";
+    if (ok) c.children[5].textContent = "Quiz final concluído. Nota: " + t.nota + "%.";
+    else if (k < TENTATIVAS) {
+      c.children[5].textContent = "Você ainda tem 1 tentativa, com um novo sorteio de perguntas.";
+      var b = document.createElement("button"); b.className = "primario"; b.textContent = "Usar a segunda tentativa";
+      b.addEventListener("click", montarFinal); c.children[6].appendChild(b);
+    } else c.children[5].textContent = "Você usou as " + TENTATIVAS + " tentativas. O quiz final está fechado. Vale a melhor nota: " + melhorNota(st) + "%.";
+    raiz.appendChild(c);
+  }
+  function telaFechado(st) {
+    var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela(); var ok = st.tent.some(passou), melhor = melhorNota(st), c = document.createElement("div"); c.className = "q";
+    c.innerHTML = "<p class='conta'>Quiz final</p><p class='nota'></p><h2></h2><p></p><p></p>";
+    c.children[1].textContent = melhor + "%"; c.children[1].style.color = ok ? "var(--ok)" : "var(--erro)";
+    c.children[2].textContent = ok ? "Quiz final concluído. Nota: " + melhor + "%." : "Você usou as " + TENTATIVAS + " tentativas. O quiz final está fechado. Vale a melhor nota: " + melhor + "%.";
+    c.children[3].textContent = st.tent.map(function (t, i) { return "Tentativa " + (i + 1) + ": " + t.nota + "% (" + t.certas + " de " + t.ids.length + ")"; }).join(" · ");
+    c.children[4].textContent = "A nota mínima é " + corteFinal() + "%. O quiz final mostra só a nota, sem indicar quais respostas você acertou.";
+    raiz.appendChild(c);
+  }
+  /** Outra aba mexeu no quiz final, a página voltou pelo botão "voltar" ou a aba ganhou o foco:
+   *  se o gravado mudou desde a última montagem, a tela é refeita por ele. */
+  function reverFinal() {
+    if (semEventos || !modulo || !modulo.final) return;
+    if (JSON.stringify(estadoFinal()) !== assinatura) montarFinal();
+  }
+  window.addEventListener("storage", reverFinal); window.addEventListener("pageshow", reverFinal); window.addEventListener("focus", reverFinal);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) reverFinal(); });
 
   // ---------------------------------------------------------------- início --
   document.title = T.titulo;
@@ -297,5 +454,7 @@
   nav.hidden = T.modulos.length < 2;
   abrirModulo(T.modulos[0]);
   window.__treinoTeste = { irPara: irPara, abrirSim: abrirSim, aba: aba, // usado pelo teste do pacote
+    finalEstado: function () { return JSON.parse(JSON.stringify(estadoFinal())); }, // só o sorteio, as respostas dadas e a nota de cada tentativa
+    finalSemEventos: function (v) { semEventos = !!v; }, // o teste simula uma aba que não soube da mudança
     abrirModulo: function (id) { abrirModulo(T.modulos.filter(function (x) { return String(x.id) === String(id); })[0]); } };
 })();
