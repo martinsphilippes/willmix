@@ -1,0 +1,368 @@
+import fs from "node:fs";
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  approveInspectionSheet,
+  approveMilestoneRows,
+  fillMyRequirements,
+  gotoProduct,
+  openOrder,
+  sendInspectionSheet,
+  setBookFamily,
+  setManualFx,
+} from "../../../tests/e2e/helpers";
+import { pathToFileURL } from "node:url";
+
+/* Portal de treino (modo memória): servidor, pasta de dados e pontos de
+ * salvamento. lib.mjs é ESM com import.meta: carregado em tempo de execução. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let lib: any;
+const importar = new Function("u", "return import(u)") as (u: string) => Promise<unknown>;
+test.beforeAll(async () => {
+  lib = await importar(pathToFileURL(path.resolve(__dirname, "../../_pipeline/lib.mjs")).href);
+});
+
+/*
+ * Caminho C do treinamento do Fornecedor (refeito nas telas de 02/12/2026):
+ * o pedido de compra do pote SZ-JR15, da criação ao embarque, e os casos EXW
+ * (copo SZ-CP35) e compra programada (tigela SZ-BW50). Tudo pela tela, como
+ * cada papel faria; os pontos de salvamento ficam em `_demo/snapshots/`.
+ *
+ * Cada etapa é um teste. Rodando o arquivo inteiro, uma segue da outra no
+ * mesmo banco; rodando só uma (`--grep`), ela parte do ponto da anterior.
+ */
+
+const DEMO = path.resolve(__dirname, "..");
+const ARQUIVOS = path.join(DEMO, "arquivos");
+const ENDERECOS = path.join(DEMO, "e2e", "caminho-pedido.enderecos.json");
+const CAPTURAS =
+  "/tmp/claude-0/-home-user-willmix/9b742462-8df9-5b7e-be97-cc39db36a37c/scratchpad/pontos";
+
+const ADMIN = "admin@wellmix.com";
+const OPERADOR = "operador@wellmix.com";
+const FORNECEDOR = "supplier.a@china.com";
+const AGENCIA_ARTE = "agencia@design.com";
+const CERTIFICADORA = "ocp@certifica.com";
+const AGENCIA_MKT = "agencia@marketing.cn";
+const AGENTE_CARGA = "agente@cargo.com";
+const ARMADOR = "armador@maritima.com";
+
+/** A história (os vídeos citam estes valores). */
+const H = {
+  pote: {
+    codigo: "SZ-JR15",
+    nome: "Glass jar 1.5L with lid",
+    caixas: 200, // 12 peças por caixa master: 2.400 peças
+    pecas: 2400,
+    precisa: "Caixa com a marca Wellmix e tampa na cor preta.",
+    resposta: { preco: "2,18", moq: "1200", prazo: "35", obs: "Tampa preta e caixa com a marca: USD 2,18 por peça, FOB Shenzhen." },
+    linha: "linha-brinquedos", // exige certificação (Inmetro): raias do certificado e da arte final com o selo
+  },
+  copo: {
+    codigo: "SZ-CP35",
+    nome: "Glass cup 350ml",
+    caixas: 60, // 48 por caixa: 2.880 peças
+    precisa: "Copo liso, em caixa colorida com a marca Wellmix.",
+    resposta: { preco: "1,18", moq: "1000", prazo: "30", obs: "Preço EXW, retirada na fábrica em Shenzhen: USD 1,18 por peça." },
+    linha: "linha-utilidades",
+  },
+  tigela: {
+    codigo: "SZ-BW50",
+    nome: "Glass bowl 500ml",
+    caixas: 100, // 36 por caixa: 3.600 peças, 2 programações de 1.800
+    programacoes: 2,
+    intervalo: 30,
+    precisa: "Tigela lisa, em caixa parda com a marca Wellmix.",
+    resposta: { preco: "0,92", moq: "1500", prazo: "30", obs: "Para as duas programações: USD 0,92 por peça." },
+    linha: "linha-utilidades",
+  },
+  dieCut: { faca: "faca-caixa-pote-1500ml.pdf", fotoAlta: "foto-alta-pote-1500ml.jpg" },
+  arte: "arte-caixa-pote-1500ml.pdf",
+  arteFinal: "arte-final-com-selo-pote-1500ml.pdf",
+  certificado: "certificado-de-conformidade-pote-1500ml.pdf",
+  memorial: "memorial-descritivo-pote-1500ml.pdf",
+  selo: { arquivo: "selo-de-certificacao-pote-1500ml.png", numero: "SELO-2026-0115" },
+  contrato: "contrato-assinado-e-carimbado.pdf",
+  quemAssina: "Li Wei",
+  amostras: {
+    rastreioBrasil: "784-5521 9034", comprovanteBrasil: "amostras-envio-brasil.pdf",
+    rastreioChina: "SF 1029 3847 5566", comprovanteChina: "amostras-envio-china.pdf",
+    fotosReais: ["foto-alta-pote-1500ml.jpg", "inspecao-sem-embalagem.jpg"],
+    devolucao: "Amostra devolvida à trading",
+  },
+  booking: "BKG-2026-0115",
+  container: {
+    numero: "WMXU4829135", vazioFoto: "container-vazio.jpg", carregamentoFoto: "container-carregamento.jpg",
+    checkDeCarga: "200 caixas, sem avarias.", lacreFoto: "container-lacre.jpg",
+  },
+  documentos: { packingList: "packing-list-PL-2026-0115.pdf", invoiceNumero: "INV-2026-0115", invoice: "invoice-INV-2026-0115.pdf" },
+  inspecao: { reprovacao: "Tampa com rebarba em 3 das 20 peças conferidas." },
+  exw: { transportadora: "Shenzhen Port Trucking", previsaoEmDias: 2, custos: { valor: "380", moeda: "USD", comprovante: "recibo-transporte-na-origem.pdf" } },
+};
+
+// ------------------------------------------------------------- utilidades --
+
+const arquivo = (nome: string) => {
+  const p = path.join(ARQUIVOS, nome);
+  if (!fs.existsSync(p)) throw new Error(`arquivo de demonstração inexistente: ${p}`);
+  return p;
+};
+
+/** Data (AAAA-MM-DD) daqui a `dias`, no dia civil de Brasília. */
+const dataEmDias = (dias = 0) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+    new Date(Date.now() + dias * 86_400_000),
+  );
+
+const lerEnderecos = (): Record<string, string> => {
+  try {
+    return JSON.parse(fs.readFileSync(ENDERECOS, "utf8"));
+  } catch {
+    return {};
+  }
+};
+const anotar = (dados: Record<string, string>) =>
+  fs.writeFileSync(ENDERECOS, JSON.stringify({ ...lerEnderecos(), ...dados }, null, 2));
+const endereco = (chave: string) => {
+  const v = lerEnderecos()[chave];
+  if (!v) throw new Error(`endereço "${chave}" não anotado (rode a etapa que o cria)`);
+  return v;
+};
+
+/** Entra com a conta de demonstração (abertura animada desligada). */
+async function entrar(page: Page, email: string) {
+  await page.context().clearCookies({ name: /^(?!wm_locale$).*/ });
+  await page.goto("/login?intro=off");
+  await page.getByLabel(/e-mail|email|邮箱/i).fill(email);
+  await page.getByLabel(/senha|password|密码/i).fill("wellmix123");
+  await page.getByRole("button", { name: /entrar|sign in|登录/i }).click();
+  await page.waitForURL(/\/app/);
+}
+
+/** Abre e confere que abriu (sem 404 nem acesso negado). */
+async function abrir(page: Page, url: string) {
+  const r = await page.goto(url);
+  if (r && r.status() >= 400) throw new Error(`a tela ${url} respondeu ${r.status()}`);
+  if (/[?&]denied=/.test(page.url())) throw new Error(`acesso negado a ${url}`);
+  await page.waitForLoadState("networkidle").catch(() => {});
+}
+
+/** A ação tem de voltar com `ok` no endereço; com ?error=, para com o texto da tela. */
+async function concluir(page: Page, ok: RegExp, oque: string, acao: () => Promise<unknown>) {
+  await Promise.all([
+    page.waitForURL((u) => ok.test(u.href) || u.searchParams.has("error"), { timeout: 45_000 }),
+    acao(),
+  ]);
+  if (!ok.test(page.url())) {
+    const texto = (await page.locator("main").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 500);
+    throw new Error(`${oque}: o portal recusou em ${page.url()}\n  ${texto}`);
+  }
+  await page.waitForLoadState("networkidle").catch(() => {});
+}
+
+/** Salva o ponto (o servidor grava a cada escrita: espera a rede assentar). */
+async function salvar(page: Page, nome: string) {
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(1500);
+  lib.salvarPonto(nome);
+  console.log(`  ponto salvo: ${nome}`);
+}
+
+/**
+ * Etapas encadeadas: a primeira do arquivo parte do zero; as outras seguem no
+ * mesmo banco quando a anterior rodou agora, ou partem do ponto `de`.
+ */
+let ultimoPonto: string | null = null;
+async function partirDe(de: string | null) {
+  if (de === null) {
+    await lib.subirServidor();
+    await lib.zerarDados();
+  } else if (ultimoPonto !== de) {
+    await lib.restaurarPonto(de);
+  } else await lib.subirServidor();
+}
+
+// ------------------------------------------------- book e solicitação --
+
+/** Planilha do book do fornecedor A (os três itens), já no modelo de colunas do portal. */
+const BOOK_A = path.join(DEMO, "planilhas", "book-shenzhen-supplier-a.xlsx");
+
+/** Wellmix: sobe o book, completa a capa, o NCM e a família e fecha. */
+async function importarBookA(page: Page) {
+  await abrir(page, "/app/booking/import");
+  await page.locator("[data-booking-import-form] input[type=file]").setInputFiles(BOOK_A);
+  await page.locator("[data-book-incoterm]").selectOption("FOB");
+  await page.locator("[data-book-store-number]").fill("A 154678");
+  await page.locator("[data-book-item-type]").fill("Utilidades de vidro");
+  await concluir(page, /\/app\/booking\/lots\/[^/?]+\?created=1/, "importar o book", () =>
+    page.click("[data-booking-import-submit]"),
+  );
+  const ncm = page.locator("input[data-booking-item-ncm]");
+  for (let i = 0; i < (await ncm.count()); i++) {
+    const campo = ncm.nth(i);
+    if (await campo.inputValue()) continue;
+    await campo.fill("7013.37.00");
+    await campo.press("Enter");
+    await expect(page.locator('[data-booking-row-note="saved"]').nth(i)).toBeVisible();
+  }
+  await setBookFamily(page);
+  await concluir(page, /[?&]closed=1/, "fechar o book", () => page.click("[data-booking-lot-close-submit]"));
+}
+
+/**
+ * Seleção de itens: busca o código, agrupa, escolhe, digita as caixas (e as
+ * programações) e grava: a solicitação ao fornecedor abre na hora.
+ */
+async function abrirSolicitacao(
+  page: Page,
+  item: { codigo: string; precisa: string; caixas: number },
+  programacao?: { quantas: number; intervalo: number; primeira: string },
+) {
+  await abrir(page, `/app/booking/selection?q=${encodeURIComponent(item.codigo)}`);
+  await expect(page.locator("[data-selection-item]")).toHaveCount(1);
+  await page.locator("input[data-basket-all]").check();
+  await concluir(page, /tab=selection&ids=/, "agrupar", () => page.click("[data-selection-group]"));
+  const linha = page.locator("[data-selection-item]", { hasText: item.codigo });
+  await linha.locator("[data-selection-choose-button]").click();
+  await expect(linha.locator("input[data-selection-choose]")).toBeChecked();
+  await page.fill("[data-selection-needs]", item.precisa);
+  const gerador = page.locator("[data-rounds-generator]");
+  await gerador.locator("[data-generate-total]").fill(String(item.caixas));
+  if (programacao) {
+    await gerador.locator("[data-generate-rounds]").fill(String(programacao.quantas));
+    await gerador.locator("[data-generate-submit]").click();
+    const quadro = page.locator('[data-request-schedule="on"]');
+    await expect(quadro).toBeVisible();
+    const botao = quadro.locator(`[data-schedule-interval="${programacao.intervalo}"]`);
+    if (await botao.count()) await botao.click();
+    await quadro.locator('input[type="date"]').first().fill(programacao.primeira);
+    await expect(quadro.locator("[data-schedule-item]")).toHaveCount(programacao.quantas);
+  }
+  await concluir(page, /\/app\/supplier-requests\/[^/?]+\?.*created=1/, "abrir a solicitação", () =>
+    page.click("[data-selection-submit]"),
+  );
+  return page.url().split("?")[0];
+}
+
+/** Fornecedor: responde pela tela do produto da solicitação (faz, preço, MOQ, prazo, modalidade). */
+async function responderSolicitacao(
+  page: Page,
+  url: string,
+  r: { preco: string; moq: string; prazo: string; obs: string },
+  incoterm: "FOB" | "EXW",
+) {
+  await abrir(page, `${url}?view=item`);
+  const form = page.locator("[data-supplier-answer-form]");
+  await form.locator("[data-supplier-answer-cando]").selectOption("yes");
+  await form.locator('input[name="price"]').fill(r.preco);
+  await form.locator('select[name="currency"]').selectOption("USD");
+  await form.locator('input[name="moq"]').fill(r.moq);
+  await form.locator('input[name="leadTimeDays"]').fill(r.prazo);
+  await form.locator('select[name="incoterm"]').selectOption(incoterm);
+  await form.locator('textarea[name="note"]').fill(r.obs);
+  await form.locator("[data-supplier-answer-submit]").click();
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator('[data-supplier-answer-form] [data-sent-mark="on"]')).toBeVisible({ timeout: 30_000 });
+}
+
+/** Wellmix: aprova a resposta (a amostragem fica desmarcada, o padrão) e cadastra o produto. */
+async function aprovarECadastrar(page: Page, url: string, linha: string) {
+  const id = url.split("/").pop()!;
+  await abrir(page, `${url}?view=item`);
+  await concluir(page, /[?&]decided=approved/, "aprovar a resposta", () =>
+    page.click("[data-supplier-decide=approved]"),
+  );
+  await abrir(page, `/app/product-registration/${id}`);
+  const nome = page.locator("[data-request-product-name]");
+  if (!(await nome.inputValue())) throw new Error("cadastro do produto: o nome não veio sugerido");
+  await page.selectOption("[data-request-product-line]", linha);
+  await concluir(page, /[?&]product=created/, "cadastrar o produto", () =>
+    page.click("[data-request-product-create]"),
+  );
+  return id;
+}
+
+/** Wellmix: cria o pedido pela tela de criação (a partir da solicitação encerrada). */
+async function criarPedido(page: Page, requestId: string) {
+  await abrir(page, "/app/supplier-requests?tab=closed");
+  await concluir(page, /\/app\/supplier-requests\/[^/?]+\/order$/, "ir à criação do pedido", () =>
+    page.locator(`[data-request-to-order="${requestId}"]`).click(),
+  );
+  await expect(page.locator(`[data-inquiry-order-line="${requestId}"] input[type=checkbox]`)).toBeChecked();
+  await concluir(page, /[?&]created=/, "criar o pedido", () => page.click("[data-inquiry-order-submit]"));
+  await concluir(page, /\/app\/orders\/[^/?]+$/, "abrir o pedido", () =>
+    page.locator("[data-inquiry-order-created]").getByRole("link", { name: "Abrir o pedido" }).click(),
+  );
+  return new URL(page.url()).pathname;
+}
+
+/** Wellmix, "Parceiros do pedido": designa quem ainda está sem ninguém (o primeiro do cadastro). */
+async function designarParceiros(page: Page, pedido: string) {
+  await openOrder(page, pedido);
+  await page.locator("[data-order-partners-open]").click();
+  const tipos = await page
+    .locator("[data-order-partner]")
+    .evaluateAll((trs) => trs.map((tr) => tr.getAttribute("data-order-partner")!));
+  const feito: string[] = [];
+  for (const tipo of tipos) {
+    const linha = page.locator(`[data-order-partner="${tipo}"]`);
+    if (!(await linha.isVisible())) {
+      await openOrder(page, pedido);
+      await page.locator("[data-order-partners-open]").click();
+    }
+    const atual = (await linha.locator("td").nth(1).innerText()).trim();
+    const select = linha.locator("select");
+    if (atual !== "—" || !(await select.count())) {
+      feito.push(`${tipo}: ${atual}`);
+      continue;
+    }
+    const opcao = await select.locator("option").evaluateAll((os) =>
+      os.map((o) => ({ v: (o as HTMLOptionElement).value, n: o.textContent!.trim() })).filter((o) => o.v),
+    );
+    if (!opcao.length) continue;
+    await select.selectOption(opcao[0].v);
+    await linha.locator("button[type=submit]").click();
+    await page.waitForLoadState("networkidle");
+    feito.push(`${tipo}: ${opcao[0].n}`);
+  }
+  console.log(`  parceiros do pedido: ${feito.join(" · ")}`);
+}
+
+// ---------------------------------------------------------------- etapas --
+
+test.describe.configure({ mode: "serial" });
+
+test.afterAll(() => lib.pararServidor());
+
+test("01 base: book, consulta do pote, resposta, aprovação, produto e pedido → f2-m6-diecut", async ({ page }) => {
+  await partirDe(null);
+  await entrar(page, ADMIN);
+  await setManualFx(page);
+  // Prazo da negociação: 2 dias (a tela não nasce "Atrasada" entre o preparo e a gravação).
+  await abrir(page, "/app/settings#book");
+  const sla = page.locator('input[name="supplierRequestSlaMinutes"]');
+  await sla.fill("2880");
+  await sla.evaluate((el) => (el as HTMLInputElement).form!.requestSubmit());
+  await page.waitForURL(/\/app\/settings\?ok=1/);
+  // O fornecedor A passa a usar o portal em português (grava na conta dele).
+  await entrar(page, FORNECEDOR);
+  await page.locator('header [data-locale="pt"]').first().click();
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator('header [data-locale="pt"]').first()).toHaveAttribute("aria-pressed", "true");
+
+  await entrar(page, ADMIN);
+  await importarBookA(page);
+  const consulta = await abrirSolicitacao(page, H.pote);
+  anotar({ consultaPote: consulta });
+
+  await entrar(page, FORNECEDOR);
+  await responderSolicitacao(page, consulta, H.pote.resposta, "FOB");
+
+  await entrar(page, ADMIN);
+  const id = await aprovarECadastrar(page, consulta, H.pote.linha);
+  const pedido = await criarPedido(page, id);
+  anotar({ pedidoPote: pedido });
+  await designarParceiros(page, pedido);
+  ultimoPonto = "f2-m6-diecut";
+  await salvar(page, "f2-m6-diecut");
+});
