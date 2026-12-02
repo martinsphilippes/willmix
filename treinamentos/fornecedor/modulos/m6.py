@@ -1,4 +1,4 @@
-# Fornecedor · Módulo 4 · Pedido de compra: Die Cut, amostras, contrato e sinal
+# Fornecedor · Módulo 6 · Pedido de compra: Die Cut, amostras, contrato e sinal
 # Tarefas T6 (Die Cut), T8 (aceitar o pedido de amostras), T7 (assinar o contrato) e
 # T9 (confirmar o recebimento). Dados: pontos f2-m6-diecut, f2-m6-contrato e f2-m6-pagamento.
 from roteiro_util import *  # noqa: F401,F403
@@ -26,6 +26,7 @@ cenas = [
     abertura("m6-a0-abertura", "Fornecedor", "Pedido de compra", 6, [
         'A amostra foi aprovada e a Wellmix emitiu o pedido de compra. Aqui você aprende o que é seu até a produção começar.',
         'São quatro tarefas: o Die Cut, o aceite do pedido de amostras, a assinatura do contrato e a confirmação do sinal.',
+        'Atenção: esta parte do portal abre numa próxima fase do go-live. Se ainda não aparece para você, ela vai aparecer quando a Wellmix liberar.',
     ]),
 
     # ------------------------------------------------------------------ 1 · Die Cut
