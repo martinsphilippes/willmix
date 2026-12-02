@@ -37,14 +37,15 @@ for (const [ponto, tela] of Object.entries(PONTOS)) {
   await entrar(page, FORNECEDOR);
   console.log(`\n=== ${ponto} ===`);
   for (const linha of await pendencias(page)) console.log(`  ${linha}`);
-  await page.goto(`${BASE}${tela}`);
+  // Sem a âncora: a captura mostra o alto da tela (o cartão da amostragem já fica em cima).
+  await page.goto(`${BASE}${tela.split("#")[0]}`);
   await page.waitForLoadState("networkidle").catch(() => {});
-  if (tela.includes("#")) await page.locator(tela.slice(tela.indexOf("#"))).scrollIntoViewIfNeeded().catch(() => {});
   await page.waitForTimeout(500);
   const arquivo = path.join(CAPTURAS, `${ponto}.png`);
   await page.screenshot({ path: arquivo });
   console.log(`  tela principal: ${tela} (captura: ${arquivo})`);
   await fechar();
 }
-console.log("\nconsultas:", consultas);
+console.log("\nconsultas (tabela | tela do produto):");
+for (const [n, url] of Object.entries(consultas)) console.log(`  nº ${n}: ${url} | ${url}?view=item`);
 pararServidor();
