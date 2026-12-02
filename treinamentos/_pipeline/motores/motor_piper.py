@@ -1,4 +1,4 @@
-"""Piper (vozes pt_BR de falantes brasileiros; dados CC0: faber, cadu, jeff).
+"""Piper (vozes pt_BR de falantes brasileiros, dados CC0: faber, cadu, jeff; e zh_CN: chaowen, huayan, xiao_ya).
 
 Vozes treinadas com gravações doadas para síntese de voz (OHF-Voice/voice-datasets,
 CC0). Rápido em CPU. O texto vira fonemas de português do Brasil (espeak-ng pt-br).
@@ -13,9 +13,10 @@ from piper import PiperVoice, SynthesisConfig
 
 trab = carregar_trabalho()
 op = trab.get("opcoes", {})
-nome = trab["voz"]  # faber | cadu | jeff
+nome = trab["voz"]  # pt_BR: faber | cadu | jeff · zh_CN: chaowen | huayan | xiao_ya
 qual = op.get("qualidade", "medium")
-base = f"pt/pt_BR/{nome}/{qual}/pt_BR-{nome}-{qual}"
+lingua = op.get("lingua", "pt_BR")  # código do Piper: pt_BR, zh_CN…
+base = f"{lingua.split('_')[0]}/{lingua}/{nome}/{qual}/{lingua}-{nome}-{qual}"
 modelo = hf_hub_download("rhasspy/piper-voices", base + ".onnx")
 hf_hub_download("rhasspy/piper-voices", base + ".onnx.json")
 voz = PiperVoice.load(modelo)
