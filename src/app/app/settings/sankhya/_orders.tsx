@@ -12,7 +12,7 @@ import {
   Th,
   formatDate,
 } from "@/components/ui";
-import type { OrdersDailyState } from "@/lib/services/sankhya-orders-daily";
+import type { SankhyaDailyState } from "@/lib/services/sankhya-daily";
 import {
   listProjection,
   PROJECTION_SITUATIONS,
@@ -109,8 +109,8 @@ export async function OrdersTab({
   const detail = open ? await projectionDetail(user, kind, open) : null;
   const load = await ordersLoadProgress(user);
   const daily = await (
-    await import("@/lib/services/sankhya-orders-daily")
-  ).getOrdersDaily();
+    await import("@/lib/services/sankhya-daily")
+  ).getSankhyaDaily();
 
   return (
     <div className="space-y-4" id="orders">
@@ -534,7 +534,7 @@ function LoadCard({
   t: Translate;
   q: Params;
   load: OrdersLoadProgress;
-  daily: OrdersDailyState;
+  daily: SankhyaDailyState;
 }) {
   const running = load.phase === "orders" || load.phase === "shipments";
   const auto = one(q.load) === "auto" && running;
@@ -569,7 +569,7 @@ function LoadCard({
             {t("sankhyaOrders.daily.hint")}
           </p>
           {daily.startedAt &&
-          ["copy", "projection", "load"].includes(daily.phase) ? (
+          ["registry", "copy", "projection", "load"].includes(daily.phase) ? (
             <p className="text-xs text-zinc-600">
               {t("sankhyaOrders.daily.started", {
                 date: formatDate(daily.startedAt, t),

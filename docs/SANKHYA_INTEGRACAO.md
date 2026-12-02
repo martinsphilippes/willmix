@@ -68,21 +68,21 @@ Os números de linha citados são do código em 21/11/2026.
 
 ### 2.1 Cadastros (carga completa e fila do servidor)
 
-Configurações → Sankhya → Carga do Sankhya → Carga completa. Cada carga lê por faixa de código, grava em lotes e guarda onde parou. O Sankhya é a fonte desses cadastros.
+Configurações → Sankhya → Carga do Sankhya → Carga completa. Cada carga lê por faixa de código, grava em lotes e guarda onde parou. O Sankhya é a fonte desses cadastros. Desde 02/12/2026 os cadastros são recarregados sozinhos toda noite, antes dos pedidos (seção 7.1 e docs/SANKHYA.md, "Rodada diária").
 
-| Origem no Sankhya                                                               | Vira no portal                                                                                              | Chave                   | Observação                              |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------- | --------------------------------------- |
-| `sankhya.VW_AD_FORNECEDOR_WELL` (`E_FORNECEDOR = 'S'`); TGFPAR se a view falhar | `parties` tipo fornecedor, com a linha da view em `sankhyaSupplier`                                         | `sankhyaCode` = CODPARC | Contato pela TGFCTT                     |
-| `sankhya.VW_AD_CLIENTE_WELL`                                                    | `parties` tipo cliente, com grupo econômico, matriz, RCA (`rcaCode`) e a linha da view em `sankhyaCustomer` | CODPARC                 | docs/ECONOMIC_GROUPS.md                 |
-| `sankhya.VW_AD_VENDEDOR_WELL`; TGFVEN se a view falhar                          | Lista de RCAs (`settings.sankhyaSellers`) e `users.sellerCode`, ligado pelo e-mail                          | CODVEND                 | Escolher RCA para cliente sem RCA       |
-| `sankhya.VW_AD_PRODUTO_WELL`; TGFPRO se a view falhar                           | `products` e `product_lines` (grupos)                                                                       | CODPROD                 | Nomes da TGFPRO em `sankhyaRefs`        |
-| `sankhya.VW_AD_PRODUTO_FORNECEDOR_WELL`                                         | `product_suppliers` com `source = "sankhya"` e os portos em `sankhyaPorts`                                  | produto × fornecedor    | Vários fornecedores por produto         |
-| TGFGRU (`GRAU = 1`)                                                             | `product_families` (família)                                                                                | CODGRUPOPROD            | docs/PARTNER_FAMILIES.md                |
-| TGFTPV                                                                          | `payment_conditions`                                                                                        | CODTIPVENDA             |                                         |
-| TGFLOC                                                                          | `stock_locations`                                                                                           | CODLOCAL                |                                         |
-| TGFEST (empresa da Integração)                                                  | `stock_movements` do tipo `sankhya_balance`, a diferença por local                                          | CODPROD × CODLOCAL      | O estoque do portal vem daqui           |
-| TGFPRO.IMAGEM e AD_IMAGEM*                                                      | `product_photos` e `documents`                                                                              | CODPROD + versão        | Só baixa o que mudou; recomeça todo dia |
-| TGFVOA                                                                          | Caixas: CBM, peças, caixa interna                                                                           | CODPROD                 |                                         |
+| Origem no Sankhya                                                               | Vira no portal                                                                                              | Chave                   | Observação                                                                  |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `sankhya.VW_AD_FORNECEDOR_WELL` (`E_FORNECEDOR = 'S'`); TGFPAR se a view falhar | `parties` tipo fornecedor, com a linha da view em `sankhyaSupplier`                                         | `sankhyaCode` = CODPARC | Contato pela TGFCTT                                                         |
+| `sankhya.VW_AD_CLIENTE_WELL`                                                    | `parties` tipo cliente, com grupo econômico, matriz, RCA (`rcaCode`) e a linha da view em `sankhyaCustomer` | CODPARC                 | docs/ECONOMIC_GROUPS.md                                                     |
+| `sankhya.VW_AD_VENDEDOR_WELL`; TGFVEN se a view falhar                          | Lista de RCAs (`settings.sankhyaSellers`) e `users.sellerCode`, ligado pelo e-mail                          | CODVEND                 | Escolher RCA para cliente sem RCA                                           |
+| `sankhya.VW_AD_PRODUTO_WELL`; TGFPRO se a view falhar                           | `products` e `product_lines` (grupos)                                                                       | CODPROD                 | Nomes da TGFPRO em `sankhyaRefs`                                            |
+| `sankhya.VW_AD_PRODUTO_FORNECEDOR_WELL`                                         | `product_suppliers` com `source = "sankhya"` e os portos em `sankhyaPorts`                                  | produto × fornecedor    | Vários fornecedores por produto                                             |
+| TGFGRU (`GRAU = 1`)                                                             | `product_families` (família)                                                                                | CODGRUPOPROD            | docs/PARTNER_FAMILIES.md                                                    |
+| TGFTPV                                                                          | `payment_conditions`                                                                                        | CODTIPVENDA             |                                                                             |
+| TGFLOC                                                                          | `stock_locations`                                                                                           | CODLOCAL                |                                                                             |
+| TGFEST (empresa da Integração)                                                  | `stock_movements` do tipo `sankhya_balance`, a diferença por local                                          | CODPROD × CODLOCAL      | O estoque do portal vem daqui                                               |
+| TGFPRO.IMAGEM e AD_IMAGEM*                                                      | `product_photos` e `documents`                                                                              | CODPROD + versão        | Só baixa o que mudou; recomeça todo dia, também a passada que parou no meio |
+| TGFVOA                                                                          | Caixas: CBM, peças, caixa interna                                                                           | CODPROD                 |                                                                             |
 
 ### 2.2 Consultas na hora, sem gravar no portal
 
@@ -326,6 +326,30 @@ Os marcos que só existem no portal (Certificação, Amostras, Booking) seguem a
    - as quantidades de cada embarque batem com a TGFVAR.
 5. **Cadastros:** a carga completa traz o Sankhya para o portal, e a sincronização leva o portal ao Sankhya (`syncSince`, `sankhyaSyncedAt`). A marca `sankhyaSyncedAt` evita que o que acabou de vir do Sankhya volte para lá.
 
+### 7.1 O que atualiza sozinho e quando (02/12/2026)
+
+A leitura incremental a cada 15 minutos (item 1) ainda não existe. O que existe é uma **rodada diária** que recarrega tudo, cadastros e depois pedidos, num estado só (`src/lib/services/sankhya-daily.ts`, `sankhya.ordersDaily`; docs/SANKHYA.md, "Rodada diária", com a regra de quem manda em cada campo dos cadastros).
+
+| Do Sankhya para o portal                                                                                                               | Quando (Brasília)                                  | Quem começa                                                 | Se falhar                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Cadastros: condições de pagamento, locais, fornecedores, vendedores, clientes, produtos e linhas, produto × fornecedor, saldos, caixas | Todo dia, 23:10 (02:10 UTC); umas 2 horas          | Cron da Vercel `/api/jobs/sankhya-daily`, fase `registry`   | O cadastro que falha fica de fora, com aviso aos administradores; os outros e os pedidos seguem |
+| Pedidos de compra: cópia das views, ensaio e carga (marcos, embarques, cancelados, reposição)                                          | Na mesma rodada, logo depois dos cadastros         | A própria rodada, fases `copy`, `projection` e `load` (9.6) | A rodada para na fase, com aviso; os pedidos ficam como estavam                                 |
+| Fotos dos produtos                                                                                                                     | Todo dia, 08:00 (11:00 UTC)                        | `/api/jobs/reminders` → `scheduleImageRefresh`              | A passada parada há mais de 6 h recomeça no dia seguinte                                        |
+| Base de vendas por cliente (`customer_sales_monthly`)                                                                                  | Todo dia, 01:40 (04:40 UTC)                        | Cron `/api/jobs/customer-sales`                             | docs/TRADE_COMERCIAL.md                                                                         |
+| Boletos do cliente (`orders.customerCharges`)                                                                                          | Todo dia, 08:00, e o botão do financeiro           | `/api/jobs/reminders`                                       |                                                                                                 |
+| Previsão de preço dos itens dos books fechados                                                                                         | De hora em hora, no minuto 17                      | Cron `/api/jobs/booking-forecasts`                          | Erro do Sankhya: de novo uma vez por dia                                                        |
+| Listas do Cadastrar produto; transportadoras                                                                                           | Ao abrir a tela (cópia de 12 horas; de 30 minutos) | A tela                                                      |                                                                                                 |
+
+| Do portal para o Sankhya                           | Quando                                                                                 |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Fornecedor, cliente e produto criados ou alterados | Logo depois de gravar; o que ficou pendente, todo dia às 08:00 (`/api/jobs/reminders`) |
+| Pedido da consulta, entregas e pedido de amostras  | Na confirmação do pedido e quando cada filho nasce (docs/INQUIRY_ORDER.md)             |
+| Produto do Cadastrar produto                       | No "Cadastrar produto" (docs/PRODUCT_REGISTRATION.md)                                  |
+
+**Só à mão:** as famílias (`product_families`, "Atualizar do Sankhya"), as cópias de venda para análise e o "Rodar agora" da rodada (Configurações → Sankhya → Carga do Sankhya).
+
+O agendador de 30 segundos do Supabase (pg_cron `wellmix-sankhya-load`) é quem anda com a fila e com a rodada: chama `/api/jobs/sankhya-load` enquanto a fila está ativa ou a rodada está em `registry`, `copy`, `projection` ou `load` (docs/SANKHYA.md, "Carga no servidor").
+
 ## 8. Vendas
 
 - **Ficam só como consulta**, como hoje: histórico do cliente, Análise e Painel comercial.
@@ -526,9 +550,9 @@ o ensaio (`scripts/sankhya-projection.sql`, rodado no banco a pedido) e
 carregar os pedidos (Configurações → Sankhya → Pedidos do Sankhya, "Carregar
 os pedidos no portal"). O dono pediu a carga sozinha, todo dia.
 
-**Todo dia, às 06:10 UTC (03:10 em Brasília)**, o cron da Vercel chama
-`/api/jobs/sankhya-orders`, que começa a rodada
-(`src/lib/services/sankhya-orders-daily.ts`, estado em `sankhya.ordersDaily`):
+**Todo dia**, a rodada diária do Sankhya
+(`src/lib/services/sankhya-daily.ts`, estado em `sankhya.ordersDaily`) passa
+por estas fases, depois da fase dos cadastros:
 
 | Fase         | O que faz                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -536,10 +560,25 @@ os pedidos no portal"). O dono pediu a carga sozinha, todo dia.
 | `projection` | O banco refaz o ensaio: `sankhya_projection_start()` agenda no pg_cron uma execução de `sankhya_projection_refresh()` (o SQL do script) |
 | `load`       | A carga dos pedidos no portal (`runOrdersLoadStep`), em passos, com as regras da seção 9 (marcos, embarques, cancelados, reposição)     |
 
+**Encadeada com os cadastros (02/12/2026).** De 30/11 a 02/12/2026 a rodada
+só tinha os pedidos e começava às 06:10 UTC, pelo cron
+`/api/jobs/sankhya-orders` (arquivo `sankhya-orders-daily.ts`). Agora o cron
+da Vercel chama `/api/jobs/sankhya-daily` às **02:10 UTC (23:10 em
+Brasília)**: a rodada começa pela fase `registry`, que recarrega os cadastros
+(fornecedores, clientes, produtos, produto × fornecedor, vendedores,
+condições, locais, saldos e caixas; docs/SANKHYA.md, "Rodada diária"), e as
+fases dos pedidos vêm logo depois, no mesmo estado. Assim as duas nunca
+disputam a fila (antes, uma carga de cadastros ainda rodando às 06:10 deixava
+o dia sem carga de pedidos: a rodada devolvia `busy`), e o pedido novo já
+encontra o fornecedor e o produto criados no Sankhya no mesmo dia. Um
+cadastro que falha não segura os pedidos. A rota `/api/jobs/sankhya-orders`
+ficou para chamar à mão: começa a rodada só com os pedidos.
+
 Quem anda com a rodada é o agendador de 30 segundos que já move a fila
-(`/api/jobs/sankhya-load`): com a fila parada, ele chama `tickOrdersDaily`.
+(`/api/jobs/sankhya-load`): depois da rodada da fila, ele chama
+`tickSankhyaDaily`.
 O agendador do Supabase precisa chamar também com a rodada em andamento
-(`sankhya.ordersDaily` em `copy`, `projection` ou `load`; docs/SANKHYA.md,
+(`sankhya.ordersDaily` em `registry`, `copy`, `projection` ou `load`; docs/SANKHYA.md,
 "Carga no servidor"). Até 02/12/2026 ele só chamava com a fila ativa: a
 rodada parava depois da cópia e a falha não era avisada. A primeira rodada
 (01/12/2026) parou na cópia dos cabeçalhos: a view
@@ -577,13 +616,16 @@ Travas:
 - a cópia que não termina (falhas seguidas no Sankhya, ou parada à mão)
   **para a rodada**: o ensaio nunca é refeito sobre uma cópia pela metade, e
   os pedidos ficam como estavam;
-- o ensaio tem 30 minutos e a rodada inteira 8 horas; passou, para;
+- o ensaio tem 30 minutos e a rodada inteira 10 horas (eram 8, só com os
+  pedidos); passou, para;
 - quando para, os administradores recebem o aviso no portal e a tela mostra
   a fase e o erro.
 
 Na tela (Configurações → Sankhya → Pedidos do Sankhya, quadro "Carga no
 portal"): a linha **Carga diária automática**, com a fase, o início, o erro e
-a última rodada completa. Os botões da carga à mão continuam.
+a última rodada completa. Os botões da carga à mão continuam. A rodada
+inteira (cadastros, pedidos e o "Rodar agora") aparece em Carga do Sankhya,
+quadro "Rodada diária automática".
 
 As funções do banco ficam em `supabase/sankhya-projection-fn.sql`, gerado de
 `scripts/sankhya-projection.sql` por `node scripts/sankhya-projection-fn.mjs`.

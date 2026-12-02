@@ -6,8 +6,9 @@
 export const pt = {
   "sankhyaOrders.daily.title": "Carga diária automática",
   "sankhyaOrders.daily.hint":
-    "Todo dia, às 3h10 (Brasília), o portal copia as views de compra do Sankhya, refaz o ensaio e carrega os pedidos, sozinho. Se uma fase falha, para ali e os pedidos ficam como estavam.",
+    "Todo dia, na rodada que começa às 23h10 (Brasília), depois de recarregar os cadastros, o portal copia as views de compra do Sankhya, refaz o ensaio e carrega os pedidos, sozinho. Se uma fase dos pedidos falha, para ali e os pedidos ficam como estavam.",
   "sankhyaOrders.daily.phase.idle": "Ainda não rodou.",
+  "sankhyaOrders.daily.phase.registry": "Atualizando os cadastros",
   "sankhyaOrders.daily.phase.copy": "Copiando as views do Sankhya",
   "sankhyaOrders.daily.phase.projection": "Refazendo o ensaio no banco",
   "sankhyaOrders.daily.phase.load": "Carregando os pedidos no portal",
@@ -105,8 +106,9 @@ export const pt = {
 export const en: typeof pt = {
   "sankhyaOrders.daily.title": "Automatic daily load",
   "sankhyaOrders.daily.hint":
-    "Every day at 3:10 am (Brasília), the portal copies the Sankhya purchase views, rebuilds the trial and loads the orders, on its own. If a phase fails, it stops there and the orders stay as they were.",
+    "Every day, in the run that starts at 11:10 pm (Brasília), after reloading the master data, the portal copies the Sankhya purchase views, rebuilds the trial and loads the orders, on its own. If an order phase fails, it stops there and the orders stay as they were.",
   "sankhyaOrders.daily.phase.idle": "Has not run yet.",
+  "sankhyaOrders.daily.phase.registry": "Updating the master data",
   "sankhyaOrders.daily.phase.copy": "Copying the Sankhya views",
   "sankhyaOrders.daily.phase.projection":
     "Rebuilding the trial in the database",
@@ -204,8 +206,9 @@ export const en: typeof pt = {
 export const zh: typeof pt = {
   "sankhyaOrders.daily.title": "每日自动加载",
   "sankhyaOrders.daily.hint":
-    "每天 3:10（巴西利亚时间），系统自动复制 Sankhya 采购视图、重建试运行并加载订单。某一阶段失败则就此停止，订单保持原状。",
+    "每天在 23:10（巴西利亚时间）开始的一轮中，重新加载主数据之后，系统自动复制 Sankhya 采购视图、重建试运行并加载订单。订单的某一阶段失败则就此停止，订单保持原状。",
   "sankhyaOrders.daily.phase.idle": "尚未运行。",
+  "sankhyaOrders.daily.phase.registry": "正在更新主数据",
   "sankhyaOrders.daily.phase.copy": "正在复制 Sankhya 视图",
   "sankhyaOrders.daily.phase.projection": "正在数据库中重建试运行",
   "sankhyaOrders.daily.phase.load": "正在加载订单",

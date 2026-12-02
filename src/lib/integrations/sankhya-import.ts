@@ -1561,6 +1561,8 @@ export async function auditImport(
   user: User,
   scope: string,
   out: ImportLine[],
+  /** Sem `lines`, só o resumo (rodada diária dos cadastros). */
+  { lines = true }: { lines?: boolean } = {},
 ) {
   const count = (o: ImportOutcome) => out.filter((l) => l.outcome === o).length;
   await audit(
@@ -1570,14 +1572,16 @@ export async function auditImport(
     scope,
     `Carga do Sankhya (${scope}): ${count("created")} criados, ${count("updated")} atualizados, ${count("linked")} vinculados, ${count("existing")} já existiam, ${count("skipped")} ignorados`,
     null,
-    {
-      lines: out.slice(0, 500).map(({ entity, code: c, outcome, id }) => ({
-        entity,
-        code: c,
-        outcome,
-        id,
-      })),
-    },
+    lines
+      ? {
+          lines: out.slice(0, 500).map(({ entity, code: c, outcome, id }) => ({
+            entity,
+            code: c,
+            outcome,
+            id,
+          })),
+        }
+      : null,
   );
 }
 

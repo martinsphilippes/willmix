@@ -64,6 +64,39 @@ export const pt = {
   "sankhyaLoad.server.startAll": "Rodar tudo no servidor",
   "sankhyaLoad.server.one": "No servidor",
   "sankhyaLoad.server.queued": "Na fila do servidor",
+  "sankhyaLoad.daily.title": "Rodada diária automática",
+  "sankhyaLoad.daily.hint":
+    "Todo dia, às 23h10 (Brasília), o portal recarrega do Sankhya, sozinho, os cadastros e, em seguida, os pedidos de compra: o que nasceu no Sankhya entra no portal e o que mudou lá é atualizado. Cadastros da rodada: {list}. Um cadastro que falha fica de fora da rodada, com o erro aqui e o aviso aos administradores; os outros e os pedidos seguem.",
+  "sankhyaLoad.daily.running": "Em andamento",
+  "sankhyaLoad.daily.started": "Começou em {date}.",
+  "sankhyaLoad.daily.finished": "Terminou em {date}.",
+  "sankhyaLoad.daily.registry":
+    "Última rodada com todos os cadastros atualizados: {date}.",
+  "sankhyaLoad.daily.failed":
+    "Cadastros que não atualizaram na rodada de {date}:",
+  "sankhyaLoad.daily.orders": "Última carga completa dos pedidos: {date}.",
+  "sankhyaLoad.daily.ordersLink": "Ver a carga dos pedidos",
+  "sankhyaLoad.daily.images.done":
+    "Fotos dos produtos: última passada completa em {date}; recomeça sozinha todo dia, depois da rodada.",
+  "sankhyaLoad.daily.images.running":
+    "Fotos dos produtos: passada em andamento ou interrompida (último avanço em {date}). Parada há mais de 6 horas, recomeça sozinha no dia seguinte.",
+  "sankhyaLoad.daily.images.never":
+    "Fotos dos produtos: a carga inicial ainda não rodou (comece pela tabela abaixo).",
+  "sankhyaLoad.daily.run": "Rodar agora",
+  "sankhyaLoad.daily.runConfirm":
+    "Começar agora a rodada dos cadastros e dos pedidos? Leva algumas horas e roda no servidor.",
+  "sankhyaLoad.daily.start.started":
+    "Rodada começada. Pode fechar o navegador.",
+  "sankhyaLoad.daily.start.mode": "A rodada só roda no banco de produção.",
+  "sankhyaLoad.daily.start.running": "Já há uma rodada em andamento.",
+  "sankhyaLoad.daily.start.busy":
+    "Há uma carga em andamento (fila do servidor ou a carga dos pedidos pela tela). Espere terminar ou pare a fila.",
+  "sankhyaLoad.daily.start.no_user":
+    "Nenhum administrador ativo para rodar a carga.",
+  "sankhyaLoad.daily.notify.subject":
+    "A carga diária dos cadastros do Sankhya ficou incompleta",
+  "sankhyaLoad.daily.notify.body":
+    "Não atualizaram hoje: {list}. Os outros cadastros e os pedidos seguiram; estes ficam como estavam até a próxima rodada.",
   "sankhyaLoad.full.stop": "Parar",
   "orders.incoterm": "Incoterm",
   "orders.paymentCondition": "Condição de pagamento",
@@ -412,6 +445,37 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaLoad.server.startAll": "Run all on the server",
   "sankhyaLoad.server.one": "On the server",
   "sankhyaLoad.server.queued": "In the server queue",
+  "sankhyaLoad.daily.title": "Automatic daily run",
+  "sankhyaLoad.daily.hint":
+    "Every day at 11:10 pm (Brasília), the portal reloads the master data from Sankhya on its own and then the purchase orders: what was created in Sankhya enters the portal and what changed there is updated. Master data in the run: {list}. A load that fails is left out of the run, with the error shown here and a notice to the administrators; the others and the orders go on.",
+  "sankhyaLoad.daily.running": "Running",
+  "sankhyaLoad.daily.started": "Started on {date}.",
+  "sankhyaLoad.daily.finished": "Finished on {date}.",
+  "sankhyaLoad.daily.registry":
+    "Last run with all master data updated: {date}.",
+  "sankhyaLoad.daily.failed": "Master data not updated in the run of {date}:",
+  "sankhyaLoad.daily.orders": "Last complete order load: {date}.",
+  "sankhyaLoad.daily.ordersLink": "See the order load",
+  "sankhyaLoad.daily.images.done":
+    "Product photos: last complete pass on {date}; it restarts on its own every day, after the run.",
+  "sankhyaLoad.daily.images.running":
+    "Product photos: pass running or interrupted (last progress on {date}). Stopped for more than 6 hours, it restarts on its own the next day.",
+  "sankhyaLoad.daily.images.never":
+    "Product photos: the initial load has not run yet (start it in the table below).",
+  "sankhyaLoad.daily.run": "Run now",
+  "sankhyaLoad.daily.runConfirm":
+    "Start the master data and order run now? It takes a few hours and runs on the server.",
+  "sankhyaLoad.daily.start.started": "Run started. You can close the browser.",
+  "sankhyaLoad.daily.start.mode":
+    "The run only works on the production database.",
+  "sankhyaLoad.daily.start.running": "A run is already in progress.",
+  "sankhyaLoad.daily.start.busy":
+    "A load is in progress (server queue or the order load from the screen). Wait for it to finish or stop the queue.",
+  "sankhyaLoad.daily.start.no_user": "No active administrator to run the load.",
+  "sankhyaLoad.daily.notify.subject":
+    "The daily Sankhya master data load was incomplete",
+  "sankhyaLoad.daily.notify.body":
+    "Not updated today: {list}. The other master data and the orders went on; these stay as they were until the next run.",
   "sankhyaLoad.full.stop": "Stop",
   "orders.incoterm": "Incoterm",
   "orders.paymentCondition": "Payment terms",
@@ -752,6 +816,34 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaLoad.server.startAll": "全部在服务器上运行",
   "sankhyaLoad.server.one": "在服务器上",
   "sankhyaLoad.server.queued": "在服务器队列中",
+  "sankhyaLoad.daily.title": "每日自动运行",
+  "sankhyaLoad.daily.hint":
+    "每天 23:10（巴西利亚时间），系统自动从 Sankhya 重新加载主数据，随后加载采购订单：Sankhya 中新建的进入系统，变更的被更新。本轮主数据：{list}。失败的主数据本轮跳过，错误显示在此并通知管理员；其余主数据和订单继续。",
+  "sankhyaLoad.daily.running": "进行中",
+  "sankhyaLoad.daily.started": "开始于 {date}。",
+  "sankhyaLoad.daily.finished": "结束于 {date}。",
+  "sankhyaLoad.daily.registry": "上次全部主数据更新完成：{date}。",
+  "sankhyaLoad.daily.failed": "{date} 这一轮未更新的主数据：",
+  "sankhyaLoad.daily.orders": "上次完整订单加载：{date}。",
+  "sankhyaLoad.daily.ordersLink": "查看订单加载",
+  "sankhyaLoad.daily.images.done":
+    "产品照片：上次完整检查于 {date}；每天在本轮之后自动重新开始。",
+  "sankhyaLoad.daily.images.running":
+    "产品照片：检查进行中或已中断（最后进度：{date}）。停止超过 6 小时，次日自动重新开始。",
+  "sankhyaLoad.daily.images.never":
+    "产品照片：初始加载尚未运行（请在下方表格中开始）。",
+  "sankhyaLoad.daily.run": "立即运行",
+  "sankhyaLoad.daily.runConfirm":
+    "现在开始主数据和订单的运行吗？需要几个小时，在服务器上运行。",
+  "sankhyaLoad.daily.start.started": "已开始。可以关闭浏览器。",
+  "sankhyaLoad.daily.start.mode": "仅在生产数据库上运行。",
+  "sankhyaLoad.daily.start.running": "已有一轮正在进行。",
+  "sankhyaLoad.daily.start.busy":
+    "有加载正在进行（服务器队列或页面上的订单加载）。请等待完成或停止队列。",
+  "sankhyaLoad.daily.start.no_user": "没有可运行加载的在职管理员。",
+  "sankhyaLoad.daily.notify.subject": "Sankhya 主数据每日加载不完整",
+  "sankhyaLoad.daily.notify.body":
+    "今日未更新：{list}。其余主数据和订单已继续；这些保持原状，直到下一轮。",
   "sankhyaLoad.full.stop": "停止",
   "orders.incoterm": "贸易术语",
   "orders.paymentCondition": "付款条件",
