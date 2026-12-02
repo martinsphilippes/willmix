@@ -167,6 +167,8 @@ O que a carga guarda para não perder vínculos:
 - **Carga:** marca sozinha os pedidos novos do histórico até o go-live.
 - **Situação real, sem avisos** (decisão do dono, 14/11/2026, fase 1 do plano dos marcos; docs/MAPA_PROCESSO.md): o pedido em espera é trabalhado como os outros. Aparece nos passos em que tem atividade no Overview dos blocos (marcado "Histórico") e na linha do tempo do pedido, com as tarefas de cada persona. Não gera avisos (sino, e-mail, WhatsApp): `notify` ignora o aviso cujo link é de pedido em espera (`isHeldOrderLink`, `src/lib/services/notifications.ts`). As pendências da atividade em aberto (itens das etapas em andamento ou bloqueadas) aparecem à parte na tela Pendências, por página de 50 pedidos e com a mesma regra de quem faz (`heldTasksFor`, `src/lib/services/tasks.ts`); ficam fora da lista geral, das bolinhas do menu, dos lembretes e do SLA, para a tela não voltar a pesar como em 13/11.
 
+- **Situação em 02/12/2026** (docs/REMINDERS.md, seção 4): os 513 pedidos abertos vieram do Sankhya e estão sem a marca (`orders.held` nulo desde a carga de 23/11/2026), mas 19.494 itens deles ainda a têm (`requirements.held`). A marca no item não tira o pedido do lembrete de prazo. Se os pedidos vindos do Sankhya devem gerar lembrete é decisão em aberto do dono.
+
 **Go-live** (Configurações → Go-live, `/app/settings/go-live`, só admin): mostra quantos pedidos, etapas e pendências estão em espera. Antes, traga a situação real do Sankhya; depois, marque a confirmação e clique em "Fazer o go-live". A liberação desliga a marca nas cargas seguintes e tira `held` em partes, 100 pedidos por gravação e até 1.500 por rodada, com barra de andamento (`src/lib/services/go-live.ts`). Em 13/11/2026 uma gravação única das 613 mil linhas encheu o disco do banco. Fechou a tela: para onde estava e continua na volta. No fim, reconstrua os resumos (Configurações → Resumos dos pedidos) ou espere a reconstrução da noite. Estado em `settings` (`sankhya_history_hold`); auditoria `sankhya.go_live.start` e `sankhya.go_live`.
 
 **Incluir no Sankhya a partir do portal**: parceiro leva razão social, tipo de pessoa, inscrição estadual e os códigos de endereço (de `sankhyaRefs`; nascido no portal, o CODCID é procurado pela cidade "Nome - UF" em TSICID/TSIUFS); produto leva a marca; a nota leva a condição de pagamento do pedido (senão a da Integração), o Incoterm (CIF_FOB) e o câmbio (VLRMOEDA). Integração → **6. O que o Sankhya exige para incluir** (`sankhya-required.ts`) lê do catálogo do banco do ERP (SQL Server ou Oracle) as colunas NOT NULL sem padrão de TGFPAR, TGFPRO, TGFCAB e TGFITE e mostra, para cada uma, se o portal envia (cadastro, valor fixo, gerada pelo Sankhya) ou se falta. Faltando, o valor fixo vai em Processos → valores fixos dos cadastros. Resultado no ERP da Wellmix (SQL Server, 10/11/2026): faltavam só DTALTER/DTCAD (datas de controle), DHTIPOPER (versão da TOP), CODEMPNEGOC e NUMNOTA no cabeçalho e CODEMP no item. As datas e a versão da TOP o Sankhya preenche ao incluir (status "Preenchida pelo Sankhya"); CODEMPNEGOC (= empresa), NUMNOTA (0, o Sankhya numera) e o CODEMP do item passaram a ir explícitos. A conferência cobre também as tabelas que o portal só lê, com o motivo: grupos (TGFGRU) e condições (TGFTPV) nascem no Sankhya e vêm pela carga; locais (TGFLOC) são do Sankhya/WMS; o saldo (TGFEST) muda pelas notas e TOPs, nunca gravado direto; o financeiro (TGFFIN) é só consulta (decisão 16). Pedido e cotação são a nota (TGFCAB + TGFITE).
@@ -241,13 +243,13 @@ Aba Carga do Sankhya → **Carga completa** (`src/lib/integrations/sankhya-full-
 
 O TI da Wellmix montou views prontas para o portal (dicionário `DICIONARIO-VIEWS-5.csv`). A carga completa passa a ler delas; as tabelas ficam como reserva.
 
-| Entidade da carga | View | Se a view falhar |
-|---|---|---|
-| Fornecedores (`partners`) | `sankhya.VW_AD_FORNECEDOR_WELL`, só `E_FORNECEDOR = 'S'` | TGFPAR com FORNECEDOR = S |
-| Vendedores / RCAs (`sellers`, nova) | `sankhya.VW_AD_VENDEDOR_WELL` | TGFVEN |
-| Clientes (`customers`) | `sankhya.VW_AD_CLIENTE_WELL` (desde 18/11/2026) | — |
-| Produtos (`products`) | `sankhya.VW_AD_PRODUTO_WELL` | TGFPRO |
-| Produto × fornecedor (`productSuppliers`, nova) | `sankhya.VW_AD_PRODUTO_FORNECEDOR_WELL` | — |
+| Entidade da carga                               | View                                                     | Se a view falhar          |
+| ----------------------------------------------- | -------------------------------------------------------- | ------------------------- |
+| Fornecedores (`partners`)                       | `sankhya.VW_AD_FORNECEDOR_WELL`, só `E_FORNECEDOR = 'S'` | TGFPAR com FORNECEDOR = S |
+| Vendedores / RCAs (`sellers`, nova)             | `sankhya.VW_AD_VENDEDOR_WELL`                            | TGFVEN                    |
+| Clientes (`customers`)                          | `sankhya.VW_AD_CLIENTE_WELL` (desde 18/11/2026)          | —                         |
+| Produtos (`products`)                           | `sankhya.VW_AD_PRODUTO_WELL`                             | TGFPRO                    |
+| Produto × fornecedor (`productSuppliers`, nova) | `sankhya.VW_AD_PRODUTO_FORNECEDOR_WELL`                  | —                         |
 
 Regras (`src/lib/integrations/sankhya-views.ts`; decisões do dono de 20/11/2026):
 

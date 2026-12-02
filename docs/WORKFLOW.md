@@ -184,4 +184,4 @@ Solicitação com "produto ainda não está no catálogo" (origem `sourcing_dema
 
 ## Pendências e lembretes
 
-`pendingTasksFor(user)` lista o que o usuário precisa fazer (itens liberados pelos marcos em andamento, RFQs a responder, seleção, sinal). `runReminders` (cron diário em `/api/jobs/reminders`) avisa o responsável de marcos vencidos, no máximo uma vez a cada 24h por marco (`order_milestones.reminderSentAt`).
+`pendingTasksFor(user)` lista o que o usuário precisa fazer (itens liberados pelos marcos em andamento, RFQs a responder, seleção, sinal). `runReminders` (cron diário em `/api/jobs/reminders`) avisa o responsável de marcos vencidos: um aviso por pessoa por dia, com a lista dos pedidos dela; na Wellmix, só o analista dono do pedido e quem tem a função do item (docs/REMINDERS.md; antes, um aviso por marco a cada 24h para o papel inteiro).
