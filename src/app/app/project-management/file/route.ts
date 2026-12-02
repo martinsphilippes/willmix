@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 /**
  * Anexo de uma atividade do quadro (docs/PROJECT_MANAGEMENT.md): só para os
  * logins da Gestão do projeto e só arquivo que está nos anexos de alguma
- * atividade (a chave sozinha não abre outro arquivo do portal).
+ * atividade ou de uma atividade do checklist (a chave sozinha não abre outro
+ * arquivo do portal).
  */
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -19,10 +20,15 @@ export async function GET(request: Request) {
   const acts = key
     ? await store.list("project_docs", { filter: { collection: "atividades" } })
     : [];
-  const known = acts.some((row) =>
-    ((row.data?.anexos as Array<{ id?: unknown }> | undefined) ?? []).some(
-      (a) => a?.id === key,
-    ),
+  // Anexos da história e das atividades do checklist (etapas[].anexos).
+  type Att = Array<{ id?: unknown }> | undefined;
+  const has = (list: Att) => (list ?? []).some((a) => a?.id === key);
+  const known = acts.some(
+    (row) =>
+      has(row.data?.anexos as Att) ||
+      (
+        (row.data?.etapas as Array<{ anexos?: Att }> | undefined) ?? []
+      ).some((item) => has(item?.anexos)),
   );
   if (!known) return new NextResponse("Not found", { status: 404 });
   const file = await store.streamFile(key);
