@@ -25,6 +25,7 @@ import {
 } from "@/lib/integrations/sankhya-sample";
 import { Failure, one } from "./_shared";
 import { FullLoadCard } from "./_full";
+import { DailyCard } from "./_daily";
 
 /*
  * Aba Carga do Sankhya (só o administrador; docs/SANKHYA.md): mapeamento
@@ -310,6 +311,7 @@ export async function LoadTab({ t, q }: { t: Translate; q: Params }) {
         ) : null}
       </Card>
 
+      {status.config ? <DailyCard t={t} q={q} /> : null}
       {status.config ? <FullLoadCard t={t} q={q} /> : null}
 
       {/* O quadro "Gravar no portal" (amostra pela regra antiga, um pedido por

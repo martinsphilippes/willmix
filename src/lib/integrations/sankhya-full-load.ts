@@ -209,6 +209,11 @@ export async function runFullLoad(
   user: User,
   entity: FullLoadEntity,
   budgetMs = 30_000,
+  /**
+   * `brief`: a auditoria guarda só o resumo da rodada, sem a lista de até
+   * 500 registros (rodada diária: a cada 30 s, todos os dias).
+   */
+  { brief = false }: { brief?: boolean } = {},
 ): Promise<FullLoadResult> {
   if (entity === "orders" && !(await legacyOrdersEnabled())) {
     const progress: FullLoadProgress = {
@@ -410,7 +415,8 @@ export async function runFullLoad(
   } while (Date.now() - started + lastBatchMs < budgetMs);
 
   await persist();
-  if (ctx.out.length) await auditImport(user, `full:${entity}`, ctx.out);
+  if (ctx.out.length)
+    await auditImport(user, `full:${entity}`, ctx.out, { lines: !brief });
   return { progress, lines: ctx.out };
 }
 

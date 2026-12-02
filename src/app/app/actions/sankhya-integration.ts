@@ -505,6 +505,28 @@ export async function sankhyaServerLoadAction(form: FormData) {
 }
 
 /**
+ * "Rodar agora" da rodada diária (docs/SANKHYA.md, "Rodada diária"): começa
+ * já a mesma rodada do cron (cadastros e, em seguida, pedidos). Não começa
+ * por cima de outra carga; o motivo volta para a tela.
+ */
+export async function sankhyaDailyStartAction() {
+  const user = await admin();
+  const { startSankhyaDaily } = await import("@/lib/services/sankhya-daily");
+  const result = await startSankhyaDaily(Date.now(), { by: user });
+  if (result.started)
+    await audit(
+      user,
+      "sankhya.daily.start",
+      "settings",
+      "sankhya",
+      "Rodada diária do Sankhya começada à mão (cadastros e pedidos)",
+    );
+  redirect(
+    `${BACK}?tab=load&daily=${result.started ? "started" : result.reason}#daily`,
+  );
+}
+
+/**
  * Carga real dos pedidos de compra do Sankhya a partir do ensaio
  * (docs/SANKHYA_INTEGRACAO.md, seção 9, etapa 5): um passo por envio; com
  * "auto", a tela envia de novo sozinha até o fim.
