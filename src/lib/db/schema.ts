@@ -2362,6 +2362,24 @@ export interface RequestDraft extends BaseRow {
  * Um por login e formulário (`form`, ex.: "party-new:partner"); some ao
  * salvar o cadastro ou em "Descartar rascunho".
  */
+/**
+ * Tradução automática da tela (dono, 02/12/2026; docs/TRANSLATION.md): cada
+ * texto digitado no portal traduzido uma vez para cada idioma, guardado pelo
+ * molde (números trocados por marcas). `id` = resumo do idioma + molde.
+ */
+export interface TextTranslation extends BaseRow {
+  /** Idioma de destino (pt, en, zh). */
+  target: string;
+  /** O molde do texto original (`textTemplate`). */
+  template: string;
+  /** A tradução do molde; nulo quando o texto já está no idioma de destino. */
+  text: string | null;
+  /** O texto já estava no idioma de destino. */
+  same: boolean | null;
+  /** Modelo que traduziu. */
+  model: string | null;
+}
+
 export interface FormDraft extends BaseRow {
   userId: string;
   form: string;
@@ -5049,6 +5067,7 @@ export interface Tables {
   cart_items: CartItem;
   request_drafts: RequestDraft;
   form_drafts: FormDraft;
+  text_translations: TextTranslation;
   project_docs: ProjectDoc;
   customer_groups: CustomerGroup;
   economic_group_shares: EconomicGroupShare;
@@ -6351,6 +6370,17 @@ export const TABLES: Record<TableName, TableDef> = {
       number: int(),
     },
     indexes: [{ key: "by_user", type: "key", columns: ["userId"] }],
+  },
+  text_translations: {
+    label: "Traduções automáticas da tela",
+    columns: {
+      target: str(8, true),
+      template: text(true),
+      text: text(),
+      same: bool(),
+      model: str(80),
+    },
+    indexes: [],
   },
   form_drafts: {
     label: "Rascunhos de formulários",
