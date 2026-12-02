@@ -76,13 +76,26 @@ sem ninguém para receber (fornecedor sem login) não é marcado.
 
 Enquanto o prazo continuar vencido, o pedido volta no aviso de cada dia.
 
-## 4. Pedido do histórico do Sankhya (decisão em aberto)
+## 4. Pedido que veio do Sankhya: sem lembrete, com opção nas Configurações
 
-O pedido marcado em espera (`orders.held`, docs/SANKHYA.md, "Histórico em
-espera") não entra no lembrete, como antes.
+**Decisão do dono (02/12/2026): por ora, os pedidos vindos do Sankhya não
+geram lembrete**, com uma opção nas Configurações para ligar.
 
-**Em aberto, para o dono decidir**: os pedidos vindos do Sankhya devem gerar
-lembrete? Levantamento em produção (02/12/2026):
+- **Qual pedido:** o que a carga do Sankhya criou (id `snk-…`,
+  `fromSankhyaLoad`, `src/lib/sankhya-origin.ts`). O pedido que nasce no
+  portal continua gerando lembrete, também depois de ir ao Sankhya.
+- **A opção:** Configurações → "Lembrete dos pedidos que vêm do Sankhya"
+  (`sankhyaOrderReminders`, padrão **Não**). Com **Sim**, esses pedidos
+  entram no lembrete diário como qualquer outro, pelas regras das seções 2 e
+  3 (um aviso por pessoa por dia).
+- O marco do pedido que ficou de fora não é marcado
+  (`reminderSentAt` continua como estava): ligada a opção, ele entra no aviso
+  do dia seguinte.
+- O pedido marcado em espera (`orders.held`, docs/SANKHYA.md, "Histórico em
+  espera") continua fora do lembrete, com a opção ligada ou não.
+
+O que pesou na decisão (levantamento em produção, 02/12/2026), para quando a
+opção for ligada:
 
 - 513 pedidos abertos, **todos** vindos do Sankhya (com `TRACK_ID`), nenhum
   marcado em espera (a marca saiu dos pedidos na carga de 23/11/2026) e
@@ -103,9 +116,6 @@ vez da Wellmix vão para eles), um para cada operador com a função dos itens
 (hoje 11: os 9 que geram pedido de compra, entre Compradores, Planner e
 Diretoria, e os 2 do Comex interno, pela tela Frete) e um para cada um dos 2
 logins de fornecedor: cerca de 16 avisos por dia, no lugar dos 13.568.
-
-O código não decide: hoje o pedido vindo do Sankhya sem a marca de espera
-entra no lembrete como qualquer outro.
 
 ## 5. O job e os passos isolados
 

@@ -16,6 +16,8 @@ import {
 } from "./sankhya-client";
 import { sqlTerm } from "./sankhya-dictionary";
 import { awaitingApproval } from "@/lib/product-approval";
+import { fromSankhyaLoad } from "@/lib/sankhya-origin";
+import { importOrderOf } from "@/lib/services/import-order";
 import {
   pendingKind,
   SYNC_PARTY_TYPES,
@@ -379,6 +381,28 @@ export async function syncProduct(
   return result;
 }
 
+/** A TOP a partir da qual os itens da nota não são mais reescritos. */
+export const itemsFrozenFrom = (erp: Pick<SankhyaErpSettings, "topOrder">) =>
+  erp.topOrder ?? 1101;
+
+/**
+ * A nota já está na TOP do pedido (1101) ou adiante? Devolve o texto para o
+ * registro, ou nulo quando ainda é cotação ou pre-order. Nota que o Sankhya
+ * não acha: erro (não se reescreve o que não se sabe em que etapa está).
+ */
+async function frozenTop(
+  nunota: string,
+  erp: SankhyaErpSettings,
+): Promise<string | null> {
+  const current = await executeQuery(
+    `SELECT CODTIPOPER FROM TGFCAB WHERE NUNOTA = ${Number(nunota)}`,
+  );
+  const top = Number(current.rows[0]?.CODTIPOPER);
+  if (!Number.isFinite(top) || !current.rows.length)
+    throw new Error("nota não encontrada no Sankhya (TOP desconhecida)");
+  return top >= itemsFrozenFrom(erp) ? `TOP ${top}` : null;
+}
+
 /**
  * Itens do pedido ligado → itens da nota no Sankhya: quantidade e preço que
  * mudaram e itens novos (CACSP.incluirAlterarItemNota). Item que saiu do
@@ -393,6 +417,26 @@ export async function syncOrderItems(
   const nunota = order.sankhyaCode!;
   let result: Logged;
   try {
+    // Do pedido (1101) em diante os itens não mudam mais, por padrão: a nota
+    // não é reescrita (dono, 02/12/2026; docs/INQUIRY_ORDER.md, 13.6). Só a
+    // cotação e a pre-order seguem recebendo as alterações do portal.
+    const frozen = (await importOrderOf(order))
+      ? "pedido de importação (1101)"
+      : await frozenTop(nunota, erp);
+    if (frozen) {
+      await store.update("orders", order.id, {
+        sankhyaSyncedAt: syncedStamp(),
+      });
+      result = {
+        status: "skipped",
+        detail: `Sankhya: nota ${nunota}, ${frozen}: do pedido em diante os itens não são reescritos`,
+      };
+      await log(user, "order", order.id, "update", result, {
+        orderId: order.id,
+        nunota,
+      });
+      return result;
+    }
     const [items, remote] = await Promise.all([
       store.list("order_items", { filter: { orderId: order.id } }),
       loadRecords({
@@ -493,6 +537,9 @@ export async function listPendingSync(
     store.list("order_items"),
   ]);
   const inRegistration = await registrationProductIds();
+  const importParents = new Set(
+    orders.filter((o) => o.importTerms).map((o) => o.id),
+  );
   const itemChange = new Map<string, string>();
   for (const i of items)
     itemChange.set(i.orderId, later(itemChange.get(i.orderId), i.updatedAt));
@@ -518,9 +565,13 @@ export async function listPendingSync(
     // Sankhya (id `snk-…`) é espelho do ERP: o portal nunca reescreve os
     // itens dele (02/12/2026: o job tentava todo dia em três pedidos do
     // histórico, e com a carga diária passariam a ser todos).
+    // O pedido de importação (o da tela de criação do pedido e as entregas
+    // dele) nasce na 1101: os itens não são reescritos (dono, 02/12/2026).
     orders: orders.filter(
       (o) =>
-        !o.id.startsWith("snk-") &&
+        !fromSankhyaLoad(o) &&
+        !o.importTerms &&
+        !(o.parentOrderId && importParents.has(o.parentOrderId)) &&
         !!o.sankhyaCode &&
         /^\d+$/.test(o.sankhyaCode) &&
         o.status !== "CANCELLED" &&
