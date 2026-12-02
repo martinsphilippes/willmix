@@ -12,6 +12,10 @@ dos campos).
 | Abas do Sankhya na mesma barra das Configurações (com a aba "Geral") | Item **Integração Sankhya** no rodapé do menu, logo abaixo de Configurações, independente |
 | Um formulário só, em duas colunas, com os assuntos misturados        | **Abas por assunto**, com os campos em grupos; um formulário só e um Salvar               |
 
+Os textos do portal que mandavam a "Configurações → Sankhya", "Configurações →
+Processos" e "Configurações → Formas de pagamento do cliente" passaram a dizer
+"Integração Sankhya → …" e "Cadastros → Formas de pagamento" (pt, en e zh).
+
 ## 2. Formas de pagamento (Cadastros)
 
 - Endereço de sempre: `/app/settings/payment-plans`. Só o administrador abre

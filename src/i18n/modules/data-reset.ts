@@ -22,7 +22,7 @@ export const pt = {
   "reset.catalog.partiesKept": "Fornecedores e clientes mantidos (têm usuário)",
   "reset.catalog.submit": "Apagar os cadastros",
   "reset.catalog.done":
-    "Cadastros apagados. Agora rode a carga completa em Configurações → Sankhya → Carga do Sankhya.",
+    "Cadastros apagados. Agora rode a carga completa em Integração Sankhya → Carga.",
   "reset.link": "Limpar dados de teste",
   "reset.title": "Limpar dados de teste",
   "reset.intro":
@@ -87,7 +87,7 @@ export const en: Record<keyof typeof pt, string> = {
   "reset.catalog.partiesKept": "Suppliers and customers kept (they have users)",
   "reset.catalog.submit": "Delete the master data",
   "reset.catalog.done":
-    "Master data deleted. Now run the full load in Settings → Sankhya → Sankhya load.",
+    "Master data deleted. Now run the full load in Sankhya integration → Load.",
   "reset.link": "Clear test data",
   "reset.title": "Clear test data",
   "reset.intro":
@@ -151,7 +151,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reset.catalog.partiesKept": "保留的供应商和客户（有关联用户）",
   "reset.catalog.submit": "删除主数据",
   "reset.catalog.done":
-    "主数据已删除。现在请在“设置 → Sankhya → Sankhya 导入”中运行完整导入。",
+    "主数据已删除。现在请在“Sankhya 集成 → 导入”中运行完整导入。",
   "reset.link": "清除测试数据",
   "reset.title": "清除测试数据",
   "reset.intro": "永久删除测试中产生的销售数据，以便重新开始。此操作无法撤销。",

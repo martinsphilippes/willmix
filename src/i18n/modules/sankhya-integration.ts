@@ -337,7 +337,7 @@ export const pt = {
   "sankhyaInt.erp.missing":
     "Ainda falta: {fields}. O pedido de teste só é enviado com tudo preenchido.",
   "sankhyaInt.erp.ordersOff":
-    'O envio ao Sankhya (pedidos, notas e cadastros) liga e desliga em Configurações → Processos, "Execução no Sankhya".',
+    'O envio ao Sankhya (pedidos, notas e cadastros) liga e desliga em Integração Sankhya → Processos, "Execução no Sankhya".',
   "sankhyaInt.erp.updated": "Salvo em {at}",
   "sankhyaInt.q": "4. Consultas de exemplo",
   "sankhyaInt.q.hint":
@@ -713,7 +713,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaInt.erp.missing":
     "Still missing: {fields}. The test order is only sent when everything is filled in.",
   "sankhyaInt.erp.ordersOff":
-    'Sending to Sankhya (orders, notes and master data) is turned on and off in Settings → Processes, "Execution in Sankhya".',
+    'Sending to Sankhya (orders, notes and master data) is turned on and off in Sankhya integration → Processes, "Execution in Sankhya".',
   "sankhyaInt.erp.updated": "Saved at {at}",
   "sankhyaInt.q": "4. Example queries",
   "sankhyaInt.q.hint":
@@ -1073,7 +1073,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaInt.erp.saved": "代码已保存。",
   "sankhyaInt.erp.missing": "仍缺少：{fields}。全部填写后才会发送测试订单。",
   "sankhyaInt.erp.ordersOff":
-    "发送到 Sankhya（订单、单据和主数据）在“设置 → 流程”的“在 Sankhya 中执行”中开启或关闭。",
+    "发送到 Sankhya（订单、单据和主数据）在“Sankhya 集成 → 流程”的“在 Sankhya 中执行”中开启或关闭。",
   "sankhyaInt.erp.updated": "保存于 {at}",
   "sankhyaInt.q": "4. 示例查询",
   "sankhyaInt.q.hint":

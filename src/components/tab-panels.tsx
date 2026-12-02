@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cx } from "@/components/ui";
 
 /*
@@ -29,6 +29,9 @@ export function TabBar({
 }) {
   const first = initial ?? tabs[0]?.id ?? "";
   const [active, setActive] = useState(first);
+  // Âncora já levada até a tela: a página que se atualiza (salvar, recarga
+  // dos dados) não rola de novo para ela.
+  const revealed = useRef<string | null>(null);
 
   // Na chegada: a aba da âncora, senão a lembrada.
   useEffect(() => {
@@ -70,13 +73,17 @@ export function TabBar({
     const frame = start
       ? requestAnimationFrame(() => {
           setActive(start);
-          if (anchored) reveal();
+          if (anchored && revealed.current !== window.location.hash) {
+            revealed.current = window.location.hash;
+            reveal();
+          }
         })
       : 0;
     const onHash = () => {
       const id = fromHash();
       if (!id) return;
       setActive(id);
+      revealed.current = window.location.hash;
       reveal();
     };
     window.addEventListener("hashchange", onHash);
