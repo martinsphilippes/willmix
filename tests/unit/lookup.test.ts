@@ -388,18 +388,21 @@ describe("provedor da IA", () => {
       delete process.env.VERCEL;
       expect(getAiAdapter(s).mode).toBe("manual");
       process.env.VERCEL = "1";
-      expect(aiStatus(s)).toEqual({
+      expect(aiStatus(s)).toMatchObject({
         mode: "api",
         provider: "gateway",
         model: "anthropic/claude-sonnet-5.5",
+        source: "vercel",
+        stored: null,
       });
       process.env.AI_GATEWAY_API_KEY = "x";
       expect(aiStatus(s).provider).toBe("gateway");
       process.env.ANTHROPIC_API_KEY = "y";
-      expect(aiStatus(s)).toEqual({
+      expect(aiStatus(s)).toMatchObject({
         mode: "api",
         provider: "anthropic",
         model: "claude-sonnet-5-5",
+        source: "env",
       });
       expect(getAiAdapter({ ...s, aiMode: "MANUAL" }).mode).toBe("manual");
     } finally {

@@ -1592,6 +1592,11 @@ export async function saveSettingsAction(form: FormData) {
         if (!/^[A-Za-z0-9._:/-]{1,80}$/.test(v))
           throw new Error("openai_model_invalid");
         value = v;
+      } else if (key === "aiModel" || key === "aiTranslationModel") {
+        const v = String(raw).trim();
+        if (!/^[A-Za-z0-9._:/-]{1,80}$/.test(v))
+          throw new Error("ai_model_invalid");
+        value = v;
       } else if (key === "aiMode") {
         if (!["AUTO", "MOCK", "MANUAL"].includes(String(raw)))
           throw new Error("invalid_ai_mode");
@@ -1624,7 +1629,25 @@ export async function saveSettingsAction(form: FormData) {
       }
       pairs.push([key, value]);
     }
+    // Credencial da IA (dono, 02/12/2026): só escrita, cifrada, nunca volta
+    // para a tela; campo vazio mantém a gravada.
+    const aiKey = String(form.get("aiApiKey") ?? "").trim();
+    const aiKeyClear = form.get("aiApiKeyClear") === "1";
+    if (aiKey && !/^[\x21-\x7e]{20,300}$/.test(aiKey))
+      throw new Error("ai_key_invalid");
     for (const [key, value] of pairs) await setSetting(key, value as never);
+    if (aiKey || aiKeyClear) {
+      const { saveAiCredential } =
+        await import("@/lib/services/ai-credential");
+      await saveAiCredential(aiKey || null, user.id);
+      await audit(
+        user,
+        aiKey ? "settings.ai_key_saved" : "settings.ai_key_removed",
+        "settings",
+        "ai.credentials",
+        aiKey ? "Credencial da IA gravada" : "Credencial da IA removida",
+      );
+    }
     await audit(
       user,
       "settings.update",

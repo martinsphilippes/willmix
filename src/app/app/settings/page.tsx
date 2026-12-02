@@ -1005,6 +1005,69 @@ export default async function SettingsPage({
                   <option value="false">{t("common.no")}</option>
                 </Select>
               </Field>
+              {/* Modelo da tradução (o mais barato que traduz bem; dono,
+                  02/12/2026). */}
+              <Field
+                label={t("autoTranslate.settings.model.label")}
+                hint={t("autoTranslate.settings.model.hint")}
+              >
+                <Input
+                  name="aiTranslationModel"
+                  maxLength={80}
+                  defaultValue={s.aiTranslationModel}
+                  className="font-mono text-xs"
+                  data-setting-translation-model
+                />
+              </Field>
+              {/* Credencial da IA: só escrita, cifrada; a tela mostra o
+                  provedor e o fim (docs/TRANSLATION.md). */}
+              <Field
+                label={
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    {t("autoTranslate.settings.key.label")}
+                    {ai.source ? (
+                      <Badge tone="success">
+                        {t("autoTranslate.settings.source")}:{" "}
+                        {t(
+                          `autoTranslate.settings.source.${ai.source}` as DictionaryKey,
+                        )}
+                      </Badge>
+                    ) : null}
+                  </span>
+                }
+                hint={t("autoTranslate.settings.key.hint")}
+              >
+                <div className="space-y-1.5" data-setting-ai-key>
+                  <Input
+                    name="aiApiKey"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={300}
+                    placeholder={t("autoTranslate.settings.key.placeholder")}
+                    className="font-mono text-xs"
+                  />
+                  <p className="text-xs text-zinc-500">
+                    {ai.stored
+                      ? t("autoTranslate.settings.key.saved", {
+                          provider: t(
+                            `autoTranslate.settings.key.provider.${ai.stored.provider}` as DictionaryKey,
+                          ),
+                          last4: ai.stored.last4,
+                        })
+                      : t("autoTranslate.settings.key.none")}
+                    {ai.translationModel
+                      ? ` · ${t("autoTranslate.settings.translationModel", { model: ai.translationModel })}`
+                      : ""}
+                  </p>
+                  {ai.stored ? (
+                    <label className="inline-flex items-center gap-2 text-xs text-zinc-600">
+                      <input type="checkbox" name="aiApiKeyClear" value="1" />
+                      {t("autoTranslate.settings.key.clear")}
+                    </label>
+                  ) : null}
+                </div>
+              </Field>
             </div>
           </Group>
           {/* Referências por IA na escolha do grupo (OpenAI): prompts padrão e modelos. */}

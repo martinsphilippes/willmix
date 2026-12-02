@@ -120,7 +120,7 @@ export async function translateScreenTexts(
 ): Promise<ScreenTranslation> {
   const out: ScreenTranslation = { results: {}, pending: [] };
   const settings = await getSettings();
-  const adapter = given ?? getAiAdapter(settings);
+  const adapter = given ?? getAiAdapter(settings, "translation");
   if (!given && (!settings.autoTranslateScreens || adapter.mode !== "api"))
     return out;
 

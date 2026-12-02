@@ -1,4 +1,6 @@
 import "server-only";
+import { aiCredentialOf } from "./ai-credential-ref";
+import { decryptSecret, encryptionKey } from "./sankhya-settings";
 
 /**
  * Adaptador de IA (cadastro por foto, textos de marketing).
@@ -384,22 +386,54 @@ export function extractJson(text: string): Record<string, unknown> | null {
 export interface AiSettings {
   aiMode: "AUTO" | "MOCK" | "MANUAL";
   aiModel: string;
+  aiTranslationModel?: string;
 }
+
+/** Para que é a chamada: a tradução usa o modelo dela (o mais barato). */
+export type AiPurpose = "default" | "translation";
+
+/** De onde vem a credencial da IA de verdade (nunca o valor). */
+export type AiCredentialSource = "env" | "screen" | "vercel";
+
+const authFor = (provider: AiProvider, key: string): Record<string, string> =>
+  provider === "anthropic"
+    ? { "x-api-key": key }
+    : { authorization: `Bearer ${key}` };
 
 /**
  * Escolhe o adaptador: MOCK/MANUAL pelas configurações; senão a primeira
- * credencial disponível: ANTHROPIC_API_KEY (direto), AI_GATEWAY_API_KEY
+ * credencial disponível: ANTHROPIC_API_KEY (direto), a chave gravada nas
+ * Configurações (cifrada; Anthropic ou AI Gateway), AI_GATEWAY_API_KEY
  * (gateway) ou, rodando na Vercel, o token OIDC do projeto (gateway, sem chave).
  */
-export function getAiAdapter(settings: AiSettings): AiAdapter {
+export function getAiAdapter(
+  settings: AiSettings,
+  purpose: AiPurpose = "default",
+): AiAdapter {
   if (settings.aiMode === "MOCK") return new MockAiAdapter();
   if (settings.aiMode === "MANUAL") return new ManualAiAdapter();
-  const model = settings.aiModel || "claude-sonnet-5-5";
+  const model =
+    (purpose === "translation" ? settings.aiTranslationModel : null) ||
+    settings.aiModel ||
+    "claude-sonnet-5-5";
   const anthropicKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (anthropicKey)
     return new AnthropicAiAdapter(
       "anthropic",
       async () => ({ "x-api-key": anthropicKey }),
+      model,
+    );
+  const stored = aiCredentialOf(settings);
+  if (stored)
+    return new AnthropicAiAdapter(
+      stored.provider,
+      async () => {
+        const key = encryptionKey();
+        const plain = key ? decryptSecret(stored.key, key) : null;
+        // Sem a chave do servidor ou cifra trocada: credencial recusada.
+        if (!plain) throw new Error("ai_credential_unreadable");
+        return authFor(stored.provider, plain);
+      },
       model,
     );
   const gatewayKey = process.env.AI_GATEWAY_API_KEY?.trim();
@@ -420,9 +454,31 @@ export function getAiAdapter(settings: AiSettings): AiAdapter {
 /** Onde está a IA (para diagnóstico; nunca expõe credencial). */
 export function aiStatus(settings: AiSettings) {
   const adapter = getAiAdapter(settings);
+  const stored = aiCredentialOf(settings);
+  const source: AiCredentialSource | null =
+    adapter.mode !== "api"
+      ? null
+      : process.env.ANTHROPIC_API_KEY?.trim()
+        ? "env"
+        : stored
+          ? "screen"
+          : process.env.AI_GATEWAY_API_KEY?.trim()
+            ? "env"
+            : "vercel";
   return {
     mode: adapter.mode,
     provider: adapter instanceof AnthropicAiAdapter ? adapter.provider : null,
     model: adapter.model,
+    translationModel:
+      adapter.mode === "api" ? getAiAdapter(settings, "translation").model : null,
+    source,
+    /** A gravada na tela (provedor e fim), mesmo quando outra vale antes. */
+    stored: stored
+      ? {
+          provider: stored.provider,
+          last4: stored.last4,
+          updatedAt: stored.updatedAt,
+        }
+      : null,
   };
 }

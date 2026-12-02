@@ -46,6 +46,36 @@ escreveu em chinês ou inglês.
 - O navegador ainda guarda o que já recebeu na sessão da aba.
 - Tradução que perde um número do texto não é aceita nem guardada.
 
+## Credencial e modelo da IA (dono, 02/12/2026)
+
+**Modelo.** A tradução (da tela e das conversas) usa o modelo próprio,
+`aiTranslationModel`, padrão `claude-haiku-5-5`: o mais barato que traduz
+bem. No AI Gateway da Vercel ele custa US$ 0,10 por milhão de tokens de
+entrada e US$ 0,50 de saída, 1/20 do Sonnet 5.5 (US$ 2 e US$ 10). As outras
+tarefas da IA (fotos, NCM, planilhas, marketing) continuam no `aiModel`.
+Como cada texto é traduzido uma vez por idioma e guardado, o custo cai com o
+uso. O "Testar a IA" das Configurações testa os dois modelos.
+
+**Credencial.** Não é preciso colar chave: no ar, a IA vai pelo AI Gateway da
+Vercel com o token do próprio projeto (OIDC), cobrado na conta da Vercel. Para
+cobrar noutra conta, o administrador cola em Configurações → IA e marketing →
+"Credencial da IA" uma chave da Anthropic (`sk-ant-…`, chamada direta) ou do
+AI Gateway (`vck_…`). A chave:
+
+- é cifrada com AES-256-GCM pela chave do servidor (a mesma das credenciais
+  do Sankhya: `SANKHYA_ENCRYPTION_KEY` ou `SESSION_SECRET`) e fica na linha
+  `ai.credentials` da tabela `settings` (`src/lib/services/ai-credential.ts`);
+- nunca volta para a tela: só o provedor e os 4 últimos caracteres; o campo é
+  só escrita, vazio mantém a gravada, e "Tirar a credencial gravada" apaga;
+- não entra nas Configurações que vão para o navegador: `getSettings` só a
+  prende ao objeto por um `WeakMap` (`src/lib/integrations/ai-credential-ref.ts`)
+  e o adaptador a decifra na hora da chamada;
+- só o administrador grava ou tira (registro em `audit_log`, sem o valor).
+
+Ordem da credencial (`getAiAdapter`): `ANTHROPIC_API_KEY` do ambiente, a
+gravada na tela, `AI_GATEWAY_API_KEY`, o token da Vercel. O selo "Credencial
+em uso" mostra qual vale.
+
 ## Ligar e desligar
 
 - Configurações → IA e marketing → "Traduzir os textos da tela
