@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { sendInspectionSheet } from "./helpers/inspection-sheet";
 import { itemGroupKey } from "@/lib/order-groups";
 import { sendForSignature, withTempStore } from "./setup";
 
@@ -92,6 +93,11 @@ async function completeOrder(orderId: string) {
         r.required,
     );
     if (pending.length === 0) return;
+    // Inspeção: o relatório por produto, enviado e validado.
+    if (stage.key === "INSPECTION") {
+      await sendInspectionSheet(admin, orderId, admin);
+      continue;
+    }
     // Fase 5d: os passos do embarque, do desembaraço e da NF fazem parte dos
     // marcos que liberam as etapas seguintes.
     await completeMilestonesBefore(orderId, "delivery", { stepsOnly: true });

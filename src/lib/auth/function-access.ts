@@ -52,6 +52,15 @@ export const ACTION_GROUPS = [
       // Diretoria de compras aprova.
       "purchaseQuote.choose",
       "purchaseQuote.approve",
+      // Ficha técnica do fornecedor (dono, 20/11/2026): o Cadastro confere a
+      // correção que ele mandou na cotação.
+      "supplierSheet.review",
+      // Catálogo de materiais (dono, 21/11/2026): o Cadastro mantém a lista
+      // que o fornecedor escolhe na ficha técnica da cotação.
+      "materials.manage",
+      // Books (dono, 23/11/2026; docs/BOOKING.md, "Travar books"): ver todos
+      // os books, com quem está cada um, e liberar a trava de qualquer pessoa.
+      "booking.supervise",
     ],
   },
   {
@@ -163,6 +172,18 @@ function defaultHolders(action: ActionKey): readonly WellmixFunction[] {
     case "purchaseQuote.choose":
       return ["buyer"];
     case "purchaseQuote.approve":
+      return ["purchasing_director"];
+    // Ficha técnica do fornecedor (dono, 20/11/2026): o Cadastro, a mesma
+    // função que completa a ficha mestre e valida o NCM.
+    case "supplierSheet.review":
+      return ["catalog"];
+    // Catálogo de materiais (dono, 21/11/2026): também o Cadastro.
+    case "materials.manage":
+      return ["catalog"];
+    // Supervisionar os books (dono, 23/11/2026): "o administrador ou gerente
+    // de compras". De fábrica, a Diretoria de compras; o administrador
+    // libera para o cargo de gerente em Funções e acessos.
+    case "booking.supervise":
       return ["purchasing_director"];
     // Assinar o contrato pela Wellmix: só as diretorias (decisão do dono,
     // 13/11/2026; mapa do processo, P11: a Diretoria de compras aprova). O
@@ -280,7 +301,6 @@ export const LEGACY_SCREENS: readonly string[] = [
   "freight",
   "freightTariff",
   "containers",
-  "superplan",
   "parties",
   "products",
   "lines",

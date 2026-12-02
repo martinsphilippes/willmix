@@ -1,10 +1,11 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { cloneElement, isValidElement, useId } from "react";
 import { twMerge } from "tailwind-merge";
 import type { Translate } from "@/i18n";
 import { PAGE_HELP_ENABLED, PageHelp, type HelpSpec } from "./page-help";
 import { TableTools } from "./table-tools";
+import type { ReturnList } from "@/lib/list-return";
 
 /*
  * Kit de componentes com a identidade Wellmix. Tailwind 4, sem dependências.
@@ -248,6 +249,7 @@ export function PageHeader({
   actions,
   help,
   t,
+  dense = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -255,16 +257,35 @@ export function PageHeader({
   /** Painel "Como funciona / O que fazer aqui" exibido logo abaixo do título. */
   help?: HelpSpec;
   t?: Translate;
+  /** Cabeçalho baixo (telas em grade, como a Estratégia de compra). */
+  dense?: boolean;
 }) {
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div
+        className={cx(
+          "flex flex-wrap items-end justify-between gap-3",
+          dense ? "mb-2" : "mb-5",
+        )}
+      >
         <div className="border-l-4 border-brand-600 pl-3">
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+          <h1
+            className={cx(
+              "font-bold tracking-tight text-zinc-900",
+              dense ? "text-xl" : "text-2xl",
+            )}
+          >
             {title}
           </h1>
           {subtitle ? (
-            <div className="mt-1 text-sm text-zinc-600">{subtitle}</div>
+            <div
+              className={cx(
+                "text-zinc-600",
+                dense ? "mt-0.5 text-xs" : "mt-1 text-sm",
+              )}
+            >
+              {subtitle}
+            </div>
           ) : null}
         </div>
         {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
@@ -561,9 +582,13 @@ export function Table({
   paginated = true,
   stickyHead = false,
   tableClassName,
+  returnKey,
+  alwaysSearch,
 }: {
   children: ReactNode;
   className?: string;
+  /** Busca em qualquer coluna sempre à vista, mesmo com poucas linhas. */
+  alwaysSearch?: boolean;
   tools?: boolean;
   sortable?: boolean;
   searchable?: boolean;
@@ -575,6 +600,8 @@ export function Table({
   stickyHead?: boolean;
   /** Classes a mais no próprio <table> (TableTools `tableClassName`). */
   tableClassName?: string;
+  /** Lista que lembra a vista ao voltar dos detalhes (TableTools `returnKey`). */
+  returnKey?: ReturnList;
 }) {
   if (!tools) {
     return (
@@ -600,6 +627,8 @@ export function Table({
       paginated={paginated}
       stickyHead={stickyHead}
       tableClassName={tableClassName}
+      returnKey={returnKey}
+      alwaysSearch={alwaysSearch}
     >
       {children}
     </TableTools>
@@ -614,17 +643,21 @@ export function Th({
   className,
   colSpan,
   rowSpan,
+  style,
   ...rest
 }: {
   children?: ReactNode;
   className?: string;
   colSpan?: number;
   rowSpan?: number;
+  /** Posição da coluna fixa (`left`), quando a largura vem de fora. */
+  style?: CSSProperties;
 } & DataAttrs) {
   return (
     <th
       colSpan={colSpan}
       rowSpan={rowSpan}
+      style={style}
       className={cx(
         "border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500",
         className,
@@ -640,15 +673,19 @@ export function Td({
   children,
   className,
   colSpan,
+  style,
   ...rest
 }: {
   children?: ReactNode;
   className?: string;
   colSpan?: number;
+  /** Posição da coluna fixa (`left`), quando a largura vem de fora. */
+  style?: CSSProperties;
 } & DataAttrs) {
   return (
     <td
       colSpan={colSpan}
+      style={style}
       className={cx(
         "border-b border-zinc-100 px-2.5 py-2 align-top text-[13px] text-zinc-800",
         className,

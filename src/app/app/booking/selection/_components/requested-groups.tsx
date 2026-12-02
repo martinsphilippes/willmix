@@ -198,7 +198,7 @@ export function RequestedGroups({
                               {name}
                             </span>
                             <span className="min-w-0 truncate text-zinc-500 @3xl:col-start-3">
-                              {row.supplier?.name ?? "—"}
+                              {row.supplierLabel || "—"}
                             </span>
                             <span className="text-right whitespace-nowrap tabular-nums @3xl:col-start-4">
                               {usdOf(row.item)}
@@ -242,6 +242,16 @@ export function RequestedGroups({
                     {t("supplierRequests.selection.requested", {
                       n: request.number,
                     })}
+                  </Link>
+                ) : g.demandIds?.length ? (
+                  // Book do parceiro (dono, 26/11/2026): as demandas estão
+                  // na Estratégia de compra.
+                  <Link
+                    href="/app/purchase-strategy"
+                    className={cx(linkClass, "whitespace-nowrap")}
+                    data-selection-strategy-link
+                  >
+                    {t("supplierRequests.selection.inStrategy")}
                   </Link>
                 ) : (
                   <Badge tone="success">

@@ -1,8 +1,10 @@
 import "server-only";
 
-import { DEFAULT_SUPERPLAN, type SuperplanParams } from "@/lib/superplan";
-
 import { getStore } from "@/lib/db";
+import {
+  AI_CREDENTIALS_KEY,
+  attachAiCredential,
+} from "@/lib/integrations/ai-credential-ref";
 import {
   MILESTONE_KEYS,
   milestoneDueDaysFromStages,
@@ -54,10 +56,36 @@ export const DEFAULT_SETTINGS = {
    */
   bookingInviteSlaDays: 1,
   /**
+   * Prazo do analista com um book travado, em horas, contado de quando ele
+   * travou (dono, 23/11/2026; docs/BOOKING.md, "Travar books"): 3 h por book.
+   */
+  bookingLockSlaHours: 3,
+  /**
+   * Trabalhar o book na tela do book (dono, 24/11/2026): "Selecionar os
+   * marcados" e "Recusar os marcados" na tabela dos itens. Desligada, a
+   * seleção é só pela tela Seleção de itens; travar e liberar continuam.
+   */
+  bookingWorkOnLot: true,
+  /**
    * Cotação de compra (mapa B13; dono, 15/11/2026): horas corridas que cada
    * fornecedor tem para responder (padrão 24).
    */
   purchaseQuoteHours: 24,
+  /**
+   * Encomenda vira cotação sozinha (dono, 22/11/2026; docs/PURCHASE_DEMAND.md,
+   * "Encomenda vira cotação na hora"): a encomenda aberta pelo cliente e a
+   * venda confirmada por ele viram cotação na hora para o fornecedor da
+   * última compra e os parceiros da família, sem a etapa da Estratégia de
+   * compra. Desligada, a encomenda espera na Estratégia, como antes.
+   */
+  autoQuoteOrders: true,
+  /**
+   * Conta corrente no menu do parceiro externo (dono, 27/11/2026): o item
+   * fica fora dos grupos, logo abaixo das Pendências, e oculto por padrão.
+   * Ligada, aparece para quem abre a tela (o fornecedor). A tela segue
+   * abrindo pelo endereço.
+   */
+  partnerAccountInMenu: false,
   /**
    * SLA da amostragem, em dias corridos: da aprovação da solicitação (ou da
    * reprovação da amostra) até o responsável enviar as fotos e vídeos
@@ -172,6 +200,20 @@ export const DEFAULT_SETTINGS = {
   deliveryFreightDefaultBrl: 8000 as number | null,
   /** Dias para lembrar antes do vencimento e depois. */
   reminderDaysBeforeDue: 1,
+  /**
+   * Lembrete de prazo dos pedidos que vieram do Sankhya (dono, 02/12/2026;
+   * docs/REMINDERS.md, seção 4): desligado por padrão. Os pedidos da carga
+   * do Sankhya (id `snk-…`) não geram lembrete; os que nascem no portal
+   * seguem gerando. Ligado, entram no lembrete como qualquer outro.
+   */
+  sankhyaOrderReminders: false,
+  /**
+   * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
+   * docs/ORDER_TERMS.md, "Lembrete da confirmação"): um por dia, no job
+   * diário, enquanto a encomenda espera o cliente; depois do último, o
+   * vendedor é avisado uma vez. 0 = sem lembretes.
+   */
+  customerConfirmReminderMax: 3,
   /* ---- Evolução incremental (docs/EVOLUTION_PLAN.md) ---- */
   /** Tolerância de dimensões (cm) entre snapshot da compra e inspeção (%). */
   dimensionTolerancePercent: 5,
@@ -218,6 +260,17 @@ export const DEFAULT_SETTINGS = {
   aiMode: "AUTO" as "AUTO" | "MOCK" | "MANUAL",
   /** Modelo usado na API (lido a cada chamada; nada fixo em componente). */
   aiModel: "claude-sonnet-5-5",
+  /**
+   * Modelo da tradução (tela e conversas; dono, 02/12/2026): o mais barato
+   * que traduz bem. Haiku 5.5 custa 1/20 do Sonnet 5.5 por token.
+   */
+  aiTranslationModel: "claude-haiku-5-5",
+  /**
+   * Tradução automática da tela (dono, 02/12/2026; docs/TRANSLATION.md):
+   * todo texto digitado no portal aparece no idioma de quem vê, pela IA (só
+   * no modo api), com o original a um toque.
+   */
+  autoTranslateScreens: true,
   /*
    * Referências por IA na escolha do grupo (docs/SUPPLIER_REQUESTS.md,
    * "Referências por IA"): os três prompts padrão (editáveis em cada escolha)
@@ -297,13 +350,6 @@ export const DEFAULT_SETTINGS = {
   fiscalLastError: null as string | null,
   /** Importadora dona da plataforma (preparação multi-importador; um só valor hoje). */
   importerName: "Wellmix",
-  /* ---- Superplan (docs/SUPERPLAN.md) ---- */
-  /**
-   * Tipos de negócio, despesas padrão por container, fretes, câmbio e impostos
-   * da venda do Superplan. Gravado pela tela do Superplan (só admin); lido
-   * sempre com superplanParams(), que completa o que faltar.
-   */
-  superplan: DEFAULT_SUPERPLAN as SuperplanParams,
 };
 
 /**
@@ -358,6 +404,9 @@ export async function getSettings(): Promise<Settings> {
   const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS };
   for (const row of rows) {
     if (row.key in DEFAULT_SETTINGS) merged[row.key] = row.value;
+    // Credencial da IA (cifrada): presa ao objeto, nunca como campo.
+    else if (row.key === AI_CREDENTIALS_KEY)
+      attachAiCredential(merged, row.value);
   }
   return merged as Settings;
 }

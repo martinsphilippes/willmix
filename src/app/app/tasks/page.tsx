@@ -15,7 +15,7 @@ export default async function TasksPage({
   if (!user) redirect("/login?next=/app/tasks");
   requireScreen(user, "tasks");
   // Filtros: ?due=overdue|today|week|later|none e ?type=<etapa ou tipo>.
-  const { due, type, heldPage } = await searchParams;
+  const { due, type, heldPage, notyet } = await searchParams;
   const t = await getT();
   return (
     <>
@@ -31,6 +31,7 @@ export default async function TasksPage({
         user={user}
         due={typeof due === "string" ? due : null}
         group={typeof type === "string" ? type : null}
+        notYet={notyet === "1"}
       />
       {/* Histórico do Sankhya em espera: a atividade em aberto, à parte. */}
       {isWellmix(user) ? (

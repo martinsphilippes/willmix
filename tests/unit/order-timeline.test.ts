@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { setTestFamily } from "./helpers/book-family";
 import { withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { xlsxBytes } from "./xlsx-fixture";
@@ -115,7 +116,8 @@ async function purchaseOrder(sku: string, owner: User): Promise<Order> {
     items.map((i) => i.id),
     "7013.37.00",
   );
-  await lots.closeBookingLot(admin, lot.id, null);
+  await setTestFamily(lot.id);
+  await lots.closeBookingLot(admin, lot.id);
   const line = (await store.list("product_lines")).find(
     (l) => l.requiredCertifications?.length,
   )!;
@@ -322,7 +324,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       progress: { status: "pending" },
     });
     expect(rows.INSPECTION).toMatchObject({
-      later: ["sku_approved"],
+      later: ["inspection_sheet_approved"],
       progress: { status: "pending" },
     });
     expect(rows.SHIPPING).toMatchObject({

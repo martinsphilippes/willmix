@@ -4,7 +4,8 @@
  */
 export const pt = {
   "reqBatch.inOrder": "Produtos no pedido",
-  "reqBatch.inOrderHint": "Os produtos já preenchidos ficam recolhidos aqui. Abra um para revisar ou completar.",
+  "reqBatch.inOrderHint":
+    "Os produtos já preenchidos ficam recolhidos aqui. Abra um para revisar ou completar.",
   "reqBatch.expand": "Abrir",
   "reqBatch.collapse": "Recolher",
   "reqBatch.colProduct": "Produto",
@@ -13,7 +14,8 @@ export const pt = {
   "reqBatch.colStatus": "Preenchimento",
   "reqBatch.complete": "Completo",
   "reqBatch.incomplete": "Incompleto",
-  "reqBatch.incompleteHint": "Faltam dados neste produto: abra para completar antes de enviar.",
+  "reqBatch.incompleteHint":
+    "Faltam dados neste produto: abra para completar antes de enviar.",
   "reqBatch.outside": "Fora do catálogo",
   "reqBatch.noProduct": "Produto não escolhido",
   "reqBatch.products": "Produtos",
@@ -31,7 +33,7 @@ export const pt = {
   "reqBatch.title": "Solicitação com {n} produtos",
   "reqBatch.count": "{n} produtos",
   "reqBatch.pageHint":
-    "Os produtos foram pedidos juntos. Cada um segue com a própria cotação, fornecedor e pedido: abra um produto para ver os detalhes.",
+    "Os produtos foram pedidos juntos. Cada um segue com a própria consulta, fornecedor e pedido: abra um produto para ver os detalhes.",
   "reqBatch.viewBatch": "Ver o lote completo",
   "reqBatch.selectBatch": "Selecionar os produtos do lote",
   "reqBatch.deleteAll": "Excluir o lote",
@@ -41,7 +43,8 @@ export const pt = {
   "reqBatch.col.perBox": "Peças por caixa",
   "reqBatch.col.boxes": "Caixas",
   "reqBatch.col.rounds": "Programações",
-  "reqBatch.summary": "{products} produto(s) · {rounds} programação(ões) · containers por programação: {containers}",
+  "reqBatch.summary":
+    "{products} produto(s) · {rounds} programação(ões) · containers por programação: {containers}",
   "reqBatch.openProduct": "Abrir o produto neste pedido",
   "reqBatch.chatProduct": "Conversar sobre este produto neste pedido",
   "reqBatch.backToOrder": "← Voltar ao pedido",
@@ -49,7 +52,7 @@ export const pt = {
   "requests.numberShort": "Nº",
   "requests.numbered": "Solicitação nº {n}",
   "reqBatch.titleNumbered": "Solicitação nº {number} · {n} produtos",
-  "reqBatch.quotes": "Cotações",
+  "reqBatch.quotes": "Consultas",
   "reqBatch.quotesCount": "{answered} de {invited} responderam",
   "reqBatch.rfqTitle": "Abrir RFQ do lote",
   "reqBatch.rfqWholeBatch": "Abrir a RFQ do lote inteiro ({n} produtos) →",
@@ -71,7 +74,7 @@ export const pt = {
   "reqBatch.error.invalid_supplier":
     "Um dos fornecedores escolhidos não está cadastrado como fornecedor.",
   "reqBatch.error.invalid_status":
-    "Nenhum produto deste lote está mais em cotação.",
+    "Nenhum produto deste lote está mais em consulta.",
   "reqBatch.error.no_products": "Informe ao menos um produto.",
   "reqBatch.error.invalid_input":
     "Confira os produtos: nome, descrição e quantidade são obrigatórios.",
@@ -92,11 +95,61 @@ export const pt = {
     "A variação escolhida não é deste produto ou está desativada.",
   "reqBatch.error.product_unavailable":
     "Um dos produtos escolhidos não está disponível no catálogo. Escolha outro produto ou peça como produto fora do catálogo.",
+  // Totais da encomenda (dono, 18/11/2026): a mesma conta da lista.
+  "reqBatch.col.pieces": "Peças (UN)",
+  "reqBatch.col.inner": "Inner (CX)",
+  "reqBatch.col.cbm": "CBM (m³)",
+  "reqBatch.col.moq": "MOQ (UN)",
+  "reqBatch.col.price": "Preço previsto",
+  "reqBatch.totals": "Totais da encomenda",
+  "reqBatch.price.hint":
+    "{price} por peça × {pieces} peças: a cotação V2 do Sankhya gravada no envio ({date})",
+  "reqBatch.boxes.rounds": "Por programação: {list}",
+  "reqBatch.cbm.otherBox":
+    "O CBM cadastrado é de uma caixa de {qty} peças, e a conta usa caixas de {perBox}: fica de fora",
+  // Detalhes do rascunho (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 7).
+  "reqDraft.title": "Rascunho · {n} produtos",
+  "reqDraft.resume": "Continuar edição",
+  "reqDraft.notice":
+    "Rascunho salvo por você; só você vê. Nada foi enviado: o cliente, o fornecedor e a equipe só recebem quando você enviar pelo formulário.",
+  // Rascunho de outro login visto pelo administrador (dono, 19/11/2026; seção 9),
+  // que também conclui e envia (dono, 21/11/2026).
+  "reqDraft.noticeOther":
+    "Rascunho salvo por {name}. Como administrador, você também pode concluir e enviar pelo formulário (Continuar edição); o rascunho continua de {name}. Nada foi enviado: o cliente, o fornecedor e a equipe só recebem quando a solicitação for enviada.",
+  "reqDraft.pageHint":
+    "Os produtos salvos neste rascunho, com a mesma conta de embalagem e cubagem da solicitação enviada. O que ainda falta aparece como —, e o total com produto sem o dado é parcial.",
+  "reqDraft.openProduct": "Ver o produto neste rascunho",
+  "reqDraft.noProducts": "Nenhum produto salvo neste rascunho ainda.",
+  "reqDraft.noDeadline":
+    "Rascunho não tem prazo: o prazo começa quando a solicitação é enviada.",
+  "reqDraft.noOrder": "Rascunho não tem pedido.",
+  "reqDraft.priceHint":
+    "A previsão de venda é gravada no envio; o rascunho ainda não tem.",
+  "reqDraft.item.title": "Produto {n} do rascunho",
+  "reqDraft.item.all": "Ver todos os {n} produtos do rascunho",
+  "reqDraft.item.outside": "Fora do catálogo",
+  "reqDraft.item.openCatalog": "Abrir a ficha do produto no cadastro",
+  "reqDraft.field.description": "Descrição",
+  "reqDraft.field.specification": "Especificação",
+  "reqDraft.field.quantity": "Quantidade digitada",
+  "reqDraft.field.pieces": "Total de peças",
+  "reqDraft.field.perBox": "Peças por caixa master",
+  "reqDraft.field.boxes": "Caixas master",
+  "reqDraft.field.inner": "Peças por inner",
+  "reqDraft.field.innerBoxes": "Caixas inner",
+  "reqDraft.field.boxDims": "Medidas da caixa master",
+  "reqDraft.field.cbmPerBox": "CBM por caixa (m³)",
+  "reqDraft.field.cbm": "CBM total (m³)",
+  "reqDraft.field.moq": "Pedido mínimo (UN)",
+  "reqDraft.scheduleBlank": "Sem quantidade digitada nesta entrega",
+  "reqDraft.src.negotiation": "Negociação do produto",
+  "reqDraft.src.book": "Book do produto",
 };
 
 export const en: Record<keyof typeof pt, string> = {
   "reqBatch.inOrder": "Products in the order",
-  "reqBatch.inOrderHint": "Products already filled in are collapsed here. Open one to review or complete it.",
+  "reqBatch.inOrderHint":
+    "Products already filled in are collapsed here. Open one to review or complete it.",
   "reqBatch.expand": "Open",
   "reqBatch.collapse": "Collapse",
   "reqBatch.colProduct": "Product",
@@ -105,7 +158,8 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.colStatus": "Completion",
   "reqBatch.complete": "Complete",
   "reqBatch.incomplete": "Incomplete",
-  "reqBatch.incompleteHint": "This product is missing data: open it and complete before sending.",
+  "reqBatch.incompleteHint":
+    "This product is missing data: open it and complete before sending.",
   "reqBatch.outside": "Not in catalog",
   "reqBatch.noProduct": "No product chosen",
   "reqBatch.products": "Products",
@@ -123,7 +177,7 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.title": "Request with {n} products",
   "reqBatch.count": "{n} products",
   "reqBatch.pageHint":
-    "These products were requested together. Each one has its own quotation, supplier and order: open a product to see the details.",
+    "These products were requested together. Each one has its own inquiry, supplier and order: open a product to see the details.",
   "reqBatch.viewBatch": "See the whole batch",
   "reqBatch.selectBatch": "Select the batch products",
   "reqBatch.deleteAll": "Delete the batch",
@@ -133,7 +187,8 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.col.perBox": "Pieces per carton",
   "reqBatch.col.boxes": "Cartons",
   "reqBatch.col.rounds": "Deliveries",
-  "reqBatch.summary": "{products} product(s) · {rounds} delivery(ies) · containers per delivery: {containers}",
+  "reqBatch.summary":
+    "{products} product(s) · {rounds} delivery(ies) · containers per delivery: {containers}",
   "reqBatch.openProduct": "Open the product in this order",
   "reqBatch.chatProduct": "Talk about this product in this order",
   "reqBatch.backToOrder": "← Back to the order",
@@ -185,6 +240,54 @@ export const en: Record<keyof typeof pt, string> = {
     "The chosen variation does not belong to this product or is deactivated.",
   "reqBatch.error.product_unavailable":
     "One of the chosen products is not available in the catalog. Choose another product or request it as a product outside the catalog.",
+  "reqBatch.col.pieces": "Pieces (PCS)",
+  "reqBatch.col.inner": "Inner (CTN)",
+  "reqBatch.col.cbm": "CBM (m³)",
+  "reqBatch.col.moq": "MOQ (PCS)",
+  "reqBatch.col.price": "Expected price",
+  "reqBatch.totals": "Order totals",
+  "reqBatch.price.hint":
+    "{price} per piece × {pieces} pieces: the Sankhya V2 quote saved on sending ({date})",
+  "reqBatch.boxes.rounds": "Per delivery: {list}",
+  "reqBatch.cbm.otherBox":
+    "The recorded CBM is for a carton of {qty} pieces, but the count uses cartons of {perBox}: left out",
+  // Draft details (owner, 19/11/2026; docs/ORDER_LEVEL_LISTS.md, section 7).
+  "reqDraft.title": "Draft · {n} products",
+  "reqDraft.resume": "Continue editing",
+  "reqDraft.notice":
+    "Draft saved by you; only you can see it. Nothing was sent: the customer, the supplier and the team only receive it when you send it from the form.",
+  // Another login's draft seen by an administrator (owner, 19/11/2026; section 9),
+  // who can also complete and send it (owner, 21/11/2026).
+  "reqDraft.noticeOther":
+    "Draft saved by {name}. As an administrator, you can also complete and send it from the form (Continue editing); the draft stays with {name}. Nothing was sent: the customer, the supplier and the team only receive it when the request is sent.",
+  "reqDraft.pageHint":
+    "The products saved in this draft, with the same packing and cubage calculation as a sent request. Anything still missing shows as —, and a total with a product missing the data is partial.",
+  "reqDraft.openProduct": "View the product in this draft",
+  "reqDraft.noProducts": "No products saved in this draft yet.",
+  "reqDraft.noDeadline":
+    "A draft has no deadline: the deadline starts when the request is sent.",
+  "reqDraft.noOrder": "A draft has no order.",
+  "reqDraft.priceHint":
+    "The sales forecast is saved when the request is sent; the draft has none yet.",
+  "reqDraft.item.title": "Product {n} of the draft",
+  "reqDraft.item.all": "View all {n} products of the draft",
+  "reqDraft.item.outside": "Not in the catalog",
+  "reqDraft.item.openCatalog": "Open the product record",
+  "reqDraft.field.description": "Description",
+  "reqDraft.field.specification": "Specification",
+  "reqDraft.field.quantity": "Quantity typed",
+  "reqDraft.field.pieces": "Total pieces",
+  "reqDraft.field.perBox": "Pieces per master carton",
+  "reqDraft.field.boxes": "Master cartons",
+  "reqDraft.field.inner": "Pieces per inner",
+  "reqDraft.field.innerBoxes": "Inner cartons",
+  "reqDraft.field.boxDims": "Master carton size",
+  "reqDraft.field.cbmPerBox": "CBM per carton (m³)",
+  "reqDraft.field.cbm": "Total CBM (m³)",
+  "reqDraft.field.moq": "Minimum order (PCS)",
+  "reqDraft.scheduleBlank": "No quantity typed for this delivery",
+  "reqDraft.src.negotiation": "Product negotiation",
+  "reqDraft.src.book": "Product Book",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -226,7 +329,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.col.perBox": "每箱件数",
   "reqBatch.col.boxes": "箱数",
   "reqBatch.col.rounds": "交货批次",
-  "reqBatch.summary": "{products} 个产品 · {rounds} 个批次 · 每批集装箱：{containers}",
+  "reqBatch.summary":
+    "{products} 个产品 · {rounds} 个批次 · 每批集装箱：{containers}",
   "reqBatch.openProduct": "打开此订单中的产品",
   "reqBatch.chatProduct": "讨论此订单中的这个产品",
   "reqBatch.backToOrder": "← 返回订单",
@@ -273,4 +377,49 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.error.variant_invalid": "所选款式不属于该产品或已停用。",
   "reqBatch.error.product_unavailable":
     "所选产品中有一个不在目录中。请选择其他产品，或按目录外产品提交申请。",
+  "reqBatch.col.pieces": "件数（件）",
+  "reqBatch.col.inner": "内盒（箱）",
+  "reqBatch.col.cbm": "体积（m³）",
+  "reqBatch.col.moq": "起订量（件）",
+  "reqBatch.col.price": "预计价格",
+  "reqBatch.totals": "订单合计",
+  "reqBatch.price.hint":
+    "每件 {price} × {pieces} 件：提交时保存的 Sankhya V2 报价（{date}）",
+  "reqBatch.boxes.rounds": "每批：{list}",
+  "reqBatch.cbm.otherBox":
+    "已登记的体积是每箱 {qty} 件的外箱，而计算用每箱 {perBox} 件：不计入",
+  // 草稿详情（所有者，2026/11/19；docs/ORDER_LEVEL_LISTS.md 第 7 节）。
+  "reqDraft.title": "草稿 · {n} 个产品",
+  "reqDraft.resume": "继续编辑",
+  "reqDraft.notice":
+    "草稿由您保存，只有您能看到。尚未发送：只有在您从表单发送后，客户、供应商和团队才会收到。",
+  // 管理员查看其他账号的草稿（所有者，2026/11/19；第 9 节），也可以完成并发送（所有者，2026/11/21）。
+  "reqDraft.noticeOther":
+    "草稿由 {name} 保存。作为管理员，您也可以通过表单（继续编辑）完成并发送；草稿仍归 {name}。尚未发送：只有在需求单发送后，客户、供应商和团队才会收到。",
+  "reqDraft.pageHint":
+    "此草稿中保存的产品，包装和体积的计算与已发送的需求单相同。尚缺的信息显示为 —，含缺少数据产品的合计为部分合计。",
+  "reqDraft.openProduct": "查看此草稿中的产品",
+  "reqDraft.noProducts": "此草稿尚未保存任何产品。",
+  "reqDraft.noDeadline": "草稿没有期限：期限从需求单发送时开始。",
+  "reqDraft.noOrder": "草稿没有订单。",
+  "reqDraft.priceHint": "销售预测在发送时保存；草稿尚无预测。",
+  "reqDraft.item.title": "草稿中的第 {n} 个产品",
+  "reqDraft.item.all": "查看草稿中的全部 {n} 个产品",
+  "reqDraft.item.outside": "目录外产品",
+  "reqDraft.item.openCatalog": "打开产品档案",
+  "reqDraft.field.description": "描述",
+  "reqDraft.field.specification": "规格",
+  "reqDraft.field.quantity": "输入的数量",
+  "reqDraft.field.pieces": "总件数",
+  "reqDraft.field.perBox": "每外箱件数",
+  "reqDraft.field.boxes": "外箱数",
+  "reqDraft.field.inner": "每内盒件数",
+  "reqDraft.field.innerBoxes": "内盒数",
+  "reqDraft.field.boxDims": "外箱尺寸",
+  "reqDraft.field.cbmPerBox": "每箱体积（m³）",
+  "reqDraft.field.cbm": "总体积（m³）",
+  "reqDraft.field.moq": "最小起订量（件）",
+  "reqDraft.scheduleBlank": "此批次未输入数量",
+  "reqDraft.src.negotiation": "产品议价",
+  "reqDraft.src.book": "产品 Book",
 };

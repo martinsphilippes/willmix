@@ -11,7 +11,12 @@ import { audit } from "@/lib/services/audit";
 import { imageHashOf } from "@/lib/services/image-hash";
 import { executeQuery, SankhyaError, type SankhyaRow } from "./sankhya-client";
 import type { FullLoadProgress } from "./sankhya-full-load";
-import { readSetting, writeSetting } from "./sankhya-settings";
+import {
+  getSankhyaErpSettings,
+  readSetting,
+  writeSetting,
+} from "./sankhya-settings";
+import { keepSynced } from "@/lib/sankhya-pending";
 
 /*
  * Fotos dos produtos do Sankhya (docs/SANKHYA.md, "Fotos dos produtos"), como
@@ -217,6 +222,8 @@ interface ImageCtx {
   retryMs: number;
   /** "CODPROD COLUNA: erro" das fotos que o Sankhya não entregou nesta rodada. */
   failed: string[];
+  /** Desde quando o portal envia ao Sankhya (`syncSince`; nulo = nunca). */
+  syncSince: string | null;
 }
 
 /** Grava uma imagem como documento + foto do produto (com a miniatura). */
@@ -435,7 +442,12 @@ async function syncProduct(
     photos,
     syncedAt: new Date().toISOString(),
   };
-  const patch: Partial<Product> = { sankhyaImages: state };
+  // A foto veio do Sankhya: não é uma alteração do portal a enviar para lá
+  // (o produto que já tinha envio pendente continua pendente).
+  const patch: Partial<Product> = {
+    sankhyaImages: state,
+    ...keepSynced(product, ctx.syncSince),
+  };
   if (primaryDocumentId) patch.primaryPhotoDocumentId = primaryDocumentId;
   else if (primaryLost) patch.primaryPhotoDocumentId = null;
   // Sem nada novo, só grava a versão quando ela mudou (evita uma gravação
@@ -504,7 +516,14 @@ export async function runImageLoad(
   const columns = await availableColumns(progress);
   progress.startedAt ??= new Date().toISOString();
   const names = columns.map((c) => c.column);
-  const ctx: ImageCtx = { user, counts: {}, photos: 0, retryMs, failed: [] };
+  const ctx: ImageCtx = {
+    user,
+    counts: {},
+    photos: 0,
+    retryMs,
+    failed: [],
+    syncSince: (await getSankhyaErpSettings()).syncSince ?? null,
+  };
   const persist = async () => {
     for (const [o, n] of Object.entries(ctx.counts))
       progress.counts[o as ImageOutcome] =
@@ -623,31 +642,44 @@ export async function sankhyaImageDocument(
 
 /** Uma passada terminada há mais que isto recomeça (só baixa o que mudou). */
 const REFRESH_AFTER_MS = 20 * 60 * 60 * 1000;
+/**
+ * Uma passada que não terminou e não anda há mais que isto recomeça do
+ * início (02/12/2026). A de 21/11/2026 parou no meio, com a fila desligada,
+ * e as fotos ficaram 11 dias sem atualizar: a passada pela metade nunca
+ * voltava sozinha.
+ */
+const STALLED_AFTER_MS = 6 * 60 * 60 * 1000;
 
 /**
  * Recomeça a passada das fotos e põe na fila do servidor, com a pessoa que
- * ligou a fila da última vez (admin ativo). Só depois da carga inicial
- * terminada; nada acontece se a integração nunca rodou a carga das fotos.
+ * ligou a fila da última vez (admin ativo; sem ela, o administrador ativo
+ * mais antigo). Só depois da carga inicial começada; nada acontece se a
+ * integração nunca rodou a carga das fotos. Espera a rodada diária dos
+ * cadastros e dos pedidos terminar (as fotos entrariam na fila antes da
+ * cópia dos pedidos).
  */
 export async function scheduleImageRefresh(
   now: () => number = () => Date.now(),
-): Promise<"queued" | "not_due" | "no_user"> {
+): Promise<"queued" | "not_due" | "no_user" | "busy"> {
   const progress = {
     ...EMPTY,
     ...((await readSetting<FullLoadProgress>(KEY)) ?? {}),
   };
-  if (!progress.done || !progress.updatedAt) return "not_due";
-  if (now() - Date.parse(progress.updatedAt) < REFRESH_AFTER_MS)
+  if (!progress.updatedAt) return "not_due";
+  const idle = now() - Date.parse(progress.updatedAt);
+  if (idle < (progress.done ? REFRESH_AFTER_MS : STALLED_AFTER_MS))
     return "not_due";
   const queue = await import("./sankhya-load-queue");
   const server = await queue.getServerLoad();
   if (server.active && server.queue.includes("productImages")) return "not_due";
-  const user = server.userId
-    ? await getStore().get("users", server.userId)
-    : null;
-  const { isAdmin } = await import("@/lib/auth/permissions");
-  if (!user || !user.active || !isAdmin(user)) return "no_user";
+  const daily = await import("@/lib/services/sankhya-daily");
+  if (daily.dailyRunning(await daily.getSankhyaDaily())) return "busy";
+  const user = await queue.loadRunner(server.userId);
+  if (!user) return "no_user";
   await writeSetting(KEY, { ...EMPTY, missing: [] });
-  await queue.startServerLoad(user, ["productImages"]);
+  // Entra numa fila já ligada por uma pessoa sem mudar de quem ela é.
+  await queue.startServerLoad(user, ["productImages"], {
+    auto: !server.active || !!server.auto,
+  });
   return "queued";
 }

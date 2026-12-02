@@ -2,12 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { isWellmix } from "@/lib/auth/permissions";
-import { canOpen } from "@/lib/auth/screens";
-import { can, canSeePurchasePrice } from "@/lib/auth/function-access";
+import { isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { PORTAL_MIN_PASSWORD } from "@/lib/services/portal-access";
+import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { productNameText } from "@/i18n";
+import { LOCALE_NAMES, productNameText } from "@/i18n";
 import { getStore, type LastPurchase, type Request } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
 import {
@@ -17,22 +17,19 @@ import {
 import {
   canApproveStrategy,
   canChooseStrategy,
+  canCloseStrategy,
   openDecisions,
-  closedRecipients,
-  pendingRecipients,
   recentStrategySends,
   strategyBoard,
 } from "@/lib/services/purchase-strategy";
 import {
   Alert,
   Badge,
-  Card,
   Empty,
   Field,
-  Input,
   PageHeader,
-  Select,
   Textarea,
+  cx,
   formatDate,
   linkClass,
 } from "@/components/ui";
@@ -41,8 +38,8 @@ import { ActionError } from "@/components/action-error";
 import { DemandTags } from "@/components/demand-tags";
 import { partyPickerLabels } from "@/components/party-picker-labels";
 import {
+  closeStrategyAction,
   decideStrategyAction,
-  orderFromStrategyAction,
 } from "../actions/purchase-demand";
 import {
   StrategyQueue,
@@ -50,6 +47,38 @@ import {
   type StrategyLineData,
   type StrategyTexts,
 } from "./_components/strategy-queue";
+import { PackingCells, type PackingTexts } from "./_components/packing-cells";
+import {
+  CARD_PRODUCTS,
+  CompactPack,
+  LastLines,
+  StrategyGrid,
+  cardClass,
+  type CardTexts,
+  type LastTexts,
+} from "./_components/strategy-card";
+import { QuickDialog } from "@/components/quick-dialog";
+import { HashTab } from "./_components/hash-tab";
+import { cookies } from "next/headers";
+import {
+  StrategyTable,
+  StrategyTableRow,
+  StrategyViewToggle,
+} from "./_components/strategy-view";
+import { STRATEGY_VIEW_COOKIE, type StrategyView } from "@/lib/strategy-view";
+import { sumPackingTotals } from "@/lib/strategy-packing";
+import {
+  closedDemands,
+  isBookDemand,
+  type ClosedDemandReason,
+} from "@/lib/purchase-demand";
+import {
+  demandPackings,
+  lineTotals,
+  linePackings,
+  type DemandPacking,
+  type LinePacking,
+} from "@/lib/services/strategy-packing";
 
 /*
  * Estratégia de Compra (mapa B10?; dono, 15/11/2026 e 18/11/2026;
@@ -61,6 +90,8 @@ import {
  * recentes). Depois, as estratégias em andamento: o pedido direto esperando
  * a aprovação da Diretoria de compras e as aprovadas a gerar pedido.
  */
+type StrategyTab = "waiting" | "open" | "sent";
+
 export default async function PurchaseStrategyPage({
   searchParams,
 }: PageProps<"/app/purchase-strategy">) {
@@ -68,33 +99,153 @@ export default async function PurchaseStrategyPage({
   if (!user) redirect("/login");
   requireScreen(user, "purchaseStrategy");
   if (!isWellmix(user)) redirect("/app");
-  const { error, chosen, decided } = await searchParams;
+  const {
+    error,
+    chosen,
+    decided,
+    closed,
+    reopened,
+    tab: tabParam,
+    view: viewParam,
+  } = await searchParams;
+  // Cards ou tabela (dono, 23/11/2026): o endereço manda; sem ele, a última
+  // escolha lembrada no navegador; sem nada, os cards de sempre.
+  const viewCookie = (await cookies()).get(STRATEGY_VIEW_COOKIE)?.value;
+  const view: StrategyView =
+    viewParam === "table" || viewParam === "cards"
+      ? viewParam
+      : viewCookie === "table"
+        ? "table"
+        : "cards";
+  // Uma aba por estágio (dono, 22/11/2026): esperando estratégia, em
+  // andamento e enviadas. Depois de escolher ou decidir, abre "Em andamento".
+  const tab: StrategyTab =
+    tabParam === "open" || tabParam === "sent" || tabParam === "waiting"
+      ? tabParam
+      : typeof chosen === "string" || typeof decided === "string"
+        ? "open"
+        : "waiting";
   const t = await getT();
   const store = getStore();
   const [board, decisions, sends] = await Promise.all([
     strategyBoard(t),
     openDecisions(),
-    recentStrategySends(),
+    recentStrategySends(30),
   ]);
+  // Enviadas: uma linha por cotação (ou pedido direto) de cada envio, que
+  // abre a cotação de fato (dono, 22/11/2026).
+  const sentRows = sends.flatMap((send) =>
+    send.lines.map((line, index) => ({ send, line, index })),
+  );
+  const sentQuoteIds = [
+    ...new Set(
+      sentRows.flatMap((r) => (r.line.quoteId ? [r.line.quoteId] : [])),
+    ),
+  ];
+  const sentDemandIds = [
+    ...new Set(sentRows.flatMap((r) => r.line.demandIds ?? [r.line.demandId])),
+  ];
+  const [sentQuotes, sentDemands] =
+    tab === "sent"
+      ? await Promise.all([
+          sentQuoteIds.length
+            ? store.list("purchase_quotes", { filter: { id: sentQuoteIds } })
+            : [],
+          sentDemandIds.length
+            ? store.list("requests", { filter: { id: sentDemandIds } })
+            : [],
+        ])
+      : [[], []];
   const decisionDemandIds = decisions.flatMap((d) => d.demandIds);
   const decisionDemands = decisionDemandIds.length
     ? await store.list("requests", { filter: { id: decisionDemandIds } })
     : [];
-  const parties = await listByIds(
-    store,
-    "parties",
-    decisionDemands.map((d) => d.customerId),
-  );
+  // Embalagem e cubagem (dono, 18/11/2026; docs/PURCHASE_DEMAND.md,
+  // "Embalagem e cubagem na Estratégia"): as fontes da ficha completa de
+  // cada encomenda, numa leitura só para a fila e "Em andamento".
+  const queueDemands = board.lines.map((l) => l.demand);
+  const [parties, packings] = await Promise.all([
+    listByIds(
+      store,
+      "parties",
+      decisionDemands.map((d) => d.customerId),
+    ),
+    demandPackings(user, [
+      ...queueDemands,
+      ...decisionDemands.filter(
+        (d) => !queueDemands.some((q) => q.id === d.id),
+      ),
+    ]),
+  ]);
   const partyName = (id: string) =>
     parties.find((p) => p.id === id)?.name ?? "—";
   const canChoose = canChooseStrategy(user);
   const canApprove = canApproveStrategy(user);
-  const canOrder =
-    can(user, "purchaseOrder.generate") && canOpen(user, "orders");
+  // Encerrar a estratégia parada: o Comprador e a Diretoria (dono, 19/11/2026).
+  const canClose = canCloseStrategy(user);
   // Preço da última compra: só com "Ver preço de compra" (dono, 15/11/2026;
   // docs/LINHA_DE_VISAO.md, seção 7). Sem ela, o pedido sai com o preço
   // gravado na decisão.
   const seesPrice = canSeePurchasePrice(user);
+
+  const packingTexts: PackingTexts = {
+    pieces: t("strategyPack.pieces"),
+    master: t("strategyPack.master"),
+    inner: t("strategyPack.inner"),
+    cbm: t("strategyPack.cbm"),
+    perMaster: t("strategyPack.perMaster"),
+    perMasterMissing: t("strategyPack.perMasterMissing"),
+    perInner: t("strategyPack.perInner"),
+    perInnerMissing: t("strategyPack.perInnerMissing"),
+    noInner: t("strategyPack.noInner"),
+    cbmPerMaster: t("strategyPack.cbmPerMaster"),
+    cbmPerMasterMissing: t("strategyPack.cbmPerMasterMissing"),
+    calculated: t("strategyPack.calculated"),
+    legend: t("strategyPack.legend"),
+    noteMasterExact: t("strategyPack.note.masterExact"),
+    noteMasterUp: t("strategyPack.note.masterUp"),
+    noteMasterRounds: t("strategyPack.note.masterRounds"),
+    noteCbm: t("strategyPack.note.cbm"),
+    warnMasterIncomplete: t("strategyPack.warn.masterIncomplete"),
+    warnMasterIncompleteRounds: t("strategyPack.warn.masterIncompleteRounds"),
+    warnInnerIncomplete: t("strategyPack.warn.innerIncomplete"),
+    warnInnerMismatch: t("strategyPack.warn.innerMismatch"),
+    warnInnerBigger: t("strategyPack.warn.innerBigger"),
+    warnInnerSame: t("strategyPack.warn.innerSame"),
+    warnCbmOtherBox: t("strategyPack.warn.cbmOtherBox"),
+    warnQtyInvalid: t("strategyPack.warn.qtyInvalid"),
+  };
+  const cardTexts: CardTexts = {
+    pieces: t("strategyCard.pieces"),
+    piecesTip: t("strategyCard.piecesTip"),
+    master: t("strategyCard.master"),
+    inner: t("strategyCard.inner"),
+    cbm: t("strategyCard.cbm"),
+    perBox: t("strategyCard.perBox"),
+    cbmPerBox: t("strategyCard.cbmPerBox"),
+  };
+  const lastTexts: LastTexts = {
+    last: t("strategyCard.last"),
+    lastTip: t("strategyCard.lastTip"),
+    order: t("strategyCard.order"),
+    lead: t("strategyCard.leadShort"),
+    leadTip: t("strategy.last.leadTime"),
+    incoterm: t("strategyCard.incoterm"),
+    incotermTip: t("strategy.last.incoterm"),
+    moq: t("strategyCard.moqShort"),
+    moqTip: t("strategy.last.moq"),
+  };
+  /** Avisos do servidor (programação, unidade, embalagens diferentes). */
+  const packWarnings = (
+    list: readonly (
+      DemandPacking["warnings"][number] | LinePacking["warnings"][number]
+    )[],
+  ) => list.map((w) => t(`strategyPack.warn.${w}` as DictionaryKey));
+  /** Quantidade em peças; sem como converter, a gravada com a unidade. */
+  const piecesText = (p: DemandPacking | undefined, d: Request) =>
+    p?.pieces != null
+      ? p.pieces.toLocaleString(t.intl)
+      : `${d.quantity.toLocaleString(t.intl)} ${d.unit}`;
 
   const lines: StrategyLineData[] = board.lines.map((l) => {
     const d = l.demand;
@@ -114,7 +265,13 @@ export default async function PurchaseStrategyPage({
             }
           : null,
       productName: productNameText(t, d.productName),
-      productHref: d.productId ? `/app/products/${d.productId}` : null,
+      // Item de book enviado pelo parceiro (dono, 26/11/2026): sem produto,
+      // o link leva ao book de origem.
+      productHref: d.productId
+        ? `/app/products/${d.productId}`
+        : d.bookingSource
+          ? `/app/booking/lots/${d.bookingSource.bookingLotId}`
+          : null,
       quantity: `${d.quantity.toLocaleString(t.intl)} ${d.unit}`,
       customerName: l.kind === "replenishment" ? null : l.customerName,
       specification: d.specification?.trim() || null,
@@ -154,9 +311,21 @@ export default async function PurchaseStrategyPage({
         : null,
       linkedIds: l.linkedIds,
       suggestedIds: l.suggestedIds,
-      blocked: d.productId
-        ? null
-        : `${t("strategy.noProduct")}: ${t("strategy.noProductHint")}`,
+      blocked:
+        d.productId || isBookDemand(d)
+          ? null
+          : `${t("strategy.noProduct")}: ${t("strategy.noProductHint")}`,
+      packing: (() => {
+        const p = packings.get(d.id);
+        return p
+          ? {
+              totals: p.totals,
+              basis: p.facts.basis,
+              piecesText: piecesText(p, d),
+              warnings: packWarnings(p.warnings),
+            }
+          : null;
+      })(),
     };
   });
   // Por solicitação (dono, 18/11/2026): uma escolha para todos os produtos.
@@ -190,7 +359,7 @@ export default async function PurchaseStrategyPage({
   const texts: StrategyTexts = {
     originList: t("strategy.recipients.origin"),
     originNone: t("strategy.recipients.originNone"),
-    queueTitle: t("strategy.queue.title", { n: board.groups.length }),
+    queueTitle: t("strategyCard.queueTitle", { n: board.groups.length }),
     queueEmpty: t("strategy.queue.empty"),
     customer: t("strategy.line.customer"),
     quantity: t("strategy.line.quantity"),
@@ -212,7 +381,6 @@ export default async function PurchaseStrategyPage({
       skip: t("strategy.option.skip"),
       quote_last: t("strategy.choice.quote_last"),
       quote: t("strategy.choice.quote"),
-      last_supplier: t("strategy.choice.last_supplier"),
     },
     lastHint: t("strategy.option.lastHint"),
     directHint: t("strategy.option.directHint"),
@@ -242,6 +410,7 @@ export default async function PurchaseStrategyPage({
     fix: t("strategy.issue.fix"),
     review: t("strategy.review"),
     reviewNone: t("strategy.review.none"),
+    chooseOne: t("strategy.card.chooseOne"),
     summaryTitle: t("strategy.summary.title"),
     summaryHint: t("strategy.summary.hint"),
     receives: t("strategy.summary.receives"),
@@ -255,6 +424,19 @@ export default async function PurchaseStrategyPage({
     note: t("strategy.note"),
     working: t("strategy.summary.working"),
     picker: partyPickerLabels(t, true),
+    packing: packingTexts,
+    card: {
+      ...cardTexts,
+      waiting: t("strategyCard.waiting"),
+      emptyStrip: t("strategyCard.queueEmpty"),
+      customer: t("strategyCard.customer"),
+      last: lastTexts,
+      details: t("strategyCard.details"),
+      detailsTitle: t("strategyCard.detailsTitle"),
+      close: t("strategyCard.close"),
+      more: t("strategyCard.more"),
+    },
+    intl: t.intl,
   };
 
   const errorCode = typeof error === "string" ? error : "";
@@ -315,11 +497,48 @@ export default async function PurchaseStrategyPage({
       </p>
     );
 
-  const demandRow = (d: Request, checkbox: boolean) => (
+  /** Última compra no card, em duas linhas (fornecedor, preço, pedido e condições). */
+  const compactReference = (ref: LastPurchase | undefined) =>
+    ref ? (
+      <LastLines
+        data={{
+          supplierName: ref.supplierName ?? "—",
+          price:
+            seesPrice && ref.unitPrice !== null
+              ? `${ref.currency ?? ""} ${ref.unitPrice.toLocaleString(t.intl, { maximumFractionDigits: 4 })}`.trim()
+              : null,
+          orderHref: `/app/orders/${ref.orderId}`,
+          orderLabel: `#${ref.orderNumber} · ${formatDate(ref.date, t)}`,
+          leadTime:
+            ref.leadTimeDays !== null
+              ? t("strategy.days", { n: ref.leadTimeDays })
+              : null,
+          incoterm: ref.incoterm,
+          moq: ref.moq !== null ? ref.moq.toLocaleString(t.intl) : null,
+        }}
+        texts={lastTexts}
+        data-last-purchase={ref.orderNumber}
+        data-strategy-card-last=""
+      />
+    ) : (
+      <p
+        className="text-[11px] font-medium text-amber-800"
+        data-no-last-purchase
+      >
+        {t("strategy.noLastPurchase")}
+      </p>
+    );
+
+  const demandRow = (
+    d: Request,
+    checkbox: boolean,
+    closed?: ClosedDemandReason,
+  ) => (
     <li
       key={d.id}
       className="flex flex-wrap items-start gap-x-3 gap-y-1 py-1.5"
       data-strategy-demand={d.id}
+      data-strategy-demand-closed={closed}
     >
       {checkbox ? (
         <input
@@ -339,6 +558,11 @@ export default async function PurchaseStrategyPage({
         {d.desiredAt
           ? ` · ${t("demand.desiredAt")}: ${formatDate(d.desiredAt, t)}`
           : ""}
+        {closed ? (
+          <Badge tone="danger" className="ml-2">
+            {t(`strategyPack.closed.${closed}` as DictionaryKey)}
+          </Badge>
+        ) : null}
         <span className="block text-xs text-zinc-600">
           {partyName(d.customerId)}
         </span>
@@ -347,308 +571,841 @@ export default async function PurchaseStrategyPage({
     </li>
   );
 
-  return (
-    <div data-strategy-page={lines.length}>
-      <PageHeader
-        t={t}
-        title={t("strategy.title")}
-        subtitle={t("strategy.subtitle")}
-      />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
-      {typeof chosen === "string" ? (
-        <div className="mb-3" role="status" data-strategy-chosen>
-          <Alert tone="success">{t("strategy.chosen", { n: chosen })}</Alert>
-        </div>
-      ) : null}
-      {typeof decided === "string" ? (
-        <div className="mb-3" role="status" data-strategy-decided>
-          <Alert tone="success">{t("strategy.decided", { n: decided })}</Alert>
-        </div>
-      ) : null}
-      {board.toSend ? (
-        <div className="mb-3" data-strategy-to-send={board.toSend}>
-          <Alert tone="info">
-            {t("strategy.toSend", { n: board.toSend })}{" "}
-            <Link href="/app/requests" className={linkClass}>
-              {t("strategy.toSendLink")}
-            </Link>
-          </Alert>
-        </div>
-      ) : null}
-
-      <StrategyQueue
-        lines={lines}
-        groups={groups}
-        checks={Object.fromEntries(board.checks)}
-        texts={texts}
-        canChoose={canChoose}
-      />
-
-      <div className="mt-4" />
-      <Card title={t("strategy.open", { n: decisions.length })}>
-        {decisions.length ? (
-          <div className="space-y-3">
-            {decisions.map((d) => {
-              const demands = decisionDemands.filter((r) =>
-                d.demandIds.includes(r.id),
-              );
-              const ref = d.reference?.[0];
-              // Uma linha por produto da solicitação, com a quantidade somada
-              // e a última compra de cada um (todos do mesmo fornecedor).
-              const orderLines = [
-                ...new Set(demands.map((r) => r.productId).filter(Boolean)),
-              ].map((productId) => ({
-                productId: productId as string,
-                quantity: demands
-                  .filter((r) => r.productId === productId)
-                  .reduce((sum, r) => sum + r.quantity, 0),
-                ref: d.reference?.find((x) => x.productId === productId),
-              }));
-              const leadTimes = orderLines
-                .map((l) => l.ref?.leadTimeDays)
-                .filter((n): n is number => typeof n === "number");
-              const leadTime = leadTimes.length ? Math.max(...leadTimes) : null;
-              return (
-                <section
-                  key={d.id}
-                  id={`decision-${d.id}`}
-                  className="rounded-2xl border border-zinc-200 p-3"
-                  data-strategy-decision={d.status}
-                  data-strategy-decision-choice={d.choice}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold text-zinc-900">
-                      {t("strategy.decision", { n: d.number })}
-                    </h3>
-                    <Badge
-                      tone={d.status === "pending" ? "warning" : "success"}
-                    >
-                      {t(`strategy.status.${d.status}` as DictionaryKey)}
-                    </Badge>
-                    <Badge tone="neutral">
-                      {t(`strategy.choice.${d.choice}`)}
-                    </Badge>
+  const tableNumber = (value: number | null, name: string, digits = 0) =>
+    value === null ? (
+      "—"
+    ) : (
+      <span
+        key={name}
+        className="block text-right tabular-nums"
+        data-strategy-row-number={name}
+      >
+        {value.toLocaleString(t.intl, { maximumFractionDigits: digits })}
+      </span>
+    );
+  /* Em andamento: cada estratégia com o seu card e, para a tabela, o resumo
+     da linha (dono, 23/11/2026: cards ou tabela, à escolha). */
+  const decisionItems =
+    tab === "open"
+      ? decisions.map((d) => {
+          const demands = decisionDemands.filter((r) =>
+            d.demandIds.includes(r.id),
+          );
+          const ref = d.reference?.[0];
+          // Encomenda cancelada ou já em outro pedido (dono, 18/11/2026):
+          // a estratégia não é aprovada nem gera o pedido; fica gravada
+          // como está (recusar continua valendo).
+          const closed = closedDemands(d, demands);
+          const blocked = closed.size > 0;
+          // Uma linha por produto da solicitação, com a quantidade somada,
+          // a embalagem (fontes da ficha completa) e a última compra de
+          // cada um (todos do mesmo fornecedor).
+          const packLines = linePackings(demands, packings);
+          const nameOf = (productId: string) =>
+            productNameText(
+              t,
+              demands.find((r) => r.productId === productId)?.productName ?? "",
+            );
+          const refOf = (productId: string) =>
+            d.reference?.find((x) => x.productId === productId);
+          const closedList = [...closed.entries()]
+            .map(([id, reason]) =>
+              t("strategyPack.closed.item", {
+                n: demands.find((r) => r.id === id)?.number ?? "—",
+                reason: t(`strategyPack.closed.${reason}` as DictionaryKey),
+              }),
+            )
+            .join(", ");
+          const title = t("strategy.decision", { n: d.number });
+          const customers = [
+            ...new Set(demands.map((r) => partyName(r.customerId))),
+          ];
+          const schedules = demands.flatMap((r) => r.schedule?.items ?? []);
+          const blockedAlert = blocked ? (
+            <div data-strategy-blocked-alert>
+              <Alert tone="warning">
+                <p className="font-semibold">
+                  {t("strategyPack.closed.title")}
+                </p>
+                <p className="mt-0.5 text-xs">
+                  {t(
+                    d.status === "pending"
+                      ? "strategyPack.closed.bodyPending"
+                      : "strategyPack.closed.body",
+                    { list: closedList },
+                  )}
+                </p>
+              </Alert>
+            </div>
+          ) : null;
+          const approveHere = d.status === "pending" && canApprove;
+          // Encerrar a estratégia aprovada que parou (dono, 19/11/2026).
+          const closeHere = blocked && d.status === "approved" && canClose;
+          // A solicitação de um lote aparece uma vez (mesmo número e situação).
+          const requestRows = [
+            ...new Map(
+              demands.map((r) => {
+                const why = closed.get(r.id);
+                return [
+                  `${r.number ?? r.id}|${why ?? r.status}`,
+                  { r, why },
+                ] as const;
+              }),
+            ).values(),
+          ];
+          const shownLines = packLines.slice(0, CARD_PRODUCTS);
+          const hiddenLines = packLines.length - shownLines.length;
+          // Detalhes: tudo o que o card resume (as contas, a explicação da
+          // parada, a programação inteira, a última compra completa e a
+          // decisão com observação).
+          const detailsButton = (
+            <QuickDialog
+              label={t("strategyCard.details")}
+              title={t("strategyCard.detailsTitle", { title })}
+              closeLabel={t("strategyCard.close")}
+              size="lg"
+              data-strategy-details={d.id}
+            >
+              <div className="space-y-3 text-sm">
+                <p className="text-xs text-zinc-600">
+                  {t(`strategy.choice.${d.choice}`)} ·{" "}
+                  {t(`strategy.status.${d.status}` as DictionaryKey)}
+                </p>
+                {d.note ? (
+                  <p className="whitespace-pre-line text-xs text-zinc-700">
+                    <span className="font-medium">
+                      {t("strategyCard.note")}:
+                    </span>{" "}
+                    {d.note}
+                  </p>
+                ) : null}
+                <ul className="divide-y divide-zinc-100">
+                  {demands.map((r) => demandRow(r, false, closed.get(r.id)))}
+                </ul>
+                {blockedAlert}
+                {packLines.map((line) => (
+                  <div key={line.productId} className="space-y-2">
+                    <p className="text-xs font-semibold text-zinc-900">
+                      {nameOf(line.productId)}
+                    </p>
+                    <PackingCells
+                      marker={`detail:${d.id}:${line.productId}`}
+                      totals={lineTotals(line, line.quantity)}
+                      basis={line.basis}
+                      texts={packingTexts}
+                      intl={t.intl}
+                      piecesText={line.quantity.toLocaleString(t.intl)}
+                      extraWarnings={packWarnings(line.warnings)}
+                    />
+                    {d.choice === "last_supplier"
+                      ? reference(refOf(line.productId))
+                      : null}
                   </div>
-                  {d.note ? (
-                    <p className="mt-1 text-xs text-zinc-600">{d.note}</p>
-                  ) : null}
-                  <ul className="mt-2 divide-y divide-zinc-100">
-                    {demands.map((r) => demandRow(r, false))}
-                  </ul>
-                  {d.choice === "last_supplier"
-                    ? orderLines.map((line) => (
-                        <div key={line.productId} className="mt-2 space-y-0.5">
-                          {orderLines.length > 1 ? (
-                            <p className="text-xs font-medium text-zinc-800">
-                              {productNameText(
-                                t,
-                                demands.find(
-                                  (r) => r.productId === line.productId,
-                                )?.productName ?? "",
-                              )}
-                            </p>
-                          ) : null}
-                          {reference(line.ref)}
-                        </div>
-                      ))
-                    : null}
-                  {d.status === "pending" && canApprove ? (
-                    <form
-                      action={decideStrategyAction}
-                      className="mt-3 grid gap-2 border-t border-zinc-100 pt-3"
-                      data-strategy-approve-form
-                    >
-                      <input type="hidden" name="id" value={d.id} />
-                      <Field label={t("strategy.approvalNote")}>
-                        <Textarea name="note" rows={2} />
-                      </Field>
-                      <div className="flex flex-wrap gap-2">
+                ))}
+                {schedules.length ? (
+                  <div>
+                    <p className="text-xs font-medium text-zinc-700">
+                      {t("strategy.line.schedule")}
+                    </p>
+                    <ul className="text-xs text-zinc-700">
+                      {demands.flatMap((r) =>
+                        (r.schedule?.items ?? []).map((i) => (
+                          <li key={`${r.id}:${i.index}`}>
+                            {r.number ? `nº ${r.number} · ` : ""}
+                            {t("strategy.line.scheduleItem", {
+                              index: i.index,
+                              quantity: i.quantity.toLocaleString(t.intl),
+                              date: formatDate(i.expectedAt, t),
+                            })}
+                          </li>
+                        )),
+                      )}
+                    </ul>
+                  </div>
+                ) : null}
+                {/* Aprovar com observação (opcional) ou recusar com o
+                        motivo: o formulário de sempre, fora do card. */}
+                {approveHere ? (
+                  <form
+                    action={decideStrategyAction}
+                    className="grid gap-2 border-t border-zinc-100 pt-3"
+                    data-strategy-approve-form
+                    data-compact-fields
+                  >
+                    <input type="hidden" name="id" value={d.id} />
+                    <p className="text-xs font-semibold text-zinc-900">
+                      {t("strategyCard.decideTitle")}
+                    </p>
+                    <Field label={t("strategy.approvalNote")}>
+                      <Textarea
+                        name="note"
+                        rows={2}
+                        maxLength={2000}
+                        className="shadow-none"
+                      />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                      {blocked ? null : (
                         <SubmitButton
                           name="decision"
                           value="approve"
-                          data-strategy-approve
+                          data-strategy-approve-note
                         >
                           {t("strategy.approve")}
                         </SubmitButton>
-                        <SubmitButton
-                          name="decision"
-                          value="reject"
-                          variant="secondary"
-                          data-strategy-reject
-                        >
+                      )}
+                      <SubmitButton
+                        name="decision"
+                        value="reject"
+                        variant="secondary"
+                        data-strategy-reject-note
+                      >
+                        {t("strategy.reject")}
+                      </SubmitButton>
+                    </div>
+                  </form>
+                ) : null}
+              </div>
+            </QuickDialog>
+          );
+          const card = (
+            <section
+              key={d.id}
+              id={`decision-${d.id}`}
+              className={cx(
+                cardClass,
+                "gap-1",
+                blocked && "border-amber-300 bg-amber-50/30",
+              )}
+              data-strategy-decision={d.status}
+              data-strategy-decision-choice={d.choice}
+              data-strategy-blocked={blocked ? "1" : undefined}
+            >
+              {/* Número da estratégia e situação; modalidade. */}
+              <div className="flex flex-wrap items-center gap-1">
+                <h3 className="text-[13px] font-semibold text-zinc-900">
+                  {title}
+                </h3>
+                <Badge tone={d.status === "pending" ? "warning" : "success"}>
+                  {t(`strategy.status.${d.status}` as DictionaryKey)}
+                </Badge>
+                {blocked ? (
+                  <span title={t("strategyPack.closed.title")}>
+                    <Badge tone="danger">{t("strategyCard.stopped")}</Badge>
+                  </span>
+                ) : null}
+              </div>
+              <p
+                className="truncate text-[11px] font-medium text-zinc-800"
+                title={t(`strategy.choice.${d.choice}`)}
+              >
+                {t(`strategy.choice.${d.choice}`)}
+              </p>
+              {/* Solicitação (link) e a situação dela. */}
+              <div
+                className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+                data-strategy-card-requests
+              >
+                {requestRows.map(({ r, why }) => {
+                  const statusKey =
+                    `reqStatusLabel.${r.status}` as DictionaryKey;
+                  return (
+                    <span
+                      key={r.id}
+                      className="inline-flex items-center gap-1"
+                      data-strategy-demand={r.id}
+                      data-strategy-demand-closed={why}
+                    >
+                      <Link
+                        href={`/app/requests/${r.id}`}
+                        className={cx(linkClass, "font-medium")}
+                      >
+                        {t("strategyCard.request")}{" "}
+                        {r.number ? `nº ${r.number}` : "—"}
+                      </Link>
+                      {why ? (
+                        <Badge tone="danger">
+                          {t(`strategyPack.closed.${why}` as DictionaryKey)}
+                        </Badge>
+                      ) : t(statusKey) !== statusKey ? (
+                        <Badge tone="neutral">{t(statusKey)}</Badge>
+                      ) : null}
+                    </span>
+                  );
+                })}
+              </div>
+              {/* Cliente e identificações. */}
+              <div className="flex min-w-0 items-center gap-1.5">
+                <p
+                  className="min-w-0 flex-1 truncate font-medium text-zinc-900"
+                  title={customers.join(", ")}
+                >
+                  <span className="text-[10px] uppercase tracking-wide text-zinc-500">
+                    {t("strategyCard.customer")}:{" "}
+                  </span>
+                  {customers.join(", ") || "—"}
+                </p>
+                {demands[0] ? (
+                  <div className="shrink-0 [&_*]:text-[10px] [&>*]:mt-0">
+                    <DemandTags t={t} request={demands[0]} />
+                  </div>
+                ) : null}
+              </div>
+              {/* Produto e embalagem (os totais da ficha). */}
+              {shownLines.map((line) => (
+                <div
+                  key={line.productId}
+                  className="space-y-0.5"
+                  data-strategy-decision-product={line.productId}
+                >
+                  <p
+                    className="truncate font-semibold text-zinc-900"
+                    title={nameOf(line.productId)}
+                  >
+                    {nameOf(line.productId)}
+                  </p>
+                  <CompactPack
+                    marker={`${d.id}:${line.productId}`}
+                    totals={lineTotals(line, line.quantity)}
+                    basis={line.basis}
+                    piecesText={line.quantity.toLocaleString(t.intl)}
+                    texts={cardTexts}
+                    packTexts={packingTexts}
+                    intl={t.intl}
+                  />
+                </div>
+              ))}
+              {hiddenLines > 0 ? (
+                <p
+                  className="text-[11px] text-zinc-600"
+                  data-strategy-more={hiddenLines}
+                >
+                  {t("strategyCard.more", { n: hiddenLines })}
+                </p>
+              ) : null}
+              {schedules.length ? (
+                <p className="truncate text-[11px] text-zinc-600">
+                  {t("strategyCard.schedule")}:{" "}
+                  {schedules.length > 1
+                    ? t("strategyCard.scheduleCount", {
+                        n: schedules.length,
+                      })
+                    : t("strategy.line.scheduleItem", {
+                        index: schedules[0].index,
+                        quantity: schedules[0].quantity.toLocaleString(t.intl),
+                        date: formatDate(schedules[0].expectedAt, t),
+                      })}
+                </p>
+              ) : null}
+              {/* Última compra (pedido direto), em duas linhas. */}
+              {d.choice === "last_supplier" ? compactReference(ref) : null}
+              {d.note ? (
+                <p
+                  className="truncate text-[11px] text-zinc-600"
+                  title={d.note}
+                >
+                  {t("strategyCard.note")}: {d.note}
+                </p>
+              ) : null}
+              {blocked ? (
+                <p
+                  className="truncate rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"
+                  title={t(
+                    d.status === "pending"
+                      ? "strategyPack.closed.bodyPending"
+                      : "strategyPack.closed.body",
+                    { list: closedList },
+                  )}
+                  data-strategy-blocked-summary
+                >
+                  {t("strategyCard.blocked")}
+                </p>
+              ) : null}
+              {d.status === "pending" && !canApprove ? (
+                <p className="text-[11px] text-zinc-500">
+                  {t("strategy.waitingApproval")}
+                </p>
+              ) : null}
+              {d.status === "approved" &&
+              (d.choice === "quote" || d.choice === "quote_last") ? (
+                <p
+                  className="text-[11px] text-zinc-600"
+                  data-strategy-quote-pending
+                >
+                  {t("strategy.quotePending")}{" "}
+                  {d.quoteId ? (
+                    <Link
+                      href={`/app/purchase-quotes/${d.quoteId}`}
+                      className={linkClass}
+                      data-strategy-quote-link={d.quoteId}
+                    >
+                      {t("strategy.openQuote")}
+                    </Link>
+                  ) : null}
+                </p>
+              ) : null}
+              {/* Ações, numa linha: Aprovar (um toque), Recusar e
+                      Encerrar (pedem a observação numa caixa), Gerar pedido
+                      (formulário no painel) e Detalhes. */}
+              <div
+                className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-zinc-100 pt-1"
+                data-strategy-card-actions
+              >
+                {approveHere && !blocked ? (
+                  <form action={decideStrategyAction} className="contents">
+                    <input type="hidden" name="id" value={d.id} />
+                    <SubmitButton
+                      name="decision"
+                      value="approve"
+                      className="px-2.5 py-1 text-xs"
+                      data-strategy-approve
+                    >
+                      {t("strategy.approve")}
+                    </SubmitButton>
+                  </form>
+                ) : null}
+                {approveHere ? (
+                  <QuickDialog
+                    label={t("strategy.reject")}
+                    title={t("strategyCard.rejectTitle", { n: d.number })}
+                    closeLabel={t("strategyCard.close")}
+                    data-strategy-reject-open={d.id}
+                  >
+                    <form
+                      action={decideStrategyAction}
+                      className="grid gap-2"
+                      data-compact-fields
+                    >
+                      <input type="hidden" name="id" value={d.id} />
+                      <input type="hidden" name="decision" value="reject" />
+                      <Field label={t("strategyCard.rejectNote")}>
+                        <Textarea
+                          name="note"
+                          rows={3}
+                          maxLength={2000}
+                          required
+                          className="shadow-none"
+                        />
+                      </Field>
+                      <div>
+                        <SubmitButton variant="secondary" data-strategy-reject>
                           {t("strategy.reject")}
                         </SubmitButton>
                       </div>
                     </form>
-                  ) : d.status === "pending" ? (
-                    <p className="mt-2 text-xs text-zinc-500">
-                      {t("strategy.waitingApproval")}
-                    </p>
-                  ) : null}
-                  {d.status === "approved" &&
-                  d.choice === "last_supplier" &&
-                  ref ? (
-                    canOrder ? (
-                      <form
-                        action={orderFromStrategyAction}
-                        className="mt-3 grid gap-2 border-t border-zinc-100 pt-3 sm:grid-cols-5"
-                        data-strategy-order-form
-                      >
-                        <input type="hidden" name="id" value={d.id} />
-                        {orderLines.map((line) => (
-                          <div
-                            key={line.productId}
-                            className="grid gap-2 sm:col-span-5 sm:grid-cols-5"
-                            data-strategy-order-line={line.productId}
-                          >
-                            <input
-                              type="hidden"
-                              name="productIds"
-                              value={line.productId}
-                            />
-                            <p className="self-end pb-2 text-sm font-medium text-zinc-800 sm:col-span-2">
-                              {productNameText(
-                                t,
-                                demands.find(
-                                  (r) => r.productId === line.productId,
-                                )?.productName ?? "",
-                              )}
-                            </p>
-                            <Field label={t("common.quantity")}>
-                              <Input
-                                name={`quantity__${line.productId}`}
-                                inputMode="numeric"
-                                defaultValue={String(line.quantity)}
-                                required
-                              />
-                            </Field>
-                            {seesPrice ? (
-                              <Field label={t("strategy.last.price")}>
-                                <Input
-                                  name={`unitPrice__${line.productId}`}
-                                  inputMode="decimal"
-                                  defaultValue={
-                                    line.ref?.unitPrice != null
-                                      ? String(line.ref.unitPrice)
-                                      : ""
-                                  }
-                                  data-strategy-order-price
-                                />
-                              </Field>
-                            ) : null}
-                          </div>
-                        ))}
-                        {seesPrice ? (
-                          <Field label={t("strategy.currency")}>
-                            <Input
-                              name="currency"
-                              defaultValue={ref.currency ?? "USD"}
-                              maxLength={3}
-                              required
-                            />
-                          </Field>
-                        ) : null}
-                        <Field label={t("strategy.last.leadTime")}>
-                          <Input
-                            name="leadTimeDays"
-                            inputMode="numeric"
-                            defaultValue={
-                              leadTime !== null ? String(leadTime) : ""
-                            }
-                          />
-                        </Field>
-                        <Field label={t("strategy.last.incoterm")}>
-                          <Select
-                            name="incoterm"
-                            defaultValue={
-                              ref.incoterm === "EXW" || ref.incoterm === "FOB"
-                                ? ref.incoterm
-                                : ""
-                            }
-                          >
-                            <option value="">—</option>
-                            <option value="FOB">FOB</option>
-                            <option value="EXW">EXW</option>
-                          </Select>
-                        </Field>
-                        <div className="sm:col-span-5">
-                          <SubmitButton data-strategy-order>
-                            {t("strategy.generateOrder")}
-                          </SubmitButton>
-                        </div>
-                      </form>
-                    ) : (
-                      <p className="mt-2 text-xs text-zinc-500">
-                        {t("strategy.waitingOrder")}
-                      </p>
-                    )
-                  ) : null}
-                  {d.status === "approved" &&
-                  (d.choice === "quote" || d.choice === "quote_last") ? (
-                    <p
-                      className="mt-2 text-xs text-zinc-600"
-                      data-strategy-quote-pending
+                  </QuickDialog>
+                ) : null}
+                {closeHere ? (
+                  <QuickDialog
+                    label={t("strategyClose.button")}
+                    title={t("strategyCard.closeTitle", { n: d.number })}
+                    closeLabel={t("strategyCard.close")}
+                    data-strategy-close-open={d.id}
+                  >
+                    <form
+                      action={closeStrategyAction}
+                      className="grid gap-2"
+                      data-strategy-close-form
                     >
-                      {t("strategy.quotePending")}{" "}
-                      {d.quoteId ? (
-                        <Link
-                          href={`/app/purchase-quotes/${d.quoteId}`}
-                          className={linkClass}
-                          data-strategy-quote-link={d.quoteId}
+                      <input type="hidden" name="id" value={d.id} />
+                      <p className="text-xs text-zinc-600">
+                        {t("strategyClose.hint")}
+                      </p>
+                      <Field label={t("strategyClose.note")}>
+                        <Textarea
+                          name="note"
+                          rows={2}
+                          maxLength={2000}
+                          className="shadow-none"
+                        />
+                      </Field>
+                      <div>
+                        <SubmitButton
+                          variant="secondary"
+                          confirmText={t("strategyClose.confirm", {
+                            n: d.number,
+                          })}
+                          data-strategy-close
                         >
-                          {t("strategy.openQuote")}
+                          {t("strategyClose.button")}
+                        </SubmitButton>
+                      </div>
+                    </form>
+                  </QuickDialog>
+                ) : null}
+                {detailsButton}
+              </div>
+            </section>
+          );
+          return {
+            d,
+            card,
+            title,
+            customers,
+            products: packLines.map((l) => nameOf(l.productId)),
+            // Peças, caixas master e m³ da estratégia: a soma dos produtos.
+            sum: sumPackingTotals(
+              packLines.map((l) => lineTotals(l, l.quantity)),
+            ),
+            supplier: ref?.supplierName ?? null,
+            blocked,
+            requestNumbers: demands
+              .map((r) => r.number)
+              .filter((n): n is number => typeof n === "number"),
+          };
+        })
+      : [];
+
+  return (
+    <div data-strategy-page={lines.length} data-compact-fields>
+      <PageHeader
+        t={t}
+        title={t("strategy.title")}
+        subtitle={t("strategy.subtitle")}
+        dense
+      />
+      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+      {typeof chosen === "string" ? (
+        <div className="mb-2" role="status" data-strategy-chosen>
+          <Alert tone="success">{t("strategy.chosen", { n: chosen })}</Alert>
+        </div>
+      ) : null}
+      {typeof closed === "string" ? (
+        <div className="mb-2" role="status" data-strategy-closed>
+          <Alert tone="success">
+            {Number(reopened) > 0
+              ? t("strategyClose.doneReopened", {
+                  n: closed,
+                  count: Number(reopened),
+                })
+              : t("strategyClose.done", { n: closed })}
+          </Alert>
+        </div>
+      ) : null}
+      {typeof decided === "string" ? (
+        <div className="mb-2" role="status" data-strategy-decided>
+          <Alert tone="success">{t("strategy.decided", { n: decided })}</Alert>
+        </div>
+      ) : null}
+      <HashTab />
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-zinc-200">
+        <nav
+          aria-label={t("strategy.tabs.label")}
+          className="flex gap-1 overflow-x-auto text-sm"
+          data-strategy-tabs={tab}
+        >
+          {(
+            [
+              ["waiting", board.groups.length],
+              ["open", decisions.length],
+              ["sent", sentRows.length],
+            ] as const
+          ).map(([id, n]) => (
+            <Link
+              key={id}
+              href={`/app/purchase-strategy?tab=${id}`}
+              aria-current={tab === id ? "page" : undefined}
+              data-strategy-tab={id}
+              className={cx(
+                "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
+                tab === id
+                  ? "border-brand-600 font-semibold text-brand-700"
+                  : "border-transparent text-zinc-600 hover:text-zinc-900",
+              )}
+            >
+              {t(`strategy.tabs.${id}` as DictionaryKey)} ({n})
+            </Link>
+          ))}
+        </nav>
+        {/* Enviadas já é uma tabela: a escolha vale nas outras duas abas. */}
+        {tab === "sent" ? null : (
+          <div className="pb-1.5">
+            <StrategyViewToggle
+              view={view}
+              chosen={viewParam === "table" || viewParam === "cards"}
+              hrefs={{
+                cards: `/app/purchase-strategy?tab=${tab}&view=cards`,
+                table: `/app/purchase-strategy?tab=${tab}&view=table`,
+              }}
+              labels={{
+                label: t("strategyView.label"),
+                cards: t("strategyView.cards"),
+                table: t("strategyView.table"),
+              }}
+            />
+          </div>
+        )}
+      </div>
+
+      {tab === "waiting" ? (
+        <>
+          {board.toSend ? (
+            <div className="mb-2" data-strategy-to-send={board.toSend}>
+              <Alert tone="info">
+                {t("strategy.toSend", { n: board.toSend })}{" "}
+                <Link href="/app/requests" className={linkClass}>
+                  {t("strategy.toSendLink")}
+                </Link>
+              </Alert>
+            </div>
+          ) : null}
+
+          <StrategyQueue
+            view={view}
+            tableTexts={{
+              heads: [
+                t("strategyTable.request"),
+                t("strategyTable.customer"),
+                t("strategyTable.origin"),
+                t("strategyTable.products"),
+                t("strategyTable.pieces"),
+                t("strategyTable.boxes"),
+                t("strategyTable.cbm"),
+                t("strategyTable.last"),
+                t("strategyTable.choice"),
+              ],
+              open: t("strategyTable.open"),
+              close: t("strategyTable.close"),
+              productsN: t("strategyTable.productsN", { n: "{n}" }),
+            }}
+            lines={lines}
+            groups={groups}
+            checks={Object.fromEntries(board.checks)}
+            texts={texts}
+            canChoose={canChoose}
+            // Gerar o login do parceiro aqui (dono, 20/11/2026): só o
+            // administrador (docs/EQUIPE_ACESSOS.md, R5).
+            partnerLogin={
+              isAdmin(user)
+                ? {
+                    minPassword: PORTAL_MIN_PASSWORD,
+                    texts: {
+                      open: t("partnerLogin.open"),
+                      loading: t("partnerLogin.loading"),
+                      title: t("partnerLogin.title"),
+                      login: t("reqFix.customerLogin.login"),
+                      loginHint: t("partnerLogin.loginHint"),
+                      name: t("reqFix.customerLogin.name"),
+                      password: t("reqFix.customerLogin.password"),
+                      passwordHint: t("partnerLogin.passwordHint", {
+                        n: PORTAL_MIN_PASSWORD,
+                      }),
+                      locale: t("partnerLogin.locale"),
+                      localeNames: LOCALE_NAMES,
+                      submit: t("partnerLogin.submit"),
+                      working: t("reqFix.customerLogin.working"),
+                      cancel: t("partnerLogin.cancel"),
+                      done: t("partnerLogin.done"),
+                      changeHint: t("partnerLogin.changeHint"),
+                      portal: t("reqFix.portal"),
+                      loginLabel: t("reqFix.login"),
+                      passwordLabel: t("reqFix.customerLogin.password"),
+                      copy: t("reqFix.copy"),
+                      copied: t("reqFix.copied"),
+                      copyFailed: t("reqFix.copyFailed"),
+                    },
+                  }
+                : null
+            }
+          />
+        </>
+      ) : null}
+
+      {tab === "open" ? (
+        <section data-strategy-open={decisions.length}>
+          {decisions.length ? (
+            view === "table" ? (
+              <StrategyTable
+                marker="open"
+                heads={[
+                  t("strategyTable.decision"),
+                  t("strategyTable.status"),
+                  t("strategyTable.choice"),
+                  t("strategyTable.requests"),
+                  t("strategyTable.customer"),
+                  t("strategyTable.products"),
+                  t("strategyTable.pieces"),
+                  t("strategyTable.boxes"),
+                  t("strategyTable.cbm"),
+                  t("strategyTable.supplier"),
+                ]}
+              >
+                {decisionItems.map((item) => (
+                  <StrategyTableRow
+                    key={item.d.id}
+                    rowKey={item.d.id}
+                    anchorId={`decision-${item.d.id}`}
+                    columns={11}
+                    labels={{
+                      open: t("strategyTable.open"),
+                      close: t("strategyTable.close"),
+                    }}
+                    highlight={item.blocked}
+                    cells={[
+                      <span key="n" className="font-semibold text-zinc-900">
+                        {item.title}
+                      </span>,
+                      <span key="s" className="flex flex-wrap gap-1">
+                        <Badge
+                          tone={
+                            item.d.status === "pending" ? "warning" : "success"
+                          }
+                        >
+                          {t(
+                            `strategy.status.${item.d.status}` as DictionaryKey,
+                          )}
+                        </Badge>
+                        {item.blocked ? (
+                          <Badge tone="danger">
+                            {t("strategyCard.stopped")}
+                          </Badge>
+                        ) : null}
+                      </span>,
+                      t(`strategy.choice.${item.d.choice}`),
+                      item.requestNumbers.length
+                        ? item.requestNumbers.map((n) => `#${n}`).join(", ")
+                        : "—",
+                      item.customers.join(", ") || "—",
+                      <span key="p" title={item.products.join(", ")}>
+                        {item.products.length === 1
+                          ? item.products[0]
+                          : t("strategyTable.productsN", {
+                              n: item.products.length,
+                            })}
+                      </span>,
+                      tableNumber(item.sum.pieces, "pieces"),
+                      tableNumber(item.sum.masterBoxes, "boxes"),
+                      tableNumber(item.sum.cbm, "cbm", 3),
+                      item.supplier ?? "—",
+                    ]}
+                  >
+                    {item.card}
+                  </StrategyTableRow>
+                ))}
+              </StrategyTable>
+            ) : (
+              <StrategyGrid marker="open">
+                {decisionItems.map((item) => item.card)}
+              </StrategyGrid>
+            )
+          ) : (
+            <p className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-500">
+              {t("strategy.openEmpty")}
+            </p>
+          )}
+        </section>
+      ) : null}
+
+      {tab === "sent" ? (
+        sentRows.length ? (
+          <div
+            className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"
+            data-strategy-sends
+          >
+            <table className="w-full min-w-[44rem] text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
+                <tr>
+                  <th className="px-3 py-2">{t("strategy.sent.col.what")}</th>
+                  <th className="px-3 py-2">{t("strategy.sent.col.items")}</th>
+                  <th className="px-3 py-2">{t("strategy.sent.col.at")}</th>
+                  <th className="px-3 py-2">{t("strategy.sent.col.status")}</th>
+                  <th className="px-3 py-2">{t("strategy.sent.col.send")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {sentRows.map(({ send, line, index }) => {
+                  const quote = line.quoteId
+                    ? sentQuotes.find((q) => q.id === line.quoteId)
+                    : null;
+                  const sendHref = `/app/purchase-strategy/sends/${send.id}`;
+                  // A linha abre a cotação; o pedido direto, a estratégia em
+                  // andamento; a que não saiu, o resultado do envio.
+                  const href = line.quoteId
+                    ? `/app/purchase-quotes/${line.quoteId}`
+                    : line.decisionId
+                      ? `/app/purchase-strategy?tab=open#decision-${line.decisionId}`
+                      : sendHref;
+                  const label = line.quoteId
+                    ? quote
+                      ? t("strategy.send.quote", { n: quote.number })
+                      : t("strategy.sent.col.what")
+                    : line.decisionId
+                      ? t("strategy.sent.direct")
+                      : t("strategy.sent.failed");
+                  const demands = (line.demandIds ?? [line.demandId])
+                    .map((id) => sentDemands.find((d) => d.id === id))
+                    .filter((d): d is Request => !!d);
+                  const shown = demands.slice(0, 3);
+                  const missing = line.recipients.filter(
+                    (r) => r.status === "blocked" || r.status === "failed",
+                  ).length;
+                  return (
+                    <tr
+                      key={`${send.id}:${index}`}
+                      data-strategy-send={send.id}
+                      data-strategy-sent-row={
+                        line.quoteId ?? line.decisionId ?? ""
+                      }
+                    >
+                      <td className="px-3 py-2">
+                        <Link
+                          href={href}
+                          className={cx(linkClass, "font-medium")}
+                          data-strategy-sent-open
+                        >
+                          {label}
                         </Link>
-                      ) : null}
-                    </p>
-                  ) : null}
-                </section>
-              );
-            })}
+                      </td>
+                      <td className="px-3 py-2 text-xs text-zinc-700">
+                        {shown.length
+                          ? shown
+                              .map(
+                                (d) =>
+                                  `${d.number ? `${d.number} · ` : ""}${productNameText(t, d.productName)}`,
+                              )
+                              .join(", ")
+                          : "—"}
+                        {demands.length > shown.length
+                          ? ` ${t("strategy.sent.more", { n: demands.length - shown.length })}`
+                          : ""}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-600">
+                        {formatDate(send.createdAt, t)}
+                      </td>
+                      <td className="px-3 py-2">
+                        <Badge
+                          tone={
+                            line.error
+                              ? "danger"
+                              : missing
+                                ? "warning"
+                                : "success"
+                          }
+                        >
+                          {line.error
+                            ? t("strategy.sent.failed")
+                            : missing
+                              ? t("strategy.sends.failures", { n: missing })
+                              : line.quoteId
+                                ? t("strategy.sends.ok")
+                                : t("strategy.tabs.open")}
+                        </Badge>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-2 text-xs">
+                        <Link href={sendHref} className={linkClass}>
+                          {t("strategy.sends.one", { n: send.number })}
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
-          <Empty>{t("strategy.openEmpty")}</Empty>
-        )}
-      </Card>
-
-      <Card title={t("strategy.sends.title")}>
-        {sends.length ? (
-          <ul className="divide-y divide-zinc-100" data-strategy-sends>
-            {sends.map((send) => {
-              const missing = pendingRecipients(send);
-              const closed = closedRecipients(send);
-              return (
-                <li
-                  key={send.id}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm"
-                  data-strategy-send={send.id}
-                >
-                  <Link
-                    href={`/app/purchase-strategy/sends/${send.id}`}
-                    className={linkClass}
-                  >
-                    {t("strategy.sends.one", { n: send.number })}
-                  </Link>
-                  <span className="text-xs text-zinc-500">
-                    {formatDate(send.createdAt, t)} ·{" "}
-                    {t("strategy.sends.lines", { n: send.lines.length })}
-                  </span>
-                  <Badge
-                    tone={missing ? "warning" : closed ? "neutral" : "success"}
-                  >
-                    {missing
-                      ? t("strategy.sends.failures", { n: missing })
-                      : closed
-                        ? t("strategy.sends.closed", { n: closed })
-                        : t("strategy.sends.ok")}
-                  </Badge>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
           <Empty>{t("strategy.sends.empty")}</Empty>
-        )}
-      </Card>
+        )
+      ) : null}
     </div>
   );
 }

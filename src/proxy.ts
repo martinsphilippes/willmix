@@ -15,7 +15,12 @@ export function proxy(request: NextRequest) {
     url.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
-  return NextResponse.next();
+  // O endereço pedido segue para o servidor: a guarda das páginas confere
+  // a fase do go-live gradual por ele (docs/GO_LIVE.md). O valor vem sempre
+  // daqui, nunca do navegador.
+  const headers = new Headers(request.headers);
+  headers.set("x-wm-path", request.nextUrl.pathname);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

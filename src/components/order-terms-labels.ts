@@ -1,4 +1,5 @@
 import type { Translate } from "@/i18n";
+import { productPickerLabels } from "./party-picker-labels";
 import {
   CARRIER_CALLERS,
   CONTACT_ROLES,
@@ -32,6 +33,7 @@ export function orderTermsLabels(t: Translate): RequestOrderTermsLabels {
     tierChoose: t("orderTerms.tierChoose"),
     tiers: record(WELLMIX_TIERS, (k) => t(`orderTerms.tier.${k}`)),
     delivery: t("orderTerms.delivery"),
+    deliveryHint: t("orderTerms.deliveryHint"),
     carrier: t("orderTerms.carrier"),
     carrierNone: t("orderTerms.carrierNone"),
     redispatch: t("orderTerms.redispatch"),
@@ -97,6 +99,19 @@ export function orderTermsLabels(t: Translate): RequestOrderTermsLabels {
     switchBody: t("orderTerms.switchBody"),
     switchKeep: t("orderTerms.switchKeep"),
     switchConfirm: t("orderTerms.switchConfirm"),
+    collapsed: {
+      edit: t("orderTerms.collapsed.edit"),
+      done: t("orderTerms.collapsed.done"),
+      hint: t("orderTerms.collapsed.hint"),
+      deliveryHint: t("orderTerms.collapsed.deliveryHint"),
+      operation: t("orderTerms.collapsed.operation"),
+      format: t("orderTerms.collapsed.format"),
+      redispatch: t("orderTerms.collapsed.redispatch"),
+      carrier: t("orderTerms.collapsed.carrier"),
+      origin: t("orderTerms.collapsed.origin"),
+      payment: t("orderTerms.collapsed.payment"),
+      total: t("orderTerms.collapsed.total"),
+    },
   };
 }
 
@@ -200,6 +215,8 @@ export function productBrowserLabels(t: Translate): ProductBrowserLabels {
     progress: t("productBrowser.progress", { n: "{n}", m: "{m}" }),
     defaultQty: t("productBrowser.defaultQty"),
     defaultQtyHint: t("productBrowser.defaultQtyHint"),
+    search: t("productBrowser.search"),
+    picker: productPickerLabels(t),
     selectAll: t("productBrowser.selectAll"),
     select: t("productBrowser.select", { name: "{name}" }),
     photo: t("productBrowser.photo"),

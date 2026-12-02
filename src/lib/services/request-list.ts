@@ -25,13 +25,21 @@ import { orderMilestoneText } from "@/lib/milestones";
  * de pedidos até seguir o processo das solicitações ao fornecedor.
  */
 
-export const REQUEST_SITUATIONS = ["all", "open", "ordered", "late"] as const;
+export const REQUEST_SITUATIONS = [
+  "all",
+  "open",
+  "draft",
+  "ordered",
+  "late",
+] as const;
 export type RequestSituation = (typeof REQUEST_SITUATIONS)[number];
 
 /**
  * Situações da lista de Encomendas (dono, 16/11/2026): "Viraram pedido" saiu,
  * porque a encomenda que virou pedido já não é desta etapa. `inSituation`
- * ainda entende "ordered" (a exportação e links antigos).
+ * ainda entende "ordered" (a exportação e links antigos). Cards (dono,
+ * 19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 6): Total | Abertas |
+ * Rascunhos | Atrasadas, contados por solicitação.
  */
 export const LISTED_SITUATIONS = REQUEST_SITUATIONS.filter(
   (k): k is Exclude<RequestSituation, "ordered"> => k !== "ordered",
@@ -74,6 +82,9 @@ export function inSituation(
       return true;
     case "open":
       return OPEN.includes(r.status);
+    // Rascunho não é solicitação enviada: o card conta os rascunhos à parte.
+    case "draft":
+      return false;
     case "ordered":
       return display === "ORDERED";
     case "late":
@@ -145,6 +156,21 @@ export interface NextStep {
   stage?: StageKey | null;
   /** Etapa atual com o prazo vencido. */
   late?: boolean;
+  /** Pedido: o prazo da etapa atual (o do marco), quando há. */
+  dueAt?: string | null;
+  /**
+   * Responder, decidir, enviar ou validar a amostragem: a solicitação ao
+   * fornecedor com a vez, onde se age (dono, 24/11/2026; a Próxima ação é o
+   * link para lá, `supplierRequestStepHref`).
+   */
+  supplierRequestId?: string | null;
+  /**
+   * Passos da cotação de compra: a cotação, onde se age (dono, 24/11/2026:
+   * o status leva ao lugar de agir, `requestStepHref`).
+   */
+  quoteId?: string | null;
+  /** Aprovar a estratégia ou gerar o pedido direto: a decisão, na Estratégia. */
+  decisionId?: string | null;
 }
 
 /**
@@ -153,6 +179,8 @@ export interface NextStep {
  */
 export interface PurchaseProgress {
   decision: {
+    /** A decisão (o link do status para a Estratégia; dono, 24/11/2026). */
+    id?: string;
     status: PurchaseDecisionStatus;
     choice: PurchaseDecisionChoice;
     orderId: string | null;
@@ -162,8 +190,15 @@ export interface PurchaseProgress {
    * respostas (`quoteClosed`/`quoteEmpty` de services/purchase-quote.ts).
    */
   quote: {
+    /** A cotação (o link do status para o quadro dela; dono, 24/11/2026). */
+    id?: string;
     status: PurchaseQuoteStatus;
     phase: "answering" | "choose" | "empty";
+    /**
+     * Convites ainda no prazo (quem responde a cotação): o parceiro e o
+     * prazo dele, o mesmo da pendência de cada um (dono, 19/11/2026).
+     */
+    invites?: { supplierId: string; dueAt: string }[];
   } | null;
   /**
    * Solicitações ao fornecedor nascidas da vencedora: a situação, de quem é
@@ -172,9 +207,17 @@ export interface PurchaseProgress {
    * (`samplingTurn`).
    */
   supplierRequests: {
+    /** A solicitação ao fornecedor (o link da Próxima ação). */
+    id?: string;
     status: SupplierRequestStatus;
     negotiation: "supplier" | "wellmix" | null;
     sampling: "supplier" | "wellmix" | null;
+    /** O fornecedor da solicitação (quem responde e envia a amostragem). */
+    supplierId?: string | null;
+    /** Prazo da negociação (o SLA das pendências de responder e de decidir). */
+    negotiationDueAt?: string | null;
+    /** Prazo da amostragem com o fornecedor (o da pendência dele). */
+    samplingDueAt?: string | null;
   }[];
 }
 
@@ -182,34 +225,67 @@ export interface PurchaseProgress {
 function purchaseStep(p: PurchaseProgress | null | undefined): NextStep | null {
   const d = p?.decision;
   if (!p || !d || d.status === "rejected") return null;
+  // Com a decisão e a cotação, onde se age (o status leva ao lugar de agir,
+  // dono, 24/11/2026; `requestStepHref`).
+  const decision = d.id ? { decisionId: d.id } : {};
   if (d.status === "pending")
-    return { key: "strategy_approve", who: "wellmix" };
+    return { key: "strategy_approve", who: "wellmix", ...decision };
   if (d.choice === "last_supplier")
-    return d.orderId ? null : { key: "strategy_order", who: "wellmix" };
+    return d.orderId
+      ? null
+      : { key: "strategy_order", who: "wellmix", ...decision };
   const q = p.quote;
   if (!q || q.status === "cancelled") return null;
-  if (q.status === "chosen") return { key: "quote_approve", who: "wellmix" };
+  const quote = q.id ? { quoteId: q.id } : {};
+  if (q.status === "chosen")
+    return { key: "quote_approve", who: "wellmix", ...quote };
   if (q.status === "open")
     return q.phase === "answering"
-      ? { key: "quote_answer", who: "supplier" }
+      ? { key: "quote_answer", who: "supplier", ...quote }
       : {
           key: q.phase === "empty" ? "quote_empty" : "quote_choose",
           who: "wellmix",
+          ...quote,
         };
   // Vencedora aprovada: segue a Solicitação ao fornecedor (a negociação, a
   // amostragem e o pedido de compra), a primeira que ainda espera alguém.
+  // Com a solicitação ao fornecedor que tem a vez (o link da Próxima ação).
   const list = p.supplierRequests;
-  if (list.some((r) => r.negotiation === "supplier"))
-    return { key: "supplier_answer", who: "supplier" };
-  if (list.some((r) => r.negotiation === "wellmix"))
-    return { key: "supplier_decide", who: "wellmix" };
+  const on = (
+    key: NextStepKey,
+    who: NextStepWho,
+    found: (typeof list)[number] | undefined,
+  ): NextStep | null =>
+    !found
+      ? null
+      : found.id
+        ? { key, who, supplierRequestId: found.id }
+        : { key, who };
   const approved = list.filter((r) => r.status === "approved");
-  if (approved.some((r) => r.sampling === "supplier"))
-    return { key: "sampling_send", who: "supplier" };
-  if (approved.some((r) => r.sampling === "wellmix"))
-    return { key: "sampling_validate", who: "wellmix" };
-  if (approved.length) return { key: "purchase_order", who: "wellmix" };
-  return null;
+  return (
+    on(
+      "supplier_answer",
+      "supplier",
+      list.find((r) => r.negotiation === "supplier"),
+    ) ??
+    on(
+      "supplier_decide",
+      "wellmix",
+      list.find((r) => r.negotiation === "wellmix"),
+    ) ??
+    on(
+      "sampling_send",
+      "supplier",
+      approved.find((r) => r.sampling === "supplier"),
+    ) ??
+    on(
+      "sampling_validate",
+      "wellmix",
+      approved.find((r) => r.sampling === "wellmix"),
+    ) ??
+    // Gerar o pedido de compra: o quadro com a solicitação aprovada marcada.
+    (approved.length ? on("purchase_order", "wellmix", approved[0]) : null)
+  );
 }
 
 /**
@@ -259,6 +335,7 @@ export function requestNextStep(input: {
       who: partyOfRole(o.responsibleRole, { trading: o.trading }),
       stage: o.status,
       late: !!o.dueAt && o.dueAt.slice(0, 10) < input.today,
+      dueAt: o.dueAt,
     };
   }
   if (status === "AWAITING_CUSTOMER")

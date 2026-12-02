@@ -1,4 +1,5 @@
 import "server-only";
+import { orderRequest } from "@/lib/services/order-request";
 
 import { assertWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
@@ -64,8 +65,15 @@ export async function spawnDueRounds(
         });
   const created: Order[] = [];
   for (const parent of parents) {
-    if (!isRoundsParent(parent) || parent.status === "CANCELLED") continue;
-    if (!dueRounds(parent.purchaseRounds, today).length) continue;
+    if (
+      !isRoundsParent(parent) ||
+      parent.status === "CANCELLED" ||
+      parent.status === "CLOSED"
+    )
+      continue;
+    // Algo no dia: uma rodada por nascer ou um filho em espera por começar.
+    if (!(parent.purchaseRounds ?? []).some((r) => r.expectedAt <= today))
+      continue;
     if (!(await preparationDone(parent.id))) continue;
     created.push(...(await spawnParent(user, parent, today)));
   }
@@ -106,13 +114,34 @@ async function spawnParent(
   const created: Order[] = [];
   for (const round of dueRounds(rounds, today)) {
     const child = await createRoundOrder(user, parent, round, rounds.length);
+    // Pedido da consulta (docs/INQUIRY_ORDER.md): o documento da entrega
+    // já foi incluído no Sankhya na confirmação; o filho o recebe.
+    const { sendRoundOrderToSankhya } = await import("./inquiry-order");
+    await sendRoundOrderToSankhya(user, child);
     round.orderId = child.id;
     round.createdAt = child.createdAt;
     created.push(child);
     await store.update("orders", parent.id, { purchaseRounds: rounds });
   }
-  // A última rodada nasceu: o pai encerra (o resto do caminho é dos filhos).
-  if (rounds.every((r) => r.orderId) && parent.status !== "CLOSED")
+  // Filhos nascidos na confirmação (docs/INQUIRY_ORDER.md, seção 9): ficam
+  // em espera até a Preparação do pai concluir e o dia da entrega chegar;
+  // aí recebem a Preparação pronta e começam no contrato.
+  for (const round of rounds) {
+    if (!round.orderId || round.expectedAt > today) continue;
+    const child = existing.find((o) => o.id === round.orderId);
+    if (!child?.held) continue;
+    created.push(await releaseRoundOrder(user, parent, child, rounds.length));
+  }
+  // A última rodada começou: o pai encerra (o resto do caminho é dos filhos).
+  const waiting = new Set(
+    (await store.list("orders", { filter: { parentOrderId: parent.id } }))
+      .filter((o) => o.held)
+      .map((o) => o.id),
+  );
+  if (
+    rounds.every((r) => r.orderId && !waiting.has(r.orderId)) &&
+    parent.status !== "CLOSED"
+  )
     await store.update("orders", parent.id, {
       purchaseRounds: rounds,
       status: "CLOSED",
@@ -124,16 +153,117 @@ async function spawnParent(
   return created;
 }
 
+/**
+ * Todos os pedidos filhos nascem na confirmação do pedido pai (dono,
+ * 01/12/2026; docs/INQUIRY_ORDER.md, seção 9), cada um com as peças da sua
+ * entrega. Nascem em espera: aparecem nas telas de pedidos, sem pendências
+ * nem avisos, até a Preparação do pai concluir e o dia da entrega chegar
+ * (`spawnDueRounds`). Devolve os criados.
+ */
+export async function spawnWaitingRounds(
+  user: User | null,
+  parentId: string,
+): Promise<Order[]> {
+  const store = getStore();
+  const parent = await store.get("orders", parentId);
+  if (!parent || !isRoundsParent(parent) || parent.status === "CANCELLED")
+    return [];
+  const existing = await store.list("orders", {
+    filter: { parentOrderId: parent.id },
+  });
+  const rounds: PurchaseRound[] = (parent.purchaseRounds ?? []).map((r) => ({
+    ...r,
+  }));
+  const created: Order[] = [];
+  for (const round of rounds) {
+    const born = existing.find((o) => o.roundIndex === round.index);
+    if (born) {
+      round.orderId = born.id;
+      round.createdAt = born.createdAt;
+      continue;
+    }
+    if (round.orderId) continue;
+    const child = await createRoundOrder(user, parent, round, rounds.length, {
+      waiting: true,
+    });
+    round.orderId = child.id;
+    round.createdAt = child.createdAt;
+    created.push(child);
+    await store.update("orders", parent.id, { purchaseRounds: rounds });
+  }
+  return created;
+}
+
+/** O filho em espera começa: a Preparação do pai, pronta, e o contrato. */
+async function releaseRoundOrder(
+  user: User | null,
+  parent: Order,
+  child: Order,
+  totalRounds: number,
+): Promise<Order> {
+  const store = getStore();
+  const parentItems = await store.list("order_items", {
+    filter: { orderId: parent.id },
+  });
+  await copyPreparation(parent.id, child.id, parentItems);
+  for (const req of await store.list("requirements", {
+    filter: { orderId: child.id, held: true },
+  }))
+    await store.update("requirements", req.id, { held: null });
+  for (const row of await store
+    .list("order_milestones", { filter: { orderId: child.id, held: true } })
+    .catch(() => []))
+    await store.update("order_milestones", row.id, { held: null });
+  await store.update("orders", child.id, { held: null });
+  const { syncMilestones } = await import("./order-milestones");
+  await syncMilestones(child.id);
+  const fresh = (await store.get("orders", child.id)) ?? child;
+  await audit(
+    user,
+    "order.release_round",
+    "order",
+    child.id,
+    `Rodada ${child.roundIndex} de ${totalRounds} do pedido de compra #${parent.number}: o pedido #${child.number} saiu da espera`,
+  );
+  await notifyRoundBorn(parent, fresh);
+  return fresh;
+}
+
+async function notifyRoundBorn(parent: Order, child: Order) {
+  const { notify } = await import("./notifications");
+  const text = (t: Translate) => ({
+    subject: t("purchaseRounds.notify.child.subject", {
+      n: child.number,
+      round: child.roundIndex ?? 0,
+    }),
+    body: t("purchaseRounds.notify.child.body", {
+      n: child.number,
+      round: child.roundIndex ?? 0,
+      parent: parent.number,
+    }),
+  });
+  for (const target of [
+    { role: ["admin", "operator"] as ("admin" | "operator")[] },
+    { role: "supplier" as const, partyId: parent.supplierId },
+  ])
+    await notify(target, {
+      link: `/app/orders/${child.id}`,
+      kind: "info",
+      text,
+    }).catch((error) => console.error("notify(order.round)", error));
+}
+
 async function createRoundOrder(
   user: User | null,
   parent: Order,
   round: PurchaseRound,
   totalRounds: number,
+  options: { waiting?: boolean } = {},
 ): Promise<Order> {
   const store = getStore();
   const [parentItems, parentRequest] = await Promise.all([
     store.list("order_items", { filter: { orderId: parent.id } }),
-    store.get("requests", parent.requestId),
+    orderRequest(parent, store),
   ]);
   const lines = round.items
     .map((it) => {
@@ -204,6 +334,7 @@ async function createRoundOrder(
     paymentConditionId: parent.paymentConditionId ?? null,
     parentOrderId: parent.id,
     roundIndex: round.index,
+    ...(options.waiting ? { held: true } : {}),
   });
   await store.update("requests", backing.id, { orderId: child.id });
   for (const l of lines)
@@ -229,33 +360,23 @@ async function createRoundOrder(
   );
 
   // Itens do filho com a Preparação copiada do pai: ele começa no contrato.
+  // Nascido na confirmação, fica em espera: os itens sem pendência nem aviso
+  // até a Preparação do pai concluir (`releaseRoundOrder`).
   const { createOrderRequirements } = await import("@/lib/workflow/engine");
-  await createOrderRequirements(child, () =>
-    copyPreparation(parent.id, child.id, parentItems),
+  await createOrderRequirements(
+    child,
+    options.waiting
+      ? async () => {
+          for (const req of await store.list("requirements", {
+            filter: { orderId: child.id },
+          }))
+            await store.update("requirements", req.id, { held: true });
+        }
+      : () => copyPreparation(parent.id, child.id, parentItems),
+    { shadow: !!options.waiting },
   );
   const fresh = (await store.get("orders", child.id)) ?? child;
-
-  const { notify } = await import("./notifications");
-  const text = (t: Translate) => ({
-    subject: t("purchaseRounds.notify.child.subject", {
-      n: fresh.number,
-      round: round.index,
-    }),
-    body: t("purchaseRounds.notify.child.body", {
-      n: fresh.number,
-      round: round.index,
-      parent: parent.number,
-    }),
-  });
-  for (const target of [
-    { role: ["admin", "operator"] as ("admin" | "operator")[] },
-    { role: "supplier" as const, partyId: parent.supplierId },
-  ])
-    await notify(target, {
-      link: `/app/orders/${fresh.id}`,
-      kind: "info",
-      text,
-    }).catch((error) => console.error("notify(order.round)", error));
+  if (!options.waiting) await notifyRoundBorn(parent, fresh);
   return fresh;
 }
 

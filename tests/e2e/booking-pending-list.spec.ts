@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { fillBookMeta, login, setBookFamily } from "./helpers";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -123,6 +123,7 @@ test("Book: a lista de pendências do fechamento leva a cada campo e se atualiza
   await page
     .locator("[data-booking-import-form] input[type=file]")
     .setInputFiles(sheet());
+  await fillBookMeta(page);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   await expect(page.locator("tr[data-booking-item]")).toHaveCount(ROWS);
@@ -133,6 +134,7 @@ test("Book: a lista de pendências do fechamento leva a cada campo e se atualiza
 
   // Fechar trava: a lista mostra os itens incompletos, com a mesma contagem
   // do "Falta para fechar" (todos sem NCM; o 2 e o 16 com mais campos).
+  await setBookFamily(page);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/error=booking_items_incomplete/);
   const list = page.locator("[data-booking-pending-list]");
@@ -213,6 +215,7 @@ test("Book: a lista de pendências do fechamento leva a cada campo e se atualiza
   await expect(
     page.locator("[data-booking-lot-incomplete-done]"),
   ).toBeVisible();
+  await setBookFamily(page);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/[?&]closed=1/);
 });

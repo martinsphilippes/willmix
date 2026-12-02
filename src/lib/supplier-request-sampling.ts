@@ -3,6 +3,7 @@ import type {
   SupplierRequest,
   SupplierRequestSampling,
 } from "@/lib/db/schema";
+import { negotiationTurn } from "./supplier-requests";
 
 /*
  * Amostragem da solicitação ao fornecedor (docs/SUPPLIER_SAMPLING.md):
@@ -45,17 +46,45 @@ export function samplingKind(mime: string): SamplingFile["kind"] | null {
   return null;
 }
 
+/** A marca "Necessita amostragem" da consulta (opcional nas leituras parciais). */
+type SamplingFlag = { samplingNeed?: "yes" | "no" | null };
+
+/**
+ * A consulta pede amostragem? (dono, 27/11/2026): só quando a Wellmix marca
+ * "Necessita amostragem"; o padrão é desmarcado. A consulta de antes da
+ * marca (nula) segue pedindo só se a amostra já andou (arquivo enviado ou
+ * validação), para não sumir com o que o fornecedor já mandou; a dispensada
+ * da cotação (`skipped`) não pede.
+ */
+export function samplingRequired(
+  request: Pick<SupplierRequest, "sampling"> & SamplingFlag,
+): boolean {
+  if (request.samplingNeed === "yes") return true;
+  if (request.samplingNeed === "no") return false;
+  return samplingStarted(request.sampling);
+}
+
+/** A amostra já andou: arquivo enviado ou passou da pendente (sem a dispensada). */
+export function samplingStarted(
+  s: SupplierRequestSampling | null | undefined,
+): boolean {
+  return !!s && !s.skipped && (s.status !== "pending" || s.files.length > 0);
+}
+
 /**
  * A amostragem da solicitação: a gravada ou, na aprovada antes da etapa
- * existir, uma pendente aberta na aprovação. Sem aprovação, nula.
+ * existir, uma pendente aberta na aprovação. Sem aprovação, ou sem
+ * "Necessita amostragem" (dono, 27/11/2026), nula.
  */
 export function samplingOf(
   request: Pick<
     SupplierRequest,
     "status" | "decidedAt" | "updatedAt" | "sampling"
-  >,
+  > &
+    SamplingFlag,
 ): SupplierRequestSampling | null {
   if (request.status !== "approved") return null;
+  if (!samplingRequired(request)) return null;
   if (request.sampling) return request.sampling;
   return {
     status: "pending",
@@ -64,6 +93,65 @@ export function samplingOf(
     files: [],
     history: [],
   };
+}
+
+/**
+ * A amostragem como a tela e o envio a veem (dono, 22/11/2026;
+ * docs/SUPPLIER_SAMPLING.md, "Amostragem desde a cotação"): a da aprovada
+ * (`samplingOf`) e, com a solicitação ainda em andamento, a que o
+ * fornecedor já pode adiantar desde o começo da cotação do item (a gravada
+ * ou uma pendente aberta na criação). As travas (produto, pedido de compra)
+ * e o prazo continuam valendo só depois da aprovação (`samplingOf`).
+ */
+export function samplingFor(
+  request: Pick<
+    SupplierRequest,
+    "status" | "decidedAt" | "updatedAt" | "createdAt" | "sampling"
+  > &
+    SamplingFlag,
+): SupplierRequestSampling | null {
+  if (!samplingRequired(request)) return null;
+  if (request.status === "approved") return samplingOf(request);
+  if (request.status !== "open" && request.status !== "answered") return null;
+  return (
+    request.sampling ?? {
+      status: "pending",
+      round: 1,
+      openedAt: request.createdAt,
+      files: [],
+      history: [],
+    }
+  );
+}
+
+/**
+ * A amostragem na aprovação: a que ele já adiantou segue como está (enviada
+ * ou aprovada não volta atrás); a pendente recomeça o prazo na aprovação.
+ */
+export function samplingOnApproval(
+  existing: SupplierRequestSampling | null | undefined,
+  at: string,
+  byUserId: string,
+): SupplierRequestSampling {
+  if (!existing) return openSampling(at, byUserId);
+  if (existing.status === "pending" || existing.status === "rejected")
+    return {
+      ...existing,
+      openedAt: at,
+      lateNotifiedAt: null,
+      history: [
+        ...existing.history,
+        {
+          id: crypto.randomUUID(),
+          at,
+          kind: "open",
+          side: "wellmix",
+          byUserId,
+          round: existing.round,
+        },
+      ],
+    };
+  return existing;
 }
 
 /** Amostragem nova, aberta na aprovação. */
@@ -115,13 +203,79 @@ export function samplingTurn(
   return "supplier";
 }
 
-/** Amostra aprovada: libera criar/associar o produto e o pedido de compra. */
+/** O passo com a vez na solicitação (as chaves da Próxima ação de Encomendas). */
+export type SupplierRequestStep =
+  "supplier_answer" | "supplier_decide" | "sampling_send" | "sampling_validate";
+
+const SUPPLIER_REQUEST_STEPS: readonly string[] = [
+  "supplier_answer",
+  "supplier_decide",
+  "sampling_send",
+  "sampling_validate",
+];
+
+/** A chave do Próximo passo é um passo da solicitação ao fornecedor? */
+export const isSupplierRequestStep = (
+  key: string,
+): key is SupplierRequestStep => SUPPLIER_REQUEST_STEPS.includes(key);
+
+/**
+ * Onde se faz o passo (dono, 24/11/2026): a ação da vez ("Validar a
+ * amostragem") é um link para o lugar de agir, o mesmo das Pendências.
+ * Responder ou decidir: a solicitação; enviar ou validar a amostragem: o
+ * produto, no quadro da amostragem (`#amostragem`).
+ */
+export function supplierRequestStepHref(
+  id: string,
+  step: SupplierRequestStep,
+): string {
+  const base = `/app/supplier-requests/${encodeURIComponent(id)}`;
+  return step === "sampling_send" || step === "sampling_validate"
+    ? `${base}?view=item#amostragem`
+    : base;
+}
+
+/**
+ * De quem é a vez na solicitação ao fornecedor e qual é a ação (dono,
+ * 24/11/2026; docs/TURNS.md): na negociação, responder (fornecedor) ou
+ * decidir (Wellmix); aprovada, a amostragem: enviar a amostra (fornecedor,
+ * pendente ou reprovada) ou validar (Wellmix, enviada). Nulo quando não há
+ * nada a fazer (recusada, cancelada ou com a amostra aprovada). A coluna Vez
+ * da cotação e a lista de cotações usam esta regra; antes, a aprovada com a
+ * amostra pendente aparecia com "—".
+ */
+export function supplierRequestTurn(
+  request: Pick<
+    SupplierRequest,
+    "status" | "negotiation" | "decidedAt" | "updatedAt" | "sampling"
+  > &
+    SamplingFlag,
+): { party: "supplier" | "wellmix"; step: SupplierRequestStep } | null {
+  const negotiation = negotiationTurn(request);
+  if (negotiation)
+    return {
+      party: negotiation,
+      step: negotiation === "supplier" ? "supplier_answer" : "supplier_decide",
+    };
+  const sampling = samplingTurn(samplingOf(request));
+  if (!sampling) return null;
+  return {
+    party: sampling,
+    step: sampling === "supplier" ? "sampling_send" : "sampling_validate",
+  };
+}
+
+/**
+ * Amostra aprovada: libera criar/associar o produto e o pedido de compra.
+ * Sem "Necessita amostragem" (dono, 27/11/2026), nada espera a amostra.
+ */
 export const samplingApproved = (
   request: Pick<
     SupplierRequest,
     "status" | "decidedAt" | "updatedAt" | "sampling"
-  >,
-) => samplingOf(request)?.status === "approved";
+  > &
+    SamplingFlag,
+) => !samplingRequired(request) || samplingOf(request)?.status === "approved";
 
 /** Padrão do SLA da amostragem (dias corridos), decisão do dono (12/11/2026). */
 export const SAMPLING_SLA_DAYS = 1;

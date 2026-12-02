@@ -1,3 +1,4 @@
+import { orderTermsCells } from "@/lib/order-table";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 import { ServerPager, SortTh } from "@/components/server-table";
 import {
@@ -17,14 +18,17 @@ import {
   canOpen,
   type Screen,
 } from "@/lib/auth/screens";
-import { canViewRequest, isWellmix } from "@/lib/auth/permissions";
+import { canViewRequest, isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { canSeeMoney } from "@/lib/auth/function-access";
 import { REQUEST_SCREEN } from "@/lib/request-screens";
+import { requestStepHref, type StepAccess } from "@/lib/request-step-href";
+import { StatusLink } from "@/components/status-link";
 import { canDeleteRequest } from "@/lib/services/requests";
 import {
-  activeRequests,
   closedRequestCount,
   closedRequests,
   groupRequests,
+  listedRequests as listedActiveRequests,
 } from "@/lib/services/request-list-data";
 import {
   cancelledOrderIds,
@@ -37,7 +41,6 @@ import {
   BulkSelectAll,
 } from "@/components/bulk-delete";
 import {
-  earliestDeadline,
   groupRequestRows,
   type RequestListEntry,
 } from "@/lib/services/request-groups";
@@ -49,7 +52,7 @@ import {
   inStrategyQueue,
 } from "@/lib/services/purchase-strategy";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { getStore, type Role } from "@/lib/db";
+import { getStore, type Request, type Role } from "@/lib/db";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
 import {
@@ -80,23 +83,39 @@ import { customerOrdersInProgress } from "@/lib/services/customer-home";
 import { milestoneTitle, orderMilestoneText } from "@/lib/milestones";
 import {
   LISTED_SITUATIONS,
-  inSituation,
-  matchesRequest,
   nextStepText,
-  nextStepWho,
   requestNextStep,
   todayBrazil,
   type NextStep,
   type RequestSituation,
 } from "@/lib/services/request-list";
 import { getSettings } from "@/lib/settings";
-import { containersText, requestRounds } from "@/lib/request-rounds";
-import { DemandTags } from "@/components/demand-tags";
-import { listDraftsForList } from "@/lib/services/request-drafts";
+import {
+  loadRequestPacking,
+  packingRounds,
+  packingTotalsLine,
+  type RequestPacking,
+} from "@/lib/services/request-packing";
+import {
+  encomendaTotals,
+  totalSortText,
+  type EncomendaTotals,
+  type TotalKey,
+  type TotalsLine,
+} from "@/lib/request-totals";
+import {
+  SaleTotalValue,
+  TotalValue,
+  unitLabel,
+} from "@/components/request-total-cells";
+import {
+  listDraftsForList,
+  type ListedDraft,
+} from "@/lib/services/request-drafts";
 import { demandKind, type DemandKind } from "@/lib/purchase-demand";
+import { isStockCustomer } from "@/lib/services/stock-party";
 import { requestTurnContext } from "@/lib/services/request-turns";
 import {
-  turnCounts,
   turnFilterOf,
   turnNameKey,
   turnTone,
@@ -108,8 +127,41 @@ import {
   type Composition,
   type CompositionItem,
 } from "@/lib/request-composition";
+import {
+  entryDue,
+  listCards,
+  type CardEntry,
+} from "@/lib/services/request-list-cards";
+import {
+  isOverdue,
+  responsibleKey,
+  responsibleOf,
+  stepDue,
+  stepOwner,
+  stepPartners,
+  withFix,
+  type Responsible,
+  type StepDue,
+} from "@/lib/request-responsible";
+import { peopleDirectory } from "@/lib/services/request-responsible";
+import { fixDirectory } from "@/lib/services/request-fix";
+import { InfoTip } from "@/components/info-tip";
+import { ListReturnMemory } from "@/components/list-return";
+import {
+  ResponsibleTip,
+  draftResponsible,
+  dueDayText,
+  dueHourText,
+  dueText,
+} from "@/components/request-responsible-tip";
+import { ClampText } from "@/components/clamp-text";
+import { SituationQuickSend } from "@/components/request-quick-action";
 
 const BULK_FORM = "requests-bulk-delete";
+/** Colunas de total (dono, 18/11/2026): ordenar por elas lê os totais de todas as linhas. */
+const TOTAL_SORT_KEYS = new Set(["price", "pieces", "boxes", "inner", "cbm"]);
+/** Fuso dos prazos (o dia de hoje e as horas dos SLA). */
+const TIME_ZONE = "America/Sao_Paulo";
 
 export default async function RequestsPage({
   searchParams,
@@ -136,7 +188,8 @@ export default async function RequestsPage({
   // Tudo numa rodada só: lista, parceiros, pendências e pedidos em andamento.
   const wellmix = isWellmix(user);
   // Só o que ainda é encomenda (dono, 16/11/2026): o banco devolve as da
-  // etapa, não o histórico inteiro (src/lib/services/request-list-data.ts).
+  // etapa, não o histórico inteiro (src/lib/services/request-list-data.ts),
+  // e as do Estoque Wellmix ficam só na Reposição (dono, 26/11/2026).
   // As encerradas, só em "Ver canceladas e excluídas"; o lote (?group=), o
   // lote todo, menos as encerradas.
   const scope = { customerId: customer ? user.partyId! : null };
@@ -148,7 +201,7 @@ export default async function RequestsPage({
             rows,
             cancelled: await cancelledOrderIds(rows.map((r) => r.orderId)),
           }))
-        : activeRequests(scope).then((rows) => ({
+        : listedActiveRequests(scope).then((rows) => ({
             rows,
             cancelled: new Set<string>(),
           })),
@@ -161,6 +214,8 @@ export default async function RequestsPage({
     customer && canOpen(user, "orders")
       ? customerOrdersInProgress(user)
       : Promise.resolve([]),
+    // Todos os logins: o Analista e quem age na próxima ação (a equipe pela
+    // função, os logins do cliente e os dos parceiros).
     wellmix ? store.list("users") : Promise.resolve([]),
   ]);
   const { cancelled } = loaded;
@@ -194,25 +249,18 @@ export default async function RequestsPage({
   const kindFilter: DemandKind | null =
     sp.kind === "order" || sp.kind === "replenishment" ? sp.kind : null;
   const today = todayBrazil();
+  const now = new Date();
   // Mapas no lugar de buscas na lista inteira a cada linha (auditoria de
   // performance, 14/11/2026: 16 mil solicitações × milhares de parceiros).
   const partyById = indexBy(parties, "id");
   const customerName = (id: string) => partyById.get(id)?.name ?? "";
-  const situationCounts = Object.fromEntries(
-    LISTED_SITUATIONS.map((k) => [
-      k,
-      byStatus.filter((r) =>
-        inSituation(r, requestDisplayStatus(r, cancelled), k, today),
-      ).length,
-    ]),
-  ) as Record<RequestSituation, number>;
   const filtering = wellmix && !showDeleted && !groupId;
   // De quem é a vez (dono, 18/11/2026; docs/TURNS.md): a compra de cada
   // encomenda (estratégia, cotação, solicitação ao fornecedor) e, na venda
   // aguardando o cliente, se há login que possa confirmar. O cliente vê só
   // se é a vez dele ou da Wellmix (a compra é interna).
   const turnCtx = wellmix ? await requestTurnContext(byStatus) : null;
-  const strategyOf = (r: (typeof byStatus)[number]) =>
+  const strategyOf = (r: Request) =>
     wellmix
       ? awaitingStrategySend(r)
         ? ("send" as const)
@@ -220,35 +268,11 @@ export default async function RequestsPage({
           ? ("queue" as const)
           : null
       : null;
-  /** Quem está com a vez na encomenda (sem o pedido: a lista não tem pedidos). */
-  const turnOf = (r: (typeof byStatus)[number]): TurnParty | null =>
-    requestNextStep({
-      status: r.status,
-      display: requestDisplayStatus(r, cancelled),
-      strategy: strategyOf(r),
-      purchase: turnCtx?.purchaseOf(r) ?? null,
-      customerLogin: turnCtx?.customerLoginOf(r) ?? null,
-      order: null,
-      today,
-    }).who;
   const turnFilter = filtering ? turnFilterOf(sp.vez) : null;
-  const matchesOthers = (r: (typeof byStatus)[number]) =>
-    inSituation(r, requestDisplayStatus(r, cancelled), situation, today) &&
-    (!kindFilter || demandKind(r) === kindFilter) &&
-    matchesRequest(r, customerName(r.customerId), q);
-  // Contagem por quem está com a vez, com os outros filtros aplicados.
-  const turnChips = filtering
-    ? turnCounts(byStatus.filter(matchesOthers).map(turnOf))
-    : [];
-  const requests = byStatus
-    .filter((r) => !groupId || r.groupId === groupId)
-    .filter(
-      (r) =>
-        !filtering ||
-        (matchesOthers(r) && (!turnFilter || turnOf(r) === turnFilter)),
-    );
+  // As solicitações da lista (no filtro de um lote, só as dele).
+  const pool = byStatus.filter((r) => !groupId || r.groupId === groupId);
   const orderIds = [
-    ...new Set(requests.map((r) => r.orderId).filter(Boolean)),
+    ...new Set(pool.map((r) => r.orderId).filter(Boolean)),
   ] as string[];
   const orders =
     wellmix && orderIds.length
@@ -256,19 +280,24 @@ export default async function RequestsPage({
       : [];
   const orderById = indexBy(orders, "id");
   // Fornecedor do pedido do tipo Trading: a vez aparece como Trading.
-  const tradingIds = new Set(
-    (
-      await listByIds(
-        store,
-        "parties",
-        orders.map((o) => o.supplierId),
-      )
-    )
-      .filter((p) => p.type === "trading")
-      .map((p) => p.id),
+  const orderSuppliers = await listByIds(
+    store,
+    "parties",
+    orders.map((o) => o.supplierId),
   );
-  const orderNumber = (id: string | null) =>
-    id ? (orderById.get(id)?.number ?? null) : null;
+  const tradingIds = new Set(
+    orderSuppliers.filter((p) => p.type === "trading").map((p) => p.id),
+  );
+  /** Fornecedor do pedido (coluna interna), quando já está definido. */
+  const supplierNameById = new Map(orderSuppliers.map((p) => [p.id, p.name]));
+  const trackOf = (r: Request) =>
+    (r.orderId ? orderById.get(r.orderId)?.sankhyaTrackId : null) ?? null;
+  const supplierOf = (r: Request) => {
+    const order = r.orderId ? orderById.get(r.orderId) : null;
+    return order?.supplierId
+      ? (supplierNameById.get(order.supplierId) ?? null)
+      : null;
+  };
   /* Wellmix: quem age e o prazo de cada pedido pelos marcos (fase 5g). As
      fotos e os itens dos pedidos são lidos depois, só para as linhas da
      página (composição do pedido, mais abaixo). */
@@ -278,10 +307,14 @@ export default async function RequestsPage({
       )
     : new Map<string, { responsibleRole: Role | null; dueAt: string | null }>();
   const teamById = indexBy(team, "id");
-  const nextOf = (r: (typeof requests)[number]): NextStep => {
+  /** O próximo passo de cada produto (a mesma regra das Pendências). */
+  const stepCache = new Map<string, NextStep>();
+  const nextOf = (r: Request): NextStep => {
+    const cached = stepCache.get(r.id);
+    if (cached) return cached;
     const order = r.orderId ? orderById.get(r.orderId) : null;
     const info = order ? nextInfo.get(order.id) : undefined;
-    return requestNextStep({
+    const step = requestNextStep({
       status: r.status,
       display: requestDisplayStatus(r, cancelled),
       // Encomenda a enviar para cotação, ou já na Estratégia de Compra.
@@ -298,48 +331,35 @@ export default async function RequestsPage({
         : null,
       today,
     });
+    stepCache.set(r.id, step);
+    return step;
   };
+  /** Prazo da pendência do passo (dono, 19/11/2026, decisão 4). */
+  const dueOf = (r: Request) =>
+    stepDue(nextOf(r), r, turnCtx?.purchaseOf(r) ?? null);
   const nextText = (n: NextStep) => nextStepText(t, n);
-  const whoText = (n: NextStep) => nextStepWho(t, n);
-  /** Próximo passo e com quem está (a vez da Wellmix em destaque). */
-  const nextCell = (n: NextStep) =>
-    n.key === "none" ? (
-      "—"
-    ) : (
-      <span data-request-next={n.key}>
-        <span className="font-medium text-zinc-900">{nextText(n)}</span>
-        {n.who ? (
-          <span
-            className={cx(
-              "block text-xs",
-              n.who === "wellmix"
-                ? "font-medium text-amber-700"
-                : "text-zinc-500",
-            )}
-          >
-            {whoText(n)}
-          </span>
-        ) : null}
-        {n.late ? (
-          <span className="mt-0.5 block">
-            <Badge tone="danger">{t("reqList.late")}</Badge>
-          </span>
-        ) : null}
-      </span>
-    );
+  /** As telas de cada lugar de agir (o status e a ação levam lá). */
+  const stepAccess: StepAccess = {
+    requests: canOpen(user, "requests"),
+    strategy: canOpen(user, "purchaseStrategy"),
+    quotes: canOpen(user, "quotes"),
+    orders: canOpen(user, "orders"),
+  };
   /**
    * Situação (dono, 18/11/2026; docs/TURNS.md): quem está com a vez
    * ("Aguardando cliente"; para o próprio cliente, "Aguardando você"), com a
    * situação gravada na dica. Sem vez (excluída, pedido cancelado ou
    * encerrado), a situação gravada.
    */
-  const situationCell = (list: (typeof requests)[number][]) => {
+  const situationCell = (list: Request[]) => {
     const parts = new Map<
       string,
       {
         party: TurnParty | null;
         status: ReturnType<typeof requestDisplayStatus>;
         count: number;
+        /** A primeira encomenda dessa parte: o lugar de agir do status. */
+        first: Request;
       }
     >();
     for (const r of list) {
@@ -351,21 +371,40 @@ export default async function RequestsPage({
         party,
         status: cur?.status ?? status,
         count: (cur?.count ?? 0) + 1,
+        first: cur?.first ?? r,
       });
     }
-    return [...parts.values()].map(({ party, status, count: n }) =>
+    // Ação rápida (dono, 20/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 11):
+    // "Aguardando Wellmix" com a encomenda esperando o "Enviar para cotação",
+    // para quem pode enviar, abre o envio ali mesmo.
+    const toSend = list.filter((r) => canSend(r)).map((r) => r.id);
+    return [...parts.values()].map(({ party, status, count: n, first }) =>
       party ? (
         <span
           key={party}
-          title={t(`reqStatusLabel.${status}`)}
+          title={
+            party === "wellmix" && toSend.length
+              ? undefined
+              : t(`reqStatusLabel.${status}`)
+          }
           data-request-turn={party}
         >
-          <Badge tone={turnTone(party)}>
-            {customer && party === "customer"
-              ? t("turn.waiting.you")
-              : t(turnWaitingKey(party))}
-            {n > 1 ? ` ×${n}` : ""}
-          </Badge>
+          <SituationQuickSend ids={party === "wellmix" ? toSend : []} t={t}>
+            {/* O status leva ao lugar de agir (dono, 24/11/2026). */}
+            <StatusLink
+              tone={turnTone(party)}
+              href={
+                party === "wellmix" && toSend.length
+                  ? null
+                  : requestStepHref(nextOf(first), first, stepAccess)
+              }
+            >
+              {customer && party === "customer"
+                ? t("turn.waiting.you")
+                : t(turnWaitingKey(party))}
+              {n > 1 ? ` ×${n}` : ""}
+            </StatusLink>
+          </SituationQuickSend>
         </span>
       ) : (
         <Badge key={status} tone={requestStatusTone(status)}>
@@ -392,9 +431,10 @@ export default async function RequestsPage({
   };
   // Produtos pedidos juntos viram uma linha só (abre a página do lote). No
   // filtro de um lote (?group=, links antigos) cada produto segue numa linha.
-  const entries: RequestListEntry<(typeof requests)[number]>[] = groupId
-    ? requests.map((row) => ({ kind: "single", row }))
-    : groupRequestRows(requests);
+  type Entry = RequestListEntry<Request>;
+  const entries: Entry[] = groupId
+    ? pool.map((row) => ({ kind: "single", row }))
+    : groupRequestRows(pool);
   const batchHref = (id: string) =>
     `/app/requests/batch/${encodeURIComponent(id)}`;
   /* Abrir é sempre no nível do pedido (dono, 18/11/2026), mesmo com um
@@ -402,54 +442,193 @@ export default async function RequestsPage({
      sozinha, pelo id dela. */
   const solicitationHref = (r: { id: string; groupId?: string | null }) =>
     batchHref(r.groupId ?? r.id);
-  // Lista longa: ordem e página no servidor (auditoria de performance,
-  // 14/11/2026: 134 MB de HTML com as 16 mil solicitações do histórico).
-  // Curta: inteira, como antes. Busca e situação continuam as do servidor.
-  type Entry = (typeof entries)[number];
+  // Na ordem em que foram pedidos (igual à página do pedido).
   const rowsOf = (e: Entry) =>
     e.kind === "batch"
       ? [...e.rows].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       : [e.row];
-  const entryColumns: ServerColumn<Entry>[] = [
+  /* Cards por solicitação (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md,
+     seção 6): cada solicitação conta uma vez, os rascunhos de quem vê entram
+     no Total e em Rascunhos, e os cards contam sobre tudo o que a busca, o
+     tipo e o "Com quem está" deixam, antes da paginação. O card escolhido
+     filtra a lista sem mudar a contagem dos outros. */
+  type CardItem = CardEntry & { entry: Entry };
+  const cardEntries: CardItem[] = entries.map((entry) => {
+    const rows = rowsOf(entry);
+    return {
+      entry,
+      customerName: customerName(rows[0].customerId),
+      rows: rows.map((r) => ({
+        number: r.number ?? null,
+        productName: r.productName,
+        description: r.description,
+        kind: demandKind(r),
+        step: nextOf(r),
+        due: dueOf(r),
+      })),
+    };
+  });
+  // Rascunhos de quem está vendo, todos, na lista; o administrador vê os de
+  // todos os logins (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 9).
+  const drafts = filtering
+    ? (await listDraftsForList(user, "requests", 500)).map((d) => ({
+        ...d,
+        number: d.draft.number ?? null,
+        title: d.draft.title,
+        customerName: d.draft.customerName,
+      }))
+    : [];
+  const cards = filtering
+    ? listCards(cardEntries, drafts, {
+        situation,
+        q,
+        kind: kindFilter,
+        turn: turnFilter,
+        now,
+        today,
+      })
+    : null;
+  type ListRow =
+    | { kind: "draft"; draft: ListedDraft }
+    | { kind: "entry"; entry: Entry; card: CardItem };
+  // Rascunhos primeiro (dono, 17/11/2026), depois as solicitações.
+  const listed: ListRow[] = cards
+    ? [
+        ...cards.drafts.map((d) => ({ kind: "draft" as const, draft: d })),
+        ...cards.entries.map((c) => ({
+          kind: "entry" as const,
+          entry: c.entry,
+          card: c,
+        })),
+      ]
+    : cardEntries.map((c) => ({
+        kind: "entry" as const,
+        entry: c.entry,
+        card: c,
+      }));
+  /* Totais de cada encomenda (dono, 18/11/2026; docs/ORDER_LEVEL_LISTS.md,
+     seção 5): preço (venda prevista, só com "Ver valores e margem"), peças,
+     caixas master, caixas inner e CBM, pela embalagem de cada produto: a
+     mesma regra da ficha completa e da página da encomenda
+     (src/lib/services/request-packing.ts). Lidos para as linhas da página;
+     para ordenar a lista longa por um total, para todas. */
+  const seeSale = wellmix && canSeeMoney(user);
+  const packingById = new Map<string, RequestPacking>();
+  const linesOf = new Map<Entry, TotalsLine[]>();
+  const totalsOf = new Map<Entry, EncomendaTotals>();
+  const fillTotals = async (list: readonly Entry[]) => {
+    const todo = list.filter((e) => !totalsOf.has(e));
+    if (!todo.length) return;
+    const loaded = await loadRequestPacking(
+      todo.flatMap(rowsOf).filter((r) => !packingById.has(r.id)),
+    );
+    for (const [id, packing] of loaded) packingById.set(id, packing);
+    for (const e of todo) {
+      const lines = rowsOf(e).map((r) =>
+        packingTotalsLine(
+          r,
+          packingById.get(r.id),
+          productNameText(t, r.productName),
+        ),
+      );
+      linesOf.set(e, lines);
+      totalsOf.set(e, encomendaTotals(lines));
+    }
+  };
+  const entryOf = (row: ListRow) => (row.kind === "entry" ? row.entry : null);
+  const totalSort = (key: TotalKey) => (row: ListRow) => {
+    const e = entryOf(row);
+    return e ? totalSortText(totalsOf.get(e)?.[key].value ?? null) : "";
+  };
+  /** Instante em Brasília no formato que a ordem entende (AAAA-MM-DD HH:MM). */
+  const brazilStamp = (at: string) =>
+    new Intl.DateTimeFormat("sv-SE", {
+      timeZone: TIME_ZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(at));
+  /** Texto de ordem do prazo: o dia vale até o fim dele. */
+  const dueSortText = (due: StepDue | null) =>
+    !due ? "" : due.day ? `${due.at} 23:59` : brazilStamp(due.at);
+  const columns: ServerColumn<ListRow>[] = [
     {
       key: "number",
-      text: (e) => String(rowsOf(e).find((r) => r.number)?.number ?? "—"),
-    },
-    {
-      // Programações: a maior entre os produtos (a programação gravada em
-      // cada um; sem ela, uma entrega só).
-      key: "rounds",
-      text: (e) =>
+      text: (row) =>
         String(
-          Math.max(1, ...rowsOf(e).map((r) => r.schedule?.items?.length ?? 0)),
+          row.kind === "draft"
+            ? (row.draft.draft.number ?? "—")
+            : (rowsOf(row.entry).find((r) => r.number)?.number ?? "—"),
         ),
     },
-    ...(isWellmix(user)
+    // Totais (números com ponto: a ordem é numérica; sem dado, no fim).
+    ...(seeSale
+      ? [
+          {
+            key: "price",
+            text: (row: ListRow) => {
+              const e = entryOf(row);
+              return e
+                ? totalSortText(
+                    totalsOf.get(e)?.sale.amounts[0]?.amount ?? null,
+                  )
+                : "";
+            },
+          },
+        ]
+      : []),
+    { key: "pieces", text: totalSort("pieces") },
+    { key: "boxes", text: totalSort("boxes") },
+    { key: "inner", text: totalSort("inner") },
+    { key: "cbm", text: totalSort("cbm") },
+    {
+      // Entregas: a maior programação entre os produtos (a programação
+      // gravada em cada um; sem ela, uma entrega só).
+      key: "rounds",
+      text: (row) =>
+        row.kind === "draft"
+          ? ""
+          : String(
+              Math.max(
+                1,
+                ...rowsOf(row.entry).map((r) => r.schedule?.items?.length ?? 0),
+              ),
+            ),
+    },
+    ...(wellmix
       ? [
           {
             key: "customer",
-            text: (e: Entry) => customerName(rowsOf(e)[0].customerId) || "—",
+            text: (row: ListRow) =>
+              row.kind === "draft"
+                ? (row.draft.draft.customerName ?? "—")
+                : customerName(rowsOf(row.entry)[0].customerId) || "—",
           },
         ]
       : []),
     {
       key: "status",
-      text: (e) =>
-        rowsOf(e)
-          .map((r) => {
-            const party = nextOf(r).who;
-            return party
-              ? t(turnWaitingKey(party))
-              : t(`reqStatusLabel.${requestDisplayStatus(r, cancelled)}`);
-          })
-          .join(" "),
+      text: (row) =>
+        row.kind === "draft"
+          ? t("requestDraft.status")
+          : rowsOf(row.entry)
+              .map((r) => {
+                const party = nextOf(r).who;
+                return party
+                  ? t(turnWaitingKey(party))
+                  : t(`reqStatusLabel.${requestDisplayStatus(r, cancelled)}`);
+              })
+              .join(" "),
     },
     ...(wellmix
       ? [
           {
             key: "next",
-            text: (e: Entry) => {
-              const n = nextOf(rowsOf(e)[0]);
+            text: (row: ListRow) => {
+              if (row.kind === "draft") return t("reqList.draft.next");
+              const n = nextOf(rowsOf(row.entry)[0]);
               return n.key === "none" ? "—" : nextText(n);
             },
           },
@@ -457,62 +636,53 @@ export default async function RequestsPage({
       : []),
     {
       key: "deadline",
-      text: (e) =>
-        formatDate(
-          e.kind === "batch" ? earliestDeadline(rowsOf(e)) : e.row.deadline,
-          t,
-        ),
+      text: (row) =>
+        row.kind === "draft" ? "" : dueSortText(entryDue(row.card)),
     },
     ...(wellmix
       ? [
           {
-            key: "order",
-            text: (e: Entry) => {
-              const r = rowsOf(e)[0];
-              return r.orderId ? `#${orderNumber(r.orderId) ?? "?"}` : "—";
-            },
-          },
-          {
             key: "owner",
-            text: (e: Entry) => ownerName(rowsOf(e)[0].ownerUserId),
+            text: (row: ListRow) =>
+              row.kind === "draft"
+                ? ""
+                : ownerName(rowsOf(row.entry)[0].ownerUserId),
           },
           {
             key: "date",
-            text: (e: Entry) => formatDate(rowsOf(e)[0].createdAt, t),
+            text: (row: ListRow) =>
+              (row.kind === "draft"
+                ? row.draft.draft.createdAt
+                : rowsOf(row.entry)[0].createdAt
+              ).slice(0, 10),
           },
         ]
       : []),
   ];
-  const serverMode = entries.length > SERVER_TABLE_FROM;
+  const serverMode = listed.length > SERVER_TABLE_FROM;
   const one = (v: string | string[] | undefined) =>
     typeof v === "string" ? v : undefined;
-  const sort = serverMode ? parseServerSort(one(sp.sort), entryColumns) : null;
-  const paged = serverTable(entries, entryColumns, {
+  const sort = serverMode ? parseServerSort(one(sp.sort), columns) : null;
+  if (sort && TOTAL_SORT_KEYS.has(sort.key))
+    await fillTotals(
+      listed.flatMap((r) => (r.kind === "entry" ? [r.entry] : [])),
+    );
+  const paged = serverTable(listed, columns, {
     sort,
     page: parseServerPage(one(sp.page)),
-    size: serverMode ? undefined : Math.max(entries.length, 1),
+    size: serverMode ? undefined : Math.max(listed.length, 1),
     decimalComma: t.locale === "pt",
   });
+  const pagedEntries = paged.rows.flatMap((r) =>
+    r.kind === "entry" ? [r.entry] : [],
+  );
+  await fillTotals(pagedEntries);
   const sortValue = sort ? `${sort.desc ? "-" : ""}${sort.key}` : null;
-  /* Rascunhos de quem está vendo (dono, 17/11/2026): no alto da lista, com a
-     situação "Rascunho", na primeira página, com qualquer filtro de situação
-     (a busca vale pelo título e pelo cliente). Os da Reposição ficam na fila
-     de Reposição. */
-  const draftRows =
-    filtering && (!kindFilter || kindFilter === "order") && paged.page === 0
-      ? (await listDraftsForList(user, "requests")).filter(
-          ({ draft }) =>
-            !q ||
-            `${draft.title} ${draft.customerName ?? ""}`
-              .toLocaleLowerCase()
-              .includes(q.toLocaleLowerCase()),
-        )
-      : [];
   /* Encomendas, composição do pedido de cada linha (dono, 16/11/2026): os
      produtos, as fotos e a soma das peças pelos itens do pedido, não pelo
      produto da solicitação. Lidos só para as linhas da página: a lista
      inteira tem ~16 mil pedidos e ~185 mil itens (src/lib/request-composition.ts). */
-  const shownRows = paged.rows.flatMap(rowsOf);
+  const shownRows = pagedEntries.flatMap(rowsOf);
   const shownOrderIds = [
     ...new Set(
       shownRows.map((r) => r.orderId).filter((id): id is string => !!id),
@@ -536,43 +706,242 @@ export default async function RequestsPage({
     else itemsByOrder.set(i.orderId, [i]);
   }
   const compositionOf = new Map<Entry, Composition>(
-    paged.rows.map((e) => [e, requestComposition(rowsOf(e), itemsByOrder)]),
+    pagedEntries.map((e) => [e, requestComposition(rowsOf(e), itemsByOrder)]),
   );
   /* Lista no nível do pedido (dono, 18/11/2026): sem foto nem nome de
-     produto (um pedido pode ter milhares). Programações e containers de
-     cada programação pela caixa master dos produtos das linhas da página
-     (src/lib/request-rounds.ts), no maior container das Configurações. */
-  const roundProductIds = [
-    ...new Set(
-      shownRows.map((r) => r.productId).filter((id): id is string => !!id),
-    ),
-  ];
-  const [roundProducts, { containerTypes }] = await Promise.all([
-    roundProductIds.length
-      ? listColumns(store, "products", ["masterBoxQty", "cbm"], {
-          filter: { id: roundProductIds },
-        })
-      : Promise.resolve([]),
-    getSettings(),
-  ]);
-  const roundProductById = indexBy(roundProducts, "id");
+     produto (um pedido pode ter milhares). Entregas (programações) e
+     containers de cada uma pela embalagem dos produtos (a mesma caixa master
+     e o mesmo m³ dos totais; decisão 3 de 18/11/2026), no maior container
+     das Configurações. */
+  const { containerTypes } = await getSettings();
   const referenceContainer =
     [...containerTypes].sort((a, b) => b.capacityCbm - a.capacityCbm)[0] ??
     null;
   const roundsOf = new Map(
-    paged.rows.map((e) => [
+    pagedEntries.map((e) => [
       e,
-      requestRounds(
+      packingRounds(
         rowsOf(e),
-        (r) => {
-          const id = (r as (typeof shownRows)[number]).productId;
-          return id ? (roundProductById.get(id) ?? null) : null;
-        },
+        packingById,
         referenceContainer?.capacityCbm ?? null,
       ),
     ]),
   );
-  /** Produtos: quantos SKUs diferentes o pedido tem (itens do pedido ou as solicitações). */
+  /* Itens do pedido (histórico do Sankhya) que não estão nas linhas da
+     encomenda: os totais dizem que ficaram de fora ("Total parcial"). */
+  const fold = (v: string | null | undefined) =>
+    (v ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+  const shownTotals = (e: Entry): EncomendaTotals => {
+    const lines = linesOf.get(e) ?? [];
+    const rows = rowsOf(e);
+    const ids = new Set(rows.map((r) => r.productId).filter(Boolean));
+    const names = new Set(rows.map((r) => fold(r.productName)));
+    const uncovered = (compositionOf.get(e)?.products ?? [])
+      .filter((p) =>
+        p.productId ? !ids.has(p.productId) : !names.has(fold(p.name)),
+      )
+      .map((p) => p.name || "—");
+    return uncovered.length
+      ? encomendaTotals(lines, uncovered)
+      : (totalsOf.get(e) ?? encomendaTotals(lines));
+  };
+  /* Quem age na próxima ação (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md,
+     seção 6): a mesma regra das Pendências, lida só para as linhas da
+     página. O login (e-mail) só para o administrador. */
+  const partnerIds = shownRows.flatMap((r) => {
+    const step = nextOf(r);
+    return stepOwner(step.key)?.kind === "partners"
+      ? stepPartners(step.key, turnCtx?.purchaseOf(r)).map((p) => p.supplierId)
+      : [];
+  });
+  const directory = wellmix
+    ? await peopleDirectory(user, {
+        users: team,
+        requests: shownRows,
+        ctx: turnCtx,
+        partnerIds,
+        customerName: (id) => customerName(id) || null,
+        translate: (key) => t(key as DictionaryKey),
+      })
+    : null;
+  /* Resolver pelo balão (dono, 20/11/2026; seção 10): o botão que resolve
+     a falta, para quem pode resolver (o login do cliente, o administrador). */
+  const fixDir = directory
+    ? await fixDirectory(user, {
+        users: team,
+        customerIds: shownRows
+          .filter((r) => r.status === "AWAITING_CUSTOMER")
+          .map((r) => r.customerId),
+        people: directory,
+      })
+    : null;
+  const respCache = new Map<string, Responsible | null>();
+  const respOf = (r: Request): Responsible | null => {
+    if (!directory) return null;
+    if (!respCache.has(r.id)) {
+      const step = nextOf(r);
+      const purchase = turnCtx?.purchaseOf(r);
+      respCache.set(
+        r.id,
+        withFix(
+          responsibleOf(step, r, purchase, directory),
+          step,
+          r,
+          purchase,
+          fixDir,
+        ),
+      );
+    }
+    return respCache.get(r.id) ?? null;
+  };
+  /** Prazo para mostrar: o dia; no SLA, também a hora (Brasília). */
+  const dueDay = (due: StepDue) => dueDayText(t, due);
+  const dueHour = (at: string) => dueHourText(t, at);
+  const dueLabel = (due: StepDue) => dueText(t, due);
+  const dueCell = (due: StepDue | null) => {
+    if (!due) return <span className="text-zinc-400">—</span>;
+    const late = isOverdue(due, now, today);
+    return (
+      <span
+        className={cx(
+          "block whitespace-nowrap tabular-nums",
+          late && "font-semibold text-red-700",
+        )}
+        data-request-due={late ? "late" : "ok"}
+      >
+        {dueDay(due)}
+        {due.day ? null : (
+          <span className="block text-[11px] font-normal text-zinc-500">
+            {dueHour(due.at)}
+          </span>
+        )}
+        {late ? (
+          <span className="block text-[11px] font-medium">
+            {t("reqList.late")}
+          </span>
+        ) : null}
+      </span>
+    );
+  };
+  /** 2ª linha da Próxima ação: quem age, com a informação complementar. */
+  const respCell = (r: Responsible | null) => <ResponsibleTip r={r} t={t} />;
+  /**
+   * As ações pendentes da solicitação: os produtos no mesmo passo e com os
+   * mesmos responsáveis viram uma só; a que vence antes vem primeiro.
+   */
+  type ActionGroup = {
+    step: NextStep;
+    resp: Responsible | null;
+    due: StepDue | null;
+    count: number;
+    /** A primeira encomenda do grupo: o lugar de agir da ação. */
+    first: Request;
+  };
+  const dueTime = (d: StepDue | null) =>
+    !d
+      ? Number.POSITIVE_INFINITY
+      : d.day
+        ? Date.parse(`${d.at}T23:59:59-03:00`)
+        : Date.parse(d.at);
+  const actionsOf = (e: Entry): ActionGroup[] => {
+    const groups = new Map<string, ActionGroup>();
+    for (const r of rowsOf(e)) {
+      const step = nextOf(r);
+      if (step.key === "none") continue;
+      const resp = respOf(r);
+      const due = dueOf(r);
+      const key = `${step.key}|${step.stage ?? ""}|${responsibleKey(resp)}`;
+      const cur = groups.get(key);
+      if (cur) {
+        cur.count += 1;
+        if (dueTime(due) < dueTime(cur.due)) cur.due = due;
+      } else groups.set(key, { step, resp, due, count: 1, first: r });
+    }
+    return [...groups.values()].sort((a, b) => dueTime(a.due) - dueTime(b.due));
+  };
+  /*
+   * A ação leva ao lugar de agir (dono, 24/11/2026): o mesmo lugar da
+   * pendência de cada passo (`requestStepHref`), também no status. Antes,
+   * só os passos da solicitação ao fornecedor tinham o link.
+   */
+  const actionHref = (g: ActionGroup) =>
+    requestStepHref(g.step, g.first, stepAccess);
+  const actionLine = (g: ActionGroup, main: boolean) => {
+    const href = actionHref(g);
+    return (
+      <span
+        className="block"
+        data-request-next={main ? g.step.key : undefined}
+        data-request-action={main ? undefined : g.step.key}
+      >
+        {href ? (
+          <TextLink
+            href={href}
+            className="block leading-snug"
+            data-request-next-link=""
+          >
+            {nextText(g.step)}
+          </TextLink>
+        ) : (
+          <span className="block font-medium leading-snug text-zinc-900">
+            {nextText(g.step)}
+          </span>
+        )}
+        {respCell(g.resp)}
+      </span>
+    );
+  };
+  /** Próxima ação: a ação e quem age; ações paralelas, a lista aberta à parte. */
+  const nextCell = (e: Entry) => {
+    const groups = actionsOf(e);
+    if (!groups.length) {
+      // Sem ação pendente: o estado (excluída, pedido cancelado, encerrado).
+      const first = rowsOf(e)[0];
+      const n = nextOf(first);
+      return (
+        <span className="text-zinc-500" data-request-next="none">
+          {n.key === "order"
+            ? nextText(n)
+            : t(`reqStatusLabel.${requestDisplayStatus(first, cancelled)}`)}
+        </span>
+      );
+    }
+    return (
+      <>
+        {actionLine(groups[0], true)}
+        {groups.length > 1 ? (
+          <details
+            className="mt-1 text-xs"
+            data-request-actions={groups.length}
+          >
+            <summary className="cursor-pointer font-medium text-brand-700">
+              {t("reqList.actions.count", { n: groups.length })}
+            </summary>
+            <ul className="mt-1 space-y-1.5 border-l border-zinc-200 pl-2">
+              {groups.map((g, i) => (
+                <li key={i}>
+                  {actionLine(g, false)}
+                  <span className="block text-[11px] text-zinc-500">
+                    {t("reqList.actions.products", { n: g.count })}
+                    {g.due
+                      ? ` · ${t("reqList.resp.due", { date: dueLabel(g.due) })}`
+                      : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </>
+    );
+  };
+  /**
+   * Rascunho: a ação do fluxo de rascunho, com quem o salvou (o administrador
+   * vê também os dos outros). Login que não existe mais: "—".
+   */
+  const draftOwnerOf = ({ draft, owner }: ListedDraft) =>
+    draftResponsible(owner ?? { id: draft.userId, name: "—" }, isAdmin(user));
+  /** Itens: quantos SKUs diferentes o pedido tem (itens do pedido ou as solicitações). */
   const skusCell = (e: Entry) => {
     const n = compositionOf.get(e)?.products.length ?? rowsOf(e).length;
     return (
@@ -590,53 +959,12 @@ export default async function RequestsPage({
       {roundsOf.get(e)?.rounds ?? 1}
     </span>
   );
-  const containersCell = (e: Entry) => {
-    const info = roundsOf.get(e);
-    if (!info?.containers)
-      return (
-        <span
-          className="text-zinc-400"
-          title={t("reqList.containers.missing")}
-          data-request-containers=""
-        >
-          —
-        </span>
-      );
-    return (
-      <span
-        className="whitespace-nowrap tabular-nums"
-        title={t("reqList.containers.hint", {
-          code: referenceContainer?.code ?? "",
-        })}
-        data-request-containers=""
-      >
-        {containersText(info.containers, (n) =>
-          t("reqList.containers.each", { n }),
-        )}
-      </span>
-    );
-  };
-  /** Pedido da linha (lote: quantos pedidos; uma solicitação: o número com link). */
-  const orderCell = (e: Entry) => {
-    if (e.kind === "batch") {
-      const rows = rowsOf(e);
-      return rows.some((r) => r.orderId)
-        ? t("reqList.orders", { n: rows.filter((r) => r.orderId).length })
-        : "—";
-    }
-    return e.row.orderId ? (
-      <TextLink href={`/app/orders/${e.row.orderId}`}>
-        #{orderNumber(e.row.orderId) ?? "?"}
-      </TextLink>
-    ) : (
-      "—"
-    );
-  };
   const pageListHref = (patch: { sort?: string | null; page?: number }) => {
     const p = new URLSearchParams();
     if (situation !== "all") p.set("situ", situation);
     if (q) p.set("q", q);
     if (kindFilter) p.set("kind", kindFilter);
+    if (turnFilter) p.set("vez", turnFilter);
     if (showDeleted) p.set("view", "deleted");
     if (groupId) p.set("group", groupId);
     const value = patch.sort !== undefined ? patch.sort : sortValue;
@@ -645,33 +973,84 @@ export default async function RequestsPage({
     const str = p.toString();
     return str ? `/app/requests?${str}` : "/app/requests";
   };
-  const header = (label: string, column: string, className?: string) =>
-    serverMode ? (
+  /* Cabeçalhos curtos numa linha (dono, 19/11/2026), cada um com a
+     explicação acessível por mouse, toque e teclado (InfoTip). */
+  const headLabel = (key: string) =>
+    key === "cbm"
+      ? unitLabel(t("orderTable.head.cbm"))
+      : t(`orderTable.head.${key}` as DictionaryKey);
+  const headHint = (key: string) => (
+    <InfoTip
+      label={t("reqList.head.hintLabel", {
+        title: t(`reqList.head.${key}` as DictionaryKey),
+      })}
+      data-request-head-hint={key}
+    >
+      {t(`orderTable.head.${key}.hint` as DictionaryKey)}
+    </InfoTip>
+  );
+  const head = "whitespace-nowrap px-2 py-1.5";
+  const header = (
+    key: string,
+    column: string | null,
+    className?: string,
+    hint = true,
+  ) =>
+    serverMode && column ? (
       <SortTh
-        label={label}
+        key={key}
+        label={headLabel(key)}
         column={column}
         sort={sort}
         href={(value) => pageListHref({ sort: value })}
         t={t}
-        className={className}
+        className={cx(head, className)}
+        hint={hint ? headHint(key) : null}
       />
     ) : (
-      <Th className={className}>{label}</Th>
+      <Th key={key} className={cx(head, className)} data-request-head={key}>
+        {headLabel(key)}
+        {hint ? <> {headHint(key)}</> : null}
+      </Th>
     );
-  const anyDeletable = requests.some((r) => canDeleteRequest(user, r));
+  /**
+   * Tipo e porta de entrada da demanda (docs/PURCHASE_DEMAND.md): saíram da
+   * coluna Solicitação, que mostra só o número (dono, 19/11/2026), e ficam na
+   * dica do número ("Encomenda · Vendedor"). A Estratégia de compra segue
+   * com as etiquetas.
+   */
+  const demandOf = (r: Request) => {
+    const kind = demandKind(r);
+    if (!kind || (kind === "order" && isStockCustomer(r.customerId)))
+      return null;
+    return {
+      kind,
+      channel: r.channel ?? null,
+      text: [
+        t(`demand.kind.${kind}.one`),
+        ...(r.channel ? [t(`demand.channel.${r.channel}`)] : []),
+      ].join(" · "),
+    };
+  };
+  /** Célula compacta (menos espaço vertical). */
+  const cell = "px-2 py-1.5";
+  const listedRequests = listed.flatMap((r) =>
+    r.kind === "entry" ? rowsOf(r.entry) : [],
+  );
+  const anyDeletable = listedRequests.some((r) => canDeleteRequest(user, r));
   // Enviar para cotação (dono, 18/11/2026; docs/PURCHASE_DEMAND.md): a
   // encomenda Solicitado ainda não enviada entra na Estratégia de Compra. A
   // mesma seleção serve para enviar e para excluir.
-  const canSend = (r: (typeof requests)[number]) =>
+  const canSend = (r: Request) =>
     wellmix && !showDeleted && awaitingStrategySend(r);
-  const selectable = (r: (typeof requests)[number]) =>
-    canDeleteRequest(user, r) || canSend(r);
-  const anySendable = requests.some(canSend);
+  const selectable = (r: Request) => canDeleteRequest(user, r) || canSend(r);
+  const anySendable = listedRequests.some(canSend);
   const anySelectable = !showDeleted && (anyDeletable || anySendable);
   const count = (v: string | string[] | undefined) =>
     typeof v === "string" && /^\d+$/.test(v) ? Number(v) : 0;
   const errorKey = `reqDelete.error.${typeof error === "string" ? error : ""}`;
   const batchErrorKey = `reqBatch.error.${typeof error === "string" ? error : ""}`;
+  const counts = cards?.counts ?? null;
 
   return (
     <>
@@ -857,6 +1236,9 @@ export default async function RequestsPage({
           </h2>
         </div>
       ) : null}
+      {/* Volta dos detalhes: a lista abre como estava (busca, filtros,
+          página e rolagem; src/lib/list-return.ts). */}
+      <ListReturnMemory list="requests" />
       {deniedScreen ? (
         <div className="mb-3">
           <Alert tone="warning">
@@ -915,7 +1297,7 @@ export default async function RequestsPage({
         {groupId ? (
           <>
             <span className="text-zinc-600" data-batch-filter>
-              {t("reqBatch.filter", { n: requests.length })}
+              {t("reqBatch.filter", { n: pool.length })}
             </span>
             <TextLink href="/app/requests">{t("reqBatch.all")}</TextLink>
           </>
@@ -932,52 +1314,42 @@ export default async function RequestsPage({
           </TextLink>
         ) : null}
       </div>
-      {filtering ? (
+      {filtering && cards && counts ? (
         <div className="mb-3 space-y-2" data-request-filters>
-          {/* Situação como cartões-filtro (o escolhido fica marcado). */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {/* Total | Abertas | Rascunhos | Atrasadas (dono, 19/11/2026),
+              contados por solicitação; o escolhido fica marcado. */}
+          <div
+            className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            data-request-cards
+          >
             {LISTED_SITUATIONS.map((k) => (
-              <Stat
+              <div
                 key={k}
-                compact
-                label={t(`reqList.situ.${k}`)}
-                value={situationCounts[k]}
-                href={`/app/requests${listQuery({ situ: k === "all" ? null : k })}`}
-                tone={
-                  situation === k
-                    ? undefined
-                    : k === "late" && situationCounts.late > 0
-                      ? "danger"
-                      : "neutral"
-                }
-                active={situation === k}
-              />
+                title={t(`reqList.situ.${k}.hint`)}
+                data-request-card={k}
+                data-request-card-count={counts[k]}
+              >
+                <Stat
+                  compact
+                  label={t(`reqList.situ.${k}`)}
+                  value={counts[k]}
+                  href={`/app/requests${listQuery({ situ: k === "all" ? null : k })}`}
+                  tone={
+                    situation === k
+                      ? undefined
+                      : k === "late" && counts.late > 0
+                        ? "danger"
+                        : "neutral"
+                  }
+                  active={situation === k}
+                />
+              </div>
             ))}
           </div>
-          <nav
-            className="flex flex-wrap gap-2 text-sm"
-            aria-label={t("demand.filter.kind")}
-            data-demand-kind-filter
-          >
-            {([null, "order", "replenishment"] as const).map((k) => (
-              <a
-                key={k ?? "all"}
-                href={`/app/requests${listQuery({ kind: k })}`}
-                aria-current={kindFilter === k ? "page" : undefined}
-                data-demand-kind={k ?? "all"}
-                className={cx(
-                  "rounded-full border px-3 py-1",
-                  kindFilter === k
-                    ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
-                    : "border-zinc-200 text-zinc-700 hover:bg-zinc-50",
-                )}
-              >
-                {t(k ? `demand.kind.${k}` : "demand.kind.all")}
-              </a>
-            ))}
-          </nav>
+          {/* Os chips Todas / Encomendas / Reposições saíram (dono, 18/11/2026):
+              a Reposição tem tela própria. O ?kind= dos links antigos vale. */}
           {/* Com quem está a vez (dono, 18/11/2026; docs/TURNS.md). */}
-          {turnChips.length || turnFilter ? (
+          {cards.chips.length || turnFilter ? (
             <nav
               className="flex flex-wrap items-center gap-2 text-sm"
               aria-label={t("turn.filter.title")}
@@ -990,9 +1362,9 @@ export default async function RequestsPage({
               {(
                 [
                   { party: null, count: null },
-                  ...turnChips,
+                  ...cards.chips,
                   ...(turnFilter &&
-                  !turnChips.some((c) => c.party === turnFilter)
+                  !cards.chips.some((c) => c.party === turnFilter)
                     ? [{ party: turnFilter, count: 0 }]
                     : []),
                 ] as { party: TurnParty | null; count: number | null }[]
@@ -1076,95 +1448,181 @@ export default async function RequestsPage({
           }}
         />
       ) : null}
-      {requests.length === 0 && draftRows.length === 0 ? (
+      {listed.length === 0 ? (
         <Empty>
           {customer
             ? t("customerHome.requests.empty")
-            : filtering && (q || situation !== "all")
+            : filtering && (q || situation !== "all" || turnFilter)
               ? t("reqList.empty")
               : t("common.none")}
         </Empty>
       ) : (
-        <Table tools={!serverMode}>
+        <Table tools={!serverMode} returnKey="requests">
           <thead>
             <tr>
               {anySelectable ? (
-                <Th className="w-10">
+                <Th className="w-10 px-2 py-1.5">
                   <BulkSelectAll
                     formId={BULK_FORM}
                     label={t("reqDelete.selectAll")}
                   />
                 </Th>
               ) : null}
-              {/* No nível do pedido (dono, 18/11/2026): Nº → Cliente →
-                  Produtos (SKUs) → Situação → Containers por programação →
-                  Programações → Próximo passo → Prazo → o resto. Sem foto,
-                  nome ou quantidade de produto: ficam na página do pedido. */}
-              {header(t("requests.numberShort"), "number", "w-14")}
-              {wellmix ? header(t("common.customer"), "customer") : null}
-              <Th className="text-right">{t("reqList.col.skus")}</Th>
-              {header(t("common.status"), "status")}
-              <Th className="text-right">{t("reqList.col.containers")}</Th>
-              {header(t("reqList.col.rounds"), "rounds", "text-right")}
-              {wellmix ? header(t("reqList.col.next"), "next") : null}
-              {header(t("requests.deadline"), "deadline")}
-              {wellmix ? header(t("reqList.col.order"), "order") : null}
-              {wellmix ? header(t("reqList.col.owner"), "owner") : null}
-              {wellmix ? header(t("reqList.col.date"), "date") : null}
-              <Th />
+              {/* Tabela padrão no nível do pedido (dono, 22/11/2026;
+                  docs/ORDER_TABLES.md), na ordem de ORDER_COLUMNS: Nº do
+                  pedido | Data da negociação | Tipo de venda | Prazo de
+                  pagamento | Forma de pagamento | Tipo de faturamento | VIP |
+                  Grupo econômico | Cliente nº | Cliente | Status | Situação |
+                  Prazo de resposta | Itens | Entregas | Total CBM | Valor
+                  total | Fornecedor. Quem é de fora segue sem as colunas
+                  internas. As que saíram continuam na página do pedido e no
+                  CSV. */}
+              {header("number", "number", "w-px")}
+              {header("negotiationDate", "date")}
+              {header("saleType", null)}
+              {header("paymentTerm", null, "text-right")}
+              {header("paymentMethod", null)}
+              {header("billing", null)}
+              {wellmix ? header("vip", null) : null}
+              {wellmix ? header("group", null) : null}
+              {wellmix ? header("customerCode", null, "text-right") : null}
+              {wellmix
+                ? header("customer", "customer", "min-w-[11rem]", false)
+                : null}
+              {header("status", "status")}
+              {wellmix ? header("step", "next", "min-w-[13rem]") : null}
+              {header("deadline", "deadline")}
+              {header("items", null, "text-right")}
+              {header("deliveries", "rounds", "text-right")}
+              {header("cbm", "cbm", "text-right")}
+              {seeSale ? header("value", "price", "text-right") : null}
+              {wellmix ? header("supplier", null) : null}
+              <Th className="px-2 py-1.5" />
             </tr>
           </thead>
           <tbody>
-            {draftRows.map(({ draft, href }) => (
-              <tr
-                key={`draft-${draft.id}`}
-                className={cx(rowClass, "bg-amber-50/40")}
-                data-request-list-draft={draft.id}
-              >
-                {anySelectable ? <Td /> : null}
-                <Td className="min-w-40">
-                  <TextLink
-                    href={href}
-                    className="text-zinc-900 no-underline hover:underline"
+            {paged.rows.map((row) => {
+              if (row.kind === "draft") {
+                const { draft } = row.draft;
+                /* O número e o ícone abrem a mesma tela de detalhes das
+                   enviadas, pelo id do rascunho (dono, 19/11/2026;
+                   docs/ORDER_LEVEL_LISTS.md, seção 7), só para consulta;
+                   "Continuar edição" fica lá. */
+                const href = batchHref(draft.id);
+                return (
+                  <tr
+                    key={`draft-${draft.id}`}
+                    className={cx(rowClass, "bg-amber-50/40")}
+                    data-request-list-draft={draft.id}
                   >
-                    {draft.title}
-                  </TextLink>
-                  <span className="block text-xs text-zinc-500">
-                    {t("requestDraft.listHint")}
-                  </span>
-                </Td>
-                {wellmix ? (
-                  <Td className="min-w-32">
-                    {draft.customerName ?? t("requestDraft.noCustomer")}
-                  </Td>
-                ) : null}
-                <Td className="text-right tabular-nums">{draft.itemCount}</Td>
-                <Td className="whitespace-nowrap">
-                  <Badge tone="neutral">{t("requestDraft.status")}</Badge>
-                </Td>
-                <Td className="text-right text-zinc-400">—</Td>
-                <Td className="text-right text-zinc-400">—</Td>
-                {wellmix ? <Td className="text-zinc-400">—</Td> : null}
-                <Td className="text-zinc-400">—</Td>
-                {wellmix ? <Td className="text-zinc-400">—</Td> : null}
-                {wellmix ? (
-                  <Td className="whitespace-nowrap">{user.name}</Td>
-                ) : null}
-                {wellmix ? (
-                  <Td className="whitespace-nowrap tabular-nums">
-                    {formatDate(draft.updatedAt, t)}
-                  </Td>
-                ) : null}
-                <Td className="text-right">
-                  <OpenLink
-                    href={href}
-                    label={t("requestDraft.resume")}
-                    data-request-list-draft-open
-                  />
-                </Td>
-              </tr>
-            ))}
-            {paged.rows.map((entry) => {
+                    {anySelectable ? <Td className={cell} /> : null}
+                    <Td className={cx(cell, "whitespace-nowrap tabular-nums")}>
+                      {/* Só o número persistente (reservado no rascunho),
+                          como o das enviadas: abre os detalhes. */}
+                      <TextLink
+                        href={href}
+                        aria-label={t("reqList.draft.open", {
+                          n: draft.number ?? "",
+                        })}
+                        className="font-semibold text-zinc-900 no-underline hover:underline"
+                        data-request-draft-open=""
+                        data-list-return=""
+                      >
+                        <span data-request-number>{draft.number ?? "—"}</span>
+                      </TextLink>
+                    </Td>
+                    {/* As mesmas colunas das enviadas (tabela padrão); o
+                        rascunho ainda não tem condições nem totais. */}
+                    <Td className={cx(cell, "whitespace-nowrap tabular-nums")}>
+                      {formatDate(draft.createdAt, t)}
+                    </Td>
+                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    {wellmix ? (
+                      <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    ) : null}
+                    {wellmix ? (
+                      <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    ) : null}
+                    {wellmix ? (
+                      <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    ) : null}
+                    {wellmix ? (
+                      <Td className={cx(cell, "min-w-[11rem]")}>
+                        <ClampText
+                          text={
+                            draft.customerName ?? t("requestDraft.noCustomer")
+                          }
+                          more={t("reqList.more")}
+                          less={t("reqList.less")}
+                        />
+                      </Td>
+                    ) : null}
+                    <Td className={cx(cell, "whitespace-nowrap")}>
+                      <Badge tone="neutral">{t("requestDraft.status")}</Badge>
+                    </Td>
+                    {wellmix ? (
+                      <Td className={cell}>
+                        <span className="block" data-request-next="draft">
+                          {/* "Concluir e enviar" é o botão que abre o
+                              formulário de onde o rascunho veio, com tudo
+                              o que foi salvo, para completar e enviar (dono,
+                              21/11/2026): quem salvou e o administrador. */}
+                          {row.draft.canContinue ? (
+                            <LinkButton
+                              href={row.draft.href}
+                              variant="primary"
+                              className="px-2.5 py-1 text-xs"
+                              data-request-draft-resume=""
+                            >
+                              {t("reqList.draft.next")}
+                            </LinkButton>
+                          ) : (
+                            <span className="block font-medium leading-snug text-zinc-900">
+                              {t("reqList.draft.next")}
+                            </span>
+                          )}
+                          {respCell(draftOwnerOf(row.draft))}
+                        </span>
+                      </Td>
+                    ) : null}
+                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    <Td className={cx(cell, "text-right tabular-nums")}>
+                      {draft.itemCount}
+                    </Td>
+                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    {seeSale ? (
+                      <Td className={cx(cell, "text-right text-zinc-400")}>
+                        —
+                      </Td>
+                    ) : null}
+                    {wellmix ? (
+                      <Td className={cx(cell, "text-zinc-400")}>—</Td>
+                    ) : null}
+                    <Td className={cx(cell, "text-right")}>
+                      <div className="flex items-center justify-end gap-1">
+                        <OpenLink
+                          href={href}
+                          label={t("reqList.draft.view")}
+                          data-request-list-draft-open
+                          data-list-return=""
+                        />
+                        {/* A conversa do rascunho com o cliente dele, que
+                            passa para a solicitação no envio (dono,
+                            19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 8). */}
+                        <ChatOpenButton
+                          target={{ draftId: draft.id }}
+                          label={t("chat.openDraft")}
+                        />
+                      </div>
+                    </Td>
+                  </tr>
+                );
+              }
+              const entry = row.entry;
               // Na ordem em que foram pedidos (igual à página do pedido).
               const rows = rowsOf(entry);
               const first = rows[0];
@@ -1174,21 +1632,21 @@ export default async function RequestsPage({
               const statuses = rows.map((r) =>
                 requestDisplayStatus(r, cancelled),
               );
-              // Próximos passos diferentes do pedido (o primeiro e quantos mais).
-              const steps = [
-                ...new Map(
-                  rows
-                    .map((r) => nextOf(r))
-                    .filter((n) => n.key !== "none")
-                    .map((n) => [`${nextText(n)}|${whoText(n)}`, n]),
-                ).values(),
-              ];
               const number = rows.find((r) => r.number)?.number ?? null;
               // Pedido cancelado: a dica não diz mais que "o pedido continua".
               const lockedHint = statuses.includes("ORDER_CANCELLED")
                 ? t("reqStatusLabel.ORDER_CANCELLED")
                 : t("reqDelete.ordered");
               const names = rows.map((r) => productNameText(t, r.productName));
+              const tot = shownTotals(entry);
+              const sortOf = (key: TotalKey) => totalSortText(tot[key].value);
+              const due = entryDue(row.card);
+              const demand = demandOf(first);
+              const party = partyById.get(first.customerId) ?? null;
+              const terms = orderTermsCells(
+                first,
+                isStockCustomer(first.customerId),
+              );
               return (
                 <tr
                   key={entry.kind === "batch" ? entry.groupId : first.id}
@@ -1197,7 +1655,7 @@ export default async function RequestsPage({
                   data-request-row={first.id}
                 >
                   {anySelectable ? (
-                    <Td className="w-10">
+                    <Td className={cx(cell, "w-10")}>
                       {pickable.length > 0 ? (
                         entry.kind === "batch" ? (
                           <BatchSelect
@@ -1227,23 +1685,98 @@ export default async function RequestsPage({
                       )}
                     </Td>
                   ) : null}
-                  <Td className="whitespace-nowrap tabular-nums">
+                  {/* Só o número real e persistente, como link (dono,
+                      19/11/2026): sem "#", produto, subtítulo ou etiqueta. */}
+                  <Td className={cx(cell, "whitespace-nowrap tabular-nums")}>
                     <TextLink
                       href={href}
+                      aria-label={t("reqList.number.open", { n: number ?? "" })}
+                      title={demand?.text}
                       className="font-semibold text-zinc-900 no-underline hover:underline"
                       data-request-open
+                      data-demand-tags={demand?.kind}
+                      data-demand-channel={demand?.channel ?? undefined}
+                      data-list-return=""
                     >
                       <span data-request-number>{number ?? "—"}</span>
                     </TextLink>
-                    <DemandTags t={t} request={first} />
+                    {/* Virou pedido no Sankhya: o Track ID, que é o código
+                        do pedido de importação (dono, 22/11/2026). */}
+                    {trackOf(first) ? (
+                      <span
+                        className="block text-[11px] font-normal text-zinc-500"
+                        data-order-track
+                      >
+                        {t("orderTable.track", { id: trackOf(first)! })}
+                      </span>
+                    ) : null}
+                  </Td>
+                  <Td
+                    className={cx(cell, "whitespace-nowrap tabular-nums")}
+                    data-order-col="negotiationDate"
+                  >
+                    {formatDate(first.createdAt, t)}
+                  </Td>
+                  <Td
+                    className={cx(cell, "whitespace-nowrap")}
+                    data-order-col="saleType"
+                  >
+                    {terms.saleType
+                      ? t(`orderTable.saleType.${terms.saleType}`)
+                      : "—"}
+                  </Td>
+                  <Td
+                    className={cx(cell, "text-right tabular-nums")}
+                    data-order-col="paymentTerm"
+                  >
+                    {terms.installments ?? "—"}
+                  </Td>
+                  <Td className={cell} data-order-col="paymentMethod">
+                    {terms.paymentName ?? "—"}
+                  </Td>
+                  <Td
+                    className={cx(cell, "whitespace-nowrap")}
+                    data-order-col="billing"
+                  >
+                    {terms.billing
+                      ? t(`orderTable.billing.${terms.billing}`)
+                      : "—"}
                   </Td>
                   {wellmix ? (
-                    <Td className="min-w-32">
-                      {customerName(first.customerId) || "—"}
+                    <Td
+                      className={cx(cell, "whitespace-nowrap")}
+                      data-order-col="vip"
+                    >
+                      {terms.vip
+                        ? t(`orderTerms.tier.${terms.vip}` as DictionaryKey)
+                        : "—"}
                     </Td>
                   ) : null}
-                  <Td className="text-right">{skusCell(entry)}</Td>
-                  <Td>
+                  {wellmix ? (
+                    <Td className={cell} data-order-col="group">
+                      {party?.economicGroupName ?? "—"}
+                    </Td>
+                  ) : null}
+                  {wellmix ? (
+                    <Td
+                      className={cx(cell, "text-right tabular-nums")}
+                      data-order-col="customerCode"
+                    >
+                      {party?.sankhyaCode ?? "—"}
+                    </Td>
+                  ) : null}
+                  {wellmix ? (
+                    <Td className={cx(cell, "min-w-[11rem]")}>
+                      <ClampText
+                        text={customerName(first.customerId) || "—"}
+                        more={t("reqList.more")}
+                        less={t("reqList.less")}
+                      />
+                    </Td>
+                  ) : null}
+                  {/* Status: o que o pedido está esperando (de quem é a
+                      vez). Selos numa linha. */}
+                  <Td className={cx(cell, "whitespace-nowrap")}>
                     <span
                       className="flex flex-wrap gap-1"
                       data-request-situation
@@ -1251,45 +1784,49 @@ export default async function RequestsPage({
                       {situationCell(rows)}
                     </span>
                   </Td>
-                  <Td className="text-right">{containersCell(entry)}</Td>
-                  <Td className="text-right">{roundsCell(entry)}</Td>
+                  {/* Situação: o momento do passo em que ele está. */}
                   {wellmix ? (
-                    <Td className="min-w-40">
-                      {steps.length ? (
-                        <>
-                          {nextCell(steps[0])}
-                          {steps.length > 1 ? (
-                            <span className="block text-xs text-zinc-500">
-                              +{steps.length - 1}
-                            </span>
-                          ) : null}
-                        </>
-                      ) : (
-                        "—"
-                      )}
+                    <Td className={cx(cell, "min-w-[13rem]")}>
+                      {nextCell(entry)}
                     </Td>
                   ) : null}
-                  <Td className="whitespace-nowrap tabular-nums">
-                    {formatDate(earliestDeadline(rows), t)}
+                  <Td className={cell} data-sort={dueSortText(due)}>
+                    {dueCell(due)}
                   </Td>
-                  {wellmix ? (
-                    <Td className="whitespace-nowrap" data-request-order="">
-                      {orderCell(entry)}
+                  <Td className={cx(cell, "text-right")}>{skusCell(entry)}</Td>
+                  <Td className={cx(cell, "text-right")}>
+                    {roundsCell(entry)}
+                  </Td>
+                  <Td
+                    className={cx(cell, "text-right")}
+                    data-sort={sortOf("cbm")}
+                  >
+                    <TotalValue t={t} part={tot.cbm} total="cbm" />
+                  </Td>
+                  {seeSale ? (
+                    <Td
+                      className={cx(cell, "text-right")}
+                      data-sort={totalSortText(
+                        tot.sale.amounts[0]?.amount ?? null,
+                      )}
+                    >
+                      <SaleTotalValue t={t} sale={tot.sale} />
                     </Td>
                   ) : null}
+                  {/* Fornecedor: só a equipe, a partir de quando o pedido o
+                      define. */}
                   {wellmix ? (
-                    <Td className="whitespace-nowrap">
-                      {ownerName(first.ownerUserId)}
+                    <Td className={cell} data-order-col="supplier">
+                      {supplierOf(first) ?? "—"}
                     </Td>
                   ) : null}
-                  {wellmix ? (
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {formatDate(first.createdAt, t)}
-                    </Td>
-                  ) : null}
-                  <Td className="text-right">
+                  <Td className={cx(cell, "text-right")}>
                     <div className="flex items-center justify-end gap-1">
-                      <OpenLink href={href} label={t("reqList.open")} />
+                      <OpenLink
+                        href={href}
+                        label={t("reqList.open")}
+                        data-list-return=""
+                      />
                       {!showDeleted && deletable.length > 0 ? (
                         <form action={deleteRequestsAction}>
                           {deletable.map((r) => (
@@ -1327,7 +1864,7 @@ export default async function RequestsPage({
           </tbody>
         </Table>
       )}
-      {serverMode && entries.length ? (
+      {serverMode && listed.length ? (
         <ServerPager
           page={paged}
           href={(page) => pageListHref({ page })}

@@ -20,13 +20,24 @@ test("seleção → abrir cotação → convidado sobe o booking concorrente", a
     "Shenzhen Supplier A",
   );
 
-  // Seleção, aba Itens: "Abrir cotação" do item.
+  // Seleção, aba Itens: "Abrir cotação" do item abre a aba Seleção com o
+  // item sozinho, como marcar só ele e "Agrupar para seleção" (dono,
+  // 26/11/2026). O convite de book concorrente segue no endereço do item.
   await page.goto(`/app/booking/selection?q=${encodeURIComponent(TAG)}`);
-  await page
+  const open = page
     .locator("[data-selection-item]", { hasText: code })
-    .locator("[data-selection-invite]")
-    .click();
-  await page.waitForURL(/\/app\/booking\/invite\//);
+    .locator("[data-selection-invite]");
+  const itemId = await open.getAttribute("data-selection-invite");
+  await open.click();
+  await page.waitForURL(
+    (url) =>
+      url.searchParams.get("tab") === "selection" &&
+      url.searchParams.get("ids") === itemId,
+  );
+  await expect(page.locator(`[data-selection-choose="${itemId}"]`)).toHaveCount(
+    1,
+  );
+  await page.goto(`/app/booking/invite/${itemId}`);
   const form = page.locator("[data-booking-invite-form]");
   await form
     .locator('[data-booking-invite-partner="fornecedor-b"] input')
@@ -36,9 +47,23 @@ test("seleção → abrir cotação → convidado sobe o booking concorrente", a
   await page.waitForURL(/invited=1/);
   await expect(page.locator('[data-booking-invite-row="open"]')).toHaveCount(1);
 
-  // O convidado vê o convite, com o pedido da Wellmix, e sobe a planilha.
+  // O convidado vê o convite em "Solicitações do cliente" (na mesma tabela
+  // das solicitações, dono, 23/11/2026), com o pedido da Wellmix, e sobe a
+  // planilha. "Books" é a primeira opção de "Meus books".
   await login(page, "supplier.b@china.com");
-  await page.goto("/app/supplier-requests/invites");
+  // (Ele usa o portal em inglês.)
+  await page.goto("/app/booking");
+  await expect(page.getByRole("heading", { name: "Books" })).toBeVisible();
+  await expect(page.locator("[data-partner-booking-launch]")).toHaveText(
+    "Import book",
+  );
+  const sidebar = page.locator("[data-sidebar]");
+  await expect(sidebar.locator('[data-nav-link="/app/booking"]')).toBeVisible();
+  await expect(
+    sidebar.locator('[data-nav-link="/app/supplier-requests/invites"]'),
+  ).toHaveCount(0);
+  await page.goto("/app/supplier-requests");
+  await expect(page.getByRole("heading", { name: "Inquiries" })).toBeVisible();
   await page
     .locator('[data-booking-invite-row="open"]', { hasText: TAG })
     .locator("[data-booking-invite-open]")

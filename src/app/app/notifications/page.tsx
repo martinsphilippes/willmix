@@ -1,3 +1,4 @@
+import { linkInPhase } from "@/lib/auth/phase";
 import { requireScreen } from "@/lib/auth/guard";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -67,12 +68,16 @@ export default async function NotificationsPage({
   requireScreen(user, "notifications");
   const t = await getT();
   const showRead = read === "1";
-  const items = await getStore().list("notifications", {
-    filter: { userId: user.id, channel: "inapp" },
-    orderBy: "createdAt",
-    direction: "desc",
-    limit: 100,
-  });
+  // Go-live gradual (docs/GO_LIVE.md): o aviso antigo de uma área ainda não
+  // liberada fica guardado e fora da lista; liberada a área, volta.
+  const items = (
+    await getStore().list("notifications", {
+      filter: { userId: user.id, channel: "inapp" },
+      orderBy: "createdAt",
+      direction: "desc",
+      limit: 100,
+    })
+  ).filter((n) => linkInPhase(user, n.link));
   const unread = items.filter((n) => !n.readAt).length;
   const readCount = items.length - unread;
   // Resolvido (lido) sai da lista; a pedido, volta com ?read=1.

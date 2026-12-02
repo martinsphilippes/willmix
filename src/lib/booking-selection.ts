@@ -4,6 +4,7 @@ import type {
   SelectionGroup,
 } from "@/lib/db/schema";
 import { itemKeywords, searchWords } from "@/lib/supplier-requests";
+import { supplierKey } from "@/lib/booking-lots";
 
 /*
  * Seleção de itens (docs/SUPPLIER_REQUESTS.md, "Abas Itens e Seleção"):
@@ -25,6 +26,17 @@ export const DEFAULT_SELECTION_STATUSES: BookingLotStatus[] = [
   "done",
 ];
 
+/**
+ * Books fechados (dono, 26/11/2026): as abas Itens e Blocos Sugeridos
+ * mostram só os itens ainda não trabalhados dos books fechados (fechado, em
+ * andamento ou concluído), sem o filtro de status.
+ */
+export const CLOSED_SELECTION_STATUSES: BookingLotStatus[] = [
+  "closed",
+  "in_progress",
+  "done",
+];
+
 /** Itens num grupo para comparar (o endereço leva os ids). */
 export const GROUP_MAX = 60;
 
@@ -34,9 +46,18 @@ export interface SelectionFilters {
   /** AAAA-MM-DD, inclusive. */
   from: string | null;
   to: string | null;
+  /**
+   * Fornecedor = o Supplier do book (dono, 25/11/2026): o nome, comparado
+   * sem pontuação nem "Co., Ltd." (`supplierKey`). Não é a fábrica.
+   */
   supplierId: string | null;
   /** Cidade do fornecedor (origem do booking). */
   origin: string | null;
+  /**
+   * Nº do book (dono, 26/11/2026): para trabalhar um book inteiro. Nulo:
+   * todos. Ausente nos filtros de antes.
+   */
+  lotNumber?: number | null;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -59,27 +80,72 @@ export function parseSelectionFilters(
   let from = day(query.from);
   let to = day(query.to);
   if (from && to && from > to) [from, to] = [to, from];
+  const book = one(query.book);
+  const lotNumber = book && /^\d{1,9}$/.test(book) ? Number(book) : null;
   return {
     statuses: [...new Set(statuses)],
     from,
     to,
     supplierId: one(query.supplier),
     origin: one(query.origin),
+    lotNumber,
   };
 }
 
 /**
- * Abas da Seleção de itens (dono, 14/11/2026), nesta ordem: Itens → Seleção
- * → Blocos Sugeridos → Com Solicitação Aberta. Cada aba mostra só o
- * conteúdo dela.
+ * Abas da Seleção de itens, nesta ordem (dono, 26/11/2026; antes, 14/11/2026,
+ * a Seleção vinha em segundo): Itens → Blocos Sugeridos → Seleção → Com
+ * Solicitação Aberta. Cada aba mostra só o conteúdo dela.
  */
 export const SELECTION_TABS = [
   "items",
-  "selection",
   "blocks",
+  "selection",
   "requested",
 ] as const;
 export type SelectionTab = (typeof SELECTION_TABS)[number];
+
+/**
+ * Medidas do item na tabela, uma coluna cada (dono, 18/11/2026;
+ * docs/SUPPLIER_REQUESTS.md, "Medidas em três colunas"), na ordem da
+ * planilha do Book (SIZE (CM) LENGTH, WIDTH, HEIGHT) e do cadastro do
+ * produto: Comprimento = `lengthCm`, Largura = `widthCm`, Altura =
+ * `heightCm`. Cada coluna lê o seu campo; nada é separado de texto.
+ */
+export const SELECTION_DIMENSIONS = [
+  { key: "length", field: "lengthCm" },
+  { key: "width", field: "widthCm" },
+  { key: "height", field: "heightCm" },
+] as const satisfies ReadonlyArray<{
+  key: string;
+  field: keyof Pick<BookingItem, "lengthCm" | "widthCm" | "heightCm">;
+}>;
+
+/**
+ * Medida em cm com as casas gravadas (8,3; 20,125; 7), no separador decimal
+ * do idioma da tela (vírgula em português). Sem valor: "—", que a ordenação
+ * da tabela deixa sempre no fim.
+ */
+export function formatMeasure(
+  value: number | null | undefined,
+  intl: string,
+): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+  return value.toLocaleString(intl, {
+    maximumFractionDigits: storedDecimals(value),
+  });
+}
+
+/**
+ * Casas decimais do número como foi gravado (a escrita mais curta dele, que
+ * é a digitada: "8.3" → 1). Teto de 10 casas: além disso, em cm, é resto de
+ * conta com ponto flutuante (0,1 + 0,2), não precisão digitada.
+ */
+export function storedDecimals(value: number): number {
+  const [digits, exponent = "0"] = String(Math.abs(value)).split("e");
+  const decimals = (digits.split(".")[1] ?? "").length - Number(exponent);
+  return Math.min(10, Math.max(0, decimals));
+}
 
 /** A aba do endereço (`tab=`); sem ela, ou com um valor que não existe, Itens. */
 export function parseSelectionTab(
@@ -101,9 +167,32 @@ export function parseGroupIds(v: string | string[] | undefined): string[] {
 
 export interface LotForFilter {
   status: BookingLotStatus;
+  /** Nº do book (o filtro do book; ausente: não filtra por ele). */
+  number?: number;
   bookingDate: string | null;
-  supplierId: string | null;
+  /** O Supplier do book (`bookSupplierLabel`). */
+  supplier: string | null;
   origin: string | null;
+}
+
+/**
+ * O Supplier do book (dono, 25/11/2026: na Seleção de itens o fornecedor é
+ * sempre ele): o "Supplier" digitado na importação (`supplierName`) ou, sem
+ * ele, o nome do parceiro responsável (`partnerId`). Vazio: sem Supplier.
+ */
+export function bookSupplierLabel(
+  lot: { supplierName?: string | null },
+  partnerName?: string | null,
+): string {
+  return (
+    (lot.supplierName ?? "").replace(/\s+/g, " ").trim() ||
+    (partnerName ?? "").trim()
+  );
+}
+
+/** Chave do Supplier para o filtro e a contagem (sem pontuação nem "Ltd."). */
+export function supplierFilterKey(name: string | null | undefined): string {
+  return supplierKey(name) || (name ?? "").trim().toLowerCase();
 }
 
 /** O booking passa nos filtros (status, intervalo de datas, fornecedor, origem)? */
@@ -116,8 +205,14 @@ export function lotMatchesFilters(
   const day = lot.bookingDate ? lot.bookingDate.slice(0, 10) : null;
   if (f.from && (!day || day < f.from)) return false;
   if (f.to && (!day || day > f.to)) return false;
-  if (f.supplierId && lot.supplierId !== f.supplierId) return false;
+  if (
+    f.supplierId &&
+    supplierFilterKey(lot.supplier) !== supplierFilterKey(f.supplierId)
+  )
+    return false;
   if (f.origin && fold(lot.origin ?? "") !== fold(f.origin)) return false;
+  if (f.lotNumber && lot.number !== undefined && lot.number !== f.lotNumber)
+    return false;
   return true;
 }
 
@@ -133,11 +228,13 @@ export function filtersToParams(f: SelectionFilters, q = ""): URLSearchParams {
   if (f.to) p.set("to", f.to);
   if (f.supplierId) p.set("supplier", f.supplierId);
   if (f.origin) p.set("origin", f.origin);
+  if (f.lotNumber) p.set("book", String(f.lotNumber));
   return p;
 }
 
 export interface BlockInput {
   item: Pick<BookingItem, "id" | "description" | "productName">;
+  /** O Supplier do book (a contagem de fornecedores do bloco). */
   supplierId: string | null;
 }
 

@@ -18,9 +18,25 @@ export async function GET(
   context: RouteContext<"/api/files/[id]">,
 ) {
   const user = await getCurrentUser();
-  if (!user)
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await context.params;
+  if (!user) {
+    // Link aberto de fora (ex.: o PDF do layout, pelo Sankhya; dono,
+    // 02/12/2026): o navegador vai ao login e volta para o arquivo.
+    if (
+      (request.headers.get("accept") ?? "").includes("text/html") &&
+      /^[A-Za-z0-9_-]{1,64}$/.test(id)
+    ) {
+      const h = request.headers;
+      const host = h.get("x-forwarded-host") ?? h.get("host");
+      const base = host
+        ? `${h.get("x-forwarded-proto") ?? "https"}://${host}`
+        : request.url;
+      const login = new URL("/login", base);
+      login.searchParams.set("next", `/api/files/${id}`);
+      return NextResponse.redirect(login);
+    }
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
   const store = getStore();
   const doc = await store.get("documents", id);
   if (!doc || !(await canAccessDocument(user, doc))) {

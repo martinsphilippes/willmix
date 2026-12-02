@@ -1,4 +1,9 @@
-import type { ColorPlan } from "@/lib/db/schema";
+import type {
+  ColorPlan,
+  RequestSchedule,
+  SelectionPacking,
+} from "@/lib/db/schema";
+import type { Translate } from "@/i18n";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { LiveSearch } from "@/components/live-search";
 import Link from "next/link";
@@ -17,10 +22,10 @@ import {
   type SelectionRow,
 } from "@/lib/services/supplier-requests";
 import {
-  DEFAULT_SELECTION_STATUSES,
-  SELECTION_STATUSES,
+  SELECTION_DIMENSIONS,
   SELECTION_TABS,
   filtersToParams,
+  formatMeasure,
   groupForBlock,
   parseGroupIds,
   parseSelectionFilters,
@@ -63,9 +68,13 @@ import {
 import { SelectionVariations } from "@/components/selection-variations";
 import { colorsOf } from "@/lib/color-split";
 import {
+  cancelSelectionDraftAction,
   openGroupRequestsAction,
   saveSelectionGroupAction,
 } from "../../actions/supplier-requests";
+import { SelectionDraftAutosave } from "@/components/selection-draft-autosave";
+import { parseRequestSchedule } from "@/lib/workflow/request-schedule";
+import { MAX_PURCHASE_ROUNDS } from "@/lib/purchase-rounds";
 import { listSelectionGroups } from "@/lib/services/selection-groups";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { canOpen } from "@/lib/auth/screens";
@@ -79,9 +88,9 @@ import {
 import { defaultPrompts, effectivePrompts } from "@/lib/ai-references";
 import { getMediaAdapter } from "@/lib/integrations/openai-media";
 import {
-  BookingItemSuperplan,
+  BookingItemForecast,
   bookingItemCost,
-} from "@/components/booking-item-superplan";
+} from "@/components/booking-item-forecast";
 
 /*
  * Seleção de itens (docs/SUPPLIER_REQUESTS.md): duas abas.
@@ -96,6 +105,8 @@ import {
  */
 
 const FORM = "selection-form";
+/** Painel "Prompts de IA para o fornecedor" (omitido por ora; dono, 26/11/2026). */
+const SHOW_AI_PROMPTS = false;
 /** "Gravar e gerar com IA" espera a OpenAI (duas imagens e a ficha). */
 export const maxDuration = 300;
 
@@ -107,8 +118,8 @@ export default async function BookingSelectionPage({
   requireScreen(user, "booking");
   // Preço do Book: só com "Ver preço de compra" (dono, 15/11/2026;
   // docs/LINHA_DE_VISAO.md); sem ela, as colunas de preço não vão à tela.
-  // O Superplan (custo por peça, veredito, mínimo e o "melhor custo") segue
-  // a mesma permissão (dono, 15/11/2026): sai do preço.
+  // A previsão de preço do Sankhya (custo por peça, sinal, venda prevista e
+  // o "melhor custo") segue a mesma permissão: sai do preço.
   const seesPrice = canSeePurchasePrice(user);
   // Só a Wellmix: o login externo com a tela Booking vê só os bookings dele.
   if (!isWellmix(user)) redirect("/app/booking");
@@ -117,9 +128,34 @@ export default async function BookingSelectionPage({
   const error = typeof query.error === "string" ? query.error : "";
   // Itens → Seleção → Blocos Sugeridos → Com Solicitação Aberta.
   const tab = parseSelectionTab(query.tab);
-  const filters = parseSelectionFilters(query);
+  // Sem o filtro de status (dono, 26/11/2026): o `status` de links antigos
+  // não vale mais.
+  const filters = { ...parseSelectionFilters(query), statuses: [] };
   const groupIds = parseGroupIds(query.ids);
   const t = await getT();
+  // Seleção em andamento (dono, 26/11/2026): o rascunho do login. Com ele,
+  // a aba Seleção abre nele; outra seleção espera ele ser concluído ou
+  // cancelado.
+  const { loadSelectionDraft } = await import("@/lib/services/selection-draft");
+  const draft = await loadSelectionDraft(user).catch(() => null);
+  const draftHref = draft
+    ? `/app/booking/selection?tab=selection&ids=${draft.ids.join(",")}`
+    : null;
+  if (tab === "selection" && draft && !groupIds.length) redirect(draftHref!);
+  const draftOpen =
+    !!draft &&
+    tab === "selection" &&
+    draft.ids.length === groupIds.length &&
+    draft.ids.every((id) => groupIds.includes(id));
+  const blockedByDraft =
+    !!draft && tab === "selection" && groupIds.length > 0 && !draftOpen;
+  const restore = draftOpen ? restoreFromDraft(draft!.values) : null;
+  const { canSuperviseBooks, myBookingLocks } =
+    await import("@/lib/services/booking-lots");
+  const [booksSupervisor, myLocks] = await Promise.all([
+    canSuperviseBooks(user),
+    myBookingLocks(user),
+  ]);
   // Referências por IA (painel ao lado de "Gravar a escolha do grupo").
   const aiGenerated =
     typeof query.ai === "string" && /^\d{1,2}$/.test(query.ai)
@@ -130,9 +166,11 @@ export default async function BookingSelectionPage({
       ? query.aiError
       : null;
   const [result, group, fx, savedGroups, settings] = await Promise.all([
-    listSelectionItems(user, q, { filters }),
+    // Itens e Blocos Sugeridos: só os itens não trabalhados dos books
+    // fechados, sem o filtro de status (dono, 26/11/2026).
+    listSelectionItems(user, q, { filters, pendingOnly: true }),
     groupIds.length
-      ? listSelectionItems(user, "", { ids: groupIds })
+      ? listSelectionItems(user, "", { ids: groupIds, workable: true })
       : Promise.resolve(null),
     getFxRates(),
     tab !== "items" ? listSelectionGroups(user) : Promise.resolve([]),
@@ -176,7 +214,7 @@ export default async function BookingSelectionPage({
       ? suggestBlocks(
           result.all.map((r) => ({
             item: r.item,
-            supplierId: r.lot.supplierId,
+            supplierId: r.supplierLabel || null,
           })),
         )
       : [];
@@ -189,6 +227,8 @@ export default async function BookingSelectionPage({
           savedGroups.map((e) => e.group).filter((g) => g.status === "saved"),
         )
       : null;
+  // O escolhido na tela: o do rascunho ou o da escolha gravada.
+  const chosenNow = restore?.chosen ?? current?.chosenItemId ?? null;
   // Blocos sugeridos com a escolha de cada um; depois, as escolhas de grupos
   // montados à mão (que não batem com nenhum bloco).
   const blockCards = blocks.map((b) => ({
@@ -256,6 +296,9 @@ export default async function BookingSelectionPage({
   const savedNotice = query.saved === "1";
   const openedCount =
     typeof query.opened === "string" ? Number(query.opened) || 0 : null;
+  // Book do parceiro (dono, 26/11/2026): demandas mandadas à Estratégia.
+  const strategyCount =
+    typeof query.strategy === "string" ? Number(query.strategy) || 0 : 0;
   const failedCount =
     typeof query.failed === "string" ? Number(query.failed) || 0 : 0;
   const why = typeof query.why === "string" ? query.why : "";
@@ -278,6 +321,13 @@ export default async function BookingSelectionPage({
     "border-b border-zinc-200 bg-zinc-50/80 px-2 py-2 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-zinc-500";
   const td =
     "border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800";
+  // Comprimento, Largura e Altura, uma coluna cada (dono, 18/11/2026), com
+  // as divisórias verticais discretas da tabela do Book em volta e entre elas.
+  const dimKeys = new Set<string>(SELECTION_DIMENSIONS.map((d) => d.key));
+  const dimDivider = (key: string) =>
+    key === "height"
+      ? "border-x border-x-zinc-200/70"
+      : "border-l border-l-zinc-200/70";
 
   const filterParams = filtersToParams(filters, q);
   // Cada aba leva os filtros; a Seleção leva também o grupo aberto.
@@ -294,9 +344,6 @@ export default async function BookingSelectionPage({
     p.set("ids", ids.join(","));
     return `/app/booking/selection?${p.toString()}`;
   };
-  const statuses = filters.statuses.length
-    ? filters.statuses
-    : DEFAULT_SELECTION_STATUSES;
   const suggestions = result
     ? searchSuggestions(
         result.all.flatMap((r) => [
@@ -305,18 +352,18 @@ export default async function BookingSelectionPage({
           r.item.factoryItemCode,
           r.item.material,
           r.item.packageType,
-          r.supplier?.name,
+          r.supplierLabel,
           r.lot.origin,
         ]),
       )
     : [];
   const filtered =
     !!q ||
-    filters.statuses.length > 0 ||
     !!filters.from ||
     !!filters.to ||
     !!filters.supplierId ||
-    !!filters.origin;
+    !!filters.origin ||
+    !!filters.lotNumber;
 
   /**
    * Tabela dos itens. Na aba Itens (`basket`) ela só agrupa: sem "Escolher",
@@ -355,21 +402,26 @@ export default async function BookingSelectionPage({
               "moq",
               "box",
               "cbm",
-              "size",
+              // No lugar de "Medidas (cm)": Comprimento | Largura | Altura.
+              ...SELECTION_DIMENSIONS.map((d) => d.key),
               "capacity",
               "material",
               "sheetQty",
-              ...(seesPrice ? ["costPiece", "superplan"] : []),
+              ...(seesPrice ? ["costPiece", "forecast"] : []),
               "situation",
             ].map((k) => (
-              <th key={k} className={th}>
+              <th
+                key={k}
+                className={cx(th, dimKeys.has(k) && dimDivider(k))}
+                data-selection-dim={dimKeys.has(k) ? k : undefined}
+              >
                 {col(k)}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {list.map(({ item, lot, supplier, activeRequest }) => {
+          {list.map(({ item, lot, supplier, supplierLabel, activeRequest }) => {
             const a = item.analysis;
             const cost = bookingItemCost(a);
             const draft = lot.status === "draft";
@@ -422,9 +474,7 @@ export default async function BookingSelectionPage({
                           name="chosen"
                           value={item.id}
                           disabled={busy}
-                          defaultChecked={
-                            !busy && current?.chosenItemId === item.id
-                          }
+                          defaultChecked={!busy && chosenNow === item.id}
                           className="peer sr-only"
                           aria-label={`${col("choose")} ${item.description ?? item.factoryItemCode ?? ""}`}
                           data-selection-choose={item.id}
@@ -476,9 +526,14 @@ export default async function BookingSelectionPage({
                       {t("supplierRequests.selection.similar")}
                     </Link>
                   ) : null}
+                  {/* "Abrir cotação" = marcar só este item e "Agrupar para
+                      seleção" (dono, 26/11/2026): abre a aba Seleção com o
+                      item sozinho, para seguir com a solicitação ao
+                      fornecedor. Não leva mais ao convite de book
+                      concorrente (docs/BOOKING_INVITES.md). */}
                   {basket && lot.status !== "cancelled" ? (
                     <Link
-                      href={`/app/booking/invite/${item.id}`}
+                      href={groupHref([item.id])}
                       className={cx(linkClass, "ml-2 text-xs")}
                       title={t("bookingInvites.selection.inviteHint")}
                       data-selection-invite={item.id}
@@ -489,7 +544,7 @@ export default async function BookingSelectionPage({
                 </td>
                 <td className={td}>
                   <span className="block max-w-40 min-w-28 whitespace-normal">
-                    {supplier?.name ?? "—"}
+                    {supplierLabel || "—"}
                   </span>
                   {supplier && noLoginIds.has(supplier.id) ? (
                     <span data-selection-no-login={supplier.id}>
@@ -548,11 +603,22 @@ export default async function BookingSelectionPage({
                 <td className={cx(td, "tabular-nums")}>
                   {num(item.cbmPerCarton)}
                 </td>
-                <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                  {[item.lengthCm, item.widthCm, item.heightCm]
-                    .map((n) => num(n, 2))
-                    .join(" × ")}
-                </td>
+                {/* Uma medida por célula, do seu campo, com as casas gravadas;
+                    sem valor, "—" só nela. A ordem da tabela lê o número da
+                    célula (ausentes sempre no fim). */}
+                {SELECTION_DIMENSIONS.map((d) => (
+                  <td
+                    key={d.key}
+                    className={cx(
+                      td,
+                      dimDivider(d.key),
+                      "whitespace-nowrap tabular-nums",
+                    )}
+                    data-selection-dim={d.key}
+                  >
+                    {formatMeasure(item[d.field], intl)}
+                  </td>
+                ))}
                 <td className={cx(td, "tabular-nums")}>
                   {item.capacityMl === null && item.sizeText
                     ? item.sizeText
@@ -592,13 +658,7 @@ export default async function BookingSelectionPage({
                       )}
                     </td>
                     <td className={td}>
-                      {a ? (
-                        <BookingItemSuperplan analysis={a} t={t} />
-                      ) : (
-                        <span className="text-zinc-500">
-                          {t("booking.signal.none")}
-                        </span>
-                      )}
+                      <BookingItemForecast analysis={a} t={t} />
                     </td>
                   </>
                 ) : null}
@@ -647,7 +707,7 @@ export default async function BookingSelectionPage({
         {/* Vencedor marcado: a barra com "Rever opções" e o card "Variações"
             (cores do Book do item) logo abaixo dele (dono, 14/11/2026). */}
         <SelectionVariations
-          items={list.map(({ item }) => ({
+          items={list.map(({ item, supplierLabel }) => ({
             id: item.id,
             name:
               item.description ??
@@ -656,9 +716,35 @@ export default async function BookingSelectionPage({
               item.id,
             colors: colorsOf(item.colorAssortment),
             carton: item.masterCartonQty,
+            // Embalagens e variações (dono, 26/11/2026): a tabela de uma
+            // linha igual ao vencedor (preço só com "Ver preço de compra").
+            photo: item.photoDocumentId,
+            supplier: supplierLabel,
+            price: seesPrice ? item.price : null,
+            currency: item.currency,
+            incoterm: item.incoterm,
+            priceUsd: seesPrice
+              ? priceInUsd(item.price, item.currency, rmbPerUsd)
+              : null,
+            moq: item.moq,
+            cbm:
+              item.cbmPerCarton ??
+              cbmFromDimensions(item.lengthCm, item.widthCm, item.heightCm),
+            dims: SELECTION_DIMENSIONS.map((d) =>
+              formatMeasure(item[d.field], intl),
+            ) as [string, string, string],
+            capacity:
+              item.capacityMl === null && item.sizeText
+                ? item.sizeText
+                : num(item.capacityMl, 0),
+            material: item.material,
           }))}
-          chosenItemId={current?.chosenItemId ?? null}
-          savedColors={current?.colorPlan?.included ?? null}
+          chosenItemId={chosenNow}
+          savedColors={restore ? null : (current?.colorPlan?.included ?? null)}
+          savedPacking={restore?.packing ?? current?.packing ?? null}
+          draftArts={restore?.arts ?? null}
+          seesPrice={seesPrice}
+          packLabels={packingLabels(t)}
           labels={{
             intl,
             chosen: t("colors.chosen"),
@@ -674,6 +760,7 @@ export default async function BookingSelectionPage({
             line: t("colors.line", { product: "{product}", color: "{color}" }),
             cartons: t("colors.card.cartons"),
             cartonsOf: t("colors.card.cartonsOf", { color: "{color}" }),
+            none: t("colors.none"),
           }}
         />
 
@@ -689,9 +776,13 @@ export default async function BookingSelectionPage({
                 label={t("supplierRequests.selection.form.quantity")}
                 hint={t("supplierRequests.selection.form.quantityHint")}
                 scheduledHint={t("purchaseRounds.form.quantityOff")}
-                defaultQuantity={current?.quantity ?? null}
-                schedule={current?.schedule ?? null}
-                chosenItemId={current?.chosenItemId ?? null}
+                defaultQuantity={
+                  restore ? restore.quantity : (current?.quantity ?? null)
+                }
+                schedule={
+                  restore ? restore.schedule : (current?.schedule ?? null)
+                }
+                chosenItemId={chosenNow}
                 containerTypes={containerTypes}
                 items={list.map(({ item }) => ({
                   id: item.id,
@@ -720,7 +811,9 @@ export default async function BookingSelectionPage({
                     basis: "piece" as const,
                   },
                 }))}
-                savedColors={current?.colorPlan?.included ?? null}
+                savedColors={
+                  restore ? null : (current?.colorPlan?.included ?? null)
+                }
                 colorLabels={{
                   title: t("colors.preview.title"),
                   hint: t("colors.preview.hint"),
@@ -746,7 +839,9 @@ export default async function BookingSelectionPage({
                   custom: t("colors.card.custom"),
                   reset: t("colors.card.reset"),
                 }}
-                savedCartons={savedCartonsOf(current, list)}
+                savedCartons={
+                  restore ? restore.cartons : savedCartonsOf(current, list)
+                }
                 gen={generateLabels(t)}
                 labels={purchaseScheduleLabels(t, intl)}
               />
@@ -759,30 +854,41 @@ export default async function BookingSelectionPage({
                     name="needs"
                     rows={3}
                     maxLength={4000}
-                    defaultValue={current?.needs ?? undefined}
+                    defaultValue={restore?.needs ?? current?.needs ?? undefined}
                     data-selection-needs
                   />
                 </Field>
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-3">
               <SubmitButton
                 pendingText={t("supplierRequests.selection.form.pending")}
                 data-selection-submit
               >
                 {t("supplierRequests.selection.form.submit")}
               </SubmitButton>
+              {/* Rascunho automático da seleção em andamento. */}
+              <SelectionDraftAutosave
+                ids={groupIds.length ? groupIds : list.map((r) => r.item.id)}
+                restored={draftOpen}
+                savedText={t("selectionDraft.saved", { time: "{time}" })}
+              />
             </div>
           </Card>
-          <SelectionAiPrompts
-            prompts={effectivePrompts(current?.aiPrompts, aiDefaults)}
-            assets={current?.aiAssets}
-            mode={aiMedia.mode}
-            models={{ image: aiMedia.imageModel, text: aiMedia.textModel }}
-            generated={aiGenerated}
-            error={aiError}
-            t={t}
-          />
+          {/* "Prompts de IA para o fornecedor" fora da tela por ora (dono,
+              26/11/2026): o painel e a geração continuam no código e voltam
+              com `SHOW_AI_PROMPTS`. */}
+          {SHOW_AI_PROMPTS ? (
+            <SelectionAiPrompts
+              prompts={effectivePrompts(current?.aiPrompts, aiDefaults)}
+              assets={current?.aiAssets}
+              mode={aiMedia.mode}
+              models={{ image: aiMedia.imageModel, text: aiMedia.textModel }}
+              generated={aiGenerated}
+              error={aiError}
+              t={t}
+            />
+          ) : null}
         </div>
       </form>
     );
@@ -810,9 +916,66 @@ export default async function BookingSelectionPage({
           <Alert tone="danger">{errorText}</Alert>
         </div>
       ) : null}
+      {/* O analista só trabalha itens dos books travados para ele (dono,
+          25/11/2026): sem nenhum, a lista vem vazia e o aviso leva aos Books. */}
+      {!booksSupervisor && !myLocks.length ? (
+        <div className="mb-3" data-selection-no-lock>
+          <Alert tone="warning">
+            {t("bookWork.selection.noLock")}{" "}
+            <Link href="/app/booking" className={linkClass}>
+              {t("bookWork.selection.goBooks")}
+            </Link>
+          </Alert>
+        </div>
+      ) : null}
       {savedNotice ? (
         <div className="mb-3" data-selection-saved>
           <Alert tone="success">{t("supplierRequests.selection.saved")}</Alert>
+        </div>
+      ) : null}
+      {draft && tab !== "selection" ? (
+        <div
+          className="mb-3 flex flex-wrap items-center gap-2"
+          data-selection-draft-banner={draft.ids.length}
+        >
+          <Alert tone="info">
+            {t("selectionDraft.banner", { n: draft.ids.length })}{" "}
+            <Link href={draftHref!} className={linkClass}>
+              {t("selectionDraft.continue")}
+            </Link>
+          </Alert>
+          <form action={cancelSelectionDraftAction}>
+            <input type="hidden" name="next" value={tabHref(tab)} />
+            <SubmitButton
+              variant="ghost"
+              title={t("selectionDraft.cancelHint")}
+              data-selection-draft-cancel
+            >
+              {t("selectionDraft.cancel")}
+            </SubmitButton>
+          </form>
+        </div>
+      ) : null}
+      {draftOpen && query.saved !== "1" ? (
+        <div className="mb-3" data-selection-draft-restored>
+          <Alert tone="info">{t("selectionDraft.restored")}</Alert>
+        </div>
+      ) : null}
+      {query.cancelled === "1" ? (
+        <div className="mb-3" data-selection-draft-cancelled>
+          <Alert tone="success">{t("selectionDraft.cancelled")}</Alert>
+        </div>
+      ) : null}
+      {strategyCount ? (
+        <div className="mb-3" data-selection-strategy={strategyCount}>
+          <Alert tone="success">
+            {t("supplierRequests.selection.toStrategy", { n: strategyCount })}{" "}
+            {canOpen(user, "purchaseStrategy") ? (
+              <Link href="/app/purchase-strategy" className={linkClass}>
+                {t("supplierRequests.selection.toStrategyLink")}
+              </Link>
+            ) : null}
+          </Alert>
         </div>
       ) : null}
       {openedCount !== null ? (
@@ -866,16 +1029,14 @@ export default async function BookingSelectionPage({
             </nav>
           </div>
 
-          {/* Os filtros valem para Itens, Seleção e Blocos Sugeridos; a lista
-              Com Solicitação Aberta não depende deles. */}
-          {tab === "requested" ? null : (
+          {/* Os filtros valem para Itens e Blocos Sugeridos. A Seleção é a aba
+              de trabalho de uma seleção já definida (dono, 26/11/2026) e a
+              lista Com Solicitação Aberta não depende deles. */}
+          {tab === "requested" || tab === "selection" ? null : (
             <Card>
               <form method="get" className="space-y-3" data-selection-search>
                 {tab !== "items" ? (
                   <input type="hidden" name="tab" value={tab} />
-                ) : null}
-                {tab === "selection" && groupIds.length ? (
-                  <input type="hidden" name="ids" value={groupIds.join(",")} />
                 ) : null}
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-64 flex-1">
@@ -963,28 +1124,35 @@ export default async function BookingSelectionPage({
                       ))}
                     </Select>
                   </Field>
+                  {/* Nº do book (dono, 26/11/2026): trabalhar um book inteiro. */}
+                  <Field label={t("supplierRequests.selection.filter.book")}>
+                    <Select
+                      name="book"
+                      defaultValue={
+                        filters.lotNumber ? String(filters.lotNumber) : ""
+                      }
+                      data-auto-submit
+                      data-selection-filter-book
+                    >
+                      <option value="">
+                        {t("supplierRequests.selection.filter.all")}
+                      </option>
+                      {result.books.map((b) => (
+                        <option key={b.number} value={b.number}>
+                          {t("supplierRequests.selection.filter.bookOption", {
+                            n: b.number,
+                            supplier: b.supplier || "—",
+                            pending: b.pending,
+                          })}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                    {t("supplierRequests.selection.filter.status")}
+                  <span className="text-xs text-zinc-500">
+                    {t("supplierRequests.selection.filter.pendingOnly")}
                   </span>
-                  {SELECTION_STATUSES.map((st) => (
-                    <label
-                      key={st}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium text-zinc-700 has-[:checked]:border-brand-300 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800"
-                    >
-                      <input
-                        type="checkbox"
-                        name="status"
-                        value={st}
-                        defaultChecked={statuses.includes(st)}
-                        className="h-3.5 w-3.5"
-                        data-auto-submit
-                        data-selection-filter-status={st}
-                      />
-                      {t(`bookingLots.status.${st}` as DictionaryKey)}
-                    </label>
-                  ))}
                   <span className="ml-auto flex gap-2">
                     <SubmitButton variant="secondary">
                       {t("supplierRequests.selection.filter")}
@@ -1041,12 +1209,38 @@ export default async function BookingSelectionPage({
               </Empty>
             )
           ) : tab === "selection" ? (
-            groupIds.length ? (
+            blockedByDraft ? (
+              // Outra seleção em andamento: conclui ou cancela antes.
+              <div className="space-y-3" data-selection-draft-blocked>
+                <Alert tone="warning">
+                  {t("selectionDraft.blocked", { n: draft!.ids.length })}
+                </Alert>
+                <div className="flex flex-wrap gap-2">
+                  <LinkButton href={draftHref!} data-selection-draft-continue>
+                    {t("selectionDraft.continue")}
+                  </LinkButton>
+                  <form action={cancelSelectionDraftAction}>
+                    <input
+                      type="hidden"
+                      name="next"
+                      value={groupHref(groupIds)}
+                    />
+                    <SubmitButton
+                      variant="secondary"
+                      title={t("selectionDraft.cancelHint")}
+                      data-selection-draft-cancel
+                    >
+                      {t("selectionDraft.cancel")}
+                    </SubmitButton>
+                  </form>
+                </div>
+              </div>
+            ) : groupIds.length ? (
               <Card
                 title={t("supplierRequests.selection.group.title", {
                   n: groupRows.length,
                   suppliers: new Set(
-                    groupRows.map((r) => r.lot.supplierId ?? r.item.id),
+                    groupRows.map((r) => r.supplierLabel || r.item.id),
                   ).size,
                 })}
               >
@@ -1057,11 +1251,21 @@ export default async function BookingSelectionPage({
                     <Empty>{t("supplierRequests.selection.group.empty")}</Empty>
                   )}
                 </div>
-                <p className="mt-3">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <Link href={tabHref("items")} className={linkClass}>
                     {t("supplierRequests.selection.group.back")}
                   </Link>
-                </p>
+                  {/* Cancelar: o rascunho some e a seleção fica livre. */}
+                  <form action={cancelSelectionDraftAction}>
+                    <SubmitButton
+                      variant="ghost"
+                      title={t("selectionDraft.cancelHint")}
+                      data-selection-draft-cancel-this
+                    >
+                      {t("selectionDraft.cancelThis")}
+                    </SubmitButton>
+                  </form>
+                </div>
               </Card>
             ) : (
               // Sem grupo aberto: os caminhos para abrir um.
@@ -1256,8 +1460,8 @@ export default async function BookingSelectionPage({
                                                     : "text-zinc-500",
                                                 )}
                                               >
-                                                {rowById.get(id)?.supplier
-                                                  ?.name ?? "—"}
+                                                {rowById.get(id)
+                                                  ?.supplierLabel || "—"}
                                               </span>
                                               <span className="min-w-20 shrink-0 text-right whitespace-nowrap tabular-nums">
                                                 {usdPrice === null || !seesPrice
@@ -1397,9 +1601,27 @@ export default async function BookingSelectionPage({
  */
 function savedCartonsOf(
   group:
-    { chosenItemId: string; colorPlan?: ColorPlan | null } | null | undefined,
+    | {
+        chosenItemId: string;
+        colorPlan?: ColorPlan | null;
+        packing?: SelectionPacking | null;
+      }
+    | null
+    | undefined,
   list: SelectionRow[],
 ): Record<string, number> | null {
+  // Embalagens e variações: as caixas de cada combinação, da caixa final.
+  const packing = group?.packing;
+  if (packing) {
+    if (!packing.custom) return null;
+    const per =
+      packing.carton ??
+      list.find((r) => r.item.id === group!.chosenItemId)?.item.masterCartonQty;
+    if (!per || per < 1) return null;
+    return Object.fromEntries(
+      packing.lines.map((l) => [l.key, Math.round(l.quantity / per)]),
+    );
+  }
   const plan = group?.colorPlan;
   if (!plan?.custom) return null;
   const per = list.find((r) => r.item.id === group!.chosenItemId)?.item
@@ -1408,4 +1630,118 @@ function savedCartonsOf(
   return Object.fromEntries(
     plan.rows.map((r) => [r.color, Math.round(r.quantity / per)]),
   );
+}
+
+/** Textos do card de embalagens e variações (chaves `packing.*`). */
+function packingLabels(t: Translate) {
+  const col = (k: string) =>
+    t(`supplierRequests.selection.col.${k}` as DictionaryKey);
+  return {
+    alter: t("packing.alter"),
+    alterHint: t("packing.alterHint"),
+    alteredTitle: t("packing.altered.title"),
+    undo: t("packing.undo"),
+    add: t("packing.add"),
+    addHint: t("packing.addHint"),
+    packsTitle: t("packing.packs.title"),
+    colUnits: t("packing.col.units"),
+    remove: t("packing.remove"),
+    packName: t("packing.packName", { n: "{n}" }),
+    parentAltered: t("packing.parent.altered", { n: "{n}" }),
+    parentItem: t("packing.parent.item"),
+    errorUnits: t("packing.error.units"),
+    errorDivide: t("packing.error.divide", { n: "{n}", carton: "{carton}" }),
+    errorRepeat: t("packing.error.repeat"),
+    errorCarton: t("packing.error.carton"),
+    optionUnit: t("packing.option.unit"),
+    optionPack: t("packing.option.pack", { n: "{n}" }),
+    perCarton: t("packing.option.perCarton", { n: "{n}" }),
+    mix: t("packing.mix"),
+    mixHint: t("packing.mixHint"),
+    variationAdd: t("packing.variation.add"),
+    variationPlaceholder: t("packing.variation.placeholder"),
+    variationRemove: t("packing.variation.remove"),
+    variationCustom: t("packing.variation.custom"),
+    variationRepeat: t("packing.variation.repeat"),
+    variationsHint: t("packing.variations.hint"),
+    count: t("packing.count", { n: "{n}" }),
+    cellCartonsOf: t("packing.cell.cartonsOf", { combo: "{combo}" }),
+    cellUnits: t("packing.cell.units", { n: "{n}" }),
+    art: t("packing.art"),
+    artAdd: t("packing.art.add", { combo: "{combo}" }),
+    artRemove: t("packing.art.remove"),
+    artRow: t("packing.art.row"),
+    artUploading: t("packing.art.uploading"),
+    artFailed: t("packing.art.failed"),
+    combo: t("packing.combo", { variation: "{variation}", pack: "{pack}" }),
+    unitOnly: t("packing.unitOnly"),
+    bookCarton: t("packing.bookCarton", { n: "{n}" }),
+    col: {
+      photo: col("photo"),
+      item: col("item"),
+      supplier: col("supplier"),
+      price: col("price"),
+      priceUsd: col("priceUsd"),
+      moq: col("moq"),
+      box: col("box"),
+      cbm: col("cbm"),
+      length: col("length"),
+      width: col("width"),
+      height: col("height"),
+      capacity: col("capacity"),
+      material: col("material"),
+    },
+  };
+}
+
+/**
+ * A seleção em andamento como estava (rascunho; dono, 26/11/2026): o
+ * escolhido, a quantidade, a programação, o que a Wellmix precisa, as
+ * embalagens e variações e as caixas digitadas por combinação.
+ */
+function restoreFromDraft(values: Record<string, string[]>) {
+  const one = (key: string) => values[key]?.[0] ?? null;
+  const chosen = one("chosen");
+  const form = new FormData();
+  for (const [key, list] of Object.entries(values))
+    for (const v of list) form.append(key, v);
+  let schedule: RequestSchedule | null = null;
+  try {
+    schedule = parseRequestSchedule(form, "", MAX_PURCHASE_ROUNDS);
+  } catch {
+    schedule = null;
+  }
+  const json = <T,>(key: string): T | null => {
+    const raw = one(key);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return null;
+    }
+  };
+  const input = chosen
+    ? json<Omit<SelectionPacking, "cbm" | "lines">>(`packing.${chosen}`)
+    : null;
+  const packing: SelectionPacking | null = input
+    ? { ...input, cbm: null, lines: [] }
+    : null;
+  const cartons = chosen
+    ? json<Record<string, number>>(`colorCartons.${chosen}`)
+    : null;
+  const quantity = Number(one("quantity") ?? "");
+  // As artes registradas (dono, 26/11/2026): `artKeep.<combinação>` → documento.
+  const arts: Record<string, string> = {};
+  for (const [key, list] of Object.entries(values))
+    if (key.startsWith("artKeep.") && list[0])
+      arts[key.slice("artKeep.".length)] = list[0];
+  return {
+    chosen,
+    arts,
+    quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : null,
+    schedule,
+    needs: one("needs"),
+    packing,
+    cartons,
+  };
 }

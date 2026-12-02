@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { can, canSeeMoney } from "@/lib/auth/function-access";
-import { canOpen } from "@/lib/auth/screens";
+import { canOpen, canOpenNewRequest } from "@/lib/auth/screens";
 import { getStore } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
 import { getT } from "@/i18n/server";
@@ -28,9 +28,12 @@ import {
   formatDate,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { KeyboardSubmitGuard } from "@/components/keyboard-submit-guard";
 import { PhotoInput } from "@/components/photo-input";
 import { RequestItems } from "@/components/request-items";
 import { RequestCustomerField } from "@/components/request-customer-field";
+import { quickCustomerLabels } from "@/components/quick-customer-labels";
+import { economicGroupLabels } from "@/components/economic-group-labels";
 import { RequestCustomerProvider } from "@/components/request-customer-context";
 import {
   RequestPeopleFields,
@@ -54,6 +57,7 @@ import { sankhyaHistoryLabels } from "@/components/sankhya-history-labels";
 import {
   partyPickerLabels,
   productPickerLabels,
+  listPickerLabels,
 } from "@/components/party-picker-labels";
 import { requestProductFills } from "@/lib/services/request-product-fill";
 import { getSettings } from "@/lib/settings";
@@ -76,6 +80,7 @@ import {
 import { parseRequestItems } from "../actions/request-items";
 import {
   draftForm,
+  draftOwners,
   getRequestDraft,
   listRequestDrafts,
 } from "@/lib/services/request-drafts";
@@ -101,6 +106,42 @@ import {
   deliveryItemLabels,
   deliveryPlanLabels,
 } from "@/components/delivery-schedule-labels";
+
+/** Parâmetros da cotação com explicação no modal "Ver o cálculo". */
+const FORECAST_PARAMS = [
+  "CODPROD",
+  "QTD_PECAS",
+  "QTD_CONTAINERS",
+  "PRECO_ORIGEM",
+  "MOEDA_ORIGEM",
+  "NCM",
+  "PESO_LIQ_PECA",
+  "PESO_BRUTO_PECA",
+  "PECAS_CAIXA",
+  "CBM_CAIXA",
+  "VIP",
+  "FRETE_ENTREGA_BRL",
+  "DATA_REF",
+  "ROTA_ENTREGA",
+  "CODVEND",
+  "STATUS_COTACAO",
+  "CUSTO_BASE_VENDA",
+  "PRECO_PRODUTO_META",
+  "FRETE_UNITARIO",
+  "PRECO_COM_FRETE_REFERENCIA",
+  "BASE_WD_VALOR",
+  "WD_PERC_REFERENCIA",
+  "PRECO_WD_REFERENCIA",
+  "PRECO_WD_COM_FRETE_REFERENCIA",
+  "LUCRO_LIQUIDO_PERC",
+  "META_LUCRO_PERC",
+  "META_ATINGIDA",
+  "VENDA_IPI",
+  "PRECO_TABELA_COM_IPI",
+  "SUGESTAO_ATACADO",
+  "SUGESTAO_LOJA",
+  "PRECO_VENDA_META",
+] as const;
 
 /** O formulário da solicitação (o bloco do cliente fica fora dele, ligado pelo `form`). */
 const FORM_ID = "new-request-form";
@@ -185,6 +226,11 @@ export async function renderNewRequest({
       ? undefined
       : customerIdParam;
   const t = await getT();
+  // Pedido para um grupo econômico (dono, 18/11/2026; docs/ECONOMIC_GROUPS.md):
+  // nas telas TS e Venda ao cliente (não na compra para estoque).
+  const groupLabels =
+    screenDef && !replenish ? economicGroupLabels(t) : undefined;
+
   const store = getStore();
   // "Adicionar produto" numa solicitação que ainda não virou pedido (Wellmix):
   // os produtos entram no mesmo lote, com o mesmo número e cliente.
@@ -215,7 +261,8 @@ export async function renderNewRequest({
   const presetQuantity =
     schedule?.quantity ?? (typeof quantity === "string" ? quantity : "");
   // Rascunho do vendedor (docs/ORDER_TERMS.md seção 9): o formulário volta
-  // como foi salvo. Só de quem criou; nada é conferido até o envio.
+  // como foi salvo. De quem criou e, desde 21/11/2026, também para o
+  // administrador (`canContinueDraft`); nada é conferido até o envio.
   // Também na entrada da Reposição (dono, 17/11/2026): o rascunho dela fica
   // na fila de Reposição.
   const draft =
@@ -223,6 +270,12 @@ export async function renderNewRequest({
       ? await getRequestDraft(user, draftParam, mode, replenish)
       : null;
   const draftFields = draft ? draftForm(draft) : null;
+  // O administrador completando o rascunho de outro login (dono, 21/11/2026):
+  // o aviso diz de quem é (o rascunho continua dessa pessoa).
+  const draftOwnerName =
+    draft && draft.userId !== user.id
+      ? ((await draftOwners([draft])).get(draft.userId)?.name ?? "—")
+      : null;
   const draftValue = (key: string) => {
     const v = draftFields?.get(key);
     return typeof v === "string" ? v : "";
@@ -243,6 +296,8 @@ export async function renderNewRequest({
           specification: r.specification ?? "",
         },
         schedule: r.schedule,
+        companyAllocations: r.companyAllocations,
+        innerRequirement: r.innerRequirement,
       }));
     } catch {
       return [];
@@ -320,6 +375,14 @@ export async function renderNewRequest({
     rcaError: t("requestPeople.rcaError"),
     rcaStock: t("requestPeople.rcaStock"),
     rcaUnknown: t("requestPeople.rcaUnknown"),
+    rcaChoose: t("requestPeople.rcaChoose"),
+    picker: listPickerLabels(t),
+    rcaOpenHint: t("requestPeople.rcaOpenHint"),
+    rcaCandidates: t("requestPeople.rcaCandidates"),
+    rcaOthers: t("requestPeople.rcaOthers"),
+    rcaLocked: t("requestPeople.rcaLocked", { date: "{date}" }),
+    rcaNoList: t("requestPeople.rcaNoList"),
+    intl: t.intl,
     access: t("requestPeople.access"),
     accessHint: t("requestPeople.accessHint"),
     accessNone: t("requestPeople.accessNone"),
@@ -613,6 +676,13 @@ export async function renderNewRequest({
       {error ? <Alert tone="danger">{errorText}</Alert> : null}
       {draftSaved === "1" && draft ? (
         <Alert tone="success">{t("requestDraft.saved")}</Alert>
+      ) : null}
+      {draftOwnerName ? (
+        <div className="mt-3" data-request-draft-other="">
+          <Alert tone="info">
+            {t("requestDraft.otherOwner", { name: draftOwnerName })}
+          </Alert>
+        </div>
       ) : null}
       {draftDeleted === "1" ? (
         <Alert tone="info">{t("requestDraft.deleted")}</Alert>
@@ -927,6 +997,9 @@ export async function renderNewRequest({
               : "lg:col-start-1 lg:row-span-2 lg:row-start-1",
           )}
         >
+          {/* Enter e espaço não enviam a solicitação: só o clique (dono,
+              19/11/2026). */}
+          <KeyboardSubmitGuard formId={FORM_ID} />
           {/* key: ao escolher um produto da busca (mesma rota, outro ?productId) o formulário
             é recriado, senão o navegador mantém o valor anterior dos campos. */}
           <form
@@ -968,6 +1041,24 @@ export async function renderNewRequest({
             {addToRequest ? (
               <input type="hidden" name="addTo" value={addToRequest.id} />
             ) : null}
+            {/* Encomenda reaberta para editar (dono, 19/11/2026): a marca vai
+                junto em cada salvamento do rascunho. */}
+            {draftValue("editOf") ? (
+              <>
+                <input
+                  type="hidden"
+                  name="editOf"
+                  value={draftValue("editOf")}
+                />
+                <div data-request-editing>
+                  <Alert tone="warning">
+                    {t("requestEdit.banner", {
+                      number: draft?.number ?? "—",
+                    })}
+                  </Alert>
+                </div>
+              </>
+            ) : null}
             {schedule ? (
               <input type="hidden" name="scheduleId" value={schedule.id} />
             ) : null}
@@ -998,6 +1089,15 @@ export async function renderNewRequest({
                       code: t("orderTerms.summaryCode", { code: "{code}" }),
                       none: "—",
                     }}
+                    groupLabels={groupLabels}
+                    // "+" do cadastro rápido de cliente (dono, 21/11/2026;
+                    // docs/ORDER_TERMS.md, seção 11.25): quem lança a
+                    // solicitação cadastra na própria tela.
+                    quick={
+                      canOpenNewRequest(user)
+                        ? quickCustomerLabels(t)
+                        : undefined
+                    }
                   />
                 </div>
                 <RequestPeopleFields
@@ -1006,6 +1106,7 @@ export async function renderNewRequest({
                   labels={requestPeopleLabels}
                   allLogins={sellsToCustomer}
                   initialLogin={draftValue("requestedForUserId")}
+                  initialRca={draftValue("rcaCode")}
                 />
               </div>
             ) : null}
@@ -1113,6 +1214,7 @@ export async function renderNewRequest({
                   incompleteHint: t("reqBatch.incompleteHint"),
                   outside: t("reqBatch.outside"),
                   noProduct: t("reqBatch.noProduct"),
+                  duplicate: t("reqBatch.duplicate"),
                 },
                 hint: t("reqBatch.hint"),
                 quantity: t("common.quantity"),
@@ -1133,6 +1235,17 @@ export async function renderNewRequest({
                   cartons: "{cartons}",
                 }),
                 intl: t.intl,
+                // Pedido para um grupo econômico (docs/ECONOMIC_GROUPS.md).
+                group: groupLabels,
+                // Caixa inner exigida pelo cliente (dono, 21/11/2026).
+                inner: {
+                  title: t("reqInner.title"),
+                  no: t("reqInner.no"),
+                  yes: t("reqInner.yes"),
+                  qty: t("reqInner.qty"),
+                  hint: t("reqInner.hint"),
+                  catalog: t("reqInner.catalog", { n: "{n}" }),
+                },
                 // O bloco "Programação de compra" da Seleção de itens (dono,
                 // 14/11/2026): os mesmos textos; a explicação diz para onde a
                 // programação da solicitação vai.
@@ -1154,6 +1267,13 @@ export async function renderNewRequest({
                   roundsFixed: t("orderPlan.roundsFixed"),
                 }),
                 plan: withDeliveryPlan({
+                  confirm: t("orderPlan.confirm"),
+                  confirmHint: t("orderPlan.confirmHint"),
+                  collapsedDeliveries: t("orderPlan.collapsed.deliveries"),
+                  collapsedInterval: t("orderPlan.collapsed.interval"),
+                  collapsedFirst: t("orderPlan.collapsed.first"),
+                  collapsedLast: t("orderPlan.collapsed.last"),
+                  collapsedEdit: t("orderTerms.collapsed.edit"),
                   title: t("orderPlan.title"),
                   hint: t("orderPlan.hint"),
                   count: t("orderPlan.count"),
@@ -1261,6 +1381,30 @@ export async function renderNewRequest({
                         }),
                         auditDefaults: t("priceForecast.auditDefaults"),
                         auditOutputs: t("priceForecast.auditOutputs"),
+                        auditOpen: t("priceForecast.auditOpen"),
+                        auditExport: t("priceForecast.auditExport"),
+                        priceOf: t("priceForecast.priceOf", {
+                          format: "{format}",
+                        }),
+                        priceNoFormat: t("priceForecast.priceNoFormat"),
+                        priceOfNoFreight: t("priceForecast.priceOfNoFreight", {
+                          format: "{format}",
+                        }),
+                        priceNoFormatNoFreight: t(
+                          "priceForecast.priceNoFormatNoFreight",
+                        ),
+                        auditClose: t("priceForecast.auditClose"),
+                        auditIntro: t("priceForecast.auditIntro"),
+                        auditParam: t("priceForecast.auditParam"),
+                        auditValue: t("priceForecast.auditValue"),
+                        auditMeaning: t("priceForecast.auditMeaning"),
+                        auditUsed: t("priceForecast.auditUsed"),
+                        params: Object.fromEntries(
+                          FORECAST_PARAMS.map((k) => [
+                            k,
+                            t(`priceForecast.param.${k}` as DictionaryKey),
+                          ]),
+                        ),
                         canSolve: canSeeMoney(user),
                         productPrice: t("priceForecast.productPrice"),
                         freightUnit: t("priceForecast.freightUnit"),
@@ -1282,7 +1426,8 @@ export async function renderNewRequest({
                         }),
                         freightNull: t("priceForecast.freightNull"),
                         price: t("priceForecast.price"),
-                        rowTotal: t("priceForecast.rowTotal"),
+                        rowTotal: t("priceForecast.rowTotalWithFreight"),
+                        rowTotalNoFreight: t("priceForecast.rowTotalNoFreight"),
                         noQuantity: t("priceForecast.noQuantity"),
                         formats: {
                           wd: t("orderTerms.format.wd"),
@@ -1299,6 +1444,9 @@ export async function renderNewRequest({
                   : {}),
               }}
               pickerLabels={productPickerLabels(t)}
+              // TS e Venda (dono, 19/11/2026): só produtos da base, sem o
+              // "Produto ainda não está no catálogo".
+              catalogOnly={!!screenDef}
             />
             {/* Prazo (data, estreito) ao lado da observação. Adicionando a uma
               solicitação: o prazo é o SLA e a observação fica a dela. */}

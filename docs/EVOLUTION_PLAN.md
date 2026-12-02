@@ -380,6 +380,7 @@ Lint, typecheck, 15 testes unitários, E2E do caminho principal sobre o banco an
 ## Campo de dinheiro em todo o portal
 
 - `MoneyInput` (`src/components/money-input.tsx`) é o campo único para valores: símbolo da moeda na frente (R$, ¥, US$, €), formatação ao sair do campo e número normalizado num campo oculto (as Server Actions com `num()` não mudam). A moeda vem do seletor próprio (`currencyName`), de um seletor já existente no formulário (`watchField`) ou é fixa (`currency`). Aplicado em: custos do desembaraço, frete da companhia marítima, recebimento do cliente, multa, cotação registrada à mão, sinal, kit de marketing, preço do produto (catálogo e programação), sourcing, pagamento ao fornecedor, frete por CBM (Configurações), preço da ficha de compra e calculadora do valor ao cliente (venda e frete, sempre em Real).
+- Trocar a moeda converte o valor (dono, 21/11/2026; docs/PURCHASE_DEMAND.md, "Conversão ao trocar a moeda"): o `MoneyInput` com seletor de moeda, a resposta da cotação de compra e a negociação com o fornecedor convertem pelo câmbio do dia do portal (`/api/fx`), com o aviso e o "Manter". Aditivo: nenhum campo, ação ou dado muda; o servidor recebe o valor como antes.
 
 ## Custos do desembaraço em dinheiro
 
@@ -429,7 +430,7 @@ Lint, typecheck, 15 testes unitários, E2E do caminho principal sobre o banco an
 ## Mensagens por item e painel lateral de chat
 
 - **Assunto por item**: além de Geral, solicitação e pedido, a conversa de uma empresa pode ter um assunto por **produto do pedido** (`conversation_topics.kind = "item"`, colunas opcionais `orderItemId` e `productId`, índices `by_order` e `by_product`). Mesmas regras do pedido (só empresa participante; quem é de fora só o que vê); o item tem de ser do pedido (`item_not_in_order`). `openTopic` aceita `orderItemId`; `topicLabel` mostra "Item #5 · STONE MARBLE A4".
-- **Painel lateral** (`src/components/chat-drawer.tsx`, montado no layout de /app): um ícone de chat em cada linha (`ChatOpenButton`) do Control Tower, de Pedidos (linha e itens da linha escolhida), de Solicitações (linha e lote, pela primeira solicitação do lote), de Cotações, de Embalagens, de Pendências e do Painel de SLA, e ao lado de cada item no cabeçalho do pedido. `chatTargetFromHref` e o evento ficam em `src/lib/chat-target.ts` (módulo sem "use client", para os Server Components chamarem). Tocar abre a conversa por cima da tela, sem sair dela: escolhe **com quem** (as empresas do pedido/da solicitação; quem é de fora fala só com a Wellmix) e **sobre o quê** (pedido inteiro ou um item), mostra as mensagens, envia texto (Enter envia) e marca como lido; atualiza a cada 20 s. Fotos e arquivos também pelo painel (ver "Mensagens: fotos, imagens e arquivos"; antes, só na tela de Mensagens). Server Actions que devolvem dados (`src/app/app/actions/chat.ts`: contexto, abrir, ler, enviar, marcar lido); o acesso é conferido no serviço (`chatContext`, `topicThread`).
+- **Painel lateral** (`src/components/chat-drawer.tsx`, montado no layout de /app): um ícone de chat em cada linha (`ChatOpenButton`) do Control Tower, de Pedidos (linha e itens da linha escolhida), de Solicitações (linha e lote, pela primeira solicitação do lote), de Cotações, de Embalagens, de Pendências e do Painel de SLA, e ao lado de cada item na tabela de itens do pedido (no cabeçalho até 27/11/2026, quando a lista dos produtos saiu do subtítulo; ver "Pedido: sem a lista dos produtos abaixo do título"). `chatTargetFromHref` e o evento ficam em `src/lib/chat-target.ts` (módulo sem "use client", para os Server Components chamarem). Tocar abre a conversa por cima da tela, sem sair dela: escolhe **com quem** (as empresas do pedido/da solicitação; quem é de fora fala só com a Wellmix) e **sobre o quê** (pedido inteiro ou um item), mostra as mensagens, envia texto (Enter envia) e marca como lido; atualiza a cada 20 s. Fotos e arquivos também pelo painel (ver "Mensagens: fotos, imagens e arquivos"; antes, só na tela de Mensagens). Server Actions que devolvem dados (`src/app/app/actions/chat.ts`: contexto, abrir, ler, enviar, marcar lido); o acesso é conferido no serviço (`chatContext`, `topicThread`).
 - Sem JavaScript o ícone não faz nada e os botões "Conversar" de sempre continuam. Publicar o esquema para as colunas novas existirem em produção; até lá, abrir um assunto de item responde "esquema desatualizado" (os assuntos de pedido e solicitação continuam).
 
 ## Acessos por pessoa: Equipe em linhas e telas marcadas uma a uma
@@ -543,7 +544,9 @@ Lint, typecheck, 15 testes unitários, E2E do caminho principal sobre o banco an
 
 ## Superplan: viabilidade do produto e preço de venda
 
-- **Pedido do dono**: uma tela Superplan em Pedidos, no lugar da planilha SuperPlan, para avaliar se um produto é viável e por quanto a Wellmix deve vender. Especificação completa em `docs/SUPERPLAN.md`.
+> Histórico. A tela Superplan saiu em 24/11/2026 (decisão do dono; ver "Superplan removido: preços pela API de preço do Sankhya" no fim deste arquivo).
+
+- **Pedido do dono**: uma tela Superplan em Pedidos, no lugar da planilha SuperPlan, para avaliar se um produto é viável e por quanto a Wellmix deve vender. (A especificação saiu junto com a tela; hoje, docs/BOOKING.md, "Previsão de preço do item".)
 - **Tela** `/app/superplan` (só o administrador; `superplan` em `ADMIN_ONLY`): escolher um produto do cadastro preenche preço, caixa, peso, volume (ou medidas da caixa) e II/IPI pelo NCM; câmbio do dia, container, despesas padrão e tipo de negócio vêm do sistema. A conta é refeita a cada tecla (`computeSuperplan`, `src/lib/superplan.ts`) e mostra: caixas e peças por container, custo do container item a item, custo por peça, preço mínimo (custo × markup), preços de tabela, atacado, loja e WD, impostos e lucro da venda, e o sinal verde/amarelo/vermelho com o preço e o markup para bater a meta ("Testar esse preço"). "Como o Superplan calcula" explica cada passo na própria tela.
 - **Correções em relação à planilha** (decisão do dono): impostos da importação sobre o valor real da compra e da venda sobre o preço cheio; AFRMM, THC, taxa do CE e frete rodoviário uma vez só; só caixas inteiras; o tipo de negócio preenche markup, comissão, despesas e meta; os impostos pagos na importação viram crédito na venda. No exemplo da planilha, o custo por peça vai de R$ 26,16 para R$ 30,67, e o tipo UD-China-Mercado (markup 1,8) dá 16% de lucro contra a meta de 22% (precisa de markup 2,05).
 - **Parâmetros** (embaixo da tela, só o administrador grava; `saveSuperplanParamsAction`): os 30 tipos de negócio da planilha, despesas padrão por container (THC e CE marcados "no valor aduaneiro"), frete e frete rodoviário padrão, dólar futuro (oficial + R$ 0,25), câmbio do frete (+3,02%), AFRMM (8% + R$ 700), fatores de preço e impostos da venda (ICMS efetivo 1,5%, PIS 1,65%, COFINS 7,6%, IR 2,6%, CSLL 1,08%, para acertar com o contador). Linha sem nome sai; linha vazia do fim cria uma nova; valor inválido não grava nada e aponta o campo; antes e depois na auditoria (`settings.superplan`). Configurações → Tributos ganhou o link para eles.
@@ -551,7 +554,9 @@ Lint, typecheck, 15 testes unitários, E2E do caminho principal sobre o banco an
 
 ## Superplan: faca, MOQ, prazo e foto em alta logo depois da viabilidade
 
-- **Pedido do dono**: a faca (die-cut) vem logo depois da análise de viabilidade no Superplan. Do próprio Superplan abre-se a faca para o fornecedor e, no mesmo ato, a RFQ com o fornecedor ganho, a partir da simulação. O fornecedor envia faca, MOQ, prazo e foto em alta; a proposta espera os quatro. Fluxo novo, ao lado da solicitação comum, que não muda. Especificação em `docs/SUPERPLAN.md`, seção 11.
+> Histórico. A tela Superplan saiu em 24/11/2026 (decisão do dono; ver "Superplan removido: preços pela API de preço do Sankhya" no fim deste arquivo).
+
+- **Pedido do dono**: a faca (die-cut) vem logo depois da análise de viabilidade no Superplan. Do próprio Superplan abre-se a faca para o fornecedor e, no mesmo ato, a RFQ com o fornecedor ganho, a partir da simulação. O fornecedor envia faca, MOQ, prazo e foto em alta; a proposta espera os quatro. Fluxo novo, ao lado da solicitação comum, que não muda. (A especificação saiu junto com a tela.)
 - **Superplan**: cartão "Viável? Abrir faca e RFQ com o fornecedor" (só o administrador, com produto do cadastro): fornecedor ganho (os do produto primeiro), cliente ou compra para estoque e quantidade (padrão: as peças do container). Com prejuízo ou conta incompleta, não abre. O servidor refaz a conta com os parâmetros do sistema (`openSuperplanRfq`, `src/lib/services/superplan-rfq.ts`).
 - **Cotação**: cartão "Superplan: faca, MOQ, prazo e foto em alta" (`#superplan`) para o fornecedor ganho e a Wellmix. MOQ e prazo vêm sugeridos (cadastro e últimas cotações) e só contam depois de confirmados; faca vai para o briefing da embalagem (versões, aviso à agência) e a foto em alta para as fotos da cotação (`hd`). Com os quatro, a cotação fica respondida e a Wellmix é avisada (alerta se MOQ ou prazo mudaram).
 - **Bloqueio**: `selectQuote` e `submitForApproval` recusam (`superplan_items_missing`) enquanto faltar algum item. Etapas da solicitação: a faca vem logo depois da "Solicitação nova".
@@ -647,10 +652,10 @@ Um produto do catálogo pode ter variações (modelo, tamanho, acabamento), cada
 ## Booking: os produtos antes da solicitação
 
 - **Pedido do dono**: uma tela Booking, alimentada pela ficha técnica importada, em que cada linha da ficha é um produto (não uma variação), com filtro em qualquer coluna; é o que acontece antes da solicitação. Especificação completa em `docs/BOOKING.md`.
-- **Tela** `/app/booking` (Pedidos → Booking; Wellmix com as funções comprador, gerente de produto, planner, cadastro e diretorias) e `/app/booking/[id]`: uma linha por produto com tudo o que veio da planilha, cartões das etapas (Novo, Em análise, Aprovado, Oferecido, Reservado, Virou solicitação, Descartado), filtro e ordenação em toda coluna (o filtro mora no endereço), 100 por página, e a barra de ações para as linhas marcadas (cliente e quantidades, mover, responsável, analisar no Superplan, gerar solicitação).
+- **Tela** `/app/booking` (Pedidos → Booking; Wellmix com as funções comprador, gerente de produto, planner, cadastro e diretorias) e `/app/booking/[id]`: uma linha por produto com tudo o que veio da planilha, cartões das etapas (Novo, Em análise, Aprovado, Oferecido, Reservado, Virou solicitação, Descartado), filtro e ordenação em toda coluna (o filtro mora no endereço), 100 por página, e a barra de ações para as linhas marcadas (cliente e quantidades, mover, responsável, analisar no Superplan, gerar solicitação; este Booking saiu em 11/11/2026 e o Superplan em 24/11/2026).
 - **Importação**: a ficha técnica ganhou a opção "Mandar para o Booking (um produto por linha)", que passa a ser a primeira e a marcada para quem abre o Booking; as outras duas continuam. Linhas com o mesmo código e só a cor diferente são um produto. O resultado de uma importação antiga ganhou "Mandar para o Booking" (relê o arquivo guardado; o produto com variações fica como está).
 - **Vitrine**: produto que a planilha criou fica fora de tudo o que o cliente vê (vitrine, página do produto, carrinho, nova solicitação, busca por foto, fotos e documentos, kit novo) até ser aprovado no Booking. Produto que já existia entra como Aprovado (continua na vitrine). Só acrescenta restrição; produto sem linha no Booking segue igual.
-- **Superplan**: ganhou o peso líquido ao lado do bruto, o peso bruto estimado (líquido + folga da embalagem, parâmetro novo, 8%) quando a ficha não traz o bruto, a Média do despachante como informação (não entra em conta nenhuma) e "Gravar no Booking". A mesma função monta a simulação na tela e na análise de várias linhas.
+- **Superplan** (saiu em 24/11/2026): ganhou o peso líquido ao lado do bruto, o peso bruto estimado (líquido + folga da embalagem, parâmetro novo, 8%) quando a ficha não traz o bruto, a Média do despachante como informação (não entra em conta nenhuma) e "Gravar no Booking". A mesma função monta a simulação na tela e na análise de várias linhas.
 - **Banco**: tabela nova `bookings` (aditiva). Nenhuma coluna nova nas tabelas que já existiam; nenhuma tela, rota, campo ou dado saiu.
 - **Removido (decisão do dono, 11/11/2026, exceção autorizada à evolução aditiva)**: o Booking antigo inteiro saiu (telas `/app/booking/products` e `/app/booking/[id]`, "Mandar para o Booking" na importação, "Gravar no Booking" no Superplan, bloco do Booking na Control Tower, preço desejado e fotos do Booking na cotação, tabela `bookings` no esquema). Vale o Booking por planilha (docs/BOOKING.md, docs/SUPPLIER_REQUESTS.md).
 
@@ -855,7 +860,7 @@ Pedido do dono: retirar todos os "Como funciona" da ferramenta. Um interruptor s
 
 ## Barra da Wellmix fixa no alto em todas as telas
 
-- **Pedido do dono** (11/11/2026): o cabeçalho do portal (marca, idioma, conta e menu) fica fixo no alto e não some ao rolar (`sticky top-0` em `src/app/app/layout.tsx`). A altura dele fica na variável `--wm-header` (`globals.css`: uma faixa no celular, duas a partir do tablet), usada para os saltos de seção caírem abaixo dele (`scroll-padding-top`) e para os painéis laterais que acompanham a rolagem (Control Tower, Superplan, vitrine e carrinho) ficarem abaixo dele. Na impressão o cabeçalho volta a ser comum.
+- **Pedido do dono** (11/11/2026): o cabeçalho do portal (marca, idioma, conta e menu) fica fixo no alto e não some ao rolar (`sticky top-0` em `src/app/app/layout.tsx`). A altura dele fica na variável `--wm-header` (`globals.css`: uma faixa no celular, duas a partir do tablet), usada para os saltos de seção caírem abaixo dele (`scroll-padding-top`) e para os painéis laterais que acompanham a rolagem (Control Tower, vitrine e carrinho; e o Superplan, até sair em 24/11/2026) ficarem abaixo dele. Na impressão o cabeçalho volta a ser comum.
 
 ## Outros parceiros: Trading, Factory, Supplier e GP, tipos criados no painel e Gestão de telas
 
@@ -1302,15 +1307,15 @@ Auditoria de performance (`PERFORMANCE_AUDIT.md`), com evidência de produção 
   | Mensagens                       | 8,6 MB  | 0,77 s | todas as empresas e logins sem empresa      |
   | Containers                      | 6,7 MB  | 0,51 s | clientes                                    |
   | Marketing (filtro)              | 5,3 MB  | 0,49 s | produtos                                    |
-  | Superplan                       | 4,1 MB  | 0,30 s | produtos                                    |
+  | Superplan (saiu em 24/11/2026)  | 4,1 MB  | 0,30 s | produtos                                    |
   | Produtos (filtro de fornecedor) | 2,0 MB  | 0,36 s | fornecedores                                |
 
 - **O que mudou.** Os seletores viraram campos com busca (a partir de 2 letras, até 20 resultados), com o mesmo `name` de antes num campo escondido: formulários, filtros pelo endereço e Server Actions não mudam.
   - Componente único `SearchPicker` (`src/components/search-picker.tsx`); o `PartyPicker` passa a usá-lo, com o mesmo comportamento.
-  - Produto: `ProductPicker` e a rota `/api/products/search` (nome ou código; o código igual ao digitado vem primeiro). Cada campo oferece o mesmo que a lista antiga: todos os produtos no filtro do Marketing, os ativos no Superplan, os ativos fora do Booking na nova solicitação e no novo kit. Cada escopo só para quem abre a tela que o usa; o cliente só busca no catálogo, e só com "Cliente pode criar solicitação" ligado (`src/lib/services/product-search.ts`).
+  - Produto: `ProductPicker` e a rota `/api/products/search` (nome ou código; o código igual ao digitado vem primeiro). Cada campo oferece o mesmo que a lista antiga: todos os produtos no filtro do Marketing, os ativos no Superplan (tela que saiu em 24/11/2026), os ativos fora do Booking na nova solicitação e no novo kit. Cada escopo só para quem abre a tela que o usa; o cliente só busca no catálogo, e só com "Cliente pode criar solicitação" ligado (`src/lib/services/product-search.ts`).
   - Nova solicitação: a ficha do produto escolhido (nome, descrição, especificação, fotos, estoque, mínimo e variações) vem de `/api/products/fill`, com as mesmas regras de antes (`src/lib/services/request-product-fill.ts`); a do produto que já chega escolhido (vitrine, busca por foto, programação de compra) vem pronta. Enquanto a ficha chega, a linha mostra "Carregando a ficha do produto…"; se não chegar, o campo volta vazio com o aviso. O cliente da Wellmix é escolhido por busca, e "Compra para estoque (sem cliente)" virou uma caixa ao lado (mesmo valor no campo `customerId`). O solicitante continua uma lista (são poucos logins de cliente), montada sem ler os 26 mil clientes.
   - Mensagens: o destinatário da conversa nova é buscado em `/api/messages/targets` (as mesmas empresas e logins da lista antiga, com o tipo ao lado do nome; valor `party:<id>` ou `user:<id>`).
-  - Containers e novo kit: cliente por busca; a empresa interna "Estoque Wellmix" continua escolhível, como na lista antiga (`includeStock`). Marketing: produto do filtro por busca e nomes dos produtos só dos kits mostrados. Superplan: escolher na busca carrega a conta, como antes. Produtos: fornecedor do filtro por busca; a lista lê só id e nome dos fornecedores.
+  - Containers e novo kit: cliente por busca; a empresa interna "Estoque Wellmix" continua escolhível, como na lista antiga (`includeStock`). Marketing: produto do filtro por busca e nomes dos produtos só dos kits mostrados. Superplan: escolher na busca carregava a conta (a tela saiu em 24/11/2026). Produtos: fornecedor do filtro por busca; a lista lê só id e nome dos fornecedores.
   - Fotos do catálogo de poucos produtos (o escolhido, uma página da vitrine) são lidas só desses produtos, e não a tabela inteira de fotos (mesmo resultado).
 - **Depois** (mesmo servidor e base; mediana de 3 leituras):
 
@@ -1321,13 +1326,13 @@ Auditoria de performance (`PERFORMANCE_AUDIT.md`), com evidência de produção 
   | Mensagens             | 69 KB  | 0,08 s |
   | Containers            | 80 KB  | 0,10 s |
   | Marketing             | 94 KB  | 0,12 s |
-  | Superplan             | 474 KB | 0,12 s |
+  | Superplan (saiu)      | 474 KB | 0,12 s |
   | Produtos              | 529 KB | 0,28 s |
 
   As buscas: 30–70 ms locais; no banco de produção (só leitura), 24–52 ms por consulta de produto e até 102 ms de empresa, sem índice novo.
 
 - **Não mudou:** o que é gravado, as ações, as permissões das telas, as regras do catálogo (Booking, desativados) e do estoque (o cliente vê só "em estoque"). Quem é de fora com a tela Containers (Gestão de telas) busca só clientes, o que a lista da tela mostrava.
-- Testes: `tests/unit/search-pickers.test.ts` (escopos, quem busca, código exato primeiro, ficha, destinatário), `tests/unit/search-routes.test.ts` (quem cada rota atende) e `tests/e2e/search-pickers.spec.ts` (novo kit, nova solicitação com estoque e ficha, Superplan, filtro de fornecedor, Containers e Mensagens); o caminho principal escolhe o produto da nova solicitação pela busca.
+- Testes: `tests/unit/search-pickers.test.ts` (escopos, quem busca, código exato primeiro, ficha, destinatário), `tests/unit/search-routes.test.ts` (quem cada rota atende) e `tests/e2e/search-pickers.spec.ts` (novo kit, nova solicitação com estoque e ficha, Superplan (cena que saiu com a tela em 24/11/2026), filtro de fornecedor, Containers e Mensagens); o caminho principal escolhe o produto da nova solicitação pela busca.
 
 ## Seleção de itens: abas "Blocos Sugeridos" e "Com Solicitação Aberta"
 
@@ -1542,7 +1547,7 @@ Auditoria de performance (`PERFORMANCE_AUDIT.md`), com evidência de produção 
 - **De onde vem o bruto**: a mesma fonte do líquido em cada tela.
   - **Seleção de itens**: G.W./PC do item do Book.
   - **Nova solicitação**: a variação, senão o cadastro do produto (`grossWeightKg`), senão a ficha mestre (`grossWeightPcKg`).
-  - **Sem estimativa**: a estimativa do bruto pelo líquido (`estimatedGrossKg`, só no Superplan) não entra aqui.
+  - **Sem estimativa**: a estimativa do bruto pelo líquido (`estimatedGrossKg`, só no Superplan, que saiu em 24/11/2026) não entra aqui.
 - **Mudou na faixa**: a faixa não rola mais para o lado. Grupos e campos quebram a linha quando não cabem, e o líquido e o bruto quebram juntos.
   - Isso troca a opção A, decidida pelo dono em 15/11/2026, pela B, que ele pediu agora.
   - A sombra da rolagem saiu de `src/app/globals.css`.
@@ -1895,3 +1900,117 @@ Auditoria de performance (`PERFORMANCE_AUDIT.md`), com evidência de produção 
 - **Textos**: "Solicitação nova: aguardando a Wellmix" virou "Analisar a solicitação" (a situação já diz de quem é a vez). A negociação passou de "Esperando o fornecedor/a Wellmix" para "Aguardando fornecedor/Wellmix". O "com quem" do Próximo passo ficou "com o fornecedor" (antes "com: Fornecedor").
 - **Não mudou**: as situações gravadas (ficam na dica), as regras de cada fluxo, as permissões e as pendências de antes. Sem mudança no banco: tudo é calculado na leitura, e os registros em andamento já mostram a vez.
 - Testes: `tests/unit/turns.test.ts`, `tests/unit/turns-flow.test.ts`, `tests/unit/supplier-request-negotiation.test.ts` ("de quem é a vez"), `tests/unit/orders-filter.test.ts`, `tests/unit/request-next-step.test.ts` e `tests/e2e/turns.spec.ts`.
+
+## Plano de ação Trade (Trade e Comercial, PR 2)
+
+- **Pedido do dono** (19/11/2026; docs/TRADE_COMERCIAL.md, "Entregue no PR 2"): trazer o "Plano de ação Trade" do painel do Projeto Campineira para o portal, junto com a base de vendas e o painel.
+- **Aditivo:** tabela nova `trade_activities`; telas novas (`/app/portfolio/plan`, `/app/portfolio/plan/<id>` e a exportação CSV); item novo no menu Vendas; tipo novo de pendência (`trade_activity`); quadro "Ações de trade" nas fichas do cliente e do grupo. Nada é apagado; nenhuma tela, rota ou campo muda de lugar.
+- Testes: `tests/unit/trade-plan.test.ts` e `tests/e2e/trade-plan.spec.ts`.
+
+## Base de vendas do Sankhya e painel do cliente e do grupo (Trade e Comercial, PRs 3 e 4)
+
+- **Pedido do dono** (19/11/2026; docs/TRADE_COMERCIAL.md, "Entregue nos PRs 3 e 4"): as telas do painel do Projeto Campineira dentro do portal, com os dados do Sankhya (opção A), junto com o Plano de ação.
+- **Aditivo:** tabelas novas `customer_sales_monthly` e `customer_sales_loads`; rota nova `/app/portfolio/panel` (e a exportação CSV); job noturno `/api/jobs/customer-sales` no `vercel.json`; item novo no menu Vendas; coluna "Última compra" na carteira; atalhos nas fichas do cliente e do grupo. Nada é apagado; nenhuma tela, rota ou campo muda de lugar. O painel lê só a base gravada (o Sankhya é lido pela carga).
+- Testes: `tests/unit/customer-sales.test.ts`, `tests/unit/sales-panel.test.ts` e `tests/e2e/sales-panel.spec.ts`.
+
+## Rascunho: "Concluir e enviar" é o botão, também para o administrador (dono, 21/11/2026)
+
+- **Pedido do dono** (21/11/2026, com o print de Encomendas): os rascunhos 4 e 8 não davam para concluir; o "Concluir e enviar" da Próxima ação precisa ser um botão que leve ao lugar certo para concluir e enviar (docs/ORDER_LEVEL_LISTS.md, seção 9, "Concluir e enviar pelo botão").
+- **Causa**: os rascunhos eram de outro login de administrador ("Well"), e só quem salvou continuava; na lista, "Concluir e enviar" era só texto.
+- **Como ficou**:
+  - Na lista de Encomendas, "Concluir e enviar" é o botão que abre o formulário da tela de onde o rascunho veio, com tudo o que foi salvo. Nos detalhes, o Próximo passo e o "Continuar edição" levam ao mesmo lugar.
+  - Quem continua: quem salvou e o administrador (`canContinueDraft`), pela mesma regra na lista, nos detalhes, no formulário, no salvamento e no envio.
+  - O rascunho continua de quem salvou.
+  - O envio sai com o número do rascunho, com quem envia como solicitante.
+- **Aditivo**: um campo novo na lista (`ListedDraft.canContinue`) e dois textos (o aviso no formulário e o aviso nos detalhes, reescrito). Nada é apagado: nenhuma tela, rota, campo ou dado muda. Sem mudança no banco.
+- **Não mudou**: quem não é administrador continua só com os seus rascunhos; a Reposição continua só de quem salvou.
+- Testes: `tests/unit/request-screens.test.ts`, `tests/unit/request-draft-details.test.ts` e `tests/e2e/request-draft-details.spec.ts`.
+
+## A ação da vez leva ao lugar de agir: amostragem e negociação (dono, 24/11/2026)
+
+- **Pedido do dono** (24/11/2026, print da cotação nº 59842): em "Validar a amostragem" tinha que ser possível clicar e ir ao lugar certo para validar a amostragem.
+- **Como ficou**: nos passos da solicitação ao fornecedor, o texto da ação é um link para o mesmo lugar da pendência (`supplierRequestStepHref`):
+  - responder ou decidir abrem a solicitação;
+  - enviar ou validar a amostragem abrem o produto no quadro da amostragem.
+- **Onde**: na lista de cotações (Wellmix; o fornecedor, quando a vez é dele), na coluna Vez da tabela dos produtos e na Próxima ação de Encomendas (com `NextStep.supplierRequestId`; só para quem abre a Cotação). Detalhes em docs/TURNS.md, seção 3.
+- **Correção**: na lista de cotações do fornecedor, a vez mostrava a chave crua do texto ("…turn.[object Object]") desde o PR #675; voltou a mostrar a parte.
+- **Aditivo**: campos opcionais `NextStep.supplierRequestId` e `PurchaseProgress.supplierRequests[].id`; nenhuma tela, rota, campo ou dado muda; sem mudança no banco.
+- Testes: `tests/unit/supplier-request-sampling.test.ts` (o link igual ao da pendência), `tests/unit/turns.test.ts` (o passo com a solicitação certa), `tests/unit/purchase-quote.test.ts` (Encomendas com a solicitação da vencedora) e `tests/e2e/booking-supplier-request.spec.ts` (a Wellmix clica em "Validar a amostragem" e cai no quadro da amostragem).
+
+## Superplan removido: preços pela API de preço do Sankhya (dono, 24/11/2026)
+
+- **Pedido do dono** (24/11/2026): tirar o Superplan inteiro e usar em todo lugar a API de preço do Sankhya que a Nova solicitação já usa (cotação V2 `FN_AD_ENC_COTACAO_V2_WELL` e a inversa para o preço máximo de compra; `src/lib/integrations/price-forecast.ts`).
+- **Removido (exceção autorizada à evolução aditiva)**: a tela `/app/superplan` (calculadora e parâmetros), o "Abrir o Superplan" em Configurações, a tela `superplan` no controle de acesso, a conta do portal (`src/lib/superplan*.ts`, `superplan-analysis.ts`) e a reanálise dos books pela tabela fiscal.
+- **Book**: ao fechar o book, no "Refazer a previsão" e quando o NCM de um item muda, cada item vai à API com a própria ficha e o NCM (nunca o CODPROD). O resultado fica em `booking_items.analysis` com `source: "price_forecast"` (`src/lib/booking-forecast.ts`, `src/lib/services/booking-price-forecast.ts`), só para a Wellmix com "Ver preço de compra". Os retratos antigos, sem `source`, não aparecem mais (a tela pede para refazer a previsão).
+- **Negociação**: a estimativa da contraproposta chama `/api/price-forecast/booking-item` (ida: custo e venda prevista; volta: preço máximo de compra para um preço de venda desejado).
+- **Sem o Sankhya configurado**: nada é previsto (modo manual).
+- **Fica**: o valor `superplan` de `requests.origin`, só para ler as solicitações antigas ("Viabilidade (antiga)"). (Saiu no mesmo dia, abaixo: não havia nenhuma.)
+- Detalhes em docs/BOOKING.md, "Previsão de preço do item".
+
+## Previsão do Sankhya: sem o FOB/EXW, sem o botão de refazer e sem os dados antigos do Superplan (dono, 24/11/2026)
+
+- **Respostas do dono** (24/11/2026), às perguntas depois do Superplan sair: "1 - não vai para o Sankhya" (o FOB/EXW e o valor do EXW); "2 - mantém do jeito que está" (a previsão na negociação); "3 - apaga os dados antigos do Superplan, o que precisamos vem do Sankhya"; "4 - não precisa ter esse botão de calcular no Sankhya, só trazer em todos esses já fechados o cálculo do Sankhya".
+- **FOB/EXW**: deixou de ir na consulta ao Sankhya (`INCOTERM`), no book, na ficha negociada e na contraproposta (`bookingItemForecastQuery`, `productInput`).
+- **Sem botão**: o "Refazer a previsão" do book saiu (ação e serviço). No lugar, o job `/api/jobs/booking-forecasts` (diário às 23:17 UTC; de hora em hora desde 25/11/2026, abaixo) pede a previsão dos itens dos books fechados que ainda não a têm, ou que ficaram sem ela porque o Sankhya não estava disponível ou não respondeu; a primeira rodada pôs a previsão do Sankhya no book que já estava fechado. A previsão também passou a gravar item por item (o que volta fica gravado mesmo se a função parar no meio).
+- **Removido (pedido do dono)**: em produção, os 20 retratos antigos da conta do portal em `booking_items.analysis`, a data deles em `booking_lots.analyzedAt` e a chave `superplan` da tabela `settings`; no código, a origem `superplan` de `requests.origin` (nenhuma solicitação a usava) e o texto "Previsão antiga".
+- **Não mudou**: a previsão na negociação (só sem o FOB/EXW), a previsão ao fechar o book e ao trocar o NCM, as permissões.
+- Testes: `tests/unit/booking-forecast.test.ts` e `tests/unit/booking-forecast-job.test.ts` (novo).
+
+## Lista de Books: linha fina com "ver mais" (dono, 24/11/2026)
+
+- **Pedido do dono** (24/11/2026, print da lista de Books com o Supplier em sete linhas): colapsar o que deixa a linha alta, com botão de abrir e fechar, e letras menores, para a linha ficar fina.
+- **Como ficou**:
+  - letra de 12 px e espaçamento menor;
+  - texto longo numa linha com "ver mais" e "ver menos", pelo mesmo `ClampText` das outras tabelas finas, em Loja / Supplier, Fornecedor, Origem, Tipo de item, Planilha e Responsável;
+  - "Com quem está", "Há quanto tempo", Trabalhados e as datas sem quebra de linha (docs/BOOKING.md, "Lista de Books: linha fina").
+- **Aditivo**: só a apresentação da tabela (`BookingLotsTable`); os dados, a busca, a ordem e as ações são os mesmos; sem mudança no banco.
+
+## Venda ao cliente: preços WD e Wellmix pela API, caixas, cubagem e containers (dono, 24/11/2026)
+
+- **Pedido do dono:** o preço do card "Venda ao cliente" vem da API de preço (cotação V2 do Sankhya), WD e Wellmix lado a lado, fixos; no card, caixas, cubagem e containers. Decisões: o nível do Wellmix é o do pedido (sem nível, o padrão do Sankhya), e a venda gravada é a do formato escolhido no seletor WD | Wellmix. Detalhes em docs/ORDER_SALE.md, "Preços pela API".
+- **Muda o que a tela mostra (pedido do dono):** com o Sankhya ligado, o preço não se digita mais e a moeda da venda é o Real. Sem o Sankhya, o card de sempre continua.
+- **Aditivo:** colunas opcionais `order_items.saleQuote` (a cotação do dia) e `orders.saleFormat` (o formato gravado); a rota `GET /api/orders/[id]/sale-prices`; a ação `recordOrderSaleFormatAction`. Nada é apagado: a venda digitada, a ação dela, os preços e os totais gravados continuam.
+- Testes: `tests/unit/order-sale-quote.test.ts` e o caminho principal do E2E.
+
+## Rota da entrega na cotação V2: a escolha do pedido, senão VIA_DEPOSITO (dono, 25/11/2026)
+
+- **Achado**: a primeira rodada do job da previsão do Book (24/11/2026, 23:17 UTC) mandou os 20 itens do book nº 1 ao Sankhya, e todos voltaram com "informe rota PORTO_CLIENTE ou VIA_DEPOSITO": a cotação V2 passou a exigir a rota, e o Book (e a compra para estoque) iam sem ela.
+- **Pedido do dono**: "na hora que foi criado o pedido tem que puxar a escolha do que foi preenchido, porém o default vem como VIA_DEPOSITO, e a compra para estoque também".
+- **Como ficou**: a rota segue a escolha de quem chama o transportador; sem a escolha (compra para estoque, pedido sem quem chama, item do Book e negociação), `VIA_DEPOSITO` (`DEFAULT_DELIVERY_ROUTE`, `src/lib/order-terms.ts`; `forecastQuery` e `bookingItemForecastQuery`).
+- **Job de hora em hora** (antes, uma vez por dia): o item sem a previsão vai na rodada seguinte; o que deu erro no Sankhya, de novo só uma vez por dia (`FORECAST_RETRY_MS`). Os 20 retratos com o erro da rota foram limpos no banco para irem na primeira rodada depois da publicação.
+- **Não mudou**: a escolha de quem chama na Nova solicitação, o FOB/EXW fora do Sankhya, as permissões.
+- Testes: `tests/unit/booking-forecast.test.ts` (rota do pedido e padrão, erro uma vez por dia) e `tests/unit/booking-forecast-job.test.ts`.
+
+## Pedido: sem a lista dos produtos abaixo do título (dono, 27/11/2026)
+
+- **Pedido do dono**: "em qualquer que seja a tela do portal, vamos remover a lista de produtos que fica no subtítulo do título da página", com o exemplo do pedido #67975 (`/app/orders/snk-t67975`), que listava abaixo de "Pedido #67975" os 42 produtos com a quantidade ("LUVA DE LIMPEZA SILICONE · 4800 UN ; ESCOVA …").
+- **Onde estava**: só na página do pedido (`src/app/app/orders/[id]/page.tsx`). Os subtítulos das outras telas foram conferidos e nenhum lista os produtos; as telas de um produto só (ficha de compra do item, NCM da solicitação, tela de um produto da cotação) dizem qual é o produto e ficam como estão.
+- **Como ficou**: o subtítulo do pedido só com os selos (marco, vez, atraso, solicitação de origem, origem e pedido de origem). Os produtos, a quantidade e a conversa de cada um seguem na tabela de itens do pedido (o ícone de chat por item já estava lá).
+- **Não mudou**: dados, rotas, permissões, a tabela de itens e a conversa por item.
+- Teste: `tests/e2e/happy-path.spec.ts` confere que o subtítulo do pedido não tem o nome do produto.
+
+## Pedido: venda e pagamento na lateral, linha do tempo recolhida e o restante num clique (dono, 27/11/2026)
+
+- **Pedido do dono**, na tela do pedido (ex.: `/app/orders/snk-t67975?item=…#order-items`):
+  1. "Venda ao cliente" e "Pagamento do cliente" recolhidos, um acima do outro, na lateral direita, sem fixar, abrindo para ver o que já se via.
+  2. "Linha do tempo do pedido": o detalhamento do bloco recolhido; só o clique num bloco abre as etapas dele.
+  3. A tela só até "Marcos do pedido"; o que vem abaixo some, para levar cada um a fazer as pendências na tela da sua área, mas com a opção de ver com um clique.
+- **Como ficou**:
+  1. Lateral direita (`data-order-aside`) a partir de 1280 px (20rem; 24rem a partir de 1536 px). Em tela estreita, os dois quadros recolhidos vêm no alto. Cada quadro é um `AsideFold` (`src/app/app/orders/[id]/_components/aside-fold.tsx`) com a âncora e o `data-order-section` de antes (`order-sale`, `customer-payment`), e abre sozinho na volta de uma ação dele. A tabela da venda e os formulários do pagamento seguem a largura do quadro (`@container`), não a da tela. A lateral só aparece para quem vê um dos dois (as regras de antes; `customerPaymentVisible`).
+  2. Blocos da linha do tempo como botões (`src/components/order-progress-blocks.tsx`): um clique mostra o relatório, o "Voltar ao Overview" e os marcos do bloco (`data-order-progress-detail`); outro recolhe. O bloco em foco (`?from=` ou o atual) segue em cor.
+  3. "Ver o restante do pedido" (`OrderRest`, `src/app/app/orders/[id]/_components/order-rest.tsx`): documentos, cartões das partes, produção, recebimento, containers, financeiro, multas, retrato, cancelamento e embarque. Aberto, o cookie `orderRest` guarda o pedido (`src/lib/order-rest.ts`): o restante segue aberto na volta das ações dele, e outro pedido abre recolhido. A âncora de outra tela ou de um marco (`#production`, `#receiving`, `#samples`, `#import-flow`…) abre o restante e rola até ela (`RevealHashTarget`).
+- **Não mudou**: dados, rotas, permissões, quem vê cada quadro e as ações.
+
+## Pedido: venda e pagamento abertos na lateral, venda com até 3 produtos à vista (dono, 28/11/2026)
+
+- **Pedido do dono**: "o bloco lateral \"Venda ao cliente\" vamos deixar ele começar aberto, mas mostrando no máximo 3 produtos e o subtotal geral, com scroll para rolar e ver os demais. E o \"Pagamento do cliente\" também inicia aberto por padrão."
+- **Como ficou**: os dois quadros da lateral (`AsideFold`) começam abertos e recolhem com um clique. Na venda, a lista mostra até 3 produtos (`SALE_VISIBLE_ROWS`, `src/app/app/orders/[id]/_components/order-sale.tsx`); a altura vai até o topo do 4º, medida na tela e refeita quando a largura muda (`useVisibleRows`, `src/components/visible-rows.ts`), com o aviso "Mais N produtos: role a lista." (`orderSale.more`). O total (a soma), a soma parcial e o botão de salvar ficam fora da rolagem. Vale no formulário do preço digitado e no dos preços do Sankhya (WD e Wellmix). Com até 3 produtos, nada muda.
+- Também (27/11/2026, na verificação): a foto da amostra escolhida antes de a página ficar pronta se perdia. Corrigido no `FileAutoInput` (envia a escolha que ficou no campo quando a página fica pronta) e no Histórico da solicitação (o modal da resposta do fornecedor saiu de dentro de um `<p>`, que fazia a hidratação falhar e o React redesenhar a tela).
+
+## Pedido: blocos brancos, itens e marcos recolhíveis, restante fecha a cada visita (dono, 28/11/2026)
+
+- **Pedido do dono**: "Ver o restante do pedido" fecha a cada visita; sem a borda cinza da `div` de dentro da "Venda ao cliente"; blocos brancos em "Resumo do pedido" e "Itens do pedido", este recolhível; em "Marcos do pedido", cada etapa (Pedido, Produção, Entrega) recolhível, aberta por padrão só a que está em andamento.
+- **Como ficou**:
+  - Restante: sai o cookie `orderRest` (e `src/lib/order-rest.ts`); o quadro sempre carrega recolhido, também na volta de uma ação sem âncora. A âncora de outra tela ou de um marco continua abrindo sozinha (`RevealHashTarget`).
+  - `OrderSection` com `boxed` (bloco branco: Resumo e, no mesmo dia, também "Marcos do pedido", na visão da Wellmix e na dos parceiros) e `collapsible` (bloco branco que recolhe pelo título e começa aberto: Itens, `data-order-section-toggle`).
+  - `OrderMilestoneTimeline`: cada bloco num `<details>`; aberto o bloco com um marco em andamento e o que tem um marco já aberto (tarefa liberada do login ou `?stage=`), para a tarefa não ficar escondida; o título recolhido mostra "x de y concluídos" (`milestone.block.progress`). Vale para a Wellmix e para os parceiros.

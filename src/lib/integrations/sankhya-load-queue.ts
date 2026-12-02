@@ -22,7 +22,8 @@ import { readSetting, writeSetting } from "./sankhya-settings";
 const KEY = "sankhya.load.server";
 /** Chave que o agendador manda (gerada aqui, guardada no próprio banco). */
 export const CRON_TOKEN_KEY = "sankhya.load.cronToken";
-const MAX_FAILURES = 5;
+/** Erros seguidos numa entidade que param a fila. */
+export const MAX_FAILURES = 5;
 const LOCK_MS = 90_000;
 
 /** Ordem da fila: locais antes de produtos e saldos; notas por último. */
@@ -30,13 +31,27 @@ export const SERVER_LOAD_ORDER: FullLoadEntity[] = [
   "paymentConditions",
   "stockLocations",
   "partners",
+  // Vendedores antes dos clientes (o RCA do cliente aponta para eles).
+  "sellers",
+  "customers",
   "products",
+  // Produto × fornecedor depois dos dois cadastros.
+  "productSuppliers",
   "stockBalances",
   "orders",
   // Fotos por último: só dos produtos que já estão no portal.
   "productImages",
   // Caixas (CBM, peças, C1) dos produtos que já estão no portal.
   "productCartons",
+  // Cópia das views de pedido para análise; as ligações depois dos
+  // cabeçalhos de compra (partem deles).
+  "stagePurchaseHeaders",
+  "stagePurchaseItems",
+  "stagePurchaseLinks",
+  "stageSaleHeaders",
+  "stageSaleItems",
+  "stageSaleLinks",
+  "stagePurchaseTracks",
 ];
 
 export interface ServerLoadState {
@@ -52,6 +67,11 @@ export interface ServerLoadState {
   lockUntil: string | null;
   /** Marca da rodada que tem a trava (duas chamadas juntas: só uma segue). */
   lockToken?: string | null;
+  /**
+   * Fila ligada pela rodada diária (src/lib/services/sankhya-daily.ts), não
+   * por uma pessoa: a auditoria guarda só o resumo de cada rodada.
+   */
+  auto?: boolean;
 }
 
 const EMPTY: ServerLoadState = {
@@ -81,6 +101,7 @@ async function save(state: ServerLoadState) {
 export async function startServerLoad(
   user: User,
   entities: FullLoadEntity[] = SERVER_LOAD_ORDER,
+  { auto = false }: { auto?: boolean } = {},
 ): Promise<ServerLoadState> {
   if (!isAdmin(user)) throw new Error("forbidden");
   const state = await getServerLoad();
@@ -102,6 +123,8 @@ export async function startServerLoad(
     finishedAt: null,
     lastError: null,
     failures: 0,
+    // Uma pessoa que entra numa fila da rodada diária assume a fila.
+    auto,
   };
   await save(next);
   await audit(
@@ -109,7 +132,7 @@ export async function startServerLoad(
     "sankhya.load.server",
     "system",
     "sankhya",
-    `Carga do Sankhya no servidor ligada: ${queue.join(", ") || "nada pendente"}`,
+    `Carga do Sankhya no servidor ligada${auto ? " (rodada diária)" : ""}: ${queue.join(", ") || "nada pendente"}`,
   );
   return next;
 }
@@ -127,6 +150,25 @@ export async function stopServerLoad(user: User): Promise<ServerLoadState> {
     "Carga do Sankhya no servidor parada",
   );
   return next;
+}
+
+/**
+ * Quem roda uma carga que começa sozinha (rodada diária, fotos): a pessoa
+ * preferida, se continua administradora e ativa; senão, o administrador
+ * ativo mais antigo.
+ */
+export async function loadRunner(
+  preferredId: string | null | undefined,
+): Promise<User | null> {
+  const store = getStore();
+  const preferred = preferredId ? await store.get("users", preferredId) : null;
+  if (preferred && preferred.active && isAdmin(preferred)) return preferred;
+  const admins = await store.list("users", { filter: { role: "admin" } });
+  return (
+    admins
+      .filter((u) => u.active)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] ?? null
+  );
 }
 
 /** A chave do agendador confere (comparação em tempo constante). */
@@ -195,7 +237,8 @@ export async function runServerLoadTick({
   let done = false;
   let error: string | null = null;
   try {
-    done = (await runFullLoad(user, entity, budgetMs)).progress.done;
+    done = (await runFullLoad(user, entity, budgetMs, { brief: !!state.auto }))
+      .progress.done;
   } catch (e) {
     // Com o texto do Sankhya (a tela mostrava só "sankhya_http").
     const detail =

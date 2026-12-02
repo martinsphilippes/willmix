@@ -19,6 +19,8 @@ import {
   type SheetIncoterm,
   type SupplierRequestEvent,
   type SupplierRequest,
+  type SupplierRequestItem,
+  type SupplierRequestVariant,
   type User,
   type YesNo,
 } from "@/lib/db";
@@ -35,8 +37,11 @@ import {
   supplierRequestItemOf,
 } from "@/lib/supplier-requests";
 import {
+  CLOSED_SELECTION_STATUSES,
   SELECTION_STATUSES,
   lotMatchesFilters,
+  bookSupplierLabel,
+  supplierFilterKey,
   type SelectionFilters,
 } from "@/lib/booking-selection";
 import { audit } from "./audit";
@@ -50,7 +55,7 @@ import {
  * A Wellmix compara itens parecidos dos bookings fechados, escolhe um e abre
  * a solicitação ao fornecedor dele (os parecidos ficam como alternativas). O
  * fornecedor vê só as próprias solicitações, sem as alternativas nem a
- * análise do Superplan, e responde se faz o que a Wellmix precisa e em que
+ * previsão de preço, e responde se faz o que a Wellmix precisa e em que
  * condições. Nenhum produto, cliente ou estoque nasce aqui.
  */
 
@@ -86,7 +91,13 @@ async function withSchema<T>(fn: () => Promise<T>): Promise<T> {
 export interface SelectionRow {
   item: BookingItem;
   lot: BookingLot;
+  /**
+   * Quem recebe a solicitação (`bookingRecipientId`: o parceiro responsável
+   * ou, sem ele, a fábrica): o aviso de "sem login" olha para ele.
+   */
   supplier: Party | null;
+  /** O Supplier do book, o "Fornecedor" da tela (dono, 25/11/2026). */
+  supplierLabel: string;
   /** Solicitação em andamento (aberta ou respondida) deste item. */
   activeRequest: SupplierRequest | null;
 }
@@ -97,9 +108,14 @@ export interface SelectionResult {
   total: number;
   /** Os que combinam, até SELECTION_SCAN (para os blocos sugeridos). */
   all: SelectionRow[];
-  /** Opções dos filtros: fornecedores e origens dos bookings. */
+  /** Opções dos filtros: os Suppliers (id = o nome) e origens dos bookings. */
   suppliers: Array<{ id: string; name: string }>;
   origins: string[];
+  /**
+   * Books com item a trabalhar (o filtro do nº do book; dono, 26/11/2026):
+   * o número, o Supplier e quantos itens faltam.
+   */
+  books: Array<{ number: number; supplier: string; pending: number }>;
 }
 
 /** Itens olhados para os blocos sugeridos. */
@@ -109,6 +125,16 @@ export interface SelectionOptions {
   filters?: SelectionFilters;
   /** Grupo para comparar: só estes itens (os filtros não valem). */
   ids?: string[];
+  /**
+   * Só os itens dos books travados para quem vê (padrão, sem `ids`; com
+   * `ids`, só quando pedido). Falso: as escolhas já gravadas, para consulta.
+   */
+  workable?: boolean;
+  /**
+   * Abas Itens e Blocos Sugeridos (dono, 26/11/2026): só os itens ainda não
+   * trabalhados dos books fechados, sem o filtro de status.
+   */
+  pendingOnly?: boolean;
 }
 
 /**
@@ -133,6 +159,14 @@ export async function listSelectionItems(
     supplierId: null,
     origin: null,
   };
+  const workable = options.workable ?? !options.ids;
+  let openIds = new Set<string>();
+  let partyOf = new Map<string, Party>();
+  const labelOf = (lot: BookingLot) =>
+    bookSupplierLabel(
+      lot,
+      lot.partnerId ? partyOf.get(lot.partnerId)?.name : null,
+    );
   let lots: BookingLot[];
   let items: BookingItem[];
   let requests: SupplierRequest[];
@@ -140,9 +174,37 @@ export async function listSelectionItems(
     lots = await store.list("booking_lots", {
       filter: { status: [...SELECTION_STATUSES] },
     });
+    // O analista só trabalha itens dos books travados para ele (dono,
+    // 25/11/2026; docs/BOOKING.md, "Travar books"); quem supervisiona, todos.
+    // O grupo aberto pelos ids só é filtrado quando pedido (a consulta das
+    // escolhas já gravadas mostra o grupo inteiro).
+    const { lotsWorkableBy } = await import("./booking-lots");
+    const open = workable ? await lotsWorkableBy(user, lots) : lots;
+    openIds = new Set(open.map((l) => l.id));
+    const supplierIds = [
+      ...new Set(
+        lots
+          .flatMap((l) => [l.supplierId, l.partnerId])
+          .filter((s): s is string => !!s),
+      ),
+    ];
+    const suppliers = supplierIds.length
+      ? await store.list("parties", { filter: { id: supplierIds } })
+      : [];
+    partyOf = new Map(suppliers.map((p) => [p.id, p]));
+    // O nº do book filtra as linhas depois: a lista de books do filtro
+    // continua com todos os books que os outros filtros deixam.
+    const effective = {
+      ...(options.pendingOnly
+        ? { ...filters, statuses: [...CLOSED_SELECTION_STATUSES] }
+        : filters),
+      lotNumber: null,
+    };
     const shown = options.ids
       ? lots
-      : lots.filter((l) => lotMatchesFilters(l, filters));
+      : open.filter((l) =>
+          lotMatchesFilters({ ...l, supplier: labelOf(l) }, effective),
+        );
     items = options.ids
       ? options.ids.length
         ? await store.list("booking_items", { filter: { id: options.ids } })
@@ -163,13 +225,6 @@ export async function listSelectionItems(
     throw error;
   }
   const lotOf = new Map(lots.map((l) => [l.id, l]));
-  const supplierIds = [
-    ...new Set(lots.map((l) => l.supplierId).filter((s): s is string => !!s)),
-  ];
-  const suppliers = supplierIds.length
-    ? await store.list("parties", { filter: { id: supplierIds } })
-    : [];
-  const partyOf = new Map(suppliers.map((p) => [p.id, p]));
   const activeOf = new Map(requests.map((r) => [r.bookingItemId, r]));
   const words = searchWords(query);
   const rowOf = (item: BookingItem): SelectionRow | null => {
@@ -178,11 +233,28 @@ export async function listSelectionItems(
     return {
       item,
       lot,
-      supplier: lot.supplierId ? (partyOf.get(lot.supplierId) ?? null) : null,
+      supplier: (() => {
+        const id = lot.partnerId ?? lot.supplierId;
+        return id ? (partyOf.get(id) ?? null) : null;
+      })(),
+      supplierLabel: labelOf(lot),
       activeRequest: activeOf.get(item.id) ?? null,
     };
   };
   const matched = items
+    .filter((i) => !workable || openIds.has(i.lotId))
+    // Recusado na tela do book: não vai para a seleção (o grupo aberto
+    // pelos ids, de uma escolha já gravada, não muda).
+    .filter((i) => options.ids || !i.refusedAt)
+    // Já trabalhado (escolha gravada ou cotação aberta): sai de Itens e dos
+    // Blocos Sugeridos (dono, 26/11/2026).
+    .filter((i) => !options.pendingOnly || !i.workedAt)
+    .filter(
+      (i) =>
+        options.ids ||
+        !filters.lotNumber ||
+        lotOf.get(i.lotId)?.number === filters.lotNumber,
+    )
     .map(rowOf)
     .filter((r): r is SelectionRow => !!r)
     .filter((r) =>
@@ -190,7 +262,16 @@ export async function listSelectionItems(
         [
           itemSearchText(r.item),
           searchWords(
-            [r.supplier?.name, r.lot.origin, `${r.lot.number}`]
+            // Nº da loja, nome do supplier e tipo de item digitados na
+            // importação do book também são buscados (dono, 24/11/2026).
+            [
+              r.supplierLabel,
+              r.lot.origin,
+              `${r.lot.number}`,
+              r.lot.storeNumber,
+              r.lot.supplierName,
+              r.lot.itemType,
+            ]
               .filter(Boolean)
               .join(" "),
           ).join(" "),
@@ -207,16 +288,40 @@ export async function listSelectionItems(
         ) || a.item.position - b.item.position,
     );
   const visibleLots = lots.filter((l) => l.status !== "cancelled");
+  // Books com item a trabalhar, para o filtro do nº do book (os que o login
+  // trabalha, fechados, com item não trabalhado nem recusado).
+  const pendingByLot = new Map<string, number>();
+  if (options.pendingOnly)
+    for (const i of items)
+      if (!i.workedAt && !i.refusedAt && openIds.has(i.lotId))
+        pendingByLot.set(i.lotId, (pendingByLot.get(i.lotId) ?? 0) + 1);
+  const books = lots
+    .filter(
+      (l) =>
+        pendingByLot.has(l.id) &&
+        (CLOSED_SELECTION_STATUSES as string[]).includes(l.status),
+    )
+    .map((l) => ({
+      number: l.number,
+      supplier: labelOf(l),
+      pending: pendingByLot.get(l.id) ?? 0,
+    }))
+    .sort((a, b) => b.number - a.number);
   return {
+    books,
     total: matched.length,
     rows: matched.slice(0, SELECTION_MAX),
     all: matched.slice(0, SELECTION_SCAN),
+    // Os Suppliers dos books (não as fábricas), um por nome.
     suppliers: [
-      ...new Set(visibleLots.map((l) => l.supplierId).filter(Boolean)),
+      ...new Map(
+        visibleLots
+          .map(labelOf)
+          .filter(Boolean)
+          .map((name) => [supplierFilterKey(name), name] as const),
+      ).values(),
     ]
-      .map((id) => partyOf.get(id as string))
-      .filter((p): p is Party => !!p)
-      .map((p) => ({ id: p.id, name: p.name }))
+      .map((name) => ({ id: name, name }))
       .sort((a, b) => a.name.localeCompare(b.name, "pt")),
     origins: [
       ...new Set(
@@ -243,6 +348,13 @@ export interface OpenSupplierRequestInput {
   schedule?: RequestSchedule | null;
   /** Variações de cor da escolha (peças por cor e por data). */
   colorPlan?: ColorPlan | null;
+  /**
+   * Variação × embalagem da escolha (dono, 26/11/2026): a cotação é deste
+   * SKU (`snapshot`, a cópia do item já em embalagens) e o item pode ter
+   * outras cotações abertas, uma por combinação.
+   */
+  variant?: SupplierRequestVariant | null;
+  snapshot?: SupplierRequestItem | null;
 }
 
 /**
@@ -289,10 +401,25 @@ export async function openSupplierRequest(
     !(BOOKING_PARTNER_TYPES as readonly string[]).includes(supplier.type)
   )
     throw new SupplierRequestError("supplier_invalid");
+  // Aberta direto da Seleção (sem lote de solicitações): só no book
+  // travado para quem abre (dono, 25/11/2026).
+  if (!batches) {
+    const { assertLotsWorkable } = await import("./booking-lots");
+    await assertLotsWorkable(user, [lot.id]);
+  }
   const existing = await withSchema(() =>
     store.list("supplier_requests", { filter: { bookingItemId: item.id } }),
   );
-  if (existing.some((r) => supplierRequestActive(r.status)))
+  // Uma em andamento por item; com variação × embalagem, uma por combinação
+  // (a antiga, sem combinação, continua ocupando o item inteiro).
+  const key = input.variant?.key ?? null;
+  if (
+    existing.some(
+      (r) =>
+        supplierRequestActive(r.status) &&
+        (key === null || !r.variant || r.variant.key === key),
+    )
+  )
     throw new SupplierRequestError("supplier_request_exists");
 
   const schedule = input.schedule?.items.length ? input.schedule : null;
@@ -338,7 +465,8 @@ export async function openSupplierRequest(
     alternativeItemIds: alternatives.length
       ? alternatives.map((a) => a.id)
       : null,
-    item: supplierRequestItemOf(item),
+    item: input.snapshot ?? supplierRequestItemOf(item),
+    ...(input.variant ? { variant: input.variant } : {}),
     quantity: Math.round(quantity),
     unit: "pcs",
     needs: clip(input.needs, 4000),
@@ -356,6 +484,9 @@ export async function openSupplierRequest(
     decisionNote: null,
     createdByUserId: user.id,
   });
+  // O item e as alternativas ficam marcados no book como trabalhados.
+  const { markItemsWorked } = await import("./booking-lots");
+  await markItemsWorked(user, [item, ...alternatives]);
   if (lot.status === "closed")
     await store.update("booking_lots", lot.id, {
       status: "in_progress",
@@ -367,7 +498,7 @@ export async function openSupplierRequest(
     "supplier_request.open",
     "supplier_request",
     request.id,
-    `Solicitação ao fornecedor nº ${number}: ${supplier.name}, ${request.quantity} pcs${schedule ? ` em ${schedule.items.length} programações a cada ${schedule.intervalDays} dias` : ""} (book nº ${lot.number})`,
+    `Solicitação ao fornecedor nº ${number}: ${supplier.name}, ${request.quantity} pcs${input.variant ? ` (${[input.variant.variation, input.variant.units > 1 ? `embalagem de ${input.variant.units} peças` : "unitária"].filter(Boolean).join(", ")})` : ""}${schedule ? ` em ${schedule.items.length} programações a cada ${schedule.intervalDays} dias` : ""} (book nº ${lot.number})`,
   );
   if (batches) return request;
   const { notify } = await import("./notifications");
@@ -746,14 +877,17 @@ async function writeDecision(
   const decidedAt = new Date().toISOString();
   // Aprovada: abre a amostragem (o responsável envia fotos e vídeos de uma
   // amostra; docs/SUPPLIER_SAMPLING.md).
-  const { openSampling } = await import("@/lib/supplier-request-sampling");
+  const { samplingOnApproval, samplingRequired } =
+    await import("@/lib/supplier-request-sampling");
   const updated = await store.update("supplier_requests", request.id, {
     status: decision,
     decidedAt,
     decidedByUserId: user.id,
     decisionNote: clip(note, 500),
-    ...(decision === "approved"
-      ? { sampling: openSampling(decidedAt, user.id) }
+    // Só com "Necessita amostragem" (dono, 27/11/2026).
+    ...(decision === "approved" && samplingRequired(request)
+      ? // O que ele já adiantou (ou veio aprovado da cotação) segue valendo.
+        { sampling: samplingOnApproval(request.sampling, decidedAt, user.id) }
       : {}),
   });
   await audit(

@@ -58,6 +58,8 @@ test("encomenda lançada pelo vendedor e pelo operador em nome do cliente", asyn
   // Vendas abre Encomendas (no menu, bloco Produto novo).
   await page.goto("/app/requests");
   await expect(page.locator("h1")).toContainText("Encomendas");
+  // Sem os chips Todas / Encomendas / Reposições (dono, 18/11/2026).
+  await expect(page.locator("[data-demand-kind-filter]")).toHaveCount(0);
   await orderForJoao(page, `Pote ${tag} V`);
   await login(page, "operador@wellmix.com");
   await orderForJoao(page, `Pote ${tag} O`);
@@ -173,12 +175,18 @@ test("reposição aberta pelo + Adicionar entra na fila", async ({ page }) => {
   await page.waitForURL(/\/app\/replenishment\?opened=/);
   await expect(page.locator("[data-replenishment-opened]")).toBeVisible();
   const opened = new URL(page.url()).searchParams.get("opened");
+  // Tabela padrão de pedidos (docs/ORDER_TABLES.md): a linha mostra quantos
+  // itens (o produto fica na dica) e o tipo de venda da reposição.
+  const openedRow = page.locator(`[data-replenishment-row="${opened}"]`);
   await expect(
-    page.locator(`[data-replenishment-row="${opened}"]`),
-  ).toContainText("Boneca");
-  // Na lista geral, com a etiqueta de reposição.
-  await page.goto("/app/requests?kind=replenishment");
-  await expect(
-    page.locator('[data-demand-tags="replenishment"]').first(),
-  ).toBeVisible();
+    openedRow.locator("[data-replenishment-products] span"),
+  ).toHaveAttribute("title", /Boneca/);
+  await expect(openedRow.locator('[data-order-col="saleType"]')).toHaveText(
+    "Wellmix STK",
+  );
+  // Do Estoque Wellmix, é só da Reposição: não aparece em Encomendas (dono,
+  // 26/11/2026).
+  await page.goto("/app/requests");
+  await expect(page.locator("[data-request-cards]")).toBeVisible();
+  await expect(page.locator(`[data-request-row="${opened}"]`)).toHaveCount(0);
 });

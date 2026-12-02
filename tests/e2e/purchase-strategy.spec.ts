@@ -6,6 +6,7 @@ import {
   openReplenishment,
   selectAndOpenSupplierRequest,
   createdRequestId,
+  setAutoQuote,
 } from "./helpers";
 
 /*
@@ -69,48 +70,54 @@ async function firstPurchase(page: Page): Promise<string> {
   await page.goto(itemUrl);
   await page.click("[data-supplier-decide=approved]");
   await page.waitForURL(/[?&]decided=approved/);
-  await login(page, "supplier.a@china.com");
-  await page.goto(itemUrl);
-  await page.setInputFiles("[data-sampling-upload] input[type=file]", {
-    name: "amostra.png",
-    mimeType: "image/png",
-    buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-  });
-  await page.waitForURL(/[?&]sampling=file/);
-  await page.click("[data-sampling-submit]");
-  await page.waitForURL(/[?&]sampling=submitted/);
-  await login(page, "admin@wellmix.com");
-  await page.goto(itemUrl);
-  await page.click("[data-sampling-review=approve]");
-  await page.waitForURL(/[?&]sampling=approved/);
+  // Sem "Necessita amostragem" (o padrão desde 27/11/2026), o produto não
+  // espera a amostra: o cadastro já sai.
+  // Cadastrar produto (docs/PRODUCT_REGISTRATION.md): tela própria.
+  const registrationUrl = `/app/product-registration/${requestId}`;
+  // A lista (dono, 27/11/2026): os cards do passo, a linha do produto com a
+  // completude e o prazo, e o buscador que acha em qualquer coluna.
+  await page.goto("/app/product-registration");
+  await expect(page.locator("[data-registration-kpis]")).toBeVisible();
+  const row = page.locator(`[data-registration-row="${requestId}"]`);
+  await expect(row).toBeVisible();
+  await expect(row.locator("[data-inquiry-completion]")).toBeVisible();
+  await expect(row).toHaveAttribute("data-registration-row", requestId);
+  await expect(row.locator("[data-registration-sla]")).toHaveAttribute(
+    "data-registration-sla",
+    "ok",
+  );
+  const search = page.locator("[data-table-search]");
+  await search.fill(codeA);
+  await expect(row).toBeVisible();
+  await search.fill(`${TAG}-nada-assim`);
+  await expect(row).toBeHidden();
+  await search.fill("");
+  await page.goto(registrationUrl);
   await page.fill("[data-request-product-name]", productName);
   await page.selectOption("[data-request-product-line]", "linha-utilidades");
   await page.click("[data-request-product-create]");
   await page.waitForURL(/[?&]product=created/);
   // Liberado na vitrine: o cliente encomenda pela tela dele.
-  await page.goto(itemUrl);
+  await page.goto(registrationUrl);
   await page.click("[data-request-product-release]");
   await page.waitForURL(/[?&]product=released/);
   await page.goto("/app/supplier-requests?tab=closed");
+  // O pedido só nasce pela tela de criação do pedido (dono, 01/12/2026;
+  // docs/INQUIRY_ORDER.md, seção 8): o botão da linha leva até ela.
   await page.locator(`[data-request-to-order="${requestId}"]`).click();
-  await page.waitForURL(/[?&]pick=/);
-  // O quadro "Gerar pedido de compra" abre com só esta solicitação marcada;
-  // outras do mesmo fornecedor podem ser marcadas para entrar juntas.
-  const group = page.locator(
-    `form:has([data-purchase-candidate="${requestId}"])`,
-  );
+  await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
   await expect(
-    group.locator(
-      `[data-purchase-candidate="${requestId}"] input[type=checkbox]`,
+    page.locator(
+      `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
-  await expect(
-    group.locator(
-      `[data-purchase-candidate]:not([data-purchase-candidate="${requestId}"]) input[type=checkbox]:checked`,
-    ),
-  ).toHaveCount(0);
-  await group.locator("[data-purchase-submit]").click();
-  await page.waitForURL(/\/app\/orders\/[^/?]+\?purchase=created/);
+  await page.click("[data-inquiry-order-submit]");
+  await page.waitForURL(/[?&]created=/);
+  await page
+    .locator("[data-inquiry-order-created]")
+    .getByRole("link", { name: "Abrir o pedido" })
+    .click();
+  await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   return page.url().split("?")[0];
 }
 
@@ -119,52 +126,28 @@ async function firstPurchase(page: Page): Promise<string> {
  * 18/11/2026), revisa o resumo e confirma. Devolve a estratégia criada (pedido
  * direto) ou a cotação aberta.
  */
-async function chooseFor(
-  page: Page,
-  demandId: string,
-  choice: "last_supplier" | "quote_last",
-) {
+async function chooseFor(page: Page, demandId: string, choice: "quote_last") {
   await page.goto("/app/purchase-strategy");
   const line = page.locator(`[data-strategy-line="${demandId}"]`);
   await expect(line).toBeVisible();
   await line.locator(`[data-strategy-choice="${choice}"]`).check();
-  await page.locator("[data-strategy-review]").click();
   await expect(
     page.locator(`[data-strategy-summary-line="${demandId}"]`),
   ).toBeVisible();
-  await page.locator("[data-strategy-confirm]").click();
+  await page.locator(`[data-strategy-confirm="${demandId}"]`).click();
   await page.waitForURL(/\/app\/purchase-strategy\/sends\/[^/?]+\?done=1/);
-  const marker =
-    choice === "last_supplier"
-      ? "data-strategy-send-decision"
-      : "data-strategy-send-quote";
+  const marker = "data-strategy-send-quote";
   return (await page.locator(`[${marker}]`).first().getAttribute(marker))!;
-}
-
-/** Encomendas → marca a encomenda → "Enviar para cotação". */
-async function sendToQuotation(page: Page, demandId: string) {
-  await page.goto("/app/requests");
-  await page
-    .locator(`input[type="checkbox"][name="ids"][value="${demandId}"]`)
-    .check();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.locator('[data-bulk-lead="strategy"] button').click();
-  await page.waitForURL(/[?&]strategySent=1/);
-}
-
-async function approve(page: Page, decisionId: string) {
-  await login(page, "diretoria@wellmix.com");
-  await page.goto("/app/purchase-strategy");
-  const section = page.locator(`#decision-${decisionId}`);
-  await expect(section).toHaveAttribute("data-strategy-decision", "pending");
-  await section.locator("[data-strategy-approve]").click();
-  await page.waitForURL(/[?&]decided=\d+/);
 }
 
 test("estratégia de compra: reposição e encomenda pelo fornecedor da última compra", async ({
   page,
 }) => {
   test.slow();
+  // Este teste exercita a Estratégia manual (cotar com a última compra): a
+  // encomenda não vira cotação sozinha aqui (dono, 22/11/2026).
+  await login(page, "admin@wellmix.com");
+  await setAutoQuote(page, false);
   const firstOrder = await firstPurchase(page);
   expect(firstOrder).toContain("/app/orders/");
 
@@ -177,21 +160,74 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
   const line = page.locator(`[data-strategy-line="${replenishment}"]`);
   await expect(line.locator("[data-strategy-last]")).toContainText("Shenzhen");
   await expect(line.locator("[data-strategy-last]")).toContainText("1,4");
-  const decisionA = await chooseFor(page, replenishment, "last_supplier");
-  // A Diretoria de compras aprova.
-  await approve(page, decisionA);
-  // O Comprador gera o pedido com as condições da última compra.
-  await login(page, "operador@wellmix.com");
+  // Cards ou tabela (dono, 23/11/2026): a tabela lista a solicitação numa
+  // linha e "Abrir" mostra embaixo o mesmo card; a escolha fica lembrada e
+  // "Cards" volta à tela de sempre.
+  await expect(page.locator("[data-strategy-view]")).toHaveAttribute(
+    "data-strategy-view",
+    "cards",
+  );
+  await page.locator('[data-strategy-view-option="table"]').click();
+  await page.waitForURL(/[?&]view=table/);
+  const queueTable = page.locator('[data-strategy-table="queue"]');
+  await expect(queueTable).toBeVisible();
+  await expect(page.locator('[data-strategy-grid="queue"]')).toHaveCount(0);
+  const tableRow = queueTable.locator("[data-strategy-row]", {
+    has: page.locator("text=Shenzhen"),
+  });
+  await expect(tableRow.first()).toBeVisible();
+  // Peças, caixas master e CBM da solicitação na linha (dono, 23/11/2026):
+  // 3.000 caixas de 48 peças = 144.000 peças e 360 m³.
+  await expect(
+    tableRow.first().locator("[data-strategy-row-pieces]"),
+  ).toHaveText("144.000");
+  await expect(
+    tableRow.first().locator("[data-strategy-row-boxes]"),
+  ).toHaveText("3.000");
+  await expect(tableRow.first().locator("[data-strategy-row-cbm]")).toHaveText(
+    "360",
+  );
+  await expect(line).toBeHidden();
+  const rowKey = await line.evaluate((el) =>
+    el
+      .closest("[data-strategy-row-card]")!
+      .getAttribute("data-strategy-row-card"),
+  );
+  await page.locator(`[data-strategy-row-toggle="${rowKey}"]`).click();
+  await expect(line).toBeVisible();
+  // Lembrada: abrir a tela sem o endereço continua em tabela.
   await page.goto("/app/purchase-strategy");
-  const orderForm = page.locator(
-    `#decision-${decisionA} [data-strategy-order-form]`,
-  );
-  await expect(orderForm.locator("[data-strategy-order-price]")).toHaveValue(
-    "1.4",
-  );
-  await orderForm.locator("[data-strategy-order]").click();
-  await page.waitForURL(/\/app\/orders\/[^/?]+\?created=1/);
-  await expect(page.locator("main")).toContainText(productName);
+  await expect(page.locator('[data-strategy-table="queue"]')).toBeVisible();
+  await page.locator('[data-strategy-view-option="cards"]').click();
+  await page.waitForURL(/[?&]view=cards/);
+  await expect(page.locator('[data-strategy-grid="queue"]')).toBeVisible();
+  await expect(line).toBeVisible();
+  // O pedido direto saiu da Estratégia (dono, 01/12/2026;
+  // docs/INQUIRY_ORDER.md, seção 10): toda compra passa pela Consulta.
+  await expect(
+    line.locator('[data-strategy-choice="last_supplier"]'),
+  ).toHaveCount(0);
+  // Cotar com o fornecedor da última compra (dono, 18/11/2026): sem
+  // aprovação antes, a cotação vai só para ele; ele vê e responde no portal.
+  const quoteId = await chooseFor(page, replenishment, "quote_last");
+  await expect(
+    page.locator(
+      '[data-strategy-send-recipient="fornecedor-a"][data-strategy-send-recipient-status="sent"]',
+    ),
+  ).toBeVisible();
+  await login(page, "supplier.a@china.com");
+  await page.goto("/app/purchase-quotes");
+  await page.locator(`[data-quote-invite="${quoteId}"] a`).first().click();
+  await page.waitForURL(new RegExp(`/app/purchase-quotes/${quoteId}`));
+  await expect(page.locator("[data-quote-answer-form]")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("Loja do João");
+  // Um produto por tela (dono, 23/11/2026): a ficha fica na tela do produto.
+  await page.locator("[data-quote-product-open]").first().click();
+  await page.waitForURL(/[?&]item=/);
+  // Ele já vendeu o produto (a primeira compra acima): confere o que temos,
+  // com o aviso de revalidação, uma vez só (dono, 20/11/2026).
+  await expect(page.locator("[data-quote-disclaimer]")).toBeVisible();
+  await expect(page.locator("[data-sheet-confirm]")).toHaveCount(1);
 
   // (c) Encomenda pela tela do cliente.
   await login(page, "joao@lojista.com");
@@ -210,57 +246,29 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
   // O cliente não vê fornecedor nem custo na encomenda.
   await expect(page.locator("main")).not.toContainText("Shenzhen");
   await login(page, "operador@wellmix.com");
-  // Ainda encomenda: está na lista de Encomendas, esperando o envio.
-  // (a linha abre a página do pedido; docs/ORDER_LEVEL_LISTS.md)
+  // Está na lista de Encomendas (a linha abre a página do pedido;
+  // docs/ORDER_LEVEL_LISTS.md) e já na Estratégia de Compra, sem o "Enviar
+  // para cotação" (dono, 22/11/2026).
   await page.goto("/app/requests");
   await expect(
     page.locator(`a[href="/app/requests/batch/${encomenda}"]`).first(),
   ).toBeVisible();
-  // Só entra na Estratégia de Compra depois de "Enviar para cotação".
+  await expect(page.locator('[data-bulk-lead="strategy"]')).toHaveCount(0);
   await page.goto("/app/purchase-strategy");
-  await expect(page.locator(`[data-strategy-line="${encomenda}"]`)).toHaveCount(
-    0,
-  );
-  await sendToQuotation(page, encomenda);
-  const decisionC = await chooseFor(page, encomenda, "last_supplier");
-  await approve(page, decisionC);
-  await login(page, "operador@wellmix.com");
-  await page.goto("/app/purchase-strategy");
-  await page.locator(`#decision-${decisionC} [data-strategy-order]`).click();
-  await page.waitForURL(/\/app\/orders\/[^/?]+\?created=1/);
-  // A encomenda virou "pedido" e a mercadoria fica reservada para o cliente.
-  await page.goto(`/app/requests/${encomenda}`);
-  await expect(page.locator("main")).toContainText(/Pedido/);
-  // Virou pedido: já não é da etapa de encomenda (dono, 16/11/2026), sai da
-  // lista de Encomendas e segue de Pedido em diante.
-  await page.goto("/app/requests");
+  // Sem escolha, o lembrete fica abaixo do card; não há barra geral.
   await expect(
-    page.locator(`a[href="/app/requests/${encomenda}"]`),
-  ).toHaveCount(0);
-  await page.goto("/app/inventory/reservations");
-  await expect(page.locator("main")).toContainText(
-    /Encomenda nº \d+: pedido de compra #\d+/,
-  );
-  // O cliente acompanha a encomenda, sem o botão do pedido de compra.
+    page.locator(`[data-strategy-choose-hint="${encomenda}"]`),
+  ).toBeVisible();
+  await expect(page.locator("[data-strategy-review]")).toHaveCount(0);
+  // A encomenda também vai para a cotação (não há mais pedido direto).
+  const quoteC = await chooseFor(page, encomenda, "quote_last");
+  expect(quoteC).toBeTruthy();
+  // O cliente acompanha a encomenda, sem fornecedor nem custo.
   await login(page, "joao@lojista.com");
   await page.goto(`/app/requests/${encomenda}`);
   await expect(page.locator(`a[href^="/app/orders/"]`)).toHaveCount(0);
   await expect(page.locator("main")).not.toContainText("Shenzhen");
-
-  // (d) Cotar com o fornecedor da última compra (dono, 18/11/2026): sem
-  // aprovação antes, a cotação vai só para ele; ele vê e responde no portal.
-  await login(page, "operador@wellmix.com");
-  const again = await openReplenishment(page, TAG, "1500");
-  const quoteId = await chooseFor(page, again, "quote_last");
-  await expect(
-    page.locator(
-      '[data-strategy-send-recipient="fornecedor-a"][data-strategy-send-recipient-status="sent"]',
-    ),
-  ).toBeVisible();
-  await login(page, "supplier.a@china.com");
-  await page.goto("/app/purchase-quotes");
-  await page.locator(`[data-quote-invite="${quoteId}"] a`).first().click();
-  await page.waitForURL(new RegExp(`/app/purchase-quotes/${quoteId}`));
-  await expect(page.locator("[data-quote-answer-form]")).toBeVisible();
-  await expect(page.locator("main")).not.toContainText("Loja do João");
+  // A chave volta ao padrão (a encomenda vira cotação sozinha).
+  await login(page, "admin@wellmix.com");
+  await setAutoQuote(page, true);
 });

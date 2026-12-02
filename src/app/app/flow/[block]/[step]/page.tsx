@@ -20,6 +20,7 @@ import {
 import { ServerPager } from "@/components/server-table";
 import { FlowAll } from "@/components/flow-all";
 import { isWellmix } from "@/lib/auth/permissions";
+import { canSeeMoney } from "@/lib/auth/function-access";
 import { partnerStepsOf, stepId } from "@/lib/flow";
 import { FlowCases } from "@/components/flow-cases";
 import { FlowStepWork } from "@/components/flow-step-work";
@@ -100,7 +101,11 @@ export default async function FlowStepPage({
   const base = `/app/flow/${block}/${key}`;
   // Aba "Todos no passo": a Wellmix vê todos; o parceiro, os pedidos dele,
   // só com o que é dele.
-  const showAll = tab === "all";
+  // Pedido → Pedidos é a tela de início dos pedidos (dono, 01/12/2026): para
+  // a Wellmix abre em "Todos no passo", com o pedido que acabou de nascer;
+  // as Pendências ficam a um clique (?tab=pending).
+  const allFirst = isWellmix(user) && stepId(step) === "order/orders";
+  const showAll = tab === "all" || (allFirst && tab !== "pending");
   // Wellmix: só a página mostrada é lida (com o histórico do Sankhya são
   // milhares de pedidos no passo); na aba Pendências, só a contagem.
   const pageNumber =
@@ -141,7 +146,7 @@ export default async function FlowStepPage({
     >
       {(
         [
-          ["pending", base, all.length],
+          ["pending", allFirst ? `${base}?tab=pending` : base, all.length],
           ["all", `${base}?tab=all`, allCount],
         ] as const
       ).map(([id, href, n]) => {
@@ -214,6 +219,7 @@ export default async function FlowStepPage({
           entities={entities}
           t={t}
           partner={!wellmix}
+          seeValue={wellmix && canSeeMoney(user)}
           paged={!!stepAll}
           emptyText={query ? t("flow.all.searchEmpty") : undefined}
         />

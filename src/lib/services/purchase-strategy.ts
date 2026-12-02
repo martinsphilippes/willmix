@@ -22,7 +22,13 @@ import {
 import { translator } from "@/i18n";
 import { canViewRequest, isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
-import { demandKind } from "@/lib/purchase-demand";
+import {
+  AUTO_ACTOR_ID,
+  closedDemands,
+  demandKind,
+  isBookDemand,
+  quoteItemKey,
+} from "@/lib/purchase-demand";
 import {
   choiceQuotes,
   receivesQuote,
@@ -36,6 +42,7 @@ import { notify } from "./notifications";
 import { isStockCustomer } from "./stock-party";
 import { countryKey } from "@/lib/order-terms";
 import { servesFamilies } from "@/lib/party-families";
+import { getSettings } from "@/lib/settings";
 
 /*
  * Estratégia de compra (mapa B10?, dono 15/11/2026; docs/PURCHASE_DEMAND.md).
@@ -121,27 +128,28 @@ type QueueFields = Pick<
 
 /**
  * A demanda está na fila da Estratégia de Compra? Aberta e sem estratégia em
- * curso; a reposição entra sozinha e a encomenda do cliente só depois do
- * "Enviar para cotação" em Encomendas (dono, 18/11/2026). A compra para
- * estoque aberta na Nova solicitação segue o caminho dela.
+ * curso. A reposição e a encomenda do cliente entram sozinhas: a venda pela
+ * Wellmix com a confirmação do cliente e a encomenda aberta pelo próprio
+ * cliente assim que nasce, sem o "Enviar para cotação" (dono, 22/11/2026;
+ * antes, só depois do envio em Encomendas). Vale também para as que ainda
+ * esperavam o envio. A compra para estoque aberta na Nova solicitação segue
+ * o caminho dela.
  */
 export function inStrategyQueue(r: QueueFields): boolean {
   if (r.status !== "REQUESTED" || r.purchaseDecisionId) return false;
   const kind = demandKind(r);
   if (kind === "replenishment") return true;
-  if (kind !== "order" || isStockCustomer(r.customerId)) return false;
-  return !!r.strategySentAt;
+  return kind === "order" && !isStockCustomer(r.customerId);
 }
 
-/** Encomenda do cliente esperando o "Enviar para cotação" (Encomendas). */
+/**
+ * Encomenda esperando o "Enviar para cotação": nenhuma desde 22/11/2026 (a
+ * encomenda segue direto para a Estratégia). A função fica para as telas e
+ * pendências que ainda perguntam; o envio manual não aparece mais.
+ */
 export function awaitingStrategySend(r: QueueFields): boolean {
-  return (
-    r.status === "REQUESTED" &&
-    !r.purchaseDecisionId &&
-    demandKind(r) === "order" &&
-    !isStockCustomer(r.customerId) &&
-    !r.strategySentAt
-  );
+  void r;
+  return false;
 }
 
 /** Demandas que esperam a estratégia (a fila da Estratégia de Compra). */
@@ -394,7 +402,7 @@ export async function chooseStrategy(
       { userIds: approvers.map((u) => u.id) },
       {
         kind: "action",
-        link: `/app/purchase-strategy#decision-${decision.id}`,
+        link: `/app/purchase-strategy?tab=open#decision-${decision.id}`,
         subject: `Aprovar estratégia de compra nº ${decision.number}`,
         body: `${label} para ${demands.length} demanda(s).`,
       },
@@ -420,6 +428,9 @@ export async function decideStrategy(
     throw new PurchaseStrategyError("strategy_decided");
   if (!input.approve && !input.note?.trim())
     throw new PurchaseStrategyError("strategy_reject_note");
+  // Encomenda cancelada ou já em outro pedido (dono, 18/11/2026): não
+  // aprova; recusar continua valendo (é como a estratégia sai do caminho).
+  if (input.approve) await assertDemandsOpen(decision);
   const now = new Date().toISOString();
   const updated = await store.update("purchase_decisions", decision.id, {
     status: input.approve ? "approved" : "rejected",
@@ -441,7 +452,7 @@ export async function decideStrategy(
     { userIds: [decision.chosenByUserId] },
     {
       kind: input.approve ? "action" : "alert",
-      link: `/app/purchase-strategy#decision-${decision.id}`,
+      link: `/app/purchase-strategy?tab=open#decision-${decision.id}`,
       subject: `Estratégia de compra nº ${decision.number} ${input.approve ? "aprovada" : "recusada"}`,
       body: input.approve
         ? decision.choice === "last_supplier"
@@ -457,6 +468,85 @@ export async function decideStrategy(
     await openQuoteForDecision(user, updated);
   }
   return updated;
+}
+
+/** Encerrar a estratégia parada: o Comprador e a Diretoria de compras (dono, 19/11/2026). */
+export const canCloseStrategy = (user: User) =>
+  isWellmix(user) &&
+  (can(user, "purchaseStrategy.choose") ||
+    can(user, "purchaseStrategy.approve"));
+
+/**
+ * Encerrar a estratégia (dono, 19/11/2026; docs/PURCHASE_DEMAND.md,
+ * "Encerrar a estratégia parada"): a estratégia aprovada que parou porque
+ * alguma encomenda foi cancelada ou já está em outro pedido sai de Em
+ * andamento sem gerar pedido (situação "closed", Encerrada). As encomendas
+ * dela deixam de apontar para a estratégia: a cancelada segue cancelada, a
+ * que já está em outro pedido segue nele e as que continuam abertas voltam
+ * para a fila da Estratégia, para uma nova escolha (como na recusa). A
+ * Auditoria guarda quem encerrou, quando e por quê.
+ */
+export async function closeStrategy(
+  user: User,
+  decisionId: string,
+  note: string | null,
+): Promise<{ decision: PurchaseDecision; reopened: number }> {
+  if (!canCloseStrategy(user)) throw new PurchaseStrategyError("forbidden");
+  const store = getStore();
+  const decision = await store.get("purchase_decisions", decisionId);
+  if (!decision) throw new PurchaseStrategyError("not_found");
+  // Só a aprovada que ainda não gerou pedido nem abriu a cotação.
+  const open =
+    decision.status === "approved" &&
+    (decision.choice === "last_supplier"
+      ? !decision.orderId
+      : !decision.quoteId);
+  if (!open) throw new PurchaseStrategyError("strategy_not_stopped");
+  const demands = await store.list("requests", {
+    filter: { id: decision.demandIds },
+  });
+  const closed = closedDemands(decision, demands);
+  // Só a parada: com todas as encomendas abertas, ela segue o caminho dela.
+  if (!closed.size) throw new PurchaseStrategyError("strategy_not_stopped");
+  const updated = await store.update("purchase_decisions", decision.id, {
+    status: "closed",
+  });
+  let reopened = 0;
+  for (const d of demands) {
+    if (d.purchaseDecisionId !== decision.id) continue;
+    await store.update("requests", d.id, { purchaseDecisionId: null });
+    if (!closed.has(d.id)) reopened++;
+  }
+  const reasons = [...closed.entries()]
+    .map(([id, reason]) => {
+      const n = demands.find((d) => d.id === id)?.number ?? "—";
+      return reason === "cancelled"
+        ? `encomenda nº ${n} cancelada`
+        : reason === "ordered"
+          ? `encomenda nº ${n} já em outro pedido`
+          : "encomenda não encontrada";
+    })
+    .join(", ");
+  await audit(
+    user,
+    "purchase_strategy.close",
+    "purchase_decision",
+    decision.id,
+    `Estratégia nº ${decision.number} encerrada sem pedido: ${reasons}${reopened ? `; ${reopened} encomenda(s) de volta à fila` : ""}${note ? `. Observação: ${note}` : ""}`,
+    { status: decision.status },
+    { status: "closed" },
+  );
+  if (decision.chosenByUserId !== user.id)
+    await notify(
+      { userIds: [decision.chosenByUserId] },
+      {
+        kind: "alert",
+        link: "/app/purchase-strategy",
+        subject: `Estratégia de compra nº ${decision.number} encerrada`,
+        body: `Encerrada sem pedido: ${reasons}.${note ? ` ${note}` : ""}`,
+      },
+    );
+  return { decision: updated, reopened };
 }
 
 /**
@@ -481,6 +571,11 @@ export async function orderFromStrategy(
       quantity: number;
       unitPrice: number | null;
     }>;
+    /**
+     * O que a tela mostrou por produto (caixas master, inner e cubagem;
+     * `packingSeal`). Ausente: não confere (chamadas sem a tela).
+     */
+    seals?: Record<string, string>;
   },
 ): Promise<Order> {
   if (!isWellmix(user)) throw new PurchaseStrategyError("forbidden");
@@ -496,6 +591,9 @@ export async function orderFromStrategy(
   const demands = await store.list("requests", {
     filter: { id: decision.demandIds },
   });
+  // Encomenda cancelada ou já em outro pedido (dono, 18/11/2026): o pedido
+  // não sai (nem volta a encomenda cancelada para "pedido" nem reserva).
+  await assertDemandsOpen(decision, demands);
   const productIds = [
     ...new Set(demands.map((d) => d.productId).filter(Boolean)),
   ] as string[];
@@ -526,6 +624,26 @@ export async function orderFromStrategy(
     };
   });
   const currency = seesPrice ? input.currency : (reference.currency ?? "USD");
+  // Embalagem conferida no servidor (dono, 18/11/2026; docs/PURCHASE_DEMAND.md,
+  // "Embalagem e cubagem na Estratégia"): a mesma conta da tela, com a
+  // embalagem de agora. Se o que a tela mostrou mudou, nada é criado.
+  const packing = await import("./strategy-packing");
+  const packed = packing.linePackings(
+    demands,
+    await packing.demandPackings(user, demands),
+  );
+  const packingNotes: string[] = [];
+  for (const line of lines) {
+    const pack = packed.find((p) => p.productId === line.productId);
+    if (!pack) continue;
+    const seen = input.seals?.[line.productId];
+    if (seen !== undefined && seen !== packing.lineSeal(pack, line.quantity))
+      throw new PurchaseStrategyError("strategy_packing_changed");
+    const totals = packing.lineTotals(pack, line.quantity);
+    packingNotes.push(
+      `${line.quantity} peças: ${totals?.masterBoxes ?? "—"} caixas master, ${totals?.innerBoxes ?? "—"} caixas inner, ${totals?.cbm ?? "—"} m³`,
+    );
+  }
   const { createDirectPurchaseOrder } = await import("./purchase-order");
   const order = await createDirectPurchaseOrder(user, {
     supplierId: reference.supplierId,
@@ -554,7 +672,7 @@ export async function orderFromStrategy(
     "purchase_strategy.order",
     "purchase_decision",
     decision.id,
-    `Estratégia nº ${decision.number}: pedido de compra #${order.number}`,
+    `Estratégia nº ${decision.number}: pedido de compra #${order.number}${packingNotes.length ? ` (${packingNotes.join("; ")})` : ""}`,
   );
   return order;
 }
@@ -610,6 +728,23 @@ async function reserveOnArrival(user: User, demand: Request, order: Order) {
     demand.id,
     `Reserva na chegada: ${demand.quantity} ${demand.unit} para o cliente da encomenda nº ${demand.number ?? "—"} (pedido #${order.number})`,
   );
+}
+
+/**
+ * A estratégia segue só com todas as encomendas abertas (dono, 18/11/2026):
+ * encomenda cancelada ou já em outro pedido barra a aprovação e o pedido.
+ */
+async function assertDemandsOpen(
+  decision: PurchaseDecision,
+  demands?: readonly Request[],
+): Promise<void> {
+  const rows =
+    demands ??
+    (await getStore().list("requests", {
+      filter: { id: decision.demandIds },
+    }));
+  if (closedDemands(decision, rows).size)
+    throw new PurchaseStrategyError("strategy_demand_closed");
 }
 
 export const canChooseStrategy = (user: User) =>
@@ -672,8 +807,25 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
       ownerUserId: r.ownerUserId ?? null,
     }),
   );
+  // Estratégia com encomenda cancelada ou já em outro pedido (dono,
+  // 18/11/2026): não gera o pedido, então a pendência "Gerar pedido" some.
+  const toOrder = decisions.filter(
+    (d) => d.status !== "pending" && d.choice === "last_supplier" && !d.orderId,
+  );
+  const orderDemandIds = unique(toOrder.flatMap((d) => d.demandIds));
+  const orderDemands = orderDemandIds.length
+    ? await listColumns(getStore(), "requests", ["status", "orderId"], {
+        filter: { id: orderDemandIds },
+      }).catch(() => null)
+    : [];
   for (const d of decisions) {
     const values = { n: d.number };
+    if (
+      toOrder.includes(d) &&
+      orderDemands &&
+      closedDemands(d, orderDemands).size
+    )
+      continue;
     if (d.status === "pending")
       drafts.push(
         draft({
@@ -686,7 +838,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
                 : "strategy.choice.quote",
             values,
           },
-          link: `/app/purchase-strategy#decision-${d.id}`,
+          link: `/app/purchase-strategy?tab=open#decision-${d.id}`,
           dueAt: null,
         }),
       );
@@ -699,7 +851,7 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
             detail: "strategy.choice.last_supplier",
             values,
           },
-          link: `/app/purchase-strategy#decision-${d.id}`,
+          link: `/app/purchase-strategy?tab=open#decision-${d.id}`,
           dueAt: null,
         }),
       );
@@ -717,7 +869,9 @@ export async function strategyTaskDrafts(openRequests: Request[]) {
         },
         link: `/app/purchase-strategy/sends/${send.id}`,
         dueAt: null,
-        ownerUserId: send.createdByUserId,
+        // Envio automático (cliente confirmou): de quem escolhe a estratégia.
+        ownerUserId:
+          send.createdByUserId === AUTO_ACTOR_ID ? null : send.createdByUserId,
       }),
     );
   return drafts;
@@ -800,6 +954,113 @@ export async function sendToStrategy(
     sent,
     skipped: picked.filter((r) => !sent.some((x) => x.id === r.id)).length,
   };
+}
+
+/**
+ * Pedido confirmado pelo cliente (venda pela Wellmix): entra na fila da
+ * Estratégia de Compra na hora, sem o "Enviar para cotação" (dono,
+ * 22/11/2026), e a cotação sai sozinha para o fornecedor da última compra e
+ * os parceiros da família (`autoQuoteConfirmed`, dono, 22/11/2026), que grava
+ * a entrada e avisa o Comprador. O que ela não trata (produto fora do
+ * catálogo, ou erro antes de começar) só entra na fila: grava a data da
+ * entrada e avisa quem escolhe a estratégia, como antes.
+ */
+export async function enterStrategyOnConfirm(
+  user: User,
+  confirmed: readonly Request[],
+): Promise<Request[]> {
+  const store = getStore();
+  const outcomes = await autoQuoteConfirmed(confirmed).catch((error) => {
+    console.error("[strategy] cotação na confirmação do cliente", error);
+    return [] as AutoQuoteOutcome[];
+  });
+  const handled = new Set(
+    outcomes.flatMap((o) =>
+      o.state === "sent"
+        ? o.send.lines.flatMap((l) => l.demandIds ?? [l.demandId])
+        : o.demandIds,
+    ),
+  );
+  const now = new Date().toISOString();
+  const entered: Request[] = [];
+  for (const confirmedRow of confirmed) {
+    if (handled.has(confirmedRow.id)) continue;
+    // Lida de novo: a cotação automática pode ter gravado a entrada.
+    const r = (await store.get("requests", confirmedRow.id)) ?? confirmedRow;
+    if (r.strategySentAt || !inStrategyQueue(r)) continue;
+    const updated = await store.update("requests", r.id, {
+      strategySentAt: now,
+      strategySentByUserId: user.id,
+    });
+    await audit(
+      user,
+      "purchase_strategy.send_request",
+      "request",
+      r.id,
+      `Encomenda nº ${r.number ?? "—"} (${r.productName}) confirmada pelo cliente: entrou direto na Estratégia de Compra`,
+      { strategySentAt: null },
+      { strategySentAt: now },
+    );
+    entered.push(updated);
+  }
+  if (entered.length) {
+    const strategists = await teamHolders("purchaseStrategy.choose");
+    if (strategists.length)
+      await notify(
+        { userIds: strategists.map((u) => u.id) },
+        {
+          kind: "action",
+          link: "/app/purchase-strategy",
+          subject: `${entered.length} produto(s) confirmado(s) pelo cliente na Estratégia de Compra`,
+          body: entered
+            .map((r) => `nº ${r.number ?? "—"} ${r.productName}`)
+            .join(", ")
+            .slice(0, 500),
+        },
+      );
+  }
+  return entered;
+}
+
+/**
+ * A encomenda entra na fila da Estratégia de Compra na hora em que chega à
+ * Wellmix (criada pelo cliente ou confirmada por ele), sem o "Enviar para
+ * cotação" (dono, 22/11/2026). Grava a data da entrada; o aviso à Wellmix é
+ * o da encomenda nova (`releaseRequest`).
+ */
+export async function enterStrategy(
+  user: User,
+  request: Request,
+): Promise<Request> {
+  // Encomenda que vira cotação na hora (dono, 22/11/2026): quem grava a
+  // entrada é a cotação automática (`quoteNewDemands`, "Virou cotação
+  // sozinha"); aqui fica só a de produto fora do catálogo.
+  if (request.productId && (await getSettings()).autoQuoteOrders)
+    return request;
+  if (
+    request.strategySentAt ||
+    // A confirmada pelo cliente segue pela cotação automática
+    // (`enterStrategyOnConfirm`), que grava a entrada.
+    request.orderTerms?.confirmation ||
+    demandKind(request) !== "order" ||
+    !inStrategyQueue(request)
+  )
+    return request;
+  const now = new Date().toISOString();
+  const updated = await getStore().update("requests", request.id, {
+    strategySentAt: now,
+    strategySentByUserId: user.id,
+  });
+  await audit(
+    user,
+    "purchase_strategy.send_request",
+    "request",
+    request.id,
+    `Encomenda nº ${request.number ?? "—"} (${request.productName}): entrou direto na Estratégia de Compra`,
+    { strategySentAt: null },
+    { strategySentAt: now },
+  );
+  return updated;
 }
 
 /** Uma linha da Estratégia de Compra: um produto de uma demanda. */
@@ -990,6 +1251,39 @@ export async function strategyBoard(t: Translate): Promise<{
       suggestedIds,
     };
   });
+  // Item de book (dono, 26/11/2026): a Família do produto da capa do book
+  // dá o nome no cartão e sugere os parceiros da família (sem marcar).
+  const bookLotIds = unique(
+    waiting.map((d) => d.bookingSource?.bookingLotId ?? null),
+  );
+  const bookLots = bookLotIds.length
+    ? await listByIds(store, "booking_lots", bookLotIds)
+    : [];
+  const bookFamilyCodes = unique(bookLots.map((l) => l.familyCode ?? null));
+  const [bookFamilies, bookFamilyLinks] = bookFamilyCodes.length
+    ? await Promise.all([
+        store
+          .list("product_families", { filter: { code: bookFamilyCodes } })
+          .catch(() => []),
+        store
+          .list("party_families", { filter: { familyCode: bookFamilyCodes } })
+          .catch(() => []),
+      ])
+    : [[], []];
+  const bookFamilyOf = (d: Request) => {
+    const code =
+      bookLots.find((l) => l.id === d.bookingSource?.bookingLotId)
+        ?.familyCode ?? null;
+    return code
+      ? {
+          code,
+          name: bookFamilies.find((f) => f.code === code)?.name ?? code,
+          partyIds: bookFamilyLinks
+            .filter((l) => l.familyCode === code)
+            .map((l) => l.partyId),
+        }
+      : null;
+  };
   // Por solicitação (dono, 18/11/2026): os produtos juntos, a última compra
   // comum e os parceiros do País × Família.
   const byKey = new Map<string, StrategyLine[]>();
@@ -1002,7 +1296,18 @@ export async function strategyBoard(t: Translate): Promise<{
       const origin = demands.every((d) => d.productId)
         ? await strategySuppliers(demands).catch(() => null)
         : null;
-      const linkedIds = origin?.supplierIds ?? [];
+      // Item de book enviado pelo parceiro (dono, 26/11/2026): quem mandou
+      // o book já vem marcado (a busca acrescenta outros).
+      const bookPartners = unique(
+        demands.map((d) => d.bookingSource?.partnerId ?? null),
+      );
+      const linkedIds = unique([
+        ...bookPartners,
+        ...(origin?.supplierIds ?? []),
+      ]);
+      const bookFamily = demands
+        .map(bookFamilyOf)
+        .find((f): f is NonNullable<ReturnType<typeof bookFamilyOf>> => !!f);
       const same = sameLastSupplier(productIdsHere, references);
       return {
         key,
@@ -1011,13 +1316,19 @@ export async function strategyBoard(t: Translate): Promise<{
         familyName:
           origin?.familyName ??
           members.find((m) => m.family)?.family?.name ??
-          null,
+          (bookFamily
+            ? `${bookFamily.name} · ${t("partyFamilies.code", { code: bookFamily.code })}`
+            : null),
         last: same ? (references.get(productIdsHere[0]) ?? null) : null,
-        missingLast: productIdsHere.some((id) => !references.get(id)),
+        // Item de book (sem produto): não há compra anterior.
+        missingLast:
+          demands.some((d) => !d.productId) ||
+          productIdsHere.some((id) => !references.get(id)),
         linkedIds,
-        suggestedIds: unique(
-          members.flatMap((m) => [...m.linkedIds, ...m.suggestedIds]),
-        ).filter((id) => !linkedIds.includes(id)),
+        suggestedIds: unique([
+          ...members.flatMap((m) => [...m.linkedIds, ...m.suggestedIds]),
+          ...(bookFamily?.partyIds ?? []),
+        ]).filter((id) => !linkedIds.includes(id)),
       };
     }),
   );
@@ -1126,7 +1437,8 @@ const blockedResult = (
  * para a aprovação da Diretoria de compras, como antes.
  */
 async function runLine(
-  user: User,
+  /** Nulo = o portal sozinho (cotação na confirmação do cliente). */
+  actor: User | null,
   sendId: string,
   sendNumber: number,
   line: StrategySendLine,
@@ -1161,7 +1473,7 @@ async function runLine(
     // Cotar não passa mais pela aprovação (D2): a Diretoria aprova a
     // vencedora. O pedido direto continua com a aprovação de antes.
     status: quotes ? "approved" : "pending",
-    chosenByUserId: user.id,
+    chosenByUserId: actor?.id ?? AUTO_ACTOR_ID,
     chosenAt: at,
     approvedByUserId: null,
     approvedAt: quotes ? at : null,
@@ -1178,7 +1490,7 @@ async function runLine(
       purchaseDecisionId: decision.id,
     });
   await audit(
-    user,
+    actor,
     "purchase_strategy.choose",
     "purchase_decision",
     decision.id,
@@ -1191,7 +1503,7 @@ async function runLine(
         { userIds: approvers.map((u) => u.id) },
         {
           kind: "action",
-          link: `/app/purchase-strategy#decision-${decision.id}`,
+          link: `/app/purchase-strategy?tab=open#decision-${decision.id}`,
           subject: `Aprovar estratégia de compra nº ${decision.number}`,
           body: `Pedido direto com o fornecedor da última compra: ${demands.map((d) => d.productName).join(", ")}.`,
         },
@@ -1202,7 +1514,11 @@ async function runLine(
   const { openQuoteWithRecipients } = await import("./purchase-quote");
   let opened: Awaited<ReturnType<typeof openQuoteWithRecipients>>;
   try {
-    opened = await openQuoteWithRecipients(user, decision, okIds, now);
+    // Envio automático: o aviso da cotação sem convite é o da encomenda
+    // (`notifyAutoQuote`), com o motivo; o "sem resposta" genérico fica.
+    opened = await openQuoteWithRecipients(actor, decision, okIds, now, {
+      quietEmpty: !actor,
+    });
   } catch (error) {
     // A estratégia ficou gravada; a cotação, não: o "Tentar de novo" retoma.
     console.error("[strategy] cotação do envio", error);
@@ -1277,7 +1593,9 @@ export async function sendStrategy(
       throw new PurchaseStrategyError("strategy_demand_not_sent");
     if (!inStrategyQueue(d))
       throw new PurchaseStrategyError("strategy_demand_taken");
-    if (!d.productId)
+    // Sem produto, só o item de book enviado pelo parceiro (dono,
+    // 26/11/2026): a cotação de compra o aceita pela chave da demanda.
+    if (!d.productId && !isBookDemand(d))
       throw new PurchaseStrategyError("strategy_product_missing");
   }
   const references = await lastPurchases(
@@ -1291,7 +1609,10 @@ export async function sendStrategy(
     // A solicitação vai inteira, numa escolha só (dono, 18/11/2026).
     await assertWholeRequest(mine);
     const productIds = unique(mine.map((d) => d.productId));
-    if (l.choice === "quote_last" || l.choice === "last_supplier") {
+    // Item de book: não há última compra nem pedido direto; só cotar.
+    if (mine.some(isBookDemand) && l.choice !== "quote")
+      throw new PurchaseStrategyError("strategy_book_quote_only");
+    if (l.choice === "quote_last") {
       if (productIds.some((id) => !references.get(id)))
         throw new PurchaseStrategyError("strategy_no_last_purchase");
       if (!sameLastSupplier(productIds, references))
@@ -1309,7 +1630,7 @@ export async function sendStrategy(
     lines.push({
       demandId: mine[0].id,
       demandIds: mine.map((d) => d.id),
-      productId: productIds[0],
+      productId: productIds[0] ?? quoteItemKey(mine[0]) ?? "",
       choice: l.choice,
       recipientIds,
       decisionId: null,
@@ -1330,12 +1651,32 @@ export async function sendStrategy(
     if (!line.recipientIds.some((id) => checks.get(id)?.ok))
       throw new PurchaseStrategyError("strategy_send_no_ok_recipient");
   }
+  return executeSend(user, lines, demands, references, checks, input.note);
+}
+
+/**
+ * Grava o envio e executa cada linha (a estratégia, a cotação e o resultado
+ * de cada destinatário). As linhas já vêm conferidas: pelo `sendStrategy`
+ * (o Comprador) ou pela cotação da confirmação do cliente (o portal sozinho,
+ * `actor` nulo).
+ */
+async function executeSend(
+  actor: User | null,
+  lines: StrategySendLine[],
+  demands: readonly Request[],
+  references: ReadonlyMap<string, LastPurchase>,
+  checks: Map<string, RecipientCheck>,
+  note: string | null,
+): Promise<PurchaseStrategySend> {
+  const store = getStore();
+  const demandsOf = (ids: readonly string[]) =>
+    ids.map((id) => demands.find((d) => d.id === id)!);
   const now = new Date().toISOString();
   const send = await store.create("purchase_strategy_sends", {
     number: await store.nextNumber("purchase_strategy_send_number"),
     status: "ok",
     lines,
-    createdByUserId: user.id,
+    createdByUserId: actor?.id ?? AUTO_ACTOR_ID,
     lastRunAt: now,
     runs: 0,
   });
@@ -1344,14 +1685,14 @@ export async function sendStrategy(
     try {
       done.push(
         await runLine(
-          user,
+          actor,
           send.id,
           send.number,
           line,
           demandsOf(line.demandIds ?? [line.demandId]),
           references,
           checks,
-          input.note,
+          note,
         ),
       );
     } catch (error) {
@@ -1375,14 +1716,320 @@ export async function sendStrategy(
     (sum, l) => sum + l.recipients.filter((r) => r.status === "sent").length,
     0,
   );
+  const products = done.reduce(
+    (sum, l) => sum + (l.demandIds ?? [l.demandId]).length,
+    0,
+  );
   await audit(
-    user,
+    actor,
     "purchase_strategy.send",
     "purchase_strategy_send",
     send.id,
-    `Envio nº ${send.number} da Estratégia de Compra: ${done.length} solicitação(ões), ${demandIds.length} produto(s), ${sentCount} convite(s) enviado(s), ${pendingRecipients(saved)} parceiro(s) sem receber`,
+    `Envio nº ${send.number} da Estratégia de Compra${actor ? "" : " (automático: a encomenda virou cotação sozinha)"}: ${done.length} solicitação(ões), ${products} produto(s), ${sentCount} convite(s) enviado(s), ${pendingRecipients(saved)} parceiro(s) sem receber`,
   );
   return saved;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Cotação na confirmação do cliente (dono, 22/11/2026)                     */
+/* docs/PURCHASE_DEMAND.md, "Cotação na confirmação do cliente"             */
+/* ------------------------------------------------------------------------ */
+
+/** A observação da estratégia que o portal escolhe sozinho. */
+export const AUTO_QUOTE_NOTE =
+  "Envio automático: a encomenda virou cotação sozinha (dono, 22/11/2026).";
+
+/** O que aconteceu com cada solicitação confirmada pelo cliente. */
+export type AutoQuoteOutcome =
+  | { state: "sent"; requestKey: string; send: PurchaseStrategySend }
+  | {
+      state: "queued";
+      requestKey: string;
+      /** Por que a cotação não saiu sozinha (código de `autoQuote.reason.*`). */
+      reason: string;
+      demandIds: string[];
+    };
+
+/**
+ * Os destinatários da cotação automática (dono, 22/11/2026): o fornecedor da
+ * última compra de cada produto, primeiro, e todos os parceiros da família
+ * (a lista do País × Família da tela, `strategySuppliers`), cada um uma vez
+ * só e só dos tipos que cotam. Quem não está apto (sem login, inativo)
+ * continua na lista: fica de fora no resultado do envio, com o motivo, e
+ * recebe depois com "Tentar de novo".
+ */
+export function autoQuoteRecipients(
+  lastSupplierIds: readonly (string | null | undefined)[],
+  familyIds: readonly string[],
+  checks: ReadonlyMap<string, Pick<RecipientCheck, "type">>,
+): string[] {
+  return unique([...lastSupplierIds, ...familyIds])
+    .filter((id) => receivesQuote(checks.get(id)?.type))
+    .slice(0, MAX_RECIPIENTS);
+}
+
+/**
+ * A encomenda vira cotação na hora (dono, 22/11/2026: "quero que já vire
+ * cotação, para vários fornecedores... baseado na família, linha, produto",
+ * sem a etapa da Wellmix na Estratégia de compra). Vale para a encomenda
+ * aberta pelo cliente (a solicitação inteira, `quoteNewDemands`) e para a
+ * venda pela Wellmix confirmada por ele (`enterStrategyOnConfirm`). A
+ * cotação sai pelo mesmo caminho do envio do Comprador (o resultado por
+ * destinatário e o "Tentar de novo") para o fornecedor da última compra e
+ * todos os parceiros da família, da linha e do produto. Sem nenhum parceiro
+ * apto, a cotação nasce sem convite: o Comprador gera os logins e usa
+ * "Tentar de novo", ou convida outros na cotação. Fica na fila da Estratégia
+ * só a de produto fora do catálogo (não há o que cotar) e a que deu erro.
+ * Desligada nas Configurações (`autoQuoteOrders`), nada sai sozinho e a
+ * encomenda espera na Estratégia, como antes. Erro aqui não desfaz a
+ * encomenda nem a confirmação.
+ */
+export async function autoQuoteConfirmed(
+  released: readonly Request[],
+): Promise<AutoQuoteOutcome[]> {
+  const store = getStore();
+  if (!(await getSettings()).autoQuoteOrders) return [];
+  // Encomenda do cliente ainda sem estratégia, com ou sem a entrada na fila
+  // já gravada por outro caminho: a cotação sai do mesmo jeito.
+  const candidates = released.filter(
+    (r) =>
+      r.status === "REQUESTED" &&
+      !r.purchaseDecisionId &&
+      demandKind(r) === "order" &&
+      !isStockCustomer(r.customerId),
+  );
+  const byKey = new Map<string, Request[]>();
+  for (const r of candidates)
+    byKey.set(requestKey(r), [...(byKey.get(requestKey(r)) ?? []), r]);
+  const t = translator("pt");
+  const outcomes: AutoQuoteOutcome[] = [];
+  for (const [key, group] of byKey) {
+    // Produto fora do catálogo (as antigas): a cotação não tem o que cotar;
+    // a encomenda só entra na fila (`enterStrategyOnConfirm`).
+    if (group.some((d) => !d.productId)) continue;
+    const now = new Date().toISOString();
+    // O "Enviar para cotação" sozinho: entra na fila da Estratégia (a que já
+    // entrou fica como está).
+    const current = await store.list("requests", {
+      filter: { id: group.map((d) => d.id) },
+    });
+    const stamped: Request[] = [];
+    for (const r of group) {
+      const row = current.find((c) => c.id === r.id) ?? r;
+      if (row.strategySentAt) {
+        stamped.push(row);
+        continue;
+      }
+      stamped.push(
+        await store.update("requests", r.id, {
+          strategySentAt: now,
+          strategySentByUserId: AUTO_ACTOR_ID,
+        }),
+      );
+      await audit(
+        null,
+        "purchase_strategy.send_request",
+        "request",
+        r.id,
+        `Encomenda nº ${r.number ?? "—"} (${r.productName}): virou cotação sozinha, sem a Estratégia de Compra`,
+        { strategySentAt: null },
+        { strategySentAt: now },
+      );
+    }
+    const queued = (reason: string): AutoQuoteOutcome => ({
+      state: "queued",
+      requestKey: key,
+      reason,
+      demandIds: stamped.map((d) => d.id),
+    });
+    try {
+      // Lido de novo: outra estratégia pode ter pegado a encomenda.
+      const rows = await store.list("requests", {
+        filter: { id: stamped.map((d) => d.id) },
+      });
+      const demands = stamped
+        .map((d) => rows.find((r) => r.id === d.id))
+        .filter((r): r is Request => !!r);
+      if (
+        demands.length !== stamped.length ||
+        demands.some((d) => !inStrategyQueue(d))
+      ) {
+        outcomes.push(queued("strategy_demand_taken"));
+        continue;
+      }
+      await assertWholeRequest(demands);
+      const productIds = unique(demands.map((d) => d.productId));
+      const [references, origin] = await Promise.all([
+        lastPurchases(productIds),
+        strategySuppliers(demands),
+      ]);
+      const lastIds = productIds.map((id) => references.get(id)?.supplierId);
+      const { checkRecipients } = await import("./purchase-recipients");
+      const checks = await checkRecipients(
+        unique([...lastIds, ...origin.supplierIds]),
+        t,
+      );
+      const recipientIds = autoQuoteRecipients(
+        lastIds,
+        origin.supplierIds,
+        checks,
+      );
+      // Sem nenhum apto, a cotação nasce do mesmo jeito, sem convite: quem
+      // ficou de fora aparece no resultado e recebe com "Tentar de novo".
+      const line: StrategySendLine = {
+        demandId: demands[0].id,
+        demandIds: demands.map((d) => d.id),
+        productId: productIds[0],
+        choice: "quote",
+        recipientIds,
+        decisionId: null,
+        quoteId: null,
+        error: null,
+        recipients: [],
+      };
+      const send = await executeSend(
+        null,
+        [line],
+        demands,
+        references,
+        checks,
+        AUTO_QUOTE_NOTE,
+      );
+      outcomes.push({ state: "sent", requestKey: key, send });
+    } catch (error) {
+      console.error("[strategy] cotação automática da encomenda", error);
+      outcomes.push(
+        queued(
+          error instanceof PurchaseStrategyError
+            ? error.message
+            : "strategy_send_failed",
+        ),
+      );
+    }
+  }
+  if (outcomes.length)
+    await notifyAutoQuote(outcomes, candidates).catch((error) =>
+      console.error("[strategy] aviso da cotação automática", error),
+    );
+  return outcomes;
+}
+
+/**
+ * A encomenda aberta pelo cliente vira cotação na hora em que chega à
+ * Wellmix (dono, 22/11/2026): a solicitação inteira de uma vez (o lote, no
+ * fim da criação; a de um produto só, no `releaseRequest`). A confirmada
+ * pelo cliente segue pela `enterStrategyOnConfirm`.
+ */
+export async function quoteNewDemands(
+  requests: readonly Request[],
+): Promise<AutoQuoteOutcome[]> {
+  const fresh = requests.filter((r) => !r.orderTerms?.confirmation);
+  if (!fresh.length) return [];
+  return autoQuoteConfirmed(fresh).catch((error) => {
+    console.error("[strategy] cotação automática da encomenda", error);
+    return [] as AutoQuoteOutcome[];
+  });
+}
+
+/** Motivos com texto próprio no aviso; os outros saem como erro. */
+const AUTO_QUOTE_REASON_KEY = {
+  strategy_whole_request: "autoQuote.reason.strategy_whole_request",
+} as const;
+
+/**
+ * Avisa quem cuida da Estratégia e da cotação (Comprador): a cotação que
+ * saiu sozinha (com quantos receberam e quantos ficaram de fora) ou a
+ * encomenda que ficou na fila, com o motivo.
+ */
+async function notifyAutoQuote(
+  outcomes: readonly AutoQuoteOutcome[],
+  demands: readonly Request[],
+) {
+  const [strategists, buyers] = await Promise.all([
+    teamHolders("purchaseStrategy.choose"),
+    teamHolders("purchaseQuote.choose"),
+  ]);
+  const userIds = unique([...strategists, ...buyers].map((u) => u.id));
+  if (!userIds.length) return;
+  const customers = await listByIds(
+    getStore(),
+    "parties",
+    unique(demands.map((d) => d.customerId)),
+  );
+  for (const outcome of outcomes) {
+    const mine = demands.filter((d) => requestKey(d) === outcome.requestKey);
+    const first = mine[0];
+    if (!first) continue;
+    const values = {
+      n: first.number ?? "—",
+      customer: customers.find((c) => c.id === first.customerId)?.name ?? "—",
+      products: mine.length,
+    };
+    if (outcome.state === "sent") {
+      const sent = outcome.send.lines.reduce(
+        (sum, l) =>
+          sum + l.recipients.filter((r) => r.status === "sent").length,
+        0,
+      );
+      const out = pendingRecipients(outcome.send);
+      const quoteNumber = outcome.send.lines[0]?.quoteId
+        ? (
+            await getStore()
+              .get("purchase_quotes", outcome.send.lines[0].quoteId)
+              .catch(() => null)
+          )?.number
+        : null;
+      // Ninguém pôde receber: a cotação nasceu sem convite (o Comprador gera
+      // os logins e usa "Tentar de novo", ou convida outros na cotação).
+      const empty = sent === 0;
+      await notify(
+        { userIds },
+        {
+          kind: out || empty ? "action" : "info",
+          link: `/app/purchase-strategy/sends/${outcome.send.id}`,
+          text: (tr) => ({
+            subject: tr(
+              empty
+                ? "autoQuote.notify.empty.subject"
+                : "autoQuote.notify.sent.subject",
+              { ...values, quote: quoteNumber ?? "—" },
+            ),
+            body: tr(
+              empty
+                ? out
+                  ? "autoQuote.notify.empty.body"
+                  : "autoQuote.notify.empty.bodyNone"
+                : out
+                  ? "autoQuote.notify.sent.bodyOut"
+                  : "autoQuote.notify.sent.body",
+              { ...values, sent, out },
+            ),
+          }),
+        },
+      );
+      continue;
+    }
+    // Já em outra estratégia: o Comprador não tem o que escolher.
+    if (outcome.reason === "strategy_demand_taken") continue;
+    const reasonKey =
+      AUTO_QUOTE_REASON_KEY[
+        outcome.reason as keyof typeof AUTO_QUOTE_REASON_KEY
+      ] ?? "autoQuote.reason.other";
+    await notify(
+      { userIds: strategists.map((u) => u.id) },
+      {
+        kind: "action",
+        link: "/app/purchase-strategy",
+        text: (tr) => ({
+          subject: tr("autoQuote.notify.queued.subject", values),
+          body: tr("autoQuote.notify.queued.body", {
+            ...values,
+            reason: tr(reasonKey),
+          }),
+        }),
+      },
+    );
+  }
 }
 
 /** O envio (resultado por destinatário); antes do esquema, nenhum. */

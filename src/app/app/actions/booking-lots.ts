@@ -9,15 +9,29 @@ import {
 } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { isBookingItemField, type BookingItemField } from "@/lib/booking-lots";
-import { BOOKING_LOT_STATUSES, SHEET_CURRENCIES } from "@/lib/db/schema";
+import {
+  BOOKING_LOT_STATUSES,
+  SHEET_CURRENCIES,
+  SHEET_INCOTERMS,
+} from "@/lib/db/schema";
+import { parseNumberInput } from "@/lib/number-input";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
-import { errorCode, requireUser, run, str, withQuery } from "./helpers";
+import {
+  errorCode,
+  files,
+  requireUser,
+  run,
+  runInPlace,
+  str,
+  uploadedPhotoKeys,
+  withQuery,
+} from "./helpers";
 
 /*
  * Booking por planilha (docs/BOOKING.md, "Booking por planilha"): subir a
  * planilha, ajustar fornecedor, data e itens no rascunho, fechar (com a
- * análise do Superplan em todos os itens) e mudar o status. Só a Wellmix com
+ * previsão de preço do Sankhya em todos os itens) e mudar o status. Só a Wellmix com
  * a tela Booking (o serviço confere de novo).
  */
 
@@ -35,7 +49,67 @@ async function screenUser() {
   return user;
 }
 
-/** Sobe a planilha e abre o booking criado (rascunho). */
+const FILE_KEY = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);
+
+/**
+ * Nº da loja, nome do supplier e Tipo de item: quem importa informa (dono,
+ * 23 e 24/11/2026; docs/BOOKING.md, "Dinâmica dos books"). Loja e supplier
+ * são texto livre, só informativos; o tipo de item é obrigatório.
+ */
+function bookMeta(form: FormData) {
+  const parsed = z
+    .object({
+      storeNumber: z.string().trim().max(60).nullable(),
+      supplierName: z.string().trim().max(160).nullable(),
+      itemType: z.string().trim().min(1).max(80),
+    })
+    .safeParse({
+      storeNumber: str(form, "storeNumber") || null,
+      supplierName: str(form, "supplierName") || null,
+      itemType: str(form, "itemType"),
+    });
+  if (!parsed.success) throw new Error("booking_meta_required");
+  // FOB ou EXW: obrigatório na importação; com EXW, o valor do EXW.
+  const terms = bookTerms(form);
+  if (!terms.incoterm) throw new Error("booking_incoterm_required");
+  return { ...parsed.data, ...terms };
+}
+
+/** FOB/EXW do formulário e, com EXW, o valor digitado (acima de zero). */
+function bookTerms(form: FormData) {
+  const incoterm = z
+    .enum(SHEET_INCOTERMS)
+    .nullable()
+    .parse(str(form, "incoterm") || null);
+  if (incoterm !== "EXW") return { incoterm, exwValue: null };
+  const exwValue = parseNumberInput(str(form, "exwValue"));
+  if (exwValue === null || !Number.isFinite(exwValue) || exwValue <= 0)
+    throw new Error("booking_exw_value_required");
+  return { incoterm, exwValue };
+}
+
+/**
+ * As planilhas do formulário, na ordem: as que subiram direto ao
+ * armazenamento (`uploadedFileId`, uma por arquivo) e as que vieram no
+ * próprio formulário. Várias formam um book só (dono, 23/11/2026).
+ */
+function sheetSources(form: FormData) {
+  const keys = z
+    .array(FILE_KEY)
+    .max(20)
+    .parse(form.getAll("uploadedFileId").map(String).filter(Boolean));
+  const names = form.getAll("uploadedFileName").map(String);
+  const uploaded = keys.map((fileKey, i) => ({
+    fileKey,
+    fileName: (names[i] ?? "").slice(0, 255) || null,
+  }));
+  const files = form
+    .getAll("file")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+  return [...uploaded, ...files];
+}
+
+/** Sobe a planilha (ou várias) e abre o booking criado (rascunho). */
 export async function importBookingAction(form: FormData) {
   const user = await requireUser();
   await run(IMPORT, async () => {
@@ -45,36 +119,27 @@ export async function importBookingAction(form: FormData) {
       .object({
         currency: z.enum(SHEET_CURRENCIES).nullable(),
         sheet: z.string().max(100).nullable(),
-        uploadedFileId: z
-          .string()
-          .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/)
-          .nullable(),
-        uploadedFileName: z.string().max(255).nullable(),
         sheetUrl: z.string().max(600).nullable(),
       })
       .parse({
         currency: str(form, "currency") || null,
         sheet: str(form, "sheet") || null,
-        uploadedFileId: str(form, "uploadedFileId") || null,
-        uploadedFileName: str(form, "uploadedFileName") || null,
         sheetUrl: str(form, "sheetUrl") || null,
       });
-    const file = form.get("file");
+    const meta = bookMeta(form);
     const { SheetImportError } =
       await import("@/lib/services/product-sheet-import");
-    const source = parsed.uploadedFileId
-      ? { fileKey: parsed.uploadedFileId, fileName: parsed.uploadedFileName }
-      : file instanceof File && file.size > 0
-        ? file
-        : parsed.sheetUrl
-          ? { url: parsed.sheetUrl }
-          : null;
-    if (!source) throw new SheetImportError("file_required");
+    const sources = [
+      ...sheetSources(form),
+      ...(parsed.sheetUrl ? [{ url: parsed.sheetUrl }] : []),
+    ];
+    if (!sources.length) throw new SheetImportError("file_required");
     const { createBookingLotFromSheet } =
       await import("@/lib/services/booking-lots");
-    const lot = await createBookingLotFromSheet(user, source, {
+    const lot = await createBookingLotFromSheet(user, sources, {
       defaultCurrency: parsed.currency,
       sheet: parsed.sheet,
+      ...meta,
     });
     return withQuery(detail(lot.id), "created", "1");
   });
@@ -82,8 +147,8 @@ export async function importBookingAction(form: FormData) {
 
 /**
  * O parceiro com a tela Booking (Trading…) lança o booking dele: a planilha
- * vira um booking em rascunho em nome da empresa dele, e a Wellmix é avisada.
- * Só arquivo (sem link) e só login externo; o serviço confere a empresa (ativa
+ * (ou várias) vira um booking em preenchimento em nome da empresa dele. Só
+ * arquivo (sem link) e só login externo; o serviço confere a empresa (ativa
  * e de um tipo que responde por booking).
  */
 export async function launchBookingAction(form: FormData) {
@@ -92,32 +157,18 @@ export async function launchBookingAction(form: FormData) {
     if (isWellmix(user)) throw new ForbiddenError();
     assertScreen(user, "booking");
     const parsed = z
-      .object({
-        currency: z.enum(SHEET_CURRENCIES).nullable(),
-        uploadedFileId: z
-          .string()
-          .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/)
-          .nullable(),
-        uploadedFileName: z.string().max(255).nullable(),
-      })
-      .parse({
-        currency: str(form, "currency") || null,
-        uploadedFileId: str(form, "uploadedFileId") || null,
-        uploadedFileName: str(form, "uploadedFileName") || null,
-      });
-    const file = form.get("file");
+      .object({ currency: z.enum(SHEET_CURRENCIES).nullable() })
+      .parse({ currency: str(form, "currency") || null });
+    const meta = bookMeta(form);
     const { SheetImportError } =
       await import("@/lib/services/product-sheet-import");
-    const source = parsed.uploadedFileId
-      ? { fileKey: parsed.uploadedFileId, fileName: parsed.uploadedFileName }
-      : file instanceof File && file.size > 0
-        ? file
-        : null;
-    if (!source) throw new SheetImportError("file_required");
+    const sources = sheetSources(form);
+    if (!sources.length) throw new SheetImportError("file_required");
     const { launchPartnerBooking } =
       await import("@/lib/services/booking-partner");
-    const lot = await launchPartnerBooking(user, source, {
+    const lot = await launchPartnerBooking(user, sources, {
       defaultCurrency: parsed.currency,
+      ...meta,
     });
     return withQuery(detail(lot.id), "created", "1");
   });
@@ -469,38 +520,37 @@ export async function registerBookingLotSupplierAction(form: FormData) {
   });
 }
 
-/** Fecha o booking: confere os campos e roda o Superplan em todos os itens. */
+/** Fecha o booking: confere os campos e pede a previsão de preço de todos os itens. */
 export async function closeBookingLotAction(form: FormData) {
   const user = await requireUser();
   const raw = str(form, "lotId");
   const back = ID.safeParse(raw).success ? detail(raw) : LIST;
   await run(back, async () => {
-    const input = z
-      .object({ lotId: ID, businessType: z.string().max(80).nullable() })
-      .parse({
-        lotId: raw,
-        businessType: str(form, "businessType") || null,
-      });
+    const input = z.object({ lotId: ID }).parse({ lotId: raw });
     const { closeBookingLot } = await import("@/lib/services/booking-lots");
-    await closeBookingLot(user, input.lotId, input.businessType);
+    await closeBookingLot(user, input.lotId);
     return withQuery(back, "closed", "1");
   });
 }
 
-export async function reanalyzeBookingLotAction(form: FormData) {
+/** Família do produto na capa do book (dono, 26/11/2026). */
+export async function setBookingLotFamilyAction(form: FormData) {
   const user = await requireUser();
   const raw = str(form, "lotId");
   const back = ID.safeParse(raw).success ? detail(raw) : LIST;
   await run(back, async () => {
     const input = z
-      .object({ lotId: ID, businessType: z.string().max(80).nullable() })
-      .parse({
-        lotId: raw,
-        businessType: str(form, "businessType") || null,
-      });
-    const { reanalyzeBookingLot } = await import("@/lib/services/booking-lots");
-    await reanalyzeBookingLot(user, input.lotId, input.businessType);
-    return withQuery(back, "analyzed", "1");
+      .object({
+        lotId: ID,
+        familyCode: z
+          .string()
+          .regex(/^[A-Za-z0-9_.-]{1,40}$/)
+          .nullable(),
+      })
+      .parse({ lotId: raw, familyCode: str(form, "familyCode") || null });
+    const { setBookingLotFamily } = await import("@/lib/services/booking-lots");
+    await setBookingLotFamily(user, input.lotId, input.familyCode);
+    return withQuery(back, "family", "1");
   });
 }
 
@@ -529,5 +579,238 @@ export async function setBookingLotNoteAction(form: FormData) {
     const { setBookingLotNote } = await import("@/lib/services/booking-lots");
     await setBookingLotNote(user, input.lotId, input.note || null);
     return withQuery(back, "saved", "1");
+  });
+}
+
+/* ------------------------------------------------------------------------ */
+/* Loja/Fábrica, Tipo de item e travas (dono, 23/11/2026)                    */
+/* ------------------------------------------------------------------------ */
+
+/** Loja/Fábrica e Tipo de item do book, na tela da Wellmix. */
+export async function setBookingLotMetaAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "lotId");
+  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
+  await run(back, async () => {
+    const input = z
+      .object({
+        lotId: ID,
+        itemType: z.string().max(80).nullable(),
+      })
+      .parse({
+        lotId: raw,
+        itemType: str(form, "itemType") || null,
+      });
+    const { setBookingLotMeta } = await import("@/lib/services/booking-lots");
+    await setBookingLotMeta(user, input.lotId, {
+      ...input,
+      ...bookTerms(form),
+    });
+    return withQuery(back, "saved", "1");
+  });
+}
+
+/** Volta para a lista ou para o book, conforme de onde veio o botão. */
+const lockBack = (form: FormData) => {
+  const from = str(form, "from");
+  return ID.safeParse(from).success ? detail(from) : LIST;
+};
+
+/** O analista pega o book para si. */
+export async function lockBookingLotAction(form: FormData) {
+  const back = lockBack(form);
+  await run(back, async () => {
+    const user = await screenUser();
+    const lotId = ID.parse(str(form, "lotId"));
+    const { lockBookingLot } = await import("@/lib/services/booking-lots");
+    await lockBookingLot(user, lotId);
+    revalidatePath(LIST);
+    return withQuery(back, "locked", "1");
+  });
+}
+
+/** O analista pega para si todos os books de um tipo de item. */
+export async function lockBookingTypeAction(form: FormData) {
+  await run(LIST, async () => {
+    const user = await screenUser();
+    const itemType = z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .parse(str(form, "itemType"));
+    const { lockBookingType } = await import("@/lib/services/booking-lots");
+    await lockBookingType(user, itemType);
+    revalidatePath(LIST);
+    return withQuery(LIST, "locked", "1");
+  });
+}
+
+/** Libera a trava (quem travou ou quem supervisiona os books). */
+export async function unlockBookingAction(form: FormData) {
+  const back = lockBack(form);
+  await run(back, async () => {
+    const user = await screenUser();
+    const lockId = ID.parse(str(form, "lockId"));
+    const { unlockBooking } = await import("@/lib/services/booking-lots");
+    await unlockBooking(user, lockId);
+    revalidatePath(LIST);
+    return withQuery(back, "unlocked", "1");
+  });
+}
+
+/* ------------------------------------------------------------------------ */
+/* Fabricante: remover a linha ou confirmar a tela (dono, 24/11/2026)        */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * "A planilha estava errada": vale o Fabricante da tela nas linhas
+ * divergentes (uma, com `itemId`, ou todas). Wellmix no rascunho; o parceiro
+ * no book que ainda preenche.
+ */
+export async function confirmBookingManufacturerAction(form: FormData) {
+  const raw = str(form, "lotId");
+  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
+  await run(back, async () => {
+    const user = await requireUser();
+    assertScreen(user, "booking");
+    const input = z
+      .object({ lotId: ID, itemId: ID.nullable() })
+      .parse({ lotId: raw, itemId: str(form, "itemId") || null });
+    if (isWellmix(user)) {
+      const { confirmBookingManufacturer } =
+        await import("@/lib/services/booking-lots");
+      await confirmBookingManufacturer(user, input.lotId, input.itemId);
+    } else {
+      const { confirmPartnerManufacturer } =
+        await import("@/lib/services/booking-partner");
+      await confirmPartnerManufacturer(user, input.lotId, input.itemId);
+    }
+    return withQuery(back, "manufacturer", "ok");
+  });
+}
+
+/** Remove um item do book (a linha de outro fabricante). */
+export async function removeBookingItemAction(form: FormData) {
+  const raw = str(form, "lotId");
+  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
+  await run(back, async () => {
+    const user = await requireUser();
+    assertScreen(user, "booking");
+    const input = z
+      .object({ lotId: ID, itemId: ID })
+      .parse({ lotId: raw, itemId: str(form, "itemId") });
+    if (isWellmix(user)) {
+      const { removeBookingItem } = await import("@/lib/services/booking-lots");
+      await removeBookingItem(user, input.lotId, input.itemId);
+    } else {
+      const { removePartnerBookingItem } =
+        await import("@/lib/services/booking-partner");
+      await removePartnerBookingItem(user, input.lotId, input.itemId);
+    }
+    return withQuery(back, "removed", "1");
+  });
+}
+
+/** Cadastra o Supplier digitado na importação e o põe como Fornecedor do book. */
+export async function registerBookingLotPartnerAction(form: FormData) {
+  const raw = str(form, "lotId");
+  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
+  await run(back, async () => {
+    const user = await screenUser();
+    const { registerBookingLotPartner } =
+      await import("@/lib/services/booking-lots");
+    await registerBookingLotPartner(user, ID.parse(raw));
+    return withQuery(back, "supplier", "created");
+  });
+}
+
+/** Recusa os itens marcados do book (não vão para a seleção; ficam trabalhados). */
+export async function refuseBookingItemsAction(
+  lotId: string,
+  itemIds: string[],
+): Promise<InlineResult> {
+  const id = ID.safeParse(lotId);
+  return inline(id.success ? id.data : null, async (user) => {
+    const input = z
+      .object({ lotId: ID, itemIds: z.array(ID).min(1).max(500) })
+      .parse({ lotId, itemIds });
+    const { refuseBookingItems } = await import("@/lib/services/booking-lots");
+    await refuseBookingItems(user, input.lotId, input.itemIds);
+  });
+}
+
+/* ------------------------------------------------------------------------ */
+/* Fotos do item (dono, 26/11/2026; docs/BOOKING.md, "Fotos do item")       */
+/* ------------------------------------------------------------------------ */
+
+/** Lote e item do formulário (ids no formato do portal). */
+function photoTarget(form: FormData) {
+  return z
+    .object({ lotId: ID, itemId: ID })
+    .parse({ lotId: str(form, "lotId"), itemId: str(form, "itemId") });
+}
+
+/** Acrescenta fotos ao item (o "+" da célula Foto; fica na mesma tela). */
+export async function addBookingItemPhotosAction(form: FormData) {
+  const raw = str(form, "lotId");
+  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
+  await runInPlace(back, async () => {
+    const user = await screenUser();
+    const input = photoTarget(form);
+    const { addBookingItemPhotos } =
+      await import("@/lib/services/booking-lots");
+    await addBookingItemPhotos(user, input.lotId, input.itemId, {
+      files: files(form, "photo").slice(0, 12),
+      uploadedIds: uploadedPhotoKeys(form),
+    });
+    revalidatePath(back);
+  });
+}
+
+/** Tira uma foto do item (o arquivo continua guardado). */
+export async function removeBookingItemPhotoAction(form: FormData) {
+  const raw = str(form, "lotId");
+  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
+  await runInPlace(back, async () => {
+    const user = await screenUser();
+    const input = photoTarget(form);
+    const documentId = ID.parse(str(form, "documentId"));
+    const { removeBookingItemPhoto } =
+      await import("@/lib/services/booking-lots");
+    await removeBookingItemPhoto(user, input.lotId, input.itemId, documentId);
+    revalidatePath(back);
+  });
+}
+
+/** Torna uma das fotos do item a principal. */
+export async function setBookingItemMainPhotoAction(form: FormData) {
+  const raw = str(form, "lotId");
+  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
+  await runInPlace(back, async () => {
+    const user = await screenUser();
+    const input = photoTarget(form);
+    const documentId = ID.parse(str(form, "documentId"));
+    const { setBookingItemMainPhoto } =
+      await import("@/lib/services/booking-lots");
+    await setBookingItemMainPhoto(user, input.lotId, input.itemId, documentId);
+    revalidatePath(back);
+  });
+}
+
+/** Busca de novo, na planilha guardada, as fotos dos itens sem foto. */
+export async function reloadBookingLotPhotosAction(form: FormData) {
+  const raw = str(form, "lotId");
+  const back = ID.safeParse(raw).success ? detail(raw) : LIST;
+  await run(back, async () => {
+    const user = await screenUser();
+    const lotId = ID.parse(raw);
+    const { reloadBookingLotPhotos } =
+      await import("@/lib/services/booking-lots");
+    const result = await reloadBookingLotPhotos(user, lotId);
+    let to = withQuery(back, "photosFilled", String(result.filled));
+    to = withQuery(to, "photosAdded", String(result.photos));
+    to = withQuery(to, "photosMissing", String(result.missing));
+    return withQuery(to, "photosFailed", String(result.failedSheets));
   });
 }

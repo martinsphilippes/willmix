@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
+import { sheetFor } from "./quote-sheet-fixture";
 import { orderFromRequest } from "./helpers/order";
 
 /*
@@ -18,6 +19,8 @@ import { orderFromRequest } from "./helpers/order";
  * - A tela própria nasce aberta para quem abre as cotações (ninguém perde).
  */
 withTempStore();
+
+const { approveQuoteSample } = await import("./helpers/sampling");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -75,13 +78,17 @@ async function encomenda(
     unit: "un",
     ...extra,
   });
-  if (!send) return r;
-  const { sent } = await strategy.sendToStrategy(admin, [r.id]);
-  return sent[0];
+  // A encomenda entra direto na fila (dono, 22/11/2026); `send` ficou de
+  // quando existia o "Enviar para cotação".
+  void send;
+  return (await getStore().get("requests", r.id)) ?? r;
 }
 
 beforeAll(async () => {
   const { users } = await seedDemo();
+  // A encomenda não vira cotação sozinha aqui (dono, 22/11/2026): estes
+  // testes exercitam a Estratégia manual ou outro assunto.
+  await (await import("@/lib/settings")).setSetting("autoQuoteOrders", false);
   const by = (email: string) => users.find((u) => u.email === email)!;
   admin = by("admin@wellmix.com");
   buyer = by("operador@wellmix.com");
@@ -116,24 +123,12 @@ beforeAll(async () => {
 });
 
 describe("Enviar para cotação (Encomendas)", () => {
-  it("a encomenda só entra na fila depois de enviada; enviar de novo não muda nada", async () => {
+  it("a encomenda entra direto na fila, sem o envio; enviar à mão não muda nada", async () => {
+    // Dono, 22/11/2026: a encomenda não espera mais o "Enviar para cotação".
     const d = await encomenda("prod-jarra", {}, false);
-    expect(strategy.awaitingStrategySend(d)).toBe(true);
-    expect(strategy.inStrategyQueue(d)).toBe(false);
-    expect((await strategy.waitingDemands()).map((r) => r.id)).not.toContain(
-      d.id,
-    );
-    await expect(
-      strategy.chooseStrategy(buyer, {
-        demandIds: [d.id],
-        choice: "quote",
-        note: null,
-      }),
-    ).rejects.toThrow("strategy_demand_not_sent");
-
-    const first = await strategy.sendToStrategy(buyer, [d.id, d.id]);
-    expect(first.sent.map((r) => r.id)).toEqual([d.id]);
-    expect(first.sent[0].strategySentByUserId).toBe(buyer.id);
+    expect(strategy.awaitingStrategySend(d)).toBe(false);
+    expect(strategy.inStrategyQueue(d)).toBe(true);
+    expect(d.strategySentAt).toBeTruthy();
     expect((await strategy.waitingDemands()).map((r) => r.id)).toContain(d.id);
     const again = await strategy.sendToStrategy(buyer, [d.id]);
     expect(again).toMatchObject({ sent: [], skipped: 1 });
@@ -156,19 +151,15 @@ describe("Enviar para cotação (Encomendas)", () => {
     expect(strategy.awaitingStrategySend(r)).toBe(false);
   });
 
-  it("a encomenda ainda não enviada vira a pendência “Enviar para cotação”, também para o Comprador", async () => {
+  it("ninguém recebe mais a pendência “Enviar para cotação”: a encomenda nova já é de quem escolhe a estratégia", async () => {
     const d = await encomenda("prod-boneca", { quantity: 2000 }, false);
     const { pendingTasksFor } = await import("@/lib/services/tasks");
     const mine = (await pendingTasksFor(buyer)).filter(
       (x) => x.link === `/app/requests/${d.id}`,
     );
-    expect(mine[0]).toMatchObject({
-      kind: "new_request",
-      title: "Enviar para cotação: prod-boneca",
-    });
-    expect(t(mine[0].text!.title, mine[0].text!.values)).toBe(
-      "Enviar para cotação: prod-boneca",
-    );
+    expect(mine.filter((x) => x.kind === "new_request")).toEqual([]);
+    const drafts = await strategy.strategyTaskDrafts([d]);
+    expect(drafts.some((x) => x.kind === "purchase_strategy")).toBe(true);
   });
 });
 
@@ -527,6 +518,7 @@ describe("envio da Estratégia de Compra", () => {
       port: "Ningbo",
       moq: 500,
       note: null,
+      sheets: [sheetFor("prod-jarra")],
     };
     await quotes.answerQuote(trader, quote.id, answer);
     await quotes.answerQuote(supplierA, quote.id, {
@@ -539,6 +531,8 @@ describe("envio da Estratégia de Compra", () => {
     });
     const byParty = (id: string) => all.find((r) => r.supplierId === id)!;
     expect(byParty("fornecedor-a").status).toBe("answered");
+    // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
+    await approveQuoteSample(quote.id, byParty(traderParty).id);
     const chosen = await quotes.chooseWinner(
       buyer,
       quote.id,
@@ -591,30 +585,7 @@ describe("envio da Estratégia de Compra", () => {
     );
   });
 
-  it("pedido direto: vai para a aprovação da Diretoria de compras, como antes", async () => {
-    const d = await encomenda("prod-panela");
-    const send = await strategy.sendStrategy(
-      buyer,
-      {
-        lines: [{ demandId: d.id, choice: "last_supplier", recipientIds: [] }],
-        note: null,
-      },
-      t,
-    );
-    expect(send.status).toBe("ok");
-    const decision = (await getStore().get(
-      "purchase_decisions",
-      send.lines[0].decisionId!,
-    ))!;
-    expect(decision).toMatchObject({
-      choice: "last_supplier",
-      status: "pending",
-      quoteId: null,
-    });
-    expect(send.lines[0].recipients).toEqual([]);
-  });
-
-  it("recusa o que não pode: vazio, repetido, sem apto, tipo que não cota, não enviada", async () => {
+  it("recusa o que não pode: vazio, repetido, sem apto, tipo que não cota", async () => {
     const send = (
       lines: Parameters<typeof strategy.sendStrategy>[1]["lines"],
     ) => strategy.sendStrategy(buyer, { lines, note: null }, t);
@@ -639,16 +610,6 @@ describe("envio da Estratégia de Compra", () => {
     await expect(
       send([{ demandId: d.id, choice: "quote_last", recipientIds: [] }]),
     ).rejects.toThrow("strategy_no_last_purchase");
-    const unsent = await encomenda("prod-jarra", {}, false);
-    await expect(
-      send([
-        {
-          demandId: unsent.id,
-          choice: "quote",
-          recipientIds: ["fornecedor-a"],
-        },
-      ]),
-    ).rejects.toThrow("strategy_demand_not_sent");
     // Nada foi gravado: a demanda continua na fila.
     expect(
       strategy.inStrategyQueue((await getStore().get("requests", d.id))!),

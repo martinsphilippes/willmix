@@ -13,6 +13,7 @@ A solicitação do cliente (vitrine, tabela `requests`) e a reposição pedida p
 ## 1. Gerar o pedido
 
 - **Onde (dono, 18/11/2026):** em Solicitações ao fornecedor, aba **Encerradas**. O quadro **"Gerar pedido de compra"** saiu da aba Em negociação (parecia haver pedidos numa tela de negociação) e fica no alto da aba Encerradas, como antes: um formulário por fornecedor, com os produtos aprovados, cadastrados, com amostra aprovada e fora de pedido, para marcar vários (de solicitações diferentes do mesmo fornecedor) e ajustar a quantidade. Na linha da solicitação, o botão **"Gerar pedido"** (só quando todos os produtos aprovados dela estão cadastrados e com a amostra aprovada; senão a linha diz o que falta) leva ao quadro com só os produtos dela marcados e o fornecedor dela em destaque (`?tab=closed&pick=<ids>`). Só a Wellmix vê, e é preciso abrir a tela Pedidos.
+- **Só pela tela do pedido da consulta (dono, 01/12/2026):** o quadro "Gerar pedido de compra" da aba Encerradas saiu; o pedido nasce pela tela de criação do pedido (docs/INQUIRY_ORDER.md, seções 7 e 8). O que este item descreve sobre o quadro vale como histórico.
 - **Quais produtos entram:** os aprovados com produto cadastrado e ainda fora de pedido, agrupados por fornecedor.
 - **Um pedido por fornecedor:** marque os produtos, ajuste a quantidade (vem a da solicitação) e gere.
 - **Valores negociados:** preço, moeda, MOQ e prazo vêm da resposta do fornecedor. Todos os produtos precisam estar na mesma moeda (`purchase_order_currency_mixed`).

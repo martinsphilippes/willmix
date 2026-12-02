@@ -400,21 +400,36 @@ export async function testAiAction() {
       import("@/lib/settings"),
       import("@/lib/integrations/ai"),
     ]);
-    const adapter = getAiAdapter(await getSettings());
+    const settings = await getSettings();
     const params = new URLSearchParams();
-    if (adapter.mode === "manual") params.set("aiTest", "manual");
+    // O modelo geral e o da tradução (o mais barato), na credencial em uso.
+    const adapters = [
+      getAiAdapter(settings),
+      getAiAdapter(settings, "translation"),
+    ].filter((a, i, all) => i === 0 || a.model !== all[0].model);
+    if (adapters[0].mode === "manual") params.set("aiTest", "manual");
     else
-      try {
-        const result = await adapter.complete(
-          'Responda SOMENTE o JSON {"ok": true}.',
-        );
-        params.set("aiTest", result?.json?.ok === true ? "ok" : "bad");
-        params.set("aiModel", `${adapter.mode} · ${adapter.model ?? ""}`);
-      } catch (error) {
-        params.set("aiTest", "error");
-        params.set("aiModel", adapter.model ?? "");
-        params.set("aiCode", aiErrorCode(error));
-      }
+      for (const adapter of adapters)
+        try {
+          const result = await adapter.complete(
+            'Responda SOMENTE o JSON {"ok": true}.',
+          );
+          const ok = result?.json?.ok === true;
+          params.set("aiTest", ok ? "ok" : "bad");
+          params.set(
+            "aiModel",
+            `${adapter.mode} · ${adapters.map((a) => a.model ?? "").join(" + ")}`,
+          );
+          if (!ok) {
+            params.set("aiModel", adapter.model ?? "");
+            break;
+          }
+        } catch (error) {
+          params.set("aiTest", "error");
+          params.set("aiModel", adapter.model ?? "");
+          params.set("aiCode", aiErrorCode(error));
+          break;
+        }
     return `/app/settings?${params.toString()}#ai-test`;
   });
 }

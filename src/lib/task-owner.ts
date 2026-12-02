@@ -1,5 +1,7 @@
 import { can, type ActionKey } from "@/lib/auth/function-access";
 import { canOpen, type Screen } from "@/lib/auth/screens";
+import { rolloutOf } from "@/lib/auth/access-cache";
+import { isPathReleased } from "@/lib/rollout";
 import type { Role, StageKey, User } from "@/lib/db/schema";
 import {
   DOWN_PAYMENT_KEY,
@@ -102,19 +104,28 @@ export function kindGate(
       return { action: "purchaseOrder.generate" };
     case "purchase_quote_choose":
     case "purchase_quote_empty":
+    // Inner do cliente a definir na cotação (dono, 21/11/2026): o Comprador.
+    case "purchase_quote_inner":
       return { action: "purchaseQuote.choose" };
     case "purchase_quote_approve":
       return { action: "purchaseQuote.approve" };
+    case "supplier_sheet_review":
+      return { action: "supplierSheet.review" };
     case "review":
       return { screen: "reviews" };
     // Produto novo a aprovar: já vem só para o administrador e os superiores
     // de quem pediu (docs/NEW_PRODUCT.md); a aprovação é na tela Produtos.
     case "product_approve":
       return { screen: "products" };
+    // Produto da cotação a cadastrar (docs/PRODUCT_REGISTRATION.md): quem
+    // abre a tela Cadastrar produto.
+    case "product_registration":
+      return { screen: "productRegistration" };
     // Carteira e atendimento (docs/TRADE_COMERCIAL.md): o dono da pendência
     // é decidido em tasksForFunctions; aqui, só a tela.
     case "customer_attendance":
     case "attendance_confirm":
+    case "trade_activity":
       return { screen: "portfolio" };
     case "sourcing_demand":
       return { screen: "sourcing" };
@@ -166,6 +177,20 @@ interface Filterable {
   stepKey?: string | null;
   items?: TaskItem[];
   ownerUserId?: string | null;
+  /** Para onde a pendência leva (o go-live gradual confere a área). */
+  link?: string;
+}
+
+/**
+ * Go-live gradual (docs/GO_LIVE.md): com a fase ligada, a pendência que leva
+ * a uma área ainda não liberada não aparece para quem não é administrador.
+ */
+function tasksInPhase<T extends Filterable>(user: Who, tasks: T[]): T[] {
+  const lens = rolloutOf(user);
+  if (!lens) return tasks;
+  return tasks.filter(
+    (task) => !task.link || isPathReleased(lens.areas, user, task.link),
+  );
 }
 
 /**
@@ -175,8 +200,9 @@ interface Filterable {
  */
 export function tasksForFunctions<T extends Filterable>(
   user: Who & Pick<User, "id">,
-  tasks: T[],
+  all: T[],
 ): T[] {
+  const tasks = tasksInPhase(user, all);
   if (user.role !== "operator") return tasks;
   const out: T[] = [];
   for (const task of tasks) {
@@ -214,7 +240,8 @@ export function tasksForFunctions<T extends Filterable>(
     // confirmação); cliente sem responsável fica com quem gere a carteira.
     if (
       task.kind === "customer_attendance" ||
-      task.kind === "attendance_confirm"
+      task.kind === "attendance_confirm" ||
+      task.kind === "trade_activity"
     ) {
       if (!canOpen(user, "portfolio")) continue;
       if (

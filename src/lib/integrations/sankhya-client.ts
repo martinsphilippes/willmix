@@ -264,7 +264,33 @@ export function decodeStatusMessage(message: unknown): string {
  * Serviço "service.sbr" (status "1" = sucesso). O corpo segue o formato da
  * documentação: { serviceName, requestBody }.
  */
+/**
+ * "O serviço foi cancelado por situação de concorrência. Essa mesma sessão
+ * HTTP fez a requisição duas vezes simultaneamente." (dono, 19/11/2026):
+ * outra chamada da mesma sessão estava em andamento; tenta de novo.
+ */
+export const isConcurrencyError = (e: unknown) =>
+  e instanceof SankhyaError &&
+  /concorr[eê]ncia|simultaneamente/i.test(e.detail ?? "");
+
 export async function callService(
+  serviceName: string,
+  requestBody: unknown,
+  options: SankhyaClientOptions & { module?: SankhyaModule } = {},
+): Promise<SankhyaServiceResponse> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await callServiceOnce(serviceName, requestBody, options);
+    } catch (e) {
+      if (attempt >= 3 || !isConcurrencyError(e)) throw e;
+      await new Promise((r) =>
+        setTimeout(r, 300 * (attempt + 1) + Math.floor(Math.random() * 300)),
+      );
+    }
+  }
+}
+
+async function callServiceOnce(
   serviceName: string,
   requestBody: unknown,
   options: SankhyaClientOptions & { module?: SankhyaModule } = {},
@@ -526,6 +552,11 @@ export interface DatasetSaveInput {
   /** Campos e valores; com `pk` altera o registro, sem `pk` inclui. */
   values: Record<string, string | number | null>;
   pk?: Record<string, string | number>;
+  /**
+   * Campos só para ler na resposta, sem valor enviado (ex.: o CODPROD que o
+   * Sankhya gera ao incluir). Vão em `fields` depois dos campos com valor.
+   */
+  returnFields?: string[];
 }
 
 /** DatasetSP.save: inclui ou altera um registro de qualquer entidade. */
@@ -538,11 +569,14 @@ export async function datasetSave(
       "sankhya_service",
       `entidade inválida: ${input.entity}`,
     );
-  const fields = Object.keys(input.values);
-  if (!fields.length || fields.some((f) => !PATH_NAME.test(f)))
+  const sent = Object.keys(input.values);
+  const extra = (input.returnFields ?? []).filter((f) => !sent.includes(f));
+  const fields = [...sent, ...extra];
+  if (!sent.length || fields.some((f) => !PATH_NAME.test(f)))
     throw new SankhyaError("sankhya_service", "campos inválidos");
+  // Só os campos com valor entram em `values` (pelo índice em `fields`).
   const values: Record<string, string> = {};
-  fields.forEach((f, i) => {
+  sent.forEach((f, i) => {
     const v = input.values[f];
     values[String(i)] = v == null ? "" : String(v);
   });
@@ -566,6 +600,34 @@ export async function datasetSave(
     return row;
   });
   return { columns: fields, rows: result };
+}
+
+/** DatasetSP.removeRecord: apaga um registro pela chave. */
+export async function datasetRemove(
+  input: { entity: string; pk: Record<string, string | number> },
+  options: SankhyaClientOptions = {},
+): Promise<void> {
+  const keys = Object.keys(input.pk);
+  if (!ENTITY_NAME.test(input.entity) || !keys.length)
+    throw new SankhyaError(
+      "sankhya_service",
+      `entidade inválida: ${input.entity}`,
+    );
+  if (keys.some((k) => !PATH_NAME.test(k)))
+    throw new SankhyaError("sankhya_service", "campos inválidos");
+  await callService(
+    "DatasetSP.removeRecord",
+    {
+      entityName: input.entity,
+      standAlone: false,
+      pks: [
+        Object.fromEntries(
+          Object.entries(input.pk).map(([k, v]) => [k, String(v)]),
+        ),
+      ],
+    },
+    options,
+  );
 }
 
 /** Valor no formato do CACSP: { "$": "valor" }. */
@@ -626,19 +688,45 @@ export async function createNote(
   return { nunota: nunotaOf(json.responseBody) };
 }
 
-/** CACSP.incluirAlterarItemNota: inclui ou altera itens de uma nota existente (SEQUENCIA altera). */
+/**
+ * CACSP.incluirAlterarItemNota: inclui ou altera itens de uma nota existente
+ * (com SEQUENCIA altera; sem, inclui). Pela documentação do Sankhya
+ * ("Incluir e Alterar Itens de Movimentos"), o NUNOTA vai direto no objeto
+ * `nota` (e repetido no item) e **um item por chamada**. Até 02/12/2026 o
+ * portal mandava o NUNOTA num `cabecalho` e todos os itens juntos, e o
+ * Sankhya recusava sempre ("É necessário informar o atributo 'NUNOTA'").
+ * Devolve a resposta do último item.
+ */
 export async function upsertNoteItems(
   nunota: string | number,
   items: NoteInput["items"],
   informPrice = true,
   options: SankhyaClientOptions = {},
 ) {
-  const json = await callService(
-    "CACSP.incluirAlterarItemNota",
-    notePayload({ header: { NUNOTA: nunota }, items, informPrice }),
-    options,
-  );
-  return json.responseBody;
+  let last: unknown = null;
+  for (const item of items) {
+    const json = await callService(
+      "CACSP.incluirAlterarItemNota",
+      {
+        nota: {
+          NUNOTA: String(nunota),
+          itens: {
+            INFORMARPRECO: informPrice ? "True" : "False",
+            item: wrap({
+              NUNOTA: nunota,
+              IGNOREDESCPROMOQTD: "True",
+              // Sem SEQUENCIA é item novo: o campo vai vazio.
+              SEQUENCIA: null,
+              ...item,
+            }),
+          },
+        },
+      },
+      options,
+    );
+    last = json.responseBody;
+  }
+  return last;
 }
 
 /** CACSP.cancelarNota: cancela notas (pedidos faturados não são cancelados). */

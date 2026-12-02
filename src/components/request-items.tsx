@@ -13,6 +13,14 @@ import {
   type RequestSchedule,
 } from "@/lib/workflow/request-schedule";
 import type { FixedSchedulePlan } from "@/components/request-schedule";
+import type {
+  RequestCompanyAllocation,
+  RequestInnerRequirement,
+} from "@/lib/db/schema";
+import {
+  RequestInnerField,
+  type RequestInnerLabels,
+} from "@/components/request-inner-field";
 import {
   PriceForecast,
   type PriceForecastLabels,
@@ -23,6 +31,12 @@ import {
   type ProductFill,
 } from "@/components/request-product-fields";
 import type { ScheduleLabels } from "@/components/request-schedule";
+import {
+  RoundSharesControl,
+  RowGroupAllocation,
+  matrixFromAllocations,
+} from "@/components/economic-group-ui";
+import type { EconomicGroupLabels } from "@/components/economic-group-labels";
 import { useRequestCustomer } from "@/components/request-customer-context";
 import {
   SelectionQuantity,
@@ -37,6 +51,10 @@ export interface InitialRequestRow {
   quantity: string;
   texts: { productName: string; description: string; specification: string };
   schedule: RequestSchedule | null;
+  /** Peças de cada empresa do grupo econômico (rascunho reaberto). */
+  companyAllocations?: RequestCompanyAllocation[] | null;
+  /** Caixa inner exigida pelo cliente (rascunho reaberto; dono, 21/11/2026). */
+  innerRequirement?: RequestInnerRequirement | null;
 }
 
 type ProductFieldsProps = Omit<
@@ -130,6 +148,10 @@ export function RequestItems({
      * 15/11/2026). Sem ela (login do cliente), o bloco não aparece.
      */
     forecast?: PriceForecastLabels;
+    /** Pedido para um grupo econômico (docs/ECONOMIC_GROUPS.md). */
+    group?: EconomicGroupLabels;
+    /** Caixa inner exigida pelo cliente (dono, 21/11/2026). */
+    inner?: RequestInnerLabels;
   };
 }) {
   const draftRows = initialRows.length ? initialRows : null;
@@ -146,6 +168,8 @@ export function RequestItems({
       ? Object.fromEntries(draftRows.slice(0, -1).map((_, i) => [i, true]))
       : {},
   );
+  // Aviso do produto que já estava no pedido (some na próxima escolha).
+  const [duplicateNotice, setDuplicateNotice] = useState<number | null>(null);
   // O que a tabela mostra de cada linha, lido do formulário: o nome digitado
   // (fora do catálogo) e se falta dado (campo inválido, sem produto ou sem
   // quantidade).
@@ -189,6 +213,15 @@ export function RequestItems({
       : 1;
   const intervalDays =
     planInterval > 0 ? planInterval : Math.max(0, Number(planCustom) || 0);
+  // Composição de containers (docs/ORDER_TERMS.md seção 8): as datas das
+  // programações e a carga de cada linha vão para o bloco ao lado.
+  const shared = useRequestCustomer();
+  // Percentual de cada entrega (dono, 19/11/2026): o gerador de cada
+  // produto reparte as caixas nessa proporção (só nas telas TS e Venda).
+  const roundWeights =
+    labels.group && shared?.roundPercents?.length === count
+      ? shared.roundPercents
+      : null;
   const plan = useMemo<FixedSchedulePlan>(() => {
     const dates = planDates(count, planFirst, intervalDays, pins);
     return {
@@ -197,11 +230,9 @@ export function RequestItems({
       intervalDays,
       dates,
       manual: dates.map((_, i) => !!pins[i]),
+      weights: roundWeights,
     };
-  }, [count, planFirst, intervalDays, pins]);
-  // Composição de containers (docs/ORDER_TERMS.md seção 8): as datas das
-  // programações e a carga de cada linha vão para o bloco ao lado.
-  const shared = useRequestCustomer();
+  }, [count, planFirst, intervalDays, pins, roundWeights]);
   const setPlanDates = shared?.setPlanDates;
   const setLoad = shared?.setLoad;
   useEffect(() => {
@@ -340,6 +371,24 @@ export function RequestItems({
     variantId: string,
     fill: ProductFill | null,
   ) {
+    // O mesmo produto não entra em duas linhas (dono, 19/11/2026): escolhido
+    // de novo, a linha nova sai e a que já tem o produto abre para editar.
+    const twin = id
+      ? rows.find((i) => i !== index && !outside[i] && product[i]?.id === id)
+      : undefined;
+    if (twin !== undefined) {
+      setLoad?.(`row-${index}`, null);
+      setRows((r) => r.filter((i) => i !== index));
+      setCollapsed(() => {
+        const out: Record<number, boolean> = {};
+        for (const i of rows) if (i !== twin) out[i] = true;
+        return out;
+      });
+      scrollToRow.current = twin;
+      setDuplicateNotice(twin);
+      return;
+    }
+    setDuplicateNotice(null);
     setProduct((p) => ({ ...p, [index]: { id, variantId, fill } }));
     const moq = moqOf({ id, variantId, fill });
     if (!moq) return;
@@ -398,9 +447,9 @@ export function RequestItems({
     Record<number, { productId: string; fill: ProductFill }>
   >({});
   // O estado atual das linhas, para as fichas que chegam depois.
-  const latest = useRef({ product, outside, historyRows });
+  const latest = useRef({ product, outside, historyRows, rows });
   useEffect(() => {
-    latest.current = { product, outside, historyRows };
+    latest.current = { product, outside, historyRows, rows };
   });
   const addRequest = shared?.addRequest ?? null;
   const handledAdd = useRef(0);
@@ -472,11 +521,14 @@ export function RequestItems({
       setQty((q) => ({ ...q, ...values }));
       // Com a quantidade padrão, os produtos entram recolhidos na tabela
       // "Produtos no pedido" (dono, 16/11/2026); sem ela, abertos.
+      // Uma linha aberta por vez (dono, 19/11/2026): as de antes recolhem
+      // e, das que entram sem a quantidade, só a última fica aberta.
       setCollapsed((c) => {
         const out = { ...c };
-        indexes.forEach((i) => {
-          if (applied.has(i)) out[i] = true;
-        });
+        for (const i of Object.keys(out)) out[Number(i)] = true;
+        for (const i of latest.current.rows) out[i] = true;
+        const open = indexes.filter((i) => !applied.has(i)).at(-1);
+        indexes.forEach((i) => (out[i] = i !== open));
         return out;
       });
       // A primeira linha ainda vazia sai: os produtos entram no lugar dela.
@@ -565,8 +617,60 @@ export function RequestItems({
   useEffect(() => {
     recheck();
   });
-  const expand = (index: number, open: boolean) =>
-    setCollapsed((c) => ({ ...c, [index]: !open }));
+  // Uma linha aberta por vez (dono, 19/11/2026): abrir uma recolhe as
+  // outras; a aba Análise do histórico mostra o produto dela.
+  // Recolher a aberta volta a abrir a que estava aberta antes dela.
+  const previousOpen = useRef<number | null>(null);
+  const expand = (index: number, open: boolean) => {
+    if (open) {
+      const before = rows.find((i) => i !== index && !collapsed[i]);
+      if (before !== undefined) previousOpen.current = before;
+    }
+    const back =
+      !open &&
+      previousOpen.current !== null &&
+      previousOpen.current !== index &&
+      rows.includes(previousOpen.current)
+        ? previousOpen.current
+        : null;
+    if (!open) previousOpen.current = null;
+    setCollapsed((c) => {
+      if (!open)
+        return back === null
+          ? { ...c, [index]: true }
+          : { ...c, [index]: true, [back]: false };
+      const out: Record<number, boolean> = { ...c, [index]: false };
+      for (const i of rows) if (i !== index) out[i] = true;
+      return out;
+    });
+  };
+  const setFocusProduct = shared?.setFocusProduct;
+  const openRow = rows.find((i) => !collapsed[i]);
+  const focus =
+    openRow !== undefined && !outside[openRow] && product[openRow]?.id
+      ? {
+          productId: product[openRow]!.id,
+          name:
+            product[openRow]!.fill?.productName ||
+            product[openRow]!.fill?.label ||
+            "",
+        }
+      : null;
+  const focusKey = focus
+    ? JSON.stringify({ ...focus, rowIndex: openRow })
+    : "";
+  useEffect(() => {
+    if (!setFocusProduct) return;
+    setFocusProduct(
+      focusKey
+        ? (JSON.parse(focusKey) as {
+            productId: string;
+            name: string;
+            rowIndex: number;
+          })
+        : null,
+    );
+  }, [focusKey, setFocusProduct]);
   const nameOf = (index: number, fallback: string) =>
     (!outside[index] &&
       (product[index]?.fill?.label || product[index]?.fill?.productName)) ||
@@ -609,6 +713,16 @@ export function RequestItems({
         }
         minDate={minDate}
         launchDate={launchDate}
+        aside={
+          labels.group ? (
+            <RoundSharesControl
+              labels={labels.group}
+              count={count}
+              dates={plan.dates ?? []}
+              intl={labels.intl}
+            />
+          ) : null
+        }
       />
       <div data-request-products-title>
         <p className="text-sm font-semibold text-zinc-900">{labels.products}</p>
@@ -682,6 +796,15 @@ export function RequestItems({
                   ) : null}
                 </span>
               </legend>
+              {duplicateNotice === index && labels.inOrder.duplicate ? (
+                <p
+                  role="status"
+                  className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200"
+                  data-request-item-duplicate
+                >
+                  {labels.inOrder.duplicate}
+                </p>
+              ) : null}
               {/* Grade de 4 colunas (2 no celular): textos em meia linha ou linha
                 cheia; o bloco "Programação de compra" na linha toda. */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -798,6 +921,36 @@ export function RequestItems({
                       })()}
                       onQuantityBlur={() => floorToMoq(index)}
                       fixedPlan={plan}
+                      scheduleAside={
+                        labels.group &&
+                        shared?.group &&
+                        item &&
+                        item.id !== "outside" ? (
+                          <RowGroupAllocation
+                            key={`${item.id}:${shared.group.code}`}
+                            prefix={prefix}
+                            rowKey={`row-${index}`}
+                            perCarton={item.masterCartonQty ?? null}
+                            rounds={Math.max(1, plan?.count ?? 1)}
+                            productName={
+                              product[index]?.fill?.productName ||
+                              product[index]?.fill?.label ||
+                              productLabel
+                            }
+                            labels={labels.group}
+                            intl={labels.intl}
+                            initial={
+                              draftRows?.[index]?.companyAllocations?.length &&
+                              draftRows[index].productId === item.id
+                                ? matrixFromAllocations(
+                                    draftRows[index].companyAllocations!,
+                                    item.masterCartonQty ?? null,
+                                  )
+                                : null
+                            }
+                          />
+                        ) : null
+                      }
                       onLoadChange={(load) =>
                         setLoad?.(
                           `row-${index}`,
@@ -817,6 +970,21 @@ export function RequestItems({
                     />
                   );
                 })()}
+                {/* Caixa inner exigida pelo cliente (dono, 21/11/2026): "Não"
+                  por padrão; o inner do cadastro aparece só como dica. */}
+                {labels.inner ? (
+                  <RequestInnerField
+                    prefix={prefix}
+                    initial={draftRows?.[index]?.innerRequirement ?? null}
+                    catalogInner={
+                      outside[index]
+                        ? null
+                        : (product[index]?.fill?.innerBoxQty ?? null)
+                    }
+                    labels={labels.inner}
+                    intl={labels.intl}
+                  />
+                ) : null}
                 {labels.forecast ? (
                   <PriceForecast
                     key={product[index]?.id ?? ""}
@@ -1000,6 +1168,8 @@ export interface RequestItemsTableLabels {
   incompleteHint: string;
   outside: string;
   noProduct: string;
+  /** O produto escolhido já estava no pedido: esta linha abriu para editar. */
+  duplicate?: string;
 }
 
 /** Marca de produto com dado faltando. */
@@ -1019,6 +1189,17 @@ function IncompleteBadge({ labels }: { labels: RequestItemsTableLabels }) {
 
 /** Textos do bloco "Programação de compra do pedido". */
 export interface OrderPlanLabels {
+  /**
+   * "Confirmar" (dono, 19/11/2026): recolhe o bloco num resumo de uma linha
+   * (Entregas | Intervalo | 1ª entrega | Última), com Editar.
+   */
+  confirm?: string;
+  confirmHint?: string;
+  collapsedDeliveries?: string;
+  collapsedInterval?: string;
+  collapsedFirst?: string;
+  collapsedLast?: string;
+  collapsedEdit?: string;
   title: string;
   hint: string;
   count: string;
@@ -1084,7 +1265,10 @@ function OrderPlan({
   onPin,
   minDate,
   launchDate,
+  aside,
 }: {
+  /** Ao lado da quantidade de entregas (distribuição entre entregas). */
+  aside?: React.ReactNode;
   labels: OrderPlanLabels;
   intl: string;
   countText: string;
@@ -1134,6 +1318,19 @@ function OrderPlan({
       : "";
   };
   const firstRef = useRef<HTMLInputElement>(null);
+  // Confirmada (dono, 19/11/2026): o bloco vira um resumo de uma linha.
+  const [confirmed, setConfirmed] = useState(false);
+  const hasProblem =
+    issues.length > 0 ||
+    (scheduled && (!firstDate || firstDate < minDate)) ||
+    dates.some((d) => !!d && d < minDate);
+  const collapsed = confirmed && !!labels.confirm && !hasProblem;
+  const intervalText =
+    interval > 0
+      ? fillText(labels.days, { n: interval })
+      : custom
+        ? fillText(labels.days, { n: custom })
+        : "—";
   // A 1ª data antes da permitida: a mensagem no campo (o envio para nele).
   useEffect(() => {
     firstRef.current?.setCustomValidity(
@@ -1145,161 +1342,237 @@ function OrderPlan({
       className="space-y-2 rounded-xl border border-brand-200 bg-brand-50/40 p-3"
       aria-label={labels.title}
       data-order-plan={scheduled ? count : "single"}
+      data-order-plan-confirmed={collapsed || undefined}
     >
-      <div>
-        <p className="text-sm font-semibold text-zinc-900">{labels.title}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-zinc-600">
-          {labels.hint}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1">
-          <span className="block text-xs font-medium text-zinc-700">
-            {labels.count}
-          </span>
-          <input
-            type="number"
-            min="1"
-            max={MAX_SCHEDULE_ROUNDS}
-            step="1"
-            inputMode="numeric"
-            value={countText}
-            onChange={(e) => onCount(e.target.value)}
-            onBlur={() => onCount(String(count))}
-            data-order-plan-count
-            className={cx(inputClass, "w-24 tabular-nums")}
-          />
-        </label>
-        {scheduled ? (
-          <>
-            <div className="space-y-1">
-              <span className="block text-xs font-medium text-zinc-700">
-                {labels.interval}
-              </span>
-              <div
-                className="flex flex-wrap gap-1.5"
-                role="group"
-                aria-label={labels.interval}
-              >
-                {SCHEDULE_INTERVALS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={interval === d}
-                    onClick={() => onInterval(d)}
-                    data-order-plan-interval={d}
-                    className={cx(
-                      "rounded-md border px-2.5 py-1 text-xs font-semibold",
-                      interval === d
-                        ? "border-brand-600 bg-brand-600 text-white"
-                        : "border-zinc-300 bg-white text-zinc-700 hover:bg-brand-50",
-                    )}
-                  >
-                    {fillText(labels.days, { n: d })}
-                  </button>
-                ))}
-                <input
-                  type="number"
-                  min="1"
-                  max="365"
-                  placeholder={labels.custom}
-                  value={interval === 0 ? custom : ""}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    onCustom(v);
-                    if (v.trim() !== "" || interval === 0) onInterval(0);
-                  }}
-                  aria-label={labels.custom}
-                  data-order-plan-custom
-                  className={cx(inputClass, "w-20 py-1 text-xs")}
-                />
-              </div>
-            </div>
-            <label className="space-y-1">
-              <span className="block text-xs font-medium text-zinc-700">
-                {labels.firstDate}
-              </span>
-              <input
-                ref={firstRef}
-                type="date"
-                value={firstDate}
-                min={minDate}
-                required
-                onChange={(e) => onFirstDate(e.target.value)}
-                aria-describedby="order-plan-min"
-                data-order-plan-first
-                className={cx(inputClass, "w-40")}
-              />
-            </label>
-          </>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-zinc-900">{labels.title}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-zinc-600">
+            {collapsed ? labels.confirmHint : labels.hint}
+          </p>
+        </div>
+        {collapsed ? (
+          <button
+            type="button"
+            onClick={() => setConfirmed(false)}
+            className="shrink-0 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+            data-order-plan-edit
+          >
+            {labels.collapsedEdit}
+          </button>
         ) : null}
       </div>
-      {scheduled ? (
-        <p
-          id="order-plan-min"
-          className={cx(
-            "text-xs",
-            firstDate && firstDate < minDate
-              ? "font-medium text-red-700"
-              : "text-zinc-600",
-          )}
-          data-order-plan-min={minDate}
+      {collapsed ? (
+        <div
+          className="overflow-x-auto rounded-lg border border-zinc-200 bg-white"
+          data-order-plan-summary
         >
-          {fillText(labels.minDate, {
-            date: fmtDate(minDate),
-            launch: fmtDate(launchDate),
-          })}
-        </p>
+          <table className="w-full text-left text-xs">
+            <thead className="bg-zinc-50 text-zinc-500">
+              <tr>
+                <th className="px-2.5 py-1.5 font-medium">
+                  {labels.collapsedDeliveries}
+                </th>
+                {scheduled ? (
+                  <>
+                    <th className="px-2.5 py-1.5 font-medium">
+                      {labels.collapsedInterval}
+                    </th>
+                    <th className="px-2.5 py-1.5 font-medium">
+                      {labels.collapsedFirst}
+                    </th>
+                    <th className="px-2.5 py-1.5 font-medium">
+                      {labels.collapsedLast}
+                    </th>
+                  </>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="font-medium text-zinc-900">
+                <td className="px-2.5 py-1.5 tabular-nums">
+                  {scheduled ? count : labels.single}
+                </td>
+                {scheduled ? (
+                  <>
+                    <td className="px-2.5 py-1.5">{intervalText}</td>
+                    <td className="px-2.5 py-1.5 tabular-nums">
+                      {fmtDate(dates[0] ?? "")}
+                    </td>
+                    <td className="px-2.5 py-1.5 tabular-nums">
+                      {fmtDate(dates[count - 1] ?? "")}
+                    </td>
+                  </>
+                ) : null}
+              </tr>
+            </tbody>
+          </table>
+        </div>
       ) : null}
-      {scheduled ? (
-        <div>
-          <p className="text-xs font-medium text-zinc-700">{labels.dates}</p>
-          <ol className="mt-1 flex flex-wrap gap-1.5" data-order-plan-dates>
-            {Array.from({ length: count }, (_, i) => (
-              <PlanDate
-                key={i}
-                index={i}
-                date={dates[i] ?? ""}
-                text={fmtDate(dates[i] ?? "")}
-                manual={!!manual[i]}
-                problem={problemOf(i)}
-                flagged={
-                  involved.has(i + 1) || (!!dates[i] && dates[i] < minDate)
-                }
-                minDate={minDate}
-                labels={labels}
-                onPin={onPin}
-              />
-            ))}
-          </ol>
-          <p className="mt-1 text-[11px] text-zinc-500">{labels.datesHint}</p>
-          {issues.length ? (
-            <div
-              className="mt-2 rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-800"
-              role="alert"
-              data-order-plan-issues={issues.map((x) => x.n).join(",")}
-            >
-              <p className="font-semibold">{labels.issues}</p>
-              <ul className="mt-0.5 list-disc pl-4">
-                {issues.map((x) => (
-                  <li key={x.n}>
-                    {fillText(labels.issue, {
-                      n: x.n,
-                      prev: x.prev,
-                      date: fmtDate(dates[x.prev - 1]),
-                    })}
-                  </li>
-                ))}
-              </ul>
-            </div>
+      <div hidden={collapsed} className="space-y-2" data-order-plan-body>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="space-y-1">
+            <span className="block text-xs font-medium text-zinc-700">
+              {labels.count}
+            </span>
+            <input
+              type="number"
+              min="1"
+              max={MAX_SCHEDULE_ROUNDS}
+              step="1"
+              inputMode="numeric"
+              value={countText}
+              onChange={(e) => onCount(e.target.value)}
+              onBlur={() => onCount(String(count))}
+              data-order-plan-count
+              className={cx(inputClass, "w-24 tabular-nums")}
+            />
+          </label>
+          {scheduled ? aside : null}
+          {scheduled ? (
+            <>
+              <div className="space-y-1">
+                <span className="block text-xs font-medium text-zinc-700">
+                  {labels.interval}
+                </span>
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label={labels.interval}
+                >
+                  {SCHEDULE_INTERVALS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={interval === d}
+                      onClick={() => onInterval(d)}
+                      data-order-plan-interval={d}
+                      className={cx(
+                        "rounded-md border px-2.5 py-1 text-xs font-semibold",
+                        interval === d
+                          ? "border-brand-600 bg-brand-600 text-white"
+                          : "border-zinc-300 bg-white text-zinc-700 hover:bg-brand-50",
+                      )}
+                    >
+                      {fillText(labels.days, { n: d })}
+                    </button>
+                  ))}
+                  <input
+                    type="number"
+                    min="1"
+                    max="365"
+                    placeholder={labels.custom}
+                    value={interval === 0 ? custom : ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      onCustom(v);
+                      if (v.trim() !== "" || interval === 0) onInterval(0);
+                    }}
+                    aria-label={labels.custom}
+                    data-order-plan-custom
+                    className={cx(inputClass, "w-20 py-1 text-xs")}
+                  />
+                </div>
+              </div>
+              <label className="space-y-1">
+                <span className="block text-xs font-medium text-zinc-700">
+                  {labels.firstDate}
+                </span>
+                <input
+                  ref={firstRef}
+                  type="date"
+                  value={firstDate}
+                  min={minDate}
+                  required
+                  onChange={(e) => onFirstDate(e.target.value)}
+                  aria-describedby="order-plan-min"
+                  data-order-plan-first
+                  className={cx(inputClass, "w-40")}
+                />
+              </label>
+            </>
           ) : null}
         </div>
-      ) : (
-        <p className="text-xs text-zinc-600" data-order-plan-single>
-          {labels.single}
-        </p>
-      )}
-      <p className="text-xs text-zinc-500">{labels.countHint}</p>
+        {scheduled ? (
+          <p
+            id="order-plan-min"
+            className={cx(
+              "text-xs",
+              firstDate && firstDate < minDate
+                ? "font-medium text-red-700"
+                : "text-zinc-600",
+            )}
+            data-order-plan-min={minDate}
+          >
+            {fillText(labels.minDate, {
+              date: fmtDate(minDate),
+              launch: fmtDate(launchDate),
+            })}
+          </p>
+        ) : null}
+        {scheduled ? (
+          <div>
+            <p className="text-xs font-medium text-zinc-700">{labels.dates}</p>
+            <ol className="mt-1 flex flex-wrap gap-1.5" data-order-plan-dates>
+              {Array.from({ length: count }, (_, i) => (
+                <PlanDate
+                  key={i}
+                  index={i}
+                  date={dates[i] ?? ""}
+                  text={fmtDate(dates[i] ?? "")}
+                  manual={!!manual[i]}
+                  problem={problemOf(i)}
+                  flagged={
+                    involved.has(i + 1) || (!!dates[i] && dates[i] < minDate)
+                  }
+                  minDate={minDate}
+                  labels={labels}
+                  onPin={onPin}
+                />
+              ))}
+            </ol>
+            <p className="mt-1 text-[11px] text-zinc-500">{labels.datesHint}</p>
+            {issues.length ? (
+              <div
+                className="mt-2 rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-800"
+                role="alert"
+                data-order-plan-issues={issues.map((x) => x.n).join(",")}
+              >
+                <p className="font-semibold">{labels.issues}</p>
+                <ul className="mt-0.5 list-disc pl-4">
+                  {issues.map((x) => (
+                    <li key={x.n}>
+                      {fillText(labels.issue, {
+                        n: x.n,
+                        prev: x.prev,
+                        date: fmtDate(dates[x.prev - 1]),
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <p className="text-xs text-zinc-600" data-order-plan-single>
+            {labels.single}
+          </p>
+        )}
+        <p className="text-xs text-zinc-500">{labels.countHint}</p>
+        {labels.confirm ? (
+          <div className="flex justify-end border-t border-brand-100 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmed(true)}
+              disabled={hasProblem}
+              className="rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50"
+              data-order-plan-confirm
+            >
+              {labels.confirm}
+            </button>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

@@ -169,50 +169,70 @@ describe("produção do pedido", () => {
     ).toBe("2026-11-25");
   });
 
-  it("SKU reprovado volta ao fornecedor; corrigido, a Wellmix inspeciona de novo", async () => {
+  it("produto reprovado volta ao fornecedor; corrigido e reenviado, a Wellmix valida (uma decisão só, no relatório)", async () => {
+    const sheet = await import("@/lib/services/inspection-sheet");
+    const { fillInspectionSheet } = await import("./helpers/inspection-sheet");
     const [item] = await getStore().list("order_items", {
       filter: { orderId: order.id },
     });
-    await expect(
-      pr.inspectSku(admin, order.id, {
-        orderItemId: item.id,
-        result: "rejected",
-        note: null,
-      }),
-    ).rejects.toThrow("note_required");
-    const rejected = await pr.inspectSku(admin, order.id, {
-      orderItemId: item.id,
-      result: "rejected",
-      note: "Cor fora do Pantone",
-    });
-    // Sem a correção, não há nova rodada.
+    await fillInspectionSheet(supplierA, order.id);
+    await sheet.submitInspectionSheet(supplierA, order.id);
+    // Aprovar é pela validação da linha do relatório, não pelo cartão.
     await expect(
       pr.inspectSku(admin, order.id, {
         orderItemId: item.id,
         result: "approved",
         note: null,
       }),
-    ).rejects.toThrow("waiting_supplier");
+    ).rejects.toThrow("use_inspection_sheet");
+    await expect(
+      sheet.rejectInspectionProduct(admin, order.id, item.id, " "),
+    ).rejects.toThrow("inspection_sheet_note_required");
+    // Reprovado na qualidade: conta a tentativa e a linha volta ao fornecedor.
+    await sheet.rejectInspectionProduct(
+      admin,
+      order.id,
+      item.id,
+      "Cor fora do Pantone",
+    );
+    const rejected = (await sheet.inspectionSheetView(supplierA, order.id))!
+      .lines[0];
+    expect(rejected).toMatchObject({ needsFix: true });
+    expect(rejected.row.status).toBe("rejected");
+    expect(rejected.inspection).toMatchObject({ result: "rejected", round: 1 });
+    // A pendência do fornecedor é a linha devolvida do relatório (uma só).
+    const tasks = await pendingTasksFor(supplierA);
+    expect(tasks.some((t) => t.kind === "sku_fix")).toBe(false);
+    expect(tasks.some((t) => t.link.includes(`inspection/${order.id}`))).toBe(
+      true,
+    );
+    // Sem dizer o que corrigiu, a linha não volta.
+    await expect(
+      sheet.submitInspectionSheet(supplierA, order.id),
+    ).rejects.toThrow("inspection_sheet_fix_required");
     expect(
-      (await pendingTasksFor(supplierA)).find(
-        (t) => t.kind === "sku_fix" && t.link.includes(order.id),
-      ),
-      // Em Minhas pendências, na etapa Inspeção.
-    ).toMatchObject({ group: "supplier.inspection" });
-    await pr.respondSku(supplierA, rejected.id, "Nova tinta aplicada");
+      await sheet.submitInspectionSheet(supplierA, order.id, {
+        [item.id]: "Nova tinta aplicada",
+      }),
+    ).toBe(1);
     expect(
       (await pendingTasksFor(admin)).some(
         (t) => t.kind === "sku_inspection" && t.link.includes(order.id),
       ),
-    ).toBe(true);
-    const approved = await pr.inspectSku(admin, order.id, {
-      orderItemId: item.id,
-      result: "approved",
-      note: null,
-    });
-    expect(approved.round).toBe(2);
+    ).toBe(false);
+    await sheet.reviewInspectionSheet(
+      admin,
+      order.id,
+      [item.id],
+      "approved",
+      null,
+    );
     const view = await pr.productionView(order);
     expect(view.allApproved).toBe(true);
+    expect(view.items[0].latest).toMatchObject({
+      result: "approved",
+      round: 2,
+    });
     await expect(
       pr.inspectSku(admin, order.id, {
         orderItemId: item.id,

@@ -24,15 +24,11 @@ import {
 /** Seguro, PIS, COFINS, ICMS e links oficiais: campos do formulário geral. */
 export function TaxRateFields({ t, s }: { t: Translate; s: Settings }) {
   return (
-    <div className="space-y-3 border-t border-zinc-100 pt-3">
-      <h3 className="text-sm font-semibold text-zinc-900">
-        {t("fiscal.settings.title")}
-      </h3>
-      <p className="text-xs leading-relaxed text-zinc-500">
-        {t("fiscal.settings.hint")}
-      </p>
-      {/* Alíquotas em grade densa (pela largura da coluna, @container do pai); links ocupam duas colunas. */}
-      <div className="grid gap-3 @sm:grid-cols-2 @2xl:grid-cols-4">
+    <div className="space-y-3">
+      {/* O título e a dica vêm do quadro da aba (Configurações → Preços e
+          fiscal). Alíquotas em grade densa (pela largura do quadro,
+          @container do pai); links ocupam duas colunas. */}
+      <div className="field-grid @sm:grid-cols-2 @2xl:grid-cols-4">
         <Field
           label={t("fiscal.settings.pis")}
           hint={t("fiscal.settings.pisHint")}
@@ -82,28 +78,26 @@ export function TaxRateFields({ t, s }: { t: Translate; s: Settings }) {
             defaultValue={s.insurancePercent}
           />
         </Field>
-        <div className="min-w-0 @2xl:col-span-2">
-          <Field label={t("fiscal.table.tecUrl")}>
-            <Input
-              name="fiscalTecUrl"
-              type="url"
-              inputMode="url"
-              placeholder={t("ph.url")}
-              defaultValue={s.fiscalTecUrl}
-            />
-          </Field>
-        </div>
-        <div className="min-w-0 @2xl:col-span-2">
-          <Field label={t("fiscal.table.tipiUrl")}>
-            <Input
-              name="fiscalTipiUrl"
-              type="url"
-              inputMode="url"
-              placeholder={t("ph.url")}
-              defaultValue={s.fiscalTipiUrl}
-            />
-          </Field>
-        </div>
+      </div>
+      <div className="field-grid @2xl:grid-cols-2">
+        <Field label={t("fiscal.table.tecUrl")}>
+          <Input
+            name="fiscalTecUrl"
+            type="url"
+            inputMode="url"
+            placeholder={t("ph.url")}
+            defaultValue={s.fiscalTecUrl}
+          />
+        </Field>
+        <Field label={t("fiscal.table.tipiUrl")}>
+          <Input
+            name="fiscalTipiUrl"
+            type="url"
+            inputMode="url"
+            placeholder={t("ph.url")}
+            defaultValue={s.fiscalTipiUrl}
+          />
+        </Field>
       </div>
       <p className="text-xs leading-relaxed text-zinc-500">
         {t("fiscal.table.urlHint")}

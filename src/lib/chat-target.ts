@@ -9,7 +9,18 @@ export interface ChatTargetDetail {
   orderId?: string | null;
   requestId?: string | null;
   orderItemId?: string | null;
+  /**
+   * O rascunho de uma solicitação (dono, 19/11/2026): a conversa de quem o
+   * salvou com o cliente dele, que passa para a solicitação no envio.
+   */
+  draftId?: string | null;
   partyId?: string | null;
+  /**
+   * A outra pessoa da conversa (o login): a conversa é privada entre dois
+   * logins (docs/CHAT_IDENTITY.md). Ex.: a pendência "Responder" abre direto
+   * a conversa com quem escreveu.
+   */
+  peerUserId?: string | null;
   /**
    * Começo da mensagem já escrito no campo (ex.: "Etapa Preparação: "), para
    * quem recebe saber do que se trata. Só enviar o começo não vale.
@@ -39,7 +50,9 @@ export function sameChatTarget(
     (a.orderId ?? null) === (b.orderId ?? null) &&
     (a.requestId ?? null) === (b.requestId ?? null) &&
     (a.orderItemId ?? null) === (b.orderItemId ?? null) &&
-    (a.partyId ?? null) === (b.partyId ?? null)
+    (a.draftId ?? null) === (b.draftId ?? null) &&
+    (a.partyId ?? null) === (b.partyId ?? null) &&
+    (a.peerUserId ?? null) === (b.peerUserId ?? null)
   );
 }
 

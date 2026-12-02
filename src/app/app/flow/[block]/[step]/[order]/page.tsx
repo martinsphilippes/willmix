@@ -82,6 +82,8 @@ export default async function FlowOrderStepPage({
       freightN: /^\d{1,3}$/.test(str("freightN") ?? "")
         ? Number(str("freightN"))
         : 0,
+      sheetError: str("error"),
+      sheetDone: str("sheetDone"),
     },
   });
   if (!view) notFound();

@@ -1,7 +1,9 @@
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { REQUEST_SCREEN } from "@/lib/request-screens";
 
+import { rolloutOf } from "@/lib/auth/access-cache";
 import { isWellmix } from "@/lib/auth/permissions";
+import { isPathReleased } from "@/lib/rollout";
 import { canOpen, menuScreensFor, type Screen } from "@/lib/auth/screens";
 import type { User } from "@/lib/db/schema";
 import {
@@ -47,7 +49,8 @@ export type NavIcon =
   | "home"
   | "box"
   | "factory"
-  | "tag";
+  | "tag"
+  | "sync";
 
 export interface NavLink {
   href: string;
@@ -65,6 +68,12 @@ export interface NavLink {
    * um endereço: Equipe Acessos e Parceiros também em /app/parties).
    */
   match?: string[];
+  /**
+   * Subitens (dono, 22/11/2026): o item abre e fecha uma lista dentro do
+   * grupo (ex.: "Entrada" com Book, Reposição e Encomendas). O item não tem
+   * tela própria: `href` é o do primeiro subitem, só para a chave.
+   */
+  children?: NavLink[];
 }
 
 /** Mensagens (chat com a Wellmix / com as empresas): todo papel que entra no portal. */
@@ -127,6 +136,16 @@ export const SIDEBAR_HIDDEN: readonly string[] = [
   "/app/notifications",
 ];
 
+/**
+ * Telas que moram debaixo de /app/settings e têm item próprio no menu (dono,
+ * 02/12/2026; docs/SETTINGS.md): Formas de pagamento (Cadastros) e
+ * Integração Sankhya (rodapé). Os endereços são os de sempre.
+ */
+export const PAYMENT_PLANS_PATH = "/app/settings/payment-plans";
+export const SANKHYA_PATH = "/app/settings/sankhya";
+/** Campos e listas do cadastro de produto: tela da Integração Sankhya. */
+export const SANKHYA_REGISTRATION_PATH = "/app/product-registration/sankhya";
+
 /** O menu como a barra lateral e o menu do celular mostram: sem SIDEBAR_HIDDEN. */
 export function sidebarNav(entries: NavEntry[]): NavEntry[] {
   return entries.flatMap((entry): NavEntry[] => {
@@ -148,7 +167,7 @@ function group(
   items: NavLink[],
 ): NavEntry[] {
   if (items.length === 0) return [];
-  return items.length === 1
+  return items.length === 1 && !items[0].children
     ? [{ ...items[0], icon: items[0].icon ?? icon }]
     : [{ key, icon, items }];
 }
@@ -194,6 +213,54 @@ const OPENS_FROM: Record<string, string> = {
   "/app/replenishment": REQUEST_SCREEN.sale.path,
 };
 
+/**
+ * Itens da seção Cotação (dono, 22/11/2026; docs/QUOTATION.md): Overview,
+ * "Entrada" (Book, Reposição e Encomendas, que abre e fecha), Seleção de
+ * itens, Estratégia de compra e Cotação, que junta as três telas do mesmo
+ * passo (Cotação de compra, Negociação e Convites de book).
+ */
+const ENTRY_HREFS = ["/app/booking", "/app/replenishment", "/app/requests"];
+const ENTRY_KEYS: Record<string, DictionaryKey> = {
+  "/app/booking": "nav.entry.book",
+};
+function quotationEntries(has: Set<Screen>): NavLink[] {
+  const links = withOpenedScreens(
+    pick(has, [
+      ...flowEntries("new-product"),
+      // Fora do menu (MENU_HIDDEN): Sourcing.
+      ["sourcing", { href: "/app/sourcing", key: "nav.sourcing" }],
+    ]),
+  ).map((link) =>
+    link.href === "/app/supplier-requests"
+      ? {
+          ...link,
+          key: "nav.quotation" as DictionaryKey,
+          // As telas antigas do mesmo passo acendem o item.
+          match: [
+            ...(link.match ?? []),
+            "/app/purchase-quotes",
+            "/app/supplier-requests/invites",
+          ],
+        }
+      : link,
+  );
+  const children = ENTRY_HREFS.flatMap((href) =>
+    links
+      .filter((l) => l.href === href)
+      .map((l) => ({ ...l, key: ENTRY_KEYS[href] ?? l.key })),
+  );
+  const rest = links.filter((l) => !ENTRY_HREFS.includes(l.href));
+  if (!children.length) return rest;
+  const entry: NavLink = {
+    href: children[0].href,
+    key: "nav.entry",
+    children,
+  };
+  // "Entrada" logo abaixo do Overview.
+  const at = rest[0]?.key === "flow.overview" ? 1 : 0;
+  return [...rest.slice(0, at), entry, ...rest.slice(at)];
+}
+
 function withOpenedScreens(links: NavLink[]): NavLink[] {
   return links.map((link) =>
     OPENS_FROM[link.href]
@@ -209,13 +276,31 @@ function withOpenedScreens(links: NavLink[]): NavLink[] {
  */
 function pick(has: Set<Screen>, entries: Entry[], granted: Entry[] = []) {
   const extra = new Set(granted.map(([, link]) => link));
+  const released = releasedOf.get(has);
   return [...entries, ...granted]
     .filter(
       ([screen, link]) =>
         has.has(screen) &&
-        (extra.has(link) || !MENU_HIDDEN.includes(link.href)),
+        (extra.has(link) || !MENU_HIDDEN.includes(link.href)) &&
+        (!released || released(link.href)),
     )
     .map(([, link]) => link);
+}
+
+/*
+ * Go-live gradual (docs/GO_LIVE.md): com a fase ligada, o menu de quem não é
+ * administrador só mostra os links das áreas liberadas. A regra fica presa
+ * ao conjunto de telas do login (o que `pick` já recebe), para valer em
+ * todos os grupos sem passar mais um parâmetro por eles.
+ */
+const releasedOf = new WeakMap<Set<Screen>, (href: string) => boolean>();
+
+function menuScreensInPhase(user: Pick<User, "role">): Set<Screen> {
+  const has = menuScreensFor(user);
+  const lens = rolloutOf(user);
+  if (lens)
+    releasedOf.set(has, (href) => isPathReleased(lens.areas, user, href));
+  return has;
 }
 
 /*
@@ -246,10 +331,21 @@ const GRANTED_FROM_PARTNERS: Entry[] = [
   ["penalties", { href: "/app/penalties", key: "nav.penalties" }],
 ];
 
+/** O que o menu lê das Configurações (o layout passa; os testes usam o padrão). */
+export interface NavOptions {
+  /**
+   * Conta corrente no menu do parceiro externo (dono, 27/11/2026): fora dos
+   * grupos, logo abaixo das Pendências, e oculta por padrão; liga nas
+   * Configurações (`partnerAccountInMenu`).
+   */
+  partnerAccount?: boolean;
+}
+
 export function navFor(
   user: Pick<User, "role"> & Partial<Pick<User, "functions">>,
+  options: NavOptions = {},
 ): NavEntry[] {
-  const has = menuScreensFor(user);
+  const has = menuScreensInPhase(user);
   if (isWellmix(user)) {
     return [
       ...pick(has, [
@@ -268,19 +364,9 @@ export function navFor(
       ]),
       // Blocos na ordem do mapa do processo (docs/FLOW_MENU.md): cada passo
       // com o contador do que espera ação do login.
-      // Produto novo: do book à negociação com o fornecedor. O Superplan foi
-      // para Configurações (dono, 14/11/2026).
-      ...group(
-        "nav.group.newProduct",
-        "cart",
-        withOpenedScreens(
-          pick(has, [
-            ...flowEntries("new-product"),
-            // Fora do menu (MENU_HIDDEN): Sourcing.
-            ["sourcing", { href: "/app/sourcing", key: "nav.sourcing" }],
-          ]),
-        ),
-      ),
+      // Cotação (antes "Produto novo"; dono, 22/11/2026): das entradas (Book,
+      // Reposição e Encomendas) à cotação com os fornecedores.
+      ...group("nav.group.newProduct", "cart", quotationEntries(has)),
       // Pedido: do pedido de compra ao contrato assinado.
       ...group("nav.group.order", "box", pick(has, flowEntries("order"))),
       // Produção: da pré-produção ao embarque.
@@ -361,6 +447,18 @@ export function navFor(
           // Clientes de sempre, com a conta e o login de cada um; quem abre
           // Parceiros abre Clientes.
           ["parties", { href: "/app/customers", key: "nav.customers" }],
+          // Formas de pagamento do cliente (dono, 02/12/2026;
+          // docs/SETTINGS.md): saiu do cabeçalho das Configurações e virou
+          // item de Cadastros, no endereço de sempre. Só o administrador
+          // abre a página.
+          ...(user.role === "admin"
+            ? ([
+                [
+                  "settings",
+                  { href: PAYMENT_PLANS_PATH, key: "nav.paymentPlans" },
+                ],
+              ] as Entry[])
+            : []),
           // NCM a classificar e fichas incompletas contam aqui.
           [
             "products",
@@ -371,6 +469,23 @@ export function navFor(
             },
           ],
           ["lines", { href: "/app/lines", key: "nav.lines" }],
+          // Catálogo de materiais (dono, 21/11/2026): a lista que o
+          // fornecedor escolhe na ficha técnica da cotação.
+          ["products", { href: "/app/materials", key: "nav.materials" }],
+          // Grupos, Cód. da Linha e Layouts de embalagem do Sankhya (dono,
+          // 01/12/2026): ver o que há lá e cadastrar.
+          [
+            "products",
+            { href: "/app/registry/group", key: "nav.registryGroups" },
+          ],
+          [
+            "products",
+            { href: "/app/registry/line", key: "nav.registryLines" },
+          ],
+          [
+            "products",
+            { href: "/app/registry/layout", key: "nav.registryLayouts" },
+          ],
           // A vitrine como o cliente vê (de volta ao menu em 16/11/2026):
           // as funções que abrem a tela em Funções e acessos.
           ["explore", { href: "/app/explore", key: "nav.explorePreview" }],
@@ -421,25 +536,37 @@ export function navFor(
       ),
     ];
   // Fornecedores e parceiros: início nas Pendências; num grupo, a tela própria
-  // do papel (bookings, fretes, multas, conta corrente).
+  // do papel (bookings, fretes, multas). A conta corrente fica fora dos
+  // grupos, abaixo das Pendências (dono, 27/11/2026).
+  const steps = partnerStepsOf(user.role);
+  const hasOrderStep = steps.some((x) => stepId(x) === "order/orders");
   const own = pick(
     has,
     [
-      // Trading (e quem mais recebe a tela): os bookings da empresa dele.
-      ["booking", { href: "/app/booking", key: "nav.booking" }],
-      // Convite para subir um booking concorrente de um item.
+      // Books (dono, 23/11/2026): a primeira opção de "Meus books", os books
+      // da empresa dele (Fornecedor, Trading e quem mais recebe a tela).
+      ["booking", { href: "/app/booking", key: "nav.partnerBooks" }],
+      // Consultas (dono, 27/11/2026; antes "Solicitações do cliente" e
+      // "Cotações de compra"): o mesmo passo do fluxo numa tela e numa
+      // tabela só, como na Wellmix: os convites para subir um book, as
+      // solicitações sobre os itens dos books dele e as cotações de compra.
+      // As telas antigas seguem abrindo pelo endereço e acendem este item.
       [
         "quotes",
-        { href: "/app/supplier-requests/invites", key: "nav.bookingInvites" },
+        {
+          href: "/app/supplier-requests",
+          key: "nav.customerRequests",
+          match: ["/app/supplier-requests/invites", "/app/purchase-quotes"],
+        },
       ],
-      // O que a Wellmix pergunta sobre um item do booking dele.
-      [
-        "quotes",
-        { href: "/app/supplier-requests", key: "nav.supplierRequests" },
-      ],
-      // Cotação de compra (mapa B13): os convites de preço do fornecedor.
-      ["quotes", { href: "/app/purchase-quotes", key: "nav.purchaseQuotes" }],
-      ["orders", { href: "/app/orders", key: "nav.orders" }],
+      // Pedidos (/app/orders) saiu do menu de quem tem o passo Pedidos no
+      // bloco Pedido (dono, 27/11/2026: dois "Pedidos" no menu, e o de fora
+      // do bloco antes dele). A tela segue abrindo pelo endereço.
+      ...(hasOrderStep
+        ? []
+        : ([
+            ["orders", { href: "/app/orders", key: "nav.orders" }],
+          ] as Entry[])),
       ["freight", { href: "/app/freight", key: "nav.freight" }],
       // A companhia envia a própria tabela de fretes (só vê as dela).
       [
@@ -452,7 +579,6 @@ export function navFor(
             ["tasks", { href: "/app/ncm-items", key: "nav.ncmItems" }],
           ] as Entry[])
         : []),
-      ["account", { href: "/app/account", key: "nav.account" }],
       ["penalties", { href: "/app/penalties", key: "nav.penalties" }],
     ],
     // Telas do cliente liberadas na Gestão de telas.
@@ -469,7 +595,6 @@ export function navFor(
     ["production", "nav.production", "factory"],
     ["delivery", "nav.group.arrival", "ship"],
   ];
-  const steps = partnerStepsOf(user.role);
   const flow = partnerBlocks.flatMap(([block, key, icon]) =>
     group(
       key,
@@ -489,6 +614,11 @@ export function navFor(
       ),
     ),
   );
+  const ownGroup = group(
+    bookings ? "nav.group.myBookings" : "nav.group.orders",
+    bookings ? "cart" : "box",
+    own,
+  );
   return [
     ...pick(has, [
       // O início são as Pendências; sem elas no perfil, é só "Início".
@@ -501,12 +631,23 @@ export function navFor(
       ["messages", MESSAGES],
       ["notifications", NOTIFICATIONS],
     ]),
+    // Conta corrente (dono, 27/11/2026): não é passo de nenhuma etapa, então
+    // fica fora dos grupos, logo abaixo das Pendências. Oculta por padrão;
+    // aparece quando as Configurações ligam (`partnerAccountInMenu`).
+    ...(options.partnerAccount
+      ? pick(has, [
+          [
+            "account",
+            { href: "/app/account", key: "nav.account", icon: "money" },
+          ],
+        ])
+      : []),
+    // "Meus books" logo abaixo das Pendências, acima de "Pedido" (dono,
+    // 21/11/2026): o fornecedor começa pelo book. Os outros parceiros
+    // continuam com "Pedidos" no fim.
+    ...(bookings ? ownGroup : []),
     ...flow,
-    ...group(
-      bookings ? "nav.group.myBookings" : "nav.group.orders",
-      bookings ? "cart" : "box",
-      own,
-    ),
+    ...(bookings ? [] : ownGroup),
   ];
 }
 
@@ -529,9 +670,10 @@ export const PARTNERS_AREA: readonly string[] = [
  */
 function teamAreaLink(has: Set<Screen>): NavLink | null {
   const base = { key: "nav.teamAccess", icon: "team" } as const;
-  if (has.has("team"))
+  const released = releasedOf.get(has) ?? (() => true);
+  if (has.has("team") && released("/app/team"))
     return { ...base, href: "/app/team", match: [...PARTNERS_AREA] };
-  if (has.has("parties"))
+  if (has.has("parties") && released("/app/parties"))
     return {
       ...base,
       href: "/app/parties",
@@ -540,12 +682,15 @@ function teamAreaLink(has: Set<Screen>): NavLink | null {
   return null;
 }
 
-/** Itens fixos embaixo do menu lateral: Configurações, Equipe Acessos e Parceiros, Auditoria. */
+/**
+ * Itens fixos embaixo do menu lateral: Configurações, Integração Sankhya (só
+ * o administrador), Equipe Acessos e Parceiros, Auditoria.
+ */
 export function navFooterFor(
   user: Pick<User, "role"> & Partial<Pick<User, "functions">>,
 ): NavLink[] {
   if (!isWellmix(user)) return [];
-  const has = menuScreensFor(user);
+  const has = menuScreensInPhase(user);
   const teamArea = teamAreaLink(has);
   return [
     ...pick(has, [
@@ -553,6 +698,22 @@ export function navFooterFor(
         "settings",
         { href: "/app/settings", key: "nav.settings", icon: "settings" },
       ],
+      // Integração Sankhya (dono, 02/12/2026): item próprio, logo abaixo de
+      // Configurações e independente delas. Só o administrador abre a
+      // página; acende também nos campos e listas do cadastro de produto.
+      ...(user.role === "admin"
+        ? ([
+            [
+              "settings",
+              {
+                href: SANKHYA_PATH,
+                key: "nav.sankhya",
+                icon: "sync",
+                match: [SANKHYA_REGISTRATION_PATH],
+              },
+            ],
+          ] as Entry[])
+        : []),
     ]),
     // Cargo, chefe, funções e carteira de clientes (Painel de SLA) e os
     // cadastros de parceiros.
@@ -564,15 +725,18 @@ export function navFooterFor(
   ];
 }
 
+/** Os links de um item: ele mesmo ou, com subitens, só os subitens. */
+const leavesOf = (link: NavLink): NavLink[] => link.children ?? [link];
+
 /** Todos os links, na ordem, sem os grupos (celular e testes); o item pai vem antes dos subitens. */
 export function flattenNav(entries: NavEntry[]): NavLink[] {
   return entries.flatMap((e) =>
     isNavGroup(e)
       ? [
           ...(e.href ? [{ href: e.href, key: e.key, icon: e.icon }] : []),
-          ...e.items,
+          ...e.items.flatMap(leavesOf),
         ]
-      : [e],
+      : leavesOf(e),
   );
 }
 
@@ -581,6 +745,13 @@ const OWN_LINK_SUBPAGES = [
   "/app/booking/selection",
   "/app/freight/tariff",
   "/app/supplier-requests/invites",
+  // Debaixo de /app/settings, com item próprio (dono, 02/12/2026):
+  // Configurações não acende em Formas de pagamento nem no Sankhya.
+  PAYMENT_PLANS_PATH,
+  SANKHYA_PATH,
+  // Os campos e listas do cadastro de produto são da Integração Sankhya: o
+  // passo Cadastrar produto não acende junto.
+  SANKHYA_REGISTRATION_PATH,
 ];
 
 /** O link vale para a tela atual? "/app" só na própria página; os demais também nas subpáginas. */
@@ -607,4 +778,18 @@ export function isActiveLink(
     isActiveHref(link.href, pathname) ||
     (link.match ?? []).some((href) => isActiveHref(href, pathname))
   );
+}
+
+/**
+ * Go-live gradual: para onde vai quem não tem o início liberado nesta fase
+ * (o Control Tower da equipe). O primeiro link do menu do login, que já vem
+ * só com as áreas liberadas; sem nenhum, o Treinamento (aberto a todos).
+ */
+export function phaseStartPath(
+  user: Pick<User, "role"> & Partial<Pick<User, "functions">>,
+): string {
+  const first = flattenNav([...navFor(user), ...navFooterFor(user)]).find(
+    (link) => link.href !== "/app",
+  );
+  return first?.href ?? "/app/training";
 }

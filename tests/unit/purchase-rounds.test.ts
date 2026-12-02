@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { setTestFamily } from "./helpers/book-family";
 import { withTempStore } from "./setup";
 import { approveMilestones } from "./helpers/approvals";
 import { completeCertification } from "./helpers/certification";
@@ -145,7 +146,8 @@ async function approvedWith(
     items.map((i) => i.id),
     "7013.37.00",
   );
-  await lots.closeBookingLot(admin, lot.id, null);
+  await setTestFamily(lot.id);
+  await lots.closeBookingLot(admin, lot.id);
   const lineId = (await store.list("product_lines"))[0].id;
   const out = [];
   for (const [i, item] of items.entries()) {
@@ -343,7 +345,8 @@ describe("programação de compra de ponta a ponta", () => {
       ),
       "7013.37.00",
     );
-    await lots.closeBookingLot(admin, lot.id, null);
+    await setTestFamily(lot.id);
+    await lots.closeBookingLot(admin, lot.id);
     const items = await store.list("booking_items", {
       filter: { lotId: lot.id },
     });
@@ -442,6 +445,70 @@ describe("programação de compra de ponta a ponta", () => {
     expect(thirdItems.map((i) => i.quantity).sort()).toEqual(
       [1000, 500].sort(),
     );
+  });
+
+  it("filhos na confirmação: nascem em espera e começam com a Preparação do pai pronta", async () => {
+    // Dono, 01/12/2026 (docs/INQUIRY_ORDER.md, seção 9).
+    const store = getStore();
+    const today = todayIso();
+    const { requests } = await approvedWith(
+      ["RW-1"],
+      [
+        buildSchedule({
+          intervalDays: 30,
+          firstDate: today,
+          quantities: [1000, 500],
+        }),
+      ],
+    );
+    const parent = await po.createPurchaseOrder(admin, [
+      { requestId: requests[0].id, quantity: null },
+    ]);
+    const born = await rounds.spawnWaitingRounds(admin, parent.id);
+    expect(born.map((o) => o.roundIndex)).toEqual([1, 2]);
+    expect(born.every((o) => o.held === true)).toBe(true);
+    // De novo não duplica.
+    expect(await rounds.spawnWaitingRounds(admin, parent.id)).toEqual([]);
+    const after = (await store.get("orders", parent.id))!;
+    expect(after.purchaseRounds!.every((r) => r.orderId)).toBe(true);
+    expect(after.status).not.toBe("CLOSED");
+    // Em espera: os itens dos filhos não viram pendência.
+    const waitingReqs = await store.list("requirements", {
+      filter: { orderId: born[0].id },
+    });
+    expect(waitingReqs.length).toBeGreaterThan(0);
+    expect(waitingReqs.every((r) => r.held === true)).toBe(true);
+    // Sem a Preparação do pai, ninguém começa.
+    expect(await rounds.spawnDueRounds(null)).toEqual([]);
+
+    await finishLanes(parent.id);
+    // A 1ª entrega é de hoje: sai da espera com a Preparação copiada.
+    const first = (await store.get("orders", born[0].id))!;
+    expect(first.held ?? null).toBeNull();
+    expect(first.status).toBe("PACKAGING");
+    expect(
+      (
+        await store.list("requirements", {
+          filter: { orderId: first.id, held: true },
+        })
+      ).length,
+    ).toBe(0);
+    // A 2ª espera o dia dela; o pai segue aberto.
+    expect((await store.get("orders", born[1].id))!.held).toBe(true);
+    expect((await store.get("orders", parent.id))!.status).not.toBe("CLOSED");
+    const later = new Date(`${addDaysIso(today, 31)}T15:00:00Z`);
+    const started = await rounds.spawnDueRounds(null, { now: later });
+    expect(started.map((o) => o.roundIndex)).toEqual([2]);
+    expect((await store.get("orders", born[1].id))!.held ?? null).toBeNull();
+    expect((await store.get("orders", parent.id))!.status).toBe("CLOSED");
+    // A amostra é do pedido: só o primeiro filho tem o pedido de amostras
+    // (dono, 02/12/2026).
+    const sampleKeys = async (orderId: string) =>
+      (await store.list("requirements", { filter: { orderId } }))
+        .filter((r) => r.key.startsWith("sample_order"))
+        .map((r) => r.key);
+    expect((await sampleKeys(born[0].id)).length).toBe(2);
+    expect(await sampleKeys(born[1].id)).toEqual([]);
   });
 
   it("sem o teto de 12 datas: 13 programações viram o pai e 13 filhos, um por data", async () => {

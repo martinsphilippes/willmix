@@ -34,3 +34,23 @@ export function attachAccess(user: object, access: ResolvedAccess) {
 export function accessOf(user: object): ResolvedAccess | null {
   return byUser.get(user) ?? null;
 }
+
+/*
+ * Go-live gradual (src/lib/rollout.ts): a lente da fase para o login desta
+ * requisição, guardada à parte do acesso das funções para não mexer nele.
+ * Sem lente (administrador, fase desligada, testes): nada é escondido.
+ */
+export interface AttachedRollout {
+  areas: ReadonlySet<string>;
+  path: string | null;
+}
+
+const rolloutByUser = new WeakMap<object, AttachedRollout>();
+
+export function attachRollout(user: object, lens: AttachedRollout) {
+  rolloutByUser.set(user, lens);
+}
+
+export function rolloutOf(user: object): AttachedRollout | null {
+  return rolloutByUser.get(user) ?? null;
+}

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { setTestFamily } from "./helpers/book-family";
 import { withTempStore } from "./setup";
 import { xlsxBytes } from "./xlsx-fixture";
 
@@ -93,7 +94,8 @@ async function closedLot(supplierName: string, rows: string[][]) {
     items.map((i) => i.id),
     "7013.37.00",
   );
-  return lots.closeBookingLot(admin, lot.id, null);
+  await setTestFamily(lot.id);
+  return lots.closeBookingLot(admin, lot.id);
 }
 
 beforeAll(async () => {
@@ -560,8 +562,10 @@ describe("produto da solicitação aprovada", () => {
       name: "Garrafa térmica 500 ml",
       supplierId: lotA.supplierId,
       supplierSku: "PX-A",
-      // REFFORN do Sankhya.
-      sku: "PX-A",
+      // O SKU (REFFORN do Sankhya, código WX) nasce na inclusão no Sankhya,
+      // "WX" + CODPROD; o código da fábrica fica no supplierSku (dono,
+      // 27/11/2026).
+      sku: null,
       active: true,
       // Herda o NCM do item escolhido.
       ncm: "70133700",
@@ -1053,6 +1057,14 @@ describe("seleção: rascunhos, filtros e grupo", () => {
       file([row("Guangzhou Supplier B", "Z-2", "Zebra mug steel")]),
     );
     expect(draft.status).toBe("draft");
+    // O Fornecedor da Seleção é o Supplier do book (dono, 25/11/2026), não a
+    // fábrica: os dois books com o Supplier digitado na importação.
+    await getStore().update("booking_lots", closed.id, {
+      supplierName: "Home In Trading Co., Ltd.",
+    });
+    await getStore().update("booking_lots", draft.id, {
+      supplierName: "Ocean Supplier",
+    });
     const none = {
       statuses: [],
       from: null,
@@ -1069,8 +1081,16 @@ describe("seleção: rascunhos, filtros e grupo", () => {
       "Z-2",
     ]);
     expect(all!.suppliers.map((s) => s.id)).toEqual(
-      expect.arrayContaining([closed.supplierId, draft.supplierId]),
+      expect.arrayContaining(["Home In Trading Co., Ltd.", "Ocean Supplier"]),
     );
+    // A fábrica não entra nas opções.
+    expect(all!.suppliers.map((s) => s.name)).not.toContain(
+      "Guangzhou Supplier B",
+    );
+    expect(all!.rows.map((r) => r.supplierLabel).sort()).toEqual([
+      "Home In Trading Co., Ltd.",
+      "Ocean Supplier",
+    ]);
 
     const closedOnly = await svc.listSelectionItems(admin, "zebra", {
       filters: { ...none, statuses: ["closed"] },
@@ -1079,7 +1099,8 @@ describe("seleção: rascunhos, filtros e grupo", () => {
       "Z-1",
     ]);
     const bySupplier = await svc.listSelectionItems(admin, "zebra", {
-      filters: { ...none, supplierId: draft.supplierId },
+      // Pelo nome, sem pontuação nem "Co., Ltd.".
+      filters: { ...none, supplierId: "ocean supplier co ltd" },
     });
     expect(bySupplier!.rows.map((r) => r.item.factoryItemCode)).toEqual([
       "Z-2",
@@ -1188,6 +1209,17 @@ describe("responsável pelo booking (para quem vão as solicitações)", () => {
 });
 
 describe("Seleção de itens: o melhor caso pelo custo por peça", () => {
+  it("retrato antigo (sem a previsão do Sankhya) não entra", () => {
+    expect(
+      lib.bestCostItem([
+        {
+          id: "x",
+          analysis: { costBrl: 1, minimumBrl: 2 },
+        } as unknown as Parameters<typeof lib.bestCostItem>[0][number],
+      ]),
+    ).toBeNull();
+  });
+
   type Item = Parameters<typeof lib.bestCostItem>[0][number];
   const item = (
     id: string,
@@ -1199,10 +1231,10 @@ describe("Seleção de itens: o melhor caso pelo custo por peça", () => {
       analysis:
         costBrl === null && minimumBrl === null
           ? null
-          : { costBrl, minimumBrl },
+          : { source: "price_forecast", costBrl, minimumBrl },
     }) as unknown as Item;
 
-  it("destaca o menor custo, mesmo com mínimo maior (tipo de negócio diferente)", () => {
+  it("destaca o menor custo da previsão de preço, mesmo com venda prevista maior", () => {
     expect(
       lib.bestCostItem([
         item("a", 10, 18),

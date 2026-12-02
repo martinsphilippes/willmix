@@ -1,7 +1,14 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
+import { ActionPendingContext } from "./action-pending";
 import { Button, cx, linkClass } from "./ui";
 
 /** Avisa a barra de progresso do topo que o envio terminou (navigation-progress). */
@@ -33,7 +40,10 @@ function useExternalFormPending(formId: string | undefined) {
     if (!formId) return;
     const form = document.getElementById(formId);
     if (!(form instanceof HTMLFormElement)) return;
-    const onSubmit = () => setPending(true);
+    // Trava logo depois, não no mesmo instante: o React monta os dados do
+    // envio depois deste aviso, e um botão já travado (disabled) fica de
+    // fora deles, com o name/value dele (ex.: intent; 27/11/2026).
+    const onSubmit = () => window.setTimeout(() => setPending(true), 0);
     const onDone = () => setPending(false);
     form.addEventListener("submit", onSubmit);
     window.addEventListener("wellmix:form-done", onDone);
@@ -43,6 +53,18 @@ function useExternalFormPending(formId: string | undefined) {
     };
   }, [formId]);
   return pending;
+}
+
+/**
+ * Para o formulário cujo botão de enviar fica fora dele (atributo `form`):
+ * posto dentro do formulário, avisa quando o envio termina. Sem isto, o botão
+ * de fora ficava em "enviando" quando a ação voltava para a mesma tela (ex.:
+ * Configurações, que salva e reabre /app/settings?ok=1).
+ */
+export function FormDoneSignal() {
+  const { pending } = useFormStatus();
+  useFormDoneSignal(pending);
+  return null;
 }
 
 function Spinner() {
@@ -72,10 +94,13 @@ export function SubmitButton({
 }) {
   const status = useFormStatus();
   const external = useExternalFormPending(form);
+  // Dentro de um ActionForm: o envio é dele (o React não o informa).
+  const actionPending = useContext(ActionPendingContext);
   // Com `form`, o botão fica fora do formulário (ex.: depois do card de fotos,
   // que tem formulários próprios) e o React não informa o envio.
-  const pending = form ? external : status.pending;
-  useFormDoneSignal(form ? false : pending);
+  const pending = form ? external : status.pending || actionPending;
+  // O ActionForm avisa o fim do envio dele; aqui, só o do React.
+  useFormDoneSignal(form ? false : status.pending);
   return (
     <Button
       type="submit"

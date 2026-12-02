@@ -10,8 +10,17 @@
  * mapeados para `$id`, `$createdAt` e `$updatedAt` no Appwrite.
  */
 
+import type {
+  InquiryOrderDraft,
+  InquiryOrderTerms,
+} from "@/lib/inquiry-order-terms";
 import type { FreightTariffData } from "@/lib/services/freight-tariff-calc";
-import type { CustomerContacts, OrderTerms } from "@/lib/order-terms";
+import type { OrderItemSaleQuote } from "@/lib/order-sale-quote";
+import type {
+  CustomerContacts,
+  OrderTerms,
+  RequestPriceForecast,
+} from "@/lib/order-terms";
 import type {
   ChargeNotices,
   CustomerCharge,
@@ -26,6 +35,32 @@ export const PAYMENT_PLAN_STATUSES = [
   "approved",
   "rejected",
 ] as const;
+
+/** Embarque do pedido de compra do Sankhya: sem embarque, parcial ou todo embarcado. */
+export const SHIPMENT_STATES = ["none", "partial", "shipped"] as const;
+export type ShipmentState = (typeof SHIPMENT_STATES)[number];
+
+/**
+ * Situação do pedido de compra lido do Sankhya (docs/SANKHYA_INTEGRACAO.md):
+ * em andamento, aguardando definição (D5), encerrado, interrompido no Sankhya
+ * ou caminho antigo (117 → 33 → 30 → 35).
+ */
+export const SANKHYA_ORDER_SITUATIONS = [
+  "in_progress",
+  "awaiting_definition",
+  "closed",
+  "interrupted",
+  "legacy_path",
+] as const;
+export type SankhyaOrderSituation = (typeof SANKHYA_ORDER_SITUATIONS)[number];
+
+/** Um documento da cadeia do pedido no Sankhya, do mais antigo ao atual. */
+export interface SankhyaChainDoc {
+  nunota: number;
+  top: number;
+  pending?: boolean;
+  date?: string | null;
+}
 
 export const ROLES = [
   "admin",
@@ -362,13 +397,22 @@ export type FreightQuoteStatus = (typeof FREIGHT_QUOTE_STATUSES)[number];
  * Como o fornecedor entrou na lista do produto: cadastro (principal), condições
  * negociadas ("quote": solicitação ao fornecedor ou ficha do pedido) ou à mão.
  */
-export const PRODUCT_SUPPLIER_SOURCES = ["catalog", "quote", "manual"] as const;
+/**
+ * "sankhya": o vínculo veio da VW_AD_PRODUTO_FORNECEDOR_WELL (carga do
+ * Sankhya, 20/11/2026; docs/SANKHYA.md, "Views do Sankhya").
+ */
+export const PRODUCT_SUPPLIER_SOURCES = [
+  "catalog",
+  "quote",
+  "manual",
+  "sankhya",
+] as const;
 export type ProductSupplierSource = (typeof PRODUCT_SUPPLIER_SOURCES)[number];
 
 /**
  * Booking como planilha (docs/BOOKING.md, "Booking por planilha"): a lista de
  * itens que um fornecedor mandou, antes de existir produto. Rascunho
- * (editável) → Fechado (importação concluída, análise do Superplan feita) →
+ * (editável) → Fechado (importação concluída, previsão de preço feita) →
  * Em andamento (algum item já foi escolhido) → Concluído; e Cancelado.
  *
  * "preparing" (12/11/2026) vem antes do rascunho, só no booking que o
@@ -386,6 +430,18 @@ export const BOOKING_LOT_STATUSES = [
   "cancelled",
 ] as const;
 export type BookingLotStatus = (typeof BOOKING_LOT_STATUSES)[number];
+
+/**
+ * De onde vem o book (dono, 23/11/2026; docs/BOOKING.md, "Loja/Fábrica e
+ * Tipo de item"): a planilha de uma loja (mercado, intermediário) ou de uma
+ * fábrica. Quem importa escolhe.
+ */
+export const BOOKING_SOURCE_KINDS = ["store", "factory"] as const;
+export type BookingSourceKind = (typeof BOOKING_SOURCE_KINDS)[number];
+
+/** Trava de book: um book ou todos os de um tipo de item (docs/BOOKING.md, "Travar books"). */
+export const BOOKING_LOCK_SCOPES = ["lot", "type"] as const;
+export type BookingLockScope = (typeof BOOKING_LOCK_SCOPES)[number];
 
 /** De onde veio o NCM do item do booking: aproximação, despachante ou a Wellmix. */
 export const BOOKING_ITEM_NCM_SOURCES = ["match", "broker", "manual"] as const;
@@ -436,16 +492,16 @@ export type InspectionResult = (typeof INSPECTION_RESULTS)[number];
 
 /**
  * Origem de uma solicitação: manual (padrão), recompra, nova proposta,
- * produto ainda não catalogado ou aberta do Superplan (viabilidade feita: a
- * RFQ vai direto ao fornecedor ganho, que manda faca, MOQ, prazo e foto em
- * alta; docs/SUPERPLAN.md).
+ * produto ainda não catalogado, pedido de compra das solicitações ao
+ * fornecedor ou o carrinho da vitrine. A origem "superplan" saiu em
+ * 24/11/2026 com os dados antigos do Superplan (dono): nenhuma solicitação a
+ * usava.
  */
 export const REQUEST_ORIGINS = [
   "manual",
   "replenishment",
   "proposal",
   "sourcing_demand",
-  "superplan",
   /** Pedido de compra gerado das solicitações ao fornecedor aprovadas (docs/PURCHASE_ORDER.md). */
   "supplier_request",
   /** Encomenda pela vitrine: o item do carrinho que o estoque não atende (docs/PURCHASE_DEMAND.md). */
@@ -561,7 +617,17 @@ export const CONVERSATION_STATUSES = ["open", "closed"] as const;
 export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number];
 /** Assunto da conversa: Geral, uma solicitação ou um pedido. */
 /** "item": um produto do pedido (a conversa desce até o item). */
-export const TOPIC_KINDS = ["general", "request", "order", "item"] as const;
+/**
+ * Assunto da conversa. "draft" (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md,
+ * seção 8): o do rascunho de uma solicitação, que vira "request" no envio.
+ */
+export const TOPIC_KINDS = [
+  "general",
+  "request",
+  "order",
+  "item",
+  "draft",
+] as const;
 export type TopicKind = (typeof TOPIC_KINDS)[number];
 /** Quem escreveu: a equipe Wellmix ou alguém da empresa parceira. */
 export const MESSAGE_SIDES = ["wellmix", "external"] as const;
@@ -803,6 +869,15 @@ export interface ScreenExceptionsValue {
   removed: string[];
 }
 
+/** RCAs do cliente cadastrados no portal (ver `Party.rcaPortal`). */
+export interface PartyRcaPortal {
+  candidates: string[];
+  lockedCode?: string | null;
+  lockedUntil?: string | null;
+  /** Solicitação confirmada que prendeu o RCA. */
+  lockedByRequestId?: string | null;
+}
+
 export interface Party extends BaseRow {
   type: PartyType;
   /** Tipo criado no painel (`partner_types`), quando `type` é "partner". */
@@ -848,12 +923,44 @@ export interface Party extends BaseRow {
    */
   customerGroupId?: string | null;
   /**
+   * Cliente: grupo econômico do Sankhya (VW_AD_CLIENTE_WELL.COD_GRUPO_ECONOMICO,
+   * o CODPARC da empresa que representa o grupo; docs/ECONOMIC_GROUPS.md).
+   * Nulo (ou a view com 0) = fora de grupo. A empresa que representa o grupo
+   * tem o próprio código aqui. Diferente do grupo da carteira (customerGroupId).
+   */
+  economicGroupCode?: string | null;
+  /** Nome do grupo econômico (o nome do parceiro que representa o grupo). */
+  economicGroupName?: string | null;
+  /** Matriz no Sankhya (VW_AD_CLIENTE_WELL.COD_MATRIZ); nula sem matriz. */
+  matrixCode?: string | null;
+  /**
+   * A linha da VW_AD_CLIENTE_WELL na última carga de clientes (todas as
+   * colunas do dicionário), e quando foi lida.
+   */
+  sankhyaCustomer?: Record<string, string | number | null> | null;
+  sankhyaCustomerAt?: string | null;
+  /**
+   * Fornecedor: a linha da VW_AD_FORNECEDOR_WELL na última carga (tipo de
+   * fornecedor, incoterm, plus charge, despesa de origem, estrangeiro...), e
+   * quando foi lida (20/11/2026).
+   */
+  sankhyaSupplier?: Record<string, string | number | null> | null;
+  sankhyaSupplierAt?: string | null;
+  /**
    * Cliente: RCA responsável, o código do vendedor no Sankhya (TGFVEN.CODVEND;
    * docs/CUSTOMER_RCA.md). "0" = sem RCA. Nulo = nunca gravado: vale o
    * vendedor que veio na carga (`sankhyaRefs.CODVEND`). A carga do Sankhya
    * sobrescreve o que foi escolhido no portal (dono, 15/11/2026).
    */
   rcaCode?: string | null;
+  /**
+   * Cliente sem RCA (nem no Sankhya nem no portal; dono, 19/11/2026,
+   * docs/CUSTOMER_RCA.md seção 7): os RCAs cadastrados pelos vendedores na
+   * Nova solicitação (`candidates`, códigos do Sankhya, CODVEND) e o que
+   * fechou a venda (o cliente confirmou o pedido), padrão do cliente até
+   * `lockedUntil` (30 dias).
+   */
+  rcaPortal?: PartyRcaPortal | null;
   /** Código do parceiro (CODPARC) ou da empresa (EMP-CODEMP) no Sankhya (vínculo da carga; docs/SANKHYA.md). Nulo = não veio do ERP. */
   sankhyaCode?: string | null;
   /** Última sincronização com o Sankhya (docs/SANKHYA.md, fase 3). Alterado depois = pendente. */
@@ -984,6 +1091,18 @@ export interface Product extends BaseRow {
   sankhyaCode?: string | null;
   /** EAN (código de barras); no Sankhya fica em REFERENCIA. */
   ean?: string | null;
+  /**
+   * Dados do relatório de inspeção (docs/INSPECTION_SHEET.md) que o cadastro
+   * não tinha: embalagem da peça (cm), DUN-14 da caixa master e da inner e
+   * os pesos da caixa master (kg). Copiados quando a Wellmix valida a linha.
+   */
+  packLengthCm?: number | null;
+  packWidthCm?: number | null;
+  packHeightCm?: number | null;
+  dun14Master?: string | null;
+  dun14Inner?: string | null;
+  masterGrossWeightKg?: number | null;
+  masterNetWeightKg?: number | null;
   /** Última sincronização com o Sankhya (docs/SANKHYA.md, fase 3). Alterado depois = pendente. */
   sankhyaSyncedAt?: string | null;
   /** Fotos que vieram do Sankhya (TGFPRO.IMAGEM e AD_IMAGEM*): versão e foto de cada coluna. */
@@ -1014,6 +1133,24 @@ export interface SankhyaImagesState {
 export interface PriceTier {
   minQty: number;
   price: number;
+}
+
+/** O formulário enviado (ver `Request.sentForm`). */
+export interface RequestSentForm {
+  /** A tela de onde veio (nulo: Nova solicitação de Encomendas). */
+  screen: string | null;
+  fields: Array<[string, string]>;
+}
+
+/**
+ * Caixa inner exigida pelo cliente no produto (dono, 21/11/2026; "Caixa
+ * inner exigida pelo cliente" na Nova solicitação, docs/ORDER_TERMS.md). A
+ * cotação de compra mostra ao fornecedor como exigência, travada. O inner da
+ * ficha antiga do produto não conta como pedido do cliente.
+ */
+export interface RequestInnerRequirement {
+  /** Peças por inner; nula = pedida sem a quantidade (a Wellmix corrige). */
+  qty: number | null;
 }
 
 export interface Request extends BaseRow {
@@ -1097,11 +1234,100 @@ export interface Request extends BaseRow {
    * todo o lote. Nulo nas antigas, na compra para estoque e na do cliente.
    */
   orderTerms?: OrderTerms | null;
+  /**
+   * Previsão de venda ao cliente gravada no envio (dono, 18/11/2026; totais
+   * de Encomendas, docs/ORDER_LEVEL_LISTS.md): a cotação V2 recalculada pelo
+   * servidor com as condições do pedido. Nula sem as condições, sem o
+   * Sankhya ou quando a cotação não respondeu (a lista mostra "—").
+   */
+  priceForecast?: RequestPriceForecast | null;
+  /**
+   * Pedido para um grupo econômico (docs/ECONOMIC_GROUPS.md): as peças de
+   * cada empresa do grupo em cada programação. A soma por programação é a
+   * `schedule` (um pedido só ao fornecedor; a NF de venda é por empresa).
+   * Nulo no pedido de um cliente só.
+   */
+  companyAllocations?: RequestCompanyAllocation[] | null;
+  /**
+   * O formulário da Nova solicitação como foi enviado (dono, 19/11/2026):
+   * "Editar a encomenda" o reabre, com os dados como estavam, enquanto o
+   * cliente não confirmou. Só na 1ª solicitação do lote; nulo nas antigas.
+   */
+  sentForm?: RequestSentForm | null;
+  /**
+   * Caixa inner exigida pelo cliente neste produto (dono, 21/11/2026). Nulo
+   * = o cliente não pediu inner (o padrão, e as solicitações antigas).
+   */
+  innerRequirement?: RequestInnerRequirement | null;
+  /**
+   * Item de book enviado pelo parceiro (dono, 26/11/2026;
+   * docs/SUPPLIER_REQUESTS.md, "Book enviado pelo parceiro"): a demanda de
+   * compra para estoque nasce da escolha na Seleção de itens, uma por
+   * variação × embalagem, sem produto do cadastro, e segue para a Estratégia
+   * de compra. Nulo nas outras.
+   */
+  bookingSource?: BookingDemandSource | null;
+}
+
+/**
+ * De onde veio a demanda de um item de book: o item, o book, o parceiro que
+ * o mandou, a cópia do item (já em embalagens) e a combinação.
+ */
+export interface BookingDemandSource {
+  bookingItemId: string;
+  bookingLotId: string;
+  /** Quem mandou o book (vem marcado na Estratégia). */
+  partnerId: string | null;
+  snapshot: SupplierRequestItem;
+  variant: SupplierRequestVariant | null;
+  selectionGroupId: string | null;
+}
+
+/** Parte de uma empresa do grupo econômico num produto do pedido. */
+export interface RequestCompanyAllocation {
+  /** Cliente (parties) da empresa do grupo. */
+  customerId: string;
+  /** Peças em cada programação (mesma ordem da `schedule.items`). */
+  quantities: number[];
+}
+
+/**
+ * Distribuição padrão entre as entregas programadas de um cliente
+ * (docs/ECONOMIC_GROUPS.md, "Distribuição entre entregas"): o percentual de
+ * cada entrega, por número de entregas (3 entregas: 40/30/30). No pedido de
+ * um grupo econômico, o cliente é a empresa que representa o grupo.
+ */
+export interface DeliveryRoundShare extends BaseRow {
+  customerId: string;
+  /** Número de entregas do pedido a que o padrão vale. */
+  rounds: number;
+  /** Percentual de cada entrega (somam 100), na ordem das entregas. */
+  percents: number[];
+  updatedByUserId: string | null;
+}
+
+/**
+ * Distribuição padrão de um grupo econômico entre as empresas dele
+ * (docs/ECONOMIC_GROUPS.md): o percentual de cada empresa, usado no
+ * preenchimento em massa de cada produto. Uma linha por empresa.
+ */
+export interface EconomicGroupShare extends BaseRow {
+  /** Código do grupo (o CODPARC da empresa que representa o grupo). */
+  groupCode: string;
+  customerId: string;
+  /** Percentual da empresa (0 a 100). */
+  percent: number;
+  updatedByUserId: string | null;
 }
 
 export interface Order extends BaseRow {
   number: number;
-  requestId: string;
+  /**
+   * Solicitação do cliente que deu origem ao pedido. Vazio no pedido de
+   * compra lido do Sankhya sem solicitação (reposição, D1 de
+   * docs/SANKHYA_INTEGRACAO.md).
+   */
+  requestId: string | null;
   customerId: string;
   supplierId: string;
   lineId: string | null;
@@ -1111,6 +1337,12 @@ export interface Order extends BaseRow {
   fobCurrency: string | null;
   sellPrice: number | null;
   sellCurrency: string | null;
+  /**
+   * Formato da venda gravada no card "Venda ao cliente" (WD ou Wellmix; dono,
+   * 24/11/2026): o preço da cotação V2 que virou `sellUnitPrice`. Nulo = venda
+   * digitada (antes) ou ainda não gravada.
+   */
+  saleFormat?: "wd" | "wellmix" | null;
   erpSyncStatus: ErpSyncStatus;
   erpNumber: string | null;
   agencyId: string | null;
@@ -1234,6 +1466,30 @@ export interface Order extends BaseRow {
   chargeNotices?: ChargeNotices | null;
   /** Vendedor do pedido (login da Wellmix): acompanha e cobra os boletos. */
   sellerUserId?: string | null;
+  /**
+   * Pedido de compra lido do Sankhya (docs/SANKHYA_INTEGRACAO.md, 4.3): a
+   * cadeia de documentos (1100 → 1104), a última mudança, a qualidade, o
+   * recebimento, o canal aduaneiro, o embarque e a situação. Nulos nos pedidos
+   * que nascem no portal.
+   */
+  sankhyaChain?: SankhyaChainDoc[] | null;
+  sankhyaChangedAt?: string | null;
+  sankhyaQuality?: string | null;
+  sankhyaInspectedAt?: string | null;
+  sankhyaReceipt?: string | null;
+  sankhyaReceivedAt?: string | null;
+  customsChannel?: string | null;
+  sankhyaImportProcesses?: number | null;
+  shipmentState?: ShipmentState | null;
+  sankhyaSituation?: SankhyaOrderSituation | null;
+  /** TRACK_ID do Sankhya: o código do pedido de importação (docs/SANKHYA_TRACK_ID.md). */
+  sankhyaTrackId?: string | null;
+  /**
+   * Dados do pedido de importação confirmados na conferência da consulta
+   * (docs/INQUIRY_ORDER.md, seção 7): o que vai ao Sankhya no pedido pai e
+   * em cada entrega; fica no pedido para o "Enviar de novo".
+   */
+  importTerms?: InquiryOrderTerms | null;
 }
 
 /** Uma rodada da programação de compra no pedido pai. */
@@ -1251,6 +1507,13 @@ export interface PurchaseRound {
   /** Pedido filho desta rodada (nulo até nascer). */
   orderId: string | null;
   createdAt: string | null;
+  /**
+   * Pedido filho no Sankhya (docs/INQUIRY_ORDER.md, seção 7): todas as
+   * entregas vão na confirmação, antes de o pedido filho nascer no portal;
+   * o NUNOTA e o track ficam aqui e passam para o filho quando ele nasce.
+   */
+  sankhyaCode?: string | null;
+  sankhyaTrackId?: string | null;
 }
 
 export interface OrderItem extends BaseRow {
@@ -1266,6 +1529,12 @@ export interface OrderItem extends BaseRow {
    * preço, `orders.sellPrice` é a soma (preço × quantidade); docs/ORDER_SALE.md.
    */
   sellUnitPrice?: number | null;
+  /**
+   * Cotação do dia dos preços WD e Wellmix deste item (card "Venda ao
+   * cliente"; docs/ORDER_SALE.md, "Preços pela API"): guardada para não
+   * chamar o Sankhya a cada visita. Vale no dia e com as mesmas entradas.
+   */
+  saleQuote?: OrderItemSaleQuote | null;
   /** Variação pedida e a cópia dos valores dela (copiadas da solicitação). */
   variantId?: string | null;
   variant?: VariantSnapshot | null;
@@ -1282,6 +1551,10 @@ export interface OrderItem extends BaseRow {
    * depois, mesmo as que o portal não tem como campo.
    */
   sankhyaRefs?: Record<string, string | number> | null;
+  /** Quantidades do Sankhya: já embarcada, recebida e o saldo do item. */
+  shippedQty?: number | null;
+  receivedQty?: number | null;
+  pendingQty?: number | null;
 }
 
 /** LEGADO (fase 5e): linha da tabela `stages`; ver `STAGE_KEYS`. */
@@ -1613,6 +1886,10 @@ export interface Container extends BaseRow {
   eta: string | null;
   notes: string | null;
   createdByUserId: string;
+  /** Embarque do Sankhya: NUNOTA do documento 35, a cadeia (35 → 1 → 37) e o fornecedor. */
+  sankhyaCode?: string | null;
+  sankhyaChain?: SankhyaChainDoc[] | null;
+  supplierId?: string | null;
 }
 
 /** Item dentro do container. Com orderId é mercadoria vendida; sem, é estoque disponível. */
@@ -1963,11 +2240,46 @@ export interface ProductSupplier extends BaseRow {
   leadTimeDays: number | null;
   source: ProductSupplierSource;
   createdByUserId: string | null;
+  /**
+   * Vínculo no Sankhya (VW_AD_PRODUTO_FORNECEDOR_WELL; 20/11/2026): os portos
+   * do par produto × fornecedor (uma linha da view por porto), na última
+   * carga. Nulo = o vínculo não veio do Sankhya.
+   */
+  sankhyaPorts?: SankhyaProductSupplierPort[] | null;
+  /** Fornecedor preferencial do produto no Sankhya (algum porto com S). */
+  sankhyaPreferential?: boolean | null;
+  /** Validado no Sankhya (algum porto com S). */
+  sankhyaValidated?: boolean | null;
+  /** Última compra do par no Sankhya (a mais recente entre os portos). */
+  sankhyaLastPurchaseAt?: string | null;
+  /**
+   * O par ainda está na view (falso: estava e saiu; o vínculo fica, só
+   * marcado). Nulo = nunca veio do Sankhya.
+   */
+  sankhyaListed?: boolean | null;
+  sankhyaSyncedAt?: string | null;
+}
+
+/** Um porto do par produto × fornecedor na VW_AD_PRODUTO_FORNECEDOR_WELL. */
+export interface SankhyaProductSupplierPort {
+  portCode: string | null;
+  port: string | null;
+  countryCode: string | null;
+  country: string | null;
+  preferential: boolean;
+  origin: string | null;
+  processes360d: number | null;
+  lastPurchaseAt: string | null;
+  lastPrice: number | null;
+  currencyCode: string | null;
+  currency: string | null;
+  validated: boolean;
+  updatedAt: string | null;
 }
 
 export interface FreightQuote extends BaseRow {
-  /** Solicitação do pedido (todo pedido tem uma). */
-  requestId: string;
+  /** Solicitação do pedido; vazia no pedido do Sankhya sem solicitação (D1). */
+  requestId: string | null;
   /** Pedido a que este frete se refere (até 11/11/2026 era a cotação do fornecedor). */
   orderId: string;
   /** Companhia marítima (parceiro do tipo shipping_line). */
@@ -2034,6 +2346,13 @@ export interface RequestDraft extends BaseRow {
   title: string;
   itemCount: number;
   payload: Array<[string, string]>;
+  /**
+   * Número da solicitação (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md,
+   * seção 6): reservado no primeiro salvamento, da mesma sequência das
+   * enviadas (`request_number`), e repetido pela solicitação ao enviar.
+   * Rascunho descartado deixa o número sem uso. Nulo nos de antes da coluna.
+   */
+  number?: number | null;
 }
 
 /**
@@ -2043,11 +2362,41 @@ export interface RequestDraft extends BaseRow {
  * Um por login e formulário (`form`, ex.: "party-new:partner"); some ao
  * salvar o cadastro ou em "Descartar rascunho".
  */
+/**
+ * Tradução automática da tela (dono, 02/12/2026; docs/TRANSLATION.md): cada
+ * texto digitado no portal traduzido uma vez para cada idioma, guardado pelo
+ * molde (números trocados por marcas). `id` = resumo do idioma + molde.
+ */
+export interface TextTranslation extends BaseRow {
+  /** Idioma de destino (pt, en, zh). */
+  target: string;
+  /** O molde do texto original (`textTemplate`). */
+  template: string;
+  /** A tradução do molde; nulo quando o texto já está no idioma de destino. */
+  text: string | null;
+  /** O texto já estava no idioma de destino. */
+  same: boolean | null;
+  /** Modelo que traduziu. */
+  model: string | null;
+}
+
 export interface FormDraft extends BaseRow {
   userId: string;
   form: string;
   /** Os campos de texto do formulário (nome → valor). */
   payload: Record<string, string>;
+}
+
+/**
+ * Gestão do projeto (dono, 25/11/2026; docs/PROJECT_MANAGEMENT.md): os
+ * documentos do quadro da Plataforma Wellmix v2 (atividades, pessoas e
+ * registros), um por linha, no mesmo formato do banco do artifact de onde
+ * vieram. O id da linha é `<coleção>.<docId>`.
+ */
+export interface ProjectDoc extends BaseRow {
+  collection: string;
+  docId: string;
+  data: Record<string, unknown>;
 }
 
 /**
@@ -2114,6 +2463,133 @@ export interface CustomerAttendance extends BaseRow {
   customerNote: string | null;
   cancelledAt: string | null;
   cancelledByUserId: string | null;
+}
+
+/**
+ * Base de vendas do Sankhya (docs/TRADE_COMERCIAL.md, PR 3): os pedidos de
+ * cada cliente acompanhado, somados por mês, produto e unidade, pela view do
+ * histórico da Nova solicitação. Derivada: a carga regrava pelo id fixo.
+ */
+export interface CustomerSaleMonth extends BaseRow {
+  customerId: string;
+  /** AAAA-MM (mês do pedido). */
+  month: string;
+  /** CODPROD do Sankhya. */
+  productCode: string;
+  productName: string | null;
+  /** Unidade negociada (UN, CX…). */
+  unit: string | null;
+  /** Quantidade pedida na unidade negociada. */
+  quantity: number;
+  /** Peças (a caixa convertida pelo volume do Sankhya); nulo sem conversão. */
+  pieces: number | null;
+  /** Valor líquido dos itens (após descontos), em R$. */
+  valueBrl: number | null;
+  /** Pedidos distintos no mês. */
+  orders: number;
+  /** AAAA-MM-DD do pedido mais recente do mês. */
+  lastOrderDate: string | null;
+  loadedAt: string;
+}
+
+/** Situação da carga de vendas de um cliente (id = o id do cliente). */
+/**
+ * Cópia bruta das views de pedido do Sankhya, só para análise (stage;
+ * dono, 20/11/2026; docs/SANKHYA_PEDIDOS.md). Uma linha por linha da view,
+ * com as colunas como vêm do Sankhya. Não alimenta tela nem regra.
+ */
+export interface SankhyaStageRow extends BaseRow {
+  /** purchaseHeaders | purchaseItems | purchaseLinks | saleHeaders. */
+  dataset: string;
+  /** Chave da linha na origem (NUNOTA, NUNOTA:SEQUENCIA...). */
+  rowKey: string;
+  nunota: number | null;
+  /** Rodada da cópia (início da rodada). */
+  runId: string | null;
+  row: Record<string, string | number | null>;
+  loadedAt: string;
+}
+
+/**
+ * Ensaio da reconstrução dos pedidos de compra do Sankhya (21/11/2026;
+ * docs/SANKHYA_INTEGRACAO.md, seções 3.1 e 9): montado no banco por
+ * scripts/sankhya-projection.sql a partir da cópia bruta (sankhya_stage_rows).
+ * Uma linha por pedido (ponta da cadeia 1100 → 1104) ou por embarque (35).
+ * Só para conferência na tela; não alimenta pedidos nem regras.
+ */
+export interface SankhyaProjectionRow extends BaseRow {
+  /** "order" (pedido) ou "shipment" (embarque). */
+  kind: string;
+  /** NUNOTA da ponta da cadeia (pedido) ou do documento 35 (embarque). */
+  key: string;
+  /** in_progress | closed | interrupted | legacy_path | awaiting_definition. */
+  situation: string | null;
+  /** Marco do portal (MILESTONE_KEYS) em que o pedido entraria. */
+  milestone: string | null;
+  top: number | null;
+  supplierCode: string | null;
+  supplierName: string | null;
+  /** none | partial | shipped (só pedidos). */
+  shipmentState: string | null;
+  data: Record<string, unknown> | null;
+  computedAt: string | null;
+}
+
+export interface CustomerSalesLoad extends BaseRow {
+  customerId: string;
+  /** Última leitura que deu certo. */
+  loadedAt: string | null;
+  /** Última tentativa (certa ou com erro). */
+  triedAt: string | null;
+  /** Pedido mais recente do cliente (AAAA-MM-DD): os dias sem compra. */
+  lastOrderDate: string | null;
+  rows: number;
+  /** Falso quando passou do limite de leitura (totais podem estar menores). */
+  complete: boolean | null;
+  /** Erro da última tentativa ("no_code" sem código do Sankhya). */
+  error: string | null;
+}
+
+/**
+ * Plano de ação Trade (docs/TRADE_COMERCIAL.md, PR 2; a tela 12 do painel do
+ * Projeto Campineira): a ação com responsável e prazo, ligada ao cliente ou
+ * ao grupo econômico (e, do diagnóstico, ao produto). Aberta = pendência do
+ * responsável e prazo no Painel de SLA; concluída com a resposta ou a
+ * evidência.
+ */
+export const TRADE_ACTIVITY_STATUSES = [
+  "pending",
+  "investigating",
+  "pilot",
+  "done",
+  "cancelled",
+] as const;
+export type TradeActivityStatus = (typeof TRADE_ACTIVITY_STATUSES)[number];
+
+export interface TradeActivity extends BaseRow {
+  title: string;
+  description: string | null;
+  /** Cliente da ação (ou nulo, quando é do grupo). */
+  customerId: string | null;
+  /** Grupo econômico da ação (ou nulo, quando é de um cliente). */
+  groupId: string | null;
+  /** Produto (CODPROD do Sankhya) quando a ação veio do diagnóstico. */
+  productCode: string | null;
+  productName: string | null;
+  /** Foco do diagnóstico (proteger líderes, ampliar alcance…); nulo à mão. */
+  focus: string | null;
+  responsibleUserId: string;
+  /** Prazo (AAAA-MM-DD, dia de Brasília). */
+  dueDate: string;
+  status: TradeActivityStatus;
+  /** Resposta da gestão e evidências (texto). */
+  notes: string | null;
+  /** Fotos e arquivos de evidência (documents). */
+  documentIds: string[] | null;
+  doneAt: string | null;
+  doneByUserId: string | null;
+  cancelledAt: string | null;
+  createdByUserId: string | null;
 }
 
 export interface CartItem extends BaseRow {
@@ -2312,6 +2788,15 @@ export interface Conversation extends BaseRow {
   /** Começo da última mensagem (lista de conversas). */
   lastMessagePreview: string | null;
   status: ConversationStatus;
+  /*
+   * Conversa privada entre dois logins (dono, 18/11/2026; docs/CHAT_IDENTITY.md):
+   * a pessoa da Wellmix e a pessoa de fora. Só os dois escrevem e são
+   * avisados; o administrador lê tudo, sem escrever. Nulos: conversa antiga
+   * da empresa inteira (só leitura). `partyId` continua sendo a empresa de
+   * quem é de fora.
+   */
+  wellmixUserId?: string | null;
+  externalUserId?: string | null;
 }
 
 /**
@@ -2329,6 +2814,12 @@ export interface ConversationTopic extends BaseRow {
   /** Assunto de item: o item do pedido e o produto dele (opcionais). */
   orderItemId?: string | null;
   productId?: string | null;
+  /**
+   * Assunto do rascunho (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção
+   * 8): o rascunho da solicitação de que se fala. Fica gravado quando o
+   * assunto passa para a solicitação enviada (histórico).
+   */
+  draftId?: string | null;
 }
 
 export interface Message extends BaseRow {
@@ -2662,6 +3153,40 @@ export interface ProductionTrack extends BaseRow {
   updatedByUserId: string | null;
 }
 
+/*
+ * Relatório de inspeção por produto do pedido (planilha FOR-CI-0001 da
+ * Wellmix; docs/INSPECTION_SHEET.md): o fornecedor envia as fotos de cada
+ * grupo e informa o que o portal ainda não tem; a Wellmix valida linha a linha.
+ */
+export const INSPECTION_SHEET_STATUSES = [
+  "draft",
+  "submitted",
+  "approved",
+  "rejected",
+] as const;
+export type InspectionSheetStatus = (typeof INSPECTION_SHEET_STATUSES)[number];
+
+export interface InspectionSheet extends BaseRow {
+  orderId: string;
+  orderItemId: string;
+  status: InspectionSheetStatus;
+  /** Fotos por grupo (`INSPECTION_PHOTO_SLOTS`): ids dos documentos. */
+  photos: Record<string, string[]> | null;
+  /** Só o que o fornecedor informou (o que o portal já tem não é copiado). */
+  values: Record<string, number | string> | null;
+  /**
+   * O que o fornecedor mediu diferente do que o portal tem (só as colunas
+   * com dado no portal; igual ao portal não é gravado).
+   */
+  measured?: Record<string, number | string> | null;
+  /** Devolvido pela Wellmix: o que corrigir. */
+  reviewNote: string | null;
+  submittedByUserId: string | null;
+  submittedAt: string | null;
+  reviewedByUserId: string | null;
+  reviewedAt: string | null;
+}
+
 /** Inspeção de um item (SKU) do pedido, rodada a rodada. */
 export interface SkuInspection extends BaseRow {
   orderId: string;
@@ -2914,14 +3439,18 @@ export type StockReservationStatus =
  * venda), cancelada ou vencer (`expiresAt` passado = vencida, sem gravar).
  */
 /**
- * Retrato da análise do Superplan guardado no item do booking: o que foi
- * analisado, com que pressupostos e o resultado. A lista mostra o retrato com
- * a data (não recalcula sozinha). `verdict` nulo = faltou dado (`missing`).
+ * Retrato da previsão de preço guardado no item do book: o que foi enviado e
+ * o resultado. A lista mostra o retrato com a data (não recalcula sozinha).
+ * `verdict` nulo = faltou dado (`missing`). Desde 24/11/2026 vem da API de
+ * preço do Sankhya (`source: "price_forecast"`, src/lib/booking-forecast.ts);
+ * os retratos antigos (sem `source`) eram da conta do portal, que saiu.
  */
 export interface BookingAnalysis {
   at: string;
   byUserId: string;
-  /** Tipo de negócio do Superplan usado (markup, comissão, despesas e meta). */
+  /** "price_forecast" = API de preço do Sankhya; vazio = retrato antigo. */
+  source?: "price_forecast";
+  /** Retratos antigos: tipo de negócio usado; vazio na previsão do Sankhya. */
   businessType: string;
   /** Preço de venda analisado (R$ por peça) e se era o preço mínimo. */
   salePriceBrl: number | null;
@@ -2933,8 +3462,27 @@ export interface BookingAnalysis {
   verdict: "viable" | "below" | "loss" | null;
   /** Preço para bater a meta; nulo quando impossível ou sem conta. */
   targetPriceBrl: number | null;
-  /** O que faltou para calcular (chaves do Superplan: price, fx, cbm…). */
+  /**
+   * O que faltou para calcular (ncm, price, currency, carton, cbm; "manual" =
+   * Sankhya não configurado; "error" = o Sankhya recusou, com `message`).
+   */
   missing: string[];
+  message?: string | null;
+  /** Preço com frete (Wellmix e WD) e a situação que o Sankhya devolveu. */
+  withFreightBrl?: number | null;
+  wdWithFreightBrl?: number | null;
+  status?: string | null;
+  /** O que foi enviado à API de preço (a ficha do item). */
+  sent?: {
+    ncm: string | null;
+    price: number | null;
+    currency: string | null;
+    /** Só nos retratos de antes de 24/11/2026: o FOB/EXW não vai mais. */
+    incoterm?: string | null;
+    pcsPerCarton: number | null;
+    cbmPerCarton: number | null;
+    quantity: number | null;
+  } | null;
   /** Pressupostos da conta, para conferência. */
   inputs?: {
     /** O que a conta usou do produto (para conferir com a linha). */
@@ -2992,7 +3540,7 @@ export interface BookingLot extends BaseRow {
   /** Cabeçalhos da planilha que não têm campo próprio (guardados nos itens). */
   extraHeaders: string[] | null;
   itemCount: number;
-  /** Tipo de negócio do Superplan escolhido ao fechar (vazio = o padrão). */
+  /** Retratos antigos: tipo de negócio escolhido ao fechar (não é mais usado). */
   businessType: string | null;
   closedAt: string | null;
   closedByUserId: string | null;
@@ -3009,6 +3557,73 @@ export interface BookingLot extends BaseRow {
    * antigos): vale o fornecedor do booking.
    */
   partnerId?: string | null;
+  /**
+   * Primeira leitura do pedido (23/11/2026): escolha Loja ou Fábrica. O dono
+   * corrigiu em 24/11/2026: são dois campos abertos (`storeNumber` e
+   * `supplierName`). A coluna fica, sem uso (evolução aditiva).
+   */
+  sourceKind?: BookingSourceKind | null;
+  /**
+   * Nº da loja e nome do supplier, digitados por quem importa (dono,
+   * 24/11/2026): só informativos, texto livre; a Seleção de itens busca por
+   * eles. Não mudam o fornecedor do book (`supplierId`).
+   */
+  storeNumber?: string | null;
+  supplierName?: string | null;
+  /**
+   * FOB ou EXW escolhido na importação (dono, 24/11/2026): vale para todos
+   * os itens do book, seja qual for o que a planilha trazia. Com EXW, o
+   * valor do EXW digitado (`exwValue`), na moeda dos preços do book.
+   * Antigos: nulo.
+   */
+  incoterm?: SheetIncoterm | null;
+  exwValue?: number | null;
+  /**
+   * Quando todos os itens do book ficaram trabalhados na Seleção de itens
+   * (dono, 24/11/2026): a trava se libera sozinha e o book volta a ficar à
+   * vista de todos. Nulo: ainda há item a trabalhar.
+   */
+  workDoneAt?: string | null;
+  /** Tipo de item do book, escolhido na importação (dono, 23/11/2026). Antigos: nulo. */
+  itemType?: string | null;
+  /**
+   * Família do produto dos itens do book (dono, 26/11/2026): o código do
+   * cadastro de famílias (`product_families`, o 1º nível da árvore de grupos
+   * do Sankhya). A Wellmix escolhe na capa do book e só fecha com ela; na
+   * cotação do item de book, sugere os parceiros da família. Antigos: nulo.
+   */
+  familyCode?: string | null;
+  /**
+   * As planilhas que formam o book, na ordem em que os itens entraram (dono,
+   * 23/11/2026: várias planilhas num book só). Nulo: uma só, a de `fileName`
+   * e `fileDocumentId`.
+   */
+  sheetFiles?: BookingLotSheetFile[] | null;
+}
+
+/** Uma das planilhas de um book feito de várias. */
+export interface BookingLotSheetFile {
+  name: string;
+  documentId: string | null;
+  /** Quantos itens vieram desta planilha. */
+  items: number;
+}
+
+/**
+ * Trava de book (dono, 23/11/2026; docs/BOOKING.md, "Travar books"): o
+ * analista pega para si um book (`scope: "lot"`) ou todos os de um tipo de
+ * item (`scope: "type"`, também os que chegarem depois). Liberar apaga a
+ * linha; o histórico fica na auditoria.
+ */
+export interface BookingLock extends BaseRow {
+  scope: BookingLockScope;
+  lotId: string | null;
+  /** Tipo de item sem acento nem maiúsculas (`itemTypeKey`), para casar. */
+  typeKey: string | null;
+  /** O tipo como foi escrito, para mostrar. */
+  itemType: string | null;
+  userId: string;
+  lockedAt: string;
 }
 
 /**
@@ -3056,10 +3671,16 @@ export interface BookingItem extends BaseRow {
   plannedQty: number | null;
   sizeText: string | null;
   photoDocumentId: string | null;
+  /**
+   * Fotos adicionais do item (docs/BOOKING.md, "Fotos do item"; dono,
+   * 26/11/2026): as outras imagens da linha na planilha e as carregadas na
+   * tela do book. A principal continua em `photoDocumentId`. Antigos: nulo.
+   */
+  extraPhotoDocumentIds?: string[] | null;
   cardDocumentId: string | null;
   /** Colunas da planilha sem campo próprio: cabeçalho → valor. Não aparecem na tela. */
   extras: Record<string, string> | null;
-  /** Retrato da análise do Superplan (`BookingAnalysis`). */
+  /** Retrato da previsão de preço (`BookingAnalysis`). */
   analysis: BookingAnalysis | null;
   /** Produto do cadastro a que o item foi ligado (seleção de itens, depois). */
   productId: string | null;
@@ -3079,6 +3700,34 @@ export interface BookingItem extends BaseRow {
   ncmRequestedAt?: string | null;
   ncmAt?: string | null;
   ncmByUserId?: string | null;
+  /**
+   * Item trabalhado na Seleção de itens (dono, 23/11/2026): entrou numa
+   * escolha de grupo gravada ou numa solicitação ao fornecedor (como
+   * escolhido ou alternativa). A marca não sai.
+   */
+  workedAt?: string | null;
+  workedByUserId?: string | null;
+  /**
+   * Fabricante como a planilha escreveu nesta linha (coluna SUPPLIER NAME;
+   * dono, 24/11/2026). Comparado com a Fábrica do book: diferente, o book
+   * não é enviado nem fechado até a linha ser removida ou alguém confirmar
+   * que a planilha estava errada (`manufacturerOkAt`). Antigos: nulo.
+   */
+  sheetSupplier?: string | null;
+  manufacturerOkAt?: string | null;
+  manufacturerOkByUserId?: string | null;
+  /**
+   * Item recusado pela Wellmix na tela do book (dono, 24/11/2026): não vai
+   * para a seleção e conta como trabalhado (`workedAt` junto).
+   */
+  refusedAt?: string | null;
+  refusedByUserId?: string | null;
+  /**
+   * Nº da loja como a planilha escreveu nesta linha (coluna SUPPLIER STORE
+   * NO; dono, 24/11/2026): é o que a coluna Fabricante compara com o nº da
+   * loja digitado na importação. Antigos: nulo.
+   */
+  sheetStore?: string | null;
 }
 
 /** Cópia do item do booking no momento da solicitação (o que o fornecedor vê). */
@@ -3187,6 +3836,12 @@ export const PURCHASE_DECISION_STATUSES = [
   "approved",
   "rejected",
   "done",
+  /**
+   * Encerrada sem pedido (dono, 19/11/2026): a estratégia aprovada que parou
+   * (encomenda cancelada ou já em outro pedido) e o Comprador ou a Diretoria
+   * de compras tirou de Em andamento. docs/PURCHASE_DEMAND.md.
+   */
+  "closed",
 ] as const;
 export type PurchaseDecisionStatus =
   (typeof PURCHASE_DECISION_STATUSES)[number];
@@ -3272,6 +3927,40 @@ export interface PurchaseQuoteItem {
   specification?: string | null;
   schedule?: RequestSchedule | null;
   desiredAt?: string | null;
+  /**
+   * Caixa inner exigida pelo cliente (dono, 21/11/2026): copiada das
+   * demandas na abertura. Nula = nenhum cliente pediu (o fornecedor não vê
+   * inner). Nas cotações antigas não existe.
+   */
+  inner?: QuoteItemInner | null;
+  /**
+   * Item de book sem produto do cadastro (dono, 26/11/2026): `productId` é
+   * a chave da demanda (`bk-<demanda>`, `quoteItemKey`) e aqui fica o item
+   * do book; a vencedora vira a solicitação ligada a ele.
+   */
+  book?: BookingDemandSource | null;
+}
+
+/** Por que a Wellmix precisa definir o inner do item da cotação. */
+export const QUOTE_INNER_ISSUES = ["missing", "conflict"] as const;
+export type QuoteInnerIssue = (typeof QUOTE_INNER_ISSUES)[number];
+
+export interface QuoteItemInner {
+  /**
+   * Peças por inner exigidas. Nula com `issue` (a definir) ou depois que a
+   * Wellmix decidiu não exigir inner.
+   */
+  qty: number | null;
+  /**
+   * A definir pela Wellmix: "missing" (pedida sem a quantidade) ou
+   * "conflict" (demandas com exigências diferentes). Nulo = definida.
+   */
+  issue: QuoteInnerIssue | null;
+  /** As exigências das demandas quando diferem (0 = não pediu inner). */
+  requested?: number[] | null;
+  /** Quem definiu na cotação e quando (correção da Wellmix). */
+  setByUserId?: string | null;
+  setAt?: string | null;
 }
 
 export interface PurchaseQuote extends BaseRow {
@@ -3295,11 +3984,138 @@ export interface PurchaseQuote extends BaseRow {
   supplierRequestIds: string[] | null;
   /** Quando o Comprador foi avisado de que ninguém respondeu no prazo. */
   emptyNotifiedAt: string | null;
+  /**
+   * "Necessita amostragem" (dono, 27/11/2026): só marcada pela Wellmix o
+   * fornecedor vê e envia a amostra, e a vencedora precisa dela aprovada.
+   * Padrão desmarcado; nula nas de antes (ver `quoteNeedsSampling`).
+   * "yes"/"no" e não booleano: o banco lê o booleano nulo como falso.
+   */
+  samplingNeed?: YesNo | null;
 }
 
 export interface QuoteResponsePrice {
   productId: string;
   unitPrice: number;
+  /**
+   * Prazo de produção (dias) e pedido mínimo deste produto (dono,
+   * 23/11/2026): por produto, dentro da resposta. Ausentes nas respostas
+   * antigas, que tinham um só para a cotação (`leadTimeDays` e `moq` da
+   * resposta): leia por `quoteProductTerms`.
+   */
+  leadTimeDays?: number | null;
+  moq?: number | null;
+}
+
+/*
+ * Ficha técnica do par produto × fornecedor (dono, 20/11/2026;
+ * docs/PURCHASE_DEMAND.md, "Ficha técnica na cotação"): quem nunca vendeu o
+ * produto informa; quem já vendeu confirma ou corrige o que temos, uma vez
+ * só (na primeira cotação do par ou na ficha de compra do pedido direto).
+ * Não muda o cadastro do produto nem o Sankhya.
+ */
+/** Como a ficha chegou: informada em branco, confirmada sem mudar ou corrigida. */
+export const SUPPLIER_SHEET_KINDS = [
+  "declared",
+  "confirmed",
+  "corrected",
+] as const;
+export type SupplierSheetKind = (typeof SUPPLIER_SHEET_KINDS)[number];
+/** Revisão do Cadastro (só para a ficha corrigida). */
+export const SUPPLIER_SHEET_REVIEWS = [
+  "pending",
+  "accepted",
+  "rejected",
+] as const;
+export type SupplierSheetReview = (typeof SUPPLIER_SHEET_REVIEWS)[number];
+export const SUPPLIER_SHEET_SOURCES = ["quote", "purchase_sheet"] as const;
+export type SupplierSheetSource = (typeof SUPPLIER_SHEET_SOURCES)[number];
+
+/** Os campos da ficha técnica, nas unidades da ficha de compra. */
+export interface SupplierSheetData {
+  /** Peças por caixa master. */
+  masterBoxQty: number;
+  /**
+   * Peças por caixa inner (0 = "Sem inner"), como o fornecedor informava até
+   * 21/11/2026. Desde então o inner é exigência do cliente, na cotação, e a
+   * ficha do par não pergunta: nulo = não perguntado.
+   */
+  innerBoxQty: number | null;
+  /** Medidas da caixa master (cm); nulas quando ele informou só o CBM. */
+  boxLengthCm: number | null;
+  boxWidthCm: number | null;
+  boxHeightCm: number | null;
+  /** CBM da caixa master (m³): o informado ou o das medidas, sem arredondar. */
+  cbm: number;
+  /** Peso líquido por peça (kg). */
+  netWeightKg: number;
+  /** Peso bruto da caixa master (kg); nulo com "Sem peso" (nunca zero). */
+  grossWeightBoxKg: number | null;
+  /**
+   * "Sem peso" (dono, 21/11/2026): ele declarou que não sabe o peso bruto.
+   * Ausente nas fichas antigas (que sempre têm o peso).
+   */
+  grossWeightUnknown?: boolean;
+  /** Os materiais por extenso (em português, separados por " / "). */
+  material: string;
+  /**
+   * Materiais escolhidos no catálogo (`materials`, dono, 21/11/2026). Ausente
+   * nas fichas antigas, de texto livre: ficam para o Cadastro revisar.
+   */
+  materialIds?: string[] | null;
+  /** Código do item na fábrica; nulo = "Sem código". */
+  factoryItemCode: string | null;
+}
+/** Os campos comparáveis da ficha (sem as marcas "Sem peso" e os ids dos materiais). */
+export type SupplierSheetField = Exclude<
+  keyof SupplierSheetData,
+  "grossWeightUnknown" | "materialIds"
+>;
+/** O que tínhamos de cada campo (nulo = não tínhamos). */
+export type SupplierSheetBaseline = {
+  [K in SupplierSheetField]: SupplierSheetData[K] | null;
+};
+
+export interface SupplierProductSheet extends BaseRow {
+  productId: string;
+  supplierId: string;
+  kind: SupplierSheetKind;
+  data: SupplierSheetData;
+  /** O que tínhamos quando ele confirmou (quem já vendeu); nulo para quem nunca vendeu. */
+  baseline: SupplierSheetBaseline | null;
+  /** Campos que ele mudou em relação ao que tínhamos. */
+  changedFields: SupplierSheetField[] | null;
+  /** Já tinha vendido o produto à Wellmix quando informou. */
+  soldBefore: boolean;
+  source: SupplierSheetSource;
+  quoteId: string | null;
+  quoteResponseId: string | null;
+  orderId: string | null;
+  /** Foto na balança que ele enviou (documento). */
+  scalePhotoDocumentId: string | null;
+  confirmedAt: string;
+  confirmedByUserId: string | null;
+  /** Nulo = sem revisão (informada ou confirmada sem mudar). */
+  review: SupplierSheetReview | null;
+  reviewedAt: string | null;
+  reviewedByUserId: string | null;
+  reviewNote: string | null;
+}
+
+/** A ficha técnica e a foto de um produto, como foram na resposta. */
+export interface QuoteResponseItem {
+  productId: string;
+  /** A ficha usada nesta resposta: a enviada agora ou a já confirmada antes. */
+  sheet: SupplierSheetData | null;
+  /** Enviada agora (informada, confirmada ou corrigida) ou "existing" (de antes). */
+  sheetKind: SupplierSheetKind | "existing" | null;
+  changedFields: SupplierSheetField[] | null;
+  /** Foto na balança enviada nesta cotação (documento). */
+  scalePhotoDocumentId: string | null;
+  /**
+   * Peças por inner exigidas pelo cliente quando ele respondeu (nulo = sem
+   * exigência; dono, 21/11/2026). Ausente nas respostas antigas.
+   */
+  innerRequired?: number | null;
 }
 
 export interface PurchaseQuoteResponse extends BaseRow {
@@ -3312,7 +4128,14 @@ export interface PurchaseQuoteResponse extends BaseRow {
   prices: QuoteResponsePrice[] | null;
   currency: string | null;
   incoterm: string | null;
+  /**
+   * Valor do Incoterm quando ele é EXW (dono, 23/11/2026): o que o
+   * fornecedor informa para levar a mercadoria da fábrica ao porto, na
+   * moeda da resposta. Nulo nos outros incoterms e nas respostas antigas.
+   */
+  incotermValue?: number | null;
   leadTimeDays: number | null;
+  /** Um ou mais portos de embarque, separados por " / " (dono, 23/11/2026). */
   port: string | null;
   moq: number | null;
   note: string | null;
@@ -3320,6 +4143,52 @@ export interface PurchaseQuoteResponse extends BaseRow {
   answeredByUserId: string | null;
   /** Lembrete antes de vencer, enviado uma vez. */
   reminderSentAt: string | null;
+  /**
+   * Ficha técnica e foto de cada produto (dono, 20/11/2026). A foto entra
+   * antes da resposta (sobe na hora); a ficha, no envio. Nulo nas antigas.
+   */
+  items?: QuoteResponseItem[] | null;
+  /**
+   * Negociação dentro da cotação (dono, 22/11/2026; docs/QUOTATION.md): cada
+   * resposta enviada, as contrapropostas da Wellmix por produto e a conversa
+   * com este fornecedor. Nulo nas antigas (o histórico mostra só a resposta
+   * de hoje).
+   */
+  negotiation?: QuoteNegotiationEvent[] | null;
+  /**
+   * Amostragem dentro da cotação (dono, 22/11/2026;
+   * docs/SUPPLIER_SAMPLING.md): por produto, as fotos e os vídeos da
+   * amostra que este fornecedor enviou e a validação da Wellmix. Sem a
+   * chave do produto: ainda não começou (ou o fornecedor é conhecido do
+   * produto e a amostragem é dispensada).
+   */
+  sampling?: Record<string, SupplierRequestSampling> | null;
+}
+
+/** Um passo da negociação de um fornecedor numa cotação de compra. */
+export interface QuoteNegotiationEvent {
+  id: string;
+  at: string;
+  /** Resposta do fornecedor, recusa dele, contraproposta da Wellmix ou mensagem. */
+  kind: "answer" | "decline" | "proposal" | "message";
+  side: "wellmix" | "supplier";
+  byUserId: string;
+  /** Produto da contraproposta ou da conversa; nulo na resposta (vale para todos). */
+  productId?: string | null;
+  /** Resposta: o preço de cada produto naquele envio. */
+  prices?: QuoteResponsePrice[] | null;
+  /** Contraproposta: o preço unitário proposto para o produto. */
+  price?: number | null;
+  currency?: string | null;
+  incoterm?: string | null;
+  moq?: number | null;
+  leadTimeDays?: number | null;
+  port?: string | null;
+  text?: string | null;
+  /** Mensagem: o anexo (foto, PDF ou Excel), também a imagem colada. */
+  documentId?: string | null;
+  fileName?: string | null;
+  mime?: string | null;
 }
 
 /** Fornecedor × linha de produto (quem atende cada linha; docs/PURCHASE_DEMAND.md). */
@@ -3342,6 +4211,23 @@ export interface SupplierLine extends BaseRow {
  * (TGFGRU), a mesma família da Nova solicitação, gravada com o código.
  * Família que sumiu do Sankhya fica inativa (não se apaga).
  */
+/**
+ * Catálogo de materiais (dono, 21/11/2026; Cadastros → Materiais). O
+ * fornecedor escolhe daqui o material da ficha técnica na cotação, sem texto
+ * livre. Nasce da "Composição" dos produtos do Sankhya (carga sozinha quando
+ * vazio) e o Cadastro ajusta: nome nos três idiomas e ativo.
+ */
+export interface Material extends BaseRow {
+  namePt: string;
+  nameEn: string;
+  nameZh: string;
+  /** Nome em português sem acento e minúsculo: busca e não repetir. */
+  nameKey: string;
+  active: boolean;
+  createdByUserId: string | null;
+  updatedByUserId: string | null;
+}
+
 export interface ProductFamilyRow extends BaseRow {
   /** CODGRUPOPROD do grupo do 1º nível no Sankhya (identificador). */
   code: string;
@@ -3534,6 +4420,74 @@ export interface SupplierRequest extends BaseRow {
    */
   quoteResponseId?: string | null;
   demandIds?: string[] | null;
+  /**
+   * Variação × embalagem da escolha (dono, 26/11/2026): cada combinação é
+   * uma cotação. Nulo nas outras (o item como veio do Book).
+   */
+  variant?: SupplierRequestVariant | null;
+  /**
+   * Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
+   * cadastro do Sankhya preenchido no portal (os campos da tela do Sankhya e
+   * da planilha de cadastro) e o último envio. Nulo antes do primeiro
+   * rascunho.
+   */
+  registration?: SupplierRequestRegistration | null;
+  /**
+   * Conversa com o Gerente de Produto no Cadastrar produto (dono,
+   * 30/11/2026): as dúvidas de quem cadastra e as respostas do GP, em ordem.
+   * Nulo antes da primeira mensagem.
+   */
+  registrationChat?: RegistrationChatMessage[] | null;
+  /**
+   * "Necessita amostragem" (dono, 27/11/2026): só marcada pela Wellmix o
+   * fornecedor vê e envia a amostra, e o produto e o pedido de compra
+   * esperam a amostra aprovada. Padrão desmarcado; nula nas de antes (ver
+   * `samplingRequired` em src/lib/supplier-request-sampling.ts). "yes"/"no"
+   * e não booleano: o banco lê o booleano nulo como falso.
+   */
+  samplingNeed?: YesNo | null;
+  /**
+   * Rascunho do pedido da consulta (dono, 01/12/2026; docs/INQUIRY_ORDER.md,
+   * seção 7): os dados do pedido de importação, os itens marcados e as
+   * quantidades, gravados no primeiro produto da consulta até o pedido ser
+   * criado. Nulo sem rascunho.
+   */
+  orderDraft?: InquiryOrderDraft | null;
+}
+
+/** O cadastro do produto da cotação aprovada (Cadastrar produto). */
+/** Uma mensagem da conversa com o GP no Cadastrar produto. */
+export interface RegistrationChatMessage {
+  id: string;
+  authorUserId: string;
+  /** O nome de quem escreveu, como estava na hora. */
+  authorName: string;
+  body: string;
+  at: string;
+}
+
+export interface SupplierRequestRegistration {
+  /** Valor de cada campo do cadastro (src/lib/product-registration.ts). */
+  values: Record<string, string>;
+  savedAt: string;
+  savedByUserId: string;
+  /** Último envio ao Sankhya: feito, com erro ou sem envio (execução desligada ou sem credencial). */
+  sendStatus?: "done" | "error" | "off" | null;
+  /** O que o Sankhya respondeu (ou por que não foi). */
+  sendDetail?: string | null;
+  sentAt?: string | null;
+  sentByUserId?: string | null;
+  /** Campos com valor que não foram ao Sankhya (sem coluna ou fora da lista). */
+  skipped?: string[] | null;
+  /**
+   * Campos fiscais que foram na inclusão pelo NCM (dono, 27/11/2026;
+   * src/lib/ncm-fiscal.ts): o NCM, quantos produtos do Sankhya e os valores.
+   */
+  fiscal?: {
+    ncm: string;
+    products: number;
+    values: Record<string, string>;
+  } | null;
 }
 
 export const SAMPLING_STATUSES = [
@@ -3581,6 +4535,12 @@ export interface SupplierRequestSampling {
   reviewedByUserId?: string | null;
   /** Aviso de prazo estourado da rodada atual (uma vez só por rodada). */
   lateNotifiedAt?: string | null;
+  /**
+   * Dispensada (dono, 22/11/2026; docs/SUPPLIER_SAMPLING.md): o fornecedor
+   * já vendeu este produto à Wellmix, então não há amostra a enviar. Fica
+   * como aprovada, sem arquivos.
+   */
+  skipped?: boolean | null;
 }
 
 /**
@@ -3617,6 +4577,86 @@ export interface SelectionGroup extends BaseRow {
   aiPrompts?: AiReferencePrompts | null;
   /** Arquivos gerados pela IA com os prompts; vão para a solicitação ao abrir. */
   aiAssets?: AiReferenceAsset[] | null;
+  /**
+   * Embalagens e variações do vencedor (dono, 26/11/2026;
+   * docs/SUPPLIER_REQUESTS.md, "Embalagens e variações"): a caixa alterada,
+   * as embalagens novas, as variações e as peças de cada combinação
+   * (variação × embalagem), que viram uma cotação cada. Nulo nas antigas
+   * (valem `colorPlan` e uma cotação só).
+   */
+  packing?: SelectionPacking | null;
+  /** As cotações abertas desta escolha (uma por combinação). */
+  supplierRequestIds?: string[] | null;
+  /**
+   * Book enviado pelo parceiro: as demandas de compra para estoque que a
+   * escolha mandou para a Estratégia de compra (uma por combinação).
+   */
+  demandIds?: string[] | null;
+}
+
+/** Embalagens e variações gravadas na escolha do grupo. */
+export interface SelectionPacking {
+  /** Qtd/caixa alterada ("Alterar", x1); nula = a do item. */
+  carton: number | null;
+  /** CBM da caixa alterada (CBM × x1 ÷ x0); nulo sem alteração. */
+  cbm: number | null;
+  /** Peças de cada embalagem nova (Qtd/Embalagem). */
+  packs: number[];
+  /** A tabela pai conta como uma opção de embalagem. */
+  parentOption: boolean;
+  /** Mix de cores: uma imagem por embalagem. */
+  mix: boolean;
+  /** Variações incluídas: cores do Book e as digitadas. */
+  variations: Array<{ label: string; custom: boolean }>;
+  /** Cada combinação (SKU): as peças no total e por data e a imagem. */
+  lines: SelectionPackingLine[];
+  /** As caixas de cada combinação foram digitadas (não é a divisão igual). */
+  custom?: boolean;
+}
+
+export interface SelectionPackingLine {
+  /** "variação|N" (`comboKey`). */
+  key: string;
+  variation: string | null;
+  /** Peças por embalagem (1 = unitária). */
+  units: number;
+  /** Peças (não embalagens) no total e em cada data. */
+  quantity: number;
+  rounds: number[];
+  /** Arte de exemplo do SKU (documento interno até abrir a cotação). */
+  artDocumentId: string | null;
+}
+
+/**
+ * O SKU de uma cotação nascida das embalagens e variações da escolha: a
+ * cópia do item (`item`) já vem em embalagens; aqui fica de onde veio.
+ */
+export interface SupplierRequestVariant {
+  key: string;
+  variation: string | null;
+  /** Peças por embalagem (1 = unitária). */
+  units: number;
+  /** Peças por caixa master (a do item ou a alterada). */
+  pieceCarton: number | null;
+  mix: boolean;
+  /** Arte de exemplo do SKU; o fornecedor vê. */
+  artDocumentId: string | null;
+  selectionGroupId: string | null;
+  /*
+   * De onde o SKU partiu no Book (dono, 26/11/2026: o fornecedor continua de
+   * onde o trabalho parou). Ausentes nas cotações abertas antes: a tela lê o
+   * item do Book (`bookingItemId`).
+   */
+  /** Peças por caixa no Book (x0), antes de "Alterar". */
+  bookCarton?: number | null;
+  /** CBM da caixa no Book, antes de "Alterar". */
+  bookCbm?: number | null;
+  /** Preço por peça no Book (na moeda da cópia do item). */
+  bookPrice?: number | null;
+  /** Pedido mínimo do Book, em peças. */
+  bookMoq?: number | null;
+  /** Variação digitada na Seleção (não é uma cor do Book). */
+  custom?: boolean;
 }
 
 /** Os três prompts das referências por IA (duas imagens e uma ficha). */
@@ -4027,8 +5067,17 @@ export interface Tables {
   cart_items: CartItem;
   request_drafts: RequestDraft;
   form_drafts: FormDraft;
+  text_translations: TextTranslation;
+  project_docs: ProjectDoc;
   customer_groups: CustomerGroup;
+  economic_group_shares: EconomicGroupShare;
+  delivery_round_shares: DeliveryRoundShare;
   customer_attendances: CustomerAttendance;
+  trade_activities: TradeActivity;
+  customer_sales_monthly: CustomerSaleMonth;
+  customer_sales_loads: CustomerSalesLoad;
+  sankhya_stage_rows: SankhyaStageRow;
+  sankhya_projection: SankhyaProjectionRow;
   freight_tariffs: FreightTariff;
   product_variants: ProductVariant;
   conversations: Conversation;
@@ -4037,6 +5086,7 @@ export interface Tables {
   message_reads: MessageRead;
   production_tracks: ProductionTrack;
   sku_inspections: SkuInspection;
+  inspection_sheets: InspectionSheet;
   shipping_docs: ShippingDoc;
   real_media: RealMedia;
   showroom_receipts: ShowroomReceipt;
@@ -4053,13 +5103,16 @@ export interface Tables {
   stock_reservations: StockReservation;
   booking_lots: BookingLot;
   booking_items: BookingItem;
+  booking_locks: BookingLock;
   supplier_requests: SupplierRequest;
   booking_invites: BookingInvite;
   purchase_decisions: PurchaseDecision;
   purchase_strategy_sends: PurchaseStrategySend;
   purchase_quotes: PurchaseQuote;
   purchase_quote_responses: PurchaseQuoteResponse;
+  supplier_product_sheets: SupplierProductSheet;
   supplier_lines: SupplierLine;
+  materials: Material;
   product_families: ProductFamilyRow;
   party_families: PartyFamily;
   selection_groups: SelectionGroup;
@@ -4211,6 +5264,7 @@ export const TABLES: Record<TableName, TableDef> = {
       paymentTermsNote: text(),
       ownerUserId: id(false),
       rcaCode: str(20),
+      rcaPortal: json(),
       sankhyaCode: str(40),
       sankhyaSyncedAt: datetime(),
       legalName: str(160),
@@ -4221,12 +5275,26 @@ export const TABLES: Record<TableName, TableDef> = {
       customerContactsUpdatedAt: datetime(),
       customerContactsUpdatedByUserId: id(false),
       customerGroupId: id(false),
+      // Grupo econômico do Sankhya (VW_AD_CLIENTE_WELL; 18/11/2026).
+      economicGroupCode: str(20),
+      economicGroupName: str(160),
+      matrixCode: str(20),
+      sankhyaCustomer: json(),
+      sankhyaCustomerAt: datetime(),
+      // Linha da VW_AD_FORNECEDOR_WELL (20/11/2026).
+      sankhyaSupplier: json(),
+      sankhyaSupplierAt: datetime(),
     },
     indexes: [
       { key: "by_type", type: "key", columns: ["type"] },
       { key: "by_owner", type: "key", columns: ["ownerUserId"] },
       { key: "by_sankhya", type: "key", columns: ["sankhyaCode"] },
       { key: "by_customer_group", type: "key", columns: ["customerGroupId"] },
+      {
+        key: "by_economic_group",
+        type: "key",
+        columns: ["economicGroupCode"],
+      },
     ],
   },
   product_lines: {
@@ -4290,6 +5358,13 @@ export const TABLES: Record<TableName, TableDef> = {
       minStock: float(),
       sankhyaCode: str(40),
       ean: str(20),
+      packLengthCm: float(),
+      packWidthCm: float(),
+      packHeightCm: float(),
+      dun14Master: str(20),
+      dun14Inner: str(20),
+      masterGrossWeightKg: float(),
+      masterNetWeightKg: float(),
       sankhyaSyncedAt: datetime(),
       sankhyaImages: json(),
       approvalStatus: enumOf(PRODUCT_APPROVAL_STATUSES, false),
@@ -4354,6 +5429,14 @@ export const TABLES: Record<TableName, TableDef> = {
       // Enviada para a cotação (Encomendas; dono, 18/11/2026).
       strategySentAt: datetime(),
       strategySentByUserId: id(false),
+      // Previsão de venda gravada no envio (totais de Encomendas, 18/11/2026).
+      priceForecast: json(),
+      // Quantidades por empresa do grupo econômico (18/11/2026).
+      companyAllocations: json(),
+      sentForm: json(),
+      // Caixa inner exigida pelo cliente (21/11/2026).
+      innerRequirement: json(),
+      bookingSource: json(),
     },
     indexes: [
       { key: "by_customer", type: "key", columns: ["customerId"] },
@@ -4368,7 +5451,7 @@ export const TABLES: Record<TableName, TableDef> = {
     label: "Pedidos",
     columns: {
       number: int(true),
-      requestId: id(),
+      requestId: id(false),
       customerId: id(),
       supplierId: id(),
       lineId: id(false),
@@ -4378,6 +5461,7 @@ export const TABLES: Record<TableName, TableDef> = {
       fobCurrency: str(3),
       sellPrice: float(),
       sellCurrency: str(3),
+      saleFormat: str(10),
       erpSyncStatus: enumOf(ERP_SYNC_STATUSES, false),
       erpNumber: str(60),
       agencyId: id(false),
@@ -4430,6 +5514,19 @@ export const TABLES: Record<TableName, TableDef> = {
       customerCharges: jsonLarge(),
       chargeNotices: json(),
       sellerUserId: id(false),
+      // Pedido de compra lido do Sankhya (docs/SANKHYA_INTEGRACAO.md, 4.3).
+      sankhyaChain: json(),
+      sankhyaChangedAt: datetime(),
+      sankhyaQuality: str(40),
+      sankhyaInspectedAt: datetime(),
+      sankhyaReceipt: str(40),
+      sankhyaReceivedAt: datetime(),
+      customsChannel: str(20),
+      sankhyaImportProcesses: int(),
+      shipmentState: enumOf(SHIPMENT_STATES, false),
+      sankhyaSituation: enumOf(SANKHYA_ORDER_SITUATIONS, false),
+      sankhyaTrackId: str(20),
+      importTerms: json(),
     },
     indexes: [
       { key: "number_unique", type: "unique", columns: ["number"] },
@@ -4442,6 +5539,7 @@ export const TABLES: Record<TableName, TableDef> = {
       },
       { key: "by_parent", type: "key", columns: ["parentOrderId"] },
       { key: "by_sankhya", type: "key", columns: ["sankhyaCode"] },
+      { key: "by_sankhya_track", type: "key", columns: ["sankhyaTrackId"] },
       { key: "by_owner", type: "key", columns: ["ownerUserId"] },
       { key: "by_customer", type: "key", columns: ["customerId"] },
       { key: "by_supplier", type: "key", columns: ["supplierId"] },
@@ -4458,11 +5556,15 @@ export const TABLES: Record<TableName, TableDef> = {
       unit: str(20, true),
       unitPrice: float(),
       sellUnitPrice: float(),
+      saleQuote: json(),
       variantId: id(false),
       variant: json(),
       colors: json(),
       sankhyaCode: str(40),
       sankhyaRefs: json(),
+      shippedQty: float(),
+      receivedQty: float(),
+      pendingQty: float(),
     },
     indexes: [{ key: "by_order", type: "key", columns: ["orderId"] }],
   },
@@ -4872,8 +5974,12 @@ export const TABLES: Record<TableName, TableDef> = {
       eta: datetime(),
       notes: text(),
       createdByUserId: id(),
+      sankhyaCode: str(40),
+      sankhyaChain: json(),
+      supplierId: id(false),
     },
     indexes: [
+      { key: "by_sankhya", type: "key", columns: ["sankhyaCode"] },
       { key: "by_customer", type: "key", columns: ["customerId"] },
       { key: "by_status", type: "key", columns: ["status"] },
     ],
@@ -5160,7 +6266,7 @@ export const TABLES: Record<TableName, TableDef> = {
   freight_quotes: {
     label: "Cotações de frete (companhia marítima)",
     columns: {
-      requestId: id(),
+      requestId: id(false),
       orderId: id(),
       carrierId: id(),
       status: enumOf(FREIGHT_QUOTE_STATUSES),
@@ -5197,6 +6303,13 @@ export const TABLES: Record<TableName, TableDef> = {
       leadTimeDays: int(),
       source: enumOf(PRODUCT_SUPPLIER_SOURCES),
       createdByUserId: id(false),
+      // Vínculo da VW_AD_PRODUTO_FORNECEDOR_WELL (20/11/2026).
+      sankhyaPorts: json(),
+      sankhyaPreferential: bool(),
+      sankhyaValidated: bool(),
+      sankhyaLastPurchaseAt: datetime(),
+      sankhyaListed: bool(),
+      sankhyaSyncedAt: datetime(),
     },
     indexes: [
       {
@@ -5254,8 +6367,20 @@ export const TABLES: Record<TableName, TableDef> = {
       title: str(200, true),
       itemCount: int(true),
       payload: jsonLarge(),
+      number: int(),
     },
     indexes: [{ key: "by_user", type: "key", columns: ["userId"] }],
+  },
+  text_translations: {
+    label: "Traduções automáticas da tela",
+    columns: {
+      target: str(8, true),
+      template: text(true),
+      text: text(),
+      same: bool(),
+      model: str(80),
+    },
+    indexes: [],
   },
   form_drafts: {
     label: "Rascunhos de formulários",
@@ -5268,6 +6393,18 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_user_form", type: "unique", columns: ["userId", "form"] },
     ],
   },
+  project_docs: {
+    label: "Gestão do projeto (quadro da Plataforma Wellmix)",
+    columns: {
+      collection: str(40, true),
+      docId: str(80, true),
+      data: jsonLarge(),
+    },
+    indexes: [
+      { key: "by_doc", type: "unique", columns: ["collection", "docId"] },
+      { key: "by_collection", type: "key", columns: ["collection"] },
+    ],
+  },
   customer_groups: {
     label: "Grupos econômicos (carteira)",
     columns: {
@@ -5278,6 +6415,29 @@ export const TABLES: Record<TableName, TableDef> = {
       createdByUserId: id(false),
     },
     indexes: [{ key: "by_owner", type: "key", columns: ["ownerUserId"] }],
+  },
+  economic_group_shares: {
+    label: "Distribuição padrão dos grupos econômicos",
+    columns: {
+      groupCode: str(20, true),
+      customerId: id(),
+      percent: float(true),
+      updatedByUserId: id(false),
+    },
+    indexes: [
+      { key: "by_group", type: "key", columns: ["groupCode"] },
+      { key: "by_customer", type: "key", columns: ["customerId"] },
+    ],
+  },
+  delivery_round_shares: {
+    label: "Distribuição padrão entre entregas (por cliente)",
+    columns: {
+      customerId: id(),
+      rounds: int(true),
+      percents: json(),
+      updatedByUserId: id(false),
+    },
+    indexes: [{ key: "by_customer", type: "key", columns: ["customerId"] }],
   },
   customer_attendances: {
     label: "Atendimentos ao cliente (carteira)",
@@ -5301,6 +6461,110 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_customer", type: "key", columns: ["customerId"] },
       { key: "by_attendant", type: "key", columns: ["attendedByUserId"] },
+      { key: "by_status", type: "key", columns: ["status"] },
+    ],
+  },
+  customer_sales_monthly: {
+    label: "Base de vendas do Sankhya (mês × cliente × produto)",
+    columns: {
+      customerId: id(),
+      month: str(7, true),
+      productCode: str(20, true),
+      productName: str(300),
+      unit: str(10),
+      quantity: float(true),
+      pieces: float(),
+      valueBrl: float(),
+      orders: int(),
+      lastOrderDate: str(10),
+      loadedAt: datetime(true),
+    },
+    indexes: [
+      { key: "by_customer", type: "key", columns: ["customerId"] },
+      {
+        key: "by_customer_month",
+        type: "key",
+        columns: ["customerId", "month"],
+      },
+    ],
+  },
+  sankhya_stage_rows: {
+    label: "Cópia bruta das views de pedido do Sankhya (análise)",
+    columns: {
+      dataset: str(40, true),
+      rowKey: str(120, true),
+      nunota: int(),
+      runId: str(40),
+      row: json(),
+      loadedAt: datetime(),
+    },
+    indexes: [
+      {
+        key: "by_dataset_nunota",
+        type: "key",
+        columns: ["dataset", "nunota"],
+      },
+    ],
+  },
+  sankhya_projection: {
+    label: "Ensaio dos pedidos do Sankhya (conferência)",
+    columns: {
+      kind: str(20, true),
+      key: str(40, true),
+      situation: str(30),
+      milestone: str(40),
+      top: int(),
+      supplierCode: str(20),
+      supplierName: str(160),
+      shipmentState: str(20),
+      data: json(),
+      computedAt: datetime(),
+    },
+    indexes: [
+      {
+        key: "by_kind_situation",
+        type: "key",
+        columns: ["kind", "situation"],
+      },
+    ],
+  },
+  customer_sales_loads: {
+    label: "Carga de vendas do Sankhya por cliente",
+    columns: {
+      customerId: id(),
+      loadedAt: datetime(),
+      triedAt: datetime(),
+      lastOrderDate: str(10),
+      rows: int(),
+      complete: bool(),
+      error: str(500),
+    },
+    indexes: [{ key: "by_customer", type: "key", columns: ["customerId"] }],
+  },
+  trade_activities: {
+    label: "Plano de ação Trade (ações com responsável e prazo)",
+    columns: {
+      title: str(200, true),
+      description: text(),
+      customerId: id(false),
+      groupId: id(false),
+      productCode: str(20),
+      productName: str(300),
+      focus: str(20),
+      responsibleUserId: id(),
+      dueDate: str(10, true),
+      status: enumOf(TRADE_ACTIVITY_STATUSES),
+      notes: text(),
+      documentIds: json(),
+      doneAt: datetime(),
+      doneByUserId: id(false),
+      cancelledAt: datetime(),
+      createdByUserId: id(false),
+    },
+    indexes: [
+      { key: "by_customer", type: "key", columns: ["customerId"] },
+      { key: "by_group", type: "key", columns: ["groupId"] },
+      { key: "by_responsible", type: "key", columns: ["responsibleUserId"] },
       { key: "by_status", type: "key", columns: ["status"] },
     ],
   },
@@ -5394,10 +6658,14 @@ export const TABLES: Record<TableName, TableDef> = {
       lastMessageAt: datetime(),
       lastMessagePreview: str(200),
       status: enumOf(CONVERSATION_STATUSES),
+      wellmixUserId: id(false),
+      externalUserId: id(false),
     },
     indexes: [
       { key: "by_party", type: "key", columns: ["partyId"] },
       { key: "by_user", type: "key", columns: ["userId"] },
+      { key: "by_wellmix_user", type: "key", columns: ["wellmixUserId"] },
+      { key: "by_external_user", type: "key", columns: ["externalUserId"] },
     ],
   },
   conversation_topics: {
@@ -5411,11 +6679,13 @@ export const TABLES: Record<TableName, TableDef> = {
       lastMessageAt: datetime(),
       orderItemId: id(false),
       productId: id(false),
+      draftId: id(false),
     },
     indexes: [
       { key: "by_conversation", type: "key", columns: ["conversationId"] },
       { key: "by_order", type: "key", columns: ["orderId"] },
       { key: "by_product", type: "key", columns: ["productId"] },
+      { key: "by_draft", type: "key", columns: ["draftId"] },
     ],
   },
   messages: {
@@ -5637,6 +6907,26 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_item", type: "key", columns: ["orderItemId"] },
     ],
   },
+  inspection_sheets: {
+    label: "Relatório de inspeção por produto do pedido (FOR-CI-0001)",
+    columns: {
+      orderId: id(),
+      orderItemId: id(),
+      status: enumOf(INSPECTION_SHEET_STATUSES),
+      photos: json(),
+      values: json(),
+      measured: json(),
+      reviewNote: text(),
+      submittedByUserId: id(false),
+      submittedAt: datetime(),
+      reviewedByUserId: id(false),
+      reviewedAt: datetime(),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "item_unique", type: "unique", columns: ["orderItemId"] },
+    ],
+  },
   import_steps: {
     label: "Embarque e desembaraço",
     columns: {
@@ -5827,10 +7117,34 @@ export const TABLES: Record<TableName, TableDef> = {
       ownerUserId: id(false),
       createdByUserId: id(),
       partnerId: id(false),
+      sourceKind: enumOf(BOOKING_SOURCE_KINDS, false),
+      storeNumber: str(60),
+      supplierName: str(160),
+      incoterm: enumOf(SHEET_INCOTERMS, false),
+      exwValue: float(),
+      workDoneAt: datetime(),
+      itemType: str(80),
+      sheetFiles: json(),
+      familyCode: str(40),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
       { key: "by_supplier", type: "key", columns: ["supplierId"] },
+    ],
+  },
+  booking_locks: {
+    label: "Travas de book (quem está com cada um)",
+    columns: {
+      scope: enumOf(BOOKING_LOCK_SCOPES),
+      lotId: id(false),
+      typeKey: str(80),
+      itemType: str(80),
+      userId: id(),
+      lockedAt: datetime(true),
+    },
+    indexes: [
+      { key: "by_user", type: "key", columns: ["userId"] },
+      { key: "by_lot", type: "key", columns: ["lotId"] },
     ],
   },
   booking_items: {
@@ -5878,6 +7192,15 @@ export const TABLES: Record<TableName, TableDef> = {
       ncmRequestedAt: datetime(),
       ncmAt: datetime(),
       ncmByUserId: id(false),
+      workedAt: datetime(),
+      workedByUserId: id(false),
+      sheetSupplier: str(160),
+      manufacturerOkAt: datetime(),
+      manufacturerOkByUserId: id(false),
+      refusedAt: datetime(),
+      refusedByUserId: id(false),
+      sheetStore: str(60),
+      extraPhotoDocumentIds: json(),
     },
     indexes: [
       { key: "by_lot", type: "key", columns: ["lotId"] },
@@ -5904,6 +7227,7 @@ export const TABLES: Record<TableName, TableDef> = {
       approvalNote: text(),
       supplierRequestIds: json(),
       emptyNotifiedAt: datetime(),
+      samplingNeed: enumOf(YES_NO, false),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },
@@ -5921,6 +7245,7 @@ export const TABLES: Record<TableName, TableDef> = {
       prices: json(),
       currency: str(3),
       incoterm: str(10),
+      incotermValue: float(),
       leadTimeDays: int(),
       port: str(120),
       moq: float(),
@@ -5928,6 +7253,12 @@ export const TABLES: Record<TableName, TableDef> = {
       answeredAt: datetime(),
       answeredByUserId: id(false),
       reminderSentAt: datetime(),
+      // Ficha técnica e foto de cada produto (dono, 20/11/2026).
+      items: json(),
+      // Respostas, contrapropostas e conversa na cotação (dono, 22/11/2026).
+      negotiation: json(),
+      // Amostragem por produto dentro da cotação (dono, 22/11/2026).
+      sampling: jsonLarge(),
     },
     indexes: [
       { key: "by_quote", type: "key", columns: ["quoteId"] },
@@ -5939,6 +7270,39 @@ export const TABLES: Record<TableName, TableDef> = {
         type: "unique",
         columns: ["quoteId", "supplierId"],
       },
+    ],
+  },
+  supplier_product_sheets: {
+    label: "Fichas técnicas dos fornecedores",
+    columns: {
+      productId: id(),
+      supplierId: id(),
+      kind: enumOf(SUPPLIER_SHEET_KINDS),
+      data: json(),
+      baseline: json(),
+      changedFields: json(),
+      soldBefore: bool(),
+      source: enumOf(SUPPLIER_SHEET_SOURCES),
+      quoteId: id(false),
+      quoteResponseId: id(false),
+      orderId: id(false),
+      scalePhotoDocumentId: id(false),
+      confirmedAt: datetime(true),
+      confirmedByUserId: id(false),
+      review: enumOf(SUPPLIER_SHEET_REVIEWS, false),
+      reviewedAt: datetime(),
+      reviewedByUserId: id(false),
+      reviewNote: text(),
+    },
+    indexes: [
+      // Uma ficha por par: a segunda resposta atualiza a mesma linha.
+      {
+        key: "product_supplier_sheet_unique",
+        type: "unique",
+        columns: ["productId", "supplierId"],
+      },
+      { key: "by_supplier", type: "key", columns: ["supplierId"] },
+      { key: "by_review", type: "key", columns: ["review"] },
     ],
   },
   supplier_lines: {
@@ -5953,6 +7317,19 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_supplier", type: "key", columns: ["supplierId"] },
       { key: "by_line", type: "key", columns: ["lineId"] },
     ],
+  },
+  materials: {
+    label: "Materiais",
+    columns: {
+      namePt: str(80, true),
+      nameEn: str(80, true),
+      nameZh: str(80, true),
+      nameKey: str(80, true),
+      active: bool(),
+      createdByUserId: id(false),
+      updatedByUserId: id(false),
+    },
+    indexes: [{ key: "by_name_key", type: "unique", columns: ["nameKey"] }],
   },
   product_families: {
     label: "Grupos de produto (famílias)",
@@ -6088,6 +7465,11 @@ export const TABLES: Record<TableName, TableDef> = {
       sampling: jsonLarge(),
       quoteResponseId: id(false),
       demandIds: json(),
+      variant: json(),
+      registration: jsonLarge(),
+      orderDraft: jsonLarge(),
+      registrationChat: jsonLarge(),
+      samplingNeed: enumOf(YES_NO, false),
     },
     indexes: [
       { key: "by_supplier", type: "key", columns: ["supplierId"] },
@@ -6113,6 +7495,9 @@ export const TABLES: Record<TableName, TableDef> = {
       colorPlan: json(),
       aiPrompts: json(),
       aiAssets: json(),
+      packing: json(),
+      supplierRequestIds: json(),
+      demandIds: json(),
     },
     indexes: [
       { key: "by_status", type: "key", columns: ["status"] },

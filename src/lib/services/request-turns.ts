@@ -12,8 +12,11 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { requestDisplayStatus } from "./order-status";
 import type { Translate } from "@/i18n";
 import { forAllCustomerLogins } from "@/lib/auth/permissions";
-import { negotiationTurn } from "@/lib/supplier-requests";
-import { samplingTurn } from "@/lib/supplier-request-sampling";
+import {
+  negotiationTurn,
+  supplierRequestSlaDue,
+} from "@/lib/supplier-requests";
+import { samplingDueAt, samplingTurn } from "@/lib/supplier-request-sampling";
 import {
   requestNextStep,
   todayBrazil,
@@ -122,7 +125,18 @@ export async function requestTurnContext(
       ? store.list("supplier_requests", { filter: { id: supplierRequestIds } })
       : Promise.resolve([]),
   ]);
-  const { quoteClosed, quoteEmpty } = await import("./purchase-quote");
+  const { quoteClosed, quoteEmpty, responseState } =
+    await import("./purchase-quote");
+  /* Prazos das pendências do fornecedor e da Wellmix (dono, 19/11/2026):
+     o SLA da negociação e o da amostragem, os mesmos das Pendências. */
+  const [slaMinutes, samplingDays] = supplierRequests.length
+    ? await Promise.all([
+        import("./supplier-request-negotiation").then((m) =>
+          m.supplierRequestSlaMinutes(),
+        ),
+        import("./supplier-request-sampling").then((m) => m.samplingSlaDays()),
+      ])
+    : [0, 0];
   const decisionById = new Map(decisions.map((d) => [d.id, d]));
   // A cotação que vale para a estratégia: a mais nova que não foi cancelada.
   const quoteOf = (decisionId: string) =>
@@ -140,26 +154,42 @@ export async function requestTurnContext(
     const q = d.choice === "last_supplier" ? null : quoteOf(d.id);
     const mine = q ? responses.filter((r) => r.quoteId === q.id) : [];
     const out: PurchaseProgress = {
-      decision: { status: d.status, choice: d.choice, orderId: d.orderId },
+      decision: {
+        id: d.id,
+        status: d.status,
+        choice: d.choice,
+        orderId: d.orderId,
+      },
       quote: q
         ? {
+            id: q.id,
             status: q.status,
             phase: quoteEmpty(mine, now)
               ? "empty"
               : quoteClosed(mine, now)
                 ? "choose"
                 : "answering",
+            invites: mine
+              .filter((r) => responseState(r, now) === "open")
+              .map((r) => ({ supplierId: r.supplierId, dueAt: r.dueAt })),
           }
         : null,
       supplierRequests: q?.supplierRequestIds?.length
         ? supplierRequests
             .filter((s) => q.supplierRequestIds!.includes(s.id))
             .map((s) => ({
+              id: s.id,
               status: s.status,
               negotiation: negotiationTurn(s),
               sampling:
                 s.status === "approved"
                   ? samplingTurn(s.sampling ?? null)
+                  : null,
+              supplierId: s.supplierId,
+              negotiationDueAt: supplierRequestSlaDue(s, slaMinutes),
+              samplingDueAt:
+                s.status === "approved"
+                  ? samplingDueAt(s.sampling ?? null, samplingDays)
                   : null,
             }))
         : [],
@@ -310,6 +340,23 @@ export async function requestStepsFor(
   requests: readonly Request[],
   orders: readonly Order[],
 ): Promise<Map<string, NextStep>> {
+  return (await requestStepsWithContext(user, requests, orders)).steps;
+}
+
+/**
+ * O Próximo passo de cada encomenda e o contexto lido para ele (a compra,
+ * os logins que confirmam): a página da encomenda usa o contexto para dizer
+ * quem age, pela mesma regra da lista (dono, 19/11/2026). Nulo para quem não
+ * é da Wellmix.
+ */
+export async function requestStepsWithContext(
+  user: User,
+  requests: readonly Request[],
+  orders: readonly Order[],
+): Promise<{
+  steps: Map<string, NextStep>;
+  ctx: RequestTurnContext | null;
+}> {
   const wellmix = isWellmix(user);
   const ctx = wellmix ? await requestTurnContext(requests) : null;
   const { awaitingStrategySend, inStrategyQueue } =
@@ -370,7 +417,7 @@ export async function requestStepsFor(
         : { ...step, who: "wellmix" },
     );
   }
-  return out;
+  return { steps: out, ctx };
 }
 
 /** O Próximo passo de uma encomenda para quem a abre (detalhe). */

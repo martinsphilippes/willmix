@@ -19,6 +19,7 @@ import {
   Table,
   Td,
   Textarea,
+  TextLink,
   Th,
   formatDate,
   rowClass,
@@ -455,174 +456,204 @@ export function ProductionCard({
               ) : null}
             </div>
 
-            {/* Inspeção por SKU: um por linha, com a correção do fornecedor. */}
-            <div>
-              <h3 className="mb-1.5 text-sm font-semibold text-zinc-800">
-                {t("production.sku")}
-                {view.allApproved ? (
-                  <span className="ml-2">
-                    <Badge tone="success">
-                      {t("production.sku.allApproved")}
-                    </Badge>
-                  </span>
-                ) : null}
-              </h3>
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>{t("production.col.sku")}</Th>
-                    <Th>{t("production.col.result")}</Th>
-                    <Th>{t("production.col.note")}</Th>
-                    <Th>{t("production.col.fix")}</Th>
-                    <Th>{t("production.col.action")}</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {view.items.map(({ item, latest, rounds }) => (
-                    <tr
-                      key={item.id}
-                      className={rowClass}
-                      data-sku-item={item.id}
-                      data-sku-status={latest?.result ?? "pending"}
-                    >
-                      <Td className="min-w-40 font-medium">
-                        {productNameText(t, item.name)}
-                        {item.variant?.name ? (
-                          <span className="block text-xs font-normal text-zinc-500">
-                            {item.variant.name}
-                          </span>
-                        ) : null}
-                      </Td>
-                      <Td className="whitespace-nowrap">
-                        <Badge
-                          tone={
-                            latest?.result === "approved"
-                              ? "success"
-                              : latest?.result === "rejected"
-                                ? "danger"
-                                : "neutral"
-                          }
-                        >
-                          {t(
-                            latest?.result === "approved"
-                              ? "production.sku.approved"
-                              : latest?.result === "rejected"
-                                ? "production.sku.rejected"
-                                : "production.sku.pending",
-                          )}
-                        </Badge>
-                        {rounds > 1 ? (
-                          <span className="block text-xs text-zinc-500">
-                            {t("production.sku.rounds", { n: String(rounds) })}
-                          </span>
-                        ) : null}
-                      </Td>
-                      <Td className="min-w-40 text-zinc-700">
-                        {latest?.note ?? "—"}
-                      </Td>
-                      <Td className="min-w-40 text-zinc-600">
-                        {latest?.supplierAction ? (
-                          t("production.sku.fixedBy", {
-                            action: latest.supplierAction,
-                            date: formatDate(latest.supplierRespondedAt, t),
-                          })
-                        ) : latest?.result === "rejected" &&
-                          !latest.supplierRespondedAt &&
-                          wellmix ? (
-                          <span className="text-amber-700">
-                            {t("production.sku.waitingSupplier")}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </Td>
-                      <Td className="min-w-64">
-                        {/* Fornecedor: diz o que corrigiu. */}
-                        {latest?.result === "rejected" &&
-                        !latest.supplierRespondedAt &&
-                        !wellmix ? (
-                          <form
-                            action={respondSkuAction}
-                            className="flex flex-wrap items-end gap-2"
-                          >
-                            {hidden}
-                            <input
-                              type="hidden"
-                              name="inspectionId"
-                              value={latest.id}
-                            />
-                            <Field label={t("production.sku.action")}>
-                              <Textarea
-                                name="action"
-                                rows={2}
-                                required
-                                maxLength={1000}
-                              />
-                            </Field>
-                            <SubmitButton
-                              className="px-2.5 py-1 text-xs"
-                              data-sku-respond
-                            >
-                              {t("production.sku.respond")}
-                            </SubmitButton>
-                          </form>
-                        ) : null}
-                        {/* Wellmix: resultado da (nova) inspeção. */}
-                        {wellmix &&
-                        latest?.result !== "approved" &&
-                        (!latest || latest.supplierRespondedAt) ? (
-                          <form
-                            action={inspectSkuAction}
-                            className="flex flex-wrap items-end gap-2"
-                          >
-                            {hidden}
-                            <input
-                              type="hidden"
-                              name="orderItemId"
-                              value={item.id}
-                            />
-                            <Input
-                              name="note"
-                              maxLength={1000}
-                              placeholder={t("production.sku.note")}
-                            />
-                            <SubmitButton
-                              name="result"
-                              value="approved"
-                              className="px-2.5 py-1 text-xs"
-                              data-sku-approve
-                            >
-                              {t("production.sku.approve")}
-                            </SubmitButton>
-                            <SubmitButton
-                              name="result"
-                              value="rejected"
-                              variant="danger"
-                              className="px-2.5 py-1 text-xs"
-                              data-sku-reject
-                            >
-                              {t("production.sku.reject")}
-                            </SubmitButton>
-                          </form>
-                        ) : null}
-                        {!(
-                          latest?.result === "rejected" &&
-                          !latest.supplierRespondedAt &&
-                          !wellmix
-                        ) &&
-                        !(
-                          wellmix &&
-                          latest?.result !== "approved" &&
-                          (!latest || latest.supplierRespondedAt)
-                        )
-                          ? "—"
-                          : null}
-                      </Td>
+            {/* Inspeção por SKU: um por linha, com a correção do fornecedor.
+                Com o relatório de inspeção por produto no passo (dono,
+                30/11/2026), as decisões e a correção ficam na tabela dele. */}
+            {view.sheetGated ? (
+              // Na tela do passo a tabela está logo acima: sem o atalho.
+              !show("plan") ? null : (
+                <p className="text-sm text-zinc-600" data-sku-in-sheet>
+                  {t("inspectionSheet.sku.inSheet")}{" "}
+                  <TextLink
+                    href={`/app/flow/production/inspection/${order.id}#inspection-sheet`}
+                    data-sku-approve-sheet
+                  >
+                    {t("inspectionSheet.open")}
+                  </TextLink>
+                </p>
+              )
+            ) : (
+              <div>
+                <h3 className="mb-1.5 text-sm font-semibold text-zinc-800">
+                  {t("production.sku")}
+                  {view.allApproved ? (
+                    <span className="ml-2">
+                      <Badge tone="success">
+                        {t("production.sku.allApproved")}
+                      </Badge>
+                    </span>
+                  ) : null}
+                </h3>
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th>{t("production.col.sku")}</Th>
+                      <Th>{t("production.col.result")}</Th>
+                      <Th>{t("production.col.note")}</Th>
+                      <Th>{t("production.col.fix")}</Th>
+                      <Th>{t("production.col.action")}</Th>
                     </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {view.items.map(({ item, latest, rounds }) => (
+                      <tr
+                        key={item.id}
+                        className={rowClass}
+                        data-sku-item={item.id}
+                        data-sku-status={latest?.result ?? "pending"}
+                      >
+                        <Td className="min-w-40 font-medium">
+                          {productNameText(t, item.name)}
+                          {item.variant?.name ? (
+                            <span className="block text-xs font-normal text-zinc-500">
+                              {item.variant.name}
+                            </span>
+                          ) : null}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          <Badge
+                            tone={
+                              latest?.result === "approved"
+                                ? "success"
+                                : latest?.result === "rejected"
+                                  ? "danger"
+                                  : "neutral"
+                            }
+                          >
+                            {t(
+                              latest?.result === "approved"
+                                ? "production.sku.approved"
+                                : latest?.result === "rejected"
+                                  ? "production.sku.rejected"
+                                  : "production.sku.pending",
+                            )}
+                          </Badge>
+                          {rounds > 1 ? (
+                            <span className="block text-xs text-zinc-500">
+                              {t("production.sku.rounds", {
+                                n: String(rounds),
+                              })}
+                            </span>
+                          ) : null}
+                        </Td>
+                        <Td className="min-w-40 text-zinc-700">
+                          {latest?.note ?? "—"}
+                        </Td>
+                        <Td className="min-w-40 text-zinc-600">
+                          {latest?.supplierAction ? (
+                            t("production.sku.fixedBy", {
+                              action: latest.supplierAction,
+                              date: formatDate(latest.supplierRespondedAt, t),
+                            })
+                          ) : latest?.result === "rejected" &&
+                            !latest.supplierRespondedAt &&
+                            wellmix ? (
+                            <span className="text-amber-700">
+                              {t("production.sku.waitingSupplier")}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </Td>
+                        <Td className="min-w-64">
+                          {/* Fornecedor: diz o que corrigiu. */}
+                          {latest?.result === "rejected" &&
+                          !latest.supplierRespondedAt &&
+                          !wellmix ? (
+                            <form
+                              action={respondSkuAction}
+                              className="flex flex-wrap items-end gap-2"
+                            >
+                              {hidden}
+                              <input
+                                type="hidden"
+                                name="inspectionId"
+                                value={latest.id}
+                              />
+                              <Field label={t("production.sku.action")}>
+                                <Textarea
+                                  name="action"
+                                  rows={2}
+                                  required
+                                  maxLength={1000}
+                                />
+                              </Field>
+                              <SubmitButton
+                                className="px-2.5 py-1 text-xs"
+                                data-sku-respond
+                              >
+                                {t("production.sku.respond")}
+                              </SubmitButton>
+                            </form>
+                          ) : null}
+                          {/* Wellmix: resultado da (nova) inspeção. */}
+                          {wellmix &&
+                          latest?.result !== "approved" &&
+                          (!latest || latest.supplierRespondedAt) ? (
+                            <form
+                              action={inspectSkuAction}
+                              className="flex flex-wrap items-end gap-2"
+                            >
+                              {hidden}
+                              <input
+                                type="hidden"
+                                name="orderItemId"
+                                value={item.id}
+                              />
+                              <Input
+                                name="note"
+                                maxLength={1000}
+                                placeholder={t("production.sku.note")}
+                              />
+                              {view.sheetGated ? (
+                                // Aprovar é validar a linha do relatório de
+                                // inspeção (uma decisão só).
+                                <TextLink
+                                  href={`/app/flow/production/inspection/${order.id}#inspection-sheet`}
+                                  data-sku-approve-sheet
+                                >
+                                  {t("inspectionSheet.sku.approveHere")}
+                                </TextLink>
+                              ) : (
+                                <SubmitButton
+                                  name="result"
+                                  value="approved"
+                                  className="px-2.5 py-1 text-xs"
+                                  data-sku-approve
+                                >
+                                  {t("production.sku.approve")}
+                                </SubmitButton>
+                              )}
+                              <SubmitButton
+                                name="result"
+                                value="rejected"
+                                variant="danger"
+                                className="px-2.5 py-1 text-xs"
+                                data-sku-reject
+                              >
+                                {t("production.sku.reject")}
+                              </SubmitButton>
+                            </form>
+                          ) : null}
+                          {!(
+                            latest?.result === "rejected" &&
+                            !latest.supplierRespondedAt &&
+                            !wellmix
+                          ) &&
+                          !(
+                            wellmix &&
+                            latest?.result !== "approved" &&
+                            (!latest || latest.supplierRespondedAt)
+                          )
+                            ? "—"
+                            : null}
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              </div>
+            )}
           </>
         ) : null}
         {!wellmix && user.role === "supplier" ? (

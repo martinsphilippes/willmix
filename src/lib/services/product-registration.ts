@@ -1,0 +1,2065 @@
+import "server-only";
+
+import {
+  ForbiddenError,
+  assertWellmix,
+  isAdmin,
+  isWellmix,
+} from "@/lib/auth/permissions";
+import { assertScreen, canOpen } from "@/lib/auth/screens";
+import {
+  getStore,
+  type BookingItem,
+  type BookingLock,
+  type BookingLot,
+  type Party,
+  type Product,
+  type ProductLine,
+  type SupplierRequest,
+  type SupplierRequestRegistration,
+  type RegistrationChatMessage,
+  type User,
+} from "@/lib/db";
+import { normalizeNcm } from "@/lib/fiscal";
+import { itemTypeKey } from "@/lib/booking-locks";
+import {
+  OFF,
+  REGISTRATION_FIELDS,
+  applySimilar,
+  cleanValues,
+  layoutCodeOnly,
+  matchMultiNames,
+  normalizeOptions,
+  MULTI_NAME_SEPARATOR,
+  CREATE_DEFAULTS,
+  NEVER_SEND,
+  productM3,
+  subTabCodes,
+  subTabDiff,
+  volumePayloads,
+  groupPath,
+  leafGroups,
+  similarCandidates,
+  valuesFromSankhyaRow,
+  nameKey,
+  fixedName,
+  labelKey,
+  matchOption,
+  type GroupNode,
+  type GroupPath,
+  invalidFields,
+  isColumnName,
+  mergeValues,
+  missingRequired,
+  prefillValues,
+  productPatch,
+  registrationCompleteness,
+  registrationState,
+  resolveColumns,
+  sankhyaPayload,
+  type ColumnResolution,
+  type ProductDictionary,
+  type RegistrationSource,
+  type RegistrationState,
+  type RegistrationCompleteness,
+  type RegistrationValues,
+} from "@/lib/product-registration";
+import {
+  NCM_FISCAL_COLUMNS,
+  ncmDigits,
+  ncmFiscalFrom,
+  ncmFiscalNote,
+  ncmFiscalQuery,
+  type NcmFiscal,
+} from "@/lib/ncm-fiscal";
+import { groupParents, type GroupParentTuple } from "@/lib/sankhya-registry";
+import { audit } from "./audit";
+import {
+  readLookupSources,
+  registrationLookups,
+  type ListKind,
+  type RegistrationLookups,
+} from "./sankhya-lookups";
+
+/*
+ * Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): a
+ * etapa depois da Cotação, numa tela própria. O produto da cotação aprovada
+ * (o que veio do book) ganha o cadastro completo do Sankhya no portal, com o
+ * que o processo juntou já preenchido, e vai ao Sankhya pela API.
+ *
+ * Quem cadastra: a Wellmix com a tela Produtos (Cadastros). Associar a um
+ * produto que já existe, liberar na vitrine e o CODPROD digitado continuam
+ * com as regras de antes (supplier-request-product.ts).
+ */
+
+export class ProductRegistrationError extends Error {
+  constructor(
+    code: string,
+    /** Campos apontados na tela (data-field-error). */
+    readonly fields: string[] = [],
+  ) {
+    super(code);
+  }
+}
+
+const DICTIONARY_KEY = "sankhya.productDictionary";
+const OVERRIDES_KEY = "sankhya.productFieldMap";
+const DICTIONARY_TTL_MS = 12 * 60 * 60 * 1000;
+
+export function assertRegistration(user: User) {
+  assertWellmix(user);
+  assertScreen(user, "productRegistration");
+}
+
+/** Quem cadastra: a equipe da Wellmix com a tela Cadastrar produto. */
+export const canRegister = (user: User) =>
+  isWellmix(user) && canOpen(user, "productRegistration");
+
+async function settings() {
+  return import("@/lib/integrations/sankhya-settings");
+}
+
+export async function readProductDictionary(): Promise<ProductDictionary | null> {
+  const { readSetting } = await settings();
+  return readSetting<ProductDictionary>(DICTIONARY_KEY);
+}
+
+export async function readFieldOverrides(): Promise<Record<string, string>> {
+  const { readSetting } = await settings();
+  return (await readSetting<Record<string, string>>(OVERRIDES_KEY)) ?? {};
+}
+
+/* ------------------------------------------------------------------------ */
+/* Dicionário do Sankhya (TDDCAM e TDDOPC da TGFPRO)                         */
+/* ------------------------------------------------------------------------ */
+
+const text = (v: unknown) => (v == null ? "" : String(v).trim());
+
+/**
+ * Lê do Sankhya os campos da TGFPRO (nome, descrição e tipo) e as opções dos
+ * campos de lista, e guarda no portal: a tela e o envio usam a cópia (o
+ * dicionário muda pouco). Sem o Sankhya, recusa com o código dele.
+ */
+export async function loadProductDictionary(
+  user: User,
+): Promise<ProductDictionary> {
+  assertRegistration(user);
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  const fields = await executeQuery(
+    "SELECT NUCAMPO, NOMECAMPO, DESCRCAMPO, TIPCAMPO FROM TDDCAM WHERE NOMETAB = 'TGFPRO' ORDER BY NOMECAMPO",
+  );
+  const options: ProductDictionary["options"] = {};
+  try {
+    const rows = await executeQuery(
+      "SELECT C.NOMECAMPO, O.VALOR, O.OPCAO FROM TDDOPC O JOIN TDDCAM C ON C.NUCAMPO = O.NUCAMPO WHERE C.NOMETAB = 'TGFPRO' ORDER BY C.NOMECAMPO, O.VALOR",
+    );
+    for (const r of rows.rows) {
+      const column = text(r.NOMECAMPO).toUpperCase();
+      const value = text(r.VALOR);
+      if (!column || !value) continue;
+      (options[column] ??= []).push({
+        value,
+        label: text(r.OPCAO) || value,
+      });
+    }
+  } catch (error) {
+    // Sem as opções, os campos de lista vão com o texto digitado.
+    console.error("[product-registration] TDDOPC", error);
+  }
+  const dictionary: ProductDictionary = {
+    loadedAt: new Date().toISOString(),
+    fields: fields.rows
+      .map((r) => ({
+        column: text(r.NOMECAMPO).toUpperCase(),
+        label: text(r.DESCRCAMPO),
+        type: text(r.TIPCAMPO) || null,
+      }))
+      .filter((x) => isColumnName(x.column)),
+    options,
+  };
+  const { writeSetting } = await settings();
+  await writeSetting(DICTIONARY_KEY, dictionary);
+  await audit(
+    user,
+    "product_registration.dictionary",
+    "settings",
+    DICTIONARY_KEY,
+    `Campos da TGFPRO lidos do Sankhya: ${dictionary.fields.length}`,
+  );
+  return dictionary;
+}
+
+/** De-para escolhido pelo administrador (coluna ou "-" para não enviar). */
+export async function saveFieldOverrides(
+  user: User,
+  raw: Record<string, string>,
+): Promise<number> {
+  assertRegistration(user);
+  if (!isAdmin(user))
+    throw new ProductRegistrationError("registration_admin_only");
+  const out: Record<string, string> = {};
+  const bad: string[] = [];
+  for (const field of REGISTRATION_FIELDS) {
+    const v = (raw[field.id] ?? "").trim().toUpperCase();
+    if (!v) continue;
+    if (v === OFF || isColumnName(v)) out[field.id] = v;
+    else bad.push(`map.${field.id}`);
+  }
+  if (bad.length)
+    throw new ProductRegistrationError("registration_column_invalid", bad);
+  const before = await readFieldOverrides();
+  const { writeSetting } = await settings();
+  await writeSetting(OVERRIDES_KEY, out);
+  await audit(
+    user,
+    "product_registration.field_map",
+    "settings",
+    OVERRIDES_KEY,
+    `De-para do cadastro de produto: ${Object.keys(out).length} campo(s)`,
+    before,
+    out,
+  );
+  return Object.keys(out).length;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Lista                                                                     */
+/* ------------------------------------------------------------------------ */
+
+export interface RegistrationRow {
+  request: SupplierRequest;
+  product: Product | null;
+  supplierName: string | null;
+  lotNumber: number | null;
+  state: RegistrationState;
+  /** Nome do produto (o do cadastro, o gravado no rascunho ou o do item). */
+  name: string;
+}
+
+/** A cotação passa por aqui: veio do book ou criou o produto nesta etapa. */
+const listed = (r: SupplierRequest) =>
+  r.status === "approved" &&
+  (!!r.bookingItemId || r.productAction === "created");
+
+export async function listRegistrations(
+  user: User,
+  tab: "open" | "done",
+): Promise<RegistrationRow[]> {
+  assertRegistration(user);
+  const store = getStore();
+  let requests: SupplierRequest[];
+  try {
+    requests = (
+      await store.list("supplier_requests", { filter: { status: "approved" } })
+    ).filter(listed);
+  } catch (error) {
+    const { isSchemaMissing } = await import("@/lib/db/errors");
+    if (isSchemaMissing(error)) return [];
+    throw error;
+  }
+  const { samplingApproved } = await import("@/lib/supplier-request-sampling");
+  const productIds = [
+    ...new Set(requests.map((r) => r.productId).filter(Boolean)),
+  ] as string[];
+  const supplierIds = [...new Set(requests.map((r) => r.supplierId))];
+  const lotIds = [
+    ...new Set(requests.map((r) => r.bookingLotId).filter(Boolean)),
+  ];
+  const [products, suppliers, lots] = await Promise.all([
+    productIds.length
+      ? store.list("products", { filter: { id: productIds } })
+      : [],
+    supplierIds.length
+      ? store.list("parties", { filter: { id: supplierIds } })
+      : [],
+    lotIds.length ? store.list("booking_lots", { filter: { id: lotIds } }) : [],
+  ]);
+  const productOf = new Map(products.map((p) => [p.id, p]));
+  const supplierOf = new Map(suppliers.map((p) => [p.id, p]));
+  const lotOf = new Map(lots.map((l) => [l.id, l]));
+  return requests
+    .map((r): RegistrationRow => {
+      const product = r.productId ? (productOf.get(r.productId) ?? null) : null;
+      return {
+        request: r,
+        product,
+        supplierName: supplierOf.get(r.supplierId)?.name ?? null,
+        lotNumber: lotOf.get(r.bookingLotId)?.number ?? null,
+        state: registrationState({
+          productId: r.productId ?? null,
+          sankhyaCode: product?.sankhyaCode ?? null,
+          sampleApproved: samplingApproved(r),
+        }),
+        name:
+          product?.name ??
+          r.registration?.values.descrPt ??
+          r.item.productName ??
+          r.item.description ??
+          r.item.factoryItemCode ??
+          "—",
+      };
+    })
+    .filter((row) => (tab === "done") === (row.state === "done"))
+    .sort((a, b) => b.request.number - a.request.number);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Lista com os dados do item, a completude e o prazo (dono, 27/11/2026)     */
+/* ------------------------------------------------------------------------ */
+
+export interface RegistrationOverviewRow extends RegistrationRow {
+  /** Foto do item (a do book). */
+  photoId: string | null;
+  factoryCode: string | null;
+  variation: string | null;
+  /** Peças por embalagem da cotação de um SKU (1 = a unitária). */
+  units: number;
+  quantity: number;
+  /** Condições combinadas na cotação (o preço só com "Ver preço de compra"). */
+  price: number | null;
+  currency: string | null;
+  incoterm: string | null;
+  ncm: string | null;
+  completeness: RegistrationCompleteness;
+  /** Quem cuida: quem gravou o rascunho por último ou, antes, o GP do book. */
+  responsible: { name: string; kind: "saved" | "owner" } | null;
+  /** Desde quando o cadastro corre (amostra aprovada ou cotação aprovada). */
+  sinceAt: string | null;
+  /** Prazo: desde + o prazo do cadastro (Configurações, "Cadastro e fiscal"). */
+  dueAt: string | null;
+  late: boolean;
+}
+
+export interface RegistrationOverview {
+  rows: RegistrationOverviewRow[];
+  /** Os números do passo (sempre das em aberto) e quantas já estão feitas. */
+  kpis: {
+    open: number;
+    toRegister: number;
+    waitingSample: number;
+    toSend: number;
+    late: number;
+    done: number;
+    /** Média da completude das em aberto. */
+    averagePercent: number;
+    /** Em aberto com algum obrigatório faltando. */
+    missingRequired: number;
+  };
+  /** Os campos que mais faltam nas em aberto (os 6 primeiros). */
+  topMissing: Array<{ id: string; n: number }>;
+  slaDays: number;
+}
+
+/**
+ * A lista Cadastrar produto com o que já temos de cada item (dono,
+ * 27/11/2026): a foto, o código da fábrica, a variação, a quantidade, as
+ * condições combinadas e o NCM; a completude do cadastro pelos mesmos
+ * valores da tela (o que o processo preencheu e o rascunho); quem cuida e o
+ * prazo, contado da amostra aprovada (ou da aprovação, sem amostragem) com o
+ * prazo "Cadastro e fiscal" das Configurações (`purchaseRegistrationSlaDays`).
+ */
+export async function registrationOverview(
+  user: User,
+  tab: "open" | "done",
+  now = new Date(),
+): Promise<RegistrationOverview> {
+  const [open, done] = await Promise.all([
+    listRegistrations(user, "open"),
+    listRegistrations(user, "done"),
+  ]);
+  const store = getStore();
+  const { getSettings } = await import("@/lib/settings");
+  const { agreedConditions } = await import("./supplier-request-product");
+  const { samplingRequired } = await import("@/lib/supplier-request-sampling");
+  const slaDays = (await getSettings()).purchaseRegistrationSlaDays;
+  const all = [...open, ...done];
+  const itemIds = [
+    ...new Set(all.map((r) => r.request.bookingItemId).filter(Boolean)),
+  ];
+  const lotIds = [
+    ...new Set(all.map((r) => r.request.bookingLotId).filter(Boolean)),
+  ];
+  const [items, lots, lines] = await Promise.all([
+    itemIds.length
+      ? store.list("booking_items", { filter: { id: itemIds } })
+      : ([] as BookingItem[]),
+    lotIds.length
+      ? store.list("booking_lots", { filter: { id: lotIds } })
+      : ([] as BookingLot[]),
+    store.list("product_lines", { filter: { active: true } }),
+  ]);
+  const itemOf = new Map(items.map((i) => [i.id, i]));
+  const lotOf = new Map(lots.map((l) => [l.id, l]));
+  const partyIds = [
+    ...new Set([
+      ...all.map((r) => r.request.supplierId),
+      ...lots.map((l) => l.supplierId).filter((x): x is string => !!x),
+    ]),
+  ];
+  const userIds = [
+    ...new Set(
+      all
+        .flatMap((r) => [
+          r.request.registration?.savedByUserId,
+          lotOf.get(r.request.bookingLotId)?.ownerUserId,
+          r.request.createdByUserId,
+        ])
+        .filter((x): x is string => !!x),
+    ),
+  ];
+  const [parties, users] = await Promise.all([
+    partyIds.length
+      ? store.list("parties", { filter: { id: partyIds } })
+      : ([] as Party[]),
+    userIds.length
+      ? store.list("users", { filter: { id: userIds } })
+      : ([] as User[]),
+  ]);
+  const partyOf = new Map(parties.map((p) => [p.id, p]));
+  const userOf = new Map(users.map((u) => [u.id, u]));
+
+  const enrich = async (
+    row: RegistrationRow,
+  ): Promise<RegistrationOverviewRow> => {
+    const r = row.request;
+    const item = r.bookingItemId ? (itemOf.get(r.bookingItemId) ?? null) : null;
+    const lot = r.bookingLotId ? (lotOf.get(r.bookingLotId) ?? null) : null;
+    const supplier = partyOf.get(r.supplierId) ?? null;
+    const factory = lot?.supplierId
+      ? (partyOf.get(lot.supplierId) ?? null)
+      : null;
+    const prefill = prefillValues(
+      await prefillSource(r, item, lot, supplier, factory, lines),
+    );
+    const values = mergeValues(prefill, r.registration?.values ?? null);
+    const deal = agreedConditions(r);
+    const savedBy = r.registration?.savedByUserId
+      ? userOf.get(r.registration.savedByUserId)
+      : null;
+    const owner = userOf.get(lot?.ownerUserId ?? r.createdByUserId) ?? null;
+    // O prazo corre do momento em que dá para cadastrar: a amostra aprovada
+    // (com "Necessita amostragem") ou a aprovação da cotação.
+    const running = row.state === "to_register" || row.state === "to_send";
+    const sinceAt = !running
+      ? null
+      : samplingRequired(r) && r.sampling?.reviewedAt
+        ? r.sampling.reviewedAt
+        : (r.decidedAt ?? r.createdAt);
+    const dueAt = sinceAt
+      ? new Date(Date.parse(sinceAt) + slaDays * 86_400_000).toISOString()
+      : null;
+    return {
+      ...row,
+      photoId: r.item.photoDocumentId ?? null,
+      factoryCode: r.item.factoryItemCode ?? null,
+      variation: r.variant?.variation ?? null,
+      units: Math.max(1, r.variant?.units ?? 1),
+      quantity: r.quantity,
+      price: deal.price ?? null,
+      currency: deal.currency ?? null,
+      incoterm: deal.incoterm ?? null,
+      ncm: values.ncm?.trim() || null,
+      completeness: registrationCompleteness(values),
+      responsible: savedBy
+        ? { name: savedBy.name, kind: "saved" }
+        : owner
+          ? { name: owner.name, kind: "owner" }
+          : null,
+      sinceAt,
+      dueAt,
+      late: !!dueAt && Date.parse(dueAt) < now.getTime(),
+    };
+  };
+  const openRows = await Promise.all(open.map(enrich));
+  const rows = tab === "done" ? await Promise.all(done.map(enrich)) : openRows;
+  const missingCount = new Map<string, number>();
+  for (const row of openRows)
+    for (const id of row.completeness.missing)
+      missingCount.set(id, (missingCount.get(id) ?? 0) + 1);
+  return {
+    rows,
+    kpis: {
+      open: openRows.length,
+      toRegister: openRows.filter((x) => x.state === "to_register").length,
+      waitingSample: openRows.filter((x) => x.state === "waiting_sample")
+        .length,
+      toSend: openRows.filter((x) => x.state === "to_send").length,
+      late: openRows.filter((x) => x.late).length,
+      done: done.length,
+      averagePercent: openRows.length
+        ? Math.floor(
+            openRows.reduce((s, x) => s + x.completeness.percent, 0) /
+              openRows.length,
+          )
+        : 0,
+      missingRequired: openRows.filter(
+        (x) => x.completeness.missingRequired.length > 0,
+      ).length,
+    },
+    topMissing: [...missingCount.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([id, n]) => ({ id, n })),
+    slaDays,
+  };
+}
+
+/** Pendências "Cadastrar o produto": amostra aprovada e sem produto. */
+export async function registrationTaskRows(): Promise<SupplierRequest[]> {
+  const store = getStore();
+  let rows: SupplierRequest[];
+  try {
+    rows = await store.list("supplier_requests", {
+      filter: { status: "approved" },
+    });
+  } catch (error) {
+    const { isSchemaMissing } = await import("@/lib/db/errors");
+    if (isSchemaMissing(error)) return [];
+    throw error;
+  }
+  const { samplingApproved } = await import("@/lib/supplier-request-sampling");
+  return rows.filter(
+    (r) => !!r.bookingItemId && !r.productId && samplingApproved(r),
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* A tela de um produto                                                      */
+/* ------------------------------------------------------------------------ */
+
+/** Um Grupo do Sankhya na lista, com os níveis acima dele. */
+export interface GroupChoice {
+  /** O valor gravado: o CODGRUPOPROD (ou o id da linha do portal, sem o Sankhya). */
+  value: string;
+  path: GroupPath;
+}
+
+export interface RegistrationContext {
+  request: SupplierRequest;
+  item: BookingItem | null;
+  lot: BookingLot | null;
+  supplier: Party | null;
+  /** A Factory do book (pode ser o próprio Supplier). */
+  factory: Party | null;
+  product: Product | null;
+  lines: ProductLine[];
+  values: RegistrationValues;
+  /** O que o processo preencheu (sem o rascunho): base do "semelhante". */
+  prefill: RegistrationValues;
+  columns: Record<string, ColumnResolution>;
+  dictionary: ProductDictionary | null;
+  overrides: Record<string, string>;
+  state: RegistrationState;
+  /** Foto do produto na balança (amostra ou ficha da cotação), se houver. */
+  photoDocumentIds: string[];
+  /** Listas do Sankhya (linha, embalagem, unidades, marcas, país). */
+  lookups: RegistrationLookups;
+  lookupSources: Partial<Record<ListKind, string>>;
+  /**
+   * Grupos para escolher: os do último nível da árvore do Sankhya; sem ela,
+   * as linhas do portal (`fromSankhya` falso).
+   */
+  groups: GroupChoice[];
+  groupsFromSankhya: boolean;
+  /**
+   * Criar Grupo, Cód. da Linha e Layout no Sankhya pela própria tela (dono,
+   * 01/12/2026): os níveis de cima do grupo e se dá para criar agora.
+   */
+  registry: { parents: GroupParentTuple[]; canCreate: boolean };
+  /** Família escolhida antes (a do book), para o aviso de divergência. */
+  family: GroupNode | null;
+  /**
+   * O Gerente de Produto do cabeçalho (dono, 30/11/2026), sem edição: o do
+   * produto que já existe ou o de quem travou o book.
+   */
+  manager: RegistrationManager;
+  /** A conversa com o GP (coluna à direita). */
+  chat: RegistrationChatMessage[];
+  /** O GP sem a tela Cadastrar produto: só consulta e conversa. */
+  readOnly: boolean;
+}
+
+/** De onde veio o GP do cabeçalho. */
+export type ManagerSource = "product" | "lock" | "request" | null;
+
+export interface RegistrationManager {
+  /** O login do GP (para a conversa), quando é uma pessoa do portal. */
+  userId: string | null;
+  /** O nome como veio (do login ou do produto). */
+  name: string | null;
+  /** O valor que vai ao Sankhya (opção da lista de GPs); nulo fora dela. */
+  value: string | null;
+  source: ManagerSource;
+}
+
+/** O mais frequente de uma lista (empate: o primeiro). */
+function mostCommon(values: Array<string | null | undefined>): string | null {
+  const count = new Map<string, number>();
+  for (const v of values) if (v) count.set(v, (count.get(v) ?? 0) + 1);
+  let best: string | null = null;
+  let n = 0;
+  for (const [v, c] of count)
+    if (c > n) {
+      best = v;
+      n = c;
+    }
+  return best;
+}
+
+async function prefillSource(
+  request: SupplierRequest,
+  item: BookingItem | null,
+  lot: BookingLot | null,
+  supplier: Party | null,
+  factory: Party | null,
+  lines: ProductLine[],
+): Promise<RegistrationSource> {
+  const store = getStore();
+  const { agreedConditions } = await import("./supplier-request-product");
+  const it = request.item;
+  const deal = agreedConditions(request);
+  // País e porto: os dos outros produtos do mesmo fornecedor no Sankhya.
+  const siblings = supplier
+    ? await store
+        .list("products", { filter: { supplierId: supplier.id }, limit: 200 })
+        .catch(() => [] as Product[])
+    : [];
+  const refs = siblings.map((p) => p.sankhyaRefs ?? {});
+  const owner = (await managerUser(request, lot)).user;
+  // Certificações: as da linha da família do book, quando só uma tem essa família.
+  const familyLines = lot?.familyCode
+    ? lines.filter((l) => l.familyCode === lot.familyCode)
+    : [];
+  const line = familyLines.length === 1 ? familyLines[0] : null;
+  const variant = request.variant ?? null;
+  return {
+    name: it.productName ?? it.description ?? null,
+    description: it.description ?? it.productName ?? null,
+    factoryCode: it.factoryItemCode,
+    material: it.material,
+    colors: it.colorAssortment,
+    variation: variant?.variation ?? null,
+    capacityMl: it.capacityMl,
+    powerDetail: it.powerDetail,
+    packageType: it.packageType,
+    piecesPerPackage: variant && variant.units > 1 ? variant.units : null,
+    lengthCm: it.lengthCm,
+    widthCm: it.widthCm,
+    heightCm: it.heightCm,
+    netWeightKg: it.netWeightPcKg,
+    grossWeightKg: it.grossWeightPcKg,
+    masterQty: it.masterCartonQty,
+    masterCbm: it.cbmPerCarton,
+    innerQty: it.innerQty,
+    ncm: normalizeNcm(item?.ncm) ?? null,
+    leadTimeDays: deal.leadTimeDays,
+    supplierName: supplier?.name ?? lot?.supplierName ?? null,
+    supplierCode: supplier?.sankhyaCode ?? null,
+    // A fábrica do book, pelo código dela no Sankhya (CODFAB).
+    factoryName: factory?.sankhyaCode ? factory.name : null,
+    factoryCode_: factory?.sankhyaCode ?? null,
+    countryCode: mostCommon(
+      refs.map((r) => (r.CODPAIS == null ? null : String(r.CODPAIS))),
+    ),
+    countryName: supplier?.country ?? null,
+    portCode: mostCommon(
+      refs.map((r) => (r.AD_IDPORTO == null ? null : String(r.AD_IDPORTO))),
+    ),
+    productManager: owner?.name ?? null,
+    notes:
+      [
+        request.needs ? `Wellmix: ${request.needs}` : null,
+        item?.purchaseSchedule
+          ? `Purchase schedule: ${item.purchaseSchedule}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join("\n") || null,
+    certifications: line?.requiredCertifications ?? [],
+  };
+}
+
+/**
+ * O GP de quem travou o book (dono, 30/11/2026): a trava do book ou a do tipo
+ * de item dele; sem trava (já liberada), quem gravou a escolha na Seleção de
+ * itens (só quem tinha a trava podia escolher os itens do book travado).
+ */
+async function managerUser(
+  request: SupplierRequest,
+  lot: BookingLot | null,
+): Promise<{ user: User | null; source: ManagerSource }> {
+  const store = getStore();
+  let lockUserId: string | null = null;
+  if (lot) {
+    const locks = await store
+      .list("booking_locks")
+      .catch(() => [] as BookingLock[]);
+    const key = itemTypeKey(lot.itemType);
+    lockUserId =
+      locks.find((l) => l.scope === "lot" && l.lotId === lot.id)?.userId ??
+      (key
+        ? locks.find((l) => l.scope === "type" && l.typeKey === key)?.userId
+        : null) ??
+      null;
+  }
+  const lockUser = lockUserId
+    ? await store.get("users", lockUserId).catch(() => null)
+    : null;
+  if (lockUser) return { user: lockUser, source: "lock" };
+  const creator = request.createdByUserId
+    ? await store.get("users", request.createdByUserId).catch(() => null)
+    : null;
+  if (creator && !creator.partyId) return { user: creator, source: "request" };
+  return { user: null, source: null };
+}
+
+/** O login pelo nome (o GP do produto vem só com o nome do Sankhya). */
+async function userByName(name: string): Promise<User | null> {
+  const key = labelKey(name);
+  if (!key) return null;
+  const users = await getStore()
+    .list("users", { filter: { active: true } })
+    .catch(() => [] as User[]);
+  return users.find((u) => !u.partyId && labelKey(u.name) === key) ?? null;
+}
+
+/**
+ * O GP do cabeçalho: com o produto já cadastrado, o GP dele (o do Sankhya ou
+ * o que foi no cadastro); sem o produto, o de quem travou o book.
+ */
+export async function registrationManager(
+  request: SupplierRequest,
+  lot: BookingLot | null,
+  product: Product | null,
+  columns: Record<string, ColumnResolution>,
+): Promise<RegistrationManager> {
+  const options = columns.productManager?.options ?? [];
+  const optionOf = (raw: string) =>
+    options.length ? matchOption(options, raw) : raw;
+  const labelOf = (value: string) =>
+    options.find((o) => o.value === value)?.label ?? value;
+  if (product) {
+    const fromSankhya = product.sankhyaRefs?.AD_GP_RESPONSAVEL;
+    const raw =
+      (fromSankhya != null && String(fromSankhya).trim()) ||
+      request.registration?.values?.productManager?.trim() ||
+      "";
+    if (raw) {
+      const value = optionOf(raw);
+      const name = value ? labelOf(value) : raw;
+      const user = await userByName(name);
+      return { userId: user?.id ?? null, name, value, source: "product" };
+    }
+  }
+  const { user, source } = await managerUser(request, lot);
+  if (!user) return { userId: null, name: null, value: null, source: null };
+  return {
+    userId: user.id,
+    name: user.name,
+    value: optionOf(user.name),
+    source,
+  };
+}
+
+/** O GP que vale nas gravações (o formulário não muda o GP). */
+async function forcedManager(
+  request: SupplierRequest,
+  raw: Record<string, string>,
+): Promise<Record<string, string>> {
+  const store = getStore();
+  const [lot, product, dictionary, overrides] = await Promise.all([
+    request.bookingLotId
+      ? store.get("booking_lots", request.bookingLotId).catch(() => null)
+      : null,
+    request.productId
+      ? store.get("products", request.productId).catch(() => null)
+      : null,
+    readProductDictionary(),
+    readFieldOverrides(),
+  ]);
+  const manager = await registrationManager(
+    request,
+    lot,
+    product,
+    resolveColumns(dictionary, overrides),
+  );
+  const out = { ...raw };
+  if (manager.value) out.productManager = manager.value;
+  else delete out.productManager;
+  return out;
+}
+
+let usableCache: { at: number; codes: Set<string> } | null = null;
+
+/**
+ * Os grupos que aceitam produto (técnico do Sankhya, 28/11/2026): ativos,
+ * analíticos e abaixo de 900000000. Guardados por 30 minutos; sem a
+ * consulta, nulo (valem todos os do último nível).
+ */
+export async function usableGroups(): Promise<Set<string> | null> {
+  if (usableCache && Date.now() - usableCache.at < 30 * 60 * 1000)
+    return usableCache.codes;
+  try {
+    const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+    const result = await executeQuery(
+      "SELECT CODGRUPOPROD FROM TGFGRU WHERE ATIVO = 'S' AND ANALITICO = 'S' AND CODGRUPOPROD < 900000000",
+    );
+    const codes = new Set(
+      result.rows
+        .map((r) => Number(r.CODGRUPOPROD))
+        .filter((n) => Number.isInteger(n) && n > 0)
+        .map(String),
+    );
+    if (!codes.size) return null;
+    usableCache = { at: Date.now(), codes };
+    return codes;
+  } catch (error) {
+    console.error("[product-registration] grupos ativos", error);
+    return null;
+  }
+}
+
+/**
+ * Os Grupos para escolher (dono, 27/11/2026): os do último nível da árvore do
+ * Sankhya, cada um com Sub grupo, Coleção e Categoria. Sem a árvore (Sankhya
+ * fora do ar ou não configurado, e nos testes), as linhas do portal.
+ */
+async function groupChoices(lines: ProductLine[]): Promise<{
+  groups: GroupChoice[];
+  fromSankhya: boolean;
+  /** Categorias, Coleções e Sub grupos para o modal "criar novo grupo". */
+  parents: GroupParentTuple[];
+}> {
+  // Com os grupos criados pelo portal por cima (01/12/2026): aparecem na
+  // hora, antes de a árvore guardada ser lida de novo.
+  const { groupTree } = await import("./sankhya-registry");
+  const { tree, created } = await groupTree().catch(() => ({
+    tree: new Map<string, { name: string; parent: string | null }>(),
+    created: new Set<string>(),
+  }));
+  if (tree.size) {
+    const usable = await usableGroups();
+    const groups = leafGroups(tree)
+      .filter((code) => !usable || usable.has(code) || created.has(code))
+      .map((code) => groupPath(code, tree))
+      .filter((p): p is GroupPath => !!p)
+      .map((path) => ({ value: path.group.code, path }))
+      .sort((a, b) => a.path.group.name.localeCompare(b.path.group.name));
+    const leaves = new Set([...(usable ?? leafGroups(tree)), ...created]);
+    return { groups, fromSankhya: true, parents: groupParents(tree, leaves) };
+  }
+  return {
+    parents: [],
+    groups: lines.map((l) => ({
+      value: l.id,
+      path: {
+        group: { code: l.sankhyaCode ?? "", name: l.name },
+        subgroup: null,
+        collection: null,
+        category: l.familyCode
+          ? { code: l.familyCode, name: l.familyCode }
+          : null,
+      },
+    })),
+    fromSankhya: false,
+  };
+}
+
+/**
+ * A linha do portal do Grupo escolhido: o id de uma linha (escolhida sem a
+ * lista do Sankhya) ou o CODGRUPOPROD, que acha a linha pelo código; grupo
+ * do Sankhya sem linha no portal ganha a linha, como na carga do Sankhya.
+ */
+export async function lineForGroup(
+  value: string | undefined,
+): Promise<{ line: ProductLine; groupCode: string | null }> {
+  const store = getStore();
+  const v = (value ?? "").trim();
+  if (!v)
+    throw new ProductRegistrationError("registration_required", ["f.group"]);
+  const byId = /^\d+$/.test(v) ? null : await store.get("product_lines", v);
+  if (byId) return { line: byId, groupCode: byId.sankhyaCode ?? null };
+  if (!/^\d{1,12}$/.test(v))
+    throw new ProductRegistrationError("registration_invalid", ["f.group"]);
+  const [existing] = await store.list("product_lines", {
+    filter: { sankhyaCode: v },
+    limit: 1,
+  });
+  if (existing) return { line: existing, groupCode: v };
+  const { groupTree } = await import("./sankhya-registry");
+  const { tree } = await groupTree();
+  const path = groupPath(v, tree);
+  if (!path)
+    throw new ProductRegistrationError("registration_group_unknown", [
+      "f.group",
+    ]);
+  const { LINE_EXTRA_DEFAULTS } = await import("@/lib/db");
+  const { DEFAULT_PREPARATION_REQUIREMENTS } =
+    await import("@/lib/workflow/templates");
+  const line = await store.create("product_lines", {
+    ...LINE_EXTRA_DEFAULTS,
+    name: path.group.name,
+    manualDocumentId: null,
+    requirements: DEFAULT_PREPARATION_REQUIREMENTS,
+    requiredCertifications: null,
+    active: true,
+    sankhyaCode: v,
+    familyCode: path.category?.code ?? null,
+  });
+  return { line, groupCode: v };
+}
+
+/**
+ * O SKU (REFFORN) só aparece depois da inclusão no Sankhya: o do produto,
+ * nunca o de um rascunho antigo (dono, 27/11/2026).
+ */
+function withGenerated(
+  values: RegistrationValues,
+  product: Product | null,
+): RegistrationValues {
+  const out = { ...values };
+  delete out.supplierRef;
+  delete out.sankhyaCode;
+  if (product?.sankhyaCode && product.sku) out.supplierRef = product.sku;
+  // Código Sankhya (dono, 30/11/2026): o CODPROD do produto, só mostrado.
+  if (product?.sankhyaCode) out.sankhyaCode = product.sankhyaCode;
+  // Unidades fixas em "UN - UNIDADE" (dono, 30/11/2026).
+  for (const field of REGISTRATION_FIELDS)
+    if (field.fixed) {
+      out[field.id] = field.fixed;
+      out[nameKey(field.id)] = fixedName(field.fixed);
+    }
+  return out;
+}
+
+export async function registrationContext(
+  user: User,
+  requestId: string,
+): Promise<RegistrationContext | null> {
+  // O GP do item também abre, só para consultar e responder à conversa
+  // (dono, 30/11/2026: quem cadastra é o time de cadastro; o GP trabalhou o
+  // book e tira as dúvidas). Conferido abaixo, depois de achar o GP.
+  assertWellmix(user);
+  const registers = canRegister(user);
+  const store = getStore();
+  const request = await store.get("supplier_requests", requestId);
+  if (!request || request.status !== "approved") return null;
+  const [item, lot, supplier, product, lines, dictionary, overrides] =
+    await Promise.all([
+      request.bookingItemId
+        ? store.get("booking_items", request.bookingItemId)
+        : null,
+      request.bookingLotId
+        ? store.get("booking_lots", request.bookingLotId)
+        : null,
+      store.get("parties", request.supplierId),
+      request.productId ? store.get("products", request.productId) : null,
+      store.list("product_lines", {
+        filter: { active: true },
+        orderBy: "name",
+      }),
+      readProductDictionary(),
+      readFieldOverrides(),
+    ]);
+  // Dicionário ainda não lido: lê uma vez do Sankhya (com a credencial) e
+  // guarda; sem ele, só os campos padrão têm coluna.
+  let dict = dictionary;
+  // Também quando a cópia tem mais de 12 horas: o Sankhya ganha campos
+  // novos (ex.: AD_OBRIGACERTANV, 28/11/2026) e coluna fora da cópia não vai.
+  const stale =
+    !!dict && Date.now() - Date.parse(dict.loadedAt) > DICTIONARY_TTL_MS;
+  if ((!dict || stale) && registers) {
+    const { getSankhyaConfigStatus } = await settings();
+    if ((await getSankhyaConfigStatus()).config)
+      dict = await loadProductDictionary(user).catch((error) => {
+        console.error("[product-registration] dicionário", error);
+        return dictionary;
+      });
+  }
+  const { samplingApproved } = await import("@/lib/supplier-request-sampling");
+  // Factory do book: o cadastro estimado pela planilha (pode ser o Supplier).
+  const factory =
+    lot?.supplierId && lot.supplierId !== supplier?.id
+      ? await store.get("parties", lot.supplierId).catch(() => null)
+      : lot?.supplierId
+        ? supplier
+        : null;
+  const prefill = prefillValues(
+    await prefillSource(request, item, lot, supplier, factory, lines),
+  );
+  const photos = [
+    request.item.photoDocumentId,
+    ...(item?.extraPhotoDocumentIds ?? []),
+  ].filter((x): x is string => !!x);
+  const [lookups, lookupSources, groupData, families] = await Promise.all([
+    registrationLookups(),
+    readLookupSources(),
+    groupChoices(lines),
+    lot?.familyCode
+      ? import("./product-families")
+          .then((m) => m.listProductFamilies({ includeInactive: true }))
+          .catch(() => [])
+      : Promise.resolve([]),
+  ]);
+  // Criar no Sankhya: quem cadastra, com a execução ligada.
+  const creates =
+    registers &&
+    (await import("./sankhya-registry")
+      .then((m) => m.registryWritable())
+      .catch(() => false));
+  const familyRow = lot?.familyCode
+    ? families.find((f) => f.code === lot.familyCode)
+    : null;
+  // Rascunho de antes da lista de grupos (27/11/2026): a linha do portal
+  // escolhida vale como o Grupo.
+  const saved = request.registration?.values ?? null;
+  const draft =
+    saved && saved.lineId && !saved.group
+      ? { ...saved, group: saved.lineId }
+      : saved;
+  const columns = resolveColumns(dict, overrides);
+  const manager = await registrationManager(request, lot, product, columns);
+  if (!registers && manager.userId !== user.id) throw new ForbiddenError();
+  const merged = layoutCodeOnly(mergeValues(prefill, draft));
+  if (manager.value) merged.productManager = manager.value;
+  else delete merged.productManager;
+  return {
+    request,
+    item,
+    lot,
+    supplier,
+    factory,
+    product,
+    lines,
+    values: withGenerated(
+      normalizeOptions(matchMultiNames(merged, lookups.lists), columns),
+      product,
+    ),
+    prefill,
+    lookups,
+    lookupSources,
+    groups: groupData.groups,
+    groupsFromSankhya: groupData.fromSankhya,
+    registry: { parents: groupData.parents, canCreate: creates },
+    family: lot?.familyCode
+      ? { code: lot.familyCode, name: familyRow?.name ?? lot.familyCode }
+      : null,
+    columns,
+    dictionary: dict,
+    overrides,
+    state: registrationState({
+      productId: request.productId ?? null,
+      sankhyaCode: product?.sankhyaCode ?? null,
+      sampleApproved: samplingApproved(request),
+    }),
+    photoDocumentIds: [...new Set(photos)].slice(0, 12),
+    manager,
+    chat: request.registrationChat ?? [],
+    readOnly: !registers,
+  };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Gravar, cadastrar e enviar                                                */
+/* ------------------------------------------------------------------------ */
+
+async function approvedRequest(id: string): Promise<SupplierRequest> {
+  const request = await getStore().get("supplier_requests", id);
+  if (!request) throw new ProductRegistrationError("not_found");
+  if (request.status !== "approved")
+    throw new ProductRegistrationError("request_product_not_approved");
+  return request;
+}
+
+/** Valores do formulário conferidos (número e data legíveis). */
+function checked(raw: Record<string, string>): RegistrationValues {
+  const values = cleanValues(raw);
+  const bad = invalidFields(values);
+  if (bad.length)
+    throw new ProductRegistrationError(
+      "registration_invalid",
+      bad.map((id) => `f.${id}`),
+    );
+  return values;
+}
+
+async function saveValues(
+  user: User,
+  request: SupplierRequest,
+  values: RegistrationValues,
+  send?: Pick<
+    SupplierRequestRegistration,
+    "sendStatus" | "sendDetail" | "skipped" | "fiscal"
+  >,
+): Promise<SupplierRequestRegistration> {
+  const now = new Date().toISOString();
+  const before = request.registration ?? null;
+  const registration: SupplierRequestRegistration = {
+    ...(before ?? {}),
+    values,
+    savedAt: now,
+    savedByUserId: user.id,
+    ...(send ? { ...send, sentAt: now, sentByUserId: user.id } : {}),
+  };
+  await getStore().update("supplier_requests", request.id, { registration });
+  return registration;
+}
+
+/** Grava o rascunho (dá para ir preenchendo antes da amostra aprovada). */
+export async function saveRegistrationDraft(
+  user: User,
+  requestId: string,
+  raw: Record<string, string>,
+): Promise<void> {
+  assertRegistration(user);
+  const request = await approvedRequest(requestId);
+  await saveValues(
+    user,
+    request,
+    cleanValues(await forcedManager(request, raw)),
+  );
+}
+
+export type SendOutcome = "done" | "error" | "off";
+
+export interface RegisterResult {
+  product: Product;
+  send: SendOutcome;
+}
+
+/** As colunas do produto do portal com o que o formulário tem. */
+async function applyToProduct(
+  user: User,
+  product: Product,
+  values: RegistrationValues,
+): Promise<Product> {
+  const store = getStore();
+  const patch = productPatch(values);
+  const { ncm, ...rest } = patch;
+  const update: Partial<Product> = { ...rest };
+  if (ncm) update.ncm = normalizeNcm(ncm) ?? product.ncm;
+  const saved = Object.keys(update).length
+    ? await store.update("products", product.id, update)
+    : product;
+  // Ficha mestre: caixa, pesos e CBM da caixa como no formulário.
+  const sheet: Record<string, unknown> = {};
+  if (patch.masterBoxQty !== undefined)
+    sheet.masterCartonQty = patch.masterBoxQty;
+  if (patch.innerBoxQty !== undefined) sheet.innerQty = patch.innerBoxQty;
+  if (patch.netWeightKg !== undefined) sheet.netWeightPcKg = patch.netWeightKg;
+  if (patch.grossWeightKg !== undefined)
+    sheet.grossWeightPcKg = patch.grossWeightKg;
+  if (patch.cbm !== undefined) sheet.cbmPerCarton = patch.cbm;
+  if (patch.boxHeightCm !== undefined) sheet.heightCm = patch.boxHeightCm;
+  if (patch.boxWidthCm !== undefined) sheet.widthCm = patch.boxWidthCm;
+  if (patch.boxLengthCm !== undefined) sheet.lengthCm = patch.boxLengthCm;
+  if (patch.material !== undefined) sheet.material = patch.material;
+  if (update.ncm) sheet.ncm = update.ncm;
+  if (Object.keys(sheet).length) {
+    const { saveProductSheet } = await import("./product-sheet");
+    await saveProductSheet(user, product.id, sheet);
+  }
+  return saved;
+}
+
+/** Credencial do Sankhya gravada e execução ligada: o cadastro é enviado. */
+async function sankhyaSendOn(): Promise<boolean> {
+  const { getSankhyaErpSettings, getSankhyaConfigStatus } = await settings();
+  const [erp, credentials] = await Promise.all([
+    getSankhyaErpSettings(),
+    getSankhyaConfigStatus(),
+  ]);
+  return !!credentials.config && !!erp.ordersEnabled;
+}
+
+/**
+ * Cadastra o produto no portal com o formulário (nome, linha e o resto da
+ * ficha), liga os itens do book e tenta enviar ao Sankhya. O envio que não
+ * acontece (execução desligada, sem credencial, erro do ERP) não desfaz o
+ * produto: fica o "Enviar ao Sankhya" para depois.
+ */
+export async function registerProduct(
+  user: User,
+  requestId: string,
+  raw: Record<string, string>,
+  itemIds: string[],
+): Promise<RegisterResult> {
+  assertRegistration(user);
+  const store = getStore();
+  const request = await approvedRequest(requestId);
+  if (request.productId)
+    throw new ProductRegistrationError("request_product_exists");
+  const values = checked(await forcedManager(request, raw));
+  const missing = missingRequired(values, "portal");
+  if (missing.length)
+    throw new ProductRegistrationError(
+      "registration_required",
+      missing.map((id) => `f.${id}`),
+    );
+  // Com o envio ao Sankhya ligado, o que ele exige é conferido antes de
+  // criar o produto no portal (dono, 29/11/2026).
+  if (await sankhyaSendOn()) {
+    const lacking = missingRequired(values, "sankhya");
+    if (lacking.length)
+      throw new ProductRegistrationError(
+        "registration_sankhya_required",
+        lacking.map((id) => `f.${id}`),
+      );
+  }
+  // O Grupo escolhido leva à linha do portal (o produto do portal precisa dela).
+  const { line } = await lineForGroup(values.group);
+  const { createProductFromRequest } =
+    await import("./supplier-request-product");
+  const created = await createProductFromRequest(
+    user,
+    request.id,
+    {
+      name: values.descrPt,
+      lineId: line.id,
+      itemIds,
+    },
+    { access: "registration" },
+  );
+  const product = await applyToProduct(user, created, values);
+  const fresh = (await store.get("supplier_requests", request.id)) ?? request;
+  const send = await sendNow(user, fresh, product, values);
+  return { product, send };
+}
+
+/**
+ * Grava o formulário no produto já cadastrado e envia ao Sankhya: inclui
+ * (sem CODPROD) ou altera (com CODPROD).
+ */
+export async function sendRegistration(
+  user: User,
+  requestId: string,
+  raw: Record<string, string>,
+): Promise<SendOutcome> {
+  assertRegistration(user);
+  const store = getStore();
+  const request = await approvedRequest(requestId);
+  if (!request.productId)
+    throw new ProductRegistrationError("request_product_missing");
+  const current = await store.get("products", request.productId);
+  if (!current) throw new ProductRegistrationError("request_product_not_found");
+  const values = checked(await forcedManager(request, raw));
+  // Grupo trocado depois de cadastrar: o produto do portal muda de linha.
+  let base = current;
+  if (values.group) {
+    const { line } = await lineForGroup(values.group);
+    if (line.id !== current.lineId)
+      base = await store.update("products", current.id, { lineId: line.id });
+  }
+  const product = await applyToProduct(user, base, values);
+  return sendNow(user, request, product, values);
+}
+
+/* ------------------------------------------------------------------------ */
+/* É semelhante a algum do catálogo?                                         */
+/* ------------------------------------------------------------------------ */
+
+const shownNumber = (n: number | null | undefined, factor = 1) =>
+  n === null || n === undefined || !Number.isFinite(n)
+    ? undefined
+    : String(Math.round(n * factor * 1e6) / 1e6).replace(".", ",");
+
+/** O que o cadastro do portal tem do produto, nos campos do formulário. */
+function portalProductValues(p: Product): RegistrationValues {
+  const meters = (cm: number | null) => shownNumber(cm, 0.01);
+  return cleanValues({
+    descrPt: p.name,
+    [nameKey("brand")]: p.brand ?? undefined,
+    [nameKey("composition")]: p.material ?? undefined,
+    [nameKey("requestedColor")]: p.color ?? undefined,
+    [nameKey("pantone")]: p.pantone ?? undefined,
+    ncm: p.ncm ?? undefined,
+    height: meters(p.heightCm),
+    width: meters(p.widthCm),
+    depth: meters(p.lengthCm),
+    netWeight: shownNumber(p.netWeightKg),
+    grossWeight: shownNumber(p.grossWeightKg),
+    masterQty: shownNumber(p.masterBoxQty),
+    innerQty: shownNumber(p.innerBoxQty),
+    masterHeight: meters(p.boxHeightCm),
+    masterWidth: meters(p.boxWidthCm),
+    masterDepth: meters(p.boxLengthCm),
+  } as Record<string, unknown>);
+}
+
+export interface SimilarProduct {
+  product: Product;
+  values: RegistrationValues;
+  /** O cadastro veio do Sankhya (pelo CODPROD); senão, só o do portal. */
+  fromSankhya: boolean;
+}
+
+/**
+ * O cadastro de um produto do catálogo nos campos do formulário: o do
+ * Sankhya (a linha da TGFPRO pelo CODPROD, pelo mesmo de-para do envio),
+ * completado pelo do portal. Sem o Sankhya, só o do portal.
+ */
+export async function similarProduct(
+  user: User,
+  productId: string,
+): Promise<SimilarProduct | null> {
+  assertRegistration(user);
+  const store = getStore();
+  const product = await store.get("products", productId);
+  if (!product) return null;
+  const portal = portalProductValues(product);
+  if (!product.sankhyaCode || !/^\d{1,12}$/.test(product.sankhyaCode))
+    return { product, values: portal, fromSankhya: false };
+  try {
+    const { getSankhyaConfigStatus } = await settings();
+    if (!(await getSankhyaConfigStatus()).config)
+      return { product, values: portal, fromSankhya: false };
+    const [dictionary, overrides, lookups] = await Promise.all([
+      readProductDictionary(),
+      readFieldOverrides(),
+      registrationLookups(),
+    ]);
+    const columns = resolveColumns(dictionary, overrides);
+    const wanted = [
+      ...new Set(
+        REGISTRATION_FIELDS.flatMap((f) => [
+          columns[f.id]?.column ?? null,
+          f.nameColumn ?? null,
+        ]).filter((c): c is string => !!c),
+      ),
+    ];
+    const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+    const result = await executeQuery(
+      `SELECT ${wanted.join(", ")} FROM TGFPRO WHERE CODPROD = ${Number(product.sankhyaCode)}`,
+    );
+    const row = result.rows[0];
+    if (!row) return { product, values: portal, fromSankhya: false };
+    const fromErp = valuesFromSankhyaRow(row, columns, (field, code) =>
+      field.lookup && field.lookup !== "group"
+        ? (lookups.lists[field.lookup]?.options.find((o) => o.code === code)
+            ?.name ?? null)
+        : null,
+    );
+    const extra = await similarExtras(product.sankhyaCode, lookups.lists);
+    return {
+      product,
+      values: { ...portal, ...fromErp, ...extra },
+      fromSankhya: true,
+    };
+  } catch (error) {
+    console.error("[product-registration] semelhante no Sankhya", error);
+    return { product, values: portal, fromSankhya: false };
+  }
+}
+
+/**
+ * O que o semelhante tem fora da TGFPRO (técnico, 28/11/2026): as sub-abas
+ * (composição, cores, Pantone e sazonalidade) e as caixas (TGFVOA). O que
+ * não der para ler fica de fora.
+ */
+async function similarExtras(
+  code: string,
+  lists: Partial<
+    Record<string, { options: ReadonlyArray<{ code: string; name: string }> }>
+  >,
+): Promise<RegistrationValues> {
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  const raw: Record<string, string> = {};
+  for (const field of REGISTRATION_FIELDS) {
+    if (field.type !== "multi" || !field.subEntity || !field.lookup) continue;
+    try {
+      const rows = await executeQuery(
+        `SELECT CODIGO FROM ${field.subEntity} WHERE CODPROD = ${Number(code)}`,
+      );
+      const codes = rows.rows
+        .map((r) => Number(r.CODIGO))
+        .filter((n) => Number.isInteger(n))
+        .map(String);
+      if (!codes.length) continue;
+      const options = lists[field.lookup]?.options ?? [];
+      raw[field.id] = codes.join(",");
+      raw[nameKey(field.id)] = codes
+        .map((c) => options.find((o) => o.code === c)?.name ?? c)
+        .join(MULTI_NAME_SEPARATOR);
+    } catch (error) {
+      console.error("[product-registration] sub-aba do semelhante", error);
+    }
+  }
+  try {
+    const rows = await executeQuery(
+      `SELECT CODVOL, QUANTIDADE, AD_ALTURA, AD_LARGURA, AD_ESPESSURA FROM TGFVOA WHERE CODPROD = ${Number(code)} AND CODVOL IN ('IN', 'CX')`,
+    );
+    for (const r of rows.rows) {
+      const prefix =
+        textOf(r.CODVOL)?.toUpperCase() === "CX" ? "master" : "inner";
+      for (const [column, id] of [
+        ["QUANTIDADE", "Qty"],
+        ["AD_ALTURA", "Height"],
+        ["AD_LARGURA", "Width"],
+        ["AD_ESPESSURA", "Depth"],
+      ] as const) {
+        const n = Number(r[column]);
+        if (Number.isFinite(n) && n > 0)
+          raw[`${prefix}${id}`] = shownNumber(n) ?? "";
+      }
+    }
+  } catch (error) {
+    console.error("[product-registration] caixas do semelhante", error);
+  }
+  return cleanValues(raw);
+}
+
+/** Os campos que o semelhante pode trazer para esta cotação. */
+export async function similarChoices(
+  user: User,
+  ctx: Pick<RegistrationContext, "prefill">,
+  productId: string,
+): Promise<{ similar: SimilarProduct; fields: string[] } | null> {
+  const similar = await similarProduct(user, productId);
+  if (!similar) return null;
+  return { similar, fields: similarCandidates(ctx.prefill, similar.values) };
+}
+
+/**
+ * Traz para o rascunho os campos escolhidos do produto semelhante (dono,
+ * 27/11/2026): só os que o processo não preencheu; o que foi digitado nos
+ * outros fica.
+ */
+export async function applySimilarProduct(
+  user: User,
+  requestId: string,
+  raw: Record<string, string>,
+  productId: string,
+  fields: string[],
+): Promise<number> {
+  assertRegistration(user);
+  const ctx = await registrationContext(user, requestId);
+  if (!ctx) throw new ProductRegistrationError("not_found");
+  const choice = await similarChoices(user, ctx, productId);
+  if (!choice) throw new ProductRegistrationError("request_product_not_found");
+  const allowed = new Set(choice.fields);
+  const chosen = fields.filter((id) => allowed.has(id));
+  const values = applySimilar(cleanValues(raw), choice.similar.values, chosen);
+  await saveValues(user, ctx.request, values);
+  await audit(
+    user,
+    "product_registration.similar",
+    "supplier_request",
+    ctx.request.id,
+    `Cotação nº ${ctx.request.number}: ${chosen.length} campo(s) trazidos do produto semelhante ${choice.similar.product.name}${choice.similar.product.sankhyaCode ? ` (CODPROD ${choice.similar.product.sankhyaCode})` : ""}`,
+  );
+  return chosen.length;
+}
+
+const errorText = (error: unknown) => {
+  const e = error as { code?: string; detail?: string; message?: string };
+  return `${e.code ?? "error"}: ${e.detail ?? e.message ?? String(error)}`.slice(
+    0,
+    1500,
+  );
+};
+
+const textOf = (v: unknown) =>
+  v === null || v === undefined || String(v).trim() === ""
+    ? null
+    : String(v).trim();
+
+/**
+ * Os campos fiscais do NCM no Sankhya (dono, 27/11/2026;
+ * src/lib/ncm-fiscal.ts): lê os produtos da TGFPRO com o mesmo NCM e escolhe,
+ * por coluna, o valor da maioria. Só as colunas que existem no dicionário
+ * lido (sem ele, todas). Sem NCM com 8 dígitos: nulo.
+ */
+export async function readNcmFiscal(
+  ncm: string | null | undefined,
+  dictionary: ProductDictionary | null,
+): Promise<NcmFiscal | null> {
+  const digits = ncmDigits(ncm);
+  if (!digits) return null;
+  const present = new Set(
+    (dictionary?.fields ?? []).map((f) => f.column.toUpperCase()),
+  );
+  const columns = NCM_FISCAL_COLUMNS.filter(
+    (c) => !dictionary || present.has(c),
+  );
+  if (!columns.length) return null;
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  const result = await executeQuery(ncmFiscalQuery(digits, columns));
+  return ncmFiscalFrom(digits, result.rows, columns);
+}
+
+export type NcmFiscalPreview =
+  | { kind: "fiscal"; fiscal: NcmFiscal }
+  | { kind: "none"; ncm: string }
+  | { kind: "no_ncm" }
+  | { kind: "error"; error: string };
+
+/**
+ * O que vai pelo NCM, para a tela antes da inclusão. Sem o Sankhya
+ * configurado, nulo (a tela não mostra o quadro).
+ */
+export async function ncmFiscalPreview(
+  ncm: string | null | undefined,
+  dictionary: ProductDictionary | null,
+): Promise<NcmFiscalPreview | null> {
+  const { getSankhyaConfigStatus } = await settings();
+  if (!(await getSankhyaConfigStatus()).config) return null;
+  const digits = ncmDigits(ncm);
+  if (!digits) return { kind: "no_ncm" };
+  try {
+    const fiscal = await readNcmFiscal(digits, dictionary);
+    return fiscal?.products
+      ? { kind: "fiscal", fiscal }
+      : { kind: "none", ncm: digits };
+  } catch (error) {
+    console.error("[product-registration] fiscal do NCM", error);
+    return { kind: "error", error: errorText(error) };
+  }
+}
+
+/**
+ * O CODPROD do produto que acabou de ser incluído, quando a resposta do
+ * DatasetSP.save não traz: o maior CODPROD com a mesma descrição e o mesmo
+ * grupo (e o código da fábrica e o Supplier, quando foram).
+ */
+async function createdCode(
+  values: Record<string, string>,
+): Promise<string | null> {
+  const where: string[] = [];
+  const params: Array<{ value: string; type: "S" | "I" }> = [];
+  const add = (column: string, type: "S" | "I") => {
+    const v = values[column];
+    if (!v) return;
+    where.push(`${column} = ?`);
+    params.push({ value: v, type });
+  };
+  add("DESCRPROD", "S");
+  add("CODGRUPOPROD", "I");
+  add("AD_FACTORYCODE", "S");
+  add("CODPARCFORN", "I");
+  if (!where.length) return null;
+  const { loadRecords } = await import("@/lib/integrations/sankhya-client");
+  const found = await loadRecords({
+    entity: "Produto",
+    fields: "CODPROD",
+    where: where.join(" AND "),
+    params,
+  });
+  const codes = found.rows
+    .map((r) => Number(r.CODPROD))
+    .filter((n) => Number.isInteger(n) && n > 0);
+  return codes.length ? String(Math.max(...codes)) : null;
+}
+
+/**
+ * O código Wellmix do produto (REFFORN), que o Sankhya gera na inclusão
+ * (técnico, 28/11/2026: vai "0" e o Sankhya troca, ex.: WG25260). O portal
+ * só lê; vazio ou ainda "0", nulo.
+ */
+async function readSku(code: string): Promise<string | null> {
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  const current = await executeQuery(
+    `SELECT REFFORN FROM TGFPRO WHERE CODPROD = ${Number(code)}`,
+  );
+  const ref = textOf(current.rows[0]?.REFFORN);
+  return ref && ref !== "0" ? ref : null;
+}
+
+/** O CODIPI do NCM (TGFIPN); nulo quando o NCM não está na tabela. */
+async function ipiCodeOf(ncm: string): Promise<string | null> {
+  const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  const dotted = `${ncm.slice(0, 4)}.${ncm.slice(4, 6)}.${ncm.slice(6)}`;
+  const result = await executeQuery(
+    `SELECT MIN(CODIPI) AS CODIPI FROM TGFIPN WHERE NCM IN ('${ncm}', '${dotted}')`,
+  );
+  const n = Number(result.rows[0]?.CODIPI);
+  return Number.isInteger(n) && n > 0 ? String(n) : null;
+}
+
+/** Sem estes o Sankhya recusa a inclusão (provado pelo técnico em 28/11). */
+const CREATE_REQUIRED = [
+  "MARCA",
+  "PESOBRUTO",
+  "M3",
+  "TEMIPICOMPRA",
+  "TEMIPIVENDA",
+  "CSTIPIENT",
+  "CSTIPISAI",
+] as const;
+
+/**
+ * As caixas (TGFVOA, entidade VolumeAlternativo): a inner primeiro e a
+ * master por último. A que o produto já tem é alterada pela chave.
+ */
+async function sendVolumes(
+  code: string,
+  values: RegistrationValues,
+  isNew: boolean,
+): Promise<string> {
+  const { volumes } = volumePayloads(values);
+  if (!volumes.length) return "";
+  const { datasetSave, executeQuery } =
+    await import("@/lib/integrations/sankhya-client");
+  const existing = new Set<string>();
+  if (!isNew) {
+    const rows = await executeQuery(
+      `SELECT CODVOL FROM TGFVOA WHERE CODPROD = ${Number(code)}`,
+    );
+    for (const r of rows.rows) {
+      const v = textOf(r.CODVOL);
+      if (v) existing.add(v.toUpperCase());
+    }
+  }
+  for (const volume of volumes) {
+    if (existing.has(volume.unit)) {
+      const { CODVOL: _unit, ...rest } = volume.values;
+      void _unit;
+      await datasetSave({
+        entity: "VolumeAlternativo",
+        pk: { CODPROD: code, CODVOL: volume.unit },
+        values: rest,
+      });
+    } else
+      await datasetSave({
+        entity: "VolumeAlternativo",
+        values: { CODPROD: code, ...volume.values },
+      });
+  }
+  return `caixas ${volumes.map((v) => v.unit).join(" e ")}`;
+}
+
+/**
+ * As sub-abas (composição, cores, Pantone e sazonalidade): inclui o que
+ * falta e tira o que saiu do formulário.
+ */
+async function sendSubTabs(
+  code: string,
+  values: RegistrationValues,
+  isNew: boolean,
+): Promise<string> {
+  const { datasetSave, datasetRemove, executeQuery } =
+    await import("@/lib/integrations/sankhya-client");
+  let added = 0;
+  let removed = 0;
+  for (const tab of subTabCodes(values)) {
+    if (!isColumnName(tab.entity)) continue;
+    let existing: string[] = [];
+    if (!isNew) {
+      const rows = await executeQuery(
+        `SELECT CODIGO FROM ${tab.entity} WHERE CODPROD = ${Number(code)}`,
+      );
+      existing = rows.rows
+        .map((r) => Number(r.CODIGO))
+        .filter((n) => Number.isInteger(n))
+        .map(String);
+    }
+    const diff = subTabDiff(tab.codes, existing);
+    for (const item of diff.add) {
+      await datasetSave({
+        entity: tab.entity,
+        values: { CODPROD: code, CODIGO: item },
+      });
+      added++;
+    }
+    for (const item of diff.remove) {
+      await datasetRemove({
+        entity: tab.entity,
+        pk: { CODPROD: code, CODIGO: item },
+      });
+      removed++;
+    }
+  }
+  if (!added && !removed) return "";
+  return `sub-abas: ${added} incluídos${removed ? `, ${removed} tirados` : ""}`;
+}
+
+/**
+ * Envia e grava o resultado na cotação (e em process_events), na ordem do
+ * técnico do Sankhya (28/11/2026): o produto, as caixas (inner e depois
+ * master), as sub-abas e a leitura do código Wellmix (REFFORN).
+ *
+ * Sem CODPROD, inclui um produto novo (sem conferir repetido) com os valores
+ * fixos da inclusão, os das Configurações, os fiscais do NCM, o CODIPI da
+ * TGFIPN e o formulário, nessa ordem (o de depois vale); com CODPROD, altera
+ * só o que o formulário tem. Um passo de depois que falha não desfaz o
+ * produto: o envio fica com erro e "Enviar de novo" refaz o que faltou.
+ */
+async function sendNow(
+  user: User,
+  request: SupplierRequest,
+  product: Product,
+  values: RegistrationValues,
+): Promise<SendOutcome> {
+  const store = getStore();
+  const { getSankhyaErpSettings, getSankhyaConfigStatus, syncedStamp } =
+    await Promise.all([
+      settings(),
+      import("@/lib/integrations/sankhya-sync"),
+    ]).then(([a, b]) => ({ ...a, syncedStamp: b.syncedStamp }));
+  const [erp, credentials] = await Promise.all([
+    getSankhyaErpSettings(),
+    getSankhyaConfigStatus(),
+  ]);
+  // Credencial: a gravada em Configurações → Integração Sankhya (ou as
+  // variáveis de ambiente), a mesma do cliente do Sankhya. Sem ela ou com a
+  // execução no Sankhya desligada (Configurações → Sankhya → Processos): o
+  // cadastro fica gravado no portal, sem envio.
+  const configured = !!credentials.config;
+  if (!configured || !erp.ordersEnabled) {
+    await saveValues(user, request, values, {
+      sendStatus: "off",
+      sendDetail: !configured ? "not_configured" : "execution_off",
+      skipped: null,
+    });
+    return "off";
+  }
+  const missing = missingRequired(values, "sankhya");
+  const line = await store.get("product_lines", product.lineId);
+  if (!line?.sankhyaCode) missing.push("group");
+  // M3 da peça (obrigatório no Sankhya): sai da caixa master ou da
+  // embalagem individual.
+  const m3 = productM3(values);
+  if (m3 === null && !product.sankhyaCode)
+    missing.push("masterQty", "masterHeight", "masterWidth", "masterDepth");
+  if (missing.length) {
+    await saveValues(user, request, values, {
+      sendStatus: "error",
+      sendDetail: `missing: ${[...new Set(missing)].join(", ")}`,
+      skipped: null,
+    });
+    throw new ProductRegistrationError(
+      "registration_sankhya_required",
+      [...new Set(missing)].map((id) => `f.${id}`),
+    );
+  }
+  let dictionary = await readProductDictionary();
+  if (
+    !dictionary ||
+    Date.now() - Date.parse(dictionary.loadedAt) > DICTIONARY_TTL_MS
+  )
+    dictionary = await loadProductDictionary(user).catch(() => dictionary);
+  const columns = resolveColumns(dictionary, await readFieldOverrides());
+  const present = new Set((dictionary?.fields ?? []).map((f) => f.column));
+  const hasColumn = (column: string) => !dictionary || present.has(column);
+  const payload = sankhyaPayload(
+    values,
+    columns,
+    line!.sankhyaCode!,
+    hasColumn,
+  );
+  const never = new Set(NEVER_SEND);
+  const clean = (row: Record<string, string>) =>
+    Object.fromEntries(
+      Object.entries(row).filter(([c]) => !never.has(c) && hasColumn(c)),
+    );
+  const formValues = clean({
+    ...payload.values,
+    ...(m3 !== null ? { M3: String(m3) } : {}),
+  });
+  const skipped = payload.skipped.map((s) => `${s.id}:${s.reason}`);
+  // Caixa com as peças e sem as três medidas não vai.
+  for (const id of volumePayloads(values).incomplete)
+    skipped.push(`${id}:box_incomplete`);
+  let status: SendOutcome;
+  let detail: string;
+  let code = product.sankhyaCode ?? null;
+  const kind = code ? "update" : "create";
+  let fiscal: NcmFiscal | null = null;
+  let fiscalNote: string | null = null;
+  const problems: string[] = [];
+  try {
+    const { datasetSave } = await import("@/lib/integrations/sankhya-client");
+    if (!code) {
+      const ncm = ncmDigits(values.ncm);
+      // O NCM precisa estar na tabela de IPI do Sankhya (TGFIPN).
+      const ipi = ncm ? await ipiCodeOf(ncm) : null;
+      if (!ipi)
+        throw new Error(
+          `o NCM ${values.ncm ?? ""} não está na tabela de IPI do Sankhya (TGFIPN); peça ao cadastro para incluir`,
+        );
+      // Campos fiscais do NCM: os dos produtos do Sankhya com o mesmo NCM.
+      try {
+        fiscal = await readNcmFiscal(ncm, dictionary);
+        fiscalNote = ncmFiscalNote(fiscal, ncm);
+      } catch (error) {
+        fiscalNote = `fiscal do NCM não lido (${errorText(error)})`;
+      }
+      const sent = clean({
+        ...CREATE_DEFAULTS,
+        ...(erp.productDefaults ?? {}),
+        ...(fiscal?.values ?? {}),
+        CODIPI: ipi,
+        ...formValues,
+        // O código Wellmix: vai "0" e o Sankhya gera.
+        REFFORN: CREATE_DEFAULTS.REFFORN,
+        ATIVO: "S",
+      });
+      const lacking = CREATE_REQUIRED.filter((c) => !sent[c]);
+      if (lacking.length)
+        throw new Error(
+          `faltam campos que o Sankhya exige na inclusão: ${lacking.join(", ")} (os de IPI vêm dos produtos com o mesmo NCM; nenhum produto de revenda com este NCM tem esses campos)`,
+        );
+      const saved = await datasetSave({
+        entity: "Produto",
+        values: sent,
+        returnFields: ["CODPROD"],
+      });
+      code = textOf(saved.rows[0]?.CODPROD) ?? (await createdCode(sent));
+      if (!code)
+        throw new Error(
+          "incluído, mas o Sankhya não devolveu o CODPROD e não achei o produto pela descrição e pelo grupo",
+        );
+      // O vínculo já: um novo envio altera em vez de incluir de novo.
+      await store.update("products", product.id, {
+        sankhyaCode: code,
+        sankhyaSyncedAt: syncedStamp(),
+      });
+      detail = `Sankhya: produto ${code} incluído`;
+    } else {
+      // Na alteração o código Wellmix (REFFORN) não vai.
+      const { REFFORN: _ref, ...changed } = formValues;
+      void _ref;
+      await datasetSave({
+        entity: "Produto",
+        pk: { CODPROD: code },
+        values: changed,
+      });
+      detail = `Sankhya: produto ${code} alterado`;
+    }
+    const isNew = kind === "create";
+    for (const [label, step] of [
+      ["caixas", () => sendVolumes(code!, values, isNew)],
+      ["sub-abas", () => sendSubTabs(code!, values, isNew)],
+    ] as const) {
+      try {
+        const note = await step();
+        if (note) detail = `${detail} · ${note}`;
+      } catch (error) {
+        problems.push(`${label}: ${errorText(error)}`);
+      }
+    }
+    let sku: string | null = null;
+    try {
+      sku = await readSku(code);
+    } catch (error) {
+      problems.push(`código Wellmix: ${errorText(error)}`);
+    }
+    await store.update("products", product.id, {
+      sankhyaCode: code,
+      ...(sku ? { sku } : {}),
+      sankhyaSyncedAt: syncedStamp(),
+    });
+    await store.update("supplier_requests", request.id, {
+      erpCheckedAt: new Date().toISOString(),
+    });
+    if (sku) detail = `${detail} · código Wellmix ${sku}`;
+    if (problems.length) {
+      status = "error";
+      detail = `${detail} · não foi: ${problems.join("; ")}`;
+    } else status = "done";
+  } catch (error) {
+    status = "error";
+    detail =
+      kind === "create" && code
+        ? `Sankhya: produto ${code} incluído, mas o envio parou: ${errorText(error)}`
+        : `Sankhya: ${product.name}: ${errorText(error)}`;
+  }
+  if (fiscalNote) detail = `${detail} · ${fiscalNote}`;
+  const fresh = (await store.get("supplier_requests", request.id)) ?? request;
+  await saveValues(user, fresh, values, {
+    sendStatus: status,
+    sendDetail: detail.slice(0, 2000),
+    skipped,
+    ...(kind === "create"
+      ? {
+          fiscal: fiscal?.products
+            ? {
+                ncm: fiscal.ncm,
+                products: fiscal.products,
+                values: fiscal.values,
+              }
+            : null,
+        }
+      : {}),
+  });
+  try {
+    await store.create("process_events", {
+      event: `sync:product:${kind}`,
+      requestId: null,
+      orderId: null,
+      stockAction: "none",
+      sankhyaAction: kind,
+      top: null,
+      status: status === "done" ? "done" : "error",
+      detail: detail.slice(0, 2000),
+      nunotaBefore: null,
+      nunotaAfter: null,
+      createdByUserId: user.id,
+      entity: "product",
+      entityId: product.id,
+    });
+  } catch (error) {
+    console.error("[product-registration] log", error);
+  }
+  await audit(
+    user,
+    "product.registration_send",
+    "product",
+    product.id,
+    `${detail} (cotação nº ${request.number}; ${Object.keys(formValues).length} campos; fora: ${skipped.length})`,
+  );
+  return status;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Pendências                                                                */
+/* ------------------------------------------------------------------------ */
+
+export interface RegistrationTaskDraft {
+  kind: "product_registration";
+  title: string;
+  detail: string;
+  text: {
+    title: "productRegistration.task.title";
+    detail: "productRegistration.task.detail";
+    values: Record<string, string>;
+  };
+  link: string;
+  dueAt: null;
+  sinceAt: string | null;
+  loadedAt: string | null;
+  ownerUserId: string | null;
+}
+
+/**
+ * "Cadastrar o produto": a cotação aprovada do book com a amostra aprovada
+ * e sem produto. Para a Wellmix que abre Produtos (o passo Cadastrar produto
+ * do menu conta estas).
+ */
+export async function registrationTaskDrafts(
+  user: User,
+): Promise<RegistrationTaskDraft[]> {
+  const { isWellmix } = await import("@/lib/auth/permissions");
+  const { canOpen } = await import("@/lib/auth/screens");
+  if (!isWellmix(user) || !canOpen(user, "productRegistration")) return [];
+  const rows = await registrationTaskRows();
+  return rows
+    .sort((a, b) => a.number - b.number)
+    .map((r) => {
+      const product =
+        r.registration?.values.descrPt ??
+        r.item.productName ??
+        r.item.description ??
+        r.item.factoryItemCode ??
+        "—";
+      const values = { n: String(r.number), product };
+      return {
+        kind: "product_registration" as const,
+        title: `Cadastrar o produto: cotação nº ${r.number}`,
+        detail: product,
+        text: {
+          title: "productRegistration.task.title" as const,
+          detail: "productRegistration.task.detail" as const,
+          values,
+        },
+        link: `/app/product-registration/${r.id}`,
+        dueAt: null,
+        sinceAt: r.sampling?.reviewedAt ?? r.decidedAt ?? r.createdAt,
+        loadedAt: r.createdAt,
+        ownerUserId: null,
+      };
+    });
+}
+
+/* ------------------------------------------------------------------------ */
+/* Conversa com o GP                                                         */
+/* ------------------------------------------------------------------------ */
+
+/** Tamanho máximo de uma mensagem e quantas ficam na conversa. */
+export const REGISTRATION_CHAT_MAX = 2000;
+const CHAT_KEEP = 300;
+
+/**
+ * Escreve na conversa com o GP (dono, 30/11/2026): quem cadastra tira as
+ * dúvidas e o GP responde. Avisa (só no portal) o GP, quando quem escreve é
+ * outra pessoa, ou quem já escreveu na conversa e quem gravou o cadastro,
+ * quando quem escreve é o GP.
+ */
+export async function postRegistrationChat(
+  user: User,
+  requestId: string,
+  text: string,
+): Promise<void> {
+  assertWellmix(user);
+  const body = text.trim().slice(0, REGISTRATION_CHAT_MAX);
+  if (!body) throw new ProductRegistrationError("registration_chat_empty");
+  const store = getStore();
+  const request = await approvedRequest(requestId);
+  const [lot, product, dictionary, overrides] = await Promise.all([
+    request.bookingLotId
+      ? store.get("booking_lots", request.bookingLotId).catch(() => null)
+      : null,
+    request.productId
+      ? store.get("products", request.productId).catch(() => null)
+      : null,
+    readProductDictionary(),
+    readFieldOverrides(),
+  ]);
+  const manager = await registrationManager(
+    request,
+    lot,
+    product,
+    resolveColumns(dictionary, overrides),
+  );
+  // Escrevem quem cadastra e o GP do item.
+  if (!canRegister(user) && manager.userId !== user.id)
+    throw new ForbiddenError();
+  const message: RegistrationChatMessage = {
+    id: crypto.randomUUID(),
+    authorUserId: user.id,
+    authorName: user.name,
+    body,
+    at: new Date().toISOString(),
+  };
+  const chat = [...(request.registrationChat ?? []), message].slice(-CHAT_KEEP);
+  await store.update("supplier_requests", request.id, {
+    registrationChat: chat,
+  });
+  const others =
+    manager.userId && manager.userId !== user.id
+      ? [manager.userId]
+      : [
+          ...new Set(
+            [
+              ...chat.map((m) => m.authorUserId),
+              request.registration?.savedByUserId ?? null,
+            ].filter((id): id is string => !!id && id !== user.id),
+          ),
+        ];
+  if (!others.length) return;
+  const { notify } = await import("./notifications");
+  const preview = body.length > 140 ? `${body.slice(0, 137)}...` : body;
+  await notify(
+    { userIds: others },
+    {
+      link: `/app/product-registration/${request.id}#conversa-gp`,
+      kind: "action",
+      inAppOnly: true,
+      text: (t) => ({
+        subject: t("productRegistration.chat.notifySubject", {
+          n: request.number,
+          name: user.name,
+        }),
+        body: preview,
+      }),
+    },
+  ).catch((error) => {
+    console.error("[product-registration] aviso da conversa", error);
+  });
+  await audit(
+    user,
+    "product_registration.chat",
+    "supplier_requests",
+    request.id,
+    `Conversa com o GP: ${preview}`,
+  ).catch(() => undefined);
+}

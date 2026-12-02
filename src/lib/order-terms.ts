@@ -83,6 +83,15 @@ export const DELIVERY_ROUTE: Record<CarrierCaller, string> = {
   wellmix: "VIA_DEPOSITO",
 };
 
+/**
+ * Rota quando ninguém escolheu quem chama o transportador (dono, 25/11/2026:
+ * "na hora que foi criado o pedido tem que puxar a escolha do que foi
+ * preenchido, porém o default vem como VIA_DEPOSITO, e a compra para estoque
+ * também"): o Book, a negociação, a compra para estoque e o pedido sem a
+ * escolha. A cotação V2 do Sankhya exige a rota.
+ */
+export const DEFAULT_DELIVERY_ROUTE = DELIVERY_ROUTE.wellmix;
+
 /** Transportadora escolhida: do cadastro do portal ou do Sankhya (TGFPAR). */
 export interface CarrierChoice {
   source: "portal" | "sankhya";
@@ -122,6 +131,17 @@ export interface CustomerConfirmation {
   redispatchCarrier: RedispatchCarrier | null;
   /** Quem chama = Cliente (16/11/2026): a transportadora informada por ele. */
   carrier?: RedispatchCarrier | null;
+}
+
+/**
+ * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
+ * docs/ORDER_TERMS.md, "Lembrete da confirmação"): quantos já saíram, o
+ * último e quando o vendedor foi avisado (uma vez, com o último lembrete).
+ */
+export interface ConfirmReminders {
+  count: number;
+  lastAt: string;
+  sellerNotifiedAt: string | null;
 }
 
 /** Condições do pedido gravadas em cada solicitação do lote (`requests.orderTerms`). */
@@ -164,6 +184,15 @@ export interface OrderTerms {
   originCountry: string;
   /** Nome do país como a tela mostrou. */
   originCountryName: string;
+  /**
+   * Porto de origem (dono, 21/11/2026; docs/ORDER_TERMS.md 11.23): o código
+   * do porto no Sankhya, "" = porto não informado. O País - Porto foi
+   * desfeito no mesmo dia a pedido do dono (o campo voltou a ser só o país):
+   * fica para as encomendas gravadas nesse intervalo; nada mais o lê.
+   */
+  originPort?: string;
+  /** Nome do porto como a tela mostrou ("" = não informado). */
+  originPortName?: string;
   /** Família de produto (grupo pai no Sankhya; ver product-origin.ts). */
   productFamily?: string;
   productFamilyName?: string;
@@ -176,6 +205,16 @@ export interface OrderTerms {
   noReturnsAccepted?: boolean;
   /** Confirmação do cliente; nula = aguardando o cliente. */
   confirmation?: CustomerConfirmation | null;
+  /** Lembretes da confirmação (nenhum = ainda não saiu nenhum). */
+  confirmReminders?: ConfirmReminders | null;
+  /**
+   * RCA do pedido (dono, 19/11/2026; docs/CUSTOMER_RCA.md seção 7): o
+   * vendedor do Sankhya (CODVEND). `customer` = o do cadastro do cliente
+   * (Sankhya ou portal); `locked` = o que fechou a última venda, padrão por
+   * 30 dias; `chosen` = escolhido pelo vendedor (cliente sem RCA). Quando o
+   * cliente confirma o pedido, o `chosen` vira o padrão do cliente.
+   */
+  rca?: { code: string; source: "customer" | "locked" | "chosen" } | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -464,6 +503,41 @@ export function contactsFromEntries(
   }
   if (Object.keys(more).length) out.more = more;
   return out;
+}
+
+/**
+ * Previsão de venda gravada no envio (`requests.priceForecast`; dono,
+ * 18/11/2026, totais de Encomendas): a mesma cotação V2 do Sankhya que a
+ * Nova solicitação mostra no "Valor total", recalculada pelo servidor (o
+ * número do navegador não é aceito). Natureza: venda ao cliente, em R$.
+ */
+export interface RequestPriceForecast {
+  /** Preço por peça ao cliente final (com frete; WD com frete no formato WD). */
+  unitPrice: number;
+  /** Peças da conta (o total da solicitação). */
+  pieces: number;
+  /** Preço × peças. */
+  total: number;
+  currency: "BRL";
+  /** Coluna da cotação V2: com frete (referência) ou WD com frete. */
+  basis: "with_freight" | "wd_with_freight";
+  saleFormat: SaleFormat | null;
+  wellmixTier: WellmixTier | null;
+  carrierCaller: CarrierCaller | null;
+  /** Frete de entrega enviado (R$, total: o digitado ou o padrão). */
+  deliveryFreightBrl: number | null;
+  /** Situação da cotação (STATUS_COTACAO: PRONTA, FRETE_PENDENTE…). */
+  status: string | null;
+  /** Quando foi calculada (ISO). */
+  at: string;
+  /**
+   * Preço Wellmix por peça, sem frete (`PRECO_PRODUTO_META`): o "Valor com
+   * IPI" da tabela de itens (dono, 22/11/2026; docs/ORDER_TABLES.md).
+   * Ausente nas previsões gravadas antes.
+   */
+  wellmixPrice?: number | null;
+  /** Preço Wellmix por peça com frete (`PRECO_COM_FRETE_REFERENCIA`): o "Valor IPI com frete". */
+  wellmixWithFreight?: number | null;
 }
 
 /** Forma de pagamento na solicitação (cópia; dono, 16/11/2026). */

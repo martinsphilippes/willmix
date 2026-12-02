@@ -1,0 +1,331 @@
+# Relatório de inspeção por produto (planilha FOR-CI-0001_02)
+
+Pedido do dono em 29/11/2026: na etapa de Inspeção, o fornecedor (supplier)
+envia **cada foto da planilha** "Inspection Report" (FOR-CI-0001_02),
+**informa o que o portal ainda não tem** de cada produto do pedido, e a
+Wellmix e o fornecedor veem **a tabela da planilha no nível dos produtos do
+pedido**, para a Wellmix **validar e dar o passo como concluído**.
+
+Tela: pedido → cartão **Relatório de inspeção** →
+`/app/orders/<id>/inspection-sheet`. Abrem a Wellmix e o fornecedor do
+pedido; o cliente e os outros parceiros nunca.
+
+## 1. A tabela
+
+Uma linha por produto do pedido (`order_items`), com as 29 colunas da
+planilha na ordem dela. A coluna do produto fica fixa à esquerda, com a
+situação da linha.
+
+### Colunas de foto (D a H), divididas em grupos
+
+| Coluna da planilha                                       | Grupos de foto (chave)                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| D. Item dentro da embalagem (Front – Back – Sides)       | Frente (`packed_front`), Verso (`packed_back`), Laterais (`packed_sides`)     |
+| E. Item fora da embalagem; no sortimento, fotos exigidas | Item fora da embalagem (`unpacked`), Sortimento: cada variação (`assortment`) |
+| F. Item na balança                                       | Sem a embalagem (`scale_unpacked`), Com a embalagem (`scale_packed`)          |
+| G. Caixa master na balança, com as marcações             | Caixa master na balança (`master_scale`), Marcações da caixa (`master_marks`) |
+| H. Item sem fundo (transparente), PSD ou PNG             | Arquivo sem fundo (`cutout`)                                                  |
+
+- Cada grupo aceita até 8 fotos e precisa de pelo menos uma para a linha ser
+  enviada. O grupo **Sortimento** só é obrigatório quando o item do pedido
+  tem mais de uma cor ou a variação informa o sortimento.
+- A coluna F da planilha diz "sem a embalagem", mas o exemplo preenchido traz
+  as duas fotos (com e sem a embalagem na balança); por isso os dois grupos.
+- As fotos são reduzidas no aparelho (como as outras fotos do portal). O
+  arquivo sem fundo sobe como veio (PNG ou PSD), para não perder a
+  transparência.
+- Os arquivos ficam no pedido (`documents`, visibilidade "supplier"): tirar a
+  foto do grupo não apaga o arquivo.
+
+### Colunas de dado (A a C e I a AC)
+
+| Coluna                                                | De onde vem                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| Track Number                                          | `orders.sankhyaTrackId` (só o portal)                                    |
+| Wellmix Code                                          | SKU do produto (só o portal)                                             |
+| Factory Code                                          | variação do pedido ou `products.supplierSku`; sem ele, o fornecedor      |
+| Produto: comprimento, largura, altura (sem embalagem) | variação ou cadastro; sem eles, o fornecedor                             |
+| Embalagem: comprimento, largura, altura               | o fornecedor (o portal não tem a embalagem da peça)                      |
+| EAN-13                                                | `products.ean`; sem ele, o fornecedor (13 dígitos)                       |
+| DUN-14 master e inner                                 | o fornecedor (14 dígitos; o da inner é opcional)                         |
+| Currency (USD/RMB) e Price                            | preço do item do pedido; sem ele, o fornecedor                           |
+| Peças na caixa master e na inner                      | variação ou cadastro; sem elas, o fornecedor (inner é opcional)          |
+| Order of the Carton                                   | conta: peças do pedido ÷ peças na master, para cima                      |
+| Order Pieces                                          | quantidade do item do pedido (só o portal)                               |
+| CBM (por caixa)                                       | variação ou cadastro (ou as medidas da caixa master); senão o fornecedor |
+| CBM Total                                             | conta: CBM por caixa × caixas do pedido                                  |
+| G.W e N.W da peça                                     | variação ou cadastro; sem eles, o fornecedor                             |
+| G.W e N.W da caixa master                             | o fornecedor                                                             |
+
+Regras:
+
+- **O que o portal já tem aparece pronto e não é digitado**; o fornecedor só
+  vê campo aberto no que falta (em amarelo enquanto vazio). Zero no cadastro
+  conta como dado que falta.
+- O relatório **guarda só o que o fornecedor informou**
+  (`inspection_sheets.values`); o cadastro do produto só muda quando a
+  Wellmix valida a linha (seção 5.1).
+- Peso bruto precisa ser maior que o líquido (peça e caixa master).
+- Moeda e preço só aparecem para quem vê o preço de compra do pedido
+  (`canSeeOrderPurchasePrice`): o fornecedor do pedido e a Wellmix com a
+  permissão.
+
+## 2. O fluxo
+
+1. **Fornecedor** envia as fotos (cada uma grava na hora) e digita os dados;
+   "Salvar" guarda o rascunho e "Salvar e enviar para validação" envia **as
+   linhas completas** (as incompletas ficam em rascunho). A Wellmix pode
+   preencher no lugar dele.
+2. Linha enviada não muda mais.
+3. **Wellmix** valida cada linha ("Validar", ou "Validar todas as enviadas")
+   ou **devolve** com o que corrigir; o fornecedor é avisado, a linha volta a
+   aceitar fotos e dados e ele reenvia.
+4. Com **todas as linhas validadas**, o relatório está concluído.
+
+Situações da linha: A preencher (`draft`), Enviado (`submitted`), Validado
+(`approved`) e Devolvido (`rejected`).
+
+## 3. No passo Inspeção do pedido de compra
+
+Os pedidos de compra **novos** ganham dois itens no passo Inspeção, que o
+sistema confere sozinho (ninguém marca à mão; o atalho leva à tela):
+
+| Item (chave)                                                              | De quem    | Conclui quando                             |
+| ------------------------------------------------------------------------- | ---------- | ------------------------------------------ |
+| Relatório de inspeção enviado (`inspection_sheet_sent`)                   | Fornecedor | todas as linhas enviadas (ou já validadas) |
+| Relatório de inspeção validado pela Wellmix (`inspection_sheet_approved`) | Wellmix    | todas as linhas validadas                  |
+
+- A **declaração de conformidade** do fornecedor espera também o relatório
+  enviado; a validação espera o envio.
+- O passo Inspeção (e o embarque) só conclui com o relatório validado, além
+  dos SKUs aprovados de docs/PRODUCTION.md.
+- Linha devolvida: "enviado" volta a pendente até o reenvio.
+- Prazos: o envio usa o prazo das fotos e do vídeo
+  (`purchaseInspectionMediaSlaDays`) e a validação o da aprovação dos SKUs
+  (`purchaseInspectionReviewSlaDays`).
+- **Pedidos abertos antes desta entrega** não ganham os itens (como nas
+  outras mudanças do passo): a tela do relatório abre e funciona neles, mas
+  não segura o passo.
+
+Pendências: "Preencher o relatório de inspeção" e "Corrigir o relatório de
+inspeção" (fornecedor) e "Validar o relatório de inspeção" (Wellmix), no
+passo Produção → Inspeção. Avisos: envio → Wellmix; devolução → fornecedor.
+
+## 4. Onde está no código
+
+- Regra sem banco: `src/lib/inspection-sheet.ts` (colunas, grupos de foto,
+  `sheetRow`, `parseSheetValue`, `sheetProgress`).
+- Serviço: `src/lib/services/inspection-sheet.ts`; ações:
+  `src/app/app/actions/inspection-sheet.ts`; tela:
+  `src/app/app/orders/[id]/inspection-sheet/page.tsx`.
+- Tabela `inspection_sheets` (uma linha por item do pedido: `photos` por
+  grupo, `values`, situação, quem enviou e quem validou).
+- Itens do passo: `INSPECTION_SHEET_SENT_KEY` e
+  `INSPECTION_SHEET_APPROVED_KEY` (`src/lib/purchase-lanes.ts`), conferidos
+  em `src/lib/services/purchase-gates.ts`.
+- Textos: `src/i18n/modules/inspection-sheet.ts` (pt, en, zh).
+
+## 5. Respostas do dono (29/11/2026)
+
+As quatro decisões que ficaram em aberto na primeira entrega. Onde o texto
+das seções de cima diz outra coisa, vale o que está aqui.
+
+### 5.1 Validar copia para o cadastro do produto
+
+Quando a Wellmix valida a linha, o cadastro do produto recebe **o que o
+fornecedor informou e o cadastro não tinha** (`productPatchOf`,
+`copyToProduct`). Nunca passa por cima de um dado que o cadastro já tem, e
+nunca copia moeda, preço, track ou quantidade do pedido.
+
+| Coluna do relatório                     | Campo do cadastro (`products`)                        |
+| --------------------------------------- | ----------------------------------------------------- |
+| Factory Code                            | `supplierSku`                                         |
+| Produto: comprimento, largura, altura   | `lengthCm`, `widthCm`, `heightCm`                     |
+| Embalagem: comprimento, largura, altura | `packLengthCm`, `packWidthCm`, `packHeightCm` (novos) |
+| EAN-13                                  | `ean`                                                 |
+| DUN-14 master e inner                   | `dun14Master`, `dun14Inner` (novos)                   |
+| Peças na master e na inner              | `masterBoxQty`, `innerBoxQty`                         |
+| CBM (por caixa)                         | `cbm`                                                 |
+| G.W e N.W da peça                       | `grossWeightKg`, `netWeightKg`                        |
+| G.W e N.W da caixa master               | `masterGrossWeightKg`, `masterNetWeightKg` (novos)    |
+
+- Os campos novos do cadastro passam a alimentar o relatório dos próximos
+  pedidos do mesmo produto (o fornecedor não digita de novo).
+- A mudança vai para a auditoria (`inspection_sheet.product_update`, com o
+  antes e o depois) e os itens automáticos do produto são conferidos de novo.
+- Vai também ao Sankhya (seção 5.5).
+- Quando o dado do pedido vem da variação do item, o relatório continua
+  mostrando a variação (ela vale antes do cadastro).
+
+### 5.2 As fotos antigas do passo
+
+Em 29/11 a resposta foi mantê-las. Em 30/11, vendo a tela, o dono mandou
+tirar o que o relatório substitui: saíram (seção 6.2).
+
+### 5.3 Validar a linha e aprovar o SKU: uma decisão só
+
+Nos pedidos com o relatório no passo, **validar a linha é aprovar o SKU**
+(a rodada de `sku_inspections` nasce junto, `inspectSku` com `viaSheet`):
+
+- o cartão Produção troca o "Aprovar" pelo atalho "Aprovar pelo relatório de
+  inspeção"; aprovar por lá é recusado (`use_inspection_sheet`);
+- valem as regras da aprovação do SKU (docs/PRODUCTION.md): só depois da
+  **declaração de conformidade** (a tela mostra "falta a declaração" no lugar
+  do "Validar"), nunca com as tentativas esgotadas, e o reprovado só depois
+  de o fornecedor dizer o que corrigiu;
+- **Devolver** a linha é só correção do relatório (foto ruim, dado errado):
+  não conta tentativa nem mexe no ETD;
+- **Reprovar** o produto (qualidade) continua no cartão Produção, com as
+  tentativas, o ETD + 1 dia e o cancelamento.
+
+Pedidos sem os itens do relatório continuam aprovando o SKU pelo cartão.
+
+### 5.4 "Medido": o fornecedor contesta o dado do portal
+
+Nas colunas do cadastro (a tabela de 5.1) em que o portal já tem o dado, a
+célula mostra o dado e, abaixo, o campo **medido**: o fornecedor informa o
+que mediu **quando é diferente** (igual ao portal não é gravado;
+`inspection_sheets.measured`). Moeda, preço, track, código Wellmix e peças
+do pedido não se contestam.
+
+- A Wellmix vê "Medido: …" em vermelho na célula.
+- Ao validar uma linha com diferença, a caixa **"Atualizar o cadastro com o
+  medido pelo fornecedor"** (desmarcada) decide se o medido vai para o
+  cadastro, por cima do dado atual. Sem marcar, o cadastro fica como está e
+  a diferença fica registrada no relatório.
+- "Validar todas as enviadas" nunca leva o medido ao cadastro.
+- As contas (caixas do pedido, CBM total) seguem pelo dado do portal.
+
+### 5.5 A cópia vai também ao Sankhya (dono, 29/11/2026)
+
+Logo depois de copiar para o cadastro, a validação manda a mudança ao
+Sankhya, **só com a execução no Sankhya ligada** (Configurações → Processos)
+e sem nunca derrubar a validação: o resultado de cada envio fica no registro
+da sincronização (`process_events`, `sync:product:update`).
+
+| O que mudou no cadastro              | Como vai                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| EAN-13                               | produto (`REFERENCIA`), pela sincronização de sempre (`syncSoon`, docs/SANKHYA.md)  |
+| G.W e N.W da peça                    | produto (`PESOBRUTO`, `PESOLIQ`)                                                    |
+| Comprimento, largura, altura da peça | produto (`ESPESSURA`, `LARGURA`, `ALTURA`, em metros)                               |
+| Peças na caixa master e na inner     | volumes alternativos (TGFVOA, `QUANTIDADE` da `CX` e da `IN`; `syncProductCartons`) |
+
+- A sincronização do produto é a mesma das outras telas: manda os campos do
+  produto que ela sempre manda, não só os que mudaram.
+- Caixa que o produto ainda não tem no Sankhya precisa das três medidas
+  (regra do técnico, 28/11/2026): a master nasce com as medidas da caixa do
+  cadastro; sem elas (e a inner, que o cadastro não tem medidas), não vai, e
+  o registro diz por quê.
+- Produto sem código no Sankhya segue a regra da sincronização (o novo é
+  incluído; o antigo sem vínculo não é enviado).
+
+**Não vão ao Sankhya**, porque o portal não tem o campo de destino no
+dicionário devolvido pelo técnico: código da fábrica, medidas da embalagem
+da peça, DUN-14 (master e inner), CBM por caixa e os pesos da caixa master.
+Ficam no cadastro do portal. Pergunta ao técnico do Sankhya: em que campo
+de `TGFPRO` ou `TGFVOA` cada um deles deve ser gravado?
+
+## 6. O relatório é o passo Inspeção (dono, 30/11/2026)
+
+O dono abriu `/app/flow/production/inspection/<pedido>` e viu o relatório por
+produto somado ao que já existia ("Itens deste passo" com fotos e medidas por
+pedido, o "Resultado da inspeção" antigo e um "Marco atual" errado), sem
+clareza. Decisão: **o passo Inspeção é o relatório por produto**, em todo
+pedido, e o que ele substitui sai. Vale por cima das seções 3, 5.2 e 5.3.
+
+### 6.1 O que é o passo agora
+
+| Ordem | Quem       | O quê                                                                                        |
+| ----- | ---------- | -------------------------------------------------------------------------------------------- |
+| 1     | Fornecedor | Relatório por produto: as fotos de cada grupo e os dados que o portal não tem (e o "medido") |
+| 2     | Fornecedor | Só no pedido de compra: vídeo da produção e declaração de conformidade                       |
+| 3     | Wellmix    | Em cada produto: **validar** (aprova o SKU), **devolver** ou **reprovar o produto**          |
+
+- **Validar**: a linha fica validada, o SKU aprovado e o cadastro recebe o
+  que faltava (seções 5.1, 5.4 e 5.5). No pedido de compra, depois da
+  declaração de conformidade.
+- **Devolver**: correção do relatório (foto ruim, dado errado). Não conta
+  tentativa.
+- **Reprovar o produto** (qualidade): é a reprovação do SKU de
+  docs/PRODUCTION.md, agora na mesma tabela (`rejectInspectionProduct`):
+  conta a tentativa e, no pedido de compra, soma 1 dia ao ETD e volta o
+  vídeo e a declaração a pendentes. A linha volta ao fornecedor, que ao
+  reenviar escreve **o que foi corrigido** (obrigatório,
+  `inspection_sheet_fix_required`).
+- Com todos os produtos validados, o passo conclui e o pedido segue.
+
+Itens do passo no pedido novo (`INSPECTION` em `src/lib/workflow/templates.ts`):
+`inspection_sheet_sent` e `inspection_sheet_approved` em todo pedido; no
+pedido de compra, também `production_video`, `supplier_conformity` e a
+aprovação da pré-produção. O sistema confere os dois do relatório em
+qualquer pedido (`refreshPurchaseGates`).
+
+### 6.2 O que saiu
+
+| Saiu                                                                                   | Por quê                                                          |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Foto sem embalagem, Foto com embalagem, Foto na balança (uma por pedido)               | O relatório pede as fotos por produto, em grupos                 |
+| Peso medido e as medidas da inspeção cega (bruto, medidas, caixas, CBM, material, cor) | O relatório tem as colunas por produto e o "medido"              |
+| "Inspeção aprovada pela Wellmix (todos os SKUs)" como item à parte                     | Validar a linha já aprova o SKU                                  |
+| Quadro "Resultado da inspeção" (comparação por pedido)                                 | Fica só como histórico, recolhido, quando o pedido tem algo nele |
+| Tabela "Inspeção por SKU" do cartão Produção                                           | As três decisões e a correção ficam na tabela do relatório       |
+| Pendências "Corrigir SKU reprovado" e "Inspecionar de novo"                            | São a linha devolvida e a linha reenviada do relatório           |
+
+Lista das chaves aposentadas: `RETIRED_INSPECTION_KEYS`
+(`src/lib/purchase-lanes.ts`). Pedido novo não nasce com elas. Nada é
+apagado: o que já foi enviado nesses itens continua no pedido.
+
+### 6.3 Pedidos abertos antes desta entrega
+
+Pedido com a Inspeção ainda por fazer é **adotado** (`adoptInspectionSheet`):
+ganha os dois itens do relatório, e os itens antigos **pendentes** deixam de
+ser obrigatórios (`required = false`, com a nota "Substituído pelo relatório
+de inspeção por produto") e somem das telas e das Pendências
+(`isRetiredInspectionItem`). Item antigo já enviado fica como está. Pedido
+com a Inspeção concluída não muda.
+
+A adoção roda sozinha quando alguém abre o relatório ou o passo do pedido.
+Em produção, os pedidos abertos foram adotados de uma vez na publicação
+(30/11/2026), pela mesma regra.
+
+### 6.4 A tela do passo (`/app/flow/production/inspection/<pedido>`)
+
+A mesma para a Wellmix e para o fornecedor do pedido, na ordem:
+
+1. Cabeçalho do pedido. O **Marco atual** vem dos marcos (o primeiro em
+   andamento), não mais da etapa antiga: o pedido com a Inspeção e o Booking
+   em andamento aparecia como "13. Embarque" e agora aparece "8. Inspeção".
+2. **Como anda a inspeção deste pedido**: os três passos de 6.1 com a
+   contagem (enviados e validados) e, dentro do passo 2, o vídeo e a
+   declaração com o envio ali mesmo.
+3. **Relatório de inspeção**: a tabela (`InspectionSheetCard`), com "Abrir em
+   tela cheia" (`/app/orders/<id>/inspection-sheet`). As ações voltam para a
+   tela do passo.
+4. Inspeção agendada (cartão Produção, só a data e a observação).
+5. "Inspeção no formato antigo (histórico)", recolhido, só quando existe.
+
+No pedido, o cartão "Relatório de inspeção" e o atalho do item levam à tela
+do passo; o cartão Produção mostra o atalho no lugar da tabela de SKUs.
+
+### 6.5 De quais pedidos o relatório é exigido (dono, 30/11/2026)
+
+**Dos pedidos em andamento**, a menos que uma atualização do Sankhya ponha o
+pedido num marco que já superou a inspeção. Nesse caso a carga dos pedidos
+conclui os itens da Inspeção (como já fazia com os outros marcos) e o
+relatório deixa de ser exigido.
+
+"Já superou a inspeção", na leitura do Sankhya (`doneMilestones`,
+`src/lib/integrations/sankhya-orders-plan.ts`):
+
+- a qualidade "Inspecionado" (ou a data de inspeção, sem ser parcial);
+- o marco do **Booking em diante** (Booking, Carregamento, Embarque,
+  Desembaraço, Nota, Entrega). Antes desta decisão só contava a carga já
+  embarcada; o Booking marcado à mão no Sankhya (`STATUS_SHIPPING` 10)
+  deixava a Inspeção aberta.
+
+O marco "Produção" do Sankhya é o pedido ainda por inspecionar: a Inspeção
+continua aberta e o relatório é exigido.
+
+Na tela, o pedido com a Inspeção concluída assim mostra o aviso "concluída
+pelo Sankhya", e a tabela fica só para consulta (`doneOutside`). Se o
+Sankhya voltar atrás, a carga reabre os itens que ela mesma concluiu.

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
+import { sheetFor } from "./quote-sheet-fixture";
 
 /*
  * Cotação de compra (mapa B13; dono, 15/11/2026; docs/PURCHASE_DEMAND.md):
@@ -8,6 +9,8 @@ import { withTempStore } from "./setup";
  * servidor e a vencedora aprovada virando a Solicitação ao fornecedor.
  */
 withTempStore();
+
+const { approveQuoteSample } = await import("./helpers/sampling");
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
@@ -29,6 +32,9 @@ const plus = (hours: number) => new Date(T0.getTime() + hours * 3_600_000);
 
 beforeAll(async () => {
   const { users } = await seedDemo();
+  // A encomenda não vira cotação sozinha aqui (dono, 22/11/2026): estes
+  // testes exercitam a Estratégia manual ou outro assunto.
+  await (await import("@/lib/settings")).setSetting("autoQuoteOrders", false);
   const by = (email: string) => users.find((u) => u.email === email)!;
   buyer = by("operador@wellmix.com");
   director = by("diretoria@wellmix.com");
@@ -89,6 +95,7 @@ const answer = (unitPrice: number) => ({
   port: "Ningbo",
   moq: 500,
   note: null,
+  sheets: [sheetFor("prod-jarra")],
 });
 
 describe("fornecedores pela linha", () => {
@@ -122,6 +129,44 @@ describe("prazo de 24 h", () => {
     // Depois do prazo, não aceita resposta.
     await expect(
       quotes.answerQuote(supplierA, quote.id, answer(2), plus(24.01)),
+    ).rejects.toThrow("quote_expired");
+  });
+});
+
+describe("correção da resposta (dono, 21/11/2026, opção 1)", () => {
+  it("corrige até o prazo dele, com a cotação aberta; a escolha da vencedora trava antes", () => {
+    const r = { dueAt: "2026-11-17T12:00:00.000Z" };
+    const at = (iso: string) => new Date(iso);
+    expect(
+      quotes.quoteEditable({ status: "open" }, r, at("2026-11-17T11:59:00Z")),
+    ).toBe(true);
+    expect(
+      quotes.quoteEditable({ status: "open" }, r, at("2026-11-17T12:00:00Z")),
+    ).toBe(false);
+    expect(
+      quotes.quoteEditable({ status: "chosen" }, r, at("2026-11-17T10:00:00Z")),
+    ).toBe(false);
+    expect(
+      quotes.quoteEditable(
+        { status: "cancelled" },
+        r,
+        at("2026-11-17T10:00:00Z"),
+      ),
+    ).toBe(false);
+  });
+
+  it("enviada, a resposta é trocada no prazo; depois do prazo, não", async () => {
+    const { quote } = await openQuote();
+    await quotes.answerQuote(supplierA, quote.id, answer(2.4), plus(1));
+    await quotes.answerQuote(supplierA, quote.id, answer(2.2), plus(2));
+    const [r] = await getStore().list("purchase_quote_responses", {
+      filter: { quoteId: quote.id, supplierId: supplierA.partyId! },
+    });
+    expect(r.prices?.[0].unitPrice).toBe(2.2);
+    expect(quotes.quoteEditable(quote, r, plus(23.9))).toBe(true);
+    expect(quotes.quoteEditable(quote, r, plus(24))).toBe(false);
+    await expect(
+      quotes.answerQuote(supplierA, quote.id, answer(1.9), plus(24.01)),
     ).rejects.toThrow("quote_expired");
   });
 });
@@ -165,6 +210,8 @@ describe("escolha, aprovação e a solicitação ao fornecedor", () => {
       filter: { quoteId: quote.id, supplierId: supplierC.partyId! },
     });
     // Todos responderam: a escolha abre antes do prazo.
+    // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
+    await approveQuoteSample(quote.id, rC.id);
     await quotes.chooseWinner(buyer, quote.id, rC.id, "Melhor preço", plus(6));
     // O Comprador não aprova (sem a ação).
     await expect(
@@ -194,6 +241,16 @@ describe("escolha, aprovação e a solicitação ao fornecedor", () => {
     expect((await getStore().get("requests", demand.id))!.status).toBe(
       "SUPPLIER_SELECTED",
     );
+    // Encomendas (dono, 24/11/2026): o Próximo passo "Decidir a resposta do
+    // fornecedor" leva à solicitação ao fornecedor com a vez (o link).
+    const { requestStepsFor } = await import("@/lib/services/request-turns");
+    const selected = (await getStore().get("requests", demand.id))!;
+    const steps = await requestStepsFor(director, [selected], []);
+    expect(steps.get(demand.id)).toMatchObject({
+      key: "supplier_decide",
+      who: "wellmix",
+      supplierRequestId: sr.id,
+    });
   });
 
   it("um responde, outro não: só depois do prazo a escolha abre", async () => {
@@ -205,6 +262,8 @@ describe("escolha, aprovação e a solicitação ao fornecedor", () => {
     await expect(
       quotes.chooseWinner(buyer, quote.id, rA.id, null, plus(10)),
     ).rejects.toThrow("quote_still_open");
+    // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
+    await approveQuoteSample(quote.id, rA.id);
     const chosen = await quotes.chooseWinner(
       buyer,
       quote.id,

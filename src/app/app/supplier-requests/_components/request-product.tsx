@@ -54,19 +54,21 @@ function SearchForm({
   label,
   value,
   query,
+  home,
   t,
 }: {
   name: "iq" | "pq" | "eq";
   label: string;
   value: string;
   query: RequestProductData["query"];
+  home?: "registration";
   t: Translate;
 }) {
   const keep = { iq: query.items, pq: query.products, eq: query.erp };
   return (
     <form method="get" className="flex flex-wrap items-end gap-2">
       {/* Fica na tela do produto (sem isso a busca voltava à tabela). */}
-      <input type="hidden" name="view" value="item" />
+      {home ? null : <input type="hidden" name="view" value="item" />}
       {(Object.keys(keep) as Array<keyof typeof keep>)
         .filter((k) => k !== name && keep[k])
         .map((k) => (
@@ -88,7 +90,7 @@ function SearchForm({
   );
 }
 
-function ItemList({
+export function ItemList({
   choices,
   chosenId,
   checkedIds,
@@ -145,7 +147,7 @@ function ItemList({
   );
 }
 
-function DealSummary({
+export function DealSummary({
   deal,
   t,
 }: {
@@ -204,12 +206,23 @@ function ErpChecklist({ rows, t }: { rows: ErpReadiness[]; t: Translate }) {
   );
 }
 
+/** Volta das ações para a tela Cadastrar produto (docs/PRODUCT_REGISTRATION.md). */
+function HomeInput({ home }: { home?: "registration" }) {
+  return home ? <input type="hidden" name="home" value={home} /> : null;
+}
+
 export function RequestProductCard({
   data,
   t,
+  home,
 }: {
   data: RequestProductData;
   t: Translate;
+  /**
+   * "registration": na tela Cadastrar produto (só com o produto já
+   * cadastrado: vitrine, mais itens e CODPROD); as ações voltam para lá.
+   */
+  home?: "registration";
 }) {
   const { request: r, product, choices, query } = data;
   // Os itens da seleção (alternativas e grupo comparado) vêm marcados.
@@ -228,6 +241,7 @@ export function RequestProductCard({
             label={t("srProduct.searchItems")}
             value={query.items}
             query={query}
+            home={home}
             t={t}
           />
           <SearchForm
@@ -235,6 +249,7 @@ export function RequestProductCard({
             label={t("srProduct.searchProducts")}
             value={query.products}
             query={query}
+            home={home}
             t={t}
           />
         </div>
@@ -406,6 +421,7 @@ export function RequestProductCard({
             <Alert tone="warning">{t("srProduct.hidden")}</Alert>
             <form action={releaseRequestProductAction}>
               <input type="hidden" name="id" value={r.id} />
+              <HomeInput home={home} />
               <SubmitButton
                 variant="secondary"
                 pendingText={t("srProduct.pending")}
@@ -428,6 +444,7 @@ export function RequestProductCard({
             label={t("srProduct.searchItems")}
             value={query.items}
             query={query}
+            home={home}
             t={t}
           />
           {found.length ? (
@@ -436,6 +453,7 @@ export function RequestProductCard({
               className="mt-2 space-y-2"
             >
               <input type="hidden" name="id" value={r.id} />
+              <HomeInput home={home} />
               <ItemList
                 choices={found}
                 chosenId=""
@@ -481,6 +499,7 @@ export function RequestProductCard({
             label={t("srProduct.searchErp")}
             value={query.erp}
             query={query}
+            home={home}
             t={t}
           />
           {erp?.status === "not_configured" ? (
@@ -513,6 +532,7 @@ export function RequestProductCard({
                     </span>
                     <form action={setRequestErpCodeAction}>
                       <input type="hidden" name="id" value={r.id} />
+                      <HomeInput home={home} />
                       <input type="hidden" name="erpCode" value={row.code} />
                       <SubmitButton variant="ghost">
                         {t("srProduct.erp.use")}
@@ -532,6 +552,7 @@ export function RequestProductCard({
             className="mt-3 flex flex-wrap items-end gap-2"
           >
             <input type="hidden" name="id" value={r.id} />
+            <HomeInput home={home} />
             <div className="w-40">
               <Field label={t("srProduct.erp.code")}>
                 <Input

@@ -373,6 +373,7 @@ async function copyPhoto(
   user: User,
   productId: string,
   documentId: string | null,
+  kind: "supplier" | "packaging" = "supplier",
 ) {
   if (!documentId) return;
   try {
@@ -385,7 +386,7 @@ async function copyPhoto(
       user,
       { productId },
       [new File([new Uint8Array(file.bytes)], doc.name, { type: doc.mime })],
-      "supplier",
+      kind,
     );
   } catch (error) {
     // Foto é conveniência: o produto nasce sem ela.
@@ -399,13 +400,21 @@ export interface CreateRequestProductInput {
   itemIds: string[];
 }
 
-/** Cria o produto (fora da vitrine) a partir da solicitação aprovada. */
+/**
+ * Cria o produto (fora da vitrine) a partir da solicitação aprovada. Pela
+ * tela Cadastrar produto (`access: "registration"`, docs/PRODUCT_REGISTRATION.md)
+ * basta a tela Cadastrar produto; pelo bloco antigo, Cotação e Produtos.
+ */
 export async function createProductFromRequest(
   user: User,
   requestId: string,
   input: CreateRequestProductInput,
+  options: { access?: "registration" } = {},
 ): Promise<Product> {
-  assertCatalog(user);
+  if (options.access === "registration") {
+    assertWellmix(user);
+    assertScreen(user, "productRegistration");
+  } else assertCatalog(user);
   const store = getStore();
   const request = await approvedRequest(requestId);
   if (request.productId)
@@ -426,9 +435,10 @@ export async function createProductFromRequest(
     ...PRODUCT_EXTRA_DEFAULTS,
     lineId: line.id,
     name,
-    // REFFORN no Sankhya (a carga lê o SKU dele): o código da fábrica, que
-    // também liga ao produto do ERP que já tiver essa referência.
-    sku: clip(it.factoryItemCode, 60),
+    // O SKU é o REFFORN do Sankhya, o código WX da Wellmix: nasce na
+    // inclusão no Sankhya ("WX" + CODPROD; dono, 27/11/2026). O código da
+    // fábrica fica no código do fornecedor (supplierSku).
+    sku: null,
     specification: null,
     active: true,
     supplierId: request.supplierId,
@@ -458,7 +468,20 @@ export async function createProductFromRequest(
     sheetFromRequest(request, item, supplier?.name ?? null),
   );
   const linked = await linkItems(user, request, product, input.itemIds);
-  await copyPhoto(user, product.id, it.photoDocumentId);
+  // As fotos do item (a principal e as outras da linha do book) e a arte da
+  // Wellmix posta na Seleção (dono, 29/11/2026: só a principal ia).
+  const artId = request.variant?.artDocumentId ?? null;
+  const photoIds = [
+    it.photoDocumentId,
+    ...(item?.extraPhotoDocumentIds ?? []),
+  ].filter(
+    (x, i, all): x is string => !!x && x !== artId && all.indexOf(x) === i,
+  );
+  await copyPhoto(user, product.id, photoIds[0] ?? null);
+  // A arte entra como foto de embalagem, logo depois da principal.
+  await copyPhoto(user, product.id, artId, "packaging");
+  for (const photoId of photoIds.slice(1, 12))
+    await copyPhoto(user, product.id, photoId);
   await audit(
     user,
     "product.create",

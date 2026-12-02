@@ -4,11 +4,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 import type { CompositionItem } from "@/lib/container-composition";
+import type { EconomicGroup } from "@/lib/economic-group";
 import type { SearchOption } from "./search-picker";
 
 /**
@@ -45,6 +47,12 @@ interface RequestCustomerState {
    */
   chosenProductIds: string[];
   setChosenProductIds: (ids: string[]) => void;
+  /**
+   * O produto da linha aberta no pedido (só uma fica aberta; dono,
+   * 19/11/2026): a aba Análise do histórico de compras mostra a dele.
+   */
+  focusProduct: FocusProduct | null;
+  setFocusProduct: (product: FocusProduct | null) => void;
   addRequest: AddRequest | null;
   requestAddProduct: (productId: string) => void;
   /**
@@ -76,6 +84,33 @@ interface RequestCustomerState {
    */
   rowTotals: Record<string, number>;
   setRowTotal: (key: string, total: number | null) => void;
+  /**
+   * Grupo econômico do cliente escolhido (docs/ECONOMIC_GROUPS.md): as
+   * empresas e a distribuição padrão; nulo = pedido de um cliente só.
+   * `groupLoading`: o cliente representa um grupo e as empresas ainda vêm.
+   */
+  group: EconomicGroup | null;
+  groupLoading: boolean;
+  setGroupShares: (shares: Record<string, number>) => void;
+  /**
+   * Distribuição entre as entregas do pedido (dono, 19/11/2026;
+   * docs/ECONOMIC_GROUPS.md): o percentual de cada entrega, para o número
+   * de entregas de agora (`planDates`). Nulo = partes iguais. Vem do padrão
+   * do cliente e pode ser mudada no pedido.
+   */
+  roundPercents: number[] | null;
+  setRoundPercents: (percents: number[] | null) => void;
+  /** Há padrão gravado do cliente para o número de entregas de agora. */
+  roundDefault: number[] | null;
+  setRoundDefault: (percents: number[] | null) => void;
+}
+
+/** O produto da linha aberta no pedido. */
+export interface FocusProduct {
+  productId: string;
+  name: string;
+  /** A linha no formulário (campos `p<n>.`): "Usar a recomendação" escreve nela. */
+  rowIndex?: number;
 }
 
 export interface SaleTerms {
@@ -140,11 +175,108 @@ export function RequestCustomerProvider({
   const setChosenProductIds = useCallback((ids: string[]) => {
     setChosenState((prev) => (prev.join("|") === ids.join("|") ? prev : ids));
   }, []);
+  const [focusProduct, setFocusState] = useState<FocusProduct | null>(null);
+  const setFocusProduct = useCallback((next: FocusProduct | null) => {
+    setFocusState((prev) =>
+      prev?.productId === next?.productId &&
+      prev?.name === next?.name &&
+      prev?.rowIndex === next?.rowIndex
+        ? prev
+        : next,
+    );
+  }, []);
   const [addRequest, setAddRequest] = useState<AddRequest | null>(null);
   const [clearSeq, setClearSeq] = useState(0);
   const [browserOpen, setBrowserOpen] = useState(false);
   const [saleTerms, setSaleTermsState] = useState<SaleTerms | null>(null);
   const [rowTotals, setRowTotals] = useState<Record<string, number>>({});
+  // Grupo econômico do cliente (só nas telas com as condições do pedido).
+  const [groupState, setGroupState] = useState<{
+    for: string;
+    value: EconomicGroup | null;
+  } | null>(null);
+  const customerId = !stock && originTerms ? (customer?.id ?? null) : null;
+  useEffect(() => {
+    if (!customerId) return;
+    let off = false;
+    fetch(`/api/customers/group?customer=${encodeURIComponent(customerId)}`)
+      .then((r) => (r.ok ? r.json() : { group: null }))
+      .then((b: { group?: EconomicGroup | null }) => {
+        if (!off) setGroupState({ for: customerId, value: b.group ?? null });
+      })
+      .catch(() => {
+        if (!off) setGroupState({ for: customerId, value: null });
+      });
+    return () => {
+      off = true;
+    };
+  }, [customerId]);
+  const group =
+    customerId && groupState?.for === customerId ? groupState.value : null;
+  const groupLoading =
+    !!customerId &&
+    groupState?.for !== customerId &&
+    (customer?.groupSize ?? 1) > 0;
+  // Distribuição entre entregas: a do pedido (mudada aqui) ou o padrão do
+  // cliente para o número de entregas de agora.
+  const rounds = planDates.length;
+  const roundKey = customerId && rounds >= 2 ? `${customerId}:${rounds}` : "";
+  const [roundState, setRoundState] = useState<{
+    for: string;
+    percents: number[] | null;
+    defaults: number[] | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!roundKey) return;
+    let off = false;
+    const [cid, n] = roundKey.split(":");
+    fetch(
+      `/api/customers/round-shares?customer=${encodeURIComponent(cid)}&rounds=${n}`,
+    )
+      .then((r) => (r.ok ? r.json() : { percents: null }))
+      .then((b: { percents?: number[] | null }) => {
+        if (off) return;
+        const p = b.percents ?? null;
+        setRoundState((prev) =>
+          prev?.for === roundKey
+            ? prev
+            : { for: roundKey, percents: p, defaults: p },
+        );
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [roundKey]);
+  const ownRound = roundKey && roundState?.for === roundKey ? roundState : null;
+  const roundPercents =
+    ownRound?.percents && ownRound.percents.length === rounds
+      ? ownRound.percents
+      : null;
+  const roundDefault = ownRound?.defaults ?? null;
+  const setRoundPercents = useCallback(
+    (percents: number[] | null) =>
+      setRoundState((prev) => ({
+        for: roundKey,
+        percents,
+        defaults: prev?.for === roundKey ? prev.defaults : null,
+      })),
+    [roundKey],
+  );
+  const setRoundDefault = useCallback(
+    (defaults: number[] | null) =>
+      setRoundState((prev) => ({
+        for: roundKey,
+        percents: prev?.for === roundKey ? prev.percents : defaults,
+        defaults,
+      })),
+    [roundKey],
+  );
+  const setGroupShares = useCallback((shares: Record<string, number>) => {
+    setGroupState((prev) =>
+      prev?.value ? { ...prev, value: { ...prev.value, shares } } : prev,
+    );
+  }, []);
   const setRowTotal = useCallback((key: string, total: number | null) => {
     setRowTotals((prev) => {
       if (total === null) {
@@ -214,6 +346,8 @@ export function RequestCustomerProvider({
       setLoad,
       chosenProductIds,
       setChosenProductIds,
+      focusProduct,
+      setFocusProduct,
       addRequest,
       requestAddProduct,
       requestAddProducts,
@@ -225,8 +359,22 @@ export function RequestCustomerProvider({
       setSaleTerms,
       rowTotals,
       setRowTotal,
+      group,
+      groupLoading,
+      setGroupShares,
+      roundPercents,
+      setRoundPercents,
+      roundDefault,
+      setRoundDefault,
     }),
     [
+      roundPercents,
+      setRoundPercents,
+      roundDefault,
+      setRoundDefault,
+      group,
+      groupLoading,
+      setGroupShares,
       rowTotals,
       setRowTotal,
       saleTerms,
@@ -237,6 +385,8 @@ export function RequestCustomerProvider({
       requestClearProducts,
       chosenProductIds,
       setChosenProductIds,
+      focusProduct,
+      setFocusProduct,
       addRequest,
       requestAddProduct,
       customer,

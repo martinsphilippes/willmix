@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { cx, inputDenseClass } from "@/components/ui";
 import {
   RequestScheduleFields,
@@ -124,6 +131,23 @@ export const SPLIT_EVENT = "selection:split";
 export interface ColorsEventDetail {
   itemId: string;
   colors: string[];
+  /**
+   * Embalagens e variações (dono, 26/11/2026): as combinações variação ×
+   * embalagem fazem o papel das cores (`all`, as chaves `variação|N`) e
+   * `names` dá o nome de cada uma na composição. Sem eles, as cores do Book.
+   */
+  all?: string[];
+  names?: Record<string, string>;
+}
+/**
+ * Evento do card de embalagens: a Qtd/caixa alterada ("Alterar") e o CBM
+ * que acompanha; nulos = os do item.
+ */
+export const PACKING_EVENT = "selection:packing";
+export interface PackingEventDetail {
+  itemId: string;
+  carton: number | null;
+  cbm: number | null;
 }
 /**
  * Evento do card "Variações": caixas digitadas para uma cor (dono,
@@ -135,6 +159,15 @@ export interface CartonsEventDetail {
   color?: string;
   cartons?: number;
   reset?: boolean;
+}
+/**
+ * Peças de cada programação vindas de fora do campo (a soma das empresas do
+ * grupo econômico; docs/ECONOMIC_GROUPS.md). `prefix` diz a linha.
+ */
+export const ROUNDS_EVENT = "selection:rounds";
+export interface RoundsEventDetail {
+  prefix: string;
+  quantities: number[];
 }
 export interface SplitEventDetail {
   itemId: string | null;
@@ -329,7 +362,10 @@ export function SelectionQuantity({
   onQuantityBlur,
   fixedPlan = null,
   onLoadChange,
+  scheduleAside,
 }: {
+  /** Ao lado do texto do quadro da programação (grupo econômico). */
+  scheduleAside?: ReactNode;
   label: string;
   hint: string;
   /** Dica do campo quando a programação está ligada. */
@@ -458,6 +494,11 @@ export function SelectionQuantity({
   const [colorsPicked, setColorsPicked] = useState<ColorsEventDetail | null>(
     null,
   );
+  // Caixa alterada do vencedor ("Alterar", card de embalagens): a conta usa
+  // a Qtd/caixa e o CBM dela.
+  const [packOverride, setPackOverride] = useState<PackingEventDetail | null>(
+    null,
+  );
   // Caixas digitadas por cor (o total do pedido passa a ser a soma). Valem
   // enquanto somam as peças da tela; mexer no total ou nas datas depois
   // volta à divisão igual.
@@ -560,17 +601,25 @@ export function SelectionQuantity({
     };
     const onCartons = (e: Event) =>
       typeCartons((e as CustomEvent<CartonsEventDetail>).detail);
+    const onRounds = (e: Event) =>
+      setRounds((e as CustomEvent<RoundsEventDetail>).detail);
+    const onPacking = (e: Event) =>
+      setPackOverride((e as CustomEvent<PackingEventDetail>).detail);
     const frame = requestAnimationFrame(sync);
     form.addEventListener("change", onChange);
+    form.addEventListener(PACKING_EVENT, onPacking);
     form.addEventListener(COLORS_EVENT, onColors);
     form.addEventListener(CARTONS_EVENT, onCartons);
+    form.addEventListener(ROUNDS_EVENT, onRounds);
     form.addEventListener("submit", onSubmit);
     window.addEventListener("pageshow", sync);
     return () => {
       cancelAnimationFrame(frame);
       form.removeEventListener("change", onChange);
+      form.removeEventListener(PACKING_EVENT, onPacking);
       form.removeEventListener(COLORS_EVENT, onColors);
       form.removeEventListener(CARTONS_EVENT, onCartons);
+      form.removeEventListener(ROUNDS_EVENT, onRounds);
       form.removeEventListener("submit", onSubmit);
       window.removeEventListener("pageshow", sync);
     };
@@ -587,7 +636,15 @@ export function SelectionQuantity({
 
   // A caixa da conta: só a do item marcado em "Escolher" (sem item marcado,
   // nenhuma: nada é calculado nem gerado).
-  const item = items.find((i) => i.id === chosen) ?? null;
+  const baseItem = items.find((i) => i.id === chosen) ?? null;
+  const item =
+    baseItem && packOverride?.itemId === baseItem.id && packOverride.carton
+      ? {
+          ...baseItem,
+          masterCartonQty: packOverride.carton,
+          cbmPerCarton: packOverride.cbm ?? baseItem.cbmPerCarton,
+        }
+      : baseItem;
   const capacity =
     containerTypes.find((c) => c.code === container)?.capacityCbm ?? null;
   // "Total de caixas" e "Quantidade (peças)": o mesmo número em duas
@@ -701,10 +758,25 @@ export function SelectionQuantity({
     if (perCarton && amount > 0) {
       const boxes = Math.ceil(amount / perCarton - 1e-9);
       if (roundsShortage(boxes, n)) return null;
-      return splitEvenly(boxes, n, maxRounds).map((b) => b * perCarton);
+      return spread(boxes, n).map((b) => b * perCarton);
     }
-    return splitEvenly(amount, n, maxRounds);
+    return spread(amount, n);
   }
+
+  /**
+   * N partes: pelo percentual de cada entrega do pedido (dono, 19/11/2026),
+   * ou iguais.
+   */
+  function spread(amount: number, n: number): number[] {
+    const w = fixedPlan?.weights;
+    return w && w.length === n && w.some((x) => x > 0)
+      ? spreadCartons(amount, w)
+      : splitEvenly(amount, n, maxRounds);
+  }
+  const weighted = (n: number) => {
+    const w = fixedPlan?.weights;
+    return !!w && w.length === n && w.some((x) => x > 0);
+  };
 
   /**
    * Gera com caixas e datas já resolvidas (as saídas do aviso de caixas que
@@ -728,10 +800,10 @@ export function SelectionQuantity({
           maxRounds,
         })
       : null;
-    if (out && "plan" in out) {
+    if (out && "plan" in out && !weighted(count)) {
       apply(out.plan.rounds.map((r) => r.pieces));
     } else {
-      apply(splitEvenly(cartons, count, maxRounds).map((b) => b * perCarton));
+      apply(spread(cartons, count).map((b) => b * perCarton));
     }
     setAmountEdit(null);
     setRoundsEdit(null);
@@ -768,7 +840,7 @@ export function SelectionQuantity({
         return;
       }
       setShort(null);
-      apply(splitEvenly(boxes, count, maxRounds).map((b) => b * perCarton));
+      apply(spread(boxes, count).map((b) => b * perCarton));
     } else {
       const out = planPurchaseRounds({
         total: n,
@@ -799,7 +871,12 @@ export function SelectionQuantity({
         return;
       }
       const { plan } = out;
-      apply(plan.rounds.map((r) => r.pieces));
+      // Percentual por entrega no pedido: as caixas nessa proporção.
+      apply(
+        weighted(count)
+          ? spread(boxes, count).map((b) => b * perCarton)
+          : plan.rounds.map((r) => r.pieces),
+      );
     }
     // Gerado: os campos voltam a acompanhar as rodadas da tela.
     setAmountEdit(null);
@@ -1103,6 +1180,18 @@ export function SelectionQuantity({
    * programação, o novo total é espalhado pelas datas na proporção de cada
    * uma (caixas inteiras); sem ela, vira a quantidade.
    */
+  /** As peças de cada programação de fora (empresas do grupo econômico). */
+  const setRounds = useEffectEvent((d: RoundsEventDetail) => {
+    if (d.prefix !== prefix || !d.quantities.length) return;
+    const total = d.quantities.reduce((a, b) => a + b, 0);
+    if (fixedPlan && fixedPlan.count >= 2) {
+      if (d.quantities.length === fixedPlan.count)
+        applyRef.current?.(d.quantities);
+      return;
+    }
+    setQty(String(total));
+    setAmountEdit(null);
+  });
   const typeCartons = useEffectEvent((d: CartonsEventDetail) => {
     if (!item || item.id !== d.itemId) return;
     if (d.reset) {
@@ -1240,6 +1329,9 @@ export function SelectionQuantity({
         : String(live.length || 2);
     // Pedido único do pedido inteiro: nada a gerar, só a quantidade.
     const single = !!fixedPlan && fixedPlan.count < 2;
+    // Nova solicitação (dono, 19/11/2026): os campos dividem a largura toda
+    // do cartão, numa linha ou mais, sem colunas vazias à direita.
+    const fillWidth = !!fixedPlan;
     // "Containers por rodada": o que as rodadas da tela precisam; sem
     // programação, o que a prévia (total ÷ rodadas) precisaria.
     const typedTotal = totalPieces();
@@ -1297,9 +1389,21 @@ export function SelectionQuantity({
             linha e o botão desce; em cartão estreito, em 3 ou 2 colunas. A
             medida é a do bloco (@container), que é a mesma com a programação
             ligada ou desligada. */}
+        {/* Nova solicitação (dono, 19/11/2026): os campos dividem a largura
+            toda, em uma linha ou mais (antes, com "Entregas" e o botão
+            escondidos na entrega única, as colunas vazias da grade deixavam
+            os campos espremidos à esquerda e espaço em branco à direita). */}
         <div
-          className="grid grid-cols-2 items-end gap-x-2.5 gap-y-2 @md:grid-cols-3 @[47.5rem]:grid-cols-[minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)_auto_minmax(max-content,1fr)_minmax(max-content,1fr)] @[57rem]:grid-cols-[minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)_auto_minmax(max-content,1fr)_minmax(max-content,1fr)_auto]"
+          className={cx(
+            "items-end gap-x-2.5 gap-y-2",
+            fillWidth
+              ? // Cada campo cresce até fechar a linha (também a de baixo,
+                // quando quebra), do tamanho do rótulo para cima.
+                "flex flex-wrap [&>div]:flex-[1_1_9rem] [&>label]:flex-[1_1_9rem] [&>p]:basis-full"
+              : "grid grid-cols-2 @md:grid-cols-3 @[47.5rem]:grid-cols-[minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)_auto_minmax(max-content,1fr)_minmax(max-content,1fr)] @[57rem]:grid-cols-[minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)_auto_minmax(max-content,1fr)_minmax(max-content,1fr)_auto]",
+          )}
           data-generate-fields
+          data-generate-fill={fillWidth || undefined}
         >
           <label className="min-w-0 space-y-1">
             <span className="block font-medium text-zinc-700">{gen.total}</span>
@@ -1386,7 +1490,13 @@ export function SelectionQuantity({
               )}
             />
           </label>
-          <div className="min-w-0 space-y-1">
+          <div
+            className={cx(
+              "min-w-0 space-y-1",
+              // Os botões do container numa linha só.
+              fillWidth && "!flex-none",
+            )}
+          >
             <span className="block font-medium text-zinc-700">
               {gen.container}
             </span>
@@ -1445,7 +1555,10 @@ export function SelectionQuantity({
             aria-describedby={item ? undefined : selectItemId}
             data-generate-submit
             hidden={single}
-            className="order-1 min-h-8 justify-self-start whitespace-nowrap rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50 @[57rem]:order-none"
+            className={cx(
+              "min-h-8 justify-self-start whitespace-nowrap rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50",
+              fillWidth ? "flex-none" : "order-1 @[57rem]:order-none",
+            )}
           >
             {gen.submit}
           </button>
@@ -1531,8 +1644,14 @@ export function SelectionQuantity({
 
   // Variações de cor do vencedor: as incluídas no card (padrão: todas; na
   // escolha gravada, as gravadas).
-  const itemColors = item?.colors ?? [];
+  const itemColors =
+    (colorsPicked?.itemId === item?.id ? colorsPicked?.all : undefined) ??
+    item?.colors ??
+    [];
   const variants = itemColors.length > 1;
+  const nameOf = (key: string) =>
+    (colorsPicked?.itemId === item?.id ? colorsPicked?.names?.[key] : null) ??
+    key;
   const included = !variants
     ? []
     : colorsPicked?.itemId === item!.id
@@ -1701,8 +1820,10 @@ export function SelectionQuantity({
                   </th>
                 </tr>
                 {out.rows.map((r) => (
-                  <tr key={r.color} data-color-line={r.color}>
-                    <td className="px-2 py-1 text-zinc-700">{r.color}</td>
+                  <tr key={r.color} data-color-line={nameOf(r.color)}>
+                    <td className="px-2 py-1 text-zinc-700">
+                      {nameOf(r.color)}
+                    </td>
                     <td className={cellClass} data-color-pieces>
                       {fmt(r.rounds[i])}
                     </td>
@@ -1724,8 +1845,10 @@ export function SelectionQuantity({
               {single
                 ? null
                 : out.rows.map((r) => (
-                    <tr key={r.color} data-color-total={r.color}>
-                      <td className="px-2 py-1 text-zinc-700">{r.color}</td>
+                    <tr key={r.color} data-color-total={nameOf(r.color)}>
+                      <td className="px-2 py-1 text-zinc-700">
+                        {nameOf(r.color)}
+                      </td>
                       <td className={cellClass}>{fmt(r.quantity)}</td>
                       <td className={cx(cellClass, "text-zinc-500")}>
                         {boxes(r.quantity)}
@@ -1891,6 +2014,7 @@ export function SelectionQuantity({
           }}
           after={colorPreview}
           fixed={fixedPlan}
+          aside={scheduleAside}
         />
       </div>
     </div>

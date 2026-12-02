@@ -104,8 +104,11 @@ import { releaseOf } from "@/lib/milestone-release";
  * do marco atual); `ship` são as linhas dos marcos Embarque e Entrega e
  * recebimento do cronograma de pagamento, e `sreqs` leva o passo; as
  * pendências (`s`) saem pelos marcos dos itens.
+ * 22: o relatório de inspeção por produto é o passo (dono, 30/11/2026;
+ * docs/INSPECTION_SHEET.md, seção 6): "Inspecionar de novo" (`p`) sai dos
+ * pedidos com o relatório, e os itens antigos da Inspeção deixam de contar.
  */
-export const SUMMARY_VERSION = 20;
+export const SUMMARY_VERSION = 22;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";
@@ -756,9 +759,14 @@ async function tasksOf(
       !milestoneReached(order, phaseInput.milestones, "customs")
     ) {
       const track = (src.tracks.get(order.id) ?? [])[0] ?? null;
-      const p = wellmixProductionCandidates(order, track, [
-        ...latestByItem(src.skus.get(order.id) ?? []).values(),
-      ]);
+      const p = wellmixProductionCandidates(
+        order,
+        track,
+        [...latestByItem(src.skus.get(order.id) ?? []).values()],
+        (src.milestoneRequirements.get(order.id) ?? []).some(
+          (r) => r.key === "inspection_sheet_sent",
+        ),
+      );
       if (p.length) stored.p = p;
     }
     // Embarque, desembaraço e certificação (Fases D e F).

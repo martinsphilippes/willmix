@@ -89,10 +89,12 @@ test("Trading e Factory: gravar, recarregar, ocultar × bloquear, revogar com a 
   await expect(t).toHaveURL(/\/app\/supplier-requests/);
   await t.goto("/app/orders");
   await expect(t).toHaveURL(/\/app\/orders$/);
-  // No menu: o grupo da tela aberta vem aberto, com o atalho de Pedidos.
+  // No menu: os pedidos pelo bloco Pedido (o atalho /app/orders saiu do
+  // menu do fornecedor; dono, 27/11/2026).
   await expect(
-    t.locator('[data-nav-link="/app/orders"]').first(),
+    t.locator('[data-sidebar] [data-nav-group="Pedido"]'),
   ).toBeVisible();
+  await expect(t.locator('[data-nav-link="/app/orders"]')).toHaveCount(0);
 
   // Administrador: Pedidos fora do menu (continua abrindo) e Solicitações ao
   // fornecedor bloqueada, só na Trading.
@@ -123,7 +125,7 @@ test("Trading e Factory: gravar, recarregar, ocultar × bloquear, revogar com a 
   expect(confirmText).toContain("Trading");
   // Sucesso depois da gravação no servidor, com o perfil.
   await expect(page.locator("[data-access-saved]")).toContainText(
-    "Acessos de Trading salvos no servidor: 2",
+    "Acessos de Supplier/Trading salvos no servidor: 2",
   );
 
   // Recarregar: o servidor devolve o que foi gravado.
@@ -158,7 +160,9 @@ test("Trading e Factory: gravar, recarregar, ocultar × bloquear, revogar com a 
   // endereço; Solicitações ao fornecedor (que abria) agora recusa.
   await t.goto("/app/orders");
   await expect(t).toHaveURL(/\/app\/orders$/);
-  await expect(t.locator('[data-nav-link="/app/orders"]')).toHaveCount(0);
+  await expect(
+    t.locator('[data-sidebar] [data-nav-group="Pedido"]'),
+  ).toHaveCount(0);
   await t.goto("/app/supplier-requests");
   await expect(t).toHaveURL(/denied=quotes/);
 
@@ -231,7 +235,7 @@ test("Trading e Factory: gravar, recarregar, ocultar × bloquear, revogar com a 
   await page.locator("[data-access-copy-apply]").click();
   await page.waitForURL(/copied=type%3Atrading/);
   await expect(page.locator("[data-access-saved]")).toContainText(
-    "Cópia aplicada em Trading",
+    "Cópia aplicada em Supplier/Trading",
   );
   // A página voltou como estava (filtro "fora do menu" ainda aplicado).
   expect(page.url()).toContain("state=hidden");
@@ -275,8 +279,10 @@ test("Trading e Factory: gravar, recarregar, ocultar × bloquear, revogar com a 
   await t.goto("/app/supplier-requests");
   await expect(t).toHaveURL(/\/app\/supplier-requests$/);
   await t.goto("/app/orders");
+  // Os pedidos voltam ao menu pelo bloco Pedido (o atalho /app/orders saiu
+  // do menu do fornecedor; dono, 27/11/2026).
   await expect(
-    t.locator('[data-nav-link="/app/orders"]').first(),
+    t.locator('[data-sidebar] [data-nav-group="Pedido"]'),
   ).toBeVisible();
 
   // Celular: o painel ocupa a largura inteira.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StatusLink } from "@/components/status-link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -22,10 +23,16 @@ import {
   Table,
   Td,
   Th,
+  formatDate,
   linkClass,
   rowClass,
 } from "@/components/ui";
 import { QuoteDeadline } from "./_time";
+import {
+  OrderStandardHeads,
+  orderHeadText,
+} from "@/components/order-standard-cells";
+import { supplierQuotesCbm } from "@/lib/services/supplier-sheets";
 
 /*
  * Cotação de compra (mapa B13; dono, 15/11/2026; docs/PURCHASE_DEMAND.md).
@@ -47,6 +54,20 @@ export default async function PurchaseQuotesPage() {
 
   if (!isWellmix(user)) {
     const rows = await supplierInvitations(user, now);
+    const [cbm, supplierParty] = await Promise.all([
+      user.partyId
+        ? supplierQuotesCbm(
+            user.partyId,
+            rows.map((r) => r.quote),
+          ).catch(() => new Map<string, number | null>())
+        : Promise.resolve(new Map<string, number | null>()),
+      user.partyId
+        ? getStore()
+            .get("parties", user.partyId)
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const supplierName = supplierParty?.name ?? "—";
     return (
       <div data-quote-list="supplier">
         <PageHeader
@@ -57,51 +78,124 @@ export default async function PurchaseQuotesPage() {
         <Card>
           {rows.length ? (
             <Table>
+              {/* Tabela padrão de pedidos para o fornecedor (dono, 24/11/2026;
+                  docs/ORDER_TABLES.md): todas as colunas, na ordem padrão.
+                  As condições de venda e o cliente final da Wellmix não saem
+                  para quem é de fora ("—"); para ele o cliente é a Wellmix,
+                  o m³ é pela caixa dele e o valor é o da resposta dele. */}
               <thead>
-                <tr>
-                  <Th>{t("quote.number")}</Th>
-                  <Th>{t("quote.items")}</Th>
-                  <Th>{t("quote.deadline")}</Th>
-                  <Th>{t("quote.state")}</Th>
+                <tr data-order-table="supplier-quotes">
+                  <Th>{orderHeadText(t, "number")}</Th>
+                  <OrderStandardHeads t={t} seeValue />
                   <Th>
                     <span className="sr-only">{t("tasks.open")}</span>
                   </Th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ quote, response, state }) => (
-                  <tr
-                    key={response.id}
-                    className={rowClass}
-                    data-quote-invite={quote.id}
-                  >
-                    <Td>
-                      <Link
-                        href={`/app/purchase-quotes/${quote.id}`}
-                        className={linkClass}
+                {rows.map(({ quote, response, state }) => {
+                  const total = (response.prices ?? []).reduce((sum, p) => {
+                    const item = quote.items.find(
+                      (i) => i.productId === p.productId,
+                    );
+                    return sum + p.unitPrice * (item?.quantity ?? 0);
+                  }, 0);
+                  const rounds = Math.max(
+                    1,
+                    ...quote.items.map((i) => i.schedule?.items?.length ?? 1),
+                  );
+                  return (
+                    <tr
+                      key={response.id}
+                      className={rowClass}
+                      data-quote-invite={quote.id}
+                    >
+                      <Td>
+                        <Link
+                          href={`/app/purchase-quotes/${quote.id}`}
+                          className={linkClass}
+                        >
+                          #{quote.number}
+                        </Link>
+                      </Td>
+                      <Td
+                        className="whitespace-nowrap tabular-nums"
+                        data-order-col="negotiationDate"
                       >
-                        #{quote.number}
-                      </Link>
-                    </Td>
-                    <Td className="tabular-nums" data-quote-products={quote.id}>
-                      {productCount(quote)}
-                    </Td>
-                    <Td>
-                      <QuoteDeadline t={t} dueAt={response.dueAt} now={now} />
-                    </Td>
-                    <Td>
-                      <Badge tone={state === "open" ? "warning" : "neutral"}>
-                        {t(`quote.response.${state}` as DictionaryKey)}
-                      </Badge>
-                    </Td>
-                    <Td>
-                      <OpenLink
-                        href={`/app/purchase-quotes/${quote.id}`}
-                        label={t("tasks.open")}
-                      />
-                    </Td>
-                  </tr>
-                ))}
+                        {formatDate(response.invitedAt, t)}
+                      </Td>
+                      {(
+                        [
+                          "saleType",
+                          "paymentTerm",
+                          "paymentMethod",
+                          "billing",
+                          "vip",
+                          "group",
+                          "customerCode",
+                        ] as const
+                      ).map((key) => (
+                        <Td key={key} data-order-col={key}>
+                          —
+                        </Td>
+                      ))}
+                      <Td data-order-col="customerName">Wellmix</Td>
+                      {/* Status: de quem é a vez. */}
+                      <Td className="whitespace-nowrap">
+                        {state === "open" ? (
+                          <Badge tone="warning">
+                            {t("quote.products.waitingYou")}
+                          </Badge>
+                        ) : state === "answered" && quote.status === "open" ? (
+                          <Badge tone="info">
+                            {t("quote.products.waitingWellmix")}
+                          </Badge>
+                        ) : (
+                          "—"
+                        )}
+                      </Td>
+                      {/* Situação: o momento da resposta dele. */}
+                      <Td className="whitespace-nowrap">
+                        <Badge tone={state === "open" ? "warning" : "neutral"}>
+                          {t(`quote.response.${state}` as DictionaryKey)}
+                        </Badge>
+                      </Td>
+                      <Td>
+                        <QuoteDeadline t={t} dueAt={response.dueAt} now={now} />
+                      </Td>
+                      <Td
+                        className="text-right tabular-nums"
+                        data-quote-products={quote.id}
+                      >
+                        {productCount(quote)}
+                      </Td>
+                      <Td className="text-right tabular-nums">{rounds}</Td>
+                      <Td
+                        className="whitespace-nowrap text-right tabular-nums"
+                        data-order-col="cbm"
+                      >
+                        {typeof cbm.get(quote.id) === "number"
+                          ? cbm.get(quote.id)!.toLocaleString(t.intl, {
+                              maximumFractionDigits: 3,
+                            })
+                          : "—"}
+                      </Td>
+                      <Td className="whitespace-nowrap text-right tabular-nums">
+                        {response.status === "answered" &&
+                        response.prices?.length
+                          ? `${response.currency ?? ""} ${total.toLocaleString(t.intl, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim()
+                          : "—"}
+                      </Td>
+                      <Td data-order-col="supplier">{supplierName}</Td>
+                      <Td>
+                        <OpenLink
+                          href={`/app/purchase-quotes/${quote.id}`}
+                          label={t("tasks.open")}
+                        />
+                      </Td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </Table>
           ) : (
@@ -211,17 +305,20 @@ export default async function PurchaseQuotesPage() {
                             state === "open" ? "supplier" : "wellmix"
                           }
                         >
-                          <Badge
+                          {/* O status leva ao quadro da cotação (dono,
+                              24/11/2026), o mesmo lugar da pendência. */}
+                          <StatusLink
                             tone={turnTone(
                               state === "open" ? "supplier" : "wellmix",
                             )}
+                            href={`/app/purchase-quotes/${encodeURIComponent(q.id)}`}
                           >
                             {t(
                               turnWaitingKey(
                                 state === "open" ? "supplier" : "wellmix",
                               ),
                             )}
-                          </Badge>
+                          </StatusLink>
                         </span>
                       ) : null}
                     </Td>

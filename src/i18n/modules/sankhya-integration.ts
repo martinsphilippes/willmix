@@ -46,7 +46,7 @@ export const pt = {
   "sankhyaLoad.full.entity.stockLocations": "Locais de estoque",
   "sankhyaLoad.full.entity.stockBalances": "Saldos de estoque por local",
   "sankhyaLoad.full.entity.orders":
-    "Histórico de pedidos (notas de importação)",
+    "Histórico de pedidos, carga antiga (desligada em 21/11/2026)",
   "sankhyaLoad.full.entity.productImages":
     "Fotos dos produtos (só baixa o que mudou)",
   "sankhyaLoad.full.entity.productCartons":
@@ -64,6 +64,39 @@ export const pt = {
   "sankhyaLoad.server.startAll": "Rodar tudo no servidor",
   "sankhyaLoad.server.one": "No servidor",
   "sankhyaLoad.server.queued": "Na fila do servidor",
+  "sankhyaLoad.daily.title": "Rodada diária automática",
+  "sankhyaLoad.daily.hint":
+    "Todo dia, às 23h10 (Brasília), o portal recarrega do Sankhya, sozinho, os cadastros e, em seguida, os pedidos de compra: o que nasceu no Sankhya entra no portal e o que mudou lá é atualizado. Cadastros da rodada: {list}. Um cadastro que falha fica de fora da rodada, com o erro aqui e o aviso aos administradores; os outros e os pedidos seguem.",
+  "sankhyaLoad.daily.running": "Em andamento",
+  "sankhyaLoad.daily.started": "Começou em {date}.",
+  "sankhyaLoad.daily.finished": "Terminou em {date}.",
+  "sankhyaLoad.daily.registry":
+    "Última rodada com todos os cadastros atualizados: {date}.",
+  "sankhyaLoad.daily.failed":
+    "Cadastros que não atualizaram na rodada de {date}:",
+  "sankhyaLoad.daily.orders": "Última carga completa dos pedidos: {date}.",
+  "sankhyaLoad.daily.ordersLink": "Ver a carga dos pedidos",
+  "sankhyaLoad.daily.images.done":
+    "Fotos dos produtos: última passada completa em {date}; recomeça sozinha todo dia, depois da rodada.",
+  "sankhyaLoad.daily.images.running":
+    "Fotos dos produtos: passada em andamento ou interrompida (último avanço em {date}). Parada há mais de 6 horas, recomeça sozinha no dia seguinte.",
+  "sankhyaLoad.daily.images.never":
+    "Fotos dos produtos: a carga inicial ainda não rodou (comece pela tabela abaixo).",
+  "sankhyaLoad.daily.run": "Rodar agora",
+  "sankhyaLoad.daily.runConfirm":
+    "Começar agora a rodada dos cadastros e dos pedidos? Leva algumas horas e roda no servidor.",
+  "sankhyaLoad.daily.start.started":
+    "Rodada começada. Pode fechar o navegador.",
+  "sankhyaLoad.daily.start.mode": "A rodada só roda no banco de produção.",
+  "sankhyaLoad.daily.start.running": "Já há uma rodada em andamento.",
+  "sankhyaLoad.daily.start.busy":
+    "Há uma carga em andamento (fila do servidor ou a carga dos pedidos pela tela). Espere terminar ou pare a fila.",
+  "sankhyaLoad.daily.start.no_user":
+    "Nenhum administrador ativo para rodar a carga.",
+  "sankhyaLoad.daily.notify.subject":
+    "A carga diária dos cadastros do Sankhya ficou incompleta",
+  "sankhyaLoad.daily.notify.body":
+    "Não atualizaram hoje: {list}. Os outros cadastros e os pedidos seguiram; estes ficam como estavam até a próxima rodada.",
   "sankhyaLoad.full.stop": "Parar",
   "orders.incoterm": "Incoterm",
   "orders.paymentCondition": "Condição de pagamento",
@@ -107,10 +140,31 @@ export const pt = {
     "Nenhuma condição. Carregue do Sankhya na aba Carga do Sankhya ou inclua acima.",
   "sankhyaLoad.full": "Carga completa (migração do Sankhya)",
   "sankhyaLoad.full.hint":
-    'Traz do Sankhya a tabela inteira, nesta ordem: condições de pagamento, fornecedores e clientes, produtos (com os grupos, que viram linhas), locais de estoque, saldos por local (da empresa da Integração) e o histórico de pedidos (notas das TOPs de importação, com itens, títulos e cadastros). Cada clique trabalha uns 40 segundos e guarda onde parou; "Rodar até o fim" continua sozinho enquanto a página estiver aberta. O Sankhya é a fonte: o que já tem vínculo é atualizado; o resto é criado ou vinculado (CNPJ/nome, SKU, nome da linha). Cada registro guarda todos os códigos do Sankhya (sankhyaRefs).',
+    'Traz do Sankhya a tabela inteira, nesta ordem: condições de pagamento, fornecedores, clientes (pela VW_AD_CLIENTE_WELL, com o grupo econômico), produtos (com os grupos, que viram linhas), locais de estoque, saldos por local (da empresa da Integração) e o histórico de pedidos (notas das TOPs de importação, com itens, títulos e cadastros). Cada clique trabalha uns 40 segundos e guarda onde parou; "Rodar até o fim" continua sozinho enquanto a página estiver aberta. O Sankhya é a fonte: o que já tem vínculo é atualizado; o resto é criado ou vinculado (CNPJ/nome, SKU, nome da linha). Cada registro guarda todos os códigos do Sankhya (sankhyaRefs).',
   "sankhyaLoad.full.entity.paymentConditions": "Condições de pagamento",
-  "sankhyaLoad.full.entity.partners": "Fornecedores e clientes",
-  "sankhyaLoad.full.entity.products": "Produtos e linhas",
+  "sankhyaLoad.full.entity.partners": "Fornecedores (VW_AD_FORNECEDOR_WELL)",
+  "sankhyaLoad.full.entity.sellers":
+    "Vendedores / RCAs (VW_AD_VENDEDOR_WELL; liga ao login pelo e-mail)",
+  "sankhyaLoad.full.entity.productSuppliers":
+    "Fornecedores de cada produto (VW_AD_PRODUTO_FORNECEDOR_WELL, com os portos)",
+  "sankhyaLoad.full.entity.stagePurchaseHeaders":
+    "Análise: cabeçalhos de compra (VW_AD_PEDCOMPRA_CAB_WELL, cópia bruta)",
+  "sankhyaLoad.full.entity.stagePurchaseItems":
+    "Análise: itens de compra (VW_AD_PEDCOMPRA_ITEM_WELL, cópia bruta)",
+  "sankhyaLoad.full.entity.stagePurchaseLinks":
+    "Análise: de que documento cada compra foi gerada (TGFVAR, depois dos cabeçalhos)",
+  "sankhyaLoad.full.entity.stagePurchaseTracks":
+    "Análise: TRACK_ID de cada documento de compra (TGFCAB, só NUNOTA, TOP e track)",
+  "sankhyaLoad.full.entity.stageSaleHeaders":
+    "Análise: cabeçalhos de venda (VW_AD_PEDCLIENTE_CAB_WELL, cópia bruta)",
+  "sankhyaLoad.full.entity.stageSaleLinks":
+    "Análise: de que documento cada venda foi gerada (TGFVAR, depois dos itens de venda)",
+  "sankhyaLoad.full.entity.stageSaleItems":
+    "Análise: itens de venda pendentes ou alterados em 90 dias (VW_AD_PEDCLIENTE_ITEM_WELL)",
+  "sankhyaLoad.full.source.view": "Lido da view do portal",
+  "sankhyaLoad.full.source.table": "A view falhou: lido da tabela",
+  "sankhyaLoad.full.entity.customers": "Clientes (VW_AD_CLIENTE_WELL)",
+  "sankhyaLoad.full.entity.products": "Produtos e linhas (VW_AD_PRODUTO_WELL)",
   "sankhyaLoad.full.status": "Situação",
   "sankhyaLoad.full.counts": "Resultado",
   "sankhyaLoad.full.updated": "Última execução",
@@ -128,6 +182,8 @@ export const pt = {
     "{entity}: lote gravado. Clique em Continuar para seguir.",
   "sankhyaLoad.import.outcome.updated": "atualizado",
   "sankhyaLoad.import.entity.customers": "Cliente",
+  "sankhyaLoad.import.entity.productSuppliers": "Produto × fornecedor",
+  "sankhyaLoad.import.entity.sellers": "Vendedor",
   "sankhyaLoad.import.entity.paymentConditions": "Condição de pagamento",
   "sankhyaInt.erp.codNat": "Natureza (CODNAT)",
   "sankhyaInt.erp.codCenCus": "Centro de resultado (CODCENCUS)",
@@ -154,6 +210,8 @@ export const pt = {
   "sankhyaLoad.import.outcome.linked": "vinculado",
   "sankhyaLoad.import.outcome.existing": "já existia",
   "sankhyaLoad.import.outcome.skipped": "ignorado",
+  "sankhyaLoad.import.outcome.protected":
+    "protegido (envio ao Sankhya pendente)",
   "sankhyaLoad.import.outcome.failed": "pulado por erro",
   "sankhyaLoad.full.failed":
     "{n} fotos puladas por erro do Sankhya (a próxima passada tenta de novo)",
@@ -279,7 +337,7 @@ export const pt = {
   "sankhyaInt.erp.missing":
     "Ainda falta: {fields}. O pedido de teste só é enviado com tudo preenchido.",
   "sankhyaInt.erp.ordersOff":
-    'O envio ao Sankhya (pedidos, notas e cadastros) liga e desliga em Configurações → Processos, "Execução no Sankhya".',
+    'O envio ao Sankhya (pedidos, notas e cadastros) liga e desliga em Integração Sankhya → Processos, "Execução no Sankhya".',
   "sankhyaInt.erp.updated": "Salvo em {at}",
   "sankhyaInt.q": "4. Consultas de exemplo",
   "sankhyaInt.q.hint":
@@ -370,7 +428,8 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaInt.req.error": "Could not read the database catalog: {detail}",
   "sankhyaLoad.full.entity.stockLocations": "Stock locations",
   "sankhyaLoad.full.entity.stockBalances": "Stock balances by location",
-  "sankhyaLoad.full.entity.orders": "Order history (import notes)",
+  "sankhyaLoad.full.entity.orders":
+    "Order history, old load (switched off on 21/11/2026)",
   "sankhyaLoad.full.entity.productImages":
     "Product photos (downloads only what changed)",
   "sankhyaLoad.full.entity.productCartons":
@@ -388,6 +447,37 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaLoad.server.startAll": "Run all on the server",
   "sankhyaLoad.server.one": "On the server",
   "sankhyaLoad.server.queued": "In the server queue",
+  "sankhyaLoad.daily.title": "Automatic daily run",
+  "sankhyaLoad.daily.hint":
+    "Every day at 11:10 pm (Brasília), the portal reloads the master data from Sankhya on its own and then the purchase orders: what was created in Sankhya enters the portal and what changed there is updated. Master data in the run: {list}. A load that fails is left out of the run, with the error shown here and a notice to the administrators; the others and the orders go on.",
+  "sankhyaLoad.daily.running": "Running",
+  "sankhyaLoad.daily.started": "Started on {date}.",
+  "sankhyaLoad.daily.finished": "Finished on {date}.",
+  "sankhyaLoad.daily.registry":
+    "Last run with all master data updated: {date}.",
+  "sankhyaLoad.daily.failed": "Master data not updated in the run of {date}:",
+  "sankhyaLoad.daily.orders": "Last complete order load: {date}.",
+  "sankhyaLoad.daily.ordersLink": "See the order load",
+  "sankhyaLoad.daily.images.done":
+    "Product photos: last complete pass on {date}; it restarts on its own every day, after the run.",
+  "sankhyaLoad.daily.images.running":
+    "Product photos: pass running or interrupted (last progress on {date}). Stopped for more than 6 hours, it restarts on its own the next day.",
+  "sankhyaLoad.daily.images.never":
+    "Product photos: the initial load has not run yet (start it in the table below).",
+  "sankhyaLoad.daily.run": "Run now",
+  "sankhyaLoad.daily.runConfirm":
+    "Start the master data and order run now? It takes a few hours and runs on the server.",
+  "sankhyaLoad.daily.start.started": "Run started. You can close the browser.",
+  "sankhyaLoad.daily.start.mode":
+    "The run only works on the production database.",
+  "sankhyaLoad.daily.start.running": "A run is already in progress.",
+  "sankhyaLoad.daily.start.busy":
+    "A load is in progress (server queue or the order load from the screen). Wait for it to finish or stop the queue.",
+  "sankhyaLoad.daily.start.no_user": "No active administrator to run the load.",
+  "sankhyaLoad.daily.notify.subject":
+    "The daily Sankhya master data load was incomplete",
+  "sankhyaLoad.daily.notify.body":
+    "Not updated today: {list}. The other master data and the orders went on; these stay as they were until the next run.",
   "sankhyaLoad.full.stop": "Stop",
   "orders.incoterm": "Incoterm",
   "orders.paymentCondition": "Payment terms",
@@ -430,10 +520,31 @@ export const en: Record<keyof typeof pt, string> = {
     "No terms. Load them from Sankhya in the Sankhya load tab or add one above.",
   "sankhyaLoad.full": "Full load (migration from Sankhya)",
   "sankhyaLoad.full.hint":
-    'Brings the whole table from Sankhya, in this order: payment terms, suppliers and customers, products (with their groups, which become lines), stock locations, balances by location (for the Integration company) and the order history (import TOP notes, with items, titles and master data). Each click works about 40 seconds and saves where it stopped; "Run to the end" keeps going by itself while the page is open. Sankhya is the source: linked records are updated; the rest is created or linked (CNPJ/name, SKU, line name). Each record keeps all its Sankhya codes (sankhyaRefs).',
+    'Brings the whole table from Sankhya, in this order: payment terms, suppliers, customers (from VW_AD_CLIENTE_WELL, with the economic group), products (with their groups, which become lines), stock locations, balances by location (for the Integration company) and the order history (import TOP notes, with items, titles and master data). Each click works about 40 seconds and saves where it stopped; "Run to the end" keeps going by itself while the page is open. Sankhya is the source: linked records are updated; the rest is created or linked (CNPJ/name, SKU, line name). Each record keeps all its Sankhya codes (sankhyaRefs).',
   "sankhyaLoad.full.entity.paymentConditions": "Payment terms",
-  "sankhyaLoad.full.entity.partners": "Suppliers and customers",
-  "sankhyaLoad.full.entity.products": "Products and lines",
+  "sankhyaLoad.full.entity.partners": "Suppliers (VW_AD_FORNECEDOR_WELL)",
+  "sankhyaLoad.full.entity.sellers":
+    "Sellers / RCAs (VW_AD_VENDEDOR_WELL; linked to the login by e-mail)",
+  "sankhyaLoad.full.entity.productSuppliers":
+    "Suppliers of each product (VW_AD_PRODUTO_FORNECEDOR_WELL, with the ports)",
+  "sankhyaLoad.full.entity.stagePurchaseHeaders":
+    "Analysis: purchase headers (VW_AD_PEDCOMPRA_CAB_WELL, raw copy)",
+  "sankhyaLoad.full.entity.stagePurchaseItems":
+    "Analysis: purchase items (VW_AD_PEDCOMPRA_ITEM_WELL, raw copy)",
+  "sankhyaLoad.full.entity.stagePurchaseLinks":
+    "Analysis: which document each purchase came from (TGFVAR, after the headers)",
+  "sankhyaLoad.full.entity.stagePurchaseTracks":
+    "Analysis: TRACK_ID of each purchase document (TGFCAB, only NUNOTA, TOP and track)",
+  "sankhyaLoad.full.entity.stageSaleHeaders":
+    "Analysis: sales headers (VW_AD_PEDCLIENTE_CAB_WELL, raw copy)",
+  "sankhyaLoad.full.entity.stageSaleLinks":
+    "Analysis: which document each sale came from (TGFVAR, after the sales items)",
+  "sankhyaLoad.full.entity.stageSaleItems":
+    "Analysis: sales items pending or changed in 90 days (VW_AD_PEDCLIENTE_ITEM_WELL)",
+  "sankhyaLoad.full.source.view": "Read from the portal view",
+  "sankhyaLoad.full.source.table": "The view failed: read from the table",
+  "sankhyaLoad.full.entity.customers": "Customers (VW_AD_CLIENTE_WELL)",
+  "sankhyaLoad.full.entity.products": "Products and lines (VW_AD_PRODUTO_WELL)",
   "sankhyaLoad.full.status": "Status",
   "sankhyaLoad.full.counts": "Result",
   "sankhyaLoad.full.updated": "Last run",
@@ -450,6 +561,8 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaLoad.full.partial": "{entity}: batch saved. Click Continue to go on.",
   "sankhyaLoad.import.outcome.updated": "updated",
   "sankhyaLoad.import.entity.customers": "Customer",
+  "sankhyaLoad.import.entity.productSuppliers": "Product × supplier",
+  "sankhyaLoad.import.entity.sellers": "Seller",
   "sankhyaLoad.import.entity.paymentConditions": "Payment term",
   "sankhyaInt.erp.codNat": "Nature (CODNAT)",
   "sankhyaInt.erp.codCenCus": "Profit center (CODCENCUS)",
@@ -476,6 +589,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaLoad.import.outcome.linked": "linked",
   "sankhyaLoad.import.outcome.existing": "already existed",
   "sankhyaLoad.import.outcome.skipped": "skipped",
+  "sankhyaLoad.import.outcome.protected": "protected (pending send to Sankhya)",
   "sankhyaLoad.import.outcome.failed": "skipped after error",
   "sankhyaLoad.full.failed":
     "{n} photos skipped after a Sankhya error (the next pass retries them)",
@@ -599,7 +713,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaInt.erp.missing":
     "Still missing: {fields}. The test order is only sent when everything is filled in.",
   "sankhyaInt.erp.ordersOff":
-    'Sending to Sankhya (orders, notes and master data) is turned on and off in Settings → Processes, "Execution in Sankhya".',
+    'Sending to Sankhya (orders, notes and master data) is turned on and off in Sankhya integration → Processes, "Execution in Sankhya".',
   "sankhyaInt.erp.updated": "Saved at {at}",
   "sankhyaInt.q": "4. Example queries",
   "sankhyaInt.q.hint":
@@ -689,7 +803,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaInt.req.error": "无法读取数据库目录：{detail}",
   "sankhyaLoad.full.entity.stockLocations": "库位",
   "sankhyaLoad.full.entity.stockBalances": "各库位库存结存",
-  "sankhyaLoad.full.entity.orders": "订单历史（进口单据）",
+  "sankhyaLoad.full.entity.orders": "订单历史，旧加载（2026/11/21 已停用）",
   "sankhyaLoad.full.entity.productImages": "产品照片（只下载有变化的）",
   "sankhyaLoad.full.entity.productCartons":
     "产品外箱（补空的 CBM 和件数；去掉 C1 内盒）",
@@ -705,6 +819,34 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaLoad.server.startAll": "全部在服务器上运行",
   "sankhyaLoad.server.one": "在服务器上",
   "sankhyaLoad.server.queued": "在服务器队列中",
+  "sankhyaLoad.daily.title": "每日自动运行",
+  "sankhyaLoad.daily.hint":
+    "每天 23:10（巴西利亚时间），系统自动从 Sankhya 重新加载主数据，随后加载采购订单：Sankhya 中新建的进入系统，变更的被更新。本轮主数据：{list}。失败的主数据本轮跳过，错误显示在此并通知管理员；其余主数据和订单继续。",
+  "sankhyaLoad.daily.running": "进行中",
+  "sankhyaLoad.daily.started": "开始于 {date}。",
+  "sankhyaLoad.daily.finished": "结束于 {date}。",
+  "sankhyaLoad.daily.registry": "上次全部主数据更新完成：{date}。",
+  "sankhyaLoad.daily.failed": "{date} 这一轮未更新的主数据：",
+  "sankhyaLoad.daily.orders": "上次完整订单加载：{date}。",
+  "sankhyaLoad.daily.ordersLink": "查看订单加载",
+  "sankhyaLoad.daily.images.done":
+    "产品照片：上次完整检查于 {date}；每天在本轮之后自动重新开始。",
+  "sankhyaLoad.daily.images.running":
+    "产品照片：检查进行中或已中断（最后进度：{date}）。停止超过 6 小时，次日自动重新开始。",
+  "sankhyaLoad.daily.images.never":
+    "产品照片：初始加载尚未运行（请在下方表格中开始）。",
+  "sankhyaLoad.daily.run": "立即运行",
+  "sankhyaLoad.daily.runConfirm":
+    "现在开始主数据和订单的运行吗？需要几个小时，在服务器上运行。",
+  "sankhyaLoad.daily.start.started": "已开始。可以关闭浏览器。",
+  "sankhyaLoad.daily.start.mode": "仅在生产数据库上运行。",
+  "sankhyaLoad.daily.start.running": "已有一轮正在进行。",
+  "sankhyaLoad.daily.start.busy":
+    "有加载正在进行（服务器队列或页面上的订单加载）。请等待完成或停止队列。",
+  "sankhyaLoad.daily.start.no_user": "没有可运行加载的在职管理员。",
+  "sankhyaLoad.daily.notify.subject": "Sankhya 主数据每日加载不完整",
+  "sankhyaLoad.daily.notify.body":
+    "今日未更新：{list}。其余主数据和订单已继续；这些保持原状，直到下一轮。",
   "sankhyaLoad.full.stop": "停止",
   "orders.incoterm": "贸易术语",
   "orders.paymentCondition": "付款条件",
@@ -747,10 +889,31 @@ export const zh: Record<keyof typeof pt, string> = {
     "没有条件。请在“Sankhya 数据导入”标签中从 Sankhya 加载，或在上方新增。",
   "sankhyaLoad.full": "完整导入（从 Sankhya 迁移）",
   "sankhyaLoad.full.hint":
-    "按以下顺序从 Sankhya 导入整张表：付款条件、供应商和客户、产品（含分组，转为产品线）、库位、各库位结存（集成设置中的公司）以及订单历史（进口 TOP 单据，含明细、账款和主数据）。每次点击运行约 40 秒并记录进度；“一直运行到结束”会在页面打开期间自动继续。Sankhya 是数据来源：已关联的记录会被更新；其余的会新建或关联（CNPJ/名称、SKU、产品线名称）。每条记录都保存其全部 Sankhya 代码（sankhyaRefs）。",
+    "按以下顺序从 Sankhya 导入整张表：付款条件、供应商、客户（来自 VW_AD_CLIENTE_WELL，含经济集团）、产品（含分组，转为产品线）、库位、各库位结存（集成设置中的公司）以及订单历史（进口 TOP 单据，含明细、账款和主数据）。每次点击运行约 40 秒并记录进度；“一直运行到结束”会在页面打开期间自动继续。Sankhya 是数据来源：已关联的记录会被更新；其余的会新建或关联（CNPJ/名称、SKU、产品线名称）。每条记录都保存其全部 Sankhya 代码（sankhyaRefs）。",
   "sankhyaLoad.full.entity.paymentConditions": "付款条件",
-  "sankhyaLoad.full.entity.partners": "供应商和客户",
-  "sankhyaLoad.full.entity.products": "产品和产品线",
+  "sankhyaLoad.full.entity.partners": "供应商（VW_AD_FORNECEDOR_WELL）",
+  "sankhyaLoad.full.entity.sellers":
+    "销售员 / RCA（VW_AD_VENDEDOR_WELL；按电子邮件关联登录）",
+  "sankhyaLoad.full.entity.productSuppliers":
+    "每个产品的供应商（VW_AD_PRODUTO_FORNECEDOR_WELL，含港口）",
+  "sankhyaLoad.full.entity.stagePurchaseHeaders":
+    "分析：采购单抬头（VW_AD_PEDCOMPRA_CAB_WELL，原始副本）",
+  "sankhyaLoad.full.entity.stagePurchaseItems":
+    "分析：采购单明细（VW_AD_PEDCOMPRA_ITEM_WELL，原始副本）",
+  "sankhyaLoad.full.entity.stagePurchaseLinks":
+    "分析：每笔采购由哪个单据生成（TGFVAR，在抬头之后）",
+  "sankhyaLoad.full.entity.stagePurchaseTracks":
+    "分析：每个采购单据的 TRACK_ID（TGFCAB，仅 NUNOTA、TOP 和 track）",
+  "sankhyaLoad.full.entity.stageSaleHeaders":
+    "分析：销售单抬头（VW_AD_PEDCLIENTE_CAB_WELL，原始副本）",
+  "sankhyaLoad.full.entity.stageSaleLinks":
+    "分析：每笔销售由哪个单据生成（TGFVAR，在销售明细之后）",
+  "sankhyaLoad.full.entity.stageSaleItems":
+    "分析：待处理或 90 天内变更的销售明细（VW_AD_PEDCLIENTE_ITEM_WELL）",
+  "sankhyaLoad.full.source.view": "从门户视图读取",
+  "sankhyaLoad.full.source.table": "视图失败：从数据表读取",
+  "sankhyaLoad.full.entity.customers": "客户（VW_AD_CLIENTE_WELL）",
+  "sankhyaLoad.full.entity.products": "产品和产品线（VW_AD_PRODUTO_WELL）",
   "sankhyaLoad.full.status": "状态",
   "sankhyaLoad.full.counts": "结果",
   "sankhyaLoad.full.updated": "上次运行",
@@ -767,6 +930,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaLoad.full.partial": "{entity}：本批已保存。点击“继续”以继续。",
   "sankhyaLoad.import.outcome.updated": "已更新",
   "sankhyaLoad.import.entity.customers": "客户",
+  "sankhyaLoad.import.entity.productSuppliers": "产品 × 供应商",
+  "sankhyaLoad.import.entity.sellers": "销售员",
   "sankhyaLoad.import.entity.paymentConditions": "付款条件",
   "sankhyaInt.erp.codNat": "性质（CODNAT）",
   "sankhyaInt.erp.codCenCus": "利润中心（CODCENCUS）",
@@ -792,6 +957,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaLoad.import.outcome.linked": "已关联",
   "sankhyaLoad.import.outcome.existing": "已存在",
   "sankhyaLoad.import.outcome.skipped": "已跳过",
+  "sankhyaLoad.import.outcome.protected": "受保护（待发送至 Sankhya）",
   "sankhyaLoad.import.outcome.failed": "因错误跳过",
   "sankhyaLoad.full.failed": "{n} 张照片因 Sankhya 错误被跳过（下一轮会重试）",
   "sankhyaLoad.import.entity.productGroups": "产品线",
@@ -907,7 +1073,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaInt.erp.saved": "代码已保存。",
   "sankhyaInt.erp.missing": "仍缺少：{fields}。全部填写后才会发送测试订单。",
   "sankhyaInt.erp.ordersOff":
-    "发送到 Sankhya（订单、单据和主数据）在“设置 → 流程”的“在 Sankhya 中执行”中开启或关闭。",
+    "发送到 Sankhya（订单、单据和主数据）在“Sankhya 集成 → 流程”的“在 Sankhya 中执行”中开启或关闭。",
   "sankhyaInt.erp.updated": "保存于 {at}",
   "sankhyaInt.q": "4. 示例查询",
   "sankhyaInt.q.hint":

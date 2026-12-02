@@ -36,7 +36,7 @@ export const pt = {
   "orderInvoice.label": "Faturamento",
   "orderInvoice.register": "Registrar faturamento",
   "orderInvoice.confirm":
-    'Registrar que este pedido foi faturado? A regra "Pedido faturado" (Configurações → Processos) roda em seguida.',
+    'Registrar que este pedido foi faturado? A regra "Pedido faturado" (Integração Sankhya → Processos) roda em seguida.',
   "processes.title": "Processos",
   "processes.subtitle":
     "O que cada status do portal faz no estoque e no Sankhya.",
@@ -145,7 +145,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderInvoice.label": "Invoicing",
   "orderInvoice.register": "Register invoicing",
   "orderInvoice.confirm":
-    'Register that this order was invoiced? The "Order invoiced" rule (Settings → Processes) runs next.',
+    'Register that this order was invoiced? The "Order invoiced" rule (Sankhya integration → Processes) runs next.',
   "processes.title": "Processes",
   "processes.subtitle": "What each portal status does in stock and in Sankhya.",
   "processes.execution": "Execution in Sankhya",
@@ -252,7 +252,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderInvoice.label": "开票",
   "orderInvoice.register": "登记开票",
   "orderInvoice.confirm":
-    "登记此订单已开票？随后将运行“订单已开票”规则（设置 → 流程）。",
+    "登记此订单已开票？随后将运行“订单已开票”规则（Sankhya 集成 → 流程）。",
   "processes.title": "流程",
   "processes.subtitle": "门户每个状态在库存和 Sankhya 中执行的操作。",
   "processes.execution": "在 Sankhya 中执行",

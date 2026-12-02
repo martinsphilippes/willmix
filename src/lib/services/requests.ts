@@ -1,4 +1,5 @@
 import "server-only";
+import { orderRequest } from "@/lib/services/order-request";
 import { realName } from "@/lib/placeholder-name";
 
 import { randomUUID } from "node:crypto";
@@ -11,7 +12,10 @@ import {
   type RequestOrigin,
   type RequestStatus,
   type User,
+  type RequestCompanyAllocation,
+  type RequestInnerRequirement,
   type RequestSchedule,
+  type BookingDemandSource,
 } from "@/lib/db";
 import { variantSnapshot } from "@/lib/variants";
 import type { OrderTerms } from "@/lib/order-terms";
@@ -68,6 +72,12 @@ export interface CreateRequestInput {
   desiredAt?: string | null;
   /** Condições do pedido da Nova solicitação (docs/ORDER_TERMS.md). */
   orderTerms?: OrderTerms | null;
+  /** Peças de cada empresa do grupo econômico (docs/ECONOMIC_GROUPS.md). */
+  companyAllocations?: RequestCompanyAllocation[] | null;
+  /** Caixa inner exigida pelo cliente (dono, 21/11/2026). */
+  innerRequirement?: RequestInnerRequirement | null;
+  /** Item de book enviado pelo parceiro (só o servidor; dono, 26/11/2026). */
+  bookingSource?: BookingDemandSource | null;
 }
 
 /** Um produto do lote: vira uma solicitação própria. */
@@ -83,6 +93,12 @@ export interface RequestBatchItem {
   /** Produto fora do catálogo: sourcing sob demanda. */
   sourcingDemand: boolean;
   schedule?: RequestSchedule | null;
+  /** Peças de cada empresa do grupo econômico (docs/ECONOMIC_GROUPS.md). */
+  companyAllocations?: RequestCompanyAllocation[] | null;
+  /** Caixa inner exigida pelo cliente (dono, 21/11/2026). */
+  innerRequirement?: RequestInnerRequirement | null;
+  /** Item de book enviado pelo parceiro (só o servidor; dono, 26/11/2026). */
+  bookingSource?: BookingDemandSource | null;
 }
 
 /**
@@ -113,16 +129,25 @@ export async function createRequestBatch(
     cart?: boolean;
     /** Reposição aberta pela tela Venda (compra para estoque): a origem. */
     origin?: RequestOrigin;
+    /**
+     * Número já reservado no rascunho enviado (dono, 19/11/2026): a
+     * solicitação o repete em vez de pegar outro da sequência.
+     */
+    number?: number;
+    /** Lote já existente (encomenda editada no lugar). */
+    groupId?: string | null;
   } = {},
 ): Promise<Request[]> {
   if (!items.length) throw new Error("no_products");
-  const groupId = items.length > 1 ? randomUUID() : null;
+  // Encomenda editada (dono, 19/11/2026): o mesmo lote de antes.
+  const groupId = items.length > 1 ? (internal.groupId ?? randomUUID()) : null;
   const created: Request[] = [];
   const store = getStore();
   /* Um número para a solicitação inteira: o 1º produto o reserva (depois das
      checagens de permissão, para não gastar número à toa) e os demais o
-     repetem. Sem a coluna no banco ainda, fica sem número. */
-  let number: number | undefined;
+     repetem. Sem a coluna no banco ainda, fica sem número. Vindo de um
+     rascunho, o número reservado nele vale para todos. */
+  let number: number | undefined = internal.number;
   for (const [index, item] of items.entries()) {
     try {
       const request = await createRequest(
@@ -145,6 +170,9 @@ export async function createRequestBatch(
                 : "manual"),
           groupId,
           schedule: item.schedule ?? null,
+          companyAllocations: item.companyAllocations ?? null,
+          innerRequirement: item.innerRequirement ?? null,
+          bookingSource: item.bookingSource ?? null,
           number,
         },
         {
@@ -199,8 +227,23 @@ export async function createRequestBatch(
       groupId,
       `Lote com ${items.length} produtos: ${items.map((i) => i.productName).join(", ")}`,
     );
+  // Encomenda com vários produtos (dono, 22/11/2026): vira cotação na hora,
+  // a solicitação inteira de uma vez (a de um produto só já saiu no
+  // `releaseRequest`).
+  if (groupId) {
+    const { quoteNewDemands } = await import("./purchase-strategy");
+    await quoteNewDemands(created);
+  }
   // Produto sem NCM: o despachante recebe a pendência e um aviso só.
   await (await import("./request-ncm")).notifyNcmPending(created);
+  // Venda ao cliente (condições do pedido): a previsão de venda de cada
+  // produto é gravada depois da resposta (totais de Encomendas; dono,
+  // 18/11/2026). O envio não espera o Sankhya.
+  if (base.orderTerms)
+    (await import("./request-price-forecast")).schedulePriceForecasts(
+      created,
+      base.orderTerms,
+    );
   return created;
 }
 
@@ -265,6 +308,8 @@ export async function addProductsToRequest(
               : "manual",
           groupId,
           schedule: item.schedule ?? null,
+          companyAllocations: item.companyAllocations ?? null,
+          innerRequirement: item.innerRequirement ?? null,
           number: base.number ?? undefined,
         }),
       );
@@ -294,6 +339,18 @@ export async function addProductsToRequest(
     base.id,
     `Produtos acrescentados à solicitação${base.number ? ` nº ${base.number}` : ""}: ${created.map((r) => r.productName).join(", ")}`,
   );
+  // Os produtos acrescentados também viram cotação na hora (dono, 22/11/2026).
+  {
+    const { quoteNewDemands } = await import("./purchase-strategy");
+    await quoteNewDemands(created);
+  }
+  // As condições do pedido valem para o lote todo: o produto acrescentado
+  // também ganha a previsão de venda (totais de Encomendas, 18/11/2026).
+  if (base.orderTerms)
+    (await import("./request-price-forecast")).schedulePriceForecasts(
+      created,
+      base.orderTerms,
+    );
   return { groupId, created };
 }
 
@@ -501,6 +558,16 @@ export async function createRequest(
     ...(input.desiredAt ? { desiredAt: input.desiredAt } : {}),
     // Condições do pedido (coluna opcional): só na venda ao cliente pela Wellmix.
     ...(input.orderTerms ? { orderTerms: input.orderTerms } : {}),
+    // Pedido para um grupo econômico (coluna opcional).
+    ...(input.companyAllocations?.length
+      ? { companyAllocations: input.companyAllocations }
+      : {}),
+    // Caixa inner exigida pelo cliente (coluna opcional; dono, 21/11/2026).
+    ...(input.innerRequirement
+      ? { innerRequirement: input.innerRequirement }
+      : {}),
+    // Item de book enviado pelo parceiro (coluna opcional; dono, 26/11/2026).
+    ...(input.bookingSource ? { bookingSource: input.bookingSource } : {}),
   } as const;
   let request: Request;
   try {
@@ -600,6 +667,14 @@ export async function releaseRequest(user: User, request: Request) {
       link: `/app/sourcing?tab=items&status=draft`,
     });
   }
+  // A encomenda segue direto para a Estratégia de Compra, sem o "Enviar
+  // para cotação" da Wellmix (dono, 22/11/2026).
+  try {
+    const { enterStrategy } = await import("./purchase-strategy");
+    await enterStrategy(user, request);
+  } catch (error) {
+    console.error("[request] Estratégia de Compra", error);
+  }
   // Encomenda ou reposição recebida (docs/PURCHASE_DEMAND.md): a Wellmix
   // fica sabendo (e-mail e WhatsApp simulados).
   await notifyWellmix({
@@ -614,22 +689,38 @@ export async function releaseRequest(user: User, request: Request) {
     body: `${request.quantity.toLocaleString("pt-BR")} ${request.unit}.`,
     link: `/app/requests/${request.id}`,
   });
+  // A encomenda de um produto só vira cotação na hora (dono, 22/11/2026). O
+  // lote sai inteiro no fim da criação (`createRequestBatch`) e a venda
+  // confirmada pelo cliente, pela `enterStrategyOnConfirm`.
+  if (!request.groupId && !request.orderTerms?.confirmation) {
+    const { quoteNewDemands } = await import("./purchase-strategy");
+    await quoteNewDemands([request]);
+  }
+}
+
+/**
+ * Quem confirma o pedido e recebe os avisos: o login do cliente com acesso
+ * ou, sem login escolhido, todos os logins ativos do cliente (dono,
+ * 18/11/2026). Também o lembrete da confirmação (confirm-reminders.ts).
+ */
+export async function customerConfirmUserIds(
+  request: Pick<Request, "requestedForUserId" | "customerId">,
+): Promise<string[]> {
+  if (request.requestedForUserId) return [request.requestedForUserId];
+  return (
+    await getStore().list("users", {
+      filter: {
+        role: "customer",
+        partyId: request.customerId,
+        active: true,
+      },
+    })
+  ).map((u) => u.id);
 }
 
 /** Avisa o login do cliente (ou todos os dele) que há um pedido para confirmar. */
 async function notifyCustomerToConfirm(request: Request) {
-  // Sem login escolhido: todos os logins ativos do cliente (dono, 18/11/2026).
-  const userIds = request.requestedForUserId
-    ? [request.requestedForUserId]
-    : (
-        await getStore().list("users", {
-          filter: {
-            role: "customer",
-            partyId: request.customerId,
-            active: true,
-          },
-        })
-      ).map((u) => u.id);
+  const userIds = await customerConfirmUserIds(request);
   if (!userIds.length) return;
   const { notify } = await import("./notifications");
   await notify(
@@ -774,7 +865,7 @@ export async function createFollowUpRequest(
     throw new ForbiddenError();
   const [item] = await store.list("order_items", { filter: { orderId } });
   if (!item) throw new RequestError("order_item_missing");
-  const previous = await store.get("requests", order.requestId);
+  const previous = await orderRequest(order, store);
   const product = item.productId
     ? await store.get("products", item.productId)
     : null;

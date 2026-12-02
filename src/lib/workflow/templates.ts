@@ -9,8 +9,9 @@ import { isOrderOpen } from "@/lib/order-status";
 import { stepOfItem } from "@/lib/milestones";
 import {
   DOWN_PAYMENT_KEY,
+  INSPECTION_SHEET_APPROVED_KEY,
+  INSPECTION_SHEET_SENT_KEY,
   PRODUCTION_VIDEO_KEY,
-  SKU_APPROVED_KEY,
   SUPPLIER_CONFORMITY_KEY,
   SAMPLE_ORDER_KEY,
   SAMPLE_ORDER_SUPPLIER_KEY,
@@ -293,8 +294,37 @@ export const PURCHASE_CONTRACT_REQUIREMENTS: RequirementTemplate[] = [
   },
 ];
 
-/** Inspeção do pedido de compra: vídeo, conformidade e aprovação dos SKUs. */
+/**
+ * Relatório de inspeção por produto (planilha FOR-CI-0001;
+ * docs/INSPECTION_SHEET.md): o fornecedor envia as fotos e os dados de cada
+ * produto e a Wellmix valida linha a linha. O sistema confere os dois itens
+ * pela tela do relatório.
+ */
+const INSPECTION_SHEET_SENT: RequirementTemplate = {
+  key: INSPECTION_SHEET_SENT_KEY,
+  label: "Relatório de inspeção enviado (fotos e dados de cada produto)",
+  type: "confirm",
+  required: true,
+  role: "supplier",
+};
+const INSPECTION_SHEET_APPROVED: RequirementTemplate = {
+  key: INSPECTION_SHEET_APPROVED_KEY,
+  label: "Relatório de inspeção validado pela Wellmix",
+  type: "confirm",
+  required: true,
+  role: "operator",
+};
+export const INSPECTION_SHEET_REQUIREMENTS: RequirementTemplate[] = [
+  INSPECTION_SHEET_SENT,
+  INSPECTION_SHEET_APPROVED,
+];
+
+/**
+ * Inspeção do pedido de compra: o relatório por produto, o vídeo, a
+ * declaração de conformidade e a validação da Wellmix (que aprova os SKUs).
+ */
 export const PURCHASE_INSPECTION_REQUIREMENTS: RequirementTemplate[] = [
+  INSPECTION_SHEET_SENT,
   {
     key: PRODUCTION_VIDEO_KEY,
     label: "Vídeo da produção",
@@ -309,13 +339,7 @@ export const PURCHASE_INSPECTION_REQUIREMENTS: RequirementTemplate[] = [
     required: true,
     role: "supplier",
   },
-  {
-    key: SKU_APPROVED_KEY,
-    label: "Inspeção aprovada pela Wellmix (todos os SKUs)",
-    type: "confirm",
-    required: true,
-    role: "operator",
-  },
+  INSPECTION_SHEET_APPROVED,
 ];
 
 /**
@@ -401,7 +425,17 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     partyField: "agencyId",
     requirements: ({ order, agencyValidationEnabled }) =>
       isPurchaseFlow(order)
-        ? [...PURCHASE_CONTRACT_REQUIREMENTS, DOWN_PAYMENT_APPROVAL]
+        ? [
+            // A amostra é do pedido: vem só no primeiro filho da programação
+            // (dono, 02/12/2026; docs/INQUIRY_ORDER.md, seção 12).
+            ...PURCHASE_CONTRACT_REQUIREMENTS.filter(
+              (r) =>
+                !(order.roundIndex && order.roundIndex > 1) ||
+                (r.key !== SAMPLE_ORDER_KEY &&
+                  r.key !== SAMPLE_ORDER_SUPPLIER_KEY),
+            ),
+            DOWN_PAYMENT_APPROVAL,
+          ]
         : [
             {
               key: "art",
@@ -446,43 +480,16 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     key: "INSPECTION",
     responsibleRole: "supplier",
     partyField: "supplierId",
-    requirements: ({ order, inspectionExtendedChecks }) => [
-      {
-        key: "photo_unpacked",
-        label: "Foto sem embalagem",
-        type: "photo",
-        required: true,
-        role: "supplier",
-      },
-      {
-        key: "photo_packed",
-        label: "Foto com embalagem",
-        type: "photo",
-        required: true,
-        role: "supplier",
-      },
-      {
-        key: "photo_scale",
-        label: "Foto na balança",
-        type: "photo",
-        required: true,
-        role: "supplier",
-      },
-      {
-        key: "weight_measured",
-        label: "Peso medido (kg)",
-        type: "number",
-        required: true,
-        role: "supplier",
-      },
-      ...(inspectionExtendedChecks ? EXTENDED_INSPECTION_REQUIREMENTS : []),
-      // Pedido de compra (mapa R3/R4?, docs/PRODUCTION.md): o vídeo da
-      // produção, a declaração de conformidade do fornecedor (ou da trading)
-      // e a aprovação da Wellmix de todos os SKUs, que segura o embarque.
-      ...(isPurchaseFlow(order)
+    // O relatório de inspeção por produto é o passo (dono, 30/11/2026;
+    // docs/INSPECTION_SHEET.md, seção 6): as fotos, o peso e as medidas por
+    // pedido saíram (o relatório os pede por produto), e a aprovação dos
+    // SKUs é a validação das linhas dele. Pedido de compra (mapa R3/R4?,
+    // docs/PRODUCTION.md): também o vídeo da produção e a declaração de
+    // conformidade do fornecedor (ou da trading).
+    requirements: ({ order }) =>
+      isPurchaseFlow(order)
         ? [PRE_PRODUCTION_APPROVAL, ...PURCHASE_INSPECTION_REQUIREMENTS]
-        : []),
-    ],
+        : INSPECTION_SHEET_REQUIREMENTS,
   },
   {
     key: "SHIPPING",

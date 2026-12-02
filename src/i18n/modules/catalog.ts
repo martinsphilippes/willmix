@@ -1,5 +1,14 @@
 /** Dicionário do módulo "catalog": mesmas chaves em pt, en e zh. */
 export const pt = {
+  "productTabs.sankhya": "Cadastro no Sankhya",
+  "productTabs.sankhyaEmpty": "Nada gravado ainda na tela Cadastrar produto.",
+  "productTabs.label": "Temas da ficha do produto",
+  "productTabs.registration": "Cadastro",
+  "productTabs.purchase": "Compra e fornecedores",
+  "productTabs.photos": "Fotos e medições",
+  "productTabs.tax": "Fiscal e certificações",
+  "productTabs.attributes": "Atributos e ciclo",
+  "productTabs.saveHint": "Salva os quadros da aba Cadastro.",
   "catalog.brand": "Marca",
   /* Lista de produtos */
   "catalog.sheet": "Ficha do produto",
@@ -300,6 +309,16 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "productTabs.sankhya": "Sankhya registration",
+  "productTabs.sankhyaEmpty":
+    "Nothing saved yet on the Register product screen.",
+  "productTabs.label": "Product sheet sections",
+  "productTabs.registration": "Registration",
+  "productTabs.purchase": "Purchase and suppliers",
+  "productTabs.photos": "Photos and measurements",
+  "productTabs.tax": "Tax and certifications",
+  "productTabs.attributes": "Attributes and cycle",
+  "productTabs.saveHint": "Saves the Registration tab.",
   "catalog.brand": "Brand",
   "catalog.sheet": "Product sheet",
   "catalog.open": "Open sheet",
@@ -588,6 +607,15 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "productTabs.sankhya": "Sankhya 登记",
+  "productTabs.sankhyaEmpty": "“登记产品”页面尚未保存任何内容。",
+  "productTabs.label": "产品档案分区",
+  "productTabs.registration": "登记",
+  "productTabs.purchase": "采购与供应商",
+  "productTabs.photos": "照片与测量",
+  "productTabs.tax": "税务与认证",
+  "productTabs.attributes": "属性与周期",
+  "productTabs.saveHint": "保存“登记”页签的内容。",
   "catalog.brand": "品牌",
   "catalog.sheet": "产品档案",
   "catalog.open": "打开档案",

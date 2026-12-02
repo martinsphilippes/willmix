@@ -12,7 +12,7 @@ import {
 /*
  * Do booking ao produto (docs/BOOKING.md, seção 0, e docs/SUPPLIER_REQUESTS.md):
  * a Wellmix sobe as planilhas de dois fornecedores e fecha os bookings (o
- * Superplan analisa os itens); na Seleção de itens compara os parecidos e
+ * a previsão de preço do Sankhya é pedida para os itens); na Seleção de itens compara os parecidos e
  * abre a solicitação ao fornecedor do escolhido, com o outro de
  * alternativa; o fornecedor responde no portal sem ver a alternativa, o
  * outro fornecedor não abre a solicitação; a Wellmix devolve com
@@ -38,13 +38,13 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Glass cup ${TAG} 350ml`),
     "Shenzhen Supplier A",
-    { checkSupplierPicker: true },
+    { checkSupplierPicker: true, typeSupplier: true },
   );
   await importAndClose(
     page,
     bookingSheet("Guangzhou Supplier B", codeB, `Glass cup ${TAG} with handle`),
     "Guangzhou Supplier B",
-    { checkSupplierPicker: true },
+    { checkSupplierPicker: true, typeSupplier: true },
   );
   await page.goto("/app/booking");
   await page.fill("[data-booking-lots-search]", codeA.slice(0, 6));
@@ -102,21 +102,17 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     return { row, toggle, others };
   };
   // A lista fica só na aba Com Solicitação Aberta (dono, 14/11/2026): nem os
-  // blocos nem os filtros (que não valem para ela) aparecem ali, e a aba
-  // Blocos Sugeridos não repete a lista.
+  // blocos nem os filtros (que não valem para ela) aparecem ali. Os itens com
+  // a cotação aberta já foram trabalhados e saem dos Blocos Sugeridos (dono,
+  // 26/11/2026): a aba fica sem o bloco.
   await page.goto(
     `/app/booking/selection?q=${encodeURIComponent(TAG)}&tab=blocks`,
   );
-  // O único bloco desta busca já tem solicitação: a aba diz isso e leva à
-  // lista, sem repeti-la.
-  const allRequested = page.locator("[data-selection-blocks-requested]");
-  await expect(allRequested).toBeVisible();
+  await expect(page.locator("[data-selection-block]")).toHaveCount(0);
   await expect(
     page.locator('[data-selection-section="requested"]'),
   ).toHaveCount(0);
-  await allRequested
-    .getByRole("link", { name: "Com Solicitação Aberta" })
-    .click();
+  await page.locator('[data-selection-tab="requested"]').click();
   await page.waitForURL(/tab=requested/);
   await expect(page.locator("[data-selection-blocks]")).toHaveCount(0);
   await expect(page.locator("[data-selection-search]")).toHaveCount(0);
@@ -136,8 +132,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // Com a busca tirando a alternativa da tela (só o escolhido combina), a
   // linha aberta ainda mostra o grupo inteiro: a lista não depende do filtro.
   const onlyChosen = encodeURIComponent(`${TAG} 350ml`);
+  // Em Itens, o escolhido já foi trabalhado e sai da lista (dono,
+  // 26/11/2026).
   await page.goto(`/app/booking/selection?q=${onlyChosen}`);
-  await expect(page.locator("[data-selection-item]")).toHaveCount(1);
+  await expect(page.locator("[data-selection-item]")).toHaveCount(0);
   await page.goto(`/app/booking/selection?q=${onlyChosen}&tab=requested`);
   const filtered = await checkRequestedRow();
   // "Rever a escolha" continua abrindo o grupo para comparar.
@@ -179,11 +177,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(specs.locator("[data-supplier-table-total-cbm]")).toHaveText(
     /\d/,
   );
-  // Dados complementares na própria linha; o link do Book é só da Wellmix.
-  await specs.locator("[data-supplier-table-details] summary").click();
-  await expect(
-    specs.locator("[data-supplier-table-detail=grossWeight]"),
-  ).toContainText(/0[.,]35/);
+  // Sem o quadro dos dados complementares (dono, 26/11/2026): sem
+  // programação, nem os "Detalhes"; o link do Book é só da Wellmix.
+  await expect(specs.locator("[data-supplier-table-details]")).toHaveCount(0);
   await expect(specs.locator("[data-supplier-table-book]")).toBeVisible();
 
   // 3. O fornecedor A vê primeiro a tabela dos produtos da solicitação e
@@ -224,7 +220,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
           pins: ["status", "actions"].map((name) =>
             span(row.querySelector(`td[data-supplier-table-pin=${name}]`)!),
           ),
-          first: span(row.cells[0]),
+          // Foto, nº e produto fixos à esquerda (dono, 26/11/2026); a
+          // quarta coluna é a primeira que anda.
+          first: [0, 1, 2].map((i) => span(row.cells[i])),
+          fourth: span(row.cells[3]),
         };
       }, end);
     const start = await read(false);
@@ -234,7 +233,8 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     // A tabela rola (o resto anda) e as duas ficam onde estavam, coladas
     // uma na outra e na borda direita.
     expect(end.scrolled).toBeGreaterThan(0);
-    expect(end.first[0]).toBeLessThan(start.first[0]);
+    expect(end.first).toEqual(start.first);
+    expect(end.fourth[0]).toBeLessThan(start.fourth[0]);
     expect(end.pins).toEqual(start.pins);
     const [status, actions] = start.pins;
     expect(Math.abs(actions[1] - start.width)).toBeLessThanOrEqual(1);
@@ -331,6 +331,16 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "catalog",
   ]);
   await grantTeamScreen(page, plannerId, plannerName, "quotes");
+  // O Cadastro não trabalha books (dono, 01/12/2026): para travar um book,
+  // este login ganha a tela Book à parte.
+  await grantTeamScreen(page, plannerId, plannerName, "booking");
+  // Um book fechado ainda por trabalhar, para ele travar e ver na Seleção.
+  const codeC = `${TAG}-C`;
+  await importAndClose(
+    page,
+    bookingSheet("Shenzhen Supplier A", codeC, `Glass cup ${TAG} small`),
+    "Shenzhen Supplier A",
+  );
   await login(page, plannerEmail);
   await page.goto(requestUrl);
   await expect(page.locator("[data-supplier-table-row]")).toHaveCount(1);
@@ -342,10 +352,15 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   );
   await expect(page.locator("[data-supplier-table-incoterm]")).toHaveCount(1);
   await page.goto(itemUrl);
-  const plannerAnswer = page.locator("[data-supplier-answer]");
-  await expect(plannerAnswer).toContainText("Faz");
+  // Para a Wellmix, a resposta do fornecedor está no quadro comparativo
+  // (dono, 22/11/2026; docs/QUOTATION.md), sem a coluna do preço.
+  const plannerAnswer = page.locator("[data-quotation-row]");
+  await expect(plannerAnswer).toHaveCount(1);
+  await expect(plannerAnswer.locator("[data-quotation-price]")).toHaveCount(0);
   await expect(plannerAnswer).not.toContainText("1,40");
-  const plannerAnswerStep = page.locator('[data-timeline-entry="answer"]');
+  const plannerAnswerStep = page.locator(
+    '#historico [data-timeline-entry="answer"]',
+  );
   await expect(plannerAnswerStep).not.toHaveCount(0);
   await expect(plannerAnswerStep.first()).not.toContainText("1,40");
   const plannerPropose = page.locator("[data-negotiation-propose-form]");
@@ -360,9 +375,21 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("[data-supplier-request-chosen-cost]")).toHaveCount(
     0,
   );
-  // O Superplan segue "Ver preço de compra" (dono, 15/11/2026): na Seleção,
-  // sem o custo por peça e a coluna Superplan; no Book, sem a coluna da
+  // A previsão de preço segue "Ver preço de compra" (dono, 15/11/2026): na
+  // Seleção, sem o custo por peça e a coluna da previsão; no Book, sem a coluna da
   // análise; na lista dos bookings, sem os sinais.
+  // Na Seleção o analista só trabalha books travados para ele (dono,
+  // 25/11/2026): sem trava, a lista vem vazia; trava um book fechado e os
+  // itens dele aparecem.
+  await page.goto(`/app/booking/selection?q=${encodeURIComponent(TAG)}`);
+  await expect(page.locator("[data-selection-no-lock]")).toBeVisible();
+  await expect(page.locator("[data-selection-item]")).toHaveCount(0);
+  await page.goto("/app/booking");
+  await page
+    .locator("[data-booking-lot-row]", { hasText: `booking-${codeC}` })
+    .locator("[data-booking-lock-row]")
+    .click();
+  await page.waitForURL(/locked=1/);
   await page.goto(`/app/booking/selection?q=${encodeURIComponent(TAG)}`);
   await expect(page.locator("[data-selection-item]").first()).toBeVisible();
   await expect(page.locator("[data-selection-cost]")).toHaveCount(0);
@@ -431,8 +458,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(slaToggle).toHaveAttribute("aria-expanded", "true");
   await expect(slaDue).toBeVisible();
   await expect(slaDue).toHaveText(/^\d{2}\/\d{2}\/\d{4},? \d{2}:\d{2}$/);
+  // Medidos juntos, depois do clique (a tela pode ter rolado até o botão).
   const dueBox = (await slaDue.boundingBox())!;
-  expect(dueBox.y).toBeGreaterThan(slaBadge.y + slaBadge.height - 1);
+  const badgeNow = (await sla
+    .locator("[data-supplier-table-sla-badge]")
+    .boundingBox())!;
+  expect(dueBox.y).toBeGreaterThan(badgeNow.y + badgeNow.height - 1);
   // A coluna mantém a largura com o prazo aberto.
   expect(
     Math.abs((await statusCell.boundingBox())!.width - cellWidth),
@@ -446,23 +477,30 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(finalState).toHaveCSS("position", "static");
   await page.goto(itemUrl);
   const propose = page.locator("[data-negotiation-propose-form]");
-  // Os mesmos campos da resposta (com FOB/EXW) e a estimativa do Superplan:
-  // ao digitar o preço, custo e mínimo; pela inversa, o preço necessário.
+  // Os mesmos campos da resposta (com FOB/EXW) e a previsão de preço do
+  // Sankhya (a mesma API da Nova solicitação). Sem o Sankhya configurado
+  // nos testes, a tela diz que nada é previsto (nunca um preço inventado).
   await propose.locator("[data-negotiation-price]").fill("1,30");
-  await expect(propose.locator("[data-proposal-sim-cost]")).toBeVisible();
-  await propose.locator("[data-proposal-sim-target]").fill("500");
-  await expect(propose.locator("[data-proposal-sim-needed]")).toBeVisible();
-  await propose.locator("[data-proposal-sim-use]").click();
-  await expect(propose.locator("[data-negotiation-price]")).not.toHaveValue(
-    "1,30",
-  );
-  await propose.locator("[data-negotiation-price]").fill("1,30");
+  await expect(propose.locator("[data-proposal-sim]")).toBeVisible();
+  await expect(
+    propose.locator("[data-proposal-sim-manual], [data-proposal-sim-result]"),
+  ).toBeVisible();
   // O prazo combinado (35 dias) vai preencher o campo do prazo no pedido.
   await propose.locator("[data-negotiation-lead-time]").fill("35");
   await propose.locator("[data-negotiation-incoterm]").selectOption("FOB");
   await propose.locator("[data-negotiation-text]").fill("Fechamos a 1,30?");
+  // "Devolver com contraproposta" fica à direita e vai para os marcados
+  // no quadro comparativo (esta cotação já vem marcada).
+  await expect(page.locator("[data-quotation-select]")).toBeChecked();
   await page.click("[data-negotiation-propose-submit]");
-  await page.waitForURL(/[?&]negotiation=proposal/);
+  await page.waitForURL(/[?&]countered=1/);
+  await expect(page.locator("[data-quotation-pending]")).toHaveCount(1);
+  // O ícone do histórico abre a sequência de propostas num modal.
+  await page.locator("[data-quotation-history]").click();
+  await expect(
+    page.locator('dialog[open] [data-timeline-entry="proposal"]'),
+  ).toContainText("Fechamos a 1,30?");
+  await page.keyboard.press("Escape");
   await expect(page.locator("[data-supplier-decide=approved]")).toHaveCount(0);
   await expect(page.locator("[data-supplier-decide-blocked]")).toBeVisible();
 
@@ -487,14 +525,28 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "Fechamos a 1,30?",
   );
   await expect(page.locator("[data-timeline-entry]")).toHaveCount(4);
-  // Chat flutuante: a mensagem da tabela está lá; manda outra por ele.
-  await page.click("[data-request-chat-toggle]");
-  const chat = page.locator("[data-request-chat]");
+  // Conversa na coluna da direita, abaixo do histórico, já aberta (dono,
+  // 26/11/2026): a mensagem da tabela está lá, com quem mandou e para quem
+  // foi; "Enviando para" é o responsável (quem abriu a solicitação). Duplo
+  // clique manda uma mensagem só.
+  const chat = page.locator("[data-negotiation-aside] [data-request-chat]");
   await expect(chat.locator("[data-request-chat-message]")).toHaveCount(1);
+  await expect(chat.locator("[data-request-chat-to]")).toContainText(
+    "admin@wellmix.com",
+  );
+  await expect(chat.locator("[data-request-chat-sending-as]")).toContainText(
+    "supplier.a@china.com",
+  );
+  await expect(chat.locator("[data-request-chat-sending-to]")).toContainText(
+    "admin@wellmix.com",
+  );
   await chat.locator("[data-negotiation-message-text]").fill("Foto amanhã.");
-  await chat.locator("[data-negotiation-message-submit]").click();
+  await chat.locator("[data-negotiation-message-submit]").dblclick();
+  await page.waitForURL(/[?&]negotiation=message/);
   await expect(chat.locator("[data-request-chat-message]")).toHaveCount(2);
-  // Fecha o chat flutuante: com o menu lateral, ele cobre os botões da resposta.
+  await page.reload();
+  await expect(chat.locator("[data-request-chat-message]")).toHaveCount(2);
+  // Recolhe a conversa (abre e fecha no próprio card).
   await page.click("[data-request-chat-toggle]");
   await page.click("[data-negotiation-respond=accept]");
   await page.waitForURL(/[?&]negotiation=accept/);
@@ -523,23 +575,35 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(sent).toHaveAttribute("data-sent-mark", "on");
   await answerNote.fill("Caixa confirmada.");
   await expect(sent).toBeHidden();
+  // Erro no envio (dono, 21/11/2026): a página não recarrega, o aviso
+  // aparece embaixo do formulário e o que foi digitado continua nos campos.
+  const answerPrice = page.locator("[data-supplier-answer-price]");
+  const priceBefore = await answerPrice.inputValue();
+  await answerPrice.fill("abc");
+  await page.click("[data-supplier-answer-submit]");
+  await expect(
+    page.locator("[data-supplier-answer-form] [data-action-form-error]"),
+  ).toBeVisible();
+  await expect(answerNote).toHaveValue("Caixa confirmada.");
+  await expect(answerPrice).toHaveValue("abc");
+  await answerPrice.fill(priceBefore);
   await page.click("[data-supplier-answer-submit]");
   await expect(answerNote).toHaveValue("Caixa confirmada.");
   await expect(sent).toHaveAttribute("data-sent-mark", "on");
   // Ficha negociada: o preço combinado, com o do booking riscado ao lado;
-  // o Superplan refeito é só da Wellmix.
+  // a previsão de preço refeita é só da Wellmix.
   await expect(page.locator('[data-negotiated-value="price"]')).toContainText(
     /1[.,]3\b/,
   );
   await expect(page.locator('[data-negotiated-before="price"]')).toContainText(
     /1[.,]25\b/,
   );
-  await expect(page.locator("[data-negotiated-superplan]")).toHaveCount(0);
+  await expect(page.locator("[data-negotiated-forecast]")).toHaveCount(0);
 
   // 4. A Wellmix aprova e cria o produto (fora da vitrine até liberar).
   await login(page, "admin@wellmix.com");
   await page.goto(itemUrl);
-  await expect(page.locator("[data-negotiated-superplan]")).toBeVisible();
+  await expect(page.locator("[data-negotiated-forecast]")).toBeVisible();
   await expect(page.locator("[data-alternative-open]")).toHaveCount(1);
   // Nova referência: abre a solicitação para a alternativa (fornecedor B);
   // as duas ficam ligadas.
@@ -549,6 +613,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   expect(altUrl).not.toBe(requestUrl);
   await page.goto(itemUrl);
   await expect(page.locator("[data-linked-request]")).toHaveCount(1);
+  // Opção A do dono (21/11/2026): a observação da decisão continua indo
+  // para o Histórico do fornecedor, e o campo diz isso.
+  await expect(page.locator("[data-supplier-decide-note-hint]")).toBeVisible();
   await page.click("[data-supplier-decide=approved]");
   await page.waitForURL(/[?&]decided=approved/);
   // Aprovada esta, a ligada pede resposta: continuar negociando ou recusar.
@@ -561,7 +628,13 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.goto(`${altUrl}?view=item`);
   await expect(page.locator("[data-linked-ask]")).toHaveCount(0);
   await page.goto(itemUrl);
-  // A aprovação abre a amostragem, esperando o responsável pelo booking.
+  // Sem "Necessita amostragem" (o padrão desde 27/11/2026), nada espera a
+  // amostra; a Wellmix marca, e a amostragem abre com o prazo.
+  await expect(page.locator("[data-sampling-need=no]")).toBeVisible();
+  await expect(page.locator("[data-sampling=pending]")).toHaveCount(0);
+  await page.click("[data-sampling-need-toggle=yes]");
+  await page.waitForURL(/[?&]samplingNeed=yes/);
+  // Marcada, a amostragem abre, esperando o responsável pelo booking.
   await expect(page.locator("[data-sampling=pending]")).toBeVisible();
   await expect(page.locator("[data-sampling-upload]")).toHaveCount(0);
   // Produto e pedido de compra só depois da amostra aprovada; prazo de 1 dia.
@@ -570,6 +643,72 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   ).toBeVisible();
   await expect(page.locator("[data-request-product-create]")).toHaveCount(0);
   await expect(page.locator("[data-sampling-due=ok]")).toBeVisible();
+  // Vez (dono, 24/11/2026): aprovada, a vez é do fornecedor enviar a
+  // amostra (antes aparecia "—"), com quem age e, no balão, o login dele
+  // (só o administrador vê o login).
+  await page.goto(requestUrl);
+  // A linha desta solicitação (no lote não há o realce da atual).
+  const turnCell = page.locator(
+    `[data-supplier-table-row="${requestUrl.split("/").pop()}"] [data-supplier-table-turn]`,
+  );
+  await expect(turnCell).toHaveAttribute(
+    "data-supplier-table-turn",
+    "supplier",
+  );
+  await expect(turnCell).toHaveAttribute(
+    "data-supplier-table-turn-step",
+    "sampling_send",
+  );
+  await expect(turnCell).toContainText("Aguardando fornecedor");
+  await expect(
+    turnCell.locator("[data-supplier-table-turn-action]"),
+  ).toHaveText("Carregar a amostragem");
+  const turnWho = turnCell.locator('[data-request-responsible="ok"]');
+  await expect(turnWho).toContainText("Fornecedor");
+  await turnWho.click();
+  await expect(
+    page.locator("[data-info-tip]").filter({ hasText: "supplier.a@china.com" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  // O login de quem carrega a amostragem, à vista para o administrador
+  // (dono, 24/11/2026): na tabela da cotação e na lista de cotações.
+  await expect(turnCell.locator("[data-responsible-logins]")).toContainText(
+    "supplier.a@china.com",
+  );
+  // Aba (dono, 24/11/2026): aprovada com a amostra pendente continua em
+  // "Em andamento", com a ação, até a amostra ser aprovada.
+  const listRowSelector = `[data-supplier-request-row="${requestUrl.split("/").pop()}"]`;
+  const listTurn = page.locator(
+    `${listRowSelector} [data-supplier-request-turn]`,
+  );
+  await page.goto("/app/supplier-requests");
+  // Pela marcação, sem o texto (o nome da ação pode mudar; PR #677).
+  await expect(listTurn).toHaveAttribute(
+    "data-supplier-request-turn",
+    "sampling_send",
+  );
+  // O status leva ao lugar de agir (dono, 24/11/2026): o produto, no quadro
+  // da amostragem.
+  await expect(listTurn.locator("[data-status-link]")).toHaveAttribute(
+    "href",
+    /\?view=item#amostragem$/,
+  );
+  // Quem age e o login de quem carrega, à vista (só o administrador).
+  await expect(
+    listTurn.locator('[data-request-responsible="ok"]'),
+  ).toContainText("Fornecedor");
+  await expect(listTurn.locator("[data-responsible-logins]")).toContainText(
+    "supplier.a@china.com",
+  );
+  await page.goto("/app/supplier-requests?tab=closed");
+  await expect(page.locator(listRowSelector)).toHaveCount(0);
+  // Fora o administrador, quem age sem o login (privacidade).
+  await login(page, plannerEmail);
+  await page.goto("/app/supplier-requests");
+  await expect(
+    listTurn.locator('[data-request-responsible="ok"]'),
+  ).toBeVisible();
+  await expect(listTurn.locator("[data-responsible-logins]")).toHaveCount(0);
 
   // 4.1 Amostragem: o responsável sobe uma foto da amostra e envia.
   await login(page, "supplier.a@china.com");
@@ -585,9 +724,34 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.waitForURL(/[?&]sampling=submitted/);
   await expect(page.locator("[data-sampling=submitted]")).toBeVisible();
 
-  // 4.2 A Wellmix valida a amostra.
+  // 4.2 A Wellmix valida a amostra. Enviada, a vez é dela.
   await login(page, "admin@wellmix.com");
-  await page.goto(itemUrl);
+  // Na lista de Cotação, "Validar a amostragem" é o link para o quadro da
+  // amostragem do produto (dono, 24/11/2026), o mesmo da pendência.
+  // A aprovada esperando a amostra fica em "Em andamento" (PR #680) ou, antes
+  // dele, em Encerradas: a linha numa das duas abas.
+  const listRow = page.locator(
+    `[data-supplier-request-row="${requestUrl.split("/").pop()}"]`,
+  );
+  await page.goto("/app/supplier-requests");
+  if (!(await listRow.count()))
+    await page.goto("/app/supplier-requests?tab=closed");
+  const listAction = listRow.locator(
+    '[data-supplier-request-turn-action="sampling_validate"]',
+  );
+  await expect(listAction).toHaveText("Validar a amostragem");
+  await expect(listAction).toHaveAttribute(
+    "href",
+    /\/app\/supplier-requests\/[^/?]+\?view=item#amostragem$/,
+  );
+  await page.goto(requestUrl);
+  await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "wellmix");
+  const validateLink = turnCell.locator("[data-supplier-table-turn-action]");
+  await expect(validateLink).toHaveText("Validar a amostragem");
+  // Clicar leva ao lugar de agir: o quadro da amostragem, com a validação.
+  await validateLink.click();
+  await page.waitForURL(/\?view=item#amostragem$/);
+  await expect(page.locator("#amostragem")).toBeVisible();
   await expect(page.locator("[data-sampling-file]")).toHaveCount(1);
   await page.click("[data-sampling-review=approve]");
   await page.waitForURL(/[?&]sampling=approved/);
@@ -606,7 +770,14 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(samplingLink).toContainText("Amostra aprovada");
   await expect(samplingLink).toHaveAttribute("href", /view=item#amostragem$/);
   await expect(page.locator("[data-supplier-request-sla]")).toHaveCount(0);
+  // Amostra aprovada: nada mais a fazer nesta tabela.
+  await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "none");
+  // Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
+  // cadastro saiu da cotação; ela leva à tela nova pelo atalho.
   await page.goto(itemUrl);
+  await page.click("[data-request-product-registration]");
+  await page.waitForURL(/\/app\/product-registration\/[^/?#]+/);
+  const registrationUrl = new URL(page.url()).pathname;
   await page.fill("[data-request-product-name]", `Copo de vidro ${TAG}`);
   await page.selectOption("[data-request-product-line]", { index: 1 });
   await page.click("[data-request-product-create]");
@@ -620,22 +791,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await login(page, "joao@lojista.com");
   expect((await page.goto(showcaseHref))?.status()).toBe(404);
 
-  // 5. Libera na vitrine e grava o CODPROD (sem Sankhya: "não conferido").
+  // 5. Libera na vitrine (o CODPROD vem do envio ao Sankhya; o quadro
+  // "Produto" saiu desta tela, dono, 29/11/2026).
   await login(page, "admin@wellmix.com");
-  await page.goto(itemUrl);
+  await page.goto(registrationUrl);
   await page.click("[data-request-product-release]");
   await page.waitForURL(/[?&]product=released/);
-  await page.fill("[data-request-product-erp-input]", "40123");
-  await page.click("[data-request-product-erp-save]");
-  await page.waitForURL(/[?&]erp=(checked|unchecked)/);
-  await expect(page.locator("[data-request-product-erp-code]")).toContainText(
-    "40123",
-  );
-  await page.goto(productHref!);
-  await expect(page.locator("[data-product-erp-code]")).toHaveAttribute(
-    "data-product-erp-code",
-    "40123",
-  );
 
   await login(page, "joao@lojista.com");
   expect((await page.goto(showcaseHref))?.status()).toBe(200);
@@ -654,25 +815,66 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     ),
   ).not.toHaveText("—");
   const requestId = requestUrl.split("/").pop()!;
-  await page.locator(`[data-request-to-order="${requestId}"]`).click();
-  await page.waitForURL(/[?&]pick=/);
-  // O quadro "Gerar pedido de compra" abre com só esta solicitação marcada;
-  // outras do mesmo fornecedor podem ser marcadas para entrar juntas.
-  const group = page.locator(
-    `form:has([data-purchase-candidate="${requestId}"])`,
-  );
+  // A linha encerrada ainda oferece o "Gerar pedido" de sempre.
   await expect(
-    group.locator(
-      `[data-purchase-candidate="${requestId}"] input[type=checkbox]`,
-    ),
-  ).toBeChecked();
+    page.locator(`[data-request-to-order="${requestId}"]`),
+  ).toBeVisible();
+  // Pedido da consulta (dono, 29/11/2026; docs/INQUIRY_ORDER.md): a Consulta
+  // conta os itens cadastrados e, com tudo decidido, leva à conferência.
+  await page.goto(requestUrl);
+  const orderSummary = page.locator("[data-inquiry-order-summary]");
   await expect(
-    group.locator(
-      `[data-purchase-candidate]:not([data-purchase-candidate="${requestId}"]) input[type=checkbox]:checked`,
-    ),
+    orderSummary.locator('[data-inquiry-order-count="registered"]'),
+  ).toHaveText("1 cadastrados");
+  await expect(
+    orderSummary.locator("[data-inquiry-order-pending]"),
   ).toHaveCount(0);
-  await group.locator("[data-purchase-submit]").click();
-  await page.waitForURL(/\/app\/orders\/[^/?]+\?purchase=created/);
+  await orderSummary.locator("[data-inquiry-order-open]").click();
+  await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
+  await expect(page.locator("h1").first()).toContainText(
+    "Confirmar o pedido da consulta",
+  );
+  const orderLine = page.locator(`[data-inquiry-order-line="${requestId}"]`);
+  await expect(orderLine.locator("input[type=checkbox]")).toBeChecked();
+  await expect(orderLine).toContainText(`Copo de vidro ${TAG}`);
+  // Último ajuste da quantidade: caixas e totais acompanham na hora.
+  const qtyInput = orderLine.locator("[data-inquiry-order-qty]");
+  const agreedQty = await qtyInput.inputValue();
+  const cartonsCell = orderLine.locator("[data-inquiry-order-cartons]");
+  const cartonsBefore = await cartonsCell.textContent();
+  await qtyInput.fill(String(Number(agreedQty) * 3));
+  await expect(cartonsCell).not.toHaveText(cartonsBefore ?? "");
+  await qtyInput.fill(agreedQty);
+  await expect(cartonsCell).toHaveText(cartonsBefore ?? "");
+  // Dados do pedido e rascunho (dono, 01/12/2026): o que foi digitado fica
+  // na consulta, e a lista das encerradas abre o rascunho.
+  await page.fill('[data-inquiry-order-term="brokerCode"]', "80");
+  await page.fill('[data-inquiry-order-term="portCode"]', "62");
+  await page.click("[data-inquiry-order-save-draft]");
+  await page.waitForURL(/[?&]draft=saved/);
+  await expect(page.locator("[data-inquiry-order-draft]")).toBeVisible();
+  await page.goto("/app/supplier-requests?tab=closed");
+  const draftButton = page.locator(`[data-request-to-order="${requestId}"]`);
+  await expect(draftButton).toHaveAttribute("data-request-order-draft", "1");
+  await expect(draftButton).toHaveText("Abrir rascunho do pedido");
+  await draftButton.click();
+  await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
+  await expect(
+    page.locator('[data-inquiry-order-term="brokerCode"]'),
+  ).toHaveValue("80");
+  await expect(
+    page.locator('[data-inquiry-order-term="portCode"]'),
+  ).toHaveValue("62");
+  // Sem credencial do Sankhya no teste: o pedido nasce só no portal e a
+  // página diz isso, com o "Abrir o pedido".
+  await page.click("[data-inquiry-order-submit]");
+  await page.waitForURL(/[?&]created=/);
+  const createdNotice = page.locator("[data-inquiry-order-created]");
+  await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
+  await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(1);
+  await expect(page.locator("[data-inquiry-order-line]")).toHaveCount(0);
+  await createdNotice.getByRole("link", { name: "Abrir o pedido" }).click();
+  await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   await expect(
     // Fase 5e: o selo do pedido mostra o marco atual (não a etapa).
     page.getByText("1. Pedido novo").first(),
@@ -685,6 +887,40 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(milestones).toContainText("MOQ confirmado (peças)");
   await expect(milestones).toContainText("Certificado (Inmetro)");
   const prep = page.locator('[data-stage-tasks="PREPARATION"]');
+  // Pedido novo com o que falta no Cadastro (dono, 24/11/2026, opção 1): o
+  // pedido aparece em Pedido > Pedidos, "Todos no passo", com o item de
+  // Cadastros → Produtos, e o "Ver" abre o pedido.
+  const orderId = orderUrl.split("/").pop()!;
+  const orderNumber = (await page.locator("h1").first().textContent())?.match(
+    /#(\d+)/,
+  )?.[1];
+  await page.goto(`/app/flow/order/orders?tab=all&q=%23${orderNumber}`);
+  const stepRow = page.locator(`[data-flow-all-order="${orderId}"]`);
+  await expect(stepRow.locator("[data-flow-all-elsewhere]")).toContainText(
+    "Cadastros → Produtos",
+  );
+  await expect(stepRow.locator("[data-flow-all-view]")).toHaveAttribute(
+    "href",
+    `/app/orders/${orderId}`,
+  );
+  // O status leva ao mesmo lugar (dono, 24/11/2026: status clicável).
+  await expect(stepRow.locator("[data-status-link]")).toHaveAttribute(
+    "href",
+    `/app/orders/${orderId}`,
+  );
+  // Linha fina (dono, 24/11/2026): o aberto numa linha só, sem o nome do
+  // produto; o "ver mais" mostra o produto e o "ver menos" recolhe.
+  const openCell = stepRow.locator("[data-flow-all-open]");
+  await expect(openCell.locator('[data-clamp-lines="1"]')).toBeVisible();
+  const rowBox = await stepRow.boundingBox();
+  expect(rowBox?.height ?? 999).toBeLessThan(72);
+  await expect(openCell.locator("[data-clamp-detail]")).toBeHidden();
+  await openCell.locator("[data-clamp-toggle]").click();
+  await expect(openCell.locator("[data-clamp-detail]")).toContainText(
+    `Copo de vidro ${TAG}`,
+  );
+  await openCell.locator("[data-clamp-toggle]").click();
+  await expect(openCell.locator("[data-clamp-detail]")).toBeHidden();
 
   // 7. Visão do fornecedor (dono, 13/11/2026): na Preparação, só a faca, a
   // foto em alta e o prazo de cada produto, com a ajuda falando delas; o

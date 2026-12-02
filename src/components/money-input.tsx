@@ -1,9 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { CURRENCIES, isCurrency, type Currency } from "@/lib/currencies";
+import {
+  formatMoneyDigits,
+  moneyDigits,
+  moneyDigitsOfPaste,
+  moneyDigitsOfValue,
+  moneySeparators,
+  moneyValueOfDigits,
+} from "@/lib/money-mask";
 import { CURRENCY_SYMBOL } from "@/lib/workflow/money";
 import { cx, inputClass, inputDenseClass } from "./ui";
+import {
+  FxNoteLine,
+  prefetchFx,
+  restoringForm,
+  useFxConversion,
+} from "./fx-conversion";
 
 /**
  * Campo de dinheiro, o mesmo em todo o portal: símbolo da moeda na frente do
@@ -18,6 +32,19 @@ import { cx, inputClass, inputDenseClass } from "./ui";
  * ("1234.56"), então as Server Actions atuais (`num`) seguem iguais. O campo
  * visível tem `data-money={name}` (testes). Com `value`/`onValueChange` o
  * campo fica controlado (calculadora do valor ao cliente).
+ *
+ * Com `autoDecimal` (dono, 20/11/2026; cotação de compra), a digitação é de
+ * caixa registradora: só números, a vírgula das casas entra sozinha (4000 =
+ * 40,00) e o separador é o da moeda (Yuan e Dólar com ponto, Real e Euro com
+ * vírgula; `src/lib/money-mask.ts`). Sem ele, nada muda: digitação livre,
+ * formatada ao sair do campo no idioma de quem usa.
+ *
+ * Trocar a moeda converte o valor (dono, 21/11/2026): pelo câmbio do dia do
+ * portal, na hora, com o aviso "Convertido de US$ 1,0194 · câmbio de
+ * 21/11/2026" e o "Manter" (o número de antes na moeda nova). Vale para o
+ * seletor próprio (`currencyName`) e para o seguido (`watchField`); a moeda
+ * fixa (`currency`) é trocada pela tela, que converte se quiser
+ * (`src/components/fx-conversion.tsx`).
  */
 export function MoneyInput({
   name,
@@ -39,7 +66,22 @@ export function MoneyInput({
   selectClassName,
   size = "sm",
   id,
+  autoDecimal = false,
+  form,
+  error = false,
+  ariaLabel,
+  inputData,
 }: {
+  /** Só números, a vírgula das casas entra sozinha, separador da moeda. */
+  autoDecimal?: boolean;
+  /** O formulário do campo, quando ele fica fora do <form> (atributo `form`). */
+  form?: string;
+  /** Campo apontado (falta preencher): borda e fundo vermelhos. */
+  error?: boolean;
+  /** Nome do campo visível para leitores de tela. */
+  ariaLabel?: string;
+  /** Atributos data-* a mais no campo visível (testes da tela). */
+  inputData?: Record<`data-${string}`, string>;
   /** Tag Intl do idioma: separadores de milhar e decimal (pt-BR, en-US, zh-CN). */
   locale?: string;
   name?: string;
@@ -86,14 +128,67 @@ export function MoneyInput({
   const [textState, setText] = useState(() =>
     formatOrRaw(rawState, decimals, locale),
   );
+  // Caixa registradora (`autoDecimal`): os números digitados ("4000").
+  const [digitsState, setDigits] = useState(() =>
+    moneyDigitsOfValue(rawState, decimals),
+  );
   const [focused, setFocused] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const fx = useFxConversion({
+    decimals,
+    format: (n, c) =>
+      `${symbolOf(c)} ${formatPlain(n, decimals, locale)}`.trim(),
+  });
   // Controlado: o valor vem de fora; fora do foco, a tela mostra formatado.
   const raw = value ?? rawState;
-  const text =
+  const freeText =
     value !== undefined && !focused
       ? formatOrRaw(value, decimals, locale)
       : textState;
+  const digits = !autoDecimal
+    ? ""
+    : value !== undefined
+      ? moneyDigitsOfValue(value, decimals)
+      : digitsState;
+
+  // Moeda fixa (sem seletor próprio nem campo seguido): a de agora, para o
+  // símbolo acompanhar quando a tela troca a moeda.
+  const code = watchField
+    ? watched
+    : currencyName
+      ? ownCurrency
+      : (currency ?? defaultCurrency ?? "").toUpperCase();
+  const symbol = symbolOf(code);
+  const legacy =
+    ownCurrency && !(CURRENCIES as readonly string[]).includes(ownCurrency)
+      ? ownCurrency
+      : null;
+  const sep = moneySeparators(code);
+  const text = autoDecimal
+    ? formatMoneyDigits(digits, sep, decimals)
+    : freeText;
+  const submitted = autoDecimal ? moneyValueOfDigits(digits, decimals) : raw;
+  const amountNumber = submitted === "" ? NaN : Number(submitted);
+  const amount = Number.isFinite(amountNumber) ? amountNumber : null;
+
+  /** Valor posto pela conversão (ou pelo "Manter"): campo e valor enviado. */
+  function setAmount(n: number) {
+    const normalized = n.toFixed(decimals);
+    if (autoDecimal) setDigits(moneyDigitsOfValue(normalized, decimals));
+    else {
+      setRaw(normalized);
+      setText(formatPlain(n, decimals, locale));
+    }
+    setInvalid(false);
+    onValueChange?.(normalized);
+  }
+
+  // Troca da moeda seguida (`watchField`): o ouvinte do seletor chama sempre
+  // a conversão com o valor de agora.
+  const onCurrency = useRef<(from: string, to: string) => void>(() => {});
+  useEffect(() => {
+    onCurrency.current = (from, to) => fx.convert(from, to, amount, setAmount);
+  });
 
   // Segue o seletor de moeda já existente no formulário (a leitura inicial
   // é adiada: o campo só existe depois de montar).
@@ -104,25 +199,53 @@ export function MoneyInput({
       field instanceof HTMLSelectElement || field instanceof HTMLInputElement
     ))
       return;
-    const read = () => setWatched(field.value.toUpperCase());
+    // A primeira leitura só mostra a moeda; as trocas depois dela convertem o
+    // valor ("change" e "input" chegam juntos: a segunda já não muda nada).
+    let last = "";
+    const read = () => {
+      const next = field.value.toUpperCase();
+      if (next === last) return;
+      const before = last;
+      last = next;
+      setWatched(next);
+      if (before && !restoringForm(field)) onCurrency.current(before, next);
+    };
     const first = setTimeout(read, 0);
     field.addEventListener("change", read);
     field.addEventListener("input", read);
+    field.addEventListener("focus", prefetchFx);
     return () => {
       clearTimeout(first);
       field.removeEventListener("change", read);
       field.removeEventListener("input", read);
+      field.removeEventListener("focus", prefetchFx);
     };
   }, [watchField]);
 
-  const code = watchField ? watched : ownCurrency;
-  const symbol = symbolOf(code);
-  const legacy =
-    ownCurrency && !(CURRENCIES as readonly string[]).includes(ownCurrency)
-      ? ownCurrency
-      : null;
+  /** Caixa registradora: novos números → campo e valor. */
+  function typeDigits(next: string) {
+    fx.clear();
+    setDigits(next);
+    setInvalid(false);
+    onValueChange?.(moneyValueOfDigits(next, decimals));
+  }
+
+  /**
+   * Caixa registradora: o cursor fica no fim (o número entra pela direita).
+   * Uma seleção feita pela pessoa (para apagar tudo) fica como está.
+   */
+  function caretToEnd(event: MouseEvent<HTMLInputElement>) {
+    if (!autoDecimal) return;
+    const el = event.currentTarget;
+    if (el.selectionStart !== el.selectionEnd) return;
+    requestAnimationFrame(() => {
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
+    });
+  }
 
   function update(next: string) {
+    fx.clear();
     setText(next);
     setInvalid(false);
     const normalized = normalizeRaw(next, locale, decimals);
@@ -132,6 +255,8 @@ export function MoneyInput({
 
   function blur() {
     setFocused(false);
+    // Caixa registradora: o campo já está formatado a cada número.
+    if (autoDecimal) return;
     if (!text.trim()) {
       update("");
       return;
@@ -161,8 +286,15 @@ export function MoneyInput({
       {currencyName ? (
         <select
           name={currencyName}
+          form={form}
           value={ownCurrency}
-          onChange={(e) => setOwnCurrency(e.target.value)}
+          onFocus={prefetchFx}
+          onChange={(e) => {
+            const next = e.target.value;
+            if (!restoringForm(e.currentTarget))
+              fx.convert(ownCurrency, next, amount, setAmount);
+            setOwnCurrency(next);
+          }}
           disabled={disabled}
           required={required && !allowEmptyCurrency}
           className={cx(
@@ -183,14 +315,15 @@ export function MoneyInput({
       ) : null}
       <span
         className={cx(
-          "inline-flex min-w-0 flex-1 items-center border bg-white shadow-sm focus-within:ring-2 focus-within:ring-brand-200",
+          "inline-flex min-w-0 flex-1 items-center border shadow-sm focus-within:ring-2 focus-within:ring-brand-200",
           size === "sm" ? "min-h-8 rounded-md" : "rounded-lg",
-          invalid ? "border-red-400" : "border-zinc-300",
-          disabled && "bg-zinc-50 opacity-70",
+          invalid || error ? "border-red-400" : "border-zinc-300",
+          disabled ? "bg-zinc-50 opacity-70" : error ? "bg-red-50" : "bg-white",
         )}
       >
         {symbol ? (
           <span
+            data-money-symbol=""
             className={cx(
               "shrink-0 font-semibold text-zinc-500",
               size === "sm" ? "pl-2 pr-1 text-xs" : "pl-3 pr-1 text-sm",
@@ -205,18 +338,38 @@ export function MoneyInput({
           ref={inputRef}
           id={id}
           data-money={name}
+          {...inputData}
           type="text"
-          inputMode="decimal"
+          inputMode={autoDecimal ? "numeric" : "decimal"}
+          aria-label={ariaLabel}
           required={required}
           disabled={disabled}
-          placeholder={placeholder ?? formatPlain(0, decimals, locale)}
+          placeholder={
+            placeholder ??
+            (autoDecimal
+              ? formatMoneyDigits("0", sep, decimals)
+              : formatPlain(0, decimals, locale))
+          }
           value={text}
           onFocus={() => {
-            if (value !== undefined)
+            if (value !== undefined && !autoDecimal)
               setText(formatOrRaw(value, decimals, locale));
             setFocused(true);
           }}
-          onChange={(e) => update(e.target.value)}
+          onClick={caretToEnd}
+          onChange={(e) =>
+            autoDecimal
+              ? typeDigits(moneyDigits(e.target.value))
+              : update(e.target.value)
+          }
+          onPaste={(e) => {
+            if (!autoDecimal) return;
+            // Colado vale como está escrito ("40,50" = 40,50; "4000" = 4.000).
+            const pasted = e.clipboardData.getData("text");
+            if (!pasted.trim()) return;
+            e.preventDefault();
+            typeDigits(moneyDigitsOfPaste(pasted, decimals));
+          }}
           onBlur={blur}
           className={cx(
             "w-full border-0 bg-transparent text-right tabular-nums focus:outline-none disabled:cursor-not-allowed",
@@ -227,8 +380,15 @@ export function MoneyInput({
         />
       </span>
       {name ? (
-        <input type="hidden" name={name} value={raw} disabled={disabled} />
+        <input
+          type="hidden"
+          name={name}
+          form={form}
+          value={submitted}
+          disabled={disabled}
+        />
       ) : null}
+      <FxNoteLine note={fx.note} onKeep={fx.keep} />
     </span>
   );
 }

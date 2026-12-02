@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { bookingSheet, importAndClose } from "./helpers";
+import { bookingSheet, fillBookMeta, importAndClose } from "./helpers";
 
 /*
  * Tipos em destaque e Acessos externos, a antiga Gestão de telas
@@ -58,7 +58,7 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
   const userLogin = `li-${tag}@factory.com`;
   await login(page, "admin@wellmix.com");
 
-  // Os quatro tipos novos vêm logo depois de Clientes e Fornecedores no
+  // Os três tipos novos (Supplier/Trading, Factory, GP) vêm logo depois de Fornecedores no
   // filtro com busca; a aba Acessos externos à vista.
   await page.goto("/app/parties");
   const input = page.locator("[data-party-type-filter-input]");
@@ -70,12 +70,11 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
       els.map((el) => el.getAttribute("data-party-type-filter-option")),
     );
   // Clientes saíram de Parceiros (Cadastros → Clientes, 15/11/2026).
-  expect(values.slice(0, 6)).toEqual([
+  expect(values.slice(0, 5)).toEqual([
     "",
     "supplier",
     "trading",
     "factory",
-    "supplier_partner",
     "gp",
   ]);
   expect(values).not.toContain("customer");
@@ -120,9 +119,7 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
   await login(page, userLogin);
   await page.goto("/app/supplier-requests");
   await expect(page).toHaveURL(/\/app\/supplier-requests/);
-  await expect(
-    page.getByRole("heading", { name: "Solicitações ao fornecedor" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Consultas" })).toBeVisible();
   // Embaixo do nome dele no menu: o tipo (Factory), não o papel do login.
   await expect(page.locator("[data-user-role]")).toHaveText("Factory");
 
@@ -166,13 +163,11 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
     "data-differs",
     "1",
   );
-  await expect(page.locator('[data-access-compare="booking"]')).toHaveAttribute(
-    "data-differs",
-    "1",
-  );
+  // O Booking não difere mais: o Fornecedor também vem com ele ("Books",
+  // dono, 23/11/2026).
   await expect(page.locator("[data-access-compare-diff]")).toHaveAttribute(
     "data-access-compare-diff",
-    "2",
+    "1",
   );
 
   // Como Factory: Solicitações ao fornecedor recusa, mesmo pelo endereço; a Gestão de telas
@@ -245,9 +240,7 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
   // Como Factory de novo: Solicitações ao fornecedor voltou a abrir.
   await login(page, userLogin);
   await page.goto("/app/supplier-requests");
-  await expect(
-    page.getByRole("heading", { name: "Solicitações ao fornecedor" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Consultas" })).toBeVisible();
   // Multas abre para a Factory e mostra só as da própria empresa (nenhuma).
   await page.goto("/app/penalties");
   await expect(page).toHaveURL(/\/app\/penalties/);
@@ -312,10 +305,9 @@ test("Trading com login: lança o booking dele e vê só os bookings dele", asyn
   await access.locator("[data-party-access-create]").click();
   await page.waitForURL(/saved=user/);
 
-  // Gestão de telas: o Booking já vem aberto no Trading (e na Factory, no
-  // Supplier e no GP); no Fornecedor pode ser liberado (deixou de ser
-  // "interna da Wellmix").
-  for (const profile of ["type:trading", "type:gp", "type:supplier_partner"]) {
+  // Gestão de telas: o Booking já vem aberto no Supplier/Trading (e na
+  // Factory e no GP) e, desde 23/11/2026, também no Fornecedor ("Books").
+  for (const profile of ["type:trading", "type:gp", "role:supplier"]) {
     await openAccess(page, `/app/parties/access?profile=${profile}`);
     await expect(
       page.locator('[data-access-screen="booking"]'),
@@ -324,11 +316,6 @@ test("Trading com login: lança o booking dele e vê só os bookings dele", asyn
       0,
     );
   }
-  await openAccess(page, "/app/parties/access?profile=role:supplier");
-  await expect(page.locator('[data-access-screen="booking"]')).toHaveAttribute(
-    "data-access-state",
-    "blocked",
-  );
 
   // Dois bookings: um de outro fornecedor e um com a Trading de responsável.
   await importAndClose(
@@ -365,8 +352,8 @@ test("Trading com login: lança o booking dele e vê só os bookings dele", asyn
   await login(page, userLogin);
   await page.goto("/app/booking");
   await expect(page).toHaveURL(/\/app\/booking$/);
-  // Embaixo do nome dele no menu: "Trading", não "Fornecedor".
-  await expect(page.locator("[data-user-role]")).toHaveText("Trading");
+  // Embaixo do nome dele no menu: "Supplier/Trading", não "Fornecedor".
+  await expect(page.locator("[data-user-role]")).toHaveText("Supplier/Trading");
   const rows = page.locator("[data-partner-booking]");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText(`booking-${code}-A.xlsx`);
@@ -406,6 +393,7 @@ test("Trading com login: lança o booking dele e vê só os bookings dele", asyn
         `Glass jar ${code} trade`,
       ),
     );
+  await fillBookMeta(page);
   await page.locator("[data-partner-booking-launch-submit]").click();
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   const launchedUrl = new URL(page.url()).pathname;
@@ -517,10 +505,12 @@ test("Trading com login: lança o booking dele e vê só os bookings dele", asyn
       await heads.evaluateAll((els) =>
         els.map((e) => e.getAttribute("data-book-head")),
       )
-    ).slice(0, 20),
+    ).slice(0, 21),
   ).toEqual([
     "line",
     "photo",
+    // Trabalhado pela Wellmix na Seleção de itens (dono, 23/11/2026).
+    "worked",
     "name",
     "sku",
     "itemNumber",

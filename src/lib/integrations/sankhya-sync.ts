@@ -16,6 +16,15 @@ import {
 } from "./sankhya-client";
 import { sqlTerm } from "./sankhya-dictionary";
 import { awaitingApproval } from "@/lib/product-approval";
+import { fromSankhyaLoad } from "@/lib/sankhya-origin";
+import { importOrderOf } from "@/lib/services/import-order";
+import { importNoteItem } from "@/lib/inquiry-order-terms";
+import {
+  pendingKind,
+  SYNC_PARTY_TYPES,
+  syncedStamp,
+  type SyncKind,
+} from "@/lib/sankhya-pending";
 import {
   getSankhyaErpSettings,
   type SankhyaErpSettings,
@@ -41,30 +50,37 @@ import {
  */
 
 export type SyncEntity = "party" | "product" | "order";
-export type SyncKind = "create" | "update";
-
-/** Carimbo de sincronizado: 10 s à frente, para a própria gravação não virar pendência. */
-export const syncedStamp = () => new Date(Date.now() + 10_000).toISOString();
+// As regras puras do que está pendente ficam em src/lib/sankhya-pending.ts
+// (a carga do Sankhya usa as mesmas para proteger o cadastro com envio
+// pendente).
+export { pendingKind, syncedStamp, type SyncKind };
 
 const later = (a: string | null | undefined, b: string | null | undefined) =>
   (a ?? "") > (b ?? "") ? (a ?? "") : (b ?? "");
 
-/** Puro: o que falta sincronizar num cadastro (fornecedor/cliente ou produto). */
-export function pendingKind(
-  row: {
-    createdAt: string;
-    updatedAt: string;
-    sankhyaCode?: string | null;
-    sankhyaSyncedAt?: string | null;
-  },
-  since: string | null | undefined,
-): SyncKind | null {
-  if (!since) return null;
-  if (!row.sankhyaCode) return row.createdAt >= since ? "create" : null;
-  return row.updatedAt > later(since, row.sankhyaSyncedAt) ? "update" : null;
-}
+/**
+ * Produto da Consulta ainda sem código do Sankhya: é o do Cadastrar produto
+ * (docs/PRODUCT_REGISTRATION.md), em que o SKU nasce na inclusão. Quem o
+ * envia é a tela de cadastro, com os campos dela e o "Enviar de novo". A
+ * inclusão genérica daqui não o acha depois (procura pelo SKU) e incluiria
+ * outro produto no Sankhya a cada rodada (02/12/2026). `inRegistration`: o
+ * produto está ligado a um item de consulta (`supplier_requests.productId`).
+ * O produto do "Novo produto" segue na inclusão genérica, como antes.
+ */
+export const sentByRegistration = (
+  product: Pick<Product, "sankhyaCode">,
+  inRegistration: boolean,
+) => !product.sankhyaCode && inRegistration;
 
-const SYNC_PARTY_TYPES = new Set<Party["type"]>(["supplier", "customer"]);
+/** Produtos ligados a um item de consulta (os do Cadastrar produto). */
+async function registrationProductIds(only?: string): Promise<Set<string>> {
+  const rows = await getStore()
+    .list("supplier_requests", only ? { filter: { productId: only } } : {})
+    .catch(() => []);
+  return new Set(
+    rows.map((r) => r.productId).filter((id): id is string => !!id),
+  );
+}
 
 const digits = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
 
@@ -367,9 +383,41 @@ export async function syncProduct(
 }
 
 /**
- * Itens do pedido ligado → itens da nota no Sankhya: quantidade e preço que
- * mudaram e itens novos (CACSP.incluirAlterarItemNota). Item que saiu do
- * pedido não é apagado lá: o registro avisa.
+ * A TOP a partir da qual o produto do item não é mais trocado (a do pedido,
+ * 1101): daí em diante o portal só altera o item que já está na nota.
+ */
+export const productFixedFrom = (erp: Pick<SankhyaErpSettings, "topOrder">) =>
+  erp.topOrder ?? 1101;
+
+/** A TOP em que a nota está. Nota que o Sankhya não acha: erro, sem escrita. */
+async function noteTop(nunota: string): Promise<number> {
+  const current = await executeQuery(
+    `SELECT CODTIPOPER FROM TGFCAB WHERE NUNOTA = ${Number(nunota)}`,
+  );
+  const top = Number(current.rows[0]?.CODTIPOPER);
+  if (!current.rows.length || !Number.isFinite(top))
+    throw new Error("nota não encontrada no Sankhya (TOP desconhecida)");
+  return top;
+}
+
+/**
+ * Itens do pedido ligado → itens da nota no Sankhya, em qualquer etapa:
+ * quantidade e preço que mudaram no portal vão para a nota
+ * (CACSP.incluirAlterarItemNota). Item que saiu do pedido não é apagado lá: o
+ * registro avisa.
+ *
+ * Regras do dono (02/12/2026; docs/INQUIRY_ORDER.md, 13.6):
+ * - o que acontece no portal é escrito no Sankhya em qualquer etapa que o
+ *   exija, também no pedido de importação (1101) e nas entregas dele;
+ * - o que não faz sentido do pedido (1101) em diante é **trocar o produto**
+ *   do item: daí em diante o portal só altera o item que já está na nota.
+ *   Produto do portal que a nota não tem não é incluído, e o registro diz
+ *   qual. Antes do pedido (cotação e pre-order) o item novo entra, como
+ *   sempre.
+ *
+ * O pedido de importação leva o preço na moeda de origem
+ * (`AD_VLRUNITMOEORIG`) e os valores zerados, como na inclusão
+ * (`importNoteItem`); os outros, o preço em `VLRUNIT`.
  */
 export async function syncOrderItems(
   user: User | null,
@@ -380,11 +428,15 @@ export async function syncOrderItems(
   const nunota = order.sankhyaCode!;
   let result: Logged;
   try {
+    const isImport = !!(await importOrderOf(order));
+    const top = await noteTop(nunota);
+    const fixed = isImport || top >= productFixedFrom(erp);
+    const priceField = isImport ? "AD_VLRUNITMOEORIG" : "VLRUNIT";
     const [items, remote] = await Promise.all([
       store.list("order_items", { filter: { orderId: order.id } }),
       loadRecords({
         entity: "ItemNota",
-        fields: "SEQUENCIA, CODPROD, QTDNEG, VLRUNIT",
+        fields: `SEQUENCIA, CODPROD, QTDNEG, ${priceField}`,
         where: "NUNOTA = ?",
         params: [{ type: "I", value: nunota }],
       }),
@@ -392,6 +444,7 @@ export async function syncOrderItems(
     const used = new Set<number>();
     const changes: NoteInput["items"] = [];
     const missing: string[] = [];
+    const swapped: string[] = [];
     for (const item of items) {
       const product = item.productId
         ? await store.get("products", item.productId)
@@ -403,22 +456,13 @@ export async function syncOrderItems(
       const index = remote.rows.findIndex(
         (r, i) => !used.has(i) && String(r.CODPROD) === product.sankhyaCode,
       );
-      if (index >= 0) {
-        used.add(index);
-        const r = remote.rows[index];
-        const sameQty = Number(r.QTDNEG) === item.quantity;
-        const samePrice =
-          item.unitPrice == null || Number(r.VLRUNIT) === item.unitPrice;
-        if (!sameQty || !samePrice)
-          changes.push({
-            SEQUENCIA: String(r.SEQUENCIA),
-            CODPROD: product.sankhyaCode,
-            QTDNEG: item.quantity,
-            VLRUNIT: item.unitPrice ?? Number(r.VLRUNIT),
-            CODVOL: erp.codVol || "UN",
-            CODEMP: erp.codEmp,
-          });
-      } else {
+      if (index < 0) {
+        // Produto que a nota não tem: do pedido em diante não se troca nem
+        // se acrescenta produto.
+        if (fixed) {
+          swapped.push(item.name);
+          continue;
+        }
         changes.push({
           CODPROD: product.sankhyaCode,
           QTDNEG: item.quantity,
@@ -426,18 +470,54 @@ export async function syncOrderItems(
           CODVOL: erp.codVol || "UN",
           CODEMP: erp.codEmp,
         });
+        continue;
       }
+      used.add(index);
+      const r = remote.rows[index];
+      const remotePrice = Number(r[priceField]);
+      const sameQty = Number(r.QTDNEG) === item.quantity;
+      const samePrice =
+        item.unitPrice == null || remotePrice === item.unitPrice;
+      if (sameQty && samePrice) continue;
+      changes.push(
+        isImport
+          ? importNoteItem(
+              {
+                code: product.sankhyaCode,
+                quantity: item.quantity,
+                price: item.unitPrice ?? remotePrice,
+              },
+              String(r.SEQUENCIA),
+            )
+          : {
+              SEQUENCIA: String(r.SEQUENCIA),
+              CODPROD: product.sankhyaCode,
+              QTDNEG: item.quantity,
+              VLRUNIT: item.unitPrice ?? remotePrice,
+              CODVOL: erp.codVol || "UN",
+              CODEMP: erp.codEmp,
+            },
+      );
     }
     const extra = remote.rows.filter((_, i) => !used.has(i)).length;
-    if (changes.length) await upsertNoteItems(nunota, changes, true);
+    // No pedido de importação o Sankhya calcula os valores (preço não
+    // informado), como na inclusão.
+    if (changes.length) await upsertNoteItems(nunota, changes, !isImport);
     await store.update("orders", order.id, { sankhyaSyncedAt: syncedStamp() });
     result = {
-      status: missing.length ? "error" : changes.length ? "done" : "skipped",
+      status:
+        missing.length || swapped.length
+          ? "error"
+          : changes.length
+            ? "done"
+            : "skipped",
       detail: [
         changes.length
-          ? `Sankhya: nota ${nunota}, ${changes.length} item(ns) incluído(s)/alterado(s)`
-          : `Sankhya: nota ${nunota} já igual ao portal`,
+          ? `Sankhya: nota ${nunota} (TOP ${top}), ${changes.length} item(ns) incluído(s)/alterado(s)`
+          : `Sankhya: nota ${nunota} (TOP ${top}) já igual ao portal`,
         missing.length && `sem código do Sankhya: ${missing.join(", ")}`,
+        swapped.length &&
+          `produto que a nota não tem (do pedido em diante o produto do item não é trocado nem incluído): ${swapped.join(", ")}`,
         extra &&
           `${extra} item(ns) só no Sankhya (remova lá se saiu do pedido)`,
       ]
@@ -479,6 +559,7 @@ export async function listPendingSync(
     store.list("orders"),
     store.list("order_items"),
   ]);
+  const inRegistration = await registrationProductIds();
   const itemChange = new Map<string, string>();
   for (const i of items)
     itemChange.set(i.orderId, later(itemChange.get(i.orderId), i.updatedAt));
@@ -493,11 +574,23 @@ export async function listPendingSync(
     // Produto novo aguardando a aprovação (ou recusado): fica no portal até
     // ser aprovado (docs/NEW_PRODUCT.md); aprovado, entra como os outros.
     products: products
-      .filter((row) => !awaitingApproval(row))
+      .filter(
+        (row) =>
+          !awaitingApproval(row) &&
+          !sentByRegistration(row, inRegistration.has(row.id)),
+      )
       .map((row) => ({ row, kind: pendingKind(row, since) }))
       .filter((p): p is { row: Product; kind: SyncKind } => p.kind !== null),
+    // Só os pedidos que nasceram no portal. O pedido que veio da carga do
+    // Sankhya (id `snk-…`) é espelho do ERP: o portal nunca reescreve os
+    // itens dele (02/12/2026: o job tentava todo dia em três pedidos do
+    // histórico, e com a carga diária passariam a ser todos).
+    // O pedido de importação (o da tela de criação do pedido e as entregas
+    // dele) entra como os outros: o que muda no portal vai ao Sankhya em
+    // qualquer etapa (dono, 02/12/2026).
     orders: orders.filter(
       (o) =>
+        !fromSankhyaLoad(o) &&
         !!o.sankhyaCode &&
         /^\d+$/.test(o.sankhyaCode) &&
         o.status !== "CANCELLED" &&
@@ -539,6 +632,94 @@ export async function runSankhyaSync(
   return { enabled: true, done, errors, remaining: jobs.length - index };
 }
 
+/**
+ * Peças por caixa do produto → volumes alternativos do Sankhya (TGFVOA; CX =
+ * master, IN = inner), quando o relatório de inspeção validado muda o
+ * cadastro (dono, 29/11/2026; docs/INSPECTION_SHEET.md, 5.5). Só a
+ * quantidade da caixa que o produto já tem lá; caixa que ainda não existe no
+ * Sankhya precisa das três medidas (regra do técnico, 28/11/2026): a master
+ * nasce com as medidas da caixa do cadastro, e sem elas fica de fora, com o
+ * motivo no registro. Nunca lança.
+ */
+export async function syncProductCartons(
+  user: User | null,
+  productId: string,
+  quantities: { CX?: number | null; IN?: number | null },
+): Promise<Logged | null> {
+  const wanted = (["IN", "CX"] as const).filter(
+    (u) => (quantities[u] ?? 0) > 0,
+  );
+  if (!wanted.length) return null;
+  let result: Logged;
+  try {
+    const erp = await getSankhyaErpSettings();
+    if (!erp.ordersEnabled || !erp.syncSince) return null;
+    const product = await getStore().get("products", productId);
+    const code = product?.sankhyaCode ?? "";
+    // Produto ainda sem código no Sankhya: as caixas vão quando ele existir lá.
+    if (!product || !/^\d+$/.test(code)) return null;
+    const rows = await executeQuery(
+      `SELECT CODVOL FROM TGFVOA WHERE CODPROD = ${Number(code)}`,
+    );
+    const existing = new Set(
+      rows.rows.map((r) => String(r.CODVOL ?? "").toUpperCase()),
+    );
+    const done: string[] = [];
+    const skipped: string[] = [];
+    for (const unit of wanted) {
+      const QUANTIDADE = String(quantities[unit]);
+      if (existing.has(unit)) {
+        await datasetSave({
+          entity: "VolumeAlternativo",
+          pk: { CODPROD: code, CODVOL: unit },
+          values: { QUANTIDADE },
+        });
+        done.push(`${unit} = ${QUANTIDADE}`);
+        continue;
+      }
+      const dims = [
+        meters(product.boxHeightCm),
+        meters(product.boxWidthCm),
+        meters(product.boxLengthCm),
+      ];
+      if (unit !== "CX" || dims.some((d) => !d)) {
+        skipped.push(`${unit} (sem as medidas da caixa)`);
+        continue;
+      }
+      await datasetSave({
+        entity: "VolumeAlternativo",
+        values: {
+          CODPROD: code,
+          CODVOL: unit,
+          DIVIDEMULTIPLICA: "M",
+          QUANTIDADE,
+          AD_ALTURA: dims[0],
+          AD_LARGURA: dims[1],
+          AD_ESPESSURA: dims[2],
+          ATIVO: "S",
+          AD_VOLGUARANI: "S",
+        },
+      });
+      done.push(`${unit} = ${QUANTIDADE} (nova)`);
+    }
+    result = {
+      status: done.length ? "done" : "skipped",
+      detail: `Sankhya: produto ${code}, caixas: ${[
+        ...done,
+        ...skipped.map((s) => `não enviada ${s}`),
+      ].join("; ")}`,
+      code,
+    };
+  } catch (error) {
+    result = {
+      status: "error",
+      detail: `Sankhya: caixas do produto: ${errorText(error)}`,
+    };
+  }
+  await log(user, "product", productId, "update", result);
+  return result;
+}
+
 /** Logo depois de uma tela gravar: sincroniza aquele registro. Nunca lança. */
 export async function syncSoon(
   user: User | null,
@@ -557,6 +738,8 @@ export async function syncSoon(
     } else {
       const row = await store.get("products", id);
       if (!row || awaitingApproval(row)) return;
+      const linked = await registrationProductIds(row.id);
+      if (sentByRegistration(row, linked.has(row.id))) return;
       const kind = pendingKind(row, erp.syncSince);
       if (kind) await syncProduct(user, row, erp, kind);
     }

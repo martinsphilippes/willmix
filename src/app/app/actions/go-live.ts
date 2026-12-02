@@ -40,6 +40,11 @@ export async function startGoLiveAction(form: FormData) {
   assertRole(user, ["admin"]);
   if (!startSchema.safeParse({ confirm: form.get("confirm") }).success)
     redirect(`${BACK}?error=confirm`);
+  // Go-live gradual (docs/GO_LIVE.md): com o pedido ainda fora da fase, o
+  // histórico não sai da espera (soltaria milhares de pendências e também os
+  // pedidos filhos que aguardam a Preparação do pai).
+  const { areaReleased } = await import("@/lib/services/rollout");
+  if (!(await areaReleased("order"))) redirect(`${BACK}?error=phase`);
   let target: string;
   try {
     const { releaseHistoryStep, goLiveStatus } =

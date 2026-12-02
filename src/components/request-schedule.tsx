@@ -69,6 +69,11 @@ export interface FixedSchedulePlan {
   dates?: string[];
   /** Programações com a data fixada à mão (vão no formulário). */
   manual?: boolean[];
+  /**
+   * Percentual de cada entrega (dono, 19/11/2026; docs/ECONOMIC_GROUPS.md):
+   * o gerador reparte as caixas nessa proporção. Sem ele, partes iguais.
+   */
+  weights?: number[] | null;
 }
 
 const fill = (s: string, vars: Record<string, string | number>) =>
@@ -102,7 +107,13 @@ export function RequestScheduleFields({
   blocked = false,
   after,
   fixed = null,
+  aside,
 }: {
+  /**
+   * Ao lado do texto do quadro, no alto (ex.: a empresa do grupo econômico;
+   * docs/ECONOMIC_GROUPS.md).
+   */
+  aside?: ReactNode;
   prefix: string;
   /** Quantidade total da linha (texto do campo). */
   total: string;
@@ -200,7 +211,16 @@ export function RequestScheduleFields({
   const [qtys, setQtys] = useState<string[]>(() =>
     fixed
       ? fixedOn
-        ? fixedParts(num(total), fixed.count)
+        ? // A programação gravada volta como foi salva, entrega por entrega
+          // (rascunho reaberto em "Continuar edição", encomenda reaberta em
+          // "Editar a encomenda"; dono, 19/11/2026): 22.320 / 22.320 /
+          // 22.320 / 18.000 não vira a divisão igual. Só sem ela (sem
+          // nenhuma quantidade, que continua em branco, ou com outro número
+          // de datas) o total é repartido nas datas do pedido.
+          initial?.items.length === fixed.count &&
+          initial.items.some((i) => i.quantity > 0)
+          ? initial.items.map((i) => String(i.quantity))
+          : fixedParts(num(total), fixed.count)
         : []
       : (initial?.items.map((i) => String(i.quantity)) ?? []),
   );
@@ -416,10 +436,18 @@ export function RequestScheduleFields({
       {labels.toggle}
     </h3>
   );
-  const hint = (
+  const hintText = (
     <p className="text-xs leading-relaxed text-zinc-600" data-schedule-hint>
       {labels.hint}
     </p>
+  );
+  const hint = aside ? (
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="min-w-0 flex-1 basis-48">{hintText}</div>
+      <div className="min-w-0 shrink-0">{aside}</div>
+    </div>
+  ) : (
+    hintText
   );
   if (fixed ? !fixedOn : !on)
     return (

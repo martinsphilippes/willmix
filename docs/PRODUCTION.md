@@ -39,3 +39,7 @@ Nos pedidos de compra novos (`orders.flow = "supplier_request"`), a etapa Inspe�
 5. **Passou do limite** (a 4ª reprovação): a Wellmix é avisada e o pedido mostra **"Tentativas de aprovação esgotadas"**, com a confirmação de cancelamento: motivo "qualidade reprovada", a **mensagem para o fornecedor** (obrigatória; vai no aviso de cancelamento a todos os parceiros) e o atalho para escolher outro fornecedor na Seleção de itens. Não há nova rodada (`attempts_exhausted`). Quem confirma é quem tem a permissão "Cancelar pedido".
 
 Pedidos abertos antes desta entrega não ganham os itens novos. Prazos e o limite de tentativas ficam em Configurações → SLA.
+
+**Relatório de inspeção por produto** (dono, 29/11/2026; docs/INSPECTION_SHEET.md): antes da declaração de conformidade, o fornecedor envia as fotos e os dados de cada produto na tabela da planilha FOR-CI-0001 (`inspection_sheet_sent`); a Wellmix valida linha a linha (`inspection_sheet_approved`), e o passo só conclui com ele validado.
+
+**O relatório é o passo** (dono, 30/11/2026; docs/INSPECTION_SHEET.md, seção 6): as fotos, o peso e as medidas por pedido saíram do passo, a aprovação e a reprovação de cada SKU passaram para a tabela do relatório (validar, devolver ou reprovar o produto) e o cartão Produção ficou só com a data da inspeção. As regras de tentativas, ETD + 1 dia e cancelamento desta seção continuam valendo para a reprovação do produto.

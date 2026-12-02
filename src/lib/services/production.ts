@@ -21,6 +21,7 @@ import { notify } from "./notifications";
 import { isSchemaMissing } from "@/lib/db/errors";
 import {
   INSPECTION_MEDIA_KEYS,
+  INSPECTION_SHEET_SENT_KEY,
   SUPPLIER_CONFORMITY_KEY,
 } from "@/lib/purchase-lanes";
 
@@ -445,7 +446,7 @@ export async function scheduleInspection(
   return updated;
 }
 
-async function inspectionsOf(orderId: string): Promise<SkuInspection[]> {
+export async function inspectionsOf(orderId: string): Promise<SkuInspection[]> {
   try {
     return await getStore().list("sku_inspections", {
       filter: { orderId },
@@ -475,10 +476,19 @@ export async function inspectSku(
     result: SkuInspectionResult;
     note: string | null;
   },
+  options: { viaSheet?: boolean } = {},
 ) {
   if (!isWellmix(user)) throw new ForbiddenError();
   const order = await loadOrder(orderId);
   const store = getStore();
+  // Pedido com o relatório de inspeção por produto (dono, 29/11/2026;
+  // docs/INSPECTION_SHEET.md): aprovar o SKU e validar a linha do relatório
+  // são uma decisão só, tomada na tela do relatório. Reprovar segue aqui.
+  if (input.result === "approved" && !options.viaSheet) {
+    const { inspectionSheetGated } = await import("./inspection-sheet");
+    if (await inspectionSheetGated(orderId))
+      throw new ProductionError("use_inspection_sheet");
+  }
   const item = await store.get("order_items", input.orderItemId);
   if (!item || item.orderId !== orderId)
     throw new ProductionError("item_not_found");
@@ -525,9 +535,9 @@ export async function inspectSku(
     orderId,
     `Inspeção ${row.round}ª rodada de ${item.name}: ${input.result === "approved" ? "aprovado" : "reprovado"}${row.note ? ` · ${row.note}` : ""}`,
   );
-  if (purchase) {
-    if (input.result === "rejected")
-      await afterPurchaseRejection(user, order, item, row, maxAttempts);
+  if (purchase && input.result === "rejected")
+    await afterPurchaseRejection(user, order, item, row, maxAttempts);
+  if (purchase || options.viaSheet) {
     // Todos aprovados: a inspeção conclui e o pedido segue ao embarque.
     const { refreshPurchaseGates } = await import("./purchase-gates");
     await refreshPurchaseGates(orderId, user);
@@ -681,6 +691,8 @@ export async function respondSku(
 }
 
 export interface ProductionView {
+  /** Pedido com o relatório de inspeção: o SKU é aprovado pela tela dele. */
+  sheetGated?: boolean;
   track: ProductionTrack | null;
   items: { item: OrderItem; latest: SkuInspection | null; rounds: number }[];
   due: { day: number; dueAt: string }[];
@@ -712,7 +724,9 @@ export async function productionView(order: Order): Promise<ProductionView> {
     track && start.auto && start.at && !track.productionStartAt
       ? { ...track, productionStartAt: start.at }
       : track;
+  const { inspectionSheetGated } = await import("./inspection-sheet");
   return {
+    sheetGated: await inspectionSheetGated(order.id).catch(() => false),
     track: shown,
     startAuto: start.auto ? { days: start.days, signed: !!start.at } : null,
     supplierFactory: await supplierFactory(order),
@@ -743,7 +757,18 @@ export async function productionTasks(
   const store = getStore();
   let tracks: ProductionTrack[] = [];
   let rows: SkuInspection[] = [];
+  let sheetOrders = new Set<string>();
   try {
+    sheetOrders = new Set(
+      (
+        await store.list("requirements", {
+          filter: {
+            orderId: live.map((o) => o.id),
+            key: INSPECTION_SHEET_SENT_KEY,
+          },
+        })
+      ).map((r) => r.orderId),
+    );
     [tracks, rows] = await Promise.all([
       store.list("production_tracks", {
         filter: { orderId: live.map((o) => o.id) },
@@ -765,7 +790,12 @@ export async function productionTasks(
       const track = tracks.find((t) => t.orderId === order.id) ?? null;
       const mine = latest.filter((r) => r.orderId === order.id);
       for (const c of dueProductionCandidates(
-        wellmixProductionCandidates(order, track, mine),
+        wellmixProductionCandidates(
+          order,
+          track,
+          mine,
+          sheetOrders.has(order.id),
+        ),
         now,
       ))
         out.push({ ...c, order });
@@ -776,7 +806,8 @@ export async function productionTasks(
           r.result === "rejected" &&
           !r.supplierRespondedAt,
       );
-      if (open.length)
+      // Com o relatório, a correção é a linha devolvida dele.
+      if (open.length && !sheetOrders.has(order.id))
         out.push({
           kind: "sku_fix",
           order,
@@ -816,6 +847,11 @@ export function wellmixProductionCandidates(
     "productionStartAt" | "followups" | "etd" | "inspectionScheduledAt"
   > | null,
   latest: Pick<SkuInspection, "result" | "supplierRespondedAt">[],
+  /**
+   * Pedido com o relatório de inspeção por produto: a correção e a nova
+   * validação são pendências do relatório (linha devolvida e reenviada).
+   */
+  sheetGated = false,
 ): ProductionCandidate[] {
   const out: ProductionCandidate[] = [];
   for (const f of followupsOpen(track))
@@ -828,7 +864,7 @@ export function wellmixProductionCandidates(
   const fixed = latest.filter(
     (r) => r.result === "rejected" && r.supplierRespondedAt,
   );
-  if (fixed.length)
+  if (fixed.length && !sheetGated)
     out.push({
       kind: "sku_inspection",
       title: `Inspecionar de novo: pedido #${order.number}`,

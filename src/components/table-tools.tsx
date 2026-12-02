@@ -22,6 +22,12 @@ import {
   type PageSize,
 } from "@/lib/table-tools";
 import { twMerge } from "tailwind-merge";
+import {
+  isFresh,
+  parseTableView,
+  readListReturn,
+  type ReturnList,
+} from "@/lib/list-return";
 
 /*
  * Busca, ordenação e paginação de qualquer tabela do portal (padrão do
@@ -78,6 +84,22 @@ function readPageSize(): PageSize {
 }
 
 const noSubscribe = () => () => {};
+
+/**
+ * A vista guardada desta tabela (texto, para o React comparar), quando a
+ * pessoa volta dos detalhes para o mesmo endereço da lista; nula fora disso.
+ */
+function tableRestoreRaw(returnKey: ReturnList | undefined): string | null {
+  if (!returnKey) return null;
+  const saved = readListReturn(returnKey);
+  if (
+    !saved?.table ||
+    saved.url !== window.location.pathname + window.location.search ||
+    !isFresh(saved, Date.now())
+  )
+    return null;
+  return JSON.stringify({ at: saved.at, ...saved.table });
+}
 
 /* Tamanho da página compartilhado pelas tabelas da tela e guardado no
    aparelho; sem armazenamento (aba anônima) vale só enquanto a tela está aberta. */
@@ -187,8 +209,14 @@ function readShape(
     Array.from(headRow.cells).forEach((cell, index) => {
       if (cell.colSpan > 1) return;
       if (!(cell.textContent ?? "").trim()) return;
-      // Cabeçalho com botão, link ou campo (ex.: marcar todas) tem ação própria.
-      if (cell.querySelector("a, button, input, select, label")) return;
+      // Cabeçalho com botão, link ou campo (ex.: marcar todas) tem ação
+      // própria. A dica do título (`data-table-hint`, InfoTip) não conta.
+      if (
+        Array.from(
+          cell.querySelectorAll("a, button, input, select, label"),
+        ).some((el) => !el.closest("[data-table-hint]"))
+      )
+        return;
       if (cell.dataset.sortable === "false") return;
       headers.set(index, cell);
     });
@@ -207,6 +235,8 @@ export function TableTools({
   paginated = true,
   stickyHead = false,
   stickyBar,
+  returnKey,
+  alwaysSearch = false,
   ...tableAttrs
 }: {
   children: ReactNode;
@@ -225,6 +255,18 @@ export function TableTools({
   stickyHead?: boolean;
   /** Faixa no alto do cabeçalho congelado (ex.: o aviso do "Carregar"). */
   stickyBar?: ReactNode;
+  /**
+   * Lista que lembra a vista ao voltar dos detalhes (src/lib/list-return.ts;
+   * dono, 19/11/2026): a busca, a ordem e a página desta tabela voltam como
+   * estavam quando a pessoa abriu uma linha.
+   */
+  returnKey?: ReturnList;
+  /**
+   * Busca sempre à vista, mesmo com poucas linhas (dono, 27/11/2026: as
+   * listas de Consultas e Cadastrar produto têm o buscador em qualquer
+   * coluna). A ordem e a paginação seguem a regra de sempre.
+   */
+  alwaysSearch?: boolean;
 } & { [key: `data-${string}`]: string | undefined }) {
   const tableRef = useRef<HTMLTableElement>(null);
   /** Cabeçalho congelado: a tabela dele, a moldura de cada parte e o quadro. */
@@ -322,7 +364,10 @@ export function TableTools({
       rows.some((row) => row.querySelector("input, select, textarea"));
     const paged = useTools && paginated && !editGrid;
     const matched = ordered.filter(
-      (row) => !useTools || !searchable || matchesQuery(rowText(row), query),
+      (row) =>
+        !(useTools || alwaysSearch) ||
+        !searchable ||
+        matchesQuery(rowText(row), query),
     );
     matchedRef.current = matched;
     let { current } = pageRange(page, pageSize, matched.length);
@@ -354,7 +399,36 @@ export function TableTools({
         ? prev
         : { rows: rows.length, matched: matched.length, paged },
     );
-  }, [sortable, searchable, paginated, sort, query, page, pageSize, labels]);
+  }, [
+    sortable,
+    searchable,
+    paginated,
+    sort,
+    query,
+    page,
+    pageSize,
+    labels,
+    alwaysSearch,
+  ]);
+
+  // Volta dos detalhes (returnKey): a busca, a ordem e a página guardadas
+  // quando a pessoa abriu a linha, se a lista é a mesma (mesmo endereço).
+  // Lidas no render (no servidor, nada), uma vez por volta.
+  const restoreRaw = useSyncExternalStore(
+    noSubscribe,
+    () => tableRestoreRaw(returnKey),
+    () => null,
+  );
+  const [restoredRaw, setRestoredRaw] = useState<string | null>(null);
+  if (restoreRaw && restoreRaw !== restoredRaw) {
+    setRestoredRaw(restoreRaw);
+    const view = parseTableView(JSON.parse(restoreRaw));
+    if (view) {
+      setQuery(view.query);
+      setSort(view.sort);
+      setPage(view.page);
+    }
+  }
 
   // Uma linha pede para aparecer: limpa a busca que a esconde e reaplica.
   useEffect(() => {
@@ -400,6 +474,9 @@ export function TableTools({
     if (!table) return;
     const head = headTableRef.current;
     const pick = (target: EventTarget | null) => {
+      // A dica do título abre o balão dela, sem ordenar.
+      if ((target as HTMLElement | null)?.closest?.("[data-table-hint]"))
+        return null;
       const cell = (target as HTMLElement | null)?.closest?.(
         "th[data-table-sort]",
       ) as HTMLTableCellElement | null;
@@ -474,12 +551,19 @@ export function TableTools({
   }, []);
 
   const showTools = !!stats && stats.rows >= MIN_ROWS;
+  const showSearch = showTools || (alwaysSearch && !!stats && stats.rows > 0);
   const parts = stickyHead ? splitTable(children) : null;
   const range = stats ? pageRange(page, pageSize, stats.matched) : null;
 
   return (
-    <div data-table-tools>
-      {showTools && searchable ? (
+    <div
+      data-table-tools
+      data-table-return={returnKey}
+      data-table-state={
+        returnKey ? JSON.stringify({ query, sort, page }) : undefined
+      }
+    >
+      {showSearch && searchable ? (
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <input
             type="search"
@@ -559,7 +643,7 @@ export function TableTools({
           </table>
         </div>
       )}
-      {showTools && stats.matched === 0 ? (
+      {showSearch && stats.matched === 0 ? (
         <p className="mt-2 text-[13px] text-zinc-500" data-table-none>
           {labels["tableTools.none"]}
         </p>

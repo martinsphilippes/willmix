@@ -7,7 +7,7 @@ export const pt = {
   "orderTerms.payment.choose": "Escolha a forma de pagamento",
   "orderTerms.payment.none": "Nenhuma forma ativa em Configurações",
   "orderTerms.payment.hint":
-    "As formas ativas de Configurações → Formas de pagamento do cliente. O pedido nasce com ela; a escolha valendo (alçada e boletos) fica no pedido.",
+    "As formas ativas de Cadastros → Formas de pagamento. O pedido nasce com ela; a escolha valendo (alçada e boletos) fica no pedido.",
   "orderTerms.payment.preview": "Previsão de pagamento",
   "orderTerms.payment.noCharge": "sem cobrança",
   "orderTerms.payment.interest": "+ juros de {rate}% ao mês ({days} dias)",
@@ -15,10 +15,10 @@ export const pt = {
   "orderTerms.payment.noTotal":
     "Os valores aparecem com o valor total do pedido (produtos com preço previsto). As datas saem no pedido, quando cada evento acontece.",
   "reqBatch.error.order_terms_payment_plan":
-    "Escolha a forma de pagamento (uma das formas ativas em Configurações → Formas de pagamento do cliente).",
+    "Escolha a forma de pagamento (uma das formas ativas em Cadastros → Formas de pagamento).",
   "orderTerms.title": "Condições do pedido",
   "orderTerms.hint":
-    "Valem para todos os produtos desta solicitação. Escolha o país e o grupo antes dos produtos.",
+    "Valem para todos os produtos desta solicitação: tipo de operação, formato de venda e forma de pagamento.",
   "orderTerms.operationType": "Tipo de operação",
   "orderTerms.operation.ts": "TS (Trading Sales)",
   "orderTerms.operation.sale": "Venda",
@@ -34,6 +34,9 @@ export const pt = {
   "orderTerms.tier.evo": "Evo",
   "orderTerms.tier.super": "Super",
   "orderTerms.delivery": "Entrega",
+  // Quadro Entrega (dono, 21/11/2026; docs/ORDER_TERMS.md, seção 11.24).
+  "orderTerms.deliveryHint":
+    "Como o pedido sai do fornecedor e chega ao cliente. Escolha o país e o grupo antes dos produtos.",
   "orderTerms.carrier": "Transportador",
   "orderTerms.carrierNone": "Escolha o transportador",
   "orderTerms.redispatch": "Re-despacho",
@@ -154,6 +157,9 @@ export const pt = {
   "requestDraft.updated": "salvo em {date}",
   "requestDraft.open": "Aberto",
   "requestDraft.resume": "Continuar",
+  // O administrador abre o rascunho de outro login no formulário (dono, 21/11/2026).
+  "requestDraft.otherOwner":
+    "Rascunho salvo por {name}. Como administrador, você pode completar e enviar: as alterações ficam no rascunho de {name} e, no envio, a solicitação sai com você como solicitante.",
   "requestDraft.delete": "Apagar",
   "reqBatch.error.draft_not_found":
     "Rascunho não encontrado (já enviado ou apagado).",
@@ -182,6 +188,7 @@ export const pt = {
   "productBrowser.defaultQty": "Quantidade padrão (caixas)",
   "productBrowser.defaultQtyHint":
     'Cada produto acrescentado entra no pedido com estas caixas master (caixas × peças por caixa, nunca abaixo do pedido mínimo) e já recolhido em "Produtos no pedido". Vazio: o pedido mínimo, com a ficha aberta.',
+  "productBrowser.search": "Buscar produto por nome ou código",
   "productBrowser.selectAll": "Selecionar todos desta página",
   "productBrowser.select": "Selecionar {name}",
   "productBrowser.photo": "Foto",
@@ -262,6 +269,10 @@ export const pt = {
   "reqBatch.error.order_terms_invalid": "Confira as condições do pedido.",
   "reqBatch.error.order_terms_mismatch":
     "Há produto de outro país ou grupo. Um pedido só tem produtos do país e do grupo escolhidos.",
+  "reqBatch.error.rca_invalid":
+    "Escolha um RCA da lista de vendedores ativos do Sankhya.",
+  "reqBatch.error.catalog_only":
+    "Nesta tela só entram produtos da base: escolha um produto do catálogo em cada linha.",
   "reqBatch.error.contacts_required":
     "Preencha os contatos do cliente (sócio, comprador, financeiro e fiscal, logística).",
   "reqBatch.error.contacts_invalid":
@@ -311,7 +322,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.payment.choose": "Choose the payment terms",
   "orderTerms.payment.none": "No active payment terms in Settings",
   "orderTerms.payment.hint":
-    "The active terms from Settings → Customer payment terms. The order starts with them; the binding choice (approval and bank slips) stays in the order.",
+    "The active terms from Master data → Payment methods. The order starts with them; the binding choice (approval and bank slips) stays in the order.",
   "orderTerms.payment.preview": "Payment forecast",
   "orderTerms.payment.noCharge": "no charge",
   "orderTerms.payment.interest": "+ {rate}% monthly interest ({days} days)",
@@ -319,10 +330,10 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.payment.noTotal":
     "Amounts appear with the order total (products with a forecast price). Dates come in the order, as each event happens.",
   "reqBatch.error.order_terms_payment_plan":
-    "Choose the payment terms (one of the active terms in Settings → Customer payment terms).",
+    "Choose the payment terms (one of the active terms in Master data → Payment methods).",
   "orderTerms.title": "Order terms",
   "orderTerms.hint":
-    "They apply to every product in this request. Choose the country and the group before the products.",
+    "They apply to every product in this request: operation type, sale format and payment terms.",
   "orderTerms.operationType": "Operation type",
   "orderTerms.operation.ts": "TS (Trading Sales)",
   "orderTerms.operation.sale": "Sale",
@@ -338,6 +349,9 @@ export const en: Record<keyof typeof pt, string> = {
   "orderTerms.tier.evo": "Evo",
   "orderTerms.tier.super": "Super",
   "orderTerms.delivery": "Delivery",
+  // Delivery card (owner, 21/11/2026; docs/ORDER_TERMS.md, section 11.24).
+  "orderTerms.deliveryHint":
+    "How the order leaves the supplier and reaches the customer. Choose the country and the group before the products.",
   "orderTerms.carrier": "Carrier",
   "orderTerms.carrierNone": "Choose the carrier",
   "orderTerms.redispatch": "Redispatch",
@@ -456,6 +470,9 @@ export const en: Record<keyof typeof pt, string> = {
   "requestDraft.updated": "saved on {date}",
   "requestDraft.open": "Open",
   "requestDraft.resume": "Continue",
+  // An administrator opens another login's draft in the form (owner, 21/11/2026).
+  "requestDraft.otherOwner":
+    "Draft saved by {name}. As an administrator, you can complete and send it: your changes stay in {name}'s draft and, when sent, the request goes out with you as the requester.",
   "requestDraft.delete": "Delete",
   "reqBatch.error.draft_not_found":
     "Draft not found (already sent or deleted).",
@@ -484,6 +501,7 @@ export const en: Record<keyof typeof pt, string> = {
   "productBrowser.defaultQty": "Default quantity (cartons)",
   "productBrowser.defaultQtyHint":
     'Each product added goes into the order with these master cartons (cartons × pieces per carton, never below the minimum order), already collapsed in "Products in the order". Empty: the minimum order, with the sheet open.',
+  "productBrowser.search": "Search by name or code",
   "productBrowser.selectAll": "Select all on this page",
   "productBrowser.select": "Select {name}",
   "productBrowser.photo": "Photo",
@@ -564,6 +582,10 @@ export const en: Record<keyof typeof pt, string> = {
   "reqBatch.error.order_terms_invalid": "Check the order terms.",
   "reqBatch.error.order_terms_mismatch":
     "There is a product from another country or group. An order only has products of the chosen country and group.",
+  "reqBatch.error.rca_invalid":
+    "Choose a sales rep from the list of active Sankhya sales reps.",
+  "reqBatch.error.catalog_only":
+    "Only products from the catalog can be ordered on this screen: choose a catalog product in each row.",
   "reqBatch.error.contacts_required":
     "Fill in the customer contacts (partner, buyer, finance and tax, logistics).",
   "reqBatch.error.contacts_invalid":
@@ -612,7 +634,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.payment.choose": "选择付款方式",
   "orderTerms.payment.none": "设置中没有启用的付款方式",
   "orderTerms.payment.hint":
-    "来自 设置 → 客户付款方式 中启用的方式。订单以此为初始值；正式选择（审批与付款单）在订单中进行。",
+    "来自 档案 → 付款方式 中启用的方式。订单以此为初始值；正式选择（审批与付款单）在订单中进行。",
   "orderTerms.payment.preview": "付款预估",
   "orderTerms.payment.noCharge": "不收费",
   "orderTerms.payment.interest": "+ 每月 {rate}% 利息（{days} 天）",
@@ -620,10 +642,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.payment.noTotal":
     "金额随订单总额（有预估价格的产品）显示。日期在订单中随各事件发生而确定。",
   "reqBatch.error.order_terms_payment_plan":
-    "请选择付款方式（设置 → 客户付款方式 中启用的方式之一）。",
+    "请选择付款方式（档案 → 付款方式 中启用的方式之一）。",
   "orderTerms.title": "订单条件",
-  "orderTerms.hint":
-    "适用于本申请的所有产品。请先选择国家和产品组，再选择产品。",
+  "orderTerms.hint": "适用于本申请的所有产品：业务类型、销售模式和付款方式。",
   "orderTerms.operationType": "业务类型",
   "orderTerms.operation.ts": "TS（贸易销售）",
   "orderTerms.operation.sale": "销售",
@@ -639,6 +660,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderTerms.tier.evo": "Evo",
   "orderTerms.tier.super": "Super",
   "orderTerms.delivery": "交货",
+  // 交货卡片（所有者，2026/11/21；docs/ORDER_TERMS.md 第 11.24 节）。
+  "orderTerms.deliveryHint":
+    "订单如何从供应商发出并送达客户。请先选择国家和产品组，再选择产品。",
   "orderTerms.carrier": "承运商",
   "orderTerms.carrierNone": "请选择承运商",
   "orderTerms.redispatch": "转运",
@@ -744,6 +768,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "requestDraft.updated": "保存于 {date}",
   "requestDraft.open": "已打开",
   "requestDraft.resume": "继续",
+  // 管理员在表单中打开其他账号的草稿（所有者，2026/11/21）。
+  "requestDraft.otherOwner":
+    "草稿由 {name} 保存。作为管理员，您可以补全并发送：修改保存在 {name} 的草稿中；发送时，需求单以您作为申请人。",
   "requestDraft.delete": "删除",
   "reqBatch.error.draft_not_found": "未找到草稿（已提交或已删除）。",
   "historyPick.add": "加入订单",
@@ -771,6 +798,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "productBrowser.defaultQty": "默认数量（箱）",
   "productBrowser.defaultQtyHint":
     "每个添加的产品按此外箱数量加入订单（箱数 × 每箱件数，不低于最小起订量），并在“订单中的产品”中收起。留空：最小起订量，产品表展开。",
+  "productBrowser.search": "按名称或编码搜索",
   "productBrowser.selectAll": "选择本页全部",
   "productBrowser.select": "选择 {name}",
   "productBrowser.photo": "图片",
@@ -846,6 +874,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqBatch.error.order_terms_invalid": "请检查订单条件。",
   "reqBatch.error.order_terms_mismatch":
     "有来自其他国家或产品组的产品。订单只能包含所选国家和产品组的产品。",
+  "reqBatch.error.rca_invalid":
+    "请从 Sankhya 的在职销售代表列表中选择一位销售代表。",
+  "reqBatch.error.catalog_only":
+    "此页面只能订购目录中的产品：请在每一行选择目录中的产品。",
   "reqBatch.error.contacts_required":
     "请填写客户联系人（股东、采购、财务和税务、物流）。",
   "reqBatch.error.contacts_invalid":

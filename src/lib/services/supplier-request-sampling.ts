@@ -17,6 +17,7 @@ import {
   samplingCanReview,
   samplingCanSubmit,
   samplingCanUpload,
+  samplingFor,
   samplingKind,
   samplingOf,
   samplingRoundFiles,
@@ -58,7 +59,9 @@ async function load(user: User, id: string) {
     !!user.partyId &&
     request.supplierId === user.partyId;
   if (!wellmix && !own) throw new SupplierRequestError("not_found");
-  const sampling = samplingOf(request);
+  // Desde o começo da cotação do item (dono, 22/11/2026): em andamento, ele
+  // já pode adiantar a amostra.
+  const sampling = samplingFor(request);
   if (!sampling) throw new SupplierRequestError("sampling_not_open");
   return { request, sampling, wellmix };
 }
@@ -343,4 +346,51 @@ export async function notifyLateSampling(
     count++;
   }
   return count;
+}
+
+/**
+ * "Necessita amostragem" da consulta (dono, 27/11/2026): só a Wellmix com a
+ * ação de decidir a solicitação marca ou desmarca, para todos os produtos da
+ * solicitação de uma vez. Marcada, o fornecedor passa a ver e enviar a
+ * amostra; na aprovada, a amostragem abre na hora (com o prazo) e ele é
+ * avisado. Desmarcada, a amostra some da tela dele e nada espera por ela; o
+ * que ele já mandou fica guardado.
+ */
+export async function setSupplierRequestSamplingNeed(
+  user: User,
+  id: string,
+  need: boolean,
+): Promise<SupplierRequest[]> {
+  assertScreen(user, "quotes");
+  if (!isWellmix(user)) throw new SupplierRequestError("forbidden");
+  assertCan(user, "supplierRequest.decide");
+  // Sem o `load` da amostragem: desmarcada, ela não está aberta.
+  const request = await getStore().get("supplier_requests", id);
+  if (!request) throw new SupplierRequestError("not_found");
+  const { supplierRequestGroup } = await import("./supplier-requests");
+  const { openSampling } = await import("@/lib/supplier-request-sampling");
+  const group = await supplierRequestGroup(user, request);
+  const store = getStore();
+  const now = new Date().toISOString();
+  const out: SupplierRequest[] = [];
+  for (const r of group) {
+    const opens =
+      need && r.status === "approved" && !r.sampling && !r.productId;
+    const updated = await store.update("supplier_requests", r.id, {
+      samplingNeed: need ? "yes" : "no",
+      ...(opens ? { sampling: openSampling(now, user.id) } : {}),
+    });
+    out.push(updated);
+    if (opens) await notifySamplingOpened(updated);
+  }
+  await audit(
+    user,
+    "supplier_request.sampling_need",
+    "supplier_request",
+    request.id,
+    `Solicitação ao fornecedor nº ${request.number}: necessita amostragem = ${need ? "sim" : "não"}`,
+    { samplingNeed: request.samplingNeed ?? null },
+    { samplingNeed: need ? "yes" : "no" },
+  );
+  return out;
 }

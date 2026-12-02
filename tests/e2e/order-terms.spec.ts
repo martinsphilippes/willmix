@@ -3,9 +3,11 @@ import {
   chooseCustomerLogin,
   confirmAsCustomer,
   fillCustomerContacts,
+  editOrderTerms,
   fillOrderTerms,
   login,
   createdRequestId,
+  openSettingsTab,
 } from "./helpers";
 
 /*
@@ -101,10 +103,27 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   await page.goto("/app/requests");
   const listed = page.locator(`[data-request-list-draft="${draftId}"]`);
   await expect(listed).toContainText(/Rascunho|Draft/);
-  // Também com filtro de situação (dono, 17/11/2026).
+  // Número persistente desde o rascunho (dono, 19/11/2026): só o número,
+  // como link que continua o rascunho. Está no card Rascunhos, não em
+  // Atrasadas (rascunho não é solicitação enviada).
+  const draftNumber = (
+    await listed.locator("[data-request-number]").textContent()
+  )?.trim();
+  expect(draftNumber).toMatch(/^\d+$/);
   await page.goto("/app/requests?situ=late");
+  await expect(listed).toHaveCount(0);
+  await page.goto("/app/requests?situ=draft");
   await expect(listed).toBeVisible();
+  // O número e o ícone abrem os detalhes do rascunho, só para consulta
+  // (dono, 19/11/2026); "Continuar edição" volta ao formulário.
+  await expect(listed.locator("[data-request-draft-open]")).toHaveAttribute(
+    "href",
+    `/app/requests/batch/${draftId}`,
+  );
   await listed.locator("[data-request-list-draft-open]").click();
+  await page.waitForURL(new RegExp(`/app/requests/batch/${draftId}$`));
+  await expect(page.locator("[data-draft-status]")).toContainText("Rascunho");
+  await page.locator("[data-draft-resume]").click();
   await page.waitForURL(new RegExp(`/app/requests/new\\?draft=${draftId}`));
   await expect(
     terms.locator('[data-order-terms-format-option="wellmix"]'),
@@ -122,6 +141,17 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   await chooseCustomerLogin(page, "joao@lojista.com");
   await fillOrderTerms(page, { format: "wd", redispatch: "yes" });
   await expect(page.locator("[data-request-origin-missing]")).toHaveCount(0);
+  // Tudo preenchido: cada quadro se recolhe num resumo de uma linha (dono,
+  // 19 e 21/11/2026), o transportador no da Entrega; Editar abre de novo.
+  const summary = terms.locator("[data-order-terms-collapsed]");
+  await expect(summary).toHaveCount(2);
+  await expect(
+    terms.locator(
+      '[data-order-terms-section="delivery"] [data-order-terms-collapsed]',
+    ),
+  ).toContainText("Wellmix");
+  await expect(terms.locator("[data-order-terms-body]:visible")).toHaveCount(0);
+  await editOrderTerms(page);
   // A Wellmix chama o transportador: com re-despacho, duas transportadoras.
   await expect(
     terms.locator("[data-order-terms-redispatch-carrier-summary]"),
@@ -146,6 +176,9 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   await terms
     .locator("[data-order-terms-redispatch-carrier]")
     .selectOption("portal:transportador");
+  // Completo de novo: os dois quadros recolhem sozinhos.
+  await expect(terms.locator("[data-order-terms-collapsed]")).toHaveCount(2);
+  await editOrderTerms(page);
   // Cliente e transportador escolhidos: código (e CNPJ do transportador) e
   // nome logo abaixo. A busca por nome, código ou CNPJ saiu (dono,
   // 16/11/2026): só a lista "Escolha o transportador".
@@ -221,6 +254,11 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   await expect(page.locator(`[data-request-draft="${draftId}"]`)).toHaveCount(
     0,
   );
+  // E a solicitação enviada repete o número reservado no rascunho.
+  await page.goto("/app/requests");
+  await expect(
+    page.locator(`[data-request-row="${requestId}"] [data-request-number]`),
+  ).toHaveText(draftNumber!);
 
   // O cliente confirma: aviso "sem devoluções" e o CNPJ do re-despacho.
   await login(page, "joao@lojista.com");
@@ -388,6 +426,7 @@ test("Histórico do cliente → pedido: filtra pela família, acrescenta com um 
 
   // Trocar a família com produto no pedido: o aviso recomenda terminar este
   // pedido; "Manter" desfaz a troca, "Trocar" limpa os produtos.
+  await editOrderTerms(page);
   const family = page.locator("[data-order-terms-group]");
   const dialog = page.locator("[data-order-terms-switch]");
   await family.selectOption("fm:INFLAVEIS");
@@ -516,8 +555,13 @@ test("Lupa da busca de produto: seletor com Grupo, Sub grupo e Coleção, seleç
     ),
   ).toHaveAttribute("data-seen", "all");
 
-  // Clique na boneca: entra no pedido e o seletor continua aberto.
-  await browser.locator('[data-product-browser-add="prod-boneca"]').click();
+  // Busca por nome ou código no seletor (o mesmo buscador da página): a
+  // boneca entra no pedido e o seletor continua aberto.
+  const browserSearch = browser.locator("[data-product-browser-search]");
+  await browserSearch.locator("[data-product-picker-input]").fill("boneca");
+  await browserSearch
+    .locator('[data-product-picker-option="prod-boneca"]')
+    .click();
   await expect(
     browser.locator('[data-product-browser-item="prod-boneca"]'),
   ).toHaveAttribute("data-state", "in-order");
@@ -678,7 +722,7 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
 }) => {
   // O frete de entrega padrão fica nas Configurações (R$ 8.000 de início).
   await login(page, "admin@wellmix.com");
-  await page.goto("/app/settings");
+  await openSettingsTab(page, "vendas");
   await expect(page.locator("[data-settings-delivery-freight]")).toHaveValue(
     "8000",
   );
@@ -725,13 +769,30 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
     .first();
   // Sem botão (dono, 16/11/2026): escolhido o produto, a conta roda sozinha.
   await expect(forecast.locator("[data-price-forecast-submit]")).toHaveCount(0);
-  // Só "Preço" e "Valor total": sempre com frete (dono, 16/11/2026), mesmo
-  // com o cliente chamando (PRECO_COM_FRETE_REFERENCIA).
+  // Preço com frete (dono, 16/11/2026), mesmo com o cliente chamando
+  // (PRECO_COM_FRETE_REFERENCIA), e o mesmo preço sem frete (dono,
+  // 22/11/2026: PRECO_PRODUTO_META), com o nome do formato e do nível.
   const priceLine = forecast.locator('[data-price-forecast-line="price"]');
   await expect(priceLine).toHaveText(/10,00/);
   await expect(
+    forecast.locator('[data-price-forecast-line="priceNoFreight"]'),
+  ).toHaveText(/9,20/);
+  await expect(
+    forecast.locator("[data-price-forecast-price-no-freight-label]"),
+  ).toHaveText(/sem frete/);
+  await expect(
+    forecast.locator("[data-price-forecast-price-label]"),
+  ).toHaveText(/com frete/);
+  await expect(
     forecast.locator('[data-price-forecast-line="total"]'),
   ).toHaveText(/R\$/);
+  // O total sem frete (dono, 22/11/2026): menor, em itálico e cinza escuro;
+  // a soma do pedido (abaixo) segue com frete.
+  const totalNoFreight = forecast.locator(
+    '[data-price-forecast-line="totalNoFreight"]',
+  );
+  await expect(totalNoFreight).toHaveText(/R\$/);
+  await expect(totalNoFreight).toHaveCSS("font-style", "italic");
   for (const gone of ["product", "withFreight", "wd", "retail"])
     await expect(
       forecast.locator(`[data-price-forecast-line="${gone}"]`),
@@ -756,6 +817,7 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
   );
   // Forma de pagamento logo abaixo do Valor total (dono, 16/11/2026): a
   // previsão reparte o valor total pelas parcelas da forma escolhida.
+  await editOrderTerms(page);
   const payment = page.locator("[data-order-terms-payment]");
   await payment
     .locator("[data-order-terms-payment-plan]")
@@ -788,6 +850,7 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
   await terms
     .locator("[data-order-terms-carrier]")
     .selectOption("portal:transportador");
+  await editOrderTerms(page);
   await terms.locator("[data-order-terms-freight]").fill("1.500,50");
   await expect(priceLine).toHaveText(/10,00/);
   await expect.poll(() => last().get("freight")).toBe("1500.5");

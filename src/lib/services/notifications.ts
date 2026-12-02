@@ -11,6 +11,7 @@ import {
 import type { NewRow } from "@/lib/db/store";
 import { WELLMIX_ROLES } from "@/lib/auth/permissions";
 import { isLoginName } from "@/lib/auth/login-id";
+import { isPathReleased } from "@/lib/rollout";
 import { isLocale, translator, type Translate } from "@/i18n";
 
 export interface NotifyTarget {
@@ -93,7 +94,22 @@ export async function notify(target: NotifyTarget, message: NotifyMessage) {
         ? "recipient"
         : null
       : message.actor;
+  // Go-live gradual (docs/GO_LIVE.md): aviso que leva a uma área ainda não
+  // liberada não sai para quem não é administrador.
+  const phase = users.length
+    ? await (await import("./rollout")).loadRollout()
+    : null;
+  const phaseAreas = phase ? new Set<string>(phase.areas) : null;
+  let sent = 0;
   for (const user of users) {
+    if (
+      phaseAreas &&
+      message.link &&
+      user.role !== "admin" &&
+      !isPathReleased(phaseAreas, user, message.link)
+    )
+      continue;
+    sent++;
     const text = textFor(user, message);
     const row = {
       userId: user.id,
@@ -119,7 +135,7 @@ export async function notify(target: NotifyTarget, message: NotifyMessage) {
       status: await sendWhatsapp(user, text),
     });
   }
-  return users.length;
+  return sent;
 }
 
 /** Texto no idioma do destinatário (preferência do cadastro; sem ela, pt). */
@@ -195,6 +211,14 @@ const PARTNER_ROLES: Role[] = [
   "ocp",
   "marketing_agency",
 ];
+
+/**
+ * Os logins ativos que um destino alcança (a mesma leitura de `notify`):
+ * quem monta um aviso por pessoa, como o resumo diário dos lembretes de
+ * prazo, junta os destinos antes de enviar.
+ */
+export const usersOfTarget = (target: NotifyTarget): Promise<User[]> =>
+  resolveUsers(target);
 
 async function resolveUsers(target: NotifyTarget): Promise<User[]> {
   const store = getStore();

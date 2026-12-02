@@ -246,6 +246,91 @@ export function bookingItemPatch(
   field: BookingItemField,
   raw: string,
 ): Partial<BookingItem> | null {
+  const patch = bookingItemFieldPatch(item, field, raw);
+  if (patch) assertBookingWeights({ ...item, ...patch });
+  return patch;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Peso bruto: maior que o líquido e a fórmula "=*1,07" (dono, 25/11/2026)    */
+/* ------------------------------------------------------------------------ */
+
+/** Peso bruto menor ou igual ao líquido do mesmo item: recusado. */
+export class BookingWeightError extends Error {
+  constructor(code: "booking_gross_not_above_net" | "booking_gross_formula") {
+    super(code);
+  }
+}
+
+/**
+ * Fórmula do peso bruto: um múltiplo do peso líquido, digitado como
+ * "=*1,07" (também "=*1.07", "= * 1,07" e "=x1,07"). Devolve o fator ou
+ * null quando o texto não começa com "=" (é um número comum).
+ * Fórmula que não dá para ler: BookingWeightError("booking_gross_formula").
+ */
+export function grossWeightFactor(raw: string): number | null {
+  const value = raw.replace(/\s+/g, "").trim();
+  if (!value.startsWith("=")) return null;
+  const m = /^=[*xX×]([\d.,]+)$/.exec(value);
+  const n = m ? parseNumberInput(m[1]) : null;
+  if (n === null || !Number.isFinite(n) || n <= 0 || n > 1000)
+    throw new BookingWeightError("booking_gross_formula");
+  return n;
+}
+
+/** Peso líquido × fator, com 4 casas (sem lixo de ponto flutuante). */
+export const grossFromNet = (net: number, factor: number) =>
+  Math.round(net * factor * 10000) / 10000;
+
+/**
+ * Regra do item (e do gatilho do banco, booking_items_weight_guard): com os
+ * dois pesos preenchidos, o bruto é maior que o líquido.
+ */
+export function bookingWeightsOk(
+  item: Partial<Pick<BookingItem, "netWeightPcKg" | "grossWeightPcKg">>,
+): boolean {
+  const net = item.netWeightPcKg;
+  const gross = item.grossWeightPcKg;
+  return typeof net !== "number" || typeof gross !== "number" || gross > net;
+}
+
+export function assertBookingWeights(
+  item: Partial<Pick<BookingItem, "netWeightPcKg" | "grossWeightPcKg">>,
+): void {
+  if (!bookingWeightsOk(item))
+    throw new BookingWeightError("booking_gross_not_above_net");
+}
+
+/**
+ * Pesos lidos da planilha: bruto menor ou igual ao líquido não entra (fica
+ * em branco e o item mostra o campo a preencher), porque o banco recusa.
+ */
+export function importedWeights<
+  T extends Pick<BookingItem, "netWeightPcKg" | "grossWeightPcKg">,
+>(item: T): T {
+  return bookingWeightsOk(item) ? item : { ...item, grossWeightPcKg: null };
+}
+
+/**
+ * O campo sozinho, sem a regra dos pesos: quem chama confere no fim
+ * (bookingItemPatch e bookingItemPatches).
+ */
+export function bookingItemFieldPatch(
+  item: PatchableItem,
+  field: BookingItemField,
+  raw: string,
+): Partial<BookingItem> | null {
+  // Peso bruto pela fórmula: o líquido do item × o fator.
+  if (field === "grossWeightPcKg") {
+    const factor = grossWeightFactor(raw);
+    if (factor !== null) {
+      const net = item.netWeightPcKg;
+      if (typeof net !== "number")
+        throw new BookingWeightError("booking_gross_formula");
+      const gross = grossFromNet(net, factor);
+      return item.grossWeightPcKg === gross ? null : { grossWeightPcKg: gross };
+    }
+  }
   // Capacidade: mililitros ou o tamanho em texto (os dois campos juntos).
   if (field === "capacityMl") {
     const next = readBookingCapacity(raw, item);
@@ -270,13 +355,28 @@ export function bookingItemPatches(
 ): Partial<BookingItem> | null {
   let current = item;
   let patch: Partial<BookingItem> | null = null;
-  for (const [field, raw] of values) {
-    const next = bookingItemPatch(current, field, raw);
+  for (const [field, raw] of bulkOrder(values)) {
+    const next = bookingItemFieldPatch(current, field, raw);
     if (!next) continue;
     patch = { ...(patch ?? {}), ...next };
     current = { ...current, ...next } as PatchableItem;
   }
+  // Os pesos conferidos no fim: líquido e bruto podem mudar juntos.
+  if (patch) assertBookingWeights(current);
   return patch;
+}
+
+/**
+ * Ordem dos campos no preenchimento em massa: o peso bruto por último, para a
+ * fórmula usar o líquido que entra junto.
+ */
+export function bulkOrder<T extends readonly [BookingItemField, string]>(
+  values: ReadonlyArray<T>,
+): T[] {
+  return [...values].sort(
+    (a, b) =>
+      Number(a[0] === "grossWeightPcKg") - Number(b[0] === "grossWeightPcKg"),
+  );
 }
 
 /**
@@ -294,6 +394,9 @@ export function bulkValueValid(
   if (field === "ncm") return value.replace(/\D/g, "").length === 8;
   try {
     if (field === "capacityMl") readBookingCapacity(value, {});
+    // Peso bruto: um número ou a fórmula "=*1,07" (o líquido de cada item).
+    else if (field === "grossWeightPcKg" && grossWeightFactor(value) !== null)
+      return true;
     else readBookingItemValue(field, value);
     return true;
   } catch {
@@ -513,7 +616,16 @@ export interface BookingLotRow {
   /** Texto do status no idioma da tela (a busca procura por ele também). */
   statusLabel: string;
   origin: string;
+  /**
+   * Supplier (o Fornecedor, dono do book; dono, 25/11/2026): o "Supplier"
+   * digitado na importação (`supplierName`) ou, sem ele, o parceiro
+   * responsável. Fábrica: o cadastro estimado pela planilha (`supplierId`),
+   * com o nº da loja (o código da fábrica) para a busca e quando falta o
+   * cadastro. Antes iam misturados em "Loja / Supplier".
+   */
   supplier: string;
+  factory: string;
+  factoryStore: string;
   /** Data do booking (ISO) e como a tela mostra. */
   date: string | null;
   dateText: string;
@@ -521,7 +633,7 @@ export interface BookingLotRow {
   itemCount: number;
   /** Itens com algum campo obrigatório faltando. */
   pendingItems: number;
-  /** Sinais da análise do Superplan. */
+  /** Sinais da previsão de preço. */
   viable: number;
   below: number;
   loss: number;
@@ -529,6 +641,29 @@ export interface BookingLotRow {
   owner: string;
   createdAt: string;
   createdText: string;
+  /** Tipo de item (já no idioma da tela). */
+  itemType: string;
+  /** Itens trabalhados na Seleção de itens: percentual e "3 de 10". */
+  workedPct: number;
+  workedText: string;
+  /** Com quem está o book (trava); vazio = livre. */
+  holder: string;
+  /** A trava: id, se é de quem vê, se é do tipo de item, há quanto tempo e o prazo. */
+  lockId: string | null;
+  lockMine: boolean;
+  /** Quem vê pode liberar (o gestor de quem travou ou quem supervisiona). */
+  lockCanRelease: boolean;
+  lockByType: boolean;
+  heldMinutes: number | null;
+  heldText: string;
+  /**
+   * O prazo explicado (dono, 24/11/2026; `bookClock`): desde quando está com
+   * a pessoa (ISO; nulo sem trava) e a hora em que todos os itens ficaram
+   * trabalhados (ISO; nulo se falta). A tela calcula "Faltam…", "Atrasado…"
+   * e "Feito há…" com a hora de agora, e o relógio anda sozinho.
+   */
+  heldSince: string | null;
+  workDoneAt: string | null;
 }
 
 export const BOOKING_LOT_SORT_KEYS = [
@@ -543,6 +678,11 @@ export const BOOKING_LOT_SORT_KEYS = [
   "viable",
   "owner",
   "createdAt",
+  "itemType",
+  "factory",
+  "workedPct",
+  "holder",
+  "heldMinutes",
 ] as const satisfies readonly (keyof BookingLotRow)[];
 export type BookingLotSortKey = (typeof BOOKING_LOT_SORT_KEYS)[number];
 
@@ -569,6 +709,10 @@ export function searchBookingLots(
         row.itemCount,
         row.owner,
         row.createdText,
+        row.itemType,
+        row.factory,
+        row.factoryStore,
+        row.holder,
       ].join(" "),
     );
     return words.every((w) => hay.includes(w));
@@ -623,3 +767,69 @@ export function bookingRecipientId(
 ): string | null {
   return lot.partnerId ?? lot.supplierId ?? null;
 }
+
+/* ------------------------------------------------------------------------ */
+/* Fabricante: a Fábrica do book × a planilha, linha a linha                 */
+/* ------------------------------------------------------------------------ */
+
+/*
+ * Dono, 24/11/2026 (docs/BOOKING.md, "Fábrica, Fornecedor e Fabricante"): o
+ * Fabricante é identificado pelo nº da loja. Quem importa digita o nº da
+ * loja; a coluna Fabricante repete esse número em todas as linhas e compara
+ * com o nº da loja que a planilha traz em cada uma. Um book tem itens de um
+ * fabricante só: linha divergente é removida, ou a importação é cancelada
+ * para refazer. O Supplier digitado (`supplierName`) é o Fornecedor, o dono
+ * do book: não entra nesta conta.
+ */
+
+/**
+ * O Fabricante do book (dono, 24/11/2026): o nº da loja digitado na
+ * importação; sem ele (books antigos), o nº da loja mais frequente da
+ * planilha. É o que a coluna Fabricante repete em todas as linhas.
+ */
+export function bookManufacturer(
+  lot: Pick<BookingLot, "supplierHint"> & { storeNumber?: string | null },
+): string | null {
+  const clean = (v: string | null | undefined) =>
+    (v ?? "").replace(/\s+/g, " ").trim() || null;
+  return clean(lot.storeNumber) ?? clean(lot.supplierHint?.store);
+}
+
+type ManufacturerItem = {
+  sheetStore?: string | null;
+  manufacturerOkAt?: string | null;
+};
+
+/**
+ * A linha diverge: a planilha traz outro nº de loja nesta linha. Sem loja na
+ * linha (ou no book), não há o que comparar. Letras e números iguais, sem
+ * espaços nem pontuação, contam como a mesma loja ("A 154678" = "a-154678").
+ */
+export function manufacturerMismatch(
+  item: ManufacturerItem,
+  manufacturer: string | null,
+): boolean {
+  if (item.manufacturerOkAt) return false;
+  const sheet = storeKey(item.sheetStore);
+  const book = storeKey(manufacturer);
+  return !!sheet && !!book && sheet !== book;
+}
+
+/** Nº da loja digitado × o da planilha: diferentes (os dois preenchidos)? */
+export function storeNumberMismatch(
+  typed: string | null | undefined,
+  sheet: string | null | undefined,
+): boolean {
+  const a = storeKey(typed);
+  const b = storeKey(sheet);
+  return !!a && !!b && a !== b;
+}
+
+/** Situações em que o book pode ser travado: depois do rascunho, em trabalho. */
+export const LOCKABLE_LOT_STATUSES: readonly BookingLotStatus[] = [
+  "closed",
+  "in_progress",
+  "done",
+];
+export const bookingLotLockable = (status: BookingLotStatus) =>
+  LOCKABLE_LOT_STATUSES.includes(status);

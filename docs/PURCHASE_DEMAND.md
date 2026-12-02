@@ -1,5 +1,9 @@
 # Compra por demanda: reposição, encomenda, estratégia e cotação
 
+> **01/12/2026 (docs/INQUIRY_ORDER.md, seção 10):** o pedido de compra direto com o fornecedor da última compra saiu da Estratégia. Toda compra vai para a cotação, vira Consulta e o pedido nasce pela tela de criação do pedido. O que este documento diz sobre o pedido direto vale como histórico.
+
+> **22/11/2026 (docs/QUOTATION.md):** a cotação de compra aparece para a Wellmix dentro da **Cotação** (`/app/supplier-requests`), com o quadro comparativo por produto, a conversa e a contraproposta por fornecedor ainda antes de escolher a vencedora (`purchase_quote_responses.negotiation`). `/app/purchase-quotes` continua abrindo.
+
 Desenho do dono de 15/11/2026 (mapa do processo, layout 15; docs/MAPA_PROCESSO.md). Reposição (B10) e Encomenda do cliente (B14) entram na mesma decisão, "Qual a estratégia de compra?" (B10?), que leva direto ao pedido de compra (P2) ou à Cotação de compra (B13), cuja vencedora vira a Solicitação ao fornecedor (B7). As decisões estão em docs/OPEN_DECISIONS.md.
 
 Situação: **PRs 1 a 5 entregues (15/11/2026)**. As seções abaixo descrevem o alvo; cada PR marca o que entregou em "Andamento".
@@ -56,7 +60,7 @@ V6 (vitrine) manda para a ordem de venda (V7) o que o estoque livre ou uma compr
 
 ## Telas (alvo; bloco Produto novo)
 
-1. **Encomendas**: a tela de solicitações volta ao menu com esse nome; etiqueta e filtro de origem e de porta. O cliente vê só as próprias, sem fornecedor, custo nem cotação.
+1. **Encomendas**: a tela de solicitações volta ao menu com esse nome; etiqueta e filtro de origem e de porta. O cliente vê só as próprias, sem fornecedor, custo nem cotação. Os chips Todas / Encomendas / Reposições saíram da lista (dono, 18/11/2026: a Reposição tem tela própria); o `?kind=` dos links antigos continua filtrando.
 2. **Reposição**: fila do Planner, com o botão "+ Adicionar" (desde 16/11/2026, no lugar do bloco "Abrir reposição": abre a tela Venda como compra para estoque, docs/REQUEST_SCREENS.md seção 7) e o que vem do pós-venda.
 3. **Estratégia de compra**: fila do Comprador, com a última compra de cada item, as duas saídas e a opção de juntar demandas. Produto sem compra anterior só pode ser cotado, com o motivo escrito.
 4. **Cotação de compra**: contagem das 24 h e quadro comparativo para a Wellmix (com a última compra como referência); para o fornecedor, só a própria cotação, em PT, EN ou ZH.
@@ -152,14 +156,353 @@ Pedido do dono, depois da Estratégia de Compra por produto: a estratégia é da
 - **Uma estratégia e uma cotação por solicitação**, com todos os produtos (os itens da cotação somados por produto; a vencedora é da solicitação). O envio guarda as demandas de cada linha (`purchase_strategy_sends.lines[].demandIds`, dentro do JSON; os envios de antes ficam com `demandId`), e o "Tentar de novo" refaz a solicitação inteira.
 - **Testes**: `tests/unit/strategy-send.test.ts` ("por solicitação": a fila junta o lote, a lista do País × Família, a recusa da solicitação pela metade e uma cotação com os dois produtos) e `tests/unit/purchase-strategy.test.ts` (solicitação inteira; última compra com vários produtos do mesmo fornecedor e com fornecedores diferentes); a E2E `purchase-quote` desmarca e marca de novo um fornecedor da lista.
 
+## Embalagem e cubagem na Estratégia (dono, 18/11/2026)
+
+Pedido do dono (foto da Estratégia nº 1 no iPad): ao lado da quantidade, quatro campos separados, **Quantidade (peças) | Caixas master (total) | Caixas inner (total) | Cubagem total (m³)**, com os dados reais do produto, da embalagem e da solicitação, e os campos da tela menores e alinhados.
+
+- **Onde aparece**: em cada produto da fila ("Solicitações esperando a estratégia") e em "Em andamento" (só leitura); no formulário do pedido direto (estratégia aprovada, fornecedor da última compra), a quantidade é editável e os três totais são refeitos a cada tecla. A linha seguinte do formulário é **Preço unitário | Moeda | Prazo de produção (dias) | Incoterm** (com vários produtos, o preço fica em cada produto e Moeda, Prazo e Incoterm numa linha só). O preço vem com a precisão gravada (ex.: 0.48331065); o prazo continua editável, também vazio.
+- **De onde vêm os dados**: as mesmas fontes, na mesma ordem, da ficha completa da solicitação (docs/REQUEST_SHEET.md, "Embalagem e cubagem"): a especificação gravada, a variação, o pedido, a negociação, o Book e a ficha atual do produto (`packingCandidates` em `src/lib/services/request-packing.ts`, a lista única de fontes que a ficha e os totais de Encomendas também usam, e `packingFactsOf` em `src/lib/services/request-sheet.ts`, lidas por `loadSheetInputs`). **O CBM só vale se for da mesma caixa contada** (CBM de uma caixa com outra quantidade de peças fica "—", com o aviso); desde 19/11/2026 a ficha completa e os totais de Encomendas seguem a mesma regra (`cbmForBox`). Uma diferença, só nesta tela: **0 peças por inner gravado é "Sem caixa inner"** (0 caixas; a ficha pula o 0).
+- **A base do CBM**: no portal o CBM é sempre o da **caixa master** (no Sankhya, o M3 do volume da master, TGFVOA; o M3 do produto, TGFPRO, é por peça e não é usado). Cubagem total = caixas master × CBM da master, com 4 casas.
+- **As contas** (`src/lib/strategy-packing.ts`, pura, a mesma na tela e no servidor): caixas master = peças ÷ peças por master, em caixas inteiras para cima (`cartonsFromPieces`, a regra do gerador e da ficha). **Com programação de entrega, uma conta por programação** (decisão do dono de 18/11/2026: "por programação, igual à ficha completa"; 1.000 + 1.000 com 192 por caixa são 6 + 6 = 12 caixas); quantidade mudada no formulário conta pelo total digitado. Caixas inner: a mesma conta com as peças por inner, quando a inner fecha a master. Encomenda em caixas (CX) é convertida em peças pela master (hoje nenhuma encomenda da estratégia está em caixas).
+- **Dado ausente × zero**: sem o dado necessário, "—" com a linha de apoio "não informado"; "Sem caixa inner" é 0. Embaixo das caixas, discretamente, as peças por master e "Peças por inner"; embaixo da cubagem, o CBM da master. A conta aparece escrita embaixo ("2.193 + 2.193 caixas master, uma conta por programação · 4.386 × 0,031 m³ = 135,966 m³").
+- **Incompatibilidades avisadas** (em âmbar): a última caixa master (ou inner) incompleta; **inner que não fecha a master, "—" com o aviso** (decisão do dono de 18/11/2026: em 342 dos 1.485 produtos com inner a inner não fecha a master, muitas vezes porque o Sankhya grava as peças do conjunto, ex.: "CJ 6 COPOS" com master 8 e inner 6); inner maior que a master; CBM de outra caixa; programação que não soma a quantidade (as caixas saem pelo total); encomendas do mesmo produto com embalagens diferentes; encomenda em caixas sem peças por master.
+- **Conferência no servidor ao gerar o pedido**: o formulário manda, por produto, o que a tela mostrou (`seal__<produto>`: caixas master, inner e cubagem); o servidor refaz a conta com a embalagem de agora e, se mudou, recusa sem criar nada (`strategy_packing_changed`, "A embalagem de algum produto mudou desde que a tela abriu"). Os totais vão para a Auditoria do pedido (`purchase_strategy.order`). A quantidade em peças é lida como número inteiro ("526.320" = 526.320 peças, antes lido como 526,32), na tela e no servidor.
+- **Campos da tela**: mais baixos (32 px; 40 px no toque), sem sombra, borda discreta, cantos levemente arredondados, rótulo acima e largura pelo conteúdo; no celular, dois por linha. Editável = fundo branco com borda; calculado = fundo cinza sem borda; letra de 13 px no computador e no iPad e 16 px no iPhone (o Safari não dá zoom; `data-compact-fields` em `src/app/globals.css`).
+- **Estratégia parada por encomenda cancelada** (decisão do dono de 18/11/2026, "Bloquear e avisar"): a Estratégia nº 1 de produção estava aprovada com a encomenda nº 5 excluída (cancelada) depois da aprovação, e "Gerar pedido de compra" criaria o pedido, voltaria a encomenda cancelada para "Pedido feito" e reservaria as peças para o cliente. Agora, com encomenda **cancelada ou já em outro pedido** (`closedDemands` em `src/lib/purchase-demand.ts`): a tela mostra o selo na encomenda e o aviso "Estratégia parada"; o servidor não aprova (`decideStrategy`) nem gera o pedido (`orderFromStrategy`, `strategy_demand_closed`); a pendência "Gerar pedido" some. Nada gravado muda; esperando aprovação, a Diretoria ainda pode recusar (é como ela sai de Em andamento).
+- **Testes**: `tests/unit/strategy-packing.test.ts` (a lousa de produção com 2 programações, com e sem inner, inner 0, inner que não fecha, embalagem ausente, outras quantidades por caixa, a quantidade mudada, a encomenda em caixas, a conferência no servidor e a encomenda cancelada) e a E2E `tests/e2e/purchase-strategy.spec.ts` (os quatro campos e o recálculo no formulário).
+
+## Encerrar a estratégia parada (dono, 19/11/2026)
+
+Depois da estratégia parada (seção anterior), o dono pediu o botão para tirá-la de Em andamento. Decisões de 19/11/2026: **o Comprador e a Diretoria de compras encerram** (o administrador sempre pode) e **as encomendas da solicitação que continuam abertas voltam para a fila** da Estratégia, como na recusa. Na mesma data, o dono decidiu **não corrigir o inner do Sankhya** nos 342 produtos em que ele não fecha a master: a tela continua com "—" e o aviso.
+
+- **Onde aparece:** só na estratégia **aprovada** que parou (encomenda cancelada ou já em outro pedido), dentro do aviso "Estratégia parada": "Encerrar estratégia", com observação opcional e a confirmação "Encerrar a estratégia nº N?". Esperando aprovação, continua valendo "Recusar" (da Diretoria).
+- **O que grava** (`closeStrategy` em `src/lib/services/purchase-strategy.ts`, ação `closeStrategyAction`): a estratégia passa para a situação nova **Encerrada** (`closed`, acrescentada a `PURCHASE_DECISION_STATUSES`; a coluna `status` é texto, então o banco não muda) e sai de Em andamento e das Pendências. As encomendas deixam de apontar para ela (`purchaseDecisionId` vazio): a cancelada segue cancelada, a que está em outro pedido segue nele e as abertas voltam para "Solicitações esperando a estratégia". Nenhum pedido é criado e nada é apagado.
+- **Quem e por quê:** a Auditoria (`purchase_strategy.close`) guarda quem encerrou, quando, as encomendas que pararam a estratégia, quantas voltaram para a fila e a observação. Quem escolheu a estratégia recebe o aviso, quando não foi ele que encerrou.
+- **O servidor confere:** quem pode (`canCloseStrategy`: ação "Escolher a estratégia de compra" ou "Aprovar a estratégia de compra"), que a estratégia está aprovada sem pedido nem cotação aberta e que ela parou mesmo (`strategy_not_stopped`, "Só dá para encerrar a estratégia aprovada que parou").
+- **Testes:** `tests/unit/strategy-packing.test.ts` ("Encerrar a estratégia parada": Comprador e Diretoria encerram, Vendas não, a encomenda aberta do lote volta para a fila, a cancelada segue cancelada, Auditoria, sem pendência; esperando aprovação não encerra) e a E2E `tests/e2e/purchase-strategy.spec.ts`, parte (e) (encomenda cancelada depois da aprovação, estratégia parada sem "Gerar pedido" e encerrada pela tela).
+
+## Grade de estratégias (dono, 19/11/2026)
+
+A tela mostra mais estratégias de uma vez, em cards pequenos. Os dados, as regras e as ações são os mesmos de antes.
+
+- **Grade**: três colunas lado a lado ("Esperando estratégia" e "Em andamento"), com fundo branco, borda discreta e fonte menor. Em tela estreita, as três colunas continuam numa área com rolagem para os lados, e cada card tem uma largura mínima legível. A página rola para baixo quando os cards não cabem. Com a fila vazia, aparece só uma faixa baixa ("Nenhuma solicitação esperando estratégia"). "Envios recentes" fica depois da grade. O cabeçalho da página é mais baixo (`PageHeader dense`).
+- **Card "Em andamento"**, nesta ordem:
+  1. Estratégia nº e situação, com "Estratégia parada" quando a solicitação foi cancelada ou já está em outro pedido.
+  2. Modalidade.
+  3. Solicitação nº (link) e a situação dela.
+  4. Cliente e as etiquetas (Encomenda, Cliente…).
+  5. Produto.
+  6. Peças | Cx master | Cx inner | m³ total. Embaixo de cada total, o que vai em cada caixa ("48 pç/cx", "0,12 m³/cx"). INNER sem cadastro aparece como "—".
+  7. Programação (uma linha, ou "N programações").
+  8. Última compra: fornecedor, preço un. e moeda (só com "Ver preço de compra"), pedido anterior e data, prazo de produção, Incoterm e pedido mínimo.
+  9. Observação (duas linhas).
+  10. Ações: Aprovar e Recusar, com a observação no próprio card; "Gerar pedido de compra", que abre o formulário de sempre num painel; "Detalhes".
+- **Card da fila**: a solicitação e "Esperando estratégia", o cliente, País › Família, até dois produtos com a embalagem e a programação (os outros: "+N produtos (veja Detalhes)"), a última compra, a escolha e os destinatários (no próprio card) e "Detalhes".
+- **Rótulos curtos**: a explicação aparece ao passar o mouse, ao tocar ou com o foco do teclado (`Tip`, `src/app/app/purchase-strategy/_components/strategy-card.tsx`).
+- **Painel Detalhes** (`QuickDialog`): a embalagem completa (os seis números, a conta escrita e os avisos), a especificação, a entrega desejada, o prazo, a família, a programação inteira, a última compra completa, a observação inteira e, na estratégia parada, a explicação completa. Fechar o painel não muda filtros, escolhas nem a rolagem.
+- **Encerrar estratégia** (seção anterior, #575): no card da estratégia aprovada que parou, com a observação opcional, a explicação e a confirmação.
+- **Menu**: em Produto novo, a ordem é Encomendas, Reposição, Estratégia de compra e Cotação de compra (`FLOW_STEPS`, `src/lib/flow.ts`).
+
+### Cards mais baixos (dono, 19/11/2026)
+
+Para caberem três linhas de cards no Mac e no Full HD, o card de "Em andamento" ficou mais baixo. Os campos e as regras não mudam; só mudam de lugar:
+
+- **Aprovar** continua no card, em um toque (a observação é opcional).
+- **Recusar** abre uma caixa que pede o motivo, obrigatório como antes (`strategy_reject_note` no servidor).
+- **Aprovar ou recusar com observação**: o formulário de sempre fica no painel Detalhes.
+- **Encerrar estratégia** (estratégia aprovada que parou) abre uma caixa com a explicação e a observação opcional.
+- **Última compra** em duas linhas (`LastLines`):
+  - "Última compra: fornecedor · preço · Pedido #N · data";
+  - embaixo, Prazo | Incoterm | Mín.
+- **Uma linha só**, com o texto inteiro ao passar o mouse e no painel Detalhes: modalidade, programação, observação e aviso da parada (o selo diz "Parada").
+- **Solicitação de um lote**: aparece uma vez (mesmo número e situação).
+- **Produtos**: até dois por card; os outros ficam em "+N produtos (veja Detalhes)".
+- **Fila**: os cards usam a mesma última compra em duas linhas.
+- **Dicas dos rótulos curtos**: ficam dentro do próprio card, com até 10rem. A grade rola para os lados e cortaria o que sai dela; por isso nada em volta de uma dica pode cortar o texto (sem `truncate`).
+
+## Abas, resumo por card e entrada direta (dono, 22/11/2026)
+
+- **Toda encomenda segue direto para a Estratégia** (o dono confirmou no mesmo dia que vale também para a encomenda aberta pelo próprio cliente): a encomenda entra na fila assim que chega à Wellmix (criada pelo cliente ou confirmada por ele na venda pela Wellmix), sem o "Enviar para cotação". A entrada grava `requests.strategySentAt` com a Auditoria `purchase_strategy.send_request` (`enterStrategy`, chamada no `releaseRequest`, para a aberta pelo cliente; a confirmada por ele segue pela `enterStrategyOnConfirm`, com a cotação automática da seção "Cotação na confirmação do cliente"); o aviso à Wellmix é o da encomenda nova. A regra da fila (`inStrategyQueue`) não depende mais do envio, então as que ainda esperavam entram sozinhas. `awaitingStrategySend` passou a responder sempre "não": o botão, a pendência e a ação rápida "Enviar para cotação" continuam no código, mas não aparecem mais (isto substitui a decisão D1 de 18/11/2026). **Desde a seção "Encomenda vira cotação na hora" (dono, 22/11/2026), a encomenda nem espera na fila: vira cotação na hora**; a fila fica para a de produto fora do catálogo, a que deu erro e a reposição, ou para tudo com a chave "Encomenda vira cotação sozinha" desligada nas Configurações.
+- **Uma aba por estágio** (`/app/purchase-strategy?tab=`): **Esperando estratégia** (`waiting`, a fila), **Em andamento** (`open`, as estratégias esperando aprovação ou pedido) e **Enviadas** (`sent`), cada uma com a contagem. Sem `tab`, abre a fila; depois de escolher ou decidir, abre "Em andamento". Os endereços antigos `#decision-<id>` sem a aba são levados para "Em andamento" (`_components/hash-tab.tsx`).
+- **Enviadas**: uma linha por cotação de cada envio (os 30 envios mais recentes). A linha abre a **cotação de fato** (`/app/purchase-quotes/<id>`); o pedido direto abre a estratégia em "Em andamento"; a que não saiu abre o resultado do envio. A coluna "Envio" continua levando ao resultado por destinatário (`/app/purchase-strategy/sends/<id>`).
+- **Resumo e envio por card**: cada solicitação tem o seu bloco logo abaixo do próprio card, na mesma largura. Sem escolha, o lembrete "Escolha acima o que fazer com esta solicitação…"; com a escolha, o "Resumo do envio" (quem recebe, quem fica de fora e o problema, se houver), a observação e o "Confirmar o envio" daquela solicitação. Não há mais a barra geral no rodapé nem o passo "Revisar o envio": cada solicitação é enviada pelo seu card.
+- Prática para as próximas telas: estágios diferentes de um mesmo fluxo ficam em abas, não empilhados na mesma tela.
+
+## Ficha técnica na cotação (dono, 20/11/2026)
+
+Pedido do dono: o fornecedor que nunca negociou o produto informa a ficha técnica na cotação e o que já negociou confere e ratifica o que temos, uma vez só, com o aviso de que o portal novo está revalidando o cadastro. Decisões do dono ("1 a 6 recomendado"; depois "Sankhya fora", "porto sempre", "Sem código", "regra nova só na foto da balança", "dados da empresa ficam como estão"):
+
+| #   | Decisão                                                                                                                                                                                                         |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Foto na balança**: pedida na cotação, não exigida; exigida da vencedora na ficha de compra, sem aceitar a do cadastro que é de outro fornecedor.                                                              |
+| 2   | **Ficha técnica obrigatória na cotação**, na primeira vez do par produto × fornecedor.                                                                                                                          |
+| 3   | **A ratificação fica dentro da cotação**, só dos produtos cotados.                                                                                                                                              |
+| 4   | **A correção passa pelo Cadastro** e **não muda o cadastro do produto nem o Sankhya** (o cadastro acompanha o Sankhya, a carga o atualiza): fica na ficha do fornecedor, usada nas cotações e nos pedidos dele. |
+| 5   | **O preço da última compra não aparece** para o fornecedor (o comparativo continua mostrando para a Wellmix).                                                                                                   |
+| 6   | **Os dados da empresa** (endereço, contatos, banco) ficam como estão: sem revalidação nesta entrega.                                                                                                            |
+| 7   | **Comercial obrigatório em toda cotação**: preço, moeda, incoterm, prazo de produção, pedido mínimo e porto (também no EXW).                                                                                    |
+| 8   | **Peso bruto da caixa master** (o que o fornecedor tem na caixa e no packing list); peso líquido por peça. A ficha de compra guarda o bruto por peça (caixa ÷ peças).                                           |
+
+- **A ficha técnica** (`supplier_product_sheets`, uma linha por par; regras puras em `src/lib/supplier-sheet.ts`, serviço em `src/lib/services/supplier-sheets.ts`): peças por caixa master; peças por inner ou **"Sem inner"** (0); medidas da caixa master ou o CBM dela (o das medidas sem arredondar); peso líquido por peça; peso bruto da caixa master; material; código do item na fábrica ou **"Sem código"**. Avisos que não impedem o envio: medidas e CBM que não batem (tolerância de CBM das Configurações), inner maior que a master ou que não fecha a master, caixa mais leve que as peças dentro dela.
+- **Quem nunca vendeu** (sem pedido de compra não cancelado com o produto e sem o vínculo do Sankhya com última compra): a ficha vem em branco e a cotação deixa de mostrar a nossa caixa (as caixas saem da caixa dele: "Pela sua caixa: N caixas master · X m³", uma conta por programação). Grava como **informada**.
+- **Quem já vendeu**: a ficha vem com o que temos (a ficha do último pedido dele com o produto, senão a ficha mestre, senão o cadastro; a caixa vem inteira de uma fonte só, a regra "CBM só da mesma caixa"; o código da fábrica só o dele). O aviso de revalidação aparece no topo, o campo que ele muda fica marcado com "Cadastro: X" e **"Confirmo os dados deste produto"** é obrigatório. Sem mudar nada, grava como **confirmada**; com mudança, **corrigida** e vai para o Cadastro. Arredondamento do que mostramos (até 0,5%), medidas em outra ordem e campo que estava vazio não são correção.
+- **Uma vez por par**: confirmada ou informada, a ficha não é pedida de novo; nas próximas cotações aparece "Ficha técnica confirmada em dd/mm/aaaa" e só o comercial. Enquanto o prazo corre, ele corrige a ficha que mandou na mesma cotação. Recusada pelo Cadastro, volta a ser pedida (com o motivo).
+- **Foto na balança** (opcional na cotação): sobe na hora, sem apagar o que foi digitado (`addQuoteScalePhotoAction`, documento sem pedido: só a Wellmix e quem enviou abrem). Para quem já vendeu, só é pedida onde o produto não tem foto na balança no cadastro.
+- **Comparativo** (`/app/purchase-quotes/[id]`, "Ficha técnica das respostas"): por fornecedor e produto, a ficha (informada, confirmada, corrigida ou confirmada antes), peças por master, inner, medidas, CBM, pesos, material, código, **caixas master e m³ total pela caixa dele**, a foto e os avisos em relação ao cadastro com a tolerância da inspeção (peso, medidas, CBM; outra quantidade por caixa sempre avisa). Sem preço: vale para quem não tem "Ver preço de compra".
+  - **Linha fina** (dono, 21/11/2026, com a foto do iPad): letra menor (12 px; cabeçalho 10 px) e nenhum texto quebra a linha, nem os títulos das colunas. Fornecedor, produto, material, código e avisos ficam numa linha só, cortados com "…" e com o **"mais"** ao lado (o "menos" volta; o texto inteiro também na dica do mouse). Ao abrir, a coluna mantém a largura. A foto fica em 24 px e amplia ao passar o mouse; o toque abre a foto. Componente `ClampText` com `lines={1}` (`src/components/clamp-text.tsx`); Encomendas segue com duas linhas.
+- **A vencedora**: a Solicitação ao fornecedor nasce com a caixa master, o inner, o CBM, os pesos, o material e o código que ela informou (as medidas da solicitação são do produto e não recebem as da caixa).
+- **Revisão do Cadastro** (`/app/supplier-sheets` e `/app/supplier-sheets/[id]`, tela Produtos; fora do menu, pelas Pendências e pelo comparativo): o nosso cadastro ao lado do informado, campo a campo ("Mudou", "Preencheu"), a foto e **Aceitar** ou **Recusar** (motivo obrigatório; o fornecedor é avisado na língua dele). Ação nova **"Revisar a ficha técnica do fornecedor"** (`supplierSheet.review`), padrão da função Cadastro (`catalog`); pendência `supplier_sheet_review` (Cadastros → Produtos). Nada muda no cadastro do produto nem no Sankhya.
+- **Ficha de compra do pedido**: a foto na balança do cadastro só vale para quem já vendeu o produto (fora este pedido), para o fornecedor principal (o de referência da ficha mestre) ou quando foi ele que a enviou; a que ele mandou na cotação vale e aparece na ficha ("Foto na balança enviada na cotação"). As outras 4 fotos seguem como antes. O rascunho da ficha nasce da ficha técnica dele (`sheet.prefilled.supplier`), antes da ficha mestre e do cadastro; a ficha do último pedido dele só manda se for mais nova. **Pedido direto**: a ficha de compra salva completa pelo fornecedor, com o inner e o código, vale como a ficha técnica do par (mesmo aviso). A ficha de compra continua completando o cadastro com o que falta, como antes.
+- **Esquema (aditivo)**: tabela `supplier_product_sheets` (índice único produto × fornecedor) e `purchase_quote_responses.items` (JSON). Nenhuma cotação de compra nem ficha de compra existia em produção: nada a migrar.
+- **Dependência**: em 20/11/2026, nenhum dos 78 fornecedores com compra (15.971 pares produto × fornecedor nos produtos ativos) tinha login no portal; sem login a cotação não chega (a Estratégia mostra "sem login ativo"), e a revalidação começa com os logins.
+- **Testes**: `tests/unit/supplier-sheet.test.ts` (o que falta, avisos, o que mudou, comparativo, a caixa de uma fonte só, caixas por programação; comercial obrigatório; quem nunca vendeu e a próxima cotação; quem já vendeu, correção recusada e depois confirmada, sem mudar o cadastro; aceitar; pedido direto; a foto da balança no pedido; a vencedora na Solicitação ao fornecedor) e as E2E `tests/e2e/purchase-quote.spec.ts` (a ficha no envio, o que falta, as caixas pela caixa dele no comparativo, a lista e a ficha do Cadastro) e `tests/e2e/purchase-strategy.spec.ts` (o aviso de revalidação para o fornecedor da última compra).
+
+## Login do parceiro na Estratégia (dono, 20/11/2026)
+
+Pedido do dono (20/11/2026, com o print da Estratégia de compra): no "Sem login ativo" da lista de parceiros, o "Abrir o cadastro" levava ao cadastro para gerar o acesso. O pedido é gerar o acesso ali mesmo.
+
+- **Quem**: só o administrador (gerar login é dele; docs/EQUIPE_ACESSOS.md, R5). Para os outros, a linha fica como era, com o "Abrir o cadastro".
+- **Como**:
+  - embaixo do aviso, "Gerar o login aqui" abre um formulário curto, já preenchido;
+  - **login**: o e-mail do cadastro, se ainda não é login de ninguém, ou um nome de usuário pelo nome do parceiro;
+  - **nome**: o contato do cadastro, ou o nome do parceiro;
+  - **senha provisória**: sugerida; o parceiro troca no 1º acesso;
+  - **idioma**: China em chinês, Brasil em português, os outros em inglês;
+  - **papel**: o do tipo do parceiro (`loginRoleOfParty`, a mesma regra do cadastro).
+- **Depois de criar**:
+  - a linha mostra o login e a senha para passar ao parceiro, com "Copiar login e senha";
+  - a tela confere o parceiro de novo (`/api/purchase-strategy/recipient`): ele vira Apto e fica marcado nos produtos em que é da família ou foi escolhido na busca;
+  - as escolhas da tela continuam (nada é recarregado).
+- **Recusas com o motivo**: login já usado ou inválido, senha curta, tipo de parceiro sem login.
+- **Peças**:
+  - `partnerLoginSuggestion` e `createPartnerLogin` (`src/lib/services/partner-login.ts`);
+  - as ações em `src/app/app/actions/partner-login.ts`;
+  - o formulário `PartnerLoginFix` (`src/components/partner-login-fix.tsx`);
+  - a lista (`strategy-queue.tsx`) e os textos `partnerLogin.*`.
+- **Testes**:
+  - `tests/unit/partner-login.test.ts`: a sugestão, a criação com o papel e a troca no 1º acesso, o parceiro Apto e as recusas;
+  - `tests/e2e/strategy-partner-login.spec.ts`: um fornecedor novo sem login, gerar o login na Estratégia, o login e a senha na tela, o parceiro Apto e marcado.
+
+## Moeda e preço na cotação (dono, 20/11/2026)
+
+Pedido do dono (20/11/2026, com o print da resposta da cotação de compra no iPad): o preço unitário tem de aceitar RMB ou Dólar, com RMB fixado como padrão; o campo segue o símbolo da moeda escolhida e a vírgula das casas entra sozinha (a pessoa digita 4000 e o campo mostra 40,00), com vírgula ou ponto conforme a moeda.
+
+- **Moeda ao lado do preço**:
+  - o seletor fica junto do preço unitário de cada item, na ordem pedida pelo dono: RMB (selecionado quando o fornecedor ainda não respondeu), Dólar, Euro e Real (as quatro que já existiam);
+  - a moeda é uma só por resposta, para todos os itens (o quadro compara por resposta); com mais de um item, trocar num item troca em todos, e o aviso embaixo diz isso;
+  - o seletor "Moeda" das condições comerciais (embaixo) saiu: o campo continua o mesmo (`currency` da resposta), só mudou de lugar.
+- **Digitação do preço (caixa registradora)**:
+  - só números; a cada número a vírgula se ajusta (4 → 0.04, 40 → 0.40, 400 → 4.00, 4000 → 40.00), e apagar tira o último número;
+  - separador da moeda: Yuan e Dólar com ponto decimal (¥ 1,234.56, US$ 1,234.56); Real e Euro com vírgula (R$ 1.234,56, € 1.234,56); trocar a moeda refazia o texto com o mesmo número (desde 21/11/2026 converte o valor pelo câmbio do dia, com "Manter os valores digitados" para o mesmo número; ver "Conversão ao trocar a moeda");
+  - duas casas decimais; até 999.999.999,99;
+  - colar um número no campo vale como está escrito ("40,50", "US$ 1,234.56", "4000" = quatro mil);
+  - embaixo do campo, o exemplo na moeda escolhida: "Digite só os números: 4000 vira 40.00".
+- **O que vai ao servidor**: o número com ponto ("40.00"), lido pela mesma regra de antes; a ação e o serviço não mudaram.
+- **Peças**:
+  - a regra pura em `src/lib/money-mask.ts`;
+  - o modo `autoDecimal` do `MoneyInput` (`src/components/money-input.tsx`): desligado, o campo de dinheiro das outras telas segue igual;
+  - a tela em `quote-answer-form.tsx` e os textos `quote.priceHint` e `quote.currencyAll`.
+- **Testes**:
+  - `tests/unit/money-mask.test.ts`: a digitação número a número, apagar, os separadores por moeda, o valor lido pelo servidor, o preço gravado de volta no campo, o texto colado e o limite;
+  - `tests/e2e/purchase-quote.spec.ts`: RMB e ¥ por padrão, 210 digitado vira 2.10, a troca para Real e para Dólar converte (21/11/2026) e o "Manter" mostra o mesmo número com vírgula no Real e ponto no Dólar, e a moeda de cada fornecedor no quadro da Wellmix.
+- **Para depois** (não pedido): as mesmas casas automáticas nos outros campos de preço do portal (é ligar `autoDecimal`) e três casas para itens muito baratos (US$ 0,085), se aparecer.
+
+## Conversão ao trocar a moeda (dono, 21/11/2026)
+
+Pedido do dono (21/11/2026, com o vídeo da ficha do produto no iPad): no quadro "Fornecedor e negociação", trocar a moeda de Dólar para Yuan ou Real mudava só o símbolo (US$ 1,0194 virava ¥ 1,0194). Os campos com valor, inclusive os já preenchidos, têm de converter a moeda e o valor na hora.
+
+- **Regra**: trocar a moeda de um campo de valor converte o número pelo câmbio do dia do portal, passando pelo Real, e arredonda às casas do campo (4 no preço do produto e na negociação, 2 na cotação). É o mesmo câmbio do preço ao cliente: PTAX de venda do Banco Central, as fontes de reserva, o último obtido ou o câmbio manual das Configurações.
+- **Aviso** embaixo do campo: "Convertido de US$ 1,0194 · câmbio de 21/11/2026" e o botão **"Manter R$ 1,0194"**, que volta ao número de antes na moeda nova (para quando a moeda estava errada e o número certo). Digitar no campo tira o aviso. Sem câmbio de uma das moedas, o valor fica igual e o aviso diz isso: nunca um número inventado.
+- **Onde vale**:
+  - todo campo de dinheiro com seletor de moeda (`MoneyInput` com seletor próprio ou seguido): ficha do produto, ficha de compra, sourcing, kit de marketing, frete, custos e pagamentos do pedido, venda ao cliente e o frete por m³ das Configurações;
+  - a resposta da cotação de compra: a moeda é uma por resposta, então trocar converte o preço de todos os itens, com "Manter os valores digitados";
+  - a negociação com o fornecedor: a contraproposta da Wellmix, a resposta do fornecedor e a resposta pela tabela de fornecedores.
+- **Só a troca feita pela pessoa converte**: a moeda posta pelo portal (valor inicial, rascunho restaurado) não mexe no número.
+- **Câmbio no navegador**: `/api/fx` (só com login) devolve o câmbio e os textos do aviso no idioma de quem usa. É uma busca por página, feita quando o seletor de moeda ganha o foco, para a conversão sair na hora.
+- **Peças**:
+  - `src/lib/fx-convert.ts`: a conta e o texto do aviso;
+  - `src/components/fx-conversion.tsx`: câmbio, aviso e "Manter";
+  - `src/components/fx-field-watch.tsx`: formulários de campo simples (a oferta da negociação);
+  - `FormDraftGuard` marca o formulário enquanto devolve um rascunho (`data-draft-restoring`): a moeda que volta não converte;
+  - `src/app/api/fx/route.ts`, o `MoneyInput`, `quote-answer-form.tsx`, `proposal-fields.tsx` e os textos `moneyFx.*`.
+- **Testes**: `tests/unit/fx-convert.test.ts`, `tests/e2e/currency-conversion.spec.ts` (ficha do produto: Dólar → Real, "Manter", Real → Yuan e o aviso que sai ao digitar) e `tests/e2e/purchase-quote.spec.ts` (a resposta da cotação: RMB → Real → Dólar convertendo, com "Manter os valores digitados").
+- **Para depois**: os outros campos de preço em texto simples ao lado de uma moeda (ex.: o lote do pedido) convertem quando migrarem para o `MoneyInput` ou ganharem o `FxFieldWatch`.
+
+## Rascunho automático da cotação (dono, 20/11/2026)
+
+Pedido do dono (20/11/2026, com dois prints do iPad): o fornecedor preencheu a ficha técnica, enviou a foto na balança e tudo o que estava digitado sumiu. O pedido é salvar sozinho, para não perder nada do que foi digitado.
+
+- **A causa**: às 23h24 (Brasília), no mesmo minuto da foto, entrou no ar uma versão nova do portal (o PR #608, de outra sessão). A foto foi gravada, mas a resposta veio da versão nova. Quando a versão muda, o Next.js recarrega a página inteira, e o que estava só na tela (preço, ficha, condições ainda não enviados) se perdeu. Fora isso, a foto não apaga nada (conferido com o teste local). O mesmo pode acontecer com o iPad recarregando a aba, com a conexão caindo ou com a aba fechada.
+- **Como ficou**:
+  - a cada pausa da digitação (0,7 s), tudo o que está na tela vai para o servidor, por login: preço e moeda de cada item, a ficha técnica (números, material, código, "Sem inner", "Sem código" e "Confirmo") e as condições (incoterm, prazo, porto, mínimo e observação);
+  - a página aberta de novo traz tudo de volta, com o aviso "Recuperamos o que você tinha digitado (salvo automaticamente)…";
+  - antes de a foto subir, o rascunho é salvo na hora;
+  - ao lado dos botões, a situação: "Tudo o que você digita é salvo automaticamente", "Salvando o rascunho…", "Rascunho salvo às 23:24" (a hora do aparelho) ou o aviso de falha (tenta de novo na próxima alteração);
+  - enviar ou recusar a cotação apaga o rascunho; com o prazo vencido ou a cotação fechada, nada é salvo.
+- **Onde fica**: na tabela `form_drafts` (a mesma do rascunho do Novo parceiro; sem mudança de esquema), com a chave `quote:<cotação>`, um por login e cotação; cada login só lê o próprio, e só o fornecedor convidado grava. O rascunho guarda os campos pelo nome do formulário, só texto, e só os desta cotação.
+- **Peças**:
+  - o serviço `src/lib/services/quote-draft.ts` (`cleanQuoteDraft`, `loadQuoteDraft`, `saveQuoteDraft` e `clearQuoteDraft`, este chamado pelo `answerQuote`);
+  - a ação `saveQuoteDraftAction` (`src/app/app/actions/purchase-demand.ts`);
+  - o `useDraftAutosave` e a volta do rascunho em `quote-answer-form.tsx`;
+  - os textos `quote.draft.*`.
+- **Testes**:
+  - `tests/unit/quote-draft.test.ts`: só os campos desta cotação, salvar e recuperar, um rascunho por login e cotação, quem não foi convidado não salva nem lê, prazo vencido não salva e enviar a resposta apaga;
+  - `tests/e2e/purchase-quote.spec.ts`: o fornecedor A digita, espera "salvo", recarrega a página e encontra o preço, a ficha e a moeda de volta.
+- **Sugestão para o dono (não feito)**: ligar a proteção de versão da Vercel ("Skew Protection", em Settings → Advanced do projeto). Com ela, quem está com a página aberta continua falando com a versão em que abriu, e nenhuma tela de nenhum formulário recarrega quando sai uma versão nova. Vale para o portal todo, não só para a cotação. É uma configuração do projeto na Vercel e pode depender do plano.
+
+## Card da cotação mais enxuto (dono, 21/11/2026)
+
+Pedido do dono (21/11/2026, com o print do iPad): o card da resposta da cotação tinha muito espaço aberto; caixas de digitação menores, mais minimalista e bonito.
+
+- **Ficha técnica em quatro linhas**, com o nome da linha à esquerda e os campos lado a lado, cada um do tamanho do número e com a unidade dentro da caixa:
+  - **Peças por caixa**: master e inner (pçs), com "Sem inner";
+  - **Caixa master**: C × L × A (cm) ou o CBM (m³), com "Pelas medidas: … m³" embaixo;
+  - **Peso**: líquido por peça e bruto da caixa (kg);
+  - **Material e código**: material, código na fábrica e "Sem código".
+- O texto de ajuda da ficha fica na mesma linha do título. O nome completo de cada campo continua para o leitor de tela e aparece ao passar o mouse.
+- **Condições comerciais numa linha**: incoterm, prazo de produção (com "dias" dentro), porto e pedido mínimo, cada um do tamanho do que se digita; a observação logo abaixo.
+- **Letra dos campos** de 13 px também no iPad, como na Estratégia de compra (`data-compact-fields`); no iPhone segue 16 px para o Safari não dar zoom.
+- **O que não muda**: os nomes dos campos do formulário, as regras (o que falta, os avisos, o rascunho automático) e os testes (`data-sheet-field`).
+
+## Correção da resposta até o prazo (dono, 21/11/2026)
+
+Pergunta do dono, com o print da cotação nº 1 em produção: "Como assim dá para alterar enquanto o prazo não acabar? Qual prazo?". O prazo é o da resposta de cada fornecedor (`purchaseQuoteHours`, padrão 24 h a partir do convite; o "Vence em" do topo, em Brasília e na China). Decisão do dono: **opção 1**, manter a correção com o texto claro e a tela travada no prazo.
+
+- **Regra única** (`quoteEditable` em `src/lib/services/purchase-quote.ts`): o fornecedor envia e corrige enquanto a cotação está aberta e o prazo dele corre. A escolha da vencedora (ou o cancelamento) trava antes do prazo. O servidor já recusava fora disso (`quote_closed`, `quote_expired`), também na foto e no rascunho automático.
+- **O aviso depois do envio** diz até quando: "Cotação enviada. Você pode corrigir até 21/11, 23:12 (Brasília) · 22/11, 10:12 (China), enquanto a Wellmix não escolher a vencedora." Na recusa, o mesmo prazo para mudar de ideia. Os horários saem de `dueTimes` (`src/app/app/purchase-quotes/_time.tsx`), o mesmo do "Vence em".
+- **Tela travada** (o defeito corrigido: depois do prazo, quem já tinha respondido ainda via o formulário e só no envio recebia "O prazo para responder acabou"): passado o prazo, ou escolhida a vencedora, o formulário sai e fica a resposta enviada, só leitura (`QuoteAnswerSummary`): o motivo da trava, o preço de cada produto, a ficha técnica, a foto na balança e as condições (moeda, incoterm, prazo de produção, porto, pedido mínimo e observação). Sem resposta, "Você não respondeu esta cotação"; recusada, "Você recusou esta cotação".
+- **A regra do peso bruto** (caixa mais leve que as peças) continua só como aviso.
+- **Testes**: `tests/unit/purchase-quote.test.ts` (a regra: aberta e no prazo, no limite exato, vencedora escolhida e cancelada; a resposta trocada no prazo e recusada depois) e `tests/e2e/purchase-quote.spec.ts` (o aviso com a hora de Brasília depois do envio; passado o prazo, o fornecedor A vê a resposta enviada, com o preço, e nenhum formulário).
+
+## Inner do cliente, material do catálogo e Sem peso (dono, 21/11/2026)
+
+Pedido do dono, com o desenho da tela: o inner só quando o cliente pede, o aviso de atualização da ficha, "Sem peso" no peso bruto, o material escolhido num catálogo e a tela em duas colunas. Antes de codificar, o levantamento mostrou duas coisas que não existiam: nenhum campo registrava "o cliente pediu inner" (o inner da cotação vinha do cadastro do produto, a ficha antiga) e não havia catálogo de materiais (o campo Material do cadastro estava vazio nos 16.841 produtos; a "Composição:" do Sankhya está em 8.019 produtos ativos, com 654 textos e ~255 grafias). Decisões do dono: **1A** (campo na Nova solicitação e a exigência travada na cotação), **2A** (cadastro de Materiais com a carga inicial pela Composição, seleção múltipla) e **3** (a lista entra direto e o Cadastro ajusta).
+
+- **Caixa inner exigida pelo cliente** (Nova solicitação de Encomendas, TS e Venda, em cada produto; `src/components/request-inner-field.tsx`): "Não" por padrão, "Sim" com as peças por inner obrigatórias (`inner_qty_required`). O inner do cadastro aparece só como dica ("Cadastro do produto: 12 por inner (não marca sozinho)"). Grava em `requests.innerRequirement` (`{ qty }`; nulo = não pediu); rascunho e "Editar a encomenda" voltam com ele. A embalagem da encomenda (inner, caixas inner) usa a exigência do cliente antes de tudo (`request-packing.ts`).
+- **Na cotação** (`PurchaseQuoteItem.inner`, `src/lib/quote-inner.ts`): a exigência vem das demandas do produto. Ninguém pediu: o fornecedor não vê nada de inner (nem "Sem inner", nem aviso). Todas pediram o mesmo número: "Peças por inner: 24 · Exigência do cliente", travado, numa linha própria; se ele não atende, explica na observação e a negociação segue na Solicitação ao fornecedor (contraproposta e mensagem), sem trocar a exigência. Pedida sem número, ou diferente entre as demandas (uma pediu 24 e outra 12, ou uma pediu e outra não): a Wellmix define na cotação ("Caixa inner a definir", ação do Comprador `purchaseQuote.choose`; "Definir o inner" ou "Não exigir inner"; `setQuoteItemInner`, auditado) e ganha a pendência `purchase_quote_inner`; o fornecedor vê "a Wellmix vai confirmar a quantidade" e o envio não trava. Nada é inventado. A Estratégia leva uma encomenda só e a encomenda não repete produto, então o caso de exigências diferentes quase não acontece; fica para dado antigo ou importado.
+- **A ficha técnica do par não pergunta mais o inner** (`SupplierSheetData.innerBoxQty` nulo = não perguntado; as fichas antigas ficam como estão). A resposta guarda a exigência que ele viu (`QuoteResponseItem.innerRequired`), o comparativo mostra o inner exigido e a vencedora leva para a Solicitação ao fornecedor o inner do cliente (nas fichas antigas, o que ele informava). O aviso "inner que não fecha a master" agora compara o inner exigido com a caixa dele. Na ficha de compra do pedido direto, o inner deixou de ser condição para valer como a ficha do par (só o código do item na fábrica).
+- **Aviso "Atualização da ficha do produto"**, no lugar da "Revalidação do cadastro": "Nesta cotação, solicitamos novamente os dados técnicos para atualizar as informações dos produtos da Wellmix. Informe os dados do produto e da embalagem que serão fornecidos." Letra pequena, no alto da coluna do preenchimento, sempre que a ficha é pedida. O processo de validação e de revisão do Cadastro não muda (nada vai para o cadastro do produto nem para o Sankhya sem as verificações de sempre).
+- **"Sem peso"** ao lado do peso bruto da caixa master ("Marque se você não sabe informar o peso bruto."): começa desmarcado; marcado, o campo trava, mostra "Peso bruto não informado" e o envio sai sem o bruto; desmarcado, o número digitado volta (fica no rascunho). Grava `grossWeightBoxKg` nulo com `grossWeightUnknown` verdadeiro, nunca zero (informado, em branco e "Sem peso" são três coisas). A Wellmix vê "Sem peso (declarado)" no comparativo, no resumo travado e na revisão do Cadastro; para quem já vendeu, "Sem peso" com o nosso peso vira correção (ele não confirma o que temos). A Solicitação ao fornecedor nasce sem o bruto, e a ficha de compra continua exigindo o peso no pedido. O peso líquido por peça continua obrigatório.
+- **Material do catálogo** (Cadastros → Materiais, `/app/materials`, tela Produtos; tabela `materials` com nome em pt, en e zh e ativo; `src/lib/materials.ts` e `src/lib/services/materials.ts`): a carga inicial (64 materiais, ids fixos como `mat-vidro`) é a Composição unificada (as grafias diferentes viram apelidos) e entra sozinha quando o catálogo está vazio. Quem tem **"Manter o catálogo de materiais"** (`materials.manage`, padrão Cadastro) inclui, renomeia, desativa e reativa; nada é apagado, e o desativado sai da escolha mas continua com o nome nas fichas que o citam. Na cotação, o material é um seletor com busca (em qualquer um dos três idiomas), seleção múltipla e sem texto livre; sem a opção certa, a lista orienta a falar com a Wellmix pela conversa da cotação. O servidor aceita só ids ativos (`material_not_in_catalog`); a ficha grava os ids (`materialIds`) e os nomes em português ("Plástico / Papel"). Fichas antigas, de texto livre (ou com material desativado), aparecem em "Fichas com material fora do catálogo" na tela de Materiais e marcadas "fora do catálogo, revisar" no comparativo e na revisão; o rascunho com material digitado mostra "Material digitado antes: X. Escolha no catálogo.". A ficha de compra (texto) vira os materiais do catálogo quando todas as partes batem; senão fica o texto, para revisar.
+- **Tela em duas colunas** (`quote-answer-form.tsx`, `material-picker.tsx`): à esquerda, um terço com o produto, a quantidade, a especificação e as programações, uma por linha; à direita, o aviso, o preço e a moeda lado a lado e a ficha em linhas (peças por master, código na fábrica com "Sem código" e material; comprimento, largura e altura em cm e o CBM em m³; peso líquido por peça e peso bruto da caixa master com "Sem peso"); a foto na balança; embaixo, os termos comerciais (incoterm, prazo de produção, porto e pedido mínimo numa linha, a observação e o envio). Controles de 36 px, rótulos acima de cada campo; no celular, uma coluna só. O rascunho automático guarda os campos novos (`grossUnknown`, `materialIds`).
+- **Esquema (aditivo)**: coluna `requests.innerRequirement` (JSON) e a tabela `materials` (índice único pelo nome). O resto fica no JSON que já existia (`purchase_quotes.items`, `purchase_quote_responses.items`, `supplier_product_sheets.data`).
+- **Testes**: `tests/unit/quote-inner-materials.test.ts` (inner das demandas: ninguém, o mesmo, diferente, sem número; o que o fornecedor vê; "Sim" exige o número; a Composição vira o catálogo; a vencedora com o inner do cliente; a Wellmix define e a pendência some; material inventado ou desativado recusado no servidor; "Sem peso" grava nulo; o catálogo carregado uma vez, nome repetido, só o Cadastro), `tests/unit/supplier-sheet.test.ts` (as regras puras novas), `tests/unit/quote-draft.test.ts` (os campos novos no rascunho) e a E2E `tests/e2e/purchase-quote.spec.ts` (material pelo seletor; depois de recarregar, o material volta; "Sem peso" trava o campo e, desmarcado, o número volta).
+
+## Cotação nas Pendências do fornecedor (dono, 21/11/2026)
+
+Pergunta do dono (21/11/2026, print das Pendências do PETER): com o pedido em cotação, a barra "Etapas que chegam até você" não mostrava a cotação. A pendência aparecia na lista, mas nenhuma etapa acendia: a barra vai do Book à Invoice, e a cotação de compra ficava fora dela.
+
+Decisão do dono: a cotação a responder acende a etapa **"Responder a solicitação"**, em amarelo ("A fazer, no prazo"), ou em vermelho quando atrasada. Ao tocar na etapa, a lista mostra a pendência da cotação, que abre a resposta.
+
+- **Como ficou**:
+  - a pendência da cotação (`purchase_quote_answer`) tem a etapa do fornecedor `request` (`supplier.request`): conta na etapa, na cor dela, e aparece no filtro dela; a coluna Etapa diz "Responder a solicitação";
+  - "Com você desde" mostra a data do convite (antes "—");
+  - título e detalhe no idioma de quem lê: "Cotação de compra nº N" (`quote.one`) e "produto · quantidade unidade", com "e mais N produto(s)" quando a cotação tem mais de um (`quote.task.answer.*`);
+  - a ajuda da etapa "Responder a solicitação" cita a cotação ("Na cotação de compra, responda preço, moeda, ficha técnica e condições até o prazo").
+- **O que não muda**: as etapas e a numeração da barra, o tipo da pendência, quem a recebe e o prazo.
+- **Peças**: `quoteTaskDrafts` (`src/lib/services/purchase-quote.ts`) e os textos em `purchase-demand.ts` e `supplier-tasks.ts`.
+- **Testes**:
+  - `tests/unit/quote-supplier-step.test.ts`: etapa, "desde" do convite e textos em pt e zh;
+  - `tests/e2e/purchase-quote.spec.ts`: o fornecedor C vê "Responder a solicitação" amarela com 1, toca e abre a cotação pela lista.
+
+## Encomenda vira cotação na hora (dono, 22/11/2026)
+
+Pedidos do dono, no mesmo dia: primeiro "manda direto para a Estratégia, quero que já vá direto essa cotação para os fornecedores, tanto o da última compra como todos os outros parceiros da mesma família do produto, da linha"; depois, corrigindo: "o que foi solicitado de ir direto para a estratégia está errado, eu gostaria que fosse direto para a cotação, já resolvido... inclusive da etapa do wellmix na estratégia de compra, quero que já vire cotação, para vários fornecedores... baseado na família, linha, produto... para eles responderem... gerando assim a possibilidade de wellmix decidir qual a melhor cotação".
+
+- **Quando:** a encomenda chega à Wellmix:
+  - a aberta pelo próprio cliente, assim que nasce (a de um produto no `releaseRequest`; o lote inteiro numa cotação só, no fim do `createRequestBatch`; os produtos acrescentados depois, no `addProductsToRequest`), pela `quoteNewDemands`;
+  - a venda pela Wellmix, quando o cliente confirma ("Confirmar pedido", docs/ORDER_TERMS.md seção 4), pela `enterStrategyOnConfirm`.
+- **Sem a etapa da Wellmix na Estratégia:** a encomenda não espera na fila "Esperando estratégia". Vira cotação na hora (`autoQuoteConfirmed`, `src/lib/services/purchase-strategy.ts`), pelo mesmo caminho do envio do Comprador:
+  1. grava a entrada (`strategySentAt`; `strategySentByUserId = "system"` quando ainda não havia);
+  2. a estratégia é "cotar com outros fornecedores" para a solicitação inteira, aprovada sem aprovação antes da cotação (D2); a cotação sai com os itens e o prazo de cada parceiro (24 h), e o resultado por destinatário fica em `/app/purchase-strategy/sends/<id>`, com "Tentar de novo";
+  3. os fornecedores preenchem e enviam a cotação no portal; a Wellmix escolhe a melhor no quadro comparativo e a Diretoria aprova, como antes.
+- **Destinatários** (`autoQuoteRecipients`): primeiro o fornecedor da última compra de cada produto (`lastPurchases`), depois todos os parceiros do mesmo espectro: a lista do País × Família da tela (`strategySuppliers`), que junta quem marcou a família no cadastro, o fornecedor principal dos produtos ativos das linhas da família e os ligados aos produtos (`product_suppliers`). Cada parceiro entra uma vez só e só dos quatro tipos que cotam, com o limite de 200.
+- **Quem não está apto** (sem login ativo, inativo, tipo desligado ou sem a tela de cotações): fica de fora no resultado, com o motivo. A pendência "Envio da estratégia com pendência" vai para quem escolhe a estratégia; depois de regularizar, "Tentar de novo" convida sem duplicar.
+- **Ninguém apto:** a cotação nasce do mesmo jeito, sem convite (a encomenda não volta para a fila). O Comprador recebe "Cotação nº X aberta sem convite", com quantos ficaram de fora e o caminho: gerar os logins e usar "Tentar de novo" no resultado do envio, ou "Convidar outros fornecedores" na própria cotação. Sem nenhum candidato (nem última compra, nem parceiro da família, da linha ou do produto), o aviso pede para convidar na cotação. O "sem resposta" genérico não sai na criação (fica marcado como avisado).
+- **Fica na fila da Estratégia só:** a de produto fora do catálogo (não há o que cotar), a que deu erro ao abrir a cotação (aviso "Encomenda nº N: escolha a estratégia", com o motivo) e a reposição, que segue como antes. Erro aqui nunca desfaz a encomenda nem a confirmação.
+- **Chave nas Configurações:** "Encomenda vira cotação sozinha" (`autoQuoteOrders`, padrão Sim). Com "Não", nada sai sozinho e a encomenda espera na Estratégia, como antes. Os testes do fluxo manual da Estratégia desligam a chave.
+- **Avisos ao Comprador:** "Cotação nº X aberta sozinha: encomenda nº N · cliente", com quantos receberam e quantos ficaram de fora; o link leva ao resultado do envio.
+- **Quem aparece:** o portal sozinho. `chosenByUserId`, `openedByUserId` e `createdByUserId` do envio ficam com `"system"` (`AUTO_ACTOR_ID`, `src/lib/purchase-demand.ts`), e a auditoria fica sem login ("Sistema"). A tela do resultado mostra "Envio automático em …: a encomenda virou cotação sozinha", e a página da encomenda, "Virou cotação sozinha em …". A observação da estratégia é `AUTO_QUOTE_NOTE`.
+- **O pedido direto** (fornecedor da última compra sem cotação) não é automático: continua na Estratégia para a reposição e para o que ficou na fila.
+- **As encomendas que já esperavam na fila** antes desta mudança não viram cotação sozinhas; o Comprador as envia pela Estratégia.
+- **Testes:** `tests/unit/auto-quote-confirm.test.ts` (confirmação, encomenda do cliente com um produto e em lote, ninguém apto, fora do catálogo e a chave desligada) e `tests/e2e/turns.spec.ts`.
+
 ## Andamento
 
-| PR  | Entrega                                                                                       | Situação |
-| --- | --------------------------------------------------------------------------------------------- | -------- |
-| 1   | Mapa (MAPA_PROCESSO.md gerado do data.json), decisões e este documento                        | feito    |
-| 2   | Demanda única: encomenda pelas 4 portas, divisão do carrinho, reposição manual, função Vendas | feito    |
-| 3   | Estratégia de compra, aprovação e pedido de compra direto                                     | feito    |
-| 4   | Cotação de compra: fornecedor × linha, 24 h, isolamento, quadro comparativo                   | feito    |
-| 5   | Limpeza dos restos da RFQ                                                                     | feito    |
-| 6   | Estratégia de Compra por produto: envio pela Encomenda, destinatários, resultado e reenvio    | feito    |
-| 7   | Estratégia por solicitação: uma escolha para todos os produtos, lista do País × Família       | feito    |
+| PR  | Entrega                                                                                          | Situação |
+| --- | ------------------------------------------------------------------------------------------------ | -------- |
+| 1   | Mapa (MAPA_PROCESSO.md gerado do data.json), decisões e este documento                           | feito    |
+| 2   | Demanda única: encomenda pelas 4 portas, divisão do carrinho, reposição manual, função Vendas    | feito    |
+| 3   | Estratégia de compra, aprovação e pedido de compra direto                                        | feito    |
+| 4   | Cotação de compra: fornecedor × linha, 24 h, isolamento, quadro comparativo                      | feito    |
+| 5   | Limpeza dos restos da RFQ                                                                        | feito    |
+| 6   | Estratégia de Compra por produto: envio pela Encomenda, destinatários, resultado e reenvio       | feito    |
+| 7   | Estratégia por solicitação: uma escolha para todos os produtos, lista do País × Família          | feito    |
+| 8   | Embalagem e cubagem na Estratégia; estratégia parada por encomenda cancelada                     | feito    |
+| 9   | Encerrar a estratégia parada (Comprador e Diretoria; as abertas voltam para a fila)              | feito    |
+| 10  | Grade de estratégias: três colunas de cards compactos, Detalhes e Gerar pedido em painel         | feito    |
+| 11  | Ficha técnica na cotação: quem nunca vendeu informa, quem já vendeu ratifica uma vez; Cadastro   | feito    |
+| 12  | Correção da resposta até o prazo: aviso com a hora exata e a tela travada com a resposta enviada | feito    |
+| 13  | Inner do cliente, material do catálogo, "Sem peso" e a cotação em duas colunas                   | feito    |
+| 14  | Conversão ao trocar a moeda: campos de valor, cotação e negociação, com o aviso e o "Manter"     | feito    |
+
+## Cards ou tabela (dono, 23/11/2026)
+
+A Estratégia de compra (`/app/purchase-strategy`) tem duas formas de ver, à escolha de quem trabalha: **Cards** (como sempre) e **Tabela**. O seletor fica à direita das abas.
+
+- Vale nas abas **Esperando estratégia** e **Em andamento**; **Enviadas** já é uma tabela.
+- **Tabela, Esperando estratégia**: uma linha por solicitação (Solicitação, Cliente, País › Família, Produtos, Peças, Caixas master, CBM, Última compra e a Estratégia marcada). "Abrir" mostra embaixo o mesmo card, com a escolha, os destinatários, o resumo e o "Confirmar o envio". A linha com escolha marcada fica destacada.
+- **Tabela, Em andamento**: uma linha por estratégia (número, situação, modalidade, solicitações, cliente, produtos, peças, caixas master, CBM e fornecedor). "Abrir" mostra o card com as ações (aprovar, recusar, encerrar, gerar o pedido, detalhes). Endereço com `#decision-<id>` já abre a linha.
+- **Peças, Caixas master e CBM** (23/11/2026): a soma dos produtos da solicitação, com os mesmos números do card (`sumPackingTotals`, `src/lib/strategy-packing.ts`). Um produto sem a leitura de um dos números deixa aquele total "—": soma parcial não aparece como total.
+- O card fica montado mesmo recolhido: o que foi marcado nele não se perde ao fechar a linha.
+- A escolha vai no endereço (`?view=cards|table`) e fica lembrada no navegador (cookie `strategyView`, um ano): a tela abre do mesmo jeito da próxima vez. Sem escolha: cards.
+- Nada muda nas regras nem nas ações; é só a forma de listar. Código: `_components/strategy-view.tsx` (`StrategyViewToggle`, `StrategyTable`, `StrategyTableRow`).
+
+## Cotação do fornecedor: lista padrão, um produto por tela e formulário reorganizado (dono, 23/11/2026)
+
+Pedido do dono para o lado do fornecedor:
+
+1. **Lista de cotações** (`/app/purchase-quotes`): tabela padrão de pedidos (docs/ORDER_TABLES.md) com as colunas dele, na ordem padrão: Nº, Data, Status (de quem é a vez), Situação (o momento da resposta), Prazo resposta, Itens, Entregas e Valor total (o da resposta dele). Cliente, condições de venda e valor de venda não saem para quem é de fora.
+2. **Nível dos produtos**: a cotação (`/app/purchase-quotes/<id>`) abre na lista dos produtos (tabela padrão de itens: Seq., Foto, Situação, Status, Prazo, Descrição, Seu preço, Pçs na caixa, Pçs na inner, Qtd. caixas, Qtd. peças, CBM e "Sua resposta": Preenchido ou Falta preencher). Cada produto abre a tela só dele (`?item=<produto>`). O envio da cotação fica na lista (e também na tela do produto); a resposta continua sendo uma só, com todos os produtos.
+3. **Tela do produto**:
+   - Primeira seção: **Moeda, depois Preço**, e os **Termos comerciais** (Incoterm, prazo de produção, pedido mínimo, porto e observações). Moeda e termos valem para a cotação inteira; a tela de cada produto mostra os mesmos.
+   - **EXW** abre o campo **Valor do Incoterm** (obrigatório no EXW; `purchase_quote_responses.incotermValue`, na moeda da resposta).
+   - **Porto de embarque**: "Adicionar porto" e remover (até 4); vão juntos em `port`, separados por " / ".
+   - **Ficha técnica**: linha 1, Código na fábrica e Peças por caixa master; linha 2, pesos (líquido, bruto, "Sem peso") e o CBM no fim; linha 3, as dimensões; linha 4, o Material.
+   - **Conversa**: o botão "Conversar sobre este produto" abre a conversa daquele produto na cotação.
+   - A amostra e a contraproposta do produto ficam na tela dele.
+
+Como funciona por dentro: o formulário é o mesmo (`QuoteAnswerForm`), com `focusProductId`; os produtos que não estão na tela seguem no formulário, escondidos, com o que já foi preenchido (rascunho automático por login). As ações de conversa e de amostra do fornecedor voltam para a tela do produto.
+
+### Prazo de produção e pedido mínimo por produto (dono, 23/11/2026)
+
+Decisão do dono: prazo de produção e pedido mínimo são **de cada produto** da cotação. Moeda, Incoterm, valor do Incoterm, porto e observações continuam um só para a cotação.
+
+- Gravados dentro do preço de cada produto (`purchase_quote_responses.prices[].leadTimeDays` e `.moq`; sem coluna nova). `leadTimeDays` e `moq` da resposta ficam como resumo (o maior prazo e o maior mínimo), para o que ainda lê um número só.
+- **Resposta antiga** (um prazo e um mínimo para a cotação): vale para todos os produtos dela. Toda leitura passa por `quoteProductTerms(resposta, produto)` (`src/lib/quote-negotiation.ts`).
+- **Fornecedor**: os dois campos ficam na tela de cada produto e são obrigatórios em todos; a resposta enviada mostra o prazo e o mínimo de cada produto.
+- **Wellmix**: o quadro comparativo do produto, o histórico de propostas e a coluna de condições mostram o prazo e o mínimo daquele produto; a solicitação ao fornecedor que nasce da cotação vencedora leva os do produto dela.
+
+### Ajustes finos da tela do produto (dono, 23/11/2026)
+
+1. **Largura dos campos**: cada campo ocupa só o espaço que o rótulo pede numa linha (rótulo sem quebra, `w-min` com um mínimo para o número); as linhas quebram sozinhas em tela estreita.
+2. **Porto de embarque** na mesma linha dos outros termos comerciais; os portos adicionados ficam embaixo dele, sem empurrar os campos ao lado. É uma **lista buscável dos portos do país do fornecedor**, com a mesma mecânica do Material (`MaterialPicker`: a digitação só busca, ele escolhe um ou mais portos, que viram etiquetas; correção de 23/11/2026, no lugar do campo de texto com sugestões), tirada do cadastro (os portos do vínculo produto × fornecedor da carga do Sankhya, `product_suppliers.sankhyaPorts`; `src/lib/ports.ts` e `src/lib/services/ports.ts`, do mais usado para o menos usado). O que não é da lista sai ao deixar o campo. País sem porto cadastrado (ou parceiro sem país): o campo fica de texto livre, para não travar a resposta.
+3. **Observações** abaixo da ficha técnica.
+4. **Peso bruto por peça** abaixo do peso bruto da caixa master (peso da caixa ÷ peças por caixa), calculado na hora.
+5. **Conversa do produto** numa coluna fixa à direita, já aberta e presa na rolagem (correção de 23/11/2026, no lugar do botão no alto): o formulário fica à esquerda e a conversa ocupa o espaço lateral; em tela estreita ela vai para baixo do formulário.
+6. **No cadastro da Wellmix** (coluna do produto): peças por caixa master, pesos, medidas da caixa, CBM e material do cadastro, para todo fornecedor convidado. Isto muda a regra de 20/11/2026 ("quem nunca vendeu não vê a nossa caixa"), a pedido do dono. O código na fábrica não aparece (é de outro fornecedor). A explicação do "Sem peso" virou dica do campo.
+
+## Item de book do parceiro na Estratégia (dono, 26/11/2026)
+
+O item de book que o parceiro subiu pelo portal chega à Estratégia como compra para estoque ("Estoque Wellmix"), sem produto do cadastro, uma demanda por variação × embalagem, com o parceiro já marcado; só "Cotar com outros fornecedores" vale, e a cotação de compra aceita o item pela chave da demanda. Detalhes em docs/SUPPLIER_REQUESTS.md, "Book enviado pelo parceiro".
+
+## Estoque Wellmix só na Reposição (dono, 26/11/2026)
+
+Os pedidos do cliente "Estoque Wellmix" (`STOCK_PARTY_ID`, `wellmix-estoque`) apareciam em Encomendas e na Reposição. São todos reposição, então ficam **só na Reposição**.
+
+- **Encomendas** (`/app/requests`: lista, cards, CSV e "Ver canceladas e excluídas") não lista nenhuma solicitação do Estoque Wellmix (`listedInRequests` e `listedRequests`, `src/lib/services/request-list-data.ts`). Vale para as que já existem e para as próximas cargas da Pre-order 1100 do Sankhya, que gravam a reposição para o Estoque Wellmix (`loadReplenishment`, `src/lib/services/sankhya-orders-load.ts`); a carga não mudou.
+- **Reposição** (`/app/replenishment`, `listDemands`) mostra toda solicitação aberta do Estoque Wellmix, também a compra para estoque aberta pela Nova solicitação de Encomendas (origem `manual`), para nada sumir das duas telas.
+- A recompra do pós-venda de um cliente de verdade (origem `replenishment`, cliente dele) continua nas duas, como antes: o cliente vê as dele em Encomendas.
+- Sem mudança: o lote aberto pelo endereço (`?group=`), a página da solicitação (`/app/requests/batch/<id>`), o Pipeline, as Pendências e a Estratégia de compra.
+- Em 26/11/2026 eram 47 solicitações (687 produtos), todas da Pre-order 1100, abertas (`REQUESTED`).
+- Testes: `tests/unit/request-list-data.test.ts` e `tests/e2e/purchase-demand.spec.ts` (a reposição aberta pelo "+ Adicionar" não aparece em Encomendas).

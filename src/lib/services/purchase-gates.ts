@@ -4,6 +4,8 @@ import { withoutPlaceholder } from "@/lib/placeholder-name";
 import { getStore, type Order, type Requirement, type User } from "@/lib/db";
 import {
   DOWN_PAYMENT_KEY,
+  INSPECTION_SHEET_APPROVED_KEY,
+  INSPECTION_SHEET_SENT_KEY,
   SKU_APPROVED_KEY,
   LANE_KEYS,
   baseKeyOf,
@@ -165,6 +167,34 @@ async function skuVerdict(order: Order): Promise<Verdict> {
     : { done: false };
 }
 
+/**
+ * Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): enviado
+ * quando todas as linhas foram enviadas; validado quando a Wellmix aprovou
+ * todas.
+ */
+async function inspectionSheetVerdict(
+  order: Order,
+  approved: boolean,
+): Promise<Verdict> {
+  const { inspectionSheetProgress } = await import("./inspection-sheet");
+  const progress = await inspectionSheetProgress(order.id);
+  if (approved)
+    return progress.approvedAll
+      ? {
+          done: true,
+          value: "approved",
+          note: "Relatório de inspeção validado pela Wellmix",
+        }
+      : { done: false };
+  return progress.sent
+    ? {
+        done: true,
+        value: "sent",
+        note: "Relatório de inspeção enviado (todos os produtos)",
+      }
+    : { done: false };
+}
+
 /** Itens automáticos ainda abertos do pedido, já liberados (o anterior feito). */
 function openGates(requirements: Requirement[]) {
   const auto = new Set<string>([
@@ -173,6 +203,8 @@ function openGates(requirements: Requirement[]) {
     LANE_KEYS.certificate,
     DOWN_PAYMENT_KEY,
     SKU_APPROVED_KEY,
+    INSPECTION_SHEET_SENT_KEY,
+    INSPECTION_SHEET_APPROVED_KEY,
   ]);
   return requirements.filter((r) => {
     if (r.status === "done" || !auto.has(baseKeyOf(r.key))) return false;
@@ -201,7 +233,10 @@ export async function refreshPurchaseGates(
 async function refresh(orderId: string, user: User | null): Promise<number> {
   const store = getStore();
   const order = await store.get("orders", orderId);
-  if (!order || !isPurchaseFlow(order) || closed(order)) return 0;
+  if (!order || closed(order)) return 0;
+  // Fora do pedido de compra, o sistema só confere o relatório de inspeção
+  // por produto (dono, 30/11/2026: o relatório é o passo em todo pedido).
+  const purchase = isPurchaseFlow(order);
   const [requirements, items] = await Promise.all([
     store.list("requirements", { filter: { orderId } }),
     store.list("order_items", { filter: { orderId } }),
@@ -211,8 +246,12 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
   const { requirementReleased } = await import("@/lib/milestone-release");
   const release = (await orderRelease(orderId))?.release;
   const gates = release
-    ? openGates(requirements).filter((r) =>
-        requirementReleased(order, r, release),
+    ? openGates(requirements).filter(
+        (r) =>
+          requirementReleased(order, r, release) &&
+          (purchase ||
+            r.key === INSPECTION_SHEET_SENT_KEY ||
+            r.key === INSPECTION_SHEET_APPROVED_KEY),
       )
     : [];
   if (!gates.length) return 0;
@@ -222,6 +261,14 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
     let verdict: Verdict;
     if (base === DOWN_PAYMENT_KEY) verdict = await downPaymentVerdict(order);
     else if (base === SKU_APPROVED_KEY) verdict = await skuVerdict(order);
+    else if (
+      base === INSPECTION_SHEET_SENT_KEY ||
+      base === INSPECTION_SHEET_APPROVED_KEY
+    )
+      verdict = await inspectionSheetVerdict(
+        order,
+        base === INSPECTION_SHEET_APPROVED_KEY,
+      );
     else {
       const productId = items.find((i) => i.id === itemIdOf(r.key))?.productId;
       if (!productId) continue;

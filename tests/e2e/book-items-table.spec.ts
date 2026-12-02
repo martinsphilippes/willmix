@@ -5,7 +5,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
-import { login } from "./helpers";
+import { fillBookMeta, login, setBookFamily } from "./helpers";
 import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -101,6 +101,7 @@ async function importBook(page: Page, tag: string) {
   await page
     .locator("[data-booking-import-form] input[type=file]")
     .setInputFiles(sheet(tag));
+  await fillBookMeta(page);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   await expect(page.locator("[data-booking-item]")).toHaveCount(ITEMS);
@@ -276,6 +277,7 @@ test("Book: INNER opcional e fotos presas na rolagem (desktop)", async ({
     await input.press("Enter");
     await expect(note(input, "saved")).toBeVisible();
   }
+  await setBookFamily(page);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/[?&]closed=1/);
 

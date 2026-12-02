@@ -10,8 +10,8 @@ import { accessOf, type ResolvedAccess } from "./access-cache";
  * (assertScreen) leem daqui. Admin abre tudo; operador da Wellmix abre o
  * básico mais a união das telas das suas funções (Gestão → Equipe e
  * divisões); cliente, fornecedor e parceiros têm a lista fixa do papel.
- * Financeiro (Financeiro, Contas a pagar, conta corrente do fornecedor) e o
- * Superplan são só do administrador: nenhuma função os libera. O administrador pode, porém,
+ * Financeiro (Financeiro, Contas a pagar, conta corrente do fornecedor) é
+ * só do administrador: nenhuma função o libera. O administrador pode, porém,
  * marcar as telas de um login uma a uma (users.screens), inclusive essas.
  */
 
@@ -31,6 +31,10 @@ export const SCREENS = [
   // Estratégia de Compra (dono, 18/11/2026; docs/PURCHASE_DEMAND.md): tela
   // própria; nasce aberta para quem abre a de cotações (SCREEN_PARENT).
   "purchaseStrategy",
+  // Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
+  // produto do book aprovado na cotação, cadastrado para o Sankhya; nasce
+  // aberta para quem abre a de cotações (SCREEN_PARENT).
+  "productRegistration",
   "orders",
   "production",
   "sourcing",
@@ -38,7 +42,6 @@ export const SCREENS = [
   "freight",
   "freightTariff",
   "containers",
-  "superplan",
   "parties",
   "products",
   "lines",
@@ -69,6 +72,7 @@ export type Screen = (typeof SCREENS)[number];
  */
 export const SCREEN_PARENT: Partial<Record<Screen, Screen>> = {
   purchaseStrategy: "quotes",
+  productRegistration: "quotes",
 };
 
 /**
@@ -98,6 +102,12 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/freight/tariff", "freightTariff"],
   ["/app/freight", "freight"],
   ["/app/products", "products"],
+  // Fichas técnicas dos fornecedores (dono, 20/11/2026): o Cadastro revisa.
+  ["/app/supplier-sheets", "products"],
+  // Catálogo de materiais (dono, 21/11/2026): quem vê o cadastro de produtos.
+  ["/app/materials", "products"],
+  // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
+  ["/app/registry", "products"],
   ["/app/inventory", "products"],
   ["/app/booking", "booking"],
   ["/app/requests", "requests"],
@@ -110,6 +120,8 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   // Estratégia de Compra (mapa B10?): tela própria desde 18/11/2026 (antes,
   // a de cotações; quem a abria continua abrindo, SCREEN_PARENT).
   ["/app/purchase-strategy", "purchaseStrategy"],
+  // Cadastrar produto (docs/PRODUCT_REGISTRATION.md): tela própria.
+  ["/app/product-registration", "productRegistration"],
   // Cotação de compra (mapa B13): a Wellmix e o fornecedor convidado.
   ["/app/purchase-quotes", "quotes"],
   // Solicitações ao fornecedor (docs/SUPPLIER_REQUESTS.md): quem abre Cotações.
@@ -122,7 +134,6 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/sourcing", "sourcing"],
   ["/app/reviews", "reviews"],
   ["/app/containers", "containers"],
-  ["/app/superplan", "superplan"],
   ["/app/parties", "parties"],
   ["/app/customers", "parties"],
   ["/app/suppliers", "parties"],
@@ -179,6 +190,7 @@ export const SCREEN_LABEL: Record<Screen, DictionaryKey> = {
   requestSale: "nav.requestSale",
   quotes: "nav.quotes",
   purchaseStrategy: "nav.purchaseStrategy",
+  productRegistration: "nav.productRegistration",
   orders: "nav.orders",
   production: "nav.production",
   sourcing: "nav.sourcing",
@@ -186,7 +198,6 @@ export const SCREEN_LABEL: Record<Screen, DictionaryKey> = {
   freight: "nav.freight",
   freightTariff: "nav.freightTariff",
   containers: "nav.containers",
-  superplan: "nav.superplan",
   parties: "nav.parties",
   products: "nav.products",
   lines: "nav.lines",
@@ -223,7 +234,7 @@ export const WELLMIX_BASE: readonly Screen[] = [
 
 /**
  * Só o administrador, seja qual for a função: financeiro, configurações,
- * equipe e o Superplan (custo, preço mínimo e margem de cada produto).
+ * e equipe.
  */
 export const ADMIN_ONLY: readonly Screen[] = [
   "finance",
@@ -231,7 +242,6 @@ export const ADMIN_ONLY: readonly Screen[] = [
   "account",
   "settings",
   "team",
-  "superplan",
 ];
 
 const PARTNER_BASE: readonly Screen[] = [
@@ -292,6 +302,7 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "requestTs",
     "quotes",
     "purchaseStrategy",
+    // Sem o Cadastrar produto (dono, 01/12/2026): o Comprador não cadastra.
     "orders",
     "production",
     "sourcing",
@@ -311,6 +322,9 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "requestSale",
     "quotes",
     "purchaseStrategy",
+    // Sem o Cadastrar produto (dono, 01/12/2026): o GP trabalha o book até
+    // ficar pronto; quem cadastra é o Cadastro. O GP do item abre a tela só
+    // para consultar e responder na conversa (docs/PRODUCT_REGISTRATION.md).
     "orders",
     "sourcing",
     "reviews",
@@ -335,7 +349,9 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "history",
   ],
   catalog: [
-    "booking",
+    // O Cadastro cadastra o produto do book para o Sankhya, sem editar nem
+    // trabalhar os books (dono, 01/12/2026: saiu o "booking").
+    "productRegistration",
     "orders",
     "sourcing",
     "reviews",
@@ -382,6 +398,7 @@ export const SCREEN_GROUPS: ReadonlyArray<{
       "requestSale",
       "quotes",
       "purchaseStrategy",
+      "productRegistration",
       "orders",
       "production",
       "sourcing",
@@ -389,7 +406,6 @@ export const SCREEN_GROUPS: ReadonlyArray<{
       "freight",
       "freightTariff",
       "containers",
-      "superplan",
     ],
   },
   {

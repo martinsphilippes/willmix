@@ -88,14 +88,57 @@ export const isSampleOrderKey = (key: string) =>
 export const PRODUCTION_VIDEO_KEY = "production_video";
 export const SUPPLIER_CONFORMITY_KEY = "supplier_conformity";
 export const SKU_APPROVED_KEY = "sku_approved";
-/** O que o fornecedor manda para a inspeção (volta a pendente a cada reprovação). */
-export const INSPECTION_MEDIA_KEYS: readonly string[] = [
+/*
+ * Relatório de inspeção por produto (planilha FOR-CI-0001;
+ * docs/INSPECTION_SHEET.md): o fornecedor envia as fotos e os dados de cada
+ * produto do pedido e a Wellmix valida linha a linha. O sistema confere os
+ * dois itens pela tela do relatório.
+ */
+export const INSPECTION_SHEET_SENT_KEY = "inspection_sheet_sent";
+export const INSPECTION_SHEET_APPROVED_KEY = "inspection_sheet_approved";
+export const isInspectionSheetKey = (key: string) =>
+  key === INSPECTION_SHEET_SENT_KEY || key === INSPECTION_SHEET_APPROVED_KEY;
+/**
+ * O que o fornecedor manda para a inspeção além do relatório por produto
+ * (volta a pendente a cada reprovação). As fotos e o peso por pedido saíram
+ * do passo (dono, 30/11/2026): o relatório por produto os substitui.
+ */
+export const INSPECTION_MEDIA_KEYS: readonly string[] = [PRODUCTION_VIDEO_KEY];
+
+/**
+ * Itens antigos da Inspeção, um por pedido (fotos, peso, medidas da inspeção
+ * cega) e a aprovação dos SKUs à parte: o relatório de inspeção por produto
+ * os substitui (dono, 30/11/2026; docs/INSPECTION_SHEET.md, seção 6). Pedido
+ * novo não nasce com eles; no pedido antigo, o que ficou pendente deixa de
+ * ser obrigatório e sai das telas (`isRetiredInspectionItem`), e o que já
+ * foi enviado fica como histórico.
+ */
+export const RETIRED_INSPECTION_KEYS: readonly string[] = [
   "photo_unpacked",
   "photo_packed",
   "photo_scale",
   "weight_measured",
-  PRODUCTION_VIDEO_KEY,
+  "gross_weight_measured",
+  "length_measured",
+  "width_measured",
+  "height_measured",
+  "master_box_measured",
+  "inner_box_measured",
+  "master_box_cbm_measured",
+  "material_found",
+  "color_found",
+  SKU_APPROVED_KEY,
 ];
+
+/** Item antigo da Inspeção aposentado: pendente e não obrigatório. */
+export const isRetiredInspectionItem = (r: {
+  key: string;
+  required?: boolean | null;
+  status?: string | null;
+}) =>
+  r.required === false &&
+  r.status !== "done" &&
+  RETIRED_INSPECTION_KEYS.includes(r.key);
 
 /**
  * Itens que o sistema confere sozinho (ninguém marca à mão): o NCM validado
@@ -106,6 +149,8 @@ export const AUTO_GATE_KEYS: readonly string[] = [
   LANE_KEYS.sheetComplete,
   DOWN_PAYMENT_KEY,
   SKU_APPROVED_KEY,
+  INSPECTION_SHEET_SENT_KEY,
+  INSPECTION_SHEET_APPROVED_KEY,
 ];
 
 export const isAutoGateKey = (key: string) =>
@@ -256,7 +301,14 @@ export function prerequisitesOf(key: string): string[] {
   if (key === SAMPLE_ORDER_SUPPLIER_KEY) return [SAMPLE_ORDER_KEY];
   // Inspeção: a declaração depois das fotos, do peso e do vídeo; a
   // aprovação da Wellmix depois da declaração.
-  if (key === SUPPLIER_CONFORMITY_KEY) return [...INSPECTION_MEDIA_KEYS];
+  // O relatório por produto entra antes da declaração (só nos pedidos que o
+  // têm: `blockedBy` conta só o anterior que existe); a Wellmix valida o
+  // relatório depois de enviado.
+  if (key === SUPPLIER_CONFORMITY_KEY)
+    return [...INSPECTION_MEDIA_KEYS, INSPECTION_SHEET_SENT_KEY];
+  // Validar a linha aprova o SKU, depois da declaração (onde ela existe).
+  if (key === INSPECTION_SHEET_APPROVED_KEY)
+    return [INSPECTION_SHEET_SENT_KEY, SUPPLIER_CONFORMITY_KEY];
   if (key === SKU_APPROVED_KEY) return [SUPPLIER_CONFORMITY_KEY];
   if (key === DOWN_PAYMENT_KEY) return [SIGNED_WELLMIX, SIGNED_SUPPLIER];
   const item = itemIdOf(key);
@@ -289,9 +341,14 @@ export function approvalSourceOf(key: string): string | null {
  */
 export function blockedBy(
   key: string,
-  requirements: Array<Pick<Requirement, "key" | "status">>,
+  requirements: Array<
+    Pick<Requirement, "key" | "status"> & { required?: boolean | null }
+  >,
 ): string[] {
-  const present = new Set(requirements.map((r) => r.key));
+  // Item antigo aposentado não segura ninguém.
+  const present = new Set(
+    requirements.filter((r) => !isRetiredInspectionItem(r)).map((r) => r.key),
+  );
   const done = new Set(
     requirements.filter((r) => r.status === "done").map((r) => r.key),
   );
@@ -561,9 +618,14 @@ function daysOf(key: string, sla: LaneSla): number | null {
   )
     return sla.signatureDays ?? null;
   if (key === DOWN_PAYMENT_KEY) return sla.downPaymentDays ?? null;
-  if (INSPECTION_MEDIA_KEYS.includes(key) || key === SUPPLIER_CONFORMITY_KEY)
+  if (
+    INSPECTION_MEDIA_KEYS.includes(key) ||
+    key === SUPPLIER_CONFORMITY_KEY ||
+    key === INSPECTION_SHEET_SENT_KEY
+  )
     return sla.inspectionMediaDays ?? null;
-  if (key === SKU_APPROVED_KEY) return sla.inspectionReviewDays ?? null;
+  if (key === SKU_APPROVED_KEY || key === INSPECTION_SHEET_APPROVED_KEY)
+    return sla.inspectionReviewDays ?? null;
   if (!itemIdOf(key)) return null;
   switch (baseKeyOf(key)) {
     case LANE_KEYS.art:
@@ -595,7 +657,8 @@ export function unlockedAt(
 ): string | null {
   if (blockedBy(key, requirements).length) return null;
   // Fotos, vídeo e declaração: o mesmo prazo, do início da produção (R3).
-  if (key === SUPPLIER_CONFORMITY_KEY) return stageStartedAt ?? null;
+  if (key === SUPPLIER_CONFORMITY_KEY || key === INSPECTION_SHEET_SENT_KEY)
+    return stageStartedAt ?? null;
   const present = prerequisitesOf(key)
     .map((k) => requirements.find((r) => r.key === k))
     .filter((r): r is NonNullable<typeof r> => !!r);

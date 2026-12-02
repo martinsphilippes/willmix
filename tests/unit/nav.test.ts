@@ -14,6 +14,8 @@ import { parentFor } from "@/components/back-button";
 import { canOpen } from "@/lib/auth/screens";
 import { teamAreaSections } from "@/components/team-area-nav";
 import { ROLES, WELLMIX_FUNCTIONS } from "@/lib/db/schema";
+import { attachAccess } from "@/lib/auth/access-cache";
+import { ROLE_SCREENS } from "@/lib/auth/screens";
 
 /* Menu lateral (12/11/2026; blocos do mapa desde 14/11/2026,
    docs/FLOW_MENU.md): Control Tower e Pendências no alto, blocos na ordem do
@@ -26,7 +28,14 @@ const ADMIN = { role: "admin" as const };
 const view = (user: Parameters<typeof navFor>[0]) =>
   sidebarNav(navFor(user)).map((e) =>
     isNavGroup(e)
-      ? { group: e.key, items: e.items.map((i) => i.href) }
+      ? {
+          group: e.key,
+          items: e.items.map((i) =>
+            i.children
+              ? { sub: i.key, items: i.children.map((c) => c.href) }
+              : i.href,
+          ),
+        }
       : { link: e.href },
   );
 const hrefsOf = (user: Parameters<typeof navFor>[0]) =>
@@ -34,19 +43,19 @@ const hrefsOf = (user: Parameters<typeof navFor>[0]) =>
 const TOP = ["/app", "/app/tasks"];
 
 /** Blocos do fluxo do admin, na ordem do mapa (docs/FLOW_MENU.md). */
+// Seção Cotação (antes "Produto novo"; dono, 22/11/2026,
+// docs/QUOTATION.md): Overview, Entrada (Book, Reposição e Encomendas, que
+// abre e fecha), Seleção de itens, Estratégia de compra e Cotação, que junta
+// Cotação de compra, Negociação e Convites de book.
+const ENTRY = ["/app/booking", "/app/replenishment", "/app/requests"];
 const NEW_PRODUCT = [
   "/app/flow/new-product",
-  // TS e Venda - Encomenda saíram do menu (dono, 16/11/2026): abrem pelo
-  // "+ Adicionar" de Encomendas e de Reposição (docs/REQUEST_SCREENS.md).
-  "/app/booking",
+  { sub: "nav.entry", items: ENTRY },
   "/app/booking/selection",
-  "/app/supplier-requests/invites",
-  "/app/requests",
-  // Estratégia de Compra logo depois de Encomendas (dono, 18/11/2026).
   "/app/purchase-strategy",
-  "/app/replenishment",
-  "/app/purchase-quotes",
   "/app/supplier-requests",
+  // Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md).
+  "/app/product-registration",
 ];
 const ORDER = [
   "/app/flow/order",
@@ -89,6 +98,8 @@ const SALES = [
   "/app/flow/sales/offers",
   "/app/flow/sales/sale",
   "/app/portfolio",
+  "/app/portfolio/panel",
+  "/app/portfolio/plan",
 ];
 
 describe("menu lateral", () => {
@@ -121,18 +132,28 @@ describe("menu lateral", () => {
         group: "nav.group.registry",
         items: [
           "/app/customers",
+          // Formas de pagamento do cliente (dono, 02/12/2026): só o admin.
+          "/app/settings/payment-plans",
           "/app/products",
           "/app/lines",
+          // Catálogo de materiais (dono, 21/11/2026).
+          "/app/materials",
+          // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
+          "/app/registry/group",
+          "/app/registry/line",
+          "/app/registry/layout",
           "/app/explore",
         ],
       },
     ]);
     expect(navFooterFor(ADMIN).map((l) => [l.href, l.key])).toEqual([
       ["/app/settings", "nav.settings"],
+      // Integração Sankhya (dono, 02/12/2026): logo abaixo de Configurações.
+      ["/app/settings/sankhya", "nav.sankhya"],
       ["/app/team", "nav.teamAccess"],
       ["/app/audit", "nav.audit"],
     ]);
-    // Superplan foi para Configurações (fora do menu lateral).
+    // A tela antiga de viabilidade saiu (24/11/2026).
     expect(hrefsOf(ADMIN)).not.toContain("/app/superplan");
     const links = flattenNav(navFor(ADMIN));
     for (const href of ["/app/parties", "/app/suppliers"])
@@ -234,6 +255,9 @@ describe("menu lateral", () => {
             "/app/payables",
             "/app/dashboards/owner",
             "/app/dashboards/cashflow",
+            // Formas de pagamento do cliente (dono, 02/12/2026): a página
+            // é só do administrador.
+            "/app/settings/payment-plans",
           ].includes(h),
       ),
     );
@@ -261,13 +285,20 @@ describe("menu lateral", () => {
       // Carteira e atendimento: só com a tela (função Vendas ou exceção).
       {
         group: "nav.group.sales",
-        items: SALES.filter((h) => h !== "/app/portfolio"),
+        items: SALES.filter((h) => !h.startsWith("/app/portfolio")),
       },
       { link: "/app/sla" },
       // Produtos e a vitrine do cliente (o designer abre as duas).
       {
         group: "nav.group.registry",
-        items: ["/app/products", "/app/explore"],
+        items: [
+          "/app/products",
+          "/app/materials",
+          "/app/registry/group",
+          "/app/registry/line",
+          "/app/registry/layout",
+          "/app/explore",
+        ],
       },
     ]);
   });
@@ -292,8 +323,14 @@ describe("menu lateral", () => {
     const top = [{ link: "/app" }];
     // Os passos de cada parceiro, por bloco (docs/FLOW_MENU.md); bloco com um
     // passo só vira link direto.
+    // "Meus books" acima de "Pedido" (dono, 21/11/2026).
+    // Consultas (dono, 27/11/2026): convites, solicitações e cotações de
+    // compra numa entrada só; sem o /app/orders (o passo Pedidos já está no
+    // bloco Pedido) e sem a Conta corrente (oculta por padrão). Sem a tela
+    // Booking no perfil, o grupo de uma tela vira o link direto.
     expect(view({ role: "supplier" })).toEqual([
       ...top,
+      { link: "/app/supplier-requests" },
       {
         group: "nav.group.order",
         items: [
@@ -313,17 +350,23 @@ describe("menu lateral", () => {
           "/app/flow/production/shipment",
         ],
       },
-      {
-        group: "nav.group.myBookings",
-        items: [
-          "/app/supplier-requests/invites",
-          "/app/supplier-requests",
-          "/app/purchase-quotes",
-          "/app/orders",
-          "/app/account",
-        ],
-      },
     ]);
+    // Conta corrente ligada nas Configurações: fora dos grupos, logo abaixo
+    // das Pendências; "Consultas" acende também nas telas antigas.
+    const withAccount = sidebarNav(
+      navFor({ role: "supplier" }, { partnerAccount: true }),
+    );
+    expect(
+      withAccount.slice(0, 3).map((e) => !isNavGroup(e) && e.href),
+    ).toEqual(["/app", "/app/account", "/app/supplier-requests"]);
+    const inquiries = flattenNav(navFor({ role: "supplier" })).find(
+      (l) => l.href === "/app/supplier-requests",
+    )!;
+    expect(isActiveLink(inquiries, "/app/purchase-quotes/q1")).toBe(true);
+    expect(isActiveLink(inquiries, "/app/supplier-requests/invites/i1")).toBe(
+      true,
+    );
+    expect(hrefsOf({ role: "supplier" })).not.toContain("/app/orders");
     expect(view({ role: "shipping_line" })).toEqual([
       ...top,
       { link: "/app/flow/production/shipment" },
@@ -387,7 +430,11 @@ describe("menu lateral", () => {
       const hrefs = hrefsOf({ role });
       expect(new Set(hrefs).size).toBe(hrefs.length);
       expect(hrefs[0]).toBe("/app");
-      expect(hrefs).toContain("/app/orders");
+      // O fornecedor chega aos pedidos pelo passo Pedidos do bloco Pedido
+      // (dono, 27/11/2026); os outros, pela lista.
+      expect(hrefs).toContain(
+        role === "supplier" ? "/app/flow/order/orders" : "/app/orders",
+      );
       expect(navFooterFor({ role })).toEqual([]);
       // Nenhum Overview (só a Wellmix) nem passo da Wellmix.
       expect(hrefs.some((h) => /^\/app\/flow\/[^/]+$/.test(h))).toBe(false);
@@ -705,5 +752,150 @@ describe("Vitrine pelas caixas de acesso", () => {
       (r) => r !== "admin" && r !== "operator" && r !== "customer",
     ))
       expect(hrefsOf({ role })).not.toContain("/app/explore");
+  });
+
+  it("fornecedor: Books é a primeira opção de Meus books e os convites ficam em Solicitações do cliente", () => {
+    // Na sessão, o Fornecedor vem com a tela Booking (dono, 23/11/2026).
+    const supplier = { role: "supplier" as const };
+    attachAccess(supplier, {
+      screens: [],
+      actions: [],
+      external: [...ROLE_SCREENS.supplier, "booking"],
+      menuHidden: [],
+    });
+    const group = navFor(supplier).find(
+      (e) => isNavGroup(e) && e.key === "nav.group.myBookings",
+    );
+    expect(group && isNavGroup(group) ? group.items[0] : null).toMatchObject({
+      href: "/app/booking",
+      key: "nav.partnerBooks",
+    });
+    const links = flattenNav(navFor(supplier));
+    expect(links.map((l) => l.href)).not.toContain(
+      "/app/supplier-requests/invites",
+    );
+    const requests = links.find((l) => l.href === "/app/supplier-requests");
+    expect(requests?.key).toBe("nav.customerRequests");
+    // A tela antiga dos convites acende "Solicitações do cliente".
+    expect(isActiveLink(requests!, "/app/supplier-requests/invites/abc")).toBe(
+      true,
+    );
+  });
+});
+
+/*
+ * Configurações (dono, 02/12/2026; docs/SETTINGS.md): Formas de pagamento
+ * virou item de Cadastros e a Integração Sankhya, item próprio do rodapé,
+ * logo abaixo de Configurações. Os endereços são os de sempre (debaixo de
+ * /app/settings), então Configurações não acende neles.
+ */
+describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", () => {
+  type Who = Parameters<typeof navFor>[0];
+  const PLANS = "/app/settings/payment-plans";
+  const SANKHYA = "/app/settings/sankhya";
+  const registryOf = (user: Who) => {
+    const entry = navFor(user).find(
+      (e) => isNavGroup(e) && e.key === "nav.group.registry",
+    );
+    return entry && isNavGroup(entry) ? entry.items : [];
+  };
+  const footerOf = (user: Who, href: string) =>
+    navFooterFor(user).find((l) => l.href === href);
+
+  it("administrador: Formas de pagamento em Cadastros, logo depois de Clientes", () => {
+    const items = registryOf(ADMIN);
+    expect(items.map((l) => l.href).slice(0, 2)).toEqual([
+      "/app/customers",
+      PLANS,
+    ]);
+    expect(items.find((l) => l.href === PLANS)?.key).toBe("nav.paymentPlans");
+    // Só no grupo Cadastros: não é item do rodapé.
+    expect(navFooterFor(ADMIN).map((l) => l.href)).not.toContain(PLANS);
+  });
+
+  it("administrador: Integração Sankhya no rodapé, logo abaixo de Configurações", () => {
+    const footer = navFooterFor(ADMIN);
+    const at = footer.findIndex((l) => l.href === "/app/settings");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(footer[at + 1]).toMatchObject({
+      href: SANKHYA,
+      key: "nav.sankhya",
+      icon: "sync",
+    });
+  });
+
+  it("só o administrador vê os dois itens (quem abre as duas páginas)", () => {
+    const everyone: Who[] = [
+      { role: "operator", functions: [...WELLMIX_FUNCTIONS] },
+      { role: "operator", functions: ["purchasing_director"] },
+      { role: "operator" },
+      ...ROLES.filter((r) => r !== "admin" && r !== "operator").map((role) => ({
+        role,
+      })),
+    ];
+    for (const who of everyone) {
+      const all = [...flattenNav(navFor(who)), ...navFooterFor(who)].map(
+        (l) => l.href,
+      );
+      expect(all).not.toContain(PLANS);
+      expect(all).not.toContain(SANKHYA);
+    }
+  });
+
+  it("Configurações não acende no Sankhya nem em Formas de pagamento", () => {
+    const settings = footerOf(ADMIN, "/app/settings")!;
+    for (const path of [
+      "/app/settings",
+      "/app/settings/phase",
+      "/app/settings/summaries",
+      "/app/settings/reset",
+    ])
+      expect(isActiveLink(settings, path), path).toBe(true);
+    for (const path of [
+      SANKHYA,
+      `${SANKHYA}/qualquer`,
+      PLANS,
+      `${PLANS}/nova`,
+      "/app/product-registration/sankhya",
+    ])
+      expect(isActiveLink(settings, path), path).toBe(false);
+  });
+
+  it("Integração Sankhya acende na tela dela e nos campos do cadastro de produto", () => {
+    const sankhya = footerOf(ADMIN, SANKHYA)!;
+    for (const path of [SANKHYA, "/app/product-registration/sankhya"])
+      expect(isActiveLink(sankhya, path), path).toBe(true);
+    for (const path of [
+      "/app/settings",
+      PLANS,
+      "/app/product-registration",
+      "/app/product-registration/abc",
+    ])
+      expect(isActiveLink(sankhya, path), path).toBe(false);
+  });
+
+  it("Formas de pagamento acende só na página dela; Cadastrar produto não acende nos campos do Sankhya", () => {
+    const plans = registryOf(ADMIN).find((l) => l.href === PLANS)!;
+    expect(isActiveLink(plans, PLANS)).toBe(true);
+    expect(isActiveLink(plans, "/app/settings")).toBe(false);
+    expect(isActiveLink(plans, SANKHYA)).toBe(false);
+    const registration = flattenNav(navFor(ADMIN)).find(
+      (l) => l.href === "/app/product-registration",
+    )!;
+    expect(isActiveLink(registration, "/app/product-registration")).toBe(true);
+    expect(isActiveLink(registration, "/app/product-registration/abc")).toBe(
+      true,
+    );
+    expect(
+      isActiveLink(registration, "/app/product-registration/sankhya"),
+    ).toBe(false);
+  });
+
+  it("Voltar sem tela anterior: as telas de manutenção voltam às Configurações", () => {
+    const menu = [...flattenNav(navFor(ADMIN)), ...navFooterFor(ADMIN)].flatMap(
+      (l) => [l.href, ...(l.match ?? [])],
+    );
+    expect(parentFor("/app/settings/phase", menu)).toBe("/app/settings");
+    expect(parentFor("/app/settings/reset", menu)).toBe("/app/settings");
   });
 });

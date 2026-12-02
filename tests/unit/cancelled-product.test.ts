@@ -67,6 +67,9 @@ function openAfterSale(order: Order) {
 
 beforeAll(async () => {
   const { users } = await seedDemo();
+  // A encomenda não vira cotação sozinha aqui (dono, 22/11/2026): estes
+  // testes exercitam a Estratégia manual ou outro assunto.
+  await (await import("@/lib/settings")).setSetting("autoQuoteOrders", false);
   admin = users.find((u) => u.email === "admin@wellmix.com")!;
   joao = users.find((u) => u.email === "joao@lojista.com")!;
 });
@@ -88,7 +91,7 @@ describe("produto com pedido cancelado", () => {
     const row = cycle.requests.find((x) => x.id === order.requestId)!;
     expect(row.status).toBe("ORDER_CANCELLED");
     // A solicitação segue no histórico e não vira "excluída".
-    const request = (await getStore().get("requests", order.requestId))!;
+    const request = (await getStore().get("requests", order.requestId!))!;
     expect(request.status).toBe("ORDERED");
     // As outras solicitações seguem com a situação delas.
     expect(cycle.requests.find((x) => x.id === pending.id)!.status).toBe(

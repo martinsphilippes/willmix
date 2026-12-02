@@ -1,18 +1,15 @@
-import Link from "next/link";
+import { supplierPortOptions } from "@/lib/services/ports";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
-import { can, canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { productNameText } from "@/i18n";
 import { getStore } from "@/lib/db";
 import { SHEET_CURRENCIES, SHEET_INCOTERMS } from "@/lib/db/schema";
-import { lastPurchases } from "@/lib/services/purchase-strategy";
 import {
-  quoteClosed,
-  quoteEmpty,
+  quoteEditable,
   responseState,
   supplierQuoteView,
   sweepQuotes,
@@ -21,57 +18,64 @@ import {
   Alert,
   Badge,
   Card,
-  Field,
-  Input,
+  OpenLink,
   PageHeader,
-  Select,
   Table,
   Td,
-  Textarea,
+  TextLink,
   Th,
   formatDate,
-  linkClass,
   rowClass,
 } from "@/components/ui";
-import { SubmitButton } from "@/components/submit-button";
 import { ActionError } from "@/components/action-error";
-import { PartyPicker } from "@/components/party-picker";
-import { partyPickerLabels } from "@/components/party-picker-labels";
 import {
+  addQuoteScalePhotoAction,
   answerQuoteAction,
-  chooseQuoteWinnerAction,
-  decideQuoteWinnerAction,
-  quoteNoAnswerAction,
+  saveQuoteDraftAction,
 } from "../../actions/purchase-demand";
-import { QuoteDeadline } from "../_time";
+import { loadQuoteDraft } from "@/lib/services/quote-draft";
+import { QuoteDeadline, dueTimes } from "../_time";
+import { QuoteAnswerSummary } from "../_components/quote-answer-summary";
+import {
+  QuoteAnswerForm,
+  type QuoteSheetProduct,
+} from "../_components/quote-answer-form";
+import { answerLabels } from "../_components/quote-answer-labels";
+import {
+  quoteSheetLines,
+  sheetTolerances,
+} from "@/lib/services/supplier-sheets";
+import {
+  baselineFromProduct,
+  boxesForSheet,
+  draftFromBaseline,
+  draftFromData,
+} from "@/lib/supplier-sheet";
+import { isPieceUnit } from "@/lib/moq";
+import { listMaterials } from "@/lib/services/materials";
+import { materialName } from "@/lib/materials";
+import { QuoteBoard } from "../_components/quote-board";
+import { QuoteChat } from "../../supplier-requests/_components/board-chat";
+import {
+  quoteProductTerms,
+  canMessageQuote,
+  pendingQuoteProposals,
+  quoteProductMessages,
+} from "@/lib/quote-negotiation";
+import { errorTextsFor } from "@/i18n/error-text";
+import { quoteNeedsSampling, quoteSamplingOf } from "@/lib/quote-sampling";
+import { soldBeforeProducts } from "@/lib/services/supplier-sheets";
+import { SamplingPanel } from "../../supplier-requests/_components/sampling";
+import {
+  addQuoteSamplingFileAction,
+  removeQuoteSamplingFileAction,
+  reviewQuoteSamplingAction,
+  submitQuoteSamplingAction,
+} from "../../actions/quotation";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
-import { ChatOpenButton } from "@/components/chat-open-button";
 import { productPhotoList } from "@/lib/services/product-list";
-import { itemLogistics } from "@/lib/services/item-logistics";
-import { canOpen } from "@/lib/auth/screens";
-import type { Product, PurchaseQuoteItem } from "@/lib/db/schema";
-import type { Translate } from "@/i18n";
-
-/** Peças por caixa e caixas do produto na cotação ("—" sem caixa master). */
-function boxCells(
-  t: Translate,
-  item: PurchaseQuoteItem,
-  product: Product | null,
-) {
-  const l = itemLogistics({ quantity: item.quantity, product });
-  const n = (v: number) => v.toLocaleString(t.intl);
-  return (
-    <>
-      <Td className="tabular-nums" data-quote-units-per-box={item.productId}>
-        {l.unitsPerBox !== null ? n(l.unitsPerBox) : "—"}
-      </Td>
-      <Td className="tabular-nums" data-quote-boxes={item.productId}>
-        {l.unitsPerBox !== null ? n(l.boxes) : "—"}
-      </Td>
-    </>
-  );
-}
+import { bookPhotoList } from "@/lib/purchase-demand";
 
 /*
  * Uma cotação de compra (mapa B13; docs/PURCHASE_DEMAND.md).
@@ -101,17 +105,539 @@ export default async function PurchaseQuotePage({
     const view = await supplierQuoteView(user, id);
     if (!view) notFound();
     const { quote, response } = view;
-    const quoteProducts = quote.items.length
-      ? await getStore()
-          .list("products", {
-            filter: { id: quote.items.map((i) => i.productId) },
-          })
-          .catch(() => [] as Product[])
-      : [];
-    const productOf = (pid: string) =>
-      quoteProducts.find((p) => p.id === pid) ?? null;
+    // Para quem nunca vendeu, a cotação não mostra a nossa caixa: as caixas
+    // saem da caixa que ele informar (dono, 20/11/2026).
     const state = responseState(response, now);
-    const editable = quote.status === "open" && state !== "expired";
+    // Enviada ou não, dá para responder e corrigir até o prazo dele, enquanto
+    // a Wellmix não escolhe a vencedora (dono, 21/11/2026, opção 1).
+    const editable = quoteEditable(quote, response, now);
+    const times = dueTimes(t, response.dueAt);
+    // Fotos do produto e amostragem (dono, 22/11/2026;
+    // docs/SUPPLIER_SAMPLING.md): desde o convite, ele vê as fotos do nosso
+    // cadastro e envia a amostra de cada produto; o fornecedor conhecido do
+    // produto (já vendeu à Wellmix) não envia.
+    const quoteProductIds = quote.items.map((i) => i.productId);
+    const [known, sampleProducts, samplePhotos] = await Promise.all([
+      soldBeforeProducts(response.supplierId, quoteProductIds).catch(
+        () => new Set<string>(),
+      ),
+      getStore()
+        .list("products", { filter: { id: quoteProductIds } })
+        .catch(() => []),
+      getStore()
+        .list("product_photos", { filter: { productId: quoteProductIds } })
+        .catch(() => []),
+    ]);
+    const samplingOpen = quote.status === "open" || quote.status === "chosen";
+    // Só com "Necessita amostragem" marcada pela Wellmix (dono, 27/11/2026);
+    // sem ela, ficam só as fotos do produto.
+    const needsSampling = quoteNeedsSampling(quote, response);
+    const samplingNotice =
+      typeof sp.sampling === "string" &&
+      ["file", "removed", "submitted"].includes(sp.sampling)
+        ? (sp.sampling as "file" | "removed" | "submitted")
+        : null;
+    // Com a amostra enviada, a conversa já abre: os dois falam do que veem.
+    const sampleStarted = Object.values(response.sampling ?? {}).some(
+      (x) => x.files.length > 0,
+    );
+    const counters = pendingQuoteProposals(response);
+    const chat = quoteProductMessages(response, null);
+    // Ficha técnica de cada produto (dono, 20/11/2026): pedida na primeira
+    // vez do par; quem já vendeu confere o que temos (o aviso de revalidação).
+    // Rascunho automático deste login (dono, 20/11/2026): o que estava
+    // digitado volta para a tela.
+    const supplierParty = await getStore()
+      .get("parties", response.supplierId)
+      .catch(() => null);
+    const portOptions = await supplierPortOptions(supplierParty?.country);
+    const [lines, tolerances, draft, catalog] = await Promise.all([
+      quoteSheetLines(quote, response),
+      sheetTolerances(),
+      editable ? loadQuoteDraft(user, quote.id) : Promise.resolve(null),
+      // Catálogo de materiais (dono, 21/11/2026): o fornecedor escolhe daqui.
+      listMaterials({ includeInactive: true }),
+    ]);
+    const materialOptions = catalog
+      .filter((m) => m.active)
+      .map((m) => ({
+        id: m.id,
+        label: materialName(m, t.intl),
+        search: `${m.namePt} ${m.nameEn} ${m.nameZh}`,
+        namePt: m.namePt,
+      }));
+    const num = (value: number, digits = 3) =>
+      value.toLocaleString(t.intl, { maximumFractionDigits: digits });
+    const catalogOf = (productId: string): Array<[string, string]> => {
+      const product = sampleProducts.find((p) => p.id === productId);
+      // Item de book sem produto (dono, 26/11/2026): o que o book traz do
+      // SKU (a caixa, o inner, o CBM, os pesos por embalagem e o material).
+      const book = quote.items.find((i) => i.productId === productId)?.book;
+      if (!product && book) {
+        const it = book.snapshot;
+        const labels = answerLabels(t).f;
+        const rows: Array<[string, string | null]> = [
+          [
+            labels.master,
+            it.masterCartonQty !== null ? num(it.masterCartonQty, 0) : null,
+          ],
+          [
+            labels.net,
+            it.netWeightPcKg !== null ? num(it.netWeightPcKg) : null,
+          ],
+          [
+            t("quote.catalog.grossPerPiece"),
+            it.grossWeightPcKg !== null ? num(it.grossWeightPcKg) : null,
+          ],
+          [
+            labels.cbm,
+            it.cbmPerCarton !== null ? num(it.cbmPerCarton, 4) : null,
+          ],
+          [labels.material, it.material?.trim() || null],
+        ];
+        return rows.filter((r): r is [string, string] => !!r[1]);
+      }
+      if (!product) return [];
+      const b = baselineFromProduct(product);
+      const labels = answerLabels(t).f;
+      const rows: Array<[string, string | null]> = [
+        [
+          labels.master,
+          b.masterBoxQty !== null ? num(b.masterBoxQty, 0) : null,
+        ],
+        [labels.net, b.netWeightKg !== null ? num(b.netWeightKg) : null],
+        [
+          labels.gross,
+          b.grossWeightBoxKg !== null ? num(b.grossWeightBoxKg) : null,
+        ],
+        // Peso bruto por peça (dono, 24/11/2026): o da caixa pelas peças dela.
+        [
+          t("quote.catalog.grossPerPiece"),
+          b.grossWeightBoxKg !== null && b.masterBoxQty
+            ? num(b.grossWeightBoxKg / b.masterBoxQty)
+            : null,
+        ],
+        [
+          t("quote.catalog.dims"),
+          b.boxLengthCm !== null &&
+          b.boxWidthCm !== null &&
+          b.boxHeightCm !== null
+            ? `${num(b.boxLengthCm, 2)} × ${num(b.boxWidthCm, 2)} × ${num(b.boxHeightCm, 2)}`
+            : null,
+        ],
+        [labels.cbm, b.cbm !== null ? num(b.cbm, 4) : null],
+        [labels.material, b.material?.trim() || null],
+      ];
+      return rows.filter((r): r is [string, string] => !!r[1]);
+    };
+    const answerProducts: QuoteSheetProduct[] = quote.items.map((item) => {
+      const line = lines.find((l) => l.productId === item.productId)!;
+      const scheduleItems = item.schedule?.items ?? [];
+      return {
+        productId: item.productId,
+        name: productNameText(t, item.name),
+        quantityText: `${item.quantity.toLocaleString(t.intl)} ${item.unit}`,
+        specification: item.specification ?? null,
+        scheduleText: scheduleItems.length
+          ? scheduleItems
+              .map((i) =>
+                t("strategy.line.scheduleItem", {
+                  index: i.index,
+                  quantity: i.quantity.toLocaleString(t.intl),
+                  date: formatDate(i.expectedAt, t),
+                }),
+              )
+              .join(" · ")
+          : null,
+        desiredText: item.desiredAt ? formatDate(item.desiredAt, t) : null,
+        price:
+          response.prices
+            ?.find((p) => p.productId === item.productId)
+            ?.unitPrice.toString() ?? "",
+        // Prazo e mínimo do produto (dono, 23/11/2026); na resposta antiga,
+        // os da cotação.
+        leadTimeDays:
+          quoteProductTerms(
+            response,
+            item.productId,
+          ).leadTimeDays?.toString() ?? "",
+        moq: quoteProductTerms(response, item.productId).moq?.toString() ?? "",
+        // Caixas pela caixa dele: em peças, uma conta por programação.
+        rounds: isPieceUnit(item.unit)
+          ? scheduleItems.length
+            ? scheduleItems.map((i) => i.quantity)
+            : [item.quantity]
+          : [],
+        soldBefore: line.soldBefore,
+        ask: line.ask,
+        own: !!line.ownDraft,
+        settledText: line.settled
+          ? t("supplierSheet.settled", {
+              date: formatDate(line.settled.confirmedAt, t),
+            })
+          : null,
+        rejectedNote: line.rejectedNote,
+        draft: line.ownDraft
+          ? draftFromData(line.ownDraft)
+          : draftFromBaseline(
+              line.soldBefore ? line.baseline : null,
+              line.baselineMaterialIds,
+            ),
+        baseline: line.baseline,
+        askPhoto: line.askPhoto,
+        photoUrl: line.photoDocumentId
+          ? `/api/files/${line.photoDocumentId}`
+          : null,
+        inner: line.inner,
+        // Ficha de antes do catálogo (texto livre): ele escolhe de novo.
+        // O que o cadastro da Wellmix tem do produto (dono, 23/11/2026): as
+        // mesmas informações da ficha técnica. O código na fábrica fica de
+        // fora: é de outro fornecedor.
+        catalog: catalogOf(item.productId),
+        legacyMaterial:
+          line.ownDraft && !line.ownDraft.materialIds?.length
+            ? line.ownDraft.material || null
+            : null,
+      };
+    });
+    /* Um produto por tela (dono, 23/11/2026): a cotação abre na lista dos
+       produtos (tabela padrão de itens, docs/ORDER_TABLES.md) e cada um abre
+       a tela só dele (`?item=<produto>`), com o preço, os termos comerciais,
+       a ficha técnica, a amostra e a conversa daquele produto. */
+    const focus =
+      typeof sp.item === "string" &&
+      quote.items.some((i) => i.productId === sp.item)
+        ? sp.item
+        : null;
+    const listHref = `/app/purchase-quotes/${quote.id}`;
+    const itemHref = (productId: string) =>
+      `${listHref}?item=${encodeURIComponent(productId)}`;
+    const chatErrors = errorTextsFor(t, [
+      "quotation.error",
+      "quote.error",
+      "supplierRequests.error",
+      "common",
+    ]);
+    const counterCard = (e: (typeof counters)[number]) => (
+      <div
+        key={e.id}
+        className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950"
+        data-quote-counter={e.productId ?? ""}
+      >
+        <p className="font-semibold">
+          {t("quotation.supplier.counter", {
+            product: productNameText(
+              t,
+              quote.items.find((i) => i.productId === e.productId)?.name ?? "",
+            ),
+          })}
+        </p>
+        <p className="mt-1 flex flex-wrap gap-1">
+          {[
+            e.price != null
+              ? `${e.price.toLocaleString(t.intl, { maximumFractionDigits: 4 })} ${e.currency ?? ""}`.trim()
+              : null,
+            e.incoterm ?? null,
+            e.moq != null ? `MOQ ${e.moq.toLocaleString(t.intl)}` : null,
+            e.leadTimeDays != null
+              ? t("strategy.days", { n: e.leadTimeDays })
+              : null,
+          ]
+            .filter((v): v is string => !!v)
+            .map((chip) => (
+              <span
+                key={chip}
+                className="rounded-md border border-amber-300 bg-white px-1.5 py-0.5 text-xs tabular-nums"
+              >
+                {chip}
+              </span>
+            ))}
+        </p>
+        {e.text ? <p className="mt-1 whitespace-pre-wrap">{e.text}</p> : null}
+        <p className="mt-1 text-xs">
+          {t(
+            editable
+              ? "quotation.supplier.counterHint"
+              : "quotation.supplier.counterClosed",
+            times,
+          )}
+        </p>
+      </div>
+    );
+    /** A conversa deste produto na cotação, numa janela (botão na tela). */
+    const productChat = (productId: string) => {
+      const name = productNameText(
+        t,
+        quote.items.find((i) => i.productId === productId)?.name ?? "",
+      );
+      const messages = quoteProductMessages(response, productId);
+      // A conversa já aberta, na coluna fixa da direita (dono, 23/11/2026).
+      return (
+        <Card title={t("quote.products.chatTitle", { product: name })}>
+          <div data-quote-product-chat={productId}>
+            <QuoteChat
+              quoteId={quote.id}
+              responseId={null}
+              productId={productId}
+              messages={messages}
+              mySide="supplier"
+              names={{}}
+              canPost={canMessageQuote(quote.status, response)}
+              errors={chatErrors}
+              fallbackError={`${t("common.error")} ({code})`}
+              t={t}
+            />
+          </div>
+        </Card>
+      );
+    };
+    const samplingBlock = (item: (typeof quote.items)[number]) => {
+      const product =
+        sampleProducts.find((p) => p.id === item.productId) ?? null;
+      const name = productNameText(t, item.name);
+      const sampling = needsSampling
+        ? quoteSamplingOf(response, item.productId, known.has(item.productId))
+        : null;
+      return (
+        <div
+          key={item.productId}
+          className="space-y-2"
+          data-quote-sampling-product={item.productId}
+        >
+          <div className="flex items-center gap-3">
+            <span data-quote-product-photos={item.productId}>
+              <PhotoGallery
+                name={name}
+                {...galleryProps(
+                  t,
+                  product
+                    ? productPhotoList(product, samplePhotos)
+                    : bookPhotoList(item.book),
+                )}
+              />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-zinc-900">
+                {name}
+              </span>
+              <span className="block text-xs text-zinc-500">
+                {t("quoteSampling.reference")}
+              </span>
+            </span>
+          </div>
+          {sampling && samplingOpen ? (
+            <SamplingPanel
+              title={t("quoteSampling.yourSample")}
+              sampling={sampling}
+              wellmix={false}
+              canValidate={false}
+              slaDays={null}
+              early
+              anchor={null}
+              actions={{
+                add: addQuoteSamplingFileAction,
+                remove: removeQuoteSamplingFileAction,
+                submit: submitQuoteSamplingAction,
+                review: reviewQuoteSamplingAction,
+              }}
+              fields={
+                <>
+                  <input type="hidden" name="quoteId" value={quote.id} />
+                  <input type="hidden" name="product" value={item.productId} />
+                </>
+              }
+              t={t}
+            />
+          ) : sampling || !needsSampling ? null : (
+            <p
+              className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600"
+              data-quote-sampling-skipped={item.productId}
+            >
+              {t("quoteSampling.supplierSkipped")}
+            </p>
+          )}
+        </div>
+      );
+    };
+    const stateBar = (
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <Badge tone={state === "open" ? "warning" : "neutral"}>
+          {t(`quote.response.${state}` as DictionaryKey)}
+        </Badge>
+        <QuoteDeadline t={t} dueAt={response.dueAt} now={now} />
+      </div>
+    );
+    const answerForm = editable ? (
+      <QuoteAnswerForm
+        quoteId={quote.id}
+        action={answerQuoteAction}
+        photoAction={addQuoteScalePhotoAction}
+        products={answerProducts}
+        materials={materialOptions}
+        commercial={{
+          // Sem resposta ainda: RMB (dono, 20/11/2026); o fornecedor
+          // troca ao lado do preço.
+          currency: response.currency ?? "RMB",
+          incoterm: response.incoterm ?? "FOB",
+          incotermValue: response.incotermValue?.toString() ?? "",
+          leadTimeDays: response.leadTimeDays?.toString() ?? "",
+          port: response.port ?? "",
+          moq: response.moq?.toString() ?? "",
+          note: response.note ?? "",
+        }}
+        currencies={SHEET_CURRENCIES}
+        incoterms={SHEET_INCOTERMS}
+        labels={answerLabels(t)}
+        intl={t.intl}
+        cbmTolerancePercent={tolerances.cbmPercent}
+        draft={draft}
+        draftAction={saveQuoteDraftAction}
+        focusProductId={focus}
+        listHref={listHref}
+        portOptions={portOptions}
+      />
+    ) : (
+      <QuoteAnswerSummary
+        t={t}
+        items={quote.items}
+        response={response}
+        reason={quote.status === "open" ? "deadline" : "closed"}
+        times={times}
+        materials={catalog}
+      />
+    );
+    const notices = (
+      <>
+        <ActionError t={t} code={errorCode} text={errorText} fields={null} />
+        {typeof sp.answered === "string" && editable ? (
+          <div className="mb-3" role="status" data-quote-answered>
+            <Alert tone="success">
+              {t(
+                sp.answered === "declined"
+                  ? "quote.supplier.declinedDone"
+                  : "quote.supplier.answeredDone",
+                times,
+              )}
+            </Alert>
+          </div>
+        ) : null}
+      </>
+    );
+
+    if (focus) {
+      const item = quote.items.find((i) => i.productId === focus)!;
+      const index = quote.items.indexOf(item);
+      const mine = counters.filter((e) => e.productId === focus);
+      return (
+        <div data-quote-supplier={quote.id} data-quote-supplier-item={focus}>
+          <PageHeader
+            t={t}
+            title={productNameText(t, item.name)}
+            subtitle={`${t("quote.one", { n: quote.number })} · ${t(
+              "quote.products.of",
+              { n: index + 1, total: quote.items.length },
+            )}`}
+            actions={
+              <TextLink href={listHref} data-quote-products-back>
+                ← {t("quote.products.back")}
+              </TextLink>
+            }
+          />
+          {notices}
+          {/* Duas colunas (dono, 23/11/2026): à esquerda, o formulário e a
+              amostra; à direita, fixa na rolagem, a conversa deste produto
+              já aberta (em tela estreita, ela vai para baixo). */}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+            <div className="min-w-0">
+              {mine.length ? (
+                <div className="mb-4 space-y-3">{mine.map(counterCard)}</div>
+              ) : null}
+              <div className="mb-4">
+                <Card>
+                  {stateBar}
+                  {answerForm}
+                </Card>
+              </div>
+              {response.status !== "declined" ? (
+                <div id="amostragem" className="scroll-mt-20">
+                  <Card
+                    title={t(
+                      needsSampling
+                        ? "quoteSampling.productsTitle"
+                        : "inquiries.photosTitle",
+                    )}
+                  >
+                    <div className="space-y-4" data-quote-sampling>
+                      {samplingNotice ? (
+                        <div role="status" data-quote-sampling-notice>
+                          <Alert tone="success">
+                            {t(`quoteSampling.notice.${samplingNotice}`)}
+                          </Alert>
+                        </div>
+                      ) : null}
+                      {samplingBlock(item)}
+                    </div>
+                  </Card>
+                </div>
+              ) : null}
+            </div>
+            <aside
+              id="negociacao"
+              className="min-w-0 scroll-mt-20 lg:sticky lg:top-20 lg:z-10 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+              data-quote-product-side
+            >
+              {productChat(focus)}
+            </aside>
+          </div>
+        </div>
+      );
+    }
+
+    // Lista: a tabela padrão de itens, com o que o fornecedor já preencheu.
+    const draftValue = (key: string) =>
+      typeof draft?.values[key] === "string" ? draft.values[key] : "";
+    const tableRows = quote.items.map((item, index) => {
+      const p = answerProducts.find((x) => x.productId === item.productId)!;
+      const product =
+        sampleProducts.find((x) => x.id === item.productId) ?? null;
+      const sent = response.prices?.find((x) => x.productId === item.productId);
+      const typed = draftValue(`price.${item.productId}`);
+      const perBox =
+        Number(draftValue(`sheet.${item.productId}.masterBoxQty`)) ||
+        p.draft.masterBoxQty ||
+        null;
+      const cbmBox = p.draft.cbm ?? null;
+      const box =
+        perBox && cbmBox
+          ? boxesForSheet(p.rounds, { masterBoxQty: perBox, cbm: cbmBox })
+          : null;
+      const boxes =
+        box?.boxes ??
+        (perBox && p.rounds.length
+          ? p.rounds.reduce((sum, q) => sum + Math.ceil(q / perBox), 0)
+          : null);
+      return {
+        item,
+        index,
+        product,
+        name: p.name,
+        price: sent
+          ? `${response.currency ?? ""} ${sent.unitPrice.toLocaleString(t.intl, { maximumFractionDigits: 4 })}`.trim()
+          : null,
+        filled: !!sent || !!typed.trim(),
+        counter: counters.some((e) => e.productId === item.productId),
+        perBox,
+        inner: p.inner.kind === "required" ? p.inner.qty : null,
+        boxes,
+        cbm: box?.cbm ?? null,
+      };
+    });
+    const n = (value: number | null, digits = 0) =>
+      value === null
+        ? "—"
+        : value.toLocaleString(t.intl, { maximumFractionDigits: digits });
+    const itemHead = (key: string) =>
+      t(`orderItems.head.${key}` as DictionaryKey);
     return (
       <div data-quote-supplier={quote.id}>
         <PageHeader
@@ -119,575 +645,171 @@ export default async function PurchaseQuotePage({
           title={t("quote.one", { n: quote.number })}
           subtitle={t("quote.supplier.hint", { hours: quote.hours })}
         />
-        <ActionError t={t} code={errorCode} text={errorText} fields={null} />
-        {typeof sp.answered === "string" ? (
-          <div className="mb-3" role="status" data-quote-answered>
-            <Alert tone="success">
-              {t(
-                sp.answered === "declined"
-                  ? "quote.supplier.declinedDone"
-                  : "quote.supplier.answeredDone",
-              )}
-            </Alert>
+        {notices}
+        {/* Negociação dentro da cotação (dono, 22/11/2026;
+            docs/QUOTATION.md): a contraproposta da Wellmix por produto e a
+            conversa geral com ela. A de cada produto fica na tela dele. */}
+        {counters.length || chat.length || sampleStarted ? (
+          <div id="negociacao" className="mb-4 scroll-mt-20">
+            <Card title={t("quotation.supplier.title")}>
+              <div className="space-y-3" data-quote-negotiation>
+                {counters.map(counterCard)}
+                <QuoteChat
+                  quoteId={quote.id}
+                  responseId={null}
+                  productId={null}
+                  messages={chat}
+                  mySide="supplier"
+                  names={{}}
+                  canPost={canMessageQuote(quote.status, response)}
+                  errors={chatErrors}
+                  fallbackError={`${t("common.error")} ({code})`}
+                  t={t}
+                />
+              </div>
+            </Card>
           </div>
         ) : null}
-        <Card>
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <Badge tone={state === "open" ? "warning" : "neutral"}>
-              {t(`quote.response.${state}` as DictionaryKey)}
-            </Badge>
-            <QuoteDeadline t={t} dueAt={response.dueAt} now={now} />
-          </div>
-          {editable ? (
-            <form
-              action={answerQuoteAction}
-              className="space-y-3"
-              data-quote-answer-form
-            >
-              <input type="hidden" name="quoteId" value={quote.id} />
-              <Table tools={false}>
-                <thead>
-                  <tr>
-                    <Th>{t("common.product")}</Th>
-                    <Th>{t("common.quantity")}</Th>
-                    <Th>{t("quote.unitsPerBox")}</Th>
-                    <Th>{t("quote.boxes")}</Th>
-                    <Th>{t("quote.unitPrice")}</Th>
+        <div className="mb-4">
+          <Card title={t("quote.products.title")}>
+            {editable ? (
+              <p className="mb-2 text-sm text-zinc-600">
+                {t("quote.products.hint")}
+              </p>
+            ) : null}
+            <Table tools={false}>
+              <thead>
+                <tr data-order-items-standard>
+                  <Th className="w-10 text-right">{itemHead("sequence")}</Th>
+                  <Th className="w-14">{itemHead("photo")}</Th>
+                  <Th>{itemHead("step")}</Th>
+                  <Th>{itemHead("status")}</Th>
+                  <Th>{itemHead("sla")}</Th>
+                  <Th>{itemHead("code")}</Th>
+                  <Th>{itemHead("description")}</Th>
+                  <Th className="text-right">{itemHead("priceNoIpi")}</Th>
+                  <Th className="text-right">{itemHead("priceIpi")}</Th>
+                  <Th className="text-right">{itemHead("priceIpiFreight")}</Th>
+                  <Th className="text-right">{itemHead("perBox")}</Th>
+                  <Th className="text-right">{itemHead("perInner")}</Th>
+                  <Th className="text-right">{itemHead("boxes")}</Th>
+                  <Th className="text-right">{itemHead("pieces")}</Th>
+                  <Th className="text-right">{itemHead("cbm")}</Th>
+                  <Th className="text-right">
+                    {t("quote.products.yourPrice")}
+                  </Th>
+                  <Th>{t("quote.products.answer")}</Th>
+                  <Th>
+                    <span className="sr-only">{t("quote.products.open")}</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {tableRows.map((row) => (
+                  <tr
+                    key={row.item.productId}
+                    className={rowClass}
+                    data-quote-product-row={row.item.productId}
+                  >
+                    <Td className="text-right tabular-nums">{row.index + 1}</Td>
+                    <Td className="w-14">
+                      <PhotoGallery
+                        name={row.name}
+                        {...galleryProps(
+                          t,
+                          row.product
+                            ? productPhotoList(row.product, samplePhotos)
+                            : bookPhotoList(row.item.book),
+                        )}
+                      />
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {t(`quote.response.${state}` as DictionaryKey)}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {editable &&
+                      (!row.filled || row.counter || state === "open") ? (
+                        <Badge tone="warning">
+                          {t("quote.products.waitingYou")}
+                        </Badge>
+                      ) : state === "answered" ? (
+                        <Badge tone="info">
+                          {t("quote.products.waitingWellmix")}
+                        </Badge>
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {editable ? (
+                        <QuoteDeadline t={t} dueAt={response.dueAt} now={now} />
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
+                      {row.product?.sku ?? "—"}
+                    </Td>
+                    <Td className="min-w-44 font-medium">
+                      <TextLink
+                        href={itemHref(row.item.productId)}
+                        className="text-zinc-900 no-underline hover:underline"
+                        data-quote-product-open={row.item.productId}
+                      >
+                        {row.name}
+                      </TextLink>
+                    </Td>
+                    {/* Preços de venda (sem IPI, com IPI e com frete) são da
+                        Wellmix com o cliente dela: não saem para o fornecedor. */}
+                    <Td className="text-right">—</Td>
+                    <Td className="text-right">—</Td>
+                    <Td className="text-right">—</Td>
+                    <Td className="text-right tabular-nums">{n(row.perBox)}</Td>
+                    <Td className="text-right tabular-nums">{n(row.inner)}</Td>
+                    <Td className="text-right tabular-nums">{n(row.boxes)}</Td>
+                    <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
+                      {row.item.quantity.toLocaleString(t.intl)} {row.item.unit}
+                    </Td>
+                    <Td className="text-right tabular-nums">{n(row.cbm, 3)}</Td>
+                    <Td
+                      className="whitespace-nowrap text-right tabular-nums"
+                      data-quote-product-price
+                    >
+                      {row.price ?? "—"}
+                    </Td>
+                    <Td
+                      className="whitespace-nowrap"
+                      data-quote-product-filled={row.filled ? "1" : "0"}
+                    >
+                      <Badge tone={row.filled ? "success" : "warning"}>
+                        {t(
+                          row.filled
+                            ? "quote.products.filled"
+                            : "quote.products.pending",
+                        )}
+                      </Badge>
+                    </Td>
+                    <Td className="text-right">
+                      <OpenLink
+                        href={itemHref(row.item.productId)}
+                        label={`${t("quote.products.open")}: ${row.name}`}
+                      />
+                    </Td>
                   </tr>
-                </thead>
-                <tbody>
-                  {quote.items.map((item) => (
-                    <tr key={item.productId} className={rowClass}>
-                      <Td>
-                        {productNameText(t, item.name)}
-                        {/* O que o parceiro precisa para cotar (dono,
-                            18/11/2026): especificação, programação e data
-                            desejada; nunca o cliente. */}
-                        {item.specification ? (
-                          <span
-                            className="block whitespace-pre-line text-xs text-zinc-600"
-                            data-quote-item-spec
-                          >
-                            {t("quote.item.spec")}: {item.specification}
-                          </span>
-                        ) : null}
-                        {item.schedule?.items?.length ? (
-                          <span
-                            className="block text-xs text-zinc-600"
-                            data-quote-item-schedule
-                          >
-                            {t("quote.item.schedule")}:{" "}
-                            {item.schedule.items
-                              .map((i) =>
-                                t("strategy.line.scheduleItem", {
-                                  index: i.index,
-                                  quantity: i.quantity.toLocaleString(t.intl),
-                                  date: formatDate(i.expectedAt, t),
-                                }),
-                              )
-                              .join(" · ")}
-                          </span>
-                        ) : null}
-                        {item.desiredAt ? (
-                          <span className="block text-xs text-zinc-600">
-                            {t("quote.item.desiredAt")}:{" "}
-                            {formatDate(item.desiredAt, t)}
-                          </span>
-                        ) : null}
-                      </Td>
-                      <Td className="tabular-nums">
-                        {item.quantity.toLocaleString(t.intl)} {item.unit}
-                      </Td>
-                      {boxCells(t, item, productOf(item.productId))}
-                      <Td>
-                        <input
-                          type="hidden"
-                          name="productId"
-                          value={item.productId}
-                        />
-                        <Input
-                          name={`price.${item.productId}`}
-                          inputMode="decimal"
-                          defaultValue={
-                            response.prices
-                              ?.find((p) => p.productId === item.productId)
-                              ?.unitPrice.toString() ?? ""
-                          }
-                          data-quote-price={item.productId}
-                        />
-                      </Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Field label={t("strategy.currency")}>
-                  <Select
-                    name="currency"
-                    defaultValue={response.currency ?? "USD"}
-                    data-quote-currency
-                  >
-                    {SHEET_CURRENCIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label={t("strategy.last.incoterm")}>
-                  <Select
-                    name="incoterm"
-                    defaultValue={response.incoterm ?? "FOB"}
-                    data-quote-incoterm
-                  >
-                    {SHEET_INCOTERMS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label={t("strategy.last.leadTime")}>
-                  <Input
-                    name="leadTimeDays"
-                    inputMode="numeric"
-                    defaultValue={response.leadTimeDays?.toString() ?? ""}
-                    data-quote-lead
-                  />
-                </Field>
-                <Field label={t("quote.port")}>
-                  <Input
-                    name="port"
-                    defaultValue={response.port ?? ""}
-                    data-quote-port
-                  />
-                </Field>
-                <Field label={t("strategy.last.moq")}>
-                  <Input
-                    name="moq"
-                    inputMode="numeric"
-                    defaultValue={response.moq?.toString() ?? ""}
-                  />
-                </Field>
-              </div>
-              <Field label={t("demand.notes")}>
-                <Textarea
-                  name="note"
-                  rows={2}
-                  defaultValue={response.note ?? ""}
-                />
-              </Field>
-              <div className="flex flex-wrap gap-2">
-                <SubmitButton data-quote-submit>
-                  {t("quote.answer")}
-                </SubmitButton>
-                <SubmitButton
-                  name="decline"
-                  value="1"
-                  variant="secondary"
-                  data-quote-decline
-                >
-                  {t("quote.decline")}
-                </SubmitButton>
-              </div>
-            </form>
-          ) : (
-            <p className="text-sm text-zinc-600" data-quote-locked>
-              {t("quote.supplier.locked")}
-            </p>
-          )}
+                ))}
+              </tbody>
+            </Table>
+          </Card>
+        </div>
+        <Card>
+          {stateBar}
+          {answerForm}
         </Card>
       </div>
     );
   }
 
-  const store = getStore();
-  const quote = await store.get("purchase_quotes", id);
+  const quote = await getStore().get("purchase_quotes", id);
   if (!quote) notFound();
-  const responses = await store.list("purchase_quote_responses", {
-    filter: { quoteId: quote.id },
-  });
-  const productIds = [...new Set(quote.items.map((i) => i.productId))];
-  const [suppliers, refs, requests, products, photos, demands] =
-    await Promise.all([
-      responses.length
-        ? store.list("parties", {
-            filter: { id: [...new Set(responses.map((r) => r.supplierId))] },
-          })
-        : Promise.resolve([]),
-      lastPurchases(quote.items.map((i) => i.productId)),
-      quote.supplierRequestIds?.length
-        ? store.list("supplier_requests", {
-            filter: { id: quote.supplierRequestIds },
-          })
-        : Promise.resolve([]),
-      // Tabela dos produtos da cotação: só os produtos desta cotação.
-      productIds.length
-        ? store.list("products", { filter: { id: productIds } })
-        : Promise.resolve([]),
-      productIds.length
-        ? store
-            .list("product_photos", { filter: { productId: productIds } })
-            .catch(() => [])
-        : Promise.resolve([]),
-      // A demanda (solicitação) de cada produto: a conversa sobre ele.
-      quote.demandIds.length
-        ? store
-            .list("requests", { filter: { id: quote.demandIds } })
-            .catch(() => [])
-        : Promise.resolve([]),
-    ]);
-  const productOf = (pid: string) => products.find((p) => p.id === pid) ?? null;
-  const canOpenProducts = canOpen(user, "products");
-  const supplierName = (sid: string) =>
-    suppliers.find((p) => p.id === sid)?.name ?? sid;
-  const closed = quoteClosed(responses, now);
-  const empty = quoteEmpty(responses, now);
-  const canChoose = can(user, "purchaseQuote.choose");
-  const canApprove = can(user, "purchaseQuote.approve");
-  // Preços, total e última compra: só com "Ver preço de compra" (dono,
-  // 15/11/2026; docs/LINHA_DE_VISAO.md, seção 7). Sem ela, o quadro mostra
-  // os fornecedores, a situação e as condições.
-  const seesPrice = canSeePurchasePrice(user);
-  const total = (r: (typeof responses)[number]) =>
-    r.prices
-      ? quote.items.reduce(
-          (sum, i) =>
-            sum +
-            (r.prices!.find((p) => p.productId === i.productId)?.unitPrice ??
-              0) *
-              i.quantity,
-          0,
-        )
-      : null;
-  const notice = (
-    ["opened", "chosen", "decided", "reopened", "invited"] as const
-  ).find((k) => typeof sp[k] === "string");
-  return (
-    <div data-quote-board={quote.id} data-quote-status={quote.status}>
-      <PageHeader
-        t={t}
-        title={t("quote.one", { n: quote.number })}
-        subtitle={t("quote.subtitle")}
-      />
-      <ActionError t={t} code={errorCode} text={errorText} fields={null} />
-      {notice ? (
-        <div className="mb-3" role="status" data-quote-notice={notice}>
-          <Alert tone="success">{t(`quote.notice.${notice}`)}</Alert>
-        </div>
-      ) : null}
-      <Card title={t("quote.productsTitle")}>
-        <Table tools={false}>
-          <thead>
-            <tr>
-              <Th>
-                <span className="sr-only">{t("quote.photo")}</span>
-              </Th>
-              <Th>{t("common.product")}</Th>
-              <Th>{t("common.quantity")}</Th>
-              <Th>{t("quote.unitsPerBox")}</Th>
-              <Th>{t("quote.boxes")}</Th>
-              <Th>
-                <span className="sr-only">{t("chat.open")}</span>
-              </Th>
-            </tr>
-          </thead>
-          <tbody>
-            {quote.items.map((item) => {
-              const product = productOf(item.productId);
-              const name = productNameText(t, item.name);
-              const demand = demands.find(
-                (d) => d.productId === item.productId,
-              );
-              return (
-                <tr
-                  key={item.productId}
-                  className={rowClass}
-                  data-quote-product={item.productId}
-                >
-                  <Td className="w-14">
-                    <PhotoGallery
-                      name={name}
-                      {...galleryProps(
-                        t,
-                        product ? productPhotoList(product, photos) : [],
-                      )}
-                    />
-                  </Td>
-                  <Td>
-                    {product && canOpenProducts ? (
-                      <Link
-                        href={`/app/products/${product.id}`}
-                        className={linkClass}
-                      >
-                        {name}
-                      </Link>
-                    ) : (
-                      name
-                    )}
-                  </Td>
-                  <Td className="tabular-nums">
-                    {item.quantity.toLocaleString(t.intl)} {item.unit}
-                  </Td>
-                  {boxCells(t, item, product)}
-                  <Td>
-                    {demand ? (
-                      <ChatOpenButton
-                        target={{ requestId: demand.id }}
-                        label={t("chat.open")}
-                      />
-                    ) : null}
-                  </Td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
-      </Card>
-      <Card title={t("quote.compare")}>
-        <Table tools={false}>
-          <thead>
-            <tr>
-              <Th>{t("quote.supplier")}</Th>
-              <Th>{t("quote.state")}</Th>
-              {seesPrice
-                ? quote.items.map((i) => (
-                    <Th key={i.productId}>
-                      {productNameText(t, i.name)}
-                      <span className="block text-xs font-normal text-zinc-500">
-                        {i.quantity.toLocaleString(t.intl)} {i.unit}
-                      </span>
-                    </Th>
-                  ))
-                : null}
-              {seesPrice ? <Th>{t("quote.total")}</Th> : null}
-              <Th>{t("quote.conditions")}</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {seesPrice ? (
-              <tr className={rowClass} data-quote-reference>
-                <Td className="font-medium text-zinc-600">
-                  {t("quote.lastPurchase")}
-                </Td>
-                <Td>—</Td>
-                {quote.items.map((i) => {
-                  const ref = refs.get(i.productId);
-                  return (
-                    <Td key={i.productId} className="text-xs text-zinc-600">
-                      {ref
-                        ? `${ref.currency ?? ""} ${ref.unitPrice ?? "—"} · ${ref.supplierName ?? ""}`
-                        : t("quote.noLastPurchase")}
-                    </Td>
-                  );
-                })}
-                <Td>—</Td>
-                <Td>—</Td>
-              </tr>
-            ) : null}
-            {responses.map((r) => {
-              const state = responseState(r, now);
-              return (
-                <tr
-                  key={r.id}
-                  className={rowClass}
-                  data-quote-response={r.supplierId}
-                  data-quote-response-state={state}
-                >
-                  <Td className="font-medium">
-                    {supplierName(r.supplierId)}
-                    {quote.winnerResponseId === r.id ? (
-                      <Badge tone="success">{t("quote.winner")}</Badge>
-                    ) : null}
-                  </Td>
-                  <Td>
-                    <Badge tone={state === "answered" ? "success" : "neutral"}>
-                      {t(`quote.response.${state}` as DictionaryKey)}
-                    </Badge>
-                    {state === "open" ? (
-                      <QuoteDeadline t={t} dueAt={r.dueAt} now={now} />
-                    ) : null}
-                  </Td>
-                  {seesPrice
-                    ? quote.items.map((i) => {
-                        const p = r.prices?.find(
-                          (x) => x.productId === i.productId,
-                        );
-                        return (
-                          <Td key={i.productId} className="tabular-nums">
-                            {p ? `${r.currency ?? ""} ${p.unitPrice}` : "—"}
-                          </Td>
-                        );
-                      })
-                    : null}
-                  {seesPrice ? (
-                    <Td className="tabular-nums">
-                      {total(r) !== null
-                        ? `${r.currency ?? ""} ${total(r)!.toLocaleString(t.intl, { maximumFractionDigits: 2 })}`
-                        : "—"}
-                    </Td>
-                  ) : null}
-                  <Td className="text-xs text-zinc-600">
-                    {r.status === "answered"
-                      ? [
-                          r.incoterm,
-                          r.leadTimeDays !== null
-                            ? t("strategy.days", { n: r.leadTimeDays })
-                            : null,
-                          r.port,
-                          r.moq !== null ? `MOQ ${r.moq}` : null,
-                          r.note,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : "—"}
-                  </Td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </Table>
-        {seesPrice ? null : (
-          <p className="mt-2 text-xs text-zinc-500" data-quote-price-restricted>
-            {t("quote.priceRestricted")}
-          </p>
-        )}
-      </Card>
-
-      {quote.status === "open" && closed && !empty && canChoose ? (
-        <Card title={t("quote.choose")}>
-          <form
-            action={chooseQuoteWinnerAction}
-            className="space-y-2"
-            data-quote-choose-form
-          >
-            <input type="hidden" name="quoteId" value={quote.id} />
-            {responses
-              .filter((r) => r.status === "answered")
-              .map((r) => (
-                <label key={r.id} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name="responseId"
-                    value={r.id}
-                    required
-                    data-quote-winner-option={r.supplierId}
-                  />
-                  {supplierName(r.supplierId)}
-                </label>
-              ))}
-            <Field label={t("demand.notes")}>
-              <Textarea name="note" rows={2} />
-            </Field>
-            <SubmitButton data-quote-choose>
-              {t("quote.chooseSubmit")}
-            </SubmitButton>
-          </form>
-        </Card>
-      ) : null}
-      {quote.status === "open" && !closed ? (
-        <p className="mb-3 text-sm text-zinc-600" data-quote-waiting>
-          {t("quote.waitingAnswers")}
-        </p>
-      ) : null}
-
-      {quote.status === "chosen" ? (
-        <Card title={t("quote.approval")}>
-          {canApprove ? (
-            <form
-              action={decideQuoteWinnerAction}
-              className="space-y-2"
-              data-quote-approve-form
-            >
-              <input type="hidden" name="quoteId" value={quote.id} />
-              <Field label={t("strategy.approvalNote")}>
-                <Textarea name="note" rows={2} />
-              </Field>
-              <div className="flex flex-wrap gap-2">
-                <SubmitButton
-                  name="decision"
-                  value="approve"
-                  data-quote-approve
-                >
-                  {t("strategy.approve")}
-                </SubmitButton>
-                <SubmitButton
-                  name="decision"
-                  value="reject"
-                  variant="secondary"
-                  data-quote-reject
-                >
-                  {t("strategy.reject")}
-                </SubmitButton>
-              </div>
-            </form>
-          ) : (
-            <p className="text-sm text-zinc-600">
-              {t("strategy.waitingApproval")}
-            </p>
-          )}
-        </Card>
-      ) : null}
-
-      {quote.status === "approved" ? (
-        <Card title={t("quote.approvedTitle")}>
-          <ul className="space-y-1 text-sm" data-quote-supplier-requests>
-            {requests.map((r) => (
-              <li key={r.id}>
-                <Link
-                  href={`/app/supplier-requests/${r.id}`}
-                  className={linkClass}
-                  data-quote-supplier-request={r.id}
-                >
-                  {t("quote.supplierRequest", { n: r.number })}
-                </Link>{" "}
-                · {productNameText(t, r.item.productName ?? "")}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ) : null}
-
-      {quote.status === "open" && empty && canChoose ? (
-        <Card title={t("quote.noAnswer")}>
-          <p className="mb-3 text-sm text-zinc-600">
-            {t("quote.noAnswerHint")}
-          </p>
-          <div className="grid gap-3 lg:grid-cols-3" data-quote-no-answer>
-            <form action={quoteNoAnswerAction}>
-              <input type="hidden" name="quoteId" value={quote.id} />
-              <input type="hidden" name="what" value="reopen" />
-              <SubmitButton data-quote-reopen>
-                {t("quote.reopen", { hours: quote.hours })}
-              </SubmitButton>
-            </form>
-            <form action={quoteNoAnswerAction} className="space-y-2">
-              <input type="hidden" name="quoteId" value={quote.id} />
-              <input type="hidden" name="what" value="invite" />
-              {/* Fornecedor, Trading, Supplier e Factory (dono, 18/11/2026). */}
-              <PartyPicker
-                name="supplierId"
-                type="supplier"
-                alsoTypes={["trading", "supplier_partner", "factory"]}
-                required
-                activeOnly
-                labels={partyPickerLabels(t)}
-                ariaLabel={t("quote.supplier")}
-              />
-              <SubmitButton variant="secondary" data-quote-invite>
-                {t("quote.inviteMore")}
-              </SubmitButton>
-            </form>
-            <form action={quoteNoAnswerAction}>
-              <input type="hidden" name="quoteId" value={quote.id} />
-              <input type="hidden" name="what" value="strategy" />
-              <SubmitButton variant="secondary" data-quote-back>
-                {t("quote.backToStrategy")}
-              </SubmitButton>
-            </form>
-          </div>
-        </Card>
-      ) : null}
-    </div>
-  );
+  return <QuoteBoard user={user} quote={quote} sp={sp} t={t} now={now} />;
 }

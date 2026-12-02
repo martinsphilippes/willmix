@@ -44,7 +44,7 @@ import type { SheetSource } from "./product-sheet-import";
  * preço dela não aparece para a fábrica citada na planilha.
  *
  * Fica de fora, de propósito: bookings de outras empresas, a análise da
- * Wellmix (Superplan, viabilidade, margem), o NCM, o produto do cadastro, as
+ * Wellmix (previsão de preço, margem), o NCM, o produto do cadastro, as
  * colunas extras da planilha e as notas internas. Depois de enviado, o
  * booking é conferido, ajustado, fechado ou cancelado pela Wellmix: as
  * rotinas dela (src/lib/services/booking-lots.ts) continuam só da Wellmix.
@@ -77,7 +77,20 @@ export type PartnerBookingLot = Pick<
   | "fileName"
   | "itemCount"
   | "createdAt"
->;
+> & {
+  /** Loja/Fábrica e Tipo de item informados na importação (dono, 23/11/2026). */
+  storeNumber: string | null;
+  supplierName: string | null;
+  /** FOB ou EXW escolhido na importação e o valor do EXW. */
+  incoterm: BookingLot["incoterm"];
+  exwValue: number | null;
+  itemType: string | null;
+  /**
+   * Itens trabalhados pela Wellmix na Seleção de itens (dono, 23/11/2026):
+   * quantos e o percentual. Só nas leituras que carregam os itens.
+   */
+  worked?: { worked: number; total: number; pct: number };
+};
 
 const lotView = (lot: BookingLot): PartnerBookingLot => ({
   id: lot.id,
@@ -88,6 +101,11 @@ const lotView = (lot: BookingLot): PartnerBookingLot => ({
   fileName: lot.fileName,
   itemCount: lot.itemCount,
   createdAt: lot.createdAt,
+  storeNumber: lot.storeNumber ?? null,
+  supplierName: lot.supplierName ?? null,
+  incoterm: lot.incoterm ?? null,
+  exwValue: lot.exwValue ?? null,
+  itemType: lot.itemType ?? null,
 });
 
 /**
@@ -115,6 +133,15 @@ export type PartnerBookingItem = Pick<
    * mililitros do book (dono, 16/11/2026).
    */
   capacityMlShown?: number | null;
+  /** Trabalhado pela Wellmix na Seleção de itens (só o fato, sem a análise). */
+  worked?: boolean;
+  /** Fabricante como a planilha escreveu nesta linha e se diverge do book. */
+  sheetSupplier?: string | null;
+  /** Nº da loja desta linha na planilha. */
+  sheetStore?: string | null;
+  manufacturerMismatch?: boolean;
+  /** Recusado pela Wellmix (o trabalhado que não é recusado foi selecionado). */
+  refused?: boolean;
 };
 
 const itemView = (i: BookingItem): PartnerBookingItem => {
@@ -156,6 +183,38 @@ export async function listPartnerBookingLots(
     lots.filter((lot) => isOwnLot(lot, partyId)).map((lot) => [lot.id, lot]),
   );
   const preparing = (lot: BookingLot) => bookingLotPreparing(lot.status);
+  // Percentual trabalhado de cada book (só a coluna da marca é lida).
+  const share = new Map<string, { worked: number; total: number }>();
+  if (own.size) {
+    const { listColumns } = await import("@/lib/db/lookup");
+    try {
+      const marks = await listColumns(
+        store,
+        "booking_items",
+        ["lotId", "workedAt"],
+        { filter: { lotId: [...own.keys()] } },
+      );
+      for (const m of marks) {
+        const s = share.get(m.lotId) ?? { worked: 0, total: 0 };
+        s.total++;
+        if (m.workedAt) s.worked++;
+        share.set(m.lotId, s);
+      }
+    } catch (error) {
+      const { isSchemaMissing } = await import("@/lib/db/errors");
+      if (!isSchemaMissing(error)) throw error;
+    }
+  }
+  const withShare = (lot: BookingLot): PartnerBookingLot => {
+    const s = share.get(lot.id) ?? { worked: 0, total: 0 };
+    return {
+      ...lotView(lot),
+      worked: {
+        ...s,
+        pct: s.total ? Math.round((s.worked / s.total) * 100) : 0,
+      },
+    };
+  };
   return [...own.values()]
     .sort((a, b) =>
       preparing(a) !== preparing(b)
@@ -164,7 +223,7 @@ export async function listPartnerBookingLots(
           ? b.createdAt.localeCompare(a.createdAt)
           : b.number - a.number,
     )
-    .map(lotView);
+    .map(withShare);
 }
 
 /**
@@ -211,6 +270,10 @@ export async function getPartnerBookingLot(
   /** Nome do Fornecedor (responsável pelo book) e da Fábrica, do cadastro. */
   partnerName: string | null;
   factoryName: string | null;
+  /** O Fabricante do book (a Fábrica digitada na importação). */
+  manufacturer: string | null;
+  /** Nº da loja da planilha, quando diferente do digitado. */
+  sheetStore: string | null;
 } | null> {
   const partyId = assertPartnerBooking(user);
   const store = getStore();
@@ -249,12 +312,32 @@ export async function getPartnerBookingLot(
     const ml = i.productId ? registryMl.get(i.productId) : null;
     return typeof ml === "number" && ml > 0 ? ml : null;
   };
+  const { workedShare } = await import("@/lib/booking-locks");
+  const { bookManufacturer, manufacturerMismatch, storeNumberMismatch } =
+    await import("@/lib/booking-lots");
+  const manufacturer = bookManufacturer(lot);
+  // Selecionado, para o fornecedor, é só o item escolhido na seleção para
+  // virar produto (o ganhador de uma escolha gravada ou o item de uma
+  // solicitação); os outros que passaram pela seleção foram recusados
+  // (dono, 24/11/2026).
+  const { chosenBookingItemIds } = await import("./booking-lots");
+  const chosen = await chosenBookingItemIds(
+    items.filter((i) => i.workedAt).map((i) => i.id),
+  );
   return {
-    lot: lotView(lot),
+    lot: { ...lotView(lot), worked: workedShare(items) },
     items: items
       .sort((a, b) => a.position - b.position)
       .map((i) => ({
         ...itemView(i),
+        worked: !!i.workedAt,
+        sheetSupplier: i.sheetSupplier ?? null,
+        sheetStore: i.sheetStore ?? null,
+        // O fornecedor vê o que foi selecionado e o que foi recusado (dono,
+        // 24/11/2026), sem a análise: recusado na tela do book, ou
+        // trabalhado sem ter sido o escolhido.
+        refused: !!i.refusedAt || (!!i.workedAt && !chosen.has(i.id)),
+        manufacturerMismatch: manufacturerMismatch(i, manufacturer),
         // O parceiro vê as fotos dos itens dos books dele (dono, 16/11/2026).
         photoDocumentId: i.photoDocumentId ?? null,
         cardDocumentId: i.cardDocumentId ?? null,
@@ -262,6 +345,10 @@ export async function getPartnerBookingLot(
       })),
     partnerName: nameOf(lot.partnerId),
     factoryName: nameOf(lot.supplierId),
+    manufacturer,
+    sheetStore: storeNumberMismatch(lot.storeNumber, lot.supplierHint?.store)
+      ? (lot.supplierHint?.store ?? null)
+      : null,
   };
 }
 
@@ -309,8 +396,18 @@ async function bookingTeamIds(): Promise<string[]> {
 export async function launchPartnerBooking(
   user: User,
   // Só arquivo: enviado no formulário ou já subido direto ao armazenamento.
-  source: Extract<SheetSource, File | { fileKey: string }>,
-  options: { defaultCurrency?: SheetCurrency | null } = {},
+  // Uma planilha ou várias (o book é a soma delas; dono, 23/11/2026).
+  source:
+    | Extract<SheetSource, File | { fileKey: string }>
+    | Array<Extract<SheetSource, File | { fileKey: string }>>,
+  options: {
+    defaultCurrency?: SheetCurrency | null;
+    storeNumber?: string | null;
+    supplierName?: string | null;
+    incoterm?: BookingLot["incoterm"];
+    exwValue?: number | null;
+    itemType?: string | null;
+  } = {},
 ): Promise<PartnerBookingLot> {
   assertPartnerBooking(user);
   const party = await launcherParty(user);
@@ -325,6 +422,11 @@ export async function launchPartnerBooking(
   const { createLotFromSheet } = await import("./booking-lots");
   const lot = await createLotFromSheet(user, source, {
     defaultCurrency: options.defaultCurrency ?? null,
+    storeNumber: options.storeNumber ?? null,
+    supplierName: options.supplierName ?? null,
+    incoterm: options.incoterm ?? null,
+    exwValue: options.exwValue ?? null,
+    itemType: options.itemType ?? null,
     partnerId: party.id,
     ownerUserId: null,
     preparing: true,
@@ -407,7 +509,15 @@ export async function sendPartnerBooking(
   const lot = await ownPreparingLot(user, lotId);
   const party = await launcherParty(user);
   if (!party) throw new ForbiddenError();
-  const { releasePreparingLot } = await import("./booking-lots");
+  const { releasePreparingLot, manufacturerMismatches } =
+    await import("./booking-lots");
+  // Itens de outro fabricante: o book não é enviado (dono, 24/11/2026).
+  const mixed = await manufacturerMismatches(
+    lot,
+    await getStore().list("booking_items", { filter: { lotId: lot.id } }),
+  );
+  if (mixed.length)
+    throw new PartnerBookingError("booking_manufacturer_mismatch");
   const sent = await releasePreparingLot(user, lot.id);
   const { notify } = await import("./notifications");
   await notify(
@@ -468,4 +578,26 @@ export async function discardPartnerBooking(
     lot.id,
     `Book em preenchimento descartado pelo parceiro: ${lot.itemCount} itens (${lot.fileName})`,
   );
+}
+
+/** O parceiro confirma que vale o Fabricante da tela (um item ou todos). */
+export async function confirmPartnerManufacturer(
+  user: User,
+  lotId: string,
+  itemId: string | null,
+): Promise<number> {
+  const lot = await ownPreparingLot(user, lotId);
+  const { confirmManufacturerItems } = await import("./booking-lots");
+  return confirmManufacturerItems(user, lot, itemId);
+}
+
+/** O parceiro remove um item do book que ainda preenche. */
+export async function removePartnerBookingItem(
+  user: User,
+  lotId: string,
+  itemId: string,
+): Promise<void> {
+  const lot = await ownPreparingLot(user, lotId);
+  const { removeLotItem } = await import("./booking-lots");
+  await removeLotItem(user, lot, itemId);
 }

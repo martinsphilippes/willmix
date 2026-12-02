@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
+import { sheetFor } from "./quote-sheet-fixture";
 
 /*
  * Grupo de produto (família) do parceiro (dono, 18/11/2026;
@@ -21,6 +22,8 @@ vi.mock("@/lib/services/sankhya-product-families", () => ({
 }));
 
 withTempStore();
+
+const { approveQuoteSample } = await import("./helpers/sampling");
 
 const { getStore } = await import("@/lib/db");
 const { PARTY_EXTRA_DEFAULTS } = await import("@/lib/db/schema");
@@ -61,6 +64,9 @@ function setTree() {
 
 beforeAll(async () => {
   const { users } = await seedDemo();
+  // A encomenda não vira cotação sozinha aqui (dono, 22/11/2026): estes
+  // testes exercitam a Estratégia manual ou outro assunto.
+  await (await import("@/lib/settings")).setSetting("autoQuoteOrders", false);
   const by = (email: string) => users.find((u) => u.email === email)!;
   admin = by("admin@wellmix.com");
   buyer = by("operador@wellmix.com");
@@ -408,10 +414,13 @@ describe("cotação de compra pelas famílias", () => {
         port: "Ningbo",
         moq: 500,
         note: null,
+        sheets: [sheetFor("prod-jarra")],
       },
       plus(1),
     );
     const mine = responses.find((r) => r.supplierId === party.factory)!;
+    // Só vence quem tem a amostra aprovada (dono, 22/11/2026).
+    await approveQuoteSample(quoteId, mine.id);
     await quotes.chooseWinner(buyer, quoteId, mine.id, null, plus(25));
     const approved = await quotes.decideWinner(director, quoteId, {
       approve: true,

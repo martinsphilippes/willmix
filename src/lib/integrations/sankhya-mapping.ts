@@ -12,6 +12,11 @@
 
 import type { StageKey } from "@/lib/db/schema";
 import { milestoneOfStatus, type MilestoneKey } from "@/lib/milestones";
+import {
+  PRODUCT_SUPPLIER_VIEW,
+  PRODUCT_VIEW,
+  SUPPLIER_VIEW,
+} from "./sankhya-views";
 
 export type Transform =
   | "text"
@@ -662,8 +667,16 @@ export function missingColumns(
 
 export const FULL_LOAD_ENTITIES = [
   "paymentConditions",
+  /* Fornecedores pela VW_AD_FORNECEDOR_WELL (20/11/2026; a TGFPAR se falhar). */
   "partners",
+  /* Vendedores (RCAs) pela VW_AD_VENDEDOR_WELL (20/11/2026; rca.ts). */
+  "sellers",
+  /* Clientes pela VW_AD_CLIENTE_WELL (grupo econômico, matriz…; 18/11/2026). */
+  "customers",
+  /* Produtos pela VW_AD_PRODUTO_WELL (20/11/2026; a TGFPRO se falhar). */
   "products",
+  /* Produto × fornecedor pela VW_AD_PRODUTO_FORNECEDOR_WELL (20/11/2026). */
+  "productSuppliers",
   "stockLocations",
   "stockBalances",
   "orders",
@@ -671,6 +684,14 @@ export const FULL_LOAD_ENTITIES = [
   "productImages",
   /* Caixas dos produtos (TGFVOA: CBM, peças, C1; sankhya-cartons.ts). */
   "productCartons",
+  /* Cópia bruta das views de pedido, só para análise (sankhya-stage.ts). */
+  "stagePurchaseHeaders",
+  "stagePurchaseItems",
+  "stagePurchaseLinks",
+  "stageSaleHeaders",
+  "stageSaleItems",
+  "stageSaleLinks",
+  "stagePurchaseTracks",
 ] as const;
 export type FullLoadEntity = (typeof FULL_LOAD_ENTITIES)[number];
 
@@ -689,7 +710,9 @@ const FULL_LOAD_TABLE: Record<
     table: "TGFPAR",
     alias: "P",
     key: "CODPARC",
-    where: "(P.FORNECEDOR = 'S' OR P.CLIENTE = 'S')",
+    // Só fornecedores (dono, 18/11/2026): os clientes vêm da
+    // VW_AD_CLIENTE_WELL (entidade "customers").
+    where: "P.FORNECEDOR = 'S'",
   },
   products: {
     entity: "products",
@@ -699,6 +722,35 @@ const FULL_LOAD_TABLE: Record<
     where: "1 = 1",
   },
 };
+
+/** View de clientes feita para o portal (dicionário de 18/11/2026). */
+export const CUSTOMER_VIEW = "sankhya.VW_AD_CLIENTE_WELL";
+
+/**
+ * Fornecedores e produtos pelas views do portal (dicionário de 20/11/2026;
+ * sankhya-views.ts): lote por faixa de código, como as tabelas. A carga cai
+ * na TGFPAR ou na TGFPRO (fullLoadSql/fullLoadProbeSql) se a view falhar.
+ */
+export function viewLoadSql(
+  entity: "partners" | "products",
+  after: number,
+  upTo: number,
+): string {
+  const range = (c: string) =>
+    `${c} > ${int0(after)} AND ${c} <= ${int0(upTo)}`;
+  return entity === "partners"
+    ? `SELECT V.* FROM ${SUPPLIER_VIEW} V WHERE V.E_FORNECEDOR = 'S' AND ${range("V.COD_FORNECEDOR")} ORDER BY V.COD_FORNECEDOR`
+    : `SELECT V.* FROM ${PRODUCT_VIEW} V WHERE ${range("V.COD_PRODUTO")} ORDER BY V.COD_PRODUTO`;
+}
+
+export function viewLoadProbeSql(
+  entity: "partners" | "products",
+  after: number,
+): string {
+  return entity === "partners"
+    ? `SELECT MIN(V.COD_FORNECEDOR) AS NEXTCODE, COUNT(*) AS REMAINING FROM ${SUPPLIER_VIEW} V WHERE V.E_FORNECEDOR = 'S' AND V.COD_FORNECEDOR > ${int0(after)}`
+    : `SELECT MIN(V.COD_PRODUTO) AS NEXTCODE, COUNT(*) AS REMAINING FROM ${PRODUCT_VIEW} V WHERE V.COD_PRODUTO > ${int0(after)}`;
+}
 
 const int0 = (n: number) =>
   Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0;
@@ -722,11 +774,20 @@ export function fullLoadSql(
     return `SELECT E.CODPROD, E.CODLOCAL, SUM(E.ESTOQUE) AS ESTOQUE, SUM(E.RESERVADO) AS RESERVADO FROM TGFEST E WHERE ${empFilter("E", codEmp)}${range("E.CODPROD")} GROUP BY E.CODPROD, E.CODLOCAL ORDER BY E.CODPROD, E.CODLOCAL`;
   if (entity === "orders")
     return `SELECT C.* FROM TGFCAB C WHERE C.CODTIPOPER IN (${IMPORT_TOPS}) AND ${range("C.NUNOTA")} ORDER BY C.NUNOTA`;
+  if (entity === "customers")
+    return `SELECT V.* FROM ${CUSTOMER_VIEW} V WHERE ${range("V.COD_CLIENTE")} ORDER BY V.COD_CLIENTE`;
   if (entity === "paymentConditions")
     return `SELECT CODTIPVENDA, MAX(DESCRTIPVENDA) AS DESCRTIPVENDA FROM TGFTPV WHERE CODTIPVENDA > ${int0(after)} AND CODTIPVENDA <= ${int0(upTo)} GROUP BY CODTIPVENDA ORDER BY CODTIPVENDA`;
-  if (entity === "productImages" || entity === "productCartons")
+  if (entity === "productSuppliers")
+    return `SELECT V.* FROM ${PRODUCT_SUPPLIER_VIEW} V WHERE ${range("V.COD_PRODUTO")} ORDER BY V.COD_PRODUTO, V.COD_FORNECEDOR`;
+  if (
+    entity === "productImages" ||
+    entity === "productCartons" ||
+    entity === "sellers" ||
+    entity.startsWith("stage")
+  )
     throw new Error(`${entity}: SQL no módulo próprio`);
-  const t = FULL_LOAD_TABLE[entity];
+  const t = FULL_LOAD_TABLE[entity as "partners" | "products"];
   const a = t.alias;
   return `SELECT ${star ? `${a}.*` : cols(t.entity, a)} FROM ${t.table} ${a} WHERE ${t.where} AND ${a}.${t.key} > ${int0(after)} AND ${a}.${t.key} <= ${int0(upTo)} ORDER BY ${a}.${t.key}`;
 }
@@ -748,11 +809,20 @@ export function fullLoadProbeSql(
     return `SELECT MIN(E.CODPROD) AS NEXTCODE, COUNT(DISTINCT E.CODPROD) AS REMAINING FROM TGFEST E WHERE ${empFilter("E", codEmp)}E.CODPROD > ${int0(after)}`;
   if (entity === "orders")
     return `SELECT MIN(C.NUNOTA) AS NEXTCODE, COUNT(*) AS REMAINING FROM TGFCAB C WHERE C.CODTIPOPER IN (${IMPORT_TOPS}) AND C.NUNOTA > ${int0(after)}`;
+  if (entity === "customers")
+    return `SELECT MIN(V.COD_CLIENTE) AS NEXTCODE, COUNT(*) AS REMAINING FROM ${CUSTOMER_VIEW} V WHERE V.COD_CLIENTE > ${int0(after)}`;
   if (entity === "paymentConditions")
     return `SELECT MIN(CODTIPVENDA) AS NEXTCODE, COUNT(DISTINCT CODTIPVENDA) AS REMAINING FROM TGFTPV WHERE CODTIPVENDA > ${int0(after)}`;
-  if (entity === "productImages" || entity === "productCartons")
+  if (entity === "productSuppliers")
+    return `SELECT MIN(V.COD_PRODUTO) AS NEXTCODE, COUNT(DISTINCT V.COD_PRODUTO) AS REMAINING FROM ${PRODUCT_SUPPLIER_VIEW} V WHERE V.COD_PRODUTO > ${int0(after)}`;
+  if (
+    entity === "productImages" ||
+    entity === "productCartons" ||
+    entity === "sellers" ||
+    entity.startsWith("stage")
+  )
     throw new Error(`${entity}: SQL no módulo próprio`);
-  const t = FULL_LOAD_TABLE[entity];
+  const t = FULL_LOAD_TABLE[entity as "partners" | "products"];
   const a = t.alias;
   return `SELECT MIN(${a}.${t.key}) AS NEXTCODE, COUNT(*) AS REMAINING FROM ${t.table} ${a} WHERE ${t.where} AND ${a}.${t.key} > ${int0(after)}`;
 }
@@ -760,18 +830,31 @@ export function fullLoadProbeSql(
 export const FULL_LOAD_KEY: Record<FullLoadEntity, string> = {
   paymentConditions: "CODTIPVENDA",
   partners: "CODPARC",
+  sellers: "COD_VENDEDOR",
+  customers: "COD_CLIENTE",
   products: "CODPROD",
+  productSuppliers: "COD_PRODUTO",
   stockLocations: "CODLOCAL",
   stockBalances: "CODPROD",
   orders: "NUNOTA",
   productImages: "CODPROD",
   productCartons: "CODPROD",
+  stagePurchaseHeaders: "NUNOTA",
+  stagePurchaseItems: "NUNOTA",
+  stagePurchaseLinks: "NUNOTA",
+  stageSaleHeaders: "NUNOTA",
+  stageSaleItems: "NUNOTA",
+  stageSaleLinks: "NUNOTA",
+  stagePurchaseTracks: "NUNOTA",
 };
 
 /* ---- Códigos do Sankhya guardados no registro (sankhyaRefs) ---- */
 
 /** Colunas de endereço que também vão nos códigos (para incluir no Sankhya). */
 const REF_EXTRA = new Set([
+  // Porto preferencial e marca Wellmix do produto (VW_AD_PRODUTO_WELL).
+  "AD_IDPORTO",
+  "AD_CODMARCAWELL",
   "NUMEND",
   "COMPLEMENTO",
   "CEP",

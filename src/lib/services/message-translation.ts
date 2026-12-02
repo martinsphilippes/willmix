@@ -101,7 +101,7 @@ async function translateNow(
   if (!message) return null;
   if (message.translation?.status === "done") return message.translation;
   if (isAttachmentOnly(message) || !hasWords(message.body)) return null;
-  const adapter = getAiAdapter(await getSettings());
+  const adapter = getAiAdapter(await getSettings(), "translation");
   if (adapter.mode === "manual") return null;
   const at = new Date().toISOString();
   let translation: MessageTranslation;

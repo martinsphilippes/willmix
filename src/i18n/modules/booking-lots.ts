@@ -74,7 +74,7 @@ export const pt = {
   "bookingLots.error.booking_launch_limit":
     "Sua empresa já lançou muitos books nas últimas 24 horas. Tente mais tarde ou fale com a Wellmix.",
   "bookingLots.subtitle":
-    "Planilhas de book dos fornecedores. Suba a planilha, confira fornecedor, data e itens e feche: o Superplan analisa todos os itens.",
+    "Planilhas de book dos fornecedores. Suba a planilha, confira fornecedor, data e itens e feche: a API de preço do Sankhya prevê todos os itens.",
   "bookingLots.import": "Importar book",
   "bookingLots.productsQueue": "Fila de produtos",
   "bookingLots.backToList": "Voltar aos books",
@@ -90,12 +90,12 @@ export const pt = {
   "bookingLots.col.number": "Nº",
   "bookingLots.col.status": "Status",
   "bookingLots.col.origin": "Origem",
-  "bookingLots.col.supplier": "Fornecedor",
+  "bookingLots.col.supplier": "Supplier",
   "bookingLots.col.date": "Data",
   "bookingLots.col.fileName": "Planilha",
   "bookingLots.col.itemCount": "Itens",
   "bookingLots.col.pendingItems": "Incompletos",
-  "bookingLots.col.viable": "Superplan",
+  "bookingLots.col.viable": "Previsão",
   "bookingLots.col.owner": "Responsável",
   "bookingLots.col.createdAt": "Carregado em",
   "bookingLots.status.preparing": "Em preenchimento (parceiro)",
@@ -117,6 +117,21 @@ export const pt = {
   "bookingLots.import.currency": "Moeda quando a planilha não diz",
   "bookingLots.import.currencyHint":
     "Vale para os preços sem moeda na coluna nem no cabeçalho.",
+  // Card "Planilha do book" da Wellmix, versão compacta (dono, 24/11/2026).
+  "bookingLots.import.currencyDefault": "Moeda padrão",
+  "bookingLots.import.currencyDefaultHint":
+    "Aplicada apenas aos preços sem moeda na coluna ou no cabeçalho.",
+  "bookingLots.import.currencyDefaultNote":
+    "Moeda padrão: aplicada apenas aos preços sem moeda na coluna ou no cabeçalho.",
+  "bookingLots.import.currencyInfo": "Sobre a moeda padrão",
+  "bookingLots.import.fileHintCompact":
+    "Excel (.xlsx ou .xls), até 80 itens. Até 10 planilhas por importação, reunidas em um único book.",
+  "bookingLots.import.urlLabelCompact": "Ou link do Google Sheets",
+  "bookingLots.import.urlHintCompact":
+    "Compartilhe como “Qualquer pessoa com o link” (Leitor). O portal baixa a planilha na hora; sem esse acesso, o Google não a entrega. Fotos podem não ser importadas. Se houver arquivo e link, será usado o arquivo.",
+  "bookingLots.import.itemTypeHintCompact":
+    "Ex.: vidro, plástico, utilidades. Use o mesmo nome dos books do mesmo tipo.",
+  "bookingLots.import.itemTypeHintPrefix": "Tipo de item:",
   "bookingLots.import.submit": "Importar book",
   "bookingLots.import.submitting": "Lendo a planilha…",
   "bookingLots.import.columns.title": "Colunas lidas",
@@ -135,8 +150,7 @@ export const pt = {
   "bookingLots.detail.created":
     "Book carregado com {n} itens. Confira o fornecedor e a data, que vieram da planilha, e complete os itens.",
   "bookingLots.detail.closed":
-    "Book fechado. O Superplan analisou todos os itens.",
-  "bookingLots.detail.analyzed": "Análise do Superplan refeita.",
+    "Book fechado. A previsão de preço de cada item está sendo pedida ao Sankhya.",
   "bookingLots.detail.moved": "Status alterado.",
   "bookingLots.detail.saved": "Observação salva.",
   "bookingLots.detail.supplierCreated":
@@ -180,17 +194,12 @@ export const pt = {
   "bookingLots.pending.noItems": "itens",
   "bookingLots.detail.close.title": "Fechar o book",
   "bookingLots.detail.close.body":
-    "Ao fechar, o Superplan analisa todos os itens com os valores padrão (câmbio do dia, container e frete padrão) e o book deixa de ser editável.",
-  "bookingLots.detail.close.businessType": "Tipo de negócio do Superplan",
-  "bookingLots.detail.close.default": "{name} (padrão)",
+    "Ao fechar, cada item vai à API de preço do Sankhya (a mesma da Nova solicitação) com o NCM e a ficha do item, e o book deixa de ser editável.",
   "bookingLots.detail.close.submit": "Fechar e analisar",
   "bookingLots.detail.close.pending": "Analisando…",
-  "bookingLots.detail.reanalyze": "Refazer a análise",
-  "bookingLots.detail.reanalyzePending": "Analisando…",
   "bookingLots.detail.move": "Mudar status",
   "bookingLots.detail.moveTo": "Novo status",
   "bookingLots.detail.moveSubmit": "Mudar",
-  "bookingLots.detail.analysisAt": "Analisado em {date} · {type}",
   "bookingLots.detail.extra": "Outras colunas guardadas: {list}",
 
   "bookingLots.item.col.position": "#",
@@ -220,14 +229,46 @@ export const pt = {
   "bookingLots.item.col.departureIntervalDays": "Intervalo de saída (dias)",
   "bookingLots.item.col.purchaseQty": "Qtd de compra (pç)",
   "bookingLots.item.col.plannedQty": "Peças planejadas (TT PCS)",
-  "bookingLots.item.col.analysis": "Superplan",
+  "bookingLots.item.col.analysis": "Previsão de preço",
   "bookingLots.item.col.check": "Conferência",
   "bookingLots.item.edit": "{field} do item {n}",
   "bookingLots.item.missing": "Falta: {list}",
   "bookingLots.item.complete": "Completo",
   "bookingLots.item.card": "Cartão",
-  "bookingLots.item.minimum": "Mínimo {price}",
-  "bookingLots.item.profit": "Lucro {pct}%",
+  "bookingLots.photos.add": "Carregar fotos do item",
+  "bookingLots.photos.pending": "Enviando…",
+  "bookingLots.photos.uploading": "Enviando… {percent}%",
+  "bookingLots.photos.failed": "Falha no envio da foto",
+  "bookingLots.photos.manage":
+    "Fotos do item ({n}): abrir, trocar a principal ou tirar",
+  "bookingLots.photos.title": "Fotos do item {item}",
+  "bookingLots.photos.close": "Fechar",
+  "bookingLots.photos.open": "Abrir a foto",
+  "bookingLots.photos.main": "Principal",
+  "bookingLots.photos.makeMain": "Tornar principal",
+  "bookingLots.photos.remove": "Tirar do item",
+  "bookingLots.photos.removeHint":
+    "A foto sai do item; o arquivo continua guardado.",
+  "bookingLots.photos.limit":
+    "Até {max} fotos por item. A principal aparece na tabela e segue para a seleção.",
+  "bookingLots.photos.reload": "Buscar as fotos na planilha",
+  "bookingLots.photos.reloadPending": "Buscando as fotos…",
+  "bookingLots.photos.reloadHint":
+    "{n} item(ns) sem foto. Lê de novo a planilha guardada e acrescenta as fotos que cada item ainda não tem, também as de outras colunas como fotos adicionais; nada mais muda.",
+  "bookingLots.photos.reloadHintAll":
+    "Lê de novo a planilha guardada e acrescenta as fotos que cada item ainda não tem, também as de outras colunas como fotos adicionais; nada mais muda.",
+  "bookingLots.photos.reloaded":
+    "Fotos buscadas na planilha: {photos} foto(s) acrescentada(s) em {filled} item(ns).",
+  "bookingLots.photos.reloadedNone":
+    "A planilha não tem foto que os itens ainda não tenham. O que faltar, carregue pelo + na coluna Foto.",
+  "bookingLots.photos.reloadedAll": "Todos os itens já têm foto.",
+  "bookingLots.photos.reloadedFailed": "{n} planilha(s) não abriram.",
+  "bookingLots.error.booking_item_photos_max":
+    "O item já tem o máximo de fotos. Tire alguma antes de carregar mais.",
+  "bookingLots.error.photo_required": "Escolha ao menos uma foto.",
+  "bookingLots.error.mime":
+    "Formato não aceito: envie uma imagem (JPEG, PNG ou WebP).",
+  "bookingLots.error.too_large": "A foto passa do tamanho máximo (50 MB).",
   "bookingLots.item.missingData": "Faltou: {list}",
 
   "bookingLots.partner.title": "Fornecedor",
@@ -237,7 +278,7 @@ export const pt = {
   "bookingLots.partner.search": "Digite para buscar o fornecedor",
   "bookingLots.partner.noMatch": "Nenhum fornecedor encontrado",
   "bookingLots.error.booking_partner_invalid":
-    "Escolha um parceiro ativo: fornecedor, Trading, Factory, Supplier, GP ou outro tipo com login.",
+    "Escolha um parceiro ativo: fornecedor, Supplier/Trading, Factory, GP ou outro tipo com login.",
   "bookingLots.error.supplier_required":
     "Escolha o fornecedor do book (ou cadastre o da planilha) antes de fechar.",
   "bookingLots.error.booking_date_required":
@@ -254,6 +295,12 @@ export const pt = {
     "Este book não está mais em rascunho: os dados não mudam.",
   "bookingLots.error.booking_item_invalid":
     "Valor que não dá para ler. Use número maior que zero, FOB ou EXW, e USD, RMB, BRL ou EUR.",
+  "bookingLots.error.booking_gross_not_above_net":
+    "O peso bruto tem que ser maior que o peso líquido do item.",
+  "bookingLots.error.booking_gross_formula":
+    "Fórmula do peso bruto: use =*1,07 (o peso líquido vezes o número), com o peso líquido do item preenchido.",
+  "bookingLots.item.grossFormulaHint":
+    "Aceita a fórmula =*1,07: o peso líquido do item vezes o número.",
   "bookingLots.error.supplier_invalid":
     "Fornecedor inexistente ou inativo. Escolha outro da lista.",
   "bookingLots.error.supplier_name_required": "Informe o nome do fornecedor.",
@@ -267,15 +314,15 @@ export const pt = {
   // Preenchimento em massa (dono, 16/11/2026): as caixas das linhas, os
   // campos acima das colunas e o "Carregar".
   "bookingLots.bulk.hint":
-    "Para várias linhas de uma vez: marque as linhas, preencha o campo acima da coluna e aperte Carregar.",
+    "Para várias linhas de uma vez: preencha o campo acima da coluna e aperte Carregar (ou Enter). Sem nenhuma linha marcada, o valor vai para todas; com linhas marcadas, só para elas. Seta para baixo e para cima mudam de linha.",
   "bookingLots.bulk.selectAll": "Marcar ou desmarcar todas as linhas",
   "bookingLots.bulk.selectRow": "Marcar a linha {n}",
-  "bookingLots.bulk.field": "{field} para as linhas marcadas",
+  "bookingLots.bulk.field": "{field} para várias linhas",
   "bookingLots.bulk.load": "Carregar",
   "bookingLots.bulk.loading": "Gravando…",
   "bookingLots.bulk.selected": "Marcadas: {n}",
   "bookingLots.bulk.disabled":
-    "Marque pelo menos uma linha e preencha um campo acima das colunas com um valor válido.",
+    "Preencha um campo acima das colunas com um valor válido.",
   "bookingLots.bulk.invalid": "Valor inválido",
   "bookingLots.bulk.updated": "Itens atualizados: {n}.",
   "bookingLots.bulk.failed": "Não foram salvos: {list}.",
@@ -360,7 +407,7 @@ export const en: typeof pt = {
   "bookingLots.error.booking_launch_limit":
     "Your company has already submitted many books in the last 24 hours. Try again later or contact Wellmix.",
   "bookingLots.subtitle":
-    "Suppliers' book spreadsheets. Upload the spreadsheet, check supplier, date and items, then close: Superplan analyzes every item.",
+    "Suppliers' book spreadsheets. Upload the spreadsheet, check supplier, date and items, then close: Sankhya's price API forecasts every item.",
   "bookingLots.import": "Import book",
   "bookingLots.productsQueue": "Product queue",
   "bookingLots.backToList": "Back to books",
@@ -381,7 +428,7 @@ export const en: typeof pt = {
   "bookingLots.col.fileName": "Spreadsheet",
   "bookingLots.col.itemCount": "Items",
   "bookingLots.col.pendingItems": "Incomplete",
-  "bookingLots.col.viable": "Superplan",
+  "bookingLots.col.viable": "Forecast",
   "bookingLots.col.owner": "Owner",
   "bookingLots.col.createdAt": "Uploaded on",
   "bookingLots.status.preparing": "Being filled in (partner)",
@@ -403,6 +450,20 @@ export const en: typeof pt = {
   "bookingLots.import.currency": "Currency when the spreadsheet does not say",
   "bookingLots.import.currencyHint":
     "Applies to prices with no currency in the column or header.",
+  "bookingLots.import.currencyDefault": "Default currency",
+  "bookingLots.import.currencyDefaultHint":
+    "Applied only to prices with no currency in the column or header.",
+  "bookingLots.import.currencyDefaultNote":
+    "Default currency: applied only to prices with no currency in the column or header.",
+  "bookingLots.import.currencyInfo": "About the default currency",
+  "bookingLots.import.fileHintCompact":
+    "Excel (.xlsx or .xls), up to 80 items. Up to 10 spreadsheets per import, combined into a single book.",
+  "bookingLots.import.urlLabelCompact": "Or Google Sheets link",
+  "bookingLots.import.urlHintCompact":
+    "Share it as “Anyone with the link” (Viewer). The portal downloads the sheet right away; without that access, Google will not deliver it. Photos may not be imported. If there is both a file and a link, the file is used.",
+  "bookingLots.import.itemTypeHintCompact":
+    "E.g. glass, plastic, housewares. Use the same name as the books of the same type.",
+  "bookingLots.import.itemTypeHintPrefix": "Item type:",
   "bookingLots.import.submit": "Import book",
   "bookingLots.import.submitting": "Reading the spreadsheet…",
   "bookingLots.import.columns.title": "Columns read",
@@ -421,8 +482,8 @@ export const en: typeof pt = {
   "bookingLots.detail.headingFactoryNone": "Factory not informed",
   "bookingLots.detail.created":
     "Book uploaded with {n} items. Check the supplier and date taken from the spreadsheet and complete the items.",
-  "bookingLots.detail.closed": "Book closed. Superplan analyzed every item.",
-  "bookingLots.detail.analyzed": "Superplan analysis redone.",
+  "bookingLots.detail.closed":
+    "Book closed. Each item's price forecast is being requested from Sankhya.",
   "bookingLots.detail.moved": "Status changed.",
   "bookingLots.detail.saved": "Note saved.",
   "bookingLots.detail.supplierCreated":
@@ -466,17 +527,12 @@ export const en: typeof pt = {
   "bookingLots.pending.noItems": "items",
   "bookingLots.detail.close.title": "Close the book",
   "bookingLots.detail.close.body":
-    "On closing, Superplan analyzes every item with the default values (today's exchange rate, default container and freight) and the book can no longer be edited.",
-  "bookingLots.detail.close.businessType": "Superplan business type",
-  "bookingLots.detail.close.default": "{name} (default)",
+    "On closing, each item goes to Sankhya's price API (the same as New request) with its NCM and data, and the book can no longer be edited.",
   "bookingLots.detail.close.submit": "Close and analyze",
   "bookingLots.detail.close.pending": "Analyzing…",
-  "bookingLots.detail.reanalyze": "Redo the analysis",
-  "bookingLots.detail.reanalyzePending": "Analyzing…",
   "bookingLots.detail.move": "Change status",
   "bookingLots.detail.moveTo": "New status",
   "bookingLots.detail.moveSubmit": "Change",
-  "bookingLots.detail.analysisAt": "Analyzed on {date} · {type}",
   "bookingLots.detail.extra": "Other columns kept: {list}",
 
   "bookingLots.item.col.position": "#",
@@ -506,14 +562,46 @@ export const en: typeof pt = {
   "bookingLots.item.col.departureIntervalDays": "Departure interval (days)",
   "bookingLots.item.col.purchaseQty": "Purchase qty (pcs)",
   "bookingLots.item.col.plannedQty": "Planned pieces (TT PCS)",
-  "bookingLots.item.col.analysis": "Superplan",
+  "bookingLots.item.col.analysis": "Price forecast",
   "bookingLots.item.col.check": "Check",
   "bookingLots.item.edit": "{field} of item {n}",
   "bookingLots.item.missing": "Missing: {list}",
   "bookingLots.item.complete": "Complete",
   "bookingLots.item.card": "Card",
-  "bookingLots.item.minimum": "Minimum {price}",
-  "bookingLots.item.profit": "Profit {pct}%",
+  "bookingLots.photos.add": "Upload item photos",
+  "bookingLots.photos.pending": "Uploading…",
+  "bookingLots.photos.uploading": "Uploading… {percent}%",
+  "bookingLots.photos.failed": "Photo upload failed",
+  "bookingLots.photos.manage":
+    "Item photos ({n}): open, change the main one or remove",
+  "bookingLots.photos.title": "Photos of item {item}",
+  "bookingLots.photos.close": "Close",
+  "bookingLots.photos.open": "Open the photo",
+  "bookingLots.photos.main": "Main",
+  "bookingLots.photos.makeMain": "Make main",
+  "bookingLots.photos.remove": "Remove from item",
+  "bookingLots.photos.removeHint":
+    "The photo leaves the item; the file stays stored.",
+  "bookingLots.photos.limit":
+    "Up to {max} photos per item. The main one shows in the table and goes on to the selection.",
+  "bookingLots.photos.reload": "Fetch the photos from the sheet",
+  "bookingLots.photos.reloadPending": "Fetching the photos…",
+  "bookingLots.photos.reloadHint":
+    "{n} item(s) without a photo. Reads the stored sheet again and adds the photos each item doesn't have yet, also those in other columns as additional photos; nothing else changes.",
+  "bookingLots.photos.reloadHintAll":
+    "Reads the stored sheet again and adds the photos each item doesn't have yet, also those in other columns as additional photos; nothing else changes.",
+  "bookingLots.photos.reloaded":
+    "Photos fetched from the sheet: {photos} photo(s) added to {filled} item(s).",
+  "bookingLots.photos.reloadedNone":
+    "The sheet has no photo the items don't already have. For anything missing, upload with the + in the Photo column.",
+  "bookingLots.photos.reloadedAll": "Every item already has a photo.",
+  "bookingLots.photos.reloadedFailed": "{n} sheet(s) could not be opened.",
+  "bookingLots.error.booking_item_photos_max":
+    "The item already has the maximum number of photos. Remove one before uploading more.",
+  "bookingLots.error.photo_required": "Choose at least one photo.",
+  "bookingLots.error.mime":
+    "Format not accepted: upload an image (JPEG, PNG or WebP).",
+  "bookingLots.error.too_large": "The photo is over the maximum size (50 MB).",
   "bookingLots.item.missingData": "Missing: {list}",
 
   "bookingLots.partner.title": "Supplier",
@@ -523,7 +611,7 @@ export const en: typeof pt = {
   "bookingLots.partner.search": "Type to search the supplier",
   "bookingLots.partner.noMatch": "No supplier found",
   "bookingLots.error.booking_partner_invalid":
-    "Choose an active partner: supplier, Trading, Factory, Supplier, GP or another type with login.",
+    "Choose an active partner: supplier, Supplier/Trading, Factory, GP or another type with login.",
   "bookingLots.error.supplier_required":
     "Choose the book's supplier (or register the one from the spreadsheet) before closing.",
   "bookingLots.error.booking_date_required":
@@ -540,6 +628,12 @@ export const en: typeof pt = {
     "This book is no longer a draft: its data no longer changes.",
   "bookingLots.error.booking_item_invalid":
     "Unreadable value. Use a number above zero, FOB or EXW, and USD, RMB, BRL or EUR.",
+  "bookingLots.error.booking_gross_not_above_net":
+    "The gross weight must be greater than the item's net weight.",
+  "bookingLots.error.booking_gross_formula":
+    "Gross weight formula: use =*1.07 (the net weight times the number), with the item's net weight filled in.",
+  "bookingLots.item.grossFormulaHint":
+    "Accepts the formula =*1.07: the item's net weight times the number.",
   "bookingLots.error.supplier_invalid":
     "Supplier not found or inactive. Choose another one from the list.",
   "bookingLots.error.supplier_name_required": "Enter the supplier's name.",
@@ -551,15 +645,15 @@ export const en: typeof pt = {
   "bookingLots.error.schema_outdated":
     "The book tables are not published in the database yet (npm run appwrite:push).",
   "bookingLots.bulk.hint":
-    "For several rows at once: tick the rows, fill in the field above the column and press Load.",
+    "For several rows at once: fill in the field above the column and press Load (or Enter). With no row ticked the value goes to every row; with ticked rows, only to them. Arrow down and up move between rows.",
   "bookingLots.bulk.selectAll": "Tick or untick all rows",
   "bookingLots.bulk.selectRow": "Tick row {n}",
-  "bookingLots.bulk.field": "{field} for the ticked rows",
+  "bookingLots.bulk.field": "{field} for several rows",
   "bookingLots.bulk.load": "Load",
   "bookingLots.bulk.loading": "Saving…",
   "bookingLots.bulk.selected": "Ticked: {n}",
   "bookingLots.bulk.disabled":
-    "Tick at least one row and fill in a field above the columns with a valid value.",
+    "Fill in a field above the columns with a valid value.",
   "bookingLots.bulk.invalid": "Invalid value",
   "bookingLots.bulk.updated": "Items updated: {n}.",
   "bookingLots.bulk.failed": "Not saved: {list}.",
@@ -641,7 +735,7 @@ export const zh: typeof pt = {
   "bookingLots.error.booking_launch_limit":
     "贵公司在过去 24 小时内提交的 Book 过多。请稍后再试或联系 Wellmix。",
   "bookingLots.subtitle":
-    "供应商的 Book 表格。上传表格，核对供应商、日期和条目，然后关闭：Superplan 会分析所有条目。",
+    "供应商的 Book 表格。上传表格，核对供应商、日期和条目，然后关闭：Sankhya 价格 API 会预测所有条目。",
   "bookingLots.import": "导入 Book",
   "bookingLots.productsQueue": "产品队列",
   "bookingLots.backToList": "返回 Book 列表",
@@ -661,7 +755,7 @@ export const zh: typeof pt = {
   "bookingLots.col.fileName": "表格",
   "bookingLots.col.itemCount": "条目",
   "bookingLots.col.pendingItems": "不完整",
-  "bookingLots.col.viable": "Superplan",
+  "bookingLots.col.viable": "预测",
   "bookingLots.col.owner": "负责人",
   "bookingLots.col.createdAt": "上传日期",
   "bookingLots.status.preparing": "填写中（合作方）",
@@ -682,6 +776,19 @@ export const zh: typeof pt = {
   "bookingLots.import.fileHint": "Excel（.xlsx 或 .xls），最多 80 个条目。",
   "bookingLots.import.currency": "表格未注明时的币种",
   "bookingLots.import.currencyHint": "用于列和表头都没有币种的价格。",
+  "bookingLots.import.currencyDefault": "默认币种",
+  "bookingLots.import.currencyDefaultHint": "仅用于列和表头都没有币种的价格。",
+  "bookingLots.import.currencyDefaultNote":
+    "默认币种：仅用于列和表头都没有币种的价格。",
+  "bookingLots.import.currencyInfo": "关于默认币种",
+  "bookingLots.import.fileHintCompact":
+    "Excel（.xlsx 或 .xls），最多 80 个条目。每次导入最多 10 个表格，合并为一个 Book。",
+  "bookingLots.import.urlLabelCompact": "或 Google Sheets 链接",
+  "bookingLots.import.urlHintCompact":
+    "请共享为“知道链接的任何人”（查看者）。门户会立即下载表格；没有此权限时 Google 不会提供。照片可能无法导入。同时提供文件和链接时，以文件为准。",
+  "bookingLots.import.itemTypeHintCompact":
+    "例如：玻璃、塑料、日用品。同类型的 Book 请使用相同的名称。",
+  "bookingLots.import.itemTypeHintPrefix": "产品类型：",
   "bookingLots.import.submit": "导入 Book",
   "bookingLots.import.submitting": "正在读取表格…",
   "bookingLots.import.columns.title": "读取的列",
@@ -699,8 +806,8 @@ export const zh: typeof pt = {
   "bookingLots.detail.headingFactoryNone": "未填写工厂",
   "bookingLots.detail.created":
     "已上传 Book，共 {n} 个条目。请核对来自表格的供应商和日期，并补全条目。",
-  "bookingLots.detail.closed": "Book 已关闭。Superplan 已分析所有条目。",
-  "bookingLots.detail.analyzed": "已重新进行 Superplan 分析。",
+  "bookingLots.detail.closed":
+    "Book 已关闭。正在向 Sankhya 请求每个条目的价格预测。",
   "bookingLots.detail.moved": "状态已更改。",
   "bookingLots.detail.saved": "备注已保存。",
   "bookingLots.detail.supplierCreated": "供应商已登记并关联到此 Book。",
@@ -743,17 +850,12 @@ export const zh: typeof pt = {
   "bookingLots.pending.noItems": "条目",
   "bookingLots.detail.close.title": "关闭 Book",
   "bookingLots.detail.close.body":
-    "关闭时，Superplan 用默认值（当日汇率、默认集装箱和运费）分析所有条目，Book 将不能再编辑。",
-  "bookingLots.detail.close.businessType": "Superplan 业务类型",
-  "bookingLots.detail.close.default": "{name}（默认）",
+    "关闭时，每个条目都会带着 NCM 和资料发送到 Sankhya 价格 API（与新申请相同），Book 将不能再编辑。",
   "bookingLots.detail.close.submit": "关闭并分析",
   "bookingLots.detail.close.pending": "正在分析…",
-  "bookingLots.detail.reanalyze": "重新分析",
-  "bookingLots.detail.reanalyzePending": "正在分析…",
   "bookingLots.detail.move": "更改状态",
   "bookingLots.detail.moveTo": "新状态",
   "bookingLots.detail.moveSubmit": "更改",
-  "bookingLots.detail.analysisAt": "分析于 {date} · {type}",
   "bookingLots.detail.extra": "其他已保存的列：{list}",
 
   "bookingLots.item.col.position": "#",
@@ -783,14 +885,43 @@ export const zh: typeof pt = {
   "bookingLots.item.col.departureIntervalDays": "出货间隔（天）",
   "bookingLots.item.col.purchaseQty": "采购数量（件）",
   "bookingLots.item.col.plannedQty": "计划件数（TT PCS）",
-  "bookingLots.item.col.analysis": "Superplan",
+  "bookingLots.item.col.analysis": "价格预测",
   "bookingLots.item.col.check": "核对",
   "bookingLots.item.edit": "条目 {n} 的{field}",
   "bookingLots.item.missing": "缺少：{list}",
   "bookingLots.item.complete": "完整",
   "bookingLots.item.card": "名片",
-  "bookingLots.item.minimum": "最低 {price}",
-  "bookingLots.item.profit": "利润 {pct}%",
+  "bookingLots.photos.add": "上传商品照片",
+  "bookingLots.photos.pending": "上传中…",
+  "bookingLots.photos.uploading": "上传中… {percent}%",
+  "bookingLots.photos.failed": "照片上传失败",
+  "bookingLots.photos.manage": "商品照片（{n}）：打开、更换主图或移除",
+  "bookingLots.photos.title": "商品 {item} 的照片",
+  "bookingLots.photos.close": "关闭",
+  "bookingLots.photos.open": "打开照片",
+  "bookingLots.photos.main": "主图",
+  "bookingLots.photos.makeMain": "设为主图",
+  "bookingLots.photos.remove": "从商品移除",
+  "bookingLots.photos.removeHint": "照片从商品中移除，文件仍然保留。",
+  "bookingLots.photos.limit":
+    "每个商品最多 {max} 张照片。主图显示在表格中并进入选品。",
+  "bookingLots.photos.reload": "从表格重新读取照片",
+  "bookingLots.photos.reloadPending": "正在读取照片…",
+  "bookingLots.photos.reloadHint":
+    "{n} 个商品没有照片。重新读取已保存的表格，补上每个商品还没有的照片（其他列的图片作为附加照片），其他内容不变。",
+  "bookingLots.photos.reloadHintAll":
+    "重新读取已保存的表格，补上每个商品还没有的照片（其他列的图片作为附加照片），其他内容不变。",
+  "bookingLots.photos.reloaded":
+    "已从表格读取照片：为 {filled} 个商品补上了 {photos} 张照片。",
+  "bookingLots.photos.reloadedNone":
+    "表格中没有商品尚未拥有的照片。缺少的请用照片列的 + 上传。",
+  "bookingLots.photos.reloadedAll": "所有商品都已有照片。",
+  "bookingLots.photos.reloadedFailed": "{n} 个表格无法打开。",
+  "bookingLots.error.booking_item_photos_max":
+    "该商品照片已达上限。请先移除一张再上传。",
+  "bookingLots.error.photo_required": "请至少选择一张照片。",
+  "bookingLots.error.mime": "格式不支持：请上传图片（JPEG、PNG 或 WebP）。",
+  "bookingLots.error.too_large": "照片超过最大大小（50 MB）。",
   "bookingLots.item.missingData": "缺少：{list}",
 
   "bookingLots.partner.title": "供应商",
@@ -800,7 +931,7 @@ export const zh: typeof pt = {
   "bookingLots.partner.search": "输入以搜索供应商",
   "bookingLots.partner.noMatch": "未找到供应商",
   "bookingLots.error.booking_partner_invalid":
-    "请选择启用的合作方：供应商、Trading、Factory、Supplier、GP 或其他可登录类型。",
+    "请选择启用的合作方：供应商、Supplier/Trading、Factory、GP 或其他可登录类型。",
   "bookingLots.error.supplier_required":
     "关闭前请选择 Book 的供应商（或登记表格中的供应商）。",
   "bookingLots.error.booking_date_required": "关闭前请填写 Book 日期。",
@@ -815,6 +946,11 @@ export const zh: typeof pt = {
   "bookingLots.error.booking_lot_locked": "此 Book 已不是草稿：数据不再更改。",
   "bookingLots.error.booking_item_invalid":
     "无法读取的值。请使用大于零的数字、FOB 或 EXW，以及 USD、RMB、BRL 或 EUR。",
+  "bookingLots.error.booking_gross_not_above_net": "毛重必须大于该商品的净重。",
+  "bookingLots.error.booking_gross_formula":
+    "毛重公式：请使用 =*1.07（净重乘以该数字），并先填写该商品的净重。",
+  "bookingLots.item.grossFormulaHint":
+    "可使用公式 =*1.07：该商品的净重乘以该数字。",
   "bookingLots.error.supplier_invalid":
     "供应商不存在或已停用。请从列表中另选。",
   "bookingLots.error.supplier_name_required": "请填写供应商名称。",
@@ -825,14 +961,14 @@ export const zh: typeof pt = {
   "bookingLots.error.schema_outdated":
     "Book 数据表尚未发布到数据库（npm run appwrite:push）。",
   "bookingLots.bulk.hint":
-    "一次填写多行：勾选各行，在列上方的字段中填写，然后点击“载入”。",
+    "一次填写多行：在列上方的字段中填写，然后点击“载入”（或按回车）。未勾选任何行时，数值填入所有行；勾选了行时，只填入勾选的行。上下方向键可切换行。",
   "bookingLots.bulk.selectAll": "勾选或取消全部行",
   "bookingLots.bulk.selectRow": "勾选第 {n} 行",
-  "bookingLots.bulk.field": "勾选行的{field}",
+  "bookingLots.bulk.field": "多行的{field}",
   "bookingLots.bulk.load": "载入",
   "bookingLots.bulk.loading": "正在保存…",
   "bookingLots.bulk.selected": "已勾选：{n}",
-  "bookingLots.bulk.disabled": "请至少勾选一行，并在列上方的字段中填写有效值。",
+  "bookingLots.bulk.disabled": "请在列上方的字段中填写有效值。",
   "bookingLots.bulk.invalid": "数值无效",
   "bookingLots.bulk.updated": "已更新条目：{n}。",
   "bookingLots.bulk.failed": "未保存：{list}。",

@@ -36,8 +36,8 @@ const demand = async (productId: string, quantity = 1000) => {
     quantity,
     unit: "un",
   });
-  const { sent } = await strategy.sendToStrategy(admin, [r.id]);
-  return sent[0] ?? r;
+  // A encomenda entra direto na fila (dono, 22/11/2026).
+  return (await getStore().get("requests", r.id)) ?? r;
 };
 
 /**
@@ -68,15 +68,16 @@ const lotOf = async (...items: Array<[string, number]>) => {
   );
   for (const r of lot)
     await getStore().update("requests", r.id, { status: "REQUESTED" });
-  const { sent } = await strategy.sendToStrategy(
-    admin,
-    lot.map((r) => r.id),
-  );
-  return sent;
+  return getStore().list("requests", {
+    filter: { id: lot.map((r) => r.id) },
+  });
 };
 
 beforeAll(async () => {
   const { users } = await seedDemo();
+  // A encomenda não vira cotação sozinha aqui (dono, 22/11/2026): estes
+  // testes exercitam a Estratégia manual ou outro assunto.
+  await (await import("@/lib/settings")).setSetting("autoQuoteOrders", false);
   const by = (email: string) => users.find((u) => u.email === email)!;
   admin = by("admin@wellmix.com");
   buyer = by("operador@wellmix.com");
@@ -350,11 +351,11 @@ describe("pendências da estratégia de compra nos três idiomas", () => {
       choose,
       of(
         "purchase_strategy_approve",
-        `/app/purchase-strategy#decision-${approve.id}`,
+        `/app/purchase-strategy?tab=open#decision-${approve.id}`,
       ),
       of(
         "purchase_strategy_order",
-        `/app/purchase-strategy#decision-${order.id}`,
+        `/app/purchase-strategy?tab=open#decision-${order.id}`,
       ),
     ];
     expect(picked.every(Boolean)).toBe(true);
@@ -371,7 +372,7 @@ describe("pendências da estratégia de compra nos três idiomas", () => {
       `Gerar pedido de compra da estratégia nº ${order.number}`,
     );
     expect(picked[2].detail).toBe(
-      "Pedido direto com o fornecedor da última compra (sem cotação)",
+      "Pedido direto com o fornecedor da última compra (sem consulta)",
     );
 
     const render = (locale: "pt" | "en" | "zh", d: (typeof drafts)[number]) => {

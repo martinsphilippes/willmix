@@ -62,8 +62,10 @@ export type TaskKind =
   | "purchase_strategy_send"
   | "purchase_quote_answer"
   | "purchase_quote_choose"
+  | "purchase_quote_inner"
   | "purchase_quote_empty"
   | "purchase_quote_approve"
+  | "supplier_sheet_review"
   | "requirement"
   | "review"
   | "after_sales"
@@ -96,6 +98,8 @@ export type TaskKind =
   | "showroom_receive"
   /** Produto novo a aprovar ou recusar (docs/NEW_PRODUCT.md). */
   | "product_approve"
+  /** Produto da cotação aprovada a cadastrar (docs/PRODUCT_REGISTRATION.md). */
+  | "product_registration"
   /**
    * Carteira (docs/TRADE_COMERCIAL.md): cliente acompanhado passou do prazo
    * sem atendimento confirmado (responsável), e atendimento esperando a
@@ -103,6 +107,7 @@ export type TaskKind =
    */
   | "customer_attendance"
   | "attendance_confirm"
+  | "trade_activity"
   /** Venda aguardando o cliente: o login dele confirma (docs/TURNS.md). */
   | "customer_confirm"
   /** Venda aguardando o cliente sem login que possa confirmar (administrador). */
@@ -116,7 +121,12 @@ export interface Task {
   title: string;
   detail: string;
   /** Pedido/solicitação da conversa (ícone de chat) quando o link não é deles (cotação, embalagem, frete). */
-  chat?: { orderId?: string | null; requestId?: string | null };
+  chat?: {
+    orderId?: string | null;
+    requestId?: string | null;
+    /** A pessoa de fora da conversa (abre direto a conversa com ela). */
+    peerUserId?: string | null;
+  };
   link: string;
   dueAt: string | null;
   overdue: boolean;
@@ -365,8 +375,10 @@ const KIND_ORDER: string[] = [
   "customer_login",
   "booking_invite",
   "product_approve",
+  "product_registration",
   "customer_attendance",
   "attendance_confirm",
+  "trade_activity",
   "new_request",
   "replenishment_request",
   "purchase_strategy",
@@ -375,8 +387,10 @@ const KIND_ORDER: string[] = [
   "purchase_strategy_send",
   "purchase_quote_answer",
   "purchase_quote_choose",
+  "purchase_quote_inner",
   "purchase_quote_empty",
   "purchase_quote_approve",
+  "supplier_sheet_review",
   "supplier_request",
   "sampling_validate",
   "freight_quote",
@@ -997,6 +1011,23 @@ export async function pendingTasksFor(
     wellmix && !options.team && can(user, "purchaseStrategy.choose");
   const { awaitingStrategySend, inStrategyQueue } =
     await import("./purchase-strategy");
+  // "Enviar para cotação" com o número da encomenda e o cliente (dono,
+  // 20/11/2026): só o produto não deixava reconhecer a encomenda.
+  const toSendCustomerIds = [
+    ...new Set(
+      newRequests
+        .filter((r) => !r.purchaseDecisionId && awaitingStrategySend(r))
+        .map((r) => r.customerId),
+    ),
+  ];
+  const customerNames = new Map(
+    (toSendCustomerIds.length
+      ? await (
+          await import("@/lib/db/lookup")
+        ).listByIds(store, "parties", toSendCustomerIds)
+      : []
+    ).map((p) => [p.id, p.name]),
+  );
   for (const request of newRequests.filter((r) => !r.purchaseDecisionId)) {
     // Encomenda do cliente ainda não enviada (dono, 18/11/2026): "Enviar
     // para cotação", para quem abre Encomendas (o Comprador também).
@@ -1015,26 +1046,42 @@ export async function pendingTasksFor(
               ? "replenishment_request"
               : "new_request",
           title: toSend
-            ? `Enviar para cotação: ${request.productName}`
+            ? request.number
+              ? `Enviar para cotação: encomenda nº ${request.number} · ${customerNames.get(request.customerId) ?? "—"}`
+              : `Enviar para cotação: ${request.productName}`
             : `${
                 request.origin === "replenishment"
                   ? "Reposição"
                   : "Encomenda nova"
               }: ${request.productName}`,
           detail: toSend
-            ? `Encomenda · ${request.quantity.toLocaleString("pt-BR")} ${request.unit}`
+            ? request.number
+              ? `${request.productName} · ${request.quantity.toLocaleString("pt-BR")} ${request.unit}`
+              : `Encomenda · ${request.quantity.toLocaleString("pt-BR")} ${request.unit}`
             : `${request.quantity.toLocaleString("pt-BR")} ${request.unit}`,
           ...(toSend
             ? {
-                text: {
-                  title: "strategy.task.toSend.title",
-                  detail: "strategy.task.toSend.detail",
-                  values: {
-                    product: request.productName,
-                    unit: request.unit,
-                  },
-                  numbers: { quantity: request.quantity },
-                },
+                text: request.number
+                  ? {
+                      title: "strategy.task.toSend.titleNumbered",
+                      detail: "strategy.task.toSend.detailProduct",
+                      values: {
+                        n: request.number,
+                        customer: customerNames.get(request.customerId) ?? "—",
+                        product: request.productName,
+                        unit: request.unit,
+                      },
+                      numbers: { quantity: request.quantity },
+                    }
+                  : {
+                      title: "strategy.task.toSend.title",
+                      detail: "strategy.task.toSend.detail",
+                      values: {
+                        product: request.productName,
+                        unit: request.unit,
+                      },
+                      numbers: { quantity: request.quantity },
+                    },
               }
             : {}),
           link: `/app/requests/${request.id}`,
@@ -1073,14 +1120,40 @@ export async function pendingTasksFor(
         await (await import("./product-approval")).approvalTaskDrafts(user)
       ).map((draft) => finish(draft, now)),
     );
+  // Produto da cotação aprovada a cadastrar (dono, 26/11/2026;
+  // docs/PRODUCT_REGISTRATION.md): a tela Cadastrar produto, depois da Cotação.
+  if (wellmix)
+    tasks.push(
+      ...(
+        await (
+          await import("./product-registration")
+        )
+          .registrationTaskDrafts(user)
+          .catch(() => [])
+      ).map((draft) => finish(draft, now)),
+    );
   // Carteira e atendimento (docs/TRADE_COMERCIAL.md): atender o cliente
   // acompanhado atrasado ou nunca atendido e cobrar a confirmação parada. De
   // quem é cada uma decide src/lib/task-owner.ts (e o Painel de SLA).
   if (wellmix)
     tasks.push(
       ...(
-        await (await import("./portfolio"))
+        await (
+          await import("./portfolio")
+        )
           .portfolioTaskDrafts(now)
+          .catch(() => [])
+      ).map((draft) => finish(draft, now)),
+    );
+  // Plano de ação Trade (docs/TRADE_COMERCIAL.md, PR 2): cada ação em aberto
+  // é pendência do responsável, com o prazo dela.
+  if (wellmix)
+    tasks.push(
+      ...(
+        await (
+          await import("./trade-plan")
+        )
+          .tradeTaskDrafts(now)
           .catch(() => [])
       ).map((draft) => finish(draft, now)),
     );
@@ -1093,6 +1166,18 @@ export async function pendingTasksFor(
           await import("./purchase-quote")
         )
           .quoteTaskDrafts(user, now)
+          .catch(() => [])
+      ).map((draft) => finish(draft, now)),
+    );
+  // Ficha técnica corrigida pelo fornecedor na cotação (dono, 20/11/2026):
+  // o Cadastro aceita ou recusa.
+  if (wellmix)
+    tasks.push(
+      ...(
+        await (
+          await import("./supplier-sheets")
+        )
+          .supplierSheetTaskDrafts(user)
           .catch(() => [])
       ).map((draft) => finish(draft, now)),
     );
@@ -1719,6 +1804,41 @@ export async function pendingTasksFor(
       );
     }
   }
+  // Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): o
+  // fornecedor preenche (ou corrige o devolvido) e a Wellmix valida.
+  if (wellmix || user.role === "supplier") {
+    try {
+      const { inspectionSheetTasks } = await import("./inspection-sheet");
+      const ptText = translator("pt");
+      for (const p of await inspectionSheetTasks(user)) {
+        const values = { n: p.order.number, count: p.count };
+        const title = `inspectionSheet.task.${p.kind}.title` as DictionaryKey;
+        const detail = `inspectionSheet.task.${p.kind}.detail` as DictionaryKey;
+        tasks.push(
+          finish(
+            {
+              kind: "import_step",
+              title: ptText(title, values),
+              detail: ptText(detail, values),
+              text: { title, detail, values },
+              link: `/app/flow/production/inspection/${p.order.id}#inspection-sheet`,
+              stepKey: "inspection_sheet",
+              dueAt: null,
+              requestId: p.order.requestId,
+              orderNumber: p.order.number,
+              customerId: p.order.customerId,
+              ownerUserId: p.order.ownerUserId ?? null,
+            },
+            now,
+          ),
+        );
+      }
+    } catch (error) {
+      const { isSchemaMissing } = await import("@/lib/db/errors");
+      // Tabela nova ainda não publicada: sem estas pendências.
+      if (!isSchemaMissing(error)) throw error;
+    }
+  }
   // Documentos do embarque do pedido de compra (docs/SHIPPING_DOCS.md):
   // check list e packing list do fornecedor, invoice da trading e BL da
   // marítima (sem marítima designada, da Wellmix).
@@ -1814,7 +1934,8 @@ export async function pendingTasksFor(
     }
   }
   // Mensagens que a Wellmix deve responder (Controladoria de mensagens):
-  // prazo de 1 dia útil; o analista é quem escreveu por último pela Wellmix.
+  // prazo de 1 dia útil; o analista é a pessoa da Wellmix da conversa
+  // privada (na antiga, quem escreveu por último pela Wellmix).
   if (wellmix) {
     const { wellmixMessageDebts } = await import("./message-control");
     for (const m of await wellmixMessageDebts(now)) {
@@ -1825,9 +1946,15 @@ export async function pendingTasksFor(
             title: `Responder ${m.partyName}`,
             detail: `${m.title ?? "Geral"} · ${m.lastAuthorName}: ${m.lastPreview}`,
             link: m.href,
-            chat: m.orderItemId
-              ? undefined
-              : { orderId: m.orderId, requestId: m.requestId },
+            // Geral (sem pedido nem solicitação) e item: o link leva à conversa.
+            chat:
+              m.orderItemId || (!m.orderId && !m.requestId)
+                ? undefined
+                : {
+                    orderId: m.orderId,
+                    requestId: m.requestId,
+                    peerUserId: m.peerUserId,
+                  },
             dueAt: m.dueAt,
             customerId: m.customerId,
             ownerUserId: m.analystId,

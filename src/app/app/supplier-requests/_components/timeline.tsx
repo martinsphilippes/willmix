@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { SupplierRequest, SupplierRequestEvent } from "@/lib/db/schema";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -36,6 +37,7 @@ export function RequestTimeline({
   request: r,
   legacyAnswers = [],
   showPrice = true,
+  answerDetail,
   t,
 }: {
   request: SupplierRequest;
@@ -43,9 +45,18 @@ export function RequestTimeline({
   legacyAnswers?: Array<{ at: string; canDo: "yes" | "no" | null }>;
   /** Preço de cada passo: falso para a Wellmix sem "Ver preço de compra". */
   showPrice?: boolean;
+  /**
+   * Ícone ao lado da resposta do fornecedor (a mais recente) que abre a
+   * resposta detalhada num modal (dono, 27/11/2026, tela do fornecedor).
+   */
+  answerDetail?: ReactNode;
   t: Translate;
 }) {
   const entries = requestTimeline(r, legacyAnswers);
+  // O ícone da resposta detalhada fica na resposta mais recente (o modal
+  // mostra a oferta de hoje e as rodadas anteriores).
+  const lastAnswerKey =
+    [...entries].reverse().find((e) => e.kind === "answer")?.key ?? null;
   const k = (key: string, vars?: Record<string, string | number>) =>
     t(`supplierRequests.timeline.${key}` as DictionaryKey, vars);
   const num = (n: number | null | undefined, digits = 4) =>
@@ -152,9 +163,19 @@ export function RequestTimeline({
                   {t(`supplierRequests.negotiation.side.${entry.side}`)}
                 </span>
               </div>
-              <p className="mt-0.5 text-sm font-semibold text-zinc-900">
-                {resolved(entry)}
-              </p>
+              {/* div, não p: o botão leva o modal (<dialog> com <h2>), que
+                  não cabe num parágrafo; com o p, o navegador fechava o
+                  parágrafo antes do modal e a hidratação falhava (o React
+                  redesenhava a tela e o arquivo já escolhido da amostra se
+                  perdia). */}
+              <div className="mt-0.5 flex items-start justify-between gap-2 text-sm font-semibold text-zinc-900">
+                <span>{resolved(entry)}</span>
+                {answerDetail && entry.key === lastAnswerKey ? (
+                  <div className="shrink-0" data-timeline-answer-detail>
+                    {answerDetail}
+                  </div>
+                ) : null}
+              </div>
               {chips.length ? (
                 <div className="mt-1 flex flex-wrap gap-1">
                   {chips.map((c) => (

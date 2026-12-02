@@ -10,6 +10,9 @@ import { requireScreen } from "@/lib/auth/guard";
 import {
   bookingCapacityShown,
   bookingLotEditable,
+  bookingLotLockable,
+  bookManufacturer,
+  manufacturerMismatch,
   bookingLotMoves,
   bookingLotPending,
   bookingLotReady,
@@ -24,8 +27,23 @@ import {
   type BookingItem,
   type BookingLotStatus,
 } from "@/lib/db/schema";
-import { getBookingLot } from "@/lib/services/booking-lots";
-import { superplanBusinessTypes } from "@/lib/services/superplan-analysis";
+import {
+  BOOKING_ITEM_PHOTOS_MAX,
+  bookingItemPhotos,
+  bookingItemTypes,
+  chosenBookingItemIds,
+  getBookingLot,
+} from "@/lib/services/booking-lots";
+import { durationText, lockLate, workedShare } from "@/lib/booking-locks";
+import { GROUP_MAX } from "@/lib/booking-selection";
+import { getSettings } from "@/lib/settings";
+import { bookIncotermLabels } from "../../_components/book-meta-fields";
+import { BookingItemForecast } from "@/components/booking-item-forecast";
+import {
+  ManufacturerAlert,
+  ManufacturerCell,
+} from "../../_components/manufacturer";
+import { BookIncotermFields } from "@/components/book-incoterm-fields";
 import { getT } from "@/i18n/server";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
@@ -42,7 +60,6 @@ import {
   Select,
   cx,
   formatDate,
-  formatMoney,
   linkClass,
   type Tone,
 } from "@/components/ui";
@@ -59,12 +76,18 @@ import {
 } from "@/components/booking-lot-fields";
 import {
   closeBookingLotAction,
+  setBookingLotFamilyAction,
+  lockBookingLotAction,
   moveBookingLotAction,
-  reanalyzeBookingLotAction,
+  registerBookingLotPartnerAction,
+  setBookingLotMetaAction,
+  unlockBookingAction,
   registerBookingLotSupplierAction,
   setBookingLotNoteAction,
 } from "../../../actions/booking-lots";
 import { reclassifyBookingNcmAction } from "../../../actions/booking-ncm";
+import { reloadBookingLotPhotosAction } from "../../../actions/booking-lots";
+import { BookingItemPhotosCell } from "../../_components/item-photos";
 import {
   entityLinkAccess,
   linksForLot,
@@ -78,7 +101,9 @@ import {
   BulkFieldInput,
   BulkLoadButton,
   BulkRowCheck,
+  BulkRefuseButton,
   BulkSelectAll,
+  BulkSelectionLink,
   BulkStatus,
 } from "@/components/booking-bulk-fill";
 import {
@@ -98,7 +123,7 @@ import {
  * dados do booking (status, origem, fornecedor, data), a sugestão de
  * cadastro do fornecedor da planilha, os itens com todos os campos
  * (editáveis no rascunho, cada um grava sozinho), o fechamento com a análise
- * do Superplan e o status.
+ * da previsão de preço e o status.
  */
 
 const STATUS_TONE: Record<BookingLotStatus, Tone> = {
@@ -111,13 +136,17 @@ const STATUS_TONE: Record<BookingLotStatus, Tone> = {
   cancelled: "neutral",
 };
 
-/** Colunas dos itens, na ordem da planilha do booking. */
+/**
+ * Colunas dos itens, na ordem da planilha do booking. Sem o Nome, o Nº do
+ * item, a programação de compra, o intervalo de saída, a quantidade de
+ * compra e o TT PCS, que saíram da importação (dono, 23 e 24/11/2026); o que
+ * a planilha trouxer continua gravado.
+ */
 const COLUMNS: Array<{
   field: BookingItemField;
   kind: "text" | "number" | "incoterm" | "currency";
   width: string;
 }> = [
-  { field: "itemNumber", kind: "text", width: "w-16" },
   { field: "factoryItemCode", kind: "text", width: "w-28" },
   { field: "description", kind: "text", width: "w-48" },
   { field: "incoterm", kind: "incoterm", width: "w-20" },
@@ -135,20 +164,12 @@ const COLUMNS: Array<{
   { field: "packageType", kind: "text", width: "w-32" },
   { field: "material", kind: "text", width: "w-32" },
   { field: "moq", kind: "number", width: "w-20" },
-  { field: "productName", kind: "text", width: "w-40" },
   { field: "colorAssortment", kind: "text", width: "w-36" },
   { field: "powerDetail", kind: "text", width: "w-32" },
-  { field: "purchaseSchedule", kind: "text", width: "w-32" },
-  { field: "departureIntervalDays", kind: "text", width: "w-24" },
-  { field: "purchaseQty", kind: "number", width: "w-24" },
-  { field: "plannedQty", kind: "number", width: "w-24" },
 ];
 
-const SIGNAL_TONE: Record<string, Tone> = {
-  viable: "success",
-  below: "warning",
-  loss: "danger",
-};
+/** A previsão de preço do book roda depois de fechar, item a item (Sankhya). */
+export const maxDuration = 300;
 
 export default async function BookingLotPage({
   params,
@@ -189,7 +210,36 @@ export default async function BookingLotPage({
   if (detail === "schema")
     return <Alert tone="warning">{t("bookingLots.schemaMissing")}</Alert>;
   if (!detail) notFound();
-  const { lot, items, supplier, suppliers, owner, partner, partners } = detail;
+  const { lot, items, supplier, suppliers, owner, partner, partners, held } =
+    detail;
+  // Itens trabalhados na Seleção de itens e com quem está o book (dono,
+  // 23/11/2026; docs/BOOKING.md, "Itens trabalhados" e "Travar books").
+  const worked = workedShare(items);
+  // Selecionado × recusado (dono, 24/11/2026): selecionado é só o escolhido
+  // para virar produto; o resto que passou pela seleção foi recusado.
+  const chosen = await chosenBookingItemIds(
+    items.filter((i) => i.workedAt).map((i) => i.id),
+  );
+  const refusedOf = (i: (typeof items)[number]) =>
+    !!i.refusedAt || (!!i.workedAt && !chosen.has(i.id));
+  // Fabricante: a Fábrica do book × o que a planilha traz em cada linha
+  // (dono, 24/11/2026). Diferente, o book não fecha.
+  const manufacturer = bookManufacturer(lot);
+  const mixed = items.filter((i) => manufacturerMismatch(i, manufacturer));
+  const [itemTypes, settings, families] = await Promise.all([
+    bookingItemTypes(),
+    getSettings(),
+    // Família do produto na capa do book (dono, 26/11/2026).
+    import("@/lib/services/product-families")
+      .then((m) => m.listProductFamilies())
+      .catch(() => []),
+  ]);
+  const family = lot.familyCode
+    ? (families.find((f) => f.code === lot.familyCode) ?? null)
+    : null;
+  const heldLate = held
+    ? lockLate(held.minutes, settings.bookingLockSlaHours)
+    : false;
   // Fornecedor sem login: a solicitação aberta a partir deste booking fica parada.
   const noLogin =
     supplier && (await partiesWithoutLogin([supplier.id])).has(supplier.id)
@@ -198,6 +248,10 @@ export default async function BookingLotPage({
   const editable = bookingLotEditable(lot.status);
   // NCM: editável em qualquer situação menos Cancelado (docs/BOOKING.md, "NCM do item").
   const ncmEditable = lot.status !== "cancelled";
+  // Fotos do item: como o NCM, em qualquer situação menos Cancelado (a foto
+  // não entra na previsão de preço; dono, 26/11/2026).
+  const photosEditable = lot.status !== "cancelled";
+  const noPhoto = items.filter((i) => !i.photoDocumentId).length;
   const ncmWithBroker = items.filter(
     (i) => !i.ncm && !!i.ncmRequestedAt,
   ).length;
@@ -213,8 +267,8 @@ export default async function BookingLotPage({
       })
     : new Map();
   const pending = bookingLotPending(lot, items);
-  const ready = bookingLotReady(pending);
-  const businessTypes = await superplanBusinessTypes();
+  // Sem a Família do produto o book não fecha (dono, 26/11/2026).
+  const ready = bookingLotReady(pending) && !!lot.familyCode;
   // Ligações de cada item (fase 4b): solicitações, produto e pedidos.
   const linkAccess = entityLinkAccess(user);
   const lotLinks = await linksForLot(lot.id);
@@ -240,6 +294,7 @@ export default async function BookingLotPage({
   const errorCode = one("error");
   const errorKey = [
     `bookingLots.error.${errorCode}`,
+    `bookWork.error.${errorCode}`,
     `sheetImport.error.${errorCode}`,
     `common.${errorCode}`,
   ].find((k) => k in dictionaries.pt) as DictionaryKey | undefined;
@@ -263,12 +318,31 @@ export default async function BookingLotPage({
       }),
     ]);
   if (one("closed")) notices.push(["success", t("bookingLots.detail.closed")]);
-  if (one("analyzed"))
-    notices.push(["success", t("bookingLots.detail.analyzed")]);
   if (one("moved")) notices.push(["success", t("bookingLots.detail.moved")]);
   if (one("saved")) notices.push(["success", t("bookingLots.detail.saved")]);
+  if (one("family")) notices.push(["success", t("bookFamily.saved")]);
+  if (one("locked")) notices.push(["success", t("bookWork.lock.done")]);
+  if (one("unlocked")) notices.push(["success", t("bookWork.unlock.done")]);
+  if (one("manufacturer"))
+    notices.push(["success", t("bookWork.manufacturer.confirmed")]);
+  if (one("removed"))
+    notices.push(["success", t("bookWork.manufacturer.removed")]);
   if (one("supplier") === "created")
     notices.push(["success", t("bookingLots.detail.supplierCreated")]);
+  if (one("photosMissing")) {
+    const filled = Number(one("photosFilled")) || 0;
+    const photos = Number(one("photosAdded")) || 0;
+    const failed = Number(one("photosFailed")) || 0;
+    notices.push([
+      filled ? "success" : "info",
+      (filled
+        ? t("bookingLots.photos.reloaded", { filled, photos })
+        : t("bookingLots.photos.reloadedNone")) +
+        (failed
+          ? ` ${t("bookingLots.photos.reloadedFailed", { n: failed })}`
+          : ""),
+    ]);
+  }
 
   const hint = lot.supplierHint;
   const sheetSupplier = hint?.name ?? null;
@@ -325,33 +399,13 @@ export default async function BookingLotPage({
     pending.items.size
       ? t("bookingLots.pending.items", { n: pending.items.size })
       : null,
+    lot.familyCode ? null : t("bookFamily.pending"),
   ].filter(Boolean) as string[];
 
-  const businessTypeSelect = (current: string | null) => (
-    <Select
-      name="businessType"
-      defaultValue={current ?? ""}
-      data-booking-lot-business-type
-    >
-      <option value="">
-        {t("bookingLots.detail.close.default", {
-          name: businessTypes.defaultName,
-        })}
-      </option>
-      {businessTypes.names
-        .filter((n) => n !== businessTypes.defaultName)
-        .map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-    </Select>
-  );
-
   // Preço e moeda do Book: só com "Ver preço de compra" (dono, 15/11/2026;
-  // docs/LINHA_DE_VISAO.md); sem ela as colunas não vão à tela. O Superplan
-  // (veredito, mínimo, lucro e a reanálise) segue a mesma permissão (dono,
-  // 15/11/2026): custo e mínimo saem do preço.
+  // docs/LINHA_DE_VISAO.md); sem ela as colunas não vão à tela. A previsão de
+  // preço do Sankhya (sinal, venda prevista, lucro e o cartão "Previsão de preço")
+  // segue a mesma permissão: o custo sai do preço.
   const seesPrice = canSeePurchasePrice(user);
   const columns = seesPrice
     ? COLUMNS
@@ -423,50 +477,9 @@ export default async function BookingLotPage({
     );
   };
 
-  const analysisCell = (item: BookingItem): ReactNode => {
-    const a = item.analysis;
-    if (!a)
-      return <span className="text-zinc-500">{t("booking.signal.none")}</span>;
-    const missing = a.missing.length
-      ? a.missing
-          .map((m) => {
-            const key = `superplan.missing.${m}`;
-            return key in dictionaries.pt ? t(key as DictionaryKey) : m;
-          })
-          .join(", ")
-      : null;
-    return (
-      <span
-        className="flex flex-col items-start gap-0.5"
-        data-booking-item-analysis={a.verdict ?? "missing"}
-      >
-        <Badge tone={a.verdict ? SIGNAL_TONE[a.verdict] : "neutral"}>
-          {t(`booking.signal.${a.verdict ?? "missing"}` as DictionaryKey)}
-        </Badge>
-        {a.minimumBrl !== null ? (
-          <span className="text-xs text-zinc-600">
-            {t("bookingLots.item.minimum", {
-              price: formatMoney(a.minimumBrl, "BRL", t),
-            })}
-          </span>
-        ) : null}
-        {a.profitPct !== null ? (
-          <span className="text-xs text-zinc-600">
-            {t("bookingLots.item.profit", {
-              pct: a.profitPct.toLocaleString(intl, {
-                maximumFractionDigits: 1,
-              }),
-            })}
-          </span>
-        ) : null}
-        {missing ? (
-          <span className="max-w-40 text-xs whitespace-normal text-zinc-500">
-            {t("bookingLots.item.missingData", { list: missing })}
-          </span>
-        ) : null}
-      </span>
-    );
-  };
+  const analysisCell = (item: BookingItem): ReactNode => (
+    <BookingItemForecast analysis={item.analysis} t={t} />
+  );
 
   /* Itens: cabeçalho congelado (TableTools stickyHead) e, com algo para
      editar, o preenchimento em massa (dono, 16/11/2026): a caixa de cada
@@ -491,6 +504,8 @@ export default async function BookingLotPage({
       <colgroup>
         <col style={{ width: `${FIRST_COL_REM}rem` }} />
         <col style={{ width: "6.5rem" }} />
+        <col style={{ width: "8rem" }} />
+        <col style={{ width: "13rem" }} />
         <col style={{ width: "11.5rem" }} />
         {columns.map((c) => (
           <col key={c.field} style={{ width: `${colRem(c.width)}rem` }} />
@@ -514,6 +529,8 @@ export default async function BookingLotPage({
           <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
             {colLabel("photo")}
           </th>
+          <th className={th}>{t("bookWork.col.worked")}</th>
+          <th className={th}>{t("bookWork.manufacturer")}</th>
           <th className={th}>
             {t("bookingNcm.col")}
             <span className="text-brand-700"> *</span>
@@ -523,6 +540,16 @@ export default async function BookingLotPage({
               {colLabel(c.field)}
               {isRequiredItemField(c.field) ? (
                 <span className="text-brand-700"> *</span>
+              ) : null}
+              {c.field === "grossWeightPcKg" && bulkOn ? (
+                // Fórmula do peso bruto (dono, 25/11/2026): "=*1,07".
+                <span
+                  className="block font-normal normal-case tracking-normal text-zinc-400"
+                  title={t("bookingLots.item.grossFormulaHint")}
+                  data-gross-formula-hint=""
+                >
+                  =*1,07
+                </span>
               ) : null}
             </th>
           ))}
@@ -539,6 +566,8 @@ export default async function BookingLotPage({
               <BulkLoadButton />
             </th>
             <th className={cx(bulkTh, STICKY_PHOTO, "bg-white")} />
+            <th className={bulkTh} />
+            <th className={bulkTh} />
             <th className={bulkTh}>
               {ncmEditable ? (
                 <BulkFieldInput
@@ -581,18 +610,31 @@ export default async function BookingLotPage({
       <tbody>
         {items.map((item) => {
           const missing = missingItemFields(item);
+          // Linha do item trabalhado: fundo verde claro (também nas colunas
+          // presas), para ver de longe o que já passou pela Seleção.
+          const done = !!item.workedAt;
+          const refused = refusedOf(item);
+          const stuckBg = done
+            ? "bg-emerald-50"
+            : "bg-white group-hover:bg-[color-mix(in_oklab,var(--color-brand-50)_40%,white)]";
           return (
             <tr
               key={item.id}
-              className="group transition hover:bg-brand-50/40"
+              className={cx(
+                "group transition",
+                done ? "bg-emerald-50" : "hover:bg-brand-50/40",
+              )}
               data-booking-item={item.id}
+              data-booking-item-worked={
+                refused ? "refused" : done ? "yes" : "no"
+              }
               data-bulk-row={bulkOn ? item.id : undefined}
             >
               <td
                 className={cx(
                   "border-b border-zinc-100 px-2 py-2 align-top text-xs text-zinc-500",
                   STICKY_FIRST_PLAIN,
-                  "bg-white group-hover:bg-[color-mix(in_oklab,var(--color-brand-50)_40%,white)]",
+                  stuckBg,
                 )}
               >
                 <label className="flex cursor-pointer items-start gap-2">
@@ -616,36 +658,54 @@ export default async function BookingLotPage({
                 className={cx(
                   "border-b border-zinc-100 px-2 py-2 align-top",
                   STICKY_PHOTO,
-                  "bg-white group-hover:bg-[color-mix(in_oklab,var(--color-brand-50)_40%,white)]",
+                  stuckBg,
                 )}
                 data-booking-item-photo=""
               >
-                <span className="flex gap-1">
-                  {[item.photoDocumentId, item.cardDocumentId]
-                    .filter((d): d is string => !!d)
-                    .map((doc) => (
-                      <a
-                        key={doc}
-                        href={`/api/files/${doc}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        title={
-                          doc === item.cardDocumentId
-                            ? t("bookingLots.item.card")
-                            : t("bookingLots.item.col.photo")
-                        }
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
-                        <img
-                          src={`/api/files/${doc}`}
-                          alt=""
-                          className="h-10 w-10 rounded border border-zinc-200 object-cover"
-                          loading="lazy"
-                        />
-                      </a>
-                    ))}
-                  {!item.photoDocumentId && !item.cardDocumentId ? muted : null}
-                </span>
+                {/* Fotos do item (dono, 26/11/2026): a principal, o
+                    cartão, o "+" e a galeria com as adicionais. */}
+                <BookingItemPhotosCell
+                  t={t}
+                  lotId={lot.id}
+                  itemId={item.id}
+                  label={item.itemNumber ?? String(item.position + 1)}
+                  photos={bookingItemPhotos(item)}
+                  cardDocumentId={item.cardDocumentId}
+                  canEdit={photosEditable}
+                  max={BOOKING_ITEM_PHOTOS_MAX}
+                />
+              </td>
+              <td className="border-b border-zinc-100 px-2 py-2 align-top text-xs">
+                <Badge tone={refused ? "danger" : done ? "success" : "neutral"}>
+                  {t(
+                    refused
+                      ? "bookWork.worked.refused"
+                      : done
+                        ? "bookWork.worked.selected"
+                        : "bookWork.worked.no",
+                  )}
+                </Badge>
+                {item.workedAt ? (
+                  <span className="mt-0.5 block text-zinc-500">
+                    {formatDate(item.workedAt, t)}
+                  </span>
+                ) : null}
+              </td>
+              <td
+                className={cx(
+                  "border-b border-zinc-100 px-2 py-2 align-top",
+                  manufacturerMismatch(item, manufacturer) && "bg-red-50",
+                )}
+              >
+                <ManufacturerCell
+                  t={t}
+                  lotId={lot.id}
+                  itemId={item.id}
+                  manufacturer={manufacturer}
+                  sheetStore={item.sheetStore ?? null}
+                  mismatch={manufacturerMismatch(item, manufacturer)}
+                  canEdit={editable}
+                />
               </td>
               <td
                 className="border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800"
@@ -774,9 +834,9 @@ export default async function BookingLotPage({
               {statusLabel(lot.status)}
             </Badge>
             <span>
-              {partner
+              {partner || lot.supplierName
                 ? t("bookingLots.detail.headingSupplier", {
-                    name: partner.name,
+                    name: partner?.name ?? lot.supplierName ?? "",
                   })
                 : t("bookingLots.detail.headingSupplierNone")}
             </span>
@@ -834,6 +894,28 @@ export default async function BookingLotPage({
             {text}
           </Alert>
         ))}
+        {photosEditable && (lot.fileDocumentId || lot.sheetFiles?.length) ? (
+          // Sempre que há planilha guardada (dono, 26/11/2026): acrescenta
+          // as fotos que cada item ainda não tem, também as adicionais.
+          <form
+            action={reloadBookingLotPhotosAction}
+            className="flex flex-wrap items-center gap-2 text-sm text-zinc-600"
+            data-booking-lot-photos-reload={noPhoto}
+          >
+            <input type="hidden" name="lotId" value={lot.id} />
+            <span>
+              {noPhoto
+                ? t("bookingLots.photos.reloadHint", { n: noPhoto })
+                : t("bookingLots.photos.reloadHintAll")}
+            </span>
+            <SubmitButton
+              variant="secondary"
+              pendingText={t("bookingLots.photos.reloadPending")}
+            >
+              {t("bookingLots.photos.reload")}
+            </SubmitButton>
+          </form>
+        ) : null}
         {ncmEditable && ncmMissing ? (
           <form
             action={reclassifyBookingNcmAction}
@@ -867,6 +949,27 @@ export default async function BookingLotPage({
         ) : null}
       </div>
 
+      <ManufacturerAlert
+        t={t}
+        count={mixed.length}
+        manufacturer={manufacturer}
+        cancel={
+          // A outra saída: cancelar esta importação e refazer.
+          editable ? (
+            <form action={moveBookingLotAction}>
+              <input type="hidden" name="lotId" value={lot.id} />
+              <input type="hidden" name="status" value="cancelled" />
+              <SubmitButton
+                variant="secondary"
+                confirmText={t("bookWork.manufacturer.cancelAsk")}
+                data-book-manufacturer-cancel
+              >
+                {t("bookWork.manufacturer.cancel")}
+              </SubmitButton>
+            </form>
+          ) : null
+        }
+      />
       <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
         <Card title={t("bookingLots.detail.header")} className="lg:col-span-2">
           <DescriptionList
@@ -891,6 +994,27 @@ export default async function BookingLotPage({
                   <span className="text-xs text-zinc-500">
                     {t("bookingLots.partner.hint")}
                   </span>
+                  {/* Supplier digitado na importação e ainda sem cadastro:
+                      cadastrar aqui o põe como Fornecedor do book. */}
+                  {!lot.partnerId &&
+                  lot.supplierName &&
+                  lot.status !== "cancelled" ? (
+                    <form
+                      action={registerBookingLotPartnerAction}
+                      className="flex flex-wrap items-center gap-2 text-sm"
+                      data-booking-lot-supplier-pending
+                    >
+                      <input type="hidden" name="lotId" value={lot.id} />
+                      <span className="text-amber-800">
+                        {t("bookWork.supplier.pending", {
+                          name: lot.supplierName,
+                        })}
+                      </span>
+                      <SubmitButton variant="secondary">
+                        {t("bookWork.supplier.register")}
+                      </SubmitButton>
+                    </form>
+                  ) : null}
                 </span>,
               ],
               [
@@ -959,7 +1083,31 @@ export default async function BookingLotPage({
               ],
               [
                 t("bookingLots.detail.file"),
-                lot.fileDocumentId ? (
+                lot.sheetFiles?.length ? (
+                  <span
+                    key="fs"
+                    className="flex flex-col gap-0.5"
+                    data-booking-lot-sheets={lot.sheetFiles.length}
+                  >
+                    {lot.sheetFiles.map((f, i) => (
+                      <span key={`${i}:${f.name}`}>
+                        {f.documentId ? (
+                          <a
+                            href={`/api/files/${f.documentId}`}
+                            className={linkClass}
+                          >
+                            {f.name}
+                          </a>
+                        ) : (
+                          f.name
+                        )}{" "}
+                        <span className="text-xs text-zinc-500">
+                          {t("bookWork.sheetItems", { n: f.items })}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                ) : lot.fileDocumentId ? (
                   <a
                     key="f"
                     href={`/api/files/${lot.fileDocumentId}`}
@@ -973,9 +1121,130 @@ export default async function BookingLotPage({
               ],
               [t("bookingLots.detail.owner"), owner?.name ?? "—"],
               [t("bookingLots.detail.items"), String(items.length)],
+              [
+                t("bookWork.incoterm"),
+                <span key="inc" data-booking-lot-incoterm={lot.incoterm ?? ""}>
+                  {lot.incoterm
+                    ? lot.incoterm === "EXW" && typeof lot.exwValue === "number"
+                      ? t("bookWork.exwShown", {
+                          value: lot.exwValue.toLocaleString(intl, {
+                            maximumFractionDigits: 4,
+                          }),
+                        })
+                      : lot.incoterm
+                    : "—"}
+                </span>,
+              ],
+              [
+                t("bookWork.worked.title"),
+                <span key="w" data-booking-lot-worked={worked.pct}>
+                  {t("bookWork.worked.share", {
+                    worked: worked.worked,
+                    total: worked.total,
+                    pct: worked.pct,
+                  })}
+                </span>,
+              ],
               [t("bookingLots.col.createdAt"), formatDate(lot.createdAt, t)],
             ]}
           />
+          {/* Família do produto (dono, 26/11/2026): a Wellmix escolhe na capa
+              do book; sem ela o book não fecha. Na cotação, sugere os
+              fornecedores da família. */}
+          {lot.status !== "cancelled" ? (
+            <form
+              action={setBookingLotFamilyAction}
+              className="mt-4 flex flex-wrap items-end gap-2"
+              data-book-family-form
+            >
+              <input type="hidden" name="lotId" value={lot.id} />
+              <div className="min-w-60 flex-1">
+                <Field
+                  label={t("bookFamily.label")}
+                  hint={t("bookFamily.hint")}
+                >
+                  <Select
+                    name="familyCode"
+                    defaultValue={lot.familyCode ?? ""}
+                    data-book-family={lot.familyCode ?? ""}
+                  >
+                    <option value="">{t("bookFamily.choose")}</option>
+                    {families.map((f) => (
+                      <option key={f.code} value={f.code}>
+                        {t("bookFamily.option", { name: f.name, code: f.code })}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+              <SubmitButton variant="secondary" data-book-family-save>
+                {t("bookFamily.save")}
+              </SubmitButton>
+            </form>
+          ) : family ? (
+            <p className="mt-4 text-sm text-zinc-600" data-book-family-shown>
+              {t("bookFamily.label")}:{" "}
+              {t("bookFamily.option", { name: family.name, code: family.code })}
+            </p>
+          ) : null}
+          {/* Loja/Fábrica e Tipo de item: vêm da importação; a Wellmix
+              ajusta (e completa nos books antigos). */}
+          {lot.status !== "cancelled" ? (
+            <form
+              action={setBookingLotMetaAction}
+              className="mt-4 flex flex-wrap items-end gap-2"
+              data-booking-lot-meta
+            >
+              <input type="hidden" name="lotId" value={lot.id} />
+              <div className="min-w-60 flex-1">
+                {/* FOB ou EXW e, ao lado, o Tipo de item (dono, 24/11/2026:
+                    sem a linha do nº da loja e do Supplier, que são os da
+                    importação). */}
+                <div className="flex flex-wrap items-start gap-3">
+                  {editable ? (
+                    <div className="min-w-60 flex-[2]">
+                      <BookIncotermFields
+                        incoterm={lot.incoterm ?? ""}
+                        exwValue={
+                          typeof lot.exwValue === "number"
+                            ? String(lot.exwValue).replace(".", decimal)
+                            : ""
+                        }
+                        required={false}
+                        labels={bookIncotermLabels(t)}
+                      />
+                    </div>
+                  ) : null}
+                  <div className="min-w-48 flex-1">
+                    <Field label={t("bookWork.itemType")}>
+                      <Input
+                        name="itemType"
+                        maxLength={80}
+                        defaultValue={lot.itemType ?? ""}
+                        list="book-item-types"
+                        autoComplete="off"
+                        data-book-item-type
+                      />
+                      <datalist id="book-item-types">
+                        {itemTypes.map((type) => (
+                          <option key={type} value={type} />
+                        ))}
+                      </datalist>
+                    </Field>
+                  </div>
+                </div>
+              </div>
+              <SubmitButton variant="secondary">
+                {t("bookWork.meta.save")}
+              </SubmitButton>
+            </form>
+          ) : (
+            <p className="mt-4 text-sm text-zinc-600">
+              {[lot.storeNumber, lot.supplierName, lot.itemType]
+                .filter(Boolean)
+                .join(" · ") || "—"}
+            </p>
+          )}
           <form
             action={setBookingLotNoteAction}
             className="mt-4 flex flex-wrap items-end gap-2"
@@ -997,6 +1266,71 @@ export default async function BookingLotPage({
         </Card>
 
         <div className="space-y-4">
+          {/* Com quem está o book (trava): o analista pega para si e libera;
+              quem supervisiona vê há quanto tempo e libera de qualquer um. */}
+          <Card title={t("bookWork.lock.title")} dense>
+            {held ? (
+              <div className="space-y-2" data-booking-lot-held={held.lock.id}>
+                <p className="text-sm text-zinc-700">
+                  {t("bookWork.lock.heldBy", {
+                    name: held.user?.name ?? "—",
+                    time: durationText(held.minutes),
+                  })}{" "}
+                  <Badge tone={heldLate ? "danger" : "success"}>
+                    {t(heldLate ? "bookWork.sla.late" : "bookWork.sla.ok", {
+                      h: settings.bookingLockSlaHours,
+                    })}
+                  </Badge>
+                </p>
+                {held.lock.scope === "type" ? (
+                  <p className="text-xs text-zinc-500">
+                    {t("bookWork.lock.byType", {
+                      type: held.lock.itemType ?? "",
+                    })}
+                  </p>
+                ) : null}
+                {held.canRelease ? (
+                  <form action={unlockBookingAction}>
+                    <input type="hidden" name="lockId" value={held.lock.id} />
+                    <input type="hidden" name="from" value={lot.id} />
+                    <SubmitButton variant="secondary" data-booking-unlock>
+                      {t(
+                        held.lock.scope === "type"
+                          ? "bookWork.unlock.type"
+                          : "bookWork.unlock",
+                      )}
+                    </SubmitButton>
+                  </form>
+                ) : (
+                  // Quem travou não libera: só o gestor, ou sozinha quando
+                  // o book inteiro fica trabalhado.
+                  <p className="text-xs text-zinc-500" data-booking-no-unlock>
+                    {t("bookWork.unlock.rule")}
+                  </p>
+                )}
+              </div>
+            ) : bookingLotLockable(lot.status) ? (
+              <form
+                action={lockBookingLotAction}
+                className="space-y-2"
+                data-booking-lot-free
+              >
+                <p className="text-sm text-zinc-600">
+                  {t("bookWork.lock.body", { h: settings.bookingLockSlaHours })}
+                </p>
+                <input type="hidden" name="lotId" value={lot.id} />
+                <input type="hidden" name="from" value={lot.id} />
+                <SubmitButton variant="secondary" data-booking-lock>
+                  {t("bookWork.lock")}
+                </SubmitButton>
+              </form>
+            ) : (
+              // Rascunho (ou cancelado): ainda não é trabalhado na seleção.
+              <p className="text-sm text-zinc-600" data-booking-lot-no-lock>
+                {t("bookWork.lock.afterDraft")}
+              </p>
+            )}
+          </Card>
           {editable && !lot.supplierId && hint?.name ? (
             <Card title={t("bookingLots.detail.suggest.title")} dense>
               <p className="mb-2 text-sm text-zinc-600">
@@ -1020,7 +1354,8 @@ export default async function BookingLotPage({
                   <Field label={t("bookingLots.detail.suggest.store")}>
                     <Input
                       name="storeNumber"
-                      defaultValue={hint.store ?? ""}
+                      // O nº da loja digitado na importação é o da Fábrica.
+                      defaultValue={lot.storeNumber ?? hint.store ?? ""}
                       maxLength={60}
                     />
                   </Field>
@@ -1073,9 +1408,6 @@ export default async function BookingLotPage({
                 data-booking-lot-close
               >
                 <input type="hidden" name="lotId" value={lot.id} />
-                <Field label={t("bookingLots.detail.close.businessType")}>
-                  {businessTypeSelect(lot.businessType)}
-                </Field>
                 <SubmitButton
                   pendingText={t("bookingLots.detail.close.pending")}
                   data-booking-lot-close-submit
@@ -1087,27 +1419,22 @@ export default async function BookingLotPage({
           ) : null}
 
           {seesPrice && lot.status !== "draft" && lot.status !== "cancelled" ? (
-            <Card title={t("bookingLots.item.col.analysis")} dense>
+            <Card title={t("bookingForecast.title")} dense>
               {lot.analyzedAt ? (
                 <p className="mb-2 text-sm text-zinc-600">
-                  {t("bookingLots.detail.analysisAt", {
+                  {t("bookingForecast.lot.at", {
                     date: formatDate(lot.analyzedAt, t),
-                    type: lot.businessType ?? businessTypes.defaultName,
                   })}
                 </p>
               ) : null}
-              <form action={reanalyzeBookingLotAction} className="space-y-2">
-                <input type="hidden" name="lotId" value={lot.id} />
-                <Field label={t("bookingLots.detail.close.businessType")}>
-                  {businessTypeSelect(lot.businessType)}
-                </Field>
-                <SubmitButton
-                  variant="secondary"
-                  pendingText={t("bookingLots.detail.reanalyzePending")}
-                >
-                  {t("bookingLots.detail.reanalyze")}
-                </SubmitButton>
-              </form>
+              {/* Sem botão de refazer (dono, 24/11/2026): o job de hora em
+                  hora completa os itens que ficaram sem a previsão. */}
+              <p
+                className="text-xs text-zinc-500"
+                data-booking-lot-forecast-auto
+              >
+                {t("bookingForecast.lot.auto")}
+              </p>
             </Card>
           ) : null}
 
@@ -1143,7 +1470,12 @@ export default async function BookingLotPage({
       </div>
 
       <section className="mt-4">
-        <Card title={t("bookingLots.detail.itemsTitle", { n: items.length })}>
+        <Card
+          title={`${t("bookingLots.detail.itemsTitle", { n: items.length })} · ${t(
+            "bookWork.worked.share",
+            { worked: worked.worked, total: worked.total, pct: worked.pct },
+          )}`}
+        >
           <p className="mb-2 text-xs text-zinc-500">
             {editable
               ? t("bookingLots.detail.itemsHint")
@@ -1173,6 +1505,23 @@ export default async function BookingLotPage({
                 }}
                 labels={bulkFillLabels(t)}
               >
+                {/* Seleção direto do book (dono, 23/11/2026): os itens
+                    marcados vão para a Seleção de itens como um grupo, ou
+                    são recusados (ficam trabalhados; 24/11/2026). Só com o
+                    book fora do rascunho: antes disso ele ainda não é
+                    trabalhado. */}
+                {bookingLotLockable(lot.status) && settings.bookingWorkOnLot ? (
+                  <div
+                    className="mb-2 flex flex-wrap items-center gap-2"
+                    data-booking-to-selection
+                  >
+                    <BulkSelectionLink max={GROUP_MAX} />
+                    <BulkRefuseButton />
+                    <span className="text-xs text-zinc-500">
+                      {t("bookWork.toSelection.hint")}
+                    </span>
+                  </div>
+                ) : null}
                 {itemsTable}
               </BookingBulkProvider>
             ) : (

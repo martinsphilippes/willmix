@@ -70,6 +70,7 @@ export function MessageTranslationNote({
             mine ? "bg-white/15 text-white" : "bg-zinc-100 text-zinc-700",
           )}
           data-translation-details
+          data-no-translate
         >
           {tr.details.items.map((item, i) => (
             <p key={i}>

@@ -19,15 +19,25 @@ import {
 
 const sidebar = (page: Page) => page.locator("[data-sidebar-nav]").first();
 
-/** Os links do grupo Produto novo, na ordem do menu lateral. */
+/**
+ * Os links do grupo Cotação (antes "Produto novo"; dono, 22/11/2026,
+ * docs/QUOTATION.md), na ordem do menu lateral, com "Entrada" aberta
+ * (Book, Reposição e Encomendas).
+ */
 async function newProductLinks(page: Page) {
   await page.goto("/app");
-  const group = sidebar(page).locator('[data-nav-group="Produto novo"]');
+  const group = sidebar(page).locator('[data-nav-group="Backlog"]');
   await expect(group).toBeVisible();
   const toggle = group.locator("button").first();
   if ((await toggle.getAttribute("aria-expanded")) === "false")
     await toggle.click();
   await expect(group.locator("[data-nav-link]").first()).toBeVisible();
+  const entry = group.locator("[data-nav-subgroup-toggle]");
+  if (
+    (await entry.count()) &&
+    (await entry.getAttribute("aria-expanded")) === "false"
+  )
+    await entry.click();
   return group
     .locator("[data-nav-link]")
     .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
@@ -276,7 +286,7 @@ test("TS e Venda: as programações falam do recebimento previsto pelo cliente; 
   const plan = page.locator("[data-order-plan]");
   for (const text of [
     "Programação de entregas ao cliente",
-    "Quantidade de entregas programadas",
+    "# Entregas",
     "Intervalo entre recebimentos previstos",
     "Data prevista do 1º recebimento",
     "Datas previstas de recebimento pelo cliente",
@@ -361,4 +371,201 @@ test("TS e Venda: a recusa depois de criar fala das entregas programadas; Encome
   await expect(
     page.getByText("(anexo, foto da busca ou programação)", { exact: false }),
   ).toBeVisible();
+});
+
+test("TS: pedido para um grupo econômico, com a distribuição padrão e as quantidades de cada empresa", async ({
+  page,
+}) => {
+  // docs/ECONOMIC_GROUPS.md: a matriz da demonstração representa o grupo
+  // (Rede Exemplo, com duas lojas).
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/new-request/ts");
+  await chooseCustomer(page, "rede exemplo", "cliente-grupo");
+  const summary = page.locator("[data-request-customer-summary]");
+  await expect(summary.locator("[data-group-more]")).toHaveText(
+    /\+ 2 empresas do grupo/,
+  );
+
+  // Distribuição padrão do grupo (ícone ao lado do cliente).
+  await summary.locator("[data-group-defaults-open]").click();
+  const defaults = page.locator("[data-group-defaults]");
+  for (const [id, pct] of [
+    ["cliente-grupo", "50"],
+    ["cliente-grupo-loja2", "30"],
+    ["cliente-grupo-loja3", "20"],
+  ])
+    await defaults.locator(`[data-group-percent="${id}"]`).fill(pct);
+  await expect(defaults.locator("[data-group-percent-total]")).toHaveText(
+    "Total: 100%",
+  );
+  await defaults.locator("[data-group-defaults-save]").click();
+  await expect(summary).toContainText("Distribuição padrão salva.");
+
+  await fillOrderTerms(page, { format: "wd", caller: "customer" });
+  await setPlanCount(page, "2");
+  const row = page.locator('[data-request-item="0"]');
+  const product = row.locator('[data-product-picker="catalog"]');
+  await product.locator("[data-product-picker-input]").fill("boneca");
+  await product.locator('[data-product-picker-option="prod-boneca"]').click();
+
+  // Em cada produto: a empresa do grupo, quem falta e o preenchimento em massa.
+  const group = row.locator("[data-group-row]");
+  await expect(group.locator("[data-group-missing]")).toHaveAttribute(
+    "data-group-missing",
+    "3",
+  );
+  await group.locator("[data-group-bulk-open]").click();
+  const bulk = page.locator("[data-group-bulk]");
+  await bulk.locator("[data-group-use-default]").click();
+  await bulk.locator('[data-group-mode="total"]').check();
+  // Peças ao lado das caixas (19/11/2026): as caixas saem das peças,
+  // arredondadas para cima (48 peças por caixa).
+  const pieces = bulk.locator("[data-group-bulk-pieces]");
+  await pieces.fill("2850");
+  await expect(bulk.locator("[data-group-bulk-qty]")).toHaveValue("60");
+  await pieces.blur();
+  await expect(pieces).toHaveValue("2880");
+  await expect(
+    bulk.locator('[data-group-preview="cliente-grupo-loja2"]'),
+  ).toContainText("18");
+  // A simulação já preenche o "Uma a uma" (18 caixas em 2 entregas).
+  await bulk.locator('[data-group-bulk-tab="manual"]').click();
+  await expect(
+    bulk.locator('[data-group-cell="cliente-grupo-loja2:1"]'),
+  ).toHaveValue("9");
+  await expect(
+    bulk.locator('[data-group-cell-pieces="cliente-grupo-loja2:1"]'),
+  ).toHaveValue("432");
+  await bulk.locator('[data-group-bulk-tab="percent"]').click();
+  await bulk.locator("[data-group-bulk-apply]").click();
+  await expect(group.locator("[data-group-complete]")).toBeVisible();
+  // Sem empresa escolhida: a soma de todas (60 caixas de 48 peças).
+  await expect(group.locator("[data-group-summary]")).toContainText(
+    "60 caixas",
+  );
+  // A programação do produto é a soma das empresas em cada entrega.
+  await expect(group.locator("[data-group-mismatch]")).toHaveCount(0);
+  // Uma empresa: as caixas dela em cada entrega (12 caixas em 2 entregas).
+  await group
+    .locator("[data-group-company-select]")
+    .selectOption("cliente-grupo-loja3");
+  const round = (n: number) =>
+    group.locator(`[data-group-company-round="${n}"]`);
+  await expect(round(1)).toHaveValue("6");
+  await expect(round(2)).toHaveValue("6");
+  await expect(group.locator("[data-group-company-total]")).toContainText("12");
+
+  // Distribuição entre entregas (bloco do pedido): 60/40, salva como padrão
+  // do cliente; os totais de cada empresa se repartem de novo.
+  await page.locator("[data-round-shares-open]").click();
+  const rounds = page.locator("[data-round-shares-dialog]");
+  await rounds.locator('[data-round-percent="1"]').fill("60");
+  await rounds.locator('[data-round-percent="2"]').fill("40");
+  await rounds.locator("[data-round-save-default]").check();
+  await rounds.locator("[data-round-shares-apply]").click();
+  await expect(page.locator("[data-round-shares-summary]")).toHaveText(
+    "60% / 40%",
+  );
+  await expect(round(1)).toHaveValue("7");
+  await expect(round(2)).toHaveValue("5");
+
+  // Uma a uma: a matriz Empresas × Entregas, com os totais.
+  await group.locator("[data-group-bulk-open]").click();
+  await bulk.locator('[data-group-bulk-tab="manual"]').click();
+  await bulk.locator('[data-group-cell="cliente-grupo-loja2:1"]').fill("20");
+  await expect(
+    bulk.locator('[data-group-row-total="cliente-grupo-loja2"]'),
+  ).toHaveText("27");
+  await bulk.locator("[data-group-manual-save]").click();
+
+  // O gerador do produto muda o total (100 caixas, 60/40): a matriz
+  // acompanha, na proporção de cada entrega.
+  await row
+    .locator("[data-rounds-generator] [data-generate-total]")
+    .fill("100");
+  await row.locator("[data-rounds-generator] [data-generate-submit]").click();
+  // A matriz acompanha depois que a digitação para (0,7 s).
+  await group.locator("[data-group-company-select]").selectOption("");
+  await expect(group.locator("[data-group-summary]")).toContainText(
+    "100 caixas",
+  );
+  await group.locator("[data-group-bulk-open]").click();
+  await bulk.locator('[data-group-bulk-tab="manual"]').click();
+  await expect(bulk.locator('[data-group-column-total="1"]')).toHaveText("60");
+  await expect(bulk.locator('[data-group-column-total="2"]')).toHaveText("40");
+  await expect(
+    bulk.locator('[data-group-row-total="cliente-grupo-loja2"]'),
+  ).toHaveText("39");
+  await bulk.getByRole("button", { name: "Cancelar" }).click();
+
+  // Vai no formulário: as peças de cada empresa em cada entrega.
+  await expect(row.locator('input[name="p0.companyAllocations"]')).toHaveValue(
+    /"cliente-grupo-loja2","quantities":\[1296,576\]/,
+  );
+  await send(page);
+  await expect(
+    page.locator('[data-request-company="cliente-grupo-loja2"]'),
+  ).toContainText("1.872");
+  await expect(page.locator("[data-request-company]")).toHaveCount(3);
+
+  // Caixas master, cubagem e containers de cada programação, logo abaixo da
+  // linha do produto (dono, 22/11/2026): 60 e 40 caixas da boneca (0,1202 m³
+  // cada) e um container 40HC em cada programação.
+  const companies = page.locator("[data-request-companies]");
+  const line = (key: string) =>
+    companies.locator(`[data-request-companies-packing="${key}"]`);
+  await expect(
+    line("boxes").locator("[data-request-companies-round]"),
+  ).toHaveText(["60", "40"]);
+  await expect(
+    line("boxes").locator("[data-request-companies-total]"),
+  ).toHaveText("100");
+  await expect(
+    line("cbm").locator("[data-request-companies-round]"),
+  ).toHaveText(["7,212", "4,808"]);
+  await expect(
+    line("cbm").locator("[data-request-companies-total]"),
+  ).toHaveText("12,02");
+  await expect(line("containers")).toContainText("Containers (40HC)");
+  await expect(
+    line("containers").locator("[data-request-companies-round]"),
+  ).toHaveText(["1", "1"]);
+  await expect(
+    line("containers").locator("[data-request-companies-total]"),
+  ).toHaveText("2");
+  // Na Programação de compra, as mesmas caixas, cubagem e containers em
+  // cada programação, com o total (dono, 22/11/2026).
+  const schedule = page.locator("[data-request-schedule-table]");
+  const scheduleCell = (key: string) =>
+    schedule.locator(`[data-request-schedule-packing="${key}"]`);
+  await expect(
+    schedule.locator('[data-request-schedule-col="containers"]'),
+  ).toHaveText("Containers (40HC)");
+  for (const [key, text] of [
+    ["boxes:1", "60"],
+    ["boxes:2", "40"],
+    ["boxes:total", "100"],
+    ["cbm:1", "7,212"],
+    ["cbm:2", "4,808"],
+    ["cbm:total", "12,02"],
+    ["containers:1", "1"],
+    ["containers:2", "1"],
+    ["containers:total", "2"],
+  ] as const)
+    await expect(scheduleCell(key)).toHaveText(text);
+  // A tabela vem antes da Programação de compra (logo abaixo do produto).
+  expect(
+    await page.evaluate(() => {
+      const table = document.querySelector("[data-request-companies]");
+      const schedule = document.querySelector("[data-request-schedule-table]");
+      return (
+        !!table &&
+        !!schedule &&
+        !!(
+          table.compareDocumentPosition(schedule) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+        )
+      );
+    }),
+  ).toBe(true);
 });

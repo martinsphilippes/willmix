@@ -80,6 +80,7 @@ import { customerEditHref } from "@/lib/customer-routes";
 
 /* Helpers compartilhados com src/app/app/actions/*.ts */
 import {
+  field,
   flowReturnTo,
   num,
   requireUser,
@@ -299,6 +300,9 @@ async function createRequest(
           // Programação de entregas: a quantidade da solicitação é a soma das entregas.
           schedule: row.schedule,
           ...(row.schedule ? { quantity: scheduleTotal(row.schedule) } : {}),
+          companyAllocations: row.companyAllocations,
+          // Caixa inner exigida pelo cliente (dono, 21/11/2026).
+          innerRequirement: row.innerRequirement,
         });
       }
       // Anexos conferidos antes de criar qualquer solicitação (tipo e tamanho).
@@ -327,6 +331,10 @@ async function createRequest(
       // Reposição é de produto do catálogo (como era o "Abrir reposição").
       if (replenish && forStock && items.some((i) => !i.productId))
         throw new Error("replenishment_product");
+      // TS e Venda (dono, 19/11/2026): só produtos da base; o "Produto
+      // ainda não está no catálogo" saiu dessas telas.
+      if (screenDef && items.some((i) => !i.productId || i.sourcingDemand))
+        throw new Error("catalog_only");
       const stockId = forStock ? (await ensureStockParty(user)).id : null;
       const base = requestBaseSchema.parse({
         customerId:
@@ -368,6 +376,15 @@ async function createRequest(
         orderTerms.paymentPlan = await resolveRequestPaymentPlan(
           str(form, "paymentPlanId"),
         );
+        // RCA do pedido (dono, 19/11/2026; docs/CUSTOMER_RCA.md seção 7):
+        // o do cliente; sem ele, o que fechou a última venda (30 dias) ou o
+        // escolhido pelo vendedor, que entra nos RCAs do cliente.
+        const { resolveRequestRca } = await import("@/lib/services/rca");
+        orderTerms.rca = await resolveRequestRca(
+          user,
+          base.customerId,
+          field(form, "rcaCode", z.string().max(12)) || null,
+        );
         // Login do cliente com acesso: não é mais obrigatório (dono,
         // 18/11/2026). Sem ele, a solicitação vai para todos os logins do
         // cliente (veem, confirmam e recebem o aviso; forAllCustomerLogins).
@@ -387,24 +404,90 @@ async function createRequest(
         } else if (!optional && !(await hasPortalContacts(base.customerId)))
           throw new Error("contacts_required");
       }
-      const created = await createRequestBatch(
-        user,
-        {
-          ...base,
-          // Wellmix em nome do cliente: o login do cliente que solicitou.
-          requestedForUserId:
-            isWellmix(user) && !forStock
-              ? str(form, "requestedForUserId") || null
-              : null,
-          orderTerms,
-        },
-        items,
-        // Compra para estoque pela Reposição: a origem é reposição (fila da
-        // Reposição); o resto segue como encomenda.
-        replenish && forStock ? { origin: "replenishment" } : {},
-      );
-      // Rascunho enviado (docs/ORDER_TERMS.md seção 9): sai da lista.
+      // Pedido para um grupo econômico (dono, 18/11/2026;
+      // docs/ECONOMIC_GROUPS.md): as empresas são do grupo que o cliente
+      // representa e, em cada produto, a soma delas em cada entrega é a
+      // programação. Fora das telas TS e Venda ao cliente, nada vai.
+      if (items.some((i) => i.companyAllocations?.length)) {
+        if (!screenDef || replenish || forStock || !isWellmix(user))
+          for (const i of items) i.companyAllocations = null;
+        else {
+          const { groupCompanyIds } =
+            await import("@/lib/services/economic-groups");
+          const { allocationsMatch } = await import("@/lib/economic-group");
+          const allowed = await groupCompanyIds(base.customerId);
+          for (const i of items) {
+            if (!i.companyAllocations?.length) continue;
+            const plan = i.schedule?.items.length
+              ? i.schedule.items.map((x) => x.quantity)
+              : [i.quantity];
+            if (!allocationsMatch(i.companyAllocations, plan, allowed))
+              throw new Error("allocations");
+          }
+        }
+      }
+      // Rascunho enviado: a solicitação nasce com o número reservado nele
+      // (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 6). Só o
+      // rascunho de quem envia, desta tela; sem ele, um número novo.
       const draftId = str(form, "draftId");
+      const sentDraft =
+        draftId && isWellmix(user)
+          ? await (
+              await import("@/lib/services/request-drafts")
+            ).getRequestDraft(user, draftId, screenMode, replenish)
+          : null;
+      const draftNumber = sentDraft?.number ?? undefined;
+      // Encomenda reaberta para editar (dono, 19/11/2026): o rascunho dela
+      // traz a marca; o envio refaz a encomenda no lugar (mesmo número, lote
+      // e ids), enquanto o cliente não confirmou.
+      const editModule = await import("@/lib/services/request-edit");
+      const editOf =
+        sentDraft?.payload?.find(([k]) => k === editModule.EDIT_FIELD)?.[1] ??
+        null;
+      const batchBase = {
+        ...base,
+        // Wellmix em nome do cliente: o login do cliente que solicitou.
+        requestedForUserId:
+          isWellmix(user) && !forStock
+            ? str(form, "requestedForUserId") || null
+            : null,
+        orderTerms,
+      };
+      const batchOptions = {
+        // Compra para estoque pela Reposição: a origem é reposição (fila
+        // da Reposição); o resto segue como encomenda.
+        ...(replenish && forStock ? { origin: "replenishment" as const } : {}),
+        ...(typeof draftNumber === "number" ? { number: draftNumber } : {}),
+      };
+      const created =
+        editOf && orderTerms
+          ? await editModule.replaceSentRequest(user, editOf, (keep) =>
+              createRequestBatch(user, batchBase, items, {
+                ...batchOptions,
+                ids: keep.ids,
+                number: keep.number,
+                groupId: keep.groupId,
+              }),
+            )
+          : await createRequestBatch(user, batchBase, items, batchOptions);
+      // O formulário como foi enviado, para "Editar a encomenda" enquanto o
+      // cliente não confirma.
+      if (orderTerms)
+        await editModule
+          .saveSentForm(created, form, screenMode)
+          .catch((error) =>
+            console.error("[action] formulário enviado", error),
+          );
+      // A conversa do rascunho (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md,
+      // seção 8): o assunto passa para a solicitação enviada, com as
+      // mensagens, antes de o rascunho sair.
+      if (sentDraft && created[0]) {
+        const { moveDraftTopics } = await import("@/lib/services/messages");
+        await moveDraftTopics(sentDraft.id, created[0]).catch((error) =>
+          console.error("[action] conversa do rascunho", error),
+        );
+      }
+      // Rascunho enviado (docs/ORDER_TERMS.md seção 9): sai da lista.
       if (draftId && isWellmix(user)) {
         const { deleteRequestDraft } =
           await import("@/lib/services/request-drafts");
@@ -1310,8 +1393,6 @@ export async function saveSettingsAction(form: FormData) {
         // Gravados pelo tarifário de frete (destino escolhido e atualização automática).
         key === "freightTariffDestination" ||
         key === "freightPerCbmAuto" ||
-        // Gravado pela tela do Superplan, com validação própria.
-        key === "superplan" ||
         // Prazo por etapa (legado, fase 5e): o editor agora é por marco.
         key === "stageDueDays"
       )
@@ -1455,10 +1536,22 @@ export async function saveSettingsAction(form: FormData) {
         if (!Number.isInteger(n) || n < 1 || n > 30)
           throw new Error("booking_invite_sla_invalid");
         value = n;
+      } else if (key === "bookingLockSlaHours") {
+        // Prazo do analista com um book travado (docs/BOOKING.md).
+        const n = Number(String(raw).replace(",", "."));
+        if (!Number.isFinite(n) || n < 0.25 || n > 240)
+          throw new Error("booking_lock_sla_invalid");
+        value = n;
       } else if (key === "samplingSlaDays") {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 30)
           throw new Error("sampling_sla_invalid");
+        value = n;
+      } else if (key === "customerConfirmReminderMax") {
+        // Lembretes da confirmação do cliente (docs/ORDER_TERMS.md).
+        const n = Number(raw);
+        if (!Number.isInteger(n) || n < 0 || n > 10)
+          throw new Error("customer_reminder_invalid");
         value = n;
       } else if (key === "attendanceSlaDays") {
         // Prazo de atendimento ao cliente (docs/TRADE_COMERCIAL.md).
@@ -1499,6 +1592,11 @@ export async function saveSettingsAction(form: FormData) {
         if (!/^[A-Za-z0-9._:/-]{1,80}$/.test(v))
           throw new Error("openai_model_invalid");
         value = v;
+      } else if (key === "aiModel" || key === "aiTranslationModel") {
+        const v = String(raw).trim();
+        if (!/^[A-Za-z0-9._:/-]{1,80}$/.test(v))
+          throw new Error("ai_model_invalid");
+        value = v;
       } else if (key === "aiMode") {
         if (!["AUTO", "MOCK", "MANUAL"].includes(String(raw)))
           throw new Error("invalid_ai_mode");
@@ -1531,7 +1629,25 @@ export async function saveSettingsAction(form: FormData) {
       }
       pairs.push([key, value]);
     }
+    // Credencial da IA (dono, 02/12/2026): só escrita, cifrada, nunca volta
+    // para a tela; campo vazio mantém a gravada.
+    const aiKey = String(form.get("aiApiKey") ?? "").trim();
+    const aiKeyClear = form.get("aiApiKeyClear") === "1";
+    if (aiKey && !/^[\x21-\x7e]{20,300}$/.test(aiKey))
+      throw new Error("ai_key_invalid");
     for (const [key, value] of pairs) await setSetting(key, value as never);
+    if (aiKey || aiKeyClear) {
+      const { saveAiCredential } =
+        await import("@/lib/services/ai-credential");
+      await saveAiCredential(aiKey || null, user.id);
+      await audit(
+        user,
+        aiKey ? "settings.ai_key_saved" : "settings.ai_key_removed",
+        "settings",
+        "ai.credentials",
+        aiKey ? "Credencial da IA gravada" : "Credencial da IA removida",
+      );
+    }
     await audit(
       user,
       "settings.update",

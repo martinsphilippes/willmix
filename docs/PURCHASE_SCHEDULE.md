@@ -6,7 +6,7 @@ Decisão do dono (12/11/2026). Ao gravar a escolha do grupo na Seleção de iten
 
 Decisões do dono (12/11/2026):
 
-- **Pai = total; um filho por rodada.** O pedido de compra gerado vira o **pedido pai**: guarda o total, a negociação e a Preparação. Cada rodada nasce como **pedido filho** no dia combinado.
+- **Pai = total; um filho por rodada.** O pedido de compra gerado vira o **pedido pai**: guarda o total, a negociação e a Preparação. Cada rodada nasce como **pedido filho** no dia combinado. **Desde 01/12/2026** (docs/INQUIRY_ORDER.md, seção 9), os filhos nascem todos na confirmação do pedido, em espera, e começam no dia de cada um com a Preparação do pai concluída.
 - **O filho copia as artes e o certificado, mas assina o próprio contrato.**
 - **A data da 1ª rodada é escolhida na Seleção**; as outras são 1ª data + intervalo × (n − 1).
 
@@ -53,6 +53,8 @@ O mecanismo é o mesmo da solicitação do cliente (`RequestScheduleFields` e `p
 - Fica em `selection_groups.schedule`. O bloco resolvido mostra "N rodadas a cada X dias" ao lado da quantidade. "Rever a escolha" reabre com a programação.
 
 ## Cores: vencedor e variações (dono, 14/11/2026)
+
+> **26/11/2026 (docs/SUPPLIER_REQUESTS.md, "Embalagens e variações"):** o card Variações virou a matriz variação × embalagem. Cada cor (e cada variação digitada) de cada embalagem é um SKU e, ao gravar no book da Wellmix, uma **cotação separada**; a escolha nova grava `selection_groups.packing` (sem `colorPlan`) e a cotação de cada SKU não leva plano de cores. A composição por data e as caixas digitadas por cor (abaixo) continuam iguais, agora por combinação. As escolhas e cotações gravadas antes ficam como estão.
 
 ### Escolha do vencedor
 

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, login } from "./helpers";
-import { xlsxBytes } from "../unit/xlsx-fixture";
+import { PASSWORD, fillBookMeta, login } from "./helpers";
+import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
  * Book, tabela de itens (dono, 16/11/2026): o cabeçalho (títulos e a linha
@@ -61,16 +61,38 @@ const row = (n: number) => [
   "1000",
   "3000",
 ];
-const sheet = () => ({
+/**
+ * A planilha do teste. Com `photo`, uma coluna PHOTO no fim e a foto colada
+ * na primeira linha de item (como o fornecedor manda).
+ */
+const sheet = ({ photo = false }: { photo?: boolean } = {}) => ({
   name: `booking-${TAG}.xlsx`,
   mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   buffer: Buffer.from(
-    xlsxBytes([
-      {
-        name: "BOOKING",
-        cells: [HEADER, ...Array.from({ length: ROWS }, (_, i) => row(i + 1))],
-      },
-    ]),
+    xlsxBytes(
+      [
+        {
+          name: "BOOKING",
+          cells: [
+            photo ? [...HEADER, "PHOTO"] : HEADER,
+            ...Array.from({ length: ROWS }, (_, i) => row(i + 1)),
+          ],
+        },
+      ],
+      photo
+        ? {
+            images: [
+              {
+                sheet: 0,
+                col: HEADER.length,
+                row: 1,
+                bytes: PNG_1X1,
+                ext: "png",
+              },
+            ],
+          }
+        : {},
+    ),
   ),
 });
 
@@ -80,6 +102,7 @@ async function importBooking(page: Page) {
   await page
     .locator("[data-booking-import-form] input[type=file]")
     .setInputFiles(sheet());
+  await fillBookMeta(page);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   await expect(page.locator("tr[data-booking-item]")).toHaveCount(ROWS);
@@ -258,7 +281,7 @@ test("Book: cabeçalho congelado e Carregar nas linhas 2, 5 e 8 (desktop)", asyn
       }),
     )
     .toBeLessThan(1);
-  for (const field of ["currency", "moq", "material", "productName"])
+  for (const field of ["currency", "moq", "material", "colorAssortment"])
     expect(await offsetOf(page, field)).toBeLessThan(1.5);
   // A primeira coluna e a das fotos ficam presas à esquerda (o título da
   // foto sobre a foto de cada linha), mesmo com a tabela rolada.
@@ -430,7 +453,8 @@ test("Meus books (Trading): cabeçalho congelado e Carregar no book que ela lan�
   await page.goto("/app/booking/import");
   await page
     .locator("[data-partner-booking-launch-form] input[type=file]")
-    .setInputFiles(sheet());
+    .setInputFiles(sheet({ photo: true }));
+  await fillBookMeta(page);
   await page.locator("[data-partner-booking-launch-submit]").click();
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   const url = new URL(page.url()).pathname;
@@ -440,6 +464,15 @@ test("Meus books (Trading): cabeçalho congelado e Carregar no book que ela lan�
     page.locator("tr[data-partner-booking-item]").nth(n - 1);
   const field = (n: number, name: string) =>
     partnerLine(n).locator(`[data-partner-item-field$=":${name}"]`);
+
+  // A foto da planilha aparece já na conferência, antes de enviar (dono,
+  // 23/11/2026); o item sem foto mostra "—".
+  await expect(
+    partnerLine(1).locator("[data-partner-booking-photo] img"),
+  ).toHaveCount(1);
+  await expect(
+    partnerLine(2).locator("[data-partner-booking-photo] img"),
+  ).toHaveCount(0);
 
   // O cabeçalho fica preso abaixo da barra vermelha.
   await scrollIntoTable(page, 600);

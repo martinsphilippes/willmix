@@ -13,6 +13,8 @@ import {
   sidebarNav,
   type NavLink,
 } from "@/lib/nav";
+import { projectManagementNav } from "@/lib/project-management";
+import { getSettings } from "@/lib/settings";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { partnerTypeLabelOf } from "@/lib/services/partner-access";
@@ -37,10 +39,14 @@ import { dataMode } from "@/lib/env";
 import { Suspense } from "react";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AccessWatcher } from "@/components/access-watcher";
+import { AutoTranslate } from "@/components/auto-translate";
 import { accessStamp } from "@/lib/auth/access-stamp";
+import { linkInPhase } from "@/lib/auth/phase";
 import { ChatDrawer } from "@/components/chat-drawer";
 import { ChatAccess } from "@/components/chat-access";
 import {
+  chatErrorLabels,
+  chatIdentityLabels,
   chatReplyLabels,
   chatUploadLabels,
 } from "@/components/chat-upload-labels";
@@ -249,6 +255,11 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   if (!user) redirect("/login?next=/app");
   const t = await getT();
   const locale = await getLocale();
+  // Tradução automática da tela (docs/TRANSLATION.md): ligada nas
+  // Configurações e com a IA de verdade. Falha aqui não derruba o portal.
+  const autoTranslate = await import("@/lib/services/text-translation")
+    .then((m) => m.screenTranslationOn())
+    .catch(() => false);
   // Mensagens não lidas (selo do item "Mensagens" e do balão do cabeçalho);
   // quem é de fora também ganha a faixa com a mais recente. Falha aqui não
   // derruba o portal.
@@ -281,7 +292,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           direction: "desc",
           limit: 100,
         })
-      ).filter((n) => !n.readAt).length
+      ).filter((n) => !n.readAt && linkInPhase(user, n.link)).length
     : 0;
   // Contadores do menu (docs/FLOW_MENU.md): o que espera ação do login em
   // cada passo, das mesmas pendências da tela Pendências; vermelho quando
@@ -299,6 +310,17 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       ? await flowCasesFor(user).catch(() => flowTasks)
       : flowTasks,
   );
+  // Seleção de itens (dono, 26/11/2026): os itens não trabalhados dos books
+  // travados para o login (vermelho quando a trava passou do prazo).
+  if (canOpen(user, "booking")) {
+    const { lockedPendingItems } = await import("@/lib/services/booking-lots");
+    const locked = await lockedPendingItems(user).catch(() => null);
+    if (locked?.count)
+      flowCounts.set("new-product/selection", {
+        count: locked.count,
+        overdue: locked.overdue,
+      });
+  }
   const tasksOverdue = flowTasks.filter((x) => x.overdue).length;
   const badgeOf = (l: NavLink) => {
     const c =
@@ -316,14 +338,32 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       ...(c.overdue ? { badgeAlert: true } : {}),
     };
   };
-  const link = (l: NavLink) => ({
+  const leaf = (l: NavLink) => ({
     href: l.href,
     label: t(l.key),
     ...(l.icon ? { icon: l.icon } : {}),
     ...(l.match ? { match: l.match } : {}),
     ...badgeOf(l),
   });
-  const nav = navFor(user);
+  // Item com subitens (ex.: Entrada): abre e fecha dentro do grupo.
+  const link = (l: NavLink) => ({
+    ...leaf(l),
+    ...(l.children ? { id: l.key, items: l.children.map(leaf) } : {}),
+  });
+  // Gestão do projeto (docs/PROJECT_MANAGEMENT.md): só para os logins da
+  // lista, no fim do menu; para os outros, o menu não muda.
+  // Conta corrente no menu do parceiro (dono, 27/11/2026): oculta até as
+  // Configurações ligarem.
+  const partnerAccount =
+    !isWellmix(user) && user.role !== "customer"
+      ? await getSettings()
+          .then((s) => s.partnerAccountInMenu)
+          .catch(() => false)
+      : false;
+  const nav = [
+    ...navFor(user, { partnerAccount }),
+    ...projectManagementNav(user),
+  ];
   // Barra lateral e menu do celular sem Mensagens e Notificações (só nos
   // ícones do cabeçalho; dono, 14/11/2026). O cabeçalho e o "Voltar" seguem
   // a lista inteira (nav).
@@ -402,6 +442,16 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-full flex-1 flex-col">
       <Suspense fallback={null}>
         <AccessWatcher stamp={accessStamp(user)} />
+        {autoTranslate ? (
+          <AutoTranslate
+            locale={locale}
+            labels={{
+              note: t("autoTranslate.note"),
+              showOriginal: t("autoTranslate.showOriginal"),
+              showTranslation: t("autoTranslate.showTranslation"),
+            }}
+          />
+        ) : null}
         <NavigationProgress />
         <SelectOnFocus />
         <SubmitTracker />
@@ -591,6 +641,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             attach: chatUploadLabels(t),
             reply: chatReplyLabels(t),
             videoDownload: t("messages.video.download"),
+            identity: chatIdentityLabels(t),
+            errors: chatErrorLabels(t),
           }}
         />
       ) : null}

@@ -50,6 +50,7 @@ export const pt = {
   "flow.all.open": "Aberto neste passo",
   "flow.all.since": "No passo há",
   "flow.all.view": "Ver o pedido",
+  "flow.all.elsewhere": "{where}: {item}",
   "flow.all.search":
     "Buscar em todo o passo: nº do pedido, fornecedor, cliente ou produto",
   "flow.all.searchButton": "Buscar",
@@ -90,7 +91,7 @@ export const pt = {
   "flow.progress.title": "Linha do tempo do pedido",
   "flow.progress.overall": "Completude geral",
   "flow.progress.hint":
-    "O pedido entre os blocos. O bloco em foco aparece em cor, com as etapas, o atraso e a completude; os outros, em cinza, com o percentual.",
+    "O pedido entre os blocos, com o percentual de cada um; o bloco em foco aparece em cor. Toque num bloco para ver as etapas dele, o atraso e a completude.",
   "flow.progress.focus": "Em foco",
   "flow.progress.now": "Agora",
   "flow.progress.stage": "Etapa",
@@ -127,6 +128,7 @@ export const pt = {
   "flow.np.requests": "{n} solicitação(ões), {percent}% em média",
   "flow.np.fromBook": "Abrir o book de origem",
   "flow.np.selected": "Item escolhido na seleção",
+  "flow.np.decided": "{decided} de {n} item(ns) decidido(s)",
   "flow.np.sampling.pending": "Aprovada · amostra pendente",
   "flow.np.sampling.submitted": "Aprovada · amostra enviada",
   "flow.np.sampling.approved": "Aprovada · amostra aprovada",
@@ -152,7 +154,10 @@ export const pt = {
   "flow.work.title": "Resolver aqui",
   "flow.work.order": "Pedido #{n}",
   "flow.work.openOrder": "Abrir o pedido completo",
-  "nav.group.newProduct": "Produto novo",
+  "nav.group.newProduct": "Backlog",
+  "nav.entry": "Entrada",
+  "nav.entry.book": "Book",
+  "nav.quotation": "Consulta",
   "nav.group.order": "Pedido",
   "nav.group.arrival": "Entrega",
   "nav.group.sales": "Vendas",
@@ -176,10 +181,7 @@ export const pt = {
   "flow.due.overdue": "Atrasadas",
   "flow.due.today": "Hoje",
   "flow.due.week": "Até 7 dias",
-  "settings.superplan.body":
-    "Estudo de viabilidade de um produto (passo B3 do mapa). Saiu do menu lateral e fica aqui.",
-  "settings.superplan.open": "Abrir o Superplan",
-  "flow.block.new-product": "Produto novo",
+  "flow.block.new-product": "Backlog",
   "flow.block.order": "Pedido",
   "flow.block.production": "Produção",
   "flow.block.delivery": "Entrega",
@@ -194,7 +196,7 @@ export const pt = {
     "Itens dos books comparados e escolhidos, com o produto filho.",
   "flow.step.new-product.quotes": "Convites de book",
   "flow.help.new-product.quotes":
-    "Convites de book concorrente: o parceiro manda o book do item. A cotação de preço é a Cotação de compra.",
+    "Convites de book concorrente: o parceiro manda o book do item. A consulta de preço é a Consulta de compra.",
   "flow.step.new-product.demands": "Encomendas",
   "flow.help.new-product.demands":
     "Encomendas do cliente pela vitrine, pela tela dele ou lançadas por Vendas ou por um operador em nome dele. Seguem para a estratégia de compra.",
@@ -204,12 +206,15 @@ export const pt = {
   "flow.step.new-product.strategy": "Estratégia de compra",
   "flow.help.new-product.strategy":
     "Reposições e encomendas: repetir o fornecedor da última compra ou cotar entre fornecedores, com a aprovação da Diretoria de compras.",
-  "flow.step.new-product.purchase-quotes": "Cotação de compra",
+  "flow.step.new-product.purchase-quotes": "Consulta de compra",
   "flow.help.new-product.purchase-quotes":
-    "Cotação de preço aberta pelo sistema com os fornecedores das linhas, 24 h para cada um responder; o Comprador escolhe e a Diretoria de compras aprova.",
-  "flow.step.new-product.negotiations": "Negociações",
+    "Consulta de preço aberta pelo sistema com os fornecedores das linhas, 24 h para cada um responder; o Comprador escolhe e a Diretoria de compras aprova.",
+  "flow.step.new-product.negotiations": "Consulta",
   "flow.help.new-product.negotiations":
-    "Solicitações ao fornecedor: análise, negociação e amostragem até a aprovação da amostra.",
+    "Consulta com os fornecedores: convites, respostas, quadro comparativo, negociação e amostragem até o fornecedor do pedido.",
+  "flow.step.new-product.registration": "Cadastrar produto",
+  "flow.help.new-product.registration":
+    "O produto do book aprovado na consulta ganha o cadastro do Sankhya, já preenchido com o que o processo juntou, e vai ao Sankhya pela API.",
   "flow.step.order.orders": "Pedidos",
   "flow.help.order.orders":
     "Pedidos de compra: confirmação, programação de compra e ficha do pedido.",
@@ -231,7 +236,7 @@ export const pt = {
     "Do sinal pago ao início da produção: pedidos de compra sem os dados da produção e o ETD.",
   "flow.step.production.inspection": "Inspeção",
   "flow.help.production.inspection":
-    "Fotos, peso e vídeo da produção, conformidade e aprovação dos SKUs.",
+    "Relatório por produto (fotos e dados), vídeo da produção, declaração de conformidade e validação da Wellmix.",
   "flow.step.production.sample": "Amostra",
   "flow.help.production.sample":
     "Retirada e envio das amostras ao Brasil e à agência na China, fotos reais e devolução.",
@@ -288,6 +293,12 @@ export const pt = {
   "flow.step.sales.portfolio": "Carteira e atendimento",
   "flow.help.sales.portfolio":
     "Clientes acompanhados, dias sem atendimento confirmado e o prazo; registrar o atendimento e mandar o link para o cliente confirmar.",
+  "flow.step.sales.salesPanel": "Painel comercial",
+  "flow.help.sales.salesPanel":
+    "As telas do painel do Projeto Campineira com as vendas do Sankhya, por grupo econômico ou cliente.",
+  "flow.step.sales.tradePlan": "Plano de ação Trade",
+  "flow.help.sales.tradePlan":
+    "Ações de trade com responsável, prazo e evidência, por cliente ou grupo econômico.",
   "flow.step.finance.finance": "Financeiro",
   "flow.help.finance.finance":
     "Sinal ao fornecedor, pagamentos e faturas a vencer.",
@@ -344,6 +355,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.all.open": "Open in this step",
   "flow.all.since": "In the step for",
   "flow.all.view": "View order",
+  "flow.all.elsewhere": "{where}: {item}",
   "flow.all.search":
     "Search the whole step: order no., supplier, customer or product",
   "flow.all.searchButton": "Search",
@@ -383,7 +395,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.progress.title": "Order timeline",
   "flow.progress.overall": "Overall completion",
   "flow.progress.hint":
-    "The order across the blocks. The block in focus is in color, with its stages, delay and completion; the others are gray, with their percentage.",
+    "The order across the blocks, with each one's percentage; the block in focus is in color. Tap a block to see its stages, delay and completion.",
   "flow.progress.focus": "In focus",
   "flow.progress.now": "Now",
   "flow.progress.stage": "Stage",
@@ -420,6 +432,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.np.requests": "{n} request(s), {percent}% on average",
   "flow.np.fromBook": "Open the source book",
   "flow.np.selected": "Item picked in the selection",
+  "flow.np.decided": "{decided} of {n} item(s) decided",
   "flow.np.sampling.pending": "Approved · sample pending",
   "flow.np.sampling.submitted": "Approved · sample sent",
   "flow.np.sampling.approved": "Approved · sample approved",
@@ -445,7 +458,10 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.work.title": "Resolve here",
   "flow.work.order": "Order #{n}",
   "flow.work.openOrder": "Open the full order",
-  "nav.group.newProduct": "New product",
+  "nav.group.newProduct": "Backlog",
+  "nav.entry": "Intake",
+  "nav.entry.book": "Book",
+  "nav.quotation": "Inquiry",
   "nav.group.order": "Order",
   "nav.group.arrival": "Delivery",
   "nav.group.sales": "Sales",
@@ -469,10 +485,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.due.overdue": "Overdue",
   "flow.due.today": "Today",
   "flow.due.week": "Within 7 days",
-  "settings.superplan.body":
-    "Product feasibility study (map step B3). It left the sidebar and lives here.",
-  "settings.superplan.open": "Open Superplan",
-  "flow.block.new-product": "New product",
+  "flow.block.new-product": "Backlog",
   "flow.block.order": "Order",
   "flow.block.production": "Production",
   "flow.block.delivery": "Delivery",
@@ -487,7 +500,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Book items compared and chosen, with the child product.",
   "flow.step.new-product.quotes": "Book invites",
   "flow.help.new-product.quotes":
-    "Competing book invitations: the partner sends the item's book. Price quotes are in Purchase quote.",
+    "Competing book invitations: the partner sends the item's book. Price quotes are in Purchase inquiry.",
   "flow.step.new-product.demands": "Customer orders",
   "flow.help.new-product.demands":
     "Customer orders from the storefront, from the customer's own screen, or placed by Sales or an operator on the customer's behalf. They go to the purchase strategy.",
@@ -497,12 +510,15 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.new-product.strategy": "Purchase strategy",
   "flow.help.new-product.strategy":
     "Replenishments and customer orders: repeat the last purchase's supplier or quote among suppliers, approved by the Purchasing board.",
-  "flow.step.new-product.purchase-quotes": "Purchase quote",
+  "flow.step.new-product.purchase-quotes": "Purchase inquiry",
   "flow.help.new-product.purchase-quotes":
     "Price quote opened by the system with the lines' suppliers, 24 h for each to answer; the Buyer picks and the Purchasing board approves.",
-  "flow.step.new-product.negotiations": "Negotiations",
+  "flow.step.new-product.negotiations": "Inquiry",
   "flow.help.new-product.negotiations":
-    "Supplier requests: review, negotiation and sampling up to sample approval.",
+    "Inquiry with suppliers: invitations, answers, comparison board, negotiation and sampling up to the supplier of the order.",
+  "flow.step.new-product.registration": "Register product",
+  "flow.help.new-product.registration":
+    "The book product approved in the inquiry gets its Sankhya registration, pre-filled with what the process gathered, and goes to Sankhya through the API.",
   "flow.step.order.orders": "Orders",
   "flow.help.order.orders":
     "Purchase orders: confirmation, purchase schedule and order sheet.",
@@ -524,7 +540,7 @@ export const en: Record<keyof typeof pt, string> = {
     "From the down payment to the start of production: purchase orders without production data and ETD.",
   "flow.step.production.inspection": "Inspection",
   "flow.help.production.inspection":
-    "Production photos, weight and video, conformity and SKU approval.",
+    "Report by product (photos and data), production video, conformity statement and Wellmix validation.",
   "flow.step.production.sample": "Sample",
   "flow.help.production.sample":
     "Sample pickup, shipping to Brazil and to the agency in China, real photos and return.",
@@ -581,6 +597,12 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.sales.portfolio": "Accounts and customer service",
   "flow.help.sales.portfolio":
     "Followed customers, days without a confirmed contact and the deadline; record a contact and send the link for the customer to confirm.",
+  "flow.step.sales.salesPanel": "Sales panel",
+  "flow.help.sales.salesPanel":
+    "The Campineira Project panel screens with Sankhya sales, per economic group or customer.",
+  "flow.step.sales.tradePlan": "Trade action plan",
+  "flow.help.sales.tradePlan":
+    "Trade actions with an owner, a deadline and evidence, per customer or economic group.",
   "flow.step.finance.finance": "Finance",
   "flow.help.finance.finance":
     "Supplier down payment, payments and invoices due.",
@@ -634,6 +656,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.all.open": "本环节未完成",
   "flow.all.since": "已在本环节",
   "flow.all.view": "查看订单",
+  "flow.all.elsewhere": "{where}：{item}",
   "flow.all.search": "在整个环节中搜索：订单号、供应商、客户或产品",
   "flow.all.searchButton": "搜索",
   "flow.all.clear": "清除",
@@ -671,7 +694,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.progress.title": "订单时间线",
   "flow.progress.overall": "总体完成度",
   "flow.progress.hint":
-    "订单在各阶段的情况。重点阶段以彩色显示，包括步骤、延误和完成度；其他阶段以灰色显示百分比。",
+    "订单在各阶段的情况及各阶段的百分比；重点阶段以彩色显示。点击某个阶段即可查看其步骤、延误和完成度。",
   "flow.progress.focus": "重点",
   "flow.progress.now": "当前",
   "flow.progress.stage": "步骤",
@@ -708,6 +731,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.np.requests": "{n} 个申请，平均 {percent}%",
   "flow.np.fromBook": "打开来源 book",
   "flow.np.selected": "已在筛选中选定",
+  "flow.np.decided": "已决定 {decided}/{n} 个项目",
   "flow.np.sampling.pending": "已批准 · 样品待提交",
   "flow.np.sampling.submitted": "已批准 · 样品已提交",
   "flow.np.sampling.approved": "已批准 · 样品已批准",
@@ -730,7 +754,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.work.title": "在此处理",
   "flow.work.order": "订单 #{n}",
   "flow.work.openOrder": "打开完整订单",
-  "nav.group.newProduct": "新产品",
+  "nav.group.newProduct": "待办清单",
+  "nav.entry": "入口",
+  "nav.entry.book": "Book",
+  "nav.quotation": "询盘",
   "nav.group.order": "订单",
   "nav.group.arrival": "交付",
   "nav.group.sales": "销售",
@@ -754,10 +781,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.due.overdue": "逾期",
   "flow.due.today": "今天",
   "flow.due.week": "7 天内",
-  "settings.superplan.body":
-    "产品可行性研究（流程图 B3）。已从侧边栏移到这里。",
-  "settings.superplan.open": "打开 Superplan",
-  "flow.block.new-product": "新产品",
+  "flow.block.new-product": "待办清单",
   "flow.block.order": "订单",
   "flow.block.production": "生产",
   "flow.block.delivery": "交付",
@@ -771,7 +795,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.help.new-product.selection": "比较并选定 Book 中的商品及子商品。",
   "flow.step.new-product.quotes": "Book 邀请",
   "flow.help.new-product.quotes":
-    "竞争 Book 邀请：合作方提交商品的 Book。价格报价见采购询价。",
+    "竞争 Book 邀请：合作方提交商品的 Book。价格报价见采购询盘。",
   "flow.step.new-product.demands": "客户订货",
   "flow.help.new-product.demands":
     "客户通过橱窗、自己的页面下的订货，或由销售或运营人员代客户录入。之后进入采购策略。",
@@ -781,12 +805,15 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.step.new-product.strategy": "采购策略",
   "flow.help.new-product.strategy":
     "补货和客户订货：沿用上次采购的供应商或在供应商之间询价，由采购总监批准。",
-  "flow.step.new-product.purchase-quotes": "采购询价",
+  "flow.step.new-product.purchase-quotes": "采购询盘",
   "flow.help.new-product.purchase-quotes":
-    "系统向产品线的供应商发起询价，每家 24 小时内回复；采购员选择，采购总监批准。",
-  "flow.step.new-product.negotiations": "谈判",
+    "系统向产品线的供应商发起询盘，每家 24 小时内回复；采购员选择，采购总监批准。",
+  "flow.step.new-product.negotiations": "询盘",
   "flow.help.new-product.negotiations":
-    "供应商请求：分析、谈判和打样，直到样品批准。",
+    "与供应商询盘：邀请、回复、比价表、谈判和打样，直到确定订单的供应商。",
+  "flow.step.new-product.registration": "登记产品",
+  "flow.help.new-product.registration":
+    "报价中批准的 Book 产品在此完成 Sankhya 登记（已预填流程中收集的信息），并通过 API 发送到 Sankhya。",
   "flow.step.order.orders": "订单",
   "flow.help.order.orders": "采购订单：确认、采购排期和订单表。",
   "flow.step.order.certification": "认证",
@@ -804,7 +831,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "从支付定金到开始生产：尚未填写生产信息和 ETD 的采购订单。",
   "flow.step.production.inspection": "验货",
   "flow.help.production.inspection":
-    "生产照片、重量和视频，合规声明及 SKU 批准。",
+    "按产品的报告（照片和数据）、生产视频、符合性声明及 Wellmix 审核。",
   "flow.step.production.sample": "样品",
   "flow.help.production.sample":
     "样品提取、寄往巴西和中国代理、实拍照片及退回。",
@@ -852,6 +879,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.step.sales.portfolio": "客户组合与拜访",
   "flow.help.sales.portfolio":
     "跟进的客户、未确认拜访的天数和期限；登记拜访并发送链接给客户确认。",
+  "flow.step.sales.salesPanel": "销售看板",
+  "flow.help.sales.salesPanel":
+    "按经济集团或客户、使用 Sankhya 销售数据的 Campineira 项目看板页面。",
+  "flow.step.sales.tradePlan": "渠道行动计划",
+  "flow.help.sales.tradePlan":
+    "按客户或经济集团的渠道行动，含负责人、期限和证据。",
   "flow.step.finance.finance": "财务",
   "flow.help.finance.finance": "供应商定金、付款和到期发票。",
   "flow.step.registry.products": "产品",

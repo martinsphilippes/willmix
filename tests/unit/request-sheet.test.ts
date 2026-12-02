@@ -15,7 +15,8 @@ const { PRODUCT_EXTRA_DEFAULTS, REQUEST_EXTRA_DEFAULTS } =
   await import("@/lib/db/schema");
 const rs = await import("@/lib/services/request-sheet");
 const { orderFromRequest } = await import("./helpers/order");
-const { parseRequestSpec, normLabel } = await import("@/lib/request-spec-parse");
+const { parseRequestSpec, normLabel } =
+  await import("@/lib/request-spec-parse");
 const { translator } = await import("@/i18n");
 type User = import("@/lib/db").User;
 type Request = import("@/lib/db").Request;
@@ -111,6 +112,68 @@ beforeAll(async () => {
   operator = users.find((u) => u.email === "operador@wellmix.com")!;
   sales = users.find((u) => u.email === "vendas@wellmix.com")!;
   joao = users.find((u) => u.email === "joao@lojista.com")!;
+});
+
+/** Foto do cadastro do produto (documento + vínculo), como a tela grava. */
+async function photo(productId: string, kind: string, isPrimary = false) {
+  const store = getStore();
+  const doc = await store.create("documents", {
+    orderId: null,
+    requestId: null,
+    requirementId: null,
+    type: "photo",
+    name: `${kind}.png`,
+    mime: "image/png",
+    size: 10,
+    storageKey: `foto-${kind}-${productId}`,
+    version: 1,
+    previousDocumentId: null,
+    uploadedByUserId: admin.id,
+    visibility: "internal",
+    productId,
+    sourcingItemId: null,
+    kitId: null,
+    imageHash: null,
+  } as never);
+  await store.create("product_photos", {
+    productId,
+    sourcingItemId: null,
+    orderId: null,
+    documentId: doc.id,
+    kind,
+    caption: null,
+    takenAt: new Date().toISOString(),
+    takenByUserId: admin.id,
+    derivedFromPhotoId: null,
+    isPrimary,
+  } as never);
+  return doc.id;
+}
+
+describe("foto do produto na primeira coluna (dono, 22/11/2026)", () => {
+  it("a da vitrine, nunca o cartão; o cliente só a de produto ativo", async () => {
+    const p = await product({ name: "PRODUTO COM FOTO", sku: "WB-FOTO" });
+    // O cartão do fornecedor é a principal, mas nunca vai para a ficha.
+    await photo(p.id, "business_card", true);
+    const shown = await photo(p.id, "commercial");
+    const r = await request(p.id);
+    const forAdmin = await sheetOf(admin, r);
+    expect(forAdmin.rows[0].photoId).toBe(shown);
+    const forCustomer = await sheetOf(joao, r);
+    expect(forCustomer.rows[0].photoId).toBe(shown);
+    // Produto inativo: o cliente não abre a foto (sem miniatura quebrada).
+    await getStore().update("products", p.id, { active: false });
+    expect((await sheetOf(joao, r)).rows[0].photoId).toBeNull();
+    expect((await sheetOf(admin, r)).rows[0].photoId).toBe(shown);
+    // Sem foto, ou sem produto do catálogo: nula.
+    const bare = await product({ name: "SEM FOTO", sku: "WB-NOFOTO" });
+    expect(
+      (await sheetOf(admin, await request(bare.id))).rows[0].photoId,
+    ).toBeNull();
+    expect(
+      (await sheetOf(admin, await request(null))).rows[0].photoId,
+    ).toBeNull();
+  });
 });
 
 describe("especificação gravada", () => {
@@ -226,22 +289,24 @@ describe("Solicitação nº 1: bastão lança-bolhas, sem preço negociado", () 
     });
     expect(shown(fieldOf(row, "product", "brand")).value).toBe("WELLKIDS");
     const spec = row.groups[0].sections.find((s) => s.key === "spec")!;
-    expect(spec.fields.map((f) => [f.label, f.value, f.source?.label])).toEqual([
+    expect(spec.fields.map((f) => [f.label, f.value, f.source?.label])).toEqual(
       [
-        "Especificação",
-        "Bastão Lança Bolhas Sereia Estela Sortimento de Cor 14,5cm\n3 Sortimentos de cores",
-        "Solicitação",
+        [
+          "Especificação",
+          "Bastão Lança Bolhas Sereia Estela Sortimento de Cor 14,5cm\n3 Sortimentos de cores",
+          "Solicitação",
+        ],
+        [
+          "Composição",
+          "Plástico polipropileno / PET (Polietileno tereftalato)",
+          "Solicitação",
+        ],
+        ["Faixa etária", "3 anos", "Solicitação"],
+        ["Cores", "Azul / Rosa / Roxo", "Solicitação"],
+        ["Contém", "1 Peça", "Solicitação"],
+        ["País de origem", "China", "Solicitação"],
       ],
-      [
-        "Composição",
-        "Plástico polipropileno / PET (Polietileno tereftalato)",
-        "Solicitação",
-      ],
-      ["Faixa etária", "3 anos", "Solicitação"],
-      ["Cores", "Azul / Rosa / Roxo", "Solicitação"],
-      ["Contém", "1 Peça", "Solicitação"],
-      ["País de origem", "China", "Solicitação"],
-    ]);
+    );
     // Medida da peça com os eixos (a ficha atual não substitui a gravada).
     expect(shown(fieldOf(row, "product", "measure.0"))).toEqual({
       value: "Altura 14,5 cm · Largura 3,5 cm · Profundidade 2,5 cm",
@@ -279,6 +344,29 @@ describe("Solicitação nº 1: bastão lança-bolhas, sem preço negociado", () 
     expect(shown(fieldOf(row, "packing", "cbmTotal")).value).toBeNull();
   });
 
+  it("CBM de uma caixa com outra quantidade de peças fica de fora, com o aviso", async () => {
+    // Dono, 19/11/2026 (a mesma proteção da Estratégia de compra): a
+    // variação pedida tem 24 por caixa e nenhum CBM; o cadastro tem o CBM
+    // da caixa de 60. Multiplicar as caixas de 24 pelo m³ da caixa de 60
+    // daria uma cubagem errada: o CBM fica de fora.
+    const p = await product({ masterBoxQty: 60, cbm: 0.08 });
+    const r = await request(p.id, {
+      variant: { name: "Caixa pequena", masterBoxQty: 24 } as never,
+    });
+    const [other] = (await sheetOf(admin, r)).rows;
+    expect(shown(fieldOf(other, "packing", "perBox"))).toEqual({
+      value: "24",
+      source: "Variação da solicitação",
+    });
+    expect(shown(fieldOf(other, "packing", "boxes")).value).toBe("84 caixas");
+    const cbm = fieldOf(other, "packing", "cbmPerBox");
+    expect(cbm.value).toBeNull();
+    expect(cbm.note).toBe(
+      "O CBM de Ficha atual é de uma caixa de 60 peças, e a conta usa caixas de 24: fica de fora",
+    );
+    expect(fieldOf(other, "packing", "cbmTotal").value).toBeNull();
+  });
+
   it("Valores e Pagamento: custo da ficha atual; sem compra, venda e condições", () => {
     expect(shown(fieldOf(row, "values", "quote")).value).toBeNull();
     expect(shown(fieldOf(row, "values", "negotiated")).value).toBeNull();
@@ -292,7 +380,13 @@ describe("Solicitação nº 1: bastão lança-bolhas, sem preço negociado", () 
       value: "Guangzhou Supplier B",
       source: "Ficha atual",
     });
-    for (const key of ["terms", "method", "deposit", "saleDeposit", "saleTerms"])
+    for (const key of [
+      "terms",
+      "method",
+      "deposit",
+      "saleDeposit",
+      "saleTerms",
+    ])
       expect(fieldOf(row, "payment", key).value).toBeNull();
   });
 
@@ -341,11 +435,21 @@ describe("Solicitação nº 1: bastão lança-bolhas, sem preço negociado", () 
     expect(shown(fieldOf(mine, "product", "measure.0")).value).toBe(
       "Altura 14,5 cm · Largura 3,5 cm · Profundidade 2,5 cm",
     );
-    expect(mine.groups.find((g) => g.key === "values")!.sections.map((s) => s.key)).toEqual(["sale"]);
-    expect(mine.groups.find((g) => g.key === "payment")!.sections.map((s) => s.key)).toEqual(["customerPay"]);
+    expect(
+      mine.groups.find((g) => g.key === "values")!.sections.map((s) => s.key),
+    ).toEqual(["sale"]);
+    expect(
+      mine.groups.find((g) => g.key === "payment")!.sections.map((s) => s.key),
+    ).toEqual(["customerPay"]);
     // Sem o id da solicitação: um UUID aleatório pode conter "192".
     const json = JSON.stringify({ ...mine, requestId: "" });
-    for (const secret of ["WB12112", "0,0809", "Guangzhou", "Ficha atual", "192"])
+    for (const secret of [
+      "WB12112",
+      "0,0809",
+      "Guangzhou",
+      "Ficha atual",
+      "192",
+    ])
       expect(json).not.toContain(secret);
   });
 });
@@ -391,6 +495,7 @@ describe("com negociação, Book, venda e condição do fornecedor", () => {
       widthCm: 10,
       heightCm: 5,
       analysis: {
+        source: "price_forecast",
         at: "2026-11-15T00:00:00.000Z",
         byUserId: admin.id,
         businessType: "importacao",
@@ -460,10 +565,12 @@ describe("com negociação, Book, venda e condição do fornecedor", () => {
     expect(fieldOf(row, "values", "incoterm").value).toBe("FOB");
     expect(shown(fieldOf(row, "values", "margin"))).toEqual({
       value: "35,5%",
-      source: "Superplan (Book nº 77)",
+      source: "Previsão de preço (Book nº 77)",
     });
     // Venda gravada na solicitação (total) e o unitário calculado.
-    expect(shown(fieldOf(row, "values", "saleTotal")).source).toBe("Solicitação");
+    expect(shown(fieldOf(row, "values", "saleTotal")).source).toBe(
+      "Solicitação",
+    );
     expect(fieldOf(row, "values", "saleTotal").value).toMatch(/1\.000,00/);
     expect(shown(fieldOf(row, "values", "saleUnit")).source).toBe("Calculado");
     expect(fieldOf(row, "values", "saleUnit").value).toMatch(/0,50/);
@@ -483,7 +590,9 @@ describe("com negociação, Book, venda e condição do fornecedor", () => {
       value: "30% na data do pedido + 70% 90 dias após a entrega ao cliente",
       source: "Cadastro do fornecedor",
     });
-    expect(fieldOf(row, "payment", "deposit").value).toBe("30% na data do pedido");
+    expect(fieldOf(row, "payment", "deposit").value).toBe(
+      "30% na data do pedido",
+    );
     expect(fieldOf(row, "payment", "deposit").note).toMatch(/45,00/);
     expect(fieldOf(row, "payment", "installments").value).toBe("2 parcela(s)");
     expect(fieldOf(row, "payment", "leadTime").value).toBe("45 dias");
@@ -504,7 +613,9 @@ describe("com negociação, Book, venda e condição do fornecedor", () => {
     // O cliente vê a venda e o sinal dele, nunca a compra nem o fornecedor.
     const [mine] = (await sheetOf(joao, r)).rows;
     expect(fieldOf(mine, "values", "saleTotal").value).toMatch(/1\.000,00/);
-    expect(JSON.stringify(mine)).not.toMatch(/0,075|0,08\b|Shenzhen|Negociação/);
+    expect(JSON.stringify(mine)).not.toMatch(
+      /0,075|0,08\b|Shenzhen|Negociação/,
+    );
   });
 });
 
@@ -617,6 +728,8 @@ describe("forma de pagamento do cliente no pedido (docs/CUSTOMER_PAYMENT.md)", (
     ).toEqual(["supplierPay"]);
     // Sem "Ver preço de compra" (Vendas): o pagamento todo fechado.
     const [noPrice] = (await sheetOf(sales, fresh)).rows;
-    expect(noPrice.groups.find((g) => g.key === "payment")!.sections).toEqual([]);
+    expect(noPrice.groups.find((g) => g.key === "payment")!.sections).toEqual(
+      [],
+    );
   });
 });

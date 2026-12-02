@@ -342,7 +342,7 @@ describe("programação do pedido (as datas são do pedido)", () => {
   });
 });
 
-describe("previsão de preço ao cliente final (SuperPlan, anexo 2)", () => {
+describe("previsão de preço ao cliente final (funções de preço do Sankhya, anexo 2)", () => {
   const pf = () => import("@/lib/integrations/price-forecast");
   const query = {
     productId: "prod-boneca",
@@ -362,9 +362,9 @@ describe("previsão de preço ao cliente final (SuperPlan, anexo 2)", () => {
   const args = (sql: string) => /\((.*)\)$/.exec(sql)![1].split(", ");
 
   it("69 parâmetros na ordem do anexo; DEFAULT no que não vai; alvo no 48º", async () => {
-    const { superplanSql, SUPERPLAN_PARAMS } = await pf();
-    expect(SUPERPLAN_PARAMS).toHaveLength(69);
-    const ida = superplanSql("FN_AD_SUPERPLAN_WELL", {
+    const { priceSql, PRICE_PARAMS } = await pf();
+    expect(PRICE_PARAMS).toHaveLength(69);
+    const ida = priceSql("FN_AD_SUPERPLAN_WELL", {
       CODPROD: 21952,
       QTD_PECAS: 6192,
     });
@@ -374,16 +374,16 @@ describe("previsão de preço ao cliente final (SuperPlan, anexo 2)", () => {
     expect(a[41]).toBe("21952"); // 42 CODPROD
     expect(a[6]).toBe("6192"); // 7 QTD_PECAS
     expect(a.filter((x) => x === "DEFAULT")).toHaveLength(67);
-    const volta = superplanSql("FN_AD_SUPERPLAN_INVERSA_WELL", {
+    const volta = priceSql("FN_AD_SUPERPLAN_INVERSA_WELL", {
       CODPROD: 21952,
       PRECO_VENDA_ALVO: 9.2615,
     });
     expect(args(volta)[47]).toBe("9.2615");
     expect(() =>
-      superplanSql("FN_AD_SUPERPLAN_WELL", { NCM: "7323'; DROP" }),
+      priceSql("FN_AD_SUPERPLAN_WELL", { NCM: "7323'; DROP" }),
     ).toThrow("invalid_input");
     expect(() =>
-      superplanSql("FN_AD_SUPERPLAN_WELL", { PRECO_ORIGEM: "abc" }),
+      priceSql("FN_AD_SUPERPLAN_WELL", { PRECO_ORIGEM: "abc" }),
     ).toThrow("invalid_input");
   });
 
@@ -404,6 +404,21 @@ describe("previsão de preço ao cliente final (SuperPlan, anexo 2)", () => {
       PRECO_ORIGEM: 23.5,
       MOEDA_ORIGEM: "RMB",
     });
+  });
+
+  it("Containers/Entrega da linha vai como QTD_CONTAINERS (dono, 18/11/2026)", async () => {
+    const { productInput, cotacaoV2Sql } = await pf();
+    const input = productInput({ ...query, containers: 2 });
+    expect(input).toEqual({
+      CODPROD: 21952,
+      QTD_PECAS: 6192,
+      QTD_CONTAINERS: 2,
+    });
+    expect(cotacaoV2Sql(input)).toContain("CAST(2 AS INT)");
+    // Sem containers (ou fração), fica o padrão do Sankhya.
+    expect(productInput({ ...query, containers: 1.5 })).not.toHaveProperty(
+      "QTD_CONTAINERS",
+    );
   });
 
   const sale = {
@@ -527,9 +542,9 @@ describe("previsão de preço ao cliente final (SuperPlan, anexo 2)", () => {
     ).toEqual({ mode: "manual" });
   });
 
-  it("cotação V2: 71 posições com CAST; VIP, rota, frete, vendedor e data nas posições da assinatura", async () => {
+  it("cotação V2: 72 posições com CAST; VIP, rota, frete, vendedor e data nas posições da assinatura", async () => {
     const { cotacaoV2Sql, COTACAO_V2_PARAMS, commercialInput } = await pf();
-    expect(COTACAO_V2_PARAMS).toHaveLength(71);
+    expect(COTACAO_V2_PARAMS).toHaveLength(72);
     const sql = cotacaoV2Sql({
       CODPROD: 21952,
       QTD_PECAS: 1000,
@@ -547,7 +562,7 @@ describe("previsão de preço ao cliente final (SuperPlan, anexo 2)", () => {
     });
     expect(sql).toMatch(/^SELECT \* FROM sankhya\.FN_AD_ENC_COTACAO_V2_WELL\(/);
     const a = args(sql);
-    expect(a).toHaveLength(71);
+    expect(a).toHaveLength(72);
     expect(a[0]).toBe("CAST(NULL AS VARCHAR(10))"); // 1 NCM
     expect(a[6]).toBe("CAST(1000 AS FLOAT)"); // 7 QTD_PECAS
     expect(a[37]).toBe("CAST('20261115' AS DATE)"); // 38 DATA_REF
@@ -556,6 +571,7 @@ describe("previsão de preço ao cliente final (SuperPlan, anexo 2)", () => {
     expect(a[57]).toBe("CAST(800 AS FLOAT)"); // 58 FRETE_ENTREGA_BRL
     expect(a[69]).toBe("CAST(337 AS INT)"); // 70 CODVEND
     expect(a[70]).toBe("CAST('PORTO_CLIENTE' AS VARCHAR(20))"); // 71 ROTA
+    expect(a[71]).toBe("CAST(NULL AS FLOAT)"); // 72 DESP_EXTRA_USD (19/11/2026)
     // Frete zero vai como zero; sem frete, NULL (pendente).
     expect(
       args(

@@ -1,0 +1,361 @@
+# Cadastrar produto
+
+Pedido do dono (26/11/2026, com a imagem da tela "Produto" do Sankhya e a planilha de cadastro `Pasta1.xlsx`, aba CADASTRO): depois que os dois lados concordam na cotação, vem a etapa de criar o produto, quando ele não existe (veio do book). Essa parte saiu da tela da cotação, onde acontece a negociação, e ganhou uma tela própria, **Cadastrar produto**, logo depois de Cotação no menu (dentro do grupo Cotação). Nela a Wellmix faz o cadastro do produto do book para o Sankhya, com tudo o que foi preenchido no processo para aquele item, e com todos os campos do cadastro do Sankhya para preencher no portal e enviar pela API.
+
+## 1. Menu, lista e pendência
+
+| Onde                                          | O que                                                                                                                                                                                                                                       |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Menu, grupo Cotação                           | Item **Cadastrar produto** depois de Cotação (passo `new-product/registration` em `src/lib/flow.ts`, tela `productRegistration`). Também no Overview do grupo.                                                                              |
+| Lista (`/app/product-registration`)           | Uma linha por produto aprovado na cotação que veio do book: cotação, produto, fornecedor, book, situação, CODPROD e o rascunho. Abas **A cadastrar** (esperando a amostra, a cadastrar, falta o Sankhya) e **Cadastrados** (com o CODPROD). |
+| Um produto (`/app/product-registration/<id>`) | O `id` é o da solicitação ao fornecedor (a cotação aprovada).                                                                                                                                                                               |
+| Pendências                                    | "Cadastrar o produto: cotação nº N" (tipo `product_registration`) quando a amostra está aprovada e o produto ainda não existe; conta no item do menu. Para a Wellmix com a tela Cadastrar produto.                                          |
+| Tela da cotação                               | O bloco Produto virou um atalho: "Abrir em Cadastrar produto" (e, com o produto, o nome, se foi criado ou associado e o CODPROD). O resto da cotação não mudou.                                                                             |
+
+Situações (`registrationState`, `src/lib/product-registration.ts`): **Esperando a amostra** (dá para preencher e gravar o rascunho; cadastrar só com a amostra aprovada, regra de 12/11/2026), **A cadastrar**, **Falta o Sankhya** (produto no portal sem CODPROD) e **Cadastrado**.
+
+### Quem abre
+
+Tela própria no controle de acesso, **Cadastrar produto** (`productRegistration`, grupo Cotação em Funções e acessos). Nasce para o Comprador, o Gerente de produto, o Cadastro e as diretorias; nas funções já gravadas pelo administrador, segue a tela Cotação (`SCREEN_PARENT`), como a Estratégia de compra. O designer, Vendas e a Qualidade, que abrem Produtos, não a recebem. Associar a um produto existente, a vitrine e o CODPROD digitado continuam pedindo também a tela Cotação e Produtos, como antes.
+
+## 2. O formulário
+
+Os campos são a união da tela do Sankhya (aba Compras) com as 72 colunas da planilha de cadastro (70 campos e as duas fotos), em seções: Identificação, Grupo e linha, Supplier e Factory, Unidades e situação, Certificações, Características do produto, Alimentação (pilhas e baterias), Embalagem, A peça (medidas e pesos), Caixa master, Caixa inner, Fiscal e Informações adicionais. O catálogo fica em `REGISTRATION_FIELDS`; o teste `tests/unit/product-registration.test.ts` confere que cada coluna da planilha e cada campo da imagem têm o seu campo.
+
+- Medidas em metros, como na planilha (no portal, o produto guarda em centímetros). Números aceitam vírgula ou ponto.
+- Sim/Não para as chaves do Sankhya (vão como S/N); datas vão como DD/MM/AAAA; o NCM só com os dígitos.
+- **Listas do Sankhya com busca** (dono, 27/11/2026): Grupo, Cód. Linha, Cód. Tipo Embalagem, Unidade padrão, Unid. Compra, Marca, Marca Wellmix e País de origem são escolhidos nas opções lidas do Sankhya: digita-se e a lista vai filtrando (o buscador padrão dos formulários, `SearchPicker`). O código vai ao Sankhya; a Marca vai com o código (CODMARCA) e o nome (MARCA). O que o processo trouxe continua preenchido: o código gravado, ou a opção com o mesmo nome (ex.: a embalagem "COLOR BOX" do book). Sem a lista (Sankhya fora do ar), o campo volta a ser código e nome digitados. Ver "Listas do Sankhya" abaixo.
+- Os outros campos de código (Parceiro fornecedor, Porto) têm o código e o nome ao lado; só o código vai ao Sankhya.
+- Campos de lista do dicionário (ex.: Situação Embalagem, Gerente de Produto, Tipo Pilha/Bateria) viram uma lista com as opções do TDDOPC.
+- Obrigatórios: para cadastrar no portal, a descrição e o Grupo; para enviar ao Sankhya, também a marca e a unidade padrão. O REFFORN (SKU) não é mais obrigatório nem digitado: nasce na inclusão (seção "SKU e campos fiscais na inclusão", 27/11/2026).
+
+### Grupo e linha (dono, 27/11/2026)
+
+- Só se preenchem o **Grupo** e o **Cód. Linha**. O Grupo vem da árvore de grupos do Sankhya (TGFGRU, os do último nível); escolhido, a tela mostra, só para ler, o Grupo, o **Sub grupo**, a **Coleção do grupo** e a **Categoria do grupo** com código e nome (ex.: 10902001 BONECAS FASHION → 10902000 FASHION → 10900000 BONECAS → 10000000 BRINQUEDO; `groupPath`). O Sankhya preenche esses três sozinho a partir do Grupo; o portal não os envia.
+- A **Categoria do grupo é a família** do portal, a mesma escolhida no book (e na encomenda). Os grupos da família do book vêm primeiro na lista; escolher um de outra família mostra o aviso de divergência.
+- O produto do portal fica na linha desse grupo (`product_lines.sankhyaCode`); grupo sem linha no portal ganha a linha, como na carga do Sankhya (`lineForGroup`).
+- Sem a árvore do Sankhya (fora do ar, ou no modo de testes), o campo mostra as linhas do portal, como antes.
+
+### Supplier e Factory (dono, 27/11/2026)
+
+As duas entidades do book, já preenchidas:
+
+| Campo                                                  | De onde                                                                     | Sankhya                                    |
+| ------------------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------ |
+| Supplier                                               | O Supplier do book (o fornecedor da cotação; sem cadastro, o nome digitado) | Só no portal                               |
+| Supplier no Sankhya (parceiro fornecedor preferencial) | O código do Supplier no Sankhya                                             | CODPARCFORN: **é o Supplier que vai**      |
+| Factory                                                | A fábrica do book (o cadastro estimado pela planilha)                       | Só no portal                               |
+| Código fabricante (nº da loja)                         | O nº da loja digitado na importação do book                                 | Só no portal (sem campo achado no Sankhya) |
+| Factory: endereço/telefone (Fornec. Adress Phone)      | O nº da loja e o endereço/telefone da fábrica                               | AD_DADOSFABRICANTE                         |
+| Factory code (código do item na fábrica)               | O código da fábrica do item (SKU)                                           | AD_FACTORYCODE                             |
+| SKU Wellmix (Referência do fornecedor)                 | Nasce na inclusão: "WX" + CODPROD (só leitura; dono, 27/11/2026)            | REFFORN                                    |
+
+- Ao lado de cada campo, a coluna do Sankhya para onde ele vai, ou "Só no portal".
+
+### O que vem preenchido
+
+| Campo                                      | De onde                                                                                       |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| Descrição (português) e Descrição inglês   | Nome e descrição do item do book                                                              |
+| Supplier e Factory                         | O book (ver a tabela acima)                                                                   |
+| País de origem e Porto de embarque         | Os mais frequentes nos outros produtos do mesmo fornecedor no Sankhya (`sankhyaRefs`)         |
+| Lead time de compra                        | Prazo combinado na negociação                                                                 |
+| Gerente de produto                         | O responsável pelo book (ou quem abriu a cotação)                                             |
+| Certificações (INMETRO, ANATEL, ANVISA)    | As exigidas pela linha da família do book, quando só uma linha tem essa família               |
+| Composição, cores, cor solicitada          | Material, cores do item e a variação da Seleção                                               |
+| Capacidade, alimentação, tipo de embalagem | Capacidade (ml), função/bateria e embalagem do item                                           |
+| Qtde de peças na embalagem                 | As peças por embalagem da Seleção (sets)                                                      |
+| Medidas e pesos da peça                    | Medidas (cm → m) e pesos do item                                                              |
+| Caixa master e inner                       | Peças por caixa, CBM e inner do item (a cópia da cotação, já com a caixa alterada na Seleção) |
+| NCM                                        | NCM do item do book                                                                           |
+| Informações adicionais                     | "O que a Wellmix precisa" e a programação do book                                             |
+| Unidades, Solicita compra, Catálogo...     | Padrões: UN; Solicita compra, Permite comprar/vender e Catálogo = Sim; os outros = Não        |
+
+Nada é inventado: o que o processo não tem fica em branco. As fotos (a do item e as da amostra) ficam no alto da tela; não vão ao Sankhya por aqui.
+
+## 3. Botões
+
+- **Gravar rascunho**: grava o formulário na cotação (`supplier_requests.registration`). Os outros dois botões gravam o rascunho antes de qualquer coisa: com uma recusa, nada do que foi digitado se perde, e a tela aponta os campos.
+- **Cadastrar produto** (sem produto): cria o produto no portal com o formulário (nome, linha, SKU = código fabricante, marca, NCM, medidas, pesos, caixas, CBM, Pantone...), a ficha mestre e o fornecedor como antes (`createProductFromRequest`), liga os itens do book marcados e tenta enviar ao Sankhya. O produto nasce fora da vitrine, como antes.
+- **Gravar e enviar ao Sankhya** (com produto): grava o formulário no produto e envia de novo (inclui sem CODPROD; altera com CODPROD).
+- Com o produto cadastrado continuam na tela, com as regras de antes: liberar na vitrine, ligar mais itens e o CODPROD digitado ou buscado no Sankhya (para quem abre também a Cotação).
+
+### É semelhante a algum do catálogo? (dono, 27/11/2026)
+
+No lugar do "Já existe no catálogo?" (que associava a cotação a um produto existente), uma **coluna fixa à direita** (acompanha a rolagem, por cima do resto) com os produtos parecidos: as sugestões pelo código da fábrica e pela descrição, ou a busca por nome, código ou CODPROD.
+
+- Escolhido um, **Associar** grava o rascunho (nada do que foi digitado se perde) e abre o quadro **Trazer do produto semelhante**.
+- O quadro lista só os campos que o processo (book, seleção, negociação e fornecedor) **não** preencheu e que o semelhante tem, com o valor dele; os padrões (S/N, unidade) contam como não preenchidos. Vêm marcados os que estão vazios; o que já foi digitado aparece ao lado ("agora: …").
+- **Trazer os marcados** copia para o rascunho só esses campos (`applySimilarProduct`, auditoria `product_registration.similar`). O produto da cotação continua novo: nada é associado.
+- De onde vem o cadastro do semelhante: o do Sankhya (a linha da TGFPRO pelo CODPROD, pelo mesmo de-para do envio, ao contrário; `valuesFromSankhyaRow`), completado pelo do portal; sem o Sankhya, só o do portal (marca pelo nome, que a lista acha pelo código).
+
+## 4. Envio ao Sankhya
+
+- `DatasetSP.save` na entidade **Produto** (TGFPRO), como a sincronização já fazia (`sankhya-sync.ts`), agora com todos os campos que têm coluna. Na inclusão vão também os valores fixos dos cadastros (Configurações → Sankhya → Processos) e ATIVO = S.
+- Inclui sempre um produto novo, sem conferir repetido (dono, 27/11/2026; os repetidos ficam por conta do "É semelhante" e do "associar a um produto que já existe"). O CODPROD vem na resposta do `DatasetSP.save` (`returnFields`); sem ele, o maior CODPROD com a mesma descrição e o mesmo grupo (e o código da fábrica e o Supplier, quando foram). O vínculo é gravado logo, para um novo envio alterar em vez de incluir de novo. Ver "SKU e campos fiscais na inclusão" abaixo.
+- Só envia com a credencial do Sankhya e a **execução no Sankhya ligada** (a mesma chave dos pedidos). Sem uma delas, o produto fica cadastrado no portal, a tela diz o motivo e o "Gravar e enviar ao Sankhya" fica para depois. Em produção, em 26/11/2026, a execução estava desligada.
+- O resultado fica na cotação (`registration.sendStatus`, `sendDetail`, `skipped`), em `process_events` (`sync:product:create|update`) e na Auditoria (`product.registration_send`). Recusa do Sankhya não desfaz o produto do portal.
+
+### SKU e campos fiscais na inclusão (dono, 27/11/2026)
+
+A primeira inclusão real (cotação nº 3, ESPELHO, NCM 7009.92.00) foi recusada pelo Sankhya: "Código Sit.Trib.IPI Entrada deve ser informado" (CSTIPIENT). No mesmo envio, o REFFORN tinha o código do Supplier digitado. Decisões do dono:
+
+- **SKU = REFFORN = "WX" + CODPROD.** No Sankhya da Wellmix, o REFFORN é o SKU (código WX; ex.: CODPROD 25253 → WX25253), não o código do fornecedor nem o da fábrica. Produto que ainda não existe não tem SKU. O campo "SKU Wellmix (Referência do fornecedor)" ficou só de leitura (`generated` no catálogo): não é obrigatório, não vem pré-preenchido, não é copiado do semelhante, não entra no rascunho nem no envio do formulário. Depois da inclusão, o portal lê o REFFORN do produto no Sankhya; vazio, grava "WX" + CODPROD (`wellmixSku`, `ensureSku`) e copia para o SKU do portal (`products.sku`). Reenviar não troca um REFFORN que o Sankhya já tem.
+- O produto criado da cotação nasce sem SKU no portal (`createProductFromRequest`); o código da fábrica fica no código do fornecedor (`supplierSku`) e no AD_FACTORYCODE. O Supplier vai no CODPARCFORN.
+- **Campos fiscais pelo NCM.** Na inclusão, os campos fiscais da TGFPRO que dependem do NCM vão com o valor que a maioria dos produtos do Sankhya com o mesmo NCM tem, coluna por coluna (empate: o do produto mais recente; os ativos primeiro, sem ativo valem os inativos; até os 300 mais recentes). Colunas (`NCM_FISCAL_COLUMNS`, `src/lib/ncm-fiscal.ts`): CSTIPIENT, CSTIPISAI, TEMIPICOMPRA, TEMIPIVENDA, CODIPI, CODENQIPIENT, CODENQIPISAI, GRUPOICMS, GRUPOICMS2, CLASSUBTRIB, CODESPECST, GRUPOPIS, GRUPOCOFINS, NATEFDCONTM410M810 e as cargas médias PERCCMTNAC/IMP/EST/MUN/FED. Ficam de fora as que dependem do item: origem (ORIGPROD), "Usado como" (USOPROD) e a exceção da TIPI (CODEXNCM). Só as colunas que existem no dicionário lido.
+- Ordem dos valores na inclusão: os fixos das Configurações (Processos → Produto (TGFPRO)), depois os do NCM, depois o formulário (o de depois vale). Sem produto com o NCM no Sankhya, ficam só os fixos, e o detalhe do envio diz isso. Na alteração (produto com CODPROD), os fiscais não vão: quem muda é o cadastro do Sankhya.
+- Na tela, a seção **Fiscal** mostra antes da inclusão o que vai (lido na hora no Sankhya, pelo NCM gravado: coluna, nome do campo, valor e "x de n" produtos) e, depois, o que foi (`registration.fiscal`). O detalhe do envio leva o SKU e o resumo do NCM.
+
+### De-para dos campos (TGFPRO)
+
+- Colunas padrão conhecidas: DESCRPROD, REFFORN, MARCA, AD_CODMARCAWELL, CODGRUPOPROD, CODPARCFORN, CODPAIS, AD_IDPORTO, CODVOL, CODVOLCOMPRA, AD_DESCONTINUADO, ALTURA, LARGURA, ESPESSURA, PESOLIQ, PESOBRUTO e NCM.
+- Os campos personalizados (AD_*) do Sankhya da Wellmix não estão no código: a coluna é achada no **dicionário do Sankhya** (TDDCAM da TGFPRO) pela descrição do campo, que é o nome na tela dele ("Gerente de Produto", "Factory Code", "Obrig. Certif. INMETRO"...) ou o cabeçalho da planilha. As opções das listas vêm do TDDOPC.
+- A credencial é a de Configurações → Integração Sankhya (ou as variáveis de ambiente), a mesma do resto da integração.
+- O dicionário é lido sozinho na primeira vez que a tela abre com a credencial e guardado no portal (`settings`, chave `sankhya.productDictionary`); o administrador lê de novo pelo botão "Ler os campos do Sankhya" no quadro **Campos no Sankhya**, no fim da tela.
+- No mesmo quadro, o administrador corrige a coluna de um campo ou digita "-" para não enviá-lo (`sankhya.productFieldMap`). Com o dicionário lido, coluna que não existe nele não vai (o Sankhya recusaria o cadastro inteiro). Duas vezes a mesma coluna: fica o primeiro campo.
+- Campo com valor e sem coluna fica só no portal, e a tela lista quais não foram.
+- Os campos só do portal (o nome do Supplier e o da Factory) nunca vão.
+
+### Listas do Sankhya (dono, 27/11/2026)
+
+| Lista               | Tabela                                                     |
+| ------------------- | ---------------------------------------------------------- |
+| Grupo               | TGFGRU (a árvore, `sankhyaProductGroups`, guardada 30 min) |
+| Unidades            | TGFVOL (CODVOL, DESCRVOL)                                  |
+| Marca               | TGFMAR (CODIGO, DESCRICAO)                                 |
+| País de origem      | TSIPAI (CODPAIS, DESCRICAO)                                |
+| Cód. Linha          | Achada no dicionário: a ligação de AD_CODLINHA (TDDLGC)    |
+| Marca Wellmix       | Achada no dicionário: a ligação de AD_CODMARCAWELL         |
+| Cód. Tipo Embalagem | Achada no dicionário: a ligação de AD_CODTIPOEMB           |
+
+- As listas ficam guardadas no portal por 12 horas (`sankhya.productLookups`, `src/lib/services/sankhya-lookups.ts`). No fim da tela, o administrador vê, no quadro **Listas do Sankhya**, de onde vem cada uma, quantas opções vieram e o erro, se houve; corrige a tabela de uma lista escrevendo `TABELA.CODIGO.NOME` (`sankhya.productLookupSources`) e lê de novo com "Atualizar as listas do Sankhya".
+- As tabelas das três listas personalizadas são uma das perguntas ao técnico (seção 8).
+
+## 5. Esquema (aditivo)
+
+- `supplier_requests.registration` (JSON): os valores do formulário, quem gravou e quando, e o último envio; desde 27/11/2026, também os campos fiscais que foram na inclusão pelo NCM (`registration.fiscal`: NCM, quantos produtos e os valores). Sem coluna nova no banco.
+- Nenhuma tela, rota ou campo saiu. O bloco antigo da cotação continua no código (`RequestProductCard`), usado pela tela nova com o produto já cadastrado; as ações dele voltam para a tela nova com `home=registration`.
+- Rascunhos gravados antes de 27/11/2026 com a linha do portal (`lineId`) valem como o Grupo.
+
+## 6. Código
+
+| Parte        | Arquivo                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regras puras | `src/lib/product-registration.ts` (catálogo, de-para, valores, pré-preenchimento, situação) e `src/lib/ncm-fiscal.ts` (campos fiscais pelo NCM, SKU "WX" + CODPROD) |
+| Serviço      | `src/lib/services/product-registration.ts` (lista, tela, rascunho, cadastrar, enviar, dicionário, de-para, pendência)                                               |
+| Ações        | `src/app/app/actions/product-registration.ts`                                                                                                                       |
+| Listas       | `src/lib/services/sankhya-lookups.ts` (listas do Sankhya, tabelas, cópia de 12 h)                                                                                   |
+| Telas        | `src/app/app/product-registration/page.tsx`, `[id]/page.tsx` e `_components/` (formulário, listas com busca, semelhante)                                            |
+| Textos       | `src/i18n/modules/product-registration.ts` (pt, en e zh)                                                                                                            |
+| Testes       | `tests/unit/product-registration.test.ts` (com o envio ao Sankhya simulado) e `tests/unit/ncm-fiscal.test.ts`; E2E do book ao pedido passando pela tela nova        |
+
+## 7. Em aberto (para o dono decidir)
+
+1. **Caixas master e inner no Sankhya**, 2. **Fotos** e 3. **Execução no Sankhya**: o dono leva as perguntas ao técnico do Sankhya (seção 8; dono, 27/11/2026: as fotos devem ir, falta saber como).
+2. **Supplier e Factory**: resolvido (27/11/2026): os dois vêm do book e o Supplier é o que vai ao Sankhya (CODPARCFORN).
+
+## 8. Perguntas ao técnico do Sankhya (27/11/2026)
+
+Contexto: o portal inclui e altera o produto na TGFPRO pela API (`DatasetSP.save`, entidade Produto), procura o CODPROD pelo REFFORN depois de incluir, e lê o dicionário (TDDCAM e TDDOPC da TGFPRO) para achar os campos personalizados pela descrição.
+
+**1. Caixas master e inner**
+
+1. Onde cadastrar as duas caixas: nos volumes alternativos (TGFVOA)? Qual é o nome da entidade para o `DatasetSP.save` e quais campos são obrigatórios (CODPROD, CODVOL, QUANTIDADE, DIVIDEMULTIPLICA, M3, medidas, pesos...)?
+2. Quais unidades (CODVOL da TGFVOL) usar para a caixa master e para a inner?
+3. O M3 da TGFVOA é o volume de uma caixa, em m³? As medidas são em metros?
+4. O campo AD_QTPDPECAS ("Qtd. Peças por Caixa") da TGFPRO é a quantidade da caixa master? Devemos preencher?
+
+**2. Fotos** (o dono quer mandar)
+
+1. A foto de origem vai em AD_IMAGEM02 ("Origem China 400x400") e a do produto na balança em AD_IMAGEM04 ("Produto Balança 200x200")? E AD_IMAGEM01 ("Imagem Compras 400x400") e a IMAGEM padrão?
+2. Como gravar um campo de imagem (BLOB) pela API: o `DatasetSP.save` aceita a imagem em base64? Ou há outro serviço?
+3. Formato e tamanho: JPG ou PNG? Precisamos redimensionar para 400x400 e 200x200 antes de enviar?
+
+**3. Inclusão do produto pela API**
+
+1. Podemos incluir e alterar produtos pela API antes de ligar a escrita dos pedidos?
+2. Há regra ou gatilho na inclusão do produto que precisamos saber (campos obrigatórios por customização, "Cadastro Revisado" AD_CAD_REVISADO, "Validado" AD_VALIDADO)?
+3. O produto deve nascer ativo (ATIVO = S) ou inativo, para o Cadastro revisar?
+4. O REFFORN é único por produto? É seguro achar o CODPROD por ele depois de incluir?
+
+**4. Tabelas das listas**
+
+1. Em que tabela ficam as opções de Cód. Linha (AD_CODLINHA), Marca Wellmix (AD_CODMARCAWELL) e Cód. Tipo Embalagem (AD_CODTIPOEMB)? Quais as colunas do código e da descrição?
+2. Marca: a tabela é a TGFMAR (CODIGO, DESCRICAO)? A coluna MARCA (texto) deve ir junto com o CODMARCA?
+3. Cód. Tipo Embalagem (AD_CODTIPOEMB, pesquisa) e Tipo de Embalagem (AD_TIPOEMBALAGEM, lista de 120 opções): qual usar? Os dois?
+4. Sub Grupo, Coleção do Grupo e Categoria do Grupo (AD_SUBGRUPO, AD_COLECAO, AD_CATEGORIA) são preenchidos pelo Sankhya ao gravar o Grupo? Ou devemos enviar?
+5. Gerente de Produto (AD_GP_RESPONSAVEL) é uma lista fixa de 6 opções: o valor é o código do usuário? Como entra um gerente novo?
+
+**5. Medidas da peça e da embalagem**
+
+1. A planilha tem as medidas da peça e as da embalagem individual. No dicionário há ALTURA/LARGURA/ESPESSURA e AD_EMBALTURA/AD_EMBLARGURA/AD_EMBESPESSURA/AD_EMBPROFUNDIDADE ("Produto sem Embalagem (m)"). Confirma: peça → AD_EMB* e embalagem individual → ALTURA/LARGURA/ESPESSURA? (Hoje o portal manda a peça em ALTURA/LARGURA/ESPESSURA.)
+2. Os rótulos parecem trocados: AD_EMBESPESSURA diz "Profundidade" e AD_EMBPROFUNDIDADE diz "Espessura". Qual é qual?
+
+**6. Outros campos**
+
+1. "Descrição venda" e "Empresa" da planilha: em que campos da TGFPRO? (Não achamos pelo nome.)
+2. "Fornec.Adress Phone" (AD_DADOSFABRICANTE) é o endereço/telefone da fábrica? No exemplo vem "668", o nº da loja. Há um campo para o código da fábrica?
+
+## Lista rica (dono, 27/11/2026)
+
+A lista `/app/product-registration` continua no nível do produto, com mais do que já temos de cada item (`registrationOverview`, `src/lib/services/product-registration.ts`):
+
+- **Cards do passo** (sempre os em aberto): A cadastrar, Prontos para cadastrar, Esperando a amostra, Falta o Sankhya, Atrasados e Completude média, com quantos têm obrigatório faltando. Abaixo, **O que mais falta**: os seis campos em branco mais comuns, com a contagem.
+- **Tabela**: Foto, Cotação nº e Produto (com o código da fábrica e a variação) fixos à esquerda; Situação; **Completude** (os campos preenchidos sobre o total, sem os Sim/Não, que já nascem com "Não"; `registrationCompleteness`, `src/lib/product-registration.ts`); **O que falta** (os obrigatórios em vermelho e quantos campos estão em branco, a lista na dica); **Responsável** (quem gravou o último rascunho ou, antes dele, o GP do book); **Prazo**; Fornecedor; Book; Quantidade; Preço combinado (só com "Ver preço de compra"); NCM; CODPROD; Rascunho.
+- **Buscador** acima da tabela, sempre à vista: acha em qualquer coluna, com as palavras em qualquer ordem e sem acento (o da tabela padrão, `alwaysSearch` em `Table`; antes só aparecia a partir de 6 linhas). Vale também nas duas listas de Consultas.
+- **Completude** pelos mesmos valores da tela do produto: o que o processo preencheu mais o rascunho.
+- **Prazo**: corre a partir da amostra aprovada (com "Necessita amostragem") ou da aprovação da cotação. Usa o prazo "Cadastro e fiscal" das Configurações (`purchaseRegistrationSlaDays`, padrão 3 dias). Antes da amostra, "Corre depois da amostra".
+
+## Devolutiva do técnico do Sankhya (28/11/2026; aplicada em 29/11/2026)
+
+O técnico devolveu o dicionário (`Dicionario-Portal-Wellmix-28-11-v3.xlsx`) com o de-para campo a campo, e o dono tirou da aba Dicionário os campos que não ficam no formulário. O que está nesta seção vale por cima das seções 2, 4 e 8, onde elas dizem diferente (o "WX" + CODPROD, a marca pelo código, a maioria fiscal sobre todos os produtos).
+
+### Campos do formulário
+
+- **Saíram** (não estão no Excel): nome do Supplier e da Factory em texto, código do fabricante (nº da loja), contato do fornecedor, Empresa, Cores disponíveis, Código IPI e as "Informações adicionais" antigas. Rascunho antigo: as informações adicionais passam para o campo novo e a composição, as cores e o Pantone em texto viram o nome (a lista acha o código).
+- **Entraram**: **Factory no Sankhya (fábrica)** (`factory` → `CODFAB`, o CODPARC da fábrica), **Observações** (`obsInfo` → `AD_OBSWELLMIX`) e **Informações adicionais** (`specificationInfo` → `AD_OBS_GP_COMPRAS`).
+- **Rótulos do Excel**: "Descrição complementar", "Supplier no Sankhya (parceiro fornecedor preferencial)", "SKU na Factory/Supplier (código do item na fábrica)" (`factoryCode` → `AD_FACTORYCODE`), "Unidade de venda/fatura" e "Código Wellmix (gerado pelo Sankhya)" (`supplierRef` → `REFFORN`, só leitura).
+
+### De-para que mudou
+
+| Campo                                                                      | Coluna                                                                        | Regra                                           |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- |
+| Descrição (pt e inglês)                                                    | `DESCRPROD`, `AD_DESCRPRODINGLES`                                             | até 100 caracteres                              |
+| Descrição complementar                                                     | `CARACTERISTICAS`                                                             | texto longo (nunca `COMPLDESC`)                 |
+| Marca                                                                      | `MARCA`                                                                       | vai o **nome**; o `CODMARCA` o Sankhya preenche |
+| Marca Wellmix                                                              | `AD_CODMARCAWELL`                                                             | código da lista                                 |
+| ANATEL, INMETRO, ANVISA                                                    | `AD_OBRIGACERT`, `AD_OBRIGACERTINM`, `AD_OBRIGACERTANV`                       | S/N                                             |
+| Controle remoto, lava-louças, forno, micro-ondas                           | `AD_C_REMOTO`, `AD_LAVALOUCAS`, `AD_FORNO`, `AD_MICROONDAS`                   | S/N                                             |
+| Medidas da peça                                                            | `AD_EMBALTURA`, `AD_EMBLARGURA`, `AD_EMBESPESSURA`                            | metros                                          |
+| Embalagem individual                                                       | `ALTURA`, `LARGURA`, `ESPESSURA`                                              | metros                                          |
+| Capacidade                                                                 | `AD_CAPACIDADEVOL`                                                            | texto ("450ML")                                 |
+| Gerente de produto, situação da embalagem, tipos de alimentação e de pilha | `AD_GP_RESPONSAVEL`, `AD_SITUACAOEMB`, `AD_TIPOALIMENTACAO*`, `AD_TIPOPILHA*` | o número da opção                               |
+| Porto                                                                      | `AD_IDPORTO`                                                                  | código da lista `AD_PORTO`                      |
+
+Nunca vão (`NEVER_SEND`): `CODMARCA`, `AD_COMPOSICAOT`, `AD_CORESDISP`, `AD_PANTONE`, `AD_TIPOEMBALAGEM` e `COMPLDESC`.
+
+### Opções que vêm do Sankhya
+
+| Campo                                    | De onde                                                                             |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| Grupo                                    | `TGFGRU` ativo, analítico e abaixo de 900000000                                     |
+| Cód. linha                               | `AD_LINHA` (CODLINHA, LINHA)                                                        |
+| Tipo de embalagem                        | `AD_TIPOSEMBALAGEM`                                                                 |
+| Unidades                                 | `TGFVOL`                                                                            |
+| Marca                                    | `TGFMAR`; vazia, os nomes da `AD_MARCASWELL` (só o nome vai)                        |
+| Marca Wellmix                            | `AD_MARCASWELL`                                                                     |
+| País                                     | `TSIPAI`                                                                            |
+| Porto                                    | `AD_PORTO` (ID, PORTO)                                                              |
+| Composição, Cores, Pantone               | `AD_COMPOSICOES`, `AD_CORES`, `AD_PANTONES` (CODIGO, DESCRICAO), vários por produto |
+| Sazonalidade                             | `AD_SAZONALIDADE` (CODIGO, SAZONALIDADE), vários por produto                        |
+| Supplier e fábrica                       | parceiros do portal com código do Sankhya (`/api/product-registration/partners`)    |
+| Opções fixas (gerente, situação, pilhas) | dicionário do Sankhya (TDDOPC)                                                      |
+
+As listas têm versão (`LOOKUPS_VERSION`): mudou a tabela, a cópia antiga é lida de novo. O dicionário é lido de novo depois de 12 horas (campos novos, como o `AD_OBRIGACERTANV`).
+
+### Ordem do envio (`sendNow`)
+
+1. **Produto** (`Produto`). Na inclusão, nesta ordem (o de depois vale): fixos (`CREATE_DEFAULTS`: `REFFORN` "0", `AD_BELGOS` S, `USOPROD` R, `UTILIZAWMS` S, `USALOCAL` S, `ORIGPROD` 1, `TEMICMS` S, `DECVLR` 3, `DECQTD` 4), os das Configurações, os fiscais do NCM, o `CODIPI` da `TGFIPN` e o formulário, com `M3` e `ATIVO` S. Na alteração, só o formulário, sem `REFFORN`.
+2. **Caixas** (`VolumeAlternativo`, TGFVOA): inner (`IN`) e depois master (`CX`), com `QUANTIDADE`, `AD_ALTURA`, `AD_LARGURA`, `AD_ESPESSURA`, `DIVIDEMULTIPLICA` M, `ATIVO` S e `AD_VOLGUARANI` (CX = S, IN = N). Caixa sem as três medidas não vai e aparece em "não foram". A que o produto já tem é alterada pela chave.
+3. **Sub-abas** (`AD_COMPOSICAOPROD`, `AD_CORPROD`, `AD_PANTONEPROD`, `AD_SAZONALIDADEPROD`): inclui o que falta e tira (`DatasetSP.removeRecord`) o que saiu do formulário.
+4. **Código Wellmix**: lê o `REFFORN` que o Sankhya gerou e grava no SKU do produto do portal. O portal nunca escreve o `REFFORN`.
+
+Um passo de depois que falha não desfaz o produto: o envio fica com erro, com o que não foi, e "Enviar de novo" refaz.
+
+Antes de incluir, o portal confere: marca, unidade, peso bruto, NCM e o M3 da peça (master: volume ÷ peças; sem as medidas, o CBM digitado; sem master, a embalagem individual); o NCM na `TGFIPN`; e os campos de IPI (`TEMIPICOMPRA`, `TEMIPIVENDA`, `CSTIPIENT`, `CSTIPISAI`), que vêm dos produtos com o mesmo NCM. Faltando, não inclui e diz o que falta.
+
+Fiscal pelo NCM: os 10 produtos mais recentes ativos, de revenda e com Marca Wellmix (sem nenhum, os ativos; sem ativo, todos), a maioria por coluna. Colunas: `ORIGPROD`, `TEMICMS`, `TEMIPICOMPRA`, `TEMIPIVENDA`, `CSTIPIENT`, `CSTIPISAI`, `CODIPI`, `CLASSUBTRIB`, `CODESPECST`, `GRUPOPIS`, `GRUPOCOFINS`, `DECVLR`, `DECQTD`.
+
+### O que falta (com o técnico ou com a Wellmix)
+
+- **Parceiro novo no Sankhya**: o portal só escolhe Supplier e fábrica que já têm código. A inclusão do parceiro pela API espera `AD_TIPOFORN`, cidade (`CODCID`) e endereço.
+- **Fotos**: qual campo é a principal, o formato e onde ficam as demais.
+- **Código de barras**: EAN do produto e o da caixa (14 dígitos): quem gera.
+- **Marca nativa** (`TGFMAR`) ainda vazia: até a carga, valem os nomes das marcas Wellmix.
+- **Layout da embalagem**: segue texto em `AD_LAYOUTEMB`. (Mudou em 01/12/2026: é o código do layout em `AD_CODLAYOUT`; ver "Grupo, Cód. da Linha e Layout: buscar e cadastrar".)
+- **Nunca provados pela API**: alterar produto, incluir caixas e a primeira inclusão com o usuário do portal. O técnico pede o primeiro teste com `ATIVO` N e `AD_VOLGUARANI` N; o portal manda S nos dois.
+- **Nenhum produto foi incluído com o de-para antigo**: a única tentativa (27/11) foi recusada pelo Sankhya por falta do CST do IPI (conferido em `process_events` em 29/11).
+
+## Ajustes do formulário depois do primeiro envio (dono, 29/11/2026)
+
+O primeiro produto incluído pela tela (CODPROD 25267, código Wellmix WX25267, gerado pelo Sankhya) foi sem a caixa master, o gerente de produto e o tipo de alimentação. O que mudou:
+
+- **Multi-seleção**: os escolhidos ficam dentro do campo, antes da busca (`MultiField`).
+- **Gravar de novo altera**: com o CODPROD, "Gravar e enviar" altera o produto, a caixa que já existe (pela chave) e as sub-abas (inclui e tira).
+- **Opções fixas do Sankhya** (gerente de produto, tipos de alimentação e de pilha, situação da embalagem): só as opções da lista aparecem; o valor que o processo traz vira o código (pelo nome ou pelo começo dele, "Well" → WELLINGTON RODRIGUES) e o que não é opção sai (`normalizeOptions`).
+- **Obrigatórios**: asterisco vermelho e o campo vazio em vermelho, que volta ao normal ao preencher (`RequiredWatcher`). Sempre: descrição, grupo, marca, gerente de produto, unidade, peso bruto, peças da caixa master e NCM. Conforme o que foi preenchido (`REQUIRED_IF`): as três medidas da caixa só com as peças da caixa (master e inner), o tipo e a quantidade de pilha só com o tipo de alimentação (produto e acessório) e o motivo só no descontinuado. Com o envio ao Sankhya ligado, faltando obrigatório o portal recusa antes de criar o produto.
+- **CBM saiu** (master e inner): o Sankhya calcula pelas três medidas. O CBM do produto no portal e o M3 da peça saem das medidas da master.
+- **Tamanho dos campos**: grade de 12 colunas, de 4 a 6 campos por linha, cada um do tamanho do seu conteúdo; correlatos na mesma linha (`FIELD_SPAN`, `ROW_START`). Gerente, sazonalidade, hotsell e combate numa linha.
+- **Rascunho gravado vale sozinho**: o campo que a pessoa esvaziou não volta com o valor do processo.
+- **Saíram da tela** o quadro "Produto" (associar a um produto do catálogo e CODPROD à mão) e as tabelas "Campos no Sankhya" e "Listas do Sankhya". "Liberar na vitrine" ficou no quadro do alto; as duas tabelas foram para `/app/product-registration/sankhya`, só do administrador (link na lista).
+- **Fotos**: o produto nasce com a foto principal do item, a arte da Wellmix posta na Seleção (como foto de embalagem) e as outras fotos da linha do book. Antes ia só a principal. Fotos para o Sankhya continuam à espera do técnico.
+
+## Cabeçalho, conversa com o GP e ordem dos blocos (dono, 30/11/2026)
+
+Vale por cima do que está antes nesta tela (`/app/product-registration/<id>`):
+
+- **Cabeçalho**: no canto superior direito, o **Gerente de Produto**, sem edição (`ManagerBox`, `_components/manager-chat.tsx`). Com o produto já cadastrado, o GP dele (`sankhyaRefs.AD_GP_RESPONSAVEL`; sem ele, o que foi no cadastro); sem o produto, quem travou o book (`booking_locks`, a trava do book ou a do tipo de item) e, com a trava já liberada, quem gravou a escolha na Seleção de itens (`registrationManager` em `src/lib/services/product-registration.ts`). O valor vai pela lista de GPs do Sankhya; nome fora dela aparece com o aviso, e o envio pede o GP como antes. O formulário não muda o GP: as gravações usam sempre o do cabeçalho (`forcedManager`). No canto inferior direito, as miniaturas das outras fotos do item (cada uma abre a galeria nela).
+- **Conversa com o GP**: na coluna da direita, fixa acima de "É semelhante a algum do catálogo?" (`RegistrationChat`). As mensagens ficam em `supplier_requests.registrationChat` (coluna nova, jsonb); quem escreve avisa só no portal o GP ou, quando é o GP, quem já escreveu e quem gravou o cadastro (`postRegistrationChat`, `registrationChatAction`). Quem cadastra é o time de cadastro de produtos; o GP trabalhou o book até deixá-lo pronto e só tira as dúvidas: ele abre a tela sem ter a tela Cadastrar produto, só para consultar (campos travados, sem botões, sem o "semelhante" e sem liberar a vitrine; aviso `productRegistration.readOnly`) e responder na conversa (`RegistrationContext.readOnly`, `canRegister`). Outras pessoas da Wellmix sem a tela continuam sem acesso.
+- **Ordem dos blocos** (`REGISTRATION_SECTIONS`): Identificação (Código Wellmix, Código Sankhya = CODPROD só leitura, SKU na Factory/Supplier, descrições, marcas, Grupo e linha, sazonalidade, hotsell, combate; "Descrição complementar" virou **Descrição B2C**), Medidas e pesos (com as caixas master e inner), Características, Alimentação, Certificações, Embalagem, Fiscal, Informações adicionais e Supplier e Factory. "Situação" (descontinuado, solicita compra, catálogo, MAPA, dumping...) fica logo depois de Características (dono, 30/11/2026). As colunas do Sankhya de cada campo não mudaram.
+- **Unidades fixas**: "Unidade de venda/fatura" (CODVOL) e "Unid. compra" (CODVOLCOMPRA) saíram do formulário e vão sempre "UN - UNIDADE" (`fixed` no campo; `cleanValues` grava assim).
+
+### Quem faz o quê (dono, 01/12/2026)
+
+- **GP (Gerente de produto)**: dono do book. Vê e faz tudo do book (travar, destravar, trabalhar os itens e a Seleção). Não cadastra: no padrão do código, a função Gerente de produto não tem mais a tela Cadastrar produto (`FUNCTION_SCREENS.product_manager`). Abre o cadastro do item dele só para consultar e responder na conversa, com os campos acinzentados.
+- **Cadastro (time de cadastro de produtos)**: cadastra. Tem a tela Cadastrar produto e não tem mais a tela Book no padrão (`FUNCTION_SCREENS.catalog`): não edita nem trabalha books.
+- No cabeçalho do cadastro, os atalhos (consulta, book e produto) aparecem só para quem abre a tela de destino; sem a tela, o produto aparece como texto.
+- **Comprador**: não cadastra (dono, 01/12/2026): sem a tela Cadastrar produto no padrão (`FUNCTION_SCREENS.buyer`).
+- **Planejamento**: não cadastra (dono, 01/12/2026). O padrão do código já não tinha a tela; em produção ela vinha herdada da Cotação e foi tirada.
+- Em produção valem as funções gravadas em Equipe → Funções e acessos. Antes, o Gerente de produto e o Comprador herdavam o Cadastrar produto pela Cotação (`SCREEN_PARENT`) e o Cadastro tinha o Book. Aplicado em 01/12/2026 (a pedido do dono), só nessas três funções e só nessas telas: Comprador e Gerente de produto sem o Cadastrar produto; Cadastro com o Cadastrar produto e sem o Book. As três passaram a ter a lista de telas conhecidas (`knownScreens`), para não herdarem de novo. Na mesma data, também o Planejamento (sem o Cadastrar produto, com `knownScreens`). As diretorias continuam com o Cadastrar produto.
+
+## Grupo, Cód. da Linha e Layout: buscar e cadastrar (dono, 01/12/2026)
+
+Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria ali mesmo, sem sair da tela. As APIs são as que a consultoria do Sankhya passou em 01/12/2026 ("Wellmix: APIs para o portal"), testadas por ela em produção com o usuário da consultoria; falta o teste com o usuário do portal.
+
+### Na tela do produto
+
+- A busca de Grupo, Cód. da Linha e Layout da embalagem tem, no fim da lista, a opção **"Criar novo grupo"** (ou linha, ou layout), que vai mostrando o texto digitado ("Criar novo grupo “BONECAS DE PANO”"). Enter sem nenhuma opção achada abre o cadastro.
+- A opção abre um modal com o nome já preenchido. O que foi digitado no formulário do produto não se perde: nada recarrega, e o recém-criado fica escolhido no campo.
+- **Grupo**: Categoria (só escolhe; vem a família do book), Coleção e Sub grupo (escolhe um que existe ou cria, pelo mesmo "criar novo"). Com a Coleção nova, o Sub grupo também é novo. O modal mostra o caminho que será criado.
+- **Cód. da Linha**: só o nome.
+- **Layout da embalagem**: nome, Marca Wellmix e o PDF do layout (pode ficar em branco). A lista começa vazia; por isso o campo abre a busca mesmo sem opções.
+- Só aparece para quem cadastra (administrador ou a tela Cadastrar produto) e com o Sankhya aceitando inclusões (credencial e "execução no Sankhya" ligada). Sem isso, os campos seguem como antes.
+
+### No Sankhya
+
+| O quê | Como |
+|---|---|
+| Cód. da Linha | `DatasetSP.save` na `AD_LINHA` (`LINHA`); o Sankhya numera e o `CODLINHA` volta na resposta |
+| Grupo | o próximo código pela `VW_AD_PROXIMO_GRUPO_WELL` (`CODGRUPAI` = nível de cima) e `DatasetSP.save` na `GrupoProduto` (`CODGRUPOPROD`, `DESCRGRUPOPROD`, `CODGRUPAI`, `ANALITICO`, `ATIVO = S`) |
+| Layout | `DatasetSP.save` na `AD_LAYOUTS` (`DESCRICAO`, `CODMARCAWELL`, `LINK`, `ATIVO = S`); o Sankhya numera |
+
+- Os nomes vão em maiúsculas, como o Sankhya guarda. O do grupo tem até 30 letras.
+- `ANALITICO` = S só no grupo (último nível); Coleção e Sub grupo vão com N. Se a view disser o contrário para o nível escolhido, nada é criado e a tela avisa.
+- Categoria nova (primeiro nível) não entra pela API: pedir à Wellmix.
+- Nível "novo" com o nome de um que já existe ali usa o que existe. Grupo, linha ou layout com nome repetido não é criado.
+- O grupo novo ganha na hora a linha do portal (`product_lines`, como na carga) e fica em `sankhya.createdGroups`, para aparecer em todas as instâncias antes de a árvore guardada (30 min) ser lida de novo. A linha e o layout novos entram na cópia das listas (`sankhya.productLookups`).
+- Cada inclusão fica na Auditoria (`sankhya_registry.group`, `.line`, `.layout`).
+- O **Layout da embalagem** do produto deixou de ser texto (`AD_LAYOUTEMB`): é o código do layout, enviado em `AD_CODLAYOUT`. O texto que já estava em rascunhos fica só como nome (`layoutCodeOnly`) e nunca vai como código; quem cadastra escolhe ou cria o layout.
+
+### PDF do layout (dono, 02/12/2026; vale por cima da versão de 01/12)
+
+- No lugar do link digitado, quem cadastra envia o **PDF do layout**. O arquivo fica no armazenamento privado do portal (bucket `arquivos`), registrado como documento interno.
+- O link gravado no Sankhya (`AD_LAYOUTS.LINK`) é o endereço do portal que abre o arquivo: `<portal>/api/files/<id do documento>`. Só abre com login do portal, da equipe da Wellmix. Sem login, o navegador vai para a entrada e, depois dela, abre o PDF.
+- Nada fica público. A versão de 01/12/2026 punha os PDFs num bucket público (`layouts`); o dono não quis, e o bucket nem chegou a ser criado.
+- O navegador sobe o arquivo direto por um link assinado (passa do limite da Vercel); o servidor confere que é PDF antes de incluir o layout. Só no portal publicado (modo Supabase).
+- Alternativa em aberto: guardar o arquivo dentro do Sankhya (base64). Depende de a consultoria criar um campo de arquivo na `AD_LAYOUTS` e dizer como enviar.
+- Código: `src/lib/services/layout-files.ts`, `signLayoutFileAction`, a volta pelo login em `src/app/api/files/[id]/route.ts`.
+
+### Em Cadastros
+
+Três telas novas, depois de Materiais: **Grupos de produto**, **Cód. da Linha** e **Layouts de embalagem** (`/app/registry/group`, `/line` e `/layout`). Cada uma mostra o que o Sankhya tem (busca, "Atualizar do Sankhya") e o botão de criar, com o mesmo modal. Sem atalhos de uma para a outra no alto da tela: cada uma se abre pelo menu (dono, 01/12/2026). Vê quem abre Produtos; cria quem cadastra.
+
+A tela **Linhas** de sempre (`/app/lines`) não é o Cód. da Linha: as linhas do portal são os grupos do último nível do Sankhya, com o manual e o checklist de preparação. Elas nascem na carga e quando um grupo é escolhido ou criado; o portal não as cria no Sankhya por lá.
+
+Código: `src/lib/sankhya-registry.ts`, `src/lib/services/sankhya-registry.ts`, `src/app/app/actions/sankhya-registry.ts`, `src/components/registry-create.tsx`, a opção `create` do `SearchPicker`, `src/app/app/registry/[kind]/page.tsx`.
+
+### Ainda não confirmado
+
+- O teste das três inclusões com o usuário do portal (a consultoria testou com o dela).
+- O que a `VW_AD_PROXIMO_GRUPO_WELL` devolve em `ANALITICO` para cada nível (o portal espera S abaixo de um Sub grupo e N acima).
+- Se o `AD_CODLAYOUT` já está na tela do produto no Sankhya: campo fora do dicionário não é enviado.

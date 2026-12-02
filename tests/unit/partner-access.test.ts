@@ -91,7 +91,12 @@ describe("regras puras", () => {
       expect(lib.hasProfileExtras(key)).toBe(true);
     }
     expect(lib.hasProfileExtras("type:x")).toBe(false);
-    expect(lib.hasProfileExtras("role:supplier")).toBe(false);
+    // O Fornecedor também vem com o Booking ("Books", dono, 23/11/2026).
+    expect(lib.defaultScreens("role:supplier")).toEqual([
+      ...ROLE_SCREENS.supplier,
+      "booking",
+    ]);
+    expect(lib.hasProfileExtras("role:supplier")).toBe(true);
     // O Booking é uma tela interna adaptada: pode ser liberada a um login
     // externo e tem dados para quem entra como o Fornecedor (responsável ou
     // fornecedor do booking); nos outros papéis abre vazia. Não vem aberta
@@ -104,7 +109,7 @@ describe("regras puras", () => {
     expect(lib.isLimitedFor("booking", "role:supplier")).toBe(false);
     expect(lib.isLimitedFor("booking", "role:customer")).toBe(true);
     expect(lib.isLimitedFor("booking", "role:agency")).toBe(true);
-    expect(lib.defaultScreens("role:supplier")).not.toContain("booking");
+    expect(lib.defaultScreens("role:supplier")).toContain("booking");
     // Perfil do Trading gravado antes de o Booking existir: ganha a tela;
     // depois de o administrador gravar de novo, vale o que ele marcou.
     const old = {
@@ -133,13 +138,7 @@ describe("regras puras", () => {
     expect(lib.isGrantable("orders")).toBe(true);
     expect(lib.isGrantable("explore")).toBe(true);
     // Produção (13/11/2026) também é interna: fica bloqueada no catálogo.
-    for (const internal of [
-      "finance",
-      "parties",
-      "settings",
-      "superplan",
-      "production",
-    ])
+    for (const internal of ["finance", "parties", "settings", "production"])
       expect(lib.isGrantable(internal as never)).toBe(false);
     expect(() =>
       lib.setProfileScreens({}, "type:trading", {
@@ -292,12 +291,10 @@ describe("serviço e sessão", () => {
   it("o login de Trading nasce com as telas do Fornecedor mais o Booking", async () => {
     const now = await screensNow(trader);
     expect(now.open).toEqual([...ROLE_SCREENS.supplier, "booking"].sort());
-    // O menu é o do Fornecedor mais a entrada do Booking.
+    // O menu é o do Fornecedor, que também tem o Booking ("Books", dono,
+    // 23/11/2026).
     expect(now.links).toContain("/app/booking");
-    expect(now.links.filter((l) => l !== "/app/booking")).toEqual(
-      (await screensNow(supplier)).links,
-    );
-    expect((await screensNow(supplier)).links).not.toContain("/app/booking");
+    expect(now.links).toEqual((await screensNow(supplier)).links);
     const profiles = await svc.listAccessProfiles();
     const trading = profiles.find((p) => p.key === "type:trading")!;
     expect(trading.users).toBe(1);
@@ -307,7 +304,6 @@ describe("serviço e sessão", () => {
       expect.arrayContaining([
         "type:trading",
         "type:factory",
-        "type:supplier_partner",
         "type:gp",
         "role:supplier",
         "role:customer",
@@ -351,7 +347,7 @@ describe("serviço e sessão", () => {
     expect(now.links).not.toContain("/app/quotes");
     // O Fornecedor de sempre não mudou.
     expect((await screensNow(supplier)).open).toEqual(
-      [...ROLE_SCREENS.supplier].sort(),
+      [...ROLE_SCREENS.supplier, "booking"].sort(),
     );
     const audits = await getStore().list("audit_log", {
       filter: { action: "partner_access.set", entityId: "type:trading" },
@@ -442,7 +438,7 @@ describe("serviço e sessão", () => {
     await svc.resetProfileScreens(admin, "role:supplier");
     await svc.resetProfileScreens(admin, "type:trading");
     expect((await screensNow(supplier)).open).toEqual(
-      [...ROLE_SCREENS.supplier].sort(),
+      [...ROLE_SCREENS.supplier, "booking"].sort(),
     );
     expect((await screensNow(trader)).open).toEqual(
       [...ROLE_SCREENS.supplier, "booking"].sort(),
@@ -457,8 +453,8 @@ describe("nome do papel embaixo do nome do login", () => {
     const typeLib = await import("@/lib/partner-types");
     const { createPortalLogin } = await import("@/lib/services/portal-access");
     // Trading (em destaque): o nome de fábrica, em qualquer idioma.
-    expect(await svc.partnerTypeLabelOf(trader, "pt")).toBe("Trading");
-    expect(await svc.partnerTypeLabelOf(trader, "zh")).toBe("Trading");
+    expect(await svc.partnerTypeLabelOf(trader, "pt")).toBe("Supplier/Trading");
+    expect(await svc.partnerTypeLabelOf(trader, "zh")).toBe("Supplier/Trading");
     // Fornecedor de verdade, cliente e a Wellmix: vale o nome do papel.
     expect(await svc.partnerTypeLabelOf(supplier, "pt")).toBeNull();
     expect(await svc.partnerTypeLabelOf(admin, "pt")).toBeNull();

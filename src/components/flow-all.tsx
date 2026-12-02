@@ -1,11 +1,20 @@
 import type { Translate } from "@/i18n";
 import { orderMilestoneText } from "@/lib/milestones";
-import { requirementLabel } from "@/i18n";
-import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore } from "@/lib/db";
-import type { FlowEntity, FlowEntityItem } from "@/lib/services/flow";
-import { orderInStepHref, type FlowStep } from "@/lib/flow";
+import type { FlowEntity } from "@/lib/services/flow";
+import { orderInStepHref, stepId, type FlowStep } from "@/lib/flow";
+import { elsewhereOf, openSummary } from "@/lib/flow-open-summary";
 import { Empty, Table, Td, TextLink, Th, rowClass } from "./ui";
+import { loadOrderCells } from "@/lib/services/order-cells";
+import {
+  OrderStandardHeads,
+  OrderTermsTds,
+  OrderTotalsTds,
+  orderHeadText,
+} from "./order-standard-cells";
+import { partyOfRole, turnTone, turnWaitingKey } from "@/lib/turn";
+import { ClampText } from "./clamp-text";
+import { StatusLink } from "./status-link";
 
 /*
  * Aba "Todos no passo" (dono, 14/11/2026; docs/FLOW_MENU.md): todos os
@@ -16,18 +25,12 @@ import { Empty, Table, Td, TextLink, Th, rowClass } from "./ui";
 
 const DAY = 86_400_000;
 
-function itemLabel(item: FlowEntityItem, t: Translate): string {
-  if (item.kind === "requirement") return requirementLabel(t, item.requirement);
-  if (item.kind === "import")
-    return t(`importFlow.step.${item.key}` as DictionaryKey);
-  return item.title ? t(item.title.detail, item.title.values) : "—";
-}
-
 export async function FlowAll({
   step,
   entities,
   t,
   partner = false,
+  seeValue = false,
   paged = false,
   emptyText,
   now = new Date(),
@@ -35,6 +38,8 @@ export async function FlowAll({
   step: FlowStep;
   /** Parceiro: os pedidos dele, sem a coluna do fornecedor. */
   partner?: boolean;
+  /** Valor total do pedido: só com "Ver valores e margem". */
+  seeValue?: boolean;
   /**
    * Uma página da lista (Wellmix, 50 por página): a busca e as páginas são
    * as da tela, em todos os pedidos do passo; a tabela fica sem a busca e as
@@ -47,6 +52,7 @@ export async function FlowAll({
   t: Translate;
   now?: Date;
 }) {
+  const here = stepId(step);
   if (!entities.length)
     return <Empty>{emptyText ?? t("flow.all.empty")}</Empty>;
   const supplierIds = [
@@ -57,6 +63,19 @@ export async function FlowAll({
       ? await getStore().list("parties", { filter: { id: supplierIds } })
       : [];
   const nameOf = (id: string) => parties.find((p) => p.id === id)?.name ?? "—";
+  /* Wellmix: a tabela padrão de pedidos (dono, 22 e 23/11/2026;
+     docs/ORDER_TABLES.md), com as colunas do passo (o que está aberto e há
+     quantos dias) no fim. As condições vêm da solicitação de cada pedido. O
+     parceiro segue com a lista dele. */
+  const cells = partner
+    ? null
+    : await loadOrderCells(
+        entities.map((e) => ({
+          key: e.order.id,
+          requestIds: e.order.requestId ? [e.order.requestId] : [],
+        })),
+      ).catch(() => null);
+  const num = "whitespace-nowrap text-right tabular-nums";
   return (
     <>
       <p className="mb-2 text-sm text-zinc-600">
@@ -64,16 +83,28 @@ export async function FlowAll({
       </p>
       <Table searchable={!paged} paginated={!paged}>
         <thead>
-          <tr>
-            <Th>{t("flow.all.order")}</Th>
-            {partner ? null : <Th>{t("flow.all.supplier")}</Th>}
-            <Th>{t("milestone.current")}</Th>
-            <Th>{t("flow.all.open")}</Th>
-            <Th>{t("flow.all.since")}</Th>
-            <Th>
-              <span className="sr-only">{t("common.actions")}</span>
-            </Th>
-          </tr>
+          {partner ? (
+            <tr>
+              <Th>{t("flow.all.order")}</Th>
+              {partner ? null : <Th>{t("flow.all.supplier")}</Th>}
+              <Th>{t("milestone.current")}</Th>
+              <Th>{t("flow.all.open")}</Th>
+              <Th>{t("flow.all.since")}</Th>
+              <Th>
+                <span className="sr-only">{t("common.actions")}</span>
+              </Th>
+            </tr>
+          ) : (
+            <tr data-order-table="flow">
+              <Th>{orderHeadText(t, "number")}</Th>
+              <OrderStandardHeads t={t} seeValue={seeValue} />
+              <Th>{t("flow.all.open")}</Th>
+              <Th>{t("flow.all.since")}</Th>
+              <Th>
+                <span className="sr-only">{t("common.actions")}</span>
+              </Th>
+            </tr>
+          )}
         </thead>
         <tbody>
           {entities.map((e) => {
@@ -81,7 +112,98 @@ export async function FlowAll({
             const days = Number.isFinite(since)
               ? Math.max(0, Math.floor((now.getTime() - since) / DAY))
               : null;
-            const labels = [...new Set(e.items.map((i) => itemLabel(i, t)))];
+            // Linha fina (dono, 24/11/2026): o aberto numa linha só, com o
+            // "ver mais" (e os produtos ao abrir); o fornecedor também.
+            const open = openSummary(e.items, t, here);
+            const clamp = (text: string, width: string, detail?: string) => (
+              <ClampText
+                text={text}
+                lines={1}
+                more={t("requestSheet.more")}
+                less={t("requestSheet.less")}
+                className={width}
+                detail={detail || null}
+              />
+            );
+            const supplierName = nameOf(e.order.supplierId);
+            const supplierCell =
+              supplierName === "—" ? "—" : clamp(supplierName, "max-w-[11rem]");
+            const openCell = open.text
+              ? clamp(open.text, "max-w-[18rem]", open.products.join("; "))
+              : "—";
+            // Tudo o que falta é de outro passo (o cadastro do Pedido novo):
+            // "Ver" abre o pedido, onde a pendência dele aponta; a tela do
+            // passo só mostraria os itens deste passo.
+            const elsewhere =
+              e.items.length > 0 &&
+              e.items.every((i) => elsewhereOf(i, here) !== null);
+            const viewHref = elsewhere
+              ? `/app/orders/${encodeURIComponent(e.order.id)}`
+              : orderInStepHref(step, e.order.id);
+            if (!partner) {
+              const cell = cells?.byKey.get(e.order.id);
+              const requirements = e.items.flatMap((i) =>
+                i.kind === "requirement" ? [i.requirement] : [],
+              );
+              const turn = partyOfRole(requirements[0]?.role, {
+                trading:
+                  parties.find((p) => p.id === e.order.supplierId)?.type ===
+                  "trading",
+              });
+              return (
+                <tr
+                  key={e.order.id}
+                  className={rowClass}
+                  data-flow-all-order={e.order.id}
+                >
+                  <Td className="whitespace-nowrap font-medium text-zinc-900">
+                    #{e.order.number}
+                  </Td>
+                  <OrderTermsTds
+                    t={t}
+                    cells={cell}
+                    createdAt={e.order.createdAt}
+                    compact
+                  />
+                  {/* Status: de quem é a vez no que está aberto no passo. */}
+                  <Td className="whitespace-nowrap">
+                    {turn ? (
+                      // O status leva ao lugar de agir (dono, 24/11/2026).
+                      <StatusLink tone={turnTone(turn)} href={viewHref}>
+                        {t(turnWaitingKey(turn))}
+                      </StatusLink>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                  {/* Situação: o marco atual do pedido. */}
+                  <Td className="whitespace-nowrap">
+                    {orderMilestoneText(t, e.order.status)}
+                  </Td>
+                  {/* Prazo: o item do passo não guarda prazo próprio. */}
+                  <Td>—</Td>
+                  <Td className={num}>{cell?.items ?? "—"}</Td>
+                  <Td className={num}>{cell?.deliveries ?? "—"}</Td>
+                  <OrderTotalsTds t={t} cells={cell} seeValue={seeValue} />
+                  <Td>{supplierCell}</Td>
+                  <Td
+                    className="text-xs text-zinc-600"
+                    data-flow-all-elsewhere={elsewhere ? "" : undefined}
+                    data-flow-all-open=""
+                  >
+                    {openCell}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {days === null ? "—" : t("flow.cases.days", { n: days })}
+                  </Td>
+                  <Td className="whitespace-nowrap text-right">
+                    <TextLink href={viewHref} data-flow-all-view>
+                      {t("flow.all.view")}
+                    </TextLink>
+                  </Td>
+                </tr>
+              );
+            }
             return (
               <tr
                 key={e.order.id}
@@ -91,19 +213,22 @@ export async function FlowAll({
                 <Td className="whitespace-nowrap font-medium text-zinc-900">
                   #{e.order.number}
                 </Td>
-                {partner ? null : <Td>{nameOf(e.order.supplierId)}</Td>}
+                {partner ? null : <Td>{supplierCell}</Td>}
                 <Td className="whitespace-nowrap">
                   {orderMilestoneText(t, e.order.status)}
                 </Td>
-                <Td className="text-xs text-zinc-600">{labels.join(", ")}</Td>
+                <Td
+                  className="text-xs text-zinc-600"
+                  data-flow-all-elsewhere={elsewhere ? "" : undefined}
+                  data-flow-all-open=""
+                >
+                  {openCell}
+                </Td>
                 <Td className="whitespace-nowrap">
                   {days === null ? "—" : t("flow.cases.days", { n: days })}
                 </Td>
                 <Td className="whitespace-nowrap text-right">
-                  <TextLink
-                    href={orderInStepHref(step, e.order.id)}
-                    data-flow-all-view
-                  >
+                  <TextLink href={viewHref} data-flow-all-view>
                     {t("flow.all.view")}
                   </TextLink>
                 </Td>

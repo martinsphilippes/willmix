@@ -12,7 +12,7 @@ Decisões do dono (15/11/2026):
 
 ## 1. Formas de pagamento (Configurações)
 
-A tela fica em **Configurações → Formas de pagamento do cliente** (`/app/settings/payment-plans`) e só o administrador acessa. A tabela é `payment_plans`.
+A tela fica em **Cadastros → Formas de pagamento** (`/app/settings/payment-plans`) e só o administrador acessa. Até 02/12/2026 abria por um botão no cabeçalho das Configurações; o endereço é o mesmo (docs/SETTINGS.md). A tabela é `payment_plans`.
 
 - **Parcelas**: de 1 a 12. Cada parcela tem:
   - um percentual da venda ao cliente;
@@ -26,7 +26,7 @@ A tela fica em **Configurações → Formas de pagamento do cliente** (`/app/set
 
 ## 2. No pedido (seção "Pagamento do cliente")
 
-A seção fica em `/app/orders/<id>#customer-payment`, logo abaixo de "Venda ao cliente".
+A seção fica em `/app/orders/<id>#customer-payment`, logo abaixo de "Venda ao cliente". Desde 27/11/2026 (dono), as duas ficam na lateral direita do pedido, sem fixar na rolagem; desde 28/11/2026 (dono), começam abertas e recolhem com um clique. Quem vê é o mesmo (`customerPaymentVisible`, o teste do `customerPaymentView`).
 
 - **Escolher**: quem tem a ação "Gravar a venda ao cliente" (`sale.record`) escolhe três coisas:
   - a forma de pagamento;

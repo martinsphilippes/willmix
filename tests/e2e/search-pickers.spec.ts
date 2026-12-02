@@ -121,23 +121,6 @@ test("nova solicitação (Wellmix): compra para estoque, cliente e produto com a
   );
 });
 
-test("Superplan: o produto escolhido na busca carrega a conta", async ({
-  page,
-}) => {
-  await login(page, "admin@wellmix.com");
-  await page.goto("/app/superplan");
-  await choose(
-    page.locator('[data-product-picker="active"]'),
-    "product-picker",
-    "boneca",
-    "prod-boneca",
-  );
-  await page.waitForURL(/\/app\/superplan\?product=prod-boneca/);
-  await expect(
-    page.locator('[data-product-picker="active"] [data-product-picker-input]'),
-  ).toHaveValue("Boneca articulada 30 cm (BRQ-001)");
-});
-
 test("Produtos: filtro de fornecedor pela busca", async ({ page }) => {
   await login(page, "admin@wellmix.com");
   await page.goto("/app/products");
@@ -173,14 +156,19 @@ test("Containers e Mensagens: cliente e destinatário pela busca", async ({
   await page.goto("/app/messages");
   const target = page.locator('[data-chat-target="new"]');
   await target.locator("[data-chat-target-input]").fill("trans");
-  const option = target.locator(
-    '[data-chat-target-option="party:transportador"]',
-  );
-  // Ao lado do nome, o tipo da empresa.
-  await expect(option).toContainText(/Transportador|Carrier|承运商/);
+  // A conversa é com o login da pessoa (docs/CHAT_IDENTITY.md): ao lado do
+  // nome, a empresa e o e-mail.
+  const option = target.locator('[data-chat-target-option^="user:"]', {
+    hasText: "transportadora@rodo.com",
+  });
+  await expect(option).toContainText("Trans Rodo");
   await option.click();
   await page
     .getByRole("button", { name: /abrir conversa|open conversation|打开对话/i })
     .click();
   await page.waitForURL(/\/app\/messages\?c=/);
+  // Destinatário: a pessoa escolhida, com o login.
+  await expect(
+    page.locator('[data-chat-identity-block="recipient"]'),
+  ).toContainText("transportadora@rodo.com");
 });

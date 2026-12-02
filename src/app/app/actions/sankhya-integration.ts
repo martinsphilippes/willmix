@@ -300,6 +300,14 @@ export async function sankhyaImportSampleAction(form: FormData) {
   const user = await admin();
   let target: string;
   try {
+    // A amostra grava notas como pedidos pela regra antiga (um pedido por
+    // documento): desligada com a carga antiga (21/11/2026).
+    const { legacyOrdersEnabled } =
+      await import("@/lib/integrations/sankhya-full-load");
+    if (!(await legacyOrdersEnabled()))
+      throw new Error(
+        "Carga antiga de pedidos desligada (21/11/2026): os pedidos vêm pela carga nova (docs/SANKHYA_INTEGRACAO.md).",
+      );
     const n = z.coerce
       .number()
       .int()
@@ -494,4 +502,65 @@ export async function sankhyaServerLoadAction(form: FormData) {
   redirect(
     `${BACK}?tab=load&server=${input.stop ? "stopped" : "started"}#full`,
   );
+}
+
+/**
+ * "Rodar agora" da rodada diária (docs/SANKHYA.md, "Rodada diária"): começa
+ * já a mesma rodada do cron (cadastros e, em seguida, pedidos). Não começa
+ * por cima de outra carga; o motivo volta para a tela.
+ */
+export async function sankhyaDailyStartAction() {
+  const user = await admin();
+  const { startSankhyaDaily } = await import("@/lib/services/sankhya-daily");
+  const result = await startSankhyaDaily(Date.now(), { by: user });
+  if (result.started)
+    await audit(
+      user,
+      "sankhya.daily.start",
+      "settings",
+      "sankhya",
+      "Rodada diária do Sankhya começada à mão (cadastros e pedidos)",
+    );
+  redirect(
+    `${BACK}?tab=load&daily=${result.started ? "started" : result.reason}#daily`,
+  );
+}
+
+/**
+ * Carga real dos pedidos de compra do Sankhya a partir do ensaio
+ * (docs/SANKHYA_INTEGRACAO.md, seção 9, etapa 5): um passo por envio; com
+ * "auto", a tela envia de novo sozinha até o fim.
+ */
+export async function sankhyaOrdersLoadAction(form: FormData) {
+  const user = await admin();
+  const input = z.object({ restart: z.boolean(), auto: z.boolean() }).parse({
+    restart: str(form, "restart") === "1",
+    auto: str(form, "auto") === "1",
+  });
+  let target: string;
+  try {
+    const { runOrdersLoadStep } =
+      await import("@/lib/services/sankhya-orders-load");
+    const progress = await runOrdersLoadStep(user, { restart: input.restart });
+    if (progress.phase === "done")
+      await audit(
+        user,
+        "sankhya.ordersLoad",
+        "settings",
+        "sankhya",
+        `Carga dos pedidos do Sankhya: ${progress.created} criados, ${progress.updated} atualizados, ${progress.containers} embarques`,
+      );
+    target = `${BACK}?${new URLSearchParams({
+      tab: "orders",
+      ...(input.auto && progress.phase !== "done" ? { load: "auto" } : {}),
+    }).toString()}#orders-load`;
+  } catch (error) {
+    console.error("[sankhya-orders-load]", error);
+    target = `${BACK}?${new URLSearchParams({
+      tab: "orders",
+      load: "error",
+      detail: error instanceof Error ? error.message.slice(0, 200) : "",
+    }).toString()}#orders-load`;
+  }
+  redirect(target);
 }

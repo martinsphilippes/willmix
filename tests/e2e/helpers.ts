@@ -34,6 +34,40 @@ export async function login(page: Page, email: string) {
 }
 
 /**
+ * Tela do pedido até "Marcos do pedido" (dono, 27/11/2026): o restante
+ * (documentos, produção, recebimento, financeiro, embarque...) abre com um
+ * clique em "Ver o restante do pedido" e volta recolhido a cada visita (dono,
+ * 28/11/2026), também na volta de uma ação sem âncora.
+ */
+export async function showOrderRest(page: Page) {
+  const rest = page.locator("[data-order-rest]");
+  await expect(rest).toHaveCount(1);
+  if (!(await rest.evaluate((el) => (el as HTMLDetailsElement).open)))
+    await page.locator("[data-order-rest-toggle]").click();
+  await expect(rest).toHaveAttribute("open", "");
+}
+
+/** Abre o pedido com o restante à vista. */
+export async function openOrder(page: Page, url: string) {
+  await page.goto(url);
+  await showOrderRest(page);
+}
+
+/**
+ * Quadro da lateral direita do pedido (dono, 27/11/2026; abertos desde 28/11): "Venda
+ * ao cliente" ou "Pagamento do cliente".
+ */
+export async function openOrderFold(
+  page: Page,
+  id: "order-sale" | "customer-payment",
+) {
+  const fold = page.locator(`[data-order-aside-fold="${id}"]`);
+  if (!(await fold.evaluate((el) => (el as HTMLDetailsElement).open)))
+    await fold.locator(`[data-order-aside-toggle="${id}"]`).click();
+  await expect(fold).toHaveAttribute("open", "");
+}
+
+/**
  * Login novo da equipe (Equipe → Criar login), com as funções dadas e a
  * senha de demonstração, sem trocar no primeiro acesso. Precisa estar logado
  * como administrador. Devolve o id da pessoa.
@@ -99,18 +133,50 @@ export async function saveFunction(fn: Locator): Promise<boolean> {
 }
 
 /**
- * Câmbio manual em Configurações (Wellmix). As contas do Superplan (custo por
- * peça, simulação da proposta) precisam de câmbio, e o do dia vem de sites
+ * Abas das Configurações (dono, 02/12/2026; docs/SETTINGS.md): os campos
+ * ficam em abas por assunto, todos na página e num formulário só. O teste
+ * chega pela âncora da aba, que a abre, antes de mexer num campo dela.
+ */
+export type SettingsTab =
+  "book" | "vendas" | "pedido" | "entrega" | "precos" | "ia" | "acesso";
+
+export async function openSettingsTab(page: Page, tab: SettingsTab) {
+  await page.goto(`/app/settings#${tab}`);
+  await expect(
+    page.locator(`[data-tab-bar] [data-tab="${tab}"]`),
+  ).toHaveAttribute("aria-selected", "true");
+}
+
+/**
+ * Câmbio manual em Configurações (Wellmix). As conversões de moeda das
+ * telas precisam de câmbio, e o do dia vem de sites
  * públicos que nem todo ambiente de teste alcança (rede restrita). Com a
  * cotação do dia ela continua valendo; sem ela, vale este.
  */
 export async function setManualFx(page: Page) {
-  await page.goto("/app/settings");
+  await openSettingsTab(page, "precos");
   const usd = page.locator('input[name="fxManualRates.USD"]');
   await usd.fill("5.5");
   await page.locator('input[name="fxManualRates.RMB"]').fill("0.78");
   await page.locator('input[name="fxManualRates.EUR"]').fill("6");
   await usd.evaluate((el) => (el as HTMLInputElement).form!.requestSubmit());
+  await page.waitForURL(/\/app\/settings\?ok=1/);
+}
+
+/**
+ * "Encomenda vira cotação sozinha" nas Configurações (dono, 22/11/2026;
+ * docs/PURCHASE_DEMAND.md, "Encomenda vira cotação na hora"). Os testes do
+ * fluxo manual da Estratégia desligam a chave e os da cotação na hora a
+ * ligam, cada um no começo (o servidor é o mesmo para todos). Precisa do
+ * login de administrador.
+ */
+export async function setAutoQuote(page: Page, on: boolean) {
+  await openSettingsTab(page, "vendas");
+  const select = page.locator("[data-setting-auto-quote]");
+  await select.selectOption(on ? "true" : "false");
+  await select.evaluate((el) =>
+    (el as HTMLSelectElement).form!.requestSubmit(),
+  );
   await page.waitForURL(/\/app\/settings\?ok=1/);
 }
 
@@ -145,9 +211,19 @@ export function bookingSheet(
   description: string,
   /** Cores do item (coluna COLOR ASSORTMENT), ex.: "BEGE / CARVALHO / MARROM". */
   colors?: string,
-  /** CBM da caixa master (padrão: 0,12). */
-  { cbm = "0.12" }: { cbm?: string } = {},
+  /**
+   * CBM da caixa master (padrão: 0,12); moeda da linha (padrão: USD; vazia,
+   * vale a Moeda padrão do formulário) e o título dessa coluna.
+   */
+  {
+    cbm = "0.12",
+    coin = "USD",
+    coinHeader = "CONI US $/RMB",
+  }: { cbm?: string; coin?: string; coinHeader?: string } = {},
 ) {
+  const header = BOOKING_HEADER.map((h) =>
+    h === "CONI US $/RMB" ? coinHeader : h,
+  );
   const row = [
     "2026.10.13",
     "Yiwu",
@@ -155,7 +231,7 @@ export function bookingSheet(
     code,
     description,
     "FOB",
-    "USD",
+    coin,
     "1.25",
     "48",
     "12",
@@ -181,10 +257,10 @@ export function bookingSheet(
           name: "BOOKING",
           cells: colors
             ? [
-                [...BOOKING_HEADER, "COLOR ASSORTMENT"],
+                [...header, "COLOR ASSORTMENT"],
                 [...row, colors],
               ]
-            : [BOOKING_HEADER, row],
+            : [header, row],
         },
       ]),
     ),
@@ -200,12 +276,17 @@ export async function importAndClose(
   page: Page,
   file: ReturnType<typeof bookingSheet>,
   supplierName: string,
-  { checkSupplierPicker = false } = {},
+  { checkSupplierPicker = false, typeSupplier = false } = {},
 ) {
   await page.goto("/app/booking/import");
   await page
     .locator("[data-booking-import-form] input[type=file]")
     .setInputFiles(file);
+  await fillBookMeta(page);
+  // O Supplier do book digitado (o "Fornecedor" da Seleção de itens; dono,
+  // 25/11/2026).
+  if (typeSupplier)
+    await page.locator("[data-book-supplier-name]").fill(supplierName);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   // A etapa chama-se Book (dono, 13/11/2026; antes "Booking"): o título, a
@@ -292,9 +373,21 @@ export async function importAndClose(
       page.locator('[data-booking-row-note="saved"]').nth(i),
     ).toBeVisible();
   }
+  await setBookFamily(page);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/[?&]closed=1/);
   await expect(page.locator("[data-booking-item-analysis]")).toHaveCount(1);
+}
+
+/**
+ * Família do produto na capa do book (dono, 26/11/2026): o book só fecha
+ * com ela. Escolhe a de utilidades da demonstração e grava.
+ */
+export async function setBookFamily(page: Page, code = "20000000") {
+  await page.locator("select[data-book-family]").selectOption(code);
+  await page.locator("[data-book-family-save]").click();
+  await page.waitForURL(/[?&]family=1/);
+  await expect(page.locator("select[data-book-family]")).toHaveValue(code);
 }
 
 /**
@@ -316,13 +409,12 @@ export async function chooseItem(page: Page, hasText: string) {
 /**
  * Seleção de itens (docs/SUPPLIER_REQUESTS.md): a busca pela marca traz os
  * dois itens; agrupa, escolhe `chosen` (código) com `alternative` de
- * alternativa, grava e abre a solicitação ao fornecedor do escolhido.
- * Devolve o endereço da solicitação (sem a busca).
+ * alternativa e grava: no book da Wellmix, a cotação ao fornecedor do
+ * escolhido abre na hora. Devolve o endereço da solicitação (sem a busca).
  *
  * Com `cartons` (caixas master de 48 peças, a da planilha de teste), a
  * quantidade é digitada em "Total de caixas": confere que "Quantidade
- * (peças)" acompanha, que é ela que a escolha grava e que os dois campos
- * voltam com o mesmo número ao rever a escolha.
+ * (peças)" acompanha (é ela que a escolha grava).
  */
 export async function selectAndOpenSupplierRequest(
   page: Page,
@@ -371,42 +463,19 @@ export async function selectAndOpenSupplierRequest(
       pieces!,
     );
   }
-  // Gravar só guarda a escolha (nada vai ao fornecedor); a tela vai para a
-  // aba Blocos Sugeridos, onde o grupo aparece resolvido, com o ganhador em
-  // verde, e a solicitação abre dali.
+  // "Gravar escolha" no book subido pela Wellmix abre a cotação na hora
+  // (dono, 26/11/2026; docs/SUPPLIER_REQUESTS.md, "Embalagens e
+  // variações"): item sem variação e sem embalagem nova é uma combinação só,
+  // uma cotação, direto com o Supplier do book (sem os Blocos Sugeridos).
   await page.click("[data-selection-submit]");
-  await page.waitForURL(/[?&]saved=1/);
-  await expect(page).toHaveURL(/[?&]tab=blocks/);
-  await expect(page.locator("[data-selection-saved]")).toBeVisible();
-  const resolved = page.locator("[data-selection-resolved=saved]");
-  await expect(resolved).toHaveCount(1);
-  await expect(resolved.locator("[data-selection-winner]")).toContainText(tag);
-  if (cartons !== null) {
-    // A escolha gravou as peças das caixas digitadas; ao rever, os dois
-    // campos voltam com o mesmo número.
-    await expect(resolved.locator("[data-selection-winner]")).toContainText(
-      `${(cartons * 48).toLocaleString("pt-BR")} peças`,
-    );
-    await resolved.locator("[data-selection-block-open]").click();
-    await page.waitForURL(/ids=/);
-    await expect(page.locator("[data-selection-quantity]")).toHaveValue(
-      pieces!,
-    );
-    await expect(page.locator("[data-generate-total]")).toHaveValue(
-      String(cartons),
-    );
-    await page.goBack();
-    await expect(resolved).toHaveCount(1);
-  }
-  await page.click("[data-selection-open-all]");
   // Recém-aberta, a solicitação abre na tela do produto (view=item).
   await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\?.*created=1/);
   return page.url().split("?")[0];
 }
 
 /**
- * Tela do produto: as seções vêm recolhidas. Abre todas (a tela lembra as
- * abertas na aba e reabre sozinha depois de cada salvamento).
+ * Tela do produto: abre todas as seções e mostra todas as abas (a tela
+ * lembra as seções abertas e a aba, e volta igual depois de cada salvamento).
  */
 export async function gotoProduct(page: Page, id: string) {
   await page.goto(`/app/products/${id}`);
@@ -416,6 +485,13 @@ export async function gotoProduct(page: Page, id: string) {
   await folds.evaluateAll((els) =>
     els.forEach((el) => ((el as HTMLDetailsElement).open = true)),
   );
+  // Abas da ficha (dono, 29/11/2026): o teste enxerga todos os temas de uma
+  // vez, como na página comprida de antes.
+  await page
+    .locator("[data-tab-panel]")
+    .evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLElement).hidden = false)),
+    );
 }
 
 /**
@@ -609,6 +685,19 @@ export async function fillOrderTerms(
   await chooseOrderOrigin(page, options.country, options.family);
 }
 
+/**
+ * Condições do pedido completas se recolhem num resumo (dono, 19/11/2026):
+ * "Editar" abre o bloco de novo para mexer nos campos. Dois quadros (dono,
+ * 21/11/2026): Condições do pedido e Entrega, cada um com o seu "Editar";
+ * abre os dois.
+ */
+export async function editOrderTerms(page: Page) {
+  const edit = page.locator('[data-order-terms-toggle="edit"]');
+  while (await edit.count()) await edit.first().click();
+  for (const body of await page.locator("[data-order-terms-body]").all())
+    await expect(body).toBeVisible();
+}
+
 /** O login do cliente com acesso (obrigatório na venda pela Wellmix). */
 export async function chooseCustomerLogin(page: Page, email: string) {
   // Venda da Wellmix ao cliente (dono, 18/11/2026): o login não se escolhe
@@ -731,4 +820,147 @@ export async function createdRequestId(
     .getAttribute("data-batch-item"))!;
   if (open) await page.goto(`/app/requests/${id}`);
   return id;
+}
+
+/**
+ * Ficha técnica de um produto na resposta da cotação (dono, 20/11/2026;
+ * docs/PURCHASE_DEMAND.md, "Ficha técnica na cotação"): na primeira vez do
+ * par produto × fornecedor, preenche tudo (24 por caixa, 60 × 40 × 35 cm,
+ * 0,45 kg por peça, 12,5 kg a caixa, vidro do catálogo, JR-01); quem já
+ * vendeu marca "Confirmo os dados deste produto". Sem a ficha (já
+ * confirmada), nada. O inner não é dele (exigência do cliente, travada).
+ */
+export async function fillQuoteSheet(form: Locator, productId: string) {
+  if (!(await form.locator(`[data-quote-sheet="${productId}"]`).count()))
+    return;
+  const field = (key: string) =>
+    form.locator(`[data-sheet-field="${productId}.${key}"]`);
+  // O inner não é dele (exigência do cliente, travada); "Sem peso" desmarcado.
+  const noCode = form.locator(`[data-sheet-no-code="${productId}"]`);
+  if (await noCode.isChecked()) await noCode.uncheck();
+  const noWeight = form.locator(`[data-sheet-gross-unknown="${productId}"]`);
+  if (await noWeight.isChecked()) await noWeight.uncheck();
+  for (const [key, value] of [
+    ["masterBoxQty", "24"],
+    ["boxLengthCm", "60"],
+    ["boxWidthCm", "40"],
+    ["boxHeightCm", "35"],
+    ["cbm", ""],
+    ["netWeightKg", "0,45"],
+    ["grossWeightBoxKg", "12,5"],
+    ["factoryItemCode", "JR-01"],
+  ] as const)
+    await field(key).fill(value);
+  // Material só pelo catálogo (dono, 21/11/2026): busca e escolhe "Vidro".
+  const chip = form.locator(
+    `[data-material-picker="${productId}.material"] [data-material-chip="mat-vidro"]`,
+  );
+  if (!(await chip.count())) {
+    await field("material").fill("vidro");
+    await form
+      .locator(
+        `[data-material-options="${productId}.material"] [data-material-option="mat-vidro"]`,
+      )
+      .click();
+  }
+  await expect(chip).toBeVisible();
+  const confirm = form.locator(`[data-sheet-confirm="${productId}"]`);
+  if (await confirm.count()) await confirm.check();
+}
+
+/**
+ * Importar book: nº da loja e nome do supplier (abertos) e o Tipo de item,
+ * obrigatório (dono, 23 e 24/11/2026; docs/BOOKING.md, "Dinâmica dos books").
+ */
+export async function fillBookMeta(page: Page, itemType = "Teste E2E") {
+  // FOB ou EXW (dono, 24/11/2026): FOB, como as planilhas dos testes.
+  await page.locator("[data-book-incoterm]").selectOption("FOB");
+  await page.locator("[data-book-store-number]").fill("A 154678");
+  // A Fábrica fica em branco: vale a da planilha (digitada diferente, as
+  // linhas divergem e o book não fecha; coberto em book-work.spec.ts).
+  await page.locator("[data-book-item-type]").fill(itemType);
+}
+
+/** O pedido na tela do passo Inspeção (onde fica o relatório por produto). */
+const inspectionStepOf = (orderUrl: string) =>
+  `/app/flow/production/inspection/${new URL(orderUrl, "http://x").pathname
+    .split("/")
+    .pop()}`;
+
+/**
+ * Relatório de inspeção por produto (docs/INSPECTION_SHEET.md): o fornecedor
+ * logado envia uma foto em cada grupo de cada produto, informa o que o portal
+ * não tem e envia para a Wellmix validar.
+ */
+export async function sendInspectionSheet(page: Page, orderUrl: string) {
+  await page.goto(inspectionStepOf(orderUrl));
+  const rows = page.locator("[data-inspection-sheet-row]");
+  await expect(rows.first()).toBeVisible();
+  const ids = await rows.evaluateAll((els) =>
+    els.map((el) => el.getAttribute("data-inspection-sheet-row")!),
+  );
+  for (const id of ids) {
+    const row = page.locator(`[data-inspection-sheet-row="${id}"]`);
+    const slots = await row
+      .locator("[data-inspection-add]")
+      .evaluateAll((els) =>
+        els.map((el) => el.getAttribute("data-inspection-add")!),
+      );
+    for (const slot of slots) {
+      await row
+        .locator(`[data-inspection-add="${slot}"] input[type=file]`)
+        .setInputFiles(png);
+      await expect(
+        row.locator(`[data-inspection-slot="${slot}"] [data-inspection-photo]`),
+      ).toHaveCount(1, { timeout: 30_000 });
+    }
+    // Dados que o portal não tem: bruto maior que o líquido, códigos com os
+    // dígitos certos.
+    const values: Record<string, string> = {
+      ean13: "7891234567895",
+      dun14Master: "17891234567892",
+      dun14Inner: "",
+      innerQty: "",
+      masterQty: "12",
+      grossUnitKg: "1,2",
+      netUnitKg: "1",
+      grossMasterKg: "15",
+      netMasterKg: "12",
+      cbmPerCarton: "0,05",
+      factoryCode: "F-E2E",
+      price: "2,5",
+    };
+    const fields = row.locator(
+      "[data-inspection-field] input, [data-inspection-field] select",
+    );
+    for (let i = 0; i < (await fields.count()); i++) {
+      const field = fields.nth(i);
+      const name = (await field.getAttribute("name")) ?? "";
+      // "Medido" (o portal já tem o dado): fica em branco.
+      if (name.startsWith("m_")) continue;
+      const key = name.split("_")[0];
+      if ((await field.evaluate((el) => el.tagName)) === "SELECT")
+        await field.selectOption("USD");
+      else await field.fill(key in values ? values[key] : "10");
+    }
+  }
+  await page.locator("[data-inspection-sheet-submit]").click();
+  await page.waitForURL(/sheetDone=submitted/);
+  for (const id of ids)
+    await expect(
+      page.locator(`[data-inspection-sheet-row="${id}"]`),
+    ).toHaveAttribute("data-inspection-sheet-status", "submitted");
+}
+
+/** A Wellmix (logada) valida todas as linhas enviadas do relatório. */
+export async function approveInspectionSheet(page: Page, orderUrl: string) {
+  await page.goto(inspectionStepOf(orderUrl));
+  for (let guard = 0; guard < 50; guard++) {
+    const approve = page.locator("[data-inspection-sheet-approve]");
+    if (!(await approve.count())) break;
+    await approve.first().click();
+    await page.waitForURL(/sheetDone=approved/);
+    await page.goto(inspectionStepOf(orderUrl));
+  }
+  await expect(page.locator("[data-inspection-sheet-concluded]")).toBeVisible();
 }
