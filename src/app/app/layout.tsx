@@ -39,6 +39,7 @@ import { dataMode } from "@/lib/env";
 import { Suspense } from "react";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AccessWatcher } from "@/components/access-watcher";
+import { AutoTranslate } from "@/components/auto-translate";
 import { accessStamp } from "@/lib/auth/access-stamp";
 import { linkInPhase } from "@/lib/auth/phase";
 import { ChatDrawer } from "@/components/chat-drawer";
@@ -254,6 +255,11 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   if (!user) redirect("/login?next=/app");
   const t = await getT();
   const locale = await getLocale();
+  // Tradução automática da tela (docs/TRANSLATION.md): ligada nas
+  // Configurações e com a IA de verdade. Falha aqui não derruba o portal.
+  const autoTranslate = await import("@/lib/services/text-translation")
+    .then((m) => m.screenTranslationOn())
+    .catch(() => false);
   // Mensagens não lidas (selo do item "Mensagens" e do balão do cabeçalho);
   // quem é de fora também ganha a faixa com a mais recente. Falha aqui não
   // derruba o portal.
@@ -436,6 +442,16 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-full flex-1 flex-col">
       <Suspense fallback={null}>
         <AccessWatcher stamp={accessStamp(user)} />
+        {autoTranslate ? (
+          <AutoTranslate
+            locale={locale}
+            labels={{
+              note: t("autoTranslate.note"),
+              showOriginal: t("autoTranslate.showOriginal"),
+              showTranslation: t("autoTranslate.showTranslation"),
+            }}
+          />
+        ) : null}
         <NavigationProgress />
         <SelectOnFocus />
         <SubmitTracker />

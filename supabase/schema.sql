@@ -1221,6 +1221,20 @@ create index if not exists "request_drafts_by_user" on public."request_drafts" (
 create index if not exists "request_drafts_created" on public."request_drafts" ("createdAt");
 create index if not exists "request_drafts_created_id" on public."request_drafts" ("createdAt", "id");
 
+create table if not exists public."text_translations" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."text_translations" enable row level security;
+alter table public."text_translations" add column if not exists "target" text;
+alter table public."text_translations" add column if not exists "template" text;
+alter table public."text_translations" add column if not exists "text" text;
+alter table public."text_translations" add column if not exists "same" boolean;
+alter table public."text_translations" add column if not exists "model" text;
+create index if not exists "text_translations_created" on public."text_translations" ("createdAt");
+create index if not exists "text_translations_created_id" on public."text_translations" ("createdAt", "id");
+
 create table if not exists public."form_drafts" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

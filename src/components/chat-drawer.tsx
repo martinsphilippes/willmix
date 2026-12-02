@@ -637,7 +637,10 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
                     ) : null}
                     {m.attachment &&
                     m.body === `📎 ${m.attachment.name}` ? null : (
-                      <p className="whitespace-pre-wrap break-words">
+                      <p
+                        className="whitespace-pre-wrap break-words"
+                        data-no-translate={m.tr ? "" : undefined}
+                      >
                         {m.tr?.text ?? m.body}
                       </p>
                     )}

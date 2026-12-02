@@ -1,0 +1,282 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { getStore, type Locale } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
+import { getAiAdapter, type AiAdapter } from "@/lib/integrations/ai";
+import { screenTranslationPrompt } from "@/lib/ai/prompts";
+import { isSchemaMissing } from "@/lib/db/errors";
+import { dictionaries } from "@/i18n/dictionaries";
+import {
+  cacheKeyInput,
+  fillTemplate,
+  isTranslatable,
+  textTemplate,
+} from "@/lib/auto-translate";
+
+/*
+ * Tradução automática da tela (dono, 02/12/2026; docs/TRANSLATION.md). O
+ * navegador manda os textos da tela; aqui cada um vira um molde (números
+ * trocados por marcas), procurado no banco (`text_translations`); o que falta
+ * vai à IA em lotes e fica guardado. Da segunda vez em diante, ninguém espera
+ * a IA. Só com a IA de verdade (modo api): no modo mock ou manual, nada é
+ * traduzido (tradução de exemplo não aparece como real).
+ */
+
+/** Textos novos (sem tradução guardada) que vão à IA por chamada da rota. */
+const MAX_NEW_PER_REQUEST = 120;
+/** Por chamada à IA: textos e tamanho somado. */
+const AI_BATCH_ITEMS = 40;
+const AI_BATCH_CHARS = 6000;
+/** Chamadas à IA ao mesmo tempo, numa chamada da rota. */
+const AI_PARALLEL = 3;
+
+const aiSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        i: z.number().int().nonnegative(),
+        t: z.string().nullable().optional(),
+      }),
+    )
+    .default([]),
+});
+
+/** Moldes indo à IA neste servidor (duas telas pedindo o mesmo, uma chamada). */
+const inFlight = new Set<string>();
+
+const keyOf = (target: Locale, template: string) =>
+  createHash("sha256")
+    .update(cacheKeyInput(target, template))
+    .digest("hex")
+    .slice(0, 32);
+
+/*
+ * Texto da própria interface (o dicionário do idioma de quem vê) já está no
+ * idioma certo: não vai à IA nem ao banco. Igual a um valor do dicionário, ou
+ * a um valor com {valores} preenchidos.
+ */
+const uiKnown = new Map<Locale, { exact: Set<string>; patterns: RegExp[] }>();
+function uiTexts(target: Locale) {
+  let known = uiKnown.get(target);
+  if (known) return known;
+  const exact = new Set<string>();
+  const patterns: RegExp[] = [];
+  for (const value of Object.values(dictionaries[target] ?? {})) {
+    if (typeof value !== "string") continue;
+    const v = value.replace(/\s+/g, " ").trim();
+    if (!v.includes("{")) {
+      exact.add(v);
+      continue;
+    }
+    const parts = v.split(/\{[^}]*\}/);
+    // Só o valor com texto fixo bastante (não "{n} {unit}").
+    if (parts.join("").replace(/[^\p{L}]/gu, "").length < 4) continue;
+    patterns.push(
+      new RegExp(
+        `^${parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\S]*?")}$`,
+        "u",
+      ),
+    );
+  }
+  known = { exact, patterns };
+  uiKnown.set(target, known);
+  return known;
+}
+
+/** O texto é da interface do portal, no idioma de destino? */
+export function isUiText(target: Locale, text: string): boolean {
+  const t = text.replace(/\s+/g, " ").trim();
+  const { exact, patterns } = uiTexts(target);
+  return exact.has(t) || patterns.some((re) => re.test(t));
+}
+
+export interface ScreenTranslation {
+  /** Texto → tradução (null: já está no idioma de quem vê, fica como está). */
+  results: Record<string, string | null>;
+  /** Textos ainda sem tradução (a IA não respondeu a tempo): a tela pede de novo depois. */
+  pending: string[];
+}
+
+/** A tradução da tela está ligada (chave nas Configurações e IA de verdade)? */
+export async function screenTranslationOn(): Promise<boolean> {
+  const settings = await getSettings();
+  // Modo mock também liga a tela (testes e demonstração), mas a rota só
+  // traduz com a IA de verdade.
+  return (
+    settings.autoTranslateScreens && getAiAdapter(settings).mode !== "manual"
+  );
+}
+
+/**
+ * Traduz os textos para o idioma de destino, pelo cache e pela IA. `adapter`
+ * só nos testes.
+ */
+export async function translateScreenTexts(
+  target: Locale,
+  texts: readonly string[],
+  { adapter: given }: { adapter?: AiAdapter } = {},
+): Promise<ScreenTranslation> {
+  const out: ScreenTranslation = { results: {}, pending: [] };
+  const settings = await getSettings();
+  const adapter = given ?? getAiAdapter(settings);
+  if (!given && (!settings.autoTranslateScreens || adapter.mode !== "api"))
+    return out;
+
+  // Os textos e os moldes deles.
+  const byKey = new Map<
+    string,
+    { template: string; texts: { text: string; numbers: string[] }[] }
+  >();
+  for (const text of new Set(texts)) {
+    if (!isTranslatable(text) || isUiText(target, text)) {
+      out.results[text] = null;
+      continue;
+    }
+    const { template, numbers } = textTemplate(text);
+    const key = keyOf(target, template);
+    const entry = byKey.get(key) ?? { template, texts: [] };
+    entry.texts.push({ text, numbers });
+    byKey.set(key, entry);
+  }
+  if (!byKey.size) return out;
+
+  const store = getStore();
+  const apply = (key: string, translated: string | null) => {
+    for (const { text, numbers } of byKey.get(key)?.texts ?? [])
+      out.results[text] =
+        translated === null ? null : fillTemplate(translated, numbers);
+  };
+
+  // 1. O que já está guardado.
+  let cached: { id: string; text: string | null }[] = [];
+  try {
+    const ids = [...byKey.keys()];
+    for (let i = 0; i < ids.length; i += 200)
+      cached.push(
+        ...(await store.list("text_translations", {
+          filter: { id: ids.slice(i, i + 200) },
+        })),
+      );
+  } catch (error) {
+    // Tabela ainda não publicada: segue sem cache (não grava).
+    if (!isSchemaMissing(error)) throw error;
+    cached = [];
+  }
+  for (const row of cached) apply(row.id, row.text ?? null);
+  const done = new Set(cached.map((r) => r.id));
+
+  // 2. O que falta, à IA (um tanto por vez; o resto volta como pendente).
+  const missing = [...byKey.keys()].filter((k) => !done.has(k));
+  const now = missing
+    .filter((k) => !inFlight.has(k))
+    .slice(0, MAX_NEW_PER_REQUEST);
+  const later = missing.filter((k) => !now.includes(k));
+  for (const k of later)
+    out.pending.push(...(byKey.get(k)?.texts.map((t) => t.text) ?? []));
+  if (!now.length) return out;
+
+  const batches: string[][] = [];
+  let batch: string[] = [];
+  let chars = 0;
+  for (const k of now) {
+    const size = byKey.get(k)!.template.length;
+    if (
+      batch.length &&
+      (batch.length >= AI_BATCH_ITEMS || chars + size > AI_BATCH_CHARS)
+    ) {
+      batches.push(batch);
+      batch = [];
+      chars = 0;
+    }
+    batch.push(k);
+    chars += size;
+  }
+  if (batch.length) batches.push(batch);
+
+  now.forEach((k) => inFlight.add(k));
+  try {
+    for (let i = 0; i < batches.length; i += AI_PARALLEL)
+      await Promise.all(
+        batches.slice(i, i + AI_PARALLEL).map(async (keys) => {
+          const ok = await translateBatch(target, keys, byKey, adapter);
+          for (const k of keys) {
+            if (ok.has(k)) apply(k, ok.get(k)!);
+            else
+              out.pending.push(
+                ...(byKey.get(k)?.texts.map((t) => t.text) ?? []),
+              );
+          }
+        }),
+      );
+  } finally {
+    now.forEach((k) => inFlight.delete(k));
+  }
+  return out;
+}
+
+/** Um lote à IA; grava o que voltou certo. Devolve molde → tradução (null = igual). */
+async function translateBatch(
+  target: Locale,
+  keys: string[],
+  byKey: Map<string, { template: string }>,
+  adapter: AiAdapter,
+): Promise<Map<string, string | null>> {
+  const got = new Map<string, string | null>();
+  const templates = keys.map((k) => byKey.get(k)!.template);
+  let json: Record<string, unknown> | null = null;
+  try {
+    const result = await adapter.complete(
+      screenTranslationPrompt(target as "pt" | "en" | "zh", templates),
+      null,
+      { maxTokens: 8000 },
+    );
+    json = result?.json ?? null;
+  } catch (error) {
+    console.error("[text-translation] IA", error);
+    return got;
+  }
+  const parsed = aiSchema.safeParse(json ?? {});
+  if (!parsed.success) return got;
+  const rows: {
+    id: string;
+    target: string;
+    template: string;
+    text: string | null;
+    same: boolean;
+    model: string | null;
+  }[] = [];
+  for (const item of parsed.data.items) {
+    const key = keys[item.i];
+    if (!key || got.has(key)) continue;
+    const template = templates[item.i];
+    const t = typeof item.t === "string" ? item.t.trim() : null;
+    const same = !t || t === template;
+    // A tradução precisa manter todas as marcas dos números.
+    const marks = template.match(/⟦\d+⟧/g) ?? [];
+    if (!same && marks.some((m) => !t!.includes(m))) continue;
+    const text = same ? null : t!.slice(0, 8000);
+    got.set(key, text);
+    rows.push({
+      id: key,
+      target,
+      template,
+      text,
+      same,
+      model: adapter.model,
+    });
+  }
+  if (rows.length) {
+    const store = getStore();
+    try {
+      // Os dois bancos (Supabase e memória) gravam pela chave; sem isso, só
+      // não guarda (a tradução vale para esta tela).
+      if (store.upsertMany) await store.upsertMany("text_translations", rows);
+    } catch (error) {
+      if (!isSchemaMissing(error))
+        console.error("[text-translation] grava", error);
+    }
+  }
+  return got;
+}

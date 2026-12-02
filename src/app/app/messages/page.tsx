@@ -579,6 +579,7 @@ function Thread({
                       <p
                         className="whitespace-pre-wrap break-words"
                         lang={m.tr?.text ? t.locale : undefined}
+                        data-no-translate={m.tr ? "" : undefined}
                       >
                         {m.tr?.text ?? m.body}
                       </p>

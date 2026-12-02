@@ -990,6 +990,21 @@ export default async function SettingsPage({
                   className="font-mono text-xs"
                 />
               </Field>
+              {/* Tradução automática da tela (dono, 02/12/2026;
+                  docs/TRANSLATION.md). */}
+              <Field
+                label={t("autoTranslate.settings.label")}
+                hint={t("autoTranslate.settings.hint")}
+              >
+                <Select
+                  name="autoTranslateScreens"
+                  defaultValue={String(s.autoTranslateScreens)}
+                  data-setting-auto-translate
+                >
+                  <option value="true">{t("common.yes")}</option>
+                  <option value="false">{t("common.no")}</option>
+                </Select>
+              </Field>
             </div>
           </Group>
           {/* Referências por IA na escolha do grupo (OpenAI): prompts padrão e modelos. */}

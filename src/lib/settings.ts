@@ -256,6 +256,12 @@ export const DEFAULT_SETTINGS = {
   aiMode: "AUTO" as "AUTO" | "MOCK" | "MANUAL",
   /** Modelo usado na API (lido a cada chamada; nada fixo em componente). */
   aiModel: "claude-sonnet-5-5",
+  /**
+   * Tradução automática da tela (dono, 02/12/2026; docs/TRANSLATION.md):
+   * todo texto digitado no portal aparece no idioma de quem vê, pela IA (só
+   * no modo api), com o original a um toque.
+   */
+  autoTranslateScreens: true,
   /*
    * Referências por IA na escolha do grupo (docs/SUPPLIER_REQUESTS.md,
    * "Referências por IA"): os três prompts padrão (editáveis em cada escolha)
