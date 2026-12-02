@@ -40,6 +40,7 @@ import { Suspense } from "react";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AccessWatcher } from "@/components/access-watcher";
 import { accessStamp } from "@/lib/auth/access-stamp";
+import { linkInPhase } from "@/lib/auth/phase";
 import { ChatDrawer } from "@/components/chat-drawer";
 import { ChatAccess } from "@/components/chat-access";
 import {
@@ -285,7 +286,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           direction: "desc",
           limit: 100,
         })
-      ).filter((n) => !n.readAt).length
+      ).filter((n) => !n.readAt && linkInPhase(user, n.link)).length
     : 0;
   // Contadores do menu (docs/FLOW_MENU.md): o que espera ação do login em
   // cada passo, das mesmas pendências da tela Pendências; vermelho quando

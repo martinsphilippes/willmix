@@ -113,6 +113,7 @@ import * as navGroups from "./nav-groups";
 import * as flow from "./flow";
 import * as orderSummary from "./order-summary";
 import * as goLive from "./go-live";
+import * as rollout from "./rollout";
 import * as milestones from "./milestones";
 import * as milestoneMigration from "./milestone-migration";
 import * as entityLinks from "./entity-links";
@@ -279,6 +280,7 @@ export const modulesPt = {
   ...flow.pt,
   ...orderSummary.pt,
   ...goLive.pt,
+  ...rollout.pt,
   ...milestones.pt,
   ...milestoneMigration.pt,
   ...entityLinks.pt,
@@ -473,6 +475,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...flow.en,
   ...orderSummary.en,
   ...goLive.en,
+  ...rollout.en,
   ...milestones.en,
   ...milestoneMigration.en,
   ...entityLinks.en,
@@ -667,6 +670,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...flow.zh,
   ...orderSummary.zh,
   ...goLive.zh,
+  ...rollout.zh,
   ...milestones.zh,
   ...milestoneMigration.zh,
   ...entityLinks.zh,

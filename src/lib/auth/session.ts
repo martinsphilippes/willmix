@@ -14,6 +14,8 @@ import { verifyPassword } from "./password";
 import { signToken, verifyToken } from "./token";
 
 export const MEMORY_COOKIE = "wm_session";
+/** Endereço da página pedida, que o proxy repassa (src/proxy.ts). */
+export const REQUEST_PATH_HEADER = "x-wm-path";
 const SESSION_DAYS = 7;
 
 export class AuthError extends Error {}
@@ -211,6 +213,26 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     } catch (error) {
       // Banco fora do ar: o padrão de fábrica do papel.
       console.error("externalAccessFor", error);
+    }
+  }
+  // Go-live gradual (docs/GO_LIVE.md): com a fase ligada, quem não é
+  // administrador leva a lente das áreas liberadas e o endereço pedido (o
+  // proxy informa), para o menu e a guarda das páginas.
+  if (user && user.role !== "admin") {
+    const [{ loadRollout }, { attachRollout }] = await Promise.all([
+      import("@/lib/services/rollout"),
+      import("@/lib/auth/access-cache"),
+    ]);
+    const state = await loadRollout();
+    if (state) {
+      let path: string | null = null;
+      try {
+        const { headers } = await import("next/headers");
+        path = (await headers()).get(REQUEST_PATH_HEADER);
+      } catch {
+        // Fora de uma página (job, teste): sem endereço.
+      }
+      attachRollout(user, { areas: new Set(state.areas), path });
     }
   }
   return user;

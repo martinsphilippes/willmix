@@ -6,6 +6,9 @@ import {
 } from "@/lib/services/supplier-terms";
 
 export const dynamic = "force-dynamic";
+// São mais de dez tarefas em fila (lembretes, Sankhya, pedidos filhos,
+// boletos…): com o tempo padrão, as últimas podiam não rodar (02/12/2026).
+export const maxDuration = 300;
 
 /**
  * Job de cobrança: procura marcos atrasados ou perto do prazo e avisa o responsável.

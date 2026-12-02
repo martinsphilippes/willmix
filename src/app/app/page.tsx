@@ -8,6 +8,9 @@ import {
 } from "@/lib/auth/screens";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isWellmix } from "@/lib/auth/permissions";
+import { rolloutOf } from "@/lib/auth/access-cache";
+import { isPathReleased } from "@/lib/rollout";
+import { phaseStartPath } from "@/lib/nav";
 import { getT } from "@/i18n/server";
 import { ControlTower } from "@/components/control-tower";
 import { TaskList } from "@/components/task-list";
@@ -20,12 +23,24 @@ import { Alert, Empty, PageHeader } from "@/components/ui";
 export default async function AppHome({ searchParams }: PageProps<"/app">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app");
-  const { filter, card, stage, group, denied } = await searchParams;
+  const { filter, card, stage, group, denied, notyet } = await searchParams;
   // Tela negada (?denied=…): o aviso segue para o início de cada papel.
   const deniedQs =
     typeof denied === "string" && /^[a-zA-Z]{1,30}$/.test(denied)
       ? `?denied=${denied}`
       : "";
+  // Go-live gradual (docs/GO_LIVE.md): a lente da fase; nula para o
+  // administrador e com a fase desligada.
+  const lens = rolloutOf(user);
+  const released = (path: string) =>
+    !lens || isPathReleased(lens.areas, user, path);
+  const notYet = notyet === "1";
+  // O início da equipe (Control Tower) ainda não foi liberado nesta fase:
+  // vai ao primeiro item do menu, que já vem só com as áreas liberadas.
+  if (isWellmix(user) && !released("/app")) {
+    const start = phaseStartPath(user);
+    redirect(notYet ? `${start}?notyet=1` : `${start}${deniedQs}`);
+  }
   // Control Tower desmarcado nas funções do login (Equipe → Funções, card
   // "Início"): vai à primeira tela do menu que ele abre. Sem nenhuma, fica
   // aqui com a saudação (abaixo), sem entrar em ciclo.
@@ -48,9 +63,10 @@ export default async function AppHome({ searchParams }: PageProps<"/app">) {
   // Sem a vitrine no perfil (Gestão de telas), vai às solicitações; sem as
   // duas, fica aqui, nas pendências (não entra em ciclo).
   if (user.role === "customer") {
-    if (user.partyId && canOpen(user, "explore"))
+    if (user.partyId && canOpen(user, "explore") && released("/app/explore"))
       redirect(`/app/explore${deniedQs}`);
-    if (canOpen(user, "requests")) redirect(`/app/requests${deniedQs}`);
+    if (canOpen(user, "requests") && released("/app/requests"))
+      redirect(`/app/requests${deniedQs}`);
   }
   // Sem Pendências no perfil (Gestão de telas): o início fica com a saudação
   // e o aviso da tela negada; a lista de pendências não aparece aqui também.
@@ -73,6 +89,11 @@ export default async function AppHome({ searchParams }: PageProps<"/app">) {
             {t("access.denied", { screen: t(SCREEN_LABEL[deniedScreen]) })}
           </Alert>
         ) : null}
+        {notYet ? (
+          <Alert tone="info">
+            <span data-phase-not-yet="">{t("rollout.notYet")}</span>
+          </Alert>
+        ) : null}
         <Empty>
           <span data-home-no-tasks="">{t("partnerAccess.home.noTasks")}</span>
         </Empty>
@@ -80,6 +101,10 @@ export default async function AppHome({ searchParams }: PageProps<"/app">) {
     );
   }
   return (
-    <TaskList user={user} denied={typeof denied === "string" ? denied : null} />
+    <TaskList
+      user={user}
+      denied={typeof denied === "string" ? denied : null}
+      notYet={notYet}
+    />
   );
 }

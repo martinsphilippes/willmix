@@ -2,20 +2,11 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
-import {
-  Alert,
-  Card,
-  LinkButton,
-  PageHeader,
-  TextLink,
-} from "@/components/ui";
+import { Alert, Card, LinkButton, PageHeader, TextLink } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { SummaryRebuildProgress } from "@/components/summary-rebuild-progress";
 import { goLiveStatus } from "@/lib/services/go-live";
-import {
-  continueGoLiveAction,
-  startGoLiveAction,
-} from "../../actions/go-live";
+import { continueGoLiveAction, startGoLiveAction } from "../../actions/go-live";
 
 export const maxDuration = 300;
 
@@ -69,9 +60,11 @@ export default async function GoLivePage({
       ) : null}
       {error ? (
         <Alert tone="danger">
-          {error === "confirm"
-            ? t("goLive.error.confirm")
-            : t("goLive.error", { detail: error })}
+          {error === "phase"
+            ? t("rollout.historyBlocked")
+            : error === "confirm"
+              ? t("goLive.error.confirm")
+              : t("goLive.error", { detail: error })}
         </Alert>
       ) : null}
       <Card className="mt-3" title={t("goLive.status")}>

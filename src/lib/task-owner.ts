@@ -1,5 +1,7 @@
 import { can, type ActionKey } from "@/lib/auth/function-access";
 import { canOpen, type Screen } from "@/lib/auth/screens";
+import { rolloutOf } from "@/lib/auth/access-cache";
+import { isPathReleased } from "@/lib/rollout";
 import type { Role, StageKey, User } from "@/lib/db/schema";
 import {
   DOWN_PAYMENT_KEY,
@@ -175,6 +177,20 @@ interface Filterable {
   stepKey?: string | null;
   items?: TaskItem[];
   ownerUserId?: string | null;
+  /** Para onde a pendência leva (o go-live gradual confere a área). */
+  link?: string;
+}
+
+/**
+ * Go-live gradual (docs/GO_LIVE.md): com a fase ligada, a pendência que leva
+ * a uma área ainda não liberada não aparece para quem não é administrador.
+ */
+function tasksInPhase<T extends Filterable>(user: Who, tasks: T[]): T[] {
+  const lens = rolloutOf(user);
+  if (!lens) return tasks;
+  return tasks.filter(
+    (task) => !task.link || isPathReleased(lens.areas, user, task.link),
+  );
 }
 
 /**
@@ -184,8 +200,9 @@ interface Filterable {
  */
 export function tasksForFunctions<T extends Filterable>(
   user: Who & Pick<User, "id">,
-  tasks: T[],
+  all: T[],
 ): T[] {
+  const tasks = tasksInPhase(user, all);
   if (user.role !== "operator") return tasks;
   const out: T[] = [];
   for (const task of tasks) {

@@ -1,7 +1,9 @@
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { REQUEST_SCREEN } from "@/lib/request-screens";
 
+import { rolloutOf } from "@/lib/auth/access-cache";
 import { isWellmix } from "@/lib/auth/permissions";
+import { isPathReleased } from "@/lib/rollout";
 import { canOpen, menuScreensFor, type Screen } from "@/lib/auth/screens";
 import type { User } from "@/lib/db/schema";
 import {
@@ -263,13 +265,31 @@ function withOpenedScreens(links: NavLink[]): NavLink[] {
  */
 function pick(has: Set<Screen>, entries: Entry[], granted: Entry[] = []) {
   const extra = new Set(granted.map(([, link]) => link));
+  const released = releasedOf.get(has);
   return [...entries, ...granted]
     .filter(
       ([screen, link]) =>
         has.has(screen) &&
-        (extra.has(link) || !MENU_HIDDEN.includes(link.href)),
+        (extra.has(link) || !MENU_HIDDEN.includes(link.href)) &&
+        (!released || released(link.href)),
     )
     .map(([, link]) => link);
+}
+
+/*
+ * Go-live gradual (docs/GO_LIVE.md): com a fase ligada, o menu de quem não é
+ * administrador só mostra os links das áreas liberadas. A regra fica presa
+ * ao conjunto de telas do login (o que `pick` já recebe), para valer em
+ * todos os grupos sem passar mais um parâmetro por eles.
+ */
+const releasedOf = new WeakMap<Set<Screen>, (href: string) => boolean>();
+
+function menuScreensInPhase(user: Pick<User, "role">): Set<Screen> {
+  const has = menuScreensFor(user);
+  const lens = rolloutOf(user);
+  if (lens)
+    releasedOf.set(has, (href) => isPathReleased(lens.areas, user, href));
+  return has;
 }
 
 /*
@@ -314,7 +334,7 @@ export function navFor(
   user: Pick<User, "role"> & Partial<Pick<User, "functions">>,
   options: NavOptions = {},
 ): NavEntry[] {
-  const has = menuScreensFor(user);
+  const has = menuScreensInPhase(user);
   if (isWellmix(user)) {
     return [
       ...pick(has, [
@@ -627,9 +647,10 @@ export const PARTNERS_AREA: readonly string[] = [
  */
 function teamAreaLink(has: Set<Screen>): NavLink | null {
   const base = { key: "nav.teamAccess", icon: "team" } as const;
-  if (has.has("team"))
+  const released = releasedOf.get(has) ?? (() => true);
+  if (has.has("team") && released("/app/team"))
     return { ...base, href: "/app/team", match: [...PARTNERS_AREA] };
-  if (has.has("parties"))
+  if (has.has("parties") && released("/app/parties"))
     return {
       ...base,
       href: "/app/parties",
@@ -643,7 +664,7 @@ export function navFooterFor(
   user: Pick<User, "role"> & Partial<Pick<User, "functions">>,
 ): NavLink[] {
   if (!isWellmix(user)) return [];
-  const has = menuScreensFor(user);
+  const has = menuScreensInPhase(user);
   const teamArea = teamAreaLink(has);
   return [
     ...pick(has, [
@@ -708,4 +729,18 @@ export function isActiveLink(
     isActiveHref(link.href, pathname) ||
     (link.match ?? []).some((href) => isActiveHref(href, pathname))
   );
+}
+
+/**
+ * Go-live gradual: para onde vai quem não tem o início liberado nesta fase
+ * (o Control Tower da equipe). O primeiro link do menu do login, que já vem
+ * só com as áreas liberadas; sem nenhum, o Treinamento (aberto a todos).
+ */
+export function phaseStartPath(
+  user: Pick<User, "role"> & Partial<Pick<User, "functions">>,
+): string {
+  const first = flattenNav([...navFor(user), ...navFooterFor(user)]).find(
+    (link) => link.href !== "/app",
+  );
+  return first?.href ?? "/app/training";
 }

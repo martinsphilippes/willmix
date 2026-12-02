@@ -1,5 +1,5 @@
 import { isAdmin } from "./permissions";
-import { accessOf } from "./access-cache";
+import { accessOf, rolloutOf } from "./access-cache";
 import { menuScreensFor, screensFor } from "./screens";
 import type { User } from "@/lib/db/schema";
 
@@ -21,7 +21,10 @@ export function accessStamp(
   const actions = isAdmin(user)
     ? "*"
     : [...(accessOf(user)?.actions ?? [])].sort().join(",");
-  return fnv1a(`${user.role}|${screens}|${menu}|${actions}`);
+  // Go-live gradual: mudou a fase, o menu das sessões abertas é refeito.
+  const lens = rolloutOf(user);
+  const phase = lens ? `|fase:${[...lens.areas].sort().join(",")}` : "";
+  return fnv1a(`${user.role}|${screens}|${menu}|${actions}${phase}`);
 }
 
 /** Hash curto (FNV-1a de 32 bits, em base 36): só para comparar igual ou diferente. */

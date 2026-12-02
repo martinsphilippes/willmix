@@ -22,6 +22,13 @@ import { requesterTarget, notify } from "./notifications";
  * os itens obrigatórios do marco que já podem ser feitos (milestone-due.ts).
  */
 export async function runReminders() {
+  // Go-live gradual (docs/GO_LIVE.md): com o pedido fora da fase, ninguém
+  // trabalha os marcos no portal, e o lembrete de atraso não sai (nem para o
+  // administrador). O `reminderSentAt` não é tocado: liberada a área, os
+  // lembretes voltam no dia seguinte.
+  const { areaReleased } = await import("./rollout");
+  if (!(await areaReleased("order")))
+    return { checked: 0, sent: 0, skipped: "rollout" as const };
   const store = getStore();
   const settings = await getSettings();
   const now = Date.now();

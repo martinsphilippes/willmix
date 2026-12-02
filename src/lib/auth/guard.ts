@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import type { User } from "@/lib/db/schema";
+import { isPathReleased } from "@/lib/rollout";
+import { rolloutOf } from "./access-cache";
 import { canOpen, type Screen } from "./screens";
 
 /**
@@ -13,4 +15,9 @@ export function requireScreen(
   screen: Screen,
 ): void {
   if (!canOpen(user, screen)) redirect(`/app?denied=${screen}`);
+  // Go-live gradual (docs/GO_LIVE.md): a tela existe para o login, mas a
+  // área dela ainda não foi liberada nesta fase. O início explica.
+  const lens = rolloutOf(user);
+  if (lens?.path && !isPathReleased(lens.areas, user, lens.path))
+    redirect("/app?notyet=1");
 }
