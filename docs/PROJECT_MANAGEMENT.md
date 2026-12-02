@@ -92,6 +92,30 @@ acompanhar. Desde 01/12/2026:
 - Cópia do quadro anterior no banco: `backup.project_docs_20261201` (antes da
   revisão de status) e `backup.project_docs_20261201b` (antes das histórias).
 
+## Atividade de cada item do checklist (02/12/2026)
+
+Pedido do dono: cada linha do checklist da história ganha um subitem, a
+**atividade**, com informações parecidas com as da história, no nível dela.
+
+- No checklist, cada linha tem o botão **Abrir** e, ao lado do nome, um resumo
+  do que a atividade tem (responsável, prazo em vermelho se passou, 📝
+  descrição, 💬 comentários, 📎 arquivos).
+- A atividade abre na própria gaveta, com "← Voltar para a história": Feita
+  (com quem e quando), nome, responsável, prazo, horas estimadas e realizadas,
+  link "Ver funcionando", descrição, anexos, histórico próprio e comentário.
+- "Salvar atividade" grava os campos; voltar ou fechar com algo alterado
+  também grava. Marcar Feita, comentar e anexar gravam na hora. Tudo vai para
+  o histórico da atividade e, com o prefixo `Atividade «nome» ·`, para o da
+  história.
+- Dados: dentro do próprio item, em `etapas[]` da atividade em
+  `project_docs` (`id`, `descricao`, `responsavel`, `prazo`, `horasEst`,
+  `horasReal`, `link`, `anexos`, `historico`), sem coluna nova. O item antigo
+  sem `id` ganha um na primeira gravação. O Salvar da história mantém os
+  comentários e anexos das atividades gravados por outra pessoa
+  (`mergeItems`).
+- Os anexos da atividade abrem pelo mesmo `/app/project-management/file`, que
+  passou a aceitar a chave que está em `etapas[].anexos`.
+
 ## Mudar a plataforma
 
 Desde 01/12/2026 o portal é a fonte da plataforma (o artifact do claude.ai

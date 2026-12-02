@@ -653,6 +653,14 @@ tr.click:hover td{background:var(--surface-2)}
 .chk input.chk-t:focus{border-color:var(--accent);background:var(--bg);outline:none}
 .chk li.ok .chk-t{text-decoration:line-through;color:var(--muted)}
 .chkadd{display:flex;gap:6px;margin-top:6px}
+/* atividade do checklist (dono, 02/12/2026): cada item abre o detalhe dele */
+.chk .chk-m{flex:none;display:inline-flex;gap:6px;align-items:center;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.chk .chk-m .late{color:var(--accent)}
+.chk .chk-o{flex:none;font:inherit;font-size:12px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;cursor:pointer}
+.chk .chk-o:hover{border-color:var(--muted)}
+.it-back{font-size:13px}
+.it-ok{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600}
+.it-ok small{font-weight:400;color:var(--muted);font-size:12px}
 .chkadd input{flex:1;min-width:0;font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;padding:6px 8px}
 /* visão do dono: semáforo por etapa, rosca por status e previsto × realizado */
 .pj-tabs{flex-wrap:wrap;overflow:visible}
@@ -8809,7 +8817,7 @@ const PJ = (function(){
   const lst = { st: new Set(), prio: "", late: false, soon: false, sort: "prazo", dir: 1 };
   const now0 = new Date(); let cal = { y: now0.getFullYear(), m: now0.getMonth() };
   let docType = "", showOff = false, pEdit = null;
-  let openId = null, draft = null, isNew = false, confirmDel = false, busy = new Set(), dragId = null;
+  let openId = null, draft = null, isNew = false, confirmDel = false, itemOpen = null, busy = new Set(), dragId = null;
   const el = id => document.getElementById(id);
   const pad = n => String(n).padStart(2, "0");
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -9269,11 +9277,14 @@ const PJ = (function(){
     draft = { etapas: [], id: k.id, n: k.n, titulo: "", frente: fFrente || "Pedido", status: "afazer", prioridade: "media", responsavel: fResp || "", solicitante: "", abertura: today(), prazo: "", conclusao: "", tags: [], horasEst: null, horasReal: null, proximo: "", descricao: "", fase: fFase || "f1", tela: "", passo: "", anexos: [], historico: [] };
     drawer(true);
   }
-  function close(){ openId = null; draft = null; const d = el("pjDrawer"); d.classList.remove("show"); d.setAttribute("aria-hidden", "true"); el("pjScrim").classList.remove("show"); }
+  function close(){ openId = null; draft = null; itemOpen = null; const d = el("pjDrawer"); d.classList.remove("show"); d.setAttribute("aria-hidden", "true"); el("pjScrim").classList.remove("show"); }
   async function drawer(first){
     const d = el("pjDrawer"); if (!draft) return;
     if (!first && el("pjF-titulo") && !el("pjF-titulo").disabled) readForm();
-    if (!isNew) { const a = acts.find(x => x.id === openId); if (a) { draft.historico = a.historico || []; draft.anexos = a.anexos || []; } }
+    if (!isNew) { const a = acts.find(x => x.id === openId); if (a) { draft.historico = a.historico || []; draft.anexos = a.anexos || [];
+      // o checklist grava na hora: fora de uma escrita em curso, vale o que está no banco (comentários e anexos das atividades)
+      if (!busy.has(openId)) draft.etapas = JSON.parse(JSON.stringify(a.etapas || [])); } }
+    if (itemOpen) return itemDrawer(first);
     const cTxt = el("pjC") ? el("pjC").value : "", chkTxt = el("pjChkNew") ? el("pjChkNew").value : "", ajTxt = el("pjAj") ? el("pjAj").value : "";
     const ro = !writable(), dis = ro ? " disabled" : "";
     const opt = (L, v) => L.map(([k,n]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(n)}</option>`).join("");
@@ -9314,7 +9325,7 @@ const PJ = (function(){
           <label class="ff full">Próximo passo<input id="pjF-proximo" value="${esc(draft.proximo || "")}"${dis}></label>
           <label class="ff full">Descrição<textarea id="pjF-descricao" rows="4"${dis}>${esc(draft.descricao || "")}</textarea></label>
         </div>
-        <div><div class="lbl">Checklist ${(draft.etapas || []).length ? `(${draft.etapas.filter(x => x.ok).length} de ${draft.etapas.length})` : ""}</div>${(draft.etapas || []).length ? `<div class="pj-prog" style="margin:4px 0 8px"><i style="width:${Math.round(draft.etapas.filter(x => x.ok).length / draft.etapas.length * 100)}%"></i></div>` : ""}<ul class="chk">${(draft.etapas || []).map((x, i) => `<li${x.ok ? ' class="ok"' : ""}><input type="checkbox" data-pj-chk="${i}" aria-label="Feito"${x.ok ? " checked" : ""}${dis}>${ro ? `<span class="chk-t">${esc(x.t)}</span>` : `<input class="chk-t" id="pjChkT${i}" data-pj-chkt="${i}" value="${esc(x.t)}" aria-label="Item do checklist">`}${ro ? "" : `<button class="x" type="button" data-pj-chkdel="${i}" aria-label="Tirar o item">×</button>`}</li>`).join("") || `<li class="muted" style="font-size:13px">Nenhum item. Divida a história em entregas menores para marcar o que já foi feito.</li>`}</ul>
+        <div><div class="lbl">Checklist ${(draft.etapas || []).length ? `(${draft.etapas.filter(x => x.ok).length} de ${draft.etapas.length})` : ""}</div>${(draft.etapas || []).length ? `<div class="pj-prog" style="margin:4px 0 8px"><i style="width:${Math.round(draft.etapas.filter(x => x.ok).length / draft.etapas.length * 100)}%"></i></div>` : ""}<ul class="chk">${(draft.etapas || []).map((x, i) => `<li${x.ok ? ' class="ok"' : ""}><input type="checkbox" data-pj-chk="${i}" aria-label="Feito"${x.ok ? " checked" : ""}${dis}>${ro ? `<span class="chk-t">${esc(x.t)}</span>` : `<input class="chk-t" id="pjChkT${i}" data-pj-chkt="${i}" value="${esc(x.t)}" aria-label="Item do checklist">`}${itemMeta(x)}<button class="chk-o" type="button" data-pj-iopen="${i}" title="Abrir a atividade: descrição, responsável, prazo, comentários e arquivos">Abrir</button>${ro ? "" : `<button class="x" type="button" data-pj-chkdel="${i}" aria-label="Tirar o item">×</button>`}</li>`).join("") || `<li class="muted" style="font-size:13px">Nenhum item. Divida a história em entregas menores para marcar o que já foi feito.</li>`}</ul>
           ${ro ? "" : `<div class="chkadd"><input id="pjChkNew" placeholder="Novo item, ex.: tela pronta para validar"><button class="btn" type="button" data-pj-chkadd>Adicionar</button></div>`}</div>
         <div><div class="lbl">Anexos</div><div class="anx">${(draft.anexos || []).map(x => `<a href="/_blob/${esc(x.id)}" target="_blank" rel="noopener">${/^image\//.test(x.tipo || "") ? `<img src="/_blob/${esc(x.id)}" alt="">` : "📄"}<span>${esc(x.nome || x.id)}</span></a>`).join("") || `<span class="muted" style="font-size:13px">Nenhum anexo.</span>`}</div>
           ${isNew ? `<p class="muted" style="font-size:12.5px;margin-top:6px">Salve a atividade para anexar arquivos.</p>` : assets && !ro ? `<label class="btn" style="margin-top:8px">Adicionar arquivos<input type="file" id="pjFile" multiple accept="image/*,video/*,application/pdf,text/plain,text/csv" hidden></label><span class="muted" style="font-size:12.5px;margin-left:8px">Prints, PDFs e vídeos até 20 MB.</span>` : `<p class="muted" style="font-size:12.5px;margin-top:6px">Anexar arquivos é para quem é Editor deste artifact.</p>`}</div>
@@ -9331,6 +9342,111 @@ const PJ = (function(){
     if (el("pjAj") && ajTxt) el("pjAj").value = ajTxt;
     if (first) { const t = el("pjF-titulo"); if (t && isNew) t.focus(); }
   }
+  /* ---- atividade do checklist (dono, 02/12/2026) ----
+     Cada item do checklist é uma atividade com descrição, responsável, prazo,
+     horas, link, anexos e histórico próprio (comentários e registros). Tudo
+     fica dentro do item, em etapas[] da história, e cada mudança também vai
+     para o histórico da história. */
+  function newItemId(){ return "it-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  const IFIELDS = { t: "nome", responsavel: "responsável", prazo: "prazo", horasEst: "horas estimadas", horasReal: "horas realizadas", link: "link", descricao: "descrição" };
+  const ival = (it, k) => k === "horasEst" || k === "horasReal" ? (it[k] ?? null) : (it[k] || "");
+  function itemMeta(x){
+    const c = (x.historico || []).filter(h => h.tipo === "comentario").length, n = (x.anexos || []).length, late = !x.ok && x.prazo && x.prazo < today();
+    const m = [x.responsavel ? esc(pnome(x.responsavel).split(" ")[0]) : "", x.prazo ? `<span class="${late ? "late" : ""}">📅 ${brs(x.prazo)}</span>` : "", x.descricao ? "📝" : "", c ? `💬 ${c}` : "", n ? `📎 ${n}` : ""].filter(Boolean);
+    return m.length ? `<span class="chk-m">${m.join(" ")}</span>` : "";
+  }
+  function findItem(L){
+    if (!itemOpen) return -1; L = L || [];
+    let k = itemOpen.id ? L.findIndex(x => x.id === itemOpen.id) : -1;
+    if (k < 0 && L[itemOpen.i] && !L[itemOpen.i].id && L[itemOpen.i].t === itemOpen.t) k = itemOpen.i;
+    return k;
+  }
+  function mergeItems(local, saved){
+    const S = saved || [];
+    return local.map(x => { const o = x.id && S.find(y => y.id === x.id); return o ? Object.assign({}, x, { historico: o.historico || x.historico || [], anexos: o.anexos || x.anexos || [] }) : x; });
+  }
+  function readItem(){
+    if (!el("pjI-t")) return null; const v = id => (el("pjI-" + id) || {}).value || "";
+    return { t: v("t").trim(), responsavel: v("responsavel"), prazo: v("prazo"), horasEst: v("horasEst") === "" ? null : Number(v("horasEst")), horasReal: v("horasReal") === "" ? null : Number(v("horasReal")), link: v("link").trim(), descricao: v("descricao").trim() };
+  }
+  function itemChanges(it, f){ return Object.keys(IFIELDS).filter(k => ival(it, k) !== f[k]); }
+  function itemDirty(){ const k = draft ? findItem(draft.etapas) : -1, f = readItem(); return k >= 0 && f && f.t && writable() && itemChanges(draft.etapas[k], f).length > 0; }
+  async function itemWrite(fn, itTxt, stTxt, tipo){
+    const a = !isNew && acts.find(x => x.id === openId); if (!a || !writable() || !itemOpen) return false;
+    const et = JSON.parse(JSON.stringify(a.etapas || [])), k = findItem(et);
+    if (k < 0) { setSync("Essa atividade saiu do checklist. Volte para a história e confira."); return false; }
+    const it = et[k]; if (!it.id) it.id = itemOpen.id;
+    fn(it); itemOpen.t = it.t; itemOpen.i = k;
+    if (itTxt) it.historico = (it.historico || []).concat(histEntry(itTxt, tipo));
+    return write(a.id, () => db.collection("atividades").doc(a.id).update({ etapas: et, atualizadoEm: new Date().toISOString(), historico: (a.historico || []).concat(histEntry(`Atividade «${it.t}» · ${stTxt}`, tipo)) }));
+  }
+  function itemSave(){
+    const k = findItem(draft && draft.etapas), f = readItem(); if (k < 0 || !f) return Promise.resolve(false);
+    if (!f.t) { if (el("pjErr")) el("pjErr").textContent = "Escreva o nome da atividade."; return Promise.resolve(false); }
+    const ch = itemChanges(draft.etapas[k], f); if (!ch.length) return Promise.resolve(true);
+    const de = draft.etapas[k].t, outros = ch.filter(c => c !== "t").map(c => IFIELDS[c]);
+    const txt = [ch.includes("t") ? `nome: ${de} → ${f.t}` : "", outros.length ? "alterou " + outros.join(", ") : ""].filter(Boolean).join("; ");
+    Object.assign(draft.etapas[k], f);
+    return itemWrite(it => Object.assign(it, f), txt.charAt(0).toUpperCase() + txt.slice(1), txt, "registro");
+  }
+  async function itemComment(){
+    const t = ((el("pjIC") || {}).value || "").trim(); if (!t) return; el("pjIC").value = "";
+    const ok = await itemWrite(() => {}, t, "comentário: " + t, "comentario");
+    if (!ok && el("pjIC")) el("pjIC").value = t;
+  }
+  async function itemUpload(files){
+    if (!assets) return; const err = el("pjErr"), novos = [];
+    for (const f of files) {
+      try { const r = await assets.upload(f, f.type ? undefined : { type: /\.pdf$/i.test(f.name) ? "application/pdf" : "text/plain" }); novos.push({ id: r.id, nome: f.name, tipo: r.contentType, em: new Date().toISOString(), autor: myId || null }); }
+      catch (e) { if (err) err.textContent = `${f.name}: ` + ({ too_large: "arquivo maior que 20 MB.", unsupported_type: "tipo de arquivo não aceito.", rate_limited: "muitos envios seguidos; espere um pouco.", not_granted: "sem permissão para anexar." }[e && e.code] || "não foi enviado."); }
+    }
+    if (!novos.length) return;
+    const txt = `${novos.length} anexo(s): ${novos.map(n => n.nome).join(", ")}`;
+    await itemWrite(it => { it.anexos = (it.anexos || []).concat(novos); }, txt, txt, "anexo");
+  }
+  async function itemDrawer(first){
+    const d = el("pjDrawer"), L = draft.etapas || [], k = findItem(L);
+    if (k < 0) { itemOpen = null; return drawer(true); }
+    const it = L[k], ro = !writable(), dis = ro ? " disabled" : "";
+    const cTxt = el("pjIC") ? el("pjIC").value : "";
+    const opt = (O, v) => O.map(([a, n]) => `<option value="${esc(a)}"${a === v ? " selected" : ""}>${esc(n)}</option>`).join("");
+    const pes = [["", "—"]].concat(pessoas.map(p => [p.id, p.nome + (p.ativo === false ? " (desligado)" : "")]));
+    const H = (it.historico || []).slice().reverse();
+    let names = {}; const ids = [...new Set(H.map(h => h.autor).concat([it.por]).filter(Boolean))];
+    if (user && ids.length) { try { names = await user.profiles(ids); } catch (e) {} }
+    if (!draft || !itemOpen) return;
+    const keep = document.activeElement && d.contains(document.activeElement) ? document.activeElement.id : null;
+    if (!first && keep) { const h = el("pjHist"); if (h) h.innerHTML = histHtml(H, names); return; }
+    const top = !first && d.querySelector(".body") ? d.querySelector(".body").scrollTop : 0;
+    const quem = it.ok && it.por ? ((names[it.por] && names[it.por].name) || "") : "";
+    d.style.setProperty("--c", it.ok ? STC("concluido") : STC(draft.status));
+    d.innerHTML = `<header><div><div class="lbl">${esc(draft.id)} · atividade ${k + 1} de ${L.length}</div><h3>${esc(it.t)}</h3></div><button class="x" type="button" data-pj-close aria-label="Fechar">×</button></header>
+      <div class="body">
+        <div><button class="linkbtn it-back" type="button" data-pj-iback>← Voltar para a história: ${esc(draft.titulo || draft.id)}</button></div>
+        <label class="it-ok"><input type="checkbox" id="pjI-ok"${it.ok ? " checked" : ""}${dis}>Feita${it.ok && it.em ? ` <small>em ${new Date(it.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}${quem ? " · " + esc(quem) : ""}</small>` : ""}</label>
+        <div class="fgrid">
+          <label class="ff full">Atividade<input id="pjI-t" value="${esc(it.t)}"${dis}></label>
+          <label class="ff">Responsável<select id="pjI-responsavel"${dis}>${opt(pes, it.responsavel || "")}</select></label>
+          <label class="ff">Prazo<input type="date" id="pjI-prazo" value="${esc(it.prazo || "")}"${dis}></label>
+          <label class="ff">Horas estimadas<input type="number" min="0" step="0.5" id="pjI-horasEst" value="${it.horasEst ?? ""}"${dis}></label>
+          <label class="ff">Horas realizadas<input type="number" min="0" step="0.5" id="pjI-horasReal" value="${it.horasReal ?? ""}"${dis}></label>
+          <label class="ff full">Ver funcionando: link da tela no portal${it.link ? ` <a href="${esc(it.link)}" target="_blank" rel="noopener" style="font-weight:400">abrir ↗</a>` : ""}<input type="url" id="pjI-link" placeholder="https://..." value="${esc(it.link || "")}"${dis}></label>
+          <label class="ff full">Descrição<textarea id="pjI-descricao" rows="5" placeholder="O que é para fazer, critério de pronto, observações"${dis}>${esc(it.descricao || "")}</textarea></label>
+        </div>
+        <div><div class="lbl">Anexos da atividade</div><div class="anx">${(it.anexos || []).map(x => `<a href="/_blob/${esc(x.id)}" target="_blank" rel="noopener">${/^image\//.test(x.tipo || "") ? `<img src="/_blob/${esc(x.id)}" alt="">` : "📄"}<span>${esc(x.nome || x.id)}</span></a>`).join("") || `<span class="muted" style="font-size:13px">Nenhum anexo.</span>`}</div>
+          ${assets && !ro ? `<label class="btn" style="margin-top:8px">Adicionar arquivos<input type="file" id="pjIFile" multiple accept="image/*,video/*,application/pdf,text/plain,text/csv" hidden></label><span class="muted" style="font-size:12.5px;margin-left:8px">Prints, PDFs e vídeos até 20 MB.</span>` : ""}</div>
+        <div><div class="lbl">Histórico da atividade</div><ul class="hist" id="pjHist">${histHtml(H, names)}</ul></div>
+        ${ro ? "" : `<label class="ff">Adicionar comentário<textarea id="pjIC" rows="3"></textarea></label><div><button class="btn" type="button" data-pj-icomment>Comentar</button></div>`}
+        <div class="pj-err" id="pjErr"></div>
+      </div>
+      <div class="foot">${ro ? `<span class="muted">Somente leitura</span><button class="btn" type="button" data-pj-iback>Voltar</button>` :
+        `<span style="display:flex;gap:8px"><button class="btn primary" type="button" data-pj-isave>Salvar atividade</button><button class="btn" type="button" data-pj-iback>Voltar para a história</button></span>`}</div>`;
+    d.classList.add("show"); d.setAttribute("aria-hidden", "false"); el("pjScrim").classList.add("show");
+    if (top) d.querySelector(".body").scrollTop = top;
+    if (el("pjIC") && cTxt) el("pjIC").value = cTxt;
+  }
+  async function itemBack(){ if (itemDirty() && !(await itemSave())) return; itemOpen = null; if (draft) drawer(true); }
+  function closeDrawer(){ if (itemOpen && itemDirty()) itemSave(); close(); }
   function histHtml(H, names){
     return H.map(h => `<li>${esc(h.texto)}<small>${h.em ? new Date(h.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""} · ${h.tipo === "comentario" ? "Comentário" : h.tipo === "status" ? "Status" : h.tipo === "anexo" ? "Anexo" : h.tipo === "ajuste" ? "Ajuste pedido" : "Registro"} · ${esc((h.autor && names[h.autor] && names[h.autor].name) || h.origem || "Alguém")}</small></li>`).join("") || `<li class="muted">Sem registros.</li>`;
   }
@@ -9346,7 +9462,7 @@ const PJ = (function(){
     { const bl = bloqueio(Object.assign({}, draft, { status: a ? a.status : "" }), draft.status); if (bl) { el("pjErr").textContent = bl; return; } }
     const body = { n: draft.n, titulo: draft.titulo, frente: draft.frente, status: draft.status, prioridade: draft.prioridade, responsavel: draft.responsavel, solicitante: draft.solicitante,
       abertura: draft.abertura, prazo: draft.prazo, conclusao: draft.status === "concluido" && !draft.conclusao ? today() : draft.conclusao, tags: draft.tags, horasEst: draft.horasEst, horasReal: draft.horasReal,
-      proximo: draft.proximo, descricao: draft.descricao, fase: draft.fase, tela: draft.tela, passo: draft.passo, etapas: draft.etapas || [], link: draft.link || "", etapa: draft.etapa || etapaDe(draft), atualizadoEm: nowI };
+      proximo: draft.proximo, descricao: draft.descricao, fase: draft.fase, tela: draft.tela, passo: draft.passo, etapas: mergeItems(draft.etapas || [], a && a.etapas), link: draft.link || "", etapa: draft.etapa || etapaDe(draft), atualizadoEm: nowI };
     let hist = (a && a.historico) || [];
     if (isNew) { hist = [histEntry("Atividade criada", "registro")]; Object.assign(body, { anexos: [], criadoEm: nowI, statusDesde: nowI, tipo: "tarefa" }); }
     else if (a && a.status !== draft.status) { hist = hist.concat(histEntry(`Status: ${STN[a.status] || a.status} → ${STN[draft.status]}`, "status")); body.statusDesde = nowI; }
@@ -9377,7 +9493,7 @@ const PJ = (function(){
   async function avaliar(id, ok, txt){
     const a = acts.find(x => x.id === id); if (!a || !writable()) return; const nowI = new Date().toISOString();
     const patch = ok ? { status: "concluido", conclusao: today(), statusDesde: nowI, atualizadoEm: nowI, aprovadoEm: nowI, aprovadoPor: myId || null, historico: (a.historico || []).concat(histEntry("Aprovado: " + (STN[a.status] || a.status) + " → Concluído", "status")) }
-      : { status: "andamento", conclusao: "", statusDesde: nowI, atualizadoEm: nowI, ajustes: (Number(a.ajustes) || 0) + 1, etapas: (a.etapas || []).concat({ t: "Ajuste: " + txt, ok: false }), historico: (a.historico || []).concat(histEntry("Ajuste pedido: " + txt, "ajuste")) };
+      : { status: "andamento", conclusao: "", statusDesde: nowI, atualizadoEm: nowI, ajustes: (Number(a.ajustes) || 0) + 1, etapas: (a.etapas || []).concat({ id: newItemId(), t: "Ajuste: " + txt, ok: false }), historico: (a.historico || []).concat(histEntry("Ajuste pedido: " + txt, "ajuste")) };
     const done = await write(id, () => db.collection("atividades").doc(id).update(patch));
     if (done && openId === id) close();
   }
@@ -9400,12 +9516,16 @@ const PJ = (function(){
     const vw = t.closest("[data-pj-view]"); if (vw) { view = vw.dataset.pjView; try { localStorage.setItem("pj-view3", view); } catch (e) {} render(); return; }
     if (t.closest("[data-pj-move]")) return;
     if (t.closest("#pjNew")) { openNew(); return; }
-    if (t.closest("[data-pj-close]") || t === el("pjScrim")) { close(); return; }
+    if (t.closest("[data-pj-close]") || t === el("pjScrim")) { closeDrawer(); return; }
+    const io = t.closest("[data-pj-iopen]"); if (io && draft) { if (el("pjF-titulo") && !el("pjF-titulo").disabled) readForm(); const i = +io.dataset.pjIopen, it = draft.etapas[i]; if (!it) return; itemOpen = { id: it.id || newItemId(), i, t: it.t }; drawer(true); return; }
+    if (t.closest("[data-pj-iback]")) { itemBack(); return; }
+    if (t.closest("[data-pj-isave]")) { itemSave().then(ok => { if (ok && el("pjErr")) el("pjErr").textContent = ""; }); return; }
+    if (t.closest("[data-pj-icomment]")) { itemComment(); return; }
     const ds = t.closest("[data-pj-dst]"); if (ds && draft) { readForm(); draft.status = ds.dataset.pjDst; if (draft.status === "concluido" && !draft.conclusao) draft.conclusao = today(); drawer(true); return; }
     if (t.closest("[data-pj-save]")) { save(); return; }
     const apv = t.closest("[data-pj-aprovar]"); if (apv) { avaliar(apv.dataset.pjAprovar, true); return; }
     const ajs = t.closest("[data-pj-ajustar]"); if (ajs) { const txt = (el("pjAj") && el("pjAj").value || "").trim(); if (!txt) { if (el("pjErr")) el("pjErr").textContent = "Escreva o que precisa ajustar."; if (el("pjAj")) el("pjAj").focus(); return; } avaliar(ajs.dataset.pjAjustar, false, txt); return; }
-    if (t.closest("[data-pj-chkadd]") && draft) { const v = (el("pjChkNew").value || "").trim(); if (!v) return; readForm(); draft.etapas = (draft.etapas || []).concat({ t: v, ok: false }); saveChk("Item novo: " + v); drawer(true); setTimeout(() => el("pjChkNew") && el("pjChkNew").focus(), 0); return; }
+    if (t.closest("[data-pj-chkadd]") && draft) { const v = (el("pjChkNew").value || "").trim(); if (!v) return; readForm(); draft.etapas = (draft.etapas || []).concat({ id: newItemId(), t: v, ok: false }); saveChk("Item novo: " + v); drawer(true); setTimeout(() => el("pjChkNew") && el("pjChkNew").focus(), 0); return; }
     const cd = t.closest("[data-pj-chkdel]"); if (cd && draft) { readForm(); const sai = draft.etapas[+cd.dataset.pjChkdel]; draft.etapas = draft.etapas.filter((x, i) => i !== +cd.dataset.pjChkdel); if (sai) saveChk("Item retirado: " + sai.t); drawer(true); return; }
     const kp = t.closest("[data-pj-kpi]"); if (kp) { const k = kp.dataset.pjKpi; lst.st = new Set(); lst.late = lst.soon = false; lst.prio = "";
       if (k === "ativas") STS.forEach(([s]) => s !== "concluido" && lst.st.add(s)); else if (k === "late") lst.late = true; else if (k === "soon") lst.soon = true; else if (k !== "all") lst.st.add(k);
@@ -9440,7 +9560,7 @@ const PJ = (function(){
     const op = t.closest("[data-pj-open]"); if (op && !(t.closest("a"))) { open(op.dataset.pjOpen); if (op.dataset.pjFoco === "ajuste") setTimeout(() => { const x = el("pjAj"); if (x) { x.scrollIntoView({ block: "center" }); x.focus(); } }, 50); return; }
   });
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape" && openId) close();
+    if (ev.key === "Escape" && openId) closeDrawer();
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches(".kcard,[data-pj-fr],[data-pj-stl],[data-pj-ficha],[data-pj-kpi],[data-pj-go],.pj-kpi[data-pj-view]")) { ev.preventDefault(); ev.target.click(); }
     if (ev.key === "Enter" && ev.target.matches && ev.target.matches("[data-pj-chkt]")) { ev.preventDefault(); ev.target.blur(); }
     if (ev.key === "Enter" && ev.target.id === "pjChkNew") { ev.preventDefault(); const b = document.querySelector("[data-pj-chkadd]"); if (b) b.click(); }
@@ -9460,6 +9580,9 @@ const PJ = (function(){
       else if (it && !v) t.value = it.t; }
     else if (t.id === "pjDocT") { docType = t.value; render(); } else if (t.id === "pjOff") { showOff = t.checked; render(); }
     else if (t.id === "pjFile" && t.files && t.files.length) { upload([...t.files]); }
+    else if (t.id === "pjIFile" && t.files && t.files.length) { itemUpload([...t.files]); }
+    else if (t.id === "pjI-ok" && draft && itemOpen) { const on = t.checked;
+      itemWrite(it => { it.ok = on; it.em = on ? new Date().toISOString() : ""; it.por = on ? myId || null : null; }, on ? "Marcada como feita" : "Desmarcada", on ? "marcada como feita" : "desmarcada", "registro"); }
   });
   let qT = null;
   document.addEventListener("input", ev => { if (ev.target.id === "pjQ") { clearTimeout(qT); const v = ev.target.value; qT = setTimeout(() => { q = v; render(); }, 150); } });

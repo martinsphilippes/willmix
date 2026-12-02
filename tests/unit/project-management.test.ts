@@ -164,4 +164,22 @@ describe("Gestão do projeto", () => {
     expect(PLATAFORMA_HTML).toContain("function saveChk(texto)");
     expect(PLATAFORMA_HTML).toContain("data-pj-chkt=");
   });
+
+  it("cada item do checklist abre a atividade com descrição, comentários e arquivos (02/12/2026)", () => {
+    for (const t of [
+      "data-pj-iopen=",
+      "function itemDrawer(first)",
+      'id="pjI-descricao"',
+      'id="pjIFile"',
+      "data-pj-icomment",
+      "function mergeItems(local, saved)",
+    ])
+      expect(PLATAFORMA_HTML).toContain(t);
+    // os anexos da atividade abrem pelo portal, como os da história
+    const html = withPortalBridge(
+      PLATAFORMA_HTML,
+      "/app/project-management/file",
+    );
+    expect(html).not.toContain("/_blob/");
+  });
 });
