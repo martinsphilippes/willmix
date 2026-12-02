@@ -262,8 +262,46 @@ export function cutPage(
   };
 }
 
-/** Menor página: abaixo disso, o erro de tempo para a rodada. */
+/**
+ * Menor página: abaixo disso, o erro de tempo para a rodada. Menos de 100
+ * não resolve (teste do dono em 02/12/2026 no cabeçalho de compra: com 50
+ * linhas a chamada estoura os 25 s; com 10 passa uma página em 24 s e as
+ * seguintes estouram, ou seja, cerca de 2,4 s por linha e umas 19 horas para
+ * os 28.908 cabeçalhos). O conserto é na view, não no tamanho da página.
+ */
 export const MIN_PAGE = 100;
+
+/**
+ * Colunas que o ensaio dos pedidos lê de cada cópia
+ * (scripts/sankhya-projection.sql). Se a view do Sankhya vier sem uma delas,
+ * a cópia para antes de gravar: gravar por cima apagaria o dado da cópia
+ * anterior (em 02/12/2026 a `VW_AD_PEDCOMPRA_CAB_WELL` já vinha sem ETD, ETA
+ * e STATUS_SHIPPING, que decidem o marco do pedido e as datas do embarque).
+ */
+export const STAGE_REQUIRED_COLUMNS: Partial<Record<StageDataset, string[]>> = {
+  purchaseHeaders: [
+    "NUNOTA",
+    "CODTIPOPER",
+    "PEDIDO_PENDENTE",
+    "STATUS_NOTA",
+    "STATUS_SHIPPING",
+    "STATUS_RECEBIMENTO",
+    "ETD",
+    "ETA",
+  ],
+};
+
+/** Puro: as colunas exigidas que a consulta não trouxe. */
+export function missingStageColumns(
+  dataset: StageDataset,
+  columns: readonly string[],
+): string[] {
+  const required = STAGE_REQUIRED_COLUMNS[dataset] ?? [];
+  // Sem a lista de colunas na resposta, não há o que conferir.
+  if (!required.length || !columns.length) return [];
+  const have = new Set(columns.map((c) => c.toUpperCase()));
+  return required.filter((c) => !have.has(c));
+}
 
 /**
  * Texto do erro: o SankhyaError guarda o código em `message` e o texto do
@@ -366,6 +404,12 @@ export async function runStageLoad(
       lastMs = Date.now() - t0;
       continue;
     }
+    // A view mudou de formato: para antes de gravar por cima da cópia boa.
+    const lacking = missingStageColumns(dataset, table.columns);
+    if (lacking.length)
+      throw new Error(
+        `a view do Sankhya (${dataset}) veio sem ${lacking.join(", ")}: a cópia não foi gravada`,
+      );
     const page = cutPage(dataset, table.rows, size);
     const now = new Date().toISOString();
     const saved = await saveRows(dataset, page.rows, progress.startedAt);
