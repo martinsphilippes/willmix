@@ -129,6 +129,19 @@ describe("SQL das páginas", () => {
       "(NUNOTA > 1538808 OR (NUNOTA = 1538808 AND SEQUENCIA > 13))",
     );
     expect(items).toContain("ORDER BY NUNOTA, SEQUENCIA");
+    // Cabeçalho: só as colunas usadas, sem as pesadas (técnico, 02/12/2026).
+    const heads = stage.stagePageSql("purchaseHeaders", 0, 0);
+    expect(heads).not.toContain("*");
+    for (const c of ["ETD", "ETA", "STATUS_SHIPPING", "CODEMP"])
+      expect(heads).toContain(c);
+    for (const c of ["ETAPA_", "TRACK_ID", "QTD_TRACKS", "SOMA_"])
+      expect(heads).not.toContain(c);
+    // As colunas exigidas pela conferência estão todas no SELECT.
+    expect(
+      stage.missingStageColumns("purchaseHeaders", [
+        ...stage.PURCHASE_HEADER_COLUMNS,
+      ]),
+    ).toEqual([]);
     expect(stage.stagePageSql("purchaseHeaders", 0, 0)).toContain(
       "WHERE NUNOTA > 0 ORDER BY NUNOTA",
     );
@@ -400,7 +413,7 @@ describe("view lenta", () => {
       filter: { dataset: "purchaseHeaders" },
     });
     expect(rows.filter((r) => r.nunota! >= 20000)).toHaveLength(1500);
-    expect(sankhya.sql.some((q) => q.includes("SELECT TOP 1000 *"))).toBe(true);
+    expect(sankhya.sql.some((q) => q.includes("SELECT TOP 1000 NUNOTA, NUMNOTA"))).toBe(true);
     sankhya.slowAbove = null;
   });
 });

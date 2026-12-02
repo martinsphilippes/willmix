@@ -92,6 +92,41 @@ const after = (n: number, s: number, nunota: string, seq: string | null) =>
     ? `(${nunota} > ${int0(n)} OR (${nunota} = ${int0(n)} AND ${seq} > ${int0(s)}))`
     : `${nunota} > ${int0(n)}`;
 
+/**
+ * Colunas do cabeçalho de compra que o portal lê: o ensaio dos pedidos
+ * (scripts/sankhya-projection.sql), a empresa da carga (CODEMP) e as datas,
+ * portos e quantidades leves do pedido. Nada de etapa, track ou soma dos
+ * itens (pesadas na view).
+ */
+export const PURCHASE_HEADER_COLUMNS = [
+  "NUNOTA",
+  "NUMNOTA",
+  "CODEMP",
+  "CODTIPOPER",
+  "STATUS_NOTA",
+  "PEDIDO_PENDENTE",
+  "COD_FORNECEDOR",
+  "NOME_FORNECEDOR",
+  "DATA_PEDIDO",
+  "DATA_ALTERACAO_PEDIDO",
+  "DATA_PREVISTA_ENTREGA",
+  "STATUS_SHIPPING",
+  "STATUS_RECEBIMENTO",
+  "STATUS_QUALIDADE",
+  "CANAL_ADUANEIRO",
+  "DATA_RECEBIMENTO",
+  "DATA_INSPECAO",
+  "MOEDA_ORIGEM",
+  "VALOR_TOTAL_PEDIDO_ORIGEM",
+  "INCOTERM",
+  "ETD",
+  "ETA",
+  "TIPO_IMPORTACAO",
+  "COD_PORTO_EMBARQUE",
+  "COD_PORTO_DESEMBARQUE",
+  "QTD_CONTAINERS_PEDIDO",
+] as const;
+
 /** SQL de uma página (puro; testado). */
 export function stagePageSql(
   dataset: StageDataset,
@@ -101,8 +136,12 @@ export function stagePageSql(
 ): string {
   const top = Math.max(1, Math.min(PAGE, int0(size) || PAGE));
   switch (dataset) {
+    // Só as colunas que o portal usa (técnico do Sankhya, 02/12/2026): as
+    // de etapa (ETAPA_*, TRACK_ID, QTD_TRACKS) e as somas dos itens levam
+    // ~20 s a cada 1.000 linhas cada grupo; com SELECT * a página de 10
+    // linhas já passava dos 25 s. O track vem da cópia purchaseTracks.
     case "purchaseHeaders":
-      return `SELECT TOP ${top} * FROM sankhya.VW_AD_PEDCOMPRA_CAB_WELL WHERE ${after(nunota, seq, "NUNOTA", null)} ORDER BY NUNOTA`;
+      return `SELECT TOP ${top} ${PURCHASE_HEADER_COLUMNS.join(", ")} FROM sankhya.VW_AD_PEDCOMPRA_CAB_WELL WHERE ${after(nunota, seq, "NUNOTA", null)} ORDER BY NUNOTA`;
     case "purchaseItems":
       return `SELECT TOP ${top} * FROM sankhya.VW_AD_PEDCOMPRA_ITEM_WELL WHERE ${after(nunota, seq, "NUNOTA", "SEQUENCIA")} ORDER BY NUNOTA, SEQUENCIA`;
     case "purchaseLinks":
