@@ -155,6 +155,10 @@ export const pt = {
   "inquiryOrder.form.importType.E": "Encomenda",
   "inquiryOrder.form.importType.C": "Conta e ordem",
   "inquiryOrder.form.importType.T": "Trading encomenda",
+  "inquiryOrder.form.commissionPct": "Comissão (%)",
+  "inquiryOrder.form.commissionValue": "Valor da comissão",
+  "inquiryOrder.form.commissionHint":
+    "Fixada no Sankhya: em branco, o portal não envia. Preencha só para alterar.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -308,6 +312,10 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.importType.E": "Customer order",
   "inquiryOrder.form.importType.C": "On account and order",
   "inquiryOrder.form.importType.T": "Trading order",
+  "inquiryOrder.form.commissionPct": "Commission (%)",
+  "inquiryOrder.form.commissionValue": "Commission amount",
+  "inquiryOrder.form.commissionHint":
+    "Set in Sankhya: left blank, the portal does not send it. Fill in only to change it.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -455,4 +463,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.importType.E": "客户订货",
   "inquiryOrder.form.importType.C": "代理进口",
   "inquiryOrder.form.importType.T": "贸易订货",
+  "inquiryOrder.form.commissionPct": "佣金（%）",
+  "inquiryOrder.form.commissionValue": "佣金金额",
+  "inquiryOrder.form.commissionHint":
+    "已在 Sankhya 中设定：留空则门户不发送。仅在需要更改时填写。",
 };

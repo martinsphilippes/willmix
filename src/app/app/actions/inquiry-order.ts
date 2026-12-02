@@ -57,6 +57,8 @@ function termsOf(form: FormData): InquiryOrderTerms {
     )
       ? (str(form, "t_importType") as InquiryOrderTerms["importType"])
       : "N",
+    commissionPct: short(form, "t_commissionPct", 12),
+    commissionValue: short(form, "t_commissionValue", 16),
     note: short(form, "t_note", 400),
     deliveries: Array.from({ length: count }, (_, i) => ({
       etd: date(`d_etd_${i + 1}`),

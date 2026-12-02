@@ -501,6 +501,14 @@ describe("programação de compra de ponta a ponta", () => {
     expect(started.map((o) => o.roundIndex)).toEqual([2]);
     expect((await store.get("orders", born[1].id))!.held ?? null).toBeNull();
     expect((await store.get("orders", parent.id))!.status).toBe("CLOSED");
+    // A amostra é do pedido: só o primeiro filho tem o pedido de amostras
+    // (dono, 02/12/2026).
+    const sampleKeys = async (orderId: string) =>
+      (await store.list("requirements", { filter: { orderId } }))
+        .filter((r) => r.key.startsWith("sample_order"))
+        .map((r) => r.key);
+    expect((await sampleKeys(born[0].id)).length).toBe(2);
+    expect(await sampleKeys(born[1].id)).toEqual([]);
   });
 
   it("sem o teto de 12 datas: 13 programações viram o pai e 13 filhos, um por data", async () => {

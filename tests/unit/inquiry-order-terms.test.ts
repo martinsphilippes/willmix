@@ -66,6 +66,25 @@ describe("dados do pedido de importação", () => {
     expect(t.deliveries.map((d) => d.etd)).toEqual(["2026-12-31"]);
     expect(t.originRate).toBe("1");
     expect(t.replenishment).toBe(true);
+    // Reposição: conta e ordem; encomenda: trading encomenda; book: normal.
+    expect(t.importType).toBe("C");
+    expect(base().importType).toBe("N");
+    expect(
+      defaultTerms({
+        today: "2026-12-01",
+        roundDates: [],
+        leadTimeDays: 30,
+        originCurrency: "USD",
+        orderCurrency: "USD",
+        fxRate: 5,
+        originRate: 1,
+        incoterm: "FOB",
+        replenishment: false,
+        customerOrder: true,
+        buyerCode: "1",
+        paymentCode: "1",
+      }).importType,
+    ).toBe("T");
     expect(missingTerms(t)).toEqual([
       "buyerCode",
       "paymentCode",
@@ -178,6 +197,21 @@ describe("dados do pedido de importação", () => {
       AD_TIPOIMPORTACAO: "A",
       AD_NUNOTAPAI: "1555237",
     });
+    // Comissão: em branco não vai; preenchida, vai o número.
+    expect(parent.header).not.toHaveProperty("AD_PERCCOMISSAO");
+    expect(parent.header).not.toHaveProperty("AD_VLRCOMISSAO");
+    const paid = buildImportNote({
+      ...input,
+      terms: { ...terms, commissionPct: "2,5", commissionValue: "100" },
+      parentNunota: null,
+    });
+    expect(paid.header).toMatchObject({
+      AD_PERCCOMISSAO: 2.5,
+      AD_VLRCOMISSAO: 100,
+    });
+    expect(missingTerms({ ...terms, commissionPct: "abc" })).toEqual([
+      "commission",
+    ]);
     // Sem despachante nem porto, os campos não vão.
     const bare = buildImportNote({
       ...input,

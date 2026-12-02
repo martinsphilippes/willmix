@@ -64,6 +64,12 @@ export interface InquiryOrderTerms {
    * Ausente nos gravados antes: N.
    */
   importType?: ImportType;
+  /**
+   * Comissão (AD_PERCCOMISSAO, AD_VLRCOMISSAO): fixada no Sankhya; em
+   * branco, os campos não vão (dono, 02/12/2026).
+   */
+  commissionPct?: string;
+  commissionValue?: string;
   note: string;
   /** Uma por entrega (a única, sem programação). */
   deliveries: InquiryOrderDelivery[];
@@ -147,7 +153,11 @@ export function defaultTerms(input: {
     portCode: input.last?.portCode ?? "",
     incoterm: input.incoterm || input.last?.incoterm || "",
     replenishment: input.replenishment,
-    importType: input.customerOrder ? "E" : "N",
+    // Encomenda: trading encomenda; reposição: conta e ordem (dono,
+    // 02/12/2026); o resto, normal. Quem cria o pedido pode trocar.
+    importType: input.customerOrder ? "T" : input.replenishment ? "C" : "N",
+    commissionPct: "",
+    commissionValue: "",
     note: "",
     deliveries: dates.map(deliveryFromEtd),
   };
@@ -183,6 +193,10 @@ export function mergeTerms(
     )
       ? saved.importType
       : (base.importType ?? "N"),
+    commissionPct:
+      typeof saved.commissionPct === "string" ? saved.commissionPct : "",
+    commissionValue:
+      typeof saved.commissionValue === "string" ? saved.commissionValue : "",
     note: pick("note"),
     deliveries: base.deliveries.map((d, i) => {
       const s = saved.deliveries?.[i];
@@ -201,6 +215,11 @@ const rate = (v: string) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
+const amount = (v: string) => {
+  const n = Number(v.trim().replace(",", "."));
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+
 export const TERM_FIELDS = [
   "buyerCode",
   "paymentCode",
@@ -210,6 +229,7 @@ export const TERM_FIELDS = [
   "portCode",
   "incoterm",
   "deliveries",
+  "commission",
 ] as const;
 export type TermField = (typeof TERM_FIELDS)[number];
 
@@ -231,6 +251,13 @@ export function missingTerms(terms: InquiryOrderTerms): TermField[] {
     )
   )
     out.push("incoterm");
+  // Comissão: em branco não vai; preenchida, tem de ser número.
+  if (
+    [terms.commissionPct, terms.commissionValue].some(
+      (v) => (v ?? "").trim() && amount(v ?? "") === null,
+    )
+  )
+    out.push("commission");
   if (
     !terms.deliveries.length ||
     terms.deliveries.some(
@@ -321,8 +348,12 @@ export function buildImportNote(input: {
       AD_DTETA: brDate(delivery.eta),
       AD_DTETAORIG: brDate(delivery.eta),
       AD_DTPREVWELLMIX: brDate(delivery.wellmixAt),
-      AD_PERCCOMISSAO: 0,
-      AD_VLRCOMISSAO: 0,
+      ...((terms.commissionPct ?? "").trim()
+        ? { AD_PERCCOMISSAO: amount(terms.commissionPct!) ?? 0 }
+        : {}),
+      ...((terms.commissionValue ?? "").trim()
+        ? { AD_VLRCOMISSAO: amount(terms.commissionValue!) ?? 0 }
+        : {}),
       AD_STATUSORCAMENTO: 1,
       AD_REPOSICAO: terms.replenishment ? "S" : "N",
       AD_TIPOIMPORTACAO: input.sample ? "A" : (terms.importType ?? "N"),
