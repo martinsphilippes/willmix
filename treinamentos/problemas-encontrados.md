@@ -243,3 +243,56 @@ Nenhum fluxo quebrou até agora. Nada foi disfarçado em gravação. Os itens ab
 - **Onde:** Minhas pendências da agência de arte (`agencia@design.com`), ponto `arte-base`, em 18/11/2026 (`wellmix` 7f6352b).
 - **O que aparece:** na coluna "Tipo", o texto `stage.agency.art`. A tela monta a chave `stage.<grupo>` (`src/components/task-list.tsx`), e só existe `tasks.group.agency.art` nos textos.
 - **Efeito no treinamento:** a narração não cita a coluna "Tipo"; aparece no vídeo porque está na tela.
+
+---
+
+# Revisão do fornecedor de 02/12/2026 (`wellmix` ab553349)
+
+Vistos ao refazer os caminhos de dados do fornecedor (`_demo/e2e/caminho-consulta.spec.ts`, `caminho-cotacao.spec.ts`, `caminho-pedido.spec.ts`) e os roteiros dos 12 módulos. Nenhum foi disfarçado no vídeo; as falas evitam o que não bate.
+
+## 028 · Cotação de compra com 2 produtos não envia
+
+- **Passos:** a Wellmix abre uma cotação de compra com dois produtos para o mesmo fornecedor; ele preenche os dois e clica "Enviar a consulta".
+- **O que acontece:** a resposta não sai (o rascunho em `src/lib/services/quote-draft.ts` não junta os dois produtos). Com um produto, envia.
+- **Efeito no treinamento:** o Módulo 4 usa uma consulta de um produto só.
+
+## 029 · Nomes diferentes para a mesma coisa: Consultas, Solicitação ao fornecedor, Solicitação, Cotação
+
+- O menu diz "Consultas"; a tela abre "Solicitação ao fornecedor nº 1"; a pendência diz "Solicitação nº 1"; a cotação de compra se chama "Consulta de compra" na tela e "Cotação" em outros lugares. O vídeo usa o nome que está na tela de cada momento.
+
+## 030 · Book: "Fabricante" mostra o nº da loja, e o texto vazio cita um botão que não existe
+
+- **Passos:** login `trading@ningbo.com`, Meus books → Books → "Importar book", planilha `_demo/planilhas/book-ningbo-home-trading.xlsx`, Nº da loja "A 154678".
+- **O que acontece:** na conferência, a coluna "Fabricante" mostra "A 154678" em todas as linhas, e o cabeçalho diz "Fábrica não informada". Na lista vazia, o texto diz "Use "Lançar book"", mas o botão se chama "Importar book".
+
+## 031 · Detalhes da consulta do book
+
+- A resposta da consulta não tem campo de porto; a tabela mostra "pcs" em português; o preço aparece "2,1" (uma casa); o "Renegociar" da tabela não tem "Produção (dias)" e o botão diz "Enviar contraproposta"; o convite de book cai na etapa "Analisar o Book"; o vencedor da cotação de compra não ganha pendência, só o aviso.
+
+## 032 · Valor da pendência do sinal no formato americano
+
+- **Ponto:** `f2-m6-pagamento`. A pendência mostra "USD 1,569.60"; a Conta corrente mostra "US$ 1.569,60" e o Histórico "USD 1569.6".
+
+## 033 · Duas "Assinar o pedido" iguais e nenhuma para o aceite das amostras (continua o 003)
+
+- **Pontos:** `f2-m6-contrato` e o filho #2 de `f2-prog-filhos`. Duas linhas com o mesmo texto, destinos diferentes; o aceite do pedido de amostras não tem pendência própria.
+
+## 034 · Relatório de inspeção: etapa errada, texto de "devolvido" para reprovado, sem pendência do vídeo
+
+- **Pontos:** `f2-m7-base`, `f2-m7-reprovado`. As pendências "Preencher / Corrigir o relatório de inspeção" saem na etapa "Embarque e desembaraço". Depois de "Reprovar produto" a pendência diz "1 produto(s) devolvido(s) pela Wellmix". Com o relatório enviado, o vídeo e a declaração só aparecem como "Pedido #1: Inspeção", sem nome próprio.
+
+## 035 · Produção: cartão cedo demais e "Mudanças do ETD (1)" no primeiro salvamento
+
+- O fornecedor vê o cartão Produção editável já em `f2-m6-diecut`, antes do contrato. Em `f2-m7-base`, o primeiro "Salvar produção" já conta uma mudança de ETD e pede o motivo.
+
+## 036 · Pedido pai da compra programada com contrato e produção
+
+- **Ponto:** `f2-prog-filhos`. O cartão diz "Ele não vai a contrato nem produção", mas o pai #1 mostra o marco "Contrato · Sua tarefa depois · 0 de 4" e o cartão Produção editável.
+
+## 037 · Fornecedor sem caminho pelo menu até Pedidos e Conta corrente
+
+- Em "Pedido" → "Pedidos" o fornecedor vê "Pendências (0)" e "Todos no passo (0)"; os pedidos dele só aparecem em "Lista de todos os pedidos". A Conta corrente (onde ficam as Certificações) está fora do menu enquanto `partnerAccountInMenu` estiver desligado: só se chega pela pendência do sinal ou pelo endereço.
+
+## 038 · EXW: custo do transporte na origem em "Valor (R$)" com moeda USD
+
+- **Ponto:** `f2-exw-base`, passo `origin_costs`. O rótulo diz R$ mesmo com USD escolhido logo abaixo. A fala do vídeo avisa.
