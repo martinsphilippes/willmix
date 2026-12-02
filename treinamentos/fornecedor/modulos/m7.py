@@ -159,7 +159,8 @@ cenas = [
                resumo='No menu, abra "Produção"', espera={"seletor": "aside a[href='/app/flow/production/inspection']"}),
         clicar("p0b", 'Clique em "Inspeção".', "aside a[href='/app/flow/production/inspection']", resumo='Clique em "Inspeção"',
                espera={"url": "/app/flow/production/inspection$", "rede": True}),
-        clicar("p1", 'Na lista, abra o pedido.', sel("main a[data-open-link]", n=0), resumo="Abra o pedido", espera=NA_INSPECAO),
+        clicar("p1", 'A lista mostra o que espera você: o vídeo da produção do pedido número 1. Clique em "Resolver".', "main a[data-flow-case-open]",
+               rotulo="Resolver", rotulo_lado="esquerda", resumo='Na linha do pedido, clique em "Resolver"', espera=NA_INSPECAO),
         anexar("p2", 'Em "Vídeo da produção", use "Escolher arquivo" e mande o vídeo da linha de produção.', VIDEO + 'input[aria-label="Escolher arquivo"]',
                "producao-video.mp4", alvo_visual=VIDEO + "[data-file-button]", rotulo="Escolher arquivo", rotulo_lado="esquerda",
                resumo='Em "Vídeo da produção", escolha o vídeo', acao_em="fim", espera={"seletor": VIDEO.strip()[:-1] + '][data-status="done"]', "rede": True}),
@@ -171,7 +172,7 @@ cenas = [
                 "[data-inspection-walk]", foco=False, pausa=0.6),
     ]),
     sua_vez("m7-c3-suavez", C3, "Vídeo e declaração", [
-        'Em "Produção", "Inspeção", abra o pedido',
+        'Em "Produção", "Inspeção", clique em "Resolver" na linha do pedido',
         'Em "Vídeo da produção", escolha o vídeo',
         'Na declaração "Produto conforme o pedido", clique em "Confirmar"',
     ], "Agora você. Pause, envie o vídeo da produção e faça a declaração."),

@@ -91,18 +91,21 @@
   },
   {
    "id": "f9",
-   "tipo": "clique",
-   "tema": "Corrigir um número da inspeção",
+   "tipo": "cenario",
+   "tema": "Linha incompleta no relatório de inspeção",
    "rever": {
     "cena": "m7-c2-cuidado",
-    "passo": "p5"
+    "passo": "p4"
    },
-   "enunciado": "Na inspeção, você digitou o peso errado e o item ficou concluído. Clique no lugar que deixa corrigir.",
-   "imagem": {
-    "cena": "m7-c2-cuidado",
-    "passo": "p5"
-   },
-   "feedback": "\"Nova medição\" abre o campo de novo. O portal não avisa quando o número está fora do esperado: confira antes de enviar."
+   "enunciado": "Você mandou o relatório de inspeção só com a foto da frente, e o portal disse que nenhuma linha está completa. O que aconteceu?",
+   "alternativas": [
+    "Tudo se perdeu; comece de novo",
+    "O produto foi reprovado",
+    "A Wellmix recebeu a linha pela metade",
+    "Nada foi para a Wellmix, mas o que você digitou ficou gravado: complete o que está em amarelo e envie de novo"
+   ],
+   "correta": 3,
+   "feedback": "Só vai para a Wellmix a linha completa: todas as fotos obrigatórias e todos os dados. O que falta fica em amarelo."
   },
   {
    "id": "f10",

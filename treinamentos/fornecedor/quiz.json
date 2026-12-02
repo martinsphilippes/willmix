@@ -1538,10 +1538,10 @@
      "Não dá: sem pendência, o pedido some",
      "Pelo sino de avisos",
      "Pela tela de login",
-     "Pelo menu \"Meus books\", em \"Pedidos\""
+     "Pelo menu \"Pedido\", em \"Pedidos\""
     ],
     "correta": 3,
-    "feedback": "Pendências mostra só o que depende de você. A lista \"Pedidos\" mostra todos os seus pedidos, com a etapa e o progresso."
+    "feedback": "Pendências mostra só o que depende de você. Em \"Pedido\", \"Pedidos\", a \"Lista de todos os pedidos\" mostra todos, com a etapa e o prazo."
    },
    {
     "id": "q2",
@@ -1551,12 +1551,12 @@
      "cena": "m10-c1-pedidos",
      "passo": "p3"
     },
-    "enunciado": "Você quer ver todos os seus pedidos. Clique no item certo do menu.",
+    "enunciado": "Você quer ver os seus pedidos. Clique no item certo do menu.",
     "imagem": {
      "cena": "m10-c1-pedidos",
      "passo": "p3"
     },
-    "feedback": "Em \"Meus books\", \"Pedidos\" lista todos os pedidos da sua empresa."
+    "feedback": "Em \"Pedido\", \"Pedidos\" leva aos pedidos; de lá, \"Lista de todos os pedidos\" mostra todos."
    },
    {
     "id": "q3",
@@ -1597,13 +1597,13 @@
     "tema": "Rever o que foi enviado",
     "rever": {
      "cena": "m10-c1-pedidos",
-     "passo": "p10"
+     "passo": "p10b"
     },
     "enunciado": "Você quer conferir o que foi feito no contrato, etapa já concluída e fechada. O que usar em \"Marcos do pedido\"?",
     "alternativas": [
      "O filtro de prazo",
      "O botão \"Voltar\"",
-     "\"Ver detalhes\", na faixa da etapa \"Contrato\"",
+     "Abrir o bloco \"Pedido\" e usar \"Ver detalhes\" na etapa \"Contrato\"",
      "A Conta corrente"
     ],
     "correta": 2,
@@ -1697,7 +1697,7 @@
      "cena": "m11-c1-modalidade",
      "passo": "p8"
     },
-    "feedback": "A modalidade vai no campo \"Modalidade de entrega\", na resposta do fornecedor."
+    "feedback": "A modalidade vai no campo \"Incoterm\", no quadro \"Responder\" da tela do produto."
    },
    {
     "id": "q3",
@@ -1775,7 +1775,7 @@
      "cena": "m11-c2-solicitacao",
      "passo": "p5"
     },
-    "enunciado": "Você quer saber em que data cada programação vai virar pedido. Onde olhar, na solicitação?",
+    "enunciado": "Você quer saber a data de cada programação. Onde olhar, na solicitação?",
     "alternativas": [
      "No Die Cut",
      "Na Conta corrente",
@@ -1835,6 +1835,24 @@
      "passo": "p5"
     },
     "feedback": "O link \"Abrir o pedido pai\", na faixa do alto, leva ao cartão \"Programação de compra\"."
+   },
+   {
+    "id": "q11",
+    "tipo": "cenario",
+    "tema": "Pedido filho em espera",
+    "rever": {
+     "cena": "m11-c3-pai",
+     "passo": "p6"
+    },
+    "enunciado": "No pedido pai, o pedido número 3 aparece em espera. O que isso quer dizer?",
+    "alternativas": [
+     "Que a Wellmix recusou o produto",
+     "Que falta você assinar o pai",
+     "Que é de uma programação com data futura e começa no dia dela",
+     "Que foi cancelado"
+    ],
+    "correta": 2,
+    "feedback": "Os filhos nascem na confirmação. O de data futura fica em espera e começa na data da programação."
    }
   ]
  },
