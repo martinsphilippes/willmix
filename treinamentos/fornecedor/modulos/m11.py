@@ -1,4 +1,4 @@
-# Fornecedor · Módulo 9 · Casos especiais: compra EXW e compra programada
+# Fornecedor · Módulo 11 · Casos especiais: compra EXW e compra programada
 # Tarefas T18 (EXW: transporte e custos na origem) e T20 (compra programada: pedido pai e filhos).
 # Dados: `_demo/caminho-fornecedor-extras.mjs` (pontos f2-exw-solicitacao, f2-exw-base,
 # f2-prog-solicitacao e f2-prog-filhos). Cada fluxo parte de um banco próprio: nestes
@@ -29,8 +29,9 @@ LINHA_FILHO = sel('main table tbody tr:has(a[data-open-link]:not([href*="purchas
 
 cenas = [
     abertura("m11-a0-abertura", "Fornecedor", "EXW e compra programada", 11, [
-        'Você já conhece o caminho do pedido. Este último módulo mostra dois casos que mudam esse caminho: a compra EXW e a compra programada.',
+        'Você já conhece o caminho do pedido. Este módulo mostra dois casos que mudam esse caminho: a compra EXW e a compra programada.',
         'Se a sua empresa não trabalha com eles hoje, vale conhecer: as telas são as mesmas, com alguns passos a mais.',
+        'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
     ]),
 
     # ------------------------------------------------------------- 1 · Compra EXW

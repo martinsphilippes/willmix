@@ -1,4 +1,4 @@
-# Fornecedor · Módulo 6 · Amostras do pedido e container na origem
+# Fornecedor · Módulo 8 · Amostras do pedido e container na origem
 # Tarefas T12 (amostras: retirada, envios, validar a devolução) e T13 (container na origem).
 # Dados: pontos f2-m8-amostras, f2-m8-devolucao, f2-m8-container, f2-m9-base,
 # f2-m8-lacre e f2-m8-recusado.
@@ -38,6 +38,7 @@ cenas = [
     abertura("m8-a0-abertura", "Fornecedor", "Amostras e container na origem", 8, [
         'Inspeção aprovada, o pedido caminha para o embarque. Aqui você aprende a registrar as amostras do pedido e os passos do container na sua fábrica.',
         'São registros simples, mas em ordem: cada passo abre o seguinte.',
+        'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
     ]),
 
     # -------------------------------------------------------- 1 · Amostras do pedido

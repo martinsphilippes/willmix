@@ -1,4 +1,4 @@
-# Fornecedor · Módulo 7 · Documentos de carga
+# Fornecedor · Módulo 9 · Documentos de carga
 # Tarefa T14 do levantamento: check list de carga, packing list e invoice, conferidos linha a
 # linha pelo portal. Dados: ponto f2-m9-base (container vazio já registrado).
 from roteiro_util import *  # noqa: F401,F403
@@ -21,6 +21,7 @@ cenas = [
         'Este é o último módulo do caminho do pedido. Aqui você aprende a fazer os documentos do embarque: o check list de carga, o packing list e a invoice.',
         'Eles andam junto com o carregamento. Por isso, voltamos ao momento em que o container vazio já está na fábrica.',
         'O portal confere cada documento com o anterior, linha a linha. Número errado volta para ser refeito.',
+        'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
     ]),
 
     # ------------------------------------------------------- 1 · Check list de carga
