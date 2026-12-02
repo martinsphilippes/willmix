@@ -27,6 +27,15 @@ BOOKS = {
         ["2026.11.14", "Shenzhen", "Shenzhen Supplier A", "SZ-CP30H", "Glass cup 300ml with handle", "FOB", "USD",
          1.32, 48, 12, 0.31, 0.36, 0.125, 9, 8, 11, 300, "color box", "glass", 1000, 2880],
     ],
+    # Book que o Trading lança sozinho (Módulo 12): sem o MOQ, que ele completa no preenchimento em massa.
+    "book-ningbo-home-trading.xlsx": [
+        ["2026.12.01", "Ningbo", "Foshan Glass Factory", "NB-JR10", "Glass jar 1.0L with bamboo lid", "FOB", "USD",
+         1.95, 24, 6, 0.32, 0.38, 0.068, 12, 12, 16, 1000, "color box", "glass", None, 2400],
+        ["2026.12.01", "Ningbo", "Foshan Glass Factory", "NB-CP32", "Glass cup 320ml double wall", "FOB", "USD",
+         1.40, 48, 6, 0.32, 0.38, 0.052, 12, 12, 16, 320, "color box", "glass", None, 2400],
+        ["2026.12.01", "Ningbo", "Foshan Glass Factory", "NB-CT60", "Glass food container 600ml", "FOB", "USD",
+         1.75, 36, 6, 0.32, 0.38, 0.061, 12, 12, 16, 600, "color box", "glass", None, 2400],
+    ],
     "book-guangzhou-supplier-b.xlsx": [
         ["2026.11.08", "Guangzhou", "Guangzhou Supplier B", "GZ-J150", "Glass jar 1.5L with bamboo lid", "FOB",
          "USD", 2.35, 12, 6, 0.65, 0.74, 0.072, 12, 12, 26, 1500, "color box", "glass", 1000, 2400],

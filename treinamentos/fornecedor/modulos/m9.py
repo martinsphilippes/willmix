@@ -1,192 +1,165 @@
-# Fornecedor · Módulo 9 · Casos especiais: compra EXW e compra programada
-# Tarefas T18 (EXW: transporte e custos na origem) e T20 (compra programada: pedido pai e filhos).
-# Dados: `_demo/caminho-fornecedor-extras.mjs` (pontos forn-exw-solicitacao, forn-exw-base,
-# forn-prog-solicitacao e forn-prog-filhos). Cada fluxo parte de um banco próprio: nestes
-# pontos o pedido #1 é o copo (EXW) ou a tigela (programada), não o pote dos outros módulos.
+# Fornecedor · Módulo 7 · Documentos de carga
+# Tarefa T14 do levantamento: check list de carga, packing list e invoice, conferidos linha a
+# linha pelo portal. Dados: ponto f2-m9-base (container vazio já registrado).
 from roteiro_util import *  # noqa: F401,F403
 
-C1 = "1 · Compra EXW"
-C2 = "2 · Compra programada: a solicitação"
-C3 = "3 · Pedido pai e pedidos filhos"
+C1 = "1 · Check list de carga"
+C2 = "2 · Packing list"
+C3 = "3 · Invoice"
 
-FORM = "form:has([data-supplier-answer-submit]) "
-K = "#container-origin-step-"
-ABRIR_1 = abrir_na_linha("Solicitação nº 1")
-VAI_PRODUTO = {"url": "view=item", "rede": True}
-NA_SOLICITACAO = {"url": "/app/supplier-requests/", "rede": True}
-
-
-def enviar(chave: str) -> str:
-    return f'{K}{chave} [data-import-submit="{chave}"]'
-
-
-def feito(chave: str) -> dict:
-    return {"seletor": f'{K}{chave}[data-import-status="submitted"]', "rede": True}
-
-
-# Aceite do pedido de amostras do filho: mesma linha "Assinar o pedido", mas abre a página do pedido.
-LINHA_FILHO = sel('main table tbody tr:has(a[data-open-link]:not([href*="purchase-order"]))', "Pedido #2")
+DOC = lambda tipo: f"[data-shipping-doc={tipo}]"  # noqa: E731
+CAIXAS = 'form[data-shipping-load-form] input[name^="add_"]'
+REGISTRAR = "form[data-shipping-load-form] button[type=submit]"
+PL = "form[data-shipping-form=packing_list] "
+INV = "form[data-shipping-form=invoice] "
+NOS_DOCS = {"url": "/shipping-docs", "rede": True}
+ABRIR_PACKING = abrir_na_linha("Packing list: pedido #1")
+ABRIR_INVOICE = abrir_na_linha("Invoice: pedido #1")
 
 cenas = [
-    abertura("m9-a0-abertura", "Fornecedor", "EXW e compra programada", 9, [
-        'Você já conhece o caminho do pedido. Este último módulo mostra dois casos que mudam esse caminho: a compra EXW e a compra programada.',
-        'Se a sua empresa não trabalha com eles hoje, vale conhecer: as telas são as mesmas, com alguns passos a mais.',
+    abertura("m9-a0-abertura", "Fornecedor", "Documentos de carga", 9, [
+        'Este é o último módulo do caminho do pedido. Aqui você aprende a fazer os documentos do embarque: o check list de carga, o packing list e a invoice.',
+        'Eles andam junto com o carregamento. Por isso, voltamos ao momento em que o container vazio já está na fábrica.',
+        'O portal confere cada documento com o anterior, linha a linha. Número errado volta para ser refeito.',
     ]),
 
-    # ------------------------------------------------------------- 1 · Compra EXW
-    capitulo("m9-c1-cartao", C1, 1, 3, "Compra EXW", "A modalidade na resposta e o transporte na origem",
-             "Primeiro: a modalidade EXW."),
-    tela("m9-c1-modalidade", C1, "forn-exw-solicitacao", tarefa="Responder a uma solicitação na modalidade EXW", passos=[
-        mostrar("p1", 'O exemplo aqui é outro pedido, de um copo. Na modalidade EXW, o transporte da fábrica até o porto fica fora do seu preço. Ela é combinada logo na resposta da solicitação.',
-                linha("Solicitação nº 1")),
-        clicar("p2", 'Na linha da solicitação, clique no ícone de abrir, à direita.', ABRIR_1, alvo_visual=linha("Solicitação nº 1"), 
-               resumo='Em Pendências, clique no ícone de abrir na linha da solicitação', espera=NA_SOLICITACAO),
-        clicar("p3", 'Para responder com todos os dados, use o ícone "Abrir produto".', "[data-supplier-table-open]", rotulo="Abrir produto",
-               rotulo_lado="acima", resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
-        escolher("p4", 'Na pergunta "Faz o que foi pedido?", a resposta é "Sim, faço".', "[data-supplier-answer-cando]", "Sim, faço", rotulo="Faz o que foi pedido?",
-                 rotulo_lado="esquerda", resumo='Em "Faz o que foi pedido?", escolha "Sim, faço"'),
-        digitar("p5", 'Digite o preço por peça, sem o transporte até o porto.', "[data-supplier-answer-price]", "1,18", rotulo="Preço por peça",
-                rotulo_lado="esquerda", resumo="Digite o preço por peça, sem o transporte até o porto"),
-        {**digitar("p6", 'Depois, o pedido mínimo.', FORM + 'input[name="moq"]', "1000", rotulo="Pedido mínimo (peças)", rotulo_lado="esquerda", resumo="Digite o pedido mínimo, em peças"), "sim": False},
-        {**digitar("p7", 'E o prazo de produção, em dias.', FORM + 'input[name="leadTimeDays"]', "30", rotulo="Prazo de produção (dias)", rotulo_lado="abaixo", resumo="Digite o prazo de produção, em dias"), "sim": False},
-        escolher("p8", 'Agora, o campo que muda: em "Modalidade de entrega", escolha "EXW".', "[data-supplier-answer-incoterm]", "EXW",
-                 rotulo="Modalidade de entrega", rotulo_lado="esquerda", resumo='Em "Modalidade de entrega", escolha "EXW"'),
-        clicar("p9", 'Confira tudo e clique em "Enviar resposta".', "[data-supplier-answer-submit]", rotulo="Enviar resposta", rotulo_lado="direita",
-               resumo='Clique em "Enviar resposta"', espera={"url": "answered=1", "rede": True}),
-        mostrar("p10", 'A resposta foi registrada com a modalidade EXW. Até a reserva no navio, o caminho é o mesmo que você já viu.',
-                texto("Resposta registrada."), pausa=0.6),
+    # ------------------------------------------------------- 1 · Check list de carga
+    capitulo("m9-c1-cartao", C1, 1, 3, "Check list de carga", "A contagem das caixas que subiram no container",
+             "Primeiro: o check list de carga."),
+    tela("m9-c1-checklist", C1, "f2-m9-base", salvar="f2-m9-s1", tarefa="Fazer o check list de carga", passos=[
+        mostrar("p1", 'Com o container vazio registrado, abrem os documentos do embarque. São quatro, em ordem. A pendência do primeiro é o check list de carga. A linha de cima, do carregamento, continua aberta enquanto você faz os documentos.',
+                linha("Check list de carga")),
+        clicar("p2", 'Na linha do check list, clique no ícone de abrir, à direita.', abrir_na_linha("Check list de carga"), alvo_visual=linha("Check list de carga"), 
+               resumo='Em Pendências, clique no ícone de abrir na linha "Check list de carga"', espera=NOS_DOCS),
+        mostrar("p3", 'Esta tela reúne os quatro documentos. O check list é a contagem das caixas que subiram no container, item por item.', DOC("load"), foco=False),
+        mostrar("p4", 'A tabela mostra as caixas do pedido, as carregadas e as que faltam. Aqui, o total do pedido é 200.', "[data-load-line]"),
+        digitar("p5", 'Em "Subiram agora", digite quantas caixas subiram neste lançamento. Não precisa ser tudo de uma vez.', CAIXAS, "120", rotulo="Subiram agora",
+                rotulo_lado="acima", resumo='Em "Subiram agora", digite as caixas deste lançamento', acao_em={"apos": "lançamento."}),
+        clicar("p6", 'E clique em "Registrar as caixas".', REGISTRAR, rotulo="Registrar as caixas", rotulo_lado="direita", resumo='Clique em "Registrar as caixas"',
+               espera={"url": "done=load", "rede": True}),
+        mostrar("p7", 'O pedido vai sendo abatido: cento e vinte carregadas, faltam oitenta.', "[data-load-line]"),
+        digitar("p8", 'Quando o resto subir, lance as caixas que faltavam.', CAIXAS, "80", rotulo="Subiram agora", rotulo_lado="acima",
+                resumo="Lance as caixas que faltavam"),
+        clicar("p9", 'E registre de novo.', REGISTRAR, rotulo="Registrar as caixas", rotulo_lado="direita", resumo='Clique em "Registrar as caixas"',
+               espera={"texto": "Carga completa", "rede": True}),
+        mostrar("p10", 'Carga completa: todas as caixas do pedido estão no container. O check list fica conferido, e o packing list abre.',
+                texto("Carga completa"), pausa=0.6),
     ]),
-    tela("m9-c1-origem", C1, "forn-exw-base", salvar="forn-m9-s1", tarefa="Registrar o transporte na origem (EXW)", passos=[
-        mostrar("p1", 'Depois da reserva no navio, a compra EXW traz uma pendência que a outra modalidade não tem: a transportadora na origem.',
-                linha("Transportadora na origem (EXW)")),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', abrir_na_linha("Transportadora na origem (EXW)"), alvo_visual=linha("Transportadora na origem (EXW)"),
-               resumo='Em Pendências, clique no ícone de abrir na linha "Transportadora na origem (EXW)"',
-               espera={"url": "/app/orders/", "seletor": K + "origin_carrier", "rede": True}),
-        mostrar("p3", 'No cartão "Container na origem", a compra EXW tem oito passos. Os três primeiros são do transporte da fábrica até o porto.',
-                "tbody[data-import-flow]:has(#container-origin-step-origin_carrier)", foco=False),
-        digitar("p4", 'No primeiro, escreva o nome da transportadora contratada. É a empresa que leva o container da fábrica até o porto.', K + 'origin_carrier input[name="value"]', "Shenzhen Port Trucking",
-                rotulo="Nome da transportadora", rotulo_lado="esquerda", resumo="Escreva o nome da transportadora", acao_em={"apos": "contratada."}),
-        clicar("p5", 'E clique em "Enviar".', enviar("origin_carrier"), rotulo="Enviar", rotulo_lado="esquerda",
-               resumo='Clique em "Enviar" na linha da transportadora', espera=feito("origin_carrier")),
-        data("p6", 'No segundo, informe a data prevista para o container vazio chegar à fábrica.', K + 'origin_carrier_eta input[name="value"]', 2,
-             rotulo="Previsão do container (data)", rotulo_lado="esquerda", resumo="Informe a previsão de chegada do container"),
-        clicar("p7", 'Depois, o botão "Enviar" dessa linha.', enviar("origin_carrier_eta"), rotulo="Enviar", rotulo_lado="esquerda",
-               resumo='Clique em "Enviar" na linha da previsão', espera=feito("origin_carrier_eta")),
-        mostrar("p8", 'No terceiro, vão os custos desse transporte. Antes de digitar, confira a moeda, logo abaixo do valor. O texto de fundo do valor fala em reais, mas vale a moeda escolhida aqui.',
-                K + 'origin_costs select[name="currency"]', rotulo="Moeda", rotulo_lado="abaixo"),
-        digitar("p9", 'Agora, digite o valor.', K + 'origin_costs input[name="amount"]', "380",
-                rotulo="Valor", rotulo_lado="esquerda", resumo="Confira a moeda e digite o valor do transporte na origem"),
-        anexar("p10", 'Escolha o comprovante: o recibo da transportadora.', K + "origin_costs input[type=file]", "recibo-transporte-na-origem.pdf",
-               rotulo="Escolher arquivo", rotulo_lado="esquerda", resumo="Escolha o comprovante do transporte", acao_em="fim"),
-        clicar("p11", 'E clique em "Enviar".', enviar("origin_costs"), rotulo="Enviar", rotulo_lado="esquerda",
-               resumo='Clique em "Enviar" na linha dos custos', espera=feito("origin_costs")),
-        mostrar("p12", 'Os custos ficam como "Enviado, aguardando validação". Quem valida é a Wellmix. Só depois disso abre o passo do container vazio, e o caminho segue como você já viu.',
-                K + "origin_costs", pausa=0.6),
+    sua_vez("m9-c1-suavez", C1, "Fazer o check list de carga", [
+        'Em Pendências, clique no ícone de abrir na linha "Check list de carga"',
+        'Em "Subiram agora", digite as caixas que subiram',
+        'Clique em "Registrar as caixas"',
+        'Repita até a tela mostrar "Carga completa"',
+    ], "Agora é com você: pause o vídeo e faça o check list de carga de um pedido."),
+
+    # ------------------------------------------------------------- 2 · Packing list
+    capitulo("m9-c2-cartao", C2, 2, 3, "Packing list", "Caixas, peças e pesos de cada item",
+             "Agora: o packing list."),
+    tela("m9-c2-packing", C2, "f2-m9-s1", salvar="f2-m9-s2", tarefa="Enviar o packing list", passos=[
+        mostrar("p1", 'Com a carga completa, a pendência passa a ser o packing list.', linha("Packing list: pedido #1")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_PACKING, alvo_visual=linha("Packing list: pedido #1"), 
+               resumo='Em Pendências, clique no ícone de abrir na linha "Packing list"', espera=NOS_DOCS),
+        mostrar("p3", 'O packing list é a lista da carga: caixas, peças e pesos de cada item. As caixas já vêm do check list.', DOC("packing_list"), foco=False),
+        mostrar("p4", 'Confira as peças, o peso líquido e o peso bruto. Os campos já vêm preenchidos pelo portal. Corrija, se a carga real for diferente.',
+                PL + "[data-doc-line]"),
+        anexar("p5", 'Se quiser, escolha o arquivo do seu packing list. Aqui ele é opcional.', PL + "input[type=file]", "packing-list-PL-2026-0115.pdf",
+               rotulo="Arquivo (opcional)", rotulo_lado="acima", resumo="Confira os números e, se quiser, escolha o arquivo", acao_em="fim"),
+        clicar("p6", 'E clique em "Enviar o packing list".', PL + "button[type=submit]", rotulo="Enviar o packing list", rotulo_lado="direita",
+               resumo='Clique em "Enviar o packing list"', espera={"url": "done=packing_list", "rede": True}),
+        mostrar("p7", 'O packing list foi conferido com o check list. Agora abre a invoice.', DOC("packing_list") + " [data-shipping-status]", pausa=0.6),
+    ]),
+    sua_vez("m9-c2-suavez", C2, "Enviar o packing list", [
+        'Em Pendências, clique no ícone de abrir na linha "Packing list"',
+        "Confira as peças, o peso líquido e o peso bruto de cada item",
+        "Se quiser, escolha o arquivo do packing list",
+        'Clique em "Enviar o packing list"',
+    ], "Sua vez. Pause o vídeo e envie o packing list de um pedido."),
+
+    # ------------------------------------------------------------------ 3 · Invoice
+    capitulo("m9-c3-cartao", C3, 3, 3, "Invoice", "A fatura comercial, conferida com o packing list",
+             "Por fim: a invoice."),
+    tela("m9-c3-invoice", C3, "f2-m9-s2", salvar="f2-m9-s3", tarefa="Enviar a invoice", passos=[
+        mostrar("p1", 'Com o packing list conferido, chega a pendência da invoice. A linha do packing list continua na lista até a invoice ser enviada, mas ele já está conferido.', linha("Invoice: pedido #1")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_INVOICE, alvo_visual=linha("Invoice: pedido #1"), 
+               resumo='Em Pendências, clique no ícone de abrir na linha "Invoice"', espera=NOS_DOCS),
+        mostrar("p3", 'A invoice é a fatura comercial da carga. Na tela, ela aparece como "Invoice (trading)": a trading é você, que entra com o login do fornecedor. A invoice precisa bater com o packing list, linha por linha.', DOC("invoice"), foco=False),
+        mostrar("p4", 'Veja se as caixas, as peças, os pesos e o preço por peça estão certos.', INV + "[data-doc-line]"),
+        digitar("p5", 'Digite o número da invoice.', INV + "input[name=number]", "INV-2026-0115", rotulo="Nº da invoice", rotulo_lado="acima",
+                resumo="Digite o número da invoice"),
+        anexar("p6", 'E escolha o arquivo do documento. Na invoice, o arquivo é obrigatório.', INV + "input[type=file]", "invoice-INV-2026-0115.pdf",
+               rotulo="Arquivo do documento", rotulo_lado="acima", resumo="Escolha o arquivo da invoice", acao_em="fim"),
+        clicar("p7", 'Depois, clique em "Enviar a invoice".', INV + "button[type=submit]", rotulo="Enviar a invoice", rotulo_lado="direita",
+               resumo='Clique em "Enviar a invoice"', espera={"seletor": DOC("invoice") + ' [data-shipping-status="accepted"]', "rede": True}),
+        mostrar("p8", 'A invoice bateu com o packing list e ficou conferida. A companhia marítima é avisada para fazer o último documento.',
+                DOC("invoice") + " [data-shipping-status]"),
+        mostrar("p9", 'O último documento, o BL, não é seu: quem preenche é a companhia marítima. Você só acompanha.', DOC("bl"), pausa=0.6),
     ], cuidados=[
-        {"erro": "O passo do container vazio não abre depois dos custos enviados.",
-         "solucao": "Os custos do transporte na origem esperam a validação da Wellmix. O container vazio só abre depois dela."},
+        {"erro": '"Não bateu: refazer", com o quadro "Diferenças encontradas".',
+         "solucao": "Um número da invoice não bate com o packing list. O quadro mostra o item, o campo, o valor esperado e o informado. Corrija e envie de novo."},
+        {"erro": '"Informe o número do documento." ou "Envie o arquivo do documento."',
+         "solucao": "Na invoice, o número e o arquivo são obrigatórios."},
     ]),
-    sua_vez("m9-c1-suavez", C1, "Compra EXW", [
-        'Na resposta da solicitação, escolha "EXW" em "Modalidade de entrega"',
-        "Depois da reserva no navio, informe a transportadora e a previsão do container",
-        "Informe o valor do transporte, confira a moeda e escolha o comprovante",
-        "Espere a Wellmix validar os custos",
-    ], "Agora é com você: pause o vídeo e registre o transporte na origem de um pedido na modalidade EXW."),
-
-    # --------------------------------------- 2 · Compra programada: a solicitação
-    capitulo("m9-c2-cartao", C2, 2, 3, "Compra programada", "Uma negociação, várias programações",
-             "Agora: a compra programada."),
-    tela("m9-c2-solicitacao", C2, "forn-prog-solicitacao", tarefa="Ler a programação de compra na solicitação", passos=[
-        mostrar("p1", 'Agora, outro exemplo, com outro produto: uma tigela. Na compra programada, a Wellmix divide a quantidade em várias programações, cada uma com a sua data. Você vê isso desde a solicitação.',
-                linha("Solicitação nº 1")),
-        clicar("p2", 'Na linha da solicitação, clique no ícone de abrir, à direita.', ABRIR_1, alvo_visual=linha("Solicitação nº 1"), 
-               resumo='Em Pendências, clique no ícone de abrir na linha da solicitação', espera=NA_SOLICITACAO),
-        mostrar("p3", 'A tabela é larga. Do lado direito, a coluna "Programações" mostra quantas são. Aqui, duas.', "[data-supplier-table-rounds]", zoom=1.3),
-        mostrar("p3b", 'E a coluna "Peças por programação" mostra as peças de cada uma: 1.800 e 1.800.', "[data-supplier-table-per-round]", zoom=1.3),
-        clicar("p4", 'Para ver as datas, use o ícone "Abrir produto".', "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
-               resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
-        mostrar("p5", 'O quadro "Programação de compra" mostra cada programação: a data do pedido e as peças.', "[data-purchase-schedule]"),
-        mostrar("p6", 'A sua resposta é uma só e vale para o total: o preço, o pedido mínimo e o prazo são os mesmos em todas as programações.',
-                "[data-supplier-answer-form]", foco=False, pausa=0.6),
+    cuidado("m9-c3-cuidado", C3, "f2-m9-s2", antes=[pre("clicar", ABRIR_INVOICE, NOS_DOCS)], passos=[
+        mostrar("p1", 'Atenção a este cuidado. Voltei para antes do envio da invoice. Se algum número da invoice não bate com o packing list, o portal devolve o documento.', DOC("invoice"), foco=False),
+        digitar("p2", 'Veja: por engano, digito cem peças a menos.', INV + '[data-doc-line] input[name^="pieces_"]', "2300", rotulo="Peças", rotulo_lado="acima"),
+        digitar("p3", 'Depois, o número da invoice.', INV + "input[name=number]", "INV-2026-0115", pausa=0.2),
+        anexar("p4", 'E o arquivo.', INV + "input[type=file]", "invoice-INV-2026-0115.pdf", acao_em="fim", pausa=0.2),
+        clicar("p5", 'E envio.', INV + "button[type=submit]", espera={"texto": "Diferenças encontradas", "rede": True}),
+        mostrar("p6", 'O portal responde que não bateu, e o quadro "Diferenças encontradas" mostra o item, o campo, o valor esperado e o informado. Acerte o número e envie de novo.',
+                acima(texto("Diferenças encontradas"), 1), pausa=0.8),
     ]),
-    sua_vez("m9-c2-suavez", C2, "Ler a programação na solicitação", [
-        'Em Pendências, clique no ícone de abrir na linha da solicitação',
-        'Na tabela, veja "Programações" e "Peças por programação"',
-        'Abra o produto e leia o quadro "Programação de compra"',
-        "Responda uma vez só, para o total",
-    ], "Sua vez. Pause o vídeo e leia a programação de compra de uma solicitação."),
+    sua_vez("m9-c3-suavez", C3, "Enviar a invoice", [
+        'Em Pendências, clique no ícone de abrir na linha "Invoice"',
+        "Confira caixas, peças, pesos e preço por peça",
+        "Digite o número da invoice e escolha o arquivo do documento",
+        'Clique em "Enviar a invoice"',
+    ], "Agora você. Pause o vídeo e envie a invoice de um pedido."),
 
-    # ------------------------------------------- 3 · Pedido pai e pedidos filhos
-    capitulo("m9-c3-cartao", C3, 3, 3, "Pedido pai e pedidos filhos", "O Die Cut uma vez só; um contrato por programação",
-             "Por fim: o pedido pai e os pedidos filhos."),
-    tela("m9-c3-pai", C3, "forn-prog-filhos", tarefa="Acompanhar o pedido pai e os pedidos filhos", passos=[
-        mostrar("p1", 'Fechada a negociação, o pedido de compra nasce como pedido pai. Nele, o Die Cut é feito uma vez só. Na data combinada, cada programação vira um pedido filho.',
-                "main table tbody", foco=False),
-        mostrar("p2", 'O pedido filho chega com as pendências que você já conhece. Aqui, as duas são do pedido número 2. As duas aparecem como "Assinar o pedido": a que abre a página do pedido é o aceite do pedido de amostras; a outra, a assinatura do contrato.',
-                "main table tbody", cursor=False),
-        clicar("p3", 'Use o ícone de abrir da linha que leva à página do pedido.', sel("a[data-open-link]", dentro=LINHA_FILHO), alvo_visual=LINHA_FILHO,
-               resumo='Em Pendências, clique no ícone de abrir numa linha do pedido filho',
-               espera={"url": "/app/orders/[^/?#]+$", "seletor": "[data-order-round-of]", "rede": True}),
-        mostrar("p4", 'No alto do pedido filho, a faixa mostra de onde ele vem: a primeira de duas programações do pedido pai.', "[data-order-round-of]"),
-        clicar("p5", 'Para ver o pai, use o link "Abrir o pedido pai".', "[data-order-round-of] a", rotulo="Abrir o pedido pai #1", rotulo_lado="abaixo",
-               resumo='Na faixa do alto, clique em "Abrir o pedido pai"', espera={"seletor": "[data-order-rounds]", "rede": True}),
-        mostrar("p6", 'No pedido pai, o cartão "Programação de compra" lista as programações. A primeira já virou o pedido número 2. A segunda mostra a data em que vai nascer.',
-                "[data-order-rounds]"),
-        mostrar("p7", 'O pedido pai guarda o total, a negociação e as artes. O contrato, o sinal, a produção e o embarque acontecem em cada pedido filho, um por programação.',
-                "[data-order-rounds]", pausa=0.6),
-    ]),
-    sua_vez("m9-c3-suavez", C3, "Pedido pai e pedidos filhos", [
-        'Em Pendências, clique no ícone de abrir numa linha do pedido filho',
-        "Veja na faixa do alto de qual programação ele é",
-        'Clique em "Abrir o pedido pai"',
-        'Leia o cartão "Programação de compra"',
-    ], "Agora você. Pause o vídeo e abra o pedido pai a partir de um pedido filho."),
-
-    encerramento("m9-z9-resumo", "Trilha do fornecedor concluída", "Do book ao embarque, tudo pelo portal.", [
-        'Resumindo: na compra EXW, você informa a transportadora, a previsão do container e os custos do transporte na origem. Na compra programada, o pedido pai guarda o total, e cada programação vira um pedido filho.',
-        'Com isso, a trilha do fornecedor está completa. Responda ao quiz deste módulo e, depois, ao quiz final.',
+    encerramento("m9-z9-resumo", "Documentos conferidos", "Check list de carga, packing list e invoice.", [
+        'Resumindo: você conta as caixas no check list, confere e envia o packing list, e fecha com a invoice, que tem de bater com ele.',
+        'Agora responda ao quiz deste módulo. Depois dele, você aprende a acompanhar os pedidos e a registrar certificações.',
     ]),
 ]
 
-MO, OR, SO, PA = "m9-c1-modalidade", "m9-c1-origem", "m9-c2-solicitacao", "m9-c3-pai"
+CK, PK, IV, CU = "m9-c1-checklist", "m9-c2-packing", "m9-c3-invoice", "m9-c3-cuidado"
 perguntas = [
-    cenario("q1", "O que muda no preço EXW", (MO, "p1"),
-            'Na compra EXW, o que o seu preço por peça NÃO inclui?',
-            ['A embalagem do produto', 'O transporte da fábrica até o porto', 'A amostra em impressora 3D', 'A caixa com a marca'], 1,
-            'Na modalidade EXW, o transporte da fábrica até o porto fica fora do preço e é registrado à parte, com o custo.'),
-    clique("q2", "Onde se informa a modalidade", (MO, "p8"),
-           'Você vai responder a uma solicitação, e a entrega combinada é EXW. Clique no campo que informa isso.',
-           'A modalidade vai no campo "Modalidade de entrega", na resposta do fornecedor.'),
-    ordenar("q3", "Passos do container na compra EXW", (OR, "p3"),
-            'Na compra EXW, o cartão "Container na origem" começa com passos a mais. Ponha na ordem.',
-            ['Transportadora contratada na origem', 'Previsão do container na fábrica', 'Custos do transporte na origem, com comprovante', 'Container vazio na fábrica'],
-            'Primeiro a transportadora, depois a previsão, depois os custos. O container vazio só vem depois dos custos validados.'),
-    cenario("q4", "Custos enviados, container travado", (OR, "p12"),
-            'Você enviou os custos do transporte na origem, mas o passo do container vazio não abriu. Por quê?',
-            ['O comprovante não é aceito em PDF', 'A Wellmix ainda precisa validar os custos', 'Falta assinar o contrato de novo', 'O pedido voltou para a inspeção'], 1,
-            'Os custos ficam como "Enviado, aguardando validação". O container vazio só abre depois que a Wellmix valida.'),
-    clique("q5", "Valor do transporte", (OR, "p9"),
-           'Você recebeu o recibo da transportadora. Clique no campo onde vai o valor do transporte.',
-           'O valor vai no passo dos custos do transporte na origem, junto com a moeda e o comprovante.'),
-    cenario("q6", "Uma resposta para o total", (SO, "p6"),
-            'A solicitação mostra duas programações de 1.800 peças. Quantas respostas você envia?',
-            ['Duas: uma por programação', 'Uma só, que vale para o total', 'Nenhuma: a Wellmix responde', 'Uma por caixa'], 1,
-            'A resposta é uma só. O preço, o pedido mínimo e o prazo valem para todas as programações.'),
-    cenario("q7", "Onde ver as datas das programações", (SO, "p5"),
-            'Você quer saber em que data cada programação vai virar pedido. Onde olhar, na solicitação?',
-            ['No sino de avisos', 'No quadro "Programação de compra", na tela do produto', 'Na Conta corrente', 'No Die Cut'], 1,
-            'O quadro "Programação de compra" mostra cada programação, com a data do pedido e as peças.'),
-    cenario("q8", "Die Cut na compra programada", (PA, "p1"),
-            'Numa compra com três programações, quantas vezes você faz o Die Cut?',
-            ['Três: uma em cada pedido filho', 'Uma só, no pedido pai', 'Nenhuma', 'Uma por caixa'], 1,
-            'O Die Cut é feito uma vez só, no pedido pai. Os filhos já nascem com ele feito.'),
-    cenario("q9", "O que acontece em cada filho", (PA, "p7"),
-            'O pedido número 2 nasceu da primeira programação. O que acontece nele?',
-            ['Nada: tudo fica no pedido pai', 'O contrato, o sinal, a produção e o embarque dessa programação', 'Só a negociação do preço', 'Só o Die Cut'], 1,
-            'O pedido pai guarda o total, a negociação e as artes. Contrato, sinal, produção e embarque acontecem em cada pedido filho.'),
-    clique("q10", "Voltar ao pedido pai", (PA, "p5"),
-           'Você está num pedido filho e quer ver todas as programações. Clique no lugar certo.',
-           'O link "Abrir o pedido pai", na faixa do alto, leva ao cartão "Programação de compra".'),
+    ordenar("q1", "Ordem dos documentos do embarque", (CK, "p3"),
+            'Ponha os documentos do embarque na ordem em que são feitos.',
+            ['Check list de carga', 'Packing list', 'Invoice', 'BL, pela companhia marítima'],
+            'Cada documento só abre depois do anterior, e o portal confere um com o outro.'),
+    cenario("q2", "Quando os documentos abrem", (CK, "p1"),
+            'A partir de que momento você consegue fazer o check list de carga?',
+            ['Assim que o contrato é assinado', 'Depois de registrar o container vazio na fábrica, com as fotos', 'Só depois do lacre', 'Só depois do BL'], 1,
+            'Os documentos do embarque abrem quando o container vazio está registrado, com as fotos.'),
+    clique("q3", "Lançar as caixas carregadas", (CK, "p5"),
+           'Subiram 120 caixas no container. Clique no campo onde você lança esse número.',
+           'O campo "Subiram agora" recebe as caixas de cada lançamento. O pedido vai sendo abatido até terminar.'),
+    cenario("q4", "Check list em partes", (CK, "p7"),
+            'Você lançou 120 das 200 caixas e o carregamento parou por hoje. O que acontece?',
+            ['O check list é recusado', 'Ele fica em andamento, com 80 caixas faltando, e você lança o resto depois', 'O packing list abre assim mesmo', 'O pedido é cancelado'], 1,
+            'O check list aceita vários lançamentos. Os outros documentos só abrem com a carga completa.'),
+    cenario("q5", "De onde vêm as caixas do packing list", (PK, "p3"),
+            'No packing list, o número de caixas de cada item já aparece preenchido. De onde ele vem?',
+            ['Da invoice', 'Do check list de carga', 'Do contrato', 'Do book'], 1,
+            'As caixas do packing list vêm do check list. Você confere peças, peso líquido e peso bruto.'),
+    clique("q6", "Enviar o packing list", (PK, "p6"),
+           'Os números do packing list estão conferidos. Clique no botão que envia o documento.',
+           '"Enviar o packing list" manda o documento para a conferência com o check list.'),
+    cenario("q7", "O que é obrigatório na invoice", (IV, "p6"),
+            'Na invoice, além dos números da tabela, o que você precisa informar?',
+            ['Nada mais', 'O número da invoice e o arquivo do documento', 'Só a foto do lacre', 'O rastreio das amostras'], 1,
+            'Na invoice, o número e o arquivo são obrigatórios. No packing list, o arquivo é opcional.'),
+    cenario("q8", "Invoice que não bate", (CU, "p6"),
+            'Você enviou a invoice e o selo ficou "Não bateu: refazer", com a linha "peças esperado 2400, informado 2300". O que fazer?',
+            ['Enviar o packing list de novo', 'Corrigir as peças na invoice para bater com o packing list e enviar de novo', 'Esperar a Wellmix aceitar', 'Refazer o check list'], 1,
+            'O quadro "Diferenças encontradas" diz o item e o campo. A invoice tem de bater com o packing list, linha a linha.'),
+    cenario("q9", "Quem faz o BL", (IV, "p9"),
+            'Depois da invoice conferida, quem preenche o BL?',
+            ['Você, na mesma tela', 'A companhia marítima; você só acompanha', 'A agência de marketing', 'A certificadora'], 1,
+            'O BL é da companhia marítima. Com a invoice conferida, ela é avisada para fazer o documento.'),
+    clique("q10", "Número da invoice", (IV, "p5"),
+           'Clique no campo onde vai o número da invoice.',
+           'O campo "Nº da invoice" fica abaixo da tabela, ao lado do arquivo do documento.'),
 ]
 
-MODULO = {"modulo": {"id": 9, "titulo": "Casos especiais: EXW e compra programada"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 9, "titulo": "Documentos de carga"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

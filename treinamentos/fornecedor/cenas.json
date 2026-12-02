@@ -8,39 +8,51 @@
  "modulos": [
   {
    "id": 1,
-   "titulo": "Entrar, Pendências e o book"
+   "titulo": "Entrar, Pendências e avisos"
   },
   {
    "id": 2,
-   "titulo": "Solicitação: responder e negociar"
+   "titulo": "O book: o convite e Meus books"
   },
   {
    "id": 3,
-   "titulo": "Amostragem"
+   "titulo": "Solicitação: responder e negociar"
   },
   {
    "id": 4,
-   "titulo": "Pedido de compra: Die Cut, amostras, contrato e sinal"
+   "titulo": "Cotação de compra"
   },
   {
    "id": 5,
-   "titulo": "Produção e inspeção"
+   "titulo": "Amostragem"
   },
   {
    "id": 6,
-   "titulo": "Amostras do pedido e container na origem"
+   "titulo": "Pedido de compra: Die Cut, amostras, contrato e sinal"
   },
   {
    "id": 7,
-   "titulo": "Documentos de carga"
+   "titulo": "Produção e inspeção"
   },
   {
    "id": 8,
-   "titulo": "Acompanhar pedidos e certificações"
+   "titulo": "Amostras do pedido e container na origem"
   },
   {
    "id": 9,
+   "titulo": "Documentos de carga"
+  },
+  {
+   "id": 10,
+   "titulo": "Acompanhar pedidos e certificações"
+  },
+  {
+   "id": 11,
    "titulo": "Casos especiais: EXW e compra programada"
+  },
+  {
+   "id": 12,
+   "titulo": "Lançar o próprio book"
   }
  ],
  "cenas": [
@@ -51,7 +63,7 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
-    "titulo": "Entrar, Pendências e o book",
+    "titulo": "Entrar, Pendências e avisos",
     "subtitulo": "Módulo 1"
    },
    "passos": [
@@ -61,7 +73,7 @@
     },
     {
      "id": "f2",
-     "fala": "Aqui no primeiro módulo, você aprende a entrar, a achar o que depende de você e a enviar o seu book quando a Wellmix convidar."
+     "fala": "Aqui no primeiro módulo, você aprende a entrar, a achar o que depende de você e a falar com a Wellmix."
     }
    ],
    "modulo": 1
@@ -72,7 +84,7 @@
    "capitulo": "1 · Entrar e se localizar",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "Parte 1 de 4",
+    "sobretitulo": "Parte 1 de 3",
     "titulo": "Entrar e se localizar",
     "subtitulo": "O login, o idioma e o menu do fornecedor"
    },
@@ -88,7 +100,7 @@
    "id": "t1-entrar",
    "tipo": "tela",
    "capitulo": "1 · Entrar e se localizar",
-   "estado": "forn-m1-base",
+   "estado": "f2-m1-base",
    "login": false,
    "inicio": {
     "url": "/login?intro=off"
@@ -195,7 +207,7 @@
     },
     {
      "id": "p8",
-     "fala": "No grupo \"Meus books\" ficam os convites de book, as solicitações da Wellmix, os seus pedidos e a conta corrente.",
+     "fala": "No grupo \"Meus books\" ficam os seus Books e as Consultas: os convites de book, as solicitações e as cotações da Wellmix.",
      "alvo": {
       "seletor": "aside button",
       "contem": "Meus books"
@@ -207,7 +219,7 @@
       "apos": "books"
      },
      "espera": {
-      "seletor": "aside a[href='/app/supplier-requests/invites']"
+      "seletor": "aside a[href='/app/supplier-requests']"
      }
     },
     {
@@ -257,7 +269,7 @@
    "capitulo": "2 · Suas pendências",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "Parte 2 de 4",
+    "sobretitulo": "Parte 2 de 3",
     "titulo": "Suas pendências",
     "subtitulo": "O ponto de partida de todo dia"
    },
@@ -273,7 +285,7 @@
    "id": "c1-pendencias",
    "tipo": "tela",
    "capitulo": "2 · Suas pendências",
-   "estado": "forn-m1-base",
+   "estado": "f2-m1-base",
    "inicio": {
     "url": "/app"
    },
@@ -368,10 +380,10 @@
     },
     {
      "id": "p8",
-     "fala": "Veja o selo \"vence hoje\". A lista já vem com o mais urgente primeiro.",
+     "fala": "Veja o prazo: \"vence amanhã\". A lista já vem com o mais urgente primeiro.",
      "alvo": {
       "seletor": "main table tbody tr span",
-      "contem": "vence hoje"
+      "contem": "vence amanhã"
      },
      "acao": "mostrar",
      "zoom": 1.3
@@ -425,29 +437,248 @@
    "modulo": 1
   },
   {
-   "id": "c2-cartao",
+   "id": "c3-cartao",
    "tipo": "cartao",
-   "capitulo": "3 · Enviar o book de um convite",
+   "capitulo": "3 · Avisos e mensagens",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "Parte 3 de 4",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Avisos e mensagens",
+    "subtitulo": "O sino e a conversa com a Wellmix"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por fim: avisos e mensagens."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "c3-avisos",
+   "tipo": "tela",
+   "capitulo": "3 · Avisos e mensagens",
+   "estado": "f2-m1-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Agora, um momento antes do envio do book. O sino, no alto, mostra os avisos. O número é quantos ainda esperam por você. Abra o sino.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "rotulo": "Avisos",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no sino",
+     "acao": "clicar",
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     },
+     "zoom": 1.3
+    },
+    {
+     "id": "p2",
+     "fala": "Cada aviso diz o que aconteceu e de quem é a vez. \"Sua vez\" quer dizer que depende de você.",
+     "alvo": {
+      "seletor": "main table tbody tr"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "O botão \"Resolver\" leva você para a tela certa.",
+     "alvo": {
+      "seletor": "main table tbody tr button",
+      "contem": "Resolver"
+     },
+     "rotulo": "Resolver",
+     "rotulo_lado": "esquerda",
+     "acao": "mostrar"
+    },
+    {
+     "id": "p4",
+     "fala": "Para falar com a Wellmix, clique no balão de mensagens, ao lado do sino.",
+     "alvo": {
+      "seletor": "header a[href='/app/messages']"
+     },
+     "rotulo": "Mensagens",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no balão de mensagens",
+     "acao": "clicar",
+     "destaque_em": {
+      "em": "balão"
+     },
+     "espera": {
+      "url": "/app/messages",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4b",
+     "fala": "Escolha a pessoa da Wellmix com quem quer falar. Cada conversa é só entre vocês dois.",
+     "alvo": {
+      "seletor": "main select[name=target]"
+     },
+     "acao": "escolher",
+     "valor": "Ana Admin",
+     "rotulo": "Pessoa da Wellmix",
+     "rotulo_lado": "acima",
+     "resumo": "Em \"Pessoa da Wellmix\", escolha a pessoa"
+    },
+    {
+     "id": "p4c",
+     "fala": "E clique em \"Abrir conversa\".",
+     "alvo": {
+      "seletor": "main button",
+      "contem": "Abrir conversa"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Abrir conversa\"",
+     "espera": {
+      "seletor": "main textarea[name=body]"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Escreva sua mensagem no campo de baixo. Pode ser uma dúvida, um aviso ou um combinado com a Wellmix.",
+     "alvo": {
+      "seletor": "main textarea[name=body]"
+     },
+     "rotulo": "Mensagem",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva a mensagem",
+     "acao": "digitar",
+     "valor": "Olá! Recebi o convite. Envio o book hoje.",
+     "acao_em": {
+      "apos": "baixo"
+     },
+     "pausa": 0.5
+    },
+    {
+     "id": "p6",
+     "fala": "E clique em \"Enviar\".",
+     "alvo": {
+      "seletor": "main form button[type=submit]",
+      "contem": "Enviar"
+     },
+     "rotulo": "Enviar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Enviar\"",
+     "acao": "clicar",
+     "espera": {
+      "texto": "Olá! Recebi o convite. Envio o book hoje.",
+      "ms": 400
+     },
+     "pausa": 0.6
+    },
+    {
+     "id": "p7",
+     "fala": "A mensagem fica na conversa e a Wellmix recebe um aviso.",
+     "alvo": {
+      "texto": "Olá! Recebi o convite. Envio o book hoje.",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ler os avisos e falar com a Wellmix",
+   "modulo": 1
+  },
+  {
+   "id": "c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Avisos e mensagens",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Avisos e mensagens",
+    "itens": [
+     "Clique no sino e leia os avisos",
+     "Veja de quem é a vez em cada aviso",
+     "Abra as mensagens e escreva para a Wellmix"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora você. Pause, abra os avisos e mande uma mensagem."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Você já sabe se localizar",
+    "subtitulo": "Entrar, achar suas pendências e falar com a Wellmix."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: você entra com o seu login, começa pelas pendências e fala com a Wellmix pelas mensagens."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo. No próximo, você trabalha com o book."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m2-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
+    "titulo": "O book: o convite e Meus books",
+    "subtitulo": "Módulo 2"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "O book é a sua planilha de produtos, com fotos, preços e medidas. É por ele que a Wellmix escolhe o que vai comprar."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo, você envia o seu book quando a Wellmix convida e acompanha em Meus books o que ela fez com cada item."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Enviar o book de um convite",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
     "titulo": "Enviar o book de um convite",
     "subtitulo": "Quando a Wellmix procura um produto e chama você"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Depois: enviar o book de um convite."
+     "fala": "Primeiro: enviar o book de um convite."
     }
    ],
-   "modulo": 1
+   "modulo": 2
   },
   {
    "id": "c2-convite",
    "tipo": "tela",
-   "capitulo": "3 · Enviar o book de um convite",
-   "estado": "forn-m1-base",
-   "salvar": "forn-m1-s2",
+   "capitulo": "1 · Enviar o book de um convite",
+   "estado": "f2-m1-base",
+   "salvar": "f2-m1-s2",
    "inicio": {
     "url": "/app"
    },
@@ -568,9 +799,9 @@
     },
     {
      "id": "p13",
-     "fala": "Você também acha os convites pelo menu, em \"Meus books\", \"Convites de book\".",
+     "fala": "Você também acha os convites pelo menu, em \"Meus books\", \"Consultas\".",
      "alvo": {
-      "seletor": "aside a[href='/app/supplier-requests/invites']"
+      "seletor": "aside a[href='/app/supplier-requests']"
      },
      "rotulo": "Convites de book",
      "acao": "mostrar",
@@ -610,13 +841,13 @@
      "solucao": "A planilha está fora do modelo e nada foi enviado. Use as mesmas colunas do book de sempre e envie de novo."
     }
    ],
-   "modulo": 1
+   "modulo": 2
   },
   {
    "id": "c2-cuidado",
    "tipo": "tela",
-   "capitulo": "3 · Enviar o book de um convite",
-   "estado": "forn-m1-base",
+   "capitulo": "1 · Enviar o book de um convite",
+   "estado": "f2-m1-base",
    "sim": false,
    "inicio": {
     "url": "/app",
@@ -686,12 +917,12 @@
      "pausa": 0.6
     }
    ],
-   "modulo": 1
+   "modulo": 2
   },
   {
    "id": "c2-suavez",
    "tipo": "cartao",
-   "capitulo": "3 · Enviar o book de um convite",
+   "capitulo": "1 · Enviar o book de um convite",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -710,189 +941,187 @@
      "fala": "Sua vez. Pause o vídeo e envie o book de um convite."
     }
    ],
-   "modulo": 1
+   "modulo": 2
   },
   {
-   "id": "c3-cartao",
+   "id": "m2-c3-cartao",
    "tipo": "cartao",
-   "capitulo": "4 · Avisos e mensagens",
+   "capitulo": "2 · Acompanhar em Meus books",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "Parte 4 de 4",
-    "titulo": "Avisos e mensagens",
-    "subtitulo": "O sino e a conversa com a Wellmix"
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Acompanhar em Meus books",
+    "subtitulo": "O que a Wellmix escolheu do seu book"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Por fim: avisos e mensagens."
+     "fala": "Agora: acompanhar o seu book em Meus books."
     }
    ],
-   "modulo": 1
+   "modulo": 2
   },
   {
-   "id": "c3-avisos",
+   "id": "m2-c3-books",
    "tipo": "tela",
-   "capitulo": "4 · Avisos e mensagens",
-   "estado": "forn-m1-base",
+   "capitulo": "2 · Acompanhar em Meus books",
+   "estado": "f2-m3-base",
    "inicio": {
     "url": "/app"
    },
    "passos": [
     {
-     "id": "p1",
-     "fala": "Agora, um momento antes do envio do book. O sino, no alto, mostra os avisos. O número é quantos ainda esperam por você. Abra o sino.",
+     "id": "p0",
+     "fala": "No menu, abra o grupo \"Meus books\".",
      "alvo": {
-      "seletor": "header a[href='/app/notifications']"
+      "seletor": "aside button",
+      "contem": "Meus books"
      },
-     "rotulo": "Avisos",
-     "rotulo_lado": "esquerda",
-     "resumo": "Clique no sino",
      "acao": "clicar",
+     "resumo": "No menu, abra \"Meus books\"",
      "espera": {
-      "url": "/app/notifications",
-      "rede": true
+      "seletor": "aside a[href='/app/booking']"
+     }
+    },
+    {
+     "id": "p1",
+     "fala": "Depois, clique em \"Books\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking']"
      },
-     "zoom": 1.3
+     "acao": "clicar",
+     "rotulo": "Books",
+     "rotulo_lado": "direita",
+     "resumo": "No menu, em \"Meus books\", clique em \"Books\"",
+     "espera": {
+      "url": "/app/booking$",
+      "rede": true
+     }
     },
     {
      "id": "p2",
-     "fala": "Cada aviso diz o que aconteceu e de quem é a vez. \"Sua vez\" quer dizer que depende de você.",
+     "fala": "Aqui estão os books da sua empresa: os que você lançou e os que a Wellmix carregou em seu nome.",
      "alvo": {
-      "seletor": "main table tbody tr"
+      "seletor": "main table"
      },
-     "acao": "mostrar",
-     "foco": false
+     "acao": "mostrar"
     },
     {
      "id": "p3",
-     "fala": "O botão \"Resolver\" leva você para a tela certa.",
+     "fala": "A coluna \"Trabalhados\" diz quanto do book a Wellmix já analisou.",
      "alvo": {
-      "seletor": "main table tbody tr button",
-      "contem": "Resolver"
+      "seletor": "main table thead th",
+      "contem": "Trabalhados"
      },
-     "rotulo": "Resolver",
-     "rotulo_lado": "esquerda",
      "acao": "mostrar"
     },
     {
      "id": "p4",
-     "fala": "Para falar com a Wellmix, clique no balão de mensagens, ao lado do sino.",
+     "fala": "Clique no número do book para abrir.",
      "alvo": {
-      "seletor": "header a[href='/app/messages']"
+      "seletor": "main a[href^='/app/booking/lots/']"
      },
-     "rotulo": "Mensagens",
-     "rotulo_lado": "esquerda",
-     "resumo": "Clique no balão de mensagens",
      "acao": "clicar",
-     "destaque_em": {
-      "em": "balão"
-     },
+     "resumo": "Clique no número do book",
      "espera": {
-      "url": "/app/messages",
+      "url": "/app/booking/lots/",
       "rede": true
      }
     },
     {
      "id": "p5",
-     "fala": "Escreva sua mensagem no campo de baixo. Pode ser uma dúvida, um aviso ou um combinado com a Wellmix.",
+     "fala": "Cada linha é um item do seu book. A coluna \"Seleção\" mostra a decisão da Wellmix.",
      "alvo": {
-      "seletor": "main textarea[name=body]"
+      "seletor": "main table thead th",
+      "contem": "Seleção"
      },
-     "rotulo": "Mensagem",
-     "rotulo_lado": "acima",
-     "resumo": "Escreva a mensagem",
-     "acao": "digitar",
-     "valor": "Olá! Recebi o convite. Envio o book hoje.",
-     "acao_em": {
-      "apos": "baixo"
-     },
-     "pausa": 0.5
+     "acao": "mostrar"
     },
     {
      "id": "p6",
-     "fala": "E clique em \"Enviar\".",
+     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele vira uma solicitação nas suas pendências.",
      "alvo": {
-      "seletor": "main form button[type=submit]",
-      "contem": "Enviar"
+      "seletor": "main table tbody tr span",
+      "contem": "Selecionado"
      },
-     "rotulo": "Enviar",
-     "rotulo_lado": "esquerda",
-     "resumo": "Clique em \"Enviar\"",
-     "acao": "clicar",
-     "espera": {
-      "texto": "Olá! Recebi o convite. Envio o book hoje.",
-      "ms": 400
-     },
-     "pausa": 0.6
+     "acao": "mostrar"
     },
     {
      "id": "p7",
-     "fala": "A mensagem fica na conversa e a Wellmix recebe um aviso.",
+     "fala": "\"Recusado\" quer dizer que, desta vez, a Wellmix não vai seguir com o item.",
      "alvo": {
-      "texto": "Olá! Recebi o convite. Envio o book hoje.",
-      "exato": false
+      "seletor": "main table tbody tr span",
+      "contem": "Recusado"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p8",
+     "fala": "O book é só para consultar. As respostas você dá nas pendências, em cada solicitação.",
+     "alvo": {
+      "seletor": "main"
      },
      "acao": "mostrar",
+     "foco": false,
      "pausa": 0.6
     }
    ],
-   "tarefa": "Ler os avisos e falar com a Wellmix",
-   "modulo": 1
+   "tarefa": "Ver o que a Wellmix escolheu do seu book",
+   "modulo": 2
   },
   {
-   "id": "c3-suavez",
+   "id": "m2-c3-suavez",
    "tipo": "cartao",
-   "capitulo": "4 · Avisos e mensagens",
+   "capitulo": "2 · Acompanhar em Meus books",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "Avisos e mensagens",
+    "titulo": "Acompanhar o seu book",
     "itens": [
-     "Clique no sino e leia os avisos",
-     "Veja de quem é a vez em cada aviso",
-     "Abra as mensagens e escreva para a Wellmix"
+     "No menu, em \"Meus books\", clique em \"Books\"",
+     "Clique no número do book",
+     "Veja a coluna \"Seleção\": Selecionado ou Recusado"
     ]
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Agora você. Pause, abra os avisos e mande uma mensagem."
+     "fala": "Agora você. Pause e veja o que a Wellmix escolheu do seu book."
     }
    ],
-   "modulo": 1
+   "modulo": 2
   },
   {
-   "id": "z9-resumo",
+   "id": "m2-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "Você já sabe se localizar",
-    "subtitulo": "Entrar, achar suas pendências, enviar o book de um convite e falar com a Wellmix."
+    "titulo": "Book enviado e acompanhado",
+    "subtitulo": "O convite, o envio e Meus books."
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: você entra com o seu login, começa pelas pendências, envia o book quando a Wellmix convidar e fala com ela pelas mensagens."
+     "fala": "Resumindo: o convite de book chega pelas pendências. Você abre, escolhe a planilha no modelo e envia."
     },
     {
      "id": "f2",
-     "fala": "Agora responda ao quiz deste módulo. No próximo, você responde a uma solicitação da Wellmix."
+     "fala": "Em \"Meus books\", \"Books\", você acompanha o que a Wellmix escolheu. Agora responda ao quiz deste módulo."
     }
    ],
-   "modulo": 1
+   "modulo": 2
   },
   {
-   "id": "m2-a0-abertura",
+   "id": "m3-a0-abertura",
    "tipo": "cartao",
    "capitulo": "Boas-vindas",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
     "titulo": "Solicitação: responder e negociar",
-    "subtitulo": "Módulo 2"
+    "subtitulo": "Módulo 3"
    },
    "passos": [
     {
@@ -904,10 +1133,10 @@
      "fala": "Você também vai aprovar ou recusar pela tabela, conversar com a Wellmix e responder a uma contraproposta."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c1-cartao",
+   "id": "m3-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · Responder à solicitação",
    "cartao": {
@@ -922,13 +1151,13 @@
      "fala": "Primeiro: responder à solicitação."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c1-responder",
+   "id": "m3-c1-responder",
    "tipo": "tela",
    "capitulo": "1 · Responder à solicitação",
-   "estado": "forn-m2-base",
+   "estado": "f2-m3-base",
    "inicio": {
     "url": "/app"
    },
@@ -1046,7 +1275,7 @@
     },
     {
      "id": "p10",
-     "fala": "À direita, em \"Resposta do fornecedor\", vem a pergunta: \"Faz o que foi pedido?\". Escolha \"Sim, faço\".",
+     "fala": "À direita, no quadro \"Responder\", vem a pergunta: \"Faz o que foi pedido?\". Escolha \"Sim, faço\".",
      "alvo": {
       "seletor": "[data-supplier-answer-cando]"
      },
@@ -1170,7 +1399,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m2-s1",
+   "salvar": "f2-m3-s1",
    "tarefa": "Responder a uma solicitação",
    "cuidados": [
     {
@@ -1178,13 +1407,13 @@
      "solucao": "Você escolheu \"Sim, faço\" e deixou o preço em branco. Nada foi gravado: escolha \"Sim, faço\" de novo, preencha o preço e envie."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c1-cuidado",
+   "id": "m3-c1-cuidado",
    "tipo": "tela",
    "capitulo": "1 · Responder à solicitação",
-   "estado": "forn-m2-base",
+   "estado": "f2-m3-base",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -1219,7 +1448,7 @@
      "id": "p1",
      "fala": "Agora um cuidado. Voltei à solicitação, antes da resposta, para mostrar um erro comum: dizer que faz e não informar o preço.",
      "alvo": {
-      "texto": "Resposta do fornecedor",
+      "texto": "Responder",
       "exato": true
      },
      "acao": "mostrar",
@@ -1248,7 +1477,7 @@
      },
      "acao": "clicar",
      "espera": {
-      "url": "error=supplier_request_price_required",
+      "texto": "Informe o preço por peça para dizer que faz.",
       "rede": true
      },
      "conta_passo": false,
@@ -1268,10 +1497,10 @@
     }
    ],
    "sim": false,
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c1-suavez",
+   "id": "m3-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Responder à solicitação",
    "sua_vez": true,
@@ -1292,10 +1521,10 @@
      "fala": "Agora é com você: pause o vídeo e responda a uma solicitação."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c2-cartao",
+   "id": "m3-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Aprovar ou recusar pela tabela",
    "cartao": {
@@ -1310,13 +1539,13 @@
      "fala": "Agora: os três ícones da tabela."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c2-icones",
+   "id": "m3-c2-icones",
    "tipo": "tela",
    "capitulo": "2 · Aprovar ou recusar pela tabela",
-   "estado": "forn-m2-s1",
+   "estado": "f2-m3-s1",
    "inicio": {
     "url": "/app"
    },
@@ -1554,12 +1783,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m2-s2",
+   "salvar": "f2-m3-s2",
    "tarefa": "Aprovar ou recusar a oferta pela tabela",
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c2-suavez",
+   "id": "m3-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Aprovar ou recusar pela tabela",
    "sua_vez": true,
@@ -1580,10 +1809,10 @@
      "fala": "Sua vez. Pause o vídeo e aprove uma oferta pela tabela."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c3-cartao",
+   "id": "m3-c3-cartao",
    "tipo": "cartao",
    "capitulo": "3 · Conversar com a Wellmix",
    "cartao": {
@@ -1598,13 +1827,13 @@
      "fala": "Agora: a conversa dentro da solicitação."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c3-conversa",
+   "id": "m3-c3-conversa",
    "tipo": "tela",
    "capitulo": "3 · Conversar com a Wellmix",
-   "estado": "forn-m2-s2",
+   "estado": "f2-m3-s2",
    "inicio": {
     "url": "/app/supplier-requests",
     "antes": [
@@ -1678,17 +1907,14 @@
     },
     {
      "id": "p5",
-     "fala": "No canto de baixo, à direita, use o botão vermelho, \"Abrir a conversa\".",
+     "fala": "À direita, embaixo do quadro \"Responder\", fica a \"Conversa\" deste produto, já aberta.",
      "alvo": {
       "seletor": "[data-request-chat-toggle]"
      },
-     "acao": "clicar",
-     "rotulo": "Abrir a conversa",
+     "acao": "mostrar",
+     "rotulo": "Conversa",
      "rotulo_lado": "esquerda",
-     "resumo": "Clique no botão \"Abrir a conversa\"",
-     "espera": {
-      "seletor": "[data-negotiation-message-text]"
-     }
+     "resumo": "À direita, ache a \"Conversa\", embaixo de \"Responder\""
     },
     {
      "id": "p6",
@@ -1758,7 +1984,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m2-s3",
+   "salvar": "f2-m3-s3",
    "tarefa": "Mandar mensagem e arquivo na solicitação",
    "cuidados": [
     {
@@ -1766,13 +1992,13 @@
      "solucao": "A conversa não aceita vídeo. Nada foi enviado: mande foto, PDF ou Excel. O vídeo da amostra vai na amostragem."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c3-cuidado",
+   "id": "m3-c3-cuidado",
    "tipo": "tela",
    "capitulo": "3 · Conversar com a Wellmix",
-   "estado": "forn-m2-s2",
+   "estado": "f2-m3-s2",
    "inicio": {
     "url": "/app/supplier-requests",
     "antes": [
@@ -1794,15 +2020,6 @@
       "espera": {
        "url": "view=item",
        "rede": true
-      }
-     },
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "[data-request-chat-toggle]"
-      },
-      "espera": {
-       "seletor": "[data-negotiation-message-text]"
       }
      }
     ]
@@ -1860,10 +2077,10 @@
     }
    ],
    "sim": false,
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c3-suavez",
+   "id": "m3-c3-suavez",
    "tipo": "cartao",
    "capitulo": "3 · Conversar com a Wellmix",
    "sua_vez": true,
@@ -1873,7 +2090,7 @@
     "titulo": "Mandar uma mensagem com arquivo",
     "itens": [
      "Abra a solicitação e clique no ícone \"Abrir produto\"",
-     "Clique no botão vermelho \"Abrir a conversa\"",
+     "À direita, ache a \"Conversa\", embaixo de \"Responder\"",
      "Escreva a mensagem e anexe uma foto pelo clipe",
      "Clique em \"Enviar\""
     ]
@@ -1884,10 +2101,10 @@
      "fala": "Agora você. Pause, abra a conversa de uma solicitação e mande uma mensagem."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c4-cartao",
+   "id": "m3-c4-cartao",
    "tipo": "cartao",
    "capitulo": "4 · Responder à contraproposta",
    "cartao": {
@@ -1902,13 +2119,13 @@
      "fala": "Por fim: a contraproposta da Wellmix."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c4-contra",
+   "id": "m3-c4-contra",
    "tipo": "tela",
    "capitulo": "4 · Responder à contraproposta",
-   "estado": "forn-m2-contra",
+   "estado": "f2-m3-contra",
    "inicio": {
     "url": "/app"
    },
@@ -1983,7 +2200,7 @@
     },
     {
      "id": "p6",
-     "fala": "Mais abaixo, em \"Negociação e conversa\", você responde.",
+     "fala": "À direita, no quadro \"Responder\", você responde.",
      "alvo": {
       "texto": "A Wellmix devolveu com uma contraproposta.",
       "exato": false
@@ -2073,13 +2290,13 @@
      "solucao": "Na nova proposta o preço é obrigatório. Preencha o valor e clique em \"Enviar nova proposta\" de novo."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c4-cuidado",
+   "id": "m3-c4-cuidado",
    "tipo": "tela",
    "capitulo": "4 · Responder à contraproposta",
-   "estado": "forn-m2-contra",
+   "estado": "f2-m3-contra",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -2143,7 +2360,7 @@
      },
      "acao": "clicar",
      "espera": {
-      "url": "error=",
+      "texto": "Informe o preço por peça para dizer que faz.",
       "rede": true
      },
      "conta_passo": false,
@@ -2163,10 +2380,10 @@
     }
    ],
    "sim": false,
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-c4-suavez",
+   "id": "m3-c4-suavez",
    "tipo": "cartao",
    "capitulo": "4 · Responder à contraproposta",
    "sua_vez": true,
@@ -2187,10 +2404,10 @@
      "fala": "Sua vez. Pause o vídeo e responda a uma contraproposta."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m2-z9-resumo",
+   "id": "m3-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
@@ -2208,17 +2425,612 @@
      "fala": "Agora responda ao quiz deste módulo. No próximo, você envia a amostragem."
     }
    ],
-   "modulo": 2
+   "modulo": 3
   },
   {
-   "id": "m3-a0-abertura",
+   "id": "m4-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
+    "titulo": "Cotação de compra",
+    "subtitulo": "Módulo 4"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Além do book, a Wellmix cota produtos do catálogo dela com vários fornecedores ao mesmo tempo. Ela convida quem atende a família do produto."
+    },
+    {
+     "id": "f2",
+     "fala": "Aqui você aprende a responder a essa consulta, com o preço, os termos e a ficha técnica, e a lidar com a contraproposta."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Responder à consulta de compra",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "Responder à consulta de compra",
+    "subtitulo": "Preço, termos e a ficha técnica do produto"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: responder à consulta de compra."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-responder",
+   "tipo": "tela",
+   "capitulo": "1 · Responder à consulta de compra",
+   "estado": "f2-m4-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Quando a Wellmix convida você, chega a pendência \"Consulta de compra\", com o produto, a quantidade e o prazo.",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "Consulta de compra nº 1"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p2",
+     "fala": "Na linha da consulta, clique no ícone de abrir, à direita.",
+     "alvo": {
+      "seletor": "a[data-open-link]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Consulta de compra nº 1"
+      }
+     },
+     "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "main table tbody tr",
+      "contem": "Consulta de compra nº 1"
+     },
+     "resumo": "Em Pendências, clique no ícone de abrir na linha da consulta de compra",
+     "espera": {
+      "url": "/app/purchase-quotes/[^/?#]+",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "A consulta lista os produtos que a Wellmix quer cotar. Aqui, um só: a jarra de vidro de um litro e meio, duas mil e quatrocentas unidades.",
+     "alvo": {
+      "seletor": "[data-quote-product-row=prod-jarra]"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p4",
+     "fala": "Clique no nome do produto para abrir a resposta dele.",
+     "alvo": {
+      "seletor": "[data-quote-product-open=prod-jarra]"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir o produto",
+     "rotulo_lado": "direita",
+     "resumo": "Clique no nome do produto",
+     "espera": {
+      "url": "item=prod-jarra",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "No alto, o prazo para responder. À direita, a conversa com a Wellmix sobre este produto.",
+     "alvo": {
+      "texto": "Faltam",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "Como você nunca vendeu este produto à Wellmix, ela pede os dados técnicos completos. É o aviso amarelo.",
+     "alvo": {
+      "texto": "Atualização da ficha do produto",
+      "exato": false
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p7",
+     "fala": "Comece pela moeda. Aqui, dólar.",
+     "alvo": {
+      "seletor": "[data-quote-currency=prod-jarra]"
+     },
+     "acao": "escolher",
+     "valor": "USD",
+     "rotulo": "Moeda",
+     "rotulo_lado": "acima",
+     "resumo": "Em \"Moeda\", escolha a moeda do preço"
+    },
+    {
+     "id": "p8",
+     "fala": "Em \"Preço unitário\", digite só os números, sem vírgula: dois, um, oito vira dois dólares e dezoito centavos.",
+     "alvo": {
+      "seletor": "[data-quote-price=prod-jarra]"
+     },
+     "acao": "digitar",
+     "valor": "218",
+     "rotulo": "Preço unitário",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o preço unitário, só os números"
+    },
+    {
+     "id": "p9",
+     "fala": "Em \"Termos comerciais\", a modalidade de entrega já vem como FOB. Mude só se for outra.",
+     "alvo": {
+      "seletor": "[data-quote-incoterm]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Incoterm",
+     "rotulo_lado": "acima"
+    },
+    {
+     "id": "p10",
+     "fala": "Informe o prazo de produção, em dias.",
+     "alvo": {
+      "seletor": "[data-quote-lead]"
+     },
+     "acao": "digitar",
+     "valor": "35",
+     "rotulo": "Prazo de produção",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o prazo de produção, em dias"
+    },
+    {
+     "id": "p11",
+     "fala": "O pedido mínimo, em peças.",
+     "alvo": {
+      "seletor": "[data-quote-moq]"
+     },
+     "acao": "digitar",
+     "valor": "1200",
+     "rotulo": "Pedido mínimo",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o pedido mínimo, em peças"
+    },
+    {
+     "id": "p12",
+     "fala": "E o porto de embarque. Se embarca por mais de um, use \"Adicionar porto\".",
+     "alvo": {
+      "seletor": "[data-quote-port]"
+     },
+     "acao": "digitar",
+     "valor": "Shenzhen",
+     "rotulo": "Porto de embarque",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o porto de embarque"
+    },
+    {
+     "id": "p13",
+     "fala": "Agora a ficha técnica: o produto e a embalagem que você vai fornecer. Primeiro, o código do produto na sua fábrica.",
+     "alvo": {
+      "seletor": "[data-sheet-field=\"prod-jarra.factoryItemCode\"]"
+     },
+     "acao": "digitar",
+     "valor": "SZ-JR15",
+     "rotulo": "Código na fábrica",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o código na fábrica"
+    },
+    {
+     "id": "p14",
+     "fala": "Quantas peças vão em cada caixa master.",
+     "alvo": {
+      "seletor": "[data-sheet-field=\"prod-jarra.masterBoxQty\"]"
+     },
+     "acao": "digitar",
+     "valor": "24",
+     "rotulo": "Peças por caixa master",
+     "rotulo_lado": "acima",
+     "resumo": "Digite as peças por caixa master"
+    },
+    {
+     "id": "p15",
+     "fala": "O peso líquido de uma peça, em quilos.",
+     "alvo": {
+      "seletor": "[data-sheet-field=\"prod-jarra.netWeightKg\"]"
+     },
+     "acao": "digitar",
+     "valor": "0,45",
+     "rotulo": "Peso líquido por peça (kg)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o peso líquido por peça"
+    },
+    {
+     "id": "p16",
+     "fala": "E o peso bruto da caixa master cheia.",
+     "alvo": {
+      "seletor": "[data-sheet-field=\"prod-jarra.grossWeightBoxKg\"]"
+     },
+     "acao": "digitar",
+     "valor": "12,5",
+     "rotulo": "Peso bruto da caixa master (kg)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o peso bruto da caixa master"
+    },
+    {
+     "id": "p17",
+     "fala": "As medidas da caixa master, em centímetros: comprimento,",
+     "alvo": {
+      "seletor": "[data-sheet-field=\"prod-jarra.boxLengthCm\"]"
+     },
+     "acao": "digitar",
+     "valor": "60",
+     "rotulo": "Comprimento (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o comprimento da caixa"
+    },
+    {
+     "id": "p18",
+     "fala": "largura",
+     "alvo": {
+      "seletor": "[data-sheet-field=\"prod-jarra.boxWidthCm\"]"
+     },
+     "acao": "digitar",
+     "valor": "40",
+     "rotulo": "Largura (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite a largura da caixa"
+    },
+    {
+     "id": "p19",
+     "fala": "e altura.",
+     "alvo": {
+      "seletor": "[data-sheet-field=\"prod-jarra.boxHeightCm\"]"
+     },
+     "acao": "digitar",
+     "valor": "35",
+     "rotulo": "Altura (cm)",
+     "rotulo_lado": "acima",
+     "resumo": "Digite a altura da caixa"
+    },
+    {
+     "id": "p20",
+     "fala": "O material vem de uma lista. Digite o começo do nome,",
+     "alvo": {
+      "seletor": "[data-sheet-field=\"prod-jarra.material\"]"
+     },
+     "acao": "digitar",
+     "valor": "Vidro",
+     "rotulo": "Material",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o material"
+    },
+    {
+     "id": "p21",
+     "fala": "e escolha o material na lista.",
+     "alvo": {
+      "seletor": "[data-material-option=mat-vidro]"
+     },
+     "acao": "clicar",
+     "rotulo": "Vidro",
+     "rotulo_lado": "direita",
+     "resumo": "Escolha o material na lista"
+    },
+    {
+     "id": "p22",
+     "fala": "O que você digita fica guardado sozinho, como rascunho, até você enviar.",
+     "alvo": {
+      "texto": "Tudo o que você digita é salvo automaticamente.",
+      "exato": false
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p23",
+     "fala": "Confira tudo e clique em \"Enviar a consulta\". Se você não tem o produto, o caminho é \"Não vou cotar\".",
+     "alvo": {
+      "seletor": "[data-quote-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Enviar a consulta",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Enviar a consulta\"",
+     "espera": {
+      "url": "answered=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p24",
+     "fala": "Pronto: resposta enviada. Agora é a vez da Wellmix comparar as respostas dos fornecedores.",
+     "alvo": {
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "f2-m4-s1",
+   "tarefa": "Responder a uma consulta de compra",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Responder à consulta de compra",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Responder a uma consulta de compra",
+    "itens": [
+     "Em Pendências, abra a consulta de compra",
+     "Clique no nome do produto",
+     "Escolha a moeda e digite o preço, só os números",
+     "Preencha prazo de produção, pedido mínimo e porto",
+     "Preencha a ficha técnica e escolha o material na lista",
+     "Clique em \"Enviar a consulta\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e responda a uma consulta de compra."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · A contraproposta da Wellmix",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "A contraproposta da Wellmix",
+    "subtitulo": "Ler, ajustar e enviar de novo"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: a contraproposta da Wellmix."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-contra",
+   "tipo": "tela",
+   "capitulo": "2 · A contraproposta da Wellmix",
+   "estado": "f2-m4-contra",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "A Wellmix pode devolver a sua resposta com outro preço. A consulta volta para as suas pendências.",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "Consulta de compra nº 1"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p2",
+     "fala": "Abra a consulta pelo ícone de abrir.",
+     "alvo": {
+      "seletor": "a[data-open-link]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Consulta de compra nº 1"
+      }
+     },
+     "acao": "clicar",
+     "alvo_visual": {
+      "seletor": "main table tbody tr",
+      "contem": "Consulta de compra nº 1"
+     },
+     "resumo": "Abra a consulta de compra",
+     "espera": {
+      "url": "/app/purchase-quotes/[^/?#]+",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "No alto, o quadro \"Negociação com a Wellmix\" mostra a contraproposta: o preço que ela propõe e o comentário dela.",
+     "alvo": {
+      "seletor": "[data-quote-negotiation]"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p4",
+     "fala": "Para responder, abra o produto.",
+     "alvo": {
+      "seletor": "[data-quote-product-open=prod-jarra]"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir o produto",
+     "rotulo_lado": "direita",
+     "resumo": "Clique no nome do produto",
+     "espera": {
+      "url": "item=prod-jarra",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Se aceita, ajuste o preço. Aqui, dois dólares e cinco centavos: dois, zero, cinco.",
+     "alvo": {
+      "seletor": "[data-quote-price=prod-jarra]"
+     },
+     "acao": "digitar",
+     "valor": "205",
+     "rotulo": "Preço unitário",
+     "rotulo_lado": "acima",
+     "resumo": "Ajuste o preço unitário"
+    },
+    {
+     "id": "p6",
+     "fala": "E envie de novo, em \"Enviar a consulta\".",
+     "alvo": {
+      "seletor": "[data-quote-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Enviar a consulta",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Enviar a consulta\"",
+     "espera": {
+      "url": "answered=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "A nova resposta vai para a Wellmix. Você só vê a sua resposta: os outros fornecedores nunca aparecem para você.",
+     "alvo": {
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Responder à contraproposta de uma consulta de compra",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · A contraproposta da Wellmix",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Responder à contraproposta",
+    "itens": [
+     "Abra a consulta de compra pelas Pendências",
+     "Leia a contraproposta no quadro \"Negociação com a Wellmix\"",
+     "Abra o produto e ajuste o preço",
+     "Clique em \"Enviar a consulta\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora você. Pause e responda a uma contraproposta."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Quando você é o escolhido",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Quando você é o escolhido",
+    "subtitulo": "A consulta vira a negociação do produto"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por fim: quando a sua resposta vence."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c3-vencedora",
+   "tipo": "tela",
+   "capitulo": "3 · Quando você é o escolhido",
+   "estado": "f2-m4-vencedora",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Quando a Wellmix escolhe a sua resposta, chega o aviso no sino.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "clicar",
+     "rotulo": "Avisos",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no sino",
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "O aviso diz: a sua consulta foi a escolhida.",
+     "alvo": {
+      "texto": "foi a escolhida",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "A partir daqui, o produto segue como uma solicitação ao fornecedor, igual à do book: a mesma tabela, a amostragem quando a Wellmix pedir, e depois o pedido de compra.",
+     "alvo": {
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ver a consulta escolhida",
+   "modulo": 4
+  },
+  {
+   "id": "m4-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Cotação de compra respondida",
+    "subtitulo": "Preço, termos, ficha técnica e a contraproposta."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: a consulta de compra chega pelas pendências. Você abre o produto, informa o preço, os termos e a ficha técnica, e envia."
+    },
+    {
+     "id": "f2",
+     "fala": "Se a Wellmix devolver com contraproposta, ajuste e envie de novo. Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m5-a0-abertura",
    "tipo": "cartao",
    "capitulo": "Boas-vindas",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
     "titulo": "Amostragem",
-    "subtitulo": "Módulo 3"
+    "subtitulo": "Módulo 5"
    },
    "passos": [
     {
@@ -2230,10 +3042,10 @@
      "fala": "E descobre o que fazer quando a amostra é reprovada."
     }
    ],
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m3-c1-cartao",
+   "id": "m5-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · Enviar a amostragem",
    "cartao": {
@@ -2248,13 +3060,13 @@
      "fala": "Para começar: como enviar a amostragem."
     }
    ],
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m3-c1-enviar",
+   "id": "m5-c1-enviar",
    "tipo": "tela",
    "capitulo": "1 · Enviar a amostragem",
-   "estado": "forn-m3-base",
+   "estado": "f2-m5-base",
    "inicio": {
     "url": "/app"
    },
@@ -2425,7 +3237,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m3-s1",
+   "salvar": "f2-m5-s1",
    "tarefa": "Enviar a amostragem",
    "cuidados": [
     {
@@ -2437,13 +3249,13 @@
      "solucao": "Cada arquivo pode ter até 50 MB. Grave um vídeo mais curto e adicione de novo."
     }
    ],
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m3-c1-cuidado",
+   "id": "m5-c1-cuidado",
    "tipo": "tela",
    "capitulo": "1 · Enviar a amostragem",
-   "estado": "forn-m3-s1",
+   "estado": "f2-m5-s1",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -2518,10 +3330,10 @@
     }
    ],
    "sim": false,
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m3-c1-suavez",
+   "id": "m5-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Enviar a amostragem",
    "sua_vez": true,
@@ -2542,10 +3354,10 @@
      "fala": "Agora é com você: pause o vídeo e envie uma amostragem."
     }
    ],
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m3-c2-cartao",
+   "id": "m5-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Amostra reprovada: nova rodada",
    "cartao": {
@@ -2560,13 +3372,13 @@
      "fala": "Agora: quando a amostra é reprovada."
     }
    ],
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m3-c2-rodada",
+   "id": "m5-c2-rodada",
    "tipo": "tela",
    "capitulo": "2 · Amostra reprovada: nova rodada",
-   "estado": "forn-m3-reprovada",
+   "estado": "f2-m5-reprovada",
    "inicio": {
     "url": "/app"
    },
@@ -2614,9 +3426,9 @@
     },
     {
      "id": "p4",
-     "fala": "E o motivo vem escrito no cartão. Aqui, a foto não mostra a borda do copo, e a Wellmix pede fotos da borda e do fundo.",
+     "fala": "E o motivo vem escrito no cartão. Aqui, a borda veio lascada em duas peças, e a Wellmix pede fotos de outra peça.",
      "alvo": {
-      "texto": "A foto não mostra a borda do copo.",
+      "texto": "A borda veio lascada em duas peças.",
       "exato": false
      },
      "acao": "mostrar"
@@ -2642,7 +3454,7 @@
     },
     {
      "id": "p6",
-     "fala": "Adicione as fotos que faltavam, com o mesmo botão. Primeiro, a da borda.",
+     "fala": "Adicione as fotos de outra peça, com o mesmo botão. Primeiro, a da borda.",
      "alvo": {
       "seletor": "[data-sampling-upload] input[type=file]"
      },
@@ -2712,10 +3524,10 @@
     }
    ],
    "tarefa": "Enviar a nova rodada de uma amostra reprovada",
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m3-c2-suavez",
+   "id": "m5-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Amostra reprovada: nova rodada",
    "sua_vez": true,
@@ -2736,10 +3548,10 @@
      "fala": "Sua vez. Pause o vídeo e envie a nova rodada de uma amostra."
     }
    ],
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m3-z9-resumo",
+   "id": "m5-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
@@ -2757,17 +3569,17 @@
      "fala": "Agora responda ao quiz deste módulo. No próximo, chega o pedido de compra."
     }
    ],
-   "modulo": 3
+   "modulo": 5
   },
   {
-   "id": "m4-a0-abertura",
+   "id": "m6-a0-abertura",
    "tipo": "cartao",
    "capitulo": "Boas-vindas",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
     "titulo": "Pedido de compra",
-    "subtitulo": "Módulo 4"
+    "subtitulo": "Módulo 6"
    },
    "passos": [
     {
@@ -2779,10 +3591,10 @@
      "fala": "São quatro tarefas: o Die Cut, o aceite do pedido de amostras, a assinatura do contrato e a confirmação do sinal."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c1-cartao",
+   "id": "m6-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · Die Cut",
    "cartao": {
@@ -2797,13 +3609,13 @@
      "fala": "Primeiro: o Die Cut."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c1-diecut",
+   "id": "m6-c1-diecut",
    "tipo": "tela",
    "capitulo": "1 · Die Cut",
-   "estado": "forn-m4-diecut",
+   "estado": "f2-m6-diecut",
    "inicio": {
     "url": "/app"
    },
@@ -2943,7 +3755,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m4-s1",
+   "salvar": "f2-m6-s1",
    "tarefa": "Fazer o Die Cut do pedido",
    "cuidados": [
     {
@@ -2955,13 +3767,13 @@
      "solucao": "Cada arquivo pode ter até 50 MB. Reduza o arquivo e envie de novo."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c1-cuidado",
+   "id": "m6-c1-cuidado",
    "tipo": "tela",
    "capitulo": "1 · Die Cut",
-   "estado": "forn-m4-diecut",
+   "estado": "f2-m6-diecut",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -3034,10 +3846,10 @@
     }
    ],
    "sim": false,
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c1-suavez",
+   "id": "m6-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Die Cut",
    "sua_vez": true,
@@ -3058,10 +3870,10 @@
      "fala": "Agora é com você: pause o vídeo e faça o Die Cut de um pedido."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c2-cartao",
+   "id": "m6-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Aceitar o pedido de amostras",
    "cartao": {
@@ -3076,13 +3888,13 @@
      "fala": "Agora: o pedido de amostras."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c2-amostras",
+   "id": "m6-c2-amostras",
    "tipo": "tela",
    "capitulo": "2 · Aceitar o pedido de amostras",
-   "estado": "forn-m4-contrato",
+   "estado": "f2-m6-contrato",
    "inicio": {
     "url": "/app"
    },
@@ -3205,12 +4017,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m4-s2",
+   "salvar": "f2-m6-s2",
    "tarefa": "Aceitar o pedido de amostras",
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c2-suavez",
+   "id": "m6-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Aceitar o pedido de amostras",
    "sua_vez": true,
@@ -3231,10 +4043,10 @@
      "fala": "Sua vez. Pause o vídeo e aceite um pedido de amostras."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c3-cartao",
+   "id": "m6-c3-cartao",
    "tipo": "cartao",
    "capitulo": "3 · Assinar o contrato",
    "cartao": {
@@ -3249,13 +4061,13 @@
      "fala": "Agora: a assinatura do contrato."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c3-contrato",
+   "id": "m6-c3-contrato",
    "tipo": "tela",
    "capitulo": "3 · Assinar o contrato",
-   "estado": "forn-m4-s2",
+   "estado": "f2-m6-s2",
    "inicio": {
     "url": "/app"
    },
@@ -3363,7 +4175,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m4-s3",
+   "salvar": "f2-m6-s3",
    "tarefa": "Assinar o contrato do pedido",
    "cuidados": [
     {
@@ -3375,13 +4187,13 @@
      "solucao": "Envie o contrato assinado em PDF ou como foto, com até 50 MB."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c3-cuidado",
+   "id": "m6-c3-cuidado",
    "tipo": "tela",
    "capitulo": "3 · Assinar o contrato",
-   "estado": "forn-m4-s1",
+   "estado": "f2-m6-s1",
    "inicio": {
     "url": "/app"
    },
@@ -3460,10 +4272,10 @@
     }
    ],
    "sim": false,
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c3-suavez",
+   "id": "m6-c3-suavez",
    "tipo": "cartao",
    "capitulo": "3 · Assinar o contrato",
    "sua_vez": true,
@@ -3484,10 +4296,10 @@
      "fala": "Agora você. Pause o vídeo e assine o contrato de um pedido."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c4-cartao",
+   "id": "m6-c4-cartao",
    "tipo": "cartao",
    "capitulo": "4 · Confirmar o recebimento do sinal",
    "cartao": {
@@ -3502,13 +4314,13 @@
      "fala": "Por fim: o sinal."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c4-sinal",
+   "id": "m6-c4-sinal",
    "tipo": "tela",
    "capitulo": "4 · Confirmar o recebimento do sinal",
-   "estado": "forn-m4-pagamento",
+   "estado": "f2-m6-pagamento",
    "inicio": {
     "url": "/app"
    },
@@ -3597,12 +4409,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m4-s4",
+   "salvar": "f2-m6-s4",
    "tarefa": "Confirmar o recebimento de um pagamento",
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-c4-suavez",
+   "id": "m6-c4-suavez",
    "tipo": "cartao",
    "capitulo": "4 · Confirmar o recebimento do sinal",
    "sua_vez": true,
@@ -3623,10 +4435,10 @@
      "fala": "Sua vez. Pause o vídeo e confirme o recebimento de um pagamento."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m4-z9-resumo",
+   "id": "m6-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
@@ -3644,17 +4456,17 @@
      "fala": "Agora responda ao quiz deste módulo. No próximo, a produção e a inspeção."
     }
    ],
-   "modulo": 4
+   "modulo": 6
   },
   {
-   "id": "m5-a0-abertura",
+   "id": "m7-a0-abertura",
    "tipo": "cartao",
    "capitulo": "Boas-vindas",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
     "titulo": "Produção e inspeção",
-    "subtitulo": "Módulo 5"
+    "subtitulo": "Módulo 7"
    },
    "passos": [
     {
@@ -3666,10 +4478,10 @@
      "fala": "E vê o que fazer quando a Wellmix reprova um item."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c1-cartao",
+   "id": "m7-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · Produção e ETD",
    "cartao": {
@@ -3684,13 +4496,13 @@
      "fala": "Para começar: a produção e a data de saída."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c1-producao",
+   "id": "m7-c1-producao",
    "tipo": "tela",
    "capitulo": "1 · Produção e ETD",
-   "estado": "forn-m5-base",
+   "estado": "f2-m7-base",
    "inicio": {
     "url": "/app"
    },
@@ -3815,7 +4627,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m5-s1",
+   "salvar": "f2-m7-s1",
    "tarefa": "Informar a produção e o ETD",
    "cuidados": [
     {
@@ -3823,13 +4635,13 @@
      "solucao": "Depois do primeiro ETD, toda mudança de data pede o motivo. Preencha \"Motivo da mudança do ETD\" e salve de novo."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c1-cuidado",
+   "id": "m7-c1-cuidado",
    "tipo": "tela",
    "capitulo": "1 · Produção e ETD",
-   "estado": "forn-m5-s1",
+   "estado": "f2-m7-s1",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -3914,10 +4726,10 @@
     }
    ],
    "sim": false,
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c1-suavez",
+   "id": "m7-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Produção e ETD",
    "sua_vez": true,
@@ -3938,10 +4750,10 @@
      "fala": "Agora é com você: pause o vídeo e informe o ETD de um pedido."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c2-cartao",
+   "id": "m7-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Inspeção",
    "cartao": {
@@ -3956,13 +4768,13 @@
      "fala": "Agora: a inspeção do produto pronto."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c2-inspecao",
+   "id": "m7-c2-inspecao",
    "tipo": "tela",
    "capitulo": "2 · Inspeção",
-   "estado": "forn-m5-s1",
+   "estado": "f2-m7-s1",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -4139,7 +4951,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m5-s2",
+   "salvar": "f2-m7-s2",
    "tarefa": "Registrar a inspeção do produto",
    "cuidados": [
     {
@@ -4147,13 +4959,13 @@
      "solucao": "A inspeção é cega: o portal aceita o que você digitar. Use \"Nova medição\" para abrir o campo de novo e envie o valor certo."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c2-cuidado",
+   "id": "m7-c2-cuidado",
    "tipo": "tela",
    "capitulo": "2 · Inspeção",
-   "estado": "forn-m5-s1",
+   "estado": "f2-m7-s1",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -4254,10 +5066,10 @@
     }
    ],
    "sim": false,
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c2-suavez",
+   "id": "m7-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Inspeção",
    "sua_vez": true,
@@ -4278,10 +5090,10 @@
      "fala": "Sua vez. Pause o vídeo e registre a inspeção de um pedido."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c3-cartao",
+   "id": "m7-c3-cartao",
    "tipo": "cartao",
    "capitulo": "3 · SKU reprovado",
    "cartao": {
@@ -4296,13 +5108,13 @@
      "fala": "Por fim: quando um item é reprovado."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c3-reprovado",
+   "id": "m7-c3-reprovado",
    "tipo": "tela",
    "capitulo": "3 · SKU reprovado",
-   "estado": "forn-m5-reprovado",
+   "estado": "f2-m7-reprovado",
    "inicio": {
     "url": "/app"
    },
@@ -4405,10 +5217,10 @@
     }
    ],
    "tarefa": "Corrigir um SKU reprovado",
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-c3-suavez",
+   "id": "m7-c3-suavez",
    "tipo": "cartao",
    "capitulo": "3 · SKU reprovado",
    "sua_vez": true,
@@ -4429,10 +5241,10 @@
      "fala": "Agora você. Pause o vídeo e veja como corrigir um item reprovado."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m5-z9-resumo",
+   "id": "m7-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
@@ -4450,17 +5262,17 @@
      "fala": "Agora responda ao quiz deste módulo. No próximo, as amostras do pedido e o container."
     }
    ],
-   "modulo": 5
+   "modulo": 7
   },
   {
-   "id": "m6-a0-abertura",
+   "id": "m8-a0-abertura",
    "tipo": "cartao",
    "capitulo": "Boas-vindas",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
     "titulo": "Amostras e container na origem",
-    "subtitulo": "Módulo 6"
+    "subtitulo": "Módulo 8"
    },
    "passos": [
     {
@@ -4472,10 +5284,10 @@
      "fala": "São registros simples, mas em ordem: cada passo abre o seguinte."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c1-cartao",
+   "id": "m8-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · Amostras do pedido",
    "cartao": {
@@ -4490,13 +5302,13 @@
      "fala": "Primeiro: as amostras do pedido."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c1-amostras",
+   "id": "m8-c1-amostras",
    "tipo": "tela",
    "capitulo": "1 · Amostras do pedido",
-   "estado": "forn-m6-amostras",
+   "estado": "f2-m8-amostras",
    "inicio": {
     "url": "/app"
    },
@@ -4677,12 +5489,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m6-s1",
+   "salvar": "f2-m8-s1",
    "tarefa": "Registrar a retirada e os envios das amostras",
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c1-suavez",
+   "id": "m8-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Amostras do pedido",
    "sua_vez": true,
@@ -4703,10 +5515,10 @@
      "fala": "Agora é com você: pause o vídeo e registre as amostras de um pedido."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c2-cartao",
+   "id": "m8-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Validar a devolução da amostra",
    "cartao": {
@@ -4721,13 +5533,13 @@
      "fala": "Agora: a devolução da amostra."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c2-devolucao",
+   "id": "m8-c2-devolucao",
    "tipo": "tela",
    "capitulo": "2 · Validar a devolução da amostra",
-   "estado": "forn-m6-devolucao",
+   "estado": "f2-m8-devolucao",
    "inicio": {
     "url": "/app"
    },
@@ -4806,12 +5618,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m6-s2",
+   "salvar": "f2-m8-s2",
    "tarefa": "Validar a devolução da amostra",
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c2-suavez",
+   "id": "m8-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Validar a devolução da amostra",
    "sua_vez": true,
@@ -4832,10 +5644,10 @@
      "fala": "Sua vez. Pause o vídeo e valide a devolução de uma amostra."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c3-cartao",
+   "id": "m8-c3-cartao",
    "tipo": "cartao",
    "capitulo": "3 · Container vazio na fábrica",
    "cartao": {
@@ -4850,13 +5662,13 @@
      "fala": "Agora: o container na sua fábrica."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c3-vazio",
+   "id": "m8-c3-vazio",
    "tipo": "tela",
    "capitulo": "3 · Container vazio na fábrica",
-   "estado": "forn-m6-container",
+   "estado": "f2-m8-container",
    "inicio": {
     "url": "/app"
    },
@@ -4976,12 +5788,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m6-s3",
+   "salvar": "f2-m8-s3",
    "tarefa": "Registrar o container vazio na fábrica",
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c3-suavez",
+   "id": "m8-c3-suavez",
    "tipo": "cartao",
    "capitulo": "3 · Container vazio na fábrica",
    "sua_vez": true,
@@ -5002,10 +5814,10 @@
      "fala": "Agora você. Pause o vídeo e registre a chegada de um container."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c4-cartao",
+   "id": "m8-c4-cartao",
    "tipo": "cartao",
    "capitulo": "4 · Carregamento, lacre e porto",
    "cartao": {
@@ -5020,13 +5832,13 @@
      "fala": "Por fim: carregamento, lacre e porto."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c4-carregamento",
+   "id": "m8-c4-carregamento",
    "tipo": "tela",
    "capitulo": "4 · Carregamento, lacre e porto",
-   "estado": "forn-m7-base",
+   "estado": "f2-m9-base",
    "inicio": {
     "url": "/app"
    },
@@ -5127,13 +5939,13 @@
      "solucao": "Os passos do container seguem uma ordem fixa. Envie o passo anterior primeiro."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c4-cuidado",
+   "id": "m8-c4-cuidado",
    "tipo": "tela",
    "capitulo": "4 · Carregamento, lacre e porto",
-   "estado": "forn-m6-recusado",
+   "estado": "f2-m8-recusado",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -5192,13 +6004,13 @@
     }
    ],
    "sim": false,
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c4-lacre",
+   "id": "m8-c4-lacre",
    "tipo": "tela",
    "capitulo": "4 · Carregamento, lacre e porto",
-   "estado": "forn-m6-lacre",
+   "estado": "f2-m8-lacre",
    "inicio": {
     "url": "/app"
    },
@@ -5312,12 +6124,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m6-s4",
+   "salvar": "f2-m8-s4",
    "tarefa": "Registrar o lacre e a chegada ao porto",
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-c4-suavez",
+   "id": "m8-c4-suavez",
    "tipo": "cartao",
    "capitulo": "4 · Carregamento, lacre e porto",
    "sua_vez": true,
@@ -5338,10 +6150,10 @@
      "fala": "Sua vez. Pause o vídeo e registre o carregamento de um container."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m6-z9-resumo",
+   "id": "m8-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
@@ -5359,17 +6171,17 @@
      "fala": "Agora responda ao quiz deste módulo. No próximo, os documentos de carga."
     }
    ],
-   "modulo": 6
+   "modulo": 8
   },
   {
-   "id": "m7-a0-abertura",
+   "id": "m9-a0-abertura",
    "tipo": "cartao",
    "capitulo": "Boas-vindas",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
     "titulo": "Documentos de carga",
-    "subtitulo": "Módulo 7"
+    "subtitulo": "Módulo 9"
    },
    "passos": [
     {
@@ -5385,10 +6197,10 @@
      "fala": "O portal confere cada documento com o anterior, linha a linha. Número errado volta para ser refeito."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c1-cartao",
+   "id": "m9-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · Check list de carga",
    "cartao": {
@@ -5403,13 +6215,13 @@
      "fala": "Primeiro: o check list de carga."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c1-checklist",
+   "id": "m9-c1-checklist",
    "tipo": "tela",
    "capitulo": "1 · Check list de carga",
-   "estado": "forn-m7-base",
+   "estado": "f2-m9-base",
    "inicio": {
     "url": "/app"
    },
@@ -5537,12 +6349,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m7-s1",
+   "salvar": "f2-m9-s1",
    "tarefa": "Fazer o check list de carga",
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c1-suavez",
+   "id": "m9-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Check list de carga",
    "sua_vez": true,
@@ -5563,10 +6375,10 @@
      "fala": "Agora é com você: pause o vídeo e faça o check list de carga de um pedido."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c2-cartao",
+   "id": "m9-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Packing list",
    "cartao": {
@@ -5581,13 +6393,13 @@
      "fala": "Agora: o packing list."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c2-packing",
+   "id": "m9-c2-packing",
    "tipo": "tela",
    "capitulo": "2 · Packing list",
-   "estado": "forn-m7-s1",
+   "estado": "f2-m9-s1",
    "inicio": {
     "url": "/app"
    },
@@ -5677,12 +6489,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m7-s2",
+   "salvar": "f2-m9-s2",
    "tarefa": "Enviar o packing list",
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c2-suavez",
+   "id": "m9-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Packing list",
    "sua_vez": true,
@@ -5703,10 +6515,10 @@
      "fala": "Sua vez. Pause o vídeo e envie o packing list de um pedido."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c3-cartao",
+   "id": "m9-c3-cartao",
    "tipo": "cartao",
    "capitulo": "3 · Invoice",
    "cartao": {
@@ -5721,13 +6533,13 @@
      "fala": "Por fim: a invoice."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c3-invoice",
+   "id": "m9-c3-invoice",
    "tipo": "tela",
    "capitulo": "3 · Invoice",
-   "estado": "forn-m7-s2",
+   "estado": "f2-m9-s2",
    "inicio": {
     "url": "/app"
    },
@@ -5837,7 +6649,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m7-s3",
+   "salvar": "f2-m9-s3",
    "tarefa": "Enviar a invoice",
    "cuidados": [
     {
@@ -5849,13 +6661,13 @@
      "solucao": "Na invoice, o número e o arquivo são obrigatórios."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c3-cuidado",
+   "id": "m9-c3-cuidado",
    "tipo": "tela",
    "capitulo": "3 · Invoice",
-   "estado": "forn-m7-s2",
+   "estado": "f2-m9-s2",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -5954,10 +6766,10 @@
     }
    ],
    "sim": false,
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-c3-suavez",
+   "id": "m9-c3-suavez",
    "tipo": "cartao",
    "capitulo": "3 · Invoice",
    "sua_vez": true,
@@ -5978,10 +6790,10 @@
      "fala": "Agora você. Pause o vídeo e envie a invoice de um pedido."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m7-z9-resumo",
+   "id": "m9-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
@@ -5999,17 +6811,17 @@
      "fala": "Agora responda ao quiz deste módulo. Depois dele, você aprende a acompanhar os pedidos e a registrar certificações."
     }
    ],
-   "modulo": 7
+   "modulo": 9
   },
   {
-   "id": "m8-a0-abertura",
+   "id": "m10-a0-abertura",
    "tipo": "cartao",
    "capitulo": "Boas-vindas",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
     "titulo": "Acompanhar pedidos e certificações",
-    "subtitulo": "Módulo 8"
+    "subtitulo": "Módulo 10"
    },
    "passos": [
     {
@@ -6021,10 +6833,10 @@
      "fala": "E a registrar as certificações da sua fábrica."
     }
    ],
-   "modulo": 8
+   "modulo": 10
   },
   {
-   "id": "m8-c1-cartao",
+   "id": "m10-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · Acompanhar os pedidos",
    "cartao": {
@@ -6039,13 +6851,13 @@
      "fala": "Primeiro: acompanhar os pedidos."
     }
    ],
-   "modulo": 8
+   "modulo": 10
   },
   {
-   "id": "m8-c1-pedidos",
+   "id": "m10-c1-pedidos",
    "tipo": "tela",
    "capitulo": "1 · Acompanhar os pedidos",
-   "estado": "forn-fim",
+   "estado": "f2-fim",
    "inicio": {
     "url": "/app"
    },
@@ -6224,10 +7036,10 @@
     }
    ],
    "tarefa": "Acompanhar um pedido",
-   "modulo": 8
+   "modulo": 10
   },
   {
-   "id": "m8-c1-suavez",
+   "id": "m10-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Acompanhar os pedidos",
    "sua_vez": true,
@@ -6248,10 +7060,10 @@
      "fala": "Agora é com você: pause o vídeo e acompanhe um pedido pelo menu."
     }
    ],
-   "modulo": 8
+   "modulo": 10
   },
   {
-   "id": "m8-c2-cartao",
+   "id": "m10-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Certificações da fábrica",
    "cartao": {
@@ -6266,13 +7078,13 @@
      "fala": "Agora: as certificações da fábrica."
     }
    ],
-   "modulo": 8
+   "modulo": 10
   },
   {
-   "id": "m8-c2-certificacao",
+   "id": "m10-c2-certificacao",
    "tipo": "tela",
    "capitulo": "2 · Certificações da fábrica",
-   "estado": "forn-fim",
+   "estado": "f2-fim",
    "inicio": {
     "url": "/app"
    },
@@ -6418,12 +7230,12 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m8-s1",
+   "salvar": "f2-m10-s1",
    "tarefa": "Registrar uma certificação da fábrica",
-   "modulo": 8
+   "modulo": 10
   },
   {
-   "id": "m8-c2-suavez",
+   "id": "m10-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Certificações da fábrica",
    "sua_vez": true,
@@ -6444,10 +7256,10 @@
      "fala": "Sua vez. Pause o vídeo e registre uma certificação da fábrica."
     }
    ],
-   "modulo": 8
+   "modulo": 10
   },
   {
-   "id": "m8-z9-resumo",
+   "id": "m10-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
@@ -6465,17 +7277,17 @@
      "fala": "Com isso, você viu o caminho inteiro: do book ao embarque. Responda ao quiz deste módulo. O próximo, que é o último, mostra dois casos especiais: a compra EXW e a compra programada."
     }
    ],
-   "modulo": 8
+   "modulo": 10
   },
   {
-   "id": "m9-a0-abertura",
+   "id": "m11-a0-abertura",
    "tipo": "cartao",
    "capitulo": "Boas-vindas",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
     "titulo": "EXW e compra programada",
-    "subtitulo": "Módulo 9"
+    "subtitulo": "Módulo 11"
    },
    "passos": [
     {
@@ -6487,10 +7299,10 @@
      "fala": "Se a sua empresa não trabalha com eles hoje, vale conhecer: as telas são as mesmas, com alguns passos a mais."
     }
    ],
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c1-cartao",
+   "id": "m11-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · Compra EXW",
    "cartao": {
@@ -6505,13 +7317,13 @@
      "fala": "Primeiro: a modalidade EXW."
     }
    ],
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c1-modalidade",
+   "id": "m11-c1-modalidade",
    "tipo": "tela",
    "capitulo": "1 · Compra EXW",
-   "estado": "forn-exw-solicitacao",
+   "estado": "f2-exw-solicitacao",
    "inicio": {
     "url": "/app"
    },
@@ -6651,13 +7463,13 @@
     }
    ],
    "tarefa": "Responder a uma solicitação na modalidade EXW",
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c1-origem",
+   "id": "m11-c1-origem",
    "tipo": "tela",
    "capitulo": "1 · Compra EXW",
-   "estado": "forn-exw-base",
+   "estado": "f2-exw-base",
    "inicio": {
     "url": "/app"
    },
@@ -6819,7 +7631,7 @@
      "pausa": 0.6
     }
    ],
-   "salvar": "forn-m9-s1",
+   "salvar": "f2-m11-s1",
    "tarefa": "Registrar o transporte na origem (EXW)",
    "cuidados": [
     {
@@ -6827,10 +7639,10 @@
      "solucao": "Os custos do transporte na origem esperam a validação da Wellmix. O container vazio só abre depois dela."
     }
    ],
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c1-suavez",
+   "id": "m11-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Compra EXW",
    "sua_vez": true,
@@ -6851,10 +7663,10 @@
      "fala": "Agora é com você: pause o vídeo e registre o transporte na origem de um pedido na modalidade EXW."
     }
    ],
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c2-cartao",
+   "id": "m11-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Compra programada: a solicitação",
    "cartao": {
@@ -6869,13 +7681,13 @@
      "fala": "Agora: a compra programada."
     }
    ],
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c2-solicitacao",
+   "id": "m11-c2-solicitacao",
    "tipo": "tela",
    "capitulo": "2 · Compra programada: a solicitação",
-   "estado": "forn-prog-solicitacao",
+   "estado": "f2-prog-solicitacao",
    "inicio": {
     "url": "/app"
    },
@@ -6964,10 +7776,10 @@
     }
    ],
    "tarefa": "Ler a programação de compra na solicitação",
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c2-suavez",
+   "id": "m11-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Compra programada: a solicitação",
    "sua_vez": true,
@@ -6988,10 +7800,10 @@
      "fala": "Sua vez. Pause o vídeo e leia a programação de compra de uma solicitação."
     }
    ],
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c3-cartao",
+   "id": "m11-c3-cartao",
    "tipo": "cartao",
    "capitulo": "3 · Pedido pai e pedidos filhos",
    "cartao": {
@@ -7006,13 +7818,13 @@
      "fala": "Por fim: o pedido pai e os pedidos filhos."
     }
    ],
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c3-pai",
+   "id": "m11-c3-pai",
    "tipo": "tela",
    "capitulo": "3 · Pedido pai e pedidos filhos",
-   "estado": "forn-prog-filhos",
+   "estado": "f2-prog-filhos",
    "inicio": {
     "url": "/app"
    },
@@ -7099,10 +7911,10 @@
     }
    ],
    "tarefa": "Acompanhar o pedido pai e os pedidos filhos",
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-c3-suavez",
+   "id": "m11-c3-suavez",
    "tipo": "cartao",
    "capitulo": "3 · Pedido pai e pedidos filhos",
    "sua_vez": true,
@@ -7123,10 +7935,10 @@
      "fala": "Agora você. Pause o vídeo e abra o pedido pai a partir de um pedido filho."
     }
    ],
-   "modulo": 9
+   "modulo": 11
   },
   {
-   "id": "m9-z9-resumo",
+   "id": "m11-z9-resumo",
    "tipo": "cartao",
    "capitulo": "Resumo",
    "cartao": {
@@ -7144,7 +7956,444 @@
      "fala": "Com isso, a trilha do fornecedor está completa. Responda ao quiz deste módulo e, depois, ao quiz final."
     }
    ],
-   "modulo": 9
+   "modulo": 11
+  },
+  {
+   "id": "m12-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
+    "titulo": "Lançar o próprio book",
+    "subtitulo": "Módulo 12"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Se você é Supplier ou Trading, Factory ou GP, não precisa esperar o convite: você mesmo lança o seu book no portal."
+    },
+    {
+     "id": "f2",
+     "fala": "Aqui você aprende a carregar a planilha, conferir os campos, completar o que faltou e enviar para a Wellmix."
+    }
+   ],
+   "modulo": 12
+  },
+  {
+   "id": "m12-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Lançar o book",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Lançar o book",
+    "subtitulo": "Da planilha ao envio para a Wellmix"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: lançar o book."
+    }
+   ],
+   "modulo": 12
+  },
+  {
+   "id": "m12-c1-lancar",
+   "tipo": "tela",
+   "capitulo": "1 · Lançar o book",
+   "estado": "f2-m12-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Este é o login de um Trading. O tipo aparece aqui embaixo, ao lado do nome: \"Supplier/Trading\". Para a Factory e o GP, a tela é a mesma.",
+     "alvo": {
+      "seletor": "[data-user-role]",
+      "acima": 1
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p2",
+     "fala": "No menu, abra o grupo \"Meus books\".",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Meus books"
+     },
+     "acao": "clicar",
+     "resumo": "No menu, abra \"Meus books\"",
+     "espera": {
+      "seletor": "aside a[href='/app/booking']"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "E clique em \"Books\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking']"
+     },
+     "acao": "clicar",
+     "rotulo": "Books",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Books\"",
+     "espera": {
+      "url": "/app/booking$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Ainda não há nenhum book da sua empresa. Para lançar o primeiro, use o botão \"Importar book\".",
+     "alvo": {
+      "seletor": "main a[data-partner-booking-launch]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Importar book",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p5",
+     "fala": "Clique em \"Importar book\".",
+     "alvo": {
+      "seletor": "main a[data-partner-booking-launch]"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Importar book\"",
+     "espera": {
+      "url": "/app/booking/import",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Não tem o modelo da planilha? Baixe em \"Baixar o modelo de book\". O portal lê as colunas desse modelo.",
+     "alvo": {
+      "seletor": "main a[data-book-template]"
+     },
+     "acao": "passar",
+     "rotulo": "Baixar o modelo de book",
+     "rotulo_lado": "abaixo"
+    },
+    {
+     "id": "p7",
+     "fala": "Em \"Arquivo\", escolha a planilha do seu book. Dá para escolher várias de uma vez: elas formam um book só.",
+     "alvo": {
+      "seletor": "[data-partner-booking-launch-form] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/planilhas/book-ningbo-home-trading.xlsx",
+     "rotulo": "Arquivo",
+     "rotulo_lado": "acima",
+     "resumo": "Em \"Arquivo\", escolha a planilha do book"
+    },
+    {
+     "id": "p8",
+     "fala": "Em \"FOB ou EXW\", escolha a condição de entrega. Ela vale para todos os itens do book.",
+     "alvo": {
+      "seletor": "[data-book-incoterm]"
+     },
+     "acao": "escolher",
+     "valor": "FOB",
+     "rotulo": "FOB ou EXW",
+     "rotulo_lado": "acima",
+     "resumo": "Em \"FOB ou EXW\", escolha a condição"
+    },
+    {
+     "id": "p9",
+     "fala": "Em \"Nº da loja\", o número da sua loja.",
+     "alvo": {
+      "seletor": "[data-book-store-number]"
+     },
+     "acao": "digitar",
+     "valor": "A 154678",
+     "rotulo": "Nº da loja",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o \"Nº da loja\""
+    },
+    {
+     "id": "p10",
+     "fala": "Em \"Tipo de item\", o tipo dos produtos. Use o mesmo nome dos seus outros books do mesmo tipo.",
+     "alvo": {
+      "seletor": "[data-book-item-type]"
+     },
+     "acao": "digitar",
+     "valor": "Utilidades de vidro",
+     "rotulo": "Tipo de item",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o \"Tipo de item\""
+    },
+    {
+     "id": "p11",
+     "fala": "Clique em \"Carregar planilha\".",
+     "alvo": {
+      "seletor": "[data-partner-booking-launch-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Carregar planilha",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Carregar planilha\"",
+     "espera": {
+      "url": "created=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p12",
+     "fala": "A planilha entrou. Tudo o que veio dela aparece na tela, para você conferir e corrigir. Cada campo grava sozinho quando você sai dele.",
+     "alvo": {
+      "texto": "Planilha carregada.",
+      "exato": false
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p13",
+     "fala": "O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltou o pedido mínimo, o MOQ, nas três linhas.",
+     "alvo": {
+      "texto": "em branco, destacado(s) em amarelo",
+      "exato": false
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p14",
+     "fala": "Para preencher várias linhas de uma vez, use o campo acima da coluna. Digite o MOQ:",
+     "alvo": {
+      "seletor": "[data-bulk-field=\"moq\"]"
+     },
+     "acao": "digitar",
+     "valor": "1200",
+     "rotulo": "MOQ para várias linhas",
+     "rotulo_lado": "acima",
+     "resumo": "No campo acima da coluna \"MOQ\", digite o valor"
+    },
+    {
+     "id": "p15",
+     "fala": "e clique em \"Carregar\". Sem nenhuma linha marcada, o valor vai para todas. Com linhas marcadas, só para elas.",
+     "alvo": {
+      "seletor": "[data-bulk-load]"
+     },
+     "acao": "clicar",
+     "rotulo": "Carregar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Carregar\"",
+     "espera": {
+      "seletor": "[data-bulk-status=\"ok\"]",
+      "rede": true
+     }
+    },
+    {
+     "id": "p16",
+     "fala": "Pronto: as três linhas receberam o MOQ.",
+     "alvo": {
+      "seletor": "[data-bulk-status=\"ok\"]"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p17",
+     "fala": "Tudo conferido? Clique em \"Enviar para Wellmix Conferir\".",
+     "alvo": {
+      "seletor": "[data-partner-booking-send=\"top\"]"
+     },
+     "acao": "clicar",
+     "rotulo": "Enviar para Wellmix Conferir",
+     "rotulo_lado": "abaixo",
+     "resumo": "Clique em \"Enviar para Wellmix Conferir\"",
+     "espera": {
+      "url": "sent=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p18",
+     "fala": "Book enviado. Agora a Wellmix confere e analisa, e você passa a só consultar.",
+     "alvo": {
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "f2-m12-s1",
+   "tarefa": "Lançar o próprio book",
+   "cuidados": [
+    {
+     "erro": "Campos em amarelo depois de carregar a planilha",
+     "solucao": "São campos obrigatórios em branco. Preencha na linha, ou de uma vez no campo acima da coluna com \"Carregar\", antes de enviar."
+    }
+   ],
+   "conta": {
+    "email": "trading@ningbo.com",
+    "idioma": "pt"
+   },
+   "modulo": 12
+  },
+  {
+   "id": "m12-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Lançar o book",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Lançar o seu book",
+    "itens": [
+     "Em \"Meus books\", \"Books\", clique em \"Importar book\"",
+     "Escolha a planilha, a condição FOB ou EXW, o nº da loja e o tipo de item",
+     "Clique em \"Carregar planilha\" e confira os campos",
+     "Complete os campos em amarelo (pelo campo acima da coluna, se quiser)",
+     "Clique em \"Enviar para Wellmix Conferir\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e lance o seu book."
+    }
+   ],
+   "modulo": 12
+  },
+  {
+   "id": "m12-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Acompanhar o book enviado",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Acompanhar o book enviado",
+    "subtitulo": "A conferência da Wellmix e o que vem depois"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: acompanhar o book enviado."
+    }
+   ],
+   "modulo": 12
+  },
+  {
+   "id": "m12-c2-acompanhar",
+   "tipo": "tela",
+   "capitulo": "2 · Acompanhar o book enviado",
+   "estado": "f2-m12-enviado",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Em \"Meus books\", \"Books\", o seu book aparece na lista.",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Meus books"
+     },
+     "acao": "clicar",
+     "resumo": "No menu, abra \"Meus books\"",
+     "espera": {
+      "seletor": "aside a[href='/app/booking']"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Clique em \"Books\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking']"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Books\"",
+     "espera": {
+      "url": "/app/booking$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "O status diz onde ele está: \"Em conferência na Wellmix\".",
+     "alvo": {
+      "texto": "Em conferência na Wellmix",
+      "exato": false
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p4",
+     "fala": "Quando a Wellmix escolher itens do seu book, cada item escolhido chega como solicitação, em \"Consultas\" e nas suas pendências. Daí em diante, é o caminho do Módulo 3.",
+     "alvo": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Consultas",
+     "rotulo_lado": "direita"
+    }
+   ],
+   "tarefa": "Acompanhar o book enviado",
+   "conta": {
+    "email": "trading@ningbo.com",
+    "idioma": "pt"
+   },
+   "modulo": 12
+  },
+  {
+   "id": "m12-c2-factory",
+   "tipo": "tela",
+   "capitulo": "2 · Acompanhar o book enviado",
+   "estado": "f2-m12-factory",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Para a Factory, é igual. O tipo aparece embaixo do nome: \"Factory\".",
+     "alvo": {
+      "seletor": "[data-user-role]",
+      "acima": 1
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p2",
+     "fala": "O menu é o mesmo: pendências, \"Meus books\", o pedido e a produção. Lançar o book é pelo mesmo \"Importar book\".",
+     "alvo": {
+      "seletor": "aside nav"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ver o menu da Factory",
+   "conta": {
+    "email": "factory@foshan.com",
+    "idioma": "pt"
+   },
+   "modulo": 12
+  },
+  {
+   "id": "m12-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Book lançado",
+    "subtitulo": "Importar, conferir, completar e enviar."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: em \"Meus books\", \"Books\", use \"Importar book\", carregue a planilha, confira e complete os campos em amarelo, e envie para a Wellmix conferir."
+    },
+    {
+     "id": "f2",
+     "fala": "Depois, os itens escolhidos chegam como solicitações. Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 12
   }
  ]
 }

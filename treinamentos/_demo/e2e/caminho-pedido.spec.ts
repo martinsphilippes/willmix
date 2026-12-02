@@ -241,7 +241,7 @@ async function abrirSolicitacao(
   await concluir(page, /\/app\/supplier-requests\/[^/?]+\?.*created=1/, "abrir a solicitação", () =>
     page.click("[data-selection-submit]"),
   );
-  return page.url().split("?")[0];
+  return new URL(page.url()).pathname;
 }
 
 /** Fornecedor: responde pela tela do produto da solicitação (faz, preço, MOQ, prazo, modalidade). */
@@ -372,9 +372,9 @@ async function preencherItens(
       ]);
       await page.waitForLoadState("networkidle");
     } else {
-      const date = form.locator("input[type=date]");
-      const num = form.locator("input[type=number]");
-      const text = form.locator("textarea[name=value], input[name=value]");
+      const date = form.locator("input[type=date]:visible");
+      const num = form.locator("input[type=number]:visible");
+      const text = form.locator("textarea[name=value]:visible, input[name=value]:not([type=hidden]):visible");
       if (await date.count()) await date.first().fill(resp.valor ?? dataEmDias(0));
       else if (await num.count()) await num.first().fill(resp.valor ?? "1");
       else if (await text.count()) await text.first().fill(resp.valor ?? "ok");
@@ -514,14 +514,10 @@ async function videoEDeclaracao(page: Page, pedido: string) {
   );
 }
 
-// ---------------------------------------------------------------- etapas --
+// ------------------------------------------------- fases do pedido --
 
-test.describe.configure({ mode: "serial" });
-
-test.afterAll(() => lib.pararServidor());
-
-test("01 base: book, consulta do pote, resposta, aprovação, produto e pedido → f2-m6-diecut", async ({ page }) => {
-  await partirDe(null);
+/** Configurações da demonstração e o fornecedor A em português. */
+async function configurar(page: Page) {
   await entrar(page, ADMIN);
   await setManualFx(page);
   // Prazo da negociação: 2 dias (a tela não nasce "Atrasada" entre o preparo e a gravação).
@@ -535,80 +531,93 @@ test("01 base: book, consulta do pote, resposta, aprovação, produto e pedido �
   await page.locator('header [data-locale="pt"]').first().click();
   await page.waitForLoadState("networkidle");
   await expect(page.locator('header [data-locale="pt"]').first()).toHaveAttribute("aria-pressed", "true");
-
   await entrar(page, ADMIN);
   await importarBookA(page);
-  const consulta = await abrirSolicitacao(page, H.pote);
-  anotar({ consultaPote: consulta });
+}
 
+/** Da consulta respondida ao pedido criado, com os parceiros designados. */
+async function consultaAtePedido(
+  page: Page,
+  consulta: string,
+  item: { resposta: { preco: string; moq: string; prazo: string; obs: string }; linha: string },
+  incoterm: "FOB" | "EXW",
+) {
   await entrar(page, FORNECEDOR);
-  await responderSolicitacao(page, consulta, H.pote.resposta, "FOB");
-
+  await responderSolicitacao(page, consulta, item.resposta, incoterm);
   await entrar(page, ADMIN);
-  const id = await aprovarECadastrar(page, consulta, H.pote.linha);
+  const id = await aprovarECadastrar(page, consulta, item.linha);
   const pedido = await criarPedido(page, id);
-  anotar({ pedidoPote: pedido });
   await designarParceiros(page, pedido);
-  ultimoPonto = "f2-m6-diecut";
-  await salvar(page, "f2-m6-diecut");
-});
+  return pedido;
+}
 
-test("02 Die Cut, raias e contrato da Wellmix → f2-m6-contrato", async ({ page }) => {
-  await partirDe("f2-m6-diecut");
-  const pedido = endereco("pedidoPote");
-
-  // Fornecedor: Die Cut (faca, foto em alta, mínimo e prazo, que vêm com o negociado).
+/** Fornecedor: Die Cut (faca, foto em alta, mínimo e prazo, que vêm com o negociado). */
+async function fazerDieCut(page: Page, pedido: string, moq: string, prazo: string) {
   await entrar(page, FORNECEDOR);
   await abrir(page, `${pedido}/die-cut`);
-  const board = page.locator("[data-die-cut-product]");
-  for (const [item, nome] of [["dieline", H.dieCut.faca], ["hd", H.dieCut.fotoAlta]] as const) {
-    await board.locator(`[data-die-cut-item="${item}"] input[type=file]`).last().setInputFiles(arquivo(nome));
-    await page.waitForURL(new RegExp(`saved=${item}`));
-    await expect(board.locator(`[data-die-cut-item="${item}"]`)).toHaveAttribute("data-done", "yes");
+  const boards = page.locator("[data-die-cut-product]");
+  for (let b = 0; b < (await boards.count()); b++) {
+    const board = boards.nth(b);
+    for (const [item, nome] of [["dieline", H.dieCut.faca], ["hd", H.dieCut.fotoAlta]] as const) {
+      if ((await board.locator(`[data-die-cut-item="${item}"]`).getAttribute("data-done")) === "yes") continue;
+      await board.locator(`[data-die-cut-item="${item}"] input[type=file]`).last().setInputFiles(arquivo(nome));
+      await page.waitForURL(new RegExp(`saved=${item}`));
+      await expect(board.locator(`[data-die-cut-item="${item}"]`)).toHaveAttribute("data-done", "yes");
+    }
+    const terms = board.locator('[data-die-cut-item="terms"] [data-die-cut-terms]');
+    if (await terms.count()) {
+      await expect(terms.locator("input[name=moq]")).toHaveValue(moq);
+      await expect(terms.locator("input[name=leadTimeDays]")).toHaveValue(prazo);
+      await terms.getByRole("button").click();
+      await page.waitForURL(/saved=terms/);
+    }
+    await expect(board).toHaveAttribute("data-complete", "yes");
   }
-  const terms = board.locator('[data-die-cut-item="terms"] [data-die-cut-terms]');
-  await expect(terms.locator("input[name=moq]")).toHaveValue("1200");
-  await expect(terms.locator("input[name=leadTimeDays]")).toHaveValue("35");
-  await terms.getByRole("button").click();
-  await page.waitForURL(/saved=terms/);
-  await expect(board).toHaveAttribute("data-complete", "yes");
   console.log(`  fornecedor, outros itens: ${(await preencherItens(page, pedido, () => null)).join(" · ") || "nenhum"}`);
+}
 
-  // Wellmix: NCM validado e ficha mestre completa (cadastro e fiscal).
+/**
+ * Raias dos outros papéis: cadastro e fiscal (NCM e ficha), material de
+ * arte, arte e validação, certificação (quando a linha exige) e as aprovações
+ * do mapa.
+ */
+async function raiasDosOutros(page: Page, pedido: string, chave: string) {
   await entrar(page, ADMIN);
   await openOrder(page, pedido);
-  const taxUrl = (await page.locator("[data-requirement-gate=ncm_validated]").getAttribute("href"))!;
-  const productId = taxUrl.split("/")[3];
-  anotar({ produtoPote: productId });
-  await abrir(page, taxUrl);
-  const taxAdd = page.locator("form[data-tax-add]");
-  if (await taxAdd.count()) {
-    await taxAdd.locator("input[name=ncm]").fill("7013.37.00");
-    await Promise.all([page.waitForLoadState("networkidle"), taxAdd.locator("button[type=submit]").click()]);
+  const gate = page.locator("[data-requirement-gate=ncm_validated]");
+  if (await gate.count()) {
+    const taxUrl = (await gate.first().getAttribute("href"))!;
+    const productId = taxUrl.split("/")[3];
+    anotar({ [`produto${chave}`]: productId });
     await abrir(page, taxUrl);
-  }
-  await Promise.all([
-    page.waitForLoadState("networkidle"),
-    page.locator("form[data-tax-validate] button[type=submit]").first().click(),
-  ]);
-  const fotos: Record<string, string> = {
-    weight_scale: "inspecao-na-balanca.jpg", dimension_scale: "inspecao-sem-embalagem.jpg",
-    dimension_side: "amostra-3d-frente.jpg", angle: "amostra-3d-tampa.jpg", original: "foto-alta-pote-1500ml.jpg",
-  };
-  for (const [kind, nome] of Object.entries(fotos)) {
+    const taxAdd = page.locator("form[data-tax-add]");
+    if (await taxAdd.count()) {
+      await taxAdd.locator("input[name=ncm]").fill("7013.37.00");
+      await Promise.all([page.waitForLoadState("networkidle"), taxAdd.locator("button[type=submit]").click()]);
+      await abrir(page, taxUrl);
+    }
+    const validar = page.locator("form[data-tax-validate] button[type=submit]");
+    if (await validar.count())
+      await Promise.all([page.waitForLoadState("networkidle"), validar.first().click()]);
+    const fotos: Record<string, string> = {
+      weight_scale: "inspecao-na-balanca.jpg", dimension_scale: "inspecao-sem-embalagem.jpg",
+      dimension_side: "amostra-3d-frente.jpg", angle: "amostra-3d-tampa.jpg", original: "foto-alta-pote-1500ml.jpg",
+    };
+    for (const [kind, nome] of Object.entries(fotos)) {
+      await gotoProduct(page, productId);
+      await Promise.all([
+        page.waitForResponse((r) => r.request().method() === "POST" && r.status() < 400),
+        page.locator(`[data-sheet-photo="${kind}"] input[type=file]`).first().setInputFiles(arquivo(nome)),
+      ]);
+      await page.waitForLoadState("networkidle");
+    }
     await gotoProduct(page, productId);
-    await Promise.all([
-      page.waitForResponse((r) => r.request().method() === "POST" && r.status() < 400),
-      page.locator(`[data-sheet-photo="${kind}"] input[type=file]`).first().setInputFiles(arquivo(nome)),
-    ]);
-    await page.waitForLoadState("networkidle");
+    await page.locator("#product-form details[data-fold-card]").evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLDetailsElement).open = true)),
+    );
+    await page.locator("#product-form input[name=color]").fill("Transparente");
+    await Promise.all([page.waitForURL(/[?&]saved=1/), page.locator("#product-form button[type=submit]").last().click()]);
   }
-  await gotoProduct(page, productId);
-  await page.locator("#product-form details[data-fold-card]").evaluateAll((els) =>
-    els.forEach((el) => ((el as HTMLDetailsElement).open = true)),
-  );
-  await page.locator("#product-form input[name=color]").fill("Transparente");
-  await Promise.all([page.waitForURL(/[?&]saved=1/), page.locator("#product-form button[type=submit]").last().click()]);
   console.log(`  aprovações: ${(await aprovacoesLiberadas(page, pedido, [/Material de arte aprovado pelo Comprador/])).join(" · ")}`);
 
   // Agência de arte: a arte (sobre a faca e a foto em alta); a Wellmix valida.
@@ -616,38 +625,47 @@ test("02 Die Cut, raias e contrato da Wellmix → f2-m6-contrato", async ({ page
   console.log(`  agência: ${(await preencherItens(page, pedido, (r) => (/^Arte ·/.test(r) ? { arquivo: H.arte } : null))).join(" · ")}`);
   await entrar(page, ADMIN);
   await openOrder(page, pedido);
-  const review = page.locator("li").filter({ has: page.locator("span.font-medium", { hasText: /Validação da arte pela Wellmix/ }) }).first();
-  await review.locator("button[value=approve]").click();
-  await page.waitForLoadState("networkidle");
+  const reviews = page.locator("li").filter({ has: page.locator("span.font-medium", { hasText: /Validação da arte pela Wellmix/ }) }).locator("button[value=approve]");
+  while (await reviews.count()) {
+    await reviews.first().click();
+    await page.waitForLoadState("networkidle");
+    await openOrder(page, pedido);
+  }
 
   // Certificadora: certificado (raia), memorial e selo (cartão Certificação).
   await entrar(page, CERTIFICADORA);
-  console.log(`  certificadora: ${(await preencherItens(page, pedido, (r) => (/^Certificado/.test(r) ? { arquivo: H.certificado } : null))).join(" · ")}`);
-  for (const [key, nome, valor] of [
-    ["cert_memorial", H.memorial, null],
-    ["cert_seal", H.selo.arquivo, H.selo.numero],
-  ] as const) {
-    await abrir(page, `${pedido}#certification`);
-    await showRest(page);
-    const box = page.locator(`[data-import-featured="${key}"]`);
-    if (valor) await box.locator("input[name=value]").fill(valor);
-    await box.locator("input[type=file]").setInputFiles(arquivo(nome));
-    await concluir(page, /certStep=submitted/, `enviar ${key}`, () => box.locator(`[data-import-submit="${key}"]`).click());
+  const certs = await preencherItens(page, pedido, (r) => (/^Certificado/.test(r) ? { arquivo: H.certificado } : null));
+  console.log(`  certificadora: ${certs.join(" · ") || "nada (a linha não exige)"}`);
+  if (certs.length) {
+    for (const [key, nome, valor] of [
+      ["cert_memorial", H.memorial, null],
+      ["cert_seal", H.selo.arquivo, H.selo.numero],
+    ] as const) {
+      await abrir(page, `${pedido}#certification`);
+      await showRest(page);
+      const box = page.locator(`[data-import-featured="${key}"]`);
+      if (valor) await box.locator("input[name=value]").fill(valor);
+      await box.locator("input[type=file]").setInputFiles(arquivo(nome));
+      await concluir(page, /certStep=submitted/, `enviar ${key}`, () => box.locator(`[data-import-submit="${key}"]`).click());
+    }
+    // Agência: arte final com o selo e o selo aplicado na arte; a Wellmix confere.
+    await entrar(page, AGENCIA_ARTE);
+    console.log(`  agência: ${(await preencherItens(page, pedido, (r) => (/Arte final com o selo/.test(r) ? { arquivo: H.arteFinal } : null))).join(" · ")}`);
+    await enviarPasso(page, pedido, "certification", "cert_seal_art", { arquivo: H.arteFinal });
+    await entrar(page, ADMIN);
+    await validarPasso(page, pedido, "certification", "cert_seal_art");
   }
-
-  // Agência: arte final com o selo e o selo aplicado na arte; a Wellmix confere.
-  await entrar(page, AGENCIA_ARTE);
-  console.log(`  agência: ${(await preencherItens(page, pedido, (r) => (/Arte final com o selo/.test(r) ? { arquivo: H.arteFinal } : null))).join(" · ")}`);
-  await enviarPasso(page, pedido, "certification", "cert_seal_art", { arquivo: H.arteFinal });
   await entrar(page, ADMIN);
-  await validarPasso(page, pedido, "certification", "cert_seal_art");
   console.log(`  aprovações: ${(await aprovacoesLiberadas(page, pedido, [/Cadastro e fiscal aprovados pelo GP/, /Certificação aprovada pelo GP/, /Material de arte aprovado pelo Comprador/])).join(" · ")}`);
+}
 
-  // Wellmix: pedido de amostras e o contrato assinado por ela.
+/** Wellmix: pedido de amostras e o contrato assinado por ela. */
+async function contratoDaWellmix(page: Page, pedido: string) {
+  await entrar(page, ADMIN);
   await abrir(page, `${pedido}/samples`);
-  await concluir(page, /[?&]decided=ordered/, "gerar o pedido de amostras", () =>
-    page.locator("form[data-sample-order-create] button[type=submit]").click(),
-  );
+  const criar = page.locator("form[data-sample-order-create] button[type=submit]");
+  if (await criar.count())
+    await concluir(page, /[?&]decided=ordered/, "gerar o pedido de amostras", () => criar.click());
   await abrir(page, `${pedido}/purchase-order`);
   await expect(page.locator("[data-order-sign-turn]")).toBeVisible();
   await Promise.all([
@@ -655,13 +673,10 @@ test("02 Die Cut, raias e contrato da Wellmix → f2-m6-contrato", async ({ page
     page.locator("[data-order-sign-file] input[type=file]").setInputFiles(arquivo(H.contrato)),
   ]);
   await expect(page.locator("[data-order-signature=wellmix][data-signed=yes]")).toBeVisible();
-  ultimoPonto = "f2-m6-contrato";
-  await salvar(page, "f2-m6-contrato");
-});
+}
 
-test("03 fornecedor assina e aceita; Wellmix paga o sinal → f2-m6-pagamento", async ({ page }) => {
-  await partirDe("f2-m6-contrato");
-  const pedido = endereco("pedidoPote");
+/** Fornecedor assina (sobe o contrato) e aceita o pedido de amostras; a Wellmix paga o sinal. */
+async function assinaturaESinal(page: Page, pedido: string) {
   await entrar(page, FORNECEDOR);
   await abrir(page, `${pedido}/purchase-order`);
   await expect(page.locator("[data-order-sign-turn]")).toBeVisible();
@@ -672,26 +687,23 @@ test("03 fornecedor assina e aceita; Wellmix paga o sinal → f2-m6-pagamento", 
   await expect(page.locator("[data-order-document-status=signed]")).toBeVisible();
   await abrir(page, `${pedido}/samples`);
   const aceite = page.locator("form[data-sample-order-accept]");
-  await aceite.locator("input[name=name]").fill(H.quemAssina);
-  await aceite.locator("input[name=agree]").check();
-  await concluir(page, /[?&]accepted=1/, "aceitar o pedido de amostras", () => aceite.locator("button[type=submit]").click());
-
+  if (await aceite.count()) {
+    await aceite.locator("input[name=name]").fill(H.quemAssina);
+    await aceite.locator("input[name=agree]").check();
+    await concluir(page, /[?&]accepted=1/, "aceitar o pedido de amostras", () => aceite.locator("button[type=submit]").click());
+  }
   await entrar(page, ADMIN);
   await openOrder(page, pedido);
   await concluir(page, /paid=transfer_copied/, "registrar o pagamento do sinal", () =>
     page.getByRole("button", { name: /Copiar dados para o banco/ }).first().click(),
   );
   await expect(page.locator('[data-installment="1"]')).toHaveAttribute("data-status", "requested");
-  ultimoPonto = "f2-m6-pagamento";
-  await salvar(page, "f2-m6-pagamento");
-});
+}
 
-test("04 sinal confirmado e aprovações → f2-m7-base", async ({ page }) => {
-  await partirDe("f2-m6-pagamento");
-  const pedido = endereco("pedidoPote");
+/** Fornecedor confirma o sinal na Conta corrente; a Wellmix aprova o sinal e a pré-produção. */
+async function sinalConfirmado(page: Page, pedido: string) {
   await entrar(page, FORNECEDOR);
   const numero = await numeroDoPedido(page, pedido);
-  anotar({ numeroPote: numero });
   await abrir(page, "/app/account");
   await page
     .locator("tr", { has: page.locator("td", { hasText: new RegExp(`^#${numero}$`) }) })
@@ -703,37 +715,272 @@ test("04 sinal confirmado e aprovações → f2-m7-base", async ({ page }) => {
   await expect(page.locator('[data-installment="1"]')).toHaveAttribute("data-status", "received");
   await approveMilestoneRows(page, pedido, [/Sinal aprovado pela Diretoria de compras/]);
   await approveMilestoneRows(page, pedido, [/Pré-produção \(dados e ETD\) aprovada pelo Planner/]);
-  ultimoPonto = "f2-m7-base";
-  await salvar(page, "f2-m7-base");
+}
+
+/** Fornecedor: produção (ETD), relatório de inspeção, vídeo e declaração. */
+async function inspecaoEnviada(page: Page, pedido: string, etdEmDias: number, dados: Record<string, string>) {
+  await entrar(page, FORNECEDOR);
+  await salvarProducao(page, pedido, etdEmDias);
+  await enviarRelatorioDeInspecao(page, pedido, dados);
+  console.log(`  fornecedor: ${(await videoEDeclaracao(page, pedido)).join(" · ")}`);
+}
+
+/** Amostras: retirada e envios (fornecedor), agência na China (recebe, fotos reais, devolve), Wellmix aprova as fotos. */
+async function amostrasAteDevolucao(page: Page, pedido: string) {
+  const a = H.amostras;
+  await entrar(page, FORNECEDOR);
+  await enviarPasso(page, pedido, "samples-flow", "samples_picked", { valor: dataEmDias(0) });
+  await enviarPasso(page, pedido, "samples-flow", "samples_brazil", { valor: a.rastreioBrasil, arquivo: a.comprovanteBrasil });
+  await enviarPasso(page, pedido, "samples-flow", "samples_china", { valor: a.rastreioChina, arquivo: a.comprovanteChina });
+  await entrar(page, AGENCIA_MKT);
+  await enviarPasso(page, pedido, "samples-flow", "samples_china_received", { valor: dataEmDias(0) });
+  await abrir(page, `${pedido}/real-media`);
+  const envios = page.locator("form[data-real-media-send]");
+  for (let n = 0; (await envios.count()) > 0 && n < 5; n++) {
+    await envios.first().locator("input[type=file]").setInputFiles(a.fotosReais.map(arquivo));
+    await concluir(page, /done=uploaded/, "enviar as fotos reais", () => envios.first().locator("button[type=submit]").click());
+  }
+  await entrar(page, ADMIN);
+  await abrir(page, `${pedido}/real-media`);
+  const decide = page.locator("form[data-real-media-decide]");
+  while ((await decide.count()) > 0)
+    await concluir(page, /done=approved/, "aprovar as fotos reais", () => decide.first().locator("[data-real-media-approve]").click());
+  await entrar(page, AGENCIA_MKT);
+  await enviarPasso(page, pedido, "samples-flow", "samples_returned", { valor: a.devolucao });
+}
+
+/** Fornecedor valida a devolução; o agente de carga manda o booking e a Wellmix valida. */
+async function devolucaoEBooking(page: Page, pedido: string) {
+  await entrar(page, FORNECEDOR);
+  await validarPasso(page, pedido, "samples-flow", "samples_returned");
+  await entrar(page, AGENTE_CARGA);
+  await enviarPasso(page, pedido, "import-flow", "booking", { valor: H.booking });
+  await entrar(page, ADMIN);
+  await validarPasso(page, pedido, "import-flow", "booking");
+}
+
+/** Fornecedor: check list de carga (todas as caixas), packing list e invoice. */
+async function documentosDeCarga(page: Page, pedido: string) {
+  await abrir(page, `${pedido}/shipping-docs`);
+  const loadForm = page.locator("form[data-shipping-load-form]");
+  const loadRows = loadForm.locator("[data-load-line]");
+  for (let i = 0; i < (await loadRows.count()); i++) {
+    const row = loadRows.nth(i);
+    const left = (await row.locator("[data-load-remaining]").innerText()).trim().replace(/\./g, "");
+    await row.locator('input[name^="add_"]').fill(/^\d+$/.test(left) ? left : "1");
+  }
+  await concluir(page, /done=load/, "check list de carga", () => loadForm.locator("button[type=submit]").click());
+  const packing = page.locator("form[data-shipping-form=packing_list]");
+  for (const [prefix, value] of [["pieces_", "12"], ["netKg_", "0.62"], ["grossKg_", "0.70"]] as const) {
+    const inputs = packing.locator(`input[name^="${prefix}"]`);
+    for (let i = 0; i < (await inputs.count()); i++)
+      if (!(await inputs.nth(i).inputValue())) await inputs.nth(i).fill(value);
+  }
+  const packFile = packing.locator("input[type=file]");
+  if (await packFile.count()) await packFile.setInputFiles(arquivo(H.documentos.packingList));
+  await concluir(page, /done=packing_list/, "packing list", () => packing.locator("button[type=submit]").click());
+  const invoice = page.locator("form[data-shipping-form=invoice]");
+  await invoice.locator("input[name=number]").fill(H.documentos.invoiceNumero);
+  await invoice.locator("input[type=file]").setInputFiles(arquivo(H.documentos.invoice));
+  await concluir(page, /done=invoice/, "invoice", () => invoice.locator("button[type=submit]").click());
+  for (const doc of ["load", "packing_list", "invoice"])
+    console.log(`  ${doc}: ${await page.locator(`[data-shipping-doc=${doc}] [data-shipping-status]`).getAttribute("data-shipping-status")}`);
+}
+
+// ---------------------------------------------------------------- etapas --
+
+test.describe.configure({ mode: "serial" });
+
+test.afterAll(() => lib.pararServidor());
+
+/** Fim de etapa: anota o ponto como o estado vivo e salva. */
+async function ponto(page: Page, nome: string) {
+  ultimoPonto = nome;
+  await salvar(page, nome);
+}
+
+test("01 base: book, consulta do pote, resposta, aprovação, produto e pedido → f2-m6-diecut", async ({ page }) => {
+  await partirDe(null);
+  await configurar(page);
+  const consulta = await abrirSolicitacao(page, H.pote);
+  anotar({ consultaPote: consulta });
+  anotar({ pedidoPote: await consultaAtePedido(page, consulta, H.pote, "FOB") });
+  await ponto(page, "f2-m6-diecut");
+});
+
+test("02 Die Cut, raias e contrato da Wellmix → f2-m6-contrato", async ({ page }) => {
+  await partirDe("f2-m6-diecut");
+  const pedido = endereco("pedidoPote");
+  await fazerDieCut(page, pedido, H.pote.resposta.moq, H.pote.resposta.prazo);
+  await raiasDosOutros(page, pedido, "Pote");
+  await contratoDaWellmix(page, pedido);
+  await ponto(page, "f2-m6-contrato");
+});
+
+test("03 fornecedor assina e aceita; Wellmix paga o sinal → f2-m6-pagamento", async ({ page }) => {
+  await partirDe("f2-m6-contrato");
+  await assinaturaESinal(page, endereco("pedidoPote"));
+  await ponto(page, "f2-m6-pagamento");
+});
+
+test("04 sinal confirmado e aprovações → f2-m7-base", async ({ page }) => {
+  await partirDe("f2-m6-pagamento");
+  await sinalConfirmado(page, endereco("pedidoPote"));
+  await ponto(page, "f2-m7-base");
 });
 
 test("05 inspeção enviada e o SKU reprovado → f2-m7-reprovado", async ({ page }) => {
   await partirDe("f2-m7-base");
   const pedido = endereco("pedidoPote");
-  await entrar(page, FORNECEDOR);
-  await salvarProducao(page, pedido, 35);
-  await enviarRelatorioDeInspecao(page, pedido, RELATORIO_POTE);
-  console.log(`  fornecedor: ${(await videoEDeclaracao(page, pedido)).join(" · ")}`);
+  await inspecaoEnviada(page, pedido, Number(H.pote.resposta.prazo), RELATORIO_POTE);
   await salvar(page, "f2-m7-enviado");
   // Ramo: a Wellmix reprova o produto (qualidade) com o motivo.
   await entrar(page, ADMIN);
-  const id = pedido.split("/").pop();
-  await abrir(page, `/app/flow/production/inspection/${id}`);
+  await abrir(page, `/app/flow/production/inspection/${pedido.split("/").pop()}`);
   const form = page.locator("form:has([data-inspection-sheet-reject-product])").first();
   await form.locator("xpath=ancestor::details[1]/summary").click();
   await form.locator("textarea[name=note]").fill(H.inspecao.reprovacao);
   await concluir(page, /sheetDone=product_rejected/, "reprovar o produto", () =>
     form.locator("[data-inspection-sheet-reject-product]").click(),
   );
-  ultimoPonto = "f2-m7-reprovado";
-  await salvar(page, "f2-m7-reprovado");
+  await ponto(page, "f2-m7-reprovado");
 });
 
 test("06 inspeção aprovada → f2-m8-amostras", async ({ page }) => {
   await partirDe("f2-m7-enviado");
+  await entrar(page, ADMIN);
+  await approveInspectionSheet(page, endereco("pedidoPote"));
+  await ponto(page, "f2-m8-amostras");
+});
+
+test("07 amostras enviadas, fotos reais e a devolução → f2-m8-devolucao", async ({ page }) => {
+  await partirDe("f2-m8-amostras");
+  await amostrasAteDevolucao(page, endereco("pedidoPote"));
+  await ponto(page, "f2-m8-devolucao");
+});
+
+test("08 devolução validada e o booking do agente → f2-m8-container", async ({ page }) => {
+  await partirDe("f2-m8-devolucao");
+  await devolucaoEBooking(page, endereco("pedidoPote"));
+  await ponto(page, "f2-m8-container");
+});
+
+test("09 container vazio na fábrica → f2-m9-base", async ({ page }) => {
+  await partirDe("f2-m8-container");
   const pedido = endereco("pedidoPote");
+  await entrar(page, FORNECEDOR);
+  await enviarPasso(page, pedido, "container-origin", "container_at_factory", { valor: dataEmDias(0) });
+  await enviarPasso(page, pedido, "container-origin", "container_empty", { arquivo: H.container.vazioFoto });
+  await ponto(page, "f2-m9-base");
+});
+
+test("10 carregamento validado → f2-m8-lacre", async ({ page }) => {
+  await partirDe("f2-m9-base");
+  const pedido = endereco("pedidoPote");
+  await entrar(page, FORNECEDOR);
+  await enviarPasso(page, pedido, "container-origin", "container_loaded", { valor: H.container.checkDeCarga, arquivo: H.container.carregamentoFoto });
+  await entrar(page, ADMIN);
+  await validarPasso(page, pedido, "container-origin", "container_loaded");
+  await ponto(page, "f2-m8-lacre");
+});
+
+test("10b carregamento recusado pela Wellmix → f2-m8-recusado", async ({ page }) => {
+  await partirDe("f2-m9-base");
+  const pedido = endereco("pedidoPote");
+  await entrar(page, FORNECEDOR);
+  await enviarPasso(page, pedido, "container-origin", "container_loaded", { valor: H.container.checkDeCarga, arquivo: H.container.carregamentoFoto });
+  await entrar(page, ADMIN);
+  await abrir(page, `${pedido}#container-origin`);
+  await showRest(page);
+  const linha = page.locator("#container-origin-step-container_loaded");
+  await linha.locator('input[name="reason"]').fill("Foto escura: não dá para ver as caixas do fundo.");
+  await concluir(page, /[?&]importStep=/, "recusar o carregamento", () =>
+    linha.locator('[data-import-reject="container_loaded"]').click(),
+  );
+  await ponto(page, "f2-m8-recusado");
+});
+
+test("11 documentos, carregamento, lacre e porto → f2-fim", async ({ page }) => {
+  await partirDe("f2-m9-base");
+  const pedido = endereco("pedidoPote");
+  await entrar(page, FORNECEDOR);
+  await documentosDeCarga(page, pedido);
+  await enviarPasso(page, pedido, "container-origin", "container_loaded", { valor: H.container.checkDeCarga, arquivo: H.container.carregamentoFoto });
+  await entrar(page, ADMIN);
+  await validarPasso(page, pedido, "container-origin", "container_loaded");
+  await entrar(page, FORNECEDOR);
+  await enviarPasso(page, pedido, "container-origin", "container_sealed", { valor: H.container.numero, arquivo: H.container.lacreFoto });
+  await enviarPasso(page, pedido, "container-origin", "container_at_port", { valor: dataEmDias(0) });
+  await expect(page.locator("main")).toBeVisible();
+  await ponto(page, "f2-fim");
+});
+
+// ------------------------------------------------------------ compra EXW --
+
+/** Dados do relatório do copo (48 por caixa, 0,30 kg por peça). */
+const RELATORIO_COPO = {
+  ean13: "7891234567888", dun14Master: "17891234567885", dun14Inner: "", innerQty: "",
+  masterQty: "48", grossUnitKg: "0,35", netUnitKg: "0,30", grossMasterKg: "17,8", netMasterKg: "14,4",
+  cbmPerCarton: "0,12", factoryCode: "SZ-CP35", price: "1,18",
+};
+
+test("12 EXW: consulta do copo por responder → f2-exw-solicitacao", async ({ page }) => {
+  await partirDe(null);
+  await configurar(page);
+  anotar({ consultaCopo: await abrirSolicitacao(page, H.copo) });
+  await ponto(page, "f2-exw-solicitacao");
+});
+
+test("13 EXW: pedido até o booking validado → f2-exw-base", async ({ page }) => {
+  await partirDe("f2-exw-solicitacao");
+  const pedido = await consultaAtePedido(page, endereco("consultaCopo"), H.copo, "EXW");
+  anotar({ pedidoCopo: pedido });
+  await fazerDieCut(page, pedido, H.copo.resposta.moq, H.copo.resposta.prazo);
+  await raiasDosOutros(page, pedido, "Copo");
+  await contratoDaWellmix(page, pedido);
+  await assinaturaESinal(page, pedido);
+  await sinalConfirmado(page, pedido);
+  await inspecaoEnviada(page, pedido, Number(H.copo.resposta.prazo), RELATORIO_COPO);
   await entrar(page, ADMIN);
   await approveInspectionSheet(page, pedido);
-  ultimoPonto = "f2-m8-amostras";
-  await salvar(page, "f2-m8-amostras");
+  await amostrasAteDevolucao(page, pedido);
+  await devolucaoEBooking(page, pedido);
+  // O ponto só vale se o pedido é mesmo EXW: o 1º passo da trading tem de estar aberto para o fornecedor.
+  await entrar(page, FORNECEDOR);
+  await abrir(page, `${pedido}#container-origin`);
+  await showRest(page);
+  await expect(page.locator('#container-origin-step-origin_carrier [data-import-submit="origin_carrier"]')).toBeVisible();
+  await ponto(page, "f2-exw-base");
+});
+
+// ------------------------------------------------------ compra programada --
+
+test("14 programada: consulta da tigela com 2 programações → f2-prog-solicitacao", async ({ page }) => {
+  await partirDe(null);
+  await configurar(page);
+  anotar({
+    consultaTigela: await abrirSolicitacao(page, H.tigela, {
+      quantas: H.tigela.programacoes, intervalo: H.tigela.intervalo, primeira: dataEmDias(0),
+    }),
+  });
+  await ponto(page, "f2-prog-solicitacao");
+});
+
+test("15 programada: pedido pai, Preparação e o filho nascido → f2-prog-filhos", async ({ page }) => {
+  await partirDe("f2-prog-solicitacao");
+  const pai = await consultaAtePedido(page, endereco("consultaTigela"), H.tigela, "FOB");
+  anotar({ pedidoPai: pai });
+  await fazerDieCut(page, pai, H.tigela.resposta.moq, H.tigela.resposta.prazo);
+  await raiasDosOutros(page, pai, "Tigela");
+  // O filho da 1ª programação (hoje) começa com a Preparação do pai concluída.
+  await entrar(page, ADMIN);
+  await openOrder(page, pai);
+  const rounds = page.locator("[data-order-rounds]");
+  await expect(rounds).toBeVisible();
+  console.log(`  programações do pai: ${(await rounds.innerText()).replace(/\s+/g, " ").slice(0, 400)}`);
+  const filho = await rounds.locator("[data-order-round-child]").first().getAttribute("href");
+  if (!filho) throw new Error("a programação 1 não virou pedido filho");
+  anotar({ pedidoFilho: filho });
+  await contratoDaWellmix(page, filho);
+  await ponto(page, "f2-prog-filhos");
 });

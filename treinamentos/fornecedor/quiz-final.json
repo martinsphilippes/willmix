@@ -6,7 +6,7 @@
    "tipo": "ordenar",
    "tema": "O caminho inteiro, do book ao embarque",
    "rever": {
-    "cena": "m2-c1-responder",
+    "cena": "m3-c1-responder",
     "passo": "p1"
    },
    "enunciado": "Ponha na ordem em que acontecem as tarefas do fornecedor, da primeira à última.",
@@ -43,12 +43,12 @@
    "tipo": "clique",
    "tema": "Confirmar o sinal",
    "rever": {
-    "cena": "m4-c4-sinal",
+    "cena": "m6-c4-sinal",
     "passo": "p6"
    },
    "enunciado": "Você conferiu no banco: o sinal chegou. Clique no lugar certo para avisar a Wellmix.",
    "imagem": {
-    "cena": "m4-c4-sinal",
+    "cena": "m6-c4-sinal",
     "passo": "p6"
    },
    "feedback": "\"Confirmar recebimento\" quita o sinal. Com isso, a produção fica liberada e a inspeção abre para você."
@@ -58,7 +58,7 @@
    "tipo": "cenario",
    "tema": "Onde confirmar um pagamento",
    "rever": {
-    "cena": "m4-c4-sinal",
+    "cena": "m6-c4-sinal",
     "passo": "p3"
    },
    "enunciado": "Em que tela você confirma o recebimento de um pagamento?",
@@ -76,7 +76,7 @@
    "tipo": "cenario",
    "tema": "Mudança de data",
    "rever": {
-    "cena": "m5-c1-cuidado",
+    "cena": "m7-c1-cuidado",
     "passo": "p4"
    },
    "enunciado": "A produção atrasou e o ETD vai mudar. O que o portal exige para gravar a nova data?",
@@ -94,12 +94,12 @@
    "tipo": "clique",
    "tema": "Corrigir um número da inspeção",
    "rever": {
-    "cena": "m5-c2-cuidado",
+    "cena": "m7-c2-cuidado",
     "passo": "p5"
    },
    "enunciado": "Na inspeção, você digitou o peso errado e o item ficou concluído. Clique no lugar que deixa corrigir.",
    "imagem": {
-    "cena": "m5-c2-cuidado",
+    "cena": "m7-c2-cuidado",
     "passo": "p5"
    },
    "feedback": "\"Nova medição\" abre o campo de novo. O portal não avisa quando o número está fora do esperado: confira antes de enviar."
@@ -109,7 +109,7 @@
    "tipo": "cenario",
    "tema": "O que trava o carregamento",
    "rever": {
-    "cena": "m6-c2-devolucao",
+    "cena": "m8-c2-devolucao",
     "passo": "p6"
    },
    "enunciado": "O container vazio já está na fábrica, mas a amostra que foi para a agência de marketing ainda não voltou. O que isso muda?",
@@ -127,7 +127,7 @@
    "tipo": "ordenar",
    "tema": "Os documentos do embarque",
    "rever": {
-    "cena": "m7-c1-checklist",
+    "cena": "m9-c1-checklist",
     "passo": "p1"
    },
    "enunciado": "Os documentos do embarque são quatro, em ordem. Ponha na ordem certa.",
@@ -144,7 +144,7 @@
    "tipo": "cenario",
    "tema": "Quando o número não bate",
    "rever": {
-    "cena": "m7-c3-cuidado",
+    "cena": "m9-c3-cuidado",
     "passo": "p6"
    },
    "enunciado": "Você enviou a invoice e o portal respondeu que não bateu, com o quadro \"Diferenças encontradas\". O que fazer?",
@@ -162,7 +162,7 @@
    "tipo": "cenario",
    "tema": "Tarefas que não são suas",
    "rever": {
-    "cena": "m7-c3-invoice",
+    "cena": "m9-c3-invoice",
     "passo": "p9"
    },
    "enunciado": "Qual destas tarefas NÃO é feita pelo fornecedor?",
@@ -180,7 +180,7 @@
    "tipo": "cenario",
    "tema": "Acompanhar sem pendência",
    "rever": {
-    "cena": "m8-c1-pedidos",
+    "cena": "m10-c1-pedidos",
     "passo": "p1"
    },
    "enunciado": "Tudo o que dependia de você foi enviado e a lista de pendências está vazia. Como ver em que etapa está o pedido?",
@@ -198,7 +198,7 @@
    "tipo": "cenario",
    "tema": "Compra EXW",
    "rever": {
-    "cena": "m9-c1-origem",
+    "cena": "m11-c1-origem",
     "passo": "p3"
    },
    "enunciado": "Num pedido EXW, o cartão \"Container na origem\" tem três passos antes do container vazio. Quais são?",
@@ -216,7 +216,7 @@
    "tipo": "cenario",
    "tema": "Compra programada",
    "rever": {
-    "cena": "m9-c3-pai",
+    "cena": "m11-c3-pai",
     "passo": "p7"
    },
    "enunciado": "Uma compra programada tem três programações. Como ela aparece para você?",

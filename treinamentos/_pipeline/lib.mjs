@@ -141,6 +141,10 @@ export async function prepararContexto(ctx, { oculto = false, idioma = "pt" } = 
     } catch {}
   }, { css: CSS_SEM_DEMO, hoje: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, oculto });
   await ctx.addInitScript(OVERLAYS);
+  // Confirmações do navegador ("Enviar o book para a Wellmix?"): aceitas, como quem usa o portal.
+  const aceitar = (p) => p.on("dialog", (dlg) => dlg.accept().catch(() => {}));
+  ctx.pages().forEach(aceitar);
+  ctx.on("page", aceitar);
 }
 
 /** Navegador sem cabeça (ensaio, capturas paradas, preparação de dados). */

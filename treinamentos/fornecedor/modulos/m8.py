@@ -1,128 +1,236 @@
-# Fornecedor · Módulo 8 · Acompanhar pedidos e certificações
-# Tarefas T15 (acompanhar pedidos e documentos) e T19 (certificações da fábrica).
-# Dados: ponto forn-fim (pedido com tudo do fornecedor feito até o embarque).
+# Fornecedor · Módulo 6 · Amostras do pedido e container na origem
+# Tarefas T12 (amostras: retirada, envios, validar a devolução) e T13 (container na origem).
+# Dados: pontos f2-m8-amostras, f2-m8-devolucao, f2-m8-container, f2-m9-base,
+# f2-m8-lacre e f2-m8-recusado.
 from roteiro_util import *  # noqa: F401,F403
 
-PARTES = 2
-C1 = "1 · Acompanhar os pedidos"
-C2 = "2 · Certificações da fábrica"
+C1 = "1 · Amostras do pedido"
+C2 = "2 · Validar a devolução da amostra"
+C3 = "3 · Container vazio na fábrica"
+C4 = "4 · Carregamento, lacre e porto"
 
-CERT = "form:has(input[name=kind]) "
-MENU_BOOKS = sel("aside button", "Meus books")
+A = "#samples-flow-step-"      # linhas do cartão Amostras
+K = "#container-origin-step-"  # linhas do cartão Container na origem
+
+
+def campo(linha: str) -> str:
+    return linha + ' input[name="value"]'
+
+
+def arquivo(linha: str) -> str:
+    return linha + " input[type=file]"
+
+
+def enviar(chave: str) -> str:
+    return f'[data-import-submit="{chave}"]'
+
+
+def feito(linha: str) -> dict:
+    return {"seletor": linha + '[data-import-status="submitted"]', "rede": True}
+
+
+def abre(texto_da_linha: str, linha_do_cartao: str) -> dict:
+    return dict(alvo_visual=linha(texto_da_linha),
+                espera={"url": "/app/orders/", "seletor": linha_do_cartao, "rede": True})
+
 
 cenas = [
-    abertura("m8-a0-abertura", "Fornecedor", "Acompanhar pedidos e certificações", 8, [
-        'Você já sabe fazer cada tarefa do pedido. Aqui você aprende a acompanhar um pedido inteiro, mesmo quando não há pendência.',
-        'E a registrar as certificações da sua fábrica.',
+    abertura("m8-a0-abertura", "Fornecedor", "Amostras e container na origem", 8, [
+        'Inspeção aprovada, o pedido caminha para o embarque. Aqui você aprende a registrar as amostras do pedido e os passos do container na sua fábrica.',
+        'São registros simples, mas em ordem: cada passo abre o seguinte.',
     ]),
 
-    # ---------------------------------------------------- 1 · Acompanhar os pedidos
-    capitulo("m8-c1-cartao", C1, 1, PARTES, "Acompanhar os pedidos", "A lista de pedidos e a tela do pedido",
-             "Primeiro: acompanhar os pedidos."),
-    tela("m8-c1-pedidos", C1, "forn-fim", tarefa="Acompanhar um pedido", passos=[
-        mostrar("p1", 'Quando tudo o que dependia de você está feito, a lista de pendências fica vazia. Mas o pedido continua andando, e você pode acompanhar.',
-                texto("Nenhuma pendência agora"), foco=False),
-        clicar("p2", 'No menu, abra o grupo "Meus books".', MENU_BOOKS, rotulo="Meus books", resumo='Abra o grupo "Meus books"',
-               espera={"seletor": "aside a[href='/app/orders']"}),
-        clicar("p3", 'E clique em "Pedidos".', "aside a[href='/app/orders']", rotulo="Pedidos", resumo='Clique em "Pedidos"',
-               espera={"url": "/app/orders$", "rede": True}),
-        mostrar("p4", 'A lista mostra todos os seus pedidos: quantos produtos cada um tem, o marco atual, a situação, com quem está a vez, o progresso e o prazo.', sel("main table tbody tr", "#1"), foco=False),
-        mostrar("p5", 'Com muitos pedidos, use os filtros do cabeçalho: por número, por produto, por marco, por situação ou por prazo.',
-                '[data-orders-filter="ph"]', rotulo="Filtro por marco", rotulo_lado="abaixo"),
-        clicar("p6", 'Para abrir um pedido, clique no número dele.', sel("main table tbody tr a", "#1", n=0), alvo_visual=sel("main table tbody tr", "#1"), rotulo="Nº do pedido", rotulo_lado="abaixo",
-               resumo="Clique no número do pedido", espera={"url": "/purchase-order", "rede": True}),
-        mostrar("p7", 'O número abre o documento do pedido, que é o contrato.', {"papel": "heading", "nome": "Documento do pedido #1"}),
-        clicar("p8", 'Para ver o pedido inteiro, use o link "Etapas e pendências do pedido".', sel("main a", "Etapas e pendências do pedido"),
-               rotulo="Etapas e pendências do pedido", rotulo_lado="abaixo", resumo='Clique em "Etapas e pendências do pedido"',
-               espera={"url": "/app/orders/[^/?#]+$", "rede": True}),
-        mostrar("p9", 'Em "Marcos do pedido", cada etapa em que você atua ou acompanha tem uma faixa. A inspeção já está concluída, com o sinal verde. Mais abaixo, o embarque segue em andamento, com a companhia marítima.',
-                "#order-stages", foco=False),
-        mostrar("p9b", 'Mais abaixo ficam as partes do pedido com tela própria. A Ficha de compra segue em andamento, como você viu no módulo 5.',
-                "[data-order-parts]"),
-        clicar("p10", 'Numa etapa concluída e fechada, como o contrato, "Ver detalhes" mostra o que foi feito nela.', '[data-milestone-details="contract"] > summary', rotulo="Ver detalhes",
-               rotulo_lado="esquerda", resumo='Numa etapa concluída, clique em "Ver detalhes"', espera={"seletor": '[data-milestone-details="contract"][open]'}),
-        mostrar("p10b", 'A etapa abre ali mesmo, com cada item, quem fez e quando.', '[data-milestone="contract"]', foco=False),
-        mostrar("p10c", 'A inspeção, mesmo concluída, continua aberta enquanto tiver campos opcionais. Tudo o que você enviou está nela, e os opcionais que não foram preenchidos continuam como "Pendente".',
-                '[data-milestone="inspection"]', foco=False),
-        mostrar("p11", 'Mais abaixo, a lista de documentos mostra os arquivos do pedido, com a data de envio e se já foram vistos.',
-                "#order-documents"),
-        mostrar("p12", 'E para falar sobre este pedido, use "Conversar com a Wellmix", no alto da página.', '[data-chat-target="own"]',
-                rotulo="Conversar com a Wellmix", rotulo_lado="abaixo", pausa=0.6),
+    # -------------------------------------------------------- 1 · Amostras do pedido
+    capitulo("m8-c1-cartao", C1, 1, 4, "Amostras do pedido", "Retirada, envio ao Brasil e envio à China",
+             "Primeiro: as amostras do pedido."),
+    tela("m8-c1-amostras", C1, "f2-m8-amostras", salvar="f2-m8-s1", tarefa="Registrar a retirada e os envios das amostras", passos=[
+        mostrar("p1", 'Com a inspeção aprovada, é hora das amostras do pedido: as peças do pedido de amostras que você aceitou junto com o contrato.',
+                linha("Retirada das amostras")),
+        clicar("p2", 'Na linha "Retirada das amostras", clique no ícone de abrir, à direita.', abrir_na_linha("Retirada das amostras"),
+               resumo='Em Pendências, clique no ícone de abrir na linha "Retirada das amostras"', **abre("Retirada das amostras", A + "samples_picked")),
+        mostrar("p3", 'O cartão "Amostras" mostra a divisão por produto: quantas peças vão para o show room no Brasil e quantas para a agência de marketing na China.',
+                sel("main table", "Agência (China)")),
+        data("p4", 'Na tabela de passos, comece pela retirada: informe a data em que as amostras foram separadas.', campo(A + "samples_picked"), 0,
+             rotulo="Retirada das amostras (data)", rotulo_lado="esquerda", resumo="Informe a data da retirada das amostras", acao_em={"apos": "retirada:"}),
+        clicar("p5", 'E clique em "Enviar".', A + "samples_picked " + enviar("samples_picked"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha da retirada', espera=feito(A + "samples_picked")),
+        digitar("p6", 'Com a retirada registrada, os dois envios abrem. Comece pelo envio ao show room no Brasil: digite o rastreio.', campo(A + "samples_brazil"), "784-5521 9034",
+                rotulo="Rastreio", rotulo_lado="esquerda", resumo="No envio ao Brasil, digite o rastreio", acao_em={"apos": "Brasil:"}),
+        anexar("p7", 'Escolha também o comprovante do envio. Aqui o arquivo é obrigatório.', arquivo(A + "samples_brazil"), "amostras-envio-brasil.pdf",
+               rotulo="Escolher arquivo", rotulo_lado="esquerda", resumo="Escolha o comprovante do envio ao Brasil", acao_em="fim"),
+        clicar("p8", 'Depois, o botão "Enviar" dessa linha.', A + "samples_brazil " + enviar("samples_brazil"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha do envio ao Brasil', espera=feito(A + "samples_brazil")),
+        digitar("p9", 'Repita os passos para o envio à agência de marketing na China: o rastreio.', campo(A + "samples_china"), "SF 1029 3847 5566",
+                rotulo="Rastreio", rotulo_lado="esquerda", resumo="No envio à China, digite o rastreio", acao_em={"apos": "China:"}),
+        anexar("p10", 'O comprovante.', arquivo(A + "samples_china"), "amostras-envio-china.pdf", rotulo="Escolher arquivo", rotulo_lado="esquerda",
+               resumo="Escolha o comprovante do envio à China", acao_em="fim"),
+        clicar("p11", 'E o botão "Enviar".', A + "samples_china " + enviar("samples_china"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha do envio à China', espera=feito(A + "samples_china")),
+        mostrar("p12", 'O passo seguinte é da agência de marketing: ela registra que recebeu as amostras.', A + "samples_china_received", cursor=False),
+        mostrar("p12b", 'Depois das fotos, a agência devolve uma amostra para você. A tela fala em "trading": é você, que entra com o login do fornecedor.',
+                A + "samples_returned", cursor=False, pausa=0.6),
     ]),
-    sua_vez("m8-c1-suavez", C1, "Acompanhar um pedido", [
-        'Abra "Meus books" e clique em "Pedidos"',
-        "Clique no número de um pedido",
-        'Clique em "Etapas e pendências do pedido"',
-        'Use "Ver detalhes" numa etapa concluída',
-    ], "Agora é com você: pause o vídeo e acompanhe um pedido pelo menu."),
+    sua_vez("m8-c1-suavez", C1, "Registrar as amostras do pedido", [
+        'Em Pendências, clique no ícone de abrir na linha "Retirada das amostras"',
+        "Informe a data da retirada e envie",
+        "No envio ao Brasil, digite o rastreio, escolha o comprovante e envie",
+        "Faça o mesmo no envio à China",
+    ], "Agora é com você: pause o vídeo e registre as amostras de um pedido."),
 
-    # ------------------------------------------------- 2 · Certificações da fábrica
-    capitulo("m8-c2-cartao", C2, 2, PARTES, "Certificações da fábrica", "Registrar um certificado para a Wellmix validar",
-             "Agora: as certificações da fábrica."),
-    tela("m8-c2-certificacao", C2, "forn-fim", salvar="forn-m8-s1", tarefa="Registrar uma certificação da fábrica", passos=[
-        clicar("p1", 'As certificações ficam na Conta corrente. No menu, abra "Meus books".', MENU_BOOKS, rotulo="Meus books", resumo='Abra o grupo "Meus books"',
-               espera={"seletor": "aside a[href='/app/account']"}),
-        clicar("p2", 'E clique em "Conta corrente".', "aside a[href='/app/account']", rotulo="Conta corrente", resumo='Clique em "Conta corrente"',
-               espera={"url": "/app/account", "rede": True}),
-        mostrar("p3", 'No fim da página fica o quadro "Certificações do fornecedor": as certificações da fábrica, como a ISO e as auditorias.',
-                {"papel": "heading", "nome": "Certificações do fornecedor"}),
-        digitar("p4", 'Para registrar uma, comece pelo tipo, que é obrigatório: a norma, como ISO 9001.', CERT + "input[name=kind]", "ISO 9001", rotulo="Tipo", rotulo_lado="acima",
-                resumo='Em "Tipo", escreva a norma, como ISO 9001'),
-        {**digitar("p5", 'Depois, o título do certificado, como está no documento. Neste exemplo, um sistema de gestão da qualidade.', CERT + "input[name=name]", "Sistema de gestão da qualidade", rotulo="Nome / título", rotulo_lado="acima", resumo="Escreva o nome ou título", acao_em={"apos": "documento."}), "sim": False},
-        digitar("p6", 'O órgão emissor: a entidade que emitiu o certificado.', CERT + "input[name=issuer]", "SGS", rotulo="Órgão emissor", rotulo_lado="acima", resumo="Informe o órgão emissor"),
-        {**digitar("p7", 'O número do certificado, igual ao do documento.', CERT + "input[name=number]", "QMS-2026-04471", rotulo="Número", rotulo_lado="acima", resumo="Digite o número do certificado"), "sim": False},
-        data_fixa("p8", 'E a data de validade.', CERT + "input[name=validUntil]", "2028-06-30", rotulo="Validade", rotulo_lado="acima", resumo="Informe a validade"),
-        anexar("p9", 'Escolha o documento: o PDF ou uma imagem do certificado.', CERT + "input[name=document]", "certificado-iso-9001.pdf", rotulo="Documento",
-               rotulo_lado="esquerda", resumo="Escolha o arquivo do certificado", acao_em="fim"),
-        clicar("p10", 'E clique em "Registrar certificação".', CERT + "button[type=submit]", rotulo="Registrar certificação", rotulo_lado="direita",
-               resumo='Clique em "Registrar certificação"', espera={"texto": "QMS-2026-04471", "rede": True}),
-        mostrar("p11", 'A certificação aparece na lista como "Pendente". Quem valida é a Wellmix: depois da conferência, a situação muda.',
-                sel("main li", "QMS-2026-04471"), pausa=0.6),
+    # ------------------------------------------- 2 · Validar a devolução da amostra
+    capitulo("m8-c2-cartao", C2, 2, 4, "Validar a devolução da amostra", "A amostra da China volta para seguir com a carga",
+             "Agora: a devolução da amostra."),
+    tela("m8-c2-devolucao", C2, "f2-m8-devolucao", salvar="f2-m8-s2", tarefa="Validar a devolução da amostra", passos=[
+        mostrar("p1", 'A agência de marketing fez as fotos e registrou a devolução da amostra. Falta você confirmar que ela chegou de volta.',
+                linha("Validar Devolução da amostra")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', abrir_na_linha("Validar Devolução da amostra"),
+               resumo='Em Pendências, clique no ícone de abrir na linha da devolução da amostra', **abre("Validar Devolução da amostra", A + "samples_returned")),
+        mostrar("p3", 'A linha da devolução mostra "Enviado, aguardando validação". Quem valida é você, a trading.', A + "samples_returned"),
+        mostrar("p4", 'Se a amostra não chegou, ou chegou errada, escreva o motivo neste campo e use "Recusar".', A + 'samples_returned input[name="reason"]',
+                rotulo="Motivo (obrigatório para recusar)", rotulo_lado="esquerda"),
+        clicar("p5", 'Se chegou, use o botão "Validar".', A + 'samples_returned [data-import-validate="samples_returned"]', rotulo="Validar", rotulo_lado="esquerda",
+               resumo='Confira a amostra e clique em "Validar"', espera={"url": "importStep=validated", "rede": True}),
+        mostrar("p6", 'Validado. Esse passo é importante: o container só pode ser carregado depois que essa amostra volta.', A + "samples_returned", pausa=0.6),
     ]),
-    sua_vez("m8-c2-suavez", C2, "Registrar uma certificação", [
-        'Abra "Meus books" e clique em "Conta corrente"',
-        'Desça até "Certificações do fornecedor"',
-        "Preencha o tipo, o órgão emissor, o número e a validade",
-        'Escolha o documento e clique em "Registrar certificação"',
-    ], "Sua vez. Pause o vídeo e registre uma certificação da fábrica."),
+    sua_vez("m8-c2-suavez", C2, "Validar a devolução da amostra", [
+        'Em Pendências, clique no ícone de abrir na linha da devolução da amostra',
+        "Confira se a amostra chegou de volta",
+        'Se chegou, clique em "Validar"',
+        'Se não chegou, escreva o motivo e clique em "Recusar"',
+    ], "Sua vez. Pause o vídeo e valide a devolução de uma amostra."),
 
-    encerramento("m8-z9-resumo", "Pedidos e certificações em dia", "Acompanhar pelo menu e registrar na Conta corrente.", [
-        'Resumindo: pelo menu, você acompanha qualquer pedido, etapa por etapa, e registra as certificações da fábrica na Conta corrente.',
-        'Com isso, você viu o caminho inteiro: do book ao embarque. Responda ao quiz deste módulo. O próximo, que é o último, mostra dois casos especiais: a compra EXW e a compra programada.',
+    # ----------------------------------------------- 3 · Container vazio na fábrica
+    capitulo("m8-c3-cartao", C3, 3, 4, "Container vazio na fábrica", "A chegada do container e as fotos dele vazio",
+             "Agora: o container na sua fábrica."),
+    tela("m8-c3-vazio", C3, "f2-m8-container", salvar="f2-m8-s3", tarefa="Registrar o container vazio na fábrica", passos=[
+        mostrar("p1", 'Com a reserva no navio confirmada, o container vazio vai para a sua fábrica. O portal acompanha cada passo, até ele voltar lacrado ao porto.',
+                linha("Container vazio na fábrica")),
+        clicar("p2", 'Na linha "Container vazio na fábrica", clique no ícone de abrir, à direita.', abrir_na_linha("Container vazio na fábrica"),
+               resumo='Em Pendências, clique no ícone de abrir na linha "Container vazio na fábrica"', **abre("Container vazio na fábrica", K + "container_at_factory")),
+        mostrar("p3", 'O cartão "Container na origem" tem cinco passos, em ordem. Cada um só abre depois do anterior.',
+                "tbody[data-import-flow]:has(#container-origin-step-container_at_factory)", foco=False),
+        data("p4", 'O primeiro passo pede a data em que o container vazio chegou ao depósito da fábrica.', campo(K + "container_at_factory"), 0,
+             rotulo="Container vazio no depósito da fábrica (data)", rotulo_lado="esquerda", resumo="Informe a data de chegada do container vazio"),
+        clicar("p5", 'E clique em "Enviar".', K + "container_at_factory " + enviar("container_at_factory"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha do container vazio', espera=feito(K + "container_at_factory")),
+        anexar("p6", 'No segundo passo, registre o container vazio por dentro, antes de carregar. Vale foto, vídeo ou PDF.', arquivo(K + "container_empty"),
+               "container-vazio.jpg", rotulo="Escolher arquivo", rotulo_lado="esquerda", resumo="Escolha a foto, o vídeo ou o PDF do container vazio", acao_em="fim"),
+        clicar("p7", 'Depois, o botão "Enviar" dessa linha.', K + "container_empty " + enviar("container_empty"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha das fotos', espera=feito(K + "container_empty")),
+        mostrar("p8", 'Atenção: este passo guarda um arquivo só. Se você usar "Enviar de novo", o arquivo novo substitui o anterior.', K + "container_empty"),
+        mostrar("p9", 'Com o container vazio registrado, o check list de carga fica liberado. Ele faz parte dos documentos do embarque, que você vê no próximo módulo.', "[data-shipping-docs-link]",
+                rotulo="Documentos do embarque", rotulo_lado="esquerda", pausa=0.6),
+    ]),
+    sua_vez("m8-c3-suavez", C3, "Registrar o container vazio", [
+        'Em Pendências, clique no ícone de abrir na linha "Container vazio na fábrica"',
+        "Informe a data de chegada do container e envie",
+        "Escolha a foto, o vídeo ou o PDF do container vazio",
+        'Clique em "Enviar"',
+    ], "Agora você. Pause o vídeo e registre a chegada de um container."),
+
+    # ---------------------------------------------- 4 · Carregamento, lacre e porto
+    capitulo("m8-c4-cartao", C4, 4, 4, "Carregamento, lacre e porto", "Os três últimos passos do container",
+             "Por fim: carregamento, lacre e porto."),
+    tela("m8-c4-carregamento", C4, "f2-m9-base", tarefa="Registrar o carregamento do container", passos=[
+        mostrar("p1", 'Na hora de carregar, aparecem duas pendências: o check list de carga, que você preenche durante o carregamento e aprende no próximo módulo, e o carregamento do container.', "main table tbody", cursor=False),
+        clicar("p2", 'Na linha do carregamento, clique no ícone de abrir, à direita.', abrir_na_linha("Carregamento do container"),
+               resumo='Em Pendências, clique no ícone de abrir na linha "Carregamento do container"', **abre("Carregamento do container", K + "container_loaded")),
+        {**digitar("p3", 'Em seguida, escreva o resumo do carregamento no campo do check de carga: quantas caixas subiram, se houve danos e as observações.', campo(K + "container_loaded"),
+                   "200 caixas, sem avarias.", rotulo="Check de carga", rotulo_lado="esquerda", resumo="Escreva o check de carga: caixas, danos e observações", acao_em={"apos": "carregamento:"}), "sim": False},
+        anexar("p4", 'Escolha a foto ou o vídeo do carregamento.', arquivo(K + "container_loaded"), "container-carregamento.jpg", rotulo="Escolher arquivo", rotulo_lado="esquerda",
+               resumo="Escolha a foto ou o vídeo do carregamento", acao_em="fim"),
+        clicar("p5", 'E clique em "Enviar".', K + "container_loaded " + enviar("container_loaded"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha do carregamento', espera=feito(K + "container_loaded")),
+        mostrar("p6", 'O passo fica como "Enviado, aguardando validação". Este é o único do container que a Wellmix precisa validar.', K + "container_loaded", pausa=0.6),
+    ], cuidados=[
+        {"erro": '"Recusado", com o motivo da Wellmix, no passo do carregamento.',
+         "solucao": 'Leia o motivo, corrija (por exemplo, refaça a foto) e use "Enviar de novo" na mesma linha.'},
+        {"erro": '"Conclua antes o passo anterior."',
+         "solucao": "Os passos do container seguem uma ordem fixa. Envie o passo anterior primeiro."},
+    ]),
+    cuidado("m8-c4-cuidado", C4, "f2-m8-recusado", antes=[
+        pre("clicar", abrir_na_linha("Carregamento do container"), {"url": "/app/orders/", "seletor": K + "container_loaded", "rede": True}),
+    ], passos=[
+        mostrar("p1", 'Agora um cuidado. A Wellmix pode recusar o carregamento. Neste exemplo, ela recusou.', K + "container_loaded", foco=False),
+        mostrar("p2", 'A linha mostra "Recusado" e o motivo: a foto está escura.', K + "container_loaded", cursor=False),
+        mostrar("p3", 'Refaça a foto, escolha o arquivo novo e use "Enviar de novo", na mesma linha.', K + "container_loaded " + enviar("container_loaded"),
+                rotulo="Enviar de novo", rotulo_lado="esquerda", pausa=0.6),
+    ]),
+    tela("m8-c4-lacre", C4, "f2-m8-lacre", salvar="f2-m8-s4", tarefa="Registrar o lacre e a chegada ao porto", passos=[
+        mostrar("p1", 'Com o carregamento validado, falta fechar o container. A pendência agora é a do lacre e do número do container.', linha("Lacre e número do container")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', abrir_na_linha("Lacre e número do container"),
+               resumo='Em Pendências, clique no ícone de abrir na linha do lacre', **abre("Lacre e número do container", K + "container_sealed")),
+        digitar("p3", 'No passo do lacre, digite o número do container.', campo(K + "container_sealed"), "WMXU4829135", rotulo="Nº do container", rotulo_lado="esquerda",
+                resumo="Digite o número do container"),
+        anexar("p4", 'Escolha a foto do lacre.', arquivo(K + "container_sealed"), "container-lacre.jpg", rotulo="Escolher arquivo", rotulo_lado="esquerda",
+               resumo="Escolha a foto do lacre", acao_em="fim"),
+        clicar("p5", 'E clique em "Enviar".', K + "container_sealed " + enviar("container_sealed"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha do lacre', espera=feito(K + "container_sealed")),
+        data("p6", 'Por último, a data em que o container lacrado chegou ao porto.', campo(K + "container_at_port"), 0, rotulo="Container lacrado no porto (data)", rotulo_lado="esquerda",
+             resumo="Informe a data de chegada ao porto"),
+        clicar("p7", 'Depois, o botão "Enviar".', K + "container_at_port " + enviar("container_at_port"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha do porto', espera=feito(K + "container_at_port")),
+        mostrar("p8", 'Os cinco passos do container estão concluídos. Ficam faltando os documentos do embarque, que são o assunto do próximo módulo.', texto("5 de 5 concluídos"), pausa=0.6),
+    ]),
+    sua_vez("m8-c4-suavez", C4, "Carregamento, lacre e porto", [
+        "No carregamento, escreva o check de carga, escolha a foto e envie",
+        "Espere a Wellmix validar o carregamento",
+        "No lacre, digite o número do container, escolha a foto e envie",
+        "Informe a data de chegada do container ao porto",
+    ], "Sua vez. Pause o vídeo e registre o carregamento de um container."),
+
+    encerramento("m8-z9-resumo", "Container lacrado e no porto", "Amostras enviadas, devolução validada e os cinco passos do container.", [
+        'Resumindo: você registra a retirada e os envios das amostras, valida a devolução, e depois acompanha o container: vazio, carregado, lacrado e no porto.',
+        'Agora responda ao quiz deste módulo. No próximo, os documentos de carga.',
     ]),
 ]
 
-PD, CT = "m8-c1-pedidos", "m8-c2-certificacao"
+AM, DV, VZ, CG, CU, LC = "m8-c1-amostras", "m8-c2-devolucao", "m8-c3-vazio", "m8-c4-carregamento", "m8-c4-cuidado", "m8-c4-lacre"
 perguntas = [
-    cenario("q1", "Acompanhar sem pendência", (PD, "p1"),
-            'A sua lista de pendências está vazia, mas você quer saber em que etapa está o pedido #1. Por onde vai?',
-            ['Não dá: sem pendência, o pedido some', 'Pelo menu "Meus books", em "Pedidos"', 'Pelo sino de avisos', 'Pela tela de login'], 1,
-            'Pendências mostra só o que depende de você. A lista "Pedidos" mostra todos os seus pedidos, com a etapa e o progresso.'),
-    clique("q2", "Abrir a lista de pedidos", (PD, "p3"),
-           'Você quer ver todos os seus pedidos. Clique no item certo do menu.',
-           'Em "Meus books", "Pedidos" lista todos os pedidos da sua empresa.'),
-    cenario("q3", "O que a linha do pedido abre", (PD, "p7"),
-            'Na lista de pedidos, você clicou no número de um pedido. O que abre?',
-            ['A Conta corrente', 'O documento do pedido, que é o contrato', 'A solicitação original', 'O book'], 1,
-            'A linha abre o documento do pedido. De lá, "Etapas e pendências do pedido" leva à tela completa.'),
-    clique("q4", "Ver o pedido inteiro", (PD, "p8"),
-           'Você está no documento do pedido e quer ver todas as etapas. Clique no lugar certo.',
-           '"Etapas e pendências do pedido" abre a tela com as etapas, os documentos, a produção e o container.'),
-    cenario("q5", "Rever o que foi enviado", (PD, "p10"),
-            'Você quer conferir o que foi feito no contrato, etapa já concluída e fechada. O que usar em "Marcos do pedido"?',
-            ['O botão "Voltar"', '"Ver detalhes", na faixa da etapa "Contrato"', 'O filtro de prazo', 'A Conta corrente'], 1,
-            '"Ver detalhes" abre a etapa concluída com cada item, quem fez e quando.'),
-    cenario("q6", "Onde ficam as certificações", (CT, "p3"),
-            'Sua fábrica renovou a ISO 9001. Onde você registra o novo certificado?',
-            ['Na solicitação ao fornecedor', 'Na Conta corrente, no quadro "Certificações do fornecedor"', 'No Die Cut', 'Nos documentos do embarque'], 1,
-            'As certificações da fábrica ficam no fim da Conta corrente, separadas das certificações de cada produto.'),
-    cenario("q7", "Depois de registrar a certificação", (CT, "p11"),
-            'Você registrou a certificação e ela apareceu como "Pendente". O que falta?',
-            ['Registrar de novo', 'A Wellmix conferir e validar', 'Assinar o contrato', 'Enviar a amostragem'], 1,
-            'A certificação registrada pelo fornecedor fica pendente até a Wellmix validar.'),
-    clique("q8", "Campo obrigatório da certificação", (CT, "p4"),
-           'Ao registrar uma certificação, um campo é obrigatório: o nome dela. Clique nesse campo.',
-           'O campo "Tipo" recebe o nome da certificação, por exemplo ISO 9001. Sem ele, o registro não é aceito.'),
+    cenario("q1", "Para onde vão as amostras", (AM, "p3"),
+            'O cartão "Amostras" divide as peças de cada produto em dois destinos. Quais?',
+            ['O cliente final e o porto', 'O show room no Brasil e a agência de marketing na China', 'A certificadora e o despachante', 'A fábrica e a transportadora'], 1,
+            'A maior parte vai ao show room no Brasil; a outra vai à agência de marketing na China, que faz as fotos e devolve uma amostra.'),
+    ordenar("q2", "Ordem dos passos das amostras", (AM, "p4"),
+            'Ponha em ordem o que você registra no cartão "Amostras".',
+            ['A data da retirada das amostras', 'O envio ao show room no Brasil, com rastreio e comprovante',
+             'O envio à agência de marketing na China, com rastreio e comprovante', 'A validação da amostra devolvida pela agência'],
+            'Os envios só abrem depois da retirada; a devolução só chega depois que a agência recebe e faz as fotos.'),
+    clique("q3", "Registrar a retirada", (AM, "p5"),
+           'Você já informou a data da retirada das amostras. Clique no botão que grava esse passo.',
+           'Cada passo tem o seu "Enviar", na coluna "Ação" da própria linha.'),
+    cenario("q4", "O que o envio pede", (AM, "p7"),
+            'No envio das amostras ao Brasil, o que é obrigatório informar?',
+            ['Só a data', 'O rastreio e o arquivo do comprovante', 'O número do container', 'A foto do lacre'], 1,
+            'Os dois envios pedem o rastreio e o comprovante em arquivo.'),
+    cenario("q5", "Amostra que não voltou", (DV, "p4"),
+            'A agência registrou a devolução, mas a amostra não chegou à sua fábrica. O que fazer?',
+            ['Clicar em "Validar" assim mesmo', 'Escrever o motivo e clicar em "Recusar"', 'Não fazer nada', 'Enviar outra amostra ao Brasil'], 1,
+            'Validar confirma que a amostra chegou. Se não chegou, recuse com o motivo: a agência é avisada.'),
+    cenario("q6", "Por que validar a devolução", (DV, "p6"),
+            'Por que a validação da amostra devolvida é importante para o embarque?',
+            ['Porque libera o pagamento', 'Porque o container só pode ser carregado depois que a amostra volta', 'Porque encerra o pedido', 'Porque troca o ETD'], 1,
+            'A amostra da China segue junto com a carga. Sem a devolução validada, o carregamento não é aceito.'),
+    cenario("q7", "Arquivo do container vazio", (VZ, "p8"),
+            'Você já enviou a foto do container vazio e quer mandar também um vídeo pelo "Enviar de novo". O que acontece?',
+            ['Os dois arquivos ficam guardados', 'O vídeo substitui a foto: o passo guarda um arquivo só', 'O portal recusa o vídeo', 'O passo volta a pendente'], 1,
+            'O passo das fotos do container vazio guarda um único arquivo. "Enviar de novo" troca o anterior.'),
+    clique("q8", "Check de carga", (CG, "p3"),
+           'Você vai registrar o carregamento. Clique no campo onde escreve o resumo: caixas, avarias e observações.',
+           'O campo "Check de carga" fica na linha "Carregamento", junto do arquivo e do botão "Enviar".'),
+    cenario("q9", "Carregamento recusado", (CU, "p3"),
+            'A linha do carregamento mostra "Recusado: Foto escura". O que fazer?',
+            ['Esperar a Wellmix validar', 'Refazer a foto, escolher o arquivo novo e usar "Enviar de novo"', 'Pular para o lacre', 'Abrir outro pedido'], 1,
+            'O motivo da recusa aparece na linha. Corrija e reenvie pelo "Enviar de novo"; o lacre só abre com o carregamento validado.'),
+    ordenar("q10", "Os cinco passos do container", (VZ, "p3"),
+            'Ponha em ordem os passos do cartão "Container na origem".',
+            ['Container vazio no depósito da fábrica (data)', 'Fotos e vídeos do container vazio', 'Carregamento: fotos, vídeos e check de carga',
+             'Lacre: foto e número do container', 'Container lacrado no porto (data)'],
+            'A ordem é fixa e cada passo só abre depois do anterior.'),
+    cenario("q11", "Quem valida o quê", (CG, "p6"),
+            'Dos passos do container, qual precisa da validação da Wellmix?',
+            ['A data do container vazio', 'O carregamento', 'O lacre', 'A chegada ao porto'], 1,
+            'Só o carregamento é validado pela Wellmix. Os outros passos ficam concluídos quando você envia.'),
 ]
 
-MODULO = {"modulo": {"id": 8, "titulo": "Acompanhar pedidos e certificações"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 8, "titulo": "Amostras do pedido e container na origem"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

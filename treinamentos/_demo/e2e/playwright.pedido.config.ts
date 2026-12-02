@@ -29,6 +29,8 @@ export default defineConfig({
     timezoneId: "America/Sao_Paulo",
     viewport: { width: 1600, height: 1000 },
     screenshot: "only-on-failure",
+    actionTimeout: 30_000,
+    navigationTimeout: 60_000,
     launchOptions: { args: ["--lang=pt-BR"] },
   },
 });
