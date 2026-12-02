@@ -23,22 +23,10 @@ test("textos digitados aparecem no idioma de quem vê, com o original a um toque
   await page.waitForURL(/\/app\/settings\?ok=1/);
   const appUrl = page.url();
   try {
-    // Quem vê em português só manda o que é claramente chinês ou inglês: a tela
-    // das Configurações, toda em português, não chama /api/translate.
-    const ptAsked: string[] = [];
-    const onPtRequest = (req: import("@playwright/test").Request) => {
-      if (req.url().includes("/api/translate"))
-        ptAsked.push(req.postData() ?? "");
-    };
-    page.on("request", onPtRequest);
-    await page.reload();
-    await expect(page.locator('select[name="aiMode"]')).toHaveValue("MOCK");
-    await page.waitForTimeout(1000);
-    page.off("request", onPtRequest);
-    expect(ptAsked).toEqual([]);
-    // Sair da tela em português antes de interceptar: se ela tiver texto em
-    // chinês ou inglês, pede /api/translate com target "pt" 250 ms depois de
-    // abrir e, num servidor lento (suíte inteira), o pedido cai na rota abaixo.
+    // Sair da tela em português antes de interceptar: ela também pede
+    // /api/translate (target "pt", 250 ms depois de abrir; o texto sem certeza
+    // do idioma vai para a IA decidir) e, num servidor lento (suíte inteira),
+    // o pedido cai na rota abaixo, que exige "en".
     await page.goto("about:blank");
     const asked: string[] = [];
     await page.route("**/api/translate", async (route) => {

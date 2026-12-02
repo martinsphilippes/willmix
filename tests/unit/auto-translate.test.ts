@@ -79,25 +79,28 @@ describe("regras puras", () => {
     expect(at.guessLocale("Caneca")).toBeNull();
   });
 
-  it("em português só vai o que é claramente chinês ou inglês", () => {
-    // Português e texto sem certeza ficam (a tela em português não chama a rota).
-    expect(at.wantsTranslation("Caixa com tampa para o pedido", "pt")).toBe(
-      false,
-    );
-    expect(at.wantsTranslation("Book e consulta", "pt")).toBe(false);
-    expect(at.wantsTranslation("Caneca", "pt")).toBe(false);
-    // Chinês (também misturado com latim) e inglês vão.
-    expect(at.wantsTranslation("玻璃杯带盖", "pt")).toBe(true);
-    expect(at.wantsTranslation("玻璃壶 Glass 1.5L", "pt")).toBe(true);
+  it("todo texto em outro idioma vai para os outros dois, também para o português", () => {
+    // Quem vê em português recebe o inglês, também o curto sem palavras comuns.
+    expect(at.wantsTranslation("Glass jug 1.5L", "pt")).toBe(true);
     expect(at.wantsTranslation("Box with lid for the order", "pt")).toBe(true);
-    // Código e número não vão em nenhum idioma.
-    expect(at.wantsTranslation("WX25267", "pt")).toBe(false);
-    // Nos outros idiomas, o texto sem certeza continua indo (a IA decide).
-    expect(at.wantsTranslation("Caneca", "en")).toBe(true);
+    expect(at.wantsTranslation("玻璃杯带盖", "pt")).toBe(true);
+    // Em inglês e chinês, o português e o resto vão.
     expect(at.wantsTranslation("Caixa com tampa para o pedido", "en")).toBe(
       true,
     );
+    expect(at.wantsTranslation("玻璃杯带盖", "en")).toBe(true);
+    expect(at.wantsTranslation("Caixa com tampa para o pedido", "zh")).toBe(
+      true,
+    );
+    expect(at.wantsTranslation("Box with lid for the order", "zh")).toBe(true);
+    // O que já está com certeza no idioma de quem vê não vai.
+    expect(at.wantsTranslation("Caixa com tampa para o pedido", "pt")).toBe(
+      false,
+    );
     expect(at.wantsTranslation("Box with lid for the order", "en")).toBe(false);
+    expect(at.wantsTranslation("玻璃杯带盖", "zh")).toBe(false);
+    // Código e número não vão em nenhum idioma.
+    expect(at.wantsTranslation("WX25267", "pt")).toBe(false);
   });
 });
 
