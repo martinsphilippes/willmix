@@ -63,9 +63,28 @@ test("Configurações em abas: um assunto por aba, um Salvar para todas e o camp
   await tab(page, "acesso").click();
   await expect(page.locator("[data-setting-partner-account]")).toBeVisible();
   await expect(page.locator("[data-demo-accounts]")).toBeVisible();
+  // As ferramentas em blocos, à vista (sem quadro recolhido), e sem o bloco
+  // "Go-live gradual": o botão do alto da tela basta.
   await expect(
-    page.locator('[data-fold-section="settings-tools"]'),
-  ).toBeVisible();
+    page.locator("[data-settings-tools] [data-settings-tool]"),
+  ).toHaveCount(4);
+  await expect(page.locator('[data-settings-tool="reset"] a')).toBeVisible();
+  await expect(page.locator('a[href="/app/settings/phase"]')).toHaveCount(1);
+  // A barra do Salvar é a última coisa da aba, abaixo dos quadros com
+  // formulário próprio (aqui, as contas de demonstração).
+  expect(
+    await page.evaluate(() => {
+      const bar = document.querySelector("[data-settings-save-bar]")!;
+      const panels = [...document.querySelectorAll("[data-tab-panel]")];
+      return panels.every(
+        (panel) =>
+          !!(
+            panel.compareDocumentPosition(bar) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+          ),
+      );
+    }),
+  ).toBe(true);
 
   // Um Salvar grava o que mudou em abas diferentes.
   const before = {
@@ -81,6 +100,26 @@ test("Configurações em abas: um assunto por aba, um Salvar para todas e o camp
   await expect(page.locator("main")).toContainText(
     /Configurações salvas|salv/i,
   );
+  // O botão (fora do formulário) volta ao normal depois de salvar, também
+  // quando a tela reabre no mesmo endereço (salvar duas vezes seguidas).
+  const save = page.locator("[data-settings-save-bar] button[type=submit]");
+  await expect(save).toBeEnabled();
+  await expect(save).toHaveAttribute("aria-busy", "false");
+  await save.click();
+  await expect(save).toBeEnabled();
+  await expect(save).toHaveAttribute("aria-busy", "false");
+  await expect(page).toHaveURL(/\/app\/settings\?ok=1/);
+  // As caixas de uma linha começam na mesma altura (rótulo de duas linhas,
+  // dica só num campo): Licença, faturamento e entrega.
+  await page.locator('[data-tab-bar] [data-tab="entrega"]').click();
+  const tops = await Promise.all(
+    ["lpcoNcmPrefixes", "invoiceDays", "deliveryConfirmationMode"].map(
+      async (name) =>
+        Math.round((await page.locator(`[name="${name}"]`).boundingBox())!.y),
+    ),
+  );
+  expect(new Set(tops).size).toBe(1);
+  await page.locator('[data-tab-bar] [data-tab="ia"]').click();
   // A aba aberta é lembrada depois de salvar.
   await expect(tab(page, "ia")).toHaveAttribute("aria-selected", "true");
   await expect(kitPrice).toHaveValue("123.45");

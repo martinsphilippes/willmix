@@ -28,7 +28,7 @@ export function TaxRateFields({ t, s }: { t: Translate; s: Settings }) {
       {/* O título e a dica vêm do quadro da aba (Configurações → Preços e
           fiscal). Alíquotas em grade densa (pela largura do quadro,
           @container do pai); links ocupam duas colunas. */}
-      <div className="grid gap-3 @sm:grid-cols-2 @2xl:grid-cols-4">
+      <div className="field-grid @sm:grid-cols-2 @2xl:grid-cols-4">
         <Field
           label={t("fiscal.settings.pis")}
           hint={t("fiscal.settings.pisHint")}
@@ -78,28 +78,26 @@ export function TaxRateFields({ t, s }: { t: Translate; s: Settings }) {
             defaultValue={s.insurancePercent}
           />
         </Field>
-        <div className="min-w-0 @2xl:col-span-2">
-          <Field label={t("fiscal.table.tecUrl")}>
-            <Input
-              name="fiscalTecUrl"
-              type="url"
-              inputMode="url"
-              placeholder={t("ph.url")}
-              defaultValue={s.fiscalTecUrl}
-            />
-          </Field>
-        </div>
-        <div className="min-w-0 @2xl:col-span-2">
-          <Field label={t("fiscal.table.tipiUrl")}>
-            <Input
-              name="fiscalTipiUrl"
-              type="url"
-              inputMode="url"
-              placeholder={t("ph.url")}
-              defaultValue={s.fiscalTipiUrl}
-            />
-          </Field>
-        </div>
+      </div>
+      <div className="field-grid @2xl:grid-cols-2">
+        <Field label={t("fiscal.table.tecUrl")}>
+          <Input
+            name="fiscalTecUrl"
+            type="url"
+            inputMode="url"
+            placeholder={t("ph.url")}
+            defaultValue={s.fiscalTecUrl}
+          />
+        </Field>
+        <Field label={t("fiscal.table.tipiUrl")}>
+          <Input
+            name="fiscalTipiUrl"
+            type="url"
+            inputMode="url"
+            placeholder={t("ph.url")}
+            defaultValue={s.fiscalTipiUrl}
+          />
+        </Field>
       </div>
       <p className="text-xs leading-relaxed text-zinc-500">
         {t("fiscal.table.urlHint")}

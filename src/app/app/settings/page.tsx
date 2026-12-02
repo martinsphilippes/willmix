@@ -36,9 +36,8 @@ import {
   Textarea,
 } from "@/components/ui";
 import { CurrencySelect } from "@/components/currency-select";
-import { FoldSection } from "@/components/fold-section";
 import { TabBar, TabInvalidOpener } from "@/components/tab-panels";
-import { SubmitButton } from "@/components/submit-button";
+import { FormDoneSignal, SubmitButton } from "@/components/submit-button";
 import { saveSettingsAction } from "../actions";
 import { ensureDemoAccountsAction } from "../actions/demo";
 import { demoAccountsEnabled } from "@/lib/demo";
@@ -269,9 +268,10 @@ export default async function SettingsPage({
       : [];
 
   /* Grades de campos curtos, pela largura do quadro (@container do Group). */
-  const grid = "grid gap-3 @sm:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
-  // Sem dica embaixo: os campos se alinham pela base (rótulos de alturas diferentes).
-  const gridEnd = `${grid} items-end`;
+  /* `field-grid` (globals.css): as caixas de uma linha começam na mesma
+     altura, com rótulo de uma ou duas linhas e com ou sem dica. */
+  const grid = "field-grid @sm:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4";
+  const grid2 = "field-grid @2xl:grid-cols-2";
   const checks = "grid gap-2 @2xl:grid-cols-2";
   const yesNo = (
     <>
@@ -573,7 +573,7 @@ export default async function SettingsPage({
         {/* ---- Pedido e produção ---- */}
         <div data-tab-panel="pedido" hidden className="space-y-4">
           <Group title={t("settingsTabs.group.art")}>
-            <div className={gridEnd}>
+            <div className={grid}>
               <Field label={t("settings.label.agencyValidationEnabled")}>
                 <Select
                   name="agencyValidationEnabled"
@@ -602,7 +602,7 @@ export default async function SettingsPage({
             </div>
           </Group>
           <Group title={t("settingsTabs.group.contract")}>
-            <div className={gridEnd}>
+            <div className={grid}>
               {days(
                 "purchaseSignatureSlaDays",
                 t("purchaseSequence.settings.signatureDays"),
@@ -614,7 +614,7 @@ export default async function SettingsPage({
             </div>
           </Group>
           <Group title={t("settingsTabs.group.production")}>
-            <div className={gridEnd}>
+            <div className={grid}>
               <Field label={t("settings.label.productionStartDays")}>
                 <Input
                   name="productionStartDays"
@@ -658,7 +658,7 @@ export default async function SettingsPage({
           >
             <div data-milestone-due-days>
               <input type="hidden" name="milestoneDueDays.__form" value="1" />
-              <div className={gridEnd}>
+              <div className={grid}>
                 {MILESTONE_KEYS.map((k) => (
                   <Field key={k} label={milestoneTitle(t, k)}>
                     <Input
@@ -680,7 +680,7 @@ export default async function SettingsPage({
             </div>
           </Group>
           <Group title={t("settingsTabs.group.inspection")}>
-            <div className={gridEnd}>
+            <div className={grid}>
               {days(
                 "purchaseInspectionMediaSlaDays",
                 t("purchaseSequence.settings.inspectionMediaDays"),
@@ -836,7 +836,7 @@ export default async function SettingsPage({
         {/* ---- Entrega e containers ---- */}
         <div data-tab-panel="entrega" hidden className="space-y-4">
           <Group title={t("settingsTabs.group.carriers")}>
-            <div className="grid items-end gap-3 @2xl:grid-cols-2">
+            <div className={grid2}>
               <Field label={t("settings.label.carrierItapoaName")}>
                 <Input
                   name="carrierItapoaName"
@@ -894,7 +894,7 @@ export default async function SettingsPage({
             </div>
           </Group>
           <Group title={t("settings.section.containers")}>
-            <div className="grid items-start gap-3 @2xl:grid-cols-2">
+            <div className={grid}>
               <Field
                 label={t("settings.label.containerMaxOccupancyPercent")}
                 hint={t("settings.hint.containerMaxOccupancyPercent")}
@@ -908,6 +908,8 @@ export default async function SettingsPage({
                   defaultValue={s.containerMaxOccupancyPercent}
                 />
               </Field>
+            </div>
+            <div className={checks}>
               <Checkbox
                 name="containerAllowMultiCustomer"
                 label={t("settings.label.containerAllowMultiCustomer")}
@@ -959,7 +961,7 @@ export default async function SettingsPage({
         {/* ---- IA e marketing ---- */}
         <div data-tab-panel="ia" hidden className="space-y-4">
           <Group title={t("settingsTabs.group.ai")}>
-            <div className="grid gap-3 @2xl:grid-cols-2">
+            <div className={grid2}>
               <Field
                 label={
                   <span className="inline-flex flex-wrap items-center gap-2">
@@ -1024,7 +1026,7 @@ export default async function SettingsPage({
                   />
                 </Field>
               ))}
-              <div className="grid gap-3 @2xl:grid-cols-2">
+              <div className={grid2}>
                 <Field label={t("aiRefs.settings.imageModel")}>
                   <Input
                     name="openaiImageModel"
@@ -1112,19 +1114,9 @@ export default async function SettingsPage({
           </p>
         </div>
 
-        {/* Salvar sempre à vista, numa barra fixa no pé da tela (como na
-            ficha do produto): um Salvar grava todas as abas. */}
-        <div
-          className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
-          data-settings-save-bar
-        >
-          <span className="hidden text-xs text-zinc-500 sm:inline">
-            {t("settingsTabs.saveHint")}
-          </span>
-          <SubmitButton className="w-full py-3 sm:w-auto sm:py-2">
-            {t("common.save")}
-          </SubmitButton>
-        </div>
+        {/* Avisa o Salvar (fora do formulário, no pé da tela) que o envio
+            terminou. */}
+        <FormDoneSignal />
       </form>
 
       {/* Preços e fiscal, fora do formulário: a tabela fiscal tem os
@@ -1156,43 +1148,57 @@ export default async function SettingsPage({
 
       {/* Acesso e manutenção, fora do formulário. */}
       <div data-tab-panel="acesso" hidden className="mt-4 space-y-4">
-        {/* Go-live gradual (docs/GO_LIVE.md): as áreas liberadas nesta fase. */}
+        {/* Ferramentas de implantação e manutenção (dono, 02/12/2026): em
+            blocos, como os grupos das outras abas, cada uma com o que faz e
+            o botão dela. Os endereços são os de sempre. O bloco "Go-live
+            gradual" saiu: o botão Fases do go-live já está no alto da tela. */}
         {user.role === "admin" ? (
-          <Card title={t("settingsTabs.group.golive")}>
-            <p className="mb-3 text-sm text-zinc-600">
-              {t("settingsTabs.golive.hint")}
+          <Card title={t("rollout.tools.title")} className="@container">
+            <p className="-mt-1 mb-3 text-xs leading-relaxed text-zinc-500">
+              {t("rollout.tools.hint")}
             </p>
-            <LinkButton href="/app/settings/phase" variant="secondary">
-              {t("rollout.link")}
-            </LinkButton>
-          </Card>
-        ) : null}
-        {/* Ferramentas de implantação e manutenção (02/12/2026): recolhidas,
-            para ninguém as abrir por engano no dia a dia. Os endereços são
-            os de sempre. */}
-        {user.role === "admin" ? (
-          <FoldSection fold="settings-tools" title={t("rollout.tools.title")}>
-            <div className="space-y-3 p-4" data-settings-tools>
-              <p className="text-sm text-zinc-600">{t("rollout.tools.hint")}</p>
-              <div className="flex flex-wrap gap-2">
-                {/* Resumo dos pedidos da Control Tower (docs/RESUMOS.md). */}
-                <LinkButton href="/app/settings/summaries" variant="secondary">
-                  {t("summaries.link")}
-                </LinkButton>
-                {/* Histórico do Sankhya em espera (docs/SANKHYA.md). */}
-                <LinkButton href="/app/settings/go-live" variant="secondary">
-                  {t("rollout.tools.historyHold")}
-                </LinkButton>
-                {/* Cópia do Appwrite para o Supabase: feita em 11/11/2026. */}
-                <LinkButton href="/app/settings/supabase" variant="secondary">
-                  {t("supaCopy.link")}
-                </LinkButton>
-                <LinkButton href="/app/settings/reset" variant="danger">
-                  {t("reset.link")}
-                </LinkButton>
-              </div>
+            <div
+              className="grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-4"
+              data-settings-tools
+            >
+              {(
+                [
+                  // Resumo dos pedidos da Control Tower (docs/RESUMOS.md).
+                  ["summaries", "/app/settings/summaries", "summaries.link"],
+                  // Histórico do Sankhya em espera (docs/SANKHYA.md).
+                  [
+                    "history",
+                    "/app/settings/go-live",
+                    "rollout.tools.historyHold",
+                  ],
+                  // Cópia do Appwrite para o Supabase: feita em 11/11/2026.
+                  ["supabase", "/app/settings/supabase", "supaCopy.link"],
+                  ["reset", "/app/settings/reset", "reset.link"],
+                ] as const
+              ).map(([key, href, label]) => (
+                <div
+                  key={key}
+                  className="flex min-w-0 flex-col gap-2 rounded-xl border border-zinc-200 p-3"
+                  data-settings-tool={key}
+                >
+                  <p className="text-sm font-semibold text-zinc-900">
+                    {t(label)}
+                  </p>
+                  <p className="flex-1 text-xs leading-relaxed text-zinc-500">
+                    {t(`settingsTabs.tool.${key}`)}
+                  </p>
+                  <div>
+                    <LinkButton
+                      href={href}
+                      variant={key === "reset" ? "danger" : "secondary"}
+                    >
+                      {t("settingsTabs.tool.open")}
+                    </LinkButton>
+                  </div>
+                </div>
+              ))}
             </div>
-          </FoldSection>
+          </Card>
         ) : null}
         {/* Contas de demonstração: só com elas ligadas; cria as que faltam. */}
         {showDemo ? (
@@ -1269,6 +1275,21 @@ export default async function SettingsPage({
             </form>
           </Card>
         ) : null}
+      </div>
+      {/* Salvar sempre à vista, numa barra fixa no pé da tela, e a última
+          coisa de toda aba (dono, 02/12/2026): fica fora do formulário,
+          depois dos quadros que têm formulário próprio, ligada a ele pelo
+          `form`. Um Salvar grava todas as abas. */}
+      <div
+        className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
+        data-settings-save-bar
+      >
+        <span className="hidden text-xs text-zinc-500 sm:inline">
+          {t("settingsTabs.saveHint")}
+        </span>
+        <SubmitButton form={FORM_ID} className="w-full py-3 sm:w-auto sm:py-2">
+          {t("common.save")}
+        </SubmitButton>
       </div>
     </>
   );

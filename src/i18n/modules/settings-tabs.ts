@@ -30,9 +30,15 @@ export const pt = {
   "settingsTabs.group.ai": "Inteligência artificial",
   "settingsTabs.group.marketing": "Marketing",
   "settingsTabs.group.supplierMenu": "Menu do fornecedor",
-  "settingsTabs.group.golive": "Go-live gradual",
-  "settingsTabs.golive.hint":
-    "As áreas do portal liberadas nesta fase ficam numa tela própria.",
+  "settingsTabs.tool.open": "Abrir",
+  "settingsTabs.tool.summaries":
+    "Refaz os resumos e os indicadores dos pedidos que a Control Tower lê.",
+  "settingsTabs.tool.history":
+    "Os pedidos da carga do histórico do Sankhya ficam em espera (sem pendências, lembretes nem SLA) até serem liberados aqui.",
+  "settingsTabs.tool.supabase":
+    "A cópia dos dados do Appwrite para o Supabase, feita na troca do banco.",
+  "settingsTabs.tool.reset":
+    "Apaga os dados de teste. Não tem volta: leia a tela antes de confirmar.",
   "settingsTabs.sankhya.registration": "Campos do cadastro de produto",
   "settingsTabs.sankhya.tab.integration": "Integração",
   "settingsTabs.sankhya.tab.load": "Carga",
@@ -69,9 +75,15 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.group.ai": "Artificial intelligence",
   "settingsTabs.group.marketing": "Marketing",
   "settingsTabs.group.supplierMenu": "Supplier menu",
-  "settingsTabs.group.golive": "Gradual go-live",
-  "settingsTabs.golive.hint":
-    "The portal areas released in this phase are on their own screen.",
+  "settingsTabs.tool.open": "Open",
+  "settingsTabs.tool.summaries":
+    "Rebuilds the order summaries and indicators that the Control Tower reads.",
+  "settingsTabs.tool.history":
+    "Orders from the Sankhya history load stay on hold (no tasks, reminders or SLA) until they are released here.",
+  "settingsTabs.tool.supabase":
+    "The copy of the data from Appwrite to Supabase, done when the database was switched.",
+  "settingsTabs.tool.reset":
+    "Deletes the test data. It cannot be undone: read the screen before confirming.",
   "settingsTabs.sankhya.registration": "Product registration fields",
   "settingsTabs.sankhya.tab.integration": "Integration",
   "settingsTabs.sankhya.tab.load": "Load",
@@ -108,8 +120,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.group.ai": "人工智能",
   "settingsTabs.group.marketing": "营销",
   "settingsTabs.group.supplierMenu": "供应商菜单",
-  "settingsTabs.group.golive": "分阶段上线",
-  "settingsTabs.golive.hint": "本阶段开放的门户区域在单独的页面中设置。",
+  "settingsTabs.tool.open": "打开",
+  "settingsTabs.tool.summaries": "重建 Control Tower 读取的订单摘要和指标。",
+  "settingsTabs.tool.history":
+    "Sankhya 历史导入的订单处于暂停状态（不产生待办、提醒或 SLA），直到在此释放。",
+  "settingsTabs.tool.supabase":
+    "更换数据库时从 Appwrite 到 Supabase 的数据复制。",
+  "settingsTabs.tool.reset": "删除测试数据。无法撤销：确认前请先阅读页面说明。",
   "settingsTabs.sankhya.registration": "产品登记字段",
   "settingsTabs.sankhya.tab.integration": "集成",
   "settingsTabs.sankhya.tab.load": "导入",

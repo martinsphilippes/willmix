@@ -54,7 +54,7 @@ export function PricingSettings({
       {/* O título e a dica vêm do quadro da aba (Configurações → Preços e
           fiscal). Campos curtos em grade densa (pela largura do quadro,
           @container do pai). */}
-      <div className="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-3">
+      <div className="field-grid @sm:grid-cols-2 @xl:grid-cols-3">
         <Field
           label={t("pricing.settings.margin")}
           hint={t("pricing.settings.marginHint")}

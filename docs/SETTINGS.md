@@ -61,16 +61,28 @@ aberta é lembrada (inclusive depois de salvar).
 | **Entrega e containers** (`entrega`) | Transportadoras; NCMs com LPCO, dias do faturamento e quem confirma a entrega; Containers (ocupação, vários clientes, tipos)                                                                                                                                                         |
 | **Preços e fiscal** (`precos`)       | Preço ao cliente (margem geral, por linha e por cliente, frete e câmbio), Tributos da importação e links, e a Tabela fiscal TEC/TIPI                                                                                                                                                 |
 | **IA e marketing** (`ia`)            | Modo e modelo da IA, prompts e modelos da OpenAI, Marketing (studio e kit) e o Teste da IA                                                                                                                                                                                           |
-| **Acesso e manutenção** (`acesso`)   | Conta corrente no menu do fornecedor, os modos fixos, Fases do go-live (também no cabeçalho), as Ferramentas de implantação e manutenção (recolhidas) e as Contas de demonstração                                                                                                    |
+| **Acesso e manutenção** (`acesso`)   | Conta corrente no menu do fornecedor, os modos fixos, as Ferramentas de implantação e manutenção (um bloco por ferramenta, à vista) e as Contas de demonstração. O botão Fases do go-live fica só no cabeçalho                                                                       |
 
 Regras da tela:
 
 - **Um formulário só** (`id="settings-form"`): todos os campos ficam na
-  página, e a aba escondida também é enviada. O **Salvar** fica numa barra
-  fixa no pé e grava todas as abas.
+  página, e a aba escondida também é enviada.
 - O que tem formulário próprio (Tabela fiscal, Teste da IA, Contas de
-  demonstração) e os atalhos da aba Acesso ficam num painel da mesma aba,
-  **fora** do formulário principal, abaixo da barra de Salvar.
+  demonstração) e as ferramentas da aba Acesso ficam num painel da mesma aba,
+  **fora** do formulário principal.
+- O **Salvar** fica numa barra fixa no pé e é **a última coisa de toda aba**
+  (segunda rodada do dono, 02/12/2026): está fora do formulário, depois
+  desses painéis, ligado a ele pelo atributo `form`. Para o botão de fora não
+  ficar em "enviando" quando a tela reabre no mesmo endereço, o
+  `FormDoneSignal` (`src/components/submit-button.tsx`), posto dentro do
+  formulário, avisa o fim do envio.
+- **Caixas alinhadas**: as grades de campos usam a classe `field-grid`
+  (`src/app/globals.css`). Cada campo ocupa três linhas da grade (rótulo,
+  caixa e dica, por subgrid), então numa mesma linha as caixas começam na
+  mesma altura, com rótulo de uma ou duas linhas e com ou sem dica. Os filhos
+  diretos da grade têm de ser `Field`; caixa de marcar vai numa grade à parte.
+- Na aba Acesso saiu o bloco "Go-live gradual" (o botão do alto basta) e as
+  ferramentas deixaram de ficar num quadro recolhido.
 - Os avisos de salvo e de erro ficam **acima das abas**.
 - **Campo inválido numa aba escondida**: o navegador não mostra o aviso do
   que está escondido. O `TabInvalidOpener` abre a aba do primeiro campo

@@ -55,6 +55,18 @@ function useExternalFormPending(formId: string | undefined) {
   return pending;
 }
 
+/**
+ * Para o formulário cujo botão de enviar fica fora dele (atributo `form`):
+ * posto dentro do formulário, avisa quando o envio termina. Sem isto, o botão
+ * de fora ficava em "enviando" quando a ação voltava para a mesma tela (ex.:
+ * Configurações, que salva e reabre /app/settings?ok=1).
+ */
+export function FormDoneSignal() {
+  const { pending } = useFormStatus();
+  useFormDoneSignal(pending);
+  return null;
+}
+
 function Spinner() {
   return (
     <span
