@@ -1025,6 +1025,42 @@
     "feedback": "O item sem fundo (transparente) vai em PNG ou PSD."
    },
    {
+    "id": "q12",
+    "tipo": "cenario",
+    "tema": "Mudar o ETD",
+    "rever": {
+     "cena": "m7-c1-cuidado",
+     "passo": "p4"
+    },
+    "enunciado": "Você mudou o ETD e salvou, e o portal respondeu: \"Informe o motivo da mudança do ETD.\" O que fazer?",
+    "alternativas": [
+     "Esperar a Wellmix mudar a data",
+     "Mandar o motivo só por mensagem",
+     "Escrever o motivo em \"Motivo da mudança do ETD\" e salvar de novo",
+     "Voltar a data antiga"
+    ],
+    "correta": 2,
+    "feedback": "Toda mudança do ETD pede o motivo. Sem ele, nada é gravado."
+   },
+   {
+    "id": "q13",
+    "tipo": "cenario",
+    "tema": "Linha incompleta",
+    "rever": {
+     "cena": "m7-c2-cuidado",
+     "passo": "p4"
+    },
+    "enunciado": "Você clicou em \"Salvar e enviar para validação\" e o portal disse: \"Nenhuma linha está completa\". O que aconteceu?",
+    "alternativas": [
+     "Tudo foi apagado",
+     "O produto foi reprovado",
+     "Nada foi para a Wellmix, mas o que você digitou ficou gravado: complete o que está em amarelo e envie de novo",
+     "O relatório foi enviado assim mesmo"
+    ],
+    "correta": 2,
+    "feedback": "Só vão as linhas completas. O que foi digitado fica gravado; complete o amarelo e envie."
+   },
+   {
     "id": "q7",
     "tipo": "clique",
     "tema": "Enviar o relatório",

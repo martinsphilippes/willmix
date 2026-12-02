@@ -4644,6 +4644,106 @@
    "modulo": 7
   },
   {
+   "id": "m7-c1-cuidado",
+   "tipo": "tela",
+   "capitulo": "1 · Produção e ETD",
+   "estado": "f2-m7-s1",
+   "inicio": {
+    "url": "/app",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "a[data-open-link]",
+       "dentro": {
+        "seletor": "main table tbody tr",
+        "contem": "Pedido #1: Inspeção"
+       }
+      },
+      "espera": {
+       "url": "/app/orders/[^/?#]+",
+       "rede": true
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "[data-order-rest-toggle]"
+      },
+      "espera": {
+       "seletor": "[data-production-plan]"
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Agora um cuidado. Toda mudança do ETD pede o motivo.",
+     "alvo": {
+      "seletor": "[data-production-plan]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p2",
+     "fala": "Veja: mudo o ETD para cinco dias depois.",
+     "alvo": {
+      "seletor": "[data-production-plan] [data-production-etd]"
+     },
+     "acao": "data",
+     "valor": "+40",
+     "rotulo": "ETD (saída prevista)",
+     "rotulo_lado": "acima",
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p3",
+     "fala": "E salvo sem escrever o motivo.",
+     "alvo": {
+      "seletor": "[data-production-plan] [data-production-save]"
+     },
+     "acao": "clicar",
+     "espera": {
+      "texto": "Informe o motivo da mudança do ETD",
+      "rede": true
+     },
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p4",
+     "fala": "O portal pede o motivo da mudança do ETD, e nada é gravado.",
+     "alvo": {
+      "texto": "Informe o motivo da mudança do ETD",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p5",
+     "fala": "O motivo vai no campo \"Motivo da mudança do ETD\", no mesmo cartão. Informe a data, escreva o motivo e salve de novo.",
+     "alvo": {
+      "seletor": "[data-production-plan] input[name=\"etdReason\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Motivo da mudança do ETD",
+     "rotulo_lado": "abaixo",
+     "pausa": 0.6,
+     "conta_passo": false,
+     "sim": false
+    }
+   ],
+   "sim": false,
+   "modulo": 7
+  },
+  {
    "id": "m7-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · Produção e ETD",
@@ -5046,6 +5146,103 @@
    "modulo": 7
   },
   {
+   "id": "m7-c2-cuidado",
+   "tipo": "tela",
+   "capitulo": "2 · Relatório de inspeção",
+   "estado": "f2-m7-base",
+   "inicio": {
+    "url": "/app",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "a[data-open-link]",
+       "dentro": {
+        "seletor": "main table tbody tr",
+        "contem": "Preencher o relatório de inspeção"
+       }
+      },
+      "espera": {
+       "url": "/app/flow/production/inspection/",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Agora um cuidado. Só vai para a Wellmix a linha completa: todas as fotos obrigatórias e todos os dados.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p2",
+     "fala": "Vou mandar só a foto da frente.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-add=\"packed_front\"] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/inspecao-com-embalagem.jpg",
+     "alvo_visual": "[data-inspection-sheet-row] [data-inspection-add=\"packed_front\"]",
+     "rotulo": "Frente",
+     "rotulo_lado": "acima",
+     "acao_em": "fim",
+     "espera": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"packed_front\"] [data-inspection-photo]",
+      "rede": true
+     },
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p3",
+     "fala": "E tento enviar assim mesmo.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-submit]"
+     },
+     "acao": "clicar",
+     "espera": {
+      "url": "error=inspection_sheet_incomplete",
+      "rede": true
+     },
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p4",
+     "fala": "O portal avisa: nenhuma linha está completa. O que foi digitado ficou gravado, nada se perde.",
+     "alvo": {
+      "texto": "Nenhuma linha está completa",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p5",
+     "fala": "O que falta continua em amarelo. Complete e envie de novo.",
+     "alvo": {
+      "seletor": "[data-inspection-sheet-row] [data-inspection-slot=\"packed_back\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Falta",
+     "rotulo_lado": "acima",
+     "pausa": 0.6,
+     "conta_passo": false,
+     "sim": false
+    }
+   ],
+   "sim": false,
+   "modulo": 7
+  },
+  {
    "id": "m7-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Relatório de inspeção",
@@ -5408,6 +5605,10 @@
     {
      "id": "f2",
      "fala": "São registros simples, mas em ordem: cada passo abre o seguinte."
+    },
+    {
+     "id": "f3",
+     "fala": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
    "modulo": 8
@@ -6321,6 +6522,10 @@
     {
      "id": "f3",
      "fala": "O portal confere cada documento com o anterior, linha a linha. Número errado volta para ser refeito."
+    },
+    {
+     "id": "f4",
+     "fala": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
    "modulo": 9
@@ -7418,11 +7623,15 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Você já conhece o caminho do pedido. Este último módulo mostra dois casos que mudam esse caminho: a compra EXW e a compra programada."
+     "fala": "Você já conhece o caminho do pedido. Este módulo mostra dois casos que mudam esse caminho: a compra EXW e a compra programada."
     },
     {
      "id": "f2",
      "fala": "Se a sua empresa não trabalha com eles hoje, vale conhecer: as telas são as mesmas, com alguns passos a mais."
+    },
+    {
+     "id": "f3",
+     "fala": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
    "modulo": 11

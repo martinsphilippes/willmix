@@ -66,6 +66,14 @@ cenas = [
         {"erro": '"Informe o motivo da mudança do ETD."',
          "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
     ]),
+    cuidado("m7-c1-cuidado", C1, "f2-m7-s1", antes=[pre("clicar", ABRIR_PEDIDO, NO_PEDIDO), pre("clicar", VER_RESTO, {"seletor": PLANO.strip()})], passos=[
+        mostrar("p1", 'Agora um cuidado. Toda mudança do ETD pede o motivo.', PLANO.strip(), foco=False),
+        data("p2", 'Veja: mudo o ETD para cinco dias depois.', PLANO + "[data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima"),
+        clicar("p3", 'E salvo sem escrever o motivo.', PLANO + "[data-production-save]", espera={"texto": "Informe o motivo da mudança do ETD", "rede": True}),
+        mostrar("p4", 'O portal pede o motivo da mudança do ETD, e nada é gravado.', texto("Informe o motivo da mudança do ETD")),
+        mostrar("p5", 'O motivo vai no campo "Motivo da mudança do ETD", no mesmo cartão. Informe a data, escreva o motivo e salve de novo.',
+                PLANO + 'input[name="etdReason"]', rotulo="Motivo da mudança do ETD", rotulo_lado="abaixo", pausa=0.6),
+    ]),
     sua_vez("m7-c1-suavez", C1, "Informar o ETD", [
         'Em Pendências, clique no ícone de abrir na linha "Pedido #1: Inspeção"',
         'Abra "Ver o restante do pedido" e ache o cartão "Produção"',
@@ -125,6 +133,15 @@ cenas = [
     ], cuidados=[
         {"erro": 'A linha não foi enviada e continua com campos em amarelo',
          "solucao": 'Só vão as linhas completas: todas as fotos obrigatórias e todos os dados. Complete o que está em amarelo e clique de novo em "Salvar e enviar para validação".'},
+    ]),
+    cuidado("m7-c2-cuidado", C2, "f2-m7-base", antes=[pre("clicar", ABRIR_RELATORIO, NA_INSPECAO)], passos=[
+        mostrar("p1", 'Agora um cuidado. Só vai para a Wellmix a linha completa: todas as fotos obrigatórias e todos os dados.', LINHA.strip(), foco=False),
+        foto("p2", 'Vou mandar só a foto da frente.', "packed_front", "inspecao-com-embalagem.jpg", "Frente"),
+        clicar("p3", 'E tento enviar assim mesmo.', "[data-inspection-sheet-submit]", espera={"url": "error=inspection_sheet_incomplete", "rede": True}),
+        mostrar("p4", 'O portal avisa: nenhuma linha está completa. O que foi digitado ficou gravado, nada se perde.',
+                texto("Nenhuma linha está completa")),
+        mostrar("p5", 'O que falta continua em amarelo. Complete e envie de novo.', f'{LINHA}[data-inspection-slot="packed_back"]',
+                rotulo="Falta", rotulo_lado="acima", pausa=0.6),
     ]),
     sua_vez("m7-c2-suavez", C2, "Preencher o relatório de inspeção", [
         'Em Pendências, abra "Preencher o relatório de inspeção"',
@@ -191,7 +208,7 @@ cenas = [
     ]),
 ]
 
-P, R, V, X = "m7-c1-producao", "m7-c2-relatorio", "m7-c3-video", "m7-c4-reprovado"
+P, CUP, R, CUR, V, X = "m7-c1-producao", "m7-c1-cuidado", "m7-c2-relatorio", "m7-c2-cuidado", "m7-c3-video", "m7-c4-reprovado"
 perguntas = [
     cenario("q1", "O que é o ETD", (P, "p4"),
             'No cartão "Produção", o que você informa no campo ETD?',
@@ -216,6 +233,14 @@ perguntas = [
             'Em que formato vai o item sem fundo?',
             ['JPG', 'PNG ou PSD', 'PDF', 'Vídeo'], 1,
             'O item sem fundo (transparente) vai em PNG ou PSD.'),
+    cenario("q12", "Mudar o ETD", (CUP, "p4"),
+            'Você mudou o ETD e salvou, e o portal respondeu: "Informe o motivo da mudança do ETD." O que fazer?',
+            ['Voltar a data antiga', 'Escrever o motivo em "Motivo da mudança do ETD" e salvar de novo', 'Mandar o motivo só por mensagem', 'Esperar a Wellmix mudar a data'], 1,
+            'Toda mudança do ETD pede o motivo. Sem ele, nada é gravado.'),
+    cenario("q13", "Linha incompleta", (CUR, "p4"),
+            'Você clicou em "Salvar e enviar para validação" e o portal disse: "Nenhuma linha está completa". O que aconteceu?',
+            ['Tudo foi apagado', 'Nada foi para a Wellmix, mas o que você digitou ficou gravado: complete o que está em amarelo e envie de novo', 'O produto foi reprovado', 'O relatório foi enviado assim mesmo'], 1,
+            'Só vão as linhas completas. O que foi digitado fica gravado; complete o amarelo e envie.'),
     clique("q7", "Enviar o relatório", (R, "p23"),
            'O relatório está completo. Clique no botão que manda para a Wellmix validar.',
            '"Salvar e enviar para validação" manda as linhas completas. "Salvar" só guarda.'),
