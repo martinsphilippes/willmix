@@ -29,7 +29,9 @@ A mesma regra vale em cinco lugares:
 | Lembretes de prazo dos pedidos | Não saem enquanto a área **Pedido** estiver fechada, nem para o administrador                 |
 
 Sempre abertas: Pendências, Mensagens, Notificações, Treinamento e Trocar
-senha. O início dos parceiros são as Pendências; o da equipe é o Control
+senha. Com a área Pedido liberada, o lembrete de prazo é um aviso por
+pessoa por dia, só para quem responde pelo pedido (docs/REMINDERS.md). O
+início dos parceiros são as Pendências; o da equipe é o Control
 Tower, que é uma área própria (fechada, a equipe começa pelas Pendências).
 
 Tela que não está em nenhuma área fica fechada: tela nova nasce oculta até
@@ -91,7 +93,8 @@ a Preparação do pai.
   (`src/app/app/page.tsx`). Pendências: `tasksForFunctions`
   (`src/lib/task-owner.ts`). Avisos: `notify`
   (`src/lib/services/notifications.ts`) e `linkInPhase`
-  (`src/lib/auth/phase.ts`) no sino e na lista. Lembretes: `runReminders`.
+  (`src/lib/auth/phase.ts`) no sino e na lista. Lembretes: `runReminders`
+  (docs/REMINDERS.md).
 - Tela: `src/app/app/settings/phase/page.tsx`, ação `saveRolloutAction`
   (`src/app/app/actions/rollout.ts`), textos em `src/i18n/modules/rollout.ts`.
 - Testes: `tests/unit/rollout.test.ts`.
@@ -121,6 +124,10 @@ documentos apagados continuam no armazenamento.
 1. Configurações → Fases do go-live: marcar a área e salvar.
 2. Pedido: antes de marcar, conferir a carga diária dos pedidos do Sankhya
    (docs/SANKHYA_INTEGRACAO.md, 9.6) e lembrar que os lembretes de prazo
-   voltam no dia seguinte.
+   voltam no dia seguinte: um aviso por pessoa por dia, para o analista dono
+   do pedido e quem tem a função do item (sem dono, o administrador). Antes
+   de marcar, decidir se os pedidos vindos do Sankhya geram lembrete
+   (docs/REMINDERS.md, seção 4: hoje são 513 abertos, nenhum com analista
+   dono).
 3. Para um perfil ver uma tela que ele não tinha, o caminho é o de sempre
    (Funções e acessos, Acessos externos): a fase só esconde, nunca concede.
