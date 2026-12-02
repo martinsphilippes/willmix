@@ -113,6 +113,21 @@ export function guessLocale(text: string): Locale | null {
   return null;
 }
 
+/**
+ * O texto vai para a tradução de quem vê em `locale`? Precisa ser traduzível
+ * e não parecer já estar nesse idioma. Para quem vê em português (dono,
+ * 02/12/2026) só vai o que é claramente de outro idioma: chinês (qualquer
+ * ideograma) ou inglês pelo palpite. O português e o texto sem certeza ficam
+ * como estão, e a tela toda em português não chama /api/translate.
+ */
+export function wantsTranslation(text: string, locale: Locale): boolean {
+  if (!isTranslatable(text)) return false;
+  const guess = guessLocale(text);
+  if (guess === locale) return false;
+  if (locale !== "pt") return true;
+  return guess === "en" || guess === "zh" || CJK.test(text);
+}
+
 /** Chave do cache no banco: o idioma de destino e o molde. */
 export function cacheKeyInput(target: Locale, template: string): string {
   return `${target}\n${template}`;

@@ -78,6 +78,27 @@ describe("regras puras", () => {
     expect(at.guessLocale("Box with lid for the order")).toBe("en");
     expect(at.guessLocale("Caneca")).toBeNull();
   });
+
+  it("em português só vai o que é claramente chinês ou inglês", () => {
+    // Português e texto sem certeza ficam (a tela em português não chama a rota).
+    expect(at.wantsTranslation("Caixa com tampa para o pedido", "pt")).toBe(
+      false,
+    );
+    expect(at.wantsTranslation("Book e consulta", "pt")).toBe(false);
+    expect(at.wantsTranslation("Caneca", "pt")).toBe(false);
+    // Chinês (também misturado com latim) e inglês vão.
+    expect(at.wantsTranslation("玻璃杯带盖", "pt")).toBe(true);
+    expect(at.wantsTranslation("玻璃壶 Glass 1.5L", "pt")).toBe(true);
+    expect(at.wantsTranslation("Box with lid for the order", "pt")).toBe(true);
+    // Código e número não vão em nenhum idioma.
+    expect(at.wantsTranslation("WX25267", "pt")).toBe(false);
+    // Nos outros idiomas, o texto sem certeza continua indo (a IA decide).
+    expect(at.wantsTranslation("Caneca", "en")).toBe(true);
+    expect(at.wantsTranslation("Caixa com tampa para o pedido", "en")).toBe(
+      true,
+    );
+    expect(at.wantsTranslation("Box with lid for the order", "en")).toBe(false);
+  });
 });
 
 describe("texto da interface", () => {
