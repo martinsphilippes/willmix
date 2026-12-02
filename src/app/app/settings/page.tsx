@@ -36,6 +36,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { CurrencySelect } from "@/components/currency-select";
+import { FoldSection } from "@/components/fold-section";
 import { SubmitButton } from "@/components/submit-button";
 import { saveSettingsAction } from "../actions";
 import { ensureDemoAccountsAction } from "../actions/demo";
@@ -239,25 +240,19 @@ export default async function SettingsPage({
                 {t("paymentPlans.title")}
               </LinkButton>
             ) : null}
-            {/* ERP Sankhya: conexão, dicionário, consultas e envio de pedidos. */}
-            <LinkButton href="/app/settings/sankhya" variant="secondary">
-              {t("sankhya.open")}
-            </LinkButton>
-            {/* Troca do Appwrite pelo Supabase: cópia antes da virada. */}
-            <LinkButton href="/app/settings/supabase" variant="secondary">
-              {t("supaCopy.link")}
-            </LinkButton>
-            {/* Resumo dos pedidos da Control Tower (docs/RESUMOS.md). */}
-            <LinkButton href="/app/settings/summaries" variant="secondary">
-              {t("summaries.link")}
-            </LinkButton>
-            {/* Go-live do histórico do Sankhya (docs/SANKHYA.md). */}
-            <LinkButton href="/app/settings/go-live" variant="secondary">
-              {t("goLive.link")}
-            </LinkButton>
-            <LinkButton href="/app/settings/reset" variant="danger">
-              {t("reset.link")}
-            </LinkButton>
+            {/* Go-live gradual (docs/GO_LIVE.md): as áreas liberadas nesta
+                fase. As ferramentas de implantação (resumos, histórico em
+                espera, limpeza, cópia do Supabase) foram para o quadro
+                recolhido no pé da tela; o Sankhya abre pelas abas. */}
+            {user.role === "admin" ? (
+              <LinkButton
+                href="/app/settings/phase"
+                variant="secondary"
+                data-settings-phase
+              >
+                {t("rollout.link")}
+              </LinkButton>
+            ) : null}
           </>
         }
       />
@@ -413,14 +408,9 @@ export default async function SettingsPage({
                       data-setting-confirm-reminders
                     />
                   </Field>
-                  <Field label={t("settings.label.sankhyaMode")}>
-                    <Select name="sankhyaMode" defaultValue={s.sankhyaMode}>
-                      <option value="MOCK">{t("settings.option.MOCK")}</option>
-                      <option value="MANUAL">
-                        {t("settings.option.MANUAL")}
-                      </option>
-                    </Select>
-                  </Field>
+                  {/* O seletor "Integração Sankhya" (MOCK/MANUAL) saiu da tela
+                      (02/12/2026): nada o lia; quem liga a integração é a
+                      "Execução no Sankhya", na aba Processos. */}
                 </div>
                 {/* Prazo por marco (fase 5e, docs/MILESTONES.md): no lugar do
                     JSON do prazo por etapa. Vazio volta ao padrão. */}
@@ -787,12 +777,6 @@ export default async function SettingsPage({
                     label={t("settings.label.inspectionExtendedChecks")}
                     checked={s.inspectionExtendedChecks}
                     hint={t("settings.hint.inspectionExtendedChecks")}
-                  />
-                  <Checkbox
-                    name="reviewOnZeroPrice"
-                    label={t("settings.label.reviewOnZeroPrice")}
-                    checked={s.reviewOnZeroPrice}
-                    hint={t("settings.hint.reviewOnZeroPrice")}
                   />
                 </div>
               </div>
@@ -1171,6 +1155,37 @@ export default async function SettingsPage({
           </form>
         </Card>
       </div>
+      {/* Ferramentas de implantação e manutenção (02/12/2026): fora do
+          cabeçalho, recolhidas, para ninguém as abrir por engano no dia a
+          dia. Os endereços são os de sempre. */}
+      {user.role === "admin" ? (
+        <FoldSection
+          className="mt-4"
+          fold="settings-tools"
+          title={t("rollout.tools.title")}
+        >
+          <div className="space-y-3 p-4" data-settings-tools>
+            <p className="text-sm text-zinc-600">{t("rollout.tools.hint")}</p>
+            <div className="flex flex-wrap gap-2">
+              {/* Resumo dos pedidos da Control Tower (docs/RESUMOS.md). */}
+              <LinkButton href="/app/settings/summaries" variant="secondary">
+                {t("summaries.link")}
+              </LinkButton>
+              {/* Histórico do Sankhya em espera (docs/SANKHYA.md). */}
+              <LinkButton href="/app/settings/go-live" variant="secondary">
+                {t("rollout.tools.historyHold")}
+              </LinkButton>
+              {/* Cópia do Appwrite para o Supabase: feita em 11/11/2026. */}
+              <LinkButton href="/app/settings/supabase" variant="secondary">
+                {t("supaCopy.link")}
+              </LinkButton>
+              <LinkButton href="/app/settings/reset" variant="danger">
+                {t("reset.link")}
+              </LinkButton>
+            </div>
+          </div>
+        </FoldSection>
+      ) : null}
     </>
   );
 }

@@ -496,8 +496,13 @@ export async function listPendingSync(
       .filter((row) => !awaitingApproval(row))
       .map((row) => ({ row, kind: pendingKind(row, since) }))
       .filter((p): p is { row: Product; kind: SyncKind } => p.kind !== null),
+    // Só os pedidos que nasceram no portal. O pedido que veio da carga do
+    // Sankhya (id `snk-…`) é espelho do ERP: o portal nunca reescreve os
+    // itens dele (02/12/2026: o job tentava todo dia em três pedidos do
+    // histórico, e com a carga diária passariam a ser todos).
     orders: orders.filter(
       (o) =>
+        !o.id.startsWith("snk-") &&
         !!o.sankhyaCode &&
         /^\d+$/.test(o.sankhyaCode) &&
         o.status !== "CANCELLED" &&

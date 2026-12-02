@@ -537,6 +537,17 @@ os pedidos no portal"). O dono pediu a carga sozinha, todo dia.
 
 Quem anda com a rodada é o agendador de 30 segundos que já move a fila
 (`/api/jobs/sankhya-load`): com a fila parada, ele chama `tickOrdersDaily`.
+O agendador do Supabase precisa chamar também com a rodada em andamento
+(`sankhya.ordersDaily` em `copy`, `projection` ou `load`; docs/SANKHYA.md,
+"Carga no servidor"). Até 02/12/2026 ele só chamava com a fila ativa: a
+rodada parava depois da cópia e a falha não era avisada. A primeira rodada
+(01/12/2026) parou na cópia dos cabeçalhos: a view
+`VW_AD_PEDCOMPRA_CAB_WELL` não devolveu 100 linhas em 25 s (a última cópia
+completa dela é de 20/11/2026).
+
+A sincronização do portal para o Sankhya (`listPendingSync`) não reescreve
+os itens dos pedidos que vieram desta carga (id `snk-…`): eles são espelho
+do ERP.
 
 Travas:
 

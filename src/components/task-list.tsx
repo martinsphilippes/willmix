@@ -51,7 +51,10 @@ export async function TaskList({
   due = null,
   group = null,
   denied = null,
+  notYet = false,
 }: {
+  /** Tela ainda não liberada nesta fase do go-live (?notyet=1): aviso. */
+  notYet?: boolean;
   user: User;
   /** Tela que o login tentou abrir sem acesso (?denied=…): aviso no início. */
   denied?: string | null;
@@ -98,6 +101,11 @@ export async function TaskList({
       {deniedScreen ? (
         <Alert tone="warning">
           {t("access.denied", { screen: t(SCREEN_LABEL[deniedScreen]) })}
+        </Alert>
+      ) : null}
+      {notYet ? (
+        <Alert tone="info">
+          <span data-phase-not-yet="">{t("rollout.notYet")}</span>
         </Alert>
       ) : null}
       {supplier ? (
