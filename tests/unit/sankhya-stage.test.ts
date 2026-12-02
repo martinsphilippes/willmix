@@ -1,6 +1,24 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
+/**
+ * As colunas que a view devolve: as das linhas simuladas mais as que o ensaio
+ * exige do cabeçalho (o Sankhya manda o nome de todas, mesmo com valor nulo).
+ */
+const viewColumns = (rows: Array<Record<string, unknown>>) => [
+  ...new Set([
+    ...Object.keys(rows[0] ?? {}),
+    "NUNOTA",
+    "CODTIPOPER",
+    "PEDIDO_PENDENTE",
+    "STATUS_NOTA",
+    "STATUS_SHIPPING",
+    "STATUS_RECEBIMENTO",
+    "ETD",
+    "ETA",
+  ]),
+];
+
 /*
  * Cópia bruta das views de pedido do Sankhya para análise (stage; dono,
  * 20/11/2026; docs/SANKHYA_PEDIDOS.md): páginas de 4.000 por NUNOTA e
@@ -61,7 +79,7 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
       const rows = sankhya.saleItems.filter((r) =>
         list.includes(Number(r.NUNOTA)),
       );
-      return { columns: Object.keys(rows[0] ?? {}), rows };
+      return { columns: viewColumns(rows), rows };
     }
     if (sql.includes("FROM TGFVAR")) {
       const list = /V\.NUNOTA IN \(([\d, -]+)\)/
@@ -73,7 +91,7 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
           list.includes(Number(l.NUNOTA)) ||
           list.includes(Number(l.NUNOTAORIG)),
       );
-      return { columns: Object.keys(rows[0] ?? {}), rows };
+      return { columns: viewColumns(rows), rows };
     }
     const top = Number(/TOP (\d+)/.exec(sql)?.[1] ?? 0);
     if (sankhya.slowAbove != null && top > sankhya.slowAbove)
@@ -85,7 +103,7 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
     const rows = sql.includes("VW_AD_PEDCOMPRA_ITEM_WELL")
       ? afterCursor(sql, sankhya.items)
       : afterCursor(sql, sankhya.headers);
-    return { columns: Object.keys(rows[0] ?? {}), rows };
+    return { columns: viewColumns(rows), rows };
   },
 }));
 
@@ -409,5 +427,38 @@ describe("erros do Sankhya", () => {
     expect(
       stage.isTimeout(new SankhyaError("sankhya_service", "Erro de SQL")),
     ).toBe(false);
+  });
+});
+
+describe("formato da view", () => {
+  it("a cópia do cabeçalho exige as colunas que o ensaio lê", () => {
+    // A view de 02/12/2026: sem ETD, ETA e STATUS_SHIPPING.
+    const changed = [
+      "NUNOTA",
+      "CODTIPOPER",
+      "PEDIDO_PENDENTE",
+      "STATUS_NOTA",
+      "STATUS_RECEBIMENTO",
+      "TRACK_ID",
+      "STATUS_LIBERACAO",
+    ];
+    expect(stage.missingStageColumns("purchaseHeaders", changed)).toEqual([
+      "STATUS_SHIPPING",
+      "ETD",
+      "ETA",
+    ]);
+    expect(
+      stage.missingStageColumns("purchaseHeaders", [
+        ...changed,
+        "etd",
+        "Eta",
+        "status_shipping",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("sem a lista de colunas ou em cópia sem exigência, nada a conferir", () => {
+    expect(stage.missingStageColumns("purchaseHeaders", [])).toEqual([]);
+    expect(stage.missingStageColumns("purchaseItems", ["NUNOTA"])).toEqual([]);
   });
 });
