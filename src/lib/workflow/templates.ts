@@ -425,7 +425,17 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     partyField: "agencyId",
     requirements: ({ order, agencyValidationEnabled }) =>
       isPurchaseFlow(order)
-        ? [...PURCHASE_CONTRACT_REQUIREMENTS, DOWN_PAYMENT_APPROVAL]
+        ? [
+            // A amostra é do pedido: vem só no primeiro filho da programação
+            // (dono, 02/12/2026; docs/INQUIRY_ORDER.md, seção 12).
+            ...PURCHASE_CONTRACT_REQUIREMENTS.filter(
+              (r) =>
+                !(order.roundIndex && order.roundIndex > 1) ||
+                (r.key !== SAMPLE_ORDER_KEY &&
+                  r.key !== SAMPLE_ORDER_SUPPLIER_KEY),
+            ),
+            DOWN_PAYMENT_APPROVAL,
+          ]
         : [
             {
               key: "art",

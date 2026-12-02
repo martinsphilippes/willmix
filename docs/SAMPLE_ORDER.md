@@ -1,5 +1,7 @@
 # Pedido de amostras (contrato secundário do pedido de compra)
 
+> **02/12/2026 (docs/INQUIRY_ORDER.md, seção 12):** com programação de compra, o pedido de amostras existe só no primeiro filho (a amostra é do pedido); aceito pelo fornecedor, vai ao Sankhya na TOP 1003 como filho do pedido pai.
+
 Mapa do processo, etapa Pedido: P10 (regras de mix) e P17 (contratos secundários de amostras). Decisões do dono (13/11/2026):
 
 - **Quantidade**: para cada produto do pedido, **5 × 3 × Nm** peças, onde Nm é o número de variantes ativas do produto (sem variantes cadastradas, conta 1). É a "regra de mix/assortment" do quadro; o "12+3" do quadro não representa nada.
@@ -21,11 +23,11 @@ Cada rodada de uma programação de compra (pedido filho) tem o próprio contrat
 
 ## Itens e prazos
 
-| Item | Quem | Depende de | Prazo |
-| --- | --- | --- | --- |
-| `sample_order` "Pedido de amostras definido" | Wellmix | início do contrato | `purchaseSignatureSlaDays` (2) |
+| Item                                                                | Quem       | Depende de                | Prazo                          |
+| ------------------------------------------------------------------- | ---------- | ------------------------- | ------------------------------ |
+| `sample_order` "Pedido de amostras definido"                        | Wellmix    | início do contrato        | `purchaseSignatureSlaDays` (2) |
 | `sample_order_supplier` "Pedido de amostras aceito pelo fornecedor" | fornecedor | pedido de amostras gerado | `purchaseSignatureSlaDays` (2) |
-| `order_signed_wellmix` | diretorias | `sample_order` | `purchaseSignatureSlaDays` (2) |
+| `order_signed_wellmix`                                              | diretorias | `sample_order`            | `purchaseSignatureSlaDays` (2) |
 
 Os dois itens só concluem pela tela do pedido de amostras (`sample_order_required`).
 

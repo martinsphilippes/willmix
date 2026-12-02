@@ -584,6 +584,29 @@ export default async function InquiryOrderPage({
                     ))}
                   </Select>
                 </Field>
+                {(
+                  [
+                    ["commissionPct", terms.commissionPct ?? ""],
+                    ["commissionValue", terms.commissionValue ?? ""],
+                  ] as const
+                ).map(([key, value]) => (
+                  <Field
+                    key={key}
+                    label={t(`inquiryOrder.form.${key}` as DictionaryKey)}
+                    hint={t("inquiryOrder.form.commissionHint")}
+                  >
+                    <Input
+                      name={`t_${key}`}
+                      inputMode="decimal"
+                      defaultValue={value}
+                      maxLength={16}
+                      aria-invalid={
+                        termsMissing.includes("commission") || undefined
+                      }
+                      data-inquiry-order-term={key}
+                    />
+                  </Field>
+                ))}
                 <div className="sm:col-span-2">
                   <Field label={t("inquiryOrder.form.note")}>
                     <Input

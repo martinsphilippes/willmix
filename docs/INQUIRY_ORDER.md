@@ -212,3 +212,10 @@ O técnico mandou o passo a passo revisto, a planilha de de-para (abas APIs, Bel
 2. **Amostra que atende mais de um pedido:** o técnico pediu para combinar o vínculo. Hoje cada pedido (ou cada entrega) tem o seu pedido de amostras, filho do mesmo pai.
 3. **Tipo de importação "T" (trading encomenda) e "C" (conta e ordem):** a tela deixa escolher; falta a regra de quando o portal deve marcar sozinho.
 4. **% e valor de comissão** (`AD_PERCCOMISSAO`, `AD_VLRCOMISSAO`): vão 0; o técnico marcou "a informar pelo portal".
+
+## 12. Respostas do dono à revisão (02/12/2026)
+
+1. **TOP 1101, definitivo.** O pedido do portal entra já na 1101; o 1100 dos arquivos do técnico não vale para esta etapa.
+2. **A amostra é do pedido, só no primeiro filho.** Com programação de compra, só a 1ª entrega tem o pedido de amostras (definir, aceite do fornecedor e o envio ao Sankhya na TOP 1003, filho do mesmo pai). As outras entregas nascem sem esses itens e seguem direto para a assinatura. Sem programação, a amostra é do próprio pedido.
+3. **Tipo de importação pré-preenchido:** consulta que veio de Encomenda, **Trading encomenda**; de Reposição, **Conta e ordem**; de Book, Normal. Quem cria o pedido pode trocar.
+4. **Comissão:** está fixada no Sankhya, então o portal não envia. Os campos "Comissão (%)" e "Valor da comissão" ficam abertos na tela; em branco, não vão; preenchidos, vão `AD_PERCCOMISSAO` e `AD_VLRCOMISSAO`.
