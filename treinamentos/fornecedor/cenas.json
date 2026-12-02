@@ -2726,17 +2726,8 @@
      "resumo": "Escolha o material na lista"
     },
     {
-     "id": "p22",
-     "fala": "O que você digita fica guardado sozinho, como rascunho, até você enviar.",
-     "alvo": {
-      "texto": "Tudo o que você digita é salvo automaticamente.",
-      "exato": false
-     },
-     "acao": "mostrar"
-    },
-    {
      "id": "p23",
-     "fala": "Confira tudo e clique em \"Enviar a consulta\". Se você não tem o produto, o caminho é \"Não vou cotar\".",
+     "fala": "O que você digita fica guardado sozinho até o envio. Confira tudo e clique em \"Enviar a consulta\". Se você não tem o produto, o caminho é \"Não vou cotar\".",
      "alvo": {
       "seletor": "[data-quote-submit]"
      },
