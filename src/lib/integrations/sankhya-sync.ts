@@ -17,6 +17,12 @@ import {
 import { sqlTerm } from "./sankhya-dictionary";
 import { awaitingApproval } from "@/lib/product-approval";
 import {
+  pendingKind,
+  SYNC_PARTY_TYPES,
+  syncedStamp,
+  type SyncKind,
+} from "@/lib/sankhya-pending";
+import {
   getSankhyaErpSettings,
   type SankhyaErpSettings,
 } from "./sankhya-settings";
@@ -41,30 +47,13 @@ import {
  */
 
 export type SyncEntity = "party" | "product" | "order";
-export type SyncKind = "create" | "update";
-
-/** Carimbo de sincronizado: 10 s à frente, para a própria gravação não virar pendência. */
-export const syncedStamp = () => new Date(Date.now() + 10_000).toISOString();
+// As regras puras do que está pendente ficam em src/lib/sankhya-pending.ts
+// (a carga do Sankhya usa as mesmas para proteger o cadastro com envio
+// pendente).
+export { pendingKind, syncedStamp, type SyncKind };
 
 const later = (a: string | null | undefined, b: string | null | undefined) =>
   (a ?? "") > (b ?? "") ? (a ?? "") : (b ?? "");
-
-/** Puro: o que falta sincronizar num cadastro (fornecedor/cliente ou produto). */
-export function pendingKind(
-  row: {
-    createdAt: string;
-    updatedAt: string;
-    sankhyaCode?: string | null;
-    sankhyaSyncedAt?: string | null;
-  },
-  since: string | null | undefined,
-): SyncKind | null {
-  if (!since) return null;
-  if (!row.sankhyaCode) return row.createdAt >= since ? "create" : null;
-  return row.updatedAt > later(since, row.sankhyaSyncedAt) ? "update" : null;
-}
-
-const SYNC_PARTY_TYPES = new Set<Party["type"]>(["supplier", "customer"]);
 
 /**
  * Produto da Consulta ainda sem código do Sankhya: é o do Cadastrar produto

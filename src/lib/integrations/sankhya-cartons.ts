@@ -4,7 +4,12 @@ import { audit } from "@/lib/services/audit";
 import { executeQuery, type SankhyaRow } from "./sankhya-client";
 import type { FullLoadProgress } from "./sankhya-full-load";
 import { boxQuantities, IGNORED_VOLUMES } from "./sankhya-mapping";
-import { readSetting, writeSetting } from "./sankhya-settings";
+import {
+  getSankhyaErpSettings,
+  readSetting,
+  writeSetting,
+} from "./sankhya-settings";
+import { keepSynced } from "@/lib/sankhya-pending";
 
 /*
  * Carga extra das caixas (dono, 15/11/2026): lê só os volumes alternativos
@@ -100,6 +105,7 @@ export async function runCartonLoad(
   if (progress.done) return progress;
   progress.startedAt ??= new Date().toISOString();
   const store = getStore();
+  const syncSince = (await getSankhyaErpSettings()).syncSince ?? null;
   let changed = 0;
   let worked = false;
   while (!worked || now() - started < budgetMs) {
@@ -134,7 +140,12 @@ export async function runCartonLoad(
         progress.counts.existing = (progress.counts.existing ?? 0) + 1;
         continue;
       }
-      await store.update("products", p.id, patch);
+      // A caixa veio do Sankhya: não é uma alteração do portal a enviar para
+      // lá (o produto que já tinha envio pendente continua pendente).
+      await store.update("products", p.id, {
+        ...patch,
+        ...keepSynced(p, syncSince),
+      });
       progress.counts.updated = (progress.counts.updated ?? 0) + 1;
       changed++;
     }

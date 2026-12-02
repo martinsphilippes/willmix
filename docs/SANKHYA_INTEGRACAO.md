@@ -324,7 +324,7 @@ Os marcos que só existem no portal (Certificação, Amostras, Booking) seguem a
    - os totais de cada pedido (itens, quantidade, valor) batem com a view;
    - todo item pendente na view está pendente no portal, com o mesmo saldo;
    - as quantidades de cada embarque batem com a TGFVAR.
-5. **Cadastros:** a carga completa traz o Sankhya para o portal, e a sincronização leva o portal ao Sankhya (`syncSince`, `sankhyaSyncedAt`). A marca `sankhyaSyncedAt` evita que o que acabou de vir do Sankhya volte para lá.
+5. **Cadastros:** a carga completa traz o Sankhya para o portal, e a sincronização leva o portal ao Sankhya (`syncSince`, `sankhyaSyncedAt`). A marca `sankhyaSyncedAt` evita que o que acabou de vir do Sankhya volte para lá. O cadastro com envio pendente ao Sankhya (alterado no portal e ainda não enviado) fica protegido da carga até o envio passar (dono, 02/12/2026; docs/SANKHYA.md, "Cadastro com envio pendente fica protegido da carga").
 
 ### 7.1 O que atualiza sozinho e quando (02/12/2026)
 
