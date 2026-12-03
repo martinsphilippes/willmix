@@ -242,18 +242,29 @@ export async function createTeamLoginAction(form: FormData) {
   });
 }
 
-export async function setLineDivisionAction(form: FormData) {
+/** Divisão da família (Regras pela Família, dono, 03/12/2026). */
+export async function setFamilyDivisionAction(form: FormData) {
   const user = await requireUser();
   await run("/app/team?tab=lines#lines", async () => {
     assertRole(user, ["admin"]);
-    const lineId = ID.parse(str(form, "lineId"));
-    const { setLineDivision } = await import("@/lib/services/team");
-    await setLineDivision(user, lineId, division.parse(str(form, "division")));
-    return `/app/team?tab=lines&saved=line#l-${lineId}`;
+    const familyCode = z
+      .string()
+      .trim()
+      .min(1)
+      .max(40)
+      .regex(/^[\w.-]+$/)
+      .parse(str(form, "familyCode"));
+    const { setFamilyDivision } = await import("@/lib/services/team");
+    await setFamilyDivision(
+      user,
+      familyCode,
+      division.parse(str(form, "division")),
+    );
+    return `/app/team?tab=lines&saved=line#f-${familyCode}`;
   });
 }
 
-/** Distribui as pendências sem responsável pela divisão da linha. */
+/** Distribui as pendências sem responsável pela divisão da família. */
 export async function distributeUnassignedAction() {
   const user = await requireUser();
   await run("/app/team?tab=lines", async () => {

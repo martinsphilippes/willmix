@@ -176,7 +176,13 @@ async function portalMatches(entity: SankhyaEntityKey, rows: SankhyaRow[]) {
       const hit = lines.find((l) => norm(l.name) === norm(row.DESCRGRUPOPROD));
       out.set(
         row,
-        hit ? { id: hit.id, label: hit.name, href: `/app/lines` } : null,
+        hit
+          ? {
+              id: hit.id,
+              label: hit.name,
+              href: `/app/products?line=${encodeURIComponent(hit.id)}`,
+            }
+          : null,
       );
     }
   } else if (entity === "orders") {

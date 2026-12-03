@@ -74,7 +74,7 @@ export const pt = {
   "internalTeam.tabs": "Seções da Equipe Interna",
   "internalTeam.tab.team": "Equipe",
   "internalTeam.tab.structure": "Cargos, áreas e funções",
-  "internalTeam.tab.lines": "Linhas e divisões",
+  "internalTeam.tab.lines": "Famílias e divisões",
   "internalTeam.subtab.positions": "Cargos",
   "internalTeam.subtab.areas": "Áreas",
   "internalTeam.subtab.functions": "Funções e acessos",
@@ -82,7 +82,7 @@ export const pt = {
     "Uma linha por pessoa da Wellmix: cargo, área, funções, a quem responde e quantas telas abre. Clique em cada informação para ver o detalhe.",
   "internalTeam.btn.screens": "Gestão de telas",
   "internalTeam.btn.structure": "Cargos, áreas e funções",
-  "internalTeam.btn.lines": "Linhas e divisões",
+  "internalTeam.btn.lines": "Famílias e divisões",
   "internalTeam.col.name": "Nome",
   "internalTeam.col.position": "Cargo",
   "internalTeam.col.area": "Área",
@@ -208,7 +208,7 @@ export const pt = {
   "internalTeam.origin.removed": "Ajuste individual (desmarcada)",
   "internalTeam.origin.legacy": "Lista individual antiga",
   "internalTeam.distribute.ask":
-    "Peça ao administrador para distribuir (Equipe Interna → Linhas e divisões).",
+    "Peça ao administrador para distribuir (Equipe Interna → Famílias e divisões).",
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
@@ -283,7 +283,7 @@ export const en: Record<keyof typeof pt, string> = {
   "internalTeam.tabs": "Internal team sections",
   "internalTeam.tab.team": "Team",
   "internalTeam.tab.structure": "Job titles, areas and functions",
-  "internalTeam.tab.lines": "Lines and divisions",
+  "internalTeam.tab.lines": "Families and divisions",
   "internalTeam.subtab.positions": "Job titles",
   "internalTeam.subtab.areas": "Areas",
   "internalTeam.subtab.functions": "Functions and access",
@@ -291,7 +291,7 @@ export const en: Record<keyof typeof pt, string> = {
     "One row per Wellmix person: job title, area, functions, who they report to and how many screens they open. Click any item for details.",
   "internalTeam.btn.screens": "Screen management",
   "internalTeam.btn.structure": "Job titles, areas and functions",
-  "internalTeam.btn.lines": "Lines and divisions",
+  "internalTeam.btn.lines": "Families and divisions",
   "internalTeam.col.name": "Name",
   "internalTeam.col.position": "Job title",
   "internalTeam.col.area": "Area",
@@ -418,7 +418,7 @@ export const en: Record<keyof typeof pt, string> = {
   "internalTeam.origin.removed": "Individual adjustment (unticked)",
   "internalTeam.origin.legacy": "Old individual list",
   "internalTeam.distribute.ask":
-    "Ask the admin to distribute (Internal team → Lines and divisions).",
+    "Ask the admin to distribute (Internal team → Families and divisions).",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -484,7 +484,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "internalTeam.tabs": "内部团队栏目",
   "internalTeam.tab.team": "团队",
   "internalTeam.tab.structure": "职位、部门与职能",
-  "internalTeam.tab.lines": "产品线与事业部",
+  "internalTeam.tab.lines": "品类与事业部",
   "internalTeam.subtab.positions": "职位",
   "internalTeam.subtab.areas": "部门",
   "internalTeam.subtab.functions": "职能与权限",
@@ -492,7 +492,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "每位 Wellmix 员工一行：职位、部门、职能、汇报对象以及可打开的页面数。点击任一信息查看详情。",
   "internalTeam.btn.screens": "页面管理",
   "internalTeam.btn.structure": "职位、部门与职能",
-  "internalTeam.btn.lines": "产品线与事业部",
+  "internalTeam.btn.lines": "品类与事业部",
   "internalTeam.col.name": "姓名",
   "internalTeam.col.position": "职位",
   "internalTeam.col.area": "部门",
@@ -610,5 +610,5 @@ export const zh: Record<keyof typeof pt, string> = {
   "internalTeam.origin.added": "个人调整（勾选）",
   "internalTeam.origin.removed": "个人调整（取消勾选）",
   "internalTeam.origin.legacy": "旧的个人列表",
-  "internalTeam.distribute.ask": "请管理员分配（内部团队 → 产品线与事业部）。",
+  "internalTeam.distribute.ask": "请管理员分配（内部团队 → 品类与事业部）。",
 };

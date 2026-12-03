@@ -125,9 +125,8 @@ export function quoteEmpty(
  * Parceiros ativos que atendem as linhas da cotação, cada um uma vez só:
  * - os que marcaram a família de alguma das linhas ("Grupo de produto
  *   (família)" no cadastro; dono, 18/11/2026; docs/PARTNER_FAMILIES.md);
- * - os vínculos antigos fornecedor × linha (`supplier_lines`, "Linhas
- *   atendidas") ainda não convertidos em família; o convertido segue a
- *   família (desmarcada, o parceiro sai);
+ *   os vínculos antigos fornecedor × linha (`supplier_lines`) não são mais
+ *   lidos (dono, 03/12/2026; a tabela fica, vazia em produção);
  * - o fornecedor principal dos produtos da linha e os fornecedores ligados
  *   aos produtos cotados (`product_suppliers`), como sempre.
  * Entram Fornecedor, Trading, Supplier e Factory (antes, só o Fornecedor).
@@ -141,16 +140,12 @@ export async function supplierIdsForLines(
   const ids = new Set<string>();
   if (lines.length) {
     const { familyCodesForLines } = await import("./product-families");
-    const [explicit, products, families] = await Promise.all([
-      store
-        .list("supplier_lines", { filter: { lineId: lines } })
-        .catch(() => []),
+    const [products, families] = await Promise.all([
       listColumns(store, "products", ["supplierId", "lineId"], {
         filter: { lineId: lines, active: true },
       }),
       familyCodesForLines(lines).catch(() => [] as string[]),
     ]);
-    for (const l of explicit) if (!l.familyConvertedAt) ids.add(l.supplierId);
     for (const p of products) if (p.supplierId) ids.add(p.supplierId);
     if (families.length) {
       const links = await store
@@ -1403,53 +1398,3 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
   return drafts;
 }
 
-/* ------------------------------------------------------------------------ */
-/* Fornecedor × linha (cadastro)                                            */
-/* ------------------------------------------------------------------------ */
-
-/** As linhas que o fornecedor atende (cadastro explícito). */
-export async function supplierLineIds(supplierId: string): Promise<string[]> {
-  const rows = await getStore()
-    .list("supplier_lines", { filter: { supplierId } })
-    .catch(() => []);
-  return rows.map((r) => r.lineId).sort();
-}
-
-/**
- * Grava as linhas que o fornecedor atende (Cadastros → fornecedor): quem
- * entra na cotação de compra de cada linha. Troca a lista inteira.
- */
-export async function setSupplierLines(
-  user: User,
-  supplierId: string,
-  lineIds: string[],
-): Promise<void> {
-  if (!isWellmix(user)) throw new PurchaseQuoteError("forbidden");
-  const { assertScreen } = await import("@/lib/auth/screens");
-  assertScreen(user, "parties");
-  const store = getStore();
-  const supplier = await store.get("parties", supplierId);
-  if (!supplier || supplier.type !== "supplier")
-    throw new PurchaseQuoteError("not_found");
-  const wanted = new Set(lineIds);
-  const current = await store.list("supplier_lines", {
-    filter: { supplierId },
-  });
-  for (const row of current)
-    if (!wanted.has(row.lineId)) await store.remove("supplier_lines", row.id);
-  const have = new Set(current.map((r) => r.lineId));
-  for (const lineId of wanted)
-    if (!have.has(lineId))
-      await store.create("supplier_lines", {
-        supplierId,
-        lineId,
-        createdByUserId: user.id,
-      });
-  await audit(
-    user,
-    "supplier.lines",
-    "party",
-    supplierId,
-    `Linhas atendidas por ${supplier.name}: ${[...wanted].join(", ") || "nenhuma"}`,
-  );
-}

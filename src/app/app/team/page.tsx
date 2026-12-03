@@ -19,8 +19,7 @@ import {
   type FunctionDef,
 } from "@/lib/auth/function-access";
 import {
-  getStore,
-  type ProductLine,
+  type ProductFamilyRow,
   type TeamArea,
   type TeamPending,
   type TeamPosition,
@@ -53,6 +52,7 @@ import { listTeamPositions } from "@/lib/services/team-positions";
 import { listTeamPending } from "@/lib/services/team-pending";
 import { SubmitButton } from "@/components/submit-button";
 import { wellmixTeam } from "@/lib/services/team";
+import { listProductFamilies } from "@/lib/services/product-families";
 import { loadFunctionDefs } from "@/lib/services/team-functions";
 import { isRetiredAction } from "@/lib/auth/permission-modules";
 import {
@@ -62,7 +62,7 @@ import {
   distributeUnassignedAction,
   renameTeamAreaAction,
   renameTeamPositionAction,
-  setLineDivisionAction,
+  setFamilyDivisionAction,
   setTeamAreaActiveAction,
   setTeamPositionActiveAction,
   setTeamPositionAreaAction,
@@ -144,10 +144,10 @@ export default async function TeamPage({
   const [team, lines, defs, areas, positions, former, pending] =
     await Promise.all([
       wellmixTeam(),
-      getStore().list("product_lines", {
-        filter: { active: true },
-        orderBy: "name",
-      }),
+      // Divisão pela família (Regras pela Família, dono, 03/12/2026).
+      tab === "lines"
+        ? listProductFamilies()
+        : Promise.resolve([] as ProductFamilyRow[]),
       loadFunctionDefs(),
       listTeamAreas(),
       listTeamPositions(),
@@ -293,7 +293,7 @@ export default async function TeamPage({
           view={one("view") === "actions" ? "actions" : "screens"}
         />
       ) : null}
-      {tab === "lines" ? <LinesTab t={t} lines={lines} /> : null}
+      {tab === "lines" ? <LinesTab t={t} families={lines} /> : null}
       {tab === "areas" ? (
         <AreasTab t={t} team={team} areas={areas} positions={positions} />
       ) : null}
@@ -922,7 +922,7 @@ function FunctionsTab({
   );
 }
 
-/* ---------------- Linha de produto e divisão ---------------- */
+/* ---------------- Família (Categoria) e divisão ---------------- */
 
 function DivisionOptions({ t }: { t: Translate }) {
   return (
@@ -937,7 +937,13 @@ function DivisionOptions({ t }: { t: Translate }) {
   );
 }
 
-function LinesTab({ t, lines }: { t: Translate; lines: ProductLine[] }) {
+function LinesTab({
+  t,
+  families,
+}: {
+  t: Translate;
+  families: ProductFamilyRow[];
+}) {
   return (
     <Card title={t("team.lines")}>
       <div id="lines" className="scroll-mt-4" />
@@ -951,32 +957,38 @@ function LinesTab({ t, lines }: { t: Translate; lines: ProductLine[] }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
-          {lines.map((line) => {
-            const formId = `line-${line.id}`;
+          {families.map((family) => {
+            const formId = `family-${family.code}`;
             return (
               <tr
-                key={line.id}
-                id={`l-${line.id}`}
+                key={family.id}
+                id={`f-${family.code}`}
                 className={rowClass}
-                data-team-line={line.id}
+                data-team-family={family.code}
               >
-                <Td className="font-medium text-zinc-900">{line.name}</Td>
+                <Td className="font-medium text-zinc-900">
+                  {family.code} - {family.name}
+                </Td>
                 <Td>
                   <div className="w-32">
                     <Select
                       dense
                       name="division"
                       form={formId}
-                      defaultValue={line.division ?? ""}
-                      aria-label={`${t("team.col.division")}: ${line.name}`}
+                      defaultValue={family.division ?? ""}
+                      aria-label={`${t("team.col.division")}: ${family.name}`}
                     >
                       <DivisionOptions t={t} />
                     </Select>
                   </div>
                 </Td>
                 <Td>
-                  <form id={formId} action={setLineDivisionAction}>
-                    <input type="hidden" name="lineId" value={line.id} />
+                  <form id={formId} action={setFamilyDivisionAction}>
+                    <input
+                      type="hidden"
+                      name="familyCode"
+                      value={family.code}
+                    />
                     <SubmitButton
                       variant="secondary"
                       className="px-2.5 py-1 text-xs"

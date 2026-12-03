@@ -468,10 +468,12 @@ export function navFor(
               step: "registry/products",
             },
           ],
-          ["lines", { href: "/app/lines", key: "nav.lines" }],
           // Catálogo de materiais (dono, 21/11/2026): a lista que o
           // fornecedor escolhe na ficha técnica da cotação.
           ["products", { href: "/app/materials", key: "nav.materials" }],
+          // Famílias (Categoria) com as regras dos produtos (dono,
+          // 03/12/2026, "Regras pela Família"; antes Linhas, /app/lines).
+          ["lines", { href: "/app/registry/family", key: "nav.lines" }],
           // Grupos, Cód. da Linha e Layouts de embalagem do Sankhya (dono,
           // 01/12/2026): ver o que há lá e cadastrar.
           [

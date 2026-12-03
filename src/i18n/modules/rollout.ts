@@ -70,7 +70,7 @@ export const pt = {
   "rollout.area.panels.hint": "Painéis por área e Painel de SLA.",
   "rollout.area.registry": "Cadastros",
   "rollout.area.registry.hint":
-    "Produtos, Clientes, Linhas, Materiais e as tabelas do Sankhya (grupos, linha, layout).",
+    "Produtos, Clientes, Famílias, Materiais e as tabelas do Sankhya (grupos, linha, layout).",
   "rollout.area.management": "Gestão",
   "rollout.area.management.hint":
     "Equipe, Parceiros, Configurações e Auditoria para quem não é administrador.",
@@ -143,7 +143,7 @@ export const en = {
   "rollout.area.panels.hint": "Dashboards by area and the SLA panel.",
   "rollout.area.registry": "Registries",
   "rollout.area.registry.hint":
-    "Products, Customers, Lines, Materials and the Sankhya tables (groups, line, layout).",
+    "Products, Customers, Families, Materials and the Sankhya tables (groups, line, layout).",
   "rollout.area.management": "Management",
   "rollout.area.management.hint":
     "Team, Partners, Settings and Audit for non-administrators.",
@@ -207,7 +207,7 @@ export const zh = {
   "rollout.area.panels.hint": "各部门看板和 SLA 看板。",
   "rollout.area.registry": "主数据",
   "rollout.area.registry.hint":
-    "产品、客户、产品线、材料以及 Sankhya 表（组、线、版式）。",
+    "产品、客户、品类、材料以及 Sankhya 表（分组、线、版式）。",
   "rollout.area.management": "管理",
   "rollout.area.management.hint": "非管理员的团队、合作伙伴、设置和审计。",
 };

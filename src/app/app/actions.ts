@@ -34,7 +34,6 @@ import {
   getStore,
   PARTY_EXTRA_DEFAULTS,
   PAYMENT_EXTRA_DEFAULTS,
-  LINE_EXTRA_DEFAULTS,
   ROLES,
   LOCALES,
   type DocumentType,
@@ -1296,71 +1295,6 @@ export async function saveProductAction(form: FormData) {
   });
 }
 
-export async function saveLineAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/lines", async () => {
-    assertWellmix(user);
-    assertScreen(user, "lines");
-    const name = str(form, "name");
-    if (name.length < 2) throw new Error("invalid_name");
-    const requirements = str(form, "requirements")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const [key, label, type = "file", required = "1"] = line
-          .split("|")
-          .map((p) => p.trim());
-        return {
-          key: key.replace(/[^a-z0-9_]/gi, "_").toLowerCase(),
-          label: label || key,
-          type: ([
-            "file",
-            "photo",
-            "text",
-            "number",
-            "date",
-            "confirm",
-          ].includes(type)
-            ? type
-            : "file") as never,
-          required: required !== "0",
-          role: "supplier" as const,
-        };
-      });
-    const id = str(form, "id");
-    const store = getStore();
-    let manualDocumentId: string | null = null;
-    const manual = form.get("manual");
-    if (manual instanceof File && manual.size > 0) {
-      manualDocumentId = (
-        await uploadDocument(user, manual, {
-          type: "manual",
-          visibility: "supplier",
-        })
-      ).id;
-    }
-    if (id) {
-      const existing = await store.get("product_lines", id);
-      await store.update("product_lines", id, {
-        name,
-        requirements,
-        manualDocumentId:
-          manualDocumentId ?? existing?.manualDocumentId ?? null,
-      });
-    } else {
-      await store.create("product_lines", {
-        ...LINE_EXTRA_DEFAULTS,
-        name,
-        requirements,
-        requiredCertifications: null,
-        manualDocumentId,
-        active: true,
-      });
-    }
-  });
-}
-
 export async function importCsvAction(form: FormData) {
   const user = await requireUser();
   const entity = str(form, "entity");
@@ -1637,8 +1571,7 @@ export async function saveSettingsAction(form: FormData) {
       throw new Error("ai_key_invalid");
     for (const [key, value] of pairs) await setSetting(key, value as never);
     if (aiKey || aiKeyClear) {
-      const { saveAiCredential } =
-        await import("@/lib/services/ai-credential");
+      const { saveAiCredential } = await import("@/lib/services/ai-credential");
       await saveAiCredential(aiKey || null, user.id);
       await audit(
         user,

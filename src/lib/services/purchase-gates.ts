@@ -14,6 +14,7 @@ import {
 } from "@/lib/purchase-lanes";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { audit } from "./audit";
+import { lineWithRules } from "./family-rules";
 
 /*
  * Itens que o sistema confere sozinho no pedido de compra (mapa do processo,
@@ -79,9 +80,8 @@ export async function certificationCoversHorizon(
   const { getSettings } = await import("@/lib/settings");
   const settings = await getSettings();
   const product = await store.get("products", productId);
-  const line = product
-    ? await store.get("product_lines", product.lineId)
-    : null;
+  // Certificações da família do grupo (dono, 03/12/2026).
+  const line = product ? await lineWithRules(product.lineId) : null;
   const kinds = (line?.requiredCertifications ?? [])
     .map((k) => k.trim())
     .filter(Boolean);

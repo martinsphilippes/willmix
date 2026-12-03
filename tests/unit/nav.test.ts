@@ -135,9 +135,11 @@ describe("menu lateral", () => {
           // Formas de pagamento do cliente (dono, 02/12/2026): só o admin.
           "/app/settings/payment-plans",
           "/app/products",
-          "/app/lines",
           // Catálogo de materiais (dono, 21/11/2026).
           "/app/materials",
+          // Famílias (Categoria) com as regras, no lugar de Linhas (dono,
+          // 03/12/2026).
+          "/app/registry/family",
           // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
           "/app/registry/group",
           "/app/registry/line",
@@ -273,7 +275,7 @@ describe("menu lateral", () => {
     expect(buyer).toContain("/app/booking");
     expect(buyer).toContain("/app/flow/order/orders");
     expect(buyer).toContain("/app/products");
-    expect(buyer).not.toContain("/app/lines");
+    expect(buyer).not.toContain("/app/registry/family");
     expect(buyer).not.toContain("/app/finance");
     expect(buyer).not.toContain("/app/payables");
     expect(view({ role: "operator", functions: ["designer"] })).toEqual([

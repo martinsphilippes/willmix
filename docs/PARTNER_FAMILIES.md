@@ -79,7 +79,6 @@ Nomes repetidos são grupos diferentes do Sankhya, como BRINQUEDOS 10000000 e BR
 1. quem marcou a família de alguma das linhas da cotação;
 2. o fornecedor principal dos produtos ativos das linhas (`products.supplierId`), como sempre;
 3. os fornecedores ligados aos produtos cotados (`product_suppliers`), como sempre;
-4. o vínculo antigo das "Linhas atendidas" ainda não convertido (abaixo).
 
 Entram só os parceiros ativos dos quatro tipos. O resto do fluxo não muda:
 
@@ -124,6 +123,7 @@ Quem vence a cotação vira o fornecedor do pedido (decisão 1), então os três
   - Depois de convertido, a família manda: desmarcá-la tira o parceiro da cotação, e outra atualização não a refaz.
   - O vínculo de uma linha sem grupo do Sankhya não é convertido e continua valendo na cotação como antes.
 - **Em produção (18/11/2026)**: 0 vínculos em `supplier_lines` e 0 cotações de compra. Nada a converter.
+- **Saiu (03/12/2026)**: a conversão, a leitura dos vínculos antigos na cotação e a ação e o serviço das "Linhas atendidas" (`setSupplierLines`). A tabela `supplier_lines` fica no banco, sem uso.
 
 ## Banco (aditivo)
 
@@ -135,10 +135,20 @@ Quem vence a cotação vira o fornecedor do pedido (decisão 1), então os três
 - Coluna `product_lines.familyCode`, com o índice `product_lines_by_family`.
 - Coluna `supplier_lines.familyConvertedAt`.
 
-Nada sai:
+Nada sai do banco: a tabela `supplier_lines` continua (sem leitura desde 03/12/2026).
 
-- a tabela `supplier_lines` continua;
-- a ação e o serviço das "Linhas atendidas" continuam, sem tela que os chame.
+## Regras pela Família (dono, 03/12/2026)
+
+Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **grupo** do Sankhya, o último nível da árvore (Categoria → Coleção → Sub grupo → Grupo, ligado pelo `sankhyaCode` = CODGRUPOPROD). Configurar regra grupo a grupo era trabalho demais, então:
+
+- **As regras sobem para a família** (`product_families`, a Categoria, 1º nível): o checklist da Preparação, as certificações obrigatórias, os prompts de IA, a agência de arte e a divisão (o analista responsável). Valem para todos os produtos dos grupos da família (produto → grupo → `familyCode` → família).
+- **Leitura**: `src/lib/family-rules.ts` (`rulesOfFamily`, `withFamilyRules`) e `src/lib/services/family-rules.ts` (`lineWithRules`, `linesWithRules`). Família sem regra: o checklist padrão (`DEFAULT_PREPARATION_REQUIREMENTS`) e nada mais. As colunas antigas da linha ficam no banco, mas ninguém as lê.
+- **Tela**: Cadastros → **Famílias (Categoria)** (`/app/registry/family`), ao lado de Grupos de produto, na tabela padrão, com "Editar regras" por família (checklist, certificações, agência e IA; `src/app/app/actions/family-rules.ts`). Acesso: a tela de sempre das Linhas (`lines`, mesma chave, as funções gravadas continuam valendo). O "Atualizar do Sankhya" ali é do administrador.
+- **Divisão**: Equipe Interna → **Famílias e divisões** (`/app/team?tab=lines`, `setFamilyDivision`); o "Distribuir agora" e a escolha do analista (`pickOwner`) seguem a divisão da família do produto.
+- **Agência**: o pedido novo herda a agência da família do grupo (`lineAgencyOf`); ao salvar a agência na família, os pedidos abertos dos grupos dela sem agência a recebem (`applyFamilyAgency`).
+- **`/app/lines` saiu**: o endereço leva para Famílias; o item do menu saiu. Na tela, a palavra "Linha" (do produto) virou **Grupo**, o nome do Sankhya (lista e filtro de Produtos, ficha, comissões e margem, tabela de preços, importação). O "Cód. da Linha" (AD_LINHA, `/app/registry/line`) é outra coisa e não mudou.
+- **Banco (aditivo)**: `product_families.requirements`, `requiredCertifications`, `prompts`, `agencyId` e `division`. Vazio vale o padrão; nenhuma regra antiga foi copiada (em produção, as 1.080 linhas tinham só o checklist padrão, sem certificação, agência, divisão ou prompt).
+- **Grupos, Cód. da Linha e Layouts** (`/app/registry/<kind>`): também na tabela padrão (busca, ordenação e paginação do `<Table>`), com todas as linhas.
 
 ## Onde está
 

@@ -115,8 +115,14 @@ async function purchaseOrder(sku: string): Promise<Order> {
   );
   await setTestFamily(lot.id);
   await lots.closeBookingLot(admin, lot.id);
+  // As certificações exigidas vêm da família do grupo (dono, 03/12/2026).
+  const certFamilies = new Set(
+    (await store.list("product_families"))
+      .filter((f) => f.requiredCertifications?.length)
+      .map((f) => f.code),
+  );
   const line = (await store.list("product_lines")).find(
-    (l) => l.requiredCertifications?.length,
+    (l) => l.familyCode && certFamilies.has(l.familyCode),
   )!;
   const request = await svc.openSupplierRequest(admin, {
     itemId: items[0].id,

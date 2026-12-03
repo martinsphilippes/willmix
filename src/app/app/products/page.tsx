@@ -339,7 +339,7 @@ export default async function ProductsPage({
           <Select
             name="line"
             defaultValue={filter.lineId}
-            aria-label={t("nav.lines")}
+            aria-label={t("catalog.line")}
             className="w-auto"
           >
             <option value="">{t("prodList.allLines")}</option>
@@ -456,7 +456,7 @@ export default async function ProductsPage({
                   <Th>{t("common.name")}</Th>
                   <Th>SKU</Th>
                   <Th>{t("prodList.col.supplierSku")}</Th>
-                  <Th>{t("nav.lines")}</Th>
+                  <Th>{t("catalog.line")}</Th>
                   {seesPrice ? (
                     <Th className="text-right">{t("common.price")}</Th>
                   ) : null}

@@ -22,6 +22,7 @@ import {
 } from "@/lib/auth/screens";
 import { loginLabel } from "@/lib/auth/login-id";
 import { audit } from "./audit";
+import { lineWithRules, linesWithRules } from "./family-rules";
 
 /*
  * Equipe da Wellmix e divisões (painel de SLA, docs/SLA_PANEL.md). Cada login
@@ -386,24 +387,29 @@ export async function removeTeamMember(
   return result;
 }
 
-/** Define a divisão de uma linha de produto (só admin). */
-export async function setLineDivision(
+/**
+ * Define a divisão de uma família (Categoria) de produto (só admin). Regras
+ * pela Família (dono, 03/12/2026): vale para todos os grupos da família.
+ */
+export async function setFamilyDivision(
   user: User,
-  lineId: string,
+  familyCode: string,
   division: Division | null,
 ): Promise<void> {
   if (!isAdmin(user)) throw new ForbiddenError();
   const store = getStore();
-  const line = await store.get("product_lines", lineId);
-  if (!line) throw new TeamError("not_found");
-  await store.update("product_lines", line.id, { division });
+  const [family] = await store.list("product_families", {
+    filter: { code: familyCode },
+  });
+  if (!family) throw new TeamError("not_found");
+  await store.update("product_families", family.id, { division });
   await audit(
     user,
-    "team.line_division",
-    "product_line",
-    line.id,
-    `Divisão da linha ${line.name}`,
-    { division: line.division ?? null },
+    "team.family_division",
+    "product_family",
+    family.code,
+    `Divisão da família ${family.name} (${family.code})`,
+    { division: family.division ?? null },
     { division },
   );
 }
@@ -441,9 +447,10 @@ async function openLoad(team: User[]): Promise<Map<string, number>> {
 }
 
 /**
- * Analista para um produto: a divisão da linha do produto; entre os analistas
- * ativos da divisão, o com menos pendências abertas (empate: ordem do nome).
- * Sem produto, sem linha, linha sem divisão ou divisão sem analista: nulo.
+ * Analista para um produto: a divisão da família do grupo do produto (dono,
+ * 03/12/2026); entre os analistas ativos da divisão, o com menos pendências
+ * abertas (empate: ordem do nome). Sem produto, sem grupo, família sem
+ * divisão ou divisão sem analista: nulo.
  */
 export async function pickOwner(
   productId: string | null | undefined,
@@ -461,7 +468,7 @@ export async function pickOwner(
   else {
     const product = await store.get("products", productId);
     if (!product?.lineId) return null;
-    const line = await store.get("product_lines", product.lineId);
+    const line = await lineWithRules(product.lineId);
     division = line?.division ?? null;
   }
   if (!division) return null;
@@ -478,11 +485,11 @@ export async function pickOwner(
 
 /**
  * Distribui o que está sem responsável (só admin): solicitações abertas pela
- * divisão da linha do produto; pedidos em andamento pela solicitação (ou pelo
+ * divisão da família do produto; pedidos em andamento pela solicitação (ou pelo
  * produto do pedido). Para dados de antes da regra ou de antes da divisão.
  * Com `fromUserId` (Excluir acesso), só as pendências daquele login; as
  * outras sem responsável ficam para "Distribuir agora". `left`: as que não
- * tinham para quem ir (linha sem divisão ou divisão sem analista).
+ * tinham para quem ir (família sem divisão ou divisão sem analista).
  */
 export async function distributeUnassigned(
   user: User,
@@ -530,11 +537,7 @@ export async function distributeUnassigned(
     "id",
   );
   const lines = indexBy(
-    await listByIds(
-      store,
-      "product_lines",
-      [...products.values()].map((p) => p.lineId),
-    ),
+    await linesWithRules([...products.values()].map((p) => p.lineId)),
     "id",
   );
   const context = {

@@ -70,14 +70,13 @@ export interface FamilySyncResult {
   updated: number;
   inactivated: number;
   lines: number;
-  converted: number;
 }
 
 /**
  * Atualiza o cadastro de famílias e a família de cada linha pela árvore de
  * grupos do Sankhya. Sem o Sankhya (não configurado ou fora do ar): nulo, e
- * nada muda. Converte os vínculos antigos "Linhas atendidas"
- * (`supplier_lines`) em famílias atendidas, sem apagar os antigos.
+ * nada muda. (A conversão dos vínculos antigos "Linhas atendidas",
+ * `supplier_lines`, saiu em 03/12/2026: a tabela está vazia em produção.)
  */
 export async function syncProductFamilies(
   user: User | null,
@@ -89,7 +88,7 @@ export async function syncProductFamilies(
   return applyFamilyTree(user, groups);
 }
 
-/** A árvore já lida: grava as famílias, a família das linhas e converte. */
+/** A árvore já lida: grava as famílias e a família das linhas. */
 export async function applyFamilyTree(
   user: User | null,
   groups: ReadonlyMap<string, GroupNode>,
@@ -161,21 +160,12 @@ export async function applyFamilyTree(
           await store.update("product_lines", id, { familyCode: family });
       changedLines += chunk.length;
     }
-  const converted = await convertLineLinks(
-    user,
-    new Map(
-      lines.map((l) => [
-        l.id,
-        familyCodeOf(l.sankhyaCode, groups) ?? l.familyCode ?? null,
-      ]),
-    ),
-  );
   await audit(
     user,
     "product_families.sync",
     "product_family",
     "sankhya",
-    `Famílias do Sankhya: ${tree.length} (${created} novas, ${updated} alteradas, ${inactivated} inativadas); ${changedLines} linha(s) com a família; ${converted} vínculo(s) de linha convertido(s)`,
+    `Famílias do Sankhya: ${tree.length} (${created} novas, ${updated} alteradas, ${inactivated} inativadas); ${changedLines} linha(s) com a família`,
   );
   return {
     families: tree.length,
@@ -183,48 +173,9 @@ export async function applyFamilyTree(
     updated,
     inactivated,
     lines: changedLines,
-    converted,
   };
 }
 
-/**
- * Vínculos antigos fornecedor × linha (`supplier_lines`, "Linhas
- * atendidas"): cada um ainda não convertido vira o vínculo com a família da
- * linha (se ainda não existe) e fica marcado (`familyConvertedAt`). Converte
- * uma vez só: desmarcar a família depois não é desfeito por outra
- * atualização, e a cotação passa a seguir a família (a seção da tela). Nada
- * é apagado; o vínculo de linha sem família (sem grupo do Sankhya) não é
- * convertido e continua valendo na cotação como antes.
- */
-async function convertLineLinks(
-  user: User | null,
-  lineFamily: ReadonlyMap<string, string | null>,
-): Promise<number> {
-  const store = getStore();
-  const old = (await store.list("supplier_lines").catch(() => [])).filter(
-    (row) => !row.familyConvertedAt,
-  );
-  if (!old.length) return 0;
-  const links = await store.list("party_families").catch(() => []);
-  const have = new Set(links.map((l) => `${l.partyId}|${l.familyCode}`));
-  const now = new Date().toISOString();
-  let converted = 0;
-  for (const row of old) {
-    const family = lineFamily.get(row.lineId);
-    if (!family) continue;
-    if (!have.has(`${row.supplierId}|${family}`)) {
-      await store.create("party_families", {
-        partyId: row.supplierId,
-        familyCode: family,
-        createdByUserId: row.createdByUserId ?? user?.id ?? null,
-      });
-      have.add(`${row.supplierId}|${family}`);
-    }
-    await store.update("supplier_lines", row.id, { familyConvertedAt: now });
-    converted++;
-  }
-  return converted;
-}
 
 let lastAttempt = 0;
 let pendingFill: Promise<void> | null = null;

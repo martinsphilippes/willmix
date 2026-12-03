@@ -49,10 +49,16 @@ describe("fotos e arquivos do checklist", () => {
     // A linha pede uma foto como opcional: no pedido ela nasce obrigatória.
     const store = getStore();
     const product = (await store.get("products", "prod-jarra"))!;
+    // O checklist vem da família do grupo do produto (dono, 03/12/2026).
     const line = (await store.get("product_lines", product.lineId))!;
-    await store.update("product_lines", line.id, {
+    const family = (
+      await store.list("product_families", {
+        filter: { code: line.familyCode! },
+      })
+    )[0];
+    await store.update("product_families", family.id, {
       requirements: [
-        ...(line.requirements ?? []),
+        ...(family.requirements ?? []),
         {
           key: "foto_extra",
           label: "Foto extra",

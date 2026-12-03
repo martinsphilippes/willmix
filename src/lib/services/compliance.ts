@@ -14,6 +14,7 @@ import { getSettings } from "@/lib/settings";
 import { audit } from "./audit";
 import { uploadDocument } from "./documents";
 import { openReview, resolveReviews } from "./reviews";
+import { lineWithRules } from "./family-rules";
 
 /**
  * Certificações e compliance. A linha de produto declara o que é obrigatório
@@ -155,9 +156,8 @@ export async function checkProductCompliance(
   const store = getStore();
   const settings = await getSettings();
   const product = await store.get("products", productId);
-  const line = product
-    ? await store.get("product_lines", product.lineId)
-    : null;
+  // Certificações da família do grupo (dono, 03/12/2026).
+  const line = product ? await lineWithRules(product.lineId) : null;
   const required = (line?.requiredCertifications ?? [])
     .map((k) => k.trim())
     .filter(Boolean);
