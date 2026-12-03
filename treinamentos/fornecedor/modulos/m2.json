@@ -172,7 +172,7 @@
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
-     "rotulo": "Convites de book",
+     "rotulo": "Consultas",
      "acao": "mostrar",
      "destaque_em": {
       "em": "menu"

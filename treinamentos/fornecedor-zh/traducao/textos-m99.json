@@ -68,5 +68,8 @@
  "Um pedido só, com três contratos": "一个订单，三份合同",
  "Três books": "三个 Book",
  "Três solicitações separadas": "三张独立的询单",
- "O pedido pai guarda o total, a negociação e as artes. Cada programação vira um pedido filho, com contrato, sinal, produção e embarque próprios.": "父订单保存总量、谈判和设计稿。每一批变成一个子订单，有自己的合同、定金、生产和装船。"
+ "O pedido pai guarda o total, a negociação e as artes. Cada programação vira um pedido filho, com contrato, sinal, produção e embarque próprios.": "父订单保存总量、谈判和设计稿。每一批变成一个子订单，有自己的合同、定金、生产和装船。",
+ "Em \"Consultas\"": "在“询盘”里",
+ "Em \"Lista de todos os pedidos\" estão todos os seus pedidos, com a etapa. Dentro do pedido, os marcos mostram onde ele está.": "“全部订单列表”里有您的所有订单和所在阶段。打开订单，里程碑会显示订单进行到哪一步。",
+ "No menu \"Pedido\", \"Pedidos\", em \"Lista de todos os pedidos\": abra o pedido e veja os marcos": "在菜单“订单”→“订单”的“全部订单列表”中：打开订单，查看里程碑"
 }

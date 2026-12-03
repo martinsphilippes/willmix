@@ -803,7 +803,7 @@
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
-     "rotulo": "Convites de book",
+     "rotulo": "Consultas",
      "acao": "mostrar",
      "destaque_em": {
       "em": "menu"
@@ -1339,12 +1339,12 @@
     },
     {
      "id": "p15",
-     "fala": "A \"Modalidade de entrega\" já vem igual à do seu book. Mude só se for outra.",
+     "fala": "O \"Incoterm\", a modalidade de entrega, já vem igual à do seu book. Mude só se for outra.",
      "alvo": {
       "seletor": "[data-supplier-answer-incoterm]"
      },
      "acao": "mostrar",
-     "rotulo": "Modalidade de entrega",
+     "rotulo": "Incoterm",
      "rotulo_lado": "esquerda"
     },
     {

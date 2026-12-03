@@ -230,5 +230,10 @@
  "\"Enviar nova proposta\" devolve os valores que você escrever. \"Aceitar\" fecha nos valores da Wellmix e \"Recusar\" mantém a sua resposta anterior.": "“发送新报价”会发回您填写的数值。“接受”按 Wellmix 的数值成交，“拒绝”保留您之前的答复。",
  "Fechar nos valores da Wellmix": "按 Wellmix 的数值成交",
  "A contraproposta serve. Clique no botão que fecha nos valores da Wellmix.": "这个还价可以接受。请点击按 Wellmix 的数值成交的按钮。",
- "\"Aceitar\" faz os valores propostos virarem a sua resposta. Depois disso, a vez é da Wellmix.": "“接受”会让还价的数值成为您的答复。之后，就轮到 Wellmix 了。"
+ "\"Aceitar\" faz os valores propostos virarem a sua resposta. Depois disso, a vez é da Wellmix.": "“接受”会让还价的数值成为您的答复。之后，就轮到 Wellmix 了。",
+ "E clique em \"Consultas\".": "然后点击“询盘”。",
+ "Clique em \"Consultas\"": "点击“询盘”",
+ "Abra \"Meus books\" e clique em \"Consultas\"": "打开“我的 Book”，点击“询盘”",
+ "O \"Incoterm\", a modalidade de entrega, já vem igual à do seu book. Mude só se for outra.": "“贸易条款”，也就是交货方式，默认和您 Book 里的一样。不同时才修改。",
+ "Incoterm": "贸易条款"
 }

@@ -816,7 +816,7 @@
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
-     "rotulo": "Book 邀请",
+     "rotulo": "询盘",
      "acao": "mostrar",
      "legenda": "Você também acha os convites pelo menu, em \"Meus books\", \"Consultas\"."
     },
@@ -1387,14 +1387,14 @@
     },
     {
      "id": "p15",
-     "fala": "“贸易条款”默认和您的 Book 一样。只有不同时才修改。",
+     "fala": "“贸易条款”，也就是交货方式，默认和您 Book 里的一样。不同时才修改。",
      "alvo": {
       "seletor": "[data-supplier-answer-incoterm]"
      },
      "acao": "mostrar",
-     "rotulo": "贸易条款",
+     "rotulo": "贸易术语",
      "rotulo_lado": "esquerda",
-     "legenda": "A \"Modalidade de entrega\" já vem igual à do seu book. Mude só se for outra."
+     "legenda": "O \"Incoterm\", a modalidade de entrega, já vem igual à do seu book. Mude só se for outra."
     },
     {
      "id": "p16",
@@ -1638,7 +1638,7 @@
       "url": "/app/supplier-requests$",
       "rede": true
      },
-     "legenda": "E clique em \"Solicitações ao fornecedor\"."
+     "legenda": "E clique em \"Consultas\"."
     },
     {
      "id": "p3",
