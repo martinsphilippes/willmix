@@ -2233,9 +2233,14 @@ alter table public."materials" add column if not exists "nameKey" text;
 alter table public."materials" add column if not exists "active" boolean;
 alter table public."materials" add column if not exists "createdByUserId" text;
 alter table public."materials" add column if not exists "updatedByUserId" text;
+alter table public."materials" add column if not exists "sankhyaCode" text;
+alter table public."materials" add column if not exists "name" text;
+alter table public."materials" add column if not exists "syncedAt" timestamptz;
 create unique index if not exists "materials_by_name_key" on public."materials" ("nameKey");
+create index if not exists "materials_by_sankhya_code" on public."materials" ("sankhyaCode");
 create index if not exists "materials_created" on public."materials" ("createdAt");
 create index if not exists "materials_created_id" on public."materials" ("createdAt", "id");
+create index if not exists "materials_name_id" on public."materials" ("name", "id");
 
 create table if not exists public."product_families" (
   "id" text primary key,

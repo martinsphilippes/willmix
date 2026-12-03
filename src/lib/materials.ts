@@ -6,7 +6,13 @@
  * A lista inicial é a "Composição:" dos produtos ativos do Sankhya
  * (8.019 produtos, 654 textos, ~255 grafias), unificada: grafias diferentes
  * do mesmo material ("plástico", "plastico", "plático") viram um material
- * só, com as grafias como apelidos. O Cadastro ajusta depois, na tela.
+ * só, com as grafias como apelidos.
+ *
+ * Desde 03/12/2026 (dono) o catálogo é a lista de composições do próprio
+ * Sankhya (AD_COMPOSICOES, a mesma do Cadastrar produto): a lista inicial só
+ * vale até a primeira leitura do Sankhya, quando cada material dela vira a
+ * composição de mesmo nome (o id fica, e as fichas que o citam continuam
+ * lendo) ou sai da escolha (src/lib/services/materials.ts).
  */
 
 export interface MaterialSeed {
@@ -119,7 +125,12 @@ export const MATERIAL_SEED: readonly MaterialSeed[] = [
     pt: "Polietileno (PE)",
     en: "Polyethylene (PE)",
     zh: "聚乙烯 (PE)",
-    aliases: ["polietileno", "pe", "plastico polietileno", "pe (plastico polietileno)"],
+    aliases: [
+      "polietileno",
+      "pe",
+      "plastico polietileno",
+      "pe (plastico polietileno)",
+    ],
   },
   {
     pt: "PET (polietileno tereftalato)",
@@ -346,39 +357,46 @@ export const MATERIAL_SEED: readonly MaterialSeed[] = [
   { pt: "Corante", en: "Colorant", zh: "色素" },
 ];
 
-/** O que a tela e o servidor precisam de um material. */
+/**
+ * O que a tela e o servidor precisam de um material. Desde 03/12/2026 (dono)
+ * o catálogo é a Composição do Sankhya (AD_COMPOSICOES): `code` é o CODIGO e
+ * `name`, a DESCRICAO, o único nome mostrado (a tradução automática da tela
+ * cuida do idioma). `otherNames` são os nomes da lista inicial (pt, en e zh)
+ * que a linha ainda guarda: só para a busca e a leitura de composições.
+ */
 export interface MaterialOption {
   id: string;
-  namePt: string;
-  nameEn: string;
-  nameZh: string;
-  nameKey: string;
+  /** CODIGO da composição no Sankhya (nulo: ainda da lista inicial). */
+  code: string | null;
+  name: string;
+  otherNames: readonly string[];
   active: boolean;
 }
 
-/** O nome no idioma da tela (o português quando falta a tradução). */
-export function materialName(
-  m: Pick<MaterialOption, "namePt" | "nameEn" | "nameZh">,
-  locale: string,
+/** "CODIGO - DESCRICAO" (só o nome sem o código do Sankhya). */
+export function materialLabel(
+  m: Pick<MaterialOption, "code" | "name">,
 ): string {
-  if (locale.startsWith("zh")) return m.nameZh || m.namePt;
-  if (locale.startsWith("en")) return m.nameEn || m.namePt;
-  return m.namePt;
+  return m.code ? `${m.code} - ${m.name}` : m.name;
+}
+
+/** O nome do material (um só; a tradução automática mostra no idioma da tela). */
+export function materialName(m: Pick<MaterialOption, "name">): string {
+  return m.name;
 }
 
 /**
- * Os materiais escolhidos por extenso ("Plástico / Papel"), na ordem da
+ * Os materiais escolhidos por extenso ("PLASTICO / PAPEL"), na ordem da
  * escolha; os que não estão no catálogo ficam de fora.
  */
 export function materialsText(
   ids: readonly string[],
-  catalog: ReadonlyMap<string, Pick<MaterialOption, "namePt" | "nameEn" | "nameZh">>,
-  locale = "pt",
+  catalog: ReadonlyMap<string, Pick<MaterialOption, "name">>,
 ): string {
   return ids
     .map((id) => catalog.get(id))
     .filter((m): m is NonNullable<typeof m> => !!m)
-    .map((m) => materialName(m, locale))
+    .map((m) => m.name)
     .join(" / ");
 }
 
@@ -390,29 +408,48 @@ export function compositionParts(text: string): string[] {
     .filter(Boolean);
 }
 
+/** Chave → id dos materiais ativos, por todos os nomes de cada um. */
+function keysOf(catalog: readonly MaterialOption[]): Map<string, string> {
+  const byKey = new Map<string, string>();
+  // Os do Sankhya primeiro, em ordem do código: o nome igual fica com o
+  // de menor código (as grafias repetidas do Sankhya, "PLASTICO" e
+  // "PLÁSTICO", viram a mesma escolha).
+  const sorted = [...catalog]
+    .filter((m) => m.active)
+    .sort(
+      (a, b) =>
+        Number(!a.code) - Number(!b.code) ||
+        (Number(a.code) || 0) - (Number(b.code) || 0),
+    );
+  for (const m of sorted)
+    for (const name of [m.name, ...m.otherNames]) {
+      const key = materialKey(name);
+      if (key && !byKey.has(key)) byKey.set(key, m.id);
+    }
+  return byKey;
+}
+
 /**
- * Os materiais do catálogo que um texto de composição cita (pelo nome em
- * qualquer idioma ou por uma grafia conhecida). O que não bate fica em
- * `unknown`, para quem revisa ver; nada é inventado.
+ * Os materiais do catálogo que um texto de composição cita: primeiro o texto
+ * inteiro (a composição do Sankhya já combina materiais, "PP + ABS"), depois
+ * cada parte, pelo nome ou por uma grafia conhecida da lista inicial. O que
+ * não bate fica em `unknown`, para quem revisa ver; nada é inventado.
  */
 export function matchMaterials(
   text: string | null | undefined,
   catalog: readonly MaterialOption[],
   aliases: ReadonlyMap<string, string> = SEED_ALIASES,
 ): { ids: string[]; unknown: string[] } {
-  const byKey = new Map<string, string>();
-  for (const m of catalog) {
-    if (!m.active) continue;
-    for (const name of [m.namePt, m.nameEn, m.nameZh])
-      if (name) byKey.set(materialKey(name), m.id);
-  }
-  const byNameKey = new Map(catalog.filter((m) => m.active).map((m) => [m.nameKey, m.id]));
+  const byKey = keysOf(catalog);
+  const find = (key: string) =>
+    byKey.get(key) ??
+    (aliases.has(key) ? byKey.get(aliases.get(key)!) : undefined);
+  const whole = find(materialKey(text ?? ""));
+  if (whole) return { ids: [whole], unknown: [] };
   const ids: string[] = [];
   const unknown: string[] = [];
   for (const part of compositionParts(text ?? "")) {
-    const id =
-      byKey.get(part) ??
-      (aliases.has(part) ? byNameKey.get(aliases.get(part)!) : undefined);
+    const id = find(part);
     if (id) {
       if (!ids.includes(id)) ids.push(id);
     } else unknown.push(part);
@@ -420,9 +457,28 @@ export function matchMaterials(
   return { ids, unknown };
 }
 
+/**
+ * O material da lista inicial que uma composição do Sankhya é, pelo nome
+ * inteiro (em qualquer idioma) ou por uma grafia conhecida; nulo quando não
+ * é exatamente um deles (uma composição com vários materiais não é nenhum).
+ */
+export function seedKeyFor(description: string): string | null {
+  const key = materialKey(description);
+  if (!key) return null;
+  if (SEED_KEYS.has(key)) return SEED_KEYS.get(key)!;
+  return SEED_ALIASES.get(key) ?? null;
+}
+
 /** Grafia conhecida → chave do material da lista inicial. */
 export const SEED_ALIASES: ReadonlyMap<string, string> = new Map(
   MATERIAL_SEED.flatMap((m) =>
     (m.aliases ?? []).map((a) => [materialKey(a), materialKey(m.pt)] as const),
+  ),
+);
+
+/** Nome da lista inicial (pt, en ou zh) → chave do material (pelo pt). */
+const SEED_KEYS: ReadonlyMap<string, string> = new Map(
+  MATERIAL_SEED.flatMap((m) =>
+    [m.pt, m.en, m.zh].map((n) => [materialKey(n), materialKey(m.pt)] as const),
   ),
 );

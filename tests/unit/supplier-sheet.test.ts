@@ -50,8 +50,8 @@ const blank: SupplierSheetDraft = {
 const full: SupplierSheetDraft = sheetFor("x").draft;
 /** O catálogo dos testes puros (a lista inicial tem o mesmo id). */
 const catalog = new Map([
-  [MATERIAL_VIDRO, { namePt: "Vidro" }],
-  ["mat-plastico", { namePt: "Plástico" }],
+  [MATERIAL_VIDRO, { name: "Vidro" }],
+  ["mat-plastico", { name: "Plástico" }],
 ]);
 
 describe("regras puras da ficha técnica", () => {

@@ -54,6 +54,15 @@ export const REMINDER_JOB_STEPS: readonly JobStep[] = [
         await import("@/lib/integrations/sankhya-images")
       ).scheduleImageRefresh(),
   },
+  // Materiais = Composição do Sankhya (dono, 03/12/2026): copia a lista de
+  // composições (AD_COMPOSICOES) para o catálogo. Sem credencial, não muda nada.
+  {
+    name: "materials",
+    run: async () =>
+      (await import("./materials")).syncMaterialsFromSankhya(null, {
+        refresh: true,
+      }),
+  },
   // Solicitações ao fornecedor que passaram do SLA da negociação.
   {
     name: "supplierRequestsLate",

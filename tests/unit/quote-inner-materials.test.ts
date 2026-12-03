@@ -5,8 +5,10 @@ import { innerFromDemands, quoteInnerState } from "@/lib/quote-inner";
 import {
   MATERIAL_SEED,
   matchMaterials,
+  materialLabel,
   materialSeedId,
   materialsText,
+  seedKeyFor,
 } from "@/lib/materials";
 
 /*
@@ -24,6 +26,7 @@ const requests = await import("@/lib/services/requests");
 const strategy = await import("@/lib/services/purchase-strategy");
 const quotes = await import("@/lib/services/purchase-quote");
 const materials = await import("@/lib/services/materials");
+const { writeSetting } = await import("@/lib/integrations/sankhya-settings");
 const { parseInnerRequirement } =
   await import("@/app/app/actions/request-items");
 type User = import("@/lib/db").User;
@@ -90,17 +93,16 @@ describe("inner pelas demandas (puro)", () => {
 describe("catálogo de materiais (puro)", () => {
   const catalog = MATERIAL_SEED.map((m) => ({
     id: materialSeedId(m.pt),
-    namePt: m.pt,
-    nameEn: m.en,
-    nameZh: m.zh,
-    nameKey: m.pt.toLowerCase(),
+    code: null as string | null,
+    name: m.pt,
+    otherNames: [m.en, m.zh],
     active: true,
   }));
   it("a lista inicial tem ids fixos e nomes únicos nos três idiomas", () => {
     const ids = catalog.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain(MATERIAL_VIDRO);
-    expect(catalog.every((m) => m.namePt && m.nameEn && m.nameZh)).toBe(true);
+    expect(MATERIAL_SEED.every((m) => m.pt && m.en && m.zh)).toBe(true);
   });
   it("a Composição do Sankhya vira os materiais do catálogo, com as grafias diferentes", () => {
     const hit = matchMaterials("Plástico / Papel", catalog);
@@ -118,9 +120,54 @@ describe("catálogo de materiais (puro)", () => {
       unknown: ["unobtainium"],
     });
     const byId = new Map(catalog.map((m) => [m.id, m]));
-    expect(materialsText(["mat-plastico", "mat-papel"], byId, "zh-CN")).toBe(
-      "塑料 / 纸",
+    // Um nome só (a tradução automática da tela cuida do idioma).
+    expect(materialsText(["mat-plastico", "mat-papel"], byId)).toBe(
+      "Plástico / Papel",
     );
+  });
+  it("Composição do Sankhya (03/12/2026): código e nome, o texto inteiro primeiro e a ligação com a lista inicial", () => {
+    expect(
+      materialLabel({ code: "29", name: "PP (PLASTICO POLIPROPILENO)" }),
+    ).toBe("29 - PP (PLASTICO POLIPROPILENO)");
+    expect(materialLabel({ code: null, name: "Vidro" })).toBe("Vidro");
+    // A composição que é exatamente um material da lista inicial.
+    expect(seedKeyFor("VIDRO")).toBe("vidro");
+    expect(seedKeyFor("PLÁSTICO POLIPROPILENO")).toBe("polipropileno (pp)");
+    expect(seedKeyFor("ACO INOXIDAVEL")).toBe("aco inox");
+    // Combinação de materiais não é nenhum deles.
+    expect(seedKeyFor("PP (PLASTICO POLIPROPILENO) + ABS")).toBeNull();
+    // A composição combinada do Sankhya bate pelo texto inteiro.
+    const sankhya = [
+      {
+        id: "snk-comp-54",
+        code: "54",
+        name: "PP (PLASTICO POLIPROPILENO) + PS (PLASTICO POLIESTIRENO)",
+        otherNames: [],
+        active: true,
+      },
+      {
+        id: "snk-comp-143",
+        code: "143",
+        name: "PLÁSTICO",
+        otherNames: [],
+        active: true,
+      },
+      {
+        id: "mat-plastico",
+        code: "1",
+        name: "PLASTICO",
+        otherNames: ["Plástico", "Plastic", "塑料"],
+        active: true,
+      },
+    ];
+    expect(
+      matchMaterials(
+        "pp (plástico polipropileno) + ps (plástico poliestireno)",
+        sankhya,
+      ),
+    ).toEqual({ ids: ["snk-comp-54"], unknown: [] });
+    // Nome repetido no Sankhya: o de menor código.
+    expect(matchMaterials("Plástico", sankhya).ids).toEqual(["mat-plastico"]);
   });
 });
 
@@ -322,7 +369,7 @@ describe("na cotação de compra", () => {
         plus(1),
       ),
     ).rejects.toThrow("material_not_in_catalog");
-    await materials.setMaterialActive(admin, "mat-plastico", false);
+    await getStore().update("materials", "mat-plastico", { active: false });
     await expect(
       quotes.answerQuote(
         supplierB,
@@ -331,7 +378,7 @@ describe("na cotação de compra", () => {
         plus(1),
       ),
     ).rejects.toThrow("material_not_in_catalog");
-    await materials.setMaterialActive(admin, "mat-plastico", true);
+    await getStore().update("materials", "mat-plastico", { active: true });
     // "Sem peso" vale: grava nulo com a marca, nunca zero.
     await quotes.answerQuote(
       supplierB,
@@ -358,51 +405,85 @@ describe("na cotação de compra", () => {
     });
   });
 
-  it("o catálogo: carga inicial uma vez, nome repetido recusado, só o Cadastro (ou o administrador) mantém", async () => {
+  it("o catálogo: carga inicial uma vez e depois a Composição do Sankhya (03/12/2026)", async () => {
     const first = await materials.listMaterials({ includeInactive: true });
     expect(first.length).toBe(MATERIAL_SEED.length);
     // Ler de novo não carrega outra vez.
     expect((await materials.listMaterials()).length).toBe(MATERIAL_SEED.length);
-    await expect(
-      materials.createMaterial(admin, {
-        namePt: "vidro",
-        nameEn: "Glass",
-        nameZh: "玻璃",
-      }),
-    ).rejects.toThrow("material_duplicate");
-    await expect(
-      materials.createMaterial(admin, {
-        namePt: "Granito",
-        nameEn: "",
-        nameZh: "花岗岩",
-      }),
-    ).rejects.toThrow("material_names_required");
-    await expect(
-      materials.createMaterial(supplierA, {
-        namePt: "Granito",
-        nameEn: "Granite",
-        nameZh: "花岗岩",
-      }),
-    ).rejects.toThrow();
-    const granite = await materials.createMaterial(admin, {
-      namePt: "Granito",
-      nameEn: "Granite",
-      nameZh: "花岗岩",
-    });
-    expect(granite.active).toBe(true);
-    const renamed = await materials.updateMaterial(admin, granite.id, {
-      namePt: "Granito polido",
-      nameEn: "Polished granite",
-      nameZh: "抛光花岗岩",
-    });
-    expect(renamed.nameKey).toBe("granito polido");
-    await materials.setMaterialActive(admin, granite.id, false);
-    expect(
-      (await materials.listMaterials()).some((m) => m.id === granite.id),
-    ).toBe(false);
-    // Desativado continua no catálogo (as fichas antigas leem o nome).
-    expect((await materials.materialCatalog()).get(granite.id)?.namePt).toBe(
-      "Granito polido",
+    // Sem a lista do Sankhya (sem credencial), nada muda.
+    expect((await materials.syncMaterialsFromSankhya(admin)).skipped).toBe(
+      "composition_not_loaded",
     );
+    expect((await materials.listMaterials()).length).toBe(MATERIAL_SEED.length);
+    // O fornecedor não atualiza a lista.
+    await expect(materials.syncMaterialsFromSankhya(supplierA)).rejects.toThrow(
+      "material_refresh_forbidden",
+    );
+
+    const lookups = (options: Array<{ code: string; name: string }>) =>
+      writeSetting("sankhya.productLookups", {
+        version: 3,
+        loadedAt: new Date().toISOString(),
+        lists: {
+          composition: {
+            source: {
+              table: "AD_COMPOSICOES",
+              code: "CODIGO",
+              name: "DESCRICAO",
+            },
+            options,
+            error: null,
+          },
+        },
+      });
+    await lookups([
+      { code: "2", name: "VIDRO" },
+      { code: "143", name: "PLÁSTICO" },
+      { code: "1", name: "PLASTICO" },
+      {
+        code: "54",
+        name: "PP (PLASTICO POLIPROPILENO) + PS (PLASTICO POLIESTIRENO)",
+      },
+    ]);
+    const r = await materials.syncMaterialsFromSankhya(admin);
+    expect(r).toMatchObject({ total: 4, linked: 2, created: 2, skipped: null });
+    const catalog = await materials.materialCatalog();
+    // O id da lista inicial fica (as fichas que o citam continuam valendo),
+    // agora com o código e o nome do Sankhya.
+    expect(catalog.get(MATERIAL_VIDRO)).toMatchObject({
+      code: "2",
+      name: "VIDRO",
+      active: true,
+    });
+    // Nome repetido no Sankhya: o de menor código fica com a linha.
+    expect(catalog.get("mat-plastico")).toMatchObject({
+      code: "1",
+      name: "PLASTICO",
+    });
+    expect(catalog.get("snk-comp-143")).toMatchObject({
+      code: "143",
+      active: true,
+    });
+    expect(catalog.get("snk-comp-54")?.name).toBe(
+      "PP (PLASTICO POLIPROPILENO) + PS (PLASTICO POLIESTIRENO)",
+    );
+    // O que não é composição do Sankhya sai da escolha (não é apagado).
+    expect(catalog.get("mat-papel")?.active).toBe(false);
+    const active = await materials.listMaterials();
+    expect(active.map((m) => m.code)).toEqual(["1", "2", "54", "143"]);
+    // A busca acha pelos nomes antigos (o chinês da lista inicial).
+    expect(catalog.get(MATERIAL_VIDRO)?.otherNames).toContain("玻璃");
+
+    // A composição que saiu do Sankhya fica inativa; a que voltou, ativa.
+    await lookups([
+      { code: "2", name: "VIDRO" },
+      { code: "1", name: "PLASTICO" },
+      { code: "54", name: "PP + PS" },
+    ]);
+    const again = await materials.syncMaterialsFromSankhya(null);
+    expect(again).toMatchObject({ updated: 1, deactivated: 1, created: 0 });
+    const after = await materials.materialCatalog();
+    expect(after.get("snk-comp-143")?.active).toBe(false);
+    expect(after.get("snk-comp-54")?.name).toBe("PP + PS");
   });
 });

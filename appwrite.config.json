@@ -13282,6 +13282,29 @@
           "default": null,
           "type": "varchar",
           "size": 36
+        },
+        {
+          "key": "sankhyaCode",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 20
+        },
+        {
+          "key": "name",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 200
+        },
+        {
+          "key": "syncedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
         }
       ],
       "indexes": [
@@ -13290,6 +13313,16 @@
           "type": "unique",
           "columns": [
             "nameKey"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_sankhya_code",
+          "type": "key",
+          "columns": [
+            "sankhyaCode"
           ],
           "orders": [
             "ASC"

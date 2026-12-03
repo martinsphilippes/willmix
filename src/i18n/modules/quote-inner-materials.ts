@@ -77,41 +77,26 @@ export const pt = {
   // Catálogo de materiais
   "materials.title": "Materiais",
   "materials.subtitle":
-    "A lista que o fornecedor escolhe na ficha técnica da consulta, sem texto livre. Nasceu da Composição dos produtos do Sankhya; ajuste os nomes e desative o que não serve.",
-  "materials.col.pt": "Português",
-  "materials.col.en": "Inglês",
-  "materials.col.zh": "Chinês",
+    "A lista que o fornecedor escolhe na ficha técnica da consulta, sem texto livre. É a lista de composições do Sankhya, a mesma do Cadastrar produto: incluir ou corrigir um material é no Sankhya.",
+  "materials.col.code": "Código",
+  "materials.col.name": "Material",
   "materials.col.status": "Situação",
   "materials.active": "Ativo",
   "materials.inactive": "Inativo",
-  "materials.add": "Incluir material",
-  "materials.save": "Salvar",
-  "materials.edit": "Editar",
-  "materials.cancel": "Cancelar",
-  "materials.deactivate": "Desativar",
-  "materials.activate": "Reativar",
-  "materials.search": "Buscar material",
-  "materials.showActive": "Só os ativos",
-  "materials.showAll": "Mostrar também os inativos ({n})",
   "materials.count": "{n} materiais, {active} ativos",
-  "materials.created": "Material incluído.",
-  "materials.updated": "Material salvo.",
-  "materials.toggled": "Situação do material alterada.",
-  "materials.readOnly": "Só o Cadastro (ou o administrador) altera esta lista.",
-  "materials.review.title": "Fichas com material fora do catálogo",
-  "materials.review.hint":
-    "Fichas técnicas de antes do catálogo (material digitado) ou com um material desativado. Nada foi apagado: confira e, se for o caso, inclua o material no catálogo.",
-  "materials.review.empty": "Nenhuma ficha para revisar.",
-  "materials.review.col.product": "Produto",
-  "materials.review.col.supplier": "Fornecedor",
-  "materials.review.col.material": "Material na ficha",
-  "materials.error.material_names_required":
-    "Preencha o nome nos três idiomas.",
-  "materials.error.material_duplicate": "Já existe um material com este nome.",
-  "materials.error.material_not_found": "Material não encontrado.",
+  "materials.notSynced":
+    "Ainda não lida do Sankhya: vale a lista inicial do portal até a primeira atualização.",
+  "materials.refresh": "Atualizar do Sankhya",
+  "materials.refreshHint":
+    "Lê de novo a lista de composições do Sankhya (também todo dia, sozinha).",
+  "materials.synced": "Lista atualizada do Sankhya: {n} composições.",
+  "materials.skipped":
+    "A lista do Sankhya não veio ({reason}). Nada foi alterado.",
+  "materials.error.material_refresh_forbidden":
+    "Só o administrador ou o Cadastro atualizam a lista.",
   "action.materials.manage": "Manter o catálogo de materiais",
   "action.desc.materials.manage":
-    "Incluir, renomear, desativar e reativar os materiais que o fornecedor escolhe na ficha técnica da consulta.",
+    "Atualizar pelo Sankhya a lista de materiais (composições) que o fornecedor escolhe na ficha técnica da consulta.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -184,43 +169,26 @@ export const en: Record<keyof typeof pt, string> = {
   "tasks.group.purchase_quote_inner": "Quote inner box to define",
   "materials.title": "Materials",
   "materials.subtitle":
-    "The list the supplier chooses from in the inquiry's technical sheet, with no free text. It came from the Composition of the Sankhya products; adjust the names and deactivate what doesn't fit.",
-  "materials.col.pt": "Portuguese",
-  "materials.col.en": "English",
-  "materials.col.zh": "Chinese",
+    "The list the supplier picks from on the inquiry's technical sheet, with no free text. It is Sankhya's composition list, the same as in Register product: materials are added or corrected in Sankhya.",
+  "materials.col.code": "Code",
+  "materials.col.name": "Material",
   "materials.col.status": "Status",
   "materials.active": "Active",
   "materials.inactive": "Inactive",
-  "materials.add": "Add material",
-  "materials.save": "Save",
-  "materials.edit": "Edit",
-  "materials.cancel": "Cancel",
-  "materials.deactivate": "Deactivate",
-  "materials.activate": "Reactivate",
-  "materials.search": "Search material",
-  "materials.showActive": "Active only",
-  "materials.showAll": "Also show inactive ({n})",
   "materials.count": "{n} materials, {active} active",
-  "materials.created": "Material added.",
-  "materials.updated": "Material saved.",
-  "materials.toggled": "Material status changed.",
-  "materials.readOnly":
-    "Only Product records (or the administrator) can change this list.",
-  "materials.review.title": "Sheets with a material outside the catalogue",
-  "materials.review.hint":
-    "Technical sheets from before the catalogue (typed material) or citing a deactivated material. Nothing was deleted: check them and, if needed, add the material to the catalogue.",
-  "materials.review.empty": "No sheets to review.",
-  "materials.review.col.product": "Product",
-  "materials.review.col.supplier": "Supplier",
-  "materials.review.col.material": "Material on the sheet",
-  "materials.error.material_names_required":
-    "Fill in the name in the three languages.",
-  "materials.error.material_duplicate":
-    "A material with this name already exists.",
-  "materials.error.material_not_found": "Material not found.",
+  "materials.notSynced":
+    "Not read from Sankhya yet: the portal's starting list applies until the first update.",
+  "materials.refresh": "Update from Sankhya",
+  "materials.refreshHint":
+    "Reads Sankhya's composition list again (also automatically every day).",
+  "materials.synced": "List updated from Sankhya: {n} compositions.",
+  "materials.skipped":
+    "Sankhya's list did not come through ({reason}). Nothing was changed.",
+  "materials.error.material_refresh_forbidden":
+    "Only the administrator or the Registration team update the list.",
   "action.materials.manage": "Maintain the materials catalogue",
   "action.desc.materials.manage":
-    "Add, rename, deactivate and reactivate the materials the supplier chooses in the inquiry's technical sheet.",
+    "Update from Sankhya the list of materials (compositions) the supplier picks on the inquiry's technical sheet.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -281,38 +249,21 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.group.purchase_quote_inner": "询盘内盒待确定",
   "materials.title": "材料",
   "materials.subtitle":
-    "供应商在询盘技术资料中选择材料的列表，不能自由填写。它来自 Sankhya 产品的“成分”；可调整名称并停用不适用的材料。",
-  "materials.col.pt": "葡萄牙语",
-  "materials.col.en": "英语",
-  "materials.col.zh": "中文",
+    "供应商在询价技术资料中选择的列表，不能自由填写。它就是 Sankhya 的成分列表，与“登记产品”相同：新增或修改材料请在 Sankhya 中进行。",
+  "materials.col.code": "代码",
+  "materials.col.name": "材料",
   "materials.col.status": "状态",
   "materials.active": "启用",
   "materials.inactive": "停用",
-  "materials.add": "新增材料",
-  "materials.save": "保存",
-  "materials.edit": "编辑",
-  "materials.cancel": "取消",
-  "materials.deactivate": "停用",
-  "materials.activate": "重新启用",
-  "materials.search": "搜索材料",
-  "materials.showActive": "只看启用",
-  "materials.showAll": "同时显示停用（{n}）",
   "materials.count": "共 {n} 种材料，{active} 种启用",
-  "materials.created": "材料已新增。",
-  "materials.updated": "材料已保存。",
-  "materials.toggled": "材料状态已更改。",
-  "materials.readOnly": "只有产品档案岗（或管理员）可以修改此列表。",
-  "materials.review.title": "材料不在目录中的技术资料",
-  "materials.review.hint":
-    "目录建立之前的技术资料（手填材料）或引用了已停用材料的资料。没有删除任何内容：请核对，必要时把材料加入目录。",
-  "materials.review.empty": "没有需要复核的资料。",
-  "materials.review.col.product": "产品",
-  "materials.review.col.supplier": "供应商",
-  "materials.review.col.material": "资料中的材料",
-  "materials.error.material_names_required": "请填写三种语言的名称。",
-  "materials.error.material_duplicate": "已存在同名材料。",
-  "materials.error.material_not_found": "未找到材料。",
+  "materials.notSynced": "尚未从 Sankhya 读取：首次更新前使用门户的初始列表。",
+  "materials.refresh": "从 Sankhya 更新",
+  "materials.refreshHint": "重新读取 Sankhya 的成分列表（每天也会自动更新）。",
+  "materials.synced": "已从 Sankhya 更新列表：{n} 种成分。",
+  "materials.skipped": "未取得 Sankhya 的列表（{reason}）。没有任何更改。",
+  "materials.error.material_refresh_forbidden":
+    "只有管理员或产品档案岗可以更新列表。",
   "action.materials.manage": "维护材料目录",
   "action.desc.materials.manage":
-    "新增、重命名、停用和重新启用供应商在询盘技术资料中选择的材料。",
+    "从 Sankhya 更新供应商在询价技术资料中选择的材料（成分）列表。",
 };

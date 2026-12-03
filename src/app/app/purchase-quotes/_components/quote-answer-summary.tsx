@@ -31,7 +31,7 @@ export function QuoteAnswerSummary({
   reason: "deadline" | "closed";
   /** O prazo em Brasília e na China. */
   times: { br: string; cn: string };
-  /** O catálogo de materiais (os nomes no idioma da tela). */
+  /** O catálogo de materiais (Composição do Sankhya). */
   materials?: readonly MaterialOption[];
 }) {
   const byId = new Map(materials.map((m) => [m.id, m]));
@@ -58,7 +58,7 @@ export function QuoteAnswerSummary({
       }`,
       `${t("supplierSheet.board.col.material")}: ${
         (s.materialIds?.length
-          ? materialsText(s.materialIds, byId, t.intl)
+          ? materialsText(s.materialIds, byId)
           : "") || s.material
       }`,
       `${t("supplierSheet.board.col.code")}: ${s.factoryItemCode ?? t("supplierSheet.noCode")}`,

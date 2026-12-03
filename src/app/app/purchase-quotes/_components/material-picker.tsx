@@ -14,9 +14,9 @@ import { materialKey } from "@/lib/materials";
 
 export interface MaterialPickerOption {
   id: string;
-  /** O nome no idioma da tela. */
+  /** "CODIGO - DESCRICAO" da Composição do Sankhya (dono, 03/12/2026). */
   label: string;
-  /** Os três nomes, para a busca achar em qualquer idioma. */
+  /** O rótulo e os nomes antigos (pt, en e zh), para a busca. */
   search: string;
 }
 
