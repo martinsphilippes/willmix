@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
@@ -709,7 +710,7 @@ export async function lotsWorkableBy<T extends BookingLot>(
 ): Promise<T[]> {
   if (await canSuperviseBooks(user)) return lots;
   const all = locks ?? (await listBookingLocks());
-  return lots.filter((lot) => lockOfLot(lot, all)?.userId === user.id);
+  return lots.filter((lot) => ownsUser(user, lockOfLot(lot, all)?.userId));
 }
 
 /**
@@ -723,14 +724,16 @@ export async function lockedPendingItems(
   now = new Date(),
 ): Promise<{ count: number; overdue: number }> {
   if (!isWellmix(user)) return { count: 0, overdue: 0 };
-  const locks = (await listBookingLocks()).filter((l) => l.userId === user.id);
+  const locks = (await listBookingLocks()).filter((l) =>
+    ownsUser(user, l.userId),
+  );
   if (!locks.length) return { count: 0, overdue: 0 };
   const store = getStore();
   const lots = (
     await store.list("booking_lots", {
       filter: { status: ["closed", "in_progress", "done"] },
     })
-  ).filter((lot) => lockOfLot(lot, locks)?.userId === user.id);
+  ).filter((lot) => ownsUser(user, lockOfLot(lot, locks)?.userId));
   if (!lots.length) return { count: 0, overdue: 0 };
   const { getSettings } = await import("@/lib/settings");
   const sla = (await getSettings()).bookingLockSlaHours;
@@ -890,7 +893,7 @@ export async function getBookingLot(
   const held = lockOfLot(lot, locks);
   if (
     held &&
-    held.userId !== user.id &&
+    !ownsUser(user, held.userId) &&
     !(await lotsVisibleTo(user, [lot], locks)).length
   )
     return null;
@@ -1607,7 +1610,7 @@ export async function lockBookingLot(
   const held = lockOfLot(lot, locks);
   if (held)
     throw new BookingLotError(
-      held.userId === user.id ? "booking_lock_mine" : "booking_lock_taken",
+      ownsUser(user, held.userId) ? "booking_lock_mine" : "booking_lock_taken",
     );
   const lock = await store.create("booking_locks", {
     scope: "lot",
@@ -1645,7 +1648,7 @@ export async function lockBookingType(
   const held = locks.find((l) => l.scope === "type" && l.typeKey === typeKey);
   if (held)
     throw new BookingLotError(
-      held.userId === user.id ? "booking_lock_mine" : "booking_lock_taken",
+      ownsUser(user, held.userId) ? "booking_lock_mine" : "booking_lock_taken",
     );
   const lock = await store.create("booking_locks", {
     scope: "type",
@@ -1701,7 +1704,9 @@ export async function myBookingLocks(user: User): Promise<
     canRelease: boolean;
   }>
 > {
-  const locks = (await listBookingLocks()).filter((l) => l.userId === user.id);
+  const locks = (await listBookingLocks()).filter((l) =>
+    ownsUser(user, l.userId),
+  );
   if (!locks.length) return [];
   const store = getStore();
   // As dele mesmo: só libera se também supervisiona os books.

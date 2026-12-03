@@ -1,3 +1,4 @@
+import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { cache } from "react";
 import { can, holdersOf, type FunctionDef } from "@/lib/auth/function-access";
@@ -292,12 +293,12 @@ export function reaches(
   user: Pick<User, "id" | "role" | "partyId">,
   route: Route,
 ): boolean {
-  if (route.userIds?.includes(user.id)) return true;
+  if (route.userIds?.some((id) => ownsUser(user, id))) return true;
   if (route.party)
     return (
       user.role === route.party.role &&
       !!user.partyId &&
-      user.partyId === route.party.partyId
+      ownsParty(user, route.party.partyId)
     );
   return !!route.team && isWellmix(user);
 }

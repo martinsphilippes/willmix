@@ -1,3 +1,4 @@
+import { userFilter } from "@/lib/auth/profile-view";
 import { linkInPhase } from "@/lib/auth/phase";
 import { requireScreen } from "@/lib/auth/guard";
 import { redirect } from "next/navigation";
@@ -72,7 +73,7 @@ export default async function NotificationsPage({
   // liberada fica guardado e fora da lista; liberada a área, volta.
   const items = (
     await getStore().list("notifications", {
-      filter: { userId: user.id, channel: "inapp" },
+      filter: { userId: userFilter(user), channel: "inapp" },
       orderBy: "createdAt",
       direction: "desc",
       limit: 100,

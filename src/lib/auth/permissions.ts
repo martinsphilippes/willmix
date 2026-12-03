@@ -1,3 +1,4 @@
+import { ownsParty, ownsRequester } from "@/lib/auth/profile-view";
 import type { Order, Request, Role, User } from "@/lib/db/schema";
 
 export const WELLMIX_ROLES: Role[] = ["admin", "operator"];
@@ -32,8 +33,8 @@ export function isOrderCertifier(
   order: Partial<Pick<Order, "brokerId" | "ocpId">>,
 ): boolean {
   if (!user.partyId) return false;
-  if (user.role === "broker") return order.brokerId === user.partyId;
-  if (user.role === "ocp") return order.ocpId === user.partyId;
+  if (user.role === "broker") return ownsParty(user, order.brokerId);
+  if (user.role === "ocp") return ownsParty(user, order.ocpId);
   return false;
 }
 
@@ -50,7 +51,7 @@ export function isOrderOcp(
   user: Pick<User, "role" | "partyId">,
   order: Partial<Pick<Order, "ocpId">>,
 ): boolean {
-  return user.role === "ocp" && !!user.partyId && order.ocpId === user.partyId;
+  return user.role === "ocp" && !!user.partyId && ownsParty(user, order.ocpId);
 }
 
 /** O pedido tem certificadora (OCP) vinculada? */
@@ -78,9 +79,9 @@ export function canViewRequest(user: User, request: Request): boolean {
   if (isWellmix(user)) return true;
   if (user.role === "customer")
     return (
-      request.customerId === user.partyId &&
-      (request.requestedForUserId === user.id ||
-        request.createdByUserId === user.id ||
+      ownsParty(user, request.customerId) &&
+      (ownsRequester(user, request.requestedForUserId) ||
+        ownsRequester(user, request.createdByUserId) ||
         forAllCustomerLogins(request))
     );
   return false;
@@ -127,29 +128,31 @@ export function canViewOrder(
   order: Pick<Order, (typeof ORDER_ACCESS_FIELDS)[number]>,
 ): boolean {
   if (isWellmix(user) || user.role === "legal") return true;
-  const party = user.partyId;
-  if (!party) return false;
+  if (!user.partyId) return false;
+  const mine = (id: string | null | undefined) => ownsParty(user, id);
   switch (user.role) {
     case "customer":
-      return order.customerId === party && order.requestedByUserId === user.id;
+      return (
+        mine(order.customerId) && ownsRequester(user, order.requestedByUserId)
+      );
     case "supplier":
-      return order.supplierId === party;
+      return mine(order.supplierId);
     case "agency":
-      return order.agencyId === party;
+      return mine(order.agencyId);
     case "broker":
-      return order.brokerId === party;
+      return mine(order.brokerId);
     case "shipping_line":
-      return order.shippingLineId === party;
+      return mine(order.shippingLineId);
     case "carrier":
-      return order.carrierId === party;
+      return mine(order.carrierId);
     case "comex":
-      return order.comexId === party;
+      return mine(order.comexId);
     case "logistics":
-      return order.logisticsId === party;
+      return mine(order.logisticsId);
     case "ocp":
-      return order.ocpId === party;
+      return mine(order.ocpId);
     case "marketing_agency":
-      return order.marketingAgencyId === party;
+      return mine(order.marketingAgencyId);
     default:
       return false;
   }

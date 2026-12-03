@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -277,7 +278,8 @@ export async function openNotification(
 ): Promise<string | null> {
   const store = getStore();
   const row = await store.get("notifications", id);
-  if (!row || row.userId !== user.id || row.channel !== "inapp") return null;
+  if (!row || !ownsUser(user, row.userId) || row.channel !== "inapp")
+    return null;
   if (!row.readAt)
     await store.update("notifications", id, {
       readAt: new Date().toISOString(),

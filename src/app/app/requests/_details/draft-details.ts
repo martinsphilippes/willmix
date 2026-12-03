@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -226,7 +227,7 @@ export async function loadDraftDetails(
       incomplete,
     };
   });
-  const mine = draft.userId === user.id;
+  const mine = ownsUser(user, draft.userId);
   return {
     draft,
     number: typeof draft.number === "number" ? draft.number : null,

@@ -12,7 +12,8 @@ import {
   SUPPLIER_REQUEST_SLA_MAX,
   SUPPLIER_REQUEST_SLA_MIN,
 } from "@/lib/supplier-requests";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getSessionUser } from "@/lib/auth/session";
+import { VIEW_COOKIE } from "@/lib/auth/profile-view";
 import {
   ForbiddenError,
   assertRole,
@@ -116,8 +117,11 @@ export async function setLocaleAction(form: FormData) {
       sameSite: "lax",
       maxAge: 60 * 60 * 24 * 365,
     });
-    const user = await getCurrentUser();
-    if (user) await getStore().update("users", user.id, { locale });
+    // O login de verdade: na visão por perfil (docs/PROFILE_VIEW.md), o
+    // idioma fica só no cookie (a visão é só consulta).
+    const user = await getSessionUser();
+    if (user && !jar.get(VIEW_COOKIE)?.value)
+      await getStore().update("users", user.id, { locale });
   }
   revalidatePath("/app", "layout");
   // A tela de entrada também troca de idioma (antes do login).
@@ -1637,8 +1641,7 @@ export async function saveSettingsAction(form: FormData) {
       throw new Error("ai_key_invalid");
     for (const [key, value] of pairs) await setSetting(key, value as never);
     if (aiKey || aiKeyClear) {
-      const { saveAiCredential } =
-        await import("@/lib/services/ai-credential");
+      const { saveAiCredential } = await import("@/lib/services/ai-credential");
       await saveAiCredential(aiKey || null, user.id);
       await audit(
         user,

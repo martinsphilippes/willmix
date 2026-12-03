@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import type { Translate } from "@/i18n";
 import type {
   QuoteNegotiationEvent,
@@ -57,7 +58,7 @@ export async function RequestChat({
         side: e.side,
         sideLabel,
         author: author
-          ? author.userId === user.id
+          ? ownsUser(user, author.userId)
             ? `${author.name} · ${t("negotiationScreen.you")}`
             : author.name
           : sideLabel,

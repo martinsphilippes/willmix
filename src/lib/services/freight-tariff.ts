@@ -1,3 +1,4 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -163,7 +164,7 @@ export function canViewTariff(
   return (
     user.role === "shipping_line" &&
     !!user.partyId &&
-    lineOf(row) === user.partyId
+    ownsParty(user, lineOf(row))
   );
 }
 
@@ -297,7 +298,7 @@ export async function currentFreightTariff(
   const rows = await getStore().list("freight_tariffs", {
     filter: isWellmix(user)
       ? { status: "active" }
-      : { status: "active", shippingLineId: user.partyId ?? "-" },
+      : { status: "active", shippingLineId: partyFilter(user) },
     orderBy: "createdAt",
     direction: "desc",
   });
@@ -322,9 +323,7 @@ export async function listFreightTariffs(user: User, limit = 30) {
   if (!isWellmix(user) && user.role !== "shipping_line")
     throw new ForbiddenError();
   const rows = await getStore().list("freight_tariffs", {
-    filter: isWellmix(user)
-      ? undefined
-      : { shippingLineId: user.partyId ?? "-" },
+    filter: isWellmix(user) ? undefined : { shippingLineId: partyFilter(user) },
     orderBy: "createdAt",
     direction: "desc",
     limit,
@@ -774,7 +773,7 @@ export async function myTariffStatus(
 ): Promise<MyTariffStatus | null> {
   if (user.role !== "shipping_line" || !user.partyId) return null;
   const [row] = await getStore().list("freight_tariffs", {
-    filter: { status: "active", shippingLineId: user.partyId },
+    filter: { status: "active", shippingLineId: partyFilter(user) },
     orderBy: "createdAt",
     direction: "desc",
     limit: 1,

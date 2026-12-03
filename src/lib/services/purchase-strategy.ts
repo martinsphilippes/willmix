@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -536,7 +537,7 @@ export async function closeStrategy(
     { status: decision.status },
     { status: "closed" },
   );
-  if (decision.chosenByUserId !== user.id)
+  if (!ownsUser(user, decision.chosenByUserId))
     await notify(
       { userIds: [decision.chosenByUserId] },
       {

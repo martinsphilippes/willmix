@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import {
   milestoneReached,
@@ -533,7 +534,7 @@ export async function canDoQuality(user: User): Promise<boolean> {
   if (isAdmin(user)) return true;
   if (!isWellmix(user)) return false;
   const holders = await qualityHolders();
-  return holders.length === 0 || holders.some((u) => u.id === user.id);
+  return holders.length === 0 || holders.some((u) => ownsUser(user, u.id));
 }
 
 /** A qualidade conclui a conferência (a contagem por SKU já registrada). */

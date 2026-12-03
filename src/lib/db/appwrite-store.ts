@@ -3,7 +3,7 @@ import { InputFile } from "node-appwrite/file";
 import type { TableName, Tables } from "./schema";
 import { BUCKET_ID, DATABASE_ID, TABLES } from "./schema";
 import type { ListOptions, NewRow, Patch, Store, StoredFile } from "./store";
-import { hidesHeld, isHeld, matchesSearch } from "./store";
+import { NOT_NULL, hidesHeld, isHeld, matchesSearch } from "./store";
 import { downloadBytes } from "./download-bytes";
 import { storageFileName } from "../file-kinds";
 import {
@@ -88,6 +88,7 @@ export class AppwriteStore implements Store {
     for (const [rawKey, value] of Object.entries(options.filter ?? {})) {
       const key = toAppwriteKey(rawKey);
       if (value === null) queries.push(Query.isNull(key));
+      else if (value === NOT_NULL) queries.push(Query.isNotNull(key));
       else if (Array.isArray(value)) {
         // Lista vazia: nenhum valor casa (o Appwrite rejeitaria a consulta).
         if (value.length === 0) return [];

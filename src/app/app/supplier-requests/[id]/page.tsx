@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import type { ReactNode } from "react";
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
 import { SentMark } from "@/components/sent-mark";
@@ -596,7 +597,7 @@ export default async function SupplierRequestPage({
   const nameOf = (p: NegotiationPerson | null | undefined) =>
     !p
       ? "—"
-      : p.userId === user.id
+      : ownsUser(user, p.userId)
         ? `${p.name} · ${t("negotiationScreen.you")}`
         : p.name;
   const loginOf = (p: NegotiationPerson | null | undefined) =>

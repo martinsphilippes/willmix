@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -342,7 +343,7 @@ function visibleTo(
   scope: "mine" | "all",
 ) {
   if (scope === "all") return rows;
-  return rows.filter((r) => !r.analystId || r.analystId === user.id);
+  return rows.filter((r) => !r.analystId || ownsUser(user, r.analystId));
 }
 
 /**

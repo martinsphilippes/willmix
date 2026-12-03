@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { can } from "@/lib/auth/function-access";
 import { canOpen } from "@/lib/auth/screens";
@@ -184,7 +185,7 @@ export function myStageTasks(
     const route = wellmixRequirementRoute(order, r, stageReqs, ctx);
     const mine = !!route && reaches(user, route);
     if (r.status === "done") {
-      if (mine || r.submittedByUserId === user.id) done++;
+      if (mine || ownsUser(user, r.submittedByUserId)) done++;
       continue;
     }
     if (!mine) continue;
@@ -225,8 +226,8 @@ const doneBy = (user: User, steps: readonly StepView[]) =>
     if (!step) return false;
     const sent = step.status === "submitted" || step.status === "validated";
     return (
-      (sent && step.submittedByUserId === user.id) ||
-      (step.status === "validated" && step.validatedByUserId === user.id)
+      (sent && ownsUser(user, step.submittedByUserId)) ||
+      (step.status === "validated" && ownsUser(user, step.validatedByUserId))
     );
   }).length;
 
@@ -327,7 +328,7 @@ export async function myOrderTimeline(
     done: input.artIssues.filter(
       (i) =>
         i.status === "accepted" &&
-        (i.fixedByUserId === user.id || i.acceptedByUserId === user.id),
+        (ownsUser(user, i.fixedByUserId) || ownsUser(user, i.acceptedByUserId)),
     ).length,
   };
 
@@ -345,7 +346,7 @@ export async function myOrderTimeline(
     if (
       signKeys.includes(r.key) &&
       r.status === "done" &&
-      r.submittedByUserId === user.id
+      ownsUser(user, r.submittedByUserId)
     )
       docDone++;
   parts.document = {

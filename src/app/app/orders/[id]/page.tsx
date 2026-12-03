@@ -1,3 +1,4 @@
+import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import { orderRequest } from "@/lib/services/order-request";
 import {
   OrderMilestoneTimeline,
@@ -393,7 +394,7 @@ export default async function OrderPage({
   /* Produção: Wellmix e o fornecedor do pedido (fora das etapas). */
   const productionView =
     order.status !== "CANCELLED" &&
-    (wellmix || (user.role === "supplier" && order.supplierId === user.partyId))
+    (wellmix || (user.role === "supplier" && ownsParty(user, order.supplierId)))
       ? await (await import("@/lib/services/production")).productionView(order)
       : null;
   const productionUserIds = new Set<string>();
@@ -630,7 +631,7 @@ export default async function OrderPage({
     shippingOpen &&
     user.role === "shipping_line" &&
     !!user.partyId &&
-    order.shippingLineId === user.partyId;
+    ownsParty(user, order.shippingLineId);
   const [
     partiesOfOrder,
     storedItems,
@@ -806,7 +807,7 @@ export default async function OrderPage({
   // cliente e o fornecedor ainda veem todas as multas do pedido, com o nome
   // do responsável; a tela Multas já mostra a cada login só as da empresa dele.
   const visiblePenalties = partner
-    ? penalties.filter((p) => p.responsiblePartyId === user.partyId)
+    ? penalties.filter((p) => ownsParty(user, p.responsiblePartyId))
     : penalties;
   const userName = (uid: string | null) =>
     users.find((u) => u.id === uid)?.name ?? "—";
@@ -1314,7 +1315,7 @@ export default async function OrderPage({
   // Pagamento ao fornecedor: o administrador e o fornecedor do pedido.
   const showSupplierPayment =
     financeAccess ||
-    (user.role === "supplier" && order.supplierId === user.partyId);
+    (user.role === "supplier" && ownsParty(user, order.supplierId));
   const showAfterSales =
     customerSide && (!!afterSales || (wellmix && delivered));
   // "Comprar de novo" cria uma solicitação: só com a tela Solicitações no
@@ -1324,7 +1325,7 @@ export default async function OrderPage({
   /* Partes do pedido na tabela de etapas (ordem do negócio): só as que este
      login já vê nos cartões de baixo; cada linha leva ao cartão ou à página. */
   const partsByGroup = orderPartsByGroup([
-    wellmix || (user.role === "supplier" && order.supplierId === user.partyId)
+    wellmix || (user.role === "supplier" && ownsParty(user, order.supplierId))
       ? documentPart(requirements, `/app/orders/${order.id}/purchase-order`)
       : null,
     sheetState
@@ -3020,7 +3021,7 @@ export default async function OrderPage({
                       </Td>
                       <Td className="whitespace-nowrap text-right">
                         {documentTrails[d.id] &&
-                        d.uploadedByUserId !== user.id ? (
+                        !ownsUser(user, d.uploadedByUserId) ? (
                           confirmedDocs.has(d.id) ? (
                             <span className="text-xs text-emerald-700">
                               ✓ {t("orders.ack.confirmedDoc")}

@@ -1,3 +1,5 @@
+import { partyFilter } from "@/lib/auth/profile-view";
+import type { FilterValue } from "@/lib/db/store";
 import "server-only";
 import {
   nameOfLabel,
@@ -93,7 +95,7 @@ interface LaneData {
 
 /** Pedidos de compra na Preparação ou no contrato (do parceiro, quando é ele). */
 async function laneData(
-  filter: Partial<Pick<Order, "agencyId" | "ocpId">> = {},
+  filter: Partial<Record<"agencyId" | "ocpId", FilterValue>> = {},
 ): Promise<LaneData> {
   const store = getStore();
   const orders = (
@@ -340,7 +342,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
     }
     case "agency": {
       const data = await laneData(
-        wellmix ? {} : { agencyId: user.partyId ?? "__none__" },
+        wellmix ? {} : { agencyId: partyFilter(user) },
       );
       return [
         {
@@ -354,9 +356,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
       ];
     }
     case "ocp": {
-      const data = await laneData(
-        wellmix ? {} : { ocpId: user.partyId ?? "__none__" },
-      );
+      const data = await laneData(wellmix ? {} : { ocpId: partyFilter(user) });
       return [
         {
           key: "certificates",

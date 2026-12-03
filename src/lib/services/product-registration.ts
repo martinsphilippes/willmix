@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -1019,7 +1020,7 @@ export async function registrationContext(
       : saved;
   const columns = resolveColumns(dict, overrides);
   const manager = await registrationManager(request, lot, product, columns);
-  if (!registers && manager.userId !== user.id) throw new ForbiddenError();
+  if (!registers && !ownsUser(user, manager.userId)) throw new ForbiddenError();
   const merged = layoutCodeOnly(mergeValues(prefill, draft));
   if (manager.value) merged.productManager = manager.value;
   else delete merged.productManager;
@@ -2011,7 +2012,7 @@ export async function postRegistrationChat(
     resolveColumns(dictionary, overrides),
   );
   // Escrevem quem cadastra e o GP do item.
-  if (!canRegister(user) && manager.userId !== user.id)
+  if (!canRegister(user) && !ownsUser(user, manager.userId))
     throw new ForbiddenError();
   const message: RegistrationChatMessage = {
     id: crypto.randomUUID(),
@@ -2025,7 +2026,7 @@ export async function postRegistrationChat(
     registrationChat: chat,
   });
   const others =
-    manager.userId && manager.userId !== user.id
+    manager.userId && !ownsUser(user, manager.userId)
       ? [manager.userId]
       : [
           ...new Set(

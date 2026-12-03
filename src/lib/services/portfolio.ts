@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
@@ -543,7 +544,9 @@ export async function loadPortfolioCustomer(
     followed: isFollowed(party, ctx.groups),
     attendances: attendances.map((a) => {
       const canAct =
-        manage || a.attendedByUserId === user.id || row.ownerId === user.id;
+        manage ||
+        ownsUser(user, a.attendedByUserId) ||
+        ownsUser(user, row.ownerId);
       return {
         ...a,
         attendedByName: name.get(a.attendedByUserId) ?? null,
@@ -833,7 +836,7 @@ async function actOn(user: User, id: string): Promise<CustomerAttendance> {
   assertPortfolio(user);
   const a = await getStore().get("customer_attendances", id);
   if (!a) throw new PortfolioError("attendance_not_found");
-  if (canManagePortfolio(user) || a.attendedByUserId === user.id) return a;
+  if (canManagePortfolio(user) || ownsUser(user, a.attendedByUserId)) return a;
   // O responsável pelo cliente também reenvia o link.
   const ctx = await context();
   const party = await getStore().get("parties", a.customerId);
@@ -842,7 +845,7 @@ async function actOn(user: User, id: string): Promise<CustomerAttendance> {
     : null;
   if (
     party &&
-    ownerOf(party, group, ctx.sellerUsers, ctx.activeIds).userId === user.id
+    ownsUser(user, ownerOf(party, group, ctx.sellerUsers, ctx.activeIds).userId)
   )
     return a;
   throw new ForbiddenError();

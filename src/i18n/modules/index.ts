@@ -183,6 +183,7 @@ import * as requestScreens from "./request-screens";
 import * as deliverySchedule from "./delivery-schedule";
 import * as economicGroups from "./economic-groups";
 import * as training from "./training";
+import * as profileView from "./profile-view";
 import * as projectManagement from "./project-management";
 import * as bookWork from "./book-work";
 import * as externalTeam from "./external-team";
@@ -374,6 +375,7 @@ export const modulesPt = {
   ...deliverySchedule.pt,
   ...economicGroups.pt,
   ...training.pt,
+  ...profileView.pt,
   ...projectManagement.pt,
   ...bookWork.pt,
   ...externalTeam.pt,
@@ -571,6 +573,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...deliverySchedule.en,
   ...economicGroups.en,
   ...training.en,
+  ...profileView.en,
   ...projectManagement.en,
   ...bookWork.en,
   ...externalTeam.en,
@@ -768,6 +771,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...deliverySchedule.zh,
   ...economicGroups.zh,
   ...training.zh,
+  ...profileView.zh,
   ...projectManagement.zh,
   ...bookWork.zh,
   ...externalTeam.zh,

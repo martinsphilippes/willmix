@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { listByIds } from "@/lib/db/lookup";
 
@@ -43,7 +44,7 @@ export async function updateCardInfo(
   // Só a Wellmix e o login de fornecedor da própria empresa do cartão.
   if (
     !isWellmix(user) &&
-    (user.role !== "supplier" || user.partyId !== card.supplierId)
+    (user.role !== "supplier" || !ownsParty(user, card.supplierId))
   )
     throw new ManufacturerCardError("forbidden");
   const data = editSchema.parse(input);

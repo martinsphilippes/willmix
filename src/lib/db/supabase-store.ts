@@ -10,6 +10,7 @@ import type {
   StoredFile,
 } from "./store";
 import {
+  NOT_NULL,
   hidesHeld,
   likeWord,
   matchesWords,
@@ -684,6 +685,7 @@ function filterParams(filter: Record<string, unknown> = {}): string[] | null {
   const params: string[] = [];
   for (const [key, value] of Object.entries(filter)) {
     if (value === null) params.push(`${enc(key)}=is.null`);
+    else if (value === NOT_NULL) params.push(`${enc(key)}=not.is.null`);
     else if (Array.isArray(value)) {
       if (value.length === 0) return null;
       params.push(`${enc(key)}=in.(${value.map(inValue).join(",")})`);
