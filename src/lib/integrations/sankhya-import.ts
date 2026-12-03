@@ -30,6 +30,7 @@ import { pendingPartySync, pendingProductSync } from "@/lib/sankhya-pending";
 import {
   findSankhyaSupplier,
   sankhyaSuppliersByCode,
+  supplierTypeFromView,
 } from "@/lib/sankhya-supplier";
 
 /*
@@ -491,6 +492,11 @@ interface PartyData {
   active: boolean;
   /** Campos a mais do cadastro (ex.: grupo econômico da view de clientes). */
   more?: Partial<Party>;
+  /**
+   * Tipo do fornecedor dado pelo Sankhya (`TIPO_FORNECEDOR` da view; dono,
+   * 03/12/2026): Fornecedor, Trading ou Factory. Nulo: o tipo do portal fica.
+   */
+  sankhyaType?: Party["type"] | null;
 }
 
 export async function upsertParty(
@@ -556,9 +562,15 @@ export async function upsertParty(
     });
     return party;
   }
+  // O tipo dado pelo Sankhya vale por cima do portal (dono, 03/12/2026).
+  const retype =
+    party && data.sankhyaType && party.type !== data.sankhyaType
+      ? { from: party.type, to: data.sankhyaType }
+      : null;
   if (party && ctx.update) {
     party = await store.update("parties", party.id, {
       ...fields,
+      ...(retype ? { type: retype.to } : {}),
       sankhyaSyncedAt: syncedNow(),
     });
     outcome = "updated";
@@ -593,7 +605,7 @@ export async function upsertParty(
     party = await store.create("parties", {
       ...PARTY_EXTRA_DEFAULTS,
       ...fields,
-      type: data.type,
+      type: data.sankhyaType ?? data.type,
       country: fields.country ?? null,
       notes: "Importado do Sankhya",
       sankhyaCode: key,
@@ -603,7 +615,16 @@ export async function upsertParty(
     outcome = "created";
   }
   replaceIn(ctx.parties, party);
-  ctx.out.push({ entity, code: key, outcome, id: party.id, label: party.name });
+  ctx.out.push({
+    entity,
+    code: key,
+    outcome,
+    id: party.id,
+    label: party.name,
+    ...(retype && outcome === "updated"
+      ? { reason: `tipo pelo Sankhya: ${retype.from} → ${retype.to}` }
+      : {}),
+  });
   return party;
 }
 
@@ -852,6 +873,7 @@ export function supplierViewData(
     address,
     sankhyaRefs: refs,
     active: convert("sn", row.ATIVO, row) !== false,
+    sankhyaType: supplierTypeFromView(row),
     more: {
       sankhyaSupplier: viewSnapshot(row),
       sankhyaSupplierAt: new Date().toISOString(),

@@ -56,8 +56,9 @@ test("novo parceiro: cria o tipo pelo atalho, mantém o digitado e o tipo vira f
   // Tipo criado no painel: sem classe de login, o cadastro não cria acesso.
   await expect(page.locator("[data-party-no-login-class]")).toBeVisible();
 
-  // Na lista, o tipo é uma opção do filtro com busca e mostra o parceiro.
-  await page.goto("/app/parties");
+  // Na lista (aba Outros), o tipo é uma opção do filtro com busca e mostra o
+  // parceiro.
+  await page.goto("/app/parties?type=others");
   const input = page.locator("[data-party-type-filter-input]");
   await expect(input).toHaveAttribute("data-party-type-filter-ready", "1");
   await input.click();

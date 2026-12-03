@@ -47,6 +47,19 @@ A antiga seção Parceiros, em `/app/parties` (mesmo endereço, mesma permissão
 - **Peças**: regras puras em `src/lib/partners-list.ts` (`parsePartnerFilters`, `applyPartnerFilters`, `partnerFilterOptions`, `partnerListHref`), a página `src/app/app/parties/page.tsx`, o painel `src/app/app/parties/_components/logins-panel.tsx` e os textos em `src/i18n/modules/external-team.ts` (pt, en e zh). Sem mudança no banco.
 - **Testes**: `tests/unit/partners-list.test.ts` (cada filtro, filtros combinados, opções pelos dados, endereço), `tests/unit/partner-login-admin.test.ts` (o Comprador é recusado no servidor e nada é criado; o administrador cria) e `tests/e2e/external-team.spec.ts` (colunas, cada filtro, filtros combinados, Limpar filtros, busca pelas colunas e pelo login só para o administrador, parceiros com zero, um e vários logins, a rolagem ao fechar o painel e o Comprador sem gerar login). A tabela padrão (`tests/e2e/table-tools.spec.ts`) passou a ser conferida na Auditoria.
 
+### 3.1 Abas por tipo (dono, 03/12/2026)
+
+Pedido do dono: a tabela de parceiros igual ao Sankhya, sem a mais nem a menos, sem duplicados e sem cadastros de teste, com os tipos separados em abas no lugar do seletor de tipo.
+
+- **Abas**, acima da tabela: **Todos** · **Fornecedor** · **Trading** · **Factory** · **Outros**, cada uma com quantos cadastros tem. Fornecedor, Trading e Factory são os tipos do Sankhya (o tipo vem de lá, docs/SANKHYA.md, "Fornecedores"). Outros junta os demais (transportadora, despachante, armador, agência, jurídico, comex, logística, OCP, GP e os tipos criados no painel).
+- **Seletor de tipo só em Outros**: com "Todos os outros tipos" e os tipos da aba, para escolher um. Nas outras abas, a célula do filtro de Tipo fica vazia; a coluna Tipo continua.
+- **Endereço**: a aba é o mesmo `type` de antes (`type=supplier|trading|factory`; `type=others` abre Outros; um tipo de Outros, como `type=carrier`, abre Outros com o tipo escolhido). Os links de antes continuam valendo. Trocar de aba guarda a busca, os outros filtros e a ordem; a aba não conta como filtro, e Limpar filtros fica na aba.
+- **+ Novo parceiro** na aba Fornecedor, Trading ou Factory já vem com o tipo marcado.
+- **Peças**: `PARTNER_TYPE_TABS`, `OTHER_TYPES`, `partnerTypeTab` e `partnerTabCounts` em `src/lib/partners-list.ts`; textos `parties.typeTab.*` em `src/i18n/modules/partner-types.ts`. Sem mudança no banco.
+- **Cadastros de teste**: os 9 Fornecedores, Trading e Factory criados no portal sem código do Sankhya (LU SI BAO, YI WEI, YI KAI, HAO QIAN MIRROR, MIN YAN, Nico Shi, Passinha, Philippe e Gabriela) saem com cópia em `backup_partners_20261203` (`scripts/cleanup-partners-20261203.sql`). A agência, o despachante, o GP e o OCP de teste com login ficam.
+- **Novo parceiro de Fornecedor, Trading ou Factory**: o Fornecedor criado no portal é incluído no Sankhya pela sincronização (com a execução ligada) e ganha o código; o Trading e a Factory criados no portal ainda não vão ao Sankhya e ficam sem código até o tipo vir de lá.
+- **Testes**: `tests/unit/partners-list.test.ts` (aba de cada tipo, Outros, contagem) e os E2E que filtravam pelo seletor passaram a usar a aba.
+
 ## 4. Estados de cadastro e login (etapa 2)
 
 O cadastro (da empresa parceira ou cliente, `parties.active`) e o login (`users.active`) têm estados próprios. A pessoa só entra com o **login ativo** e, com a regra ligada, com o **cadastro ativo** também; as telas e as ações seguem as permissões de sempre.

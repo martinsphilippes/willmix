@@ -42,6 +42,15 @@ async function openModule(page: Page, key: string) {
 
 /** Filtro de tipo da aba Cadastros: digita e escolhe a opção. */
 async function chooseType(page: Page, text: string, value: string) {
+  // Fornecedor, Trading e Factory são abas (dono, 03/12/2026); os outros
+  // tipos, o seletor com busca dentro da aba Outros.
+  if (["supplier", "trading", "factory"].includes(value)) {
+    await page.locator(`[data-parties-type-tab="${value}"]`).click();
+    await page.waitForURL(new RegExp(`type=${value}`));
+    return;
+  }
+  await page.locator('[data-parties-type-tab="others"]').click();
+  await page.waitForURL(/type=others/);
   const input = page.locator("[data-party-type-filter-input]");
   await expect(input).toHaveAttribute("data-party-type-filter-ready", "1");
   await input.click();
@@ -58,9 +67,17 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
   const userLogin = `li-${tag}@factory.com`;
   await login(page, "admin@wellmix.com");
 
-  // Os três tipos novos (Supplier/Trading, Factory, GP) vêm logo depois de Fornecedores no
-  // filtro com busca; a aba Acessos externos à vista.
+  // Abas por tipo (dono, 03/12/2026): Todos, Fornecedor, Trading, Factory e
+  // Outros; em Outros, o seletor com busca começa pelo GP. A aba Acessos
+  // externos à vista.
   await page.goto("/app/parties");
+  const tabs = await page
+    .locator("[data-parties-type-tab]")
+    .evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-parties-type-tab")),
+    );
+  expect(tabs).toEqual(["all", "supplier", "trading", "factory", "others"]);
+  await page.goto("/app/parties?type=others");
   const input = page.locator("[data-party-type-filter-input]");
   await expect(input).toHaveAttribute("data-party-type-filter-ready", "1");
   await input.click();
@@ -69,15 +86,11 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
     .evaluateAll((els) =>
       els.map((el) => el.getAttribute("data-party-type-filter-option")),
     );
-  // Clientes saíram de Parceiros (Cadastros → Clientes, 15/11/2026).
-  expect(values.slice(0, 5)).toEqual([
-    "",
-    "supplier",
-    "trading",
-    "factory",
-    "gp",
-  ]);
-  expect(values).not.toContain("customer");
+  // Clientes saíram de Parceiros (Cadastros → Clientes, 15/11/2026); os
+  // tipos com aba própria não estão no seletor.
+  expect(values.slice(0, 2)).toEqual(["others", "gp"]);
+  for (const own of ["customer", "supplier", "trading", "factory"])
+    expect(values).not.toContain(own);
   await input.press("Escape");
   await expect(page.locator('[data-parties-tab="types-access"]')).toBeVisible();
 
