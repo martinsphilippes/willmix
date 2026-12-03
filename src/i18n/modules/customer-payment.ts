@@ -95,14 +95,6 @@ export const pt = {
   "customerPayment.released": "Liberada pelo administrador em {date}",
   "customerPayment.holdHint":
     "Parcela vencida sem pagamento trava o pedido; só um administrador destrava antes do pagamento. Uma data pode ficar sem quantidade para um produto.",
-  "paymentPlans.title": "Formas de pagamento do cliente",
-  "paymentPlans.intro":
-    "As formas que a Wellmix escolhe no pedido: cada parcela é um percentual da venda ao cliente que vence num evento do pedido (mais dias, se houver). A soma tem de dar 100%.",
-  "paymentPlans.back": "Voltar às configurações",
-  "paymentPlans.saved": "Forma de pagamento gravada.",
-  "paymentPlans.new": "Nova forma de pagamento",
-  "paymentPlans.name": "Nome",
-  "paymentPlans.sortOrder": "Ordem",
   "paymentPlans.installments": "Parcelas",
   "paymentPlans.installmentsHint":
     'Percentual, evento e dias depois do evento. Linha sem percentual não conta; 0% marca o evento sem cobrança. Parcela "Na entrega" com dias paga os juros abaixo.',
@@ -114,9 +106,6 @@ export const pt = {
     "Só nas parcelas depois da entrega: valor × (1 + juros) elevado a (dias ÷ 30).",
   "paymentPlans.approver": "Quem aprova (alçada)",
   "paymentPlans.requiresApproval": "Solicitar aprovação por alçada",
-  "paymentPlans.active": "Ativa (aparece no pedido)",
-  "paymentPlans.inactive": "Inativa",
-  "paymentPlans.approvalBy": "Alçada: {name}",
   "paymentPlans.interestBadge": "Juros {rate}% ao mês",
   "paymentConditions.intro":
     "As condições de pagamento do Sankhya (tipos de negociação, CODTIPVENDA), trazidas pela carga diária: o código, a descrição e a situação vêm de lá. Aqui fica só o que o Sankhya não tem: as parcelas pelos marcos do pedido, a alçada, os juros depois da entrega e se a condição é usada para cliente (só as marcadas e ativas aparecem na Nova solicitação).",
@@ -284,14 +273,6 @@ export const en: Record<keyof typeof pt, string> = {
   "customerPayment.released": "Released by the administrator on {date}",
   "customerPayment.holdHint":
     "A past-due unpaid installment puts the order on hold; only an administrator can release it before payment. A date may have no quantity for a product.",
-  "paymentPlans.title": "Customer payment methods",
-  "paymentPlans.intro":
-    "The methods Wellmix chooses on the order: each installment is a percentage of the customer sale due at an order event (plus days, if any). The total must be 100%.",
-  "paymentPlans.back": "Back to settings",
-  "paymentPlans.saved": "Payment method saved.",
-  "paymentPlans.new": "New payment method",
-  "paymentPlans.name": "Name",
-  "paymentPlans.sortOrder": "Order",
   "paymentPlans.installments": "Installments",
   "paymentPlans.installmentsHint":
     'Percentage, event and days after the event. A row without a percentage does not count; 0% marks the event without a charge. An "On delivery" installment with days pays the interest below.',
@@ -303,9 +284,6 @@ export const en: Record<keyof typeof pt, string> = {
     "Only on installments after delivery: amount × (1 + interest) to the power of (days ÷ 30).",
   "paymentPlans.approver": "Approver (authority level)",
   "paymentPlans.requiresApproval": "Require approval by authority level",
-  "paymentPlans.active": "Active (shown on the order)",
-  "paymentPlans.inactive": "Inactive",
-  "paymentPlans.approvalBy": "Approval: {name}",
   "paymentPlans.interestBadge": "Interest {rate}% per month",
   "paymentConditions.intro":
     "Sankhya payment terms (negotiation types, CODTIPVENDA), brought in by the daily load: code, description and status come from there. Here you keep only what Sankhya lacks: installments by order milestones, approval, interest after delivery and whether the term is used for customers (only marked, active terms show in New request).",
@@ -466,14 +444,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "customerPayment.released": "管理员于 {date} 解除",
   "customerPayment.holdHint":
     "到期未付的分期会冻结订单；付款前只有管理员可以解除。某个日期可以没有某产品的数量。",
-  "paymentPlans.title": "客户付款方式",
-  "paymentPlans.intro":
-    "Wellmix 在订单中选择的方式：每期是客户销售额的百分比，在订单的某个事件（加天数）到期。合计必须为 100%。",
-  "paymentPlans.back": "返回设置",
-  "paymentPlans.saved": "付款方式已保存。",
-  "paymentPlans.new": "新付款方式",
-  "paymentPlans.name": "名称",
-  "paymentPlans.sortOrder": "顺序",
   "paymentPlans.installments": "分期",
   "paymentPlans.installmentsHint":
     "百分比、事件和事件后的天数。没有百分比的行不计；0% 仅标记事件不收款。带天数的“交付时”分期按下方利息计。",
@@ -485,9 +455,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "仅适用于交付后的分期：金额 × (1 + 利率) 的 (天数 ÷ 30) 次方。",
   "paymentPlans.approver": "审批人（权限）",
   "paymentPlans.requiresApproval": "需要按权限审批",
-  "paymentPlans.active": "启用（在订单中显示）",
-  "paymentPlans.inactive": "停用",
-  "paymentPlans.approvalBy": "审批：{name}",
   "paymentPlans.interestBadge": "利息每月 {rate}%",
   "paymentConditions.intro":
     "Sankhya 的付款条件（交易类型，CODTIPVENDA），由每日加载导入：代码、描述和状态来自 Sankhya。这里只保存 Sankhya 没有的内容：按订单节点的分期、审批、交货后的利息，以及是否用于客户（只有已标记且启用的条件出现在新申请中）。",

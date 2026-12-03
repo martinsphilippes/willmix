@@ -20,7 +20,7 @@ Processos" e "Configurações → Formas de pagamento do cliente" passaram a diz
 
 > Desde 03/12/2026 o item é **Condições de pagamento** (`/app/payment-conditions`): as condições do Sankhya com a parte do portal (parcelas, alçada, juros e "Usada para cliente"); o endereço antigo e a aba "Condições de pagamento" da Integração Sankhya levam para lá (docs/CUSTOMER_PAYMENT.md, seção 9).
 
-- Endereço de sempre: `/app/settings/payment-plans`. Só o administrador abre
+- Desde 03/12/2026, Cadastros → Condições de pagamento (`/app/payment-conditions`, docs/CUSTOMER_PAYMENT.md seção 9); o endereço antigo `/app/settings/payment-plans` leva para lá. Só o administrador abre
   a página, então só ele vê o item (`navFor`, grupo `nav.group.registry`).
 - O link "Voltar às configurações" saiu da página; vale o "Voltar" do topo,
   como nas outras telas de Cadastros.

@@ -71,23 +71,10 @@ export const pt = {
   "sankhyaInt.erp.fixedHint":
     "Respostas da Wellmix (empresa 3 = WELLMIX - SC, natureza 203005 = COMPRA INTERNACIONAL, centro de resultado 101006 = IMPORTACAO, projeto 0). Só mude se a regra mudar.",
   "paymentConditions.title": "Condições de pagamento",
-  "paymentConditions.subtitle":
-    "A mesma tabela do Sankhya (tipos de negociação, CODTIPVENDA), para compra e venda.",
-  "paymentConditions.hint":
-    "Carregada do Sankhya pela aba Carga do Sankhya (Carga completa → Condições de pagamento). Aqui dá para incluir e alterar; o envio das alterações ao Sankhya entra com a sincronização.",
   "paymentConditions.code": "Código (CODTIPVENDA)",
   "paymentConditions.name": "Descrição",
   "paymentConditions.active": "Ativa",
   "paymentConditions.notes": "Observação",
-  "paymentConditions.source": "Origem",
-  "paymentConditions.portal": "Portal",
-  "paymentConditions.add": "Incluir",
-  "paymentConditions.save": "Salvar",
-  "paymentConditions.search": "Buscar",
-  "paymentConditions.saved": "Condição {code} salva.",
-  "paymentConditions.duplicate": "Já existe uma condição com o código {code}.",
-  "paymentConditions.empty":
-    "Nenhuma condição. Carregue do Sankhya na aba Carga do Sankhya ou inclua acima.",
   "sankhyaLoad.full": "Carga completa (migração do Sankhya)",
   "sankhyaLoad.full.hint":
     'Traz do Sankhya a tabela inteira, nesta ordem: condições de pagamento, fornecedores, clientes (pela VW_AD_CLIENTE_WELL, com o grupo econômico), produtos (com os grupos, que viram linhas), locais de estoque, saldos por local (da empresa da Integração) e o histórico de pedidos (notas das TOPs de importação, com itens, títulos e cadastros). Cada clique trabalha uns 40 segundos e guarda onde parou; "Rodar até o fim" continua sozinho enquanto a página estiver aberta. O Sankhya é a fonte: o que já tem vínculo é atualizado; o resto é criado ou vinculado (CNPJ/nome, SKU, nome da linha). Cada registro guarda todos os códigos do Sankhya (sankhyaRefs).',
@@ -282,23 +269,10 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaInt.erp.fixedHint":
     "Wellmix answers (company 3 = WELLMIX - SC, nature 203005 = COMPRA INTERNACIONAL, profit center 101006 = IMPORTACAO, project 0). Change only if the rule changes.",
   "paymentConditions.title": "Payment terms",
-  "paymentConditions.subtitle":
-    "The same table as Sankhya (payment types, CODTIPVENDA), for purchases and sales.",
-  "paymentConditions.hint":
-    "Loaded from Sankhya in the Sankhya load tab (Full load → Payment terms). Here you can add and edit; sending changes to Sankhya comes with the sync.",
   "paymentConditions.code": "Code (CODTIPVENDA)",
   "paymentConditions.name": "Description",
   "paymentConditions.active": "Active",
   "paymentConditions.notes": "Note",
-  "paymentConditions.source": "Source",
-  "paymentConditions.portal": "Portal",
-  "paymentConditions.add": "Add",
-  "paymentConditions.save": "Save",
-  "paymentConditions.search": "Search",
-  "paymentConditions.saved": "Term {code} saved.",
-  "paymentConditions.duplicate": "A term with code {code} already exists.",
-  "paymentConditions.empty":
-    "No terms. Load them from Sankhya in the Sankhya load tab or add one above.",
   "sankhyaLoad.full": "Full load (migration from Sankhya)",
   "sankhyaLoad.full.hint":
     'Brings the whole table from Sankhya, in this order: payment terms, suppliers, customers (from VW_AD_CLIENTE_WELL, with the economic group), products (with their groups, which become lines), stock locations, balances by location (for the Integration company) and the order history (import TOP notes, with items, titles and master data). Each click works about 40 seconds and saves where it stopped; "Run to the end" keeps going by itself while the page is open. Sankhya is the source: linked records are updated; the rest is created or linked (CNPJ/name, SKU, line name). Each record keeps all its Sankhya codes (sankhyaRefs).',
@@ -484,23 +458,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaInt.erp.fixedHint":
     "Wellmix 的答复（公司 3 = WELLMIX - SC，性质 203005 = COMPRA INTERNACIONAL，利润中心 101006 = IMPORTACAO，项目 0）。仅在规则变化时修改。",
   "paymentConditions.title": "付款条件",
-  "paymentConditions.subtitle":
-    "与 Sankhya 相同的表（交易类型，CODTIPVENDA），用于采购和销售。",
-  "paymentConditions.hint":
-    "通过“Sankhya 数据导入”标签从 Sankhya 加载（完整导入 → 付款条件）。可在此新增和修改；修改同步到 Sankhya 将随同步功能提供。",
   "paymentConditions.code": "代码（CODTIPVENDA）",
   "paymentConditions.name": "描述",
   "paymentConditions.active": "启用",
   "paymentConditions.notes": "备注",
-  "paymentConditions.source": "来源",
-  "paymentConditions.portal": "门户",
-  "paymentConditions.add": "新增",
-  "paymentConditions.save": "保存",
-  "paymentConditions.search": "搜索",
-  "paymentConditions.saved": "条件 {code} 已保存。",
-  "paymentConditions.duplicate": "已存在代码为 {code} 的条件。",
-  "paymentConditions.empty":
-    "没有条件。请在“Sankhya 数据导入”标签中从 Sankhya 加载，或在上方新增。",
   "sankhyaLoad.full": "完整导入（从 Sankhya 迁移）",
   "sankhyaLoad.full.hint":
     "按以下顺序从 Sankhya 导入整张表：付款条件、供应商、客户（来自 VW_AD_CLIENTE_WELL，含经济集团）、产品（含分组，转为产品线）、库位、各库位结存（集成设置中的公司）以及订单历史（进口 TOP 单据，含明细、账款和主数据）。每次点击运行约 40 秒并记录进度；“一直运行到结束”会在页面打开期间自动继续。Sankhya 是数据来源：已关联的记录会被更新；其余的会新建或关联（CNPJ/名称、SKU、产品线名称）。每条记录都保存其全部 Sankhya 代码（sankhyaRefs）。",

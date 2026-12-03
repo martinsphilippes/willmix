@@ -4,7 +4,6 @@
  * e o item Integração Sankhya no rodapé do menu. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "nav.paymentPlans": "Formas de pagamento",
   "nav.paymentConditions": "Condições de pagamento",
   "nav.sankhya": "Integração Sankhya",
   "settingsTabs.label": "Assuntos das Configurações",
@@ -48,7 +47,6 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "nav.paymentPlans": "Payment methods",
   "nav.paymentConditions": "Payment terms",
   "nav.sankhya": "Sankhya integration",
   "settingsTabs.label": "Settings subjects",
@@ -92,7 +90,6 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "nav.paymentPlans": "付款方式",
   "nav.paymentConditions": "付款条件",
   "nav.sankhya": "Sankhya 集成",
   "settingsTabs.label": "设置主题",

@@ -14,7 +14,7 @@ Decisões do dono (15/11/2026):
 
 > Desde 03/12/2026 (seção 9) a fonte é uma só: as condições de pagamento do Sankhya, em Cadastros → Condições de pagamento. Esta seção fica como histórico; as regras das parcelas, da alçada e dos juros valem iguais, agora por condição.
 
-A tela fica em **Cadastros → Formas de pagamento** (`/app/settings/payment-plans`) e só o administrador acessa. Até 02/12/2026 abria por um botão no cabeçalho das Configurações; o endereço é o mesmo (docs/SETTINGS.md). A tabela é `payment_plans`.
+Desde 03/12/2026 a tela é **Cadastros → Condições de pagamento** (`/app/payment-conditions`, seção 9; o endereço antigo `/app/settings/payment-plans` leva para lá) e só o administrador acessa. Até 02/12/2026 abria por um botão no cabeçalho das Configurações; o endereço é o mesmo (docs/SETTINGS.md). A tabela é `payment_plans`.
 
 - **Parcelas**: de 1 a 12. Cada parcela tem:
   - um percentual da venda ao cliente;
