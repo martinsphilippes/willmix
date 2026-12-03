@@ -121,6 +121,18 @@ Decisão do dono: a forma de pagamento do cliente é uma **condição de pagamen
 - A ordem de venda aberta da oferta de um pedido nasce com a condição escolhida (`sales_orders.paymentConditionId`), e o CODTIPVENDA dela vai na nota de venda. O `orders.paymentConditionId` do pedido de compra continua sendo a condição da compra (vem do Sankhya) e não muda.
 - Os pedidos e as solicitações antigos guardam a cópia da forma do portal e seguem iguais (parcelas, alçada e boletos). A tabela `payment_plans` fica no banco, sem uso.
 
+### 9.2.1 A lista é a de importação (técnico do Sankhya e dono, 03/12/2026; vale por cima)
+
+- O técnico indicou a view **`VW_AD_CONDPAGTO_IMPORT_WELL`**: as 41 condições de importação ativas, com o `COD_TIPO_NEGOCIACAO`, que vai no CODTIPVENDA do pedido. A `VW_AD_TIPONEGOCIACAO_WELL` é a lista de venda do Sankhya e o portal não a usa.
+- Decisão do dono: as 41 valem para o portal inteiro, no "Tipo de negociação" do pedido de importação e também na forma de pagamento do cliente.
+- A carga das condições lê a view numa consulta só (`runImportConditionsLoad`, `upsertImportConditions`, `IMPORT_PAYMENT_VIEW`):
+  - as condições da view ficam ativas, com o nome dela;
+  - as outras condições do Sankhya ficam **inativas**, sem ser apagadas: as parcelas, a alçada e os juros delas ficam guardados;
+  - a condição criada no portal não muda;
+  - view vazia não muda nada.
+- Se a view falhar, a carga volta à TGFTPV, como antes.
+- A regra do "Usada para cliente" não mudou. Enquanto nenhuma estiver marcada, o cliente vê as ativas, que agora são as 41.
+
 ### 9.3 Demonstração e testes
 
 - No modo memória, a demonstração (`seedDemo`) traz duas condições marcadas para cliente, com as parcelas das antigas formas de partida (códigos 9001 e 9002, origem "portal").

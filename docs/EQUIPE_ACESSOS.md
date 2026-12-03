@@ -59,6 +59,18 @@ Pedido do dono: a tabela de parceiros igual ao Sankhya, sem a mais nem a menos, 
 - **Cadastros de teste**: os 9 Fornecedores, Trading e Factory criados no portal sem código do Sankhya (LU SI BAO, YI WEI, YI KAI, HAO QIAN MIRROR, MIN YAN, Nico Shi, Passinha, Philippe e Gabriela) saem com cópia em `backup_partners_20261203` (`scripts/cleanup-partners-20261203.sql`). A agência, o despachante, o GP e o OCP de teste com login ficam.
 - **Novo parceiro de Fornecedor, Trading ou Factory**: o Fornecedor criado no portal é incluído no Sankhya pela sincronização (com a execução ligada) e ganha o código; o Trading e a Factory criados no portal ainda não vão ao Sankhya e ficam sem código até o tipo vir de lá.
 - **Respostas do dono (03/12/2026)**: o técnico do Sankhya vai criar **duas APIs (views) de consulta** a mais, uma para Suppliers e outra para Factories; o tipo vai vir delas (o `TIPO_FORNECEDOR` da view de fornecedores segue vazio). Trading e Factory criados no portal **vão ao Sankhya**, mas só depois que essas APIs existirem, para a carga ter o caminho de volta e reconhecer o que o portal incluiu; até lá, ficam como estão.
+- **Resposta do técnico do Sankhya e decisão do dono (03/12/2026; vale por cima da anterior)**:
+  - Não vêm duas APIs novas. O tipo está na própria `VW_AD_FORNECEDOR_WELL`, coluna `COD_TIPO_FORNECEDOR` (FABRICA, TRADING ou SUPPLIER), e a carga já lê essa coluna: FABRICA vira Factory; TRADING e SUPPLIER viram Supplier/Trading.
+  - Os fornecedores antigos estão sem tipo no Sankhya e aparecem no portal como Fornecedor. Os novos entram com o tipo pelo `TGFPAR.AD_TIPOFORN`.
+  - No produto, o Supplier vai em `CODPARCFORN` e a fábrica em `CODFAB`, como já está no Cadastrar produto.
+  - Decisão do dono: o cadastro da Wellmix classifica **no portal**, trocando o tipo em Equipe Externa, e o portal grava no Sankhya.
+  - Supplier/Trading e Factory entram nos tipos que vão ao Sankhya (`SYNC_PARTY_TYPES`), como fornecedor (`FORNECEDOR = S`) e com o `AD_TIPOFORN`:
+    - Factory vai como FABRICA;
+    - Supplier/Trading vai como TRADING, ou fica SUPPLIER se o Sankhya já tinha SUPPLIER;
+    - o valor vai pela opção do dicionário (TDDOPC da TGFPAR), ou a própria palavra se o dicionário não tiver (`sankhyaSupplierTypeToSend`, `supplierTypeOptionOf`).
+  - O tipo vai na inclusão e, numa alteração, só quando difere do que veio do Sankhya na última carga.
+  - Trocar para Fornecedor no portal não apaga o tipo no Sankhya. Se o Sankhya tiver um tipo, a carga da noite o traz de volta.
+  - O parceiro editado no portal e ainda não enviado fica protegido da carga até o envio passar. O Supplier/Trading ou a Factory nascidos no portal são reconhecidos na carga pelo documento ou pelo nome.
 - **Testes**: `tests/unit/partners-list.test.ts` (aba de cada tipo, Outros, contagem) e os E2E que filtravam pelo seletor passaram a usar a aba.
 
 ## 4. Estados de cadastro e login (etapa 2)

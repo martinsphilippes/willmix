@@ -29,6 +29,7 @@ import { DEFAULT_SANKHYA_ERP, getSankhyaErpSettings } from "./sankhya-settings";
 import { pendingPartySync, pendingProductSync } from "@/lib/sankhya-pending";
 import {
   findSankhyaSupplier,
+  isSankhyaSupplierType,
   sankhyaSuppliersByCode,
   supplierTypeFromView,
 } from "@/lib/sankhya-supplier";
@@ -578,7 +579,10 @@ export async function upsertParty(
   if (!party) {
     party = ctx.parties.find(
       (p) =>
-        p.type === data.type &&
+        // Supplier/Trading e Factory nascidos no portal também são o
+        // fornecedor do Sankhya (vão com o AD_TIPOFORN; 03/12/2026).
+        (p.type === data.type ||
+          (data.type === "supplier" && isSankhyaSupplierType(p.type))) &&
         !p.sankhyaCode &&
         ((data.taxId && (p.taxId ?? "").replace(/\D/g, "") === data.taxId) ||
           norm(p.name) === norm(data.name)),
@@ -1181,6 +1185,97 @@ export async function upsertPaymentConditions(
       label: found.name,
     });
   }
+}
+
+/**
+ * Nome da condição na linha da view de importação: a coluna de descrição que
+ * vier (o dicionário da view ainda não chegou), senão "Condição N".
+ */
+export function importConditionName(row: SankhyaRow, code: number): string {
+  for (const key of [
+    "DESCRICAO",
+    "DESCR_TIPO_NEGOCIACAO",
+    "DESCRTIPVENDA",
+    "TIPO_NEGOCIACAO",
+    "NOME_TIPO_NEGOCIACAO",
+    "CONDICAO",
+    "NOME",
+  ]) {
+    const v = text(row, key);
+    if (v) return v;
+  }
+  const other = Object.keys(row).find(
+    (k) => /DESCR|NOME/.test(k.toUpperCase()) && text(row, k),
+  );
+  return (other && text(row, other)) || `Condição ${code}`;
+}
+
+/**
+ * Condições pela VW_AD_CONDPAGTO_IMPORT_WELL (técnico do Sankhya e dono,
+ * 03/12/2026): as da view ficam ativas, com o nome dela; as do Sankhya que
+ * não estão na view ficam inativas (não são apagadas, e a parte do portal,
+ * parcelas, alçada e juros, fica guardada). A condição criada no portal não
+ * muda. View vazia: nada muda (não desliga tudo por uma leitura ruim).
+ */
+export async function upsertImportConditions(
+  ctx: ImportContext,
+  rows: SankhyaRow[],
+) {
+  const store = getStore();
+  const existing = await store.list("payment_conditions");
+  const byCode = new Map<number, SankhyaRow>();
+  for (const row of rows) {
+    const value = Number(row.COD_TIPO_NEGOCIACAO ?? row.CODTIPVENDA);
+    if (Number.isInteger(value)) byCode.set(value, row);
+  }
+  if (!byCode.size) return;
+  for (const [value, row] of byCode) {
+    const name = importConditionName(row, value);
+    let found = existing.find((c) => c.code === value);
+    let outcome: ImportOutcome = "existing";
+    if (found && (found.name !== name || found.active !== true)) {
+      found = await store.update("payment_conditions", found.id, {
+        name,
+        active: true,
+        updatedByUserId: ctx.user.id,
+      });
+      outcome = "updated";
+    }
+    if (!found) {
+      found = await store.create("payment_conditions", {
+        code: value,
+        name,
+        active: true,
+        notes: null,
+        source: "sankhya",
+        updatedByUserId: ctx.user.id,
+      });
+      existing.push(found);
+      outcome = "created";
+    }
+    ctx.out.push({
+      entity: "paymentConditions",
+      code: String(value),
+      outcome,
+      id: found.id,
+      label: found.name,
+    });
+  }
+  for (const c of existing)
+    if (c.source !== "portal" && c.active && !byCode.has(c.code)) {
+      await store.update("payment_conditions", c.id, {
+        active: false,
+        updatedByUserId: ctx.user.id,
+      });
+      ctx.out.push({
+        entity: "paymentConditions",
+        code: String(c.code),
+        outcome: "updated",
+        id: c.id,
+        label: c.name,
+        reason: "fora da lista de importação do Sankhya",
+      });
+    }
 }
 
 /* ---- Locais de estoque (TGFLOC) ---- */

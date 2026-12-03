@@ -316,7 +316,7 @@ Na tela (Configurações → Sankhya → Carga do Sankhya, quadro **Rodada diár
 
 | O quê (entidade da carga)                         | Origem no Sankhya                          | Quando                                                 | Leva (carga de 11 a 20/11/2026) |
 | ------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ | ------------------------------- |
-| Condições de pagamento (`paymentConditions`)      | TGFTPV                                     | Rodada diária, 23:10 (Brasília)                        | menos de 1 min                  |
+| Condições de pagamento (`paymentConditions`)      | VW_AD_CONDPAGTO_IMPORT_WELL (TGFTPV se falhar) | Rodada diária, 23:10 (Brasília)                        | menos de 1 min                  |
 | Locais de estoque (`stockLocations`)              | TGFLOC                                     | Rodada diária                                          | menos de 1 min                  |
 | Fornecedores (`partners`)                         | `VW_AD_FORNECEDOR_WELL` (TGFPAR se falhar) | Rodada diária                                          | ~12 min (5,7 mil)               |
 | Vendedores / RCAs (`sellers`)                     | `VW_AD_VENDEDOR_WELL` (TGFVEN se falhar)   | Rodada diária                                          | segundos                        |
