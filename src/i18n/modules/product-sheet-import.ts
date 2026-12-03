@@ -80,6 +80,9 @@ export const pt = {
   "sheetImport.error.line_required": "Escolha o grupo do produto.",
   "sheetImport.uploading": "Enviando a planilha… {percent}%",
   "sheetImport.uploadFailed": "Falha no envio da planilha",
+  "sheetImport.staleVersion":
+    "O portal foi atualizado enquanto esta tela estava aberta. Recarregue a página e escolha a planilha de novo (o que foi digitado aqui precisa ser preenchido outra vez).",
+  "sheetImport.reload": "Recarregar a página",
   "sheetImport.uploaded":
     "Planilha enviada: {name} ({size}). Agora clique em Importar e cadastrar.",
   "sheetImport.result.failed":
@@ -204,6 +207,9 @@ export const en = {
   "sheetImport.error.line_required": "Choose the product group.",
   "sheetImport.uploading": "Uploading the spreadsheet… {percent}%",
   "sheetImport.uploadFailed": "Spreadsheet upload failed",
+  "sheetImport.staleVersion":
+    "The portal was updated while this screen was open. Reload the page and choose the spreadsheet again (what was typed here must be filled in again).",
+  "sheetImport.reload": "Reload the page",
   "sheetImport.uploaded":
     "Spreadsheet uploaded: {name} ({size}). Now click Import and register.",
   "sheetImport.result.failed":
@@ -324,6 +330,9 @@ export const zh = {
   "sheetImport.error.line_required": "请选择产品分组。",
   "sheetImport.uploading": "正在上传表格… {percent}%",
   "sheetImport.uploadFailed": "表格上传失败",
+  "sheetImport.staleVersion":
+    "此页面打开期间门户已更新。请刷新页面并重新选择表格（此处已填写的内容需要重新填写）。",
+  "sheetImport.reload": "刷新页面",
   "sheetImport.uploaded":
     "表格已上传：{name}（{size}）。现在请点击“导入并建档”。",
   "sheetImport.result.failed": "{n} 个产品出错：查看该行原因，修正后重新导入。",

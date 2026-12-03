@@ -199,6 +199,8 @@ export default async function BookingInviteDetailPage({
                   label={t("bookingLots.import.file")}
                   uploadingLabel={t("sheetImport.uploading")}
                   failedLabel={t("sheetImport.uploadFailed")}
+                  staleLabel={t("sheetImport.staleVersion")}
+                  reloadLabel={t("sheetImport.reload")}
                   chosenLabel={t("sheetImport.uploaded")}
                   required={false}
                 />
