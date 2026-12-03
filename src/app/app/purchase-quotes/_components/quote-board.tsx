@@ -827,7 +827,6 @@ export async function QuoteBoard({
                                   ? materialsText(
                                       sheet.materialIds,
                                       materialById,
-                                      t.intl,
                                     ) || sheet.material
                                   : sheet.material
                               }

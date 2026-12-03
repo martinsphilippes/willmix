@@ -4226,6 +4226,18 @@ export interface Material extends BaseRow {
   active: boolean;
   createdByUserId: string | null;
   updatedByUserId: string | null;
+  /**
+   * Composição do Sankhya (dono, 03/12/2026): o catálogo é a tabela
+   * AD_COMPOSICOES (CODIGO, DESCRICAO). `sankhyaCode` é o CODIGO e `name`, a
+   * DESCRICAO, o único nome da tela (a tradução automática mostra no idioma
+   * de quem vê). Os nomes em pt/en/zh ficam só para a busca e para as linhas
+   * de antes. Sem `sankhyaCode`: material da lista inicial ainda não ligado
+   * a uma composição do Sankhya.
+   */
+  sankhyaCode?: string | null;
+  name?: string | null;
+  /** Última vez que veio do Sankhya. */
+  syncedAt?: string | null;
 }
 
 export interface ProductFamilyRow extends BaseRow {
@@ -7328,8 +7340,14 @@ export const TABLES: Record<TableName, TableDef> = {
       active: bool(),
       createdByUserId: id(false),
       updatedByUserId: id(false),
+      sankhyaCode: str(20),
+      name: str(200),
+      syncedAt: datetime(),
     },
-    indexes: [{ key: "by_name_key", type: "unique", columns: ["nameKey"] }],
+    indexes: [
+      { key: "by_name_key", type: "unique", columns: ["nameKey"] },
+      { key: "by_sankhya_code", type: "key", columns: ["sankhyaCode"] },
+    ],
   },
   product_families: {
     label: "Grupos de produto (famílias)",

@@ -53,7 +53,7 @@ import {
 } from "@/lib/supplier-sheet";
 import { isPieceUnit } from "@/lib/moq";
 import { listMaterials } from "@/lib/services/materials";
-import { materialName } from "@/lib/materials";
+import { materialLabel } from "@/lib/materials";
 import { QuoteBoard } from "../_components/quote-board";
 import { QuoteChat } from "../../supplier-requests/_components/board-chat";
 import {
@@ -162,9 +162,10 @@ export default async function PurchaseQuotePage({
       .filter((m) => m.active)
       .map((m) => ({
         id: m.id,
-        label: materialName(m, t.intl),
-        search: `${m.namePt} ${m.nameEn} ${m.nameZh}`,
-        namePt: m.namePt,
+        // "CODIGO - DESCRICAO" da Composição do Sankhya (dono, 03/12/2026).
+        label: materialLabel(m),
+        search: [materialLabel(m), ...m.otherNames].join(" "),
+        name: m.name,
       }));
     const num = (value: number, digits = 3) =>
       value.toLocaleString(t.intl, { maximumFractionDigits: digits });

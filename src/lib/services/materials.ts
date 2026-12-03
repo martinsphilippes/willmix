@@ -1,11 +1,13 @@
 import "server-only";
 
 import { getStore, type Material, type User } from "@/lib/db";
-import { assertCan } from "@/lib/auth/function-access";
+import { isAdmin } from "@/lib/auth/permissions";
+import { can } from "@/lib/auth/function-access";
 import {
   MATERIAL_SEED,
   materialKey,
   materialSeedId,
+  seedKeyFor,
   type MaterialOption,
 } from "@/lib/materials";
 import { audit } from "./audit";
@@ -15,23 +17,36 @@ import { audit } from "./audit";
  * do cliente, material do catálogo e Sem peso"). O fornecedor escolhe daqui
  * o material da ficha técnica na cotação; o servidor só aceita ids ativos.
  *
- * - Vazio, carrega sozinho a lista inicial (a Composição dos produtos do
- *   Sankhya, unificada em src/lib/materials.ts), uma vez.
- * - O Cadastro ajusta em Cadastros → Materiais: nome em pt, en e zh e
- *   ativo. Nada é apagado: o material desativado some da escolha, mas as
- *   fichas que já o citam continuam lendo o nome.
+ * Desde 03/12/2026 (dono; mesma seção, "Materiais = Composição do Sankhya")
+ * a fonte é uma só: a lista de composições do Sankhya (AD_COMPOSICOES,
+ * CODIGO e DESCRICAO), a mesma do Cadastrar produto. A tabela `materials`
+ * é a cópia dela (`sankhyaCode`, `name`), atualizada pela leitura das listas
+ * do Sankhya (`registrationLookups`): no botão "Atualizar do Sankhya" e no
+ * job diário. O portal não inclui nem renomeia material.
+ *
+ * - Vazio e antes da primeira leitura do Sankhya (modo memória, testes),
+ *   vale a lista inicial (src/lib/materials.ts), carregada uma vez.
+ * - Na leitura, cada material da lista inicial vira a composição de mesmo
+ *   nome (o id fica: as fichas que o citam continuam valendo); os que não
+ *   batem com nenhuma e as composições que saíram do Sankhya ficam inativos.
+ *   Nada é apagado: o inativo some da escolha, mas as fichas que já o citam
+ *   continuam lendo o nome.
  */
 
 export class MaterialError extends Error {}
 
-const toOption = (m: Material): MaterialOption => ({
-  id: m.id,
-  namePt: m.namePt,
-  nameEn: m.nameEn,
-  nameZh: m.nameZh,
-  nameKey: m.nameKey,
-  active: m.active,
-});
+const toOption = (m: Material): MaterialOption => {
+  const name = (m.name ?? "").trim() || m.namePt;
+  return {
+    id: m.id,
+    code: m.sankhyaCode ?? null,
+    name,
+    otherNames: [
+      ...new Set([m.namePt, m.nameEn, m.nameZh].filter((n) => n && n !== name)),
+    ],
+    active: m.active,
+  };
+};
 
 /** A lista inicial no banco, quando o catálogo está vazio (uma vez). */
 async function seedWhenEmpty(rows: Material[]): Promise<Material[]> {
@@ -60,23 +75,32 @@ async function seedWhenEmpty(rows: Material[]): Promise<Material[]> {
   return created.length ? created : store.list("materials");
 }
 
+async function allRows(): Promise<Material[]> {
+  return seedWhenEmpty(await getStore().list("materials"));
+}
+
 /**
- * O catálogo, por nome em português (com `includeInactive`, todos). Antes
- * do esquema publicado (sem a tabela), vazio.
+ * O catálogo, pelo código do Sankhya e depois pelo nome (com
+ * `includeInactive`, todos). Antes do esquema publicado (sem a tabela), vazio.
  */
 export async function listMaterials(
   options: { includeInactive?: boolean } = {},
 ): Promise<MaterialOption[]> {
   let rows: Material[];
   try {
-    rows = await seedWhenEmpty(await getStore().list("materials"));
+    rows = await allRows();
   } catch {
     return [];
   }
   return rows
     .filter((m) => options.includeInactive || m.active)
     .map(toOption)
-    .sort((a, b) => a.namePt.localeCompare(b.namePt, "pt"));
+    .sort(
+      (a, b) =>
+        Number(!a.code) - Number(!b.code) ||
+        (Number(a.code) || 0) - (Number(b.code) || 0) ||
+        a.name.localeCompare(b.name, "pt"),
+    );
 }
 
 /** Id → material (todos, para ler fichas que citam um desativado). */
@@ -102,137 +126,152 @@ export function checkMaterialIds(
   return out;
 }
 
-export interface MaterialInput {
-  namePt: string;
-  nameEn: string;
-  nameZh: string;
+/** Quem atualiza o catálogo pelo Sankhya na tela: administrador ou Cadastro. */
+export const canRefreshMaterials = (user: User) =>
+  isAdmin(user) || can(user, "materials.manage");
+
+/** Id da linha de uma composição que não era da lista inicial. */
+export const compositionMaterialId = (code: string) =>
+  `snk-comp-${code.replace(/[^A-Za-z0-9_.-]/g, "")}`.slice(0, 64);
+
+export interface MaterialSyncResult {
+  /** Composições lidas do Sankhya. */
+  total: number;
+  created: number;
+  /** Materiais da lista inicial ligados à composição de mesmo nome. */
+  linked: number;
+  updated: number;
+  deactivated: number;
+  /** Sem a lista do Sankhya (sem credencial ou erro): nada mudou. */
+  skipped: string | null;
 }
 
-const clean = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 80);
-
-function checkInput(input: MaterialInput): MaterialInput {
-  const out = {
-    namePt: clean(input.namePt),
-    nameEn: clean(input.nameEn),
-    nameZh: clean(input.nameZh),
-  };
-  if (!out.namePt || !out.nameEn || !out.nameZh)
-    throw new MaterialError("material_names_required");
-  return out;
-}
-
-async function assertUniqueName(namePt: string, exceptId: string | null) {
-  const key = materialKey(namePt);
-  const all = await getStore().list("materials");
-  if (all.some((m) => m.nameKey === key && m.id !== exceptId))
-    throw new MaterialError("material_duplicate");
-  return key;
-}
-
-export async function createMaterial(
-  user: User,
-  input: MaterialInput,
-): Promise<Material> {
-  assertCan(user, "materials.manage");
-  const data = checkInput(input);
-  // Garante a lista inicial antes do primeiro material à mão.
-  await listMaterials();
-  const nameKey = await assertUniqueName(data.namePt, null);
-  const created = await getStore().create("materials", {
-    ...data,
-    nameKey,
-    active: true,
-    createdByUserId: user.id,
-    updatedByUserId: user.id,
-  });
-  await audit(
-    user,
-    "material.create",
-    "material",
-    created.id,
-    `Material incluído no catálogo: ${data.namePt} / ${data.nameEn} / ${data.nameZh}`,
-    null,
-    data,
-  );
-  return created;
-}
-
-export async function updateMaterial(
-  user: User,
-  id: string,
-  input: MaterialInput,
-): Promise<Material> {
-  assertCan(user, "materials.manage");
-  const store = getStore();
-  const before = await store.get("materials", id);
-  if (!before) throw new MaterialError("material_not_found");
-  const data = checkInput(input);
-  const nameKey = await assertUniqueName(data.namePt, id);
-  const saved = await store.update("materials", id, {
-    ...data,
-    nameKey,
-    updatedByUserId: user.id,
-  });
-  await audit(
-    user,
-    "material.update",
-    "material",
-    id,
-    `Material alterado: ${before.namePt} → ${data.namePt}`,
-    { namePt: before.namePt, nameEn: before.nameEn, nameZh: before.nameZh },
-    data,
-  );
-  return saved;
-}
-
-export async function setMaterialActive(
-  user: User,
-  id: string,
-  active: boolean,
-): Promise<Material> {
-  assertCan(user, "materials.manage");
-  const store = getStore();
-  const before = await store.get("materials", id);
-  if (!before) throw new MaterialError("material_not_found");
-  const saved = await store.update("materials", id, {
-    active,
-    updatedByUserId: user.id,
-  });
-  await audit(
-    user,
-    active ? "material.activate" : "material.deactivate",
-    "material",
-    id,
-    `Material ${active ? "reativado" : "desativado"}: ${before.namePt}`,
-    { active: before.active },
-    { active },
-  );
-  return saved;
-}
+const numeric = (code: string) => Number(code) || 0;
 
 /**
- * Fichas técnicas com material de texto livre, de antes do catálogo (ou
- * citando um material desativado): o Cadastro revisa. Nada é apagado.
+ * Copia a lista de composições do Sankhya para o catálogo. Com `refresh`,
+ * lê as listas do Sankhya de novo (senão, a cópia de até 12 h). Sem a lista
+ * (sem credencial, erro ou vazia), não mexe em nada.
  */
-export async function sheetsToReviewMaterial(): Promise<
-  Array<{ sheetId: string; productId: string; supplierId: string; material: string }>
-> {
-  const [sheets, catalog] = await Promise.all([
-    getStore()
-      .list("supplier_product_sheets")
-      .catch(() => []),
-    materialCatalog(),
-  ]);
-  return sheets
-    .filter((s) => {
-      const ids = s.data?.materialIds;
-      if (!ids?.length) return !!s.data?.material?.trim();
-      return ids.some((id) => !catalog.get(id)?.active);
-    })
-    .map((s) => ({
-      sheetId: s.id,
-      productId: s.productId,
-      supplierId: s.supplierId,
-      material: s.data.material,
-    }));
+export async function syncMaterialsFromSankhya(
+  user: User | null,
+  options: { refresh?: boolean } = {},
+): Promise<MaterialSyncResult> {
+  if (user && !canRefreshMaterials(user))
+    throw new MaterialError("material_refresh_forbidden");
+  const { registrationLookups } = await import("./sankhya-lookups");
+  const list = (await registrationLookups({ refresh: options.refresh })).lists
+    .composition;
+  const result: MaterialSyncResult = {
+    total: list?.options.length ?? 0,
+    created: 0,
+    linked: 0,
+    updated: 0,
+    deactivated: 0,
+    skipped: null,
+  };
+  if (!list?.options.length) {
+    result.skipped = list?.error ?? "composition_not_loaded";
+    return result;
+  }
+  const store = getStore();
+  const rows = await allRows();
+  const at = new Date().toISOString();
+  const byCode = new Map(
+    rows.filter((r) => r.sankhyaCode).map((r) => [r.sankhyaCode!, r]),
+  );
+  // Material da lista inicial ainda sem composição, pela chave do nome pt.
+  const seeds = new Map(
+    rows
+      .filter((r) => !r.sankhyaCode)
+      .map((r) => [materialKey(r.namePt), r] as const),
+  );
+  const seen = new Set<string>();
+  const sorted = [...list.options].sort(
+    (a, b) => numeric(a.code) - numeric(b.code) || a.code.localeCompare(b.code),
+  );
+  for (const o of sorted) {
+    const code = o.code.trim().slice(0, 20);
+    const name = o.name.trim().slice(0, 200) || code;
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    const existing = byCode.get(code);
+    if (existing) {
+      const own = existing.id.startsWith("snk-comp-");
+      if (existing.name !== name || !existing.active) {
+        await store.update("materials", existing.id, {
+          name,
+          active: true,
+          syncedAt: at,
+          ...(own
+            ? {
+                namePt: name.slice(0, 80),
+                nameEn: name.slice(0, 80),
+                nameZh: name.slice(0, 80),
+              }
+            : {}),
+        });
+        result.updated++;
+      }
+      continue;
+    }
+    // A composição que é exatamente um material da lista inicial fica com
+    // a linha dele (o de menor código, quando o Sankhya repete o nome).
+    const seedKey = seedKeyFor(name);
+    const seed = seedKey ? seeds.get(seedKey) : undefined;
+    if (seed) {
+      seeds.delete(seedKey!);
+      await store.update("materials", seed.id, {
+        sankhyaCode: code,
+        name,
+        active: true,
+        syncedAt: at,
+      });
+      result.linked++;
+      continue;
+    }
+    try {
+      await store.create("materials", {
+        id: compositionMaterialId(code),
+        namePt: name.slice(0, 80),
+        nameEn: name.slice(0, 80),
+        nameZh: name.slice(0, 80),
+        // Único por código (a DESCRICAO se repete no Sankhya).
+        nameKey: `snk-${code}`,
+        active: true,
+        createdByUserId: null,
+        updatedByUserId: null,
+        sankhyaCode: code,
+        name,
+        syncedAt: at,
+      });
+      result.created++;
+    } catch {
+      // Outra leitura ao mesmo tempo criou a linha.
+    }
+  }
+  // Fora da lista do Sankhya: a composição que saiu e o material da lista
+  // inicial que não é nenhuma composição.
+  for (const r of rows) {
+    if (!r.active) continue;
+    if (
+      r.sankhyaCode
+        ? seen.has(r.sankhyaCode)
+        : !seeds.has(materialKey(r.namePt))
+    )
+      continue;
+    await store.update("materials", r.id, { active: false, syncedAt: at });
+    result.deactivated++;
+  }
+  if (result.created || result.linked || result.updated || result.deactivated)
+    await audit(
+      user,
+      "material.sankhya_sync",
+      "material",
+      "sankhya",
+      `Materiais atualizados pela Composição do Sankhya: ${result.total} lidas, ${result.created} novas, ${result.linked} ligadas à lista inicial, ${result.updated} alteradas, ${result.deactivated} inativas`,
+      null,
+      result,
+    );
+  return result;
 }
