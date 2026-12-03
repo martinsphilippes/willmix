@@ -58,6 +58,7 @@ Pedido do dono: a tabela de parceiros igual ao Sankhya, sem a mais nem a menos, 
 - **Peças**: `PARTNER_TYPE_TABS`, `OTHER_TYPES`, `partnerTypeTab` e `partnerTabCounts` em `src/lib/partners-list.ts`; textos `parties.typeTab.*` em `src/i18n/modules/partner-types.ts`. Sem mudança no banco.
 - **Cadastros de teste**: os 9 Fornecedores, Trading e Factory criados no portal sem código do Sankhya (LU SI BAO, YI WEI, YI KAI, HAO QIAN MIRROR, MIN YAN, Nico Shi, Passinha, Philippe e Gabriela) saem com cópia em `backup_partners_20261203` (`scripts/cleanup-partners-20261203.sql`). A agência, o despachante, o GP e o OCP de teste com login ficam.
 - **Novo parceiro de Fornecedor, Trading ou Factory**: o Fornecedor criado no portal é incluído no Sankhya pela sincronização (com a execução ligada) e ganha o código; o Trading e a Factory criados no portal ainda não vão ao Sankhya e ficam sem código até o tipo vir de lá.
+- **Respostas do dono (03/12/2026)**: o técnico do Sankhya vai criar **duas APIs (views) de consulta** a mais, uma para Suppliers e outra para Factories; o tipo vai vir delas (o `TIPO_FORNECEDOR` da view de fornecedores segue vazio). Trading e Factory criados no portal **vão ao Sankhya**, mas só depois que essas APIs existirem, para a carga ter o caminho de volta e reconhecer o que o portal incluiu; até lá, ficam como estão.
 - **Testes**: `tests/unit/partners-list.test.ts` (aba de cada tipo, Outros, contagem) e os E2E que filtravam pelo seletor passaram a usar a aba.
 
 ## 4. Estados de cadastro e login (etapa 2)

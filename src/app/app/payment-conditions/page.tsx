@@ -7,6 +7,7 @@ import { getStore } from "@/lib/db";
 import { planPercent } from "@/lib/customer-payment";
 import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
 import {
+  anyCustomerMarked,
   isCustomerCondition,
   listPaymentConditions,
 } from "@/lib/services/customer-payment";
@@ -47,7 +48,10 @@ export default async function PaymentConditionsPage({
   ]);
   const nameOf = (id: string | null | undefined) =>
     (id && users.find((u) => u.id === id)?.name) || "—";
-  const forCustomer = conditions.filter(isCustomerCondition).length;
+  const marked = anyCustomerMarked(conditions);
+  const offered = (c: (typeof conditions)[number]) =>
+    isCustomerCondition(c, marked);
+  const forCustomer = conditions.filter(offered).length;
   const event = (e: string) => t(`customerPayment.event.${e}` as DictionaryKey);
 
   return (
@@ -61,8 +65,8 @@ export default async function PaymentConditionsPage({
           {t("paymentConditions.termsSaved", { code: saved })}
         </Alert>
       ) : null}
-      {!forCustomer && conditions.length ? (
-        <Alert tone="warning">{t("paymentConditions.noneForCustomer")}</Alert>
+      {!marked && conditions.length ? (
+        <Alert tone="info">{t("paymentConditions.noneForCustomer")}</Alert>
       ) : null}
       {conditions.length ? (
         <>
@@ -94,9 +98,7 @@ export default async function PaymentConditionsPage({
                     </Td>
                     <Td>
                       {c.customerUse ? (
-                        <Badge
-                          tone={isCustomerCondition(c) ? "success" : "warning"}
-                        >
+                        <Badge tone={offered(c) ? "success" : "warning"}>
                           {t("sankhyaInt.yes")}
                         </Badge>
                       ) : (
