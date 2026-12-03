@@ -67,7 +67,7 @@ export const pt = {
   "sourcing.item.otherSupplier": "Outro fornecedor (nome livre)",
   "sourcing.item.supplierSku": "Código do fornecedor",
   "sourcing.item.category": "Categoria",
-  "sourcing.item.line": "Linha de produto",
+  "sourcing.item.line": "Grupo de produto",
   "sourcing.item.description": "Descrição",
   "sourcing.item.conditions": "Condições (Incoterm, pagamento, prazo)",
   "sourcing.item.masterBoxQty": "Unidades por caixa master",
@@ -164,7 +164,7 @@ export const pt = {
   "sourcing.error.no_photos": "Selecione ao menos uma foto.",
   "sourcing.error.item_not_found": "Produto encontrado não localizado.",
   "sourcing.error.line_required":
-    "Escolha a linha de produto para cadastrar no catálogo.",
+    "Escolha o grupo de produto para cadastrar no catálogo.",
   "sourcing.error.supplier_required":
     "Informe o fornecedor, a fábrica ou o nome livre.",
   "sourcing.error.already_promoted":
@@ -244,7 +244,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sourcing.item.otherSupplier": "Other supplier (free text)",
   "sourcing.item.supplierSku": "Supplier code",
   "sourcing.item.category": "Category",
-  "sourcing.item.line": "Product line",
+  "sourcing.item.line": "Product group",
   "sourcing.item.description": "Description",
   "sourcing.item.conditions": "Terms (Incoterm, payment, lead time)",
   "sourcing.item.masterBoxQty": "Units per master carton",
@@ -338,7 +338,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sourcing.error.no_photos": "Select at least one photo.",
   "sourcing.error.item_not_found": "Product found not located.",
   "sourcing.error.line_required":
-    "Choose the product line to register in the catalog.",
+    "Choose the product group to register in the catalog.",
   "sourcing.error.supplier_required":
     "Enter the supplier, the factory or a free-text name.",
   "sourcing.error.already_promoted":
@@ -413,7 +413,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcing.item.otherSupplier": "其他供应商（自由填写）",
   "sourcing.item.supplierSku": "供应商货号",
   "sourcing.item.category": "类别",
-  "sourcing.item.line": "产品线",
+  "sourcing.item.line": "产品分组",
   "sourcing.item.description": "描述",
   "sourcing.item.conditions": "条件（贸易术语、付款方式、交期）",
   "sourcing.item.masterBoxQty": "每外箱数量",
@@ -502,7 +502,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "商业图必须注明源自哪张原始照片。",
   "sourcing.error.no_photos": "请至少选择一张照片。",
   "sourcing.error.item_not_found": "未找到该发现的产品。",
-  "sourcing.error.line_required": "请选择产品线以登记到目录。",
+  "sourcing.error.line_required": "请选择产品分组以登记到目录。",
   "sourcing.error.supplier_required": "请填写供应商、工厂或自由名称。",
   "sourcing.error.already_promoted": "该条目已登记为产品。",
   "sourcing.error.invalid": "数据无效。请检查数字字段和必填项。",

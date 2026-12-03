@@ -4249,6 +4249,21 @@ export interface ProductFamilyRow extends BaseRow {
   active: boolean;
   /** Última vez que veio do Sankhya. */
   syncedAt: string | null;
+  /*
+   * Regras da família (dono, 03/12/2026, "Regras pela Família"; antes por
+   * linha em /app/lines): valem para todos os produtos dos grupos da família
+   * (src/lib/family-rules.ts). Nulo = o padrão (checklist padrão, nada mais).
+   */
+  /** JSON: RequirementTemplate[] da Preparação. Nulo = DEFAULT_PREPARATION_REQUIREMENTS. */
+  requirements?: RequirementTemplate[] | null;
+  /** Certificações obrigatórias (ex.: ["Inmetro"]). */
+  requiredCertifications?: string[] | null;
+  /** Prompts e regras de IA da família (src/lib/ai/prompts.ts). */
+  prompts?: LinePrompts | null;
+  /** Agência de arte: os pedidos dos produtos da família a herdam. */
+  agencyId?: string | null;
+  /** Divisão (Wellmix ou WellKids): define o analista responsável. */
+  division?: Division | null;
 }
 
 /**
@@ -7369,6 +7384,11 @@ export const TABLES: Record<TableName, TableDef> = {
       nameKey: str(80),
       active: bool(),
       syncedAt: datetime(),
+      requirements: json(),
+      requiredCertifications: json(),
+      prompts: json(),
+      agencyId: id(false),
+      division: enumOf(DIVISIONS, false),
     },
     indexes: [{ key: "by_code", type: "unique", columns: ["code"] }],
   },

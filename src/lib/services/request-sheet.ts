@@ -49,6 +49,7 @@ import {
   resolvePacking,
 } from "./request-packing";
 import type { PackingBasis } from "@/lib/strategy-packing";
+import { linesWithRules } from "./family-rules";
 
 /*
  * Ficha completa da solicitação (dono, 15/11/2026; docs/REQUEST_SHEET.md).
@@ -780,7 +781,7 @@ export function buildSheetRow(
     ]);
   }
 
-  /* Exigências da linha (atributos que a ficha deve ter e certificações). */
+  /* Exigências da família do grupo (atributos que a ficha deve ter e certificações; dono, 03/12/2026). */
   const lineFields: SheetField[] = [];
   if (tech && line) {
     const known = [...spec.lines, ...(productSpec?.lines ?? [])];
@@ -1409,7 +1410,7 @@ export async function loadSheetInputs(
   );
   const [lines, lots, parties, conditions] = await Promise.all([
     access.technical
-      ? listByIds(store, "product_lines", products.map((p) => p.lineId))
+      ? linesWithRules(products.map((p) => p.lineId))
       : Promise.resolve([] as ProductLine[]),
     fromProduct
       ? listByIds(

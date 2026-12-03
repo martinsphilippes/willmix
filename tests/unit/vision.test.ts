@@ -9,6 +9,7 @@ import { withTempStore } from "./setup";
  */
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
+const { lineWithRules } = await import("@/lib/services/family-rules");
 const { orderFromRequest } = await import("./helpers/order");
 const { setSetting } = await import("@/lib/settings");
 const { buildPrompt, checkRequiredAttributes, parseList } =
@@ -59,17 +60,17 @@ beforeAll(async () => {
 describe("prompts por linha (centralizados)", () => {
   it("monta base + linha + produto + contexto sem prompt fixo em componente", async () => {
     const store = getStore();
-    const line = (await store.get("product_lines", "linha-utilidades"))!;
+    const line = (await lineWithRules("linha-utilidades"))!;
     const product = (await store.get("products", "prod-panela"))!;
     const prompt = buildPrompt("marketing", {
       line,
       product,
       context: "Campanha de Dia das Mães",
     });
-    expect(prompt).toContain("Linha de produto: Utilidades domésticas");
+    expect(prompt).toContain("Grupo de produto: Utilidades domésticas");
     expect(prompt).toContain("Tom prático e acolhedor");
     expect(prompt).toContain(
-      "Atributos que a linha exige: material, cor, dimensões",
+      "Atributos que a família exige: material, cor, dimensões",
     );
     expect(prompt).toContain("Regras: Não citar marcas de terceiros");
     expect(prompt).toContain("Nome: Jogo de panelas antiaderentes 5 pçs");
@@ -85,7 +86,7 @@ describe("prompts por linha (centralizados)", () => {
 
   it("confere atributos exigidos de forma determinística", async () => {
     const store = getStore();
-    const line = (await store.get("product_lines", "linha-utilidades"))!;
+    const line = (await lineWithRules("linha-utilidades"))!;
     const panela = (await store.get("products", "prod-panela"))!;
     expect(checkRequiredAttributes(panela, line).missing).toEqual([]);
     const jarra = (await store.get("products", "prod-jarra"))!;
@@ -125,7 +126,7 @@ describe("IA de cadastro por foto (humano confirma)", () => {
     expect(suggestion.status).toBe("suggested");
     expect(suggestion.source).toBe("mock");
     expect(suggestion.prompt).toContain(
-      "Linha de produto: Utilidades domésticas",
+      "Grupo de produto: Utilidades domésticas",
     );
     expect(String(suggestion.fields.category)).toContain("(mock)");
     // Nada mudou na ficha até a confirmação.

@@ -325,7 +325,8 @@ export async function seedDemo(): Promise<{
   }
 
   // Brinquedos e infláveis exigem Inmetro (o E2E do caminho principal usa
-  // Brinquedos); utilidades não exige nada.
+  // Brinquedos); utilidades não exige nada. As regras vão para a família de
+  // cada linha (Regras pela Família, dono, 03/12/2026).
   const lines: Array<{
     id: string;
     name: string;
@@ -371,9 +372,20 @@ export async function seedDemo(): Promise<{
     { code: "110000000", name: "BRINQUEDOS" },
     { code: "40000000", name: "DECORACAO" },
   ];
+  const lineFamily: Record<string, string> = {
+    "linha-utilidades": "20000000",
+    "linha-brinquedos": "10000000",
+    "linha-inflaveis": "110000000",
+  };
+  // Regras pela Família (dono, 03/12/2026): o checklist, as certificações e
+  // os prompts ficam na família do grupo (src/lib/family-rules.ts).
+  const familyRules = new Map(
+    lines.map((l) => [lineFamily[l.id], l] as const),
+  );
   // Sem data de atualização: na demonstração as famílias não vieram do
   // Sankhya, e a tela não deve dizer que vieram.
-  for (const f of families)
+  for (const f of families) {
+    const rules = familyRules.get(f.code);
     await store
       .create("product_families", {
         code: f.code,
@@ -381,22 +393,24 @@ export async function seedDemo(): Promise<{
         nameKey: `fm:${f.name.replace(/[^A-Z0-9]+/g, "_")}`,
         active: true,
         syncedAt: null,
+        requirements: DEFAULT_PREPARATION_REQUIREMENTS,
+        requiredCertifications: rules?.requiredCertifications ?? null,
+        prompts: rules?.prompts ?? null,
+        agencyId: null,
+        division: null,
       })
       .catch(() => undefined);
-  const lineFamily: Record<string, string> = {
-    "linha-utilidades": "20000000",
-    "linha-brinquedos": "10000000",
-    "linha-inflaveis": "110000000",
-  };
+  }
   for (const line of lines) {
     await store.create("product_lines", {
       ...LINE_EXTRA_DEFAULTS,
       id: line.id,
       name: line.name,
       manualDocumentId: null,
+      // As regras ficam na família (acima); a linha guarda só o padrão.
       requirements: line.requirements,
-      requiredCertifications: line.requiredCertifications ?? null,
-      prompts: line.prompts ?? null,
+      requiredCertifications: null,
+      prompts: null,
       active: true,
       familyCode: lineFamily[line.id] ?? null,
     });

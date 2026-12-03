@@ -25,6 +25,7 @@ const { seedDemo } = await import("@/lib/seed");
 const requests = await import("@/lib/services/requests");
 const strategy = await import("@/lib/services/purchase-strategy");
 const quotes = await import("@/lib/services/purchase-quote");
+const { setPartyFamilies } = await import("@/lib/services/product-families");
 const materials = await import("@/lib/services/materials");
 const { writeSetting } = await import("@/lib/integrations/sankhya-settings");
 const { parseInnerRequirement } =
@@ -193,9 +194,7 @@ describe("na cotação de compra", () => {
     joao = by("joao@lojista.com");
     supplierA = by("supplier.a@china.com");
     supplierC = by("supplier.c@china.com");
-    await quotes.setSupplierLines(admin, supplierC.partyId!, [
-      "linha-utilidades",
-    ]);
+    await setPartyFamilies(admin, supplierC.partyId!, ["20000000"]);
   });
 
   async function openQuote(
@@ -352,9 +351,7 @@ describe("na cotação de compra", () => {
         filter: { email: "supplier.b@china.com" },
       })
     )[0];
-    await quotes.setSupplierLines(admin, supplierB.partyId!, [
-      "linha-utilidades",
-    ]);
+    await setPartyFamilies(admin, supplierB.partyId!, ["20000000"]);
     await quotes.inviteMore(buyer, quote.id, [supplierB.partyId!], plus(0));
     await getStore().update(
       "purchase_quote_responses",

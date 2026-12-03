@@ -98,6 +98,7 @@ import * as quotation from "./quotation";
 import * as orderTable from "./order-table";
 import * as quoteInnerMaterials from "./quote-inner-materials";
 import * as sankhyaRegistry from "./sankhya-registry";
+import * as familyRules from "./family-rules";
 import * as dieCutStep from "./die-cut-step";
 import * as sheetProgress from "./sheet-progress";
 import * as requirementFiles from "./requirement-files";
@@ -395,6 +396,7 @@ export const modulesPt = {
   ...inquiries.pt,
   ...inquiryOrder.pt,
   ...settingsTabs.pt,
+  ...familyRules.pt,
 };
 export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...messages.en,
@@ -592,6 +594,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...inquiries.en,
   ...inquiryOrder.en,
   ...settingsTabs.en,
+  ...familyRules.en,
 };
 export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...messages.zh,
@@ -789,4 +792,5 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...inquiries.zh,
   ...inquiryOrder.zh,
   ...settingsTabs.zh,
+  ...familyRules.zh,
 };

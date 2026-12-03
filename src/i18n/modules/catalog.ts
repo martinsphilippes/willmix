@@ -29,7 +29,7 @@ export const pt = {
   "catalog.section.product": "Produto",
   "catalog.section.packaging": "Embalagem",
   "catalog.section.notes": "Observações",
-  "catalog.line": "Linha",
+  "catalog.line": "Grupo",
   "catalog.category": "Categoria",
   "catalog.negotiatedAt": "Data da negociação",
   "catalog.material": "Material",
@@ -188,19 +188,19 @@ export const pt = {
 
   /* ---- Certificações e compliance ---- */
   "catalog.cert.title": "Certificações e compliance",
-  "catalog.cert.required": "Obrigatórias pela linha",
+  "catalog.cert.required": "Obrigatórias pela família",
   "catalog.cert.valid": "Válidas",
   "catalog.cert.missing": "Faltantes",
   "catalog.cert.expiring": "A vencer",
   "catalog.cert.missingAlert":
     "Faltam certificações obrigatórias: {list}. Pedidos deste produto entram na fila de revisão até haver certificação válida.",
   "catalog.cert.okAlert":
-    "Todas as certificações exigidas pela linha estão válidas.",
-  "catalog.cert.noneRequired": "A linha deste produto não exige certificação.",
+    "Todas as certificações exigidas pela família estão válidas.",
+  "catalog.cert.noneRequired": "A família deste produto não exige certificação.",
   "catalog.cert.expiringAlert": "A vencer em até {days} dias: {list}.",
   "catalog.cert.empty": "Nenhuma certificação registrada.",
   "catalog.cert.kind": "Tipo",
-  "catalog.cert.kindHint": "Mesmo nome exigido pela linha (ex.: Inmetro)",
+  "catalog.cert.kindHint": "Mesmo nome exigido pela família (ex.: Inmetro)",
   "catalog.cert.name": "Nome / título",
   "catalog.cert.issuer": "Órgão emissor",
   "catalog.cert.number": "Número",
@@ -270,12 +270,12 @@ export const pt = {
   "catalog.lines.certifications.none": "Nenhuma exigida",
   "catalog.lines.agency": "Agência de arte",
   "catalog.lines.agencyHint":
-    "Os pedidos da linha herdam esta agência para a arte da embalagem. Ao salvar, os pedidos abertos da linha sem agência a recebem. Só aparecem as agências ativas em Parceiros.",
+    "Os pedidos dos produtos da família herdam esta agência para a arte da embalagem. Ao salvar, os pedidos abertos da família sem agência a recebem. Só aparecem as agências ativas em Parceiros.",
   "catalog.lines.agency.none": "Sem agência (a Wellmix faz a arte)",
   "catalog.lines.agency.applied":
     "Agência salva. Pedidos abertos que a receberam: {n}.",
   "help.catalog.lines.steps":
-    "Novo / editar: nome, manual em PDF e checklist de preparação que o fornecedor cumpre.\nCertificações obrigatórias: liste o que todo produto da linha precisa ter válido (ex.: Inmetro); o gate de conformidade usa esta lista ao criar pedidos.",
+    "Editar: abra a família e ajuste o checklist de preparação que o fornecedor cumpre (vazio = o padrão).\nCertificações obrigatórias: liste o que todo produto da família precisa ter válido (ex.: Inmetro); o gate de conformidade usa esta lista ao criar pedidos.\nAgência de arte e prompts de IA: valem para todos os grupos da família.",
 
   /* ---- Sourcing: demanda de cliente e faixas ---- */
   "catalog.sourcing.demand": "Demanda de cliente",
@@ -337,7 +337,7 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.section.product": "Product",
   "catalog.section.packaging": "Packaging",
   "catalog.section.notes": "Notes",
-  "catalog.line": "Line",
+  "catalog.line": "Group",
   "catalog.category": "Category",
   "catalog.negotiatedAt": "Negotiation date",
   "catalog.material": "Material",
@@ -490,19 +490,19 @@ export const en: Record<keyof typeof pt, string> = {
     "Suggest NCM: generates heuristic candidates from the sheet's words; check each one.\nAdd candidate: enter NCM, description, rates and treatment when you have the source (tariff table, opinion, website).\nValidate: pick the correct candidate; the previous one goes back to candidate and the NCM is copied to the sheet.\nReject: record the reason so the team does not repeat the same classification.",
 
   "catalog.cert.title": "Certifications and compliance",
-  "catalog.cert.required": "Required by the line",
+  "catalog.cert.required": "Required by the family",
   "catalog.cert.valid": "Valid",
   "catalog.cert.missing": "Missing",
   "catalog.cert.expiring": "Expiring",
   "catalog.cert.missingAlert":
     "Missing required certifications: {list}. Orders for this product go to the review queue until a valid certification exists.",
-  "catalog.cert.okAlert": "All certifications required by the line are valid.",
+  "catalog.cert.okAlert": "All certifications required by the family are valid.",
   "catalog.cert.noneRequired":
-    "This product's line does not require any certification.",
+    "This product's family does not require any certification.",
   "catalog.cert.expiringAlert": "Expiring within {days} days: {list}.",
   "catalog.cert.empty": "No certification recorded.",
   "catalog.cert.kind": "Type",
-  "catalog.cert.kindHint": "Same name required by the line (e.g. Inmetro)",
+  "catalog.cert.kindHint": "Same name required by the family (e.g. Inmetro)",
   "catalog.cert.name": "Name / title",
   "catalog.cert.issuer": "Issuing body",
   "catalog.cert.number": "Number",
@@ -570,12 +570,12 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.lines.certifications.none": "None required",
   "catalog.lines.agency": "Artwork agency",
   "catalog.lines.agencyHint":
-    "Orders in this line inherit this agency for the packaging artwork. On save, the line's open orders without an agency receive it. Only agencies active in Partners are listed.",
+    "Orders for the family's products inherit this agency for the packaging artwork. On save, the family's open orders without an agency receive it. Only agencies active in Partners are listed.",
   "catalog.lines.agency.none": "No agency (Wellmix does the artwork)",
   "catalog.lines.agency.applied":
     "Agency saved. Open orders that received it: {n}.",
   "help.catalog.lines.steps":
-    "New / edit: name, PDF manual and the preparation checklist the supplier fulfils.\nRequired certifications: list what every product of the line must have valid (e.g. Inmetro); the compliance gate uses this list when orders are created.",
+    "Edit: open the family and adjust the preparation checklist the supplier fulfils (empty = the default).\nRequired certifications: list what every product of the family must have valid (e.g. Inmetro); the compliance gate uses this list when orders are created.\nArtwork agency and AI prompts: apply to every group of the family.",
 
   "catalog.sourcing.demand": "Customer demand",
   "catalog.sourcing.demand.open": "View request",
@@ -634,7 +634,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.section.product": "产品",
   "catalog.section.packaging": "包装",
   "catalog.section.notes": "备注",
-  "catalog.line": "产品线",
+  "catalog.line": "分组",
   "catalog.category": "类别",
   "catalog.negotiatedAt": "谈判日期",
   "catalog.material": "材质",
@@ -783,18 +783,18 @@ export const zh: Record<keyof typeof pt, string> = {
     "建议 NCM：根据档案中的关键词生成推断候选，请逐一核对。\n添加候选编码：在有依据（税则表、意见书、网站）时填写 NCM、描述、税率和管理措施。\n确认：选择正确的候选；原确认项退回候选状态，NCM 写入产品档案。\n否决：记录原因，避免团队重复同样的归类。",
 
   "catalog.cert.title": "认证与合规",
-  "catalog.cert.required": "产品线要求",
+  "catalog.cert.required": "品类要求",
   "catalog.cert.valid": "有效",
   "catalog.cert.missing": "缺失",
   "catalog.cert.expiring": "即将到期",
   "catalog.cert.missingAlert":
     "缺少必需认证：{list}。在取得有效认证之前，该产品的订单将进入审核队列。",
-  "catalog.cert.okAlert": "产品线要求的认证均有效。",
-  "catalog.cert.noneRequired": "该产品所属产品线不要求认证。",
+  "catalog.cert.okAlert": "品类要求的认证均有效。",
+  "catalog.cert.noneRequired": "该产品所属品类不要求认证。",
   "catalog.cert.expiringAlert": "{days} 天内到期：{list}。",
   "catalog.cert.empty": "暂无认证记录。",
   "catalog.cert.kind": "类型",
-  "catalog.cert.kindHint": "与产品线要求的名称一致（如 Inmetro）",
+  "catalog.cert.kindHint": "与品类要求的名称一致（如 Inmetro）",
   "catalog.cert.name": "名称 / 标题",
   "catalog.cert.issuer": "发证机构",
   "catalog.cert.number": "证书编号",
@@ -857,12 +857,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.lines.certifications.none": "无要求",
   "catalog.lines.agency": "设计代理机构",
   "catalog.lines.agencyHint":
-    "该产品线的订单继承此代理机构来制作包装设计。保存后，该产品线中尚无代理机构的未完成订单将获得此机构。仅显示在“合作方”中处于启用状态的代理机构。",
+    "该品类产品的订单继承此代理机构来制作包装设计。保存后，该品类中尚无代理机构的未完成订单将获得此机构。仅显示在“合作方”中处于启用状态的代理机构。",
   "catalog.lines.agency.none": "无代理机构（由 Wellmix 制作设计）",
   "catalog.lines.agency.applied":
     "代理机构已保存。获得该机构的未完成订单：{n}。",
   "help.catalog.lines.steps":
-    "新建 / 编辑：名称、PDF 手册和供应商需完成的备货清单。\n必需认证：列出该产品线所有产品必须持有的有效认证（如 Inmetro）；创建订单时合规检查会使用此列表。",
+    "编辑：打开品类，调整供应商需完成的备货清单（留空 = 默认）。\n必需认证：列出该品类所有产品必须持有的有效认证（如 Inmetro）；创建订单时合规检查会使用此列表。\n设计代理机构和 AI 提示词：适用于该品类的所有分组。",
 
   "catalog.sourcing.demand": "客户需求",
   "catalog.sourcing.demand.open": "查看需求单",

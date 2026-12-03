@@ -67,7 +67,7 @@ export const pt = {
     "Um produto por linha: cote com o fornecedor da última compra ou com outros parceiros, ou faça o pedido direto. Confira o resumo e confirme o envio; a cotação vai na hora e a Diretoria de compras aprova a vencedora (e o pedido direto).",
   "strategy.waiting": "Esperando a escolha ({n})",
   "strategy.waitingEmpty": "Nenhuma demanda esperando a estratégia.",
-  "strategy.noLine": "Sem linha",
+  "strategy.noLine": "Sem grupo",
   "strategy.noProduct": "Produto fora do catálogo",
   "strategy.noProductHint":
     "Cadastre o produto (ou associe a encomenda a um produto) antes de escolher a estratégia.",
@@ -390,7 +390,7 @@ export const en: Record<keyof typeof pt, string> = {
     "One product per line: quote with the last purchase's supplier or with other partners, or place the direct order. Check the summary and confirm the send; the quote goes out at once and the Purchasing board approves the winner (and the direct order).",
   "strategy.waiting": "Waiting for a choice ({n})",
   "strategy.waitingEmpty": "No demand waiting for a strategy.",
-  "strategy.noLine": "No line",
+  "strategy.noLine": "No group",
   "strategy.noProduct": "Product not in the catalog",
   "strategy.noProductHint":
     "Register the product (or link the order to a product) before choosing the strategy.",
@@ -709,7 +709,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "每行一个产品：向上次采购的供应商或其他合作伙伴询价，或直接下单。核对摘要并确认发送；询价立即发出，由采购总监批准中选方（以及直接下单）。",
   "strategy.waiting": "等待选择（{n}）",
   "strategy.waitingEmpty": "没有等待采购策略的需求。",
-  "strategy.noLine": "无产品线",
+  "strategy.noLine": "无分组",
   "strategy.noProduct": "不在目录中的产品",
   "strategy.noProductHint": "选择策略前，请先登记产品（或将订货关联到产品）。",
   "strategy.question": "采用哪种采购策略？",

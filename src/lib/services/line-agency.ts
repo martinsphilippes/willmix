@@ -1,13 +1,15 @@
 import "server-only";
 
 import { getStore, type Order } from "@/lib/db";
+import { lineWithRules } from "./family-rules";
 
 /*
- * Agência de arte por linha de produto (dono, 13/11/2026): a linha diz qual
- * agência faz a arte dos pedidos dela. O pedido novo herda a agência da linha;
- * ao salvar a agência na linha, os pedidos abertos da linha ainda sem agência
- * a recebem (quem já tem agência fica como está). Sem agência na linha vale a
- * regra de antes (a única agência ativa, ou a designação no pedido).
+ * Agência de arte (dono, 13/11/2026; pela família desde 03/12/2026, "Regras
+ * pela Família"): a família do grupo do pedido diz qual agência faz a arte.
+ * O pedido novo herda a agência da família; ao salvar a agência na família,
+ * os pedidos abertos dos grupos dela ainda sem agência a recebem (quem já tem
+ * agência fica como está). Sem agência na família vale a regra de antes (a
+ * única agência ativa, ou a designação no pedido).
  */
 
 const OPEN_STATUSES = [
@@ -18,13 +20,13 @@ const OPEN_STATUSES = [
   "INSPECTION",
 ] as const;
 
-/** Agência ativa da linha do pedido (nula sem linha, sem agência ou agência inativa). */
+/** Agência ativa da família do grupo do pedido (nula sem grupo, sem agência ou agência inativa). */
 export async function lineAgencyOf(
   lineId: string | null | undefined,
 ): Promise<string | null> {
   if (!lineId) return null;
   const store = getStore();
-  const line = await store.get("product_lines", lineId);
+  const line = await lineWithRules(lineId);
   const agencyId = line?.agencyId ?? null;
   if (!agencyId) return null;
   const party = await store.get("parties", agencyId);
@@ -50,13 +52,26 @@ export async function assignOrderAgency(order: Order, agencyId: string) {
   }
 }
 
-/** Pedidos abertos da linha sem agência: recebem a agência da linha. Devolve quantos. */
-export async function applyLineAgency(lineId: string): Promise<number> {
-  const agencyId = await lineAgencyOf(lineId);
+/**
+ * Pedidos abertos dos grupos da família sem agência: recebem a agência da
+ * família. Devolve quantos.
+ */
+export async function applyFamilyAgency(familyCode: string): Promise<number> {
+  const store = getStore();
+  const family = (
+    await store.list("product_families", { filter: { code: familyCode } })
+  )[0];
+  const agencyId = family?.agencyId ?? null;
   if (!agencyId) return 0;
+  const party = await store.get("parties", agencyId);
+  if (!party || party.type !== "agency" || !party.active) return 0;
+  const lineIds = (
+    await store.list("product_lines", { filter: { familyCode } })
+  ).map((l) => l.id);
+  if (!lineIds.length) return 0;
   const orders = (
-    await getStore().list("orders", {
-      filter: { lineId, status: [...OPEN_STATUSES] },
+    await store.list("orders", {
+      filter: { lineId: lineIds, status: [...OPEN_STATUSES] },
     })
   ).filter((o) => !o.agencyId);
   for (const order of orders) await assignOrderAgency(order, agencyId);

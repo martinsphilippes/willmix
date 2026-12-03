@@ -320,10 +320,10 @@ describe("Solicitação nº 1: bastão lança-bolhas, sem preço negociado", () 
       value: "0,0536 kg",
       source: "Ficha atual",
     });
-    // Exigência da linha (Brinquedos: Inmetro).
+    // Exigência da família do grupo (Brinquedos: Inmetro).
     expect(shown(fieldOf(row, "product", "certifications"))).toEqual({
       value: "Inmetro",
-      source: "Linha do produto",
+      source: "Família do produto",
     });
   });
 

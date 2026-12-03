@@ -69,8 +69,6 @@ export const pt = {
   "registry.page.layout.title": "Layouts de embalagem",
   "registry.page.layout.subtitle":
     "Os layouts de embalagem do Sankhya, com a marca e a arte. O novo layout é incluído no Sankhya.",
-  "registry.page.line.note":
-    "Esta é a linha do Sankhya (Cód. da Linha). As linhas do portal, que são os grupos do último nível com o manual e o checklist de preparação, ficam em",
   "registry.page.search": "Buscar",
   "registry.page.refresh": "Atualizar do Sankhya",
   "registry.page.refreshed": "Lista lida de novo do Sankhya.",
@@ -80,7 +78,6 @@ export const pt = {
     "Sem a lista do Sankhya agora (sem credencial ou fora do ar).",
   "registry.page.readError": "O Sankhya não devolveu a lista: {detail}",
   "registry.page.count": "{n} no Sankhya",
-  "registry.page.countMore": "{n} no Sankhya; mostrando {shown}. Use a busca.",
   "registry.page.empty": "Nada para mostrar.",
 
   "registry.file": "Arquivo do layout (PDF)",
@@ -165,8 +162,6 @@ export const en = {
   "registry.page.layout.title": "Packaging layouts",
   "registry.page.layout.subtitle":
     "The Sankhya packaging layouts, with brand and artwork. A new layout is created in Sankhya.",
-  "registry.page.line.note":
-    "This is the Sankhya line (Line code). The portal lines, which are the last-level groups with the manual and the preparation checklist, are in",
   "registry.page.search": "Search",
   "registry.page.refresh": "Refresh from Sankhya",
   "registry.page.refreshed": "List read again from Sankhya.",
@@ -176,7 +171,6 @@ export const en = {
     "The Sankhya list is unavailable now (no credentials or offline).",
   "registry.page.readError": "Sankhya did not return the list: {detail}",
   "registry.page.count": "{n} in Sankhya",
-  "registry.page.countMore": "{n} in Sankhya; showing {shown}. Use the search.",
   "registry.page.empty": "Nothing to show.",
 
   "registry.file": "Layout file (PDF)",
@@ -258,8 +252,6 @@ export const zh = {
   "registry.page.layout.title": "包装版式",
   "registry.page.layout.subtitle":
     "Sankhya 中的包装版式及其品牌和图稿。新版式在 Sankhya 中创建。",
-  "registry.page.line.note":
-    "这是 Sankhya 的系列（系列代码）。门户的产品线（末级分组，含手册和准备清单）在",
   "registry.page.search": "搜索",
   "registry.page.refresh": "从 Sankhya 刷新",
   "registry.page.refreshed": "已从 Sankhya 重新读取列表。",
@@ -268,7 +260,6 @@ export const zh = {
   "registry.page.noSankhya": "当前无法获取 Sankhya 列表（无凭据或离线）。",
   "registry.page.readError": "Sankhya 未返回列表：{detail}",
   "registry.page.count": "Sankhya 中 {n} 条",
-  "registry.page.countMore": "Sankhya 中 {n} 条；显示 {shown} 条，请使用搜索。",
   "registry.page.empty": "暂无内容。",
 
   "registry.file": "版式文件（PDF）",

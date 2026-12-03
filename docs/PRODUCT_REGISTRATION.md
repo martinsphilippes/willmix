@@ -350,7 +350,7 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 
 Três telas novas, depois de Materiais: **Grupos de produto**, **Cód. da Linha** e **Layouts de embalagem** (`/app/registry/group`, `/line` e `/layout`). Cada uma mostra o que o Sankhya tem (busca, "Atualizar do Sankhya") e o botão de criar, com o mesmo modal. Sem atalhos de uma para a outra no alto da tela: cada uma se abre pelo menu (dono, 01/12/2026). Vê quem abre Produtos; cria quem cadastra.
 
-A tela **Linhas** de sempre (`/app/lines`) não é o Cód. da Linha: as linhas do portal são os grupos do último nível do Sankhya, com o manual e o checklist de preparação. Elas nascem na carga e quando um grupo é escolhido ou criado; o portal não as cria no Sankhya por lá.
+A antiga tela **Linhas** (`/app/lines`) não era o Cód. da Linha: as linhas do portal são os grupos do último nível do Sankhya. Elas nascem na carga e quando um grupo é escolhido ou criado. Desde 03/12/2026 (dono, "Regras pela Família"; docs/PARTNER_FAMILIES.md) a tela saiu: as regras (checklist, certificações, IA, agência e divisão) ficam na família, em Cadastros → Famílias (Categoria), e as três tabelas daqui usam a tabela padrão, com todas as linhas.
 
 Código: `src/lib/sankhya-registry.ts`, `src/lib/services/sankhya-registry.ts`, `src/app/app/actions/sankhya-registry.ts`, `src/components/registry-create.tsx`, a opção `create` do `SearchPicker`, `src/app/app/registry/[kind]/page.tsx`.
 

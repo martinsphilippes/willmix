@@ -662,7 +662,8 @@ async function suggestNcmWithAi(product: Product) {
     ]);
   const adapter = getAiAdapter(await getSettings());
   if (adapter.mode !== "api") return [];
-  const line = await getStore().get("product_lines", product.lineId);
+  const { lineWithRules } = await import("./family-rules");
+  const line = await lineWithRules(product.lineId);
   try {
     const result = await adapter.complete(
       buildPrompt("ncm", { line, product }),
