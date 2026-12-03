@@ -8,6 +8,8 @@ Pedido do dono (11/11/2026): quatro tipos novos em Outros parceiros (**Trading, 
 
 **Desde 03/12/2026** (dono): Fornecedor, Trading e Factory vêm do Sankhya. O tipo é o `TIPO_FORNECEDOR` da view de fornecedores (docs/SANKHYA.md, "Fornecedores"; enquanto vier vazio, o tipo do portal fica), e em Equipe Externa cada um tem a sua aba, com os demais tipos em Outros (docs/EQUIPE_ACESSOS.md, seção 3.1). Os cadastros de teste desses três tipos sem código do Sankhya saem (cópia em `backup_partners_20261203`).
 
+**Desde 03/12/2026, à tarde** (técnico do Sankhya e dono): o tipo vem da coluna `COD_TIPO_FORNECEDOR` da `VW_AD_FORNECEDOR_WELL`, com os valores FABRICA, TRADING ou SUPPLIER. O cadastro classifica no portal, e Supplier/Trading e Factory vão ao Sankhya com o `AD_TIPOFORN` (docs/EQUIPE_ACESSOS.md, seção 3.1).
+
 ## Supplier/Trading (26/11/2026)
 
 Pedido do dono: juntar os tipos Trading e Supplier. O que havia para um passa a valer para o outro, sem diferença, com um nome só: **Supplier/Trading**.

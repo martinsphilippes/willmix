@@ -20,6 +20,7 @@ import {
   PRODUCT_VIEW,
   productRowFromView,
   SUPPLIER_VIEW,
+  IMPORT_PAYMENT_VIEW,
 } from "./sankhya-views";
 import {
   applyStockBalances,
@@ -30,6 +31,7 @@ import {
   upsertPartners,
   upsertCustomersFromView,
   upsertPaymentConditions,
+  upsertImportConditions,
   upsertProductSuppliers,
   upsertProducts,
   upsertSuppliersFromView,
@@ -215,6 +217,10 @@ export async function runFullLoad(
     return { progress: await runImageLoad(user, budgetMs), lines: [] };
   }
   if (entity === "sellers") return runSellerLoad(user);
+  if (entity === "paymentConditions") {
+    const viaView = await runImportConditionsLoad(user);
+    if (viaView) return viaView;
+  }
   if (entity.startsWith("stage")) {
     const { datasetOfEntity, runStageLoad } = await import("./sankhya-stage");
     const dataset = datasetOfEntity(entity);
@@ -366,6 +372,46 @@ export async function runFullLoad(
   await persist();
   if (ctx.out.length)
     await auditImport(user, `full:${entity}`, ctx.out, { lines: !brief });
+  return { progress, lines: ctx.out };
+}
+
+/**
+ * Condições de pagamento pela VW_AD_CONDPAGTO_IMPORT_WELL (03/12/2026): uma
+ * leitura só (umas 40 linhas). Se a view falhar, nulo: a carga segue pela
+ * TGFTPV, como antes.
+ */
+async function runImportConditionsLoad(
+  user: User,
+): Promise<FullLoadResult | null> {
+  let table: SankhyaTable;
+  try {
+    table = await executeQuery(`SELECT * FROM ${IMPORT_PAYMENT_VIEW}`);
+  } catch (error) {
+    console.warn(
+      "[sankhya-load] paymentConditions: view de importação falhou, lendo a TGFTPV",
+      error,
+    );
+    return null;
+  }
+  const now = new Date().toISOString();
+  const before = await getFullLoadProgress("paymentConditions");
+  const ctx = await importContext(user, true);
+  await upsertImportConditions(ctx, table.rows);
+  const counts: FullLoadProgress["counts"] = {};
+  for (const line of ctx.out)
+    counts[line.outcome] = (counts[line.outcome] ?? 0) + 1;
+  const progress: FullLoadProgress = {
+    ...EMPTY,
+    after: table.rows.length,
+    done: true,
+    remaining: 0,
+    counts,
+    missing: table.rows.length ? [] : [`${IMPORT_PAYMENT_VIEW} vazia`],
+    startedAt: before.done ? now : (before.startedAt ?? now),
+    updatedAt: now,
+    source: "view",
+  };
+  await writeSetting(keyOf("paymentConditions"), progress);
   return { progress, lines: ctx.out };
 }
 

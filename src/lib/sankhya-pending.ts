@@ -44,6 +44,12 @@ export function pendingKind(
 export const SYNC_PARTY_TYPES: ReadonlySet<Party["type"]> = new Set([
   "supplier",
   "customer",
+  // Supplier/Trading e Factory vão ao Sankhya como fornecedor, com o tipo no
+  // AD_TIPOFORN (dono, 03/12/2026: a view de fornecedores dá o caminho de
+  // volta, COD_TIPO_FORNECEDOR).
+  "trading",
+  "supplier_partner",
+  "factory",
 ]);
 
 /**

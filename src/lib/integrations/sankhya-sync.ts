@@ -15,6 +15,10 @@ import {
   executeQuery,
 } from "./sankhya-client";
 import { sqlTerm } from "./sankhya-dictionary";
+import {
+  isSankhyaSupplierType,
+  sankhyaSupplierTypeToSend,
+} from "@/lib/sankhya-supplier";
 import { awaitingApproval } from "@/lib/product-approval";
 import { fromSankhyaLoad } from "@/lib/sankhya-origin";
 import { importOrderOf } from "@/lib/services/import-order";
@@ -101,6 +105,8 @@ export function partnerValues(
   kind: SyncKind,
   /** Códigos achados no Sankhya na hora (ex.: CODCID pela cidade). */
   resolved: Record<string, string | number> = {},
+  /** Tipo do fornecedor a gravar (AD_TIPOFORN); nulo: não muda. */
+  supplierType: string | null = null,
 ): Record<string, string | number | null> {
   const doc = digits(party.taxId);
   // Endereço: os códigos que vieram do Sankhya (carga) ou achados agora.
@@ -130,7 +136,10 @@ export function partnerValues(
     EMAIL: party.email,
     TELEFONE: party.phone,
     ATIVO: party.active ? "S" : "N",
-    ...(party.type === "supplier" ? { FORNECEDOR: "S" } : { CLIENTE: "S" }),
+    ...(isSankhyaSupplierType(party.type)
+      ? { FORNECEDOR: "S" }
+      : { CLIENTE: "S" }),
+    ...(supplierType ? { AD_TIPOFORN: supplierType } : {}),
   };
 }
 
@@ -231,6 +240,50 @@ async function findProduct(product: Product): Promise<string | null> {
   return code == null ? null : String(code);
 }
 
+/**
+ * O valor do `AD_TIPOFORN` como o Sankhya o guarda: a opção do dicionário
+ * (TDDOPC da TGFPAR) cujo valor ou nome é a palavra (FABRICA, TRADING ou
+ * SUPPLIER, sem caixa nem acento). Sem dicionário ou sem a opção: a própria
+ * palavra, que é o que a view mostra.
+ */
+let tipoFornOptions: Promise<Array<{ value: string; label: string }>> | null =
+  null;
+export function supplierTypeOptionOf(
+  word: string,
+  options: ReadonlyArray<{ value: string; label: string }>,
+): string {
+  const fold = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase()
+      .replace(/[^A-Z]/g, "");
+  const want = fold(word);
+  const hit =
+    options.find((o) => fold(o.value) === want) ??
+    options.find((o) => fold(o.label) === want) ??
+    options.find((o) => fold(o.label).startsWith(want));
+  return hit ? hit.value : word;
+}
+async function supplierTypeOption(word: string | null): Promise<string | null> {
+  if (!word) return null;
+  tipoFornOptions ??= executeQuery(
+    "SELECT O.VALOR, O.OPCAO FROM TDDOPC O JOIN TDDCAM C ON C.NUCAMPO = O.NUCAMPO WHERE C.NOMETAB = 'TGFPAR' AND C.NOMECAMPO = 'AD_TIPOFORN'",
+  )
+    .then((t) =>
+      t.rows.map((r) => ({
+        value: String(r.VALOR ?? "").trim(),
+        label: String(r.OPCAO ?? "").trim(),
+      })),
+    )
+    .catch((error) => {
+      console.error("[sankhya-sync] AD_TIPOFORN", error);
+      tipoFornOptions = null;
+      return [];
+    });
+  return supplierTypeOptionOf(word, await tipoFornOptions);
+}
+
 /** Fornecedor ou cliente → Parceiro no Sankhya (inclui, vincula ou altera). */
 export async function syncParty(
   user: User | null,
@@ -245,13 +298,16 @@ export async function syncParty(
     if (kind === "create") {
       code = await findPartner(party);
       if (!code) {
+        const supplierType = await supplierTypeOption(
+          sankhyaSupplierTypeToSend(party.type, party.sankhyaSupplier, true),
+        );
         // Cadastro nascido no portal: acha o CODCID pela cidade "Nome - UF".
         const resolved = party.sankhyaRefs?.CODCID
           ? {}
           : await cityCode(party.city);
         await datasetSave({
           entity: "Parceiro",
-          values: partnerValues(party, erp, "create", resolved),
+          values: partnerValues(party, erp, "create", resolved, supplierType),
         });
         code = await findPartner(party);
         if (!code) throw new Error("incluído, mas não achei o CODPARC");
@@ -265,7 +321,19 @@ export async function syncParty(
         await datasetSave({
           entity: "Parceiro",
           pk: { CODPARC: code },
-          values: partnerValues(party, erp, "update"),
+          values: partnerValues(
+            party,
+            erp,
+            "update",
+            {},
+            await supplierTypeOption(
+              sankhyaSupplierTypeToSend(
+                party.type,
+                party.sankhyaSupplier,
+                false,
+              ),
+            ),
+          ),
         });
         result = {
           status: "done",
@@ -277,7 +345,15 @@ export async function syncParty(
       await datasetSave({
         entity: "Parceiro",
         pk: { CODPARC: code! },
-        values: partnerValues(party, erp, "update"),
+        values: partnerValues(
+          party,
+          erp,
+          "update",
+          {},
+          await supplierTypeOption(
+            sankhyaSupplierTypeToSend(party.type, party.sankhyaSupplier, false),
+          ),
+        ),
       });
       result = {
         status: "done",

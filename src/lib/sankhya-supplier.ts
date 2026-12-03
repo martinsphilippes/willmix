@@ -107,3 +107,48 @@ export function supplierTypeFromView(
     partyTypeFromSankhya(row.COD_TIPO_FORNECEDOR)
   );
 }
+
+/*
+ * Tipo do fornecedor no Sankhya (técnico do Sankhya, 03/12/2026): a view
+ * mostra `COD_TIPO_FORNECEDOR` (FABRICA, TRADING ou SUPPLIER) e o cadastro
+ * grava em `TGFPAR.AD_TIPOFORN`. Os antigos estão sem tipo; quem classifica
+ * é o cadastro da Wellmix, no portal (dono, 03/12/2026), e o portal grava no
+ * Sankhya.
+ */
+
+/**
+ * O que gravar no `AD_TIPOFORN` para o tipo do portal: Factory → FABRICA,
+ * Supplier/Trading → TRADING (ou o SUPPLIER que o Sankhya já tem: os dois
+ * são o mesmo tipo no portal). Fornecedor e os outros tipos: nulo (nada a
+ * gravar). `current` é o valor que veio do Sankhya na última carga.
+ */
+export function sankhyaSupplierTypeWord(
+  type: string | null | undefined,
+  current?: unknown,
+): "FABRICA" | "TRADING" | "SUPPLIER" | null {
+  const now = partyTypeFromSankhya(current);
+  if (type === "factory") return "FABRICA";
+  if (type === "trading" || type === "supplier_partner")
+    return now === "trading" && foldWord(String(current)) === "supplier"
+      ? "SUPPLIER"
+      : "TRADING";
+  return null;
+}
+
+/**
+ * O `AD_TIPOFORN` a enviar ao Sankhya, ou nulo quando não há o que mudar:
+ * o tipo do portal sem palavra no Sankhya (Fornecedor) ou o mesmo tipo que
+ * o Sankhya já tem. Na inclusão, sempre o do tipo.
+ */
+export function sankhyaSupplierTypeToSend(
+  type: string | null | undefined,
+  snapshot: Record<string, unknown> | null | undefined,
+  creating: boolean,
+): "FABRICA" | "TRADING" | "SUPPLIER" | null {
+  const current = snapshot?.COD_TIPO_FORNECEDOR ?? snapshot?.TIPO_FORNECEDOR;
+  const word = sankhyaSupplierTypeWord(type, current);
+  if (!word) return null;
+  if (!creating && partyTypeFromSankhya(current) === partyTypeFromSankhya(word))
+    return null;
+  return word;
+}
