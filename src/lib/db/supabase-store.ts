@@ -72,14 +72,26 @@ export class SupabaseStore implements Store {
   }
 
   private async rest(path: string, init: RequestInit = {}): Promise<Row[]> {
-    const res = await fetch(`${this.url}/rest/v1/${path}`, {
-      ...init,
-      headers: this.headers({
-        "Content-Type": "application/json",
-        ...(init.headers as Record<string, string> | undefined),
-      }),
-      cache: "no-store",
-    });
+    const send = () =>
+      fetch(`${this.url}/rest/v1/${path}`, {
+        ...init,
+        headers: this.headers({
+          "Content-Type": "application/json",
+          ...(init.headers as Record<string, string> | undefined),
+        }),
+        cache: "no-store",
+      });
+    let res: Response;
+    try {
+      res = await send();
+    } catch (e) {
+      // Conexão reaproveitada que o outro lado já fechou ("terminated",
+      // "other side closed"): na carga longa do Sankhya isso cortava a
+      // rodada. Leitura repete uma vez; gravação não (pode ter gravado).
+      const method = (init.method ?? "GET").toUpperCase();
+      if (method !== "GET" || !isConnectionCut(e)) throw e;
+      res = await send();
+    }
     const text = await res.text();
     if (!res.ok) throw new SupabaseError(res.status, text);
     return text ? (JSON.parse(text) as Row[]) : [];
@@ -647,6 +659,18 @@ const quoted = (value: unknown) =>
  * dos valores; os valores depois dos nulos). Nulo quando a linha não traz a
  * coluna da ordem (a lista volta ao OFFSET).
  */
+/** Falha de rede de conexão cortada (undici), não resposta do banco. */
+export function isConnectionCut(e: unknown): boolean {
+  if (!(e instanceof TypeError)) return false;
+  const cause = (e as { cause?: { code?: string } }).cause;
+  return (
+    e.message === "terminated" ||
+    e.message === "fetch failed" ||
+    cause?.code === "UND_ERR_SOCKET" ||
+    cause?.code === "ECONNRESET"
+  );
+}
+
 export function keysetAfter(
   orderBy: string,
   dir: "asc" | "desc",

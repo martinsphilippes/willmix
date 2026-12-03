@@ -751,3 +751,17 @@ describe("SupabaseStore: gravação em lote e contagem", () => {
     expect(calls[0]).toContain("limit=1");
   });
 });
+
+describe("isConnectionCut", () => {
+  it("reconhece a conexão cortada do undici e mais nada", async () => {
+    const { isConnectionCut } = await import("@/lib/db/supabase-store");
+    const cut = new TypeError("terminated");
+    expect(isConnectionCut(cut)).toBe(true);
+    const sock = Object.assign(new TypeError("x"), {
+      cause: { code: "UND_ERR_SOCKET" },
+    });
+    expect(isConnectionCut(sock)).toBe(true);
+    expect(isConnectionCut(new Error("terminated"))).toBe(false);
+    expect(isConnectionCut(new TypeError("Cannot read"))).toBe(false);
+  });
+});

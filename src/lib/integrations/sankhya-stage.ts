@@ -463,7 +463,11 @@ async function runLinksLoad(
     store,
     "sankhya_stage_rows",
     ["nunota"],
-    { filter: { dataset: "purchaseHeaders" } },
+    // Pela ordem do número (índice dataset + nunota): pela data de criação,
+    // a última página percorria todas as linhas de itens e ligações gravadas
+    // depois dos cabeçalhos (~450 mil) e passava das 8 s do banco, o que
+    // derrubava a rodada diária na cópia (03/12/2026).
+    { filter: { dataset: "purchaseHeaders" }, orderBy: "nunota" },
   );
   const all = [
     ...new Set(headers.map((h) => h.nunota ?? 0).filter((n) => n > 0)),
