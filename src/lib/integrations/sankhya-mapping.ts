@@ -770,6 +770,12 @@ export function fullLoadSql(
     return `SELECT E.CODPROD, E.CODLOCAL, SUM(E.ESTOQUE) AS ESTOQUE, SUM(E.RESERVADO) AS RESERVADO FROM TGFEST E WHERE ${empFilter("E", codEmp)}${range("E.CODPROD")} GROUP BY E.CODPROD, E.CODLOCAL ORDER BY E.CODPROD, E.CODLOCAL`;
   if (entity === "customers")
     return `SELECT V.* FROM ${CUSTOMER_VIEW} V WHERE ${range("V.COD_CLIENTE")} ORDER BY V.COD_CLIENTE`;
+  // Condições de pagamento: com `star`, a versão mais nova de cada uma
+  // (TGFTPV guarda uma linha por DHALTER) com todas as colunas, para a
+  // situação (ATIVO) vir do Sankhya (dono, 03/12/2026); sem a coluna ou sem
+  // DHALTER, a carga volta à consulta só com o código e a descrição.
+  if (entity === "paymentConditions" && star)
+    return `SELECT T.* FROM TGFTPV T WHERE ${range("T.CODTIPVENDA")} AND T.DHALTER = (SELECT MAX(X.DHALTER) FROM TGFTPV X WHERE X.CODTIPVENDA = T.CODTIPVENDA) ORDER BY T.CODTIPVENDA`;
   if (entity === "paymentConditions")
     return `SELECT CODTIPVENDA, MAX(DESCRTIPVENDA) AS DESCRTIPVENDA FROM TGFTPV WHERE CODTIPVENDA > ${int0(after)} AND CODTIPVENDA <= ${int0(upTo)} GROUP BY CODTIPVENDA ORDER BY CODTIPVENDA`;
   if (entity === "productSuppliers")

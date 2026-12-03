@@ -1089,7 +1089,11 @@ export async function upsertPaymentConditions(
 ) {
   const store = getStore();
   const existing = await store.list("payment_conditions");
-  for (const row of rows) {
+  // Uma linha por código (a consulta antiga agrupa; a nova já traz só a
+  // versão mais nova, mas um empate de DHALTER repete o código).
+  const byCode = new Map<number, SankhyaRow>();
+  for (const row of rows) byCode.set(Number(row.CODTIPVENDA), row);
+  for (const row of byCode.values()) {
     const value = Number(row.CODTIPVENDA);
     if (!Number.isInteger(value)) continue;
     const name =

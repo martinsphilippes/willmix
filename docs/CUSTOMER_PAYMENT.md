@@ -111,8 +111,12 @@ Decisão do dono: a forma de pagamento do cliente é uma **condição de pagamen
 
 ### 9.2 Na Nova solicitação e no pedido
 
-- A Nova solicitação oferece **só as condições ativas marcadas "Usada para cliente"** com as parcelas certas (`isCustomerCondition`, `listCustomerConditions`), com o nome "código · descrição". A cópia em `orderTerms.paymentPlan` leva o id da condição (`planId`) e o CODTIPVENDA (`conditionCode`).
-- Sem nenhuma condição marcada, a solicitação segue sem a forma, e o administrador vê o aviso com o link para a tela (`data-no-customer-conditions`).
+- A Nova solicitação oferece as condições **ativas no Sankhya**, com o nome "código · descrição" (`isCustomerCondition`, `anyCustomerMarked`, `listCustomerConditions`, `offeredToCustomer`). A cópia em `orderTerms.paymentPlan` leva o id da condição (`planId`) e o CODTIPVENDA (`conditionCode`).
+  - **Com alguma marcada "Usada para cliente"**: só as marcadas, ativas e com as parcelas certas.
+  - **Sem nenhuma marcada** (resposta do dono, 03/12/2026): todas as ativas, também as sem parcelas (essas sem a previsão das parcelas). O dono vai pedir ao técnico para a view deixar só as condições que podem ser usadas; a tela mostra o aviso (informação) de que todas as ativas estão sendo oferecidas.
+  - A situação (ativa ou não) vem do Sankhya: a carga lê a versão mais nova de cada condição na TGFTPV com todas as colunas (`DHALTER` mais novo, coluna `ATIVO`); se a consulta falhar (sem a coluna), volta à consulta antiga, só com o código e a descrição, e a condição fica ativa.
+- Sem nenhuma condição ativa, a solicitação segue sem a forma, e o administrador vê o aviso com o link para a tela (`data-no-customer-conditions`).
+- O CODTIPVENDA da condição do cliente vai na **ordem de venda**, não no pedido de compra (confirmado pelo dono, 03/12/2026).
 - No pedido, a escolha da forma oferece as mesmas condições; a cópia em `orders.customerPaymentPlan` leva também `conditionCode`. Trocar só o vendedor ou o NUNOTA mantém a forma gravada, mesmo que ela seja uma forma antiga do portal ou uma condição desmarcada depois.
 - A ordem de venda aberta da oferta de um pedido nasce com a condição escolhida (`sales_orders.paymentConditionId`), e o CODTIPVENDA dela vai na nota de venda. O `orders.paymentConditionId` do pedido de compra continua sendo a condição da compra (vem do Sankhya) e não muda.
 - Os pedidos e as solicitações antigos guardam a cópia da forma do portal e seguem iguais (parcelas, alçada e boletos). A tabela `payment_plans` fica no banco, sem uso.

@@ -16,6 +16,7 @@ const { orderFromRequest } = await import("./helpers/order");
 const cp = await import("@/lib/customer-payment");
 const svc = await import("@/lib/services/customer-payment");
 type User = import("@/lib/db").User;
+type PaymentCondition = import("@/lib/db").PaymentCondition;
 type Order = import("@/lib/db").Order;
 
 const CUSTOMER = "cliente-joao";
@@ -218,6 +219,39 @@ describe("formas e escolha no pedido", () => {
     expect((await svc.listCustomerConditions()).map((p) => p.code)).toEqual([
       9001, 9002,
     ]);
+  });
+
+  it("sem nenhuma marcada, todas as ativas do Sankhya (dono, 03/12/2026)", () => {
+    const c = (over: Partial<PaymentCondition>) =>
+      ({
+        id: "x",
+        code: 1,
+        name: "A",
+        active: true,
+        notes: null,
+        source: "sankhya",
+        updatedByUserId: null,
+        ...over,
+      }) as PaymentCondition;
+    // Nenhuma marcada: a ativa sem parcelas vale; a inativa, não.
+    expect(svc.isCustomerCondition(c({}), false)).toBe(true);
+    expect(svc.isCustomerCondition(c({ active: false }), false)).toBe(false);
+    // Com alguma marcada: só a marcada, e com as parcelas certas.
+    expect(svc.isCustomerCondition(c({}), true)).toBe(false);
+    expect(svc.isCustomerCondition(c({ customerUse: true }), true)).toBe(false);
+    expect(
+      svc.isCustomerCondition(
+        c({
+          customerUse: true,
+          installments: [{ percent: 100, event: "order", days: 0 }],
+        }),
+        true,
+      ),
+    ).toBe(true);
+    expect(svc.anyCustomerMarked([c({ customerUse: true })])).toBe(true);
+    expect(
+      svc.anyCustomerMarked([c({ customerUse: true, active: false })]),
+    ).toBe(false);
   });
 
   it("só o administrador grava a parte do portal; a conta é conferida", async () => {

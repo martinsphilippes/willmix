@@ -131,10 +131,20 @@ async function fetchRange(
         : [],
     };
   }
-  if (entity === "partners" || entity === "products") {
+  if (
+    entity === "partners" ||
+    entity === "products" ||
+    entity === "paymentConditions"
+  ) {
     try {
       const table = await executeQuery(fullLoadSql(entity, after, upTo, true));
-      return { table, missing: missingColumns(entity, table.columns) };
+      return {
+        table,
+        missing:
+          entity === "paymentConditions"
+            ? []
+            : missingColumns(entity, table.columns),
+      };
     } catch {
       return {
         table: await executeQuery(fullLoadSql(entity, after, upTo)),

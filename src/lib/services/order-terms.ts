@@ -181,10 +181,10 @@ export async function resolveRequestPaymentPlan(
   const id = planId.trim();
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id))
     throw new OrderTermsError("order_terms_payment_plan");
-  const { isCustomerCondition, conditionLabel } =
+  const { offeredToCustomer, conditionLabel } =
     await import("./customer-payment");
   const condition = await getStore().get("payment_conditions", id);
-  if (!condition || !isCustomerCondition(condition))
+  if (!condition || !(await offeredToCustomer(condition)))
     throw new OrderTermsError("order_terms_payment_plan");
   return requestPaymentPlanOf(condition, conditionLabel(condition));
 }

@@ -80,23 +80,49 @@ export async function listPaymentConditions(): Promise<PaymentCondition[]> {
   );
 }
 
-/** A condição serve ao cliente: ativa, marcada e com as parcelas certas. */
-export function isCustomerCondition(c: PaymentCondition): boolean {
-  return (
-    !!c.active &&
-    !!c.customerUse &&
-    !planProblem({
-      installments: c.installments ?? [],
-      monthlyInterestPercent: c.monthlyInterestPercent ?? null,
-      requiresApproval: !!c.requiresApproval,
-      approverUserId: c.approverUserId ?? null,
-    })
+/**
+ * A condição serve ao cliente: ativa no Sankhya e, quando o administrador já
+ * marcou alguma "Usada para cliente", marcada (dono, 03/12/2026: sem nenhuma
+ * marcada, todas as ativas; o técnico vai deixar na view só as que podem ser
+ * usadas). A marcada precisa das parcelas certas; sem nenhuma marcada, a
+ * condição sem parcelas vale sem a previsão das parcelas.
+ * `anyMarked` diz se alguma condição está marcada; sem ele, a condição
+ * precisa estar marcada (a regra estrita, usada na tela do cadastro).
+ */
+export function isCustomerCondition(
+  c: PaymentCondition,
+  anyMarked = true,
+): boolean {
+  if (!c.active) return false;
+  if (anyMarked && !c.customerUse) return false;
+  const installments = c.installments ?? [];
+  if (!installments.length) return !anyMarked;
+  return !planProblem({
+    installments,
+    monthlyInterestPercent: c.monthlyInterestPercent ?? null,
+    requiresApproval: !!c.requiresApproval,
+    approverUserId: c.approverUserId ?? null,
+  });
+}
+
+/** Alguma condição marcada "Usada para cliente"? */
+export function anyCustomerMarked(all: readonly PaymentCondition[]): boolean {
+  return all.some((c) => c.active && !!c.customerUse);
+}
+
+/** A condição é oferecida ao cliente hoje (pela regra acima). */
+export async function offeredToCustomer(c: PaymentCondition): Promise<boolean> {
+  return isCustomerCondition(
+    c,
+    anyCustomerMarked(await listPaymentConditions()),
   );
 }
 
 /** As condições que a Nova solicitação e o pedido oferecem ao cliente. */
 export async function listCustomerConditions(): Promise<PaymentCondition[]> {
-  return (await listPaymentConditions()).filter(isCustomerCondition);
+  const all = await listPaymentConditions();
+  const marked = anyCustomerMarked(all);
+  return all.filter((c) => isCustomerCondition(c, marked));
 }
 
 /** Nome da condição na tela e na cópia do pedido: "código · nome". */
@@ -317,7 +343,7 @@ export async function chooseOrderPaymentPlan(
   const condition = samePlan
     ? null
     : await store.get("payment_conditions", input.planId);
-  if (!samePlan && (!condition || !isCustomerCondition(condition)))
+  if (!samePlan && (!condition || !(await offeredToCustomer(condition))))
     throw new Error("plan_unavailable");
   if (input.sellerUserId) {
     const seller = await store.get("users", input.sellerUserId);
