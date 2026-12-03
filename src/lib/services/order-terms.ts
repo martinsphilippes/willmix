@@ -12,7 +12,7 @@ import {
   type OrderTerms,
   type RequestPaymentPlan,
 } from "@/lib/order-terms";
-import { getStore } from "@/lib/db";
+import { getStore, type PaymentCondition } from "@/lib/db";
 import { resolveCarrier } from "./delivery-carriers";
 import {
   originCountryName,
@@ -169,8 +169,11 @@ export async function assertProductsMatchOrigin(
 
 /**
  * Forma de pagamento da Nova solicitação (dono, 16/11/2026): obrigatória na
- * venda ao cliente, uma das formas ativas de Configurações → Formas de
- * pagamento do cliente. Devolve a cópia que vai em `orderTerms.paymentPlan`.
+ * venda ao cliente. Desde 03/12/2026 (docs/CUSTOMER_PAYMENT.md, seção 9), uma
+ * das condições de pagamento do Sankhya ativas e marcadas "Usada para
+ * cliente" em Cadastros → Condições de pagamento. Devolve a cópia que vai em
+ * `orderTerms.paymentPlan` (as solicitações antigas guardam a da forma do
+ * portal e seguem iguais).
  */
 export async function resolveRequestPaymentPlan(
   planId: string,
@@ -178,18 +181,29 @@ export async function resolveRequestPaymentPlan(
   const id = planId.trim();
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id))
     throw new OrderTermsError("order_terms_payment_plan");
-  const plan = await getStore().get("payment_plans", id);
-  if (!plan || !plan.active)
+  const { isCustomerCondition, conditionLabel } =
+    await import("./customer-payment");
+  const condition = await getStore().get("payment_conditions", id);
+  if (!condition || !isCustomerCondition(condition))
     throw new OrderTermsError("order_terms_payment_plan");
+  return requestPaymentPlanOf(condition, conditionLabel(condition));
+}
+
+/** A cópia da condição na solicitação (e na lista da Nova solicitação). */
+export function requestPaymentPlanOf(
+  condition: PaymentCondition,
+  name: string,
+): RequestPaymentPlan {
   return {
-    planId: plan.id,
-    name: plan.name,
-    installments: plan.installments.map((i) => ({
+    planId: condition.id,
+    conditionCode: condition.code,
+    name,
+    installments: (condition.installments ?? []).map((i) => ({
       percent: i.percent,
       event: i.event,
       days: i.days,
     })),
-    monthlyInterestPercent: plan.monthlyInterestPercent ?? null,
-    requiresApproval: !!plan.requiresApproval,
+    monthlyInterestPercent: condition.monthlyInterestPercent ?? null,
+    requiresApproval: !!condition.requiresApproval,
   };
 }

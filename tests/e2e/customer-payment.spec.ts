@@ -2,17 +2,16 @@ import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
 /*
- * Forma de pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
- * as duas formas de partida em Cadastros → Formas de pagamento (antes, botão
- * nas Configurações), a escolha no pedido com o
- * vendedor e as parcelas na seção "Pagamento do cliente".
+ * Forma de pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md).
+ * Desde 03/12/2026 (seção 9), uma fonte só: as condições de pagamento do
+ * Sankhya em Cadastros → Condições de pagamento, com a parte do portal
+ * (parcelas, alçada, juros e "Usada para cliente") aberta por condição. A
+ * escolha no pedido está no caminho principal.
  */
-test("formas de pagamento: as de partida e a soma de 100% (a escolha no pedido está no caminho principal)", async ({
+test("condições de pagamento: item de Cadastros, as usadas para cliente e a soma de 100%", async ({
   page,
 }) => {
   await login(page, "admin@wellmix.com");
-  // Item de Cadastros no menu (dono, 02/12/2026; docs/SETTINGS.md): saiu do
-  // cabeçalho das Configurações, no mesmo endereço.
   await page.goto("/app");
   const sidebar = page.locator("[data-sidebar]").filter({ visible: true });
   await sidebar
@@ -22,10 +21,10 @@ test("formas de pagamento: as de partida e a soma de 100% (a escolha no pedido e
     .click();
   const link = sidebar
     .first()
-    .locator('[data-nav-link="/app/settings/payment-plans"]');
-  await expect(link).toHaveText(/Formas de pagamento/);
+    .locator('[data-nav-link="/app/payment-conditions"]');
+  await expect(link).toHaveText(/Condições de pagamento/);
   await link.click();
-  await page.waitForURL(/\/app\/settings\/payment-plans/);
+  await page.waitForURL(/\/app\/payment-conditions$/);
   await expect(link).toHaveAttribute("aria-current", "page");
   // Configurações (rodapé do menu) não acende aqui.
   await expect(
@@ -33,18 +32,30 @@ test("formas de pagamento: as de partida e a soma de 100% (a escolha no pedido e
       .first()
       .locator('[data-sidebar-footer] [data-nav-link][aria-current="page"]'),
   ).toHaveCount(0);
-  await expect(page.locator("[data-payment-plan]")).toHaveCount(2);
+  // As duas da demonstração, marcadas para o cliente; sem "Nova".
+  await expect(page.locator("[data-payment-condition]")).toHaveCount(2);
   await expect(page.locator("main")).toContainText(
     "10% no pedido; 90% no embarque",
   );
-  await expect(page.locator("main")).toContainText(
-    "20% no pedido; 0% no embarque; 80% na Presença de Carga",
-  );
+  await expect(page.locator("[data-customer-conditions]")).toContainText("2");
+  await expect(page.locator("[data-payment-condition-form]")).toHaveCount(0);
 
-  // Forma que não soma 100%: recusada com o motivo.
-  const form = page.locator('[data-payment-plan-form="new"]');
-  await form.locator('input[name="name"]').fill("Teste 50%");
+  // O endereço antigo leva para cá, e a aba antiga do Sankhya também.
+  await page.goto("/app/settings/payment-plans");
+  await page.waitForURL(/\/app\/payment-conditions$/);
+  await page.goto("/app/settings/sankhya?tab=payment");
+  await page.waitForURL(/\/app\/payment-conditions$/);
+
+  // Parcelas que não somam 100%: recusadas com o motivo.
+  await page
+    .locator("[data-payment-condition] [data-open-link]")
+    .first()
+    .click();
+  await page.waitForURL(/\/app\/payment-conditions\/[^/]+$/);
+  const form = page.locator("[data-payment-condition-form]");
   await form.locator('input[name="percent.1"]').fill("50");
+  await form.locator('input[name="percent.2"]').fill("");
+  await form.locator('input[name="percent.3"]').fill("");
   await form.getByRole("button", { name: /salvar|save/i }).click();
   await expect(page.locator("main")).toContainText(
     "As parcelas precisam somar 100%.",

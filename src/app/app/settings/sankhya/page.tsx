@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
@@ -6,7 +7,6 @@ import { one } from "./_shared";
 import { SankhyaHeader } from "./_tabs";
 import { IntegrationTab } from "./_integration";
 import { LoadTab } from "./_load";
-import { PaymentConditionsTab } from "./_payment";
 import { ProcessTab } from "./_process";
 
 // Consultas ao ERP podem demorar (gateway + banco do cliente).
@@ -20,7 +20,8 @@ export const maxDuration = 60;
  *   autenticação, códigos do ERP em uso e o SQL somente leitura;
  * - Carga (?tab=load; _load.tsx): a rodada diária, a carga dos cadastros e a
  *   dos pedidos;
- * - Condições de pagamento (?tab=payment) e Processos (?tab=process).
+ * - Processos (?tab=process); ?tab=payment leva a Cadastros → Condições de
+ *   pagamento (desde 03/12/2026).
  * Limpeza de 03/12/2026 (dono; docs/SANKHYA.md, "Limpeza da integração"):
  * a aba Explorar dados saiu (o SQL foi para a Integração) e a aba Pedidos
  * (ensaio) virou parte da Carga; os endereços antigos caem na aba que ficou.
@@ -45,13 +46,8 @@ export default async function SankhyaPage({
       </>
     );
 
-  if (tab === "payment")
-    return (
-      <>
-        <SankhyaHeader t={t} active="payment" />
-        <PaymentConditionsTab t={t} q={q} />
-      </>
-    );
+  // Condições de pagamento: item de Cadastros (dono, 03/12/2026).
+  if (tab === "payment") redirect(PAYMENT_CONDITIONS_PATH);
 
   if (tab === "load" || tab === "orders")
     return (

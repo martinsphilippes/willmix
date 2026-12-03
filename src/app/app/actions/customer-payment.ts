@@ -4,20 +4,22 @@ import { z } from "zod";
 import { ForbiddenError } from "@/lib/auth/permissions";
 import { PAYMENT_PLAN_EVENTS } from "@/lib/customer-payment";
 import {
-  canManagePaymentPlans,
+  canManagePaymentConditions,
   chargeCustomer,
   chooseOrderPaymentPlan,
   decideOrderPaymentPlan,
   saveManualCharge,
-  savePaymentPlan,
+  savePaymentConditionTerms,
   syncSankhyaCharges,
 } from "@/lib/services/customer-payment";
 import { uploadDocument } from "@/lib/services/documents";
+import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
 import { field, requireUser, run, str } from "./helpers";
 
 /*
  * Forma de pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
- * configuração das formas (administrador), escolha no pedido com o vendedor
+ * a parte do portal das condições de pagamento do Sankhya (administrador;
+ * desde 03/12/2026, no lugar das formas do portal), escolha no pedido com o vendedor
  * (quem grava a venda ao cliente), alçada (quem responde), boletos do Sankhya
  * e à mão (financeiro) e a cobrança ao cliente. O serviço confere cada
  * permissão de novo.
@@ -31,13 +33,19 @@ const NUNOTA = z.union([z.literal(""), z.string().regex(/^\d{1,10}$/)]);
 const numberOf = (text: string) =>
   text === "" ? null : Number(text.replace(",", "."));
 
-/** Configurações → Formas de pagamento: cria ou altera uma forma. */
-export async function savePaymentPlanAction(form: FormData) {
+/**
+ * Cadastros → Condições de pagamento (dono, 03/12/2026;
+ * docs/CUSTOMER_PAYMENT.md, seção 9): grava a parte do portal de uma
+ * condição do Sankhya (parcelas, alçada, juros, observação e "Usada para
+ * cliente"). O código, a descrição e a situação são do Sankhya.
+ */
+export async function savePaymentConditionTermsAction(form: FormData) {
   const user = await requireUser();
-  const back = "/app/settings/payment-plans";
+  const id = str(form, "id").slice(0, 64);
+  const back = `${PAYMENT_CONDITIONS_PATH}/${encodeURIComponent(id)}`;
   await run(back, async () => {
-    if (!canManagePaymentPlans(user)) throw new ForbiddenError();
-    const id = field(form, "id", OPTIONAL_ID);
+    if (!canManagePaymentConditions(user)) throw new ForbiddenError();
+    ID.parse(id);
     const installments: Array<{
       percent: number;
       event: (typeof PAYMENT_PLAN_EVENTS)[number];
@@ -58,8 +66,7 @@ export async function savePaymentPlanAction(form: FormData) {
       });
     }
     const interest = str(form, "monthlyInterestPercent");
-    await savePaymentPlan(user, id || null, {
-      name: field(form, "name", z.string().min(2).max(160)),
+    const saved = await savePaymentConditionTerms(user, id, {
       installments,
       requiresApproval: form.get("requiresApproval") === "on",
       approverUserId: field(form, "approverUserId", OPTIONAL_ID) || null,
@@ -67,18 +74,10 @@ export async function savePaymentPlanAction(form: FormData) {
         interest === ""
           ? null
           : z.number().min(0).max(20).parse(numberOf(interest)),
-      active: form.get("active") === "on",
-      sortOrder:
-        str(form, "sortOrder") === ""
-          ? null
-          : z
-              .number()
-              .int()
-              .min(0)
-              .max(999)
-              .parse(numberOf(str(form, "sortOrder"))),
+      customerUse: form.get("customerUse") === "on",
+      notes: field(form, "notes", z.string().max(2000)) || null,
     });
-    return `${back}?saved=1`;
+    return `${PAYMENT_CONDITIONS_PATH}?saved=${saved.code}`;
   });
 }
 

@@ -53,8 +53,11 @@ describe("áreas", () => {
       "backlogOverview",
     );
     expect(areaOfPath("/app/supplier-requests/abc/order")).toBe("inquiry");
-    // Formas de pagamento é de Cadastros (dono, 02/12/2026), no endereço de
-    // sempre; o resto de /app/settings (o Sankhya também) segue na gestão.
+    // Condições de pagamento é de Cadastros (dono, 03/12/2026), e o endereço
+    // antigo das Formas de pagamento (que leva para lá) também; o resto de
+    // /app/settings (o Sankhya também) segue na gestão.
+    expect(areaOfPath("/app/payment-conditions")).toBe("registry");
+    expect(areaOfPath("/app/payment-conditions/abc")).toBe("registry");
     expect(areaOfPath("/app/settings/payment-plans")).toBe("registry");
     expect(areaOfPath("/app/settings")).toBe("management");
     expect(areaOfPath("/app/settings/sankhya")).toBe("management");

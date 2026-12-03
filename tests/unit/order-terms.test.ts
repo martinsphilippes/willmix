@@ -414,15 +414,16 @@ describe("país de origem, grupo e entrega", () => {
     carriers.resetCarrierCache();
   });
 
-  it("forma de pagamento da solicitação: uma das formas ativas, copiada (16/11/2026)", async () => {
-    const { listPaymentPlans } =
+  it("forma de pagamento da solicitação: uma das condições do Sankhya usadas para cliente, copiada (03/12/2026)", async () => {
+    const { listCustomerConditions } =
       await import("@/lib/services/customer-payment");
     const { getStore } = await import("@/lib/db");
-    const [first, second] = await listPaymentPlans();
+    const [first, second] = await listCustomerConditions();
     const copy = await orderTerms.resolveRequestPaymentPlan(first.id);
     expect(copy).toEqual({
       planId: first.id,
-      name: "10% no pedido; 90% no embarque",
+      conditionCode: 9001,
+      name: "9001 · 10% no pedido; 90% no embarque",
       installments: [
         { percent: 10, event: "order", days: 0 },
         { percent: 90, event: "shipment", days: 0 },
@@ -430,16 +431,21 @@ describe("país de origem, grupo e entrega", () => {
       monthlyInterestPercent: null,
       requiresApproval: false,
     });
-    // Sem forma, forma que não existe ou inativa: recusada.
+    // Sem forma, forma que não existe, inativa ou desmarcada: recusada.
     for (const id of ["", "nao-existe", "../x"])
       await expect(orderTerms.resolveRequestPaymentPlan(id)).rejects.toThrow(
         "order_terms_payment_plan",
       );
-    await getStore().update("payment_plans", second.id, { active: false });
-    await expect(
-      orderTerms.resolveRequestPaymentPlan(second.id),
-    ).rejects.toThrow("order_terms_payment_plan");
-    await getStore().update("payment_plans", second.id, { active: true });
+    for (const patch of [{ active: false }, { customerUse: false }]) {
+      await getStore().update("payment_conditions", second.id, patch);
+      await expect(
+        orderTerms.resolveRequestPaymentPlan(second.id),
+      ).rejects.toThrow("order_terms_payment_plan");
+      await getStore().update("payment_conditions", second.id, {
+        active: true,
+        customerUse: true,
+      });
+    }
   });
 
   it("confere as condições: só TS, BRASIL fora, re-despacho Sim/Não, transportador obrigatório", async () => {

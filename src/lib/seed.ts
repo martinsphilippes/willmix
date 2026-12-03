@@ -509,6 +509,42 @@ export async function seedDemo(): Promise<{
     });
   }
 
+  // Condições de pagamento usadas para cliente (dono, 03/12/2026;
+  // docs/CUSTOMER_PAYMENT.md, seção 9): no portal real vêm do Sankhya pela
+  // carga e o administrador marca; na demonstração, duas marcadas com as
+  // parcelas das antigas formas de partida, com origem "portal" (não são
+  // do Sankhya).
+  for (const c of [
+    {
+      code: 9001,
+      name: "10% no pedido; 90% no embarque",
+      installments: [
+        { percent: 10, event: "order" as const, days: 0 },
+        { percent: 90, event: "shipment" as const, days: 0 },
+      ],
+    },
+    {
+      code: 9002,
+      name: "20% no pedido; 0% no embarque; 80% na Presença de Carga",
+      installments: [
+        { percent: 20, event: "order" as const, days: 0 },
+        { percent: 0, event: "shipment" as const, days: 0 },
+        { percent: 80, event: "cargo_presence" as const, days: 0 },
+      ],
+    },
+  ])
+    await store.create("payment_conditions", {
+      ...c,
+      active: true,
+      notes: null,
+      source: "portal",
+      updatedByUserId: null,
+      requiresApproval: false,
+      approverUserId: null,
+      monthlyInterestPercent: null,
+      customerUse: true,
+    });
+
   // A boneca tem Inmetro válido; a piscina (linha que exige) não tem: mostra o gate de conformidade.
   await store.create("certifications", {
     entity: "product",

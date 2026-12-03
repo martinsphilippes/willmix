@@ -528,7 +528,7 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   const choosePlan = customerPayment.locator("[data-customer-payment-choose]");
   await choosePlan
     .locator('select[name="planId"]')
-    .selectOption({ label: "10% no pedido; 90% no embarque" });
+    .selectOption({ label: "9001 · 10% no pedido; 90% no embarque" });
   await choosePlan
     .locator('select[name="sellerUserId"]')
     .selectOption({ label: "Otávio Operador" });

@@ -372,10 +372,16 @@ async function createRequest(
           // TS e Venda: o tipo de operação é o da tela.
           screenDef ? { operationType: screenDef.operation } : {},
         );
-        // Forma de pagamento (dono, 16/11/2026): uma das formas ativas.
-        orderTerms.paymentPlan = await resolveRequestPaymentPlan(
-          str(form, "paymentPlanId"),
-        );
+        // Forma de pagamento (dono, 16/11/2026): desde 03/12/2026, uma das
+        // condições do Sankhya marcadas "Usada para cliente". Sem nenhuma
+        // marcada, a solicitação segue sem a forma (a tela avisa o
+        // administrador); escolhida ou com alguma marcada, é obrigatória.
+        const paymentPlanId = str(form, "paymentPlanId");
+        const { listCustomerConditions } =
+          await import("@/lib/services/customer-payment");
+        if (paymentPlanId || (await listCustomerConditions()).length)
+          orderTerms.paymentPlan =
+            await resolveRequestPaymentPlan(paymentPlanId);
         // RCA do pedido (dono, 19/11/2026; docs/CUSTOMER_RCA.md seção 7):
         // o do cliente; sem ele, o que fechou a última venda (30 dias) ou o
         // escolhido pelo vendedor, que entra nos RCAs do cliente.
@@ -1637,8 +1643,7 @@ export async function saveSettingsAction(form: FormData) {
       throw new Error("ai_key_invalid");
     for (const [key, value] of pairs) await setSetting(key, value as never);
     if (aiKey || aiKeyClear) {
-      const { saveAiCredential } =
-        await import("@/lib/services/ai-credential");
+      const { saveAiCredential } = await import("@/lib/services/ai-credential");
       await saveAiCredential(aiKey || null, user.id);
       await audit(
         user,

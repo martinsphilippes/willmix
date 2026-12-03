@@ -25,7 +25,6 @@ import {
   startServerLoad,
   stopServerLoad,
 } from "@/lib/integrations/sankhya-load-queue";
-import { getStore } from "@/lib/db";
 import { requireUser, str } from "./helpers";
 
 /*
@@ -256,89 +255,12 @@ export async function sankhyaFullLoadAction(form: FormData) {
   redirect(target);
 }
 
-const conditionSchema = z.object({
-  id: z.string().max(64).optional(),
-  code: z.coerce.number().int().min(0).max(99999999),
-  name: z.string().trim().min(1).max(160),
-  active: z.boolean(),
-  notes: z.string().trim().max(2000),
-});
-
-const CONDITIONS = "/app/settings/sankhya?tab=payment";
-
-/**
- * Condição de pagamento (tabela igual à TGFTPV do Sankhya; compra e venda):
- * inclui ou altera no portal. O envio ao Sankhya entra com a sincronização.
+/*
+ * A inclusão e a alteração das condições de pagamento saíram daqui (dono,
+ * 03/12/2026; docs/CUSTOMER_PAYMENT.md, seção 9): o código, a descrição e a
+ * situação são do Sankhya (carga diária); a parte do portal fica em
+ * Cadastros → Condições de pagamento (`savePaymentConditionTermsAction`).
  */
-export async function savePaymentConditionAction(form: FormData) {
-  const user = await admin();
-  let target: string;
-  try {
-    const input = conditionSchema.parse({
-      id: str(form, "id") || undefined,
-      code: str(form, "code"),
-      name: str(form, "name"),
-      active: str(form, "active") === "1",
-      notes: str(form, "notes"),
-    });
-    const store = getStore();
-    const [sameCode] = await store.list("payment_conditions", {
-      filter: { code: input.code },
-      limit: 1,
-    });
-    if (sameCode && sameCode.id !== input.id) {
-      target = `${CONDITIONS}&error=duplicate_code&detail=${input.code}#conditions`;
-    } else if (input.id) {
-      const before = await store.get("payment_conditions", input.id);
-      if (!before) throw new z.ZodError([]);
-      const after = await store.update("payment_conditions", input.id, {
-        code: input.code,
-        name: input.name,
-        active: input.active,
-        notes: input.notes || null,
-        updatedByUserId: user.id,
-      });
-      await audit(
-        user,
-        "payment_condition.update",
-        "payment_condition",
-        input.id,
-        `Condição de pagamento ${input.code} ${input.name}`,
-        before,
-        after,
-      );
-      target = `${CONDITIONS}&saved=${input.code}#conditions`;
-    } else {
-      const created = await store.create("payment_conditions", {
-        code: input.code,
-        name: input.name,
-        active: input.active,
-        notes: input.notes || null,
-        source: "portal",
-        updatedByUserId: user.id,
-      });
-      await audit(
-        user,
-        "payment_condition.create",
-        "payment_condition",
-        created.id,
-        `Condição de pagamento ${input.code} ${input.name}`,
-        null,
-        created,
-      );
-      target = `${CONDITIONS}&saved=${input.code}#conditions`;
-    }
-  } catch (error) {
-    target = `${CONDITIONS}&error=invalid_input&detail=${encodeURIComponent(
-      error instanceof z.ZodError
-        ? error.issues
-            .map((i) => `${i.path.join(".")}: ${i.message}`)
-            .join("; ")
-        : String(error),
-    ).slice(0, 600)}#conditions`;
-  }
-  redirect(target);
-}
 
 const serverLoadSchema = z.object({
   entity: z.enum(FULL_LOAD_ENTITIES).optional(),

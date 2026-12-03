@@ -293,7 +293,10 @@ describe("carga completa", () => {
     expect(
       (await runFullLoad(admin, "paymentConditions", 60_000)).progress.done,
     ).toBe(true);
-    const conditions = await getStore().list("payment_conditions");
+    // As da demonstração (origem "portal", dono, 03/12/2026) ficam de fora.
+    const conditions = (await getStore().list("payment_conditions")).filter(
+      (c) => c.source === "sankhya",
+    );
     expect(conditions.map((c) => [c.code, c.name, c.source]).sort()).toEqual([
       [111, "30% ANT 70% 30 DAYS AFTER SHIP", "sankhya"],
       [33, "IMPORTAÇÃO", "sankhya"],

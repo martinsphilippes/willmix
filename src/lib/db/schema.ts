@@ -4812,6 +4812,18 @@ export interface PaymentCondition extends BaseRow {
   /** Veio do Sankhya (carga) ou foi criada no portal. */
   source: "sankhya" | "portal";
   updatedByUserId: string | null;
+  /*
+   * O que o Sankhya não tem (dono, 03/12/2026; docs/CUSTOMER_PAYMENT.md,
+   * seção 9): a parte do portal da condição usada com o cliente. Parcelas
+   * pelos marcos do pedido, alçada e juros depois da entrega, como as antigas
+   * formas de pagamento (`payment_plans`). A carga do Sankhya não mexe nelas.
+   */
+  installments?: PaymentPlanInstallment[] | null;
+  requiresApproval?: boolean | null;
+  approverUserId?: string | null;
+  monthlyInterestPercent?: number | null;
+  /** Aparece na Nova solicitação (marcada pelo administrador). */
+  customerUse?: boolean | null;
 }
 
 /**
@@ -7700,6 +7712,12 @@ export const TABLES: Record<TableName, TableDef> = {
       notes: text(),
       source: enumOf(["sankhya", "portal"] as const),
       updatedByUserId: id(false),
+      // Parte do portal da condição usada com o cliente (dono, 03/12/2026).
+      installments: json(),
+      requiresApproval: bool(),
+      approverUserId: id(false),
+      monthlyInterestPercent: float(),
+      customerUse: bool(),
     },
     indexes: [{ key: "code_unique", type: "unique", columns: ["code"] }],
   },
