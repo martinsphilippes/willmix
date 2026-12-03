@@ -75,6 +75,8 @@ import {
 } from "@/lib/ncm-fiscal";
 import { groupParents, type GroupParentTuple } from "@/lib/sankhya-registry";
 import { audit } from "./audit";
+import { familiesByCode } from "./family-rules";
+import { rulesOfFamily } from "@/lib/family-rules";
 import {
   readLookupSources,
   registrationLookups,
@@ -380,14 +382,13 @@ export async function registrationOverview(
   const lotIds = [
     ...new Set(all.map((r) => r.request.bookingLotId).filter(Boolean)),
   ];
-  const [items, lots, lines] = await Promise.all([
+  const [items, lots] = await Promise.all([
     itemIds.length
       ? store.list("booking_items", { filter: { id: itemIds } })
       : ([] as BookingItem[]),
     lotIds.length
       ? store.list("booking_lots", { filter: { id: lotIds } })
       : ([] as BookingLot[]),
-    store.list("product_lines", { filter: { active: true } }),
   ]);
   const itemOf = new Map(items.map((i) => [i.id, i]));
   const lotOf = new Map(lots.map((l) => [l.id, l]));
@@ -430,7 +431,7 @@ export async function registrationOverview(
       ? (partyOf.get(lot.supplierId) ?? null)
       : null;
     const prefill = prefillValues(
-      await prefillSource(r, item, lot, supplier, factory, lines),
+      await prefillSource(r, item, lot, supplier, factory),
     );
     const values = mergeValues(prefill, r.registration?.values ?? null);
     const deal = agreedConditions(r);
@@ -613,7 +614,6 @@ async function prefillSource(
   lot: BookingLot | null,
   supplier: Party | null,
   factory: Party | null,
-  lines: ProductLine[],
 ): Promise<RegistrationSource> {
   const store = getStore();
   const { agreedConditions } = await import("./supplier-request-product");
@@ -627,11 +627,11 @@ async function prefillSource(
     : [];
   const refs = siblings.map((p) => p.sankhyaRefs ?? {});
   const owner = (await managerUser(request, lot)).user;
-  // Certificações: as da linha da família do book, quando só uma tem essa família.
-  const familyLines = lot?.familyCode
-    ? lines.filter((l) => l.familyCode === lot.familyCode)
-    : [];
-  const line = familyLines.length === 1 ? familyLines[0] : null;
+  // Certificações: as da família do book (Regras pela Família, dono,
+  // 03/12/2026; src/lib/family-rules.ts).
+  const family = lot?.familyCode
+    ? ((await familiesByCode()).get(lot.familyCode) ?? null)
+    : null;
   const variant = request.variant ?? null;
   return {
     name: it.productName ?? it.description ?? null,
@@ -676,7 +676,9 @@ async function prefillSource(
       ]
         .filter(Boolean)
         .join("\n") || null,
-    certifications: line?.requiredCertifications ?? [],
+    certifications: family
+      ? (rulesOfFamily(family).requiredCertifications ?? [])
+      : [],
   };
 }
 
@@ -986,7 +988,7 @@ export async function registrationContext(
         ? supplier
         : null;
   const prefill = prefillValues(
-    await prefillSource(request, item, lot, supplier, factory, lines),
+    await prefillSource(request, item, lot, supplier, factory),
   );
   const photos = [
     request.item.photoDocumentId,

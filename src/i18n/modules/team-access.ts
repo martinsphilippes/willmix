@@ -5,7 +5,7 @@
 export const pt = {
   "team.tab.team": "Equipe",
   "team.tab.functions": "Funções e acessos",
-  "team.tab.lines": "Linha de produto e divisão",
+  "team.tab.lines": "Família e divisão",
   "team.newUser": "Novo usuário",
   "team.modal.close": "Fechar",
   "fn.list": "Funções",
@@ -164,7 +164,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "team.tab.team": "Team",
   "team.tab.functions": "Functions and access",
-  "team.tab.lines": "Product line and division",
+  "team.tab.lines": "Family and division",
   "team.newUser": "New user",
   "team.modal.close": "Close",
   "fn.list": "Functions",
@@ -323,7 +323,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "team.tab.team": "团队",
   "team.tab.functions": "职能与权限",
-  "team.tab.lines": "产品线与部门",
+  "team.tab.lines": "品类与部门",
   "team.newUser": "新用户",
   "team.modal.close": "关闭",
   "fn.list": "职能",

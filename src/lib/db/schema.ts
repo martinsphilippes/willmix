@@ -4226,6 +4226,18 @@ export interface Material extends BaseRow {
   active: boolean;
   createdByUserId: string | null;
   updatedByUserId: string | null;
+  /**
+   * Composição do Sankhya (dono, 03/12/2026): o catálogo é a tabela
+   * AD_COMPOSICOES (CODIGO, DESCRICAO). `sankhyaCode` é o CODIGO e `name`, a
+   * DESCRICAO, o único nome da tela (a tradução automática mostra no idioma
+   * de quem vê). Os nomes em pt/en/zh ficam só para a busca e para as linhas
+   * de antes. Sem `sankhyaCode`: material da lista inicial ainda não ligado
+   * a uma composição do Sankhya.
+   */
+  sankhyaCode?: string | null;
+  name?: string | null;
+  /** Última vez que veio do Sankhya. */
+  syncedAt?: string | null;
 }
 
 export interface ProductFamilyRow extends BaseRow {
@@ -4237,6 +4249,21 @@ export interface ProductFamilyRow extends BaseRow {
   active: boolean;
   /** Última vez que veio do Sankhya. */
   syncedAt: string | null;
+  /*
+   * Regras da família (dono, 03/12/2026, "Regras pela Família"; antes por
+   * linha em /app/lines): valem para todos os produtos dos grupos da família
+   * (src/lib/family-rules.ts). Nulo = o padrão (checklist padrão, nada mais).
+   */
+  /** JSON: RequirementTemplate[] da Preparação. Nulo = DEFAULT_PREPARATION_REQUIREMENTS. */
+  requirements?: RequirementTemplate[] | null;
+  /** Certificações obrigatórias (ex.: ["Inmetro"]). */
+  requiredCertifications?: string[] | null;
+  /** Prompts e regras de IA da família (src/lib/ai/prompts.ts). */
+  prompts?: LinePrompts | null;
+  /** Agência de arte: os pedidos dos produtos da família a herdam. */
+  agencyId?: string | null;
+  /** Divisão (Wellmix ou WellKids): define o analista responsável. */
+  division?: Division | null;
 }
 
 /**
@@ -4800,6 +4827,18 @@ export interface PaymentCondition extends BaseRow {
   /** Veio do Sankhya (carga) ou foi criada no portal. */
   source: "sankhya" | "portal";
   updatedByUserId: string | null;
+  /*
+   * O que o Sankhya não tem (dono, 03/12/2026; docs/CUSTOMER_PAYMENT.md,
+   * seção 9): a parte do portal da condição usada com o cliente. Parcelas
+   * pelos marcos do pedido, alçada e juros depois da entrega, como as antigas
+   * formas de pagamento (`payment_plans`). A carga do Sankhya não mexe nelas.
+   */
+  installments?: PaymentPlanInstallment[] | null;
+  requiresApproval?: boolean | null;
+  approverUserId?: string | null;
+  monthlyInterestPercent?: number | null;
+  /** Aparece na Nova solicitação (marcada pelo administrador). */
+  customerUse?: boolean | null;
 }
 
 /**
@@ -7328,8 +7367,14 @@ export const TABLES: Record<TableName, TableDef> = {
       active: bool(),
       createdByUserId: id(false),
       updatedByUserId: id(false),
+      sankhyaCode: str(20),
+      name: str(200),
+      syncedAt: datetime(),
     },
-    indexes: [{ key: "by_name_key", type: "unique", columns: ["nameKey"] }],
+    indexes: [
+      { key: "by_name_key", type: "unique", columns: ["nameKey"] },
+      { key: "by_sankhya_code", type: "key", columns: ["sankhyaCode"] },
+    ],
   },
   product_families: {
     label: "Grupos de produto (famílias)",
@@ -7339,6 +7384,11 @@ export const TABLES: Record<TableName, TableDef> = {
       nameKey: str(80),
       active: bool(),
       syncedAt: datetime(),
+      requirements: json(),
+      requiredCertifications: json(),
+      prompts: json(),
+      agencyId: id(false),
+      division: enumOf(DIVISIONS, false),
     },
     indexes: [{ key: "by_code", type: "unique", columns: ["code"] }],
   },
@@ -7682,6 +7732,12 @@ export const TABLES: Record<TableName, TableDef> = {
       notes: text(),
       source: enumOf(["sankhya", "portal"] as const),
       updatedByUserId: id(false),
+      // Parte do portal da condição usada com o cliente (dono, 03/12/2026).
+      installments: json(),
+      requiresApproval: bool(),
+      approverUserId: id(false),
+      monthlyInterestPercent: float(),
+      customerUse: bool(),
     },
     indexes: [{ key: "code_unique", type: "unique", columns: ["code"] }],
   },

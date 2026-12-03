@@ -1,8 +1,8 @@
 import type { Translate } from "@/i18n";
-import { Alert, Table, Td, TextLink, Th } from "@/components/ui";
+import { Alert, Table, Td, Th } from "@/components/ui";
 import type { SankhyaTable } from "@/lib/integrations/sankhya-client";
 
-/* Peças comuns das abas do Sankhya (Integração e Explorar). */
+/* Peças comuns das abas do Sankhya (resultado do SQL e das leituras). */
 
 export const MAX_ROWS = 300;
 
@@ -26,12 +26,9 @@ export async function attempt<T>(job: () => Promise<T>) {
 export function ResultTable({
   t,
   table,
-  linkColumn,
 }: {
   t: Translate;
   table: SankhyaTable;
-  /** Coluna cujo valor vira link para o detalhe da tabela. */
-  linkColumn?: string;
 }) {
   if (!table.rows.length)
     return <p className="text-sm text-zinc-500">{t("sankhya.rows.none")}</p>;
@@ -64,15 +61,7 @@ export function ResultTable({
                 const text = v == null ? "" : String(v);
                 return (
                   <Td key={c} className="whitespace-nowrap font-mono text-xs">
-                    {linkColumn === c && text ? (
-                      <TextLink
-                        href={`/app/settings/sankhya?tab=explore&table=${encodeURIComponent(text)}#table`}
-                      >
-                        {text}
-                      </TextLink>
-                    ) : (
-                      text
-                    )}
+                    {text}
                   </Td>
                 );
               })}
@@ -93,18 +82,10 @@ export function Failure({ t, text }: { t: Translate; text: string }) {
   );
 }
 
-export function Outcome({
-  t,
-  result,
-  linkColumn,
-}: {
-  t: Translate;
-  result: Outcome;
-  linkColumn?: string;
-}) {
+export function Outcome({ t, result }: { t: Translate; result: Outcome }) {
   return result.error !== null ? (
     <Failure t={t} text={result.error} />
   ) : (
-    <ResultTable t={t} table={result.data} linkColumn={linkColumn} />
+    <ResultTable t={t} table={result.data} />
   );
 }

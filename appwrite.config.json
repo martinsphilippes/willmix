@@ -13282,6 +13282,29 @@
           "default": null,
           "type": "varchar",
           "size": 36
+        },
+        {
+          "key": "sankhyaCode",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 20
+        },
+        {
+          "key": "name",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 200
+        },
+        {
+          "key": "syncedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
         }
       ],
       "indexes": [
@@ -13290,6 +13313,16 @@
           "type": "unique",
           "columns": [
             "nameKey"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_sankhya_code",
+          "type": "key",
+          "columns": [
+            "sankhyaCode"
           ],
           "orders": [
             "ASC"
@@ -13342,6 +13375,47 @@
           "array": false,
           "default": null,
           "type": "datetime"
+        },
+        {
+          "key": "requirements",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
+          "key": "requiredCertifications",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
+          "key": "prompts",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
+          "key": "agencyId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "division",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "format": "enum",
+          "elements": [
+            "wellmix",
+            "wellkids"
+          ]
         }
       ],
       "indexes": [
@@ -15509,6 +15583,42 @@
           "default": null,
           "type": "varchar",
           "size": 36
+        },
+        {
+          "key": "installments",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
+          "key": "requiresApproval",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
+        {
+          "key": "approverUserId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "monthlyInterestPercent",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
+          "key": "customerUse",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
         }
       ],
       "indexes": [

@@ -5,7 +5,7 @@ import { login } from "./helpers";
  * Equipe Acessos e Parceiros (dono, 15/11/2026; docs/FLOW_MENU.md): a área
  * de Parceiros (antes Cadastros → Parceiros) entrou na área de Equipe, que
  * passou a se chamar "Equipe Acessos e Parceiros" no menu e no título. As
- * seções: Equipe, Funções e acessos, Linha de produto e divisão e Parceiros;
+ * seções: Equipe, Funções e acessos, Família e divisão e Parceiros;
  * dentro de Parceiros, as três abas de sempre. Os endereços não mudaram (os
  * links antigos abrem a mesma tela, com os filtros) e cada login vê só o que
  * já abria: o administrador tudo; o comprador só Parceiros (sem Acessos
@@ -71,7 +71,7 @@ test("administrador: Parceiros dentro de Equipe Acessos e Parceiros, as três ab
   expect(await texts(teamSections(page))).toEqual([
     "Equipe",
     "Cargos, áreas e funções",
-    "Linhas e divisões",
+    "Famílias e divisões",
   ]);
   await teamSections(page)
     .filter({ hasText: "Cargos, áreas e funções" })

@@ -123,16 +123,19 @@ export interface BuildPromptInput {
   context?: string | null;
 }
 
-/** Prompt final = base + linha (prompt, atributos, regras) + produto + contexto. */
+/**
+ * Prompt final = base + grupo (com o prompt, os atributos e as regras da
+ * família do grupo; dono, 03/12/2026) + produto + contexto.
+ */
 export function buildPrompt(kind: PromptKind, input: BuildPromptInput = {}) {
   const parts: string[] = [input.base?.trim() || BASE_PROMPTS[kind]];
   if (input.line) {
-    parts.push(`Linha de produto: ${input.line.name}.`);
+    parts.push(`Grupo de produto: ${input.line.name}.`);
     const extra = linePromptFor(kind, input.line.prompts);
     if (extra?.trim()) parts.push(extra.trim());
     const required = input.line.prompts?.requiredAttributes ?? [];
     if (required.length)
-      parts.push(`Atributos que a linha exige: ${required.join(", ")}.`);
+      parts.push(`Atributos que a família exige: ${required.join(", ")}.`);
     const rules = input.line.prompts?.validationRules ?? [];
     if (rules.length) parts.push(`Regras: ${rules.join("; ")}.`);
   }

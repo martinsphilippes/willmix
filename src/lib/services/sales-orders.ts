@@ -132,6 +132,24 @@ async function offerLines(
   };
 }
 
+/**
+ * Condição de pagamento da venda (dono, 03/12/2026; docs/CUSTOMER_PAYMENT.md,
+ * seção 9): a forma escolhida no pedido de compra é uma condição do Sankhya,
+ * então a ordem de venda nasce com ela e o CODTIPVENDA vai na nota. As
+ * formas antigas do portal não têm condição (nulo, como antes).
+ */
+async function customerConditionOf(
+  purchaseOrderId: string | null,
+): Promise<string | null> {
+  if (!purchaseOrderId) return null;
+  const store = getStore();
+  const plan = (await store.get("orders", purchaseOrderId))
+    ?.customerPaymentPlan;
+  if (!plan || plan.conditionCode == null) return null;
+  const condition = await store.get("payment_conditions", plan.planId);
+  return condition ? condition.id : null;
+}
+
 async function createSalesOrder(
   user: User,
   input: {
@@ -151,7 +169,7 @@ async function createSalesOrder(
     purchaseOrderId,
     lines,
     currency: "BRL",
-    paymentConditionId: null,
+    paymentConditionId: await customerConditionOf(purchaseOrderId),
     status: "draft",
     deliveryDate: null,
     deliveryWindow: null,

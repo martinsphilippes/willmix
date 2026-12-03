@@ -172,8 +172,8 @@ export interface OrderTerms {
   deliveryFreightBrl?: number | null;
   /**
    * Forma de pagamento escolhida na Nova solicitação (dono, 16/11/2026):
-   * cópia da forma de Configurações → Formas de pagamento do cliente no
-   * momento da escolha. O pedido nasce com ela pré-escolhida (a escolha
+   * cópia da forma (desde 03/12/2026, a condição do Sankhya usada para
+   * cliente; antes, a forma do portal) no momento da escolha. O pedido nasce com ela pré-escolhida (a escolha
    * valendo, com alçada e boletos, continua no pedido;
    * docs/CUSTOMER_PAYMENT.md). Ausente nas solicitações antigas.
    */
@@ -542,7 +542,10 @@ export interface RequestPriceForecast {
 
 /** Forma de pagamento na solicitação (cópia; dono, 16/11/2026). */
 export interface RequestPaymentPlan {
+  /** Id da condição de pagamento (desde 03/12/2026); antes, da forma do portal. */
   planId: string;
+  /** CODTIPVENDA da condição (nulo nas solicitações antigas). */
+  conditionCode?: number | null;
   name: string;
   installments: Array<{
     percent: number;

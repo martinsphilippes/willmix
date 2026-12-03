@@ -18,6 +18,7 @@ const { seedDemo } = await import("@/lib/seed");
 const requests = await import("@/lib/services/requests");
 const strategy = await import("@/lib/services/purchase-strategy");
 const quotes = await import("@/lib/services/purchase-quote");
+const { setPartyFamilies } = await import("@/lib/services/product-families");
 const negotiation = await import("@/lib/services/quote-negotiation");
 const rules = await import("@/lib/quote-negotiation");
 type User = import("@/lib/db").User;
@@ -45,10 +46,10 @@ beforeAll(async () => {
   supplierA = by("supplier.a@china.com");
   supplierB = by("supplier.b@china.com");
   supplierC = by("supplier.c@china.com");
-  await quotes.setSupplierLines(
+  await setPartyFamilies(
     users.find((u) => u.email === "admin@wellmix.com")!,
     supplierC.partyId!,
-    ["linha-utilidades"],
+    ["20000000"],
   );
 });
 

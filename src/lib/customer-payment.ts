@@ -30,7 +30,14 @@ export type PaymentPlanStatus = (typeof PAYMENT_PLAN_STATUSES)[number];
 
 /** Forma de pagamento escolhida no pedido (cópia da forma no momento da escolha). */
 export interface OrderPaymentPlan {
+  /**
+   * Desde 03/12/2026 (docs/CUSTOMER_PAYMENT.md, seção 9), o id da condição
+   * de pagamento do Sankhya (`payment_conditions`); antes, o da forma do
+   * portal (`payment_plans`), que segue lido nos pedidos antigos.
+   */
   planId: string;
+  /** CODTIPVENDA da condição (nulo nas formas antigas do portal). */
+  conditionCode?: number | null;
   name: string;
   installments: PaymentPlanInstallment[];
   monthlyInterestPercent: number | null;

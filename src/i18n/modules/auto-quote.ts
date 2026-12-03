@@ -19,7 +19,7 @@ export const pt = {
   "autoQuote.notify.empty.body":
     '{products} produto(s). Nenhum fornecedor da família pôde receber: {out} sem login ativo, inativos ou sem a tela de cotações. Gere os logins e use "Tentar de novo", ou convide outros na cotação.',
   "autoQuote.notify.empty.bodyNone":
-    "{products} produto(s). Não há fornecedor da última compra nem parceiro da família, da linha ou do produto: convide os fornecedores na consulta.",
+    "{products} produto(s). Não há fornecedor da última compra nem parceiro da família, do grupo ou do produto: convide os fornecedores na consulta.",
   "autoQuote.notify.queued.subject": "Encomenda nº {n}: escolha a estratégia",
   "autoQuote.notify.queued.body":
     "{customer}, {products} produto(s). A consulta não saiu sozinha: {reason}",
@@ -115,7 +115,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "autoQuote.notify.empty.body":
     "{products} 个产品。该品类的供应商都无法接收：{out} 个没有有效账号、已停用或没有询盘页面。请创建账号后使用“重试”，或在询盘单中邀请其他供应商。",
   "autoQuote.notify.empty.bodyNone":
-    "{products} 个产品。没有上次采购的供应商，也没有该品类、产品线或产品的合作伙伴：请在询盘单中邀请供应商。",
+    "{products} 个产品。没有上次采购的供应商，也没有该品类、分组或产品的合作伙伴：请在询盘单中邀请供应商。",
   "autoQuote.notify.queued.subject": "第 {n} 号订购：请选择采购策略",
   "autoQuote.notify.queued.body":
     "{customer}，{products} 个产品。询盘未能自动发出：{reason}",

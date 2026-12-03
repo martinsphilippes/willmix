@@ -132,12 +132,15 @@ describe("menu lateral", () => {
         group: "nav.group.registry",
         items: [
           "/app/customers",
-          // Formas de pagamento do cliente (dono, 02/12/2026): só o admin.
-          "/app/settings/payment-plans",
+          // Condições de pagamento (dono, 03/12/2026; antes Formas de
+          // pagamento): só o admin.
+          "/app/payment-conditions",
           "/app/products",
-          "/app/lines",
           // Catálogo de materiais (dono, 21/11/2026).
           "/app/materials",
+          // Famílias (Categoria) com as regras, no lugar de Linhas (dono,
+          // 03/12/2026).
+          "/app/registry/family",
           // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
           "/app/registry/group",
           "/app/registry/line",
@@ -255,9 +258,9 @@ describe("menu lateral", () => {
             "/app/payables",
             "/app/dashboards/owner",
             "/app/dashboards/cashflow",
-            // Formas de pagamento do cliente (dono, 02/12/2026): a página
-            // é só do administrador.
-            "/app/settings/payment-plans",
+            // Condições de pagamento (dono, 03/12/2026): a página é só do
+            // administrador.
+            "/app/payment-conditions",
           ].includes(h),
       ),
     );
@@ -273,7 +276,7 @@ describe("menu lateral", () => {
     expect(buyer).toContain("/app/booking");
     expect(buyer).toContain("/app/flow/order/orders");
     expect(buyer).toContain("/app/products");
-    expect(buyer).not.toContain("/app/lines");
+    expect(buyer).not.toContain("/app/registry/family");
     expect(buyer).not.toContain("/app/finance");
     expect(buyer).not.toContain("/app/payables");
     expect(view({ role: "operator", functions: ["designer"] })).toEqual([
@@ -791,7 +794,7 @@ describe("Vitrine pelas caixas de acesso", () => {
  */
 describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", () => {
   type Who = Parameters<typeof navFor>[0];
-  const PLANS = "/app/settings/payment-plans";
+  const PLANS = "/app/payment-conditions";
   const SANKHYA = "/app/settings/sankhya";
   const registryOf = (user: Who) => {
     const entry = navFor(user).find(
@@ -802,13 +805,15 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
   const footerOf = (user: Who, href: string) =>
     navFooterFor(user).find((l) => l.href === href);
 
-  it("administrador: Formas de pagamento em Cadastros, logo depois de Clientes", () => {
+  it("administrador: Condições de pagamento em Cadastros, logo depois de Clientes (03/12/2026)", () => {
     const items = registryOf(ADMIN);
     expect(items.map((l) => l.href).slice(0, 2)).toEqual([
       "/app/customers",
       PLANS,
     ]);
-    expect(items.find((l) => l.href === PLANS)?.key).toBe("nav.paymentPlans");
+    expect(items.find((l) => l.href === PLANS)?.key).toBe(
+      "nav.paymentConditions",
+    );
     // Só no grupo Cadastros: não é item do rodapé.
     expect(navFooterFor(ADMIN).map((l) => l.href)).not.toContain(PLANS);
   });
@@ -856,6 +861,8 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
       `${SANKHYA}/qualquer`,
       PLANS,
       `${PLANS}/nova`,
+      // Endereço antigo das Formas de pagamento (leva às Condições).
+      "/app/settings/payment-plans",
       "/app/product-registration/sankhya",
     ])
       expect(isActiveLink(settings, path), path).toBe(false);
@@ -874,9 +881,10 @@ describe("Formas de pagamento em Cadastros e Integração Sankhya no rodapé", (
       expect(isActiveLink(sankhya, path), path).toBe(false);
   });
 
-  it("Formas de pagamento acende só na página dela; Cadastrar produto não acende nos campos do Sankhya", () => {
+  it("Condições de pagamento acende na página dela e na de cada condição; Cadastrar produto não acende nos campos do Sankhya", () => {
     const plans = registryOf(ADMIN).find((l) => l.href === PLANS)!;
     expect(isActiveLink(plans, PLANS)).toBe(true);
+    expect(isActiveLink(plans, `${PLANS}/abc`)).toBe(true);
     expect(isActiveLink(plans, "/app/settings")).toBe(false);
     expect(isActiveLink(plans, SANKHYA)).toBe(false);
     const registration = flattenNav(navFor(ADMIN)).find(

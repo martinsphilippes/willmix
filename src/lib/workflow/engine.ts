@@ -13,6 +13,7 @@ import {
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
 import { audit } from "@/lib/services/audit";
+import { lineWithRules, linesWithRules } from "@/lib/services/family-rules";
 import { notify, notifyWellmix } from "@/lib/services/notifications";
 import { requirementLabel } from "@/i18n";
 import { realName, withoutPlaceholder } from "@/lib/placeholder-name";
@@ -232,9 +233,8 @@ export async function createOrderRequirements(
   const existingRequirements = await store.list("requirements", {
     filter: { orderId: order.id },
   });
-  const line = order.lineId
-    ? await store.get("product_lines", order.lineId)
-    : null;
+  // Regras pela família do grupo (dono, 03/12/2026; src/lib/family-rules.ts).
+  const line = await lineWithRules(order.lineId);
   // Pedido de compra: as raias são produto a produto, com o checklist da
   // linha de cada produto (docs/PURCHASE_ORDER.md).
   // Reposição ou encomenda (ou rodada de uma): sem Material de arte e Arte.
@@ -331,9 +331,7 @@ async function purchaseLaneItems(
     ? await store.list("products", { filter: { id: productIds } })
     : [];
   const lineIds = [...new Set(products.map((p) => p.lineId))];
-  const lines = lineIds.length
-    ? await store.list("product_lines", { filter: { id: lineIds } })
-    : [];
+  const lines = await linesWithRules(lineIds);
   const covered = new Set<string>();
   if (withoutArt) {
     const { certificationCoversHorizon } =

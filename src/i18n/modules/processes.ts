@@ -37,7 +37,6 @@ export const pt = {
   "orderInvoice.register": "Registrar faturamento",
   "orderInvoice.confirm":
     'Registrar que este pedido foi faturado? A regra "Pedido faturado" (Integração Sankhya → Processos) roda em seguida.',
-  "processes.title": "Processos",
   "processes.subtitle":
     "O que cada status do portal faz no estoque e no Sankhya.",
   "processes.execution": "Execução no Sankhya",
@@ -146,7 +145,6 @@ export const en: Record<keyof typeof pt, string> = {
   "orderInvoice.register": "Register invoicing",
   "orderInvoice.confirm":
     'Register that this order was invoiced? The "Order invoiced" rule (Sankhya integration → Processes) runs next.',
-  "processes.title": "Processes",
   "processes.subtitle": "What each portal status does in stock and in Sankhya.",
   "processes.execution": "Execution in Sankhya",
   "processes.execution.hint":
@@ -253,7 +251,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "orderInvoice.register": "登记开票",
   "orderInvoice.confirm":
     "登记此订单已开票？随后将运行“订单已开票”规则（Sankhya 集成 → 流程）。",
-  "processes.title": "流程",
   "processes.subtitle": "门户每个状态在库存和 Sankhya 中执行的操作。",
   "processes.execution": "在 Sankhya 中执行",
   "processes.execution.hint":

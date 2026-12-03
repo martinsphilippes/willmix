@@ -24,6 +24,7 @@ import {
   uploadDocument,
   type PhotoSource,
 } from "./documents";
+import { lineWithRules } from "./family-rules";
 
 /**
  * Sourcing: visitas a fornecedores, produtos encontrados e negociação,
@@ -456,7 +457,8 @@ export async function loadProductSheet(productId: string) {
       product.supplierId
         ? store.get("parties", product.supplierId)
         : Promise.resolve(null),
-      store.get("product_lines", product.lineId),
+      // Com as regras da família (prompts e atributos; dono, 03/12/2026).
+      lineWithRules(product.lineId),
       store.list("documents", { filter: { productId } }),
       product.sourcingItemId
         ? store.get("sourcing_items", product.sourcingItemId)

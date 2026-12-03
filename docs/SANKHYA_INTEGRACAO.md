@@ -572,7 +572,9 @@ disputam a fila (antes, uma carga de cadastros ainda rodando às 06:10 deixava
 o dia sem carga de pedidos: a rodada devolvia `busy`), e o pedido novo já
 encontra o fornecedor e o produto criados no Sankhya no mesmo dia. Um
 cadastro que falha não segura os pedidos. A rota `/api/jobs/sankhya-orders`
-ficou para chamar à mão: começa a rodada só com os pedidos.
+(rodada só com os pedidos, para chamar à mão) saiu em 03/12/2026, na limpeza
+da integração (docs/SANKHYA.md, "Limpeza da integração"), junto com a aba
+Pedidos (ensaio) da tela: a carga dos pedidos ficou na aba Carga.
 
 Quem anda com a rodada é o agendador de 30 segundos que já move a fila
 (`/api/jobs/sankhya-load`): depois da rodada da fila, ele chama

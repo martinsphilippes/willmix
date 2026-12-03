@@ -821,7 +821,7 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
   const payment = page.locator("[data-order-terms-payment]");
   await payment
     .locator("[data-order-terms-payment-plan]")
-    .selectOption({ label: "10% no pedido; 90% no embarque" });
+    .selectOption({ label: "9001 · 10% no pedido; 90% no embarque" });
   const total = 10 * quantity;
   await expect(
     payment.locator('[data-order-terms-payment-row="1"]'),

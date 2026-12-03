@@ -4,7 +4,6 @@ import { z } from "zod";
 import { assertRole, assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { getStore, type Role } from "@/lib/db";
-import { audit } from "@/lib/services/audit";
 import {
   addCertification,
   setCertificationStatus,
@@ -16,7 +15,7 @@ import {
   suggestTaxCandidates,
   validateTaxClassification,
 } from "@/lib/services/taxes";
-import { field, files, num, requireUser, run, str } from "./helpers";
+import { files, num, requireUser, run, str } from "./helpers";
 
 /*
  * Segunda Onda, catálogo: classificação fiscal (NCM) com validação humana,
@@ -249,81 +248,5 @@ export async function setCertificationStatusAction(form: FormData) {
       throw new Error("not_found");
     await setCertificationStatus(user, parsed.id, parsed.status, parsed.note);
     return `${back}#certifications`;
-  });
-}
-
-/* ------------------------------------------------------------------------ */
-/* Linhas: certificações obrigatórias                                        */
-/* ------------------------------------------------------------------------ */
-
-/** Lista separada por vírgula → product_lines.requiredCertifications (null quando vazia). */
-export async function setLineCertificationsAction(form: FormData) {
-  const user = await requireUser();
-  const lineId = str(form, "lineId");
-  await run("/app/lines", async () => {
-    assertWellmix(user);
-    assertScreen(user, "lines");
-    const store = getStore();
-    const line = await store.get("product_lines", lineId);
-    if (!line) throw new Error("line_not_found");
-    const text = field(form, "certifications", z.string().max(500));
-    const seen = new Set<string>();
-    const list = text
-      .split(/[,;\n]/)
-      .map((s) => s.trim())
-      .filter((s) => {
-        const key = s.toLowerCase();
-        if (!s || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-    await store.update("product_lines", lineId, {
-      requiredCertifications: list.length ? list : null,
-    });
-    await audit(
-      user,
-      "line.certifications",
-      "product_line",
-      lineId,
-      `${line.name}: ${list.join(", ") || "nenhuma"}`,
-      { requiredCertifications: line.requiredCertifications },
-      { requiredCertifications: list },
-    );
-    return `/app/lines?saved=${lineId}`;
-  });
-}
-
-/**
- * Agência de arte da linha (dono, 13/11/2026): os pedidos da linha a herdam;
- * ao salvar, os pedidos abertos da linha ainda sem agência a recebem.
- */
-export async function setLineAgencyAction(form: FormData) {
-  const user = await requireUser();
-  const lineId = str(form, "lineId");
-  await run("/app/lines", async () => {
-    assertWellmix(user);
-    assertScreen(user, "lines");
-    const store = getStore();
-    const line = await store.get("product_lines", lineId);
-    if (!line) throw new Error("line_not_found");
-    const agencyId = field(form, "agencyId", z.string().max(64)) || null;
-    if (agencyId) {
-      const party = await store.get("parties", agencyId);
-      if (!party || party.type !== "agency" || !party.active)
-        throw new Error("invalid_agency");
-    }
-    await store.update("product_lines", lineId, { agencyId });
-    const { applyLineAgency } = await import("@/lib/services/line-agency");
-    const applied = agencyId ? await applyLineAgency(lineId) : 0;
-    await audit(
-      user,
-      "line.agency",
-      "product_line",
-      lineId,
-      `${line.name}: ${agencyId ?? "sem agência"}; pedidos abertos atualizados: ${applied}`,
-      { agencyId: line.agencyId ?? null },
-      { agencyId },
-    );
-    return `/app/lines?saved=${lineId}&agencyApplied=${applied}`;
   });
 }

@@ -35,7 +35,6 @@ import {
   getStore,
   PARTY_EXTRA_DEFAULTS,
   PAYMENT_EXTRA_DEFAULTS,
-  LINE_EXTRA_DEFAULTS,
   ROLES,
   LOCALES,
   type DocumentType,
@@ -376,10 +375,16 @@ async function createRequest(
           // TS e Venda: o tipo de operação é o da tela.
           screenDef ? { operationType: screenDef.operation } : {},
         );
-        // Forma de pagamento (dono, 16/11/2026): uma das formas ativas.
-        orderTerms.paymentPlan = await resolveRequestPaymentPlan(
-          str(form, "paymentPlanId"),
-        );
+        // Forma de pagamento (dono, 16/11/2026): desde 03/12/2026, uma das
+        // condições do Sankhya marcadas "Usada para cliente". Sem nenhuma
+        // marcada, a solicitação segue sem a forma (a tela avisa o
+        // administrador); escolhida ou com alguma marcada, é obrigatória.
+        const paymentPlanId = str(form, "paymentPlanId");
+        const { listCustomerConditions } =
+          await import("@/lib/services/customer-payment");
+        if (paymentPlanId || (await listCustomerConditions()).length)
+          orderTerms.paymentPlan =
+            await resolveRequestPaymentPlan(paymentPlanId);
         // RCA do pedido (dono, 19/11/2026; docs/CUSTOMER_RCA.md seção 7):
         // o do cliente; sem ele, o que fechou a última venda (30 dias) ou o
         // escolhido pelo vendedor, que entra nos RCAs do cliente.
@@ -1297,71 +1302,6 @@ export async function saveProductAction(form: FormData) {
     // Produto alterado vai para o Sankhya (fase 3).
     const { syncSoon } = await import("@/lib/integrations/sankhya-sync");
     await syncSoon(user, "product", saved.id);
-  });
-}
-
-export async function saveLineAction(form: FormData) {
-  const user = await requireUser();
-  await run("/app/lines", async () => {
-    assertWellmix(user);
-    assertScreen(user, "lines");
-    const name = str(form, "name");
-    if (name.length < 2) throw new Error("invalid_name");
-    const requirements = str(form, "requirements")
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => {
-        const [key, label, type = "file", required = "1"] = line
-          .split("|")
-          .map((p) => p.trim());
-        return {
-          key: key.replace(/[^a-z0-9_]/gi, "_").toLowerCase(),
-          label: label || key,
-          type: ([
-            "file",
-            "photo",
-            "text",
-            "number",
-            "date",
-            "confirm",
-          ].includes(type)
-            ? type
-            : "file") as never,
-          required: required !== "0",
-          role: "supplier" as const,
-        };
-      });
-    const id = str(form, "id");
-    const store = getStore();
-    let manualDocumentId: string | null = null;
-    const manual = form.get("manual");
-    if (manual instanceof File && manual.size > 0) {
-      manualDocumentId = (
-        await uploadDocument(user, manual, {
-          type: "manual",
-          visibility: "supplier",
-        })
-      ).id;
-    }
-    if (id) {
-      const existing = await store.get("product_lines", id);
-      await store.update("product_lines", id, {
-        name,
-        requirements,
-        manualDocumentId:
-          manualDocumentId ?? existing?.manualDocumentId ?? null,
-      });
-    } else {
-      await store.create("product_lines", {
-        ...LINE_EXTRA_DEFAULTS,
-        name,
-        requirements,
-        requiredCertifications: null,
-        manualDocumentId,
-        active: true,
-      });
-    }
   });
 }
 

@@ -68,8 +68,8 @@ export interface SupplierSheetDraft {
   noFactoryCode: boolean;
 }
 
-/** Os nomes de um material do catálogo (o português vai para a ficha). */
-export type MaterialNames = { namePt: string };
+/** O nome de um material do catálogo (a DESCRICAO do Sankhya vai para a ficha). */
+export type MaterialNames = { name: string };
 
 export interface SheetTolerances {
   /** Peso (%), a mesma tolerância da inspeção. */
@@ -141,7 +141,7 @@ export function missingSheet(
 
 /**
  * A ficha completa, pronta para gravar; nula enquanto falta algo. O material
- * por extenso sai dos nomes em português do catálogo ("Plástico / Papel");
+ * por extenso sai dos nomes do catálogo (a DESCRICAO da Composição do Sankhya);
  * sem materiais do catálogo, do texto da ficha de compra.
  */
 export function normalizeSheet(
@@ -155,7 +155,7 @@ export function normalizeSheet(
     : dimsCbm(draft.boxLengthCm, draft.boxWidthCm, draft.boxHeightCm)!;
   const ids = knownMaterialIds(draft, catalog);
   const names = catalog
-    ? ids.map((id) => catalog.get(id)!.namePt).join(" / ")
+    ? ids.map((id) => catalog.get(id)!.name).join(" / ")
     : "";
   return {
     masterBoxQty: draft.masterBoxQty!,

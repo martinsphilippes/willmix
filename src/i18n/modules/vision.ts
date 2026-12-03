@@ -8,7 +8,7 @@ export const pt = {
   /* ---- Linhas: prompts e regras (IA) ---- */
   "vision.lines.title": "Prompts e regras (IA)",
   "vision.lines.hint":
-    "Prompt Base + Linha + Produto + Contexto; nenhum prompt fica fixo em tela. A IA só sugere: a confirmação é sempre humana.",
+    "Prompt Base + Família + Produto + Contexto; nenhum prompt fica fixo em tela. A IA só sugere: a confirmação é sempre humana.",
   "vision.lines.descriptionPrompt": "Prompt de descrição (cadastro)",
   "vision.lines.marketingPrompt": "Prompt de marketing",
   "vision.lines.imagePrompt": "Prompt de imagem comercial",
@@ -26,10 +26,10 @@ export const pt = {
   "vision.lines.save": "Salvar prompts e regras",
 
   /* ---- Ficha: atributos exigidos pela linha ---- */
-  "vision.attrs.title": "Atributos exigidos pela linha",
+  "vision.attrs.title": "Atributos exigidos pela família",
   "vision.attrs.hint":
-    "Conferência determinística (código, sem IA) entre o que a linha exige e o que a ficha tem.",
-  "vision.attrs.none": "Esta linha não exige atributos específicos.",
+    "Conferência determinística (código, sem IA) entre o que a família exige e o que a ficha tem.",
+  "vision.attrs.none": "Esta família não exige atributos específicos.",
   "vision.attrs.present": "Presentes",
   "vision.attrs.missing": "Faltando",
   "vision.attrs.manual": "Conferência manual",
@@ -111,7 +111,7 @@ export const pt = {
   "vision.error.nothing_to_apply":
     "Nenhum campo marcado (ou valores vazios). Marque o que deve entrar.",
   "vision.error.not_found": "Registro não encontrado.",
-  "vision.error.line_not_found": "Linha de produto não encontrada.",
+  "vision.error.line_not_found": "Grupo de produto não encontrado.",
   "vision.error.invalid_input": "Dados inválidos. Verifique os campos.",
 
   /* ---- Ciclo do produto ---- */
@@ -139,7 +139,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "vision.lines.title": "Prompts and rules (AI)",
   "vision.lines.hint":
-    "Base prompt + line + product + context; no prompt is hard-coded in a screen. AI only suggests: confirmation is always human.",
+    "Base prompt + family + product + context; no prompt is hard-coded in a screen. AI only suggests: confirmation is always human.",
   "vision.lines.descriptionPrompt": "Description prompt (registration)",
   "vision.lines.marketingPrompt": "Marketing prompt",
   "vision.lines.imagePrompt": "Commercial image prompt",
@@ -156,10 +156,10 @@ export const en: Record<keyof typeof pt, string> = {
   "vision.lines.notConfigured": "No prompts",
   "vision.lines.save": "Save prompts and rules",
 
-  "vision.attrs.title": "Attributes required by the line",
+  "vision.attrs.title": "Attributes required by the family",
   "vision.attrs.hint":
-    "Deterministic check (code, no AI) of what the line requires versus what the sheet has.",
-  "vision.attrs.none": "This line does not require specific attributes.",
+    "Deterministic check (code, no AI) of what the family requires versus what the sheet has.",
+  "vision.attrs.none": "This family does not require specific attributes.",
   "vision.attrs.present": "Present",
   "vision.attrs.missing": "Missing",
   "vision.attrs.manual": "Manual review",
@@ -239,7 +239,7 @@ export const en: Record<keyof typeof pt, string> = {
   "vision.error.nothing_to_apply":
     "No field ticked (or empty values). Tick what should enter.",
   "vision.error.not_found": "Record not found.",
-  "vision.error.line_not_found": "Product line not found.",
+  "vision.error.line_not_found": "Product group not found.",
   "vision.error.invalid_input": "Invalid data. Check the fields.",
 
   "vision.cycle.title": "Product cycle",
@@ -266,7 +266,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "vision.lines.title": "提示词与规则（AI）",
   "vision.lines.hint":
-    "基础提示词 + 产品线 + 产品 + 上下文；页面中不固定任何提示词。AI 只做建议，确认始终由人完成。",
+    "基础提示词 + 品类 + 产品 + 上下文；页面中不固定任何提示词。AI 只做建议，确认始终由人完成。",
   "vision.lines.descriptionPrompt": "描述提示词（建档）",
   "vision.lines.marketingPrompt": "营销提示词",
   "vision.lines.imagePrompt": "商业图片提示词",
@@ -283,9 +283,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "vision.lines.notConfigured": "未配置提示词",
   "vision.lines.save": "保存提示词与规则",
 
-  "vision.attrs.title": "产品线要求的属性",
-  "vision.attrs.hint": "确定性核对（代码，无 AI）：产品线要求 × 档案已有内容。",
-  "vision.attrs.none": "该产品线未要求特定属性。",
+  "vision.attrs.title": "品类要求的属性",
+  "vision.attrs.hint": "确定性核对（代码，无 AI）：品类要求 × 档案已有内容。",
+  "vision.attrs.none": "该品类未要求特定属性。",
   "vision.attrs.present": "已填写",
   "vision.attrs.missing": "缺失",
   "vision.attrs.manual": "人工核对",
@@ -356,7 +356,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "vision.error.nothing_to_apply":
     "未勾选任何字段（或值为空）。请勾选要写入的内容。",
   "vision.error.not_found": "未找到记录。",
-  "vision.error.line_not_found": "未找到产品线。",
+  "vision.error.line_not_found": "未找到产品分组。",
   "vision.error.invalid_input": "数据无效，请检查各字段。",
 
   "vision.cycle.title": "产品周期",

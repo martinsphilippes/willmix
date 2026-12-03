@@ -58,3 +58,52 @@ export function sankhyaSuppliersByCode<T extends Coded>(
   }
   return map;
 }
+
+/*
+ * Tipo do parceiro pelo Sankhya (dono, 03/12/2026; docs/SANKHYA.md,
+ * "Fornecedores"): a tabela de parceiros fica igual ao Sankhya, e o tipo
+ * (Fornecedor, Trading, Factory) vem de lá, pela coluna `TIPO_FORNECEDOR`
+ * (ou `COD_TIPO_FORNECEDOR`) da VW_AD_FORNECEDOR_WELL, que o técnico vai
+ * preencher. Enquanto vier vazia (ou com um valor que não se conhece), o
+ * tipo do portal fica como está.
+ */
+
+/** Sem acento, sem caixa e só letras: "Fábrica " → "fabrica". */
+const foldWord = (value: string) =>
+  value
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z]+/g, " ")
+    .trim();
+
+/** Palavra do Sankhya → tipo do portal. Supplier e Trading são um tipo só. */
+const SANKHYA_TYPE_WORDS: ReadonlyArray<[RegExp, PartyType]> = [
+  [/^(trading|supplier|supplier trading|trading supplier)$/, "trading"],
+  [/^(factory|fabrica|fabricante|fabricantes|fabricas)$/, "factory"],
+  [/^(fornecedor|fornecedores|vendor)$/, "supplier"],
+];
+
+/**
+ * O tipo do portal para o valor de `TIPO_FORNECEDOR` do Sankhya (sem caixa
+ * nem acento): Trading/Supplier → `trading`, Factory/Fábrica/Fabricante →
+ * `factory`, Fornecedor → `supplier`. Vazio ou desconhecido: nulo (o tipo
+ * do portal não muda).
+ */
+export function partyTypeFromSankhya(value: unknown): PartyType | null {
+  if (value == null) return null;
+  const word = foldWord(String(value));
+  if (!word) return null;
+  for (const [re, type] of SANKHYA_TYPE_WORDS) if (re.test(word)) return type;
+  return null;
+}
+
+/** O tipo pela linha da view: `TIPO_FORNECEDOR` e, sem ele, `COD_TIPO_FORNECEDOR`. */
+export function supplierTypeFromView(
+  row: Record<string, unknown>,
+): PartyType | null {
+  return (
+    partyTypeFromSankhya(row.TIPO_FORNECEDOR) ??
+    partyTypeFromSankhya(row.COD_TIPO_FORNECEDOR)
+  );
+}

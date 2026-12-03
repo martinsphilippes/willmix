@@ -130,7 +130,7 @@ export const pt = {
   "settings.section.containers": "Containers",
   "settings.section.compliance": "Conformidade e pós-venda",
   "settings.hint.complianceGateEnabled":
-    "Produto sem certificação válida exigida pela linha entra na fila de revisão e o pedido ganha uma conferência obrigatória.",
+    "Produto sem certificação válida exigida pela família entra na fila de revisão e o pedido ganha uma conferência obrigatória.",
   "settings.hint.afterSalesEnabled":
     "Ao concluir a entrega, abre a avaliação de pós-venda para o cliente (experiência, problemas, interesse em repor).",
   "settings.hint.certificationExpiryWarningDays":
@@ -419,7 +419,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.section.containers": "集装箱",
   "settings.section.compliance": "合规与售后",
   "settings.hint.complianceGateEnabled":
-    "产品缺少产品线要求的有效认证时进入复核队列，订单增加一项必需的核对。",
+    "产品缺少品类要求的有效认证时进入复核队列，订单增加一项必需的核对。",
   "settings.hint.afterSalesEnabled":
     "交付完成后为客户打开售后评价（体验、问题、复购意向）。",
   "settings.hint.certificationExpiryWarningDays":

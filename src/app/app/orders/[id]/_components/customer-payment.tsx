@@ -4,8 +4,9 @@ import type { Order, User } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { isWellmix } from "@/lib/auth/permissions";
 import {
+  conditionLabel,
   customerPaymentView,
-  listPaymentPlans,
+  listCustomerConditions,
 } from "@/lib/services/customer-payment";
 import {
   chargeCustomerAction,
@@ -51,7 +52,7 @@ export async function CustomerPaymentGate({
   const store = getStore();
   const wellmix = isWellmix(user);
   const [plans, users] = await Promise.all([
-    view.canChoose ? listPaymentPlans() : Promise.resolve([]),
+    view.canChoose ? listCustomerConditions() : Promise.resolve([]),
     wellmix
       ? store.list("users", { filter: { active: true } })
       : Promise.resolve([] as User[]),
@@ -488,16 +489,19 @@ export async function CustomerPaymentGate({
                   defaultValue={plan?.planId ?? requestPlanId}
                 >
                   <option value="">{t("customerPayment.choosePlan")}</option>
-                  {plans
-                    .filter((p) => p.active || p.id === plan?.planId)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                        {p.requiresApproval
-                          ? ` (${t("customerPayment.needsApproval")})`
-                          : ""}
-                      </option>
-                    ))}
+                  {/* A forma já escolhida (condição desmarcada ou forma
+                      antiga do portal) continua na lista para manter. */}
+                  {plan && !plans.some((p) => p.id === plan.planId) ? (
+                    <option value={plan.planId}>{plan.name}</option>
+                  ) : null}
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {conditionLabel(p)}
+                      {p.requiresApproval
+                        ? ` (${t("customerPayment.needsApproval")})`
+                        : ""}
+                    </option>
+                  ))}
                 </Select>
               </Field>
               <Field label={t("customerPayment.seller")}>

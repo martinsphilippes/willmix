@@ -145,7 +145,7 @@ export default async function SupplierSheetPage({
     if (theirs && row.key === "material") {
       const d = v as SupplierSheetData;
       if (d.materialIds?.length)
-        return materialsText(d.materialIds, catalog, t.intl) || d.material;
+        return materialsText(d.materialIds, catalog) || d.material;
       return d.material
         ? `${d.material} (${t("quote.material.outside")})`
         : "—";

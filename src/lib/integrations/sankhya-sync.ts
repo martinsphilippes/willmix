@@ -44,7 +44,7 @@ import {
  * (REFFORN) e só vincula quando já existe.
  *
  * Roda: logo depois das telas principais de cadastro gravarem, no job diário
- * (/api/jobs/reminders), em /api/jobs/sankhya-sync e no botão "Sincronizar
+ * (/api/jobs/reminders) e no botão "Sincronizar
  * agora" (Configurações → Processos). Com a execução desligada, não escreve
  * nada. Cada envio fica em process_events (evento sync:*).
  */

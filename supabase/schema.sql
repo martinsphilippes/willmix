@@ -2233,9 +2233,14 @@ alter table public."materials" add column if not exists "nameKey" text;
 alter table public."materials" add column if not exists "active" boolean;
 alter table public."materials" add column if not exists "createdByUserId" text;
 alter table public."materials" add column if not exists "updatedByUserId" text;
+alter table public."materials" add column if not exists "sankhyaCode" text;
+alter table public."materials" add column if not exists "name" text;
+alter table public."materials" add column if not exists "syncedAt" timestamptz;
 create unique index if not exists "materials_by_name_key" on public."materials" ("nameKey");
+create index if not exists "materials_by_sankhya_code" on public."materials" ("sankhyaCode");
 create index if not exists "materials_created" on public."materials" ("createdAt");
 create index if not exists "materials_created_id" on public."materials" ("createdAt", "id");
+create index if not exists "materials_name_id" on public."materials" ("name", "id");
 
 create table if not exists public."product_families" (
   "id" text primary key,
@@ -2248,6 +2253,11 @@ alter table public."product_families" add column if not exists "name" text;
 alter table public."product_families" add column if not exists "nameKey" text;
 alter table public."product_families" add column if not exists "active" boolean;
 alter table public."product_families" add column if not exists "syncedAt" timestamptz;
+alter table public."product_families" add column if not exists "requirements" jsonb;
+alter table public."product_families" add column if not exists "requiredCertifications" jsonb;
+alter table public."product_families" add column if not exists "prompts" jsonb;
+alter table public."product_families" add column if not exists "agencyId" text;
+alter table public."product_families" add column if not exists "division" text;
 create unique index if not exists "product_families_by_code" on public."product_families" ("code");
 create index if not exists "product_families_created" on public."product_families" ("createdAt");
 create index if not exists "product_families_created_id" on public."product_families" ("createdAt", "id");
@@ -2648,6 +2658,11 @@ alter table public."payment_conditions" add column if not exists "active" boolea
 alter table public."payment_conditions" add column if not exists "notes" text;
 alter table public."payment_conditions" add column if not exists "source" text;
 alter table public."payment_conditions" add column if not exists "updatedByUserId" text;
+alter table public."payment_conditions" add column if not exists "installments" jsonb;
+alter table public."payment_conditions" add column if not exists "requiresApproval" boolean;
+alter table public."payment_conditions" add column if not exists "approverUserId" text;
+alter table public."payment_conditions" add column if not exists "monthlyInterestPercent" double precision;
+alter table public."payment_conditions" add column if not exists "customerUse" boolean;
 create unique index if not exists "payment_conditions_code_unique" on public."payment_conditions" ("code");
 create index if not exists "payment_conditions_created" on public."payment_conditions" ("createdAt");
 create index if not exists "payment_conditions_created_id" on public."payment_conditions" ("createdAt", "id");
