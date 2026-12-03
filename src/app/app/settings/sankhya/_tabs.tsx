@@ -10,19 +10,18 @@ import { LinkButton, PageHeader, cx } from "@/components/ui";
  * título dela e a barra só com as abas do Sankhya (a aba "Geral", que
  * voltava às Configurações, saiu): Integração (credenciais, códigos do ERP e
  * testes), Carga (mapeamento, amostra e a rodada diária), Pedidos (ensaio e
- * carga), Condições de pagamento, Processos e Explorar dados (dicionário,
+ * carga), Processos e Explorar dados (dicionário,
  * consultas, SQL e gravações avulsas). Os endereços são os de sempre
  * (/app/settings/sankhya?tab=…); só o administrador abre.
  */
 
 export type SankhyaTab =
-  "integration" | "load" | "orders" | "payment" | "process" | "explore";
+  "integration" | "load" | "orders" | "process" | "explore";
 
 const TABS: Array<{ key: SankhyaTab; href: string }> = [
   { key: "integration", href: SANKHYA_PATH },
   { key: "load", href: `${SANKHYA_PATH}?tab=load` },
   { key: "orders", href: `${SANKHYA_PATH}?tab=orders` },
-  { key: "payment", href: `${SANKHYA_PATH}?tab=payment` },
   { key: "process", href: `${SANKHYA_PATH}?tab=process` },
   { key: "explore", href: `${SANKHYA_PATH}?tab=explore` },
 ];
@@ -32,7 +31,6 @@ const SUBTITLE: Record<SankhyaTab, DictionaryKey> = {
   integration: "sankhyaInt.subtitle",
   load: "sankhyaLoad.title",
   orders: "sankhyaOrders.subtitle",
-  payment: "paymentConditions.subtitle",
   process: "processes.subtitle",
   explore: "sankhya.subtitle",
 };

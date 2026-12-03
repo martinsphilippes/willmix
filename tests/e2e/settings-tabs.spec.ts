@@ -3,8 +3,8 @@ import { login, openSettingsTab } from "./helpers";
 
 /*
  * Configurações (dono, 02/12/2026; docs/SETTINGS.md): a tela em abas por
- * assunto, com um formulário só e um Salvar para todas; Formas de pagamento
- * em Cadastros (conferido em customer-payment.spec.ts) e a Integração
+ * assunto, com um formulário só e um Salvar para todas; Condições de
+ * pagamento em Cadastros (conferido em customer-payment.spec.ts) e a Integração
  * Sankhya como item próprio do menu, logo abaixo de Configurações.
  */
 
@@ -190,7 +190,7 @@ test("Integração Sankhya: item próprio do menu, abaixo de Configurações e s
     "Integração",
     "Carga",
     "Pedidos",
-    "Condições de pagamento",
+    // Condições de pagamento virou item de Cadastros (dono, 03/12/2026).
     "Processos",
     "Explorar dados",
   ]);
@@ -242,6 +242,6 @@ test("Integração Sankhya: item próprio do menu, abaixo de Configurações e s
     page.locator('[data-nav-link="/app/settings/sankhya"]'),
   ).toHaveCount(0);
   await expect(
-    page.locator('[data-nav-link="/app/settings/payment-plans"]'),
+    page.locator('[data-nav-link="/app/payment-conditions"]'),
   ).toHaveCount(0);
 });

@@ -2648,6 +2648,11 @@ alter table public."payment_conditions" add column if not exists "active" boolea
 alter table public."payment_conditions" add column if not exists "notes" text;
 alter table public."payment_conditions" add column if not exists "source" text;
 alter table public."payment_conditions" add column if not exists "updatedByUserId" text;
+alter table public."payment_conditions" add column if not exists "installments" jsonb;
+alter table public."payment_conditions" add column if not exists "requiresApproval" boolean;
+alter table public."payment_conditions" add column if not exists "approverUserId" text;
+alter table public."payment_conditions" add column if not exists "monthlyInterestPercent" double precision;
+alter table public."payment_conditions" add column if not exists "customerUse" boolean;
 create unique index if not exists "payment_conditions_code_unique" on public."payment_conditions" ("code");
 create index if not exists "payment_conditions_created" on public."payment_conditions" ("createdAt");
 create index if not exists "payment_conditions_created_id" on public."payment_conditions" ("createdAt", "id");

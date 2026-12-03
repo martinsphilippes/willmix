@@ -193,8 +193,9 @@ export function RequestOrderTerms({
   labels: RequestOrderTermsLabels;
   initial?: OrderTermsInitial;
   /**
-   * Formas de pagamento ativas de Configurações → Formas de pagamento do
-   * cliente (dono, 16/11/2026), na ordem da lista.
+   * Formas de pagamento (dono, 16/11/2026): desde 03/12/2026, as condições
+   * do Sankhya usadas para cliente (Cadastros → Condições de pagamento), na
+   * ordem do código.
    */
   paymentPlans?: RequestPaymentPlan[];
   /**

@@ -518,12 +518,13 @@ describe("rascunhos nas listas (dono, 17/11/2026)", () => {
 });
 
 describe("enviar: o tipo de operação é o da tela", () => {
-  // Forma de pagamento (obrigatória na venda; dono, 16/11/2026).
+  // Forma de pagamento (obrigatória na venda; dono, 16/11/2026): desde
+  // 03/12/2026, uma condição do Sankhya usada para cliente.
   let planId = "";
   beforeAll(async () => {
-    const { listPaymentPlans } =
+    const { listCustomerConditions } =
       await import("@/lib/services/customer-payment");
-    planId = (await listPaymentPlans())[0].id;
+    planId = (await listCustomerConditions())[0].id;
   });
   const sale = (extra: Record<string, string> = {}) => {
     const f = new FormData();

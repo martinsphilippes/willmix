@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
@@ -23,7 +24,6 @@ import { SankhyaHeader } from "./_tabs";
 import { IntegrationTab } from "./_integration";
 import { LoadTab } from "./_load";
 import { OrdersTab } from "./_orders";
-import { PaymentConditionsTab } from "./_payment";
 import { ProcessTab } from "./_process";
 import {
   describeTable,
@@ -46,7 +46,8 @@ export const maxDuration = 60;
  * - Integração (padrão; _integration.tsx): credenciais, códigos do ERP e
  *   testes de autenticação, consultas e pedido;
  * - Carga (?tab=load; _load.tsx): mapeamento Sankhya → portal e amostra;
- * - Pedidos (?tab=orders), Condições de pagamento (?tab=payment) e Processos
+ * - Pedidos (?tab=orders), Condições de pagamento (?tab=payment, que leva a
+ *   Cadastros → Condições de pagamento desde 03/12/2026) e Processos
  *   (?tab=process), cada um no arquivo dele;
  * - Explorar (?tab=explore): teste da conexão, dicionário de dados (tabelas, entidades, campos e ligações), consulta
  * de qualquer entidade com ligações, SQL somente leitura e escrita no ERP
@@ -121,13 +122,8 @@ export default async function SankhyaPage({
       </>
     );
 
-  if (one(q.tab) === "payment")
-    return (
-      <>
-        <SankhyaHeader t={t} active="payment" />
-        <PaymentConditionsTab t={t} q={q} />
-      </>
-    );
+  // Condições de pagamento: item de Cadastros (dono, 03/12/2026).
+  if (one(q.tab) === "payment") redirect(PAYMENT_CONDITIONS_PATH);
 
   if (one(q.tab) === "orders")
     return (

@@ -138,10 +138,13 @@ export const SIDEBAR_HIDDEN: readonly string[] = [
 
 /**
  * Telas que moram debaixo de /app/settings e têm item próprio no menu (dono,
- * 02/12/2026; docs/SETTINGS.md): Formas de pagamento (Cadastros) e
- * Integração Sankhya (rodapé). Os endereços são os de sempre.
+ * 02/12/2026; docs/SETTINGS.md): Integração Sankhya (rodapé), no endereço de
+ * sempre. As Formas de pagamento (Cadastros) viraram as Condições de
+ * pagamento do Sankhya (dono, 03/12/2026; docs/CUSTOMER_PAYMENT.md, seção 9),
+ * em `PAYMENT_CONDITIONS_PATH`; o endereço antigo leva para lá.
  */
 export const PAYMENT_PLANS_PATH = "/app/settings/payment-plans";
+export const PAYMENT_CONDITIONS_PATH = "/app/payment-conditions";
 export const SANKHYA_PATH = "/app/settings/sankhya";
 /** Campos e listas do cadastro de produto: tela da Integração Sankhya. */
 export const SANKHYA_REGISTRATION_PATH = "/app/product-registration/sankhya";
@@ -447,15 +450,18 @@ export function navFor(
           // Clientes de sempre, com a conta e o login de cada um; quem abre
           // Parceiros abre Clientes.
           ["parties", { href: "/app/customers", key: "nav.customers" }],
-          // Formas de pagamento do cliente (dono, 02/12/2026;
-          // docs/SETTINGS.md): saiu do cabeçalho das Configurações e virou
-          // item de Cadastros, no endereço de sempre. Só o administrador
-          // abre a página.
+          // Condições de pagamento (dono, 03/12/2026;
+          // docs/CUSTOMER_PAYMENT.md, seção 9): as do Sankhya, com a parte
+          // do portal (parcelas, alçada, juros e "Usada para cliente"), no
+          // lugar das Formas de pagamento. Só o administrador abre a página.
           ...(user.role === "admin"
             ? ([
                 [
                   "settings",
-                  { href: PAYMENT_PLANS_PATH, key: "nav.paymentPlans" },
+                  {
+                    href: PAYMENT_CONDITIONS_PATH,
+                    key: "nav.paymentConditions",
+                  },
                 ],
               ] as Entry[])
             : []),
@@ -746,7 +752,8 @@ const OWN_LINK_SUBPAGES = [
   "/app/freight/tariff",
   "/app/supplier-requests/invites",
   // Debaixo de /app/settings, com item próprio (dono, 02/12/2026):
-  // Configurações não acende em Formas de pagamento nem no Sankhya.
+  // Configurações não acende no Sankhya (nem no endereço antigo das Formas
+  // de pagamento, que leva às Condições de pagamento).
   PAYMENT_PLANS_PATH,
   SANKHYA_PATH,
   // Os campos e listas do cadastro de produto são da Integração Sankhya: o

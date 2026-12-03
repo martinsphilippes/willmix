@@ -12,6 +12,8 @@ Decisões do dono (15/11/2026):
 
 ## 1. Formas de pagamento (Configurações)
 
+> Desde 03/12/2026 (seção 9) a fonte é uma só: as condições de pagamento do Sankhya, em Cadastros → Condições de pagamento. Esta seção fica como histórico; as regras das parcelas, da alçada e dos juros valem iguais, agora por condição.
+
 A tela fica em **Cadastros → Formas de pagamento** (`/app/settings/payment-plans`) e só o administrador acessa. Até 02/12/2026 abria por um botão no cabeçalho das Configurações; o endereço é o mesmo (docs/SETTINGS.md). A tabela é `payment_plans`.
 
 - **Parcelas**: de 1 a 12. Cada parcela tem:
@@ -86,11 +88,36 @@ A seção fica em `/app/orders/<id>#customer-payment`, logo abaixo de "Venda ao 
 ## 5. Código e testes
 
 - **Conta**: `src/lib/customer-payment.ts` (`planProblem`, `withInterest`, `customerSchedule`, `chargesFromTitles`).
-- **Serviço**: `src/lib/services/customer-payment.ts` (`listPaymentPlans`, `savePaymentPlan`, `chooseOrderPaymentPlan`, `decideOrderPaymentPlan`, `customerPaymentView`, `syncSankhyaCharges`, `saveManualCharge`, `chargeCustomer`, `notifyChargesToIssue`).
+- **Serviço**: `src/lib/services/customer-payment.ts` (`listPaymentConditions`, `listCustomerConditions`, `isCustomerCondition`, `savePaymentConditionTerms`; até 02/12/2026 `listPaymentPlans` e `savePaymentPlan`; `chooseOrderPaymentPlan`, `decideOrderPaymentPlan`, `customerPaymentView`, `syncSankhyaCharges`, `saveManualCharge`, `chargeCustomer`, `notifyChargesToIssue`).
 - **Ações**: `src/app/app/actions/customer-payment.ts`.
-- **Telas**: `src/app/app/orders/[id]/_components/customer-payment.tsx` e `src/app/app/settings/payment-plans/page.tsx`.
+- **Telas**: `src/app/app/orders/[id]/_components/customer-payment.tsx`, `src/app/app/payment-conditions/page.tsx` e `src/app/app/payment-conditions/[id]/page.tsx` (o antigo `src/app/app/settings/payment-plans/page.tsx` só redireciona).
 - **Textos**: `src/i18n/modules/customer-payment.ts`.
 - **Banco** (aditivo):
-  - tabela `payment_plans`;
+  - tabela `payment_plans` (mantida, não é mais semeada nem lida para escolher);
+  - em `payment_conditions` (03/12/2026): `installments`, `requiresApproval`, `approverUserId`, `monthlyInterestPercent` e `customerUse`;
   - em `orders`: `customerPaymentPlan`, `paymentPlanStatus` (com índice), `customerCharges`, `chargeNotices` e `sellerUserId`.
 - **Testes**: `tests/unit/customer-payment.test.ts` e `tests/e2e/customer-payment.spec.ts`.
+
+## 9. Uma fonte só: as condições de pagamento do Sankhya (dono, 03/12/2026)
+
+Decisão do dono: a forma de pagamento do cliente é uma **condição de pagamento do Sankhya** (TGFTPV, CODTIPVENDA; tabela `payment_conditions`, trazida pela carga diária). As duas formas que só existiam no portal saem.
+
+### 9.1 A tela
+
+- Item próprio em **Cadastros → Condições de pagamento** (`/app/payment-conditions`, `PAYMENT_CONDITIONS_PATH`), logo depois de Clientes, só para o administrador. Substitui **Formas de pagamento**: o endereço antigo `/app/settings/payment-plans` leva para lá, e a aba "Condições de pagamento" da Integração Sankhya saiu (`?tab=payment` também leva para lá).
+- A lista é a tabela padrão (busca, ordem e páginas do `<Table>`): código, descrição, ativa, "Usada para cliente", parcelas, alçada e observação. O código, a descrição e a situação são do Sankhya e não se alteram no portal; não há "Nova" (a condição nasce no Sankhya e chega pela carga).
+- Cada condição abre a parte do portal (`/app/payment-conditions/<id>`), o mesmo editor das antigas formas: parcelas pelos marcos do pedido (% + evento + dias, somando 100%), alçada com quem aprova, juros ao mês depois da entrega, observação e a marca **Usada para cliente** (`customerUse`).
+- A carga do Sankhya só mexe na descrição e na situação; a parte do portal fica.
+
+### 9.2 Na Nova solicitação e no pedido
+
+- A Nova solicitação oferece **só as condições ativas marcadas "Usada para cliente"** com as parcelas certas (`isCustomerCondition`, `listCustomerConditions`), com o nome "código · descrição". A cópia em `orderTerms.paymentPlan` leva o id da condição (`planId`) e o CODTIPVENDA (`conditionCode`).
+- Sem nenhuma condição marcada, a solicitação segue sem a forma, e o administrador vê o aviso com o link para a tela (`data-no-customer-conditions`).
+- No pedido, a escolha da forma oferece as mesmas condições; a cópia em `orders.customerPaymentPlan` leva também `conditionCode`. Trocar só o vendedor ou o NUNOTA mantém a forma gravada, mesmo que ela seja uma forma antiga do portal ou uma condição desmarcada depois.
+- A ordem de venda aberta da oferta de um pedido nasce com a condição escolhida (`sales_orders.paymentConditionId`), e o CODTIPVENDA dela vai na nota de venda. O `orders.paymentConditionId` do pedido de compra continua sendo a condição da compra (vem do Sankhya) e não muda.
+- Os pedidos e as solicitações antigos guardam a cópia da forma do portal e seguem iguais (parcelas, alçada e boletos). A tabela `payment_plans` fica no banco, sem uso.
+
+### 9.3 Demonstração e testes
+
+- No modo memória, a demonstração (`seedDemo`) traz duas condições marcadas para cliente, com as parcelas das antigas formas de partida (códigos 9001 e 9002, origem "portal").
+- Testes: `tests/unit/customer-payment.test.ts`, `tests/unit/order-terms.test.ts`, `tests/unit/nav.test.ts`, `tests/unit/rollout.test.ts` e `tests/e2e/customer-payment.spec.ts`.
