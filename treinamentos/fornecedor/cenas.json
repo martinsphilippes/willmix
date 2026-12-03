@@ -8442,7 +8442,8 @@
      },
      "acao": "passar",
      "rotulo": "Baixar o modelo de book",
-     "rotulo_lado": "abaixo"
+     "rotulo_lado": "abaixo",
+     "resumo": "Se precisar, baixe o modelo em \"Baixar o modelo de book\""
     },
     {
      "id": "p7",

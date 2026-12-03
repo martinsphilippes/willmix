@@ -9003,6 +9003,7 @@
      "acao": "passar",
      "rotulo": "下载 Book 模板",
      "rotulo_lado": "abaixo",
+     "resumo": "如有需要，在“下载 Book 模板”下载模板",
      "legenda": "Não tem o modelo da planilha? Baixe em \"Baixar o modelo de book\". O portal lê as colunas desse modelo."
     },
     {

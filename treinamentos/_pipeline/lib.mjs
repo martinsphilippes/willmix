@@ -147,14 +147,23 @@ export async function prepararContexto(ctx, { oculto = false, idioma = "pt" } = 
   ctx.on("page", aceitar);
 }
 
+/** Língua do navegador pelo idioma do papel: o que é do próprio navegador (o botão
+ *  "Escolher arquivo") sai na mesma língua do portal. */
+function linguaDoNavegador(idioma) {
+  if (idioma === "zh") return { tag: "zh-CN", env: "zh_CN", aceita: "zh-CN,zh" };
+  if (idioma === "en") return { tag: "en-US", env: "en_US", aceita: "en-US,en" };
+  return { tag: "pt-BR", env: "pt_BR", aceita: "pt-BR,pt" };
+}
+
 /** Navegador sem cabeça (ensaio, capturas paradas, preparação de dados). */
 export async function abrirEnsaio({ escala = 1, idioma = "pt" } = {}) {
   // Navegador completo (não o "headless shell", que só traz inglês): assim o que é do
   // navegador, como o botão "Escolher arquivo", sai em português como na gravação.
-  const browser = await chromium.launch({ channel: "chromium", args: ["--lang=pt-BR"],
-    env: { ...process.env, LANGUAGE: "pt_BR", LANG: "pt_BR.UTF-8" } });
+  const L = linguaDoNavegador(idioma);
+  const browser = await chromium.launch({ channel: "chromium", args: [`--lang=${L.tag}`],
+    env: { ...process.env, LANGUAGE: L.env, LANG: `${L.env}.UTF-8` } });
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 },
-    deviceScaleFactor: escala, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+    deviceScaleFactor: escala, locale: L.tag, timezoneId: "America/Sao_Paulo" });
   await prepararContexto(ctx, { oculto: true, idioma });
   const page = await ctx.newPage();
   return { browser, ctx, page, fechar: () => browser.close() };
@@ -162,21 +171,22 @@ export async function abrirEnsaio({ escala = 1, idioma = "pt" } = {}) {
 
 /** Navegador na tela virtual, em janela de aplicativo (sem abas nem barra), para gravar. */
 export async function abrirGravacao({ display, escala = 1, idioma = "pt" }) {
+  const L = linguaDoNavegador(idioma);
   const perfil = fs.mkdtempSync("/tmp/treino-perfil-");
   // Perfil limpo, em português, sem ofertas do navegador (salvar senha, traduzir).
   fs.mkdirSync(path.join(perfil, "Default"), { recursive: true });
   fs.writeFileSync(path.join(perfil, "Default", "Preferences"), JSON.stringify({
     credentials_enable_service: false,
     profile: { password_manager_enabled: false, password_manager_leak_detection: false },
-    translate: { enabled: false }, intl: { accept_languages: "pt-BR,pt", selected_languages: "pt-BR,pt" },
+    translate: { enabled: false }, intl: { accept_languages: L.aceita, selected_languages: L.aceita },
     // Sem o sublinhado vermelho do corretor ortográfico nos campos de texto.
     browser: { enable_spellchecking: false }, spellcheck: { dictionaries: [], use_spelling_service: false },
     autofill: { profile_enabled: false, credit_card_enabled: false },
   }));
   const ctx = await chromium.launchPersistentContext(perfil, {
-    headless: false, viewport: null, locale: "pt-BR", timezoneId: "America/Sao_Paulo",
-    env: { ...process.env, DISPLAY: display, LANGUAGE: "pt_BR", LANG: "pt_BR.UTF-8" },
-    args: ["--kiosk", "--window-position=0,0", "--window-size=1920,1080", "--lang=pt-BR",
+    headless: false, viewport: null, locale: L.tag, timezoneId: "America/Sao_Paulo",
+    env: { ...process.env, DISPLAY: display, LANGUAGE: L.env, LANG: `${L.env}.UTF-8` },
+    args: ["--kiosk", "--window-position=0,0", "--window-size=1920,1080", `--lang=${L.tag}`,
       `--force-device-scale-factor=${escala}`, "--no-default-browser-check", "--test-type",
       "--disable-infobars", "--hide-crash-restore-bubble", "--noerrdialogs",
       "--disable-features=Translate,TranslateUI,PasswordManagerOnboarding,AutofillServerCommunication,MediaRouter",
