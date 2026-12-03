@@ -362,8 +362,9 @@ describe("views do Sankhya (20/11/2026)", () => {
     const run = await runFullLoad(admin, "partners", 60_000);
     expect(run.progress).toMatchObject({ done: true, source: "view" });
     expect(sqls.some((q) => q.includes("E_FORNECEDOR = 'S'"))).toBe(true);
+    // TIPO_FORNECEDOR "Fábrica": o tipo vem do Sankhya (dono, 03/12/2026).
     const [ningbo] = await store.list("parties", {
-      filter: { sankhyaCode: "800", type: "supplier" },
+      filter: { sankhyaCode: "800", type: "factory" },
     });
     expect(ningbo).toMatchObject({
       name: "NINGBO HOMEWARE",
@@ -382,6 +383,7 @@ describe("views do Sankhya (20/11/2026)", () => {
     expect(ningbo.sankhyaSupplier).toMatchObject({
       COD_TIPO_FORNECEDOR: "FABRICA",
     });
+    // Sem TIPO_FORNECEDOR: Fornecedor, como antes.
     const [yiwu] = await store.list("parties", {
       filter: { sankhyaCode: "801", type: "supplier" },
     });
@@ -461,7 +463,7 @@ describe("views do Sankhya (20/11/2026)", () => {
     });
     const ningbo = (
       await store.list("parties", {
-        filter: { sankhyaCode: "800", type: "supplier" },
+        filter: { sankhyaCode: "800", type: "factory" },
       })
     )[0];
     expect(tigela).toMatchObject({

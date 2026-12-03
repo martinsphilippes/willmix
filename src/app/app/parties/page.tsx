@@ -45,12 +45,16 @@ import {
 } from "@/lib/server-table";
 import {
   NO_COUNTRY,
+  OTHER_TYPES,
   PARTNER_FILTERS,
+  PARTNER_TYPE_TABS,
   activeFilterCount,
   applyPartnerFilters,
   parsePartnerFilters,
   partnerFilterOptions,
   partnerListHref,
+  partnerTabCounts,
+  partnerTypeTab,
   type PartnerRow,
 } from "@/lib/partners-list";
 
@@ -63,6 +67,11 @@ import {
  * o administrador. Filtros, busca, ordem e página no servidor, antes da
  * paginação (a lista tem milhares de fornecedores). Sem os clientes: eles
  * ficam em Cadastros → Clientes (dono, 15/11/2026).
+ *
+ * Abas por tipo no lugar do seletor de tipo (dono, 03/12/2026): Todos |
+ * Fornecedor | Trading | Factory | Outros, pelo mesmo parâmetro `type`
+ * (src/lib/partners-list.ts, `partnerTypeTab`); o seletor de tipo fica só em
+ * Outros, com os tipos dela.
  *
  * Os parâmetros de antes continuam valendo (`type`, `q`, `sort`, `page`).
  * Login de Acesso abre o painel dos logins por cima da lista
@@ -161,13 +170,18 @@ export default async function PartiesPage({
 
   // Opções dos filtros de lista: o que existe nos dados.
   const options = partnerFilterOptions(rows);
-  // Tipo: Fornecedores e os tipos do cadastro de tipos (os ativos e os
-  // inativos que ainda têm parceiro), na ordem do catálogo, com busca.
+  // Abas por tipo (dono, 03/12/2026): Todos | Fornecedor | Trading | Factory
+  // | Outros, com quantos cadastros cada uma tem.
+  const tab = partnerTypeTab(filters.type);
+  const tabCounts = partnerTabCounts(rows);
+  // Tipo (só na aba Outros): os tipos do cadastro de tipos que não têm aba
+  // própria (os ativos e os inativos que ainda têm parceiro), na ordem do
+  // catálogo, com busca.
   const inUse = new Set(rows.map((r) => r.typeValue));
   const typeOptions = [
-    { value: "", label: t("parties.filter.typeAll") },
-    { value: "supplier", label: t("nav.suppliers") },
+    { value: OTHER_TYPES, label: t("parties.typeTab.othersAll") },
     ...catalog
+      .filter((e) => partnerTypeTab(e.value) === "others")
       .filter((e) => e.active || inUse.has(e.value))
       .map((e) => ({
         value: e.value,
@@ -291,7 +305,7 @@ export default async function PartiesPage({
             <LinkButton
               // Filtrado por um tipo: o cadastro novo já vem com ele.
               href={
-                filters.type
+                filters.type && filters.type !== OTHER_TYPES
                   ? `/app/parties/new?type=${encodeURIComponent(filters.type)}`
                   : "/app/parties/new"
               }
@@ -348,9 +362,44 @@ export default async function PartiesPage({
           </Link>
         </div>
       ) : null}
+      <nav
+        aria-label={t("parties.typeTabs")}
+        className="mb-3 flex flex-wrap gap-x-4 gap-y-1 border-b border-zinc-200 text-sm"
+        data-parties-type-tabs
+      >
+        {PARTNER_TYPE_TABS.map((key) => (
+          <Link
+            key={key || "all"}
+            // Trocar de aba guarda a busca, os outros filtros e a ordem.
+            href={partnerListHref(
+              { ...filters, type: key },
+              { sort: sortValue },
+            )}
+            aria-current={tab === key ? "page" : undefined}
+            className={
+              tab === key
+                ? "-mb-px border-b-2 border-brand-600 px-1 pb-1.5 font-semibold text-brand-800"
+                : "-mb-px border-b-2 border-transparent px-1 pb-1.5 font-semibold text-zinc-600 hover:text-zinc-900"
+            }
+            data-parties-type-tab={key || "all"}
+          >
+            {t(`parties.typeTab.${key || "all"}`)}{" "}
+            <span
+              className="text-xs font-normal text-zinc-500"
+              data-parties-type-tab-count={tabCounts[key]}
+            >
+              {tabCounts[key].toLocaleString(t.intl)}
+            </span>
+          </Link>
+        ))}
+      </nav>
       <form method="get" action="/app/parties" data-parties-filter>
         {sortValue ? (
           <input type="hidden" name="sort" value={sortValue} />
+        ) : null}
+        {/* A aba de tipo vai junto com os filtros (em Outros, o seletor). */}
+        {tab && tab !== "others" ? (
+          <input type="hidden" name="type" value={filters.type} />
         ) : null}
         <Card className="mb-3">
           <div className="flex flex-wrap items-end gap-3">
@@ -372,7 +421,11 @@ export default async function PartiesPage({
             </label>
             {hasFilters ? (
               <Link
-                href="/app/parties"
+                href={
+                  tab
+                    ? `/app/parties?type=${tab === "others" ? OTHER_TYPES : tab}`
+                    : "/app/parties"
+                }
                 className="mb-2 text-sm font-medium text-brand-700 underline"
                 data-parties-clear
               >
@@ -411,18 +464,22 @@ export default async function PartiesPage({
                 />
               </th>
               <th className={filterTh}>
-                <div className="min-w-36">
-                  <FilterCombobox
-                    key={filters.type}
-                    name="type"
-                    value={filters.type}
-                    options={typeOptions}
-                    label={by(t("externalTeam.col.type"))}
-                    placeholder={t("parties.filter.typePlaceholder")}
-                    emptyText={t("parties.filter.typeNone")}
-                    marker="party-type-filter"
-                  />
-                </div>
+                {/* Os tipos com aba própria não têm seletor; em Outros, ele
+                    escolhe um dos tipos da aba. */}
+                {tab === "others" ? (
+                  <div className="min-w-36">
+                    <FilterCombobox
+                      key={filters.type}
+                      name="type"
+                      value={filters.type}
+                      options={typeOptions}
+                      label={by(t("externalTeam.col.type"))}
+                      placeholder={t("parties.filter.typePlaceholder")}
+                      emptyText={t("parties.filter.typeNone")}
+                      marker="party-type-filter"
+                    />
+                  </div>
+                ) : null}
               </th>
               <th className={filterTh}>
                 <Select
