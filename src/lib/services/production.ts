@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 
@@ -46,7 +47,7 @@ export function canEditProduction(user: User, order: Order): boolean {
   return (
     user.role === "supplier" &&
     !!user.partyId &&
-    order.supplierId === user.partyId
+    ownsParty(user, order.supplierId)
   );
 }
 
@@ -799,7 +800,7 @@ export async function productionTasks(
         now,
       ))
         out.push({ ...c, order });
-    } else if (user.role === "supplier" && order.supplierId === user.partyId) {
+    } else if (user.role === "supplier" && ownsParty(user, order.supplierId)) {
       const open = latest.filter(
         (r) =>
           r.orderId === order.id &&

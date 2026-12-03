@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
@@ -72,7 +73,7 @@ export async function GET(
   // pedaços conta uma vez (o pedaço do começo).
   if (
     (doc.orderId || doc.requestId) &&
-    doc.uploadedByUserId !== user.id &&
+    !ownsUser(user, doc.uploadedByUserId) &&
     (!file.range || file.range.start === 0)
   ) {
     try {

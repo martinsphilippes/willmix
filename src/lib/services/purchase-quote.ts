@@ -1,3 +1,4 @@
+import { partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -518,7 +519,7 @@ export async function ownResponse(
 ): Promise<PurchaseQuoteResponse | null> {
   if (user.role !== "supplier" || !user.partyId) return null;
   const rows = await getStore().list("purchase_quote_responses", {
-    filter: { quoteId, supplierId: user.partyId },
+    filter: { quoteId, supplierId: partyFilter(user) },
   });
   return rows[0] ?? null;
 }
@@ -552,7 +553,7 @@ export async function supplierInvitations(user: User, now = new Date()) {
   if (user.role !== "supplier" || !user.partyId) return [];
   const store = getStore();
   const responses = await store.list("purchase_quote_responses", {
-    filter: { supplierId: user.partyId },
+    filter: { supplierId: partyFilter(user) },
     orderBy: "createdAt",
     direction: "desc",
   });

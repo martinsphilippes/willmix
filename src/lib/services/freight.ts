@@ -1,3 +1,4 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 import { realName } from "@/lib/placeholder-name";
 
@@ -40,7 +41,7 @@ export function canViewFreight(
   fq: Pick<FreightQuote, "carrierId">,
 ) {
   if (isWellmix(user)) return true;
-  return user.role === "shipping_line" && fq.carrierId === user.partyId;
+  return user.role === "shipping_line" && ownsParty(user, fq.carrierId);
 }
 
 export interface Cargo {
@@ -428,7 +429,7 @@ export async function listFreightFor(user: User) {
   const store = getStore();
   if (!isWellmix(user) && user.role !== "shipping_line") return [];
   const rows = await store.list("freight_quotes", {
-    filter: isWellmix(user) ? undefined : { carrierId: user.partyId ?? "-" },
+    filter: isWellmix(user) ? undefined : { carrierId: partyFilter(user) },
     orderBy: "createdAt",
     direction: "desc",
   });

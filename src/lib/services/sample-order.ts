@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 
@@ -34,7 +35,7 @@ export class SampleOrderError extends Error {}
 const isOrderSupplier = (user: User, order: Pick<Order, "supplierId">) =>
   user.role === "supplier" &&
   !!user.partyId &&
-  user.partyId === order.supplierId;
+  ownsParty(user, order.supplierId);
 
 export interface SampleOrderView {
   order: Order;

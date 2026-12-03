@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { requirementFlowFields } from "@/lib/milestones";
 
@@ -65,11 +66,11 @@ export async function addCertification(
   const store = getStore();
   if (!isWellmix(user)) {
     // Fornecedor só registra para o próprio cadastro ou para produtos seus.
-    if (entity === "party" && user.partyId !== entityId)
+    if (entity === "party" && !ownsParty(user, entityId))
       throw new Error("forbidden");
     if (entity === "product") {
       const product = await store.get("products", entityId);
-      if (!product || product.supplierId !== user.partyId)
+      if (!product || !ownsParty(user, product.supplierId))
         throw new Error("forbidden");
     }
   }

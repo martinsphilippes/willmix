@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import Link from "next/link";
 import type { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -22,8 +23,8 @@ export async function OrderDivergenceLots({
 }) {
   const visible =
     isWellmix(user) ||
-    (user.role === "supplier" && user.partyId === order.supplierId) ||
-    (user.role === "logistics" && user.partyId === order.logisticsId);
+    (user.role === "supplier" && ownsParty(user, order.supplierId)) ||
+    (user.role === "logistics" && ownsParty(user, order.logisticsId));
   if (!visible) return null;
   const lots = await lotsOfOrder(order.id);
   if (!lots.length) return null;

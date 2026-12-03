@@ -1,3 +1,4 @@
+import { ownsParty, ownsRequester } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { can } from "@/lib/auth/function-access";
@@ -432,19 +433,19 @@ export function canSubmitRequirement(
     if (!user.partyId) return false;
     const base = baseKeyOf(requirement.key ?? "");
     if (base === LANE_KEYS.certificate)
-      return user.role === "ocp" && order.ocpId === user.partyId;
+      return user.role === "ocp" && ownsParty(user, order.ocpId);
     if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal)
-      return user.role === "agency" && order.agencyId === user.partyId;
+      return user.role === "agency" && ownsParty(user, order.agencyId);
     return false;
   }
   if (user.role !== requirement.role) return false;
   // Cliente: só o login solicitante do pedido.
-  if (user.role === "customer" && order.requestedByUserId !== user.id)
+  if (user.role === "customer" && !ownsRequester(user, order.requestedByUserId))
     return false;
   const partyField = ROLE_PARTY_FIELD[user.role];
   // Login sem empresa não casa com pedido que ainda não tem esse parceiro.
   if (!partyField || !user.partyId) return false;
-  return order[partyField] === user.partyId;
+  return ownsParty(user, order[partyField]);
 }
 
 export async function submitRequirement(

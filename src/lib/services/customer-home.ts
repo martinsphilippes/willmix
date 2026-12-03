@@ -1,3 +1,4 @@
+import { partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import { realName } from "@/lib/placeholder-name";
@@ -37,7 +38,7 @@ export async function customerOrdersInProgress(
   const store = getStore();
   const orders = (
     await store.list("orders", {
-      filter: { customerId: user.partyId },
+      filter: { customerId: partyFilter(user) },
       orderBy: "number",
       direction: "desc",
     })

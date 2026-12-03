@@ -1,3 +1,4 @@
+import { partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { getStore, type User } from "@/lib/db";
@@ -101,7 +102,7 @@ async function ownQuote(user: User, quoteId: string) {
   if (user.role !== "supplier" || !user.partyId) return null;
   const store = getStore();
   const [response] = await store.list("purchase_quote_responses", {
-    filter: { quoteId, supplierId: user.partyId },
+    filter: { quoteId, supplierId: partyFilter(user) },
     limit: 1,
   });
   if (!response) return null;

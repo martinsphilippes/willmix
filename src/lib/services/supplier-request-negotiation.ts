@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
@@ -63,7 +64,7 @@ function sideOf(user: User, request: SupplierRequest) {
   if (
     user.role === "supplier" &&
     !!user.partyId &&
-    request.supplierId === user.partyId
+    ownsParty(user, request.supplierId)
   )
     return "supplier" as const;
   return null;
@@ -435,7 +436,7 @@ export async function canOpenRequestFile(
   const request = await getStore()
     .get("supplier_requests", supplierRequestId)
     .catch(() => null);
-  return !!request && request.supplierId === user.partyId;
+  return !!request && ownsParty(user, request.supplierId);
 }
 
 /* ------------------------------------------------------------------------ */

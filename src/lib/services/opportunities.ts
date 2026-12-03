@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { getStore, type PriceTier, type Product, type User } from "@/lib/db";
@@ -104,7 +105,7 @@ export async function containerFillOpportunities(
   ).filter(
     (c) =>
       isWellmix(user) ||
-      (user.role === "customer" && c.container.customerId === user.partyId),
+      (user.role === "customer" && ownsParty(user, c.container.customerId)),
   );
   if (containers.length === 0) return [];
   // Só os pedidos dos clientes dos containers e só as colunas usadas (antes:

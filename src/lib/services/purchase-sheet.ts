@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { orderRequest } from "@/lib/services/order-request";
 import { isOrderOpen } from "@/lib/order-status";
@@ -244,14 +245,14 @@ export function sheetAccess(user: User, order: Order): SheetAccess {
       editCustoms: true,
       addPhotos: true,
     };
-  if (user.role === "supplier" && order.supplierId === user.partyId)
+  if (user.role === "supplier" && ownsParty(user, order.supplierId))
     return {
       view: true,
       editSupplier: !closed,
       editCustoms: false,
       addPhotos: !closed,
     };
-  if (user.role === "broker" && order.brokerId === user.partyId)
+  if (user.role === "broker" && ownsParty(user, order.brokerId))
     return {
       view: true,
       editSupplier: false,

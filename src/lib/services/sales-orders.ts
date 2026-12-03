@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { canOpen } from "@/lib/auth/screens";
@@ -203,7 +204,7 @@ export async function openSalesOrderFromCart(
   lines: SalesOrderLine[],
   note: string | null,
 ): Promise<SalesOrder> {
-  if (user.role !== "customer" || user.partyId !== customerId)
+  if (user.role !== "customer" || !ownsParty(user, customerId))
     throw new ForbiddenError();
   if (!lines.length) throw new SalesOrderError("sales_order_lines");
   const store = getStore();

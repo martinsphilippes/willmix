@@ -1,3 +1,4 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import { milestoneReached } from "@/lib/milestones";
@@ -98,7 +99,7 @@ async function stepsOf(orderId: string) {
 const isOrderAgency = (user: User, order: Order) =>
   user.role === "marketing_agency" &&
   !!user.partyId &&
-  user.partyId === order.marketingAgencyId;
+  ownsParty(user, order.marketingAgencyId);
 
 /** Quem envia: a agência do pedido (sem agência designada, a Wellmix). */
 export const canSendRealMedia = (user: User, order: Order) =>
@@ -392,7 +393,7 @@ export async function realMediaTasks(user: User): Promise<RealMediaTask[]> {
         filter: {
           flow: "supplier_request",
           status: ["SHIPPING", "CUSTOMS", "TRANSPORT", "DELIVERED"],
-          ...(agency ? { marketingAgencyId: user.partyId! } : {}),
+          ...(agency ? { marketingAgencyId: partyFilter(user) } : {}),
         },
       })
       .catch(() => [] as Order[])
@@ -440,7 +441,7 @@ export async function showroomView(
 ): Promise<ShowroomView | null> {
   if (
     !isWellmix(user) &&
-    !(user.role === "supplier" && user.partyId === order.supplierId)
+    !(user.role === "supplier" && ownsParty(user, order.supplierId))
   )
     return null;
   if (!(await samplesApply(order))) return null;

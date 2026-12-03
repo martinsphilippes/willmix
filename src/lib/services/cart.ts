@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import type { Translate } from "@/i18n";
@@ -237,7 +238,8 @@ async function ownLine(user: User, itemId: string) {
   if (user.role !== "customer" || !user.partyId) throw new ForbiddenError();
   const line = await getStore().get("cart_items", itemId);
   // Item de outro login: como se não existisse.
-  if (!line || line.userId !== user.id) throw new Error("cart_item_not_found");
+  if (!line || !ownsUser(user, line.userId))
+    throw new Error("cart_item_not_found");
   return line;
 }
 
@@ -526,7 +528,9 @@ export async function cartFulfilment(
     await availableForSale(lines.map((l) => l.productId)),
   );
   const readyIds = new Set(ready.map((l) => l.id));
-  return new Map(lines.map((l) => [l.id, readyIds.has(l.id) ? "ready" : "order"]));
+  return new Map(
+    lines.map((l) => [l.id, readyIds.has(l.id) ? "ready" : "order"]),
+  );
 }
 
 /**

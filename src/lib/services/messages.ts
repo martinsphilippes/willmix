@@ -1,3 +1,9 @@
+import {
+  ownsParty,
+  ownsUser,
+  partyFilter,
+  userFilter,
+} from "@/lib/auth/profile-view";
 import "server-only";
 
 import { after } from "next/server";
@@ -139,16 +145,16 @@ export const isPair = (
 function isMember(user: User, conversation: Conversation): boolean {
   return (
     isPair(conversation) &&
-    (conversation.wellmixUserId === user.id ||
-      conversation.externalUserId === user.id)
+    (ownsUser(user, conversation.wellmixUserId) ||
+      ownsUser(user, conversation.externalUserId))
   );
 }
 
 /** Conversa antiga da empresa do login (ou do próprio login sem empresa). */
 function inLegacyCompany(user: User, conversation: Conversation): boolean {
   if (isWellmix(user) || isPair(conversation)) return false;
-  if (user.partyId) return conversation.partyId === user.partyId;
-  return !conversation.partyId && conversation.userId === user.id;
+  if (user.partyId) return ownsParty(user, conversation.partyId);
+  return !conversation.partyId && ownsUser(user, conversation.userId);
 }
 
 /**
@@ -166,7 +172,7 @@ const canWriteConversation = (user: User, conversation: Conversation) =>
 
 /** O outro login da conversa privada, visto por um dos dois. */
 const peerIdOf = (user: User, conversation: Conversation) =>
-  conversation.wellmixUserId === user.id
+  ownsUser(user, conversation.wellmixUserId)
     ? conversation.externalUserId!
     : conversation.wellmixUserId!;
 
@@ -331,12 +337,16 @@ async function conversationsOf(user: User): Promise<Conversation[]> {
   if (isAdmin(user)) return store.list("conversations");
   if (isWellmix(user)) {
     const all = await store.list("conversations");
-    return all.filter((c) => !isPair(c) || c.wellmixUserId === user.id);
+    return all.filter((c) => !isPair(c) || ownsUser(user, c.wellmixUserId));
   }
   const [mine, legacy] = await Promise.all([
-    store.list("conversations", { filter: { externalUserId: user.id } }),
     store.list("conversations", {
-      filter: user.partyId ? { partyId: user.partyId } : { userId: user.id },
+      filter: { externalUserId: userFilter(user) },
+    }),
+    store.list("conversations", {
+      filter: user.partyId
+        ? { partyId: partyFilter(user) }
+        : { userId: userFilter(user) },
     }),
   ]);
   return [
@@ -349,8 +359,8 @@ async function conversationsOf(user: User): Promise<Conversation[]> {
 async function memberConversations(user: User): Promise<Conversation[]> {
   const rows = await getStore().list("conversations", {
     filter: isWellmix(user)
-      ? { wellmixUserId: user.id }
-      : { externalUserId: user.id },
+      ? { wellmixUserId: userFilter(user) }
+      : { externalUserId: userFilter(user) },
   });
   return rows.filter((c) => isMember(user, c));
 }
@@ -484,7 +494,7 @@ async function unreadByTopic(
     filter: { topicId: stale.map((t) => t.id) },
   });
   for (const m of messages) {
-    if (m.authorUserId === user.id) continue;
+    if (ownsUser(user, m.authorUserId)) continue;
     if (time(m.createdAt) <= (readAt.get(m.topicId) ?? 0)) continue;
     result.set(m.topicId, (result.get(m.topicId) ?? 0) + 1);
   }
@@ -1060,7 +1070,7 @@ export async function getConversationView(
       id: q.id,
       authorName: authorName(q),
       authorSide: q.authorSide,
-      mine: q.authorUserId === user.id,
+      mine: ownsUser(user, q.authorUserId),
       text: isAttachmentOnly(q) ? null : text.slice(0, QUOTE_MAX_LENGTH),
       attachment: file
         ? { name: file.name, isImage: file.isImage, isVideo: file.isVideo }
@@ -1076,7 +1086,7 @@ export async function getConversationView(
       ]
     : [];
   const peer = member
-    ? (members.find((p) => p.userId !== user.id) ?? null)
+    ? (members.find((p) => !ownsUser(user, p.userId)) ?? null)
     : null;
   const readOnly: ChatIdentity["readOnly"] = !pair
     ? "legacy"
@@ -1114,7 +1124,7 @@ export async function getConversationView(
       authorSide: m.authorSide,
       author: person(m.authorUserId, m.authorSide),
       recipients: recipientsOf(m),
-      mine: m.authorUserId === user.id,
+      mine: ownsUser(user, m.authorUserId),
       attachment: attachmentOf(m),
       translation: translationOf(m),
       replyTo: quoteOf(m),
@@ -1157,7 +1167,7 @@ async function translationReader(
         body: m.body,
         translation: m.translation,
         createdAt: m.createdAt,
-        mine: m.authorUserId === user.id,
+        mine: ownsUser(user, m.authorUserId),
         authorLocale:
           authors.find((u) => u.id === m.authorUserId)?.locale ?? null,
         attachmentOnly: isAttachmentOnly(m),
@@ -1257,7 +1267,7 @@ export async function unreadDigest(
       direction: "desc",
       limit: 20,
     });
-    const message = recent.find((m) => m.authorUserId !== user.id);
+    const message = recent.find((m) => !ownsUser(user, m.authorUserId));
     if (!message) return { total, topics: withNews.length, latest: null };
     const author = await store.get("users", message.authorUserId);
     const tr = message.translation;
@@ -1546,7 +1556,7 @@ async function resolveConversation(
   }
   const hasContext = !!(ctx.order || ctx.request || ctx.draft);
   if (!isWellmix(user)) {
-    if (input.partyId && input.partyId !== user.partyId)
+    if (input.partyId && !ownsParty(user, input.partyId))
       throw new ForbiddenError();
     const candidates = await wellmixCandidates(user, ctx);
     const peerId = input.peerUserId ?? candidates[0]?.id ?? null;

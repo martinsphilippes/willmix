@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { can, canSeeMoney } from "@/lib/auth/function-access";
 import {
@@ -222,8 +223,9 @@ export interface CustomerPaymentView {
  */
 export function customerPaymentVisible(user: User, order: Order): boolean {
   const plan = order.customerPaymentPlan ?? null;
-  const seller = !!order.sellerUserId && order.sellerUserId === user.id;
-  const approver = !!plan?.approverUserId && plan.approverUserId === user.id;
+  const seller = !!order.sellerUserId && ownsUser(user, order.sellerUserId);
+  const approver =
+    !!plan?.approverUserId && ownsUser(user, plan.approverUserId);
   const sees = isWellmix(user)
     ? canSeeMoney(user) ||
       can(user, "sale.record") ||
@@ -247,8 +249,9 @@ export async function customerPaymentView(
 ): Promise<CustomerPaymentView | null> {
   const wellmix = isWellmix(user);
   const plan = order.customerPaymentPlan ?? null;
-  const seller = !!order.sellerUserId && order.sellerUserId === user.id;
-  const approver = !!plan?.approverUserId && plan.approverUserId === user.id;
+  const seller = !!order.sellerUserId && ownsUser(user, order.sellerUserId);
+  const approver =
+    !!plan?.approverUserId && ownsUser(user, plan.approverUserId);
   if (!customerPaymentVisible(user, order)) return null;
   const events = plan
     ? await paymentEventDates(order, plan)
@@ -385,7 +388,10 @@ export async function decideOrderPaymentPlan(
   const order = await liveOrder(orderId);
   const plan = order.customerPaymentPlan;
   if (!plan || plan.status !== "pending") throw new Error("plan_not_pending");
-  if (!isWellmix(user) || !(plan.approverUserId === user.id || isAdmin(user)))
+  if (
+    !isWellmix(user) ||
+    !(ownsUser(user, plan.approverUserId) || isAdmin(user))
+  )
     throw new ForbiddenError();
   const next: OrderPaymentPlan = {
     ...plan,

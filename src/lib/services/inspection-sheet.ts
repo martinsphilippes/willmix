@@ -1,3 +1,4 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
@@ -64,7 +65,7 @@ export class InspectionSheetError extends Error {}
 const isOrderSupplier = (user: User, order: Order) =>
   user.role === "supplier" &&
   !!user.partyId &&
-  user.partyId === order.supplierId;
+  ownsParty(user, order.supplierId);
 
 /** Quem vê a tela: a Wellmix e o fornecedor do pedido (o cliente nunca). */
 export const canViewInspectionSheet = (user: User, order: Order) =>
@@ -766,7 +767,7 @@ export async function inspectionSheetTasks(
     await store.list("orders", {
       filter: {
         id: active.map((m) => m.orderId),
-        supplierId: user.partyId!,
+        supplierId: partyFilter(user),
       },
     })
   ).filter((o) => isOrderOpen(o.status));
