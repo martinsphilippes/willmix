@@ -692,8 +692,16 @@ export async function fillOrderTerms(
  * abre os dois.
  */
 export async function editOrderTerms(page: Page) {
-  const edit = page.locator('[data-order-terms-toggle="edit"]');
-  while (await edit.count()) await edit.first().click();
+  // Um quadro por vez, esperando ele abrir antes do próximo: clicar de novo
+  // antes de a tela reagir fechava o quadro que acabou de abrir.
+  const toggles = page.locator("[data-order-terms-toggle]");
+  const total = await toggles.count();
+  for (let i = 0; i < total; i++) {
+    const toggle = toggles.nth(i);
+    if ((await toggle.getAttribute("data-order-terms-toggle")) === "edit")
+      await toggle.click();
+    await expect(toggle).toHaveAttribute("data-order-terms-toggle", "collapse");
+  }
   for (const body of await page.locator("[data-order-terms-body]").all())
     await expect(body).toBeVisible();
 }

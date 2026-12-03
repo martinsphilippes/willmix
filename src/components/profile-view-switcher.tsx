@@ -57,10 +57,13 @@ export function ProfileViewSwitcher({
           aria-label={labels.title}
           defaultValue={current}
           onChange={() => form.current?.requestSubmit()}
-          className={`max-w-44 rounded-md border-0 bg-white font-medium text-zinc-900 sm:max-w-56 ${
+          // Na barra, entre o iPad e o notebook (768–1023 px), o seletor
+          // estreita para a barra caber na tela; do notebook para cima, a
+          // largura de sempre.
+          className={`rounded-md border-0 bg-white font-medium text-zinc-900 ${
             variant === "light"
-              ? "px-2.5 py-2 text-sm"
-              : "px-2 py-1 text-xs focus-visible:outline-white"
+              ? "max-w-44 px-2.5 py-2 text-sm sm:max-w-56"
+              : "max-w-28 px-2 py-1 text-xs focus-visible:outline-white lg:max-w-56"
           }`}
         >
           <option value="">{labels.mine}</option>
