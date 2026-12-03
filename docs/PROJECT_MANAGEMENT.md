@@ -128,3 +128,10 @@ deixou de ser atualizado):
 
 Os dados do quadro não vão no HTML: ficam em `project_docs`. A carga inicial
 (25/11/2026) veio do banco do artifact (atividades, pessoas e registros).
+
+## Planilhas nos anexos (dono, 03/12/2026)
+
+- "Adicionar arquivos" da atividade e do item do checklist aceita também
+  planilhas (.xlsx, .xls, .xlsm, .ods e .csv), além de imagens, vídeos, PDF e
+  texto, até 20 MB. Quando o navegador não informa o tipo, o portal deduz pela
+  extensão (`pjGuessType`). Na aba Documentos, o filtro ganhou "Planilhas".

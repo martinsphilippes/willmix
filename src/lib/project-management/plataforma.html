@@ -9056,9 +9056,9 @@ const PJ = (function(){
       </div></div>`;
   }
   function vDocs(V, L){
-    const kind = t => /^image\//.test(t) ? "img" : t === "application/pdf" ? "pdf" : /^video\//.test(t) ? "vid" : "out";
+    const kind = t => /^image\//.test(t) ? "img" : t === "application/pdf" ? "pdf" : /^video\//.test(t) ? "vid" : /spreadsheet|excel|^text\/csv$/.test(t) ? "sheet" : "out";
     const all = L.flatMap(a => (a.anexos || []).map(x => Object.assign({ a }, x))).filter(x => !docType || kind(x.tipo || "") === docType).sort((x,y) => (y.em || "") > (x.em || "") ? 1 : -1);
-    V.innerHTML = `<div class="pj-filters"><select id="pjDocT" aria-label="Tipo de arquivo"><option value="">Todos</option><option value="img"${docType === "img" ? " selected" : ""}>Imagens</option><option value="pdf"${docType === "pdf" ? " selected" : ""}>PDF</option><option value="vid"${docType === "vid" ? " selected" : ""}>Vídeos</option><option value="out"${docType === "out" ? " selected" : ""}>Outros</option></select><span class="muted">${all.length} arquivo(s). Para anexar, abra a atividade.</span></div>
+    V.innerHTML = `<div class="pj-filters"><select id="pjDocT" aria-label="Tipo de arquivo"><option value="">Todos</option><option value="img"${docType === "img" ? " selected" : ""}>Imagens</option><option value="pdf"${docType === "pdf" ? " selected" : ""}>PDF</option><option value="vid"${docType === "vid" ? " selected" : ""}>Vídeos</option><option value="sheet"${docType === "sheet" ? " selected" : ""}>Planilhas</option><option value="out"${docType === "out" ? " selected" : ""}>Outros</option></select><span class="muted">${all.length} arquivo(s). Para anexar, abra a atividade.</span></div>
       ${all.length ? `<div class="tablebox"><table class="pjt" style="min-width:640px"><thead><tr><th>Arquivo</th><th>Atividade</th><th>Enviado em</th><th></th></tr></thead><tbody>${all.map(x => `<tr><td>${esc(x.nome || x.id)}</td><td data-pj-open="${esc(x.a.id)}">${esc(x.a.id)} ${esc(x.a.titulo)}</td><td class="mono">${x.em ? br(x.em.slice(0,10)) : "—"}</td><td><a href="/_blob/${esc(x.id)}" target="_blank" rel="noopener">Abrir</a></td></tr>`).join("")}</tbody></table></div>` : `<div class="pj-empty">Nenhum documento com esses filtros.</div>`}`;
   }
 
@@ -9328,7 +9328,7 @@ const PJ = (function(){
         <div><div class="lbl">Checklist ${(draft.etapas || []).length ? `(${draft.etapas.filter(x => x.ok).length} de ${draft.etapas.length})` : ""}</div>${(draft.etapas || []).length ? `<div class="pj-prog" style="margin:4px 0 8px"><i style="width:${Math.round(draft.etapas.filter(x => x.ok).length / draft.etapas.length * 100)}%"></i></div>` : ""}<ul class="chk">${(draft.etapas || []).map((x, i) => `<li${x.ok ? ' class="ok"' : ""}><input type="checkbox" data-pj-chk="${i}" aria-label="Feito"${x.ok ? " checked" : ""}${dis}>${ro ? `<span class="chk-t">${esc(x.t)}</span>` : `<input class="chk-t" id="pjChkT${i}" data-pj-chkt="${i}" value="${esc(x.t)}" aria-label="Item do checklist">`}${itemMeta(x)}<button class="chk-o" type="button" data-pj-iopen="${i}" title="Abrir a atividade: descrição, responsável, prazo, comentários e arquivos">Abrir</button>${ro ? "" : `<button class="x" type="button" data-pj-chkdel="${i}" aria-label="Tirar o item">×</button>`}</li>`).join("") || `<li class="muted" style="font-size:13px">Nenhum item. Divida a história em entregas menores para marcar o que já foi feito.</li>`}</ul>
           ${ro ? "" : `<div class="chkadd"><input id="pjChkNew" placeholder="Novo item, ex.: tela pronta para validar"><button class="btn" type="button" data-pj-chkadd>Adicionar</button></div>`}</div>
         <div><div class="lbl">Anexos</div><div class="anx">${(draft.anexos || []).map(x => `<a href="/_blob/${esc(x.id)}" target="_blank" rel="noopener">${/^image\//.test(x.tipo || "") ? `<img src="/_blob/${esc(x.id)}" alt="">` : "📄"}<span>${esc(x.nome || x.id)}</span></a>`).join("") || `<span class="muted" style="font-size:13px">Nenhum anexo.</span>`}</div>
-          ${isNew ? `<p class="muted" style="font-size:12.5px;margin-top:6px">Salve a atividade para anexar arquivos.</p>` : assets && !ro ? `<label class="btn" style="margin-top:8px">Adicionar arquivos<input type="file" id="pjFile" multiple accept="image/*,video/*,application/pdf,text/plain,text/csv" hidden></label><span class="muted" style="font-size:12.5px;margin-left:8px">Prints, PDFs e vídeos até 20 MB.</span>` : `<p class="muted" style="font-size:12.5px;margin-top:6px">Anexar arquivos é para quem é Editor deste artifact.</p>`}</div>
+          ${isNew ? `<p class="muted" style="font-size:12.5px;margin-top:6px">Salve a atividade para anexar arquivos.</p>` : assets && !ro ? `<label class="btn" style="margin-top:8px">Adicionar arquivos<input type="file" id="pjFile" multiple accept="image/*,video/*,application/pdf,text/plain,text/csv,.csv,.xlsx,.xls,.xlsm,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.oasis.opendocument.spreadsheet" hidden></label><span class="muted" style="font-size:12.5px;margin-left:8px">Prints, PDFs, planilhas e vídeos até 20 MB.</span>` : `<p class="muted" style="font-size:12.5px;margin-top:6px">Anexar arquivos é para quem é Editor deste artifact.</p>`}</div>
         <div><div class="lbl">Histórico</div><ul class="hist" id="pjHist">${histHtml(H, names)}</ul></div>
         ${!isNew && !ro ? `<label class="ff">Adicionar comentário<textarea id="pjC" rows="3"></textarea></label><div><button class="btn" type="button" data-pj-comment>Comentar</button></div>` : ""}
         <div class="pj-err" id="pjErr"></div>
@@ -9394,10 +9394,15 @@ const PJ = (function(){
     const ok = await itemWrite(() => {}, t, "comentário: " + t, "comentario");
     if (!ok && el("pjIC")) el("pjIC").value = t;
   }
+  // Tipo do arquivo quando o navegador não informa (planilhas no Windows, CSV sem tipo).
+  function pjGuessType(name){
+    const ext = (/\.([a-z0-9]+)$/i.exec(name || "") || [])[1]?.toLowerCase();
+    return ({ pdf: "application/pdf", csv: "text/csv", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xls: "application/vnd.ms-excel", xlsm: "application/vnd.ms-excel.sheet.macroEnabled.12", ods: "application/vnd.oasis.opendocument.spreadsheet" })[ext] || "text/plain";
+  }
   async function itemUpload(files){
     if (!assets) return; const err = el("pjErr"), novos = [];
     for (const f of files) {
-      try { const r = await assets.upload(f, f.type ? undefined : { type: /\.pdf$/i.test(f.name) ? "application/pdf" : "text/plain" }); novos.push({ id: r.id, nome: f.name, tipo: r.contentType, em: new Date().toISOString(), autor: myId || null }); }
+      try { const r = await assets.upload(f, f.type ? undefined : { type: pjGuessType(f.name) }); novos.push({ id: r.id, nome: f.name, tipo: r.contentType, em: new Date().toISOString(), autor: myId || null }); }
       catch (e) { if (err) err.textContent = `${f.name}: ` + ({ too_large: "arquivo maior que 20 MB.", unsupported_type: "tipo de arquivo não aceito.", rate_limited: "muitos envios seguidos; espere um pouco.", not_granted: "sem permissão para anexar." }[e && e.code] || "não foi enviado."); }
     }
     if (!novos.length) return;
@@ -9434,7 +9439,7 @@ const PJ = (function(){
           <label class="ff full">Descrição<textarea id="pjI-descricao" rows="5" placeholder="O que é para fazer, critério de pronto, observações"${dis}>${esc(it.descricao || "")}</textarea></label>
         </div>
         <div><div class="lbl">Anexos da atividade</div><div class="anx">${(it.anexos || []).map(x => `<a href="/_blob/${esc(x.id)}" target="_blank" rel="noopener">${/^image\//.test(x.tipo || "") ? `<img src="/_blob/${esc(x.id)}" alt="">` : "📄"}<span>${esc(x.nome || x.id)}</span></a>`).join("") || `<span class="muted" style="font-size:13px">Nenhum anexo.</span>`}</div>
-          ${assets && !ro ? `<label class="btn" style="margin-top:8px">Adicionar arquivos<input type="file" id="pjIFile" multiple accept="image/*,video/*,application/pdf,text/plain,text/csv" hidden></label><span class="muted" style="font-size:12.5px;margin-left:8px">Prints, PDFs e vídeos até 20 MB.</span>` : ""}</div>
+          ${assets && !ro ? `<label class="btn" style="margin-top:8px">Adicionar arquivos<input type="file" id="pjIFile" multiple accept="image/*,video/*,application/pdf,text/plain,text/csv,.csv,.xlsx,.xls,.xlsm,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.oasis.opendocument.spreadsheet" hidden></label><span class="muted" style="font-size:12.5px;margin-left:8px">Prints, PDFs, planilhas e vídeos até 20 MB.</span>` : ""}</div>
         <div><div class="lbl">Histórico da atividade</div><ul class="hist" id="pjHist">${histHtml(H, names)}</ul></div>
         ${ro ? "" : `<label class="ff">Adicionar comentário<textarea id="pjIC" rows="3"></textarea></label><div><button class="btn" type="button" data-pj-icomment>Comentar</button></div>`}
         <div class="pj-err" id="pjErr"></div>
@@ -9482,7 +9487,7 @@ const PJ = (function(){
   async function upload(files){
     const a = acts.find(x => x.id === openId); if (!a || !assets) return; const err = el("pjErr"); const novos = [];
     for (const f of files) {
-      try { const r = await assets.upload(f, f.type ? undefined : { type: /\.pdf$/i.test(f.name) ? "application/pdf" : "text/plain" }); novos.push({ id: r.id, nome: f.name, tipo: r.contentType, em: new Date().toISOString(), autor: myId || null }); }
+      try { const r = await assets.upload(f, f.type ? undefined : { type: pjGuessType(f.name) }); novos.push({ id: r.id, nome: f.name, tipo: r.contentType, em: new Date().toISOString(), autor: myId || null }); }
       catch (e) { if (err) err.textContent = `${f.name}: ` + ({ too_large: "arquivo maior que 20 MB.", unsupported_type: "tipo de arquivo não aceito.", rate_limited: "muitos envios seguidos; espere um pouco.", not_granted: "sem permissão para anexar." }[e && e.code] || "não foi enviado."); }
     }
     if (!novos.length) return;
