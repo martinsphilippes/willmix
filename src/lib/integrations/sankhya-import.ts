@@ -914,6 +914,46 @@ export async function upsertSuppliersFromView(
 
 /* ---- Produto × fornecedor (VW_AD_PRODUTO_FORNECEDOR_WELL; 20/11/2026) ---- */
 
+/** Valor estável para comparar (chaves em ordem; ausente = nulo). */
+function stable(v: unknown): string {
+  if (v === undefined || v === null) return "null";
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (typeof v === "object")
+    return `{${Object.keys(v as Record<string, unknown>)
+      .sort()
+      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+      .map(
+        (k) =>
+          `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`,
+      )
+      .join(",")}}`;
+  return JSON.stringify(v);
+}
+
+/**
+ * A ligação já tem o que o Sankhya manda (portos, preferencial, validado,
+ * última compra e "na view"); a data da sincronização não conta.
+ */
+export function sameSankhyaLink(linkRow: object, sankhyaRow: object): boolean {
+  const link = linkRow as Record<string, unknown>;
+  const sankhya = sankhyaRow as Record<string, unknown>;
+  return Object.keys(sankhya)
+    .filter((k) => k !== "sankhyaSyncedAt")
+    .every((k) =>
+      k === "sankhyaLastPurchaseAt"
+        ? sameInstant(link[k], sankhya[k])
+        : stable(link[k]) === stable(sankhya[k]),
+    );
+}
+
+/** Mesma data, escrita de jeitos diferentes (o banco devolve com fuso). */
+function sameInstant(a: unknown, b: unknown): boolean {
+  if (a == null || b == null) return a == null && b == null;
+  const x = Date.parse(String(a));
+  const y = Date.parse(String(b));
+  return Number.isNaN(x) || Number.isNaN(y) ? a === b : x === y;
+}
+
 /**
  * Grava os vínculos produto × fornecedor do Sankhya em `product_suppliers`
  * (a mesma tabela dos vínculos do portal; um por par, com os portos em
@@ -1032,12 +1072,19 @@ export async function upsertProductSuppliers(
       let id: string;
       if (link) {
         const priced = link.price == null && last?.lastPrice != null;
-        const updated = await store.update("product_suppliers", link.id, {
-          ...sankhya,
-          ...(priced ? { price: last.lastPrice, currency } : {}),
-        });
-        replaceIn(existing, updated);
-        outcome = "updated";
+        if (!priced && sameSankhyaLink(link, sankhya)) {
+          // Nada mudou no Sankhya: não regrava (dono, 03/12/2026). A carga
+          // regravava as ~140 mil ligações toda noite, levava mais de 2 h e
+          // ficava mais exposta ao corte de conexão.
+          outcome = "existing";
+        } else {
+          const updated = await store.update("product_suppliers", link.id, {
+            ...sankhya,
+            ...(priced ? { price: last.lastPrice, currency } : {}),
+          });
+          replaceIn(existing, updated);
+          outcome = "updated";
+        }
         id = link.id;
       } else {
         const created = await store.create("product_suppliers", {
