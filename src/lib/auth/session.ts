@@ -12,6 +12,7 @@ import {
 import { loginToEmail } from "./login-id";
 import { verifyPassword } from "./password";
 import { signToken, verifyToken } from "./token";
+import { VIEW_COOKIE } from "./profile-view";
 
 export const MEMORY_COOKIE = "wm_session";
 /** Endereço da página pedida, que o proxy repassa (src/proxy.ts). */
@@ -56,6 +57,8 @@ export async function signIn(email: string, password: string): Promise<User> {
 
   const jar = await cookies();
   const secure = process.env.NODE_ENV === "production";
+  // Outro login neste navegador: a visão por perfil do anterior não segue.
+  jar.delete(VIEW_COOKIE);
 
   // Supabase: o Supabase Auth confere a senha; a sessão é o cookie assinado
   // do portal (o mesmo do modo memória).
@@ -118,6 +121,7 @@ export async function signIn(email: string, password: string): Promise<User> {
 
 export async function signOut() {
   const jar = await cookies();
+  jar.delete(VIEW_COOKIE);
   if (dataMode() === "memory" || dataMode() === "supabase") {
     jar.delete(MEMORY_COOKIE);
     return;
@@ -180,7 +184,21 @@ export function forgetUserSessions(userId: string) {
  * configuração do administrador (Equipe → Funções e acessos).
  */
 export const getCurrentUser = cache(async (): Promise<User | null> => {
-  const user = await loadCurrentUser();
+  const real = await getSessionUser();
+  // Visão por perfil (docs/PROFILE_VIEW.md): o administrador que escolheu
+  // um perfil na barra vermelha vê o portal como aquele perfil, com os
+  // dados de todos dele. Falha aqui: o administrador, como sempre.
+  if (real?.role === "admin") {
+    const view = await profileViewOf(real).catch((error: unknown) => {
+      console.error("profileViewOf", error);
+      return null;
+    });
+    if (view) {
+      await attachPhase(view);
+      return view;
+    }
+  }
+  const user = real;
   if (user && user.role === "operator") {
     const [{ loadFunctionDefs }, { accessFromFunctions }, { attachAccess }] =
       await Promise.all([
@@ -218,25 +236,44 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
   // Go-live gradual (docs/GO_LIVE.md): com a fase ligada, quem não é
   // administrador leva a lente das áreas liberadas e o endereço pedido (o
   // proxy informa), para o menu e a guarda das páginas.
-  if (user && user.role !== "admin") {
-    const [{ loadRollout }, { attachRollout }] = await Promise.all([
-      import("@/lib/services/rollout"),
-      import("@/lib/auth/access-cache"),
-    ]);
-    const state = await loadRollout();
-    if (state) {
-      let path: string | null = null;
-      try {
-        const { headers } = await import("next/headers");
-        path = (await headers()).get(REQUEST_PATH_HEADER);
-      } catch {
-        // Fora de uma página (job, teste): sem endereço.
-      }
-      attachRollout(user, { areas: new Set(state.areas), path });
-    }
-  }
+  if (user && user.role !== "admin") await attachPhase(user);
   return user;
 });
+
+/**
+ * Login de verdade da sessão (sem a visão por perfil): a troca de visão e
+ * o que é do próprio administrador (idioma) usam este.
+ */
+export const getSessionUser = cache(async (): Promise<User | null> =>
+  loadCurrentUser(),
+);
+
+/** O login "lente" do perfil escolhido pelo administrador, ou nulo. */
+async function profileViewOf(admin: User): Promise<User | null> {
+  const key = (await cookies()).get(VIEW_COOKIE)?.value;
+  if (!key) return null;
+  const { buildViewUser } = await import("@/lib/services/profile-view");
+  return buildViewUser(admin, key);
+}
+
+/** Go-live gradual: a lente da fase e o endereço pedido (não administrador). */
+async function attachPhase(user: User) {
+  const [{ loadRollout }, { attachRollout }] = await Promise.all([
+    import("@/lib/services/rollout"),
+    import("@/lib/auth/access-cache"),
+  ]);
+  const state = await loadRollout();
+  if (state) {
+    let path: string | null = null;
+    try {
+      const { headers } = await import("next/headers");
+      path = (await headers()).get(REQUEST_PATH_HEADER);
+    } catch {
+      // Fora de uma página (job, teste): sem endereço.
+    }
+    attachRollout(user, { areas: new Set(state.areas), path });
+  }
+}
 
 /**
  * O login ainda entra? Login ativo e, para o login de parceiro com a regra

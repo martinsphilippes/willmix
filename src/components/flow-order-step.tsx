@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import type { Requirement, User } from "@/lib/db/schema";
 import {
   currentMilestone,
@@ -249,7 +250,7 @@ export async function FlowOrderInStep({
   // Produção: a Wellmix e o fornecedor do pedido (a regra do pedido).
   const production =
     (wellmix ||
-      (user.role === "supplier" && order.supplierId === user.partyId)) &&
+      (user.role === "supplier" && ownsParty(user, order.supplierId))) &&
     step.block === "production" &&
     ["pre-production", "production", "inspection"].includes(step.key)
       ? await (

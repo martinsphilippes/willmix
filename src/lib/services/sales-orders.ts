@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { canOpen } from "@/lib/auth/screens";
@@ -185,7 +186,7 @@ export async function openSalesOrderFromCart(
   lines: SalesOrderLine[],
   note: string | null,
 ): Promise<SalesOrder> {
-  if (user.role !== "customer" || user.partyId !== customerId)
+  if (user.role !== "customer" || !ownsParty(user, customerId))
     throw new ForbiddenError();
   if (!lines.length) throw new SalesOrderError("sales_order_lines");
   const store = getStore();
@@ -217,9 +218,9 @@ export async function openSalesOrderFromCart(
   );
   const { holdersOf } = await import("@/lib/auth/function-access");
   const { loadFunctionDefs } = await import("./team-functions");
-  const users = (await store.list("users", { filter: { active: true } })).filter(
-    (u) => isWellmix(u),
-  );
+  const users = (
+    await store.list("users", { filter: { active: true } })
+  ).filter((u) => isWellmix(u));
   const sellers = holdersOf(
     users,
     "demand.createForCustomer",

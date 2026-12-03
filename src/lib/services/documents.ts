@@ -1,3 +1,4 @@
+import { ownsParty, ownsUser, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -319,7 +320,7 @@ export async function canAccessDocument(
   user: User,
   doc: Document,
 ): Promise<boolean> {
-  if (isWellmix(user) || doc.uploadedByUserId === user.id) return true;
+  if (isWellmix(user) || ownsUser(user, doc.uploadedByUserId)) return true;
   const store = getStore();
   if (doc.conversationTopicId) {
     // Anexo do chat: só quem vê o assunto (empresa da conversa e, no assunto
@@ -409,7 +410,7 @@ export async function canAccessDocument(
     // Wellmix). Outro fornecedor e o cliente nunca.
     if (user.role === "supplier" && user.partyId) {
       const [ownCard] = await store.list("manufacturer_cards", {
-        filter: { documentId: doc.id, supplierId: user.partyId },
+        filter: { documentId: doc.id, supplierId: partyFilter(user) },
         limit: 1,
       });
       if (ownCard) return true;
@@ -483,9 +484,9 @@ async function canViewCertificationDocument(
     );
   }
   if (user.role !== "supplier" || !user.partyId) return false;
-  if (cert.entity === "party") return cert.entityId === user.partyId;
+  if (cert.entity === "party") return ownsParty(user, cert.entityId);
   const product = await getStore().get("products", cert.entityId);
-  return !!product && product.supplierId === user.partyId;
+  return !!product && ownsParty(user, product.supplierId);
 }
 
 /** Fornecedor do produto: o principal do cadastro ou um dos ligados a ele. */
@@ -496,7 +497,7 @@ async function isSupplierOfProduct(
   if (user.role !== "supplier" || !user.partyId) return false;
   const product = await getStore().get("products", productId);
   if (!product) return false;
-  if (product.supplierId === user.partyId) return true;
+  if (ownsParty(user, product.supplierId)) return true;
   const { productSupplierLink } = await import("./product-suppliers");
   return !!(await productSupplierLink(productId, user.partyId));
 }

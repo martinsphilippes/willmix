@@ -16,10 +16,12 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   // O endereço pedido segue para o servidor: a guarda das páginas confere
-  // a fase do go-live gradual por ele (docs/GO_LIVE.md). O valor vem sempre
-  // daqui, nunca do navegador.
+  // a fase do go-live gradual por ele (docs/GO_LIVE.md). O método também:
+  // na visão por perfil, as ações (POST) não gravam (docs/PROFILE_VIEW.md).
+  // Os valores vêm sempre daqui, nunca do navegador.
   const headers = new Headers(request.headers);
   headers.set("x-wm-path", request.nextUrl.pathname);
+  headers.set("x-wm-method", request.method);
   return NextResponse.next({ request: { headers } });
 }
 

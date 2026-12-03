@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { getStore } from "@/lib/db";
 import type { Party, Product, User } from "@/lib/db";
@@ -161,7 +162,7 @@ export async function fillRecordsFromSheet(
   sheet: SheetLike,
 ): Promise<RecordField[]> {
   if (!supplierId) return [];
-  const own = user.role === "supplier" && user.partyId === supplierId;
+  const own = user.role === "supplier" && ownsParty(user, supplierId);
   if (!isWellmix(user) && !own) return [];
   const store = getStore();
   const filled: RecordField[] = [];

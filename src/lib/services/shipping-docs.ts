@@ -1,3 +1,4 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 
@@ -48,11 +49,11 @@ const ORDER = ["load", "packing_list", "invoice", "bl"] as const;
 const isOrderSupplier = (user: User, order: Order) =>
   user.role === "supplier" &&
   !!user.partyId &&
-  user.partyId === order.supplierId;
+  ownsParty(user, order.supplierId);
 const isOrderShippingLine = (user: User, order: Order) =>
   user.role === "shipping_line" &&
   !!user.partyId &&
-  user.partyId === order.shippingLineId;
+  ownsParty(user, order.shippingLineId);
 
 /** Quem faz cada documento (a Wellmix pode agir no lugar de quem falta). */
 export function canDo(user: User, order: Order, kind: ShippingDocKind) {
@@ -588,9 +589,11 @@ export async function shippingDocTasks(user: User): Promise<ShippingDocTask[]> {
         filter: {
           flow: "supplier_request",
           status: ["INSPECTION", "SHIPPING"],
-          ...(user.role === "supplier" ? { supplierId: user.partyId! } : {}),
+          ...(user.role === "supplier"
+            ? { supplierId: partyFilter(user) }
+            : {}),
           ...(user.role === "shipping_line"
-            ? { shippingLineId: user.partyId! }
+            ? { shippingLineId: partyFilter(user) }
             : {}),
         },
       })

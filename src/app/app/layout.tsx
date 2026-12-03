@@ -1,7 +1,11 @@
 import { loginLabel } from "@/lib/auth/login-id";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, getSessionUser } from "@/lib/auth/session";
+import { userFilter, viewLensOf } from "@/lib/auth/profile-view";
+import { listViewProfiles } from "@/lib/services/profile-view";
+import { ProfileViewSwitcher } from "@/components/profile-view-switcher";
+import { setProfileViewAction } from "./actions/profile-view";
 import { getStore } from "@/lib/db";
 import { getLocale, getT } from "@/i18n/server";
 import type { Translate } from "@/i18n";
@@ -15,7 +19,7 @@ import {
 } from "@/lib/nav";
 import { projectManagementNav } from "@/lib/project-management";
 import { getSettings } from "@/lib/settings";
-import { isWellmix } from "@/lib/auth/permissions";
+import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { partnerTypeLabelOf } from "@/lib/services/partner-access";
 import {
@@ -287,7 +291,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const unread = seesNotifications
     ? (
         await getStore().list("notifications", {
-          filter: { userId: user.id, channel: "inapp" },
+          filter: { userId: userFilter(user), channel: "inapp" },
           orderBy: "createdAt",
           direction: "desc",
           limit: 100,
@@ -396,13 +400,44 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     ...(l.match ?? []),
   ]);
   const showDemo = demoAccountsEnabled();
+  // Visão por perfil (docs/PROFILE_VIEW.md): o administrador de verdade
+  // escolhe o perfil na barra vermelha; com um perfil escolhido, `user` é a
+  // lente dele (menu, telas e dados do perfil).
+  const sessionUser = (await getSessionUser()) ?? user;
+  const viewLens = viewLensOf(user);
+  const viewOptions = isAdmin(sessionUser)
+    ? await listViewProfiles(t).catch((error: unknown) => {
+        console.error("listViewProfiles failed", error);
+        return [];
+      })
+    : [];
+  const viewLabel = viewLens
+    ? (viewOptions.find((o) => o.key === viewLens.key)?.label ?? viewLens.key)
+    : null;
+  const viewSwitcher = (variant: "header" | "light") =>
+    viewOptions.length ? (
+      <ProfileViewSwitcher
+        options={viewOptions}
+        current={viewLens?.key ?? ""}
+        variant={variant}
+        labels={{
+          title: t("profileView.title"),
+          mine: t("profileView.mine"),
+          internal: t("profileView.internal"),
+          external: t("profileView.external"),
+        }}
+      />
+    ) : null;
   // Embaixo do nome: o papel; nos logins de Trading, Factory, Supplier, GP e
   // tipos criados no painel (que entram como o Fornecedor), o nome do tipo.
+  // Na visão por perfil, o nome do perfil.
   const roleLabel =
+    viewLabel ??
     (await partnerTypeLabelOf(user, t.locale).catch((error: unknown) => {
       console.error("partnerTypeLabelOf failed", error);
       return null;
-    })) ?? t(`role.${user.role}`);
+    })) ??
+    t(`role.${user.role}`);
   // Falha aqui não derruba o portal: o seletor só fica sem as contas.
   const demoList = showDemo
     ? demoAccounts(
@@ -411,8 +446,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           console.error("existingDemoAccounts failed", error);
           return new Set<string>();
         }),
-        user,
-        roleLabel,
+        sessionUser,
+        viewLens ? t("role.admin") : roleLabel,
       )
     : [];
   const bell = seesNotifications ? (
@@ -495,6 +530,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
+                    {viewSwitcher("light")}
                     <LocaleSwitcher
                       locale={locale}
                       dark={false}
@@ -503,7 +539,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                     {showDemo ? (
                       <DemoSwitcher
                         accounts={demoList}
-                        current={user.email}
+                        current={sessionUser.email}
                         password={DEMO_PASSWORD}
                         label={t("nav.demo")}
                         variant="light"
@@ -537,6 +573,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-2">
+            {/* Visão por perfil: só o administrador, à esquerda do idioma. */}
+            <div className="hidden md:block">{viewSwitcher("header")}</div>
             <div className="hidden md:block">
               <LocaleSwitcher locale={locale} dark label={t("nav.language")} />
             </div>
@@ -544,7 +582,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               <div className="hidden md:block">
                 <DemoSwitcher
                   accounts={demoList}
-                  current={user.email}
+                  current={sessionUser.email}
                   password={DEMO_PASSWORD}
                   label={t("nav.demo")}
                   errors={{
@@ -585,6 +623,26 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           }}
         />
         <div className="flex min-w-0 flex-1 flex-col">
+          {viewLens ? (
+            <div
+              className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-2 text-center text-xs text-amber-950"
+              data-profile-view-banner={viewLens.key}
+              role="status"
+            >
+              <span>
+                {t("profileView.banner", { profile: viewLabel ?? "" })}
+              </span>
+              <form action={setProfileViewAction}>
+                <input type="hidden" name="profile" value="" />
+                <button
+                  type="submit"
+                  className="rounded-md bg-amber-950 px-2 py-1 font-semibold text-white hover:bg-amber-900"
+                >
+                  {t("profileView.exit")}
+                </button>
+              </form>
+            </div>
+          ) : null}
           {unreadBar(t, digest)}
           {dataMode() === "memory" && process.env.NODE_ENV === "production" ? (
             <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">

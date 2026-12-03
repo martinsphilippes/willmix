@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import { realName } from "@/lib/placeholder-name";
@@ -122,7 +123,7 @@ export function isOrderSupplier(user: User, order: Pick<Order, "supplierId">) {
   return (
     user.role === "supplier" &&
     !!user.partyId &&
-    order.supplierId === user.partyId
+    ownsParty(user, order.supplierId)
   );
 }
 

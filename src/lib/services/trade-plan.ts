@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import {
   TRADE_ACTIVITY_STATUSES,
@@ -197,7 +198,7 @@ export async function createTradeActivity(
     created.id,
     `${c.title} · ${c.scopeName} · prazo ${c.dueDate}`,
   );
-  if (created.responsibleUserId !== user.id)
+  if (!ownsUser(user, created.responsibleUserId))
     await notifyAssigned(created, c.scopeName);
   return created;
 }
@@ -242,7 +243,7 @@ export async function updateTradeActivity(
   );
   if (
     after.responsibleUserId !== before.responsibleUserId &&
-    after.responsibleUserId !== user.id
+    !ownsUser(user, after.responsibleUserId)
   )
     await notifyAssigned(after, c.scopeName);
   return after;
@@ -264,7 +265,8 @@ export async function setTradeActivityStatus(
   const a = await store.get("trade_activities", id);
   if (!a) throw new PortfolioError("trade_not_found");
   const manage = canManagePortfolio(user);
-  if (!manage && a.responsibleUserId !== user.id) throw new ForbiddenError();
+  if (!manage && !ownsUser(user, a.responsibleUserId))
+    throw new ForbiddenError();
   if (!isTradeStatus(input.status))
     throw new PortfolioError("trade_status_invalid");
   if (!isOpenStatus(a.status) && !manage)
@@ -319,7 +321,7 @@ export async function setTradeActivityStatus(
     done &&
     a.status !== "done" &&
     a.createdByUserId &&
-    a.createdByUserId !== user.id
+    !ownsUser(user, a.createdByUserId)
   )
     await notify(
       { userIds: [a.createdByUserId] },
@@ -529,7 +531,7 @@ export async function loadTradeActivity(
     createdByName: team.find((u) => u.id === a.createdByUserId)?.name ?? null,
     canManage: manage,
     canUpdate:
-      (manage || a.responsibleUserId === user.id) &&
+      (manage || ownsUser(user, a.responsibleUserId)) &&
       (isOpenStatus(a.status) || manage),
     team: team
       .filter((u) => !u.loginSuspended)

@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { PartnerBookingList } from "./_components/partner-booking";
@@ -94,7 +95,7 @@ export default async function BookingLotsPage({
       }),
       holder: e.held ? (e.held.user?.name ?? "—") : "",
       lockId: e.held?.lock.id ?? null,
-      lockMine: e.held?.lock.userId === user.id,
+      lockMine: ownsUser(user, e.held?.lock.userId),
       lockCanRelease: !!e.held?.canRelease,
       lockByType: e.held?.lock.scope === "type",
       heldMinutes: e.held ? e.held.minutes : null,

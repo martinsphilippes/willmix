@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import { WELLMIX_TIERS } from "@/lib/order-terms";
 import { redirect } from "next/navigation";
 import {
@@ -273,7 +274,7 @@ export async function renderNewRequest({
   // O administrador completando o rascunho de outro login (dono, 21/11/2026):
   // o aviso diz de quem é (o rascunho continua dessa pessoa).
   const draftOwnerName =
-    draft && draft.userId !== user.id
+    draft && !ownsUser(user, draft.userId)
       ? ((await draftOwners([draft])).get(draft.userId)?.name ?? "—")
       : null;
   const draftValue = (key: string) => {

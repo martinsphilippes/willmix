@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { assertCan } from "@/lib/auth/function-access";
@@ -57,7 +58,7 @@ async function load(user: User, id: string) {
   const own =
     user.role === "supplier" &&
     !!user.partyId &&
-    request.supplierId === user.partyId;
+    ownsParty(user, request.supplierId);
   if (!wellmix && !own) throw new SupplierRequestError("not_found");
   // Desde o começo da cotação do item (dono, 22/11/2026): em andamento, ele
   // já pode adiantar a amostra.

@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { getStore } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
@@ -53,7 +54,7 @@ export async function requestChatPreview(
     messages: last.map((m) => ({
       id: m.id,
       author: authors.find((u) => u.id === m.authorUserId)?.name ?? "—",
-      mine: m.authorUserId === user.id,
+      mine: ownsUser(user, m.authorUserId),
       body: m.body,
       attachment: !!m.attachmentDocumentId,
       at: m.createdAt,

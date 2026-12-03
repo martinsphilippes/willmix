@@ -1,3 +1,4 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
@@ -65,7 +66,7 @@ export function canSeeInvite(
   return (
     user.role === "supplier" &&
     !!user.partyId &&
-    user.partyId === invite.partnerId
+    ownsParty(user, invite.partnerId)
   );
 }
 
@@ -276,7 +277,7 @@ export async function listInvitesFor(
       });
     if (user.role !== "supplier" || !user.partyId) return [];
     return await store.list("booking_invites", {
-      filter: { partnerId: user.partyId },
+      filter: { partnerId: partyFilter(user) },
       orderBy: "createdAt",
       direction: "desc",
     });
@@ -365,7 +366,7 @@ export async function partnerSeesInvitePhoto(
   if (user.role !== "supplier" || !user.partyId) return false;
   try {
     const rows = await getStore().list("booking_invites", {
-      filter: { partnerId: user.partyId },
+      filter: { partnerId: partyFilter(user) },
     });
     return rows.some((r) => r.item?.photoDocumentId === documentId);
   } catch {
@@ -378,7 +379,7 @@ export async function openInvitesFor(user: User): Promise<BookingInvite[]> {
   if (user.role !== "supplier" || !user.partyId) return [];
   try {
     return await getStore().list("booking_invites", {
-      filter: { partnerId: user.partyId, status: "open" },
+      filter: { partnerId: partyFilter(user), status: "open" },
     });
   } catch {
     return [];

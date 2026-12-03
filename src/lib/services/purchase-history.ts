@@ -1,3 +1,4 @@
+import { ownsParty, requesterScope } from "@/lib/auth/profile-view";
 import "server-only";
 import { getStore, type User } from "@/lib/db";
 import { orderMilestoneText } from "@/lib/milestones";
@@ -400,7 +401,7 @@ export async function loadPurchaseHistory(
 ): Promise<HistoryPage> {
   const wellmix = isWellmix(user);
   // A Wellmix vê qualquer cliente; o login do cliente, só a empresa dele.
-  if (!wellmix && !(user.role === "customer" && user.partyId === customerId))
+  if (!wellmix && !(user.role === "customer" && ownsParty(user, customerId)))
     return { purchases: [], next: null };
   const store = getStore();
   const visibleTo = (o: Pick<Order, (typeof WINDOW_COLUMNS)[number]>) =>
@@ -411,7 +412,11 @@ export async function loadPurchaseHistory(
   // (canViewOrder: o cliente e quem pediu) já no filtro.
   const filter = wellmix
     ? { customerId, parentOrderId: null }
-    : { customerId, requestedByUserId: user.id, parentOrderId: null };
+    : {
+        customerId,
+        ...requesterScope(user, "requestedByUserId"),
+        parentOrderId: null,
+      };
   // O número segue a ordem do pedido (na carga do Sankhya, a do NUNOTA),
   // então "mais recente primeiro" é o número maior primeiro. Lê só uma
   // janela do topo (o que a tela já mostra, a página e um a mais, para saber

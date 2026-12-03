@@ -1,3 +1,9 @@
+import {
+  ownsParty,
+  ownsRequester,
+  partyFilter,
+  requesterScope,
+} from "@/lib/auth/profile-view";
 import "server-only";
 import { isHeld } from "@/lib/db/store";
 import { isOrderOpen } from "@/lib/order-status";
@@ -814,8 +820,8 @@ async function involvedOrderIds(user: User): Promise<string[]> {
     if (!user.partyId) return [];
     const rows = await listColumns(store, "orders", ["customerId"], {
       filter: {
-        customerId: user.partyId,
-        requestedByUserId: user.id,
+        customerId: partyFilter(user),
+        ...requesterScope(user, "requestedByUserId"),
         held: null,
       },
     });
@@ -825,7 +831,7 @@ async function involvedOrderIds(user: User): Promise<string[]> {
   if (!field || !user.partyId) return [];
   const rows = await listColumns(store, "orders", [field], {
     // Pedido do histórico do Sankhya em espera: sem pendência até o go-live.
-    filter: { [field]: user.partyId, held: null },
+    filter: { [field]: partyFilter(user), held: null },
   });
   return rows.map((o) => o.id);
 }
@@ -900,7 +906,7 @@ export async function pendingTasksFor(
         : none,
       customer
         ? store.list("after_sales", {
-            filter: { customerId: user.partyId!, status: "open" },
+            filter: { customerId: partyFilter(user), status: "open" },
           })
         : none,
     ]);
@@ -1277,7 +1283,7 @@ export async function pendingTasksFor(
   // Companhia marítima: pedidos de frete a informar.
   if (user.role === "shipping_line" && user.partyId) {
     const freights = await store.list("freight_quotes", {
-      filter: { carrierId: user.partyId, status: "invited" },
+      filter: { carrierId: partyFilter(user), status: "invited" },
     });
     const freightOrderIds = [...new Set(freights.map((f) => f.orderId))];
     const freightOrders = freightOrderIds.length
@@ -1305,7 +1311,7 @@ export async function pendingTasksFor(
   // recebido) nos pedidos dele; confirma na conta corrente.
   if (supplier) {
     const myOrders = await store.list("orders", {
-      filter: { supplierId: user.partyId!, held: null },
+      filter: { supplierId: partyFilter(user), held: null },
     });
     const open = myOrders.filter((o) => o.status !== "CANCELLED");
     // Pedido antigo: o recebimento já foi confirmado pela etapa de pagamento.
@@ -1447,7 +1453,7 @@ export async function pendingTasksFor(
           // Pedido do histórico do Sankhya em espera (held): sem pendência.
           await store.list("orders", {
             filter: supplier
-              ? { supplierId: user.partyId!, held: null }
+              ? { supplierId: partyFilter(user), held: null }
               : {
                   held: null,
                   status: [
@@ -1515,10 +1521,10 @@ export async function pendingTasksFor(
                         ? "brokerId"
                         : importRole === "marketing_agency"
                           ? "marketingAgencyId"
-                          : "logisticsId"]: user.partyId!,
+                          : "logisticsId"]: partyFilter(user),
               }
             : supplier
-              ? { supplierId: user.partyId!, held: null }
+              ? { supplierId: partyFilter(user), held: null }
               : {
                   held: null,
                   status: [
@@ -2288,7 +2294,7 @@ async function supplierRequestTasks(user: User, now: Date): Promise<Task[]> {
   let rows;
   try {
     rows = await store.list("supplier_requests", {
-      filter: { supplierId: user.partyId!, status: ["open", "answered"] },
+      filter: { supplierId: partyFilter(user), status: ["open", "answered"] },
     });
   } catch (error) {
     const { isSchemaMissing } = await import("@/lib/db/errors");
@@ -2403,7 +2409,7 @@ async function samplingTasks(
   try {
     rows = await getStore().list("supplier_requests", {
       filter: supplier
-        ? { supplierId: user.partyId!, status: "approved" }
+        ? { supplierId: partyFilter(user), status: "approved" }
         : { status: "approved" },
     });
   } catch (error) {
@@ -2469,12 +2475,13 @@ export function isInvolved(user: User, order: Order): boolean {
   // Cliente: só o login solicitante (mesma regra de canViewOrder).
   if (user.role === "customer")
     return (
-      order.customerId === user.partyId && order.requestedByUserId === user.id
+      ownsParty(user, order.customerId) &&
+      ownsRequester(user, order.requestedByUserId)
     );
   const field = ROLE_PARTY_FIELD[user.role];
   // Login sem empresa não casa com pedido que ainda não tem esse parceiro.
   if (!field || !user.partyId) return false;
-  return order[field] === user.partyId;
+  return ownsParty(user, order[field]);
 }
 
 /** Pedidos do histórico mostrados por página na tela Pendências. */

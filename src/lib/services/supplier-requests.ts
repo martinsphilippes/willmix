@@ -1,3 +1,4 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -530,7 +531,7 @@ function canSee(user: User, request: SupplierRequest) {
   return (
     user.role === "supplier" &&
     !!user.partyId &&
-    request.supplierId === user.partyId
+    ownsParty(user, request.supplierId)
   );
 }
 
@@ -549,7 +550,7 @@ export async function listSupplierRequests(
     if (isWellmix(user)) rows = await store.list("supplier_requests");
     else if (user.role === "supplier" && user.partyId)
       rows = await store.list("supplier_requests", {
-        filter: { supplierId: user.partyId },
+        filter: { supplierId: partyFilter(user) },
       });
     else rows = [];
   } catch (error) {
@@ -725,7 +726,7 @@ export async function supplierSeesRequestPhoto(
   if (user.role !== "supplier" || !user.partyId) return false;
   try {
     const rows = await getStore().list("supplier_requests", {
-      filter: { supplierId: user.partyId },
+      filter: { supplierId: partyFilter(user) },
     });
     return rows.some((r) => r.item?.photoDocumentId === documentId);
   } catch {
