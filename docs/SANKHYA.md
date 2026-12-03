@@ -306,6 +306,7 @@ Quando algo falha:
 - Os cadastros têm 4 horas; passou, o que falta fica para o dia seguinte e os pedidos seguem. A rodada inteira tem 10 horas.
 - Nos pedidos nada mudou: a fase que falha para a rodada, e os pedidos ficam como estavam.
 - **Conexão cortada pelo banco** (03/12/2026): nas cargas longas, a conexão reaproveitada com o Supabase às vezes vem fechada ("terminated", "other side closed"). A leitura repete uma vez sozinha (`isConnectionCut` em `src/lib/db/supabase-store.ts`); a gravação não repete, e a rodada seguinte da fila continua de onde parou, como antes.
+- **Produto × fornecedor sem regravar** (dono, 03/12/2026): a ligação que já tem o que a view manda (portos, preferencial, validado, última compra e "na view") não é regravada (`sameSankhyaLink`, resultado `existing`); só a que mudou, a nova ou a que ganha o preço. Antes regravava as ~140 mil toda noite (mais de 2 h). A data da sincronização (`sankhyaSyncedAt`) só anda na ligação regravada.
 - **Ligações dos pedidos** (03/12/2026): a lista dos cabeçalhos copiados é lida pelo número (`orderBy: "nunota"`, índice `dataset + nunota`). Pela data de criação, a última página percorria as ~450 mil linhas de itens e ligações gravadas depois e passava das 8 s do banco; a rodada parava na cópia e nunca chegou a carregar os pedidos.
 - Não começa por cima de outra rodada, da fila ligada por uma pessoa nem da carga dos pedidos rodando pela tela (`running` ou `busy`). Nesse dia não há rodada; a tela mostra a data da última.
 
