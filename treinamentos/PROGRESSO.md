@@ -340,3 +340,14 @@ Palavras e encaixes que os dois reconhecedores ouviram errado com a Piper · Fab
 ### Correção do player: texto dos botões no tema escuro (15/11/2026)
 
 O dono avisou que alguns botões da página publicada apareciam "com texto em branco". Causa: os botões que não definiam a própria cor (módulos, lista de capítulos, alternativas e setas do quiz) usavam a cor de texto do sistema; com o aplicativo em tema escuro ela vira branco, sobre o fundo branco da página. `_pipeline/pacote/player.css` agora fixa `color-scheme: light` e dá cor explícita a botões e campos (`button { color: inherit }`). Conferido com o esquema escuro forçado em todas as telas dos dois papéis (114 e 85), teste do pacote repetido e páginas republicadas no mesmo endereço. **A página do Fornecedor (e a do Analista) usa o mesmo `player.css` e tem o mesmo defeito: aplicar a mesma mudança nas sessões delas e republicar.**
+
+## Fornecedor, trilha nova de 12 módulos (02 e 03/12/2026, `wellmix` ab553349)
+
+Pedido do dono (02/12/2026): uma página só do fornecedor com o treinamento de ponta a ponta, primeiro em português e depois em chinês com legenda em português.
+
+- **Trilha:** 1 Entrar, Pendências e avisos · 2 O book (convite e Meus books) · 3 Consulta do book · 4 Cotação de compra · 5 Amostragem · 6 Pedido de compra · 7 Produção e relatório de inspeção · 8 Amostras e container · 9 Documentos de carga · 10 Pedidos e certificações · 11 EXW e compra programada · 12 Lançar o próprio book (Supplier/Trading, Factory e GP). Os Módulos 6 a 11 avisam na abertura que abrem nas próximas fases do go-live.
+- **Dados:** caminhos novos em Playwright em `_demo/e2e/` (`caminho-consulta`, `caminho-cotacao`, `caminho-pedido`), pontos `f2-*` em `_demo/snapshots/`.
+- **Português:** roteiros em `fornecedor/modulos/`, ensaio de todas as cenas, narração (Faber), gravação, montagem, auditoria quadro a quadro (agente) e teste do pacote (359 verificações; o teste do quiz final ainda espera o botão "Conferir a ordem" do quiz final antigo).
+- **Página publicada (privada):** https://claude.ai/artifact/1zA9zMyRJi37fx29JwGZD2 · `fornecedor/_build/artefato/index.html` + `fornecedor/assets/` + vídeos 720p. Para atualizar, publicar de novo o mesmo arquivo (os vídeos em dois envios, pelo limite de 64 MB por envio).
+- **Chinês:** papel `fornecedor-zh/` gerado do português por `_pipeline/traduzir_papel.py` (traduções revisáveis em `fornecedor-zh/traducao/`), voz Piper xiao_ya, legenda em português pelo campo `legenda` de cada passo, textos do player em chinês (`_pipeline/pacote/textos.zh.json`).
+- **Problemas do portal:** 028 a 038 em `problemas-encontrados.md`.
