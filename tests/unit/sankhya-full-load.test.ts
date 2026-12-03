@@ -13,7 +13,6 @@ const st = await import("@/lib/integrations/sankhya-settings");
 const sk = await import("@/lib/integrations/sankhya-client");
 const { runFullLoad, getFullLoadProgress, resetFullLoad } =
   await import("@/lib/integrations/sankhya-full-load");
-const { importSankhyaSet } = await import("@/lib/integrations/sankhya-import");
 type User = import("@/lib/db").User;
 
 let admin: User;
@@ -582,94 +581,5 @@ describe("views do Sankhya (20/11/2026)", () => {
     await store.update("users", vendas.id, { sellerCode: "999" });
     await runFullLoad(admin, "sellers", 60_000);
     expect((await store.get("users", vendas.id))?.sellerCode).toBe("999");
-  });
-});
-
-describe("moeda dos pedidos da amostra", () => {
-  it("com câmbio no pedido: USD = VLRNOTA ÷ VLRMOEDA; vínculo pelo NUNOTA e número pelo NUMNOTA", async () => {
-    const erp = {
-      ...st.DEFAULT_SANKHYA_ERP,
-      erpNumberField: "NUMNOTA" as const,
-    };
-    const lines = await importSankhyaSet(
-      admin,
-      {
-        orders: [
-          {
-            NUNOTA: 7001,
-            NUMNOTA: 4321,
-            CODEMP: 3,
-            CODTIPOPER: 1101,
-            CODPARC: 100,
-            DTNEG: "10/11/2026",
-            VLRNOTA: 5160,
-            VLRMOEDA: 5.16,
-          },
-        ],
-        partners: [
-          {
-            CODPARC: 100,
-            NOMEPARC: "Parceiro 1",
-            FORNECEDOR: "S",
-            CLIENTE: "S",
-          },
-        ],
-        items: [
-          {
-            NUNOTA: 7001,
-            SEQUENCIA: 1,
-            CODPROD: 50,
-            DESCRPROD: "CANECA 300ML",
-            QTDNEG: 1000,
-            CODVOL: "UN",
-            VLRUNIT: 5.16,
-          },
-        ],
-        products: [
-          {
-            CODPROD: 50,
-            DESCRPROD: "CANECA 300ML",
-            REFFORN: "WX7588",
-            CODGRUPOPROD: 160201001,
-          },
-        ],
-        groups: [],
-        financial: [],
-        companies: [{ CODEMP: 3, NOMEFANTASIA: "WELLMIX - SC" }],
-      },
-      erp,
-    );
-    const order = await getStore().get(
-      "orders",
-      lines.find((l) => l.entity === "orders")!.id!,
-    );
-    expect(order).toMatchObject({
-      fobTotal: 1000,
-      fobCurrency: "USD",
-      erpNumber: "4321",
-      sankhyaCode: "7001",
-    });
-    const [item] = await getStore().list("order_items", {
-      filter: { orderId: order!.id },
-    });
-    expect(item.unitPrice).toBe(1);
-    // O fornecedor da nota reaproveita o cadastro da carga completa (mesmo código).
-    expect(lines.find((l) => l.entity === "partners")?.outcome).toBe(
-      "existing",
-    );
-  });
-});
-
-describe("carga antiga do histórico de pedidos", () => {
-  it("fica desligada (21/11/2026): não lê o Sankhya nem grava pedidos", async () => {
-    const before = (await getStore().list("orders")).length;
-    const sqls = fakeSankhya({});
-    await st.writeSetting("sankhya.legacyOrders", null);
-    await resetFullLoad("orders");
-    const run = await runFullLoad(admin, "orders", 60_000);
-    expect(run.progress.done).toBe(true);
-    expect(run.progress.missing[0]).toMatch(/desligada/);
-    expect(sqls).toHaveLength(0);
-    expect((await getStore().list("orders")).length).toBe(before);
   });
 });

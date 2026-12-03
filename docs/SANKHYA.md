@@ -51,6 +51,16 @@ Entidades comuns: `Produto` (TGFPRO), `Parceiro` (TGFPAR, clientes e fornecedore
 
 > Desde 02/12/2026 a Integração Sankhya é um item próprio do menu, logo abaixo de Configurações, com o título e as abas dela (docs/SETTINGS.md). Os endereços abaixo não mudaram; onde este documento diz "Configurações → Sankhya", leia "Integração Sankhya".
 
+### Limpeza da integração (dono, 03/12/2026; vale por cima do que está abaixo)
+
+A integração está em produção, não em teste. O que saiu e o que ficou:
+
+- **Abas**: Integração, Carga, Condições de pagamento e Processos. A aba **Explorar dados** saiu (dicionário, consulta de entidade, gravação avulsa de registro, nota e cancelamento); o **SQL somente leitura** foi para a Integração (bloco 4, `#sql`, `?sql=…`). A aba **Pedidos** (ensaio: pedidos por situação, lista e detalhe da projeção) saiu; o quadro **Carga dos pedidos** foi para a aba Carga, junto da rodada diária e da carga dos cadastros. Os endereços antigos (`?tab=explore`, `?tab=orders`) caem na Integração e na Carga.
+- **Integração**: ficam 1. Credenciais, 2. Teste de autenticação, 3. Códigos do ERP (em uso nos envios de pedido: empresa, moeda, CODTIPVENDA padrão, NUNOTA/NUMNOTA) e 4. SQL. Saíram as consultas de exemplo, o pedido ou cotação de teste e "O que o Sankhya exige para incluir" (`sankhya-test-order.ts`, `sankhya-required.ts`, ações `sankhyaTestOrderAction`/`sankhyaCancelTestAction` e `actions/sankhya.ts`).
+- **Carga**: saíram a amostra e o mapeamento campo a campo por entidade (o de-para segue no código, `sankhya-mapping.ts`). Saíram do código a carga antiga do histórico de pedidos (entidade `orders` da carga completa, desligada desde 21/11/2026: `importSankhyaSet`, `sankhya-sample.ts`, `sankhyaImportSampleAction`, a chave `sankhya.legacyOrders`) e a cópia das views de venda (`stageSaleHeaders`, `stageSaleItems`, `stageSaleLinks`: gravadas e nunca lidas; as linhas `saleHeaders`/`saleItems`/`saleLinks` de `sankhya_stage_rows` foram apagadas). A cópia das views de compra continua (alimenta a carga dos pedidos).
+- **Rotas**: saíram `/api/jobs/sankhya-orders` (rodada só com os pedidos, sem agendamento) e `/api/jobs/sankhya-sync` (sem agendamento; a sincronização roda no `/api/jobs/reminders` e no "Sincronizar agora"). Ficam `/api/jobs/sankhya-daily` (cron da Vercel) e `/api/jobs/sankhya-load` (pg_cron de 30 s).
+- **Cadastrar produto → Campos e listas do Sankhya** (`/app/product-registration/sankhya`, botão no cabeçalho): **continua**. O envio do Cadastrar produto lê o de-para dos campos (`sankhya.productFieldMap`, dicionário `sankhya.productDictionary`) e as tabelas das listas (`sankhya.productLookupSources`) gravados ali.
+
 `/app/settings/sankhya` (aba padrão; só o administrador; código em `src/app/app/settings/sankhya/_integration.tsx`, ações em `src/app/app/actions/sankhya-integration.ts`, configuração em `src/lib/integrations/sankhya-settings.ts`):
 
 1. **Credenciais**: ambiente, Client ID, Client Secret e X-Token (ver acima), com a origem de cada um (tela ou variável).
@@ -211,7 +221,7 @@ Decisões 8 e 14: o que nasce ou muda no portal vai para o Sankhya, e os dois fi
 - Antes de incluir, procura no Sankhya (CNPJ/CPF ou nome; REFFORN): se já existe, só **vincula** (`sankhyaCode`) e manda os dados do portal. Depois de incluir, lê o código gerado do mesmo jeito.
 - **Pedido**: depois das duas assinaturas, `getSankhyaAdapter().createOrder` usa a nota já ligada (cotação/pre-order das regras de processo) ou inclui o pedido com a TOP de pedido; sem a execução ligada, segue manual como antes. A regra "assinado → faturar para 1101" pula a nota que já está na TOP. O pedido de importação (tela de criação do pedido da Consulta, `orders.importTerms`, e as entregas dele) não passa por este adaptador nem pela regra "incluir nota": o documento dele é o da tela (docs/INQUIRY_ORDER.md, seção 13.3). **Itens** do pedido ligado: quantidade e preço alterados e itens novos vão para a nota (`CACSP.incluirAlterarItemNota`); item que saiu do pedido é avisado (remover no Sankhya). Vale em qualquer etapa, também no pedido de importação (1101) e nas entregas dele, com o preço na moeda de origem; do pedido (1101) em diante só o produto do item não é trocado nem acrescentado (dono, 02/12/2026; docs/INQUIRY_ORDER.md, 13.6). O `incluirAlterarItemNota` vai com o NUNOTA direto no objeto `nota` e um item por chamada, como na documentação do Sankhya. Cancelamento: regra de processo.
 - **Pendente** = criado depois de `syncSince` (gravado na primeira vez que a execução é ligada) e sem código, ou alterado depois de `sankhyaSyncedAt`. A carga grava `sankhyaSyncedAt`: o que veio do Sankhya não volta duplicado.
-- **Quando roda**: logo depois das telas de cadastro de parceiro e de produto gravarem; no job diário (`/api/jobs/reminders`); em `/api/jobs/sankhya-sync` (agendador externo, com `CRON_SECRET`); e no botão "Sincronizar agora" (Configurações → Processos), que mostra as pendências. Só com a execução no Sankhya ligada. Cada envio fica em `process_events` (`sync:party|product|order:create|update`).
+- **Quando roda**: logo depois das telas de cadastro de parceiro e de produto gravarem; no job diário (`/api/jobs/reminders`) e no botão "Sincronizar agora" (Configurações → Processos), que mostra as pendências. Só com a execução no Sankhya ligada. Cada envio fica em `process_events` (`sync:party|product|order:create|update`).
 - **Campos fixos** (Configurações → Processos): JSON com colunas que o Sankhya exige ao incluir e o portal não tem (ex.: `{"USOPROD": "R"}`). A recusa do Sankhya aparece em "Últimos eventos" com o texto dele.
 - **Cadastrar produto** (docs/PRODUCT_REGISTRATION.md, "SKU e campos fiscais na inclusão", dono, 27/11/2026): a inclusão pela tela Cadastrar produto não procura pelo REFFORN, lê o CODPROD da resposta do `DatasetSP.save`, grava o REFFORN = "WX" + CODPROD (o SKU da Wellmix) quando o Sankhya não preenche e leva os campos fiscais que dependem do NCM pelo valor da maioria dos produtos com o mesmo NCM (`src/lib/ncm-fiscal.ts`).
 
@@ -287,7 +297,7 @@ Até 02/12/2026 nenhum cadastro do Sankhya atualizava sozinho. Só a carga dos p
 | `projection` | O banco refaz o ensaio                                                                                                                     |
 | `load`       | A carga dos pedidos no portal                                                                                                              |
 
-Os cadastros vêm antes dos pedidos porque o pedido aponta para o fornecedor e o produto do portal. O horário é depois do expediente no Brasil (o que foi cadastrado no Sankhya durante o dia entra na mesma noite) e deixa a rodada inteira terminar antes da manhã: os cadastros levam umas 2 horas e os pedidos começam em seguida. A rota antiga `/api/jobs/sankhya-orders` continua, para chamar à mão: começa a rodada só com os pedidos.
+Os cadastros vêm antes dos pedidos porque o pedido aponta para o fornecedor e o produto do portal. O horário é depois do expediente no Brasil (o que foi cadastrado no Sankhya durante o dia entra na mesma noite) e deixa a rodada inteira terminar antes da manhã: os cadastros levam umas 2 horas e os pedidos começam em seguida.
 
 Quando algo falha:
 
@@ -319,7 +329,7 @@ Na tela (Configurações → Sankhya → Carga do Sankhya, quadro **Rodada diár
 | Listas do Cadastrar produto (grupo, linha, marca) | as tabelas de `sankhya-lookups.ts`         | Ao abrir a tela, com cópia de 12 horas                 | docs/PRODUCT_REGISTRATION.md    |
 | Transportadoras                                   | TGFPAR                                     | Ao abrir a tela, com cópia de 30 minutos               |                                 |
 
-**Não atualiza sozinho:** as famílias (`product_families`: carrega quando a tabela está vazia ou pelo "Atualizar do Sankhya" do administrador), as cópias de venda para análise (`stageSale*`, só à mão) e o histórico antigo de notas (`orders`, desligado desde 21/11/2026).
+**Não atualiza sozinho:** as famílias (`product_families`: carrega quando a tabela está vazia ou pelo "Atualizar do Sankhya" do administrador).
 
 #### Quem manda em cada campo (conferido no código em 02/12/2026)
 

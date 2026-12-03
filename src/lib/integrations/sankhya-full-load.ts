@@ -1,5 +1,5 @@
 import "server-only";
-import { getStore, type User } from "@/lib/db";
+import type { User } from "@/lib/db";
 import {
   executeQuery,
   type SankhyaRow,
@@ -25,7 +25,6 @@ import {
   applyStockBalances,
   auditImport,
   importContext,
-  importSankhyaSet,
   upsertGroups,
   upsertStockLocations,
   upsertPartners,
@@ -42,7 +41,6 @@ import {
   readSetting,
   writeSetting,
 } from "./sankhya-settings";
-import { fetchImportSetFor } from "./sankhya-sample";
 
 /*
  * Carga completa do Sankhya para o portal (aba Carga do Sankhya;
@@ -167,7 +165,6 @@ const ROWS: Record<FullLoadEntity, { min: number; max: number }> = {
   // Lotes de até 8 notas (12/11/2026): com a nota levando ~1,3 s no portal,
   // a consulta ao Sankhya (custo quase fixo por lote) pesava mais que a
   // gravação; o cursor continua gravado a cada lote.
-  orders: { min: 3, max: 8 },
   // Fotos: a faixa e os lotes ficam em sankhya-images.ts.
   productImages: { min: 60, max: 200 },
   // Caixas: a faixa e os lotes ficam em sankhya-cartons.ts.
@@ -177,9 +174,6 @@ const ROWS: Record<FullLoadEntity, { min: number; max: number }> = {
   stagePurchaseItems: { min: 1, max: 4000 },
   stagePurchaseLinks: { min: 1, max: 4000 },
   stagePurchaseTracks: { min: 1, max: 4000 },
-  stageSaleHeaders: { min: 1, max: 4000 },
-  stageSaleItems: { min: 1, max: 4000 },
-  stageSaleLinks: { min: 1, max: 4000 },
 };
 
 export interface FullLoadResult {
@@ -192,19 +186,6 @@ export interface FullLoadResult {
  * Vercel) e
  * devolve o progresso. Rodar de novo continua de onde parou.
  */
-/**
- * Carga antiga do histórico de pedidos (TGFCAB das TOPs de importação, um
- * pedido por documento): errada, criou um pedido por TOP da mesma compra.
- * Os 16.268 pedidos dela foram apagados em 21/11/2026 (dono) e ela fica
- * desligada até a carga nova (docs/SANKHYA_INTEGRACAO.md, seção 9). Só roda
- * com a chave `sankhya.legacyOrders` = "enabled" (os testes da regra antiga).
- */
-export const LEGACY_ORDERS_KEY = "sankhya.legacyOrders";
-
-export async function legacyOrdersEnabled() {
-  return (await readSetting<string>(LEGACY_ORDERS_KEY)) === "enabled";
-}
-
 export async function runFullLoad(
   user: User,
   entity: FullLoadEntity,
@@ -215,17 +196,6 @@ export async function runFullLoad(
    */
   { brief = false }: { brief?: boolean } = {},
 ): Promise<FullLoadResult> {
-  if (entity === "orders" && !(await legacyOrdersEnabled())) {
-    const progress: FullLoadProgress = {
-      ...(await getFullLoadProgress("orders")),
-      done: true,
-      remaining: 0,
-      missing: [
-        "Carga antiga desligada (21/11/2026): substituída pela carga nova dos pedidos",
-      ],
-    };
-    return { progress, lines: [] };
-  }
   if (entity === "productCartons") {
     const { runCartonLoad } = await import("./sankhya-cartons");
     return { progress: await runCartonLoad(user, budgetMs), lines: [] };
@@ -247,16 +217,10 @@ export async function runFullLoad(
   const started = Date.now();
   const progress = await getFullLoadProgress(entity);
   if (progress.done) return { progress, lines: [] };
-  if (progress.startedAt == null && entity === "orders") progress.span = 50;
   progress.startedAt ??= new Date().toISOString();
   const erp = await getSankhyaErpSettings();
   const codEmp = erp.codEmp ?? null;
-  // O histórico de notas monta o próprio contexto (só os códigos da nota).
-  const ctx = await importContext(
-    user,
-    true,
-    entity === "orders" ? { parties: [], products: [], lines: [] } : undefined,
-  );
+  const ctx = await importContext(user, true);
   const key = FULL_LOAD_KEY[entity];
   const limit = ROWS[entity];
 
@@ -342,31 +306,6 @@ export async function runFullLoad(
       await upsertStockLocations(ctx, rows);
     } else if (entity === "stockBalances") {
       await applyStockBalances(ctx, rows);
-    } else if (entity === "orders") {
-      // Notas que já estão no portal saem antes da consulta ao Sankhya (itens,
-      // produtos e parceiros de uma nota grande levavam até 30 s só para a
-      // carga descobrir depois que ela já existia).
-      const known = await knownOrders(rows.map((r) => String(r.NUNOTA)));
-      for (const r of rows)
-        if (known.has(String(r.NUNOTA)))
-          ctx.out.push({
-            entity: "orders",
-            code: String(r.NUNOTA),
-            outcome: "existing",
-            id: known.get(String(r.NUNOTA))!,
-            label: `NUNOTA ${r.NUNOTA}`,
-          });
-      const fresh = rows.filter((r) => !known.has(String(r.NUNOTA)));
-      if (fresh.length) {
-        const t0 = Date.now();
-        const set = await fetchImportSetFor(fresh);
-        const t1 = Date.now();
-        ctx.out.push(...(await importSankhyaSet(user, set, erp, null)));
-        // Tempo de cada lado, nos logs da Vercel (onde a nota gasta tempo).
-        console.info(
-          `[sankhya-load] notas ${fresh.length} (já no portal ${rows.length - fresh.length}) itens ${set.items.length}: Sankhya ${t1 - t0} ms, portal ${Date.now() - t1} ms`,
-        );
-      }
     } else {
       const fromView = progress.source === "view";
       if (fromView) rows = rows.map(productRowFromView);
@@ -446,23 +385,4 @@ async function runSellerLoad(user: User): Promise<FullLoadResult> {
   };
   await writeSetting(keyOf("sellers"), progress);
   return { progress, lines: [] };
-}
-
-/** NUNOTAs que já viraram pedido no portal (pelo código do Sankhya ou nº do ERP). */
-async function knownOrders(nunotas: string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (!nunotas.length) return out;
-  const store = getStore();
-  const [byCode, byErp] = await Promise.all([
-    store.list("orders", { filter: { sankhyaCode: nunotas } }),
-    store.list("orders", { filter: { erpNumber: nunotas } }),
-  ]);
-  for (const o of [...byCode, ...byErp]) {
-    const key =
-      o.sankhyaCode && nunotas.includes(o.sankhyaCode)
-        ? o.sankhyaCode
-        : String(o.erpNumber);
-    if (!out.has(key)) out.set(key, o.id);
-  }
-  return out;
 }

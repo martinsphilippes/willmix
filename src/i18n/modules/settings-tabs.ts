@@ -42,10 +42,8 @@ export const pt = {
   "settingsTabs.sankhya.registration": "Campos do cadastro de produto",
   "settingsTabs.sankhya.tab.integration": "Integração",
   "settingsTabs.sankhya.tab.load": "Carga",
-  "settingsTabs.sankhya.tab.orders": "Pedidos",
   "settingsTabs.sankhya.tab.payment": "Condições de pagamento",
   "settingsTabs.sankhya.tab.process": "Processos",
-  "settingsTabs.sankhya.tab.explore": "Explorar dados",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -87,10 +85,8 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.sankhya.registration": "Product registration fields",
   "settingsTabs.sankhya.tab.integration": "Integration",
   "settingsTabs.sankhya.tab.load": "Load",
-  "settingsTabs.sankhya.tab.orders": "Orders",
   "settingsTabs.sankhya.tab.payment": "Payment terms",
   "settingsTabs.sankhya.tab.process": "Processes",
-  "settingsTabs.sankhya.tab.explore": "Explore data",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -130,8 +126,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.sankhya.registration": "产品登记字段",
   "settingsTabs.sankhya.tab.integration": "集成",
   "settingsTabs.sankhya.tab.load": "导入",
-  "settingsTabs.sankhya.tab.orders": "订单",
   "settingsTabs.sankhya.tab.payment": "付款条件",
   "settingsTabs.sankhya.tab.process": "流程",
-  "settingsTabs.sankhya.tab.explore": "浏览数据",
 };

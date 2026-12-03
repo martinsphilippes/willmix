@@ -189,11 +189,13 @@ test("Integração Sankhya: item próprio do menu, abaixo de Configurações e s
   ).toHaveText([
     "Integração",
     "Carga",
-    "Pedidos",
     "Condições de pagamento",
     "Processos",
-    "Explorar dados",
   ]);
+  // Limpeza de 03/12/2026: o SQL somente leitura ficou na Integração; os
+  // testes (consultas de exemplo, pedido de teste) e a aba Explorar saíram.
+  await expect(page.locator("#sql")).toBeAttached();
+  await expect(page.locator("#queries")).toHaveCount(0);
   await expect(page.locator('[data-settings-tab="general"]')).toHaveCount(0);
   await expect(
     page.locator('[data-settings-tab="integration"][aria-current="page"]'),

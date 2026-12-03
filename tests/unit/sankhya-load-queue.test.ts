@@ -74,7 +74,7 @@ describe("carga do Sankhya no servidor", () => {
 
   it("não roda duas ao mesmo tempo, para quando pedem e com 5 erros", async () => {
     runs.length = 0;
-    await q.startServerLoad(admin, ["orders"]);
+    await q.startServerLoad(admin, ["stockBalances"]);
     // Rodada em andamento (trava): a próxima chamada espera.
     const { writeSetting } =
       await import("@/lib/integrations/sankhya-settings");
@@ -96,7 +96,7 @@ describe("carga do Sankhya no servidor", () => {
     });
     expect(runs).toEqual([]);
 
-    await q.startServerLoad(admin, ["orders"]);
+    await q.startServerLoad(admin, ["stockBalances"]);
     fail.next = true;
     for (let i = 0; i < 5; i++) await q.runServerLoadTick({ settleMs: 0 });
     fail.next = false;
@@ -104,19 +104,19 @@ describe("carga do Sankhya no servidor", () => {
     expect(end.active).toBe(false);
     expect(end.failures).toBe(5);
     expect(end.lastError).toBe("ERP fora");
-    expect(end.queue).toEqual(["orders"]);
+    expect(end.queue).toEqual(["stockBalances"]);
   });
 
   it("duas chamadas no mesmo instante: só uma roda", async () => {
     runs.length = 0;
     fail.next = false;
-    await q.startServerLoad(admin, ["orders"]);
+    await q.startServerLoad(admin, ["stockBalances"]);
     const [a, b] = await Promise.all([
       q.runServerLoadTick({ settleMs: 30 }),
       q.runServerLoadTick({ settleMs: 30 }),
     ]);
     expect([a.ran, b.ran].sort()).toEqual([false, true]);
-    expect(runs).toEqual(["orders"]);
+    expect(runs).toEqual(["stockBalances"]);
     const after = await q.getServerLoad();
     expect(after.lockToken ?? null).toBeNull();
     expect(after.lockUntil).toBeNull();

@@ -147,7 +147,7 @@ export const dailyRunning = (s: Pick<SankhyaDailyState, "phase">) =>
   s.phase === "load";
 
 const LOAD_TAB = "/app/settings/sankhya?tab=load#daily";
-const ORDERS_TAB = "/app/settings/sankhya?tab=orders#orders-load";
+const ORDERS_TAB = "/app/settings/sankhya?tab=load#orders-load";
 
 async function fail(state: SankhyaDailyState, error: string) {
   const next: SankhyaDailyState = {

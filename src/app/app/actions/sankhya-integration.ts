@@ -6,8 +6,6 @@ import { assertRole } from "@/lib/auth/permissions";
 import { audit } from "@/lib/services/audit";
 import {
   SankhyaError,
-  cancelNotes,
-  createNote,
   pingSankhya,
   resetSankhyaTokenCache,
 } from "@/lib/integrations/sankhya-client";
@@ -18,9 +16,6 @@ import {
   saveSankhyaCredentials,
   saveSankhyaErpSettings,
 } from "@/lib/integrations/sankhya-settings";
-import { checkTestOrder } from "@/lib/integrations/sankhya-test-order";
-import { fetchImportSet } from "@/lib/integrations/sankhya-sample";
-import { importSankhyaSet } from "@/lib/integrations/sankhya-import";
 import {
   resetFullLoad,
   runFullLoad,
@@ -205,143 +200,6 @@ export async function testSankhyaAuthAction() {
     );
   } catch (error) {
     target = failure(error, "auth");
-  }
-  redirect(target);
-}
-
-const testOrderSchema = z.object({
-  kind: z.enum(["order", "quote"]),
-  codParc: z.coerce.number().int().positive(),
-  codProd: z.coerce.number().int().positive(),
-  quantity: z.coerce.number().positive().max(10_000_000),
-  unitPrice: z.coerce.number().min(0).max(1_000_000_000),
-});
-
-/**
- * Pedido ou cotação de teste no ERP com os códigos gravados: confere parceiro,
- * produto e TOP no Sankhya, inclui a nota (CACSP.incluirNota) e volta com o
- * NUNOTA para a tela mostrar o que ficou gravado.
- */
-export async function sankhyaTestOrderAction(form: FormData) {
-  const user = await admin();
-  let target: string;
-  try {
-    target = await sendTestOrder(user, form);
-  } catch (error) {
-    target = failure(error, "order");
-  }
-  redirect(target);
-}
-
-async function sendTestOrder(
-  user: Awaited<ReturnType<typeof admin>>,
-  form: FormData,
-): Promise<string> {
-  const input = testOrderSchema.parse({
-    kind: str(form, "kind") || "order",
-    codParc: str(form, "codParc"),
-    codProd: str(form, "codProd"),
-    quantity: str(form, "quantity").replace(",", "."),
-    unitPrice: str(form, "unitPrice").replace(",", "."),
-  });
-  const check = await checkTestOrder(await getSankhyaErpSettings(), input);
-  if (!check.ok)
-    return back({ error: check.code, detail: check.detail }, "order");
-  const { nunota } = await createNote(check.note);
-  await audit(
-    user,
-    "sankhya.note.test",
-    "sankhya",
-    nunota ?? "",
-    `Sankhya teste de ${input.kind === "order" ? "pedido" : "cotação"}: NUNOTA ${nunota ?? "?"}`,
-    null,
-    check.note,
-  );
-  return back({ it: "order", nunota: nunota ?? "" }, "order");
-}
-
-const cancelSchema = z.object({
-  nunota: z.string().regex(/^\d{1,12}$/),
-  justification: z.string().trim().min(5).max(250),
-});
-
-/** Cancela no ERP a nota de teste (CACSP.cancelarNota). */
-export async function sankhyaCancelTestAction(form: FormData) {
-  const user = await admin();
-  let target: string;
-  try {
-    const input = cancelSchema.parse({
-      nunota: str(form, "nunota"),
-      justification: str(form, "justification"),
-    });
-    await cancelNotes([input.nunota], input.justification);
-    await audit(
-      user,
-      "sankhya.note.cancel",
-      "sankhya",
-      input.nunota,
-      `Sankhya cancelamento do teste ${input.nunota}`,
-      null,
-      input,
-    );
-    target = back({ it: "cancelled", nunota: input.nunota }, "order");
-  } catch (error) {
-    target = failure(error, "order");
-  }
-  redirect(target);
-}
-
-/**
- * Carga do Sankhya: grava no portal as N últimas notas de importação (1 a 5)
- * com parceiros, produtos, linhas e financeiro (sankhya-import.ts). Volta para
- * a aba Carga com o resultado de cada registro.
- */
-export async function sankhyaImportSampleAction(form: FormData) {
-  const user = await admin();
-  let target: string;
-  try {
-    // A amostra grava notas como pedidos pela regra antiga (um pedido por
-    // documento): desligada com a carga antiga (21/11/2026).
-    const { legacyOrdersEnabled } =
-      await import("@/lib/integrations/sankhya-full-load");
-    if (!(await legacyOrdersEnabled()))
-      throw new Error(
-        "Carga antiga de pedidos desligada (21/11/2026): os pedidos vêm pela carga nova (docs/SANKHYA_INTEGRACAO.md).",
-      );
-    const n = z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(5)
-      .parse(str(form, "n") || "1");
-    const lines = await importSankhyaSet(
-      user,
-      await fetchImportSet(n),
-      await getSankhyaErpSettings(),
-    );
-    const summary = lines.slice(0, 80).map((l) => ({
-      e: l.entity,
-      c: l.code,
-      o: l.outcome,
-      i: l.id,
-      l: l.label.slice(0, 60),
-      r: l.reason,
-    }));
-    target = `${BACK}?${new URLSearchParams({ tab: "load", n: String(n), imported: JSON.stringify(summary) }).toString()}#imported`;
-  } catch (error) {
-    target = `${BACK}?${new URLSearchParams({
-      tab: "load",
-      error:
-        error instanceof SankhyaError ? error.code : "sankhya_import_failed",
-      detail: (error instanceof SankhyaError
-        ? error.detail
-        : error instanceof Error
-          ? error.message
-          : String(error)
-      ).slice(0, 600),
-    }).toString()}#imported`;
-    if (!(error instanceof SankhyaError))
-      console.error("[sankhya-import]", error);
   }
   redirect(target);
 }
@@ -551,13 +409,13 @@ export async function sankhyaOrdersLoadAction(form: FormData) {
         `Carga dos pedidos do Sankhya: ${progress.created} criados, ${progress.updated} atualizados, ${progress.containers} embarques`,
       );
     target = `${BACK}?${new URLSearchParams({
-      tab: "orders",
+      tab: "load",
       ...(input.auto && progress.phase !== "done" ? { load: "auto" } : {}),
     }).toString()}#orders-load`;
   } catch (error) {
     console.error("[sankhya-orders-load]", error);
     target = `${BACK}?${new URLSearchParams({
-      tab: "orders",
+      tab: "load",
       load: "error",
       detail: error instanceof Error ? error.message.slice(0, 200) : "",
     }).toString()}#orders-load`;
