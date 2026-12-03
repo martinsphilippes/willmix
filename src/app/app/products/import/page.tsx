@@ -99,6 +99,8 @@ export default async function ProductSheetImportPage({
                 label={t("sheetImport.file")}
                 uploadingLabel={t("sheetImport.uploading")}
                 failedLabel={t("sheetImport.uploadFailed")}
+                staleLabel={t("sheetImport.staleVersion")}
+                reloadLabel={t("sheetImport.reload")}
                 chosenLabel={t("sheetImport.uploaded")}
                 required={false}
               />

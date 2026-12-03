@@ -7,6 +7,7 @@ import {
   SERVER_MAX_BYTES,
   uploadDirect,
 } from "./direct-upload";
+import { isStaleDeployError } from "@/lib/stale-deploy";
 import { cx } from "./ui";
 
 const SHEET_ACCEPT =
@@ -34,6 +35,12 @@ interface DirectFileInputProps {
   multiple?: boolean;
   /** Com {n}: quantos arquivos foram escolhidos (só com `multiple`). */
   countLabel?: string;
+  /**
+   * Tela aberta antes de uma publicação nova (a ação do envio não existe mais):
+   * o aviso e o botão de recarregar. Sem eles, vale o aviso de falha.
+   */
+  staleLabel?: string;
+  reloadLabel?: string;
 }
 
 /**
@@ -74,6 +81,8 @@ export function DirectFileInput({
   required = true,
   multiple = false,
   countLabel,
+  staleLabel,
+  reloadLabel,
   accept,
   className,
   marker = "direct",
@@ -90,6 +99,7 @@ export function DirectFileInput({
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
+  const [stale, setStale] = useState(false);
   const { pending } = useFormStatus();
 
   function clearHidden() {
@@ -103,6 +113,7 @@ export function DirectFileInput({
     const form = input.form;
     const files = Array.from(input.files ?? []);
     setError(null);
+    setStale(false);
     setChosen(null);
     setNames(multiple ? files.map((f) => f.name) : []);
     clearHidden();
@@ -149,11 +160,15 @@ export function DirectFileInput({
         );
       }
     } catch (err) {
+      const outdated = isStaleDeployError(err);
+      setStale(outdated);
       const detail =
         err instanceof Error && err.message
           ? ` (${err.message.slice(0, 160)})`
           : "";
-      setError(`${failedLabel}${detail}`);
+      setError(
+        outdated && staleLabel ? staleLabel : `${failedLabel}${detail}`,
+      );
       input.value = "";
       setNames([]);
       clearHidden();
@@ -218,6 +233,16 @@ export function DirectFileInput({
         <p className="text-xs font-medium text-red-700" role="alert">
           {error}
         </p>
+      ) : null}
+      {stale && reloadLabel ? (
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-lg border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-800 hover:bg-red-50"
+          {...{ [`data-${marker}-reload`]: "" }}
+        >
+          {reloadLabel}
+        </button>
       ) : null}
     </div>
   );
