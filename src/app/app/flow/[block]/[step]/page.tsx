@@ -34,6 +34,7 @@ import {
 import { Alert, Button, Input } from "@/components/ui";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { PageHeader, TextLink } from "@/components/ui";
+import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { LiveSearch } from "@/components/live-search";
 
 /*
@@ -135,6 +136,11 @@ export default async function FlowStepPage({
         <TextLink href={overviewHref(step.block)} data-flow-back>
           {t("flow.step.back", { block: t(blockLabelKey(step.block)) })}
         </TextLink>
+      ) : null}
+      {/* Calendário da programação (dono, 04/12/2026): o passo Pedidos é a
+          tela de Pedidos do menu da Wellmix. */}
+      {wellmix && stepId(step) === "order/orders" ? (
+        <OrdersViewToggle view="list" t={t} listHref={base} />
       ) : null}
     </>
   );

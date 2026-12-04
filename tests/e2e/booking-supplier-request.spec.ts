@@ -927,6 +927,14 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // Programação de compra em calendário (dono, 04/12/2026): o seletor de
   // Pedidos abre o calendário; o pedido aparece no dia do embarque, e o
   // filtro "Embarque" mostra só essa data.
+  // Para a Wellmix, Pedidos do menu é o passo Pedidos ("Todos no passo"):
+  // o seletor está lá, e a "Lista" do calendário volta para ele.
+  await page.goto("/app/flow/order/orders");
+  await page.click('[data-orders-view-option="calendar"]');
+  await page.waitForURL(/\/app\/orders\/calendar/);
+  await expect(
+    page.locator('[data-orders-view-option="list"]'),
+  ).toHaveAttribute("href", "/app/flow/order/orders");
   await page.goto("/app/orders");
   await page.click('[data-orders-view-option="calendar"]');
   await page.waitForURL(/\/app\/orders\/calendar/);
