@@ -1,0 +1,682 @@
+{
+ "modulo": {
+  "id": 1,
+  "titulo": "Entrar, Pendências e avisos"
+ },
+ "cenas": [
+  {
+   "id": "a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
+    "titulo": "Entrar, Pendências e avisos",
+    "subtitulo": "Módulo 1"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Olá! Você é fornecedor da Wellmix. É pelo portal que você recebe os pedidos da Wellmix e responde, do book até o embarque."
+    },
+    {
+     "id": "f2",
+     "fala": "Aqui no primeiro módulo, você aprende a entrar, a achar o que depende de você e a falar com a Wellmix."
+    }
+   ]
+  },
+  {
+   "id": "t0-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Entrar e se localizar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "Entrar e se localizar",
+    "subtitulo": "O login, o idioma e o menu do fornecedor"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: entrar e se localizar."
+    }
+   ]
+  },
+  {
+   "id": "t1-entrar",
+   "tipo": "tela",
+   "capitulo": "1 · Entrar e se localizar",
+   "estado": "f2-m1-base",
+   "login": false,
+   "inicio": {
+    "url": "/login?intro=off"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Esta é a entrada do portal. Antes de tudo, escolha o idioma aqui no alto: português, inglês ou chinês.",
+     "alvo": {
+      "papel": "button",
+      "nome": "Português",
+      "acima": 1
+     },
+     "rotulo": "Idioma",
+     "rotulo_lado": "esquerda",
+     "acao": "mostrar",
+     "destaque_em": {
+      "em": "idioma"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Em \"Login ou e-mail\", digite o seu login.",
+     "alvo": {
+      "rotulo": "Login ou e-mail"
+     },
+     "rotulo": "Login ou e-mail",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o seu login",
+     "acao": "digitar",
+     "valor": "supplier.a@china.com",
+     "acao_em": {
+      "apos": "digite"
+     },
+     "pausa": 0.6
+    },
+    {
+     "id": "p3",
+     "fala": "Logo abaixo, a sua senha.",
+     "alvo": {
+      "rotulo": "Senha"
+     },
+     "rotulo": "Senha",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite a sua senha",
+     "acao": "digitar",
+     "valor": "wellmix123",
+     "acao_em": 1.0
+    },
+    {
+     "id": "p4",
+     "fala": "Depois, clique em \"Entrar\", o botão vermelho.",
+     "alvo": {
+      "papel": "button",
+      "nome": "Entrar"
+     },
+     "rotulo": "Entrar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Entrar\"",
+     "acao": "clicar",
+     "espera": {
+      "url": "/app",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Você cai direto em \"Minhas pendências\": tudo o que depende de você.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Minhas pendências"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "No menu da esquerda, \"Pendências\" mostra quantas coisas esperam por você.",
+     "alvo": {
+      "seletor": "aside a[href='/app']"
+     },
+     "rotulo": "Pendências",
+     "acao": "mostrar",
+     "destaque_em": {
+      "em": "menu"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Embaixo ficam os passos do pedido e da produção. Abra o grupo \"Pedido\" para ver os passos dele.",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Pedido"
+     },
+     "rotulo": "Pedido",
+     "resumo": "Abra o grupo \"Pedido\"",
+     "acao": "clicar",
+     "destaque_em": {
+      "em": "Abra"
+     },
+     "espera": {
+      "seletor": "aside a[href='/app/flow/order/contract']"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "No grupo \"Meus books\" ficam os seus Books e as Consultas: os convites de book, as solicitações e as cotações da Wellmix.",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Meus books"
+     },
+     "rotulo": "Meus books",
+     "resumo": "Abra o grupo \"Meus books\"",
+     "acao": "clicar",
+     "acao_em": {
+      "apos": "books"
+     },
+     "espera": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "No alto, à direita, o balão abre as mensagens, e o sino mostra os avisos.",
+     "alvo": {
+      "seletor": "header a[href='/app/messages']"
+     },
+     "rotulo": "Mensagens",
+     "rotulo_lado": "esquerda",
+     "acao": "mostrar",
+     "destaque_em": {
+      "em": "balão"
+     },
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "header a[href='/app/notifications']"
+       },
+       "rotulo": "Avisos",
+       "rotulo_lado": "esquerda",
+       "em": {
+        "em": "sino"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "fala": "E aqui embaixo, o seu nome e o seu papel no portal: Fornecedor.",
+     "alvo": {
+      "seletor": "[data-user-role]",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "pausa": 0.6,
+     "cursor": false
+    }
+   ],
+   "sim": false,
+   "tarefa": "Entrar no portal"
+  },
+  {
+   "id": "c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Suas pendências",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "Suas pendências",
+    "subtitulo": "O ponto de partida de todo dia"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: as suas pendências."
+    }
+   ]
+  },
+  {
+   "id": "c1-pendencias",
+   "tipo": "tela",
+   "capitulo": "2 · Suas pendências",
+   "estado": "f2-m1-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Todo dia, comece por aqui. Esta tela junta tudo o que a Wellmix espera de você, do book até a invoice. Depois da invoice, nada mais depende de você."
+    },
+    {
+     "id": "p2",
+     "fala": "As etapas aparecem em ordem, da esquerda para a direita. O número à direita do nome diz quantas pendências há ali.",
+     "alvo": {
+      "seletor": "main a[href='/app/tasks?type=supplier.booking']"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "main a[href='/app/tasks?type=supplier.request']"
+       },
+       "em": {
+        "em": "número"
+       },
+       "foco": false
+      }
+     ]
+    },
+    {
+     "id": "p3",
+     "fala": "As cores avisam: amarelo é a fazer, no prazo. Vermelho é atrasado. Verde é nada a fazer.",
+     "alvo": {
+      "texto": "A fazer, no prazo",
+      "exato": false,
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "zoom": 1.3,
+     "cursor": false
+    },
+    {
+     "id": "p4",
+     "fala": "Clique em uma etapa para ver apenas as pendências dela. Por exemplo, \"Responder a solicitação\".",
+     "alvo": {
+      "seletor": "main a[href='/app/tasks?type=supplier.request']"
+     },
+     "rotulo": "Responder a solicitação",
+     "resumo": "Clique numa etapa para filtrar",
+     "acao": "clicar",
+     "acao_em": {
+      "apos": "exemplo"
+     },
+     "espera": {
+      "url": "type=supplier.request",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "A lista ficou só com essa etapa.",
+     "alvo": {
+      "seletor": "main table tbody tr"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "Para voltar a ver tudo, escolha \"Todas as etapas\".",
+     "alvo": {
+      "seletor": "main a",
+      "contem": "Todas as etapas"
+     },
+     "rotulo": "Todas as etapas",
+     "resumo": "Clique em \"Todas as etapas\"",
+     "acao": "clicar",
+     "espera": {
+      "url": "/app/tasks$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Em cada linha você vê a pendência, o detalhe, a etapa, desde quando está com você e o prazo.",
+     "alvo": {
+      "seletor": "main table thead"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "cursor": false
+    },
+    {
+     "id": "p8",
+     "fala": "Veja o prazo: \"vence amanhã\". A lista já vem com o mais urgente primeiro.",
+     "alvo": {
+      "seletor": "main table tbody tr span",
+      "contem": "vence amanhã"
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    },
+    {
+     "id": "p9",
+     "fala": "E o ícone de abrir, no fim da linha, leva você direto para a tela onde se resolve.",
+     "alvo": {
+      "seletor": "main table tbody tr a[data-open-link]"
+     },
+     "rotulo": "Abrir",
+     "rotulo_lado": "esquerda",
+     "acao": "mostrar",
+     "destaque_em": {
+      "em": "botão"
+     },
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Achar as suas pendências",
+   "cuidados": [
+    {
+     "erro": "A lista parece incompleta.",
+     "solucao": "Pode haver um filtro de etapa ligado. Escolha \"Todas as etapas\" para ver tudo."
+    }
+   ]
+  },
+  {
+   "id": "c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Suas pendências",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Suas pendências",
+    "itens": [
+     "Entre no portal e veja \"Minhas pendências\"",
+     "Clique numa etapa para filtrar a lista",
+     "Volte com \"Todas as etapas\"",
+     "Ache o ícone de abrir da pendência mais urgente"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você. Pause o vídeo e ache as suas pendências no portal."
+    }
+   ]
+  },
+  {
+   "id": "c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Avisos e mensagens",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Avisos e mensagens",
+    "subtitulo": "O sino e a conversa com a Wellmix"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por fim: avisos e mensagens."
+    }
+   ]
+  },
+  {
+   "id": "c3-avisos",
+   "tipo": "tela",
+   "capitulo": "3 · Avisos e mensagens",
+   "estado": "f2-m1-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Agora, um momento antes do envio do book. O sino, no alto, mostra os avisos. O número é quantos ainda esperam por você. Abra o sino.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "rotulo": "Avisos",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no sino",
+     "acao": "clicar",
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     },
+     "zoom": 1.3
+    },
+    {
+     "id": "p2",
+     "fala": "Cada aviso diz o que aconteceu e de quem é a vez. \"Sua vez\" quer dizer que depende de você.",
+     "alvo": {
+      "seletor": "main table tbody tr"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "O botão \"Resolver\" leva você para a tela certa.",
+     "alvo": {
+      "seletor": "main table tbody tr button",
+      "contem": "Resolver"
+     },
+     "rotulo": "Resolver",
+     "rotulo_lado": "esquerda",
+     "acao": "mostrar"
+    },
+    {
+     "id": "p4",
+     "fala": "Para falar com a Wellmix, clique no balão de mensagens, ao lado do sino.",
+     "alvo": {
+      "seletor": "header a[href='/app/messages']"
+     },
+     "rotulo": "Mensagens",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no balão de mensagens",
+     "acao": "clicar",
+     "destaque_em": {
+      "em": "balão"
+     },
+     "espera": {
+      "url": "/app/messages",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4b",
+     "fala": "Escolha a pessoa da Wellmix com quem quer falar. Cada conversa é só entre vocês dois.",
+     "alvo": {
+      "seletor": "main select[name=target]"
+     },
+     "acao": "escolher",
+     "valor": "Ana Admin",
+     "rotulo": "Pessoa da Wellmix",
+     "rotulo_lado": "acima",
+     "resumo": "Em \"Pessoa da Wellmix\", escolha a pessoa"
+    },
+    {
+     "id": "p4c",
+     "fala": "E clique em \"Abrir conversa\".",
+     "alvo": {
+      "seletor": "main button",
+      "contem": "Abrir conversa"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Abrir conversa\"",
+     "espera": {
+      "seletor": "main textarea[name=body]"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Escreva sua mensagem no campo de baixo. Pode ser uma dúvida, um aviso ou um combinado com a Wellmix.",
+     "alvo": {
+      "seletor": "main textarea[name=body]"
+     },
+     "rotulo": "Mensagem",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva a mensagem",
+     "acao": "digitar",
+     "valor": "Olá! Recebi o convite. Envio o book hoje.",
+     "acao_em": {
+      "apos": "baixo"
+     },
+     "pausa": 0.5
+    },
+    {
+     "id": "p6",
+     "fala": "E clique em \"Enviar\".",
+     "alvo": {
+      "seletor": "main form button[type=submit]",
+      "contem": "Enviar"
+     },
+     "rotulo": "Enviar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Enviar\"",
+     "acao": "clicar",
+     "espera": {
+      "texto": "Olá! Recebi o convite. Envio o book hoje.",
+      "ms": 400
+     },
+     "pausa": 0.6
+    },
+    {
+     "id": "p7",
+     "fala": "A mensagem fica na conversa e a Wellmix recebe um aviso.",
+     "alvo": {
+      "texto": "Olá! Recebi o convite. Envio o book hoje.",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ler os avisos e falar com a Wellmix"
+  },
+  {
+   "id": "c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Avisos e mensagens",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Avisos e mensagens",
+    "itens": [
+     "Clique no sino e leia os avisos",
+     "Veja de quem é a vez em cada aviso",
+     "Abra as mensagens e escreva para a Wellmix"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora você. Pause, abra os avisos e mande uma mensagem."
+    }
+   ]
+  },
+  {
+   "id": "z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Você já sabe se localizar",
+    "subtitulo": "Entrar, achar suas pendências e falar com a Wellmix."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: você entra com o seu login, começa pelas pendências e fala com a Wellmix pelas mensagens."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo. No próximo, você trabalha com o book."
+    }
+   ]
+  }
+ ],
+ "quiz": {
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Por onde começar o dia",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p1"
+    },
+    "enunciado": "Você entra no portal de manhã e quer saber o que a Wellmix espera de você hoje. Por onde começa?",
+    "alternativas": [
+     "Pelo menu \"Pedido\", abrindo pedido por pedido",
+     "Por \"Minhas pendências\", a tela que abre quando você entra",
+     "Pela \"Conta corrente\"",
+     "Mandando uma mensagem para a Wellmix e esperando a resposta"
+    ],
+    "correta": 1,
+    "feedback": "\"Minhas pendências\" junta tudo o que depende de você, do book até a invoice, com o mais urgente primeiro."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Filtrar as pendências por etapa",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p4"
+    },
+    "enunciado": "Você quer ver só as pendências da etapa \"Responder a solicitação\". Clique no lugar certo.",
+    "imagem": {
+     "cena": "c1-pendencias",
+     "passo": "p4"
+    },
+    "feedback": "Clicar numa etapa da faixa filtra a lista e mostra só as pendências dela."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Voltar a ver todas as pendências",
+    "rever": {
+     "cena": "c1-pendencias",
+     "passo": "p6"
+    },
+    "enunciado": "Você filtrou por uma etapa e a lista ficou com uma linha só. Agora quer ver tudo de novo. O que faz?",
+    "alternativas": [
+     "Sai do portal e entra de novo",
+     "Clica no sino de avisos",
+     "Escolhe \"Todas as etapas\"",
+     "Abre \"Meus books\""
+    ],
+    "correta": 2,
+    "feedback": "\"Todas as etapas\" tira o filtro e a lista volta inteira."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "O que quer dizer \"Sua vez\" num aviso",
+    "rever": {
+     "cena": "c3-avisos",
+     "passo": "p2"
+    },
+    "enunciado": "Você abriu o sino e um aviso está marcado com \"Sua vez\". O que isso quer dizer?",
+    "alternativas": [
+     "Que a Wellmix está resolvendo e você só espera",
+     "Que depende de você agir",
+     "Que o aviso é só para leitura",
+     "Que o prazo já venceu"
+    ],
+    "correta": 1,
+    "feedback": "\"Sua vez\" quer dizer que a próxima ação é sua. O botão \"Resolver\" leva para a tela certa."
+   },
+   {
+    "id": "q9",
+    "tipo": "clique",
+    "tema": "Onde ficam as mensagens",
+    "rever": {
+     "cena": "c3-avisos",
+     "passo": "p4"
+    },
+    "enunciado": "Você quer falar com a Wellmix. Clique no lugar certo.",
+    "imagem": {
+     "cena": "c3-avisos",
+     "passo": "p4"
+    },
+    "feedback": "O balão de mensagens fica no alto, à direita, ao lado do sino."
+   },
+   {
+    "id": "q10",
+    "tipo": "cenario",
+    "tema": "Trocar o idioma do portal",
+    "rever": {
+     "cena": "t1-entrar",
+     "passo": "p1"
+    },
+    "enunciado": "Um colega da sua empresa prefere usar o portal em inglês. Onde ele troca o idioma?",
+    "alternativas": [
+     "Em \"Conta corrente\"",
+     "No alto da tela, nos botões de idioma",
+     "Só pedindo à Wellmix por mensagem",
+     "Não dá para trocar"
+    ],
+    "correta": 1,
+    "feedback": "O idioma se escolhe no alto da tela: português, inglês ou chinês."
+   }
+  ]
+ }
+}

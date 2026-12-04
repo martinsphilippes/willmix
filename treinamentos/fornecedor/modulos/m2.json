@@ -1,0 +1,588 @@
+{
+ "modulo": {
+  "id": 2,
+  "titulo": "O book: o convite e Meus books"
+ },
+ "cenas": [
+  {
+   "id": "m2-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Fornecedor",
+    "titulo": "O book: o convite e Meus books",
+    "subtitulo": "Módulo 2"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "O book é a sua planilha de produtos, com fotos, preços e medidas. É por ele que a Wellmix escolhe o que vai comprar."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo, você envia o seu book quando a Wellmix convida e acompanha em Meus books o que ela fez com cada item."
+    }
+   ]
+  },
+  {
+   "id": "c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Enviar o book de um convite",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Enviar o book de um convite",
+    "subtitulo": "Quando a Wellmix procura um produto e chama você"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: enviar o book de um convite."
+    }
+   ]
+  },
+  {
+   "id": "c2-convite",
+   "tipo": "tela",
+   "capitulo": "1 · Enviar o book de um convite",
+   "estado": "f2-m1-base",
+   "salvar": "f2-m1-s2",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "De vez em quando, a equipe da Wellmix procura um produto e convida você a mandar o seu book: a planilha com o item e o seu preço. Ele concorre com o de outros fornecedores. Por isso o nome: book concorrente."
+    },
+    {
+     "id": "p2",
+     "fala": "O convite chega nas pendências, com o nome \"Enviar book concorrente\". Na linha dele, clique no ícone de abrir.",
+     "alvo": {
+      "seletor": "a[data-open-link]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Enviar book concorrente"
+      }
+     },
+     "alvo_visual": {
+      "seletor": "main table tbody tr",
+      "contem": "Enviar book concorrente"
+     },
+     "rotulo": "Abrir",
+     "rotulo_lado": "acima",
+     "resumo": "Abra a pendência \"Enviar book concorrente\"",
+     "acao": "clicar",
+     "destaque_em": {
+      "em": "nome"
+     },
+     "espera": {
+      "url": "/app/supplier-requests/invites/",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "O convite abriu. À esquerda está o que a Wellmix procura: o item, a quantidade, as medidas e o prazo para você responder.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "O que a Wellmix procura"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Mais abaixo, o que a Wellmix precisa, nas palavras dela.",
+     "alvo": {
+      "texto": "Copo de 300 ml com alça, em caixa colorida.",
+      "exato": false
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p5",
+     "fala": "À direita, em \"Enviar o book\", vai a sua planilha. O modelo é o do book de sempre: as colunas estão listadas ali.",
+     "alvo": {
+      "texto": "Suba a planilha do seu book",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "destaque_em": {
+      "em": "Enviar"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "Em \"Arquivo\", use o botão \"Escolher arquivo\" e escolha a planilha do seu book.",
+     "alvo": {
+      "seletor": "[data-booking-invite-answer-form] input[type=file]"
+     },
+     "rotulo": "Arquivo",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha a planilha do seu book",
+     "acao": "anexar",
+     "valor": "{DEMO}/planilhas/book-convite-copo-com-alca.xlsx",
+     "destaque_em": {
+      "em": "Arquivo"
+     },
+     "acao_em": "fim",
+     "zoom": 1.25
+    },
+    {
+     "id": "p10",
+     "fala": "No campo \"Moeda quando a planilha não diz\", confira a moeda dos seus preços e troque, se for outra.",
+     "alvo": {
+      "rotulo": "Moeda quando a planilha não diz"
+     },
+     "acao": "mostrar",
+     "destaque_em": {
+      "em": "Moeda"
+     }
+    },
+    {
+     "id": "p11",
+     "fala": "E clique em \"Enviar book\".",
+     "alvo": {
+      "seletor": "[data-booking-invite-answer-submit]"
+     },
+     "rotulo": "Enviar book",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Enviar book\"",
+     "acao": "clicar",
+     "espera": {
+      "url": "answered=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p12",
+     "fala": "Pronto: book enviado. A Wellmix foi avisada e vai avaliar. Se ela escolher o seu item, você recebe uma solicitação.",
+     "alvo": {
+      "texto": "Book enviado. A Wellmix foi avisada e vai avaliar.",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p13",
+     "fala": "Você também acha os convites pelo menu, em \"Meus books\", \"Consultas\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     },
+     "rotulo": "Consultas",
+     "acao": "mostrar",
+     "destaque_em": {
+      "em": "menu"
+     }
+    },
+    {
+     "id": "p14",
+     "fala": "Agora volte para \"Pendências\".",
+     "alvo": {
+      "seletor": "aside a[href='/app']"
+     },
+     "rotulo": "Pendências",
+     "resumo": "Volte às Pendências",
+     "acao": "clicar",
+     "espera": {
+      "url": "/app$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p15",
+     "fala": "O convite saiu da lista. Ficou só o que ainda depende de você.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Enviar o book de um convite",
+   "cuidados": [
+    {
+     "erro": "\"Não achei o cabeçalho da ficha (DATE, SUPPLIER NAME, SKU, PRICE, QTY/BOX…). Confira se é o modelo.\"",
+     "solucao": "A planilha está fora do modelo e nada foi enviado. Use as mesmas colunas do book de sempre e envie de novo."
+    }
+   ]
+  },
+  {
+   "id": "c2-cuidado",
+   "tipo": "tela",
+   "capitulo": "1 · Enviar o book de um convite",
+   "estado": "f2-m1-base",
+   "sim": false,
+   "inicio": {
+    "url": "/app",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "a[data-open-link]",
+       "dentro": {
+        "seletor": "main table tbody tr",
+        "contem": "Enviar book concorrente"
+       }
+      },
+      "espera": {
+       "url": "/app/supplier-requests/invites/",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Agora um cuidado. Voltei ao convite, antes do envio, para mostrar um erro comum: a planilha fora do modelo.",
+     "alvo": {
+      "texto": "Suba a planilha do seu book",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "conta_passo": false
+    },
+    {
+     "id": "p2",
+     "fala": "Vou escolher uma planilha que não está no modelo.",
+     "alvo": {
+      "seletor": "[data-booking-invite-answer-form] input[type=file]"
+     },
+     "rotulo": "Arquivo",
+     "rotulo_lado": "acima",
+     "acao": "anexar",
+     "valor": "{DEMO}/planilhas/planilha-fora-do-modelo.xlsx",
+     "conta_passo": false,
+     "acao_em": "fim"
+    },
+    {
+     "id": "p3",
+     "fala": "E clico em \"Enviar book\".",
+     "alvo": {
+      "seletor": "[data-booking-invite-answer-submit]"
+     },
+     "acao": "clicar",
+     "conta_passo": false,
+     "espera": {
+      "url": "error=no_header",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "O portal avisa que não achou o cabeçalho da ficha. Nada foi enviado. É só corrigir a planilha e enviar de novo.",
+     "alvo": {
+      "texto": "Não achei o cabeçalho da ficha",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "conta_passo": false,
+     "pausa": 0.6
+    }
+   ]
+  },
+  {
+   "id": "c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Enviar o book de um convite",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Enviar o book de um convite",
+    "itens": [
+     "Em Pendências, clique no ícone de abrir na linha \"Enviar book concorrente\"",
+     "Leia o que a Wellmix procura e o que ela precisa",
+     "Em \"Arquivo\", escolha a planilha do seu book, no modelo",
+     "Confira a moeda e clique em \"Enviar book\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e envie o book de um convite."
+    }
+   ]
+  },
+  {
+   "id": "m2-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Acompanhar em Meus books",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Acompanhar em Meus books",
+    "subtitulo": "O que a Wellmix escolheu do seu book"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: acompanhar o seu book em Meus books."
+    }
+   ]
+  },
+  {
+   "id": "m2-c3-books",
+   "tipo": "tela",
+   "capitulo": "2 · Acompanhar em Meus books",
+   "estado": "f2-m3-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p0",
+     "fala": "No menu, abra o grupo \"Meus books\".",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Meus books"
+     },
+     "acao": "clicar",
+     "resumo": "No menu, abra \"Meus books\"",
+     "espera": {
+      "seletor": "aside a[href='/app/booking']"
+     }
+    },
+    {
+     "id": "p1",
+     "fala": "Depois, clique em \"Books\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking']"
+     },
+     "acao": "clicar",
+     "rotulo": "Books",
+     "rotulo_lado": "direita",
+     "resumo": "No menu, em \"Meus books\", clique em \"Books\"",
+     "espera": {
+      "url": "/app/booking$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Aqui estão os books da sua empresa: os que você lançou e os que a Wellmix carregou em seu nome.",
+     "alvo": {
+      "seletor": "main table"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p3",
+     "fala": "A coluna \"Trabalhados\" diz quanto do book a Wellmix já analisou.",
+     "alvo": {
+      "seletor": "main table thead th",
+      "contem": "Trabalhados"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p4",
+     "fala": "Clique no número do book para abrir.",
+     "alvo": {
+      "seletor": "main a[href^='/app/booking/lots/']"
+     },
+     "acao": "clicar",
+     "resumo": "Clique no número do book",
+     "espera": {
+      "url": "/app/booking/lots/",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Cada linha é um item do seu book. A coluna \"Seleção\" mostra a decisão da Wellmix.",
+     "alvo": {
+      "seletor": "main table thead th",
+      "contem": "Seleção"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p6",
+     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele vira uma solicitação nas suas pendências.",
+     "alvo": {
+      "seletor": "main table tbody tr span",
+      "contem": "Selecionado"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p7",
+     "fala": "\"Recusado\" quer dizer que, desta vez, a Wellmix não vai seguir com o item.",
+     "alvo": {
+      "seletor": "main table tbody tr span",
+      "contem": "Recusado"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p8",
+     "fala": "O book é só para consultar. As respostas você dá nas pendências, em cada solicitação.",
+     "alvo": {
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ver o que a Wellmix escolheu do seu book"
+  },
+  {
+   "id": "m2-c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Acompanhar em Meus books",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Acompanhar o seu book",
+    "itens": [
+     "No menu, em \"Meus books\", clique em \"Books\"",
+     "Clique no número do book",
+     "Veja a coluna \"Seleção\": Selecionado ou Recusado"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora você. Pause e veja o que a Wellmix escolheu do seu book."
+    }
+   ]
+  },
+  {
+   "id": "m2-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Book enviado e acompanhado",
+    "subtitulo": "O convite, o envio e Meus books."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: o convite de book chega pelas pendências. Você abre, escolhe a planilha no modelo e envia."
+    },
+    {
+     "id": "f2",
+     "fala": "Em \"Meus books\", \"Books\", você acompanha o que a Wellmix escolheu. Agora responda ao quiz deste módulo."
+    }
+   ]
+  }
+ ],
+ "quiz": {
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "O que é o convite de book",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p1"
+    },
+    "enunciado": "Apareceu nas suas pendências a linha \"Enviar book concorrente\". O que a Wellmix está pedindo?",
+    "alternativas": [
+     "Que você aprove o preço de outro fornecedor",
+     "Que você mande a planilha do seu book, com o item e o seu preço",
+     "Que você assine o contrato do pedido",
+     "Que você envie fotos da amostra"
+    ],
+    "correta": 1,
+    "feedback": "No convite, a Wellmix procura um produto e pede o seu book: a planilha com o item e o seu preço."
+   },
+   {
+    "id": "q5",
+    "tipo": "ordenar",
+    "tema": "Passos para enviar o book de um convite",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p2"
+    },
+    "enunciado": "Ponha em ordem os passos para enviar o book de um convite.",
+    "itens": [
+     "Em Pendências, clicar no ícone de abrir na linha \"Enviar book concorrente\"",
+     "Ler o que a Wellmix procura e o que ela precisa",
+     "Em \"Arquivo\", escolher a planilha do book",
+     "Conferir a moeda e clicar em \"Enviar book\""
+    ],
+    "feedback": "Primeiro abra o convite e leia o pedido; depois escolha a planilha, confira a moeda e envie."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Planilha fora do modelo",
+    "rever": {
+     "cena": "c2-cuidado",
+     "passo": "p4"
+    },
+    "enunciado": "Você clicou em \"Enviar book\" e o portal respondeu: \"Não achei o cabeçalho da ficha… Confira se é o modelo.\" O que aconteceu e o que você faz?",
+    "alternativas": [
+     "O book foi enviado; não precisa fazer nada",
+     "O convite foi cancelado; peça outro à Wellmix",
+     "Nada foi enviado: a planilha está fora do modelo. Corrija e envie de novo",
+     "O portal saiu do ar; tente amanhã"
+    ],
+    "correta": 2,
+    "feedback": "Esse aviso quer dizer que a planilha não está no modelo de book. Nada foi enviado: é só corrigir a planilha e enviar de novo."
+   },
+   {
+    "id": "q7",
+    "tipo": "clique",
+    "tema": "Onde escolher a planilha no convite",
+    "rever": {
+     "cena": "c2-convite",
+     "passo": "p9"
+    },
+    "enunciado": "O convite está aberto. Clique onde você escolhe a planilha do seu book.",
+    "imagem": {
+     "cena": "c2-convite",
+     "passo": "p9"
+    },
+    "feedback": "A planilha vai no campo \"Arquivo\", dentro de \"Enviar o book\", à direita."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Onde ver os seus books",
+    "rever": {
+     "cena": "m2-c3-books",
+     "passo": "p1"
+    },
+    "enunciado": "Você quer ver o que a Wellmix escolheu do seu book. Onde fica?",
+    "alternativas": [
+     "Em Pedido, Contrato",
+     "Em \"Meus books\", \"Books\"",
+     "No sino de avisos",
+     "Em Produção, Inspeção"
+    ],
+    "correta": 1,
+    "feedback": "Em \"Meus books\", \"Books\", ficam os books da sua empresa, com a decisão da Wellmix em cada item."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "Item selecionado",
+    "rever": {
+     "cena": "m2-c3-books",
+     "passo": "p6"
+    },
+    "enunciado": "Um item do seu book aparece como \"Selecionado\". O que acontece agora?",
+    "alternativas": [
+     "Nada, é só informação",
+     "A Wellmix quer o item, e ele vira uma solicitação nas suas pendências",
+     "O pedido de compra já está fechado",
+     "Você precisa mandar o book de novo"
+    ],
+    "correta": 1,
+    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele chega como solicitação nas suas pendências."
+   }
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+{
+  "consultaPote": "/app/supplier-requests/1614faa4-d81b-4751-bf0e-2a1a3236fc9a",
+  "pedidoPote": "/app/orders/cf5560fb-f55e-43b5-a92c-31c2d4438584",
+  "produtoPote": "ce309e58-93b0-4d22-8332-56eb57c018e3",
+  "numeroPote": "1",
+  "consultaCopo": "/app/supplier-requests/668ddb07-058f-4b00-a1bc-082bd64ea20e",
+  "pedidoCopo": "/app/orders/995ffb89-263d-44aa-8a6e-9754b2b4d31e",
+  "produtoCopo": "737bf785-6be8-496f-8a66-2ea3d281c05e",
+  "consultaTigela": "/app/supplier-requests/289663b1-85db-4dbd-b20f-612fb4ef2caa",
+  "pedidoPai": "/app/orders/b563320b-509d-40db-9183-3504ad826502",
+  "produtoTigela": "7cdc56e8-560f-4275-b31c-94db0f4f307c",
+  "pedidoFilho": "/app/orders/c7db4932-4fbc-4b49-9095-50d4f0c18bda"
+}
