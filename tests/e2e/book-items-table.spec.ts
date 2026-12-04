@@ -101,7 +101,7 @@ async function importBook(page: Page, tag: string) {
   await page
     .locator("[data-booking-import-form] input[type=file]")
     .setInputFiles(sheet(tag));
-  await fillBookMeta(page);
+  await fillBookMeta(page, undefined, SUPPLIER);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   await expect(page.locator("[data-booking-item]")).toHaveCount(ITEMS);

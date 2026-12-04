@@ -268,7 +268,8 @@ describe("fábrica, fornecedor e fabricante", () => {
     expect(fresh.supplierName).toBe("HOME IN");
     const party = await svc.registerBookingLotPartner(admin, fresh.id);
     expect(party.name).toBe("HOME IN");
-    expect(party.type).toBe("supplier");
+    // Nasce Supplier/Trading (dono, 04/12/2026).
+    expect(party.type).toBe("trading");
     expect((await store.get("booking_lots", fresh.id))?.partnerId).toBe(
       party.id,
     );
