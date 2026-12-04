@@ -955,6 +955,23 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await artReview.locator("button[value=approve]").click();
   await expect(artReview).toHaveAttribute("data-status", "done");
   expect(page.url()).toContain(`item=${artItem}`);
+  // Briefing da arte e conversa do passo (dono, 04/12/2026, H05; roteiro
+  // I5 em docs/INTERACOES.md): a Wellmix escreve o pedido à agência na tela
+  // do passo, conversa com a agência ou o fornecedor sem sair dela, e a
+  // agência lê o briefing com os dados do produto.
+  const briefText = `Logo no topo ${TAG}`;
+  await page.locator("[data-art-brief] [data-art-brief-text]").fill(briefText);
+  await Promise.all([
+    page.waitForURL(/[?&]artBrief=saved/),
+    page.locator("[data-art-brief] form button[type=submit]").first().click(),
+  ]);
+  await expect(page.locator("[data-art-brief-text]")).toHaveValue(briefText);
+  await expect(page.locator("[data-art-brief-product]")).not.toHaveCount(0);
+  await login(page, "agencia@design.com");
+  await page.goto(`/app/flow/order/art/${orderId}`);
+  await expect(page.locator("[data-art-brief-text]")).toContainText(briefText);
+  await login(page, "admin@wellmix.com");
+  await page.goto(`/app/flow/order/art/${orderId}?item=${artItem}`);
   await page.goto("/app/flow/order/art");
   await expect(artRow).toHaveCount(0);
   await expect(artRows).toHaveCount(rowsBefore - 1);
@@ -1018,6 +1035,33 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     certRow.locator("[data-flow-case-open]").click(),
   ]);
   await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
+  // Agenda da certificação (dono, 04/12/2026, H05; roteiro I6 em
+  // docs/INTERACOES.md): a certificadora marca o ensaio no passo; o
+  // compromisso entra na mesa dela e no calendário dos pedidos da Wellmix.
+  const labDay = new Date(Date.now() + 5 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const agendaForm = page.locator("[data-cert-agenda-form]");
+  await agendaForm.locator("select[name=kind]").selectOption("lab_test");
+  await agendaForm.locator("input[name=date]").fill(labDay);
+  await agendaForm.locator("input[name=time]").fill("09:30");
+  await agendaForm.locator("input[name=place]").fill(`Lab ${TAG}`);
+  await Promise.all([
+    page.waitForURL(/[?&]certAgenda=saved/),
+    agendaForm.locator("button[type=submit]").click(),
+  ]);
+  await expect(
+    page.locator('[data-cert-agenda-row="scheduled"]'),
+  ).toContainText(`Lab ${TAG}`);
+  await page.goto("/app/tasks/desk?desk=ocp");
+  await expect(page.locator('[data-desk-queue="agenda"]')).toContainText(
+    `Lab ${TAG}`,
+  );
+  await login(page, "admin@wellmix.com");
+  await page.goto(`/app/orders/calendar?k=cert&m=${labDay.slice(0, 7)}`);
+  await expect(page.locator('[data-calendar-event="cert"]')).not.toHaveCount(0);
+  await login(page, "ocp@certifica.com");
+  await page.goto(`/app/flow/order/certification/${orderId}?item=${certItem}`);
   await expect(page.locator("[data-flow-order-requirement]")).toHaveCount(1);
   const certReq = page.locator(
     `[data-flow-order-requirement="certificate__${certItem}"]`,
