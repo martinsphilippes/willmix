@@ -186,6 +186,17 @@ describe("no booking", () => {
     );
     // Sem fornecedor nem preço para o despachante.
     expect(Object.keys(group.items[0])).not.toContain("price");
+    // Mesa do NCM (dono, 04/12/2026): os mesmos itens numa linha cada, com
+    // o book, o grupo e as fotos; nunca fornecedor, fábrica nem preço.
+    const desk = await ncm.ncmDeskRows(broker);
+    const deskChairs = desk.filter((r) => r.group === "chair plastic");
+    expect(deskChairs.map((r) => r.id).sort()).toEqual(
+      chairs.map((c) => c.id).sort(),
+    );
+    expect(deskChairs[0]).toMatchObject({ lotNumber: lot.number, ncm: null });
+    for (const k of ["price", "supplierId", "partnerId", "sheetSupplier"])
+      expect(Object.keys(deskChairs[0])).not.toContain(k);
+    await expect(ncm.ncmDeskRows(supplierA)).rejects.toThrow();
 
     // Sem NCM em todos, não fecha (fornecedor e data já vieram da planilha).
     await expect(lots.closeBookingLot(admin, lot.id)).rejects.toThrow(
@@ -210,6 +221,12 @@ describe("no booking", () => {
         ncmByUserId: broker.id,
       });
     expect(await ncm.pendingNcmGroups(broker)).toEqual([]);
+    // Classificados continuam na mesa, com o NCM e quem deu, para conferir.
+    const classified = (await ncm.ncmDeskRows(broker)).filter(
+      (r) => r.group === "chair plastic",
+    );
+    expect(classified.every((r) => r.ncm === "94017900")).toBe(true);
+    expect(classified[0].ncmSource).toBe("broker");
 
     // Fecha; trocar o NCM depois refaz a previsão de preço do item (sem o
     // Sankhya nos testes: "manual", nada previsto); apagar não pode.

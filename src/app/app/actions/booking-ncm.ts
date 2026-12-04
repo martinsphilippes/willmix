@@ -50,6 +50,47 @@ export async function setBookingItemNcmAction(
   }
 }
 
+/**
+ * Mesa do NCM (dono, 04/12/2026): um NCM para os itens marcados na tabela,
+ * de qualquer grupo ou book. Volta o resultado para a própria tela.
+ */
+export async function applyNcmDeskAction(
+  itemIds: string[],
+  ncm: string,
+): Promise<{ ok: true; updated: number } | { ok: false; message: string }> {
+  try {
+    const user = await requireUser();
+    const input = z
+      .object({
+        itemIds: z.array(ID).min(1).max(200),
+        ncm: z.string().min(1).max(20),
+      })
+      .parse({ itemIds, ncm });
+    const { setBookingItemsNcm } = await import("@/lib/services/booking-ncm");
+    const { updated } = await setBookingItemsNcm(
+      user,
+      input.itemIds,
+      input.ncm,
+    );
+    revalidatePath(NCM_PAGE);
+    revalidatePath("/app/booking");
+    return { ok: true, updated };
+  } catch (error) {
+    const { getT } = await import("@/i18n/server");
+    const t = await getT();
+    const code = errorCode(NCM_PAGE, error);
+    const message =
+      [
+        `bookingNcm.error.${code}`,
+        `bookingLots.error.${code}`,
+        `common.${code}`,
+      ]
+        .map((k) => [k, t(k as DictionaryKey)] as const)
+        .find(([k, v]) => v !== k)?.[1] ?? fallbackError(t, code);
+    return { ok: false, message };
+  }
+}
+
 /** Despachante (ou Wellmix): um NCM para os itens marcados de um grupo. */
 export async function applyNcmGroupAction(form: FormData) {
   const user = await requireUser();

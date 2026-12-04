@@ -2120,7 +2120,8 @@ export async function pendingTasksFor(
               detail: "bookingNcm.task.detail",
               values: { group: group.key, n: group.items.length },
             },
-            link: "/app/ncm-items",
+            // Já filtrada pelo grupo de parecidos (dono, 04/12/2026).
+            link: `/app/ncm-items?group=${encodeURIComponent(group.key)}`,
             dueAt: null,
           },
           now,

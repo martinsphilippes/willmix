@@ -399,6 +399,12 @@ export async function canAccessDocument(
       (await isShowcaseDocument(doc.productId, doc.id))
     )
       return true;
+    // Despachante: a foto do item de book que foi para ele classificar o NCM
+    // (mesa do NCM, dono, 04/12/2026).
+    if (user.role === "broker" && user.partyId) {
+      const { brokerSeesNcmPhoto } = await import("./booking-ncm");
+      if (await brokerSeesNcmPhoto(user, doc.id)) return true;
+    }
     // Agência: as mesmas fotos de vitrine, só dos produtos de pedidos em que
     // ela é a agência (a arte precisa ver o produto).
     if (
