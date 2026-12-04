@@ -865,6 +865,8 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(
     page.locator('[data-inquiry-order-term="portCode"]'),
   ).toHaveValue("62");
+  // O embarque da entrega, para achar o pedido no calendário adiante.
+  const etd = await page.locator('input[name="d_etd_1"]').inputValue();
   // Sem credencial do Sankhya no teste: o pedido nasce só no portal e a
   // página diz isso, com o "Abrir o pedido".
   await page.click("[data-inquiry-order-submit]");
@@ -922,10 +924,35 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await openCell.locator("[data-clamp-toggle]").click();
   await expect(openCell.locator("[data-clamp-detail]")).toBeHidden();
 
+  // Programação de compra em calendário (dono, 04/12/2026): o seletor de
+  // Pedidos abre o calendário; o pedido aparece no dia do embarque, e o
+  // filtro "Embarque" mostra só essa data.
+  await page.goto("/app/orders");
+  await page.click('[data-orders-view-option="calendar"]');
+  await page.waitForURL(/\/app\/orders\/calendar/);
+  const calendarAt = `/app/orders/calendar?m=${etd.slice(0, 7)}&k=etd`;
+  await page.goto(calendarAt);
+  const etdEvent = page.locator(
+    `[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`,
+  );
+  await expect(etdEvent).toHaveAttribute("data-calendar-event", "etd");
+  await expect(
+    page.locator(
+      '[data-calendar-list] [data-calendar-row]:not([data-calendar-row="etd"])',
+    ),
+  ).toHaveCount(0);
+
   // 7. Visão do fornecedor (dono, 13/11/2026): na Preparação, só a faca, a
   // foto em alta e o prazo de cada produto, com a ajuda falando delas; o
   // prazo já vem com o combinado na negociação, para ele conferir e enviar.
   await login(page, "supplier.a@china.com");
+  // O fornecedor também vê o calendário, com os pedidos dele.
+  await page.goto(calendarAt);
+  await expect(
+    page.locator(
+      `[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`,
+    ),
+  ).toBeVisible();
   await page.goto(orderUrl);
   // A ajuda da seção é a dele, no idioma do login (este lê em chinês).
   await expect(page.locator("[data-stage-help=supplier]")).toContainText(
