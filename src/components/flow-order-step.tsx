@@ -1,4 +1,5 @@
 import { ownsParty } from "@/lib/auth/profile-view";
+import { OrderStepChat, stepChatRoles } from "./order-step-chat";
 import type { Requirement, User } from "@/lib/db/schema";
 import {
   currentMilestone,
@@ -442,12 +443,22 @@ export async function FlowOrderInStep({
           step: t(stepLabelKey(step)),
         })}
         actions={
-          <TextLink
-            href={`/app/flow/${step.block}/${step.key}`}
-            data-flow-back-step
-          >
-            {t("flow.order.back", { step: t(stepLabelKey(step)) })}
-          </TextLink>
+          <span className="flex flex-wrap items-center gap-3">
+            {/* Conversa na tela do passo (dono, 04/12/2026, H05). */}
+            <OrderStepChat
+              user={user}
+              order={order}
+              roles={stepChatRoles(id)}
+              back={returnTo}
+              t={t}
+            />
+            <TextLink
+              href={`/app/flow/${step.block}/${step.key}`}
+              data-flow-back-step
+            >
+              {t("flow.order.back", { step: t(stepLabelKey(step)) })}
+            </TextLink>
+          </span>
         }
       >
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OrderStepChat, stepChatRoles } from "@/components/order-step-chat";
 import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -296,12 +297,19 @@ export default async function PurchaseOrderPage({
         title={t("orderSign.title", { n: String(order.number) })}
         subtitle={t("orderSign.subtitle")}
         actions={
-          <Link
-            href={`/app/orders/${order.id}`}
-            className={`${linkClass} print:hidden`}
-          >
-            {t(isSupplier ? "orderSign.back.supplier" : "orderSign.back")}
-          </Link>
+          <span className="flex flex-wrap items-center gap-3 print:hidden">
+            {/* Conversa na tela de trabalho (dono, 04/12/2026, H05). */}
+            <OrderStepChat
+              user={user}
+              order={order}
+              roles={stepChatRoles("order/contract")}
+              back={`/app/orders/${order.id}/purchase-order`}
+              t={t}
+            />
+            <Link href={`/app/orders/${order.id}`} className={linkClass}>
+              {t(isSupplier ? "orderSign.back.supplier" : "orderSign.back")}
+            </Link>
+          </span>
         }
       />
       <ActionError t={t} code={errorCode} text={errorText} fields={null} />
