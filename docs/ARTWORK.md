@@ -1,6 +1,11 @@
 # Artes do pedido e tabela de preços (Fase F)
 
+## Quem aprova a arte (dono, 04/12/2026; vale por cima)
+
+O fornecedor manda o Die Cut e a foto em alta; a agência faz a arte; o **Marketing da Wellmix** aprova ou comenta para a agência aprimorar até aprovar. O **fornecedor não aprova a arte** (recebe a arte aprovada para produzir) e a agência não fala direto com o fornecedor: tudo passa pela Wellmix. O Marketing é a função Designer, que em produção é a única com a ação "Validar a arte" (Equipe → Funções e acessos); o padrão do código ainda dá a ação a quem abre Pedidos, usado só no modo memória e nos testes. Mapa P5 e P5? revistos no mesmo dia.
+
 ## Cartão "Artes" no pedido
+
 Visível para a Wellmix, para o designer do pedido e para a agência do pedido.
 
 - **Designer**:
@@ -19,7 +24,9 @@ Visível para a Wellmix, para o designer do pedido e para a agência do pedido.
   - o zip é gerado em fluxo, sem carregar tudo na memória.
 
 ## Tabela de preços
+
 Em Marketing → **Tabela de preços** (só a Wellmix): cada produto ativo com:
+
 - o último preço praticado (valor ao cliente ÷ quantidade da última solicitação com fornecedor escolhido);
 - o pedido mínimo, o FOB unitário e a data.
 
