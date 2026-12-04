@@ -38,6 +38,12 @@ Os valores vêm da ficha do pedido (`purchase_sheets`), da variação pedida e d
 
 A folha é **apresentação**: a versão que as partes assinam (a impressão digital) continua sendo o conteúdo comercial do `OrderDocument` (produto, quantidade, preço, total, incoterm, MOQ, prazo, pagamento, embalagem). Preencher a ficha depois da assinatura muda a folha, não a versão assinada.
 
+## 2d. Assinatura off-line, só pelo arquivo (dono, 04/12/2026; vale por cima)
+
+Decisão do dono, na revisão do card H05: "a assinatura é off-line: o fornecedor imprime, assina e carrega no sistema", para os dois lados e em todo pedido, sem o aceite no portal e sem provedor de assinatura eletrônica. A assinatura vale também como o aceite da programação de entregas (o fornecedor não confirma as datas à parte). Mapa P11 revisto no mesmo dia.
+
+No portal isso já vale para todo pedido criado hoje: o único caminho é a tela de criação do pedido da Consulta (docs/INQUIRY_ORDER.md, seção 10), que gera o pedido de compra (`flow = supplier_request`), e nele as duas partes só assinam com o arquivo (`signature_file_required`, desde a seção 2b). O aceite no portal da seção 2b fica só no fluxo antigo (pedidos que não nascem mais) e nos testes dele.
+
 ## 2c. Ordem nova: a assinatura vem depois da arte e do selo (10/11/2026)
 
 Decisão do dono: a assinatura do documento sai do começo do pedido e vai para **depois da arte**. A tela de assinatura não muda; muda a ordem das etapas.
@@ -96,7 +102,7 @@ Sem coluna nova: a assinatura fica no próprio item da etapa (`requirements.valu
 
 ## 8. Melhorias futuras
 
-- Assinatura com validade jurídica por serviço externo (Clicksign, DocuSign) quando contratado.
+- Assinatura com validade jurídica por serviço externo (Clicksign, DocuSign): fora do plano desde 04/12/2026 (assinatura off-line, seção 2d).
 - Alçada por função para a assinatura da Wellmix e reassinatura obrigatória quando o documento muda.
 - Guardar o PDF gerado junto ao pedido e lembrete por prazo ao fornecedor.
 - Folha do pedido: foto do produto e a página "Shipping Mark" no PDF (o gerador ainda não embute imagens); campos de EAN, DUN, trading, LI, comissão e medidas da embalagem da peça no cadastro; texto dos procedimentos editável nas Configurações.
