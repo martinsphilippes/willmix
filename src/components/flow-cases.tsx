@@ -65,11 +65,14 @@ export function FlowCases({
   tasks,
   t,
   now = new Date(),
+  suppliers,
 }: {
   step: FlowStep;
   tasks: Task[];
   t: Translate;
   now?: Date;
+  /** Fornecedor de cada pedido (pedido → nome); só para a Wellmix. */
+  suppliers?: Map<string, string>;
 }) {
   if (!tasks.length) return <Empty>{t("flow.cases.empty")}</Empty>;
   return (
@@ -77,6 +80,8 @@ export function FlowCases({
       <thead>
         <tr>
           <Th>{t("flow.cases.what")}</Th>
+          <Th>{t("flow.cases.order")}</Th>
+          {suppliers ? <Th>{t("flow.cases.supplier")}</Th> : null}
           <Th>{t("flow.cases.due")}</Th>
           <Th>{t("flow.cases.since")}</Th>
           <Th className={cx(PIN, "bg-zinc-50")}>
@@ -107,6 +112,12 @@ export function FlowCases({
                   {caseDetail(task, step, t)}
                 </div>
               </Td>
+              <Td className="whitespace-nowrap">
+                {task.orderNumber ? `#${task.orderNumber}` : "—"}
+              </Td>
+              {suppliers ? (
+                <Td>{(task.orderId && suppliers.get(task.orderId)) || "—"}</Td>
+              ) : null}
               <Td className="whitespace-nowrap">
                 {task.overdue ? (
                   <Badge tone="danger">{t("common.overdue")}</Badge>
