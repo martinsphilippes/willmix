@@ -522,7 +522,11 @@ async function tickPhase(
     const message = error instanceof Error ? error.message : String(error);
     const retries = (state.retries ?? 0) + 1;
     if (transientDailyError(error) && retries <= DAILY_RETRY_LIMIT) {
-      console.error("[sankhya-daily] queda de conexão, tenta de novo", state.phase, error);
+      console.error(
+        "[sankhya-daily] queda de conexão, tenta de novo",
+        state.phase,
+        error,
+      );
       const next = { ...state, retries, error: message.slice(0, 300) };
       return writeSetting(SANKHYA_DAILY_KEY, next)
         .then(() => next)

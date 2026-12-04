@@ -92,7 +92,11 @@ describe("carga diária dos pedidos do Sankhya", () => {
       table: string,
       query?: { filter?: { key?: string } },
     ) => {
-      if (table === "settings" && query?.filter?.key === "sankhya.ordersLoad" && cuts > 0) {
+      if (
+        table === "settings" &&
+        query?.filter?.key === "sankhya.ordersLoad" &&
+        cuts > 0
+      ) {
         cuts--;
         return Promise.reject(new TypeError("fetch failed"));
       }
@@ -100,7 +104,11 @@ describe("carga diária dos pedidos do Sankhya", () => {
     }) as typeof store.list);
     try {
       let state = await daily.tickSankhyaDaily();
-      expect(state).toMatchObject({ phase: "load", retries: 1, error: "fetch failed" });
+      expect(state).toMatchObject({
+        phase: "load",
+        retries: 1,
+        error: "fetch failed",
+      });
       state = await daily.tickSankhyaDaily();
       expect(state).toMatchObject({ phase: "load", retries: 2 });
       // A conexão voltou: o passo anda e a contagem zera.
@@ -118,13 +126,15 @@ describe("carga diária dos pedidos do Sankhya", () => {
     await set({ phase: "load", retries: daily.DAILY_RETRY_LIMIT });
     const store = getStore();
     const list = store.list.bind(store);
-    const spy = vi.spyOn(store, "list").mockImplementation(((
-      table: string,
-      query?: { filter?: { key?: string } },
-    ) =>
-      table === "settings" && query?.filter?.key === "sankhya.ordersLoad"
-        ? Promise.reject(new TypeError("fetch failed"))
-        : list(table as never, query as never)) as typeof store.list);
+    const spy = vi
+      .spyOn(store, "list")
+      .mockImplementation(((
+        table: string,
+        query?: { filter?: { key?: string } },
+      ) =>
+        table === "settings" && query?.filter?.key === "sankhya.ordersLoad"
+          ? Promise.reject(new TypeError("fetch failed"))
+          : list(table as never, query as never)) as typeof store.list);
     try {
       expect(await daily.tickSankhyaDaily()).toMatchObject({
         phase: "failed",
@@ -139,9 +149,13 @@ describe("carga diária dos pedidos do Sankhya", () => {
     expect(daily.transientDailyError(new TypeError("fetch failed"))).toBe(true);
     expect(daily.transientDailyError(new TypeError("terminated"))).toBe(true);
     expect(
-      daily.transientDailyError(Object.assign(new Error("x"), { name: "TimeoutError" })),
+      daily.transientDailyError(
+        Object.assign(new Error("x"), { name: "TimeoutError" }),
+      ),
     ).toBe(true);
-    expect(daily.transientDailyError(new Error("sem administrador ativo"))).toBe(false);
+    expect(
+      daily.transientDailyError(new Error("sem administrador ativo")),
+    ).toBe(false);
   });
 
   it("rodada que passou do tempo: para", async () => {
