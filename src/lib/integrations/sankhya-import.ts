@@ -28,6 +28,7 @@ import {
 import { DEFAULT_SANKHYA_ERP, getSankhyaErpSettings } from "./sankhya-settings";
 import { pendingPartySync, pendingProductSync } from "@/lib/sankhya-pending";
 import {
+  findSankhyaPartner,
   findSankhyaSupplier,
   isSankhyaSupplierType,
   sankhyaSuppliersByCode,
@@ -513,7 +514,7 @@ export async function upsertParty(
   // (src/lib/sankhya-supplier.ts).
   let party =
     data.type === "supplier"
-      ? findSankhyaSupplier(ctx.parties, key)
+      ? findSankhyaPartner(ctx.parties, key)
       : ctx.parties.find((p) => p.sankhyaCode === key && p.type === data.type);
   let outcome: ImportOutcome = "existing";
   const fields = {
@@ -909,7 +910,7 @@ export async function upsertSuppliersFromView(
       continue;
     }
     const data = supplierViewData(row, contacts.get(key));
-    const before = findSankhyaSupplier(ctx.parties, key);
+    const before = findSankhyaPartner(ctx.parties, key);
     if (before?.sankhyaRefs)
       data.sankhyaRefs = { ...before.sankhyaRefs, ...data.sankhyaRefs };
     await upsertParty(ctx, "partners", key, data);

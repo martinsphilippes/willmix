@@ -205,15 +205,15 @@ describe("catálogo de campos", () => {
     });
   });
 
-  it("a tela nasce só para o Cadastro; o Comprador, o Gerente de produto, o Planejamento, o designer e Vendas não (dono, 01/12/2026)", async () => {
+  it("a tela nasce para o Cadastro e o Comprador (dono, 04/12/2026); o Gerente de produto, o Planejamento, o designer e Vendas não", async () => {
     const { canOpen } = await import("@/lib/auth/screens");
     const who = (fn: string) =>
       ({ role: "operator", functions: [fn] }) as Parameters<typeof canOpen>[0];
     expect(canOpen(who("catalog"), "productRegistration")).toBe(true);
+    expect(canOpen(who("buyer"), "productRegistration")).toBe(true);
     // O GP só consulta o cadastro do item dele (conversa); quem cadastra é o
-    // Cadastro, que não trabalha books.
+    // Cadastro (e o Comprador), que não trabalha books.
     for (const fn of [
-      "buyer",
       "product_manager",
       "planner",
       "designer",

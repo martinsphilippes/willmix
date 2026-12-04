@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
 import {
+  findSankhyaPartner,
   findSankhyaSupplier,
   isSankhyaSupplierType,
   partyTypeFromSankhya,
@@ -93,6 +94,50 @@ describe("carga do Sankhya", () => {
       (p) => p.sankhyaCode === "62387",
     );
     expect(same).toHaveLength(1);
+  });
+});
+
+describe("Despachante reclassificado no portal (dono, 04/12/2026)", () => {
+  it("a regra pura acha o parceiro do código, nunca o cliente", () => {
+    const parties = [
+      { id: "c", type: "customer" as const, sankhyaCode: "80" },
+      { id: "b", type: "broker" as const, sankhyaCode: "80" },
+    ];
+    expect(findSankhyaPartner(parties, "80")?.id).toBe("b");
+    expect(findSankhyaPartner([parties[0]], "80")).toBeUndefined();
+  });
+
+  it("a carga atualiza o Despachante do código, sem criar outro Fornecedor", async () => {
+    const store = getStore();
+    const kept = await store.create("parties", {
+      ...PARTY_EXTRA_DEFAULTS,
+      type: "broker",
+      name: "DESPACHANTE TESTE",
+      country: "BRASIL",
+      email: null,
+      phone: null,
+      taxId: null,
+      notes: null,
+      sankhyaCode: "77080",
+      active: true,
+    });
+    const party = await upsertParty(
+      await importContext(admin, true),
+      "partners",
+      "77080",
+      {
+        type: "supplier",
+        name: "DESPACHANTE TESTE LTDA",
+        taxId: null,
+        active: true,
+        sankhyaType: null,
+      },
+    );
+    expect(party.id).toBe(kept.id);
+    expect(party.type).toBe("broker");
+    expect(
+      (await store.list("parties")).filter((p) => p.sankhyaCode === "77080"),
+    ).toHaveLength(1);
   });
 });
 
