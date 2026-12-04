@@ -49,3 +49,63 @@ conseguiu sozinha (sem pedir acesso ao administrador), se o aviso ou a
 pendência chegou e para quem, o idioma da tela de cada lado (o Supplier em
 chinês ou inglês) e qualquer texto confuso. Cada problema vira um item novo
 no quadro, ligado à H03.
+
+## I4. Comprador → Fornecedor (pedido, aceite assinado por arquivo e programação)
+
+História H05 "Pedido, arte e certificação". Regras do dono de 04/12/2026: a
+assinatura é off-line (o fornecedor imprime, assina e carrega o arquivo) e
+vale como o aceite do pedido e da programação (docs/ORDER_SIGNATURE.md, 2d;
+mapa P11). Teste automático: o caminho principal
+(`tests/e2e/happy-path.spec.ts`, do pedido de compra ao contrato) e o
+calendário (`tests/e2e/booking-supplier-request.spec.ts`).
+
+**Logins para a passagem:** um analista com a função **Comprador** (sem
+administrador) e o login do **Supplier** do pedido.
+
+| # | Quem age | O que faz (onde) | O que o outro lado vê | Aviso ou pendência que chega | Conferir |
+|---|----------|------------------|-----------------------|------------------------------|----------|
+| 0 | Comprador | Consulta → "Criar pedido" → confere fornecedor, condições e quantidades por entrega (docs/INQUIRY_ORDER.md) | O pedido aparece em Pedidos do Supplier | — | O Supplier não vê o preço de compra de outro fornecedor nem as colunas internas |
+| 1 | Comprador | Documento do pedido (`/app/orders/<id>/purchase-order`): assina pela Wellmix (a Wellmix assina primeiro) | O Supplier vê "Abrir e assinar o documento" | Supplier: a assinatura nas Pendências | A conversa do passo ("Conversar com o fornecedor") abre no canto, sem sair da tela |
+| 2 | Supplier | Abre o documento, imprime, assina e carrega o arquivo assinado | O Comprador vê o arquivo assinado no documento e no passo Contrato | — | Não há "aceitar" no portal: só o arquivo vale, como aceite do pedido e da programação (entregas e datas do documento); os filhos da programação seguem (docs/INQUIRY_ORDER.md, seção 9) |
+| 3 | Os dois | Pedido → Pedidos → **Calendário** | Cada entrega no dia combinado, no embarque, no porto e na Wellmix | — | O Supplier só vê os pedidos dele |
+
+## I5. Marketing ↔ Agência, com o fornecedor pela Wellmix (die cut, briefing, arte e aprovação)
+
+Regras do dono de 04/12/2026 (mapa P5 e P5?): o fornecedor envia o die cut e
+a foto em alta, a agência faz a arte e **só a Wellmix (Marketing) aprova** ou
+devolve com o comentário até aprovar; o fornecedor não aprova a arte; tudo
+passa pela Wellmix (a agência não fala direto com o fornecedor;
+docs/ARTWORK.md, "Quem aprova a arte" e "Briefing da arte"). Teste
+automático: o caminho principal (`tests/e2e/happy-path.spec.ts`, passos 6a a
+6c e a tela Pedido → Arte, com o briefing).
+
+**Logins para a passagem:** um analista de **Marketing** (função designer,
+com a validação da arte), o login da **agência** do pedido e o do
+**Supplier**.
+
+| # | Quem age | O que faz (onde) | O que o outro lado vê | Aviso ou pendência que chega | Conferir |
+|---|----------|------------------|-----------------------|------------------------------|----------|
+| 0 | Supplier | Material de arte (`/app/orders/<id>/die-cut`): die cut, foto em alta, mínimo e prazo por produto | A Wellmix vê o material no passo; a agência ainda não | Comprador: aprovar o material de arte | A agência não tem o que enviar antes da aprovação |
+| 1 | Marketing | Pedido → Arte → o pedido → quadro **Briefing da arte** (o pedido à agência) | A agência vê o briefing com, por produto, die cut, foto em alta, medidas, cores/Pantone, EAN, selo e os prompts da família | Agência: aviso do briefing e a arte nas Pendências (mesa da agência) | O fornecedor não vê o briefing; outra agência também não |
+| 2 | Agência | Envia a arte do produto (Resolver na linha) | O Marketing vê a arte na linha da validação | Marketing: "Validação da arte" | A conversa do passo da agência é só com a Wellmix |
+| 3 | Marketing | Devolve com o comentário ("Logo maior") ou aprova | Na devolução, a agência vê o motivo e a vez volta para ela | Agência: "Arte devolvida" na mesa (selo Devolvida) | O fornecedor não é chamado a aprovar |
+| 4 | Agência | Reenvia; o Marketing aprova; depois a arte final com o selo (com o certificado) | O pedido segue para a Certificação e o material | — | Dúvida do fornecedor sobre a arte vai pela conversa dele com a Wellmix |
+
+## I6. Wellmix ↔ Certificadora (fila, agenda e certificado)
+
+Regras do dono de 04/12/2026 (mapa P15): datas de ensaio e de auditoria por
+pedido, num calendário como o da programação (docs/CERTIFICATION.md,
+"Agenda da certificação"). Teste automático: o caminho principal
+(`tests/e2e/happy-path.spec.ts`, passo 6d: a fila Pedido → Certificação, a
+agenda, a mesa da certificadora, o calendário da Wellmix, o certificado, o
+memorial e o selo).
+
+**Logins para a passagem:** um analista da Wellmix com a tela de pedidos (sem
+administrador) e o login da **certificadora (OCP)** do pedido.
+
+| # | Quem age | O que faz (onde) | O que o outro lado vê | Aviso ou pendência que chega | Conferir |
+|---|----------|------------------|-----------------------|------------------------------|----------|
+| 0 | OCP | Pedido → Certificação: uma linha por produto, com busca, filtros e abas → "Resolver" | — | — | Não abre o documento do pedido (tem o preço de compra) |
+| 1 | OCP | Quadro **Agenda da certificação**: marca o ensaio (dia, hora, laboratório) | O analista dono do pedido vê o compromisso no passo e no **Calendário** (tipo Certificação, ◆) | Analista: aviso "Ensaio marcado" | O compromisso também aparece na fila "Agenda" da mesa da OCP; o fornecedor e a agência não veem |
+| 2 | Wellmix | Marca a auditoria ou muda a data (cancela e marca de novo) | A OCP vê o compromisso e o cancelado | OCP: aviso do compromisso | O dia passado ainda marcado aparece "Atrasado" |
+| 3 | OCP | Depois do ensaio: "Feito" na agenda; sobe o certificado do produto, o memorial e o selo | A Wellmix vê o certificado no passo e a agência pode fazer a arte final com o selo | Agência: arte final com o selo | A conversa do passo da OCP é só com a Wellmix |
