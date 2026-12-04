@@ -1,3 +1,4 @@
+import { OrderStepChat, stepChatRoles } from "@/components/order-step-chat";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -199,9 +200,19 @@ export default async function DieCutPage({
         title={t("dieCut.title")}
         subtitle={t("dieCut.subtitle", { n: order.number })}
         actions={
-          <LinkButton href={`/app/orders/${order.id}`}>
-            {t("dieCut.back")}
-          </LinkButton>
+          <span className="flex flex-wrap items-center gap-2">
+            {/* Conversa na tela de trabalho (dono, 04/12/2026, H05). */}
+            <OrderStepChat
+              user={user}
+              order={order}
+              roles={stepChatRoles("order/art-material")}
+              back={`/app/orders/${order.id}/die-cut`}
+              t={t}
+            />
+            <LinkButton href={`/app/orders/${order.id}`}>
+              {t("dieCut.back")}
+            </LinkButton>
+          </span>
         }
       />
       <p className="mb-3 max-w-3xl text-sm leading-relaxed text-zinc-600">

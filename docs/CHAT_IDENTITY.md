@@ -43,6 +43,10 @@ Componente único: `src/components/chat-identity.tsx`.
 - Mensagens: a lista mostra a outra pessoa com o login. "Nova conversa" da Wellmix busca o login pelo nome, pelo e-mail ou pela empresa. Quem é de fora tem "Falar com a Wellmix", com a lista curta.
 - Não mostra "entregue" nem "lido": o portal guarda só até onde cada login leu o assunto (`message_reads`), o que não comprova a leitura de cada mensagem.
 
+## Conversa nas telas de trabalho dos passos (dono, 04/12/2026, card H05)
+
+"Em cada tela de trabalho sempre temos chat para dialogar entre as partes, com tradução." O botão de conversa do pedido (caixa flutuante, o mesmo assunto do pedido, com arquivos, fotos e a tradução do chat) aparece também no pedido dentro do passo (`/app/flow/<bloco>/<passo>/<pedido>`, o "Resolver"), no documento do pedido (`/purchase-order`) e no Die Cut (`/die-cut`). A Wellmix conversa com as empresas do passo (Arte: agência e fornecedor; Certificação: certificadora e agência; Die Cut: fornecedor e agência; os outros: fornecedor); quem é de fora tem só "Conversar com a Wellmix": a agência e a certificadora não falam direto com o fornecedor, tudo passa pela Wellmix (dono, 04/12/2026). Código: `src/components/order-step-chat.tsx` (`stepChatRoles`).
+
 ## Fora deste trabalho
 
 - O chat da solicitação ao fornecedor (`/app/supplier-requests/[id]`, `request-chat.tsx`) continua mostrando só "Wellmix" ou "Fornecedor". A unificação fica para um trabalho separado (decisão 4).
