@@ -23,6 +23,7 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { canSeeMoney } from "@/lib/auth/function-access";
 import { partnerStepsOf, stepId } from "@/lib/flow";
 import { FlowCases } from "@/components/flow-cases";
+import { orderSupplierNames } from "@/lib/services/order-supplier-names";
 import { FlowStepWork } from "@/components/flow-step-work";
 import {
   FlowFreightWork,
@@ -306,7 +307,16 @@ export default async function FlowStepPage({
           <Alert tone="success">{t("flow.work.saved")}</Alert>
         </div>
       ) : null}
-      <FlowCases step={step} tasks={tasks} t={t} />
+      <FlowCases
+        step={step}
+        tasks={tasks}
+        t={t}
+        suppliers={
+          wellmix
+            ? await orderSupplierNames(tasks.map((x) => x.orderId))
+            : undefined
+        }
+      />
       {listOnly ? null : (
         <>
           <FlowRequirementWork user={user} step={step} tasks={all} t={t} />
