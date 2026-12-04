@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
@@ -81,6 +81,67 @@ describe("carga diária dos pedidos do Sankhya", () => {
     expect(state.phase).toBe("done");
     expect(state.lastSuccessAt).toBeTruthy();
     expect(state.lastResult).toEqual({ created: 0, updated: 0, containers: 0 });
+  });
+
+  it("queda de conexão na carga: tenta de novo no próximo passo, sem parar a rodada", async () => {
+    await set({ phase: "load" });
+    const store = getStore();
+    const list = store.list.bind(store);
+    let cuts = 2;
+    const spy = vi.spyOn(store, "list").mockImplementation(((
+      table: string,
+      query?: { filter?: { key?: string } },
+    ) => {
+      if (table === "settings" && query?.filter?.key === "sankhya.ordersLoad" && cuts > 0) {
+        cuts--;
+        return Promise.reject(new TypeError("fetch failed"));
+      }
+      return list(table as never, query as never);
+    }) as typeof store.list);
+    try {
+      let state = await daily.tickSankhyaDaily();
+      expect(state).toMatchObject({ phase: "load", retries: 1, error: "fetch failed" });
+      state = await daily.tickSankhyaDaily();
+      expect(state).toMatchObject({ phase: "load", retries: 2 });
+      // A conexão voltou: o passo anda e a contagem zera.
+      state = await daily.tickSankhyaDaily();
+      expect(state).toMatchObject({ retries: 0, error: null });
+      for (let i = 0; i < 6 && state.phase === "load"; i++)
+        state = await daily.tickSankhyaDaily();
+      expect(state.phase).toBe("done");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("queda de conexão que se repete além do limite: para e avisa", async () => {
+    await set({ phase: "load", retries: daily.DAILY_RETRY_LIMIT });
+    const store = getStore();
+    const list = store.list.bind(store);
+    const spy = vi.spyOn(store, "list").mockImplementation(((
+      table: string,
+      query?: { filter?: { key?: string } },
+    ) =>
+      table === "settings" && query?.filter?.key === "sankhya.ordersLoad"
+        ? Promise.reject(new TypeError("fetch failed"))
+        : list(table as never, query as never)) as typeof store.list);
+    try {
+      expect(await daily.tickSankhyaDaily()).toMatchObject({
+        phase: "failed",
+        failedAt: "load",
+      });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("só a queda de conexão conta como passageira", () => {
+    expect(daily.transientDailyError(new TypeError("fetch failed"))).toBe(true);
+    expect(daily.transientDailyError(new TypeError("terminated"))).toBe(true);
+    expect(
+      daily.transientDailyError(Object.assign(new Error("x"), { name: "TimeoutError" })),
+    ).toBe(true);
+    expect(daily.transientDailyError(new Error("sem administrador ativo"))).toBe(false);
   });
 
   it("rodada que passou do tempo: para", async () => {

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { User } from "@/lib/db";
 import { getStore } from "@/lib/db";
+import { isConnectionCut } from "@/lib/db/supabase-store";
 import { dataMode, supabaseEnv } from "@/lib/env";
 import {
   getFullLoadProgress,
@@ -92,6 +93,13 @@ const REGISTRY_LIMIT_MS = 4 * HOUR;
 const PROJECTION_LIMIT_MS = 30 * 60_000;
 /** Tempo de cada passo da carga dentro da chamada de 60 s do agendador. */
 const LOAD_STEP_MS = 22_000;
+/**
+ * Conexão que caiu no meio de um passo (Supabase ou Sankhya, "fetch failed",
+ * tempo esgotado da chamada): o passo tenta de novo no próximo tique, sem
+ * parar a rodada, até este número de vezes seguidas (04/12/2026: a carga
+ * parou em 90% por uma conexão só).
+ */
+export const DAILY_RETRY_LIMIT = 3;
 
 export type SankhyaDailyPhase =
   "idle" | "registry" | "copy" | "projection" | "load" | "done" | "failed";
@@ -121,6 +129,8 @@ export interface SankhyaDailyState {
   registry?: DailyRegistryState | null;
   /** A última rodada em que todos os cadastros terminaram. */
   lastRegistryAt?: string | null;
+  /** Quedas de conexão seguidas no passo atual (`DAILY_RETRY_LIMIT`). */
+  retries?: number;
 }
 
 const EMPTY: SankhyaDailyState = {
@@ -243,6 +253,7 @@ export async function startSankhyaDaily(
     ...state,
     phase: "registry",
     failedAt: null,
+    retries: 0,
     startedAt: at,
     phaseAt: at,
     finishedAt: null,
@@ -405,6 +416,31 @@ export async function tickSankhyaDaily(
 ): Promise<SankhyaDailyState> {
   const state = await getSankhyaDaily();
   if (!dailyRunning(state)) return state;
+  const result = await tickPhase(state, now);
+  // Passo que andou depois de uma queda: zera a contagem.
+  if (state.retries && result.retries === state.retries) {
+    const next = {
+      ...result,
+      retries: 0,
+      error: result.phase === "failed" ? result.error : null,
+    };
+    await writeSetting(SANKHYA_DAILY_KEY, next);
+    return next;
+  }
+  return result;
+}
+
+/** Erro de conexão que vale tentar de novo no próximo tique. */
+export function transientDailyError(error: unknown): boolean {
+  if (isConnectionCut(error)) return true;
+  const name = (error as { name?: string } | null)?.name;
+  return name === "TimeoutError" || name === "AbortError";
+}
+
+async function tickPhase(
+  state: SankhyaDailyState,
+  now: number,
+): Promise<SankhyaDailyState> {
   try {
     if (state.startedAt && now - Date.parse(state.startedAt) > RUN_LIMIT_MS)
       return await fail(state, "tempo esgotado");
@@ -483,9 +519,15 @@ export async function tickSankhyaDaily(
     );
     return next;
   } catch (error) {
-    return fail(
-      state,
-      error instanceof Error ? error.message : String(error),
-    ).catch(() => state);
+    const message = error instanceof Error ? error.message : String(error);
+    const retries = (state.retries ?? 0) + 1;
+    if (transientDailyError(error) && retries <= DAILY_RETRY_LIMIT) {
+      console.error("[sankhya-daily] queda de conexão, tenta de novo", state.phase, error);
+      const next = { ...state, retries, error: message.slice(0, 300) };
+      return writeSetting(SANKHYA_DAILY_KEY, next)
+        .then(() => next)
+        .catch(() => state);
+    }
+    return fail(state, message).catch(() => state);
   }
 }
