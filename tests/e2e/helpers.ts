@@ -276,7 +276,13 @@ export async function importAndClose(
   page: Page,
   file: ReturnType<typeof bookingSheet>,
   supplierName: string,
-  { checkSupplierPicker = false, typeSupplier = false } = {},
+  {
+    checkSupplierPicker = false,
+  }: {
+    checkSupplierPicker?: boolean;
+    /** Sem efeito desde 04/12/2026: o nome é sempre digitado. */
+    typeSupplier?: boolean;
+  } = {},
 ) {
   await page.goto("/app/booking/import");
   await page
@@ -284,9 +290,10 @@ export async function importAndClose(
     .setInputFiles(file);
   await fillBookMeta(page);
   // O Supplier do book digitado (o "Fornecedor" da Seleção de itens; dono,
-  // 25/11/2026).
-  if (typeSupplier)
-    await page.locator("[data-book-supplier-name]").fill(supplierName);
+  // 25/11/2026). Sempre: o campo Supplier do book só lista Supplier/Trading
+  // (dono, 04/12/2026), e o fornecedor de demonstração (cadastro antigo de
+  // Fornecedor, com login) vira o Supplier pelo nome digitado na importação.
+  await page.locator("[data-book-supplier-name]").fill(supplierName);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   // A etapa chama-se Book (dono, 13/11/2026; antes "Booking"): o título, a
@@ -343,23 +350,9 @@ export async function importAndClose(
     await expect(options).toHaveCount(0);
     await combo.press("Escape");
     await expect(combo).toHaveValue(new RegExp(supplierName));
-    // Trocar e voltar: cada escolha grava sozinha.
-    await combo.click();
-    await options.first().click();
-    await expect(
-      page.locator(
-        '[data-booking-lot-supplier] [data-booking-row-note="saved"]',
-      ),
-    ).toBeVisible();
-    await combo.click();
-    await combo.fill(supplierName);
-    await options.filter({ hasText: supplierName }).first().click();
-    await expect(combo).toHaveValue(new RegExp(supplierName));
-    await expect(
-      page.locator(
-        '[data-booking-lot-supplier] [data-booking-row-note="saved"]',
-      ),
-    ).toBeVisible();
+    // A busca só lista as Factory (dono, 04/12/2026); a fábrica de
+    // demonstração (cadastro antigo de Fornecedor) aparece por ser a atual
+    // (sem "trocar e voltar": fora da lista, não voltaria).
   }
   // NCM obrigatório (docs/BOOKING.md, "NCM do item"): sem produto parecido
   // no cadastro, o item fica com o despachante; a Wellmix preenche aqui.
@@ -393,8 +386,11 @@ export async function setBookFamily(page: Page, code = "20000000") {
 
 /**
  * Supplier do book (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o book só
- * fecha com ele. Book sem Supplier: escolhe como Supplier o fornecedor da
- * planilha (o cadastro de demonstração, que tem login), como a Wellmix faria.
+ * fecha com ele. Book sem Supplier: escolhe na busca do campo (só
+ * Supplier/Trading) o de mesmo nome da fábrica da planilha. O fornecedor de
+ * demonstração é um cadastro antigo de Fornecedor e não aparece na busca:
+ * os testes o põem como Supplier pelo nome digitado na importação
+ * (`importAndClose`, `fillBookMeta(page, type, supplier)`).
  */
 export async function ensureBookSupplier(page: Page) {
   if (!(await page.locator('[data-book-supplier-gap="no_supplier"]').count()))
@@ -914,13 +910,19 @@ export async function fillQuoteSheet(form: Locator, productId: string) {
  * Importar book: nº da loja e nome do supplier (abertos) e o Tipo de item,
  * obrigatório (dono, 23 e 24/11/2026; docs/BOOKING.md, "Dinâmica dos books").
  */
-export async function fillBookMeta(page: Page, itemType = "Teste E2E") {
+export async function fillBookMeta(
+  page: Page,
+  itemType = "Teste E2E",
+  supplierName?: string,
+) {
   // FOB ou EXW (dono, 24/11/2026): FOB, como as planilhas dos testes.
   await page.locator("[data-book-incoterm]").selectOption("FOB");
   await page.locator("[data-book-store-number]").fill("A 154678");
   // A Fábrica fica em branco: vale a da planilha (digitada diferente, as
   // linhas divergem e o book não fecha; coberto em book-work.spec.ts).
   await page.locator("[data-book-item-type]").fill(itemType);
+  if (supplierName)
+    await page.locator("[data-book-supplier-name]").fill(supplierName);
 }
 
 /** O pedido na tela do passo Inspeção (onde fica o relatório por produto). */

@@ -112,7 +112,15 @@ describe("Família do produto na capa do book", () => {
     await expect(lots.closeBookingLot(admin, lot.id)).rejects.toThrow(
       "book_supplier_required",
     );
+    // O campo Supplier só aceita o Supplier/Trading (dono, 04/12/2026): o
+    // fornecedor de demonstração ainda é "Fornecedor" e é recusado até ser
+    // classificado.
+    await expect(
+      lots.setBookingLotPartner(admin, lot.id, lot.supplierId),
+    ).rejects.toThrow("booking_partner_invalid");
+    await getStore().update("parties", lot.supplierId!, { type: "trading" });
     await lots.setBookingLotPartner(admin, lot.id, lot.supplierId);
+    await getStore().update("parties", lot.supplierId!, { type: "supplier" });
     const closed = await lots.closeBookingLot(admin, lot.id);
     expect(closed.status).toBe("closed");
   });

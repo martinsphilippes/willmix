@@ -746,11 +746,29 @@ export function sortBookingLots(
 }
 
 /**
- * Tipos que podem ser a Fábrica do book (`booking_lots.supplierId`, dono,
- * 04/12/2026): a Factory e, como antes, o cadastro de Fornecedor. A fábrica
- * cadastrada pelo book nasce Factory.
+ * Tipos que podem ser a Factory do book (`booking_lots.supplierId`): só a
+ * Factory (dono, 04/12/2026). A fábrica cadastrada pelo book nasce Factory.
  */
-export const BOOK_FACTORY_TYPES = ["factory", "supplier"] as const;
+export const BOOK_FACTORY_TYPES = ["factory"] as const;
+
+/**
+ * Tipos que podem ser o Supplier do book (`booking_lots.partnerId`): só o
+ * Supplier/Trading (dono, 04/12/2026). O Supplier cadastrado pelo book nasce
+ * Supplier/Trading. O valor já gravado de outro tipo continua aparecendo.
+ */
+export const BOOK_SUPPLIER_TYPES = ["trading", "supplier_partner"] as const;
+
+/**
+ * Reconhecer pelo nome (a fábrica da planilha, o Supplier digitado na
+ * importação) acha também o cadastro antigo de Fornecedor ainda não
+ * classificado, para não nascer um cadastro repetido. A busca nos campos e
+ * a escolha à mão ficam só com o tipo certo.
+ */
+export const BOOK_FACTORY_MATCH_TYPES = [...BOOK_FACTORY_TYPES, "supplier"];
+export const BOOK_SUPPLIER_MATCH_TYPES = [...BOOK_SUPPLIER_TYPES, "supplier"];
+
+export const isBookSupplier = (p: Pick<Party, "type">) =>
+  (BOOK_SUPPLIER_TYPES as readonly string[]).includes(p.type);
 
 /**
  * Tipos que podem ser o responsável pelo booking: o fornecedor, os parceiros
