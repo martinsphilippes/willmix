@@ -1,6 +1,7 @@
 import type { Translate } from "@/i18n";
 import { Field, Input } from "@/components/ui";
 import { BookIncotermFields } from "@/components/book-incoterm-fields";
+import { SuggestInput } from "@/components/suggest-input";
 
 /**
  * Campos do card "Planilha do book" compacto (dono, 24/11/2026): 36 px de
@@ -125,22 +126,17 @@ export function BookMetaFields({
         label={t("bookWork.itemType")}
         hint={inline ? undefined : t("bookWork.itemTypeHint")}
       >
-        <Input
+        {/* Lista de verdade ou só texto (dono, 04/12/2026). */}
+        <SuggestInput
           name="itemType"
           required={required}
           maxLength={80}
           defaultValue={itemType ?? ""}
-          list={listId}
-          autoComplete="off"
+          options={types}
           className={fieldClass}
           aria-describedby={inline ? itemTypeHintId : undefined}
           data-book-item-type
         />
-        <datalist id={listId}>
-          {types.map((type) => (
-            <option key={type} value={type} />
-          ))}
-        </datalist>
       </Field>
     </>
   );

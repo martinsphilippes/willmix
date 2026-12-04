@@ -34,13 +34,28 @@ export function matchesProduct(
     .some((v) => v.includes(term));
 }
 
-/** Foto da linha: a principal do produto; senão a marcada como principal; senão a primeira. */
+/** Tipos de foto que o cliente nunca vê (o mesmo de CATALOG_HIDDEN_KINDS). */
+export const CUSTOMER_HIDDEN_PHOTO_KINDS: readonly ProductPhoto["kind"][] = [
+  "business_card",
+  "prompt",
+  "weight_scale",
+];
+
+/**
+ * Foto da linha: a principal do produto; senão a marcada como principal;
+ * senão a primeira que não é a da balança (dono, 04/12/2026: a foto na
+ * balança nunca é a capa).
+ */
 export function productThumbId(
   p: Pick<Product, "id" | "primaryPhotoDocumentId">,
-  photos: Pick<ProductPhoto, "productId" | "documentId" | "isPrimary">[],
+  photos: (Pick<ProductPhoto, "productId" | "documentId" | "isPrimary"> & {
+    kind?: ProductPhoto["kind"];
+  })[],
 ): string | null {
   if (p.primaryPhotoDocumentId) return p.primaryPhotoDocumentId;
-  const own = photos.filter((ph) => ph.productId === p.id);
+  const own = photos.filter(
+    (ph) => ph.productId === p.id && ph.kind !== "weight_scale",
+  );
   return (own.find((ph) => ph.isPrimary) ?? own[0])?.documentId ?? null;
 }
 
@@ -142,7 +157,9 @@ export function inProductFilter(
 
 /**
  * Todas as fotos do produto para a galeria da linha: a principal primeiro,
- * depois a marcada como principal e as demais, sem repetir.
+ * depois a marcada como principal e as demais, sem repetir. Para o cliente
+ * (`forCustomer`), sem as que ele nunca vê (a foto na balança, o cartão do
+ * fornecedor e o prompt; dono, 04/12/2026).
  */
 export function productPhotoList(
   p: Pick<Product, "id" | "primaryPhotoDocumentId">,
@@ -150,8 +167,14 @@ export function productPhotoList(
     ProductPhoto,
     "productId" | "documentId" | "isPrimary" | "kind"
   >[],
+  options: { forCustomer?: boolean } = {},
 ): { documentId: string; kind: ProductPhoto["kind"] | null }[] {
-  const own = photos.filter((ph) => ph.productId === p.id);
+  const hidden: readonly ProductPhoto["kind"][] = options.forCustomer
+    ? CUSTOMER_HIDDEN_PHOTO_KINDS
+    : [];
+  const own = photos.filter(
+    (ph) => ph.productId === p.id && !hidden.includes(ph.kind),
+  );
   const ordered = [
     ...own.filter((ph) => ph.documentId === p.primaryPhotoDocumentId),
     ...own.filter((ph) => ph.isPrimary),
@@ -161,7 +184,12 @@ export function productPhotoList(
   const out: { documentId: string; kind: ProductPhoto["kind"] | null }[] = [];
   if (
     p.primaryPhotoDocumentId &&
-    !own.some((ph) => ph.documentId === p.primaryPhotoDocumentId)
+    !own.some((ph) => ph.documentId === p.primaryPhotoDocumentId) &&
+    // A principal escondida do cliente (uma das tiradas acima) não volta.
+    !photos.some(
+      (ph) =>
+        ph.productId === p.id && ph.documentId === p.primaryPhotoDocumentId,
+    )
   ) {
     seen.add(p.primaryPhotoDocumentId);
     out.push({ documentId: p.primaryPhotoDocumentId, kind: null });

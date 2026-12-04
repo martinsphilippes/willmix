@@ -308,3 +308,15 @@ O NCM é **obrigatório para fechar o booking** e vai com o item para a previsã
 6. O produto criado na solicitação ao fornecedor aprovada **herda o NCM** do item escolhido (cadastro e ficha mestre; docs/SUPPLIER_REQUESTS.md).
 
 Origem do NCM (`ncmSource`): `match` (aproximação), `broker` (despachante) ou `manual` (Wellmix). Tudo fica na auditoria (`booking_item.ncm`). Testes em `tests/unit/booking-ncm.test.ts`.
+
+## Ajustes da tela do book (dono, 04/12/2026)
+
+- **Fábrica cadastrada pelo book é Factory.** O "Cadastrar e usar neste book" do card "Fábrica da planilha sem cadastro" cria o cadastro com o tipo Factory (antes, Fornecedor). O campo Fábrica aceita os cadastros Factory e, como antes, os de Fornecedor (`BOOK_FACTORY_TYPES`); a leitura da planilha também reconhece a Factory pelo nome.
+- **Botões alinhados com o campo.** "Gravar família" e "Salvar" (FOB ou EXW e Tipo de item) ficam na altura do campo, não da dica abaixo dele.
+- **Foto na balança.** A foto principal do item do book (a primeira carregada) é a foto na balança. No produto criado pela consulta, ela entra como foto na balança (`weight_scale`, fora da capa), e a capa passa a ser a próxima. O cliente nunca vê a foto na balança, de produto algum (também as que vêm do Sankhya, AD_IMAGEM04):
+  - fora da vitrine, das fotos da Nova solicitação, do carrinho e da ficha (`CATALOG_HIDDEN_KINDS`);
+  - fora das galerias de Encomendas (rascunho e lote, `productPhotoList` com `forCustomer`);
+  - o arquivo não abre para o cliente nem pelo endereço (`canAccessDocument`, `isScalePhotoDocument`);
+  - nunca vira capa: sem "Tornar principal" nela, e a foto da linha pula a da balança (`productThumbId`).
+- **"Fechar e analisar" desabilitado** enquanto o book não pode fechar, com o que falta no card ("Falta para fechar"): campos, Família, conferência do fabricante, Supplier, autorização da Factory e o login do Supplier (este só com a chave "Criar o login do Supplier sozinho" desligada). Os itens incompletos aparecem no card, com o link para cada campo, sem precisar tentar fechar.
+- **Tipo de item** é texto com lista de verdade (`SuggestInput`): ao tocar, mostra todos os tipos já usados, filtrando pelo que se digita; sem outro tipo para sugerir, é só um campo de texto, sem a seta de lista.

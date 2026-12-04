@@ -256,8 +256,12 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
   // aviso aponta o Supplier (não a fábrica) e o book não fecha.
   const noLogin = page.locator("[data-supplier-no-login]");
   await expect(noLogin).toContainText(`Home ${TAG}`);
-  await page.click("[data-booking-lot-close-submit]");
-  await page.waitForURL(/[?&]error=book_supplier_no_login/);
+  // "Fechar e analisar" desabilitado enquanto o book não pode fechar (dono,
+  // 04/12/2026), com o que falta no card.
+  await expect(page.locator("[data-booking-lot-close-submit]")).toBeDisabled();
+  await expect(page.locator("[data-booking-lot-close-pending]")).toContainText(
+    "login do Supplier",
+  );
   // O administrador cria o login pelo aviso; aí o book fecha.
   await noLogin.locator("[data-supplier-no-login-party]").click();
   await page.waitForURL(/\/app\/parties\/[^/?#]+/);

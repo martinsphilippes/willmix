@@ -98,7 +98,10 @@ export function BookIncotermFields({
       </div>
     );
   }
-  const label = "flex flex-col gap-1 text-xs font-medium text-zinc-700";
+  // Rótulo de 20 px, como o do Field: os campos lado a lado ficam na mesma
+  // altura.
+  const label =
+    "flex flex-col gap-1 text-xs font-medium leading-5 text-zinc-700";
   const hint = "text-xs font-normal text-zinc-500";
   return (
     <div className="grid gap-3 sm:grid-cols-2">

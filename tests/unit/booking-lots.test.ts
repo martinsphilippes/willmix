@@ -209,7 +209,7 @@ describe("booking por planilha", () => {
       country: null,
     });
     expect(party).toMatchObject({
-      type: "supplier",
+      type: "factory",
       storeNumber: "A 154678",
       phone: "+86 138 0000 1111",
       city: "Yiwu",

@@ -70,11 +70,22 @@ export function goToBookingField(itemId: string, field: string) {
   requestAnimationFrame(step);
 }
 
-export function BookingPendingList({ items }: { items: PendingItemView[] }) {
+export function BookingPendingList({
+  items,
+  narrow = false,
+}: {
+  items: PendingItemView[];
+  /** Numa coluna estreita (o card do fechamento): uma coluna só. */
+  narrow?: boolean;
+}) {
   return (
     // Em colunas e com rolagem própria: um book grande não empurra a tela.
     <ol
-      className="mt-2 grid max-h-[26rem] gap-x-6 gap-y-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3"
+      className={
+        narrow
+          ? "mt-2 grid max-h-[22rem] gap-y-2 overflow-y-auto pr-1"
+          : "mt-2 grid max-h-[26rem] gap-x-6 gap-y-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3"
+      }
       data-booking-pending-list
     >
       {items.map((item) => (

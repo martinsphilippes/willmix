@@ -746,6 +746,13 @@ export function sortBookingLots(
 }
 
 /**
+ * Tipos que podem ser a Fábrica do book (`booking_lots.supplierId`, dono,
+ * 04/12/2026): a Factory e, como antes, o cadastro de Fornecedor. A fábrica
+ * cadastrada pelo book nasce Factory.
+ */
+export const BOOK_FACTORY_TYPES = ["factory", "supplier"] as const;
+
+/**
  * Tipos que podem ser o responsável pelo booking: o fornecedor, os parceiros
  * à parte (Trading, Factory, Supplier, GP) e os tipos criados no painel.
  */

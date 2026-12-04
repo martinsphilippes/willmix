@@ -803,7 +803,8 @@ export default async function ProductSheetPage({
                             <Badge tone="brand">
                               {t("catalog.photos.primary")}
                             </Badge>
-                          ) : (
+                          ) : photo.kind === "weight_scale" ? null : (
+                            // A foto na balança nunca é a capa (dono, 04/12/2026).
                             <form action={setPrimaryPhotoAction}>
                               <input
                                 type="hidden"
