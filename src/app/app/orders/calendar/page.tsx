@@ -26,6 +26,7 @@ import {
 } from "@/lib/purchase-calendar";
 import { Card, PageHeader, cx } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
+import { QuickDialog } from "@/components/quick-dialog";
 
 /*
  * Programação de compra em calendário (dono, 04/12/2026;
@@ -49,6 +50,9 @@ const STATE_STYLE: Record<CalendarState, string> = {
   late: "border-red-300 bg-red-50 text-red-900",
   done: "border-zinc-200 bg-zinc-50 text-zinc-500",
 };
+
+/** Quantas datas cabem na célula do dia; o resto vai para o modal do dia. */
+const DAY_LIMIT = 5;
 
 const KIND_MARK: Record<CalendarEvent["kind"], string> = {
   delivery: "●",
@@ -132,6 +136,13 @@ export default async function OrdersCalendarPage({
       timeZone: "UTC",
     }),
   );
+  const dayLabel = (d: string) =>
+    new Date(`${d}T12:00:00Z`).toLocaleDateString(t.intl, {
+      weekday: "long",
+      day: "2-digit",
+      month: "long",
+      timeZone: "UTC",
+    });
   const kindLabel = (k: CalendarEvent["kind"]) =>
     t(`purchaseCalendar.kind.${k}` as DictionaryKey);
   const stateLabel = (s: CalendarState) =>
@@ -285,7 +296,7 @@ export default async function OrdersCalendarPage({
                   {Number(d.slice(8))}
                 </div>
                 <div className="flex flex-col gap-1">
-                  {list.map((e, i) => (
+                  {list.slice(0, DAY_LIMIT).map((e, i) => (
                     <Link
                       key={`${e.orderId}-${e.kind}-${e.round ?? 0}-${i}`}
                       href={`/app/orders/${e.orderId}`}
@@ -300,6 +311,76 @@ export default async function OrdersCalendarPage({
                       {KIND_MARK[e.kind]} {label(e)}
                     </Link>
                   ))}
+                  {list.length > DAY_LIMIT ? (
+                    // Dia cheio (dono, 04/12/2026): só os 5 primeiros na
+                    // célula, para não deformar o calendário; o resto no
+                    // modal do dia, com todos.
+                    <QuickDialog
+                      label={t("purchaseCalendar.more", {
+                        n: list.length - DAY_LIMIT,
+                      })}
+                      hint={t("purchaseCalendar.moreHint")}
+                      title={t("purchaseCalendar.dayTitle", {
+                        date: dayLabel(d),
+                        n: list.length,
+                      })}
+                      closeLabel={t("purchaseCalendar.close")}
+                      size="lg"
+                      className="w-full border-0 bg-transparent px-1 py-0 text-[11px] text-brand-700 underline hover:bg-zinc-50"
+                      data-calendar-more={d}
+                    >
+                      <ul
+                        className="max-h-[60vh] space-y-1 overflow-y-auto"
+                        data-calendar-day-list={d}
+                      >
+                        {list.map((e, i) => {
+                          const containers = containersOf(e);
+                          return (
+                            <li
+                              key={`${e.orderId}-${e.kind}-${e.round ?? 0}-${i}`}
+                            >
+                              <Link
+                                href={`/app/orders/${e.orderId}`}
+                                className={cx(
+                                  "flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded border px-2 py-1 text-xs hover:brightness-95",
+                                  STATE_STYLE[e.state],
+                                )}
+                                data-calendar-day-item={e.kind}
+                              >
+                                <span className="font-semibold">
+                                  {KIND_MARK[e.kind]} {label(e)}
+                                </span>
+                                <span>{kindLabel(e.kind)}</span>
+                                {showSupplier ? (
+                                  <span>
+                                    {supplierName.get(e.supplierId) ?? "—"}
+                                  </span>
+                                ) : null}
+                                {e.pieces !== null ? (
+                                  <span>
+                                    {t("purchaseCalendar.pieces", {
+                                      n: num(e.pieces),
+                                    })}
+                                  </span>
+                                ) : null}
+                                {containers !== null ? (
+                                  <span>
+                                    {t("purchaseCalendar.containers", {
+                                      n: num(containers),
+                                      type: reference?.code ?? "",
+                                    })}
+                                  </span>
+                                ) : null}
+                                <span className="ml-auto">
+                                  {stateLabel(e.state)}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </QuickDialog>
+                  ) : null}
                 </div>
               </div>
             );

@@ -34,6 +34,10 @@ export const pt = {
   "purchaseCalendar.col.pieces": "Peças",
   "purchaseCalendar.col.containers": "Containers ({type})",
   "purchaseCalendar.col.state": "Situação",
+  "purchaseCalendar.more": "+{n} mais",
+  "purchaseCalendar.close": "Fechar",
+  "purchaseCalendar.moreHint": "Ver todos os pedidos do dia",
+  "purchaseCalendar.dayTitle": "{date} · {n} datas",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -68,6 +72,10 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseCalendar.col.pieces": "Pieces",
   "purchaseCalendar.col.containers": "Containers ({type})",
   "purchaseCalendar.col.state": "Status",
+  "purchaseCalendar.more": "+{n} more",
+  "purchaseCalendar.close": "Close",
+  "purchaseCalendar.moreHint": "See all orders on this day",
+  "purchaseCalendar.dayTitle": "{date} · {n} dates",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -102,4 +110,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "purchaseCalendar.col.pieces": "件数",
   "purchaseCalendar.col.containers": "集装箱 ({type})",
   "purchaseCalendar.col.state": "状态",
+  "purchaseCalendar.more": "还有 {n} 个",
+  "purchaseCalendar.close": "关闭",
+  "purchaseCalendar.moreHint": "查看当天的所有订单",
+  "purchaseCalendar.dayTitle": "{date} · {n} 个日期",
 };

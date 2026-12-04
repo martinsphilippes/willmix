@@ -136,6 +136,9 @@ muda no que vai ao Sankhya.
 - **Situação (cor):** prevista (o filho ainda não nasceu), aguardando o dia
   (filho em espera, `held`), em andamento, atrasada (o dia da entrega ou da
   data passou com o pedido aberto) e concluída.
+- **Dia cheio (dono, 04/12/2026):** a célula mostra só as 5 primeiras datas
+  (`DAY_LIMIT`), para não deformar o calendário; o "+N mais" abre o modal do
+  dia com todas, com o fornecedor, as peças, os containers e a situação.
 - **Containers:** caixas master inteiras × m³ por caixa do cadastro, no
   maior container das Configurações, para cima; falta a caixa ou o m³ de um
   produto, "—".
