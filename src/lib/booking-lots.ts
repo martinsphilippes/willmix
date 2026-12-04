@@ -761,11 +761,16 @@ export const BOOKING_PARTNER_TYPES = [
 export const isBookingPartner = (p: Pick<Party, "type">) =>
   (BOOKING_PARTNER_TYPES as readonly string[]).includes(p.type);
 
-/** Para quem vão as solicitações do booking: o responsável ou, sem ele, o fornecedor. */
+/**
+ * Para quem vão as solicitações do booking: o Supplier (o responsável,
+ * `partnerId`). Desde 04/12/2026 (dono; docs/SUPPLIER_PRIMACY.md), nunca a
+ * fábrica por falta dele: o book só fecha com o Supplier, e a Factory só age
+ * com a autorização da Wellmix.
+ */
 export function bookingRecipientId(
   lot: Pick<BookingLot, "supplierId" | "partnerId">,
 ): string | null {
-  return lot.partnerId ?? lot.supplierId ?? null;
+  return lot.partnerId ?? null;
 }
 
 /* ------------------------------------------------------------------------ */

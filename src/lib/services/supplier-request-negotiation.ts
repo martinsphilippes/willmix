@@ -83,7 +83,18 @@ async function load(user: User, id: string) {
   }
   const side = request ? sideOf(user, request) : null;
   if (!request || !side) throw new SupplierRequestError("not_found");
+  if (side === "supplier") await assertMayAct(user, request);
   return { request, side };
+}
+
+/**
+ * Factory só age com a autorização da Wellmix (dono, 04/12/2026;
+ * docs/SUPPLIER_PRIMACY.md): sem ela, a consulta fica só para consultar.
+ */
+async function assertMayAct(user: User, request: SupplierRequest) {
+  const { userMayAct, requestRefs } = await import("./supplier-primacy");
+  if (!(await userMayAct(user, await requestRefs(request))))
+    throw new SupplierRequestError("factory_not_authorized");
 }
 
 function event(

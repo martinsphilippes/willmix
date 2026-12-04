@@ -117,7 +117,12 @@ export type TaskKind =
   /** Venda aguardando o cliente: o login dele confirma (docs/TURNS.md). */
   | "customer_confirm"
   /** Venda aguardando o cliente sem login que possa confirmar (administrador). */
-  | "customer_login";
+  | "customer_login"
+  /**
+   * Supplier de book sem login (administrador; dono, 04/12/2026,
+   * docs/SUPPLIER_PRIMACY.md): o book não fecha e a consulta não sai.
+   */
+  | "supplier_login";
 
 /** Situação da pendência em relação ao prazo (dia civil em Brasília). */
 export type TaskDue = "overdue" | "today" | "week" | "later" | "none";
@@ -379,6 +384,7 @@ export function requirementWaiting(
 const KIND_ORDER: string[] = [
   "customer_confirm",
   "customer_login",
+  "supplier_login",
   "booking_invite",
   "product_approve",
   "product_registration",
@@ -1109,6 +1115,36 @@ export async function pendingTasksFor(
           await import("./request-turns")
         ).turnTaskDrafts(user, translator("pt"))
       ).map((draft) => finish(draft, now)),
+    );
+  // Supplier de book sem login (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md):
+  // o administrador cria o acesso no cadastro dele.
+  if (isAdmin(user))
+    tasks.push(
+      ...(
+        await (
+          await import("./supplier-primacy")
+        )
+          .supplierLoginTaskDrafts()
+          .catch(() => [])
+      ).map((d) => {
+        const values = { name: d.name, books: d.books.join(", ") };
+        return finish(
+          {
+            kind: "supplier_login",
+            title: translator("pt")("supplierPrimacy.task.title", values),
+            detail: translator("pt")("supplierPrimacy.task.detail", values),
+            text: {
+              title: "supplierPrimacy.task.title",
+              detail: "supplierPrimacy.task.detail",
+              values,
+            },
+            link: `/app/parties/${d.partyId}#access`,
+            dueAt: null,
+            sinceAt: d.sinceAt,
+          },
+          now,
+        );
+      }),
     );
   if (wellmix)
     tasks.push(

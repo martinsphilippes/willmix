@@ -1083,10 +1083,10 @@ describe("seleção: rascunhos, filtros e grupo", () => {
     expect(all!.suppliers.map((s) => s.id)).toEqual(
       expect.arrayContaining(["Home In Trading Co., Ltd.", "Ocean Supplier"]),
     );
-    // A fábrica não entra nas opções.
-    expect(all!.suppliers.map((s) => s.name)).not.toContain(
-      "Guangzhou Supplier B",
-    );
+    // A fábrica do book (Guangzhou Supplier B, sem Supplier próprio aqui)
+    // não vira o Supplier dele: o rótulo da linha é o Supplier digitado. (Ela
+    // aparece nas opções só porque é o Supplier de outros books deste
+    // arquivo, fechados com ela; docs/SUPPLIER_PRIMACY.md.)
     expect(all!.rows.map((r) => r.supplierLabel).sort()).toEqual([
       "Home In Trading Co., Ltd.",
       "Ocean Supplier",
@@ -1149,7 +1149,7 @@ describe("seleção: rascunhos, filtros e grupo", () => {
 });
 
 describe("responsável pelo booking (para quem vão as solicitações)", () => {
-  it("a solicitação vai ao responsável; sem ele, ao fornecedor; cliente não pode ser", async () => {
+  it("a solicitação vai ao Supplier com login; sem ele, a ninguém; cliente não pode ser", async () => {
     const store = getStore();
     const { PARTY_EXTRA_DEFAULTS } = await import("@/lib/db/schema");
     const trading = await store.create("parties", {
@@ -1196,15 +1196,26 @@ describe("responsável pelo booking (para quem vão as solicitações)", () => {
         needs: null,
         searchQuery: null,
       });
+    // Supplier sem login (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): a
+    // consulta não sai até o login existir.
+    await expect(open("T-1")).rejects.toThrow("book_supplier_no_login");
+    const { createPortalLogin } = await import("@/lib/services/portal-access");
+    await createPortalLogin(admin, {
+      partyId: trading.id,
+      email: "trading-ningbo",
+      name: "Trading Ningbo",
+      role: "supplier",
+      locale: "en",
+      password: "senha-provisoria",
+    });
     const toTrading = await open("T-1");
     expect(toTrading.supplierId).toBe(trading.id);
     // O fornecedor do booking não vê a solicitação do responsável.
     expect(await svc.getSupplierRequest(supplierA, toTrading.id)).toBeNull();
 
-    // Vazio: volta a valer o fornecedor do booking.
+    // Vazio: a consulta nunca vai para a fábrica por falta do Supplier.
     await lots.setBookingLotPartner(admin, lot.id, null);
-    const toSupplier = await open("T-2");
-    expect(toSupplier.supplierId).toBe(lot.supplierId);
+    await expect(open("T-2")).rejects.toThrow("book_supplier_required");
   });
 });
 

@@ -205,6 +205,20 @@ export async function inviteRecipient(
     });
   if ((await invited()).length)
     return { partyId: supplierId, status: "already", logins: 0, error: null };
+  // Factory só com a autorização da Wellmix para os itens da cotação (dono,
+  // 04/12/2026; docs/SUPPLIER_PRIMACY.md): sem ela, não é convidada.
+  const { isFactoryParty } = await import("@/lib/supplier-primacy");
+  if (isFactoryParty(await store.get("parties", supplierId))) {
+    const { isFactoryAuthorizedAll, quoteItemRefs } =
+      await import("./supplier-primacy");
+    if (!(await isFactoryAuthorizedAll(supplierId, quoteItemRefs(quote.items))))
+      return {
+        partyId: supplierId,
+        status: "failed",
+        logins: 0,
+        error: "factory_not_authorized",
+      };
+  }
   const dueAt = new Date(now.getTime() + quote.hours * HOUR).toISOString();
   try {
     await store.create("purchase_quote_responses", {
@@ -1398,4 +1412,3 @@ export async function quoteTaskDrafts(user: User, now = new Date()) {
   }
   return drafts;
 }
-

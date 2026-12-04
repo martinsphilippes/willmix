@@ -16,7 +16,6 @@ import { assertScreen, canOpen, screensFor } from "@/lib/auth/screens";
 import {
   BOOKING_ITEM_FIELDS,
   bookingLotPreparing,
-  bookingRecipientId,
   isBookingPartner,
   bookingItemPatch,
   type BookingItemField,
@@ -63,11 +62,16 @@ function assertPartnerBooking(user: User): string {
   return user.partyId;
 }
 
-/** O booking é da empresa: é ela quem responde por ele. */
+/**
+ * O booking é da empresa: o responsável ou, sem ele, a fábrica. É o que ela
+ * VÊ em Meus books; agir (receber a consulta, responder) é só do Supplier, e
+ * a Factory só com a autorização da Wellmix (dono, 04/12/2026;
+ * docs/SUPPLIER_PRIMACY.md, `bookingRecipientId`).
+ */
 const isOwnLot = (
   lot: Pick<BookingLot, "supplierId" | "partnerId">,
   user: Pick<User, "partyId">,
-) => ownsParty(user, bookingRecipientId(lot));
+) => ownsParty(user, lot.partnerId ?? lot.supplierId ?? null);
 
 export type PartnerBookingLot = Pick<
   BookingLot,

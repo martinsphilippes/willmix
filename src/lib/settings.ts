@@ -80,6 +80,14 @@ export const DEFAULT_SETTINGS = {
    */
   autoQuoteOrders: true,
   /**
+   * Login do Supplier criado sozinho (dono, 04/12/2026;
+   * docs/SUPPLIER_PRIMACY.md): o book só fecha e a consulta só sai com o
+   * Supplier com login. Ligada, o portal cria o login nessa hora pelo e-mail
+   * do cadastro e manda o e-mail de definir a senha. Desligada (padrão), só
+   * trava, e o administrador cria o login.
+   */
+  autoSupplierLogin: false,
+  /**
    * Conta corrente no menu do parceiro externo (dono, 27/11/2026): o item
    * fica fora dos grupos, logo abaixo das Pendências, e oculto por padrão.
    * Ligada, aparece para quem abre a tela (o fornecedor). A tela segue

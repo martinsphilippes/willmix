@@ -388,6 +388,35 @@ export async function setBookFamily(page: Page, code = "20000000") {
   await page.locator("[data-book-family-save]").click();
   await page.waitForURL(/[?&]family=1/);
   await expect(page.locator("select[data-book-family]")).toHaveValue(code);
+  await ensureBookSupplier(page);
+}
+
+/**
+ * Supplier do book (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o book só
+ * fecha com ele. Book sem Supplier: escolhe como Supplier o fornecedor da
+ * planilha (o cadastro de demonstração, que tem login), como a Wellmix faria.
+ */
+export async function ensureBookSupplier(page: Page) {
+  if (!(await page.locator('[data-book-supplier-gap="no_supplier"]').count()))
+    return;
+  const factory = await page
+    .locator("[data-booking-lot-supplier] input[role=combobox]")
+    .inputValue();
+  const combo = page.locator("[data-booking-lot-partner] input[role=combobox]");
+  await combo.click();
+  await combo.fill(factory);
+  await page
+    .locator("[data-booking-lot-partner] [role=option]")
+    .filter({ hasText: factory })
+    .first()
+    .click();
+  await expect(
+    page.locator('[data-booking-lot-partner] [data-booking-row-note="saved"]'),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.locator('[data-book-supplier-gap="no_supplier"]'),
+  ).toHaveCount(0);
 }
 
 /**

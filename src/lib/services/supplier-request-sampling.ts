@@ -42,6 +42,16 @@ const clip = (s: string | null | undefined) => {
   return v ? v.slice(0, TEXT_MAX) : null;
 };
 
+/**
+ * Factory só age com a autorização da Wellmix (dono, 04/12/2026;
+ * docs/SUPPLIER_PRIMACY.md): sem ela, a consulta fica só para consultar.
+ */
+async function assertMayAct(user: User, request: SupplierRequest) {
+  const { userMayAct, requestRefs } = await import("./supplier-primacy");
+  if (!(await userMayAct(user, await requestRefs(request))))
+    throw new SupplierRequestError("factory_not_authorized");
+}
+
 async function load(user: User, id: string) {
   assertScreen(user, "quotes");
   const { isSchemaMissing } = await import("@/lib/db/errors");
@@ -60,6 +70,7 @@ async function load(user: User, id: string) {
     !!user.partyId &&
     ownsParty(user, request.supplierId);
   if (!wellmix && !own) throw new SupplierRequestError("not_found");
+  if (!wellmix) await assertMayAct(user, request);
   // Desde o começo da cotação do item (dono, 22/11/2026): em andamento, ele
   // já pode adiantar a amostra.
   const sampling = samplingFor(request);

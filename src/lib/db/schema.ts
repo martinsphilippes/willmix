@@ -441,6 +441,12 @@ export type BookingSourceKind = (typeof BOOKING_SOURCE_KINDS)[number];
 
 /** Trava de book: um book ou todos os de um tipo de item (docs/BOOKING.md, "Travar books"). */
 export const BOOKING_LOCK_SCOPES = ["lot", "type"] as const;
+/**
+ * Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o
+ * book inteiro, um item do book ou um produto do catálogo.
+ */
+export const FACTORY_AUTH_SCOPES = ["book", "book_item", "product"] as const;
+export type FactoryAuthScope = (typeof FACTORY_AUTH_SCOPES)[number];
 export type BookingLockScope = (typeof BOOKING_LOCK_SCOPES)[number];
 
 /** De onde veio o NCM do item do booking: aproximação, despachante ou a Wellmix. */
@@ -3627,6 +3633,22 @@ export interface BookingLock extends BaseRow {
 }
 
 /**
+ * Autorização explícita da Wellmix para uma Factory agir (dono, 04/12/2026;
+ * docs/SUPPLIER_PRIMACY.md): sem ela, a Factory com login só consulta. Quem
+ * age do lado do fornecedor é o Supplier. Revogar grava `revokedAt` (a linha
+ * fica para o histórico).
+ */
+export interface FactoryAuthorization extends BaseRow {
+  partyId: string;
+  scope: FactoryAuthScope;
+  /** O book (`book`), o item do book (`book_item`) ou o produto (`product`). */
+  refId: string;
+  authorizedByUserId: string;
+  revokedAt: string | null;
+  revokedByUserId: string | null;
+}
+
+/**
  * Item de um booking: uma linha (ou linhas seguidas da mesma peça em cores
  * diferentes) da planilha. Não é produto: um analista cria o produto depois,
  * na seleção de itens, e liga a ele os itens iguais de vários bookings
@@ -5143,6 +5165,7 @@ export interface Tables {
   booking_lots: BookingLot;
   booking_items: BookingItem;
   booking_locks: BookingLock;
+  factory_authorizations: FactoryAuthorization;
   supplier_requests: SupplierRequest;
   booking_invites: BookingInvite;
   purchase_decisions: PurchaseDecision;
@@ -7184,6 +7207,21 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_user", type: "key", columns: ["userId"] },
       { key: "by_lot", type: "key", columns: ["lotId"] },
+    ],
+  },
+  factory_authorizations: {
+    label: "Autorizações da Factory (book, item ou produto)",
+    columns: {
+      partyId: id(),
+      scope: enumOf(FACTORY_AUTH_SCOPES),
+      refId: id(),
+      authorizedByUserId: id(),
+      revokedAt: datetime(false),
+      revokedByUserId: id(false),
+    },
+    indexes: [
+      { key: "by_party", type: "key", columns: ["partyId"] },
+      { key: "by_ref", type: "key", columns: ["refId"] },
     ],
   },
   booking_items: {

@@ -329,6 +329,16 @@ describe("cotação de compra pelas famílias", () => {
       active: true,
       importerId: null,
     } as never);
+    // A Factory só é convidada com a autorização da Wellmix para o produto
+    // (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md).
+    const { setFactoryAuthorization } =
+      await import("@/lib/services/supplier-primacy");
+    await setFactoryAuthorization(admin, {
+      partyId: party.factory,
+      scope: "product",
+      refId: "prod-jarra",
+      on: true,
+    });
     const T0 = new Date();
     const plus = (h: number) => new Date(T0.getTime() + h * 3_600_000);
     const d = await requests.createRequest(joao, {

@@ -2053,6 +2053,23 @@ create index if not exists "booking_locks_by_lot" on public."booking_locks" ("lo
 create index if not exists "booking_locks_created" on public."booking_locks" ("createdAt");
 create index if not exists "booking_locks_created_id" on public."booking_locks" ("createdAt", "id");
 
+create table if not exists public."factory_authorizations" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."factory_authorizations" enable row level security;
+alter table public."factory_authorizations" add column if not exists "partyId" text;
+alter table public."factory_authorizations" add column if not exists "scope" text;
+alter table public."factory_authorizations" add column if not exists "refId" text;
+alter table public."factory_authorizations" add column if not exists "authorizedByUserId" text;
+alter table public."factory_authorizations" add column if not exists "revokedAt" timestamptz;
+alter table public."factory_authorizations" add column if not exists "revokedByUserId" text;
+create index if not exists "factory_authorizations_by_party" on public."factory_authorizations" ("partyId");
+create index if not exists "factory_authorizations_by_ref" on public."factory_authorizations" ("refId");
+create index if not exists "factory_authorizations_created" on public."factory_authorizations" ("createdAt");
+create index if not exists "factory_authorizations_created_id" on public."factory_authorizations" ("createdAt", "id");
+
 create table if not exists public."booking_items" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),
