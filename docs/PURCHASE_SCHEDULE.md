@@ -149,6 +149,8 @@ muda no que vai ao Sankhya.
   `tests/unit/purchase-calendar.test.ts`), `src/app/app/orders/calendar/page.tsx`
   e `src/components/orders-view-toggle.tsx`.
 
+- **Certificação (04/12/2026, card H05)**: o calendário também mostra os compromissos da agenda da certificação (tipo "Certificação", `?k=cert`, marca ◆; ensaio, auditoria, inspeção, coleta), para a Wellmix e a certificadora ou o despachante do pedido; o cancelado fica de fora e o clique abre a agenda no passo Certificação (docs/CERTIFICATION.md, "Agenda da certificação").
+
 ## Banco (só colunas opcionais)
 
 - `selection_groups.schedule` e `supplier_requests.schedule` (JSON: `intervalDays`, `firstDate`, `items[index, quantity, expectedAt]`).

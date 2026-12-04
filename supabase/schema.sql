@@ -1869,6 +1869,25 @@ create unique index if not exists "receivings_order_unique" on public."receiving
 create index if not exists "receivings_created" on public."receivings" ("createdAt");
 create index if not exists "receivings_created_id" on public."receivings" ("createdAt", "id");
 
+create table if not exists public."cert_appointments" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."cert_appointments" enable row level security;
+alter table public."cert_appointments" add column if not exists "orderId" text;
+alter table public."cert_appointments" add column if not exists "kind" text;
+alter table public."cert_appointments" add column if not exists "date" text;
+alter table public."cert_appointments" add column if not exists "time" text;
+alter table public."cert_appointments" add column if not exists "place" text;
+alter table public."cert_appointments" add column if not exists "notes" text;
+alter table public."cert_appointments" add column if not exists "status" text;
+alter table public."cert_appointments" add column if not exists "createdByUserId" text;
+alter table public."cert_appointments" add column if not exists "updatedByUserId" text;
+create index if not exists "cert_appointments_by_order" on public."cert_appointments" ("orderId");
+create index if not exists "cert_appointments_created" on public."cert_appointments" ("createdAt");
+create index if not exists "cert_appointments_created_id" on public."cert_appointments" ("createdAt", "id");
+
 create table if not exists public."art_issues" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

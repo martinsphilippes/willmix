@@ -772,6 +772,21 @@ export type ReceivingCheck = (typeof RECEIVING_CHECKS)[number];
 
 /* Marketing (Fase F, docs/ARTWORK.md): não conformidade da arte por SKU. */
 export const ART_ISSUE_STATUSES = ["open", "fixed", "accepted"] as const;
+/** Compromissos da agenda da certificação (dono, 04/12/2026; docs/CERTIFICATION.md, "Agenda"). */
+export const CERT_APPOINTMENT_KINDS = [
+  "lab_test",
+  "audit",
+  "inspection",
+  "sample_pickup",
+  "other",
+] as const;
+export type CertAppointmentKind = (typeof CERT_APPOINTMENT_KINDS)[number];
+export const CERT_APPOINTMENT_STATUSES = [
+  "scheduled",
+  "done",
+  "cancelled",
+] as const;
+export type CertAppointmentStatus = (typeof CERT_APPOINTMENT_STATUSES)[number];
 export type ArtIssueStatus = (typeof ART_ISSUE_STATUSES)[number];
 
 /** Divisões da Wellmix: cada linha de produto e cada analista pertencem a uma. */
@@ -3342,6 +3357,25 @@ export interface Receiving extends BaseRow {
 }
 
 /** Não conformidade da arte de um item do pedido; volta ao designer. */
+/**
+ * Compromisso da agenda da certificação de um pedido (dono, 04/12/2026, card
+ * H05; docs/CERTIFICATION.md, "Agenda"): ensaio, auditoria, inspeção ou
+ * coleta da amostra, com o dia, o lugar e a situação.
+ */
+export interface CertAppointment extends BaseRow {
+  orderId: string;
+  kind: CertAppointmentKind;
+  /** Dia (AAAA-MM-DD). */
+  date: string;
+  /** Hora (HH:MM), opcional. */
+  time: string | null;
+  place: string | null;
+  notes: string | null;
+  status: CertAppointmentStatus;
+  createdByUserId: string;
+  updatedByUserId: string | null;
+}
+
 export interface ArtIssue extends BaseRow {
   orderId: string;
   orderItemId: string;
@@ -5173,6 +5207,7 @@ export interface Tables {
   import_steps: ImportStep;
   receivings: Receiving;
   art_issues: ArtIssue;
+  cert_appointments: CertAppointment;
   stock_movements: StockMovement;
   stock_counts: StockCount;
   stock_count_items: StockCountItem;
@@ -7051,6 +7086,21 @@ export const TABLES: Record<TableName, TableDef> = {
       updatedByUserId: id(false),
     },
     indexes: [{ key: "order_unique", type: "unique", columns: ["orderId"] }],
+  },
+  cert_appointments: {
+    label: "Agenda da certificação",
+    columns: {
+      orderId: id(),
+      kind: enumOf(CERT_APPOINTMENT_KINDS),
+      date: str(10, true),
+      time: str(5),
+      place: str(160),
+      notes: text(),
+      status: enumOf(CERT_APPOINTMENT_STATUSES),
+      createdByUserId: id(),
+      updatedByUserId: id(false),
+    },
+    indexes: [{ key: "by_order", type: "key", columns: ["orderId"] }],
   },
   art_issues: {
     label: "Não conformidades da arte",

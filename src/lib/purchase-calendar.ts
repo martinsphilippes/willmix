@@ -9,7 +9,15 @@ import type { Order } from "@/lib/db/schema";
  */
 
 /** Que data o evento marca. */
-export const CALENDAR_KINDS = ["delivery", "etd", "eta", "wellmix"] as const;
+export const CALENDAR_KINDS = [
+  "delivery",
+  "etd",
+  "eta",
+  "wellmix",
+  // Agenda da certificação (dono, 04/12/2026, card H05): ensaio, auditoria,
+  // inspeção e coleta da amostra (cert_appointments).
+  "cert",
+] as const;
 export type CalendarKind = (typeof CALENDAR_KINDS)[number];
 
 /**
@@ -38,6 +46,43 @@ export interface CalendarEvent {
   state: CalendarState;
   /** De onde veio a data: o pedido do portal ou a carga do Sankhya. */
   source: "portal" | "sankhya";
+  /** Compromisso da certificação (kind "cert"): o tipo e a hora. */
+  cert?: { kind: string; time: string | null; place: string | null } | null;
+}
+
+/** Os compromissos da agenda da certificação como eventos do calendário. */
+export function certCalendarEvents(
+  appointments: ReadonlyArray<{
+    orderId: string;
+    kind: string;
+    date: string;
+    time: string | null;
+    place: string | null;
+    status: "scheduled" | "done" | "cancelled";
+  }>,
+  orders: ReadonlyMap<string, Pick<Order, "id" | "number" | "supplierId">>,
+  today: string,
+): CalendarEvent[] {
+  const out: CalendarEvent[] = [];
+  for (const a of appointments) {
+    const order = orders.get(a.orderId);
+    if (!order || a.status === "cancelled" || !ISO.test(a.date)) continue;
+    out.push({
+      date: a.date.slice(0, 10),
+      kind: "cert",
+      orderId: order.id,
+      orderNumber: order.number,
+      round: null,
+      rounds: null,
+      supplierId: order.supplierId,
+      pieces: null,
+      items: [],
+      state: a.status === "done" ? "done" : a.date < today ? "late" : "planned",
+      source: "portal",
+      cert: { kind: a.kind, time: a.time, place: a.place },
+    });
+  }
+  return out;
 }
 
 export type CalendarOrder = Pick<

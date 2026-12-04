@@ -16,6 +16,7 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   CALENDAR_KINDS,
   calendarEvents,
+  certCalendarEvents,
   calendarKindFilter,
   calendarMonth,
   deliveryContainers,
@@ -59,6 +60,7 @@ const KIND_MARK: Record<CalendarEvent["kind"], string> = {
   etd: "↗",
   eta: "⚓",
   wellmix: "⌂",
+  cert: "◆",
 };
 
 export default async function OrdersCalendarPage({
@@ -89,7 +91,18 @@ export default async function OrdersCalendarPage({
   const weeks = monthWeeks(month);
   const first = weeks[0][0];
   const last = weeks.at(-1)!.at(-1)!;
-  const events = calendarEvents(orders, today).filter(
+  // Agenda da certificação (dono, 04/12/2026, H05): os compromissos dos
+  // pedidos que o login vê e cuja agenda ele abre.
+  const { certAgendaForOrders } = await import("@/lib/services/cert-agenda");
+  const certRows = await certAgendaForOrders(user, orders).catch(() => []);
+  const events = [
+    ...calendarEvents(orders, today),
+    ...certCalendarEvents(
+      certRows,
+      new Map(orders.map((o) => [o.id, o])),
+      today,
+    ),
+  ].filter(
     (e) =>
       e.date >= first && e.date <= last && (kind === "all" || e.kind === kind),
   );
@@ -147,8 +160,17 @@ export default async function OrdersCalendarPage({
     t(`purchaseCalendar.kind.${k}` as DictionaryKey);
   const stateLabel = (s: CalendarState) =>
     t(`purchaseCalendar.state.${s}` as DictionaryKey);
+  // O compromisso da certificação abre o pedido no passo Certificação.
+  const eventHref = (e: CalendarEvent) =>
+    e.kind === "cert"
+      ? `/app/flow/order/certification/${e.orderId}#cert-agenda`
+      : `/app/orders/${e.orderId}`;
   const label = (e: CalendarEvent) =>
-    `#${e.orderNumber}${e.round ? ` · ${e.round}/${e.rounds}` : ""}`;
+    `#${e.orderNumber}${e.round ? ` · ${e.round}/${e.rounds}` : ""}${
+      e.cert
+        ? ` · ${t(`certAgenda.kind.${e.cert.kind}` as DictionaryKey)}${e.cert.time ? ` ${e.cert.time}` : ""}`
+        : ""
+    }`;
   const title = (e: CalendarEvent) => {
     const containers = containersOf(e);
     return [
@@ -299,7 +321,7 @@ export default async function OrdersCalendarPage({
                   {list.slice(0, DAY_LIMIT).map((e, i) => (
                     <Link
                       key={`${e.orderId}-${e.kind}-${e.round ?? 0}-${i}`}
-                      href={`/app/orders/${e.orderId}`}
+                      href={eventHref(e)}
                       title={title(e)}
                       className={cx(
                         "truncate rounded border px-1.5 py-0.5 text-[11px] font-medium hover:brightness-95",
@@ -340,7 +362,7 @@ export default async function OrdersCalendarPage({
                               key={`${e.orderId}-${e.kind}-${e.round ?? 0}-${i}`}
                             >
                               <Link
-                                href={`/app/orders/${e.orderId}`}
+                                href={eventHref(e)}
                                 className={cx(
                                   "flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded border px-2 py-1 text-xs hover:brightness-95",
                                   STATE_STYLE[e.state],
@@ -446,7 +468,7 @@ export default async function OrdersCalendarPage({
                       </td>
                       <td className="py-1 pr-3">
                         <Link
-                          href={`/app/orders/${e.orderId}`}
+                          href={eventHref(e)}
                           className="font-medium text-brand-700 hover:underline"
                         >
                           {label(e)}

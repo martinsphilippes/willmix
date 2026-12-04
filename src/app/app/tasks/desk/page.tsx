@@ -148,7 +148,11 @@ export default async function DeskPage({
                               href={r.link}
                               className="font-medium text-zinc-900 no-underline hover:underline"
                             >
-                              {r.title}
+                              {r.kindKey
+                                ? [t(r.kindKey as DictionaryKey), r.title]
+                                    .filter(Boolean)
+                                    .join(" · ")
+                                : r.title}
                             </TextLink>
                             {r.note ? (
                               <span className="block text-xs text-amber-700">
