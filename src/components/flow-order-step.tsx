@@ -1,5 +1,9 @@
 import { ownsParty } from "@/lib/auth/profile-view";
-import { OrderStepChat, stepChatRoles } from "./order-step-chat";
+import {
+  OrderStepChat,
+  orderStepChatNames,
+  stepChatRoles,
+} from "./order-step-chat";
 import { ArtBriefCard } from "./art-brief-card";
 import { CertAgendaCard } from "./cert-agenda-card";
 import type { Requirement, User } from "@/lib/db/schema";
@@ -317,6 +321,7 @@ export async function FlowOrderInStep({
       : null;
   // Agenda da certificação (dono, 04/12/2026, H05): no passo Certificação,
   // para a Wellmix, a certificadora e o despachante do pedido.
+  const chatNames = await orderStepChatNames(user, order, stepChatRoles(id));
   const certAgenda =
     step.block === "order" && step.key === "certification"
       ? await (
@@ -475,6 +480,7 @@ export async function FlowOrderInStep({
               user={user}
               order={order}
               roles={stepChatRoles(id)}
+              names={chatNames}
               back={returnTo}
               t={t}
             />

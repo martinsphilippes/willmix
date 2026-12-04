@@ -1,4 +1,8 @@
-import { OrderStepChat, stepChatRoles } from "@/components/order-step-chat";
+import {
+  OrderStepChat,
+  orderStepChatNames,
+  stepChatRoles,
+} from "@/components/order-step-chat";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -206,6 +210,11 @@ export default async function DieCutPage({
               user={user}
               order={order}
               roles={stepChatRoles("order/art-material")}
+              names={await orderStepChatNames(
+                user,
+                order,
+                stepChatRoles("order/art-material"),
+              )}
               back={`/app/orders/${order.id}/die-cut`}
               t={t}
             />

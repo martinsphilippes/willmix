@@ -1,5 +1,9 @@
 import Link from "next/link";
-import { OrderStepChat, stepChatRoles } from "@/components/order-step-chat";
+import {
+  OrderStepChat,
+  orderStepChatNames,
+  stepChatRoles,
+} from "@/components/order-step-chat";
 import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -303,6 +307,11 @@ export default async function PurchaseOrderPage({
               user={user}
               order={order}
               roles={stepChatRoles("order/contract")}
+              names={await orderStepChatNames(
+                user,
+                order,
+                stepChatRoles("order/contract"),
+              )}
               back={`/app/orders/${order.id}/purchase-order`}
               t={t}
             />

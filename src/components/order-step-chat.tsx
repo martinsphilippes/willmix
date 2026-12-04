@@ -34,16 +34,37 @@ const PARTY_OF: Partial<Record<PartyType, (o: Order) => string | null>> = {
   broker: (o) => o.brokerId,
 };
 
-export async function OrderStepChat({
+/** Nomes das empresas do passo, lidos antes (o quadro é síncrono). */
+export async function orderStepChatNames(
+  user: User,
+  order: Order,
+  roles: PartyType[],
+): Promise<Map<string, string>> {
+  if (!isWellmix(user)) return new Map();
+  const ids = roles.flatMap((type) => {
+    const id = PARTY_OF[type]?.(order) ?? null;
+    return id ? [id] : [];
+  });
+  if (!ids.length) return new Map();
+  const parties = await getStore()
+    .list("parties", { filter: { id: ids } })
+    .catch(() => []);
+  return new Map(parties.map((p) => [p.id, p.name]));
+}
+
+export function OrderStepChat({
   user,
   order,
   roles,
+  names,
   back,
   t,
 }: {
   user: User;
   order: Order;
   roles: PartyType[];
+  /** De orderStepChatNames (só o título de cada botão). */
+  names?: Map<string, string>;
   /** Tela de volta em caso de erro (a própria tela do passo). */
   back: string;
   t: Translate;
@@ -61,10 +82,6 @@ export async function OrderStepChat({
     return id ? [{ type, id }] : [];
   });
   if (!wanted.length) return null;
-  const parties = await getStore()
-    .list("parties", { filter: { id: wanted.map((w) => w.id) } })
-    .catch(() => []);
-  const names = new Map(parties.map((p) => [p.id, p.name]));
   return (
     <ChatButtons
       back={back}
@@ -73,7 +90,7 @@ export async function OrderStepChat({
       targets={wanted.map((w) => ({
         partyId: w.id,
         label: t(`messages.type.${w.type}`),
-        title: names.get(w.id) ?? undefined,
+        title: names?.get(w.id) ?? undefined,
         floating: true,
       }))}
     />
