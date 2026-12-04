@@ -322,6 +322,10 @@ export async function canAccessDocument(
 ): Promise<boolean> {
   if (isWellmix(user) || ownsUser(user, doc.uploadedByUserId)) return true;
   const store = getStore();
+  // Foto na balança (dono, 04/12/2026): o cliente nunca vê, em lugar nenhum,
+  // nem pelo endereço do arquivo.
+  if (user.role === "customer" && (await isScalePhotoDocument(doc.id)))
+    return false;
   if (doc.conversationTopicId) {
     // Anexo do chat: só quem vê o assunto (empresa da conversa e, no assunto
     // de solicitação/pedido, só quem vê a solicitação/o pedido).
@@ -502,11 +506,25 @@ async function isSupplierOfProduct(
   return !!(await productSupplierLink(productId, user.partyId));
 }
 
-/** Tipos de foto do cadastro que o cliente nunca vê no catálogo. */
-const CATALOG_HIDDEN_KINDS: ProductPhoto["kind"][] = [
+/**
+ * Tipos de foto do cadastro que o cliente nunca vê no catálogo. A foto na
+ * balança (dono, 04/12/2026) também: nem na vitrine, nem em Encomendas, nem
+ * em lugar nenhum para o cliente.
+ */
+export const CATALOG_HIDDEN_KINDS: ProductPhoto["kind"][] = [
   "business_card",
   "prompt",
+  "weight_scale",
 ];
+
+/** O documento é a foto na balança de algum produto (o cliente nunca vê). */
+export async function isScalePhotoDocument(documentId: string) {
+  const rows = await getStore().list("product_photos", {
+    filter: { documentId, kind: "weight_scale" },
+    limit: 1,
+  });
+  return rows.length > 0;
+}
 
 /**
  * Fotos reais (agência na China, aprovadas pelo marketing; docs/SAMPLE_FLOW.md):

@@ -5,6 +5,7 @@ import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import {
+  BOOK_FACTORY_TYPES,
   BOOKING_PARTNER_TYPES,
   bookingDateOf,
   bookingLotEditable,
@@ -448,7 +449,7 @@ export async function createLotFromSheet(
   const store = getStore();
   const hint = supplierHintOf(groups);
   const suppliers = await store.list("parties", {
-    filter: { type: "supplier", active: true },
+    filter: { type: [...BOOK_FACTORY_TYPES] as never, active: true },
   });
   const supplier = matchSheetSupplier(suppliers, hint);
   const sheetDate = mostCommon(
@@ -799,11 +800,12 @@ export async function listBookingLots(
     store.list("users"),
   ]);
   const partyOf = new Map(parties.map((p) => [p.id, p]));
-  // Responsáveis de outros tipos (Trading, Factory…): um a um, são poucos.
+  // Responsáveis e Fábricas de outros tipos (Trading, Factory…): um a um,
+  // são poucos.
   const otherPartners = [
     ...new Set(
       lots
-        .map((l) => l.partnerId)
+        .flatMap((l) => [l.partnerId, l.supplierId])
         .filter((id): id is string => !!id && !partyOf.has(id)),
     ),
   ];
@@ -899,11 +901,16 @@ export async function getBookingLot(
     return null;
   const [items, suppliers, owner, partnerRows] = await Promise.all([
     store.list("booking_items", { filter: { lotId: lot.id } }),
-    store.list("parties", { filter: { type: "supplier" }, orderBy: "name" }),
+    store.list("parties", {
+      filter: { type: [...BOOK_FACTORY_TYPES] as never },
+      orderBy: "name",
+    }),
     lot.ownerUserId ? store.get("users", lot.ownerUserId) : null,
     store.list("parties", {
       filter: {
-        type: BOOKING_PARTNER_TYPES.filter((t) => t !== "supplier") as never,
+        type: BOOKING_PARTNER_TYPES.filter(
+          (t) => !(BOOK_FACTORY_TYPES as readonly string[]).includes(t),
+        ) as never,
       },
       orderBy: "name",
     }),
@@ -964,7 +971,11 @@ export async function setBookingLotSupplier(
   let origin = lot.supplierHint?.city ?? null;
   if (supplierId) {
     const party = await store.get("parties", supplierId);
-    if (!party || party.type !== "supplier" || !party.active)
+    if (
+      !party ||
+      !(BOOK_FACTORY_TYPES as readonly string[]).includes(party.type) ||
+      !party.active
+    )
       throw new BookingLotError("supplier_invalid");
     origin = clip(party.city, 80) ?? origin;
   }
@@ -1092,16 +1103,18 @@ export async function registerBookingLotSupplier(
   if (!name) throw new BookingLotError("supplier_name_required");
   const store = getStore();
   const suppliers = await store.list("parties", {
-    filter: { type: "supplier" },
+    filter: { type: [...BOOK_FACTORY_TYPES] as never },
   });
   const key = supplierKey(name);
   let party =
     suppliers.find((s) => s.active && key && supplierKey(s.name) === key) ??
     null;
+  // A fábrica cadastrada pelo book é Factory (dono, 04/12/2026): antes
+  // nascia Fornecedor.
   if (!party) {
     party = await store.create("parties", {
       ...PARTY_EXTRA_DEFAULTS,
-      type: "supplier",
+      type: "factory",
       name,
       country: clip(input.country, 60) ?? "China",
       email: null,

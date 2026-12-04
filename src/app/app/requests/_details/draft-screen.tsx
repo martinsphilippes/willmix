@@ -234,7 +234,9 @@ export async function draftScreenProps(
         openLabel: t("reqDraft.openProduct"),
         sku: catalog?.sku ?? null,
         variantName: p.variant?.name ?? null,
-        photos: catalog ? productPhotoList(catalog, photos) : [],
+        photos: catalog
+          ? productPhotoList(catalog, photos, { forCustomer: !wellmix })
+          : [],
         packing,
         line,
         quantity: draftPieces(p),

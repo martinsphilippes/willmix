@@ -488,7 +488,9 @@ export default async function RequestBatchPage({
           openLabel: t("reqBatch.openProduct"),
           sku: product?.sku ?? null,
           variantName: r.variant?.name ?? null,
-          photos: product ? productPhotoList(product, photos) : [],
+          photos: product
+            ? productPhotoList(product, photos, { forCustomer: !wellmix })
+            : [],
           packing: packing.get(r.id),
           line: lineOf.get(r.id)!,
           quantity: r.quantity,
