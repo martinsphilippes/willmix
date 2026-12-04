@@ -1,5 +1,6 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import { OrderStepChat, stepChatRoles } from "./order-step-chat";
+import { ArtBriefCard } from "./art-brief-card";
 import type { Requirement, User } from "@/lib/db/schema";
 import {
   currentMilestone,
@@ -102,6 +103,8 @@ export async function FlowOrderInStep({
     /** Relatório de inspeção: o erro e o aviso da última ação na tabela. */
     sheetError?: string | null;
     sheetDone?: string | null;
+    /** Briefing da arte gravado agora (?artBrief=saved). */
+    artBriefSaved?: boolean;
   };
 }) {
   const store = getStore();
@@ -298,6 +301,16 @@ export async function FlowOrderInStep({
     order.status !== "ORDER_CREATED" &&
     artworkSvc.canFixArt(user, order)
       ? await artworkSvc.artworkView(user, order).catch(() => null)
+      : null;
+  // Briefing da arte (dono, 04/12/2026, H05): no passo Arte, para a
+  // Wellmix e para quem faz a arte do pedido.
+  const artBrief =
+    step.block === "order" && step.key === "art" && order.status !== "CANCELLED"
+      ? await (
+          await import("@/lib/services/art-brief")
+        )
+          .artBriefView(user, order)
+          .catch(() => null)
       : null;
   const freight =
     wellmix &&
@@ -684,6 +697,15 @@ export async function FlowOrderInStep({
           notice={notices.receiving}
           sections={step.key === "storage" ? ["storage"] : ["return"]}
           returnTo={returnTo}
+        />
+      ) : null}
+      {artBrief ? (
+        <ArtBriefCard
+          t={t}
+          orderId={order.id}
+          view={artBrief}
+          returnTo={returnTo}
+          saved={!!notices.artBriefSaved}
         />
       ) : null}
       {artwork ? (

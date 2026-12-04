@@ -1326,6 +1326,13 @@ export interface EconomicGroupShare extends BaseRow {
   updatedByUserId: string | null;
 }
 
+/** Briefing da arte do pedido (orders.artBrief). */
+export interface OrderArtBrief {
+  text: string;
+  updatedAt: string;
+  updatedByUserId: string;
+}
+
 export interface Order extends BaseRow {
   number: number;
   /**
@@ -1372,6 +1379,14 @@ export interface Order extends BaseRow {
   /** Porto de chegada (mapa E12?): decide a transportadora padrão. */
   arrivalPort?: string | null;
   designerUserId?: string | null;
+  /**
+   * Briefing da arte (dono, 04/12/2026, card H05: "tudo que fizer sentido
+   * para facilitar o trabalho do artista"): o que a Wellmix pede à agência
+   * para a arte deste pedido (texto livre, com quem escreveu e quando). O
+   * resto do briefing (faca, foto em alta, medidas, cores, selo e prompts da
+   * família) vem do processo e não é gravado aqui.
+   */
+  artBrief?: OrderArtBrief | null;
   closedAt: string | null;
   notes: string | null;
   /** Modalidade de operação copiada do cliente ao criar o pedido (nulo nos antigos). */
@@ -5538,6 +5553,7 @@ export const TABLES: Record<TableName, TableDef> = {
       pauseReason: str(40),
       arrivalPort: str(10),
       designerUserId: id(false),
+      artBrief: json(),
       closedAt: datetime(),
       notes: text(),
       operationMode: enumOf(OPERATION_MODES, false),

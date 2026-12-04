@@ -84,6 +84,7 @@ export default async function FlowOrderStepPage({
         : 0,
       sheetError: str("error"),
       sheetDone: str("sheetDone"),
+      artBriefSaved: str("artBrief") === "saved",
     },
   });
   if (!view) notFound();

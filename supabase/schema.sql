@@ -271,6 +271,7 @@ alter table public."orders" add column if not exists "pausedAt" timestamptz;
 alter table public."orders" add column if not exists "pauseReason" text;
 alter table public."orders" add column if not exists "arrivalPort" text;
 alter table public."orders" add column if not exists "designerUserId" text;
+alter table public."orders" add column if not exists "artBrief" jsonb;
 alter table public."orders" add column if not exists "closedAt" timestamptz;
 alter table public."orders" add column if not exists "notes" text;
 alter table public."orders" add column if not exists "operationMode" text;
