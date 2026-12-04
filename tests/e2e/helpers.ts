@@ -399,9 +399,14 @@ export async function setBookFamily(page: Page, code = "20000000") {
 export async function ensureBookSupplier(page: Page) {
   if (!(await page.locator('[data-book-supplier-gap="no_supplier"]').count()))
     return;
-  const factory = await page
-    .locator("[data-booking-lot-supplier] input[role=combobox]")
-    .inputValue();
+  // O campo mostra "Nome · código · cidade"; a busca vai pelo nome.
+  const factory = (
+    await page
+      .locator("[data-booking-lot-supplier] input[role=combobox]")
+      .inputValue()
+  )
+    .split(" · ")[0]
+    .trim();
   const combo = page.locator("[data-booking-lot-partner] input[role=combobox]");
   await combo.click();
   await combo.fill(factory);
