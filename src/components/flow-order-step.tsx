@@ -1,6 +1,7 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import { OrderStepChat, stepChatRoles } from "./order-step-chat";
 import { ArtBriefCard } from "./art-brief-card";
+import { CertAgendaCard } from "./cert-agenda-card";
 import type { Requirement, User } from "@/lib/db/schema";
 import {
   currentMilestone,
@@ -105,6 +106,8 @@ export async function FlowOrderInStep({
     sheetDone?: string | null;
     /** Briefing da arte gravado agora (?artBrief=saved). */
     artBriefSaved?: boolean;
+    /** Agenda da certificação mudou agora (?certAgenda=saved). */
+    certAgendaSaved?: boolean;
   };
 }) {
   const store = getStore();
@@ -310,6 +313,16 @@ export async function FlowOrderInStep({
           await import("@/lib/services/art-brief")
         )
           .artBriefView(user, order)
+          .catch(() => null)
+      : null;
+  // Agenda da certificação (dono, 04/12/2026, H05): no passo Certificação,
+  // para a Wellmix, a certificadora e o despachante do pedido.
+  const certAgenda =
+    step.block === "order" && step.key === "certification"
+      ? await (
+          await import("@/lib/services/cert-agenda")
+        )
+          .certAgendaOf(user, order)
           .catch(() => null)
       : null;
   const freight =
@@ -697,6 +710,16 @@ export async function FlowOrderInStep({
           notice={notices.receiving}
           sections={step.key === "storage" ? ["storage"] : ["return"]}
           returnTo={returnTo}
+        />
+      ) : null}
+      {certAgenda ? (
+        <CertAgendaCard
+          t={t}
+          orderId={order.id}
+          rows={certAgenda}
+          returnTo={returnTo}
+          today={new Date().toISOString().slice(0, 10)}
+          saved={!!notices.certAgendaSaved}
         />
       ) : null}
       {artBrief ? (

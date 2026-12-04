@@ -186,3 +186,15 @@ O quadro do alto do cartão Certificação tem um quadro por documento: **Selo**
 - **Substituir arquivo**: o botão abre o seletor; escolhido o arquivo, o quadro mostra o nome dele e as opções **"Confirmar substituição"** e **"Cancelar"**. Nada sobe antes de confirmar (o arquivo grande sobe direto ao armazenamento só depois da confirmação). O arquivo atual continua no quadro até o servidor gravar a troca. Deu certo: o link passa para o arquivo novo, o formulário recolhe e o quadro diz **"Arquivo substituído"**. Cancelou ou falhou: o arquivo anterior continua valendo e, na falha, o quadro diz o motivo.
 - **O que a troca muda**: só o arquivo (`submitStep` com `replace`, `src/lib/services/import-flow.ts`). O nº do selo fica como estava. O arquivo antigo continua nos documentos do pedido, e a auditoria registra `import.step_file_replaced` com o arquivo de antes e o de depois. Selo trocado com a arte com o selo já enviada: a arte reabre, como no reenvio de antes. O servidor confere quem pode (a mesma regra do envio) antes de subir o arquivo e de novo ao gravar; só o selo e o memorial têm substituição (`REPLACEABLE_STEPS`).
 - **Testes**: `tests/unit/cert-replace-file.test.ts` e o caminho principal do E2E (primeiro envio, quadro recolhido ao recarregar, cancelar, falha, substituição com o nº mantido, despachante e Comprador sem botão).
+
+## Agenda da certificação (dono, 04/12/2026, card H05; mapa P15)
+
+Pergunta ao dono: "quer datas de ensaio e de auditoria por pedido, num calendário igual ao da programação?" — "Sim".
+
+- **Onde**: no passo Certificação do pedido (`/app/flow/order/certification/<pedido>`), o quadro "Agenda da certificação" (`#cert-agenda`, `src/components/cert-agenda-card.tsx`) com os compromissos numa tabela (quando, compromisso, onde, observação, situação) e o formulário para marcar mais um.
+- **Tipos**: ensaio em laboratório, auditoria, inspeção, coleta da amostra e outro (`CERT_APPOINTMENT_KINDS`); situação marcado, feito ou cancelado, e "Atrasado" quando o dia passou ainda marcado.
+- **Quem marca e vê**: a Wellmix (com a tela de pedidos), a certificadora (OCP) e o despachante do pedido (`canUseCertAgenda`, `src/lib/services/cert-agenda.ts`). O fornecedor e a agência não abrem.
+- **Aviso**: a certificadora marcar ou cancelar avisa o analista dono do pedido (sem dono, a equipe Wellmix); a Wellmix ou o despachante, a certificadora do pedido.
+- **Calendário**: os compromissos entram no calendário dos pedidos (`/app/orders/calendar`, tipo "Certificação", `?k=cert`, marca ◆), menos os cancelados, e abrem a agenda do pedido (`certCalendarEvents`, `src/lib/purchase-calendar.ts`).
+- **Mesa da certificadora**: a fila "Agenda" com os compromissos marcados, pelo dia (Pendências → mesa, `src/lib/services/desks.ts`).
+- Tabela `cert_appointments` (aditiva); registro em `audit` (`cert.appointment`, `cert.appointment_status`).

@@ -50,6 +50,8 @@ export interface DeskRow {
   /** Fornecedor do pedido: só para a Wellmix (a agência e a certificadora
    *  falam com a Wellmix, não com o fornecedor; dono, 04/12/2026). */
   supplier?: string | null;
+  /** Chave do texto do título (o título fica como está quando falta). */
+  kindKey?: string;
   /** Devolvida para refazer (item recusado na raia). */
   returned?: boolean;
   /** Situação curta (ex.: "Devolvida: Logo maior"). */
@@ -374,6 +376,13 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
     }
     case "ocp": {
       const data = await laneData(wellmix ? {} : { ocpId: partyFilter(user) });
+      // Agenda da certificação (dono, 04/12/2026, H05): os compromissos
+      // marcados dos pedidos da certificadora, do mais cedo ao mais tarde.
+      const { certAgendaForOrders } = await import("./cert-agenda");
+      const agenda = (
+        await certAgendaForOrders(user, data.orders).catch(() => [])
+      ).filter((a) => a.status === "scheduled");
+      const numberOf = new Map(data.orders.map((o) => [o.id, o.number]));
       return [
         {
           key: "certificates",
@@ -383,6 +392,19 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
             orderLink("#certification"),
             visible,
           ),
+        },
+        {
+          key: "agenda",
+          rows: agenda.map((a) => ({
+            id: a.id,
+            title: [a.time, a.place].filter(Boolean).join(" · "),
+            kindKey: `certAgenda.kind.${a.kind}`,
+            orderNumber: numberOf.get(a.orderId) ?? null,
+            orderId: a.orderId,
+            note: a.notes,
+            dueAt: `${a.date}T${a.time ?? "23:59"}:00-03:00`,
+            link: `/app/flow/order/certification/${a.orderId}#cert-agenda`,
+          })),
         },
       ];
     }
