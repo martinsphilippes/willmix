@@ -5,17 +5,24 @@ import { cx } from "@/components/ui";
 /*
  * Pedidos em lista ou em calendário (dono, 04/12/2026;
  * docs/PURCHASE_SCHEDULE.md, "Calendário da programação"): o seletor à
- * direita do título de Pedidos, nas duas telas.
+ * direita do título de Pedidos (a lista e o passo Pedidos do menu da
+ * Wellmix) e do calendário.
  */
 export function OrdersViewToggle({
   view,
   t,
+  listHref = "/app/orders",
 }: {
   view: "list" | "calendar";
   t: Translate;
+  /**
+   * Onde a "Lista" leva: para a Wellmix, o passo Pedidos do menu
+   * (`/app/flow/order/orders`, "Todos no passo"); para os outros, Pedidos.
+   */
+  listHref?: string;
 }) {
   const options = [
-    ["list", "/app/orders", t("purchaseCalendar.view.list")],
+    ["list", listHref, t("purchaseCalendar.view.list")],
     ["calendar", "/app/orders/calendar", t("purchaseCalendar.view.calendar")],
   ] as const;
   return (

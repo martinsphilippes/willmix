@@ -6,6 +6,7 @@ import {
   ORDER_ACCESS_FIELDS,
   canSeeSupplier,
   canViewOrder,
+  isWellmix,
 } from "@/lib/auth/permissions";
 import { getStore } from "@/lib/db";
 import { listByIds, listColumns } from "@/lib/db/lookup";
@@ -165,7 +166,15 @@ export default async function OrdersCalendarPage({
         t={t}
         title={t("orders.title")}
         subtitle={t("purchaseCalendar.subtitle")}
-        actions={<OrdersViewToggle view="calendar" t={t} />}
+        actions={
+          <OrdersViewToggle
+            view="calendar"
+            t={t}
+            listHref={
+              isWellmix(user) ? "/app/flow/order/orders" : "/app/orders"
+            }
+          />
+        }
       />
       <Card className="mb-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

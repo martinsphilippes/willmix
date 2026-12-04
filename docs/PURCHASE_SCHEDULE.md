@@ -116,7 +116,8 @@ A solicitação aberta do grupo leva a programação (`supplier_requests.schedul
 ## 5. Calendário da programação (dono, 04/12/2026)
 
 Quadro do projeto, H03 (item "Programação de compra em calendário"). Em
-Pedido → Pedidos, o seletor **Lista | Calendário** à direita do título abre
+Pedido → Pedidos (para a Wellmix, o passo Pedidos do menu, `/app/flow/order/orders`;
+para os outros, `/app/orders`), o seletor **Lista | Calendário** à direita do título abre
 `/app/orders/calendar`: o mês (domingo a sábado, com "‹ ›" e "Hoje") e cada
 entrega no dia dela, numa etiqueta "#pedido · entrega/total" que abre o
 pedido (o filho da entrega, se já nasceu). Embaixo, a lista das datas do mês
