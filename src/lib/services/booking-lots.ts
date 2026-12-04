@@ -1020,6 +1020,15 @@ export async function setBookingLotPartner(
     { partnerId: lot.partnerId ?? null },
     { partnerId },
   );
+  // O Supplier ligado ao book ganha o login aqui, com a chave das
+  // Configurações ligada (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md). Sem
+  // ela, o book só fecha depois que o administrador criar o login.
+  if (partnerId) {
+    const { ensureSupplierLogins } = await import("./supplier-primacy");
+    await ensureSupplierLogins(user, [partnerId]).catch((error) =>
+      console.error("[booking] login do Supplier", error),
+    );
+  }
   return updated;
 }
 
@@ -1305,6 +1314,19 @@ async function analyzeLot(
   return at;
 }
 
+/** O Supplier do book, com o motivo traduzível quando falta (`BookingLotError`). */
+async function requireSupplierOf(user: User, lot: BookingLot) {
+  const { requireBookSupplier, SupplierPrimacyError } =
+    await import("./supplier-primacy");
+  try {
+    return await requireBookSupplier(user, lot);
+  } catch (error) {
+    if (error instanceof SupplierPrimacyError)
+      throw new BookingLotError(error.message);
+    throw error;
+  }
+}
+
 /**
  * Fecha o booking: fornecedor, data e os campos obrigatórios de todos os
  * itens preenchidos; pede a previsão de preço de todos os itens e passa a
@@ -1340,6 +1362,10 @@ export async function closeBookingLot(
   // Família do produto na capa do book (dono, 26/11/2026): a Wellmix só
   // fecha com ela (na cotação, sugere os fornecedores da família).
   if (!lot.familyCode) throw new BookingLotError("booking_family_required");
+  // Supplier obrigatório e com login (dono, 04/12/2026;
+  // docs/SUPPLIER_PRIMACY.md): quem age do lado do fornecedor é ele; a
+  // Factory só com a autorização do book.
+  await requireSupplierOf(user, lot);
   const at = new Date().toISOString();
   const updated = await store.update("booking_lots", lot.id, {
     status: "closed",

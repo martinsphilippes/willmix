@@ -143,6 +143,8 @@ export function kindGate(
     // Venda aguardando o cliente sem login que possa confirmar: quem cria o
     // acesso do cliente (docs/TURNS.md).
     case "customer_login":
+    // Supplier de book sem login: quem cria o acesso (docs/SUPPLIER_PRIMACY.md).
+    case "supplier_login":
       return ADMIN;
     case "import_step":
     case "import_validate":

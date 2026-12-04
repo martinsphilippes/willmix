@@ -424,6 +424,18 @@ export default async function SettingsPage({
                 "purchaseRegistrationSlaDays",
                 t("purchaseSequence.settings.registrationDays"),
               )}
+              <Field
+                label={t("supplierPrimacy.settings.label")}
+                hint={t("supplierPrimacy.settings.hint")}
+              >
+                <Select
+                  name="autoSupplierLogin"
+                  defaultValue={String(s.autoSupplierLogin)}
+                  data-setting-auto-supplier-login
+                >
+                  {yesNo}
+                </Select>
+              </Field>
             </div>
           </Group>
         </div>

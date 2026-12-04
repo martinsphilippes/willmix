@@ -28,6 +28,8 @@ export const RECIPIENT_ISSUES = [
   "type_inactive",
   "no_login",
   "no_quotes_screen",
+  /** Factory sem a autorização da Wellmix para estes itens (dono, 04/12/2026). */
+  "factory_unauthorized",
 ] as const;
 export type RecipientIssue = (typeof RECIPIENT_ISSUES)[number];
 
@@ -59,6 +61,8 @@ export function recipientVerdict(input: {
   logins: number;
   quotesScreen: boolean;
   loginsWithEmail: number;
+  /** Factory: autorizada para os itens (sem o campo, não é Factory). */
+  factoryAuthorized?: boolean;
 }): {
   issues: RecipientIssue[];
   warnings: RecipientWarning[];
@@ -70,6 +74,7 @@ export function recipientVerdict(input: {
   if (!input.typeActive) issues.push("type_inactive");
   if (input.logins === 0) issues.push("no_login");
   else if (!input.quotesScreen) issues.push("no_quotes_screen");
+  if (input.factoryAuthorized === false) issues.push("factory_unauthorized");
   const warnings: RecipientWarning[] =
     input.logins > 0 && input.loginsWithEmail === 0 ? ["no_email"] : [];
   return { issues, warnings, ok: issues.length === 0 };

@@ -2025,6 +2025,17 @@ describe("pedido em nome do responsável pelo booking (trading)", () => {
       operationMode: null,
       radar: null,
     });
+    // O Supplier do book precisa de login (dono, 04/12/2026;
+    // docs/SUPPLIER_PRIMACY.md).
+    const { createPortalLogin } = await import("@/lib/services/portal-access");
+    await createPortalLogin(admin, {
+      partyId: trading.id,
+      email: "trading-ningbo-po",
+      name: "Trading Ningbo PO",
+      role: "supplier",
+      locale: "en",
+      password: "senha-provisoria",
+    });
     const [r1, r2] = await approvedProducts(trading.id, ["TR-1", "TR-2"]);
     expect(r1.supplierId).toBe(trading.id);
     const order = await po.createPurchaseOrder(admin, [

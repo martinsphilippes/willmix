@@ -11,6 +11,7 @@ import {
   type RecipientCheck,
 } from "@/lib/purchase-recipients";
 import type { Translate } from "@/i18n";
+import { isFactoryParty, type FactoryAuthRefs } from "@/lib/supplier-primacy";
 import { loadPartnerAccess } from "./partner-access";
 import { listPartnerTypeRows } from "./partner-types";
 
@@ -33,6 +34,13 @@ const profileKeyOf = (type: string) =>
 export async function checkRecipients(
   partyIds: readonly string[],
   t: Translate,
+  /**
+   * Os itens a cotar (cada demanda): a Factory só está apta com a
+   * autorização da Wellmix para algum deles (dono, 04/12/2026;
+   * docs/SUPPLIER_PRIMACY.md); o convite confere cada item da cotação
+   * (`inviteRecipient`). Sem itens, a Factory não está apta.
+   */
+  refs: readonly FactoryAuthRefs[] = [],
 ): Promise<Map<string, RecipientCheck>> {
   const out = new Map<string, RecipientCheck>();
   const ids = [...new Set(partyIds.filter(Boolean))];
@@ -47,7 +55,11 @@ export async function checkRecipients(
     loadPartnerAccess(),
   ]);
   const catalog = partnerTypeCatalog(typeRows);
+  const { isFactoryAuthorizedAny } = await import("./supplier-primacy");
   for (const party of parties) {
+    const factoryAuthorized = isFactoryParty(party)
+      ? await isFactoryAuthorizedAny(party.id, refs)
+      : undefined;
     const entry = catalog.find((e) => e.builtin === party.type) ?? null;
     const logins = users.filter((u) => u.partyId === party.id);
     const quotesScreen = resolveProfile(
@@ -61,6 +73,7 @@ export async function checkRecipients(
       logins: logins.length,
       quotesScreen,
       loginsWithEmail: logins.filter((u) => !isLoginName(u.email)).length,
+      factoryAuthorized,
     });
     out.set(party.id, {
       partyId: party.id,

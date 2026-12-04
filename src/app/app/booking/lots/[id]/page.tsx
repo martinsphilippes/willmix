@@ -65,7 +65,7 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
-import { partiesWithoutLogin } from "@/lib/services/portal-access";
+import { FactoryAuthorizationCard } from "@/components/factory-authorization";
 import {
   BookingItemInput,
   BookingItemNcmInput,
@@ -240,11 +240,34 @@ export default async function BookingLotPage({
   const heldLate = held
     ? lockLate(held.minutes, settings.bookingLockSlaHours)
     : false;
-  // Fornecedor sem login: a solicitação aberta a partir deste booking fica parada.
+  // Quem age do lado do fornecedor é o Supplier (dono, 04/12/2026;
+  // docs/SUPPLIER_PRIMACY.md): o aviso de "sem acesso" olha para ele, não
+  // para a Factory. Sem login, o book não fecha e a consulta não sai.
+  const primacy = await import("@/lib/services/supplier-primacy");
+  const supplierState = await primacy.bookSupplierState(lot);
   const noLogin =
-    supplier && (await partiesWithoutLogin([supplier.id])).has(supplier.id)
-      ? [{ id: supplier.id, name: supplier.name }]
+    supplierState.gap === "no_login" && supplierState.partner
+      ? [{ id: supplierState.partner.id, name: supplierState.partner.name }]
       : [];
+  // As Factories do book (a fábrica e o responsável do tipo Factory): só
+  // agem com a autorização da Wellmix neste book.
+  const { isFactoryParty } = await import("@/lib/supplier-primacy");
+  const factories = [partner, supplier].filter(
+    (p, i, all): p is NonNullable<typeof p> =>
+      !!p && isFactoryParty(p) && all.findIndex((q) => q?.id === p.id) === i,
+  );
+  const factoryRows = await Promise.all(
+    factories.map(async (f) => ({
+      partyId: f.id,
+      label: t("supplierPrimacy.factory.book", { name: f.name }),
+      scope: "book" as const,
+      refId: lot.id,
+      on: !!(await primacy.currentAuthorization(f.id, "book", lot.id)),
+    })),
+  );
+  const canAuthorize = factories.length
+    ? await primacy.canAuthorizeFactory(user, "book", lot.id)
+    : false;
   const editable = bookingLotEditable(lot.status);
   // NCM: editável em qualquer situação menos Cancelado (docs/BOOKING.md, "NCM do item").
   const ncmEditable = lot.status !== "cancelled";
@@ -327,6 +350,8 @@ export default async function BookingLotPage({
     notices.push(["success", t("bookWork.manufacturer.confirmed")]);
   if (one("removed"))
     notices.push(["success", t("bookWork.manufacturer.removed")]);
+  if (one("factory") === "saved")
+    notices.push(["success", t("supplierPrimacy.factory.saved")]);
   if (one("supplier") === "created")
     notices.push(["success", t("bookingLots.detail.supplierCreated")]);
   if (one("photosMissing")) {
@@ -862,6 +887,30 @@ export default async function BookingLotPage({
         <SupplierNoLoginAlert
           suppliers={noLogin}
           canCreate={isAdmin(user)}
+          t={t}
+          title="supplierPrimacy.alert.noLogin"
+        />
+        {lot.status !== "cancelled" &&
+        supplierState.gap === "no_supplier" &&
+        !lot.supplierName ? (
+          <Alert tone="warning">
+            <span data-book-supplier-gap="no_supplier">
+              {t("supplierPrimacy.alert.noSupplier")}
+            </span>
+          </Alert>
+        ) : null}
+        {lot.status !== "cancelled" &&
+        supplierState.gap === "factory_unauthorized" ? (
+          <Alert tone="warning">
+            <span data-book-supplier-gap="factory_unauthorized">
+              {t("supplierPrimacy.alert.factoryPartner")}
+            </span>
+          </Alert>
+        ) : null}
+        <FactoryAuthorizationCard
+          rows={factoryRows}
+          canEdit={canAuthorize && lot.status !== "cancelled"}
+          back={`/app/booking/lots/${lot.id}`}
           t={t}
         />
         {itemsBlocked && editable ? (

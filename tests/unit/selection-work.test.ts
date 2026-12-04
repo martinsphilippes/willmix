@@ -107,6 +107,12 @@ describe("Família do produto na capa do book", () => {
     ).rejects.toThrow("family_unknown");
     const saved = await lots.setBookingLotFamily(admin, lot.id, TEST_FAMILY);
     expect(saved.familyCode).toBe(TEST_FAMILY);
+    // Sem o Supplier o book também não fecha (dono, 04/12/2026;
+    // docs/SUPPLIER_PRIMACY.md); o fornecedor de demonstração tem login.
+    await expect(lots.closeBookingLot(admin, lot.id)).rejects.toThrow(
+      "book_supplier_required",
+    );
+    await lots.setBookingLotPartner(admin, lot.id, lot.supplierId);
     const closed = await lots.closeBookingLot(admin, lot.id);
     expect(closed.status).toBe("closed");
   });

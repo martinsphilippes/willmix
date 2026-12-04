@@ -102,6 +102,7 @@ import { MissingFields } from "@/components/missing-fields";
 import { FoldSection } from "@/components/fold-section";
 import { FoldMemory } from "@/components/fold-memory";
 import { TabBar } from "@/components/tab-panels";
+import { ProductFactoryAuthorization } from "@/components/factory-authorization";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { SankhyaRegistration } from "../_components/sankhya-registration";
@@ -171,6 +172,32 @@ export default async function ProductSheetPage({
     sheet;
   const t = await getT();
   const store = getStore();
+  // Autorização da Factory no produto (só a Wellmix vê e autoriza).
+  const factoryAuth = isWellmix(user)
+    ? await (async () => {
+        const primacy = await import("@/lib/services/supplier-primacy");
+        const [ids, factories] = await Promise.all([
+          primacy.productFactoryIds(product.id),
+          store.list("parties", { filter: { type: "factory" } }),
+        ]);
+        const named = (id: string) => ({
+          id,
+          name: factories.find((f) => f.id === id)?.name ?? id,
+        });
+        return {
+          authorized: ids.map(named),
+          factories: factories
+            .filter((f) => f.active)
+            .map((f) => ({ id: f.id, name: f.name }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+          canEdit: await primacy.canAuthorizeFactory(
+            user,
+            "product",
+            product.id,
+          ),
+        };
+      })()
+    : null;
   const [lines, suppliers, users] = await Promise.all([
     store.list("product_lines", { orderBy: "name" }),
     // Trading, Supplier e Factory também: o fornecedor de um desses tipos não
@@ -917,6 +944,19 @@ export default async function ProductSheetPage({
 
       {/* Mesmo tema da aba "Compra e fornecedores" (segundo painel dela). */}
       <div data-tab-panel="compra" hidden>
+        {/* Factories autorizadas para o produto (dono, 04/12/2026;
+            docs/SUPPLIER_PRIMACY.md): só elas recebem convite de cotação. */}
+        {factoryAuth ? (
+          <div className="mt-2">
+            <ProductFactoryAuthorization
+              productId={product.id}
+              authorized={factoryAuth.authorized}
+              factories={factoryAuth.factories}
+              canEdit={factoryAuth.canEdit}
+              t={t}
+            />
+          </div>
+        ) : null}
         {/* ---- Oportunidade de compra (faixas + container); preço FOB é interno ---- */}
         {seesPrice ? (
           <FoldSection

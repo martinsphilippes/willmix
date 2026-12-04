@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fillBookMeta, login, setBookFamily } from "./helpers";
+import { fillBookMeta, login, PASSWORD, setBookFamily } from "./helpers";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -252,6 +252,23 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
     ).toBeVisible();
   }
   await setBookFamily(page);
+  // Supplier sem login (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o
+  // aviso aponta o Supplier (não a fábrica) e o book não fecha.
+  const noLogin = page.locator("[data-supplier-no-login]");
+  await expect(noLogin).toContainText(`Home ${TAG}`);
+  await page.click("[data-booking-lot-close-submit]");
+  await page.waitForURL(/[?&]error=book_supplier_no_login/);
+  // O administrador cria o login pelo aviso; aí o book fecha.
+  await noLogin.locator("[data-supplier-no-login-party]").click();
+  await page.waitForURL(/\/app\/parties\/[^/?#]+/);
+  const access = page.locator("[data-party-access]");
+  await access.locator('input[name="name"]').fill(`Home ${TAG}`);
+  await access.locator('input[name="login"]').fill(`home-${TAG.toLowerCase()}`);
+  await access.locator('input[name="password"]').fill(PASSWORD);
+  await access.locator("[data-party-access-create]").click();
+  await page.waitForURL(/saved=user/);
+  await page.goto(lotPath);
+  await expect(page.locator("[data-supplier-no-login]")).toHaveCount(0);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/[?&]closed=1/);
 

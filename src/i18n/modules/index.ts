@@ -164,6 +164,7 @@ import * as purchaseRounds from "./purchase-rounds";
 import * as colorVariants from "./color-variants";
 import * as selectionPacking from "./selection-packing";
 import * as selectionWork from "./selection-work";
+import * as supplierPrimacy from "./supplier-primacy";
 import * as aiReferences from "./ai-references";
 import * as sampling from "./sampling";
 import * as notifications from "./notifications";
@@ -359,6 +360,7 @@ export const modulesPt = {
   ...colorVariants.pt,
   ...selectionPacking.pt,
   ...selectionWork.pt,
+  ...supplierPrimacy.pt,
   ...aiReferences.pt,
   ...sampling.pt,
   ...intro.pt,
@@ -558,6 +560,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...colorVariants.en,
   ...selectionPacking.en,
   ...selectionWork.en,
+  ...supplierPrimacy.en,
   ...aiReferences.en,
   ...sampling.en,
   ...intro.en,
@@ -757,6 +760,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...colorVariants.zh,
   ...selectionPacking.zh,
   ...selectionWork.zh,
+  ...supplierPrimacy.zh,
   ...aiReferences.zh,
   ...sampling.zh,
   ...intro.zh,

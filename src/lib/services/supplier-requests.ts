@@ -389,12 +389,19 @@ export async function openSupplierRequest(
   const lot = await store.get("booking_lots", item.lotId);
   if (!lot || !(SELECTABLE_LOTS as readonly string[]).includes(lot.status))
     throw new SupplierRequestError("supplier_request_lot_not_closed");
-  // Vai para o responsável pelo booking; sem ele, para o fornecedor do booking.
-  const { bookingRecipientId, BOOKING_PARTNER_TYPES } =
-    await import("./booking-lots");
-  const recipientId = bookingRecipientId(lot);
-  if (!recipientId)
-    throw new SupplierRequestError("supplier_request_no_supplier");
+  // Vai para o Supplier do book, com login (dono, 04/12/2026;
+  // docs/SUPPLIER_PRIMACY.md): nunca para a fábrica por falta dele, e a
+  // Factory como responsável só com a autorização do book ou do item.
+  const { BOOKING_PARTNER_TYPES } = await import("./booking-lots");
+  const { requireBookSupplier, SupplierPrimacyError } =
+    await import("./supplier-primacy");
+  const recipientId = await requireBookSupplier(user, lot, item.id).catch(
+    (error: unknown) => {
+      if (error instanceof SupplierPrimacyError)
+        throw new SupplierRequestError(error.message);
+      throw error;
+    },
+  );
   const supplier = await store.get("parties", recipientId);
   if (
     !supplier ||
@@ -766,6 +773,12 @@ export async function answerSupplierRequest(
   // A resposta é do fornecedor: a Wellmix (mesmo admin) não responde por ele.
   if (isWellmix(user))
     throw new SupplierRequestError("supplier_request_supplier_only");
+  // Factory só responde com a autorização da Wellmix (dono, 04/12/2026).
+  {
+    const { userMayAct, requestRefs } = await import("./supplier-primacy");
+    if (!(await userMayAct(user, await requestRefs(request))))
+      throw new SupplierRequestError("factory_not_authorized");
+  }
   if (!supplierCanAnswer(request.status))
     throw new SupplierRequestError("supplier_request_closed");
   // Com contraproposta esperando: aceitar, outra proposta ou recusar.

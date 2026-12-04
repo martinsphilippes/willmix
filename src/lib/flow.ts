@@ -344,6 +344,8 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   new_request: "new-product/demands",
   // Venda aguardando o cliente sem login que possa confirmar (docs/TURNS.md).
   customer_login: "new-product/demands",
+  // Supplier de book sem login (docs/SUPPLIER_PRIMACY.md).
+  supplier_login: "new-product/books",
   replenishment_request: "new-product/replenishment",
   purchase_strategy: "new-product/strategy",
   purchase_strategy_approve: "new-product/strategy",

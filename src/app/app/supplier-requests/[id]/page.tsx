@@ -82,6 +82,7 @@ import { STATUS_TONE } from "../_components/status";
 import { canOpen } from "@/lib/auth/screens";
 import { getStore } from "@/lib/db";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
+import { FactoryAuthorizationCard } from "@/components/factory-authorization";
 import { partiesWithoutLogin } from "@/lib/services/portal-access";
 import {
   notifyLateSupplierRequests,
@@ -288,6 +289,49 @@ export default async function SupplierRequestPage({
   const noLogin =
     noLoginNow && supplier ? [{ id: supplier.id, name: supplier.name }] : [];
 
+  // Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): a
+  // Wellmix autoriza a Factory neste item (a fábrica do book ou a Factory
+  // que recebeu a consulta); a Factory sem ela só consulta.
+  const primacy = await import("@/lib/services/supplier-primacy");
+  const { isFactoryParty } = await import("@/lib/supplier-primacy");
+  const bookFactory =
+    wellmix && lot?.supplierId
+      ? await getStore()
+          .get("parties", lot.supplierId)
+          .catch(() => null)
+      : null;
+  const itemFactories = wellmix
+    ? [supplier, bookFactory].filter(
+        (p, i, all): p is NonNullable<typeof p> =>
+          !!p &&
+          isFactoryParty(p) &&
+          all.findIndex((q) => q?.id === p.id) === i,
+      )
+    : [];
+  const factoryRows = r.bookingItemId
+    ? await Promise.all(
+        itemFactories.map(async (f) => ({
+          partyId: f.id,
+          label: t("supplierPrimacy.factory.item", { name: f.name }),
+          scope: "book_item" as const,
+          refId: r.bookingItemId,
+          on: !!(await primacy.currentAuthorization(
+            f.id,
+            "book_item",
+            r.bookingItemId,
+          )),
+        })),
+      )
+    : [];
+  const canAuthorize =
+    factoryRows.length && r.bookingItemId
+      ? await primacy.canAuthorizeFactory(user, "book_item", r.bookingItemId)
+      : false;
+  const factoryReadonly =
+    !wellmix && !(await primacy.userMayAct(user, await primacy.requestRefs(r)));
+  if (one("factory") === "saved")
+    notices.push(t("supplierPrimacy.factory.saved"));
+
   // Quem abre o link vê primeiro a tabela dos produtos da solicitação
   // (mesmo fornecedor e booking); "Abrir produto" leva à tela completa
   // (view=item).
@@ -300,6 +344,19 @@ export default async function SupplierRequestPage({
         t={t}
         title="supplierRequests.noLogin.request"
         hint="supplierRequests.noLogin.requestHint"
+      />
+      {factoryReadonly ? (
+        <Alert tone="info">
+          <span data-factory-readonly>
+            {t("supplierPrimacy.factory.readonly")}
+          </span>
+        </Alert>
+      ) : null}
+      <FactoryAuthorizationCard
+        rows={factoryRows}
+        canEdit={canAuthorize}
+        back={`/app/supplier-requests/${r.id}`}
+        t={t}
       />
       {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
       {notices.map((n) => (

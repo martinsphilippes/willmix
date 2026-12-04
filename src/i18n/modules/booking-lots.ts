@@ -272,9 +272,9 @@ export const pt = {
   "bookingLots.item.missingData": "Faltou: {list}",
 
   "bookingLots.partner.title": "Fornecedor",
-  "bookingLots.partner.supplier": "A fábrica do book",
+  "bookingLots.partner.supplier": "Sem Supplier",
   "bookingLots.partner.hint":
-    "As solicitações dos itens deste book vão para ele. Vazio: vão para a fábrica.",
+    "O Supplier: as consultas dos itens deste book vão para ele, e o book só fecha com ele e com o login dele. A fábrica só age com autorização da Wellmix.",
   "bookingLots.partner.search": "Digite para buscar o fornecedor",
   "bookingLots.partner.noMatch": "Nenhum fornecedor encontrado",
   "bookingLots.error.booking_partner_invalid":
@@ -605,9 +605,9 @@ export const en: typeof pt = {
   "bookingLots.item.missingData": "Missing: {list}",
 
   "bookingLots.partner.title": "Supplier",
-  "bookingLots.partner.supplier": "The book factory",
+  "bookingLots.partner.supplier": "No Supplier",
   "bookingLots.partner.hint":
-    "Requests for this book's items go to this partner. Empty: they go to the factory.",
+    "The Supplier: inquiries for this book's items go to it, and the book only closes with it and its login. The factory only acts with Wellmix authorization.",
   "bookingLots.partner.search": "Type to search the supplier",
   "bookingLots.partner.noMatch": "No supplier found",
   "bookingLots.error.booking_partner_invalid":
@@ -925,9 +925,9 @@ export const zh: typeof pt = {
   "bookingLots.item.missingData": "缺少：{list}",
 
   "bookingLots.partner.title": "供应商",
-  "bookingLots.partner.supplier": "Book 的工厂",
+  "bookingLots.partner.supplier": "无供应商",
   "bookingLots.partner.hint":
-    "此 Book 商品的询价都发给该合作方。留空：发给工厂。",
+    "供应商：此 Book 商品的询价发给它，书册必须有供应商及其账号才能关闭。工厂需 Wellmix 授权才能操作。",
   "bookingLots.partner.search": "输入以搜索供应商",
   "bookingLots.partner.noMatch": "未找到供应商",
   "bookingLots.error.booking_partner_invalid":
