@@ -940,10 +940,32 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.waitForURL(/\/app\/orders\/calendar/);
   const calendarAt = `/app/orders/calendar?m=${etd.slice(0, 7)}&k=etd`;
   await page.goto(calendarAt);
-  const etdEvent = page.locator(
-    `[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`,
+  // Dia cheio (dono, 04/12/2026): no máximo 5 na célula; o "+N mais" abre o
+  // modal do dia com todos. O pedido está na célula ou no modal (o banco do
+  // E2E pode ter outros pedidos no mesmo dia).
+  const etdDay = page.locator(`[data-calendar-day="${etd}"]`);
+  const inCell = etdDay.locator(
+    `a[data-calendar-event][href="/app/orders/${orderId}"]`,
   );
-  await expect(etdEvent).toHaveAttribute("data-calendar-event", "etd");
+  expect(
+    await etdDay.locator("[data-calendar-event]").count(),
+  ).toBeLessThanOrEqual(5);
+  const more = etdDay.locator("[data-calendar-more]");
+  if (await more.count()) {
+    await more.click();
+    const dayList = page.locator(
+      `dialog[open] [data-calendar-day-list="${etd}"]`,
+    );
+    await expect(
+      dayList.locator(`a[href="/app/orders/${orderId}"]`),
+    ).toHaveAttribute("data-calendar-day-item", "etd");
+    expect(await dayList.locator("li").count()).toBeGreaterThan(
+      await etdDay.locator("[data-calendar-event]").count(),
+    );
+    await page.keyboard.press("Escape");
+  } else {
+    await expect(inCell).toHaveAttribute("data-calendar-event", "etd");
+  }
   await expect(
     page.locator(
       '[data-calendar-list] [data-calendar-row]:not([data-calendar-row="etd"])',
@@ -956,11 +978,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await login(page, "supplier.a@china.com");
   // O fornecedor também vê o calendário, com os pedidos dele.
   await page.goto(calendarAt);
+  // Na célula ou no modal do dia (os dois ficam dentro do dia).
   await expect(
-    page.locator(
-      `[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`,
-    ),
-  ).toBeVisible();
+    page
+      .locator(`[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`)
+      .first(),
+  ).toBeAttached();
   await page.goto(orderUrl);
   // A ajuda da seção é a dele, no idioma do login (este lê em chinês).
   await expect(page.locator("[data-stage-help=supplier]")).toContainText(
