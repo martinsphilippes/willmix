@@ -213,3 +213,17 @@ Pedido do dono (20/11/2026): um login de cliente foi criado pelo balão "Quem po
 - **Testes**:
   - `tests/unit/login-email.test.ts`: entra com o novo e a mesma senha, e o antigo não; nome de usuário; as recusas; a troca no Auth com respostas simuladas (pelo filtro e por páginas, conta ausente, e-mail de outra conta);
   - `tests/e2e/customer-screens.spec.ts`: na ficha do cliente, alterar o e-mail, entrar com o novo e o antigo dar "Credenciais inválidas".
+
+## 13. Conferência com as planilhas da Wellmix (dono, 04/12/2026)
+
+A Wellmix mandou três planilhas (acessos da equipe, parceiros estrangeiros e despachantes) para conferir o portal. Decisões do dono e o que foi aplicado em produção no mesmo dia (cópias antes da mudança em `backup_team_users_20261204`, `backup_team_pending_20261204`, `backup_parties_20261204` e `backup_settings_20261204`; cada mudança tem o registro na Auditoria):
+
+- **Linhas verdes da planilha de acessos (61 pessoas)**: o portal ficou igual à planilha.
+  - 22 logins novos, com senha provisória e troca no primeiro acesso. Entre eles, os 3 que estavam em "Aguardando e-mail". Cargos novos: Supervisor de Vendas, Gerente Adm Comercial, Vendedora, Key Account, Diretor Comercial, Diretora Financeira, Especialista Financeiro, Coordenador Designer e Gerente de Comex. Áreas novas: Logística e Qualidade.
+  - Barbara Reis e Amanda Correia passaram para o e-mail `@wellmix.com.br`, com a mesma senha.
+  - Douglas e Marcelo ficaram com o nome completo.
+- **Quem não está na planilha**: acesso excluído (16 logins), do jeito de "Excluir acesso": o login fica inativo e sai da equipe, e nada é apagado. Os dois administradores fora da planilha (`contato@belgos.co` e `well_wellmix@wellmix.com`) ficaram, até o dono confirmar. Raquel Pereira dos Santos saiu de "Aguardando e-mail".
+- **Na planilha, mas não verde**: login suspenso (4), e a pessoa segue na equipe.
+- **Comprador cadastra produto** (corrige a decisão de 01/12/2026): a função Comprador ganhou a tela Cadastrar produto, no padrão do código e na função gravada (docs/PRODUCT_REGISTRATION.md, "Quem faz o quê"). Com a tela, a pessoa cadastra (`canRegister`). O pedido da Consulta o Comprador já criava (`purchaseOrder.generate`).
+- **Parceiros estrangeiros ativos**: os 163 que estavam como Fornecedor viraram **Supplier/Trading** (`trading`). Dois já eram. Ficaram com envio pendente ao Sankhya (`AD_TIPOFORN` = TRADING), que sai pelo envio diário ou pelo "Enviar agora" de Integração Sankhya → Processos. Até o envio passar, a carga noturna os protege. Os 5 que a planilha tem e o portal não (58639, 58737, 58335, 13981, 67762) vêm na próxima carga de fornecedores, se estiverem na view.
+- **Despachantes** (80 MAFRA, 62030 e 55418 GREEN COAST): tipo **Despachante** (`broker`). A carga do Sankhya passou a achar o cadastro pelo código, sem criar outro Fornecedor (docs/SANKHYA.md, "Fornecedor trocado de tipo no portal").

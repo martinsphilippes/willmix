@@ -45,6 +45,23 @@ export function findSankhyaSupplier<T extends Coded>(
   return found;
 }
 
+/**
+ * O cadastro do portal para uma linha da view de fornecedores: o fornecedor
+ * do código (Fornecedor, Trading, Supplier, Factory) e, sem ele, o parceiro
+ * do código que a Wellmix reclassificou em Outros parceiros (Despachante,
+ * Agência...; dono, 04/12/2026). Assim a carga atualiza esse cadastro em vez
+ * de criar outro Fornecedor com o mesmo código. Cliente nunca.
+ */
+export function findSankhyaPartner<T extends Coded>(
+  parties: readonly T[],
+  code: string,
+): T | undefined {
+  return (
+    findSankhyaSupplier(parties, code) ??
+    parties.find((p) => p.sankhyaCode === code && p.type !== "customer")
+  );
+}
+
 /** Código do Sankhya → cadastro do fornecedor, um por código. */
 export function sankhyaSuppliersByCode<T extends Coded>(
   parties: readonly T[],

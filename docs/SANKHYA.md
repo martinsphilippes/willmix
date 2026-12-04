@@ -283,6 +283,7 @@ A carga procurava o fornecedor pelo código **e** pelo tipo "Fornecedor". O cada
 - **Regra nova** (`src/lib/sankhya-supplier.ts`): o fornecedor do Sankhya é achado pelo código entre o Fornecedor, a Trading, o Supplier e a Factory (os tipos da cotação de compra). Com dois cadastros no mesmo código, vale o Fornecedor. A carga atualiza o cadastro achado sem mudar o tipo. Vale para a carga de fornecedores (view e TGFPAR), o fornecedor principal do produto, produto × fornecedor e a carga dos pedidos e containers (`sankhya-orders-load.ts`).
 - **Telas de produto** (lista, ficha e exportação): o fornecedor de um desses tipos aparece com o nome e fica no seletor. Antes, a ficha mostrava "Sem fornecedor", e salvar o produto apagava o fornecedor dele.
 - A escrita no Sankhya (`sankhya-sync.ts`) continua só para o Fornecedor e o cliente. O Supplier não é enviado.
+- **Despachante e os outros tipos de Outros parceiros (dono, 04/12/2026).** Os despachantes vêm do Sankhya como fornecedor (FORNECEDOR = S) e a Wellmix os classifica como **Despachante** (`broker`) no portal. A linha da view de fornecedores acha também esse cadastro pelo código (`findSankhyaPartner`: o fornecedor do código e, sem ele, o parceiro do código que não é cliente), atualiza os dados e não muda o tipo. Antes, a carga não o acharia e criaria outro Fornecedor com o mesmo código. O Despachante não vai ao Sankhya (`SYNC_PARTY_TYPES`); o tipo fica só no portal.
 
 ### Rodada diária: os cadastros e os pedidos atualizam sozinhos (02/12/2026)
 
