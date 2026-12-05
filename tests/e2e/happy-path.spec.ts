@@ -815,9 +815,16 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   const review = requirementRow(page, /Validação da arte pela Wellmix/);
   // Quem valida abre a arte enviada na própria linha da validação.
   await expect(review.locator("[data-lane-inputs] a")).toHaveCount(1);
-  await review.locator("input[name=note]").fill("Logo maior");
-  await review.locator("button[value=reject]").click();
-  await page.waitForLoadState("networkidle");
+  // Reprovar abre o motivo, obrigatório com 10+ caracteres (dono,
+  // 05/12/2026), e a tela diz o que aconteceu.
+  await review.locator("[data-requirement-reject-open]").click();
+  await review
+    .locator("[data-requirement-reject-note]")
+    .fill("Logo maior, centralizado");
+  await review.locator("[data-requirement-reject]").click();
+  await expect(
+    page.locator('[data-requirement-decided="rejected"]'),
+  ).toBeVisible();
   await login(page, "agencia@design.com");
   await openOrder(page, orderUrl);
   await expect(requirementRow(page, /^Arte ·/)).toContainText(

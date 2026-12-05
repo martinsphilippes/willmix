@@ -281,6 +281,7 @@ export default async function OrderPage({
     cancelRequested,
     cancelRejected,
     settlementSaved,
+    decided,
     terms: termsNotice,
     fields: invalidFields,
     at: errorToken,
@@ -2460,6 +2461,15 @@ export default async function OrderPage({
       {notice ? (
         <div className="mb-3">
           <Alert tone="success">{t(notice)}</Alert>
+        </div>
+      ) : null}
+      {/* Aprovar ou reprovar um item do pedido: o que aconteceu, à vista
+          (dono, 05/12/2026). */}
+      {decided === "approved" || decided === "rejected" ? (
+        <div className="mb-3" data-requirement-decided={decided}>
+          <Alert tone={decided === "approved" ? "success" : "warning"}>
+            {t(`requirement.decided.${decided}`)}
+          </Alert>
         </div>
       ) : null}
       <CancelledBanner
