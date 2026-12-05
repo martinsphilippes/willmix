@@ -16,9 +16,12 @@ import {
 export function BatchRulesFields({
   t,
   rules = DEFAULT_BATCH_RULES,
+  suppliers,
 }: {
   t: Translate;
   rules?: BookingBatchRules;
+  /** Os Supplier/Trading ativos do cadastro (`bookingPartnerOptions`). */
+  suppliers: ReadonlyArray<{ id: string; name: string }>;
 }) {
   const check = (name: string, label: string, on: boolean) => (
     <label className="flex items-center gap-2 text-sm text-zinc-800">
@@ -71,7 +74,37 @@ export function BatchRulesFields({
         </div>
         <p className="text-xs text-zinc-600">{t("bookingBatch.groupByHint")}</p>
       </fieldset>
-      <div className="grid gap-3 sm:grid-cols-[140px_minmax(0,1fr)]">
+      {/* Supplier à esquerda da moeda (dono, 05/12/2026): o mesmo para
+          todos os books da carga; vazio, o de dentro de cada planilha. */}
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1.3fr)_140px] lg:grid-cols-[minmax(0,1.3fr)_140px_minmax(0,1fr)]">
+        <Field
+          label={t("bookingBatch.supplier")}
+          hint={
+            <span className="text-zinc-600">
+              {t("bookingBatch.supplierHint")}
+            </span>
+          }
+        >
+          <Select
+            name="supplierId"
+            defaultValue={rules.supplierId ?? ""}
+            data-batch-supplier
+          >
+            <option value="">{t("bookingBatch.supplierFromSheet")}</option>
+            {/* O já escolhido que saiu do cadastro ativo continua à vista. */}
+            {rules.supplierId &&
+            !suppliers.some((s) => s.id === rules.supplierId) ? (
+              <option value={rules.supplierId}>
+                {rules.supplierName ?? rules.supplierId}
+              </option>
+            ) : null}
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
         <Field label={t("bookingBatch.currency")}>
           <Select
             name="currency"
@@ -109,6 +142,7 @@ export function rulesSummary(t: Translate, rules: BookingBatchRules) {
     parts: rules.joinParts ? t("bookingBatch.yes") : t("bookingBatch.no"),
     group: group.length ? group.join(", ") : t("bookingBatch.none"),
     currency: rules.currency ?? "—",
+    supplier: rules.supplierName || t("bookingBatch.supplierFromSheetShort"),
     incoterm:
       rules.incoterm === "EXW" && rules.exwValue !== null
         ? `EXW ${rules.exwValue}`

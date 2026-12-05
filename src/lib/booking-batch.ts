@@ -38,6 +38,13 @@ export interface BookingBatchRules {
   incoterm: SheetIncoterm;
   /** Com EXW, o valor do EXW (acima de zero). */
   exwValue: number | null;
+  /**
+   * O Supplier escolhido para todos os books da carga (dono, 05/12/2026):
+   * o parceiro (Supplier/Trading) e o nome dele. Vazio: o nome do supplier
+   * de dentro de cada planilha (como antes).
+   */
+  supplierId?: string | null;
+  supplierName?: string | null;
 }
 
 export const DEFAULT_BATCH_RULES: BookingBatchRules = {
@@ -49,6 +56,8 @@ export const DEFAULT_BATCH_RULES: BookingBatchRules = {
   currency: "RMB",
   incoterm: "EXW",
   exwValue: null,
+  supplierId: null,
+  supplierName: null,
 };
 
 /** Um arquivo da origem (pasta do Drive ou .zip). */
