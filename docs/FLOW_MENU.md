@@ -213,3 +213,13 @@ Código: `src/lib/flow.ts` (blocos, passos e classificação), `src/lib/services
 ## Subtítulo dos passos sem os códigos do mapa (dono, 18/11/2026)
 
 O subtítulo de cada tela de passo (`flow.help.*`, em pt, en e zh) não mostra mais os códigos do mapa de processo (como "(B13)" ou "(R3, R4?, R10)"): o subtítulo aparece também para o fornecedor e os parceiros. Os códigos seguem em `docs/MAPA_PROCESSO.md` e nos comentários do código. `tests/unit/flow-menu.test.ts` confere que nenhum subtítulo volta a ter código.
+
+## Pedido, depois produto (dono, 05/12/2026)
+
+Pedido do dono: "não estamos respeitando os padrões de visão no nível de pedido e depois produto para resolver produto a produto. Veja como as coisas são feitas em consultas". Nos passos **Material de arte**, **Arte** e **Certificação** (os que têm itens por produto, `<item>__<item do pedido>`; `STEP_PRODUCT_LANES` em `src/lib/step-products.ts`):
+
+1. **Lista do passo, aba Pendências:** uma linha por pedido (`StepOrdersTable`, `src/components/step-orders-table.tsx`), na tabela padrão de pedidos como a Consulta: Nº e Fornecedor fixos à esquerda, as colunas padrão (docs/ORDER_TABLES.md; o fornecedor já está fixo) e, no fim, as do passo: **Produtos** (com algo para quem vê / do pedido no passo), o andamento de cada item do passo (feitos/total, ex.: Die cut 1/3), **O que falta** para quem vê e **Há**. O parceiro vê Nº, Situação, Prazo e as colunas do passo. Pendência sem pedido fica embaixo, na lista de sempre. A aba e o menu continuam contando as pendências (uma por produto).
+2. **Pedido no passo:** a tabela **Produtos do pedido neste passo** (`StepProductsTable`): Foto, Nº e Produto fixos, com quem está, prazo, cada item do passo numa coluna (Concluído, A fazer, Pendente, Aguarda, Devolvido) e a situação; a lista dos itens embaixo fica só com os do pedido inteiro quando há mais de um produto.
+3. **Produto:** `?item=` abre só os itens daquele produto, com o cabeçalho "Produto n: nome" e a conversa do item do pedido (`ChatOpenButton`). Em Material de arte, a tela Die Cut (`/app/orders/<id>/die-cut`) tem a mesma tabela no alto e `?item=` mostra só o quadro daquele produto.
+
+O "Todos no passo" segue na tabela padrão de pedidos de sempre (`FlowAll`).

@@ -925,26 +925,45 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     ),
   ).toHaveCount(0);
   const orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
-  const artRows = page.locator("[data-flow-case]");
-  const rowsBefore = await artRows.count();
-  // O menu conta o mesmo que a lista mostra (uma linha por produto).
+  // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): a lista
+  // tem uma linha por pedido, na tabela padrão; a aba e o menu contam as
+  // pendências (uma por produto).
+  const tabCount = async () =>
+    Number(
+      /\((\d+)\)/.exec(
+        (await page.locator('[data-flow-tab="pending"]').textContent()) ?? "",
+      )?.[1] ?? NaN,
+    );
+  const rowsBefore = await tabCount();
   expect(Number(await artBadge.getAttribute("data-nav-badge"))).toBe(
     rowsBefore,
   );
-  await expect(page.locator('[data-flow-tab="pending"]')).toContainText(
-    `(${rowsBefore})`,
-  );
-  const artRow = page.locator(
-    `[data-flow-case][data-flow-case-order="${orderId}"][data-flow-case-item]`,
-  );
+  await expect(page.locator("[data-flow-case]")).toHaveCount(0);
+  const artRow = page.locator(`[data-step-order="${orderId}"]`);
   await expect(artRow).toHaveCount(1);
-  const artItem = (await artRow.getAttribute("data-flow-case-item"))!;
+  await expect(artRow.locator("[data-order-col=customerName]")).toHaveCount(1);
+  await Promise.all([
+    page.waitForURL(new RegExp(`/app/flow/order/art/${orderId}$`)),
+    artRow.locator("[data-step-order-open]").click(),
+  ]);
+  // No pedido, a tabela dos produtos; o produto abre só o dele.
+  const artProduct = page
+    .locator("[data-step-products] [data-step-product]")
+    .first();
+  await expect(artProduct).toBeVisible();
+  await expect(
+    artProduct.locator('[data-step-product-state^="art_review:"]'),
+  ).toHaveAttribute("data-step-product-state", "art_review:todo");
+  const artItem = (await artProduct.getAttribute("data-step-product"))!;
   await Promise.all([
     page.waitForURL(
       new RegExp(`/app/flow/order/art/${orderId}\\?item=${artItem}$`),
     ),
-    artRow.locator("[data-flow-case-open]").click(),
+    artProduct.locator("[data-step-product-open]").click(),
   ]);
+  await expect(
+    page.locator(`[data-step-product-focus="${artItem}"]`),
+  ).toBeVisible();
   await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
   const artReview = page.locator(
     `[data-flow-order-requirement="art_review__${artItem}"]`,
@@ -973,8 +992,6 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await login(page, "admin@wellmix.com");
   await page.goto(`/app/flow/order/art/${orderId}?item=${artItem}`);
   await page.goto("/app/flow/order/art");
-  await expect(artRow).toHaveCount(0);
-  await expect(artRows).toHaveCount(rowsBefore - 1);
   await expect(page.locator('[data-flow-tab="pending"]')).toContainText(
     `(${rowsBefore - 1})`,
   );
@@ -1021,18 +1038,26 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await expect(page.locator("[data-flow-filter]")).toHaveCount(4);
   await expect(page.locator("[data-flow-requirements]")).toHaveCount(0);
   await expect(page.locator("[data-flow-work]")).toHaveCount(0);
-  const certRow = page.locator(
-    `[data-flow-case][data-flow-case-order="${orderId}"][data-flow-case-item]`,
-  );
+  const certRow = page.locator(`[data-step-order="${orderId}"]`);
   await expect(certRow).toHaveCount(1);
-  const certItem = (await certRow.getAttribute("data-flow-case-item"))!;
+  await expect(
+    certRow.locator('[data-step-order-lane="certificate"]'),
+  ).toHaveCount(1);
+  await Promise.all([
+    page.waitForURL(new RegExp(`/app/flow/order/certification/${orderId}$`)),
+    certRow.locator("[data-step-order-open]").click(),
+  ]);
+  const certProduct = page
+    .locator("[data-step-products] [data-step-product]")
+    .first();
+  const certItem = (await certProduct.getAttribute("data-step-product"))!;
   await Promise.all([
     page.waitForURL(
       new RegExp(
         `/app/flow/order/certification/${orderId}\\?item=${certItem}$`,
       ),
     ),
-    certRow.locator("[data-flow-case-open]").click(),
+    certProduct.locator("[data-step-product-open]").click(),
   ]);
   await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
   // Agenda da certificação (dono, 04/12/2026, H05; roteiro I6 em

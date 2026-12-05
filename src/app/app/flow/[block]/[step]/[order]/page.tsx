@@ -9,8 +9,10 @@ import {
   isPerProductStep,
   partnerStepsOf,
   stepHelpKey,
+  stepId,
   stepLabelKey,
 } from "@/lib/flow";
+import { stepProductLanes } from "@/lib/step-products";
 import { FlowOrderInStep } from "@/components/flow-order-step";
 import { Alert, PageHeader } from "@/components/ui";
 
@@ -56,7 +58,12 @@ export default async function FlowOrderStepPage({
     step,
     orderId,
     t,
-    focus: item && isPerProductStep(step) && ID.test(item) ? item : null,
+    focus:
+      item &&
+      (isPerProductStep(step) || stepProductLanes(stepId(step))) &&
+      ID.test(item)
+        ? item
+        : null,
     notices: {
       import: oneOf(
         done,

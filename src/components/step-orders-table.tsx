@@ -1,0 +1,359 @@
+import type { Translate } from "@/i18n";
+import type { DictionaryKey } from "@/i18n/dictionaries";
+import { getStore, type Order, type Requirement } from "@/lib/db";
+import type { FlowCase as Task } from "@/lib/services/flow";
+import {
+  itemsInStep,
+  orderInStepHref,
+  stepId,
+  type FlowStep,
+} from "@/lib/flow";
+import { orderMilestoneText } from "@/lib/milestones";
+import { baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
+import { laneProgress, stepProductLanes } from "@/lib/step-products";
+import { loadOrderCells } from "@/lib/services/order-cells";
+import { partyOfRole, turnTone } from "@/lib/turn";
+import { FlowCases } from "./flow-cases";
+import {
+  OrderStandardHeads,
+  OrderTermsTds,
+  OrderTotalsTds,
+  orderHeadText,
+} from "./order-standard-cells";
+import { pinnedColumns } from "./pinned-columns";
+import { StatusLink } from "./status-link";
+import {
+  Badge,
+  Card,
+  Empty,
+  OpenLink,
+  Table,
+  Td,
+  Th,
+  cx,
+  formatDate,
+  rowClass,
+} from "./ui";
+
+/*
+ * Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md, seção de
+ * mesmo nome): nos passos Material de arte, Arte e Certificação, a aba
+ * Pendências lista uma linha por pedido, como a Consulta (Nº e Fornecedor
+ * fixos, as colunas padrão de pedido e as do passo no fim: produtos com algo
+ * para quem vê, o andamento de cada item do passo e o que falta). O pedido
+ * abre a tabela dos produtos dele, e cada produto a tela só dele.
+ */
+
+const DAY = 86_400_000;
+
+interface OrderRow {
+  order: Order;
+  tasks: Task[];
+  /** Produtos com algo para quem vê. */
+  mineProducts: Set<string>;
+  /** O que falta para quem vê, por item do passo (quantos produtos). */
+  missing: Map<string, number>;
+  dueAt: string | null;
+  overdue: boolean;
+  sinceAt: string | null;
+}
+
+export async function StepOrdersTable({
+  step,
+  tasks,
+  t,
+  wellmix,
+  seeValue = false,
+  now = new Date(),
+}: {
+  step: FlowStep;
+  tasks: Task[];
+  t: Translate;
+  wellmix: boolean;
+  /** Valor total: só com "Ver valores e margem". */
+  seeValue?: boolean;
+  now?: Date;
+}) {
+  if (!tasks.length) return <Empty>{t("flow.cases.empty")}</Empty>;
+  const lanes = stepProductLanes(stepId(step)) ?? [];
+  const withOrder = tasks.filter((x) => !!x.orderId);
+  const ids = [...new Set(withOrder.map((x) => x.orderId as string))];
+  const store = getStore();
+  const [orders, requirements] = ids.length
+    ? await Promise.all([
+        store.list("orders", { filter: { id: ids } }),
+        store
+          .list("requirements", { filter: { orderId: ids } })
+          .catch(() => [] as Requirement[]),
+      ])
+    : [[] as Order[], [] as Requirement[]];
+  const orderById = new Map(orders.map((o) => [o.id, o]));
+  // Sem pedido (ou pedido que não se acha): a lista de sempre, embaixo.
+  const others = tasks.filter((x) => !x.orderId || !orderById.has(x.orderId));
+  const rows = new Map<string, OrderRow>();
+  for (const task of withOrder) {
+    const order = orderById.get(task.orderId as string);
+    if (!order) continue;
+    const row = rows.get(order.id) ?? {
+      order,
+      tasks: [],
+      mineProducts: new Set<string>(),
+      missing: new Map<string, number>(),
+      dueAt: null,
+      overdue: false,
+      sinceAt: null,
+    };
+    row.tasks.push(task);
+    const items = task.kind === "requirement" ? itemsInStep(step, task) : [];
+    for (const item of items) {
+      const product = itemIdOf(item.key);
+      if (product) row.mineProducts.add(product);
+      const base = baseKeyOf(item.key);
+      if (lanes.includes(base))
+        row.missing.set(base, (row.missing.get(base) ?? 0) + 1);
+    }
+    if (task.dueAt && (!row.dueAt || task.dueAt < row.dueAt))
+      row.dueAt = task.dueAt;
+    row.overdue ||= !!task.overdue;
+    if (task.sinceAt && (!row.sinceAt || task.sinceAt < row.sinceAt))
+      row.sinceAt = task.sinceAt;
+    rows.set(order.id, row);
+  }
+  // Atrasados primeiro, depois pelo prazo mais próximo.
+  const list = [...rows.values()].sort(
+    (a, b) =>
+      Number(b.overdue) - Number(a.overdue) ||
+      (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999"),
+  );
+  const reqsByOrder = new Map<string, Requirement[]>();
+  for (const r of requirements)
+    reqsByOrder.set(r.orderId, [...(reqsByOrder.get(r.orderId) ?? []), r]);
+  const supplierIds = [
+    ...new Set(list.map((r) => r.order.supplierId).filter(Boolean)),
+  ];
+  const [parties, cells] = await Promise.all([
+    supplierIds.length
+      ? store.list("parties", { filter: { id: supplierIds } })
+      : Promise.resolve([]),
+    wellmix
+      ? loadOrderCells(
+          list.map((r) => ({
+            key: r.order.id,
+            requestIds: r.order.requestId ? [r.order.requestId] : [],
+          })),
+        ).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  const partyOf = (id: string) => parties.find((p) => p.id === id) ?? null;
+  const pin = pinnedColumns(wellmix ? ["5rem", "12rem"] : ["5rem"]);
+  const nowrap = "whitespace-nowrap";
+  const num = "whitespace-nowrap text-right tabular-nums";
+  const totalProducts = list.reduce((n, r) => n + r.mineProducts.size, 0);
+  const laneName = (lane: string) =>
+    t(`stepProducts.lane.${lane}` as DictionaryKey);
+
+  return (
+    <div className="space-y-4">
+      {list.length ? (
+        <>
+          <p className="text-sm text-zinc-600" data-step-orders-count>
+            {t("stepOrders.count", {
+              n: String(list.length),
+              products: String(totalProducts),
+            })}
+          </p>
+          <div data-step-orders>
+            <Table alwaysSearch>
+              <thead>
+                <tr data-order-table="step">
+                  <Th className={pin.cell(0, true)} style={pin.style(0)}>
+                    {orderHeadText(t, "number")}
+                  </Th>
+                  {wellmix ? (
+                    <>
+                      <Th className={pin.cell(1, true)} style={pin.style(1)}>
+                        {orderHeadText(t, "supplier")}
+                      </Th>
+                      <OrderStandardHeads
+                        t={t}
+                        seeValue={seeValue}
+                        omit={["supplier"]}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <Th className={nowrap}>{orderHeadText(t, "step")}</Th>
+                      <Th className={nowrap}>{orderHeadText(t, "sla")}</Th>
+                    </>
+                  )}
+                  <Th className={nowrap}>
+                    <span title={t("stepOrders.col.products.hint")}>
+                      {t("stepOrders.col.products")}
+                    </span>
+                  </Th>
+                  {lanes.map((lane) => (
+                    <Th key={lane} className={nowrap}>
+                      {laneName(lane)}
+                    </Th>
+                  ))}
+                  <Th>{t("stepOrders.col.missing")}</Th>
+                  <Th className={nowrap}>{t("stepOrders.col.since")}</Th>
+                  <Th>
+                    <span className="sr-only">{t("stepOrders.open")}</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((row) => {
+                  const { order } = row;
+                  const href = orderInStepHref(step, order.id);
+                  const reqs = reqsByOrder.get(order.id) ?? [];
+                  const progress = laneProgress(stepId(step), reqs);
+                  const productTotal = new Set(
+                    reqs
+                      .filter((r) => lanes.includes(baseKeyOf(r.key)))
+                      .map((r) => itemIdOf(r.key))
+                      .filter(Boolean),
+                  ).size;
+                  const since = row.sinceAt ? Date.parse(row.sinceAt) : NaN;
+                  const days = Number.isFinite(since)
+                    ? Math.max(0, Math.floor((now.getTime() - since) / DAY))
+                    : null;
+                  const supplier = partyOf(order.supplierId);
+                  const firstReq = row.tasks
+                    .flatMap((x) =>
+                      x.kind === "requirement" ? itemsInStep(step, x) : [],
+                    )
+                    .map((item) => reqs.find((r) => r.key === item.key))
+                    .find(Boolean);
+                  const turn = firstReq
+                    ? partyOfRole(firstReq.role, {
+                        trading: supplier?.type === "trading",
+                      })
+                    : null;
+                  const due = row.overdue ? (
+                    <Badge tone="danger">{t("common.overdue")}</Badge>
+                  ) : row.dueAt ? (
+                    formatDate(row.dueAt, t)
+                  ) : (
+                    "—"
+                  );
+                  const missing = [...row.missing.entries()]
+                    .map(([lane, n]) => `${laneName(lane)} (${n})`)
+                    .join(", ");
+                  const cell = cells?.byKey.get(order.id);
+                  return (
+                    <tr
+                      key={order.id}
+                      className={cx(rowClass, pin.row)}
+                      data-step-order={order.id}
+                      data-step-order-overdue={row.overdue ? "1" : "0"}
+                    >
+                      <Td
+                        className={cx(pin.cell(0), "font-medium text-zinc-900")}
+                        style={pin.style(0)}
+                      >
+                        <div style={pin.box(0)}>#{order.number}</div>
+                      </Td>
+                      {wellmix ? (
+                        <>
+                          <Td className={pin.cell(1)} style={pin.style(1)}>
+                            <div
+                              style={pin.box(1)}
+                              className="truncate"
+                              title={supplier?.name ?? undefined}
+                            >
+                              {supplier?.name ?? "—"}
+                            </div>
+                          </Td>
+                          <OrderTermsTds
+                            t={t}
+                            cells={cell}
+                            createdAt={order.createdAt}
+                            compact
+                          />
+                          <Td className={nowrap}>
+                            {turn ? (
+                              <StatusLink tone={turnTone(turn)} href={href}>
+                                {t("turn.waiting.you")}
+                              </StatusLink>
+                            ) : (
+                              "—"
+                            )}
+                          </Td>
+                          <Td className={nowrap}>
+                            {orderMilestoneText(t, order.status)}
+                          </Td>
+                          <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
+                          <Td className={num}>{cell?.items ?? "—"}</Td>
+                          <Td className={num}>{cell?.deliveries ?? "—"}</Td>
+                          <OrderTotalsTds
+                            t={t}
+                            cells={cell}
+                            seeValue={seeValue}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <Td className={nowrap}>
+                            {orderMilestoneText(t, order.status)}
+                          </Td>
+                          <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
+                        </>
+                      )}
+                      <Td className={num} data-step-order-products>
+                        {row.mineProducts.size} / {productTotal || "—"}
+                      </Td>
+                      {lanes.map((lane) => {
+                        const p = progress.find((x) => x.lane === lane);
+                        return (
+                          <Td
+                            key={lane}
+                            className={num}
+                            data-step-order-lane={lane}
+                          >
+                            {p ? (
+                              <Badge
+                                tone={
+                                  p.done === p.total ? "success" : "neutral"
+                                }
+                              >
+                                {p.done}/{p.total}
+                              </Badge>
+                            ) : (
+                              <span className="text-zinc-400">—</span>
+                            )}
+                          </Td>
+                        );
+                      })}
+                      <Td className="text-xs text-zinc-600">
+                        {missing || "—"}
+                      </Td>
+                      <Td className={nowrap}>
+                        {days === null
+                          ? "—"
+                          : t("flow.cases.days", { n: days })}
+                      </Td>
+                      <Td className="text-right">
+                        <OpenLink
+                          href={href}
+                          label={t("stepOrders.open")}
+                          data-step-order-open
+                        />
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          </div>
+        </>
+      ) : null}
+      {others.length ? (
+        <Card title={t("stepOrders.others")}>
+          <FlowCases step={step} tasks={others} t={t} now={now} />
+        </Card>
+      ) : null}
+    </div>
+  );
+}

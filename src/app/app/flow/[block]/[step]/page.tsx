@@ -23,6 +23,8 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { canSeeMoney } from "@/lib/auth/function-access";
 import { partnerStepsOf, stepId } from "@/lib/flow";
 import { FlowCases } from "@/components/flow-cases";
+import { StepOrdersTable } from "@/components/step-orders-table";
+import { stepProductLanes } from "@/lib/step-products";
 import { orderSupplierNames } from "@/lib/services/order-supplier-names";
 import { FlowStepWork } from "@/components/flow-step-work";
 import {
@@ -307,16 +309,28 @@ export default async function FlowStepPage({
           <Alert tone="success">{t("flow.work.saved")}</Alert>
         </div>
       ) : null}
-      <FlowCases
-        step={step}
-        tasks={tasks}
-        t={t}
-        suppliers={
-          wellmix
-            ? await orderSupplierNames(tasks.map((x) => x.orderId))
-            : undefined
-        }
-      />
+      {stepProductLanes(stepId(step)) ? (
+        // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): uma
+        // linha por pedido, como a Consulta; o pedido abre os produtos.
+        <StepOrdersTable
+          step={step}
+          tasks={tasks}
+          t={t}
+          wellmix={wellmix}
+          seeValue={wellmix && canSeeMoney(user)}
+        />
+      ) : (
+        <FlowCases
+          step={step}
+          tasks={tasks}
+          t={t}
+          suppliers={
+            wellmix
+              ? await orderSupplierNames(tasks.map((x) => x.orderId))
+              : undefined
+          }
+        />
+      )}
       {listOnly ? null : (
         <>
           <FlowRequirementWork user={user} step={step} tasks={all} t={t} />
