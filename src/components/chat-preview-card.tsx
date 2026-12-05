@@ -13,11 +13,19 @@ export function ChatPreviewCard({
   t,
   preview,
   target,
+  label,
+  unavailable,
 }: {
   t: Translate;
   preview: ChatPreview | null;
-  target: ChatTargetDetail;
+  /** `null`: sem com quem conversar (ex.: pedido sem agência na Arte). */
+  target: ChatTargetDetail | null;
+  /** Texto do botão (padrão: "Conversar sobre este produto"). */
+  label?: string;
+  /** O aviso no lugar do botão, quando não há com quem conversar. */
+  unavailable?: string;
 }) {
+  const text = label ?? t("stepProducts.chat");
   return (
     <Card title={t("requestProduct.chat.title")}>
       <div data-chat-preview={preview?.total ?? 0}>
@@ -61,13 +69,22 @@ export function ChatPreviewCard({
           </p>
         ) : null}
         <div className="mt-3">
-          <ChatOpenButton
-            target={target}
-            label={t("stepProducts.chat")}
-            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
-          >
-            {t("stepProducts.chat")}
-          </ChatOpenButton>
+          {target ? (
+            <ChatOpenButton
+              target={target}
+              label={text}
+              className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+            >
+              {text}
+            </ChatOpenButton>
+          ) : unavailable ? (
+            <p
+              className="text-xs font-medium text-amber-700"
+              data-chat-preview-unavailable
+            >
+              {unavailable}
+            </p>
+          ) : null}
         </div>
       </div>
     </Card>

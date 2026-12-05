@@ -12,8 +12,9 @@ import { Alert, Badge, Card, Table, Td, Textarea, Th, formatDate } from "./ui";
  *
  * Duas partes (dono, 05/12/2026: "por que no bloco do Briefing temos que ver
  * novamente os produtos que já estão acima?"): `order`, só o pedido à
- * agência, na coluna da direita do pedido; `product`, na tela do produto, o
- * pedido à agência só para leitura e os dados daquele produto.
+ * agência, na coluna da direita do pedido; `product`, na coluna da direita
+ * da tela do produto, o mesmo pedido à agência e as regras da família dele,
+ * sem a tabela (as medidas e cores ficam no quadro do material do produto).
  */
 
 const size = (v: [number | null, number | null, number | null]) =>
@@ -70,19 +71,21 @@ export function ArtBriefCard({
   part?: "all" | "order" | "product";
   itemId?: string | null;
 }) {
-  const products =
-    part === "order"
-      ? []
-      : part === "product"
-        ? view.products.filter((p) => p.itemId === itemId)
-        : view.products;
-  const canEdit = view.canEdit && part !== "product";
+  // Tabela dos produtos só no quadro inteiro (pedido sem a tela por
+  // produto): no pedido e no produto ela repetia o que já está na tela
+  // (dono, 05/12/2026: "sem tabela de produto, que não faz nenhum sentido").
+  const products = part === "all" ? view.products : [];
+  const promptSource =
+    part === "product"
+      ? view.products.filter((p) => p.itemId === itemId)
+      : products;
+  const canEdit = view.canEdit;
   // Prompts e regras de cada família, sem repetir.
   const prompts = new Map<
     string,
     { image: string | null; marketing: string | null; rules: string[] }
   >();
-  for (const p of products) {
+  for (const p of promptSource) {
     if (!p.imagePrompt && !p.marketingPrompt && !p.rules.length) continue;
     const key = JSON.stringify([p.imagePrompt, p.marketingPrompt, p.rules]);
     prompts.set(key, {

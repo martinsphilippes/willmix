@@ -32,6 +32,12 @@ export interface ChatTargetDetail {
    * isso, o painel lateral de sempre.
    */
   floating?: boolean;
+  /**
+   * Conversa presa (dono, 05/12/2026, tela do produto no passo Arte): só com
+   * a empresa de `partyId` e só sobre o item de `orderItemId`, sem "Escolher
+   * conversa" de outra empresa nem a troca para outro produto do pedido.
+   */
+  lock?: boolean;
 }
 
 export const CHAT_EVENT = "wellmix:chat";

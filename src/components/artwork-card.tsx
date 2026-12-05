@@ -46,7 +46,14 @@ export function ArtworkCard({
   returnTo,
   part = "all",
   itemId = null,
+  approved = true,
 }: {
+  /**
+   * Na tela do produto: a arte dele já foi aprovada? A não conformidade é o
+   * problema achado depois da aprovação (antes dela, quem devolve a arte é o
+   * Reprovar; dono, 05/12/2026).
+   */
+  approved?: boolean;
   /** Tela do passo do menu (docs/FLOW_MENU.md): a ação volta para ela. */
   returnTo?: string;
   part?: "all" | "designer" | "item";
@@ -92,90 +99,85 @@ export function ArtworkCard({
       <span id="artwork" className="block scroll-mt-24" />
       <div className="space-y-3" data-artwork-card>
         {notice ? <Alert tone="success">{notice}</Alert> : null}
+        {part === "item" ? (
+          <p className="text-xs text-zinc-500" data-artwork-item-hint>
+            {t("artwork.itemHint")}
+          </p>
+        ) : null}
         {/* Designer do pedido numa linha. */}
         {showDesigner ? (
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t("artwork.col.designer")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <Td className="min-w-56">
-                  {wellmix ? (
-                    <form
-                      action={assignDesignerAction}
-                      className="flex flex-wrap items-center gap-2"
-                    >
-                      {hidden}
-                      <Select
-                        name="designerUserId"
-                        defaultValue={order.designerUserId ?? ""}
-                        aria-label={t("artwork.designer")}
-                        className="min-w-0 flex-1"
-                      >
-                        <option value="">—</option>
-                        {view.candidates.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.name}
-                            {u.role === "agency"
-                              ? ` (${t("role.agency")})`
-                              : ""}
-                          </option>
-                        ))}
-                      </Select>
-                      <SubmitButton
-                        variant="secondary"
-                        className="px-2.5 py-1 text-xs"
-                        data-artwork-designer
-                      >
-                        {t("artwork.saveDesigner")}
-                      </SubmitButton>
-                      {!view.candidates.length ? (
-                        <span className="w-full text-xs text-zinc-500">
-                          {t("artwork.noCandidates")}
-                        </span>
-                      ) : null}
-                      {/* Visão interna: quem recebe as correções e a aplicação
-                        do selo agora, e o aviso quando falta o designer. */}
-                      {view.maker ? (
-                        <span
-                          className="w-full text-xs text-zinc-600"
-                          data-artwork-maker={view.maker.via}
-                        >
-                          {t("artwork.maker", {
-                            name: view.maker.label ?? t("artwork.maker.team"),
-                          })}
-                        </span>
-                      ) : null}
-                      {view.maker?.missing === "designer" ? (
-                        <span
-                          className="w-full text-xs font-medium text-amber-700"
-                          data-artwork-missing="designer"
-                        >
-                          {t("artwork.missingDesigner", {
-                            who: view.maker.label ?? t("artwork.maker.team"),
-                          })}
-                        </span>
-                      ) : null}
-                      {view.maker?.missing === "analyst" ? (
-                        <span
-                          className="w-full text-xs font-medium text-amber-700"
-                          data-artwork-missing="analyst"
-                        >
-                          {t("certFlow.missing.analyst")}{" "}
-                          <DistributeLink t={t} />
-                        </span>
-                      ) : null}
-                    </form>
-                  ) : (
-                    (view.designer?.name ?? "—")
-                  )}
-                </Td>
-              </tr>
-            </tbody>
-          </Table>
+          // Formulário empilhado, sem tabela: cabe na coluna da direita sem
+          // rolagem lateral (dono, 05/12/2026).
+          <div className="space-y-2" data-artwork-designer-box>
+            <div className="text-xs font-medium text-zinc-600">
+              {t("artwork.col.designer")}
+            </div>
+            {wellmix ? (
+              <form action={assignDesignerAction} className="space-y-2">
+                {hidden}
+                <Select
+                  name="designerUserId"
+                  defaultValue={order.designerUserId ?? ""}
+                  aria-label={t("artwork.designer")}
+                  className="w-full min-w-0 max-w-full"
+                >
+                  <option value="">—</option>
+                  {view.candidates.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                      {u.role === "agency" ? ` (${t("role.agency")})` : ""}
+                    </option>
+                  ))}
+                </Select>
+                <SubmitButton
+                  variant="secondary"
+                  className="px-2.5 py-1 text-xs"
+                  data-artwork-designer
+                >
+                  {t("artwork.saveDesigner")}
+                </SubmitButton>
+                {!view.candidates.length ? (
+                  <p className="text-xs text-zinc-500">
+                    {t("artwork.noCandidates")}
+                  </p>
+                ) : null}
+                {/* Visão interna: quem recebe as correções e a aplicação
+                    do selo agora, e o aviso quando falta o designer. */}
+                {view.maker ? (
+                  <p
+                    className="break-words text-xs text-zinc-600"
+                    data-artwork-maker={view.maker.via}
+                  >
+                    {t("artwork.maker", {
+                      name: view.maker.label ?? t("artwork.maker.team"),
+                    })}
+                  </p>
+                ) : null}
+                {view.maker?.missing === "designer" ? (
+                  <p
+                    className="break-words text-xs font-medium text-amber-700"
+                    data-artwork-missing="designer"
+                  >
+                    {t("artwork.missingDesigner", {
+                      who: view.maker.label ?? t("artwork.maker.team"),
+                    })}
+                  </p>
+                ) : null}
+                {view.maker?.missing === "analyst" ? (
+                  <p
+                    className="text-xs font-medium text-amber-700"
+                    data-artwork-missing="analyst"
+                  >
+                    {t("certFlow.missing.analyst")} <DistributeLink t={t} />
+                  </p>
+                ) : null}
+              </form>
+            ) : (
+              <p className="text-sm text-zinc-900">
+                {view.designer?.name ?? "—"}
+              </p>
+            )}
+          </div>
         ) : null}
 
         {/* Não conformidade por SKU: uma por linha (SKU sem nenhuma, uma
@@ -337,7 +339,12 @@ export function ArtworkCard({
         ) : null}
 
         {/* Nova não conformidade (Wellmix): escolhe o SKU numa linha só. */}
-        {showIssues && wellmix && items.length ? (
+        {showIssues && wellmix && items.length && !approved ? (
+          <p className="text-xs text-zinc-500" data-artwork-report-wait>
+            {t("artwork.itemWait")}
+          </p>
+        ) : null}
+        {showIssues && wellmix && items.length && approved ? (
           <details className="rounded-xl border border-zinc-200 bg-white">
             <summary className="cursor-pointer list-none px-3 py-2 text-sm font-semibold text-brand-700 [&::-webkit-details-marker]:hidden">
               {t("artwork.reportTitle")}
@@ -347,18 +354,26 @@ export function ArtworkCard({
               className="flex flex-wrap items-end gap-2 border-t border-zinc-200 p-3"
             >
               {hidden}
-              <Select
-                name="orderItemId"
-                required
-                defaultValue={items[0].item.id}
-                aria-label={t("artwork.col.sku")}
-              >
-                {items.map(({ item }) => (
-                  <option key={item.id} value={item.id}>
-                    {productNameText(t, item.name)}
-                  </option>
-                ))}
-              </Select>
+              {part === "item" ? (
+                <input
+                  type="hidden"
+                  name="orderItemId"
+                  value={items[0].item.id}
+                />
+              ) : (
+                <Select
+                  name="orderItemId"
+                  required
+                  defaultValue={items[0].item.id}
+                  aria-label={t("artwork.col.sku")}
+                >
+                  {items.map(({ item }) => (
+                    <option key={item.id} value={item.id}>
+                      {productNameText(t, item.name)}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <Input
                 name="note"
                 required

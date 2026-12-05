@@ -21,6 +21,16 @@ Pedido do dono ao ver `/app/flow/order/art/snk-t113068`: "por que no bloco do Br
 
 Código: `src/components/flow-order-step.tsx`, `src/components/chat-preview-card.tsx`, `src/components/art-brief-card.tsx`, `src/components/artwork-card.tsx`; o caminho principal (`tests/e2e/happy-path.spec.ts`) confere as duas colunas.
 
+### Segunda rodada da tela do produto (dono, 05/12/2026; vale por cima)
+
+Ao ver `/app/flow/order/art/snk-t113068?item=…`, o dono pediu cinco ajustes:
+
+- **Coluna da direita do produto**: a conversa e o **Briefing da arte** (o mesmo pedido à agência, editável pela Wellmix, e os prompts da família), **sem a tabela de produtos** (`ArtBriefCard` com `part="product"`). As medidas, cores, EAN, material e selo do produto ficam numa linha de dados no quadro do material (`data-step-product-facts`).
+- **Reprovar × não conformidade** (leitura do pedido do dono): **Reprovar** é a validação da Wellmix que devolve a arte à agência **antes** de aprovar; a **não conformidade** é o problema achado **depois** da arte aprovada (na amostra, na impressão ou na produção), que volta ao designer para corrigir. Na tela do produto, o quadro virou **"Histórico de não conformidades da arte"**, logo abaixo de "Este produto no passo", e só aparece com a arte aprovada ou com alguma já registrada; o "+ Registrar não conformidade" só com a arte aprovada, já preso ao produto (sem escolher o SKU). Antes disso, o aviso diz que quem devolve a arte é o Reprovar.
+- **Reprovar pede o motivo**: em todo item de aprovação do pedido, "Reprovar…" abre o campo do motivo, obrigatório com pelo menos 10 caracteres (no navegador e no servidor, `decideRequirementAction`, erro `reject_note_short`, `src/lib/workflow/reject-note.ts`). Depois de aprovar ou reprovar, a tela diz o que aconteceu (`?decided=approved|rejected`; reprovado: o motivo foi a quem enviou, que precisa enviar de novo).
+- **Conversa só com a agência**: no passo Arte, a Wellmix conversa só com a agência do pedido; o fornecedor não entra (`stepChatRoles("order/art")` = agência). Na tela do produto, "Conversar com a agência sobre este produto" abre a conversa presa a ele (`ChatTargetDetail.lock`): sem os botões dos outros produtos do pedido e sem trocar de empresa; a prévia mostra só as mensagens com a agência. Sem agência no pedido, o aviso pede para designá-la. No pedido, a conversa do passo segue com todos os produtos, também só com a agência.
+- **Designer sem rolagem lateral**: o designer do pedido virou um formulário empilhado (lista na largura da coluna e o botão embaixo), sem a tabela que alargava a coluna.
+
 ## Quem aprova a arte (dono, 04/12/2026; vale por cima)
 
 O fornecedor manda o Die Cut e a foto em alta; a agência faz a arte; o **Marketing da Wellmix** aprova ou comenta para a agência aprimorar até aprovar. O **fornecedor não aprova a arte** (recebe a arte aprovada para produzir) e a agência não fala direto com o fornecedor: tudo passa pela Wellmix. O Marketing é a função Designer, que em produção é a única com a ação "Validar a arte" (Equipe → Funções e acessos); o padrão do código ainda dá a ação a quem abre Pedidos, usado só no modo memória e nos testes. Mapa P5 e P5? revistos no mesmo dia.

@@ -94,6 +94,7 @@ import {
   str,
   withQuery,
 } from "./actions/helpers";
+import { rejectNoteOk } from "@/lib/workflow/reject-note";
 import { dieCutHref, dieCutItemOf } from "@/lib/die-cut-step";
 import { itemIdOf } from "@/lib/purchase-lanes";
 import { assertSameSchedule, parseRequestItems } from "./actions/request-items";
@@ -763,11 +764,16 @@ export async function decideRequirementAction(form: FormData) {
   await run(flow ?? `/app/orders/${orderId}`, async () => {
     assertScreen(user, "orders");
     const decision = str(form, "decision") === "approve" ? "approve" : "reject";
-    await decideRequirement(
-      user,
-      str(form, "requirementId"),
-      decision,
-      str(form, "note") || null,
+    const note = str(form, "note").trim() || null;
+    // Reprovar pede o motivo, com pelo menos 10 letras (dono, 05/12/2026).
+    if (decision === "reject" && !rejectNoteOk(note))
+      throw new Error("reject_note_short");
+    await decideRequirement(user, str(form, "requirementId"), decision, note);
+    // A tela diz o que aconteceu (aprovado ou devolvido com o motivo).
+    return withQuery(
+      flow ?? `/app/orders/${orderId}`,
+      "decided",
+      decision === "approve" ? "approved" : "rejected",
     );
   });
 }
