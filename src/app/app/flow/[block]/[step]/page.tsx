@@ -25,6 +25,7 @@ import { partnerStepsOf, stepId } from "@/lib/flow";
 import { FlowCases } from "@/components/flow-cases";
 import { StepOrdersTable } from "@/components/step-orders-table";
 import { stepProductLanes } from "@/lib/step-products";
+import { partyOfRole } from "@/lib/turn";
 import { orderSupplierNames } from "@/lib/services/order-supplier-names";
 import { FlowStepWork } from "@/components/flow-step-work";
 import {
@@ -317,6 +318,7 @@ export default async function FlowStepPage({
           tasks={tasks}
           t={t}
           wellmix={wellmix}
+          viewer={wellmix ? "wellmix" : partyOfRole(user.role)}
           seeValue={wellmix && canSeeMoney(user)}
         />
       ) : (

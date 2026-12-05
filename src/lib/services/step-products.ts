@@ -6,7 +6,9 @@ import { partyOfRole, type TurnParty } from "@/lib/turn";
 import {
   laneRequirements,
   laneState,
+  productNow,
   stepProductLanes,
+  type ProductNow,
   type LaneState,
 } from "@/lib/step-products";
 
@@ -30,6 +32,8 @@ export interface StepProductRow {
   total: number;
   /** De quem é a vez no próximo item aberto; nulo com tudo feito. */
   turn: TurnParty | null;
+  /** O que o produto espera agora e de quem. */
+  now: ProductNow;
   /** Há item a fazer por quem vê. */
   mine: boolean;
   dueAt: string | null;
@@ -43,6 +47,8 @@ export async function stepProductRows(input: {
   stepId: string;
   /** Os itens do pedido que quem vê enxerga no passo. */
   requirements: readonly Requirement[];
+  /** Todos os itens do pedido (o que o produto espera de outro passo). */
+  all?: readonly Requirement[];
   mine: (r: Requirement) => boolean;
   waiting: (r: Requirement) => boolean;
   hrefOf: (itemId: string) => string;
@@ -75,6 +81,10 @@ export async function stepProductRows(input: {
   ]);
   const wellmix = isWellmix(input.user);
   const trading = supplier?.type === "trading";
+  const viewer: TurnParty | null = wellmix
+    ? "wellmix"
+    : partyOfRole(input.user.role, { trading });
+  const all = input.all ?? input.requirements;
   const out: StepProductRow[] = [];
   items.forEach((item, index) => {
     const row = byItem.get(item.id);
@@ -119,6 +129,7 @@ export async function stepProductRows(input: {
       done,
       total,
       turn: done === total ? null : turn,
+      now: productNow(lanes, row, all, { viewer, trading }),
       mine,
       dueAt: due?.dueAt ?? null,
       overdue: !!due?.overdue,

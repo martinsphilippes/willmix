@@ -942,10 +942,18 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   const artRow = page.locator(`[data-step-order="${orderId}"]`);
   await expect(artRow).toHaveCount(1);
   await expect(artRow.locator("[data-order-col=customerName]")).toHaveCount(1);
+  // Próxima ação: a arte enviada espera a Wellmix aprovar.
+  await expect(
+    artRow.locator('[data-step-order-next-item="todo:art_review"]'),
+  ).toHaveCount(1);
   await Promise.all([
     page.waitForURL(new RegExp(`/app/flow/order/art/${orderId}$`)),
     artRow.locator("[data-step-order-open]").click(),
   ]);
+  // Como o passo anda (dono, 05/12/2026): a ordem de cada produto, com o
+  // material do fornecedor e o briefing antes da arte.
+  await expect(page.locator('[data-step-flow-stage="material"]')).toBeVisible();
+  await expect(page.locator('[data-step-flow-stage="brief"]')).toBeVisible();
   // No pedido, a tabela dos produtos; o produto abre só o dele.
   const artProduct = page
     .locator("[data-step-products] [data-step-product]")
@@ -954,6 +962,10 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await expect(
     artProduct.locator('[data-step-product-state^="art_review:"]'),
   ).toHaveAttribute("data-step-product-state", "art_review:todo");
+  await expect(artProduct.locator("[data-step-product-now]")).toHaveAttribute(
+    "data-step-product-now",
+    "todo",
+  );
   const artItem = (await artProduct.getAttribute("data-step-product"))!;
   await Promise.all([
     page.waitForURL(

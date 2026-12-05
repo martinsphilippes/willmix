@@ -7,6 +7,7 @@ import {
 import { ArtBriefCard } from "./art-brief-card";
 import { ChatOpenButton } from "./chat-open-button";
 import { StepProductsTable } from "./step-products-table";
+import { StepFlowBar } from "./step-flow-bar";
 import { stepProductLanes } from "@/lib/step-products";
 import { stepProductRows } from "@/lib/services/step-products";
 import { productDues } from "@/lib/services/step-product-dues";
@@ -31,7 +32,10 @@ import {
   isRoutedLaneKey,
   itemIdOf,
   laneInputKeys,
+  LANE_KEYS,
+  laneKey,
 } from "@/lib/purchase-lanes";
+import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   blockLabelKey,
   flowStepOfImportKey,
@@ -253,6 +257,7 @@ export async function FlowOrderInStep({
         order,
         stepId: id,
         requirements: mine,
+        all: requirements,
         mine: canAct,
         waiting: (r) => !!waitingOf(r),
         hrefOf: (itemId) => orderInStepHref(step, order.id, itemId),
@@ -264,6 +269,26 @@ export async function FlowOrderInStep({
     ? (productRows.find((p) => p.itemId === focus) ?? null)
     : null;
 
+  // Na Arte, o produto aberto mostra o die cut e a foto em alta do
+  // fornecedor ao lado da arte (o material da agência).
+  const materialIds =
+    focusRow && id === "order/art"
+      ? [LANE_KEYS.dieCut, LANE_KEYS.hdPhoto]
+          .map(
+            (base) =>
+              requirements.find((x) => x.key === laneKey(base, focusRow.itemId))
+                ?.documentId,
+          )
+          .filter((x): x is string => !!x)
+      : [];
+  const materialDocs = new Map(
+    (materialIds.length
+      ? await store
+          .list("documents", { filter: { id: materialIds } })
+          .catch(() => [])
+      : []
+    ).map((d) => [d.id, d]),
+  );
   const listed = byProduct
     ? shown.filter((r) => itemIdOf(r.key) === null)
     : shown;
@@ -671,6 +696,17 @@ export async function FlowOrderInStep({
         </>
       ) : null}
       {productRows.length ? (
+        <StepFlowBar
+          t={t}
+          stepId={id}
+          requirements={requirements}
+          trading={supplier?.type === "trading"}
+          briefWritten={
+            id === "order/art" ? !!order.artBrief?.text?.trim() : null
+          }
+        />
+      ) : null}
+      {productRows.length ? (
         <StepProductsTable
           t={t}
           rows={productRows}
@@ -694,6 +730,50 @@ export async function FlowOrderInStep({
             label={t("stepProducts.chat")}
           />
         </div>
+      ) : null}
+      {focusRow && id === "order/art" ? (
+        <Card title={t("stepProducts.material.title")}>
+          <div className="grid gap-4 sm:grid-cols-2" data-step-product-material>
+            {[LANE_KEYS.dieCut, LANE_KEYS.hdPhoto].map((base) => {
+              const r = requirements.find(
+                (x) => x.key === laneKey(base, focusRow.itemId),
+              );
+              const doc = r?.documentId ? materialDocs.get(r.documentId) : null;
+              return (
+                <div key={base} data-step-product-material-item={base}>
+                  <div className="mb-1 text-xs font-medium text-zinc-600">
+                    {t(`stepProducts.lane.${base}` as DictionaryKey)}
+                  </div>
+                  {doc ? (
+                    <a
+                      href={`/api/files/${doc.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={doc.name}
+                    >
+                      {doc.mime?.startsWith("image/") ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={`/api/files/${doc.id}`}
+                          alt={doc.name}
+                          className="max-h-64 rounded-lg border border-zinc-200 object-contain"
+                        />
+                      ) : (
+                        <span className="text-sm text-brand-700 underline">
+                          {doc.name}
+                        </span>
+                      )}
+                    </a>
+                  ) : (
+                    <span className="text-sm text-zinc-400">
+                      {t("stepProducts.material.empty")}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
       ) : null}
       {byProduct ? (
         <p className="text-sm text-zinc-600" data-step-products-pick>
