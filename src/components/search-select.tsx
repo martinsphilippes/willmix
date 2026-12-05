@@ -318,6 +318,12 @@ export function SearchSelect({
           open && shown[active] ? `${listId}-${active}` : undefined
         }
         title={props.title}
+        // Largura natural como a do <select>: a da opção mais longa (onde o
+        // campo não ocupa a linha toda, como na barra vermelha).
+        size={Math.min(
+          40,
+          Math.max(4, ...options.map((o) => o.label.length + 3)),
+        )}
         autoComplete="off"
         disabled={props.disabled}
         placeholder={
