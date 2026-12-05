@@ -160,6 +160,13 @@ export const pt = {
   "bookingLots.error.booking_meta_required": "Informe o Tipo de item do book.",
   "bookingLots.error.booking_sheets_too_many":
     "São muitas planilhas de uma vez: até 10 por book.",
+  "bookWork.settings.maxItems": "Itens por importação de book",
+  "bookWork.settings.maxItemsHint":
+    "Máximo de itens que uma importação de book aceita, somando todas as planilhas enviadas juntas (de {min} a {max}). Book com mais itens: dividir em mais de um book.",
+  "settings.error.booking_max_items_invalid":
+    "Itens por importação de book: um número inteiro de 1 a 1000.",
+  "sheetImport.error.booking_items_too_many":
+    "O book tem itens demais para uma importação: o máximo é {n} (somando as planilhas). Divida em mais de um book ou peça ao administrador para aumentar em Configurações → Book e consulta.",
   "settings.error.booking_lock_sla_invalid":
     "Prazo do book travado: de 0,25 a 240 horas.",
   "bookingLots.col.itemType": "Tipo de item",
@@ -326,6 +333,13 @@ export const en: typeof pt = {
   "bookingLots.error.booking_meta_required": "Fill in the book's item type.",
   "bookingLots.error.booking_sheets_too_many":
     "Too many spreadsheets at once: up to 10 per book.",
+  "bookWork.settings.maxItems": "Items per book import",
+  "bookWork.settings.maxItemsHint":
+    "Maximum number of items a book import accepts, adding up all spreadsheets sent together ({min} to {max}). A book with more items: split it into more than one book.",
+  "settings.error.booking_max_items_invalid":
+    "Items per book import: a whole number from 1 to 1000.",
+  "sheetImport.error.booking_items_too_many":
+    "The book has too many items for one import: the maximum is {n} (adding up the spreadsheets). Split it into more than one book or ask the administrator to raise it in Settings → Book and inquiry.",
   "settings.error.booking_lock_sla_invalid":
     "Locked book deadline: from 0.25 to 240 hours.",
   "bookingLots.col.itemType": "Item type",
@@ -481,6 +495,13 @@ export const zh: typeof pt = {
   "bookingLots.error.booking_meta_required": "请填写 Book 的产品类型。",
   "bookingLots.error.booking_sheets_too_many":
     "一次选择的表格过多：每个 Book 最多 10 个。",
+  "bookWork.settings.maxItems": "每次导入 Book 的条目数",
+  "bookWork.settings.maxItemsHint":
+    "一次 Book 导入可接受的最多条目数，合计同时上传的所有表格（{min} 至 {max}）。条目更多的 Book：拆分为多个 Book。",
+  "settings.error.booking_max_items_invalid":
+    "每次导入 Book 的条目数：1 至 1000 的整数。",
+  "sheetImport.error.booking_items_too_many":
+    "该 Book 条目过多，无法一次导入：上限为 {n}（合计所有表格）。请拆分为多个 Book，或请管理员在 设置 → Book 与询价 中调高。",
   "settings.error.booking_lock_sla_invalid":
     "锁定 Book 的期限：0.25 至 240 小时。",
   "bookingLots.col.itemType": "产品类型",

@@ -529,6 +529,12 @@ export function parseProductSheet(
   options: {
     sheet?: string | null;
     defaultCurrency?: SheetCurrency | null;
+    /**
+     * Teto de produtos da aba (padrão `MAX_SHEET_PRODUCTS`, o da importação
+     * de produtos). `null`: sem teto aqui; o book confere o total pelas
+     * Configurações (`bookingMaxItems`, dono, 05/12/2026).
+     */
+    maxProducts?: number | null;
   } = {},
 ): ParsedSheet {
   // Excel atual (.xlsx, ZIP) ou antigo (.xls, OLE/BIFF8): o mesmo leitor por trás.
@@ -717,7 +723,11 @@ export function parseProductSheet(
     warnings,
     photoColumn,
   );
-  if (groups.length > MAX_SHEET_PRODUCTS)
+  const maxProducts =
+    options.maxProducts === undefined
+      ? MAX_SHEET_PRODUCTS
+      : options.maxProducts;
+  if (maxProducts !== null && groups.length > maxProducts)
     throw new SheetImportError("too_many");
   return {
     sheetName,

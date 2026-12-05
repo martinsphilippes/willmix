@@ -9,6 +9,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import {
   getSettings,
+  BOOKING_MAX_ITEMS_MAX,
+  BOOKING_MAX_ITEMS_MIN,
   DEFAULT_SETTINGS,
   milestoneDueDaysOf,
 } from "@/lib/settings";
@@ -384,6 +386,24 @@ export default async function SettingsPage({
                   required
                   defaultValue={s.bookingLockSlaHours}
                   data-setting-booking-lock-sla
+                />
+              </Field>
+              <Field
+                label={t("bookWork.settings.maxItems")}
+                hint={t("bookWork.settings.maxItemsHint", {
+                  min: BOOKING_MAX_ITEMS_MIN,
+                  max: BOOKING_MAX_ITEMS_MAX,
+                })}
+              >
+                <Input
+                  name="bookingMaxItems"
+                  type="number"
+                  min={BOOKING_MAX_ITEMS_MIN}
+                  max={BOOKING_MAX_ITEMS_MAX}
+                  step="1"
+                  required
+                  defaultValue={s.bookingMaxItems}
+                  data-setting-booking-max-items
                 />
               </Field>
             </div>
