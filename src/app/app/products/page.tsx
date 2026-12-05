@@ -337,6 +337,7 @@ export default async function ProductsPage({
           </span>
           <LiveSearch />
           <Select
+            search
             name="line"
             defaultValue={filter.lineId}
             aria-label={t("catalog.line")}

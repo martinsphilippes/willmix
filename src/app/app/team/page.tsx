@@ -712,12 +712,17 @@ function NewUserModal({
               label={t("team.col.position")}
               hint={t("position.pick.hint")}
             >
-              <Select name="positionId" defaultValue="" data-team-new-position>
+              <Select
+                search
+                name="positionId"
+                defaultValue=""
+                data-team-new-position
+              >
                 <PositionOptions t={t} areas={areas} positions={positions} />
               </Select>
             </Field>
             <Field label={t("team.col.area")}>
-              <Select name="areaId" defaultValue="" data-team-new-area>
+              <Select search name="areaId" defaultValue="" data-team-new-area>
                 <option value="">{t("team.none")}</option>
                 {areas
                   .filter((a) => a.active)
@@ -734,7 +739,7 @@ function NewUserModal({
               </Select>
             </Field>
             <Field label={t("team.col.manager")}>
-              <Select name="managerUserId" defaultValue="">
+              <Select search name="managerUserId" defaultValue="">
                 <option value="">{t("team.none")}</option>
                 {team.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -1331,6 +1336,7 @@ function PositionsTab({
                 >
                   <input type="hidden" name="tab" value="positions" />
                   <Select
+                    search
                     dense
                     name="area"
                     defaultValue={filter?.id ?? ""}
@@ -1390,6 +1396,7 @@ function PositionsTab({
                           <div className="flex items-center gap-1.5">
                             <div className="w-48">
                               <Select
+                                search
                                 dense
                                 name="areaId"
                                 form={areaForm}
@@ -1526,7 +1533,7 @@ function PositionsTab({
               />
             </Field>
             <Field label={t("position.col.area")}>
-              <Select name="areaId" defaultValue={filter?.id ?? ""}>
+              <Select search name="areaId" defaultValue={filter?.id ?? ""}>
                 <AreaOptions t={t} areas={areas} />
               </Select>
             </Field>
@@ -1547,6 +1554,7 @@ function PositionsTab({
               {t("position.bulk.area")}
             </span>
             <Select
+              search
               name="areaId"
               defaultValue={filter?.id ?? ""}
               data-position-bulk-area

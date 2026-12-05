@@ -483,7 +483,7 @@ export async function CustomerPaymentGate({
             >
               <input type="hidden" name="orderId" value={order.id} />
               <Field label={t("customerPayment.plan")}>
-                <Select
+                <Select search
                   name="planId"
                   required
                   defaultValue={plan?.planId ?? requestPlanId}
@@ -505,7 +505,7 @@ export async function CustomerPaymentGate({
                 </Select>
               </Field>
               <Field label={t("customerPayment.seller")}>
-                <Select
+                <Select search
                   name="sellerUserId"
                   defaultValue={view.sellerUserId ?? ""}
                 >

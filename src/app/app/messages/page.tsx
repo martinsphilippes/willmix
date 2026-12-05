@@ -232,7 +232,7 @@ export default async function MessagesPage({
               >
                 <div className="min-w-0 flex-1">
                   <Field label={t("messages.new.externalPick")}>
-                    <Select name="target" required defaultValue="">
+                    <Select search name="target" required defaultValue="">
                       <option value="" disabled>
                         {t("messages.new.chooseLogin")}
                       </option>

@@ -193,7 +193,7 @@ export default async function TradePlanPage({
           </Select>
         </Field>
         <Field label={t("tradePlan.filter.responsible")}>
-          <Select name="owner" defaultValue={owner}>
+          <Select search name="owner" defaultValue={owner}>
             <option value="">{t("tradePlan.filter.anyone")}</option>
             {view.team.map((u) => (
               <option key={u.id} value={u.id}>
@@ -203,7 +203,7 @@ export default async function TradePlanPage({
           </Select>
         </Field>
         <Field label={t("tradePlan.filter.group")}>
-          <Select name="group" defaultValue={group}>
+          <Select search name="group" defaultValue={group}>
             <option value="">{t("portfolio.filter.all")}</option>
             {view.groups.map((g) => (
               <option key={g.id} value={g.id}>
@@ -318,6 +318,7 @@ export default async function TradePlanPage({
                   hint={t("tradePlan.field.scopeHint")}
                 >
                   <Select
+                    search
                     name="groupId"
                     defaultValue={prefill.customer ? "" : prefill.group}
                   >
@@ -330,7 +331,11 @@ export default async function TradePlanPage({
                   </Select>
                 </Field>
                 <Field label={t("tradePlan.field.customer")}>
-                  <Select name="customerId" defaultValue={prefill.customer}>
+                  <Select
+                    search
+                    name="customerId"
+                    defaultValue={prefill.customer}
+                  >
                     <option value="">{t("tradePlan.field.none")}</option>
                     {customers.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -341,6 +346,7 @@ export default async function TradePlanPage({
                 </Field>
                 <Field label={t("tradePlan.field.responsible")}>
                   <Select
+                    search
                     name="responsibleUserId"
                     defaultValue={defaultOwner}
                     required

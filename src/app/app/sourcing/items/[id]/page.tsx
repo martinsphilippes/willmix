@@ -301,6 +301,7 @@ export default async function SourcingItemPage({
                   hint={t("sourcing.photo.derivedHint")}
                 >
                   <Select
+                    search
                     name="derivedFromPhotoId"
                     defaultValue=""
                     className={bigField}
@@ -631,6 +632,7 @@ export default async function SourcingItemPage({
               hint={t("catalog.sourcing.demand.linkHint")}
             >
               <Select
+                search
                 name="requestId"
                 defaultValue={item.requestId ?? ""}
                 className={bigField}
@@ -676,6 +678,7 @@ export default async function SourcingItemPage({
                 <div className="grid grid-cols-2 items-end gap-2">
                   <Field label={t("sourcing.item.line")}>
                     <Select
+                      search
                       name="lineId"
                       required
                       defaultValue={item.lineId ?? ""}

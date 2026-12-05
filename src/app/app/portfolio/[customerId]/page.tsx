@@ -197,7 +197,11 @@ export default async function PortfolioCustomerPage({
               >
                 <input type="hidden" name="customerId" value={customer.id} />
                 <Field label={t("portfolio.manage.group")}>
-                  <Select name="groupId" defaultValue={row.groupId ?? ""}>
+                  <Select
+                    search
+                    name="groupId"
+                    defaultValue={row.groupId ?? ""}
+                  >
                     <option value="">{t("portfolio.manage.groupNone")}</option>
                     {view.groups.map((g) => (
                       <option key={g.id} value={g.id}>
@@ -208,6 +212,7 @@ export default async function PortfolioCustomerPage({
                 </Field>
                 <Field label={t("portfolio.manage.owner")}>
                   <Select
+                    search
                     name="ownerUserId"
                     defaultValue={view.ownerUserId ?? ""}
                   >

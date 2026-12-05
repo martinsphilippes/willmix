@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { setProfileViewAction } from "@/app/app/actions/profile-view";
+import { SearchSelect } from "./search-select";
 
 interface ProfileOption {
   key: string;
@@ -52,7 +53,8 @@ export function ProfileViewSwitcher({
         >
           {labels.title}
         </span>
-        <select
+        <SearchSelect
+          plain
           name="profile"
           aria-label={labels.title}
           defaultValue={current}
@@ -81,7 +83,7 @@ export function ProfileViewSwitcher({
               </option>
             ))}
           </optgroup>
-        </select>
+        </SearchSelect>
       </label>
     </form>
   );

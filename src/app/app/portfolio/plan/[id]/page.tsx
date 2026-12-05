@@ -190,7 +190,11 @@ export default async function TradeActivityPage({
                     label={t("tradePlan.field.group")}
                     hint={t("tradePlan.field.scopeHint")}
                   >
-                    <Select name="groupId" defaultValue={row.groupId ?? ""}>
+                    <Select
+                      search
+                      name="groupId"
+                      defaultValue={row.groupId ?? ""}
+                    >
                       <option value="">{t("tradePlan.field.none")}</option>
                       {view.groups.map((g) => (
                         <option key={g.id} value={g.id}>
@@ -201,6 +205,7 @@ export default async function TradeActivityPage({
                   </Field>
                   <Field label={t("tradePlan.field.customer")}>
                     <Select
+                      search
                       name="customerId"
                       defaultValue={row.customerId ?? ""}
                     >
@@ -214,6 +219,7 @@ export default async function TradeActivityPage({
                   </Field>
                   <Field label={t("tradePlan.field.responsible")}>
                     <Select
+                      search
                       name="responsibleUserId"
                       defaultValue={row.responsibleUserId}
                       required

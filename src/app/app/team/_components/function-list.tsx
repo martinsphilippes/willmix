@@ -7,6 +7,7 @@ import { createFunctionAction } from "@/app/app/actions/team";
 import { Input, cx } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { fold } from "./permission-list";
+import { SearchSelect } from "@/components/search-select";
 
 /*
  * Coluna das funções em Funções e acessos (dono, 14/11/2026): busca pelo
@@ -55,7 +56,8 @@ export function FunctionList({
           ficar logo abaixo (a lista completa aparece em telas largas). */}
       <label className="mb-1 block lg:hidden">
         <span className="sr-only">{texts.title}</span>
-        <select
+        <SearchSelect
+          plain
           value={items.find((i) => i.active)?.href ?? ""}
           onChange={(e) => router.push(e.target.value)}
           className="block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
@@ -66,7 +68,7 @@ export function FunctionList({
               {i.label} · {i.meta}
             </option>
           ))}
-        </select>
+        </SearchSelect>
       </label>
       <label className="relative mb-2 hidden lg:block">
         <span className="sr-only">{texts.search}</span>

@@ -3,6 +3,7 @@
 import type { ComponentProps } from "react";
 import { useId, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui";
+import { sortOptionsByLabel, useActiveOptionInView } from "./option-list";
 
 /*
  * Texto livre com sugestões (dono, 04/12/2026: "se for lista, tem que
@@ -34,8 +35,14 @@ export function SuggestInput({
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shown = useMemo(() => {
     const q = fold(value);
-    return options.filter((o) => !typed || !q || fold(o).includes(q));
+    // Ordem alfabética da lista visível (dono, 05/12/2026).
+    return sortOptionsByLabel(
+      options.filter((o) => !typed || !q || fold(o).includes(q)),
+      (o) => o,
+    );
   }, [options, value, typed]);
+  const list = useRef<HTMLUListElement>(null);
+  useActiveOptionInView(list, active, open);
   // Nada além do próprio valor para sugerir: só texto.
   const hasList = options.some((o) => fold(o) !== fold(defaultValue));
   if (!hasList)
@@ -98,6 +105,7 @@ export function SuggestInput({
       />
       {visible ? (
         <ul
+          ref={list}
           id={listId}
           role="listbox"
           className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-zinc-200 bg-white py-1 text-sm shadow-lg"
@@ -108,6 +116,7 @@ export function SuggestInput({
               key={option}
               role="option"
               aria-selected={i === active}
+              data-option-active={i === active ? "" : undefined}
               className={`cursor-pointer px-3 py-1.5 ${
                 i === active ? "bg-zinc-100" : "hover:bg-zinc-50"
               } ${fold(option) === fold(value) ? "font-medium" : ""}`}

@@ -124,7 +124,11 @@ export default async function PortfolioGroupPage({
               />
             </Field>
             <Field label={t("portfolio.groups.owner")}>
-              <Select name="ownerUserId" defaultValue={group.ownerUserId ?? ""}>
+              <Select
+                search
+                name="ownerUserId"
+                defaultValue={group.ownerUserId ?? ""}
+              >
                 <option value="">{t("portfolio.owner.none")}</option>
                 {view.team.map((u) => (
                   <option key={u.id} value={u.id}>

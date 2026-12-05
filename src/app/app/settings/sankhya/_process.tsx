@@ -362,6 +362,7 @@ export async function ProcessTab({ t, q }: { t: Translate; q: Params }) {
                       </Td>
                       <Td>
                         <Select
+                          search
                           name={`rules.${i}.location`}
                           defaultValue={
                             rule.location == null ? "" : String(rule.location)

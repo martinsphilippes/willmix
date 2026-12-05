@@ -362,6 +362,7 @@ function FamilyEditor({
               {hidden}
               <div className="flex gap-2">
                 <Select
+                  search
                   name="agencyId"
                   defaultValue={rules.agencyId ?? ""}
                   aria-label={t("catalog.lines.agency")}

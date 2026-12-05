@@ -171,7 +171,7 @@ export default async function ReservationsPage({
             className="grid gap-3 border-t border-zinc-200/80 p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_7rem_7rem_minmax(0,2fr)_auto] md:items-end"
           >
             <Field label={t("res.product")}>
-              <Select name="productId" required defaultValue="">
+              <Select search name="productId" required defaultValue="">
                 <option value="" disabled>
                   {t("common.select")}
                 </option>
@@ -334,6 +334,7 @@ export default async function ReservationsPage({
                         >
                           <input type="hidden" name="id" value={r.id} />
                           <Select
+                            search
                             name="orderId"
                             defaultValue=""
                             aria-label={t("res.useOrder")}

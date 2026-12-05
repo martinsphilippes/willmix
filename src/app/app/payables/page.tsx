@@ -327,7 +327,7 @@ export default async function PayablesPage({
               <span className="block text-xs font-medium text-zinc-700">
                 {t("payables.supplier")}
               </span>
-              <Select name="supplier" defaultValue={supplierId ?? ""}>
+              <Select search name="supplier" defaultValue={supplierId ?? ""}>
                 <option value="">{t("payables.allSuppliers")}</option>
                 {suppliers.map(([id, name]) => (
                   <option key={id} value={id}>

@@ -517,6 +517,7 @@ export default async function ProductSheetPage({
             supplier={supplier}
             supplierControl={
               <Select
+                search
                 name="supplierId"
                 defaultValue={product.supplierId ?? ""}
                 dense

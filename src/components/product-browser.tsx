@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRequestCustomer } from "./request-customer-context";
 import { ProductPicker } from "./product-picker";
 import type { SearchPickerLabels } from "./search-picker";
+import { SearchSelect } from "./search-select";
 
 /** Textos do seletor de produtos (no idioma de quem vê). */
 export interface ProductBrowserLabels {
@@ -320,7 +321,8 @@ function ProductBrowserDialog({
                 className="block text-xs font-medium text-zinc-700"
               >
                 {label}
-                <select
+                <SearchSelect
+                  plain
                   value={filters[level] ?? ""}
                   onChange={(e) => choose(level, e.target.value)}
                   className="mt-1 block w-full rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm"
@@ -344,7 +346,7 @@ function ProductBrowserDialog({
                       }`}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </label>
             ))}
           </div>

@@ -12,6 +12,7 @@ import type {
   SearchOption,
   SearchPickerLabels,
 } from "@/components/search-picker";
+import { SearchSelect } from "./search-select";
 
 /*
  * Parte "produto" da nova solicitação:
@@ -539,7 +540,8 @@ export function RequestProductFields({
               >
                 {labels.variant}
               </label>
-              <select
+              <SearchSelect
+                plain
                 id={`rp-${prefix}variantId`}
                 name={`${prefix}variantId`}
                 value={variantId}
@@ -554,7 +556,7 @@ export function RequestProductFields({
                     {v.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
               <p className="text-xs text-zinc-500">{labels.variantHint}</p>
               {selectedVariant?.photoDocumentId ? (
                 <a

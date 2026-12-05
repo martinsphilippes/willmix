@@ -178,7 +178,7 @@ export default async function InventoryPage({
             className="grid gap-3 border-t border-zinc-200/80 p-4 md:grid-cols-[minmax(0,2fr)_8rem_minmax(0,2fr)_minmax(0,2fr)_auto] md:items-end"
           >
             <Field label={t("stockOut.product")}>
-              <Select name="productId" required defaultValue="">
+              <Select search name="productId" required defaultValue="">
                 <option value="" disabled>
                   {t("common.select")}
                 </option>
@@ -205,7 +205,7 @@ export default async function InventoryPage({
               />
             </Field>
             <Field label={t("stockOut.order")}>
-              <Select name="orderId" defaultValue="">
+              <Select search name="orderId" defaultValue="">
                 <option value="">{t("stockOut.noOrder")}</option>
                 {customerOrders.map((o) => (
                   <option key={o.id} value={o.id}>

@@ -231,6 +231,7 @@ export default async function MessageControlPage({
         <label className="text-xs text-zinc-600">
           {t("msgctl.filter.party")}
           <Select
+            search
             name="party"
             defaultValue={partyId ?? ""}
             dense
@@ -247,6 +248,7 @@ export default async function MessageControlPage({
         <label className="text-xs text-zinc-600">
           {t("msgctl.filter.product")}
           <Select
+            search
             name="product"
             defaultValue={productId ?? ""}
             dense

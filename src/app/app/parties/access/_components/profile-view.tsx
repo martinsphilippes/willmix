@@ -124,6 +124,7 @@ export function ProfileView({
       >
         <Field label={t("partnerAccess.profile")}>
           <Select
+            search
             name="profile"
             defaultValue={current.key}
             data-access-profile-select

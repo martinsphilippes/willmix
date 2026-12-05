@@ -1255,6 +1255,7 @@ export default async function BookingLotPage({
                   hint={t("bookFamily.hint")}
                 >
                   <Select
+                    search
                     name="familyCode"
                     defaultValue={lot.familyCode ?? ""}
                     data-book-family={lot.familyCode ?? ""}

@@ -66,12 +66,12 @@ export function ComparePanel({
         ))}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("partnerAccess.compare.a")}>
-            <Select name="a" defaultValue={a.key} data-access-compare-a>
+            <Select search name="a" defaultValue={a.key} data-access-compare-a>
               <ProfileOptions profiles={profiles} t={t} />
             </Select>
           </Field>
           <Field label={t("partnerAccess.compare.b")}>
-            <Select name="b" defaultValue={b.key} data-access-compare-b>
+            <Select search name="b" defaultValue={b.key} data-access-compare-b>
               <ProfileOptions profiles={profiles} t={t} />
             </Select>
           </Field>

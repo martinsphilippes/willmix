@@ -122,6 +122,7 @@ export default async function ProductSheetImportPage({
               hint={t("sheetImport.supplierHintOptional")}
             >
               <Select
+                search
                 name="supplierId"
                 defaultValue=""
                 data-sheet-import-supplier
@@ -139,7 +140,7 @@ export default async function ProductSheetImportPage({
                 label={t("sheetImport.line")}
                 hint={t("sheetImport.lineHint")}
               >
-                <Select name="lineId" required defaultValue="">
+                <Select search name="lineId" required defaultValue="">
                   <option value="" disabled>
                     {t("common.select")}
                   </option>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { SearchSelect } from "./search-select";
 
 /** Fornecedor cadastrado, como o seletor da ficha mestre precisa. */
 export interface SupplierOption {
@@ -88,7 +89,8 @@ export function SupplierPicker({
   return (
     <span ref={root} className="block" data-supplier-picker>
       <input type="hidden" name="supplierName" value={name ?? ""} />
-      <select
+      <SearchSelect
+        plain
         id={id}
         name="supplierId"
         value={value}
@@ -121,7 +123,7 @@ export function SupplierPicker({
             ))}
           </optgroup>
         ) : null}
-      </select>
+      </SearchSelect>
     </span>
   );
 }

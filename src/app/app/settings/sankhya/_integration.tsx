@@ -367,6 +367,7 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
             >
               {conditions.length ? (
                 <Select
+                  search
                   name="codTipVenda"
                   defaultValue={codeValue(erp.codTipVenda)}
                 >

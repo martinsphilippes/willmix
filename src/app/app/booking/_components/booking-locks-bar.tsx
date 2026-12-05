@@ -54,7 +54,7 @@ export function BookingLocksBar({
             >
               <label className="flex flex-col gap-1 text-xs font-medium text-zinc-700">
                 {t("bookWork.lock.typeLabel")}
-                <Select name="itemType" required defaultValue="">
+                <Select search name="itemType" required defaultValue="">
                   <option value="" disabled>
                     {t("common.select")}
                   </option>

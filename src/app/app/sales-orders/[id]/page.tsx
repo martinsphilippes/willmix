@@ -400,6 +400,7 @@ export default async function SalesOrderPage({
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label={t("salesOrder.paymentCondition")}>
                   <Select
+                    search
                     name="paymentConditionId"
                     defaultValue={order.paymentConditionId ?? ""}
                   >
@@ -638,7 +639,7 @@ export default async function SalesOrderPage({
                 >
                   <input type="hidden" name="id" value={order.id} />
                   <Field label={t("salesOrder.ship.carrier")}>
-                    <Select name="carrierId" required defaultValue="">
+                    <Select search name="carrierId" required defaultValue="">
                       <option value="">—</option>
                       <option value="pickup">
                         {t("salesOrder.ship.pickup")}
