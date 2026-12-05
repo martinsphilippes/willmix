@@ -12,6 +12,15 @@ Pergunta do dono ao ver o pedido snk-t113068 ainda com a "Arte da embalagem" do 
 
 Testes: `tests/unit/art-lanes.test.ts` e `tests/unit/packaging.test.ts`.
 
+## Tela do passo Arte: pedido com a coluna da direita e o produto em tela própria (dono, 05/12/2026)
+
+Pedido do dono ao ver `/app/flow/order/art/snk-t113068`: "por que no bloco do Briefing da arte temos que ver novamente os produtos que já estão acima? Mesma coisa no bloco de Artes"; "essas ações de gravar briefing e vincular o designer deveriam ficar numa coluna à direita da tela, como é de costume"; e o produto clicado "deveria ser uma tela do produto em questão, essa sim, com o chat, as fotos enviadas e receber a aprovação".
+
+- **Pedido** (`/app/flow/order/art/<pedido>`): à esquerda, o quadro do pedido, "Como este passo anda" e a tabela dos produtos; à direita (`data-flow-order-side="order"`, fixa ao rolar), o **Briefing da arte** só com o pedido à agência (`ArtBriefCard` com `part="order"`) e o **designer do pedido** com o "Baixar todas as artes" (`ArtworkCard` com `part="designer"`). Nenhum dos dois repete os produtos.
+- **Produto** (`?item=<item do pedido>`, também na Certificação e nos outros passos por produto): a tela só dele, com o título do produto e o "← Todos os produtos do pedido"; no meio, o material do fornecedor (die cut e foto em alta grandes), os itens do produto com o envio e a aprovação, o briefing daquele produto (medidas, cores, EAN, selo e os prompts da família) e as correções da arte dele (`part="item"`); à direita (`data-flow-order-side="product"`), a **conversa do produto** com as últimas mensagens e o "Conversar sobre este produto" (`ChatPreviewCard`, `orderItemChatPreview`). A tabela dos produtos e a barra do passo não aparecem na tela do produto.
+
+Código: `src/components/flow-order-step.tsx`, `src/components/chat-preview-card.tsx`, `src/components/art-brief-card.tsx`, `src/components/artwork-card.tsx`; o caminho principal (`tests/e2e/happy-path.spec.ts`) confere as duas colunas.
+
 ## Quem aprova a arte (dono, 04/12/2026; vale por cima)
 
 O fornecedor manda o Die Cut e a foto em alta; a agência faz a arte; o **Marketing da Wellmix** aprova ou comenta para a agência aprimorar até aprovar. O **fornecedor não aprova a arte** (recebe a arte aprovada para produzir) e a agência não fala direto com o fornecedor: tudo passa pela Wellmix. O Marketing é a função Designer, que em produção é a única com a ação "Validar a arte" (Equipe → Funções e acessos); o padrão do código ainda dá a ação a quem abre Pedidos, usado só no modo memória e nos testes. Mapa P5 e P5? revistos no mesmo dia.

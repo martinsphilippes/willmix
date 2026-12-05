@@ -1,0 +1,75 @@
+import type { Translate } from "@/i18n";
+import type { ChatPreview } from "@/lib/services/request-chat-preview";
+import type { ChatTargetDetail } from "@/lib/chat-target";
+import { ChatOpenButton } from "./chat-open-button";
+import { Card, cx, formatDate } from "./ui";
+
+/*
+ * A conversa à vista na coluna da direita (dono, 05/12/2026: a tela do
+ * produto no passo "com o chat, as fotos enviadas e a aprovação"): as últimas
+ * mensagens e o botão que abre a conversa inteira no painel lateral.
+ */
+export function ChatPreviewCard({
+  t,
+  preview,
+  target,
+}: {
+  t: Translate;
+  preview: ChatPreview | null;
+  target: ChatTargetDetail;
+}) {
+  return (
+    <Card title={t("requestProduct.chat.title")}>
+      <div data-chat-preview={preview?.total ?? 0}>
+        {preview?.messages.length ? (
+          <ul className="flex flex-col gap-2">
+            {preview.messages.map((m) => (
+              <li
+                key={m.id}
+                className={cx(
+                  "rounded-lg px-3 py-2 text-sm",
+                  m.mine
+                    ? "ml-6 bg-brand-50 text-zinc-900"
+                    : "mr-6 bg-zinc-100 text-zinc-900",
+                )}
+                data-chat-preview-message
+              >
+                <span className="block text-[11px] text-zinc-500">
+                  {m.mine ? t("requestProduct.chat.you") : m.author}
+                  {" · "}
+                  {formatDate(m.at, t)}
+                </span>
+                <span className="whitespace-pre-line break-words">
+                  {m.body}
+                </span>
+                {m.attachment ? (
+                  <span className="mt-0.5 block text-xs text-zinc-500">
+                    📎 {t("requestProduct.chat.attachment")}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-zinc-500">
+            {t("requestProduct.chat.empty")}
+          </p>
+        )}
+        {preview && preview.total > preview.messages.length ? (
+          <p className="mt-2 text-xs text-zinc-500">
+            {t("requestProduct.chat.count", { n: preview.total })}
+          </p>
+        ) : null}
+        <div className="mt-3">
+          <ChatOpenButton
+            target={target}
+            label={t("stepProducts.chat")}
+            className="inline-flex items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+          >
+            {t("stepProducts.chat")}
+          </ChatOpenButton>
+        </div>
+      </div>
+    </Card>
+  );
+}

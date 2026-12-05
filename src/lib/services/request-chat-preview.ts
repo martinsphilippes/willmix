@@ -34,9 +34,29 @@ export async function requestChatPreview(
   requestId: string,
   limit = 5,
 ): Promise<ChatPreview> {
+  return topicsPreview(user, { requestId }, limit);
+}
+
+/**
+ * A mesma prévia para um produto do pedido (dono, 05/12/2026: a tela do
+ * produto no passo, com a conversa dele à vista na coluna da direita).
+ */
+export async function orderItemChatPreview(
+  user: User,
+  orderItemId: string,
+  limit = 6,
+): Promise<ChatPreview> {
+  return topicsPreview(user, { orderItemId }, limit);
+}
+
+async function topicsPreview(
+  user: User,
+  filter: { requestId: string } | { orderItemId: string },
+  limit: number,
+): Promise<ChatPreview> {
   const store = getStore();
   const topics = await store
-    .list("conversation_topics", { filter: { requestId } })
+    .list("conversation_topics", { filter })
     .catch(() => []);
   const visible: string[] = [];
   for (const topic of topics)

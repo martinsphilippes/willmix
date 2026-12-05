@@ -31,11 +31,14 @@ export function ChatOpenButton({
   target,
   label,
   className,
+  children,
 }: {
   target: ChatTargetDetail;
   /** Texto acessível (ex.: "Conversar sobre este pedido"). */
   label: string;
   className?: string;
+  /** Texto à vista ao lado do ícone (botão "Abrir a conversa"). */
+  children?: React.ReactNode;
 }) {
   // Perfil sem a tela Mensagens: sem ícone (o painel não existe para ele).
   const enabled = useChatAccess();
@@ -66,6 +69,7 @@ export function ChatOpenButton({
       }
     >
       <ChatIcon />
+      {children}
     </button>
   );
 }
