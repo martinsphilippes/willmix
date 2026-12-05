@@ -9,6 +9,11 @@ import { Alert, Badge, Card, Table, Td, Textarea, Th, formatDate } from "./ui";
  * "Briefing da arte"): o pedido da Wellmix à agência e, por produto, o que o
  * artista usa (faca, foto em alta, medidas, cores, EAN, selo e os prompts da
  * família). A Wellmix escreve; quem faz a arte lê.
+ *
+ * Duas partes (dono, 05/12/2026: "por que no bloco do Briefing temos que ver
+ * novamente os produtos que já estão acima?"): `order`, só o pedido à
+ * agência, na coluna da direita do pedido; `product`, na tela do produto, o
+ * pedido à agência só para leitura e os dados daquele produto.
  */
 
 const size = (v: [number | null, number | null, number | null]) =>
@@ -53,19 +58,31 @@ export function ArtBriefCard({
   view,
   returnTo,
   saved,
+  part = "all",
+  itemId = null,
 }: {
   t: Translate;
   orderId: string;
   view: ArtBriefView;
   returnTo: string;
   saved: boolean;
+  /** `order`: só o pedido à agência; `product`: o produto `itemId`. */
+  part?: "all" | "order" | "product";
+  itemId?: string | null;
 }) {
+  const products =
+    part === "order"
+      ? []
+      : part === "product"
+        ? view.products.filter((p) => p.itemId === itemId)
+        : view.products;
+  const canEdit = view.canEdit && part !== "product";
   // Prompts e regras de cada família, sem repetir.
   const prompts = new Map<
     string,
     { image: string | null; marketing: string | null; rules: string[] }
   >();
-  for (const p of view.products) {
+  for (const p of products) {
     if (!p.imagePrompt && !p.marketingPrompt && !p.rules.length) continue;
     const key = JSON.stringify([p.imagePrompt, p.marketingPrompt, p.rules]);
     prompts.set(key, {
@@ -77,7 +94,9 @@ export function ArtBriefCard({
   return (
     <div id="art-brief" className="scroll-mt-24" data-art-brief>
       <Card title={t("artBrief.title")}>
-        <p className="mb-3 text-sm text-zinc-600">{t("artBrief.hint")}</p>
+        {part === "all" ? (
+          <p className="mb-3 text-sm text-zinc-600">{t("artBrief.hint")}</p>
+        ) : null}
         {saved ? (
           <div className="mb-3">
             <Alert tone="success">{t("artBrief.saved")}</Alert>
@@ -87,7 +106,7 @@ export function ArtBriefCard({
           <h3 className="text-sm font-semibold text-zinc-900">
             {t("artBrief.request")}
           </h3>
-          {view.canEdit ? (
+          {canEdit ? (
             <form action={saveArtBriefAction} className="space-y-2">
               <input type="hidden" name="orderId" value={orderId} />
               <input type="hidden" name="returnTo" value={returnTo} />
@@ -124,7 +143,7 @@ export function ArtBriefCard({
             </p>
           ) : null}
         </section>
-        {view.products.length ? (
+        {products.length ? (
           <Table>
             <thead>
               <tr>
@@ -137,7 +156,7 @@ export function ArtBriefCard({
               </tr>
             </thead>
             <tbody>
-              {view.products.map((p) => {
+              {products.map((p) => {
                 const piece = size(p.pieceCm);
                 const box = size(p.boxCm);
                 return (

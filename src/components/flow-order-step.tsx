@@ -5,7 +5,7 @@ import {
   stepChatRoles,
 } from "./order-step-chat";
 import { ArtBriefCard } from "./art-brief-card";
-import { ChatOpenButton } from "./chat-open-button";
+import { ChatPreviewCard } from "./chat-preview-card";
 import { StepProductsTable } from "./step-products-table";
 import { StepFlowBar } from "./step-flow-bar";
 import { stepProductLanes } from "@/lib/step-products";
@@ -292,6 +292,15 @@ export async function FlowOrderInStep({
   const listed = byProduct
     ? shown.filter((r) => itemIdOf(r.key) === null)
     : shown;
+  // O produto aberto é uma tela só dele (dono, 05/12/2026): o material, os
+  // itens e a aprovação no meio e a conversa do produto à direita.
+  const itemChat = focusRow
+    ? await (
+        await import("@/lib/services/request-chat-preview")
+      )
+        .orderItemChatPreview(user, focusRow.itemId)
+        .catch(() => null)
+    : null;
 
   // Passos do embarque, da origem, da certificação e das amostras do passo.
   const importFlow = await import("@/lib/services/import-flow");
@@ -522,13 +531,67 @@ export async function FlowOrderInStep({
     );
   };
 
+  // Coluna da direita (dono, 05/12/2026: "as ações de gravar o briefing e
+  // vincular o designer deveriam ficar numa coluna à direita, como é de
+  // costume"): no pedido da Arte, o briefing (só o texto) e o designer, sem
+  // repetir os produtos; no produto aberto, a conversa dele.
+  const orderSide =
+    !focusRow && productRows.length && (artBrief || artwork) ? (
+      <>
+        {artBrief ? (
+          <ArtBriefCard
+            t={t}
+            orderId={order.id}
+            view={artBrief}
+            returnTo={returnTo}
+            saved={!!notices.artBriefSaved}
+            part="order"
+          />
+        ) : null}
+        {artwork ? (
+          <ArtworkCard
+            t={t}
+            order={order}
+            view={artwork}
+            wellmix={wellmix}
+            notice={notices.artwork}
+            returnTo={returnTo}
+            part="designer"
+          />
+        ) : null}
+      </>
+    ) : null;
+  const aside =
+    focusRow || orderSide ? (
+      <aside
+        className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20"
+        data-flow-order-side={focusRow ? "product" : "order"}
+      >
+        {focusRow ? (
+          <ChatPreviewCard
+            t={t}
+            preview={itemChat}
+            target={{ orderId: order.id, orderItemId: focusRow.itemId }}
+          />
+        ) : null}
+        {orderSide}
+      </aside>
+    ) : null;
+
   return (
     <div className="space-y-4" data-flow-order={order.id}>
       <Card
-        title={t("flow.order.title", {
-          n: order.number,
-          step: t(stepLabelKey(step)),
-        })}
+        title={
+          focusRow
+            ? t("stepProducts.focus", {
+                n: String(focusRow.seq),
+                name: focusRow.name,
+              })
+            : t("flow.order.title", {
+                n: order.number,
+                step: t(stepLabelKey(step)),
+              })
+        }
         actions={
           <span className="flex flex-wrap items-center gap-3">
             {/* Conversa na tela do passo (dono, 04/12/2026, H05). */}
@@ -540,12 +603,18 @@ export async function FlowOrderInStep({
               back={returnTo}
               t={t}
             />
-            <TextLink
-              href={`/app/flow/${step.block}/${step.key}`}
-              data-flow-back-step
-            >
-              {t("flow.order.back", { step: t(stepLabelKey(step)) })}
-            </TextLink>
+            {focusRow ? (
+              <TextLink href={returnTo} data-flow-order-all>
+                {t("stepProducts.back", { n: order.number })}
+              </TextLink>
+            ) : (
+              <TextLink
+                href={`/app/flow/${step.block}/${step.key}`}
+                data-flow-back-step
+              >
+                {t("flow.order.back", { step: t(stepLabelKey(step)) })}
+              </TextLink>
+            )}
           </span>
         }
       >
@@ -587,320 +656,351 @@ export async function FlowOrderInStep({
           </div>
         </dl>
         <p className="mt-2 text-xs text-zinc-500">
-          {t("flow.order.hint", { block: t(blockLabelKey(step.block)) })}
+          {focusRow
+            ? t("flow.order.title", {
+                n: order.number,
+                step: t(stepLabelKey(step)),
+              })
+            : t("flow.order.hint", { block: t(blockLabelKey(step.block)) })}
         </p>
       </Card>
 
-      {creation ? (
-        <Card title={t("flow.order.items")}>
-          {items.length ? (
-            <Table tools={false}>
-              <thead>
-                <tr>
-                  <Th>{t("flow.order.product")}</Th>
-                  <Th className="text-right">{t("flow.order.quantity")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((i) => (
-                  <tr key={i.id} className={rowClass} data-flow-order-item>
-                    <Td>{productNameText(t, i.name)}</Td>
-                    <Td className="text-right tabular-nums">
-                      {i.quantity.toLocaleString(t.intl)} {i.unit}
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          ) : (
-            <Empty>{t("common.none")}</Empty>
-          )}
-        </Card>
-      ) : null}
-      {creation && OrderRoundsSection ? (
-        <OrderRoundsSection order={order} wellmix spawned={null} t={t} />
-      ) : null}
+      <div
+        className={
+          aside
+            ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+            : undefined
+        }
+        data-flow-order-layout={aside ? "side" : "single"}
+        data-step-product-focus={focusRow?.itemId}
+      >
+        <div className="min-w-0 space-y-4">
+          {creation ? (
+            <Card title={t("flow.order.items")}>
+              {items.length ? (
+                <Table tools={false}>
+                  <thead>
+                    <tr>
+                      <Th>{t("flow.order.product")}</Th>
+                      <Th className="text-right">{t("flow.order.quantity")}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((i) => (
+                      <tr key={i.id} className={rowClass} data-flow-order-item>
+                        <Td>{productNameText(t, i.name)}</Td>
+                        <Td className="text-right tabular-nums">
+                          {i.quantity.toLocaleString(t.intl)} {i.unit}
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              ) : (
+                <Empty>{t("common.none")}</Empty>
+              )}
+            </Card>
+          ) : null}
+          {creation && OrderRoundsSection ? (
+            <OrderRoundsSection order={order} wellmix spawned={null} t={t} />
+          ) : null}
 
-      {focus && !focusOn ? (
-        <Alert tone="info">{t("flow.order.focus.missing")}</Alert>
-      ) : null}
-      {sheet ? (
-        <>
-          {/* O passo, em ordem: quem faz o quê e como está. */}
-          <Card title={t("inspectionSheet.walk.title")}>
-            <ol className="space-y-2 text-sm" data-inspection-walk>
-              <li
-                className="flex flex-wrap items-center gap-2"
-                data-inspection-walk-step="report"
-              >
-                <span className="font-medium text-zinc-900">
-                  1. {t("inspectionSheet.walk.report")}
-                </span>
-                <Badge tone={sheet.progress.sent ? "success" : "neutral"}>
-                  {t("inspectionSheet.walk.count", {
-                    done: String(
-                      sheet.progress.submitted + sheet.progress.approved,
-                    ),
-                    total: String(sheet.progress.total),
-                  })}
-                </Badge>
-                {sheet.progress.rejected ? (
-                  <Badge tone="danger">
-                    {t("inspectionSheet.walk.returned", {
-                      n: String(sheet.progress.rejected),
-                    })}
-                  </Badge>
-                ) : null}
-                <span className="text-xs text-zinc-500">
-                  {t("inspectionSheet.walk.bySupplier")}
-                </span>
-              </li>
-              {walk.length ? (
-                <li data-inspection-walk-step="supplier-items">
-                  <span className="font-medium text-zinc-900">
-                    2. {t("inspectionSheet.walk.statement")}
-                  </span>
-                  <ul className="mt-1 divide-y divide-zinc-100 border-l-2 border-zinc-100 pl-3">
-                    {walk.map(itemRow)}
-                  </ul>
-                </li>
-              ) : null}
-              <li
-                className="flex flex-wrap items-center gap-2"
-                data-inspection-walk-step="review"
-              >
-                <span className="font-medium text-zinc-900">
-                  {walk.length ? 3 : 2}. {t("inspectionSheet.walk.review")}
-                </span>
-                <Badge
-                  tone={sheet.progress.approvedAll ? "success" : "neutral"}
-                >
-                  {t("inspectionSheet.walk.count", {
-                    done: String(sheet.progress.approved),
-                    total: String(sheet.progress.total),
-                  })}
-                </Badge>
-                <span className="text-xs text-zinc-500">
-                  {t("inspectionSheet.walk.byWellmix")}
-                </span>
-              </li>
-            </ol>
-          </Card>
-          <InspectionSheetCard
-            t={t}
-            view={sheet}
-            returnTo={returnTo}
-            error={notices.sheetError ?? null}
-            done={notices.sheetDone ?? null}
-          />
-        </>
-      ) : null}
-      {productRows.length ? (
-        <StepFlowBar
-          t={t}
-          stepId={id}
-          requirements={requirements}
-          trading={supplier?.type === "trading"}
-          briefWritten={
-            id === "order/art" ? !!order.artBrief?.text?.trim() : null
-          }
-        />
-      ) : null}
-      {productRows.length ? (
-        <StepProductsTable
-          t={t}
-          rows={productRows}
-          lanes={productLanes ?? []}
-          current={focusOn ? focus : null}
-        />
-      ) : null}
-      {focusRow ? (
-        <div
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-brand-200 bg-brand-50/50 px-4 py-2"
-          data-step-product-focus={focusRow.itemId}
-        >
-          <span className="font-semibold text-zinc-900">
-            {t("stepProducts.focus", {
-              n: String(focusRow.seq),
-              name: focusRow.name,
-            })}
-          </span>
-          <ChatOpenButton
-            target={{ orderId: order.id, orderItemId: focusRow.itemId }}
-            label={t("stepProducts.chat")}
-          />
-        </div>
-      ) : null}
-      {focusRow && id === "order/art" ? (
-        <Card title={t("stepProducts.material.title")}>
-          <div className="grid gap-4 sm:grid-cols-2" data-step-product-material>
-            {[LANE_KEYS.dieCut, LANE_KEYS.hdPhoto].map((base) => {
-              const r = requirements.find(
-                (x) => x.key === laneKey(base, focusRow.itemId),
-              );
-              const doc = r?.documentId ? materialDocs.get(r.documentId) : null;
-              return (
-                <div key={base} data-step-product-material-item={base}>
-                  <div className="mb-1 text-xs font-medium text-zinc-600">
-                    {t(`stepProducts.lane.${base}` as DictionaryKey)}
-                  </div>
-                  {doc ? (
-                    <a
-                      href={`/api/files/${doc.id}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      title={doc.name}
+          {focus && !focusOn ? (
+            <Alert tone="info">{t("flow.order.focus.missing")}</Alert>
+          ) : null}
+          {sheet ? (
+            <>
+              {/* O passo, em ordem: quem faz o quê e como está. */}
+              <Card title={t("inspectionSheet.walk.title")}>
+                <ol className="space-y-2 text-sm" data-inspection-walk>
+                  <li
+                    className="flex flex-wrap items-center gap-2"
+                    data-inspection-walk-step="report"
+                  >
+                    <span className="font-medium text-zinc-900">
+                      1. {t("inspectionSheet.walk.report")}
+                    </span>
+                    <Badge tone={sheet.progress.sent ? "success" : "neutral"}>
+                      {t("inspectionSheet.walk.count", {
+                        done: String(
+                          sheet.progress.submitted + sheet.progress.approved,
+                        ),
+                        total: String(sheet.progress.total),
+                      })}
+                    </Badge>
+                    {sheet.progress.rejected ? (
+                      <Badge tone="danger">
+                        {t("inspectionSheet.walk.returned", {
+                          n: String(sheet.progress.rejected),
+                        })}
+                      </Badge>
+                    ) : null}
+                    <span className="text-xs text-zinc-500">
+                      {t("inspectionSheet.walk.bySupplier")}
+                    </span>
+                  </li>
+                  {walk.length ? (
+                    <li data-inspection-walk-step="supplier-items">
+                      <span className="font-medium text-zinc-900">
+                        2. {t("inspectionSheet.walk.statement")}
+                      </span>
+                      <ul className="mt-1 divide-y divide-zinc-100 border-l-2 border-zinc-100 pl-3">
+                        {walk.map(itemRow)}
+                      </ul>
+                    </li>
+                  ) : null}
+                  <li
+                    className="flex flex-wrap items-center gap-2"
+                    data-inspection-walk-step="review"
+                  >
+                    <span className="font-medium text-zinc-900">
+                      {walk.length ? 3 : 2}. {t("inspectionSheet.walk.review")}
+                    </span>
+                    <Badge
+                      tone={sheet.progress.approvedAll ? "success" : "neutral"}
                     >
-                      {doc.mime?.startsWith("image/") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={`/api/files/${doc.id}`}
-                          alt={doc.name}
-                          className="max-h-64 rounded-lg border border-zinc-200 object-contain"
-                        />
+                      {t("inspectionSheet.walk.count", {
+                        done: String(sheet.progress.approved),
+                        total: String(sheet.progress.total),
+                      })}
+                    </Badge>
+                    <span className="text-xs text-zinc-500">
+                      {t("inspectionSheet.walk.byWellmix")}
+                    </span>
+                  </li>
+                </ol>
+              </Card>
+              <InspectionSheetCard
+                t={t}
+                view={sheet}
+                returnTo={returnTo}
+                error={notices.sheetError ?? null}
+                done={notices.sheetDone ?? null}
+              />
+            </>
+          ) : null}
+          {productRows.length && !focusRow ? (
+            <StepFlowBar
+              t={t}
+              stepId={id}
+              requirements={requirements}
+              trading={supplier?.type === "trading"}
+              briefWritten={
+                id === "order/art" ? !!order.artBrief?.text?.trim() : null
+              }
+            />
+          ) : null}
+          {productRows.length && !focusRow ? (
+            <StepProductsTable
+              t={t}
+              rows={productRows}
+              lanes={productLanes ?? []}
+              current={focusOn ? focus : null}
+            />
+          ) : null}
+          {focusRow && id === "order/art" ? (
+            <Card title={t("stepProducts.material.title")}>
+              <div
+                className="grid gap-4 sm:grid-cols-2"
+                data-step-product-material
+              >
+                {[LANE_KEYS.dieCut, LANE_KEYS.hdPhoto].map((base) => {
+                  const r = requirements.find(
+                    (x) => x.key === laneKey(base, focusRow.itemId),
+                  );
+                  const doc = r?.documentId
+                    ? materialDocs.get(r.documentId)
+                    : null;
+                  return (
+                    <div key={base} data-step-product-material-item={base}>
+                      <div className="mb-1 text-xs font-medium text-zinc-600">
+                        {t(`stepProducts.lane.${base}` as DictionaryKey)}
+                      </div>
+                      {doc ? (
+                        <a
+                          href={`/api/files/${doc.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={doc.name}
+                        >
+                          {doc.mime?.startsWith("image/") ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={`/api/files/${doc.id}`}
+                              alt={doc.name}
+                              className="max-h-64 rounded-lg border border-zinc-200 object-contain"
+                            />
+                          ) : (
+                            <span className="text-sm text-brand-700 underline">
+                              {doc.name}
+                            </span>
+                          )}
+                        </a>
                       ) : (
-                        <span className="text-sm text-brand-700 underline">
-                          {doc.name}
+                        <span className="text-sm text-zinc-400">
+                          {t("stepProducts.material.empty")}
                         </span>
                       )}
-                    </a>
-                  ) : (
-                    <span className="text-sm text-zinc-400">
-                      {t("stepProducts.material.empty")}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      ) : null}
-      {byProduct ? (
-        <p className="text-sm text-zinc-600" data-step-products-pick>
-          {t("stepProducts.pick")}
-        </p>
-      ) : null}
-      {listed.length ? (
-        <Card
-          title={t(
-            focusOn ? "flow.order.focus.title" : "flow.order.items.step",
-          )}
-          actions={
-            focusOn ? (
-              <TextLink href={returnTo} data-flow-order-all>
-                {t("flow.order.focus.all")}
-              </TextLink>
-            ) : null
-          }
-        >
-          {focusOn ? (
-            <p className="mb-1 text-xs text-zinc-500" data-flow-order-focus>
-              {t("flow.order.focus.hint")}
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          ) : null}
+          {byProduct ? (
+            <p className="text-sm text-zinc-600" data-step-products-pick>
+              {t("stepProducts.pick")}
             </p>
           ) : null}
-          <ul className="divide-y divide-zinc-100" data-flow-order-requirements>
-            {listed.map(itemRow)}
-          </ul>
-        </Card>
-      ) : null}
+          {listed.length ? (
+            <Card
+              title={t(
+                focusOn ? "flow.order.focus.title" : "flow.order.items.step",
+              )}
+            >
+              {focusOn ? (
+                <p className="mb-1 text-xs text-zinc-500" data-flow-order-focus>
+                  {t("flow.order.focus.hint")}
+                </p>
+              ) : null}
+              <ul
+                className="divide-y divide-zinc-100"
+                data-flow-order-requirements
+              >
+                {listed.map(itemRow)}
+              </ul>
+            </Card>
+          ) : null}
 
-      {importViews.length ? (
-        <ImportFlowCard
-          t={t}
-          order={order}
-          steps={importViews}
-          names={names}
-          title={t(stepLabelKey(step))}
-          anchor={
-            step.key === "certification" ? "certification" : "import-flow"
-          }
-          notice={notices.import}
-          returnTo={returnTo}
-        />
-      ) : null}
+          {importViews.length ? (
+            <ImportFlowCard
+              t={t}
+              order={order}
+              steps={importViews}
+              names={names}
+              title={t(stepLabelKey(step))}
+              anchor={
+                step.key === "certification" ? "certification" : "import-flow"
+              }
+              notice={notices.import}
+              returnTo={returnTo}
+            />
+          ) : null}
 
-      {report ? (
-        <details data-flow-inspection-report>
-          <summary className="cursor-pointer text-sm font-medium text-zinc-600">
-            {t("inspectionSheet.legacy.title")}
-          </summary>
-          <p className="my-2 text-xs text-zinc-500">
-            {t("inspectionSheet.legacy.hint")}
-          </p>
-          <InspectionResultCard t={t} report={report} userName={name} />
-        </details>
-      ) : null}
-      {production ? (
-        <ProductionCard
-          t={t}
-          user={user}
-          order={order}
-          view={production}
-          wellmix={wellmix}
-          names={names}
-          notice={notices.production}
-          sections={
-            step.key === "inspection"
-              ? ["inspection"]
-              : step.key === "pre-production"
-                ? ["plan"]
-                : ["plan", "followup"]
-          }
-          returnTo={returnTo}
-        />
-      ) : null}
-      {receiving ? (
-        <ReceivingCard
-          t={t}
-          order={order}
-          view={receiving}
-          notice={notices.receiving}
-          sections={step.key === "storage" ? ["storage"] : ["return"]}
-          returnTo={returnTo}
-        />
-      ) : null}
-      {certAgenda ? (
-        <CertAgendaCard
-          t={t}
-          orderId={order.id}
-          rows={certAgenda}
-          returnTo={returnTo}
-          today={new Date().toISOString().slice(0, 10)}
-          saved={!!notices.certAgendaSaved}
-        />
-      ) : null}
-      {artBrief ? (
-        <ArtBriefCard
-          t={t}
-          orderId={order.id}
-          view={artBrief}
-          returnTo={returnTo}
-          saved={!!notices.artBriefSaved}
-        />
-      ) : null}
-      {artwork ? (
-        <ArtworkCard
-          t={t}
-          order={order}
-          view={artwork}
-          wellmix={wellmix}
-          notice={notices.artwork}
-          returnTo={returnTo}
-        />
-      ) : null}
-      {freight ? (
-        <FreightOrderCard
-          t={t}
-          user={user}
-          orderId={order.id}
-          notice={notices.freight}
-          count={notices.freightN}
-          error={null}
-          returnTo={returnTo}
-        />
-      ) : null}
+          {report ? (
+            <details data-flow-inspection-report>
+              <summary className="cursor-pointer text-sm font-medium text-zinc-600">
+                {t("inspectionSheet.legacy.title")}
+              </summary>
+              <p className="my-2 text-xs text-zinc-500">
+                {t("inspectionSheet.legacy.hint")}
+              </p>
+              <InspectionResultCard t={t} report={report} userName={name} />
+            </details>
+          ) : null}
+          {production ? (
+            <ProductionCard
+              t={t}
+              user={user}
+              order={order}
+              view={production}
+              wellmix={wellmix}
+              names={names}
+              notice={notices.production}
+              sections={
+                step.key === "inspection"
+                  ? ["inspection"]
+                  : step.key === "pre-production"
+                    ? ["plan"]
+                    : ["plan", "followup"]
+              }
+              returnTo={returnTo}
+            />
+          ) : null}
+          {receiving ? (
+            <ReceivingCard
+              t={t}
+              order={order}
+              view={receiving}
+              notice={notices.receiving}
+              sections={step.key === "storage" ? ["storage"] : ["return"]}
+              returnTo={returnTo}
+            />
+          ) : null}
+          {certAgenda ? (
+            <CertAgendaCard
+              t={t}
+              orderId={order.id}
+              rows={certAgenda}
+              returnTo={returnTo}
+              today={new Date().toISOString().slice(0, 10)}
+              saved={!!notices.certAgendaSaved}
+            />
+          ) : null}
+          {/* Na Arte, o produto aberto traz o briefing daquele produto e as
+          correções dele; o pedido os tem na coluna da direita. */}
+          {artBrief && focusRow ? (
+            <ArtBriefCard
+              t={t}
+              orderId={order.id}
+              view={artBrief}
+              returnTo={formReturnTo}
+              saved={!!notices.artBriefSaved}
+              part="product"
+              itemId={focusRow.itemId}
+            />
+          ) : null}
+          {artwork && focusRow ? (
+            <ArtworkCard
+              t={t}
+              order={order}
+              view={artwork}
+              wellmix={wellmix}
+              notice={notices.artwork}
+              returnTo={formReturnTo}
+              part="item"
+              itemId={focusRow.itemId}
+            />
+          ) : null}
+          {(artBrief || artwork) && !focusRow && !productRows.length ? (
+            <>
+              {artBrief ? (
+                <ArtBriefCard
+                  t={t}
+                  orderId={order.id}
+                  view={artBrief}
+                  returnTo={returnTo}
+                  saved={!!notices.artBriefSaved}
+                />
+              ) : null}
+              {artwork ? (
+                <ArtworkCard
+                  t={t}
+                  order={order}
+                  view={artwork}
+                  wellmix={wellmix}
+                  notice={notices.artwork}
+                  returnTo={returnTo}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {freight ? (
+            <FreightOrderCard
+              t={t}
+              user={user}
+              orderId={order.id}
+              notice={notices.freight}
+              count={notices.freightN}
+              error={null}
+              returnTo={returnTo}
+            />
+          ) : null}
 
-      {nothing ? <Empty>{t("flow.order.empty")}</Empty> : null}
+          {nothing ? <Empty>{t("flow.order.empty")}</Empty> : null}
+        </div>
+        {aside}
+      </div>
     </div>
   );
 }

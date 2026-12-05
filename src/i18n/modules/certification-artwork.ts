@@ -152,6 +152,7 @@ export const pt = {
   "artwork.missingDesigner":
     "Sem designer: a arte é feita pela Wellmix e as correções ficam com {who}. Escolha o designer acima.",
   "artwork.title": "Artes",
+  "artwork.itemTitle": "Correções da arte deste produto",
   "artwork.downloadAll": "Baixar todas as artes",
   "artwork.designer": "Designer",
   "artwork.saveDesigner": "Salvar designer",
@@ -352,6 +353,7 @@ export const en: Record<keyof typeof pt, string> = {
   "artwork.missingDesigner":
     "No designer: Wellmix makes the artwork and the fixes stay with {who}. Choose the designer above.",
   "artwork.title": "Artwork",
+  "artwork.itemTitle": "Artwork corrections for this product",
   "artwork.downloadAll": "Download all artwork",
   "artwork.designer": "Designer",
   "artwork.saveDesigner": "Save designer",
@@ -532,6 +534,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "artwork.missingDesigner":
     "未指定设计师：设计稿由 Wellmix 制作，修改由 {who} 负责。请在上方选择设计师。",
   "artwork.title": "设计稿",
+  "artwork.itemTitle": "此产品的设计稿修改",
   "artwork.downloadAll": "下载全部设计稿",
   "artwork.designer": "设计师",
   "artwork.saveDesigner": "保存设计师",

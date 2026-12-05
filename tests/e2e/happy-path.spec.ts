@@ -786,18 +786,17 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await expect(leadTimeRow).toContainText("45");
   await expect(leadTimeRow.locator("input[name=value]")).toHaveCount(0);
   await fillMyRequirements(page, orderUrl);
-  // Fase 5d (docs/MILESTONES.md): a arte só começa com o marco Material de
-  // arte concluído. Antes da aprovação do Comprador, a agência não tem o
-  // que enviar; o Comprador (aqui o administrador) aprova o material.
+  // Um processo só (dono, 05/12/2026; docs/ARTWORK.md): com o die cut de
+  // cada produto na mão, a agência já tem a arte para enviar, sem a
+  // aprovação do material pelo Comprador (que saiu).
   await login(page, "agencia@design.com");
   await openOrder(page, orderUrl);
-  await expect(page.locator("form:has(input[name=requirementId])")).toHaveCount(
-    0,
-  );
-  await login(page, "admin@wellmix.com");
-  await approveMilestoneRows(page, orderUrl, [
+  await expect(
+    page.locator("form:has(input[name=requirementId])"),
+  ).not.toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText(
     /Material de arte aprovado pelo Comprador/,
-  ]);
+  );
   // 6b. Agência: com o material de arte, envia a arte. A arte final com
   // o selo ainda não sobe (falta a arte validada e o certificado): a linha
   // diz o que ela aguarda.
@@ -991,13 +990,24 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   // do passo, conversa com a agência ou o fornecedor sem sair dela, e a
   // agência lê o briefing com os dados do produto.
   const briefText = `Logo no topo ${TAG}`;
+  // O produto é uma tela só dele: a conversa dele na coluna da direita e o
+  // briefing daquele produto; o pedido à agência e o designer ficam na
+  // coluna da direita do pedido (dono, 05/12/2026).
+  await expect(
+    page.locator('[data-flow-order-side="product"] [data-chat-preview]'),
+  ).toBeVisible();
+  await expect(page.locator("[data-step-products]")).toHaveCount(0);
+  await expect(page.locator("[data-art-brief-product]")).toHaveCount(1);
+  await page.goto(`/app/flow/order/art/${orderId}`);
+  const orderSide = page.locator('[data-flow-order-side="order"]');
+  await expect(orderSide.locator("[data-artwork-designer]")).toBeVisible();
+  await expect(orderSide.locator("[data-art-brief-product]")).toHaveCount(0);
   await page.locator("[data-art-brief] [data-art-brief-text]").fill(briefText);
   await Promise.all([
     page.waitForURL(/[?&]artBrief=saved/),
     page.locator("[data-art-brief] form button[type=submit]").first().click(),
   ]);
   await expect(page.locator("[data-art-brief-text]")).toHaveValue(briefText);
-  await expect(page.locator("[data-art-brief-product]")).not.toHaveCount(0);
   await login(page, "agencia@design.com");
   await page.goto(`/app/flow/order/art/${orderId}`);
   await expect(page.locator("[data-art-brief-text]")).toContainText(briefText);
