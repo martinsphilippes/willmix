@@ -224,17 +224,36 @@ Pedido do dono: "não estamos respeitando os padrões de visão no nível de ped
 
 O "Todos no passo" segue na tabela padrão de pedidos de sempre (`FlowAll`).
 
-### Tabelas dos passos: pedido, item e conversa (dono, 05/12/2026)
+### Tabelas dos passos: pedido, ações e conversa (dono, 05/12/2026)
 
 Pedido do dono: "varredura completa no portal para deixarmos de ter tabelas mal estruturadas" (Certificação, Inspeção, Embarque, Presença de carga, Logística, Nota fiscal), com a Consulta como inspiração. Vale para **todo passo** do menu:
 
 1. **Uma informação por coluna.** Nada de nome, situação, quem enviou e data na mesma célula: cada dado tem a sua coluna, com "—" quando não há.
 2. **Nível 1, lista do passo:** uma linha por pedido em todo passo (`StepOrdersTable`), não só nos passos por produto. Nos passos sem itens por produto, as colunas do passo são **Para você** (quantos itens do pedido esperam quem vê) e **Próxima ação** (o primeiro deles). Pendência sem pedido segue na lista de sempre, com **O que espera** e **Detalhe** em colunas separadas (`FlowCases`). Na aba "Todos no passo" (`FlowAll`), o aberto virou três colunas: **Abertos no passo**, **Próximo item aberto** e **Produtos**.
-3. **Nível 2, pedido no passo:** os itens de etapa numa tabela (**Itens do pedido neste passo**: Item, Produto, Situação, Quem faz, Sua vez, Espera, Arquivo ou informação, Enviado por, Enviado em, Observação) e os passos do embarque, da origem e da certificação (`ImportFlowCard` com `openHref`: Passo, Situação, Motivo da recusa, Quem faz, Quem valida, Com quem está, Espera, Informado, Valor, Arquivo, Enviado por, Enviado em, Validado por), **sem a ação na linha**: o ícone abre o item. A conversa do pedido segue no cabeçalho (`OrderStepChat`). Nos passos por produto, a tabela dos produtos de sempre.
-4. **Nível 3, o item sozinho:** `?req=<item>` (item de etapa) ou `?imp=<passo>` (passo de importação) abre só aquele item: as informações, **O que fazer** (o formulário de enviar, validar ou recusar) e, na coluna da direita, a conversa (`ChatPreviewCard`; a do produto quando o item é de um produto, senão a do pedido com a empresa do passo, já com o nome do item no começo da mensagem). A ação volta para o próprio item.
-5. **Foto na primeira coluna** em toda tabela de produtos de um pedido: na tabela dos produtos do passo e no relatório de inspeção (Foto, Produto, Situação, Observação, Enviado por, Enviado em, depois os campos da planilha).
+3. **Nível 2, pedido no passo** (correção do dono, 05/12/2026: "se a ação é no nível do pedido e não dos produtos, não temos nível 2; o nível 3 vira o nível 2, o de todas as ações do pedido naquele passo"): sem tabela de itens e sem o `?req=`/`?imp=`. A página é o quadro **Ações deste passo**, guiado:
+   - só aparece a ação que já pode ser feita, na ordem do Mapa (`src/lib/step-sequence.ts`: `STEP_SEQUENCE` com os pré-requisitos, por exemplo BL → Embarque, nº do processo → documentos e custo previsto, documentos → liberação → custo real, entrega → recebimento confirmado; `sequenceOrder`, `pendingBefore`); o que espera outra ação fica num aviso "mais N ações aparecem depois que as anteriores forem feitas";
+   - cada ação aberta mostra o que é, **Quem faz** (o papel do item; nos passos de importação, quem faz e quem valida), se é opcional, o motivo da recusa e o formulário certo dela (enviar, informar, validar ou recusar) ou "Aguardando <quem>"; quando a Wellmix registra pelo papel de outra empresa, a linha diz "você registra no lugar dela";
+   - o que já foi feito vai para a tabela **Já feito** (Ação, Informado, Quem fez, Em), uma informação por coluna;
+   - na coluna da direita, a conversa do pedido com a empresa do passo (`ChatPreviewCard`, `stepChatParty`; para quem é de fora, a conversa dele com a Wellmix).
+   Vale para os itens de etapa (`FlowOrderStep`, `guidedActions`) e para os passos do embarque, da origem e da certificação (`ImportFlowCard` com `guided`). Nos passos por produto (Material de arte, Arte, Certificação por produto), o nível 2 continua a tabela dos produtos e o nível 3 o produto sozinho (`?item=`).
+4. **Foto na primeira coluna** em toda tabela de produtos de um pedido: na tabela dos produtos do passo e no relatório de inspeção (Foto, Produto, Situação, Observação, Enviado por, Enviado em, depois os campos da planilha).
 
-O detalhe do pedido (`/app/orders/<id>`) usa o mesmo `ImportFlowCard` com as colunas separadas e a ação na linha (é a visão do pedido inteiro). Ainda no formato antigo, para as próximas rodadas: os cartões Produção (pré-produção e acompanhamento), Recebimento (Armazenagem e Retorno) e Frete (Produção → Logística), e as tabelas de Containers, Estoque, Contas a pagar e Carteira.
+O detalhe do pedido (`/app/orders/<id>`) usa o `ImportFlowCard` sem o guiado: a tabela do pedido inteiro com as colunas separadas e a ação numa coluna própria.
+
+**Responsável dos pedidos do Sankhya:** os pedidos que vieram da carga (`snk-…`) têm os itens do Embarque (data, ETA, navio, BL, embarque) com o papel Operação da Wellmix (modelo clássico da carga), enquanto o Mapa diz que o BL (R23) e o embarque (R27) são da marítima, com a aprovação do analista. Trocar o papel nesses pedidos muda dados gravados: espera a decisão do dono.
+
+#### Plano da reestruturação, por lado (dono, 05/12/2026)
+
+Cada rodada confere as telas do passo com o login de cada lado, pela Visão por perfil (docs/PROFILE_VIEW.md), antes de dar a tela por pronta:
+
+| Lado | Quem | O que precisa ver no passo |
+|---|---|---|
+| Interno | Analista / Operação, Comprador, GP, Marketing, Cadastro, Financeiro, Fiscal, Comex, administrador | as ações dele primeiro ("Para você"), as que ele registra no lugar de outra empresa marcadas, o que espera de fora com o nome de quem, a conversa com a empresa do passo |
+| Externo, origem | Supplier/Trading, Factory (só com autorização), OCP/certificadora, agência | só os pedidos e produtos dele, só a ação dele com o formulário, sem preço de compra de outro e sem as ações internas; a conversa com o responsável da Wellmix |
+| Externo, logística | marítima / agente de carga, despachante, transportadora | o pedido no passo com as ações dele na ordem do Mapa (BL antes do embarque, documentos antes da liberação), o que já informou e a conversa |
+| Externo, cliente | cliente | só o que ele decide ou acompanha (confirmação, entrega, recebimento), sem custos nem preço de compra |
+
+Rodadas: (1) passos de pedido (feito: lista, ações guiadas, conversa); (2) os cartões ainda no formato antigo: Produção (pré-produção e acompanhamento), Recebimento (Armazenagem e Retorno), Frete (Produção → Logística) e as tabelas de Containers, Estoque, Contas a pagar e Carteira; (3) conferência de cada passo com cada lado da tabela acima, pela Visão, e o ajuste do que um lado vê a mais ou a menos.
 
 ### Quem espera o quê de quem (dono, 05/12/2026)
 
