@@ -257,11 +257,42 @@ function demoAccounts(
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app");
-  const t = await getT();
-  const locale = await getLocale();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  // As leituras do cabeçalho e do menu saem juntas (desempenho, 05/12/2026):
+  // antes, uma esperava a outra. Cada uma segura a própria falha.
+  const seesTasks = canOpen(user, "tasks");
+  const flowTasksP = seesTasks
+    ? flowTasksFor(user).catch((error: unknown) => {
+        console.error("flowTasksFor failed", error);
+        return [];
+      })
+    : Promise.resolve([]);
+  const flowCasesP = seesTasks
+    ? flowCasesFor(user).catch(() => flowTasksP)
+    : flowTasksP;
+  const lockedP = canOpen(user, "booking")
+    ? import("@/lib/services/booking-lots")
+        .then((m) => m.lockedPendingItems(user))
+        .catch(() => null)
+    : Promise.resolve(null);
+  const sessionUserP = getSessionUser();
+  const viewOptionsP = sessionUserP.then((s) =>
+    isAdmin(s ?? user)
+      ? listViewProfiles(t).catch((error: unknown) => {
+          console.error("listViewProfiles failed", error);
+          return [];
+        })
+      : [],
+  );
+  const partnerTypeP = partnerTypeLabelOf(user, t.locale).catch(
+    (error: unknown) => {
+      console.error("partnerTypeLabelOf failed", error);
+      return null;
+    },
+  );
   // Tradução automática da tela (docs/TRANSLATION.md): ligada nas
   // Configurações e com a IA de verdade. Falha aqui não derruba o portal.
-  const autoTranslate = await import("@/lib/services/text-translation")
+  const autoTranslateP = import("@/lib/services/text-translation")
     .then((m) => m.screenTranslationOn())
     .catch(() => false);
   // Mensagens não lidas (selo do item "Mensagens" e do balão do cabeçalho);
@@ -270,61 +301,83 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // Sem a tela Mensagens no perfil (Gestão de telas), o cabeçalho não traz
   // mensagens: nem a faixa da mais recente, nem os ícones e o painel de chat.
   const seesMessages = canOpen(user, "messages");
-  const digest =
+  const digestP =
     isWellmix(user) || !seesMessages
-      ? null
-      : await unreadDigest(user, locale).catch((error: unknown) => {
+      ? Promise.resolve(null)
+      : unreadDigest(user, locale).catch((error: unknown) => {
           console.error("unreadDigest failed", error);
           return null;
         });
-  const unreadMessages = digest
-    ? digest.total
-    : !seesMessages
-      ? 0
-      : await unreadCountFor(user).catch((error: unknown) => {
-          console.error("unreadCountFor failed", error);
-          return 0;
-        });
+  const unreadMessagesP = digestP.then((digest) =>
+    digest
+      ? digest.total
+      : !seesMessages
+        ? 0
+        : unreadCountFor(user).catch((error: unknown) => {
+            console.error("unreadCountFor failed", error);
+            return 0;
+          }),
+  );
   // Não lidas no sino (até 100: o que a caixa de entrada mostra). Sem a tela
   // Notificações no perfil, o sino não aparece (ele levaria a uma tela negada).
   const seesNotifications = canOpen(user, "notifications");
-  const unread = seesNotifications
-    ? (
-        await getStore().list("notifications", {
+  const unreadP = seesNotifications
+    ? getStore()
+        .list("notifications", {
           filter: { userId: userFilter(user), channel: "inapp" },
           orderBy: "createdAt",
           direction: "desc",
           limit: 100,
         })
-      ).filter((n) => !n.readAt && linkInPhase(user, n.link)).length
-    : 0;
+        .then(
+          (rows) =>
+            rows.filter((n) => !n.readAt && linkInPhase(user, n.link)).length,
+        )
+    : Promise.resolve(0);
+  const partnerAccountP =
+    !isWellmix(user) && user.role !== "customer"
+      ? getSettings()
+          .then((s) => s.partnerAccountInMenu)
+          .catch(() => false)
+      : Promise.resolve(false);
+  const [
+    autoTranslate,
+    digest,
+    unreadMessages,
+    unread,
+    flowTasks,
+    flowCases,
+    locked,
+    partnerAccount,
+    sessionUserRow,
+    viewOptions,
+    partnerTypeLabel,
+  ] = await Promise.all([
+    autoTranslateP,
+    digestP,
+    unreadMessagesP,
+    unreadP,
+    flowTasksP,
+    flowCasesP,
+    lockedP,
+    partnerAccountP,
+    sessionUserP,
+    viewOptionsP,
+    partnerTypeP,
+  ]);
   // Contadores do menu (docs/FLOW_MENU.md): o que espera ação do login em
   // cada passo, das mesmas pendências da tela Pendências; vermelho quando
   // alguma já passou do prazo. Falha aqui não derruba o portal.
-  const flowTasks = canOpen(user, "tasks")
-    ? await flowTasksFor(user).catch((error: unknown) => {
-        console.error("flowTasksFor failed", error);
-        return [];
-      })
-    : [];
   // Os passos contam também os casos fora das Pendências (recebimento no CD);
   // a bolinha de Pendências é o total da tela Pendências.
-  const flowCounts = countByStep(
-    canOpen(user, "tasks")
-      ? await flowCasesFor(user).catch(() => flowTasks)
-      : flowTasks,
-  );
+  const flowCounts = countByStep(flowCases);
   // Seleção de itens (dono, 26/11/2026): os itens não trabalhados dos books
   // travados para o login (vermelho quando a trava passou do prazo).
-  if (canOpen(user, "booking")) {
-    const { lockedPendingItems } = await import("@/lib/services/booking-lots");
-    const locked = await lockedPendingItems(user).catch(() => null);
-    if (locked?.count)
-      flowCounts.set("new-product/selection", {
-        count: locked.count,
-        overdue: locked.overdue,
-      });
-  }
+  if (locked?.count)
+    flowCounts.set("new-product/selection", {
+      count: locked.count,
+      overdue: locked.overdue,
+    });
   const tasksOverdue = flowTasks.filter((x) => x.overdue).length;
   const badgeOf = (l: NavLink) => {
     const c =
@@ -358,12 +411,6 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // lista, no fim do menu; para os outros, o menu não muda.
   // Conta corrente no menu do parceiro (dono, 27/11/2026): oculta até as
   // Configurações ligarem.
-  const partnerAccount =
-    !isWellmix(user) && user.role !== "customer"
-      ? await getSettings()
-          .then((s) => s.partnerAccountInMenu)
-          .catch(() => false)
-      : false;
   const nav = [
     ...navFor(user, { partnerAccount }),
     ...projectManagementNav(user),
@@ -403,14 +450,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // Visão por perfil (docs/PROFILE_VIEW.md): o administrador de verdade
   // escolhe o perfil na barra vermelha; com um perfil escolhido, `user` é a
   // lente dele (menu, telas e dados do perfil).
-  const sessionUser = (await getSessionUser()) ?? user;
+  const sessionUser = sessionUserRow ?? user;
   const viewLens = viewLensOf(user);
-  const viewOptions = isAdmin(sessionUser)
-    ? await listViewProfiles(t).catch((error: unknown) => {
-        console.error("listViewProfiles failed", error);
-        return [];
-      })
-    : [];
   const viewLabel = viewLens
     ? (viewOptions.find((o) => o.key === viewLens.key)?.label ?? viewLens.key)
     : null;
@@ -431,13 +472,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // Embaixo do nome: o papel; nos logins de Trading, Factory, Supplier, GP e
   // tipos criados no painel (que entram como o Fornecedor), o nome do tipo.
   // Na visão por perfil, o nome do perfil.
-  const roleLabel =
-    viewLabel ??
-    (await partnerTypeLabelOf(user, t.locale).catch((error: unknown) => {
-      console.error("partnerTypeLabelOf failed", error);
-      return null;
-    })) ??
-    t(`role.${user.role}`);
+  const roleLabel = viewLabel ?? partnerTypeLabel ?? t(`role.${user.role}`);
   // Falha aqui não derruba o portal: o seletor só fica sem as contas.
   const demoList = showDemo
     ? demoAccounts(

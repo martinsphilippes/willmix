@@ -420,8 +420,16 @@ export interface FxSnapshot {
 export type Settings = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof Settings;
 
+/** As chaves que `getSettings` usa (a tabela guarda também estados internos grandes). */
+const SETTINGS_KEYS = [...Object.keys(DEFAULT_SETTINGS), AI_CREDENTIALS_KEY];
+
 export async function getSettings(): Promise<Settings> {
-  const rows = await getStore().list("settings");
+  // Só as chaves das Configurações (desempenho, 05/12/2026): a tabela tem
+  // ~500 kB de estados da carga e dicionários do Sankhya que nenhuma tela
+  // usa daqui, e esta leitura roda em toda página (menu).
+  const rows = await getStore().list("settings", {
+    filter: { key: SETTINGS_KEYS },
+  });
   const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS };
   for (const row of rows) {
     if (row.key in DEFAULT_SETTINGS) merged[row.key] = row.value;

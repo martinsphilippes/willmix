@@ -49,6 +49,27 @@ async function assertWritable() {
 }
 
 const trace = process.env.DB_TRACE === "1";
+/**
+ * Leitura lenta: registrada sempre (sem o DB_TRACE), para achar nas
+ * publicações as telas que pesam (desempenho, 05/12/2026). DB_SLOW_MS muda o
+ * limite; 0 desliga.
+ */
+const slowMs = Number(process.env.DB_SLOW_MS ?? 800);
+
+function timed<T>(key: string, load: () => Promise<T>): Promise<T> {
+  if (!trace && !(slowMs > 0)) return load();
+  const started = performance.now();
+  return load().then((value) => {
+    const ms = performance.now() - started;
+    if (trace || ms >= slowMs) {
+      const rows = Array.isArray(value) ? ` rows=${value.length}` : "";
+      console.info(
+        `[db]${ms >= slowMs ? " slow" : ""} ${key.slice(0, 160)} ${ms.toFixed(0)}ms${rows}`,
+      );
+    }
+    return value;
+  });
+}
 /** DB_CACHE=0 desliga a memorização (comparação e emergência). */
 const enabled = process.env.DB_CACHE !== "0";
 
@@ -64,27 +85,11 @@ export class CachedStore implements Store {
   }
 
   private read<T>(key: string, load: () => Promise<T>): Promise<T> {
-    if (!enabled) {
-      const started = trace ? performance.now() : 0;
-      return load().then((value) => {
-        if (trace)
-          console.info(
-            `[db] ${key.slice(0, 120)} ${(performance.now() - started).toFixed(0)}ms`,
-          );
-        return value;
-      });
-    }
+    if (!enabled) return timed(key, load);
     const reads = requestReads();
     let pending = reads.get(key) as Promise<T> | undefined;
     if (!pending) {
-      const started = trace ? performance.now() : 0;
-      pending = load().then((value) => {
-        if (trace)
-          console.info(
-            `[db] ${key.slice(0, 120)} ${(performance.now() - started).toFixed(0)}ms`,
-          );
-        return value;
-      });
+      pending = timed(key, load);
       // Falha não fica memorizada: a próxima leitura tenta de novo.
       pending.catch(() => reads.delete(key));
       reads.set(key, pending);
