@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { submitAny } from "./helpers/submit";
 import { groupItems, groupOf } from "./helpers/groups";
 import { withTempStore } from "./setup";
 
@@ -52,7 +53,7 @@ async function orderAfterPreparation(supplierId = "fornecedor-a") {
       (r) => r.status === "pending",
     )) {
       if ((await groupOf(order.id, key)).status !== "active") break;
-      await submitRequirement(admin, req.id, { value: "1", signature: true });
+      await submitAny(admin, req);
     }
   }
   return (await store.get("orders", order.id))!;

@@ -20,9 +20,9 @@ export const pt = {
   "purchaseSequence.notify.registration.body":
     "Antes do contrato: valide o NCM e complete a ficha mestre de {products}. O contrato só começa com os dois feitos.",
   "purchaseSequence.notify.artUnlocked.subject":
-    "Pedido de compra #{n}: faca e foto em alta recebidas",
+    "Pedido #{n}: faca (die cut) recebida",
   "purchaseSequence.notify.artUnlocked.body":
-    "A faca e a foto em alta de {product} chegaram: crie a arte e envie para a validação da Wellmix.",
+    "A faca (die cut) de {product} chegou: crie a arte e envie para a validação da Wellmix.",
   "purchaseSequence.notify.downPayment.subject":
     "Pedido de compra #{n}: pagar o sinal ao fornecedor",
   "purchaseSequence.notify.downPayment.body":
@@ -72,10 +72,9 @@ export const en: Record<keyof typeof pt, string> = {
     "Purchase order #{n}: product NCM and sheet",
   "purchaseSequence.notify.registration.body":
     "Before the contract: validate the NCM and complete the master sheet of {products}. The contract only starts with both done.",
-  "purchaseSequence.notify.artUnlocked.subject":
-    "Purchase order #{n}: die cut and high-resolution photo received",
+  "purchaseSequence.notify.artUnlocked.subject": "Order #{n}: die cut received",
   "purchaseSequence.notify.artUnlocked.body":
-    "The die cut and the high-resolution photo of {product} arrived: create the artwork and send it for Wellmix's validation.",
+    "The die cut of {product} arrived: create the artwork and send it for Wellmix's validation.",
   "purchaseSequence.notify.downPayment.subject":
     "Purchase order #{n}: pay the down payment to the supplier",
   "purchaseSequence.notify.downPayment.body":
@@ -124,10 +123,9 @@ export const zh: Record<keyof typeof pt, string> = {
     "采购订单 #{n}：产品 NCM 与资料表",
   "purchaseSequence.notify.registration.body":
     "签合同前：请验证 {products} 的 NCM 并完善主资料表。两项完成后合同才开始。",
-  "purchaseSequence.notify.artUnlocked.subject":
-    "采购订单 #{n}：已收到刀模和高清照片",
+  "purchaseSequence.notify.artUnlocked.subject": "订单 #{n}：已收到刀模",
   "purchaseSequence.notify.artUnlocked.body":
-    "{product} 的刀模和高清照片已到：请制作设计稿并提交 Wellmix 审核。",
+    "{product} 的刀模已到：请制作设计稿并提交 Wellmix 审核。",
   "purchaseSequence.notify.downPayment.subject":
     "采购订单 #{n}：向供应商支付定金",
   "purchaseSequence.notify.downPayment.body":

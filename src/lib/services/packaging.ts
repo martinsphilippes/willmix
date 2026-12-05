@@ -3,13 +3,18 @@ import "server-only";
 import { getStore, type Order } from "@/lib/db";
 import { milestoneTitle } from "@/lib/milestones";
 import { getSettings } from "@/lib/settings";
+import {
+  LANE_KEYS,
+  baseKeyOf,
+  isRetiredInspectionItem,
+} from "@/lib/purchase-lanes";
 import { artRole } from "@/lib/workflow/templates";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 
 /*
  * Arte do pedido clássico: a agência (ou a Wellmix, sem agência) faz e envia a
- * arte; o fornecedor confere e aprova. Ao designar ou trocar a agência no
+ * arte de cada produto; a Wellmix aprova (dono, 05/12/2026, um processo só). Ao designar ou trocar a agência no
  * pedido, a arte ainda não enviada passa para quem faz a arte agora.
  *
  * Fase 5g (docs/MILESTONES.md): sem etapas. A passada que convertia os
@@ -29,25 +34,37 @@ export async function reassignOrderArt(orderId: string): Promise<boolean> {
   if (!order || order.status === "CANCELLED" || order.status === "CLOSED")
     return false;
   if (order.flow === "supplier_request") return false;
-  const [art] = await store.list("requirements", {
-    filter: { orderId, key: "art" },
-    limit: 1,
-  });
-  if (!art || art.status === "done") return false;
+  // Um processo só (dono, 05/12/2026): a arte de cada produto (`art__<item>`)
+  // e, no pedido antigo ainda sem produtos, a arte do pedido inteiro.
+  const arts = (
+    await store.list("requirements", { filter: { orderId } })
+  ).filter(
+    (r) =>
+      (r.key === "art" || baseKeyOf(r.key) === LANE_KEYS.art) &&
+      r.status !== "done" &&
+      !isRetiredInspectionItem(r),
+  );
+  if (!arts.length) return false;
   const settings = await getSettings();
   const want = artRole(order, settings.agencyValidationEnabled);
-  if (art.role === want) return false;
-  await store.update("requirements", art.id, { role: want });
+  const moved = arts.filter((a) => a.role !== want);
+  if (!moved.length) return false;
+  for (const a of moved)
+    await store.update("requirements", a.id, { role: want });
   await audit(
     null,
     "order.art_role",
     "order",
     order.id,
-    `Pedido #${order.number}: arte por ${want === "agency" ? "agência" : "Wellmix"}, aprovação pelo fornecedor`,
+    `Pedido #${order.number}: arte por ${want === "agency" ? "agência" : "Wellmix"}, aprovação pela Wellmix`,
   );
   // A arte mudou de dono com o marco dela liberado: o novo dono é avisado.
   const { requirementIsReleased } = await import("./order-milestones");
-  if (await requirementIsReleased(art)) await notifyArtOwner(order, want);
+  for (const a of moved)
+    if (await requirementIsReleased(a)) {
+      await notifyArtOwner(order, want);
+      break;
+    }
   return true;
 }
 

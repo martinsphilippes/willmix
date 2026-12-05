@@ -94,6 +94,25 @@ export default async function FlowStepPage({
       ["submitted", "validated", "rejected"].includes(v),
   ) as string | undefined;
   const t = await getT();
+  // Um processo só para a arte (dono, 05/12/2026): o pedido que ainda tem a
+  // arte do pedido inteiro ganha a arte por produto antes da lista.
+  if (stepId(step) === "order/art" || stepId(step) === "order/art-material") {
+    const before = await flowCasesOf(user, step);
+    const { adoptArtLanesFor } = await import("@/lib/services/art-lanes");
+    if (
+      await adoptArtLanesFor(
+        before.map((x) => x.orderId).filter((x): x is string => !!x),
+      )
+    ) {
+      // A lista e o menu são lidos uma vez por página: recarrega com os
+      // itens novos.
+      const query = new URLSearchParams();
+      for (const [k, v] of Object.entries(await searchParams))
+        if (typeof v === "string") query.set(k, v);
+      const qs = query.toString();
+      redirect(`/app/flow/${block}/${key}${qs ? `?${qs}` : ""}`);
+    }
+  }
   const all = await flowCasesOf(user, step);
   // Sem os cartões por pedido embaixo da lista (o trabalho fica no pedido no
   // passo, aberto pelo "Resolver"): Certificação e Arte para todos; os

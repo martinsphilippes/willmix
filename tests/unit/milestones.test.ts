@@ -47,7 +47,9 @@ describe("marcos do pedido", () => {
         );
   });
 
-  it("arte aguarda o material; contrato aguarda arte e cadastro", () => {
+  // Um processo só (dono, 05/12/2026): a arte de cada produto espera só o
+  // die cut dele (pré-requisito do item), não o marco Material de arte.
+  it("arte abre junto com o material; contrato aguarda arte e cadastro", () => {
     const v = byKey([
       s("order/art-material", false, "die_cut"),
       s("order/art", false, "art"),
@@ -55,8 +57,7 @@ describe("marcos do pedido", () => {
       s("order/contract", false, "order_signed_wellmix"),
     ]);
     expect(v.get("art-material")!.state).toBe("active");
-    expect(v.get("art")!.state).toBe("waiting");
-    expect(v.get("art")!.waitingFor).toBe("art-material");
+    expect(v.get("art")!.state).toBe("active");
     expect(v.get("new-order")!.state).toBe("done");
     expect(v.get("contract")!.state).toBe("waiting");
     expect(v.get("contract")!.waitingFor).toBe("art");

@@ -53,6 +53,14 @@ export default async function FlowOrderStepPage({
     v && list.includes(v) ? t(`${prefix}.${v}` as DictionaryKey) : null;
   const done = str("importStep") ?? str("certStep");
   const item = str("item");
+  // Um processo só para a arte (dono, 05/12/2026): a arte por produto.
+  if (
+    block === "order" &&
+    (step.key === "art" || step.key === "art-material")
+  ) {
+    const { adoptArtLanesFor } = await import("@/lib/services/art-lanes");
+    await adoptArtLanesFor([orderId]);
+  }
   const view = await FlowOrderInStep({
     user,
     step,

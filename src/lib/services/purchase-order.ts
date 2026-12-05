@@ -629,18 +629,16 @@ export async function afterLaneStep(
   if (laneOf(key) === "supplier") {
     const { afterDieCutItem } = await import("./die-cut-step");
     await afterDieCutItem(order, key, statusBefore);
-    // Faca e foto em alta na mão: quem faz a arte começa (P4 → P5).
-    if (
-      statusBefore !== "done" &&
-      (base === LANE_KEYS.dieCut || base === LANE_KEYS.hdPhoto)
-    ) {
+    // Die cut na mão: quem faz a arte começa (um processo só, dono,
+    // 05/12/2026: a arte espera só o die cut do produto).
+    if (statusBefore !== "done" && base === LANE_KEYS.dieCut) {
       const all = await store.list("requirements", {
         filter: { orderId: order.id },
       });
       const artKey = laneKey(LANE_KEYS.art, item);
       const art = all.find((r) => r.key === artKey);
-      // Fase 5d: a arte só começa com o marco Material de arte concluído
-      // (o aviso da raia sai quando o marco Arte libera, `syncMilestones`).
+      // Com o marco Arte liberado (o aviso da raia também sai quando ele
+      // libera, `syncMilestones`).
       const { orderRelease } = await import("./order-milestones");
       const { requirementReleased } = await import("@/lib/milestone-release");
       const release = art ? (await orderRelease(order.id))?.release : null;

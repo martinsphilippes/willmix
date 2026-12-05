@@ -315,13 +315,12 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       progress: { status: "pending", percent: 0, done: 0, total: 1 },
     });
     // A validação da arte espera a arte: em cinza; a ficha de compra, liberada.
-    // A aprovação do material de arte (Comprador, docs/MILESTONES.md)
-    // espera a faca, a foto, o MOQ e o prazo: em cinza.
+    // Não há aprovação do material de arte (dono, 05/12/2026).
     expect(rows.PREPARATION).toEqual({
       open: [],
-      later: ["approval_art_material", "art_review"],
+      later: ["art_review"],
       parts: ["sheet"],
-      progress: { status: "active", percent: 0, done: 0, total: 3 },
+      progress: { status: "active", percent: 0, done: 0, total: 2 },
     });
     // Etapas que não começaram: só o que é dele, em cinza.
     expect(rows.PACKAGING).toMatchObject({
@@ -345,7 +344,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
         progress: { status: "active", percent: 0, done: 0, total: 2 },
       },
     });
-    // O designer: a arte espera a faca e a foto em alta; aplicar o selo, o selo.
+    // O designer: a arte espera a faca; aplicar o selo, o selo.
     expect(await rowsOf(designer, order)).toEqual({
       ORDER_CREATED: {
         open: [],
@@ -364,26 +363,10 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     expect(await rowsOf(otherBuyer, order)).toEqual({});
   });
 
-  it("material de arte completo e aprovado pelo Comprador: a arte fica liberada para o designer do pedido", async () => {
+  it("die cut enviado: a arte fica liberada para o designer do pedido, sem aprovação do material", async () => {
+    // Um processo só (dono, 05/12/2026): a arte espera só o die cut do
+    // produto; a foto em alta, o MOQ e o prazo não seguram.
     await submit(supplierA, order, "die_cut");
-    await submit(supplierA, order, "hd_photo");
-    // Fase 5d: só a faca e a foto não liberam a arte (o marco Arte espera o
-    // Material de arte inteiro, com a aprovação do Comprador).
-    expect((await rowsOf(designer, order)).PREPARATION).toMatchObject({
-      open: [],
-      later: ["art", "art_final"],
-    });
-    await submit(supplierA, order, "moq_confirmed", "1000");
-    await submit(supplierA, order, "lead_time_confirmed", "30");
-    expect((await rowsOf(buyer, order)).PREPARATION).toMatchObject({
-      open: ["approval_art_material"],
-      later: ["art_review"],
-    });
-    await engine.submitRequirement(
-      buyer,
-      (await requirementOf(order, "approval_art_material")).id,
-      {},
-    );
     expect((await rowsOf(designer, order)).PREPARATION).toEqual({
       open: ["art"],
       later: ["art_final"],
@@ -415,7 +398,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       open: ["art_review"],
       later: [],
       parts: ["sheet"],
-      progress: { status: "active", percent: 33, done: 1, total: 3 },
+      progress: { status: "active", percent: 0, done: 0, total: 2 },
     });
     expect(await rowsOf(otherBuyer, order)).toEqual({});
   });
@@ -427,7 +410,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       open: [],
       later: [],
       parts: ["sheet"],
-      progress: { status: "active", percent: 67, done: 2, total: 3 },
+      progress: { status: "active", percent: 50, done: 1, total: 2 },
     });
   });
 

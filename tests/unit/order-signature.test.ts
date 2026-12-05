@@ -142,15 +142,19 @@ describe("documento do pedido com duas assinaturas", () => {
       true,
       "agency",
     ]);
-    expect((await groupItems(order.id, "PACKAGING")).map((x) => x.key)).toEqual(
-      [
-        "art",
-        "art_approval",
-        "order_sign_send",
-        "order_signed_wellmix",
-        "order_signed_supplier",
-      ],
-    );
+    // Um processo só (dono, 05/12/2026): a arte de cada produto e a
+    // validação da Wellmix, sem a aprovação do fornecedor.
+    expect(
+      (await groupItems(order.id, "PACKAGING")).map(
+        (x) => x.key.split("__")[0],
+      ),
+    ).toEqual([
+      "art",
+      "art_review",
+      "order_sign_send",
+      "order_signed_wellmix",
+      "order_signed_supplier",
+    ]);
   });
 
   it("ordem nova: o documento só vai para assinatura com a arte enviada e o selo aplicado; quem envia é quem fez a arte (ou a Wellmix)", async () => {
@@ -181,7 +185,9 @@ describe("documento do pedido com duas assinaturas", () => {
     const { uploadDocument } = await import("@/lib/services/documents");
     const file = (name: string) =>
       new File(["%PDF-1.4 x"], name, { type: "application/pdf" });
-    const art = await reqOf(order.id, "art");
+    const art = (
+      await store.list("requirements", { filter: { orderId: order.id } })
+    ).find((x) => x.key.startsWith("art__"))!;
     const artDoc = await uploadDocument(agency, file("arte.pdf"), {
       orderId: order.id,
       requirementId: art.id,
@@ -228,16 +234,16 @@ describe("documento do pedido com duas assinaturas", () => {
       documentId: await stepDoc(agency, "arte-com-selo.pdf"),
     });
     expect(await sig.signSendBlockers(order.id)).toEqual([]);
-    // Fase 5d: o Contrato espera os marcos Arte (com a aprovação da arte pelo
-    // fornecedor) e Certificação (a arte com o selo conferida pela Wellmix).
+    // O Contrato espera os marcos Arte (com a validação da arte pela
+    // Wellmix) e Certificação (a arte com o selo conferida pela Wellmix).
     expect(await sendTask(agency)).toBe(false);
     await expect(sig.sendOrderForSignature(agency, order.id)).rejects.toThrow(
       "stage_not_active",
     );
     const { decideRequirement } = await import("@/lib/workflow/engine");
     await decideRequirement(
-      supplierA,
-      (await reqOf(order.id, "art_approval")).id,
+      admin,
+      (await reqOf(order.id, art.key.replace(/^art__/, "art_review__"))).id,
       "approve",
     );
     await validateSealArt(admin, order.id);

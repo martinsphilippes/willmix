@@ -288,10 +288,10 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
     ).toBe(true);
   });
 
-  it("faca e foto em alta enviadas: a arte aparece só para o designer, que é avisado", async () => {
+  it("faca (die cut) enviada: a arte aparece só para o designer, que é avisado", async () => {
     await submit(supplierA, order, "die_cut", "faca.pdf");
     await submit(supplierA, order, "hd_photo", "foto.png");
-    // Fase 5d: a arte só com o marco Material de arte inteiro.
+    // A arte espera só o die cut (um processo só, dono, 05/12/2026).
     await finishArtMaterial(order);
     expect(await laneTasksOf(designer, order)).toEqual(["art"]);
     expect(await laneTasksOf(ocp, order)).toEqual(["certificate"]);
@@ -299,9 +299,7 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
       expect(await laneTasksOf(user, order)).toEqual([]);
     expect(await laneTasksOf(admin, order)).toEqual(["art", "certificate"]);
     expect(
-      (await noticesOf(designer, order)).some((n) =>
-        /faca e foto/.test(n.subject),
-      ),
+      (await noticesOf(designer, order)).some((n) => /faca/.test(n.subject)),
     ).toBe(true);
     expect(await noticesOf(agency, order)).toHaveLength(0);
   });
