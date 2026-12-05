@@ -16,7 +16,10 @@ export function ChatPreviewCard({
   label,
   unavailable,
   note,
+  empty,
 }: {
+  /** Texto sem mensagens (padrão: "sobre este produto"). */
+  empty?: string;
   /** Uma linha abaixo do botão (ex.: o designer da Wellmix do pedido). */
   note?: string | null;
   t: Translate;
@@ -63,7 +66,7 @@ export function ChatPreviewCard({
           </ul>
         ) : (
           <p className="text-sm text-zinc-500">
-            {t("requestProduct.chat.empty")}
+            {empty ?? t("requestProduct.chat.empty")}
           </p>
         )}
         {preview && preview.total > preview.messages.length ? (

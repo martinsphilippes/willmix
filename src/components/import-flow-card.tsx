@@ -20,7 +20,6 @@ import {
   Badge,
   Card,
   Input,
-  OpenLink,
   Select,
   Table,
   Td,
@@ -61,16 +60,16 @@ export function ImportFlowCard({
   returnTo,
   replaced = null,
   replaceFailed = null,
-  openHref,
-  focusKey = null,
+  guided = false,
 }: {
   /**
-   * Tela do passo do menu (dono, 05/12/2026): a tabela sem a ação na linha;
-   * o ícone abre o passo sozinho, onde a ação fica.
+   * Tela do passo do menu (dono, 05/12/2026: "o nível de todas as ações do
+   * pedido, necessárias naquele passo"): as ações em ordem, só as que já
+   * podem ser feitas, cada uma com quem faz e o formulário; o que já foi
+   * feito numa tabela embaixo. Sem isto, a tabela de sempre (detalhe do
+   * pedido).
    */
-  openHref?: (key: string) => string;
-  /** O passo sozinho (nível do item): só ele, com a ação. */
-  focusKey?: string | null;
+  guided?: boolean;
   /** Documento do quadro do alto cujo arquivo acabou de ser substituído. */
   replaced?: string | null;
   /** Documento do quadro do alto cuja substituição falhou (o motivo é `error`). */
@@ -470,64 +469,112 @@ export function ImportFlowCard({
       {!canSubmit && !canValidate ? "—" : null}
     </>
   );
-  /** O passo sozinho (nível do item): cada informação e a ação embaixo. */
-  const focusDetail = (view: StepView) => {
+  const done_ = steps.filter((v) => v.done);
+  const open_ = steps.filter((v) => !v.done && v.ready);
+  const later_ = steps.filter((v) => !v.done && !v.ready);
+  /** Uma ação aberta: o que é, quem faz, quem valida e o formulário. */
+  const openBlock = (view: StepView) => {
+    const { template: tpl, step, canSubmit, canValidate } = view;
     const f = fields(view);
-    const rows: [DictionaryKey, ReactNode][] = [
-      ["importFlow.col.status", f.status],
-      ["importFlow.col.reason", f.reason],
-      ["importFlow.col.actor", f.actor],
-      ["importFlow.col.validator", f.validator],
-      ...(view.assignee
-        ? ([["importFlow.col.assignee", f.assignee]] as [
-            DictionaryKey,
-            ReactNode,
-          ][])
-        : []),
-      ["importFlow.col.waiting", f.waiting],
-      ["importFlow.col.info", f.info],
-      ["importFlow.col.amount", f.amount],
-      ["importFlow.col.file", f.file],
-      ["importFlow.col.sentBy", f.sentBy],
-      ["importFlow.col.sentAt", f.sentAt],
-      ["importFlow.col.validatedBy", f.validatedBy],
-    ];
+    const sent = !!step && step.status === "submitted";
     return (
-      <div
-        className="space-y-4"
-        data-import-step={view.template.key}
-        data-import-status={view.step?.status ?? "pending"}
-        data-import-focus={view.template.key}
+      <li
+        key={tpl.key}
+        id={`${anchor}-step-${tpl.key}`}
+        className="scroll-mt-24 rounded-lg border border-zinc-200 p-3"
+        data-import-step={tpl.key}
+        data-import-status={step?.status ?? "pending"}
+        data-step-action="open"
       >
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-xs text-zinc-500">{t(k)}</dt>
-              <dd className="text-zinc-900">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="border-t border-zinc-100 pt-3">
-          <h3 className="mb-2 text-sm font-semibold text-zinc-900">
-            {t("stepItems.action")}
-          </h3>
-          {view.canSubmit || view.canValidate ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-medium text-zinc-900">{label(tpl.key)}</span>
+          {step?.status === "rejected" || sent ? f.status : null}
+        </div>
+        <p className="mt-0.5 text-xs text-zinc-500" data-import-actor>
+          {t("stepActions.by", { who: actorLabel(tpl.actor) })}
+          {tpl.validator
+            ? ` · ${t("stepActions.validator", { who: actorLabel(tpl.validator) })}`
+            : null}
+        </p>
+        {view.assignee ? (
+          <div className="text-xs text-zinc-600">{f.assignee}</div>
+        ) : null}
+        {step?.status === "rejected" && step.rejectReason ? (
+          <p className="mt-1 text-xs text-red-700">
+            {t("importFlow.rejectedReason", { reason: f.reason as string })}
+          </p>
+        ) : null}
+        {sent ? (
+          <p className="mt-1 text-xs text-zinc-600">
+            {t("stepActions.sent", {
+              who: f.sentBy as string,
+              at: f.sentAt as string,
+            })}{" "}
+            {step.documentId ? f.file : null}
+          </p>
+        ) : null}
+        <div className="mt-2">
+          {canSubmit || canValidate ? (
             actionOf(view)
           ) : (
-            <p className="text-sm text-zinc-500">{t("stepItems.nothing")}</p>
+            <p className="text-sm text-zinc-600" data-step-action-waiting>
+              {t("stepActions.waitingFor", {
+                who: actorLabel(
+                  sent && tpl.validator ? tpl.validator : tpl.actor,
+                ),
+              })}
+            </p>
           )}
         </div>
-      </div>
+      </li>
     );
   };
-  const focused = focusKey
-    ? (steps.find((s) => s.template.key === focusKey) ?? null)
-    : null;
+  /** O que já foi feito, uma informação por coluna. */
+  const doneTable = (rows: StepView[]) => (
+    <Table tools={false}>
+      <thead>
+        <tr>
+          <Th>{t("importFlow.col.step")}</Th>
+          <Th>{t("importFlow.col.info")}</Th>
+          <Th className="text-right">{t("importFlow.col.amount")}</Th>
+          <Th>{t("importFlow.col.file")}</Th>
+          <Th>{t("importFlow.col.sentBy")}</Th>
+          <Th>{t("importFlow.col.sentAt")}</Th>
+          <Th>{t("importFlow.col.validatedBy")}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((view) => {
+          const f = fields(view);
+          return (
+            <tr
+              key={view.template.key}
+              id={`${anchor}-step-${view.template.key}`}
+              className={rowClass}
+              data-import-step={view.template.key}
+              data-import-status={view.step?.status ?? "pending"}
+              data-step-action="done"
+            >
+              <Td className="font-medium text-zinc-900">
+                {label(view.template.key)}
+              </Td>
+              <Td>{f.info}</Td>
+              <Td className="whitespace-nowrap text-right tabular-nums">
+                {f.amount}
+              </Td>
+              <Td className="whitespace-nowrap">{f.file}</Td>
+              <Td className="whitespace-nowrap">{f.sentBy}</Td>
+              <Td className="whitespace-nowrap">{f.sentAt}</Td>
+              <Td className="whitespace-nowrap">{f.validatedBy}</Td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
+  );
   return (
     <Card
-      title={
-        focused ? label(focused.template.key) : (title ?? t("importFlow.title"))
-      }
+      title={title ?? t("importFlow.title")}
       actions={
         <span className="text-sm text-zinc-500">
           {t("importFlow.progress", {
@@ -548,7 +595,7 @@ export function ImportFlowCard({
           <Alert tone="danger">{error}</Alert>
         </div>
       ) : null}
-      {tops.length && !focused ? (
+      {tops.length ? (
         <div
           id={`${anchor}-featured`}
           className={cx(
@@ -642,7 +689,7 @@ export function ImportFlowCard({
           </div>
         </div>
       ) : null}
-      {(focused ? [] : hints).map((hint, i) => (
+      {hints.map((hint, i) => (
         <div
           key={i}
           className="mb-3 text-sm text-zinc-600"
@@ -654,10 +701,32 @@ export function ImportFlowCard({
       {/* Um passo por linha, uma informação por coluna (dono, 05/12/2026):
           situação, motivo, quem faz, quem valida, com quem está, o que
           espera, o informado, o valor, o arquivo, quem enviou e quando, quem
-          validou e a ação. Na tela do passo do menu (openHref), a ação fica
-          na tela do passo sozinho, aberta pelo ícone. */}
-      {focused ? (
-        focusDetail(focused)
+          validou e a ação. Na tela do passo do menu (guided), as ações em
+          ordem, só as que já podem ser feitas. */}
+      {guided ? (
+        <div className="space-y-3" data-import-flow data-step-actions>
+          {open_.length ? (
+            <ul className="space-y-3">{open_.map(openBlock)}</ul>
+          ) : !later_.length && !done_.length ? (
+            <p className="text-sm text-zinc-500">{t("stepActions.none")}</p>
+          ) : null}
+          {later_.length ? (
+            <p
+              className="text-xs text-zinc-500"
+              data-step-actions-later={later_.length}
+            >
+              {t("stepActions.later", { n: String(later_.length) })}
+            </p>
+          ) : null}
+          {done_.length ? (
+            <div data-step-actions-done>
+              <h3 className="mb-1 text-sm font-semibold text-zinc-700">
+                {t("stepActions.done")}
+              </h3>
+              {doneTable(done_)}
+            </div>
+          ) : null}
+        </div>
       ) : (
         <Table>
           <thead>
@@ -675,18 +744,12 @@ export function ImportFlowCard({
               <Th>{t("importFlow.col.sentBy")}</Th>
               <Th>{t("importFlow.col.sentAt")}</Th>
               <Th>{t("importFlow.col.validatedBy")}</Th>
-              <Th>
-                {openHref ? (
-                  <span className="sr-only">{t("importFlow.open")}</span>
-                ) : (
-                  t("importFlow.col.action")
-                )}
-              </Th>
+              <Th>{t("importFlow.col.action")}</Th>
             </tr>
           </thead>
           <tbody data-import-flow>
             {steps.map((view) => {
-              const { template: tpl, step, canSubmit, canValidate } = view;
+              const { template: tpl, step } = view;
               const f = fields(view);
               return (
                 <tr
@@ -719,20 +782,7 @@ export function ImportFlowCard({
                   <Td className="whitespace-nowrap">{f.sentBy}</Td>
                   <Td className="whitespace-nowrap">{f.sentAt}</Td>
                   <Td className="whitespace-nowrap">{f.validatedBy}</Td>
-                  {openHref ? (
-                    <Td className="whitespace-nowrap text-right">
-                      {canSubmit || canValidate ? (
-                        <Badge tone="warning">{t("stepItems.yours")}</Badge>
-                      ) : null}{" "}
-                      <OpenLink
-                        href={openHref(tpl.key)}
-                        label={t("importFlow.open")}
-                        data-import-open={tpl.key}
-                      />
-                    </Td>
-                  ) : (
-                    <Td className="min-w-64">{actionOf(view)}</Td>
-                  )}
+                  <Td className="min-w-64">{actionOf(view)}</Td>
                 </tr>
               );
             })}
