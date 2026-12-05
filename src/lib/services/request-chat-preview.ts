@@ -55,16 +55,30 @@ export async function orderItemChatPreview(
   return topicsPreview(user, { orderItemId }, limit, partyId);
 }
 
+/**
+ * A conversa do pedido (dono, 05/12/2026: o item do passo sozinho, com a
+ * conversa ao lado): os assuntos do pedido inteiro, sem os dos produtos.
+ */
+export async function orderChatPreview(
+  user: User,
+  orderId: string,
+  limit = 6,
+  partyId?: string | null,
+): Promise<ChatPreview> {
+  if (partyId === null) return { total: 0, messages: [] };
+  return topicsPreview(user, { orderId }, limit, partyId);
+}
+
 async function topicsPreview(
   user: User,
-  filter: { requestId: string } | { orderItemId: string },
+  filter: { requestId: string } | { orderItemId: string } | { orderId: string },
   limit: number,
   partyId?: string,
 ): Promise<ChatPreview> {
   const store = getStore();
-  let topics = await store
-    .list("conversation_topics", { filter })
-    .catch(() => []);
+  let topics = (
+    await store.list("conversation_topics", { filter }).catch(() => [])
+  ).filter((x) => !("orderId" in filter) || !x.orderItemId);
   if (partyId && topics.length) {
     const conversations = await listByIds(store, "conversations", [
       ...new Set(topics.map((x) => x.conversationId)),

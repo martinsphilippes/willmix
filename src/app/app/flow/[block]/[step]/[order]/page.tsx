@@ -76,6 +76,9 @@ export default async function FlowOrderStepPage({
       ID.test(item)
         ? item
         : null,
+    // O item sozinho (dono, 05/12/2026, nível 3).
+    focusReq: ID.test(str("req") ?? "") ? str("req") : null,
+    focusImport: /^[a-z0-9_]{1,64}$/.test(str("imp") ?? "") ? str("imp") : null,
     notices: {
       import: oneOf(
         done,

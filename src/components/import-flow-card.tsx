@@ -20,6 +20,7 @@ import {
   Badge,
   Card,
   Input,
+  OpenLink,
   Select,
   Table,
   Td,
@@ -60,7 +61,16 @@ export function ImportFlowCard({
   returnTo,
   replaced = null,
   replaceFailed = null,
+  openHref,
+  focusKey = null,
 }: {
+  /**
+   * Tela do passo do menu (dono, 05/12/2026): a tabela sem a ação na linha;
+   * o ícone abre o passo sozinho, onde a ação fica.
+   */
+  openHref?: (key: string) => string;
+  /** O passo sozinho (nível do item): só ele, com a ação. */
+  focusKey?: string | null;
   /** Documento do quadro do alto cujo arquivo acabou de ser substituído. */
   replaced?: string | null;
   /** Documento do quadro do alto cuja substituição falhou (o motivo é `error`). */
@@ -306,9 +316,218 @@ export function ImportFlowCard({
     failed: t("certFlow.replace.uploadFailed"),
     tooBig: t("requirement.file.tooBig"),
   };
+  const anyAssignee = steps.some((v) => !!v.assignee);
+  const dash = <span className="text-zinc-400">—</span>;
+  /** As informações de um passo, cada uma separada (tabela e tela do passo). */
+  const fields = (view: StepView) => {
+    const { template: tpl, step, ready, done: isDone, assignee } = view;
+    const sent = !!step && step.status !== "pending";
+    const choice =
+      sent && step.value && tpl.choices?.length
+        ? parseChoice(tpl, step.value)
+        : null;
+    const info =
+      !sent || !step.value ? (
+        dash
+      ) : choice ? (
+        <span data-import-choice={choice.choice ?? ""}>
+          {choice.choice
+            ? t(`importFlow.choice.${choice.choice}` as DictionaryKey)
+            : null}
+          {choice.choice && choice.text ? " · " : null}
+          {choice.text}
+        </span>
+      ) : tpl.input === "channel" ? (
+        t(`importFlow.channel.${step.value}` as DictionaryKey)
+      ) : tpl.input === "date" ? (
+        formatDate(step.value, t)
+      ) : (
+        step.value
+      );
+    return {
+      status: (
+        <Badge
+          tone={
+            isDone
+              ? "success"
+              : step?.status === "rejected"
+                ? "danger"
+                : step?.status === "submitted"
+                  ? "warning"
+                  : "neutral"
+          }
+        >
+          {t(
+            `importFlow.status.${isDone ? "done" : (step?.status ?? "pending")}` as DictionaryKey,
+          )}
+        </Badge>
+      ),
+      reason:
+        step?.status === "rejected" && step.rejectReason
+          ? step.rejectReason === SEAL_REPLACED_REASON
+            ? t("certFlow.sealReplaced")
+            : step.rejectReason
+          : dash,
+      actor: actorLabel(tpl.actor),
+      validator: tpl.validator ? actorLabel(tpl.validator) : dash,
+      assignee: assignee ? assigneeLine(assignee) : dash,
+      waiting: !ready && tpl.after ? label(tpl.after) : dash,
+      info,
+      amount:
+        sent && step.amount !== null
+          ? formatMoney(step.amount, step.currency ?? "BRL", t)
+          : dash,
+      file:
+        sent && step.documentId ? (
+          <a
+            href={`/api/files/${step.documentId}`}
+            className="text-brand-700 underline"
+            data-import-file
+          >
+            {t("importFlow.file")}
+          </a>
+        ) : (
+          dash
+        ),
+      sentBy: sent ? name(step.submittedByUserId) : dash,
+      sentAt: sent ? formatDate(step.submittedAt, t) : dash,
+      validatedBy:
+        sent && step.validatedAt && step.status === "validated"
+          ? name(step.validatedByUserId)
+          : dash,
+    };
+  };
+  /** A ação do passo: enviar, validar ou recusar (e os atalhos do envio). */
+  const actionOf = ({
+    template: tpl,
+    step,
+    canSubmit,
+    canValidate,
+  }: StepView) => (
+    <>
+      {tpl.key === "invoice_packing" && canSubmit ? (
+        <a
+          href={`/app/orders/${order.id}/invoice`}
+          target="_blank"
+          rel="noopener"
+          className="mb-1 block text-brand-700 underline"
+          data-invoice-generate
+        >
+          {t("importFlow.invoice.generate")}
+        </a>
+      ) : null}
+      {/* Aplicar o selo: o arquivo do selo para baixar junto do envio. */}
+      {tpl.key === "cert_seal_art" && canSubmit && sealDoc ? (
+        <a
+          href={`/api/files/${sealDoc}`}
+          className="mb-1 block font-medium text-brand-700 underline"
+          data-seal-download
+        >
+          {t("certFlow.sealDownload")}
+        </a>
+      ) : null}
+      {canSubmit && !featured.includes(tpl.key) ? submitForm(tpl, step) : null}
+      {canSubmit && featured.includes(tpl.key) ? (
+        <a href={`#${anchor}-featured`} className="text-brand-700 underline">
+          {t("certFlow.featured.goto")}
+        </a>
+      ) : null}
+      {canValidate ? (
+        <form
+          action={validateImportStepAction}
+          className={cx("flex flex-wrap items-end gap-2", canSubmit && "mt-2")}
+        >
+          <input type="hidden" name="orderId" value={order.id} />
+          <input type="hidden" name="key" value={tpl.key} />
+          <input type="hidden" name="anchor" value={anchor} />
+          {returnTo ? (
+            <input type="hidden" name="returnTo" value={returnTo} />
+          ) : null}
+          <Input
+            name="reason"
+            maxLength={1000}
+            placeholder={t("importFlow.reasonPh")}
+          />
+          <SubmitButton
+            name="decision"
+            value="validated"
+            className="px-2.5 py-1 text-xs"
+            data-import-validate={tpl.key}
+          >
+            {t("importFlow.validate")}
+          </SubmitButton>
+          <SubmitButton
+            name="decision"
+            value="rejected"
+            variant="danger"
+            className="px-2.5 py-1 text-xs"
+            data-import-reject={tpl.key}
+          >
+            {t("importFlow.reject")}
+          </SubmitButton>
+        </form>
+      ) : null}
+      {!canSubmit && !canValidate ? "—" : null}
+    </>
+  );
+  /** O passo sozinho (nível do item): cada informação e a ação embaixo. */
+  const focusDetail = (view: StepView) => {
+    const f = fields(view);
+    const rows: [DictionaryKey, ReactNode][] = [
+      ["importFlow.col.status", f.status],
+      ["importFlow.col.reason", f.reason],
+      ["importFlow.col.actor", f.actor],
+      ["importFlow.col.validator", f.validator],
+      ...(view.assignee
+        ? ([["importFlow.col.assignee", f.assignee]] as [
+            DictionaryKey,
+            ReactNode,
+          ][])
+        : []),
+      ["importFlow.col.waiting", f.waiting],
+      ["importFlow.col.info", f.info],
+      ["importFlow.col.amount", f.amount],
+      ["importFlow.col.file", f.file],
+      ["importFlow.col.sentBy", f.sentBy],
+      ["importFlow.col.sentAt", f.sentAt],
+      ["importFlow.col.validatedBy", f.validatedBy],
+    ];
+    return (
+      <div
+        className="space-y-4"
+        data-import-step={view.template.key}
+        data-import-status={view.step?.status ?? "pending"}
+        data-import-focus={view.template.key}
+      >
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          {rows.map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-xs text-zinc-500">{t(k)}</dt>
+              <dd className="text-zinc-900">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="border-t border-zinc-100 pt-3">
+          <h3 className="mb-2 text-sm font-semibold text-zinc-900">
+            {t("stepItems.action")}
+          </h3>
+          {view.canSubmit || view.canValidate ? (
+            actionOf(view)
+          ) : (
+            <p className="text-sm text-zinc-500">{t("stepItems.nothing")}</p>
+          )}
+        </div>
+      </div>
+    );
+  };
+  const focused = focusKey
+    ? (steps.find((s) => s.template.key === focusKey) ?? null)
+    : null;
   return (
     <Card
-      title={title ?? t("importFlow.title")}
+      title={
+        focused ? label(focused.template.key) : (title ?? t("importFlow.title"))
+      }
       actions={
         <span className="text-sm text-zinc-500">
           {t("importFlow.progress", {
@@ -329,7 +548,7 @@ export function ImportFlowCard({
           <Alert tone="danger">{error}</Alert>
         </div>
       ) : null}
-      {tops.length ? (
+      {tops.length && !focused ? (
         <div
           id={`${anchor}-featured`}
           className={cx(
@@ -423,7 +642,7 @@ export function ImportFlowCard({
           </div>
         </div>
       ) : null}
-      {hints.map((hint, i) => (
+      {(focused ? [] : hints).map((hint, i) => (
         <div
           key={i}
           className="mb-3 text-sm text-zinc-600"
@@ -432,225 +651,92 @@ export function ImportFlowCard({
           {hint}
         </div>
       ))}
-      {/* Um passo por linha: situação, quem faz e valida, o que foi
-          informado, quem enviou e a ação (enviar ou validar). */}
-      <Table>
-        <thead>
-          <tr>
-            <Th>{t("importFlow.col.step")}</Th>
-            <Th>{t("importFlow.col.status")}</Th>
-            <Th>{t("importFlow.col.who")}</Th>
-            <Th>{t("importFlow.col.value")}</Th>
-            <Th>{t("importFlow.col.sent")}</Th>
-            <Th>{t("importFlow.col.action")}</Th>
-          </tr>
-        </thead>
-        <tbody data-import-flow>
-          {steps.map(
-            ({
-              template: tpl,
-              step,
-              ready,
-              done: isDone,
-              canSubmit,
-              canValidate,
-              assignee,
-            }) => (
-              <tr
-                key={tpl.key}
-                id={`${anchor}-step-${tpl.key}`}
-                className={cx(rowClass, "scroll-mt-24")}
-                data-import-step={tpl.key}
-                data-import-status={step?.status ?? "pending"}
-              >
-                <Td className="min-w-40 font-medium text-zinc-900">
-                  {label(tpl.key)}
-                  {!ready ? (
-                    <span className="block text-xs font-normal text-zinc-500">
-                      {t("importFlow.waitingPrevious", {
-                        step: tpl.after ? label(tpl.after) : "",
-                      })}
-                    </span>
+      {/* Um passo por linha, uma informação por coluna (dono, 05/12/2026):
+          situação, motivo, quem faz, quem valida, com quem está, o que
+          espera, o informado, o valor, o arquivo, quem enviou e quando, quem
+          validou e a ação. Na tela do passo do menu (openHref), a ação fica
+          na tela do passo sozinho, aberta pelo ícone. */}
+      {focused ? (
+        focusDetail(focused)
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>{t("importFlow.col.step")}</Th>
+              <Th>{t("importFlow.col.status")}</Th>
+              <Th>{t("importFlow.col.reason")}</Th>
+              <Th>{t("importFlow.col.actor")}</Th>
+              <Th>{t("importFlow.col.validator")}</Th>
+              {anyAssignee ? <Th>{t("importFlow.col.assignee")}</Th> : null}
+              <Th>{t("importFlow.col.waiting")}</Th>
+              <Th>{t("importFlow.col.info")}</Th>
+              <Th className="text-right">{t("importFlow.col.amount")}</Th>
+              <Th>{t("importFlow.col.file")}</Th>
+              <Th>{t("importFlow.col.sentBy")}</Th>
+              <Th>{t("importFlow.col.sentAt")}</Th>
+              <Th>{t("importFlow.col.validatedBy")}</Th>
+              <Th>
+                {openHref ? (
+                  <span className="sr-only">{t("importFlow.open")}</span>
+                ) : (
+                  t("importFlow.col.action")
+                )}
+              </Th>
+            </tr>
+          </thead>
+          <tbody data-import-flow>
+            {steps.map((view) => {
+              const { template: tpl, step, canSubmit, canValidate } = view;
+              const f = fields(view);
+              return (
+                <tr
+                  key={tpl.key}
+                  id={`${anchor}-step-${tpl.key}`}
+                  className={cx(rowClass, "scroll-mt-24")}
+                  data-import-step={tpl.key}
+                  data-import-status={step?.status ?? "pending"}
+                >
+                  <Td className="min-w-40 font-medium text-zinc-900">
+                    {label(tpl.key)}
+                  </Td>
+                  <Td className="whitespace-nowrap">{f.status}</Td>
+                  <Td className="max-w-56 text-xs text-red-700">{f.reason}</Td>
+                  <Td className="whitespace-nowrap">{f.actor}</Td>
+                  <Td className="whitespace-nowrap">{f.validator}</Td>
+                  {anyAssignee ? (
+                    <Td className="min-w-36 text-xs text-zinc-600">
+                      {f.assignee}
+                    </Td>
                   ) : null}
-                </Td>
-                <Td className="whitespace-nowrap">
-                  <Badge
-                    tone={
-                      isDone
-                        ? "success"
-                        : step?.status === "rejected"
-                          ? "danger"
-                          : step?.status === "submitted"
-                            ? "warning"
-                            : "neutral"
-                    }
-                  >
-                    {t(
-                      `importFlow.status.${isDone ? "done" : (step?.status ?? "pending")}` as DictionaryKey,
-                    )}
-                  </Badge>
-                  {step?.status === "rejected" && step.rejectReason ? (
-                    <span className="mt-1 block max-w-56 whitespace-normal text-xs text-red-700">
-                      {t("importFlow.rejectedReason", {
-                        reason:
-                          step.rejectReason === SEAL_REPLACED_REASON
-                            ? t("certFlow.sealReplaced")
-                            : step.rejectReason,
-                      })}
-                    </span>
-                  ) : null}
-                </Td>
-                <Td className="min-w-36 text-xs text-zinc-600">
-                  {t("importFlow.who", {
-                    actor: actorLabel(tpl.actor),
-                    validator: tpl.validator ? actorLabel(tpl.validator) : "—",
-                  })}
-                  {assignee ? assigneeLine(assignee) : null}
-                </Td>
-                <Td className="min-w-32">
-                  {step && step.status !== "pending" ? (
-                    <>
-                      {step.value && tpl.choices?.length
-                        ? (() => {
-                            const c = parseChoice(tpl, step.value);
-                            return (
-                              <span data-import-choice={c.choice ?? ""}>
-                                {c.choice
-                                  ? t(
-                                      `importFlow.choice.${c.choice}` as DictionaryKey,
-                                    )
-                                  : null}
-                                {c.choice && c.text ? " · " : null}
-                                {c.text}
-                              </span>
-                            );
-                          })()
-                        : step.value
-                          ? tpl.input === "channel"
-                            ? t(
-                                `importFlow.channel.${step.value}` as DictionaryKey,
-                              )
-                            : tpl.input === "date"
-                              ? formatDate(step.value, t)
-                              : step.value
-                          : null}
-                      {step.amount !== null ? (
-                        <span className="block tabular-nums">
-                          {formatMoney(step.amount, step.currency ?? "BRL", t)}
-                        </span>
-                      ) : null}
-                      {step.documentId ? (
-                        <a
-                          href={`/api/files/${step.documentId}`}
-                          className="block text-brand-700 underline"
-                          data-import-file
-                        >
-                          {t("importFlow.file")}
-                        </a>
-                      ) : null}
-                      {!step.value && step.amount === null && !step.documentId
-                        ? "—"
-                        : null}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </Td>
-                <Td className="min-w-36 text-xs text-zinc-600">
-                  {step && step.status !== "pending" ? (
-                    <>
-                      {name(step.submittedByUserId)} ·{" "}
-                      {formatDate(step.submittedAt, t)}
-                      {step.validatedAt && step.status === "validated" ? (
-                        <span className="block">
-                          {t("importFlow.validatedBy", {
-                            name: name(step.validatedByUserId),
-                          })}
-                        </span>
-                      ) : null}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </Td>
-                <Td className="min-w-64">
-                  {tpl.key === "invoice_packing" && canSubmit ? (
-                    <a
-                      href={`/app/orders/${order.id}/invoice`}
-                      target="_blank"
-                      rel="noopener"
-                      className="mb-1 block text-brand-700 underline"
-                      data-invoice-generate
-                    >
-                      {t("importFlow.invoice.generate")}
-                    </a>
-                  ) : null}
-                  {/* Aplicar o selo: o arquivo do selo para baixar junto do envio. */}
-                  {tpl.key === "cert_seal_art" && canSubmit && sealDoc ? (
-                    <a
-                      href={`/api/files/${sealDoc}`}
-                      className="mb-1 block font-medium text-brand-700 underline"
-                      data-seal-download
-                    >
-                      {t("certFlow.sealDownload")}
-                    </a>
-                  ) : null}
-                  {canSubmit && !featured.includes(tpl.key)
-                    ? submitForm(tpl, step)
-                    : null}
-                  {canSubmit && featured.includes(tpl.key) ? (
-                    <a
-                      href={`#${anchor}-featured`}
-                      className="text-brand-700 underline"
-                    >
-                      {t("certFlow.featured.goto")}
-                    </a>
-                  ) : null}
-                  {canValidate ? (
-                    <form
-                      action={validateImportStepAction}
-                      className={cx(
-                        "flex flex-wrap items-end gap-2",
-                        canSubmit && "mt-2",
-                      )}
-                    >
-                      <input type="hidden" name="orderId" value={order.id} />
-                      <input type="hidden" name="key" value={tpl.key} />
-                      <input type="hidden" name="anchor" value={anchor} />
-                      {returnTo ? (
-                        <input type="hidden" name="returnTo" value={returnTo} />
-                      ) : null}
-                      <Input
-                        name="reason"
-                        maxLength={1000}
-                        placeholder={t("importFlow.reasonPh")}
+                  <Td className="text-xs text-zinc-600">{f.waiting}</Td>
+                  <Td className="min-w-32">{f.info}</Td>
+                  <Td className="whitespace-nowrap text-right tabular-nums">
+                    {f.amount}
+                  </Td>
+                  <Td className="whitespace-nowrap">{f.file}</Td>
+                  <Td className="whitespace-nowrap">{f.sentBy}</Td>
+                  <Td className="whitespace-nowrap">{f.sentAt}</Td>
+                  <Td className="whitespace-nowrap">{f.validatedBy}</Td>
+                  {openHref ? (
+                    <Td className="whitespace-nowrap text-right">
+                      {canSubmit || canValidate ? (
+                        <Badge tone="warning">{t("stepItems.yours")}</Badge>
+                      ) : null}{" "}
+                      <OpenLink
+                        href={openHref(tpl.key)}
+                        label={t("importFlow.open")}
+                        data-import-open={tpl.key}
                       />
-                      <SubmitButton
-                        name="decision"
-                        value="validated"
-                        className="px-2.5 py-1 text-xs"
-                        data-import-validate={tpl.key}
-                      >
-                        {t("importFlow.validate")}
-                      </SubmitButton>
-                      <SubmitButton
-                        name="decision"
-                        value="rejected"
-                        variant="danger"
-                        className="px-2.5 py-1 text-xs"
-                        data-import-reject={tpl.key}
-                      >
-                        {t("importFlow.reject")}
-                      </SubmitButton>
-                    </form>
-                  ) : null}
-                  {!canSubmit && !canValidate ? "—" : null}
-                </Td>
-              </tr>
-            ),
-          )}
-        </tbody>
-      </Table>
+                    </Td>
+                  ) : (
+                    <Td className="min-w-64">{actionOf(view)}</Td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </Table>
+      )}
     </Card>
   );
 }

@@ -1,4 +1,6 @@
 import type { getT } from "@/i18n/server";
+import { PhotoGallery } from "./photo-gallery";
+import { galleryProps } from "./photo-gallery-props";
 import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { errorTextFor } from "@/i18n/error-text";
@@ -171,9 +173,20 @@ export async function InspectionSheetCard({
           <Table tools={false} className="max-h-[75vh] overflow-y-auto">
             <thead className="sticky top-0 z-20">
               <tr>
-                <Th className="sticky left-0 z-10 min-w-48 bg-zinc-50">
+                {/* Foto primeiro e uma informação por coluna (dono,
+                    05/12/2026). */}
+                <Th className="sticky left-0 z-10 w-14 bg-zinc-50">
+                  {t("stepProducts.col.photo")}
+                </Th>
+                <Th className="sticky left-14 z-10 min-w-48 bg-zinc-50">
                   {t("inspectionSheet.col.product")}
                 </Th>
+                <Th className="bg-zinc-50">{t("stepItems.col.status")}</Th>
+                <Th className="min-w-48 bg-zinc-50">
+                  {t("stepItems.col.note")}
+                </Th>
+                <Th className="bg-zinc-50">{t("stepItems.col.sentBy")}</Th>
+                <Th className="bg-zinc-50">{t("stepItems.col.sentAt")}</Th>
                 {INSPECTION_LEAD_FIELDS.map((f) => (
                   <Th key={f} className="min-w-28 bg-zinc-50 normal-case">
                     {t(`inspectionSheet.field.${f}` as DictionaryKey)}
@@ -207,18 +220,31 @@ export async function InspectionSheetCard({
                     data-inspection-sheet-status={line.row.status}
                     className="scroll-mt-24"
                   >
-                    <Td className="sticky left-0 z-10 bg-white">
+                    <Td className="sticky left-0 z-10 w-14 bg-white">
+                      <PhotoGallery
+                        name={productNameText(t, line.item.name)}
+                        className="h-10 w-10"
+                        {...galleryProps(
+                          t,
+                          line.photoId
+                            ? [{ documentId: line.photoId, kind: null }]
+                            : [],
+                        )}
+                      />
+                    </Td>
+                    <Td className="sticky left-14 z-10 bg-white">
                       <p className="font-medium text-zinc-900">
                         {index + 1}. {productNameText(t, line.item.name)}
                       </p>
-                      <Badge
-                        tone={statusTone[line.row.status]}
-                        className="mt-1"
-                      >
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      <Badge tone={statusTone[line.row.status]}>
                         {t(
                           `inspectionSheet.status.${line.row.status}` as DictionaryKey,
                         )}
                       </Badge>
+                    </Td>
+                    <Td className="min-w-48">
                       {line.row.status === "rejected" &&
                       line.sheet?.reviewNote ? (
                         <p
@@ -259,18 +285,32 @@ export async function InspectionSheetCard({
                           data-inspection-sheet-fix
                         />
                       ) : null}
-                      {line.sheet?.submittedAt &&
-                      line.row.status !== "draft" ? (
-                        <p className="mt-1 text-[11px] text-zinc-500">
-                          {t("inspectionSheet.sentBy", {
-                            name:
-                              senders.get(line.sheet.submittedByUserId ?? "") ??
-                              "—",
-                            date: formatDate(line.sheet.submittedAt, t),
-                          })}
-                        </p>
-                      ) : null}
+                      {line.row.status !== "rejected" &&
+                      line.inspection?.result !== "rejected" &&
+                      !(line.needsFix && editable)
+                        ? "—"
+                        : null}
                     </Td>
+                    {(() => {
+                      const sent =
+                        line.sheet?.submittedAt && line.row.status !== "draft";
+                      return (
+                        <>
+                          <Td className="whitespace-nowrap">
+                            {sent
+                              ? (senders.get(
+                                  line.sheet?.submittedByUserId ?? "",
+                                ) ?? "—")
+                              : "—"}
+                          </Td>
+                          <Td className="whitespace-nowrap">
+                            {sent
+                              ? formatDate(line.sheet?.submittedAt ?? null, t)
+                              : "—"}
+                          </Td>
+                        </>
+                      );
+                    })()}
                     {INSPECTION_LEAD_FIELDS.map((f) => (
                       <ValueCell
                         key={f}

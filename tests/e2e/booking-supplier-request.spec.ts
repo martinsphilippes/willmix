@@ -910,19 +910,16 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "href",
     `/app/orders/${orderId}`,
   );
-  // Linha fina (dono, 24/11/2026): o aberto numa linha só, sem o nome do
-  // produto; o "ver mais" mostra o produto e o "ver menos" recolhe.
+  // Uma informação por coluna (dono, 05/12/2026): quantos abertos, o
+  // próximo item (sem o nome do produto) e quantos produtos, cada um na sua.
   const openCell = stepRow.locator("[data-flow-all-open]");
-  await expect(openCell.locator('[data-clamp-lines="1"]')).toBeVisible();
+  await expect(openCell).not.toHaveText("—");
+  await expect(openCell).not.toContainText(`Copo de vidro ${TAG}`);
+  await expect(stepRow.locator("[data-flow-all-open-count]")).not.toHaveText(
+    "—",
+  );
   const rowBox = await stepRow.boundingBox();
   expect(rowBox?.height ?? 999).toBeLessThan(72);
-  await expect(openCell.locator("[data-clamp-detail]")).toBeHidden();
-  await openCell.locator("[data-clamp-toggle]").click();
-  await expect(openCell.locator("[data-clamp-detail]")).toContainText(
-    `Copo de vidro ${TAG}`,
-  );
-  await openCell.locator("[data-clamp-toggle]").click();
-  await expect(openCell.locator("[data-clamp-detail]")).toBeHidden();
 
   // Programação de compra em calendário (dono, 04/12/2026): o seletor de
   // Pedidos abre o calendário; o pedido aparece no dia do embarque, e o

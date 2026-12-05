@@ -154,6 +154,7 @@ import * as desks from "./desks";
 import * as artBrief from "./art-brief";
 import * as certAgenda from "./cert-agenda";
 import * as stepProducts from "./step-products";
+import * as stepItems from "./step-items";
 import * as inspectionSequence from "./inspection-sequence";
 import * as shippingDocs from "./shipping-docs";
 import * as inspectionSheet from "./inspection-sheet";
@@ -354,6 +355,7 @@ export const modulesPt = {
   ...artBrief.pt,
   ...certAgenda.pt,
   ...stepProducts.pt,
+  ...stepItems.pt,
   ...inspectionSequence.pt,
   ...shippingDocs.pt,
   ...inspectionSheet.pt,
@@ -559,6 +561,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...artBrief.en,
   ...certAgenda.en,
   ...stepProducts.en,
+  ...stepItems.en,
   ...inspectionSequence.en,
   ...shippingDocs.en,
   ...inspectionSheet.en,
@@ -764,6 +767,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...artBrief.zh,
   ...certAgenda.zh,
   ...stepProducts.zh,
+  ...stepItems.zh,
   ...inspectionSequence.zh,
   ...shippingDocs.zh,
   ...inspectionSheet.zh,

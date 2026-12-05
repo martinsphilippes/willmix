@@ -88,7 +88,9 @@ export async function FlowAll({
               <Th>{t("flow.all.order")}</Th>
               {partner ? null : <Th>{t("flow.all.supplier")}</Th>}
               <Th>{t("milestone.current")}</Th>
-              <Th>{t("flow.all.open")}</Th>
+              <Th className="text-right">{t("flow.all.openCount")}</Th>
+              <Th>{t("flow.all.nextOpen")}</Th>
+              <Th className="text-right">{t("flow.all.openProducts")}</Th>
               <Th>{t("flow.all.since")}</Th>
               <Th>
                 <span className="sr-only">{t("common.actions")}</span>
@@ -98,7 +100,9 @@ export async function FlowAll({
             <tr data-order-table="flow">
               <Th>{orderHeadText(t, "number")}</Th>
               <OrderStandardHeads t={t} seeValue={seeValue} />
-              <Th>{t("flow.all.open")}</Th>
+              <Th className="text-right">{t("flow.all.openCount")}</Th>
+              <Th>{t("flow.all.nextOpen")}</Th>
+              <Th className="text-right">{t("flow.all.openProducts")}</Th>
               <Th>{t("flow.all.since")}</Th>
               <Th>
                 <span className="sr-only">{t("common.actions")}</span>
@@ -128,9 +132,6 @@ export async function FlowAll({
             const supplierName = nameOf(e.order.supplierId);
             const supplierCell =
               supplierName === "—" ? "—" : clamp(supplierName, "max-w-[11rem]");
-            const openCell = open.text
-              ? clamp(open.text, "max-w-[18rem]", open.products.join("; "))
-              : "—";
             // Tudo o que falta é de outro passo (o cadastro do Pedido novo):
             // "Ver" abre o pedido, onde a pendência dele aponta; a tela do
             // passo só mostraria os itens deste passo.
@@ -140,6 +141,28 @@ export async function FlowAll({
             const viewHref = elsewhere
               ? `/app/orders/${encodeURIComponent(e.order.id)}`
               : orderInStepHref(step, e.order.id);
+            // Uma informação por coluna (dono, 05/12/2026): quantos itens
+            // abertos, o próximo deles e quantos produtos, cada um na sua.
+            const first = e.items.length
+              ? openSummary(e.items.slice(0, 1), t, here).text
+              : "";
+            const openCells = (
+              <>
+                <Td className={num} data-flow-all-open-count="">
+                  {e.items.length || "—"}
+                </Td>
+                <Td
+                  className="min-w-[12rem] text-zinc-800"
+                  data-flow-all-elsewhere={elsewhere ? "" : undefined}
+                  data-flow-all-open=""
+                >
+                  {first || "—"}
+                </Td>
+                <Td className={num} data-flow-all-open-products="">
+                  {open.products.length || "—"}
+                </Td>
+              </>
+            );
             if (!partner) {
               const cell = cells?.byKey.get(e.order.id);
               const requirements = e.items.flatMap((i) =>
@@ -186,13 +209,7 @@ export async function FlowAll({
                   <Td className={num}>{cell?.deliveries ?? "—"}</Td>
                   <OrderTotalsTds t={t} cells={cell} seeValue={seeValue} />
                   <Td>{supplierCell}</Td>
-                  <Td
-                    className="text-xs text-zinc-600"
-                    data-flow-all-elsewhere={elsewhere ? "" : undefined}
-                    data-flow-all-open=""
-                  >
-                    {openCell}
-                  </Td>
+                  {openCells}
                   <Td className="whitespace-nowrap">
                     {days === null ? "—" : t("flow.cases.days", { n: days })}
                   </Td>
@@ -217,13 +234,7 @@ export async function FlowAll({
                 <Td className="whitespace-nowrap">
                   {orderMilestoneText(t, e.order.status)}
                 </Td>
-                <Td
-                  className="text-xs text-zinc-600"
-                  data-flow-all-elsewhere={elsewhere ? "" : undefined}
-                  data-flow-all-open=""
-                >
-                  {openCell}
-                </Td>
+                {openCells}
                 <Td className="whitespace-nowrap">
                   {days === null ? "—" : t("flow.cases.days", { n: days })}
                 </Td>

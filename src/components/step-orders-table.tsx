@@ -19,7 +19,7 @@ import {
 } from "@/lib/step-products";
 import { loadOrderCells } from "@/lib/services/order-cells";
 import { turnTone, turnWaitingKey, type TurnParty } from "@/lib/turn";
-import { FlowCases } from "./flow-cases";
+import { FlowCases, caseDetail, caseTitle } from "./flow-cases";
 import {
   OrderStandardHeads,
   OrderTermsTds,
@@ -59,6 +59,8 @@ interface OrderRow {
   mineProducts: Set<string>;
   /** O que falta para quem vê, por item do passo (quantos produtos). */
   missing: Map<string, number>;
+  /** O que espera quem vê, item a item (passos sem itens por produto). */
+  labels: string[];
   dueAt: string | null;
   overdue: boolean;
   sinceAt: string | null;
@@ -85,6 +87,9 @@ export async function StepOrdersTable({
 }) {
   if (!tasks.length) return <Empty>{t("flow.cases.empty")}</Empty>;
   const lanes = stepProductLanes(stepId(step)) ?? [];
+  // Passos sem itens por produto (Embarque, Inspeção, Entrega...): a mesma
+  // linha por pedido, com o que espera quem vê em colunas próprias.
+  const byProduct = lanes.length > 0;
   const withOrder = tasks.filter((x) => !!x.orderId);
   const ids = [...new Set(withOrder.map((x) => x.orderId as string))];
   const store = getStore();
@@ -108,12 +113,15 @@ export async function StepOrdersTable({
       tasks: [],
       mineProducts: new Set<string>(),
       missing: new Map<string, number>(),
+      labels: [],
       dueAt: null,
       overdue: false,
       sinceAt: null,
     };
     row.tasks.push(task);
     const items = task.kind === "requirement" ? itemsInStep(step, task) : [];
+    if (items.length) row.labels.push(...items.map((i) => i.label));
+    else row.labels.push(caseDetail(task, step, t) || caseTitle(task, t));
     for (const item of items) {
       const product = itemIdOf(item.key);
       if (product) row.mineProducts.add(product);
@@ -197,17 +205,30 @@ export async function StepOrdersTable({
                       <Th className={nowrap}>{orderHeadText(t, "sla")}</Th>
                     </>
                   )}
-                  <Th className={nowrap}>
-                    <span title={t("stepOrders.col.products.hint")}>
-                      {t("stepOrders.col.products")}
-                    </span>
-                  </Th>
-                  {lanes.map((lane) => (
-                    <Th key={lane} className={nowrap}>
-                      {laneName(lane)}
-                    </Th>
-                  ))}
-                  <Th>{t("stepOrders.col.next")}</Th>
+                  {byProduct ? (
+                    <>
+                      <Th className={nowrap}>
+                        <span title={t("stepOrders.col.products.hint")}>
+                          {t("stepOrders.col.products")}
+                        </span>
+                      </Th>
+                      {lanes.map((lane) => (
+                        <Th key={lane} className={nowrap}>
+                          {laneName(lane)}
+                        </Th>
+                      ))}
+                      <Th>{t("stepOrders.col.next")}</Th>
+                    </>
+                  ) : (
+                    <>
+                      <Th className={nowrap}>
+                        <span title={t("stepOrders.col.mine.hint")}>
+                          {t("stepOrders.col.mine")}
+                        </span>
+                      </Th>
+                      <Th>{t("stepOrders.col.nextAction")}</Th>
+                    </>
+                  )}
                   <Th className={nowrap}>{t("stepOrders.col.since")}</Th>
                   <Th>
                     <span className="sr-only">{t("stepOrders.open")}</span>
@@ -248,10 +269,15 @@ export async function StepOrdersTable({
                     stepId(step) === "order/art" &&
                     !order.artBrief?.text?.trim();
                   const head = next[0] ?? null;
-                  const turn: TurnParty | null = briefMissing
-                    ? "wellmix"
-                    : (head?.party ?? null);
-                  const turnIsMine = briefMissing || head?.state === "todo";
+                  // Sem itens por produto, a lista são as pendências de quem
+                  // vê: a vez é dele.
+                  const turn: TurnParty | null = !byProduct
+                    ? viewer
+                    : briefMissing
+                      ? "wellmix"
+                      : (head?.party ?? null);
+                  const turnIsMine =
+                    !byProduct || briefMissing || head?.state === "todo";
                   const due = row.overdue ? (
                     <Badge tone="danger">{t("common.overdue")}</Badge>
                   ) : row.dueAt ? (
@@ -321,79 +347,95 @@ export async function StepOrdersTable({
                           <Td className={cx(nowrap, "tabular-nums")}>{due}</Td>
                         </>
                       )}
-                      <Td className={num} data-step-order-products>
-                        {row.mineProducts.size} / {productTotal || "—"}
-                      </Td>
-                      {lanes.map((lane) => {
-                        const p = progress.find((x) => x.lane === lane);
-                        return (
-                          <Td
-                            key={lane}
-                            className={num}
-                            data-step-order-lane={lane}
-                          >
-                            {p ? (
-                              <Badge
-                                tone={
-                                  p.done === p.total ? "success" : "neutral"
-                                }
+                      {byProduct ? (
+                        <>
+                          <Td className={num} data-step-order-products>
+                            {row.mineProducts.size} / {productTotal || "—"}
+                          </Td>
+                          {lanes.map((lane) => {
+                            const p = progress.find((x) => x.lane === lane);
+                            return (
+                              <Td
+                                key={lane}
+                                className={num}
+                                data-step-order-lane={lane}
                               >
-                                {p.done}/{p.total}
-                              </Badge>
+                                {p ? (
+                                  <Badge
+                                    tone={
+                                      p.done === p.total ? "success" : "neutral"
+                                    }
+                                  >
+                                    {p.done}/{p.total}
+                                  </Badge>
+                                ) : (
+                                  <span className="text-zinc-400">—</span>
+                                )}
+                              </Td>
+                            );
+                          })}
+                          <Td
+                            className="min-w-[16rem] text-xs"
+                            data-step-order-next
+                          >
+                            {briefMissing || next.length ? (
+                              <ul className="space-y-1">
+                                {briefMissing ? (
+                                  <li
+                                    className="font-semibold text-zinc-900"
+                                    data-step-order-next-item="brief"
+                                  >
+                                    {t("stepOrders.brief")}
+                                  </li>
+                                ) : null}
+                                {next.map((n) => (
+                                  <li
+                                    key={`${n.state}|${n.party}|${n.action}`}
+                                    className="flex flex-wrap items-center gap-1"
+                                    data-step-order-next-item={`${n.state}:${n.action}`}
+                                  >
+                                    {n.party ? (
+                                      <Badge tone={turnTone(n.party)}>
+                                        {n.state === "todo"
+                                          ? t("turn.waiting.you")
+                                          : t(turnWaitingKey(n.party))}
+                                      </Badge>
+                                    ) : null}
+                                    <span
+                                      className={
+                                        n.state === "todo"
+                                          ? "font-semibold text-zinc-900"
+                                          : "text-zinc-700"
+                                      }
+                                    >
+                                      {n.state === "waiting"
+                                        ? t("stepProducts.now.waitingFor", {
+                                            action: actionName(n.action),
+                                          })
+                                        : actionName(n.action)}{" "}
+                                      ({n.count})
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
                             ) : (
-                              <span className="text-zinc-400">—</span>
+                              "—"
                             )}
                           </Td>
-                        );
-                      })}
-                      <Td
-                        className="min-w-[16rem] text-xs"
-                        data-step-order-next
-                      >
-                        {briefMissing || next.length ? (
-                          <ul className="space-y-1">
-                            {briefMissing ? (
-                              <li
-                                className="font-semibold text-zinc-900"
-                                data-step-order-next-item="brief"
-                              >
-                                {t("stepOrders.brief")}
-                              </li>
-                            ) : null}
-                            {next.map((n) => (
-                              <li
-                                key={`${n.state}|${n.party}|${n.action}`}
-                                className="flex flex-wrap items-center gap-1"
-                                data-step-order-next-item={`${n.state}:${n.action}`}
-                              >
-                                {n.party ? (
-                                  <Badge tone={turnTone(n.party)}>
-                                    {n.state === "todo"
-                                      ? t("turn.waiting.you")
-                                      : t(turnWaitingKey(n.party))}
-                                  </Badge>
-                                ) : null}
-                                <span
-                                  className={
-                                    n.state === "todo"
-                                      ? "font-semibold text-zinc-900"
-                                      : "text-zinc-700"
-                                  }
-                                >
-                                  {n.state === "waiting"
-                                    ? t("stepProducts.now.waitingFor", {
-                                        action: actionName(n.action),
-                                      })
-                                    : actionName(n.action)}{" "}
-                                  ({n.count})
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          "—"
-                        )}
-                      </Td>
+                        </>
+                      ) : (
+                        <>
+                          <Td className={num} data-step-order-mine>
+                            {row.labels.length}
+                          </Td>
+                          <Td
+                            className="min-w-[14rem] font-medium text-zinc-900"
+                            data-step-order-next-action
+                          >
+                            {row.labels[0] ?? "—"}
+                          </Td>
+                        </>
+                      )}
                       <Td className={nowrap}>
                         {days === null
                           ? "—"
