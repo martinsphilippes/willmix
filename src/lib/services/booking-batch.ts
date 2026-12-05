@@ -5,7 +5,10 @@ import type { BookingBatch } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
 import { assertWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
+import { randomBytes } from "node:crypto";
+import { after } from "next/server";
 import {
+  batchBookFileName,
   batchProgress,
   nextBatchBook,
   planBatchBooks,
@@ -15,6 +18,7 @@ import {
   type BookingBatchRules,
 } from "@/lib/booking-batch";
 import { audit } from "./audit";
+import { setRawSetting } from "@/lib/settings";
 
 /*
  * Importar vários books (dono, 05/12/2026; docs/BOOKING.md, "Importar vários
@@ -256,6 +260,25 @@ export async function runNextBatchBook(
     return done;
   }
   const book = batch.books[index];
+  // Já está no portal (carga repetida, ou a anterior caiu depois de criar o
+  // book): liga a ele, sem criar outro.
+  const existing = await existingLotFor(user, book);
+  if (existing)
+    return await saveBook(
+      batch.id,
+      index,
+      {
+        status: "done",
+        lotId: existing.id,
+        lotNumber: existing.number,
+        items: existing.itemCount,
+        error: null,
+        reused: true,
+        startedAt: book.startedAt ?? now,
+        finishedAt: now,
+      },
+      batch.status === "ready" ? { status: "running", startedAt: now } : {},
+    );
   await saveBook(
     batch.id,
     index,
@@ -292,6 +315,48 @@ export async function runNextBatchBook(
       finishedAt: new Date().toISOString(),
     });
   }
+}
+
+/**
+ * O book do portal que já veio destes arquivos, desta loja e deste tipo
+ * (fora os cancelados). Um book com menos itens do que a planilha deu é o de
+ * uma importação que caiu no meio: vai para Cancelado (nada é apagado) e a
+ * carga importa de novo, inteiro.
+ */
+async function existingLotFor(user: User, book: BookingBatchBook) {
+  const fileName = batchBookFileName(book);
+  if (!fileName) return null;
+  const store = getStore();
+  const same = (a: string | null | undefined, b: string | null | undefined) =>
+    (a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
+  const lots = (await store.list("booking_lots", { filter: { fileName } }))
+    .filter(
+      (l) =>
+        l.status !== "cancelled" &&
+        same(l.storeNumber, book.store) &&
+        same(l.itemType, book.itemType),
+    )
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  for (const lot of lots) {
+    const items = await store.list("booking_items", {
+      filter: { lotId: lot.id },
+    });
+    if (items.length >= lot.itemCount) return lot;
+    if (lot.status === "draft" && !items.some((i) => i.workedAt)) {
+      await store.update("booking_lots", lot.id, {
+        status: "cancelled",
+        note: "Importação cortada no meio pela carga de vários books; importado de novo.",
+      });
+      await audit(
+        user,
+        "booking_batch.partial_lot",
+        "booking_lot",
+        lot.id,
+        `Book nº ${lot.number} cancelado: a importação caiu no meio (${items.length} de ${lot.itemCount} itens); a carga importa de novo`,
+      );
+    }
+  }
+  return null;
 }
 
 /** Os books com erro voltam à fila (depois de corrigir o arquivo ou o limite). */
@@ -337,4 +402,157 @@ export async function cancelBookingBatch(
     "Carga de vários books parada",
   );
   return out;
+}
+
+/*
+ * A carga roda no servidor (dono, 05/12/2026): "Começar a carga" só marca a
+ * carga como em andamento; quem importa é o agendador (pg_cron a cada 30 s,
+ * `/api/jobs/booking-batch`) e, para não esperar o primeiro toque, a própria
+ * ação logo depois de responder (`after`). A tela pode ser fechada e o
+ * computador desligado. Uma rodada de cada vez: a trava em `settings`
+ * (`bookingBatch.runner`) com a marca relida, como a fila do Sankhya.
+ */
+
+const RUNNER_KEY = "bookingBatch.runner";
+/** Tempo de uma rodada: o último book começa antes disto (limite de 300 s). */
+const RUN_BUDGET_MS = 150_000;
+/** A trava vence sozinha se a rodada cair (renovada a cada book). */
+const RUNNER_LOCK_MS = 6 * 60 * 1000;
+
+interface RunnerState {
+  lockUntil: string | null;
+  lockToken: string | null;
+}
+
+async function readRunner(): Promise<RunnerState> {
+  const [row] = await getStore().list("settings", {
+    filter: { key: RUNNER_KEY },
+    limit: 1,
+  });
+  return {
+    lockUntil: null,
+    lockToken: null,
+    ...((row?.value as RunnerState | undefined) ?? {}),
+  };
+}
+
+const writeRunner = (state: RunnerState) => setRawSetting(RUNNER_KEY, state);
+
+/** Quem importa: quem criou a carga, se continua da Wellmix com a tela Booking. */
+async function batchRunnerUser(batch: BookingBatch): Promise<User | null> {
+  const user = await getStore().get("users", batch.createdByUserId);
+  if (!user?.active) return null;
+  try {
+    assertBatchUser(user);
+    return user;
+  } catch {
+    return null;
+  }
+}
+
+export type BatchTick =
+  { ran: false; reason: "idle" | "busy" } | { ran: true; books: number };
+
+/** Uma rodada do servidor: importa books das cargas em andamento até o tempo. */
+export async function runBookingBatchTick({
+  budgetMs = RUN_BUDGET_MS,
+  settleMs = 1_500,
+}: { budgetMs?: number; settleMs?: number } = {}): Promise<BatchTick> {
+  const store = getStore();
+  const running = () =>
+    store
+      .list("booking_batches", { filter: { status: "running" } })
+      .then((rows) =>
+        rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      );
+  if (!(await running()).length) return { ran: false, reason: "idle" };
+  const state = await readRunner();
+  if (state.lockUntil && Date.parse(state.lockUntil) > Date.now())
+    return { ran: false, reason: "busy" };
+  // Duas chamadas no mesmo instante: cada uma grava a sua marca, espera e
+  // relê; só segue a que encontrar a sua.
+  const token = randomBytes(8).toString("hex");
+  const lock = () =>
+    writeRunner({
+      lockUntil: new Date(Date.now() + RUNNER_LOCK_MS).toISOString(),
+      lockToken: token,
+    });
+  await lock();
+  if (settleMs > 0) await new Promise((r) => setTimeout(r, settleMs));
+  if ((await readRunner()).lockToken !== token)
+    return { ran: false, reason: "busy" };
+  const start = Date.now();
+  let books = 0;
+  try {
+    for (const batch of await running()) {
+      const user = await batchRunnerUser(batch);
+      if (!user) {
+        await store.update("booking_batches", batch.id, {
+          status: "cancelled",
+          finishedAt: new Date().toISOString(),
+        });
+        continue;
+      }
+      for (;;) {
+        if (Date.now() - start > budgetMs) return { ran: true, books };
+        const next = await runNextBatchBook(user, batch.id);
+        books += 1;
+        // Concluída (o passo sem book a fazer fecha a carga) ou parada.
+        if (next.status !== "running") break;
+        if (nextBatchBook(next.books) < 0) {
+          // Nada na fila: fecha a carga (se nenhum book ainda importa).
+          await runNextBatchBook(user, batch.id);
+          break;
+        }
+        await lock();
+      }
+    }
+    return { ran: true, books };
+  } finally {
+    if ((await readRunner()).lockToken === token)
+      await writeRunner({ lockUntil: null, lockToken: null });
+  }
+}
+
+/** "Começar a carga": marca em andamento e já dá a primeira rodada. */
+export async function startBookingBatch(
+  user: User,
+  batchId: string,
+): Promise<BookingBatch> {
+  const batch = await getBatch(user, batchId);
+  if (batch.status === "cancelled" || batch.status === "done") return batch;
+  const now = new Date().toISOString();
+  const out =
+    batch.status === "running"
+      ? batch
+      : await getStore().update("booking_batches", batch.id, {
+          status: "running",
+          startedAt: batch.startedAt ?? now,
+          finishedAt: null,
+        });
+  if (batch.status !== "running")
+    await audit(
+      user,
+      "booking_batch.start",
+      "booking_batch",
+      batch.id,
+      "Carga de vários books começou (no servidor)",
+    );
+  kickBookingBatch();
+  return out;
+}
+
+/** Roda uma rodada logo depois da resposta (sem esperar o agendador). */
+export function kickBookingBatch() {
+  try {
+    after(async () => {
+      try {
+        await runBookingBatchTick();
+      } catch (error) {
+        console.error("[booking-batch]", error);
+      }
+    });
+  } catch {
+    // Fora de um pedido (testes): o agendador cuida.
+  }
 }

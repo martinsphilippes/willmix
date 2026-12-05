@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { SHEET_CURRENCIES, SHEET_INCOTERMS } from "@/lib/db/schema";
 import { getStore } from "@/lib/db";
@@ -112,18 +111,33 @@ export interface BatchStepResult {
   error?: string;
 }
 
-/** Importa o próximo book da carga; a tela chama até `more` ser falso. */
+/** "Começar a carga": a carga passa a rodar no servidor. */
+export async function startBookingBatchAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "batchId"));
+  await run(detail(id), async () => {
+    const { startBookingBatch } = await import("@/lib/services/booking-batch");
+    await startBookingBatch(user, id);
+  });
+}
+
+/**
+ * Andamento da carga (a tela pergunta de tempos em tempos). Quem importa é
+ * o servidor; uma aba antiga que ainda chama este passo só dá o toque para
+ * a rodada começar, sem importar nada por conta própria (nunca dois ao
+ * mesmo tempo).
+ */
 export async function runBookingBatchStepAction(
   batchId: string,
 ): Promise<BatchStepResult> {
   try {
     const user = await requireUser();
     const id = ID.parse(batchId);
-    const { runNextBatchBook } = await import("@/lib/services/booking-batch");
-    const batch = await runNextBatchBook(user, id);
+    const { getBatch, kickBookingBatch } =
+      await import("@/lib/services/booking-batch");
+    const batch = await getBatch(user, id);
+    if (batch.status === "running") kickBookingBatch();
     const progress = batchProgress(batch.books);
-    revalidatePath(detail(id));
-    revalidatePath("/app/booking");
     return {
       ok: true,
       more:
@@ -148,8 +162,9 @@ export async function retryBookingBatchAction(form: FormData) {
   const id = ID.parse(str(form, "batchId"));
   await run(detail(id), async () => {
     const { retryBatchErrors } = await import("@/lib/services/booking-batch");
+    const { kickBookingBatch } = await import("@/lib/services/booking-batch");
     await retryBatchErrors(user, id);
-    return `${detail(id)}?run=1`;
+    kickBookingBatch();
   });
 }
 

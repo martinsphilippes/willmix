@@ -77,6 +77,11 @@ export interface BookingBatchBook {
   error: string | null;
   startedAt: string | null;
   finishedAt: string | null;
+  /**
+   * O book já existia no portal (mesmos arquivos, loja e tipo): a carga
+   * ligou a ele em vez de criar outro (carga repetida ou retomada).
+   */
+  reused?: boolean;
 }
 
 /** Arquivo que não vira book: não é planilha ou o nome não segue o molde. */
@@ -261,6 +266,18 @@ export function planBatchBooks(
 
 /** Book parado em "running" há mais que isto (aba fechada no meio): volta à fila. */
 export const BATCH_STUCK_MS = 10 * 60 * 1000;
+
+/**
+ * O "Arquivo" que a importação grava no book (`booking_lots.fileName`): os
+ * nomes das planilhas, sem a pasta, unidos por " + ". É por ele (com a loja
+ * e o tipo) que a carga reconhece um book já importado e não cria outro.
+ */
+export function batchBookFileName(book: Pick<BookingBatchBook, "files">) {
+  return book.files
+    .map((f) => f.name.replace(/^.*\//, "").slice(0, 255))
+    .join(" + ")
+    .slice(0, 255);
+}
 
 /** O próximo book a importar: o primeiro pendente ou o que ficou parado no meio. */
 export function nextBatchBook(
