@@ -67,6 +67,7 @@ export function PartyForm({
         <div className="min-w-0 @lg:col-span-2">
           <Field label={t("parties.type")}>
             <Select
+              search
               name="type"
               required
               defaultValue={selected}

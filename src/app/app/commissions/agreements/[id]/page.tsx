@@ -219,6 +219,7 @@ export default async function AgreementPage({
               </div>
               <Field label={t("commission.form.beneficiaryType")}>
                 <Select
+                  search
                   name="beneficiaryType"
                   defaultValue={def?.beneficiaryType ?? ""}
                 >

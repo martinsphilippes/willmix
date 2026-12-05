@@ -803,7 +803,11 @@ export default async function CommissionsPage({
                     </div>
                   ))}
                   <Field label={t("commission.sim.type")}>
-                    <Select name="type" defaultValue={one("type") || "carrier"}>
+                    <Select
+                      search
+                      name="type"
+                      defaultValue={one("type") || "carrier"}
+                    >
                       {catalog.map((e) => (
                         <option key={e.value} value={e.value}>
                           {partnerTypeName(e, t.locale)}
