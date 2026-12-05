@@ -166,7 +166,7 @@ export default async function ContainersPage({
               </div>
               <div className="min-w-0 @3xs:col-span-2 @lg:col-span-1">
                 <Field label={t("containers.type")}>
-                  <Select name="type" required className={bigField}>
+                  <Select search name="type" required className={bigField}>
                     {settings.containerTypes.map((type) => (
                       <option key={type.code} value={type.code}>
                         {t("containers.typeOption", {

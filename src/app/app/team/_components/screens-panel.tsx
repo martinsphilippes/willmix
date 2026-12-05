@@ -589,6 +589,7 @@ export function ScreensPanel({
                   {scopeLabel(state.scope)}
                 </span>
                 <Select
+                  search
                   name="id"
                   defaultValue={id ?? ""}
                   data-team-screens-record

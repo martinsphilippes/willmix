@@ -1092,6 +1092,7 @@ export default async function BookingSelectionPage({
                     label={t("supplierRequests.selection.filter.supplier")}
                   >
                     <Select
+                      search
                       name="supplier"
                       defaultValue={filters.supplierId ?? ""}
                       data-auto-submit
@@ -1109,6 +1110,7 @@ export default async function BookingSelectionPage({
                   </Field>
                   <Field label={t("supplierRequests.selection.filter.origin")}>
                     <Select
+                      search
                       name="origin"
                       defaultValue={filters.origin ?? ""}
                       data-auto-submit
@@ -1127,6 +1129,7 @@ export default async function BookingSelectionPage({
                   {/* Nº do book (dono, 26/11/2026): trabalhar um book inteiro. */}
                   <Field label={t("supplierRequests.selection.filter.book")}>
                     <Select
+                      search
                       name="book"
                       defaultValue={
                         filters.lotNumber ? String(filters.lotNumber) : ""

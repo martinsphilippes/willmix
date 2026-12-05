@@ -289,6 +289,7 @@ export function RequestProductCard({
                 </Field>
                 <Field label={t("srProduct.create.line")}>
                   <Select
+                    search
                     name="lineId"
                     defaultValue=""
                     data-request-product-line

@@ -125,7 +125,7 @@ export default async function AuditPage({
             </Select>
           </Field>
           <Field label={t("audit.user")}>
-            <Select name="user" defaultValue={query.userId ?? ""}>
+            <Select search name="user" defaultValue={query.userId ?? ""}>
               <option value="">{t("audit.all")}</option>
               {users.map((u) => (
                 <option key={u.id} value={u.id}>

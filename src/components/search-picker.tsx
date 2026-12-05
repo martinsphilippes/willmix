@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { cx, inputClass, inputDenseClass } from "./ui";
 import { HoverZoomPhoto } from "./hover-zoom-photo";
 import { matchesWords, searchWords } from "@/lib/db/store";
+import { sortOptionsByLabel, useActiveOptionInView } from "./option-list";
 
 /** Textos do campo (já no idioma de quem vê). */
 export interface SearchPickerLabels {
@@ -157,6 +158,7 @@ export function SearchPicker({
 }) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   // Fechar a lista ao sair do campo espera o clique na lista; voltar ao
   // campo antes disso cancela o fechamento (senão a lista aberta de novo
   // fechava sozinha).
@@ -185,8 +187,18 @@ export function SearchPicker({
   // uma lista de seleção); na busca no servidor, só depois de digitar.
   const showing = open && !disabled && (local || !unchanged);
   const searching = !local && showing && q.length >= 2;
+  // Ordem alfabética da lista visível (dono, 05/12/2026), dentro de cada
+  // grupo; as opções desabilitadas seguem junto.
+  const sorted = (list: readonly SearchOption[]) =>
+    sortOptionsByLabel(
+      list,
+      (o) => (local && o.code ? searchOptionSummary(o) : o.name),
+      {
+        groupOf: (o) => o.group,
+      },
+    );
   const filtered = local
-    ? filterSearchOptions(localOptions ?? [], unchanged ? "" : q).slice(
+    ? sorted(filterSearchOptions(localOptions ?? [], unchanged ? "" : q)).slice(
         0,
         LOCAL_LIMIT,
       )
@@ -196,11 +208,13 @@ export function SearchPicker({
       ? filtered
       : []
     : searching && result.q === q
-      ? result.options
+      ? sorted(result.options)
       : [];
   const loading = searching && result.q !== q;
   // Lista com fotos (produtos): cada opção tem a miniatura, com ou sem foto.
   const photos = options.some((o) => o.photoId !== undefined);
+  // Ao andar com as setas, a lista rola junto com a opção em foco.
+  useActiveOptionInView(list, active, showing);
   const data = (suffix: string, value: string | boolean = true) => ({
     [`data-${marker}${suffix}`]: value,
   });
@@ -358,6 +372,7 @@ export function SearchPicker({
       ) : null}
       {showing ? (
         <ul
+          ref={list}
           id={listId}
           role="listbox"
           className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-md border border-zinc-200 bg-white py-1 text-sm shadow-lg"
@@ -383,6 +398,7 @@ export function SearchPicker({
                 role="option"
                 aria-selected={i === active}
                 aria-disabled={option.disabled || undefined}
+                data-option-active={i === active ? "" : undefined}
                 className={cx(
                   option.disabled && "cursor-not-allowed opacity-50",
                   // O texto ao lado do nome (tipo da empresa, código e CNPJ)
@@ -423,6 +439,7 @@ export function SearchPicker({
             <li
               role="option"
               aria-selected={active >= options.length}
+              data-option-active={active >= options.length ? "" : undefined}
               className={cx(
                 "cursor-pointer border-t border-zinc-100 px-3 py-1.5 font-medium",
                 active >= options.length

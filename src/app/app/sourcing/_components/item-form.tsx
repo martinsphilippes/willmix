@@ -170,6 +170,7 @@ export function ItemForm({
           </Field>
           <Field label={t("sourcing.item.line")}>
             <Select
+              search
               name="lineId"
               defaultValue={item?.lineId ?? ""}
               className={bigField}

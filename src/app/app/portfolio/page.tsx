@@ -132,7 +132,7 @@ export default async function PortfolioPage({
         data-portfolio-filters
       >
         <Field label={t("portfolio.filter.owner")}>
-          <Select name="owner" defaultValue={owner}>
+          <Select search name="owner" defaultValue={owner}>
             <option value="">{t("portfolio.filter.all")}</option>
             <option value="none">{t("portfolio.owner.none")}</option>
             {view.owners.map((o) => (
@@ -143,7 +143,7 @@ export default async function PortfolioPage({
           </Select>
         </Field>
         <Field label={t("portfolio.filter.group")}>
-          <Select name="group" defaultValue={group}>
+          <Select search name="group" defaultValue={group}>
             <option value="">{t("portfolio.filter.all")}</option>
             {view.groups.map((g) => (
               <option key={g.id} value={g.id}>

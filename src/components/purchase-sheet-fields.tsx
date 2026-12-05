@@ -41,6 +41,7 @@ import {
   sheetSectionsView,
   type SheetSectionKey,
 } from "./sheet-sections-view";
+import { SearchSelect } from "./search-select";
 
 /*
  * Campos da ficha de compra (planilha COMPRAS), usados dentro de um <form>:
@@ -758,7 +759,8 @@ export function PurchaseSheetFields({
                 </F>
               ) : null}
               <F t={t} m={missing} k="containerType" size="sm">
-                <select
+                <SearchSelect
+                  plain
                   name="containerType"
                   defaultValue={view.containerType ?? ""}
                   disabled={sup || supplierOnly}
@@ -769,7 +771,7 @@ export function PurchaseSheetFields({
                       {c.code} · {c.capacityCbm} m³
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </F>
             </Rows>
             {master ? (

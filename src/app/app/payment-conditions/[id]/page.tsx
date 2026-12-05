@@ -180,6 +180,7 @@ export default async function PaymentConditionPage({
             </Field>
             <Field label={t("paymentPlans.approver")}>
               <Select
+                search
                 name="approverUserId"
                 defaultValue={condition.approverUserId ?? ""}
               >

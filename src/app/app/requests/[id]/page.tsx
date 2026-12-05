@@ -487,6 +487,7 @@ export default async function RequestDetailPage({
                   {t("access.requesterTitle")}
                 </label>
                 <Select
+                  search
                   dense
                   id="requestedForUserId"
                   name="requestedForUserId"

@@ -86,6 +86,7 @@ export function BatchRulesFields({
           }
         >
           <Select
+            search
             name="supplierId"
             defaultValue={rules.supplierId ?? ""}
             data-batch-supplier

@@ -245,6 +245,7 @@ export function AiSection({
                     }
                   >
                     <Select
+                      search
                       name="photoDocumentId"
                       defaultValue={defaultPhoto?.documentId ?? ""}
                       disabled={photos.length === 0}

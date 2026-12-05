@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, useTransition } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
+import { sortOptionsByLabel, useActiveOptionInView } from "./option-list";
 import { cx, inputDenseClass } from "@/components/ui";
 
 /*
@@ -283,12 +290,18 @@ export function SaveCombobox({
 
   const label = options.find((o) => o.value === value)?.label ?? "";
   const words = fold(query).split(/\s+/).filter(Boolean);
+  // Ordem alfabética da lista visível (dono, 05/12/2026).
+  const sorted = sortOptionsByLabel(options, (o) => o.label, {
+    isBlank: (o) => o.value === "",
+  });
   const matches = words.length
-    ? options.filter((o) => {
+    ? sorted.filter((o) => {
         const l = fold(o.label);
         return words.every((w) => l.includes(w));
       })
-    : options;
+    : sorted;
+  const list = useRef<HTMLUListElement>(null);
+  useActiveOptionInView(list, active, open);
 
   function close() {
     setOpen(false);
@@ -350,6 +363,7 @@ export function SaveCombobox({
       />
       {open ? (
         <ul
+          ref={list}
           id={listId}
           role="listbox"
           className="absolute left-0 right-0 z-20 mt-1 max-h-64 overflow-auto rounded-md border border-zinc-200 bg-white py-1 text-sm shadow-lg"
@@ -360,6 +374,7 @@ export function SaveCombobox({
                 key={o.value || "-"}
                 role="option"
                 aria-selected={o.value === value}
+                data-option-active={i === active ? "" : undefined}
                 // mousedown: escolhe antes de o campo perder o foco.
                 onMouseDown={(e) => {
                   e.preventDefault();

@@ -381,7 +381,7 @@ export default async function SalesPanelPage({
           </Select>
         </Field>
         <Field label={t("salesPanel.filter.group")}>
-          <Select name="group" defaultValue={group}>
+          <Select search name="group" defaultValue={group}>
             <option value="">{t("salesPanel.filter.allGroups")}</option>
             {data.groups.map((g) => (
               <option key={g} value={g}>
@@ -391,7 +391,7 @@ export default async function SalesPanelPage({
           </Select>
         </Field>
         <Field label={t("salesPanel.filter.customer")}>
-          <Select name="customer" defaultValue={customer}>
+          <Select search name="customer" defaultValue={customer}>
             <option value="">{t("salesPanel.filter.allCustomers")}</option>
             {data.customers.map((c) => (
               <option key={c.id} value={c.id}>

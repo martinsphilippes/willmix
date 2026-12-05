@@ -338,6 +338,7 @@ export function NcmDesk({
     <label className="flex min-w-32 flex-col gap-0.5 text-xs text-zinc-600">
       {label}
       <Select
+        search
         dense
         value={value}
         onChange={(e) => {

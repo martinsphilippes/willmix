@@ -498,6 +498,7 @@ function ImportCard({
               hint={t("tariff.import.companyHint")}
             >
               <Select
+                search
                 name="shippingLineId"
                 required
                 defaultValue={picked}

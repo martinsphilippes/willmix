@@ -3,6 +3,7 @@ import type { FactoryAuthScope } from "@/lib/db";
 import { setFactoryAuthorizationAction } from "@/app/app/actions/factory-authorization";
 import { Badge, Card } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { SearchSelect } from "./search-select";
 
 /*
  * Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): quem
@@ -147,7 +148,8 @@ export function ProductFactoryAuthorization({
             <input type="hidden" name="refId" value={productId} />
             <input type="hidden" name="on" value="1" />
             <input type="hidden" name="back" value={back} />
-            <select
+            <SearchSelect
+              plain
               name="partyId"
               required
               defaultValue=""
@@ -163,7 +165,7 @@ export function ProductFactoryAuthorization({
                   {f.name}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
             <SubmitButton className="px-2 py-1 text-xs">
               {t("supplierPrimacy.factory.authorize")}
             </SubmitButton>

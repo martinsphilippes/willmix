@@ -38,6 +38,7 @@ export function VisitForm({
               hint={t("sourcing.visit.supplierHint")}
             >
               <Select
+                search
                 name="supplierId"
                 defaultValue={visit?.supplierId ?? ""}
                 className={bigField}

@@ -142,7 +142,13 @@ export function ProductFormCards({
             />
           </FieldRow>
           <FieldRow label={t("catalog.line")} size="md" required>
-            <Select name="lineId" required defaultValue={product.lineId} dense>
+            <Select
+              search
+              name="lineId"
+              required
+              defaultValue={product.lineId}
+              dense
+            >
               {/* Produto novo: a linha é escolhida (nenhuma de partida). */}
               {!product.lineId ? (
                 <option value="" disabled>

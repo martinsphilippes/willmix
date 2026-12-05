@@ -5,6 +5,7 @@ import type {
   OrderTariffView,
 } from "@/lib/services/freight-tariff";
 import { Badge, LinkButton, TextLink, cx, formatDate, formatMoney } from "./ui";
+import { SearchSelect } from "./search-select";
 
 /** Opções mostradas no cartão (as mais baratas; a companhia do pedido sempre aparece). */
 const TOP = 4;
@@ -157,7 +158,8 @@ export function FreightTariffBox({
           ))}
           <label className="text-xs font-medium text-zinc-700">
             <span className="mb-1 block">{t("tariff.order.pickOrigin")}</span>
-            <select
+            <SearchSelect
+              plain
               name="tariffOrigin"
               defaultValue={data.selectedOrigin ?? ""}
               className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
@@ -168,7 +170,7 @@ export function FreightTariffBox({
                   {o}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </label>
           <button
             type="submit"

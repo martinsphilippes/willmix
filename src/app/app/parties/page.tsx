@@ -517,6 +517,7 @@ export default async function PartiesPage({
               </th>
               <th className={filterTh}>
                 <Select
+                  search
                   dense
                   name="country"
                   defaultValue={filters.country}

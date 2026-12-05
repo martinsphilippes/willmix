@@ -178,7 +178,7 @@ function OptionSelect({
   // Só as opções do Sankhya: o que não é opção não aparece nem é gravado.
   const current = value ? (matchOption(options, value) ?? "") : "";
   return (
-    <Select name={name} defaultValue={current} {...attrs}>
+    <Select search name={name} defaultValue={current} {...attrs}>
       <option value="">{t("common.select")}</option>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -230,6 +230,7 @@ function FieldControl({
       return (
         <div className="space-y-1">
           <Select
+            search
             name={name}
             defaultValue={value}
             aria-label={label}

@@ -327,6 +327,7 @@ export default async function AgreementPage({
                     </Field>
                     <Field label={t("commission.rule.line")}>
                       <Select
+                        search
                         name={`c${i}.line`}
                         defaultValue={c.lineIds[0] ?? ""}
                       >

@@ -397,7 +397,12 @@ export default async function ContainerPage({
                     label={t("containers.addItem.order")}
                     hint={t("containers.addItem.orderHint")}
                   >
-                    <Select name="orderItemId" required className={bigField}>
+                    <Select
+                      search
+                      name="orderItemId"
+                      required
+                      className={bigField}
+                    >
                       {choices.map((c) => (
                         <option key={c.orderItemId} value={c.orderItemId}>
                           #{c.orderNumber} · {c.name} · {c.customerName} (
@@ -441,7 +446,7 @@ export default async function ContainerPage({
               {/* Produto largo e quantidade estreita na mesma linha. */}
               <div className="grid items-start gap-3 @md:grid-cols-[minmax(0,1fr)_9rem]">
                 <Field label={t("containers.addItem.product")}>
-                  <Select name="productId" required className={bigField}>
+                  <Select search name="productId" required className={bigField}>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
                         {productNameText(t, p.name)}

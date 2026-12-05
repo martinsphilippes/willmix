@@ -603,7 +603,7 @@ export default async function CommissionsPage({
                 <input type="hidden" name="tab" value="statement" />
                 <div className="min-w-0 basis-80">
                   <Field label={t("commission.statement.pick")}>
-                    <Select name="party" defaultValue={holder.id}>
+                    <Select search name="party" defaultValue={holder.id}>
                       {holders.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
@@ -781,6 +781,7 @@ export default async function CommissionsPage({
                     <div key={k} className="space-y-3">
                       <Field label={t(`commission.sim.line${k}`)}>
                         <Select
+                          search
                           name={`line${k}`}
                           defaultValue={one(`line${k}`)}
                         >
@@ -859,7 +860,7 @@ export default async function CommissionsPage({
                 </div>
               </fieldset>
               <Field label={t("commission.sim.draft")}>
-                <Select name="draft" defaultValue={one("draft")}>
+                <Select search name="draft" defaultValue={one("draft")}>
                   <option value="">—</option>
                   {agreements
                     .filter((a) => a.status === "draft")

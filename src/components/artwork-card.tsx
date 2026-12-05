@@ -116,6 +116,7 @@ export function ArtworkCard({
               <form action={assignDesignerAction} className="space-y-2">
                 {hidden}
                 <Select
+                  search
                   name="designerUserId"
                   defaultValue={order.designerUserId ?? ""}
                   aria-label={t("artwork.designer")}
@@ -362,6 +363,7 @@ export function ArtworkCard({
                 />
               ) : (
                 <Select
+                  search
                   name="orderItemId"
                   required
                   defaultValue={items[0].item.id}

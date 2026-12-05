@@ -3,6 +3,10 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { cx } from "@/components/ui";
 import { materialKey } from "@/lib/materials";
+import {
+  sortOptionsByLabel,
+  useActiveOptionInView,
+} from "@/components/option-list";
 
 /*
  * Material da ficha técnica pelo catálogo (dono, 21/11/2026): a digitação só
@@ -62,13 +66,16 @@ export function MaterialPicker({
   const chosen = value.filter((id) => byId.has(id));
   const results = useMemo(() => {
     const words = materialKey(query).split(" ").filter(Boolean);
-    return options
-      .filter((o) => !value.includes(o.id))
-      .filter((o) => {
-        const hay = materialKey(o.search);
-        return words.every((w) => hay.includes(w));
-      })
-      .slice(0, 40);
+    // Ordem alfabética da lista visível (dono, 05/12/2026).
+    return sortOptionsByLabel(
+      options
+        .filter((o) => !value.includes(o.id))
+        .filter((o) => {
+          const hay = materialKey(o.search);
+          return words.every((w) => hay.includes(w));
+        }),
+      (o) => o.label,
+    ).slice(0, 40);
   }, [options, query, value]);
 
   const add = (id: string) => {
@@ -77,6 +84,8 @@ export function MaterialPicker({
     setActive(0);
     inputRef.current?.focus();
   };
+  const list = useRef<HTMLDivElement>(null);
+  useActiveOptionInView(list, active, open);
   const remove = (id: string) => onChange(chosen.filter((x) => x !== id));
 
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
@@ -163,6 +172,7 @@ export function MaterialPicker({
       </div>
       {open ? (
         <div
+          ref={list}
           id={listId}
           role="listbox"
           className="absolute left-0 right-0 z-20 mt-1 max-h-60 overflow-auto rounded-md border border-zinc-200 bg-white py-1 text-[13px] shadow-lg"
@@ -174,6 +184,7 @@ export function MaterialPicker({
               key={o.id}
               role="option"
               aria-selected={i === active}
+              data-option-active={i === active ? "" : undefined}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => add(o.id)}
               className={cx(

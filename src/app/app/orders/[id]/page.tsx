@@ -2290,6 +2290,7 @@ export default async function OrderPage({
                               />
                               <input type="hidden" name="field" value={field} />
                               <Select
+                                search
                                 name="partyId"
                                 defaultValue={order[field] ?? ""}
                                 aria-label={t(`party.${type}`)}
@@ -4359,7 +4360,7 @@ export default async function OrderPage({
                     <CurrencySelect name="currency" value="BRL" t={t} />
                   </Field>
                   <Field label={t("orders.penalty.responsible")}>
-                    <Select name="responsiblePartyId" defaultValue="">
+                    <Select search name="responsiblePartyId" defaultValue="">
                       <option value="">—</option>
                       {[
                         order.supplierId,

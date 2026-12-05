@@ -130,6 +130,7 @@ export function PartyForm({
           >
             <Field label={t("rca.field")} hint={t("rca.hint")}>
               <Select
+                search
                 name="rcaCode"
                 defaultValue={rca.current ?? "0"}
                 data-party-rca-select

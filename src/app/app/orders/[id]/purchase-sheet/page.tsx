@@ -436,7 +436,7 @@ export default async function PurchaseSheetPage({
             </div>
             <label className="text-xs font-medium text-zinc-700">
               {t("productSheet.register.line")}
-              <Select name="lineId" required defaultValue="" dense>
+              <Select search name="lineId" required defaultValue="" dense>
                 <option value="" disabled>
                   —
                 </option>

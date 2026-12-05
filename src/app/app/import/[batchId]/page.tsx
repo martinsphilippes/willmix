@@ -220,6 +220,7 @@ export default async function ImportBatchPage({
                     hint={t("import.mapping.defaultLineHint")}
                   >
                     <Select
+                      search
                       name="__defaultLineId"
                       defaultValue={batch.mapping.__defaultLineId ?? ""}
                     >
