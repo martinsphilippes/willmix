@@ -31,6 +31,9 @@ export const pt = {
   "stepProducts.pick":
     "Escolha um produto na tabela para resolver os itens dele.",
   "stepProducts.chat": "Conversar sobre este produto",
+  "stepProducts.chatAgency": "Conversar com a agência sobre este produto",
+  "stepProducts.noAgency":
+    "Este pedido ainda não tem agência: designe a agência do pedido para conversar sobre a arte. O fornecedor não entra nesta conversa.",
   "stepProducts.focus": "Produto {n}: {name}",
   "stepProducts.back": "← Todos os produtos do pedido #{n}",
   "stepProducts.lane.die_cut": "Die cut",
@@ -99,6 +102,9 @@ export const en: Record<keyof typeof pt, string> = {
   "stepProducts.progress": "{done} of {total}",
   "stepProducts.pick": "Pick a product in the table to resolve its items.",
   "stepProducts.chat": "Chat about this product",
+  "stepProducts.chatAgency": "Chat with the agency about this product",
+  "stepProducts.noAgency":
+    "This order has no agency yet: assign the order's agency to chat about the artwork. The supplier does not join this chat.",
   "stepProducts.focus": "Product {n}: {name}",
   "stepProducts.back": "← All products of order #{n}",
   "stepProducts.lane.die_cut": "Die cut",
@@ -165,6 +171,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepProducts.progress": "{done} / {total}",
   "stepProducts.pick": "在表格中选择一个产品来处理它的事项。",
   "stepProducts.chat": "就此产品沟通",
+  "stepProducts.chatAgency": "就此产品与设计公司沟通",
+  "stepProducts.noAgency":
+    "此订单尚未指定设计公司:请先指定订单的设计公司再沟通设计稿。供应商不参与此对话。",
   "stepProducts.focus": "产品 {n}：{name}",
   "stepProducts.back": "← 订单 #{n} 的全部产品",
   "stepProducts.lane.die_cut": "刀模图",

@@ -32,6 +32,17 @@ export const pt = {
   "requirement.removeConfirm":
     "Excluir este arquivo? O item volta a pendente e você pode enviar outro.",
   "requirement.removed": "Arquivo excluído. Envie o novo.",
+  "requirement.reject.label": "Motivo da reprovação",
+  "requirement.reject.placeholder":
+    "O que está errado e o que precisa mudar (vai para quem enviou).",
+  "requirement.reject.hint":
+    "Obrigatório, com pelo menos {n} caracteres. Quem enviou recebe o motivo e precisa enviar de novo.",
+  "requirement.reject.confirm": "Confirmar a reprovação",
+  "requirement.decided.approved": "Aprovado. O item foi concluído.",
+  "requirement.decided.rejected":
+    "Reprovado. O motivo foi enviado a quem fez o envio, que precisa enviar de novo; o item voltou para ele.",
+  "orders.error.reject_note_short":
+    "Para reprovar, escreva o motivo com pelo menos 10 caracteres.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -64,6 +75,17 @@ export const en: Record<keyof typeof pt, string> = {
   "requirement.removeConfirm":
     "Delete this file? The item goes back to pending and you can send another.",
   "requirement.removed": "File deleted. Send the new one.",
+  "requirement.reject.label": "Reason for rejection",
+  "requirement.reject.placeholder":
+    "What is wrong and what must change (sent to whoever submitted it).",
+  "requirement.reject.hint":
+    "Required, at least {n} characters. The submitter gets the reason and must send it again.",
+  "requirement.reject.confirm": "Confirm rejection",
+  "requirement.decided.approved": "Approved. The item is done.",
+  "requirement.decided.rejected":
+    "Rejected. The reason was sent to the submitter, who must send it again; the item went back to them.",
+  "orders.error.reject_note_short":
+    "To reject, write the reason with at least 10 characters.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -91,4 +113,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "requirement.removeConfirm":
     "删除此文件？该项将恢复为待处理，您可以重新上传。",
   "requirement.removed": "文件已删除。请上传新文件。",
+  "requirement.reject.label": "驳回原因",
+  "requirement.reject.placeholder": "哪里有问题、需要修改什么(会发给提交人)。",
+  "requirement.reject.hint":
+    "必填,至少 {n} 个字符。提交人会收到原因并需要重新提交。",
+  "requirement.reject.confirm": "确认驳回",
+  "requirement.decided.approved": "已批准。该事项已完成。",
+  "requirement.decided.rejected":
+    "已驳回。原因已发给提交人,需要重新提交;该事项已退回给他。",
+  "orders.error.reject_note_short": "驳回时请填写至少 10 个字符的原因。",
 };

@@ -15,6 +15,7 @@ import type { DateBounds } from "@/lib/workflow/engine";
 import { MoneyInput } from "./money-input";
 import { CURRENCIES } from "@/lib/currencies";
 import { isMoneyRequirement, parseMoneyValue } from "@/lib/workflow/money";
+import { REJECT_NOTE_MIN } from "@/lib/workflow/reject-note";
 
 /**
  * Formulário inline de um requisito, conforme o tipo. Só renderizado para quem pode preencher.
@@ -53,26 +54,67 @@ export function RequirementForm({
       <input type="hidden" name="returnTo" value={returnTo} />
     ) : null;
   if (requirement.type === "approval") {
-    return (
-      <form
-        action={decideRequirementAction}
-        className="flex flex-wrap items-center gap-1.5"
-      >
+    // Aprovar com observação opcional; reprovar abre o motivo, obrigatório
+    // com pelo menos 10 letras (dono, 05/12/2026: "cliquei em reprovar e nem
+    // sei o que aconteceu"), que volta a quem enviou.
+    const hiddenIds = (
+      <>
         <input type="hidden" name="orderId" value={orderId} />
         <input type="hidden" name="requirementId" value={requirement.id} />
         {flowBack}
-        <Input
-          name="note"
-          placeholder={t("common.note")}
-          className="w-full max-w-xs @3xl:w-48"
-        />
-        <SubmitButton name="decision" value="approve" variant="primary">
-          {t("common.approve")}
-        </SubmitButton>
-        <SubmitButton name="decision" value="reject" variant="danger">
-          {t("common.reject")}
-        </SubmitButton>
-      </form>
+      </>
+    );
+    return (
+      <div className="space-y-2" data-requirement-decide={requirement.key}>
+        <form
+          action={decideRequirementAction}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {hiddenIds}
+          <Input
+            name="note"
+            placeholder={t("common.note")}
+            className="w-full max-w-xs @3xl:w-48"
+          />
+          <SubmitButton name="decision" value="approve" variant="primary">
+            {t("common.approve")}
+          </SubmitButton>
+        </form>
+        <details className="group rounded-lg border border-red-200 bg-white">
+          <summary
+            className="cursor-pointer list-none px-3 py-1.5 text-sm font-medium text-red-700 [&::-webkit-details-marker]:hidden"
+            data-requirement-reject-open
+          >
+            {t("common.reject")}…
+          </summary>
+          <form
+            action={decideRequirementAction}
+            className="space-y-2 border-t border-red-100 p-3"
+          >
+            {hiddenIds}
+            <input type="hidden" name="decision" value="reject" />
+            <label className="block text-xs font-medium text-zinc-700">
+              {t("requirement.reject.label")}
+              <Textarea
+                name="note"
+                required
+                minLength={REJECT_NOTE_MIN}
+                maxLength={2000}
+                rows={3}
+                placeholder={t("requirement.reject.placeholder")}
+                className="mt-1"
+                data-requirement-reject-note
+              />
+            </label>
+            <p className="text-xs text-zinc-500">
+              {t("requirement.reject.hint", { n: String(REJECT_NOTE_MIN) })}
+            </p>
+            <SubmitButton variant="danger" data-requirement-reject>
+              {t("requirement.reject.confirm")}
+            </SubmitButton>
+          </form>
+        </details>
+      </div>
     );
   }
 

@@ -53,6 +53,10 @@ export default async function FlowOrderStepPage({
     v && list.includes(v) ? t(`${prefix}.${v}` as DictionaryKey) : null;
   const done = str("importStep") ?? str("certStep");
   const item = str("item");
+  const decided =
+    str("decided") === "approved" || str("decided") === "rejected"
+      ? (str("decided") as "approved" | "rejected")
+      : null;
   // Um processo só para a arte (dono, 05/12/2026): a arte por produto.
   if (
     block === "order" &&
@@ -110,6 +114,20 @@ export default async function FlowOrderStepPage({
         title={t(stepLabelKey(step))}
         subtitle={t(stepHelpKey(step))}
       />
+      {/* Aprovar ou reprovar um item do passo: o que aconteceu, à vista
+          (dono, 05/12/2026). */}
+      {decided ? (
+        <div className="mb-3" data-requirement-decided={decided}>
+          <Alert tone={decided === "approved" ? "success" : "warning"}>
+            {t(`requirement.decided.${decided}`)}
+          </Alert>
+        </div>
+      ) : null}
+      {str("error") === "reject_note_short" ? (
+        <div className="mb-3" data-requirement-error>
+          <Alert tone="danger">{t("orders.error.reject_note_short")}</Alert>
+        </div>
+      ) : null}
       {str("saved") === "1" ? (
         <div className="mb-3">
           <Alert tone="success">{t("flow.work.saved")}</Alert>

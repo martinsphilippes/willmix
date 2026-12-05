@@ -298,7 +298,13 @@ export async function FlowOrderInStep({
     ? await (
         await import("@/lib/services/request-chat-preview")
       )
-        .orderItemChatPreview(user, focusRow.itemId)
+        .orderItemChatPreview(
+          user,
+          focusRow.itemId,
+          6,
+          // Arte: só a conversa com a agência (dono, 05/12/2026).
+          id === "order/art" ? (order.agencyId ?? null) : undefined,
+        )
         .catch(() => null)
     : null;
 
@@ -445,6 +451,26 @@ export async function FlowOrderInStep({
     !freight &&
     !creation;
 
+  // A arte do produto aberto já foi aprovada (a validação da Wellmix)?
+  const artApproved =
+    !!focusRow &&
+    requirements.some(
+      (r) =>
+        r.key === laneKey(LANE_KEYS.artReview, focusRow.itemId) &&
+        r.status === "done",
+    );
+  const focusIssues =
+    !!focusRow &&
+    !!artwork?.items.some(
+      ({ item, issues }) => item.id === focusRow.itemId && issues.length > 0,
+    );
+  // Dados do produto para a arte (medidas, cores, EAN e selo), no quadro do
+  // material, sem a tabela do briefing (dono, 05/12/2026).
+  const focusFacts =
+    focusRow && artBrief
+      ? (artBrief.products.find((p) => p.itemId === focusRow.itemId) ?? null)
+      : null;
+
   /** Um item do passo: situação, quem enviou, o que espera e o formulário. */
   const itemRow = (r: Requirement) => {
     const doc = docOf(r.documentId);
@@ -568,10 +594,43 @@ export async function FlowOrderInStep({
         data-flow-order-side={focusRow ? "product" : "order"}
       >
         {focusRow ? (
-          <ChatPreviewCard
+          id === "order/art" ? (
+            // Arte: a conversa é com a agência (o fornecedor não entra) e
+            // só sobre este produto, sem trocar de produto nem de empresa
+            // (dono, 05/12/2026).
+            <ChatPreviewCard
+              t={t}
+              preview={itemChat}
+              target={
+                order.agencyId
+                  ? {
+                      orderId: order.id,
+                      orderItemId: focusRow.itemId,
+                      partyId: order.agencyId,
+                      lock: true,
+                    }
+                  : null
+              }
+              label={t("stepProducts.chatAgency")}
+              unavailable={t("stepProducts.noAgency")}
+            />
+          ) : (
+            <ChatPreviewCard
+              t={t}
+              preview={itemChat}
+              target={{ orderId: order.id, orderItemId: focusRow.itemId }}
+            />
+          )
+        ) : null}
+        {focusRow && artBrief ? (
+          <ArtBriefCard
             t={t}
-            preview={itemChat}
-            target={{ orderId: order.id, orderItemId: focusRow.itemId }}
+            orderId={order.id}
+            view={artBrief}
+            returnTo={formReturnTo}
+            saved={!!notices.artBriefSaved}
+            part="product"
+            itemId={focusRow.itemId}
           />
         ) : null}
         {orderSide}
@@ -845,6 +904,55 @@ export async function FlowOrderInStep({
                   );
                 })}
               </div>
+              {focusFacts ? (
+                <dl
+                  className="mt-4 grid gap-x-6 gap-y-1 border-t border-zinc-100 pt-3 text-sm sm:grid-cols-2"
+                  data-step-product-facts
+                >
+                  {(
+                    [
+                      [
+                        "artBrief.col.sizes",
+                        [
+                          `${t("artBrief.piece")}: ${sizeText(focusFacts.pieceCm)}`,
+                          `${t("artBrief.box")}: ${sizeText(focusFacts.boxCm)}`,
+                        ].join(" · "),
+                      ],
+                      [
+                        "artBrief.col.colors",
+                        [focusFacts.color, ...focusFacts.pantones]
+                          .filter(Boolean)
+                          .join(" · ") || "—",
+                      ],
+                      [
+                        "artBrief.col.product",
+                        [
+                          focusFacts.code,
+                          focusFacts.ean
+                            ? t("artBrief.ean", { ean: focusFacts.ean })
+                            : null,
+                          focusFacts.material,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "—",
+                      ],
+                      [
+                        "artBrief.col.seal",
+                        t(
+                          focusFacts.seal
+                            ? "artBrief.seal.yes"
+                            : "artBrief.seal.no",
+                        ),
+                      ],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-xs text-zinc-500">{t(label)}</dt>
+                      <dd className="text-zinc-900">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
             </Card>
           ) : null}
           {byProduct ? (
@@ -870,6 +978,22 @@ export async function FlowOrderInStep({
                 {listed.map(itemRow)}
               </ul>
             </Card>
+          ) : null}
+          {/* Histórico de não conformidades do produto, logo abaixo da ação
+          principal (dono, 05/12/2026). Antes da arte aprovada, sem nenhuma
+          registrada, não aparece: quem devolve a arte é o Reprovar. */}
+          {artwork && focusRow && (artApproved || focusIssues) ? (
+            <ArtworkCard
+              t={t}
+              order={order}
+              view={artwork}
+              wellmix={wellmix}
+              notice={notices.artwork}
+              returnTo={formReturnTo}
+              part="item"
+              itemId={focusRow.itemId}
+              approved={artApproved}
+            />
           ) : null}
 
           {importViews.length ? (
@@ -937,31 +1061,6 @@ export async function FlowOrderInStep({
               saved={!!notices.certAgendaSaved}
             />
           ) : null}
-          {/* Na Arte, o produto aberto traz o briefing daquele produto e as
-          correções dele; o pedido os tem na coluna da direita. */}
-          {artBrief && focusRow ? (
-            <ArtBriefCard
-              t={t}
-              orderId={order.id}
-              view={artBrief}
-              returnTo={formReturnTo}
-              saved={!!notices.artBriefSaved}
-              part="product"
-              itemId={focusRow.itemId}
-            />
-          ) : null}
-          {artwork && focusRow ? (
-            <ArtworkCard
-              t={t}
-              order={order}
-              view={artwork}
-              wellmix={wellmix}
-              notice={notices.artwork}
-              returnTo={formReturnTo}
-              part="item"
-              itemId={focusRow.itemId}
-            />
-          ) : null}
           {(artBrief || artwork) && !focusRow && !productRows.length ? (
             <>
               {artBrief ? (
@@ -1003,4 +1102,9 @@ export async function FlowOrderInStep({
       </div>
     </div>
   );
+}
+
+/** "10 × 20 × 5" (cm), com "—" no que falta. */
+function sizeText(v: [number | null, number | null, number | null]): string {
+  return v.every((n) => n === null) ? "—" : v.map((n) => n ?? "—").join(" × ");
 }

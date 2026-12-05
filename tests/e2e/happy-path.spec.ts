@@ -982,13 +982,26 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await expect(artReview).toHaveAttribute("data-status", "pending");
   // Quem valida abre a arte enviada na própria linha.
   await expect(artReview.locator('a[href^="/api/files/"]')).toHaveCount(1);
+  // Reprovar abre o motivo, obrigatório com 10+ caracteres (dono,
+  // 05/12/2026); aqui a arte é aprovada.
+  await artReview.locator("[data-requirement-reject-open]").click();
+  await expect(
+    artReview.locator("[data-requirement-reject-note]"),
+  ).toHaveAttribute("minlength", "10");
   await artReview.locator("button[value=approve]").click();
   await expect(artReview).toHaveAttribute("data-status", "done");
   expect(page.url()).toContain(`item=${artItem}`);
+  // O que aconteceu fica à vista, e o histórico de não conformidades vem
+  // abaixo da ação, só agora que a arte foi aprovada.
+  await expect(
+    page.locator('[data-requirement-decided="approved"]'),
+  ).toBeVisible();
+  await expect(page.locator("[data-artwork-item-hint]")).toBeVisible();
   // Briefing da arte e conversa do passo (dono, 04/12/2026, H05; roteiro
   // I5 em docs/INTERACOES.md): a Wellmix escreve o pedido à agência na tela
   // do passo, conversa com a agência ou o fornecedor sem sair dela, e a
-  // agência lê o briefing com os dados do produto.
+  // agência lê o briefing com os dados do produto. No passo Arte a conversa
+  // é só com a agência (dono, 05/12/2026).
   const briefText = `Logo no topo ${TAG}`;
   // O produto é uma tela só dele: a conversa dele na coluna da direita e o
   // briefing daquele produto; o pedido à agência e o designer ficam na
@@ -997,7 +1010,21 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     page.locator('[data-flow-order-side="product"] [data-chat-preview]'),
   ).toBeVisible();
   await expect(page.locator("[data-step-products]")).toHaveCount(0);
-  await expect(page.locator("[data-art-brief-product]")).toHaveCount(1);
+  // O briefing também na coluna da direita, sem a tabela dos produtos; os
+  // dados do produto ficam no quadro do material.
+  await expect(
+    page.locator('[data-flow-order-side="product"] [data-art-brief]'),
+  ).toBeVisible();
+  await expect(page.locator("[data-art-brief-product]")).toHaveCount(0);
+  await expect(page.locator("[data-step-product-facts]")).toBeVisible();
+  // A conversa do produto é com a agência e presa a este produto: sem a
+  // troca para outro produto do pedido.
+  await page
+    .locator('[data-flow-order-side="product"] [data-chat-preview] button')
+    .click();
+  await expect(page.locator("[data-chat-thread]")).toBeVisible();
+  await expect(page.locator("[data-chat-item]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page.goto(`/app/flow/order/art/${orderId}`);
   const orderSide = page.locator('[data-flow-order-side="order"]');
   await expect(orderSide.locator("[data-artwork-designer]")).toBeVisible();

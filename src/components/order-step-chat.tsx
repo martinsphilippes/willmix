@@ -11,13 +11,15 @@ import { ChatButtons } from "./chat-buttons";
  * caixa flutuante sem sair da tela. A Wellmix conversa com as empresas do
  * passo; quem é de fora, só com a Wellmix: a agência e a certificadora não
  * falam direto com o fornecedor (tudo passa pela Wellmix; dono, 04/12/2026).
+ * No passo Arte, só a agência (ou o designer): o fornecedor não entra na
+ * conversa da arte (dono, 05/12/2026).
  */
 
 /** Empresas de cada passo com quem a Wellmix conversa ali. */
 export function stepChatRoles(stepId: string): PartyType[] {
   switch (stepId) {
     case "order/art":
-      return ["agency", "supplier"];
+      return ["agency"];
     case "order/certification":
       return ["ocp", "agency"];
     case "order/art-material":

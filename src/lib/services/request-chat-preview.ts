@@ -45,19 +45,35 @@ export async function orderItemChatPreview(
   user: User,
   orderItemId: string,
   limit = 6,
+  /**
+   * Só as conversas com esta empresa (passo Arte: a agência; o fornecedor
+   * não entra na conversa da arte, dono, 05/12/2026). `null`: nenhuma.
+   */
+  partyId?: string | null,
 ): Promise<ChatPreview> {
-  return topicsPreview(user, { orderItemId }, limit);
+  if (partyId === null) return { total: 0, messages: [] };
+  return topicsPreview(user, { orderItemId }, limit, partyId);
 }
 
 async function topicsPreview(
   user: User,
   filter: { requestId: string } | { orderItemId: string },
   limit: number,
+  partyId?: string,
 ): Promise<ChatPreview> {
   const store = getStore();
-  const topics = await store
+  let topics = await store
     .list("conversation_topics", { filter })
     .catch(() => []);
+  if (partyId && topics.length) {
+    const conversations = await listByIds(store, "conversations", [
+      ...new Set(topics.map((x) => x.conversationId)),
+    ]);
+    const ofParty = new Set(
+      conversations.filter((c) => c.partyId === partyId).map((c) => c.id),
+    );
+    topics = topics.filter((x) => ofParty.has(x.conversationId));
+  }
   const visible: string[] = [];
   for (const topic of topics)
     if (await canOpenTopic(user, topic.id)) visible.push(topic.id);

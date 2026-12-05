@@ -152,7 +152,11 @@ export const pt = {
   "artwork.missingDesigner":
     "Sem designer: a arte é feita pela Wellmix e as correções ficam com {who}. Escolha o designer acima.",
   "artwork.title": "Artes",
-  "artwork.itemTitle": "Correções da arte deste produto",
+  "artwork.itemTitle": "Histórico de não conformidades da arte",
+  "artwork.itemHint":
+    "Problema achado depois que a arte foi aprovada (na amostra, na impressão ou na produção): volta ao designer para corrigir. Para devolver a arte antes de aprovar, use Reprovar no item acima.",
+  "artwork.itemWait":
+    "Registrar não conformidade fica disponível depois que a arte deste produto for aprovada. Antes disso, quem devolve a arte é o Reprovar.",
   "artwork.downloadAll": "Baixar todas as artes",
   "artwork.designer": "Designer",
   "artwork.saveDesigner": "Salvar designer",
@@ -353,7 +357,11 @@ export const en: Record<keyof typeof pt, string> = {
   "artwork.missingDesigner":
     "No designer: Wellmix makes the artwork and the fixes stay with {who}. Choose the designer above.",
   "artwork.title": "Artwork",
-  "artwork.itemTitle": "Artwork corrections for this product",
+  "artwork.itemTitle": "Artwork non-conformity history",
+  "artwork.itemHint":
+    "A problem found after the artwork was approved (in the sample, printing or production): it goes back to the designer to fix. To return the artwork before approving it, use Reject on the item above.",
+  "artwork.itemWait":
+    "Registering a non-conformity becomes available once this product's artwork is approved. Before that, Reject returns the artwork.",
   "artwork.downloadAll": "Download all artwork",
   "artwork.designer": "Designer",
   "artwork.saveDesigner": "Save designer",
@@ -534,7 +542,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "artwork.missingDesigner":
     "未指定设计师：设计稿由 Wellmix 制作，修改由 {who} 负责。请在上方选择设计师。",
   "artwork.title": "设计稿",
-  "artwork.itemTitle": "此产品的设计稿修改",
+  "artwork.itemTitle": "设计稿不合格记录",
+  "artwork.itemHint":
+    "设计稿批准后(样品、印刷或生产中)发现的问题:退回设计师修改。批准前要退回设计稿,请在上面的事项中使用“驳回”。",
+  "artwork.itemWait":
+    "此产品的设计稿批准后才能登记不合格。在此之前,用“驳回”退回设计稿。",
   "artwork.downloadAll": "下载全部设计稿",
   "artwork.designer": "设计师",
   "artwork.saveDesigner": "保存设计师",
