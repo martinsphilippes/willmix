@@ -50,7 +50,7 @@ export default async function BookingBatchDetailPage({
   if (!user) redirect(`/login?next=/app/booking/batch/${id}`);
   requireScreen(user, "booking");
   if (!isWellmix(user)) redirect("/app/booking");
-  const { error, run } = await searchParams;
+  const { error } = await searchParams;
   const t = await getT();
   const batch = await getBatch(user, id).catch(() => null);
   if (!batch) notFound();
@@ -108,17 +108,13 @@ export default async function BookingBatchDetailPage({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <BatchRunner
             batchId={batch.id}
-            canStart={open && queued}
-            autoStart={
-              open && queued && (batch.status === "running" || run === "1")
-            }
+            running={batch.status === "running" && queued}
+            canStart={batch.status === "ready" && queued}
             labels={{
               start: t("bookingBatch.start"),
-              resume: t("bookingBatch.resume"),
-              pause: t("bookingBatch.pause"),
-              progress: t("bookingBatch.progress"),
-              note: t("bookingBatch.runningNote"),
-              failed: t("bookingBatch.stepFailed"),
+              starting: t("bookingBatch.starting"),
+              running: t("bookingBatch.serverRunning"),
+              note: t("bookingBatch.serverNote"),
             }}
           />
           <div className="flex flex-wrap gap-2">
@@ -194,6 +190,14 @@ export default async function BookingBatchDetailPage({
                   <Badge tone={BATCH_BOOK_TONE[b.status]}>
                     {t(`bookingBatch.book.${b.status}`)}
                   </Badge>
+                  {b.reused ? (
+                    <div
+                      className="mt-1 max-w-[16rem] text-xs text-zinc-600"
+                      data-batch-reused
+                    >
+                      {t("bookingBatch.book.reused")}
+                    </div>
+                  ) : null}
                   {b.error ? (
                     <div className="mt-1 max-w-[16rem] text-xs text-red-700">
                       {batchErrorText(t, b.error, settings.bookingMaxItems)}

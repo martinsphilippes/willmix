@@ -67,6 +67,12 @@ export const pt = {
   "bookingBatch.replan": "Refazer o plano com estas regras",
   "bookingBatch.editRules": "Mudar as regras",
   "bookingBatch.start": "Começar a carga",
+  "bookingBatch.starting": "Começando…",
+  "bookingBatch.serverRunning":
+    "Importando no servidor, um book por vez. Esta tela se atualiza sozinha.",
+  "bookingBatch.serverNote":
+    "A carga roda no servidor: pode fechar a tela ou desligar o computador. Um book que já está no portal (mesmas planilhas, loja e tipo) não é criado de novo.",
+  "bookingBatch.book.reused": "Já estava no portal: ligado, sem criar outro.",
   "bookingBatch.pause": "Pausar",
   "bookingBatch.resume": "Continuar a carga",
   "bookingBatch.retry": "Tentar de novo os com erro",
@@ -172,6 +178,12 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingBatch.replan": "Rebuild the plan with these rules",
   "bookingBatch.editRules": "Change the rules",
   "bookingBatch.start": "Start the load",
+  "bookingBatch.starting": "Starting…",
+  "bookingBatch.serverRunning":
+    "Importing on the server, one book at a time. This page refreshes by itself.",
+  "bookingBatch.serverNote":
+    "The load runs on the server: you can close this page or turn off the computer. A book already in the portal (same sheets, store and type) is not created again.",
+  "bookingBatch.book.reused": "Already in the portal: linked, not created again.",
   "bookingBatch.pause": "Pause",
   "bookingBatch.resume": "Continue the load",
   "bookingBatch.retry": "Retry the ones with errors",
@@ -276,6 +288,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.replan": "按这些规则重新生成计划",
   "bookingBatch.editRules": "修改规则",
   "bookingBatch.start": "开始导入",
+  "bookingBatch.starting": "正在开始…",
+  "bookingBatch.serverRunning": "正在服务器上导入，每次一个 Book。本页面会自动刷新。",
+  "bookingBatch.serverNote":
+    "导入在服务器上运行：可以关闭本页面或关闭电脑。门户中已有的 Book（相同表格、店铺和类型）不会重复创建。",
+  "bookingBatch.book.reused": "门户中已有：已关联，不重复创建。",
   "bookingBatch.pause": "暂停",
   "bookingBatch.resume": "继续导入",
   "bookingBatch.retry": "重试有错误的",
