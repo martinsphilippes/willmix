@@ -148,18 +148,8 @@ export default async function BookingLotsPage({
         subtitle={t("bookingLots.subtitle")}
         actions={
           <>
-            <LinkButton href="/app/booking/selection" variant="secondary">
-              {t("nav.bookingSelection")}
-            </LinkButton>
-            {entries ? (
-              <LinkButton
-                href="/app/booking/import"
-                variant="primary"
-                data-booking-import-link
-              >
-                {t("bookingLots.import")}
-              </LinkButton>
-            ) : null}
+            {/* "Importar vários books" no lugar do atalho da Seleção de itens
+                (dono, 05/12/2026; a Seleção segue no menu). */}
             {entries && isWellmix(user) ? (
               <LinkButton
                 href="/app/booking/batch"
@@ -167,6 +157,15 @@ export default async function BookingLotsPage({
                 data-booking-batch-link
               >
                 {t("bookingBatch.open")}
+              </LinkButton>
+            ) : null}
+            {entries ? (
+              <LinkButton
+                href="/app/booking/import"
+                variant="primary"
+                data-booking-import-link
+              >
+                {t("bookingLots.import")}
               </LinkButton>
             ) : null}
           </>

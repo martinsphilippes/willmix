@@ -168,7 +168,7 @@ Teste: `tests/e2e/book-import-card.spec.ts` confere:
 
 ### Importar vários books (dono, 05/12/2026)
 
-Carga de muitos books de uma vez, em Book → "Importar vários books" (`/app/booking/batch`, botão também no "Importar book"). Só a Wellmix com a tela Book.
+Carga de muitos books de uma vez, em Book → "Importar vários books" (`/app/booking/batch`; o botão fica na lista de Books, no lugar do atalho da Seleção de itens, que segue no menu, e também no "Importar book"). Só a Wellmix com a tela Book.
 
 - **Origem:** o link de uma pasta do Google Drive compartilhada como "Qualquer pessoa com o link" (as subpastas entram, até 3 níveis; Google Sheets da pasta também) ou um .zip de até 50 MB. A pasta é listada sem credencial pela visão embutida do Drive e cada arquivo é baixado pelo endereço de download (`src/lib/services/drive-folder.ts`).
 - **Regras da carga** (quem importa escolhe a cada carga; `src/lib/booking-batch.ts`):
