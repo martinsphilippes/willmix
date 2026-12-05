@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { StepProductRow } from "@/lib/services/step-products";
-import { LANE_TONE } from "@/lib/step-products";
+import { LANE_TONE, type ProductNow } from "@/lib/step-products";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
 import { pinnedColumns } from "./pinned-columns";
 import { PhotoGallery } from "./photo-gallery";
@@ -25,6 +25,29 @@ import {
  * (como os produtos da Consulta), de quem é a vez, o prazo, cada item do
  * passo numa coluna e a situação; o produto abre a tela só dele.
  */
+
+/** "Aprovar ou devolver a arte"; na espera, "Espera: Enviar o die cut". */
+export function NowText({ t, now }: { t: Translate; now: ProductNow }) {
+  if (now.state === "done" || !now.action)
+    return <span className="text-zinc-500">{t("stepProducts.now.done")}</span>;
+  const action = t(`stepProducts.action.${now.action}` as DictionaryKey);
+  return (
+    <span
+      className={cx(
+        now.state === "todo" ? "font-semibold text-zinc-900" : "text-zinc-700",
+      )}
+    >
+      {now.state === "waiting"
+        ? t("stepProducts.now.waitingFor", { action })
+        : action}
+      {now.returned ? (
+        <span className="ml-1 font-medium text-red-700">
+          · {t("stepProducts.now.returned")}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 export function StepProductsTable({
   t,
@@ -62,6 +85,7 @@ export function StepProductsTable({
                 {t("stepProducts.col.product")}
               </Th>
               <Th className={nowrap}>{t("stepProducts.col.status")}</Th>
+              <Th>{t("stepProducts.col.now")}</Th>
               <Th className={nowrap}>{t("stepProducts.col.due")}</Th>
               {shownLanes.map((lane) => (
                 <Th key={lane} className={nowrap} data-step-product-lane={lane}>
@@ -130,16 +154,22 @@ export function StepProductsTable({
                       ) : null}
                     </div>
                   </Td>
-                  <Td className={nowrap}>
-                    {r.turn ? (
-                      <Badge tone={turnTone(r.turn)}>
-                        {r.mine
-                          ? t("turn.waiting.you")
-                          : t(turnWaitingKey(r.turn))}
-                      </Badge>
-                    ) : (
+                  <Td className={nowrap} data-step-product-turn>
+                    {r.now.state === "done" || !r.now.party ? (
                       <Badge tone="success">{t("stepProducts.done")}</Badge>
+                    ) : (
+                      <Badge tone={turnTone(r.now.party)}>
+                        {r.now.state === "todo"
+                          ? t("turn.waiting.you")
+                          : t(turnWaitingKey(r.now.party))}
+                      </Badge>
                     )}
+                  </Td>
+                  <Td
+                    className="min-w-[12rem] text-xs"
+                    data-step-product-now={r.now.state}
+                  >
+                    <NowText t={t} now={r.now} />
                   </Td>
                   <Td
                     className={cx(

@@ -223,3 +223,21 @@ Pedido do dono: "não estamos respeitando os padrões de visão no nível de ped
 3. **Produto:** `?item=` abre só os itens daquele produto, com o cabeçalho "Produto n: nome" e a conversa do item do pedido (`ChatOpenButton`). Em Material de arte, a tela Die Cut (`/app/orders/<id>/die-cut`) tem a mesma tabela no alto e `?item=` mostra só o quadro daquele produto.
 
 O "Todos no passo" segue na tabela padrão de pedidos de sempre (`FlowAll`).
+
+### Quem espera o quê de quem (dono, 05/12/2026)
+
+Pergunta do dono: "Em arte, quando entro pelo lado da Wellmix, qual a ideia de interação? Primeiro deveria acontecer o quê? Quem está esperando o quê de quem?". A ordem de cada produto na Arte:
+
+1. **Fornecedor**: manda o die cut e a foto em alta (Material de arte). Sem aprovação: mandou, a agência pode começar (dono, 05/12/2026).
+2. **Wellmix**: escreve o briefing para a agência. Não é obrigatório e não trava ninguém (dono, 05/12/2026).
+3. **Agência**: faz e envia a arte.
+4. **Wellmix (Marketing)**: aprova ou devolve com o comentário; devolvida, a vez volta à agência.
+5. **Agência**: envia a arte final com o selo, depois do certificado (só produto com certificação).
+
+Na tela:
+
+- **Lista do passo:** a coluna **Próxima ação** diz, por pedido, o que cada produto espera e de quem, com a contagem ("Aguardando você · Aprovar ou devolver a arte (2)", "Aguardando agência · Fazer e enviar a arte (1)", "Aguardando fornecedor · Espera: Enviar o die cut (1)"); na Arte, sem o briefing, "Escrever o briefing para a agência" vem primeiro. O **Status** é o da primeira linha: "Aguardando você" só quando a vez é de quem vê (antes dizia "Aguardando você" em toda linha).
+- **Pedido:** o quadro **Como este passo anda** (`StepFlowBar`, `src/components/step-flow-bar.tsx`) com as partes na ordem, quem faz cada uma e quantos produtos já passaram dela; na tabela dos produtos, a coluna **Agora** (`productNow`, `summarizeNow` em `src/lib/step-products.ts`: o primeiro item aberto do produto e, se ele ainda espera um item anterior, de quem é esse item).
+- **Produto na Arte:** o die cut e a foto em alta do fornecedor em tamanho grande ao lado dos itens da arte.
+
+O item "Material de arte aprovado pelo Comprador" (`approval_art_material`, marco Material de arte do pedido) segue no código: ele não segura a arte, e tirá-lo espera a confirmação do dono.

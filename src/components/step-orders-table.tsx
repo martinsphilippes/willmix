@@ -10,9 +10,15 @@ import {
 } from "@/lib/flow";
 import { orderMilestoneText } from "@/lib/milestones";
 import { baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
-import { laneProgress, stepProductLanes } from "@/lib/step-products";
+import {
+  laneProgress,
+  laneRequirements,
+  productNow,
+  stepProductLanes,
+  summarizeNow,
+} from "@/lib/step-products";
 import { loadOrderCells } from "@/lib/services/order-cells";
-import { partyOfRole, turnTone } from "@/lib/turn";
+import { turnTone, turnWaitingKey, type TurnParty } from "@/lib/turn";
 import { FlowCases } from "./flow-cases";
 import {
   OrderStandardHeads,
@@ -63,6 +69,7 @@ export async function StepOrdersTable({
   tasks,
   t,
   wellmix,
+  viewer,
   seeValue = false,
   now = new Date(),
 }: {
@@ -70,6 +77,8 @@ export async function StepOrdersTable({
   tasks: Task[];
   t: Translate;
   wellmix: boolean;
+  /** Quem vê, como parte da vez (Wellmix, fornecedor, agência...). */
+  viewer: TurnParty | null;
   /** Valor total: só com "Ver valores e margem". */
   seeValue?: boolean;
   now?: Date;
@@ -149,6 +158,8 @@ export async function StepOrdersTable({
   const nowrap = "whitespace-nowrap";
   const num = "whitespace-nowrap text-right tabular-nums";
   const totalProducts = list.reduce((n, r) => n + r.mineProducts.size, 0);
+  const actionName = (base: string) =>
+    t(`stepProducts.action.${base}` as DictionaryKey);
   const laneName = (lane: string) =>
     t(`stepProducts.lane.${lane}` as DictionaryKey);
 
@@ -196,7 +207,7 @@ export async function StepOrdersTable({
                       {laneName(lane)}
                     </Th>
                   ))}
-                  <Th>{t("stepOrders.col.missing")}</Th>
+                  <Th>{t("stepOrders.col.next")}</Th>
                   <Th className={nowrap}>{t("stepOrders.col.since")}</Th>
                   <Th>
                     <span className="sr-only">{t("stepOrders.open")}</span>
@@ -220,17 +231,27 @@ export async function StepOrdersTable({
                     ? Math.max(0, Math.floor((now.getTime() - since) / DAY))
                     : null;
                   const supplier = partyOf(order.supplierId);
-                  const firstReq = row.tasks
-                    .flatMap((x) =>
-                      x.kind === "requirement" ? itemsInStep(step, x) : [],
-                    )
-                    .map((item) => reqs.find((r) => r.key === item.key))
-                    .find(Boolean);
-                  const turn = firstReq
-                    ? partyOfRole(firstReq.role, {
-                        trading: supplier?.type === "trading",
-                      })
-                    : null;
+                  const trading = supplier?.type === "trading";
+                  // O que cada produto espera agora e de quem (dono,
+                  // 05/12/2026), resumido por pedido: "Aprovar ou devolver a
+                  // arte (2)", "Fazer e enviar a arte (1)" com a agência...
+                  const nows = [
+                    ...laneRequirements(stepId(step), reqs).values(),
+                  ].map((byLane) =>
+                    productNow(lanes, byLane, reqs, { viewer, trading }),
+                  );
+                  const next = summarizeNow(nows);
+                  // Na Arte, o briefing da Wellmix (não obrigatório) vem
+                  // antes de tudo enquanto não foi escrito.
+                  const briefMissing =
+                    wellmix &&
+                    stepId(step) === "order/art" &&
+                    !order.artBrief?.text?.trim();
+                  const head = next[0] ?? null;
+                  const turn: TurnParty | null = briefMissing
+                    ? "wellmix"
+                    : (head?.party ?? null);
+                  const turnIsMine = briefMissing || head?.state === "todo";
                   const due = row.overdue ? (
                     <Badge tone="danger">{t("common.overdue")}</Badge>
                   ) : row.dueAt ? (
@@ -238,9 +259,6 @@ export async function StepOrdersTable({
                   ) : (
                     "—"
                   );
-                  const missing = [...row.missing.entries()]
-                    .map(([lane, n]) => `${laneName(lane)} (${n})`)
-                    .join(", ");
                   const cell = cells?.byKey.get(order.id);
                   return (
                     <tr
@@ -275,7 +293,9 @@ export async function StepOrdersTable({
                           <Td className={nowrap}>
                             {turn ? (
                               <StatusLink tone={turnTone(turn)} href={href}>
-                                {t("turn.waiting.you")}
+                                {turnIsMine
+                                  ? t("turn.waiting.you")
+                                  : t(turnWaitingKey(turn))}
                               </StatusLink>
                             ) : (
                               "—"
@@ -326,8 +346,53 @@ export async function StepOrdersTable({
                           </Td>
                         );
                       })}
-                      <Td className="text-xs text-zinc-600">
-                        {missing || "—"}
+                      <Td
+                        className="min-w-[16rem] text-xs"
+                        data-step-order-next
+                      >
+                        {briefMissing || next.length ? (
+                          <ul className="space-y-1">
+                            {briefMissing ? (
+                              <li
+                                className="font-semibold text-zinc-900"
+                                data-step-order-next-item="brief"
+                              >
+                                {t("stepOrders.brief")}
+                              </li>
+                            ) : null}
+                            {next.map((n) => (
+                              <li
+                                key={`${n.state}|${n.party}|${n.action}`}
+                                className="flex flex-wrap items-center gap-1"
+                                data-step-order-next-item={`${n.state}:${n.action}`}
+                              >
+                                {n.party ? (
+                                  <Badge tone={turnTone(n.party)}>
+                                    {n.state === "todo"
+                                      ? t("turn.waiting.you")
+                                      : t(turnWaitingKey(n.party))}
+                                  </Badge>
+                                ) : null}
+                                <span
+                                  className={
+                                    n.state === "todo"
+                                      ? "font-semibold text-zinc-900"
+                                      : "text-zinc-700"
+                                  }
+                                >
+                                  {n.state === "waiting"
+                                    ? t("stepProducts.now.waitingFor", {
+                                        action: actionName(n.action),
+                                      })
+                                    : actionName(n.action)}{" "}
+                                  ({n.count})
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          "—"
+                        )}
                       </Td>
                       <Td className={nowrap}>
                         {days === null

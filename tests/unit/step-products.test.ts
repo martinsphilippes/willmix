@@ -3,7 +3,9 @@ import {
   laneProgress,
   laneRequirements,
   laneState,
+  productNow,
   stepProductLanes,
+  summarizeNow,
 } from "@/lib/step-products";
 
 describe("pedido, depois produto", () => {
@@ -50,5 +52,78 @@ describe("pedido, depois produto", () => {
     expect(
       laneState({ status: "pending" }, { mine: false, waiting: false }),
     ).toBe("pending");
+  });
+});
+
+describe("quem espera o quê de quem", () => {
+  const req = (
+    key: string,
+    status: "done" | "pending" | "rejected",
+    role: string,
+  ) =>
+    ({ key, status, role }) as {
+      key: string;
+      status: "done" | "pending" | "rejected";
+      role: never;
+    };
+  const lanes = ["art", "art_review", "art_final"] as const;
+
+  it("sem o material do fornecedor, a arte espera o fornecedor", () => {
+    const all = [
+      req("die_cut__i1", "pending", "supplier"),
+      req("hd_photo__i1", "done", "supplier"),
+      req("art__i1", "pending", "agency"),
+      req("art_review__i1", "pending", "operator"),
+    ];
+    const row = laneRequirements("order/art", all).get("i1")!;
+    expect(productNow(lanes, row, all, { viewer: "wellmix" })).toEqual({
+      state: "waiting",
+      party: "supplier",
+      action: "die_cut",
+      returned: false,
+    });
+  });
+
+  it("com o material, a vez é da agência; com a arte, da Wellmix", () => {
+    const all = [
+      req("die_cut__i1", "done", "supplier"),
+      req("hd_photo__i1", "done", "supplier"),
+      req("art__i1", "pending", "agency"),
+      req("art_review__i1", "pending", "operator"),
+    ];
+    const row = laneRequirements("order/art", all).get("i1")!;
+    expect(productNow(lanes, row, all, { viewer: "wellmix" }).state).toBe(
+      "with",
+    );
+    all[2] = req("art__i1", "done", "agency");
+    const row2 = laneRequirements("order/art", all).get("i1")!;
+    expect(productNow(lanes, row2, all, { viewer: "wellmix" })).toMatchObject({
+      state: "todo",
+      party: "wellmix",
+      action: "art_review",
+    });
+  });
+
+  it("resume por pedido, a vez de quem vê primeiro", () => {
+    const out = summarizeNow([
+      { state: "with", party: "agency", action: "art", returned: false },
+      {
+        state: "todo",
+        party: "wellmix",
+        action: "art_review",
+        returned: false,
+      },
+      {
+        state: "todo",
+        party: "wellmix",
+        action: "art_review",
+        returned: false,
+      },
+      { state: "done", party: null, action: null, returned: false },
+    ]);
+    expect(out).toEqual([
+      { state: "todo", party: "wellmix", action: "art_review", count: 2 },
+      { state: "with", party: "agency", action: "art", count: 1 },
+    ]);
   });
 });
