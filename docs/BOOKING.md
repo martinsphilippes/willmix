@@ -166,6 +166,20 @@ Teste: `tests/e2e/book-import-card.spec.ts` confere:
 - que nenhuma tela rola para o lado;
 - que, com RMB escolhido e uma planilha sem moeda, o item fica em RMB.
 
+### Importar vários books (dono, 05/12/2026)
+
+Carga de muitos books de uma vez, em Book → "Importar vários books" (`/app/booking/batch`; o botão fica na lista de Books, no lugar do atalho da Seleção de itens, que segue no menu, e também no "Importar book"). Só a Wellmix com a tela Book.
+
+- **Origem:** o link de uma pasta do Google Drive compartilhada como "Qualquer pessoa com o link" (as subpastas entram, até 3 níveis; Google Sheets da pasta também) ou um .zip de até 50 MB. A pasta é listada sem credencial pela visão embutida do Drive e cada arquivo é baixado pelo endereço de download (`src/lib/services/drive-folder.ts`).
+- **Regras da carga** (quem importa escolhe a cada carga; `src/lib/booking-batch.ts`):
+  - molde do nome do arquivo com as peças CIDADE, DIAMES, LOJA, TIPO e IGNORAR, separadas por "_" (padrão `CIDADE_DIAMES_LOJA_TIPO`); a última peça fica com o resto do nome e o arquivo sem a data também vale;
+  - juntar as partes (`_part1`, `_part 2`…) no mesmo book, na ordem das partes;
+  - o que forma o mesmo book: mesma loja, mesmo dia e mesmo tipo (padrão do dono: os três); nada marcado, cada planilha é um book;
+  - moeda padrão e FOB ou EXW com o valor.
+- **Plano antes de gravar:** ler a origem grava a carga (`booking_batches`) com um book por grupo e os arquivos fora do plano (não é planilha, nome fora do molde, sem tipo). Antes de começar, as regras podem mudar e o plano é refeito.
+- **A carga:** a tela importa um book por vez (`runNextBatchBook`, uma chamada por book para caber no tempo da Vercel), pela mesma importação do "Importar book" (`createBookingLotFromSheet`): Nº da loja e Tipo de item do nome do arquivo, o Supplier de dentro da planilha (`supplierFromSheet`: o nome mais frequente das linhas vira o nome do supplier e acha o parceiro do cadastro pelo nome), rascunho em nome de quem importou. Pausar, continuar (book parado no meio há mais de 10 minutos volta à fila), tentar de novo os com erro e parar a carga.
+- O limite de itens por book continua o das Configurações (`bookingMaxItems`); book acima dele fica com erro e volta pelo "Tentar de novo" depois de subir o limite.
+
 ### Responsável pelo booking (decisão do dono, 11/11/2026)
 
 - Cada booking tem um **parceiro responsável** (`booking_lots.partnerId`): o fornecedor dos itens ou outro parceiro (Trading, Factory, Supplier, GP ou tipo criado no painel), ativo.

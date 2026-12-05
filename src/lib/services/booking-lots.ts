@@ -312,6 +312,12 @@ export interface BookingLotMeta {
   exwValue?: number | null;
   /** Tipo de item do book. */
   itemType?: string | null;
+  /**
+   * Sem nome do supplier digitado, o da planilha (o mais frequente das
+   * linhas) vale como o nome do supplier e acha o parceiro do cadastro pelo
+   * nome (a carga de vários books; docs/BOOKING.md, "Importar vários books").
+   */
+  supplierFromSheet?: boolean;
 }
 
 /**
@@ -462,6 +468,17 @@ export async function createLotFromSheet(
     filter: { type: BOOK_FACTORY_MATCH_TYPES as never, active: true },
   });
   const supplier = matchSheetSupplier(suppliers, hint);
+  if (
+    options.supplierFromSheet &&
+    !clip(options.supplierName, 160) &&
+    hint.name
+  ) {
+    options = { ...options, supplierName: hint.name };
+    if (!options.partnerId) {
+      const partnerId = await partnerByName(hint.name);
+      if (partnerId) options = { ...options, partnerId };
+    }
+  }
   const sheetDate = mostCommon(
     groups.map((g) => asText(g.reading.sheetDate, 40)),
   );

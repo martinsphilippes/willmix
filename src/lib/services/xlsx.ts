@@ -40,6 +40,8 @@ interface ZipRecord {
 
 interface Zip {
   get(name: string): Uint8Array | null;
+  /** Os caminhos das entradas, na ordem do diretório central. */
+  names(): string[];
 }
 
 /**
@@ -84,6 +86,7 @@ function openZip(bytes: Uint8Array, budget = MAX_TOTAL_BYTES): Zip {
   const cache = new Map<string, Uint8Array>();
   let used = 0;
   return {
+    names: () => [...records.keys()],
     get(name) {
       const cached = cache.get(name);
       if (cached) return cached;
@@ -215,6 +218,19 @@ function sharedStrings(zip: Zip, maxBytes = Infinity): string[] {
   const out: string[] = [];
   for (const [, inner] of tags(decode(entry), "si")) out.push(textRuns(inner));
   return out;
+}
+
+/**
+ * Um .zip qualquer (a carga de vários books; docs/BOOKING.md, "Importar vários
+ * books"): as entradas e o conteúdo de uma, com o mesmo teto do que se
+ * descompacta. Erros: `xlsx_invalid` (não é zip) e `xlsx_too_large`.
+ */
+export function zipEntryNames(bytes: Uint8Array): string[] {
+  return openZip(bytes).names();
+}
+
+export function zipEntry(bytes: Uint8Array, name: string): Uint8Array | null {
+  return openZip(bytes).get(name);
 }
 
 /** Lista as planilhas do arquivo na ordem do workbook. */
