@@ -87,8 +87,19 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
       els.map((el) => el.getAttribute("data-party-type-filter-option")),
     );
   // Clientes saíram de Parceiros (Cadastros → Clientes, 15/11/2026); os
-  // tipos com aba própria não estão no seletor.
-  expect(values.slice(0, 2)).toEqual(["others", "gp"]);
+  // tipos com aba própria não estão no seletor. "Todos os outros" no alto e
+  // o resto em ordem alfabética (dono, 05/12/2026), com o GP entre eles.
+  expect(values[0]).toBe("others");
+  expect(values).toContain("gp");
+  const labels = await page
+    .locator("[data-party-type-filter-option]")
+    .allInnerTexts();
+  const rest = labels.slice(1).map((l) => l.replace("✓", "").trim());
+  expect(rest).toEqual(
+    [...rest].sort((a, b) =>
+      a.localeCompare(b, "pt-BR", { numeric: true, sensitivity: "base" }),
+    ),
+  );
   for (const own of ["customer", "supplier", "trading", "factory"])
     expect(values).not.toContain(own);
   await input.press("Escape");

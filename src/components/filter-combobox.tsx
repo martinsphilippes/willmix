@@ -50,12 +50,12 @@ export function FilterCombobox({
   const [active, setActive] = useState(0);
   const open = query !== null;
   const current = options.find((o) => o.value === selected) ?? options[0];
-  // Ordem alfabética (a opção "Todos", sem valor, fica no alto) e busca em
+  // Ordem alfabética (a primeira opção, o "Todos" do filtro, fica no alto) e busca em
   // qualquer parte do texto (dono, 05/12/2026).
   const shown = useMemo(() => {
     const q = fold(query ?? "");
     const sorted = sortOptionsByLabel(options, (o) => o.label, {
-      isBlank: (o) => o.value === "",
+      isBlank: (o) => o.value === "" || o === options[0],
     });
     return q ? sorted.filter((o) => fold(o.label).includes(q)) : sorted;
   }, [options, query]);
@@ -101,7 +101,7 @@ export function FilterCombobox({
           setActive(
             Math.max(
               sortOptionsByLabel(options, (o) => o.label, {
-                isBlank: (o) => o.value === "",
+                isBlank: (o) => o.value === "" || o === options[0],
               }).findIndex((o) => o.value === selected),
               0,
             ),

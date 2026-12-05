@@ -65,7 +65,7 @@ export function ProfileViewSwitcher({
           className={`rounded-md border-0 bg-white font-medium text-zinc-900 ${
             variant === "light"
               ? "max-w-44 px-2.5 py-2 text-sm sm:max-w-56"
-              : "max-w-28 px-2 py-1 text-xs focus-visible:outline-white lg:max-w-56"
+              : "min-w-28 max-w-28 px-2 py-1 text-xs focus-visible:outline-white lg:max-w-56"
           }`}
         >
           <option value="">{labels.mine}</option>
