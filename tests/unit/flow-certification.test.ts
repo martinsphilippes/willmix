@@ -453,18 +453,25 @@ describe("pedido com dois produtos na Certificação", () => {
         `href="/app/flow/order/certification/${order.id}"`,
       );
     }
-    // Sem produto: tudo do passo (os dois).
+    // Sem produto (pedido, depois produto, dono 05/12/2026): a tabela dos
+    // produtos, cada um com o link só dele; os itens ficam no produto.
     const whole = await html(ocp, order.id, null);
-    for (const item of itemIds)
-      expect(whole).toContain(`data-flow-order-item="${item}"`);
+    for (const item of itemIds) {
+      expect(whole).toContain(`data-step-product="${item}"`);
+      expect(whole).toContain(
+        `href="/app/flow/order/certification/${order.id}?item=${item}"`,
+      );
+      expect(whole).not.toContain(`data-flow-order-item="${item}"`);
+    }
+    expect(whole).toContain("data-step-products-pick");
     expect(whole).not.toContain("data-flow-order-focus");
-    // Produto que não é deste pedido: o aviso e tudo do passo.
+    // Produto que não é deste pedido: o aviso e a tabela dos produtos.
     const stray = await html(ocp, order.id, "outro-item");
     expect(stray).toContain(
       translator("pt")("flow.order.focus.missing").replace(/"/g, "&quot;"),
     );
     for (const item of itemIds)
-      expect(stray).toContain(`data-flow-order-item="${item}"`);
+      expect(stray).toContain(`data-step-product="${item}"`);
     // Outra empresa não abre o pedido, nem com o link do produto.
     expect(await html(supplierB, order.id, itemIds[0])).toBe("");
   });

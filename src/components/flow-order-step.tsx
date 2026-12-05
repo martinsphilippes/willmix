@@ -5,6 +5,11 @@ import {
   stepChatRoles,
 } from "./order-step-chat";
 import { ArtBriefCard } from "./art-brief-card";
+import { ChatOpenButton } from "./chat-open-button";
+import { StepProductsTable } from "./step-products-table";
+import { stepProductLanes } from "@/lib/step-products";
+import { stepProductRows } from "@/lib/services/step-products";
+import { productDues } from "@/lib/services/step-product-dues";
 import { CertAgendaCard } from "./cert-agenda-card";
 import type { Requirement, User } from "@/lib/db/schema";
 import {
@@ -236,6 +241,32 @@ export async function FlowOrderInStep({
     live(r)
       ? stepWaiting(t, r, requirements, order.flow === "supplier_request")
       : null;
+
+  // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): nos
+  // passos com itens por produto, a tabela dos produtos do pedido; sem um
+  // produto aberto e com mais de um, a lista embaixo fica só com os itens do
+  // pedido inteiro, e cada produto resolve os dele na tela só dele.
+  const productLanes = stepProductLanes(id);
+  const productRows = productLanes
+    ? await stepProductRows({
+        user,
+        order,
+        stepId: id,
+        requirements: mine,
+        mine: canAct,
+        waiting: (r) => !!waitingOf(r),
+        hrefOf: (itemId) => orderInStepHref(step, order.id, itemId),
+        dueOf: await productDues(user, step, order.id),
+      }).catch(() => [])
+    : [];
+  const byProduct = productRows.length > 1 && !focusOn;
+  const focusRow = focusOn
+    ? (productRows.find((p) => p.itemId === focus) ?? null)
+    : null;
+
+  const listed = byProduct
+    ? shown.filter((r) => itemIdOf(r.key) === null)
+    : shown;
 
   // Passos do embarque, da origem, da certificação e das amostras do passo.
   const importFlow = await import("@/lib/services/import-flow");
@@ -639,7 +670,37 @@ export async function FlowOrderInStep({
           />
         </>
       ) : null}
-      {shown.length ? (
+      {productRows.length ? (
+        <StepProductsTable
+          t={t}
+          rows={productRows}
+          lanes={productLanes ?? []}
+          current={focusOn ? focus : null}
+        />
+      ) : null}
+      {focusRow ? (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-lg border border-brand-200 bg-brand-50/50 px-4 py-2"
+          data-step-product-focus={focusRow.itemId}
+        >
+          <span className="font-semibold text-zinc-900">
+            {t("stepProducts.focus", {
+              n: String(focusRow.seq),
+              name: focusRow.name,
+            })}
+          </span>
+          <ChatOpenButton
+            target={{ orderId: order.id, orderItemId: focusRow.itemId }}
+            label={t("stepProducts.chat")}
+          />
+        </div>
+      ) : null}
+      {byProduct ? (
+        <p className="text-sm text-zinc-600" data-step-products-pick>
+          {t("stepProducts.pick")}
+        </p>
+      ) : null}
+      {listed.length ? (
         <Card
           title={t(
             focusOn ? "flow.order.focus.title" : "flow.order.items.step",
@@ -658,7 +719,7 @@ export async function FlowOrderInStep({
             </p>
           ) : null}
           <ul className="divide-y divide-zinc-100" data-flow-order-requirements>
-            {shown.map(itemRow)}
+            {listed.map(itemRow)}
           </ul>
         </Card>
       ) : null}
