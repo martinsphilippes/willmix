@@ -184,7 +184,16 @@ export default async function BookingBatchDetailPage({
                   {b.store ?? "—"}
                 </Td>
                 <Td>{b.day ?? "—"}</Td>
-                <Td>{b.itemType ?? "—"}</Td>
+                <Td>
+                  {b.bookItemType ?? b.itemType ?? "—"}
+                  {b.bookItemType &&
+                  b.itemType &&
+                  b.bookItemType !== b.itemType ? (
+                    <div className="text-xs text-zinc-500" data-no-translate>
+                      {b.itemType}
+                    </div>
+                  ) : null}
+                </Td>
                 <Td>
                   <ul className="space-y-0.5 text-xs text-zinc-600">
                     {b.files.map((f) => (
