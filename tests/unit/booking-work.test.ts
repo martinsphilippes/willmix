@@ -230,6 +230,30 @@ describe("importar o book", () => {
     ).rejects.toThrow("booking_sheets_too_many");
   });
 
+  it("itens por importação seguem a chave das Configurações (padrão 200, somando as planilhas)", async () => {
+    const { DEFAULT_SETTINGS, setSetting } = await import("@/lib/settings");
+    expect(DEFAULT_SETTINGS.bookingMaxItems).toBe(200);
+    // Mais que os 80 de antes numa planilha só: entra.
+    const big = await svc.createBookingLotFromSheet(
+      admin,
+      file(Array.from({ length: 85 }, (_, i) => row(`BIG-${i}`, `Item ${i}`))),
+    );
+    expect(big.itemCount).toBe(85);
+    await setSetting("bookingMaxItems", 2);
+    try {
+      const before = (await getStore().list("booking_lots")).length;
+      await expect(
+        svc.createBookingLotFromSheet(admin, [
+          file([row("MX-1", "a"), row("MX-2", "b")]),
+          file([row("MX-3", "c")]),
+        ]),
+      ).rejects.toThrow("booking_items_too_many");
+      expect((await getStore().list("booking_lots")).length).toBe(before);
+    } finally {
+      await setSetting("bookingMaxItems", 200);
+    }
+  });
+
   it("o parceiro também lança várias planilhas com Loja/Fábrica e tipo", async () => {
     const lot = await partner.launchPartnerBooking(
       supplierA,

@@ -10,6 +10,7 @@ import {
 import type { Translate } from "@/i18n";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
+import { getSettings } from "@/lib/settings";
 import {
   bookingCapacityShown,
   bookingItemFieldKind,
@@ -370,7 +371,11 @@ export async function PartnerBookingLaunch({
     `bookingLots.error.${error}`,
     `sheetImport.error.${error}`,
   ].find((k) => k in dictionaries.pt) as DictionaryKey | undefined;
-  const errorText = !error ? null : known ? t(known) : fallbackError(t, error);
+  const errorText = !error
+    ? null
+    : known
+      ? t(known, { n: (await getSettings()).bookingMaxItems })
+      : fallbackError(t, error);
   return (
     <>
       <PageHeader

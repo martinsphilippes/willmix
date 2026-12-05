@@ -61,6 +61,12 @@ export const DEFAULT_SETTINGS = {
    */
   bookingLockSlaHours: 3,
   /**
+   * Itens por importação de book (dono, 05/12/2026; docs/BOOKING.md,
+   * "Itens por importação"): o total das planilhas de uma importação. Era
+   * fixo em 80 por planilha; o padrão passou a 200.
+   */
+  bookingMaxItems: 200,
+  /**
    * Trabalhar o book na tela do book (dono, 24/11/2026): "Selecionar os
    * marcados" e "Recusar os marcados" na tabela dos itens. Desligada, a
    * seleção é só pela tela Seleção de itens; travar e liberar continuam.
@@ -359,6 +365,13 @@ export const DEFAULT_SETTINGS = {
   /** Importadora dona da plataforma (preparação multi-importador; um só valor hoje). */
   importerName: "Wellmix",
 };
+
+/**
+ * Faixa aceita para os itens por importação de book (`bookingMaxItems`): o
+ * teto protege o tempo da requisição (cada item grava fotos e linha).
+ */
+export const BOOKING_MAX_ITEMS_MIN = 1;
+export const BOOKING_MAX_ITEMS_MAX = 1000;
 
 /**
  * Frete por m³ refeito a cada planilha de frete importada: aplicado, ou

@@ -67,7 +67,13 @@ import {
 } from "@/lib/workflow/engine";
 import { audit } from "@/lib/services/audit";
 import { requesterTarget, notify } from "@/lib/services/notifications";
-import { DEFAULT_SETTINGS, setSetting, type SettingKey } from "@/lib/settings";
+import {
+  BOOKING_MAX_ITEMS_MAX,
+  BOOKING_MAX_ITEMS_MIN,
+  DEFAULT_SETTINGS,
+  setSetting,
+  type SettingKey,
+} from "@/lib/settings";
 import { loginLabel } from "@/lib/auth/login-id";
 import { AI_PROMPT_MAX } from "@/lib/ai-references";
 import {
@@ -1485,6 +1491,16 @@ export async function saveSettingsAction(form: FormData) {
         const n = Number(String(raw).replace(",", "."));
         if (!Number.isFinite(n) || n < 0.25 || n > 240)
           throw new Error("booking_lock_sla_invalid");
+        value = n;
+      } else if (key === "bookingMaxItems") {
+        // Itens por importação de book (docs/BOOKING.md, "Itens por importação").
+        const n = Number(raw);
+        if (
+          !Number.isInteger(n) ||
+          n < BOOKING_MAX_ITEMS_MIN ||
+          n > BOOKING_MAX_ITEMS_MAX
+        )
+          throw new Error("booking_max_items_invalid");
         value = n;
       } else if (key === "samplingSlaDays") {
         const n = Number(raw);

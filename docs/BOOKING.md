@@ -48,7 +48,7 @@ Decisões:
 Telas:
 
 - **`/app/booking`**: tabela dos bookings (nº, status, origem, fornecedor, data, planilha, itens, incompletos, sinais da previsão de preço, responsável, carregado em). Os sinais da previsão, a coluna da previsão na grade do booking e o cartão "Refazer a previsão" só aparecem com "Ver preço de compra" (dono, 15/11/2026; docs/LINHA_DE_VISAO.md, seção 7). Clicar no cabeçalho ordena (de novo inverte); a busca filtra por qualquer campo enquanto se digita. Tudo no navegador (`searchBookingLots`, `sortBookingLots`). Botão **Importar booking**.
-- **`/app/booking/import`**: arquivo (.xlsx/.xls, até 80 itens, subido direto ao armazenamento quando grande) ou link do Google Sheets, e a moeda dos preços sem moeda (só completa a linha sem moeda na coluna nem no cabeçalho do preço; nunca troca a moeda que veio no arquivo). Usa o mesmo leitor da ficha técnica (`parseProductSheet`); os erros de leitura têm os mesmos textos.
+- **`/app/booking/import`**: arquivo (.xlsx/.xls, até o máximo de itens das Configurações, subido direto ao armazenamento quando grande; seção "Itens por importação") ou link do Google Sheets, e a moeda dos preços sem moeda (só completa a linha sem moeda na coluna nem no cabeçalho do preço; nunca troca a moeda que veio no arquivo). Usa o mesmo leitor da ficha técnica (`parseProductSheet`); os erros de leitura têm os mesmos textos.
 - **`/app/booking/lots/[id]`**: dados do booking (fornecedor e data gravam sozinhos no rascunho), sugestão de cadastro do fornecedor, fechar, status, observação e a tabela dos itens com todos os campos (no rascunho, cada campo grava sozinho ao sair dele; obrigatório vazio fica destacado), a conferência do que falta e a previsão de preço (sinal, venda prevista, com frete, lucro, meta e o que faltou).
 - **Ligações do item** (fase 4b, docs/MILESTONES.md "Ligações entre book, seleção, produto e pedido"): na tabela dos itens do book, a coluna "Ligações" leva à seleção, às solicitações ao fornecedor, ao produto e aos pedidos de cada item (só a Wellmix, só as telas que o login abre).
 
@@ -57,6 +57,10 @@ Onde está: regras puras em `src/lib/booking-lots.ts`; serviço em `src/lib/serv
 Banco: tabelas `booking_lots` e `booking_items` (docs/APPWRITE.md). Antes da publicação (`npm run appwrite:push`), a lista avisa "esquema desatualizado" e não oferece a importação.
 
 Permissões: importar, editar, fechar, analisar e selecionar são só da Wellmix com a tela Booking. Cadastrar o fornecedor sugerido também é dessa tela. Cliente, fornecedor e parceiros não veem bookings, itens, fotos nem a planilha guardada (documentos internos). Única exceção: o login externo com a tela Booking no perfil (de fábrica, só a Trading) lança e lê os bookings da própria empresa, sem a análise ("Booking do Trading", abaixo).
+
+### Itens por importação (dono, 05/12/2026)
+
+Um book com mais de 80 itens não subia: o leitor da planilha tinha o teto fixo de 80 produtos por planilha, herdado da importação de produtos. Agora a importação de book (Wellmix, parceiro que lança e resposta ao convite) não usa esse teto: vale a chave **Itens por importação de book** das Configurações (aba Book e consulta, `bookingMaxItems`, padrão **200**, de 1 a 1000), contada no **total das planilhas** de uma importação. Passou disso, nada é gravado e o aviso diz o máximo (`booking_items_too_many`). A releitura das fotos de um book que já existe ("Buscar as fotos na planilha") não tem teto. A importação de produtos (ficha técnica) segue com 80 (`MAX_SHEET_PRODUCTS`). As telas que recebem a importação têm `maxDuration` 300 para o book grande caber no tempo da Vercel.
 
 ### Dinâmica dos books (dono, 23/11/2026)
 

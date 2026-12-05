@@ -439,16 +439,23 @@ export async function createLotFromSheet(
     file: Awaited<ReturnType<typeof sheetBytes>>;
     parsed: ReturnType<typeof parseProductSheet>;
   }> = [];
+  // Itens por importação (dono, 05/12/2026): o total das planilhas, pela
+  // chave das Configurações (padrão 200), no lugar dos 80 por planilha.
+  const { getSettings } = await import("@/lib/settings");
+  const maxItems = (await getSettings()).bookingMaxItems;
   for (const one of sources) {
     const file = await sheetBytes(one);
     const parsed = parseProductSheet(file.bytes, {
       sheet: options.sheet ?? null,
       defaultCurrency: options.defaultCurrency ?? null,
+      maxProducts: null,
     });
     sheets.push({ source: one, file, parsed });
   }
   const groups = sheets.flatMap((sh) => sh.parsed.groups);
   if (!groups.length) throw new SheetImportError("no_rows");
+  if (groups.length > maxItems)
+    throw new BookingLotError("booking_items_too_many");
   const store = getStore();
   const hint = supplierHintOf(groups);
   const suppliers = await store.list("parties", {
@@ -2185,8 +2192,10 @@ export async function reloadBookingLotPhotos(
     try {
       if (!file.documentId) throw new SheetImportError("file_gone");
       const { bytes } = await sheetBytes({ documentId: file.documentId });
+      // O book já existe: a releitura não tem teto de itens.
       groups = parseProductSheet(bytes, {
         sheet: k === 0 ? lot.sheetName : null,
+        maxProducts: null,
       }).groups;
     } catch (error) {
       console.error("[booking-photos] planilha", lot.id, k, error);
