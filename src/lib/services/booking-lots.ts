@@ -822,24 +822,18 @@ export async function listBookingLots(
   lots = lots.filter((lot) => !bookingLotPreparing(lot.status));
   const locks = await listBookingLocks();
   lots = await lotsVisibleTo(user, lots, locks);
+  const { listByIds } = await import("@/lib/db/lookup");
+  // Só os parceiros dos books (desempenho, 05/12/2026; antes: os ~5,6 mil
+  // fornecedores inteiros e, um a um, os de outros tipos).
   const [parties, users] = await Promise.all([
-    store.list("parties", { filter: { type: "supplier" } }),
+    listByIds(
+      store,
+      "parties",
+      lots.flatMap((l) => [l.partnerId, l.supplierId]),
+    ),
     store.list("users"),
   ]);
   const partyOf = new Map(parties.map((p) => [p.id, p]));
-  // Responsáveis e Fábricas de outros tipos (Trading, Factory…): um a um,
-  // são poucos.
-  const otherPartners = [
-    ...new Set(
-      lots
-        .flatMap((l) => [l.partnerId, l.supplierId])
-        .filter((id): id is string => !!id && !partyOf.has(id)),
-    ),
-  ];
-  for (const p of await Promise.all(
-    otherPartners.map((id) => store.get("parties", id)),
-  ))
-    if (p) partyOf.set(p.id, p);
   const userOf = new Map(users.map((u) => [u.id, u]));
   const canRelease = await releaserOf(user, users);
   const itemsOf = new Map<string, BookingItem[]>();

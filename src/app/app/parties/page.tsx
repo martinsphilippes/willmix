@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isAdmin } from "@/lib/auth/permissions";
 import { loginLabel } from "@/lib/auth/login-id";
-import { getStore, type Party, type User } from "@/lib/db";
+import { getStore, PARTY_TYPES, type Party, type User } from "@/lib/db";
 import { PARTY_TYPE_SCREEN } from "@/lib/party-types";
 import {
   partnerTypeName,
@@ -99,7 +99,12 @@ export default async function PartiesPage({
   const store = getStore();
   const admin = isAdmin(user);
   const [allParties, catalog, users, rules, affected] = await Promise.all([
-    store.list("parties", { orderBy: "name" }),
+    // Só os parceiros (desempenho, 05/12/2026): antes vinham também os
+    // ~27 mil clientes, descartados logo abaixo.
+    store.list("parties", {
+      filter: { type: PARTY_TYPES.filter((type) => type !== "customer") },
+      orderBy: "name",
+    }),
     getPartnerTypeCatalog(),
     store.list("users"),
     // Regra "cadastro e login ativos" (R7) e quem ela bloqueia ou bloquearia.

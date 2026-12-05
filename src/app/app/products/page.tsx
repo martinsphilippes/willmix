@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getStore } from "@/lib/db";
-import { listColumns } from "@/lib/db/lookup";
+import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
 import { missingForCompletion } from "@/lib/services/purchase-sheet-calc";
@@ -87,7 +87,25 @@ export default async function ProductsPage({
   const t = await getT();
   const store = getStore();
   const [allProducts, lines, suppliers] = await Promise.all([
-    store.list("products", { orderBy: "name" }),
+    // Só as colunas da busca, dos filtros e da ordem (desempenho, 05/12/2026):
+    // a linha inteira (com a cópia do ERP) vem só para a página mostrada.
+    listColumns(
+      store,
+      "products",
+      [
+        "name",
+        "sku",
+        "supplierSku",
+        "category",
+        "notes",
+        "specification",
+        "active",
+        "approvalStatus",
+        "lineId",
+        "supplierId",
+      ],
+      { orderBy: "name" },
+    ),
     store.list("product_lines", { orderBy: "name" }),
     // Fornecedores: só id e nome (nome na coluna e na busca); o filtro
     // escolhe por busca (~5,7 mil fornecedores não cabem numa lista).
@@ -139,7 +157,11 @@ export default async function ProductsPage({
   // Uma página por vez: ficha, fotos, variações e vínculos só dos produtos
   // mostrados (o cadastro tem dezenas de milhares de produtos).
   const paging = productPage(products.length, sp.page);
-  const visible = products.slice(paging.start, paging.end);
+  const pageIds = products.slice(paging.start, paging.end).map((p) => p.id);
+  const fullById = indexBy(await listByIds(store, "products", pageIds), "id");
+  const visible = pageIds
+    .map((id) => fullById.get(id))
+    .filter((p): p is NonNullable<typeof p> => !!p);
   const visibleIds = visible.map((p) => p.id);
   // Outros fornecedores de cada produto (além do principal), numa consulta.
   const links = await listLinksForProducts(visibleIds);
