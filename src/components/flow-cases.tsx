@@ -80,6 +80,7 @@ export function FlowCases({
       <thead>
         <tr>
           <Th>{t("flow.cases.what")}</Th>
+          <Th>{t("flow.cases.detail")}</Th>
           <Th>{t("flow.cases.order")}</Th>
           {suppliers ? <Th>{t("flow.cases.supplier")}</Th> : null}
           <Th>{t("flow.cases.due")}</Th>
@@ -104,13 +105,12 @@ export function FlowCases({
               data-flow-case-item={productOfCase(step, task) ?? undefined}
               className={cx(rowClass, "group/row")}
             >
-              <Td>
-                <div className="font-medium text-zinc-900">
-                  {caseTitle(task, t)}
-                </div>
-                <div className="text-xs text-zinc-500">
-                  {caseDetail(task, step, t)}
-                </div>
+              {/* Uma informação por coluna (dono, 05/12/2026). */}
+              <Td className="font-medium text-zinc-900">
+                {caseTitle(task, t)}
+              </Td>
+              <Td className="text-zinc-700">
+                {caseDetail(task, step, t) || "—"}
               </Td>
               <Td className="whitespace-nowrap">
                 {task.orderNumber ? `#${task.orderNumber}` : "—"}

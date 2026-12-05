@@ -22,11 +22,8 @@ import { FlowAll } from "@/components/flow-all";
 import { isWellmix } from "@/lib/auth/permissions";
 import { canSeeMoney } from "@/lib/auth/function-access";
 import { partnerStepsOf, stepId } from "@/lib/flow";
-import { FlowCases } from "@/components/flow-cases";
 import { StepOrdersTable } from "@/components/step-orders-table";
-import { stepProductLanes } from "@/lib/step-products";
 import { partyOfRole } from "@/lib/turn";
-import { orderSupplierNames } from "@/lib/services/order-supplier-names";
 import { FlowStepWork } from "@/components/flow-step-work";
 import {
   FlowFreightWork,
@@ -329,29 +326,17 @@ export default async function FlowStepPage({
           <Alert tone="success">{t("flow.work.saved")}</Alert>
         </div>
       ) : null}
-      {stepProductLanes(stepId(step)) ? (
-        // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): uma
-        // linha por pedido, como a Consulta; o pedido abre os produtos.
-        <StepOrdersTable
-          step={step}
-          tasks={tasks}
-          t={t}
-          wellmix={wellmix}
-          viewer={wellmix ? "wellmix" : partyOfRole(user.role)}
-          seeValue={wellmix && canSeeMoney(user)}
-        />
-      ) : (
-        <FlowCases
-          step={step}
-          tasks={tasks}
-          t={t}
-          suppliers={
-            wellmix
-              ? await orderSupplierNames(tasks.map((x) => x.orderId))
-              : undefined
-          }
-        />
-      )}
+      {/* Pedido, depois produto ou item (dono, 05/12/2026; docs/FLOW_MENU.md):
+          em todo passo, uma linha por pedido, como a Consulta; o pedido abre
+          os produtos ou os itens dele no passo. */}
+      <StepOrdersTable
+        step={step}
+        tasks={tasks}
+        t={t}
+        wellmix={wellmix}
+        viewer={wellmix ? "wellmix" : partyOfRole(user.role)}
+        seeValue={wellmix && canSeeMoney(user)}
+      />
       {listOnly ? null : (
         <>
           <FlowRequirementWork user={user} step={step} tasks={all} t={t} />

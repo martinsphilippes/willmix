@@ -224,6 +224,18 @@ Pedido do dono: "não estamos respeitando os padrões de visão no nível de ped
 
 O "Todos no passo" segue na tabela padrão de pedidos de sempre (`FlowAll`).
 
+### Tabelas dos passos: pedido, item e conversa (dono, 05/12/2026)
+
+Pedido do dono: "varredura completa no portal para deixarmos de ter tabelas mal estruturadas" (Certificação, Inspeção, Embarque, Presença de carga, Logística, Nota fiscal), com a Consulta como inspiração. Vale para **todo passo** do menu:
+
+1. **Uma informação por coluna.** Nada de nome, situação, quem enviou e data na mesma célula: cada dado tem a sua coluna, com "—" quando não há.
+2. **Nível 1, lista do passo:** uma linha por pedido em todo passo (`StepOrdersTable`), não só nos passos por produto. Nos passos sem itens por produto, as colunas do passo são **Para você** (quantos itens do pedido esperam quem vê) e **Próxima ação** (o primeiro deles). Pendência sem pedido segue na lista de sempre, com **O que espera** e **Detalhe** em colunas separadas (`FlowCases`). Na aba "Todos no passo" (`FlowAll`), o aberto virou três colunas: **Abertos no passo**, **Próximo item aberto** e **Produtos**.
+3. **Nível 2, pedido no passo:** os itens de etapa numa tabela (**Itens do pedido neste passo**: Item, Produto, Situação, Quem faz, Sua vez, Espera, Arquivo ou informação, Enviado por, Enviado em, Observação) e os passos do embarque, da origem e da certificação (`ImportFlowCard` com `openHref`: Passo, Situação, Motivo da recusa, Quem faz, Quem valida, Com quem está, Espera, Informado, Valor, Arquivo, Enviado por, Enviado em, Validado por), **sem a ação na linha**: o ícone abre o item. A conversa do pedido segue no cabeçalho (`OrderStepChat`). Nos passos por produto, a tabela dos produtos de sempre.
+4. **Nível 3, o item sozinho:** `?req=<item>` (item de etapa) ou `?imp=<passo>` (passo de importação) abre só aquele item: as informações, **O que fazer** (o formulário de enviar, validar ou recusar) e, na coluna da direita, a conversa (`ChatPreviewCard`; a do produto quando o item é de um produto, senão a do pedido com a empresa do passo, já com o nome do item no começo da mensagem). A ação volta para o próprio item.
+5. **Foto na primeira coluna** em toda tabela de produtos de um pedido: na tabela dos produtos do passo e no relatório de inspeção (Foto, Produto, Situação, Observação, Enviado por, Enviado em, depois os campos da planilha).
+
+O detalhe do pedido (`/app/orders/<id>`) usa o mesmo `ImportFlowCard` com as colunas separadas e a ação na linha (é a visão do pedido inteiro). Ainda no formato antigo, para as próximas rodadas: os cartões Produção (pré-produção e acompanhamento), Recebimento (Armazenagem e Retorno) e Frete (Produção → Logística), e as tabelas de Containers, Estoque, Contas a pagar e Carteira.
+
 ### Quem espera o quê de quem (dono, 05/12/2026)
 
 Pergunta do dono: "Em arte, quando entro pelo lado da Wellmix, qual a ideia de interação? Primeiro deveria acontecer o quê? Quem está esperando o quê de quem?". A ordem de cada produto na Arte:

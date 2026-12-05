@@ -36,6 +36,18 @@ const PARTY_OF: Partial<Record<PartyType, (o: Order) => string | null>> = {
   broker: (o) => o.brokerId,
 };
 
+/** A primeira empresa do passo que o pedido tem (a conversa do item). */
+export function stepChatParty(
+  order: Order,
+  roles: PartyType[],
+): { type: PartyType; id: string } | null {
+  for (const type of roles) {
+    const id = PARTY_OF[type]?.(order) ?? null;
+    if (id) return { type, id };
+  }
+  return null;
+}
+
 /** Nomes das empresas do passo, lidos antes (o quadro é síncrono). */
 export async function orderStepChatNames(
   user: User,

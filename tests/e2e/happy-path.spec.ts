@@ -1397,7 +1397,7 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
       new RegExp(`/app/flow/production/pre-production/${preId}$`),
     ),
     page
-      .locator(`[data-flow-case-order="${preId}"] [data-flow-case-open]`)
+      .locator(`[data-step-order="${preId}"] [data-step-order-open]`)
       .first()
       .click(),
   ]);
@@ -1423,7 +1423,8 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
-  await expect(page.locator("[data-flow-case]").first()).toBeVisible();
+  // Uma linha por pedido em todo passo (dono, 05/12/2026).
+  await expect(page.locator("[data-step-order]").first()).toBeVisible();
   // O parceiro segue com os cartões nos passos dele (só a Wellmix e as
   // telas de Arte e Certificação ficam só com a lista).
   await expect(
@@ -1486,7 +1487,7 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await Promise.all([
     page.waitForURL(new RegExp(`/app/flow/production/inspection/${inspId}$`)),
     page
-      .locator(`[data-flow-case-order="${inspId}"] [data-flow-case-open]`)
+      .locator(`[data-step-order="${inspId}"] [data-step-order-open]`)
       .first()
       .click(),
   ]);
@@ -1808,7 +1809,7 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await Promise.all([
     page.waitForURL(new RegExp(`/app/flow/delivery/storage/${deliveredId}$`)),
     page
-      .locator(`[data-flow-case-order="${deliveredId}"] [data-flow-case-open]`)
+      .locator(`[data-step-order="${deliveredId}"] [data-step-order-open]`)
       .first()
       .click(),
   ]);
