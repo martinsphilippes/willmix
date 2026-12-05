@@ -2073,6 +2073,28 @@ create index if not exists "booking_locks_by_lot" on public."booking_locks" ("lo
 create index if not exists "booking_locks_created" on public."booking_locks" ("createdAt");
 create index if not exists "booking_locks_created_id" on public."booking_locks" ("createdAt", "id");
 
+create table if not exists public."booking_batches" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."booking_batches" enable row level security;
+alter table public."booking_batches" add column if not exists "status" text;
+alter table public."booking_batches" add column if not exists "source" text;
+alter table public."booking_batches" add column if not exists "sourceUrl" text;
+alter table public."booking_batches" add column if not exists "zipFileKey" text;
+alter table public."booking_batches" add column if not exists "zipName" text;
+alter table public."booking_batches" add column if not exists "rules" jsonb;
+alter table public."booking_batches" add column if not exists "files" jsonb;
+alter table public."booking_batches" add column if not exists "books" jsonb;
+alter table public."booking_batches" add column if not exists "ignored" jsonb;
+alter table public."booking_batches" add column if not exists "createdByUserId" text;
+alter table public."booking_batches" add column if not exists "startedAt" timestamptz;
+alter table public."booking_batches" add column if not exists "finishedAt" timestamptz;
+create index if not exists "booking_batches_by_creator" on public."booking_batches" ("createdByUserId");
+create index if not exists "booking_batches_created" on public."booking_batches" ("createdAt");
+create index if not exists "booking_batches_created_id" on public."booking_batches" ("createdAt", "id");
+
 create table if not exists public."factory_authorizations" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

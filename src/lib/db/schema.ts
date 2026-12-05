@@ -14,6 +14,12 @@ import type {
   InquiryOrderDraft,
   InquiryOrderTerms,
 } from "@/lib/inquiry-order-terms";
+import type {
+  BookingBatchBook,
+  BookingBatchFile,
+  BookingBatchIgnored,
+  BookingBatchRules,
+} from "@/lib/booking-batch";
 import type { FreightTariffData } from "@/lib/services/freight-tariff-calc";
 import type { OrderItemSaleQuote } from "@/lib/order-sale-quote";
 import type {
@@ -448,6 +454,16 @@ export const BOOKING_LOCK_SCOPES = ["lot", "type"] as const;
 export const FACTORY_AUTH_SCOPES = ["book", "book_item", "product"] as const;
 export type FactoryAuthScope = (typeof FACTORY_AUTH_SCOPES)[number];
 export type BookingLockScope = (typeof BOOKING_LOCK_SCOPES)[number];
+/** Carga de vários books (docs/BOOKING.md, "Importar vários books"). */
+export const BOOKING_BATCH_STATUSES = [
+  "ready",
+  "running",
+  "done",
+  "cancelled",
+] as const;
+export type BookingBatchStatus = (typeof BOOKING_BATCH_STATUSES)[number];
+export const BOOKING_BATCH_SOURCES = ["drive", "zip"] as const;
+export type BookingBatchSource = (typeof BOOKING_BATCH_SOURCES)[number];
 
 /** De onde veio o NCM do item do booking: aproximação, despachante ou a Wellmix. */
 export const BOOKING_ITEM_NCM_SOURCES = ["match", "broker", "manual"] as const;
@@ -3682,6 +3698,30 @@ export interface BookingLock extends BaseRow {
 }
 
 /**
+ * Carga de vários books de uma vez (dono, 05/12/2026; docs/BOOKING.md,
+ * "Importar vários books"): a origem (pasta do Drive ou .zip), as regras que
+ * quem importou escolheu e o plano, um book por grupo de planilhas, com a
+ * situação de cada um. Os books nascem pela mesma importação da tela
+ * "Importar book", um por vez.
+ */
+export interface BookingBatch extends BaseRow {
+  status: BookingBatchStatus;
+  source: BookingBatchSource;
+  /** Link da pasta do Drive (origem "drive"). */
+  sourceUrl: string | null;
+  /** O .zip guardado no armazenamento (origem "zip") e o nome dele. */
+  zipFileKey: string | null;
+  zipName: string | null;
+  rules: BookingBatchRules;
+  files: BookingBatchFile[];
+  books: BookingBatchBook[];
+  ignored: BookingBatchIgnored[];
+  createdByUserId: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+/**
  * Autorização explícita da Wellmix para uma Factory agir (dono, 04/12/2026;
  * docs/SUPPLIER_PRIMACY.md): sem ela, a Factory com login só consulta. Quem
  * age do lado do fornecedor é o Supplier. Revogar grava `revokedAt` (a linha
@@ -5215,6 +5255,7 @@ export interface Tables {
   booking_lots: BookingLot;
   booking_items: BookingItem;
   booking_locks: BookingLock;
+  booking_batches: BookingBatch;
   factory_authorizations: FactoryAuthorization;
   supplier_requests: SupplierRequest;
   booking_invites: BookingInvite;
@@ -7274,6 +7315,24 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_user", type: "key", columns: ["userId"] },
       { key: "by_lot", type: "key", columns: ["lotId"] },
     ],
+  },
+  booking_batches: {
+    label: "Cargas de vários books",
+    columns: {
+      status: enumOf(BOOKING_BATCH_STATUSES),
+      source: enumOf(BOOKING_BATCH_SOURCES),
+      sourceUrl: str(600),
+      zipFileKey: str(64),
+      zipName: str(255),
+      rules: json(),
+      files: jsonLarge(),
+      books: jsonLarge(),
+      ignored: jsonLarge(),
+      createdByUserId: id(),
+      startedAt: datetime(false),
+      finishedAt: datetime(false),
+    },
+    indexes: [{ key: "by_creator", type: "key", columns: ["createdByUserId"] }],
   },
   factory_authorizations: {
     label: "Autorizações da Factory (book, item ou produto)",

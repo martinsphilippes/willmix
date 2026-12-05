@@ -160,6 +160,15 @@ export default async function BookingLotsPage({
                 {t("bookingLots.import")}
               </LinkButton>
             ) : null}
+            {entries && isWellmix(user) ? (
+              <LinkButton
+                href="/app/booking/batch"
+                variant="secondary"
+                data-booking-batch-link
+              >
+                {t("bookingBatch.open")}
+              </LinkButton>
+            ) : null}
           </>
         }
       />

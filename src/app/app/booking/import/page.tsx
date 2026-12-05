@@ -98,6 +98,11 @@ export default async function BookingImportPage({
             >
               {t("bookWork.template")}
             </LinkButton>
+            {/* Vários books de uma vez, pela pasta do Drive ou por um .zip
+                (dono, 05/12/2026; docs/BOOKING.md, "Importar vários books"). */}
+            <LinkButton href="/app/booking/batch" data-booking-batch-open>
+              {t("bookingBatch.open")}
+            </LinkButton>
             <LinkButton href="/app/booking">
               {t("bookingLots.backToList")}
             </LinkButton>

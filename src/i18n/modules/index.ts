@@ -160,6 +160,7 @@ import * as inspectionSheet from "./inspection-sheet";
 import * as supplierInvoice from "./supplier-invoice";
 import * as sampleFlow from "./sample-flow";
 import * as exwOrigin from "./exw-origin";
+import * as bookingBatch from "./booking-batch";
 import * as receivingDivergence from "./receiving-divergence";
 import * as delivery from "./delivery";
 import * as salesOrders from "./sales-orders";
@@ -359,6 +360,7 @@ export const modulesPt = {
   ...supplierInvoice.pt,
   ...sampleFlow.pt,
   ...exwOrigin.pt,
+  ...bookingBatch.pt,
   ...receivingDivergence.pt,
   ...delivery.pt,
   ...salesOrders.pt,
@@ -563,6 +565,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...supplierInvoice.en,
   ...sampleFlow.en,
   ...exwOrigin.en,
+  ...bookingBatch.en,
   ...receivingDivergence.en,
   ...delivery.en,
   ...salesOrders.en,
@@ -767,6 +770,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...supplierInvoice.zh,
   ...sampleFlow.zh,
   ...exwOrigin.zh,
+  ...bookingBatch.zh,
   ...receivingDivergence.zh,
   ...delivery.zh,
   ...salesOrders.zh,
