@@ -291,6 +291,7 @@ export async function runNextBatchBook(
         lotId: existing.id,
         lotNumber: existing.number,
         items: existing.itemCount,
+        bookItemType: existing.itemType ?? null,
         error: null,
         reused: true,
         startedAt: book.startedAt ?? now,
@@ -310,13 +311,17 @@ export async function runNextBatchBook(
     for (const file of book.files) sources.push(await fileOf(batch, file, zip));
     const { createBookingLotFromSheet } = await import("./booking-lots");
     const rules = batch.rules;
+    // O tipo do nome do arquivo, traduzido para o português (dono,
+    // 05/12/2026).
+    const { translateItemType } = await import("./item-type-translation");
+    const bookItemType = await translateItemType(book.itemType);
     const lot = await createBookingLotFromSheet(user, sources, {
       defaultCurrency: rules.currency,
       storeNumber: book.store,
       // O Supplier escolhido na carga; sem ele, o de dentro da planilha.
       supplierName: rules.supplierName ?? null,
       supplierFromSheet: !rules.supplierName,
-      itemType: book.itemType,
+      itemType: bookItemType,
       incoterm: rules.incoterm,
       exwValue: rules.incoterm === "EXW" ? rules.exwValue : null,
     });
@@ -325,6 +330,7 @@ export async function runNextBatchBook(
       lotId: lot.id,
       lotNumber: lot.number,
       items: lot.itemCount,
+      bookItemType,
       error: null,
       finishedAt: new Date().toISOString(),
     });
@@ -338,8 +344,8 @@ export async function runNextBatchBook(
 }
 
 /**
- * O book do portal que já veio destes arquivos, desta loja e deste tipo
- * (fora os cancelados). Um book com menos itens do que a planilha deu é o de
+ * O book do portal que já veio destes arquivos e desta loja (fora os
+ * cancelados). Um book com menos itens do que a planilha deu é o de
  * uma importação que caiu no meio: vai para Cancelado (nada é apagado) e a
  * carga importa de novo, inteiro.
  */
@@ -353,8 +359,8 @@ async function existingLotFor(user: User, book: BookingBatchBook) {
     .filter(
       (l) =>
         l.status !== "cancelled" &&
-        same(l.storeNumber, book.store) &&
-        same(l.itemType, book.itemType),
+        // O tipo está no próprio nome do arquivo (e no book vai traduzido).
+        same(l.storeNumber, book.store),
     )
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   for (const lot of lots) {

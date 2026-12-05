@@ -91,6 +91,11 @@ export interface BookingBatchBook {
    * ligou a ele em vez de criar outro (carga repetida ou retomada).
    */
   reused?: boolean;
+  /**
+   * O Tipo de item gravado no book: o do nome do arquivo traduzido para o
+   * português, em maiúsculas (dono, 05/12/2026; `translateItemType`).
+   */
+  bookItemType?: string | null;
 }
 
 /** Arquivo que não vira book: não é planilha ou o nome não segue o molde. */
