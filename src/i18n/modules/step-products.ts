@@ -32,6 +32,8 @@ export const pt = {
     "Escolha um produto na tabela para resolver os itens dele.",
   "stepProducts.chat": "Conversar sobre este produto",
   "stepProducts.chatAgency": "Conversar com a agência sobre este produto",
+  "stepProducts.wellmixDesigner":
+    "A arte deste pedido é feita na Wellmix (designer: {name}). A conversa do portal é com quem é de fora; fale com o designer direto.",
   "stepProducts.noAgency":
     "Este pedido ainda não tem agência: designe a agência do pedido para conversar sobre a arte. O fornecedor não entra nesta conversa.",
   "stepProducts.focus": "Produto {n}: {name}",
@@ -103,6 +105,8 @@ export const en: Record<keyof typeof pt, string> = {
   "stepProducts.pick": "Pick a product in the table to resolve its items.",
   "stepProducts.chat": "Chat about this product",
   "stepProducts.chatAgency": "Chat with the agency about this product",
+  "stepProducts.wellmixDesigner":
+    "This order's artwork is made at Wellmix (designer: {name}). Portal chat is with outside parties; talk to the designer directly.",
   "stepProducts.noAgency":
     "This order has no agency yet: assign the order's agency to chat about the artwork. The supplier does not join this chat.",
   "stepProducts.focus": "Product {n}: {name}",
@@ -172,6 +176,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "stepProducts.pick": "在表格中选择一个产品来处理它的事项。",
   "stepProducts.chat": "就此产品沟通",
   "stepProducts.chatAgency": "就此产品与设计公司沟通",
+  "stepProducts.wellmixDesigner":
+    "此订单的设计稿由 Wellmix 制作(设计师:{name})。门户对话仅用于外部方,请直接联系设计师。",
   "stepProducts.noAgency":
     "此订单尚未指定设计公司:请先指定订单的设计公司再沟通设计稿。供应商不参与此对话。",
   "stepProducts.focus": "产品 {n}：{name}",

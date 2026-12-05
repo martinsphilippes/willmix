@@ -15,7 +15,10 @@ export function ChatPreviewCard({
   target,
   label,
   unavailable,
+  note,
 }: {
+  /** Uma linha abaixo do botão (ex.: o designer da Wellmix do pedido). */
+  note?: string | null;
   t: Translate;
   preview: ChatPreview | null;
   /** `null`: sem com quem conversar (ex.: pedido sem agência na Arte). */
@@ -83,6 +86,11 @@ export function ChatPreviewCard({
               data-chat-preview-unavailable
             >
               {unavailable}
+            </p>
+          ) : null}
+          {note && target ? (
+            <p className="mt-2 text-xs text-zinc-600" data-chat-preview-note>
+              {note}
             </p>
           ) : null}
         </div>

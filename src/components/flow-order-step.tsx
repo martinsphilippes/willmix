@@ -451,6 +451,10 @@ export async function FlowOrderInStep({
     !freight &&
     !creation;
 
+  // O designer pode ser da agência ou da Wellmix (dono, 05/12/2026): o da
+  // Wellmix não está na conversa do portal, que é com quem é de fora.
+  const wellmixDesigner =
+    artwork?.designer && isWellmix(artwork.designer) ? artwork.designer : null;
   // A arte do produto aberto já foi aprovada (a validação da Wellmix)?
   const artApproved =
     !!focusRow &&
@@ -612,7 +616,20 @@ export async function FlowOrderInStep({
                   : null
               }
               label={t("stepProducts.chatAgency")}
-              unavailable={t("stepProducts.noAgency")}
+              unavailable={
+                wellmixDesigner
+                  ? t("stepProducts.wellmixDesigner", {
+                      name: wellmixDesigner.name,
+                    })
+                  : t("stepProducts.noAgency")
+              }
+              note={
+                wellmixDesigner
+                  ? t("stepProducts.wellmixDesigner", {
+                      name: wellmixDesigner.name,
+                    })
+                  : null
+              }
             />
           ) : (
             <ChatPreviewCard
