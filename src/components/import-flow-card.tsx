@@ -701,7 +701,9 @@ export function ImportFlowCard({
                   </Td>
                   <Td className="whitespace-nowrap">{f.status}</Td>
                   <Td className="max-w-56 text-xs text-red-700">{f.reason}</Td>
-                  <Td className="whitespace-nowrap">{f.actor}</Td>
+                  <Td className="whitespace-nowrap" data-import-actor>
+                    {f.actor}
+                  </Td>
                   <Td className="whitespace-nowrap">{f.validator}</Td>
                   {anyAssignee ? (
                     <Td className="min-w-36 text-xs text-zinc-600">
