@@ -112,4 +112,46 @@ describe("carga de vários books no servidor", () => {
     // O da loja B2 estava inteiro: ligado, sem criar outro.
     expect(out.books[1].reused).toBe(true);
   });
+
+  it("com o Supplier escolhido, todos os books nascem com ele", async () => {
+    const store = getStore();
+    const supplier = await store.create("parties", {
+      name: "NINGBO TEST TRADING CO., LTD",
+      type: "trading",
+      active: true,
+    } as never);
+    const bytes = zip([["YIWU_1018_C3-300_BOWL.xlsx", sheet(["B1"])]]);
+    const stored = await store.putFile(bytes, "c.zip", "application/zip");
+    const batch = await svc.createBookingBatch(admin, {
+      source: { kind: "zip", fileKey: stored.key, fileName: "c.zip" },
+      rules: {
+        ...DEFAULT_BATCH_RULES,
+        exwValue: 6500,
+        supplierId: supplier.id,
+      },
+    });
+    expect(batch.rules.supplierName).toBe("NINGBO TEST TRADING CO., LTD");
+    await svc.startBookingBatch(admin, batch.id);
+    await svc.runBookingBatchTick({ settleMs: 0 });
+    const out = (await store.get("booking_batches", batch.id))!;
+    const lot = (await store.get("booking_lots", out.books[0].lotId!))!;
+    expect(lot.partnerId).toBe(supplier.id);
+    expect(lot.supplierName).toBe("NINGBO TEST TRADING CO., LTD");
+    // Um parceiro que não é Supplier/Trading não serve.
+    const factory = await store.create("parties", {
+      name: "Some Factory",
+      type: "factory",
+      active: true,
+    } as never);
+    await expect(
+      svc.createBookingBatch(admin, {
+        source: { kind: "zip", fileKey: stored.key, fileName: "c.zip" },
+        rules: {
+          ...DEFAULT_BATCH_RULES,
+          exwValue: 6500,
+          supplierId: factory.id,
+        },
+      }),
+    ).rejects.toThrow("batch_supplier_invalid");
+  });
 });

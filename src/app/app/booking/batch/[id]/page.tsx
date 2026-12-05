@@ -20,6 +20,7 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { batchProgress } from "@/lib/booking-batch";
 import { getBatch } from "@/lib/services/booking-batch";
+import { bookingPartnerOptions } from "@/lib/services/booking-lots";
 import {
   cancelBookingBatchAction,
   replanBookingBatchAction,
@@ -54,7 +55,10 @@ export default async function BookingBatchDetailPage({
   const t = await getT();
   const batch = await getBatch(user, id).catch(() => null);
   if (!batch) notFound();
-  const settings = await getSettings();
+  const [settings, suppliers] = await Promise.all([
+    getSettings(),
+    batch.status === "ready" ? bookingPartnerOptions() : Promise.resolve([]),
+  ]);
   const p = batchProgress(batch.books);
   const errorText = batchErrorText(
     t,
@@ -146,7 +150,11 @@ export default async function BookingBatchDetailPage({
           <FoldCard title={t("bookingBatch.editRules")} fold="batch-rules">
             <form action={replanBookingBatchAction} className="space-y-3.5">
               <input type="hidden" name="batchId" value={batch.id} />
-              <BatchRulesFields t={t} rules={batch.rules} />
+              <BatchRulesFields
+                t={t}
+                rules={batch.rules}
+                suppliers={suppliers}
+              />
               <SubmitButton variant="secondary" data-batch-replan>
                 {t("bookingBatch.replan")}
               </SubmitButton>

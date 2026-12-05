@@ -25,6 +25,7 @@ import { createBookingBatchAction } from "../../actions/booking-batch";
 import { listBookingBatches } from "@/lib/services/booking-batch";
 import { batchProgress } from "@/lib/booking-batch";
 import { BatchRulesFields } from "./_components/batch-rules";
+import { bookingPartnerOptions } from "@/lib/services/booking-lots";
 import { batchErrorText } from "./_components/batch-errors";
 import { BATCH_STATUS_TONE } from "./_components/batch-status";
 
@@ -44,9 +45,10 @@ export default async function BookingBatchPage({
   if (!isWellmix(user)) redirect("/app/booking");
   const { error } = await searchParams;
   const t = await getT();
-  const [batches, settings] = await Promise.all([
+  const [batches, settings, suppliers] = await Promise.all([
     listBookingBatches(user),
     getSettings(),
+    bookingPartnerOptions(),
   ]);
   const errorText = batchErrorText(
     t,
@@ -123,7 +125,7 @@ export default async function BookingBatchPage({
               <legend className="mb-1 text-sm font-semibold text-zinc-900">
                 {t("bookingBatch.rules")}
               </legend>
-              <BatchRulesFields t={t} />
+              <BatchRulesFields t={t} suppliers={suppliers} />
             </fieldset>
             <SubmitButton
               pendingText={t("bookingBatch.submitting")}

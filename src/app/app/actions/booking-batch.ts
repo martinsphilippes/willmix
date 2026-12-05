@@ -33,11 +33,13 @@ function rulesOf(form: FormData): BookingBatchRules {
         .regex(/^[A-Za-z_ ]*$/),
       currency: z.enum(SHEET_CURRENCIES).nullable(),
       incoterm: z.enum(SHEET_INCOTERMS),
+      supplierId: ID.nullable(),
     })
     .parse({
       nameTemplate: str(form, "nameTemplate").replace(/\s+/g, ""),
       currency: str(form, "currency") || null,
       incoterm: str(form, "incoterm"),
+      supplierId: str(form, "supplierId") || null,
     });
   const on = (key: string) => form.get(key) === "on";
   const exw = parseNumberInput(str(form, "exwValue"));
@@ -53,6 +55,9 @@ function rulesOf(form: FormData): BookingBatchRules {
       parsed.incoterm === "EXW" && exw !== null && Number.isFinite(exw)
         ? exw
         : null,
+    // O nome vem do cadastro, no serviço.
+    supplierId: parsed.supplierId,
+    supplierName: null,
   };
 }
 

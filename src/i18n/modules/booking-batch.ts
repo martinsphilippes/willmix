@@ -60,13 +60,20 @@ export const pt = {
   "bookingBatch.stat.items": "Itens importados",
   "bookingBatch.stat.errors": "Com erro",
   "bookingBatch.rulesSummary":
-    "Molde {template} · partes {parts} · mesmo book: {group} · {currency} · {incoterm}",
+    "Supplier {supplier} · molde {template} · partes {parts} · mesmo book: {group} · {currency} · {incoterm}",
   "bookingBatch.yes": "juntas",
   "bookingBatch.no": "separadas",
   "bookingBatch.none": "cada planilha",
   "bookingBatch.replan": "Refazer o plano com estas regras",
   "bookingBatch.editRules": "Mudar as regras",
   "bookingBatch.start": "Começar a carga",
+  "bookingBatch.supplier": "Supplier",
+  "bookingBatch.supplierHint":
+    "O mesmo Supplier em todos os books da carga. Vazio: o nome de dentro de cada planilha.",
+  "bookingBatch.supplierFromSheet": "Da planilha (cada book)",
+  "bookingBatch.supplierFromSheetShort": "da planilha",
+  "bookingBatch.error.batch_supplier_invalid":
+    "Escolha um Supplier ou Trading ativo do cadastro.",
   "bookingBatch.starting": "Começando…",
   "bookingBatch.serverRunning":
     "Importando no servidor, um book por vez. Esta tela se atualiza sozinha.",
@@ -171,19 +178,27 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingBatch.stat.items": "Items imported",
   "bookingBatch.stat.errors": "With errors",
   "bookingBatch.rulesSummary":
-    "Pattern {template} · parts {parts} · same book: {group} · {currency} · {incoterm}",
+    "Supplier {supplier} · pattern {template} · parts {parts} · same book: {group} · {currency} · {incoterm}",
   "bookingBatch.yes": "joined",
   "bookingBatch.no": "separate",
   "bookingBatch.none": "each spreadsheet",
   "bookingBatch.replan": "Rebuild the plan with these rules",
   "bookingBatch.editRules": "Change the rules",
   "bookingBatch.start": "Start the load",
+  "bookingBatch.supplier": "Supplier",
+  "bookingBatch.supplierHint":
+    "The same Supplier for every book in this load. Empty: the name inside each sheet.",
+  "bookingBatch.supplierFromSheet": "From the sheet (each book)",
+  "bookingBatch.supplierFromSheetShort": "from the sheet",
+  "bookingBatch.error.batch_supplier_invalid":
+    "Choose an active Supplier or Trading from the registry.",
   "bookingBatch.starting": "Starting…",
   "bookingBatch.serverRunning":
     "Importing on the server, one book at a time. This page refreshes by itself.",
   "bookingBatch.serverNote":
     "The load runs on the server: you can close this page or turn off the computer. A book already in the portal (same sheets, store and type) is not created again.",
-  "bookingBatch.book.reused": "Already in the portal: linked, not created again.",
+  "bookingBatch.book.reused":
+    "Already in the portal: linked, not created again.",
   "bookingBatch.pause": "Pause",
   "bookingBatch.resume": "Continue the load",
   "bookingBatch.retry": "Retry the ones with errors",
@@ -281,15 +296,23 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.stat.items": "已导入物品",
   "bookingBatch.stat.errors": "有错误",
   "bookingBatch.rulesSummary":
-    "格式 {template} · 分段 {parts} · 同一 Book：{group} · {currency} · {incoterm}",
+    "Supplier {supplier} · 格式 {template} · 分段 {parts} · 同一 Book：{group} · {currency} · {incoterm}",
   "bookingBatch.yes": "合并",
   "bookingBatch.no": "分开",
   "bookingBatch.none": "每个表格",
   "bookingBatch.replan": "按这些规则重新生成计划",
   "bookingBatch.editRules": "修改规则",
   "bookingBatch.start": "开始导入",
+  "bookingBatch.supplier": "Supplier",
+  "bookingBatch.supplierHint":
+    "本次导入的所有 Book 使用同一个 Supplier。留空：使用每个表格中的名称。",
+  "bookingBatch.supplierFromSheet": "来自表格（每个 Book）",
+  "bookingBatch.supplierFromSheetShort": "来自表格",
+  "bookingBatch.error.batch_supplier_invalid":
+    "请选择注册表中启用的 Supplier 或 Trading。",
   "bookingBatch.starting": "正在开始…",
-  "bookingBatch.serverRunning": "正在服务器上导入，每次一个 Book。本页面会自动刷新。",
+  "bookingBatch.serverRunning":
+    "正在服务器上导入，每次一个 Book。本页面会自动刷新。",
   "bookingBatch.serverNote":
     "导入在服务器上运行：可以关闭本页面或关闭电脑。门户中已有的 Book（相同表格、店铺和类型）不会重复创建。",
   "bookingBatch.book.reused": "门户中已有：已关联，不重复创建。",

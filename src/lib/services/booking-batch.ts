@@ -36,6 +36,23 @@ function assertBatchUser(user: User) {
   assertScreen(user, "booking");
 }
 
+/**
+ * O Supplier escolhido na carga: um parceiro ativo Supplier/Trading. Grava o
+ * nome dele nas regras (vai para o "Nome do supplier" de cada book e acha o
+ * parceiro do cadastro, como no "Importar book").
+ */
+async function withSupplier(
+  rules: BookingBatchRules,
+): Promise<BookingBatchRules> {
+  if (!rules.supplierId)
+    return { ...rules, supplierId: null, supplierName: null };
+  const party = await getStore().get("parties", rules.supplierId);
+  const { isBookSupplier } = await import("@/lib/booking-lots");
+  if (!party || !party.active || !isBookSupplier(party))
+    throw new BookingBatchError("batch_supplier_invalid");
+  return { ...rules, supplierName: party.name };
+}
+
 function checkRules(rules: BookingBatchRules) {
   if (!templateHasType(rules.nameTemplate))
     throw new BookingBatchError("batch_template_type");
@@ -95,6 +112,7 @@ export async function createBookingBatch(
 ): Promise<BookingBatch> {
   assertBatchUser(user);
   checkRules(input.rules);
+  input = { ...input, rules: await withSupplier(input.rules) };
   const files = await sourceFiles(input.source);
   const { books, ignored } = planBatchBooks(files, input.rules);
   if (!books.length) throw new BookingBatchError("batch_no_books");
@@ -133,6 +151,7 @@ export async function replanBookingBatch(
 ): Promise<BookingBatch> {
   assertBatchUser(user);
   checkRules(rules);
+  rules = await withSupplier(rules);
   const batch = await getBatch(user, batchId);
   if (batch.status !== "ready") throw new BookingBatchError("batch_started");
   const { books, ignored } = planBatchBooks(batch.files, rules);
@@ -294,8 +313,9 @@ export async function runNextBatchBook(
     const lot = await createBookingLotFromSheet(user, sources, {
       defaultCurrency: rules.currency,
       storeNumber: book.store,
-      supplierName: null,
-      supplierFromSheet: true,
+      // O Supplier escolhido na carga; sem ele, o de dentro da planilha.
+      supplierName: rules.supplierName ?? null,
+      supplierFromSheet: !rules.supplierName,
       itemType: book.itemType,
       incoterm: rules.incoterm,
       exwValue: rules.incoterm === "EXW" ? rules.exwValue : null,
