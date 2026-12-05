@@ -23,7 +23,6 @@ const {
   taskGroups,
 } = await import("@/lib/services/tasks");
 const { translator } = await import("@/i18n");
-const { decideRequirement } = await import("@/lib/workflow/engine");
 type User = import("@/lib/db").User;
 
 let admin: User;
@@ -156,36 +155,19 @@ describe("pendências do fornecedor por etapa", () => {
     expect((await ofOrder()).some((t) => t.group === "supplier.sheet")).toBe(
       false,
     );
-    // Arte enviada: a aprovação da arte chega a ele (fase 5d: antes do
-    // contrato, que espera o marco Arte).
+    // Arte enviada: não há aprovação da arte pelo fornecedor (um processo
+    // só, dono, 05/12/2026: quem aprova a arte é a Wellmix).
     await reachSignature(admin, order.id, "art");
     let tasks = await ofOrder();
-    const art = tasks.find((t) => t.group === "supplier.art")!;
-    expect(art.kind).toBe("requirement");
-    expect(art.link).toBe(`/app/orders/${order.id}`);
+    expect(tasks.some((t) => t.group === "supplier.art")).toBe(false);
     expect(tasks.some((t) => t.group === "supplier.sign")).toBe(false);
-    // O filtro da etapa acha a pendência; o de outra etapa, não.
-    const links = (group: string) =>
-      filterTasks(tasks, { group }).map((t) => t.link);
-    expect(links("supplier.art")).toContain(art.link);
-    expect(links("supplier.sign")).not.toContain(art.link);
     // A Wellmix continua com os grupos dela (nenhum "supplier.*").
     expect(
       (await pendingTasksFor(admin)).some((t) => supplierStepOfGroup(t.group)),
     ).toBe(false);
-    // Está com ele desde que a arte foi enviada.
-    const [artRow] = await getStore().list("requirements", {
-      filter: { orderId: order.id, key: "art" },
-    });
-    expect(art.sinceAt).toBe(artRow.submittedAt);
-    expect(art.loadedAt).toBeTruthy();
-    // Ele aprova a arte; o documento vai para assinatura e a Wellmix assina:
-    // a assinatura passa a ser dele, em linha própria, levando direto ao
-    // documento.
-    const [approval] = await getStore().list("requirements", {
-      filter: { orderId: order.id, key: "art_approval" },
-    });
-    await decideRequirement(supplierA, approval.id, "approve");
+    // A Wellmix valida a arte; o documento vai para assinatura e a Wellmix
+    // assina: a assinatura passa a ser dele, em linha própria, levando direto
+    // ao documento.
     await reachSignature(admin, order.id);
     expect((await ofOrder()).some((t) => t.group === "supplier.sign")).toBe(
       false,

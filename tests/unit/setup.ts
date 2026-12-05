@@ -102,8 +102,8 @@ export async function reachSignature(
   orderId: string,
   /**
    * "packaging": para na etapa "Arte e embalagem" aberta, sem a arte; "art":
-   * com a arte enviada, antes da aprovação do fornecedor (fase 5d: ela vem
-   * antes do contrato).
+   * com a arte enviada, antes da validação pela Wellmix (ela vem antes do
+   * contrato).
    */
   stopAt: "signature" | "packaging" | "art" = "signature",
 ) {
@@ -137,18 +137,22 @@ export async function reachSignature(
     );
     if (stage.key === "PACKAGING") {
       if (stopAt === "packaging") return;
-      const art = pending.find((r) => r.key === "art");
-      if (art)
+      // Um processo só (dono, 05/12/2026): a arte de cada produto e, no
+      // pedido sem produtos, a do pedido inteiro.
+      const arts = pending.filter(
+        (r) => r.key === "art" || r.key.startsWith("art__"),
+      );
+      for (const art of arts)
         await submitRequirement(admin, art.id, {
           documentId: await fileFor(art.id),
         });
       if (stopAt === "art") return;
-      // Fase 5d: o Contrato espera o marco Arte, com a aprovação da arte.
-      const approval = pending.find((r) => r.key === "art_approval");
-      if (approval) {
-        const { decideRequirement } = await import("@/lib/workflow/engine");
-        await decideRequirement(admin, approval.id, "approve");
-      }
+      // O Contrato espera o marco Arte, com a validação da arte pela Wellmix.
+      const { decideRequirement } = await import("@/lib/workflow/engine");
+      for (const review of pending.filter((r) =>
+        r.key.startsWith("art_review__"),
+      ))
+        await decideRequirement(admin, review.id, "approve");
       await sendForSignature(admin, orderId);
       return;
     }

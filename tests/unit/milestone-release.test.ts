@@ -72,22 +72,24 @@ const item = (milestoneKey: string, extra: object = {}) => ({
 const order = { status: "PREPARATION" as const, purchaseRounds: null };
 
 describe("liberação pelos marcos (regra pura)", () => {
-  it("certificação e material de arte abrem em paralelo desde a criação; arte e contrato esperam", () => {
+  // Um processo só (dono, 05/12/2026): a arte abre junto e cada produto
+  // espera só o die cut dele (pré-requisito do item, não o marco).
+  it("certificação, material de arte e arte abrem em paralelo desde a criação; contrato espera", () => {
     const views = ms.orderMilestones(fresh, "PREPARATION");
     const state = Object.fromEntries(views.map((v) => [v.key, v.state]));
     expect(state).toMatchObject({
       "new-order": "active",
       certification: "active",
       "art-material": "active",
-      art: "waiting",
+      art: "active",
       contract: "waiting",
       "down-payment": "waiting",
     });
     // A etapa "pendente" não segura mais: vale o marco.
     const release = rel.releaseOf(views);
-    for (const k of ["new-order", "certification", "art-material"])
+    for (const k of ["new-order", "certification", "art-material", "art"])
       expect(rel.requirementReleased(order, item(k), release)).toBe(true);
-    for (const k of ["art", "contract", "down-payment"])
+    for (const k of ["contract", "down-payment"])
       expect(rel.requirementReleased(order, item(k), release)).toBe(false);
   });
 

@@ -156,30 +156,30 @@ describe("fluxo completo: solicitação → entrega", () => {
     // Fase 5g: o pedido novo não tem item do pagamento antigo.
     expect(await groupItems(order.id, "SUPPLIER_PAYMENT")).toEqual([]);
 
-    // embalagem: a agência faz e envia a arte; o fornecedor confere e aprova
+    // embalagem: a agência faz e envia a arte de cada produto; a Wellmix
+    // valida (um processo só, dono, 05/12/2026; sem a aprovação do
+    // fornecedor).
     const agency = by("agency", "agencia");
     const pack = await groupOf(order.id, "PACKAGING");
     expect((await groupOf(pack.orderId, pack.key)).status).toBe("active");
-    const [approval] = await groupItems(pack.orderId, pack.key).then((l) =>
-      l.filter((r) => ([] as string[]).concat("art_approval").includes(r.key)),
-    );
-    const [art] = await groupItems(pack.orderId, pack.key).then((l) =>
-      l.filter((r) => ([] as string[]).concat("art").includes(r.key)),
-    );
+    const packItems = await groupItems(pack.orderId, pack.key);
+    expect(packItems.some((r) => r.key === "art_approval")).toBe(false);
+    const art = packItems.find((r) => r.key.startsWith("art__"))!;
+    const artReview = packItems.find((r) => r.key.startsWith("art_review__"))!;
     expect(art.role).toBe("agency");
-    expect(approval.role).toBe("supplier");
-    // Nada a aprovar antes de a arte chegar; o fornecedor não envia a arte.
+    expect(artReview.role).toBe("operator");
+    // Nada a validar antes de a arte chegar; o fornecedor não envia a arte.
     await expect(
-      decideRequirement(supplierA, approval.id, "approve"),
+      decideRequirement(by("admin"), artReview.id, "approve"),
     ).rejects.toThrow("art_missing");
     await expect(
       submitRequirement(supplierA, art.id, { documentId: "x" }),
     ).rejects.toThrow();
     await fillStage(agency, order.id, "PACKAGING");
-    await decideRequirement(supplierA, approval.id, "reject", "Logo errado");
+    await decideRequirement(by("admin"), artReview.id, "reject", "Logo errado");
     expect((await store.get("requirements", art.id))!.status).toBe("rejected");
     await fillStage(agency, order.id, "PACKAGING");
-    await decideRequirement(supplierA, approval.id, "approve");
+    await decideRequirement(by("admin"), artReview.id, "approve");
     // Arte aprovada: a etapa ainda espera o documento do pedido (ordem nova:
     // selo na arte, "Enviar para assinatura", Wellmix e fornecedor assinam).
     expect((await store.get("orders", order.id))!.status).toBe("PACKAGING");

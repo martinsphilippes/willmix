@@ -153,7 +153,8 @@ describe("tela do pedido pelos marcos (fase 5g: sem etapas)", () => {
     const seen = [...byMilestone("customer").values()]
       .flat()
       .map((x) => x.r.key);
-    expect(seen).toContain("art");
+    // A arte de cada produto (um processo só, dono, 05/12/2026).
+    expect(seen.some((k) => k.startsWith("art__"))).toBe(true);
     // O contrato aguarda: não aparece para o cliente.
     expect(states.get("contract")).toBe("waiting");
     expect(seen).not.toContain("order_signed_supplier");

@@ -1,5 +1,17 @@
 # Artes do pedido e tabela de preços (Fase F)
 
+## Um processo só (dono, 05/12/2026; vale por cima de tudo abaixo)
+
+Pergunta do dono ao ver o pedido snk-t113068 ainda com a "Arte da embalagem" do pedido inteiro e a "Aprovação da arte pelo fornecedor": "como pode fazer um processo novo, tela nova e ainda existir um processo antigo?! A empresa é uma só!". E: "a agência só pode começar a fazer a arte depois de ter o die cut".
+
+- **Todo pedido tem a arte por produto**, o pedido de compra, o clássico e o vindo do Sankhya. Para cada produto do pedido: o fornecedor manda o **die cut** e a **foto em alta** (passo Material de arte), quem faz a arte (a agência do pedido; sem ela, o designer da Wellmix) envia a **arte** e a Wellmix **valida** (aprova ou devolve com o comentário). O pedido clássico nasce assim (`artLaneRequirements` em `src/lib/purchase-lanes.ts`, usada por `src/lib/workflow/templates.ts`); sem produtos, fica a arte do pedido inteiro, já sem a aprovação do fornecedor.
+- **A arte espera só o die cut do produto** (`prerequisitesOf("art__<item>") = ["die_cut__<item>"]`). A foto em alta continua pedida ao fornecedor, mas não segura a arte. O marco Arte não espera mais o marco Material de arte inteiro (`src/lib/milestones.ts`); o aviso "faca (die cut) recebida" sai para quem faz a arte quando o die cut do produto chega.
+- **Saíram**: a arte do pedido inteiro (`art`), a aprovação da arte pelo fornecedor (`art_approval`) e a aprovação do material de arte pelo Comprador (`approval_art_material`). O pedido de compra novo não nasce com a do Comprador. Lista em `RETIRED_ART_KEYS`.
+- **Pedidos já abertos** (os 15 do Sankhya parados na Arte em 05/12/2026): o pedido com a arte do pedido inteiro por fazer ganha a arte por produto, e os três itens antigos pendentes deixam de ser obrigatórios, com a nota "Substituído pela arte por produto", e saem das telas (`isRetiredInspectionItem`); o concluído fica como histórico, nada é apagado (`adoptArtLanes`/`adoptAllArtLanes` em `src/lib/services/art-lanes.ts`). Corre ao abrir Pedido → Arte ou Material de arte (a lista e o pedido) e todo dia no job `/api/jobs/reminders` (passo `artLanes`).
+- **Documento do pedido**: o "Enviar para assinatura" pede a arte de todos os produtos enviada (`signSendBlockers`); trocar a agência no pedido passa a arte ainda não enviada de cada produto para quem faz agora (`reassignOrderArt`).
+
+Testes: `tests/unit/art-lanes.test.ts` e `tests/unit/packaging.test.ts`.
+
 ## Quem aprova a arte (dono, 04/12/2026; vale por cima)
 
 O fornecedor manda o Die Cut e a foto em alta; a agência faz a arte; o **Marketing da Wellmix** aprova ou comenta para a agência aprimorar até aprovar. O **fornecedor não aprova a arte** (recebe a arte aprovada para produzir) e a agência não fala direto com o fornecedor: tudo passa pela Wellmix. O Marketing é a função Designer, que em produção é a única com a ação "Validar a arte" (Equipe → Funções e acessos); o padrão do código ainda dá a ação a quem abre Pedidos, usado só no modo memória e nos testes. Mapa P5 e P5? revistos no mesmo dia.

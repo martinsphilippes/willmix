@@ -54,6 +54,7 @@ import {
   isAutoGateKey,
   isRoutedLaneKey,
   isSampleOrderKey,
+  itemIdOf,
   prerequisitesOf,
   type LaneItem,
   milestoneApprovalOf,
@@ -243,9 +244,13 @@ export async function createOrderRequirements(
       ? await store.get("orders", order.parentOrderId)
       : null;
   const withoutArt = purchaseWithoutArt(order, parent);
+  // Pedido clássico (também os do Sankhya): os produtos, para a arte por
+  // produto (dono, 05/12/2026, um processo só).
   const items = isPurchaseFlow(order)
     ? await purchaseLaneItems(order.id, withoutArt)
-    : undefined;
+    : (await store.list("order_items", { filter: { orderId: order.id } }))
+        .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""))
+        .map((i) => ({ id: i.id, name: i.name }));
   const ctx = {
     order,
     line,
@@ -482,7 +487,11 @@ export async function submitRequirement(
     throw new WorkflowError("sample_order_required");
   // Pedido de compra: a ordem dentro das raias (validar só a arte enviada;
   // arte final só com a arte validada e o certificado).
-  if (isPurchaseFlow(order) && prerequisitesOf(requirement.key).length) {
+  // A arte por produto vale em todo pedido (dono, 05/12/2026).
+  if (
+    (isPurchaseFlow(order) || itemIdOf(requirement.key)) &&
+    prerequisitesOf(requirement.key).length
+  ) {
     const siblings = await store.list("requirements", {
       filter: { orderId: order.id },
     });
@@ -578,7 +587,7 @@ export async function submitRequirement(
 
   // Pedido de compra: o passo seguinte da raia é avisado (validar a arte,
   // fazer a arte final com o certificado).
-  if (isPurchaseFlow(order)) {
+  if (isPurchaseFlow(order) || itemIdOf(requirement.key)) {
     const { afterLaneStep } = await import("@/lib/services/purchase-order");
     await afterLaneStep(order, requirement.key, before.status);
   }
@@ -610,7 +619,7 @@ export async function submitRequirement(
   }
 
   // Pedido de compra: a arte reenviada volta para a validação da Wellmix.
-  if (isPurchaseFlow(order) && baseKeyOf(requirement.key) === "art") {
+  if (itemIdOf(requirement.key) && baseKeyOf(requirement.key) === "art") {
     const reviewKey = requirement.key.replace(/^art__/, "art_review__");
     const [review] = await store.list("requirements", {
       filter: { orderId: order.id, key: reviewKey },
@@ -787,7 +796,7 @@ export async function decideRequirement(
       requirement.id,
       `${step}: ${withoutPlaceholder(requirement.label)}`,
     );
-    if (isPurchaseFlow(order)) {
+    if (isPurchaseFlow(order) || itemIdOf(requirement.key)) {
       const { afterLaneStep } = await import("@/lib/services/purchase-order");
       await afterLaneStep(order, requirement.key);
     }

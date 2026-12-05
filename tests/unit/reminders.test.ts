@@ -86,8 +86,15 @@ async function overdueOrder(name: string) {
   const store = getStore();
   // Fase 5c: o prazo é o do marco gravado (order_milestones).
   await flushMilestoneSync();
+  // O marco "Pedido novo" (a vez da Wellmix). Desde 05/12/2026 o pedido
+  // clássico também nasce com o Material de arte (die cut e foto em alta de
+  // cada produto, do fornecedor) em andamento, sem prazo vencido aqui.
   const [milestone] = await store.list("order_milestones", {
-    filter: { orderId: order.id, status: ["active", "blocked"] },
+    filter: {
+      orderId: order.id,
+      key: "new-order",
+      status: ["active", "blocked"],
+    },
     limit: 1,
   });
   await store.update("order_milestones", milestone.id, {
@@ -97,6 +104,12 @@ async function overdueOrder(name: string) {
   const reqs = await store.list("requirements", {
     filter: { orderId: order.id },
   });
+  // O die cut e a foto em alta (do fornecedor) já na mão: o lembrete aqui é
+  // só o do marco vencido.
+  for (const x of reqs)
+    if (/^(die_cut|hd_photo)__/.test(x.key))
+      await store.update("requirements", x.id, { status: "done" });
+  await flushMilestoneSync();
   return {
     order,
     milestone,

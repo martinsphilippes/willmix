@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { submitAny } from "./helpers/submit";
 import { groupItems, groupOf } from "./helpers/groups";
 import { translator } from "@/i18n";
 import { withTempStore } from "./setup";
@@ -45,7 +46,7 @@ async function advanceTo(order: Order, until: string) {
       (r) => r.status === "pending",
     )) {
       if ((await groupOf(order.id, key)).status !== "active") break;
-      await submitRequirement(admin, req.id, { value: "1", signature: true });
+      await submitAny(admin, req);
     }
   }
   const fresh = (await store.get("orders", order.id))!;

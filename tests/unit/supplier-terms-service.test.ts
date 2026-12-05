@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { submitAny } from "./helpers/submit";
 import { groupItems, groupOf } from "./helpers/groups";
 import { withTempStore } from "./setup";
 
@@ -13,7 +14,6 @@ const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
 const { orderFromRequest } = await import("./helpers/order");
 const r = await import("@/lib/services/requests");
-const { submitRequirement } = await import("@/lib/workflow/engine");
 const terms = await import("@/lib/services/supplier-terms");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 type User = import("@/lib/db").User;
@@ -251,7 +251,7 @@ describe("contas a pagar, pendências e aviso diário", () => {
       (r) => r.status === "pending",
     ))
       if ((await groupOf(order.id, "ORDER_CREATED")).status === "active")
-        await submitRequirement(admin, req.id, { value: "1", signature: true });
+        await submitAny(admin, req);
     const tasks = await pendingTasksFor(admin);
     expect(
       tasks.some(
@@ -271,10 +271,7 @@ describe("pedidos antigos e correções da revisão", () => {
         (r) => r.status === "pending",
       ))
         if ((await groupOf(order.id, key)).status === "active")
-          await submitRequirement(admin, req.id, {
-            value: "1",
-            signature: true,
-          });
+          await submitAny(admin, req);
     }
     return (await store.get("orders", order.id))!;
   }
@@ -411,10 +408,7 @@ describe("segunda revisão: pedidos antigos, liberação e lembrete", () => {
         (r) => r.status === "pending",
       ))
         if ((await groupOf(order.id, key)).status === "active")
-          await submitRequirement(admin, req.id, {
-            value: "1",
-            signature: true,
-          });
+          await submitAny(admin, req);
     }
     return (await store.get("orders", order.id))!;
   }
@@ -525,10 +519,7 @@ describe("revisão final: condição fixa depois do pagamento, legado por pagame
         (r) => r.status === "pending",
       ))
         if ((await groupOf(order.id, key)).status === "active")
-          await submitRequirement(admin, req.id, {
-            value: "1",
-            signature: true,
-          });
+          await submitAny(admin, req);
     }
     return (await store.get("orders", order.id))!;
   }

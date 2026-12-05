@@ -228,7 +228,7 @@ O "Todos no passo" segue na tabela padrão de pedidos de sempre (`FlowAll`).
 
 Pergunta do dono: "Em arte, quando entro pelo lado da Wellmix, qual a ideia de interação? Primeiro deveria acontecer o quê? Quem está esperando o quê de quem?". A ordem de cada produto na Arte:
 
-1. **Fornecedor**: manda o die cut e a foto em alta (Material de arte). Sem aprovação: mandou, a agência pode começar (dono, 05/12/2026).
+1. **Fornecedor**: manda o die cut e a foto em alta (Material de arte). Sem aprovação: a arte do produto começa assim que o die cut dele chega; a foto em alta não segura (dono, 05/12/2026).
 2. **Wellmix**: escreve o briefing para a agência. Não é obrigatório e não trava ninguém (dono, 05/12/2026).
 3. **Agência**: faz e envia a arte.
 4. **Wellmix (Marketing)**: aprova ou devolve com o comentário; devolvida, a vez volta à agência.
@@ -240,4 +240,4 @@ Na tela:
 - **Pedido:** o quadro **Como este passo anda** (`StepFlowBar`, `src/components/step-flow-bar.tsx`) com as partes na ordem, quem faz cada uma e quantos produtos já passaram dela; na tabela dos produtos, a coluna **Agora** (`productNow`, `summarizeNow` em `src/lib/step-products.ts`: o primeiro item aberto do produto e, se ele ainda espera um item anterior, de quem é esse item).
 - **Produto na Arte:** o die cut e a foto em alta do fornecedor em tamanho grande ao lado dos itens da arte.
 
-O item "Material de arte aprovado pelo Comprador" (`approval_art_material`, marco Material de arte do pedido) segue no código: ele não segura a arte, e tirá-lo espera a confirmação do dono.
+Vale para todo pedido, também o clássico e o do Sankhya (um processo só, dono, 05/12/2026; docs/ARTWORK.md, "Um processo só"): a arte do pedido inteiro, a aprovação do fornecedor e a aprovação do material de arte pelo Comprador saíram.

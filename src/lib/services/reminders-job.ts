@@ -113,6 +113,12 @@ export const REMINDER_JOB_STEPS: readonly JobStep[] = [
   },
   // Cotação de compra (docs/PURCHASE_DEMAND.md): lembrete antes de vencer e
   // o aviso de "sem resposta" (também correm a cada abertura das telas).
+  // Arte por produto em todo pedido (dono, 05/12/2026; docs/ARTWORK.md,
+  // "Um processo só"): converte os que ainda têm a arte do pedido inteiro.
+  {
+    name: "artLanes",
+    run: async () => (await import("./art-lanes")).adoptAllArtLanes(),
+  },
   {
     name: "purchaseQuotes",
     run: async () => (await import("./purchase-quote")).sweepQuotes(),

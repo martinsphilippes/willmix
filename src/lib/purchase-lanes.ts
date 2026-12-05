@@ -130,7 +130,22 @@ export const RETIRED_INSPECTION_KEYS: readonly string[] = [
   SKU_APPROVED_KEY,
 ];
 
-/** Item antigo da Inspeção aposentado: pendente e não obrigatório. */
+/**
+ * Arte num processo só, por produto (dono, 05/12/2026: "como pode fazer um
+ * processo novo, tela nova e ainda existir um processo antigo? A empresa é
+ * uma só"; docs/ARTWORK.md, "Um processo só"): a arte da embalagem do pedido
+ * inteiro e a aprovação dela pelo fornecedor (pedido clássico, também os do
+ * Sankhya) e a aprovação do material de arte pelo Comprador saíram. O que
+ * ficou pendente deixa de ser obrigatório e sai das telas; o concluído fica
+ * como histórico.
+ */
+export const RETIRED_ART_KEYS: readonly string[] = [
+  "art",
+  "art_approval",
+  "approval_art_material",
+];
+
+/** Item antigo aposentado (Inspeção ou arte): pendente e não obrigatório. */
 export const isRetiredInspectionItem = (r: {
   key: string;
   required?: boolean | null;
@@ -138,7 +153,7 @@ export const isRetiredInspectionItem = (r: {
 }) =>
   r.required === false &&
   r.status !== "done" &&
-  RETIRED_INSPECTION_KEYS.includes(r.key);
+  (RETIRED_INSPECTION_KEYS.includes(r.key) || RETIRED_ART_KEYS.includes(r.key));
 
 /**
  * Itens que o sistema confere sozinho (ninguém marca à mão): o NCM validado
@@ -276,9 +291,11 @@ export function preparationApprovals(
   const cert = lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.certificate);
   const artMaterial =
     !lanes.length || lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.dieCut);
+  // Sem a aprovação do material de arte pelo Comprador (dono, 05/12/2026:
+  // não existe no processo; o die cut enviado já libera a arte).
+  void artMaterial;
   return [
     approvalTemplate(MILESTONE_APPROVALS.registration),
-    ...(artMaterial ? [approvalTemplate(MILESTONE_APPROVALS.artMaterial)] : []),
     ...(cert ? [approvalTemplate(MILESTONE_APPROVALS.certification)] : []),
   ];
 }
@@ -314,9 +331,11 @@ export function prerequisitesOf(key: string): string[] {
   const item = itemIdOf(key);
   if (!item) return [];
   const base = baseKeyOf(key);
-  // A agência cria a arte sobre a faca e a foto em alta do fornecedor (P4 → P5).
-  if (base === LANE_KEYS.art)
-    return [laneKey(LANE_KEYS.dieCut, item), laneKey(LANE_KEYS.hdPhoto, item)];
+  // A agência só começa a arte com o die cut do produto (dono, 05/12/2026:
+  // "a agência só pode começar a fazer a arte depois de ter o die cut"; sem
+  // aprovação do material: mandou, pode começar). A foto em alta segue
+  // pedida ao fornecedor, sem segurar a arte.
+  if (base === LANE_KEYS.art) return [laneKey(LANE_KEYS.dieCut, item)];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
   if (base === LANE_KEYS.artFinal)
     return [
@@ -728,4 +747,42 @@ export function laneInputKeys(
   if (certificate)
     out.push({ label: "lane.input.certificate", documentId: certificate });
   return out;
+}
+
+/**
+ * A arte por produto de todo pedido que não é o de compra do portal (pedido
+ * clássico e os vindos do Sankhya; dono, 05/12/2026, um processo só): o
+ * fornecedor manda o die cut e a foto em alta, quem faz a arte (a agência do
+ * pedido ou, sem ela, a Wellmix) envia a arte de cada produto e a Wellmix
+ * aprova ou devolve. Sem MOQ, prazo e cadastro (o pedido já existe no
+ * Sankhya) e sem a aprovação do fornecedor.
+ */
+export function artLaneRequirements(
+  items: readonly Pick<LaneItem, "id" | "name">[],
+  artRole: Role,
+): RequirementTemplate[] {
+  return items.flatMap((item) => {
+    const of = (label: string) => titleWithName(label, item.name);
+    return [
+      req(
+        laneKey(LANE_KEYS.dieCut, item.id),
+        of("Faca (die cut)"),
+        "file",
+        "supplier",
+      ),
+      req(
+        laneKey(LANE_KEYS.hdPhoto, item.id),
+        of("Foto em alta resolução"),
+        "photo",
+        "supplier",
+      ),
+      req(laneKey(LANE_KEYS.art, item.id), of("Arte"), "file", artRole),
+      req(
+        laneKey(LANE_KEYS.artReview, item.id),
+        of("Validação da arte pela Wellmix"),
+        "approval",
+        "operator",
+      ),
+    ];
+  });
 }

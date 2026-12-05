@@ -1,5 +1,11 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
+import {
+  LANE_KEYS,
+  baseKeyOf,
+  isRetiredInspectionItem,
+  itemIdOf,
+} from "@/lib/purchase-lanes";
 import { isOrderOpen } from "@/lib/order-status";
 import { realName } from "@/lib/placeholder-name";
 import { can } from "@/lib/auth/function-access";
@@ -381,12 +387,20 @@ export async function signSendBlockers(
 ): Promise<SignSendBlocker[]> {
   const store = getStore();
   const missing: SignSendBlocker[] = [];
-  // Fase 5g: a arte do documento do pedido (a chave `art` é única nele).
-  const [art] = await store.list("requirements", {
-    filter: { orderId, key: "art" },
-    limit: 1,
-  });
-  if (!art || art.status !== "done") missing.push("art");
+  // A arte por produto (dono, 05/12/2026, um processo só): a de todos os
+  // produtos enviada (a validação da Wellmix o marco Arte já espera). Pedido
+  // ainda com a arte do pedido inteiro (sem produtos): ela enviada.
+  const reqs = await store.list("requirements", { filter: { orderId } });
+  const lanes = reqs.filter(
+    (r) => itemIdOf(r.key) && baseKeyOf(r.key) === LANE_KEYS.art,
+  );
+  const whole = reqs.find(
+    (r) => r.key === "art" && !isRetiredInspectionItem(r),
+  );
+  const artDone = lanes.length
+    ? lanes.every((r) => r.status === "done")
+    : whole?.status === "done";
+  if (!artDone) missing.push("art");
   // Falha ao ler os passos do selo (tabela ainda não publicada): conta como
   // selo não aplicado, sem derrubar a tela do pedido.
   const steps = await store

@@ -17,6 +17,7 @@ import {
   SAMPLE_ORDER_SUPPLIER_KEY,
   DOWN_PAYMENT_APPROVAL,
   PRE_PRODUCTION_APPROVAL,
+  artLaneRequirements,
   laneRequirements,
   preparationApprovals,
   type LaneItem,
@@ -423,7 +424,7 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     key: "PACKAGING",
     responsibleRole: "agency",
     partyField: "agencyId",
-    requirements: ({ order, agencyValidationEnabled }) =>
+    requirements: ({ order, agencyValidationEnabled, items }) =>
       isPurchaseFlow(order)
         ? [
             // A amostra é do pedido: vem só no primeiro filho da programação
@@ -437,20 +438,25 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
             DOWN_PAYMENT_APPROVAL,
           ]
         : [
-            {
-              key: "art",
-              label: "Arte da embalagem",
-              type: "file",
-              required: true,
-              role: artRole(order, agencyValidationEnabled),
-            },
-            {
-              key: "art_approval",
-              label: ART_APPROVAL_LABEL,
-              type: "approval",
-              required: true,
-              role: "supplier",
-            },
+            // Um processo só (dono, 05/12/2026; docs/ARTWORK.md): a arte por
+            // produto, com o die cut e a foto em alta do fornecedor e a
+            // aprovação da Wellmix; sem a aprovação do fornecedor. Pedido
+            // ainda sem produtos: a arte do pedido, até ganhar os produtos
+            // (`adoptArtLanes`).
+            ...(items?.length
+              ? artLaneRequirements(
+                  items,
+                  artRole(order, agencyValidationEnabled),
+                )
+              : [
+                  {
+                    key: "art",
+                    label: "Arte da embalagem",
+                    type: "file" as const,
+                    required: true,
+                    role: artRole(order, agencyValidationEnabled),
+                  },
+                ]),
             // Arte enviada e selo aplicado: quem fez a arte manda o documento do
             // pedido para as duas assinaturas (a Wellmix também pode mandar).
             {

@@ -149,13 +149,10 @@ export const MILESTONES: MilestoneDef[] = [
     ["P6", "P8", "P15"],
   ),
   m("art-material", "order", ["order/art-material"], [], ["P4"]),
-  m(
-    "art",
-    "order",
-    ["order/art"],
-    ["art-material"],
-    ["P5", "P5?", "P7?", "P7"],
-  ),
+  // A arte de cada produto começa com o die cut dele (dono, 05/12/2026),
+  // não com o Material de arte do pedido inteiro: a ordem fica na raia
+  // (`prerequisitesOf`), e o marco Arte anda junto com o Material de arte.
+  m("art", "order", ["order/art"], [], ["P5", "P5?", "P7?", "P7"]),
   m(
     "contract",
     "order",
