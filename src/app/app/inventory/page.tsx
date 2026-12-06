@@ -39,6 +39,7 @@ import {
 } from "@/components/ui";
 import { IconLink } from "@/components/customer-account";
 import { PhotoGallery } from "@/components/photo-gallery";
+import { QuickDialog } from "@/components/quick-dialog";
 import { galleryProps } from "@/components/photo-gallery-props";
 import {
   inventoryData,
@@ -315,13 +316,17 @@ export default async function InventoryPage({
               <Th>{t("prodList.col.supplierSku")}</Th>
               <Th className="text-right">{t("inv.col.boxes")}</Th>
               <Th className="text-right">{t("inv.col.brazil")}</Th>
+              <Th>{t("inv.locations")}</Th>
               <Th className="text-right">{t("inv.col.reserved")}</Th>
+              <Th className="text-right">{t("inv.col.free")}</Th>
               <Th className="text-right">{t("inv.col.transit")}</Th>
               <Th className="text-right">{t("inv.col.production")}</Th>
               <Th className="text-right">{t("inv.col.total")}</Th>
               <Th>
                 <span title={t("inv.limit.hint")}>{t("inv.col.limit")}</span>
               </Th>
+              <Th className="text-right">{t("inv.col.minStock")}</Th>
+              <Th>{t("inv.col.buy")}</Th>
               {money ? (
                 <>
                   <Th className="text-right">{t("inv.col.cost")}</Th>
@@ -329,7 +334,13 @@ export default async function InventoryPage({
                 </>
               ) : null}
               <Th>{t("prodList.col.notes")}</Th>
+              <Th>
+                <span title={t("inv.idle.hint")}>{t("inv.col.idle")}</span>
+              </Th>
               <Th>{t("inv.col.last")}</Th>
+              <Th>{t("inv.col.lastSale")}</Th>
+              <Th className="text-right">{t("inv.col.containers")}</Th>
+              <Th className="text-right">{t("inv.col.purchases")}</Th>
               <Th className="text-right">{t("prodList.col.actions")}</Th>
             </tr>
           </thead>
@@ -339,6 +350,19 @@ export default async function InventoryPage({
               const value = lineValue(l, situation);
               const qty = (n: number) =>
                 n > 0 ? num(n) : <span className="text-zinc-400">0</span>;
+              const st = limitStatus(l, p?.minStock);
+              const buy =
+                st === "reorder" && p
+                  ? reorderQuantity({
+                      minStock: p.minStock,
+                      total: l.total,
+                      moq: p.moq,
+                      unitsPerBox: p.masterBoxQty,
+                    })
+                  : 0;
+              const places = l.locations
+                ? Object.entries(l.locations).filter(([, n]) => n !== 0)
+                : [];
               return (
                 <tr
                   key={l.productId}
@@ -363,16 +387,9 @@ export default async function InventoryPage({
                     ) : (
                       "—"
                     )}
-                    <span className="block font-mono text-xs font-normal text-zinc-500">
-                      {p?.sku ?? ""}
-                    </span>
-                    {(l.idleDays ?? -1) >= IDLE_DAYS ? (
-                      <span
-                        className="mt-1 block w-fit rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-                        title={t("inv.idle.hint")}
-                        data-inventory-idle
-                      >
-                        {t("inv.idle.badge", { n: l.idleDays ?? 0 })}
+                    {p?.sku ? (
+                      <span className="block font-mono text-xs font-normal text-zinc-500">
+                        {p.sku}
                       </span>
                     ) : null}
                   </Td>
@@ -391,22 +408,20 @@ export default async function InventoryPage({
                     </span>
                   </Td>
                   <Td className="text-right tabular-nums">{num(l.boxes)}</Td>
-                  <Td className="text-right tabular-nums">
-                    {qty(l.brazil)}
-                    {l.locations
-                      ? Object.entries(l.locations)
-                          .filter(([, n]) => n !== 0)
-                          .map(([id, n]) => (
-                            <span
-                              key={id}
-                              className="block whitespace-nowrap text-[11px] font-normal text-zinc-500"
-                              title={t("inv.locations")}
-                              data-stock-location={id}
-                            >
-                              {locationLabel(id)}: {num(n)}
-                            </span>
-                          ))
-                      : null}
+                  <Td className="text-right tabular-nums">{qty(l.brazil)}</Td>
+                  <Td className="whitespace-nowrap">
+                    {places.length
+                      ? places.map(([id, n]) => (
+                          <span
+                            key={id}
+                            className="block whitespace-nowrap text-xs text-zinc-700"
+                            data-stock-location={id}
+                          >
+                            {locationLabel(id)}:{" "}
+                            <span className="tabular-nums">{num(n)}</span>
+                          </span>
+                        ))
+                      : "—"}
                   </Td>
                   <Td className="whitespace-nowrap text-right tabular-nums">
                     {l.reserved ? (
@@ -419,13 +434,9 @@ export default async function InventoryPage({
                     ) : (
                       <span className="text-zinc-400">0</span>
                     )}
-                    {l.reserved ? (
-                      <span className="block text-xs text-zinc-500">
-                        {t("inv.reserved.free", {
-                          n: num(Math.max(0, l.brazil - l.reserved)),
-                        })}
-                      </span>
-                    ) : null}
+                  </Td>
+                  <Td className="whitespace-nowrap text-right tabular-nums">
+                    {l.reserved ? num(Math.max(0, l.brazil - l.reserved)) : "—"}
                   </Td>
                   <Td className="text-right tabular-nums">{qty(l.transit)}</Td>
                   <Td className="text-right tabular-nums">
@@ -436,68 +447,32 @@ export default async function InventoryPage({
                   </Td>
                   <Td className="whitespace-nowrap">
                     <div data-inventory-limit>
-                      {(() => {
-                        const st = limitStatus(l, p?.minStock);
-                        const buy =
-                          st === "reorder" && p
-                            ? reorderQuantity({
-                                minStock: p.minStock,
-                                total: l.total,
-                                moq: p.moq,
-                                unitsPerBox: p.masterBoxQty,
-                              })
-                            : 0;
-                        return st ? (
-                          <span className="flex flex-wrap items-center gap-1">
-                            <Badge tone={LIMIT_TONE[st]}>
-                              {t(`inv.limit.${st}`)}
-                            </Badge>
-                            {buy > 0 && p ? (
-                              <LinkButton
-                                href={`/app/requests/new?customerId=${STOCK_OPTION}&productId=${p.id}&quantity=${buy}`}
-                                variant="primary"
-                                className="px-2 py-0.5 text-xs"
-                                title={t("inv.reorder.hint")}
-                                data-inventory-reorder={buy}
-                              >
-                                {t("inv.reorder.buy", { n: num(buy) })}
-                              </LinkButton>
-                            ) : null}
-                          </span>
-                        ) : null;
-                      })()}
-                      {p ? (
-                        <form
-                          action={setMinStockAction}
-                          className="mt-1 flex items-center gap-1"
-                        >
-                          <input type="hidden" name="productId" value={p.id} />
-                          <input
-                            type="hidden"
-                            name="back"
-                            value={`/app/inventory${listQuery({})}`}
-                          />
-                          <Input
-                            name="minStock"
-                            type="number"
-                            min="0"
-                            step="1"
-                            inputMode="numeric"
-                            defaultValue={p.minStock ?? ""}
-                            aria-label={`${t("inv.col.limit")}: ${p.name}`}
-                            className="w-20 px-2 py-1 text-xs"
-                          />
-                          <SubmitButton
-                            variant="secondary"
-                            className="px-2 py-1 text-xs"
-                            title={t("inv.limit.save")}
-                            pendingText="…"
-                          >
-                            ✓
-                          </SubmitButton>
-                        </form>
-                      ) : null}
+                      {st ? (
+                        <Badge tone={LIMIT_TONE[st]}>
+                          {t(`inv.limit.${st}`)}
+                        </Badge>
+                      ) : (
+                        "—"
+                      )}
                     </div>
+                  </Td>
+                  <Td className="whitespace-nowrap text-right tabular-nums">
+                    {p?.minStock != null ? num(p.minStock) : "—"}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {buy > 0 && p ? (
+                      <LinkButton
+                        href={`/app/requests/new?customerId=${STOCK_OPTION}&productId=${p.id}&quantity=${buy}`}
+                        variant="primary"
+                        className="px-2 py-0.5 text-xs"
+                        title={t("inv.reorder.hint")}
+                        data-inventory-reorder={buy}
+                      >
+                        {t("inv.reorder.buy", { n: num(buy) })}
+                      </LinkButton>
+                    ) : (
+                      "—"
+                    )}
                   </Td>
                   {money ? (
                     <>
@@ -518,22 +493,33 @@ export default async function InventoryPage({
                     </span>
                   </Td>
                   <Td className="whitespace-nowrap">
-                    {l.lastAt ? formatDate(l.lastAt, t) : "—"}
-                    {l.brazil > 0 ? (
-                      <span className="block text-xs text-zinc-500">
-                        {l.lastSaleAt
-                          ? t("inv.idle.lastSale", {
-                              date: formatDate(l.lastSaleAt, t),
-                            })
-                          : t("inv.idle.never")}
+                    {(l.idleDays ?? -1) >= IDLE_DAYS ? (
+                      <span
+                        className="block w-fit rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                        title={t("inv.idle.hint")}
+                        data-inventory-idle
+                      >
+                        {t("inv.idle.badge", { n: l.idleDays ?? 0 })}
                       </span>
-                    ) : null}
-                    <span className="block text-xs text-zinc-500">
-                      {t("inv.where", {
-                        c: l.containerIds.length,
-                        o: l.orderIds.length,
-                      })}
-                    </span>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {l.lastAt ? formatDate(l.lastAt, t) : "—"}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {l.brazil > 0
+                      ? l.lastSaleAt
+                        ? formatDate(l.lastSaleAt, t)
+                        : t("inv.idle.never")
+                      : "—"}
+                  </Td>
+                  <Td className="text-right tabular-nums">
+                    {num(l.containerIds.length)}
+                  </Td>
+                  <Td className="text-right tabular-nums">
+                    {num(l.orderIds.length)}
                   </Td>
                   <Td className="whitespace-nowrap text-right">
                     {p ? (
@@ -541,6 +527,47 @@ export default async function InventoryPage({
                         href={`/app/products/${p.id}`}
                         label={t("inv.open")}
                       />
+                    ) : null}
+                    {p ? (
+                      <QuickDialog
+                        label="✎"
+                        hint={t("inv.limit.edit")}
+                        title={`${t("inv.limit.edit")}: ${p.name}`}
+                        closeLabel={t("inv.limit.close")}
+                        className="ml-1"
+                        data-inventory-limit-edit={p.id}
+                      >
+                        <form
+                          action={setMinStockAction}
+                          className="flex items-end gap-2"
+                          data-inventory-min-stock
+                        >
+                          <input type="hidden" name="productId" value={p.id} />
+                          <input
+                            type="hidden"
+                            name="back"
+                            value={`/app/inventory${listQuery({})}`}
+                          />
+                          <Field label={t("inv.col.minStock")}>
+                            <Input
+                              name="minStock"
+                              type="number"
+                              min="0"
+                              step="1"
+                              inputMode="numeric"
+                              defaultValue={p.minStock ?? ""}
+                              aria-label={`${t("inv.col.limit")}: ${p.name}`}
+                              className="w-32"
+                            />
+                          </Field>
+                          <SubmitButton pendingText="…">
+                            {t("inv.limit.save")}
+                          </SubmitButton>
+                        </form>
+                        <p className="mt-2 text-xs text-zinc-500">
+                          {t("inv.limit.hint")}
+                        </p>
+                      </QuickDialog>
                     ) : null}
                     {l.containerIds[0] ? (
                       <IconLink

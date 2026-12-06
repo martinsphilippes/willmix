@@ -183,6 +183,8 @@ const ptBase = {
   "req.bl": "Bill of Lading (BL)",
   "req.shipped":
     "Embarque confirmado (data, chegada, navio e BL são opcionais)",
+  "req.bl_approval": "Aprovar o BL informado pela marítima",
+  "req.shipped_approval": "Aprovar o embarque informado pela marítima",
   "req.process_number": "Número do processo",
   "req.customs_docs": "Documentos aduaneiros",
   "req.estimated_costs": "Custos previstos",
@@ -483,6 +485,8 @@ const enBase = {
   "req.bl": "Bill of Lading (BL)",
   "req.shipped":
     "Shipment confirmed (date, arrival, vessel and BL are optional)",
+  "req.bl_approval": "Approve the BL sent by the shipping line",
+  "req.shipped_approval": "Approve the shipment reported by the shipping line",
   "req.process_number": "Process number",
   "req.customs_docs": "Customs documents",
   "req.estimated_costs": "Estimated costs",
@@ -776,6 +780,8 @@ const zhBase = {
   "req.vessel": "船名 / 航次",
   "req.bl": "提单（BL）",
   "req.shipped": "确认已装运（日期、到达、船名和提单可选）",
+  "req.bl_approval": "审批船公司提交的提单",
+  "req.shipped_approval": "审批船公司报告的装运",
   "req.process_number": "流程编号",
   "req.customs_docs": "清关文件",
   "req.estimated_costs": "预计费用",

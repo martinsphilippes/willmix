@@ -17,6 +17,7 @@ import {
   linkClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { QuickDialog } from "@/components/quick-dialog";
 import { payFreightAction } from "../../actions/sales-orders";
 
 /*
@@ -55,6 +56,9 @@ export async function SalesFreight({
                 <Th className="text-right">{t("salesFreight.value")}</Th>
                 <Th>{t("salesFreight.due")}</Th>
                 <Th>{t("salesFreight.status")}</Th>
+                <Th>{t("salesFreight.paidAt")}</Th>
+                <Th>{t("salesFreight.proof")}</Th>
+                <Th className="text-right">{t("salesFreight.action")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -67,49 +71,64 @@ export async function SalesFreight({
                   </Td>
                   <Td>{r.customerName}</Td>
                   <Td>{r.carrierName}</Td>
-                  <Td className="text-right">{money(r.value)}</Td>
-                  <Td>{day(r.dueDate)}</Td>
-                  <Td>
-                    {r.paidAt ? (
-                      <span className="text-sm text-emerald-700">
-                        {t("salesFreight.paid", {
-                          date: formatDate(r.paidAt, t),
-                        })}
-                        {r.proofDocumentId ? (
-                          <>
-                            {" · "}
-                            <a
-                              href={`/api/files/${r.proofDocumentId}`}
-                              className={linkClass}
-                            >
-                              {t("salesFreight.proof")}
-                            </a>
-                          </>
-                        ) : null}
-                      </span>
-                    ) : (
-                      <form
-                        action={payFreightAction}
-                        className="flex flex-wrap items-center gap-2"
+                  <Td className="text-right tabular-nums">{money(r.value)}</Td>
+                  <Td className="whitespace-nowrap">{day(r.dueDate)}</Td>
+                  <Td className="whitespace-nowrap">
+                    <Badge
+                      tone={
+                        r.paidAt ? "success" : r.overdue ? "danger" : "warning"
+                      }
+                    >
+                      {t(
+                        r.paidAt
+                          ? "salesFreight.paidStatus"
+                          : r.overdue
+                            ? "salesFreight.overdue"
+                            : "salesFreight.open",
+                      )}
+                    </Badge>
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {r.paidAt ? formatDate(r.paidAt, t) : "—"}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {r.proofDocumentId ? (
+                      <a
+                        href={`/api/files/${r.proofDocumentId}`}
+                        className={linkClass}
                       >
-                        <Badge tone={r.overdue ? "danger" : "warning"}>
-                          {t(
-                            r.overdue
-                              ? "salesFreight.overdue"
-                              : "salesFreight.open",
-                          )}
-                        </Badge>
-                        <input type="hidden" name="id" value={r.id} />
-                        <Input
-                          type="file"
-                          name="proofFile"
-                          required
-                          aria-label={t("salesFreight.proof")}
-                        />
-                        <SubmitButton variant="secondary">
-                          {t("salesFreight.pay")}
-                        </SubmitButton>
-                      </form>
+                        {t("salesFreight.proof")}
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                  <Td className="whitespace-nowrap text-right">
+                    {r.paidAt ? (
+                      "—"
+                    ) : (
+                      <QuickDialog
+                        label={t("salesFreight.pay")}
+                        title={`${t("salesFreight.pay")} · #${r.number}`}
+                        closeLabel={t("salesFreight.close")}
+                        data-sales-freight-pay={r.number}
+                      >
+                        <form
+                          action={payFreightAction}
+                          className="flex flex-wrap items-end gap-2"
+                        >
+                          <input type="hidden" name="id" value={r.id} />
+                          <Input
+                            type="file"
+                            name="proofFile"
+                            required
+                            aria-label={t("salesFreight.proof")}
+                          />
+                          <SubmitButton variant="secondary">
+                            {t("salesFreight.pay")}
+                          </SubmitButton>
+                        </form>
+                      </QuickDialog>
                     )}
                   </Td>
                 </tr>

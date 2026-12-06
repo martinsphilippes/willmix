@@ -6,7 +6,6 @@ import {
   FLOW_OVERVIEW_BLOCKS,
   blockLabelKey,
   findStep,
-  listOnlyFor,
   overviewHref,
   stepHelpKey,
   stepLabelKey,
@@ -24,16 +23,8 @@ import { canSeeMoney } from "@/lib/auth/function-access";
 import { partnerStepsOf, stepId } from "@/lib/flow";
 import { StepOrdersTable } from "@/components/step-orders-table";
 import { partyOfRole } from "@/lib/turn";
-import { FlowStepWork } from "@/components/flow-step-work";
-import {
-  FlowFreightWork,
-  FlowProductionWork,
-  FlowReceivingWork,
-  FlowRequirementWork,
-  FlowSalesWork,
-} from "@/components/flow-step-forms";
+import { FlowSalesWork } from "@/components/flow-step-forms";
 import { Alert, Button, Input } from "@/components/ui";
-import type { DictionaryKey } from "@/i18n/dictionaries";
 import { PageHeader, TextLink } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { LiveSearch } from "@/components/live-search";
@@ -72,24 +63,7 @@ export default async function FlowStepPage({
   )
     notFound();
   requireScreen(user, wellmix ? step.screen : "orders");
-  const {
-    tab,
-    page,
-    q: rawQuery,
-    due,
-    importStep,
-    certStep,
-    production,
-    receiving,
-    freight,
-    freightN,
-    saved,
-  } = await searchParams;
-  const done = [importStep, certStep].find(
-    (v) =>
-      typeof v === "string" &&
-      ["submitted", "validated", "rejected"].includes(v),
-  ) as string | undefined;
+  const { tab, page, q: rawQuery, due, saved } = await searchParams;
   const t = await getT();
   // Um processo só para a arte (dono, 05/12/2026): o pedido que ainda tem a
   // arte do pedido inteiro ganha a arte por produto antes da lista.
@@ -111,10 +85,6 @@ export default async function FlowStepPage({
     }
   }
   const all = await flowCasesOf(user, step);
-  // Sem os cartões por pedido embaixo da lista (o trabalho fica no pedido no
-  // passo, aberto pelo "Resolver"): Certificação e Arte para todos; os
-  // outros passos para a Wellmix (administradores e operadores).
-  const listOnly = listOnlyFor(user, step);
   const filter = (DUES as readonly string[]).includes(String(due))
     ? String(due)
     : null;
@@ -269,19 +239,6 @@ export default async function FlowStepPage({
         ) : null}
       </div>
     );
-  // Aviso de "feito" das ações da produção e da arte (os cartões leem o seu).
-  const productionNotice =
-    typeof production === "string" &&
-    ["saved", "followup", "scheduled", "inspected", "fixed"].includes(
-      production,
-    )
-      ? t(`production.done.${production}` as DictionaryKey)
-      : null;
-  const receivingNotice =
-    typeof receiving === "string" &&
-    ["saved", "counted", "ric", "returned", "closed"].includes(receiving)
-      ? t(`receiving.done.${receiving}` as DictionaryKey)
-      : null;
   return (
     <div data-flow-step={`${block}/${key}`}>
       <PageHeader
@@ -337,53 +294,6 @@ export default async function FlowStepPage({
         viewer={wellmix ? "wellmix" : partyOfRole(user.role)}
         seeValue={wellmix && canSeeMoney(user)}
       />
-      {listOnly ? null : (
-        <>
-          <FlowRequirementWork user={user} step={step} tasks={all} t={t} />
-          {step.block === "production" &&
-          (step.key === "production" ||
-            step.key === "inspection" ||
-            step.key === "pre-production") ? (
-            <FlowProductionWork
-              user={user}
-              step={step}
-              tasks={all}
-              t={t}
-              notice={productionNotice}
-            />
-          ) : null}
-          {step.block === "production" && step.key === "logistics" ? (
-            <FlowFreightWork
-              user={user}
-              step={step}
-              tasks={all}
-              t={t}
-              notice={typeof freight === "string" ? freight : null}
-              count={
-                typeof freightN === "string" && /^\d{1,3}$/.test(freightN)
-                  ? Number(freightN)
-                  : 0
-              }
-            />
-          ) : null}
-          {step.block === "delivery" &&
-          (step.key === "storage" || step.key === "return") ? (
-            <FlowReceivingWork
-              step={step}
-              tasks={all}
-              t={t}
-              notice={receivingNotice}
-            />
-          ) : null}
-          <FlowStepWork
-            user={user}
-            step={step}
-            tasks={all}
-            t={t}
-            notice={done ? t(`importFlow.done.${done}` as DictionaryKey) : null}
-          />
-        </>
-      )}
       {/* Vendas → Amostras e Ofertas (Wellmix): o registro de a quem foi
           oferecido e o histórico só existem aqui (não repetem a lista), então
           seguem também no "só a lista". */}

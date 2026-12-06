@@ -2,7 +2,6 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { Screen } from "@/lib/auth/screens";
 import { baseKeyOf, itemIdOf } from "@/lib/purchase-lanes";
 import type { StageKey, User } from "@/lib/db/schema";
-import { isWellmix } from "@/lib/auth/permissions";
 
 /*
  * Blocos e passos do menu lateral (dono, 14/11/2026; docs/FLOW_MENU.md),
@@ -213,6 +212,8 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   ship_date: "production/shipment",
   vessel: "production/shipment",
   shipped: "production/shipment",
+  bl_approval: "production/shipment",
+  shipped_approval: "production/shipment",
   // Despacho e liberação (E7).
   process_number: "delivery/cargo-presence",
   customs_docs: "delivery/cargo-presence",
@@ -587,7 +588,14 @@ export const isListOnlyStep = (step: Pick<FlowStep, "block" | "key">) =>
 export const listOnlyFor = (
   user: Pick<User, "role">,
   step: Pick<FlowStep, "block" | "key">,
-) => isListOnlyStep(step) || isWellmix(user);
+) => {
+  // Todos os lados, iguais (dono, 05/12/2026: "as visões de todos os lados,
+  // internos e externos"): a lista do passo é só a lista, e o trabalho fica
+  // no pedido no passo, também para o parceiro.
+  void user;
+  void step;
+  return true;
+};
 
 /** Itens da pendência de etapa que caem neste passo (o resto aparece no passo deles). */
 export function itemsInStep<T extends { key: string }>(

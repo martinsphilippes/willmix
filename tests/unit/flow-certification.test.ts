@@ -324,13 +324,15 @@ describe("regra pura da Certificação por produto", () => {
     }
     expect(flow.listOnlyFor({ role: "ocp" }, CERT)).toBe(true);
     expect(flow.listOnlyFor({ role: "agency" }, ART)).toBe(true);
-    expect(flow.listOnlyFor({ role: "supplier" }, ART_MATERIAL)).toBe(false);
+    // Todos os lados iguais (dono, 05/12/2026): o parceiro também só com a
+    // lista, e o trabalho no pedido no passo.
+    expect(flow.listOnlyFor({ role: "supplier" }, ART_MATERIAL)).toBe(true);
     expect(
       flow.listOnlyFor(
         { role: "supplier" },
         flow.findStep("production", "inspection")!,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("depois do envio, volta ao mesmo produto (e só a endereço do passo)", async () => {

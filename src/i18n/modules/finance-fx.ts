@@ -8,6 +8,14 @@
  * `finance.fx.withSource` põe os parênteses de cada língua.
  */
 export const pt = {
+  "finance.col.number": "Nº do pedido",
+  "finance.col.stage": "Etapa",
+  "finance.col.paidOther": "Pago em outra moeda",
+  "finance.col.fxNotes": "Origem do câmbio",
+  "finance.col.fxMissing": "Câmbio pendente",
+  "finance.col.marginPct": "Margem %",
+  "finance.col.fxEffect": "Efeito do câmbio",
+  "finance.fx.close": "Fechar",
   "finance.fx.paid": "câmbio do banco",
   "finance.fx.bankOne": "câmbio do banco, pago em {day}",
   "finance.fx.bankMany": "média do banco ({n} pagamentos), o último em {day}",
@@ -66,6 +74,14 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "finance.col.number": "Order no.",
+  "finance.col.stage": "Stage",
+  "finance.col.paidOther": "Paid in other currency",
+  "finance.col.fxNotes": "Rate source",
+  "finance.col.fxMissing": "Missing rate",
+  "finance.col.marginPct": "Margin %",
+  "finance.col.fxEffect": "FX effect",
+  "finance.fx.close": "Close",
   "finance.fx.paid": "bank rate",
   "finance.fx.bankOne": "bank rate, paid on {day}",
   "finance.fx.bankMany": "bank average ({n} payments), last on {day}",
@@ -122,6 +138,14 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "finance.col.number": "订单号",
+  "finance.col.stage": "阶段",
+  "finance.col.paidOther": "其他币种付款",
+  "finance.col.fxNotes": "汇率来源",
+  "finance.col.fxMissing": "待填汇率",
+  "finance.col.marginPct": "毛利率 %",
+  "finance.col.fxEffect": "汇率影响",
+  "finance.fx.close": "关闭",
   "finance.fx.paid": "银行汇率",
   "finance.fx.bankOne": "银行汇率，{day} 付款",
   "finance.fx.bankMany": "银行平均汇率（{n} 笔付款），最近一笔 {day}",

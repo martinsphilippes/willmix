@@ -50,6 +50,7 @@ export default async function PortfolioGroupsPage({
           <Th>{t("portfolio.groups.name")}</Th>
           <Th>{t("portfolio.groups.owner")}</Th>
           <Th>{t("portfolio.groups.customers")}</Th>
+          <Th>{t("portfolio.groups.notes")}</Th>
         </tr>
       </thead>
       <tbody>
@@ -59,12 +60,18 @@ export default async function PortfolioGroupsPage({
               <TextLink href={`/app/portfolio/groups/${g.id}`}>
                 {g.name}
               </TextLink>
-              {g.notes ? (
-                <span className="block text-xs text-zinc-500">{g.notes}</span>
-              ) : null}
             </Td>
             <Td>{g.ownerName ?? t("portfolio.owner.none")}</Td>
             <Td>{customersText(t, g.customers)}</Td>
+            <Td>
+              {g.notes ? (
+                <span className="block max-w-64 truncate" title={g.notes}>
+                  {g.notes}
+                </span>
+              ) : (
+                "—"
+              )}
+            </Td>
           </tr>
         ))}
       </tbody>

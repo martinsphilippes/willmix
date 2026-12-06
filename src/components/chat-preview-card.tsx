@@ -17,7 +17,10 @@ export function ChatPreviewCard({
   unavailable,
   note,
   empty,
+  title,
 }: {
+  /** Título do quadro (padrão: "Conversa"). */
+  title?: string;
   /** Texto sem mensagens (padrão: "sobre este produto"). */
   empty?: string;
   /** Uma linha abaixo do botão (ex.: o designer da Wellmix do pedido). */
@@ -33,7 +36,7 @@ export function ChatPreviewCard({
 }) {
   const text = label ?? t("stepProducts.chat");
   return (
-    <Card title={t("requestProduct.chat.title")}>
+    <Card title={title ?? t("requestProduct.chat.title")}>
       <div data-chat-preview={preview?.total ?? 0}>
         {preview?.messages.length ? (
           <ul className="flex flex-col gap-2">
