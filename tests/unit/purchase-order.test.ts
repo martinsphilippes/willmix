@@ -252,7 +252,10 @@ describe("pedido de compra", () => {
           filter: { userId: u.id, channel: "inapp" },
         })
       ).filter((n) => n.link === `/app/orders/${order.id}`);
-    for (const u of [supplierA, ocp]) expect((await linked(u)).length).toBe(1);
+    expect(await linked(supplierA)).toHaveLength(1);
+    // A certificadora só com o memorial enviado: o certificado espera por
+    // ele (dono, 06/12/2026).
+    expect(await linked(ocp)).toHaveLength(0);
     expect(await linked(agency)).toHaveLength(0);
     // Vendas: quem tem a ação "Receber o aviso de pedido de compra" (padrão:
     // quem abre Pós-venda, como o operador de compras do seed).
@@ -324,6 +327,22 @@ describe("pedido de compra", () => {
     await expect(
       submit(agency, order.id, k("art_final", itemA.id), { file: "final.pdf" }),
     ).rejects.toThrow("lane_prerequisite");
+    // O certificado espera o memorial de certificação da Wellmix (dono,
+    // 06/12/2026).
+    await expect(
+      submit(ocp, order.id, k("certificate", itemA.id), { file: "c.pdf" }),
+    ).rejects.toThrow("lane_prerequisite");
+    for (const item of [itemA, itemB]) {
+      const memorial = (await requirementsOf(order.id)).find(
+        (r) => r.key === k("cert_memorial_item", item.id),
+      )!;
+      await engine.submitRequirement(admin, memorial.id, {
+        value: "sent",
+        memorial: true,
+      });
+    }
+    // A certificadora é avisada quando o memorial chega.
+    expect((await linked(ocp)).length).toBeGreaterThan(0);
     await submit(ocp, order.id, k("certificate", itemA.id), {
       file: "certificado.pdf",
     });
@@ -340,17 +359,6 @@ describe("pedido de compra", () => {
     );
     await submit(ocp, order.id, k("certificate", itemB.id), { file: "c.pdf" });
     await submit(agency, order.id, k("art_final", itemB.id), { file: "f.pdf" });
-    // O memorial de certificação de cada item, enviado pela Wellmix pela
-    // tela do memorial (dono, 06/12/2026).
-    for (const item of [itemA, itemB]) {
-      const memorial = (await requirementsOf(order.id)).find(
-        (r) => r.key === k("cert_memorial_item", item.id),
-      )!;
-      await engine.submitRequirement(admin, memorial.id, {
-        value: "sent",
-        memorial: true,
-      });
-    }
 
     // Fornecedor, arte e certificado prontos, mas o contrato espera o
     // cadastro: NCM validado e ficha completa de cada produto (P9/P14).
@@ -831,7 +839,16 @@ describe("pedido de compra: sequência do mapa do processo", () => {
     expect(cadastro.ncm[0].link).toBe(`/app/products/${item.productId}/tax`);
     expect(cadastro.ncm[0].dueAt).toBeTruthy();
     expect(cadastro.sheet).toHaveLength(1);
-    // Certificadora: o certificado do pedido dela.
+    // Certificadora: o certificado do pedido dela, depois do memorial de
+    // certificação da Wellmix (dono, 06/12/2026).
+    expect((await rowsOf(ocp, "ocp")).certificates).toHaveLength(0);
+    const memorial = (
+      await store.list("requirements", { filter: { orderId: order.id } })
+    ).find((r) => r.key.startsWith("cert_memorial_item__"))!;
+    await engine.submitRequirement(admin, memorial.id, {
+      value: "sent",
+      memorial: true,
+    });
     expect((await rowsOf(ocp, "ocp")).certificates).toHaveLength(1);
     // Agência: a arte entra na fila com o die cut do produto (um processo
     // só, dono, 05/12/2026).

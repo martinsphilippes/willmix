@@ -369,3 +369,12 @@ Para a folha do contrato ter tudo antes da assinatura (docs/ORDER_SIGNATURE.md, 
 - **EAN**: lido do Sankhya na inclusão, junto com o código Wellmix (`readSku` lê `REFFORN` e `REFERENCIA`); nada novo é enviado.
 - **LI**: a escolhida na Mesa do NCM para o item do book vai ao produto (`products.importLicense`).
 
+
+## Perguntas do memorial de certificação (dono, 06/12/2026)
+
+A certificadora precisa de dados que o Sankhya não tem (docs/CERTIFICATION.md, "Memorial de certificação por produto"). O dono decidiu perguntar já no cadastro, para o memorial do pedido nascer completo. Na seção **Certificações** entram as perguntas do memorial (`MEMORIAL_QUESTIONS`, campos `cm*`): restrição de faixa etária, possui EVA, pó/pasta/líquido/gel, cordão, ímã, pilha inclusa, laser, grampo, saco plástico, fecho metálico, material exterior (pelúcia), enchimento, costura e fixação de componentes.
+
+- Só no portal (`portalOnly`): não vão ao Sankhya.
+- O Sim/Não começa em branco ("—"): sem resposta, o memorial continua pedindo a resposta no passo Certificação; nunca vira "Não" sozinho.
+- Não são obrigatórias para cadastrar e não contam na completude do cadastro (`memorial` no campo).
+- O memorial do pedido lê as respostas pelo mesmo id, com a origem "Cadastrar produto".

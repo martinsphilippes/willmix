@@ -432,6 +432,10 @@ export function laneRoute(
       return artMakerRoute(order, ctx);
     case LANE_KEYS.artReview:
       return laneReviewRoute(order, ctx, artSubmitterOf(key, siblings));
+    // Memorial de certificação (dono, 06/12/2026): Compras, o mesmo login
+    // que cadastra o produto e cria o pedido (o responsável pelo pedido).
+    case LANE_KEYS.memorial:
+      return internalRoute(order, ctx);
     default:
       return laneCertificateRoute(order, ctx);
   }
@@ -505,6 +509,7 @@ export function laneRoleFor(
         ? "agency"
         : "operator";
     case LANE_KEYS.artReview:
+    case LANE_KEYS.memorial:
       return "operator";
     default:
       return "ocp";

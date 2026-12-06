@@ -6,7 +6,7 @@
 export const pt = {
   "certMemorial.title": "Memorial de certificação",
   "certMemorial.hint":
-    "Os dados que a certificadora precisa para certificar cada produto, nas colunas da planilha MEMORIAL_CERTIFICAÇÃO. O que o portal já tem vem preenchido; o que falta a Wellmix informa aqui e envia à certificadora. A certificadora vê aqui se o memorial já chegou.",
+    "Os dados que a certificadora precisa para certificar cada produto, nas colunas da planilha MEMORIAL_CERTIFICAÇÃO. O que o portal já tem vem preenchido; o que falta a Wellmix informa aqui e envia à certificadora. O certificado espera o memorial: a certificadora só envia o certificado do produto depois de receber o memorial. As perguntas de segurança também podem ser respondidas antes, no Cadastrar produto.",
   "certMemorial.download": "Baixar a planilha do memorial",
   "certMemorial.group.base": "Arquivo base - memorial geral",
   "certMemorial.group.extra": "Informações complementares",
@@ -30,10 +30,13 @@ export const pt = {
   "certMemorial.send": "Enviar à certificadora",
   "certMemorial.resend": "Salvar e reenviar à certificadora",
   "certMemorial.certSave": "Salvar a certificação",
+  "certMemorial.certHint":
+    "Com o número do registro, a certificação vai para o cadastro do produto e o próximo pedido dele não pede o certificado de novo. Sem a validade, vale um ano a partir de hoje.",
   "certMemorial.openProduct": "Abrir o produto",
   "certMemorial.pickProduct":
     "Abra um produto para ver e completar o memorial dele.",
-  "certMemorial.readOnly": "Só consulta: quem envia o memorial é a Wellmix.",
+  "certMemorial.readOnly":
+    "Só consulta: quem envia o memorial é o responsável pelo pedido (Compras).",
   "certMemorial.waiting":
     "A Wellmix ainda não enviou o memorial deste produto.",
   "certMemorial.done.saved": "Memorial salvo.",
@@ -51,7 +54,7 @@ export const pt = {
     "O passo Certificação deste pedido ainda não começou: o memorial ficou salvo e é enviado quando o passo abrir.",
   "certMemorial.notify.subject": "Memorial de certificação do pedido #{n}",
   "certMemorial.notify.body":
-    "A Wellmix enviou o memorial de certificação de um produto do pedido #{n}. O memorial está no quadro do produto, no passo Certificação.",
+    "A Wellmix enviou o memorial de certificação de um produto do pedido #{n}. O memorial está no quadro do produto, no passo Certificação, e o certificado do produto já pode ser enviado.",
   "orders.error.use_cert_memorial":
     "O memorial de certificação se envia pelo quadro dele, com os dados completos.",
   "flow.work.openMemorial": "Abrir o memorial",
@@ -102,7 +105,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "certMemorial.title": "Certification memorial",
   "certMemorial.hint":
-    "The data the certifier needs to certify each product, in the columns of the MEMORIAL_CERTIFICAÇÃO sheet. What the portal already has is filled in; Wellmix fills in what is missing here and sends it to the certifier. The certifier sees here whether the memorial has arrived.",
+    "The data the certifier needs to certify each product, in the columns of the MEMORIAL_CERTIFICAÇÃO sheet. What the portal already has is filled in; Wellmix fills in what is missing here and sends it to the certifier. The certificate waits for the memorial: the certifier only sends the product certificate after receiving the memorial. The safety questions can also be answered earlier, in Register product.",
   "certMemorial.download": "Download the memorial sheet",
   "certMemorial.group.base": "Base file - general memorial",
   "certMemorial.group.extra": "Additional information",
@@ -126,10 +129,13 @@ export const en: Record<keyof typeof pt, string> = {
   "certMemorial.send": "Send to the certifier",
   "certMemorial.resend": "Save and send again to the certifier",
   "certMemorial.certSave": "Save the certification",
+  "certMemorial.certHint":
+    "With the registration number, the certification goes to the product record and the product's next order does not ask for the certificate again. Without a validity date, it is valid for one year from today.",
   "certMemorial.openProduct": "Open the product",
   "certMemorial.pickProduct":
     "Open a product to see and complete its memorial.",
-  "certMemorial.readOnly": "Read only: Wellmix sends the memorial.",
+  "certMemorial.readOnly":
+    "Read only: the person in charge of the order (Purchasing) sends the memorial.",
   "certMemorial.waiting": "Wellmix has not sent this product's memorial yet.",
   "certMemorial.done.saved": "Memorial saved.",
   "certMemorial.done.sent": "Memorial sent to the certifier.",
@@ -146,7 +152,7 @@ export const en: Record<keyof typeof pt, string> = {
     "This order's Certification step has not started yet: the memorial was saved and is sent when the step opens.",
   "certMemorial.notify.subject": "Certification memorial for order #{n}",
   "certMemorial.notify.body":
-    "Wellmix sent the certification memorial of a product in order #{n}. The memorial is in the product panel, in the Certification step.",
+    "Wellmix sent the certification memorial of a product in order #{n}. The memorial is in the product panel, in the Certification step, and the product certificate can now be sent.",
   "orders.error.use_cert_memorial":
     "The certification memorial is sent from its own panel, with complete data.",
   "flow.work.openMemorial": "Open the memorial",
@@ -197,7 +203,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "certMemorial.title": "认证说明表",
   "certMemorial.hint":
-    "认证机构认证每个产品所需的数据，按 MEMORIAL_CERTIFICAÇÃO 表格的列排列。门户已有的数据已自动填写；缺少的由 Wellmix 在此补充并发送给认证机构。认证机构可在此查看说明表是否已送达。",
+    "认证机构认证每个产品所需的数据，按 MEMORIAL_CERTIFICAÇÃO 表格的列排列。门户已有的数据已自动填写；缺少的由 Wellmix 在此补充并发送给认证机构。证书须等待说明表：认证机构收到说明表后才发送产品证书。安全问题也可以提前在“产品登记”中回答。",
   "certMemorial.download": "下载说明表",
   "certMemorial.group.base": "基础文件 - 总说明",
   "certMemorial.group.extra": "补充信息",
@@ -221,9 +227,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "certMemorial.send": "发送给认证机构",
   "certMemorial.resend": "保存并重新发送给认证机构",
   "certMemorial.certSave": "保存认证",
+  "certMemorial.certHint":
+    "填写注册号后，认证会写入产品档案，该产品的下一个订单不再要求证书。未填写有效期时，自今天起有效一年。",
   "certMemorial.openProduct": "打开产品",
   "certMemorial.pickProduct": "打开一个产品以查看并完成其说明表。",
-  "certMemorial.readOnly": "仅查看：说明表由 Wellmix 发送。",
+  "certMemorial.readOnly": "仅查看：说明表由订单负责人（采购）发送。",
   "certMemorial.waiting": "Wellmix 尚未发送此产品的说明表。",
   "certMemorial.done.saved": "说明表已保存。",
   "certMemorial.done.sent": "说明表已发送给认证机构。",
@@ -238,7 +246,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "本订单的认证步骤尚未开始：说明表已保存，步骤开始后发送。",
   "certMemorial.notify.subject": "订单 #{n} 的认证说明表",
   "certMemorial.notify.body":
-    "Wellmix 已发送订单 #{n} 中一个产品的认证说明表。说明表在认证步骤的产品面板中。",
+    "Wellmix 已发送订单 #{n} 中一个产品的认证说明表。说明表在认证步骤的产品面板中，现在可以发送该产品的证书。",
   "orders.error.use_cert_memorial":
     "认证说明表需在其专用面板中完整填写后发送。",
   "flow.work.openMemorial": "打开说明表",
