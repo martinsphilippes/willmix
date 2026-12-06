@@ -1135,11 +1135,19 @@ async function applyToProduct(
   user: User,
   product: Product,
   values: RegistrationValues,
+  request?: Pick<SupplierRequest, "bookingItemId"> | null,
 ): Promise<Product> {
   const store = getStore();
   const patch = productPatch(values);
   const { ncm, ...rest } = patch;
   const update: Partial<Product> = { ...rest };
+  // LI (licença de importação) que o despachante disse com o NCM, na Mesa
+  // do NCM (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, 2e).
+  const bookingItem = request?.bookingItemId
+    ? await store.get("booking_items", request.bookingItemId).catch(() => null)
+    : null;
+  if (bookingItem?.importLicense)
+    update.importLicense = bookingItem.importLicense;
   if (ncm) update.ncm = normalizeNcm(ncm) ?? product.ncm;
   const saved = Object.keys(update).length
     ? await store.update("products", product.id, update)
@@ -1223,7 +1231,7 @@ export async function registerProduct(
     },
     { access: "registration" },
   );
-  const product = await applyToProduct(user, created, values);
+  const product = await applyToProduct(user, created, values, request);
   const fresh = (await store.get("supplier_requests", request.id)) ?? request;
   const send = await sendNow(user, fresh, product, values);
   return { product, send };
@@ -1253,7 +1261,7 @@ export async function sendRegistration(
     if (line.id !== current.lineId)
       base = await store.update("products", current.id, { lineId: line.id });
   }
-  const product = await applyToProduct(user, base, values);
+  const product = await applyToProduct(user, base, values, request);
   return sendNow(user, request, product, values);
 }
 
@@ -1558,13 +1566,19 @@ async function createdCode(
  * (técnico, 28/11/2026: vai "0" e o Sankhya troca, ex.: WG25260). O portal
  * só lê; vazio ou ainda "0", nulo.
  */
-async function readSku(code: string): Promise<string | null> {
+async function readSku(
+  code: string,
+): Promise<{ sku: string | null; ean: string | null }> {
   const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  // Também o EAN (REFERENCIA), quando o Sankhya já o tem: a folha do pedido
+  // não espera a carga da noite (dono, 06/12/2026; docs/ORDER_SIGNATURE.md,
+  // 2e). Só leitura.
   const current = await executeQuery(
-    `SELECT REFFORN FROM TGFPRO WHERE CODPROD = ${Number(code)}`,
+    `SELECT REFFORN, REFERENCIA FROM TGFPRO WHERE CODPROD = ${Number(code)}`,
   );
   const ref = textOf(current.rows[0]?.REFFORN);
-  return ref && ref !== "0" ? ref : null;
+  const ean = textOf(current.rows[0]?.REFERENCIA)?.replace(/\D/g, "") || null;
+  return { sku: ref && ref !== "0" ? ref : null, ean };
 }
 
 /** O CODIPI do NCM (TGFIPN); nulo quando o NCM não está na tabela. */
@@ -1841,14 +1855,16 @@ async function sendNow(
       }
     }
     let sku: string | null = null;
+    let ean: string | null = null;
     try {
-      sku = await readSku(code);
+      ({ sku, ean } = await readSku(code));
     } catch (error) {
       problems.push(`código Wellmix: ${errorText(error)}`);
     }
     await store.update("products", product.id, {
       sankhyaCode: code,
       ...(sku ? { sku } : {}),
+      ...(ean ? { ean } : {}),
       sankhyaSyncedAt: syncedStamp(),
     });
     await store.update("supplier_requests", request.id, {

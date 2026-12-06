@@ -447,6 +447,7 @@ async function answerDo(user: User, form: FormData, back: string) {
       currency: z.enum(SHEET_CURRENCIES).nullable(),
       incoterm: z.enum(SHEET_INCOTERMS).nullable(),
       note: z.string().max(4000).nullable(),
+      tradingCode: z.string().max(60).nullable().optional(),
     })
     .parse({
       id: raw,
@@ -454,6 +455,10 @@ async function answerDo(user: User, form: FormData, back: string) {
       currency: str(form, "currency") || null,
       incoterm: str(form, "incoterm") || null,
       note: str(form, "note") || null,
+      // Só quando o formulário tem o campo (o Trading Code).
+      tradingCode: form.has("tradingCode")
+        ? str(form, "tradingCode").trim() || null
+        : undefined,
     });
   const { answerSupplierRequest } =
     await import("@/lib/services/supplier-requests");
@@ -462,6 +467,7 @@ async function answerDo(user: User, form: FormData, back: string) {
     currency: input.currency,
     incoterm: input.incoterm,
     note: input.note,
+    tradingCode: input.tradingCode,
     price: number(form, "price"),
     moq: number(form, "moq", true),
     leadTimeDays: number(form, "leadTimeDays", true),

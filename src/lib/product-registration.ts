@@ -594,6 +594,17 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Espessura/Profundidade", "PROFUNDIDADE  DA EMBALAGEM INDIVIDUAL (M)"],
     { column: "ESPESSURA", unit: "m" },
   ),
+  // DUN-14 das caixas (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, 2e): o
+  // código de barras da caixa master e da inner, que a folha do pedido
+  // mostra. Só no portal (o Sankhya ainda não tem o campo combinado).
+  f("dunMaster", "packing", "text", ["DUN-14 da caixa master"], {
+    portalOnly: true,
+    max: 14,
+  }),
+  f("dunInner", "packing", "text", ["DUN-14 da caixa inner"], {
+    portalOnly: true,
+    max: 14,
+  }),
   // A peça: medidas e pesos.
   f(
     "height",
@@ -1438,6 +1449,11 @@ export interface RegistrationProductPatch {
   boxWidthCm?: number;
   boxHeightCm?: number;
   cbm?: number;
+  packHeightCm?: number;
+  packWidthCm?: number;
+  packLengthCm?: number;
+  dun14Master?: string;
+  dun14Inner?: string;
 }
 
 /**
@@ -1488,6 +1504,16 @@ export function productPatch(
   set("boxHeightCm", num("masterHeight", 100));
   set("boxWidthCm", num("masterWidth", 100));
   set("boxLengthCm", num("masterDepth", 100));
+  // Embalagem individual da peça (a folha do pedido, "Product packing").
+  set("packHeightCm", num("packHeight", 100));
+  set("packWidthCm", num("packWidth", 100));
+  set("packLengthCm", num("packDepth", 100));
+  const digits = (id: string) => {
+    const v = values[id]?.replace(/\D/g, "");
+    return v ? v.slice(0, 14) : undefined;
+  };
+  set("dun14Master", digits("dunMaster"));
+  set("dun14Inner", digits("dunInner"));
   // CBM da caixa master: das três medidas (não é mais digitado).
   const [bh, bw, bd] = [
     num("masterHeight"),

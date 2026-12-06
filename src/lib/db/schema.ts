@@ -1069,6 +1069,10 @@ export interface LinePrompts {
   validationRules: string[];
 }
 
+/** Licença de importação: não exige, antes do embarque ou depois. */
+export const IMPORT_LICENSES = ["no", "pre", "post"] as const;
+export type ImportLicense = (typeof IMPORT_LICENSES)[number];
+
 export interface Product extends BaseRow {
   lineId: string;
   name: string;
@@ -1138,6 +1142,8 @@ export interface Product extends BaseRow {
   packHeightCm?: number | null;
   dun14Master?: string | null;
   dun14Inner?: string | null;
+  /** Licença de importação (LI), do Cadastrar produto (docs/ORDER_SIGNATURE.md, 2e). */
+  importLicense?: ImportLicense | null;
   masterGrossWeightKg?: number | null;
   masterNetWeightKg?: number | null;
   /** Última sincronização com o Sankhya (docs/SANKHYA.md, fase 3). Alterado depois = pendente. */
@@ -3833,6 +3839,12 @@ export interface BookingItem extends BaseRow {
   ncmAt?: string | null;
   ncmByUserId?: string | null;
   /**
+   * Licença de importação (LI) do NCM, dita pelo despachante na Mesa do NCM
+   * junto com o NCM (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, seção 2e):
+   * "no", "pre" (antes do embarque) ou "post" (depois). Nulo = não informada.
+   */
+  importLicense?: ImportLicense | null;
+  /**
    * Item trabalhado na Seleção de itens (dono, 23/11/2026): entrou numa
    * escolha de grupo gravada ou numa solicitação ao fornecedor (como
    * escolhido ou alternativa). A marca não sai.
@@ -4527,6 +4539,11 @@ export interface SupplierRequest extends BaseRow {
   /** Modalidade de entrega da resposta (FOB/EXW). */
   supplierIncoterm?: SheetIncoterm | null;
   supplierNote: string | null;
+  /**
+   * Código do item na trading (o Supplier), informado na resposta da
+   * Consulta (dono, 06/12/2026): vai ao "Trading Code" da folha do pedido.
+   */
+  supplierTradingCode?: string | null;
   respondedAt: string | null;
   respondedByUserId: string | null;
   /* Decisão da Wellmix */
@@ -5537,6 +5554,7 @@ export const TABLES: Record<TableName, TableDef> = {
       packWidthCm: float(),
       packHeightCm: float(),
       dun14Master: str(20),
+      importLicense: enumOf(IMPORT_LICENSES, false),
       dun14Inner: str(20),
       masterGrossWeightKg: float(),
       masterNetWeightKg: float(),
@@ -7436,6 +7454,7 @@ export const TABLES: Record<TableName, TableDef> = {
       ncmRequestedAt: datetime(),
       ncmAt: datetime(),
       ncmByUserId: id(false),
+      importLicense: enumOf(IMPORT_LICENSES, false),
       workedAt: datetime(),
       workedByUserId: id(false),
       sheetSupplier: str(160),
@@ -7697,6 +7716,7 @@ export const TABLES: Record<TableName, TableDef> = {
       supplierLeadTimeDays: int(),
       supplierIncoterm: enumOf(SHEET_INCOTERMS, false),
       supplierNote: text(),
+      supplierTradingCode: str(60),
       respondedAt: datetime(),
       respondedByUserId: id(false),
       decidedAt: datetime(),

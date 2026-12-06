@@ -71,6 +71,11 @@ const LABELS: Array<keyof NcmDeskLabels> = [
   "sourceBroker",
   "sourceManual",
   "sourceMatch",
+  "li",
+  "liKeep",
+  "liNo",
+  "liPre",
+  "liPost",
 ];
 
 export default async function NcmItemsPage({

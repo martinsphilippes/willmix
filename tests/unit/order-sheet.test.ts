@@ -207,6 +207,39 @@ describe("folha do pedido no modelo da Wellmix", () => {
     expect(b.slice(-3)).toEqual(["1.000", "22,9600", "22.960,0000"]);
   });
 
+  it("Trading Code da resposta do fornecedor, LI, EAN, DUN e medidas da embalagem do cadastro", async () => {
+    const store = getStore();
+    const products = await store.list("products", { limit: 2 });
+    const product = products[1];
+    await store.update("products", product.id, {
+      importLicense: "post",
+      ean: "7891234567895",
+      dun14Master: "17891234567892",
+      packLengthCm: 20,
+    } as never);
+    const order = await newOrder(product.id);
+    // Uma resposta de outro fornecedor e uma do fornecedor do pedido.
+    await store.create("supplier_requests", {
+      productId: product.id,
+      supplierId: "outro",
+      supplierTradingCode: "OTHER-1",
+    } as never);
+    await store.create("supplier_requests", {
+      productId: product.id,
+      supplierId: order.supplierId,
+      supplierTradingCode: " TR-88 ",
+    } as never);
+    const view = (await sig.getOrderSignatureView(admin, order.id))!;
+    const sheet = await buildOrderSheet(order, view.document, view.wellmix);
+    expect(sheet.items[0]).toMatchObject({
+      tradingCode: "TR-88",
+      li: "YES - POST BOARDING",
+      ean: "7891234567895",
+      dunMaster: "17891234567892",
+      packLengthM: 0.2,
+    });
+  });
+
   it("a folha é só apresentação: preencher a ficha não muda a versão assinada", async () => {
     const store = getStore();
     const [product] = await store.list("products", { limit: 1 });

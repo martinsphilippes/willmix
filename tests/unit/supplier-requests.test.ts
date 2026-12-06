@@ -242,9 +242,11 @@ describe("seleção de itens e solicitação ao fornecedor", () => {
       leadTimeDays: 45,
       note: "Âmbar sem custo extra",
       incoterm: "EXW",
+      tradingCode: "  AMB-200  ",
     });
     expect(answered).toMatchObject({
       status: "answered",
+      supplierTradingCode: "AMB-200",
       supplierCanDo: "yes",
       supplierPrice: 1.4,
       supplierMoq: 2000,

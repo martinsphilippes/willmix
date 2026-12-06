@@ -164,6 +164,7 @@ alter table public."products" add column if not exists "packLengthCm" double pre
 alter table public."products" add column if not exists "packWidthCm" double precision;
 alter table public."products" add column if not exists "packHeightCm" double precision;
 alter table public."products" add column if not exists "dun14Master" text;
+alter table public."products" add column if not exists "importLicense" text;
 alter table public."products" add column if not exists "dun14Inner" text;
 alter table public."products" add column if not exists "masterGrossWeightKg" double precision;
 alter table public."products" add column if not exists "masterNetWeightKg" double precision;
@@ -2182,6 +2183,7 @@ alter table public."booking_items" add column if not exists "ncmScore" double pr
 alter table public."booking_items" add column if not exists "ncmRequestedAt" timestamptz;
 alter table public."booking_items" add column if not exists "ncmAt" timestamptz;
 alter table public."booking_items" add column if not exists "ncmByUserId" text;
+alter table public."booking_items" add column if not exists "importLicense" text;
 alter table public."booking_items" add column if not exists "workedAt" timestamptz;
 alter table public."booking_items" add column if not exists "workedByUserId" text;
 alter table public."booking_items" add column if not exists "sheetSupplier" text;
@@ -2454,6 +2456,7 @@ alter table public."supplier_requests" add column if not exists "supplierMoq" bi
 alter table public."supplier_requests" add column if not exists "supplierLeadTimeDays" bigint;
 alter table public."supplier_requests" add column if not exists "supplierIncoterm" text;
 alter table public."supplier_requests" add column if not exists "supplierNote" text;
+alter table public."supplier_requests" add column if not exists "supplierTradingCode" text;
 alter table public."supplier_requests" add column if not exists "respondedAt" timestamptz;
 alter table public."supplier_requests" add column if not exists "respondedByUserId" text;
 alter table public."supplier_requests" add column if not exists "decidedAt" timestamptz;
