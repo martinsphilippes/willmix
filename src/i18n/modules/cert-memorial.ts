@@ -6,7 +6,7 @@
 export const pt = {
   "certMemorial.title": "Memorial de certificação",
   "certMemorial.hint":
-    "Os dados que a certificadora precisa para certificar cada produto, nas colunas da planilha MEMORIAL_CERTIFICAÇÃO. O que o portal já tem vem preenchido; o que falta a Wellmix informa aqui e envia à certificadora. O certificado espera o memorial.",
+    "Os dados que a certificadora precisa para certificar cada produto, nas colunas da planilha MEMORIAL_CERTIFICAÇÃO. O que o portal já tem vem preenchido; o que falta a Wellmix informa aqui e envia à certificadora. A certificadora vê aqui se o memorial já chegou.",
   "certMemorial.download": "Baixar a planilha do memorial",
   "certMemorial.group.base": "Arquivo base - memorial geral",
   "certMemorial.group.extra": "Informações complementares",
@@ -51,7 +51,7 @@ export const pt = {
     "O passo Certificação deste pedido ainda não começou: o memorial ficou salvo e é enviado quando o passo abrir.",
   "certMemorial.notify.subject": "Memorial de certificação do pedido #{n}",
   "certMemorial.notify.body":
-    "A Wellmix enviou o memorial de certificação de um produto do pedido #{n}. O certificado do produto já pode ser feito.",
+    "A Wellmix enviou o memorial de certificação de um produto do pedido #{n}. O memorial está no quadro do produto, no passo Certificação.",
   "orders.error.use_cert_memorial":
     "O memorial de certificação se envia pelo quadro dele, com os dados completos.",
   "flow.work.openMemorial": "Abrir o memorial",
@@ -102,7 +102,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "certMemorial.title": "Certification memorial",
   "certMemorial.hint":
-    "The data the certifier needs to certify each product, in the columns of the MEMORIAL_CERTIFICAÇÃO sheet. What the portal already has is filled in; Wellmix fills in what is missing here and sends it to the certifier. The certificate waits for the memorial.",
+    "The data the certifier needs to certify each product, in the columns of the MEMORIAL_CERTIFICAÇÃO sheet. What the portal already has is filled in; Wellmix fills in what is missing here and sends it to the certifier. The certifier sees here whether the memorial has arrived.",
   "certMemorial.download": "Download the memorial sheet",
   "certMemorial.group.base": "Base file - general memorial",
   "certMemorial.group.extra": "Additional information",
@@ -146,7 +146,7 @@ export const en: Record<keyof typeof pt, string> = {
     "This order's Certification step has not started yet: the memorial was saved and is sent when the step opens.",
   "certMemorial.notify.subject": "Certification memorial for order #{n}",
   "certMemorial.notify.body":
-    "Wellmix sent the certification memorial of a product in order #{n}. The product certificate can now be done.",
+    "Wellmix sent the certification memorial of a product in order #{n}. The memorial is in the product panel, in the Certification step.",
   "orders.error.use_cert_memorial":
     "The certification memorial is sent from its own panel, with complete data.",
   "flow.work.openMemorial": "Open the memorial",
@@ -197,7 +197,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "certMemorial.title": "认证说明表",
   "certMemorial.hint":
-    "认证机构认证每个产品所需的数据，按 MEMORIAL_CERTIFICAÇÃO 表格的列排列。门户已有的数据已自动填写；缺少的由 Wellmix 在此补充并发送给认证机构。证书需等待说明表。",
+    "认证机构认证每个产品所需的数据，按 MEMORIAL_CERTIFICAÇÃO 表格的列排列。门户已有的数据已自动填写；缺少的由 Wellmix 在此补充并发送给认证机构。认证机构可在此查看说明表是否已送达。",
   "certMemorial.download": "下载说明表",
   "certMemorial.group.base": "基础文件 - 总说明",
   "certMemorial.group.extra": "补充信息",
@@ -238,7 +238,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "本订单的认证步骤尚未开始：说明表已保存，步骤开始后发送。",
   "certMemorial.notify.subject": "订单 #{n} 的认证说明表",
   "certMemorial.notify.body":
-    "Wellmix 已发送订单 #{n} 中一个产品的认证说明表。现在可以办理该产品的证书。",
+    "Wellmix 已发送订单 #{n} 中一个产品的认证说明表。说明表在认证步骤的产品面板中。",
   "orders.error.use_cert_memorial":
     "认证说明表需在其专用面板中完整填写后发送。",
   "flow.work.openMemorial": "打开说明表",

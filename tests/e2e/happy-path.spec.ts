@@ -1142,8 +1142,8 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await page.goto(`/app/orders/calendar?k=cert&m=${labDay.slice(0, 7)}`);
   await expect(page.locator('[data-calendar-event="cert"]')).not.toHaveCount(0);
   // Memorial de certificação (dono, 06/12/2026): a Wellmix completa o que o
-  // portal não tem do produto e envia à certificadora; o certificado espera
-  // por ele. Enviar incompleto recusa e marca o que falta.
+  // portal não tem do produto e envia à certificadora (sem trava no
+  // certificado por enquanto). Enviar incompleto recusa e marca o que falta.
   await page.goto(`/app/flow/order/certification/${orderId}?item=${certItem}`);
   const memorialForm = page.locator(`[data-cert-memorial-form="${certItem}"]`);
   await expect(memorialForm).toBeVisible();

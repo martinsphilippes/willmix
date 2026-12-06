@@ -12,7 +12,6 @@ import {
 } from "@/lib/cert-memorial";
 import {
   LANE_KEYS,
-  blockedBy,
   laneRequirements,
   prerequisitesOf,
 } from "@/lib/purchase-lanes";
@@ -219,22 +218,13 @@ describe("planilha para baixar", () => {
 describe("item do memorial no pedido", () => {
   const items = [{ id: "a", name: "Copo" }];
 
-  it("nasce antes do certificado e o segura", () => {
+  it("nasce antes do certificado, sem segurá-lo (por enquanto)", () => {
     const all = laneRequirements(items, { art: "agency", ocp: "ocp" });
     const keys = all.map((r) => r.key);
     const memorial = `${LANE_KEYS.memorial}__a`;
     expect(keys.indexOf(memorial)).toBeLessThan(keys.indexOf("certificate__a"));
     expect(all.find((r) => r.key === memorial)?.role).toBe("operator");
-    expect(prerequisitesOf("certificate__a")).toEqual([memorial]);
-    const state = (done: boolean) =>
-      all.map((r) => ({
-        key: r.key,
-        status: r.key === memorial && done ? "done" : "pending",
-      }));
-    expect(blockedBy("certificate__a", state(false) as never)).toEqual([
-      memorial,
-    ]);
-    expect(blockedBy("certificate__a", state(true) as never)).toEqual([]);
+    expect(prerequisitesOf("certificate__a")).toEqual([]);
     expect(requirementStepOfKey(memorial)).toBe("order/certification");
   });
 
@@ -244,11 +234,5 @@ describe("item do memorial no pedido", () => {
       { art: "agency", ocp: "ocp" },
     );
     expect(all.some((r) => r.key.startsWith(LANE_KEYS.memorial))).toBe(false);
-    // Pedido sem o memorial (anterior a ele): o certificado não espera.
-    expect(
-      blockedBy("certificate__a", [
-        { key: "certificate__a", status: "pending" },
-      ] as never),
-    ).toEqual([]);
   });
 });

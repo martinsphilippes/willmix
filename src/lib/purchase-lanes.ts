@@ -54,8 +54,8 @@ export const LANE_KEYS = {
   certificate: "certificate",
   /**
    * Memorial de certificação do produto (dono, 06/12/2026): a Wellmix
-   * completa os dados que a certificadora pede (src/lib/cert-memorial.ts)
-   * antes do certificado.
+   * completa os dados que a certificadora pede (src/lib/cert-memorial.ts),
+   * junto do certificado.
    */
   memorial: "cert_memorial_item",
   artFinal: "art_final",
@@ -344,11 +344,9 @@ export function prerequisitesOf(key: string): string[] {
   // pedida ao fornecedor, sem segurar a arte.
   if (base === LANE_KEYS.art) return [laneKey(LANE_KEYS.dieCut, item)];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
-  // O certificado espera o memorial da Wellmix (dono, 06/12/2026): a
-  // certificadora só certifica com os dados do produto em mãos. Pedido sem o
-  // memorial (anterior a ele) não espera: só conta o anterior que existe.
-  if (base === LANE_KEYS.certificate)
-    return [laneKey(LANE_KEYS.memorial, item)];
+  // O memorial de certificação da Wellmix corre junto do certificado (dono,
+  // 06/12/2026): sem trava por enquanto, como o selo (seção 4); a
+  // certificadora vê no quadro se ele já chegou.
   if (base === LANE_KEYS.artFinal)
     return [
       laneKey(LANE_KEYS.artReview, item),

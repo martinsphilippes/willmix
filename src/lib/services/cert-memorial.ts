@@ -33,7 +33,7 @@ import { audit } from "./audit";
  * MEMORIAL_CERTIFICAÇÃO: o que o portal já tem vem preenchido (cadastro do
  * produto, Cadastrar produto, grupo do Sankhya, foto do book); o que falta, a
  * Wellmix informa ali e envia à certificadora (o item "Memorial de
- * certificação" do produto, que segura o certificado). A certificadora vê o
+ * certificação" do produto, junto do certificado). A certificadora vê o
  * memorial, baixa a planilha e devolve, além do arquivo do certificado, o
  * registro, o número, o link, a validade e o lote.
  */
@@ -434,8 +434,7 @@ export async function certMemorialCsv(
 
 /*
  * Pedidos já abertos (dono, 06/12/2026): o produto com o certificado ainda
- * por fazer ganha o item "Memorial de certificação" (o certificado passa a
- * esperar por ele). O certificado já enviado ou concluído não muda. Nunca
+ * por fazer ganha o item "Memorial de certificação". O certificado já enviado ou concluído não muda. Nunca
  * derruba a tela.
  */
 export async function adoptMemorialLanesFor(

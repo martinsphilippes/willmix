@@ -205,7 +205,7 @@ Pedido do dono: "precisamos considerar este arquivo (MEMORIAL_CERTIFICAÇÃO.xls
 
 ### Como ficou
 
-- **Um item novo por produto no passo Certificação**: "Memorial de certificação" (`cert_memorial_item__<item do pedido>`, da Wellmix), antes do "Certificado (Inmetro)" da certificadora. O certificado **espera** o memorial (`prerequisitesOf`): a certificadora só certifica com os dados em mãos. O produto que já tem certificação válida pelo período do pedido (não renova) não ganha o memorial.
+- **Um item novo por produto no passo Certificação**: "Memorial de certificação" (`cert_memorial_item__<item do pedido>`, da Wellmix), antes do "Certificado (Inmetro)" da certificadora. **Sem trava por enquanto** (como o selo, seção 4): o memorial vira pendência da Wellmix e a certificadora vê no quadro se ele já chegou, mas o certificado não espera por ele; a trava é a decisão 0 abaixo. O produto que já tem certificação válida pelo período do pedido (não renova) não ganha o memorial.
 - **O quadro "Memorial de certificação"** (`#cert-memorial`, `src/components/cert-memorial-card.tsx`) na tela do passo: no pedido, uma linha por produto com a situação e o que falta; no produto aberto (`?item=`), as colunas da planilha nos três blocos dela, cada dado com a origem ("Cadastro do produto", "Cadastrar produto", "Pelo processo" ou "Informado no passo") e o que falta em vermelho.
 - **A Wellmix** (quem abre Pedidos) completa e clica **"Enviar à certificadora"**: incompleto, recusa e guarda o que foi digitado; completo, conclui o item do produto e avisa a certificadora. Dá para corrigir e reenviar. O "Confirmar" comum do item recusa (`use_cert_memorial`): só o envio completo conclui.
 - **A certificadora** do pedido vê o memorial só para consulta, baixa a planilha e preenche o bloco **Certificação** (precisa de registro, nº do registro, link do certificado, validade e lote), além de enviar o arquivo do certificado no item de sempre. Com registro, o número é obrigatório.
@@ -258,6 +258,7 @@ Regras puras em `src/lib/cert-memorial.ts` (`MEMORIAL_COLUMNS`, `memorialCells`,
 
 ### Para decidir (dono)
 
+0. **O certificado deve esperar o memorial?** Hoje não espera (a certificadora pode enviar o certificado antes de a Wellmix mandar os dados). Com a trava, a certificadora só recebe a tarefa do certificado depois do memorial enviado; é uma linha de código (`prerequisitesOf`), mais o ajuste dos testes.
 1. **Quem da Wellmix preenche**: hoje a pendência segue a regra dos itens da Wellmix no pedido de compra (Compras). As perguntas de segurança (EVA, ímã, cordão, laser, grampo…) talvez caibam melhor no GP ou no Cadastro.
 2. **Perguntar antes**: as perguntas que o portal não tem podem entrar no Cadastrar produto (e ir ao Sankhya, se houver campo), para o memorial já nascer completo.
 3. **Certificação devolvida no cadastro do produto**: o número, a validade e o link ficam no memorial do pedido; ainda não viram uma "Certificação" do produto (a que faz o próximo pedido não renovar).
