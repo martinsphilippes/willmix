@@ -1578,6 +1578,9 @@ export default async function OrderPage({
         }
         doc={docById(r.documentId)}
         submittedBy={userName(r.submittedByUserId)}
+        // Cliente: das ações de outra empresa, só a situação (dono,
+        // 06/12/2026: sem arquivo, valor nem quem enviou).
+        statusOnly={user.role === "customer" && r.role !== user.role}
         open={open}
         wellmix={wellmix}
         remeasure={
@@ -4611,6 +4614,7 @@ function RequirementRow({
   t,
   doc,
   submittedBy,
+  statusOnly = false,
   open,
   wellmix,
   remeasure,
@@ -4662,6 +4666,8 @@ function RequirementRow({
   t: Translate;
   doc: Document | null;
   submittedBy: string;
+  /** Só a situação (o cliente nas ações de outra empresa). */
+  statusOnly?: boolean;
   open: boolean;
   wellmix: boolean;
   /** Nova medição: reenvio de um requisito de medida já concluído (inspeção bloqueada). */
@@ -4778,7 +4784,7 @@ function RequirementRow({
             ))}
           </div>
         ) : null}
-        {r.status !== "pending" ? (
+        {statusOnly ? null : r.status !== "pending" ? (
           <div className="mt-0.5 text-xs text-zinc-500">
             {r.type !== "file" &&
             r.type !== "photo" &&

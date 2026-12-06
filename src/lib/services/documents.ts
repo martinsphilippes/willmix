@@ -354,6 +354,13 @@ export async function canAccessDocument(
   if (doc.orderId) {
     const order = await store.get("orders", doc.orderId);
     if (!order || !canViewOrder(user, order)) return false;
+    // Cliente: o arquivo de uma ação de outra empresa (documentos
+    // aduaneiros, BL, die cut...) não abre; ele vê só a situação dela
+    // (dono, 06/12/2026).
+    if (user.role === "customer" && doc.requirementId) {
+      const req = await store.get("requirements", doc.requirementId);
+      if (req && req.role !== "customer") return false;
+    }
     // Pedido de compra: o designer do pedido abre a faca, a foto em alta, a
     // arte, o certificado e a arte final (gravados como internos), e a
     // certificadora o certificado (dono, 14/11/2026; cert-art-routing.ts).
