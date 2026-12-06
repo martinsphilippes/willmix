@@ -338,7 +338,10 @@ export function SearchSelect({
         }
         className={cx(base, "w-full cursor-pointer pr-7", inner)}
         data-search-select-input=""
-        onFocus={openList}
+        // A lista abre pelo clique, pelas setas ou ao digitar, não pelo foco:
+        // o foco que volta ao campo sozinho (o aviso que fecha, como o de
+        // trocar o país com produtos no pedido) reabria a lista vazia e o
+        // campo parecia sem a escolha (06/12/2026).
         onClick={() => {
           if (!open) openList();
         }}
@@ -348,6 +351,20 @@ export function SearchSelect({
         }}
         onBlur={() => setQuery(null)}
         onKeyDown={(e) => {
+          // Lista fechada (o campo mostra a escolha): digitar abre a busca
+          // começando pela letra digitada, não no fim do texto da escolha.
+          if (
+            !open &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey &&
+            (e.key.length === 1 || e.key === "Backspace")
+          ) {
+            e.preventDefault();
+            openList();
+            if (e.key.length === 1) setQuery(e.key);
+            return;
+          }
           if (e.key === "ArrowDown") {
             e.preventDefault();
             if (!open) return openList();
