@@ -87,10 +87,30 @@ export function TabBar({
       reveal();
     };
     window.addEventListener("hashchange", onHash);
+    // Link interno do Next (`<Link href="#x">`) troca o endereço sem o
+    // evento hashchange: depois do clique, confere a âncora de novo.
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href*='#']");
+      if (!a) return;
+      const before = window.location.href;
+      // O Next troca o endereço numa transição: espera a troca (até ~1 s).
+      let tries = 0;
+      const check = () => {
+        if (window.location.href !== before || tries > 20) {
+          if (window.location.hash) onHash();
+          return;
+        }
+        tries += 1;
+        setTimeout(check, 50);
+      };
+      setTimeout(check, 0);
+    };
+    document.addEventListener("click", onClick);
     return () => {
       alive = false;
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onClick);
     };
   }, [tabs, storageKey]);
 

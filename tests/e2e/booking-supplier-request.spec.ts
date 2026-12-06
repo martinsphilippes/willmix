@@ -7,6 +7,7 @@ import {
   login,
   selectAndOpenSupplierRequest,
   setManualFx,
+  stepItem,
 } from "./helpers";
 
 /*
@@ -881,14 +882,16 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     // Fase 5e: o selo do pedido mostra o marco atual (não a etapa).
     page.getByText("1. Pedido novo").first(),
   ).toBeVisible();
-  await expect(page.getByText(/Faca \(die cut\)/).first()).toBeVisible();
   const orderUrl = page.url().split("?")[0];
-  // A Wellmix vê a linha do tempo inteira dos marcos, com as outras raias
-  // (fase 3, docs/MILESTONES.md).
+  // A Wellmix vê a tabela dos marcos (só acompanhamento; docs/FLOW_MENU.md,
+  // "Página do pedido"), com o Material de arte e a Certificação andando.
   const milestones = page.locator("[data-order-milestones]");
-  await expect(milestones).toContainText("MOQ confirmado (peças)");
-  await expect(milestones).toContainText("Certificado (Inmetro)");
-  const prep = page.locator('[data-stage-tasks="PREPARATION"]');
+  await expect(
+    milestones.locator('[data-milestone="art-material"]'),
+  ).toHaveAttribute("data-milestone-state", "active");
+  await expect(
+    milestones.locator('[data-milestone="certification"]'),
+  ).toHaveAttribute("data-milestone-state", "active");
   // Pedido novo com o que falta no Cadastro (dono, 24/11/2026, opção 1): o
   // pedido aparece em Pedido > Pedidos, "Todos no passo", com o item de
   // Cadastros → Produtos, e o "Ver" abre o pedido.
@@ -981,26 +984,32 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
       .locator(`[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`)
       .first(),
   ).toBeAttached();
-  await page.goto(orderUrl);
-  // A ajuda da seção é a dele, no idioma do login (este lê em chinês).
-  await expect(page.locator("[data-stage-help=supplier]")).toContainText(
-    /die[ -]cut/i,
-  );
-  const product = `Copo de vidro ${TAG}`;
-  const tasks = prep.locator("li", {
-    has: page.locator("span.font-medium", { hasText: product }),
-  });
-  await expect(tasks).toHaveCount(3);
+  // As ações dele estão na tela do passo Material de arte, no produto: a
+  // faca, a foto em alta e o prazo (que se confirma no quadro do die cut,
+  // com o prazo da resposta já preenchido).
+  const stepUrl = `/app/flow/order/art-material/${orderId}`;
+  await page.goto(stepUrl);
+  const itemId = await page
+    .locator("[data-step-products] [data-step-product]")
+    .first()
+    .getAttribute("data-step-product");
+  await page.goto(`${stepUrl}?item=${itemId}`);
   for (const label of [
-    "Faca (die cut)",
-    "Foto em alta resolução",
-    "Prazo de produção confirmado (dias)",
+    /^Faca \(die cut\)/,
+    /^Foto em alta resolução/,
+    /^Prazo de produção confirmado \(dias\)/,
   ])
-    await expect(tasks.filter({ hasText: label })).toHaveCount(1);
-  await expect(prep).not.toContainText(/MOQ|Arte|Certificado|Validação/);
-  const leadTime = tasks.filter({ hasText: "Prazo de produção" });
-  await expect(leadTime.locator("input[name=value]")).toHaveValue("35");
-  await expect(leadTime.locator("button[type=submit]")).toBeVisible();
+    await expect(stepItem(page, label)).toHaveCount(1);
+  await expect(page.locator("[data-step-actions]")).not.toContainText(
+    /Arte final|Certificado|Validação da arte/,
+  );
+  await expect(
+    stepItem(page, /^Prazo de produção/).locator('a[href$="/die-cut"]'),
+  ).toBeVisible();
+  await page.goto(`${orderUrl}/die-cut`);
+  await expect(
+    page.locator("[data-die-cut-terms] input[name=leadTimeDays]").first(),
+  ).toHaveValue("35");
 });
 
 /*

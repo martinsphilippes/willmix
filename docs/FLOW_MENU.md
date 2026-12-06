@@ -305,3 +305,14 @@ Na tela:
 - **Produto na Arte:** o die cut e a foto em alta do fornecedor em tamanho grande ao lado dos itens da arte.
 
 Vale para todo pedido, também o clássico e o do Sankhya (um processo só, dono, 05/12/2026; docs/ARTWORK.md, "Um processo só"): a arte do pedido inteiro, a aprovação do fornecedor e a aprovação do material de arte pelo Comprador saíram.
+
+## Página do pedido (dono, 06/12/2026)
+
+Propostas aprovadas pelo dono ("Aprovo as duas propostas, pode seguir"): a página do pedido (`/app/orders/<id>`) só acompanha; as ações ficam nas telas dos passos.
+
+- **Marcos só de acompanhamento.** Para a Wellmix, o fornecedor e os parceiros, a linha do tempo dos marcos virou uma tabela (`OrderMilestoneTable`, `src/components/order-milestone-table.tsx`): Nº | Marco | Situação | Andamento | Prazo | Com quem está | o link para a tela do passo. "Com quem está" e o prazo só aparecem no marco em andamento. O link vai ao passo dos itens abertos (senão ao passo do marco); o parceiro só vê o link dos passos dele. Cadastro e fiscal (NCM validado, ficha completa, aprovação do GP) não têm tela por pedido: aparecem na tela do passo Pedido novo, do mesmo marco, com o atalho para onde se resolvem (`gateHrefOf`, `src/lib/requirement-gate.ts`). Nenhum formulário de item na página do pedido para esses logins.
+- **Sinal:** o marco não tem tela de passo (o Financeiro é só contador); a aprovação do sinal pela Diretoria fica no quadro "Aprovação do sinal", na aba Financeiro, logo abaixo do pagamento ao fornecedor, e o link do marco leva até lá.
+- **Cliente:** continua com a linha do tempo e age na própria página do pedido (confirmar o recebimento e o que mais for dele), como antes.
+- **Abas no lugar de "Ver o restante do pedido":** Resumo, Produtos, Marcos, Documentos, Operação (certificação, produção, embarque e desembaraço), Financeiro, Containers, Multas e Histórico (`TabBar`, aba lembrada por pedido; o endereço com `#âncora` abre a aba onde a âncora está). Abre em Marcos para o cliente com algo a fazer, senão em Resumo.
+- **Na tela do passo:** o tarifário de frete (comparativo da Wellmix e o envio da tabela da companhia marítima) saiu do pedido para os passos Booking e Embarque; os itens que o sistema confere trazem o atalho para a tela onde se resolvem (`data-requirement-gate`); as datas têm os mesmos limites do pedido (a chegada nunca antes do embarque, `dateBoundsFor`).
+- **Correção:** para o fornecedor, a parte "Produção e inspeção" mostrava "Não começou" com a produção já feita; agora segue a situação dos marcos (`productionPartState`).

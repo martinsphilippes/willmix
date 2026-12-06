@@ -4,6 +4,13 @@ import {
   OrderMilestoneTimeline,
   type MilestoneTimelineItem,
 } from "@/components/order-milestone-timeline";
+import {
+  OrderMilestoneTable,
+  type MilestoneTableRow,
+} from "@/components/order-milestone-table";
+import { findStep, orderInStepHref, partnerStepsOf, stepId } from "@/lib/flow";
+import { pendingBefore } from "@/lib/step-sequence";
+import { StepActionBlock, StepActions } from "@/components/step-actions";
 import { isOrderOpen } from "@/lib/order-status";
 import { QuickDialog } from "@/components/quick-dialog";
 import { storedMilestone } from "@/lib/services/order-milestones";
@@ -14,8 +21,10 @@ import {
   responsibleOfItems,
   stepOfItem,
   milestoneTitle,
+  milestoneHomeStep,
   MILESTONE_KEYS,
   type MilestoneKey,
+  type MilestoneView,
 } from "@/lib/milestones";
 import { partyOfRole, turnTone, turnWaitingKey } from "@/lib/turn";
 import { itemPrices } from "@/lib/order-table";
@@ -45,7 +54,7 @@ import { ArtworkCard } from "@/components/artwork-card";
 import { ReceivingCard } from "@/components/receiving-card";
 import { OrderDivergenceLots } from "./_components/divergence-lots";
 import { SalesFreightLine } from "./_components/sales-freight-line";
-import { ImportFlowCard } from "@/components/import-flow-card";
+import { ImportFlowCard, stepActorLabel } from "@/components/import-flow-card";
 import { ProductionCard } from "@/components/production-card";
 import {
   sheetProgress,
@@ -55,13 +64,9 @@ import { ActionError } from "@/components/action-error";
 import { Fragment, type ReactNode } from "react";
 import { fallbackError } from "@/i18n/error-text";
 import { dieCutHref, dieCutItemOf } from "@/lib/die-cut-step";
+import { gateHrefOf } from "@/lib/requirement-gate";
 import {
-  DOWN_PAYMENT_KEY,
-  SKU_APPROVED_KEY,
-  LANE_KEYS,
   baseKeyOf,
-  isAutoGateKey,
-  isInspectionSheetKey,
   isRetiredInspectionItem,
   isLeadTimeKey,
   isSampleOrderKey,
@@ -88,7 +93,8 @@ import { OrderRoundsSection } from "./_components/rounds";
 import { OrderSaleContent } from "./_components/order-sale";
 import { CustomerPaymentGate } from "./_components/customer-payment";
 import { AsideFold } from "./_components/aside-fold";
-import { OrderRest, RevealHashTarget } from "./_components/order-rest";
+import { RevealHashTarget } from "./_components/order-rest";
+import { TabBar } from "@/components/tab-panels";
 import { customerPaymentVisible } from "@/lib/services/customer-payment";
 import {
   canSeeSellPrice,
@@ -251,11 +257,6 @@ import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import { productPhotoList } from "@/lib/services/product-list";
 import { showcaseOf } from "@/lib/services/documents";
-import {
-  FreightTariffBox,
-  FreightTariffUploadBox,
-} from "@/components/freight-tariff-box";
-import { myTariffStatus, orderTariffView } from "@/lib/services/freight-tariff";
 import { FreightOrderCard } from "@/components/freight-order-card";
 import {
   can,
@@ -285,7 +286,6 @@ export default async function OrderPage({
     terms: termsNotice,
     fields: invalidFields,
     at: errorToken,
-    tariffOrigin,
     production: productionNotice,
     importStep: importNotice,
     certStep: certNotice,
@@ -616,23 +616,11 @@ export default async function OrderPage({
   /* Leituras independentes numa rodada só (cada ida ao banco é uma viagem de rede). */
   const customerSide = wellmix || user.role === "customer";
   const delivered = order.status === "CLOSED" || order.status === "DELIVERED";
-  /* Embarque: a Wellmix vê o frete do comparativo para a rota do pedido e o
-     botão de importar; a companhia do pedido, o botão de enviar a tabela dela. */
   /* Fase 5e: as linhas dos marcos (situação, prazo e trava) no lugar das
-     etapas. O frete vale até o Embarque concluir (antes: a etapa Embarque
-     aberta ou por abrir). */
+     etapas. */
   const milestoneRows = await store
     .list("order_milestones", { filter: { orderId: order.id } })
     .catch(() => []);
-  const shippingOpen =
-    isOrderOpen(order.status) &&
-    !milestoneRows.some((r) => r.key === "shipment" && r.status === "done");
-  const showTariff = wellmix && shippingOpen;
-  const showMyTariff =
-    shippingOpen &&
-    user.role === "shipping_line" &&
-    !!user.partyId &&
-    ownsParty(user, order.shippingLineId);
   const [
     partiesOfOrder,
     storedItems,
@@ -647,8 +635,6 @@ export default async function OrderPage({
     afterSales,
     sourceRequest,
     derivedRequests,
-    tariffView,
-    myTariff,
   ] = await Promise.all([
     // Parceiros do pedido e os das listas de troca (agência, despachante...,
     // poucos). Antes: a tabela inteira, ~32 mil (clientes e fornecedores).
@@ -708,23 +694,6 @@ export default async function OrderPage({
           direction: "desc",
         })
       : Promise.resolve([] as RequestRow[]),
-    showTariff
-      ? orderTariffView(
-          user,
-          order,
-          typeof tariffOrigin === "string" ? tariffOrigin.slice(0, 80) : null,
-        ).catch((error: unknown): "failed" => {
-          // Tarifário fora do ar: o pedido abre igual, com o aviso no cartão.
-          console.error("orderTariffView failed", error);
-          return "failed";
-        })
-      : Promise.resolve(null),
-    showMyTariff
-      ? myTariffStatus(user).catch((error: unknown): "failed" => {
-          console.error("myTariffStatus failed", error);
-          return "failed";
-        })
-      : Promise.resolve(null),
   ]);
   // Responsáveis de multas e fornecedor da compra podem ser outros parceiros.
   const known = new Map(partiesOfOrder.flat().map((p) => [p.id, p]));
@@ -1314,6 +1283,17 @@ export default async function OrderPage({
       .map((s) => s.id),
   );
   // Pagamento ao fornecedor: o administrador e o fornecedor do pedido.
+  /* O marco Sinal não tem tela de passo (o Financeiro é só contador): a
+     aprovação do sinal pela Diretoria fica no quadro do pagamento ao
+     fornecedor, na aba Financeiro (página do pedido, 06/12/2026). */
+  const downPaymentApprovals = requirements.filter(
+    (r) =>
+      baseKeyOf(r.key) === "approval_down_payment" &&
+      r.status !== "done" &&
+      released(r) &&
+      !pendingBefore(r.key, requirements).length &&
+      canSubmitRequirement(user, order, r),
+  );
   const showSupplierPayment =
     financeAccess ||
     (user.role === "supplier" && ownsParty(user, order.supplierId));
@@ -1368,11 +1348,11 @@ export default async function OrderPage({
     productionView
       ? plainPart(
           "production",
-          productionView.allApproved
-            ? "done"
-            : productionView.track
-              ? "active"
-              : "pending",
+          // Pela situação dos marcos da produção (pré-produção, inspeção e
+          // produção), como a tabela dos marcos: antes, só pelo ETD e pelos
+          // SKUs aprovados, e o pedido com a produção concluída aparecia
+          // "Não começou" para o fornecedor (conferência de 06/12/2026).
+          productionPartState(orderViews, productionView),
           "#production",
           productionView.track?.etd
             ? t("orderParts.production.etd", {
@@ -1596,14 +1576,64 @@ export default async function OrderPage({
     );
   };
 
-  /* Linha do tempo dos marcos (Wellmix; fase 3 de docs/MILESTONES.md): os
-     16 marcos no lugar da antiga tabela "Etapas do pedido". Todo o time
-     interno vê a linha do tempo inteira; os campos aparecem só nos marcos em
-     que o login tem tarefa liberada agora (operador: as regras de
-     encaminhamento de `myOrderTimeline`; administrador: tudo o que está
-     liberado no motor, como antes). O resto fica em "Ver detalhes", só
-     leitura. O motor continua nas etapas por baixo (fases 4 e 5). */
-  const milestoneItems: MilestoneTimelineItem[] = [];
+  /* Marcos do pedido só para acompanhar (dono, 06/12/2026; docs/FLOW_MENU.md,
+     "Página do pedido"): uma linha por marco, com quem está o que falta e o
+     ícone que abre a tela do passo daquele pedido, onde a ação é feita. Sem
+     formulário aqui (o cliente, que não tem telas de passo, segue com os
+     itens dele no pedido, mais abaixo). */
+  /** Com quem está o que falta agora no marco (nomes dos papéis). */
+  const holdersOf = (
+    view: MilestoneView,
+    reqs: Requirement[],
+    steps: StepView[],
+  ): string[] => {
+    if (view.state !== "active") return [];
+    const open = reqs.filter((r) => r.status !== "done" && released(r));
+    const now = open.filter((r) => !pendingBefore(r.key, requirements).length);
+    const names = (now.length ? now : open).map((r) =>
+      t(`role.${r.role}` as DictionaryKey),
+    );
+    for (const v of steps)
+      if (!v.done && v.ready)
+        names.push(
+          stepActorLabel(
+            t,
+            v.step?.status === "submitted" && v.template.validator
+              ? v.template.validator
+              : v.template.actor,
+          ),
+        );
+    // Dados da produção, ETD e produção: do fornecedor (cartão de produção).
+    if (
+      view.subtasks.some(
+        (s) =>
+          !s.done && (s.key === "production_plan" || s.key === "production"),
+      )
+    )
+      names.push(t("role.supplier"));
+    return [...new Set(names)];
+  };
+  // Parceiro: só os passos dele (os outros não abrem para ele).
+  const myStepIds = wellmix
+    ? null
+    : new Set(partnerStepsOf(user.role).map(stepId));
+  /** A tela do passo do marco para este pedido (o primeiro aberto). */
+  const stepHrefOf = (view: MilestoneView): string | null => {
+    const ids = [
+      ...view.subtasks.filter((s) => !s.done).map((s) => s.step),
+      milestoneHomeStep(view.key),
+      ...view.subtasks.map((s) => s.step),
+    ];
+    for (const id of ids) {
+      if (!id || id.startsWith("registry/")) continue;
+      if (myStepIds && !myStepIds.has(id)) continue;
+      const [block, key] = id.split("/");
+      const step = findStep(block, key);
+      if (step && !step.badgeOnly) return orderInStepHref(step, order.id);
+    }
+    return null;
+  };
+  const milestoneTable: MilestoneTableRow[] = [];
   if (wellmix) {
     const views = orderViews;
     const groupLive = (_s: (typeof groups)[number], r: Requirement) =>
@@ -1618,9 +1648,6 @@ export default async function OrderPage({
         m.later.map((r) => r.id),
       ),
     );
-    /** O login pode preencher este item agora (formulário no marco). */
-    const formFor = (s: (typeof groups)[number], r: Requirement) =>
-      mineOnly ? myOpen.has(r.id) : groupLive(s, r);
     // Itens do pedido por marco, na ordem das etapas.
     const reqsOf = new Map<
       MilestoneKey,
@@ -1670,10 +1697,6 @@ export default async function OrderPage({
           { v, anchor: group.anchor, mine },
         ]);
       }
-    // Partes do pedido com cartão ou página própria: o atalho no marco.
-    const allParts = [...partsByGroup.values()].flat();
-    const partsOf = (key: MilestoneKey) =>
-      allParts.filter((part) => MILESTONE_PARTS[part.key]?.includes(key));
     const partMine = (key: MilestoneKey) => {
       if (!myTimeline) return { now: false, later: false };
       let now = false;
@@ -1688,24 +1711,9 @@ export default async function OrderPage({
         }
       return { now, later };
     };
-    const showRemeasure =
-      inspectionOpen &&
-      requirements.some(
-        (r) => inInspection(r) && r.status === "done" && isRemeasurable(r),
-      );
-    const prepGroup = flowGroups.find((s) => s.key === "PREPARATION");
-    const prepReqs = prepGroup
-      ? requirements.filter((r) => itemGroupId(r, order) === prepGroup.id)
-      : [];
-    const showDieCutLink =
-      purchaseFlow &&
-      !mineOnly &&
-      canViewDieCut(user, progress.order) &&
-      prepReqs.some((r) => dieCutItemOf(r.key));
     for (const view of views) {
       const reqRows = reqsOf.get(view.key) ?? [];
       const stepRows = stepsOf.get(view.key) ?? [];
-      const parts = partsOf(view.key);
       const pm = partMine(view.key);
       const mineNow =
         reqRows.some(({ r, stage }) =>
@@ -1723,224 +1731,20 @@ export default async function OrderPage({
         ) ||
         pm.now;
       const mineLater = reqRows.some(({ r }) => myLater.has(r.id)) || pm.later;
-      const expanded =
-        mineNow ||
-        (view.key === "inspection" && remeasureMode && showRemeasure);
-      const extra = view.subtasks.filter((x) =>
-        ["production_plan", "production", "receiving"].includes(x.key),
-      );
-      const rows: ReactNode[] = [];
-      if (view.key === "art-material" && showDieCutLink)
-        rows.push(
-          <li
-            key="die-cut"
-            className="flex flex-wrap items-center justify-between gap-2 py-2.5"
-            data-die-cut-link
-          >
-            <span className="text-sm text-zinc-600">
-              {t("dieCut.orderHint")}
-            </span>
-            <LinkButton href={dieCutHref(order.id)} variant="secondary">
-              {prepReqs.some((r) => dieCutItemOf(r.key) && r.status !== "done")
-                ? t("dieCut.open")
-                : t("dieCut.view")}
-            </LinkButton>
-          </li>,
-        );
-      if (view.key === "inspection" && showRemeasure)
-        rows.push(
-          <li
-            key="remeasure"
-            className="flex flex-wrap items-center gap-2 py-2.5 text-sm"
-          >
-            {remeasureMode ? (
-              <>
-                <span className="text-xs text-zinc-600">
-                  {t("orders.inspection.remeasureHint")}
-                </span>
-                <TextLink
-                  href={`/app/orders/${order.id}#milestone-inspection`}
-                  className="text-xs"
-                >
-                  {t("orders.inspection.remeasureClose")}
-                </TextLink>
-              </>
-            ) : (
-              <TextLink
-                href={`/app/orders/${order.id}?remeasure=1#milestone-inspection`}
-              >
-                {t("orders.inspection.remeasure")} →
-              </TextLink>
-            )}
-          </li>,
-        );
-      // Tarifário de frete: com o marco aberto, como no card da etapa antes.
-      // Fase 5d: o frete é do Booking e logística (o Embarque só libera
-      // depois do booking e do carregamento); no Embarque, só quando o
-      // Booking já não está em andamento.
-      const bookingOpen =
-        views.find((v) => v.key === "booking")?.state === "active";
-      if (
-        (view.key === "booking" || (view.key === "shipment" && !bookingOpen)) &&
-        expanded &&
-        (showTariff || showMyTariff)
-      )
-        rows.push(
-          <li key="tariff" className="py-2.5">
-            {showTariff ? (
-              <FreightTariffBox
-                t={t}
-                orderId={order.id}
-                anchor={`milestone-${view.key}`}
-                shippingLineId={order.shippingLineId}
-                view={tariffView}
-                keepParams={remeasureMode ? { remeasure: "1" } : {}}
-              />
-            ) : null}
-            {showMyTariff ? (
-              <FreightTariffUploadBox
-                t={t}
-                orderId={order.id}
-                status={myTariff}
-              />
-            ) : null}
-          </li>,
-        );
-      for (const { r, stage } of reqRows) {
-        const form = expanded && formFor(stage, r);
-        rows.push(
-          <Fragment key={r.id}>
-            {requirementRowOf(r, stage, {
-              open: form && groupLive(stage, r),
-              muted: myLater.has(r.id),
-            })}
-          </Fragment>,
-        );
-      }
-      for (const { v, anchor, mine } of stepRows) {
-        const status = v.done
-          ? "done"
-          : v.step?.status === "submitted" || v.step?.status === "rejected"
-            ? v.step.status
-            : "pending";
-        rows.push(
-          <li
-            key={`step-${anchor}-${v.template.key}`}
-            className="flex flex-wrap items-center justify-between gap-2 py-2"
-            data-milestone-step={v.template.key}
-          >
-            <span
-              className={cx(
-                "text-sm",
-                mine ? "font-semibold text-zinc-900" : "text-zinc-700",
-              )}
-            >
-              {t(`importFlow.step.${v.template.key}` as DictionaryKey)}
-            </span>
-            <span className="flex items-center gap-2">
-              <Badge
-                tone={
-                  status === "done"
-                    ? "success"
-                    : status === "rejected"
-                      ? "danger"
-                      : status === "submitted"
-                        ? "info"
-                        : "neutral"
-                }
-              >
-                {t(`importFlow.status.${status}` as DictionaryKey)}
-              </Badge>
-              <TextLink
-                href={`#${anchor}-step-${v.template.key}`}
-                className="text-sm"
-                data-milestone-step-open={v.template.key}
-              >
-                {t("orderParts.open")}
-              </TextLink>
-            </span>
-          </li>,
-        );
-      }
-      for (const x of extra) {
-        const href = x.key === "receiving" ? "#receiving" : "#production";
-        rows.push(
-          <li
-            key={`sub-${x.key}`}
-            className="flex flex-wrap items-center justify-between gap-2 py-2"
-            data-milestone-subtask={x.key}
-          >
-            <span className="text-sm text-zinc-700">
-              {t(`milestone.subtask.${x.key}` as DictionaryKey)}
-            </span>
-            <span className="flex items-center gap-2">
-              <Badge tone={x.done ? "success" : "neutral"}>
-                {t(
-                  x.done
-                    ? "importFlow.status.done"
-                    : "importFlow.status.pending",
-                )}
-              </Badge>
-              <TextLink href={href} className="text-sm">
-                {t("orderParts.open")}
-              </TextLink>
-            </span>
-          </li>,
-        );
-      }
-      for (const part of parts)
-        rows.push(
-          <li
-            key={`part-${part.key}`}
-            className="flex flex-wrap items-center justify-between gap-2 py-2"
-            data-order-part={part.key}
-            data-order-part-state={part.state}
-          >
-            <span className="text-sm text-zinc-700">
-              ↳ {t(`orderParts.${part.key}` as DictionaryKey)}
-              {part.detail ? (
-                <span className="ml-1.5 text-xs text-zinc-500">
-                  {part.detail}
-                </span>
-              ) : null}
-            </span>
-            <span className="flex items-center gap-2">
-              <Badge
-                tone={
-                  part.state === "done"
-                    ? "success"
-                    : part.state === "active"
-                      ? "warning"
-                      : "neutral"
-                }
-              >
-                {t(`orderParts.state.${part.state}` as DictionaryKey)}
-              </Badge>
-              <TextLink
-                href={part.href}
-                className="text-sm"
-                data-order-part-open={part.key}
-              >
-                {t("orderParts.open")}
-              </TextLink>
-            </span>
-          </li>,
-        );
-      milestoneItems.push({
+      milestoneTable.push({
         view,
         // "Sua tarefa": só na visão do operador (o administrador vê tudo).
         mine: !mineOnly ? null : mineNow ? "now" : mineLater ? "later" : null,
-        expanded,
-        detail: rows.length ? (
-          <ul
-            className="@container divide-y divide-zinc-100"
-            data-milestone-tasks={view.key}
-          >
-            {rows}
-          </ul>
-        ) : view.state !== "na" ? (
-          <p className="py-2 text-sm text-zinc-500">{t("milestone.empty")}</p>
-        ) : null,
+        holders: holdersOf(
+          view,
+          reqRows.map((x) => x.r),
+          stepRows.map((x) => x.v),
+        ),
+        stepHref:
+          stepHrefOf(view) ??
+          (view.key === "down-payment" && showSupplierPayment
+            ? `/app/orders/${order.id}#${downPaymentApprovals.length ? "down-payment-approval" : "supplier-payment"}`
+            : null),
       });
     }
   }
@@ -1951,6 +1755,8 @@ export default async function OrderPage({
      andam junto e, para o parceiro, os marcos que ele lê), com as mesmas
      ações; cada marco abre aberto quando tem item liberado agora. */
   const partnerItems: MilestoneTimelineItem[] = [];
+  /** Os mesmos marcos na tabela de acompanhamento (fornecedor e parceiros). */
+  const partnerTable: MilestoneTableRow[] = [];
   /** Partes do pedido em que o login atua, sempre à vista, na ordem dos marcos. */
   const partnerParts: Array<{ part: OrderPart; milestone: MilestoneKey }> = [];
   if (!wellmix) {
@@ -2000,9 +1806,6 @@ export default async function OrderPage({
         ? requirements.filter((r) => itemGroupId(r, order) === prepGroup.id)
         : [];
       const supplierView = rows.some((x) => x.supplierView);
-      const shipping = rowGroups.find(
-        (s) => s.key === "SHIPPING" && expandedStageIds.has(s.id),
-      );
       const done = rows.filter(({ r }) => r.status === "done").length;
       const shownView = rows.length
         ? {
@@ -2027,13 +1830,6 @@ export default async function OrderPage({
                 : t(`help.stage.${s.key}` as DictionaryKey)}
             </p>
           ))}
-          {shipping && showMyTariff ? (
-            <FreightTariffUploadBox
-              t={t}
-              orderId={order.id}
-              status={myTariff}
-            />
-          ) : null}
           {view.key === "inspection" && user.role === "supplier" ? (
             <p className="mb-2 rounded-lg bg-brand-50 px-3 py-1.5 text-xs leading-relaxed text-brand-800">
               {t("orders.inspection.blindHint")}
@@ -2139,6 +1935,16 @@ export default async function OrderPage({
           ) : null}
         </div>
       );
+      partnerTable.push({
+        view: shownView,
+        mine: mineNow ? "now" : mineLater ? "later" : null,
+        holders: holdersOf(
+          view,
+          rows.map((x) => x.r),
+          [],
+        ),
+        stepHref: stepHrefOf(view),
+      });
       partnerItems.push({
         view: shownView,
         mine: mineNow ? "now" : mineLater ? "later" : null,
@@ -2158,6 +1964,45 @@ export default async function OrderPage({
       : canSeeSellPrice(user));
   const showPayment = !cargo && customerPaymentVisible(user, order);
   const asideVisible = showSale || showPayment;
+  // Abas do pedido (dono, 06/12/2026): só as que têm o que mostrar a quem vê.
+  const orderTabs = (
+    [
+      ["order-tab-summary", !cargo],
+      ["order-tab-products", !cargo],
+      ["order-tab-milestones", true],
+      ["order-tab-documents", true],
+      ["order-tab-operation", true],
+      [
+        "order-tab-finance",
+        (!!finance && financeAccess) ||
+          visiblePayments.length > 0 ||
+          showSupplierPayment,
+      ],
+      ["order-tab-containers", wellmix || containers.length > 0],
+      [
+        "order-tab-penalties",
+        wellmix || user.role === "legal" || visiblePenalties.length > 0,
+      ],
+      [
+        "order-tab-history",
+        wellmix || showAfterSales || (showFollowUp && !!items[0]),
+      ],
+    ] as const
+  )
+    .filter(([, on]) => on)
+    .map(([id]) => ({
+      id,
+      label: t(
+        `orderView.tabs.${id.slice("order-tab-".length)}` as DictionaryKey,
+      ),
+    }));
+  // O cliente age no pedido (não tem telas de passo): com uma ação dele
+  // aberta, o pedido abre nos Marcos.
+  const orderTab: string =
+    cargo ||
+    (user.role === "customer" && partnerItems.some((i) => i.mine === "now"))
+      ? "order-tab-milestones"
+      : "order-tab-summary";
 
   return (
     <>
@@ -2513,477 +2358,537 @@ export default async function OrderPage({
       {cargo ? <CargoCard t={t} cargo={cargo} /> : null}
 
       <RevealHashTarget />
-      {/* Até "Marcos do pedido" (dono, 27/11/2026): resumo, itens e marcos
-          à esquerda; "Venda ao cliente" e "Pagamento do cliente" na lateral
-          direita, um acima do outro, sem fixar na rolagem, abertos e
-          recolhíveis (dono, 28/11/2026; a venda com até 3 produtos à vista).
-          Em tela estreita, os dois quadros vêm no alto. */}
+      {/* Abas do pedido (dono, 06/12/2026; docs/FLOW_MENU.md, "Página do
+          pedido"): no lugar da tela em sequência e do "Ver o restante do
+          pedido", cada assunto numa aba, como a ficha do produto. Nada saiu
+          do pedido; a âncora de outra tela (#production, #order-stages…)
+          abre a aba certa. */}
+      <TabBar
+        tabs={orderTabs}
+        storageKey={`order:${order.id}`}
+        initial={orderTab}
+        ariaLabel={t("orderView.tabs.aria")}
+      />
       <div
-        className={
-          asideVisible
-            ? "grid min-w-0 gap-x-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start 2xl:grid-cols-[minmax(0,1fr)_24rem]"
-            : "min-w-0"
-        }
-        data-order-layout={asideVisible ? "aside" : "single"}
+        data-tab-panel="order-tab-summary"
+        hidden={orderTab !== "order-tab-summary"}
+        className="min-w-0"
       >
-        <div className="min-w-0" data-order-main>
-          {/* Resumo do pedido numa linha: o que este papel pode ver (vazio = não
-          aparece). Para o parceiro, só se sobrar algo útil. */}
-          {cargo || !orderInfoItems.length ? null : (
-            <OrderSection
-              id="order-summary"
-              title={t("orderView.summary")}
-              boxed
-            >
-              <Table>
-                <thead>
-                  <tr>
-                    {orderInfoItems.map(([label], i) => (
-                      <Th key={i}>{label}</Th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className={rowClass} data-order-summary>
-                    {orderInfoItems.map(([, value], i) => (
-                      <Td key={i} className="whitespace-nowrap">
-                        {value}
-                      </Td>
-                    ))}
-                  </tr>
-                </tbody>
-              </Table>
-              {wellmix && !isCancelled && order.erpSyncStatus === "pending" ? (
-                <p className="mt-2 text-xs text-amber-700">
-                  {t("orders.erp.pending")}
-                </p>
-              ) : null}
-            </OrderSection>
-          )}
-
-          {/* Itens do pedido: um produto por linha (variação, quantidade e,
-          para a Wellmix, foto e preço de compra). */}
-          {cargo ? null : (
-            <OrderSection
-              id="order-items"
-              title={t("orderView.items")}
-              collapsible
-            >
-              {focusItem ? (
-                <div className="mb-3" data-order-item-focus={focusItem.id}>
-                  <Alert tone="info">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span>
-                        {t("orderView.focus", { name: focusItem.name })}
-                      </span>
-                      <ChatOpenButton
-                        target={{
-                          orderId: order.id,
-                          orderItemId: focusItem.id,
-                        }}
-                        label={`${t("chat.openItem")}: ${focusItem.name}`}
-                      />
-                      <TextLink href={`/app/orders/${order.id}#order-items`}>
-                        {t("orderView.focusAll", { n: items.length })}
-                      </TextLink>
-                    </span>
-                  </Alert>
-                </div>
-              ) : null}
-              {/* Tabela padrão de itens do pedido (dono, 22 e 23/11/2026;
-              docs/ORDER_TABLES.md): as colunas padrão primeiro e as do
-              pedido de compra (preço de compra e total) no fim. Situação,
-              Status e Prazo são os do pedido (todos os itens andam juntos). */}
-              <Table>
-                <thead>
-                  <tr data-order-items-standard>
-                    <Th className="w-10 text-right">{itemHead("sequence")}</Th>
-                    {itemMedia ? (
-                      <Th className="w-14">{itemHead("photo")}</Th>
-                    ) : null}
-                    <Th>{itemHead("step")}</Th>
-                    <Th>{itemHead("status")}</Th>
-                    <Th>{itemHead("sla")}</Th>
-                    {itemMedia ? <Th>{itemHead("code")}</Th> : null}
-                    <Th>{itemHead("description")}</Th>
-                    {itemSale ? (
-                      <>
-                        <Th className="text-right">{itemHead("priceNoIpi")}</Th>
-                        <Th className="text-right">{itemHead("priceIpi")}</Th>
-                        <Th className="text-right">
-                          {itemHead("priceIpiFreight")}
-                        </Th>
-                      </>
-                    ) : null}
-                    <Th className="text-right">{itemHead("perBox")}</Th>
-                    {itemMedia ? (
-                      <Th className="text-right">{itemHead("perInner")}</Th>
-                    ) : null}
-                    <Th className="text-right">{itemHead("boxes")}</Th>
-                    <Th className="text-right">{itemHead("pieces")}</Th>
-                    {wellmix ? (
-                      <Th className="text-right">{itemHead("cbm")}</Th>
-                    ) : null}
-                    {purchasePrice ? (
-                      <>
-                        <Th className="text-right">
-                          {t("orderView.col.unitPrice")}
-                        </Th>
-                        <Th className="text-right">
-                          {t("orderView.col.total")}
-                        </Th>
-                      </>
-                    ) : null}
-                    <Th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {shownItems.map((i) => {
-                    const index = items.indexOf(i);
-                    const product = i.productId
-                      ? itemProducts.find((p) => p.id === i.productId)
-                      : null;
-                    const perBox =
-                      i.variant?.masterBoxQty ??
-                      itemBoxQty.get(i.productId ?? "") ??
-                      null;
-                    const itemHref = `/app/orders/${order.id}?item=${encodeURIComponent(i.id)}#order-items`;
-                    const cbm = product
-                      ? itemLogistics({
-                          quantity: i.quantity,
-                          variant: i.variant,
-                          product,
-                        }).cbm
-                      : null;
-                    const salePrice = (value: number | null) =>
-                      value !== null
-                        ? formatMoney(value, itemSaleCurrency, t)
-                        : "—";
-                    return (
-                      <tr key={i.id} className={rowClass} data-order-item>
-                        <Td className="text-right tabular-nums">{index + 1}</Td>
-                        {itemMedia ? (
-                          <Td className="w-14">
-                            <PhotoGallery
-                              name={i.name}
-                              {...galleryProps(t, itemGallery(product))}
-                            />
-                          </Td>
-                        ) : null}
-                        <Td className="whitespace-nowrap">
-                          {headMilestone && !isCancelled
-                            ? milestoneTitle(t, headMilestone)
-                            : stageName(order.status)}
-                        </Td>
-                        <Td className="whitespace-nowrap">
-                          {headTurn ? (
-                            <Badge tone={turnTone(headTurn)}>
-                              {headTurnMine
-                                ? t("turn.waiting.you")
-                                : t(turnWaitingKey(headTurn))}
-                            </Badge>
-                          ) : (
-                            "—"
-                          )}
-                        </Td>
-                        <Td
-                          className={
-                            overdue
-                              ? "whitespace-nowrap font-semibold tabular-nums text-red-700"
-                              : "whitespace-nowrap tabular-nums"
-                          }
-                        >
-                          {headTurn && itemDue ? formatDate(itemDue, t) : "—"}
-                        </Td>
-                        {itemMedia ? (
-                          <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
-                            {product?.sku ?? "—"}
-                          </Td>
-                        ) : null}
-                        <Td className="min-w-44 font-medium">
-                          {/* O produto neste pedido (só ele, com a conversa dele). */}
-                          <TextLink
-                            href={itemHref}
-                            className="text-zinc-900 no-underline hover:underline"
-                            data-order-item-open
-                          >
-                            {i.name}
-                          </TextLink>
-                          {i.variant ? (
-                            <span className="block text-xs font-normal text-zinc-600">
-                              {variantCell(i)}
-                            </span>
-                          ) : null}
-                          {/* Variações de cor: cada cor na própria linha, do
-                          mesmo produto (a soma é a quantidade do item). */}
-                          <ColorLines
-                            colors={i.colors}
-                            name={i.name}
-                            unit={i.unit}
-                            intl={t.intl}
-                          />
-                        </Td>
-                        {itemSale ? (
-                          <>
-                            <Td className="text-right">—</Td>
-                            <Td className="whitespace-nowrap text-right tabular-nums">
-                              {salePrice(itemSalePrices.ipi)}
-                            </Td>
-                            <Td className="whitespace-nowrap text-right tabular-nums">
-                              {salePrice(itemSalePrices.ipiFreight)}
-                            </Td>
-                          </>
-                        ) : null}
-                        <Td
-                          className="whitespace-nowrap text-right tabular-nums"
-                          data-order-item-per-box
-                        >
-                          {perBox !== null
-                            ? perBox.toLocaleString(t.intl)
-                            : "—"}
-                        </Td>
-                        {itemMedia ? (
-                          <Td className="whitespace-nowrap text-right tabular-nums">
-                            {product?.innerBoxQty
-                              ? product.innerBoxQty.toLocaleString(t.intl)
-                              : "—"}
-                          </Td>
-                        ) : null}
-                        <Td
-                          className="whitespace-nowrap text-right tabular-nums"
-                          data-order-item-boxes
-                        >
-                          {/* Sem peças por caixa, "—" (não um 0 enganoso). */}
-                          {perBox !== null && perBox > 0
-                            ? boxesFor(i.quantity, perBox).toLocaleString(
-                                t.intl,
-                              )
-                            : "—"}
-                        </Td>
-                        <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
-                          {i.quantity.toLocaleString(t.intl)} {i.unit}
-                        </Td>
-                        {wellmix ? (
-                          <Td className="whitespace-nowrap text-right tabular-nums">
-                            {cbm !== null
-                              ? cbm.toLocaleString(t.intl, {
-                                  maximumFractionDigits: 3,
-                                })
-                              : "—"}
-                          </Td>
-                        ) : null}
-                        {purchasePrice ? (
-                          <>
-                            <Td className="whitespace-nowrap text-right tabular-nums">
-                              {i.unitPrice !== null
-                                ? formatMoney(i.unitPrice, order.fobCurrency, t)
-                                : "—"}
-                            </Td>
-                            <Td className="whitespace-nowrap text-right tabular-nums">
-                              {i.unitPrice !== null
-                                ? formatMoney(
-                                    Math.round(i.unitPrice * i.quantity * 100) /
-                                      100,
-                                    order.fobCurrency,
-                                    t,
-                                  )
-                                : "—"}
-                            </Td>
-                          </>
-                        ) : null}
-                        <Td className="w-20 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            {focusItem ? null : (
-                              <OpenLink
-                                href={itemHref}
-                                label={`${t("orderView.openItem")}: ${i.name}`}
-                              />
-                            )}
-                            <ChatOpenButton
-                              target={{ orderId: order.id, orderItemId: i.id }}
-                              label={`${t("chat.openItem")}: ${i.name}`}
-                            />
-                          </div>
-                        </Td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </Table>
-            </OrderSection>
-          )}
-
-          {/* Wellmix (fase 3, docs/MILESTONES.md): a linha do tempo dos 16 marcos
-          no lugar da tabela "Etapas do pedido". Os campos ficam só nos
-          marcos em que o login tem tarefa liberada agora. */}
-          {wellmix ? (
-            <OrderSection id="order-stages" title={t("milestone.title")} boxed>
-              <p
-                className="mb-3 text-xs leading-relaxed text-zinc-500"
-                data-stage-mine-hint={mineOnly ? "" : undefined}
+        {/* Até "Marcos do pedido" (dono, 27/11/2026): resumo, itens e marcos
+            à esquerda; "Venda ao cliente" e "Pagamento do cliente" na lateral
+            direita, um acima do outro, sem fixar na rolagem, abertos e
+            recolhíveis (dono, 28/11/2026; a venda com até 3 produtos à vista).
+            Em tela estreita, os dois quadros vêm no alto. */}
+        <div
+          className={
+            asideVisible
+              ? "grid min-w-0 gap-x-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start 2xl:grid-cols-[minmax(0,1fr)_24rem]"
+              : "min-w-0"
+          }
+          data-order-layout={asideVisible ? "aside" : "single"}
+        >
+          <div className="min-w-0" data-order-main>
+            {/* Resumo do pedido numa linha: o que este papel pode ver (vazio = não
+            aparece). Para o parceiro, só se sobrar algo útil. */}
+            {cargo || !orderInfoItems.length ? null : (
+              <OrderSection
+                id="order-summary"
+                title={t("orderView.summary")}
+                boxed
               >
-                {t(mineOnly ? "milestone.mineHint" : "milestone.hint")}
-              </p>
-              {mineOnly && !myAnything ? (
-                <p className="mb-3 text-sm text-zinc-600" data-stage-mine-empty>
-                  {t("orderView.mine.empty")}
-                  {order.ownerUserId
-                    ? ` ${t("orderView.mine.owner", { name: userName(order.ownerUserId) })}`
-                    : ""}
-                </p>
-              ) : null}
-              {blockedRows.map((row) => (
-                <form
-                  key={row.key}
-                  action={unblockMilestoneAction}
-                  className="mb-3 flex flex-wrap items-center gap-2"
-                  data-milestone-unblock={row.key}
-                >
-                  <input type="hidden" name="orderId" value={order.id} />
-                  <input type="hidden" name="milestone" value={row.key} />
-                  <span className="text-sm font-medium text-amber-900">
-                    {t("milestone.blocked", {
-                      milestone: milestoneTitle(t, row.key),
-                    })}
-                  </span>
-                  <SubmitButton variant="secondary">
-                    {t("orders.unblock")}
-                  </SubmitButton>
-                </form>
-              ))}
-              <OrderMilestoneTimeline items={milestoneItems} t={t} />
-              {/* Relatório da inspeção: sempre à vista depois que a inspeção
-              começa. */}
-              {inspection ? (
-                <div className="mt-4 min-w-0">
-                  <InspectionResultCard
+                <Table>
+                  <thead>
+                    <tr>
+                      {orderInfoItems.map(([label], i) => (
+                        <Th key={i}>{label}</Th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className={rowClass} data-order-summary>
+                      {orderInfoItems.map(([, value], i) => (
+                        <Td key={i} className="whitespace-nowrap">
+                          {value}
+                        </Td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </Table>
+                {wellmix &&
+                !isCancelled &&
+                order.erpSyncStatus === "pending" ? (
+                  <p className="mt-2 text-xs text-amber-700">
+                    {t("orders.erp.pending")}
+                  </p>
+                ) : null}
+              </OrderSection>
+            )}
+          </div>
+          {asideVisible ? (
+            <aside
+              className="order-first mt-6 flex min-w-0 flex-col gap-3 xl:order-none"
+              data-order-aside
+            >
+              {/* Venda ao cliente por pedido e por produto (dono, 14/11/2026;
+                docs/ORDER_SALE.md): o preço de cada produto e o total (a soma).
+                Vê quem vê valores na Wellmix (ou grava) e o cliente do pedido;
+                grava quem tem "Gravar a venda ao cliente". */}
+              {showSale ? (
+                <AsideFold id="order-sale" title={t("orderSale.title")} open>
+                  <OrderSaleContent
+                    order={order}
+                    items={items}
+                    user={user}
+                    products={itemProducts}
+                    editable={
+                      wellmix && can(user, "sale.record") && !isCancelled
+                    }
+                    readOnlyNote={wellmix && !can(user, "sale.record")}
+                    saved={saleNotice === "saved"}
                     t={t}
-                    report={inspection}
-                    userName={userName}
                   />
-                </div>
+                </AsideFold>
               ) : null}
-            </OrderSection>
-          ) : (
-            /* Cliente, fornecedor e parceiros (fase 5c): os marcos em que o
-           login atua ou acompanha, no lugar da tabela "Etapas do pedido",
-           com os mesmos itens e as mesmas ações. */
-            <OrderSection id="order-stages" title={t("milestone.title")} boxed>
-              <p className="mb-3 text-xs leading-relaxed text-zinc-500">
-                {t("milestone.partnerHint")}
-              </p>
-              {partnerItems.length ? (
-                <OrderMilestoneTimeline items={partnerItems} t={t} />
-              ) : !partnerParts.length ? (
-                <Empty>{t("common.none")}</Empty>
-              ) : null}
-              {/* Partes do pedido com cartão ou página própria em que o login
-              atua (como as linhas da tabela de antes), com o marco delas. */}
-              {partnerParts.length ? (
-                <ul
-                  className="mt-3 divide-y divide-zinc-100 rounded-lg border border-zinc-200 px-3"
-                  data-order-parts
-                >
-                  {partnerParts.map(({ part, milestone }) => (
-                    <li
-                      key={`part-${part.key}`}
-                      className="flex flex-wrap items-center justify-between gap-2 py-2"
-                      data-order-part={part.key}
-                      data-order-part-state={part.state}
-                      data-order-part-milestone={milestone}
-                    >
-                      <span className="text-sm text-zinc-700">
-                        ↳ {t(`orderParts.${part.key}` as DictionaryKey)}
-                        <span className="ml-1.5 text-xs text-zinc-500">
-                          {milestoneTitle(t, milestone)}
-                          {part.detail ? ` · ${part.detail}` : ""}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <Badge
-                          tone={
-                            part.state === "done"
-                              ? "success"
-                              : part.state === "active"
-                                ? "warning"
-                                : "neutral"
-                          }
-                        >
-                          {t(`orderParts.state.${part.state}` as DictionaryKey)}
-                        </Badge>
-                        <TextLink
-                          href={part.href}
-                          className="text-sm"
-                          data-order-part-open={part.key}
-                        >
-                          {t("orderParts.open")}
-                        </TextLink>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </OrderSection>
-          )}
-        </div>
-        {asideVisible ? (
-          <aside
-            className="order-first mt-6 flex min-w-0 flex-col gap-3 xl:order-none"
-            data-order-aside
-          >
-            {/* Venda ao cliente por pedido e por produto (dono, 14/11/2026;
-              docs/ORDER_SALE.md): o preço de cada produto e o total (a soma).
-              Vê quem vê valores na Wellmix (ou grava) e o cliente do pedido;
-              grava quem tem "Gravar a venda ao cliente". */}
-            {showSale ? (
-              <AsideFold id="order-sale" title={t("orderSale.title")} open>
-                <OrderSaleContent
-                  order={order}
-                  items={items}
+              {/* Pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
+                a forma de pagamento com a alçada, o vendedor, as parcelas e os
+                boletos do Sankhya. */}
+              {showPayment ? (
+                <CustomerPaymentGate
                   user={user}
-                  products={itemProducts}
-                  editable={wellmix && can(user, "sale.record") && !isCancelled}
-                  readOnlyNote={wellmix && !can(user, "sale.record")}
-                  saved={saleNotice === "saved"}
+                  order={order}
+                  notice={{
+                    payment:
+                      typeof paymentNotice === "string"
+                        ? paymentNotice
+                        : undefined,
+                    charges:
+                      typeof chargesNotice === "string"
+                        ? chargesNotice
+                        : undefined,
+                    charge:
+                      typeof chargeNotice === "string"
+                        ? chargeNotice
+                        : undefined,
+                  }}
+                  title={t("customerPayment.title")}
+                  folded
                   t={t}
                 />
-              </AsideFold>
-            ) : null}
-            {/* Pagamento do cliente (dono, 15/11/2026; docs/CUSTOMER_PAYMENT.md):
-              a forma de pagamento com a alçada, o vendedor, as parcelas e os
-              boletos do Sankhya. */}
-            {showPayment ? (
-              <CustomerPaymentGate
-                user={user}
-                order={order}
-                notice={{
-                  payment:
-                    typeof paymentNotice === "string"
-                      ? paymentNotice
-                      : undefined,
-                  charges:
-                    typeof chargesNotice === "string"
-                      ? chargesNotice
-                      : undefined,
-                  charge:
-                    typeof chargeNotice === "string" ? chargeNotice : undefined,
-                }}
-                title={t("customerPayment.title")}
-                folded
+              ) : null}
+            </aside>
+          ) : null}
+        </div>
+        {canCancel || user.role === "customer" ? (
+          <div className="mt-6 flex min-w-0 flex-col gap-6">
+            {canCancel ? (
+              <AdminCancelCard
                 t={t}
+                order={order}
+                money={
+                  finance
+                    ? {
+                        received: formatMoney(
+                          finance.received,
+                          finance.sellCurrency,
+                          t,
+                        ),
+                        paid: formatMoney(finance.paid, finance.fobCurrency, t),
+                      }
+                    : null
+                }
               />
             ) : null}
-          </aside>
+            {user.role === "customer" ? (
+              <CustomerCancelCard
+                t={t}
+                order={order}
+                canRequest={canRequestCancel}
+              />
+            ) : null}
+          </div>
         ) : null}
       </div>
-
-      {/* O que vem abaixo de "Marcos do pedido" fica recolhido (dono,
-          27/11/2026) e volta recolhido a cada visita (28/11/2026): cada
-          pendência se faz na tela da sua área; um clique mostra tudo, e a
-          âncora de outra tela (#production, #receiving...) abre sozinha. */}
-      <OrderRest
-        label={t("orderView.rest.show")}
-        hint={t("orderView.rest.hint")}
+      <div
+        data-tab-panel="order-tab-products"
+        hidden={orderTab !== "order-tab-products"}
+        className="min-w-0"
+      >
+        {/* Itens do pedido: um produto por linha (variação, quantidade e,
+        para a Wellmix, foto e preço de compra). */}
+        {cargo ? null : (
+          <OrderSection
+            id="order-items"
+            title={t("orderView.items")}
+            collapsible
+          >
+            {focusItem ? (
+              <div className="mb-3" data-order-item-focus={focusItem.id}>
+                <Alert tone="info">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span>
+                      {t("orderView.focus", { name: focusItem.name })}
+                    </span>
+                    <ChatOpenButton
+                      target={{
+                        orderId: order.id,
+                        orderItemId: focusItem.id,
+                      }}
+                      label={`${t("chat.openItem")}: ${focusItem.name}`}
+                    />
+                    <TextLink href={`/app/orders/${order.id}#order-items`}>
+                      {t("orderView.focusAll", { n: items.length })}
+                    </TextLink>
+                  </span>
+                </Alert>
+              </div>
+            ) : null}
+            {/* Tabela padrão de itens do pedido (dono, 22 e 23/11/2026;
+            docs/ORDER_TABLES.md): as colunas padrão primeiro e as do
+            pedido de compra (preço de compra e total) no fim. Situação,
+            Status e Prazo são os do pedido (todos os itens andam juntos). */}
+            <Table>
+              <thead>
+                <tr data-order-items-standard>
+                  <Th className="w-10 text-right">{itemHead("sequence")}</Th>
+                  {itemMedia ? (
+                    <Th className="w-14">{itemHead("photo")}</Th>
+                  ) : null}
+                  <Th>{itemHead("step")}</Th>
+                  <Th>{itemHead("status")}</Th>
+                  <Th>{itemHead("sla")}</Th>
+                  {itemMedia ? <Th>{itemHead("code")}</Th> : null}
+                  <Th>{itemHead("description")}</Th>
+                  {itemSale ? (
+                    <>
+                      <Th className="text-right">{itemHead("priceNoIpi")}</Th>
+                      <Th className="text-right">{itemHead("priceIpi")}</Th>
+                      <Th className="text-right">
+                        {itemHead("priceIpiFreight")}
+                      </Th>
+                    </>
+                  ) : null}
+                  <Th className="text-right">{itemHead("perBox")}</Th>
+                  {itemMedia ? (
+                    <Th className="text-right">{itemHead("perInner")}</Th>
+                  ) : null}
+                  <Th className="text-right">{itemHead("boxes")}</Th>
+                  <Th className="text-right">{itemHead("pieces")}</Th>
+                  {wellmix ? (
+                    <Th className="text-right">{itemHead("cbm")}</Th>
+                  ) : null}
+                  {purchasePrice ? (
+                    <>
+                      <Th className="text-right">
+                        {t("orderView.col.unitPrice")}
+                      </Th>
+                      <Th className="text-right">{t("orderView.col.total")}</Th>
+                    </>
+                  ) : null}
+                  <Th />
+                </tr>
+              </thead>
+              <tbody>
+                {shownItems.map((i) => {
+                  const index = items.indexOf(i);
+                  const product = i.productId
+                    ? itemProducts.find((p) => p.id === i.productId)
+                    : null;
+                  const perBox =
+                    i.variant?.masterBoxQty ??
+                    itemBoxQty.get(i.productId ?? "") ??
+                    null;
+                  const itemHref = `/app/orders/${order.id}?item=${encodeURIComponent(i.id)}#order-items`;
+                  const cbm = product
+                    ? itemLogistics({
+                        quantity: i.quantity,
+                        variant: i.variant,
+                        product,
+                      }).cbm
+                    : null;
+                  const salePrice = (value: number | null) =>
+                    value !== null
+                      ? formatMoney(value, itemSaleCurrency, t)
+                      : "—";
+                  return (
+                    <tr key={i.id} className={rowClass} data-order-item>
+                      <Td className="text-right tabular-nums">{index + 1}</Td>
+                      {itemMedia ? (
+                        <Td className="w-14">
+                          <PhotoGallery
+                            name={i.name}
+                            {...galleryProps(t, itemGallery(product))}
+                          />
+                        </Td>
+                      ) : null}
+                      <Td className="whitespace-nowrap">
+                        {headMilestone && !isCancelled
+                          ? milestoneTitle(t, headMilestone)
+                          : stageName(order.status)}
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        {headTurn ? (
+                          <Badge tone={turnTone(headTurn)}>
+                            {headTurnMine
+                              ? t("turn.waiting.you")
+                              : t(turnWaitingKey(headTurn))}
+                          </Badge>
+                        ) : (
+                          "—"
+                        )}
+                      </Td>
+                      <Td
+                        className={
+                          overdue
+                            ? "whitespace-nowrap font-semibold tabular-nums text-red-700"
+                            : "whitespace-nowrap tabular-nums"
+                        }
+                      >
+                        {headTurn && itemDue ? formatDate(itemDue, t) : "—"}
+                      </Td>
+                      {itemMedia ? (
+                        <Td className="whitespace-nowrap font-mono text-xs text-zinc-700">
+                          {product?.sku ?? "—"}
+                        </Td>
+                      ) : null}
+                      <Td className="min-w-44 font-medium">
+                        {/* O produto neste pedido (só ele, com a conversa dele). */}
+                        <TextLink
+                          href={itemHref}
+                          className="text-zinc-900 no-underline hover:underline"
+                          data-order-item-open
+                        >
+                          {i.name}
+                        </TextLink>
+                        {i.variant ? (
+                          <span className="block text-xs font-normal text-zinc-600">
+                            {variantCell(i)}
+                          </span>
+                        ) : null}
+                        {/* Variações de cor: cada cor na própria linha, do
+                        mesmo produto (a soma é a quantidade do item). */}
+                        <ColorLines
+                          colors={i.colors}
+                          name={i.name}
+                          unit={i.unit}
+                          intl={t.intl}
+                        />
+                      </Td>
+                      {itemSale ? (
+                        <>
+                          <Td className="text-right">—</Td>
+                          <Td className="whitespace-nowrap text-right tabular-nums">
+                            {salePrice(itemSalePrices.ipi)}
+                          </Td>
+                          <Td className="whitespace-nowrap text-right tabular-nums">
+                            {salePrice(itemSalePrices.ipiFreight)}
+                          </Td>
+                        </>
+                      ) : null}
+                      <Td
+                        className="whitespace-nowrap text-right tabular-nums"
+                        data-order-item-per-box
+                      >
+                        {perBox !== null ? perBox.toLocaleString(t.intl) : "—"}
+                      </Td>
+                      {itemMedia ? (
+                        <Td className="whitespace-nowrap text-right tabular-nums">
+                          {product?.innerBoxQty
+                            ? product.innerBoxQty.toLocaleString(t.intl)
+                            : "—"}
+                        </Td>
+                      ) : null}
+                      <Td
+                        className="whitespace-nowrap text-right tabular-nums"
+                        data-order-item-boxes
+                      >
+                        {/* Sem peças por caixa, "—" (não um 0 enganoso). */}
+                        {perBox !== null && perBox > 0
+                          ? boxesFor(i.quantity, perBox).toLocaleString(t.intl)
+                          : "—"}
+                      </Td>
+                      <Td className="whitespace-nowrap text-right font-semibold tabular-nums">
+                        {i.quantity.toLocaleString(t.intl)} {i.unit}
+                      </Td>
+                      {wellmix ? (
+                        <Td className="whitespace-nowrap text-right tabular-nums">
+                          {cbm !== null
+                            ? cbm.toLocaleString(t.intl, {
+                                maximumFractionDigits: 3,
+                              })
+                            : "—"}
+                        </Td>
+                      ) : null}
+                      {purchasePrice ? (
+                        <>
+                          <Td className="whitespace-nowrap text-right tabular-nums">
+                            {i.unitPrice !== null
+                              ? formatMoney(i.unitPrice, order.fobCurrency, t)
+                              : "—"}
+                          </Td>
+                          <Td className="whitespace-nowrap text-right tabular-nums">
+                            {i.unitPrice !== null
+                              ? formatMoney(
+                                  Math.round(i.unitPrice * i.quantity * 100) /
+                                    100,
+                                  order.fobCurrency,
+                                  t,
+                                )
+                              : "—"}
+                          </Td>
+                        </>
+                      ) : null}
+                      <Td className="w-20 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          {focusItem ? null : (
+                            <OpenLink
+                              href={itemHref}
+                              label={`${t("orderView.openItem")}: ${i.name}`}
+                            />
+                          )}
+                          <ChatOpenButton
+                            target={{ orderId: order.id, orderItemId: i.id }}
+                            label={`${t("chat.openItem")}: ${i.name}`}
+                          />
+                        </div>
+                      </Td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          </OrderSection>
+        )}
+      </div>
+      <div
+        data-tab-panel="order-tab-milestones"
+        hidden={orderTab !== "order-tab-milestones"}
+        className="min-w-0"
+      >
+        {/* Wellmix (fase 3, docs/MILESTONES.md): a linha do tempo dos 16 marcos
+        no lugar da tabela "Etapas do pedido". Os campos ficam só nos
+        marcos em que o login tem tarefa liberada agora. */}
+        {wellmix ? (
+          <OrderSection id="order-stages" title={t("milestone.title")} boxed>
+            <p
+              className="mb-3 text-xs leading-relaxed text-zinc-500"
+              data-stage-mine-hint={mineOnly ? "" : undefined}
+            >
+              {t("milestone.tableHint")}
+            </p>
+            {mineOnly && !myAnything ? (
+              <p className="mb-3 text-sm text-zinc-600" data-stage-mine-empty>
+                {t("orderView.mine.empty")}
+                {order.ownerUserId
+                  ? ` ${t("orderView.mine.owner", { name: userName(order.ownerUserId) })}`
+                  : ""}
+              </p>
+            ) : null}
+            {blockedRows.map((row) => (
+              <form
+                key={row.key}
+                action={unblockMilestoneAction}
+                className="mb-3 flex flex-wrap items-center gap-2"
+                data-milestone-unblock={row.key}
+              >
+                <input type="hidden" name="orderId" value={order.id} />
+                <input type="hidden" name="milestone" value={row.key} />
+                <span className="text-sm font-medium text-amber-900">
+                  {t("milestone.blocked", {
+                    milestone: milestoneTitle(t, row.key),
+                  })}
+                </span>
+                <SubmitButton variant="secondary">
+                  {t("orders.unblock")}
+                </SubmitButton>
+              </form>
+            ))}
+            <OrderMilestoneTable rows={milestoneTable} t={t} />
+            {/* Relatório da inspeção: sempre à vista depois que a inspeção
+            começa. */}
+            {inspection ? (
+              <div className="mt-4 min-w-0">
+                <InspectionResultCard
+                  t={t}
+                  report={inspection}
+                  userName={userName}
+                />
+              </div>
+            ) : null}
+          </OrderSection>
+        ) : (
+          /* Cliente, fornecedor e parceiros (fase 5c): os marcos em que o
+         login atua ou acompanha, no lugar da tabela "Etapas do pedido",
+         com os mesmos itens e as mesmas ações. */
+          <OrderSection id="order-stages" title={t("milestone.title")} boxed>
+            <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+              {t(
+                user.role === "customer"
+                  ? "milestone.partnerHint"
+                  : "milestone.tablePartnerHint",
+              )}
+            </p>
+            {/* O cliente não tem telas de passo: segue com os itens dele
+            no pedido. Os outros acompanham na tabela e agem no passo. */}
+            {user.role !== "customer" && partnerTable.length ? (
+              <OrderMilestoneTable rows={partnerTable} t={t} />
+            ) : partnerItems.length && user.role === "customer" ? (
+              <OrderMilestoneTimeline items={partnerItems} t={t} />
+            ) : !partnerParts.length ? (
+              <Empty>{t("common.none")}</Empty>
+            ) : null}
+            {/* Partes do pedido com cartão ou página própria em que o login
+            atua (como as linhas da tabela de antes), com o marco delas. */}
+            {partnerParts.length ? (
+              <ul
+                className="mt-3 divide-y divide-zinc-100 rounded-lg border border-zinc-200 px-3"
+                data-order-parts
+              >
+                {partnerParts.map(({ part, milestone }) => (
+                  <li
+                    key={`part-${part.key}`}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2"
+                    data-order-part={part.key}
+                    data-order-part-state={part.state}
+                    data-order-part-milestone={milestone}
+                  >
+                    <span className="text-sm text-zinc-700">
+                      ↳ {t(`orderParts.${part.key}` as DictionaryKey)}
+                      <span className="ml-1.5 text-xs text-zinc-500">
+                        {milestoneTitle(t, milestone)}
+                        {part.detail ? ` · ${part.detail}` : ""}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Badge
+                        tone={
+                          part.state === "done"
+                            ? "success"
+                            : part.state === "active"
+                              ? "warning"
+                              : "neutral"
+                        }
+                      >
+                        {t(`orderParts.state.${part.state}` as DictionaryKey)}
+                      </Badge>
+                      <TextLink
+                        href={part.href}
+                        className="text-sm"
+                        data-order-part-open={part.key}
+                      >
+                        {t("orderParts.open")}
+                      </TextLink>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </OrderSection>
+        )}
+      </div>
+      <div
+        data-tab-panel="order-tab-documents"
+        hidden={orderTab !== "order-tab-documents"}
+        className="min-w-0"
       >
         {/* Documentos: um por linha, com a trilha visualizado/confirmado.
           Logo depois de Etapas do pedido, antes dos outros blocos (dono,
@@ -3069,33 +2974,12 @@ export default async function OrderPage({
             </>
           )}
         </OrderSection>
-
-        {showAfterSales ? (
-          <div id="after-sales" className="mt-6 min-w-0 scroll-mt-24">
-            <AfterSalesCard
-              t={t}
-              afterSales={afterSales}
-              orderId={order.id}
-              user={user}
-              wellmix={wellmix}
-              answeredBy={userName(afterSales?.answeredByUserId ?? null)}
-            />
-          </div>
-        ) : null}
-
-        {showFollowUp && items[0] ? (
-          <div id="followup" className="mt-6 min-w-0 scroll-mt-24">
-            <FollowUpCard
-              t={t}
-              order={order}
-              item={items[0]}
-              photoDocumentId={followProduct?.primaryPhotoDocumentId ?? null}
-              derived={derivedRequests}
-              wellmix={wellmix}
-            />
-          </div>
-        ) : null}
-
+      </div>
+      <div
+        data-tab-panel="order-tab-operation"
+        hidden={orderTab !== "order-tab-operation"}
+        className="min-w-0"
+      >
         <div className="mt-6 flex min-w-0 flex-col gap-6">
           {/* Frete marítimo pedido às companhias (só a Wellmix). */}
           {wellmix && order.status !== "CANCELLED" ? (
@@ -3112,30 +2996,6 @@ export default async function OrderPage({
               error={typeof error === "string" ? error : null}
             />
           ) : null}
-          {/* Pagamento ao fornecedor: fora do fluxo das etapas (condição do
-            fornecedor, parcelas e, para a Wellmix, o pagamento da vez). */}
-          {showSupplierPayment ? (
-            <SupplierPaymentCard
-              order={order}
-              t={t}
-              wellmix={financeAccess}
-              fxToday={financeAccess ? (finance?.fxToday ?? null) : null}
-              notice={
-                typeof paid === "string" &&
-                [
-                  "transfer_copied",
-                  "finance_email",
-                  "finance_whatsapp",
-                  "marked",
-                ].includes(paid)
-                  ? t(`supplierPay.done.${paid}` as DictionaryKey)
-                  : termsNotice === "applied"
-                    ? t("supplierTerms.applied")
-                    : null
-              }
-            />
-          ) : null}
-
           {/* Inspeção do pedido de compra (mapa R10): tentativas esgotadas, a
             Wellmix confirma o cancelamento com a mensagem ao fornecedor. */}
           {wellmix && exhaustedItems.length && order.status !== "CANCELLED" ? (
@@ -3883,72 +3743,78 @@ export default async function OrderPage({
           ) : null}
         </div>
 
-        {/* Containers em que o pedido está (cliente e parceiros: só código e ETA). */}
-        {wellmix || containers.length > 0 ? (
+        {/* Embarque e desembaraço (Fase D): booking, BL, invoice, numerário,
+          DI... A última seção da tela, depois de todas as outras (dono,
+          14/11/2026); a linha da tabela Etapas do pedido leva até aqui
+          (#import-flow). */}
+        {importSteps.length ? (
+          <div className="mt-6 min-w-0" data-order-import-flow>
+            <ImportFlowCard
+              t={t}
+              order={order}
+              steps={importSteps}
+              names={productionNames}
+              error={stepCard === "import-flow" ? stepError : null}
+              notice={
+                typeof importNotice === "string" &&
+                ["submitted", "validated", "rejected"].includes(importNotice)
+                  ? t(`importFlow.done.${importNotice}` as DictionaryKey)
+                  : null
+              }
+            />
+          </div>
+        ) : null}
+      </div>
+      <div
+        data-tab-panel="order-tab-finance"
+        hidden={orderTab !== "order-tab-finance"}
+        className="min-w-0"
+      >
+        {/* Pagamento ao fornecedor: fora do fluxo das etapas (condição do
+          fornecedor, parcelas e, para a Wellmix, o pagamento da vez). */}
+        {showSupplierPayment ? (
+          <SupplierPaymentCard
+            order={order}
+            t={t}
+            wellmix={financeAccess}
+            fxToday={financeAccess ? (finance?.fxToday ?? null) : null}
+            notice={
+              typeof paid === "string" &&
+              [
+                "transfer_copied",
+                "finance_email",
+                "finance_whatsapp",
+                "marked",
+              ].includes(paid)
+                ? t(`supplierPay.done.${paid}` as DictionaryKey)
+                : termsNotice === "applied"
+                  ? t("supplierTerms.applied")
+                  : null
+            }
+          />
+        ) : null}
+        {downPaymentApprovals.length ? (
           <OrderSection
-            id="order-containers"
-            title={t("orders.containers.title")}
+            id="down-payment-approval"
+            title={t("orderView.downPaymentApproval")}
           >
-            {containers.length === 0 ? (
-              <Empty>{t("orders.containers.none")}</Empty>
-            ) : (
-              <Table>
-                <thead>
-                  <tr>
-                    <Th>{t("orderView.col.container")}</Th>
-                    {wellmix ? (
-                      <>
-                        <Th>{t("orderView.col.containerType")}</Th>
-                        <Th>{t("orders.containers.etd")}</Th>
-                      </>
-                    ) : null}
-                    <Th>{t("orders.containers.eta")}</Th>
-                    {wellmix ? <Th>{t("orderView.col.status")}</Th> : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {containers.map((c) => (
-                    <tr key={c.id} className={rowClass} data-order-container>
-                      <Td className="whitespace-nowrap font-semibold">
-                        {wellmix ? (
-                          <TextLink href={`/app/containers/${c.id}`}>
-                            {c.code}
-                          </TextLink>
-                        ) : (
-                          c.code
-                        )}
-                      </Td>
-                      {wellmix ? (
-                        <>
-                          <Td className="whitespace-nowrap">{c.type}</Td>
-                          <Td className="whitespace-nowrap tabular-nums">
-                            {formatDate(c.etd, t)}
-                          </Td>
-                        </>
-                      ) : null}
-                      <Td className="whitespace-nowrap tabular-nums">
-                        {formatDate(c.eta, t)}
-                      </Td>
-                      {wellmix ? (
-                        <Td className="whitespace-nowrap">
-                          <Badge
-                            tone={
-                              c.status === "closed" || c.status === "arrived"
-                                ? "success"
-                                : c.status === "shipped"
-                                  ? "info"
-                                  : "neutral"
-                            }
-                          >
-                            {t(`orders.containers.status.${c.status}`)}
-                          </Badge>
-                        </Td>
-                      ) : null}
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )}
+            <StepActions
+              t={t}
+              open={downPaymentApprovals.map((r) => (
+                <StepActionBlock
+                  key={r.id}
+                  t={t}
+                  title={requirementLabel(t, r)}
+                  by={t(`role.${r.role}` as DictionaryKey)}
+                  data={{
+                    "data-flow-order-requirement": r.key,
+                    "data-status": r.status,
+                  }}
+                >
+                  <RequirementForm requirement={r} orderId={order.id} t={t} />
+                </StepActionBlock>
+              ))}
+            />
           </OrderSection>
         ) : null}
 
@@ -4297,7 +4163,86 @@ export default async function OrderPage({
             </Table>
           </OrderSection>
         ) : null}
-
+      </div>
+      <div
+        data-tab-panel="order-tab-containers"
+        hidden={orderTab !== "order-tab-containers"}
+        className="min-w-0"
+      >
+        {/* Containers em que o pedido está (cliente e parceiros: só código e ETA). */}
+        {wellmix || containers.length > 0 ? (
+          <OrderSection
+            id="order-containers"
+            title={t("orders.containers.title")}
+          >
+            {containers.length === 0 ? (
+              <Empty>{t("orders.containers.none")}</Empty>
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>{t("orderView.col.container")}</Th>
+                    {wellmix ? (
+                      <>
+                        <Th>{t("orderView.col.containerType")}</Th>
+                        <Th>{t("orders.containers.etd")}</Th>
+                      </>
+                    ) : null}
+                    <Th>{t("orders.containers.eta")}</Th>
+                    {wellmix ? <Th>{t("orderView.col.status")}</Th> : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {containers.map((c) => (
+                    <tr key={c.id} className={rowClass} data-order-container>
+                      <Td className="whitespace-nowrap font-semibold">
+                        {wellmix ? (
+                          <TextLink href={`/app/containers/${c.id}`}>
+                            {c.code}
+                          </TextLink>
+                        ) : (
+                          c.code
+                        )}
+                      </Td>
+                      {wellmix ? (
+                        <>
+                          <Td className="whitespace-nowrap">{c.type}</Td>
+                          <Td className="whitespace-nowrap tabular-nums">
+                            {formatDate(c.etd, t)}
+                          </Td>
+                        </>
+                      ) : null}
+                      <Td className="whitespace-nowrap tabular-nums">
+                        {formatDate(c.eta, t)}
+                      </Td>
+                      {wellmix ? (
+                        <Td className="whitespace-nowrap">
+                          <Badge
+                            tone={
+                              c.status === "closed" || c.status === "arrived"
+                                ? "success"
+                                : c.status === "shipped"
+                                  ? "info"
+                                  : "neutral"
+                            }
+                          >
+                            {t(`orders.containers.status.${c.status}`)}
+                          </Badge>
+                        </Td>
+                      ) : null}
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </OrderSection>
+        ) : null}
+      </div>
+      <div
+        data-tab-panel="order-tab-penalties"
+        hidden={orderTab !== "order-tab-penalties"}
+        className="min-w-0"
+      >
         {/* Multas: uma por linha; nova multa para diretorias e admin (docs/ACCESS.md). */}
         {wellmix || user.role === "legal" || visiblePenalties.length > 0 ? (
           <OrderSection id="order-penalties" title={t("orders.penalties")}>
@@ -4393,6 +4338,37 @@ export default async function OrderPage({
             ) : null}
           </OrderSection>
         ) : null}
+      </div>
+      <div
+        data-tab-panel="order-tab-history"
+        hidden={orderTab !== "order-tab-history"}
+        className="min-w-0"
+      >
+        {showAfterSales ? (
+          <div id="after-sales" className="mt-6 min-w-0 scroll-mt-24">
+            <AfterSalesCard
+              t={t}
+              afterSales={afterSales}
+              orderId={order.id}
+              user={user}
+              wellmix={wellmix}
+              answeredBy={userName(afterSales?.answeredByUserId ?? null)}
+            />
+          </div>
+        ) : null}
+
+        {showFollowUp && items[0] ? (
+          <div id="followup" className="mt-6 min-w-0 scroll-mt-24">
+            <FollowUpCard
+              t={t}
+              order={order}
+              item={items[0]}
+              photoDocumentId={followProduct?.primaryPhotoDocumentId ?? null}
+              derived={derivedRequests}
+              wellmix={wellmix}
+            />
+          </div>
+        ) : null}
 
         {wellmix ? (
           <div id="snapshot" className="mt-6 min-w-0 scroll-mt-24">
@@ -4406,75 +4382,10 @@ export default async function OrderPage({
             />
           </div>
         ) : null}
-
-        {canCancel || user.role === "customer" ? (
-          <div className="mt-6 flex min-w-0 flex-col gap-6">
-            {canCancel ? (
-              <AdminCancelCard
-                t={t}
-                order={order}
-                money={
-                  finance
-                    ? {
-                        received: formatMoney(
-                          finance.received,
-                          finance.sellCurrency,
-                          t,
-                        ),
-                        paid: formatMoney(finance.paid, finance.fobCurrency, t),
-                      }
-                    : null
-                }
-              />
-            ) : null}
-            {user.role === "customer" ? (
-              <CustomerCancelCard
-                t={t}
-                order={order}
-                canRequest={canRequestCancel}
-              />
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* Embarque e desembaraço (Fase D): booking, BL, invoice, numerário,
-          DI... A última seção da tela, depois de todas as outras (dono,
-          14/11/2026); a linha da tabela Etapas do pedido leva até aqui
-          (#import-flow). */}
-        {importSteps.length ? (
-          <div className="mt-6 min-w-0" data-order-import-flow>
-            <ImportFlowCard
-              t={t}
-              order={order}
-              steps={importSteps}
-              names={productionNames}
-              error={stepCard === "import-flow" ? stepError : null}
-              notice={
-                typeof importNotice === "string" &&
-                ["submitted", "validated", "rejected"].includes(importNotice)
-                  ? t(`importFlow.done.${importNotice}` as DictionaryKey)
-                  : null
-              }
-            />
-          </div>
-        ) : null}
-      </OrderRest>
+      </div>
     </>
   );
 }
-
-/**
- * Partes do pedido com cartão ou página própria e o marco em que o atalho
- * aparece na linha do tempo (fase 3, docs/MILESTONES.md). Certificação e
- * embarque ficam de fora: os passos deles aparecem um a um no marco.
- */
-const MILESTONE_PARTS: Partial<Record<OrderPartKey, MilestoneKey[]>> = {
-  sheet: ["new-order"],
-  certification: ["certification"],
-  artwork: ["art"],
-  document: ["contract"],
-  supplier_payment: ["down-payment"],
-};
 
 /**
  * Tarefas do operador fora dos itens (`myOrderTimeline().parts`): o marco
@@ -4949,42 +4860,6 @@ function RequirementRow({
 /* ------------------------------------------------------------------------ */
 /* Evolução incremental: trilha, snapshot, resultado da inspeção, containers  */
 /* ------------------------------------------------------------------------ */
-
-/** Atalho dos itens que o sistema confere: onde a área dona faz a parte dela. */
-function gateHrefOf(
-  orderId: string,
-  r: Requirement,
-  items: Array<{ id: string; productId: string | null }>,
-): { href: string; label: DictionaryKey } | null {
-  if (!isAutoGateKey(r.key)) return null;
-  const base = baseKeyOf(r.key);
-  if (base === DOWN_PAYMENT_KEY)
-    return {
-      href: `/app/orders/${orderId}#supplier-payment`,
-      label: "purchaseSequence.gate.downPayment",
-    };
-  if (base === SKU_APPROVED_KEY)
-    return {
-      href: `/app/orders/${orderId}#production`,
-      label: "purchaseSequence.gate.sku",
-    };
-  if (isInspectionSheetKey(base))
-    return {
-      href: `/app/flow/production/inspection/${orderId}#inspection-sheet`,
-      label: "purchaseSequence.gate.inspectionSheet",
-    };
-  const productId = items.find((i) => i.id === itemIdOf(r.key))?.productId;
-  if (!productId) return null;
-  return base === LANE_KEYS.ncmValidated
-    ? {
-        href: `/app/products/${productId}/tax`,
-        label: "purchaseSequence.gate.ncm",
-      }
-    : {
-        href: `/app/products/${productId}#photos`,
-        label: "purchaseSequence.gate.sheet",
-      };
-}
 
 /**
  * Data que espera outra do mesmo passo (ex.: a previsão de chegada só depois
@@ -5627,4 +5502,24 @@ async function FollowUpCard({
       ) : null}
     </Card>
   );
+}
+
+/** Situação da parte "Produção e inspeção" pelos marcos da produção. */
+function productionPartState(
+  views: MilestoneView[],
+  production: { allApproved: boolean; track: unknown },
+): "done" | "active" | "pending" {
+  const keys = ["pre-production", "inspection", "production"];
+  const mine = views.filter((v) => keys.includes(v.key) && v.state !== "na");
+  if (
+    production.allApproved ||
+    (mine.length && mine.every((v) => v.state === "done"))
+  )
+    return "done";
+  if (
+    production.track ||
+    mine.some((v) => v.state === "active" || v.state === "done")
+  )
+    return "active";
+  return "pending";
 }

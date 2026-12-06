@@ -70,6 +70,7 @@ export default async function FlowOrderStepPage({
     step,
     orderId,
     t,
+    tariffOrigin: str("tariffOrigin"),
     focus:
       item &&
       (isPerProductStep(step) || stepProductLanes(stepId(step))) &&

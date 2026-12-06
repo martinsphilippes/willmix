@@ -34,23 +34,120 @@ export async function login(page: Page, email: string) {
 }
 
 /**
- * Tela do pedido até "Marcos do pedido" (dono, 27/11/2026): o restante
- * (documentos, produção, recebimento, financeiro, embarque...) abre com um
- * clique em "Ver o restante do pedido" e volta recolhido a cada visita (dono,
- * 28/11/2026), também na volta de uma ação sem âncora.
+ * Pedido em abas (dono, 06/12/2026; docs/FLOW_MENU.md, "Página do pedido"):
+ * Resumo, Produtos, Marcos, Documentos, Operação, Financeiro… Para os testes
+ * que conferem muitas partes do pedido de uma vez, todas as abas à vista
+ * (a barra mostra uma por vez; aqui só se tira o `hidden`).
  */
 export async function showOrderRest(page: Page) {
-  const rest = page.locator("[data-order-rest]");
-  await expect(rest).toHaveCount(1);
-  if (!(await rest.evaluate((el) => (el as HTMLDetailsElement).open)))
-    await page.locator("[data-order-rest-toggle]").click();
-  await expect(rest).toHaveAttribute("open", "");
+  await expect(page.locator("[data-tab-bar]")).toHaveCount(1);
+  // A barra escolhe a aba depois de montar (num quadro seguinte) e esconde
+  // os outros painéis: espera ela assentar e então mostra todos.
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))),
+  );
+  await page
+    .locator("[data-tab-panel]")
+    .evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLElement).hidden = false)),
+    );
 }
 
-/** Abre o pedido com o restante à vista. */
+/**
+ * Todas as abas do pedido à vista em toda página (também depois de uma ação
+ * que recarrega o pedido), para os testes que passam por muitas partes do
+ * pedido. `localStorage["e2e:tabs"] = "1"` volta ao normal (uma aba por vez).
+ */
+export async function keepOrderTabsOpen(page: Page) {
+  await page.addInitScript(() => {
+    const open = () => {
+      try {
+        if (localStorage.getItem("e2e:tabs") === "1") return;
+      } catch {
+        return;
+      }
+      document
+        .querySelectorAll<HTMLElement>("[data-tab-panel]")
+        .forEach((el) => {
+          if (el.hidden) el.hidden = false;
+        });
+    };
+    new MutationObserver(open).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+  });
+}
+
+/** Abre o pedido com todas as abas à vista. */
 export async function openOrder(page: Page, url: string) {
   await page.goto(url);
   await showOrderRest(page);
+}
+
+/**
+ * As telas dos passos do pedido, pelos ícones da tabela dos Marcos (que
+ * agora é só acompanhamento: a ação é feita no passo). `active`: só dos
+ * marcos em andamento.
+ */
+export async function orderStepHrefs(
+  page: Page,
+  orderUrl: string,
+  active = false,
+): Promise<string[]> {
+  await page.goto(orderUrl);
+  const rows = page.locator(
+    active
+      ? '[data-milestone][data-milestone-state="active"] [data-milestone-step-href]'
+      : "[data-milestone] [data-milestone-step-href]",
+  );
+  const hrefs = await rows.evaluateAll((els) =>
+    els.map((el) => el.getAttribute("href") ?? ""),
+  );
+  return [...new Set(hrefs.filter(Boolean))];
+}
+
+/**
+ * A tela do passo e, nos passos com produtos (pedido, depois produto), a
+ * tela de cada produto (`?item=`): os itens do produto só aparecem nela.
+ */
+export async function stepPages(page: Page, href: string): Promise<string[]> {
+  await page.goto(href);
+  const items = await page
+    .locator("[data-step-products] [data-step-product]")
+    .evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-step-product") ?? ""),
+    );
+  const base = href.split("#")[0].split("?")[0];
+  return [href, ...items.filter(Boolean).map((id) => `${base}?item=${id}`)];
+}
+
+/** Uma ação do pedido numa tela de passo (aberta ou já feita), pelo rótulo. */
+export const stepItem = (page: Page, label: RegExp) =>
+  page.locator("[data-flow-order-requirement]", {
+    has: page.locator("span.font-medium, td.font-medium", { hasText: label }),
+  });
+
+/**
+ * Procura a ação pelo rótulo nas telas dos passos do pedido e deixa a
+ * página na tela em que ela está. Devolve o elemento (o bloco da ação
+ * aberta ou a linha do "Já feito", com `data-status`).
+ */
+export async function findStepItem(
+  page: Page,
+  orderUrl: string,
+  label: RegExp,
+): Promise<Locator> {
+  for (const step of await orderStepHrefs(page, orderUrl))
+    for (const href of await stepPages(page, step)) {
+      await page.goto(href);
+      const item = stepItem(page, label);
+      if (await item.count()) return item.first();
+    }
+  throw new Error(`Ação ${label} não está em nenhum passo de ${orderUrl}`);
 }
 
 /**
@@ -526,8 +623,9 @@ export async function gotoProduct(page: Page, id: string) {
 
 /**
  * Preenche, um por vez, os itens pendentes que o usuário logado pode
- * preencher na tela do pedido (aprovação: aprova). `values` dá o número por
- * trecho do rótulo (ex.: peso). Para quando não sobra nenhum ou no `limit`.
+ * preencher nas telas dos passos do pedido (as dos marcos em andamento;
+ * aprovação: aprova). `values` dá o número por trecho do rótulo (ex.:
+ * peso). Para quando não sobra nenhum ou no `limit`.
  */
 export async function fillMyRequirements(
   page: Page,
@@ -535,15 +633,23 @@ export async function fillMyRequirements(
   values: Record<string, string> = {},
   limit = 12,
 ) {
-  for (let guard = 0; guard < limit; guard++) {
-    await page.goto(orderUrl);
-    // O formulário "Excluir" de um anexo enviado não é um requisito a preencher.
-    const forms = page.locator(
-      "form:has(input[name=requirementId]):not([data-requirement-clear])",
+  // O formulário "Excluir" de um anexo enviado não é um requisito a preencher.
+  const formsOf = (p: Page) =>
+    p.locator(
+      "[data-step-actions] form:has(input[name=requirementId]):not([data-requirement-clear])",
     );
-    const count = await forms.count();
-    if (count === 0) return;
-    const form = forms.first();
+  for (let guard = 0; guard < limit; guard++) {
+    let found = false;
+    search: for (const step of await orderStepHrefs(page, orderUrl, true))
+      for (const href of await stepPages(page, step)) {
+        await page.goto(href);
+        if (await formsOf(page).count()) {
+          found = true;
+          break search;
+        }
+      }
+    if (!found) return;
+    const form = formsOf(page).first();
     const file = form.locator("input[type=file]");
     const number = form.locator("input[type=number]");
     const amount = form.locator("[data-money=amount]");
@@ -596,28 +702,21 @@ export async function fillMyRequirements(
 
 /**
  * Aprovações do mapa no fim dos marcos (docs/MILESTONES.md): o login (com a
- * ação, ou o administrador) aprova cada item pelo rótulo, na página do pedido.
+ * ação, ou o administrador) aprova cada item pelo rótulo, na tela do passo.
  */
 export async function approveMilestoneRows(
   page: Page,
   orderUrl: string,
   labels: RegExp[],
 ) {
-  // A mesma linha de item que o caminho principal usa (o <li> do rótulo).
-  const requirementRow = (p: Page, label: RegExp) =>
-    p.locator("li").filter({
-      has: p.locator("span.font-medium", { hasText: label }),
-    });
   for (const label of labels) {
-    await page.goto(orderUrl);
-    const row = requirementRow(page, label).first();
-    await expect(row).toBeVisible();
+    const row = await findStepItem(page, orderUrl, label);
+    await expect(row).toHaveAttribute("data-step-action", "open");
     await Promise.all([
       page.waitForResponse((r) => r.request().method() === "POST"),
       row.locator("form button[type=submit]").first().click(),
     ]);
     await page.waitForLoadState("networkidle");
-    // A última aprovação pode concluir a etapa (a linha some com ela).
     expect(page.url()).not.toContain("error=");
   }
 }
