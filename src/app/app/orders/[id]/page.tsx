@@ -67,6 +67,7 @@ import { dieCutHref, dieCutItemOf } from "@/lib/die-cut-step";
 import { gateHrefOf } from "@/lib/requirement-gate";
 import {
   baseKeyOf,
+  LANE_KEYS,
   isRetiredInspectionItem,
   isLeadTimeKey,
   isSampleOrderKey,
