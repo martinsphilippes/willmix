@@ -13,7 +13,11 @@ import {
   type ReactNode,
 } from "react";
 import { cx, inputClass, inputDenseClass } from "./ui";
-import { sortOptionsByLabel, useActiveOptionInView } from "./option-list";
+import {
+  sortOptionsByLabel,
+  typedOver,
+  useActiveOptionInView,
+} from "./option-list";
 import { matchesWords, searchWords } from "@/lib/db/store";
 import * as listPicker from "@/i18n/modules/list-picker";
 
@@ -296,6 +300,10 @@ export function SearchSelect({
     setActive(Math.max(i, 0));
   };
 
+  // O que o campo mostra com a lista fechada: a escolha.
+  const shownLabel =
+    current && !(current.value === "" && current.disabled) ? current.label : "";
+
   const { outer, inner } = splitClasses(className);
   // O id (rótulo do Field) vai para o campo que a pessoa usa.
   const { id, ...selectProps } = props;
@@ -342,13 +350,7 @@ export function SearchSelect({
         placeholder={
           open ? texts["listPicker.typeMore"] : (blankHint?.label ?? "")
         }
-        value={
-          open
-            ? (query ?? "")
-            : current && !(current.value === "" && current.disabled)
-              ? current.label
-              : ""
-        }
+        value={open ? (query ?? "") : shownLabel}
         className={cx(base, "w-full cursor-pointer pr-7", inner)}
         data-search-select-input=""
         // A lista abre pelo clique, pelas setas ou ao digitar, não pelo foco:
@@ -359,7 +361,18 @@ export function SearchSelect({
           if (!open) openList();
         }}
         onChange={(e) => {
-          setQuery(e.target.value);
+          // Texto que chega com a lista fechada sem passar pelo teclado
+          // (colar pelo menu, ditado, teclado do celular): o campo ainda
+          // mostrava a escolha, então só o que entrou vira a busca.
+          setQuery(
+            open ? e.target.value : typedOver(e.target.value, shownLabel),
+          );
+          setActive(0);
+        }}
+        onPaste={(e) => {
+          if (open || props.disabled) return;
+          e.preventDefault();
+          setQuery(e.clipboardData.getData("text").trim());
           setActive(0);
         }}
         onBlur={() => setQuery(null)}

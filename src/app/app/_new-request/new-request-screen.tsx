@@ -1001,10 +1001,14 @@ export async function renderNewRequest({
               19/11/2026). */}
           <KeyboardSubmitGuard formId={FORM_ID} />
           {/* key: ao escolher um produto da busca (mesma rota, outro ?productId) o formulário
-            é recriado, senão o navegador mantém o valor anterior dos campos. */}
+            é recriado, senão o navegador mantém o valor anterior dos campos.
+            A hora do rascunho não entra na chave (06/12/2026): o rascunho
+            automático muda essa hora a cada pausa, e a tela redesenhada pelo
+            servidor recriava o formulário com o último rascunho, desfazendo
+            o que a pessoa escolheu nos últimos segundos. */}
           <form
             id={FORM_ID}
-            key={`${found?.id ?? "none"}-${presetProductId}-${presetVariantId}-${initialCustomerId}-${draft?.id ?? ""}-${draft?.updatedAt ?? ""}`}
+            key={`${found?.id ?? "none"}-${presetProductId}-${presetVariantId}-${initialCustomerId}-${draft?.id ?? ""}`}
             action={
               mode === "ts"
                 ? createTsRequestAction
