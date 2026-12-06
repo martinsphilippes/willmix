@@ -401,6 +401,18 @@ describe("regras puras", () => {
     expect(
       lib.matchSheetSupplier(parties, hint({ name: "Nobody" })),
     ).toBeNull();
+    // A fábrica cadastrada pelo book nasce Factory e é reconhecida; o
+    // cliente de mesmo nome, nunca.
+    const typed = [
+      { ...base, id: "f", type: "factory", name: "Ningbo Plastics" },
+      { ...base, id: "k", type: "customer", name: "Loja Cliente" },
+    ] as unknown as import("@/lib/db").Party[];
+    expect(
+      lib.matchSheetSupplier(typed, hint({ name: "ningbo plastics" }))?.id,
+    ).toBe("f");
+    expect(
+      lib.matchSheetSupplier(typed, hint({ name: "Loja Cliente" })),
+    ).toBeNull();
   });
 
   it("busca por qualquer campo e ordena por coluna", () => {

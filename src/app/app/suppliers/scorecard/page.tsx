@@ -216,7 +216,12 @@ export default async function SupplierScorecardPage({
                   <tr key={supplier.id} className={rowClass}>
                     <Td className="min-w-44 font-medium">
                       <TextLink
-                        href={`/app/suppliers/${supplier.id}`}
+                        href={
+                          // A conta de fornecedores só abre o tipo Fornecedor.
+                          supplier.type === "supplier"
+                            ? `/app/suppliers/${supplier.id}`
+                            : `/app/parties/${supplier.id}`
+                        }
                         className="text-zinc-900"
                       >
                         {supplier.name}

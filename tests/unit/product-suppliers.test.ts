@@ -127,6 +127,9 @@ describe("vários fornecedores por produto", () => {
       ps.addProductSupplier(supplierA, "prod-jarra", "fornecedor-b", null),
     ).rejects.toThrow();
     await ps.addProductSupplier(admin, "prod-jarra", "fornecedor-a", "A-JAR");
+    // O Supplier/Trading é o fornecedor de verdade (dono, 06/12/2026): o
+    // cadastro reclassificado entra como qualquer Fornecedor.
+    await store.update("parties", "fornecedor-b", { type: "trading" });
     await ps.addProductSupplier(admin, "prod-jarra", "fornecedor-b", "B-JAR");
     await expect(
       ps.addProductSupplier(admin, "prod-jarra", "cliente-joao", null),

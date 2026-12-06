@@ -1,3 +1,4 @@
+import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import "server-only";
 
 import {
@@ -540,7 +541,10 @@ export async function loadSourcingLists(
       orderBy: "visitedAt",
       direction: "desc",
     }),
-    store.list("parties", { filter: { type: "supplier" }, orderBy: "name" }),
+    store.list("parties", {
+      filter: { type: [...SANKHYA_SUPPLIER_TYPES] },
+      orderBy: "name",
+    }),
   ]);
   return { items, visits, suppliers };
 }

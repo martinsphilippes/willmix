@@ -1,3 +1,4 @@
+import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import { listByIds } from "@/lib/db/lookup";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -106,7 +107,7 @@ export default async function SourcingItemPage({
   // Só o fornecedor do item; o campo busca os demais pelo nome.
   const suppliers = (
     await listByIds(store, "parties", [item.supplierId])
-  ).filter((p) => p.type === "supplier");
+  ).filter((p) => isSankhyaSupplierType(p.type));
   // Só os clientes das solicitações em aberto (antes: todos, ~26 mil).
   const customers = (
     await listByIds(

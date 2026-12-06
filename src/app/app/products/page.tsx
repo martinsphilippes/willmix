@@ -381,6 +381,7 @@ export default async function ProductsPage({
           <PartyPicker
             name="supplier"
             type="supplier"
+            alsoTypes={SANKHYA_SUPPLIER_TYPES.filter((x) => x !== "supplier")}
             initial={
               filter.supplierId
                 ? {

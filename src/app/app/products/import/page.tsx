@@ -1,3 +1,4 @@
+import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -50,7 +51,7 @@ export default async function ProductSheetImportPage({
   const [lines, suppliers, batches] = await Promise.all([
     store.list("product_lines", { orderBy: "name" }),
     store.list("parties", {
-      filter: { type: "supplier", active: true },
+      filter: { type: [...SANKHYA_SUPPLIER_TYPES], active: true },
       orderBy: "name",
     }),
     store.list("import_batches", {

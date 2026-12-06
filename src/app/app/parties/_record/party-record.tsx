@@ -711,7 +711,7 @@ export async function renderPartyRecord({
                     />
                   </Field>
                 </div>
-                {party.type === "supplier" ? (
+                {ordersSupplier ? (
                   <div className="min-w-0 @lg:col-span-3">
                     <Field
                       label={t("catalog.party.storeNumber")}
@@ -727,7 +727,7 @@ export async function renderPartyRecord({
                   </div>
                 ) : null}
               </div>
-              {party.type === "supplier" ? (
+              {ordersSupplier ? (
                 <fieldset
                   id="bank"
                   className="scroll-mt-24 space-y-2 border-t border-zinc-100 pt-3"
