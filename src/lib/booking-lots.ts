@@ -551,7 +551,9 @@ export function matchSheetSupplier(
   suppliers: Party[],
   hint: { name: string | null; phone: string | null; store: string | null },
 ): Party | null {
-  const active = suppliers.filter((s) => s.type === "supplier" && s.active);
+  const active = suppliers.filter(
+    (s) => BOOK_FACTORY_MATCH_TYPES.includes(s.type) && s.active,
+  );
   const name = supplierKey(hint.name);
   if (name) {
     const byName = active.find((s) => supplierKey(s.name) === name);

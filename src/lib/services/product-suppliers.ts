@@ -1,3 +1,4 @@
+import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import "server-only";
 import { getStore } from "@/lib/db";
 import type {
@@ -221,7 +222,7 @@ export async function productSuppliersView(
 
 async function supplierParty(supplierId: string): Promise<Party> {
   const party = await getStore().get("parties", supplierId);
-  if (!party || party.type !== "supplier")
+  if (!party || !isSankhyaSupplierType(party.type))
     throw new ProductSupplierError("supplier_not_found");
   return party;
 }

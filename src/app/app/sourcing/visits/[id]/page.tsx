@@ -1,3 +1,4 @@
+import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -42,7 +43,7 @@ export default async function VisitPage({
   const { visit, items, supplier } = data;
   const t = await getT();
   const suppliers = await getStore().list("parties", {
-    filter: { type: "supplier" },
+    filter: { type: [...SANKHYA_SUPPLIER_TYPES] },
     orderBy: "name",
   });
   const title =

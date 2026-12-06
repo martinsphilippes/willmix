@@ -1,3 +1,4 @@
+import { BOOK_SUPPLIER_TYPES } from "@/lib/booking-lots";
 import {
   ownsParty,
   ownsUser,
@@ -1351,6 +1352,9 @@ export async function chatDirectory(user: User): Promise<{
 export const CHAT_PARTY_TYPES: PartyType[] = [
   "customer",
   "supplier",
+  // Supplier/Trading: o fornecedor de verdade desde 03/12/2026. A Factory
+  // fica de fora (só age com autorização, docs/SUPPLIER_PRIMACY.md).
+  ...BOOK_SUPPLIER_TYPES,
   "shipping_line",
   "carrier",
   "agency",

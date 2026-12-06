@@ -110,6 +110,23 @@ Quem vence a cotação vira o fornecedor do pedido (decisão 1), então os três
   - o preenchimento automático da cidade, da loja e do telefone na ficha de compra (`src/lib/services/sheet-records.ts`).
 - **Testes**: `tests/unit/supplier-settings-types.test.ts` e `tests/e2e/partner-order-settings.spec.ts`.
 
+## Fornecedor de qualquer tipo nas telas da Wellmix (dono, 06/12/2026)
+
+Desde a reclassificação de 03/12/2026, quase todo fornecedor do Sankhya é Supplier/Trading (10.284 dos produtos ativos). O dono confirmou em 06/12/2026: a Trading é o fornecedor de onde a encomenda e a reposição são feitas. O código que só aceitava o tipo Fornecedor passou a aceitar os quatro (`isSankhyaSupplierType`, `SANKHYA_SUPPLIER_TYPES`, `src/lib/sankhya-supplier.ts`):
+
+- **País de origem** da Nova solicitação (`product-origin.ts`).
+- **Ficha do produto**: salvar a ficha, incluir fornecedor, tornar principal e gravar o código do item (`actions/catalog.ts`, `product-suppliers.ts`).
+- **Novo produto** e o filtro Fornecedor da lista de Produtos (busca com `alsoTypes`).
+- **Importar ficha técnica** (lista, validação e reconhecimento pelo nome ou loja) e a importação por planilha (`import-batches.ts`; no nome repetido, vence o cadastro reclassificado).
+- **Avaliação de fornecedores**, busca do Estoque e Sourcing (visitas e itens).
+- **Ficha do parceiro**: Nº da loja e dados bancários nos quatro tipos; o servidor só grava o campo que veio no formulário.
+- **Book**: a Fábrica da planilha é reconhecida também quando o cadastro é Factory (`matchSheetSupplier`).
+- **Nova conversa**: busca pela empresa acha Supplier/Trading (a Factory fica de fora, docs/SUPPLIER_PRIMACY.md).
+
+Código novo que pergunta "é fornecedor?" pelo `parties.type` usa `isSankhyaSupplierType`, nunca `=== "supplier"` (o papel do login, `users.role`, é outro assunto).
+
+Esperam a resposta do dono (os três itens de "Continuam só do Fornecedor" acima, mais os quadros Produtos, Visitas e Certificações da ficha do parceiro, as comissões por tipo e a limpeza dos cadastros).
+
 ## Dados reaproveitados e convertidos
 
 - **Reaproveitados**:

@@ -1,3 +1,7 @@
+import {
+  isSankhyaSupplierType,
+  SANKHYA_SUPPLIER_TYPES,
+} from "@/lib/sankhya-supplier";
 import "server-only";
 
 import {
@@ -1438,7 +1442,7 @@ export async function importProductSheet(
   if (
     options.supplierId &&
     (!chosenSupplier ||
-      chosenSupplier.type !== "supplier" ||
+      !isSankhyaSupplierType(chosenSupplier.type) ||
       !chosenSupplier.active)
   )
     throw new SheetImportError("supplier_invalid");
@@ -1454,7 +1458,7 @@ export async function importProductSheet(
   });
 
   const [suppliers, products] = await Promise.all([
-    store.list("parties", { filter: { type: "supplier" } }),
+    store.list("parties", { filter: { type: [...SANKHYA_SUPPLIER_TYPES] } }),
     store.list("products"),
   ]);
   const ctx: ImportContext = {

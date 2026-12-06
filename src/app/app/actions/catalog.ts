@@ -1,5 +1,6 @@
 "use server";
 
+import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import { z } from "zod";
 import { parsePantoneRefs } from "@/lib/pantone";
 import { cutAtSeparator } from "@/lib/pantone/color-text";
@@ -258,7 +259,7 @@ export async function updateProductSheetAction(form: FormData) {
       throw new Error("line_not_found");
     if (parsed.supplierId) {
       const supplier = await store.get("parties", parsed.supplierId);
-      if (!supplier || supplier.type !== "supplier")
+      if (!supplier || !isSankhyaSupplierType(supplier.type))
         throw new Error("supplier_not_found");
     }
     const next = sheetValues(form, parsed);
@@ -606,7 +607,9 @@ export async function updatePartyExtraAction(form: FormData) {
       wechat: parsed.wechat,
     };
     for (const key of bankKeys)
-      if (parsed[key] !== (party[key] ?? null)) update[key] = parsed[key];
+      // Só o campo que veio no formulário: o que a tela não mostra fica.
+      if (form.has(key) && parsed[key] !== (party[key] ?? null))
+        update[key] = parsed[key];
     await store.update("parties", id, update);
     {
       const { syncSoon } = await import("@/lib/integrations/sankhya-sync");
