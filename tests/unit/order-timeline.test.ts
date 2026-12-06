@@ -316,11 +316,12 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     });
     // A validação da arte espera a arte: em cinza; a ficha de compra, liberada.
     // Não há aprovação do material de arte (dono, 05/12/2026).
+    // O memorial de certificação da Wellmix corre junto (dono, 06/12/2026).
     expect(rows.PREPARATION).toEqual({
-      open: [],
+      open: ["cert_memorial_item"],
       later: ["art_review"],
       parts: ["sheet"],
-      progress: { status: "active", percent: 0, done: 0, total: 2 },
+      progress: { status: "active", percent: 0, done: 0, total: 3 },
     });
     // Etapas que não começaram: só o que é dele, em cinza.
     expect(rows.PACKAGING).toMatchObject({
@@ -375,7 +376,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     });
     // A validação continua em cinza para o Comprador.
     expect((await rowsOf(buyer, order)).PREPARATION).toMatchObject({
-      open: [],
+      open: ["cert_memorial_item"],
       later: ["art_review"],
     });
   });
@@ -395,10 +396,10 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       progress: { status: "pending", percent: 50, done: 1, total: 2 },
     });
     expect((await rowsOf(buyer, order)).PREPARATION).toEqual({
-      open: ["art_review"],
+      open: ["art_review", "cert_memorial_item"],
       later: [],
       parts: ["sheet"],
-      progress: { status: "active", percent: 0, done: 0, total: 2 },
+      progress: { status: "active", percent: 0, done: 0, total: 3 },
     });
     expect(await rowsOf(otherBuyer, order)).toEqual({});
   });
@@ -407,10 +408,10 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     const review = await requirementOf(order, "art_review");
     await engine.decideRequirement(buyer, review.id, "approve");
     expect((await rowsOf(buyer, order)).PREPARATION).toEqual({
-      open: [],
+      open: ["cert_memorial_item"],
       later: [],
       parts: ["sheet"],
-      progress: { status: "active", percent: 50, done: 1, total: 2 },
+      progress: { status: "active", percent: 33, done: 1, total: 3 },
     });
   });
 

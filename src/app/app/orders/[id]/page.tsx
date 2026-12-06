@@ -4903,6 +4903,20 @@ function RequirementRow({
             </LinkButton>
           </div>
         ) : null
+      ) : baseKeyOf(r.key) === LANE_KEYS.memorial ? (
+        // Memorial de certificação (dono, 06/12/2026): pelo quadro dele.
+        isWellmix(user) || user.role === "ocp" ? (
+          <div className={wide.side}>
+            <LinkButton
+              href={`/app/flow/order/certification/${order.id}?item=${itemIdOf(r.key)}#cert-memorial`}
+              variant={canAct ? "primary" : "secondary"}
+              className="w-full @sm:w-auto"
+              data-cert-memorial-link={r.key}
+            >
+              {t("flow.work.openMemorial")}
+            </LinkButton>
+          </div>
+        ) : null
       ) : open && gateHref && !waiting && r.status !== "done" ? (
         <div className={wide.side}>
           <LinkButton

@@ -1888,6 +1888,28 @@ create index if not exists "cert_appointments_by_order" on public."cert_appointm
 create index if not exists "cert_appointments_created" on public."cert_appointments" ("createdAt");
 create index if not exists "cert_appointments_created_id" on public."cert_appointments" ("createdAt", "id");
 
+create table if not exists public."cert_memorials" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."cert_memorials" enable row level security;
+alter table public."cert_memorials" add column if not exists "orderId" text;
+alter table public."cert_memorials" add column if not exists "orderItemId" text;
+alter table public."cert_memorials" add column if not exists "productId" text;
+alter table public."cert_memorials" add column if not exists "answers" jsonb;
+alter table public."cert_memorials" add column if not exists "sentAt" timestamptz;
+alter table public."cert_memorials" add column if not exists "sentByUserId" text;
+alter table public."cert_memorials" add column if not exists "cert" jsonb;
+alter table public."cert_memorials" add column if not exists "certSavedAt" timestamptz;
+alter table public."cert_memorials" add column if not exists "certSavedByUserId" text;
+alter table public."cert_memorials" add column if not exists "updatedByUserId" text;
+create index if not exists "cert_memorials_by_order" on public."cert_memorials" ("orderId");
+create index if not exists "cert_memorials_by_product" on public."cert_memorials" ("productId");
+create unique index if not exists "cert_memorials_item_unique" on public."cert_memorials" ("orderItemId");
+create index if not exists "cert_memorials_created" on public."cert_memorials" ("createdAt");
+create index if not exists "cert_memorials_created_id" on public."cert_memorials" ("createdAt", "id");
+
 create table if not exists public."art_issues" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

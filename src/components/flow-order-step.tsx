@@ -18,6 +18,7 @@ import { stepProductLanes } from "@/lib/step-products";
 import { stepProductRows } from "@/lib/services/step-products";
 import { productDues } from "@/lib/services/step-product-dues";
 import { CertAgendaCard } from "./cert-agenda-card";
+import { CertMemorialCard } from "./cert-memorial-card";
 import type { Requirement, User } from "@/lib/db/schema";
 import {
   currentMilestone,
@@ -128,6 +129,9 @@ export async function FlowOrderInStep({
     artBriefSaved?: boolean;
     /** Agenda da certificação mudou agora (?certAgenda=saved). */
     certAgendaSaved?: boolean;
+    /** Memorial de certificação: o aviso e o erro da última ação. */
+    certMemorialDone?: string | null;
+    certMemorialError?: string | null;
   };
 }) {
   const store = getStore();
@@ -416,6 +420,19 @@ export async function FlowOrderInStep({
         )
           .certAgendaOf(user, order)
           .catch(() => null)
+      : null;
+  // Memorial de certificação por produto (dono, 06/12/2026): no passo
+  // Certificação, para a Wellmix e a certificadora do pedido.
+  const certMemorial =
+    step.block === "order" && step.key === "certification"
+      ? await (
+          await import("@/lib/services/cert-memorial")
+        )
+          .certMemorialView(user, order)
+          .catch((error) => {
+            console.error("certMemorialView", order.id, error);
+            return null;
+          })
       : null;
   const freight =
     wellmix &&
@@ -1032,6 +1049,19 @@ export async function FlowOrderInStep({
                 </dl>
               ) : null}
             </Card>
+          ) : null}
+          {certMemorial &&
+          (!focusRow ||
+            certMemorial.lines.some((l) => l.item.id === focusRow.itemId)) ? (
+            <CertMemorialCard
+              t={t}
+              view={certMemorial}
+              focusItemId={focusRow?.itemId ?? null}
+              returnTo={focusRow ? formReturnTo : returnTo}
+              hrefOf={(itemId) => orderInStepHref(step, order.id, itemId)}
+              done={notices.certMemorialDone ?? null}
+              error={notices.certMemorialError ?? null}
+            />
           ) : null}
           {byProduct ? (
             <p className="text-sm text-zinc-600" data-step-products-pick>

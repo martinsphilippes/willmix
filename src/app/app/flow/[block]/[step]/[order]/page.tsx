@@ -65,6 +65,13 @@ export default async function FlowOrderStepPage({
     const { adoptArtLanesFor } = await import("@/lib/services/art-lanes");
     await adoptArtLanesFor([orderId]);
   }
+  // Memorial de certificação por produto (dono, 06/12/2026): o pedido aberto
+  // com o certificado por fazer ganha o memorial antes dele.
+  if (block === "order" && step.key === "certification") {
+    const { adoptMemorialLanesFor } =
+      await import("@/lib/services/cert-memorial");
+    await adoptMemorialLanesFor([orderId]);
+  }
   const view = await FlowOrderInStep({
     user,
     step,
@@ -105,6 +112,8 @@ export default async function FlowOrderStepPage({
       sheetDone: str("sheetDone"),
       artBriefSaved: str("artBrief") === "saved",
       certAgendaSaved: str("certAgenda") === "saved",
+      certMemorialDone: str("certMemorial"),
+      certMemorialError: str("error"),
     },
   });
   if (!view) notFound();

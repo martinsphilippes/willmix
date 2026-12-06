@@ -153,6 +153,7 @@ import * as sampleOrder from "./sample-order";
 import * as desks from "./desks";
 import * as artBrief from "./art-brief";
 import * as certAgenda from "./cert-agenda";
+import * as certMemorial from "./cert-memorial";
 import * as stepProducts from "./step-products";
 import * as stepItems from "./step-items";
 import * as inspectionSequence from "./inspection-sequence";
@@ -354,6 +355,7 @@ export const modulesPt = {
   ...desks.pt,
   ...artBrief.pt,
   ...certAgenda.pt,
+  ...certMemorial.pt,
   ...stepProducts.pt,
   ...stepItems.pt,
   ...inspectionSequence.pt,
@@ -560,6 +562,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...desks.en,
   ...artBrief.en,
   ...certAgenda.en,
+  ...certMemorial.en,
   ...stepProducts.en,
   ...stepItems.en,
   ...inspectionSequence.en,
@@ -766,6 +769,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...desks.zh,
   ...artBrief.zh,
   ...certAgenda.zh,
+  ...certMemorial.zh,
   ...stepProducts.zh,
   ...stepItems.zh,
   ...inspectionSequence.zh,
