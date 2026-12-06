@@ -183,7 +183,15 @@ export async function FlowOrderInStep({
         // marítima, a arte da agência): fica à vista como "Aguardando
         // Analista", para ele saber que o pedido espera a Wellmix (regras
         // de consistência, docs/FLOW_MENU.md, rodada 3).
-        approvesOwn(r),
+        approvesOwn(r) ||
+        // O que segura uma ação dele (o contrato assinado pela Wellmix antes
+        // do fornecedor): à vista como "Aguardando <quem>", para ele saber o
+        // que o pedido espera (conferência da rodada 3, 06/12/2026).
+        requirements.some(
+          (x) =>
+            (x.role === user.role || canSubmitRequirement(user, order, x)) &&
+            pendingBefore(x.key, requirements).includes(r.key),
+        ),
     )
     .filter((r) =>
       flowStepsOf({
@@ -516,7 +524,13 @@ export async function FlowOrderInStep({
   const guidedActions = (rows: Requirement[]) => {
     const ordered = sequenceOrder(rows);
     const held = (r: Requirement) =>
-      pendingBefore(r.key, requirements).length > 0 || !!waitingOf(r);
+      pendingBefore(r.key, requirements).length > 0 ||
+      !!waitingOf(r) ||
+      // A aprovação da pré-produção pelo Planner só depois dos dados e do
+      // ETD do fornecedor (cartão de produção; Mapa, Pré-produção).
+      (r.key === "approval_pre_production" &&
+        !!production &&
+        !production.track?.etd);
     const done = ordered.filter((r) => r.status === "done");
     const open = ordered.filter((r) => r.status !== "done" && !held(r));
     const later = ordered.filter((r) => r.status !== "done" && held(r));

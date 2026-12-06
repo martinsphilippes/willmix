@@ -27,7 +27,7 @@ const STEP_PARTIES: Record<string, PartyType[]> = {
   "order/art-material": ["supplier", "agency"], // P4
   // Arte: só a agência (o fornecedor não entra; dono, 05/12/2026).
   "order/art": ["agency"], // P5, P7
-  "order/contract": ["supplier"], // P10, P11
+  "order/contract": ["supplier", "agency"], // P10, P11 (a agência manda o documento)
   "production/pre-production": ["supplier"], // R1
   "production/inspection": ["supplier"], // R3, R4?
   "production/production": ["supplier"], // R1

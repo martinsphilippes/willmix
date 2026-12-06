@@ -283,6 +283,10 @@ Rodadas: (1) passos de pedido: lista, ações guiadas, conversa (feito); (2) os 
 - **Documentos de carga:** o comex (gera a invoice e o packing list) entrou nas conversas do passo.
 - **Cliente e fornecedor no pedido** (`requirementVisibleTo`, `src/lib/order-view.ts`): os custos da importação (custos previstos e realizados do despachante) saem para os dois; o cliente também não vê as ações internas da Wellmix nem as do fornecedor (ficha de compra, conferências). O andamento que o cliente acompanha (embarque, chegada, desembaraço, entrega) continua.
 - **Visão do comex e dos outros parceiros da importação:** a regra "o parceiro é do pedido" passou pelo helper da Visão (`ownsParty` em `actsAs`); antes a Visão mostrava "Aguardando Comex" para o próprio comex.
+- **Cliente vê só a situação das ações de outras empresas** (dono, 06/12/2026: "Não deve continuar vendo. Vê apenas a situação"): no pedido, as ações do despachante, do comex, da marítima e das outras empresas aparecem para o cliente só com o nome e a situação (feito, aberto), sem o arquivo, o valor informado nem quem enviou; o arquivo também fica bloqueado pelo endereço (`canAccessDocument`). As ações do próprio cliente (confirmar o recebimento) seguem completas.
+- **O que a ação de quem é de fora espera.** O fornecedor no Contrato via só "Mais 1 ação aparece…"; agora vê o anterior que segura a dele ("Documento do pedido assinado pela Wellmix · Aguardando Operador Wellmix"). Vale para todo parceiro e todo passo (`pendingBefore`).
+- **Contrato:** a agência (manda o documento do pedido para assinatura quando faz a arte) entrou na conversa do passo.
+- **Pré-produção:** a aprovação do Planner só aparece depois dos dados da produção e do ETD do fornecedor; antes vinha acima do cartão que ela aprova.
 
 ### Quem espera o quê de quem (dono, 05/12/2026)
 
