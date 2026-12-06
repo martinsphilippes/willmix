@@ -382,6 +382,8 @@ export interface SubmitInput {
   signature?: boolean;
   /** Só o serviço do pedido de amostras marca os itens dele (docs/SAMPLE_ORDER.md). */
   sampleOrder?: boolean;
+  /** Só o envio do memorial de certificação completo conclui o item dele. */
+  memorial?: boolean;
 }
 
 /**
@@ -485,6 +487,9 @@ export async function submitRequirement(
   // Pedido de amostras: só pela página dele.
   if (isSampleOrderKey(requirement.key) && !input.sampleOrder)
     throw new WorkflowError("sample_order_required");
+  // Memorial de certificação: só pelo quadro dele, completo (dono, 06/12/2026).
+  if (baseKeyOf(requirement.key) === LANE_KEYS.memorial && !input.memorial)
+    throw new WorkflowError("use_cert_memorial");
   // Pedido de compra: a ordem dentro das raias (validar só a arte enviada;
   // arte final só com a arte validada e o certificado).
   // A arte por produto vale em todo pedido (dono, 05/12/2026).

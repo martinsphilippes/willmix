@@ -1179,8 +1179,57 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await login(page, "admin@wellmix.com");
   await page.goto(`/app/orders/calendar?k=cert&m=${labDay.slice(0, 7)}`);
   await expect(page.locator('[data-calendar-event="cert"]')).not.toHaveCount(0);
+  // Memorial de certificação (dono, 06/12/2026): a Wellmix completa o que o
+  // portal não tem do produto e envia à certificadora (sem trava no
+  // certificado por enquanto). Enviar incompleto recusa e marca o que falta.
+  await page.goto(`/app/flow/order/certification/${orderId}?item=${certItem}`);
+  const memorialForm = page.locator(`[data-cert-memorial-form="${certItem}"]`);
+  await expect(memorialForm).toBeVisible();
+  await Promise.all([
+    page.waitForURL(/[?&]error=cert_memorial_incomplete/),
+    memorialForm.locator("[data-cert-memorial-send]").click(),
+  ]);
+  await expect(
+    page.locator('[data-cert-memorial-error="cert_memorial_incomplete"]'),
+  ).toBeVisible();
+  const missingSelects = memorialForm.locator("[data-missing] select");
+  for (let i = 0; i < (await missingSelects.count()); i++)
+    await missingSelects.nth(i).selectOption({ index: 2 });
+  const missingInputs = memorialForm.locator("[data-missing] input");
+  for (let i = 0; i < (await missingInputs.count()); i++)
+    await missingInputs.nth(i).fill("1");
+  await Promise.all([
+    page.waitForURL(/[?&]certMemorial=sent/),
+    memorialForm.locator("[data-cert-memorial-send]").click(),
+  ]);
+  await expect(page.locator('[data-cert-memorial-done="sent"]')).toBeVisible();
+  await expect(memorialForm.locator("[data-missing]")).toHaveCount(0);
+  const memorialCsv = await page.request.get(
+    `/api/orders/${orderId}/cert-memorial`,
+  );
+  expect(memorialCsv.status()).toBe(200);
+  expect(await memorialCsv.text()).toContain("Código Wellmix");
   await login(page, "ocp@certifica.com");
   await page.goto(`/app/flow/order/certification/${orderId}?item=${certItem}`);
+  // A certificadora vê o memorial só para consulta e devolve a certificação.
+  await expect(
+    page.locator(
+      `[data-cert-memorial-form="${certItem}"] [data-cert-memorial-send]`,
+    ),
+  ).toHaveCount(0);
+  const certData = page.locator(`[data-cert-memorial-cert="${certItem}"]`);
+  await certData
+    .locator("select[name=m_needsRegistration]")
+    .selectOption("Sim");
+  await certData.locator("input[name=m_registrationNumber]").fill(`REG-${TAG}`);
+  await certData.locator("input[name=m_lot]").fill("HD8YWC");
+  await Promise.all([
+    page.waitForURL(/[?&]certMemorial=certSaved/),
+    certData.locator("[data-cert-memorial-cert-save]").click(),
+  ]);
+  await expect(
+    certData.locator("input[name=m_registrationNumber]"),
+  ).toHaveValue(`REG-${TAG}`);
   await expect(page.locator("[data-flow-order-requirement]")).toHaveCount(1);
   const certReq = page.locator(
     `[data-flow-order-requirement="certificate__${certItem}"]`,

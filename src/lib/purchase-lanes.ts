@@ -52,6 +52,12 @@ export const LANE_KEYS = {
   art: "art",
   artReview: "art_review",
   certificate: "certificate",
+  /**
+   * Memorial de certificação do produto (dono, 06/12/2026): a Wellmix
+   * completa os dados que a certificadora pede (src/lib/cert-memorial.ts),
+   * junto do certificado.
+   */
+  memorial: "cert_memorial_item",
   artFinal: "art_final",
   ncmValidated: "ncm_validated",
   sheetComplete: "sheet_complete",
@@ -198,7 +204,8 @@ const ART_KEYS = new Set<string>([
 /** Raia do requisito pela chave base. */
 export function laneOf(key: string): Lane {
   const base = baseKeyOf(key);
-  if (base === LANE_KEYS.certificate) return "certification";
+  if (base === LANE_KEYS.certificate || base === LANE_KEYS.memorial)
+    return "certification";
   if (ART_KEYS.has(base)) return "art";
   if (base === LANE_KEYS.ncmValidated || base === LANE_KEYS.sheetComplete)
     return "registration";
@@ -337,6 +344,9 @@ export function prerequisitesOf(key: string): string[] {
   // pedida ao fornecedor, sem segurar a arte.
   if (base === LANE_KEYS.art) return [laneKey(LANE_KEYS.dieCut, item)];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
+  // O memorial de certificação da Wellmix corre junto do certificado (dono,
+  // 06/12/2026): sem trava por enquanto, como o selo (seção 4); a
+  // certificadora vê no quadro se ele já chegou.
   if (base === LANE_KEYS.artFinal)
     return [
       laneKey(LANE_KEYS.artReview, item),
@@ -579,6 +589,19 @@ export function laneRequirements(
       );
     if (certified)
       out.push(
+        // Memorial de certificação (dono, 06/12/2026): o que a Wellmix
+        // entrega à certificadora; o produto já certificado pelo período do
+        // pedido não renova e não precisa dele.
+        ...(item.certificationCovered
+          ? []
+          : [
+              req(
+                laneKey(LANE_KEYS.memorial, item.id),
+                of("Memorial de certificação"),
+                "confirm",
+                "operator",
+              ),
+            ]),
         req(
           laneKey(LANE_KEYS.certificate, item.id),
           of("Certificado (Inmetro)"),
@@ -655,6 +678,7 @@ function daysOf(key: string, sla: LaneSla): number | null {
     case LANE_KEYS.artReview:
       return sla.reviewDays;
     case LANE_KEYS.certificate:
+    case LANE_KEYS.memorial:
       return sla.certDays ?? null;
     case LANE_KEYS.artFinal:
       return sla.finalDays ?? null;

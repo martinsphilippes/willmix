@@ -21,7 +21,7 @@ export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
     LANE_KEYS.leadTime,
   ],
   "order/art": [LANE_KEYS.art, LANE_KEYS.artReview, LANE_KEYS.artFinal],
-  "order/certification": [LANE_KEYS.certificate],
+  "order/certification": [LANE_KEYS.memorial, LANE_KEYS.certificate],
 };
 
 /** Os itens por produto do passo; nulo nos passos sem produto. */

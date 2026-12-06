@@ -237,10 +237,10 @@ describe("pedido de compra", () => {
     ).rejects.toThrow("purchase_order_taken");
 
     // As raias, item a item: cadastro (NCM e ficha), fornecedor, arte e
-    // certificadora (a linha exige certificação).
+    // certificadora (a linha exige certificação), com o memorial da Wellmix.
     const reqs = await requirementsOf(order.id);
     const prep = reqs.filter((r) => r.key.includes("__"));
-    expect(prep).toHaveLength(2 * 10);
+    expect(prep).toHaveLength(2 * 11);
     const roles = new Set(prep.map((r) => r.role));
     // Certificado: da certificadora (OCP) do pedido (dono, 14/11/2026).
     expect(roles).toEqual(new Set(["supplier", "agency", "operator", "ocp"]));
@@ -340,6 +340,17 @@ describe("pedido de compra", () => {
     );
     await submit(ocp, order.id, k("certificate", itemB.id), { file: "c.pdf" });
     await submit(agency, order.id, k("art_final", itemB.id), { file: "f.pdf" });
+    // O memorial de certificação de cada item, enviado pela Wellmix pela
+    // tela do memorial (dono, 06/12/2026).
+    for (const item of [itemA, itemB]) {
+      const memorial = (await requirementsOf(order.id)).find(
+        (r) => r.key === k("cert_memorial_item", item.id),
+      )!;
+      await engine.submitRequirement(admin, memorial.id, {
+        value: "sent",
+        memorial: true,
+      });
+    }
 
     // Fornecedor, arte e certificado prontos, mas o contrato espera o
     // cadastro: NCM validado e ficha completa de cada produto (P9/P14).

@@ -1046,14 +1046,22 @@ export async function renderOrderDocumentPdf(
     OrderSignatureView,
     "order" | "document" | "hash" | "wellmix" | "supplier"
   >,
-  options: { printedBy?: string | null; printedAt?: string } = {},
+  options: {
+    printedBy?: string | null;
+    printedAt?: string;
+    /** Endereço do portal (origem), para o link das artes do pedido. */
+    origin?: string | null;
+  } = {},
 ): Promise<Uint8Array> {
-  const [{ buildOrderSheet }, { renderOrderSheetPdf }] = await Promise.all([
-    import("./order-sheet"),
-    import("./order-sheet-pdf"),
-  ]);
+  const [{ buildOrderSheet }, { renderOrderSheetPdf, loadOrderSheetPhotos }] =
+    await Promise.all([import("./order-sheet"), import("./order-sheet-pdf")]);
   const sheet = await buildOrderSheet(view.order, view.document, view.wellmix);
+  const photos = await loadOrderSheetPhotos(sheet);
   return renderOrderSheetPdf({
+    photos,
+    artworkUrl: options.origin
+      ? `${options.origin}/api/orders/${view.order.id}/artwork`
+      : null,
     sheet,
     hash: view.hash,
     wellmix: view.wellmix,

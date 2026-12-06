@@ -104,6 +104,7 @@ describe("visão do fornecedor na Preparação", () => {
       "moq_confirmed",
       "art",
       "art_review",
+      "cert_memorial_item",
       "certificate",
       "art_final",
     ]);
