@@ -359,3 +359,13 @@ Código: `src/lib/sankhya-registry.ts`, `src/lib/services/sankhya-registry.ts`, 
 - O teste das três inclusões com o usuário do portal (a consultoria testou com o dela).
 - O que a `VW_AD_PROXIMO_GRUPO_WELL` devolve em `ANALITICO` para cada nível (o portal espera S abaixo de um Sub grupo e N acima).
 - Se o `AD_CODLAYOUT` já está na tela do produto no Sankhya: campo fora do dicionário não é enviado.
+
+## Folha do pedido: DUN, embalagem, EAN e LI (dono, 06/12/2026)
+
+Para a folha do contrato ter tudo antes da assinatura (docs/ORDER_SIGNATURE.md, seção 2e):
+
+- **DUN-14 da caixa master** e **DUN-14 da caixa inner**: campos novos no bloco Embalagem, só do portal (não vão ao Sankhya); no Cadastrar, vão ao produto (`products.dun14Master`/`dun14Inner`, só dígitos).
+- **Medidas da embalagem individual** (altura, largura e profundidade, que já iam ao Sankhya): vão também ao produto do portal (`products.packHeightCm`/`packWidthCm`/`packLengthCm`).
+- **EAN**: lido do Sankhya na inclusão, junto com o código Wellmix (`readSku` lê `REFFORN` e `REFERENCIA`); nada novo é enviado.
+- **LI**: a escolhida na Mesa do NCM para o item do book vai ao produto (`products.importLicense`).
+

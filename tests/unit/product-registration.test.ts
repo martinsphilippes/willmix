@@ -76,8 +76,11 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
     if (!erp.on) throw new Error("Sankhya fora do ar");
     if (sql.includes("FROM TGFPRO WHERE NCM IN"))
       return { columns: [], rows: erp.ncmRows };
-    if (sql.startsWith("SELECT REFFORN FROM TGFPRO"))
-      return { columns: ["REFFORN"], rows: [{ REFFORN: erp.refforn }] };
+    if (sql.startsWith("SELECT REFFORN, REFERENCIA FROM TGFPRO"))
+      return {
+        columns: ["REFFORN", "REFERENCIA"],
+        rows: [{ REFFORN: erp.refforn, REFERENCIA: "7891234567895" }],
+      };
     if (sql.includes("FROM TGFIPN"))
       return { columns: ["CODIPI"], rows: [{ CODIPI: erp.ipi }] };
     if (sql.includes("FROM TGFVOA"))
@@ -513,6 +516,22 @@ describe("de-para com a TGFPRO", () => {
         masterDepth: "0,4",
       }).cbm,
     ).toBe(0.12);
+    // Embalagem individual e DUN-14 (dono, 06/12/2026): vão ao produto.
+    expect(
+      lib.productPatch({
+        ...values,
+        packHeight: "0,2",
+        packWidth: "0,15",
+        packDepth: "0,1",
+        dunMaster: "1789-1234 5678 92",
+        dunInner: "",
+      }),
+    ).toMatchObject({
+      packHeightCm: 20,
+      packWidthCm: 15,
+      packLengthCm: 10,
+      dun14Master: "17891234567892",
+    });
     // Opções fixas do Sankhya: o apelido acha a opção; o que não é opção sai.
     const options = {
       productManager: {
@@ -1043,6 +1062,8 @@ describe("tela Cadastrar produto", () => {
       sankhyaCode: "31001",
       sku: "WG31001",
       supplierSku: "REG-9",
+      // O EAN que o Sankhya tem (REFERENCIA), lido junto (dono, 06/12/2026).
+      ean: "7891234567895",
     });
     expect(saved?.registration).toMatchObject({
       sendStatus: "done",

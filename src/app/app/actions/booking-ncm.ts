@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
+import { IMPORT_LICENSES } from "@/lib/db/schema";
 import { errorCode, requireUser, run, str, withQuery } from "./helpers";
 
 /*
@@ -57,6 +58,8 @@ export async function setBookingItemNcmAction(
 export async function applyNcmDeskAction(
   itemIds: string[],
   ncm: string,
+  /** LI do NCM ("" = não mexe na que está gravada). */
+  importLicense = "",
 ): Promise<{ ok: true; updated: number } | { ok: false; message: string }> {
   try {
     const user = await requireUser();
@@ -64,13 +67,15 @@ export async function applyNcmDeskAction(
       .object({
         itemIds: z.array(ID).min(1).max(200),
         ncm: z.string().min(1).max(20),
+        importLicense: z.enum(["", ...IMPORT_LICENSES]),
       })
-      .parse({ itemIds, ncm });
+      .parse({ itemIds, ncm, importLicense });
     const { setBookingItemsNcm } = await import("@/lib/services/booking-ncm");
     const { updated } = await setBookingItemsNcm(
       user,
       input.itemIds,
       input.ncm,
+      input.importLicense || undefined,
     );
     revalidatePath(NCM_PAGE);
     revalidatePath("/app/booking");

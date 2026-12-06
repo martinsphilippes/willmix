@@ -130,6 +130,17 @@ const parseDecimal = (v: string | null | undefined) => {
   const value = Number(text);
   return Number.isFinite(value) ? value : null;
 };
+// LI como na folha do Sankhya (decidida na Mesa do NCM, copiada ao produto
+// no Cadastrar produto).
+export function importLicenseText(
+  li: string | null | undefined,
+): string | null {
+  if (li === "no") return "NO";
+  if (li === "pre") return "YES - PRE BOARDING";
+  if (li === "post") return "YES - POST BOARDING";
+  return null;
+}
+
 const isPieces = (unit: string) =>
   /^(un|und|unid|unidade|unidades|pc|pcs|pç|pçs|peça|peças|piece|pieces)\.?$/i.test(
     unit.trim(),
@@ -208,6 +219,18 @@ export async function buildOrderSheet(
       .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
       .map((r) => [r.productId as string, r.registration?.values ?? {}]),
   );
+  // Trading Code (dono, 06/12/2026): o código que o fornecedor informou na
+  // resposta da Consulta; o do fornecedor deste pedido primeiro.
+  const tradingCodeOf = new Map<string, string>();
+  for (const r of [...registrations]
+    .filter((r) => r.productId && clean(r.supplierTradingCode))
+    .sort(
+      (a, b) =>
+        Number(a.supplierId === order.supplierId) -
+          Number(b.supplierId === order.supplierId) ||
+        a.updatedAt.localeCompare(b.updatedAt),
+    ))
+    tradingCodeOf.set(r.productId as string, clean(r.supplierTradingCode)!);
   const { describeTerms } = await import("@/components/supplier-terms-text");
   const { translator } = await import("@/i18n");
   const t = translator("en");
@@ -272,11 +295,12 @@ export async function buildOrderSheet(
       // O link da arte da embalagem do pedido (a página da arte no portal).
       artwork: `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
       photoDocumentId: product?.primaryPhotoDocumentId ?? null,
-      tradingCode: null,
+      tradingCode:
+        (item.productId && tradingCodeOf.get(item.productId)) || null,
       ean: clean(product?.ean),
       dunMaster: clean(product?.dun14Master),
       dunInner: clean(product?.dun14Inner),
-      li: null,
+      li: importLicenseText(product?.importLicense),
       pantone: [color, pantones].filter(Boolean).join(" · ") || null,
       factoryCode:
         clean(variant?.factoryItemCode) ??

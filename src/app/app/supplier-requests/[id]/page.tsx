@@ -39,6 +39,7 @@ import {
   Badge,
   Card,
   Field,
+  Input,
   LinkButton,
   PageHeader,
   Select,
@@ -1037,6 +1038,22 @@ export default async function SupplierRequestPage({
               }}
               labels={packLabels(packUnits, t)}
             />
+            {/* Código do item na trading (dono, 06/12/2026): o "Trading
+                Code" da folha do pedido (docs/ORDER_SIGNATURE.md, 2e). */}
+            <div className="max-w-xs">
+              <Field
+                label={t("supplierRequests.detail.answer.tradingCode")}
+                hint={t("supplierRequests.detail.answer.tradingCodeHint")}
+              >
+                <Input
+                  name="tradingCode"
+                  maxLength={60}
+                  defaultValue={r.supplierTradingCode ?? ""}
+                  className="min-h-9"
+                  data-supplier-answer-trading-code
+                />
+              </Field>
+            </div>
             <Field label={t("supplierRequests.detail.answer.note")}>
               <Textarea
                 name="note"

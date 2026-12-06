@@ -79,9 +79,24 @@ export type NcmDeskLabels = Record<
   | "filterGroup"
   | "sourceBroker"
   | "sourceManual"
-  | "sourceMatch",
+  | "sourceMatch"
+  | "li"
+  | "liKeep"
+  | "liNo"
+  | "liPre"
+  | "liPost",
   string
 >;
+
+/** Texto da LI (licença de importação) na linha e na escolha. */
+const liText = (L: NcmDeskLabels, li: string | null) =>
+  li === "no"
+    ? L.liNo
+    : li === "pre"
+      ? L.liPre
+      : li === "post"
+        ? L.liPost
+        : null;
 
 type Status = "pending" | "done" | "all";
 type ColKey =
@@ -206,6 +221,7 @@ export function NcmDesk({
   const [page, setPage] = useState(0);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [ncm, setNcm] = useState("");
+  const [li, setLi] = useState("");
   const [message, setMessage] = useState<{
     tone: "ok" | "error";
     text: string;
@@ -315,7 +331,7 @@ export function NcmDesk({
         text: fill(L.tooMany, { n: MAX_APPLY }),
       });
     startSaving(async () => {
-      const result = await applyNcmDeskAction(ids, ncm);
+      const result = await applyNcmDeskAction(ids, ncm, li);
       if (!result.ok) {
         setMessage({ tone: "error", text: result.message });
         return;
@@ -323,6 +339,7 @@ export function NcmDesk({
       setMessage({ tone: "ok", text: fill(L.done, { n: result.updated }) });
       setPicked(new Set());
       setNcm("");
+      setLi("");
       router.refresh();
     });
   };
@@ -405,6 +422,21 @@ export function NcmDesk({
             className="w-36"
             data-ncm-input
           />
+        </label>
+        {/* LI do NCM (licença de importação), junto com ele. */}
+        <label className="flex flex-col gap-0.5 text-xs text-zinc-600">
+          {L.li}
+          <Select
+            dense
+            value={li}
+            onChange={(e) => setLi(e.target.value)}
+            data-ncm-li
+          >
+            <option value="">{L.liKeep}</option>
+            <option value="no">{L.liNo}</option>
+            <option value="pre">{L.liPre}</option>
+            <option value="post">{L.liPost}</option>
+          </Select>
         </label>
         <Button type="button" onClick={apply} disabled={saving} data-ncm-apply>
           {saving ? L.pending : L.apply}
@@ -671,6 +703,14 @@ export function NcmDesk({
                                     ? L.sourceMatch
                                     : L.sourceManual}
                                 {r.ncmAt ? ` · ${fmtDate(r.ncmAt, intl)}` : ""}
+                              </span>
+                            ) : null}
+                            {liText(L, r.importLicense) ? (
+                              <span
+                                className="block text-[11px] text-zinc-600"
+                                data-ncm-row-li={r.importLicense ?? ""}
+                              >
+                                {L.li}: {liText(L, r.importLicense)}
                               </span>
                             ) : null}
                           </span>

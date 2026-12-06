@@ -754,6 +754,11 @@ export interface SupplierAnswerInput {
   note: string | null;
   /** Modalidade de entrega (FOB/EXW); sem ela, a do item do booking. */
   incoterm?: SheetIncoterm | null;
+  /**
+   * Código do item na trading (dono, 06/12/2026; docs/ORDER_SIGNATURE.md,
+   * 2e): o "Trading Code" da folha do pedido. Ausente: não muda.
+   */
+  tradingCode?: string | null;
 }
 
 /**
@@ -818,6 +823,9 @@ export async function answerSupplierRequest(
     supplierMoq: input.moq,
     supplierLeadTimeDays: input.leadTimeDays,
     supplierNote: clip(input.note, 4000),
+    ...(input.tradingCode !== undefined
+      ? { supplierTradingCode: clip(input.tradingCode, 60) }
+      : {}),
     respondedAt: now,
     respondedByUserId: user.id,
   });

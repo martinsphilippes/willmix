@@ -221,6 +221,19 @@ describe("no booking", () => {
         ncmByUserId: broker.id,
       });
     expect(await ncm.pendingNcmGroups(broker)).toEqual([]);
+    // LI (dono, 06/12/2026): junto com o NCM; sem escolha, fica como está.
+    await ncm.setBookingItemsNcm(broker, [chairs[0].id], "94017900", "pre");
+    expect(
+      (await store.get("booking_items", chairs[0].id))!.importLicense,
+    ).toBe("pre");
+    await ncm.setBookingItemsNcm(broker, [chairs[0].id], "94017900");
+    expect(
+      (await store.get("booking_items", chairs[0].id))!.importLicense,
+    ).toBe("pre");
+    expect(
+      (await ncm.ncmDeskRows(broker)).find((r) => r.id === chairs[0].id)
+        ?.importLicense,
+    ).toBe("pre");
     // Classificados continuam na mesa, com o NCM e quem deu, para conferir.
     const classified = (await ncm.ncmDeskRows(broker)).filter(
       (r) => r.group === "chair plastic",

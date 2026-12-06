@@ -1108,6 +1108,19 @@
           "size": 20
         },
         {
+          "key": "importLicense",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "format": "enum",
+          "elements": [
+            "no",
+            "pre",
+            "post"
+          ]
+        },
+        {
           "key": "dun14Inner",
           "required": false,
           "array": false,
@@ -12943,6 +12956,19 @@
           "size": 36
         },
         {
+          "key": "importLicense",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "format": "enum",
+          "elements": [
+            "no",
+            "pre",
+            "post"
+          ]
+        },
+        {
           "key": "workedAt",
           "required": false,
           "array": false,
@@ -14498,6 +14524,14 @@
           "array": false,
           "default": null,
           "type": "text"
+        },
+        {
+          "key": "supplierTradingCode",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 60
         },
         {
           "key": "respondedAt",

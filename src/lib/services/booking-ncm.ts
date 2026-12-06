@@ -6,6 +6,7 @@ import {
   getStore,
   type BookingItem,
   type BookingLot,
+  type ImportLicense,
   type User,
 } from "@/lib/db";
 import { normalizeNcm } from "@/lib/fiscal";
@@ -228,6 +229,11 @@ export async function setBookingItemsNcm(
   user: User,
   itemIds: string[],
   raw: string,
+  /**
+   * Licença de importação (LI) do NCM, junto com ele (dono, 06/12/2026;
+   * docs/ORDER_SIGNATURE.md, 2e). Ausente: a LI gravada não muda.
+   */
+  importLicense?: ImportLicense | null,
 ): Promise<{ updated: number; reanalyzed: number }> {
   assertNcmFiller(user);
   const ids = [...new Set(itemIds)].slice(0, 200);
@@ -267,6 +273,7 @@ export async function setBookingItemsNcm(
       ncmScore: null,
       ncmAt: ncm ? now : null,
       ncmByUserId: ncm ? user.id : null,
+      ...(importLicense !== undefined ? { importLicense } : {}),
       updatedByUserId: user.id,
     });
   // Fechado: refaz a previsão de preço dos itens com o NCM novo.
@@ -411,6 +418,8 @@ export interface NcmDeskRow {
   ncm: string | null;
   ncmSource: string | null;
   ncmAt: string | null;
+  /** Licença de importação dita com o NCM. */
+  importLicense: ImportLicense | null;
   requestedAt: string | null;
   suggestions: Array<{
     ncm: string;
@@ -505,6 +514,7 @@ export async function ncmDeskRows(user: User): Promise<NcmDeskRow[]> {
       ncm: ncm || null,
       ncmSource: i.ncmSource ?? null,
       ncmAt: i.ncmAt ?? null,
+      importLicense: i.importLicense ?? null,
       requestedAt: i.ncmRequestedAt ?? null,
       suggestions: ncm
         ? []
