@@ -411,6 +411,10 @@ export function SearchSelect({
           id={listId}
           role="listbox"
           style={place}
+          // Dentro de um <label> (o Field), o clique na lista passaria para o
+          // campo: ele ganha o foco de novo e a lista reabre vazia logo
+          // depois da escolha, como se nada tivesse sido escolhido.
+          onClick={(e) => e.preventDefault()}
           className="z-50 overflow-y-auto rounded-md border border-zinc-200 bg-white py-1 text-left text-[13px] text-zinc-800 shadow-lg"
           data-search-select-list=""
         >
