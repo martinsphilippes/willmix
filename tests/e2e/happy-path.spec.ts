@@ -1426,11 +1426,11 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   ).toBeVisible();
   // Uma linha por pedido em todo passo (dono, 05/12/2026).
   await expect(page.locator("[data-step-order]").first()).toBeVisible();
-  // O parceiro segue com os cartões nos passos dele (só a Wellmix e as
-  // telas de Arte e Certificação ficam só com a lista).
+  // O parceiro também só com a lista (dono, 05/12/2026: todos os lados
+  // iguais); o trabalho fica no pedido no passo.
   await expect(
     page.locator("[data-flow-requirements], [data-flow-production]"),
-  ).not.toHaveCount(0);
+  ).toHaveCount(0);
   await page.goto("/app/flow/production/inspection?tab=all");
   await page
     .locator(`[data-flow-all-order="${preId}"] [data-flow-all-view]`)
@@ -1761,6 +1761,19 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await eta.fill("2026-10-15");
   await expect(page.locator("[data-date-error]")).toHaveCount(0);
   await fillMyRequirements(page, orderUrl);
+  // O analista aprova o embarque que a marítima informou (mapa R27; dono,
+  // 05/12/2026: "a marítima registra, com o analista aprovando").
+  await login(page, "admin@wellmix.com");
+  await openOrder(page, orderUrl);
+  await Promise.all([
+    page.waitForLoadState("networkidle"),
+    page
+      .locator(
+        '[data-requirement-decide="shipped_approval"] button[value=approve]',
+      )
+      .first()
+      .click(),
+  ]);
   // Fase 5d (docs/MILESTONES.md): o Desembaraço espera o marco Embarque
   // inteiro (o rastreio do Comex interno também) e a Nota fiscal e
   // transporte, o Desembaraço inteiro: presença de carga, numerário

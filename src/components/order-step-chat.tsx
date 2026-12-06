@@ -15,25 +15,61 @@ import { ChatButtons } from "./chat-buttons";
  * conversa da arte (dono, 05/12/2026).
  */
 
+/**
+ * As partes de fora interessadas em cada passo, pelo Mapa (quem faz, aprova
+ * ou é consultado: docs/MAPA_PROCESSO.md; dono, 05/12/2026: "os chats
+ * direcionados aos interessados no passo", ex.: a marítima no Embarque). A
+ * Wellmix conversa com cada uma; quem é de fora, só com a Wellmix.
+ */
+const STEP_PARTIES: Record<string, PartyType[]> = {
+  "order/orders": ["supplier"], // P2, P3
+  "order/certification": ["ocp", "agency"], // P15
+  "order/art-material": ["supplier", "agency"], // P4
+  // Arte: só a agência (o fornecedor não entra; dono, 05/12/2026).
+  "order/art": ["agency"], // P5, P7
+  "order/contract": ["supplier"], // P10, P11
+  "production/pre-production": ["supplier"], // R1
+  "production/inspection": ["supplier"], // R3, R4?
+  "production/production": ["supplier"], // R1
+  "production/sample": ["supplier", "marketing_agency"], // R12 a R15
+  "production/booking": ["shipping_line", "logistics"], // R8
+  "production/logistics": ["supplier", "shipping_line"], // R17, R18
+  "production/loading": ["supplier", "logistics"], // R19, R20, R7, R25
+  "production/cargo-docs": ["supplier", "shipping_line", "logistics", "broker"], // R21 a R23
+  "production/shipment": ["shipping_line", "supplier"], // R26, R27
+  "delivery/lpco": ["broker", "comex"], // E5
+  "delivery/cargo-presence": ["broker", "comex"], // E6, E7
+  "delivery/channel": ["broker", "comex"], // E7?, E11
+  "delivery/logistics": ["carrier"], // E13 a E15
+  "delivery/invoice": ["broker"], // E16
+  "delivery/delivery": ["carrier", "customer"], // E9, E18
+  "delivery/return": ["shipping_line", "carrier"], // devolução do container
+  "delivery/storage": ["carrier", "supplier"], // E20, E25 a E27
+};
+
 /** Empresas de cada passo com quem a Wellmix conversa ali. */
 export function stepChatRoles(stepId: string): PartyType[] {
-  switch (stepId) {
-    case "order/art":
-      return ["agency"];
-    case "order/certification":
-      return ["ocp", "agency"];
-    case "order/art-material":
-      return ["supplier", "agency"];
-    default:
-      return ["supplier"];
-  }
+  return STEP_PARTIES[stepId] ?? ["supplier"];
 }
 
-const PARTY_OF: Partial<Record<PartyType, (o: Order) => string | null>> = {
-  supplier: (o) => o.supplierId,
-  agency: (o) => o.agencyId,
-  ocp: (o) => o.ocpId ?? null,
-  broker: (o) => o.brokerId,
+/** Campo do pedido de cada parte (vincular pela tela do passo). */
+export const PARTY_FIELD: Partial<Record<PartyType, keyof Order>> = {
+  supplier: "supplierId",
+  customer: "customerId",
+  agency: "agencyId",
+  ocp: "ocpId",
+  broker: "brokerId",
+  shipping_line: "shippingLineId",
+  carrier: "carrierId",
+  comex: "comexId",
+  logistics: "logisticsId",
+  marketing_agency: "marketingAgencyId",
+};
+
+/** A empresa do pedido naquele papel (nula sem vínculo). */
+export const partyOfOrder = (type: PartyType, o: Order): string | null => {
+  const field = PARTY_FIELD[type];
+  return field ? ((o[field] as string | null | undefined) ?? null) : null;
 };
 
 /** A primeira empresa do passo que o pedido tem (a conversa do item). */
@@ -42,7 +78,7 @@ export function stepChatParty(
   roles: PartyType[],
 ): { type: PartyType; id: string } | null {
   for (const type of roles) {
-    const id = PARTY_OF[type]?.(order) ?? null;
+    const id = partyOfOrder(type, order);
     if (id) return { type, id };
   }
   return null;
@@ -56,7 +92,7 @@ export async function orderStepChatNames(
 ): Promise<Map<string, string>> {
   if (!isWellmix(user)) return new Map();
   const ids = roles.flatMap((type) => {
-    const id = PARTY_OF[type]?.(order) ?? null;
+    const id = partyOfOrder(type, order);
     return id ? [id] : [];
   });
   if (!ids.length) return new Map();
@@ -92,7 +128,7 @@ export function OrderStepChat({
       />
     );
   const wanted = roles.flatMap((type) => {
-    const id = PARTY_OF[type]?.(order) ?? null;
+    const id = partyOfOrder(type, order);
     return id ? [{ type, id }] : [];
   });
   if (!wanted.length) return null;

@@ -13,6 +13,8 @@ import type { Requirement } from "./db/schema";
 export const STEP_SEQUENCE: Readonly<Record<string, readonly string[]>> = {
   // Embarque: R23 BL → R27 Embarque (data, navio e previsão vão junto com o BL).
   shipped: ["bl"],
+  bl_approval: ["bl"],
+  shipped_approval: ["shipped"],
   // Presença de carga: E5/E6 o processo; E7 os documentos e a liberação;
   // os custos realizados depois da liberação.
   customs_docs: ["process_number"],

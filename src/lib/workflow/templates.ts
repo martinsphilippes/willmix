@@ -25,6 +25,9 @@ import {
 
 /** Item que conclui o Embarque (os dados do embarque são opcionais). */
 export const SHIPPED_KEY = "shipped";
+/** Aprovações do analista no Embarque (mapa R23 e R27; dono, 05/12/2026). */
+export const BL_APPROVAL_KEY = "bl_approval";
+export const SHIPPED_APPROVAL_KEY = "shipped_approval";
 export const SHIPPED_LABEL = "Embarque confirmado";
 /** Dados do embarque que eram obrigatórios antes do "Embarque confirmado". */
 export const SHIPPING_OPTIONAL_KEYS = ["ship_date", "eta", "bl"] as const;
@@ -502,9 +505,12 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
     responsibleRole: "shipping_line",
     partyField: "shippingLineId",
     // Data, chegada, navio e BL são opcionais (dá para avançar sem eles); o
-    // "Embarque confirmado" é o que conclui a etapa.
-    requirements: ({ order }) => {
-      const role: Role = order.shippingLineId ? "shipping_line" : "operator";
+    // "Embarque confirmado" é o que conclui a etapa. Quem informa é a
+    // marítima, com o analista aprovando o BL e o embarque (mapa R23 e R27;
+    // dono, 05/12/2026). Sem marítima no pedido, a Wellmix registra no lugar
+    // dela (a tela diz isso); o papel continua o da marítima.
+    requirements: () => {
+      const role: Role = "shipping_line";
       return [
         {
           key: "ship_date",
@@ -535,11 +541,25 @@ export const STAGE_TEMPLATES: StageTemplate[] = [
           role,
         },
         {
+          key: BL_APPROVAL_KEY,
+          label: "Aprovar o BL",
+          type: "approval",
+          required: false,
+          role: "operator",
+        },
+        {
           key: SHIPPED_KEY,
           label: SHIPPED_LABEL,
           type: "confirm",
           required: true,
           role,
+        },
+        {
+          key: SHIPPED_APPROVAL_KEY,
+          label: "Aprovar o embarque",
+          type: "approval",
+          required: true,
+          role: "operator",
         },
       ];
     },

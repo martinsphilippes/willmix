@@ -695,13 +695,59 @@ export interface ProductionView {
   /** Pedido com o relatório de inspeção: o SKU é aprovado pela tela dele. */
   sheetGated?: boolean;
   track: ProductionTrack | null;
-  items: { item: OrderItem; latest: SkuInspection | null; rounds: number }[];
+  items: {
+    item: OrderItem;
+    latest: SkuInspection | null;
+    rounds: number;
+    /**
+     * Foto do produto na primeira coluna da tabela dos SKUs (dono,
+     * 05/12/2026): a da Wellmix (com a principal do catálogo) e a de quem é
+     * de fora (só as ligadas ao produto, a regra do relatório de inspeção).
+     */
+    photoId?: string | null;
+    partnerPhotoId?: string | null;
+  }[];
   due: { day: number; dueAt: string }[];
   allApproved: boolean;
   /** Início da produção automático (contrato assinado + Configurações): não se digita. */
   startAuto: { days: number; signed: boolean } | null;
   /** Nome e endereço do fornecedor como fábrica (entram sozinhos no cartão). */
   supplierFactory: { name: string | null; address: string | null };
+}
+
+/** A foto de cada item do pedido (Wellmix e quem é de fora). */
+async function itemPhotos(
+  items: OrderItem[],
+): Promise<Map<string, { wellmix: string | null; partner: string | null }>> {
+  const out = new Map<
+    string,
+    { wellmix: string | null; partner: string | null }
+  >();
+  const productIds = [
+    ...new Set(items.map((i) => i.productId).filter(Boolean)),
+  ] as string[];
+  if (!productIds.length) return out;
+  const store = getStore();
+  const [products, productPhotos] = await Promise.all([
+    store.list("products", { filter: { id: productIds } }),
+    store
+      .list("product_photos", { filter: { productId: productIds } })
+      .catch(() => []),
+  ]);
+  const { productPhotoList } = await import("./product-list");
+  for (const item of items) {
+    const product = products.find((p) => p.id === item.productId);
+    if (!product) continue;
+    out.set(item.id, {
+      wellmix: productPhotoList(product, productPhotos)[0]?.documentId ?? null,
+      partner:
+        productPhotoList(
+          { ...product, primaryPhotoDocumentId: null },
+          productPhotos,
+        )[0]?.documentId ?? null,
+    });
+  }
+  return out;
 }
 
 /** Tudo o que o cartão "Produção" mostra. */
@@ -712,10 +758,13 @@ export async function productionView(order: Order): Promise<ProductionView> {
     inspectionsOf(order.id),
   ]);
   const latest = latestByItem(rows);
+  const photos = await itemPhotos(items).catch(() => new Map());
   const view = items.map((item) => ({
     item,
     latest: latest.get(item.id) ?? null,
     rounds: rows.filter((r) => r.orderItemId === item.id).length,
+    photoId: photos.get(item.id)?.wellmix ?? null,
+    partnerPhotoId: photos.get(item.id)?.partner ?? null,
   }));
   // Início automático: pedido assinado antes desta regra mostra a data
   // calculada mesmo sem ela gravada no acompanhamento.

@@ -791,7 +791,9 @@ export async function unblockMilestoneAction(form: FormData) {
 export async function assignPartnerAction(form: FormData) {
   const user = await requireUser();
   const orderId = str(form, "orderId");
-  await run(`/app/orders/${orderId}`, async () => {
+  // Vinculado pela tela do passo (a conversa com a parte do passo): volta
+  // para ela (dono, 05/12/2026).
+  await run(flowReturnTo(form) ?? `/app/orders/${orderId}`, async () => {
     assertWellmix(user);
     assertScreen(user, "orders");
     const field = str(form, "field");
@@ -832,10 +834,16 @@ export async function assignPartnerAction(form: FormData) {
       });
       for (const req of reqs) {
         if (req.key === "inspection_review") continue;
+        // A aprovação do analista (BL, embarque) é sempre da Wellmix.
+        if (req.type === "approval") continue;
         if (legacyGroupOfItem(req, order) !== groupByField[field]) continue;
-        await store.update("requirements", req.id, {
-          role: (partyId ? roleByField[field] : "operator") as never,
-        });
+        // Embarque: é sempre da marítima, mesmo sem ela vinculada (a Wellmix
+        // registra no lugar dela; dono, 05/12/2026).
+        const role =
+          partyId || field === "shippingLineId"
+            ? roleByField[field]
+            : "operator";
+        await store.update("requirements", req.id, { role: role as never });
       }
     }
     // Pedido de compra: os itens abertos da arte e do certificado (raias da

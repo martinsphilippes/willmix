@@ -1,14 +1,14 @@
 import { ownsParty } from "@/lib/auth/profile-view";
+import { stepChatCards } from "./step-chat-cards";
+import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
 import {
-  OrderStepChat,
-  orderStepChatNames,
-  stepChatParty,
-  stepChatRoles,
-} from "./order-step-chat";
+  can,
+  canSeeMoney,
+  canSeePurchasePrice,
+} from "@/lib/auth/function-access";
 import { pendingBefore, sequenceOrder } from "@/lib/step-sequence";
 import { partyOfRole } from "@/lib/turn";
 import { ArtBriefCard } from "./art-brief-card";
-import { ChatPreviewCard } from "./chat-preview-card";
 import { StepProductsTable } from "./step-products-table";
 import { StepFlowBar } from "./step-flow-bar";
 import { stepProductLanes } from "@/lib/step-products";
@@ -295,22 +295,6 @@ export async function FlowOrderInStep({
   const listed = byProduct
     ? shown.filter((r) => itemIdOf(r.key) === null)
     : shown;
-  // O produto aberto é uma tela só dele (dono, 05/12/2026): o material, os
-  // itens e a aprovação no meio e a conversa do produto à direita.
-  const itemChat = focusRow
-    ? await (
-        await import("@/lib/services/request-chat-preview")
-      )
-        .orderItemChatPreview(
-          user,
-          focusRow.itemId,
-          6,
-          // Arte: só a conversa com a agência (dono, 05/12/2026).
-          id === "order/art" ? (order.agencyId ?? null) : undefined,
-        )
-        .catch(() => null)
-    : null;
-
   // Passos do embarque, da origem, da certificação e das amostras do passo.
   const importFlow = await import("@/lib/services/import-flow");
   const importViews =
@@ -395,7 +379,6 @@ export async function FlowOrderInStep({
       : null;
   // Agenda da certificação (dono, 04/12/2026, H05): no passo Certificação,
   // para a Wellmix, a certificadora e o despachante do pedido.
-  const chatNames = await orderStepChatNames(user, order, stepChatRoles(id));
   const certAgenda =
     step.block === "order" && step.key === "certification"
       ? await (
@@ -583,52 +566,35 @@ export async function FlowOrderInStep({
     const viewerParty = wellmix ? "wellmix" : partyOfRole(user.role);
     const who = (r: Requirement) => t(`role.${r.role}` as DictionaryKey);
     return (
-      <div className="space-y-3" data-step-actions>
-        {open.length ? (
-          <ul className="space-y-3">
-            {open.map((r) => {
-              const own = ownScreenOf(r.key, order.id);
-              const act = canAct(r);
+      <StepActions
+        t={t}
+        later={later.length}
+        open={open.map((r) => {
+          const own = ownScreenOf(r.key, order.id);
+          const act = canAct(r);
+          const files = laneInputKeys(r.key, requirements).flatMap((input) => {
+            const file = docOf(input.documentId);
+            return file ? [{ label: input.label, file }] : [];
+          });
+          return (
+            <StepActionBlock
+              key={r.id}
+              t={t}
+              title={requirementLabel(t, r)}
+              by={who(r)}
+              optional={r.required === false}
               // A Wellmix registrando no lugar de quem é de fora: dito.
-              const onBehalf =
+              onBehalf={
                 act &&
-                partyOfRole(r.role) &&
-                partyOfRole(r.role) !== viewerParty;
-              return (
-                <li
-                  key={r.id}
-                  className="rounded-lg border border-zinc-200 p-3"
-                  data-flow-order-requirement={r.key}
-                  data-flow-order-item={itemIdOf(r.key) ?? undefined}
-                  data-status={r.status}
-                  data-step-action="open"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-zinc-900">
-                      {requirementLabel(t, r)}
-                    </span>
-                    {r.required === false ? (
-                      <Badge tone="neutral">{t("stepActions.optional")}</Badge>
-                    ) : null}
-                    {r.status === "rejected" ? (
-                      <Badge tone="danger">{t("reqStatus.rejected")}</Badge>
-                    ) : null}
-                  </div>
-                  <p className="mt-0.5 text-xs text-zinc-500">
-                    {t("stepActions.by", { who: who(r) })}
-                    {onBehalf ? ` · ${t("stepActions.onBehalf")}` : null}
-                  </p>
-                  {r.status === "rejected" && r.note ? (
-                    <p className="mt-1 text-xs text-red-700">{r.note}</p>
-                  ) : null}
-                  {laneInputKeys(r.key, requirements).map((input) => {
-                    const file = docOf(input.documentId);
-                    return file ? (
-                      <span
-                        key={file.id}
-                        className="mr-3 mt-1 inline-block text-xs text-zinc-600"
-                      >
-                        {t(input.label)}:{" "}
+                !!partyOfRole(r.role) &&
+                partyOfRole(r.role) !== viewerParty
+              }
+              rejected={r.status === "rejected" ? (r.note ?? true) : null}
+              facts={
+                files.length
+                  ? files.map(({ label, file }) => (
+                      <span key={file.id} className="mr-3 inline-block">
+                        {t(label)}:{" "}
                         <TextLink
                           href={`/api/files/${file.id}`}
                           target="_blank"
@@ -636,107 +602,67 @@ export async function FlowOrderInStep({
                           {file.name} (v{file.version})
                         </TextLink>
                       </span>
-                    ) : null;
-                  })}
-                  <div className="mt-2">
-                    {act ? (
-                      own ? (
-                        <LinkButton href={own.href} variant="secondary">
-                          {t(own.label)}
-                        </LinkButton>
-                      ) : (
-                        <RequirementForm
-                          requirement={r}
-                          orderId={order.id}
-                          t={t}
-                          returnTo={formReturnTo}
-                        />
-                      )
-                    ) : (
-                      <p
-                        className="text-sm text-zinc-600"
-                        data-step-action-waiting
-                      >
-                        {t("stepActions.waitingFor", { who: who(r) })}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              );
+                    ))
+                  : null
+              }
+              data={{
+                "data-flow-order-requirement": r.key,
+                "data-flow-order-item": itemIdOf(r.key) ?? undefined,
+                "data-status": r.status,
+              }}
+            >
+              {act ? (
+                own ? (
+                  <LinkButton href={own.href} variant="secondary">
+                    {t(own.label)}
+                  </LinkButton>
+                ) : (
+                  <RequirementForm
+                    requirement={r}
+                    orderId={order.id}
+                    t={t}
+                    returnTo={formReturnTo}
+                  />
+                )
+              ) : null}
+            </StepActionBlock>
+          );
+        })}
+        done={
+          <StepDoneTable
+            t={t}
+            rows={done.map((r) => {
+              const doc = docOf(r.documentId);
+              return {
+                key: r.id,
+                action: requirementLabel(t, r),
+                info: doc ? (
+                  <TextLink href={`/api/files/${doc.id}`} target="_blank">
+                    {doc.name} (v{doc.version})
+                  </TextLink>
+                ) : r.value && r.type !== "confirm" && r.type !== "approval" ? (
+                  r.type === "date" ? (
+                    formatDate(r.value, t)
+                  ) : (
+                    r.value
+                  )
+                ) : r.type === "approval" ? (
+                  t("stepActions.approved")
+                ) : (
+                  "—"
+                ),
+                by: r.submittedByUserId ? name(r.submittedByUserId) : "—",
+                at: r.submittedAt ? formatDate(r.submittedAt, t) : "—",
+                data: {
+                  "data-flow-order-requirement": r.key,
+                  "data-flow-order-item": itemIdOf(r.key) ?? undefined,
+                  "data-status": r.status,
+                },
+              };
             })}
-          </ul>
-        ) : !later.length && !done.length ? (
-          <p className="text-sm text-zinc-500">{t("stepActions.none")}</p>
-        ) : null}
-        {later.length ? (
-          <p
-            className="text-xs text-zinc-500"
-            data-step-actions-later={later.length}
-          >
-            {t("stepActions.later", { n: String(later.length) })}
-          </p>
-        ) : null}
-        {done.length ? (
-          <div data-step-actions-done>
-            <h3 className="mb-1 text-sm font-semibold text-zinc-700">
-              {t("stepActions.done")}
-            </h3>
-            <Table tools={false}>
-              <thead>
-                <tr>
-                  <Th>{t("stepActions.col.action")}</Th>
-                  <Th>{t("stepActions.col.info")}</Th>
-                  <Th>{t("stepActions.col.by")}</Th>
-                  <Th>{t("stepActions.col.at")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {done.map((r) => {
-                  const doc = docOf(r.documentId);
-                  return (
-                    <tr
-                      key={r.id}
-                      className={rowClass}
-                      data-flow-order-requirement={r.key}
-                      data-flow-order-item={itemIdOf(r.key) ?? undefined}
-                      data-status={r.status}
-                      data-step-action="done"
-                    >
-                      <Td className="font-medium text-zinc-900">
-                        {requirementLabel(t, r)}
-                      </Td>
-                      <Td>
-                        {doc ? (
-                          <TextLink
-                            href={`/api/files/${doc.id}`}
-                            target="_blank"
-                          >
-                            {doc.name} (v{doc.version})
-                          </TextLink>
-                        ) : r.value && r.type !== "confirm" ? (
-                          r.type === "date" ? (
-                            formatDate(r.value, t)
-                          ) : (
-                            r.value
-                          )
-                        ) : (
-                          "—"
-                        )}
-                      </Td>
-                      <Td className="whitespace-nowrap">
-                        {r.submittedByUserId ? name(r.submittedByUserId) : "—"}
-                      </Td>
-                      <Td className="whitespace-nowrap">
-                        {r.submittedAt ? formatDate(r.submittedAt, t) : "—"}
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </div>
-        ) : null}
-      </div>
+          />
+        }
+      />
     );
   };
 
@@ -770,86 +696,34 @@ export async function FlowOrderInStep({
         ) : null}
       </>
     ) : null;
-  // A conversa do pedido no passo, à direita (dono, 05/12/2026: nos níveis
-  // do pedido e do produto, a conversa entre as partes do passo).
-  const chatParty = wellmix ? stepChatParty(order, stepChatRoles(id)) : null;
-  const orderChat =
-    !focusRow && !orderSide && !creation
-      ? {
-          preview: await (
-            await import("@/lib/services/request-chat-preview")
-          )
-            .orderChatPreview(
-              user,
-              order.id,
-              6,
-              wellmix ? (chatParty?.id ?? null) : undefined,
-            )
-            .catch(() => null),
-          target:
-            !wellmix || chatParty
-              ? { orderId: order.id, partyId: chatParty?.id ?? null }
-              : null,
-        }
-      : null;
+  // A conversa do passo, à direita (dono, 05/12/2026): com cada parte do
+  // passo pelo Mapa, presa ao pedido neste passo ou ao produto aberto.
+  const chatCards = creation
+    ? null
+    : await stepChatCards({
+        t,
+        user,
+        order,
+        stepId: id,
+        stepLabel: t(stepLabelKey(step)),
+        orderItemId: focusRow?.itemId ?? null,
+        returnTo: focusRow ? formReturnTo : returnTo,
+        notes:
+          id === "order/art" && wellmixDesigner
+            ? {
+                agency: t("stepProducts.wellmixDesigner", {
+                  name: wellmixDesigner.name,
+                }),
+              }
+            : undefined,
+      });
   const aside =
-    focusRow || orderSide || orderChat ? (
+    focusRow || orderSide || chatCards ? (
       <aside
         className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20"
         data-flow-order-side={focusRow ? "product" : "order"}
       >
-        {orderChat ? (
-          <ChatPreviewCard
-            t={t}
-            preview={orderChat.preview}
-            target={orderChat.target}
-            label={t("stepActions.chat")}
-            unavailable={t("stepActions.noChat")}
-            empty={t("stepActions.chatEmpty")}
-          />
-        ) : null}
-        {focusRow ? (
-          id === "order/art" ? (
-            // Arte: a conversa é com a agência (o fornecedor não entra) e
-            // só sobre este produto, sem trocar de produto nem de empresa
-            // (dono, 05/12/2026).
-            <ChatPreviewCard
-              t={t}
-              preview={itemChat}
-              target={
-                order.agencyId
-                  ? {
-                      orderId: order.id,
-                      orderItemId: focusRow.itemId,
-                      partyId: order.agencyId,
-                      lock: true,
-                    }
-                  : null
-              }
-              label={t("stepProducts.chatAgency")}
-              unavailable={
-                wellmixDesigner
-                  ? t("stepProducts.wellmixDesigner", {
-                      name: wellmixDesigner.name,
-                    })
-                  : t("stepProducts.noAgency")
-              }
-              note={
-                wellmixDesigner
-                  ? t("stepProducts.wellmixDesigner", {
-                      name: wellmixDesigner.name,
-                    })
-                  : null
-              }
-            />
-          ) : (
-            <ChatPreviewCard
-              t={t}
-              preview={itemChat}
-              target={{ orderId: order.id, orderItemId: focusRow.itemId }}
-            />
-          )
-        ) : null}
+        {chatCards}
         {focusRow && artBrief ? (
           <ArtBriefCard
             t={t}
@@ -881,15 +755,6 @@ export async function FlowOrderInStep({
         }
         actions={
           <span className="flex flex-wrap items-center gap-3">
-            {/* Conversa na tela do passo (dono, 04/12/2026, H05). */}
-            <OrderStepChat
-              user={user}
-              order={order}
-              roles={stepChatRoles(id)}
-              names={chatNames}
-              back={returnTo}
-              t={t}
-            />
             {focusRow ? (
               <TextLink href={returnTo} data-flow-order-all>
                 {t("stepProducts.back", { n: order.number })}
@@ -1280,6 +1145,9 @@ export async function FlowOrderInStep({
               notice={notices.receiving}
               sections={step.key === "storage" ? ["storage"] : ["return"]}
               returnTo={returnTo}
+              canQuality={await receivingSvc.canDoQuality(user)}
+              showCustomerValues={canSeeMoney(user) || can(user, "sale.record")}
+              showSupplierValues={canSeePurchasePrice(user)}
             />
           ) : null}
           {certAgenda ? (

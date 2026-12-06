@@ -140,20 +140,26 @@ export default async function PayablesPage({
           : t("supplierTerms.waiting", { when: termWhen(t, i.base, i.days) }),
     },
     { key: "supplier", text: ({ payable }) => payable.supplier?.name ?? "—" },
-    {
-      key: "order",
-      text: ({ payable }) =>
-        `#${payable.order.number} ${payable.productName ?? ""}`,
-    },
+    { key: "order", text: ({ payable }) => `#${payable.order.number}` },
+    { key: "product", text: ({ payable }) => payable.productName ?? "—" },
     {
       key: "installment",
-      text: ({ installment: i }) =>
-        `${i.index}/${i.count} ${pct(i.percent)}% · ${termWhen(t, i.base, i.days)}`,
+      text: ({ installment: i }) => `${i.index}/${i.count}`,
+    },
+    { key: "percent", text: ({ installment: i }) => `${pct(i.percent)}%` },
+    {
+      key: "when",
+      text: ({ installment: i }) => termWhen(t, i.base, i.days),
     },
     {
       key: "amount",
       text: ({ payable, installment: i }) =>
         formatMoney(i.amount, payable.schedule.currency, t),
+    },
+    {
+      key: "paid",
+      text: ({ payable, installment: i }) =>
+        i.paid > 0 ? formatMoney(i.paid, payable.schedule.currency, t) : "—",
     },
     {
       key: "status",
@@ -353,8 +359,12 @@ export default async function PayablesPage({
                 {header(t("payables.col.due"), "due")}
                 {header(t("payables.supplier"), "supplier")}
                 {header(t("payables.col.order"), "order")}
+                {header(t("payables.col.product"), "product")}
                 {header(t("payables.col.installment"), "installment")}
+                {header(t("payables.col.percent"), "percent", "text-right")}
+                {header(t("payables.col.when"), "when")}
                 {header(t("payables.col.amount"), "amount", "text-right")}
+                {header(t("payables.col.paid"), "paid", "text-right")}
                 {header(t("payables.col.status"), "status")}
                 <Th>
                   <span className="sr-only">{t("payables.open")}</span>
@@ -403,35 +413,36 @@ export default async function PayablesPage({
                         "—"
                       )}
                     </Td>
-                    <Td className="min-w-40">
+                    <Td className="whitespace-nowrap">
                       <TextLink
                         href={`/app/orders/${payable.order.id}`}
                         className="font-medium"
                       >
                         #{payable.order.number}
                       </TextLink>
-                      <span className="block text-xs text-zinc-500">
-                        {payable.productName}
-                      </span>
                     </Td>
-                    <Td className="whitespace-nowrap">
-                      {i.index}/{i.count}{" "}
-                      <span className="text-xs text-zinc-500">
-                        {i.percent.toLocaleString(t.intl, {
-                          maximumFractionDigits: 2,
-                        })}
-                        % · {termWhen(t, i.base, i.days)}
-                      </span>
+                    <Td className="min-w-40">{payable.productName ?? "—"}</Td>
+                    <Td className="whitespace-nowrap tabular-nums">
+                      {i.index}/{i.count}
                     </Td>
                     <Td className="whitespace-nowrap text-right tabular-nums">
-                      <span className="font-semibold text-zinc-900">
-                        {money(i.amount)}
-                      </span>
-                      {i.paid > 0 && i.paid < i.amount - 0.005 ? (
-                        <span className="block text-xs text-zinc-500">
-                          {t("supplierTerms.partial", { paid: money(i.paid) })}
-                        </span>
-                      ) : null}
+                      {pct(i.percent)}%
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {termWhen(t, i.base, i.days)}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right font-semibold tabular-nums text-zinc-900">
+                      {money(i.amount)}
+                    </Td>
+                    <Td
+                      className={cx(
+                        "whitespace-nowrap text-right tabular-nums",
+                        i.paid > 0 && i.paid < i.amount - 0.005
+                          ? "text-amber-700"
+                          : "text-zinc-700",
+                      )}
+                    >
+                      {i.paid > 0 ? money(i.paid) : "—"}
                     </Td>
                     <Td className="whitespace-nowrap">
                       <Badge tone={INSTALLMENT_TONE[i.status]}>

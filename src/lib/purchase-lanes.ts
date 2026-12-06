@@ -347,6 +347,9 @@ export function prerequisitesOf(key: string): string[] {
 
 /** A aprovação e o requisito que ela confere (a validação da arte confere a arte). */
 export function approvalSourceOf(key: string): string | null {
+  // Embarque: o analista aprova o que a marítima informou (R23, R27).
+  if (key === "bl_approval") return "bl";
+  if (key === "shipped_approval") return "shipped";
   const item = itemIdOf(key);
   if (item && baseKeyOf(key) === LANE_KEYS.artReview)
     return laneKey(LANE_KEYS.art, item);

@@ -294,6 +294,13 @@ describe("fluxo completo: solicitação → entrega", () => {
       ).rejects.toThrow("ship_date_after_eta");
     }
     await fillStage(by("shipping_line", "armador"), order.id, "SHIPPING");
+    // A marítima informou o embarque; o analista aprova (mapa R27; dono,
+    // 05/12/2026). Antes da aprovação, o pedido segue no Embarque.
+    expect((await store.get("orders", order.id))!.status).toBe("SHIPPING");
+    const [approval] = await store.list("requirements", {
+      filter: { orderId: order.id, key: "shipped_approval" },
+    });
+    await decideRequirement(by("operator"), approval.id, "approve");
     expect((await store.get("orders", order.id))!.status).toBe("CUSTOMS");
     await fillStage(by("broker", "despachante"), order.id, "CUSTOMS");
     // Fase 5g: a situação gravada vem do marco atual; o Desembaraço segue
