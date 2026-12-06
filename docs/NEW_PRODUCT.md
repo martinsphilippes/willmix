@@ -112,3 +112,13 @@ A ficha do produto (`/app/products/<id>`) era uma página só, comprida, com os 
 - **Saiu** o quadro "Sugestão por foto (IA)" desta tela (as sugestões gravadas continuam no banco).
 
 Segunda etapa, à espera do dono: quais campos do formulário da ficha saem ou mudam (a lista está na resposta de 29/11/2026). Nenhum campo foi tirado ainda.
+
+## Lista de produtos: uma informação por coluna (dono, 06/12/2026)
+
+A tabela de Produtos (`/app/products`) segue o padrão de docs/FLOW_MENU.md ("Tabelas dos passos", regra 1): cada dado na sua coluna, "—" quando não há.
+
+- **Seleção, Foto e Nome** primeiro e fixos na rolagem horizontal (`pinnedColumns`); a Categoria vem depois.
+- O Nome deixou de levar os selos: **Aprovação** (pendente ou recusado, `data-product-approval-badge`) e **Variações** (quantas, `data-product-variants`) têm colunas próprias.
+- **Caixa master** virou **Qtd. caixa master** | **CBM (m³)**; **Material / cor** virou **Material** | **Cor**.
+- **Fornecedor** só com o principal; os vinculados foram para **Outros fornecedores**, pelo nome (no lugar do "+N").
+- "Abrir" pelo ícone padrão (`OpenLink`, `data-product-open`) no lugar do lápis, para a mesma ficha. O cabeçalho "SKU" passou para o i18n. A ordenação não mudou.

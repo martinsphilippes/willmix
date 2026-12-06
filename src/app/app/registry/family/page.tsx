@@ -19,6 +19,7 @@ import {
   Card,
   Field,
   Input,
+  OpenLink,
   PageHeader,
   Select,
   Table,
@@ -29,6 +30,7 @@ import {
   rowClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { pinnedColumns } from "@/components/pinned-columns";
 import {
   refreshFamilyRulesAction,
   saveFamilyPromptsAction,
@@ -47,6 +49,11 @@ import { visionError } from "../../products/_components/ai-section";
  * checklist da Preparação, certificações obrigatórias, agência de arte e
  * prompts de IA. A divisão fica em Equipe Interna → Famílias e divisões.
  * Mesma tela de acesso das antigas Linhas ("lines").
+ *
+ * Uma informação por coluna (dono, 06/12/2026): a antiga coluna IA virou
+ * Atributos obrigatórios | Regras de validação | Prompts, o vazio é "—",
+ * Cód. e Família ficam fixos na rolagem e o "Editar regras" virou o ícone de
+ * abrir (o editor segue em cima da tabela, pelo ?edit=).
  */
 
 const PAGE = "/app/registry/family";
@@ -84,6 +91,8 @@ export default async function FamilyRulesPage({
       : (visionError(t, error) ?? catalogError(t, error) ?? t("common.error"))
     : null;
   const agencyApplied = one("agencyApplied");
+  // Cód. e Família fixos na rolagem (dono, 06/12/2026).
+  const pin = pinnedColumns(["4rem", "12rem"]);
 
   return (
     <div data-registry="family">
@@ -140,16 +149,26 @@ export default async function FamilyRulesPage({
         <Table>
           <thead>
             <tr>
-              <Th>{t("familyRules.col.code")}</Th>
-              <Th>{t("familyRules.col.family")}</Th>
+              <Th className={pin.cell(0, true)} style={pin.style(0)}>
+                {t("familyRules.col.code")}
+              </Th>
+              <Th className={pin.cell(1, true)} style={pin.style(1)}>
+                {t("familyRules.col.family")}
+              </Th>
               <Th className="text-right">{t("familyRules.col.groups")}</Th>
               <Th>{t("lines.requirements")}</Th>
               <Th>{t("catalog.lines.certifications")}</Th>
               <Th>{t("catalog.lines.agency")}</Th>
-              <Th>{t("vision.lines.title")}</Th>
+              <Th>{t("familyRules.col.attributes")}</Th>
+              <Th className="text-right">
+                {t("familyRules.col.validationRules")}
+              </Th>
+              <Th>{t("familyRules.col.prompts")}</Th>
               <Th>{t("team.col.division")}</Th>
               <Th>{t("familyRules.col.status")}</Th>
-              <Th className="text-right">{t("lines.actions")}</Th>
+              <Th className="w-10">
+                <span className="sr-only">{t("lines.actions")}</span>
+              </Th>
             </tr>
           </thead>
           <tbody>
@@ -160,12 +179,24 @@ export default async function FamilyRulesPage({
               return (
                 <tr
                   key={f.id}
-                  className={rowClass}
+                  className={`${rowClass} ${pin.row}`}
                   data-registry-row={f.code}
                   data-family-row={f.code}
                 >
-                  <Td className="tabular-nums">{f.code}</Td>
-                  <Td className="font-semibold text-zinc-900">{f.name}</Td>
+                  <Td
+                    className={`tabular-nums ${pin.cell(0)}`}
+                    style={pin.style(0)}
+                  >
+                    <div style={pin.box(0)}>{f.code}</div>
+                  </Td>
+                  <Td
+                    className={`font-semibold text-zinc-900 ${pin.cell(1)}`}
+                    style={pin.style(1)}
+                  >
+                    <div style={pin.box(1)} className="whitespace-normal">
+                      {f.name}
+                    </div>
+                  </Td>
                   <Td className="text-right tabular-nums">
                     {groupCount.get(f.code) ?? 0}
                   </Td>
@@ -196,9 +227,7 @@ export default async function FamilyRulesPage({
                           </Badge>
                         ))
                       ) : (
-                        <span className="text-zinc-500">
-                          {t("catalog.lines.certifications.none")}
-                        </span>
+                        <span className="text-zinc-500">—</span>
                       )}
                     </div>
                   </Td>
@@ -208,29 +237,39 @@ export default async function FamilyRulesPage({
                       : "—"}
                   </Td>
                   <Td>
-                    <div className="flex flex-wrap items-center gap-1 text-xs">
-                      {prompts?.requiredAttributes?.map((a) => (
-                        <Badge key={a} tone="info">
-                          {a}
-                        </Badge>
-                      ))}
-                      {prompts?.validationRules?.length ? (
-                        <Badge tone="warning">
-                          {t("vision.lines.rules.count", {
-                            count: prompts.validationRules.length,
-                          })}
-                        </Badge>
-                      ) : null}
-                      {prompts?.descriptionPrompt ||
-                      prompts?.marketingPrompt ||
-                      prompts?.imagePrompt ? (
-                        <Badge tone="success">
-                          {t("vision.lines.configured")}
-                        </Badge>
-                      ) : (
-                        <Badge>{t("vision.lines.notConfigured")}</Badge>
-                      )}
-                    </div>
+                    {prompts?.requiredAttributes?.length ? (
+                      <div className="flex flex-wrap items-center gap-1 text-xs">
+                        {prompts.requiredAttributes.map((a) => (
+                          <Badge key={a} tone="info">
+                            {a}
+                          </Badge>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-zinc-500">—</span>
+                    )}
+                  </Td>
+                  <Td className="text-right tabular-nums">
+                    {prompts?.validationRules?.length ? (
+                      <span
+                        data-family-rules-count={prompts.validationRules.length}
+                      >
+                        {prompts.validationRules.length}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-500">—</span>
+                    )}
+                  </Td>
+                  <Td>
+                    {prompts?.descriptionPrompt ||
+                    prompts?.marketingPrompt ||
+                    prompts?.imagePrompt ? (
+                      <Badge tone="success">
+                        {t("vision.lines.configured")}
+                      </Badge>
+                    ) : (
+                      <Badge>{t("vision.lines.notConfigured")}</Badge>
+                    )}
                   </Td>
                   <Td className="text-sm">
                     {rules.division
@@ -244,18 +283,24 @@ export default async function FamilyRulesPage({
                         : t("familyRules.inactive")}
                     </Badge>
                   </Td>
-                  <Td className="whitespace-nowrap text-right">
-                    <Link
+                  <Td className="whitespace-nowrap">
+                    {/* Abre (ou fecha) o editor das regras em cima da
+                        tabela, pelo mesmo ?edit= de antes. */}
+                    <OpenLink
                       href={
                         open
                           ? PAGE
                           : `${PAGE}?edit=${encodeURIComponent(f.code)}`
                       }
-                      className={linkClass}
+                      label={
+                        open ? t("familyRules.close") : t("familyRules.edit")
+                      }
+                      aria-current={open ? "true" : undefined}
+                      className={
+                        open ? "bg-brand-50 text-brand-700" : undefined
+                      }
                       data-family-open={f.code}
-                    >
-                      {open ? t("familyRules.close") : t("familyRules.edit")}
-                    </Link>
+                    />
                   </Td>
                 </tr>
               );

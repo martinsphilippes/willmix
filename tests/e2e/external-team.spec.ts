@@ -95,14 +95,17 @@ test.describe("Equipe Externa", () => {
       "Nome",
       "Tipo",
       "Situação",
-      "Login de Acesso",
+      "Acesso",
+      "Logins ativos",
+      "Logins inativos",
       "País",
       "E-mail",
+      "Ações",
     ];
     await expect(heads).toHaveCount(expected.length);
     for (const [i, label] of expected.entries())
       await expect(heads.nth(i)).toContainText(label);
-    await expect(page.locator("[data-parties-filters] th")).toHaveCount(6);
+    await expect(page.locator("[data-parties-filters] th")).toHaveCount(9);
     await expect(page.locator("[data-parties-clear]")).toHaveCount(0);
 
     // Nome (texto).

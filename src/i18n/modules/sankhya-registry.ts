@@ -60,6 +60,10 @@ export const pt = {
   "registry.col.line": "Linha",
   "registry.col.layout": "Layout",
   "registry.col.status": "Situação",
+  "registry.col.subgroupCode": "Cód. sub grupo",
+  "registry.col.collectionCode": "Cód. coleção",
+  "registry.col.categoryCode": "Cód. categoria",
+  "registry.col.brandCode": "Cód. marca",
   "registry.page.group.title": "Grupos de produto",
   "registry.page.group.subtitle":
     "Os grupos do Sankhya que recebem produto, com Sub grupo, Coleção e Categoria. O novo grupo é incluído no Sankhya.",
@@ -153,6 +157,10 @@ export const en = {
   "registry.col.line": "Line",
   "registry.col.layout": "Layout",
   "registry.col.status": "Status",
+  "registry.col.subgroupCode": "Subgroup code",
+  "registry.col.collectionCode": "Collection code",
+  "registry.col.categoryCode": "Category code",
+  "registry.col.brandCode": "Brand code",
   "registry.page.group.title": "Product groups",
   "registry.page.group.subtitle":
     "The Sankhya groups that take products, with Subgroup, Collection and Category. A new group is created in Sankhya.",
@@ -243,6 +251,10 @@ export const zh = {
   "registry.col.line": "系列",
   "registry.col.layout": "版式",
   "registry.col.status": "状态",
+  "registry.col.subgroupCode": "子分组代码",
+  "registry.col.collectionCode": "系列集代码",
+  "registry.col.categoryCode": "类别代码",
+  "registry.col.brandCode": "品牌代码",
   "registry.page.group.title": "产品分组",
   "registry.page.group.subtitle":
     "Sankhya 中可挂产品的分组及其子分组、系列集和类别。新分组在 Sankhya 中创建。",

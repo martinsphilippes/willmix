@@ -78,9 +78,9 @@ export default async function PaymentConditionPage({
       ) : null}
       <Card>
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-          <Badge tone="info">Sankhya</Badge>
+          <Badge tone="info">{t("paymentConditions.sankhyaBadge")}</Badge>
           <span className="font-mono text-xs">
-            CODTIPVENDA {condition.code}
+            {t("paymentConditions.sankhyaCode", { code: condition.code })}
           </span>
           {condition.active ? null : (
             <Badge tone="warning">{t("paymentConditions.inactiveHint")}</Badge>

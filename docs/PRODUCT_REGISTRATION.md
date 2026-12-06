@@ -354,6 +354,8 @@ A antiga tela **Linhas** (`/app/lines`) não era o Cód. da Linha: as linhas do 
 
 Código: `src/lib/sankhya-registry.ts`, `src/lib/services/sankhya-registry.ts`, `src/app/app/actions/sankhya-registry.ts`, `src/components/registry-create.tsx`, a opção `create` do `SearchPicker`, `src/app/app/registry/[kind]/page.tsx`.
 
+Uma informação por coluna (dono, 06/12/2026; docs/FLOW_MENU.md, "Tabelas dos passos", regra 1): em Grupos de produto, o código e o nome do Sub grupo, da Coleção e da Categoria saíram do "código - nome" numa célula só e viraram colunas separadas (Cód. sub grupo | Sub grupo | Cód. coleção | Coleção | Cód. categoria | Categoria); em Layouts de embalagem, Cód. marca | Marca Wellmix. Sem valor, "—".
+
 ### Ainda não confirmado
 
 - O teste das três inclusões com o usuário do portal (a consultoria testou com o dela).

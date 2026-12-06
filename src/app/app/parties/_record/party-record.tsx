@@ -7,6 +7,7 @@ import { canOpen } from "@/lib/auth/screens";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { servesFamilies } from "@/lib/party-families";
 import { PartyFamiliesCard } from "@/components/party-families-card";
+import { HoverZoomPhoto } from "@/components/hover-zoom-photo";
 import {
   getStore,
   LOCALES,
@@ -1000,15 +1001,27 @@ export async function renderPartyRecord({
             {supplierProducts.length === 0 ? (
               <Empty>{t("catalog.party.products.empty")}</Empty>
             ) : (
+              /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
+                 SKU | Papel | Cód. fornecedor | Preço | MOQ, com a foto
+                 primeiro e o ícone de abrir o produto no fim. O preço segue
+                 só para quem vê o preço de compra (seesPrice). */
               <Table>
                 <thead>
                   <tr>
+                    <Th className="w-14">
+                      {t("catalog.party.products.photo")}
+                    </Th>
                     <Th>{t("common.product")}</Th>
+                    <Th>{t("catalog.party.products.sku")}</Th>
+                    <Th>{t("common.role")}</Th>
                     <Th>{t("catalog.supplierSku")}</Th>
                     {seesPrice ? (
                       <Th className="text-right">{t("common.price")}</Th>
                     ) : null}
                     <Th className="text-right">{t("catalog.moq")}</Th>
+                    <Th className="w-10">
+                      <span className="sr-only">{t("common.actions")}</span>
+                    </Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1019,6 +1032,11 @@ export async function renderPartyRecord({
                         className={rowClass}
                         data-party-product={p.id}
                       >
+                        <Td>
+                          <HoverZoomPhoto
+                            photoId={p.primaryPhotoDocumentId ?? null}
+                          />
+                        </Td>
                         <Td className="font-medium">
                           <TextLink
                             href={`/app/products/${p.id}`}
@@ -1026,18 +1044,20 @@ export async function renderPartyRecord({
                           >
                             {p.name}
                           </TextLink>
-                          <span className="block text-xs font-normal text-zinc-500">
-                            {p.sku ? (
-                              <span className="font-mono">{p.sku} · </span>
-                            ) : null}
-                            {main
-                              ? t("productSuppliers.partyRole.main")
-                              : t("productSuppliers.partyRole.linked")}
-                          </span>
                         </Td>
                         <Td>
                           <span className="font-mono text-xs">
-                            {code ?? "—"}
+                            {p.sku || "—"}
+                          </span>
+                        </Td>
+                        <Td>
+                          {main
+                            ? t("productSuppliers.partyRole.main")
+                            : t("productSuppliers.partyRole.linked")}
+                        </Td>
+                        <Td>
+                          <span className="font-mono text-xs">
+                            {code || "—"}
                           </span>
                         </Td>
                         {seesPrice ? (
@@ -1049,6 +1069,12 @@ export async function renderPartyRecord({
                         ) : null}
                         <Td className="text-right tabular-nums">
                           {moq !== null ? moq.toLocaleString(t.intl) : "—"}
+                        </Td>
+                        <Td>
+                          <OpenLink
+                            href={`/app/products/${p.id}`}
+                            label={t("catalog.party.products.open")}
+                          />
                         </Td>
                       </tr>
                     ),

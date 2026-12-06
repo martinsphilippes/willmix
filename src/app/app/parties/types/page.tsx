@@ -32,6 +32,8 @@ import {
   Field,
   Input,
   LinkButton,
+  OpenLink,
+  Table,
   Td,
   Textarea,
   Th,
@@ -42,6 +44,7 @@ import { AutoApply } from "@/components/auto-apply";
 import { RowMenu } from "@/components/row-menu";
 import { SidePanel } from "@/components/side-panel";
 import { PartiesHeader } from "../_components/parties-header";
+import { pinnedColumns } from "@/components/pinned-columns";
 
 /*
  * Tipos de parceiro (docs/PARTNER_TYPES.md), aba de Cadastros → Parceiros
@@ -50,6 +53,11 @@ import { PartiesHeader } from "../_components/parties-header";
  * cada linha. Quem abre Cadastros vê; só o administrador cria e altera (as
  * ações e o serviço conferem de novo). "Configurar telas" abre Acessos
  * externos já no perfil do tipo.
+ *
+ * Uma informação por coluna (dono, 06/12/2026): Tipo | Chave | Origem |
+ * Descrição | Situação | Login | Parceiros | Perfil, na tabela padrão
+ * (`Table`), com o Tipo fixo na rolagem e "Configurar telas" como ícone na
+ * coluna de ações.
  */
 
 const TYPES = "/app/parties/types";
@@ -198,6 +206,8 @@ export default async function PartnerTypesPage({
     </LinkButton>
   );
 
+  const pin = pinnedColumns(["10rem"]);
+
   return (
     <>
       <PartiesHeader
@@ -254,24 +264,26 @@ export default async function PartnerTypesPage({
         {rows.length === 0 ? (
           <Empty>{t("tableTools.none")}</Empty>
         ) : (
-          <div className="-mx-3.5 overflow-x-auto sm:mx-0">
-            <table className="w-full text-left text-sm" data-partner-type-list>
+          <div data-partner-type-list>
+            <Table searchable={false} paginated={false}>
               <thead>
                 <tr>
-                  <Th>{t("partnerTypes.col.type")}</Th>
-                  <Th>{t("common.status")}</Th>
-                  <Th className="hidden sm:table-cell">
-                    {t("partnerTypes.col.login")}
+                  <Th className={pin.cell(0, true)} style={pin.style(0)}>
+                    {t("partnerTypes.col.type")}
                   </Th>
+                  <Th>{t("partnerTypes.col.key")}</Th>
+                  <Th>{t("partnerTypes.col.origin")}</Th>
+                  <Th>{t("partnerTypes.col.description")}</Th>
+                  <Th>{t("common.status")}</Th>
+                  <Th>{t("partnerTypes.col.login")}</Th>
                   <Th className="text-right">{t("partnerTypes.parties")}</Th>
                   {/* Tipo e perfil de login são coisas diferentes (dono,
                       17/11/2026; docs/EQUIPE_ACESSOS.md, R6): o perfil que
-                      os logins do tipo usam, com o atalho para as telas. */}
-                  <Th className="hidden md:table-cell">
-                    {t("partnerTypes.col.profile")}
-                  </Th>
+                      os logins do tipo usam; o atalho para as telas fica no
+                      ícone da coluna de ações. */}
+                  <Th>{t("partnerTypes.col.profile")}</Th>
                   {admin ? (
-                    <Th className="w-10">
+                    <Th className="w-20">
                       <span className="sr-only">{t("common.actions")}</span>
                     </Th>
                   ) : null}
@@ -281,59 +293,31 @@ export default async function PartnerTypesPage({
                 {rows.map((entry) => {
                   const name = partnerTypeName(entry, t.locale);
                   const used = count.get(entry.value) ?? 0;
-                  // "Configurar telas": na coluna própria; em tela estreita,
-                  // embaixo do nome (outro marcador, para não duplicar).
-                  const configureLink = (narrow: boolean) =>
-                    admin && entry.profileKey ? (
-                      <Link
-                        href={`/app/parties/access?profile=${encodeURIComponent(entry.profileKey)}`}
-                        className="whitespace-nowrap text-sm font-medium text-brand-700 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-600"
-                        {...(narrow
-                          ? { "data-partner-type-access-narrow": entry.key }
-                          : { "data-partner-type-access": entry.key })}
-                      >
-                        {t("partnerAccess.configure")}
-                      </Link>
-                    ) : null;
-                  const configure = configureLink(false);
                   return (
                     <tr
                       key={entry.value}
-                      className={rowClass}
+                      className={`${rowClass} ${pin.row}`}
                       data-partner-type={entry.key}
                       data-partner-type-active={entry.active ? "1" : "0"}
                     >
-                      <Td>
+                      <Td className={pin.cell(0)} style={pin.style(0)}>
                         <span
-                          className="block font-semibold text-zinc-900"
-                          title={entry.description ?? undefined}
+                          style={pin.box(0)}
+                          className="block whitespace-normal font-semibold text-zinc-900"
                         >
                           {name}
                         </span>
-                        <span className="block text-xs text-zinc-500">
-                          {entry.key} ·{" "}
-                          {t(
-                            entry.builtin
-                              ? "partnerTypes.origin.builtin"
-                              : "partnerTypes.origin.custom",
-                          )}
-                          {entry.description ? ` · ${entry.description}` : ""}
-                        </span>
-                        {/* Telas estreitas: login e "Configurar telas" aqui. */}
-                        <span className="mt-1 flex flex-wrap items-center gap-2 sm:hidden">
-                          <Badge tone={entry.loginRole ? "info" : "neutral"}>
-                            {t(
-                              entry.loginRole
-                                ? "partnerTypes.login.yes"
-                                : "partnerTypes.login.no",
-                            )}
-                          </Badge>
-                        </span>
-                        {configure ? (
-                          <span className="mt-1 block md:hidden">
-                            {configureLink(true)}
-                          </span>
-                        ) : null}
+                      </Td>
+                      <Td className="text-xs text-zinc-600">{entry.key}</Td>
+                      <Td>
+                        {t(
+                          entry.builtin
+                            ? "partnerTypes.origin.builtin"
+                            : "partnerTypes.origin.custom",
+                        )}
+                      </Td>
+                      <Td className="min-w-48 whitespace-normal text-zinc-600">
+                        {entry.description || "—"}
                       </Td>
                       <Td>
                         <Badge tone={entry.active ? "success" : "neutral"}>
@@ -344,27 +328,29 @@ export default async function PartnerTypesPage({
                           )}
                         </Badge>
                       </Td>
-                      <Td className="hidden sm:table-cell">
-                        {t(entry.loginRole ? "common.yes" : "common.no")}
-                      </Td>
+                      <Td>{t(entry.loginRole ? "common.yes" : "common.no")}</Td>
                       <Td
                         className="text-right tabular-nums"
                         data-partner-type-count={used}
                       >
                         {used}
                       </Td>
-                      <Td
-                        className="hidden md:table-cell"
-                        data-partner-type-profile={entry.profileKey ?? ""}
-                      >
-                        <span className="block text-sm text-zinc-800">
-                          {profileText(entry.profileKey)}
-                        </span>
-                        {configure}
+                      <Td data-partner-type-profile={entry.profileKey ?? ""}>
+                        {profileText(entry.profileKey)}
                       </Td>
                       {admin ? (
                         <>
-                          <Td className="text-right">
+                          <Td className="whitespace-nowrap text-right">
+                            {/* "Configurar telas" (antes um link na coluna
+                                Perfil; dono, 06/12/2026): o ícone de abrir,
+                                já no perfil do tipo em Acessos externos. */}
+                            {entry.profileKey ? (
+                              <OpenLink
+                                href={`/app/parties/access?profile=${encodeURIComponent(entry.profileKey)}`}
+                                label={t("partnerAccess.configure")}
+                                data-partner-type-access={entry.key}
+                              />
+                            ) : null}
                             <RowMenu
                               label={t("partnerTypes.menu", { name })}
                               data-partner-type-menu={entry.key}
@@ -423,7 +409,7 @@ export default async function PartnerTypesPage({
                   );
                 })}
               </tbody>
-            </table>
+            </Table>
           </div>
         )}
         {/* O que a coluna Parceiros conta (dono, 16/11/2026): cadastros de
