@@ -235,7 +235,7 @@ Pedido do dono: "varredura completa no portal para deixarmos de ter tabelas mal 
    - cada ação aberta mostra o que é, **Quem faz** (o papel do item; nos passos de importação, quem faz e quem valida), se é opcional, o motivo da recusa e o formulário certo dela (enviar, informar, validar ou recusar) ou "Aguardando <quem>"; quando a Wellmix registra pelo papel de outra empresa, a linha diz "você registra no lugar dela";
    - o que já foi feito vai para a tabela **Já feito** (Ação, Informado, Quem fez, Em), uma informação por coluna;
    - na coluna da direita, a conversa do passo (ver a regra 6).
-   Vale para os itens de etapa (`FlowOrderStep`, `guidedActions`), para os passos do embarque, da origem e da certificação (`ImportFlowCard` com `guided`) e para os cartões da Produção, do Recebimento, do Frete e da agenda da certificação. Nos passos por produto (Material de arte, Arte, Certificação por produto), o nível 2 é a tabela dos produtos e o nível 3 o produto sozinho (`?item=`).
+     Vale para os itens de etapa (`FlowOrderStep`, `guidedActions`), para os passos do embarque, da origem e da certificação (`ImportFlowCard` com `guided`) e para os cartões da Produção, do Recebimento, do Frete e da agenda da certificação. Nos passos por produto (Material de arte, Arte, Certificação por produto), o nível 2 é a tabela dos produtos e o nível 3 o produto sozinho (`?item=`).
 4. **Foto na primeira coluna** em toda tabela de produtos: na tabela dos produtos do passo, no relatório de inspeção, nos SKUs da Produção, na conferência do Recebimento, nos itens do container e no Estoque.
 5. **Todos os lados iguais** (dono, 05/12/2026): a lista do passo é só a lista para todos, da Wellmix e de fora (`listOnlyFor` sempre verdadeiro); os cartões por pedido embaixo da lista saíram (`FlowRequirementWork`, `FlowProductionWork`, `FlowReceivingWork`, `FlowFreightWork`, `FlowStepWork`). O parceiro abre o pedido pela linha e trabalha no pedido no passo, como a Wellmix.
 6. **A conversa é das partes do passo e do assunto da tela** (dono, 05/12/2026: "os chats direcionados aos interessados no passo… se o passo é sobre o pedido, o chat também deve ser sobre o pedido, neste passo, e não deve poder selecionar um produto"):
@@ -265,14 +265,24 @@ O detalhe do pedido (`/app/orders/<id>`) usa o `ImportFlowCard` sem o guiado: a 
 
 Cada rodada confere as telas do passo com o login de cada lado, pela Visão por perfil (docs/PROFILE_VIEW.md), antes de dar a tela por pronta:
 
-| Lado | Quem | O que precisa ver no passo |
-|---|---|---|
-| Interno | Analista / Operação, Comprador, GP, Marketing, Cadastro, Financeiro, Fiscal, Comex, administrador | as ações dele primeiro ("Para você"), as que ele registra no lugar de outra empresa marcadas, o que espera de fora com o nome de quem, uma conversa com cada parte do passo |
-| Externo, origem | Supplier/Trading, Factory (só com autorização), OCP/certificadora, agência | só os pedidos e produtos dele, só a ação dele com o formulário, sem preço de compra de outro e sem as ações internas; a conversa com a Wellmix |
-| Externo, logística | marítima / agente de carga, despachante, transportadora | o pedido no passo com as ações dele na ordem do Mapa (BL antes do embarque, documentos antes da liberação), o que já informou e a conversa com a Wellmix |
-| Externo, cliente | cliente | só o que ele decide ou acompanha (confirmação, entrega, recebimento), sem custos nem preço de compra |
+| Lado               | Quem                                                                                              | O que precisa ver no passo                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interno            | Analista / Operação, Comprador, GP, Marketing, Cadastro, Financeiro, Fiscal, Comex, administrador | as ações dele primeiro ("Para você"), as que ele registra no lugar de outra empresa marcadas, o que espera de fora com o nome de quem, uma conversa com cada parte do passo |
+| Externo, origem    | Supplier/Trading, Factory (só com autorização), OCP/certificadora, agência                        | só os pedidos e produtos dele, só a ação dele com o formulário, sem preço de compra de outro e sem as ações internas; a conversa com a Wellmix                              |
+| Externo, logística | marítima / agente de carga, despachante, transportadora                                           | o pedido no passo com as ações dele na ordem do Mapa (BL antes do embarque, documentos antes da liberação), o que já informou e a conversa com a Wellmix                    |
+| Externo, cliente   | cliente                                                                                           | só o que ele decide ou acompanha (confirmação, entrega, recebimento), sem custos nem preço de compra                                                                        |
 
-Rodadas: (1) passos de pedido: lista, ações guiadas, conversa (feito); (2) os cartões no formato antigo: Produção, Recebimento, Frete, agenda da certificação, histórico antigo da inspeção, as Amostras e Ofertas de Vendas e as tabelas de Containers, Estoque, Contas a pagar, Carteira e Financeiro (feito, 05/12/2026); (3) conferência de cada passo com cada lado da tabela acima, pela Visão, e o ajuste do que um lado vê a mais ou a menos.
+Rodadas: (1) passos de pedido: lista, ações guiadas, conversa (feito); (2) os cartões no formato antigo: Produção, Recebimento, Frete, agenda da certificação, histórico antigo da inspeção, as Amostras e Ofertas de Vendas e as tabelas de Containers, Estoque, Contas a pagar, Carteira e Financeiro (feito, 05/12/2026); (3) conferência de cada passo com cada lado da tabela acima, pela Visão, e o ajuste do que um lado vê a mais ou a menos (feito, 06/12/2026, abaixo).
+
+**Rodada 3, o que a conferência achou e mudou (06/12/2026).** Dez pedidos de teste, um em cada etapa, abertos em todos os passos com cada perfil da Visão (as funções da equipe e os perfis de fora). Cada lado abre só os passos e os pedidos dele, sem preço de compra; a conversa de quem é de fora é só com a Wellmix. Ajustes:
+
+- **Quem é de fora vê a aprovação da Wellmix do que é dele.** A marítima, depois de confirmar o embarque, vê "Aprovar o embarque · Aguardando Operador Wellmix" (antes o pedido parecia parado sem motivo); vale para toda aprovação (`approvalSourceOf`: BL, embarque, arte da agência).
+- **Produto aberto no quadro guiado.** O nível 3 (`?item=`, Material de arte, Arte, Certificação) usava a lista antiga, sem "Quem faz"; agora é o mesmo quadro "Ações deste passo" do pedido, na ordem das raias (a validação e a arte final aparecem depois da arte).
+- **Passo Pedidos** (criação): a conversa com o fornecedor na coluna da direita e a foto na primeira coluna da tabela dos itens.
+- **"Quem faz" com o nome do papel** nos passos da importação e da certificação ("Comex (assessoria)", "Agente de carga", "OCP (certificação)", "Financeiro"), como nos itens de etapa; antes "comex", "financeiro" em minúsculas.
+- **Documentos de carga:** o comex (gera a invoice e o packing list) entrou nas conversas do passo.
+- **Cliente e fornecedor no pedido** (`requirementVisibleTo`, `src/lib/order-view.ts`): os custos da importação (custos previstos e realizados do despachante) saem para os dois; o cliente também não vê as ações internas da Wellmix nem as do fornecedor (ficha de compra, conferências). O andamento que o cliente acompanha (embarque, chegada, desembaraço, entrega) continua.
+- **Visão do comex e dos outros parceiros da importação:** a regra "o parceiro é do pedido" passou pelo helper da Visão (`ownsParty` em `actsAs`); antes a Visão mostrava "Aguardando Comex" para o próprio comex.
 
 ### Quem espera o quê de quem (dono, 05/12/2026)
 

@@ -35,7 +35,14 @@ const STEP_PARTIES: Record<string, PartyType[]> = {
   "production/booking": ["shipping_line", "logistics"], // R8
   "production/logistics": ["supplier", "shipping_line"], // R17, R18
   "production/loading": ["supplier", "logistics"], // R19, R20, R7, R25
-  "production/cargo-docs": ["supplier", "shipping_line", "logistics", "broker"], // R21 a R23
+  // Invoice e packing list: o comex gera (R21).
+  "production/cargo-docs": [
+    "supplier",
+    "comex",
+    "shipping_line",
+    "logistics",
+    "broker",
+  ], // R21 a R23
   "production/shipment": ["shipping_line", "supplier"], // R26, R27
   "delivery/lpco": ["broker", "comex"], // E5
   "delivery/cargo-presence": ["broker", "comex"], // E6, E7

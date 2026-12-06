@@ -1,5 +1,8 @@
 import { ownsParty } from "@/lib/auth/profile-view";
 import { stepChatCards } from "./step-chat-cards";
+import { productPhotoList } from "@/lib/services/product-list";
+import { PhotoGallery } from "./photo-gallery";
+import { galleryProps } from "./photo-gallery-props";
 import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
 import {
   can,
@@ -30,6 +33,7 @@ import {
   INSPECTION_SHEET_SENT_KEY,
   PRODUCTION_VIDEO_KEY,
   RETIRED_INSPECTION_KEYS,
+  approvalSourceOf,
   SUPPLIER_CONFORMITY_KEY,
   isRetiredInspectionItem,
   isRoutedLaneKey,
@@ -154,6 +158,17 @@ export async function FlowOrderInStep({
       ? store.get("parties", order.customerId)
       : Promise.resolve(null),
   ]);
+  const approvesOwn = (r: Requirement) => {
+    const source = approvalSourceOf(r.key);
+    return (
+      !!source &&
+      requirements.some(
+        (x) =>
+          x.key === source &&
+          (x.role === user.role || canSubmitRequirement(user, order, x)),
+      )
+    );
+  };
   // Itens do passo (fase 5g: pelo passo gravado no item), feitos e abertos;
   // o parceiro só vê os do papel dele (ou os que ele pode fazer).
   const mine = requirements
@@ -161,7 +176,14 @@ export async function FlowOrderInStep({
     .filter((r) => !isRetiredInspectionItem(r))
     .filter(
       (r) =>
-        wellmix || r.role === user.role || canSubmitRequirement(user, order, r),
+        wellmix ||
+        r.role === user.role ||
+        canSubmitRequirement(user, order, r) ||
+        // A aprovação da Wellmix do que é dele (o BL e o embarque da
+        // marítima, a arte da agência): fica à vista como "Aguardando
+        // Analista", para ele saber que o pedido espera a Wellmix (regras
+        // de consistência, docs/FLOW_MENU.md, rodada 3).
+        approvesOwn(r),
     )
     .filter((r) =>
       flowStepsOf({
@@ -423,6 +445,27 @@ export async function FlowOrderInStep({
   const items = creation
     ? await store.list("order_items", { filter: { orderId: order.id } })
     : [];
+  // Foto na primeira coluna da tabela dos produtos (regra 4 do padrão,
+  // docs/FLOW_MENU.md): a primeira do catálogo, como a tabela dos produtos
+  // do passo.
+  const itemPhotos = new Map<string, string>();
+  if (creation && items.length) {
+    const ids = [
+      ...new Set(items.map((i) => i.productId).filter((x): x is string => !!x)),
+    ];
+    const [products, photos] = ids.length
+      ? await Promise.all([
+          store.list("products", { filter: { id: ids } }),
+          store
+            .list("product_photos", { filter: { productId: ids } })
+            .catch(() => []),
+        ])
+      : [[], []];
+    for (const p of products) {
+      const first = productPhotoList(p, photos)[0]?.documentId;
+      if (first) itemPhotos.set(p.id, first);
+    }
+  }
   const { OrderRoundsSection } = creation
     ? await import("@/app/app/orders/[id]/_components/rounds")
     : { OrderRoundsSection: null };
@@ -460,92 +503,6 @@ export async function FlowOrderInStep({
     focusRow && artBrief
       ? (artBrief.products.find((p) => p.itemId === focusRow.itemId) ?? null)
       : null;
-
-  /** Um item do passo: situação, quem enviou, o que espera e o formulário. */
-  const itemRow = (r: Requirement) => {
-    const doc = docOf(r.documentId);
-    const own = ownScreenOf(r.key, order.id);
-    return (
-      <li
-        key={r.id}
-        className="flex flex-col gap-2 py-2.5 @container"
-        data-flow-order-requirement={r.key}
-        data-flow-order-item={itemIdOf(r.key) ?? undefined}
-        data-status={r.status}
-      >
-        <div className="min-w-0 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-zinc-900">
-              {requirementLabel(t, r)}
-            </span>
-            <Badge
-              tone={
-                r.status === "done"
-                  ? "success"
-                  : r.status === "rejected"
-                    ? "danger"
-                    : "neutral"
-              }
-            >
-              {t(`reqStatus.${r.status}`)}
-            </Badge>
-          </div>
-          {r.status !== "pending" ? (
-            <p className="mt-0.5 text-xs text-zinc-500">
-              {doc ? (
-                <TextLink href={`/api/files/${doc.id}`} target="_blank">
-                  {doc.name} (v{doc.version})
-                </TextLink>
-              ) : r.value && r.type !== "confirm" ? (
-                <span>{r.value}</span>
-              ) : null}{" "}
-              · {name(r.submittedByUserId)} · {formatDate(r.submittedAt, t)}
-            </p>
-          ) : null}
-          {r.note ? (
-            <p className="mt-0.5 text-xs text-zinc-600">{r.note}</p>
-          ) : null}
-          {laneInputKeys(r.key, requirements).map((input) => {
-            const file = docOf(input.documentId);
-            return file ? (
-              <span
-                key={file.id}
-                className="mr-3 mt-0.5 inline-block text-xs text-zinc-600"
-              >
-                {t(input.label)}:{" "}
-                <TextLink href={`/api/files/${file.id}`} target="_blank">
-                  {file.name} (v{file.version})
-                </TextLink>
-              </span>
-            ) : null;
-          })}
-        </div>
-        {waitingOf(r) ? (
-          // Espera outra tarefa (a validação espera a arte; a arte
-          // final, a validação e o certificado): diz o que falta,
-          // como no detalhe do pedido, sem os botões.
-          <p className="text-xs text-zinc-500" data-flow-order-waiting>
-            {waitingOf(r)}
-          </p>
-        ) : canAct(r) ? (
-          own ? (
-            <div>
-              <LinkButton href={own.href} variant="secondary">
-                {t(own.label)}
-              </LinkButton>
-            </div>
-          ) : (
-            <RequirementForm
-              requirement={r}
-              orderId={order.id}
-              t={t}
-              returnTo={formReturnTo}
-            />
-          )
-        ) : null}
-      </li>
-    );
-  };
 
   /**
    * As ações do passo no pedido inteiro (dono, 05/12/2026: "o nível de todas
@@ -698,25 +655,23 @@ export async function FlowOrderInStep({
     ) : null;
   // A conversa do passo, à direita (dono, 05/12/2026): com cada parte do
   // passo pelo Mapa, presa ao pedido neste passo ou ao produto aberto.
-  const chatCards = creation
-    ? null
-    : await stepChatCards({
-        t,
-        user,
-        order,
-        stepId: id,
-        stepLabel: t(stepLabelKey(step)),
-        orderItemId: focusRow?.itemId ?? null,
-        returnTo: focusRow ? formReturnTo : returnTo,
-        notes:
-          id === "order/art" && wellmixDesigner
-            ? {
-                agency: t("stepProducts.wellmixDesigner", {
-                  name: wellmixDesigner.name,
-                }),
-              }
-            : undefined,
-      });
+  const chatCards = await stepChatCards({
+    t,
+    user,
+    order,
+    stepId: id,
+    stepLabel: t(stepLabelKey(step)),
+    orderItemId: focusRow?.itemId ?? null,
+    returnTo: focusRow ? formReturnTo : returnTo,
+    notes:
+      id === "order/art" && wellmixDesigner
+        ? {
+            agency: t("stepProducts.wellmixDesigner", {
+              name: wellmixDesigner.name,
+            }),
+          }
+        : undefined,
+  });
   const aside =
     focusRow || orderSide || chatCards ? (
       <aside
@@ -833,6 +788,7 @@ export async function FlowOrderInStep({
                 <Table tools={false}>
                   <thead>
                     <tr>
+                      <Th>{t("stepProducts.col.photo")}</Th>
                       <Th>{t("flow.order.product")}</Th>
                       <Th className="text-right">{t("flow.order.quantity")}</Th>
                     </tr>
@@ -840,6 +796,23 @@ export async function FlowOrderInStep({
                   <tbody>
                     {items.map((i) => (
                       <tr key={i.id} className={rowClass} data-flow-order-item>
+                        <Td>
+                          <PhotoGallery
+                            name={productNameText(t, i.name)}
+                            className="h-10 w-10"
+                            {...galleryProps(
+                              t,
+                              i.productId && itemPhotos.get(i.productId)
+                                ? [
+                                    {
+                                      documentId: itemPhotos.get(i.productId)!,
+                                      kind: null,
+                                    },
+                                  ]
+                                : [],
+                            )}
+                          />
+                        </Td>
                         <Td>{productNameText(t, i.name)}</Td>
                         <Td className="text-right tabular-nums">
                           {i.quantity.toLocaleString(t.intl)} {i.unit}
@@ -1062,16 +1035,9 @@ export async function FlowOrderInStep({
                   {t("flow.order.focus.hint")}
                 </p>
               ) : null}
-              {focusOn ? (
-                <ul
-                  className="divide-y divide-zinc-100"
-                  data-flow-order-requirements
-                >
-                  {listed.map(itemRow)}
-                </ul>
-              ) : (
-                guidedActions(listed)
-              )}
+              {/* O produto aberto também no quadro guiado (regra 8 do
+              padrão): na ordem das raias, com quem faz e o formulário. */}
+              {guidedActions(listed)}
             </Card>
           ) : null}
           {/* Histórico de não conformidades do produto, logo abaixo da ação

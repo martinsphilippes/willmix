@@ -1,4 +1,4 @@
-import { ownsUser } from "@/lib/auth/profile-view";
+import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import {
@@ -720,7 +720,13 @@ export function actsAs(user: User, order: Order, actor: StepActor): boolean {
   // Certificação: o despachante do pedido (ou a certificadora designada).
   if (actor === "ocp") return isOrderCertifier(user, order);
   const field = PARTNER_FIELD[actor];
-  return user.role === actor && !!user.partyId && order[field] === user.partyId;
+  // Pelo helper da Visão por perfil (docs/PROFILE_VIEW.md): na lente, o
+  // parceiro do pedido é qualquer um do perfil.
+  return (
+    user.role === actor &&
+    !!user.partyId &&
+    ownsParty(user, order[field] as string | null)
+  );
 }
 
 /**
