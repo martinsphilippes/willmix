@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortOptionsByLabel } from "@/components/option-list";
+import { sortOptionsByLabel, typedOver } from "@/components/option-list";
 
 /*
  * Listas de seleção com busca (dono, 05/12/2026; docs/ARQUITETURA.md,
@@ -64,5 +64,14 @@ describe("sortOptionsByLabel", () => {
     const list = [{ label: "b" }, { label: "a" }];
     sortOptionsByLabel(list, label);
     expect(list.map(label)).toEqual(["b", "a"]);
+  });
+});
+
+describe("typedOver", () => {
+  it("tira a escolha que o campo mostrava e fica só o que entrou", () => {
+    expect(typedOver("CHINAvaso", "CHINA")).toBe("vaso");
+    expect(typedOver("vasoCHINA", "CHINA")).toBe("vaso");
+    expect(typedOver("vaso", "CHINA")).toBe("vaso");
+    expect(typedOver("vaso", "")).toBe("vaso");
   });
 });

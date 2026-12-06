@@ -92,3 +92,14 @@ export function useActiveOptionInView(
     if (open) scrollOptionIntoView(list.current);
   }, [list, active, open]);
 }
+
+/**
+ * O que a pessoa pôs num campo que mostrava `label`: o texto novo sem a
+ * escolha que já estava lá (no começo ou no fim; em outro lugar, tudo).
+ */
+export function typedOver(text: string, label: string) {
+  if (!label) return text;
+  if (text.startsWith(label)) return text.slice(label.length);
+  if (text.endsWith(label)) return text.slice(0, -label.length);
+  return text;
+}

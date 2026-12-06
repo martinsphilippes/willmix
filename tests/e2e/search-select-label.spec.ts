@@ -37,6 +37,14 @@ test("Lista com busca no Field: o clique escolhe e a lista fecha", async ({
   await expect(list).toHaveCount(0);
   await expect(input).not.toBeFocused();
   await expect(input).toHaveValue(label);
+  // Texto que entra sem tecla (colar, ditado, teclado do celular) com a
+  // lista fechada vira a busca, sem grudar no texto da escolha.
+  await input.focus();
+  await expect(list).toHaveCount(0);
+  await page.keyboard.insertText("zq");
+  await expect(input).toHaveValue("zq");
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveValue(label);
 });
 
 /*
