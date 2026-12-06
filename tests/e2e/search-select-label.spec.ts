@@ -85,3 +85,30 @@ test("Lista com busca: o aviso de troca fecha e o campo mostra a escolha", async
     "VIETNAM",
   );
 });
+
+/*
+ * Lista com até 5 opções: é o <select> de verdade. A pessoa escolhe e o
+ * navegador dispara "input" e depois "change", em dois passos; o
+ * `selectOption` dispara os dois de uma vez e não via a escolha ser desfeita
+ * entre um e outro (País de origem da TS em produção, 06/12/2026). Aqui a
+ * escolha é pelo teclado, com os eventos do próprio navegador.
+ */
+test("Lista simples controlada: a escolha feita pela pessoa fica", async ({
+  page,
+}) => {
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/new-request/ts");
+  const select = page.locator('select[name="originCountry"]');
+  await expect(select.locator('option[value="CHINA"]')).toBeAttached();
+  // Poucos países no modo memória: sem a busca.
+  await expect(
+    page.locator("[data-order-terms-origin] [data-search-select-input]"),
+  ).toHaveCount(0);
+  await select.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(select).toHaveValue("CHINA");
+  // O grupo de produto abre com as famílias do país escolhido.
+  await expect(
+    page.locator('select[name="productFamily"] option[value="fm:BRINQUEDOS"]'),
+  ).toBeAttached();
+});
