@@ -469,6 +469,7 @@ A Estratégia de compra (`/app/purchase-strategy`) tem duas formas de ver, à es
 - O card fica montado mesmo recolhido: o que foi marcado nele não se perde ao fechar a linha.
 - A escolha vai no endereço (`?view=cards|table`) e fica lembrada no navegador (cookie `strategyView`, um ano): a tela abre do mesmo jeito da próxima vez. Sem escolha: cards.
 - Nada muda nas regras nem nas ações; é só a forma de listar. Código: `_components/strategy-view.tsx` (`StrategyViewToggle`, `StrategyTable`, `StrategyTableRow`).
+- **Uma informação por coluna (dono, 06/12/2026)** (docs/FLOW_MENU.md, "Regras de consistência de cada tela"): em Esperando estratégia, "Última compra" virou **Fornecedor da última compra** | **Preço da última compra** (o preço só para quem vê o preço de compra, `canSeePurchasePrice`); em Em andamento, a Situação ficou só com o status e **Parada** ganhou coluna própria; em Enviadas, "Solicitação e produtos" virou **Itens** (quantos), **Solicitações** (nºs) e **Produtos**. O padrão Cards ou Tabela não mudou.
 
 ## Cotação do fornecedor: lista padrão, um produto por tela e formulário reorganizado (dono, 23/11/2026)
 

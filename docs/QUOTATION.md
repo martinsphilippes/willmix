@@ -162,3 +162,5 @@ O quadro "Variação e embalagem" saiu da tela do fornecedor (informação repet
 **Necessita amostragem**: docs/SUPPLIER_SAMPLING.md, seção de mesmo nome.
 
 O item 2 de "Em aberto" (nome para o fornecedor) ficou resolvido: ele vê "Consultas".
+
+**Uma informação por coluna (dono, 06/12/2026; docs/FLOW_MENU.md, "Tabelas dos passos").** Na lista da Consulta (Wellmix), o Status padrão diz só com quem está (e quem age); a ação foi para **Próxima ação**, o link do pedido de compra para **Pedido de compra** e o selo da finalização para **No prazo**, ao lado de **Finalizada em**. Na tabela dos produtos da consulta, **Com quem está** e **Próxima ação** (com a contraproposta pendente) separadas, e **Amostragem** e **Prazo** (SLA) saíram da **Situação** fixa. No quadro comparativo, **Situação**, **Resposta** (não faz, contraproposta pendente), **Prazo** da resposta, **Item**, **Porto** e **Observação** em colunas próprias. O código morto da lista para o fornecedor (que vê as Consultas dele) saiu.

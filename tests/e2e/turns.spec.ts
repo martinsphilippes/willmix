@@ -94,7 +94,7 @@ test("venda aguardando o cliente: Em aberto e com o cliente; ele confirma pelas 
   );
   // Quem deve agir (dono, 19/11/2026): o login do cliente que confirma.
   await expect(
-    row.locator('[data-request-next="confirm"] [data-request-responsible]'),
+    row.locator('[data-request-with="confirm"] [data-request-responsible]'),
   ).toHaveText("João Cliente · Cliente");
 
   // O cliente: "Confirmar pedido" nas Pendências, levando ao cartão.
@@ -269,7 +269,7 @@ test("cliente sem login: o administrador cria o login pelo balão Quem pode agir
   await done.locator("[data-request-fix-refresh]").click();
   // A encomenda passou a ter quem confirma: o login novo do cliente.
   await expect(
-    row.locator('[data-request-next="confirm"] [data-request-responsible]'),
+    row.locator('[data-request-with="confirm"] [data-request-responsible]'),
   ).toHaveText(`${customerName} · Cliente`);
 
   // O cliente entra com a senha provisória (a troca é oferecida) e

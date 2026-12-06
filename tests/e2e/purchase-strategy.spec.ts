@@ -78,6 +78,16 @@ async function firstPurchase(page: Page): Promise<string> {
   // completude e o prazo, e o buscador que acha em qualquer coluna.
   await page.goto("/app/product-registration");
   await expect(page.locator("[data-registration-kpis]")).toBeVisible();
+  // Nível da consulta (dono, 06/12/2026): uma linha por consulta; ela abre
+  // os produtos dela.
+  const inquiryRow = page.locator(
+    `[data-registration-inquiry-requests~="${requestId}"]`,
+  );
+  await expect(inquiryRow).toBeVisible();
+  await expect(inquiryRow.locator("[data-inquiry-completion]")).toBeVisible();
+  await inquiryRow.locator("[data-registration-inquiry-open]").click();
+  await page.waitForURL(/[?&]consulta=/);
+  await expect(page.locator("[data-registration-inquiry-head]")).toBeVisible();
   const row = page.locator(`[data-registration-row="${requestId}"]`);
   await expect(row).toBeVisible();
   await expect(row.locator("[data-inquiry-completion]")).toBeVisible();

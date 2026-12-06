@@ -823,7 +823,7 @@ export default async function RequestsPage({
       </span>
     );
   };
-  /** 2ª linha da Próxima ação: quem age, com a informação complementar. */
+  /** Quem age (coluna "Com quem está"), com a informação complementar. */
   const respCell = (r: Responsible | null) => <ResponsibleTip r={r} t={t} />;
   /**
    * As ações pendentes da solicitação: os produtos no mesmo passo e com os
@@ -866,6 +866,11 @@ export default async function RequestsPage({
    */
   const actionHref = (g: ActionGroup) =>
     requestStepHref(g.step, g.first, stepAccess);
+  /*
+   * Situação: só a ação (dono, 06/12/2026, uma informação por coluna); quem
+   * age vai para a coluna "Com quem está". Na lista aberta das ações
+   * paralelas (o detalhe), cada ação segue com quem age e o prazo.
+   */
   const actionLine = (g: ActionGroup, main: boolean) => {
     const href = actionHref(g);
     return (
@@ -887,11 +892,21 @@ export default async function RequestsPage({
             {nextText(g.step)}
           </span>
         )}
+        {main ? null : respCell(g.resp)}
+      </span>
+    );
+  };
+  /** Com quem está: quem deve agir na primeira ação da Situação. */
+  const withCell = (e: Entry) => {
+    const [g] = actionsOf(e);
+    if (!g) return <span className="text-zinc-400">—</span>;
+    return (
+      <span className="block" data-request-with={g.step.key}>
         {respCell(g.resp)}
       </span>
     );
   };
-  /** Próxima ação: a ação e quem age; ações paralelas, a lista aberta à parte. */
+  /** Situação (Próxima ação): a ação; ações paralelas, a lista aberta à parte. */
   const nextCell = (e: Entry) => {
     const groups = actionsOf(e);
     if (!groups.length) {
@@ -978,15 +993,34 @@ export default async function RequestsPage({
   const headLabel = (key: string) =>
     key === "cbm"
       ? unitLabel(t("orderTable.head.cbm"))
-      : t(`orderTable.head.${key}` as DictionaryKey);
+      : key === "with" || key === "track"
+        ? t(OWN_HEADS[key])
+        : t(`orderTable.head.${key}` as DictionaryKey);
+  /*
+   * Colunas da tela (fora do padrão) e a Situação de Encomendas, que só tem
+   * a ação (dono, 06/12/2026): título e dica do módulo da lista.
+   */
+  const OWN_HEADS: Record<string, DictionaryKey> = {
+    step: "reqList.head.next",
+    with: "reqList.head.with",
+    track: "reqList.head.track",
+  };
   const headHint = (key: string) => (
     <InfoTip
       label={t("reqList.head.hintLabel", {
-        title: t(`reqList.head.${key}` as DictionaryKey),
+        title: t(
+          (key === "with" || key === "track"
+            ? OWN_HEADS[key]
+            : `reqList.head.${key}`) as DictionaryKey,
+        ),
       })}
       data-request-head-hint={key}
     >
-      {t(`orderTable.head.${key}.hint` as DictionaryKey)}
+      {t(
+        (OWN_HEADS[key]
+          ? `${OWN_HEADS[key]}.hint`
+          : `orderTable.head.${key}.hint`) as DictionaryKey,
+      )}
     </InfoTip>
   );
   const head = "whitespace-nowrap px-2 py-1.5";
@@ -1497,6 +1531,11 @@ export default async function RequestsPage({
               {header("cbm", "cbm", "text-right")}
               {seeSale ? header("value", "price", "text-right") : null}
               {wellmix ? header("supplier", null) : null}
+              {/* Colunas da tela, no fim (docs/ORDER_TABLES.md): quem deve
+                  agir na Situação e o Track ID do Sankhya, cada informação
+                  na sua coluna (dono, 06/12/2026). */}
+              {wellmix ? header("with", null, "min-w-[9rem]") : null}
+              {header("track", null)}
               <Th className="px-2 py-1.5" />
             </tr>
           </thead>
@@ -1584,7 +1623,6 @@ export default async function RequestsPage({
                               {t("reqList.draft.next")}
                             </span>
                           )}
-                          {respCell(draftOwnerOf(row.draft))}
                         </span>
                       </Td>
                     ) : null}
@@ -1602,6 +1640,15 @@ export default async function RequestsPage({
                     {wellmix ? (
                       <Td className={cx(cell, "text-zinc-400")}>—</Td>
                     ) : null}
+                    {/* Com quem está: quem salvou o rascunho. */}
+                    {wellmix ? (
+                      <Td className={cell}>
+                        <span className="block" data-request-with="draft">
+                          {respCell(draftOwnerOf(row.draft))}
+                        </span>
+                      </Td>
+                    ) : null}
+                    <Td className={cx(cell, "text-zinc-400")}>—</Td>
                     <Td className={cx(cell, "text-right")}>
                       <div className="flex items-center justify-end gap-1">
                         <OpenLink
@@ -1700,16 +1747,6 @@ export default async function RequestsPage({
                     >
                       <span data-request-number>{number ?? "—"}</span>
                     </TextLink>
-                    {/* Virou pedido no Sankhya: o Track ID, que é o código
-                        do pedido de importação (dono, 22/11/2026). */}
-                    {trackOf(first) ? (
-                      <span
-                        className="block text-[11px] font-normal text-zinc-500"
-                        data-order-track
-                      >
-                        {t("orderTable.track", { id: trackOf(first)! })}
-                      </span>
-                    ) : null}
                   </Td>
                   <Td
                     className={cx(cell, "whitespace-nowrap tabular-nums")}
@@ -1820,6 +1857,26 @@ export default async function RequestsPage({
                       {supplierOf(first) ?? "—"}
                     </Td>
                   ) : null}
+                  {/* Com quem está: quem deve agir na ação da Situação (a
+                      pessoa, a equipe ou o parceiro; dono, 06/12/2026). */}
+                  {wellmix ? (
+                    <Td className={cx(cell, "min-w-[9rem]")}>
+                      {withCell(entry)}
+                    </Td>
+                  ) : null}
+                  {/* Virou pedido no Sankhya: o Track ID, que é o código do
+                      pedido de importação (dono, 22/11/2026), na coluna
+                      própria (dono, 06/12/2026). */}
+                  <Td
+                    className={cx(cell, "whitespace-nowrap tabular-nums")}
+                    data-order-col="track"
+                  >
+                    {trackOf(first) ? (
+                      <span data-order-track>{trackOf(first)}</span>
+                    ) : (
+                      <span className="text-zinc-400">—</span>
+                    )}
+                  </Td>
                   <Td className={cx(cell, "text-right")}>
                     <div className="flex items-center justify-end gap-1">
                       <OpenLink
@@ -1851,10 +1908,12 @@ export default async function RequestsPage({
                           />
                         </form>
                       ) : null}
-                      {/* Conversa do pedido: abre pela primeira solicitação dele. */}
+                      {/* Conversa do pedido inteiro (o lote), não a de um
+                          produto (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md,
+                          seção 12). */}
                       <ChatOpenButton
-                        target={{ requestId: first.id }}
-                        label={t("chat.open")}
+                        target={{ requestId: first.id, batch: true }}
+                        label={t("chat.openBatch")}
                       />
                     </div>
                   </Td>

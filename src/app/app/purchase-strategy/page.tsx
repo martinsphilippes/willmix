@@ -1161,12 +1161,17 @@ export default async function PurchaseStrategyPage({
                 t("strategyTable.pieces"),
                 t("strategyTable.boxes"),
                 t("strategyTable.cbm"),
-                t("strategyTable.last"),
+                // Uma informação por coluna (dono, 06/12/2026): o fornecedor
+                // e o preço da última compra em colunas próprias; o preço só
+                // para quem vê o preço de compra.
+                t("strategyTable.lastSupplier"),
+                ...(seesPrice ? [t("strategyTable.lastPrice")] : []),
                 t("strategyTable.choice"),
               ],
               open: t("strategyTable.open"),
               close: t("strategyTable.close"),
               productsN: t("strategyTable.productsN", { n: "{n}" }),
+              showLastPrice: seesPrice,
             }}
             lines={lines}
             groups={groups}
@@ -1220,6 +1225,8 @@ export default async function PurchaseStrategyPage({
                 heads={[
                   t("strategyTable.decision"),
                   t("strategyTable.status"),
+                  // "Parada" em coluna própria (dono, 06/12/2026).
+                  t("strategyCard.stopped"),
                   t("strategyTable.choice"),
                   t("strategyTable.requests"),
                   t("strategyTable.customer"),
@@ -1235,7 +1242,7 @@ export default async function PurchaseStrategyPage({
                     key={item.d.id}
                     rowKey={item.d.id}
                     anchorId={`decision-${item.d.id}`}
-                    columns={11}
+                    columns={12}
                     labels={{
                       open: t("strategyTable.open"),
                       close: t("strategyTable.close"),
@@ -1245,22 +1252,21 @@ export default async function PurchaseStrategyPage({
                       <span key="n" className="font-semibold text-zinc-900">
                         {item.title}
                       </span>,
-                      <span key="s" className="flex flex-wrap gap-1">
-                        <Badge
-                          tone={
-                            item.d.status === "pending" ? "warning" : "success"
-                          }
-                        >
-                          {t(
-                            `strategy.status.${item.d.status}` as DictionaryKey,
-                          )}
+                      <Badge
+                        key="s"
+                        tone={
+                          item.d.status === "pending" ? "warning" : "success"
+                        }
+                      >
+                        {t(`strategy.status.${item.d.status}` as DictionaryKey)}
+                      </Badge>,
+                      item.blocked ? (
+                        <Badge key="b" tone="danger">
+                          {t("strategyCard.stopped")}
                         </Badge>
-                        {item.blocked ? (
-                          <Badge tone="danger">
-                            {t("strategyCard.stopped")}
-                          </Badge>
-                        ) : null}
-                      </span>,
+                      ) : (
+                        "—"
+                      ),
                       t(`strategy.choice.${item.d.choice}`),
                       item.requestNumbers.length
                         ? item.requestNumbers.map((n) => `#${n}`).join(", ")
@@ -1302,11 +1308,19 @@ export default async function PurchaseStrategyPage({
             className="overflow-x-auto rounded-xl border border-zinc-200 bg-white"
             data-strategy-sends
           >
-            <table className="w-full min-w-[44rem] text-sm">
+            <table className="w-full min-w-[52rem] text-sm">
               <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
                 <tr>
                   <th className="px-3 py-2">{t("strategy.sent.col.what")}</th>
+                  {/* Uma informação por coluna (dono, 06/12/2026): quantos
+                      itens, as solicitações e os produtos, cada um na sua. */}
                   <th className="px-3 py-2">{t("strategy.sent.col.items")}</th>
+                  <th className="px-3 py-2">
+                    {t("strategy.sent.col.requests")}
+                  </th>
+                  <th className="px-3 py-2">
+                    {t("strategy.sent.col.products")}
+                  </th>
                   <th className="px-3 py-2">{t("strategy.sent.col.at")}</th>
                   <th className="px-3 py-2">{t("strategy.sent.col.status")}</th>
                   <th className="px-3 py-2">{t("strategy.sent.col.send")}</th>
@@ -1336,6 +1350,13 @@ export default async function PurchaseStrategyPage({
                     .map((id) => sentDemands.find((d) => d.id === id))
                     .filter((d): d is Request => !!d);
                   const shown = demands.slice(0, 3);
+                  const numbers = shown
+                    .map((d) => (d.number ? `#${d.number}` : null))
+                    .filter((n): n is string => !!n);
+                  const more =
+                    demands.length > shown.length
+                      ? ` ${t("strategy.sent.more", { n: demands.length - shown.length })}`
+                      : "";
                   const missing = line.recipients.filter(
                     (r) => r.status === "blocked" || r.status === "failed",
                   ).length;
@@ -1356,18 +1377,23 @@ export default async function PurchaseStrategyPage({
                           {label}
                         </Link>
                       </td>
+                      <td
+                        className="px-3 py-2 text-right text-xs tabular-nums text-zinc-700"
+                        data-strategy-sent-count
+                      >
+                        {demands.length || "—"}
+                      </td>
+                      <td className="px-3 py-2 text-xs text-zinc-700">
+                        {numbers.length ? numbers.join(", ") : "—"}
+                        {more}
+                      </td>
                       <td className="px-3 py-2 text-xs text-zinc-700">
                         {shown.length
                           ? shown
-                              .map(
-                                (d) =>
-                                  `${d.number ? `${d.number} · ` : ""}${productNameText(t, d.productName)}`,
-                              )
+                              .map((d) => productNameText(t, d.productName))
                               .join(", ")
                           : "—"}
-                        {demands.length > shown.length
-                          ? ` ${t("strategy.sent.more", { n: demands.length - shown.length })}`
-                          : ""}
+                        {more}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-600">
                         {formatDate(send.createdAt, t)}
