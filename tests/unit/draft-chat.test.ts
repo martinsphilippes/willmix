@@ -173,18 +173,27 @@ describe("conversa ligada ao rascunho", () => {
     );
     expect(await msg.moveDraftTopics(draft.id, request)).toBe(1);
     const topic = await getStore().get("conversation_topics", opened.topicId);
+    // O assunto do pedido inteiro da encomenda (dono, 06/12/2026;
+    // docs/ORDER_LEVEL_LISTS.md, seção 12), não o do produto.
     expect(topic).toMatchObject({
-      kind: "request",
+      kind: "batch",
       requestId: request.id,
       draftId: draft.id,
-      title: `#${request.number} · Copo`,
+      title: `#${request.number}`,
     });
     expect(request.number).toBe(draft.number);
-    // Pela solicitação, o mesmo assunto (não nasce outro), com a mensagem.
+    // Pelo pedido inteiro, o mesmo assunto (não nasce outro), com a mensagem.
     const byRequest = await msg.openTopic(admin, {
+      requestId: request.id,
+      batch: true,
+      peerUserId: joao.id,
+    });
+    // A conversa do produto é outra.
+    const byProduct = await msg.openTopic(admin, {
       requestId: request.id,
       peerUserId: joao.id,
     });
+    expect(byProduct.topicId).not.toBe(opened.topicId);
     expect(byRequest.topicId).toBe(opened.topicId);
     const seen = await msg.topicThread(joao, opened.topicId, { locale: "pt" });
     expect(seen.messages.map((m) => m.body)).toContain("Rascunho pronto");

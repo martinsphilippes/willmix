@@ -867,6 +867,33 @@ describe("tela Cadastrar produto", () => {
     expect(listed.dueAt).not.toBeNull();
     expect(overview.kpis.toRegister).toBeGreaterThanOrEqual(1);
     expect(overview.topMissing.length).toBeGreaterThan(0);
+    // Nível da consulta (dono, 06/12/2026): uma linha por consulta na lista
+    // e, com `inquiry`, os produtos dela.
+    const key = reg.registrationInquiryKey(request);
+    const inquiryRow = overview.inquiries.find((q) => q.key === key)!;
+    expect(inquiryRow).toMatchObject({
+      number: request.number,
+      origin: "book",
+      registered: 0,
+      nextAction: { kind: "complete" },
+    });
+    expect(inquiryRow.requestIds).toContain(request.id);
+    expect(inquiryRow.products).toBeGreaterThanOrEqual(1);
+    expect(overview.inquiryCounts.open).toBeGreaterThanOrEqual(1);
+    const level = await reg.registrationOverview(admin, "open", new Date(), {
+      inquiry: request.id,
+    });
+    expect(level.inquiry?.key).toBe(key);
+    expect(level.rows.map((r) => r.request.id)).toContain(request.id);
+    expect(
+      level.rows.every((r) => reg.registrationInquiryKey(r.request) === key),
+    ).toBe(true);
+    expect(
+      reg.registrationNextAction({
+        state: "to_send",
+        completeness: { missingRequired: [] },
+      }),
+    ).toBe("send");
     // O rascunho volta na tela.
     expect(ctx?.values.descrPt).toBe("Caneca Registro 300 ml");
     // Sem a linha: recusa apontando o campo.

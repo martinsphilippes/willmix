@@ -155,6 +155,7 @@ describe("controladoria", () => {
         order: "Pedido",
         item: "Item",
         draft: "Rascunho",
+        batch: "Pedido inteiro",
       },
       yes: "Sim",
       no: "Não",

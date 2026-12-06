@@ -202,6 +202,8 @@ export default async function BookingSelectionPage({
       : n.toLocaleString(intl, { maximumFractionDigits: digits });
   const col = (k: string) =>
     t(`supplierRequests.selection.col.${k}` as DictionaryKey);
+  // Célula sem o dado: "—" só nela (uma informação por coluna).
+  const dash = "—";
   const listRows = result?.rows ?? [];
   const groupRows = group?.rows ?? [];
   // A tabela de comparação: na aba Seleção, o grupo; na aba Itens, a lista
@@ -395,17 +397,28 @@ export default async function BookingSelectionPage({
             {[
               ...(basket ? [] : ["choose"]),
               "photo",
+              // Uma informação por coluna (dono, 06/12/2026): o código da
+              // fábrica e a cor saem do Item; a origem, do Fornecedor; a
+              // situação e a data, do Book; o Incoterm, do Preço; a caixa
+              // vira Master | Inner; a embalagem sai do Material.
               "item",
+              "factoryCode",
+              "color",
               "supplier",
+              "origin",
               "booking",
-              ...(seesPrice ? ["price", "priceUsd"] : []),
+              "bookStatus",
+              "bookDate",
+              ...(seesPrice ? ["price", "incoterm", "priceUsd"] : []),
               "moq",
-              "box",
+              "master",
+              "inner",
               "cbm",
               // No lugar de "Medidas (cm)": Comprimento | Largura | Altura.
               ...SELECTION_DIMENSIONS.map((d) => d.key),
               "capacity",
               "material",
+              "packaging",
               "sheetQty",
               ...(seesPrice ? ["costPiece", "forecast"] : []),
               "situation",
@@ -512,11 +525,6 @@ export default async function BookingSelectionPage({
                   <span className="block max-w-64 min-w-44 whitespace-normal font-medium">
                     {item.description ?? item.productName ?? "—"}
                   </span>
-                  <span className="block text-xs text-zinc-500">
-                    {[item.factoryItemCode, item.colorAssortment]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
                   {similar ? (
                     <Link
                       href={`/app/booking/selection?q=${encodeURIComponent(similar)}`}
@@ -542,19 +550,26 @@ export default async function BookingSelectionPage({
                     </Link>
                   ) : null}
                 </td>
+                <td className={cx(td, "whitespace-nowrap")}>
+                  {item.factoryItemCode || dash}
+                </td>
+                <td className={td}>
+                  <span className="block max-w-36 whitespace-normal">
+                    {item.colorAssortment || dash}
+                  </span>
+                </td>
                 <td className={td}>
                   <span className="block max-w-40 min-w-28 whitespace-normal">
                     {supplierLabel || "—"}
                   </span>
+                  {/* "Sem login" só qualifica o fornecedor: fica como selo. */}
                   {supplier && noLoginIds.has(supplier.id) ? (
                     <span data-selection-no-login={supplier.id}>
                       <Badge tone="warning">{t("portalAccess.none")}</Badge>
                     </span>
                   ) : null}
-                  <span className="block text-xs text-zinc-500">
-                    {lot.origin ?? ""}
-                  </span>
                 </td>
+                <td className={td}>{lot.origin || dash}</td>
                 <td className={cx(td, "whitespace-nowrap")}>
                   <Link
                     href={`/app/booking/lots/${lot.id}`}
@@ -562,29 +577,28 @@ export default async function BookingSelectionPage({
                   >
                     nº {lot.number}
                   </Link>
+                </td>
+                <td className={cx(td, "whitespace-nowrap")}>
                   {lot.status !== "closed" ? (
-                    <span
-                      className="block"
-                      data-selection-lot-status={lot.status}
-                    >
+                    <span data-selection-lot-status={lot.status}>
                       <Badge tone={draft ? "warning" : "neutral"}>
                         {t(`bookingLots.status.${lot.status}` as DictionaryKey)}
                       </Badge>
                     </span>
-                  ) : null}
-                  <span className="block text-xs text-zinc-500">
-                    {formatDate(lot.bookingDate, t)}
-                  </span>
+                  ) : (
+                    t("bookingLots.status.closed")
+                  )}
+                </td>
+                <td className={cx(td, "whitespace-nowrap")}>
+                  {formatDate(lot.bookingDate, t)}
                 </td>
                 {seesPrice ? (
                   <>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
                       {num(item.price)} {item.currency ?? ""}
-                      {item.incoterm ? (
-                        <span className="block text-xs text-zinc-500">
-                          {item.incoterm}
-                        </span>
-                      ) : null}
+                    </td>
+                    <td className={cx(td, "whitespace-nowrap")}>
+                      {item.incoterm || dash}
                     </td>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
                       {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}
@@ -594,11 +608,9 @@ export default async function BookingSelectionPage({
                 <td className={cx(td, "tabular-nums")}>{num(item.moq, 0)}</td>
                 <td className={cx(td, "tabular-nums")}>
                   {num(item.masterCartonQty, 0)}
-                  {item.innerQty ? (
-                    <span className="block text-xs text-zinc-500">
-                      inner {num(item.innerQty, 0)}
-                    </span>
-                  ) : null}
+                </td>
+                <td className={cx(td, "tabular-nums")}>
+                  {item.innerQty ? num(item.innerQty, 0) : dash}
                 </td>
                 <td className={cx(td, "tabular-nums")}>
                   {num(item.cbmPerCarton)}
@@ -628,8 +640,10 @@ export default async function BookingSelectionPage({
                   <span className="block max-w-36 whitespace-normal">
                     {item.material ?? "—"}
                   </span>
-                  <span className="block text-xs text-zinc-500">
-                    {item.packageType ?? ""}
+                </td>
+                <td className={td}>
+                  <span className="block max-w-36 whitespace-normal">
+                    {item.packageType || dash}
                   </span>
                 </td>
                 <td className={cx(td, "tabular-nums")}>

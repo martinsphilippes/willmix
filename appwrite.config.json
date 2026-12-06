@@ -9241,7 +9241,8 @@
             "request",
             "order",
             "item",
-            "draft"
+            "draft",
+            "batch"
           ]
         },
         {

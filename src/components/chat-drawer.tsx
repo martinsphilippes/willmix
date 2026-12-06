@@ -279,7 +279,8 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
       setError(null);
       const res = await chatOpenAction({
         orderId: c.kind === "order" ? c.id : null,
-        requestId: c.kind === "request" ? c.id : null,
+        requestId: c.kind === "request" || c.kind === "batch" ? c.id : null,
+        batch: c.kind === "batch",
         orderItemId: c.kind === "order" ? item : null,
         draftId: c.kind === "draft" ? c.id : null,
         peerUserId: peer,
@@ -329,6 +330,7 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
       const res = await chatContextAction({
         orderId: detail.orderId ?? null,
         requestId: detail.requestId ?? null,
+        batch: !!detail.batch,
         draftId: detail.draftId ?? null,
       });
       if (!res.ok) {

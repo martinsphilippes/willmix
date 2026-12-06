@@ -23,15 +23,11 @@ import { dictionaries } from "@/i18n/dictionaries";
 import { StatusLink } from "@/components/status-link";
 import { SUPPLIER_REQUEST_STATUSES } from "@/lib/db/schema";
 import { fallbackError } from "@/i18n/error-text";
-import {
-  requestContainersPerRound,
-  requestRounds,
-} from "./_components/request-load";
+import { requestRounds } from "./_components/request-load";
 import {
   requestClosed,
   requestOrderState,
 } from "@/lib/supplier-request-closing";
-import { getSettings } from "@/lib/settings";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   Alert,
@@ -45,7 +41,6 @@ import {
   Td,
   Th,
   cx,
-  formatDate,
   linkClass,
   rowClass,
 } from "@/components/ui";
@@ -76,7 +71,6 @@ import {
 } from "@/components/request-responsible-tip";
 import { QuoteDeadline } from "../purchase-quotes/_time";
 import { InvitesTable } from "./_components/invites-table";
-import { inviteLate, listInvitesFor } from "@/lib/services/booking-invites";
 import { SupplierInquiries } from "./_components/supplier-inquiries";
 import { CompletionTd } from "./_components/completion";
 import { pinnedColumns } from "@/components/pinned-columns";
@@ -91,13 +85,6 @@ import { quoteCompletion, requestCompletion } from "@/lib/inquiry-completion";
  * leva ao quadro "Gerar pedido de compra" (por fornecedor, para juntar outras
  * solicitações do mesmo fornecedor e ajustar a quantidade).
  */
-
-/** Cor da situação do convite de book (a mesma da tabela dos convites). */
-const INVITE_TONE: Record<string, "warning" | "success" | "neutral"> = {
-  open: "warning",
-  answered: "success",
-  cancelled: "neutral",
-};
 
 export default async function SupplierRequestsPage({
   searchParams,
@@ -134,19 +121,11 @@ export default async function SupplierRequestsPage({
   const showPurchase =
     wellmix && canOpen(user, "orders") && can(user, "purchaseOrder.generate");
   // Leituras independentes em paralelo.
-  const [entries, slaMinutes, query, settings] = await Promise.all([
+  const [entries, slaMinutes, query] = await Promise.all([
     listSupplierRequests(user),
     supplierRequestSlaMinutes(),
     searchParams,
-    getSettings(),
   ]);
-  // Containers por programação: no 40HC (o padrão da seleção) ou no maior.
-  const container =
-    settings.containerTypes.find((c) => c.code === "40HC") ??
-    [...settings.containerTypes].sort(
-      (a, b) => b.capacityCbm - a.capacityCbm,
-    )[0] ??
-    null;
   const now = new Date();
   const closedTab = query.tab === "closed";
   // Cotação unificada (dono, 22/11/2026; docs/QUOTATION.md), só da Wellmix:
@@ -253,19 +232,7 @@ export default async function SupplierRequestsPage({
         translate: (key) => t(key as DictionaryKey),
       })
     : new Map<string, null>();
-  /* Solicitações do cliente (dono, 23/11/2026; docs/SUPPLIER_REQUESTS.md):
-     para o fornecedor, os convites de book entram na mesma tabela das
-     solicitações. Em aberto ficam em "Em negociação"; o respondido e o
-     cancelado, em "Encerradas". */
-  const invites = wellmix ? [] : ((await listInvitesFor(user)) ?? []);
-  const openInvites = invites
-    .filter((i) => i.status === "open")
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  const closedInvites = invites.filter((i) => i.status !== "open");
-  const tabInvites = closedTab ? closedInvites : openInvites;
-  const tabProducts =
-    new Set(requests.flat().map((p) => p.bookingItemId)).size +
-    new Set(tabInvites.map((i) => i.bookingItemId)).size;
+  const tabProducts = new Set(requests.flat().map((p) => p.bookingItemId)).size;
   // Pedido de compra (docs/PURCHASE_ORDER.md), só na aba Encerradas: os
   // produtos aprovados de cada fornecedor que ainda não estão em pedido.
 
@@ -340,14 +307,12 @@ export default async function SupplierRequestsPage({
             [
               "open",
               "/app/supplier-requests",
-              openRequests.length + openQuotes.length + openInvites.length,
+              openRequests.length + openQuotes.length,
             ],
             [
               "closed",
               "/app/supplier-requests?tab=closed",
-              closedRequests.length +
-                closedQuotes.length +
-                closedInvites.length,
+              closedRequests.length + closedQuotes.length,
             ],
             ...(wellmix
               ? ([
@@ -393,11 +358,11 @@ export default async function SupplierRequestsPage({
         <Alert tone="warning">
           {t("supplierRequests.selection.schemaMissing")}
         </Alert>
-      ) : requests.length || tabQuotes.length || tabInvites.length ? (
+      ) : requests.length || tabQuotes.length ? (
         <Card>
           <p className="mb-2 text-sm text-zinc-600" data-supplier-request-count>
             {t(wellmix ? "quotation.list.count" : "customerRequests.count", {
-              n: requests.length + tabQuotes.length + tabInvites.length,
+              n: requests.length + tabQuotes.length,
               products:
                 tabProducts +
                 new Set(
@@ -407,67 +372,45 @@ export default async function SupplierRequestsPage({
           </p>
           <Table alwaysSearch>
             <thead>
-              {wellmix ? (
-                <tr data-order-table="quotation">
-                  <Th className={pin.cell(0, true)} style={pin.style(0)}>
-                    {orderHeadText(t, "number")}
-                  </Th>
-                  <Th className={pin.cell(1, true)} style={pin.style(1)}>
-                    {orderHeadText(t, "supplier")}
-                  </Th>
-                  <Th className={pin.cell(2, true)} style={pin.style(2)}>
-                    {t("quotation.col.origin")}
-                  </Th>
-                  <OrderStandardHeads
-                    t={t}
-                    seeValue={seeValue}
-                    omit={["saleType", "supplier"]}
-                  />
-                  <Th>{t("supplierRequests.col.answer")}</Th>
-                  <Th>{t("supplierRequests.col.finishedAt")}</Th>
-                  {/* Completude (dono, 27/11/2026). */}
-                  <Th className="whitespace-nowrap">
-                    {t("inquiries.col.completion")}
-                  </Th>
-                  {closedTab && showPurchase ? (
-                    <Th>{t("supplierRequests.col.order")}</Th>
-                  ) : null}
-                  <Th>
-                    <span className="sr-only">{t("tasks.open")}</span>
-                  </Th>
-                </tr>
-              ) : (
-                <tr>
-                  <Th>{t("supplierRequests.col.number")}</Th>
-                  <Th>{t("customerRequests.col.kind")}</Th>
-                  {wellmix ? <Th>{t("quotation.col.origin")}</Th> : null}
-                  <Th>{t("supplierRequests.col.status")}</Th>
-                  {wellmix ? (
-                    <Th>{t("supplierRequests.col.supplier")}</Th>
-                  ) : null}
-                  <Th>{t("supplierRequests.col.products")}</Th>
-                  <Th>{t("supplierRequests.col.quantity")}</Th>
-                  <Th>{t("supplierRequests.col.rounds")}</Th>
-                  <Th>
-                    <span
-                      title={t("supplierRequests.col.containersHint", {
-                        code: container?.code ?? "—",
-                      })}
-                    >
-                      {t("supplierRequests.col.containersPerRound")}
-                    </span>
-                  </Th>
-                  <Th>{t("supplierRequests.col.answer")}</Th>
-                  <Th>{t("supplierRequests.col.createdAt")}</Th>
-                  <Th>{t("supplierRequests.col.finishedAt")}</Th>
-                  {closedTab && showPurchase ? (
-                    <Th>{t("supplierRequests.col.order")}</Th>
-                  ) : null}
-                  <Th>
-                    <span className="sr-only">{t("tasks.open")}</span>
-                  </Th>
-                </tr>
-              )}
+              <tr data-order-table="quotation">
+                <Th className={pin.cell(0, true)} style={pin.style(0)}>
+                  {orderHeadText(t, "number")}
+                </Th>
+                <Th className={pin.cell(1, true)} style={pin.style(1)}>
+                  {orderHeadText(t, "supplier")}
+                </Th>
+                <Th className={pin.cell(2, true)} style={pin.style(2)}>
+                  {t("quotation.col.origin")}
+                </Th>
+                <OrderStandardHeads
+                  t={t}
+                  seeValue={seeValue}
+                  omit={["saleType", "supplier"]}
+                />
+                {/* Uma informação por coluna (dono, 06/12/2026): o Status
+                    padrão diz com quem está; a ação fica aqui. */}
+                <Th className="whitespace-nowrap">
+                  {t("supplierRequests.col.nextAction")}
+                </Th>
+                <Th>{t("supplierRequests.col.answer")}</Th>
+                <Th className="whitespace-nowrap">
+                  {t("supplierRequests.col.purchaseOrder")}
+                </Th>
+                <Th>{t("supplierRequests.col.finishedAt")}</Th>
+                <Th className="whitespace-nowrap">
+                  {t("supplierRequests.col.finishedOnTime")}
+                </Th>
+                {/* Completude (dono, 27/11/2026). */}
+                <Th className="whitespace-nowrap">
+                  {t("inquiries.col.completion")}
+                </Th>
+                {closedTab && showPurchase ? (
+                  <Th>{t("supplierRequests.col.order")}</Th>
+                ) : null}
+                <Th>
+                  <span className="sr-only">{t("tasks.open")}</span>
+                </Th>
+              </tr>
             </thead>
             <tbody>
               {tabQuotes.map((q) => {
@@ -577,12 +520,15 @@ export default async function SupplierRequestsPage({
                     </Td>
                     <Td className={numTd}>{rounds}</Td>
                     {totalCells(`q:${q.id}`)}
+                    <Td>—</Td>
                     <Td className="whitespace-nowrap">
                       {t("supplierRequests.list.answered", {
                         n: mine.filter((r) => r.status === "answered").length,
                         total: mine.length,
                       })}
                     </Td>
+                    <Td>—</Td>
+                    <Td>—</Td>
                     <Td>—</Td>
                     <CompletionTd c={quoteCompletion(q, mine)} t={t} />
                     {closedTab && showPurchase ? <Td>—</Td> : null}
@@ -592,79 +538,6 @@ export default async function SupplierRequestsPage({
                         label={t("tasks.open")}
                         data-quotation-quote-open={q.id}
                       />
-                    </Td>
-                  </tr>
-                );
-              })}
-              {tabInvites.map((i) => {
-                // Convite de book (só o fornecedor vê nesta tabela): um item,
-                // a quantidade dele e o prazo para subir o book.
-                const href = `/app/supplier-requests/invites/${i.id}`;
-                return (
-                  <tr
-                    key={i.id}
-                    className={rowClass}
-                    data-booking-invite-row={i.status}
-                    data-customer-request-invite={i.id}
-                  >
-                    <Td className="tabular-nums">
-                      <Link
-                        href={href}
-                        className={linkClass}
-                        data-booking-invite-open={i.id}
-                      >
-                        {i.number}
-                      </Link>
-                    </Td>
-                    <Td className="whitespace-nowrap">
-                      {t("customerRequests.kind.invite")}
-                    </Td>
-                    <Td>
-                      <span className="flex flex-wrap gap-1">
-                        <Badge tone={INVITE_TONE[i.status]}>
-                          {t(
-                            `bookingInvites.status.${i.status}` as DictionaryKey,
-                          )}
-                        </Badge>
-                        {inviteLate(i) ? (
-                          <Badge tone="danger">
-                            {t("bookingInvites.late")}
-                          </Badge>
-                        ) : null}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-zinc-500">
-                        {i.item.description ?? i.item.productName ?? "—"}
-                        {i.status === "open"
-                          ? ` · ${t("customerRequests.due", {
-                              date: formatDate(i.dueAt, t),
-                            })}`
-                          : ""}
-                      </span>
-                    </Td>
-                    <Td className="tabular-nums">1</Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {i.item.quantity
-                        ? t("supplierRequests.detail.pieces", {
-                            n: i.item.quantity.toLocaleString(t.intl),
-                          })
-                        : "—"}
-                    </Td>
-                    <Td>—</Td>
-                    <Td>—</Td>
-                    <Td>
-                      {i.status === "answered"
-                        ? t("bookingInvites.status.answered")
-                        : "—"}
-                    </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {dateTime(i.createdAt, t)}
-                    </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {i.answeredAt ? dateTime(i.answeredAt, t) : "—"}
-                    </Td>
-                    {closedTab && showPurchase ? <Td>—</Td> : null}
-                    <Td>
-                      <OpenLink href={href} label={t("tasks.open")} />
                     </Td>
                   </tr>
                 );
@@ -694,7 +567,7 @@ export default async function SupplierRequestsPage({
                   turn && turnProduct ? (
                     <Link
                       href={supplierRequestStepHref(turnProduct.id, turn.step)}
-                      className={`${linkClass} mt-0.5 block text-xs`}
+                      className={`${linkClass} text-xs`}
                       data-supplier-request-turn-action={turn.step}
                     >
                       {t(`reqList.next.${turn.step}` as DictionaryKey)}
@@ -704,7 +577,6 @@ export default async function SupplierRequestsPage({
                 const who = turnProduct
                   ? (responsible.get(turnProduct.id) ?? null)
                   : null;
-                const pieces = products.reduce((sum, p) => sum + p.quantity, 0);
                 const distinct = new Set(products.map((p) => p.bookingItemId))
                   .size;
                 const answered = products.filter((p) => p.supplierCanDo).length;
@@ -725,10 +597,6 @@ export default async function SupplierRequestsPage({
                 const late = products.some((p) => finishedLate(p, slaMinutes));
                 const href = `/app/supplier-requests/${r.id}`;
                 const rounds = requestRounds(products);
-                const containers = requestContainersPerRound(
-                  products,
-                  container?.capacityCbm ?? null,
-                );
                 const orderState =
                   closedTab && showPurchase
                     ? requestOrderState(products)
@@ -741,16 +609,23 @@ export default async function SupplierRequestsPage({
                           total: products.length,
                         })
                       : answerText(t, r, seesPrice)}
-                    {orderIds.map((orderId) => (
-                      <Link
-                        key={orderId}
-                        href={`/app/orders/${orderId}`}
-                        className={`${linkClass} block text-xs`}
-                        data-supplier-request-order={orderId}
-                      >
-                        {t("purchaseOrder.list.order")}
-                      </Link>
-                    ))}
+                  </Td>
+                );
+                // Pedido de compra numa coluna própria (dono, 06/12/2026).
+                const purchaseOrderCell = (
+                  <Td className="whitespace-nowrap">
+                    {orderIds.length
+                      ? orderIds.map((orderId) => (
+                          <Link
+                            key={orderId}
+                            href={`/app/orders/${orderId}`}
+                            className={`${linkClass} block text-xs`}
+                            data-supplier-request-order={orderId}
+                          >
+                            {t("purchaseOrder.list.order")}
+                          </Link>
+                        ))
+                      : "—"}
                   </Td>
                 );
                 const finishedCell = (
@@ -759,20 +634,30 @@ export default async function SupplierRequestsPage({
                     data-supplier-request-finished={r.id}
                   >
                     {finished ? (
-                      <>
-                        <span className="block tabular-nums">
-                          {dateTime(finished, t)}
-                        </span>
-                        <span className="mt-0.5 inline-flex">
-                          <Badge tone={late ? "danger" : "success"}>
-                            {t(
-                              late
-                                ? "supplierRequests.list.finishedLate"
-                                : "supplierRequests.list.finishedOnTime",
-                            )}
-                          </Badge>
-                        </span>
-                      </>
+                      <span className="tabular-nums">
+                        {dateTime(finished, t)}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                );
+                // Finalizada no prazo ou em atraso: coluna própria.
+                const onTimeCell = (
+                  <Td
+                    className="whitespace-nowrap"
+                    data-supplier-request-finished-late={
+                      finished ? (late ? "late" : "ok") : undefined
+                    }
+                  >
+                    {finished ? (
+                      <Badge tone={late ? "danger" : "success"}>
+                        {t(
+                          late
+                            ? "supplierRequests.list.finishedLate"
+                            : "supplierRequests.list.finishedOnTime",
+                        )}
+                      </Badge>
                     ) : (
                       "—"
                     )}
@@ -831,124 +716,67 @@ export default async function SupplierRequestsPage({
                     />
                   </Td>
                 );
-                // Wellmix: a tabela padrão, com as colunas da cotação no fim.
-                if (wellmix)
-                  return (
-                    <tr
-                      key={r.id}
-                      className={cx(rowClass, pin.row)}
-                      data-supplier-request-row={r.id}
-                    >
-                      {pinned(
-                        0,
-                        <Link href={href} className={linkClass}>
-                          {r.number}
-                        </Link>,
-                      )}
-                      {pinned(1, supplier?.name ?? "—")}
-                      {pinned(
-                        2,
-                        originText(r.bookingLotId || null, r.demandIds ?? null),
-                        { "data-quotation-origin": "" },
-                      )}
-                      {termsCells(`r:${r.id}`, r.createdAt)}
-                      {/* Status: de quem é a vez e a ação. */}
-                      <Td
-                        className="whitespace-nowrap"
-                        data-supplier-request-turn={turn?.step ?? "none"}
-                      >
-                        {turn ? (
-                          <>
-                            <StatusLink
-                              tone={turnTone(turn.party)}
-                              href={
-                                turnProduct
-                                  ? supplierRequestStepHref(
-                                      turnProduct.id,
-                                      turn.step,
-                                    )
-                                  : null
-                              }
-                            >
-                              {t(turnWaitingKey(turn.party))}
-                            </StatusLink>
-                            {turnAction}
-                            {/* Quem age e, para o administrador, o login
-                                de quem envia (dono, 24/11/2026). */}
-                            {who ? (
-                              <ResponsibleTip
-                                r={who}
-                                t={t}
-                                className="mt-0.5 block max-w-48 whitespace-normal"
-                              />
-                            ) : null}
-                            <ResponsibleLogins
-                              r={who}
-                              t={t}
-                              className="max-w-48"
-                            />
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </Td>
-                      {/* Situação: o momento de cada produto. */}
-                      <Td>
-                        <span className="flex flex-wrap gap-1">
-                          {statuses.map((status) => (
-                            <Badge key={status} tone={STATUS_TONE[status]}>
-                              {t(
-                                `supplierRequests.status.${status}` as DictionaryKey,
-                              )}
-                              {many
-                                ? ` · ${products.filter((p) => p.status === status).length}`
-                                : ""}
-                            </Badge>
-                          ))}
-                        </span>
-                      </Td>
-                      <Td className="whitespace-nowrap">
-                        {sla ? <SlaBadge sla={sla} t={t} /> : "—"}
-                      </Td>
-                      <Td
-                        className={numTd}
-                        data-supplier-request-products={r.id}
-                      >
-                        {distinct.toLocaleString(t.intl)}
-                      </Td>
-                      <Td className={numTd} data-supplier-request-rounds={r.id}>
-                        {rounds}
-                      </Td>
-                      {totalCells(`r:${r.id}`)}
-                      {answerCell}
-                      {finishedCell}
-                      <CompletionTd c={requestCompletion(products)} t={t} />
-                      {orderCell}
-                      {openCell}
-                    </tr>
-                  );
+                // A tabela padrão, com as colunas da cotação no fim.
                 return (
                   <tr
                     key={r.id}
-                    className={rowClass}
+                    className={cx(rowClass, pin.row)}
                     data-supplier-request-row={r.id}
                   >
-                    <Td>
+                    {pinned(
+                      0,
                       <Link href={href} className={linkClass}>
                         {r.number}
-                      </Link>
+                      </Link>,
+                    )}
+                    {pinned(1, supplier?.name ?? "—")}
+                    {pinned(
+                      2,
+                      originText(r.bookingLotId || null, r.demandIds ?? null),
+                      { "data-quotation-origin": "" },
+                    )}
+                    {termsCells(`r:${r.id}`, r.createdAt)}
+                    {/* Status: com quem está e quem age (a ação tem a
+                          coluna Próxima ação, dono, 06/12/2026). */}
+                    <Td
+                      className="whitespace-nowrap"
+                      data-supplier-request-turn={turn?.step ?? "none"}
+                    >
+                      {turn ? (
+                        <>
+                          <StatusLink
+                            tone={turnTone(turn.party)}
+                            href={
+                              turnProduct
+                                ? supplierRequestStepHref(
+                                    turnProduct.id,
+                                    turn.step,
+                                  )
+                                : null
+                            }
+                          >
+                            {t(turnWaitingKey(turn.party))}
+                          </StatusLink>
+                          {/* Quem age e, para o administrador, o login
+                                de quem envia (dono, 24/11/2026). */}
+                          {who ? (
+                            <ResponsibleTip
+                              r={who}
+                              t={t}
+                              className="mt-0.5 block max-w-48 whitespace-normal"
+                            />
+                          ) : null}
+                          <ResponsibleLogins
+                            r={who}
+                            t={t}
+                            className="max-w-48"
+                          />
+                        </>
+                      ) : (
+                        "—"
+                      )}
                     </Td>
-                    <Td className="whitespace-nowrap">
-                      {t("customerRequests.kind.request")}
-                    </Td>
-                    {wellmix ? (
-                      <Td data-quotation-origin>
-                        {originText(
-                          r.bookingLotId || null,
-                          r.demandIds ?? null,
-                        )}
-                      </Td>
-                    ) : null}
+                    {/* Situação: o momento de cada produto. */}
                     <Td>
                       <span className="flex flex-wrap gap-1">
                         {statuses.map((status) => (
@@ -961,56 +789,24 @@ export default async function SupplierRequestsPage({
                               : ""}
                           </Badge>
                         ))}
-                        <SlaBadge sla={sla} t={t} />
                       </span>
-                      {/* De quem é a vez (a parte; antes saía a chave
-                          crua "…turn.[object Object]") e, quando é dele, a
-                          ação, que leva ao lugar de agir. */}
-                      {turn ? (
-                        <span
-                          className="mt-0.5 block text-xs text-zinc-500"
-                          data-supplier-request-turn={turn.step}
-                        >
-                          {t(
-                            `supplierRequests.negotiation.turn.${turn.party}` as DictionaryKey,
-                          )}
-                          {turn.party === "supplier" ? turnAction : null}
-                        </span>
-                      ) : null}
                     </Td>
-                    {wellmix ? <Td>{supplier?.name ?? "—"}</Td> : null}
-                    <Td
-                      className="tabular-nums"
-                      data-supplier-request-products={r.id}
-                    >
+                    <Td className="whitespace-nowrap">
+                      {sla ? <SlaBadge sla={sla} t={t} /> : "—"}
+                    </Td>
+                    <Td className={numTd} data-supplier-request-products={r.id}>
                       {distinct.toLocaleString(t.intl)}
                     </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {t("supplierRequests.detail.pieces", {
-                        n: pieces.toLocaleString(t.intl),
-                      })}
-                    </Td>
-                    <Td
-                      className="tabular-nums"
-                      data-supplier-request-rounds={r.id}
-                    >
+                    <Td className={numTd} data-supplier-request-rounds={r.id}>
                       {rounds}
                     </Td>
-                    <Td
-                      className="whitespace-nowrap tabular-nums"
-                      data-supplier-request-containers={r.id}
-                    >
-                      {containers
-                        ? containers.min === containers.max
-                          ? containers.max
-                          : `${containers.min}–${containers.max}`
-                        : "—"}
-                    </Td>
+                    {totalCells(`r:${r.id}`)}
+                    <Td className="whitespace-nowrap">{turnAction ?? "—"}</Td>
                     {answerCell}
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {dateTime(r.createdAt, t)}
-                    </Td>
+                    {purchaseOrderCell}
                     {finishedCell}
+                    {onTimeCell}
+                    <CompletionTd c={requestCompletion(products)} t={t} />
                     {orderCell}
                     {openCell}
                   </tr>
@@ -1022,7 +818,7 @@ export default async function SupplierRequestsPage({
       ) : (
         <Empty>
           {t(
-            entries.length || quotes.length || invites.length
+            entries.length || quotes.length
               ? closedTab
                 ? wellmix
                   ? "quotation.tabs.emptyClosed"

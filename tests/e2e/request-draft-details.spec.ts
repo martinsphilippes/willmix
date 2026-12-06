@@ -482,7 +482,10 @@ test("Encomendas: o administrador conclui e envia o rascunho de outro login pelo
   const draftRow = page.locator(`[data-request-list-draft="${draftId}"]`);
   await expect(draftRow).toBeVisible();
   const next = draftRow.locator('[data-request-next="draft"]');
-  await expect(next).toContainText("Otávio Operador");
+  // Quem salvou, na coluna "Com quem está" (dono, 06/12/2026).
+  await expect(draftRow.locator('[data-request-with="draft"]')).toContainText(
+    "Otávio Operador",
+  );
   const resume = next.locator("[data-request-draft-resume]");
   await expect(resume).toHaveText("Concluir e enviar");
   await expect(resume).toHaveAttribute("href", formPath);

@@ -233,6 +233,11 @@ export function StrategyQueue({
     close: string;
     /** "{n} produto(s)". */
     productsN: string;
+    /**
+     * Coluna "Preço da última compra" (uma informação por coluna; dono,
+     * 06/12/2026): só para quem vê o preço de compra (`canSeePurchasePrice`).
+     */
+    showLastPrice: boolean;
   } | null;
   lines: StrategyLineData[];
   groups: StrategyGroupData[];
@@ -1108,11 +1113,18 @@ export function StrategyQueue({
                       <span key="cb" data-strategy-row-cbm>
                         {number(sum.cbm, 3)}
                       </span>,
-                      last
-                        ? [last.supplierName, last.price]
-                            .filter(Boolean)
-                            .join(" · ")
-                        : "—",
+                      last?.supplierName || "—",
+                      ...(tableTexts.showLastPrice
+                        ? [
+                            <span
+                              key="lp"
+                              className="whitespace-nowrap tabular-nums"
+                              data-strategy-row-last-price
+                            >
+                              {last?.price || "—"}
+                            </span>,
+                          ]
+                        : []),
                       line.blocked ? (
                         <span key="c" className="text-amber-800">
                           {line.blocked}

@@ -1399,31 +1399,21 @@ export default async function SupplierRequestPage({
         supplierName: name,
         current: o.id === r.id,
         state: (
-          <>
-            <Badge tone={STATUS_TONE[o.status]}>
-              {t(`supplierRequests.status.${o.status}` as DictionaryKey)}
-            </Badge>
-            {o.supplierCanDo === "no" ? (
-              <Badge tone="danger">
-                {t("supplierRequests.detail.answer.no")}
-              </Badge>
-            ) : null}
-          </>
+          <Badge tone={STATUS_TONE[o.status]}>
+            {t(`supplierRequests.status.${o.status}` as DictionaryKey)}
+          </Badge>
         ),
+        cantDo: o.supplierCanDo === "no",
         price: seesPrice ? offer.price : null,
         currency: offer.currency,
         incoterm: offer.incoterm,
         moq: offer.moq,
         leadTimeDays: offer.leadTimeDays,
-        conditions:
-          [
-            o.id === r.id
-              ? null
-              : (o.item.description ?? o.item.productName ?? null),
-            o.supplierNote,
-          ]
-            .filter(Boolean)
-            .join(" · ") || null,
+        item:
+          o.id === r.id
+            ? null
+            : (o.item.description ?? o.item.productName ?? null),
+        note: o.supplierNote ?? null,
         pending: waiting,
         href: o.id === r.id ? null : `/app/supplier-requests/${o.id}?view=item`,
         chat: (
@@ -1494,7 +1484,8 @@ export default async function SupplierRequestPage({
             incoterm: x.incoterm,
             moq: x.moq,
             leadTimeDays: x.leadTimeDays,
-            conditions: [x.port, x.note].filter(Boolean).join(" · ") || null,
+            port: x.port,
+            note: x.note,
             chat: messages.length ? (
               <QuoteChat
                 quoteId={won.quoteId}

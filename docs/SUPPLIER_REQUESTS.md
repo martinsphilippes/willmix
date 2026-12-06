@@ -119,6 +119,8 @@ Seis ajustes pedidos pelo dono para trabalhar a Seleção de itens book a book:
 
 Esquema (aditivo): `booking_lots.familyCode`. Testes: `tests/unit/selection-work.test.ts` e `tests/e2e/booking-selection.spec.ts`.
 
+**Uma informação por coluna (dono, 06/12/2026)** (docs/FLOW_MENU.md, "Regras de consistência de cada tela"): na tabela dos itens, o Item ficou só com a descrição (e os atalhos "Parecidos" e "Abrir cotação"), com **Cód. fábrica** e **Cor / sortimento** ao lado; o Fornecedor ficou com o nome (e o selo "Sem login", que só o qualifica) e a **Origem** em coluna própria; o Book, com o nº (link), seguido de **Situação do book** e **Data do book**; o Preço, com o valor e a moeda, e o **Incoterm** ao lado (só para quem vê o preço); a "Qtd/caixa" virou **Qtd/caixa master** | **Qtd/inner**; "Material / embalagem" virou **Material** | **Embalagem**. O selo "Menor custo por peça" segue junto do custo (só qualifica o valor). Nada mudou nas regras.
+
 ### Referências por IA (pedido do dono, 12/11/2026)
 
 Logo abaixo do bloco "Gravar a escolha do grupo" fica o painel **Prompts de IA para o fornecedor** (até 13/11/2026 ficava à direita; pedido do dono: os dois cartões um sobre o outro, cada um na largura toda da área de conteúdo, com os três prompts lado a lado; em tela estreita, um por linha): três prompts que a OpenAI transforma em arquivos anexados à solicitação, para o fornecedor ver, além das demais informações, como o produto deve ficar de forma aproximada ao final da produção.

@@ -55,7 +55,9 @@ export function ChatOpenButton({
             ? `order:${target.orderId}`
             : target.draftId
               ? `draft:${target.draftId}`
-              : `request:${target.requestId ?? ""}`
+              : target.batch
+                ? `batch:${target.requestId ?? ""}`
+                : `request:${target.requestId ?? ""}`
       }
       onClick={(event) => {
         event.stopPropagation();
