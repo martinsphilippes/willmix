@@ -563,8 +563,9 @@ describe("pedido com dois produtos na Arte", () => {
     const art = reqs.find((r) => r.key === `art__${item}`)!;
     expect(page).toContain(`value="${art.id}"`);
     expect(page).toMatch(/type="file"/);
-    // A validação e a arte final dizem o que falta, sem aprovar nem enviar.
-    expect(page.match(/data-flow-order-waiting/g)).toHaveLength(2);
+    // A validação e a arte final esperam (quadro guiado: aparecem depois
+    // que as anteriores forem feitas), sem aprovar nem enviar.
+    expect(page).toContain('data-step-actions-later="2"');
     expect(page).not.toContain('value="approve"');
     for (const key of [`art_review__${item}`, `art_final__${item}`])
       expect(page).not.toContain(
@@ -585,6 +586,6 @@ describe("pedido com dois produtos na Arte", () => {
     const after = await html(admin, order.id, item, ART);
     expect(after).toContain('value="approve"');
     // A arte final ainda espera a validação e o certificado.
-    expect(after.match(/data-flow-order-waiting/g)).toHaveLength(1);
+    expect(after).toContain('data-step-actions-later="1"');
   });
 });

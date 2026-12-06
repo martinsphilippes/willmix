@@ -121,9 +121,25 @@ export function requirementVisibleTo(
     const reads = PARTNER_READ_MILESTONES[user.role] ?? [];
     return !!milestone && reads.includes(milestone) && released;
   }
-  // Cliente e fornecedor: o andamento (o que já começou).
-  return released;
+  // Cliente e fornecedor: o andamento (o que já começou), sem os custos
+  // da importação e, para o cliente, sem as ações internas da Wellmix e as
+  // do fornecedor (regra 7 das telas, docs/FLOW_MENU.md: "o cliente nunca vê
+  // custos nem preço de compra"; quem é de fora, sem as ações internas).
+  if (!released) return false;
+  if (r.role === user.role) return true;
+  if (COST_KEYS.has(r.key)) return false;
+  if (user.role === "customer") return !CUSTOMER_HIDDEN_ROLES.has(r.role);
+  return true;
 }
+
+/** Custos da importação (despachante): só a Wellmix e quem informa. */
+const COST_KEYS = new Set(["estimated_costs", "actual_costs"]);
+/** Quem age no pedido sem o cliente acompanhar: a Wellmix e o fornecedor. */
+const CUSTOMER_HIDDEN_ROLES = new Set<string>([
+  "admin",
+  "operator",
+  "supplier",
+]);
 
 /**
  * Os itens que o login vê, por marco (na ordem dos 16; dentro do marco, na

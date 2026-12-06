@@ -1252,7 +1252,9 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     expect(opened.status()).toBe(200);
     const row = page.locator(`#certification-step-${key}`);
     // "Quem faz" numa coluna só (dono, 05/12/2026).
-    await expect(row.locator("[data-import-actor]")).toHaveText("OCP");
+    await expect(row.locator("[data-import-actor]")).toHaveText(
+      "OCP (certificação)",
+    );
     await expect(
       row.locator("form, input, [data-import-submit], a[href$='-featured']"),
     ).toHaveCount(0);
