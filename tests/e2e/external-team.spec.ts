@@ -151,7 +151,7 @@ test.describe("Equipe Externa", () => {
         const [types, statuses, countries] = await Promise.all([
           cells(2),
           cells(3),
-          cells(5),
+          cells(7),
         ]);
         return (
           types.length >= 3 &&
