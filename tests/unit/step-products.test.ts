@@ -15,7 +15,10 @@ describe("pedido, depois produto", () => {
       "art_review",
       "art_final",
     ]);
-    expect(stepProductLanes("order/certification")).toEqual(["certificate"]);
+    expect(stepProductLanes("order/certification")).toEqual([
+      "cert_memorial_item",
+      "certificate",
+    ]);
     expect(stepProductLanes("order/orders")).toBeNull();
   });
 

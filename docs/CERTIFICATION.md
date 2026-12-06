@@ -198,3 +198,67 @@ Pergunta ao dono: "quer datas de ensaio e de auditoria por pedido, num calendár
 - **Calendário**: os compromissos entram no calendário dos pedidos (`/app/orders/calendar`, tipo "Certificação", `?k=cert`, marca ◆), menos os cancelados, e abrem a agenda do pedido (`certCalendarEvents`, `src/lib/purchase-calendar.ts`).
 - **Mesa da certificadora**: a fila "Agenda" com os compromissos marcados, pelo dia (Pendências → mesa, `src/lib/services/desks.ts`).
 - Tabela `cert_appointments` (aditiva); registro em `audit` (`cert.appointment`, `cert.appointment_status`).
+
+## Memorial de certificação por produto (dono, 06/12/2026)
+
+Pedido do dono: "precisamos considerar este arquivo (MEMORIAL_CERTIFICAÇÃO.xls) para entender o que a Wellmix precisa disponibilizar para a certificadora conseguir realizar a certificação e devolver o certificado de cada item do pedido que precisa de certificação; garanta que conseguimos entregar todos estes dados, ainda de um produto que nasce do processo de book, e caso não tenhamos, devemos solicitar nesta etapa para a Wellmix".
+
+### Como ficou
+
+- **Um item novo por produto no passo Certificação**: "Memorial de certificação" (`cert_memorial_item__<item do pedido>`, da Wellmix), antes do "Certificado (Inmetro)" da certificadora. O certificado **espera** o memorial (`prerequisitesOf`): a certificadora só certifica com os dados em mãos. O produto que já tem certificação válida pelo período do pedido (não renova) não ganha o memorial.
+- **O quadro "Memorial de certificação"** (`#cert-memorial`, `src/components/cert-memorial-card.tsx`) na tela do passo: no pedido, uma linha por produto com a situação e o que falta; no produto aberto (`?item=`), as colunas da planilha nos três blocos dela, cada dado com a origem ("Cadastro do produto", "Cadastrar produto", "Pelo processo" ou "Informado no passo") e o que falta em vermelho.
+- **A Wellmix** (quem abre Pedidos) completa e clica **"Enviar à certificadora"**: incompleto, recusa e guarda o que foi digitado; completo, conclui o item do produto e avisa a certificadora. Dá para corrigir e reenviar. O "Confirmar" comum do item recusa (`use_cert_memorial`): só o envio completo conclui.
+- **A certificadora** do pedido vê o memorial só para consulta, baixa a planilha e preenche o bloco **Certificação** (precisa de registro, nº do registro, link do certificado, validade e lote), além de enviar o arquivo do certificado no item de sempre. Com registro, o número é obrigatório.
+- **Planilha para baixar**: "Baixar a planilha do memorial" (`/api/orders/<pedido>/cert-memorial`), CSV com as colunas nas mesmas letras da planilha da Wellmix (C a AX), a linha de Data e TrackID, a dos blocos e a dos cabeçalhos, uma linha por produto. Wellmix e certificadora do pedido.
+- **Respostas reaproveitadas**: o que a Wellmix informou de um produto volta preenchido no próximo pedido do mesmo produto.
+- **Pedidos já abertos**: o produto com o certificado ainda por fazer (nem enviado) ganha o item do memorial ao abrir o passo Certificação do pedido (`adoptMemorialLanesFor`); o certificado já enviado ou concluído não muda.
+- Dados: tabela nova `cert_memorials` (um por item do pedido: `answers`, envio, `cert` da certificadora). O cadastro do produto e o Sankhya **não** mudam com o que se informa aqui.
+
+### De onde vem cada coluna (produto do book)
+
+| Col. | Planilha | De onde vem | Sem o dado |
+| --- | --- | --- | --- |
+| C | Foto | foto principal do produto (a do item do book) | — |
+| E | Código Wellmix | SKU do produto (REFFORN; senão o CODPROD) | **pedido à Wellmix** |
+| G | EAN WELLMIX | EAN do produto | **pedido** |
+| I | Descontinuado | Cadastrar produto (Situação); senão "Não" | — |
+| J | Descrição | Cadastrar produto (Descrição); senão o nome | **pedido** |
+| K | Características | Cadastrar produto (Características) | opcional |
+| L | Sortimento | Cadastrar produto (Sortimento) | opcional |
+| M | Marca | Cadastrar produto (Marca); senão a marca do produto | **pedido** |
+| N | Coleção | grupo do Cadastrar produto na árvore do Sankhya | opcional |
+| O | Linha | Categoria (topo da árvore, a família) do grupo | opcional |
+| P | Caixa Master | Cadastrar produto (peças na master); senão o produto | **pedido** |
+| Q | Lançamento | "Sim" para o produto que nasceu do book | **pedido** |
+| R | Embalagem | Cadastrar produto (Tipo de embalagem) | **pedido** |
+| S | Indicação Faixa Etária | Cadastrar produto (Faixa etária N → "MAIORES DE N ANOS") | **pedido** |
+| T | Restrição Faixa Etária | — (não existe no portal) | **pedido** |
+| U | Possui EVA | — | **pedido** |
+| W | Pó, pasta, líquido ou gel | — | **pedido** |
+| X | Cordão | — | **pedido** |
+| Y | Ímã | — | **pedido** |
+| Z | Mecanismo | Cadastrar produto (fricção, corda, bate e volta, roda livre, movimento) | opcional |
+| AA | Controle remoto | Cadastrar produto (Controle Remoto) | **pedido** |
+| AB | Pilha/bateria/acumulador | Cadastrar produto (Alimentação: tipo ou quantidade de pilha) | **pedido** |
+| AC | Quantidade de pilhas | Cadastrar produto (produto + acessório) | **pedido** (só com pilha) |
+| AD | Tipo de pilha | Cadastrar produto | **pedido** (só com pilha) |
+| AE | Pilha inclusa | — | **pedido** (só com pilha) |
+| AF | Laser | — | **pedido** |
+| AG | Emite som | Cadastrar produto (Produto tem SOM) | **pedido** |
+| AH | Matéria-prima principal | Cadastrar produto (1ª Composição); senão o material | **pedido** |
+| AI | Matéria-prima secundária | Cadastrar produto (as outras Composições) | opcional |
+| AJ–AM | Pelúcia (exterior, enchimento, costura) e fixação de componentes | — | opcional |
+| AN | Grampo | — | **pedido** |
+| AO | Saco plástico | — | **pedido** |
+| AP | Fecho metálico | — | **pedido** |
+| AQ | Peças na embalagem | Cadastrar produto (Qtde de peças na embalagem) | **pedido** |
+| AR–AX | Precisa de registro, Nº, Link, Validade, Lote | **da certificadora** | — |
+
+Regras puras em `src/lib/cert-memorial.ts` (`MEMORIAL_COLUMNS`, `memorialCells`, `memorialCsv`); serviço em `src/lib/services/cert-memorial.ts`; testes em `tests/unit/cert-memorial.test.ts` e no caminho principal do E2E (envio incompleto recusado, envio completo, a planilha, a certificadora só consultando e devolvendo a certificação).
+
+### Para decidir (dono)
+
+1. **Quem da Wellmix preenche**: hoje a pendência segue a regra dos itens da Wellmix no pedido de compra (Compras). As perguntas de segurança (EVA, ímã, cordão, laser, grampo…) talvez caibam melhor no GP ou no Cadastro.
+2. **Perguntar antes**: as perguntas que o portal não tem podem entrar no Cadastrar produto (e ir ao Sankhya, se houver campo), para o memorial já nascer completo.
+3. **Certificação devolvida no cadastro do produto**: o número, a validade e o link ficam no memorial do pedido; ainda não viram uma "Certificação" do produto (a que faz o próximo pedido não renovar).
+4. **O "Memorial descritivo" antigo do cartão** (arquivo enviado pela certificadora, seção 14) continua; com o memorial por produto, talvez deixe de ser preciso.

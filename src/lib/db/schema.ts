@@ -3392,6 +3392,27 @@ export interface CertAppointment extends BaseRow {
   updatedByUserId: string | null;
 }
 
+/**
+ * Memorial de certificação de um item do pedido (dono, 06/12/2026;
+ * docs/CERTIFICATION.md, "Memorial de certificação por produto"): o que a
+ * Wellmix informou no passo Certificação além do que o portal já tem
+ * (`answers`, coluna → valor, src/lib/cert-memorial.ts), o envio à
+ * certificadora e o que ela devolveu (`cert`: registro, número, link,
+ * validade e lote).
+ */
+export interface CertMemorial extends BaseRow {
+  orderId: string;
+  orderItemId: string;
+  productId: string | null;
+  answers: Record<string, string> | null;
+  sentAt: string | null;
+  sentByUserId: string | null;
+  cert: Record<string, string> | null;
+  certSavedAt: string | null;
+  certSavedByUserId: string | null;
+  updatedByUserId: string | null;
+}
+
 export interface ArtIssue extends BaseRow {
   orderId: string;
   orderItemId: string;
@@ -5248,6 +5269,7 @@ export interface Tables {
   receivings: Receiving;
   art_issues: ArtIssue;
   cert_appointments: CertAppointment;
+  cert_memorials: CertMemorial;
   stock_movements: StockMovement;
   stock_counts: StockCount;
   stock_count_items: StockCountItem;
@@ -7142,6 +7164,26 @@ export const TABLES: Record<TableName, TableDef> = {
       updatedByUserId: id(false),
     },
     indexes: [{ key: "by_order", type: "key", columns: ["orderId"] }],
+  },
+  cert_memorials: {
+    label: "Memorial de certificação",
+    columns: {
+      orderId: id(),
+      orderItemId: id(),
+      productId: id(false),
+      answers: json(),
+      sentAt: datetime(),
+      sentByUserId: id(false),
+      cert: json(),
+      certSavedAt: datetime(),
+      certSavedByUserId: id(false),
+      updatedByUserId: id(false),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "by_product", type: "key", columns: ["productId"] },
+      { key: "item_unique", type: "unique", columns: ["orderItemId"] },
+    ],
   },
   art_issues: {
     label: "Não conformidades da arte",

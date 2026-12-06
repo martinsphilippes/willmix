@@ -54,6 +54,14 @@ export function ownScreenOf(
       label: "flow.work.openSamples",
     };
   const base = baseKeyOf(key);
+  // Memorial de certificação (dono, 06/12/2026): pelo quadro dele, no produto.
+  if (base === LANE_KEYS.memorial) {
+    const item = key.slice(base.length + 2);
+    return {
+      href: `/app/flow/order/certification/${orderId}?item=${item}#cert-memorial`,
+      label: "flow.work.openMemorial",
+    };
+  }
   if (base === LANE_KEYS.moq || base === LANE_KEYS.leadTime)
     return { href: dieCutHref(orderId), label: "flow.work.openDieCut" };
   if (key === "purchase_sheet")

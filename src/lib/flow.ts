@@ -178,6 +178,7 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   art_approval: "order/art",
   // Certificação com o OCP (P15).
   certificate: "order/certification",
+  cert_memorial_item: "order/certification",
   // Cadastro e fiscal: NCM e ficha mestre (P9, P14).
   ncm_validated: "registry/products",
   sheet_complete: "registry/products",
