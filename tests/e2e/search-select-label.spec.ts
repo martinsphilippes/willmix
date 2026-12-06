@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { editOrderTerms, fillOrderTerms, login } from "./helpers";
 
 /*
  * Lista com busca dentro do rótulo do campo (Field): o clique na opção não
@@ -37,4 +37,51 @@ test("Lista com busca no Field: o clique escolhe e a lista fecha", async ({
   await expect(list).toHaveCount(0);
   await expect(input).not.toBeFocused();
   await expect(input).toHaveValue(label);
+});
+
+/*
+ * Trocar o País de origem com produto no pedido abre o aviso de troca; ao
+ * fechar, o navegador devolve o foco ao campo, que não pode reabrir a lista
+ * vazia (06/12/2026: o campo aparecia sem o país escolhido).
+ */
+test("Lista com busca: o aviso de troca fecha e o campo mostra a escolha", async ({
+  page,
+}) => {
+  // Mais de 5 países, como em produção: o campo vira a lista com busca.
+  await page.route("**/api/requests/order-options", async (route) => {
+    const body = await (await route.fetch()).json();
+    body.countries = [
+      ...body.countries,
+      ...["VIETNAM", "INDIA", "TAIWAN", "COREIA", "JAPAO", "TAILANDIA"].map(
+        (key) => ({ key, name: key, products: 3 }),
+      ),
+    ];
+    await route.fulfill({ json: body });
+  });
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app/new-request/ts");
+  const customer = page.locator(
+    '[data-request-customer] [data-party-picker="customer"]',
+  );
+  await customer.locator("[data-party-picker-input]").fill("loja");
+  await customer.locator('[data-party-picker-option="cliente-joao"]').click();
+  await fillOrderTerms(page);
+  const product = page.locator(
+    '[data-request-item="0"] [data-product-picker="catalog"]',
+  );
+  await product.locator("[data-product-picker-input]").fill("boneca");
+  await product.locator('[data-product-picker-option="prod-boneca"]').click();
+  await editOrderTerms(page);
+
+  const input = page
+    .locator("[data-order-terms-origin] [data-search-select-input]")
+    .first();
+  await input.click();
+  await page.locator('[data-search-select-option="VIETNAM"]').click();
+  await page.locator("[data-order-terms-switch-confirm]").click();
+  await expect(page.locator("[data-search-select-list]")).toHaveCount(0);
+  await expect(input).toHaveValue("VIETNAM — 3 produtos");
+  await expect(page.locator('select[name="originCountry"]')).toHaveValue(
+    "VIETNAM",
+  );
 });

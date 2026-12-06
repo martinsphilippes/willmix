@@ -198,18 +198,31 @@ export function SearchSelect({
       characterData: true,
       attributes: true,
     });
-    const onReset = () => setTimeout(sync, 0);
-    el.addEventListener("change", sync);
-    el.addEventListener("input", sync);
-    el.form?.addEventListener("reset", onReset);
+    // Sempre depois do evento, nunca dentro dele (06/12/2026): quando a
+    // pessoa escolhe no <select> de verdade (lista com até 5 opções), o
+    // navegador dispara "input" e depois "change". Ler o valor já no "input"
+    // redesenhava o <select> controlado com o valor antigo de quem usa
+    // (`value`) antes de o "change" chegar ao `onChange`, e a escolha se
+    // perdia (País de origem da TS). Os testes não viam: o `selectOption`
+    // dispara os dois eventos de uma vez.
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const syncLater = () => {
+      clearTimeout(later);
+      later = setTimeout(sync, 0);
+    };
+    el.addEventListener("change", syncLater);
+    el.addEventListener("input", syncLater);
+    el.form?.addEventListener("reset", syncLater);
     const form = el.form;
     return () => {
+      clearTimeout(later);
       observer.disconnect();
-      el.removeEventListener("change", sync);
-      el.removeEventListener("input", sync);
-      form?.removeEventListener("reset", onReset);
+      el.removeEventListener("change", syncLater);
+      el.removeEventListener("input", syncLater);
+      form?.removeEventListener("reset", syncLater);
     };
-  }, []);
+    // O <select> é outro elemento quando a lista ganha ou perde a busca.
+  }, [searchable]);
 
   const texts = TEXTS[lang];
   const current = options.find((o) => o.value === value);
