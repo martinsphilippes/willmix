@@ -51,7 +51,14 @@ export const pt = {
   "reqList.head.deliveries.hint":
     "Quantidade de entregas programadas: as programações de compra. Cada uma vira um pedido filho com embarque e entrega próprios; a data de cada programação é a da compra, não a da entrega.",
   "reqList.head.next.hint":
-    "A ação pendente e quem deve agir: a pessoa, a equipe (função) ou o parceiro, pela mesma regra das Pendências. Toque no responsável para ver os nomes.",
+    "A ação pendente, o momento do passo em que o pedido está. Quem deve agir fica na coluna Com quem está; com ações paralelas, a lista aberta mostra cada uma com os produtos, quem age e o prazo.",
+  // Uma informação por coluna (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12).
+  "reqList.head.with": "Com quem está",
+  "reqList.head.with.hint":
+    "Quem deve agir na ação da Situação: a pessoa, a equipe (função) ou o parceiro, pela mesma regra das Pendências. Toque no responsável para ver os nomes.",
+  "reqList.head.track": "Track ID",
+  "reqList.head.track.hint":
+    "Código do pedido de importação no Sankhya (TRACK_ID), quando a encomenda já virou pedido lá.",
   "reqList.head.deadline.hint":
     "Prazo de resposta da ação pendente: o mesmo da pendência (convite da consulta, negociação e amostragem com o fornecedor). Sem prazo próprio, vale o prazo de resposta da solicitação.",
   "reqList.head.owner.hint":
@@ -229,7 +236,13 @@ export const en: Record<keyof typeof pt, string> = {
   "reqList.head.deliveries.hint":
     "Number of scheduled deliveries: the purchase rounds. Each one becomes a child order with its own shipment and delivery; each round's date is the purchase date, not the delivery date.",
   "reqList.head.next.hint":
-    "The pending action and who must act: the person, the team (function) or the partner, by the same rule as Tasks. Tap the responsible to see the names.",
+    "The pending action, the moment of the step the order is in. Who must act is in the With whom column; with parallel actions, the open list shows each one with the products, who acts and the deadline.",
+  "reqList.head.with": "With whom",
+  "reqList.head.with.hint":
+    "Who must act on the Stage action: the person, the team (function) or the partner, by the same rule as Tasks. Tap the responsible to see the names.",
+  "reqList.head.track": "Track ID",
+  "reqList.head.track.hint":
+    "Import order code in Sankhya (TRACK_ID), once the request has become an order there.",
   "reqList.head.deadline.hint":
     "Response deadline of the pending action: the same as the task (quote invitation, negotiation and sampling with the supplier). Without its own deadline, the request response deadline applies.",
   "reqList.head.owner.hint":
@@ -400,7 +413,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqList.head.deliveries.hint":
     "计划交付次数：采购批次。每批成为一个子订单，各自装运和交付；每批的日期是采购日期，不是交付日期。",
   "reqList.head.next.hint":
-    "待处理的操作和应处理的人：个人、团队（职能）或合作方，规则与待办相同。点击负责人查看姓名。",
+    "待处理的操作，即订单所处步骤的当前环节。应处理的人见“由谁处理”一列；有并行操作时，展开的列表显示每项操作的产品、处理人和期限。",
+  "reqList.head.with": "由谁处理",
+  "reqList.head.with.hint":
+    "处理状态栏中操作的人：个人、团队（职能）或合作方，规则与待办相同。点击负责人查看姓名。",
+  "reqList.head.track": "Track ID",
+  "reqList.head.track.hint":
+    "Sankhya 中进口订单的代码（TRACK_ID），需求单在那里已成为订单时显示。",
   "reqList.head.deadline.hint":
     "待处理操作的回复期限：与待办相同（询盘邀请、与供应商的谈判和打样）。没有自己的期限时，按需求单的回复期限。",
   "reqList.head.owner.hint":

@@ -641,7 +641,12 @@ export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number];
 /** "item": um produto do pedido (a conversa desce até o item). */
 /**
  * Assunto da conversa. "draft" (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md,
- * seção 8): o do rascunho de uma solicitação, que vira "request" no envio.
+ * seção 8): o do rascunho de uma solicitação, que vira "batch" no envio.
+ * "batch" (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12): a
+ * conversa do pedido inteiro da encomenda (todas as solicitações do mesmo
+ * `groupId`, ou a solicitação sem lote), presa em `requestId` à primeira
+ * solicitação do lote; o "request" segue sendo a conversa de um produto.
+ * O banco guarda o tipo como texto: nada muda no Supabase.
  */
 export const TOPIC_KINDS = [
   "general",
@@ -649,6 +654,7 @@ export const TOPIC_KINDS = [
   "order",
   "item",
   "draft",
+  "batch",
 ] as const;
 export type TopicKind = (typeof TOPIC_KINDS)[number];
 /** Quem escreveu: a equipe Wellmix ou alguém da empresa parceira. */

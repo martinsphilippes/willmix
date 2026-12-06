@@ -85,10 +85,10 @@ import {
  */
 
 /*
- * Situação / SLA | Ações: as duas últimas colunas, fixas à direita na rolagem
- * horizontal (pedido do dono, 13/11/2026). A situação e o SLA dividem uma
- * coluna compacta (o SLA embaixo da situação, com o prazo recolhido atrás do
- * "+"); até então eram duas colunas. Cada coluna fixa precisa saber a
+ * Situação | Ações: as duas últimas colunas, fixas à direita na rolagem
+ * horizontal (pedido do dono, 13/11/2026). A amostragem e o prazo (SLA)
+ * saíram da Situação para colunas próprias, antes dela (uma informação por
+ * coluna, dono, 06/12/2026). Cada coluna fixa precisa saber a
  * largura das que ficam à direita dela; por isso o conteúdo vai numa caixa de
  * largura certa (as variáveis abaixo, postas na moldura da tabela) e a coluna
  * mede sempre a caixa mais o respiro da célula (`--pin-pad`, o `px-2.5` do
@@ -286,8 +286,18 @@ export function SupplierRequestTable({
     "incoterm",
     "leadTime",
   ].filter((c) => showPrice || (c !== "price" && c !== "currency"));
-  // Depois das condições; "Situação / SLA" fecha a tabela, com as ações.
-  const after = ["turn", "openedAt", "firstAnswerAt", "lastAnswerAt"];
+  // Depois das condições; "Situação" fecha a tabela, com as ações. Uma
+  // informação por coluna (dono, 06/12/2026): com quem está, a próxima
+  // ação, a amostragem e o prazo (SLA) em colunas próprias.
+  const after = [
+    "turn",
+    "nextAction",
+    "openedAt",
+    "firstAnswerAt",
+    "lastAnswerAt",
+    "sampling",
+    "deadline",
+  ];
   const nowrap = "whitespace-nowrap";
   // Só o fornecedor responde: enquanto pode, a linha tem as três respostas
   // (aprovar, renegociar, recusar) na segunda linha dos ícones.
@@ -731,14 +741,14 @@ export function SupplierRequestTable({
         </Td>
         {conditionCells(initialConditions(r), "initial", r.id)}
         {conditionCells(finalConditions(r), "final", r.id)}
+        {/* Com quem está: a parte e quem age (o mesmo fato). */}
         <Td
           className="text-xs"
           data-supplier-table-turn={turn?.party ?? "none"}
           data-supplier-table-turn-step={turn?.step}
         >
           {turn ? (
-            // O status leva ao lugar de agir (dono, 24/11/2026),
-            // o mesmo da ação embaixo.
+            // O status leva ao lugar de agir (dono, 24/11/2026).
             <StatusLink
               tone={turnTone(turn.party)}
               href={supplierRequestStepHref(r.id, turn.step)}
@@ -750,19 +760,6 @@ export function SupplierRequestTable({
           ) : (
             "—"
           )}
-          {/* A ação, com as mesmas palavras de Encomendas e das
-                      Pendências ("Carregar a amostragem"), é o link para o
-                      lugar de agir, o mesmo da pendência (dono,
-                      24/11/2026). */}
-          {turn ? (
-            <Link
-              href={supplierRequestStepHref(r.id, turn.step)}
-              className={cx(linkClass, "mt-0.5 block max-w-40")}
-              data-supplier-table-turn-action
-            >
-              {t(`reqList.next.${turn.step}` as DictionaryKey)}
-            </Link>
-          ) : null}
           {/* Quem age: o nome e, no balão, o login (administrador). */}
           {turn && who ? (
             <ResponsibleTip r={who} t={t} className="mt-0.5 block max-w-40" />
@@ -772,14 +769,30 @@ export function SupplierRequestTable({
           {turn ? (
             <ResponsibleLogins r={who} t={t} className="max-w-40" />
           ) : null}
+        </Td>
+        {/* Próxima ação: com as mesmas palavras de Encomendas e das
+            Pendências ("Carregar a amostragem"), o link para o lugar de
+            agir (dono, 24/11/2026); a contraproposta pendente também é o
+            que falta fazer. */}
+        <Td className="text-xs" data-supplier-table-next={r.id}>
+          {turn ? (
+            <Link
+              href={supplierRequestStepHref(r.id, turn.step)}
+              className={cx(linkClass, "block max-w-40")}
+              data-supplier-table-turn-action
+            >
+              {t(`reqList.next.${turn.step}` as DictionaryKey)}
+            </Link>
+          ) : null}
           {pending ? (
             <span
-              className="mt-0.5 block max-w-40 text-amber-800"
+              className={cx("block max-w-40 text-amber-800", turn && "mt-0.5")}
               data-supplier-table-pending
             >
               {k(wellmix ? "proposalPendingWellmix" : "proposalPending")}
             </span>
           ) : null}
+          {!turn && !pending ? "—" : null}
         </Td>
         <Td className={cx(nowrap, "text-xs tabular-nums")}>
           {dateTime(r.createdAt, t)}
@@ -790,8 +803,54 @@ export function SupplierRequestTable({
         <Td className={cx(nowrap, "text-xs tabular-nums")}>
           {dateTime(times.last, t)}
         </Td>
-        {/* Situação / SLA: a situação geral do produto (na aprovada,
-                    com a amostragem) e, embaixo, o SLA com o prazo recolhido. */}
+        {/* Amostragem (aprovada): leva ao quadro dela no produto. */}
+        <Td className={nowrap} data-supplier-table-sampling-cell={r.id}>
+          {sampling ? (
+            <Link
+              href={`${href}#amostragem`}
+              className="block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              data-supplier-table-sampling={sampling.status}
+            >
+              <Badge
+                tone={SAMPLING_TONE[sampling.status]}
+                className="rounded-md px-1.5 text-[11px] leading-tight whitespace-normal"
+              >
+                {t(`sampling.status.${sampling.status}` as DictionaryKey)}
+                {samplingLate(sampling, samplingSlaDays)
+                  ? ` · ${t("sampling.late")}`
+                  : ""}
+              </Badge>
+            </Link>
+          ) : (
+            "—"
+          )}
+        </Td>
+        {/* Prazo (SLA, só enquanto a solicitação está ativa): o selo e o
+            "+" na mesma linha; a data e a hora do prazo ficam recolhidas
+            até o "+" (que vira "−"). */}
+        <Td className={nowrap} data-supplier-table-deadline={r.id}>
+          {sla ? (
+            <span
+              className="block"
+              data-supplier-request-sla={sla.late ? "late" : "ok"}
+            >
+              <SlaDueToggle
+                due={dateTime(sla.dueAt, t)}
+                late={sla.late}
+                labels={{ show: k("slaShow"), hide: k("slaHide") }}
+              >
+                <span className="inline-flex" data-supplier-table-sla-badge>
+                  <Badge tone={sla.late ? "danger" : "neutral"}>
+                    {k(sla.late ? "late" : "onTime")}
+                  </Badge>
+                </span>
+              </SlaDueToggle>
+            </span>
+          ) : (
+            "—"
+          )}
+        </Td>
+        {/* Situação: a situação geral do produto. */}
         <Td
           className={cx(pinBg, PIN.status)}
           data-supplier-table-pin="status"
@@ -803,47 +862,6 @@ export function SupplierRequestTable({
                 {t(`supplierRequests.status.${r.status}` as DictionaryKey)}
               </Badge>
             </span>
-            {sampling ? (
-              <Link
-                href={`${href}#amostragem`}
-                className="mt-1 block rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-                data-supplier-table-sampling={sampling.status}
-              >
-                <span className="block text-[10px] leading-tight font-semibold tracking-wide text-zinc-500 uppercase">
-                  {t("sampling.table.open")}
-                </span>
-                <Badge
-                  tone={SAMPLING_TONE[sampling.status]}
-                  className="mt-0.5 rounded-md px-1.5 text-[11px] leading-tight whitespace-normal"
-                >
-                  {t(`sampling.status.${sampling.status}` as DictionaryKey)}
-                  {samplingLate(sampling, samplingSlaDays)
-                    ? ` · ${t("sampling.late")}`
-                    : ""}
-                </Badge>
-              </Link>
-            ) : null}
-            {/* SLA (só enquanto a solicitação está ativa): o selo e o
-                        "+" na mesma linha; a data e a hora do prazo ficam
-                        recolhidas até o "+" (que vira "−"). */}
-            {sla ? (
-              <span
-                className="mt-1 block"
-                data-supplier-request-sla={sla.late ? "late" : "ok"}
-              >
-                <SlaDueToggle
-                  due={dateTime(sla.dueAt, t)}
-                  late={sla.late}
-                  labels={{ show: k("slaShow"), hide: k("slaHide") }}
-                >
-                  <span className="inline-flex" data-supplier-table-sla-badge>
-                    <Badge tone={sla.late ? "danger" : "neutral"}>
-                      {k(sla.late ? "late" : "onTime")}
-                    </Badge>
-                  </span>
-                </SlaDueToggle>
-              </span>
-            ) : null}
           </div>
         </Td>
         <Td
@@ -1412,7 +1430,7 @@ export function SupplierRequestTable({
               rowSpan={2}
               data-supplier-table-pin="status"
             >
-              {k("col.statusSla")}
+              {k("col.status")}
             </Th>
             <Th
               className={cx("bg-zinc-50 text-right", PIN.actions)}

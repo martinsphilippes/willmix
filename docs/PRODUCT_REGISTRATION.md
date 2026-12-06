@@ -323,11 +323,11 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 
 ### No Sankhya
 
-| O quê | Como |
-|---|---|
-| Cód. da Linha | `DatasetSP.save` na `AD_LINHA` (`LINHA`); o Sankhya numera e o `CODLINHA` volta na resposta |
-| Grupo | o próximo código pela `VW_AD_PROXIMO_GRUPO_WELL` (`CODGRUPAI` = nível de cima) e `DatasetSP.save` na `GrupoProduto` (`CODGRUPOPROD`, `DESCRGRUPOPROD`, `CODGRUPAI`, `ANALITICO`, `ATIVO = S`) |
-| Layout | `DatasetSP.save` na `AD_LAYOUTS` (`DESCRICAO`, `CODMARCAWELL`, `LINK`, `ATIVO = S`); o Sankhya numera |
+| O quê         | Como                                                                                                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cód. da Linha | `DatasetSP.save` na `AD_LINHA` (`LINHA`); o Sankhya numera e o `CODLINHA` volta na resposta                                                                                                   |
+| Grupo         | o próximo código pela `VW_AD_PROXIMO_GRUPO_WELL` (`CODGRUPAI` = nível de cima) e `DatasetSP.save` na `GrupoProduto` (`CODGRUPOPROD`, `DESCRGRUPOPROD`, `CODGRUPAI`, `ANALITICO`, `ATIVO = S`) |
+| Layout        | `DatasetSP.save` na `AD_LAYOUTS` (`DESCRICAO`, `CODMARCAWELL`, `LINK`, `ATIVO = S`); o Sankhya numera                                                                                         |
 
 - Os nomes vão em maiúsculas, como o Sankhya guarda. O do grupo tem até 30 letras.
 - `ANALITICO` = S só no grupo (último nível); Coleção e Sub grupo vão com N. Se a view disser o contrário para o nível escolhido, nada é criado e a tela avisa.
@@ -369,3 +369,12 @@ Para a folha do contrato ter tudo antes da assinatura (docs/ORDER_SIGNATURE.md, 
 - **EAN**: lido do Sankhya na inclusão, junto com o código Wellmix (`readSku` lê `REFFORN` e `REFERENCIA`); nada novo é enviado.
 - **LI**: a escolhida na Mesa do NCM para o item do book vai ao produto (`products.importLicense`).
 
+## Lista por consulta e uma informação por coluna (dono, 06/12/2026)
+
+Duas propostas aprovadas pelo dono, pela regra "lista → consulta → produtos → produto" de docs/FLOW_MENU.md ("Pedido, depois produto" e "Regras de consistência de cada tela"):
+
+1. **Uma linha por consulta.** `/app/product-registration` lista as consultas de onde os produtos vieram (a solicitação ao fornecedor; os produtos abertos juntos têm o mesmo `batchId`, a antiga sem ele é a própria solicitação: `registrationInquiryKey`). Colunas: Consulta (nº, fixo) | Fornecedor (fixo) | Origem (Book nº, com o link, ou Cotação de compra) | Produtos | Cadastrados (x de y) | Completude média (a soma dos campos preenchidos dos produtos em aberto) | O que mais falta (o obrigatório que mais falta) | Próxima ação (a mais urgente, com quantos produtos) | Com quem está | Prazo (data) | Situação do prazo. Mesmo com um produto só, a consulta aparece (a mesma regra em toda linha). As abas: "A cadastrar" com as consultas que têm algum produto em aberto e "Cadastrados" com as que já estão todas cadastradas; os cards do passo continuam no alto, contando produtos. `registrationInquiries`, `registrationOverview(..., { inquiry })` em `src/lib/services/product-registration.ts`.
+2. **Produtos da consulta:** `/app/product-registration?consulta=<chave>` (a chave aceita também o id de qualquer solicitação da consulta) mostra o cabeçalho da consulta (voltar, nº, fornecedor, cadastrados x de y, "Abrir a consulta") e a tabela dos produtos dela, em aberto e cadastrados; cada produto abre o cadastro de sempre (`/app/product-registration/<id>`, sem mudança). Os links que já levavam a um produto (Consulta, pendência `product_registration`, ficha do produto, conversa com o GP) continuam indo direto ao produto.
+3. **Uma informação por coluna na tabela dos produtos.** Antes: Produto (nome + código · variação), O que falta (obrigatórios + "N campos em branco"), Responsável (nome + papel), Prazo (selo + data). Agora: Produto | Código | Variação; O que falta (os obrigatórios que faltam, por nome) | Faltam (nº) | Em branco (nº); Responsável | Papel (Último rascunho ou GP do book); Prazo (data) | Situação do prazo (selo). Entrou a **Próxima ação** (`registrationNextAction`): Completar o cadastro (falta obrigatório), Cadastrar o produto, Enviar ao Sankhya ou Esperar a amostra.
+
+Testes: `tests/unit/product-registration.test.ts` (a linha da consulta e o nível da consulta) e `tests/e2e/purchase-strategy.spec.ts` (abre a consulta antes do produto; `data-registration-inquiry`, `data-registration-inquiry-requests`, `data-registration-inquiry-open`).

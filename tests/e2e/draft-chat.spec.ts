@@ -106,8 +106,10 @@ test("Encomendas: a conversa do rascunho com o cliente, que passa para a solicit
   await page.waitForURL(new RegExp(`/app/requests/new\\?draft=${draftId}`));
   await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
   const requestId = await createdRequestId(page, { open: false });
+  // A conversa do pedido inteiro (dono, 06/12/2026): o assunto do rascunho
+  // passou para ela, não para a do produto.
   await page
-    .locator(`[data-batch-item="${requestId}"] [data-chat-open]`)
+    .locator(`[data-batch-chat] [data-chat-open="batch:${requestId}"]`)
     .click();
   const sent = await talkToJoao(page);
   await expect(sent.drawer.locator("[data-chat-context]")).toContainText(

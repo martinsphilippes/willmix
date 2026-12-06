@@ -191,8 +191,8 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("[data-supplier-request-alternative]")).toHaveCount(
     0,
   );
-  // "Situação / SLA" (a geral do produto e, embaixo, o SLA; antes eram duas
-  // colunas) fecha a tabela, antes de "Ações", e o conjunto fica fixo à
+  // "Situação" (a geral do produto; o SLA e a amostragem têm colunas
+  // próprias desde 06/12/2026) fecha a tabela, antes de "Ações", e o conjunto fica fixo à
   // direita na rolagem (dono, 13/11/2026). Aqui com os três botões do
   // fornecedor; adiante, com os dois da Wellmix.
   const pinnedColumns = async () => {
@@ -419,12 +419,13 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // As duas colunas fixas, agora com os dois botões da Wellmix (o conjunto
   // fica mais estreito que o do fornecedor).
   expect(await pinnedColumns()).toBeLessThan(supplierPinned);
-  // "Situação / SLA": a situação geral do produto e, embaixo, o SLA. A
+  // "Situação": a situação geral do produto; o SLA na coluna Prazo (uma
+  // informação por coluna, dono, 06/12/2026). A
   // situação das condições finais é outra coluna, continua no lugar dela e
   // não fica fixa.
   const statusCell = page.locator("td[data-supplier-table-pin=status]");
   await expect(page.locator("th[data-supplier-table-pin=status]")).toHaveText(
-    "Situação / SLA",
+    "Situação",
   );
   await expect(statusCell).toHaveAttribute(
     "data-supplier-table-status",
@@ -435,7 +436,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   ).toHaveText("Respondida");
   // SLA: o selo e, à direita na mesma linha, o "+"; a data e a hora do prazo
   // começam recolhidas. "+" mostra embaixo do selo e vira "−"; "−" recolhe.
-  const sla = statusCell.locator("[data-supplier-request-sla]");
+  const sla = page.locator(
+    "td[data-supplier-table-deadline] [data-supplier-request-sla]",
+  );
   await expect(sla).toHaveAttribute("data-supplier-request-sla", "ok");
   await expect(sla).toContainText("No prazo");
   const slaToggle = sla.locator("[data-supplier-table-sla-toggle]");
@@ -649,9 +652,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // (só o administrador vê o login).
   await page.goto(requestUrl);
   // A linha desta solicitação (no lote não há o realce da atual).
-  const turnCell = page.locator(
-    `[data-supplier-table-row="${requestUrl.split("/").pop()}"] [data-supplier-table-turn]`,
+  const turnRow = page.locator(
+    `[data-supplier-table-row="${requestUrl.split("/").pop()}"]`,
   );
+  const turnCell = turnRow.locator("[data-supplier-table-turn]");
   await expect(turnCell).toHaveAttribute(
     "data-supplier-table-turn",
     "supplier",
@@ -661,9 +665,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "sampling_send",
   );
   await expect(turnCell).toContainText("Aguardando fornecedor");
-  await expect(
-    turnCell.locator("[data-supplier-table-turn-action]"),
-  ).toHaveText("Carregar a amostragem");
+  await expect(turnRow.locator("[data-supplier-table-turn-action]")).toHaveText(
+    "Carregar a amostragem",
+  );
   const turnWho = turnCell.locator('[data-request-responsible="ok"]');
   await expect(turnWho).toContainText("Fornecedor");
   await turnWho.click();
@@ -747,7 +751,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   );
   await page.goto(requestUrl);
   await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "wellmix");
-  const validateLink = turnCell.locator("[data-supplier-table-turn-action]");
+  const validateLink = turnRow.locator("[data-supplier-table-turn-action]");
   await expect(validateLink).toHaveText("Validar a amostragem");
   // Clicar leva ao lugar de agir: o quadro da amostragem, com a validação.
   await validateLink.click();
@@ -757,7 +761,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.click("[data-sampling-review=approve]");
   await page.waitForURL(/[?&]sampling=approved/);
   await expect(page.locator("[data-sampling=approved]")).toBeVisible();
-  // Na tabela, a situação mostra a aprovação e, embaixo, a amostragem (que
+  // Na tabela, a situação mostra a aprovação e, na coluna dela, a amostragem (que
   // leva ao quadro dela no produto); decidida, a solicitação não tem SLA.
   await page.goto(requestUrl);
   await expect(statusCell).toHaveAttribute(
@@ -765,9 +769,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "approved",
   );
   await expect(statusCell).toContainText("Aprovada");
-  const samplingLink = statusCell.locator(
-    "[data-supplier-table-sampling=approved]",
-  );
+  const samplingLink = page.locator("[data-supplier-table-sampling=approved]");
   await expect(samplingLink).toContainText("Amostra aprovada");
   await expect(samplingLink).toHaveAttribute("href", /view=item#amostragem$/);
   await expect(page.locator("[data-supplier-request-sla]")).toHaveCount(0);

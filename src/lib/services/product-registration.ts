@@ -335,6 +335,12 @@ export interface RegistrationOverviewRow extends RegistrationRow {
 
 export interface RegistrationOverview {
   rows: RegistrationOverviewRow[];
+  /** Uma linha por consulta (dono, 06/12/2026): a lista do passo. */
+  inquiries: RegistrationInquiryRow[];
+  /** A consulta aberta (`inquiry`), com os produtos dela em `rows`. */
+  inquiry: RegistrationInquiryRow | null;
+  /** Quantas consultas têm algo a cadastrar e quantas já estão todas cadastradas. */
+  inquiryCounts: { open: number; done: number };
   /** Os números do passo (sempre das em aberto) e quantas já estão feitas. */
   kpis: {
     open: number;
@@ -353,6 +359,140 @@ export interface RegistrationOverview {
   slaDays: number;
 }
 
+/* ------------------------------------------------------------------------ */
+/* Nível da consulta (dono, 06/12/2026)                                      */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * A consulta de onde o produto veio: os produtos abertos juntos para o mesmo
+ * fornecedor têm o mesmo `batchId` (a Consulta, `/app/supplier-requests/<id>`);
+ * a antiga, sem `batchId`, é a própria solicitação.
+ */
+export const registrationInquiryKey = (r: SupplierRequest): string =>
+  r.batchId || r.id;
+
+/** Próxima ação do produto no cadastro, numa palavra para a coluna. */
+export type RegistrationNextAction =
+  "complete" | "register" | "send" | "wait_sample";
+
+export function registrationNextAction(row: {
+  state: RegistrationState;
+  completeness: { missingRequired: string[] };
+}): RegistrationNextAction | null {
+  if (row.state === "waiting_sample") return "wait_sample";
+  if (row.state === "to_send") return "send";
+  if (row.state === "to_register")
+    return row.completeness.missingRequired.length ? "complete" : "register";
+  return null;
+}
+
+const NEXT_ACTION_ORDER: RegistrationNextAction[] = [
+  "complete",
+  "register",
+  "send",
+  "wait_sample",
+];
+
+export interface RegistrationInquiryRow {
+  key: string;
+  /** A solicitação que abre a Consulta (a de menor número de item). */
+  requestId: string;
+  requestIds: string[];
+  number: number;
+  supplierName: string | null;
+  bookingLotId: string | null;
+  lotNumber: number | null;
+  origin: "book" | "quote";
+  /** Produtos da consulta nesta tela (em aberto + cadastrados). */
+  products: number;
+  registered: number;
+  /** Completude somada dos produtos em aberto (ou de todos, sem aberto). */
+  completeness: { done: number; total: number; percent: number };
+  /** O campo obrigatório (ou, sem ele, o campo) que mais falta nos em aberto. */
+  topMissing: { id: string; n: number } | null;
+  /** Quem cuida do produto de prazo mais curto. */
+  responsible: string | null;
+  dueAt: string | null;
+  late: boolean;
+  /** A próxima ação mais urgente e em quantos produtos. */
+  nextAction: { kind: RegistrationNextAction; n: number } | null;
+}
+
+/**
+ * Agrupa as linhas por consulta: `rows` são as linhas já ricas que entram na
+ * lista e `all` todas as do passo (para "Cadastrados x de y").
+ */
+export function registrationInquiries(
+  rows: RegistrationOverviewRow[],
+  all: RegistrationRow[],
+): RegistrationInquiryRow[] {
+  const groups = new Map<string, RegistrationOverviewRow[]>();
+  for (const row of rows) {
+    const key = registrationInquiryKey(row.request);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const totals = new Map<string, { total: number; done: number }>();
+  for (const row of all) {
+    const key = registrationInquiryKey(row.request);
+    const t = totals.get(key) ?? { total: 0, done: 0 };
+    t.total += 1;
+    if (row.state === "done") t.done += 1;
+    totals.set(key, t);
+  }
+  return [...groups.entries()]
+    .map(([key, list]): RegistrationInquiryRow => {
+      const first = list[0].request;
+      const open = list.filter((r) => r.state !== "done");
+      const base = open.length ? open : list;
+      const done = base.reduce((s, r) => s + r.completeness.filled, 0);
+      const total = base.reduce((s, r) => s + r.completeness.total, 0);
+      const count = new Map<string, number>();
+      const required = new Map<string, number>();
+      for (const r of open) {
+        for (const id of r.completeness.missing)
+          count.set(id, (count.get(id) ?? 0) + 1);
+        for (const id of r.completeness.missingRequired)
+          required.set(id, (required.get(id) ?? 0) + 1);
+      }
+      const top = [...(required.size ? required : count).entries()].sort(
+        (a, b) => b[1] - a[1],
+      )[0];
+      const dated = open
+        .filter((r) => r.dueAt)
+        .sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!));
+      const actions = new Map<RegistrationNextAction, number>();
+      for (const r of open) {
+        const a = registrationNextAction(r);
+        if (a) actions.set(a, (actions.get(a) ?? 0) + 1);
+      }
+      const next = NEXT_ACTION_ORDER.find((a) => actions.has(a));
+      const t = totals.get(key) ?? { total: list.length, done: 0 };
+      return {
+        key,
+        requestId: first.id,
+        requestIds: list.map((r) => r.request.id),
+        number: first.number,
+        supplierName: list[0].supplierName,
+        bookingLotId: first.bookingLotId || null,
+        lotNumber: list[0].lotNumber,
+        origin: first.bookingItemId ? "book" : "quote",
+        products: t.total,
+        registered: t.done,
+        completeness: {
+          done,
+          total,
+          percent: total ? Math.floor((done / total) * 100) : 0,
+        },
+        topMissing: top ? { id: top[0], n: top[1] } : null,
+        responsible: (dated[0] ?? open[0] ?? list[0]).responsible?.name ?? null,
+        dueAt: dated[0]?.dueAt ?? null,
+        late: open.some((r) => r.late),
+        nextAction: next ? { kind: next, n: actions.get(next)! } : null,
+      };
+    })
+    .sort((a, b) => b.number - a.number);
+}
+
 /**
  * A lista Cadastrar produto com o que já temos de cada item (dono,
  * 27/11/2026): a foto, o código da fábrica, a variação, a quantidade, as
@@ -365,6 +505,7 @@ export async function registrationOverview(
   user: User,
   tab: "open" | "done",
   now = new Date(),
+  opts: { inquiry?: string | null } = {},
 ): Promise<RegistrationOverview> {
   const [open, done] = await Promise.all([
     listRegistrations(user, "open"),
@@ -473,13 +614,51 @@ export async function registrationOverview(
     };
   };
   const openRows = await Promise.all(open.map(enrich));
-  const rows = tab === "done" ? await Promise.all(done.map(enrich)) : openRows;
+  // Nível da consulta (dono, 06/12/2026): com `inquiry`, os produtos daquela
+  // consulta (em aberto e cadastrados); sem, os da aba.
+  const inquiryKey = opts.inquiry
+    ? (all.find(
+        (r) =>
+          r.request.id === opts.inquiry ||
+          registrationInquiryKey(r.request) === opts.inquiry,
+      )?.request ?? null)
+    : null;
+  const key = inquiryKey ? registrationInquiryKey(inquiryKey) : null;
+  const ofKey = (r: RegistrationRow) =>
+    registrationInquiryKey(r.request) === key;
+  const rows = key
+    ? [
+        ...openRows.filter(ofKey),
+        ...(await Promise.all(done.filter(ofKey).map(enrich))),
+      ]
+    : tab === "done"
+      ? await Promise.all(done.map(enrich))
+      : openRows;
+  const openKeys = new Set(
+    openRows.map((r) => registrationInquiryKey(r.request)),
+  );
+  const inquiries = key
+    ? registrationInquiries(rows, all)
+    : registrationInquiries(
+        tab === "done"
+          ? rows.filter((r) => !openKeys.has(registrationInquiryKey(r.request)))
+          : openRows,
+        all,
+      );
+  const doneInquiries = new Set(
+    done
+      .map((r) => registrationInquiryKey(r.request))
+      .filter((k) => !openKeys.has(k)),
+  ).size;
   const missingCount = new Map<string, number>();
   for (const row of openRows)
     for (const id of row.completeness.missing)
       missingCount.set(id, (missingCount.get(id) ?? 0) + 1);
   return {
     rows,
+    inquiries,
+    inquiry: key ? (inquiries[0] ?? null) : null,
+    inquiryCounts: { open: openKeys.size, done: doneInquiries },
     kpis: {
       open: openRows.length,
       toRegister: openRows.filter((x) => x.state === "to_register").length,

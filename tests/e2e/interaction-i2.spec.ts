@@ -204,7 +204,11 @@ test("I2: Comprador ↔ Supplier na consulta, sem administrador", async ({
   await login(page, buyerEmail);
   await page.goto(requestUrl);
   await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "wellmix");
-  await turnCell.locator("[data-supplier-table-turn-action]").click();
+  await page
+    .locator(
+      `[data-supplier-table-row="${requestId}"] [data-supplier-table-turn-action]`,
+    )
+    .click();
   await page.waitForURL(/\?view=item#amostragem$/);
   await page.click("[data-sampling-review=approve]");
   await page.waitForURL(/[?&]sampling=approved/);
