@@ -113,6 +113,10 @@ export const pt = {
   "paymentConditions.customerUseHint":
     "Aparece na Nova solicitação e na escolha da forma no pedido (precisa estar ativa no Sankhya; com parcelas, elas somam 100%). Com alguma marcada, só as marcadas aparecem.",
   "paymentConditions.installmentsCol": "Parcelas",
+  "paymentConditions.totalCol": "Total %",
+  "paymentConditions.interestCol": "Juros a.m.",
+  "paymentConditions.sankhyaBadge": "Sankhya",
+  "paymentConditions.sankhyaCode": "CODTIPVENDA {code}",
   "paymentConditions.approval": "Alçada",
   "paymentConditions.edit": "Editar",
   "paymentConditions.noTerms": "Sem parcelas",
@@ -291,6 +295,10 @@ export const en: Record<keyof typeof pt, string> = {
   "paymentConditions.customerUseHint":
     "Shows in New request and when choosing the method on the order (must be active in Sankhya; installments, if any, add to 100%). Once any term is marked, only marked ones show.",
   "paymentConditions.installmentsCol": "Installments",
+  "paymentConditions.totalCol": "Total %",
+  "paymentConditions.interestCol": "Interest p.m.",
+  "paymentConditions.sankhyaBadge": "Sankhya",
+  "paymentConditions.sankhyaCode": "CODTIPVENDA {code}",
   "paymentConditions.approval": "Approval",
   "paymentConditions.edit": "Edit",
   "paymentConditions.noTerms": "No installments",
@@ -462,6 +470,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "paymentConditions.customerUseHint":
     "出现在新申请和订单的付款方式选择中（须在 Sankhya 中启用；如有分期，合计须为 100%）。一旦有条件被标记，只显示已标记的条件。",
   "paymentConditions.installmentsCol": "分期",
+  "paymentConditions.totalCol": "合计 %",
+  "paymentConditions.interestCol": "月利率",
+  "paymentConditions.sankhyaBadge": "Sankhya",
+  "paymentConditions.sankhyaCode": "CODTIPVENDA {code}",
   "paymentConditions.approval": "审批",
   "paymentConditions.edit": "编辑",
   "paymentConditions.noTerms": "无分期",

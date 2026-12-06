@@ -149,6 +149,7 @@ Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **gr
 - **`/app/lines` saiu**: o endereço leva para Famílias; o item do menu saiu. Na tela, a palavra "Linha" (do produto) virou **Grupo**, o nome do Sankhya (lista e filtro de Produtos, ficha, comissões e margem, tabela de preços, importação). O "Cód. da Linha" (AD_LINHA, `/app/registry/line`) é outra coisa e não mudou.
 - **Banco (aditivo)**: `product_families.requirements`, `requiredCertifications`, `prompts`, `agencyId` e `division`. Vazio vale o padrão; nenhuma regra antiga foi copiada (em produção, as 1.080 linhas tinham só o checklist padrão, sem certificação, agência, divisão ou prompt).
 - **Grupos, Cód. da Linha e Layouts** (`/app/registry/<kind>`): também na tabela padrão (busca, ordenação e paginação do `<Table>`), com todas as linhas.
+- **Colunas da lista de Famílias** (dono, 06/12/2026; uma informação por coluna, docs/FLOW_MENU.md "Tabelas dos passos"): **Cód.** e **Família** fixos na rolagem · Grupos · Checklist · Certificações ("—" quando não há) · Agência · **Atributos obrigatórios** · **Regras de validação** (quantas) · **Prompts** (configurados ou não) · Divisão · Situação · o ícone de abrir, que abre (ou fecha) o editor das regras em cima da tabela pelo mesmo `?edit=` de antes. A antiga coluna "IA" (os três juntos) saiu.
 
 ## Onde está
 

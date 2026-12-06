@@ -265,6 +265,7 @@ export async function PartyAccountDetail({
                     </>
                   ) : null}
                   <Th>{L("col.delivery")}</Th>
+                  <Th>{L("col.milestone")}</Th>
                   <Th />
                 </tr>
               </thead>
@@ -318,11 +319,13 @@ export async function PartyAccountDetail({
                       <Badge tone={DELIVERY_TONE[r.delivery]}>
                         {L(`delivery.${r.delivery}`)}
                       </Badge>
-                      {r.delivery === "in_progress" ? (
-                        <span className="block text-xs text-zinc-500">
-                          {orderMilestoneText(t, r.status)}
-                        </span>
-                      ) : null}
+                    </Td>
+                    {/* Etapa atual em coluna própria (dono, 06/12/2026):
+                        só do pedido em andamento. */}
+                    <Td className="whitespace-nowrap text-xs text-zinc-600">
+                      {r.delivery === "in_progress"
+                        ? orderMilestoneText(t, r.status)
+                        : "—"}
                     </Td>
                     <Td className="whitespace-nowrap text-right">
                       {/* Pedido completo (etapas, aprovações, registros). */}

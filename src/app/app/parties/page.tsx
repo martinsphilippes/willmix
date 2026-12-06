@@ -19,6 +19,7 @@ import {
   Card,
   Input,
   LinkButton,
+  OpenLink,
   Select,
   Table,
   Td,
@@ -59,6 +60,10 @@ import {
 } from "@/lib/partners-list";
 
 /*
+ * Uma informação por coluna (dono, 06/12/2026): Situação | Acesso (o aviso
+ * do cadastro inativo com login ativo) e Logins ativos | Logins inativos,
+ * com o ícone de abrir o cadastro no fim da linha.
+ *
  * Equipe Externa (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md): uma linha por
  * parceiro, nas colunas Nome | Tipo | Situação | Login de Acesso | País |
  * E-mail. Cada coluna tem o filtro no cabeçalho (texto em Nome e E-mail;
@@ -144,13 +149,29 @@ export default async function PartiesPage({
     r.active
       ? t("externalTeam.status.active")
       : t("externalTeam.status.inactive");
+  /*
+   * Acesso (dono, 06/12/2026: uma informação por coluna): cadastro inativo
+   * com login ativo (R7) entra com a regra desligada; com ela ligada, fica
+   * bloqueado. Sem o caso, "—".
+   */
+  const accessLabel = (r: Row) =>
+    !r.active && r.logins > 0
+      ? rules.requireActiveParty
+        ? t("access.badge.blocked")
+        : t("access.badge.inactiveLoginActive")
+      : null;
   const loginsText = (n: number) =>
     n ? t("externalTeam.logins.count", { n }) : t("externalTeam.logins.none");
   const columns: ServerColumn<Row>[] = [
     { key: "name", text: (r) => r.name },
     { key: "type", text: (r) => r.typeLabel },
     { key: "status", text: statusLabel },
+    { key: "access", text: (r) => accessLabel(r) ?? "—" },
     { key: "logins", text: (r) => loginsText(r.logins) },
+    {
+      key: "inactiveLogins",
+      text: (r) => (r.inactiveLogins ? String(r.inactiveLogins) : "—"),
+    },
     { key: "country", text: (r) => r.country || "—" },
     { key: "email", text: (r) => r.email || "—" },
     // Só a busca do administrador: os logins de cada parceiro (R8).
@@ -451,9 +472,14 @@ export default async function PartiesPage({
               {header(t("externalTeam.col.name"), "name")}
               {header(t("externalTeam.col.type"), "type")}
               {header(t("externalTeam.col.status"), "status")}
-              {header(t("externalTeam.col.logins"), "logins")}
+              {header(t("externalTeam.col.access"), "access")}
+              {header(t("externalTeam.col.loginsActive"), "logins")}
+              {header(t("externalTeam.col.loginsInactive"), "inactiveLogins")}
               {header(t("externalTeam.col.country"), "country")}
               {header(t("externalTeam.col.email"), "email")}
+              <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2">
+                <span className="sr-only">{t("externalTeam.col.actions")}</span>
+              </th>
             </tr>
             <tr data-parties-filters>
               <th className={filterTh}>
@@ -503,12 +529,14 @@ export default async function PartiesPage({
                   ))}
                 </Select>
               </th>
+              {/* Acesso: sem filtro próprio (sai da Situação e dos logins). */}
+              <th className={filterTh} />
               <th className={filterTh}>
                 <Select
                   dense
                   name="logins"
                   defaultValue={filters.logins}
-                  aria-label={by(t("externalTeam.col.logins"))}
+                  aria-label={by(t("externalTeam.col.loginsActive"))}
                   className="min-w-28"
                   data-parties-filter-logins
                 >
@@ -520,6 +548,7 @@ export default async function PartiesPage({
                   ))}
                 </Select>
               </th>
+              <th className={filterTh} />
               <th className={filterTh}>
                 <Select
                   search
@@ -555,11 +584,13 @@ export default async function PartiesPage({
                   data-parties-filter-email
                 />
               </th>
+              <th className={filterTh} />
             </tr>
           </thead>
           <tbody>
             {shown.rows.map((r) => {
               const typeLink = typeHref(r);
+              const access = accessLabel(r);
               return (
                 <tr key={r.id} className={rowClass} data-party-row={r.id}>
                   <Td>
@@ -580,11 +611,12 @@ export default async function PartiesPage({
                         {statusLabel(r)}
                       </Badge>
                     </span>
+                  </Td>
+                  <Td>
                     {/* Cadastro inativo com login ativo (R7): entra com a
                         regra desligada; com ela ligada, fica bloqueado. */}
-                    {!r.active && r.logins > 0 ? (
+                    {access ? (
                       <span
-                        className="ml-1"
                         data-party-access-warning={
                           rules.requireActiveParty ? "blocked" : "login-active"
                         }
@@ -592,12 +624,12 @@ export default async function PartiesPage({
                         <Badge
                           tone={rules.requireActiveParty ? "danger" : "warning"}
                         >
-                          {rules.requireActiveParty
-                            ? t("access.badge.blocked")
-                            : t("access.badge.inactiveLoginActive")}
+                          {access}
                         </Badge>
                       </span>
-                    ) : null}
+                    ) : (
+                      "—"
+                    )}
                   </Td>
                   <Td>
                     <Link
@@ -609,21 +641,26 @@ export default async function PartiesPage({
                         {loginsText(r.logins)}
                       </span>
                     </Link>
+                  </Td>
+                  <Td className="tabular-nums">
                     {r.inactiveLogins ? (
-                      <span
-                        className="ml-1 text-xs text-zinc-500"
-                        data-party-logins-inactive={r.inactiveLogins}
-                      >
-                        ·{" "}
-                        {t("externalTeam.logins.inactive", {
-                          n: r.inactiveLogins,
-                        })}
+                      <span data-party-logins-inactive={r.inactiveLogins}>
+                        {r.inactiveLogins}
                       </span>
-                    ) : null}
+                    ) : (
+                      "—"
+                    )}
                   </Td>
                   <Td>{r.country || "—"}</Td>
                   <Td>
                     <span className="text-zinc-600">{r.email || "—"}</span>
+                  </Td>
+                  <Td>
+                    <OpenLink
+                      href={detailHref(r.party)}
+                      label={t("tasks.open")}
+                      data-party-open={r.id}
+                    />
                   </Td>
                 </tr>
               );
@@ -631,7 +668,7 @@ export default async function PartiesPage({
             {shown.matched === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={9}
                   className="px-3 py-6 text-center text-sm text-zinc-500"
                   data-parties-empty
                 >

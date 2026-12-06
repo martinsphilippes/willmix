@@ -88,8 +88,16 @@ export default async function RegistryPage({
       : kind === "line"
         ? (lines?.error ?? (lines ? null : "empty"))
         : (layouts?.error ?? null);
-  const pair = (code: string, name: string) =>
-    code ? `${code} - ${name || code}` : "—";
+  // Uma informação por coluna (dono, 06/12/2026): o código e o nome do
+  // Sub grupo, da Coleção, da Categoria e da Marca em colunas separadas.
+  const codeCell = (code: string | null | undefined) => (
+    <Td className="whitespace-nowrap text-xs tabular-nums text-zinc-600">
+      {code || "—"}
+    </Td>
+  );
+  const nameCell = (code: string | null | undefined, name: string | null) => (
+    <Td>{name || code || "—"}</Td>
+  );
 
   return (
     <div data-registry={kind}>
@@ -148,8 +156,11 @@ export default async function RegistryPage({
               <tr>
                 <Th>{t("registry.col.code")}</Th>
                 <Th>{t("registry.col.group")}</Th>
+                <Th>{t("registry.col.subgroupCode")}</Th>
                 <Th>{t("registry.subgroup")}</Th>
+                <Th>{t("registry.col.collectionCode")}</Th>
                 <Th>{t("registry.collection")}</Th>
+                <Th>{t("registry.col.categoryCode")}</Th>
                 <Th>{t("registry.category")}</Th>
               </tr>
             </thead>
@@ -158,9 +169,12 @@ export default async function RegistryPage({
                 <tr key={g[0]} className={rowClass} data-registry-row={g[1]}>
                   <Td className="tabular-nums">{g[1]}</Td>
                   <Td className="font-medium">{g[2]}</Td>
-                  <Td>{pair(g[3], g[4])}</Td>
-                  <Td>{pair(g[5], g[6])}</Td>
-                  <Td>{pair(g[7], g[8])}</Td>
+                  {codeCell(g[3])}
+                  {nameCell(g[3], g[4])}
+                  {codeCell(g[5])}
+                  {nameCell(g[5], g[6])}
+                  {codeCell(g[7])}
+                  {nameCell(g[7], g[8])}
                 </tr>
               ))}
             </tbody>
@@ -192,6 +206,7 @@ export default async function RegistryPage({
               <tr>
                 <Th>{t("registry.col.code")}</Th>
                 <Th>{t("registry.col.layout")}</Th>
+                <Th>{t("registry.col.brandCode")}</Th>
                 <Th>{t("registry.brand")}</Th>
                 <Th>{t("registry.link")}</Th>
                 <Th>{t("registry.col.status")}</Th>
@@ -206,7 +221,8 @@ export default async function RegistryPage({
                 >
                   <Td className="tabular-nums">{r.code}</Td>
                   <Td className="font-medium">{r.name}</Td>
-                  <Td>{pair(r.brandCode, r.brandName ?? "")}</Td>
+                  {codeCell(r.brandCode)}
+                  {nameCell(r.brandCode, r.brandName ?? null)}
                   <Td className="max-w-xs truncate">
                     {r.link && /^https?:\/\//i.test(r.link) ? (
                       <a

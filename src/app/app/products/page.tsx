@@ -30,7 +30,9 @@ import {
   Table,
   Td,
   TextLink,
+  OpenLink,
   Th,
+  cx,
   formatMoney,
   rowClass,
 } from "@/components/ui";
@@ -41,7 +43,7 @@ import {
 } from "../actions/products";
 import { isAdmin } from "@/lib/auth/permissions";
 import { BulkDeleteBar, BulkSelectAll } from "@/components/bulk-delete";
-import { IconLink } from "@/components/customer-account";
+import { pinnedColumns } from "@/components/pinned-columns";
 import { PhotoGallery } from "@/components/photo-gallery";
 import { galleryProps } from "@/components/photo-gallery-props";
 import {
@@ -215,12 +217,15 @@ export default async function ProductsPage({
   };
   // Variações ativas (uma consulta): preço "a partir de" e selo "N variações".
   const variants = await variantsByProduct(visibleIds);
-  const otherSuppliers = (p: { id: string; supplierId: string | null }) =>
-    new Set(
+  const otherSuppliers = (p: { id: string; supplierId: string | null }) => [
+    ...new Set(
       links
         .filter((l) => l.productId === p.id && l.supplierId !== p.supplierId)
         .map((l) => l.supplierId),
-    ).size;
+    ),
+  ];
+  // Seleção, Foto e Nome fixos à esquerda na rolagem (dono, 06/12/2026).
+  const pin = pinnedColumns(["1rem", "2.5rem", "12rem"]);
 
   return (
     <>
@@ -468,26 +473,40 @@ export default async function ProductsPage({
             <Table searchable={false} paginated={false}>
               <thead>
                 <tr>
-                  <Th className="w-10">
-                    <BulkSelectAll
-                      formId={BULK_FORM}
-                      label={t("productDelete.selectAll")}
-                    />
+                  {/* Seleção, Foto e Nome fixos na rolagem; uma informação
+                      por coluna (dono, 06/12/2026; docs/FLOW_MENU.md,
+                      "Tabelas dos passos", regra 1). */}
+                  <Th className={pin.cell(0, true)} style={pin.style(0)}>
+                    <div style={pin.box(0)}>
+                      <BulkSelectAll
+                        formId={BULK_FORM}
+                        label={t("productDelete.selectAll")}
+                      />
+                    </div>
                   </Th>
-                  <Th className="w-14">{t("prodList.col.photo")}</Th>
+                  <Th className={pin.cell(1, true)} style={pin.style(1)}>
+                    {t("prodList.col.photo")}
+                  </Th>
+                  <Th className={pin.cell(2, true)} style={pin.style(2)}>
+                    {t("common.name")}
+                  </Th>
+                  <Th>{t("prodList.col.approval")}</Th>
+                  <Th>{t("prodList.col.variants")}</Th>
                   <Th>{t("prodList.col.category")}</Th>
-                  <Th>{t("common.name")}</Th>
-                  <Th>SKU</Th>
+                  <Th>{t("prodList.col.sku")}</Th>
                   <Th>{t("prodList.col.supplierSku")}</Th>
                   <Th>{t("catalog.line")}</Th>
                   {seesPrice ? (
                     <Th className="text-right">{t("common.price")}</Th>
                   ) : null}
                   <Th className="text-right">{t("catalog.moq")}</Th>
-                  <Th>{t("prodList.col.box")}</Th>
-                  <Th>{t("prodList.col.material")}</Th>
+                  <Th className="text-right">{t("prodList.col.boxQty")}</Th>
+                  <Th className="text-right">{t("prodList.col.cbm")}</Th>
+                  <Th>{t("prodList.col.materialOnly")}</Th>
+                  <Th>{t("prodList.col.color")}</Th>
                   <Th>{t("prodList.col.notes")}</Th>
                   <Th>{t("common.supplier")}</Th>
+                  <Th>{t("prodList.col.otherSuppliers")}</Th>
                   <Th>{t("catalog.source")}</Th>
                   <Th>{t("productSheet.column")}</Th>
                   <Th className="text-right">{t("prodList.col.actions")}</Th>
@@ -495,45 +514,54 @@ export default async function ProductsPage({
               </thead>
               <tbody>
                 {visible.map((p) => (
-                  <tr key={p.id} className={rowClass} data-product-row={p.id}>
-                    <Td className="w-10">
-                      {showApproval ? null : (
-                        <input
-                          type="checkbox"
-                          name="ids"
-                          value={p.id}
-                          form={BULK_FORM}
-                          aria-label={`${t("productDelete.selectOne")}: ${productNameText(t, p.name)}`}
-                          className="h-4 w-4 accent-brand-600"
-                          data-product-select={p.id}
+                  <tr
+                    key={p.id}
+                    className={cx(rowClass, pin.row)}
+                    data-product-row={p.id}
+                  >
+                    <Td className={pin.cell(0)} style={pin.style(0)}>
+                      <div style={pin.box(0)}>
+                        {showApproval ? null : (
+                          <input
+                            type="checkbox"
+                            name="ids"
+                            value={p.id}
+                            form={BULK_FORM}
+                            aria-label={`${t("productDelete.selectOne")}: ${productNameText(t, p.name)}`}
+                            className="h-4 w-4 accent-brand-600"
+                            data-product-select={p.id}
+                          />
+                        )}
+                      </div>
+                    </Td>
+                    <Td className={pin.cell(1)} style={pin.style(1)}>
+                      <div style={pin.box(1)}>
+                        <PhotoGallery
+                          name={productNameText(t, p.name)}
+                          {...galleryProps(
+                            t,
+                            productPhotoList(p, productPhotos),
+                          )}
                         />
-                      )}
+                      </div>
                     </Td>
-                    <Td className="w-14">
-                      <PhotoGallery
-                        name={productNameText(t, p.name)}
-                        {...galleryProps(t, productPhotoList(p, productPhotos))}
-                      />
+                    <Td
+                      className={cx(pin.cell(2), "font-medium")}
+                      style={pin.style(2)}
+                    >
+                      <div style={pin.box(2)} className="whitespace-normal">
+                        <TextLink
+                          href={`/app/products/${p.id}`}
+                          className="text-zinc-900"
+                          title={t("catalog.open")}
+                        >
+                          {productNameText(t, p.name)}
+                        </TextLink>
+                      </div>
                     </Td>
-                    <Td>
-                      <span
-                        className="block max-w-40 truncate"
-                        title={p.category ?? undefined}
-                      >
-                        {p.category ?? "—"}
-                      </span>
-                    </Td>
-                    <Td className="min-w-48 font-medium">
-                      <TextLink
-                        href={`/app/products/${p.id}`}
-                        className="text-zinc-900"
-                        title={t("catalog.open")}
-                      >
-                        {productNameText(t, p.name)}
-                      </TextLink>
+                    <Td className="whitespace-nowrap">
                       {awaitingApproval(p) ? (
                         <span
-                          className="ml-1.5 align-middle"
                           data-product-approval-badge={p.approvalStatus ?? ""}
                         >
                           <Badge
@@ -550,10 +578,13 @@ export default async function ProductsPage({
                             )}
                           </Badge>
                         </span>
-                      ) : null}
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    <Td className="whitespace-nowrap">
                       {(variants.get(p.id)?.length ?? 0) > 0 ? (
                         <span
-                          className="ml-1.5 align-middle"
                           data-product-variants={variants.get(p.id)!.length}
                         >
                           <Badge tone="brand">
@@ -562,7 +593,17 @@ export default async function ProductsPage({
                             })}
                           </Badge>
                         </span>
-                      ) : null}
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    <Td>
+                      <span
+                        className="block max-w-40 truncate"
+                        title={p.category ?? undefined}
+                      >
+                        {p.category ?? "—"}
+                      </span>
                     </Td>
                     <Td>
                       <span className="whitespace-nowrap font-mono text-xs text-zinc-700">
@@ -600,32 +641,32 @@ export default async function ProductsPage({
                       </Td>
                     ) : null}
                     <Td className="text-right tabular-nums">{p.moq ?? "—"}</Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {p.masterBoxQty !== null || p.cbm !== null ? (
-                        <>
-                          {p.masterBoxQty !== null
-                            ? t("prodList.boxQty", { n: p.masterBoxQty })
-                            : "—"}
-                          {p.cbm !== null ? (
-                            <span className="block text-xs text-zinc-500">
-                              {`${p.cbm.toLocaleString(t.intl, { maximumFractionDigits: 4 })} m³`}
-                            </span>
-                          ) : null}
-                        </>
-                      ) : (
-                        "—"
-                      )}
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {p.masterBoxQty !== null
+                        ? t("prodList.boxQty", { n: p.masterBoxQty })
+                        : "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {p.cbm !== null
+                        ? p.cbm.toLocaleString(t.intl, {
+                            maximumFractionDigits: 4,
+                          })
+                        : "—"}
                     </Td>
                     <Td>
                       <span
                         className="block max-w-40 truncate"
-                        title={
-                          [p.material, p.color].filter(Boolean).join(" / ") ||
-                          undefined
-                        }
+                        title={p.material ?? undefined}
                       >
-                        {[p.material, p.color].filter(Boolean).join(" / ") ||
-                          "—"}
+                        {p.material || "—"}
+                      </span>
+                    </Td>
+                    <Td>
+                      <span
+                        className="block max-w-32 truncate"
+                        title={p.color ?? undefined}
+                      >
+                        {p.color || "—"}
                       </span>
                     </Td>
                     <Td>
@@ -638,16 +679,32 @@ export default async function ProductsPage({
                     </Td>
                     <Td className="whitespace-nowrap">
                       {supplierName(p.supplierId)}
-                      {otherSuppliers(p) ? (
-                        <span
-                          className="ml-1.5 rounded bg-zinc-100 px-1.5 py-0.5 text-xs font-medium text-zinc-600"
-                          title={t("productSuppliers.moreTitle", {
-                            n: otherSuppliers(p),
-                          })}
-                        >
-                          {t("productSuppliers.more", { n: otherSuppliers(p) })}
-                        </span>
-                      ) : null}
+                    </Td>
+                    <Td>
+                      {(() => {
+                        // Os outros fornecedores vinculados, pelo nome (sem
+                        // nome conhecido, só quantos são).
+                        const others = otherSuppliers(p);
+                        if (others.length === 0) return "—";
+                        const names = others
+                          .map((id) => supplierNames.get(id))
+                          .filter((n): n is string => !!n);
+                        const text =
+                          names.length === others.length
+                            ? names.join(", ")
+                            : t("productSuppliers.moreTitle", {
+                                n: others.length,
+                              });
+                        return (
+                          <span
+                            className="block max-w-48 truncate"
+                            title={text}
+                            data-product-other-suppliers={others.length}
+                          >
+                            {text}
+                          </span>
+                        );
+                      })()}
                     </Td>
                     <Td>
                       {p.source ? (
@@ -672,10 +729,10 @@ export default async function ProductsPage({
                       )}
                     </Td>
                     <Td className="text-right">
-                      <IconLink
+                      <OpenLink
                         href={`/app/products/${p.id}`}
-                        icon="pencil"
-                        label={t("prodList.edit")}
+                        label={t("prodList.open")}
+                        data-product-open={p.id}
                       />
                     </Td>
                   </tr>

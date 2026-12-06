@@ -19,6 +19,7 @@ import {
   Table,
   Td,
   Th,
+  cx,
 } from "@/components/ui";
 
 /**
@@ -81,6 +82,12 @@ export default async function PaymentConditionsPage({
                 <Th>{t("paymentConditions.active")}</Th>
                 <Th>{t("paymentConditions.customerUse")}</Th>
                 <Th>{t("paymentConditions.installmentsCol")}</Th>
+                <Th className="text-right">
+                  {t("paymentConditions.totalCol")}
+                </Th>
+                <Th className="text-right">
+                  {t("paymentConditions.interestCol")}
+                </Th>
                 <Th>{t("paymentConditions.approval")}</Th>
                 <Th>{t("paymentConditions.notes")}</Th>
                 <Th />
@@ -105,36 +112,43 @@ export default async function PaymentConditionsPage({
                         t("sankhyaInt.no")
                       )}
                     </Td>
+                    {/* Uma informação por coluna (dono, 06/12/2026):
+                        parcelas, o total delas e os juros. */}
                     <Td className="text-xs">
                       {installments.length ? (
-                        <>
-                          {installments
-                            .map(
-                              (i) =>
-                                `${i.percent.toLocaleString(t.intl)}% ${event(i.event)}${i.days ? ` +${i.days}d` : ""}`,
-                            )
-                            .join("; ")}
-                          {Math.abs(planPercent(installments) - 100) > 0.001
-                            ? ` (${planPercent(installments).toLocaleString(t.intl)}%)`
-                            : ""}
-                          {c.monthlyInterestPercent
-                            ? ` · ${t("paymentPlans.interestBadge", {
-                                rate: c.monthlyInterestPercent.toLocaleString(
-                                  t.intl,
-                                ),
-                              })}`
-                            : ""}
-                        </>
+                        installments
+                          .map(
+                            (i) =>
+                              `${i.percent.toLocaleString(t.intl)}% ${event(i.event)}${i.days ? ` +${i.days}d` : ""}`,
+                          )
+                          .join("; ")
                       ) : (
                         <span className="text-zinc-400">
                           {t("paymentConditions.noTerms")}
                         </span>
                       )}
                     </Td>
+                    <Td
+                      className={cx(
+                        "whitespace-nowrap text-right text-xs tabular-nums",
+                        installments.length > 0 &&
+                          Math.abs(planPercent(installments) - 100) > 0.001 &&
+                          "font-semibold text-rose-700",
+                      )}
+                    >
+                      {installments.length
+                        ? `${planPercent(installments).toLocaleString(t.intl)}%`
+                        : "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right text-xs tabular-nums">
+                      {c.monthlyInterestPercent
+                        ? `${c.monthlyInterestPercent.toLocaleString(t.intl)}%`
+                        : "—"}
+                    </Td>
                     <Td className="text-xs">
                       {c.requiresApproval ? nameOf(c.approverUserId) : "—"}
                     </Td>
-                    <Td className="text-xs">{c.notes ?? ""}</Td>
+                    <Td className="text-xs">{c.notes || "—"}</Td>
                     <Td>
                       <OpenLink
                         href={`${PAYMENT_CONDITIONS_PATH}/${encodeURIComponent(c.id)}`}

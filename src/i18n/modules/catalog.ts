@@ -135,6 +135,9 @@ export const pt = {
   "catalog.party.visit.open": "Ver visita",
   "catalog.party.products": "Produtos do fornecedor",
   "catalog.party.products.empty": "Nenhum produto vinculado a este fornecedor.",
+  "catalog.party.products.photo": "Foto",
+  "catalog.party.products.sku": "SKU",
+  "catalog.party.products.open": "Abrir o produto",
   "catalog.visitStatus.planned": "Planejada",
   "catalog.visitStatus.done": "Realizada",
   "help.catalog.party.steps":
@@ -439,6 +442,9 @@ export const en: Record<keyof typeof pt, string> = {
   "catalog.party.visit.open": "View visit",
   "catalog.party.products": "Supplier products",
   "catalog.party.products.empty": "No products linked to this supplier.",
+  "catalog.party.products.photo": "Photo",
+  "catalog.party.products.sku": "SKU",
+  "catalog.party.products.open": "Open the product",
   "catalog.visitStatus.planned": "Planned",
   "catalog.visitStatus.done": "Done",
   "help.catalog.party.steps":
@@ -733,6 +739,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "catalog.party.visit.open": "查看拜访",
   "catalog.party.products": "该供应商的产品",
   "catalog.party.products.empty": "暂无关联到该供应商的产品。",
+  "catalog.party.products.photo": "照片",
+  "catalog.party.products.sku": "SKU",
+  "catalog.party.products.open": "打开产品",
   "catalog.visitStatus.planned": "已计划",
   "catalog.visitStatus.done": "已完成",
   "help.catalog.party.steps":
