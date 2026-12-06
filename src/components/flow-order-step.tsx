@@ -1,4 +1,6 @@
 import { ownsParty } from "@/lib/auth/profile-view";
+import { isOrderOpen } from "@/lib/order-status";
+import { gateHrefOf } from "@/lib/requirement-gate";
 import { stepChatCards } from "./step-chat-cards";
 import { productPhotoList } from "@/lib/services/product-list";
 import { PhotoGallery } from "./photo-gallery";
@@ -24,11 +26,16 @@ import {
   currentMilestone,
   milestoneTitle,
   orderMilestoneText,
+  stepOfItem,
 } from "@/lib/milestones";
 import { requirementLabel, productNameText, type Translate } from "@/i18n";
 import { getStore } from "@/lib/db";
 import { canViewOrder, isWellmix } from "@/lib/auth/permissions";
-import { canSubmitRequirement } from "@/lib/workflow/engine";
+import {
+  canSubmitRequirement,
+  dateBoundsFor,
+  datePrerequisite,
+} from "@/lib/workflow/engine";
 import {
   INSPECTION_SHEET_APPROVED_KEY,
   INSPECTION_SHEET_SENT_KEY,
@@ -42,6 +49,8 @@ import {
   laneInputKeys,
   LANE_KEYS,
   laneKey,
+  baseKeyOf,
+  isAutoGateKey,
 } from "@/lib/purchase-lanes";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -60,6 +69,7 @@ import { ProductionCard } from "./production-card";
 import { ReceivingCard } from "./receiving-card";
 import { ArtworkCard } from "./artwork-card";
 import { FreightOrderCard } from "./freight-order-card";
+import { FreightTariffBox, FreightTariffUploadBox } from "./freight-tariff-box";
 import { InspectionResultCard } from "./inspection-result-card";
 import { InspectionSheetCard } from "./inspection-sheet-card";
 import { ownScreenOf } from "./flow-step-forms";
@@ -108,11 +118,14 @@ export async function FlowOrderInStep({
   t,
   notices,
   focus = null,
+  tariffOrigin = null,
 }: {
   user: User;
   step: FlowStep;
   orderId: string;
   t: Translate;
+  /** Porto de embarque escolhido no quadro do frete (?tariffOrigin=). */
+  tariffOrigin?: string | null;
   /** Produto (item do pedido) do "Resolver" da linha; nulo = tudo do passo. */
   focus?: string | null;
   notices: {
@@ -201,7 +214,17 @@ export async function FlowOrderInStep({
       flowStepsOf({
         kind: "requirement",
         items: [{ key: r.key, step: r.step }],
-      }).some((x) => stepId(x) === id),
+      }).some(
+        (x) =>
+          stepId(x) === id ||
+          // Cadastro e fiscal (NCM validado, ficha completa, a aprovação do
+          // GP) não têm tela por pedido: são do marco Pedido novo e aparecem
+          // no passo dele, os conferidos com o atalho para onde se resolvem
+          // (página do pedido, 06/12/2026).
+          (id === "order/orders" &&
+            wellmix &&
+            stepId(x) === "registry/products"),
+      ),
     )
     .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
   // Produto da linha: só os itens dele (o link de outro pedido ou de um
@@ -362,6 +385,50 @@ export async function FlowOrderInStep({
           .productionView(order)
           .catch(() => null)
       : null;
+  // Frete pelo tarifário (saiu dos marcos do pedido, dono, 06/12/2026): no
+  // passo Booking, e no Embarque com o Booking já feito, até o embarque
+  // concluir. A Wellmix compara as companhias; a marítima do pedido manda a
+  // planilha dela.
+  const tariffStep =
+    id === "production/booking" || id === "production/shipment";
+  const tariffMilestones =
+    tariffStep && isOrderOpen(order.status)
+      ? await store
+          .list("order_milestones", { filter: { orderId: order.id } })
+          .catch(() => [])
+      : [];
+  const tariffOpen =
+    tariffStep &&
+    isOrderOpen(order.status) &&
+    !tariffMilestones.some(
+      (r) => r.key === "shipment" && r.status === "done",
+    ) &&
+    (id === "production/booking" ||
+      tariffMilestones.some((r) => r.key === "booking" && r.status === "done"));
+  const freightTariff = await (async () => {
+    if (!tariffOpen) return null;
+    const svc = await import("@/lib/services/freight-tariff");
+    if (wellmix)
+      return {
+        kind: "compare" as const,
+        view: await svc
+          .orderTariffView(user, order, tariffOrigin?.slice(0, 80) ?? null)
+          .catch((error: unknown): "failed" => {
+            console.error("orderTariffView failed", error);
+            return "failed";
+          }),
+      };
+    if (
+      user.role === "shipping_line" &&
+      !!user.partyId &&
+      ownsParty(user, order.shippingLineId)
+    )
+      return {
+        kind: "upload" as const,
+        status: await svc.myTariffStatus(user).catch((): "failed" => "failed"),
+      };
+    return null;
+  })();
   // Inspeção no formato antigo (medidas e fotos por pedido): só como
   // histórico, quando o pedido tem algo enviado nele.
   const legacyReport =
@@ -538,11 +605,32 @@ export async function FlowOrderInStep({
    * as que esperam outra ficam escondidas (só a contagem); o que já foi
    * feito, numa tabela embaixo.
    */
+  // Atalho do item automático (só a Wellmix, no pedido de compra).
+  const gateItems =
+    wellmix &&
+    order.flow === "supplier_request" &&
+    requirements.some((r) => isAutoGateKey(r.key) && r.status !== "done")
+      ? await store.list("order_items", { filter: { orderId: order.id } })
+      : [];
+  const gateOf = (r: Requirement) =>
+    gateItems.length && r.status !== "done"
+      ? gateHrefOf(order.id, r, gateItems)
+      : null;
   const guidedActions = (rows: Requirement[]) => {
     const ordered = sequenceOrder(rows);
     const held = (r: Requirement) =>
       pendingBefore(r.key, requirements).length > 0 ||
       !!waitingOf(r) ||
+      // Data que espera outra do mesmo passo (a chegada só depois do
+      // embarque, para nunca ficar antes dela; a mesma regra do pedido).
+      (r.type === "date" &&
+        (() => {
+          const pre = datePrerequisite(stepOfItem(r) ?? "", r.key);
+          return (
+            !!pre &&
+            requirements.some((x) => x.key === pre.key && x.status !== "done")
+          );
+        })()) ||
       // A aprovação da pré-produção pelo Planner só depois dos dados e do
       // ETD do fornecedor (cartão de produção; Mapa, Pré-produção).
       (r.key === "approval_pre_production" &&
@@ -599,7 +687,17 @@ export async function FlowOrderInStep({
                 "data-status": r.status,
               }}
             >
-              {act ? (
+              {gateOf(r) ? (
+                // Item que o sistema conclui sozinho: o atalho para a tela
+                // onde se resolve (o NCM, a ficha, o sinal, o relatório).
+                <LinkButton
+                  href={gateOf(r)!.href}
+                  variant="secondary"
+                  data-requirement-gate={baseKeyOf(r.key)}
+                >
+                  {t(gateOf(r)!.label)}
+                </LinkButton>
+              ) : act ? (
                 own ? (
                   <LinkButton href={own.href} variant="secondary">
                     {t(own.label)}
@@ -610,6 +708,23 @@ export async function FlowOrderInStep({
                     orderId={order.id}
                     t={t}
                     returnTo={formReturnTo}
+                    // Datas já informadas (chegada ≥ embarque, entrega ≥
+                    // chegada), a mesma regra do pedido.
+                    dateBounds={
+                      r.type === "date"
+                        ? dateBoundsFor(
+                            stepOfItem(r) ?? "",
+                            r.key,
+                            (st, key) =>
+                              requirements.find(
+                                (x) =>
+                                  x.key === key &&
+                                  x.status === "done" &&
+                                  stepOfItem(x) === st,
+                              )?.value ?? null,
+                          )
+                        : undefined
+                    }
                   />
                 )
               ) : null}
@@ -1067,6 +1182,25 @@ export async function FlowOrderInStep({
             <p className="text-sm text-zinc-600" data-step-products-pick>
               {t("stepProducts.pick")}
             </p>
+          ) : null}
+          {freightTariff?.kind === "compare" ? (
+            <div id="freight-tariff">
+              <FreightTariffBox
+                t={t}
+                orderId={order.id}
+                anchor="freight-tariff"
+                pagePath={returnTo}
+                shippingLineId={order.shippingLineId}
+                view={freightTariff.view}
+              />
+            </div>
+          ) : freightTariff?.kind === "upload" ? (
+            <FreightTariffUploadBox
+              t={t}
+              orderId={order.id}
+              status={freightTariff.status}
+              pagePath={returnTo}
+            />
           ) : null}
           {listed.length ? (
             <Card

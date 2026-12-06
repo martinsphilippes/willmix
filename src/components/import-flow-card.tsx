@@ -46,6 +46,18 @@ const fileClass =
   "block w-full text-sm text-zinc-700 file:mr-2 file:rounded-lg file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm";
 
 /** Papéis de empresa com nome próprio no dicionário (`role.*`). */
+/**
+ * "Quem faz" de um passo com o nome do papel ("Comex (assessoria)", "Agente
+ * de carga"); o que não é papel de empresa (financeiro, Wellmix, funções
+ * internas), pelo nome do ator com a inicial maiúscula. Também nos marcos do
+ * pedido (coluna "Com quem está").
+ */
+export function stepActorLabel(t: Translate, a: string): string {
+  if (PARTY_ROLES.has(a)) return t(`role.${a}` as DictionaryKey);
+  const label = t(`importFlow.actor.${a}` as DictionaryKey);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 const PARTY_ROLES = new Set([
   "supplier",
   "agency",
@@ -118,14 +130,10 @@ export function ImportFlowCard({
   if (!steps.length) return null;
   const name = (id: string | null) => (id ? (names.get(id) ?? "—") : "—");
   const label = (key: string) => t(`importFlow.step.${key}` as DictionaryKey);
-  const actorLabel = (a: string) => t(`importFlow.actor.${a}` as DictionaryKey);
   // "Quem faz" com o nome do papel, como nos itens de etapa ("Comex
   // (assessoria)", "Agente de carga"); o que não é papel de empresa
   // (financeiro, Wellmix, funções internas), com a inicial maiúscula.
-  const whoLabel = (a: string) =>
-    PARTY_ROLES.has(a)
-      ? t(`role.${a}` as DictionaryKey)
-      : actorLabel(a).charAt(0).toUpperCase() + actorLabel(a).slice(1);
+  const whoLabel = (a: string) => stepActorLabel(t, a);
   const done = steps.filter((s) => s.done).length;
   // Selo de certificação já enviado: quem aplica na arte baixa daqui também.
   const sealDoc =

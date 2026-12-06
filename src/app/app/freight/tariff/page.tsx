@@ -72,7 +72,9 @@ const INFO_WARNINGS = new Set([
   "destination_fixed_id",
   "other_blocks_ignored",
 ]);
-const FROM_ORDER = /^\/app\/orders\/[A-Za-z0-9_-]{1,64}$/;
+// O pedido ou o pedido no passo (o quadro do frete na tela do passo Booking).
+const FROM_ORDER =
+  /^\/app\/(orders\/[A-Za-z0-9_-]{1,64}|flow\/[a-z-]{1,32}\/[a-z-]{1,32}\/[A-Za-z0-9_-]{1,64})$/;
 /** Avisos do CSV do Sankhya (códigos internos da Wellmix): a companhia não vê. */
 const SANKHYA_WARNINGS = new Set([
   "forwarder_no_code",

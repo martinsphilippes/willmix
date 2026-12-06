@@ -26,7 +26,11 @@ const DESTINATION = z.string().regex(/^[A-Z]{2,5}$/);
 /** Volta para o tarifário ou para o pedido de onde veio o botão. */
 function backFrom(form: FormData) {
   const from = str(form, "from");
-  return /^\/app\/orders\/[A-Za-z0-9_-]{1,64}$/.test(from) ? from : null;
+  return /^\/app\/(orders\/[A-Za-z0-9_-]{1,64}|flow\/[a-z-]{1,32}\/[a-z-]{1,32}\/[A-Za-z0-9_-]{1,64})$/.test(
+    from,
+  )
+    ? from
+    : null;
 }
 
 export async function importFreightTariffAction(form: FormData) {
