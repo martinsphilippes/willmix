@@ -351,7 +351,13 @@ function FieldControl({
   switch (field.type) {
     case "yesno":
       return (
-        <Select name={name} defaultValue={value || "N"} {...attrs}>
+        // A pergunta do memorial começa sem resposta (dono, 06/12/2026).
+        <Select
+          name={name}
+          defaultValue={value || (field.memorial ? "" : "N")}
+          {...attrs}
+        >
+          {field.memorial ? <option value="">—</option> : null}
           <option value="S">{t("productRegistration.yes")}</option>
           <option value="N">{t("productRegistration.no")}</option>
         </Select>

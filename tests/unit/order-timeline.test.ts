@@ -416,6 +416,16 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
   });
 
   it("arte final enviada: a etapa sai da lista do designer, com os outros ainda pendentes", async () => {
+    // O certificado espera o memorial, que o Comprador (quem criou o pedido)
+    // envia (dono, 06/12/2026).
+    await expect(submit(ocp, order, "certificate")).rejects.toThrow(
+      "lane_prerequisite",
+    );
+    const memorial = await requirementOf(order, "cert_memorial_item");
+    await engine.submitRequirement(buyer, memorial.id, {
+      value: "sent",
+      memorial: true,
+    });
     await submit(ocp, order, "certificate");
     await submit(designer, order, "art_final");
     const rows = await rowsOf(designer, order);

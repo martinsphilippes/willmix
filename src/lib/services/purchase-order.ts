@@ -567,6 +567,9 @@ export async function notifyLanesOpen(
   for (const r of pending) {
     const lane = laneOf(r.key);
     if (lane === "art" && baseKeyOf(r.key) !== LANE_KEYS.art) continue;
+    // O memorial é da Wellmix (quem criou o pedido); a certificadora é
+    // avisada quando ele é enviado (src/lib/services/cert-memorial.ts).
+    if (baseKeyOf(r.key) === LANE_KEYS.memorial) continue;
     // Só o que já está liberado (a arte espera a faca).
     if (blockedBy(r.key, pending).length) continue;
     // Cadastro e fiscal: avisado depois da conferência automática (só o que falta).
@@ -664,6 +667,26 @@ export async function afterLaneStep(
   });
   const named = requirements.find((r) => r.key === key);
   const product = named ? productOf(named) : "";
+  // Memorial de certificação enviado (dono, 06/12/2026): o certificado do
+  // produto fica liberado e a certificadora do pedido é avisada.
+  if (base === LANE_KEYS.memorial) {
+    const certKey = laneKey(LANE_KEYS.certificate, item);
+    const certificate = requirements.find((r) => r.key === certKey);
+    if (
+      !certificate ||
+      certificate.status === "done" ||
+      blockedBy(certKey, requirements).length
+    )
+      return;
+    await send(
+      order,
+      (await laneTarget(order, certKey, requirements)) ?? certificate.role,
+      "certMemorial.notify.subject",
+      "certMemorial.notify.body",
+      { product },
+    );
+    return;
+  }
   if (base === LANE_KEYS.art) {
     await send(
       order,

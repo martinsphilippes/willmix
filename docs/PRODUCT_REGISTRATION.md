@@ -378,3 +378,12 @@ Duas propostas aprovadas pelo dono, pela regra "lista → consulta → produtos 
 3. **Uma informação por coluna na tabela dos produtos.** Antes: Produto (nome + código · variação), O que falta (obrigatórios + "N campos em branco"), Responsável (nome + papel), Prazo (selo + data). Agora: Produto | Código | Variação; O que falta (os obrigatórios que faltam, por nome) | Faltam (nº) | Em branco (nº); Responsável | Papel (Último rascunho ou GP do book); Prazo (data) | Situação do prazo (selo). Entrou a **Próxima ação** (`registrationNextAction`): Completar o cadastro (falta obrigatório), Cadastrar o produto, Enviar ao Sankhya ou Esperar a amostra.
 
 Testes: `tests/unit/product-registration.test.ts` (a linha da consulta e o nível da consulta) e `tests/e2e/purchase-strategy.spec.ts` (abre a consulta antes do produto; `data-registration-inquiry`, `data-registration-inquiry-requests`, `data-registration-inquiry-open`).
+
+## Perguntas do memorial de certificação (dono, 06/12/2026)
+
+A certificadora precisa de dados que o Sankhya não tem (docs/CERTIFICATION.md, "Memorial de certificação por produto"). O dono decidiu perguntar já no cadastro, para o memorial do pedido nascer completo. Na seção **Certificações** entram as perguntas do memorial (`MEMORIAL_QUESTIONS`, campos `cm*`): restrição de faixa etária, possui EVA, pó/pasta/líquido/gel, cordão, ímã, pilha inclusa, laser, grampo, saco plástico, fecho metálico, material exterior (pelúcia), enchimento, costura e fixação de componentes.
+
+- Só no portal (`portalOnly`): não vão ao Sankhya.
+- O Sim/Não começa em branco ("—"): sem resposta, o memorial continua pedindo a resposta no passo Certificação; nunca vira "Não" sozinho.
+- Não são obrigatórias para cadastrar e não contam na completude do cadastro (`memorial` no campo).
+- O memorial do pedido lê as respostas pelo mesmo id, com a origem "Cadastrar produto".

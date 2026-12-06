@@ -187,6 +187,9 @@ const ROUTED_LANE_BASES = new Set<string>([
   LANE_KEYS.artReview,
   LANE_KEYS.certificate,
   LANE_KEYS.artFinal,
+  // O memorial de certificação: quem cadastra o produto e cria o pedido
+  // (dono, 06/12/2026), o responsável pelo pedido.
+  LANE_KEYS.memorial,
 ]);
 
 /** É uma das quatro (`art__item`, `certificate__item`…)? */
@@ -344,9 +347,11 @@ export function prerequisitesOf(key: string): string[] {
   // pedida ao fornecedor, sem segurar a arte.
   if (base === LANE_KEYS.art) return [laneKey(LANE_KEYS.dieCut, item)];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
-  // O memorial de certificação da Wellmix corre junto do certificado (dono,
-  // 06/12/2026): sem trava por enquanto, como o selo (seção 4); a
-  // certificadora vê no quadro se ele já chegou.
+  // O certificado espera o memorial de certificação da Wellmix (dono,
+  // 06/12/2026: "o certificado deve esperar o memorial? Sim"). Pedido antigo
+  // sem o memorial não prende o certificado (`blockedBy` conta só o que existe).
+  if (base === LANE_KEYS.certificate)
+    return [laneKey(LANE_KEYS.memorial, item)];
   if (base === LANE_KEYS.artFinal)
     return [
       laneKey(LANE_KEYS.artReview, item),

@@ -16,6 +16,11 @@ import {
   prerequisitesOf,
 } from "@/lib/purchase-lanes";
 import { requirementStepOfKey } from "@/lib/flow";
+import {
+  MEMORIAL_QUESTIONS,
+  REGISTRATION_FIELDS,
+  registrationCompleteness,
+} from "@/lib/product-registration";
 
 /*
  * Memorial de certificação por produto (dono, 06/12/2026;
@@ -218,13 +223,13 @@ describe("planilha para baixar", () => {
 describe("item do memorial no pedido", () => {
   const items = [{ id: "a", name: "Copo" }];
 
-  it("nasce antes do certificado, sem segurá-lo (por enquanto)", () => {
+  it("nasce antes do certificado e o certificado espera por ele (dono, 06/12/2026)", () => {
     const all = laneRequirements(items, { art: "agency", ocp: "ocp" });
     const keys = all.map((r) => r.key);
     const memorial = `${LANE_KEYS.memorial}__a`;
     expect(keys.indexOf(memorial)).toBeLessThan(keys.indexOf("certificate__a"));
     expect(all.find((r) => r.key === memorial)?.role).toBe("operator");
-    expect(prerequisitesOf("certificate__a")).toEqual([]);
+    expect(prerequisitesOf("certificate__a")).toEqual([memorial]);
     expect(requirementStepOfKey(memorial)).toBe("order/certification");
   });
 
@@ -234,5 +239,61 @@ describe("item do memorial no pedido", () => {
       { art: "agency", ocp: "ocp" },
     );
     expect(all.some((r) => r.key.startsWith(LANE_KEYS.memorial))).toBe(false);
+  });
+});
+
+describe("perguntas do memorial no Cadastrar produto (dono, 06/12/2026)", () => {
+  it("são campos só do portal, sem resposta padrão e fora da completude", () => {
+    const fields = REGISTRATION_FIELDS.filter((f) => f.memorial);
+    expect(fields.map((f) => f.id)).toEqual(
+      MEMORIAL_QUESTIONS.map(([id]) => id),
+    );
+    for (const f of fields) {
+      expect(f.portalOnly).toBe(true);
+      expect(f.section).toBe("certs");
+      expect(f.initial).toBeUndefined();
+    }
+    const counted = registrationCompleteness({}).total;
+    expect(
+      registrationCompleteness({ cmAgeRestriction: "Menores de 3" }).total,
+    ).toBe(counted);
+  });
+
+  it("o que foi respondido no cadastro chega pronto ao memorial", () => {
+    const answered = source({
+      registration: {
+        ...source().registration,
+        cmAgeRestriction: "NÃO RECOMENDÁVEL PARA MENORES DE 3 ANOS",
+        cmEva: "N",
+        cmPowder: "N",
+        cmCord: "N",
+        cmMagnet: "S",
+        cmLaser: "N",
+        cmStaple: "N",
+        cmPlasticBag: "S",
+        cmMetalClasp: "N",
+      },
+    });
+    const cells = memorialCells(answered, {});
+    expect(valueOf(cells, "magnet")).toBe("Sim");
+    expect(valueOf(cells, "eva")).toBe("Não");
+    expect(cells.find((c) => c.id === "magnet")?.origin).toBe("registration");
+    expect(valueOf(cells, "ageRestriction")).toBe(
+      "NÃO RECOMENDÁVEL PARA MENORES DE 3 ANOS",
+    );
+    for (const id of [
+      "ageRestriction",
+      "eva",
+      "powder",
+      "cord",
+      "magnet",
+      "laser",
+      "staple",
+      "plasticBag",
+      "metalClasp",
+    ])
+      expect(memorialMissing(cells)).not.toContain(id);
+    // Sem resposta no cadastro, continua faltando no memorial.
+    expect(memorialMissing(memorialCells(source(), {}))).toContain("magnet");
   });
 });

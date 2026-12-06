@@ -43,9 +43,24 @@ export class CertMemorialError extends Error {}
 const closed = (order: Order) =>
   order.status === "CANCELLED" || order.status === "CLOSED";
 
-/** A Wellmix preenche e envia (quem abre os pedidos). */
-export const canFillMemorial = (user: User) =>
-  isWellmix(user) && canOpen(user, "orders");
+/**
+ * A Wellmix preenche e envia: Compras, o mesmo login que cadastra o produto
+ * e cria o pedido (dono, 06/12/2026), isto é, o responsável pelo pedido; sem
+ * ele, a equipe que abre os pedidos. O administrador sempre.
+ */
+export async function canFillMemorial(
+  user: User,
+  order: Pick<Order, "ownerUserId">,
+): Promise<boolean> {
+  if (user.role === "admin") return true;
+  if (!isWellmix(user) || !canOpen(user, "orders")) return false;
+  const { internalRoute, loadRoutingContext, reaches } =
+    await import("./cert-art-routing");
+  return reaches(user, internalRoute(order, await loadRoutingContext()));
+}
+
+/** Quem pode ver o memorial do lado da Wellmix (quem abre os pedidos). */
+const wellmixSees = (user: User) => isWellmix(user) && canOpen(user, "orders");
 
 /** A certificadora do pedido devolve os dados do certificado (e o administrador). */
 export const canAnswerMemorial = (user: User, order: Pick<Order, "ocpId">) =>
@@ -53,7 +68,7 @@ export const canAnswerMemorial = (user: User, order: Pick<Order, "ocpId">) =>
 
 /** Vê o memorial: a Wellmix e a certificadora do pedido. */
 export const canSeeMemorial = (user: User, order: Pick<Order, "ocpId">) =>
-  canFillMemorial(user) || isOrderOcp(user, order);
+  wellmixSees(user) || isOrderOcp(user, order);
 
 export interface MemorialLine {
   item: OrderItem;
@@ -258,7 +273,7 @@ export async function certMemorialView(
   return {
     order,
     lines,
-    canFill: canFillMemorial(user) && !closed(order),
+    canFill: (await canFillMemorial(user, order)) && !closed(order),
     canAnswer: canAnswerMemorial(user, order) && !closed(order),
   };
 }
@@ -306,8 +321,8 @@ export async function saveCertMemorial(
   send: boolean,
 ): Promise<{ sent: boolean }> {
   const { view, line } = await lineFor(user, orderId, itemId);
-  if (!canFillMemorial(user)) throw new ForbiddenError();
   if (closed(view.order)) throw new CertMemorialError("cert_memorial_closed");
+  if (!view.canFill) throw new ForbiddenError();
   const answers = answersToKeep(line.source, typed);
   const cells = memorialCells(line.source, answers);
   const missing = memorialMissing(cells);
@@ -349,29 +364,9 @@ export async function saveCertMemorial(
     null,
     { orderItemId: itemId },
   );
-  await tellCertifier(view.order, itemId).catch((error) =>
-    console.error("certMemorial: aviso", error),
-  );
+  // O aviso à certificadora sai do motor, com o certificado liberado
+  // (`afterLaneStep`, src/lib/services/purchase-order.ts).
   return { sent: true };
-}
-
-/** A certificadora do pedido fica sabendo que o memorial do produto chegou. */
-async function tellCertifier(order: Order, itemId: string) {
-  if (!order.ocpId) return;
-  const { notify } = await import("./notifications");
-  await notify(
-    { role: "ocp", partyId: order.ocpId },
-    {
-      kind: "info",
-      link: `/app/flow/order/certification/${order.id}?item=${itemId}#cert-memorial`,
-      text: (t) => ({
-        subject: t("certMemorial.notify.subject", {
-          n: String(order.number),
-        }),
-        body: t("certMemorial.notify.body", { n: String(order.number) }),
-      }),
-    },
-  );
 }
 
 /** A certificadora devolve o registro, o número, o link, a validade e o lote. */
@@ -387,9 +382,14 @@ export async function saveCertMemorialResult(
   const cert = cleanCertValues(typed);
   if (yesNo(cert.needsRegistration) === "Sim" && !cert.registrationNumber)
     throw new CertMemorialError("cert_memorial_number");
+  const now = new Date();
+  // A certificação vale um ano (dono, 06/12/2026): sem a validade informada,
+  // um ano a partir de hoje.
+  if (cert.registrationNumber && !cert.validUntil)
+    cert.validUntil = oneYearFrom(now);
   await upsert(line, orderId, {
     cert,
-    certSavedAt: new Date().toISOString(),
+    certSavedAt: now.toISOString(),
     certSavedByUserId: user.id,
   });
   await audit(
@@ -400,6 +400,95 @@ export async function saveCertMemorialResult(
     `Certificação do produto ${line.item.name} (pedido #${view.order.number})`,
     { cert: line.row?.cert ?? null },
     { cert },
+  );
+  if (line.product && cert.registrationNumber)
+    await recordProductCertification(user, view.order, line, cert);
+}
+
+/** A data de daqui a um ano (AAAA-MM-DD). */
+export function oneYearFrom(date: Date): string {
+  const next = new Date(date.getTime());
+  next.setUTCFullYear(next.getUTCFullYear() + 1);
+  return next.toISOString().slice(0, 10);
+}
+
+/**
+ * A certificação devolvida vira a certificação do produto (dono, 06/12/2026):
+ * o número, a validade e o link, do tipo que a família exige (o Inmetro,
+ * senão o primeiro). Com ela válida pelo período, o próximo pedido do
+ * produto não pede o certificado de novo. O mesmo número só atualiza.
+ */
+async function recordProductCertification(
+  user: User,
+  order: Order,
+  line: MemorialLine,
+  cert: Record<string, string>,
+): Promise<void> {
+  const store = getStore();
+  const product = line.product!;
+  const { lineWithRules } = await import("./family-rules");
+  const kinds = (
+    (await lineWithRules(product.lineId))?.requiredCertifications ?? []
+  )
+    .map((k) => k.trim())
+    .filter(Boolean);
+  const kind = kinds.find((k) => /inmetro/i.test(k)) ?? kinds[0] ?? "Inmetro";
+  const certificate = await store
+    .list("requirements", {
+      filter: {
+        orderId: order.id,
+        key: laneKey(LANE_KEYS.certificate, line.item.id),
+      },
+    })
+    .then((rows) => rows[0] ?? null);
+  const issuer = order.ocpId
+    ? ((await store.get("parties", order.ocpId))?.name ?? null)
+    : null;
+  const validUntil = cert.validUntil
+    ? new Date(`${cert.validUntil}T23:59:59.000Z`).toISOString()
+    : null;
+  const notes = [
+    `Memorial de certificação do pedido #${order.number}`,
+    cert.certificateLink ? `Link: ${cert.certificateLink}` : null,
+    cert.lot ? `Lote: ${cert.lot}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const existing = (
+    await store.list("certifications", {
+      filter: { entity: "product", entityId: product.id },
+    })
+  ).find(
+    (c) =>
+      c.kind.trim().toLowerCase() === kind.toLowerCase() &&
+      (c.number ?? "") === cert.registrationNumber,
+  );
+  const data = {
+    kind,
+    name: cert.registrationNumber,
+    issuer,
+    number: cert.registrationNumber,
+    validUntil,
+    documentId: certificate?.documentId ?? existing?.documentId ?? null,
+    status: "valid" as const,
+    notes,
+    validatedByUserId: user.id,
+    validatedAt: new Date().toISOString(),
+  };
+  const row = existing
+    ? await store.update("certifications", existing.id, data)
+    : await store.create("certifications", {
+        entity: "product",
+        entityId: product.id,
+        createdByUserId: user.id,
+        ...data,
+      });
+  await audit(
+    user,
+    existing ? "certification.update" : "certification.add",
+    "product",
+    product.id,
+    `${row.kind} nº ${row.number} até ${cert.validUntil ?? "—"} (memorial do pedido #${order.number})`,
   );
 }
 

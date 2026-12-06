@@ -369,6 +369,17 @@ describe("pedido com dois produtos na Certificação", () => {
     )
       .map((i) => i.id)
       .sort();
+    // O certificado espera o memorial de certificação (dono, 06/12/2026): a
+    // Wellmix envia o memorial dos dois produtos.
+    const engine = await import("@/lib/workflow/engine");
+    for (const r of await getStore().list("requirements", {
+      filter: { orderId: order.id },
+    }))
+      if (r.key.startsWith("cert_memorial_item__"))
+        await engine.submitRequirement(admin, r.id, {
+          value: "sent",
+          memorial: true,
+        });
   });
 
   it("cada produto em uma linha, com o Resolver no produto certo", async () => {

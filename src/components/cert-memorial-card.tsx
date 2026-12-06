@@ -374,6 +374,9 @@ export function CertMemorialCard({
             <legend className="text-sm font-semibold text-zinc-700">
               {t("certMemorial.group.cert")}
             </legend>
+            <p className="text-xs text-zinc-500">
+              {t("certMemorial.certHint")}
+            </p>
             <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-5">
               {CERT_COLUMNS.map((column) => (
                 <div key={column.id} data-cert-memorial-field={column.id}>

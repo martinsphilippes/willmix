@@ -246,6 +246,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "base",
     kind: "text",
     required: true,
+    auto: reg("cmAgeRestriction"),
   },
   {
     id: "eva",
@@ -254,6 +255,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "base",
     kind: "yesno",
     required: true,
+    auto: reg("cmEva", yesNo),
   },
   // Informações complementares.
   {
@@ -263,6 +265,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "extra",
     kind: "yesno",
     required: true,
+    auto: reg("cmPowder", yesNo),
   },
   {
     id: "cord",
@@ -271,6 +274,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "extra",
     kind: "yesno",
     required: true,
+    auto: reg("cmCord", yesNo),
   },
   {
     id: "magnet",
@@ -279,6 +283,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "extra",
     kind: "yesno",
     required: true,
+    auto: reg("cmMagnet", yesNo),
   },
   {
     id: "mechanism",
@@ -371,6 +376,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     kind: "yesno",
     when: hasBattery,
     required: hasBattery,
+    auto: reg("cmBatteryIncluded", yesNo),
   },
   {
     id: "laser",
@@ -379,6 +385,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "extra",
     kind: "yesno",
     required: true,
+    auto: reg("cmLaser", yesNo),
   },
   {
     id: "sound",
@@ -427,6 +434,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     label: "Material Exterior (Pelúcia)",
     group: "extra",
     kind: "text",
+    auto: reg("cmPlushExterior"),
   },
   {
     id: "filling",
@@ -434,6 +442,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     label: "Tipo de Enchimento",
     group: "extra",
     kind: "text",
+    auto: reg("cmFilling"),
   },
   {
     id: "seam",
@@ -441,6 +450,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     label: "Modo de Costura",
     group: "extra",
     kind: "text",
+    auto: reg("cmSeam"),
   },
   {
     id: "fixing",
@@ -448,6 +458,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     label: "Método de fixação de componentes",
     group: "extra",
     kind: "text",
+    auto: reg("cmFixing"),
   },
   {
     id: "staple",
@@ -456,6 +467,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "extra",
     kind: "yesno",
     required: true,
+    auto: reg("cmStaple", yesNo),
   },
   {
     id: "plasticBag",
@@ -464,6 +476,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "extra",
     kind: "yesno",
     required: true,
+    auto: reg("cmPlasticBag", yesNo),
   },
   {
     id: "metalClasp",
@@ -472,6 +485,7 @@ export const MEMORIAL_COLUMNS: readonly MemorialColumn[] = [
     group: "extra",
     kind: "yesno",
     required: true,
+    auto: reg("cmMetalClasp", yesNo),
   },
   {
     id: "piecesInPackage",
