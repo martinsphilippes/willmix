@@ -375,7 +375,13 @@ export function SearchSelect({
           ) {
             e.preventDefault();
             openList();
-            if (e.key.length === 1) setQuery(e.key);
+            // A busca começa na 1ª opção do que foi digitado (a posição da
+            // escolha atual pode nem existir na lista filtrada); o espaço só
+            // abre a lista, como no <select>.
+            if (e.key.length === 1 && e.key !== " ") {
+              setQuery(e.key);
+              setActive(0);
+            }
             return;
           }
           if (e.key === "ArrowDown") {
