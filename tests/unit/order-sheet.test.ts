@@ -141,6 +141,9 @@ describe("folha do pedido no modelo da Wellmix", () => {
       netKg: 212.75,
       grossKg: 222,
       value: 42476,
+      // Sem pedido de importação com comissão: sem a conta.
+      commission: null,
+      valueWithCommission: null,
     });
 
     // As células saem na ordem das colunas do modelo, com os números em pt-BR.
@@ -195,6 +198,8 @@ describe("folha do pedido no modelo da Wellmix", () => {
       netKg: null,
       grossKg: null,
       value: 22960,
+      commission: null,
+      valueWithCommission: null,
     });
     expect(sheet.header.sentToPartnerAt).toBeNull();
     const b = layout.orderSheetValuesB(sheet.items[0]);
