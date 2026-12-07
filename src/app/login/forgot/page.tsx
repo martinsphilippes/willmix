@@ -38,6 +38,8 @@ export default async function ForgotPasswordPage({
             </p>
             {error === "rate" ? (
               <Alert tone="warning">{t("pwReset.forgot.rate")}</Alert>
+            ) : error === "retry" ? (
+              <Alert tone="warning">{t("pwReset.forgot.retry")}</Alert>
             ) : error ? (
               <Alert tone="danger">{t("pwReset.forgot.invalid")}</Alert>
             ) : null}
