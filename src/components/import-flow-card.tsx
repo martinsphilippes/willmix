@@ -211,13 +211,13 @@ export function ImportFlowCard({
       ) : null}
       {tpl.input === "outcome" ? (
         <>
+          <input type="hidden" name="currency" value="BRL" />
           <Input
             name="amount"
             inputMode="decimal"
             placeholder={t("importFlow.amount")}
             defaultValue={step?.amount ?? ""}
           />
-          <input type="hidden" name="currency" value="BRL" />
           <span className="w-full text-xs text-zinc-500">
             {t("importFlow.outcomeHint")}
           </span>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 /*
  * Tipos de parceiro (docs/PARTNER_TYPES.md): no "Novo parceiro" aberto por

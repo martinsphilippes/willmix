@@ -321,7 +321,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.warning.fees_other_agent":
     "{sheet}: in the spreadsheet, the BRL total for {forwarder} adds {other}'s fees ({n} routes). The portal recomputed it with {forwarder}'s own fees.",
   "tariff.warning.total_mismatch":
-    "{sheet}: {n} BRL totals for {forwarder} in the spreadsheet do not match the calculation (freight × FX + freight to the DC + fees). The portal uses the calculation.",
+    "{sheet}: {n} totals in BRL for {forwarder} in the spreadsheet do not match the calculation (freight × FX + freight to the DC + fees). The portal uses the calculation.",
   "tariff.warning.fees_copied":
     "{sheet}: the fees are identical, column by column, to the {otherSheet} tab, but the shipping lines changed places ({pairs}). Check whether they were copied without adjusting.",
   "tariff.warning.ptax_iof_unused":

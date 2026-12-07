@@ -193,8 +193,8 @@ export function variantSnapshotSummary(
 
 /** Campos da ficha que, num item com variação, são da VARIAÇÃO (não do produto). */
 export const VARIANT_SHEET_FIELDS = [
-  "price",
   "currency",
+  "price",
   "moq",
   "masterCartonQty",
   "innerQty",
@@ -209,8 +209,8 @@ export const VARIANT_SHEET_FIELDS = [
 ] as const satisfies readonly (keyof PurchaseSheet)[];
 /** Os comerciais entre eles: só do fornecedor de referência do produto. */
 const VARIANT_COMMERCIAL_FIELDS: readonly (keyof PurchaseSheet)[] = [
-  "price",
   "currency",
+  "price",
   "moq",
   "factoryItemCode",
 ];

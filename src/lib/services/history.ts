@@ -63,10 +63,10 @@ export async function loadCommercialHistory(
       ...ORDER_ACCESS_FIELDS,
       "status",
       "number",
-      "sellPrice",
-      "fobTotal",
       "sellCurrency",
       "fobCurrency",
+      "sellPrice",
+      "fobTotal",
     ],
     customerId ? { filter: { customerId } } : {},
   );
