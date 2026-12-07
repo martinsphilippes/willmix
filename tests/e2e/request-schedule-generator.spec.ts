@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { login, sendRequest } from "./helpers";
 
 /*
  * Nova solicitação com a programação de compra DO PEDIDO (dono, 15/11/2026):
@@ -167,8 +167,20 @@ test("Nova solicitação: programação do pedido, produto só para leitura, ger
     ).toEqual(dates);
 
   // 8. Envia e reabre: os três com as mesmas 2 datas, cada um com as
-  // quantidades dele.
-  await page.getByRole("button", { name: /enviar|send/i }).click();
+  // quantidades dele. Antes, cada data enche um 40HC (ocupação mínima de
+  // 98% para enviar, dono, 07/12/2026): 300 caixas da boneca (36,06 m³) e
+  // 265 da piscina (31,8 m³) = 67,86 m³, 99,8%.
+  for (const n of [1, 2]) {
+    await first
+      .locator(`[data-schedule-item="${n}"] [data-schedule-cartons]`)
+      .fill("300");
+    await row(page, 1)
+      .locator(`[data-schedule-item="${n}"] [data-schedule-cartons]`)
+      .fill("265");
+  }
+  await expect(page.locator('input[name="p0.quantity"]')).toHaveValue("28800");
+  await expect(page.locator('input[name="p1.quantity"]')).toHaveValue("3180");
+  await sendRequest(page);
   await page.waitForURL(/\/app\/requests\/batch\/[^?]+\?created=3$/);
   const batchUrl = page.url();
   const open = async (text: string) => {
@@ -183,8 +195,8 @@ test("Nova solicitação: programação do pedido, produto só para leitura, ger
     return page.locator("[data-request-schedule-table]");
   };
   for (const [name, values] of [
-    ["Boneca articulada", ["6.000", "12.000"]],
-    ["Piscina inflável", ["360", "720"]],
+    ["Boneca articulada", ["14.400", "28.800"]],
+    ["Piscina inflável", ["1.590", "3.180"]],
     ["Jarra de vidro", ["600", "400", "1.000"]],
   ] as const) {
     const table = await open(name);

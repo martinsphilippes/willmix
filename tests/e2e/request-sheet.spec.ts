@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { login, sendRequest } from "./helpers";
 
 /*
  * O produto neste pedido (dono, 23/11/2026; docs/REQUEST_SHEET.md, seção 7):
@@ -59,21 +59,22 @@ test("Produto no pedido: só ele na tela, em quadros, com a conversa à vista, p
   page,
 }) => {
   // 1. O cliente pede dois produtos de uma vez, num pedido em 2
-  // programações (as datas são do pedido): a boneca com 300 caixas (150 +
-  // 150 = 14.400 peças) e a piscina com 50 (25 + 25 = 300 peças).
+  // programações (as datas são do pedido): a boneca com 600 caixas (300 +
+  // 300 = 28.800 peças) e a piscina com 530 (265 + 265 = 3.180 peças); cada
+  // programação enche um 40HC a 99,8% (a ocupação mínima para enviar).
   await login(page, "joao@lojista.com");
   await page.goto("/app/requests/new");
   await pick(page, 0, "boneca", "prod-boneca");
   await setPlan(page, "2");
   await expect(row(page, 0).locator("[data-schedule-item]")).toHaveCount(2);
-  await generate(page, 0, "300");
-  await expect(page.locator('input[name="p0.quantity"]')).toHaveValue("14400");
+  await generate(page, 0, "600");
+  await expect(page.locator('input[name="p0.quantity"]')).toHaveValue("28800");
   await page.click("[data-add-request-item]");
   await pick(page, 1, "piscina", "prod-piscina");
   await expect(row(page, 1).locator("[data-schedule-item]")).toHaveCount(2);
-  await generate(page, 1, "50");
-  await expect(page.locator('input[name="p1.quantity"]')).toHaveValue("300");
-  await page.getByRole("button", { name: /enviar|send/i }).click();
+  await generate(page, 1, "530");
+  await expect(page.locator('input[name="p1.quantity"]')).toHaveValue("3180");
+  await sendRequest(page);
   await page.waitForURL(/\/app\/requests\/batch\/[^?]+\?created=2$/);
   await page
     .locator(
@@ -92,7 +93,7 @@ test("Produto no pedido: só ele na tela, em quadros, com a conversa à vista, p
   await expect(page.locator("[data-sheet-row]")).toHaveCount(1);
   await expect(sheet).not.toContainText("Piscina");
   await expect(page.locator("[data-batch-siblings]")).toContainText("Piscina");
-  await expect(cell(page, "pieces")).toContainText("14.400 peças");
+  await expect(cell(page, "pieces")).toContainText("28.800 peças");
   await expect(cell(page, "pieces")).toContainText("Programação");
   for (const key of ["boxes", "cbm", "cost", "purchase"])
     await expect(cell(page, key)).toHaveCount(0);
@@ -102,7 +103,7 @@ test("Produto no pedido: só ele na tela, em quadros, com a conversa à vista, p
   ).toHaveAttribute("title", "Não informado");
   // A programação de compra continua na tela, com o mesmo total.
   await expect(page.locator("[data-request-schedule-table]")).toContainText(
-    "14.400",
+    "28.800",
   );
   // Os quatro grupos em quadros, já abertos (sem "Ver ficha completa").
   await expect(page.locator('[data-sheet-mode-link="full"]')).toHaveCount(0);
@@ -140,9 +141,9 @@ test("Produto no pedido: só ele na tela, em quadros, com a conversa à vista, p
   await login(page, "admin@wellmix.com");
   await page.goto(url);
   await expect(current(page)).toContainText("BRQ-001");
-  await expect(cell(page, "boxes")).toContainText("300 caixas");
+  await expect(cell(page, "boxes")).toContainText("600 caixas");
   await expect(cell(page, "boxes")).toContainText("Calculado");
-  await expect(cell(page, "cbm")).toContainText("36,06 m³");
+  await expect(cell(page, "cbm")).toContainText("72,12 m³");
   await expect(cell(page, "cost")).toContainText("US$ 3,20");
   await expect(cell(page, "cost")).toContainText("Ficha atual");
   await expect(cell(page, "purchase")).toContainText("—");
@@ -150,7 +151,7 @@ test("Produto no pedido: só ele na tela, em quadros, com a conversa à vista, p
   // O cadastro grava o CBM da caixa (das medidas, ao salvar): gravado, não calculado.
   await expect(field(page, "cbmPerBox")).toContainText("0,1202 m³");
   await expect(field(page, "cbmPerBox")).toContainText("Ficha atual");
-  await expect(field(page, "cbmTotal")).toContainText("300 caixas × 0,1202 m³");
+  await expect(field(page, "cbmTotal")).toContainText("600 caixas × 0,1202 m³");
   await expect(field(page, "negotiated")).toContainText("—");
   await expect(field(page, "supplier")).toContainText("Guangzhou Supplier B");
   await expect(field(page, "terms")).toContainText("—");
@@ -166,7 +167,7 @@ test("Produto no pedido: só ele na tela, em quadros, com a conversa à vista, p
   await page.setViewportSize({ width: 1280, height: 900 });
   await login(page, "operador@wellmix.com");
   await page.goto(url);
-  await expect(cell(page, "boxes")).toContainText("300 caixas");
+  await expect(cell(page, "boxes")).toContainText("600 caixas");
   await expect(cell(page, "cost")).toContainText("US$ 3,20");
   await expect(cell(page, "purchase")).toHaveCount(1);
   await expect(cell(page, "sale")).toHaveCount(0);
@@ -175,7 +176,7 @@ test("Produto no pedido: só ele na tela, em quadros, com a conversa à vista, p
   // compra, venda nem condições; o aviso de quem vê fica embaixo da tabela.
   await login(page, "vendas@wellmix.com");
   await page.goto(url);
-  await expect(cell(page, "boxes")).toContainText("300 caixas");
+  await expect(cell(page, "boxes")).toContainText("600 caixas");
   for (const key of ["cost", "purchase", "sale"])
     await expect(cell(page, key)).toHaveCount(0);
   await expect(page.locator('[data-sheet-restricted="values"]')).toContainText(

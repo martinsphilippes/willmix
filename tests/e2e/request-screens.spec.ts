@@ -538,7 +538,7 @@ test("TS: pedido para um grupo econômico, com a distribuição padrão e as qua
   ).toHaveText(["203,739", "135,826"]);
   await expect(
     line("cbm").locator("[data-request-companies-total]"),
-  ).toHaveText("339,57");
+  ).toHaveText("339,565");
   await expect(line("containers")).toContainText("Containers (40HC)");
   await expect(
     line("containers").locator("[data-request-companies-round]"),
@@ -560,7 +560,7 @@ test("TS: pedido para um grupo econômico, com a distribuição padrão e as qua
     ["boxes:total", "2.825"],
     ["cbm:1", "203,739"],
     ["cbm:2", "135,826"],
-    ["cbm:total", "339,57"],
+    ["cbm:total", "339,565"],
     ["containers:1", "3"],
     ["containers:2", "2"],
     ["containers:total", "5"],

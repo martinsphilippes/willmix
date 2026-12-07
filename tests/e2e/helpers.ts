@@ -950,8 +950,11 @@ export async function openReplenishment(
 export async function sendRequest(page: Page) {
   await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
   const dialog = page.locator("[data-occupancy-gate-dialog]");
-  if (await dialog.isVisible())
-    await dialog.locator("[data-occupancy-send-anyway]").click();
+  if (!(await dialog.isVisible())) return;
+  // Abaixo de 98%: falha já, com o que o modal diz (quantidade do teste).
+  if ((await dialog.getAttribute("data-occupancy-gate-dialog")) === "blocked")
+    throw new Error(`Ocupação abaixo de 98%: ${await dialog.innerText()}`);
+  await dialog.locator("[data-occupancy-send-anyway]").click();
 }
 
 /**

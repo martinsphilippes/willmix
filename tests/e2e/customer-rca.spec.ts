@@ -4,6 +4,7 @@ import {
   fillOrderTerms,
   login,
   createdRequestId,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -66,9 +67,9 @@ async function sendDoll(page: Page) {
   await expect(row.locator('[role="status"]').first()).toBeVisible();
   // Pedido único (1 programação, o padrão): só a quantidade, sem gerar.
   const gen = row.locator("[data-rounds-generator]");
-  await gen.locator("[data-generate-total]").fill("100");
+  await gen.locator("[data-generate-total]").fill("565");
   await expect(gen.locator("[data-generate-submit]")).toBeHidden();
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page);
   return new URL(page.url()).pathname.split("/").pop()!;
 }

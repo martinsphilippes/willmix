@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { login, sendRequest } from "./helpers";
 
 /*
  * Totais de Encomendas (dono, 18/11/2026; docs/ORDER_LEVEL_LISTS.md, seção
@@ -9,13 +9,14 @@ import { login } from "./helpers";
  * nenhum tem. A página da encomenda e o CSV dão os mesmos números.
  *
  * O lote: a boneca (48 por caixa, 6 por inner, 0,1202 m³, mínimo 2.000) em
- * 3 × 15 caixas, a piscina (6 por caixa, sem inner, 0,12 m³, mínimo 300) em
- * 3 × 20 caixas (produto do catálogo com caixa: a tela pede caixas inteiras
- * por programação) e um copo fora do catálogo (sem nada) em 3 × 100 peças.
- *   Peças: 3 × 720 + 3 × 120 + 300 = 2.820.
- *   Caixas: 45 + 60 = 105, parcial (o copo).
- *   Inner: boneca 3 × 120 = 360, parcial (piscina e copo).
- *   CBM: 45 × 0,1202 + 60 × 0,12 = 5,409 + 7,2 = 12,609, parcial.
+ * 3 × 300 caixas, a piscina (6 por caixa, sem inner, 0,12 m³, mínimo 300) em
+ * 3 × 265 caixas (produto do catálogo com caixa: a tela pede caixas inteiras
+ * por programação; cada programação enche um 40HC a 99,8%, a ocupação
+ * mínima para enviar) e um copo fora do catálogo (sem nada) em 3 × 100 peças.
+ *   Peças: 3 × 14.400 + 3 × 1.590 + 300 = 48.270.
+ *   Caixas: 900 + 795 = 1.695, parcial (o copo).
+ *   Inner: boneca 3 × 2.400 = 7.200, parcial (piscina e copo).
+ *   CBM: 900 × 0,1202 + 795 × 0,12 = 108,18 + 95,4 = 203,58, parcial.
  *   MOQ: 2.000 + 300 = 2.300, parcial (o copo não tem mínimo).
  * O arredondamento das caixas por programação (caixa incompleta) está nos
  * testes unitários (tests/unit/request-totals.test.ts).
@@ -68,16 +69,16 @@ async function sendMix(page: Page) {
   await expect(
     page.locator('[data-request-item="0"] [data-schedule-item]'),
   ).toHaveCount(3);
-  await fillCartons(page, 0, [15, 15, 15], 48);
+  await fillCartons(page, 0, [300, 300, 300], 48);
   await page.click("[data-add-request-item]");
   await pickCatalog(page, 1, "piscina", "prod-piscina");
-  await fillCartons(page, 1, [20, 20, 20], 6);
+  await fillCartons(page, 1, [265, 265, 265], 6);
   await page.click("[data-add-request-item]");
   await page.check('[data-request-item="2"] input[name="p2.sourcingDemand"]');
   await page.fill('input[name="p2.productName"]', `Copo de vidro ${TAG}`);
   await page.fill('textarea[name="p2.description"]', "Copo de vidro 300 ml");
   await fillRounds(page, 2, [100, 100, 100]);
-  await page.getByRole("button", { name: /enviar|send/i }).click();
+  await sendRequest(page);
   await page.waitForURL(/\/app\/requests\/batch\/[^?]+\?created=3$/);
   return new URL(page.url()).pathname;
 }
@@ -99,8 +100,8 @@ test("Encomendas: totais na lista, na página da encomenda e no CSV", async ({
   const box = (key: string) =>
     page.locator(`[data-batch-total="${key}"] [data-request-total]`);
   await expect(page.locator("[data-batch-total]")).toHaveCount(4);
-  await expect(box("pieces")).toHaveText("2.820");
-  await expect(box("boxes")).toContainText("105");
+  await expect(box("pieces")).toHaveText("48.270");
+  await expect(box("boxes")).toContainText("1.695");
   await expect(box("boxes")).toContainText("Total parcial");
 
   // A lista da Wellmix: as colunas novas, na ordem pedida.
@@ -142,37 +143,37 @@ test("Encomendas: totais na lista, na página da encomenda e no CSV", async ({
   // Peças, caixas e inner saíram da lista; ficam na página do pedido.
   for (const gone of ["pieces", "boxes", "inner"])
     await expect(total(gone)).toHaveCount(0);
-  await expect(total("cbm")).toContainText("12,609");
-  await expect(total("cbm")).toHaveAttribute("data-total-value", "12.609");
+  await expect(total("cbm")).toContainText("203,58");
+  await expect(total("cbm")).toHaveAttribute("data-total-value", "203.58");
   await expect(total("moq")).toHaveCount(0);
   // Sem previsão de venda gravada (o cliente lançou pela tela dele): "—".
   await expect(total("price")).toHaveText("—");
   await expect(total("price")).toHaveAttribute("data-total-empty", "");
   // Ordenação numérica: o texto de ordem é o número com ponto.
-  await expect(row.locator('td[data-sort="12.609000"]')).toHaveCount(1);
+  await expect(row.locator('td[data-sort="203.580000"]')).toHaveCount(1);
 
   // A página da encomenda dá os mesmos números, produto a produto.
   await row.locator("a[data-request-open]").click();
   await page.waitForURL(new RegExp(`${path}$`));
   await expect(page.locator("[data-batch-total]")).toHaveCount(6);
-  await expect(box("pieces")).toHaveText("2.820");
-  await expect(box("boxes")).toHaveAttribute("data-total-value", "105");
-  await expect(box("inner")).toHaveAttribute("data-total-value", "360");
-  await expect(box("cbm")).toHaveAttribute("data-total-value", "12.609");
+  await expect(box("pieces")).toHaveText("48.270");
+  await expect(box("boxes")).toHaveAttribute("data-total-value", "1695");
+  await expect(box("inner")).toHaveAttribute("data-total-value", "7200");
+  await expect(box("cbm")).toHaveAttribute("data-total-value", "203.58");
   await expect(box("moq")).toHaveAttribute("data-total-value", "2300");
   const item = (name: RegExp) =>
     page.locator("[data-batch-item]").filter({ hasText: name });
   const doll = item(/Boneca/);
   await expect(doll.locator("[data-batch-per-box]")).toHaveText("48");
-  await expect(doll.locator("[data-batch-pieces]")).toHaveText("2.160");
-  await expect(doll.locator("[data-batch-boxes]")).toHaveText("45");
+  await expect(doll.locator("[data-batch-pieces]")).toHaveText("43.200");
+  await expect(doll.locator("[data-batch-boxes]")).toHaveText("900");
   // Peças por inner (a tabela padrão de itens mostra a inner, não as caixas).
   await expect(doll.locator("[data-batch-per-inner]")).not.toHaveText("—");
-  await expect(doll.locator("[data-batch-cbm]")).toHaveText("5,409");
+  await expect(doll.locator("[data-batch-cbm]")).toHaveText("108,18");
   // MOQ saiu da tabela de itens (segue no total e na ficha do produto).
   await expect(doll.locator("[data-batch-moq]")).toHaveCount(0);
   const pool = item(/Piscina/);
-  await expect(pool.locator("[data-batch-boxes]")).toHaveText("60");
+  await expect(pool.locator("[data-batch-boxes]")).toHaveText("795");
   await expect(pool.locator("[data-batch-per-inner]")).toHaveText("—");
   const cup = item(new RegExp(TAG));
   await expect(cup.locator("[data-batch-boxes]")).toHaveText("—");
@@ -187,8 +188,10 @@ test("Encomendas: totais na lista, na página da encomenda e no CSV", async ({
   expect(lines.some((l) => l.includes(TAG) && l.endsWith(";300;;;;;"))).toBe(
     true,
   );
-  expect(lines.some((l) => l.endsWith(";2160;45;360;5,409;2000;"))).toBe(true);
-  expect(lines.some((l) => l.endsWith(";360;60;;7,2;300;"))).toBe(true);
+  expect(lines.some((l) => l.endsWith(";43200;900;7200;108,18;2000;"))).toBe(
+    true,
+  );
+  expect(lines.some((l) => l.endsWith(";4770;795;;95,4;300;"))).toBe(true);
 
   // O cliente na lista dele: sem Preço total e sem MOQ total.
   await login(page, "joao@lojista.com");
@@ -204,7 +207,7 @@ test("Encomendas: totais na lista, na página da encomenda e no CSV", async ({
   expect(own).toContain("Entregas");
   const ownRow = page.locator(`tr:has(a[href="${path}"])`).first();
   await expect(ownRow.locator('[data-request-total="cbm"]')).toContainText(
-    "12,609",
+    "203,58",
   );
 
   // iPad (deitado e em pé): a página não rola de lado; só a tabela.

@@ -245,6 +245,7 @@ test("Busca por palavras fora de ordem, Enter não envia e a encomenda reaberta 
     .locator("[data-product-picker-input]")
     .fill("articulada boneca");
   await product.locator('[data-product-picker-option="prod-boneca"]').click();
+  await expect(row.locator('[role="status"]').first()).toBeVisible();
   // 565 caixas: um 40HC com 99,8% (a trava da ocupação, dono, 07/12/2026).
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
