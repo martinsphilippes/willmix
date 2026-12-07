@@ -1,8 +1,9 @@
 # Fornecedor · Módulo 7 · Produção e inspeção
 # Produção e ETD (cartão Produção do pedido) e o passo Inspeção de 30/11/2026: o Relatório de
 # inspeção por produto (fotos por grupo e dados), o vídeo da produção, a declaração de
-# conformidade e a correção do produto reprovado. Dados: pontos f2-m7-base e f2-m7-reprovado
-# (`_demo/e2e/caminho-pedido.spec.ts`). Telas de 02/12/2026.
+# conformidade e a correção do produto reprovado. Dados: pontos f2-m7-base, f2-m7-relatorio e
+# f2-m7-reprovado (`_demo/e2e/caminho-pedido.spec.ts`). Telas de 07/12/2026: a página do pedido
+# em abas (o cartão Produção fica em "Operação") e a pré-produção aprovada só depois do ETD.
 from roteiro_util import *  # noqa: F401,F403
 
 C1 = "1 · Produção e ETD"
@@ -16,7 +17,10 @@ ABRIR_RELATORIO = abrir_na_linha("Preencher o relatório de inspeção")
 ABRIR_CORRIGIR = abrir_na_linha("Corrigir o relatório de inspeção")
 NO_PEDIDO = {"url": "/app/orders/[^/?#]+", "rede": True}
 NA_INSPECAO = {"url": "/app/flow/production/inspection/", "rede": True}
-VER_RESTO = "[data-order-rest-toggle]"
+AVISO_PRODUCAO = sel("[data-notification-open]", "produção liberada")
+ABA_OPERACAO = 'button[data-tab="order-tab-operation"]'
+ATE_O_CARTAO = [pre("clicar", "header a[href='/app/notifications']", {"url": "/app/notifications", "rede": True}),
+                pre("clicar", AVISO_PRODUCAO, NO_PEDIDO), pre("clicar", ABA_OPERACAO, {"seletor": "[data-production-plan]"})]
 LINHA = "[data-inspection-sheet-row] "
 VIDEO = 'li[data-flow-order-requirement="production_video"] '
 DECLARACAO = sel("li[data-flow-order-requirement]", "Produto conforme o pedido")
@@ -44,12 +48,16 @@ cenas = [
     capitulo("m7-c1-cartao", C1, 1, 4, "Produção e ETD", "A data prevista de saída da carga",
              "Para começar: a produção e a data de saída."),
     tela("m7-c1-producao", C1, "f2-m7-base", salvar="f2-m7-s1", tarefa="Informar a produção e o ETD", passos=[
-        mostrar("p1", 'Com o sinal confirmado, chega a pendência do pedido: "Inspeção". Antes de tudo, informe a produção e a data de saída.',
-                linha("Pedido #1: Inspeção")),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_PEDIDO, alvo_visual=linha("Pedido #1: Inspeção"),
-               resumo='Em Pendências, clique no ícone de abrir na linha "Pedido #1: Inspeção"', espera=NO_PEDIDO),
-        clicar("p3", 'Esta é a tela do pedido. Abra "Ver o restante do pedido", mais abaixo.', VER_RESTO, rotulo="Ver o restante do pedido",
-               rotulo_lado="acima", resumo='Clique em "Ver o restante do pedido"', espera={"seletor": PLANO.strip()}),
+        mostrar("p1", 'Com o sinal confirmado, a produção começa. O primeiro passo é seu: informar os dados da produção e a data de saída, o ETD. Hoje esse passo ainda não aparece nas Pendências: o caminho é o aviso do sino.',
+                "main", foco=False),
+        clicar("p2", 'Clique no sino, no alto.', "header a[href='/app/notifications']", rotulo="Avisos", rotulo_lado="esquerda",
+               resumo="Clique no sino", espera={"url": "/app/notifications", "rede": True}),
+        mostrar("p2b", 'O aviso "Pedido de compra número 1: produção liberada" diz que o sinal foi pago e a produção pode começar.',
+                sel("main tr", "produção liberada")),
+        clicar("p2c", 'Na linha dele, clique em "Resolver".', AVISO_PRODUCAO, rotulo="Resolver", rotulo_lado="esquerda",
+               resumo='No aviso "produção liberada", clique em "Resolver"', espera=NO_PEDIDO),
+        clicar("p3", 'O pedido abre. As abas organizam o pedido: o cartão "Produção" fica em "Operação".', ABA_OPERACAO, rotulo="Operação",
+               rotulo_lado="abaixo", resumo='Clique na aba "Operação"', espera={"seletor": PLANO.strip()}),
         mostrar("p4", 'Aqui fica o cartão "Produção". É nele que você informa a data prevista de saída da carga, o ETD.', PLANO.strip(), foco=False),
         escolher("p5", 'Em "Fornecedor é", diga se você é a fábrica ou uma revenda. Sendo revenda, informe também a fábrica e o endereço dela, porque a inspeção acontece lá.',
                  PLANO + 'select[name="mode"]', "Fábrica", rotulo="Fornecedor é", rotulo_lado="acima", resumo='Em "Fornecedor é", escolha "Fábrica" ou "Trade (revenda)"',
@@ -66,7 +74,7 @@ cenas = [
         {"erro": '"Informe o motivo da mudança do ETD."',
          "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
     ]),
-    cuidado("m7-c1-cuidado", C1, "f2-m7-s1", antes=[pre("clicar", ABRIR_PEDIDO, NO_PEDIDO), pre("clicar", VER_RESTO, {"seletor": PLANO.strip()})], passos=[
+    cuidado("m7-c1-cuidado", C1, "f2-m7-s1", antes=ATE_O_CARTAO, passos=[
         mostrar("p1", 'Agora um cuidado. Toda mudança do ETD pede o motivo.', PLANO.strip(), foco=False),
         data("p2", 'Veja: mudo o ETD para cinco dias depois.', PLANO + "[data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima"),
         clicar("p3", 'E salvo sem escrever o motivo.', PLANO + "[data-production-save]", espera={"texto": "Informe o motivo da mudança do ETD", "rede": True}),
@@ -75,8 +83,8 @@ cenas = [
                 PLANO + 'input[name="etdReason"]', rotulo="Motivo da mudança do ETD", rotulo_lado="abaixo", pausa=0.6),
     ]),
     sua_vez("m7-c1-suavez", C1, "Informar o ETD", [
-        'Em Pendências, clique no ícone de abrir na linha "Pedido #1: Inspeção"',
-        'Abra "Ver o restante do pedido" e ache o cartão "Produção"',
+        'No sino, ache o aviso "produção liberada" e clique em "Resolver"',
+        'No pedido, abra a aba "Operação" e ache o cartão "Produção"',
         'Escolha "Fábrica" ou "Trade" e informe o ETD',
         'Clique em "Salvar produção"',
     ], "Agora é com você: pause o vídeo e informe o ETD de um pedido."),
@@ -84,8 +92,8 @@ cenas = [
     # --------------------------------------------------------- 2 · Relatório de inspeção
     capitulo("m7-c2-cartao", C2, 2, 4, "Relatório de inspeção", "Fotos e dados de cada produto do pedido",
              "Agora: o relatório de inspeção."),
-    tela("m7-c2-relatorio", C2, "f2-m7-base", salvar="f2-m7-s2", tarefa="Preencher e enviar o relatório de inspeção", passos=[
-        mostrar("p1", 'Com o produto pronto, chega a pendência "Preencher o relatório de inspeção". É uma linha por produto do pedido.',
+    tela("m7-c2-relatorio", C2, "f2-m7-relatorio", salvar="f2-m7-s2", tarefa="Preencher e enviar o relatório de inspeção", passos=[
+        mostrar("p1", 'Quando a Wellmix aprova a pré-produção, chega a pendência "Preencher o relatório de inspeção". O relatório tem uma linha por produto do pedido.',
                 linha("Preencher o relatório de inspeção")),
         clicar("p2", 'Na linha dela, clique no ícone de abrir.', ABRIR_RELATORIO, alvo_visual=linha("Preencher o relatório de inspeção"),
                resumo='Em Pendências, abra "Preencher o relatório de inspeção"', espera=NA_INSPECAO),
@@ -134,7 +142,7 @@ cenas = [
         {"erro": 'A linha não foi enviada e continua com campos em amarelo',
          "solucao": 'Só vão as linhas completas: todas as fotos obrigatórias e todos os dados. Complete o que está em amarelo e clique de novo em "Salvar e enviar para validação".'},
     ]),
-    cuidado("m7-c2-cuidado", C2, "f2-m7-base", antes=[pre("clicar", ABRIR_RELATORIO, NA_INSPECAO)], passos=[
+    cuidado("m7-c2-cuidado", C2, "f2-m7-relatorio", antes=[pre("clicar", ABRIR_RELATORIO, NA_INSPECAO)], passos=[
         mostrar("p1", 'Agora um cuidado. Só vai para a Wellmix a linha completa: todas as fotos obrigatórias e todos os dados.', LINHA.strip(), foco=False),
         foto("p2", 'Vou mandar só a foto da frente.', "packed_front", "inspecao-com-embalagem.jpg", "Frente"),
         clicar("p3", 'E tento enviar assim mesmo.', "[data-inspection-sheet-submit]", espera={"url": "error=inspection_sheet_incomplete", "rede": True}),
@@ -159,8 +167,9 @@ cenas = [
                resumo='No menu, abra "Produção"', espera={"seletor": "aside a[href='/app/flow/production/inspection']"}),
         clicar("p0b", 'Clique em "Inspeção".', "aside a[href='/app/flow/production/inspection']", resumo='Clique em "Inspeção"',
                espera={"url": "/app/flow/production/inspection$", "rede": True}),
-        clicar("p1", 'A lista mostra o que espera você: o vídeo da produção do pedido número 1. Clique em "Resolver".', "main a[data-flow-case-open]",
-               rotulo="Resolver", rotulo_lado="esquerda", resumo='Na linha do pedido, clique em "Resolver"', espera=NA_INSPECAO),
+        clicar("p1", 'A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 1. Abra pelo ícone no fim da linha.',
+               "main a[data-step-order-open]", rotulo="Abrir o pedido no passo", rotulo_lado="esquerda",
+               resumo='Na linha do pedido, clique no ícone "Abrir o pedido no passo"', espera=NA_INSPECAO),
         anexar("p2", 'Em "Vídeo da produção", use "Escolher arquivo" e mande o vídeo da linha de produção.', VIDEO + 'input[aria-label="Escolher arquivo"]',
                "producao-video.mp4", alvo_visual=VIDEO + "[data-file-button]", rotulo="Escolher arquivo", rotulo_lado="esquerda",
                resumo='Em "Vídeo da produção", escolha o vídeo', acao_em="fim", espera={"seletor": VIDEO.strip()[:-1] + '][data-status="done"]', "rede": True}),
@@ -172,7 +181,7 @@ cenas = [
                 "[data-inspection-walk]", foco=False, pausa=0.6),
     ]),
     sua_vez("m7-c3-suavez", C3, "Vídeo e declaração", [
-        'Em "Produção", "Inspeção", clique em "Resolver" na linha do pedido',
+        'Em "Produção", "Inspeção", abra o pedido pelo ícone no fim da linha',
         'Em "Vídeo da produção", escolha o vídeo',
         'Na declaração "Produto conforme o pedido", clique em "Confirmar"',
     ], "Agora você. Pause, envie o vídeo da produção e faça a declaração."),

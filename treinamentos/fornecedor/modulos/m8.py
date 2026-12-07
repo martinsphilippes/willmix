@@ -137,7 +137,7 @@ cenas = [
         clicar("p2", 'Na linha do carregamento, clique no ícone de abrir, à direita.', abrir_na_linha("Carregamento do container"),
                resumo='Em Pendências, clique no ícone de abrir na linha "Carregamento do container"', **abre("Carregamento do container", K + "container_loaded")),
         {**digitar("p3", 'Em seguida, escreva o resumo do carregamento no campo do check de carga: quantas caixas subiram, se houve danos e as observações.', campo(K + "container_loaded"),
-                   "200 caixas, sem avarias.", rotulo="Check de carga", rotulo_lado="esquerda", resumo="Escreva o check de carga: caixas, danos e observações", acao_em={"apos": "carregamento:"}), "sim": False},
+                   "975 caixas, sem avarias.", rotulo="Check de carga", rotulo_lado="esquerda", resumo="Escreva o check de carga: caixas, danos e observações", acao_em={"apos": "carregamento:"}), "sim": False},
         anexar("p4", 'Escolha a foto ou o vídeo do carregamento.', arquivo(K + "container_loaded"), "container-carregamento.jpg", rotulo="Escolher arquivo", rotulo_lado="esquerda",
                resumo="Escolha a foto ou o vídeo do carregamento", acao_em="fim"),
         clicar("p5", 'E clique em "Enviar".', K + "container_loaded " + enviar("container_loaded"), rotulo="Enviar", rotulo_lado="esquerda",

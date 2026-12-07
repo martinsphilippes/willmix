@@ -123,7 +123,7 @@ cenas = [
     tela("m11-c3-pai", C3, "f2-prog-filhos", tarefa="Acompanhar o pedido pai e os pedidos filhos", passos=[
         mostrar("p1", 'Fechada a negociação, o pedido de compra nasce como pedido pai. Nele, o Die Cut é feito uma vez só. Na confirmação, cada programação vira um pedido filho. O filho de data futura fica em espera até o dia dele.',
                 "main table tbody", foco=False),
-        mostrar("p2", 'O pedido filho chega com as pendências que você já conhece. Aqui, as duas são do pedido número 2. As duas aparecem como "Assinar o pedido": a que abre a página do pedido é o aceite do pedido de amostras; a outra, a assinatura do contrato.',
+        mostrar("p2", 'O pedido filho chega com as pendências que você já conhece, aqui do pedido número 2: a assinatura do contrato e, no passo "Contrato", o aceite do pedido de amostras.',
                 "main table tbody", cursor=False),
         clicar("p3", 'Use o ícone de abrir da linha que leva à página do pedido.', sel("a[data-open-link]", dentro=LINHA_FILHO), alvo_visual=LINHA_FILHO,
                resumo='Em Pendências, clique no ícone de abrir numa linha do pedido filho',
