@@ -335,10 +335,10 @@ export default async function PurchaseQuotePage({
         </p>
         <p className="mt-1 flex flex-wrap gap-1">
           {[
+            e.incoterm ?? null,
             e.price != null
               ? `${e.currency ?? ""} ${e.price.toLocaleString(t.intl, { maximumFractionDigits: 4 })}`.trim()
               : null,
-            e.incoterm ?? null,
             e.moq != null ? `MOQ ${e.moq.toLocaleString(t.intl)}` : null,
             e.leadTimeDays != null
               ? t("strategy.days", { n: e.leadTimeDays })

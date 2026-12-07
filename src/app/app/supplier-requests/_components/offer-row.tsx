@@ -55,6 +55,21 @@ export function OfferRowFields({
         }
         data-offer-row
       >
+        {/* Incoterm antes da moeda e do preço (dono, 07/12/2026). */}
+        <Field label={t("negotiationScreen.f.incoterm")}>
+          <Select
+            name="incoterm"
+            className={FIELD}
+            defaultValue={values.incoterm}
+            {...mark("incoterm")}
+          >
+            {SHEET_INCOTERMS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+        </Field>
         {showPrice ? (
           <>
             {/* Moeda à esquerda do preço (dono, 27/11/2026). */}
@@ -101,20 +116,6 @@ export function OfferRowFields({
             defaultValue={raw(values.leadTimeDays)}
             {...mark("leadTime")}
           />
-        </Field>
-        <Field label={t("negotiationScreen.f.incoterm")}>
-          <Select
-            name="incoterm"
-            className={FIELD}
-            defaultValue={values.incoterm}
-            {...mark("incoterm")}
-          >
-            {SHEET_INCOTERMS.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
         </Field>
       </div>
     </div>

@@ -106,6 +106,14 @@ export function BatchRulesFields({
             ))}
           </Select>
         </Field>
+        {/* FOB/EXW antes da moeda (dono, 07/12/2026). */}
+        <BookIncotermFields
+          required
+          compact
+          incoterm={rules.incoterm}
+          exwValue={rules.exwValue === null ? "" : String(rules.exwValue)}
+          labels={bookIncotermLabels(t)}
+        />
         <Field label={t("bookingBatch.currency")}>
           <Select
             name="currency"
@@ -119,13 +127,6 @@ export function BatchRulesFields({
             ))}
           </Select>
         </Field>
-        <BookIncotermFields
-          required
-          compact
-          incoterm={rules.incoterm}
-          exwValue={rules.exwValue === null ? "" : String(rules.exwValue)}
-          labels={bookIncotermLabels(t)}
-        />
       </div>
     </div>
   );
@@ -146,7 +147,7 @@ export function rulesSummary(t: Translate, rules: BookingBatchRules) {
     supplier: rules.supplierName || t("bookingBatch.supplierFromSheetShort"),
     incoterm:
       rules.incoterm === "EXW" && rules.exwValue !== null
-        ? `EXW ${rules.exwValue}`
+        ? `EXW ${rules.currency ?? ""} ${rules.exwValue}`.replace("  ", " ")
         : rules.incoterm,
   });
 }

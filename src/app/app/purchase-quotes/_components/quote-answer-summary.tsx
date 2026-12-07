@@ -68,7 +68,6 @@ export function QuoteAnswerSummary({
   const terms: Array<[string, string]> =
     response.status === "answered"
       ? [
-          [t("strategy.currency"), response.currency ?? "—"],
           [
             t("strategy.last.incoterm"),
             response.incoterm
@@ -77,6 +76,8 @@ export function QuoteAnswerSummary({
                 : response.incoterm
               : "—",
           ],
+          // Incoterm antes da moeda (dono, 07/12/2026).
+          [t("strategy.currency"), response.currency ?? "—"],
           [t("demand.notes"), response.note ?? "—"],
         ]
       : [];

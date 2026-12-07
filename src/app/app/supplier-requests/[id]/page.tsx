@@ -787,6 +787,11 @@ export default async function SupplierRequestPage({
                 ) : null}
               </span>
             </InfoCell>
+            <InfoCell label={t("negotiationScreen.f.incoterm")} mark="incoterm">
+              {deal
+                ? changed(deal.incoterm ?? "—", it.incoterm ?? "—", "incoterm")
+                : (it.incoterm ?? "—")}
+            </InfoCell>
             {seesPrice ? (
               <>
                 {/* Moeda à esquerda do preço (dono, 27/11/2026). */}
@@ -809,11 +814,6 @@ export default async function SupplierRequestPage({
                 </InfoCell>
               </>
             ) : null}
-            <InfoCell label={t("negotiationScreen.f.incoterm")} mark="incoterm">
-              {deal
-                ? changed(deal.incoterm ?? "—", it.incoterm ?? "—", "incoterm")
-                : (it.incoterm ?? "—")}
-            </InfoCell>
             <InfoCell label={packLabels(packUnits, t).moq} mark="moq">
               {deal
                 ? changed(num(deal.moq, 0), num(it.moq, 0), "moq")

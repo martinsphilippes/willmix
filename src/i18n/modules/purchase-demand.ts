@@ -227,7 +227,7 @@ export const pt = {
   "quote.port.remove": "Remover este porto",
   "quote.port.n": "Porto de embarque {n}",
   "quote.termsShared":
-    "Moeda, Incoterm e porto valem para todos os produtos desta consulta. Prazo de produção e pedido mínimo são deste produto.",
+    "Incoterm, moeda e porto valem para todos os produtos desta consulta. Prazo de produção e pedido mínimo são deste produto.",
   "quote.products.title": "Produtos da consulta",
   "quote.products.hint":
     "Abra cada produto para informar o preço e a ficha técnica. Depois envie a consulta aqui embaixo.",
@@ -264,7 +264,7 @@ export const pt = {
     "Pedidos de preço da Wellmix. Responda dentro do prazo, com o preço de cada item e a condição de envio.",
   "quote.supplier.empty": "Nenhuma consulta de compra para você.",
   "quote.supplier.hint":
-    "Responda em até {hours} h: preço por item, moeda, incoterm, prazo de produção, porto e pedido mínimo.",
+    "Responda em até {hours} h: incoterm, moeda e preço por item, prazo de produção, porto e pedido mínimo.",
   "quote.supplier.locked": "Esta consulta não aceita mais resposta.",
   "quote.supplier.answeredDone":
     "Consulta enviada. Você pode corrigir até {br} (Brasília) · {cn} (China), enquanto a Wellmix não escolher a vencedora.",
@@ -552,7 +552,7 @@ export const en: Record<keyof typeof pt, string> = {
   "quote.port.remove": "Remove this port",
   "quote.port.n": "Port of loading {n}",
   "quote.termsShared":
-    "Currency, Incoterm and port apply to every product in this inquiry. Lead time and minimum order are for this product.",
+    "Incoterm, currency and port apply to every product in this inquiry. Lead time and minimum order are for this product.",
   "quote.products.title": "Inquiry products",
   "quote.products.hint":
     "Open each product to enter the price and the technical sheet. Then send the inquiry below.",
@@ -588,7 +588,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Price requests from Wellmix. Answer within the deadline, with each item's price and the shipping terms.",
   "quote.supplier.empty": "No purchase inquiries for you.",
   "quote.supplier.hint":
-    "Answer within {hours} h: price per item, currency, incoterm, production lead time, port and minimum order.",
+    "Answer within {hours} h: incoterm, currency and price per item, production lead time, port and minimum order.",
   "quote.supplier.locked": "This quote no longer accepts answers.",
   "quote.supplier.answeredDone":
     "Quote sent. You can correct it until {br} (Brasília) · {cn} (China), while Wellmix has not chosen the winner.",
@@ -856,7 +856,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "quote.port.remove": "移除此港口",
   "quote.port.n": "装运港 {n}",
   "quote.termsShared":
-    "币种、贸易术语和港口适用于本次询盘的所有产品；生产周期和最小起订量仅针对此产品。",
+    "贸易术语、币种和港口适用于本次询盘的所有产品；生产周期和最小起订量仅针对此产品。",
   "quote.products.title": "询盘产品",
   "quote.products.hint": "打开每个产品填写价格和技术资料，然后在下方发送报价。",
   "quote.products.yourPrice": "您的价格",
@@ -891,7 +891,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "Wellmix 的询盘。请在期限内回复每个商品的价格和发货条件。",
   "quote.supplier.empty": "没有发给您的采购询盘。",
   "quote.supplier.hint":
-    "请在 {hours} 小时内回复：每个商品的价格、币种、贸易术语、生产周期、港口和最小起订量。",
+    "请在 {hours} 小时内回复：贸易术语、币种和每个商品的价格、生产周期、港口和最小起订量。",
   "quote.supplier.locked": "此询盘已不接受回复。",
   "quote.supplier.answeredDone":
     "报价已发送。在 {br}（巴西利亚）· {cn}（中国）之前，且 Wellmix 尚未选定中标方时，您可以修改。",

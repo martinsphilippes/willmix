@@ -1248,7 +1248,14 @@ export function buildSheetRow(
       access.cost && book?.analysis?.source === "price_forecast"
         ? book.analysis
         : null;
+    // Incoterm antes da moeda e dos valores (dono, 07/12/2026).
     const purchaseFields: SheetField[] = [
+      field(
+        "incoterm",
+        L("incoterm"),
+        incoterm?.value ?? null,
+        incoterm?.kind ?? null,
+      ),
       moneyField("quote", quoted, true),
       field(
         "negotiated",
@@ -1279,12 +1286,6 @@ export function buildSheetRow(
         : []),
       moneyField("purchaseUnit", orderUnit, true),
       moneyField("purchaseTotal", purchaseTotal, false),
-      field(
-        "incoterm",
-        L("incoterm"),
-        incoterm?.value ?? null,
-        incoterm?.kind ?? null,
-      ),
     ];
     const costFields: SheetField[] = [
       ...(access.purchase ? [moneyField("cost", cost, true)] : []),

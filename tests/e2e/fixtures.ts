@@ -13,6 +13,10 @@ export * from "@playwright/test";
  * certa ("MOQ | Moeda | Preço" vira "1.000 USD 1,25"). No fim do teste, a
  * lista tem de estar vazia.
  *
+ * Incoterm antes da moeda (dono, 07/12/2026): "FOB USD 1,25", nunca
+ * "USD 1,25 FOB" nem "USD FOB"; o observador anota também a moeda (com ou
+ * sem o valor) seguida de um Incoterm.
+ *
  * Fora da conferência: o que a pessoa digita (campos e listas de seleção) e
  * o que estiver dentro de `[data-no-money-check]`.
  */
@@ -26,11 +30,28 @@ export const VALUE_BEFORE_CURRENCY = new RegExp(
   "u",
 );
 
-function observer(currencyPattern: string) {
-  const re = new RegExp(
-    `(?<![\\w.,#/$¥€])\\d[\\d.,]*\\s*(?:${currencyPattern})(?![\\w$])(?!\\s*[-+]?\\d)`,
-    "gu",
-  );
+const INCOTERMS = "EXW|FOB|FCA|CIF|CFR|CPT|CIP|DAP|DPU|DDP|FAS";
+
+/** Moeda (com ou sem o valor) seguida de um Incoterm. */
+export const CURRENCY_BEFORE_INCOTERM = new RegExp(
+  `(?<![\\w$])(?:${CURRENCY})(?:\\s*[-+]?\\d[\\d.,]*)?[\\s·|]*(?:${INCOTERMS})\\b`,
+  "u",
+);
+
+function observer([currencyPattern, incotermPattern]: readonly [
+  string,
+  string,
+]) {
+  const res = [
+    new RegExp(
+      `(?<![\\w.,#/$¥€])\\d[\\d.,]*\\s*(?:${currencyPattern})(?![\\w$])(?!\\s*[-+]?\\d)`,
+      "gu",
+    ),
+    new RegExp(
+      `(?<![\\w$])(?:${currencyPattern})(?:\\s*[-+]?\\d[\\d.,]*)?[\\s·|]*(?:${incotermPattern})\\b`,
+      "gu",
+    ),
+  ];
   const skip = new Set([
     "SCRIPT",
     "STYLE",
@@ -61,7 +82,7 @@ function observer(currencyPattern: string) {
     for (let n = walker.nextNode(); n; n = walker.nextNode())
       parts.push(n.textContent!.trim());
     const text = parts.join(" ");
-    for (const m of text.matchAll(re)) {
+    for (const m of res.flatMap((re) => [...text.matchAll(re)])) {
       const at = m.index ?? 0;
       const snippet = text.slice(Math.max(0, at - 40), at + m[0].length + 20);
       const key = `${location.pathname}|${snippet}`;
@@ -99,11 +120,11 @@ export const test = base.extend<{ moneyOrder: void }>({
       await context.exposeFunction("__wmMoneyOrder", (v: string) => {
         if (!found.includes(v)) found.push(v);
       });
-      await context.addInitScript(observer, CURRENCY);
+      await context.addInitScript(observer, [CURRENCY, INCOTERMS] as const);
       await use();
       expect(
         found,
-        "valor antes da moeda na tela (use moeda antes do valor)",
+        "valor antes da moeda ou moeda antes do Incoterm na tela (Incoterm, moeda e valor, nessa ordem)",
       ).toEqual([]);
     },
     { auto: true },
