@@ -588,3 +588,29 @@ describe("views do Sankhya (20/11/2026)", () => {
     expect((await store.get("users", vendas.id))?.sellerCode).toBe("999");
   });
 });
+
+describe("escopo por lote da carga completa (07/12/2026)", () => {
+  it("lê só os cadastros dos códigos do lote; grupos inteiros nos produtos", async () => {
+    const { fullLoadScope } =
+      await import("@/lib/integrations/sankhya-full-load");
+    expect(
+      fullLoadScope("products", [
+        { CODPROD: 10, CODPARCFORN: "007", CODGRUPOPROD: 1 },
+        { CODPROD: 11, CODPARCFORN: 0 },
+      ]),
+    ).toEqual({ parties: ["007", "7"], products: ["10", "11"], lines: "all" });
+    expect(
+      fullLoadScope("customers", [{ COD_CLIENTE: 5 }, { COD_CLIENTE: null }]),
+    ).toEqual({ parties: ["5"], products: [], lines: [] });
+    expect(
+      fullLoadScope("productSuppliers", [
+        { COD_PRODUTO: 10, COD_FORNECEDOR: 7 },
+      ]),
+    ).toMatchObject({ parties: ["7"], products: ["10"] });
+    expect(fullLoadScope("stockLocations", [{ CODLOCAL: 1 }])).toEqual({
+      parties: [],
+      products: [],
+      lines: [],
+    });
+  });
+});

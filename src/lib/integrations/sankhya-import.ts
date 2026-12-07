@@ -130,6 +130,11 @@ export interface ImportContext {
    * ser enviado, então o Sankhya segue mandando (nulo).
    */
   protectSince: string | null;
+  /**
+   * Contexto só com os cadastros do lote (carga completa, 07/12/2026): quem
+   * precisa de um parceiro fora do escopo o busca por `ensureParties`.
+   */
+  scoped?: boolean;
 }
 
 /** Motivo gravado na linha do cadastro que a carga não sobrescreveu. */
@@ -144,7 +149,8 @@ export const PROTECTED_REASON =
 export interface ContextScope {
   parties: string[];
   products: string[];
-  lines: string[];
+  /** "all": a tabela inteira (poucas linhas; o grupo também casa pelo nome). */
+  lines: string[] | "all";
 }
 
 export async function importContext(
@@ -183,7 +189,9 @@ export async function importContext(
     return [...coded, ...portal];
   };
   const [lines, parties, products] = await Promise.all([
-    byCodes("product_lines", scope.lines),
+    scope.lines === "all"
+      ? store.list("product_lines")
+      : byCodes("product_lines", scope.lines),
     byCodes("parties", scope.parties),
     byCodes("products", scope.products),
   ]);
@@ -195,7 +203,25 @@ export async function importContext(
     parties: parties as Party[],
     products: products as Product[],
     protectSince,
+    scoped: true,
   };
+}
+
+/**
+ * Contexto com escopo: traz os parceiros destes códigos que ainda não estão
+ * nele (o fornecedor da última nota de importação só se conhece no meio da
+ * gravação dos produtos). Sem escopo, já tem todos.
+ */
+export async function ensureParties(ctx: ImportContext, codes: string[]) {
+  if (!ctx.scoped) return;
+  const have = new Set(ctx.parties.map((p) => p.sankhyaCode));
+  const missing = [...new Set(codes.filter((c) => c && !have.has(c)))];
+  if (!missing.length) return;
+  const found = await getStore().list("parties", {
+    filter: { sankhyaCode: missing } as never,
+  });
+  const ids = new Set(ctx.parties.map((p) => p.id));
+  for (const p of found as Party[]) if (!ids.has(p.id)) ctx.parties.push(p);
 }
 
 /* ---- Linhas de produto (grupos) ---- */
@@ -303,6 +329,13 @@ function productFields(row: SankhyaRow) {
  * caixas) e da descrição complementar: só preenchem o que estiver vazio no
  * portal (a negociação feita no portal vale mais).
  */
+function supplierCodeOf(row: SankhyaRow, extra: ProductExtra | undefined) {
+  const principal = code(row.CODPARCFORN);
+  return principal && principal !== "0"
+    ? String(Number(principal))
+    : (extra?.supplierCode ?? null);
+}
+
 function productExtraFields(
   ctx: ImportContext,
   row: SankhyaRow,
@@ -312,11 +345,7 @@ function productExtraFields(
   // Fornecedor principal do cadastro do produto (TGFPRO.CODPARCFORN; dono,
   // 20/11/2026) antes do fornecedor da última nota de importação. Só preenche
   // o produto sem fornecedor no portal.
-  const principal = code(row.CODPARCFORN);
-  const supplierCode =
-    principal && principal !== "0"
-      ? String(Number(principal))
-      : (extra?.supplierCode ?? null);
+  const supplierCode = supplierCodeOf(row, extra);
   // Fornecedor, Trading, Supplier ou Factory do código (src/lib/sankhya-supplier.ts).
   const supplier = supplierCode
     ? findSankhyaSupplier(ctx.parties, supplierCode)
@@ -362,6 +391,13 @@ export async function upsertProducts(
   const known = new Set(ctx.products.map((p) => p.sankhyaCode));
   const extras = await productExtras(
     extrasOnlyNew ? rows.filter((r) => !known.has(code(r.CODPROD))) : rows,
+  );
+  await ensureParties(
+    ctx,
+    [
+      ...rows.map((r) => supplierCodeOf(r, undefined)),
+      ...[...extras.values()].map((e) => e?.supplierCode ?? ""),
+    ].filter((c): c is string => !!c),
   );
   const byCode = new Map<
     string,
