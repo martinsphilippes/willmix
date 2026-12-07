@@ -101,6 +101,13 @@ Nada existente foi removido ou alterado.
 - **Conta (`src/lib/container-composition.ts`):** por programação, os produtos enchem os containers na ordem das linhas do formulário, em caixas master inteiras; a caixa que não cabe no que sobra vai para o container seguinte. Container de referência = o escolhido (20GP, 40GP, 40HC) na 1ª linha de produto; se outra linha escolheu outro, a tela avisa.
 - **Linhas fechadas ao abrir**; "▸ Container N" abre a linha e mostra, por produto, a ocupação dele naquele container e as caixas.
 - Produto sem caixa master ou CBM no cadastro, ou com a caixa maior que o container, fica fora da conta e é listado embaixo.
+- **Ocupação mínima para enviar (dono, 07/12/2026):** nas telas TS e Venda (encomenda e reposição; docs/REQUEST_SCREENS.md), a solicitação só é criada com cada container de cada programação em pelo menos **98%** (o ideal é 100%).
+  - Abaixo de 98% em algum container: o "Enviar" abre o modal "Ocupação dos containers insuficiente" com cada container que falta ("Programação 2 · Container 3: 61,5% ocupado (26,2 m³ livres)") e quantas caixas master de cada produto do pedido ainda cabem nele; a solicitação não é criada (só "Voltar e ajustar").
+  - Todos com 98% ou mais, mas algum abaixo de 100%: o modal "Containers abaixo de 100%" diz onde ainda cabem itens, com "Enviar assim mesmo".
+  - A conta é a mesma da tabela (o container de referência, a programação e as caixas inteiras); o percentual do modal tem uma casa decimal, para baixo.
+  - O "Salvar rascunho" não passa pela trava. Formulário com campo obrigatório vazio mostra primeiro o que falta. Sem composição (nenhum produto com caixa master e CBM, ou sem programação), não há o que conferir.
+  - A trava é da tela (no clique do "Enviar"); o servidor não refaz a conta. A Nova solicitação de Encomendas (`/app/requests/new`) e o "adicionar à solicitação" não mudam.
+  - Código: `occupancyCheck` e `MIN_CONTAINER_SHARE` em `src/lib/container-composition.ts`; `ContainerOccupancyGate` em `src/components/container-composition.tsx`. Testes: `tests/unit/container-composition.test.ts` e o E2E `tests/e2e/container-occupancy-gate.spec.ts`.
 - **Fixo na lateral:** a composição e o histórico ficam juntos num painel `sticky` (abaixo da barra do topo, `z-index` 20) que acompanha a rolagem da página nas telas grandes; no celular e no iPad em pé, ficam depois do formulário.
 
 ## 9. Terceira rodada (dono, 15/11/2026): o que mudou

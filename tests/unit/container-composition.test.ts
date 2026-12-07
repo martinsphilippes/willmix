@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   containerComposition,
+  occupancyCheck,
   sharePercent,
 } from "@/lib/container-composition";
 
@@ -83,5 +84,74 @@ describe("composição de containers", () => {
     expect(sharePercent(0.269)).toBe("26");
     expect(sharePercent(0.004)).toBe("<1");
     expect(sharePercent(1)).toBe("100");
+  });
+});
+
+/*
+ * Ocupação mínima dos containers (dono, 07/12/2026): abaixo de 98% a
+ * solicitação não é criada; de 98% a 100%, aviso com "Enviar assim mesmo" e
+ * onde ainda cabem itens.
+ */
+describe("occupancyCheck", () => {
+  const item = (
+    key: string,
+    cbmPerCarton: number,
+    pieces: number[],
+    masterCartonQty = 1,
+  ) => ({
+    key,
+    name: key.toUpperCase(),
+    masterCartonQty,
+    cbmPerCarton,
+    pieces,
+  });
+
+  it("container cheio passa; abaixo de 98% trava, com o que ainda cabe", () => {
+    // Container de 10 m³: A com 1 m³ por caixa. Programação 1: 10 caixas
+    // (100%); programação 2: 15 caixas (container 1 com 100%, container 2
+    // com 50%).
+    const items = [item("a", 1, [10, 15]), item("b", 2, [0, 0])];
+    const c = containerComposition(items, 2, 10);
+    const check = occupancyCheck(c, items);
+    expect(check.partial).toEqual([]);
+    expect(check.blocked).toEqual([
+      {
+        round: 2,
+        n: 2,
+        share: 0.5,
+        freeCbm: 5,
+        // Só os produtos com quantidade entram na sugestão.
+        fits: [{ key: "a", name: "A", cartons: 5 }],
+      },
+    ]);
+  });
+
+  it("de 98% a 100%: aviso, não trava", () => {
+    // 49 caixas de 0,2 m³ = 9,8 m³ de 10 (98%).
+    const items = [item("a", 0.2, [49]), item("b", 0.5, [1])];
+    const c = containerComposition(items, 1, 10.3);
+    // 9,8 + 0,5 = 10,3: cheio.
+    expect(occupancyCheck(c, items)).toEqual({ blocked: [], partial: [] });
+    const only = [item("a", 0.2, [49])];
+    const check = occupancyCheck(containerComposition(only, 1, 10), only);
+    expect(check.blocked).toEqual([]);
+    expect(check.partial).toEqual([
+      {
+        round: 1,
+        n: 1,
+        share: expect.closeTo(0.98, 6),
+        freeCbm: 0.2,
+        fits: [{ key: "a", name: "A", cartons: 1 }],
+      },
+    ]);
+  });
+
+  it("logo abaixo de 98% trava; sem caixa que caiba, a lista vem vazia", () => {
+    // 9,79 m³ de 10.
+    const items = [item("a", 9.79, [1])];
+    const check = occupancyCheck(containerComposition(items, 1, 10), items);
+    expect(check.partial).toEqual([]);
+    expect(check.blocked).toHaveLength(1);
+    expect(check.blocked[0].fits).toEqual([]);
   });
 });

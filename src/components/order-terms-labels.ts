@@ -9,7 +9,10 @@ import {
 } from "@/lib/order-terms";
 import type { RequestOrderTermsLabels } from "./request-order-terms";
 import type { RequestCustomerContactsLabels } from "./request-customer-contacts";
-import type { ContainerCompositionLabels } from "./container-composition";
+import type {
+  ContainerCompositionLabels,
+  OccupancyGateLabels,
+} from "./container-composition";
 import type { CustomerOrderConfirmLabels } from "./customer-order-confirm";
 import type { ProductBrowserLabels } from "./product-browser";
 
@@ -197,6 +200,30 @@ export function compositionLabels(t: Translate): ContainerCompositionLabels {
     tooBig: t("composition.tooBig", { names: "{names}" }),
     cartons: t("composition.cartons", { cartons: "{cartons}" }),
     goTo: t("composition.goTo"),
+    intl: t.intl,
+  };
+}
+
+/** Textos do modal da ocupação mínima dos containers (dono, 07/12/2026). */
+export function occupancyGateLabels(t: Translate): OccupancyGateLabels {
+  return {
+    blockedTitle: t("composition.gate.blockedTitle"),
+    blockedText: t("composition.gate.blockedText", { min: "{min}" }),
+    partialTitle: t("composition.gate.partialTitle"),
+    partialText: t("composition.gate.partialText", { min: "{min}" }),
+    line: t("composition.gate.line", {
+      round: "{round}",
+      n: "{n}",
+      pct: "{pct}",
+      cbm: "{cbm}",
+    }),
+    fits: t("composition.gate.fits", { list: "{list}" }),
+    fit: t("composition.gate.fit", { cartons: "{cartons}", name: "{name}" }),
+    or: t("composition.gate.or"),
+    noFit: t("composition.gate.noFit"),
+    back: t("composition.gate.back"),
+    sendAnyway: t("composition.gate.sendAnyway"),
+    close: t("composition.gate.close"),
     intl: t.intl,
   };
 }
