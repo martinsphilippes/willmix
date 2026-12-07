@@ -330,6 +330,24 @@ async function createRequest(
             });
         return `/app/requests/batch/${encodeURIComponent(added.groupId)}?added=${added.created.length}`;
       }
+      // Ocupação mínima dos containers (dono, 07/12/2026; docs/ORDER_TERMS.md
+      // seção 8): a mesma conta da Composição de containers, refeita aqui.
+      // Algum container abaixo de 98%: a solicitação não é criada.
+      const { assertRequestOccupancy } =
+        await import("@/lib/services/request-occupancy");
+      await assertRequestOccupancy(
+        user,
+        t,
+        rows.map((row) => ({
+          index: row.index,
+          productId: row.productId,
+          variantId: row.variantId,
+          quantity: row.quantity,
+          unit: row.unit,
+          schedule: row.schedule,
+          containerCode: str(form, `p${row.index}.container`) || null,
+        })),
+      );
       // Compra para estoque (Wellmix, sem cliente): empresa interna.
       const { ensureStockParty } = await import("@/lib/services/stock-party");
       // TS e Venda vendem ao cliente: a compra para estoque fica em Encomendas

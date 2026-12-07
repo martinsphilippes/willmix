@@ -5,6 +5,7 @@ import {
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -553,11 +554,12 @@ test("Encomendas: o administrador conclui e envia o rascunho de outro login pelo
   );
   await chooseCustomerLogin(page, "joao@lojista.com");
   await expect(row.locator('[role="status"]').first()).toBeVisible();
+  // 565 caixas: um 40HC com 99,8% (a trava da ocupação, dono, 07/12/2026).
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
+    .fill("565");
   await fillCustomerContacts(page, "loja-joao");
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page, { open: false });
   // A solicitação nasce com o número do rascunho.
   await expect(page.getByRole("heading", { level: 1 })).toContainText(

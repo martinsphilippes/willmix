@@ -7,6 +7,7 @@ import {
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -244,9 +245,10 @@ test("Busca por palavras fora de ordem, Enter não envia e a encomenda reaberta 
     .locator("[data-product-picker-input]")
     .fill("articulada boneca");
   await product.locator('[data-product-picker-option="prod-boneca"]').click();
+  // 565 caixas: um 40HC com 99,8% (a trava da ocupação, dono, 07/12/2026).
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
+    .fill("565");
   await fillCustomerContacts(page, "loja-joao");
 
   // Enter num campo e espaço no botão Enviar não mandam a solicitação.
@@ -259,7 +261,7 @@ test("Busca por palavras fora de ordem, Enter não envia e a encomenda reaberta 
   expect(new URL(page.url()).pathname).toBe("/app/new-request/ts");
 
   // Só o clique envia.
-  await sendButton.click();
+  await sendRequest(page);
   const firstId = await createdRequestId(page, { open: false });
   const title = await page.getByRole("heading", { level: 1 }).textContent();
 
@@ -277,7 +279,7 @@ test("Busca por palavras fora de ordem, Enter não envia e a encomenda reaberta 
   await expect(page.locator("[data-order-terms-collapsed]")).toHaveCount(2);
 
   // Enviada de novo: a mesma encomenda (mesmo número e id), no lugar.
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   expect(await createdRequestId(page, { open: false })).toBe(firstId);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title!);
 });

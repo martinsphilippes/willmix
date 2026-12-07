@@ -288,6 +288,8 @@ export const pt = {
     "Há produto de outro país ou grupo. Um pedido só tem produtos do país e do grupo escolhidos.",
   "reqBatch.error.rca_invalid":
     "Escolha um RCA da lista de vendedores ativos do Sankhya.",
+  "reqBatch.error.container_occupancy":
+    "A solicitação não foi criada: cada container da programação precisa ter no mínimo 98% de ocupação. Veja a Composição de containers e ajuste as quantidades.",
   "reqBatch.error.catalog_only":
     "Nesta tela só entram produtos da base: escolha um produto do catálogo em cada linha.",
   "reqBatch.error.contacts_required":
@@ -618,6 +620,8 @@ export const en: Record<keyof typeof pt, string> = {
     "There is a product from another country or group. An order only has products of the chosen country and group.",
   "reqBatch.error.rca_invalid":
     "Choose a sales rep from the list of active Sankhya sales reps.",
+  "reqBatch.error.container_occupancy":
+    "The request was not created: each container in the schedule must be at least 98% full. Check the container composition and adjust the quantities.",
   "reqBatch.error.catalog_only":
     "Only products from the catalog can be ordered on this screen: choose a catalog product in each row.",
   "reqBatch.error.contacts_required":
@@ -925,6 +929,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "有来自其他国家或产品组的产品。订单只能包含所选国家和产品组的产品。",
   "reqBatch.error.rca_invalid":
     "请从 Sankhya 的在职销售代表列表中选择一位销售代表。",
+  "reqBatch.error.container_occupancy":
+    "申请未创建：排期中的每个集装箱装载率至少需要 98%。请查看集装箱组成并调整数量。",
   "reqBatch.error.catalog_only":
     "此页面只能订购目录中的产品：请在每一行选择目录中的产品。",
   "reqBatch.error.contacts_required":

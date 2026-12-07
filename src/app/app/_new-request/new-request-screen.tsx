@@ -556,10 +556,10 @@ export async function renderNewRequest({
   // condições do pedido (docs/ORDER_TERMS.md). Fora da compra para estoque
   // (a tela esconde quando a caixa de estoque é marcada).
   const sellsToCustomer = isWellmix(user) && !addToRequest;
-  // Trava da ocupação mínima dos containers (dono, 07/12/2026): só as telas
-  // TS e Venda (encomenda e reposição), onde a Composição de containers
-  // aparece ao lado.
-  const occupancyGate = !!mode && !addToRequest;
+  // Trava da ocupação mínima dos containers (dono, 07/12/2026): toda Nova
+  // solicitação com a Composição de containers ao lado (TS, Venda e
+  // Reposição, e a de Encomendas); fora do "adicionar à solicitação".
+  const occupancyGate = !addToRequest;
   // Formas de pagamento (dono, 16/11/2026), logo abaixo do Valor total nas
   // condições do pedido. Desde 03/12/2026 (docs/CUSTOMER_PAYMENT.md, seção
   // 9): as condições do Sankhya ativas e marcadas "Usada para cliente".

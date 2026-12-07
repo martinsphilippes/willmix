@@ -4,6 +4,7 @@ import {
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  sendRequest,
   createdRequestId,
 } from "./helpers";
 
@@ -57,13 +58,14 @@ async function pickDoll(page: Page) {
   await product.locator("[data-product-picker-input]").fill("boneca");
   await product.locator('[data-product-picker-option="prod-boneca"]').click();
   await expect(row.locator('[role="status"]').first()).toBeVisible();
+  // 565 caixas: um 40HC com 99,8% (a trava da ocupação, dono, 07/12/2026).
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
+    .fill("565");
 }
 
 async function send(page: Page) {
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page);
   return new URL(page.url()).pathname.split("/").pop()!;
 }
@@ -502,37 +504,48 @@ test("TS: pedido para um grupo econômico, com a distribuição padrão e as qua
   await expect(row.locator('input[name="p0.companyAllocations"]')).toHaveValue(
     /"cliente-grupo-loja2","quantities":\[1296,576\]/,
   );
+  // Trava da ocupação (dono, 07/12/2026): cada container das duas entregas
+  // com 98% ou mais. 2.825 caixas em 60/40 = 1.695 e 1.130 (3 e 2 containers
+  // 40HC de 565 caixas, 99,8% cada).
+  await row
+    .locator("[data-rounds-generator] [data-generate-total]")
+    .fill("2825");
+  await row.locator("[data-rounds-generator] [data-generate-submit]").click();
+  await group.locator("[data-group-company-select]").selectOption("");
+  await expect(group.locator("[data-group-summary]")).toContainText(
+    "2.825 caixas",
+  );
   await send(page);
   await expect(
     page.locator('[data-request-company="cliente-grupo-loja2"]'),
-  ).toContainText("1.872");
+  ).toContainText("52.896");
   await expect(page.locator("[data-request-company]")).toHaveCount(3);
 
   // Caixas master, cubagem e containers de cada programação, logo abaixo da
-  // linha do produto (dono, 22/11/2026): 60 e 40 caixas da boneca (0,1202 m³
-  // cada) e um container 40HC em cada programação.
+  // linha do produto (dono, 22/11/2026): 1.695 e 1.130 caixas da boneca
+  // (0,1202 m³ cada), em 3 e 2 containers 40HC.
   const companies = page.locator("[data-request-companies]");
   const line = (key: string) =>
     companies.locator(`[data-request-companies-packing="${key}"]`);
   await expect(
     line("boxes").locator("[data-request-companies-round]"),
-  ).toHaveText(["60", "40"]);
+  ).toHaveText(["1.695", "1.130"]);
   await expect(
     line("boxes").locator("[data-request-companies-total]"),
-  ).toHaveText("100");
+  ).toHaveText("2.825");
   await expect(
     line("cbm").locator("[data-request-companies-round]"),
-  ).toHaveText(["7,212", "4,808"]);
+  ).toHaveText(["203,739", "135,826"]);
   await expect(
     line("cbm").locator("[data-request-companies-total]"),
-  ).toHaveText("12,02");
+  ).toHaveText("339,57");
   await expect(line("containers")).toContainText("Containers (40HC)");
   await expect(
     line("containers").locator("[data-request-companies-round]"),
-  ).toHaveText(["1", "1"]);
+  ).toHaveText(["3", "2"]);
   await expect(
     line("containers").locator("[data-request-companies-total]"),
-  ).toHaveText("2");
+  ).toHaveText("5");
   // Na Programação de compra, as mesmas caixas, cubagem e containers em
   // cada programação, com o total (dono, 22/11/2026).
   const schedule = page.locator("[data-request-schedule-table]");
@@ -542,15 +555,15 @@ test("TS: pedido para um grupo econômico, com a distribuição padrão e as qua
     schedule.locator('[data-request-schedule-col="containers"]'),
   ).toHaveText("Containers (40HC)");
   for (const [key, text] of [
-    ["boxes:1", "60"],
-    ["boxes:2", "40"],
-    ["boxes:total", "100"],
-    ["cbm:1", "7,212"],
-    ["cbm:2", "4,808"],
-    ["cbm:total", "12,02"],
-    ["containers:1", "1"],
-    ["containers:2", "1"],
-    ["containers:total", "2"],
+    ["boxes:1", "1.695"],
+    ["boxes:2", "1.130"],
+    ["boxes:total", "2.825"],
+    ["cbm:1", "203,739"],
+    ["cbm:2", "135,826"],
+    ["cbm:total", "339,57"],
+    ["containers:1", "3"],
+    ["containers:2", "2"],
+    ["containers:total", "5"],
   ] as const)
     await expect(scheduleCell(key)).toHaveText(text);
   // A tabela vem antes da Programação de compra (logo abaixo do produto).

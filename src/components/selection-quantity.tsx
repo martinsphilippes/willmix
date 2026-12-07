@@ -1956,6 +1956,11 @@ export function SelectionQuantity({
       {scheduled && chosen && !radioMode ? (
         <input type="hidden" name={`${prefix}schedule.for`} value={chosen} />
       ) : null}
+      {/* O container escolhido, para o servidor refazer a conta da ocupação
+          mínima (dono, 07/12/2026), também no pedido único. */}
+      {!radioMode ? (
+        <input type="hidden" name={`${prefix}container`} value={container} />
+      ) : null}
       {regenerate && gen.regenerate && !scheduled ? (
         <p
           className="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800"
