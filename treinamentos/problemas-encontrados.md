@@ -296,3 +296,47 @@ Vistos ao refazer os caminhos de dados do fornecedor (`_demo/e2e/caminho-consult
 ## 038 · EXW: custo do transporte na origem em "Valor (R$)" com moeda USD
 
 - **Ponto:** `f2-exw-base`, passo `origin_costs`. O rótulo diz R$ mesmo com USD escolhido logo abaixo. A fala do vídeo avisa.
+
+---
+
+# Revisão do fornecedor de 07/12/2026 (merge de `wellmix` 8627cd6a)
+
+Os 030 (Fabricante com o nº da loja), 033 (duas "Assinar o pedido") e 034 (inspeção na etapa errada) continuam.
+
+## 039 · "Necessita amostragem" marcada num produto vale para a consulta inteira, sem aviso
+
+- **Passos:** ponto `f2-m3-contra`, como operador, aprovar o pote e marcar a amostragem na tela do produto; abrir o copo da mesma consulta. O seletor já vem ligado.
+
+## 040 · Consulta conjunta: Pendências sem 1.1/1.2/1.3 e o convite com o mesmo nº
+
+- **Passos:** ponto `f2-m3-base`, `supplier.a@china.com`. Pendências repete "Solicitação nº 1" em três linhas (só o produto muda), sem os números 1.1, 1.2 e 1.3 da tabela da consulta. Em `/app/supplier-requests`, o convite de book e a solicitação aparecem os dois com o nº "1".
+
+## 041 · Lista de Books do parceiro: texto vazio cita "Lançar book" e contraproposta "Sua vez" com "Agora é com a Wellmix"
+
+- Ponto `f2-m12-base` (`trading@ningbo.com`): a lista vazia diz "Use "Lançar book"" e o botão é "Importar book". Ponto `f2-m4-contra`: no sino, "Consulta nº 1: a Wellmix devolveu com contraproposta" aparece como "Sua vez" e, na mesma linha, "Agora é com a Wellmix".
+
+## 042 · Factory sem autorização vê os formulários de resposta
+
+- A regra (docs/SUPPLIER_PRIMACY.md) só recusa no envio; os formulários de responder aparecem para a Factory sem autorização. O vídeo só avisa na fala.
+
+## 043 · Produção sem pendência e lista de pedidos que abre o documento
+
+- Ponto `f2-m7-base`: depois do sinal, as Pendências do fornecedor ficam vazias, mas o próximo passo é dele (produção e ETD, aba "Operação" do pedido). Só se chega pelo sino ou pelo pedido.
+- Em Pedido → Pedidos → "Lista de todos os pedidos", o "#1", o "Aguardando você" e o ícone abrem o `/purchase-order`, não o pedido.
+
+## 044 · Situação diferente entre a lista e o pedido
+
+- `f2-m7-base`: a lista mostra "8. Inspeção · Aguardando você" e o pedido "7. Pré-produção · Aguardando Wellmix". `f2-fim`: o pedido mostra "9. Amostras" no alto, com os marcos em "13 Embarque".
+
+## 045 · Pendência "Assinar o pedido" que cai no Resumo e o aceite das amostras só pelo passo Contrato
+
+- Ponto `f2-m6-contrato`: uma das duas "Pedido #1: Assinar o pedido" abre `/app/orders/<id>` (aba Resumo, sem a ação). O aceite do pedido de amostras só aparece em Pedido → Contrato.
+
+## 046 · Contrato com MOQ e prazo em branco
+
+- Ponto `f2-m6-contrato`, `/purchase-order`: "Pedido mínimo (MOQ) —" e "Prazo de produção —", com os valores já confirmados no Die Cut.
+
+## 047 · Certificação: chave sem tradução e memorial pedindo o que o processo já tem
+
+- Lista do passo Certificação (Wellmix): a coluna "Agora" mostra `stepProducts.action.cert_memorial_item`.
+- Ponto `f2-m6-diecut`, Certificação → produto: o memorial pede de novo Código Wellmix, EAN e Marca (15 campos).
