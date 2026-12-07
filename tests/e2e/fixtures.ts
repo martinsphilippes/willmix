@@ -32,9 +32,16 @@ export const VALUE_BEFORE_CURRENCY = new RegExp(
 
 const INCOTERMS = "EXW|FOB|FCA|CIF|CFR|CPT|CIP|DAP|DPU|DDP|FAS";
 
+/*
+ * O Incoterm que abre um rótulo ("FOB do pedido", "FOB: US$ 37.390") ou vem
+ * com a moeda logo depois ("FOB USD 1,25") está na ordem certa, mesmo com o
+ * valor do campo vizinho antes dele.
+ */
+const LABEL_AHEAD = `(?!\\s*(?:do|da|dos|das|de|of|:)(?![\\w$]))(?!\\s*(?:${CURRENCY}))`;
+
 /** Moeda (com ou sem o valor) seguida de um Incoterm. */
 export const CURRENCY_BEFORE_INCOTERM = new RegExp(
-  `(?<![\\w$])(?:${CURRENCY})(?:\\s*[-+]?\\d[\\d.,]*)?[\\s·|]*(?:${INCOTERMS})\\b`,
+  `(?<![\\w$])(?:${CURRENCY})(?:\\s*[-+]?\\d[\\d.,]*)?[\\s·|]*(?:${INCOTERMS})\\b${LABEL_AHEAD}`,
   "u",
 );
 
@@ -48,7 +55,7 @@ function observer([currencyPattern, incotermPattern]: readonly [
       "gu",
     ),
     new RegExp(
-      `(?<![\\w$])(?:${currencyPattern})(?:\\s*[-+]?\\d[\\d.,]*)?[\\s·|]*(?:${incotermPattern})\\b`,
+      `(?<![\\w$])(?:${currencyPattern})(?:\\s*[-+]?\\d[\\d.,]*)?[\\s·|]*(?:${incotermPattern})\\b(?!\\s*(?:do|da|dos|das|de|of|:)(?![\\w$]))(?!\\s*(?:${currencyPattern}))`,
       "gu",
     ),
   ];
