@@ -112,9 +112,9 @@ Quem vence a cotação vira o fornecedor do pedido (decisão 1), então os três
 Desde a reclassificação de 03/12/2026, quase todo fornecedor do Sankhya é Supplier/Trading (10.284 dos produtos ativos). O dono confirmou em 06/12/2026: a Trading é o fornecedor de onde a encomenda e a reposição são feitas. O código que só aceitava o tipo Fornecedor passou a aceitar os quatro (`isSankhyaSupplierType`, `SANKHYA_SUPPLIER_TYPES`, `src/lib/sankhya-supplier.ts`):
 
 - **País de origem** da Nova solicitação (`product-origin.ts`).
-- **Ficha do produto**: salvar a ficha, incluir fornecedor, tornar principal e gravar o código do item (`actions/catalog.ts`, `product-suppliers.ts`).
+- **Ficha do produto**: salvar a ficha, incluir fornecedor, tornar principal e gravar o código do item (`actions/catalog.ts`, `product-suppliers.ts`). O fornecedor do produto é o Supplier/Trading (ou o Fornecedor antigo), **nunca a Factory** (dono, 07/12/2026; `MAIN_SUPPLIER_TYPES`, `isMainSupplierType`).
 - **Novo produto** e o filtro Fornecedor da lista de Produtos (busca com `alsoTypes`).
-- **Importar ficha técnica** (lista, validação e reconhecimento pelo nome ou loja) e a importação por planilha (`import-batches.ts`; no nome repetido, vence o cadastro reclassificado).
+- **Importar ficha técnica** (o campo Fornecedor da tela, só Supplier/Trading) e a importação por planilha (`import-batches.ts`; no nome repetido, vence o cadastro reclassificado; Factory fora).
 - **Avaliação de fornecedores**, busca do Estoque e Sourcing (visitas e itens).
 - **Ficha do parceiro**: Nº da loja e dados bancários nos quatro tipos; o servidor só grava o campo que veio no formulário.
 - **Book**: a Fábrica da planilha é reconhecida também quando o cadastro é Factory (`matchSheetSupplier`).
@@ -125,11 +125,14 @@ Código novo que pergunta "é fornecedor?" pelo `parties.type` usa `isSankhyaSup
 Respostas do dono (07/12/2026):
 
 - **Conta de fornecedores** (`/app/suppliers` e `/app/suppliers/<id>`, `customer-accounts.ts`): lista e abre os quatro tipos; o "Top fornecedores" do Painel do dono e a Avaliação de fornecedores levam a ela; ativar e desativar em massa também.
-- **Ficha de compra** (`sheet-records.ts`): a cidade, o nº da loja e o telefone digitados no bloco Fornecedor completam o cadastro do fornecedor de qualquer tipo (só o que o cadastro não tem).
+- **Ficha de compra** (`sheet-records.ts`; correção do dono no mesmo dia): a cidade, o nº da loja e o telefone do bloco Fornecedor são da **fábrica**, como o que já vem dentro do book. Completam só a Factory ou o cadastro antigo de Fornecedor (o que o cadastro não tem), **nunca o Supplier/Trading**.
 - **Comissões por tipo** (`buildOperation`, `commissions.ts`): o acordo por tipo Supplier/Trading (ou Factory) paga o fornecedor do pedido quando o cadastro dele é desse tipo; o tipo Fornecedor continua pagando o fornecedor do pedido, seja qual for o tipo.
-- **Fornecedor que vem de dentro da planilha da ficha técnica** (nome ou nº da loja, `resolveSupplier` em `product-sheet-import.ts`): não achado no cadastro, nasce **Factory**, como a fábrica do book. O fornecedor escolhido no campo da tela já é um cadastro e não muda.
+- **Fornecedor que vem de dentro da planilha da ficha técnica** (nome ou nº da loja, `resolveSupplier` em `product-sheet-import.ts`): é a fábrica. Procurado entre as Factory e o Fornecedor antigo; não achado, nasce **Factory**. A Factory não vira o fornecedor principal do produto (ele fica sem, se a tela não escolheu o Supplier); o nome e a loja dela ficam na ficha mestre, que separa os produtos de mesmo nome de fábricas diferentes na reimportação (`matchProduct`). O fornecedor escolhido no campo da tela (Supplier/Trading) é o principal.
+- **Book** (`createBookingLotFromSheet`): o nome de dentro da planilha vai só para a Fábrica do book (Factory); o Supplier fica em branco até a Wellmix escolher, também na importação de vários books sem o Supplier da carga (docs/BOOKING.md, "Importar vários books").
 
-Ainda em aberto: os quadros Produtos, Visitas e Certificações da ficha do parceiro (Trading com até 14 mil produtos; precisam de paginação) e a limpeza dos cadastros do Sankhya (Configurações → Limpar), que hoje mantém Supplier/Trading e Factory.
+- **Limpeza dos cadastros do Sankhya** (Configurações → Limpar, `catalog-reset.ts`): fica como está; Supplier/Trading e Factory **nunca** são apagados por ela (só Fornecedor, Cliente e Transportadora sem login).
+
+Ainda em aberto: os quadros Produtos, Visitas e Certificações da ficha do parceiro (Trading com até 14 mil produtos; precisam de paginação).
 
 ## Dados reaproveitados e convertidos
 

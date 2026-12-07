@@ -29,7 +29,7 @@ export const pt = {
   "bookingBatch.groupByDay": "o mesmo dia",
   "bookingBatch.groupByType": "o mesmo tipo de item",
   "bookingBatch.groupByHint":
-    "Nada marcado: cada planilha vira um book. O Supplier vem de dentro da planilha.",
+    "Nada marcado: cada planilha vira um book. O nome de dentro da planilha é a Fábrica (Factory); o Supplier fica em branco até a Wellmix escolher.",
   "bookingBatch.currency": "Moeda padrão",
   "bookingBatch.submit": "Ler a origem e montar o plano",
   "bookingBatch.submitting": "Lendo a origem…",
@@ -69,9 +69,9 @@ export const pt = {
   "bookingBatch.start": "Começar a carga",
   "bookingBatch.supplier": "Supplier",
   "bookingBatch.supplierHint":
-    "O mesmo Supplier em todos os books da carga. Vazio: o nome de dentro de cada planilha.",
-  "bookingBatch.supplierFromSheet": "Da planilha (cada book)",
-  "bookingBatch.supplierFromSheetShort": "da planilha",
+    "O mesmo Supplier em todos os books da carga. Vazio: o book nasce sem Supplier (o nome de dentro da planilha vai para a Fábrica) e a Wellmix escolhe depois.",
+  "bookingBatch.supplierFromSheet": "Em branco (escolher depois)",
+  "bookingBatch.supplierFromSheetShort": "em branco",
   "bookingBatch.error.batch_supplier_invalid":
     "Escolha um Supplier ou Trading ativo do cadastro.",
   "bookingBatch.starting": "Começando…",
@@ -147,7 +147,7 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingBatch.groupByDay": "the same day",
   "bookingBatch.groupByType": "the same item type",
   "bookingBatch.groupByHint":
-    "Nothing checked: each spreadsheet becomes a book. The Supplier comes from inside the spreadsheet.",
+    "Nothing checked: each spreadsheet becomes a book. The name inside the spreadsheet is the Factory; the Supplier stays blank until Wellmix chooses it.",
   "bookingBatch.currency": "Default currency",
   "bookingBatch.submit": "Read the source and build the plan",
   "bookingBatch.submitting": "Reading the source…",
@@ -187,9 +187,9 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingBatch.start": "Start the load",
   "bookingBatch.supplier": "Supplier",
   "bookingBatch.supplierHint":
-    "The same Supplier for every book in this load. Empty: the name inside each sheet.",
-  "bookingBatch.supplierFromSheet": "From the sheet (each book)",
-  "bookingBatch.supplierFromSheetShort": "from the sheet",
+    "The same Supplier for every book in this load. Empty: the book has no Supplier (the name inside the sheet goes to the Factory) and Wellmix chooses it later.",
+  "bookingBatch.supplierFromSheet": "Blank (choose later)",
+  "bookingBatch.supplierFromSheetShort": "blank",
   "bookingBatch.error.batch_supplier_invalid":
     "Choose an active Supplier or Trading from the registry.",
   "bookingBatch.starting": "Starting…",
@@ -265,7 +265,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.groupByDay": "同一天",
   "bookingBatch.groupByType": "同一物品类型",
   "bookingBatch.groupByHint":
-    "都不勾选：每个表格为一个 Book。Supplier 取自表格内容。",
+    "都不勾选：每个表格为一个 Book。表格中的名称为工厂（Factory）；Supplier 留空，由 Wellmix 选择。",
   "bookingBatch.currency": "默认币种",
   "bookingBatch.submit": "读取来源并生成计划",
   "bookingBatch.submitting": "正在读取来源…",
@@ -305,9 +305,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.start": "开始导入",
   "bookingBatch.supplier": "Supplier",
   "bookingBatch.supplierHint":
-    "本次导入的所有 Book 使用同一个 Supplier。留空：使用每个表格中的名称。",
-  "bookingBatch.supplierFromSheet": "来自表格（每个 Book）",
-  "bookingBatch.supplierFromSheetShort": "来自表格",
+    "本次导入的所有 Book 使用同一个 Supplier。留空：Book 暂无 Supplier（表格中的名称作为工厂），由 Wellmix 稍后选择。",
+  "bookingBatch.supplierFromSheet": "留空（稍后选择）",
+  "bookingBatch.supplierFromSheetShort": "留空",
   "bookingBatch.error.batch_supplier_invalid":
     "请选择注册表中启用的 Supplier 或 Trading。",
   "bookingBatch.starting": "正在开始…",

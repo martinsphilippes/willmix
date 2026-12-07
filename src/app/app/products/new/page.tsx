@@ -1,4 +1,4 @@
-import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
+import { MAIN_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -154,7 +154,7 @@ export default async function NewProductPage({
             <PartyPicker
               name="supplierId"
               type="supplier"
-              alsoTypes={SANKHYA_SUPPLIER_TYPES.filter((x) => x !== "supplier")}
+              alsoTypes={MAIN_SUPPLIER_TYPES.filter((x) => x !== "supplier")}
               activeOnly
               dense
               ariaLabel={t("common.supplier")}

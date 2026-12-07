@@ -56,7 +56,10 @@ import {
   sortProducts,
 } from "@/lib/services/product-list";
 import { awaitingApproval } from "@/lib/product-approval";
-import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
+import {
+  MAIN_SUPPLIER_TYPES,
+  SANKHYA_SUPPLIER_TYPES,
+} from "@/lib/sankhya-supplier";
 
 const BULK_FORM = "products-bulk";
 
@@ -381,7 +384,7 @@ export default async function ProductsPage({
           <PartyPicker
             name="supplier"
             type="supplier"
-            alsoTypes={SANKHYA_SUPPLIER_TYPES.filter((x) => x !== "supplier")}
+            alsoTypes={MAIN_SUPPLIER_TYPES.filter((x) => x !== "supplier")}
             initial={
               filter.supplierId
                 ? {

@@ -1,4 +1,4 @@
-import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
+import { isMainSupplierType } from "@/lib/sankhya-supplier";
 import "server-only";
 
 import {
@@ -475,10 +475,11 @@ export async function previewBatch(batch: ImportBatch): Promise<PreviewRow[]> {
       ? store.list("sourcing_items")
       : Promise.resolve([] as SourcingItem[]),
   ]);
-  // Fornecedor de qualquer tipo; no nome repetido, vence o reclassificado
-  // (Trading, Supplier, Factory), que é o cadastro em uso.
+  // O fornecedor principal do produto: Supplier/Trading ou o Fornecedor
+  // antigo, nunca a Factory (dono, 07/12/2026); no nome repetido, vence o
+  // reclassificado, que é o cadastro em uso.
   const suppliers = parties
-    .filter((p) => isSankhyaSupplierType(p.type))
+    .filter((p) => isMainSupplierType(p.type))
     .sort(
       (a, b) => Number(a.type === "supplier") - Number(b.type === "supplier"),
     );

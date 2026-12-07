@@ -313,9 +313,9 @@ export interface BookingLotMeta {
   /** Tipo de item do book. */
   itemType?: string | null;
   /**
-   * Sem nome do supplier digitado, o da planilha (o mais frequente das
-   * linhas) vale como o nome do supplier e acha o parceiro do cadastro pelo
-   * nome (a carga de vários books; docs/BOOKING.md, "Importar vários books").
+   * Sem uso desde 07/12/2026 (dono): o nome de dentro da planilha vai só
+   * para a fábrica do book, e o Supplier fica em branco até a Wellmix
+   * escolher. Fica no tipo para quem ainda o manda (a carga de vários books).
    */
   supplierFromSheet?: boolean;
 }
@@ -468,17 +468,9 @@ export async function createLotFromSheet(
     filter: { type: BOOK_FACTORY_MATCH_TYPES as never, active: true },
   });
   const supplier = matchSheetSupplier(suppliers, hint);
-  if (
-    options.supplierFromSheet &&
-    !clip(options.supplierName, 160) &&
-    hint.name
-  ) {
-    options = { ...options, supplierName: hint.name };
-    if (!options.partnerId) {
-      const partnerId = await partnerByName(hint.name);
-      if (partnerId) options = { ...options, partnerId };
-    }
-  }
+  // O nome de dentro da planilha é a fábrica (Factory, `supplier` acima),
+  // nunca o Supplier do book (dono, 07/12/2026): sem o Supplier escolhido na
+  // importação, ele fica em branco até a Wellmix escolher.
   const sheetDate = mostCommon(
     groups.map((g) => asText(g.reading.sheetDate, 40)),
   );

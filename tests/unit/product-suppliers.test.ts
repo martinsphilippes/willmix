@@ -134,6 +134,16 @@ describe("vários fornecedores por produto", () => {
     await expect(
       ps.addProductSupplier(admin, "prod-jarra", "cliente-joao", null),
     ).rejects.toThrow("supplier_not_found");
+    // A Factory não é fornecedor do produto (dono, 07/12/2026).
+    await store.create("parties", {
+      ...(await store.get("parties", "fornecedor-b"))!,
+      id: "fabrica-jarra",
+      type: "factory",
+      name: "Fábrica da Jarra",
+    });
+    await expect(
+      ps.addProductSupplier(admin, "prod-jarra", "fabrica-jarra", null),
+    ).rejects.toThrow("supplier_not_found");
     // Ficha mestre da jarra (sem fornecedor) e troca do principal para A.
     await pss.saveProductSheet(admin, "prod-jarra", { material: "GLASS" });
     await ps.setMainSupplier(admin, "prod-jarra", "fornecedor-a");

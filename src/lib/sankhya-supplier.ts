@@ -21,6 +21,17 @@ export const SANKHYA_SUPPLIER_TYPES: readonly PartyType[] = FAMILY_PARTY_TYPES;
 export const isSankhyaSupplierType = (type: string | null | undefined) =>
   !!type && (SANKHYA_SUPPLIER_TYPES as readonly string[]).includes(type);
 
+/**
+ * Quem pode ser o fornecedor principal do produto (dono, 07/12/2026): o
+ * Supplier/Trading (e o cadastro antigo de Fornecedor). A Factory nunca: ela
+ * é a fábrica, não o fornecedor do produto.
+ */
+export const MAIN_SUPPLIER_TYPES: readonly PartyType[] =
+  SANKHYA_SUPPLIER_TYPES.filter((t) => t !== "factory");
+
+export const isMainSupplierType = (type: string | null | undefined) =>
+  !!type && (MAIN_SUPPLIER_TYPES as readonly string[]).includes(type);
+
 type Coded = { type: PartyType; sankhyaCode?: string | null };
 
 /** Com dois cadastros no mesmo código, o Fornecedor vence (como era antes). */

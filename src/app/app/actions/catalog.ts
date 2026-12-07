@@ -1,6 +1,6 @@
 "use server";
 
-import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
+import { isMainSupplierType } from "@/lib/sankhya-supplier";
 import { z } from "zod";
 import { parsePantoneRefs } from "@/lib/pantone";
 import { cutAtSeparator } from "@/lib/pantone/color-text";
@@ -259,7 +259,7 @@ export async function updateProductSheetAction(form: FormData) {
       throw new Error("line_not_found");
     if (parsed.supplierId) {
       const supplier = await store.get("parties", parsed.supplierId);
-      if (!supplier || !isSankhyaSupplierType(supplier.type))
+      if (!supplier || !isMainSupplierType(supplier.type))
         throw new Error("supplier_not_found");
     }
     const next = sheetValues(form, parsed);

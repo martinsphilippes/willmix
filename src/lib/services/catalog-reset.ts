@@ -33,7 +33,12 @@ import { STOCK_PARTY_ID } from "./stock-party";
  * Pode rodar de novo: se parar no limite de tempo, continua de onde parou.
  */
 
-/** Tipos de parceiro que o Sankhya tem (TGFPAR). */
+/**
+ * Tipos de parceiro que a limpeza apaga. Supplier/Trading e Factory ficam
+ * sempre, mesmo vindos do Sankhya (dono, 07/12/2026): a classificação, os
+ * logins, a condição de pagamento, os dados bancários e as autorizações não
+ * voltam com a carga.
+ */
 const SANKHYA_PARTY_TYPES = new Set<Party["type"]>([
   "supplier",
   "customer",
