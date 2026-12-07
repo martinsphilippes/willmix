@@ -71,7 +71,8 @@ export async function saveSupplierPaymentTerms(
   if (!party) throw new SupplierTermsError("not_found");
   // Fornecedor, Trading, Supplier e Factory: quem pode vencer a cotação de
   // compra vira o fornecedor do pedido (docs/PARTNER_FAMILIES.md, decisão 1).
-  if (!servesFamilies(party.type)) throw new SupplierTermsError("not_supplier");
+  if (!servesFamilies(party.type))
+    throw new SupplierTermsError("not_supplier");
   if (input.terms.length > MAX_TERM_INSTALLMENTS)
     throw new SupplierTermsError("terms_too_many");
   for (const term of input.terms)

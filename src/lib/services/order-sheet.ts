@@ -293,8 +293,7 @@ export async function buildOrderSheet(
           .filter(Boolean)
           .join(" · ") || null,
       // O link da arte da embalagem do pedido (a página da arte no portal).
-      artwork:
-        `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
+      artwork: `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
       photoDocumentId: product?.primaryPhotoDocumentId ?? null,
       tradingCode:
         (item.productId && tradingCodeOf.get(item.productId)) || null,
@@ -375,10 +374,8 @@ export async function buildOrderSheet(
       issuedAt: order.createdAt,
       lot: `${order.number}-${year}`,
       partner:
-        coded(
-          supplier?.sankhyaCode,
-          doc.supplierName || supplier?.name || "",
-        ) ?? "",
+        coded(supplier?.sankhyaCode, doc.supplierName || supplier?.name || "") ??
+        "",
       // Despachante do pedido de importação ("código - nome" e o e-mail,
       // como no Sankhya); sem ele, o agente de carga do pedido.
       forwardingAgent: broker
