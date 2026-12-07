@@ -50,3 +50,14 @@ export function sortProducts<T extends Sortable>(
   };
   return [...products].sort(order[sort]);
 }
+
+/**
+ * Valor unitário do produto no período (dono, 07/12/2026): o total ÷ a
+ * quantidade, ao lado do total na visão Produto. Nulo sem valor, sem
+ * quantidade ou com mais de uma unidade (UN e CX juntos não se dividem).
+ */
+export function unitValue(p: Pick<Sortable, "total" | "value">): number | null {
+  if (p.value === null || p.total.length !== 1) return null;
+  const q = p.total[0].quantity;
+  return q > 0 ? Math.round((p.value / q) * 100) / 100 : null;
+}
