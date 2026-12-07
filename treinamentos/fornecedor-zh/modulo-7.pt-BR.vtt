@@ -34,505 +34,534 @@ Para começar: a produção e a data de
 saída.
 
 8
-00:00:25.230 --> 00:00:28.610
-Com o sinal confirmado, chega a pendência
-do pedido: "Inspeção".
+00:00:25.231 --> 00:00:27.511
+Com o sinal confirmado, a produção começa.
 
 9
-00:00:28.930 --> 00:00:32.130
-Antes de tudo, informe a produção e a data
-de saída.
+00:00:27.831 --> 00:00:33.301
+O primeiro passo é seu: informar os dados
+da produção e a data de saída, o ETD.
 
 10
-00:00:32.481 --> 00:00:35.631
-Na linha dela, clique no ícone de abrir, à
-direita.
+00:00:33.621 --> 00:00:38.951
+Hoje esse passo ainda não aparece nas
+Pendências: o caminho é o aviso do sino.
 
 11
-00:00:37.172 --> 00:00:38.582
-Esta é a tela do pedido.
+00:00:39.307 --> 00:00:40.777
+Clique no sino, no alto.
 
 12
-00:00:38.902 --> 00:00:41.742
-Abra "Ver o restante do pedido", mais
-abaixo.
+00:00:42.380 --> 00:00:45.492
+O aviso "Pedido de compra número 1:
+produção liberada" diz
 
 13
-00:00:43.151 --> 00:00:44.781
-Aqui fica o cartão "Produção".
+00:00:45.512 --> 00:00:48.050
+que o sinal foi pago e a produção pode
+começar.
 
 14
-00:00:45.101 --> 00:00:49.491
+00:00:48.402 --> 00:00:50.762
+Na linha dele, clique em "Resolver".
+
+15
+00:00:52.487 --> 00:00:53.807
+O pedido abre.
+
+16
+00:00:54.127 --> 00:00:57.887
+As abas organizam o pedido: o cartão
+"Produção" fica em "Operação".
+
+17
+00:00:59.297 --> 00:01:00.927
+Aqui fica o cartão "Produção".
+
+18
+00:01:01.247 --> 00:01:05.637
 É nele que você informa a data prevista de
 saída da carga, o ETD.
 
-15
-00:00:49.843 --> 00:00:54.553
+19
+00:01:05.989 --> 00:01:10.699
 Em "Fornecedor é", diga se você é a
 fábrica ou uma revenda.
 
-16
-00:00:54.873 --> 00:00:57.980
+20
+00:01:11.019 --> 00:01:14.126
 Sendo revenda, informe também a fábrica e
 o
 
-17
-00:00:58.000 --> 00:01:01.273
+21
+00:01:14.146 --> 00:01:17.419
 endereço dela, porque a inspeção acontece
 lá.
 
-18
-00:01:02.593 --> 00:01:07.363
+22
+00:01:18.732 --> 00:01:23.502
 O início da produção entra sozinho: é o
 dia do contrato assinado.
 
-19
-00:01:07.714 --> 00:01:11.244
+23
+00:01:23.855 --> 00:01:27.385
 No campo do ETD, informe a saída prevista.
 
-20
-00:01:13.574 --> 00:01:15.934
+24
+00:01:29.730 --> 00:01:32.090
 E clique em "Salvar produção".
 
-21
-00:01:17.635 --> 00:01:19.565
+25
+00:01:33.699 --> 00:01:35.629
 Produção salva.
 
-22
-00:01:19.885 --> 00:01:23.939
+26
+00:01:35.949 --> 00:01:40.004
 Mantenha essa data em dia: se o ETD mudar,
 volte
 
-23
-00:01:23.959 --> 00:01:27.355
+27
+00:01:40.024 --> 00:01:43.419
 aqui, corrija a data e escreva o motivo.
 
-24
-00:01:27.675 --> 00:01:31.205
+28
+00:01:43.739 --> 00:01:47.269
 A Wellmix é avisada a cada mudança.
 
-25
-00:01:32.509 --> 00:01:33.739
+29
+00:01:48.573 --> 00:01:49.803
 Agora um cuidado.
 
-26
-00:01:34.059 --> 00:01:36.989
+30
+00:01:50.123 --> 00:01:53.053
 Toda mudança do ETD pede o motivo.
 
-27
-00:01:37.340 --> 00:01:40.020
+31
+00:01:53.406 --> 00:01:56.086
 Veja: mudo o ETD para cinco dias depois.
 
-28
-00:01:42.354 --> 00:01:44.184
+32
+00:01:58.451 --> 00:02:00.281
 E salvo sem escrever o motivo.
 
-29
-00:01:45.849 --> 00:01:50.179
+33
+00:02:01.966 --> 00:02:06.296
 O portal pede o motivo da mudança do ETD,
 e nada é gravado.
 
-30
-00:01:50.534 --> 00:01:54.344
+34
+00:02:06.649 --> 00:02:10.459
 O motivo vai no campo "Motivo da mudança
 do ETD", no mesmo cartão.
 
-31
-00:01:54.664 --> 00:01:58.024
+35
+00:02:10.779 --> 00:02:14.139
 Informe a data, escreva o motivo e salve
 de novo.
 
-32
-00:01:59.342 --> 00:02:03.912
+36
+00:02:15.443 --> 00:02:20.013
 Agora é com você: pause o vídeo e informe
 o ETD de um pedido.
 
-33
-00:02:05.212 --> 00:02:07.072
+37
+00:02:21.313 --> 00:02:23.173
 Agora: o relatório de inspeção.
 
-34
-00:02:08.380 --> 00:02:12.520
-Com o produto pronto, chega a pendência
-"Preencher o relatório de inspeção".
+38
+00:02:24.480 --> 00:02:27.159
+Quando a Wellmix aprova a pré-produção,
+chega a
 
-35
-00:02:12.840 --> 00:02:15.090
-É uma linha por produto do pedido.
+39
+00:02:27.179 --> 00:02:29.820
+pendência "Preencher o relatório de
+inspeção".
 
-36
-00:02:15.441 --> 00:02:17.831
+40
+00:02:30.140 --> 00:02:33.060
+O relatório tem uma linha por produto do
+pedido.
+
+41
+00:02:33.414 --> 00:02:35.804
 Na linha dela, clique no ícone de abrir.
 
-37
-00:02:19.303 --> 00:02:23.722
+42
+00:02:37.319 --> 00:02:41.739
 No alto, "Como anda a inspeção deste
 pedido": primeiro o relatório por
 
-38
-00:02:23.742 --> 00:02:28.373
+43
+00:02:41.759 --> 00:02:46.389
 produto, depois o vídeo e a declaração, e
 por fim a validação da Wellmix.
 
-39
-00:02:28.725 --> 00:02:29.945
+44
+00:02:46.741 --> 00:02:47.961
 Mais abaixo, o relatório.
 
-40
-00:02:30.265 --> 00:02:33.035
+45
+00:02:48.281 --> 00:02:51.051
 Fundo branco: o portal já tem o dado.
 
-41
-00:02:33.355 --> 00:02:35.595
+46
+00:02:51.371 --> 00:02:53.611
 Campo aberto: você informa.
 
-42
-00:02:35.915 --> 00:02:37.185
+47
+00:02:53.931 --> 00:02:55.201
 Em amarelo: ainda falta.
 
-43
-00:02:37.537 --> 00:02:39.047
+48
+00:02:55.555 --> 00:02:57.065
 As fotos vão por grupo.
 
-44
-00:02:39.367 --> 00:02:41.830
+49
+00:02:57.385 --> 00:02:59.848
 Primeiro, o item dentro da embalagem:
 clique no
 
-45
-00:02:41.850 --> 00:02:43.647
+50
+00:02:59.868 --> 00:03:01.665
 mais de "Frente" e escolha a foto.
 
-46
-00:02:43.967 --> 00:02:45.627
+51
+00:03:01.985 --> 00:03:03.645
 Ela sobe na hora.
 
-47
-00:02:47.155 --> 00:02:48.765
+52
+00:03:05.197 --> 00:03:06.807
 Do mesmo jeito, o verso,
 
-48
-00:02:50.341 --> 00:02:51.351
+53
+00:03:08.409 --> 00:03:09.419
 e as laterais.
 
-49
-00:02:53.505 --> 00:02:55.765
+54
+00:03:11.676 --> 00:03:13.936
 Depois, o item fora da embalagem.
 
-50
-00:02:56.085 --> 00:02:59.375
+55
+00:03:14.256 --> 00:03:17.546
 O sortimento, com cada variação, é
 opcional.
 
-51
-00:03:00.847 --> 00:03:03.157
+56
+00:03:19.109 --> 00:03:21.419
 Na balança: uma foto sem a embalagem,
 
-52
-00:03:04.620 --> 00:03:07.730
+57
+00:03:22.893 --> 00:03:26.003
 e outra com a embalagem, com o peso à
 vista.
 
-53
-00:03:09.165 --> 00:03:10.225
+58
+00:03:27.570 --> 00:03:28.630
 A caixa master na balança,
 
-54
-00:03:12.362 --> 00:03:14.112
+59
+00:03:30.772 --> 00:03:32.522
 e as marcações da caixa, as shipping
 marks.
 
-55
-00:03:15.575 --> 00:03:20.195
+60
+00:03:34.100 --> 00:03:38.720
 Por último, o item sem fundo, em PNG ou
 PSD.
 
-56
-00:03:21.639 --> 00:03:22.909
+61
+00:03:40.186 --> 00:03:41.456
 Agora os dados.
 
-57
-00:03:23.229 --> 00:03:27.429
+62
+00:03:41.776 --> 00:03:45.976
 As medidas do produto já estão no portal,
 em fundo branco: só confira.
 
-58
-00:03:27.780 --> 00:03:32.690
+63
+00:03:46.329 --> 00:03:51.239
 Se o que você mediu for diferente, escreva
 no campo de baixo, "Medido, se diferente".
 
-59
-00:03:33.010 --> 00:03:35.850
+64
+00:03:51.559 --> 00:03:54.399
 Aqui, a altura deu vinte e seis
 centímetros.
 
-60
-00:03:37.437 --> 00:03:39.527
+65
+00:03:55.972 --> 00:03:58.062
 Os campos abertos são seus.
 
-61
-00:03:39.847 --> 00:03:41.397
+66
+00:03:58.382 --> 00:03:59.932
 As medidas da embalagem: comprimento,
 
-62
-00:03:42.993 --> 00:03:43.793
+67
+00:04:01.531 --> 00:04:02.331
 largura
 
-63
-00:03:46.179 --> 00:03:46.979
+68
+00:04:04.798 --> 00:04:05.598
 e altura.
 
-64
-00:03:49.377 --> 00:03:51.977
+69
+00:04:08.020 --> 00:04:10.620
 O código de barras da peça, o EAN-13,
 
-65
-00:03:54.434 --> 00:03:56.914
+70
+00:04:13.101 --> 00:04:15.581
 e o da caixa master, o DUN-14.
 
-66
-00:03:57.234 --> 00:03:59.104
+71
+00:04:15.901 --> 00:04:17.771
 A caixa inner, só se houver.
 
-67
-00:04:01.618 --> 00:04:03.458
+72
+00:04:20.301 --> 00:04:22.141
 Os pesos da caixa master: o bruto,
 
-68
-00:04:05.086 --> 00:04:06.126
+73
+00:04:23.785 --> 00:04:24.825
 e o líquido.
 
-69
-00:04:08.454 --> 00:04:09.424
+74
+00:04:27.187 --> 00:04:28.157
 Tudo preenchido?
 
-70
-00:04:09.744 --> 00:04:12.124
+75
+00:04:28.477 --> 00:04:30.857
 Clique em "Salvar e enviar para
 validação".
 
-71
-00:04:12.444 --> 00:04:16.274
+76
+00:04:31.177 --> 00:04:35.007
 Se ainda falta algo, "Salvar" guarda o que
 já está feito.
 
-72
-00:04:17.803 --> 00:04:19.123
+77
+00:04:36.577 --> 00:04:37.897
 Relatório enviado.
 
-73
-00:04:19.443 --> 00:04:24.403
+78
+00:04:38.217 --> 00:04:43.177
 Depois de enviada, a linha só muda se a
 Wellmix devolver.
 
-74
-00:04:25.713 --> 00:04:26.943
+79
+00:04:44.481 --> 00:04:45.711
 Agora um cuidado.
 
-75
-00:04:27.263 --> 00:04:30.523
+80
+00:04:46.031 --> 00:04:49.291
 Só vai para a Wellmix a linha completa:
 todas as
 
-76
-00:04:30.543 --> 00:04:33.003
+81
+00:04:49.311 --> 00:04:51.771
 fotos obrigatórias e todos os dados.
 
-77
-00:04:33.355 --> 00:04:35.155
+82
+00:04:52.124 --> 00:04:53.924
 Vou mandar só a foto da frente.
 
-78
-00:04:36.592 --> 00:04:37.952
+83
+00:04:55.479 --> 00:04:56.839
 E tento enviar assim mesmo.
 
-79
-00:04:39.811 --> 00:04:42.651
+84
+00:04:58.867 --> 00:05:01.707
 O portal avisa: nenhuma linha está
 completa.
 
-80
-00:04:42.971 --> 00:04:45.971
+85
+00:05:02.027 --> 00:05:05.027
 O que foi digitado ficou gravado, nada se
 perde.
 
-81
-00:04:46.323 --> 00:04:48.413
+86
+00:05:05.380 --> 00:05:07.470
 O que falta continua em amarelo.
 
-82
-00:04:48.733 --> 00:04:50.213
+87
+00:05:07.790 --> 00:05:09.270
 Complete e envie de novo.
 
-83
-00:04:51.516 --> 00:04:52.486
+88
+00:05:10.580 --> 00:05:11.550
 Sua vez.
 
-84
-00:04:52.806 --> 00:04:56.116
+89
+00:05:11.870 --> 00:05:15.180
 Pause o vídeo e preencha o relatório de
 inspeção de um produto.
 
-85
-00:04:57.416 --> 00:05:00.046
+90
+00:05:16.480 --> 00:05:19.110
 Agora: o vídeo da produção e a declaração.
 
-86
-00:05:01.350 --> 00:05:04.040
+91
+00:05:20.414 --> 00:05:23.104
 O vídeo e a declaração ficam na mesma tela
 da Inspeção.
 
-87
-00:05:04.360 --> 00:05:06.750
+92
+00:05:23.424 --> 00:05:25.814
 No menu, abra o grupo "Produção".
 
-88
-00:05:08.115 --> 00:05:09.125
+93
+00:05:27.187 --> 00:05:28.197
 Clique em "Inspeção".
 
-89
-00:05:11.184 --> 00:05:15.744
-A lista mostra o que espera você: o vídeo
-da produção do pedido número 1.
+94
+00:05:30.294 --> 00:05:33.221
+A lista mostra uma linha por pedido, com a
+próxima
 
-90
-00:05:16.064 --> 00:05:17.094
-Clique em "Resolver".
+95
+00:05:33.241 --> 00:05:35.894
+ação: o vídeo da produção do pedido número
+1.
 
-91
-00:05:18.580 --> 00:05:21.174
+96
+00:05:36.214 --> 00:05:38.734
+Abra pelo ícone no fim da linha.
+
+97
+00:05:40.216 --> 00:05:42.810
 Em "Vídeo da produção", use "Escolher
 arquivo" e
 
-92
-00:05:21.194 --> 00:05:23.100
+98
+00:05:42.830 --> 00:05:44.736
 mande o vídeo da linha de produção.
 
-93
-00:05:24.638 --> 00:05:27.444
+99
+00:05:46.338 --> 00:05:49.145
 Com o relatório e o vídeo enviados, a
 declaração
 
-94
-00:05:27.464 --> 00:05:29.938
+100
+00:05:49.165 --> 00:05:51.638
 "Produto conforme o pedido" fica liberada.
 
-95
-00:05:30.292 --> 00:05:32.242
+101
+00:05:51.991 --> 00:05:53.941
 Confira o produto e clique em "Confirmar".
 
-96
-00:05:33.726 --> 00:05:35.226
-Declaração feita.
+102
+00:05:55.329 --> 00:06:00.029
+Declaração feita: as duas ações foram para
+a tabela "Já feito".
 
-97
-00:05:35.546 --> 00:05:39.429
+103
+00:06:00.349 --> 00:06:04.505
 Agora a Wellmix valida cada produto:
 aprova, devolve
 
-98
-00:05:39.449 --> 00:05:42.826
+104
+00:06:04.525 --> 00:06:08.139
 uma linha para correção ou reprova o
 produto.
 
-99
-00:05:44.132 --> 00:05:45.482
+105
+00:06:09.446 --> 00:06:10.796
 Agora você.
 
-100
-00:05:45.802 --> 00:05:49.552
+106
+00:06:11.116 --> 00:06:14.866
 Pause, envie o vídeo da produção e faça a
 declaração.
 
-101
-00:05:50.865 --> 00:05:54.055
+107
+00:06:16.180 --> 00:06:19.370
 Por fim: quando a Wellmix reprova o
 produto.
 
-102
-00:05:55.366 --> 00:05:58.747
+108
+00:06:20.680 --> 00:06:24.061
 Se a Wellmix reprova o produto, chega a
 pendência
 
-103
-00:05:58.767 --> 00:06:01.196
+109
+00:06:24.081 --> 00:06:26.510
 "Corrigir o relatório de inspeção".
 
-104
-00:06:01.548 --> 00:06:03.938
+110
+00:06:26.863 --> 00:06:29.253
 Na linha dela, clique no ícone de abrir.
 
-105
-00:06:05.429 --> 00:06:08.833
+111
+00:06:30.784 --> 00:06:34.187
 Na linha do produto, o motivo: tampa com
 rebarba
 
-106
-00:06:08.853 --> 00:06:11.349
+112
+00:06:34.207 --> 00:06:36.704
 em três das vinte peças conferidas.
 
-107
-00:06:11.703 --> 00:06:14.943
+113
+00:06:37.057 --> 00:06:40.297
 Repare: o vídeo e a declaração também
 voltaram para pendente.
 
-108
-00:06:15.263 --> 00:06:17.813
+114
+00:06:40.617 --> 00:06:43.167
 Depois da correção, você faz os dois de
 novo.
 
-109
-00:06:18.169 --> 00:06:19.789
+115
+00:06:43.519 --> 00:06:45.139
 Primeiro, corrija na fábrica.
 
-110
-00:06:20.109 --> 00:06:23.749
+116
+00:06:45.459 --> 00:06:49.099
 Depois, no campo "O que foi corrigido no
 produto", conte o que foi feito.
 
-111
-00:06:27.193 --> 00:06:33.943
+117
+00:06:52.598 --> 00:06:59.348
 Se uma foto mudou, troque: a lixeira tira
 a antiga e o mais acrescenta a nova.
 
-112
-00:06:34.295 --> 00:06:37.055
+118
+00:06:59.700 --> 00:07:02.460
 E clique em "Salvar e enviar para
 validação".
 
-113
-00:06:38.736 --> 00:06:40.466
+119
+00:07:04.159 --> 00:07:05.889
 Relatório reenviado.
 
-114
-00:06:40.786 --> 00:06:45.716
+120
+00:07:06.209 --> 00:07:11.139
 Agora mande o vídeo de novo e confirme a
 declaração, como no capítulo anterior.
 
-115
-00:06:47.032 --> 00:06:48.382
+121
+00:07:12.446 --> 00:07:13.796
 Agora você.
 
-116
-00:06:48.702 --> 00:06:51.812
+122
+00:07:14.116 --> 00:07:17.226
 Pause o vídeo e corrija um produto
 reprovado.
 
-117
-00:06:53.112 --> 00:06:57.380
+123
+00:07:18.526 --> 00:07:22.795
 Resumindo: você mantém o ETD em dia,
 preenche o relatório de inspeção de
 
-118
-00:06:57.400 --> 00:07:01.212
+124
+00:07:22.815 --> 00:07:26.626
 cada produto, manda o vídeo da produção e
 confirma a declaração.
 
-119
-00:07:01.562 --> 00:07:07.092
+125
+00:07:26.976 --> 00:07:32.506
 Se a Wellmix reprovar, você corrige, conta
 o que fez e envia de novo.
 
-120
-00:07:07.412 --> 00:07:10.152
+126
+00:07:32.826 --> 00:07:35.566
 Agora responda ao quiz deste módulo.
