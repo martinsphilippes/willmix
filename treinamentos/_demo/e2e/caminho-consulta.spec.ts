@@ -173,7 +173,8 @@ const arquivo = (nome: string) => {
 };
 
 /** Endereços das consultas, guardados ao longo do caminho (nº → /app/supplier-requests/<id>). */
-const CONSULTAS: Record<number, string> = {};
+/** Endereço de cada produto da consulta conjunta nº 1 (pote, copo, tigela). */
+const CONSULTAS: Record<string, string> = {};
 const ENDERECOS = path.join(DEMO, "caminho-consulta.enderecos.json");
 
 function gravarEnderecos() {
@@ -319,7 +320,8 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     await travarBook(page, "book-shenzhen-supplier-a");
     await recusarItem(page, loteA, H.recusado.codigo);
     const pote = await abrirConsulta(page, H.pote.codigo, H.pote.precisa);
-    CONSULTAS[await numeroDaConsulta(page, pote)] = new URL(pote).pathname;
+    expect(await numeroDaConsulta(page, pote)).toBe(1);
+    CONSULTAS.pote = new URL(pote).pathname;
     // O convite: o administrador (o operador só enxerga na Seleção os books travados para ele).
     await login(page, ADMIN);
     await convidarParaBook(page);
@@ -327,14 +329,16 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     await salvar(page, "f2-m1-base");
   }
 
-  // 2. f2-m3-base: consultas nº 2 (copo) e nº 3 (tigela) do mesmo book.
+  // 2. f2-m3-base: o copo e a tigela do mesmo Supplier e da mesma família entram
+  // na consulta conjunta nº 1 (docs/SUPPLIER_REQUESTS.md, "Consulta conjunta").
   if (roda("f2-m3-base")) {
     await login(page, WELLMIX);
-    for (const item of [H.copo, H.tigela]) {
+    for (const [chave, item] of [["copo", H.copo], ["tigela", H.tigela]] as const) {
       const url = await abrirConsulta(page, item.codigo, item.precisa);
-      CONSULTAS[await numeroDaConsulta(page, url)] = new URL(url).pathname;
+      expect(await numeroDaConsulta(page, url)).toBe(1);
+      CONSULTAS[chave] = new URL(url).pathname;
     }
-    expect(Object.keys(CONSULTAS).sort()).toEqual(["1", "2", "3"]);
+    expect(Object.keys(CONSULTAS).sort()).toEqual(["copo", "pote", "tigela"]);
     gravarEnderecos();
     await salvar(page, "f2-m3-base");
   }
@@ -343,7 +347,7 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
   // nº 3; a Wellmix devolve a nº 1 com contraproposta.
   if (roda("f2-m3-contra")) {
     await login(page, FORNECEDOR);
-    await page.goto(`${CONSULTAS[1]}?view=item`);
+    await page.goto(`${CONSULTAS.pote}?view=item`);
     const form = page.locator("[data-supplier-answer-form]");
     const r = H.pote.resposta;
     await form.locator("[data-supplier-answer-cando]").selectOption("yes");
@@ -355,19 +359,19 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     await form.locator('textarea[name="note"]').fill(r.obs);
     await concluir(page, /[?&]answered=1/, "responder a nº 1", () => form.locator("[data-supplier-answer-submit]").click());
 
-    await page.goto(CONSULTAS[2]);
+    await page.goto(CONSULTAS.copo);
     await page.locator("[data-supplier-table-confirm]").first().click();
     await concluir(page, /[?&]offer=confirmed/, "aprovar a oferta da nº 2", () =>
       page.locator("dialog[open] [data-supplier-table-confirm-submit]").click(),
     );
-    await page.goto(CONSULTAS[3]);
+    await page.goto(CONSULTAS.tigela);
     await page.locator("[data-supplier-table-refuse]").first().click();
     await concluir(page, /[?&]offer=refused/, "recusar a oferta da nº 3", () =>
       page.locator("dialog[open] [data-supplier-table-refuse-submit]").click(),
     );
 
     await login(page, WELLMIX);
-    await page.goto(`${CONSULTAS[1]}?view=item`);
+    await page.goto(`${CONSULTAS.pote}?view=item`);
     const c = H.pote.contra;
     const propor = page.locator("[data-negotiation-propose-form]");
     await propor.locator("[data-negotiation-price]").fill(c.preco);
@@ -385,7 +389,7 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
   // marca "Necessita amostragem" nas duas.
   if (roda("f2-m5-base")) {
     await login(page, FORNECEDOR);
-    await page.goto(`${CONSULTAS[1]}?view=item`);
+    await page.goto(`${CONSULTAS.pote}?view=item`);
     await concluir(page, /[?&]negotiation=accept/, "aceitar a contraproposta da nº 1", () =>
       page.click("[data-negotiation-respond=accept]"),
     );

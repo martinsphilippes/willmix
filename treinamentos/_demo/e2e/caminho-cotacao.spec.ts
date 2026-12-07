@@ -4,6 +4,8 @@ import {
   fillBookMeta,
   fillQuoteSheet,
   login,
+  openPartyTab,
+  savePartyRecord,
   setManualFx,
 } from "../../../tests/e2e/helpers";
 import { xlsxBytes } from "../../../tests/unit/xlsx-fixture";
@@ -80,14 +82,21 @@ async function idioma(page: Page, locale: "pt" | "en" | "zh") {
   }
 }
 
-/** "Grupo de produto (família)" no cadastro do parceiro: marca a de utilidades. */
+/** "Grupo de produto (família)" no cadastro do parceiro: marca a de utilidades.
+ *  Na ficha do parceiro (em abas desde 06/12/2026) fica na aba Grupo de produto e
+ *  grava pelo Salvar único; na tela própria do Fornecedor, pelo botão dela. */
 async function marcarFamilia(page: Page, url: string, code = "20000000") {
   await page.goto(url);
+  const ficha = new URL(page.url()).pathname.startsWith("/app/parties/");
+  if (ficha) await openPartyTab(page, "familias");
   const box = page.locator(`[data-party-family="${code}"]`);
   if (!(await box.isChecked())) {
     await box.check();
-    await page.locator("[data-party-families-save]").click();
-    await page.waitForURL(/[?&]families=saved/);
+    if (ficha) await savePartyRecord(page);
+    else {
+      await page.locator("[data-party-families-save]").click();
+      await page.waitForURL(/[?&]families=saved/);
+    }
   }
 }
 
