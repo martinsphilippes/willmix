@@ -21,6 +21,7 @@ import {
   type SupplierRequestEvent,
   type SupplierRequest,
   type SupplierRequestItem,
+  type SupplierRequestStatus,
   type SupplierRequestVariant,
   type User,
   type YesNo,
@@ -28,6 +29,7 @@ import {
 import {
   itemSearchText,
   matchesItemSearch,
+  groupRequests,
   pendingProposal,
   requestGroupKey,
   searchWords,
@@ -45,6 +47,7 @@ import {
   supplierFilterKey,
   type SelectionFilters,
 } from "@/lib/booking-selection";
+import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { audit } from "./audit";
 import {
   requestBookSpecsOf,
@@ -367,6 +370,149 @@ export interface SupplierRequestBatch {
   number: number;
 }
 
+const jointConsultaKey = (supplierId: string, family: string | null) =>
+  `${supplierId}|${family ?? ""}`;
+
+/**
+ * A consulta conjunta aberta do Supplier e da família do book (dono,
+ * 07/12/2026): a mais recente que ainda não virou pedido (nenhum produto com
+ * pedido) e que tem produto vivo (aberto, respondido ou aprovado). A consulta
+ * de um produto só, sem lote, ganha o lote aqui para receber os próximos.
+ * Nulo: nenhuma, e o produto abre uma consulta nova.
+ */
+export async function openJointConsulta(
+  supplierId: string,
+  family: string | null,
+): Promise<SupplierRequestBatch | null> {
+  const group = await findJointConsulta(supplierId, family);
+  if (!group) return null;
+  const [first] = group;
+  if (first.batchId) return { id: first.batchId, number: first.number };
+  const id = crypto.randomUUID();
+  await getStore().update("supplier_requests", first.id, { batchId: id });
+  return { id, number: first.number };
+}
+
+/** Os produtos da consulta conjunta aberta do Supplier e da família (só leitura). */
+export async function findJointConsulta(
+  supplierId: string,
+  family: string | null,
+): Promise<SupplierRequest[] | null> {
+  const store = getStore();
+  const rows = await withSchema(() =>
+    store.list("supplier_requests", { filter: { supplierId } }),
+  );
+  if (!rows.length) return null;
+  const lotIds = [...new Set(rows.map((r) => r.bookingLotId))];
+  const lots = await store.list("booking_lots", { filter: { id: lotIds } });
+  const familyOf = new Map(lots.map((l) => [l.id, l.familyCode ?? null]));
+  const alive = groupRequests(rows)
+    .filter(
+      (group) =>
+        !group.some((r) => r.orderId) &&
+        group.some((r) => JOINT_ALIVE.includes(r.status)) &&
+        group.every(
+          (r) => (familyOf.get(r.bookingLotId) ?? null) === (family ?? null),
+        ),
+    )
+    .sort((a, b) => latest(b).localeCompare(latest(a)));
+  const group = alive[0];
+  if (!group) return null;
+  return group.sort(
+    (a, b) => a.number - b.number || a.createdAt.localeCompare(b.createdAt),
+  );
+}
+
+/** Um produto da consulta conjunta, para a Seleção de itens. */
+export interface JointConsultaRow {
+  id: string;
+  number: number;
+  status: SupplierRequestStatus;
+  name: string;
+  photoId: string | null;
+  variant: string | null;
+  quantity: number;
+  /** Peças de cada programação (a única, na primeira). */
+  pieces: number[];
+  masterCartonQty: number | null;
+  cbmPerCarton: number | null;
+}
+
+export interface JointConsulta {
+  /** Id da 1ª solicitação (abre a consulta). */
+  id: string;
+  number: number;
+  rows: JointConsultaRow[];
+}
+
+/**
+ * Na Seleção de itens (dono, 07/12/2026): para cada item escolhível, a
+ * consulta conjunta aberta do Supplier e da família do book dele, que o
+ * produto vai integrar ao gravar a escolha. Chave: o id do item.
+ */
+export async function jointConsultasFor(
+  user: User,
+  items: ReadonlyArray<{ item: BookingItem; lot: BookingLot }>,
+): Promise<Record<string, JointConsulta>> {
+  if (!isWellmix(user)) return {};
+  const { bookingRecipientId } = await import("./booking-lots");
+  const byKey = new Map<string, Promise<SupplierRequest[] | null>>();
+  const out: Record<string, JointConsulta> = {};
+  for (const { item, lot } of items) {
+    const supplierId = bookingRecipientId(lot);
+    if (!supplierId) continue;
+    const family = lot.familyCode ?? null;
+    const key = jointConsultaKey(supplierId, family);
+    if (!byKey.has(key))
+      byKey.set(
+        key,
+        findJointConsulta(supplierId, family).catch(() => null),
+      );
+    const group = await byKey.get(key)!;
+    if (!group?.length) continue;
+    out[item.id] = {
+      id: group[0].id,
+      number: group[0].number,
+      rows: group
+        .filter((r) => r.status !== "cancelled" && r.status !== "declined")
+        .map((r) => ({
+          id: r.id,
+          number: r.number,
+          status: r.status,
+          name:
+            r.item.description ??
+            r.item.productName ??
+            r.item.factoryItemCode ??
+            r.id,
+          photoId: r.item.photoDocumentId ?? null,
+          variant: r.variant?.variation ?? null,
+          quantity: r.quantity,
+          pieces: r.schedule?.items.length
+            ? r.schedule.items.map((i) => i.quantity)
+            : [r.quantity],
+          masterCartonQty: r.item.masterCartonQty ?? null,
+          cbmPerCarton:
+            r.item.cbmPerCarton ??
+            cbmFromDimensions(
+              r.item.lengthCm ?? null,
+              r.item.widthCm ?? null,
+              r.item.heightCm ?? null,
+            ),
+        })),
+    };
+  }
+  return out;
+}
+
+const JOINT_ALIVE: readonly SupplierRequestStatus[] = [
+  "open",
+  "answered",
+  "approved",
+];
+
+const latest = (group: SupplierRequest[]) =>
+  group.reduce((max, r) => (r.createdAt > max ? r.createdAt : max), "");
+
 /**
  * Com `batches` (um por fornecedor, preenchido aqui), o produto entra na
  * solicitação do fornecedor em vez de ganhar número próprio, e o aviso ao
@@ -449,13 +595,19 @@ export async function openSupplierRequest(
     ? await store.list("booking_items", { filter: { id: altIds } })
     : [];
 
-  let batch = batches?.get(supplier.id) ?? null;
-  if (batches && !batch) {
-    batch = {
-      id: crypto.randomUUID(),
-      number: await store.nextNumber(COUNTER),
-    };
-    batches.set(supplier.id, batch);
+  // A consulta é do Supplier e da família do book (dono, 07/12/2026;
+  // docs/SUPPLIER_REQUESTS.md, "Consulta conjunta por Supplier e família"):
+  // o produto entra na consulta aberta deles até ela virar pedido.
+  const batchKey = jointConsultaKey(supplier.id, lot.familyCode ?? null);
+  let batch = batches?.get(batchKey) ?? null;
+  if (!batch) {
+    batch = await openJointConsulta(supplier.id, lot.familyCode ?? null);
+    if (!batch && batches)
+      batch = {
+        id: crypto.randomUUID(),
+        number: await store.nextNumber(COUNTER),
+      };
+    if (batch && batches) batches.set(batchKey, batch);
   }
   const number = batch ? batch.number : await store.nextNumber(COUNTER);
   const request = await store.create("supplier_requests", {

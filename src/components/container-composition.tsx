@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useCompositionSource } from "./composition-source";
 import { useRequestCustomer } from "./request-customer-context";
 import { Button, Card } from "./ui";
 import {
@@ -65,10 +66,16 @@ function goToRow(key: string) {
  */
 function useRequestComposition() {
   const shared = useRequestCustomer();
-  const dates = useMemo(() => shared?.planDates ?? [], [shared?.planDates]);
+  // Fora da Nova solicitação (Seleção de itens, pedido da consulta): a fonte
+  // própria da tela.
+  const source = useCompositionSource();
+  const dates = useMemo(
+    () => source?.dates ?? shared?.planDates ?? [],
+    [source?.dates, shared?.planDates],
+  );
   const loads = useMemo(
-    () => Object.values(shared?.loads ?? {}),
-    [shared?.loads],
+    () => source?.loads ?? Object.values(shared?.loads ?? {}),
+    [source?.loads, shared?.loads],
   );
   // O container de referência: o escolhido na 1ª linha de produto com um.
   const reference = loads.find((l) => l.capacityCbm && l.containerCode);

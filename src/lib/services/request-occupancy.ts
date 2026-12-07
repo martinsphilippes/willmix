@@ -66,9 +66,6 @@ export async function requestOccupancy(
   const fills = new Map(
     (await requestProductFills(user, t, products)).map((f) => [f.id, f]),
   );
-  const settings = await getSettings();
-  const container = referenceContainer(rows, settings.containerTypes);
-  if (!container) return null;
   const items: CompositionItem[] = rows.map((row) => {
     const fill = row.productId ? fills.get(row.productId) : undefined;
     const variant = row.variantId
@@ -93,6 +90,22 @@ export async function requestOccupancy(
       pieces,
     };
   });
+  return itemsOccupancy(items, rows);
+}
+
+/**
+ * A conta da Composição de containers para produtos já com a caixa, o CBM e
+ * as peças de cada programação (a Nova solicitação e o pedido da consulta),
+ * no container de referência (o da 1ª linha que escolheu um; sem nenhum, o
+ * 40HC). Nula sem composição.
+ */
+export async function itemsOccupancy(
+  items: readonly CompositionItem[],
+  chosen: readonly Pick<OccupancyRow, "containerCode">[] = [],
+): Promise<OccupancyCheck | null> {
+  const settings = await getSettings();
+  const container = referenceContainer(chosen, settings.containerTypes);
+  if (!container) return null;
   const rounds = Math.max(0, ...items.map((i) => i.pieces.length));
   if (!rounds) return null;
   const composition = containerComposition(
