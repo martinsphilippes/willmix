@@ -20,6 +20,7 @@ import { describe, expect, it } from "vitest";
  *   - formulário: o campo `name="price"` (ou amount, value…) e logo depois
  *     o `name="currency"`;
  *   - tradução: `{preço} {currency}`, "1 {currency}", "{n} 雷亚尔"…
+ *   - cabeçalho de CSV: "Preço;Moeda" (o certo é "Moeda;Preço").
  * O teste do E2E (`tests/e2e/fixtures.ts`) confere o texto das telas.
  * Achou um: ponha a moeda antes ou use `formatMoney`, que já sai
  * "R$ 1.234,56". Exceção de verdade (o valor não é dinheiro): ALLOWED.
@@ -28,7 +29,7 @@ import { describe, expect, it } from "vitest";
 /** `arquivo|tipo|trecho` que não é dinheiro, com o motivo. */
 const ALLOWED: Record<string, string> = {};
 
-const PRICE_WORD = String.raw`(?:price|Price|amount|Amount|total|Total|value|Value|fob|Fob|exw|Exw|cost|Cost|preco|valor)`;
+const PRICE_WORD = String.raw`(?:price|Price|amount|Amount|total|Total|value|Value|fob|Fob|exw|Exw|cost|Cost|preco|valor|received|Received|paid|Paid|due|Due)`;
 const CUR_WORD = String.raw`(?:currenc|Currenc|moeda|Moeda)`;
 const VALUE = String.raw`[^{}\x60]*(?:price|Price|amount|Amount|total|Total|value|Value|num\(|toLocaleString|toFixed|fmt\(|[mM]oney\(|[sS]um\()[^{}\x60]*`;
 const CURRENCY = String.raw`[^{}\x60]*${CUR_WORD}[^{}\x60]*`;
@@ -80,6 +81,10 @@ const CODE_PATTERNS: Array<[string, RegExp]> = [
 ];
 
 const I18N_PATTERNS: Array<[string, RegExp]> = [
+  [
+    "cabeçalho",
+    /(?:Preço|Valor|Price|Amount|Value|FOB|价格|单价|金额|采购价|总金额)[^;"\n]{0,30};(?:Moeda|Currency|币种|货币)/g,
+  ],
   [
     "tradução",
     /\{(?:price|amount|value|total|sum|due|paid|open|fob|sell|cost|v|p|max|min|from|to|target|rate|fx|base)\}\s*\{(?:currency|cur|ccy|code)\}/g,

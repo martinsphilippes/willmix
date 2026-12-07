@@ -372,20 +372,6 @@ function VariantForm({
             />,
           ),
         )}
-        {(showPrice ? NUMBER_FIELDS.slice(0, 1) : []).map(([k, integer]) =>
-          field(
-            k,
-            <input
-              name={k}
-              type="number"
-              step={integer ? 1 : "any"}
-              min={0}
-              inputMode={integer ? "numeric" : "decimal"}
-              defaultValue={value(k)}
-              className={`${inputDenseClass} mt-1`}
-            />,
-          ),
-        )}
         {showPrice
           ? field(
               "currency",
@@ -400,6 +386,20 @@ function VariantForm({
               </div>,
             )
           : null}
+        {(showPrice ? NUMBER_FIELDS.slice(0, 1) : []).map(([k, integer]) =>
+          field(
+            k,
+            <input
+              name={k}
+              type="number"
+              step={integer ? 1 : "any"}
+              min={0}
+              inputMode={integer ? "numeric" : "decimal"}
+              defaultValue={value(k)}
+              className={`${inputDenseClass} mt-1`}
+            />,
+          ),
+        )}
         {NUMBER_FIELDS.slice(1).map(([k, integer]) =>
           field(
             k,
