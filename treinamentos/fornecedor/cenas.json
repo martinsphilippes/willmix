@@ -3877,7 +3877,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Com a arte e o certificado prontos, a Wellmix gera o pedido de amostras e assina o contrato. Chegam duas pendências para você.",
+     "fala": "Com a arte e o certificado prontos, a Wellmix gera o pedido de amostras e assina o contrato. As duas tarefas que chegam para você ficam no passo \"Contrato\".",
      "alvo": {
       "seletor": "main table tbody"
      },
@@ -3886,52 +3886,72 @@
     },
     {
      "id": "p2",
-     "fala": "Atenção: hoje as duas aparecem com o mesmo título, \"Assinar o pedido\", e o mesmo texto. Uma abre o documento do pedido, para a assinatura. A outra abre a página do pedido, onde está o aceite das amostras. Comece por ela: use o ícone de abrir dessa linha.",
+     "fala": "No menu, abra o grupo \"Pedido\".",
      "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr:has(a[data-open-link]:not([href*=\"purchase-order\"]))",
-       "contem": "Pedido #1: Assinar o pedido"
-      }
+      "seletor": "aside button",
+      "contem": "Pedido"
      },
      "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "main table tbody tr:has(a[data-open-link]:not([href*=\"purchase-order\"]))",
-      "contem": "Pedido #1: Assinar o pedido"
-     },
-     "resumo": "Em Pendências, abra a linha \"Assinar o pedido\" que leva à página do pedido",
-     "destaque_em": {
-      "em": "outra"
-     },
+     "resumo": "No menu, abra \"Pedido\"",
      "espera": {
-      "url": "/app/orders/[^/?#]+$",
+      "seletor": "aside a[href='/app/flow/order/contract']"
+     }
+    },
+    {
+     "id": "p2b",
+     "fala": "E clique em \"Contrato\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/flow/order/contract']"
+     },
+     "acao": "clicar",
+     "rotulo": "Contrato",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Contrato\"",
+     "espera": {
+      "url": "/app/flow/order/contract$",
       "rede": true
      }
     },
     {
      "id": "p3",
-     "fala": "O pedido abre no marco \"Contrato\". Há dois itens esperando você: comece pelo \"Pedido de amostras aceito pelo fornecedor\".",
+     "fala": "A lista tem uma linha por pedido, com quantas ações são suas e a próxima. Abra o pedido pelo ícone no fim da linha.",
      "alvo": {
-      "seletor": "main li",
-      "contem": "Pedido de amostras aceito pelo fornecedor"
+      "seletor": "main a[data-step-order-open]"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir o pedido no passo",
+     "rotulo_lado": "esquerda",
+     "resumo": "Na linha do pedido, clique no ícone \"Abrir o pedido no passo\"",
+     "espera": {
+      "url": "/app/flow/order/contract/",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3b",
+     "fala": "Em \"Ações deste passo\", as duas são suas: o aceite do pedido de amostras e a assinatura do documento. Comece pelo aceite.",
+     "alvo": {
+      "seletor": "li[data-flow-order-requirement=\"sample_order_supplier\"]"
      },
      "acao": "mostrar"
     },
     {
      "id": "p4",
-     "fala": "Nesse item, clique em \"Pedido de amostras\".",
+     "fala": "Clique em \"Abrir o pedido de amostras\".",
      "alvo": {
-      "seletor": "a[data-sample-order-link=\"sample_order_supplier\"]"
+      "seletor": "a",
+      "dentro": {
+       "seletor": "li[data-flow-order-requirement=\"sample_order_supplier\"]"
+      }
      },
      "acao": "clicar",
-     "rotulo": "Pedido de amostras",
-     "rotulo_lado": "acima",
-     "resumo": "No item do aceite, clique no botão vermelho \"Pedido de amostras\"",
+     "rotulo": "Abrir o pedido de amostras",
+     "rotulo_lado": "abaixo",
+     "resumo": "Clique em \"Abrir o pedido de amostras\"",
      "espera": {
       "url": "/samples",
       "rede": true
-     },
-     "zoom": 1.3
+     }
     },
     {
      "id": "p5",
@@ -4007,8 +4027,8 @@
     "tipo": "suavez",
     "titulo": "Aceitar o pedido de amostras",
     "itens": [
-     "Em Pendências, abra a linha \"Assinar o pedido\" que leva à página do pedido (não ao documento)",
-     "No item \"Pedido de amostras aceito pelo fornecedor\", clique no botão vermelho \"Pedido de amostras\"",
+     "No menu, em \"Pedido\", clique em \"Contrato\" e abra o pedido pelo ícone no fim da linha",
+     "Na ação \"Pedido de amostras aceito pelo fornecedor\", clique em \"Abrir o pedido de amostras\"",
      "Escreva o nome completo e marque a caixinha \"Li o pedido de amostras e concordo…\"",
      "Clique em \"Aceitar o pedido de amostras\""
     ]
@@ -4499,29 +4519,48 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Com o sinal confirmado, chega a pendência do pedido: \"Inspeção\". Antes de tudo, informe a produção e a data de saída.",
+     "fala": "Com o sinal confirmado, a produção começa. O primeiro passo é seu: informar os dados da produção e a data de saída, o ETD. Hoje esse passo ainda não aparece nas Pendências: o caminho é o aviso do sino.",
      "alvo": {
-      "seletor": "main table tbody tr",
-      "contem": "Pedido #1: Inspeção"
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Clique no sino, no alto.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "clicar",
+     "rotulo": "Avisos",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no sino",
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2b",
+     "fala": "O aviso \"Pedido de compra número 1: produção liberada\" diz que o sinal foi pago e a produção pode começar.",
+     "alvo": {
+      "seletor": "main tr",
+      "contem": "produção liberada"
      },
      "acao": "mostrar"
     },
     {
-     "id": "p2",
-     "fala": "Na linha dela, clique no ícone de abrir, à direita.",
+     "id": "p2c",
+     "fala": "Na linha dele, clique em \"Resolver\".",
      "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr",
-       "contem": "Pedido #1: Inspeção"
-      }
+      "seletor": "[data-notification-open]",
+      "contem": "produção liberada"
      },
      "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "main table tbody tr",
-      "contem": "Pedido #1: Inspeção"
-     },
-     "resumo": "Em Pendências, clique no ícone de abrir na linha \"Pedido #1: Inspeção\"",
+     "rotulo": "Resolver",
+     "rotulo_lado": "esquerda",
+     "resumo": "No aviso \"produção liberada\", clique em \"Resolver\"",
      "espera": {
       "url": "/app/orders/[^/?#]+",
       "rede": true
@@ -4529,14 +4568,14 @@
     },
     {
      "id": "p3",
-     "fala": "Esta é a tela do pedido. Abra \"Ver o restante do pedido\", mais abaixo.",
+     "fala": "O pedido abre. As abas organizam o pedido: o cartão \"Produção\" fica em \"Operação\".",
      "alvo": {
-      "seletor": "[data-order-rest-toggle]"
+      "seletor": "button[data-tab=\"order-tab-operation\"]"
      },
      "acao": "clicar",
-     "rotulo": "Ver o restante do pedido",
-     "rotulo_lado": "acima",
-     "resumo": "Clique em \"Ver o restante do pedido\"",
+     "rotulo": "Operação",
+     "rotulo_lado": "abaixo",
+     "resumo": "Clique na aba \"Operação\"",
      "espera": {
       "seletor": "[data-production-plan]"
      }
@@ -4635,11 +4674,49 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "a[data-open-link]",
-       "dentro": {
-        "seletor": "main table tbody tr",
-        "contem": "Pedido #1: Inspeção"
-       }
+       "seletor": "aside button",
+       "contem": "Pedido"
+      },
+      "espera": {
+       "seletor": "aside a[href='/app/flow/order/orders']"
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "aside a[href='/app/flow/order/orders']"
+      },
+      "espera": {
+       "url": "/app/flow/order/orders",
+       "rede": true
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main a[data-flow-orders-list]"
+      },
+      "espera": {
+       "url": "/app/orders$",
+       "rede": true
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main table tbody tr a",
+       "n": 0
+      },
+      "espera": {
+       "url": "/purchase-order",
+       "rede": true
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main a",
+       "contem": "Etapas e pendências do pedido"
       },
       "espera": {
        "url": "/app/orders/[^/?#]+",
@@ -4649,7 +4726,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-order-rest-toggle]"
+       "seletor": "button[data-tab=\"order-tab-operation\"]"
       },
       "espera": {
        "seletor": "[data-production-plan]"
@@ -4734,8 +4811,8 @@
     "tipo": "suavez",
     "titulo": "Informar o ETD",
     "itens": [
-     "Em Pendências, clique no ícone de abrir na linha \"Pedido #1: Inspeção\"",
-     "Abra \"Ver o restante do pedido\" e ache o cartão \"Produção\"",
+     "No sino, ache o aviso \"produção liberada\" e clique em \"Resolver\"",
+     "No pedido, abra a aba \"Operação\" e ache o cartão \"Produção\"",
      "Escolha \"Fábrica\" ou \"Trade\" e informe o ETD",
      "Clique em \"Salvar produção\""
     ]
@@ -4770,14 +4847,14 @@
    "id": "m7-c2-relatorio",
    "tipo": "tela",
    "capitulo": "2 · Relatório de inspeção",
-   "estado": "f2-m7-base",
+   "estado": "f2-m7-relatorio",
    "inicio": {
     "url": "/app"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "Com o produto pronto, chega a pendência \"Preencher o relatório de inspeção\". É uma linha por produto do pedido.",
+     "fala": "Quando a Wellmix aprova a pré-produção, chega a pendência \"Preencher o relatório de inspeção\". O relatório tem uma linha por produto do pedido.",
      "alvo": {
       "seletor": "main table tbody tr",
       "contem": "Preencher o relatório de inspeção"
@@ -5130,7 +5207,7 @@
    "id": "m7-c2-cuidado",
    "tipo": "tela",
    "capitulo": "2 · Relatório de inspeção",
-   "estado": "f2-m7-base",
+   "estado": "f2-m7-relatorio",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -5303,14 +5380,14 @@
     },
     {
      "id": "p1",
-     "fala": "A lista mostra o que espera você: o vídeo da produção do pedido número 1. Clique em \"Resolver\".",
+     "fala": "A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 1. Abra pelo ícone no fim da linha.",
      "alvo": {
-      "seletor": "main a[data-flow-case-open]"
+      "seletor": "main a[data-step-order-open]"
      },
      "acao": "clicar",
-     "rotulo": "Resolver",
+     "rotulo": "Abrir o pedido no passo",
      "rotulo_lado": "esquerda",
-     "resumo": "Na linha do pedido, clique em \"Resolver\"",
+     "resumo": "Na linha do pedido, clique no ícone \"Abrir o pedido no passo\"",
      "espera": {
       "url": "/app/flow/production/inspection/",
       "rede": true
@@ -5330,7 +5407,7 @@
      "resumo": "Em \"Vídeo da produção\", escolha o vídeo",
      "acao_em": "fim",
      "espera": {
-      "seletor": "li[data-flow-order-requirement=\"production_video\"][data-status=\"done\"]",
+      "some": "li[data-flow-order-requirement=\"production_video\"]",
       "rede": true
      }
     },
@@ -5358,13 +5435,13 @@
      "rotulo_lado": "esquerda",
      "resumo": "Na declaração \"Produto conforme o pedido\", clique em \"Confirmar\"",
      "espera": {
-      "seletor": "li[data-flow-order-requirement][data-status=\"done\"]:has-text(\"Produto conforme o pedido\")",
+      "some": "li[data-step-action=\"open\"]:has-text(\"Produto conforme o pedido\")",
       "rede": true
      }
     },
     {
      "id": "p5",
-     "fala": "Declaração feita. Agora a Wellmix valida cada produto: aprova, devolve uma linha para correção ou reprova o produto.",
+     "fala": "Declaração feita: as duas ações foram para a tabela \"Já feito\". Agora a Wellmix valida cada produto: aprova, devolve uma linha para correção ou reprova o produto.",
      "alvo": {
       "seletor": "[data-inspection-walk]"
      },
@@ -5387,7 +5464,7 @@
     "tipo": "suavez",
     "titulo": "Vídeo e declaração",
     "itens": [
-     "Em \"Produção\", \"Inspeção\", clique em \"Resolver\" na linha do pedido",
+     "Em \"Produção\", \"Inspeção\", abra o pedido pelo ícone no fim da linha",
      "Em \"Vídeo da produção\", escolha o vídeo",
      "Na declaração \"Produto conforme o pedido\", clique em \"Confirmar\""
     ]
@@ -6190,7 +6267,7 @@
       "seletor": "#container-origin-step-container_loaded input[name=\"value\"]"
      },
      "acao": "digitar",
-     "valor": "200 caixas, sem avarias.",
+     "valor": "975 caixas, sem avarias.",
      "rotulo": "Check de carga",
      "rotulo_lado": "esquerda",
      "resumo": "Escreva o check de carga: caixas, danos e observações",
@@ -6580,7 +6657,7 @@
     },
     {
      "id": "p4",
-     "fala": "A tabela mostra as caixas do pedido, as carregadas e as que faltam. Aqui, o total do pedido é 200.",
+     "fala": "A tabela mostra as caixas do pedido, as carregadas e as que faltam. Aqui, o pedido enche um container: novecentas e setenta e cinco caixas.",
      "alvo": {
       "seletor": "[data-load-line]"
      },
@@ -6593,7 +6670,7 @@
       "seletor": "form[data-shipping-load-form] input[name^=\"add_\"]"
      },
      "acao": "digitar",
-     "valor": "120",
+     "valor": "600",
      "rotulo": "Subiram agora",
      "rotulo_lado": "acima",
      "resumo": "Em \"Subiram agora\", digite as caixas deste lançamento",
@@ -6618,7 +6695,7 @@
     },
     {
      "id": "p7",
-     "fala": "O pedido vai sendo abatido: cento e vinte carregadas, faltam oitenta.",
+     "fala": "O pedido vai sendo abatido: seiscentas carregadas, faltam trezentas e setenta e cinco.",
      "alvo": {
       "seletor": "[data-load-line]"
      },
@@ -6631,7 +6708,7 @@
       "seletor": "form[data-shipping-load-form] input[name^=\"add_\"]"
      },
      "acao": "digitar",
-     "valor": "80",
+     "valor": "375",
      "rotulo": "Subiram agora",
      "rotulo_lado": "acima",
      "resumo": "Lance as caixas que faltavam"
@@ -7019,7 +7096,7 @@
       "seletor": "form[data-shipping-form=invoice] [data-doc-line] input[name^=\"pieces_\"]"
      },
      "acao": "digitar",
-     "valor": "2300",
+     "valor": "11600",
      "rotulo": "Peças",
      "rotulo_lado": "acima",
      "conta_passo": false,
@@ -7310,77 +7387,67 @@
     },
     {
      "id": "p9",
-     "fala": "Em \"Marcos do pedido\", as etapas em que você atua ou acompanha vêm em dois blocos: Pedido e Produção. Aqui, a inspeção já está concluída, e o embarque segue em andamento, com a companhia marítima.",
+     "fala": "O pedido abre em abas: Resumo, Produtos, Marcos, Documentos, Operação e Financeiro. Clique em \"Marcos\".",
      "alvo": {
-      "seletor": "#order-stages"
+      "seletor": "button[data-tab=\"order-tab-milestones\"]"
      },
-     "acao": "mostrar",
-     "foco": false
+     "acao": "clicar",
+     "rotulo": "Marcos",
+     "rotulo_lado": "abaixo",
+     "resumo": "Clique na aba \"Marcos\"",
+     "espera": {
+      "seletor": "[data-milestone]"
+     }
     },
     {
      "id": "p9b",
-     "fala": "Logo abaixo ficam as partes do pedido com tela própria, cada uma com o botão \"Abrir\". A Ficha de compra segue em andamento.",
+     "fala": "A tabela mostra cada marco em que você atua ou acompanha, em dois blocos, Pedido e Produção: a situação, o andamento, o prazo e com quem está. Aqui, a inspeção já está concluída, e o embarque segue em andamento, com a companhia marítima.",
      "alvo": {
-      "seletor": "[data-order-parts]"
+      "seletor": "[data-milestone]",
+      "contem": "Embarque"
      },
      "acao": "mostrar"
     },
     {
      "id": "p10",
-     "fala": "O bloco \"Pedido\" está fechado, porque tudo nele está concluído. Clique nele para abrir.",
+     "fala": "A página do pedido só acompanha. A ação se faz na tela do passo: o ícone no fim da linha leva até ela.",
      "alvo": {
-      "seletor": "[data-milestone-block-toggle=\"order\"]"
+      "seletor": "a[data-milestone-step-href]"
      },
-     "acao": "clicar",
-     "rotulo": "Pedido",
-     "rotulo_lado": "direita",
-     "resumo": "Clique no bloco \"Pedido\" para abrir",
-     "espera": {
-      "seletor": "[data-milestone-details=\"contract\"]"
-     }
+     "acao": "mostrar",
+     "rotulo": "Abrir o passo",
+     "rotulo_lado": "esquerda"
     },
     {
      "id": "p10b",
-     "fala": "Numa etapa concluída, como o contrato, \"Ver detalhes\" mostra o que foi feito nela.",
+     "fala": "Logo abaixo ficam as partes do pedido com tela própria, cada uma com \"Abrir\": a Ficha de compra, o documento do pedido e a produção.",
      "alvo": {
-      "seletor": "[data-milestone-details=\"contract\"] > summary"
-     },
-     "acao": "clicar",
-     "rotulo": "Ver detalhes",
-     "rotulo_lado": "esquerda",
-     "resumo": "Numa etapa concluída, clique em \"Ver detalhes\"",
-     "espera": {
-      "seletor": "[data-milestone-details=\"contract\"][open]"
-     }
-    },
-    {
-     "id": "p10c",
-     "fala": "A etapa abre ali mesmo, com cada item, quem fez e quando.",
-     "alvo": {
-      "seletor": "[data-milestone=\"contract\"]"
+      "seletor": "[data-order-part-open=\"sheet\"]"
      },
      "acao": "mostrar",
-     "foco": false
+     "rotulo": "Abrir",
+     "rotulo_lado": "esquerda"
     },
     {
      "id": "p11",
-     "fala": "Os documentos, a produção e o container ficam em \"Ver o restante do pedido\", no fim da página.",
+     "fala": "Os arquivos do pedido ficam na aba \"Documentos\".",
      "alvo": {
-      "seletor": "[data-order-rest-toggle]"
+      "seletor": "button[data-tab=\"order-tab-documents\"]"
      },
      "acao": "clicar",
-     "rotulo": "Ver o restante do pedido",
+     "rotulo": "Documentos",
      "rotulo_lado": "abaixo",
-     "resumo": "Clique em \"Ver o restante do pedido\"",
+     "resumo": "Clique na aba \"Documentos\"",
      "espera": {
-      "seletor": "#order-documents"
+      "seletor": "main a[href^='/api/files/']"
      }
     },
     {
      "id": "p11b",
-     "fala": "A lista de documentos mostra os arquivos do pedido, com a data de envio e se já foram vistos.",
+     "fala": "A lista mostra os arquivos do pedido, com a data de envio e se já foram vistos e confirmados.",
      "alvo": {
-      "seletor": "#order-documents"
+      "seletor": "main table",
+      "contem": "packing-list"
      },
      "acao": "mostrar"
     },
@@ -7413,7 +7480,7 @@
      "Clique em \"Lista de todos os pedidos\"",
      "Clique no número de um pedido",
      "Clique em \"Etapas e pendências do pedido\"",
-     "Abra o bloco \"Pedido\" e use \"Ver detalhes\" numa etapa concluída"
+     "Veja a aba \"Marcos\" e a aba \"Documentos\""
     ]
    },
    "passos": [
@@ -8188,7 +8255,7 @@
     },
     {
      "id": "p2",
-     "fala": "O pedido filho chega com as pendências que você já conhece. Aqui, as duas são do pedido número 2. As duas aparecem como \"Assinar o pedido\": a que abre a página do pedido é o aceite do pedido de amostras; a outra, a assinatura do contrato.",
+     "fala": "O pedido filho chega com as pendências que você já conhece, aqui do pedido número 2: a assinatura do contrato e, no passo \"Contrato\", o aceite do pedido de amostras.",
      "alvo": {
       "seletor": "main table tbody"
      },
