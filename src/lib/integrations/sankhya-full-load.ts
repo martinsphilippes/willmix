@@ -19,6 +19,7 @@ import {
   missingViewColumns,
   PRODUCT_VIEW,
   productRowFromView,
+  productSupplierFromView,
   SUPPLIER_VIEW,
   IMPORT_PAYMENT_VIEW,
 } from "./sankhya-views";
@@ -35,6 +36,7 @@ import {
   upsertProductSuppliers,
   upsertProducts,
   upsertSuppliersFromView,
+  type ContextScope,
   type ImportLine,
   type ImportOutcome,
 } from "./sankhya-import";
@@ -236,7 +238,9 @@ export async function runFullLoad(
   progress.startedAt ??= new Date().toISOString();
   const erp = await getSankhyaErpSettings();
   const codEmp = erp.codEmp ?? null;
-  const ctx = await importContext(user, true);
+  // Um contexto por lote, só com os cadastros dos códigos do lote (antes, a
+  // cada 30 s, as tabelas inteiras de parceiros e produtos; 07/12/2026).
+  const out: ImportLine[] = [];
   const key = FULL_LOAD_KEY[entity];
   const limit = ROWS[entity];
 
@@ -244,9 +248,9 @@ export async function runFullLoad(
   // tempo, a próxima rodada continua do último lote gravado.
   let counted = 0;
   const persist = async () => {
-    for (const line of ctx.out.slice(counted))
+    for (const line of out.slice(counted))
       progress.counts[line.outcome] = (progress.counts[line.outcome] ?? 0) + 1;
-    counted = ctx.out.length;
+    counted = out.length;
     progress.updatedAt = new Date().toISOString();
     await writeSetting(keyOf(entity), progress);
   };
@@ -308,6 +312,10 @@ export async function runFullLoad(
       rows = all.filter((r, i) => i < limit.max || r[key] === lastProd);
     }
     const truncated = rows.length < all.length;
+    const fromView = progress.source === "view";
+    if (entity === "products" && fromView) rows = rows.map(productRowFromView);
+    const ctx = await importContext(user, true, fullLoadScope(entity, rows));
+    ctx.out = out;
 
     if (entity === "paymentConditions") {
       await upsertPaymentConditions(ctx, rows);
@@ -323,8 +331,6 @@ export async function runFullLoad(
     } else if (entity === "stockBalances") {
       await applyStockBalances(ctx, rows);
     } else {
-      const fromView = progress.source === "view";
-      if (fromView) rows = rows.map(productRowFromView);
       const groupCodes = [
         ...new Set(rows.map((r) => r.CODGRUPOPROD).filter((v) => v != null)),
       ];
@@ -370,9 +376,61 @@ export async function runFullLoad(
   } while (Date.now() - started + lastBatchMs < budgetMs);
 
   await persist();
-  if (ctx.out.length)
-    await auditImport(user, `full:${entity}`, ctx.out, { lines: !brief });
-  return { progress, lines: ctx.out };
+  if (out.length)
+    await auditImport(user, `full:${entity}`, out, { lines: !brief });
+  return { progress, lines: out };
+}
+
+/** Código do Sankhya como o portal grava (sem zeros à esquerda). */
+const codeOf = (v: unknown): string[] => {
+  const raw = v == null ? "" : String(v).trim();
+  if (!raw || raw === "0") return [];
+  return /^\d{1,12}$/.test(raw)
+    ? [...new Set([raw, String(Number(raw))])]
+    : [raw];
+};
+
+/**
+ * Os cadastros do portal que um lote da carga completa usa (mais os sem
+ * código, que a carga liga por CNPJ, nome ou SKU). Os grupos vão inteiros:
+ * casam também pelo nome e são poucos.
+ */
+export function fullLoadScope(
+  entity: FullLoadEntity,
+  rows: SankhyaRow[],
+): ContextScope {
+  const pick = (...cols: string[]) =>
+    rows.flatMap((r) => cols.flatMap((c) => codeOf(r[c])));
+  switch (entity) {
+    case "partners":
+      return {
+        parties: pick("COD_FORNECEDOR", "CODPARC"),
+        products: [],
+        lines: [],
+      };
+    case "customers":
+      return { parties: pick("COD_CLIENTE"), products: [], lines: [] };
+    case "products":
+      return {
+        parties: pick("CODPARCFORN"),
+        products: pick("CODPROD"),
+        lines: "all",
+      };
+    case "productSuppliers": {
+      const parsed = rows
+        .map(productSupplierFromView)
+        .filter((r): r is NonNullable<typeof r> => r != null);
+      return {
+        parties: parsed.map((r) => r.supplierCode),
+        products: parsed.map((r) => r.productCode),
+        lines: [],
+      };
+    }
+    case "stockBalances":
+      return { parties: [], products: pick("CODPROD"), lines: [] };
+    default:
+      return { parties: [], products: [], lines: [] };
+  }
 }
 
 /**
@@ -395,7 +453,12 @@ async function runImportConditionsLoad(
   }
   const now = new Date().toISOString();
   const before = await getFullLoadProgress("paymentConditions");
-  const ctx = await importContext(user, true);
+  // As condições não usam parceiros nem produtos.
+  const ctx = await importContext(user, true, {
+    parties: [],
+    products: [],
+    lines: [],
+  });
   await upsertImportConditions(ctx, table.rows);
   const counts: FullLoadProgress["counts"] = {};
   for (const line of ctx.out)

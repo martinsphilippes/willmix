@@ -24,7 +24,7 @@ export const pt = {
   "sankhyaLoad.server.queued": "Na fila do servidor",
   "sankhyaLoad.daily.title": "Rodada diária automática",
   "sankhyaLoad.daily.hint":
-    "Todo dia, às 23h10 (Brasília), o portal recarrega do Sankhya, sozinho, os cadastros e, em seguida, os pedidos de compra: o que nasceu no Sankhya entra no portal e o que mudou lá é atualizado. Cadastros da rodada: {list}. Um cadastro que falha fica de fora da rodada, com o erro aqui e o aviso aos administradores; os outros e os pedidos seguem.",
+    "Todo dia, às 03h00 (Brasília), o portal recarrega do Sankhya, sozinho, os cadastros e, em seguida, os pedidos de compra: o que nasceu no Sankhya entra no portal e o que mudou lá é atualizado. Cadastros da rodada: {list}. Um cadastro que falha fica de fora da rodada, com o erro aqui e o aviso aos administradores; os outros e os pedidos seguem.",
   "sankhyaLoad.daily.running": "Em andamento",
   "sankhyaLoad.daily.started": "Começou em {date}.",
   "sankhyaLoad.daily.finished": "Terminou em {date}.",
@@ -225,7 +225,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaLoad.server.queued": "In the server queue",
   "sankhyaLoad.daily.title": "Automatic daily run",
   "sankhyaLoad.daily.hint":
-    "Every day at 11:10 pm (Brasília), the portal reloads the master data from Sankhya on its own and then the purchase orders: what was created in Sankhya enters the portal and what changed there is updated. Master data in the run: {list}. A load that fails is left out of the run, with the error shown here and a notice to the administrators; the others and the orders go on.",
+    "Every day at 3:00 am (Brasília), the portal reloads the master data from Sankhya on its own and then the purchase orders: what was created in Sankhya enters the portal and what changed there is updated. Master data in the run: {list}. A load that fails is left out of the run, with the error shown here and a notice to the administrators; the others and the orders go on.",
   "sankhyaLoad.daily.running": "Running",
   "sankhyaLoad.daily.started": "Started on {date}.",
   "sankhyaLoad.daily.finished": "Finished on {date}.",
@@ -417,7 +417,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sankhyaLoad.server.queued": "在服务器队列中",
   "sankhyaLoad.daily.title": "每日自动运行",
   "sankhyaLoad.daily.hint":
-    "每天 23:10（巴西利亚时间），系统自动从 Sankhya 重新加载主数据，随后加载采购订单：Sankhya 中新建的进入系统，变更的被更新。本轮主数据：{list}。失败的主数据本轮跳过，错误显示在此并通知管理员；其余主数据和订单继续。",
+    "每天 03:00（巴西利亚时间），系统自动从 Sankhya 重新加载主数据，随后加载采购订单：Sankhya 中新建的进入系统，变更的被更新。本轮主数据：{list}。失败的主数据本轮跳过，错误显示在此并通知管理员；其余主数据和订单继续。",
   "sankhyaLoad.daily.running": "进行中",
   "sankhyaLoad.daily.started": "开始于 {date}。",
   "sankhyaLoad.daily.finished": "结束于 {date}。",

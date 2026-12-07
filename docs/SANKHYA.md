@@ -289,7 +289,9 @@ A carga procurava o fornecedor pelo código **e** pelo tipo "Fornecedor". O cada
 
 Até 02/12/2026 nenhum cadastro do Sankhya atualizava sozinho. Só a carga dos pedidos tinha rodada diária, e os cadastros dependiam do administrador recomeçar cada carga na tela (as últimas eram de 11 a 20/11/2026). Fornecedor ou fábrica criados no Sankhya depois da carga não existiam no portal, e o "Criar pedido" da Consulta exige o CODPARC do fornecedor.
 
-**Todo dia, às 02:10 UTC (23:10 em Brasília)**, o cron da Vercel chama `/api/jobs/sankhya-daily`, que começa a rodada (`src/lib/services/sankhya-daily.ts`, estado em `settings`, chave `sankhya.ordersDaily`). É uma rodada só, num estado só:
+**Todo dia, às 06:00 UTC (03:00 em Brasília)**, o cron da Vercel chama `/api/jobs/sankhya-daily`, que começa a rodada (`src/lib/services/sankhya-daily.ts`, estado em `settings`, chave `sankhya.ordersDaily`). É uma rodada só, num estado só:
+
+Horário e leitura por lote (dono, 07/12/2026): a rodada passou de 23:10 para 03:00 (Brasília), longe do uso do portal; e cada lote da carga dos cadastros lê do portal só os parceiros, clientes e produtos dos códigos do lote, mais os sem código, que a carga liga por CNPJ, nome ou SKU (`fullLoadScope` em `src/lib/integrations/sankhya-full-load.ts`; o fornecedor da última nota de importação entra por `ensureParties`). Os grupos continuam lidos inteiros (poucos, e casam também pelo nome). Antes, a cada 30 s, as tabelas inteiras de parceiros (32 mil) e produtos (17 mil).
 
 | Fase         | O que faz                                                                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -318,7 +320,7 @@ Na tela (Configurações → Sankhya → Carga do Sankhya, quadro **Rodada diár
 
 | O quê (entidade da carga)                         | Origem no Sankhya                          | Quando                                                 | Leva (carga de 11 a 20/11/2026) |
 | ------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ | ------------------------------- |
-| Condições de pagamento (`paymentConditions`)      | VW_AD_CONDPAGTO_IMPORT_WELL (TGFTPV se falhar) | Rodada diária, 23:10 (Brasília)                        | menos de 1 min                  |
+| Condições de pagamento (`paymentConditions`)      | VW_AD_CONDPAGTO_IMPORT_WELL (TGFTPV se falhar) | Rodada diária, 03:00 (Brasília)                        | menos de 1 min                  |
 | Locais de estoque (`stockLocations`)              | TGFLOC                                     | Rodada diária                                          | menos de 1 min                  |
 | Fornecedores (`partners`)                         | `VW_AD_FORNECEDOR_WELL` (TGFPAR se falhar) | Rodada diária                                          | ~12 min (5,7 mil)               |
 | Vendedores / RCAs (`sellers`)                     | `VW_AD_VENDEDOR_WELL` (TGFVEN se falhar)   | Rodada diária                                          | segundos                        |
