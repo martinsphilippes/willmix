@@ -184,7 +184,7 @@ export const canOrderInquiry = (user: User) =>
   canOpen(user, "orders") &&
   can(user, "purchaseOrder.generate");
 
-async function sankhyaState(): Promise<InquirySankhyaState> {
+export async function sankhyaState(): Promise<InquirySankhyaState> {
   const { getSankhyaErpSettings, getSankhyaConfigStatus } =
     await import("@/lib/integrations/sankhya-settings");
   const [erp, credentials] = await Promise.all([

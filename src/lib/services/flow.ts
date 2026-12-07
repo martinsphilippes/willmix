@@ -63,7 +63,10 @@ export type FlowCase = Omit<Task, "kind"> & {
     | "receiving_return"
     | "preproduction_plan"
     | "sales_sample"
-    | "sales_product";
+    | "sales_product"
+    | "partner_book_preparing"
+    | "book_draft"
+    | "inquiry_order";
   /** Vendas → Ofertas: o produto com a venda ativada. */
   productId?: string | null;
 };
@@ -321,6 +324,179 @@ export const flowSalesCasesFor = cache(
   },
 );
 
+/** Campos comuns dos casos do menu sem prazo nem pedido. */
+const looseCase = {
+  dueAt: null,
+  overdue: false,
+  due: "none" as const,
+  daysLeft: null,
+  orderId: null,
+  customerId: null,
+  ownerUserId: null,
+};
+
+/**
+ * Books (dono, 07/12/2026; docs/FLOW_MENU.md, "Balões do menu"): do lado do
+ * parceiro, os books que a empresa dele lançou e ainda preenche (falta
+ * "Enviar para Wellmix Conferir"); do lado da Wellmix, o book em rascunho
+ * (falta fechar), com quem o importou ou, no book que o parceiro enviou e
+ * ninguém da Wellmix pegou, com quem supervisiona os books.
+ */
+export const flowBookCasesFor = cache(
+  async (user: User): Promise<FlowCase[]> => {
+    if (!canOpen(user, "booking")) return [];
+    const store = getStore();
+    const { ownsParty, ownsUser, partyFilter } =
+      await import("@/lib/auth/profile-view");
+    if (!isWellmix(user)) {
+      if (!user.partyId) return [];
+      const lots = await store
+        .list("booking_lots", {
+          filter: { partnerId: partyFilter(user), status: "preparing" },
+        })
+        .catch(() => []);
+      return lots
+        .filter((lot) => ownsParty(user, lot.partnerId ?? null))
+        .map(
+          (lot): FlowCase => ({
+            ...looseCase,
+            kind: "partner_book_preparing",
+            title: lot.fileName,
+            detail: "",
+            text: {
+              title: "flow.books.preparing.title",
+              detail: "flow.books.preparing.detail",
+              values: { name: lot.fileName },
+            },
+            link: `/app/booking/${lot.id}`,
+            sinceAt: lot.createdAt,
+            group: "partner_book_preparing",
+          }),
+        );
+    }
+    const lots = await store
+      .list("booking_lots", { filter: { status: "draft" } })
+      .catch(() => []);
+    if (!lots.length) return [];
+    const { canSuperviseBooks } = await import("./booking-lots");
+    const supervisor = await canSuperviseBooks(user);
+    return lots
+      .filter((lot) =>
+        lot.ownerUserId ? ownsUser(user, lot.ownerUserId) : supervisor,
+      )
+      .map(
+        (lot): FlowCase => ({
+          ...looseCase,
+          kind: "book_draft",
+          title: `Book nº ${lot.number}`,
+          detail: lot.fileName,
+          text: {
+            title: "flow.books.draft.title",
+            detail: "flow.books.draft.detail",
+            values: { n: lot.number, name: lot.fileName },
+          },
+          link: `/app/booking/${lot.id}`,
+          ownerUserId: lot.ownerUserId ?? null,
+          sinceAt: lot.statusChangedAt ?? lot.createdAt,
+          group: "book_draft",
+        }),
+      );
+  },
+);
+
+/**
+ * Consulta (dono, 07/12/2026; docs/FLOW_MENU.md, "Balões do menu"): a
+ * consulta com todos os itens decididos e os aprovados cadastrados, ainda
+ * sem o pedido (`inquiryOrderSummary(...).canOrder`, a regra do quadro
+ * "Pedido da consulta"): "Criar pedido", de quem gera o pedido de compra.
+ */
+export const flowInquiryOrderCasesFor = cache(
+  async (user: User): Promise<FlowCase[]> => {
+    if (!isWellmix(user) || !canOpen(user, "quotes")) return [];
+    const { can } = await import("@/lib/auth/function-access");
+    if (user.role !== "admin" && !can(user, "purchaseOrder.generate"))
+      return [];
+    const store = getStore();
+    const waiting = await store
+      .list("supplier_requests", {
+        filter: { status: "approved", orderId: null },
+      })
+      .catch(() => []);
+    if (!waiting.length) return [];
+    const { groupRequests, requestGroupKey } =
+      await import("@/lib/supplier-requests");
+    const keys = new Set(waiting.map(requestGroupKey));
+    // Os outros itens das mesmas consultas (decididos ou não).
+    const batched = waiting.filter((r) => r.batchId);
+    const siblings = batched.length
+      ? await store.list("supplier_requests", {
+          filter: { batchId: [...new Set(batched.map((r) => r.batchId!))] },
+        })
+      : [];
+    const byId = new Map(
+      [...waiting, ...siblings]
+        .filter((r) => keys.has(requestGroupKey(r)))
+        .map((r) => [r.id, r]),
+    );
+    const groups = groupRequests([...byId.values()]);
+    const productIds = [
+      ...new Set(
+        [...byId.values()]
+          .map((r) => r.productId)
+          .filter((x): x is string => !!x),
+      ),
+    ];
+    const [products, sankhya] = await Promise.all([
+      productIds.length
+        ? listByIds(store, "products", productIds)
+        : Promise.resolve([]),
+      import("./inquiry-order")
+        .then((m) => m.sankhyaState())
+        .catch(() => ({ on: false })),
+    ]);
+    const productOf = new Map(products.map((p) => [p.id, p]));
+    const { inquiryItemState, inquiryOrderSummary } =
+      await import("@/lib/inquiry-order");
+    const out: FlowCase[] = [];
+    for (const rows of groups) {
+      const summary = inquiryOrderSummary(
+        rows.map((r) =>
+          inquiryItemState(
+            r,
+            r.productId ? (productOf.get(r.productId) ?? null) : null,
+            sankhya.on,
+          ),
+        ),
+      );
+      if (!summary.canOrder) continue;
+      const anchor = [...rows].sort(
+        (a, b) => a.number - b.number || a.createdAt.localeCompare(b.createdAt),
+      )[0];
+      const decided = rows
+        .map((r) => r.decidedAt)
+        .filter((x): x is string => !!x)
+        .sort()
+        .at(-1);
+      out.push({
+        ...looseCase,
+        kind: "inquiry_order",
+        title: `Consulta nº ${anchor.number}`,
+        detail: "",
+        text: {
+          title: "flow.inquiryOrder.title",
+          detail: "flow.inquiryOrder.detail",
+          values: { n: anchor.number, items: summary.ready },
+        },
+        link: `/app/supplier-requests/${anchor.id}/order`,
+        ownerUserId: anchor.createdByUserId ?? null,
+        sinceAt: decided ?? anchor.updatedAt,
+        group: "inquiry_order",
+      });
+    }
+    return out;
+  },
+);
+
 /** Todos os casos do menu do login: as pendências e os recebimentos abertos. */
 export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> => [
   ...(await flowTasksFor(user)),
@@ -334,6 +510,14 @@ export const flowCasesFor = cache(async (user: User): Promise<FlowCase[]> => [
   })),
   ...(await flowSalesCasesFor(user).catch((error: unknown) => {
     console.error("flowSalesCasesFor failed", error);
+    return [];
+  })),
+  ...(await flowBookCasesFor(user).catch((error: unknown) => {
+    console.error("flowBookCasesFor failed", error);
+    return [];
+  })),
+  ...(await flowInquiryOrderCasesFor(user).catch((error: unknown) => {
+    console.error("flowInquiryOrderCasesFor failed", error);
     return [];
   })),
 ]);

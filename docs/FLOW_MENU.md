@@ -206,6 +206,40 @@ Os parceiros (fornecedor, agência, certificadora, despachante, comex, agente de
 - Cada pendência cai no passo de onde vem (`flowStepsOf` em `src/lib/flow.ts`): pelo item da etapa (arte, certificado, die cut, assinatura, inspeção…), pelo passo do embarque e da importação (`stepKey`) ou pelo tipo. A pendência de etapa que junta itens de passos diferentes conta uma vez em cada um. Mensagem a responder não entra (fica no cabeçalho).
 - Grupo fechado mostra a soma dos itens; com o menu recolhido, um ponto. Vermelho quando alguma atrasou.
 
+## Balões do menu: o que espera cada login (dono, 07/12/2026)
+
+Pedido do dono: "na tela do supplier, quando ele tem atividades em aberto não estão aparecendo os balões no menu do sidebar indicando quantos itens ele tem para resolver (ex.: em Consultas). Em Consultas também não aparecem as pendências do lado da Wellmix. Vale a pena varrer o sistema todo."
+
+Regra: todo item do menu que leva a uma tela onde o login tem algo a fazer mostra o balão com quantos itens esperam por ele, pela regra das Pendências (de quem é a vez, docs/TURNS.md). O balão sai de duas fontes (layout, `src/app/app/layout.tsx`):
+
+1. **Item com passo do fluxo** (`step` em `src/lib/nav.ts`): os casos do passo (`countByStep`), como antes.
+2. **Item sem passo** (as telas próprias dos parceiros e do cliente): o caso que não caiu em nenhum passo à vista no menu do login conta no item que acende na tela onde ele se resolve (o atalho do caso, `isActiveLink`), o primeiro na ordem do menu (`looseCounts`, `src/lib/nav-badges.ts`). Nenhum caso fica sem balão por falta de passo no menu, e nenhum conta duas vezes. Mensagens e Notificações seguem com as não lidas; "/app" (Pendências) segue com o total.
+
+Casos novos do menu, fora das Pendências (como o recebimento no CD; `src/lib/services/flow.ts`): `partner_book_preparing` e `book_draft` (`flowBookCasesFor`) e `inquiry_order` (`flowInquiryOrderCasesFor`). Leem as tabelas uma vez por página (cache do React), com os filtros da Visão por perfil (`partyFilter`, `ownsParty`, `ownsUser`). Área fora da fase do go-live: o item não aparece, então não há balão.
+
+| Item do menu | Quem | O que conta | Antes → agora |
+| --- | --- | --- | --- |
+| Pendências (`/app`, `/app/tasks`) | todos | o total das Pendências | igual |
+| Backlog → Entrada → Book | Wellmix | Supplier de book sem login (administrador), sourcing; **book em rascunho a fechar**: o do login (quem importou) e, para quem supervisiona os books, o que o parceiro enviou sem dono | só os dois primeiros → com o rascunho |
+| Backlog → Entrada → Reposição / Encomendas | Wellmix | reposição e encomenda a enviar para cotação; venda sem login do cliente (administrador) | igual |
+| Backlog → Seleção de itens | Wellmix | itens não trabalhados dos books travados para o login | igual |
+| Backlog → Estratégia de compra | Comprador, Diretoria de compras | escolher, aprovar, enviar | igual |
+| Backlog → Consulta | Wellmix | decidir a resposta do fornecedor (`supplierRequest.decide`), validar a amostragem (`sampling.validate`), escolher/aprovar a cotação de compra; **criar o pedido da consulta** (todos os itens decididos e os aprovados cadastrados, `inquiryOrderSummary(...).canOrder`, quem gera o pedido de compra) | sem o "Criar pedido" → com ele |
+| Backlog → Cadastrar produto | quem abre a tela | produto aprovado a cadastrar | igual |
+| Pedido, Produção, Entrega, Vendas, Financeiro, Cadastros → Produtos | Wellmix | os passos, como antes | igual |
+| Containers, Fretes, Tarifário, Contas a pagar, Materiais, Configurações e os outros sem passo | Wellmix | o caso sem passo à vista que se resolve na tela | sem balão → pelo lugar |
+| Meus books → Books | Supplier/Trading, Factory, Fornecedor com a tela | **books que a empresa lançou e ainda preenche** (falta enviar para a Wellmix) | sem balão → com |
+| Meus books → Consultas | Supplier/Trading, Factory, Fornecedor | convites de book, solicitações com a vez dele (responder, contraproposta, amostragem) e cotações de compra a responder (passo Cotação) | sem balão → com |
+| Conta corrente | fornecedor (com a chave ligada) | pagamento da Wellmix a confirmar | sem balão → com |
+| Pedido, Produção, Entrega (passos do parceiro) | fornecedor, agência, OCP, despachante, comex, agente de carga, marítima, transportadora, agência de marketing | os passos, como antes | igual |
+| Pedidos (`/app/orders`) | parceiros sem o passo Pedidos, cliente | o caso de pedido que não está num passo do menu dele (ex.: avaliar a compra, confirmar o recebimento) | sem balão → com |
+| Fretes | companhia marítima | frete a informar | sem balão → com |
+| NCM dos itens | despachante | NCM a classificar | sem balão → com |
+| Encomendas | cliente | confirmar o pedido (venda aguardando o cliente) | sem balão → com |
+| Painéis, Explorar, Multas, Tarifário do parceiro | — | nada espera ação ali | sem balão |
+
+Testes: `tests/unit/menu-badges.test.ts` (passos, `looseCounts` por papel e os casos novos lidos do banco) e `tests/e2e/menu-badges.spec.ts` (a Wellmix manda a consulta e o Supplier vê o balão em Consultas; ele responde e a Wellmix vê o balão em Consulta).
+
 ## Próximas etapas (divisão das telas que juntam muitas atividades)
 
 O detalhe do pedido (`/app/orders/[id]`) concentra quase todas as ações. Esta entrega já tira dele os passos do embarque, da importação, da certificação e das amostras (seção "Resolver aqui") e leva os demais casos à tela focada quando ela existe (Die Cut, documento do pedido, documentos de embarque, fotos reais). A segunda parte trouxe as raias de arte e as linhas de requisito (arte, validação, arte final, certificado), a inspeção dos SKUs, o follow da produção e as não conformidades da arte. A divisão segue por blocos, uma entrega por vez, sem remover o detalhe do pedido: as ações de cada passo passam a aparecer também na tela do passo (Arte, Certificação, Inspeção, Documentos de carga, Presença de carga…), reaproveitando os mesmos componentes e Server Actions.

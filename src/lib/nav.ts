@@ -553,7 +553,16 @@ export function navFor(
     [
       // Books (dono, 23/11/2026): a primeira opção de "Meus books", os books
       // da empresa dele (Fornecedor, Trading e quem mais recebe a tela).
-      ["booking", { href: "/app/booking", key: "nav.partnerBooks" }],
+      // O balão conta os books que ele ainda preenche (falta enviar à
+      // Wellmix; dono, 07/12/2026, "Balões do menu").
+      [
+        "booking",
+        {
+          href: "/app/booking",
+          key: "nav.partnerBooks",
+          step: "new-product/books",
+        },
+      ],
       // Consultas (dono, 27/11/2026; antes "Solicitações do cliente" e
       // "Cotações de compra"): o mesmo passo do fluxo numa tela e numa
       // tabela só, como na Wellmix: os convites para subir um book, as
@@ -565,6 +574,10 @@ export function navFor(
           href: "/app/supplier-requests",
           key: "nav.customerRequests",
           match: ["/app/supplier-requests/invites", "/app/purchase-quotes"],
+          // O balão (dono, 07/12/2026, "Balões do menu"): o passo Cotação,
+          // com os convites a responder, as solicitações com a vez dele
+          // (responder, contraproposta, amostragem) e as cotações de compra.
+          step: "new-product/negotiations",
         },
       ],
       // Pedidos (/app/orders) saiu do menu de quem tem o passo Pedidos no
