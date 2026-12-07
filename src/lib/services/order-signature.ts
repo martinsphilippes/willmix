@@ -1070,3 +1070,41 @@ export async function renderOrderDocumentPdf(
     printedAt: options.printedAt ?? new Date().toISOString(),
   });
 }
+
+/**
+ * A mesma folha do pedido em Excel (docs/ORDER_SIGNATURE.md, seção 2f), só
+ * para a Wellmix: os mesmos dados do PDF, com os números como número.
+ */
+export async function renderOrderDocumentXlsx(
+  view: Pick<
+    OrderSignatureView,
+    "order" | "document" | "hash" | "wellmix" | "supplier"
+  >,
+  options: {
+    printedBy?: string | null;
+    printedAt?: string;
+    origin?: string | null;
+  } = {},
+): Promise<Uint8Array> {
+  const [
+    { buildOrderSheet },
+    { loadOrderSheetPhotos },
+    { renderOrderSheetXlsx },
+  ] = await Promise.all([
+    import("./order-sheet"),
+    import("./order-sheet-pdf"),
+    import("./order-sheet-xlsx"),
+  ]);
+  const sheet = await buildOrderSheet(view.order, view.document, view.wellmix);
+  const photos = await loadOrderSheetPhotos(sheet);
+  return renderOrderSheetXlsx({
+    photos,
+    artworkUrl: options.origin
+      ? `${options.origin}/api/orders/${view.order.id}/artwork`
+      : null,
+    sheet,
+    hash: view.hash,
+    printedBy: options.printedBy ?? null,
+    printedAt: options.printedAt ?? new Date().toISOString(),
+  });
+}
