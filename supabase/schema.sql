@@ -1264,6 +1264,69 @@ create index if not exists "project_docs_by_collection" on public."project_docs"
 create index if not exists "project_docs_created" on public."project_docs" ("createdAt");
 create index if not exists "project_docs_created_id" on public."project_docs" ("createdAt", "id");
 
+create table if not exists public."pm_meetings" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."pm_meetings" enable row level security;
+alter table public."pm_meetings" add column if not exists "title" text;
+alter table public."pm_meetings" add column if not exists "status" text;
+alter table public."pm_meetings" add column if not exists "source" text;
+alter table public."pm_meetings" add column if not exists "startedBy" text;
+alter table public."pm_meetings" add column if not exists "startedAt" timestamptz;
+alter table public."pm_meetings" add column if not exists "endedAt" timestamptz;
+alter table public."pm_meetings" add column if not exists "extractedSeq" bigint;
+alter table public."pm_meetings" add column if not exists "extractLockUntil" timestamptz;
+alter table public."pm_meetings" add column if not exists "lastExtractAt" timestamptz;
+alter table public."pm_meetings" add column if not exists "lastError" text;
+alter table public."pm_meetings" add column if not exists "summary" text;
+create index if not exists "pm_meetings_created" on public."pm_meetings" ("createdAt");
+create index if not exists "pm_meetings_created_id" on public."pm_meetings" ("createdAt", "id");
+
+create table if not exists public."pm_meeting_segments" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."pm_meeting_segments" enable row level security;
+alter table public."pm_meeting_segments" add column if not exists "meetingId" text;
+alter table public."pm_meeting_segments" add column if not exists "seq" bigint;
+alter table public."pm_meeting_segments" add column if not exists "speaker" text;
+alter table public."pm_meeting_segments" add column if not exists "text" text;
+alter table public."pm_meeting_segments" add column if not exists "atSec" bigint;
+create unique index if not exists "pm_meeting_segments_by_meeting_seq" on public."pm_meeting_segments" ("meetingId", "seq");
+create index if not exists "pm_meeting_segments_created" on public."pm_meeting_segments" ("createdAt");
+create index if not exists "pm_meeting_segments_created_id" on public."pm_meeting_segments" ("createdAt", "id");
+
+create table if not exists public."pm_meeting_items" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."pm_meeting_items" enable row level security;
+alter table public."pm_meeting_items" add column if not exists "meetingId" text;
+alter table public."pm_meeting_items" add column if not exists "kind" text;
+alter table public."pm_meeting_items" add column if not exists "title" text;
+alter table public."pm_meeting_items" add column if not exists "detail" text;
+alter table public."pm_meeting_items" add column if not exists "quote" text;
+alter table public."pm_meeting_items" add column if not exists "atSec" bigint;
+alter table public."pm_meeting_items" add column if not exists "frente" text;
+alter table public."pm_meeting_items" add column if not exists "priority" text;
+alter table public."pm_meeting_items" add column if not exists "dueDate" text;
+alter table public."pm_meeting_items" add column if not exists "targetActivityId" text;
+alter table public."pm_meeting_items" add column if not exists "status" text;
+alter table public."pm_meeting_items" add column if not exists "decidedBy" text;
+alter table public."pm_meeting_items" add column if not exists "decidedAt" timestamptz;
+alter table public."pm_meeting_items" add column if not exists "rejectReason" text;
+alter table public."pm_meeting_items" add column if not exists "answer" text;
+alter table public."pm_meeting_items" add column if not exists "boardRef" text;
+alter table public."pm_meeting_items" add column if not exists "editedBy" text;
+alter table public."pm_meeting_items" add column if not exists "position" bigint;
+create index if not exists "pm_meeting_items_by_meeting" on public."pm_meeting_items" ("meetingId");
+create index if not exists "pm_meeting_items_created" on public."pm_meeting_items" ("createdAt");
+create index if not exists "pm_meeting_items_created_id" on public."pm_meeting_items" ("createdAt", "id");
+
 create table if not exists public."customer_groups" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),

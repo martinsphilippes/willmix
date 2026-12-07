@@ -195,6 +195,7 @@ import * as economicGroups from "./economic-groups";
 import * as training from "./training";
 import * as profileView from "./profile-view";
 import * as projectManagement from "./project-management";
+import * as meetings from "./meetings";
 import * as bookWork from "./book-work";
 import * as externalTeam from "./external-team";
 import * as accessState from "./access-state";
@@ -394,6 +395,7 @@ export const modulesPt = {
   ...training.pt,
   ...profileView.pt,
   ...projectManagement.pt,
+  ...meetings.pt,
   ...bookWork.pt,
   ...externalTeam.pt,
   ...accessState.pt,
@@ -602,6 +604,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...training.en,
   ...profileView.en,
   ...projectManagement.en,
+  ...meetings.en,
   ...bookWork.en,
   ...externalTeam.en,
   ...accessState.en,
@@ -810,6 +813,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...training.zh,
   ...profileView.zh,
   ...projectManagement.zh,
+  ...meetings.zh,
   ...bookWork.zh,
   ...externalTeam.zh,
   ...accessState.zh,

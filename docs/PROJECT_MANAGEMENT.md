@@ -135,3 +135,7 @@ Os dados do quadro não vão no HTML: ficam em `project_docs`. A carga inicial
   planilhas (.xlsx, .xls, .xlsm, .ods e .csv), além de imagens, vídeos, PDF e
   texto, até 20 MB. Quando o navegador não informa o tipo, o portal deduz pela
   extensão (`pjGuessType`). Na aba Documentos, o filtro ganhou "Planilhas".
+
+## Reuniões com o Well (dono, 07/12/2026)
+
+A subaba **Reuniões** (`/app/project-management/reunioes`) ouve o Meet pelo navegador, transcreve e organiza os pedidos do Well durante a chamada. No fim, a revisão conjunta inclui item a item no quadro: história nova no Backlog, item de checklist (reabrindo a história validada ou concluída) ou registro de decisão ou risco. Detalhes em docs/MEETINGS.md.

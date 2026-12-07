@@ -2464,6 +2464,73 @@ export interface ProjectDoc extends BaseRow {
 }
 
 /**
+ * Reunião com o Well (docs/MEETINGS.md, 07/12/2026): a call do Meet ouvida
+ * pelo portal, com os pedidos organizados ao vivo e revisados no fim, item a
+ * item, antes de entrar no quadro da Gestão do projeto.
+ */
+export interface PmMeeting extends BaseRow {
+  title: string;
+  /** live = captando; review = revisão do fim da call; done = encerrada. */
+  status: string;
+  /** Como o texto chegou: áudio do Meet ao vivo ou transcrição colada. */
+  source: string;
+  startedBy: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  /** Último trecho (seq) que a IA já organizou. */
+  extractedSeq: number | null;
+  /** Trava da organização (uma por vez): vale até esta hora. */
+  extractLockUntil: string | null;
+  lastExtractAt: string | null;
+  /** Último erro da IA ou da transcrição (código), para a tela avisar. */
+  lastError: string | null;
+  /** Resumo do fim da call (texto pronto para copiar). */
+  summary: string | null;
+}
+
+/** Trecho transcrito da reunião, na ordem (seq). */
+export interface PmMeetingSegment extends BaseRow {
+  meetingId: string;
+  seq: number;
+  /** wellmix = áudio da aba do Meet; belgos = microfone de quem conduz; text = colado. */
+  speaker: string;
+  text: string;
+  /** Segundos desde o início da reunião. */
+  atSec: number | null;
+}
+
+/** Pedido, ajuste, decisão, risco ou dúvida que a IA tirou da conversa. */
+export interface PmMeetingItem extends BaseRow {
+  meetingId: string;
+  /** story | checklist | decision | risk | question */
+  kind: string;
+  title: string;
+  detail: string | null;
+  /** Trecho exato da fala que originou o item. */
+  quote: string | null;
+  atSec: number | null;
+  frente: string | null;
+  /** alta | media | baixa */
+  priority: string | null;
+  /** Prazo citado na conversa (AAAA-MM-DD), nunca inventado. */
+  dueDate: string | null;
+  /** História do quadro que o item ajusta (kind = checklist). */
+  targetActivityId: string | null;
+  /** suggested | included | rejected | later | discarded */
+  status: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  rejectReason: string | null;
+  /** Resposta dada na call (kind = question). */
+  answer: string | null;
+  /** O que foi gravado no quadro: "atividades:PW-230", "registros:decisao-x". */
+  boardRef: string | null;
+  /** Editado à mão: a IA não muda mais o texto. */
+  editedBy: string | null;
+  position: number | null;
+}
+
+/**
  * Grupo econômico da carteira (docs/TRADE_COMERCIAL.md): lista montada à mão
  * pelo administrador ou por quem tem "Gerir carteira e trade" (dono,
  * 18/11/2026). O cliente entra pelo `parties.customerGroupId`.
@@ -5263,6 +5330,9 @@ export interface Tables {
   form_drafts: FormDraft;
   text_translations: TextTranslation;
   project_docs: ProjectDoc;
+  pm_meetings: PmMeeting;
+  pm_meeting_segments: PmMeetingSegment;
+  pm_meeting_items: PmMeetingItem;
   customer_groups: CustomerGroup;
   economic_group_shares: EconomicGroupShare;
   delivery_round_shares: DeliveryRoundShare;
@@ -6603,6 +6673,62 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_doc", type: "unique", columns: ["collection", "docId"] },
       { key: "by_collection", type: "key", columns: ["collection"] },
+    ],
+  },
+  pm_meetings: {
+    label: "Reuniões da Gestão do projeto",
+    columns: {
+      title: str(200, true),
+      status: str(20, true),
+      source: str(20, true),
+      startedBy: id(false),
+      startedAt: datetime(),
+      endedAt: datetime(),
+      extractedSeq: int(),
+      extractLockUntil: datetime(),
+      lastExtractAt: datetime(),
+      lastError: str(80),
+      summary: text(),
+    },
+    indexes: [],
+  },
+  pm_meeting_segments: {
+    label: "Trechos transcritos das reuniões",
+    columns: {
+      meetingId: id(),
+      seq: int(true),
+      speaker: str(20, true),
+      text: text(true),
+      atSec: int(),
+    },
+    indexes: [
+      { key: "by_meeting_seq", type: "unique", columns: ["meetingId", "seq"] },
+    ],
+  },
+  pm_meeting_items: {
+    label: "Itens das reuniões (pedidos, decisões, dúvidas)",
+    columns: {
+      meetingId: id(),
+      kind: str(20, true),
+      title: str(300, true),
+      detail: text(),
+      quote: text(),
+      atSec: int(),
+      frente: str(40),
+      priority: str(10),
+      dueDate: str(10),
+      targetActivityId: str(80),
+      status: str(20, true),
+      decidedBy: id(false),
+      decidedAt: datetime(),
+      rejectReason: text(),
+      answer: text(),
+      boardRef: str(120),
+      editedBy: id(false),
+      position: int(),
+    },
+    indexes: [
+      { key: "by_meeting", type: "key", columns: ["meetingId"] },
     ],
   },
   customer_groups: {
