@@ -626,7 +626,7 @@ export default async function BookingSelectionPage({
                 {seesPrice ? (
                   <>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                      {num(item.price)} {item.currency ?? ""}
+                      {item.currency ?? ""} {num(item.price)}
                     </td>
                     <td className={cx(td, "whitespace-nowrap")}>
                       {item.incoterm || dash}

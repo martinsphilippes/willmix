@@ -238,7 +238,7 @@ export function InquiryOrderLines({
                 </Td>
                 {showPrice ? (
                   <Td className="whitespace-nowrap tabular-nums">
-                    {num(l.price)} {l.currency ?? ""}
+                    {l.currency ?? ""} {num(l.price)}
                   </Td>
                 ) : null}
                 <Td className="whitespace-nowrap">{l.incoterm ?? "—"}</Td>
@@ -344,7 +344,7 @@ export function InquiryOrderLines({
                     className="whitespace-nowrap tabular-nums"
                     data-inquiry-order-line-total={l.id}
                   >
-                    {num(x.total, 2)} {x.total === null ? "" : l.currency}
+                    {x.total === null ? "" : l.currency} {num(x.total, 2)}
                   </Td>
                 ) : null}
               </tr>

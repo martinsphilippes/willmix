@@ -99,7 +99,7 @@ export function RequestVariant({
   const num = (v: number | null, max = 4) =>
     v === null ? "—" : v.toLocaleString(t.intl, { maximumFractionDigits: max });
   const money = (v: number | null) =>
-    v === null ? "—" : `${num(v)}${f.currency ? ` ${f.currency}` : ""}`;
+    v === null ? "—" : `${f.currency ? `${f.currency} ` : ""}${num(v)}`;
   const packed = f.units > 1;
   const inUnits = (n: number | null) =>
     n === null

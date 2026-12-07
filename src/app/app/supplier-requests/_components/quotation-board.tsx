@@ -512,7 +512,7 @@ export function QuoteHistoryList({
       {entries.map((e) => {
         const chips = [
           showPrice && num(e.price) !== null
-            ? `${num(e.price)} ${e.currency ?? ""}`.trim()
+            ? `${e.currency ?? ""} ${num(e.price)}`.trim()
             : null,
           e.incoterm,
           num(e.moq, 0) !== null ? `MOQ ${num(e.moq, 0)}` : null,

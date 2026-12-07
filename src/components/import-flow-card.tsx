@@ -259,13 +259,6 @@ export function ImportFlowCard({
       ) : null}
       {tpl.input === "money_file" ? (
         <>
-          <Input
-            name="amount"
-            inputMode="decimal"
-            required
-            placeholder={t("importFlow.amount")}
-            defaultValue={step?.amount ?? ""}
-          />
           {tpl.key === "origin_costs" ? (
             // Custos de origem (POP): na moeda em que a trading pagou.
             <Select
@@ -282,6 +275,13 @@ export function ImportFlowCard({
           ) : (
             <input type="hidden" name="currency" value="BRL" />
           )}
+          <Input
+            name="amount"
+            inputMode="decimal"
+            required
+            placeholder={t("importFlow.amount")}
+            defaultValue={step?.amount ?? ""}
+          />
         </>
       ) : null}
       {[

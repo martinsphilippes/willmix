@@ -451,11 +451,11 @@ export function SupplierResponseStrip({
           <InfoGrid>
             {seesPrice ? (
               <>
-                <InfoCell label={k("f.price")} mark="answerPrice">
-                  {n(r.supplierPrice)}
-                </InfoCell>
                 <InfoCell label={k("f.currency")} mark="answerCurrency">
                   {text(r.supplierCurrency)}
+                </InfoCell>
+                <InfoCell label={k("f.price")} mark="answerPrice">
+                  {n(r.supplierPrice)}
                 </InfoCell>
               </>
             ) : null}
@@ -534,10 +534,10 @@ export function SupplierResponseStrip({
           <InfoGrid>
             {seesPrice ? (
               <>
-                <InfoCell label={k("f.price")}>{n(proposal.price)}</InfoCell>
                 <InfoCell label={k("f.currency")}>
                   {text(proposal.currency)}
                 </InfoCell>
+                <InfoCell label={k("f.price")}>{n(proposal.price)}</InfoCell>
               </>
             ) : null}
             <InfoCell label={k("f.moq")}>{n(proposal.moq, 0)}</InfoCell>
@@ -580,11 +580,11 @@ export function SupplierResponseStrip({
                   <th className="px-2 py-1 font-medium">{k("rounds.who")}</th>
                   {seesPrice ? (
                     <>
-                      <th className="px-2 py-1 text-right font-medium">
-                        {k("f.price")}
-                      </th>
                       <th className="px-2 py-1 font-medium">
                         {k("f.currency")}
+                      </th>
+                      <th className="px-2 py-1 text-right font-medium">
+                        {k("f.price")}
                       </th>
                     </>
                   ) : null}
@@ -632,10 +632,10 @@ export function SupplierResponseStrip({
                       </td>
                       {seesPrice ? (
                         <>
+                          <td className="px-2 py-1">{text(v?.currency)}</td>
                           <td className="px-2 py-1 text-right tabular-nums">
                             {n(v?.price)}
                           </td>
-                          <td className="px-2 py-1">{text(v?.currency)}</td>
                         </>
                       ) : null}
                       <td className="px-2 py-1 text-right tabular-nums">

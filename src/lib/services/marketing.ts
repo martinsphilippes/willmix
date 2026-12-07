@@ -228,7 +228,7 @@ export async function offerKit(user: User, id: string) {
     "kit.offer",
     "marketing_kit",
     id,
-    `${kit.price} ${kit.currency}`,
+    `${kit.currency} ${kit.price}`,
   );
   await notify(
     { role: "customer", partyId: kit.customerId },
@@ -283,7 +283,7 @@ export async function purchaseKit(user: User, id: string) {
     "kit.purchase",
     "marketing_kit",
     id,
-    `${kit.price} ${kit.currency}`,
+    `${kit.currency} ${kit.price}`,
   );
   await notifyWellmix({
     kind: "action",
@@ -331,7 +331,7 @@ export async function confirmKitPayment(
     "kit.paid",
     "marketing_kit",
     id,
-    `${kit.price} ${kit.currency}`,
+    `${kit.currency} ${kit.price}`,
   );
   return updated;
 }

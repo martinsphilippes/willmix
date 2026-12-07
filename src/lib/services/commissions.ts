@@ -906,7 +906,7 @@ export async function approveEntries(user: User, ids: string[]) {
       "commission.approve",
       "commission_entry",
       id,
-      `Comissão aprovada: ${entry.amount} ${entry.currency}`,
+      `Comissão aprovada: ${entry.currency} ${entry.amount}`,
       { status: entry.status },
       { status: "approved" },
     );
@@ -998,7 +998,7 @@ export async function settleEntries(
     "commission.settle",
     "commission_payment",
     payment.id,
-    `Liquidação nº ${number}: ${payment.amount} ${payment.currency} em ${wanted.length} lançamento(s)`,
+    `Liquidação nº ${number}: ${payment.currency} ${payment.amount} em ${wanted.length} lançamento(s)`,
     null,
     payment,
   );

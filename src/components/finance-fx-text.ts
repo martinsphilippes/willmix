@@ -110,7 +110,7 @@ export function missingPaymentText(t: Translate, p: PaymentWithoutFx): string {
 
 /**
  * Referência ao lado do campo do câmbio do banco: a cotação automática do dia
- * da moeda do pagamento ("cotação automática de 09/11, 1 USD = R$ 5,5037").
+ * da moeda do pagamento ("cotação automática de 09/11, USD 1 = R$ 5,5037").
  * Só referência: o campo fica vazio para a pessoa digitar o do banco.
  */
 export function fxReferenceText(

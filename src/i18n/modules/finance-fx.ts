@@ -46,22 +46,22 @@ export const pt = {
   "finance.fx.estimatedCount": "pedidos estimados: {n}",
   "finance.fx.estimateNote":
     "~ = estimado: o que foi pago com o câmbio do banco informado usa esse câmbio; o que foi pago sem câmbio e o que falta pagar ao fornecedor usam a cotação automática do dia, até alguém informar o câmbio do banco.",
-  "finance.fx.unitHint": "R$ por 1 {currency}",
+  "finance.fx.unitHint": "R$ por {currency}",
   "finance.fx.unitHintAny": "R$ por 1 unidade da moeda",
   "finance.fx.unitHintShort": "R$ por 1 un.",
   "finance.fx.setTitle": "Informar câmbio",
   "finance.fx.setSave": "Salvar câmbio",
-  "finance.fx.bankLabel": "Câmbio do banco (R$ por 1 {currency})",
+  "finance.fx.bankLabel": "Câmbio do banco (R$ por {currency})",
   "finance.fx.bankLabelAny": "Câmbio do banco (R$ por 1 unidade)",
   "finance.fx.bankHint":
     "O que o banco cobrou. Sem ele, o custo fica estimado.",
   "finance.fx.reference":
-    "Referência: cotação automática de {day}, 1 {currency} = R$ {rate}",
+    "Referência: cotação automática de {day}, {currency} 1 = R$ {rate}",
   "finance.fx.referenceManual":
-    "Referência: câmbio manual, 1 {currency} = R$ {rate}",
+    "Referência: câmbio manual, {currency} 1 = R$ {rate}",
   "finance.fx.correct": "Corrigir câmbio",
   "orders.account.action.payment.fx": "Câmbio informado",
-  "finance.fx.paymentRate": "câmbio {rate} (R$ por 1 {currency})",
+  "finance.fx.paymentRate": "câmbio {rate} (R$ por {currency})",
   "finance.fx.paymentMissing":
     "sem câmbio: o custo deste pagamento fica estimado",
   "finance.fx.savedNotice":
@@ -111,22 +111,22 @@ export const en: Record<keyof typeof pt, string> = {
   "finance.fx.estimatedCount": "estimated orders: {n}",
   "finance.fx.estimateNote":
     "~ = estimate: what was paid with the bank rate entered uses that rate; what was paid without a rate and what is still payable to the supplier use the day's automatic quote until someone enters the bank rate.",
-  "finance.fx.unitHint": "BRL per 1 {currency}",
+  "finance.fx.unitHint": "BRL per {currency}",
   "finance.fx.unitHintAny": "BRL per 1 unit of the currency",
   "finance.fx.unitHintShort": "BRL per 1 unit",
   "finance.fx.setTitle": "Enter rate",
   "finance.fx.setSave": "Save rate",
-  "finance.fx.bankLabel": "Bank rate (BRL per 1 {currency})",
+  "finance.fx.bankLabel": "Bank rate (BRL per {currency})",
   "finance.fx.bankLabelAny": "Bank rate (BRL per 1 unit)",
   "finance.fx.bankHint":
     "What the bank charged. Without it, the cost stays estimated.",
   "finance.fx.reference":
-    "Reference: automatic quote of {day}, 1 {currency} = BRL {rate}",
+    "Reference: automatic quote of {day}, {currency} 1 = BRL {rate}",
   "finance.fx.referenceManual":
-    "Reference: manual rate, 1 {currency} = BRL {rate}",
+    "Reference: manual rate, {currency} 1 = BRL {rate}",
   "finance.fx.correct": "Correct rate",
   "orders.account.action.payment.fx": "Rate entered",
-  "finance.fx.paymentRate": "rate {rate} (BRL per 1 {currency})",
+  "finance.fx.paymentRate": "rate {rate} (BRL per {currency})",
   "finance.fx.paymentMissing": "no rate: this payment's cost is estimated",
   "finance.fx.savedNotice":
     "Payment rate saved: its cost is no longer estimated.",
@@ -172,19 +172,19 @@ export const zh: Record<keyof typeof pt, string> = {
   "finance.fx.estimatedCount": "估算订单：{n}",
   "finance.fx.estimateNote":
     "~ = 估算：已填写银行汇率的付款按该汇率；未填汇率的付款和尚未支付给供应商的部分按当日自动牌价，直到填写银行汇率。",
-  "finance.fx.unitHint": "每 1 {currency} 兑雷亚尔",
+  "finance.fx.unitHint": "每 {currency} 兑雷亚尔",
   "finance.fx.unitHintAny": "每 1 单位该币种兑雷亚尔",
   "finance.fx.unitHintShort": "每1单位兑雷亚尔",
   "finance.fx.setTitle": "填写汇率",
   "finance.fx.setSave": "保存汇率",
-  "finance.fx.bankLabel": "银行汇率（每 1 {currency} 兑雷亚尔）",
+  "finance.fx.bankLabel": "银行汇率（每 {currency} 兑雷亚尔）",
   "finance.fx.bankLabelAny": "银行汇率（每 1 单位兑雷亚尔）",
   "finance.fx.bankHint": "银行实际收取的汇率。不填则成本为估算。",
-  "finance.fx.reference": "参考：{day} 自动牌价，1 {currency} = {rate} 雷亚尔",
-  "finance.fx.referenceManual": "参考：手动汇率，1 {currency} = {rate} 雷亚尔",
+  "finance.fx.reference": "参考：{day} 自动牌价，{currency} 1 = R$ {rate}",
+  "finance.fx.referenceManual": "参考：手动汇率，{currency} 1 = R$ {rate}",
   "finance.fx.correct": "更正汇率",
   "orders.account.action.payment.fx": "已填写汇率",
-  "finance.fx.paymentRate": "汇率 {rate}（每 1 {currency} 兑雷亚尔）",
+  "finance.fx.paymentRate": "汇率 {rate}（每 {currency} 兑雷亚尔）",
   "finance.fx.paymentMissing": "未填汇率：该付款成本为估算",
   "finance.fx.savedNotice": "付款汇率已保存：其成本不再是估算。",
   "orders.error.payment_not_settled":

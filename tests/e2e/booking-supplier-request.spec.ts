@@ -281,7 +281,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(answers).toHaveText(["", "", ""]);
   await expect(
     page.locator("[data-supplier-table-confirm]"),
-  ).toHaveAccessibleName(/1[.,]25 USD/);
+  ).toHaveAccessibleName(/USD 1[.,]25/);
   for (const answer of await answers.all()) {
     await expect(answer).toHaveAccessibleName(/\S/);
     await expect(answer).toHaveAttribute("title", /\S/);
@@ -521,7 +521,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // A oferta vigente passou a ser a contraproposta: é ela que se aprova.
   await expect(
     page.locator("[data-supplier-table-confirm]"),
-  ).toHaveAccessibleName(/1[.,]3 USD/);
+  ).toHaveAccessibleName(/USD 1[.,]3/);
   await page.locator("[data-supplier-table-message]").click();
   await page.fill("[data-supplier-table-message-text]", "Ok, segue a caixa.");
   await page.click("[data-supplier-table-message-submit]");
@@ -1081,7 +1081,7 @@ test("tabela da solicitação: aprovar e recusar pedem confirmação", async ({
   await expect(box).toContainText(`Glass cup ${tag} 350ml`);
   await expect(
     box.locator('[data-supplier-table-offer-summary-value="price"]'),
-  ).toHaveText(/1[.,]25 USD/);
+  ).toHaveText(/USD 1[.,]25/);
   await expect(
     box.locator("[data-supplier-table-confirm-submit]"),
   ).toBeVisible();

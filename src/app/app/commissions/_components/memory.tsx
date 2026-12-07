@@ -9,7 +9,7 @@ import type { MemoryLine, ReplacedRule } from "@/lib/commission";
  */
 
 export const fmtMoney = (t: Translate, n: number, currency: string) =>
-  `${n.toLocaleString(t.intl, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  `${currency} ${n.toLocaleString(t.intl, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function pendingText(t: Translate, code: string) {
   const [kind, what] = code.split(":");

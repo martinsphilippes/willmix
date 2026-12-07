@@ -69,6 +69,13 @@ export function PricingSettings({
             defaultValue={s.marginPercent}
           />
         </Field>
+        <Field label={t("pricing.settings.freightCurrency")}>
+          <CurrencySelect
+            name="freightCurrency"
+            value={s.freightCurrency}
+            t={t}
+          />
+        </Field>
         <Field
           label={t("pricing.settings.freight")}
           hint={t("pricing.settings.freightHint")}
@@ -78,13 +85,6 @@ export function PricingSettings({
             name="freightPerCbm"
             watchField="freightCurrency"
             defaultAmount={s.freightPerCbm ?? null}
-          />
-        </Field>
-        <Field label={t("pricing.settings.freightCurrency")}>
-          <CurrencySelect
-            name="freightCurrency"
-            value={s.freightCurrency}
-            t={t}
           />
         </Field>
       </div>

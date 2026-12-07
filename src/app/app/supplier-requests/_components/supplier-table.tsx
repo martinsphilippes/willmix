@@ -287,8 +287,8 @@ export function SupplierRequestTable({
         : k(`col.${c}`);
   // Condições iniciais (primeira resposta) e finais (as que valem hoje).
   const conditionCols = [
-    "price",
     "currency",
+    "price",
     "moq",
     "incoterm",
     "leadTime",
@@ -411,7 +411,7 @@ export function SupplierRequestTable({
     const approve = offer?.confirmable
       ? {
           name: t("supplierRequests.table.confirm", {
-            price: [num(offer.conditions.price), offer.conditions.currency]
+            price: [offer.conditions.currency, num(offer.conditions.price)]
               .filter(Boolean)
               .join(" "),
           }),
@@ -431,7 +431,7 @@ export function SupplierRequestTable({
                 "price",
                 offer.conditions.price === null
                   ? "—"
-                  : [num(offer.conditions.price), offer.conditions.currency]
+                  : [offer.conditions.currency, num(offer.conditions.price)]
                       .filter(Boolean)
                       .join(" "),
               ],

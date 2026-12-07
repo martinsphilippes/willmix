@@ -186,9 +186,6 @@ export default async function DivergenceLotPage({
                   </Select>
                 </Field>
                 <div className="grid grid-cols-2 gap-2">
-                  <Field label={t("lot.finance.amount")}>
-                    <Input name="amount" inputMode="decimal" />
-                  </Field>
                   <Field label={t("lot.finance.currency")}>
                     <Select name="currency" defaultValue="USD">
                       {["USD", "BRL", "CNY", "EUR"].map((c) => (
@@ -197,6 +194,9 @@ export default async function DivergenceLotPage({
                         </option>
                       ))}
                     </Select>
+                  </Field>
+                  <Field label={t("lot.finance.amount")}>
+                    <Input name="amount" inputMode="decimal" />
                   </Field>
                 </div>
               </>

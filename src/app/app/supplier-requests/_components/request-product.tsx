@@ -155,7 +155,7 @@ export function DealSummary({
   t: Translate;
 }) {
   const parts = [
-    deal.price !== null ? `${deal.price} ${deal.currency ?? ""}`.trim() : null,
+    deal.price !== null ? `${deal.currency ?? ""} ${deal.price}`.trim() : null,
     deal.incoterm,
     deal.moq !== null ? `MOQ ${deal.moq}` : null,
     deal.leadTimeDays !== null

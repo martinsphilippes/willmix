@@ -381,7 +381,7 @@ export function PriceForecast({
                 {labels.resultTarget.replace("{target}", money(shown.target))}{" "}
                 {shown.value.maxPurchasePrice === null
                   ? "—"
-                  : `${num(shown.value.maxPurchasePrice, 4)} ${shown.value.maxPurchaseCurrency ?? ""}`}
+                  : `${shown.value.maxPurchaseCurrency ? `${shown.value.maxPurchaseCurrency} ` : ""}${num(shown.value.maxPurchasePrice, 4)}`}
                 {shown.value.maxPurchaseUsd !== null
                   ? ` (US$ ${num(shown.value.maxPurchaseUsd, 4)})`
                   : ""}

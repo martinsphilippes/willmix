@@ -3935,6 +3935,13 @@ export default async function OrderPage({
                   className="grid gap-2 border-t border-zinc-200 p-3 sm:grid-cols-2 lg:grid-cols-[10rem_8rem_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end"
                 >
                   <input type="hidden" name="orderId" value={order.id} />
+                  <Field label={t("common.currency")}>
+                    <CurrencySelect
+                      name="currency"
+                      value={finance.sellCurrency}
+                      t={t}
+                    />
+                  </Field>
                   <Field label={t("orders.value")}>
                     <MoneyInput
                       locale={t.intl}
@@ -3943,13 +3950,6 @@ export default async function OrderPage({
                       required
                       defaultAmount={finance.receivable}
                       className="w-full"
-                    />
-                  </Field>
-                  <Field label={t("common.currency")}>
-                    <CurrencySelect
-                      name="currency"
-                      value={finance.sellCurrency}
-                      t={t}
                     />
                   </Field>
                   <Field label={t("finance.method")}>
@@ -4296,6 +4296,9 @@ export default async function OrderPage({
                       <Textarea name="reason" required rows={2} />
                     </Field>
                   </div>
+                  <Field label={t("common.currency")}>
+                    <CurrencySelect name="currency" value="BRL" t={t} />
+                  </Field>
                   <Field label={t("orders.value")}>
                     <MoneyInput
                       locale={t.intl}
@@ -4304,9 +4307,6 @@ export default async function OrderPage({
                       required
                       className="w-full"
                     />
-                  </Field>
-                  <Field label={t("common.currency")}>
-                    <CurrencySelect name="currency" value="BRL" t={t} />
                   </Field>
                   <Field label={t("orders.penalty.responsible")}>
                     <Select search name="responsiblePartyId" defaultValue="">

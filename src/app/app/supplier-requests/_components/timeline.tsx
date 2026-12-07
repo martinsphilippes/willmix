@@ -64,11 +64,11 @@ export function RequestTimeline({
       ? null
       : n.toLocaleString(t.intl, { maximumFractionDigits: digits });
 
-  /** Os valores de um passo em pedaços curtos ("1,40 USD", "MOQ 1.000"…). */
+  /** Os valores de um passo em pedaços curtos ("USD 1,40", "MOQ 1.000"…). */
   const values = (e: SupplierRequestEvent) =>
     [
       showPrice && num(e.price) !== null
-        ? `${num(e.price)} ${e.currency ?? ""}`.trim()
+        ? `${e.currency ?? ""} ${num(e.price)}`.trim()
         : null,
       e.incoterm ?? null,
       num(e.moq, 0) !== null ? `MOQ ${num(e.moq, 0)}` : null,

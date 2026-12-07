@@ -336,7 +336,7 @@ export default async function PurchaseQuotePage({
         <p className="mt-1 flex flex-wrap gap-1">
           {[
             e.price != null
-              ? `${e.price.toLocaleString(t.intl, { maximumFractionDigits: 4 })} ${e.currency ?? ""}`.trim()
+              ? `${e.currency ?? ""} ${e.price.toLocaleString(t.intl, { maximumFractionDigits: 4 })}`.trim()
               : null,
             e.incoterm ?? null,
             e.moq != null ? `MOQ ${e.moq.toLocaleString(t.intl)}` : null,

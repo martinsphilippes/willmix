@@ -911,7 +911,7 @@ interface SentColumn {
  * 16/11/2026). Uma tabela, uma linha por item, um dado por coluna, na ordem
  * pedida; cada célula vem do seu campo do registro (preço, moeda e Incoterm;
  * caixa master e inner; capacidade em ml e tamanho em texto; as três
- * medidas), sem separar texto: "4 USD EXW" são três campos, "24 / 12" são a
+ * medidas), sem separar texto: "USD 4 EXW" são três campos, "24 / 12" são a
  * caixa master e a inner, "A4" é o tamanho. Os outros campos que o parceiro
  * preencheu (descrição, pesos, energia, programação e quantidades) vêm
  * depois, para nada da ficha se perder. Dado ausente: "—".
@@ -1003,18 +1003,18 @@ function SentItems({
       value: (i) => text(i.itemNumber),
     },
     {
-      key: "price",
-      label: label("price"),
-      width: 6.5,
-      align: "right",
-      value: (i) => number(i.price, 4),
-    },
-    {
       key: "currency",
       label: label("currency"),
       width: 5.5,
       align: "center",
       value: (i) => text(i.currency),
+    },
+    {
+      key: "price",
+      label: label("price"),
+      width: 6.5,
+      align: "right",
+      value: (i) => number(i.price, 4),
     },
     {
       key: "incoterm",
