@@ -55,6 +55,11 @@ export function SupplierPaymentPanel({
             value={view.installment.index}
           />
         ) : null}
+        <div className="w-[calc(50%-0.25rem)] min-w-0 sm:w-36">
+          <Field label={t("common.currency")}>
+            <CurrencySelect name="currency" value={view.currency} t={t} />
+          </Field>
+        </div>
         <div className="w-[calc(50%-0.25rem)] min-w-0 sm:w-40">
           <Field label={t("orders.value")}>
             <MoneyInput
@@ -65,11 +70,6 @@ export function SupplierPaymentPanel({
               defaultAmount={hasDue ? view.due : null}
               className="w-full"
             />
-          </Field>
-        </div>
-        <div className="w-[calc(50%-0.25rem)] min-w-0 sm:w-36">
-          <Field label={t("common.currency")}>
-            <CurrencySelect name="currency" value={view.currency} t={t} />
           </Field>
         </div>
         {/* Câmbio do banco em destaque (a moeda pode mudar no campo ao lado:

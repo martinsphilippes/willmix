@@ -12,7 +12,7 @@ export const STATUS_TONE: Record<SupplierRequestStatus, Tone> = {
 };
 
 /**
- * A resposta do fornecedor em uma linha ("Faz: 1,2 USD", "Não faz",
+ * A resposta do fornecedor em uma linha ("Faz: USD 1,2", "Não faz",
  * "Esperando"). Sem `showPrice` (Wellmix sem "Ver preço de compra"), só
  * "Faz".
  */
@@ -27,7 +27,7 @@ export function answerText(
     ? t("supplierRequests.answer.yesNoPrice")
     : t("supplierRequests.answer.yes", {
         price:
-          `${r.supplierPrice.toLocaleString(t.intl, { maximumFractionDigits: 4 })} ${r.supplierCurrency ?? ""}`.trim(),
+          `${r.supplierCurrency ?? ""} ${r.supplierPrice.toLocaleString(t.intl, { maximumFractionDigits: 4 })}`.trim(),
       });
 }
 

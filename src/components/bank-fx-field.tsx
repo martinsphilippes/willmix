@@ -18,7 +18,7 @@ export function BankFxField({
   t: Translate;
   /** Moeda do pagamento; nula quando a pessoa ainda escolhe a moeda. */
   currency: string | null;
-  /** "Referência: cotação automática de 09/11, 1 USD = R$ 5,5037". */
+  /** "Referência: cotação automática de 09/11, USD 1 = R$ 5,5037". */
   reference: string | null;
   className?: string;
 }) {

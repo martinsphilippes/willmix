@@ -214,20 +214,6 @@ export function ProposalFields({
       >
         {showPrice ? (
           <>
-            <Field label={l.price}>
-              <Input
-                name="price"
-                inputMode="decimal"
-                className="min-h-9"
-                value={price}
-                onChange={(e) => {
-                  fx.clear();
-                  setPrice(e.target.value);
-                }}
-                data-negotiation-price
-              />
-              <FxNoteLine note={fx.note} onKeep={fx.keep} />
-            </Field>
             <Field label={l.currency}>
               <Select
                 name="currency"
@@ -252,6 +238,20 @@ export function ProposalFields({
                   </option>
                 ))}
               </Select>
+            </Field>
+            <Field label={l.price}>
+              <Input
+                name="price"
+                inputMode="decimal"
+                className="min-h-9"
+                value={price}
+                onChange={(e) => {
+                  fx.clear();
+                  setPrice(e.target.value);
+                }}
+                data-negotiation-price
+              />
+              <FxNoteLine note={fx.note} onKeep={fx.keep} />
             </Field>
           </>
         ) : null}

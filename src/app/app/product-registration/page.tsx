@@ -666,7 +666,7 @@ function ProductTable({
               {seesPrice ? (
                 <Td className="whitespace-nowrap text-right tabular-nums">
                   {row.price !== null
-                    ? `${n(row.price)} ${row.currency ?? ""} ${row.incoterm ?? ""}`.trim()
+                    ? `${row.currency ?? ""} ${n(row.price)} ${row.incoterm ?? ""}`.trim()
                     : "—"}
                 </Td>
               ) : null}

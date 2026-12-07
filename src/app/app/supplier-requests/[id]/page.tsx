@@ -1286,7 +1286,7 @@ export default async function SupplierRequestPage({
               <span className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
                 {seesPrice ? (
                   <span className="tabular-nums">
-                    {num(item.price)} {item.currency ?? ""}
+                    {item.currency ?? ""} {num(item.price)}
                   </span>
                 ) : null}
                 {seesPrice &&

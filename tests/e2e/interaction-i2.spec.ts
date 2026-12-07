@@ -119,7 +119,7 @@ test("I2: Comprador ↔ Supplier na consulta, sem administrador", async ({
   await expect(page.locator("[data-supplier-table-pending]")).toBeVisible();
   await expect(
     page.locator("[data-supplier-table-confirm]"),
-  ).toHaveAccessibleName(/1[.,]3 USD/);
+  ).toHaveAccessibleName(/USD 1[.,]3/);
   await page.locator("[data-supplier-table-open]").click();
   await page.waitForURL(/[?&]view=item/);
   await expect(page.locator('[data-timeline-entry="proposal"]')).toContainText(

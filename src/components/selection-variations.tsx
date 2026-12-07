@@ -664,7 +664,7 @@ export function SelectionVariations({
         {seesPrice ? (
           <>
             <td className={cx(td, "whitespace-nowrap")} data-packing-price>
-              {num(sku.price)} {item.currency ?? ""}
+              {item.currency ?? ""} {num(sku.price)}
               {item.incoterm ? (
                 <span className="block text-xs text-zinc-500">
                   {item.incoterm}

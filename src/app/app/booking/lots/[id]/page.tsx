@@ -530,7 +530,7 @@ export default async function BookingLotPage({
     if (typeof value === "number")
       return col.field === "price" ? (
         <span className="whitespace-nowrap tabular-nums">
-          {shownNumber(value)} {item.currency ?? ""}
+          {item.currency ?? ""} {shownNumber(value)}
         </span>
       ) : (
         <span className="tabular-nums">{shownNumber(value)}</span>

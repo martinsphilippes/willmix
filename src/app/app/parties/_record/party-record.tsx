@@ -114,8 +114,8 @@ const PRODUCT_COLUMNS = [
   "name",
   "sku",
   "supplierSku",
-  "price",
   "currency",
+  "price",
   "moq",
   "primaryPhotoDocumentId",
 ] as const;

@@ -164,6 +164,13 @@ export default async function FreightPage({
                 <p className="text-xs leading-relaxed text-zinc-500 @2xs:col-span-2 @2xl:col-span-4">
                   {t("freight.form.hint")}
                 </p>
+                <Field label={t("freight.form.currency")}>
+                  <CurrencySelect
+                    name="currency"
+                    value={freight.currency ?? "USD"}
+                    t={t}
+                  />
+                </Field>
                 <Field label={t("freight.form.amount")}>
                   <MoneyInput
                     locale={t.intl}
@@ -171,13 +178,6 @@ export default async function FreightPage({
                     watchField="currency"
                     required
                     defaultAmount={freight.amount ?? null}
-                  />
-                </Field>
-                <Field label={t("freight.form.currency")}>
-                  <CurrencySelect
-                    name="currency"
-                    value={freight.currency ?? "USD"}
-                    t={t}
                   />
                 </Field>
                 <Field label={t("freight.form.transitDays")}>
