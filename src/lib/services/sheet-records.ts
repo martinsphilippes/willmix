@@ -1,3 +1,4 @@
+import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { getStore } from "@/lib/db";
@@ -167,7 +168,7 @@ export async function fillRecordsFromSheet(
   const store = getStore();
   const filled: RecordField[] = [];
   const supplier = await store.get("parties", supplierId);
-  if (supplier && supplier.type === "supplier") {
+  if (supplier && isSankhyaSupplierType(supplier.type)) {
     const patch: Partial<Party> = {};
     const location = clean(sheet.location);
     const storeNumber = clean(sheet.supplierStore);

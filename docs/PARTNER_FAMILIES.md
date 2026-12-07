@@ -14,13 +14,13 @@ Pedido do dono (18/11/2026): em Equipe Acessos e Parceiros > Equipe Externa, amp
 
 São dois níveis da mesma árvore de grupos do Sankhya.
 
-|               | Linhas atendidas (até 18/11/2026)                               | Grupo de produto (família) (agora)                  |
-| ------------- | --------------------------------------------------------------- | --------------------------------------------------- |
-| Nível         | O grupo do último nível (a linha de produto)                    | O grupo do 1º nível (o topo da árvore)              |
-| Cadastro      | `product_lines` (carga do Sankhya, `sankhyaCode`)               | `product_families` (carga do Sankhya, `code`)       |
-| Identificador | O id da linha                                                   | O código do grupo no Sankhya (CODGRUPOPROD)         |
-| Vínculo       | `supplier_lines` (fornecedor × linha), só o Fornecedor          | `party_families` (parceiro × família), os 4 tipos   |
-| Em produção   | 1.080 linhas, com 240 nomes repetidos em 502 linhas (ramos diferentes) | As famílias do 1º nível, cada uma com o código |
+|               | Linhas atendidas (até 18/11/2026)                                      | Grupo de produto (família) (agora)                |
+| ------------- | ---------------------------------------------------------------------- | ------------------------------------------------- |
+| Nível         | O grupo do último nível (a linha de produto)                           | O grupo do 1º nível (o topo da árvore)            |
+| Cadastro      | `product_lines` (carga do Sankhya, `sankhyaCode`)                      | `product_families` (carga do Sankhya, `code`)     |
+| Identificador | O id da linha                                                          | O código do grupo no Sankhya (CODGRUPOPROD)       |
+| Vínculo       | `supplier_lines` (fornecedor × linha), só o Fornecedor                 | `party_families` (parceiro × família), os 4 tipos |
+| Em produção   | 1.080 linhas, com 240 nomes repetidos em 502 linhas (ramos diferentes) | As famílias do 1º nível, cada uma com o código    |
 
 Nomes repetidos são grupos diferentes do Sankhya, como BRINQUEDOS 10000000 e BRINQUEDOS 110000000. A tela mostra o código ao lado do nome para distinguir.
 
@@ -104,10 +104,7 @@ Quem vence a cotação vira o fornecedor do pedido (decisão 1), então os três
 - **Início da produção** (`#production-start`, só o administrador): dias depois do contrato assinado. Vazio: o padrão das Configurações.
 - **Fatura ativa** (`#invoice-days`, só o administrador): dias depois dos documentos do embarque conferidos. Vazio: o padrão das Configurações.
 - **No servidor**: `saveSupplierPaymentTerms`, `setSupplierProductionStartDays` e `setSupplierInvoiceDays` aceitam os quatro tipos (`servesFamilies`). Os outros tipos continuam recusados.
-- **Continuam só do Fornecedor**:
-  - a compra direta pela "última compra";
-  - a página de conta do fornecedor (`/app/suppliers/<id>`, só consulta);
-  - o preenchimento automático da cidade, da loja e do telefone na ficha de compra (`src/lib/services/sheet-records.ts`).
+- **Continua só do Fornecedor**: a compra direta pela "última compra" (o caminho saiu do sistema em 01/12/2026). Desde 07/12/2026 (dono), a conta de fornecedores e o preenchimento automático da ficha de compra valem para os quatro tipos (seção abaixo).
 - **Testes**: `tests/unit/supplier-settings-types.test.ts` e `tests/e2e/partner-order-settings.spec.ts`.
 
 ## Fornecedor de qualquer tipo nas telas da Wellmix (dono, 06/12/2026)
@@ -125,7 +122,14 @@ Desde a reclassificação de 03/12/2026, quase todo fornecedor do Sankhya é Sup
 
 Código novo que pergunta "é fornecedor?" pelo `parties.type` usa `isSankhyaSupplierType`, nunca `=== "supplier"` (o papel do login, `users.role`, é outro assunto).
 
-Esperam a resposta do dono (os três itens de "Continuam só do Fornecedor" acima, mais os quadros Produtos, Visitas e Certificações da ficha do parceiro, as comissões por tipo e a limpeza dos cadastros).
+Respostas do dono (07/12/2026):
+
+- **Conta de fornecedores** (`/app/suppliers` e `/app/suppliers/<id>`, `customer-accounts.ts`): lista e abre os quatro tipos; o "Top fornecedores" do Painel do dono e a Avaliação de fornecedores levam a ela; ativar e desativar em massa também.
+- **Ficha de compra** (`sheet-records.ts`): a cidade, o nº da loja e o telefone digitados no bloco Fornecedor completam o cadastro do fornecedor de qualquer tipo (só o que o cadastro não tem).
+- **Comissões por tipo** (`buildOperation`, `commissions.ts`): o acordo por tipo Supplier/Trading (ou Factory) paga o fornecedor do pedido quando o cadastro dele é desse tipo; o tipo Fornecedor continua pagando o fornecedor do pedido, seja qual for o tipo.
+- **Fornecedor que vem de dentro da planilha da ficha técnica** (nome ou nº da loja, `resolveSupplier` em `product-sheet-import.ts`): não achado no cadastro, nasce **Factory**, como a fábrica do book. O fornecedor escolhido no campo da tela já é um cadastro e não muda.
+
+Ainda em aberto: os quadros Produtos, Visitas e Certificações da ficha do parceiro (Trading com até 14 mil produtos; precisam de paginação) e a limpeza dos cadastros do Sankhya (Configurações → Limpar), que hoje mantém Supplier/Trading e Factory.
 
 ## Dados reaproveitados e convertidos
 
@@ -170,15 +174,15 @@ Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **gr
 
 ## Onde está
 
-| Parte          | Arquivo                                                                                                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Regras puras   | `src/lib/party-families.ts`                                                                                                                                                                              |
-| Serviço        | `src/lib/services/product-families.ts`                                                                                                                                                                   |
-| Cotação        | `src/lib/services/purchase-quote.ts` (`supplierIdsForLines`, `inviteMore`)                                                                                                                               |
-| Ações          | `src/app/app/actions/party-families.ts`                                                                                                                                                                  |
+| Parte          | Arquivo                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regras puras   | `src/lib/party-families.ts`                                                                                                                                                                             |
+| Serviço        | `src/lib/services/product-families.ts`                                                                                                                                                                  |
+| Cotação        | `src/lib/services/purchase-quote.ts` (`supplierIdsForLines`, `inviteMore`)                                                                                                                              |
+| Ações          | `src/app/app/actions/party-families.ts`                                                                                                                                                                 |
 | Telas          | `src/components/party-families-card.tsx`, `src/components/party-families-picker.tsx`, `src/app/app/_party-accounts/detail.tsx` (Fornecedor), `src/app/app/parties/_record/party-record.tsx` (os outros) |
 | Convite manual | `src/lib/services/party-search.ts`, `src/app/api/parties/search/route.ts`, `src/components/party-picker.tsx`                                                                                            |
-| Textos         | `src/i18n/modules/party-families.ts`                                                                                                                                                                     |
+| Textos         | `src/i18n/modules/party-families.ts`                                                                                                                                                                    |
 | Testes         | `tests/unit/party-families.test.ts`, `tests/e2e/party-families.spec.ts`, `tests/e2e/purchase-quote.spec.ts`                                                                                             |
 
 ## O que ficou de fora

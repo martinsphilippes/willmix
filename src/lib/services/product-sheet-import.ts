@@ -1310,7 +1310,10 @@ async function resolveSupplier(
   if (!name) return null;
   const party = await store.create("parties", {
     ...PARTY_EXTRA_DEFAULTS,
-    type: "supplier",
+    // O fornecedor que vem de dentro da planilha (nome ou nº da loja) é a
+    // fábrica: nasce Factory (dono, 07/12/2026). O escolhido na tela já é
+    // um cadastro e não passa por aqui.
+    type: "factory",
     name: name.slice(0, 160),
     country: "China",
     email: null,

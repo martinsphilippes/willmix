@@ -479,25 +479,29 @@ const ITEM_EVENT: Record<string, CommissionEvent> = {
 
 export async function buildOperation(order: Order): Promise<Operation> {
   const store = getStore();
-  const [items, milestones, doneItems, payments, manual] = await Promise.all([
-    store.list("order_items", { filter: { orderId: order.id } }),
-    store
-      .list("order_milestones", {
-        filter: { orderId: order.id, status: "done" },
-      })
-      .catch(() => []),
-    store.list("requirements", {
-      filter: {
-        orderId: order.id,
-        key: Object.keys(ITEM_EVENT),
-        status: "done",
-      },
-    }),
-    store.list("payments", { filter: { orderId: order.id } }),
-    store
-      .list("commission_events", { filter: { orderId: order.id } })
-      .catch(() => []),
-  ]);
+  const [items, milestones, doneItems, payments, manual, supplier] =
+    await Promise.all([
+      store.list("order_items", { filter: { orderId: order.id } }),
+      store
+        .list("order_milestones", {
+          filter: { orderId: order.id, status: "done" },
+        })
+        .catch(() => []),
+      store.list("requirements", {
+        filter: {
+          orderId: order.id,
+          key: Object.keys(ITEM_EVENT),
+          status: "done",
+        },
+      }),
+      store.list("payments", { filter: { orderId: order.id } }),
+      store
+        .list("commission_events", { filter: { orderId: order.id } })
+        .catch(() => []),
+      order.supplierId
+        ? store.get("parties", order.supplierId).catch(() => null)
+        : Promise.resolve(null),
+    ]);
   const productIds = [
     ...new Set(items.map((i) => i.productId).filter((p): p is string => !!p)),
   ];
@@ -547,6 +551,11 @@ export async function buildOperation(order: Order): Promise<Operation> {
     partiesByType: {
       customer: order.customerId,
       supplier: order.supplierId,
+      // O acordo por tipo Supplier/Trading (ou Factory) paga o fornecedor do
+      // pedido quando ele é desse tipo (dono, 07/12/2026).
+      ...(supplier && supplier.type !== "supplier" && order.supplierId
+        ? { [supplier.type]: order.supplierId }
+        : {}),
       agency: order.agencyId ?? null,
       broker: order.brokerId ?? null,
       shipping_line: order.shippingLineId ?? null,
