@@ -58,9 +58,10 @@ describe("Gestão do projeto", () => {
   it("o menu ganha o grupo só para ele, com uma subaba por aba", () => {
     expect(projectManagementNav({ email: "outra@wellmix.com.br" })).toEqual([]);
     const [group] = projectManagementNav({ email: "well@wellmix.com.br" });
-    expect(group && "items" in group && group.items.map((l) => l.href)).toEqual(
-      PM_TABS.map((tab) => `/app/project-management/${tab}`),
-    );
+    expect(group && "items" in group && group.items.map((l) => l.href)).toEqual([
+      ...PM_TABS.map((tab) => `/app/project-management/${tab}`),
+      "/app/project-management/reunioes",
+    ]);
   });
 
   it("cada aba tem nome nos três idiomas e existe na plataforma", () => {

@@ -24,6 +24,12 @@ export const PROJECT_MANAGEMENT_PATH = "/app/project-management";
  */
 export const PM_TABS = ["projeto"] as const;
 
+/**
+ * Reuniões com o Well (docs/MEETINGS.md, 07/12/2026): tela do portal (não da
+ * plataforma), no mesmo grupo e com o mesmo acesso; sem o iframe do quadro.
+ */
+export const PM_MEETINGS_SEGMENT = "reunioes";
+
 /** Abas que o menu tinha até 01/12/2026: os endereços antigos levam ao quadro. */
 export const PM_OLD_TABS: readonly string[] = [
   "visao",
@@ -72,10 +78,17 @@ export function projectManagementNav(
     {
       key: "nav.group.projectManagement",
       icon: "chart",
-      items: PM_TABS.map((tab) => ({
-        href: `${PROJECT_MANAGEMENT_PATH}/${tab}`,
-        key: `pm.tab.${tab}` as DictionaryKey,
-      })),
+      items: [
+        ...PM_TABS.map((tab) => ({
+          href: `${PROJECT_MANAGEMENT_PATH}/${tab}`,
+          key: `pm.tab.${tab}` as DictionaryKey,
+        })),
+        // Reuniões com o Well (docs/MEETINGS.md, 07/12/2026).
+        {
+          href: `${PROJECT_MANAGEMENT_PATH}/${PM_MEETINGS_SEGMENT}`,
+          key: "pm.tab.reunioes" as DictionaryKey,
+        },
+      ],
     },
   ];
 }

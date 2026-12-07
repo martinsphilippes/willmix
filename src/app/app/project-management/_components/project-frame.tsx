@@ -14,6 +14,7 @@ import {
 } from "@/app/app/actions/project-management";
 import {
   isPmTab,
+  PM_MEETINGS_SEGMENT,
   PM_TABS,
   PROJECT_MANAGEMENT_PATH,
 } from "@/lib/project-management";
@@ -78,6 +79,11 @@ export function ProjectFrame({ src, title }: { src: string; title: string }) {
   const router = useRouter();
   const segment = useSelectedLayoutSegment();
   const tab = isPmTab(segment) ? segment : PM_TABS[0];
+  // Reuniões (docs/MEETINGS.md) são tela do portal: o quadro fica escondido
+  // (e só carrega quando alguém abre o quadro), sem perder o estado.
+  const meetings = segment === PM_MEETINGS_SEGMENT;
+  const [mounted, setMounted] = useState(!meetings);
+  if (!meetings && !mounted) setMounted(true);
   // O endereço inicial do iframe não muda: trocar de aba não recarrega a plataforma.
   const [initial] = useState(() => `${src}#${tab}`);
   const current = useRef(tab);
@@ -148,13 +154,19 @@ export function ProjectFrame({ src, title }: { src: string; title: string }) {
     return () => window.removeEventListener("message", onMessage);
   }, [router]);
 
+  if (!mounted) return null;
   return (
     <iframe
       ref={ref}
       src={initial}
       title={title}
       data-project-frame
-      className="block w-full rounded-lg border border-zinc-200 bg-white"
+      hidden={meetings}
+      className={
+        meetings
+          ? "hidden"
+          : "block w-full rounded-lg border border-zinc-200 bg-white"
+      }
       style={{
         height: height
           ? `${height}px`
