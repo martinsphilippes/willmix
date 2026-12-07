@@ -3,10 +3,14 @@ import {
   bookingSheet,
   createTeamLogin,
   grantTeamScreen,
+  clickPastOccupancyGate,
+  fillInquiryOrderContainer,
   importAndClose,
+  testFamily,
   login,
   selectAndOpenSupplierRequest,
   setManualFx,
+  stepItem,
 } from "./helpers";
 
 /*
@@ -38,13 +42,13 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Glass cup ${TAG} 350ml`),
     "Shenzhen Supplier A",
-    { checkSupplierPicker: true, typeSupplier: true },
+    { checkSupplierPicker: true, typeSupplier: true, family: testFamily() },
   );
   await importAndClose(
     page,
     bookingSheet("Guangzhou Supplier B", codeB, `Glass cup ${TAG} with handle`),
     "Guangzhou Supplier B",
-    { checkSupplierPicker: true, typeSupplier: true },
+    { checkSupplierPicker: true, typeSupplier: true, family: testFamily() },
   );
   await page.goto("/app/booking");
   await page.fill("[data-booking-lots-search]", codeA.slice(0, 6));
@@ -190,8 +194,8 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("[data-supplier-request-alternative]")).toHaveCount(
     0,
   );
-  // "Situação / SLA" (a geral do produto e, embaixo, o SLA; antes eram duas
-  // colunas) fecha a tabela, antes de "Ações", e o conjunto fica fixo à
+  // "Situação" (a geral do produto; o SLA e a amostragem têm colunas
+  // próprias desde 06/12/2026) fecha a tabela, antes de "Ações", e o conjunto fica fixo à
   // direita na rolagem (dono, 13/11/2026). Aqui com os três botões do
   // fornecedor; adiante, com os dois da Wellmix.
   const pinnedColumns = async () => {
@@ -340,6 +344,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page,
     bookingSheet("Shenzhen Supplier A", codeC, `Glass cup ${TAG} small`),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await login(page, plannerEmail);
   await page.goto(requestUrl);
@@ -418,12 +423,13 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // As duas colunas fixas, agora com os dois botões da Wellmix (o conjunto
   // fica mais estreito que o do fornecedor).
   expect(await pinnedColumns()).toBeLessThan(supplierPinned);
-  // "Situação / SLA": a situação geral do produto e, embaixo, o SLA. A
+  // "Situação": a situação geral do produto; o SLA na coluna Prazo (uma
+  // informação por coluna, dono, 06/12/2026). A
   // situação das condições finais é outra coluna, continua no lugar dela e
   // não fica fixa.
   const statusCell = page.locator("td[data-supplier-table-pin=status]");
   await expect(page.locator("th[data-supplier-table-pin=status]")).toHaveText(
-    "Situação / SLA",
+    "Situação",
   );
   await expect(statusCell).toHaveAttribute(
     "data-supplier-table-status",
@@ -434,7 +440,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   ).toHaveText("Respondida");
   // SLA: o selo e, à direita na mesma linha, o "+"; a data e a hora do prazo
   // começam recolhidas. "+" mostra embaixo do selo e vira "−"; "−" recolhe.
-  const sla = statusCell.locator("[data-supplier-request-sla]");
+  const sla = page.locator(
+    "td[data-supplier-table-deadline] [data-supplier-request-sla]",
+  );
   await expect(sla).toHaveAttribute("data-supplier-request-sla", "ok");
   await expect(sla).toContainText("No prazo");
   const slaToggle = sla.locator("[data-supplier-table-sla-toggle]");
@@ -648,9 +656,10 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // (só o administrador vê o login).
   await page.goto(requestUrl);
   // A linha desta solicitação (no lote não há o realce da atual).
-  const turnCell = page.locator(
-    `[data-supplier-table-row="${requestUrl.split("/").pop()}"] [data-supplier-table-turn]`,
+  const turnRow = page.locator(
+    `[data-supplier-table-row="${requestUrl.split("/").pop()}"]`,
   );
+  const turnCell = turnRow.locator("[data-supplier-table-turn]");
   await expect(turnCell).toHaveAttribute(
     "data-supplier-table-turn",
     "supplier",
@@ -660,9 +669,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "sampling_send",
   );
   await expect(turnCell).toContainText("Aguardando fornecedor");
-  await expect(
-    turnCell.locator("[data-supplier-table-turn-action]"),
-  ).toHaveText("Carregar a amostragem");
+  await expect(turnRow.locator("[data-supplier-table-turn-action]")).toHaveText(
+    "Carregar a amostragem",
+  );
   const turnWho = turnCell.locator('[data-request-responsible="ok"]');
   await expect(turnWho).toContainText("Fornecedor");
   await turnWho.click();
@@ -746,7 +755,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   );
   await page.goto(requestUrl);
   await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "wellmix");
-  const validateLink = turnCell.locator("[data-supplier-table-turn-action]");
+  const validateLink = turnRow.locator("[data-supplier-table-turn-action]");
   await expect(validateLink).toHaveText("Validar a amostragem");
   // Clicar leva ao lugar de agir: o quadro da amostragem, com a validação.
   await validateLink.click();
@@ -756,7 +765,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.click("[data-sampling-review=approve]");
   await page.waitForURL(/[?&]sampling=approved/);
   await expect(page.locator("[data-sampling=approved]")).toBeVisible();
-  // Na tabela, a situação mostra a aprovação e, embaixo, a amostragem (que
+  // Na tabela, a situação mostra a aprovação e, na coluna dela, a amostragem (que
   // leva ao quadro dela no produto); decidida, a solicitação não tem SLA.
   await page.goto(requestUrl);
   await expect(statusCell).toHaveAttribute(
@@ -764,9 +773,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "approved",
   );
   await expect(statusCell).toContainText("Aprovada");
-  const samplingLink = statusCell.locator(
-    "[data-supplier-table-sampling=approved]",
-  );
+  const samplingLink = page.locator("[data-supplier-table-sampling=approved]");
   await expect(samplingLink).toContainText("Amostra aprovada");
   await expect(samplingLink).toHaveAttribute("href", /view=item#amostragem$/);
   await expect(page.locator("[data-supplier-request-sla]")).toHaveCount(0);
@@ -865,9 +872,18 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(
     page.locator('[data-inquiry-order-term="portCode"]'),
   ).toHaveValue("62");
+  // O embarque da entrega, para achar o pedido no calendário adiante.
+  const etd = await page.locator('input[name="d_etd_1"]').inputValue();
+  // Ocupação mínima para criar o pedido (dono, 07/12/2026;
+  // docs/INQUIRY_ORDER.md, seção 14): a quantidade que enche o container, e o
+  // "Criar assim mesmo" passa o aviso de 98% a 100%.
+  await fillInquiryOrderContainer(page, requestId);
   // Sem credencial do Sankhya no teste: o pedido nasce só no portal e a
   // página diz isso, com o "Abrir o pedido".
-  await page.click("[data-inquiry-order-submit]");
+  await clickPastOccupancyGate(
+    page,
+    page.locator("[data-inquiry-order-submit]"),
+  );
   await page.waitForURL(/[?&]created=/);
   const createdNotice = page.locator("[data-inquiry-order-created]");
   await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
@@ -879,14 +895,16 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     // Fase 5e: o selo do pedido mostra o marco atual (não a etapa).
     page.getByText("1. Pedido novo").first(),
   ).toBeVisible();
-  await expect(page.getByText(/Faca \(die cut\)/).first()).toBeVisible();
   const orderUrl = page.url().split("?")[0];
-  // A Wellmix vê a linha do tempo inteira dos marcos, com as outras raias
-  // (fase 3, docs/MILESTONES.md).
+  // A Wellmix vê a tabela dos marcos (só acompanhamento; docs/FLOW_MENU.md,
+  // "Página do pedido"), com o Material de arte e a Certificação andando.
   const milestones = page.locator("[data-order-milestones]");
-  await expect(milestones).toContainText("MOQ confirmado (peças)");
-  await expect(milestones).toContainText("Certificado (Inmetro)");
-  const prep = page.locator('[data-stage-tasks="PREPARATION"]');
+  await expect(
+    milestones.locator('[data-milestone="art-material"]'),
+  ).toHaveAttribute("data-milestone-state", "active");
+  await expect(
+    milestones.locator('[data-milestone="certification"]'),
+  ).toHaveAttribute("data-milestone-state", "active");
   // Pedido novo com o que falta no Cadastro (dono, 24/11/2026, opção 1): o
   // pedido aparece em Pedido > Pedidos, "Todos no passo", com o item de
   // Cadastros → Produtos, e o "Ver" abre o pedido.
@@ -908,44 +926,103 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     "href",
     `/app/orders/${orderId}`,
   );
-  // Linha fina (dono, 24/11/2026): o aberto numa linha só, sem o nome do
-  // produto; o "ver mais" mostra o produto e o "ver menos" recolhe.
+  // Uma informação por coluna (dono, 05/12/2026): quantos abertos, o
+  // próximo item (sem o nome do produto) e quantos produtos, cada um na sua.
   const openCell = stepRow.locator("[data-flow-all-open]");
-  await expect(openCell.locator('[data-clamp-lines="1"]')).toBeVisible();
+  await expect(openCell).not.toHaveText("—");
+  await expect(openCell).not.toContainText(`Copo de vidro ${TAG}`);
+  await expect(stepRow.locator("[data-flow-all-open-count]")).not.toHaveText(
+    "—",
+  );
   const rowBox = await stepRow.boundingBox();
   expect(rowBox?.height ?? 999).toBeLessThan(72);
-  await expect(openCell.locator("[data-clamp-detail]")).toBeHidden();
-  await openCell.locator("[data-clamp-toggle]").click();
-  await expect(openCell.locator("[data-clamp-detail]")).toContainText(
-    `Copo de vidro ${TAG}`,
+
+  // Programação de compra em calendário (dono, 04/12/2026): o seletor de
+  // Pedidos abre o calendário; o pedido aparece no dia do embarque, e o
+  // filtro "Embarque" mostra só essa data.
+  // Para a Wellmix, Pedidos do menu é o passo Pedidos ("Todos no passo"):
+  // o seletor está lá, e a "Lista" do calendário volta para ele.
+  await page.goto("/app/flow/order/orders");
+  await page.click('[data-orders-view-option="calendar"]');
+  await page.waitForURL(/\/app\/orders\/calendar/);
+  await expect(
+    page.locator('[data-orders-view-option="list"]'),
+  ).toHaveAttribute("href", "/app/flow/order/orders");
+  await page.goto("/app/orders");
+  await page.click('[data-orders-view-option="calendar"]');
+  await page.waitForURL(/\/app\/orders\/calendar/);
+  const calendarAt = `/app/orders/calendar?m=${etd.slice(0, 7)}&k=etd`;
+  await page.goto(calendarAt);
+  // Dia cheio (dono, 04/12/2026): no máximo 5 na célula; o "+N mais" abre o
+  // modal do dia com todos. O pedido está na célula ou no modal (o banco do
+  // E2E pode ter outros pedidos no mesmo dia).
+  const etdDay = page.locator(`[data-calendar-day="${etd}"]`);
+  const inCell = etdDay.locator(
+    `a[data-calendar-event][href="/app/orders/${orderId}"]`,
   );
-  await openCell.locator("[data-clamp-toggle]").click();
-  await expect(openCell.locator("[data-clamp-detail]")).toBeHidden();
+  expect(
+    await etdDay.locator("[data-calendar-event]").count(),
+  ).toBeLessThanOrEqual(5);
+  const more = etdDay.locator("[data-calendar-more]");
+  if (await more.count()) {
+    await more.click();
+    const dayList = page.locator(
+      `dialog[open] [data-calendar-day-list="${etd}"]`,
+    );
+    await expect(
+      dayList.locator(`a[href="/app/orders/${orderId}"]`),
+    ).toHaveAttribute("data-calendar-day-item", "etd");
+    expect(await dayList.locator("li").count()).toBeGreaterThan(
+      await etdDay.locator("[data-calendar-event]").count(),
+    );
+    await page.keyboard.press("Escape");
+  } else {
+    await expect(inCell).toHaveAttribute("data-calendar-event", "etd");
+  }
+  await expect(
+    page.locator(
+      '[data-calendar-list] [data-calendar-row]:not([data-calendar-row="etd"])',
+    ),
+  ).toHaveCount(0);
 
   // 7. Visão do fornecedor (dono, 13/11/2026): na Preparação, só a faca, a
   // foto em alta e o prazo de cada produto, com a ajuda falando delas; o
   // prazo já vem com o combinado na negociação, para ele conferir e enviar.
   await login(page, "supplier.a@china.com");
-  await page.goto(orderUrl);
-  // A ajuda da seção é a dele, no idioma do login (este lê em chinês).
-  await expect(page.locator("[data-stage-help=supplier]")).toContainText(
-    /die[ -]cut/i,
-  );
-  const product = `Copo de vidro ${TAG}`;
-  const tasks = prep.locator("li", {
-    has: page.locator("span.font-medium", { hasText: product }),
-  });
-  await expect(tasks).toHaveCount(3);
+  // O fornecedor também vê o calendário, com os pedidos dele.
+  await page.goto(calendarAt);
+  // Na célula ou no modal do dia (os dois ficam dentro do dia).
+  await expect(
+    page
+      .locator(`[data-calendar-day="${etd}"] a[href="/app/orders/${orderId}"]`)
+      .first(),
+  ).toBeAttached();
+  // As ações dele estão na tela do passo Material de arte, no produto: a
+  // faca, a foto em alta e o prazo (que se confirma no quadro do die cut,
+  // com o prazo da resposta já preenchido).
+  const stepUrl = `/app/flow/order/art-material/${orderId}`;
+  await page.goto(stepUrl);
+  const itemId = await page
+    .locator("[data-step-products] [data-step-product]")
+    .first()
+    .getAttribute("data-step-product");
+  await page.goto(`${stepUrl}?item=${itemId}`);
   for (const label of [
-    "Faca (die cut)",
-    "Foto em alta resolução",
-    "Prazo de produção confirmado (dias)",
+    /^Faca \(die cut\)/,
+    /^Foto em alta resolução/,
+    /^Prazo de produção confirmado \(dias\)/,
   ])
-    await expect(tasks.filter({ hasText: label })).toHaveCount(1);
-  await expect(prep).not.toContainText(/MOQ|Arte|Certificado|Validação/);
-  const leadTime = tasks.filter({ hasText: "Prazo de produção" });
-  await expect(leadTime.locator("input[name=value]")).toHaveValue("35");
-  await expect(leadTime.locator("button[type=submit]")).toBeVisible();
+    await expect(stepItem(page, label)).toHaveCount(1);
+  await expect(page.locator("[data-step-actions]")).not.toContainText(
+    /Arte final|Certificado|Validação da arte/,
+  );
+  await expect(
+    stepItem(page, /^Prazo de produção/).locator('a[href$="/die-cut"]'),
+  ).toBeVisible();
+  await page.goto(`${orderUrl}/die-cut`);
+  await expect(
+    page.locator("[data-die-cut-terms] input[name=leadTimeDays]").first(),
+  ).toHaveValue("35");
 });
 
 /*
@@ -964,6 +1041,7 @@ test("tabela da solicitação: aprovar e recusar pedem confirmação", async ({
     page,
     bookingSheet("Shenzhen Supplier A", `${tag}-A`, `Glass cup ${tag} 350ml`),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await importAndClose(
     page,
@@ -973,6 +1051,7 @@ test("tabela da solicitação: aprovar e recusar pedem confirmação", async ({
       `Glass cup ${tag} with handle`,
     ),
     "Guangzhou Supplier B",
+    { family: testFamily() },
   );
   const requestUrl = await selectAndOpenSupplierRequest(
     page,

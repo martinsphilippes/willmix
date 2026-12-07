@@ -18,6 +18,7 @@ import {
   inputDenseClass,
 } from "@/components/ui";
 import { SubmitButton, SubmitTextButton } from "@/components/submit-button";
+import { SearchSelect } from "@/components/search-select";
 
 /**
  * "Fornecedores deste produto": o principal primeiro, depois quem cotou por
@@ -217,7 +218,8 @@ export function SuppliersCard({
             <input type="hidden" name="productId" value={productId} />
             <label className="block min-w-0 text-xs font-medium text-zinc-700">
               {t("productSuppliers.addPick")}
-              <select
+              <SearchSelect
+                plain
                 name="supplierId"
                 required
                 defaultValue=""
@@ -231,7 +233,7 @@ export function SuppliersCard({
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             </label>
             <label className="block min-w-0 text-xs font-medium text-zinc-700">
               {t("productSuppliers.addCode")}

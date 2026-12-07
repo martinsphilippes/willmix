@@ -1,0 +1,55 @@
+import type {
+  Division,
+  LinePrompts,
+  ProductFamilyRow,
+  ProductLine,
+  RequirementTemplate,
+} from "@/lib/db/schema";
+import { DEFAULT_PREPARATION_REQUIREMENTS } from "@/lib/workflow/templates";
+
+/*
+ * Regras pela Família (dono, 03/12/2026): o checklist da Preparação, as
+ * certificações obrigatórias, os prompts de IA, a agência de arte e a divisão
+ * (analista responsável) ficam na família (`product_families`, a Categoria,
+ * 1º nível da árvore de grupos do Sankhya) e valem para todo produto dos
+ * grupos dela (produto → grupo `product_lines` → `familyCode` → família).
+ * As colunas antigas da linha ficam no banco, mas não são mais lidas.
+ */
+
+export interface FamilyRules {
+  requirements: RequirementTemplate[];
+  requiredCertifications: string[] | null;
+  prompts: LinePrompts | null;
+  agencyId: string | null;
+  division: Division | null;
+}
+
+/** As regras da família, com o padrão no que ela não define (sem família: só o padrão). */
+export function rulesOfFamily(
+  family: Partial<ProductFamilyRow> | null | undefined,
+): FamilyRules {
+  return {
+    requirements: family?.requirements?.length
+      ? family.requirements
+      : DEFAULT_PREPARATION_REQUIREMENTS,
+    requiredCertifications: family?.requiredCertifications?.length
+      ? family.requiredCertifications
+      : null,
+    prompts: family?.prompts ?? null,
+    agencyId: family?.agencyId ?? null,
+    division: family?.division ?? null,
+  };
+}
+
+/**
+ * O grupo (linha) com as regras da família no lugar das dele: quem lê
+ * `requirements`, `requiredCertifications`, `prompts`, `agencyId` ou
+ * `division` de um grupo lê a família.
+ */
+export function withFamilyRules<L extends ProductLine>(
+  line: L,
+  families: ReadonlyMap<string, ProductFamilyRow>,
+): L {
+  const family = line.familyCode ? families.get(line.familyCode) : undefined;
+  return { ...line, ...rulesOfFamily(family) };
+}

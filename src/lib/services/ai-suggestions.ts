@@ -16,6 +16,7 @@ import { getAiAdapter, type AiImage } from "@/lib/integrations/ai";
 import { buildPrompt } from "@/lib/ai/prompts";
 import { audit } from "./audit";
 import { cutAtSeparator } from "@/lib/pantone/color-text";
+import { lineWithRules } from "./family-rules";
 
 /**
  * FOTO → ANÁLISE → SUGESTÃO DE CAMPOS → HUMANO CONFIRMA → CADASTRO.
@@ -103,9 +104,8 @@ export async function requestProductSuggestion(
   const settings = await getSettings();
   const adapter = getAiAdapter(settings);
   if (adapter.mode === "manual") throw new Error("ai_unavailable");
-  const line: ProductLine | null = row.lineId
-    ? await store.get("product_lines", row.lineId)
-    : null;
+  // Prompts da família do grupo (dono, 03/12/2026).
+  const line: ProductLine | null = await lineWithRules(row.lineId);
   const photoId = input.photoDocumentId ?? (await defaultPhotoId(entity, row));
   const image = await loadImage(photoId);
   if (!image && adapter.mode === "api") throw new Error("ai_no_photo");
@@ -321,7 +321,7 @@ export async function requestMarketingSuggestion(
   if (adapter.mode === "manual") throw new Error("ai_unavailable");
   const product = await store.get("products", kit.productId);
   if (!product) throw new Error("not_found");
-  const line = await store.get("product_lines", product.lineId);
+  const line = await lineWithRules(product.lineId);
   const customer = kit.customerId
     ? await store.get("parties", kit.customerId)
     : null;

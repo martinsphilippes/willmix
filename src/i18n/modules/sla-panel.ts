@@ -76,14 +76,14 @@ export const pt = {
   "division.wellmix": "Wellmix",
   "division.wellkids": "WellKids",
   "team.col.division": "Divisão",
-  "team.col.line": "Linha de produto",
-  "team.lines": "Linhas de produto e divisão",
+  "team.col.line": "Família (Categoria)",
+  "team.lines": "Famílias de produto e divisão",
   "team.linesIntro":
-    "A divisão da linha decide o analista da solicitação. Wellmix: Limpeza, Organização, Cutelaria, Cerâmica, Vidros, Mesa posta, Decoração, Eletro e Presentes. WellKids: Brinquedos, Primeira idade e Funs (infláveis, casa e lazer).",
-  "team.saved.line": "Divisão da linha atualizada.",
+    "A divisão da família (Categoria do Sankhya) decide o analista da solicitação, para todos os grupos da família. Wellmix: Limpeza, Organização, Cutelaria, Cerâmica, Vidros, Mesa posta, Decoração, Eletro e Presentes. WellKids: Brinquedos, Primeira idade e Funs (infláveis, casa e lazer).",
+  "team.saved.line": "Divisão da família atualizada.",
   "team.distribute": "Distribuir agora",
   "team.distributeHint":
-    "Dá um analista às solicitações e pedidos em aberto que estão sem responsável, pela mesma regra (divisão da linha, quem tem menos pendências).",
+    "Dá um analista às solicitações e pedidos em aberto que estão sem responsável, pela mesma regra (divisão da família do produto, quem tem menos pendências).",
   "team.distributed": "{n} solicitação(ões)/pedido(s) distribuído(s).",
   "team.new.title": "Novo login da equipe",
   "team.new.hint":
@@ -189,14 +189,14 @@ export const en: Record<keyof typeof pt, string> = {
   "division.wellmix": "Wellmix",
   "division.wellkids": "WellKids",
   "team.col.division": "Division",
-  "team.col.line": "Product line",
-  "team.lines": "Product lines and division",
+  "team.col.line": "Family (Category)",
+  "team.lines": "Product families and division",
   "team.linesIntro":
-    "The line's division decides the request's analyst. Wellmix: Cleaning, Organization, Cutlery, Ceramics, Glass, Tableware, Decor, Electronics and Gifts. WellKids: Toys, Early childhood and Funs (inflatables, home and leisure).",
-  "team.saved.line": "Line division updated.",
+    "The family's division (Sankhya Category) decides the request's analyst, for every group of the family. Wellmix: Cleaning, Organization, Cutlery, Ceramics, Glass, Tableware, Decor, Electronics and Gifts. WellKids: Toys, Early childhood and Funs (inflatables, home and leisure).",
+  "team.saved.line": "Family division updated.",
   "team.distribute": "Distribute now",
   "team.distributeHint":
-    "Gives an analyst to open requests and orders without one, using the same rule (line's division, fewest open tasks).",
+    "Gives an analyst to open requests and orders without one, using the same rule (division of the product's family, fewest open tasks).",
   "team.distributed": "{n} request(s)/order(s) distributed.",
   "team.new.title": "New team login",
   "team.new.hint":
@@ -299,14 +299,14 @@ export const zh: Record<keyof typeof pt, string> = {
   "division.wellmix": "Wellmix",
   "division.wellkids": "WellKids",
   "team.col.division": "事业部",
-  "team.col.line": "产品线",
-  "team.lines": "产品线与事业部",
+  "team.col.line": "品类（类别）",
+  "team.lines": "产品品类与事业部",
   "team.linesIntro":
-    "产品线的事业部决定需求的分析员。Wellmix：清洁、收纳、刀具、陶瓷、玻璃、餐桌、装饰、电器和礼品。WellKids：玩具、婴幼儿和 Funs（充气、家居与休闲）。",
-  "team.saved.line": "产品线事业部已更新。",
+    "品类（Sankhya 类别）的事业部决定需求的分析员，适用于该品类下的所有分组。Wellmix：清洁、收纳、刀具、陶瓷、玻璃、餐桌、装饰、电器和礼品。WellKids：玩具、婴幼儿和 Funs（充气、家居与休闲）。",
+  "team.saved.line": "品类事业部已更新。",
   "team.distribute": "立即分配",
   "team.distributeHint":
-    "按同样规则（产品线事业部、待办最少）为没有负责人的未结需求和订单分配分析员。",
+    "按同样规则（产品品类的事业部、待办最少）为没有负责人的未结需求和订单分配分析员。",
   "team.distributed": "已分配 {n} 个需求/订单。",
   "team.new.title": "新建团队登录",
   "team.new.hint":

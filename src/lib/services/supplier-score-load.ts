@@ -1,3 +1,4 @@
+import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import "server-only";
 
 import { getStore, type Party } from "@/lib/db";
@@ -22,7 +23,7 @@ export async function loadSupplierScores(): Promise<
   const today = brazilDay(new Date().toISOString()) as string;
   const [suppliers, orders, quotes, tracks, inspections, receivings, art] =
     await Promise.all([
-      store.list("parties", { filter: { type: "supplier" } }),
+      store.list("parties", { filter: { type: [...SANKHYA_SUPPLIER_TYPES] } }),
       store.list("orders"),
       optional(store.list("supplier_requests")),
       optional(store.list("production_tracks")),

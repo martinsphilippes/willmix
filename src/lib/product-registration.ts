@@ -147,6 +147,14 @@ export interface RegistrationField {
    * de Produto vem de quem travou o book ou do produto que já existe).
    */
   header?: boolean;
+  /**
+   * Pergunta do memorial de certificação (dono, 06/12/2026;
+   * docs/CERTIFICATION.md, "Memorial de certificação por produto"): feita já
+   * no cadastro, para o memorial do pedido nascer completo. Só no portal,
+   * fora da completude do cadastro; o Sim/Não começa em branco (sem resposta
+   * não vira "Não").
+   */
+  memorial?: boolean;
 }
 
 /** Tipo que tem o nome ao lado do código. */
@@ -190,6 +198,30 @@ const yes = (
   initial: "S" | "N" = "N",
   extra: Partial<RegistrationField> = {},
 ) => f(id, section, "yesno", labels, { initial, ...extra });
+
+/**
+ * As perguntas do memorial de certificação feitas no cadastro (dono,
+ * 06/12/2026): o id do campo, o tipo e o nome (o da planilha da
+ * certificadora). O memorial lê o mesmo id.
+ */
+export const MEMORIAL_QUESTIONS: ReadonlyArray<
+  readonly [string, "yesno" | "text", string]
+> = [
+  ["cmAgeRestriction", "text", "Restrição Faixa Etária"],
+  ["cmEva", "yesno", "Possui EVA"],
+  ["cmPowder", "yesno", "Possui Pó, Pasta, Líquido ou Gel"],
+  ["cmCord", "yesno", "Possui cordão"],
+  ["cmMagnet", "yesno", "Possui imã"],
+  ["cmBatteryIncluded", "yesno", "Pilha/Bateria inclusa no brinquedo"],
+  ["cmLaser", "yesno", "Apresenta Laser"],
+  ["cmStaple", "yesno", "Possui grampo"],
+  ["cmPlasticBag", "yesno", "Possui saco plástico"],
+  ["cmMetalClasp", "yesno", "Possui fecho metálico"],
+  ["cmPlushExterior", "text", "Material Exterior (Pelúcia)"],
+  ["cmFilling", "text", "Tipo de Enchimento"],
+  ["cmSeam", "text", "Modo de Costura"],
+  ["cmFixing", "text", "Método de fixação de componentes"],
+];
 
 /**
  * Os campos, na ordem da tela: os da tela do Sankhya (aba Compras) e os da
@@ -397,6 +429,16 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   yes("anvisa", "certs", ["Obrig. Certific. ANVISA", "ANVISA (S/N)"], "N", {
     column: "AD_OBRIGACERTANV",
   }),
+  // Perguntas do memorial de certificação (dono, 06/12/2026): o que a
+  // certificadora pede e o Sankhya não tem. Só no portal; o memorial do
+  // pedido (src/lib/cert-memorial.ts) já nasce com estas respostas.
+  ...MEMORIAL_QUESTIONS.map(([id, type, label]) =>
+    f(id, "certs", type, [label], {
+      portalOnly: true,
+      memorial: true,
+      ...(type === "text" ? { max: 160 } : {}),
+    }),
+  ),
   // Características do produto.
   yes("sound", "features", ["Produto tem SOM", "PRODUTO TEM SOM (S/N)"], "N", {
     column: "AD_SOM",
@@ -594,6 +636,17 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Espessura/Profundidade", "PROFUNDIDADE  DA EMBALAGEM INDIVIDUAL (M)"],
     { column: "ESPESSURA", unit: "m" },
   ),
+  // DUN-14 das caixas (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, 2e): o
+  // código de barras da caixa master e da inner, que a folha do pedido
+  // mostra. Só no portal (o Sankhya ainda não tem o campo combinado).
+  f("dunMaster", "packing", "text", ["DUN-14 da caixa master"], {
+    portalOnly: true,
+    max: 14,
+  }),
+  f("dunInner", "packing", "text", ["DUN-14 da caixa inner"], {
+    portalOnly: true,
+    max: 14,
+  }),
   // A peça: medidas e pesos.
   f(
     "height",
@@ -1438,6 +1491,11 @@ export interface RegistrationProductPatch {
   boxWidthCm?: number;
   boxHeightCm?: number;
   cbm?: number;
+  packHeightCm?: number;
+  packWidthCm?: number;
+  packLengthCm?: number;
+  dun14Master?: string;
+  dun14Inner?: string;
 }
 
 /**
@@ -1488,6 +1546,16 @@ export function productPatch(
   set("boxHeightCm", num("masterHeight", 100));
   set("boxWidthCm", num("masterWidth", 100));
   set("boxLengthCm", num("masterDepth", 100));
+  // Embalagem individual da peça (a folha do pedido, "Product packing").
+  set("packHeightCm", num("packHeight", 100));
+  set("packWidthCm", num("packWidth", 100));
+  set("packLengthCm", num("packDepth", 100));
+  const digits = (id: string) => {
+    const v = values[id]?.replace(/\D/g, "");
+    return v ? v.slice(0, 14) : undefined;
+  };
+  set("dun14Master", digits("dunMaster"));
+  set("dun14Inner", digits("dunInner"));
   // CBM da caixa master: das três medidas (não é mais digitado).
   const [bh, bw, bd] = [
     num("masterHeight"),
@@ -1703,7 +1771,7 @@ export function registrationCompleteness(
   values: RegistrationValues,
 ): RegistrationCompleteness {
   const counted = REGISTRATION_FIELDS.filter(
-    (x) => x.type !== "yesno" && !x.generated,
+    (x) => x.type !== "yesno" && !x.generated && !x.memorial,
   );
   const missing = counted.filter((x) => !values[x.id]?.trim()).map((x) => x.id);
   const total = counted.length;

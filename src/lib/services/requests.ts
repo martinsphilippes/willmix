@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { orderRequest } from "@/lib/services/order-request";
 import { realName } from "@/lib/placeholder-name";
@@ -436,7 +437,7 @@ export async function createRequest(
   const stock = isStockCustomer(input.customerId);
   if (user.role === "customer") {
     if (!settings.customerCanCreateRequest) throw new ForbiddenError();
-    if (input.customerId !== user.partyId) throw new ForbiddenError();
+    if (!ownsParty(user, input.customerId)) throw new ForbiddenError();
   } else if (!isWellmix(user)) {
     throw new ForbiddenError();
   } else if (

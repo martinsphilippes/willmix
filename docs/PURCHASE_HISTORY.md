@@ -134,6 +134,7 @@ No card do histórico pelo Sankhya (seção 9), um seletor **"Pedido | Produto"*
   - Mostra os produtos dos pedidos da lista (os mesmos que a visão Pedido já leu), agrupados pelo **código do produto no Sankhya** (CODPROD).
   - Em cada produto: o nome à esquerda e o **total pedido no período** à direita, na mesma linha, e o código embaixo.
   - Abaixo, a **quantidade pedida em cada data**, da mais recente para a mais antiga. Dois pedidos do mesmo produto no mesmo dia somam numa linha.
+  - **Preço unitário vendido em cada data (dono, 07/12/2026):** ao lado da quantidade, menor e sem negrito ("84 UN/R$ 1,66"), o `PRECO_UNITARIO_APOS_DESCONTO_BRL` dos itens daquela data (o "Preço unitário após desconto" da visão Pedido). Dois pedidos no mesmo dia com preços diferentes mostram os dois, do menor para o maior ("R$ 1,60 · R$ 1,70"). Sem preço, ou sem "Ver valores e margem", a data fica só com a quantidade. Código: `unitPrices` de cada data em `productHistory`.
   - O total é a soma das datas. O nome é o do pedido mais recente.
   - Ordem: do produto comprado mais recentemente para o mais antigo; no mesmo dia, pelo nome.
 - **Período consultado:** os pedidos que a lista já leu (10 de início), com as datas do mais antigo ao mais recente e o número de pedidos ("Período consultado: 01/08/2026 a 15/09/2026 (3 pedido(s))"). "Carregar mais pedidos" lê mais 10 na lista e soma de novo; o período e os totais crescem juntos.
@@ -150,7 +151,8 @@ No card do histórico pelo Sankhya (seção 9), um seletor **"Pedido | Produto"*
   - **Valor:** a soma dos valores líquidos dos itens do produto, após descontos (VALOR_ITEM_APOS_DESCONTO_BRL, a mesma coluna do "Total do item após desconto" na visão Pedido).
     - Se algum item vier sem valor, o produto mostra "—" (o total ficaria incompleto). Valor zero é valor (R$ 0,00).
     - Só com "Ver valores e margem", a regra da lista. Sem ela, o valor fica "—" e o seletor mostra só "Mais un." e "Menos un." (nenhuma ordem por valor, que deixaria inferir valores).
-  - Código: `src/lib/sankhya-product-sort.ts` (`sortProducts`) e o `value` de `productHistory`.
+  - **Valor unitário ao lado do total (dono, 07/12/2026):** "R$ 12.450,00/R$ 4,80", o unitário em fonte menor e sem negrito (na coluna estreita, desce para a linha de baixo). É o valor total após descontos ÷ a quantidade do período; não aparece sem valor, sem quantidade ou com unidades diferentes no mesmo produto (UN e CX não se dividem). Código: `unitValue`.
+  - Código: `src/lib/sankhya-product-sort.ts` (`sortProducts`, `unitValue`) e o `value` de `productHistory`.
 - **Muitos produtos:** 50 por vez, com "Mostrar mais produtos". Se o teto de leituras cortar itens (mais de 20 mil itens no período), o card avisa que os totais podem estar menores.
 - **Troca de cliente:** a visão escolhida fica e o conteúdo passa a ser o do cliente novo. A leitura fica guardada ao voltar de Pedido para Produto.
 - **Leitura:** `GET /api/purchase-history/sankhya?customer=&view=products&shown=N`.

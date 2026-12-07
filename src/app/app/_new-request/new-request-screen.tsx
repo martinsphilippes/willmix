@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import { WELLMIX_TIERS } from "@/lib/order-terms";
 import { redirect } from "next/navigation";
 import {
@@ -47,11 +48,15 @@ import { RequestOrderTerms } from "@/components/request-order-terms";
 import { RequestDraftAutosave } from "@/components/request-draft-autosave";
 import {
   compositionLabels,
+  occupancyGateLabels,
   customerContactsLabels,
   orderTermsLabels,
   productBrowserLabels,
 } from "@/components/order-terms-labels";
-import { ContainerComposition } from "@/components/container-composition";
+import {
+  ContainerComposition,
+  ContainerOccupancyGate,
+} from "@/components/container-composition";
 import { SankhyaPurchaseHistory } from "@/components/sankhya-purchase-history";
 import { sankhyaHistoryLabels } from "@/components/sankhya-history-labels";
 import {
@@ -89,7 +94,12 @@ import { canAddProducts } from "@/lib/services/requests";
 import { launchDateOf, minFirstDate } from "@/lib/workflow/request-schedule";
 import { lookupProductAction } from "../actions/lookup";
 import { aiErrorText } from "@/i18n/ai-error";
-import { listPaymentPlans } from "@/lib/services/customer-payment";
+import {
+  conditionLabel,
+  listCustomerConditions,
+} from "@/lib/services/customer-payment";
+import { requestPaymentPlanOf } from "@/lib/services/order-terms";
+import { PAYMENT_CONDITIONS_PATH } from "@/lib/nav";
 import type { RequestPaymentPlan } from "@/lib/order-terms";
 import {
   REPLENISHMENT_FROM,
@@ -273,7 +283,7 @@ export async function renderNewRequest({
   // O administrador completando o rascunho de outro login (dono, 21/11/2026):
   // o aviso diz de quem é (o rascunho continua dessa pessoa).
   const draftOwnerName =
-    draft && draft.userId !== user.id
+    draft && !ownsUser(user, draft.userId)
       ? ((await draftOwners([draft])).get(draft.userId)?.name ?? "—")
       : null;
   const draftValue = (key: string) => {
@@ -546,23 +556,21 @@ export async function renderNewRequest({
   // condições do pedido (docs/ORDER_TERMS.md). Fora da compra para estoque
   // (a tela esconde quando a caixa de estoque é marcada).
   const sellsToCustomer = isWellmix(user) && !addToRequest;
-  // Formas de pagamento ativas (dono, 16/11/2026), logo abaixo do Valor
-  // total nas condições do pedido.
+  // Trava da ocupação mínima dos containers (dono, 07/12/2026): toda Nova
+  // solicitação com a Composição de containers ao lado (TS, Venda e
+  // Reposição, e a de Encomendas); fora do "adicionar à solicitação".
+  const occupancyGate = !addToRequest;
+  // Formas de pagamento (dono, 16/11/2026), logo abaixo do Valor total nas
+  // condições do pedido. Desde 03/12/2026 (docs/CUSTOMER_PAYMENT.md, seção
+  // 9): as condições do Sankhya ativas e marcadas "Usada para cliente".
   const paymentPlans: RequestPaymentPlan[] = sellsToCustomer
-    ? (await listPaymentPlans())
-        .filter((p) => p.active)
-        .map((p) => ({
-          planId: p.id,
-          name: p.name,
-          installments: p.installments.map((i) => ({
-            percent: i.percent,
-            event: i.event,
-            days: i.days,
-          })),
-          monthlyInterestPercent: p.monthlyInterestPercent ?? null,
-          requiresApproval: !!p.requiresApproval,
-        }))
+    ? (await listCustomerConditions()).map((c) =>
+        requestPaymentPlanOf(c, conditionLabel(c)),
+      )
     : [];
+  // Nenhuma marcada: o administrador vê o aviso com o caminho da tela.
+  const noCustomerConditions =
+    sellsToCustomer && !paymentPlans.length && user.role === "admin";
   // Textos do histórico gravado no portal (o card de sempre).
   const historyLabels = {
     title: t("purchaseHistory.title"),
@@ -1001,10 +1009,14 @@ export async function renderNewRequest({
               19/11/2026). */}
           <KeyboardSubmitGuard formId={FORM_ID} />
           {/* key: ao escolher um produto da busca (mesma rota, outro ?productId) o formulário
-            é recriado, senão o navegador mantém o valor anterior dos campos. */}
+            é recriado, senão o navegador mantém o valor anterior dos campos.
+            A hora do rascunho não entra na chave (06/12/2026): o rascunho
+            automático muda essa hora a cada pausa, e a tela redesenhada pelo
+            servidor recriava o formulário com o último rascunho, desfazendo
+            o que a pessoa escolheu nos últimos segundos. */}
           <form
             id={FORM_ID}
-            key={`${found?.id ?? "none"}-${presetProductId}-${presetVariantId}-${initialCustomerId}-${draft?.id ?? ""}-${draft?.updatedAt ?? ""}`}
+            key={`${found?.id ?? "none"}-${presetProductId}-${presetVariantId}-${initialCustomerId}-${draft?.id ?? ""}`}
             action={
               mode === "ts"
                 ? createTsRequestAction
@@ -1114,6 +1126,19 @@ export async function renderNewRequest({
                 tipo de operação, formato de venda, entrega, país de origem e
                 grupo (antes dos produtos: a busca só oferece os deles) e o
                 aviso de que não há devoluções. */}
+            {noCustomerConditions ? (
+              <Alert tone="warning">
+                <span data-no-customer-conditions>
+                  {t("paymentConditions.noneForCustomer")}{" "}
+                  <a
+                    href={PAYMENT_CONDITIONS_PATH}
+                    className="font-medium underline"
+                  >
+                    {t("paymentConditions.openPage")}
+                  </a>
+                </span>
+              </Alert>
+            ) : null}
             {sellsToCustomer ? (
               <RequestOrderTerms
                 labels={
@@ -1495,9 +1520,21 @@ export async function renderNewRequest({
             )}
             <div className="border-t border-zinc-100 pt-3">
               <div className="flex flex-wrap items-center gap-2">
-                <SubmitButton pendingText="...">
+                <SubmitButton
+                  pendingText="..."
+                  // Ocupação mínima dos containers (dono, 07/12/2026): nas
+                  // telas TS e Venda (encomenda e reposição), o "Enviar"
+                  // passa pela trava da Composição de containers.
+                  data-occupancy-gate={occupancyGate ? "" : undefined}
+                >
                   {addToRequest ? t("reqAdd.submit") : t("common.send")}
                 </SubmitButton>
+                {occupancyGate ? (
+                  <ContainerOccupancyGate
+                    formId={FORM_ID}
+                    labels={occupancyGateLabels(t)}
+                  />
+                ) : null}
                 {/* Rascunho (dono, 15/11/2026): grava como está, sem
                     conferir; o vendedor completa depois. */}
                 {sellsToCustomer ? (

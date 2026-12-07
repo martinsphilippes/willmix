@@ -1,17 +1,23 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import {
   approveInspectionSheet,
+  stepItem,
   approveMilestoneRows,
   bookingSheet,
   fillMyRequirements,
   gotoProduct,
+  clickPastOccupancyGate,
+  fillInquiryOrderContainer,
   importAndClose,
+  testFamily,
+  keepOrderTabsOpen,
   login,
   openOrder,
   openOrderFold,
   openSettingsTab,
   pdf,
   png,
+  showOrderRest,
   selectAndOpenSupplierRequest,
   sendInspectionSheet,
 } from "./helpers";
@@ -19,62 +25,60 @@ import {
 /** Marca única por execução: a busca acha só os itens deste teste. */
 const TAG = `HP${Date.now().toString(36).toUpperCase()}`;
 
-/** Item da etapa pelo rótulo (as raias levam o nome do produto no rótulo). */
-const requirementRow = (page: Page, label: RegExp) =>
-  page.locator("li", {
-    has: page.locator("span.font-medium", { hasText: label }),
-  });
-
 /**
- * Ordem dos blocos no detalhe do pedido (dono, 14/11/2026), no login do
- * despachante, no desktop, no iPad e no celular: Documentos logo depois de
- * Etapas do pedido; a Certificação no meio, na ordem de antes; Embarque e
- * desembaraço por último. A linha da tabela e o link Documentos da
- * Certificação levam às posições novas.
+ * Abas do pedido (dono, 06/12/2026; docs/FLOW_MENU.md, "Página do pedido"),
+ * no login do despachante, no desktop, no iPad e no celular: Documentos numa
+ * aba; a Certificação e o Embarque e desembaraço na aba Operação, o
+ * Embarque por último. A linha da tabela e o link Documentos da
+ * Certificação abrem a aba certa.
  */
 async function expectOrderBlocks(page: Page, orderUrl: string) {
   const initial = page.viewportSize();
+  // Aqui as abas funcionam como na tela: uma por vez.
+  await page.evaluate(() => localStorage.setItem("e2e:tabs", "1"));
   for (const size of [
     { width: 1440, height: 900 },
     { width: 820, height: 1180 },
     { width: 390, height: 844 },
   ]) {
     await page.setViewportSize(size);
-    await openOrder(page, orderUrl);
+    await page.goto(orderUrl);
+    await expect(
+      page.locator('[data-tab="order-tab-documents"]'),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-tab="order-tab-operation"]'),
+    ).toBeVisible();
+    // Uma aba por vez (a última aberta fica lembrada).
+    await expect(page.locator("[data-tab-panel]:visible")).toHaveCount(1);
     const layout = await page.evaluate(() => {
-      const stages = document.querySelector(
-        '[data-order-section="order-stages"]',
+      const ops = document.querySelector(
+        '[data-tab-panel="order-tab-operation"]',
       );
       const docs = document.querySelector(
-        '[data-order-section="order-documents"]',
+        '[data-tab-panel="order-tab-documents"] [data-order-section="order-documents"]',
       );
-      const rest = document.querySelector("[data-order-rest]");
       const cert = document.getElementById("certification");
       const flow = document.querySelector("[data-order-import-flow]");
-      const main = document.querySelector("main");
-      if (!stages || !docs || !rest || !cert || !flow || !main) return null;
+      if (!ops || !docs || !cert || !flow) return null;
       const follows = (a: Element, b: Element) =>
         !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-      // A tela vai até os Marcos (dono, 27/11/2026); Documentos abre o
-      // restante, logo depois.
       return {
-        docsRightAfterStages:
-          follows(stages, rest) &&
-          rest.querySelector("[data-order-section]") === docs,
-        certAfterDocs: follows(docs, cert),
+        certInOperation: ops.contains(cert),
+        flowLastInOperation:
+          ops.contains(flow) &&
+          [...ops.querySelectorAll("section")].filter(
+            (el) => !flow.contains(el) && follows(flow, el),
+          ).length === 0,
         flowAfterCert: follows(cert, flow),
-        // Nenhuma seção de conteúdo depois do Embarque e desembaraço.
-        sectionsAfterFlow: [...main.querySelectorAll("section")].filter(
-          (el) => !flow.contains(el) && follows(flow, el),
-        ).length,
       };
     });
     expect(layout, `${size.width}×${size.height}`).toEqual({
-      docsRightAfterStages: true,
-      certAfterDocs: true,
+      certInOperation: true,
+      flowLastInOperation: true,
       flowAfterCert: true,
-      sectionsAfterFlow: 0,
     });
+    await page.locator('[data-tab="order-tab-milestones"]').click();
     // Linha "Embarque e desembaraço" da tabela: leva ao quadro no fim.
     await page
       .locator('[data-order-part="import"] [data-order-part-open="import"]')
@@ -91,6 +95,7 @@ async function expectOrderBlocks(page: Page, orderUrl: string) {
     ).toBeInViewport();
   }
   if (initial) await page.setViewportSize(initial);
+  await page.evaluate(() => localStorage.removeItem("e2e:tabs"));
 }
 
 /**
@@ -196,6 +201,7 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
 }) => {
   // Caminho inteiro, do Booking à entrega (com o container e os documentos do embarque).
   test.slow();
+  await keepOrderTabsOpen(page);
   const codeA = `${TAG}-A`;
   const codeB = `${TAG}-B`;
   const productName = `Copo de vidro ${TAG}`;
@@ -234,11 +240,13 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Glass cup ${TAG} 350ml`),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await importAndClose(
     page,
     bookingSheet("Guangzhou Supplier B", codeB, `Glass cup ${TAG} with handle`),
     "Guangzhou Supplier B",
+    { family: testFamily() },
   );
 
   // 2. Seleção de itens: o A é o escolhido, o B a alternativa; abre a
@@ -356,7 +364,12 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
       `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
-  await page.click("[data-inquiry-order-submit]");
+  // Ocupação mínima para criar o pedido (docs/INQUIRY_ORDER.md, seção 14).
+  await fillInquiryOrderContainer(page, requestId);
+  await clickPastOccupancyGate(
+    page,
+    page.locator("[data-inquiry-order-submit]"),
+  );
   await page.waitForURL(/[?&]created=/);
   await page
     .locator("[data-inquiry-order-created]")
@@ -528,7 +541,7 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   const choosePlan = customerPayment.locator("[data-customer-payment-choose]");
   await choosePlan
     .locator('select[name="planId"]')
-    .selectOption({ label: "10% no pedido; 90% no embarque" });
+    .selectOption({ label: "9001 · 10% no pedido; 90% no embarque" });
   await choosePlan
     .locator('select[name="sellerUserId"]')
     .selectOption({ label: "Otávio Operador" });
@@ -572,7 +585,11 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await expect(
     page.locator("[data-desk-queue=ncm] [data-desk-row]").first(),
   ).toBeVisible();
-  await openOrder(page, orderUrl);
+  // Na tela do passo Pedido novo (os marcos da página do pedido só
+  // acompanham; docs/FLOW_MENU.md, "Página do pedido"), o NCM e a ficha
+  // trazem o atalho para onde se resolvem.
+  const newOrderStep = `/app/flow/order/orders/${orderPath.split("/").pop()}`;
+  await page.goto(newOrderStep);
   const ncmGate = page.locator("[data-requirement-gate=ncm_validated]");
   await expect(ncmGate).toBeVisible();
   const taxUrl = (await ncmGate.getAttribute("href"))!;
@@ -621,31 +638,57 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     page.waitForURL(/[?&]saved=1/),
     page.locator("#product-form button[type=submit]").last().click(),
   ]);
-  await openOrder(page, orderUrl);
-  await expect(requirementRow(page, /^NCM validado/)).toContainText(
-    /Concluído/,
+  // NCM e ficha conferidos: no "Já feito" do passo.
+  await page.goto(newOrderStep);
+  await expect(stepItem(page, /^NCM validado/)).toHaveAttribute(
+    "data-status",
+    "done",
   );
-  await expect(requirementRow(page, /^Ficha mestre completa/)).toContainText(
-    /Concluído/,
+  await expect(stepItem(page, /^Ficha mestre completa/)).toHaveAttribute(
+    "data-status",
+    "done",
   );
 
   // 6. As raias, em paralelo. A arte espera a faca e a foto em alta; a arte
   // final espera a validação e o certificado; a validação espera a arte.
-  await openOrder(page, orderUrl);
-  await expect(requirementRow(page, /Arte final com o selo/)).toContainText(
-    /Pendente/,
+  // Na tela do passo Arte, a arte final ainda não é ação de ninguém (espera
+  // a arte validada e o certificado): não aparece entre as ações abertas.
+  const stepItemId = async (stepUrl: string) => {
+    await page.goto(stepUrl);
+    return (await page
+      .locator("[data-step-products] [data-step-product]")
+      .first()
+      .getAttribute("data-step-product"))!;
+  };
+  const artItemId = await stepItemId(
+    `/app/flow/order/art/${orderPath.split("/").pop()}`,
   );
-  // 6a. Fornecedor: faca, foto em alta, MOQ e prazo.
+  await page.goto(
+    `/app/flow/order/art/${orderPath.split("/").pop()}?item=${artItemId}`,
+  );
+  // As três ações da Arte esperam o die cut: nenhuma aberta, "Mais 3".
+  await expect(page.locator("[data-step-actions-later]")).toHaveAttribute(
+    "data-step-actions-later",
+    "3",
+  );
+  await expect(
+    page.locator(
+      '[data-step-action=open][data-flow-order-requirement^="art_final"]',
+    ),
+  ).toHaveCount(0);
+  // 6a. Fornecedor: faca, foto em alta, MOQ e prazo, na tela do passo
+  // Material de arte. Ele vê só os itens dele (dono, 13/11/2026); sem prazo
+  // na resposta à solicitação, o campo do prazo vem vazio.
   await login(page, "supplier.a@china.com");
-  await openOrder(page, orderUrl);
-  await expect(requirementRow(page, /Faca \(die cut\)/).first()).toBeVisible();
-  // Na seção ele vê só a faca, a foto em alta e o prazo (dono, 13/11/2026).
-  // Sem prazo na resposta à solicitação, o campo do prazo vem vazio.
-  const prep = page.locator('[data-stage-tasks="PREPARATION"]');
-  await expect(prep.locator("li:not([data-die-cut-link])")).toHaveCount(3);
-  await expect(prep).not.toContainText(/MOQ|Arte|Certificado|Validação/);
-  const leadTimeRow = requirementRow(page, /Prazo de produção confirmado/);
-  await expect(leadTimeRow.locator("input[name=value]")).toHaveValue("");
+  const artMaterialUrl = `/app/flow/order/art-material/${orderPath.split("/").pop()}?item=${artItemId}`;
+  await page.goto(artMaterialUrl);
+  await expect(stepItem(page, /Faca \(die cut\)/).first()).toBeVisible();
+  await expect(page.locator("[data-step-actions]")).not.toContainText(
+    /Arte final|Certificado|Validação da arte/,
+  );
+  const leadTimeRow = stepItem(page, /Prazo de produção confirmado/);
+  // O prazo e o MOQ se confirmam no quadro do die cut (o atalho do item).
+  await expect(leadTimeRow.locator('a[href$="/die-cut"]')).toBeVisible();
   // A pendência dele cai na etapa "Die Cut" e abre o quadro do pedido, com
   // os quatro itens do produto: die-cut, foto em alta, pedido mínimo e prazo.
   await page.goto("/app/tasks");
@@ -776,53 +819,64 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await expect(terms).toHaveCount(0);
   await page.unroute(/\/die-cut/, slowSave);
   await expect(termsValues).toHaveText("2,000 件 · 45 天");
-  // Nada mais dele na Preparação: o pedido mostra os quatro concluídos.
-  await openOrder(page, orderUrl);
-  await expect(page.locator("[data-die-cut-link]")).toBeVisible();
-  await expect(requirementRow(page, /Faca \(die cut\)/).first()).toContainText(
+  // Nada mais dele no Material de arte: a tela do passo mostra os itens no
+  // "Já feito", a faca com o arquivo e o prazo confirmado, sem o campo.
+  await page.goto(artMaterialUrl);
+  await expect(stepItem(page, /Faca \(die cut\)/).first()).toContainText(
     /doc\.pdf/,
   );
-  // O prazo confirmado aparece na linha, sem o campo.
+  await expect(leadTimeRow).toHaveAttribute("data-status", "done");
   await expect(leadTimeRow).toContainText("45");
   await expect(leadTimeRow.locator("input[name=value]")).toHaveCount(0);
   await fillMyRequirements(page, orderUrl);
-  // Fase 5d (docs/MILESTONES.md): a arte só começa com o marco Material de
-  // arte concluído. Antes da aprovação do Comprador, a agência não tem o
-  // que enviar; o Comprador (aqui o administrador) aprova o material.
+  // Um processo só (dono, 05/12/2026; docs/ARTWORK.md): com o die cut de
+  // cada produto na mão, a agência já tem a arte para enviar, sem a
+  // aprovação do material pelo Comprador (que saiu).
   await login(page, "agencia@design.com");
-  await openOrder(page, orderUrl);
-  await expect(page.locator("form:has(input[name=requirementId])")).toHaveCount(
-    0,
-  );
-  await login(page, "admin@wellmix.com");
-  await approveMilestoneRows(page, orderUrl, [
+  const artUrl = `/app/flow/order/art/${orderPath.split("/").pop()}?item=${artItemId}`;
+  await page.goto(artUrl);
+  await expect(
+    page.locator("[data-step-actions] form:has(input[name=requirementId])"),
+  ).not.toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText(
     /Material de arte aprovado pelo Comprador/,
-  ]);
+  );
   // 6b. Agência: com o material de arte, envia a arte. A arte final com
   // o selo ainda não sobe (falta a arte validada e o certificado): a linha
   // diz o que ela aguarda.
   await login(page, "agencia@design.com");
   await fillMyRequirements(page, orderUrl, {}, 1);
-  await openOrder(page, orderUrl);
-  await expect(requirementRow(page, /^Arte ·/)).toContainText(/Concluído/);
+  await page.goto(artUrl);
+  await expect(stepItem(page, /^Arte ·/)).toHaveAttribute(
+    "data-status",
+    "done",
+  );
   await expect(
-    requirementRow(page, /Arte final com o selo/).locator(
-      "[data-requirement-waiting]",
+    page.locator(
+      '[data-step-action=open][data-flow-order-requirement^="art_final"]',
     ),
-  ).toContainText(/Aguarda/);
+  ).toHaveCount(0);
   // 6c. A Wellmix devolve a arte com o motivo; a agência reenvia.
   await login(page, "admin@wellmix.com");
-  await openOrder(page, orderUrl);
-  const review = requirementRow(page, /Validação da arte pela Wellmix/);
-  // Quem valida abre a arte enviada na própria linha da validação.
-  await expect(review.locator("[data-lane-inputs] a")).toHaveCount(1);
-  await review.locator("input[name=note]").fill("Logo maior");
-  await review.locator("button[value=reject]").click();
-  await page.waitForLoadState("networkidle");
+  await page.goto(artUrl);
+  const review = stepItem(page, /Validação da arte pela Wellmix/);
+  // Quem valida abre a arte enviada no próprio bloco da validação.
+  await expect(review.locator('a[href^="/api/files/"]')).toHaveCount(1);
+  // Reprovar abre o motivo, obrigatório com 10+ caracteres (dono,
+  // 05/12/2026), e a tela diz o que aconteceu.
+  await review.locator("[data-requirement-reject-open]").click();
+  await review
+    .locator("[data-requirement-reject-note]")
+    .fill("Logo maior, centralizado");
+  await review.locator("[data-requirement-reject]").click();
+  await expect(
+    page.locator('[data-requirement-decided="rejected"]'),
+  ).toBeVisible();
   await login(page, "agencia@design.com");
-  await openOrder(page, orderUrl);
-  await expect(requirementRow(page, /^Arte ·/)).toContainText(
-    /Reprovado|Pendente/,
+  await page.goto(artUrl);
+  await expect(stepItem(page, /^Arte ·/)).toHaveAttribute(
+    "data-status",
+    /rejected|pending/,
   );
   await expect(page.locator("main")).toContainText("Logo maior");
   await fillMyRequirements(page, orderUrl, {}, 1);
@@ -925,26 +979,57 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     ),
   ).toHaveCount(0);
   const orderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
-  const artRows = page.locator("[data-flow-case]");
-  const rowsBefore = await artRows.count();
-  // O menu conta o mesmo que a lista mostra (uma linha por produto).
+  // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): a lista
+  // tem uma linha por pedido, na tabela padrão; a aba e o menu contam as
+  // pendências (uma por produto).
+  const tabCount = async () =>
+    Number(
+      /\((\d+)\)/.exec(
+        (await page.locator('[data-flow-tab="pending"]').textContent()) ?? "",
+      )?.[1] ?? NaN,
+    );
+  const rowsBefore = await tabCount();
   expect(Number(await artBadge.getAttribute("data-nav-badge"))).toBe(
     rowsBefore,
   );
-  await expect(page.locator('[data-flow-tab="pending"]')).toContainText(
-    `(${rowsBefore})`,
-  );
-  const artRow = page.locator(
-    `[data-flow-case][data-flow-case-order="${orderId}"][data-flow-case-item]`,
-  );
+  await expect(page.locator("[data-flow-case]")).toHaveCount(0);
+  const artRow = page.locator(`[data-step-order="${orderId}"]`);
   await expect(artRow).toHaveCount(1);
-  const artItem = (await artRow.getAttribute("data-flow-case-item"))!;
+  await expect(artRow.locator("[data-order-col=customerName]")).toHaveCount(1);
+  // Próxima ação: a arte enviada espera a Wellmix aprovar.
+  await expect(
+    artRow.locator('[data-step-order-next-item="todo:art_review"]'),
+  ).toHaveCount(1);
+  await Promise.all([
+    page.waitForURL(new RegExp(`/app/flow/order/art/${orderId}$`)),
+    artRow.locator("[data-step-order-open]").click(),
+  ]);
+  // Como o passo anda (dono, 05/12/2026): a ordem de cada produto, com o
+  // material do fornecedor e o briefing antes da arte.
+  await expect(page.locator('[data-step-flow-stage="material"]')).toBeVisible();
+  await expect(page.locator('[data-step-flow-stage="brief"]')).toBeVisible();
+  // No pedido, a tabela dos produtos; o produto abre só o dele.
+  const artProduct = page
+    .locator("[data-step-products] [data-step-product]")
+    .first();
+  await expect(artProduct).toBeVisible();
+  await expect(
+    artProduct.locator('[data-step-product-state^="art_review:"]'),
+  ).toHaveAttribute("data-step-product-state", "art_review:todo");
+  await expect(artProduct.locator("[data-step-product-now]")).toHaveAttribute(
+    "data-step-product-now",
+    "todo",
+  );
+  const artItem = (await artProduct.getAttribute("data-step-product"))!;
   await Promise.all([
     page.waitForURL(
       new RegExp(`/app/flow/order/art/${orderId}\\?item=${artItem}$`),
     ),
-    artRow.locator("[data-flow-case-open]").click(),
+    artProduct.locator("[data-step-product-open]").click(),
   ]);
+  await expect(
+    page.locator(`[data-step-product-focus="${artItem}"]`),
+  ).toBeVisible();
   await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
   const artReview = page.locator(
     `[data-flow-order-requirement="art_review__${artItem}"]`,
@@ -952,12 +1037,65 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await expect(artReview).toHaveAttribute("data-status", "pending");
   // Quem valida abre a arte enviada na própria linha.
   await expect(artReview.locator('a[href^="/api/files/"]')).toHaveCount(1);
+  // Reprovar abre o motivo, obrigatório com 10+ caracteres (dono,
+  // 05/12/2026); aqui a arte é aprovada.
+  await artReview.locator("[data-requirement-reject-open]").click();
+  await expect(
+    artReview.locator("[data-requirement-reject-note]"),
+  ).toHaveAttribute("minlength", "10");
   await artReview.locator("button[value=approve]").click();
   await expect(artReview).toHaveAttribute("data-status", "done");
   expect(page.url()).toContain(`item=${artItem}`);
+  // O que aconteceu fica à vista, e o histórico de não conformidades vem
+  // abaixo da ação, só agora que a arte foi aprovada.
+  await expect(
+    page.locator('[data-requirement-decided="approved"]'),
+  ).toBeVisible();
+  await expect(page.locator("[data-artwork-item-hint]")).toBeVisible();
+  // Briefing da arte e conversa do passo (dono, 04/12/2026, H05; roteiro
+  // I5 em docs/INTERACOES.md): a Wellmix escreve o pedido à agência na tela
+  // do passo, conversa com a agência ou o fornecedor sem sair dela, e a
+  // agência lê o briefing com os dados do produto. No passo Arte a conversa
+  // é só com a agência (dono, 05/12/2026).
+  const briefText = `Logo no topo ${TAG}`;
+  // O produto é uma tela só dele: a conversa dele na coluna da direita e o
+  // briefing daquele produto; o pedido à agência e o designer ficam na
+  // coluna da direita do pedido (dono, 05/12/2026).
+  await expect(
+    page.locator('[data-flow-order-side="product"] [data-chat-preview]'),
+  ).toBeVisible();
+  await expect(page.locator("[data-step-products]")).toHaveCount(0);
+  // O briefing também na coluna da direita, sem a tabela dos produtos; os
+  // dados do produto ficam no quadro do material.
+  await expect(
+    page.locator('[data-flow-order-side="product"] [data-art-brief]'),
+  ).toBeVisible();
+  await expect(page.locator("[data-art-brief-product]")).toHaveCount(0);
+  await expect(page.locator("[data-step-product-facts]")).toBeVisible();
+  // A conversa do produto é com a agência e presa a este produto: sem a
+  // troca para outro produto do pedido.
+  await page
+    .locator('[data-flow-order-side="product"] [data-chat-preview] button')
+    .click();
+  await expect(page.locator("[data-chat-thread]")).toBeVisible();
+  await expect(page.locator("[data-chat-item]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.goto(`/app/flow/order/art/${orderId}`);
+  const orderSide = page.locator('[data-flow-order-side="order"]');
+  await expect(orderSide.locator("[data-artwork-designer]")).toBeVisible();
+  await expect(orderSide.locator("[data-art-brief-product]")).toHaveCount(0);
+  await page.locator("[data-art-brief] [data-art-brief-text]").fill(briefText);
+  await Promise.all([
+    page.waitForURL(/[?&]artBrief=saved/),
+    page.locator("[data-art-brief] form button[type=submit]").first().click(),
+  ]);
+  await expect(page.locator("[data-art-brief-text]")).toHaveValue(briefText);
+  await login(page, "agencia@design.com");
+  await page.goto(`/app/flow/order/art/${orderId}`);
+  await expect(page.locator("[data-art-brief-text]")).toContainText(briefText);
+  await login(page, "admin@wellmix.com");
+  await page.goto(`/app/flow/order/art/${orderId}?item=${artItem}`);
   await page.goto("/app/flow/order/art");
-  await expect(artRow).toHaveCount(0);
-  await expect(artRows).toHaveCount(rowsBefore - 1);
   await expect(page.locator('[data-flow-tab="pending"]')).toContainText(
     `(${rowsBefore - 1})`,
   );
@@ -967,24 +1105,65 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
       String(rowsBefore - 1),
     );
   else await expect(artBadge).toHaveCount(0);
-  await openOrder(page, orderUrl);
+  await page.goto(`/app/flow/order/art/${orderId}?item=${artItemId}`);
   await expect(
-    requirementRow(page, /Validação da arte pela Wellmix/),
-  ).toContainText(/Concluído/);
+    stepItem(page, /Validação da arte pela Wellmix/),
+  ).toHaveAttribute("data-status", "done");
   // 6d. Certificadora (OCP) do pedido: o certificado das raias e, no cartão
   // Certificação, o memorial e o selo (dono, 14/11/2026). O despachante não
   // envia nenhum deles.
   await login(page, "despachante@comex.com");
   await openOrder(page, orderUrl);
-  await expect(
-    requirementRow(page, /^Certificado/).locator(
-      "form:has(input[name=requirementId])",
-    ),
-  ).toHaveCount(0);
+  // Página do pedido só acompanha: nenhum formulário de item nela.
+  await showOrderRest(page);
+  await expect(page.locator("form:has(input[name=requirementId])")).toHaveCount(
+    0,
+  );
   // Detalhe do pedido no login do despachante (dono, 14/11/2026): a ordem
   // dos blocos, os atalhos e a confirmação de leitura dos documentos.
   await expectOrderBlocks(page, orderUrl);
   await expectDocumentAck(page, orderUrl);
+  // Memorial de certificação (dono, 06/12/2026): a Wellmix (o responsável
+  // pelo pedido; aqui o administrador) completa o que o portal não tem do
+  // produto e envia à certificadora; o certificado espera o memorial.
+  // Enviar incompleto recusa e marca o que falta.
+  await login(page, "admin@wellmix.com");
+  await page.goto(`/app/flow/order/certification/${orderId}`);
+  const memorialItem = (await page
+    .locator("[data-step-products] [data-step-product]")
+    .first()
+    .getAttribute("data-step-product"))!;
+  await page.goto(
+    `/app/flow/order/certification/${orderId}?item=${memorialItem}`,
+  );
+  const memorialForm = page.locator(
+    `[data-cert-memorial-form="${memorialItem}"]`,
+  );
+  await expect(memorialForm).toBeVisible();
+  await Promise.all([
+    page.waitForURL(/[?&]error=cert_memorial_incomplete/),
+    memorialForm.locator("[data-cert-memorial-send]").click(),
+  ]);
+  await expect(
+    page.locator('[data-cert-memorial-error="cert_memorial_incomplete"]'),
+  ).toBeVisible();
+  const missingSelects = memorialForm.locator("[data-missing] select");
+  for (let i = 0; i < (await missingSelects.count()); i++)
+    await missingSelects.nth(i).selectOption({ index: 2 });
+  const missingInputs = memorialForm.locator("[data-missing] input");
+  for (let i = 0; i < (await missingInputs.count()); i++)
+    await missingInputs.nth(i).fill("1");
+  await Promise.all([
+    page.waitForURL(/[?&]certMemorial=sent/),
+    memorialForm.locator("[data-cert-memorial-send]").click(),
+  ]);
+  await expect(page.locator('[data-cert-memorial-done="sent"]')).toBeVisible();
+  await expect(memorialForm.locator("[data-missing]")).toHaveCount(0);
+  const memorialCsv = await page.request.get(
+    `/api/orders/${orderId}/cert-memorial`,
+  );
+  expect(memorialCsv.status()).toBe(200);
+  expect(await memorialCsv.text()).toContain("Código Wellmix");
   await login(page, "ocp@certifica.com");
   // O documento do pedido tem o preço de compra: a certificadora não abre
   // (tela e PDF; dono, 15/11/2026, docs/LINHA_DE_VISAO.md, seção 7).
@@ -1004,20 +1183,74 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await expect(page.locator("[data-flow-filter]")).toHaveCount(4);
   await expect(page.locator("[data-flow-requirements]")).toHaveCount(0);
   await expect(page.locator("[data-flow-work]")).toHaveCount(0);
-  const certRow = page.locator(
-    `[data-flow-case][data-flow-case-order="${orderId}"][data-flow-case-item]`,
-  );
+  const certRow = page.locator(`[data-step-order="${orderId}"]`);
   await expect(certRow).toHaveCount(1);
-  const certItem = (await certRow.getAttribute("data-flow-case-item"))!;
+  await expect(
+    certRow.locator('[data-step-order-lane="certificate"]'),
+  ).toHaveCount(1);
+  await Promise.all([
+    page.waitForURL(new RegExp(`/app/flow/order/certification/${orderId}$`)),
+    certRow.locator("[data-step-order-open]").click(),
+  ]);
+  const certProduct = page
+    .locator("[data-step-products] [data-step-product]")
+    .first();
+  const certItem = (await certProduct.getAttribute("data-step-product"))!;
   await Promise.all([
     page.waitForURL(
       new RegExp(
         `/app/flow/order/certification/${orderId}\\?item=${certItem}$`,
       ),
     ),
-    certRow.locator("[data-flow-case-open]").click(),
+    certProduct.locator("[data-step-product-open]").click(),
   ]);
   await expect(page.locator("[data-flow-order-focus]")).toBeVisible();
+  // Agenda da certificação (dono, 04/12/2026, H05; roteiro I6 em
+  // docs/INTERACOES.md): a certificadora marca o ensaio no passo; o
+  // compromisso entra na mesa dela e no calendário dos pedidos da Wellmix.
+  const labDay = new Date(Date.now() + 5 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const agendaForm = page.locator("[data-cert-agenda-form]");
+  await agendaForm.locator("select[name=kind]").selectOption("lab_test");
+  await agendaForm.locator("input[name=date]").fill(labDay);
+  await agendaForm.locator("input[name=time]").fill("09:30");
+  await agendaForm.locator("input[name=place]").fill(`Lab ${TAG}`);
+  await Promise.all([
+    page.waitForURL(/[?&]certAgenda=saved/),
+    agendaForm.locator("button[type=submit]").click(),
+  ]);
+  await expect(
+    page.locator('[data-cert-agenda-row="scheduled"]'),
+  ).toContainText(`Lab ${TAG}`);
+  await page.goto("/app/tasks/desk?desk=ocp");
+  await expect(page.locator('[data-desk-queue="agenda"]')).toContainText(
+    `Lab ${TAG}`,
+  );
+  await login(page, "admin@wellmix.com");
+  await page.goto(`/app/orders/calendar?k=cert&m=${labDay.slice(0, 7)}`);
+  await expect(page.locator('[data-calendar-event="cert"]')).not.toHaveCount(0);
+  await login(page, "ocp@certifica.com");
+  await page.goto(`/app/flow/order/certification/${orderId}?item=${certItem}`);
+  // A certificadora vê o memorial só para consulta e devolve a certificação.
+  await expect(
+    page.locator(
+      `[data-cert-memorial-form="${certItem}"] [data-cert-memorial-send]`,
+    ),
+  ).toHaveCount(0);
+  const certData = page.locator(`[data-cert-memorial-cert="${certItem}"]`);
+  await certData
+    .locator("select[name=m_needsRegistration]")
+    .selectOption("Sim");
+  await certData.locator("input[name=m_registrationNumber]").fill(`REG-${TAG}`);
+  await certData.locator("input[name=m_lot]").fill("HD8YWC");
+  await Promise.all([
+    page.waitForURL(/[?&]certMemorial=certSaved/),
+    certData.locator("[data-cert-memorial-cert-save]").click(),
+  ]);
+  await expect(
+    certData.locator("input[name=m_registrationNumber]"),
+  ).toHaveValue(`REG-${TAG}`);
   await expect(page.locator("[data-flow-order-requirement]")).toHaveCount(1);
   const certReq = page.locator(
     `[data-flow-order-requirement="certificate__${certItem}"]`,
@@ -1126,7 +1359,10 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     const opened = await page.request.get((await file.getAttribute("href"))!);
     expect(opened.status()).toBe(200);
     const row = page.locator(`#certification-step-${key}`);
-    await expect(row).toContainText("Faz: OCP");
+    // "Quem faz" numa coluna só (dono, 05/12/2026).
+    await expect(row.locator("[data-import-actor]")).toHaveText(
+      "OCP (certificação)",
+    );
     await expect(
       row.locator("form, input, [data-import-submit], a[href$='-featured']"),
     ).toHaveCount(0);
@@ -1205,8 +1441,9 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   // Assinado pelos dois: a produção espera o sinal (mapa, P12?/P12).
   await login(page, "admin@wellmix.com");
   await openOrder(page, orderUrl);
-  await expect(requirementRow(page, /^Sinal pago ao fornecedor/)).toContainText(
-    /Pendente/,
+  await expect(page.locator('[data-milestone="down-payment"]')).toHaveAttribute(
+    "data-milestone-state",
+    "active",
   );
 
   // 8. Pagamento ao fornecedor: a condição do cadastro do fornecedor,
@@ -1272,12 +1509,22 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
       new RegExp(`/app/flow/production/pre-production/${preId}$`),
     ),
     page
-      .locator(`[data-flow-case-order="${preId}"] [data-flow-case-open]`)
+      .locator(`[data-step-order="${preId}"] [data-step-order-open]`)
       .first()
       .click(),
   ]);
   await expect(page.locator("[data-production-plan]")).toBeVisible();
   await expect(page.locator("[data-production-etd]")).toBeVisible();
+  // Os dados da produção e o ETD (a Wellmix pode registrar no lugar do
+  // fornecedor): só com eles a aprovação do Planner aparece (Mapa, R1).
+  const plan = page.locator("[data-production-plan] form");
+  await plan.locator("select[name=mode]").selectOption("factory");
+  await plan.locator("[data-production-etd]").fill("2026-10-01");
+  await Promise.all([
+    page.waitForLoadState("networkidle"),
+    plan.locator("[data-production-save]").click(),
+  ]);
+  expect(page.url()).not.toContain("error=");
   // O Planner aprova a pré-produção (docs/MILESTONES.md). Fase 5d: a
   // Inspeção espera o marco Pré-produção, com a aprovação.
   await approveMilestoneRows(page, orderUrl, [
@@ -1298,12 +1545,13 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
-  await expect(page.locator("[data-flow-case]").first()).toBeVisible();
-  // O parceiro segue com os cartões nos passos dele (só a Wellmix e as
-  // telas de Arte e Certificação ficam só com a lista).
+  // Uma linha por pedido em todo passo (dono, 05/12/2026).
+  await expect(page.locator("[data-step-order]").first()).toBeVisible();
+  // O parceiro também só com a lista (dono, 05/12/2026: todos os lados
+  // iguais); o trabalho fica no pedido no passo.
   await expect(
     page.locator("[data-flow-requirements], [data-flow-production]"),
-  ).not.toHaveCount(0);
+  ).toHaveCount(0);
   await page.goto("/app/flow/production/inspection?tab=all");
   await page
     .locator(`[data-flow-all-order="${preId}"] [data-flow-all-view]`)
@@ -1361,7 +1609,7 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await Promise.all([
     page.waitForURL(new RegExp(`/app/flow/production/inspection/${inspId}$`)),
     page
-      .locator(`[data-flow-case-order="${inspId}"] [data-flow-case-open]`)
+      .locator(`[data-step-order="${inspId}"] [data-step-order-open]`)
       .first()
       .click(),
   ]);
@@ -1407,25 +1655,32 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await openOrder(page, orderUrl);
   await expect(page.locator("[data-stage-mine-hint]")).toHaveCount(0);
   await expect(page.getByText(/Revisão necessária/)).toHaveCount(0);
-  // Fase 5d: com a produção concluída, o marco Booking e logística abre
-  // sozinho, com os passos do administrador; o Embarque espera o booking e
-  // o carregamento (fase 3 e 5d, docs/MILESTONES.md).
-  await expect(
-    page.locator('[data-milestone-details="booking"]'),
-  ).toHaveAttribute("open", "");
+  // Fase 5d: com a produção concluída, o marco Booking e logística entra em
+  // andamento, com o link para a tela do passo; o Embarque espera o booking
+  // e o carregamento (fase 3 e 5d, docs/MILESTONES.md).
+  const bookingRow = page.locator('[data-milestone="booking"]');
+  await expect(bookingRow).toHaveAttribute("data-milestone-state", "active");
   await expect(page.locator('[data-milestone="shipment"]')).toHaveAttribute(
     "data-milestone-state",
     "waiting",
   );
-  // Booking (Wellmix): botão de importar a planilha da companhia marítima
-  // (tarifário de frete), que leva ao tarifário e volta ao pedido.
+  const bookingStep = await bookingRow
+    .locator("[data-milestone-step-href]")
+    .getAttribute("href");
+  expect(bookingStep).toMatch(/^\/app\/flow\//);
+  // Booking (Wellmix): na tela do passo, o botão de importar a planilha da
+  // companhia marítima (tarifário de frete), que leva ao tarifário e volta
+  // à tela do passo.
+  await page.goto(`/app/flow/production/booking/${orderId}`);
   const tariffBox = page.locator("[data-tariff-box]");
   await expect(tariffBox).toBeVisible();
   await expect(tariffBox.locator("[data-tariff-import-link]")).toHaveAttribute(
     "href",
-    /\/app\/freight\/tariff\?from=%2Fapp%2Forders%2F/,
+    /\/app\/freight\/tariff\?from=%2Fapp%2Fflow%2Fproduction%2Fbooking%2F/,
   );
   // Embarque e desembaraço (Fase D): os passos aparecem para a Wellmix.
+  await openOrder(page, orderUrl);
+  await showOrderRest(page);
   await expect(page.locator("[data-import-step=booking]")).toBeVisible();
 
   // Container na origem e documentos do embarque (docs/SHIPPING_DOCS.md):
@@ -1603,37 +1858,54 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
 
   // 10. Embarque, desembaraço e transporte pelos parceiros do pedido.
   await login(page, "armador@maritima.com");
-  await openOrder(page, orderUrl);
-  // A companhia marítima não vê o comparativo (tem as tarifas das outras);
+  // Na tela do passo Embarque (as ações saíram da página do pedido), a
+  // companhia marítima não vê o comparativo (tem as tarifas das outras);
   // vê só o botão de enviar a tabela de frete dela.
+  const shipmentUrl = `/app/flow/production/shipment/${orderId}`;
+  await page.goto(shipmentUrl);
   await expect(page.locator("[data-tariff-box]")).toHaveCount(0);
   const uploadBox = page.locator("[data-tariff-upload-box]");
   await expect(uploadBox).toBeVisible();
   await expect(uploadBox.locator("[data-tariff-import-link]")).toHaveAttribute(
     "href",
-    /\/app\/freight\/tariff\?from=%2Fapp%2Forders%2F/,
+    /\/app\/freight\/tariff\?from=%2Fapp%2Fflow%2Fproduction%2Fshipment%2F/,
   );
-  // A previsão de chegada espera a data de embarque e nunca fica antes dela.
+  // A previsão de chegada espera a data de embarque (ainda não é ação) e
+  // nunca fica antes dela.
   await expect(
-    page.locator("[data-requirement-waiting]", {
-      hasText:
-        /Aguardando a data de embarque|Waiting for the shipping date|等待装船日期/,
-    }),
-  ).toBeVisible();
-  const shipDate = page.locator("input[type=date]").first();
+    page.locator("[data-step-actions] input[type=date]"),
+  ).toHaveCount(1);
+  const shipDate = page.locator("[data-step-actions] input[type=date]").first();
   await shipDate.fill("2026-10-15");
-  await page
-    .locator("form", { has: shipDate })
+  await shipDate
+    .locator("xpath=ancestor::form[1]")
     .locator("button[type=submit]")
     .click();
   await page.waitForLoadState("networkidle");
-  await openOrder(page, orderUrl);
+  await page.goto(shipmentUrl);
   const eta = page.locator('input[type=date][min="2026-10-15"][data-ready]');
   await eta.fill("2026-10-14");
   await expect(page.locator("[data-date-error]")).toBeVisible();
   await eta.fill("2026-10-15");
   await expect(page.locator("[data-date-error]")).toHaveCount(0);
   await fillMyRequirements(page, orderUrl);
+  // O analista aprova o embarque que a marítima informou (mapa R27; dono,
+  // 05/12/2026: "a marítima registra, com o analista aprovando").
+  await login(page, "admin@wellmix.com");
+  await page.goto(shipmentUrl);
+  const shippedApproval = page.locator(
+    '[data-step-action=open][data-flow-order-requirement^="shipped_approval"]',
+  );
+  await Promise.all([
+    page.waitForLoadState("networkidle"),
+    shippedApproval.locator("form button[type=submit]").first().click(),
+  ]);
+  await page.goto(shipmentUrl);
+  await expect(
+    page.locator(
+      '[data-flow-order-requirement^="shipped_approval"][data-status="done"]',
+    ),
+  ).toHaveCount(1);
   // Fase 5d (docs/MILESTONES.md): o Desembaraço espera o marco Embarque
   // inteiro (o rastreio do Comex interno também) e a Nota fiscal e
   // transporte, o Desembaraço inteiro: presença de carga, numerário
@@ -1683,21 +1955,30 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
   await Promise.all([
     page.waitForURL(new RegExp(`/app/flow/delivery/storage/${deliveredId}$`)),
     page
-      .locator(`[data-flow-case-order="${deliveredId}"] [data-flow-case-open]`)
+      .locator(`[data-step-order="${deliveredId}"] [data-step-order-open]`)
       .first()
       .click(),
   ]);
   await expect(page.locator("[data-receiving-unloading-row]")).toBeVisible();
   await expect(page.locator("[data-receiving-ric]")).toHaveCount(0);
   await openOrder(page, orderUrl);
+  await showOrderRest(page);
   // Fatura ativa (R24): com o BL conferido, o faturamento já tem vencimento.
   await expect(page.locator("[data-invoice-due]")).toBeVisible();
-  await page
-    .locator("[data-requirement-form=receipt_confirmed] button[type=submit]")
-    .click();
-  await page.waitForLoadState("networkidle");
+  // A confirmação do recebimento, na tela do passo Entrega.
+  await page.goto(`/app/flow/delivery/delivery/${deliveredId}`);
+  await Promise.all([
+    page.waitForLoadState("networkidle"),
+    page
+      .locator(
+        '[data-step-action=open][data-flow-order-requirement^="receipt_confirmed"] form button[type=submit]',
+      )
+      .first()
+      .click(),
+  ]);
   await openOrder(page, orderUrl);
   await expect(page.getByText(/Pedido encerrado/).first()).toBeVisible();
+  await showOrderRest(page);
   // Recebimento (Fase E) e artes (Fase F) no pedido encerrado.
   await expect(page.locator("[data-receiving-card]")).toBeVisible();
   await expect(page.locator("[data-artwork-card]")).toBeVisible();
@@ -2003,18 +2284,25 @@ test("vitrine: busca, página do produto, carrinho e pedido de orçamento", asyn
     "data-cart-qty",
     "2500",
   );
-  // Sair do campo já grava (sem precisar de "Atualizar").
-  await page.fill('[data-cart-quantity="prod-panela"]', "800");
+  // Sair do campo já grava (sem precisar de "Atualizar"). A encomenda enche
+  // o container (dono, 07/12/2026): 53 caixas da boneca (6,37 m³) e 735 da
+  // panela (61,25 m³) dão 99,4% do 40HC.
+  await page.fill('[data-cart-quantity="prod-panela"]', "2940");
   await page.locator("[data-cart-notes]").click();
   await expect(page.locator('[data-cart-line="prod-panela"]')).toHaveAttribute(
     "data-cart-qty",
-    "800",
+    "2940",
   );
   await expect(page.locator("[data-cart-notes]")).toHaveValue(
     "Entrega em Curitiba",
   );
   await page.fill("[data-cart-deadline]", "2099-12-20");
-  await page.locator("[data-cart-checkout]").click();
+  await expect(
+    page.locator(
+      '[data-cart-composition] [data-container-composition="ready"]',
+    ),
+  ).toBeVisible();
+  await clickPastOccupancyGate(page, page.locator("[data-cart-checkout]"));
   await page.waitForURL(/\/app\/requests\/batch\/.+fromCart=1/);
   await expect(page.locator("[data-batch-created]")).toContainText(
     "Pedido de orçamento enviado",
@@ -2026,7 +2314,8 @@ test("vitrine: busca, página do produto, carrinho e pedido de orçamento", asyn
 
   // "Solicitar orçamento agora": só aquele produto, sem passar pelo carrinho.
   await page.goto("/app/explore/prod-piscina");
-  await page.fill("[data-quantity-input]", "400");
+  // 566 caixas de 6 peças (0,12 m³): 99,9% do 40HC.
+  await page.fill("[data-quantity-input]", "3396");
   await page.locator("[data-explore-buy-now]").click();
   // A página da solicitação, também com um produto só.
   await page.waitForURL(/\/app\/requests\/batch\/[^/]+\?created=1&fromCart=1/);

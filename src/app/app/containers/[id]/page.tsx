@@ -42,6 +42,10 @@ import {
   formatPercent,
 } from "../_components/shared";
 import { ChatOpenButton } from "@/components/chat-open-button";
+import { PhotoGallery } from "@/components/photo-gallery";
+import { galleryProps } from "@/components/photo-gallery-props";
+import { productPhotoList } from "@/lib/services/product-list";
+import { isWellmix } from "@/lib/auth/permissions";
 
 /** Container (Wellmix): situação, ocupação em CBM e peso, itens e visão comercial. */
 export default async function ContainerPage({
@@ -75,6 +79,27 @@ export default async function ContainerPage({
     orders.map((o) => o.customerId),
   );
   const { container, items, usage, split, customerName } = view;
+  // Foto do produto na primeira coluna dos itens (padrão das tabelas de
+  // produtos, dono, 05/12/2026): a principal do catálogo.
+  const itemProductIds = [
+    ...new Set(items.map((i) => i.productId).filter((x): x is string => !!x)),
+  ];
+  const [itemProducts, itemPhotos] = itemProductIds.length
+    ? await Promise.all([
+        listByIds(store, "products", itemProductIds),
+        store.list("product_photos", {
+          filter: { productId: itemProductIds },
+        }),
+      ])
+    : [[], []];
+  const photosOf = (productId: string | null) => {
+    const product = productId
+      ? itemProducts.find((p) => p.id === productId)
+      : undefined;
+    return product
+      ? productPhotoList(product, itemPhotos, { forCustomer: !isWellmix(user) })
+      : [];
+  };
   const errorText = errorMessage(t, error);
   const closed = container.status === "closed";
   const nextStatus =
@@ -284,6 +309,7 @@ export default async function ContainerPage({
           <Table>
             <thead>
               <tr>
+                <Th className="w-14">{t("containers.col.photo")}</Th>
                 <Th>{t("common.name")}</Th>
                 <Th>{t("containers.item.order")}</Th>
                 <Th>{t("common.customer")}</Th>
@@ -296,12 +322,18 @@ export default async function ContainerPage({
                 <Th className="text-right">{t("containers.item.cbmTotal")}</Th>
                 <Th className="text-right">{t("containers.item.weight")}</Th>
                 <Th>{t("containers.soldAvailable")}</Th>
-                <Th />
+                <Th className="text-right">{t("containers.col.actions")}</Th>
               </tr>
             </thead>
             <tbody>
               {items.map((item) => (
                 <tr key={item.id} className={rowClass}>
+                  <Td className="w-14">
+                    <PhotoGallery
+                      name={item.name}
+                      {...galleryProps(t, photosOf(item.productId))}
+                    />
+                  </Td>
                   <Td className="font-medium">{item.name}</Td>
                   <Td className="whitespace-nowrap">
                     {item.orderId ? (
@@ -397,7 +429,12 @@ export default async function ContainerPage({
                     label={t("containers.addItem.order")}
                     hint={t("containers.addItem.orderHint")}
                   >
-                    <Select name="orderItemId" required className={bigField}>
+                    <Select
+                      search
+                      name="orderItemId"
+                      required
+                      className={bigField}
+                    >
                       {choices.map((c) => (
                         <option key={c.orderItemId} value={c.orderItemId}>
                           #{c.orderNumber} · {c.name} · {c.customerName} (
@@ -441,7 +478,7 @@ export default async function ContainerPage({
               {/* Produto largo e quantidade estreita na mesma linha. */}
               <div className="grid items-start gap-3 @md:grid-cols-[minmax(0,1fr)_9rem]">
                 <Field label={t("containers.addItem.product")}>
-                  <Select name="productId" required className={bigField}>
+                  <Select search name="productId" required className={bigField}>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
                         {productNameText(t, p.name)}

@@ -109,7 +109,7 @@ export async function DailyCard({ t, q }: { t: Translate; q: Params }) {
           ) : null}
           <p className="text-xs text-zinc-600">
             {t("sankhyaLoad.daily.orders", { date: fmt(daily.lastSuccessAt) })}{" "}
-            <TextLink href="/app/settings/sankhya?tab=orders#orders-load">
+            <TextLink href="/app/settings/sankhya?tab=load#orders-load">
               {t("sankhyaLoad.daily.ordersLink")}
             </TextLink>
           </p>

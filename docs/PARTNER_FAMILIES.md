@@ -14,13 +14,13 @@ Pedido do dono (18/11/2026): em Equipe Acessos e Parceiros > Equipe Externa, amp
 
 São dois níveis da mesma árvore de grupos do Sankhya.
 
-|               | Linhas atendidas (até 18/11/2026)                               | Grupo de produto (família) (agora)                  |
-| ------------- | --------------------------------------------------------------- | --------------------------------------------------- |
-| Nível         | O grupo do último nível (a linha de produto)                    | O grupo do 1º nível (o topo da árvore)              |
-| Cadastro      | `product_lines` (carga do Sankhya, `sankhyaCode`)               | `product_families` (carga do Sankhya, `code`)       |
-| Identificador | O id da linha                                                   | O código do grupo no Sankhya (CODGRUPOPROD)         |
-| Vínculo       | `supplier_lines` (fornecedor × linha), só o Fornecedor          | `party_families` (parceiro × família), os 4 tipos   |
-| Em produção   | 1.080 linhas, com 240 nomes repetidos em 502 linhas (ramos diferentes) | As famílias do 1º nível, cada uma com o código |
+|               | Linhas atendidas (até 18/11/2026)                                      | Grupo de produto (família) (agora)                |
+| ------------- | ---------------------------------------------------------------------- | ------------------------------------------------- |
+| Nível         | O grupo do último nível (a linha de produto)                           | O grupo do 1º nível (o topo da árvore)            |
+| Cadastro      | `product_lines` (carga do Sankhya, `sankhyaCode`)                      | `product_families` (carga do Sankhya, `code`)     |
+| Identificador | O id da linha                                                          | O código do grupo no Sankhya (CODGRUPOPROD)       |
+| Vínculo       | `supplier_lines` (fornecedor × linha), só o Fornecedor                 | `party_families` (parceiro × família), os 4 tipos |
+| Em produção   | 1.080 linhas, com 240 nomes repetidos em 502 linhas (ramos diferentes) | As famílias do 1º nível, cada uma com o código    |
 
 Nomes repetidos são grupos diferentes do Sankhya, como BRINQUEDOS 10000000 e BRINQUEDOS 110000000. A tela mostra o código ao lado do nome para distinguir.
 
@@ -79,7 +79,6 @@ Nomes repetidos são grupos diferentes do Sankhya, como BRINQUEDOS 10000000 e BR
 1. quem marcou a família de alguma das linhas da cotação;
 2. o fornecedor principal dos produtos ativos das linhas (`products.supplierId`), como sempre;
 3. os fornecedores ligados aos produtos cotados (`product_suppliers`), como sempre;
-4. o vínculo antigo das "Linhas atendidas" ainda não convertido (abaixo).
 
 Entram só os parceiros ativos dos quatro tipos. O resto do fluxo não muda:
 
@@ -105,11 +104,45 @@ Quem vence a cotação vira o fornecedor do pedido (decisão 1), então os três
 - **Início da produção** (`#production-start`, só o administrador): dias depois do contrato assinado. Vazio: o padrão das Configurações.
 - **Fatura ativa** (`#invoice-days`, só o administrador): dias depois dos documentos do embarque conferidos. Vazio: o padrão das Configurações.
 - **No servidor**: `saveSupplierPaymentTerms`, `setSupplierProductionStartDays` e `setSupplierInvoiceDays` aceitam os quatro tipos (`servesFamilies`). Os outros tipos continuam recusados.
-- **Continuam só do Fornecedor**:
-  - a compra direta pela "última compra";
-  - a página de conta do fornecedor (`/app/suppliers/<id>`, só consulta);
-  - o preenchimento automático da cidade, da loja e do telefone na ficha de compra (`src/lib/services/sheet-records.ts`).
+- **Continua só do Fornecedor**: a compra direta pela "última compra" (o caminho saiu do sistema em 01/12/2026). Desde 07/12/2026 (dono), a conta de fornecedores e o preenchimento automático da ficha de compra valem para os quatro tipos (seção abaixo).
 - **Testes**: `tests/unit/supplier-settings-types.test.ts` e `tests/e2e/partner-order-settings.spec.ts`.
+
+## Fornecedor de qualquer tipo nas telas da Wellmix (dono, 06/12/2026)
+
+Desde a reclassificação de 03/12/2026, quase todo fornecedor do Sankhya é Supplier/Trading (10.284 dos produtos ativos). O dono confirmou em 06/12/2026: a Trading é o fornecedor de onde a encomenda e a reposição são feitas. O código que só aceitava o tipo Fornecedor passou a aceitar os quatro (`isSankhyaSupplierType`, `SANKHYA_SUPPLIER_TYPES`, `src/lib/sankhya-supplier.ts`):
+
+- **País de origem** da Nova solicitação (`product-origin.ts`).
+- **Ficha do produto**: salvar a ficha, incluir fornecedor, tornar principal e gravar o código do item (`actions/catalog.ts`, `product-suppliers.ts`). O fornecedor do produto é o Supplier/Trading (ou o Fornecedor antigo), **nunca a Factory** (dono, 07/12/2026; `MAIN_SUPPLIER_TYPES`, `isMainSupplierType`).
+- **Novo produto** e o filtro Fornecedor da lista de Produtos (busca com `alsoTypes`).
+- **Importar ficha técnica** (o campo Fornecedor da tela, só Supplier/Trading) e a importação por planilha (`import-batches.ts`; no nome repetido, vence o cadastro reclassificado; Factory fora).
+- **Avaliação de fornecedores**, busca do Estoque e Sourcing (visitas e itens).
+- **Ficha do parceiro**: Nº da loja e dados bancários nos quatro tipos; o servidor só grava o campo que veio no formulário.
+- **Book**: a Fábrica da planilha é reconhecida também quando o cadastro é Factory (`matchSheetSupplier`).
+- **Nova conversa**: busca pela empresa acha Supplier/Trading (a Factory fica de fora, docs/SUPPLIER_PRIMACY.md).
+
+Código novo que pergunta "é fornecedor?" pelo `parties.type` usa `isSankhyaSupplierType`, nunca `=== "supplier"` (o papel do login, `users.role`, é outro assunto).
+
+Respostas do dono (07/12/2026):
+
+- **Conta de fornecedores** (`/app/suppliers` e `/app/suppliers/<id>`, `customer-accounts.ts`): lista e abre os quatro tipos; o "Top fornecedores" do Painel do dono e a Avaliação de fornecedores levam a ela; ativar e desativar em massa também.
+- **Ficha de compra** (`sheet-records.ts`; correção do dono no mesmo dia): a cidade, o nº da loja e o telefone do bloco Fornecedor são da **fábrica**, como o que já vem dentro do book. Completam só a Factory ou o cadastro antigo de Fornecedor (o que o cadastro não tem), **nunca o Supplier/Trading**.
+- **Comissões por tipo** (`buildOperation`, `commissions.ts`): o acordo por tipo Supplier/Trading (ou Factory) paga o fornecedor do pedido quando o cadastro dele é desse tipo; o tipo Fornecedor continua pagando o fornecedor do pedido, seja qual for o tipo.
+- **Fornecedor que vem de dentro da planilha da ficha técnica** (nome ou nº da loja, `resolveSupplier` em `product-sheet-import.ts`): é a fábrica. Procurado entre as Factory e o Fornecedor antigo; não achado, nasce **Factory**. A Factory não vira o fornecedor principal do produto (ele fica sem, se a tela não escolheu o Supplier); o nome e a loja dela ficam na ficha mestre, que separa os produtos de mesmo nome de fábricas diferentes na reimportação (`matchProduct`). O fornecedor escolhido no campo da tela (Supplier/Trading) é o principal.
+- **Book** (`createBookingLotFromSheet`): o nome de dentro da planilha vai só para a Fábrica do book (Factory); o Supplier fica em branco até a Wellmix escolher, também na importação de vários books sem o Supplier da carga (docs/BOOKING.md, "Importar vários books").
+
+- **Limpeza dos cadastros do Sankhya** (Configurações → Limpar, `catalog-reset.ts`): fica como está; Supplier/Trading e Factory **nunca** são apagados por ela (só Fornecedor, Cliente e Transportadora sem login).
+
+### Quadros da ficha do parceiro (dono, 07/12/2026)
+
+Os quadros de baixo da ficha do parceiro (`/app/parties/<id>`) por tipo (`partyQuadros`, `src/lib/party-products.ts`):
+
+| Quadro                   | Trading / Supplier | Factory                   | Fornecedor antigo |
+| ------------------------ | ------------------ | ------------------------- | ----------------- |
+| Produtos (paginado)      | sim                | não (nunca é a principal) | sim               |
+| Visitas do Sourcing      | sim                | sim                       | sim               |
+| Certificações da fábrica | não                | sim                       | sim               |
+
+O quadro Produtos mostra o total no título ("Produtos do fornecedor (13.938)"), 50 por página com "Anterior" e "Próxima" (`?pp=`), a busca por nome, SKU ou código do fornecedor em qualquer ordem e sem acento (`?pq=`, `pagePartyProducts`) e o link "Ver todos no catálogo", que abre Cadastros → Produtos filtrado pelo fornecedor (`/app/products?supplier=<id>`). A página lê só as colunas do quadro (`listColumns`), não a linha inteira dos produtos.
 
 ## Dados reaproveitados e convertidos
 
@@ -124,6 +157,7 @@ Quem vence a cotação vira o fornecedor do pedido (decisão 1), então os três
   - Depois de convertido, a família manda: desmarcá-la tira o parceiro da cotação, e outra atualização não a refaz.
   - O vínculo de uma linha sem grupo do Sankhya não é convertido e continua valendo na cotação como antes.
 - **Em produção (18/11/2026)**: 0 vínculos em `supplier_lines` e 0 cotações de compra. Nada a converter.
+- **Saiu (03/12/2026)**: a conversão, a leitura dos vínculos antigos na cotação e a ação e o serviço das "Linhas atendidas" (`setSupplierLines`). A tabela `supplier_lines` fica no banco, sem uso.
 
 ## Banco (aditivo)
 
@@ -135,23 +169,35 @@ Quem vence a cotação vira o fornecedor do pedido (decisão 1), então os três
 - Coluna `product_lines.familyCode`, com o índice `product_lines_by_family`.
 - Coluna `supplier_lines.familyConvertedAt`.
 
-Nada sai:
+Nada sai do banco: a tabela `supplier_lines` continua (sem leitura desde 03/12/2026).
 
-- a tabela `supplier_lines` continua;
-- a ação e o serviço das "Linhas atendidas" continuam, sem tela que os chame.
+## Regras pela Família (dono, 03/12/2026)
+
+Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **grupo** do Sankhya, o último nível da árvore (Categoria → Coleção → Sub grupo → Grupo, ligado pelo `sankhyaCode` = CODGRUPOPROD). Configurar regra grupo a grupo era trabalho demais, então:
+
+- **As regras sobem para a família** (`product_families`, a Categoria, 1º nível): o checklist da Preparação, as certificações obrigatórias, os prompts de IA, a agência de arte e a divisão (o analista responsável). Valem para todos os produtos dos grupos da família (produto → grupo → `familyCode` → família).
+- **Leitura**: `src/lib/family-rules.ts` (`rulesOfFamily`, `withFamilyRules`) e `src/lib/services/family-rules.ts` (`lineWithRules`, `linesWithRules`). Família sem regra: o checklist padrão (`DEFAULT_PREPARATION_REQUIREMENTS`) e nada mais. As colunas antigas da linha ficam no banco, mas ninguém as lê.
+- **Tela**: Cadastros → **Famílias (Categoria)** (`/app/registry/family`), ao lado de Grupos de produto, na tabela padrão, com "Editar regras" por família (checklist, certificações, agência e IA; `src/app/app/actions/family-rules.ts`). Acesso: a tela de sempre das Linhas (`lines`, mesma chave, as funções gravadas continuam valendo). O "Atualizar do Sankhya" ali é do administrador.
+- **Divisão**: Equipe Interna → **Famílias e divisões** (`/app/team?tab=lines`, `setFamilyDivision`); o "Distribuir agora" e a escolha do analista (`pickOwner`) seguem a divisão da família do produto.
+- **Agência**: o pedido novo herda a agência da família do grupo (`lineAgencyOf`); ao salvar a agência na família, os pedidos abertos dos grupos dela sem agência a recebem (`applyFamilyAgency`).
+- **`/app/lines` saiu**: o endereço leva para Famílias; o item do menu saiu. Na tela, a palavra "Linha" (do produto) virou **Grupo**, o nome do Sankhya (lista e filtro de Produtos, ficha, comissões e margem, tabela de preços, importação). O "Cód. da Linha" (AD_LINHA, `/app/registry/line`) é outra coisa e não mudou.
+- **Banco (aditivo)**: `product_families.requirements`, `requiredCertifications`, `prompts`, `agencyId` e `division`. Vazio vale o padrão; nenhuma regra antiga foi copiada (em produção, as 1.080 linhas tinham só o checklist padrão, sem certificação, agência, divisão ou prompt).
+- **Grupos, Cód. da Linha e Layouts** (`/app/registry/<kind>`): também na tabela padrão (busca, ordenação e paginação do `<Table>`), com todas as linhas.
+- **Colunas da lista de Famílias** (dono, 06/12/2026; uma informação por coluna, docs/FLOW_MENU.md "Tabelas dos passos"): **Cód.** e **Família** fixos na rolagem · Grupos · Checklist · Certificações ("—" quando não há) · Agência · **Atributos obrigatórios** · **Regras de validação** (quantas) · **Prompts** (configurados ou não) · Divisão · Situação · o ícone de abrir, que abre (ou fecha) o editor das regras em cima da tabela pelo mesmo `?edit=` de antes. A antiga coluna "IA" (os três juntos) saiu.
+- **Cada família numa página própria (dono, 06/12/2026)**: "Famílias: cada família numa página própria com abas e um Salvar só". O ícone de abrir da lista (`data-family-open`) leva a **`/app/registry/family/<código>`** (`src/app/app/registry/family/[code]/page.tsx`): cabeçalho com a volta para a lista, código e nome da família, Grupos, Divisão (só leitura, com o link para Equipe Interna → Famílias e divisões) e Situação; as regras em abas (`TabBar` da ficha do produto): **Checklist da Preparação**, **Certificações e agência** e **IA** (prompts de descrição, marketing e imagem, atributos obrigatórios e regras de validação). Um formulário só e um **Salvar** numa barra fixa no pé, que grava todas as abas (`saveFamilyAction`: valida tudo antes de gravar, grava e registra na auditoria só a parte que mudou e, com agência, aplica-a de novo aos pedidos abertos sem agência, como antes); o campo inválido de uma aba escondida abre a aba dele (`TabInvalidOpener`). O editor que abria em cima da tabela saiu; o link antigo `?edit=<código>` redireciona para a página, com os outros parâmetros. As ações de uma parte só (`saveFamilyRequirementsAction`, `setFamilyCertificationsAction`, `setFamilyAgencyAction`, `saveFamilyPromptsAction`) continuam, sobre os mesmos passos (`read…`/`apply…`), e voltam para a página da família. Mesma tela de acesso (`lines`) e mesma área do go-live (Cadastros, prefixo `/app/registry`). Teste: `tests/e2e/family-page.spec.ts`.
 
 ## Onde está
 
-| Parte          | Arquivo                                                                                                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Regras puras   | `src/lib/party-families.ts`                                                                                                                                                                              |
-| Serviço        | `src/lib/services/product-families.ts`                                                                                                                                                                   |
-| Cotação        | `src/lib/services/purchase-quote.ts` (`supplierIdsForLines`, `inviteMore`)                                                                                                                               |
-| Ações          | `src/app/app/actions/party-families.ts`                                                                                                                                                                  |
+| Parte          | Arquivo                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regras puras   | `src/lib/party-families.ts`                                                                                                                                                                             |
+| Serviço        | `src/lib/services/product-families.ts`                                                                                                                                                                  |
+| Cotação        | `src/lib/services/purchase-quote.ts` (`supplierIdsForLines`, `inviteMore`)                                                                                                                              |
+| Ações          | `src/app/app/actions/party-families.ts`                                                                                                                                                                 |
 | Telas          | `src/components/party-families-card.tsx`, `src/components/party-families-picker.tsx`, `src/app/app/_party-accounts/detail.tsx` (Fornecedor), `src/app/app/parties/_record/party-record.tsx` (os outros) |
 | Convite manual | `src/lib/services/party-search.ts`, `src/app/api/parties/search/route.ts`, `src/components/party-picker.tsx`                                                                                            |
-| Textos         | `src/i18n/modules/party-families.ts`                                                                                                                                                                     |
-| Testes         | `tests/unit/party-families.test.ts`, `tests/e2e/party-families.spec.ts`, `tests/e2e/purchase-quote.spec.ts`                                                                                             |
+| Textos         | `src/i18n/modules/party-families.ts`                                                                                                                                                                    |
+| Testes         | `tests/unit/party-families.test.ts`, `tests/e2e/party-families.spec.ts`, `tests/e2e/purchase-quote.spec.ts`, `tests/e2e/family-page.spec.ts`                                                            |
 
 ## O que ficou de fora
 

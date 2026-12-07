@@ -324,13 +324,15 @@ describe("regra pura da Certificação por produto", () => {
     }
     expect(flow.listOnlyFor({ role: "ocp" }, CERT)).toBe(true);
     expect(flow.listOnlyFor({ role: "agency" }, ART)).toBe(true);
-    expect(flow.listOnlyFor({ role: "supplier" }, ART_MATERIAL)).toBe(false);
+    // Todos os lados iguais (dono, 05/12/2026): o parceiro também só com a
+    // lista, e o trabalho no pedido no passo.
+    expect(flow.listOnlyFor({ role: "supplier" }, ART_MATERIAL)).toBe(true);
     expect(
       flow.listOnlyFor(
         { role: "supplier" },
         flow.findStep("production", "inspection")!,
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("depois do envio, volta ao mesmo produto (e só a endereço do passo)", async () => {
@@ -367,6 +369,17 @@ describe("pedido com dois produtos na Certificação", () => {
     )
       .map((i) => i.id)
       .sort();
+    // O certificado espera o memorial de certificação (dono, 06/12/2026): a
+    // Wellmix envia o memorial dos dois produtos.
+    const engine = await import("@/lib/workflow/engine");
+    for (const r of await getStore().list("requirements", {
+      filter: { orderId: order.id },
+    }))
+      if (r.key.startsWith("cert_memorial_item__"))
+        await engine.submitRequirement(admin, r.id, {
+          value: "sent",
+          memorial: true,
+        });
   });
 
   it("cada produto em uma linha, com o Resolver no produto certo", async () => {
@@ -453,18 +466,25 @@ describe("pedido com dois produtos na Certificação", () => {
         `href="/app/flow/order/certification/${order.id}"`,
       );
     }
-    // Sem produto: tudo do passo (os dois).
+    // Sem produto (pedido, depois produto, dono 05/12/2026): a tabela dos
+    // produtos, cada um com o link só dele; os itens ficam no produto.
     const whole = await html(ocp, order.id, null);
-    for (const item of itemIds)
-      expect(whole).toContain(`data-flow-order-item="${item}"`);
+    for (const item of itemIds) {
+      expect(whole).toContain(`data-step-product="${item}"`);
+      expect(whole).toContain(
+        `href="/app/flow/order/certification/${order.id}?item=${item}"`,
+      );
+      expect(whole).not.toContain(`data-flow-order-item="${item}"`);
+    }
+    expect(whole).toContain("data-step-products-pick");
     expect(whole).not.toContain("data-flow-order-focus");
-    // Produto que não é deste pedido: o aviso e tudo do passo.
+    // Produto que não é deste pedido: o aviso e a tabela dos produtos.
     const stray = await html(ocp, order.id, "outro-item");
     expect(stray).toContain(
       translator("pt")("flow.order.focus.missing").replace(/"/g, "&quot;"),
     );
     for (const item of itemIds)
-      expect(stray).toContain(`data-flow-order-item="${item}"`);
+      expect(stray).toContain(`data-step-product="${item}"`);
     // Outra empresa não abre o pedido, nem com o link do produto.
     expect(await html(supplierB, order.id, itemIds[0])).toBe("");
   });
@@ -554,8 +574,9 @@ describe("pedido com dois produtos na Arte", () => {
     const art = reqs.find((r) => r.key === `art__${item}`)!;
     expect(page).toContain(`value="${art.id}"`);
     expect(page).toMatch(/type="file"/);
-    // A validação e a arte final dizem o que falta, sem aprovar nem enviar.
-    expect(page.match(/data-flow-order-waiting/g)).toHaveLength(2);
+    // A validação e a arte final esperam (quadro guiado: aparecem depois
+    // que as anteriores forem feitas), sem aprovar nem enviar.
+    expect(page).toContain('data-step-actions-later="2"');
     expect(page).not.toContain('value="approve"');
     for (const key of [`art_review__${item}`, `art_final__${item}`])
       expect(page).not.toContain(
@@ -576,6 +597,6 @@ describe("pedido com dois produtos na Arte", () => {
     const after = await html(admin, order.id, item, ART);
     expect(after).toContain('value="approve"');
     // A arte final ainda espera a validação e o certificado.
-    expect(after.match(/data-flow-order-waiting/g)).toHaveLength(1);
+    expect(after).toContain('data-step-actions-later="1"');
   });
 });

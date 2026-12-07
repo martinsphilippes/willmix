@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoProduct, login, png, createdRequestId } from "./helpers";
+import {
+  gotoProduct,
+  login,
+  png,
+  createdRequestId,
+  sendRequest,
+} from "./helpers";
 
 /*
  * Encomendas no nível do pedido (dono, 18/11/2026): a lista sem foto, nome
@@ -13,7 +19,7 @@ import { gotoProduct, login, png, createdRequestId } from "./helpers";
  */
 const TAG = `CMP${Date.now().toString(36).toUpperCase()}`;
 
-/** Pedido de um produto só: a boneca, 100 caixas de 48. */
+/** Pedido de um produto só: a boneca, 565 caixas de 48 (um 40HC a 99,8%). */
 async function sendDoll(page: Page) {
   await page.goto("/app/requests/new");
   const row = page.locator('[data-request-item="0"]');
@@ -22,9 +28,9 @@ async function sendDoll(page: Page) {
   await product.locator('[data-product-picker-option="prod-boneca"]').click();
   await expect(row.locator('[role="status"]').first()).toBeVisible();
   const gen = row.locator("[data-rounds-generator]");
-  await gen.locator("[data-generate-total]").fill("100");
+  await gen.locator("[data-generate-total]").fill("565");
   await expect(gen.locator("[data-generate-submit]")).toBeHidden();
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page);
   return new URL(page.url()).pathname.split("/").pop()!;
 }
@@ -138,9 +144,9 @@ test("Encomendas: lista no nível do pedido e a página do pedido com os produto
   await page.waitForURL(new RegExp(`${singlePath}$`));
   const doll = page.locator("[data-batch-item]");
   await expect(doll).toHaveCount(1);
-  // A boneca: 48 peças por caixa, 100 caixas.
+  // A boneca: 48 peças por caixa, 565 caixas.
   await expect(doll.locator("[data-batch-per-box]")).toHaveText("48");
-  await expect(doll.locator("[data-batch-boxes]")).toHaveText("100");
+  await expect(doll.locator("[data-batch-boxes]")).toHaveText("565");
   await expect(doll.locator('[data-chat-open^="request:"]')).toHaveCount(1);
   // O produto abre a tela dele neste pedido, com o caminho de volta.
   await doll.locator(`a[href="/app/requests/${singleId}"]`).first().click();

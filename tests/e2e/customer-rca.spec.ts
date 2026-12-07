@@ -4,6 +4,9 @@ import {
   fillOrderTerms,
   login,
   createdRequestId,
+  openPartyTab,
+  savePartyRecord,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -41,20 +44,16 @@ async function expectRca(page: Page, state: string, text: string) {
 
 async function openParty(page: Page, id: string) {
   await page.goto(`/app/parties/${id}`);
+  // Ficha em abas (dono, 06/12/2026): o RCA fica na aba Cadastro.
+  await openPartyTab(page, "cadastro");
   return page.locator("[data-party-rca]");
 }
 
-/** Grava o RCA no cadastro do cliente (o botão Salvar do cadastro). */
+/** Grava o RCA no cadastro do cliente (o Salvar da ficha). */
 async function saveRca(page: Page, block: Locator, code: string) {
   await block.locator("[data-party-rca-select]").selectOption(code);
-  // A ação volta para o mesmo endereço: espera a resposta do envio.
-  await Promise.all([
-    page.waitForResponse((r) => r.request().method() === "POST"),
-    page
-      .locator("form:has([data-party-rca])")
-      .getByRole("button", { name: /^(Salvar|Save)$/ })
-      .click(),
-  ]);
+  // O Salvar único da ficha, na barra fixa no pé (dono, 06/12/2026).
+  await savePartyRecord(page);
 }
 
 /** Uma linha de produto (boneca) e o envio; devolve o id da solicitação. */
@@ -66,9 +65,9 @@ async function sendDoll(page: Page) {
   await expect(row.locator('[role="status"]').first()).toBeVisible();
   // Pedido único (1 programação, o padrão): só a quantidade, sem gerar.
   const gen = row.locator("[data-rounds-generator]");
-  await gen.locator("[data-generate-total]").fill("100");
+  await gen.locator("[data-generate-total]").fill("565");
   await expect(gen.locator("[data-generate-submit]")).toBeHidden();
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page);
   return new URL(page.url()).pathname.split("/").pop()!;
 }

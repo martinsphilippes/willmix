@@ -1,3 +1,4 @@
+import { MAIN_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -50,7 +51,7 @@ export default async function ProductSheetImportPage({
   const [lines, suppliers, batches] = await Promise.all([
     store.list("product_lines", { orderBy: "name" }),
     store.list("parties", {
-      filter: { type: "supplier", active: true },
+      filter: { type: [...MAIN_SUPPLIER_TYPES], active: true },
       orderBy: "name",
     }),
     store.list("import_batches", {
@@ -99,6 +100,8 @@ export default async function ProductSheetImportPage({
                 label={t("sheetImport.file")}
                 uploadingLabel={t("sheetImport.uploading")}
                 failedLabel={t("sheetImport.uploadFailed")}
+                staleLabel={t("sheetImport.staleVersion")}
+                reloadLabel={t("sheetImport.reload")}
                 chosenLabel={t("sheetImport.uploaded")}
                 required={false}
               />
@@ -120,6 +123,7 @@ export default async function ProductSheetImportPage({
               hint={t("sheetImport.supplierHintOptional")}
             >
               <Select
+                search
                 name="supplierId"
                 defaultValue=""
                 data-sheet-import-supplier
@@ -137,7 +141,7 @@ export default async function ProductSheetImportPage({
                 label={t("sheetImport.line")}
                 hint={t("sheetImport.lineHint")}
               >
-                <Select name="lineId" required defaultValue="">
+                <Select search name="lineId" required defaultValue="">
                   <option value="" disabled>
                     {t("common.select")}
                   </option>

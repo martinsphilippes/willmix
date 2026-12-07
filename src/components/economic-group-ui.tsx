@@ -33,6 +33,7 @@ import { useRequestCustomer } from "./request-customer-context";
 import { ROUNDS_EVENT, type RoundsEventDetail } from "./selection-quantity";
 import { fillLabel, type EconomicGroupLabels } from "./economic-group-labels";
 import { cx, inputDenseClass } from "./ui";
+import { SearchSelect } from "./search-select";
 
 /*
  * Pedido para um grupo econômico na Nova solicitação (dono, 18/11/2026;
@@ -782,7 +783,8 @@ export function RowGroupAllocation({
         value={allocations.length ? JSON.stringify(allocations) : ""}
       />
       <div className="flex flex-wrap items-center justify-end gap-1.5">
-        <select
+        <SearchSelect
+          plain
           value={selected}
           onChange={(e) => setSelected(e.target.value)}
           aria-label={labels["econGroup.row.label"]}
@@ -796,7 +798,7 @@ export function RowGroupAllocation({
               {c.name}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         {filled === ids.length ? (
           <span
             className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700"
@@ -1181,7 +1183,8 @@ function BulkDialog({
                 <span className="block font-medium text-zinc-700">
                   {labels["econGroup.bulk.baseCompany"]}
                 </span>
-                <select
+                <SearchSelect
+                  plain
                   value={baseId}
                   onChange={(e) => setBaseId(e.target.value)}
                   className={cx(inputDenseClass, "max-w-[16rem]")}
@@ -1192,7 +1195,7 @@ function BulkDialog({
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </label>
             ) : null}
             <label className="space-y-1">

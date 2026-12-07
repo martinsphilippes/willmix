@@ -1,4 +1,12 @@
-import { LiveSearch } from "@/components/live-search";
+import { Suspense } from "react";
+import {
+  COLUMN_FILTERS,
+  NO_MODE,
+  TEXT_FILTERS,
+  hasColumnFilters,
+  matchesColumnFilters,
+  readColumnFilters,
+} from "./filters";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -7,6 +15,7 @@ import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   customerAccounts,
+  sumTotals,
   type AccountSide,
 } from "@/lib/services/customer-accounts";
 import {
@@ -17,6 +26,7 @@ import {
   Input,
   LinkButton,
   PageHeader,
+  Select,
   Table,
   Td,
   OpenLink,
@@ -34,14 +44,16 @@ import {
 } from "@/components/customer-account";
 import { SelectAllCheckbox } from "@/components/select-all-checkbox";
 import { ChatIcon } from "@/components/chat-open-button";
+import { AutoApply } from "@/components/auto-apply";
+import { FormUrlSync } from "@/components/form-url-sync";
+import { pinnedColumns } from "@/components/pinned-columns";
 import { setCustomersActiveAction } from "../actions/customers";
 import { accountBase, accountLabels } from "./labels";
 import { startConversationAction } from "../actions/messages";
 import { canSeeMoney } from "@/lib/auth/function-access";
-import { getStore } from "@/lib/db";
+import { getStore, OPERATION_MODES } from "@/lib/db";
 import { ServerPager, SortTh } from "@/components/server-table";
 import {
-  SERVER_TABLE_FROM,
   parseServerPage,
   parseServerSort,
   serverTable,
@@ -58,13 +70,21 @@ import {
  * Clientes é a página de Cadastros → Clientes (dono, 15/11/2026; antes a
  * lista de clientes ficava em Parceiros, filtro Clientes). Dela vieram o
  * Login de acesso de cada cliente (os logins ativos, com o link para o
- * quadro de acesso do cadastro, embaixo do nome) e o Importar CSV.
+ * quadro de acesso do cadastro) e o Importar CSV.
+ *
+ * Uma informação por coluna (dono, 06/12/2026; docs/FLOW_MENU.md,
+ * "Cadastros → Clientes"): Nome | CNPJ/CPF | Cidade | Modalidade | Situação
+ * | Logins | Telefone | E-mail | Pedidos | Pedidos em aberto | Solicitações
+ * em aberto, "—" no vazio, a caixa e o Nome fixos na rolagem e um filtro por
+ * coluna no servidor (como em Parceiros). Sem formulário dentro da tabela: o
+ * lote e a conversa vão pelo atributo `form`, porque a tabela fica dentro do
+ * formulário dos filtros.
  */
 
 const STATUSES = ["active", "inactive", "all"] as const;
 type Status = (typeof STATUSES)[number];
 const BATCH_FORM = "customers-batch";
-
+const CHAT_FORM = "customers-chat";
 const param = (v: string | string[] | undefined) =>
   Array.isArray(v) ? v[0] : v;
 
@@ -94,9 +114,11 @@ export async function PartyAccountList({
   const status: Status = STATUSES.includes(param(sp.status) as Status)
     ? (param(sp.status) as Status)
     : "active";
+  const filters = readColumnFilters((k) => param(sp[k]));
+  const hasFilters = hasColumnFilters(filters);
   const money = canSeeMoney(user);
   const customers = side === "customer";
-  const [{ rows, totals }, logins] = await Promise.all([
+  const [account, logins] = await Promise.all([
     customerAccounts({ q, status }, side),
     // Logins ativos de cada cliente (a coluna leva ao quadro de acesso).
     customers
@@ -111,17 +133,30 @@ export async function PartyAccountList({
           })
       : Promise.resolve(new Map<string, number>()),
   ]);
+  // Filtros de coluna por cima da busca e da situação; os cartões somam só
+  // as linhas que ficaram.
+  const rows = hasFilters
+    ? account.rows.filter(({ party }) => matchesColumnFilters(party, filters))
+    : account.rows;
+  const totals = hasFilters
+    ? sumTotals(rows.map((r) => r.totals))
+    : account.totals;
   const loginsLabel = (partyId: string) =>
     logins.get(partyId)
       ? t("partnerAccess.login.count", { n: logins.get(partyId) ?? 0 })
       : t("partnerAccess.login.create");
   const fallback = mainCurrency(totals);
+  const modeText = (mode: string | null | undefined) =>
+    mode ? t(`operations.mode.badge.${mode}` as DictionaryKey) : "—";
+  const situationText = (active: boolean) =>
+    active ? L("active") : L("inactive");
 
   // Ordem e página no servidor (auditoria de performance, 14/11/2026): com
   // os 26 mil clientes a tela mandava todas as linhas ao navegador (281 MB de
   // HTML medidos com o volume de produção; 54 MB nos fornecedores). Mesmas
   // regras de ordem da TableTools, sobre a lista inteira (src/lib/server-table.ts).
-  // A busca continua a de customerAccounts (o campo "q").
+  // A busca continua a de customerAccounts (o campo "q"). Desde 06/12/2026 a
+  // ordem é sempre no servidor: a linha dos filtros não cabe na TableTools.
   type Row = (typeof rows)[number];
   const moneyText = (m: Record<string, number>) => {
     const entries = Object.entries(m).filter(([, v]) => v);
@@ -130,36 +165,24 @@ export async function PartyAccountList({
       : formatMoney(0, fallback, t);
   };
   const columns: ServerColumn<Row>[] = [
-    {
-      key: "name",
-      text: ({ party }) =>
-        [
-          party.name,
-          party.taxId,
-          party.city ? `· ${party.city}` : null,
-          party.operationMode
-            ? t(`operations.mode.badge.${party.operationMode}` as DictionaryKey)
-            : null,
-          party.active ? null : L("inactive"),
+    { key: "name", text: ({ party }) => party.name },
+    { key: "taxId", text: ({ party }) => party.taxId ?? "—" },
+    { key: "city", text: ({ party }) => party.city ?? "—" },
+    { key: "mode", text: ({ party }) => modeText(party.operationMode) },
+    { key: "status", text: ({ party }) => situationText(party.active) },
+    ...(customers
+      ? [
+          {
+            key: "logins",
+            text: ({ party }: Row) => String(logins.get(party.id) ?? 0),
+          },
         ]
-          .filter(Boolean)
-          .join(" "),
-    },
-    {
-      key: "phone",
-      text: ({ party }) => `${party.phone ?? "—"} ${party.email ?? ""}`,
-    },
-    {
-      key: "orders",
-      text: ({ orders, openOrders, openRequests }) =>
-        [
-          String(orders),
-          openOrders ? L("openOrders", { n: openOrders }) : null,
-          openRequests ? L("openRequests", { n: openRequests }) : null,
-        ]
-          .filter(Boolean)
-          .join(" "),
-    },
+      : []),
+    { key: "phone", text: ({ party }) => party.phone ?? "—" },
+    { key: "email", text: ({ party }) => party.email ?? "—" },
+    { key: "orders", text: ({ orders }) => String(orders) },
+    { key: "openOrders", text: ({ openOrders }) => String(openOrders) },
+    { key: "openRequests", text: ({ openRequests }) => String(openRequests) },
     ...(money
       ? (
           [
@@ -175,13 +198,10 @@ export async function PartyAccountList({
         }))
       : []),
   ];
-  // Lista curta: inteira, com a TableTools de sempre. Longa: no servidor.
-  const serverMode = rows.length > SERVER_TABLE_FROM;
-  const sort = serverMode ? parseServerSort(param(sp.sort), columns) : null;
+  const sort = parseServerSort(param(sp.sort), columns);
   const shown = serverTable(rows, columns, {
     sort,
     page: parseServerPage(param(sp.page)),
-    size: serverMode ? undefined : Math.max(rows.length, 1),
     decimalComma: t.locale === "pt",
   });
   const sortValue = sort ? `${sort.desc ? "-" : ""}${sort.key}` : null;
@@ -190,6 +210,7 @@ export async function PartyAccountList({
     const merged: Record<string, string | null> = {
       q: q || null,
       status,
+      ...Object.fromEntries(COLUMN_FILTERS.map((k) => [k, filters[k] || null])),
       sort: sortValue,
       ...patch,
     };
@@ -202,23 +223,39 @@ export async function PartyAccountList({
     `${base}${query({ sort: value, page: null })}`;
   const pageHref = (page: number) =>
     `${base}${query({ page: page ? String(page + 1) : null })}`;
-  /** Cabeçalho: ordena no servidor (lista longa) ou na TableTools (curta). */
-  const header = (label: string, column: string, className?: string) =>
-    serverMode ? (
-      <SortTh
-        label={label}
-        column={column}
-        sort={sort}
-        href={sortHref}
-        t={t}
-        className={className}
-      />
-    ) : (
-      <Th className={className}>{label}</Th>
-    );
+  // Caixa e Nome fixos na rolagem (src/components/pinned-columns.ts).
+  const pin = pinnedColumns(["1rem", "12rem"]);
+  /** Cabeçalho que ordena no servidor. */
+  const header = (label: string, column: string, className?: string) => (
+    <SortTh
+      label={label}
+      column={column}
+      sort={sort}
+      href={sortHref}
+      t={t}
+      className={className}
+    />
+  );
+  const filterTh = "bg-zinc-50/80 px-2 py-1.5 align-top font-normal";
+  const by = (col: string) => t("externalTeam.filter.by", { col });
+  const textFilter = (key: (typeof TEXT_FILTERS)[number], col: string) => (
+    <Input
+      dense
+      name={key}
+      type="search"
+      defaultValue={filters[key]}
+      placeholder={t("externalTeam.filter.text")}
+      aria-label={by(col)}
+      className="min-w-28"
+      data-customer-filter={key}
+    />
+  );
+  /** Colunas da tabela (caixa, 10 de dados, ações; logins e valores). */
+  const columnCount = 12 + (customers ? 1 : 0) + (money ? 5 : 0);
   const back = `${base}${query({})}`;
   const batch = param(sp.batch);
   const error = param(sp.error);
+  const dash = <span className="text-zinc-400">—</span>;
 
   return (
     <>
@@ -287,87 +324,128 @@ export async function PartyAccountList({
         <p className="mb-3 text-xs text-zinc-500">{L("money.hidden")}</p>
       )}
 
-      {/* Busca e filtro (GET): o resultado fica no endereço. */}
-      <form
-        method="get"
-        action={base}
-        className="mb-3 flex flex-wrap items-center gap-2"
-        data-customer-search
-      >
-        {status !== "active" ? (
-          <input type="hidden" name="status" value={status} />
-        ) : null}
-        {sortValue ? (
-          <input type="hidden" name="sort" value={sortValue} />
-        ) : null}
-        <Input
-          name="q"
-          defaultValue={q}
-          placeholder={L("search")}
-          aria-label={L("search")}
-          className="w-full max-w-md"
-        />
-        <LiveSearch />
-        <Button type="submit" variant="primary">
-          {L("search.button")}
-        </Button>
-        <span className="flex flex-wrap gap-1.5">
-          {STATUSES.map((s) => (
-            <a
-              key={s}
-              href={`${base}${query({ status: s })}`}
-              aria-current={status === s ? "page" : undefined}
-              className={chipClass(status === s)}
-            >
-              {L(`status.${s}`)}
-            </a>
-          ))}
-        </span>
-      </form>
-
-      {/* Operação em lote: as caixas da tabela pertencem a este formulário. */}
+      {/* Operação em lote e conversa: formulários fora da tabela; as caixas,
+          os botões e o ícone da conversa apontam para eles (`form`). */}
       <form
         id={BATCH_FORM}
         action={setCustomersActiveAction}
-        className="mb-2 flex flex-wrap items-center justify-end gap-2"
-        data-customer-batch
+        className="hidden"
       >
         <input type="hidden" name="back" value={back} />
         <input type="hidden" name="type" value={side} />
-        <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-zinc-500">
-          {L("batch.title")}
-        </span>
-        <Button type="submit" name="active" value="on" variant="secondary">
-          {L("batch.activate")}
-        </Button>
-        <Button type="submit" name="active" value="off" variant="secondary">
-          {L("batch.deactivate")}
-        </Button>
-        <LinkButton
-          href={`${base}/export${query({})}`}
-          variant="secondary"
-          data-customer-export
-        >
-          {L("batch.exportAll")}
-        </LinkButton>
       </form>
+      <form
+        id={CHAT_FORM}
+        action={startConversationAction}
+        className="hidden"
+      />
 
-      {rows.length === 0 ? (
-        <Empty>{L("empty")}</Empty>
-      ) : (
-        <Table tools={!serverMode}>
+      {/* Busca, situação e filtros de coluna (GET): o resultado fica no
+          endereço e se aplica sozinho (AutoApply). */}
+      <form method="get" action={base} data-customer-search>
+        {sortValue ? (
+          <input type="hidden" name="sort" value={sortValue} />
+        ) : null}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <Input
+            name="q"
+            defaultValue={q}
+            placeholder={L("search")}
+            aria-label={L("search")}
+            className="w-full max-w-md"
+          />
+          <Button type="submit" variant="primary">
+            {L("search.button")}
+          </Button>
+          <span className="flex flex-wrap gap-1.5">
+            {STATUSES.map((s) => (
+              <a
+                key={s}
+                href={`${base}${query({ status: s, page: null })}`}
+                aria-current={status === s ? "page" : undefined}
+                className={chipClass(status === s)}
+              >
+                {L(`status.${s}`)}
+              </a>
+            ))}
+          </span>
+          {hasFilters ? (
+            <a
+              href={`${base}${query({
+                ...Object.fromEntries(COLUMN_FILTERS.map((k) => [k, null])),
+                page: null,
+              })}`}
+              className="text-sm font-medium text-brand-700 underline"
+              data-customer-filters-clear
+            >
+              {t("externalTeam.clear")}
+            </a>
+          ) : null}
+        </div>
+
+        <div
+          className="mb-2 flex flex-wrap items-center justify-end gap-2"
+          data-customer-batch
+        >
+          <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            {L("batch.title")}
+          </span>
+          <Button
+            type="submit"
+            form={BATCH_FORM}
+            name="active"
+            value="on"
+            variant="secondary"
+          >
+            {L("batch.activate")}
+          </Button>
+          <Button
+            type="submit"
+            form={BATCH_FORM}
+            name="active"
+            value="off"
+            variant="secondary"
+          >
+            {L("batch.deactivate")}
+          </Button>
+          <LinkButton
+            href={`${base}/export${query({})}`}
+            variant="secondary"
+            data-customer-export
+          >
+            {L("batch.exportAll")}
+          </LinkButton>
+        </div>
+
+        <Table tools={false}>
           <thead>
             <tr>
-              <Th className="w-8">
-                <SelectAllCheckbox
-                  formId={BATCH_FORM}
-                  name="ids"
-                  label={L("batch.selectAll")}
-                />
+              <Th className={pin.cell(0, true)} style={pin.style(0)}>
+                <div style={pin.box(0)}>
+                  <SelectAllCheckbox
+                    formId={BATCH_FORM}
+                    name="ids"
+                    label={L("batch.selectAll")}
+                  />
+                </div>
               </Th>
-              {header(L("col.name"), "name")}
+              {/* SortTh não leva `style`: o `left` da 2ª coluna fixa vai
+                  pela classe (1rem da caixa + o respiro de uma célula). */}
+              {header(
+                L("col.name"),
+                "name",
+                cx(pin.cell(1, true), "md:left-[2.25rem]"),
+              )}
+              {header(L("col.taxId"), "taxId")}
+              {header(L("col.city"), "city")}
+              {header(L("col.mode"), "mode")}
+              {header(L("col.situation"), "status")}
+              {customers ? header(L("col.logins"), "logins") : null}
               {header(L("col.phone"), "phone")}
+              {header(L("col.email"), "email")}
               {header(L("col.orders"), "orders", "text-right")}
+              {header(L("col.openOrders"), "openOrders", "text-right")}
+              {header(L("col.openRequests"), "openRequests", "text-right")}
               {money ? (
                 <>
                   {header(L("card.contract"), "contract", "text-right")}
@@ -379,80 +457,155 @@ export async function PartyAccountList({
               ) : null}
               <Th className="text-right">{L("col.actions")}</Th>
             </tr>
+            <tr data-customer-filters>
+              <th
+                className={cx(filterTh, pin.cell(0, true))}
+                style={pin.style(0)}
+              />
+              <th
+                className={cx(filterTh, pin.cell(1, true))}
+                style={pin.style(1)}
+              >
+                {textFilter("name", L("col.name"))}
+              </th>
+              <th className={filterTh}>
+                {textFilter("taxId", L("col.taxId"))}
+              </th>
+              <th className={filterTh}>{textFilter("city", L("col.city"))}</th>
+              <th className={filterTh}>
+                <Select
+                  dense
+                  name="mode"
+                  defaultValue={filters.mode}
+                  aria-label={by(L("col.mode"))}
+                  className="min-w-28"
+                  data-customer-filter="mode"
+                >
+                  <option value="">{t("externalTeam.filter.all")}</option>
+                  {OPERATION_MODES.map((m) => (
+                    <option key={m} value={m}>
+                      {modeText(m)}
+                    </option>
+                  ))}
+                  <option value={NO_MODE}>{L("filter.noMode")}</option>
+                </Select>
+              </th>
+              <th className={filterTh}>
+                {/* A situação é o mesmo filtro das pílulas acima. */}
+                <Select
+                  key={status}
+                  dense
+                  name="status"
+                  defaultValue={status}
+                  aria-label={by(L("col.situation"))}
+                  className="min-w-24"
+                  data-customer-filter="status"
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {L(`status.${s}`)}
+                    </option>
+                  ))}
+                </Select>
+              </th>
+              {customers ? <th className={filterTh} /> : null}
+              <th className={filterTh} />
+              <th className={filterTh}>
+                {textFilter("email", L("col.email"))}
+              </th>
+              <th
+                className={filterTh}
+                colSpan={columnCount - 8 - (customers ? 1 : 0)}
+              />
+            </tr>
           </thead>
           <tbody>
+            {shown.rows.length === 0 ? (
+              <tr>
+                <td colSpan={columnCount} className="p-3">
+                  <Empty>{L("empty")}</Empty>
+                </td>
+              </tr>
+            ) : null}
             {shown.rows.map(
               ({ party, orders, openOrders, openRequests, totals: a }) => (
                 <tr
                   key={party.id}
-                  className={cx(rowClass, !party.active && "opacity-60")}
+                  className={cx(
+                    rowClass,
+                    pin.row,
+                    !party.active && "opacity-60",
+                  )}
                   data-customer-row={party.id}
                 >
-                  <Td>
-                    <input
-                      type="checkbox"
-                      name="ids"
-                      value={party.id}
-                      form={BATCH_FORM}
-                      aria-label={party.name}
-                      className="h-4 w-4 rounded border-zinc-300 text-brand-600 focus:ring-brand-500"
-                    />
+                  <Td className={pin.cell(0)} style={pin.style(0)}>
+                    <div style={pin.box(0)}>
+                      <input
+                        type="checkbox"
+                        name="ids"
+                        value={party.id}
+                        form={BATCH_FORM}
+                        aria-label={party.name}
+                        className="h-4 w-4 rounded border-zinc-300 text-brand-600 focus:ring-brand-500"
+                      />
+                    </div>
                   </Td>
-                  <Td className="min-w-44">
-                    <TextLink
-                      href={`${base}/${party.id}`}
-                      className="font-medium"
-                    >
-                      {party.name}
-                    </TextLink>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-                      {party.taxId ? <span>{party.taxId}</span> : null}
-                      {party.city ? <span>· {party.city}</span> : null}
-                      {party.operationMode ? (
-                        <Badge tone="info">
-                          {t(
-                            `operations.mode.badge.${party.operationMode}` as DictionaryKey,
-                          )}
-                        </Badge>
-                      ) : null}
-                      {!party.active ? (
-                        <Badge tone="neutral">{L("inactive")}</Badge>
-                      ) : null}
-                      {/* Login de acesso (vindo de Parceiros): os logins
-                          ativos e o quadro de acesso do cadastro. Embaixo do
-                          nome, sem coluna nova (a tabela segue cabendo). */}
-                      {customers ? (
-                        <TextLink
-                          href={`/app/customers/${party.id}/edit#access`}
-                          title={t("partnerAccess.login.col")}
-                        >
-                          <span data-party-logins={logins.get(party.id) ?? 0}>
-                            {loginsLabel(party.id)}
-                          </span>
-                        </TextLink>
-                      ) : null}
-                    </span>
+                  <Td className={pin.cell(1)} style={pin.style(1)}>
+                    <div style={pin.box(1)} className="whitespace-normal">
+                      <TextLink
+                        href={`${base}/${party.id}`}
+                        className="font-medium"
+                      >
+                        {party.name}
+                      </TextLink>
+                    </div>
                   </Td>
                   <Td className="whitespace-nowrap text-zinc-700">
-                    {party.phone ?? "—"}
-                    {party.email ? (
-                      <span className="block text-xs text-zinc-500">
-                        {party.email}
-                      </span>
-                    ) : null}
+                    {party.taxId || dash}
+                  </Td>
+                  <Td className="whitespace-nowrap text-zinc-700">
+                    {party.city || dash}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {party.operationMode ? (
+                      <Badge tone="info">{modeText(party.operationMode)}</Badge>
+                    ) : (
+                      dash
+                    )}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    <Badge tone={party.active ? "success" : "neutral"}>
+                      {situationText(party.active)}
+                    </Badge>
+                  </Td>
+                  {customers ? (
+                    <Td className="whitespace-nowrap">
+                      {/* Login de acesso (vindo de Parceiros): os logins
+                          ativos e o quadro de acesso do cadastro. */}
+                      <TextLink
+                        href={`/app/customers/${party.id}/edit#access`}
+                        title={t("partnerAccess.login.col")}
+                      >
+                        <span data-party-logins={logins.get(party.id) ?? 0}>
+                          {loginsLabel(party.id)}
+                        </span>
+                      </TextLink>
+                    </Td>
+                  ) : null}
+                  <Td className="whitespace-nowrap text-zinc-700">
+                    {party.phone || dash}
+                  </Td>
+                  <Td className="whitespace-nowrap text-zinc-700">
+                    {party.email || dash}
                   </Td>
                   <Td className="whitespace-nowrap text-right tabular-nums">
                     {orders}
-                    {openOrders ? (
-                      <span className="block text-xs text-zinc-500">
-                        {L("openOrders", { n: openOrders })}
-                      </span>
-                    ) : null}
-                    {openRequests ? (
-                      <span className="block text-xs text-zinc-500">
-                        {L("openRequests", { n: openRequests })}
-                      </span>
-                    ) : null}
+                  </Td>
+                  <Td className="whitespace-nowrap text-right tabular-nums">
+                    {openOrders}
+                  </Td>
+                  <Td className="whitespace-nowrap text-right tabular-nums">
+                    {openRequests}
                   </Td>
                   {money ? (
                     <>
@@ -522,22 +675,18 @@ export async function PartyAccountList({
                         label={L("action.edit")}
                       />
                       {/* Conversa com a empresa: sempre no fim da linha. */}
-                      <form action={startConversationAction}>
-                        <input
-                          type="hidden"
-                          name="target"
-                          value={`party:${party.id}`}
-                        />
-                        <button
-                          type="submit"
-                          aria-label={L("action.chat")}
-                          title={L("action.chat")}
-                          data-chat-open={`party:${party.id}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-                        >
-                          <ChatIcon />
-                        </button>
-                      </form>
+                      <button
+                        type="submit"
+                        form={CHAT_FORM}
+                        name="target"
+                        value={`party:${party.id}`}
+                        aria-label={L("action.chat")}
+                        title={L("action.chat")}
+                        data-chat-open={`party:${party.id}`}
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 transition hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                      >
+                        <ChatIcon />
+                      </button>
                     </span>
                   </Td>
                 </tr>
@@ -545,8 +694,12 @@ export async function PartyAccountList({
             )}
           </tbody>
         </Table>
-      )}
-      {serverMode ? <ServerPager page={shown} href={pageHref} t={t} /> : null}
+        <AutoApply />
+        <Suspense fallback={null}>
+          <FormUrlSync names={["q", ...COLUMN_FILTERS]} />
+        </Suspense>
+      </form>
+      <ServerPager page={shown} href={pageHref} t={t} />
       <p className="mt-2 text-xs text-zinc-500" data-customer-count>
         {L("total", { n: rows.length })}
       </p>

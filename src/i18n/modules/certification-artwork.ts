@@ -145,13 +145,18 @@ export const pt = {
   "certFlow.missingHint.analyst":
     "Este pedido está sem analista (responsável interno): o memorial e as validações ficam com toda a equipe Wellmix. Distribua em Equipe Acessos e Parceiros.",
   "certFlow.noCertNeeded":
-    "Os produtos deste pedido não exigem certificação (linha do produto): o selo, o memorial e a arte com o selo não viram pendência.",
+    "Os produtos deste pedido não exigem certificação (família do produto): o selo, o memorial e a arte com o selo não viram pendência.",
   "certFlow.sealDownload": "Baixar o selo",
   "artwork.maker": "Quem faz a arte: {name}",
   "artwork.maker.team": "equipe Wellmix",
   "artwork.missingDesigner":
     "Sem designer: a arte é feita pela Wellmix e as correções ficam com {who}. Escolha o designer acima.",
   "artwork.title": "Artes",
+  "artwork.itemTitle": "Histórico de não conformidades da arte",
+  "artwork.itemHint":
+    "Problema achado depois que a arte foi aprovada (na amostra, na impressão ou na produção): volta ao designer para corrigir. Para devolver a arte antes de aprovar, use Reprovar no item acima.",
+  "artwork.itemWait":
+    "Registrar não conformidade fica disponível depois que a arte deste produto for aprovada. Antes disso, quem devolve a arte é o Reprovar.",
   "artwork.downloadAll": "Baixar todas as artes",
   "artwork.designer": "Designer",
   "artwork.saveDesigner": "Salvar designer",
@@ -193,7 +198,7 @@ export const pt = {
   "priceTable.csv": "Baixar CSV",
   "priceTable.empty": "Nenhum produto ativo.",
   "priceTable.product": "Produto",
-  "priceTable.line": "Linha",
+  "priceTable.line": "Grupo",
   "priceTable.moq": "Pedido mínimo",
   "priceTable.unitPrice": "Preço unitário",
   "priceTable.fob": "FOB unitário",
@@ -345,13 +350,18 @@ export const en: Record<keyof typeof pt, string> = {
   "certFlow.missingHint.analyst":
     "This order has no analyst (internal owner): the technical description and the validations stay with the whole Wellmix team. Distribute it under Team, Access and Partners.",
   "certFlow.noCertNeeded":
-    "The products of this order do not require certification (product line): the seal, the technical description and the artwork with the seal do not become tasks.",
+    "The products of this order do not require certification (product family): the seal, the technical description and the artwork with the seal do not become tasks.",
   "certFlow.sealDownload": "Download the seal",
   "artwork.maker": "Who makes the artwork: {name}",
   "artwork.maker.team": "Wellmix team",
   "artwork.missingDesigner":
     "No designer: Wellmix makes the artwork and the fixes stay with {who}. Choose the designer above.",
   "artwork.title": "Artwork",
+  "artwork.itemTitle": "Artwork non-conformity history",
+  "artwork.itemHint":
+    "A problem found after the artwork was approved (in the sample, printing or production): it goes back to the designer to fix. To return the artwork before approving it, use Reject on the item above.",
+  "artwork.itemWait":
+    "Registering a non-conformity becomes available once this product's artwork is approved. Before that, Reject returns the artwork.",
   "artwork.downloadAll": "Download all artwork",
   "artwork.designer": "Designer",
   "artwork.saveDesigner": "Save designer",
@@ -393,7 +403,7 @@ export const en: Record<keyof typeof pt, string> = {
   "priceTable.csv": "Download CSV",
   "priceTable.empty": "No active products.",
   "priceTable.product": "Product",
-  "priceTable.line": "Line",
+  "priceTable.line": "Group",
   "priceTable.moq": "Minimum order",
   "priceTable.unitPrice": "Unit price",
   "priceTable.fob": "Unit FOB",
@@ -525,13 +535,18 @@ export const zh: Record<keyof typeof pt, string> = {
   "certFlow.missingHint.analyst":
     "此订单没有专员（内部负责人）：技术说明书和审核由整个 Wellmix 团队负责。请在“团队、权限与合作伙伴”中分配。",
   "certFlow.noCertNeeded":
-    "此订单的产品无需认证（按产品线）：标志、技术说明书和带标志的设计稿不会生成待办。",
+    "此订单的产品无需认证（按品类）：标志、技术说明书和带标志的设计稿不会生成待办。",
   "certFlow.sealDownload": "下载标志",
   "artwork.maker": "设计稿制作方：{name}",
   "artwork.maker.team": "Wellmix 团队",
   "artwork.missingDesigner":
     "未指定设计师：设计稿由 Wellmix 制作，修改由 {who} 负责。请在上方选择设计师。",
   "artwork.title": "设计稿",
+  "artwork.itemTitle": "设计稿不合格记录",
+  "artwork.itemHint":
+    "设计稿批准后(样品、印刷或生产中)发现的问题:退回设计师修改。批准前要退回设计稿,请在上面的事项中使用“驳回”。",
+  "artwork.itemWait":
+    "此产品的设计稿批准后才能登记不合格。在此之前,用“驳回”退回设计稿。",
   "artwork.downloadAll": "下载全部设计稿",
   "artwork.designer": "设计师",
   "artwork.saveDesigner": "保存设计师",
@@ -572,7 +587,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "priceTable.csv": "下载 CSV",
   "priceTable.empty": "没有在售产品。",
   "priceTable.product": "产品",
-  "priceTable.line": "产品线",
+  "priceTable.line": "分组",
   "priceTable.moq": "起订量",
   "priceTable.unitPrice": "单价",
   "priceTable.fob": "FOB 单价",

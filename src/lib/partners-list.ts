@@ -25,6 +25,55 @@ export type PartnerFilters = Record<PartnerFilterKey, string> & {
   q: string;
 };
 
+/*
+ * Abas por tipo (dono, 03/12/2026; docs/EQUIPE_ACESSOS.md, "Abas por tipo"):
+ * no lugar do seletor de tipo, Todos | Fornecedor | Trading | Factory |
+ * Outros (e Transportadora, 07/12/2026). Os primeiros tipos são os do Sankhya (a tabela fica igual a
+ * ele); Outros junta os demais (despachante, agência, GP,
+ * tipos criados no painel), e só nela o seletor escolhe um tipo. A aba é o
+ * mesmo parâmetro `type` de antes: `type=supplier|trading|factory` abre a
+ * aba do tipo, `type=others` abre Outros e um tipo de Outros (`type=broker`)
+ * abre Outros com o tipo escolhido.
+ */
+
+/** Abas de tipo, na ordem da tela ("" = Todos). */
+export const PARTNER_TYPE_TABS = [
+  "",
+  "supplier",
+  "trading",
+  "factory",
+  "carrier",
+  "others",
+] as const;
+export type PartnerTypeTab = (typeof PARTNER_TYPE_TABS)[number];
+
+/** Valor do filtro de tipo que abre a aba Outros com todos os tipos dela. */
+export const OTHER_TYPES = "others";
+
+/**
+ * Tipos do Sankhya, cada um com a sua aba. Transportadora (dono, 07/12/2026):
+ * o parceiro com `TRANSPORTADORA = S` no Sankhya tem a aba dele, separado
+ * dos Fornecedores como Trading e Factory.
+ */
+const SANKHYA_TABS: readonly string[] = [
+  "supplier",
+  "trading",
+  "factory",
+  "carrier",
+];
+
+/** A aba de um tipo de cadastro (o valor do filtro de tipo). */
+export const partnerTypeTab = (typeValue: string): PartnerTypeTab =>
+  !typeValue
+    ? ""
+    : SANKHYA_TABS.includes(typeValue)
+      ? (typeValue as PartnerTypeTab)
+      : "others";
+
+/** O tipo do filtro é uma aba (não um tipo escolhido dentro de Outros). */
+export const isTabType = (type: string) =>
+  (PARTNER_TYPE_TABS as readonly string[]).includes(type);
+
 /** Valor do filtro de País para o cadastro sem país. */
 export const NO_COUNTRY = "-";
 
@@ -81,9 +130,12 @@ export function parsePartnerFilters(
 
 /** Quantos filtros de coluna e de busca estão em uso. */
 export function activeFilterCount(filters: PartnerFilters): number {
+  // A aba de tipo não é filtro (Limpar filtros fica na aba).
   return (
-    PARTNER_FILTERS.filter((key) => filters[key] !== "").length +
-    (filters.q ? 1 : 0)
+    PARTNER_FILTERS.filter(
+      (key) =>
+        filters[key] !== "" && !(key === "type" && isTabType(filters.type)),
+    ).length + (filters.q ? 1 : 0)
   );
 }
 
@@ -94,7 +146,9 @@ export function applyPartnerFilters<P>(
 ): PartnerRow<P>[] {
   return rows.filter((row) => {
     if (filters.name && !matchesQuery(row.name, filters.name)) return false;
-    if (filters.type && row.typeValue !== filters.type) return false;
+    if (filters.type === OTHER_TYPES) {
+      if (partnerTypeTab(row.typeValue) !== "others") return false;
+    } else if (filters.type && row.typeValue !== filters.type) return false;
     if (filters.status === "active" && !row.active) return false;
     if (filters.status === "inactive" && row.active) return false;
     if (filters.logins && String(row.logins) !== filters.logins) return false;
@@ -137,6 +191,25 @@ export function partnerFilterOptions<P>(rows: readonly PartnerRow<P>[]): {
     ),
     noCountry,
   };
+}
+
+/** Quantos cadastros há em cada aba de tipo ("" = Todos). */
+export function partnerTabCounts<P>(
+  rows: readonly PartnerRow<P>[],
+): Record<PartnerTypeTab, number> {
+  const counts: Record<PartnerTypeTab, number> = {
+    "": rows.length,
+    supplier: 0,
+    trading: 0,
+    factory: 0,
+    carrier: 0,
+    others: 0,
+  };
+  for (const row of rows) {
+    const tab = partnerTypeTab(row.typeValue);
+    if (tab) counts[tab] += 1;
+  }
+  return counts;
 }
 
 /**

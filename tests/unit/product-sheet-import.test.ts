@@ -697,7 +697,7 @@ describe("importação (um produto por linha, o modo anterior)", () => {
 
     // Fornecedor novo com nº da loja, telefone e cidade.
     const [minYan] = await store.list("parties", {
-      filter: { type: "supplier", name: "MIN YAN" },
+      filter: { type: "factory", name: "MIN YAN" },
     });
     expect(minYan).toMatchObject({
       storeNumber: "E4-9558",
@@ -708,9 +708,11 @@ describe("importação (um produto por linha, o modo anterior)", () => {
 
     const productId = result.results[0].productId!;
     const product = (await store.get("products", productId))!;
+    // A fábrica da planilha nasce Factory e não é o fornecedor principal
+    // do produto (dono, 07/12/2026).
     expect(product).toMatchObject({
       lineId,
-      supplierId: minYan.id,
+      supplierId: null,
       supplierSku: "1",
       source: "import",
       price: 4,
@@ -743,13 +745,12 @@ describe("importação (um produto por linha, o modo anterior)", () => {
       colorAssortment: "White / Gray / bege",
       material: "PS+PVC",
     });
-    // Vínculo produto × fornecedor com o código da fábrica.
+    // Sem fornecedor principal, sem vínculo produto × fornecedor: o código
+    // da fábrica fica na ficha mestre (acima).
     const links = await store.list("product_suppliers", {
       filter: { productId },
     });
-    expect(links.map((l) => [l.supplierId, l.supplierSku])).toEqual([
-      [minYan.id, "1"],
-    ]);
+    expect(links).toEqual([]);
     // Fotos: a da coluna PHOTO entra como foto do fornecedor (imagem do catálogo) e o cartão; a 2ª linha só tem a foto.
     const kinds = (
       await store.list("product_photos", { filter: { productId } })
@@ -840,7 +841,7 @@ describe("importação (um produto por linha, o modo anterior)", () => {
     const store = getStore();
     const before = (await store.list("products")).length;
     const suppliersBefore = (
-      await store.list("parties", { filter: { type: "supplier" } })
+      await store.list("parties", { filter: { type: ["supplier", "factory"] } })
     ).length;
     // Produto importado pela versão anterior guardou a foto da planilha como "original".
     const [first] = await store.list("products", {
@@ -864,7 +865,11 @@ describe("importação (um produto por linha, o modo anterior)", () => {
     });
     expect((await store.list("products")).length).toBe(before);
     expect(
-      (await store.list("parties", { filter: { type: "supplier" } })).length,
+      (
+        await store.list("parties", {
+          filter: { type: ["supplier", "factory"] },
+        })
+      ).length,
     ).toBe(suppliersBefore);
     const photos = await store.list("product_photos", {
       filter: { productId: result.results[0].productId! },
@@ -1070,7 +1075,7 @@ describe("importação (um produto por linha, o modo anterior)", () => {
       material: "PS+PVC",
     });
     const [supplier] = await store.list("parties", {
-      filter: { type: "supplier", name: "MIN YAN XLS" },
+      filter: { type: "factory", name: "MIN YAN XLS" },
     });
     expect(supplier).toMatchObject({
       storeNumber: "E4-9559",

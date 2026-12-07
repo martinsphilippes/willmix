@@ -14,6 +14,12 @@ import type {
   InquiryOrderDraft,
   InquiryOrderTerms,
 } from "@/lib/inquiry-order-terms";
+import type {
+  BookingBatchBook,
+  BookingBatchFile,
+  BookingBatchIgnored,
+  BookingBatchRules,
+} from "@/lib/booking-batch";
 import type { FreightTariffData } from "@/lib/services/freight-tariff-calc";
 import type { OrderItemSaleQuote } from "@/lib/order-sale-quote";
 import type {
@@ -441,7 +447,23 @@ export type BookingSourceKind = (typeof BOOKING_SOURCE_KINDS)[number];
 
 /** Trava de book: um book ou todos os de um tipo de item (docs/BOOKING.md, "Travar books"). */
 export const BOOKING_LOCK_SCOPES = ["lot", "type"] as const;
+/**
+ * Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o
+ * book inteiro, um item do book ou um produto do catálogo.
+ */
+export const FACTORY_AUTH_SCOPES = ["book", "book_item", "product"] as const;
+export type FactoryAuthScope = (typeof FACTORY_AUTH_SCOPES)[number];
 export type BookingLockScope = (typeof BOOKING_LOCK_SCOPES)[number];
+/** Carga de vários books (docs/BOOKING.md, "Importar vários books"). */
+export const BOOKING_BATCH_STATUSES = [
+  "ready",
+  "running",
+  "done",
+  "cancelled",
+] as const;
+export type BookingBatchStatus = (typeof BOOKING_BATCH_STATUSES)[number];
+export const BOOKING_BATCH_SOURCES = ["drive", "zip"] as const;
+export type BookingBatchSource = (typeof BOOKING_BATCH_SOURCES)[number];
 
 /** De onde veio o NCM do item do booking: aproximação, despachante ou a Wellmix. */
 export const BOOKING_ITEM_NCM_SOURCES = ["match", "broker", "manual"] as const;
@@ -619,7 +641,12 @@ export type ConversationStatus = (typeof CONVERSATION_STATUSES)[number];
 /** "item": um produto do pedido (a conversa desce até o item). */
 /**
  * Assunto da conversa. "draft" (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md,
- * seção 8): o do rascunho de uma solicitação, que vira "request" no envio.
+ * seção 8): o do rascunho de uma solicitação, que vira "batch" no envio.
+ * "batch" (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12): a
+ * conversa do pedido inteiro da encomenda (todas as solicitações do mesmo
+ * `groupId`, ou a solicitação sem lote), presa em `requestId` à primeira
+ * solicitação do lote; o "request" segue sendo a conversa de um produto.
+ * O banco guarda o tipo como texto: nada muda no Supabase.
  */
 export const TOPIC_KINDS = [
   "general",
@@ -627,6 +654,7 @@ export const TOPIC_KINDS = [
   "order",
   "item",
   "draft",
+  "batch",
 ] as const;
 export type TopicKind = (typeof TOPIC_KINDS)[number];
 /** Quem escreveu: a equipe Wellmix ou alguém da empresa parceira. */
@@ -766,6 +794,21 @@ export type ReceivingCheck = (typeof RECEIVING_CHECKS)[number];
 
 /* Marketing (Fase F, docs/ARTWORK.md): não conformidade da arte por SKU. */
 export const ART_ISSUE_STATUSES = ["open", "fixed", "accepted"] as const;
+/** Compromissos da agenda da certificação (dono, 04/12/2026; docs/CERTIFICATION.md, "Agenda"). */
+export const CERT_APPOINTMENT_KINDS = [
+  "lab_test",
+  "audit",
+  "inspection",
+  "sample_pickup",
+  "other",
+] as const;
+export type CertAppointmentKind = (typeof CERT_APPOINTMENT_KINDS)[number];
+export const CERT_APPOINTMENT_STATUSES = [
+  "scheduled",
+  "done",
+  "cancelled",
+] as const;
+export type CertAppointmentStatus = (typeof CERT_APPOINTMENT_STATUSES)[number];
 export type ArtIssueStatus = (typeof ART_ISSUE_STATUSES)[number];
 
 /** Divisões da Wellmix: cada linha de produto e cada analista pertencem a uma. */
@@ -1032,6 +1075,10 @@ export interface LinePrompts {
   validationRules: string[];
 }
 
+/** Licença de importação: não exige, antes do embarque ou depois. */
+export const IMPORT_LICENSES = ["no", "pre", "post"] as const;
+export type ImportLicense = (typeof IMPORT_LICENSES)[number];
+
 export interface Product extends BaseRow {
   lineId: string;
   name: string;
@@ -1101,6 +1148,8 @@ export interface Product extends BaseRow {
   packHeightCm?: number | null;
   dun14Master?: string | null;
   dun14Inner?: string | null;
+  /** Licença de importação (LI), do Cadastrar produto (docs/ORDER_SIGNATURE.md, 2e). */
+  importLicense?: ImportLicense | null;
   masterGrossWeightKg?: number | null;
   masterNetWeightKg?: number | null;
   /** Última sincronização com o Sankhya (docs/SANKHYA.md, fase 3). Alterado depois = pendente. */
@@ -1320,6 +1369,13 @@ export interface EconomicGroupShare extends BaseRow {
   updatedByUserId: string | null;
 }
 
+/** Briefing da arte do pedido (orders.artBrief). */
+export interface OrderArtBrief {
+  text: string;
+  updatedAt: string;
+  updatedByUserId: string;
+}
+
 export interface Order extends BaseRow {
   number: number;
   /**
@@ -1366,6 +1422,14 @@ export interface Order extends BaseRow {
   /** Porto de chegada (mapa E12?): decide a transportadora padrão. */
   arrivalPort?: string | null;
   designerUserId?: string | null;
+  /**
+   * Briefing da arte (dono, 04/12/2026, card H05: "tudo que fizer sentido
+   * para facilitar o trabalho do artista"): o que a Wellmix pede à agência
+   * para a arte deste pedido (texto livre, com quem escreveu e quando). O
+   * resto do briefing (faca, foto em alta, medidas, cores, selo e prompts da
+   * família) vem do processo e não é gravado aqui.
+   */
+  artBrief?: OrderArtBrief | null;
   closedAt: string | null;
   notes: string | null;
   /** Modalidade de operação copiada do cliente ao criar o pedido (nulo nos antigos). */
@@ -3321,6 +3385,46 @@ export interface Receiving extends BaseRow {
 }
 
 /** Não conformidade da arte de um item do pedido; volta ao designer. */
+/**
+ * Compromisso da agenda da certificação de um pedido (dono, 04/12/2026, card
+ * H05; docs/CERTIFICATION.md, "Agenda"): ensaio, auditoria, inspeção ou
+ * coleta da amostra, com o dia, o lugar e a situação.
+ */
+export interface CertAppointment extends BaseRow {
+  orderId: string;
+  kind: CertAppointmentKind;
+  /** Dia (AAAA-MM-DD). */
+  date: string;
+  /** Hora (HH:MM), opcional. */
+  time: string | null;
+  place: string | null;
+  notes: string | null;
+  status: CertAppointmentStatus;
+  createdByUserId: string;
+  updatedByUserId: string | null;
+}
+
+/**
+ * Memorial de certificação de um item do pedido (dono, 06/12/2026;
+ * docs/CERTIFICATION.md, "Memorial de certificação por produto"): o que a
+ * Wellmix informou no passo Certificação além do que o portal já tem
+ * (`answers`, coluna → valor, src/lib/cert-memorial.ts), o envio à
+ * certificadora e o que ela devolveu (`cert`: registro, número, link,
+ * validade e lote).
+ */
+export interface CertMemorial extends BaseRow {
+  orderId: string;
+  orderItemId: string;
+  productId: string | null;
+  answers: Record<string, string> | null;
+  sentAt: string | null;
+  sentByUserId: string | null;
+  cert: Record<string, string> | null;
+  certSavedAt: string | null;
+  certSavedByUserId: string | null;
+  updatedByUserId: string | null;
+}
+
 export interface ArtIssue extends BaseRow {
   orderId: string;
   orderItemId: string;
@@ -3627,6 +3731,46 @@ export interface BookingLock extends BaseRow {
 }
 
 /**
+ * Carga de vários books de uma vez (dono, 05/12/2026; docs/BOOKING.md,
+ * "Importar vários books"): a origem (pasta do Drive ou .zip), as regras que
+ * quem importou escolheu e o plano, um book por grupo de planilhas, com a
+ * situação de cada um. Os books nascem pela mesma importação da tela
+ * "Importar book", um por vez.
+ */
+export interface BookingBatch extends BaseRow {
+  status: BookingBatchStatus;
+  source: BookingBatchSource;
+  /** Link da pasta do Drive (origem "drive"). */
+  sourceUrl: string | null;
+  /** O .zip guardado no armazenamento (origem "zip") e o nome dele. */
+  zipFileKey: string | null;
+  zipName: string | null;
+  rules: BookingBatchRules;
+  files: BookingBatchFile[];
+  books: BookingBatchBook[];
+  ignored: BookingBatchIgnored[];
+  createdByUserId: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+
+/**
+ * Autorização explícita da Wellmix para uma Factory agir (dono, 04/12/2026;
+ * docs/SUPPLIER_PRIMACY.md): sem ela, a Factory com login só consulta. Quem
+ * age do lado do fornecedor é o Supplier. Revogar grava `revokedAt` (a linha
+ * fica para o histórico).
+ */
+export interface FactoryAuthorization extends BaseRow {
+  partyId: string;
+  scope: FactoryAuthScope;
+  /** O book (`book`), o item do book (`book_item`) ou o produto (`product`). */
+  refId: string;
+  authorizedByUserId: string;
+  revokedAt: string | null;
+  revokedByUserId: string | null;
+}
+
+/**
  * Item de um booking: uma linha (ou linhas seguidas da mesma peça em cores
  * diferentes) da planilha. Não é produto: um analista cria o produto depois,
  * na seleção de itens, e liga a ele os itens iguais de vários bookings
@@ -3700,6 +3844,12 @@ export interface BookingItem extends BaseRow {
   ncmRequestedAt?: string | null;
   ncmAt?: string | null;
   ncmByUserId?: string | null;
+  /**
+   * Licença de importação (LI) do NCM, dita pelo despachante na Mesa do NCM
+   * junto com o NCM (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, seção 2e):
+   * "no", "pre" (antes do embarque) ou "post" (depois). Nulo = não informada.
+   */
+  importLicense?: ImportLicense | null;
   /**
    * Item trabalhado na Seleção de itens (dono, 23/11/2026): entrou numa
    * escolha de grupo gravada ou numa solicitação ao fornecedor (como
@@ -4226,6 +4376,18 @@ export interface Material extends BaseRow {
   active: boolean;
   createdByUserId: string | null;
   updatedByUserId: string | null;
+  /**
+   * Composição do Sankhya (dono, 03/12/2026): o catálogo é a tabela
+   * AD_COMPOSICOES (CODIGO, DESCRICAO). `sankhyaCode` é o CODIGO e `name`, a
+   * DESCRICAO, o único nome da tela (a tradução automática mostra no idioma
+   * de quem vê). Os nomes em pt/en/zh ficam só para a busca e para as linhas
+   * de antes. Sem `sankhyaCode`: material da lista inicial ainda não ligado
+   * a uma composição do Sankhya.
+   */
+  sankhyaCode?: string | null;
+  name?: string | null;
+  /** Última vez que veio do Sankhya. */
+  syncedAt?: string | null;
 }
 
 export interface ProductFamilyRow extends BaseRow {
@@ -4237,6 +4399,21 @@ export interface ProductFamilyRow extends BaseRow {
   active: boolean;
   /** Última vez que veio do Sankhya. */
   syncedAt: string | null;
+  /*
+   * Regras da família (dono, 03/12/2026, "Regras pela Família"; antes por
+   * linha em /app/lines): valem para todos os produtos dos grupos da família
+   * (src/lib/family-rules.ts). Nulo = o padrão (checklist padrão, nada mais).
+   */
+  /** JSON: RequirementTemplate[] da Preparação. Nulo = DEFAULT_PREPARATION_REQUIREMENTS. */
+  requirements?: RequirementTemplate[] | null;
+  /** Certificações obrigatórias (ex.: ["Inmetro"]). */
+  requiredCertifications?: string[] | null;
+  /** Prompts e regras de IA da família (src/lib/ai/prompts.ts). */
+  prompts?: LinePrompts | null;
+  /** Agência de arte: os pedidos dos produtos da família a herdam. */
+  agencyId?: string | null;
+  /** Divisão (Wellmix ou WellKids): define o analista responsável. */
+  division?: Division | null;
 }
 
 /**
@@ -4368,6 +4545,11 @@ export interface SupplierRequest extends BaseRow {
   /** Modalidade de entrega da resposta (FOB/EXW). */
   supplierIncoterm?: SheetIncoterm | null;
   supplierNote: string | null;
+  /**
+   * Código do item na trading (o Supplier), informado na resposta da
+   * Consulta (dono, 06/12/2026): vai ao "Trading Code" da folha do pedido.
+   */
+  supplierTradingCode?: string | null;
   respondedAt: string | null;
   respondedByUserId: string | null;
   /* Decisão da Wellmix */
@@ -4800,6 +4982,18 @@ export interface PaymentCondition extends BaseRow {
   /** Veio do Sankhya (carga) ou foi criada no portal. */
   source: "sankhya" | "portal";
   updatedByUserId: string | null;
+  /*
+   * O que o Sankhya não tem (dono, 03/12/2026; docs/CUSTOMER_PAYMENT.md,
+   * seção 9): a parte do portal da condição usada com o cliente. Parcelas
+   * pelos marcos do pedido, alçada e juros depois da entrega, como as antigas
+   * formas de pagamento (`payment_plans`). A carga do Sankhya não mexe nelas.
+   */
+  installments?: PaymentPlanInstallment[] | null;
+  requiresApproval?: boolean | null;
+  approverUserId?: string | null;
+  monthlyInterestPercent?: number | null;
+  /** Aparece na Nova solicitação (marcada pelo administrador). */
+  customerUse?: boolean | null;
 }
 
 /**
@@ -5097,6 +5291,8 @@ export interface Tables {
   import_steps: ImportStep;
   receivings: Receiving;
   art_issues: ArtIssue;
+  cert_appointments: CertAppointment;
+  cert_memorials: CertMemorial;
   stock_movements: StockMovement;
   stock_counts: StockCount;
   stock_count_items: StockCountItem;
@@ -5104,6 +5300,8 @@ export interface Tables {
   booking_lots: BookingLot;
   booking_items: BookingItem;
   booking_locks: BookingLock;
+  booking_batches: BookingBatch;
+  factory_authorizations: FactoryAuthorization;
   supplier_requests: SupplierRequest;
   booking_invites: BookingInvite;
   purchase_decisions: PurchaseDecision;
@@ -5362,6 +5560,7 @@ export const TABLES: Record<TableName, TableDef> = {
       packWidthCm: float(),
       packHeightCm: float(),
       dun14Master: str(20),
+      importLicense: enumOf(IMPORT_LICENSES, false),
       dun14Inner: str(20),
       masterGrossWeightKg: float(),
       masterNetWeightKg: float(),
@@ -5476,6 +5675,7 @@ export const TABLES: Record<TableName, TableDef> = {
       pauseReason: str(40),
       arrivalPort: str(10),
       designerUserId: id(false),
+      artBrief: json(),
       closedAt: datetime(),
       notes: text(),
       operationMode: enumOf(OPERATION_MODES, false),
@@ -6974,6 +7174,41 @@ export const TABLES: Record<TableName, TableDef> = {
     },
     indexes: [{ key: "order_unique", type: "unique", columns: ["orderId"] }],
   },
+  cert_appointments: {
+    label: "Agenda da certificação",
+    columns: {
+      orderId: id(),
+      kind: enumOf(CERT_APPOINTMENT_KINDS),
+      date: str(10, true),
+      time: str(5),
+      place: str(160),
+      notes: text(),
+      status: enumOf(CERT_APPOINTMENT_STATUSES),
+      createdByUserId: id(),
+      updatedByUserId: id(false),
+    },
+    indexes: [{ key: "by_order", type: "key", columns: ["orderId"] }],
+  },
+  cert_memorials: {
+    label: "Memorial de certificação",
+    columns: {
+      orderId: id(),
+      orderItemId: id(),
+      productId: id(false),
+      answers: json(),
+      sentAt: datetime(),
+      sentByUserId: id(false),
+      cert: json(),
+      certSavedAt: datetime(),
+      certSavedByUserId: id(false),
+      updatedByUserId: id(false),
+    },
+    indexes: [
+      { key: "by_order", type: "key", columns: ["orderId"] },
+      { key: "by_product", type: "key", columns: ["productId"] },
+      { key: "item_unique", type: "unique", columns: ["orderItemId"] },
+    ],
+  },
   art_issues: {
     label: "Não conformidades da arte",
     columns: {
@@ -7147,6 +7382,39 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_lot", type: "key", columns: ["lotId"] },
     ],
   },
+  booking_batches: {
+    label: "Cargas de vários books",
+    columns: {
+      status: enumOf(BOOKING_BATCH_STATUSES),
+      source: enumOf(BOOKING_BATCH_SOURCES),
+      sourceUrl: str(600),
+      zipFileKey: str(64),
+      zipName: str(255),
+      rules: json(),
+      files: jsonLarge(),
+      books: jsonLarge(),
+      ignored: jsonLarge(),
+      createdByUserId: id(),
+      startedAt: datetime(false),
+      finishedAt: datetime(false),
+    },
+    indexes: [{ key: "by_creator", type: "key", columns: ["createdByUserId"] }],
+  },
+  factory_authorizations: {
+    label: "Autorizações da Factory (book, item ou produto)",
+    columns: {
+      partyId: id(),
+      scope: enumOf(FACTORY_AUTH_SCOPES),
+      refId: id(),
+      authorizedByUserId: id(),
+      revokedAt: datetime(false),
+      revokedByUserId: id(false),
+    },
+    indexes: [
+      { key: "by_party", type: "key", columns: ["partyId"] },
+      { key: "by_ref", type: "key", columns: ["refId"] },
+    ],
+  },
   booking_items: {
     label: "Itens do booking",
     columns: {
@@ -7192,6 +7460,7 @@ export const TABLES: Record<TableName, TableDef> = {
       ncmRequestedAt: datetime(),
       ncmAt: datetime(),
       ncmByUserId: id(false),
+      importLicense: enumOf(IMPORT_LICENSES, false),
       workedAt: datetime(),
       workedByUserId: id(false),
       sheetSupplier: str(160),
@@ -7328,8 +7597,14 @@ export const TABLES: Record<TableName, TableDef> = {
       active: bool(),
       createdByUserId: id(false),
       updatedByUserId: id(false),
+      sankhyaCode: str(20),
+      name: str(200),
+      syncedAt: datetime(),
     },
-    indexes: [{ key: "by_name_key", type: "unique", columns: ["nameKey"] }],
+    indexes: [
+      { key: "by_name_key", type: "unique", columns: ["nameKey"] },
+      { key: "by_sankhya_code", type: "key", columns: ["sankhyaCode"] },
+    ],
   },
   product_families: {
     label: "Grupos de produto (famílias)",
@@ -7339,6 +7614,11 @@ export const TABLES: Record<TableName, TableDef> = {
       nameKey: str(80),
       active: bool(),
       syncedAt: datetime(),
+      requirements: json(),
+      requiredCertifications: json(),
+      prompts: json(),
+      agencyId: id(false),
+      division: enumOf(DIVISIONS, false),
     },
     indexes: [{ key: "by_code", type: "unique", columns: ["code"] }],
   },
@@ -7442,6 +7722,7 @@ export const TABLES: Record<TableName, TableDef> = {
       supplierLeadTimeDays: int(),
       supplierIncoterm: enumOf(SHEET_INCOTERMS, false),
       supplierNote: text(),
+      supplierTradingCode: str(60),
       respondedAt: datetime(),
       respondedByUserId: id(false),
       decidedAt: datetime(),
@@ -7682,6 +7963,12 @@ export const TABLES: Record<TableName, TableDef> = {
       notes: text(),
       source: enumOf(["sankhya", "portal"] as const),
       updatedByUserId: id(false),
+      // Parte do portal da condição usada com o cliente (dono, 03/12/2026).
+      installments: json(),
+      requiresApproval: bool(),
+      approverUserId: id(false),
+      monthlyInterestPercent: float(),
+      customerUse: bool(),
     },
     indexes: [{ key: "code_unique", type: "unique", columns: ["code"] }],
   },

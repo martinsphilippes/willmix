@@ -14,6 +14,7 @@ import {
 } from "@/lib/purchase-lanes";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { audit } from "./audit";
+import { lineWithRules } from "./family-rules";
 
 /*
  * Itens que o sistema confere sozinho no pedido de compra (mapa do processo,
@@ -79,9 +80,8 @@ export async function certificationCoversHorizon(
   const { getSettings } = await import("@/lib/settings");
   const settings = await getSettings();
   const product = await store.get("products", productId);
-  const line = product
-    ? await store.get("product_lines", product.lineId)
-    : null;
+  // Certificações da família do grupo (dono, 03/12/2026).
+  const line = product ? await lineWithRules(product.lineId) : null;
   const kinds = (line?.requiredCertifications ?? [])
     .map((k) => k.trim())
     .filter(Boolean);
@@ -201,6 +201,9 @@ function openGates(requirements: Requirement[]) {
     LANE_KEYS.ncmValidated,
     LANE_KEYS.sheetComplete,
     LANE_KEYS.certificate,
+    // Produto já certificado pelo período do pedido: o memorial também não é
+    // preciso (dono, 06/12/2026).
+    LANE_KEYS.memorial,
     DOWN_PAYMENT_KEY,
     SKU_APPROVED_KEY,
     INSPECTION_SHEET_SENT_KEY,
@@ -209,7 +212,15 @@ function openGates(requirements: Requirement[]) {
   return requirements.filter((r) => {
     if (r.status === "done" || !auto.has(baseKeyOf(r.key))) return false;
     // Fase 5g: a ordem das raias entre os itens do pedido (chaves únicas).
-    return blockedBy(r.key, requirements).length === 0;
+    // O certificado coberto fecha junto com o memorial (o mesmo veredito).
+    const blockers = blockedBy(r.key, requirements).filter(
+      (k) =>
+        !(
+          baseKeyOf(r.key) === LANE_KEYS.certificate &&
+          baseKeyOf(k) === LANE_KEYS.memorial
+        ),
+    );
+    return blockers.length === 0;
   });
 }
 

@@ -17,7 +17,7 @@ Pedido do dono (14/11/2026): o menu lateral segue os blocos do mapa do processo 
 | Vendas              | Estoque, Amostras, Ofertas, Venda, Carteira e atendimento (`/app/portfolio`, 18/11/2026), Painel comercial (`/app/portfolio/panel`) e Plano de ação Trade (`/app/portfolio/plan`, 19/11/2026; docs/TRADE_COMERCIAL.md) |
 | Financeiro          | Financeiro, Contas a pagar, Fluxo de caixa (saiu de Painéis), Acordos e comissões, Multas                                                                                                                              |
 | Painéis             | Painel do dono, Painéis por área, Painel de SLA (só leitura, sem contador)                                                                                                                                             |
-| Cadastros           | Clientes, Produtos, Linhas                                                                                                                                                                                             |
+| Cadastros           | Clientes, Produtos, Materiais, Famílias (Categoria; no lugar de Linhas desde 03/12/2026, docs/PARTNER_FAMILIES.md, "Regras pela Família"), Grupos de produto, Cód. da Linha e Layouts de embalagem                     |
 
 Fixos embaixo: Configurações, **Integração Sankhya** (só o administrador; item próprio desde 02/12/2026, docs/SETTINGS.md), **Equipe Acessos e Parceiros** e Auditoria. Em Cadastros entrou também **Formas de pagamento** (só o administrador, 02/12/2026). Parceiros saiu de Cadastros (dono, 15/11/2026) e virou uma seção de Equipe Acessos e Parceiros; veja "Equipe Acessos e Parceiros" abaixo.
 
@@ -28,7 +28,7 @@ Mensagens e Notificações saíram do menu de todos os papéis; ficam no cabeça
 Pedido do dono (15/11/2026): a área de Parceiros (antes Cadastros → Parceiros) entrou na área de Equipe, que passou a se chamar **Equipe Acessos e Parceiros** no menu e no título.
 
 - **Equipe Externa** (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md): a seção Parceiros passou a se chamar Equipe Externa, no mesmo endereço (`/app/parties`), com a lista nova (Nome | Tipo | Situação | Login de Acesso | País | E-mail, filtro em cada coluna, busca em toda a tabela e o painel de logins de cada parceiro).
-- **Duas telas** (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md, seção 7): **Equipe Interna** (`/app/team`) e **Equipe Externa** (`/app/parties`), no padrão de abas da área (`src/components/team-area-nav.tsx`). Dentro da Equipe Interna, as seções de sempre (`src/app/app/team/_components/team-header.tsx`): Equipe; **Cargos, áreas e funções** (Cargos, Áreas e Funções e acessos); **Linhas e divisões** (`/app/team?tab=team|positions|areas|functions|lines`). Antes, as seções ficavam todas na barra da área: Equipe, Áreas e Cargos (16/11/2026; docs/ACCESS.md, "Áreas e cargos da equipe"), Funções e acessos, Linha de produto e divisão e **Parceiros** (`/app/parties`).
+- **Duas telas** (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md, seção 7): **Equipe Interna** (`/app/team`) e **Equipe Externa** (`/app/parties`), no padrão de abas da área (`src/components/team-area-nav.tsx`). Dentro da Equipe Interna, as seções de sempre (`src/app/app/team/_components/team-header.tsx`): Equipe; **Cargos, áreas e funções** (Cargos, Áreas e Funções e acessos); **Famílias e divisões** (antes Linhas e divisões; a divisão é da família desde 03/12/2026) (`/app/team?tab=team|positions|areas|functions|lines`). Antes, as seções ficavam todas na barra da área: Equipe, Áreas e Cargos (16/11/2026; docs/ACCESS.md, "Áreas e cargos da equipe"), Funções e acessos, Linha de produto e divisão e **Parceiros** (`/app/parties`).
 - **Abas da Equipe Externa** (desde 17/11/2026): Cadastros e **Tipos e acessos** (com Tipos de parceiro e Perfis de login e telas dentro; docs/EQUIPE_ACESSOS.md, seção 5). Antes, **Abas de Parceiros**: dentro da seção Parceiros, as três de sempre: Cadastros (`/app/parties`), Tipos de parceiro (`/app/parties/types`) e Acessos externos (`/app/parties/access`). As telas, os filtros, as ações e os dados não mudaram.
 - **Endereços**: não mudaram. Os links antigos (`/app/parties` com os filtros `?type=…&q=…`, `/types`, `/access` com os painéis, `/app/parties/<id>`, `/app/parties/new`, `/app/customers` e `/app/suppliers`) continuam abrindo a mesma tela, sem redirecionamento.
 - **Sem clientes** (dono, 15/11/2026): a lista de Parceiros não mostra clientes, nem em "Todos os tipos", e o filtro não tem mais a opção Clientes (veja "Cadastros → Clientes" abaixo).
@@ -49,6 +49,7 @@ Pedido do dono (15/11/2026): os clientes saíram de Equipe Acessos e Parceiros �
 - **Página**: `/app/customers`, a tela Clientes que já existia (só clientes; antes fora do menu, com o link no subtítulo de Parceiros). Tem a busca (nome, CNPJ, telefone, e-mail, cidade), o filtro Ativos/Inativos/Todos, a operação em lote e a exportação, a conta de cada cliente (só para quem vê valores) e os atalhos de cada linha (nova solicitação, ficha, editar o cadastro, conversa).
 - **Vindo de Parceiros**: o Login de acesso de cada cliente (os logins ativos, com o link para o quadro de acesso do cadastro, `/app/parties/<id>#access`), embaixo do nome para a tabela seguir cabendo em 1366 px, e o botão Importar CSV.
 - **Ficha e cadastro**: a ficha (`/app/customers/<id>`) tem a conta e os logins; o cadastro tem a edição, o RCA e o quadro de acesso. Desde 17/11/2026 o cadastro é `/app/customers/<id>/edit` e o novo cliente `/app/customers/new` (docs/EQUIPE_ACESSOS.md, seção 6); os endereços de antes (`/app/parties/<id>` e `/app/parties/new?type=customer`) levam para lá.
+- **Cadastro em abas e logins só no Editar** (dono, 06/12/2026; docs/EQUIPE_ACESSOS.md, seção 6.1): o cadastro (`/app/customers/<id>/edit`, o mesmo do parceiro) tem as abas Cadastro, Acesso, Modalidade, Sourcing e as do tipo, com um Salvar fixo no pé que grava todas; os logins (gerar, desativar, reativar e alterar o e-mail) ficam só na aba Acesso do cadastro. A ficha (`/app/customers/<id>?tab=info`) mostra os logins só para consulta, com "Gerenciar logins no Editar".
 - **Parceiros**: sem clientes na lista, nem em "Todos os tipos". O filtro não tem mais Clientes e o subtítulo não leva mais à lista de clientes. Fornecedores e os demais tipos seguem lá, com as três abas.
 - **Endereço antigo**: `/app/parties?type=customer` leva a `/app/customers`.
   - Leva junto a busca (`q`) e a ordem por nome (`sort=name` ou `-name`), a única coluna que existe nas duas listas.
@@ -56,6 +57,7 @@ Pedido do dono (15/11/2026): os clientes saíram de Equipe Acessos e Parceiros �
 - **Permissões**: as de antes. Clientes aparece em Cadastros e abre para quem abre Parceiros: administrador, Comprador, Catálogo, diretorias e quem recebeu a tela. Os valores continuam só para quem vê valores.
 - **Dados**: nada mudou. Os mesmos cadastros (`parties` do tipo cliente), IDs, RCA, logins, solicitações e pedidos. O seletor de cliente (`/api/parties/search`) e a Nova solicitação seguem iguais.
 - **Menu**: Clientes acende na lista e na ficha do cliente; o item Equipe Acessos e Parceiros deixou de acender em `/app/customers`. No cadastro do cliente (`/app/parties/<id>`, o mesmo de todos os parceiros), o menu acende Equipe Acessos e Parceiros.
+- **Uma informação por coluna** (dono, 06/12/2026; regra 1 de "Tabelas dos passos"): a lista (a mesma de Fornecedores, `src/app/app/_party-accounts/list.tsx`) passou de Cliente | Telefone | Pedidos para Nome | CNPJ/CPF | Cidade | Modalidade | Situação | Logins (só Clientes) | Telefone | E-mail | Pedidos | Pedidos em aberto | Solicitações em aberto, com "—" no vazio; os valores ficam como estavam. A caixa e o Nome ficam fixos na rolagem (`pinnedColumns`), a ordem é sempre no servidor e há um filtro por coluna, como em Parceiros (Nome, CNPJ, Cidade e E-mail "contém", Modalidade e Situação = as pílulas; `?name=&taxId=&city=&email=&mode=`), por cima da busca `q`; os cartões somam só o que ficou. Na ficha, a tabela de vendas separa Entrega | Etapa atual. Em Condições de pagamento, Parcelas | Total % | Juros a.m. A exportação CSV leva os mesmos filtros (`src/app/app/_party-accounts/filters.ts`).
 
 ## Telas
 
@@ -204,12 +206,157 @@ Os parceiros (fornecedor, agência, certificadora, despachante, comex, agente de
 - Cada pendência cai no passo de onde vem (`flowStepsOf` em `src/lib/flow.ts`): pelo item da etapa (arte, certificado, die cut, assinatura, inspeção…), pelo passo do embarque e da importação (`stepKey`) ou pelo tipo. A pendência de etapa que junta itens de passos diferentes conta uma vez em cada um. Mensagem a responder não entra (fica no cabeçalho).
 - Grupo fechado mostra a soma dos itens; com o menu recolhido, um ponto. Vermelho quando alguma atrasou.
 
+## Balões do menu: o que espera cada login (dono, 07/12/2026)
+
+Pedido do dono: "na tela do supplier, quando ele tem atividades em aberto não estão aparecendo os balões no menu do sidebar indicando quantos itens ele tem para resolver (ex.: em Consultas). Em Consultas também não aparecem as pendências do lado da Wellmix. Vale a pena varrer o sistema todo."
+
+Regra: todo item do menu que leva a uma tela onde o login tem algo a fazer mostra o balão com quantos itens esperam por ele, pela regra das Pendências (de quem é a vez, docs/TURNS.md). O balão sai de duas fontes (layout, `src/app/app/layout.tsx`):
+
+1. **Item com passo do fluxo** (`step` em `src/lib/nav.ts`): os casos do passo (`countByStep`), como antes.
+2. **Item sem passo** (as telas próprias dos parceiros e do cliente): o caso que não caiu em nenhum passo à vista no menu do login conta no item que acende na tela onde ele se resolve (o atalho do caso, `isActiveLink`), o primeiro na ordem do menu (`looseCounts`, `src/lib/nav-badges.ts`). Nenhum caso fica sem balão por falta de passo no menu, e nenhum conta duas vezes. Mensagens e Notificações seguem com as não lidas; "/app" (Pendências) segue com o total.
+
+Casos novos do menu, fora das Pendências (como o recebimento no CD; `src/lib/services/flow.ts`): `partner_book_preparing` e `book_draft` (`flowBookCasesFor`) e `inquiry_order` (`flowInquiryOrderCasesFor`). Leem as tabelas uma vez por página (cache do React), com os filtros da Visão por perfil (`partyFilter`, `ownsParty`, `ownsUser`). Área fora da fase do go-live: o item não aparece, então não há balão.
+
+| Item do menu | Quem | O que conta | Antes → agora |
+| --- | --- | --- | --- |
+| Pendências (`/app`, `/app/tasks`) | todos | o total das Pendências | igual |
+| Backlog → Entrada → Book | Wellmix | Supplier de book sem login (administrador), sourcing; **book em rascunho a fechar**: o do login (quem importou) e, para quem supervisiona os books, o que o parceiro enviou sem dono | só os dois primeiros → com o rascunho |
+| Backlog → Entrada → Reposição / Encomendas | Wellmix | reposição e encomenda a enviar para cotação; venda sem login do cliente (administrador) | igual |
+| Backlog → Seleção de itens | Wellmix | itens não trabalhados dos books travados para o login | igual |
+| Backlog → Estratégia de compra | Comprador, Diretoria de compras | escolher, aprovar, enviar | igual |
+| Backlog → Consulta | Wellmix | decidir a resposta do fornecedor (`supplierRequest.decide`), validar a amostragem (`sampling.validate`), escolher/aprovar a cotação de compra; **criar o pedido da consulta** (todos os itens decididos e os aprovados cadastrados, `inquiryOrderSummary(...).canOrder`, quem gera o pedido de compra) | sem o "Criar pedido" → com ele |
+| Backlog → Cadastrar produto | quem abre a tela | produto aprovado a cadastrar | igual |
+| Pedido, Produção, Entrega, Vendas, Financeiro, Cadastros → Produtos | Wellmix | os passos, como antes | igual |
+| Containers, Fretes, Tarifário, Contas a pagar, Materiais, Configurações e os outros sem passo | Wellmix | o caso sem passo à vista que se resolve na tela | sem balão → pelo lugar |
+| Meus books → Books | Supplier/Trading, Factory, Fornecedor com a tela | **books que a empresa lançou e ainda preenche** (falta enviar para a Wellmix) | sem balão → com |
+| Meus books → Consultas | Supplier/Trading, Factory, Fornecedor | convites de book, solicitações com a vez dele (responder, contraproposta, amostragem) e cotações de compra a responder (passo Cotação) | sem balão → com |
+| Conta corrente | fornecedor (com a chave ligada) | pagamento da Wellmix a confirmar | sem balão → com |
+| Pedido, Produção, Entrega (passos do parceiro) | fornecedor, agência, OCP, despachante, comex, agente de carga, marítima, transportadora, agência de marketing | os passos, como antes | igual |
+| Pedidos (`/app/orders`) | parceiros sem o passo Pedidos, cliente | o caso de pedido que não está num passo do menu dele (ex.: avaliar a compra, confirmar o recebimento) | sem balão → com |
+| Fretes | companhia marítima | frete a informar | sem balão → com |
+| NCM dos itens | despachante | NCM a classificar | sem balão → com |
+| Encomendas | cliente | confirmar o pedido (venda aguardando o cliente) | sem balão → com |
+| Painéis, Explorar, Multas, Tarifário do parceiro | — | nada espera ação ali | sem balão |
+
+Testes: `tests/unit/menu-badges.test.ts` (passos, `looseCounts` por papel e os casos novos lidos do banco) e `tests/e2e/menu-badges.spec.ts` (a Wellmix manda a consulta e o Supplier vê o balão em Consultas; ele responde e a Wellmix vê o balão em Consulta).
+
 ## Próximas etapas (divisão das telas que juntam muitas atividades)
 
 O detalhe do pedido (`/app/orders/[id]`) concentra quase todas as ações. Esta entrega já tira dele os passos do embarque, da importação, da certificação e das amostras (seção "Resolver aqui") e leva os demais casos à tela focada quando ela existe (Die Cut, documento do pedido, documentos de embarque, fotos reais). A segunda parte trouxe as raias de arte e as linhas de requisito (arte, validação, arte final, certificado), a inspeção dos SKUs, o follow da produção e as não conformidades da arte. A divisão segue por blocos, uma entrega por vez, sem remover o detalhe do pedido: as ações de cada passo passam a aparecer também na tela do passo (Arte, Certificação, Inspeção, Documentos de carga, Presença de carga…), reaproveitando os mesmos componentes e Server Actions.
 
-Código: `src/lib/flow.ts` (blocos, passos e classificação), `src/lib/services/flow.ts`, `src/components/flow-overview.tsx`, `src/components/flow-cases.tsx`, `src/components/flow-step-work.tsx` (passos do embarque e da certificação), `src/components/flow-step-forms.tsx` (itens de etapa, produção e arte), `laneInputKeys` em `src/lib/purchase-lanes.ts` (arquivos que a validação e a arte final usam, no pedido e no passo), `src/app/app/flow/`, textos em `src/i18n/modules/flow.ts`. Testes: `tests/unit/flow-menu.test.ts`, `tests/unit/flow-certification.test.ts` (linhas por produto na Certificação e na Arte, `listOnlyFor`), `tests/unit/nav.test.ts`, `tests/e2e/production-screen.spec.ts` e o caminho principal (`tests/e2e/happy-path.spec.ts`: a Wellmix valida a arte reenviada pelo "Resolver" da Arte, no pedido no passo já no produto, e abre a pré-produção, a inspeção (com a aprovação do SKU) e a armazenagem pelo "Resolver" das telas só com a lista).
+Código: `src/lib/flow.ts` (blocos, passos e classificação), `src/lib/services/flow.ts`, `src/components/flow-overview.tsx`, `src/components/flow-cases.tsx`, `src/components/flow-order-step.tsx` (o pedido no passo), `src/components/step-actions.tsx` (peças do padrão), `src/components/step-chat-cards.tsx` (conversa do passo), `src/components/flow-step-forms.tsx` (tela própria dos itens e Vendas), `laneInputKeys` em `src/lib/purchase-lanes.ts` (arquivos que a validação e a arte final usam, no pedido e no passo), `src/app/app/flow/`, textos em `src/i18n/modules/flow.ts`. Testes: `tests/unit/flow-menu.test.ts`, `tests/unit/flow-certification.test.ts` (linhas por produto na Certificação e na Arte, `listOnlyFor`), `tests/unit/nav.test.ts`, `tests/e2e/production-screen.spec.ts` e o caminho principal (`tests/e2e/happy-path.spec.ts`: a Wellmix valida a arte reenviada pelo "Resolver" da Arte, no pedido no passo já no produto, e abre a pré-produção, a inspeção (com a aprovação do SKU) e a armazenagem pelo "Resolver" das telas só com a lista).
 
 ## Subtítulo dos passos sem os códigos do mapa (dono, 18/11/2026)
 
 O subtítulo de cada tela de passo (`flow.help.*`, em pt, en e zh) não mostra mais os códigos do mapa de processo (como "(B13)" ou "(R3, R4?, R10)"): o subtítulo aparece também para o fornecedor e os parceiros. Os códigos seguem em `docs/MAPA_PROCESSO.md` e nos comentários do código. `tests/unit/flow-menu.test.ts` confere que nenhum subtítulo volta a ter código.
+
+## Pedido, depois produto (dono, 05/12/2026)
+
+Pedido do dono: "não estamos respeitando os padrões de visão no nível de pedido e depois produto para resolver produto a produto. Veja como as coisas são feitas em consultas". Nos passos **Material de arte**, **Arte** e **Certificação** (os que têm itens por produto, `<item>__<item do pedido>`; `STEP_PRODUCT_LANES` em `src/lib/step-products.ts`):
+
+1. **Lista do passo, aba Pendências:** uma linha por pedido (`StepOrdersTable`, `src/components/step-orders-table.tsx`), na tabela padrão de pedidos como a Consulta: Nº e Fornecedor fixos à esquerda, as colunas padrão (docs/ORDER_TABLES.md; o fornecedor já está fixo) e, no fim, as do passo: **Produtos** (com algo para quem vê / do pedido no passo), o andamento de cada item do passo (feitos/total, ex.: Die cut 1/3), **O que falta** para quem vê e **Há**. O parceiro vê Nº, Situação, Prazo e as colunas do passo. Pendência sem pedido fica embaixo, na lista de sempre. A aba e o menu continuam contando as pendências (uma por produto).
+2. **Pedido no passo:** a tabela **Produtos do pedido neste passo** (`StepProductsTable`): Foto, Nº e Produto fixos, com quem está, prazo, cada item do passo numa coluna (Concluído, A fazer, Pendente, Aguarda, Devolvido) e a situação; a lista dos itens embaixo fica só com os do pedido inteiro quando há mais de um produto.
+3. **Produto:** `?item=` abre só os itens daquele produto, com o cabeçalho "Produto n: nome" e a conversa do item do pedido (`ChatOpenButton`). Em Material de arte, a tela Die Cut (`/app/orders/<id>/die-cut`) tem a mesma tabela no alto e `?item=` mostra só o quadro daquele produto.
+
+O "Todos no passo" segue na tabela padrão de pedidos de sempre (`FlowAll`).
+
+### Tabelas dos passos: pedido, ações e conversa (dono, 05/12/2026)
+
+Pedido do dono: "varredura completa no portal para deixarmos de ter tabelas mal estruturadas" (Certificação, Inspeção, Embarque, Presença de carga, Logística, Nota fiscal), com a Consulta como inspiração. Vale para **todo passo** do menu:
+
+1. **Uma informação por coluna.** Nada de nome, situação, quem enviou e data na mesma célula: cada dado tem a sua coluna, com "—" quando não há.
+2. **Nível 1, lista do passo:** uma linha por pedido em todo passo (`StepOrdersTable`), não só nos passos por produto. Nos passos sem itens por produto, as colunas do passo são **Para você** (quantos itens do pedido esperam quem vê) e **Próxima ação** (o primeiro deles). Pendência sem pedido segue na lista de sempre, com **O que espera** e **Detalhe** em colunas separadas (`FlowCases`). Na aba "Todos no passo" (`FlowAll`), o aberto virou três colunas: **Abertos no passo**, **Próximo item aberto** e **Produtos**.
+3. **Nível 2, pedido no passo** (correção do dono, 05/12/2026: "se a ação é no nível do pedido e não dos produtos, não temos nível 2; o nível 3 vira o nível 2, o de todas as ações do pedido naquele passo"): sem tabela de itens e sem o `?req=`/`?imp=`. A página é o quadro **Ações deste passo**, guiado:
+   - só aparece a ação que já pode ser feita, na ordem do Mapa (`src/lib/step-sequence.ts`: `STEP_SEQUENCE` com os pré-requisitos, por exemplo BL → Embarque, nº do processo → documentos e custo previsto, documentos → liberação → custo real, entrega → recebimento confirmado; `sequenceOrder`, `pendingBefore`); o que espera outra ação fica num aviso "mais N ações aparecem depois que as anteriores forem feitas";
+   - cada ação aberta mostra o que é, **Quem faz** (o papel do item; nos passos de importação, quem faz e quem valida), se é opcional, o motivo da recusa e o formulário certo dela (enviar, informar, validar ou recusar) ou "Aguardando <quem>"; quando a Wellmix registra pelo papel de outra empresa, a linha diz "você registra no lugar dela";
+   - o que já foi feito vai para a tabela **Já feito** (Ação, Informado, Quem fez, Em), uma informação por coluna;
+   - na coluna da direita, a conversa do passo (ver a regra 6).
+     Vale para os itens de etapa (`FlowOrderStep`, `guidedActions`), para os passos do embarque, da origem e da certificação (`ImportFlowCard` com `guided`) e para os cartões da Produção, do Recebimento, do Frete e da agenda da certificação. Nos passos por produto (Material de arte, Arte, Certificação por produto), o nível 2 é a tabela dos produtos e o nível 3 o produto sozinho (`?item=`).
+4. **Foto na primeira coluna** em toda tabela de produtos: na tabela dos produtos do passo, no relatório de inspeção, nos SKUs da Produção, na conferência do Recebimento, nos itens do container e no Estoque.
+5. **Todos os lados iguais** (dono, 05/12/2026): a lista do passo é só a lista para todos, da Wellmix e de fora (`listOnlyFor` sempre verdadeiro); os cartões por pedido embaixo da lista saíram (`FlowRequirementWork`, `FlowProductionWork`, `FlowReceivingWork`, `FlowFreightWork`, `FlowStepWork`). O parceiro abre o pedido pela linha e trabalha no pedido no passo, como a Wellmix.
+6. **A conversa é das partes do passo e do assunto da tela** (dono, 05/12/2026: "os chats direcionados aos interessados no passo… se o passo é sobre o pedido, o chat também deve ser sobre o pedido, neste passo, e não deve poder selecionar um produto"):
+   - as partes de cada passo vêm do Mapa (`STEP_PARTIES` em `src/components/order-step-chat.tsx`, quem faz, aprova ou é consultado): Embarque = marítima e fornecedor; Reserva = marítima e agente de carga; Documentos da carga = fornecedor, marítima, agente e despachante; LPCO, Presença de carga e Canal = despachante e comex; Logística e Entrega = transportadora (e cliente na entrega); Certificação = OCP e agência; Arte = só a agência; os passos de produção = fornecedor;
+   - para a Wellmix, uma conversa por parte na coluna da direita (`stepChatCards`, `src/components/step-chat-cards.tsx`), presa àquela empresa e ao assunto da tela (`lock`): no passo do pedido, o pedido (sem a lista dos produtos para escolher); no produto aberto, aquele produto. A mensagem já começa com o nome do passo ("Embarque: ");
+   - parte que o pedido ainda não tem: o aviso "Este pedido ainda não tem <parte> vinculada" e, para a Wellmix, o campo para vincular ali mesmo (`assignPartnerAction`, que volta para a tela do passo); sem nenhum parceiro daquele tipo cadastrado, o aviso para cadastrar em Parceiros;
+   - quem é de fora conversa só com a Wellmix, sobre o pedido ou o produto da tela.
+
+O detalhe do pedido (`/app/orders/<id>`) usa o `ImportFlowCard` sem o guiado: a tabela do pedido inteiro com as colunas separadas e a ação numa coluna própria.
+
+### Pendências: uma informação por coluna (dono, 07/12/2026)
+
+A rodada de Pendências aplica a regra 1 de "Tabelas dos passos" às três tabelas da tela, sem mudar o que entra na lista, a ordem, os filtros nem os links:
+
+- **Pendências** (`/app/tasks`, `TaskItems` em `src/components/task-list.tsx`, também no início do cliente em Encomendas): **Pendência** (fixa na rolagem, `pinnedColumns`) · **Pedido** (nº, abre o pedido; "—" sem pedido) · **Situação** (Atrasada, Vence hoje, No prazo ou Sem prazo; antes o selo ficava ao lado do título) · **Detalhe** · **Tipo** (ou **Etapa** para o fornecedor e a agência) · para o fornecedor, **Com você desde** · **Há** · **Produto no sistema desde** (antes as três numa célula) · **Prazo** · **Faltam** ("vence em 3 dias", "atrasada há 2 dias"; antes abaixo da data) · os ícones de abrir e da conversa. Marcadores novos: `data-task-order`, `data-task-situation`, `data-task-left`.
+- **Histórico do Sankhya em espera** (`HeldTasks`): **O que espera** · **Detalhe** (os itens, antes abaixo do título) · **Prazo**.
+- **Mesa de trabalho** (`/app/tasks/desk`): **Tipo** · **Item** · **Observação** (antes juntos na célula do item) · Pedido · Fornecedor · Situação · **Prazo** só com a data (o "Atrasado" fica na Situação).
+
+### Regras de consistência de cada tela (dono, 05/12/2026)
+
+"As instruções do padrão têm que conter estas de consistência do que está sendo feito em cada tela, conforme a situação e realidade dela." Antes de dar uma tela de passo por pronta, conferir:
+
+1. **O nível certo.** A ação é do pedido (BL, embarque, número do processo, NF)? Então não há tela de item nem de produto: a tela do pedido no passo é a das ações. A ação é de cada produto (die cut, arte, certificado, inspeção)? Então pedido → tabela dos produtos → produto.
+2. **A conversa no mesmo nível da tela.** Tela do pedido: conversa sobre o pedido, sem escolher produto. Tela do produto: conversa sobre aquele produto, sem trocar de produto. Sempre com as partes daquele passo pelo Mapa, nunca uma empresa que não participa dele (ex.: o fornecedor não entra na Arte).
+3. **Quem faz é quem o Mapa diz.** O papel de cada ação segue o R (faz) e o A (aprova) do Mapa. Quando a Wellmix lança no lugar de outra empresa (a empresa ainda não tem login ou não foi vinculada), a tela diz "você registra no lugar dela", mas o papel continua o da empresa. A aprovação do Mapa (A) é uma ação própria, depois da ação que ela aprova.
+4. **A ordem e a dependência do Mapa.** Só aparece a ação cujo pré-requisito foi feito (`STEP_SEQUENCE`); as outras ficam no "mais N ações aparecem depois". Exceção: o encerramento que depende de outra tela fica à vista e travado, dizendo o que falta lá (ex.: Encerrar o recebimento com "Falta na Armazenagem").
+5. **O formulário certo.** Cada ação mostra só o campo que ela pede (data, arquivo, texto, confirmar, aprovar ou devolver com o motivo), nunca um campo genérico "O que fazer".
+6. **O que já foi feito sai do caminho.** Vai para a tabela "Já feito" (Ação, Informado, Quem fez, Em) ou para o histórico da tela, uma informação por coluna.
+7. **Cada lado vê só o que é dele** (tabela do plano abaixo): quem é de fora vê os pedidos e as ações dele, sem as ações internas e sem os valores internos; o cliente nunca vê o preço de compra.
+8. **Peças comuns.** Toda tela de passo usa `StepActions`, `StepActionBlock` e `StepDoneTable` (`src/components/step-actions.tsx`), para ser igual em todo passo.
+
+**Embarque dos pedidos (dono, 05/12/2026: "a marítima registra, com o analista aprovando"):** a data, a chegada, o navio, o BL e o "Embarque confirmado" são da marítima (papel `shipping_line`), mesmo sem marítima vinculada (a Wellmix registra no lugar dela); depois do BL, **Aprovar o BL** (opcional) e, depois do embarque, **Aprovar o embarque** (obrigatório), do analista (`bl_approval`, `shipped_approval`, tipo aprovação; devolver volta o item para a marítima). Vale para o modelo (`src/lib/workflow/templates.ts`) e foi aplicado nos pedidos abertos em produção (os itens ainda não feitos passaram para a marítima e ganharam as duas aprovações). Vincular a marítima não muda as aprovações, e desvinculá-la não devolve o embarque para a Operação.
+
+#### Plano da reestruturação, por lado (dono, 05/12/2026)
+
+Cada rodada confere as telas do passo com o login de cada lado, pela Visão por perfil (docs/PROFILE_VIEW.md), antes de dar a tela por pronta:
+
+| Lado               | Quem                                                                                              | O que precisa ver no passo                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Interno            | Analista / Operação, Comprador, GP, Marketing, Cadastro, Financeiro, Fiscal, Comex, administrador | as ações dele primeiro ("Para você"), as que ele registra no lugar de outra empresa marcadas, o que espera de fora com o nome de quem, uma conversa com cada parte do passo |
+| Externo, origem    | Supplier/Trading, Factory (só com autorização), OCP/certificadora, agência                        | só os pedidos e produtos dele, só a ação dele com o formulário, sem preço de compra de outro e sem as ações internas; a conversa com a Wellmix                              |
+| Externo, logística | marítima / agente de carga, despachante, transportadora                                           | o pedido no passo com as ações dele na ordem do Mapa (BL antes do embarque, documentos antes da liberação), o que já informou e a conversa com a Wellmix                    |
+| Externo, cliente   | cliente                                                                                           | só o que ele decide ou acompanha (confirmação, entrega, recebimento), sem custos nem preço de compra                                                                        |
+
+Rodadas: (1) passos de pedido: lista, ações guiadas, conversa (feito); (2) os cartões no formato antigo: Produção, Recebimento, Frete, agenda da certificação, histórico antigo da inspeção, as Amostras e Ofertas de Vendas e as tabelas de Containers, Estoque, Contas a pagar, Carteira e Financeiro (feito, 05/12/2026); (3) conferência de cada passo com cada lado da tabela acima, pela Visão, e o ajuste do que um lado vê a mais ou a menos (feito, 06/12/2026, abaixo).
+
+**Rodada 3, o que a conferência achou e mudou (06/12/2026).** Dez pedidos de teste, um em cada etapa, abertos em todos os passos com cada perfil da Visão (as funções da equipe e os perfis de fora). Cada lado abre só os passos e os pedidos dele, sem preço de compra; a conversa de quem é de fora é só com a Wellmix. Ajustes:
+
+- **Quem é de fora vê a aprovação da Wellmix do que é dele.** A marítima, depois de confirmar o embarque, vê "Aprovar o embarque · Aguardando Operador Wellmix" (antes o pedido parecia parado sem motivo); vale para toda aprovação (`approvalSourceOf`: BL, embarque, arte da agência).
+- **Produto aberto no quadro guiado.** O nível 3 (`?item=`, Material de arte, Arte, Certificação) usava a lista antiga, sem "Quem faz"; agora é o mesmo quadro "Ações deste passo" do pedido, na ordem das raias (a validação e a arte final aparecem depois da arte).
+- **Passo Pedidos** (criação): a conversa com o fornecedor na coluna da direita e a foto na primeira coluna da tabela dos itens.
+- **"Quem faz" com o nome do papel** nos passos da importação e da certificação ("Comex (assessoria)", "Agente de carga", "OCP (certificação)", "Financeiro"), como nos itens de etapa; antes "comex", "financeiro" em minúsculas.
+- **Documentos de carga:** o comex (gera a invoice e o packing list) entrou nas conversas do passo.
+- **Cliente e fornecedor no pedido** (`requirementVisibleTo`, `src/lib/order-view.ts`): os custos da importação (custos previstos e realizados do despachante) saem para os dois; o cliente também não vê as ações internas da Wellmix nem as do fornecedor (ficha de compra, conferências). O andamento que o cliente acompanha (embarque, chegada, desembaraço, entrega) continua.
+- **Visão do comex e dos outros parceiros da importação:** a regra "o parceiro é do pedido" passou pelo helper da Visão (`ownsParty` em `actsAs`); antes a Visão mostrava "Aguardando Comex" para o próprio comex.
+- **Cliente vê só a situação das ações de outras empresas** (dono, 06/12/2026: "Não deve continuar vendo. Vê apenas a situação"): no pedido, as ações do despachante, do comex, da marítima e das outras empresas aparecem para o cliente só com o nome e a situação (feito, aberto), sem o arquivo, o valor informado nem quem enviou; o arquivo também fica bloqueado pelo endereço (`canAccessDocument`). As ações do próprio cliente (confirmar o recebimento) seguem completas.
+- **O que a ação de quem é de fora espera.** O fornecedor no Contrato via só "Mais 1 ação aparece…"; agora vê o anterior que segura a dele ("Documento do pedido assinado pela Wellmix · Aguardando Operador Wellmix"). Vale para todo parceiro e todo passo (`pendingBefore`).
+- **Contrato:** a agência (manda o documento do pedido para assinatura quando faz a arte) entrou na conversa do passo.
+- **Pré-produção:** a aprovação do Planner só aparece depois dos dados da produção e do ETD do fornecedor; antes vinha acima do cartão que ela aprova.
+
+### Quem espera o quê de quem (dono, 05/12/2026)
+
+Pergunta do dono: "Em arte, quando entro pelo lado da Wellmix, qual a ideia de interação? Primeiro deveria acontecer o quê? Quem está esperando o quê de quem?". A ordem de cada produto na Arte:
+
+1. **Fornecedor**: manda o die cut e a foto em alta (Material de arte). Sem aprovação: a arte do produto começa assim que o die cut dele chega; a foto em alta não segura (dono, 05/12/2026).
+2. **Wellmix**: escreve o briefing para a agência. Não é obrigatório e não trava ninguém (dono, 05/12/2026).
+3. **Agência**: faz e envia a arte.
+4. **Wellmix (Marketing)**: aprova ou devolve com o comentário; devolvida, a vez volta à agência.
+5. **Agência**: envia a arte final com o selo, depois do certificado (só produto com certificação).
+
+Na tela:
+
+- **Lista do passo:** a coluna **Próxima ação** diz, por pedido, o que cada produto espera e de quem, com a contagem ("Aguardando você · Aprovar ou devolver a arte (2)", "Aguardando agência · Fazer e enviar a arte (1)", "Aguardando fornecedor · Espera: Enviar o die cut (1)"); na Arte, sem o briefing, "Escrever o briefing para a agência" vem primeiro. O **Status** é o da primeira linha: "Aguardando você" só quando a vez é de quem vê (antes dizia "Aguardando você" em toda linha).
+- **Pedido:** o quadro **Como este passo anda** (`StepFlowBar`, `src/components/step-flow-bar.tsx`) com as partes na ordem, quem faz cada uma e quantos produtos já passaram dela; na tabela dos produtos, a coluna **Agora** (`productNow`, `summarizeNow` em `src/lib/step-products.ts`: o primeiro item aberto do produto e, se ele ainda espera um item anterior, de quem é esse item).
+- **Produto na Arte:** o die cut e a foto em alta do fornecedor em tamanho grande ao lado dos itens da arte.
+
+Vale para todo pedido, também o clássico e o do Sankhya (um processo só, dono, 05/12/2026; docs/ARTWORK.md, "Um processo só"): a arte do pedido inteiro, a aprovação do fornecedor e a aprovação do material de arte pelo Comprador saíram.
+
+## Página do pedido (dono, 06/12/2026)
+
+Propostas aprovadas pelo dono ("Aprovo as duas propostas, pode seguir"): a página do pedido (`/app/orders/<id>`) só acompanha; as ações ficam nas telas dos passos.
+
+- **Marcos só de acompanhamento.** Para a Wellmix, o fornecedor e os parceiros, a linha do tempo dos marcos virou uma tabela (`OrderMilestoneTable`, `src/components/order-milestone-table.tsx`): Nº | Marco | Situação | Andamento | Prazo | Com quem está | o link para a tela do passo. "Com quem está" e o prazo só aparecem no marco em andamento. O link vai ao passo dos itens abertos (senão ao passo do marco); o parceiro só vê o link dos passos dele. Cadastro e fiscal (NCM validado, ficha completa, aprovação do GP) não têm tela por pedido: aparecem na tela do passo Pedido novo, do mesmo marco, com o atalho para onde se resolvem (`gateHrefOf`, `src/lib/requirement-gate.ts`). Nenhum formulário de item na página do pedido para esses logins.
+- **Sinal:** o marco não tem tela de passo (o Financeiro é só contador); a aprovação do sinal pela Diretoria fica no quadro "Aprovação do sinal", na aba Financeiro, logo abaixo do pagamento ao fornecedor, e o link do marco leva até lá.
+- **Cliente:** continua com a linha do tempo e age na própria página do pedido (confirmar o recebimento e o que mais for dele), como antes.
+- **Abas no lugar de "Ver o restante do pedido":** Resumo, Produtos, Marcos, Documentos, Operação (certificação, produção, embarque e desembaraço), Financeiro, Containers, Multas e Histórico (`TabBar`, aba lembrada por pedido; o endereço com `#âncora` abre a aba onde a âncora está). Abre em Marcos para o cliente com algo a fazer, senão em Resumo.
+- **Na tela do passo:** o tarifário de frete (comparativo da Wellmix e o envio da tabela da companhia marítima) saiu do pedido para os passos Booking e Embarque; os itens que o sistema confere trazem o atalho para a tela onde se resolvem (`data-requirement-gate`); as datas têm os mesmos limites do pedido (a chegada nunca antes do embarque, `dateBoundsFor`).
+- **Correção:** para o fornecedor, a parte "Produção e inspeção" mostrava "Não começou" com a produção já feita; agora segue a situação dos marcos (`productionPartState`).

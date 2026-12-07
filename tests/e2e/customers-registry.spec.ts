@@ -107,10 +107,18 @@ test("Parceiros sem clientes, também em Todos os tipos; o endereço antigo leva
   await expect(main).toContainText("Agência Criativa");
   for (const customer of ["Loja do João Ltda", "Wellmix SC"])
     await expect(main).not.toContainText(customer);
-  // Sem a opção Clientes no filtro nem o link para a lista de clientes.
+  // Sem aba nem opção Clientes no filtro, nem o link para a lista de
+  // clientes (abas por tipo, dono, 03/12/2026).
+  await expect(
+    page.locator('[data-parties-type-tab="supplier"]'),
+  ).toBeVisible();
+  await expect(page.locator('[data-parties-type-tab="customer"]')).toHaveCount(
+    0,
+  );
+  await page.goto("/app/parties?type=others");
   await page.locator("[data-party-type-filter-input]").click();
   await expect(
-    page.locator('[data-party-type-filter-option="supplier"]'),
+    page.locator('[data-party-type-filter-option="others"]'),
   ).toBeVisible();
   await expect(
     page.locator('[data-party-type-filter-option="customer"]'),

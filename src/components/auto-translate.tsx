@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import type { Locale } from "@/lib/db/schema";
 import { AUTO_TRANSLATE_BATCH, wantsTranslation } from "@/lib/auto-translate";
 
@@ -9,7 +9,9 @@ import { AUTO_TRANSLATE_BATCH, wantsTranslation } from "@/lib/auto-translate";
  * texto visível que não está no idioma de quem vê (nome e descrição de
  * produto, observações, respostas, textos das planilhas) é trocado pela
  * tradução, sem recarregar a página. O que muda depois (tabela que filtra,
- * modal que abre, navegação) é traduzido também. "Ver original" volta tudo.
+ * modal que abre, navegação) é traduzido também. Sem barra na tela: o balão
+ * "Textos traduzidos automaticamente · Ver original" do canto saiu a pedido do
+ * dono (07/12/2026), por atrapalhar o uso.
  *
  * Não mexe no que a pessoa edita: caixa de texto e área de texto guardam o
  * valor original (a tradução aparece ao passar o mouse). Fica de fora o que
@@ -27,17 +29,7 @@ interface NodeState {
   shown: string;
 }
 
-export function AutoTranslate({
-  locale,
-  labels,
-}: {
-  locale: Locale;
-  labels: { note: string; showOriginal: string; showTranslation: string };
-}) {
-  const [count, setCount] = useState(0);
-  const [original, setOriginal] = useState(false);
-  const originalRef = useRef(false);
-  const applyAllRef = useRef<() => void>(() => undefined);
+export function AutoTranslate({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     // texto → tradução (null: fica como está). Começa com o da sessão.
@@ -74,8 +66,7 @@ export function AutoTranslate({
     const wants = (text: string) => wantsTranslation(text, locale);
 
     const show = (node: Text, state: NodeState) => {
-      const want = originalRef.current ? state.original : state.shown;
-      if (node.nodeValue !== want) node.nodeValue = want;
+      if (node.nodeValue !== state.shown) node.nodeValue = state.shown;
     };
 
     const apply = (node: Text, text: string, translated: string) => {
@@ -84,7 +75,6 @@ export function AutoTranslate({
       const state = { original: raw, shown };
       nodes.set(node, state);
       show(node, state);
-      setCount(nodes.size);
     };
 
     const ask = (text: string) => {
@@ -212,12 +202,6 @@ export function AutoTranslate({
       }
     }
 
-    applyAllRef.current = () => {
-      for (const [node, state] of nodes)
-        if (node.isConnected) show(node, state);
-        else nodes.delete(node);
-    };
-
     visit(document.body);
     const changed = new Set<Node>();
     let pendingVisit: ReturnType<typeof setTimeout> | null = null;
@@ -249,27 +233,5 @@ export function AutoTranslate({
     };
   }, [locale]);
 
-  if (!count) return null;
-  return (
-    <div
-      className="fixed bottom-3 left-3 z-40 flex items-center gap-2 rounded-full border border-zinc-200 bg-white/95 px-3 py-1.5 text-xs text-zinc-600 shadow-sm backdrop-blur print:hidden"
-      data-no-translate
-      data-auto-translate={original ? "original" : "translated"}
-    >
-      <span>{labels.note}</span>
-      <button
-        type="button"
-        className="font-semibold text-brand-700 underline underline-offset-2"
-        onClick={() => {
-          const next = !original;
-          originalRef.current = next;
-          setOriginal(next);
-          applyAllRef.current();
-        }}
-        data-auto-translate-toggle
-      >
-        {original ? labels.showTranslation : labels.showOriginal}
-      </button>
-    </div>
-  );
+  return null;
 }

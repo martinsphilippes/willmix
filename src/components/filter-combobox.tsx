@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cx, inputClass } from "./ui";
+import { sortOptionsByLabel, useActiveOptionInView } from "./option-list";
 
 /** Uma opção do filtro: o valor que vai no endereço e o texto mostrado. */
 export interface FilterOption {
@@ -49,10 +50,17 @@ export function FilterCombobox({
   const [active, setActive] = useState(0);
   const open = query !== null;
   const current = options.find((o) => o.value === selected) ?? options[0];
+  // Ordem alfabética (a primeira opção, o "Todos" do filtro, fica no alto) e busca em
+  // qualquer parte do texto (dono, 05/12/2026).
   const shown = useMemo(() => {
     const q = fold(query ?? "");
-    return q ? options.filter((o) => fold(o.label).includes(q)) : options;
+    const sorted = sortOptionsByLabel(options, (o) => o.label, {
+      isBlank: (o) => o.value === "" || o === options[0],
+    });
+    return q ? sorted.filter((o) => fold(o.label).includes(q)) : sorted;
   }, [options, query]);
+  const list = useRef<HTMLUListElement>(null);
+  useActiveOptionInView(list, active, open);
   useEffect(() => {
     input.current?.setAttribute(`data-${marker}-ready`, "1");
   }, [marker]);
@@ -90,7 +98,14 @@ export function FilterCombobox({
         value={open ? query : (current?.label ?? "")}
         onFocus={(e) => {
           setQuery("");
-          setActive(0);
+          setActive(
+            Math.max(
+              sortOptionsByLabel(options, (o) => o.label, {
+                isBlank: (o) => o.value === "" || o === options[0],
+              }).findIndex((o) => o.value === selected),
+              0,
+            ),
+          );
           // Mostra a lista inteira e deixa digitar por cima do nome.
           requestAnimationFrame(() => e.target.select());
         }}
@@ -137,6 +152,7 @@ export function FilterCombobox({
       </svg>
       {open ? (
         <ul
+          ref={list}
           id={listId}
           role="listbox"
           aria-label={label}
@@ -149,6 +165,7 @@ export function FilterCombobox({
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={option.value === selected}
+                data-option-active={i === active ? "" : undefined}
                 // O toque não tira o foco do campo (a lista não some antes
                 // do clique, no mouse e no toque do iPad); o clique escolhe.
                 onMouseDown={(e) => e.preventDefault()}

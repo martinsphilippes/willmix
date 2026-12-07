@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
-import { loginLabel } from "@/lib/auth/login-id";
 import { loadSupplierScores } from "@/lib/services/supplier-score-load";
 import { getStore } from "@/lib/db";
 import { getT } from "@/i18n/server";
@@ -39,20 +38,6 @@ import { PartyFamiliesCard } from "@/components/party-families-card";
 import { accountBase, accountLabels } from "./labels";
 import { STOCK_OPTION } from "@/lib/services/stock-party";
 import { ChatOpenButton } from "@/components/chat-open-button";
-import { createUserAction } from "../actions";
-import {
-  changeLoginEmailAction,
-  setPartnerLoginActiveAction,
-} from "../actions/access-state";
-import { Alert, Field, Input, Select } from "@/components/ui";
-import { SubmitButton } from "@/components/submit-button";
-import { catalogError } from "../products/_components/shared";
-import { LOCALE_NAMES } from "@/i18n";
-import { LOCALES } from "@/lib/db/schema";
-import {
-  PORTAL_MIN_PASSWORD,
-  suggestPassword,
-} from "@/lib/services/portal-access";
 import { canSeeMoney } from "@/lib/auth/function-access";
 
 /*
@@ -148,6 +133,11 @@ export async function PartyAccountDetail({
     const s = p.toString();
     return `${accountBase(side)}/${party.id}${s ? `?${s}` : ""}`;
   };
+  // O cadastro (Editar): o do cliente em Cadastros → Clientes.
+  const editHref =
+    party.type === "customer"
+      ? `/app/customers/${party.id}/edit`
+      : `/app/parties/${party.id}`;
   const cell = (r: CustomerOrderRow, value: number) =>
     formatMoney(value, r.currency, t);
 
@@ -179,17 +169,7 @@ export async function PartyAccountDetail({
             ) : null}
           </span>
         }
-        actions={
-          <LinkButton
-            href={
-              party.type === "customer"
-                ? `/app/customers/${party.id}/edit`
-                : `/app/parties/${party.id}`
-            }
-          >
-            {L("detail.edit")}
-          </LinkButton>
-        }
+        actions={<LinkButton href={editHref}>{L("detail.edit")}</LinkButton>}
       />
 
       {money ? (
@@ -265,6 +245,7 @@ export async function PartyAccountDetail({
                     </>
                   ) : null}
                   <Th>{L("col.delivery")}</Th>
+                  <Th>{L("col.milestone")}</Th>
                   <Th />
                 </tr>
               </thead>
@@ -318,11 +299,13 @@ export async function PartyAccountDetail({
                       <Badge tone={DELIVERY_TONE[r.delivery]}>
                         {L(`delivery.${r.delivery}`)}
                       </Badge>
-                      {r.delivery === "in_progress" ? (
-                        <span className="block text-xs text-zinc-500">
-                          {orderMilestoneText(t, r.status)}
-                        </span>
-                      ) : null}
+                    </Td>
+                    {/* Etapa atual em coluna própria (dono, 06/12/2026):
+                        só do pedido em andamento. */}
+                    <Td className="whitespace-nowrap text-xs text-zinc-600">
+                      {r.delivery === "in_progress"
+                        ? orderMilestoneText(t, r.status)
+                        : "—"}
                     </Td>
                     <Td className="whitespace-nowrap text-right">
                       {/* Pedido completo (etapas, aprovações, registros). */}
@@ -493,51 +476,28 @@ export async function PartyAccountDetail({
               ]}
             />
           </Card>
+          {/* Logins só no Editar (dono, 06/12/2026; docs/EQUIPE_ACESSOS.md,
+              seção 12): aqui, a lista para consulta e o atalho para a aba
+              Acesso do cadastro, onde se cria, desativa, reativa e troca o
+              e-mail do login. */}
           <Card
             title={
               <span id="access" className="scroll-mt-24">
                 {L("info.users")}
               </span>
             }
+            actions={
+              isWellmix(user) ? (
+                <TextLink
+                  href={`${editHref}#access`}
+                  className="text-xs"
+                  data-account-logins-manage
+                >
+                  {t("partyTabs.manageLogins")}
+                </TextLink>
+              ) : undefined
+            }
           >
-            {param(sp.saved) === "login_off" ||
-            param(sp.saved) === "login_on" ? (
-              <div className="mb-3" data-account-login-saved={param(sp.saved)}>
-                <Alert tone="success">
-                  {t(
-                    param(sp.saved) === "login_off"
-                      ? "access.login.saved.off"
-                      : "access.login.saved.on",
-                    { name: (param(sp.login) ?? "").slice(0, 120) },
-                  )}
-                </Alert>
-              </div>
-            ) : null}
-            {param(sp.saved) === "login_email" ? (
-              <div className="mb-3" data-account-login-saved="login_email">
-                <Alert tone="success">
-                  {t("access.login.email.saved", {
-                    name: (param(sp.who) ?? "").slice(0, 120),
-                    login: (param(sp.login) ?? "").slice(0, 254),
-                  })}
-                </Alert>
-              </div>
-            ) : null}
-            {param(sp.saved) === "user" ? (
-              <div className="mb-3" data-login-created>
-                <Alert tone="success">
-                  {t("portalAccess.saved.login", {
-                    name: party.name,
-                    login: param(sp.login) ?? "",
-                  })}
-                </Alert>
-              </div>
-            ) : null}
-            {param(sp.error) ? (
-              <div className="mb-3">
-                <Alert tone="danger">{catalogError(t, param(sp.error))}</Alert>
-              </div>
-            ) : null}
             {users.length === 0 ? (
               <Empty>{L("info.noUsers")}</Empty>
             ) : (
@@ -565,187 +525,18 @@ export async function PartyAccountDetail({
                       <Badge tone={u.active ? "success" : "neutral"}>
                         {u.active ? L("yes") : L("no")}
                       </Badge>
-                      {/* Desativar e reativar o login: só o administrador
-                          (docs/EQUIPE_ACESSOS.md, R7). */}
-                      {isAdmin(user) ? (
-                        <form action={setPartnerLoginActiveAction}>
-                          <input type="hidden" name="userId" value={u.id} />
-                          <input
-                            type="hidden"
-                            name="active"
-                            value={u.active ? "0" : "1"}
-                          />
-                          <input
-                            type="hidden"
-                            name="back"
-                            value={`${accountBase(side)}/${party.id}?tab=info`}
-                          />
-                          <SubmitButton
-                            variant="secondary"
-                            className="px-2.5 py-1 text-xs"
-                            confirmText={
-                              u.active
-                                ? t("access.login.confirmOff", { name: u.name })
-                                : undefined
-                            }
-                            data-account-login-toggle={u.active ? "off" : "on"}
-                          >
-                            {u.active
-                              ? t("access.login.deactivate")
-                              : t("access.login.reactivate")}
-                          </SubmitButton>
-                        </form>
-                      ) : null}
                     </span>
-                    {/* Alterar o e-mail do login (dono, 20/11/2026;
-                        docs/EQUIPE_ACESSOS.md): só o administrador. A senha
-                        continua; o login antigo deixa de entrar. */}
-                    {isAdmin(user) ? (
-                      <details
-                        className="w-full"
-                        data-account-login-email={u.id}
-                      >
-                        <summary className="cursor-pointer text-xs font-medium text-brand-700 hover:text-brand-800">
-                          {t("access.login.email.change")}
-                        </summary>
-                        <form
-                          action={changeLoginEmailAction}
-                          className="mt-2 flex flex-wrap items-end gap-2"
-                        >
-                          <input type="hidden" name="userId" value={u.id} />
-                          <input
-                            type="hidden"
-                            name="back"
-                            value={`${accountBase(side)}/${party.id}?tab=info`}
-                          />
-                          <div className="min-w-0 flex-1 basis-64">
-                            <Field
-                              label={t("access.login.email.new")}
-                              hint={t("access.login.email.hint")}
-                            >
-                              <Input
-                                name="login"
-                                defaultValue={loginLabel(u.email)}
-                                required
-                                minLength={3}
-                                maxLength={254}
-                                autoComplete="off"
-                                autoCapitalize="none"
-                                spellCheck={false}
-                                data-account-login-email-input=""
-                              />
-                            </Field>
-                          </div>
-                          <SubmitButton
-                            variant="primary"
-                            className="px-2.5 py-1 text-xs"
-                            confirmText={t("access.login.email.confirm", {
-                              name: u.name,
-                            })}
-                            data-account-login-email-save=""
-                          >
-                            {t("access.login.email.save")}
-                          </SubmitButton>
-                        </form>
-                      </details>
-                    ) : null}
                   </li>
                 ))}
               </ul>
             )}
-            {/* Criar o acesso deste cadastro ao portal: e-mail (ou nome de
-                usuário) e senha. Só a Wellmix; o login nasce preso a este
-                fornecedor/cliente e só vê o que é dele. */}
-            {isWellmix(user) && !isAdmin(user) ? (
-              // Gerar login é dar acesso ao portal: só o administrador
-              // (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md, R5).
-              <div className="mt-4" data-account-login-admin-only>
-                <Alert tone="info">{t("portalAccess.adminOnly")}</Alert>
-              </div>
-            ) : null}
-            {isAdmin(user) ? (
-              <form
-                action={createUserAction}
-                className="mt-4 space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3"
-                data-account-login-form
+            {isWellmix(user) ? (
+              <p
+                className="mt-3 text-xs text-zinc-500"
+                data-account-logins-hint
               >
-                <input type="hidden" name="partyId" value={party.id} />
-                <input
-                  type="hidden"
-                  name="from"
-                  value={`${accountBase(side)}/${party.id}`}
-                />
-                <input
-                  type="hidden"
-                  name="role"
-                  value={supplier ? "supplier" : "customer"}
-                />
-                <p className="text-sm font-semibold text-zinc-900">
-                  {t("portalAccess.create")}
-                </p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label={t("common.name")}>
-                    <Input
-                      name="name"
-                      defaultValue={
-                        users.length ? "" : (party.contactName ?? party.name)
-                      }
-                      required
-                    />
-                  </Field>
-                  <Field
-                    label={t("portalAccess.login.field")}
-                    hint={t("portalAccess.login.hint")}
-                  >
-                    <Input
-                      name="login"
-                      defaultValue={users.length ? "" : (party.email ?? "")}
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      autoComplete="off"
-                      maxLength={254}
-                      required
-                    />
-                  </Field>
-                  <Field
-                    label={t("login.password")}
-                    hint={t("portalAccess.password.hint", {
-                      n: PORTAL_MIN_PASSWORD,
-                    })}
-                  >
-                    <Input
-                      name="password"
-                      type="text"
-                      minLength={PORTAL_MIN_PASSWORD}
-                      maxLength={128}
-                      defaultValue={suggestPassword()}
-                      autoComplete="off"
-                      required
-                    />
-                  </Field>
-                  <Field label={t("common.language")}>
-                    <Select
-                      name="locale"
-                      defaultValue={
-                        /^(cn|china|中国)$/i.test((party.country ?? "").trim())
-                          ? "zh"
-                          : "pt"
-                      }
-                    >
-                      {LOCALES.map((l) => (
-                        <option key={l} value={l}>
-                          {LOCALE_NAMES[l]}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                </div>
-                <p className="text-xs text-zinc-500">
-                  {t("portalAccess.copy.hint")}
-                </p>
-                <SubmitButton>{t("portalAccess.create")}</SubmitButton>
-              </form>
+                {t("partyTabs.loginsHint")}
+              </p>
             ) : null}
           </Card>
         </section>

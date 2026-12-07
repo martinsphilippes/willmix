@@ -1,3 +1,4 @@
+import { ownsRequester, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 import { orderRequestIds } from "@/lib/services/order-request";
 
@@ -290,8 +291,10 @@ async function boughtProductIds(user: User): Promise<Set<string>> {
   if (user.role !== "customer" || !user.partyId) return new Set();
   const store = getStore();
   const orders = (
-    await store.list("orders", { filter: { customerId: user.partyId } })
-  ).filter((o) => o.requestedByUserId === user.id && o.status !== "CANCELLED");
+    await store.list("orders", { filter: { customerId: partyFilter(user) } })
+  ).filter(
+    (o) => ownsRequester(user, o.requestedByUserId) && o.status !== "CANCELLED",
+  );
   if (!orders.length) return new Set();
   const requests = await store.list("requests", {
     filter: { id: orderRequestIds(orders) },

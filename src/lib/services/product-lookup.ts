@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -551,7 +552,7 @@ export async function runProductLookup(
 export async function getLookup(user: User, id: string) {
   const row = await getStore().get("product_lookups", id);
   if (!row) return null;
-  return row.userId === user.id || isWellmix(user) ? row : null;
+  return ownsUser(user, row.userId) || isWellmix(user) ? row : null;
 }
 
 /** Ao criar a solicitação: a foto vira anexo dela e a busca fica ligada. */

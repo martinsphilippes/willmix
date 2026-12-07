@@ -18,7 +18,7 @@ export const pt = {
   "srProduct.search": "Buscar",
   "srProduct.create.title": "Criar produto novo",
   "srProduct.create.name": "Nome do produto",
-  "srProduct.create.line": "Linha de produto",
+  "srProduct.create.line": "Grupo de produto",
   "srProduct.create.hint":
     "Preço, moeda e MOQ vêm da resposta do fornecedor; medidas, caixa, material e foto vêm do item. O produto nasce fora da vitrine do cliente.",
   "srProduct.create.submit": "Criar produto",
@@ -108,7 +108,7 @@ export const en: typeof pt = {
   "srProduct.search": "Search",
   "srProduct.create.title": "Create a new product",
   "srProduct.create.name": "Product name",
-  "srProduct.create.line": "Product line",
+  "srProduct.create.line": "Product group",
   "srProduct.create.hint":
     "Price, currency and MOQ come from the supplier's answer; sizes, carton, material and photo come from the item. The product starts hidden from the customer showcase.",
   "srProduct.create.submit": "Create product",
@@ -197,7 +197,7 @@ export const zh: typeof pt = {
   "srProduct.search": "搜索",
   "srProduct.create.title": "创建新产品",
   "srProduct.create.name": "产品名称",
-  "srProduct.create.line": "产品线",
+  "srProduct.create.line": "产品分组",
   "srProduct.create.hint":
     "价格、币种和 MOQ 来自供应商的回复；尺寸、外箱、材质和照片来自条目。产品创建后不在客户橱窗中显示。",
   "srProduct.create.submit": "创建产品",

@@ -327,7 +327,21 @@ export async function listContainers(
     orderBy: "createdAt",
     direction: "desc",
   });
-  const items = await store.list("container_items");
+  // Com filtro, só os itens desses containers (desempenho, 05/12/2026).
+  const scoped = !!(filter.customerId || filter.status);
+  const items =
+    scoped && !containers.length
+      ? []
+      : await store.list(
+          "container_items",
+          scoped ? { filter: { containerId: containers.map((c) => c.id) } } : {},
+        );
+  const itemsOf = new Map<string, typeof items>();
+  for (const i of items) {
+    const list = itemsOf.get(i.containerId);
+    if (list) list.push(i);
+    else itemsOf.set(i.containerId, [i]);
+  }
   // Só os clientes dos containers (antes: a tabela inteira, ~32 mil).
   const parties = indexBy(
     await listByIds(
@@ -338,7 +352,7 @@ export async function listContainers(
     "id",
   );
   return containers.map((c) => {
-    const mine = items.filter((i) => i.containerId === c.id);
+    const mine = itemsOf.get(c.id) ?? [];
     return {
       container: c,
       itemCount: mine.length,

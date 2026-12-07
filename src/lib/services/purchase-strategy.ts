@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -536,7 +537,7 @@ export async function closeStrategy(
     { status: decision.status },
     { status: "closed" },
   );
-  if (decision.chosenByUserId !== user.id)
+  if (!ownsUser(user, decision.chosenByUserId))
     await notify(
       { userIds: [decision.chosenByUserId] },
       {
@@ -1339,6 +1340,7 @@ export async function strategyBoard(t: Translate): Promise<{
       ...groups.flatMap((g) => [...g.linkedIds, ...g.suggestedIds]),
     ]),
     t,
+    (await import("./supplier-primacy")).demandRefs(waiting),
   );
   // Sugestão só de quem cota (o fornecedor do produto pode ser de outro tipo).
   for (const line of lines)
@@ -1640,9 +1642,15 @@ export async function sendStrategy(
     });
   }
   const { checkRecipients } = await import("./purchase-recipients");
+  const primacy = await import("./supplier-primacy");
+  await primacy.ensureSupplierLogins(
+    user,
+    unique(lines.flatMap((l) => l.recipientIds)),
+  );
   const checks = await checkRecipients(
     unique(lines.flatMap((l) => l.recipientIds)),
     t,
+    primacy.demandRefs(demands),
   );
   for (const line of lines) {
     if (!choiceQuotes(line.choice)) continue;
@@ -1865,9 +1873,15 @@ export async function autoQuoteConfirmed(
       ]);
       const lastIds = productIds.map((id) => references.get(id)?.supplierId);
       const { checkRecipients } = await import("./purchase-recipients");
+      const primacy = await import("./supplier-primacy");
+      await primacy.ensureSupplierLogins(
+        null,
+        unique([...lastIds, ...origin.supplierIds]),
+      );
       const checks = await checkRecipients(
         unique([...lastIds, ...origin.supplierIds]),
         t,
+        primacy.demandRefs(demands),
       );
       const recipientIds = autoQuoteRecipients(
         lastIds,
@@ -2121,9 +2135,20 @@ export async function retryStrategySend(
   if (!sendRetryable(send))
     throw new PurchaseStrategyError("strategy_nothing_to_retry");
   const { checkRecipients } = await import("./purchase-recipients");
+  const primacy = await import("./supplier-primacy");
+  await primacy.ensureSupplierLogins(
+    user,
+    unique(send.lines.flatMap((l) => l.recipientIds)),
+  );
+  const sendDemands = await store.list("requests", {
+    filter: {
+      id: unique(send.lines.flatMap((l) => l.demandIds ?? [l.demandId])),
+    },
+  });
   const checks = await checkRecipients(
     unique(send.lines.flatMap((l) => l.recipientIds)),
     t,
+    primacy.demandRefs(sendDemands),
   );
   const { createQuoteForDecision, inviteRecipient } =
     await import("./purchase-quote");

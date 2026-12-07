@@ -269,7 +269,7 @@ test("Equipe Interna: endereços antigos com # e o painel da pessoa pelo endere�
   await page.goBack();
   await expect(drawer).toHaveCount(0);
 
-  // #distribute: Linhas e divisões, na distribuição.
+  // #distribute: Famílias e divisões, na distribuição.
   await page.goto("/app/team#distribute");
   await page.waitForURL(/\/app\/team\?tab=lines#distribute$/);
   await expect(page.locator("[data-team-distribute]")).toBeVisible();

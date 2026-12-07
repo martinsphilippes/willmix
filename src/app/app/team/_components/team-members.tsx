@@ -500,6 +500,7 @@ function FilterSelect({
   return (
     <th className={className}>
       <Select
+        search
         dense
         name={name}
         defaultValue={value}

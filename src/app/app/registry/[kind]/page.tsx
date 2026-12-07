@@ -1,11 +1,9 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isWellmix } from "@/lib/auth/permissions";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { matchesWords, searchWords } from "@/lib/db/store";
 import { registryLabels } from "@/lib/registry-labels";
 import { REGISTRY_KINDS, type RegistryKind } from "@/lib/sankhya-registry";
 import {
@@ -21,13 +19,10 @@ import {
 import {
   Alert,
   Badge,
-  Card,
   PageHeader,
   Table,
   Td,
   Th,
-  cx,
-  inputClass,
   linkClass,
   rowClass,
 } from "@/components/ui";
@@ -41,10 +36,10 @@ import { refreshRegistryAction } from "../../actions/sankhya-registry";
  * (dono, 01/12/2026; docs/PRODUCT_REGISTRATION.md, "Grupo, Cód. da Linha e
  * Layout: buscar e cadastrar"): o que o Sankhya tem em cada cadastro e o
  * "Novo", que inclui lá (o código nasce no Sankhya). Quem abre Produtos vê;
- * cria o administrador e quem tem a tela Cadastrar produto.
+ * cria o administrador e quem tem a tela Cadastrar produto. Tabela padrão do
+ * portal (dono, 03/12/2026): todas as linhas, com busca, ordenação e
+ * paginação do <Table>.
  */
-
-const MAX_ROWS = 300;
 
 export default async function RegistryPage({
   params,
@@ -60,10 +55,6 @@ export default async function RegistryPage({
   if (!kind) notFound();
   const sp = await searchParams;
   const t = await getT();
-  const q = typeof sp.q === "string" ? sp.q.slice(0, 80) : "";
-  const words = searchWords(q);
-  const match = (...parts: Array<string | null>) =>
-    !words.length || matchesWords(parts.filter(Boolean).join(" "), words);
   const errorCode = typeof sp.error === "string" ? sp.error : "";
   const [writable, lookups] = await Promise.all([
     registryWritable().catch(() => false),
@@ -80,13 +71,9 @@ export default async function RegistryPage({
   const layouts = kind === "layout" ? await listLayouts() : null;
   const lines = kind === "line" ? lookups.lists.line : null;
 
-  const groupRows = (groups?.groups ?? []).filter((g) =>
-    match(g[1], g[2], g[4], g[6], g[8]),
-  );
-  const lineRows = (lines?.options ?? []).filter((o) => match(o.code, o.name));
-  const layoutRows = (layouts?.rows ?? []).filter((r) =>
-    match(r.code, r.name, r.brandName, r.link),
-  );
+  const groupRows = groups?.groups ?? [];
+  const lineRows = lines?.options ?? [];
+  const layoutRows = layouts?.rows ?? [];
   const total =
     kind === "group"
       ? groupRows.length
@@ -101,8 +88,16 @@ export default async function RegistryPage({
       : kind === "line"
         ? (lines?.error ?? (lines ? null : "empty"))
         : (layouts?.error ?? null);
-  const pair = (code: string, name: string) =>
-    code ? `${code} - ${name || code}` : "—";
+  // Uma informação por coluna (dono, 06/12/2026): o código e o nome do
+  // Sub grupo, da Coleção, da Categoria e da Marca em colunas separadas.
+  const codeCell = (code: string | null | undefined) => (
+    <Td className="whitespace-nowrap text-xs tabular-nums text-zinc-600">
+      {code || "—"}
+    </Td>
+  );
+  const nameCell = (code: string | null | undefined, name: string | null) => (
+    <Td>{name || code || "—"}</Td>
+  );
 
   return (
     <div data-registry={kind}>
@@ -110,6 +105,25 @@ export default async function RegistryPage({
         t={t}
         title={t(`registry.page.${kind}.title` as DictionaryKey)}
         subtitle={t(`registry.page.${kind}.subtitle` as DictionaryKey)}
+        actions={
+          canCreate ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {writable ? (
+                <RegistryCreateButton
+                  kind={kind}
+                  labels={labels}
+                  data={{ parents: groups?.parents ?? [], brands }}
+                />
+              ) : null}
+              <form action={refreshRegistryAction}>
+                <input type="hidden" name="kind" value={kind} />
+                <SubmitButton variant="secondary" data-registry-refresh>
+                  {t("registry.page.refresh")}
+                </SubmitButton>
+              </form>
+            </div>
+          ) : undefined
+        }
       />
       <ActionError t={t} code={errorCode} text={null} fields={null} />
       {typeof sp.refreshed === "string" ? (
@@ -132,75 +146,41 @@ export default async function RegistryPage({
         </div>
       ) : null}
 
-      <Card>
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          {canCreate && writable ? (
-            <RegistryCreateButton
-              kind={kind}
-              labels={labels}
-              data={{ parents: groups?.parents ?? [], brands }}
-            />
-          ) : null}
-          <form method="get" className="flex items-center gap-2" role="search">
-            <input
-              name="q"
-              defaultValue={q}
-              placeholder={t("registry.page.search")}
-              aria-label={t("registry.page.search")}
-              className={cx(inputClass, "h-9 w-64")}
-              data-registry-search
-            />
-            <SubmitButton variant="secondary">
-              {t("registry.page.search")}
-            </SubmitButton>
-          </form>
-          {canCreate ? (
-            <form action={refreshRegistryAction}>
-              <input type="hidden" name="kind" value={kind} />
-              <SubmitButton variant="secondary" data-registry-refresh>
-                {t("registry.page.refresh")}
-              </SubmitButton>
-            </form>
-          ) : null}
-          <span className="text-xs text-zinc-500" data-registry-count>
-            {total > MAX_ROWS
-              ? t("registry.page.countMore", { n: total, shown: MAX_ROWS })
-              : t("registry.page.count", { n: total })}
-          </span>
-        </div>
-        {kind === "line" ? (
-          <p className="mb-3 text-xs text-zinc-600">
-            {t("registry.page.line.note")}{" "}
-            <Link href="/app/lines" className={linkClass}>
-              {t("nav.lines")}
-            </Link>
-          </p>
-        ) : null}
+      <p className="mb-2 text-xs text-zinc-500" data-registry-count>
+        {t("registry.page.count", { n: total })}
+      </p>
+      <>
         {kind === "group" ? (
-          <Table tools={false}>
+          <Table>
             <thead>
               <tr>
                 <Th>{t("registry.col.code")}</Th>
                 <Th>{t("registry.col.group")}</Th>
+                <Th>{t("registry.col.subgroupCode")}</Th>
                 <Th>{t("registry.subgroup")}</Th>
+                <Th>{t("registry.col.collectionCode")}</Th>
                 <Th>{t("registry.collection")}</Th>
+                <Th>{t("registry.col.categoryCode")}</Th>
                 <Th>{t("registry.category")}</Th>
               </tr>
             </thead>
             <tbody>
-              {groupRows.slice(0, MAX_ROWS).map((g) => (
+              {groupRows.map((g) => (
                 <tr key={g[0]} className={rowClass} data-registry-row={g[1]}>
                   <Td className="tabular-nums">{g[1]}</Td>
                   <Td className="font-medium">{g[2]}</Td>
-                  <Td>{pair(g[3], g[4])}</Td>
-                  <Td>{pair(g[5], g[6])}</Td>
-                  <Td>{pair(g[7], g[8])}</Td>
+                  {codeCell(g[3])}
+                  {nameCell(g[3], g[4])}
+                  {codeCell(g[5])}
+                  {nameCell(g[5], g[6])}
+                  {codeCell(g[7])}
+                  {nameCell(g[7], g[8])}
                 </tr>
               ))}
             </tbody>
           </Table>
         ) : kind === "line" ? (
-          <Table tools={false}>
+          <Table>
             <thead>
               <tr>
                 <Th>{t("registry.col.code")}</Th>
@@ -208,7 +188,7 @@ export default async function RegistryPage({
               </tr>
             </thead>
             <tbody>
-              {lineRows.slice(0, MAX_ROWS).map((o) => (
+              {lineRows.map((o) => (
                 <tr
                   key={o.code}
                   className={rowClass}
@@ -221,18 +201,19 @@ export default async function RegistryPage({
             </tbody>
           </Table>
         ) : (
-          <Table tools={false}>
+          <Table>
             <thead>
               <tr>
                 <Th>{t("registry.col.code")}</Th>
                 <Th>{t("registry.col.layout")}</Th>
+                <Th>{t("registry.col.brandCode")}</Th>
                 <Th>{t("registry.brand")}</Th>
                 <Th>{t("registry.link")}</Th>
                 <Th>{t("registry.col.status")}</Th>
               </tr>
             </thead>
             <tbody>
-              {layoutRows.slice(0, MAX_ROWS).map((r) => (
+              {layoutRows.map((r) => (
                 <tr
                   key={r.code}
                   className={rowClass}
@@ -240,7 +221,8 @@ export default async function RegistryPage({
                 >
                   <Td className="tabular-nums">{r.code}</Td>
                   <Td className="font-medium">{r.name}</Td>
-                  <Td>{pair(r.brandCode, r.brandName ?? "")}</Td>
+                  {codeCell(r.brandCode)}
+                  {nameCell(r.brandCode, r.brandName ?? null)}
                   <Td className="max-w-xs truncate">
                     {r.link && /^https?:\/\//i.test(r.link) ? (
                       <a
@@ -270,7 +252,7 @@ export default async function RegistryPage({
             {t("registry.page.empty")}
           </p>
         ) : null}
-      </Card>
+      </>
     </div>
   );
 }

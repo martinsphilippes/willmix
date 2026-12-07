@@ -127,9 +127,22 @@ describe("vários fornecedores por produto", () => {
       ps.addProductSupplier(supplierA, "prod-jarra", "fornecedor-b", null),
     ).rejects.toThrow();
     await ps.addProductSupplier(admin, "prod-jarra", "fornecedor-a", "A-JAR");
+    // O Supplier/Trading é o fornecedor de verdade (dono, 06/12/2026): o
+    // cadastro reclassificado entra como qualquer Fornecedor.
+    await store.update("parties", "fornecedor-b", { type: "trading" });
     await ps.addProductSupplier(admin, "prod-jarra", "fornecedor-b", "B-JAR");
     await expect(
       ps.addProductSupplier(admin, "prod-jarra", "cliente-joao", null),
+    ).rejects.toThrow("supplier_not_found");
+    // A Factory não é fornecedor do produto (dono, 07/12/2026).
+    await store.create("parties", {
+      ...(await store.get("parties", "fornecedor-b"))!,
+      id: "fabrica-jarra",
+      type: "factory",
+      name: "Fábrica da Jarra",
+    });
+    await expect(
+      ps.addProductSupplier(admin, "prod-jarra", "fabrica-jarra", null),
     ).rejects.toThrow("supplier_not_found");
     // Ficha mestre da jarra (sem fornecedor) e troca do principal para A.
     await pss.saveProductSheet(admin, "prod-jarra", { material: "GLASS" });

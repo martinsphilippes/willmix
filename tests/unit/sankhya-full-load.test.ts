@@ -13,7 +13,6 @@ const st = await import("@/lib/integrations/sankhya-settings");
 const sk = await import("@/lib/integrations/sankhya-client");
 const { runFullLoad, getFullLoadProgress, resetFullLoad } =
   await import("@/lib/integrations/sankhya-full-load");
-const { importSankhyaSet } = await import("@/lib/integrations/sankhya-import");
 type User = import("@/lib/db").User;
 
 let admin: User;
@@ -294,7 +293,10 @@ describe("carga completa", () => {
     expect(
       (await runFullLoad(admin, "paymentConditions", 60_000)).progress.done,
     ).toBe(true);
-    const conditions = await getStore().list("payment_conditions");
+    // As da demonstração (origem "portal", dono, 03/12/2026) ficam de fora.
+    const conditions = (await getStore().list("payment_conditions")).filter(
+      (c) => c.source === "sankhya",
+    );
     expect(conditions.map((c) => [c.code, c.name, c.source]).sort()).toEqual([
       [111, "30% ANT 70% 30 DAYS AFTER SHIP", "sankhya"],
       [33, "IMPORTAÇÃO", "sankhya"],
@@ -362,8 +364,9 @@ describe("views do Sankhya (20/11/2026)", () => {
     const run = await runFullLoad(admin, "partners", 60_000);
     expect(run.progress).toMatchObject({ done: true, source: "view" });
     expect(sqls.some((q) => q.includes("E_FORNECEDOR = 'S'"))).toBe(true);
+    // TIPO_FORNECEDOR "Fábrica": o tipo vem do Sankhya (dono, 03/12/2026).
     const [ningbo] = await store.list("parties", {
-      filter: { sankhyaCode: "800", type: "supplier" },
+      filter: { sankhyaCode: "800", type: "factory" },
     });
     expect(ningbo).toMatchObject({
       name: "NINGBO HOMEWARE",
@@ -382,6 +385,7 @@ describe("views do Sankhya (20/11/2026)", () => {
     expect(ningbo.sankhyaSupplier).toMatchObject({
       COD_TIPO_FORNECEDOR: "FABRICA",
     });
+    // Sem TIPO_FORNECEDOR: Fornecedor, como antes.
     const [yiwu] = await store.list("parties", {
       filter: { sankhyaCode: "801", type: "supplier" },
     });
@@ -461,7 +465,7 @@ describe("views do Sankhya (20/11/2026)", () => {
     });
     const ningbo = (
       await store.list("parties", {
-        filter: { sankhyaCode: "800", type: "supplier" },
+        filter: { sankhyaCode: "800", type: "factory" },
       })
     )[0];
     expect(tigela).toMatchObject({
@@ -585,91 +589,28 @@ describe("views do Sankhya (20/11/2026)", () => {
   });
 });
 
-describe("moeda dos pedidos da amostra", () => {
-  it("com câmbio no pedido: USD = VLRNOTA ÷ VLRMOEDA; vínculo pelo NUNOTA e número pelo NUMNOTA", async () => {
-    const erp = {
-      ...st.DEFAULT_SANKHYA_ERP,
-      erpNumberField: "NUMNOTA" as const,
-    };
-    const lines = await importSankhyaSet(
-      admin,
-      {
-        orders: [
-          {
-            NUNOTA: 7001,
-            NUMNOTA: 4321,
-            CODEMP: 3,
-            CODTIPOPER: 1101,
-            CODPARC: 100,
-            DTNEG: "10/11/2026",
-            VLRNOTA: 5160,
-            VLRMOEDA: 5.16,
-          },
-        ],
-        partners: [
-          {
-            CODPARC: 100,
-            NOMEPARC: "Parceiro 1",
-            FORNECEDOR: "S",
-            CLIENTE: "S",
-          },
-        ],
-        items: [
-          {
-            NUNOTA: 7001,
-            SEQUENCIA: 1,
-            CODPROD: 50,
-            DESCRPROD: "CANECA 300ML",
-            QTDNEG: 1000,
-            CODVOL: "UN",
-            VLRUNIT: 5.16,
-          },
-        ],
-        products: [
-          {
-            CODPROD: 50,
-            DESCRPROD: "CANECA 300ML",
-            REFFORN: "WX7588",
-            CODGRUPOPROD: 160201001,
-          },
-        ],
-        groups: [],
-        financial: [],
-        companies: [{ CODEMP: 3, NOMEFANTASIA: "WELLMIX - SC" }],
-      },
-      erp,
-    );
-    const order = await getStore().get(
-      "orders",
-      lines.find((l) => l.entity === "orders")!.id!,
-    );
-    expect(order).toMatchObject({
-      fobTotal: 1000,
-      fobCurrency: "USD",
-      erpNumber: "4321",
-      sankhyaCode: "7001",
+describe("escopo por lote da carga completa (07/12/2026)", () => {
+  it("lê só os cadastros dos códigos do lote; grupos inteiros nos produtos", async () => {
+    const { fullLoadScope } =
+      await import("@/lib/integrations/sankhya-full-load");
+    expect(
+      fullLoadScope("products", [
+        { CODPROD: 10, CODPARCFORN: "007", CODGRUPOPROD: 1 },
+        { CODPROD: 11, CODPARCFORN: 0 },
+      ]),
+    ).toEqual({ parties: ["007", "7"], products: ["10", "11"], lines: "all" });
+    expect(
+      fullLoadScope("customers", [{ COD_CLIENTE: 5 }, { COD_CLIENTE: null }]),
+    ).toEqual({ parties: ["5"], products: [], lines: [] });
+    expect(
+      fullLoadScope("productSuppliers", [
+        { COD_PRODUTO: 10, COD_FORNECEDOR: 7 },
+      ]),
+    ).toMatchObject({ parties: ["7"], products: ["10"] });
+    expect(fullLoadScope("stockLocations", [{ CODLOCAL: 1 }])).toEqual({
+      parties: [],
+      products: [],
+      lines: [],
     });
-    const [item] = await getStore().list("order_items", {
-      filter: { orderId: order!.id },
-    });
-    expect(item.unitPrice).toBe(1);
-    // O fornecedor da nota reaproveita o cadastro da carga completa (mesmo código).
-    expect(lines.find((l) => l.entity === "partners")?.outcome).toBe(
-      "existing",
-    );
-  });
-});
-
-describe("carga antiga do histórico de pedidos", () => {
-  it("fica desligada (21/11/2026): não lê o Sankhya nem grava pedidos", async () => {
-    const before = (await getStore().list("orders")).length;
-    const sqls = fakeSankhya({});
-    await st.writeSetting("sankhya.legacyOrders", null);
-    await resetFullLoad("orders");
-    const run = await runFullLoad(admin, "orders", 60_000);
-    expect(run.progress.done).toBe(true);
-    expect(run.progress.missing[0]).toMatch(/desligada/);
-    expect(sqls).toHaveLength(0);
-    expect((await getStore().list("orders")).length).toBe(before);
   });
 });

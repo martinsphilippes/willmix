@@ -27,12 +27,7 @@ import {
   searchPortfolioCustomers,
   type Standing,
 } from "@/lib/services/portfolio";
-import {
-  STANDING_TONE,
-  dateBr,
-  daysText,
-  portfolioError,
-} from "./_components/shared";
+import { STANDING_TONE, dateBr, portfolioError } from "./_components/shared";
 
 /*
  * Carteira e atendimento (dono, 18/11/2026; docs/TRADE_COMERCIAL.md): os
@@ -132,7 +127,7 @@ export default async function PortfolioPage({
         data-portfolio-filters
       >
         <Field label={t("portfolio.filter.owner")}>
-          <Select name="owner" defaultValue={owner}>
+          <Select search name="owner" defaultValue={owner}>
             <option value="">{t("portfolio.filter.all")}</option>
             <option value="none">{t("portfolio.owner.none")}</option>
             {view.owners.map((o) => (
@@ -143,7 +138,7 @@ export default async function PortfolioPage({
           </Select>
         </Field>
         <Field label={t("portfolio.filter.group")}>
-          <Select name="group" defaultValue={group}>
+          <Select search name="group" defaultValue={group}>
             <option value="">{t("portfolio.filter.all")}</option>
             {view.groups.map((g) => (
               <option key={g.id} value={g.id}>
@@ -177,9 +172,13 @@ export default async function PortfolioPage({
               <Th>{t("portfolio.col.customer")}</Th>
               <Th>{t("portfolio.col.group")}</Th>
               <Th>{t("portfolio.col.owner")}</Th>
+              <Th>{t("portfolio.col.ownerSource")}</Th>
               <Th>{t("portfolio.col.last")}</Th>
-              <Th>{t("portfolio.col.days")}</Th>
+              <Th className="text-right">{t("portfolio.col.days")}</Th>
               <Th>{t("portfolio.col.lastPurchase")}</Th>
+              <Th className="text-right">
+                {t("portfolio.col.daysWithoutPurchase")}
+              </Th>
               <Th>{t("portfolio.col.status")}</Th>
               <Th>{t("portfolio.col.pending")}</Th>
             </tr>
@@ -200,15 +199,6 @@ export default async function PortfolioPage({
                       {r.code}
                     </span>
                   ) : null}
-                  {/* Celular: a situação junto do nome (a tabela rola para o lado). */}
-                  <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-zinc-500 sm:hidden">
-                    <Badge tone={STANDING_TONE[r.status]}>
-                      {t(`portfolio.status.${r.status}` as DictionaryKey)}
-                    </Badge>
-                    {r.days !== null ? (
-                      <span>{daysText(t, r.days)}</span>
-                    ) : null}
-                  </span>
                 </Td>
                 <Td>{r.groupName ?? "—"}</Td>
                 <Td>
@@ -217,29 +207,23 @@ export default async function PortfolioPage({
                       {t("portfolio.owner.none")}
                     </span>
                   )}
-                  {r.ownerSource ? (
-                    <span className="block text-xs text-zinc-500">
-                      {t(
-                        `portfolio.owner.source.${r.ownerSource}` as DictionaryKey,
-                      )}
-                    </span>
-                  ) : null}
                 </Td>
-                <Td>{dateBr(t, r.lastConfirmedAt)}</Td>
-                <Td>{r.days ?? "—"}</Td>
                 <Td>
-                  {r.lastPurchaseDate ? (
-                    <>
-                      {dateBr(t, r.lastPurchaseDate)}
-                      <span className="block text-xs text-zinc-500">
-                        {t("portfolio.daysSince", {
-                          n: r.daysWithoutPurchase ?? 0,
-                        })}
-                      </span>
-                    </>
-                  ) : (
-                    "—"
-                  )}
+                  {r.ownerSource
+                    ? t(
+                        `portfolio.owner.source.${r.ownerSource}` as DictionaryKey,
+                      )
+                    : "—"}
+                </Td>
+                <Td className="whitespace-nowrap">
+                  {dateBr(t, r.lastConfirmedAt)}
+                </Td>
+                <Td className="text-right tabular-nums">{r.days ?? "—"}</Td>
+                <Td className="whitespace-nowrap">
+                  {r.lastPurchaseDate ? dateBr(t, r.lastPurchaseDate) : "—"}
+                </Td>
+                <Td className="text-right tabular-nums">
+                  {r.lastPurchaseDate ? (r.daysWithoutPurchase ?? "—") : "—"}
                 </Td>
                 <Td>
                   <span data-portfolio-status={r.status}>

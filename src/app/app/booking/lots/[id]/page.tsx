@@ -65,7 +65,8 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
-import { partiesWithoutLogin } from "@/lib/services/portal-access";
+import { SuggestInput } from "@/components/suggest-input";
+import { FactoryAuthorizationCard } from "@/components/factory-authorization";
 import {
   BookingItemInput,
   BookingItemNcmInput,
@@ -240,11 +241,34 @@ export default async function BookingLotPage({
   const heldLate = held
     ? lockLate(held.minutes, settings.bookingLockSlaHours)
     : false;
-  // Fornecedor sem login: a solicitação aberta a partir deste booking fica parada.
+  // Quem age do lado do fornecedor é o Supplier (dono, 04/12/2026;
+  // docs/SUPPLIER_PRIMACY.md): o aviso de "sem acesso" olha para ele, não
+  // para a Factory. Sem login, o book não fecha e a consulta não sai.
+  const primacy = await import("@/lib/services/supplier-primacy");
+  const supplierState = await primacy.bookSupplierState(lot);
   const noLogin =
-    supplier && (await partiesWithoutLogin([supplier.id])).has(supplier.id)
-      ? [{ id: supplier.id, name: supplier.name }]
+    supplierState.gap === "no_login" && supplierState.partner
+      ? [{ id: supplierState.partner.id, name: supplierState.partner.name }]
       : [];
+  // As Factories do book (a fábrica e o responsável do tipo Factory): só
+  // agem com a autorização da Wellmix neste book.
+  const { isFactoryParty } = await import("@/lib/supplier-primacy");
+  const factories = [partner, supplier].filter(
+    (p, i, all): p is NonNullable<typeof p> =>
+      !!p && isFactoryParty(p) && all.findIndex((q) => q?.id === p.id) === i,
+  );
+  const factoryRows = await Promise.all(
+    factories.map(async (f) => ({
+      partyId: f.id,
+      label: t("supplierPrimacy.factory.book", { name: f.name }),
+      scope: "book" as const,
+      refId: lot.id,
+      on: !!(await primacy.currentAuthorization(f.id, "book", lot.id)),
+    })),
+  );
+  const canAuthorize = factories.length
+    ? await primacy.canAuthorizeFactory(user, "book", lot.id)
+    : false;
   const editable = bookingLotEditable(lot.status);
   // NCM: editável em qualquer situação menos Cancelado (docs/BOOKING.md, "NCM do item").
   const ncmEditable = lot.status !== "cancelled";
@@ -327,6 +351,8 @@ export default async function BookingLotPage({
     notices.push(["success", t("bookWork.manufacturer.confirmed")]);
   if (one("removed"))
     notices.push(["success", t("bookWork.manufacturer.removed")]);
+  if (one("factory") === "saved")
+    notices.push(["success", t("supplierPrimacy.factory.saved")]);
   if (one("supplier") === "created")
     notices.push(["success", t("bookingLots.detail.supplierCreated")]);
   if (one("photosMissing")) {
@@ -400,7 +426,46 @@ export default async function BookingLotPage({
       ? t("bookingLots.pending.items", { n: pending.items.size })
       : null,
     lot.familyCode ? null : t("bookFamily.pending"),
+    mixed.length
+      ? t("bookingLots.pending.manufacturer", { n: mixed.length })
+      : null,
+    supplierState.gap === "no_supplier"
+      ? t("bookingLots.pending.bookSupplier")
+      : null,
+    supplierState.gap === "factory_unauthorized"
+      ? t("bookingLots.pending.factoryAuth")
+      : null,
+    supplierState.gap === "no_login" && !settings.autoSupplierLogin
+      ? t("bookingLots.pending.supplierLogin")
+      : null,
   ].filter(Boolean) as string[];
+  // "Fechar e analisar" só habilitado quando o book pode fechar (dono,
+  // 04/12/2026): as mesmas travas do fechamento (closeBookingLot). Sem login
+  // do Supplier e com a chave de criar sozinho ligada, o fechamento cria.
+  const closeBlocked = !ready || pendingList.length > 0;
+  // Os itens incompletos ficam à vista no card do fechamento, cada um com o
+  // link para o campo (antes, só depois de tentar fechar).
+  const incompleteNow: PendingItemView[] = itemsBlocked
+    ? incomplete
+    : pending.items.size
+      ? incompleteBookingItems(items, pending).map((it) => {
+          const label =
+            [it.name, it.code].filter(Boolean).join(" · ") ||
+            t("bookingLots.incomplete.line", { n: it.line });
+          return {
+            itemId: it.itemId,
+            label,
+            fields: it.fields.map((field) => ({
+              field,
+              label: colLabel(field),
+              title: t("bookingLots.incomplete.go", {
+                field: colLabel(field),
+                item: label,
+              }),
+            })),
+          };
+        })
+      : [];
 
   // Preço e moeda do Book: só com "Ver preço de compra" (dono, 15/11/2026;
   // docs/LINHA_DE_VISAO.md); sem ela as colunas não vão à tela. A previsão de
@@ -863,6 +928,30 @@ export default async function BookingLotPage({
           suppliers={noLogin}
           canCreate={isAdmin(user)}
           t={t}
+          title="supplierPrimacy.alert.noLogin"
+        />
+        {lot.status !== "cancelled" &&
+        supplierState.gap === "no_supplier" &&
+        !lot.supplierName ? (
+          <Alert tone="warning">
+            <span data-book-supplier-gap="no_supplier">
+              {t("supplierPrimacy.alert.noSupplier")}
+            </span>
+          </Alert>
+        ) : null}
+        {lot.status !== "cancelled" &&
+        supplierState.gap === "factory_unauthorized" ? (
+          <Alert tone="warning">
+            <span data-book-supplier-gap="factory_unauthorized">
+              {t("supplierPrimacy.alert.factoryPartner")}
+            </span>
+          </Alert>
+        ) : null}
+        <FactoryAuthorizationCard
+          rows={factoryRows}
+          canEdit={canAuthorize && lot.status !== "cancelled"}
+          back={`/app/booking/lots/${lot.id}`}
+          t={t}
         />
         {itemsBlocked && editable ? (
           incomplete.length ? (
@@ -1154,7 +1243,9 @@ export default async function BookingLotPage({
           {lot.status !== "cancelled" ? (
             <form
               action={setBookingLotFamilyAction}
-              className="mt-4 flex flex-wrap items-end gap-2"
+              // O botão na altura do campo, não da dica abaixo dele (dono,
+              // 04/12/2026): o rótulo ocupa 24 px (mt-6).
+              className="mt-4 flex flex-wrap items-start gap-2"
               data-book-family-form
             >
               <input type="hidden" name="lotId" value={lot.id} />
@@ -1164,6 +1255,7 @@ export default async function BookingLotPage({
                   hint={t("bookFamily.hint")}
                 >
                   <Select
+                    search
                     name="familyCode"
                     defaultValue={lot.familyCode ?? ""}
                     data-book-family={lot.familyCode ?? ""}
@@ -1177,7 +1269,11 @@ export default async function BookingLotPage({
                   </Select>
                 </Field>
               </div>
-              <SubmitButton variant="secondary" data-book-family-save>
+              <SubmitButton
+                variant="secondary"
+                className="sm:mt-6"
+                data-book-family-save
+              >
                 {t("bookFamily.save")}
               </SubmitButton>
             </form>
@@ -1192,7 +1288,7 @@ export default async function BookingLotPage({
           {lot.status !== "cancelled" ? (
             <form
               action={setBookingLotMetaAction}
-              className="mt-4 flex flex-wrap items-end gap-2"
+              className="mt-4 flex flex-wrap items-start gap-2"
               data-booking-lot-meta
             >
               <input type="hidden" name="lotId" value={lot.id} />
@@ -1217,24 +1313,18 @@ export default async function BookingLotPage({
                   ) : null}
                   <div className="min-w-48 flex-1">
                     <Field label={t("bookWork.itemType")}>
-                      <Input
+                      <SuggestInput
                         name="itemType"
                         maxLength={80}
                         defaultValue={lot.itemType ?? ""}
-                        list="book-item-types"
-                        autoComplete="off"
+                        options={itemTypes}
                         data-book-item-type
                       />
-                      <datalist id="book-item-types">
-                        {itemTypes.map((type) => (
-                          <option key={type} value={type} />
-                        ))}
-                      </datalist>
                     </Field>
                   </div>
                 </div>
               </div>
-              <SubmitButton variant="secondary">
+              <SubmitButton variant="secondary" className="sm:mt-6">
                 {t("bookWork.meta.save")}
               </SubmitButton>
             </form>
@@ -1389,13 +1479,25 @@ export default async function BookingLotPage({
           {editable ? (
             <Card title={t("bookingLots.detail.close.title")} dense>
               <div className="mb-2">
-                {ready ? (
+                {!closeBlocked ? (
                   <Alert tone="success">{t("bookingLots.detail.ready")}</Alert>
                 ) : (
                   <Alert tone="warning">
-                    {t("bookingLots.detail.pending", {
-                      list: pendingList.join(", "),
-                    })}
+                    <span data-booking-lot-close-pending>
+                      {t("bookingLots.detail.pending", {
+                        list: pendingList.join(", "),
+                      })}
+                    </span>
+                    {/* Na lista de cima (depois de tentar fechar) ela já
+                        aparece; aqui, antes disso. */}
+                    {!itemsBlocked && incompleteNow.length ? (
+                      <span
+                        className="mt-1 block"
+                        data-booking-lot-incomplete={incompleteNow.length}
+                      >
+                        <BookingPendingList items={incompleteNow} narrow />
+                      </span>
+                    ) : null}
                   </Alert>
                 )}
               </div>
@@ -1410,6 +1512,14 @@ export default async function BookingLotPage({
                 <input type="hidden" name="lotId" value={lot.id} />
                 <SubmitButton
                   pendingText={t("bookingLots.detail.close.pending")}
+                  disabled={closeBlocked}
+                  title={
+                    closeBlocked
+                      ? t("bookingLots.detail.pending", {
+                          list: pendingList.join(", "),
+                        })
+                      : undefined
+                  }
                   data-booking-lot-close-submit
                 >
                   {t("bookingLots.detail.close.submit")}

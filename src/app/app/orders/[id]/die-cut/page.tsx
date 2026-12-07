@@ -1,3 +1,8 @@
+import {
+  OrderStepChat,
+  orderStepChatNames,
+  stepChatRoles,
+} from "@/components/order-step-chat";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -31,6 +36,9 @@ import {
 } from "../../../actions/die-cut-step";
 import { PhotoInput } from "@/components/photo-input";
 import { DieCutTerms } from "./_components/die-cut-terms";
+import { StepProductsTable } from "@/components/step-products-table";
+import { stepProductLanes } from "@/lib/step-products";
+import { stepProductRows } from "@/lib/services/step-products";
 
 /** Quem confirmou por último o pedido mínimo e o prazo (o envio mais recente). */
 const lastConfirmed = (a: Requirement, b: Requirement) =>
@@ -51,7 +59,7 @@ export default async function DieCutPage({
   if (!user) redirect("/login");
   requireScreen(user, "orders");
   const { id } = await params;
-  const { error, saved, fields, at } = await searchParams;
+  const { error, saved, fields, at, item } = await searchParams;
   const view = await getDieCutView(user, id);
   if (!view) notFound();
   const t = await getT();
@@ -94,6 +102,30 @@ export default async function DieCutPage({
     );
   const canSend = (r: Requirement | null): r is Requirement =>
     !!r && view.open && view.canAct && canSubmitRequirement(user, order, r);
+
+  // Os produtos do pedido numa tabela e, com ?item=, só o quadro daquele.
+  const focus =
+    typeof item === "string" && products.some((p) => p.itemId === item)
+      ? item
+      : null;
+  const shownProducts = focus
+    ? products.filter((p) => p.itemId === focus)
+    : products;
+  const productRows =
+    products.length > 1
+      ? await stepProductRows({
+          user,
+          order,
+          stepId: "order/art-material",
+          requirements: await getStore().list("requirements", {
+            filter: { orderId: order.id },
+          }),
+          mine: (r) => canSend(r),
+          waiting: () => false,
+          hrefOf: (itemId) =>
+            `/app/orders/${order.id}/die-cut?item=${encodeURIComponent(itemId)}`,
+        }).catch(() => [])
+      : [];
 
   /** Die-cut e foto em alta: o arquivo enviado (com excluir) ou o envio. */
   const fileItem = (item: "dieline" | "hd", r: Requirement | null) => {
@@ -199,9 +231,24 @@ export default async function DieCutPage({
         title={t("dieCut.title")}
         subtitle={t("dieCut.subtitle", { n: order.number })}
         actions={
-          <LinkButton href={`/app/orders/${order.id}`}>
-            {t("dieCut.back")}
-          </LinkButton>
+          <span className="flex flex-wrap items-center gap-2">
+            {/* Conversa na tela de trabalho (dono, 04/12/2026, H05). */}
+            <OrderStepChat
+              user={user}
+              order={order}
+              roles={stepChatRoles("order/art-material")}
+              names={await orderStepChatNames(
+                user,
+                order,
+                stepChatRoles("order/art-material"),
+              )}
+              back={`/app/orders/${order.id}/die-cut`}
+              t={t}
+            />
+            <LinkButton href={`/app/orders/${order.id}`}>
+              {t("dieCut.back")}
+            </LinkButton>
+          </span>
         }
       />
       <p className="mb-3 max-w-3xl text-sm leading-relaxed text-zinc-600">
@@ -221,8 +268,28 @@ export default async function DieCutPage({
           <Alert tone="info">{t("dieCut.empty")}</Alert>
         ) : null}
       </div>
+      {/* Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): a
+          tabela dos produtos do pedido no alto; o produto abre só o quadro
+          dele (?item=). */}
+      {productRows.length > 1 ? (
+        <div className="mb-3">
+          <StepProductsTable
+            t={t}
+            rows={productRows}
+            lanes={stepProductLanes("order/art-material") ?? []}
+            current={focus}
+          />
+        </div>
+      ) : null}
+      {focus ? (
+        <p className="mb-3 text-sm">
+          <TextLink href={`/app/orders/${order.id}/die-cut`} data-die-cut-all>
+            {t("flow.order.focus.all")}
+          </TextLink>
+        </p>
+      ) : null}
       <div className="space-y-3">
-        {products.map((p) => {
+        {shownProducts.map((p) => {
           const moq = p.items.moq;
           const lead = p.items.leadTime;
           const termsDone = moq?.status === "done" && lead?.status === "done";

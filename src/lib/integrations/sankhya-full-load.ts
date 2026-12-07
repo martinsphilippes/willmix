@@ -1,5 +1,5 @@
 import "server-only";
-import { getStore, type User } from "@/lib/db";
+import type { User } from "@/lib/db";
 import {
   executeQuery,
   type SankhyaRow,
@@ -19,21 +19,24 @@ import {
   missingViewColumns,
   PRODUCT_VIEW,
   productRowFromView,
+  productSupplierFromView,
   SUPPLIER_VIEW,
+  IMPORT_PAYMENT_VIEW,
 } from "./sankhya-views";
 import {
   applyStockBalances,
   auditImport,
   importContext,
-  importSankhyaSet,
   upsertGroups,
   upsertStockLocations,
   upsertPartners,
   upsertCustomersFromView,
   upsertPaymentConditions,
+  upsertImportConditions,
   upsertProductSuppliers,
   upsertProducts,
   upsertSuppliersFromView,
+  type ContextScope,
   type ImportLine,
   type ImportOutcome,
 } from "./sankhya-import";
@@ -42,7 +45,6 @@ import {
   readSetting,
   writeSetting,
 } from "./sankhya-settings";
-import { fetchImportSetFor } from "./sankhya-sample";
 
 /*
  * Carga completa do Sankhya para o portal (aba Carga do Sankhya;
@@ -133,10 +135,20 @@ async function fetchRange(
         : [],
     };
   }
-  if (entity === "partners" || entity === "products") {
+  if (
+    entity === "partners" ||
+    entity === "products" ||
+    entity === "paymentConditions"
+  ) {
     try {
       const table = await executeQuery(fullLoadSql(entity, after, upTo, true));
-      return { table, missing: missingColumns(entity, table.columns) };
+      return {
+        table,
+        missing:
+          entity === "paymentConditions"
+            ? []
+            : missingColumns(entity, table.columns),
+      };
     } catch {
       return {
         table: await executeQuery(fullLoadSql(entity, after, upTo)),
@@ -167,7 +179,6 @@ const ROWS: Record<FullLoadEntity, { min: number; max: number }> = {
   // Lotes de até 8 notas (12/11/2026): com a nota levando ~1,3 s no portal,
   // a consulta ao Sankhya (custo quase fixo por lote) pesava mais que a
   // gravação; o cursor continua gravado a cada lote.
-  orders: { min: 3, max: 8 },
   // Fotos: a faixa e os lotes ficam em sankhya-images.ts.
   productImages: { min: 60, max: 200 },
   // Caixas: a faixa e os lotes ficam em sankhya-cartons.ts.
@@ -177,9 +188,6 @@ const ROWS: Record<FullLoadEntity, { min: number; max: number }> = {
   stagePurchaseItems: { min: 1, max: 4000 },
   stagePurchaseLinks: { min: 1, max: 4000 },
   stagePurchaseTracks: { min: 1, max: 4000 },
-  stageSaleHeaders: { min: 1, max: 4000 },
-  stageSaleItems: { min: 1, max: 4000 },
-  stageSaleLinks: { min: 1, max: 4000 },
 };
 
 export interface FullLoadResult {
@@ -192,19 +200,6 @@ export interface FullLoadResult {
  * Vercel) e
  * devolve o progresso. Rodar de novo continua de onde parou.
  */
-/**
- * Carga antiga do histórico de pedidos (TGFCAB das TOPs de importação, um
- * pedido por documento): errada, criou um pedido por TOP da mesma compra.
- * Os 16.268 pedidos dela foram apagados em 21/11/2026 (dono) e ela fica
- * desligada até a carga nova (docs/SANKHYA_INTEGRACAO.md, seção 9). Só roda
- * com a chave `sankhya.legacyOrders` = "enabled" (os testes da regra antiga).
- */
-export const LEGACY_ORDERS_KEY = "sankhya.legacyOrders";
-
-export async function legacyOrdersEnabled() {
-  return (await readSetting<string>(LEGACY_ORDERS_KEY)) === "enabled";
-}
-
 export async function runFullLoad(
   user: User,
   entity: FullLoadEntity,
@@ -215,17 +210,6 @@ export async function runFullLoad(
    */
   { brief = false }: { brief?: boolean } = {},
 ): Promise<FullLoadResult> {
-  if (entity === "orders" && !(await legacyOrdersEnabled())) {
-    const progress: FullLoadProgress = {
-      ...(await getFullLoadProgress("orders")),
-      done: true,
-      remaining: 0,
-      missing: [
-        "Carga antiga desligada (21/11/2026): substituída pela carga nova dos pedidos",
-      ],
-    };
-    return { progress, lines: [] };
-  }
   if (entity === "productCartons") {
     const { runCartonLoad } = await import("./sankhya-cartons");
     return { progress: await runCartonLoad(user, budgetMs), lines: [] };
@@ -235,6 +219,10 @@ export async function runFullLoad(
     return { progress: await runImageLoad(user, budgetMs), lines: [] };
   }
   if (entity === "sellers") return runSellerLoad(user);
+  if (entity === "paymentConditions") {
+    const viaView = await runImportConditionsLoad(user);
+    if (viaView) return viaView;
+  }
   if (entity.startsWith("stage")) {
     const { datasetOfEntity, runStageLoad } = await import("./sankhya-stage");
     const dataset = datasetOfEntity(entity);
@@ -247,16 +235,12 @@ export async function runFullLoad(
   const started = Date.now();
   const progress = await getFullLoadProgress(entity);
   if (progress.done) return { progress, lines: [] };
-  if (progress.startedAt == null && entity === "orders") progress.span = 50;
   progress.startedAt ??= new Date().toISOString();
   const erp = await getSankhyaErpSettings();
   const codEmp = erp.codEmp ?? null;
-  // O histórico de notas monta o próprio contexto (só os códigos da nota).
-  const ctx = await importContext(
-    user,
-    true,
-    entity === "orders" ? { parties: [], products: [], lines: [] } : undefined,
-  );
+  // Um contexto por lote, só com os cadastros dos códigos do lote (antes, a
+  // cada 30 s, as tabelas inteiras de parceiros e produtos; 07/12/2026).
+  const out: ImportLine[] = [];
   const key = FULL_LOAD_KEY[entity];
   const limit = ROWS[entity];
 
@@ -264,9 +248,9 @@ export async function runFullLoad(
   // tempo, a próxima rodada continua do último lote gravado.
   let counted = 0;
   const persist = async () => {
-    for (const line of ctx.out.slice(counted))
+    for (const line of out.slice(counted))
       progress.counts[line.outcome] = (progress.counts[line.outcome] ?? 0) + 1;
-    counted = ctx.out.length;
+    counted = out.length;
     progress.updatedAt = new Date().toISOString();
     await writeSetting(keyOf(entity), progress);
   };
@@ -328,6 +312,10 @@ export async function runFullLoad(
       rows = all.filter((r, i) => i < limit.max || r[key] === lastProd);
     }
     const truncated = rows.length < all.length;
+    const fromView = progress.source === "view";
+    if (entity === "products" && fromView) rows = rows.map(productRowFromView);
+    const ctx = await importContext(user, true, fullLoadScope(entity, rows));
+    ctx.out = out;
 
     if (entity === "paymentConditions") {
       await upsertPaymentConditions(ctx, rows);
@@ -342,34 +330,7 @@ export async function runFullLoad(
       await upsertStockLocations(ctx, rows);
     } else if (entity === "stockBalances") {
       await applyStockBalances(ctx, rows);
-    } else if (entity === "orders") {
-      // Notas que já estão no portal saem antes da consulta ao Sankhya (itens,
-      // produtos e parceiros de uma nota grande levavam até 30 s só para a
-      // carga descobrir depois que ela já existia).
-      const known = await knownOrders(rows.map((r) => String(r.NUNOTA)));
-      for (const r of rows)
-        if (known.has(String(r.NUNOTA)))
-          ctx.out.push({
-            entity: "orders",
-            code: String(r.NUNOTA),
-            outcome: "existing",
-            id: known.get(String(r.NUNOTA))!,
-            label: `NUNOTA ${r.NUNOTA}`,
-          });
-      const fresh = rows.filter((r) => !known.has(String(r.NUNOTA)));
-      if (fresh.length) {
-        const t0 = Date.now();
-        const set = await fetchImportSetFor(fresh);
-        const t1 = Date.now();
-        ctx.out.push(...(await importSankhyaSet(user, set, erp, null)));
-        // Tempo de cada lado, nos logs da Vercel (onde a nota gasta tempo).
-        console.info(
-          `[sankhya-load] notas ${fresh.length} (já no portal ${rows.length - fresh.length}) itens ${set.items.length}: Sankhya ${t1 - t0} ms, portal ${Date.now() - t1} ms`,
-        );
-      }
     } else {
-      const fromView = progress.source === "view";
-      if (fromView) rows = rows.map(productRowFromView);
       const groupCodes = [
         ...new Set(rows.map((r) => r.CODGRUPOPROD).filter((v) => v != null)),
       ];
@@ -415,8 +376,105 @@ export async function runFullLoad(
   } while (Date.now() - started + lastBatchMs < budgetMs);
 
   await persist();
-  if (ctx.out.length)
-    await auditImport(user, `full:${entity}`, ctx.out, { lines: !brief });
+  if (out.length)
+    await auditImport(user, `full:${entity}`, out, { lines: !brief });
+  return { progress, lines: out };
+}
+
+/** Código do Sankhya como o portal grava (sem zeros à esquerda). */
+const codeOf = (v: unknown): string[] => {
+  const raw = v == null ? "" : String(v).trim();
+  if (!raw || raw === "0") return [];
+  return /^\d{1,12}$/.test(raw)
+    ? [...new Set([raw, String(Number(raw))])]
+    : [raw];
+};
+
+/**
+ * Os cadastros do portal que um lote da carga completa usa (mais os sem
+ * código, que a carga liga por CNPJ, nome ou SKU). Os grupos vão inteiros:
+ * casam também pelo nome e são poucos.
+ */
+export function fullLoadScope(
+  entity: FullLoadEntity,
+  rows: SankhyaRow[],
+): ContextScope {
+  const pick = (...cols: string[]) =>
+    rows.flatMap((r) => cols.flatMap((c) => codeOf(r[c])));
+  switch (entity) {
+    case "partners":
+      return {
+        parties: pick("COD_FORNECEDOR", "CODPARC"),
+        products: [],
+        lines: [],
+      };
+    case "customers":
+      return { parties: pick("COD_CLIENTE"), products: [], lines: [] };
+    case "products":
+      return {
+        parties: pick("CODPARCFORN"),
+        products: pick("CODPROD"),
+        lines: "all",
+      };
+    case "productSuppliers": {
+      const parsed = rows
+        .map(productSupplierFromView)
+        .filter((r): r is NonNullable<typeof r> => r != null);
+      return {
+        parties: parsed.map((r) => r.supplierCode),
+        products: parsed.map((r) => r.productCode),
+        lines: [],
+      };
+    }
+    case "stockBalances":
+      return { parties: [], products: pick("CODPROD"), lines: [] };
+    default:
+      return { parties: [], products: [], lines: [] };
+  }
+}
+
+/**
+ * Condições de pagamento pela VW_AD_CONDPAGTO_IMPORT_WELL (03/12/2026): uma
+ * leitura só (umas 40 linhas). Se a view falhar, nulo: a carga segue pela
+ * TGFTPV, como antes.
+ */
+async function runImportConditionsLoad(
+  user: User,
+): Promise<FullLoadResult | null> {
+  let table: SankhyaTable;
+  try {
+    table = await executeQuery(`SELECT * FROM ${IMPORT_PAYMENT_VIEW}`);
+  } catch (error) {
+    console.warn(
+      "[sankhya-load] paymentConditions: view de importação falhou, lendo a TGFTPV",
+      error,
+    );
+    return null;
+  }
+  const now = new Date().toISOString();
+  const before = await getFullLoadProgress("paymentConditions");
+  // As condições não usam parceiros nem produtos.
+  const ctx = await importContext(user, true, {
+    parties: [],
+    products: [],
+    lines: [],
+  });
+  await upsertImportConditions(ctx, table.rows);
+  const counts: FullLoadProgress["counts"] = {};
+  for (const line of ctx.out)
+    counts[line.outcome] = (counts[line.outcome] ?? 0) + 1;
+  const progress: FullLoadProgress = {
+    ...EMPTY,
+    after: table.rows.length,
+    done: true,
+    remaining: 0,
+    counts,
+    missing: table.rows.length ? [] : [`${IMPORT_PAYMENT_VIEW} vazia`],
+    startedAt: before.done ? now : (before.startedAt ?? now),
+    updatedAt: now,
+    source: "view",
+  };
+  await writeSetting(keyOf("paymentConditions"), progress);
   return { progress, lines: ctx.out };
 }
 
@@ -446,23 +504,4 @@ async function runSellerLoad(user: User): Promise<FullLoadResult> {
   };
   await writeSetting(keyOf("sellers"), progress);
   return { progress, lines: [] };
-}
-
-/** NUNOTAs que já viraram pedido no portal (pelo código do Sankhya ou nº do ERP). */
-async function knownOrders(nunotas: string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (!nunotas.length) return out;
-  const store = getStore();
-  const [byCode, byErp] = await Promise.all([
-    store.list("orders", { filter: { sankhyaCode: nunotas } }),
-    store.list("orders", { filter: { erpNumber: nunotas } }),
-  ]);
-  for (const o of [...byCode, ...byErp]) {
-    const key =
-      o.sankhyaCode && nunotas.includes(o.sankhyaCode)
-        ? o.sankhyaCode
-        : String(o.erpNumber);
-    if (!out.has(key)) out.set(key, o.id);
-  }
-  return out;
 }

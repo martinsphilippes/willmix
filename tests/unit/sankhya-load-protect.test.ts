@@ -100,8 +100,10 @@ describe("regras puras do envio pendente", () => {
     expect(pendingPartySync(synced, SINCE)).toBeNull();
   });
 
-  it("só o que o portal envia: Trading, empresa do grupo e produto aguardando aprovação ficam de fora", () => {
-    expect(pendingPartySync({ ...row, type: "trading" }, SINCE)).toBeNull();
+  it("só o que o portal envia: empresa do grupo e produto aguardando aprovação ficam de fora", () => {
+    // Supplier/Trading e Factory vão ao Sankhya desde 03/12/2026 (AD_TIPOFORN).
+    expect(pendingPartySync({ ...row, type: "trading" }, SINCE)).toBe("update");
+    expect(pendingPartySync({ ...row, type: "agency" }, SINCE)).toBeNull();
     expect(
       pendingPartySync({ ...row, sankhyaCode: "EMP-3" }, SINCE),
     ).toBeNull();
@@ -173,14 +175,14 @@ describe("carga do Sankhya com a execução ligada", () => {
     expect(party).toMatchObject({ name: "CLIENTE", phone: "47 99999-0000" });
   });
 
-  it("Trading não é enviado ao Sankhya: a carga segue atualizando", async () => {
+  it("Trading editado no portal fica protegido até o envio (vai ao Sankhya desde 03/12/2026)", async () => {
     await execution(true);
     const kept = await newParty("trading", "9004", "TRADING");
     await editInPortal(kept.id, { name: "TRADING EDITADO" });
     const { party, line } = await load("supplier", "9004", "TRADING SANKHYA");
     expect(party.id).toBe(kept.id);
-    expect(line.outcome).toBe("updated");
-    expect(party).toMatchObject({ name: "TRADING SANKHYA", type: "trading" });
+    expect(line.outcome).toBe("protected");
+    expect(party).toMatchObject({ name: "TRADING EDITADO", type: "trading" });
   });
 
   it("parceiro nascido no portal e ainda não enviado: a carga só liga o código", async () => {

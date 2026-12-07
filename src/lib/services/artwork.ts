@@ -1,3 +1,4 @@
+import { ownsParty, ownsUser, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import { realName } from "@/lib/placeholder-name";
@@ -85,9 +86,9 @@ export async function designerCandidates(order: Order): Promise<User[]> {
 /** Designer (ou a agência do pedido, ou a Wellmix) corrige a arte. */
 export function canFixArt(user: User, order: Order): boolean {
   if (isWellmix(user)) return true;
-  if (order.designerUserId && order.designerUserId === user.id) return true;
+  if (order.designerUserId && ownsUser(user, order.designerUserId)) return true;
   return (
-    user.role === "agency" && !!user.partyId && order.agencyId === user.partyId
+    user.role === "agency" && !!user.partyId && ownsParty(user, order.agencyId)
   );
 }
 
@@ -404,7 +405,7 @@ export async function artIssueTasks(
       const { listColumns } = await import("@/lib/db/lookup");
       orderIds = (
         await listColumns(store, "orders", ["agencyId"], {
-          filter: { agencyId: user.partyId! },
+          filter: { agencyId: partyFilter(user) },
         })
       ).map((o) => o.id);
       if (!orderIds.length) return [];

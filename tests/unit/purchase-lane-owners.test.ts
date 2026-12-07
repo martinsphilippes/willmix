@@ -35,7 +35,8 @@ const { uploadDocument, canAccessDocument } =
   await import("@/lib/services/documents");
 const { pendingTasksFor } = await import("@/lib/services/tasks");
 const { loadDesk } = await import("@/lib/services/desks");
-const { isRoutedLaneKey, baseKeyOf } = await import("@/lib/purchase-lanes");
+const { isRoutedLaneKey, baseKeyOf, LANE_KEYS } =
+  await import("@/lib/purchase-lanes");
 const routing = await import("@/lib/services/cert-art-routing");
 type User = import("@/lib/db").User;
 type Order = import("@/lib/db").Order;
@@ -110,7 +111,10 @@ const png = (name: string) =>
  * Pedido de compra de um produto da linha de brinquedos (exige Inmetro: tem
  * certificado e arte final), com o operador como responsável.
  */
-async function purchaseOrder(sku: string): Promise<Order> {
+async function purchaseOrder(
+  sku: string,
+  { memorial = true }: { memorial?: boolean } = {},
+): Promise<Order> {
   const store = getStore();
   const lot = await lots.createBookingLotFromSheet(
     admin,
@@ -158,7 +162,22 @@ async function purchaseOrder(sku: string): Promise<Order> {
   const order = await po.createPurchaseOrder(admin, [
     { requestId: request.id, quantity: null },
   ]);
-  return store.update("orders", order.id, { ownerUserId: operator.id });
+  const owned = await store.update("orders", order.id, {
+    ownerUserId: operator.id,
+  });
+  // O certificado espera o memorial de certificação (dono, 06/12/2026): o
+  // responsável pelo pedido envia o memorial, e as raias seguem como antes.
+  if (memorial) await sendMemorial(owned);
+  return owned;
+}
+
+/** O responsável pelo pedido envia o memorial de certificação do produto. */
+async function sendMemorial(order: Order, user: User = operator) {
+  const req = await requirementOf(order, LANE_KEYS.memorial);
+  await engine.submitRequirement(user, req.id, {
+    value: "sent",
+    memorial: true,
+  });
 }
 
 const fresh = async (order: Order) =>
@@ -288,10 +307,10 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
     ).toBe(true);
   });
 
-  it("faca e foto em alta enviadas: a arte aparece só para o designer, que é avisado", async () => {
+  it("faca (die cut) enviada: a arte aparece só para o designer, que é avisado", async () => {
     await submit(supplierA, order, "die_cut", "faca.pdf");
     await submit(supplierA, order, "hd_photo", "foto.png");
-    // Fase 5d: a arte só com o marco Material de arte inteiro.
+    // A arte espera só o die cut (um processo só, dono, 05/12/2026).
     await finishArtMaterial(order);
     expect(await laneTasksOf(designer, order)).toEqual(["art"]);
     expect(await laneTasksOf(ocp, order)).toEqual(["certificate"]);
@@ -299,9 +318,7 @@ describe("designer da Wellmix, operador e certificadora: cada tarefa só no logi
       expect(await laneTasksOf(user, order)).toEqual([]);
     expect(await laneTasksOf(admin, order)).toEqual(["art", "certificate"]);
     expect(
-      (await noticesOf(designer, order)).some((n) =>
-        /faca e foto/.test(n.subject),
-      ),
+      (await noticesOf(designer, order)).some((n) => /faca/.test(n.subject)),
     ).toBe(true);
     expect(await noticesOf(agency, order)).toHaveLength(0);
   });
@@ -625,5 +642,80 @@ describe("pendências abertas antes da regra: corrigidas no lugar", () => {
       filter: { entityId: order.id, action: "order.lanes_reassigned" },
     });
     expect(logged.length).toBeGreaterThan(0);
+  });
+});
+
+describe("memorial de certificação: do responsável pelo pedido, antes do certificado", () => {
+  // Dono, 06/12/2026: o certificado espera o memorial, e quem envia o
+  // memorial é Compras, o mesmo login que cadastra o produto e cria o pedido.
+  let order: Order;
+  beforeAll(async () => {
+    order = await purchaseOrder("LO-5", { memorial: false });
+    await art.assignDesigner(admin, order.id, designer.id);
+    order = await fresh(order);
+  });
+
+  it("o memorial é só do responsável pelo pedido; a certificadora ainda não recebe o certificado", async () => {
+    expect(await laneTasksOf(operator, order)).toEqual([LANE_KEYS.memorial]);
+    expect(await laneTasksOf(ocp, order)).toEqual([]);
+    for (const user of [designer, other, agency, supplierA])
+      expect(await laneTasksOf(user, order)).toEqual([]);
+    expect(await laneTasksOf(admin, order)).toEqual([LANE_KEYS.memorial]);
+    // O certificado não sai antes do memorial, nem pela certificadora.
+    await expect(trySubmit(ocp, order, "certificate")).rejects.toThrow();
+    // Outro login da Wellmix não envia o memorial no lugar do responsável.
+    await expect(sendMemorial(order, other)).rejects.toThrow(
+      "lane_not_assignee",
+    );
+  });
+
+  it("memorial enviado: o certificado fica liberado e a certificadora é avisada", async () => {
+    await sendMemorial(order);
+    expect(await laneTasksOf(operator, order)).toEqual([]);
+    expect(await laneTasksOf(ocp, order)).toEqual(["certificate"]);
+    expect(
+      (await noticesOf(ocp, order)).some((n) => /memorial/i.test(n.subject)),
+    ).toBe(true);
+  });
+
+  it("a certificação devolvida vai para o produto, válida por um ano sem a validade", async () => {
+    const memorial = await import("@/lib/services/cert-memorial");
+    const store = getStore();
+    const [item] = await store.list("order_items", {
+      filter: { orderId: order.id },
+    });
+    // Só a certificadora do pedido (e o administrador) devolve.
+    await expect(
+      memorial.saveCertMemorialResult(operator, order.id, item.id, {
+        needsRegistration: "Sim",
+        registrationNumber: "REG-LO-5",
+      }),
+    ).rejects.toThrow();
+    await memorial.saveCertMemorialResult(ocp, order.id, item.id, {
+      needsRegistration: "Sim",
+      registrationNumber: "REG-LO-5",
+      certificateLink: "https://exemplo.com/cert.pdf",
+    });
+    const certs = await store.list("certifications", {
+      filter: { entity: "product", entityId: item.productId! },
+    });
+    const cert = certs.find((c) => c.number === "REG-LO-5")!;
+    expect(cert).toMatchObject({ status: "valid", kind: "Inmetro" });
+    expect(cert.validUntil!.slice(0, 10)).toBe(
+      memorial.oneYearFrom(new Date()),
+    );
+    // Salvar de novo não duplica.
+    await memorial.saveCertMemorialResult(ocp, order.id, item.id, {
+      needsRegistration: "Sim",
+      registrationNumber: "REG-LO-5",
+      validUntil: "2030-01-31",
+    });
+    const again = (
+      await store.list("certifications", {
+        filter: { entity: "product", entityId: item.productId! },
+      })
+    ).filter((c) => c.number === "REG-LO-5");
+    expect(again).toHaveLength(1);
+    expect(again[0].validUntil!.slice(0, 10)).toBe("2030-01-31");
   });
 });

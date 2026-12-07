@@ -16,7 +16,7 @@ export const pt = {
     "Em branco vale o nome do fornecedor escrito na planilha.",
   "sheetImport.error.supplier_invalid":
     "O fornecedor escolhido não existe mais ou está inativo. Escolha outro.",
-  "sheetImport.line": "Linha do produto",
+  "sheetImport.line": "Grupo do produto",
   "sheetImport.lineHint":
     "A planilha não diz a linha: todos os produtos desta importação entram nela.",
   "sheetImport.currency": "Moeda do preço",
@@ -77,9 +77,12 @@ export const pt = {
     "Muitos produtos de uma vez (máximo 80 por planilha): divida a planilha.",
   "sheetImport.error.file_required":
     "Escolha a planilha (.xlsx ou .xls) ou cole o link do Google Sheets.",
-  "sheetImport.error.line_required": "Escolha a linha do produto.",
+  "sheetImport.error.line_required": "Escolha o grupo do produto.",
   "sheetImport.uploading": "Enviando a planilha… {percent}%",
   "sheetImport.uploadFailed": "Falha no envio da planilha",
+  "sheetImport.staleVersion":
+    "O portal foi atualizado enquanto esta tela estava aberta. Recarregue a página e escolha a planilha de novo (o que foi digitado aqui precisa ser preenchido outra vez).",
+  "sheetImport.reload": "Recarregar a página",
   "sheetImport.uploaded":
     "Planilha enviada: {name} ({size}). Agora clique em Importar e cadastrar.",
   "sheetImport.result.failed":
@@ -141,7 +144,7 @@ export const en = {
     "Blank means the supplier name written in the spreadsheet.",
   "sheetImport.error.supplier_invalid":
     "The chosen supplier no longer exists or is inactive. Choose another one.",
-  "sheetImport.line": "Product line",
+  "sheetImport.line": "Product group",
   "sheetImport.lineHint":
     "The sheet does not say the line: every product in this import goes into it.",
   "sheetImport.currency": "Price currency",
@@ -201,9 +204,12 @@ export const en = {
     "Too many products at once (maximum 80 per spreadsheet): split the spreadsheet.",
   "sheetImport.error.file_required":
     "Choose the spreadsheet (.xlsx or .xls) or paste the Google Sheets link.",
-  "sheetImport.error.line_required": "Choose the product line.",
+  "sheetImport.error.line_required": "Choose the product group.",
   "sheetImport.uploading": "Uploading the spreadsheet… {percent}%",
   "sheetImport.uploadFailed": "Spreadsheet upload failed",
+  "sheetImport.staleVersion":
+    "The portal was updated while this screen was open. Reload the page and choose the spreadsheet again (what was typed here must be filled in again).",
+  "sheetImport.reload": "Reload the page",
   "sheetImport.uploaded":
     "Spreadsheet uploaded: {name} ({size}). Now click Import and register.",
   "sheetImport.result.failed":
@@ -263,7 +269,7 @@ export const zh = {
   "sheetImport.supplierNone": "请选择供应商",
   "sheetImport.supplierHintOptional": "留空则使用表格中填写的供应商名称。",
   "sheetImport.error.supplier_invalid": "所选供应商已不存在或已停用，请另选。",
-  "sheetImport.line": "产品线",
+  "sheetImport.line": "产品分组",
   "sheetImport.lineHint":
     "表格中没有产品线：本次导入的所有产品都归入所选产品线。",
   "sheetImport.currency": "价格币种",
@@ -321,9 +327,12 @@ export const zh = {
     "一次产品过多（每个表格最多 80 个）：请拆分表格。",
   "sheetImport.error.file_required":
     "请选择表格（.xlsx 或 .xls）或粘贴 Google Sheets 链接。",
-  "sheetImport.error.line_required": "请选择产品线。",
+  "sheetImport.error.line_required": "请选择产品分组。",
   "sheetImport.uploading": "正在上传表格… {percent}%",
   "sheetImport.uploadFailed": "表格上传失败",
+  "sheetImport.staleVersion":
+    "此页面打开期间门户已更新。请刷新页面并重新选择表格（此处已填写的内容需要重新填写）。",
+  "sheetImport.reload": "刷新页面",
   "sheetImport.uploaded":
     "表格已上传：{name}（{size}）。现在请点击“导入并建档”。",
   "sheetImport.result.failed": "{n} 个产品出错：查看该行原因，修正后重新导入。",

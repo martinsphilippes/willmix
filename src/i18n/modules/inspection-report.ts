@@ -37,6 +37,16 @@ export const pt = {
   "inspReport.event.milestone.unblock": "Marco liberado manualmente",
   "inspReport.hint":
     "Comparação do que o fornecedor encontrou com o que foi comprado (ficha de compra e snapshot), usando as tolerâncias das configurações. O fornecedor não vê os valores esperados.",
+  "inspReport.col.at": "Em",
+  "inspReport.col.by": "Quem fez",
+  "inspReport.col.photo": "Foto",
+  "inspReport.col.item": "Item",
+  "inspReport.col.sentBy": "Enviado por",
+  "inspReport.col.decidedBy": "Quem decidiu",
+  "inspReport.col.note": "Observação",
+  "inspReport.col.resolvedAt": "Resolvido em",
+  "inspReport.col.value": "Valor informado",
+  "inspReport.decidedBy.auto": "Automático (dentro da tolerância)",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -74,6 +84,16 @@ export const en: Record<keyof typeof pt, string> = {
   "inspReport.event.milestone.unblock": "Milestone released manually",
   "inspReport.hint":
     "Comparison of what the supplier found with what was purchased (purchase sheet and snapshot), using the tolerances in settings. The supplier does not see the expected values.",
+  "inspReport.col.at": "On",
+  "inspReport.col.by": "Done by",
+  "inspReport.col.photo": "Photo",
+  "inspReport.col.item": "Item",
+  "inspReport.col.sentBy": "Sent by",
+  "inspReport.col.decidedBy": "Decided by",
+  "inspReport.col.note": "Note",
+  "inspReport.col.resolvedAt": "Resolved on",
+  "inspReport.col.value": "Value entered",
+  "inspReport.decidedBy.auto": "Automatic (within tolerance)",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -108,4 +128,14 @@ export const zh: Record<keyof typeof pt, string> = {
   "inspReport.event.milestone.unblock": "里程碑已手动解除",
   "inspReport.hint":
     "将供应商的测量结果与采购内容（采购单和快照）进行比较，使用设置中的容差。供应商看不到预期值。",
+  "inspReport.col.at": "时间",
+  "inspReport.col.by": "操作人",
+  "inspReport.col.photo": "照片",
+  "inspReport.col.item": "项目",
+  "inspReport.col.sentBy": "提交人",
+  "inspReport.col.decidedBy": "决定人",
+  "inspReport.col.note": "备注",
+  "inspReport.col.resolvedAt": "处理时间",
+  "inspReport.col.value": "填写的数值",
+  "inspReport.decidedBy.auto": "自动（在容差范围内）",
 };

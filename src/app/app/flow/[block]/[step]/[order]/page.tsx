@@ -9,8 +9,10 @@ import {
   isPerProductStep,
   partnerStepsOf,
   stepHelpKey,
+  stepId,
   stepLabelKey,
 } from "@/lib/flow";
+import { stepProductLanes } from "@/lib/step-products";
 import { FlowOrderInStep } from "@/components/flow-order-step";
 import { Alert, PageHeader } from "@/components/ui";
 
@@ -51,12 +53,37 @@ export default async function FlowOrderStepPage({
     v && list.includes(v) ? t(`${prefix}.${v}` as DictionaryKey) : null;
   const done = str("importStep") ?? str("certStep");
   const item = str("item");
+  const decided =
+    str("decided") === "approved" || str("decided") === "rejected"
+      ? (str("decided") as "approved" | "rejected")
+      : null;
+  // Um processo só para a arte (dono, 05/12/2026): a arte por produto.
+  if (
+    block === "order" &&
+    (step.key === "art" || step.key === "art-material")
+  ) {
+    const { adoptArtLanesFor } = await import("@/lib/services/art-lanes");
+    await adoptArtLanesFor([orderId]);
+  }
+  // Memorial de certificação por produto (dono, 06/12/2026): o pedido aberto
+  // com o certificado por fazer ganha o memorial antes dele.
+  if (block === "order" && step.key === "certification") {
+    const { adoptMemorialLanesFor } =
+      await import("@/lib/services/cert-memorial");
+    await adoptMemorialLanesFor([orderId]);
+  }
   const view = await FlowOrderInStep({
     user,
     step,
     orderId,
     t,
-    focus: item && isPerProductStep(step) && ID.test(item) ? item : null,
+    tariffOrigin: str("tariffOrigin"),
+    focus:
+      item &&
+      (isPerProductStep(step) || stepProductLanes(stepId(step))) &&
+      ID.test(item)
+        ? item
+        : null,
     notices: {
       import: oneOf(
         done,
@@ -84,6 +111,10 @@ export default async function FlowOrderStepPage({
         : 0,
       sheetError: str("error"),
       sheetDone: str("sheetDone"),
+      artBriefSaved: str("artBrief") === "saved",
+      certAgendaSaved: str("certAgenda") === "saved",
+      certMemorialDone: str("certMemorial"),
+      certMemorialError: str("error"),
     },
   });
   if (!view) notFound();
@@ -93,6 +124,20 @@ export default async function FlowOrderStepPage({
         title={t(stepLabelKey(step))}
         subtitle={t(stepHelpKey(step))}
       />
+      {/* Aprovar ou reprovar um item do passo: o que aconteceu, à vista
+          (dono, 05/12/2026). */}
+      {decided ? (
+        <div className="mb-3" data-requirement-decided={decided}>
+          <Alert tone={decided === "approved" ? "success" : "warning"}>
+            {t(`requirement.decided.${decided}`)}
+          </Alert>
+        </div>
+      ) : null}
+      {str("error") === "reject_note_short" ? (
+        <div className="mb-3" data-requirement-error>
+          <Alert tone="danger">{t("orders.error.reject_note_short")}</Alert>
+        </div>
+      ) : null}
       {str("saved") === "1" ? (
         <div className="mb-3">
           <Alert tone="success">{t("flow.work.saved")}</Alert>

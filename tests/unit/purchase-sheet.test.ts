@@ -1,3 +1,4 @@
+import { submitAny } from "./helpers/submit";
 import { beforeAll, describe, expect, it } from "vitest";
 import { groupItems, groupOf } from "./helpers/groups";
 import sharp from "sharp";
@@ -256,14 +257,19 @@ describe("ficha no pedido", () => {
       ],
     } as never);
     expect(await scheduleTask(admin)).toBeUndefined();
-    // Preparação tem só a ficha de compra.
+    // Preparação: a ficha de compra e, por produto, o die cut e a foto em
+    // alta (arte por produto em todo pedido, dono, 05/12/2026).
     expect(
-      (await groupItems(order.id, "PREPARATION")).map((x) => x.key),
+      (await groupItems(order.id, "PREPARATION")).map(
+        (x) => x.key.split("__")[0],
+      ),
     ).toEqual([
       // A assinatura do fornecedor saiu daqui: vem depois da arte e do selo.
       "purchase_sheet",
       "sheet_validated",
       "product_registered",
+      "die_cut",
+      "hd_photo",
     ]);
     expect((await req(prep.id, "purchase_sheet")).status).toBe("pending");
 
@@ -313,6 +319,9 @@ describe("ficha no pedido", () => {
     // Ficha completa não basta: a Wellmix valida ficha e cadastro.
     expect((await groupOf(order.id, "PREPARATION")).status).toBe("active");
     await validatePrep(admin, prep.id);
+    // O die cut e a foto em alta de cada produto também são da Preparação.
+    for (const x of await groupItems(order.id, "PREPARATION"))
+      if (/^(die_cut|hd_photo)__/.test(x.key)) await submitAny(supplierA, x);
     expect((await groupOf(order.id, "PREPARATION")).status).toBe("done");
     // Excluir a foto antiga não mexe no que já está concluído.
     await removeSheetPhoto(admin, order.id, legacy.id);
@@ -448,6 +457,9 @@ describe("ficha completa com a Preparação parada", () => {
       lots: [{ departureIntervalDays: 30, masterCartons: 100 }],
     } as never);
     await validatePrep(admin, prep.id);
+    // O die cut e a foto em alta de cada produto também são da Preparação.
+    for (const x of await groupItems(order.id, "PREPARATION"))
+      if (/^(die_cut|hd_photo)__/.test(x.key)) await submitAny(supplierA, x);
     expect((await groupOf(order.id, "PREPARATION")).status).toBe("done");
   });
 });

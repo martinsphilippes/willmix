@@ -13,6 +13,8 @@ export const pt = {
   "pwReset.forgot.rate":
     "Muitos pedidos seguidos. Espere alguns minutos e tente de novo.",
   "pwReset.forgot.invalid": "Digite um e-mail válido.",
+  "pwReset.forgot.retry":
+    "O envio do e-mail falhou agora. Tente de novo em alguns instantes.",
   "pwReset.unavailable":
     "A troca de senha por e-mail ainda não está ligada. Fale com o administrador do portal.",
   "pwReset.back": "Voltar para o login",
@@ -41,6 +43,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Done. If the e-mail has access to the portal, the link arrives in a few minutes (check spam too).",
   "pwReset.forgot.rate": "Too many requests. Wait a few minutes and try again.",
   "pwReset.forgot.invalid": "Enter a valid e-mail.",
+  "pwReset.forgot.retry":
+    "Sending the e-mail failed just now. Try again in a few moments.",
   "pwReset.unavailable":
     "Password reset by e-mail is not on yet. Talk to the portal administrator.",
   "pwReset.back": "Back to sign in",
@@ -68,6 +72,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "已完成。如果该邮箱有门户访问权限，链接将在几分钟内送达（也请查看垃圾邮件）。",
   "pwReset.forgot.rate": "请求过于频繁。请等待几分钟后重试。",
   "pwReset.forgot.invalid": "请输入有效的邮箱。",
+  "pwReset.forgot.retry": "邮件刚才发送失败。请稍后重试。",
   "pwReset.unavailable": "邮件重置密码功能尚未开启。请联系门户管理员。",
   "pwReset.back": "返回登录",
   "pwReset.reset.title": "设置新密码",

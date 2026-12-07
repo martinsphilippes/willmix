@@ -56,6 +56,40 @@ describe("itens visíveis por papel", () => {
     }
   });
 
+  it("cliente e fornecedor: sem os custos; o cliente, sem as ações da Wellmix e do fornecedor", () => {
+    const active = states({ customs: "active", "new-order": "active" });
+    const costs = item("broker", "delivery/cargo-presence", "actual_costs");
+    const release = item("broker", "delivery/cargo-presence", "release");
+    const sheet = item("supplier", "order/orders", "purchase_sheet");
+    const confirm = item("operator", "order/orders", "order_confirmed");
+    const g = group("CUSTOMS", "active");
+    for (const role of ["customer", "supplier"]) {
+      expect(
+        requirementVisibleTo(user(role), costs, g, reqs("broker"), active),
+      ).toBe(false);
+      expect(
+        requirementVisibleTo(user(role), release, g, reqs("broker"), active),
+      ).toBe(true);
+    }
+    const created = group("ORDER_CREATED", "active");
+    expect(
+      requirementVisibleTo(user("customer"), sheet, created, reqs(), active),
+    ).toBe(false);
+    expect(
+      requirementVisibleTo(user("customer"), confirm, created, reqs(), active),
+    ).toBe(false);
+    expect(
+      requirementVisibleTo(user("supplier"), sheet, created, reqs(), active),
+    ).toBe(true);
+    expect(
+      requirementVisibleTo(user("supplier"), confirm, created, reqs(), active),
+    ).toBe(true);
+    // O despachante vê os custos que ele informa.
+    expect(
+      requirementVisibleTo(user("broker"), costs, g, reqs("broker"), active),
+    ).toBe(true);
+  });
+
   it("parceiro: o item dele mesmo antes de começar; o despachante lê o Embarque já começado", () => {
     const broker = user("broker");
     const customs = item("broker", "delivery/cargo-presence", "release");

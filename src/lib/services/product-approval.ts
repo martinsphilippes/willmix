@@ -1,3 +1,4 @@
+import { isMainSupplierType } from "@/lib/sankhya-supplier";
 import "server-only";
 
 import {
@@ -144,7 +145,7 @@ async function assertLineAndSupplier(input: {
     throw new ProductApprovalError("line_not_found");
   if (input.supplierId) {
     const supplier = await store.get("parties", input.supplierId);
-    if (!supplier || supplier.type !== "supplier")
+    if (!supplier || !isMainSupplierType(supplier.type))
       throw new ProductApprovalError("supplier_not_found");
   }
 }

@@ -1,3 +1,10 @@
+import { BOOK_SUPPLIER_TYPES } from "@/lib/booking-lots";
+import {
+  ownsParty,
+  ownsUser,
+  partyFilter,
+  userFilter,
+} from "@/lib/auth/profile-view";
 import "server-only";
 
 import { after } from "next/server";
@@ -119,6 +126,8 @@ export function topicLabel(
     return t("messages.topic.item", { ref: topic.title ?? "" });
   if (topic.kind === "draft")
     return t("messages.topic.draft", { ref: topic.title ?? "" });
+  if (topic.kind === "batch")
+    return t("messages.topic.batch", { ref: topic.title ?? "" });
   return t("messages.topic.general");
 }
 
@@ -139,16 +148,16 @@ export const isPair = (
 function isMember(user: User, conversation: Conversation): boolean {
   return (
     isPair(conversation) &&
-    (conversation.wellmixUserId === user.id ||
-      conversation.externalUserId === user.id)
+    (ownsUser(user, conversation.wellmixUserId) ||
+      ownsUser(user, conversation.externalUserId))
   );
 }
 
 /** Conversa antiga da empresa do login (ou do próprio login sem empresa). */
 function inLegacyCompany(user: User, conversation: Conversation): boolean {
   if (isWellmix(user) || isPair(conversation)) return false;
-  if (user.partyId) return conversation.partyId === user.partyId;
-  return !conversation.partyId && conversation.userId === user.id;
+  if (user.partyId) return ownsParty(user, conversation.partyId);
+  return !conversation.partyId && ownsUser(user, conversation.userId);
 }
 
 /**
@@ -166,7 +175,7 @@ const canWriteConversation = (user: User, conversation: Conversation) =>
 
 /** O outro login da conversa privada, visto por um dos dois. */
 const peerIdOf = (user: User, conversation: Conversation) =>
-  conversation.wellmixUserId === user.id
+  ownsUser(user, conversation.wellmixUserId)
     ? conversation.externalUserId!
     : conversation.wellmixUserId!;
 
@@ -237,7 +246,9 @@ async function canSeeTopic(
   if (isWellmix(user) || topic.kind === "general" || topic.kind === "draft")
     return true;
   const store = getStore();
-  if (topic.kind === "request" && topic.requestId) {
+  // O pedido inteiro da encomenda ("batch"): pela primeira solicitação do
+  // lote, a mesma regra da solicitação (o lote é de um cliente só).
+  if ((topic.kind === "request" || topic.kind === "batch") && topic.requestId) {
     const request = await store.get("requests", topic.requestId);
     return !!request && (await canSeeRequest(user, request));
   }
@@ -331,12 +342,16 @@ async function conversationsOf(user: User): Promise<Conversation[]> {
   if (isAdmin(user)) return store.list("conversations");
   if (isWellmix(user)) {
     const all = await store.list("conversations");
-    return all.filter((c) => !isPair(c) || c.wellmixUserId === user.id);
+    return all.filter((c) => !isPair(c) || ownsUser(user, c.wellmixUserId));
   }
   const [mine, legacy] = await Promise.all([
-    store.list("conversations", { filter: { externalUserId: user.id } }),
     store.list("conversations", {
-      filter: user.partyId ? { partyId: user.partyId } : { userId: user.id },
+      filter: { externalUserId: userFilter(user) },
+    }),
+    store.list("conversations", {
+      filter: user.partyId
+        ? { partyId: partyFilter(user) }
+        : { userId: userFilter(user) },
     }),
   ]);
   return [
@@ -349,8 +364,8 @@ async function conversationsOf(user: User): Promise<Conversation[]> {
 async function memberConversations(user: User): Promise<Conversation[]> {
   const rows = await getStore().list("conversations", {
     filter: isWellmix(user)
-      ? { wellmixUserId: user.id }
-      : { externalUserId: user.id },
+      ? { wellmixUserId: userFilter(user) }
+      : { externalUserId: userFilter(user) },
   });
   return rows.filter((c) => isMember(user, c));
 }
@@ -403,6 +418,29 @@ const draftRef = (draft: Pick<RequestDraft, "number" | "title">) =>
     .join(" · ")
     .slice(0, 160);
 
+/**
+ * A solicitação que representa o pedido inteiro da encomenda (dono,
+ * 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12): a primeira do lote
+ * (mesmo `groupId`, a mais antiga), ou ela mesma sem lote. É a chave do
+ * assunto "batch", igual para qualquer produto do lote.
+ */
+export async function batchAnchor(request: Request): Promise<Request> {
+  if (!request.groupId) return request;
+  const rows = await getStore().list("requests", {
+    filter: { groupId: request.groupId },
+  });
+  const sorted = [...rows].sort(
+    (a, b) =>
+      time(a.createdAt) - time(b.createdAt) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+  return sorted[0] ?? request;
+}
+
+/** Referência do pedido inteiro no assunto: "#12" (o número do lote). */
+const batchRef = (request: Request) =>
+  (request.number ? `#${request.number}` : request.productName).slice(0, 160);
+
 /** O login de fora da conversa é do cliente do rascunho? */
 async function companyInDraft(
   conversation: Conversation,
@@ -417,8 +455,9 @@ async function companyInDraft(
 
 /**
  * Rascunho enviado (dono, 19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 8):
- * o assunto do rascunho passa a ser o da solicitação (a primeira do lote),
- * com as mensagens, na mesma conversa. O rascunho fica anotado no assunto.
+ * o assunto do rascunho passa a ser o do pedido inteiro da encomenda
+ * ("batch", desde 06/12/2026, seção 12; antes, o do primeiro produto), com
+ * as mensagens, na mesma conversa. O rascunho fica anotado no assunto.
  */
 export async function moveDraftTopics(
   draftId: string,
@@ -429,11 +468,12 @@ export async function moveDraftTopics(
     const topics = (
       await store.list("conversation_topics", { filter: { draftId } })
     ).filter((topic) => topic.kind === "draft");
+    const anchor = topics.length ? await batchAnchor(request) : request;
     for (const topic of topics)
       await store.update("conversation_topics", topic.id, {
-        kind: "request",
-        requestId: request.id,
-        title: requestRef(request),
+        kind: "batch",
+        requestId: anchor.id,
+        title: batchRef(anchor),
       });
     return topics.length;
   }, 0);
@@ -484,7 +524,7 @@ async function unreadByTopic(
     filter: { topicId: stale.map((t) => t.id) },
   });
   for (const m of messages) {
-    if (m.authorUserId === user.id) continue;
+    if (ownsUser(user, m.authorUserId)) continue;
     if (time(m.createdAt) <= (readAt.get(m.topicId) ?? 0)) continue;
     result.set(m.topicId, (result.get(m.topicId) ?? 0) + 1);
   }
@@ -718,7 +758,7 @@ export interface TopicSummary {
  */
 export interface TopicNode {
   key: string;
-  kind: "general" | "order" | "request" | "item" | "draft";
+  kind: "general" | "order" | "request" | "item" | "draft" | "batch";
   /** Nome da linha ("Pedido #12", "Solicitação #8", nome do produto). */
   label: string;
   /** Segunda linha (produto da solicitação). */
@@ -833,6 +873,19 @@ export async function topicTree(
       children: [],
     });
   }
+  // Pedido inteiro da encomenda (dono, 06/12/2026): pelo número, mais
+  // recente primeiro.
+  const batches = topics
+    .filter((x) => x.kind === "batch")
+    .sort((a, b) => time(b.lastMessageAt) - time(a.lastMessageAt));
+  for (const x of batches)
+    nodes.push({
+      key: x.id,
+      kind: "batch",
+      label: topicLabel(t, x),
+      topic: x,
+      children: [],
+    });
   // Rascunhos (dono, 19/11/2026): o número reservado e o produto, mais
   // recente primeiro; viram solicitação no envio.
   const drafts = topics
@@ -1060,7 +1113,7 @@ export async function getConversationView(
       id: q.id,
       authorName: authorName(q),
       authorSide: q.authorSide,
-      mine: q.authorUserId === user.id,
+      mine: ownsUser(user, q.authorUserId),
       text: isAttachmentOnly(q) ? null : text.slice(0, QUOTE_MAX_LENGTH),
       attachment: file
         ? { name: file.name, isImage: file.isImage, isVideo: file.isVideo }
@@ -1076,7 +1129,7 @@ export async function getConversationView(
       ]
     : [];
   const peer = member
-    ? (members.find((p) => p.userId !== user.id) ?? null)
+    ? (members.find((p) => !ownsUser(user, p.userId)) ?? null)
     : null;
   const readOnly: ChatIdentity["readOnly"] = !pair
     ? "legacy"
@@ -1114,7 +1167,7 @@ export async function getConversationView(
       authorSide: m.authorSide,
       author: person(m.authorUserId, m.authorSide),
       recipients: recipientsOf(m),
-      mine: m.authorUserId === user.id,
+      mine: ownsUser(user, m.authorUserId),
       attachment: attachmentOf(m),
       translation: translationOf(m),
       replyTo: quoteOf(m),
@@ -1157,7 +1210,7 @@ async function translationReader(
         body: m.body,
         translation: m.translation,
         createdAt: m.createdAt,
-        mine: m.authorUserId === user.id,
+        mine: ownsUser(user, m.authorUserId),
         authorLocale:
           authors.find((u) => u.id === m.authorUserId)?.locale ?? null,
         attachmentOnly: isAttachmentOnly(m),
@@ -1257,7 +1310,7 @@ export async function unreadDigest(
       direction: "desc",
       limit: 20,
     });
-    const message = recent.find((m) => m.authorUserId !== user.id);
+    const message = recent.find((m) => !ownsUser(user, m.authorUserId));
     if (!message) return { total, topics: withNews.length, latest: null };
     const author = await store.get("users", message.authorUserId);
     const tr = message.translation;
@@ -1299,6 +1352,9 @@ export async function chatDirectory(user: User): Promise<{
 export const CHAT_PARTY_TYPES: PartyType[] = [
   "customer",
   "supplier",
+  // Supplier/Trading: o fornecedor de verdade desde 03/12/2026. A Factory
+  // fica de fora (só age com autorização, docs/SUPPLIER_PRIMACY.md).
+  ...BOOK_SUPPLIER_TYPES,
   "shipping_line",
   "carrier",
   "agency",
@@ -1425,6 +1481,11 @@ export interface OpenTopicInput {
   /** Antigo (= peerUserId): login de fora escolhido pela Wellmix. */
   userId?: string | null;
   requestId?: string | null;
+  /**
+   * Com `requestId`: o pedido inteiro da encomenda (todas as solicitações do
+   * lote), não o produto (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12).
+   */
+  batch?: boolean | null;
   orderId?: string | null;
   /** Um produto do pedido: o assunto desce até o item. */
   orderItemId?: string | null;
@@ -1546,7 +1607,7 @@ async function resolveConversation(
   }
   const hasContext = !!(ctx.order || ctx.request || ctx.draft);
   if (!isWellmix(user)) {
-    if (input.partyId && input.partyId !== user.partyId)
+    if (input.partyId && !ownsParty(user, input.partyId))
       throw new ForbiddenError();
     const candidates = await wellmixCandidates(user, ctx);
     const peerId = input.peerUserId ?? candidates[0]?.id ?? null;
@@ -1632,6 +1693,32 @@ export async function openTopic(
     return { conversationId: conversation.id, topicId: topic.id };
   }
   const ctx = await contextOf(input);
+  if (input.requestId && input.batch) {
+    /* Pedido inteiro da encomenda (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md,
+       seção 12): um assunto por lote, preso à primeira solicitação dele; as
+       mesmas partes e a mesma regra da conversa da solicitação. */
+    if (!ctx.request) throw new MessageError("not_found");
+    const request = await batchAnchor(ctx.request);
+    if (!wellmix && !(await canSeeRequest(user, request)))
+      throw new ForbiddenError();
+    const conversation = await resolveConversation(user, input, { request });
+    if (!(await companyInRequest(conversation, request)))
+      throw new MessageError("not_participant");
+    const topic =
+      (await findTopic(conversation.id, "batch", {
+        requestId: request.id,
+      })) ??
+      (await store.create("conversation_topics", {
+        conversationId: conversation.id,
+        kind: "batch",
+        requestId: request.id,
+        orderId: null,
+        title: batchRef(request),
+        lastMessageAt: null,
+      }));
+    await generalTopic(conversation);
+    return { conversationId: conversation.id, topicId: topic.id };
+  }
   if (input.requestId) {
     const request = ctx.request;
     if (!request) throw new MessageError("not_found");
@@ -1751,7 +1838,8 @@ export interface ChatPeerOption extends ChatPerson {
 }
 
 export interface ChatContext {
-  kind: "order" | "request" | "draft";
+  /** "batch": o pedido inteiro da encomenda (`id` = a primeira solicitação do lote). */
+  kind: "order" | "request" | "draft" | "batch";
   id: string;
   /** "Pedido #5" ou "Solicitação nº 3: Jarra". */
   title: string;
@@ -1787,6 +1875,8 @@ export async function chatContext(
   input: {
     orderId?: string | null;
     requestId?: string | null;
+    /** Com `requestId`: o pedido inteiro da encomenda, não o produto. */
+    batch?: boolean | null;
     draftId?: string | null;
   },
 ): Promise<ChatContext> {
@@ -1809,6 +1899,30 @@ export async function chatContext(
       id: order.id,
       title: `Pedido #${order.number}`,
       items: items.map((i) => ({ id: i.id, name: i.name })),
+    };
+  } else if (input.requestId && input.batch) {
+    // O pedido inteiro da encomenda (dono, 06/12/2026): pela primeira do lote.
+    const found = await store.get("requests", input.requestId);
+    if (!found) throw new MessageError("not_found");
+    const request = await batchAnchor(found);
+    if (!wellmix && !(await canSeeRequest(user, request)))
+      throw new ForbiddenError();
+    const products = request.groupId
+      ? (
+          await store.list("requests", {
+            filter: { groupId: request.groupId },
+          })
+        ).length
+      : 1;
+    ctx = { request };
+    partyIds = [request.customerId].filter((id): id is string => !!id);
+    base = {
+      kind: "batch",
+      id: request.id,
+      title: request.number
+        ? `Solicitação nº ${request.number} · pedido inteiro (${products} ${products === 1 ? "produto" : "produtos"})`
+        : `Pedido inteiro (${products} ${products === 1 ? "produto" : "produtos"})`,
+      items: [],
     };
   } else if (input.requestId) {
     const request = await store.get("requests", input.requestId);
@@ -1909,7 +2023,9 @@ async function externalDefaultPeer(
         conversationId: withConversation.map((p) => p.conversationId!),
         ...(base.kind === "order"
           ? { orderId: base.id }
-          : { requestId: base.id }),
+          : base.kind === "batch"
+            ? { requestId: base.id, kind: "batch" as const }
+            : { requestId: base.id }),
       },
     });
     const latest = topics

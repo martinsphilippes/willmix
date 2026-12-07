@@ -34,7 +34,12 @@ export async function requestPasswordResetAction(form: FormData) {
     const status = (error as { status?: number }).status;
     // Muitos pedidos seguidos: o Supabase segura (e não é a senha da pessoa).
     if (status === 429) target = "/login/forgot?error=rate";
-    else console.error("[password-reset] recover", status ?? error);
+    else {
+      // Falha do serviço (5xx, resposta que não é JSON, rede): o e-mail não
+      // saiu; a pessoa tenta de novo em instantes (dono, 07/12/2026).
+      console.error("[password-reset] recover", status ?? error);
+      target = "/login/forgot?error=retry";
+    }
   }
   redirect(target);
 }

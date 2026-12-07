@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { canOpen } from "@/lib/auth/screens";
@@ -131,6 +132,24 @@ async function offerLines(
   };
 }
 
+/**
+ * Condição de pagamento da venda (dono, 03/12/2026; docs/CUSTOMER_PAYMENT.md,
+ * seção 9): a forma escolhida no pedido de compra é uma condição do Sankhya,
+ * então a ordem de venda nasce com ela e o CODTIPVENDA vai na nota. As
+ * formas antigas do portal não têm condição (nulo, como antes).
+ */
+async function customerConditionOf(
+  purchaseOrderId: string | null,
+): Promise<string | null> {
+  if (!purchaseOrderId) return null;
+  const store = getStore();
+  const plan = (await store.get("orders", purchaseOrderId))
+    ?.customerPaymentPlan;
+  if (!plan || plan.conditionCode == null) return null;
+  const condition = await store.get("payment_conditions", plan.planId);
+  return condition ? condition.id : null;
+}
+
 async function createSalesOrder(
   user: User,
   input: {
@@ -150,7 +169,7 @@ async function createSalesOrder(
     purchaseOrderId,
     lines,
     currency: "BRL",
-    paymentConditionId: null,
+    paymentConditionId: await customerConditionOf(purchaseOrderId),
     status: "draft",
     deliveryDate: null,
     deliveryWindow: null,
@@ -185,7 +204,7 @@ export async function openSalesOrderFromCart(
   lines: SalesOrderLine[],
   note: string | null,
 ): Promise<SalesOrder> {
-  if (user.role !== "customer" || user.partyId !== customerId)
+  if (user.role !== "customer" || !ownsParty(user, customerId))
     throw new ForbiddenError();
   if (!lines.length) throw new SalesOrderError("sales_order_lines");
   const store = getStore();
@@ -217,9 +236,9 @@ export async function openSalesOrderFromCart(
   );
   const { holdersOf } = await import("@/lib/auth/function-access");
   const { loadFunctionDefs } = await import("./team-functions");
-  const users = (await store.list("users", { filter: { active: true } })).filter(
-    (u) => isWellmix(u),
-  );
+  const users = (
+    await store.list("users", { filter: { active: true } })
+  ).filter((u) => isWellmix(u));
   const sellers = holdersOf(
     users,
     "demand.createForCustomer",

@@ -127,3 +127,70 @@ export function sharePercent(share: number): string {
   const pct = Math.floor(share * 100 + 1e-9);
   return share > 0 && pct < 1 ? "<1" : String(pct);
 }
+
+/**
+ * Ocupação mínima de cada container para a encomenda ou a reposição ser
+ * criada (dono, 07/12/2026): abaixo disto não envia; entre isto e 100%,
+ * avisa e deixa "Enviar assim mesmo".
+ */
+export const MIN_CONTAINER_SHARE = 0.98;
+
+export interface OccupancyShort {
+  /** Programação (1, 2…). */
+  round: number;
+  /** Container nº dentro da programação. */
+  n: number;
+  share: number;
+  /** m³ livres no container. */
+  freeCbm: number;
+  /** Caixas master de cada produto do pedido que ainda cabem nele. */
+  fits: Array<{ key: string; name: string; cartons: number }>;
+}
+
+export interface OccupancyCheck {
+  /** Containers abaixo do mínimo: a solicitação não é criada. */
+  blocked: OccupancyShort[];
+  /** Containers no mínimo, mas abaixo de 100%: aviso com "Enviar assim mesmo". */
+  partial: OccupancyShort[];
+}
+
+/** Confere a ocupação de cada container de cada programação. */
+export function occupancyCheck(
+  composition: Composition,
+  items: readonly CompositionItem[],
+): OccupancyCheck {
+  const blocked: OccupancyShort[] = [];
+  const partial: OccupancyShort[] = [];
+  const usable = items.filter(
+    (i) =>
+      pos(i.masterCartonQty) &&
+      pos(i.cbmPerCarton) &&
+      i.cbmPerCarton <= composition.capacityCbm + 1e-9 &&
+      i.pieces.some((p) => p > 0),
+  );
+  for (const row of composition.rows)
+    row.cells.forEach((cell, r) => {
+      if (!cell || cell.share >= 1 - 1e-6) return;
+      const freeCbm = r4(Math.max(0, composition.capacityCbm - cell.cbm));
+      const fits = usable
+        .map((i) => ({
+          key: i.key,
+          name: i.name,
+          cartons: Math.floor(freeCbm / i.cbmPerCarton! + 1e-9),
+        }))
+        .filter((f) => f.cartons > 0);
+      const short = {
+        round: r + 1,
+        n: row.n,
+        share: cell.share,
+        freeCbm,
+        fits,
+      };
+      (cell.share >= MIN_CONTAINER_SHARE - 1e-6 ? partial : blocked).push(
+        short,
+      );
+    });
+  const order = (a: OccupancyShort, b: OccupancyShort) =>
+    a.round - b.round || a.n - b.n;
+  return { blocked: blocked.sort(order), partial: partial.sort(order) };
+}

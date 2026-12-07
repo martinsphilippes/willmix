@@ -112,8 +112,8 @@ describe("painel de SLA por divisão", () => {
     expect(forAnalyst.selected).toBe(analyst.id);
     expect(forAnalyst.unassigned).toBeNull();
 
-    await team.setLineDivision(admin, "linha-utilidades", "wellmix");
-    await team.setLineDivision(admin, "linha-brinquedos", "wellkids");
+    await team.setFamilyDivision(admin, "20000000", "wellmix");
+    await team.setFamilyDivision(admin, "10000000", "wellkids");
     const done = await team.distributeUnassigned(admin);
     expect(done.requests).toBeGreaterThanOrEqual(1);
     const after = (await getStore().get("requests", early.id))!;
@@ -172,7 +172,7 @@ describe("painel de SLA por divisão", () => {
 
   it("só o admin muda equipe e linhas; ciclo e chefe de si mesmo são recusados; de fora não abre", async () => {
     await expect(
-      team.setLineDivision(manager, "linha-utilidades", "wellkids"),
+      team.setFamilyDivision(manager, "20000000", "wellkids"),
     ).rejects.toThrow();
     await expect(team.distributeUnassigned(manager)).rejects.toThrow();
     await expect(

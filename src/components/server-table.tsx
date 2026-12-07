@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import {
   nextServerSort,
@@ -23,6 +23,7 @@ export function SortTh({
   href,
   t,
   className,
+  style,
   hint,
 }: {
   label: ReactNode;
@@ -32,6 +33,8 @@ export function SortTh({
   href: (sort: string | null) => string;
   t: Translate;
   className?: string;
+  /** Posição da coluna fixa (`left`, pinnedColumns), como no Th. */
+  style?: CSSProperties;
   /** Explicação do título (InfoTip), ao lado do link que ordena. */
   hint?: ReactNode;
 }) {
@@ -42,6 +45,7 @@ export function SortTh({
         "border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500",
         className,
       )}
+      style={style}
       data-table-sort={state}
       data-server-sort={column}
       aria-sort={

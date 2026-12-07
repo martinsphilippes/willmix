@@ -8,6 +8,7 @@ import {
   login,
   createdRequestId,
   openSettingsTab,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -36,11 +37,11 @@ async function pickDoll(page: Page) {
   await expect(row.locator('[role="status"]').first()).toBeVisible();
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
+    .fill("565");
 }
 
 async function send(page: Page) {
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page);
   return new URL(page.url()).pathname.split("/").pop()!;
 }
@@ -221,7 +222,7 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
   await contacts
     .locator('input[name="contact.buyer.email"]')
     .fill("admin@wellmix.com");
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await page.waitForURL(/error=contacts_same_as_seller/);
   await expect(page.locator("main")).toContainText(
     "não podem ser iguais aos do representante ou vendedor",
@@ -821,7 +822,7 @@ test("Previsão de preço (cotação V2): manda formato, nível e quem chama; mo
   const payment = page.locator("[data-order-terms-payment]");
   await payment
     .locator("[data-order-terms-payment-plan]")
-    .selectOption({ label: "10% no pedido; 90% no embarque" });
+    .selectOption({ label: "9001 · 10% no pedido; 90% no embarque" });
   const total = 10 * quantity;
   await expect(
     payment.locator('[data-order-terms-payment-row="1"]'),

@@ -83,7 +83,7 @@ export const helpPt = {
   "help.products.body":
     "Produtos pertencem a uma linha. Quando o cliente escolhe um produto na solicitação, o pedido herda o checklist de preparação da linha.",
   "help.lines.body":
-    'Linha de produto define o manual e o checklist que o fornecedor cumpre na preparação. Formato de cada requisito: chave | rótulo | tipo (file, photo, text, number, date, confirm) | obrigatório (1/0). Cada linha também define certificações obrigatórias e, em "Prompts e regras (IA)", os prompts de descrição, marketing e imagem, os atributos exigidos (conferidos por código na ficha) e regras de validação. Nenhum prompt fica fixo em tela.',
+    'A família (Categoria do Sankhya, o 1º nível acima dos grupos) define as regras de todos os produtos dos grupos dela: o checklist que o fornecedor cumpre na preparação (vazio = o padrão). Formato de cada requisito: chave | rótulo | tipo (file, photo, text, number, date, confirm) | obrigatório (1/0). Cada família também define certificações obrigatórias, a agência de arte e, em "Prompts e regras (IA)", os prompts de descrição, marketing e imagem, os atributos exigidos (conferidos por código na ficha) e regras de validação. Nenhum prompt fica fixo em tela.',
   "help.import.body":
     "Importe cadastros em lote por CSV com cabeçalho. Separador vírgula ou ponto e vírgula. Linhas inválidas são ignoradas e contadas.",
   "help.settings.body":
@@ -179,7 +179,7 @@ export const helpEn: Record<HelpKey, string> = {
   "help.products.body":
     "Products belong to a line. When the customer picks a product in the request, the order inherits the line's preparation checklist.",
   "help.lines.body":
-    'A product line defines the manual and the checklist the supplier completes during preparation. Requirement format: key | label | type (file, photo, text, number, date, confirm) | mandatory (1/0). Each line also defines required certifications and, under "Prompts and rules (AI)", the description, marketing and image prompts, required attributes (checked by code on the product sheet) and validation rules. No prompt is hardcoded in a screen.',
+    'The family (Sankhya Category, the 1st level above the groups) defines the rules of every product in its groups: the checklist the supplier completes during preparation (empty = the default). Requirement format: key | label | type (file, photo, text, number, date, confirm) | mandatory (1/0). Each family also defines required certifications, the artwork agency and, under "Prompts and rules (AI)", the description, marketing and image prompts, required attributes (checked by code on the product sheet) and validation rules. No prompt is hardcoded in a screen.',
   "help.import.body":
     "Bulk import from CSV with header. Comma or semicolon separator. Invalid rows are skipped and counted.",
   "help.settings.body":
@@ -271,7 +271,7 @@ export const helpZh: Record<HelpKey, string> = {
   "help.products.body":
     "产品属于产品线。客户在需求中选择产品后，订单继承该产品线的备货清单。",
   "help.lines.body":
-    "产品线定义手册和供应商在备货阶段需完成的清单。每项要求格式：键 | 标签 | 类型（file, photo, text, number, date, confirm）| 必填（1/0）。 每条产品线还定义必需认证，并在“提示词与规则（AI）”中定义描述、营销和图片提示词、必需属性（在产品档案中由代码核对）和校验规则。没有任何提示词写死在界面中。",
+    "品类（Sankhya 类别，分组之上的第一级）为其所有分组的产品定义规则：供应商在备货阶段需完成的清单（留空 = 默认）。每项要求格式：键 | 标签 | 类型（file, photo, text, number, date, confirm）| 必填（1/0）。 每个品类还定义必需认证、设计代理机构，并在“提示词与规则（AI）”中定义描述、营销和图片提示词、必需属性（在产品档案中由代码核对）和校验规则。没有任何提示词写死在界面中。",
   "help.import.body":
     "通过带表头的 CSV 批量导入。分隔符为逗号或分号。无效行会被跳过并计数。",
   "help.settings.body":

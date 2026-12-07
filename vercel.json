@@ -21,7 +21,7 @@
     },
     {
       "path": "/api/jobs/sankhya-daily",
-      "schedule": "10 2 * * *"
+      "schedule": "0 6 * * *"
     },
     {
       "path": "/api/jobs/booking-forecasts",

@@ -11,6 +11,7 @@ import {
   PRODUCT_SORTS,
   VALUE_SORTS,
   sortProducts,
+  unitValue,
   type ProductSort,
 } from "@/lib/sankhya-product-sort";
 import { useRequestCustomer } from "./request-customer-context";
@@ -855,58 +856,97 @@ function ProductsPanel({
       ) : null}
       {data.products.length ? (
         <ul className="space-y-2">
-          {shown.map((p) => (
-            <li
-              key={p.key}
-              className="rounded-lg border border-zinc-100 bg-zinc-50/70 px-2.5 py-2"
-              data-sankhya-product={p.key}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <HistoryProductName
-                  name={p.name}
-                  productId={p.productId}
-                  photoId={p.photoId}
-                  labels={labels.pick}
-                />
-                {/* Totais do período, um embaixo do outro: unidades e valor
+          {shown.map((p) => {
+            const unit = unitValue(p);
+            return (
+              <li
+                key={p.key}
+                className="rounded-lg border border-zinc-100 bg-zinc-50/70 px-2.5 py-2"
+                data-sankhya-product={p.key}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <HistoryProductName
+                    name={p.name}
+                    productId={p.productId}
+                    photoId={p.photoId}
+                    labels={labels.pick}
+                  />
+                  {/* Totais do período, um embaixo do outro: unidades e valor
                     (após descontos; "—" sem valor). */}
-                <div className="shrink-0 text-right tabular-nums">
-                  <span className="sr-only">{labels.products.totals}: </span>
-                  <p
-                    className="whitespace-nowrap text-sm font-semibold text-zinc-900"
-                    data-sankhya-product-total
-                  >
-                    {quantityText(p.total, format)}
-                  </p>
-                  <p
-                    className="whitespace-nowrap text-xs font-medium text-zinc-700"
-                    data-sankhya-product-value
-                  >
-                    {format.money(p.value)}
-                  </p>
+                  <div className="shrink-0 text-right tabular-nums">
+                    <span className="sr-only">{labels.products.totals}: </span>
+                    <p
+                      className="whitespace-nowrap text-sm font-semibold text-zinc-900"
+                      data-sankhya-product-total
+                    >
+                      {quantityText(p.total, format)}
+                    </p>
+                    {/* Valor unitário ao lado do total, menor e sem negrito
+                      (dono, 07/12/2026): total ÷ quantidade do período, só
+                      com uma unidade só (UN ou CX). Na coluna estreita, o
+                      unitário desce para a linha de baixo. */}
+                    <p className="flex flex-wrap items-baseline justify-end">
+                      <span
+                        className="whitespace-nowrap text-xs font-medium text-zinc-700"
+                        data-sankhya-product-value
+                      >
+                        {format.money(p.value)}
+                      </span>
+                      {unit !== null ? (
+                        <span
+                          className="whitespace-nowrap text-[11px] font-normal text-zinc-500"
+                          title={labels.f.unitNet}
+                          data-sankhya-product-unit-value
+                        >
+                          <span aria-hidden="true">/</span>
+                          <span className="sr-only">{labels.f.unitNet}: </span>
+                          {format.money(unit)}
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              {p.sku || p.code !== null ? (
-                <p className="text-[11px] text-zinc-500">
-                  {labels.f.code}: {p.sku ?? p.code}
-                </p>
-              ) : null}
-              <ul className="mt-1.5 space-y-0.5 border-t border-zinc-100 pt-1.5 text-xs">
-                {p.days.map((d) => (
-                  <li
-                    key={d.date ?? "sem-data"}
-                    className="flex items-baseline justify-between gap-3"
-                    data-sankhya-product-day={d.date ?? ""}
-                  >
-                    <span className="text-zinc-600">{format.date(d.date)}</span>
-                    <span className="tabular-nums text-zinc-900">
-                      {quantityText(d.quantities, format)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
+                {p.sku || p.code !== null ? (
+                  <p className="text-[11px] text-zinc-500">
+                    {labels.f.code}: {p.sku ?? p.code}
+                  </p>
+                ) : null}
+                <ul className="mt-1.5 space-y-0.5 border-t border-zinc-100 pt-1.5 text-xs">
+                  {p.days.map((d) => (
+                    <li
+                      key={d.date ?? "sem-data"}
+                      className="flex items-baseline justify-between gap-3"
+                      data-sankhya-product-day={d.date ?? ""}
+                    >
+                      <span className="text-zinc-600">
+                        {format.date(d.date)}
+                      </span>
+                      <span className="text-right tabular-nums text-zinc-900">
+                        {quantityText(d.quantities, format)}
+                        {/* Preço unitário vendido ao cliente nessa data
+                            (dono, 07/12/2026), menor e sem negrito, como o
+                            unitário do total. */}
+                        {d.unitPrices?.length ? (
+                          <span
+                            className="text-[11px] text-zinc-500"
+                            title={labels.f.unitNet}
+                            data-sankhya-product-day-price
+                          >
+                            <span aria-hidden="true">/</span>
+                            <span className="sr-only">
+                              {" "}
+                              {labels.f.unitNet}:{" "}
+                            </span>
+                            {d.unitPrices.map(format.money).join(" · ")}
+                          </span>
+                        ) : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="text-sm text-zinc-500" data-sankhya-products-empty>

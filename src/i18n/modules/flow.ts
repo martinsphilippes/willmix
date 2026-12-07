@@ -140,6 +140,14 @@ export const pt = {
   "flow.preproduction.title": "Pré-produção do pedido #{n}",
   "flow.preproduction.detail":
     "Sinal pago: dados da produção (fábrica ou trade) e ETD",
+  "flow.books.preparing.title": "Book em preenchimento: {name}",
+  "flow.books.preparing.detail":
+    "Confira os itens e envie o book para a Wellmix conferir",
+  "flow.books.draft.title": "Book nº {n} em rascunho",
+  "flow.books.draft.detail": "Confira o book e feche para a análise ({name})",
+  "flow.inquiryOrder.title": "Criar pedido da consulta nº {n}",
+  "flow.inquiryOrder.detail":
+    "Todos os itens decididos e cadastrados ({items} prontos): confira e crie o pedido",
   "flow.receiving.title": "Recebimento do pedido #{n}",
   "flow.receiving.storage":
     "Descarga no CD: lacre, fotos, checklist e contagem por SKU",
@@ -174,6 +182,8 @@ export const pt = {
   "flow.cases.what": "O que espera",
   "flow.cases.due": "Prazo",
   "flow.cases.since": "Há",
+  "flow.cases.order": "Pedido",
+  "flow.cases.supplier": "Fornecedor",
   "flow.cases.days": "{n} dia(s)",
   "flow.cases.open": "Resolver",
   "flow.cases.filter": "Filtrar por prazo",
@@ -444,6 +454,15 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.preproduction.title": "Pre-production for order #{n}",
   "flow.preproduction.detail":
     "Down payment cleared: production data (factory or trade) and ETD",
+  "flow.books.preparing.title": "Book being filled in: {name}",
+  "flow.books.preparing.detail":
+    "Check the items and send the book for Wellmix to review",
+  "flow.books.draft.title": "Book no. {n} in draft",
+  "flow.books.draft.detail":
+    "Review the book and close it for analysis ({name})",
+  "flow.inquiryOrder.title": "Create the order for inquiry no. {n}",
+  "flow.inquiryOrder.detail":
+    "All items decided and registered ({items} ready): review and create the order",
   "flow.receiving.title": "Receiving for order #{n}",
   "flow.receiving.storage":
     "Unloading at the DC: seal, photos, checklist and count per SKU",
@@ -478,6 +497,8 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.cases.what": "What is waiting",
   "flow.cases.due": "Due",
   "flow.cases.since": "Waiting",
+  "flow.cases.order": "Order",
+  "flow.cases.supplier": "Supplier",
   "flow.cases.days": "{n} day(s)",
   "flow.cases.open": "Resolve",
   "flow.cases.filter": "Filter by due date",
@@ -742,6 +763,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.overview.inStep": "本环节 {n} 个",
   "flow.preproduction.title": "订单 #{n} 产前",
   "flow.preproduction.detail": "定金已付：生产信息（工厂或贸易）和 ETD",
+  "flow.books.preparing.title": "填写中的Book：{name}",
+  "flow.books.preparing.detail": "检查商品并将Book发送给 Wellmix 审核",
+  "flow.books.draft.title": "Book {n} 号草稿",
+  "flow.books.draft.detail": "检查Book并关闭以进行分析（{name}）",
+  "flow.inquiryOrder.title": "创建询价 {n} 号的订单",
+  "flow.inquiryOrder.detail":
+    "所有商品已决定并登记（{items} 个就绪）：检查并创建订单",
   "flow.receiving.title": "订单 #{n} 收货",
   "flow.receiving.storage": "配送中心卸货：铅封、照片、检查表和按 SKU 清点",
   "flow.receiving.return": "设备交接单、还柜和收货结单",
@@ -774,6 +802,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.cases.what": "待处理事项",
   "flow.cases.due": "期限",
   "flow.cases.since": "已等待",
+  "flow.cases.order": "订单",
+  "flow.cases.supplier": "供应商",
   "flow.cases.days": "{n} 天",
   "flow.cases.open": "处理",
   "flow.cases.filter": "按期限筛选",

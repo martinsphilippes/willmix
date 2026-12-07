@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login, createdRequestId } from "./helpers";
+import { login, createdRequestId, sendRequest } from "./helpers";
 
 /*
  * Nova solicitação (dono, 15/11/2026): a ordem Cliente → Programação →
@@ -170,11 +170,12 @@ test("Nova solicitação: Cliente → Programação → Produtos, 1ª data em la
   expect(await planDates(page)).toEqual(expected);
 
   // 8. O produto reparte nas mesmas datas (com a fixada) e envia.
-  await stockDoll(page, "400");
+  // 2.260 caixas = 565 por programação, um 40HC a 99,8% em cada.
+  await stockDoll(page, "2260");
   expect(
     await row(page, 0).locator("[data-schedule-date]").allInnerTexts(),
   ).toEqual(expected);
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page);
   const requestId = new URL(page.url()).pathname.split("/").pop()!;
 

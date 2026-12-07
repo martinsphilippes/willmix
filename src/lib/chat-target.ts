@@ -8,6 +8,12 @@
 export interface ChatTargetDetail {
   orderId?: string | null;
   requestId?: string | null;
+  /**
+   * Com `requestId`: a conversa do pedido inteiro da encomenda (todas as
+   * solicitações do lote), não a do produto (dono, 06/12/2026;
+   * docs/ORDER_LEVEL_LISTS.md, seção 12).
+   */
+  batch?: boolean | null;
   orderItemId?: string | null;
   /**
    * O rascunho de uma solicitação (dono, 19/11/2026): a conversa de quem o
@@ -32,6 +38,12 @@ export interface ChatTargetDetail {
    * isso, o painel lateral de sempre.
    */
   floating?: boolean;
+  /**
+   * Conversa presa (dono, 05/12/2026, tela do produto no passo Arte): só com
+   * a empresa de `partyId` e só sobre o item de `orderItemId`, sem "Escolher
+   * conversa" de outra empresa nem a troca para outro produto do pedido.
+   */
+  lock?: boolean;
 }
 
 export const CHAT_EVENT = "wellmix:chat";
@@ -49,6 +61,7 @@ export function sameChatTarget(
   return (
     (a.orderId ?? null) === (b.orderId ?? null) &&
     (a.requestId ?? null) === (b.requestId ?? null) &&
+    !!a.batch === !!b.batch &&
     (a.orderItemId ?? null) === (b.orderItemId ?? null) &&
     (a.draftId ?? null) === (b.draftId ?? null) &&
     (a.partyId ?? null) === (b.partyId ?? null) &&

@@ -85,7 +85,7 @@ export const pt = {
     "{by} recusou: {note}. Corrija a ficha e reenvie para aprovação.",
 
   /* Erros (?error=) */
-  "catalog.error.line_not_found": "Linha de produto não encontrada.",
+  "catalog.error.line_not_found": "Grupo de produto não encontrado.",
   "catalog.error.approval_not_pending":
     "Este produto não está aguardando aprovação (já foi decidido).",
   "catalog.error.approval_not_rejected":
@@ -172,7 +172,7 @@ export const en: Record<keyof typeof pt, string> = {
   "productApproval.notify.rejectedBody":
     "{by} rejected it: {note}. Fix the sheet and resubmit for approval.",
 
-  "catalog.error.line_not_found": "Product line not found.",
+  "catalog.error.line_not_found": "Product group not found.",
   "catalog.error.approval_not_pending":
     "This product is not awaiting approval (it was already decided).",
   "catalog.error.approval_not_rejected":
@@ -250,7 +250,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "productApproval.notify.rejectedBody":
     "{by} 拒绝了：{note}。请修改档案后重新提交审批。",
 
-  "catalog.error.line_not_found": "未找到产品线。",
+  "catalog.error.line_not_found": "未找到产品分组。",
   "catalog.error.approval_not_pending": "该产品不在等待审批（已处理）。",
   "catalog.error.approval_not_rejected": "只有被拒绝的产品才能重新提交审批。",
   "catalog.error.approval_forbidden":

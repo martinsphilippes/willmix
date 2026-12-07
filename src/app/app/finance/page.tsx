@@ -83,11 +83,30 @@ export default async function FinancePage({
     r.milestone
       ? milestoneTitle(t, r.milestone)
       : t(`stage.${r.order.status}` as DictionaryKey);
+  const pctText = (r: Row) =>
+    r.marginPct !== null
+      ? approx(
+          `${r.marginPct.toLocaleString(t.intl, { maximumFractionDigits: 1 })}%`,
+          r.estimated,
+        )
+      : "—";
+  const effectValue = (r: Row) => {
+    if (!live(r) || r.margin === null) return null;
+    const effect = fxEffectText(t, r);
+    if (!effect || r.fxEffect === null) return null;
+    const money = formatMoney(r.fxEffect, r.sellCurrency, t);
+    return {
+      ...effect,
+      value: approx(r.fxEffect > 0 ? `+${money}` : money, r.estimated),
+    };
+  };
+  // Padrão das tabelas (dono, 05/12/2026): uma informação por coluna, "—"
+  // quando falta (docs/FLOW_MENU.md, "Tabelas dos passos").
   const financeColumns: ServerColumn<Row>[] = [
+    { key: "number", text: (r) => `#${r.order.number}` },
     {
-      key: "number",
-      text: (r) =>
-        `#${r.order.number} ${live(r) ? stageText(r) : t("stage.CANCELLED")}`,
+      key: "stage",
+      text: (r) => (live(r) ? stageText(r) : t("stage.CANCELLED")),
     },
     { key: "customer", text: (r) => r.customerName },
     { key: "product", text: (r) => realName(r.productName) ?? "—" },
@@ -102,10 +121,26 @@ export default async function FinancePage({
     },
     { key: "fob", text: (r) => formatMoney(r.fob, r.fobCurrency, t) },
     { key: "paid", text: (r) => formatMoney(r.paid, r.fobCurrency, t) },
+    {
+      key: "paidOther",
+      text: (r) =>
+        Object.entries(r.paidOther)
+          .map(([c, v]) => formatMoney(v, c, t))
+          .join(" · ") || "—",
+    },
     { key: "payable", text: (r) => formatMoney(r.payable, r.fobCurrency, t) },
     {
       key: "fx",
       text: (r) => (live(r) ? (fxRateLines(t, r)?.main ?? "—") : "—"),
+    },
+    {
+      key: "fxNotes",
+      text: (r) =>
+        (live(r) ? fxRateLines(t, r)?.notes.join(" · ") : null) || "—",
+    },
+    {
+      key: "fxMissing",
+      text: (r) => (live(r) ? missingFxText(t, r) : null) ?? "—",
     },
     {
       key: "cost",
@@ -123,6 +158,11 @@ export default async function FinancePage({
           ? approx(formatMoney(r.margin, r.sellCurrency, t), r.estimated)
           : "—",
     },
+    {
+      key: "marginPct",
+      text: (r) => (r.margin !== null && live(r) ? pctText(r) : "—"),
+    },
+    { key: "fxEffect", text: (r) => effectValue(r)?.value ?? "—" },
   ];
   const serverMode = rows.length > SERVER_TABLE_FROM;
   const one = (v: string | string[] | undefined) =>
@@ -282,7 +322,8 @@ export default async function FinancePage({
           <Table tools={!serverMode}>
             <thead>
               <tr>
-                {header("#", "number")}
+                {header(t("finance.col.number"), "number")}
+                {header(t("finance.col.stage"), "stage")}
                 {header(t("common.customer"), "customer")}
                 {header(t("common.product"), "product")}
                 {header(t("finance.sale"), "sell")}
@@ -290,11 +331,16 @@ export default async function FinancePage({
                 {header(t("finance.receivable"), "receivable")}
                 {header(t("orders.fob"), "fob")}
                 {header(t("finance.paid"), "paid")}
+                {header(t("finance.col.paidOther"), "paidOther")}
                 {header(t("finance.payable"), "payable")}
                 {header(t("finance.fx"), "fx")}
+                {header(t("finance.col.fxNotes"), "fxNotes")}
+                {header(t("finance.col.fxMissing"), "fxMissing")}
                 {header(t("finance.cost"), "cost")}
                 {header(t("finance.margin"), "margin")}
-                <Th />
+                {header(t("finance.col.marginPct"), "marginPct")}
+                {header(t("finance.col.fxEffect"), "fxEffect")}
+                <Th>{t("common.actions")}</Th>
               </tr>
             </thead>
             <tbody>
@@ -305,19 +351,19 @@ export default async function FinancePage({
                   id={`fx-${r.order.id}`}
                   className={cx(rowClass, "scroll-mt-24")}
                 >
-                  <Td>
+                  <Td className="whitespace-nowrap">
                     <TextLink href={`/app/orders/${r.order.id}`}>
                       #{r.order.number}
                     </TextLink>
+                  </Td>
+                  <Td>
                     {/* Cancelado fica no histórico, mas fora de vendido, custo e margem. */}
                     {r.order.status === "CANCELLED" ? (
-                      <div className="mt-0.5">
-                        <Badge tone="danger">{t("stage.CANCELLED")}</Badge>
-                      </div>
+                      <Badge tone="danger">{t("stage.CANCELLED")}</Badge>
                     ) : (
-                      <div className="mt-0.5 text-xs text-zinc-500">
+                      <span className="text-xs text-zinc-600">
                         {stageText(r)}
-                      </div>
+                      </span>
                     )}
                   </Td>
                   <Td>{r.customerName}</Td>
@@ -349,16 +395,16 @@ export default async function FinancePage({
                   </Td>
                   <Td className="whitespace-nowrap">
                     {formatMoney(r.paid, r.fobCurrency, t)}
-                    {/* Pago em outra moeda: à parte, na moeda dele. */}
-                    {Object.entries(r.paidOther).map(([c, v]) => (
-                      <div
-                        key={c}
-                        className="text-xs font-normal text-zinc-500"
-                        data-paid-other={c}
-                      >
-                        + {formatMoney(v, c, t)}
-                      </div>
-                    ))}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {/* Pago em outra moeda: coluna própria, na moeda dele. */}
+                    {Object.keys(r.paidOther).length > 0
+                      ? Object.entries(r.paidOther).map(([c, v]) => (
+                          <div key={c} data-paid-other={c}>
+                            {formatMoney(v, c, t)}
+                          </div>
+                        ))
+                      : "—"}
                   </Td>
                   <Td className="whitespace-nowrap font-medium">
                     <span
@@ -369,67 +415,55 @@ export default async function FinancePage({
                       {formatMoney(r.payable, r.fobCurrency, t)}
                     </span>
                   </Td>
-                  <Td className="whitespace-nowrap">
-                    {(() => {
-                      // Cancelado: fora de custo e margem, sem câmbio a mostrar.
-                      const live = r.order.status !== "CANCELLED";
-                      const fx = live ? fxRateLines(t, r) : null;
-                      // Pagamento feito sem o câmbio do banco: pede, com o botão.
-                      const missing = live ? missingFxText(t, r) : null;
-                      const here = rowId === r.order.id && live;
-                      return (
-                        <>
+                  {(() => {
+                    // Cancelado: fora de custo e margem, sem câmbio a mostrar.
+                    const fx = live(r) ? fxRateLines(t, r) : null;
+                    // Pagamento feito sem o câmbio do banco: aviso aqui, o
+                    // "Informar câmbio" na coluna Ações.
+                    const missing = live(r) ? missingFxText(t, r) : null;
+                    return (
+                      <>
+                        <Td className="whitespace-nowrap">
                           {fx ? (
-                            <>
-                              <span
-                                className="tabular-nums"
-                                data-fx-basis={r.fxBasis ?? "none"}
-                              >
-                                {fx.main}
-                              </span>
-                              {/* Notas quebram linha: não empurram custo e margem para fora. */}
-                              {fx.notes.map((note, i) => (
-                                <div
-                                  key={i}
-                                  className="max-w-44 whitespace-normal text-xs font-normal text-zinc-500"
-                                >
-                                  {note}
-                                </div>
-                              ))}
-                            </>
+                            <span
+                              className="tabular-nums"
+                              data-fx-basis={r.fxBasis ?? "none"}
+                            >
+                              {fx.main}
+                            </span>
                           ) : (
                             "—"
                           )}
+                        </Td>
+                        <Td>
+                          {fx && fx.notes.length > 0 ? (
+                            <div
+                              className="max-w-52 space-y-0.5 text-xs text-zinc-600"
+                              data-fx-notes=""
+                            >
+                              {fx.notes.map((note, i) => (
+                                <div key={i}>{note}</div>
+                              ))}
+                            </div>
+                          ) : (
+                            "—"
+                          )}
+                        </Td>
+                        <Td>
                           {missing ? (
-                            <FxInform
-                              t={t}
-                              orderId={r.order.id}
-                              text={missing}
-                              payments={r.missingFx}
-                              open={here && !!errorText}
-                            />
-                          ) : null}
-                          {here && fxSaved === "saved" ? (
                             <p
-                              className="mt-1 max-w-44 whitespace-normal text-xs font-medium text-emerald-700"
-                              data-fx-saved=""
+                              className="max-w-52 text-xs font-semibold leading-snug text-amber-800"
+                              data-fx-missing={r.missingFx.length}
                             >
-                              {t("finance.fx.savedShort")}
+                              {missing}
                             </p>
-                          ) : null}
-                          {here && errorText ? (
-                            <p
-                              className="mt-1 max-w-44 whitespace-normal text-xs font-medium text-red-700"
-                              role="alert"
-                              data-fx-error=""
-                            >
-                              {errorText}
-                            </p>
-                          ) : null}
-                        </>
-                      );
-                    })()}
-                  </Td>
+                          ) : (
+                            "—"
+                          )}
+                        </Td>
+                      </>
+                    );
+                  })()}
                   <Td className="whitespace-nowrap">
                     {r.order.status === "CANCELLED" ? (
                       "—"
@@ -445,49 +479,78 @@ export default async function FinancePage({
                     )}
                   </Td>
                   <Td className="whitespace-nowrap font-semibold text-zinc-900">
-                    {r.margin !== null && r.order.status !== "CANCELLED" ? (
-                      <>
-                        <span className={cx(r.margin < 0 && "text-red-700")}>
-                          {approx(
-                            formatMoney(r.margin, r.sellCurrency, t),
-                            r.estimated,
-                          )}
-                        </span>
-                        {r.marginPct !== null ? (
-                          <div className="text-xs font-normal text-zinc-500">
-                            {approx(
-                              `${r.marginPct.toLocaleString(t.intl, { maximumFractionDigits: 1 })}%`,
-                              r.estimated,
-                            )}
-                          </div>
-                        ) : null}
-                        {(() => {
-                          const effect = fxEffectText(t, r);
-                          return effect ? (
-                            <div
-                              title={effect.title}
-                              className={cx(
-                                "text-xs font-medium",
-                                effect.negative
-                                  ? "text-red-700"
-                                  : "text-emerald-700",
-                              )}
-                              data-fx-effect=""
-                            >
-                              {effect.text}
-                            </div>
-                          ) : null;
-                        })()}
-                      </>
+                    {r.margin !== null && live(r) ? (
+                      <span className={cx(r.margin < 0 && "text-red-700")}>
+                        {approx(
+                          formatMoney(r.margin, r.sellCurrency, t),
+                          r.estimated,
+                        )}
+                      </span>
                     ) : (
                       "—"
                     )}
                   </Td>
-                  <Td className="whitespace-nowrap text-right">
-                    <ChatOpenButton
-                      target={{ orderId: r.order.id }}
-                      label={t("chat.open")}
-                    />
+                  <Td className="whitespace-nowrap tabular-nums">
+                    {r.margin !== null && live(r) ? pctText(r) : "—"}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {(() => {
+                      const effect = effectValue(r);
+                      return effect ? (
+                        <span
+                          title={effect.title}
+                          className={cx(
+                            "font-medium",
+                            effect.negative
+                              ? "text-red-700"
+                              : "text-emerald-700",
+                          )}
+                          data-fx-effect=""
+                        >
+                          {effect.value}
+                        </span>
+                      ) : (
+                        "—"
+                      );
+                    })()}
+                  </Td>
+                  <Td className="text-right">
+                    {(() => {
+                      const here = rowId === r.order.id && live(r);
+                      return (
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {live(r) && r.missingFx.length > 0 ? (
+                            <FxInform
+                              t={t}
+                              orderId={r.order.id}
+                              payments={r.missingFx}
+                              open={here && !!errorText}
+                            />
+                          ) : null}
+                          <ChatOpenButton
+                            target={{ orderId: r.order.id }}
+                            label={t("chat.open")}
+                          />
+                          {here && fxSaved === "saved" ? (
+                            <p
+                              className="w-full max-w-44 text-left text-xs font-medium text-emerald-700"
+                              data-fx-saved=""
+                            >
+                              {t("finance.fx.savedShort")}
+                            </p>
+                          ) : null}
+                          {here && errorText ? (
+                            <p
+                              className="w-full max-w-44 text-left text-xs font-medium text-red-700"
+                              role="alert"
+                              data-fx-error=""
+                            >
+                              {errorText}
+                            </p>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
                   </Td>
                 </tr>
               ))}

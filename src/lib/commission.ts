@@ -149,7 +149,7 @@ export interface ReplacedRule {
   componentName: string;
   itemName: string | null;
   byAgreementName: string;
-  reason: "individual" | "priority" | "specific";
+  reason: "individual" | "priority" | "specific" | "partnerType";
 }
 
 export interface ComputedEntry {
@@ -311,6 +311,40 @@ export function computeCommissions(
       continue;
     }
     byBeneficiary.set(who, [...(byBeneficiary.get(who) ?? []), a]);
+  }
+
+  // O fornecedor do pedido vale tanto para o tipo Fornecedor quanto para o
+  // tipo do cadastro dele (Supplier/Trading, Factory; dono, 07/12/2026): o
+  // acordo do tipo do cadastro substitui o do tipo Fornecedor, para o mesmo
+  // fornecedor não receber duas vezes pelo mesmo pedido.
+  for (const [who, list] of byBeneficiary) {
+    const byType = (a: AgreementDef) =>
+      !a.beneficiaryPartyId && !!a.beneficiaryType;
+    const own = list.find(
+      (a) =>
+        byType(a) &&
+        a.beneficiaryType !== "supplier" &&
+        op.supplierId === who &&
+        op.partiesByType[a.beneficiaryType!] === who,
+    );
+    if (!own) continue;
+    const generic = list.filter(
+      (a) => byType(a) && a.beneficiaryType === "supplier",
+    );
+    if (!generic.length) continue;
+    for (const g of generic)
+      for (const c of g.components)
+        result.replaced.push({
+          agreementName: g.name,
+          componentName: c.name,
+          itemName: null,
+          byAgreementName: own.name,
+          reason: "partnerType",
+        });
+    byBeneficiary.set(
+      who,
+      list.filter((a) => !generic.includes(a)),
+    );
   }
 
   for (const [who, list] of byBeneficiary) {

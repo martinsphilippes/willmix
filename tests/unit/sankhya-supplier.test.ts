@@ -1,9 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
 import {
+  findSankhyaPartner,
   findSankhyaSupplier,
   isSankhyaSupplierType,
+  partyTypeFromSankhya,
   sankhyaSuppliersByCode,
+  supplierTypeFromView,
 } from "@/lib/sankhya-supplier";
 
 /*
@@ -91,5 +94,133 @@ describe("carga do Sankhya", () => {
       (p) => p.sankhyaCode === "62387",
     );
     expect(same).toHaveLength(1);
+  });
+});
+
+describe("Despachante reclassificado no portal (dono, 04/12/2026)", () => {
+  it("a regra pura acha o parceiro do código, nunca o cliente", () => {
+    const parties = [
+      { id: "c", type: "customer" as const, sankhyaCode: "80" },
+      { id: "b", type: "broker" as const, sankhyaCode: "80" },
+    ];
+    expect(findSankhyaPartner(parties, "80")?.id).toBe("b");
+    expect(findSankhyaPartner([parties[0]], "80")).toBeUndefined();
+  });
+
+  it("a carga atualiza o Despachante do código, sem criar outro Fornecedor", async () => {
+    const store = getStore();
+    const kept = await store.create("parties", {
+      ...PARTY_EXTRA_DEFAULTS,
+      type: "broker",
+      name: "DESPACHANTE TESTE",
+      country: "BRASIL",
+      email: null,
+      phone: null,
+      taxId: null,
+      notes: null,
+      sankhyaCode: "77080",
+      active: true,
+    });
+    const party = await upsertParty(
+      await importContext(admin, true),
+      "partners",
+      "77080",
+      {
+        type: "supplier",
+        name: "DESPACHANTE TESTE LTDA",
+        taxId: null,
+        active: true,
+        sankhyaType: null,
+      },
+    );
+    expect(party.id).toBe(kept.id);
+    expect(party.type).toBe("broker");
+    expect(
+      (await store.list("parties")).filter((p) => p.sankhyaCode === "77080"),
+    ).toHaveLength(1);
+  });
+});
+
+describe("tipo pelo Sankhya (dono, 03/12/2026)", () => {
+  it("lê o TIPO_FORNECEDOR sem caixa nem acento", () => {
+    expect(partyTypeFromSankhya("Trading")).toBe("trading");
+    expect(partyTypeFromSankhya(" SUPPLIER ")).toBe("trading");
+    expect(partyTypeFromSankhya("Supplier/Trading")).toBe("trading");
+    expect(partyTypeFromSankhya("Factory")).toBe("factory");
+    expect(partyTypeFromSankhya("FÁBRICA")).toBe("factory");
+    expect(partyTypeFromSankhya("fabricante")).toBe("factory");
+    expect(partyTypeFromSankhya("Fornecedor")).toBe("supplier");
+  });
+
+  it("vazio ou desconhecido não muda o tipo", () => {
+    for (const v of [null, undefined, "", "  ", "Outro", 3])
+      expect(partyTypeFromSankhya(v)).toBeNull();
+  });
+
+  it("usa o código quando o nome vem vazio", () => {
+    expect(
+      supplierTypeFromView({
+        TIPO_FORNECEDOR: null,
+        COD_TIPO_FORNECEDOR: null,
+      }),
+    ).toBeNull();
+    expect(
+      supplierTypeFromView({
+        TIPO_FORNECEDOR: "",
+        COD_TIPO_FORNECEDOR: "Factory",
+      }),
+    ).toBe("factory");
+    expect(
+      supplierTypeFromView({
+        TIPO_FORNECEDOR: "Trading",
+        COD_TIPO_FORNECEDOR: "F",
+      }),
+    ).toBe("trading");
+  });
+
+  it("a carga troca o tipo do cadastro do código e cria no tipo do Sankhya", async () => {
+    const store = getStore();
+    const kept = await store.create("parties", {
+      ...PARTY_EXTRA_DEFAULTS,
+      type: "supplier",
+      name: "TIPO TESTE",
+      country: "CHINA",
+      email: null,
+      phone: null,
+      taxId: null,
+      notes: null,
+      sankhyaCode: "77001",
+      active: true,
+    });
+    const ctx = await importContext(admin, true);
+    const base = {
+      type: "supplier" as const,
+      taxId: null,
+      active: true,
+    };
+    const updated = await upsertParty(ctx, "partners", "77001", {
+      ...base,
+      name: "TIPO TESTE",
+      sankhyaType: "factory",
+    });
+    expect(updated.id).toBe(kept.id);
+    expect(updated.type).toBe("factory");
+    expect(ctx.out.at(-1)?.reason).toContain("factory");
+    // Sem o tipo do Sankhya, o tipo do portal fica.
+    const same = await upsertParty(ctx, "partners", "77001", {
+      ...base,
+      name: "TIPO TESTE",
+      sankhyaType: null,
+    });
+    expect(same.type).toBe("factory");
+    const created = await upsertParty(ctx, "partners", "77002", {
+      ...base,
+      name: "TIPO NOVO",
+      sankhyaType: "trading",
+    });
+    expect(created.type).toBe("trading");
+    expect(
+      (await store.list("parties")).filter((p) => p.sankhyaCode === "77001"),
+    ).toHaveLength(1);
   });
 });

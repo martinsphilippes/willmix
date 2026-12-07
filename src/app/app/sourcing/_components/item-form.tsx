@@ -131,6 +131,7 @@ export function ItemForm({
               <PartyPicker
                 name="supplierId"
                 type="supplier"
+                alsoTypes={["trading", "supplier_partner", "factory"]}
                 initial={
                   registered
                     ? { id: registered.id, name: registered.name }
@@ -170,6 +171,7 @@ export function ItemForm({
           </Field>
           <Field label={t("sourcing.item.line")}>
             <Select
+              search
               name="lineId"
               defaultValue={item?.lineId ?? ""}
               className={bigField}

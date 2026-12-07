@@ -38,6 +38,11 @@ export const pt = {
   "containers.boxes": "Caixas",
   "containers.cbmUsed": "CBM usado / capacidade",
   "containers.soldAvailable": "Vendido / disponível",
+  "containers.col.capacity": "Capacidade (m³)",
+  "containers.col.etd": "ETD",
+  "containers.col.cbmUsed": "CBM usado (m³)",
+  "containers.col.photo": "Foto",
+  "containers.col.actions": "Ações",
   "containers.sold": "Vendido",
   "containers.available": "Disponível",
   "containers.weight": "Peso",
@@ -130,7 +135,7 @@ export const pt = {
   "settings.section.containers": "Containers",
   "settings.section.compliance": "Conformidade e pós-venda",
   "settings.hint.complianceGateEnabled":
-    "Produto sem certificação válida exigida pela linha entra na fila de revisão e o pedido ganha uma conferência obrigatória.",
+    "Produto sem certificação válida exigida pela família entra na fila de revisão e o pedido ganha uma conferência obrigatória.",
   "settings.hint.afterSalesEnabled":
     "Ao concluir a entrega, abre a avaliação de pós-venda para o cliente (experiência, problemas, interesse em repor).",
   "settings.hint.certificationExpiryWarningDays":
@@ -190,6 +195,11 @@ export const en: Record<keyof typeof pt, string> = {
   "containers.boxes": "Boxes",
   "containers.cbmUsed": "CBM used / capacity",
   "containers.soldAvailable": "Sold / available",
+  "containers.col.capacity": "Capacity (m³)",
+  "containers.col.etd": "ETD",
+  "containers.col.cbmUsed": "CBM used (m³)",
+  "containers.col.photo": "Photo",
+  "containers.col.actions": "Actions",
   "containers.sold": "Sold",
   "containers.available": "Available",
   "containers.weight": "Weight",
@@ -336,6 +346,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "containers.boxes": "箱数",
   "containers.cbmUsed": "已用 CBM / 容量",
   "containers.soldAvailable": "已售 / 可售",
+  "containers.col.capacity": "容量（m³）",
+  "containers.col.etd": "ETD",
+  "containers.col.cbmUsed": "已用体积（m³）",
+  "containers.col.photo": "照片",
+  "containers.col.actions": "操作",
   "containers.sold": "已售",
   "containers.available": "可售",
   "containers.weight": "重量",
@@ -419,7 +434,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.section.containers": "集装箱",
   "settings.section.compliance": "合规与售后",
   "settings.hint.complianceGateEnabled":
-    "产品缺少产品线要求的有效认证时进入复核队列，订单增加一项必需的核对。",
+    "产品缺少品类要求的有效认证时进入复核队列，订单增加一项必需的核对。",
   "settings.hint.afterSalesEnabled":
     "交付完成后为客户打开售后评价（体验、问题、复购意向）。",
   "settings.hint.certificationExpiryWarningDays":

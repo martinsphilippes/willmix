@@ -5,6 +5,7 @@ import {
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -262,7 +263,7 @@ test("Encomendas: o rascunho abre a mesma tela de detalhes, só para consulta", 
 test("Encomendas: o número abre os detalhes do registro certo (rascunho de um cliente, enviada de outro)", async ({
   page,
 }) => {
-  // A enviada: o João (Loja do João) pede a boneca, 100 caixas de 48.
+  // A enviada: o João (Loja do João) pede a boneca, 565 caixas de 48.
   await login(page, "joao@lojista.com");
   await page.goto("/app/requests/new");
   const line = page.locator('[data-request-item="0"]');
@@ -272,8 +273,8 @@ test("Encomendas: o número abre os detalhes do registro certo (rascunho de um c
   await expect(line.locator('[role="status"]').first()).toBeVisible();
   await line
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+    .fill("565");
+  await sendRequest(page);
   await page.waitForURL(/\/app\/requests\/batch\/[^/?]+\?created=1/);
   const sentPath = new URL(page.url()).pathname;
 
@@ -352,7 +353,7 @@ test("Encomendas: o número abre os detalhes do registro certo (rascunho de um c
     await expect(page.locator("[data-request-turn]").first()).toBeVisible();
     const items = page.locator("[data-batch-item]");
     await expect(items).toHaveCount(1);
-    await expect(items.locator("[data-batch-pieces]")).toHaveText("4.800");
+    await expect(items.locator("[data-batch-pieces]")).toHaveText("27.120");
     await expect(page.locator("main")).not.toContainText(other);
   };
 
@@ -482,7 +483,10 @@ test("Encomendas: o administrador conclui e envia o rascunho de outro login pelo
   const draftRow = page.locator(`[data-request-list-draft="${draftId}"]`);
   await expect(draftRow).toBeVisible();
   const next = draftRow.locator('[data-request-next="draft"]');
-  await expect(next).toContainText("Otávio Operador");
+  // Quem salvou, na coluna "Com quem está" (dono, 06/12/2026).
+  await expect(draftRow.locator('[data-request-with="draft"]')).toContainText(
+    "Otávio Operador",
+  );
   const resume = next.locator("[data-request-draft-resume]");
   await expect(resume).toHaveText("Concluir e enviar");
   await expect(resume).toHaveAttribute("href", formPath);
@@ -550,11 +554,12 @@ test("Encomendas: o administrador conclui e envia o rascunho de outro login pelo
   );
   await chooseCustomerLogin(page, "joao@lojista.com");
   await expect(row.locator('[role="status"]').first()).toBeVisible();
+  // 565 caixas: um 40HC com 99,8% (a trava da ocupação, dono, 07/12/2026).
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
+    .fill("565");
   await fillCustomerContacts(page, "loja-joao");
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page, { open: false });
   // A solicitação nasce com o número do rascunho.
   await expect(page.getByRole("heading", { level: 1 })).toContainText(

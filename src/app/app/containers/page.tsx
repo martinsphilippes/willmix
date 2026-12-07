@@ -69,16 +69,15 @@ export default async function ContainersPage({
                 <tr>
                   <Th>{t("containers.code")}</Th>
                   <Th>{t("containers.type")}</Th>
+                  <Th className="text-right">{t("containers.col.capacity")}</Th>
+                  <Th>{t("containers.col.etd")}</Th>
                   <Th>{t("common.customer")}</Th>
                   <Th>{t("common.status")}</Th>
-                  <Th className="min-w-40">
-                    {t("containers.occupancy")}
-                    <span className="block text-[10px] font-medium normal-case tracking-normal text-zinc-400">
-                      {t("containers.cbmUsed")}
-                    </span>
-                  </Th>
+                  <Th className="min-w-32">{t("containers.occupancy")}</Th>
+                  <Th className="text-right">{t("containers.col.cbmUsed")}</Th>
                   <Th className="text-right">{t("containers.boxes")}</Th>
-                  <Th>{t("containers.soldAvailable")}</Th>
+                  <Th className="text-right">{t("containers.sold")}</Th>
+                  <Th className="text-right">{t("containers.available")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -88,15 +87,13 @@ export default async function ContainersPage({
                       <TextLink href={`/app/containers/${row.container.id}`}>
                         {row.container.code}
                       </TextLink>
-                      <span className="block text-xs text-zinc-500">
-                        ETD {formatDate(row.container.etd, t)}
-                      </span>
+                    </Td>
+                    <Td className="whitespace-nowrap">{row.container.type}</Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {formatNumber(row.container.capacityCbm, t.intl)}
                     </Td>
                     <Td className="whitespace-nowrap">
-                      {row.container.type}
-                      <span className="block text-xs text-zinc-500">
-                        {formatNumber(row.container.capacityCbm, t.intl)} m³
-                      </span>
+                      {formatDate(row.container.etd, t)}
                     </Td>
                     <Td>{row.customerName ?? t("containers.noCustomer")}</Td>
                     <Td className="whitespace-nowrap">
@@ -121,22 +118,23 @@ export default async function ContainersPage({
                           {formatPercent(row.usage.occupancyPercent, t.intl)}
                         </span>
                       </div>
-                      <span className="mt-1 block whitespace-nowrap text-xs tabular-nums text-zinc-500">
-                        {formatNumber(row.usage.totalCbm, t.intl, 4)} /{" "}
-                        {formatNumber(row.container.capacityCbm, t.intl)} m³
-                      </span>
+                    </Td>
+                    <Td
+                      className={cx(
+                        "whitespace-nowrap text-right tabular-nums",
+                        row.usage.overCapacity && "font-semibold text-red-700",
+                      )}
+                    >
+                      {formatNumber(row.usage.totalCbm, t.intl, 4)}
                     </Td>
                     <Td className="text-right tabular-nums">
                       {row.usage.boxes}
                     </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      <span className="font-medium text-emerald-700">
-                        {formatPercent(row.split.soldPercent, t.intl)}
-                      </span>{" "}
-                      <span className="text-zinc-400">/</span>{" "}
-                      <span className="text-zinc-700">
-                        {formatPercent(row.split.availablePercent, t.intl)}
-                      </span>
+                    <Td className="whitespace-nowrap text-right font-medium tabular-nums text-emerald-700">
+                      {formatPercent(row.split.soldPercent, t.intl)}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums text-zinc-700">
+                      {formatPercent(row.split.availablePercent, t.intl)}
                     </Td>
                   </tr>
                 ))}
@@ -166,7 +164,7 @@ export default async function ContainersPage({
               </div>
               <div className="min-w-0 @3xs:col-span-2 @lg:col-span-1">
                 <Field label={t("containers.type")}>
-                  <Select name="type" required className={bigField}>
+                  <Select search name="type" required className={bigField}>
                     {settings.containerTypes.map((type) => (
                       <option key={type.code} value={type.code}>
                         {t("containers.typeOption", {

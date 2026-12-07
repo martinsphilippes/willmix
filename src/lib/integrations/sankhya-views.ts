@@ -18,6 +18,12 @@ export const SUPPLIER_VIEW = "sankhya.VW_AD_FORNECEDOR_WELL";
 export const PRODUCT_VIEW = "sankhya.VW_AD_PRODUTO_WELL";
 export const PRODUCT_SUPPLIER_VIEW = "sankhya.VW_AD_PRODUTO_FORNECEDOR_WELL";
 export const SELLER_VIEW = "sankhya.VW_AD_VENDEDOR_WELL";
+/**
+ * Condições de pagamento de importação (técnico do Sankhya, 03/12/2026): as
+ * ativas, com o `COD_TIPO_NEGOCIACAO` que vai no CODTIPVENDA do pedido. É a
+ * lista do portal inteiro, também a do cliente (dono, 03/12/2026).
+ */
+export const IMPORT_PAYMENT_VIEW = "sankhya.VW_AD_CONDPAGTO_IMPORT_WELL";
 
 /** Colunas do dicionário de cada view (para avisar das que faltarem). */
 export const VIEW_COLUMNS = {

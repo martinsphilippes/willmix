@@ -1,3 +1,4 @@
+import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { can, holdersOf, type ActionKey } from "@/lib/auth/function-access";
@@ -141,7 +142,7 @@ function isTrading(user: User, order: Order) {
   return (
     user.role === "supplier" &&
     !!user.partyId &&
-    user.partyId === order.supplierId
+    ownsParty(user, order.supplierId)
   );
 }
 
@@ -149,7 +150,7 @@ function isAgent(user: User, order: Order) {
   return (
     user.role === "logistics" &&
     !!user.partyId &&
-    user.partyId === order.logisticsId
+    ownsParty(user, order.logisticsId)
   );
 }
 
@@ -163,7 +164,7 @@ async function canDo(user: User, order: Order, step: LotStepKey) {
   if (!isWellmix(user)) return false;
   const list = await holders(step === "supplier" ? DIRECTOR : EVIDENCE);
   // Sem ninguém com a ação na equipe, a Wellmix faz.
-  return list.length === 0 || list.some((u) => u.id === user.id);
+  return list.length === 0 || list.some((u) => ownsUser(user, u.id));
 }
 
 const canApprove = (user: User, order: Order) =>

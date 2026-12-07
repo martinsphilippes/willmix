@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { can, canSeeMoney } from "@/lib/auth/function-access";
 import {
@@ -8,7 +9,12 @@ import {
   isWellmix,
 } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
-import { getStore, type Order, type PaymentPlan, type User } from "@/lib/db";
+import {
+  getStore,
+  type Order,
+  type PaymentCondition,
+  type User,
+} from "@/lib/db";
 import {
   PAYMENT_HOLD_REASON,
   blockingInstallments,
@@ -37,8 +43,9 @@ import { notify, requesterTarget } from "./notifications";
  * Forma de pagamento do cliente no pedido (dono, 15/11/2026;
  * docs/CUSTOMER_PAYMENT.md):
  *
- * - Formas configuráveis (`payment_plans`, Configurações → Formas de
- *   pagamento): parcelas (% + evento + dias), alçada com quem aprova e juros
+ * - Condições de pagamento do Sankhya (`payment_conditions`, Cadastros →
+ *   Condições de pagamento; desde 03/12/2026, no lugar das formas do
+ *   portal): parcelas (% + evento + dias), alçada com quem aprova e juros
  *   compostos ao mês das parcelas depois da entrega.
  * - No pedido: a Wellmix (quem grava a venda ao cliente) escolhe a forma e o
  *   vendedor; com alçada, a forma fica "em aprovação" até quem responde
@@ -56,94 +63,125 @@ const log = (
   e: { action: string; entity: string; entityId: string; summary: string },
 ) => audit(user, e.action, e.entity, e.entityId, e.summary);
 
-/** As formas de partida (dono, 15/11/2026; a forma 1 era igual à 2). */
-export const DEFAULT_PAYMENT_PLANS: ReadonlyArray<
-  Pick<PaymentPlan, "name" | "installments" | "sortOrder">
-> = [
-  {
-    name: "10% no pedido; 90% no embarque",
-    installments: [
-      { percent: 10, event: "order", days: 0 },
-      { percent: 90, event: "shipment", days: 0 },
-    ],
-    sortOrder: 1,
-  },
-  {
-    name: "20% no pedido; 0% no embarque; 80% na Presença de Carga",
-    installments: [
-      { percent: 20, event: "order", days: 0 },
-      { percent: 0, event: "shipment", days: 0 },
-      { percent: 80, event: "cargo_presence", days: 0 },
-    ],
-    sortOrder: 2,
-  },
-];
+/**
+ * Condições de pagamento (dono, 03/12/2026; docs/CUSTOMER_PAYMENT.md, seção
+ * 9): uma fonte só, as do Sankhya (`payment_conditions`, TGFTPV, trazidas
+ * pela carga). O portal guarda em cada uma só o que o Sankhya não tem:
+ * parcelas pelos marcos do pedido, alçada e juros depois da entrega, e a
+ * marca "Usada para cliente". As antigas formas do portal (`payment_plans`)
+ * não são mais semeadas nem oferecidas; os pedidos que as escolheram
+ * guardam a cópia e seguem iguais.
+ */
 
-/** As formas, em ordem; sem nenhuma gravada, grava as de partida. */
-export async function listPaymentPlans(): Promise<PaymentPlan[]> {
-  const store = getStore();
-  let plans = await store.list("payment_plans");
-  if (!plans.length) {
-    for (const p of DEFAULT_PAYMENT_PLANS)
-      await store.create("payment_plans", {
-        ...p,
-        requiresApproval: false,
-        approverUserId: null,
-        monthlyInterestPercent: null,
-        active: true,
-        updatedByUserId: null,
-      });
-    plans = await store.list("payment_plans");
-  }
-  return plans.sort(
-    (a, b) =>
-      (a.sortOrder ?? 999) - (b.sortOrder ?? 999) ||
-      a.name.localeCompare(b.name),
+/** Todas as condições, pelo código. */
+export async function listPaymentConditions(): Promise<PaymentCondition[]> {
+  return (await getStore().list("payment_conditions")).sort(
+    (a, b) => a.code - b.code || a.name.localeCompare(b.name),
   );
 }
 
-export interface PaymentPlanInput {
-  name: string;
+/**
+ * A condição serve ao cliente: ativa no Sankhya e, quando o administrador já
+ * marcou alguma "Usada para cliente", marcada (dono, 03/12/2026: sem nenhuma
+ * marcada, todas as ativas; o técnico vai deixar na view só as que podem ser
+ * usadas). A marcada precisa das parcelas certas; sem nenhuma marcada, a
+ * condição sem parcelas vale sem a previsão das parcelas.
+ * `anyMarked` diz se alguma condição está marcada; sem ele, a condição
+ * precisa estar marcada (a regra estrita, usada na tela do cadastro).
+ */
+export function isCustomerCondition(
+  c: PaymentCondition,
+  anyMarked = true,
+): boolean {
+  if (!c.active) return false;
+  if (anyMarked && !c.customerUse) return false;
+  const installments = c.installments ?? [];
+  if (!installments.length) return !anyMarked;
+  return !planProblem({
+    installments,
+    monthlyInterestPercent: c.monthlyInterestPercent ?? null,
+    requiresApproval: !!c.requiresApproval,
+    approverUserId: c.approverUserId ?? null,
+  });
+}
+
+/** Alguma condição marcada "Usada para cliente"? */
+export function anyCustomerMarked(all: readonly PaymentCondition[]): boolean {
+  return all.some((c) => c.active && !!c.customerUse);
+}
+
+/** A condição é oferecida ao cliente hoje (pela regra acima). */
+export async function offeredToCustomer(c: PaymentCondition): Promise<boolean> {
+  return isCustomerCondition(
+    c,
+    anyCustomerMarked(await listPaymentConditions()),
+  );
+}
+
+/** As condições que a Nova solicitação e o pedido oferecem ao cliente. */
+export async function listCustomerConditions(): Promise<PaymentCondition[]> {
+  const all = await listPaymentConditions();
+  const marked = anyCustomerMarked(all);
+  return all.filter((c) => isCustomerCondition(c, marked));
+}
+
+/** Nome da condição na tela e na cópia do pedido: "código · nome". */
+export const conditionLabel = (c: Pick<PaymentCondition, "code" | "name">) =>
+  `${c.code} · ${c.name}`;
+
+export interface ConditionTermsInput {
   installments: PaymentPlanInstallment[];
   requiresApproval: boolean;
   approverUserId: string | null;
   monthlyInterestPercent: number | null;
-  active: boolean;
-  sortOrder: number | null;
+  customerUse: boolean;
+  notes: string | null;
 }
 
-/** Quem configura as formas: o administrador. */
-export const canManagePaymentPlans = (user: User) => isAdmin(user);
+/** Quem configura as condições: o administrador. */
+export const canManagePaymentConditions = (user: User) => isAdmin(user);
 
-export async function savePaymentPlan(
+/**
+ * Grava a parte do portal de uma condição (o código, o nome e a situação
+ * são do Sankhya e não mudam aqui). Com parcelas ou marcada para o
+ * cliente, a conta tem de fechar (100%, alçada com quem aprova).
+ */
+export async function savePaymentConditionTerms(
   user: User,
-  id: string | null,
-  input: PaymentPlanInput,
-): Promise<PaymentPlan> {
-  if (!canManagePaymentPlans(user)) throw new ForbiddenError();
-  const problem = planProblem(input);
-  if (problem) throw new Error(problem);
+  id: string,
+  input: ConditionTermsInput,
+): Promise<PaymentCondition> {
+  if (!canManagePaymentConditions(user)) throw new ForbiddenError();
   const store = getStore();
-  if (input.approverUserId) {
+  const before = await store.get("payment_conditions", id);
+  if (!before) throw new Error("not_found");
+  if (input.installments.length || input.customerUse) {
+    const problem = planProblem(input);
+    if (problem) throw new Error(problem);
+  }
+  if (input.requiresApproval && input.approverUserId) {
     const approver = await store.get("users", input.approverUserId);
     if (!approver?.active || !isWellmix(approver))
       throw new Error("plan_approver");
   }
-  const data = {
-    ...input,
-    name: input.name.trim().slice(0, 160),
+  const saved = await store.update("payment_conditions", id, {
+    installments: input.installments.length ? input.installments : null,
+    requiresApproval: input.requiresApproval,
     approverUserId: input.requiresApproval ? input.approverUserId : null,
+    monthlyInterestPercent: input.monthlyInterestPercent,
+    customerUse: input.customerUse,
+    notes: input.notes?.trim().slice(0, 2000) || null,
     updatedByUserId: user.id,
-  };
-  const saved = id
-    ? await store.update("payment_plans", id, data)
-    : await store.create("payment_plans", data);
-  await log(user, {
-    action: id ? "paymentPlan.update" : "paymentPlan.create",
-    entity: "payment_plans",
-    entityId: saved.id,
-    summary: saved.name,
   });
+  await audit(
+    user,
+    "payment_condition.terms",
+    "payment_condition",
+    id,
+    `Condição de pagamento ${conditionLabel(saved)}${saved.customerUse ? " · usada para cliente" : ""}`,
+    before,
+    saved,
+  );
   return saved;
 }
 
@@ -211,8 +249,9 @@ export interface CustomerPaymentView {
  */
 export function customerPaymentVisible(user: User, order: Order): boolean {
   const plan = order.customerPaymentPlan ?? null;
-  const seller = !!order.sellerUserId && order.sellerUserId === user.id;
-  const approver = !!plan?.approverUserId && plan.approverUserId === user.id;
+  const seller = !!order.sellerUserId && ownsUser(user, order.sellerUserId);
+  const approver =
+    !!plan?.approverUserId && ownsUser(user, plan.approverUserId);
   const sees = isWellmix(user)
     ? canSeeMoney(user) ||
       can(user, "sale.record") ||
@@ -236,8 +275,9 @@ export async function customerPaymentView(
 ): Promise<CustomerPaymentView | null> {
   const wellmix = isWellmix(user);
   const plan = order.customerPaymentPlan ?? null;
-  const seller = !!order.sellerUserId && order.sellerUserId === user.id;
-  const approver = !!plan?.approverUserId && plan.approverUserId === user.id;
+  const seller = !!order.sellerUserId && ownsUser(user, order.sellerUserId);
+  const approver =
+    !!plan?.approverUserId && ownsUser(user, plan.approverUserId);
   if (!customerPaymentVisible(user, order)) return null;
   const events = plan
     ? await paymentEventDates(order, plan)
@@ -294,14 +334,21 @@ export async function chooseOrderPaymentPlan(
   if (!isWellmix(user) || !can(user, "sale.record")) throw new ForbiddenError();
   const store = getStore();
   const order = await liveOrder(orderId);
-  const plan = await store.get("payment_plans", input.planId);
-  if (!plan || !plan.active) throw new Error("plan_unavailable");
+  const previous = order.customerPaymentPlan ?? null;
+  // Mesma forma (só o vendedor ou o NUNOTA mudam): fica a cópia gravada,
+  // também a de uma forma antiga do portal ou de uma condição desmarcada.
+  const samePlan = !!previous && previous.planId === input.planId;
+  // Forma nova: a condição do Sankhya marcada para o cliente (dono,
+  // 03/12/2026; docs/CUSTOMER_PAYMENT.md, seção 9).
+  const condition = samePlan
+    ? null
+    : await store.get("payment_conditions", input.planId);
+  if (!samePlan && (!condition || !(await offeredToCustomer(condition))))
+    throw new Error("plan_unavailable");
   if (input.sellerUserId) {
     const seller = await store.get("users", input.sellerUserId);
     if (!seller?.active || !isWellmix(seller)) throw new Error("plan_seller");
   }
-  const previous = order.customerPaymentPlan ?? null;
-  const samePlan = previous?.planId === plan.id;
   // Com boleto já emitido, a forma não muda (o boleto é de uma parcela dela).
   if (!samePlan && (order.customerCharges ?? []).length)
     throw new Error("plan_has_charges");
@@ -309,13 +356,16 @@ export async function chooseOrderPaymentPlan(
   const next: OrderPaymentPlan = samePlan
     ? { ...previous!, saleNunota: input.saleNunota }
     : {
-        planId: plan.id,
-        name: plan.name,
-        installments: plan.installments,
-        monthlyInterestPercent: plan.monthlyInterestPercent,
-        requiresApproval: plan.requiresApproval,
-        approverUserId: plan.requiresApproval ? plan.approverUserId : null,
-        status: plan.requiresApproval ? "pending" : "approved",
+        planId: condition!.id,
+        conditionCode: condition!.code,
+        name: conditionLabel(condition!),
+        installments: condition!.installments ?? [],
+        monthlyInterestPercent: condition!.monthlyInterestPercent ?? null,
+        requiresApproval: !!condition!.requiresApproval,
+        approverUserId: condition!.requiresApproval
+          ? (condition!.approverUserId ?? null)
+          : null,
+        status: condition!.requiresApproval ? "pending" : "approved",
         chosenByUserId: user.id,
         chosenAt: now,
         decidedByUserId: null,
@@ -364,7 +414,10 @@ export async function decideOrderPaymentPlan(
   const order = await liveOrder(orderId);
   const plan = order.customerPaymentPlan;
   if (!plan || plan.status !== "pending") throw new Error("plan_not_pending");
-  if (!isWellmix(user) || !(plan.approverUserId === user.id || isAdmin(user)))
+  if (
+    !isWellmix(user) ||
+    !(ownsUser(user, plan.approverUserId) || isAdmin(user))
+  )
     throw new ForbiddenError();
   const next: OrderPaymentPlan = {
     ...plan,

@@ -1,3 +1,4 @@
+import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import "server-only";
 
 import {
@@ -24,6 +25,7 @@ import {
   uploadDocument,
   type PhotoSource,
 } from "./documents";
+import { lineWithRules } from "./family-rules";
 
 /**
  * Sourcing: visitas a fornecedores, produtos encontrados e negociação,
@@ -229,6 +231,8 @@ export async function setPrimaryPhoto(user: User, photoId: string) {
   const store = getStore();
   const photo = await store.get("product_photos", photoId);
   if (!photo) throw new Error("photo_not_found");
+  // A foto na balança nunca é a capa (dono, 04/12/2026): o cliente não a vê.
+  if (photo.kind === "weight_scale") throw new Error("photo_scale_primary");
   const siblings = await store.list("product_photos", {
     filter: photo.productId
       ? { productId: photo.productId }
@@ -456,7 +460,8 @@ export async function loadProductSheet(productId: string) {
       product.supplierId
         ? store.get("parties", product.supplierId)
         : Promise.resolve(null),
-      store.get("product_lines", product.lineId),
+      // Com as regras da família (prompts e atributos; dono, 03/12/2026).
+      lineWithRules(product.lineId),
       store.list("documents", { filter: { productId } }),
       product.sourcingItemId
         ? store.get("sourcing_items", product.sourcingItemId)
@@ -536,7 +541,10 @@ export async function loadSourcingLists(
       orderBy: "visitedAt",
       direction: "desc",
     }),
-    store.list("parties", { filter: { type: "supplier" }, orderBy: "name" }),
+    store.list("parties", {
+      filter: { type: [...SANKHYA_SUPPLIER_TYPES] },
+      orderBy: "name",
+    }),
   ]);
   return { items, visits, suppliers };
 }

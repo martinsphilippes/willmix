@@ -304,7 +304,7 @@ Vale por cima do que está antes nesta tela (`/app/product-registration/<id>`):
 - **GP (Gerente de produto)**: dono do book. Vê e faz tudo do book (travar, destravar, trabalhar os itens e a Seleção). Não cadastra: no padrão do código, a função Gerente de produto não tem mais a tela Cadastrar produto (`FUNCTION_SCREENS.product_manager`). Abre o cadastro do item dele só para consultar e responder na conversa, com os campos acinzentados.
 - **Cadastro (time de cadastro de produtos)**: cadastra. Tem a tela Cadastrar produto e não tem mais a tela Book no padrão (`FUNCTION_SCREENS.catalog`): não edita nem trabalha books.
 - No cabeçalho do cadastro, os atalhos (consulta, book e produto) aparecem só para quem abre a tela de destino; sem a tela, o produto aparece como texto.
-- **Comprador**: não cadastra (dono, 01/12/2026): sem a tela Cadastrar produto no padrão (`FUNCTION_SCREENS.buyer`).
+- **Comprador**: ~~não cadastra (dono, 01/12/2026)~~. **Cadastra (dono, 04/12/2026, corrige a de 01/12/2026: "a decisão anterior foi errada, o comprador cadastra produto")**: a tela Cadastrar produto voltou para o Comprador no padrão do código (`FUNCTION_SCREENS.buyer`) e na função gravada em produção (Equipe → Funções e acessos). Com a fase 1 do go-live, a área Cadastrar produto já está liberada.
 - **Planejamento**: não cadastra (dono, 01/12/2026). O padrão do código já não tinha a tela; em produção ela vinha herdada da Cotação e foi tirada.
 - Em produção valem as funções gravadas em Equipe → Funções e acessos. Antes, o Gerente de produto e o Comprador herdavam o Cadastrar produto pela Cotação (`SCREEN_PARENT`) e o Cadastro tinha o Book. Aplicado em 01/12/2026 (a pedido do dono), só nessas três funções e só nessas telas: Comprador e Gerente de produto sem o Cadastrar produto; Cadastro com o Cadastrar produto e sem o Book. As três passaram a ter a lista de telas conhecidas (`knownScreens`), para não herdarem de novo. Na mesma data, também o Planejamento (sem o Cadastrar produto, com `knownScreens`). As diretorias continuam com o Cadastrar produto.
 
@@ -323,11 +323,11 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 
 ### No Sankhya
 
-| O quê | Como |
-|---|---|
-| Cód. da Linha | `DatasetSP.save` na `AD_LINHA` (`LINHA`); o Sankhya numera e o `CODLINHA` volta na resposta |
-| Grupo | o próximo código pela `VW_AD_PROXIMO_GRUPO_WELL` (`CODGRUPAI` = nível de cima) e `DatasetSP.save` na `GrupoProduto` (`CODGRUPOPROD`, `DESCRGRUPOPROD`, `CODGRUPAI`, `ANALITICO`, `ATIVO = S`) |
-| Layout | `DatasetSP.save` na `AD_LAYOUTS` (`DESCRICAO`, `CODMARCAWELL`, `LINK`, `ATIVO = S`); o Sankhya numera |
+| O quê         | Como                                                                                                                                                                                          |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cód. da Linha | `DatasetSP.save` na `AD_LINHA` (`LINHA`); o Sankhya numera e o `CODLINHA` volta na resposta                                                                                                   |
+| Grupo         | o próximo código pela `VW_AD_PROXIMO_GRUPO_WELL` (`CODGRUPAI` = nível de cima) e `DatasetSP.save` na `GrupoProduto` (`CODGRUPOPROD`, `DESCRGRUPOPROD`, `CODGRUPAI`, `ANALITICO`, `ATIVO = S`) |
+| Layout        | `DatasetSP.save` na `AD_LAYOUTS` (`DESCRICAO`, `CODMARCAWELL`, `LINK`, `ATIVO = S`); o Sankhya numera                                                                                         |
 
 - Os nomes vão em maiúsculas, como o Sankhya guarda. O do grupo tem até 30 letras.
 - `ANALITICO` = S só no grupo (último nível); Coleção e Sub grupo vão com N. Se a view disser o contrário para o nível escolhido, nada é criado e a tela avisa.
@@ -350,12 +350,42 @@ Os três campos vêm do Sankhya e, quando falta a opção, quem cadastra cria al
 
 Três telas novas, depois de Materiais: **Grupos de produto**, **Cód. da Linha** e **Layouts de embalagem** (`/app/registry/group`, `/line` e `/layout`). Cada uma mostra o que o Sankhya tem (busca, "Atualizar do Sankhya") e o botão de criar, com o mesmo modal. Sem atalhos de uma para a outra no alto da tela: cada uma se abre pelo menu (dono, 01/12/2026). Vê quem abre Produtos; cria quem cadastra.
 
-A tela **Linhas** de sempre (`/app/lines`) não é o Cód. da Linha: as linhas do portal são os grupos do último nível do Sankhya, com o manual e o checklist de preparação. Elas nascem na carga e quando um grupo é escolhido ou criado; o portal não as cria no Sankhya por lá.
+A antiga tela **Linhas** (`/app/lines`) não era o Cód. da Linha: as linhas do portal são os grupos do último nível do Sankhya. Elas nascem na carga e quando um grupo é escolhido ou criado. Desde 03/12/2026 (dono, "Regras pela Família"; docs/PARTNER_FAMILIES.md) a tela saiu: as regras (checklist, certificações, IA, agência e divisão) ficam na família, em Cadastros → Famílias (Categoria), e as três tabelas daqui usam a tabela padrão, com todas as linhas.
 
 Código: `src/lib/sankhya-registry.ts`, `src/lib/services/sankhya-registry.ts`, `src/app/app/actions/sankhya-registry.ts`, `src/components/registry-create.tsx`, a opção `create` do `SearchPicker`, `src/app/app/registry/[kind]/page.tsx`.
+
+Uma informação por coluna (dono, 06/12/2026; docs/FLOW_MENU.md, "Tabelas dos passos", regra 1): em Grupos de produto, o código e o nome do Sub grupo, da Coleção e da Categoria saíram do "código - nome" numa célula só e viraram colunas separadas (Cód. sub grupo | Sub grupo | Cód. coleção | Coleção | Cód. categoria | Categoria); em Layouts de embalagem, Cód. marca | Marca Wellmix. Sem valor, "—".
 
 ### Ainda não confirmado
 
 - O teste das três inclusões com o usuário do portal (a consultoria testou com o dela).
 - O que a `VW_AD_PROXIMO_GRUPO_WELL` devolve em `ANALITICO` para cada nível (o portal espera S abaixo de um Sub grupo e N acima).
 - Se o `AD_CODLAYOUT` já está na tela do produto no Sankhya: campo fora do dicionário não é enviado.
+
+## Folha do pedido: DUN, embalagem, EAN e LI (dono, 06/12/2026)
+
+Para a folha do contrato ter tudo antes da assinatura (docs/ORDER_SIGNATURE.md, seção 2e):
+
+- **DUN-14 da caixa master** e **DUN-14 da caixa inner**: campos novos no bloco Embalagem, só do portal (não vão ao Sankhya); no Cadastrar, vão ao produto (`products.dun14Master`/`dun14Inner`, só dígitos).
+- **Medidas da embalagem individual** (altura, largura e profundidade, que já iam ao Sankhya): vão também ao produto do portal (`products.packHeightCm`/`packWidthCm`/`packLengthCm`).
+- **EAN**: lido do Sankhya na inclusão, junto com o código Wellmix (`readSku` lê `REFFORN` e `REFERENCIA`); nada novo é enviado.
+- **LI**: a escolhida na Mesa do NCM para o item do book vai ao produto (`products.importLicense`).
+
+## Lista por consulta e uma informação por coluna (dono, 06/12/2026)
+
+Duas propostas aprovadas pelo dono, pela regra "lista → consulta → produtos → produto" de docs/FLOW_MENU.md ("Pedido, depois produto" e "Regras de consistência de cada tela"):
+
+1. **Uma linha por consulta.** `/app/product-registration` lista as consultas de onde os produtos vieram (a solicitação ao fornecedor; os produtos abertos juntos têm o mesmo `batchId`, a antiga sem ele é a própria solicitação: `registrationInquiryKey`). Colunas: Consulta (nº, fixo) | Fornecedor (fixo) | Origem (Book nº, com o link, ou Cotação de compra) | Produtos | Cadastrados (x de y) | Completude média (a soma dos campos preenchidos dos produtos em aberto) | O que mais falta (o obrigatório que mais falta) | Próxima ação (a mais urgente, com quantos produtos) | Com quem está | Prazo (data) | Situação do prazo. Mesmo com um produto só, a consulta aparece (a mesma regra em toda linha). As abas: "A cadastrar" com as consultas que têm algum produto em aberto e "Cadastrados" com as que já estão todas cadastradas; os cards do passo continuam no alto, contando produtos. `registrationInquiries`, `registrationOverview(..., { inquiry })` em `src/lib/services/product-registration.ts`.
+2. **Produtos da consulta:** `/app/product-registration?consulta=<chave>` (a chave aceita também o id de qualquer solicitação da consulta) mostra o cabeçalho da consulta (voltar, nº, fornecedor, cadastrados x de y, "Abrir a consulta") e a tabela dos produtos dela, em aberto e cadastrados; cada produto abre o cadastro de sempre (`/app/product-registration/<id>`, sem mudança). Os links que já levavam a um produto (Consulta, pendência `product_registration`, ficha do produto, conversa com o GP) continuam indo direto ao produto.
+3. **Uma informação por coluna na tabela dos produtos.** Antes: Produto (nome + código · variação), O que falta (obrigatórios + "N campos em branco"), Responsável (nome + papel), Prazo (selo + data). Agora: Produto | Código | Variação; O que falta (os obrigatórios que faltam, por nome) | Faltam (nº) | Em branco (nº); Responsável | Papel (Último rascunho ou GP do book); Prazo (data) | Situação do prazo (selo). Entrou a **Próxima ação** (`registrationNextAction`): Completar o cadastro (falta obrigatório), Cadastrar o produto, Enviar ao Sankhya ou Esperar a amostra.
+
+Testes: `tests/unit/product-registration.test.ts` (a linha da consulta e o nível da consulta) e `tests/e2e/purchase-strategy.spec.ts` (abre a consulta antes do produto; `data-registration-inquiry`, `data-registration-inquiry-requests`, `data-registration-inquiry-open`).
+
+## Perguntas do memorial de certificação (dono, 06/12/2026)
+
+A certificadora precisa de dados que o Sankhya não tem (docs/CERTIFICATION.md, "Memorial de certificação por produto"). O dono decidiu perguntar já no cadastro, para o memorial do pedido nascer completo. Na seção **Certificações** entram as perguntas do memorial (`MEMORIAL_QUESTIONS`, campos `cm*`): restrição de faixa etária, possui EVA, pó/pasta/líquido/gel, cordão, ímã, pilha inclusa, laser, grampo, saco plástico, fecho metálico, material exterior (pelúcia), enchimento, costura e fixação de componentes.
+
+- Só no portal (`portalOnly`): não vão ao Sankhya.
+- O Sim/Não começa em branco ("—"): sem resposta, o memorial continua pedindo a resposta no passo Certificação; nunca vira "Não" sozinho.
+- Não são obrigatórias para cadastrar e não contam na completude do cadastro (`memorial` no campo).
+- O memorial do pedido lê as respostas pelo mesmo id, com a origem "Cadastrar produto".

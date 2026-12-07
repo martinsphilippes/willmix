@@ -10,6 +10,11 @@ import {
   type AccountSide,
 } from "@/lib/services/customer-accounts";
 import { canSeeMoney } from "@/lib/auth/function-access";
+import {
+  hasColumnFilters,
+  matchesColumnFilters,
+  readColumnFilters,
+} from "./filters";
 
 /** Mesmo CSV dos dois lados (cliente ou fornecedor). */
 export async function exportAccounts(request: NextRequest, side: AccountSide) {
@@ -19,13 +24,18 @@ export async function exportAccounts(request: NextRequest, side: AccountSide) {
   const t = await getT();
   const q = request.nextUrl.searchParams;
   const status = q.get("status");
-  const { rows } = await customerAccounts(
+  const filters = readColumnFilters((k) => q.get(k));
+  const { rows: all } = await customerAccounts(
     {
       q: (q.get("q") ?? "").slice(0, 120),
       status: status === "inactive" || status === "all" ? status : "active",
     },
     side,
   );
+  // Os mesmos filtros de coluna da lista (dono, 06/12/2026).
+  const rows = hasColumnFilters(filters)
+    ? all.filter(({ party }) => matchesColumnFilters(party, filters))
+    : all;
   const money = canSeeMoney(user);
   const csv = customersCsv(
     money ? rows : rows.map((r) => ({ ...r, totals: emptyTotals() })),

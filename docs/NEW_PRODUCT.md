@@ -112,3 +112,14 @@ A ficha do produto (`/app/products/<id>`) era uma página só, comprida, com os 
 - **Saiu** o quadro "Sugestão por foto (IA)" desta tela (as sugestões gravadas continuam no banco).
 
 Segunda etapa, à espera do dono: quais campos do formulário da ficha saem ou mudam (a lista está na resposta de 29/11/2026). Nenhum campo foi tirado ainda.
+
+## Lista de produtos: uma informação por coluna (dono, 06/12/2026)
+
+A tabela de Produtos (`/app/products`) segue o padrão de docs/FLOW_MENU.md ("Tabelas dos passos", regra 1): cada dado na sua coluna, "—" quando não há.
+
+- **Seleção, Foto e Nome** primeiro e fixos na rolagem horizontal (`pinnedColumns`); a Categoria vem depois.
+- O Nome deixou de levar os selos: **Aprovação** (pendente ou recusado, `data-product-approval-badge`) e **Variações** (quantas, `data-product-variants`) têm colunas próprias.
+- **Caixa master** virou **Qtd. caixa master** | **CBM (m³)**; **Material / cor** virou **Material** | **Cor**.
+- **Fornecedor** só com o principal; os vinculados foram para **Outros fornecedores**, pelo nome (no lugar do "+N").
+- "Abrir" pelo ícone padrão (`OpenLink`, `data-product-open`) no lugar do lápis, para a mesma ficha. O cabeçalho "SKU" passou para o i18n. A ordenação não mudou.
+- **Ordem pelo cabeçalho no catálogo inteiro (dono, 06/12/2026):** clicar no cabeçalho ordena o catálogo filtrado inteiro (busca, Grupo e fornecedor), no servidor, antes de dividir em páginas de 50, e não só a página. O endereço leva a ordem no formato das outras listas ordenadas no servidor (`?sort=coluna` crescente, `?sort=-coluna` decrescente; `&dir=desc` também vale), cada clique vai de crescente a decrescente e depois à ordem original, a página volta para 1 e a busca, os filtros, o seletor "Ordem" e a lista (excluídos, aguardando aprovação) ficam; a busca e o "Limpar" mantêm a ordem da coluna, e o seletor "Ordem" (nome ou mais recentes) desempata. Cabeçalho com a seta da ordem ativa (`SortTh` de `src/components/server-table.tsx`, `data-server-sort`/`data-table-sort`); a tabela não ordena mais só a página (`sortable={false}`). Colunas que ordenam: Nome, Aprovação, Categoria, SKU, Cód. do fornecedor, Grupo, Preço, MOQ, Qtd. caixa master, CBM, Material, Cor, Fornecedor, Origem e Ficha (completa, parcial, sem ficha; a ficha do catálogo filtrado só é lida com essa ordem, `productSheetStates` em `src/lib/services/product-sheet-state.ts`). Variações, Observações e Outros fornecedores não ordenam. **Preço** só para quem tem "Ver preço de compra": sem ela, o cabeçalho não aparece e `?sort=price` é ignorado (não dá para deduzir o preço pela ordem). Texto sem acento nem caixa e com número natural, número pelo valor (o preço pelo número, sem converter a moeda) e vazio ("—") sempre no fim, nas duas direções (`readProductSort`, `sortProductsBy` em `src/lib/services/product-list.ts`). O "Exportar" (CSV) sai na mesma ordem (seletor e coluna).

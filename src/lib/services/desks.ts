@@ -1,3 +1,5 @@
+import { partyFilter } from "@/lib/auth/profile-view";
+import type { FilterValue } from "@/lib/db/store";
 import "server-only";
 import {
   nameOfLabel,
@@ -16,6 +18,7 @@ import {
   laneDueAt,
 } from "@/lib/purchase-lanes";
 import { milestoneOfItem, requirementReleased } from "@/lib/milestone-release";
+import { orderSupplierNames } from "./order-supplier-names";
 
 /*
  * Mesas de trabalho por papel (mapa do processo, "Mesas de trabalho";
@@ -42,6 +45,15 @@ export interface DeskRow {
   /** Produto ou assunto. */
   title: string;
   orderNumber: number | null;
+  /** Pedido da linha (para o fornecedor na tabela; docs/DESKS.md). */
+  orderId?: string | null;
+  /** Fornecedor do pedido: só para a Wellmix (a agência e a certificadora
+   *  falam com a Wellmix, não com o fornecedor; dono, 04/12/2026). */
+  supplier?: string | null;
+  /** Chave do texto do título (o título fica como está quando falta). */
+  kindKey?: string;
+  /** Devolvida para refazer (item recusado na raia). */
+  returned?: boolean;
   /** Situação curta (ex.: "Devolvida: Logo maior"). */
   note: string | null;
   dueAt: string | null;
@@ -93,7 +105,7 @@ interface LaneData {
 
 /** Pedidos de compra na Preparação ou no contrato (do parceiro, quando é ele). */
 async function laneData(
-  filter: Partial<Pick<Order, "agencyId" | "ocpId">> = {},
+  filter: Partial<Record<"agencyId" | "ocpId", FilterValue>> = {},
 ): Promise<LaneData> {
   const store = getStore();
   const orders = (
@@ -184,7 +196,9 @@ function openLane(
         id: r.id,
         title: productOf(r),
         orderNumber: order.number,
+        orderId: order.id,
         note: r.status === "rejected" ? r.note : null,
+        returned: r.status === "rejected",
         dueAt: laneDueAt(
           r.key,
           order.createdAt,
@@ -210,10 +224,17 @@ export async function loadDesk(
   desk: DeskKey,
 ): Promise<DeskQueue[]> {
   const now = Date.now();
-  return (await queuesOf(user, desk)).map((q) => ({
+  const queues = await queuesOf(user, desk);
+  const suppliers = isWellmix(user)
+    ? await orderSupplierNames(
+        queues.flatMap((q) => q.rows.map((r) => r.orderId)),
+      )
+    : new Map<string, string>();
+  return queues.map((q) => ({
     ...q,
     rows: q.rows.map((r) => ({
       ...r,
+      supplier: (r.orderId && suppliers.get(r.orderId)) || null,
       late: !!r.dueAt && Date.parse(r.dueAt) < now,
     })),
   }));
@@ -340,7 +361,7 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
     }
     case "agency": {
       const data = await laneData(
-        wellmix ? {} : { agencyId: user.partyId ?? "__none__" },
+        wellmix ? {} : { agencyId: partyFilter(user) },
       );
       return [
         {
@@ -354,9 +375,14 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
       ];
     }
     case "ocp": {
-      const data = await laneData(
-        wellmix ? {} : { ocpId: user.partyId ?? "__none__" },
-      );
+      const data = await laneData(wellmix ? {} : { ocpId: partyFilter(user) });
+      // Agenda da certificação (dono, 04/12/2026, H05): os compromissos
+      // marcados dos pedidos da certificadora, do mais cedo ao mais tarde.
+      const { certAgendaForOrders } = await import("./cert-agenda");
+      const agenda = (
+        await certAgendaForOrders(user, data.orders).catch(() => [])
+      ).filter((a) => a.status === "scheduled");
+      const numberOf = new Map(data.orders.map((o) => [o.id, o.number]));
       return [
         {
           key: "certificates",
@@ -366,6 +392,19 @@ async function queuesOf(user: User, desk: DeskKey): Promise<DeskQueue[]> {
             orderLink("#certification"),
             visible,
           ),
+        },
+        {
+          key: "agenda",
+          rows: agenda.map((a) => ({
+            id: a.id,
+            title: [a.time, a.place].filter(Boolean).join(" · "),
+            kindKey: `certAgenda.kind.${a.kind}`,
+            orderNumber: numberOf.get(a.orderId) ?? null,
+            orderId: a.orderId,
+            note: a.notes,
+            dueAt: `${a.date}T${a.time ?? "23:59"}:00-03:00`,
+            link: `/app/flow/order/certification/${a.orderId}#cert-agenda`,
+          })),
         },
       ];
     }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
+import { IMPORT_LICENSES } from "@/lib/db/schema";
 import { errorCode, requireUser, run, str, withQuery } from "./helpers";
 
 /*
@@ -38,6 +39,51 @@ export async function setBookingItemNcmAction(
     const { getT } = await import("@/i18n/server");
     const t = await getT();
     const code = errorCode("/app/booking", error);
+    const message =
+      [
+        `bookingNcm.error.${code}`,
+        `bookingLots.error.${code}`,
+        `common.${code}`,
+      ]
+        .map((k) => [k, t(k as DictionaryKey)] as const)
+        .find(([k, v]) => v !== k)?.[1] ?? fallbackError(t, code);
+    return { ok: false, message };
+  }
+}
+
+/**
+ * Mesa do NCM (dono, 04/12/2026): um NCM para os itens marcados na tabela,
+ * de qualquer grupo ou book. Volta o resultado para a própria tela.
+ */
+export async function applyNcmDeskAction(
+  itemIds: string[],
+  ncm: string,
+  /** LI do NCM ("" = não mexe na que está gravada). */
+  importLicense = "",
+): Promise<{ ok: true; updated: number } | { ok: false; message: string }> {
+  try {
+    const user = await requireUser();
+    const input = z
+      .object({
+        itemIds: z.array(ID).min(1).max(200),
+        ncm: z.string().min(1).max(20),
+        importLicense: z.enum(["", ...IMPORT_LICENSES]),
+      })
+      .parse({ itemIds, ncm, importLicense });
+    const { setBookingItemsNcm } = await import("@/lib/services/booking-ncm");
+    const { updated } = await setBookingItemsNcm(
+      user,
+      input.itemIds,
+      input.ncm,
+      input.importLicense || undefined,
+    );
+    revalidatePath(NCM_PAGE);
+    revalidatePath("/app/booking");
+    return { ok: true, updated };
+  } catch (error) {
+    const { getT } = await import("@/i18n/server");
+    const t = await getT();
+    const code = errorCode(NCM_PAGE, error);
     const message =
       [
         `bookingNcm.error.${code}`,

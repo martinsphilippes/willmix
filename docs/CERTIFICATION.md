@@ -186,3 +186,83 @@ O quadro do alto do cartão Certificação tem um quadro por documento: **Selo**
 - **Substituir arquivo**: o botão abre o seletor; escolhido o arquivo, o quadro mostra o nome dele e as opções **"Confirmar substituição"** e **"Cancelar"**. Nada sobe antes de confirmar (o arquivo grande sobe direto ao armazenamento só depois da confirmação). O arquivo atual continua no quadro até o servidor gravar a troca. Deu certo: o link passa para o arquivo novo, o formulário recolhe e o quadro diz **"Arquivo substituído"**. Cancelou ou falhou: o arquivo anterior continua valendo e, na falha, o quadro diz o motivo.
 - **O que a troca muda**: só o arquivo (`submitStep` com `replace`, `src/lib/services/import-flow.ts`). O nº do selo fica como estava. O arquivo antigo continua nos documentos do pedido, e a auditoria registra `import.step_file_replaced` com o arquivo de antes e o de depois. Selo trocado com a arte com o selo já enviada: a arte reabre, como no reenvio de antes. O servidor confere quem pode (a mesma regra do envio) antes de subir o arquivo e de novo ao gravar; só o selo e o memorial têm substituição (`REPLACEABLE_STEPS`).
 - **Testes**: `tests/unit/cert-replace-file.test.ts` e o caminho principal do E2E (primeiro envio, quadro recolhido ao recarregar, cancelar, falha, substituição com o nº mantido, despachante e Comprador sem botão).
+
+## Agenda da certificação (dono, 04/12/2026, card H05; mapa P15)
+
+Pergunta ao dono: "quer datas de ensaio e de auditoria por pedido, num calendário igual ao da programação?" — "Sim".
+
+- **Onde**: no passo Certificação do pedido (`/app/flow/order/certification/<pedido>`), o quadro "Agenda da certificação" (`#cert-agenda`, `src/components/cert-agenda-card.tsx`) com os compromissos numa tabela (quando, compromisso, onde, observação, situação) e o formulário para marcar mais um.
+- **Tipos**: ensaio em laboratório, auditoria, inspeção, coleta da amostra e outro (`CERT_APPOINTMENT_KINDS`); situação marcado, feito ou cancelado, e "Atrasado" quando o dia passou ainda marcado.
+- **Quem marca e vê**: a Wellmix (com a tela de pedidos), a certificadora (OCP) e o despachante do pedido (`canUseCertAgenda`, `src/lib/services/cert-agenda.ts`). O fornecedor e a agência não abrem.
+- **Aviso**: a certificadora marcar ou cancelar avisa o analista dono do pedido (sem dono, a equipe Wellmix); a Wellmix ou o despachante, a certificadora do pedido.
+- **Calendário**: os compromissos entram no calendário dos pedidos (`/app/orders/calendar`, tipo "Certificação", `?k=cert`, marca ◆), menos os cancelados, e abrem a agenda do pedido (`certCalendarEvents`, `src/lib/purchase-calendar.ts`).
+- **Mesa da certificadora**: a fila "Agenda" com os compromissos marcados, pelo dia (Pendências → mesa, `src/lib/services/desks.ts`).
+- Tabela `cert_appointments` (aditiva); registro em `audit` (`cert.appointment`, `cert.appointment_status`).
+
+## Memorial de certificação por produto (dono, 06/12/2026)
+
+Pedido do dono: "precisamos considerar este arquivo (MEMORIAL_CERTIFICAÇÃO.xls) para entender o que a Wellmix precisa disponibilizar para a certificadora conseguir realizar a certificação e devolver o certificado de cada item do pedido que precisa de certificação; garanta que conseguimos entregar todos estes dados, ainda de um produto que nasce do processo de book, e caso não tenhamos, devemos solicitar nesta etapa para a Wellmix".
+
+### Como ficou
+
+- **Um item novo por produto no passo Certificação**: "Memorial de certificação" (`cert_memorial_item__<item do pedido>`, da Wellmix), antes do "Certificado (Inmetro)" da certificadora. **O certificado espera o memorial** (decisão 1 do dono, 06/12/2026, abaixo): a certificadora só recebe a tarefa do certificado depois do memorial enviado (`prerequisitesOf`). O produto que já tem certificação válida pelo período do pedido (não renova) não ganha o memorial.
+- **O quadro "Memorial de certificação"** (`#cert-memorial`, `src/components/cert-memorial-card.tsx`) na tela do passo: no pedido, uma linha por produto com a situação e o que falta; no produto aberto (`?item=`), as colunas da planilha nos três blocos dela, cada dado com a origem ("Cadastro do produto", "Cadastrar produto", "Pelo processo" ou "Informado no passo") e o que falta em vermelho.
+- **A Wellmix** completa e clica **"Enviar à certificadora"**: quem envia é o responsável pelo pedido (Compras, o mesmo login que cadastra o produto e cria o pedido; decisão 2 abaixo), e o administrador. Incompleto, recusa e guarda o que foi digitado; completo, conclui o item do produto, libera o certificado e avisa a certificadora (`afterLaneStep`). Dá para corrigir e reenviar. O "Confirmar" comum do item recusa (`use_cert_memorial`): só o envio completo conclui.
+- **A certificadora** do pedido vê o memorial só para consulta, baixa a planilha e preenche o bloco **Certificação** (precisa de registro, nº do registro, link do certificado, validade e lote), além de enviar o arquivo do certificado no item de sempre. Com registro, o número é obrigatório. Com o número, a certificação vai para o cadastro do produto (decisão 4 abaixo).
+- **Planilha para baixar**: "Baixar a planilha do memorial" (`/api/orders/<pedido>/cert-memorial`), CSV com as colunas nas mesmas letras da planilha da Wellmix (C a AX), a linha de Data e TrackID, a dos blocos e a dos cabeçalhos, uma linha por produto. Wellmix e certificadora do pedido.
+- **Respostas reaproveitadas**: o que a Wellmix informou de um produto volta preenchido no próximo pedido do mesmo produto.
+- **Pedidos já abertos**: o produto com o certificado ainda por fazer (nem enviado) ganha o item do memorial ao abrir o passo Certificação do pedido (`adoptMemorialLanesFor`); o certificado já enviado ou concluído não muda.
+- **Produto já certificado pelo período do pedido**: o item do memorial fecha sozinho junto com o certificado (os itens automáticos, `purchase-gates.ts`).
+- Dados: tabela nova `cert_memorials` (um por item do pedido: `answers`, envio, `cert` da certificadora). O que a Wellmix informa no passo não muda o cadastro nem o Sankhya; a certificação devolvida pela certificadora vira a certificação do produto (decisão 4).
+
+### De onde vem cada coluna (produto do book)
+
+| Col. | Planilha | De onde vem | Sem o dado |
+| --- | --- | --- | --- |
+| C | Foto | foto principal do produto (a do item do book) | — |
+| E | Código Wellmix | SKU do produto (REFFORN; senão o CODPROD) | **pedido à Wellmix** |
+| G | EAN WELLMIX | EAN do produto | **pedido** |
+| I | Descontinuado | Cadastrar produto (Situação); senão "Não" | — |
+| J | Descrição | Cadastrar produto (Descrição); senão o nome | **pedido** |
+| K | Características | Cadastrar produto (Características) | opcional |
+| L | Sortimento | Cadastrar produto (Sortimento) | opcional |
+| M | Marca | Cadastrar produto (Marca); senão a marca do produto | **pedido** |
+| N | Coleção | grupo do Cadastrar produto na árvore do Sankhya | opcional |
+| O | Linha | Categoria (topo da árvore, a família) do grupo | opcional |
+| P | Caixa Master | Cadastrar produto (peças na master); senão o produto | **pedido** |
+| Q | Lançamento | "Sim" para o produto que nasceu do book | **pedido** |
+| R | Embalagem | Cadastrar produto (Tipo de embalagem) | **pedido** |
+| S | Indicação Faixa Etária | Cadastrar produto (Faixa etária N → "MAIORES DE N ANOS") | **pedido** |
+| T | Restrição Faixa Etária | Cadastrar produto (Certificações, pergunta do memorial) | **pedido** |
+| U | Possui EVA | Cadastrar produto (pergunta do memorial) | **pedido** |
+| W | Pó, pasta, líquido ou gel | Cadastrar produto (pergunta do memorial) | **pedido** |
+| X | Cordão | Cadastrar produto (pergunta do memorial) | **pedido** |
+| Y | Ímã | Cadastrar produto (pergunta do memorial) | **pedido** |
+| Z | Mecanismo | Cadastrar produto (fricção, corda, bate e volta, roda livre, movimento) | opcional |
+| AA | Controle remoto | Cadastrar produto (Controle Remoto) | **pedido** |
+| AB | Pilha/bateria/acumulador | Cadastrar produto (Alimentação: tipo ou quantidade de pilha) | **pedido** |
+| AC | Quantidade de pilhas | Cadastrar produto (produto + acessório) | **pedido** (só com pilha) |
+| AD | Tipo de pilha | Cadastrar produto | **pedido** (só com pilha) |
+| AE | Pilha inclusa | Cadastrar produto (pergunta do memorial) | **pedido** (só com pilha) |
+| AF | Laser | Cadastrar produto (pergunta do memorial) | **pedido** |
+| AG | Emite som | Cadastrar produto (Produto tem SOM) | **pedido** |
+| AH | Matéria-prima principal | Cadastrar produto (1ª Composição); senão o material | **pedido** |
+| AI | Matéria-prima secundária | Cadastrar produto (as outras Composições) | opcional |
+| AJ–AM | Pelúcia (exterior, enchimento, costura) e fixação de componentes | Cadastrar produto (perguntas do memorial) | opcional |
+| AN | Grampo | Cadastrar produto (pergunta do memorial) | **pedido** |
+| AO | Saco plástico | Cadastrar produto (pergunta do memorial) | **pedido** |
+| AP | Fecho metálico | Cadastrar produto (pergunta do memorial) | **pedido** |
+| AQ | Peças na embalagem | Cadastrar produto (Qtde de peças na embalagem) | **pedido** |
+| AR–AX | Precisa de registro, Nº, Link, Validade, Lote | **da certificadora** | — |
+
+Regras puras em `src/lib/cert-memorial.ts` (`MEMORIAL_COLUMNS`, `memorialCells`, `memorialCsv`); serviço em `src/lib/services/cert-memorial.ts`; testes em `tests/unit/cert-memorial.test.ts` e no caminho principal do E2E (envio incompleto recusado, envio completo, a planilha, a certificadora só consultando e devolvendo a certificação).
+
+### Decisões do dono (06/12/2026)
+
+As cinco perguntas que ficaram em aberto na primeira entrega, com as respostas do dono:
+
+1. **O certificado espera o memorial? Sim.** O "Certificado (Inmetro)" de cada produto só fica liberado para a certificadora depois de o memorial do produto ser enviado (`prerequisitesOf` em `src/lib/purchase-lanes.ts`). Pedido antigo sem o item do memorial não fica preso; quando ganha o item (ao abrir o passo Certificação, `adoptMemorialLanesFor`), o certificado por fazer passa a esperar por ele. A certificadora é avisada quando o memorial chega.
+2. **Quem preenche: Compras, o mesmo que cadastra o produto e cria o pedido.** A tarefa vai para o responsável pelo pedido (`orders.ownerUserId`, quem criou o pedido; sem ele, a equipe), como as tarefas com dono por login das raias (`laneRoute`, `internalRoute` em `src/lib/services/cert-art-routing.ts`); só ele e o administrador enviam. Os outros da Wellmix veem o memorial só para consulta.
+3. **Perguntar antes: sim.** As perguntas que o portal não tinha entram no Cadastrar produto, seção Certificações (`MEMORIAL_QUESTIONS` em `src/lib/product-registration.ts`, campos `cm*`): restrição de faixa etária, EVA, pó/pasta/líquido/gel, cordão, ímã, pilha inclusa, laser, grampo, saco plástico, fecho metálico e os dados de pelúcia e fixação. Só no portal (não vão ao Sankhya), o Sim/Não começa em branco (sem resposta não vira "Não"), não são obrigatórias para cadastrar e não contam na completude do cadastro. O memorial do pedido já nasce com o que foi respondido ali (origem "Cadastrar produto"); o que ficou em branco continua sendo pedido no passo.
+4. **Certificação devolvida no cadastro do produto: sim, com a validade de um ano.** Quando a certificadora salva o bloco Certificação com o número do registro, o portal grava a certificação do produto (`certifications`, válida, do tipo que a família exige, o Inmetro, com o número, a certificadora como emissora, o link e o lote nas observações e o arquivo do certificado quando já enviado); salvar de novo com o mesmo número só atualiza. Sem a validade informada, vale um ano a partir de hoje. Com ela válida pelo período, o próximo pedido do produto não pede o certificado nem o memorial de novo.
+5. **O "Memorial descritivo" do cartão Certificação** (seção 14): não é a planilha nem um PDF gerado pelo portal; é um arquivo que a certificadora anexa no pedido inteiro (o item `cert_memorial` do cartão, só dela). Continua como está até o dono decidir se sai, agora que o memorial por produto existe.

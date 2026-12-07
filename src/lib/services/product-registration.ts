@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -74,6 +75,8 @@ import {
 } from "@/lib/ncm-fiscal";
 import { groupParents, type GroupParentTuple } from "@/lib/sankhya-registry";
 import { audit } from "./audit";
+import { familiesByCode } from "./family-rules";
+import { rulesOfFamily } from "@/lib/family-rules";
 import {
   readLookupSources,
   registrationLookups,
@@ -332,6 +335,12 @@ export interface RegistrationOverviewRow extends RegistrationRow {
 
 export interface RegistrationOverview {
   rows: RegistrationOverviewRow[];
+  /** Uma linha por consulta (dono, 06/12/2026): a lista do passo. */
+  inquiries: RegistrationInquiryRow[];
+  /** A consulta aberta (`inquiry`), com os produtos dela em `rows`. */
+  inquiry: RegistrationInquiryRow | null;
+  /** Quantas consultas têm algo a cadastrar e quantas já estão todas cadastradas. */
+  inquiryCounts: { open: number; done: number };
   /** Os números do passo (sempre das em aberto) e quantas já estão feitas. */
   kpis: {
     open: number;
@@ -350,6 +359,140 @@ export interface RegistrationOverview {
   slaDays: number;
 }
 
+/* ------------------------------------------------------------------------ */
+/* Nível da consulta (dono, 06/12/2026)                                      */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * A consulta de onde o produto veio: os produtos abertos juntos para o mesmo
+ * fornecedor têm o mesmo `batchId` (a Consulta, `/app/supplier-requests/<id>`);
+ * a antiga, sem `batchId`, é a própria solicitação.
+ */
+export const registrationInquiryKey = (r: SupplierRequest): string =>
+  r.batchId || r.id;
+
+/** Próxima ação do produto no cadastro, numa palavra para a coluna. */
+export type RegistrationNextAction =
+  "complete" | "register" | "send" | "wait_sample";
+
+export function registrationNextAction(row: {
+  state: RegistrationState;
+  completeness: { missingRequired: string[] };
+}): RegistrationNextAction | null {
+  if (row.state === "waiting_sample") return "wait_sample";
+  if (row.state === "to_send") return "send";
+  if (row.state === "to_register")
+    return row.completeness.missingRequired.length ? "complete" : "register";
+  return null;
+}
+
+const NEXT_ACTION_ORDER: RegistrationNextAction[] = [
+  "complete",
+  "register",
+  "send",
+  "wait_sample",
+];
+
+export interface RegistrationInquiryRow {
+  key: string;
+  /** A solicitação que abre a Consulta (a de menor número de item). */
+  requestId: string;
+  requestIds: string[];
+  number: number;
+  supplierName: string | null;
+  bookingLotId: string | null;
+  lotNumber: number | null;
+  origin: "book" | "quote";
+  /** Produtos da consulta nesta tela (em aberto + cadastrados). */
+  products: number;
+  registered: number;
+  /** Completude somada dos produtos em aberto (ou de todos, sem aberto). */
+  completeness: { done: number; total: number; percent: number };
+  /** O campo obrigatório (ou, sem ele, o campo) que mais falta nos em aberto. */
+  topMissing: { id: string; n: number } | null;
+  /** Quem cuida do produto de prazo mais curto. */
+  responsible: string | null;
+  dueAt: string | null;
+  late: boolean;
+  /** A próxima ação mais urgente e em quantos produtos. */
+  nextAction: { kind: RegistrationNextAction; n: number } | null;
+}
+
+/**
+ * Agrupa as linhas por consulta: `rows` são as linhas já ricas que entram na
+ * lista e `all` todas as do passo (para "Cadastrados x de y").
+ */
+export function registrationInquiries(
+  rows: RegistrationOverviewRow[],
+  all: RegistrationRow[],
+): RegistrationInquiryRow[] {
+  const groups = new Map<string, RegistrationOverviewRow[]>();
+  for (const row of rows) {
+    const key = registrationInquiryKey(row.request);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const totals = new Map<string, { total: number; done: number }>();
+  for (const row of all) {
+    const key = registrationInquiryKey(row.request);
+    const t = totals.get(key) ?? { total: 0, done: 0 };
+    t.total += 1;
+    if (row.state === "done") t.done += 1;
+    totals.set(key, t);
+  }
+  return [...groups.entries()]
+    .map(([key, list]): RegistrationInquiryRow => {
+      const first = list[0].request;
+      const open = list.filter((r) => r.state !== "done");
+      const base = open.length ? open : list;
+      const done = base.reduce((s, r) => s + r.completeness.filled, 0);
+      const total = base.reduce((s, r) => s + r.completeness.total, 0);
+      const count = new Map<string, number>();
+      const required = new Map<string, number>();
+      for (const r of open) {
+        for (const id of r.completeness.missing)
+          count.set(id, (count.get(id) ?? 0) + 1);
+        for (const id of r.completeness.missingRequired)
+          required.set(id, (required.get(id) ?? 0) + 1);
+      }
+      const top = [...(required.size ? required : count).entries()].sort(
+        (a, b) => b[1] - a[1],
+      )[0];
+      const dated = open
+        .filter((r) => r.dueAt)
+        .sort((a, b) => Date.parse(a.dueAt!) - Date.parse(b.dueAt!));
+      const actions = new Map<RegistrationNextAction, number>();
+      for (const r of open) {
+        const a = registrationNextAction(r);
+        if (a) actions.set(a, (actions.get(a) ?? 0) + 1);
+      }
+      const next = NEXT_ACTION_ORDER.find((a) => actions.has(a));
+      const t = totals.get(key) ?? { total: list.length, done: 0 };
+      return {
+        key,
+        requestId: first.id,
+        requestIds: list.map((r) => r.request.id),
+        number: first.number,
+        supplierName: list[0].supplierName,
+        bookingLotId: first.bookingLotId || null,
+        lotNumber: list[0].lotNumber,
+        origin: first.bookingItemId ? "book" : "quote",
+        products: t.total,
+        registered: t.done,
+        completeness: {
+          done,
+          total,
+          percent: total ? Math.floor((done / total) * 100) : 0,
+        },
+        topMissing: top ? { id: top[0], n: top[1] } : null,
+        responsible: (dated[0] ?? open[0] ?? list[0]).responsible?.name ?? null,
+        dueAt: dated[0]?.dueAt ?? null,
+        late: open.some((r) => r.late),
+        nextAction: next ? { kind: next, n: actions.get(next)! } : null,
+      };
+    })
+    .sort((a, b) => b.number - a.number);
+}
+
 /**
  * A lista Cadastrar produto com o que já temos de cada item (dono,
  * 27/11/2026): a foto, o código da fábrica, a variação, a quantidade, as
@@ -362,6 +505,7 @@ export async function registrationOverview(
   user: User,
   tab: "open" | "done",
   now = new Date(),
+  opts: { inquiry?: string | null } = {},
 ): Promise<RegistrationOverview> {
   const [open, done] = await Promise.all([
     listRegistrations(user, "open"),
@@ -379,14 +523,13 @@ export async function registrationOverview(
   const lotIds = [
     ...new Set(all.map((r) => r.request.bookingLotId).filter(Boolean)),
   ];
-  const [items, lots, lines] = await Promise.all([
+  const [items, lots] = await Promise.all([
     itemIds.length
       ? store.list("booking_items", { filter: { id: itemIds } })
       : ([] as BookingItem[]),
     lotIds.length
       ? store.list("booking_lots", { filter: { id: lotIds } })
       : ([] as BookingLot[]),
-    store.list("product_lines", { filter: { active: true } }),
   ]);
   const itemOf = new Map(items.map((i) => [i.id, i]));
   const lotOf = new Map(lots.map((l) => [l.id, l]));
@@ -429,7 +572,7 @@ export async function registrationOverview(
       ? (partyOf.get(lot.supplierId) ?? null)
       : null;
     const prefill = prefillValues(
-      await prefillSource(r, item, lot, supplier, factory, lines),
+      await prefillSource(r, item, lot, supplier, factory),
     );
     const values = mergeValues(prefill, r.registration?.values ?? null);
     const deal = agreedConditions(r);
@@ -471,13 +614,51 @@ export async function registrationOverview(
     };
   };
   const openRows = await Promise.all(open.map(enrich));
-  const rows = tab === "done" ? await Promise.all(done.map(enrich)) : openRows;
+  // Nível da consulta (dono, 06/12/2026): com `inquiry`, os produtos daquela
+  // consulta (em aberto e cadastrados); sem, os da aba.
+  const inquiryKey = opts.inquiry
+    ? (all.find(
+        (r) =>
+          r.request.id === opts.inquiry ||
+          registrationInquiryKey(r.request) === opts.inquiry,
+      )?.request ?? null)
+    : null;
+  const key = inquiryKey ? registrationInquiryKey(inquiryKey) : null;
+  const ofKey = (r: RegistrationRow) =>
+    registrationInquiryKey(r.request) === key;
+  const rows = key
+    ? [
+        ...openRows.filter(ofKey),
+        ...(await Promise.all(done.filter(ofKey).map(enrich))),
+      ]
+    : tab === "done"
+      ? await Promise.all(done.map(enrich))
+      : openRows;
+  const openKeys = new Set(
+    openRows.map((r) => registrationInquiryKey(r.request)),
+  );
+  const inquiries = key
+    ? registrationInquiries(rows, all)
+    : registrationInquiries(
+        tab === "done"
+          ? rows.filter((r) => !openKeys.has(registrationInquiryKey(r.request)))
+          : openRows,
+        all,
+      );
+  const doneInquiries = new Set(
+    done
+      .map((r) => registrationInquiryKey(r.request))
+      .filter((k) => !openKeys.has(k)),
+  ).size;
   const missingCount = new Map<string, number>();
   for (const row of openRows)
     for (const id of row.completeness.missing)
       missingCount.set(id, (missingCount.get(id) ?? 0) + 1);
   return {
     rows,
+    inquiries,
+    inquiry: key ? (inquiries[0] ?? null) : null,
+    inquiryCounts: { open: openKeys.size, done: doneInquiries },
     kpis: {
       open: openRows.length,
       toRegister: openRows.filter((x) => x.state === "to_register").length,
@@ -612,7 +793,6 @@ async function prefillSource(
   lot: BookingLot | null,
   supplier: Party | null,
   factory: Party | null,
-  lines: ProductLine[],
 ): Promise<RegistrationSource> {
   const store = getStore();
   const { agreedConditions } = await import("./supplier-request-product");
@@ -626,11 +806,11 @@ async function prefillSource(
     : [];
   const refs = siblings.map((p) => p.sankhyaRefs ?? {});
   const owner = (await managerUser(request, lot)).user;
-  // Certificações: as da linha da família do book, quando só uma tem essa família.
-  const familyLines = lot?.familyCode
-    ? lines.filter((l) => l.familyCode === lot.familyCode)
-    : [];
-  const line = familyLines.length === 1 ? familyLines[0] : null;
+  // Certificações: as da família do book (Regras pela Família, dono,
+  // 03/12/2026; src/lib/family-rules.ts).
+  const family = lot?.familyCode
+    ? ((await familiesByCode()).get(lot.familyCode) ?? null)
+    : null;
   const variant = request.variant ?? null;
   return {
     name: it.productName ?? it.description ?? null,
@@ -675,7 +855,9 @@ async function prefillSource(
       ]
         .filter(Boolean)
         .join("\n") || null,
-    certifications: line?.requiredCertifications ?? [],
+    certifications: family
+      ? (rulesOfFamily(family).requiredCertifications ?? [])
+      : [],
   };
 }
 
@@ -985,7 +1167,7 @@ export async function registrationContext(
         ? supplier
         : null;
   const prefill = prefillValues(
-    await prefillSource(request, item, lot, supplier, factory, lines),
+    await prefillSource(request, item, lot, supplier, factory),
   );
   const photos = [
     request.item.photoDocumentId,
@@ -1019,7 +1201,7 @@ export async function registrationContext(
       : saved;
   const columns = resolveColumns(dict, overrides);
   const manager = await registrationManager(request, lot, product, columns);
-  if (!registers && manager.userId !== user.id) throw new ForbiddenError();
+  if (!registers && !ownsUser(user, manager.userId)) throw new ForbiddenError();
   const merged = layoutCodeOnly(mergeValues(prefill, draft));
   if (manager.value) merged.productManager = manager.value;
   else delete merged.productManager;
@@ -1132,11 +1314,19 @@ async function applyToProduct(
   user: User,
   product: Product,
   values: RegistrationValues,
+  request?: Pick<SupplierRequest, "bookingItemId"> | null,
 ): Promise<Product> {
   const store = getStore();
   const patch = productPatch(values);
   const { ncm, ...rest } = patch;
   const update: Partial<Product> = { ...rest };
+  // LI (licença de importação) que o despachante disse com o NCM, na Mesa
+  // do NCM (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, 2e).
+  const bookingItem = request?.bookingItemId
+    ? await store.get("booking_items", request.bookingItemId).catch(() => null)
+    : null;
+  if (bookingItem?.importLicense)
+    update.importLicense = bookingItem.importLicense;
   if (ncm) update.ncm = normalizeNcm(ncm) ?? product.ncm;
   const saved = Object.keys(update).length
     ? await store.update("products", product.id, update)
@@ -1220,7 +1410,7 @@ export async function registerProduct(
     },
     { access: "registration" },
   );
-  const product = await applyToProduct(user, created, values);
+  const product = await applyToProduct(user, created, values, request);
   const fresh = (await store.get("supplier_requests", request.id)) ?? request;
   const send = await sendNow(user, fresh, product, values);
   return { product, send };
@@ -1250,7 +1440,7 @@ export async function sendRegistration(
     if (line.id !== current.lineId)
       base = await store.update("products", current.id, { lineId: line.id });
   }
-  const product = await applyToProduct(user, base, values);
+  const product = await applyToProduct(user, base, values, request);
   return sendNow(user, request, product, values);
 }
 
@@ -1555,13 +1745,19 @@ async function createdCode(
  * (técnico, 28/11/2026: vai "0" e o Sankhya troca, ex.: WG25260). O portal
  * só lê; vazio ou ainda "0", nulo.
  */
-async function readSku(code: string): Promise<string | null> {
+async function readSku(
+  code: string,
+): Promise<{ sku: string | null; ean: string | null }> {
   const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+  // Também o EAN (REFERENCIA), quando o Sankhya já o tem: a folha do pedido
+  // não espera a carga da noite (dono, 06/12/2026; docs/ORDER_SIGNATURE.md,
+  // 2e). Só leitura.
   const current = await executeQuery(
-    `SELECT REFFORN FROM TGFPRO WHERE CODPROD = ${Number(code)}`,
+    `SELECT REFFORN, REFERENCIA FROM TGFPRO WHERE CODPROD = ${Number(code)}`,
   );
   const ref = textOf(current.rows[0]?.REFFORN);
-  return ref && ref !== "0" ? ref : null;
+  const ean = textOf(current.rows[0]?.REFERENCIA)?.replace(/\D/g, "") || null;
+  return { sku: ref && ref !== "0" ? ref : null, ean };
 }
 
 /** O CODIPI do NCM (TGFIPN); nulo quando o NCM não está na tabela. */
@@ -1838,14 +2034,16 @@ async function sendNow(
       }
     }
     let sku: string | null = null;
+    let ean: string | null = null;
     try {
-      sku = await readSku(code);
+      ({ sku, ean } = await readSku(code));
     } catch (error) {
       problems.push(`código Wellmix: ${errorText(error)}`);
     }
     await store.update("products", product.id, {
       sankhyaCode: code,
       ...(sku ? { sku } : {}),
+      ...(ean ? { ean } : {}),
       sankhyaSyncedAt: syncedStamp(),
     });
     await store.update("supplier_requests", request.id, {
@@ -2011,7 +2209,7 @@ export async function postRegistrationChat(
     resolveColumns(dictionary, overrides),
   );
   // Escrevem quem cadastra e o GP do item.
-  if (!canRegister(user) && manager.userId !== user.id)
+  if (!canRegister(user) && !ownsUser(user, manager.userId))
     throw new ForbiddenError();
   const message: RegistrationChatMessage = {
     id: crypto.randomUUID(),
@@ -2025,7 +2223,7 @@ export async function postRegistrationChat(
     registrationChat: chat,
   });
   const others =
-    manager.userId && manager.userId !== user.id
+    manager.userId && !ownsUser(user, manager.userId)
       ? [manager.userId]
       : [
           ...new Set(

@@ -46,7 +46,14 @@ async function call(
     cache: "no-store",
   });
   const text = await res.text();
-  const body = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  let body: Record<string, unknown> = {};
+  try {
+    body = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    // Resposta que não é JSON (ex.: "upstream request timeout" do gateway do
+    // Supabase): falha passageira do serviço, nunca "deu certo".
+    throw new SupabaseAuthError(res.ok ? 502 : res.status, "upstream");
+  }
   if (!res.ok)
     throw new SupabaseAuthError(
       res.status,

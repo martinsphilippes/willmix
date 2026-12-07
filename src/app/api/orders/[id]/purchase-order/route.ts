@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * documento (só a Wellmix e o fornecedor do pedido: tem o preço de compra).
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext<"/api/orders/[id]/purchase-order">,
 ) {
   const user = await getCurrentUser();
@@ -26,7 +26,10 @@ export async function GET(
       ? await getOrderSignatureView(user, id)
       : null;
   if (!view) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const bytes = await renderOrderDocumentPdf(view, { printedBy: user.name });
+  const bytes = await renderOrderDocumentPdf(view, {
+    printedBy: user.name,
+    origin: new URL(request.url).origin,
+  });
   return new NextResponse(bytes as unknown as BodyInit, {
     status: 200,
     headers: {

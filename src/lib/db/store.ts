@@ -14,6 +14,13 @@ export type FilterValue =
   string | number | boolean | null | Array<string | number>;
 export type Filter<T> = Partial<Record<keyof T & string, FilterValue>>;
 
+/**
+ * Valor de filtro "qualquer valor preenchido" (coluna não nula). Usado pela
+ * visão por perfil do administrador (docs/PROFILE_VIEW.md): "os pedidos de
+ * qualquer fornecedor" no lugar de "os pedidos deste fornecedor".
+ */
+export const NOT_NULL = "\u0000not-null";
+
 export interface ListOptions<T> {
   filter?: Filter<T>;
   orderBy?: keyof T & string;
@@ -280,6 +287,7 @@ export function rowMatcher<T extends object>(
 function matchesValue(actual: unknown, expected: FilterValue): boolean {
   // Como o "is null" do banco: campo ausente também é vazio.
   if (expected === null) return actual == null;
+  if (expected === NOT_NULL) return actual != null && actual !== "";
   return actual === expected;
 }
 

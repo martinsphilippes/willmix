@@ -1,3 +1,4 @@
+import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -86,7 +87,7 @@ export default async function ProductSheetImportResultPage({
     ids.length
       ? store.list("product_photos", { filter: { productId: ids } })
       : [],
-    store.list("parties", { filter: { type: "supplier" } }),
+    store.list("parties", { filter: { type: [...SANKHYA_SUPPLIER_TYPES] } }),
     getProductVariants(
       variantDecisions
         .map((v) => v.variantId)

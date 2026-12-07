@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { getStore, type RequestDraft, type User } from "@/lib/db";
 import { ForbiddenError, isAdmin, isWellmix } from "@/lib/auth/permissions";
@@ -70,7 +71,7 @@ export function canContinueDraft(
   if (!isWellmix(user)) return false;
   const screen = draftScreenOf(draft.payload);
   const replenish = screen === "sale" && draftIsReplenishment(draft.payload);
-  if (draft.userId === user.id) return canDraft(user, screen, replenish);
+  if (ownsUser(user, draft.userId)) return canDraft(user, screen, replenish);
   return isAdmin(user) && !replenish && canDraft(user, screen, false);
 }
 
@@ -242,7 +243,7 @@ export async function getListedDraft(
     .get("request_drafts", id)
     .catch(() => null);
   if (!draft) return null;
-  if (draft.userId !== user.id && !isAdmin(user)) return null;
+  if (!ownsUser(user, draft.userId) && !isAdmin(user)) return null;
   const screen = draftScreenOf(draft.payload);
   if (screen === "sale" && draftIsReplenishment(draft.payload)) return null;
   return canDraft(user, screen, false) ? draft : null;
@@ -356,7 +357,7 @@ export async function listDraftsForList(
     draft,
     href: draftResumeHref(draft.id, draft.payload),
     owner: owners.get(draft.userId) ?? null,
-    mine: draft.userId === user.id,
+    mine: ownsUser(user, draft.userId),
     canContinue: canContinueDraft(user, draft),
   }));
 }

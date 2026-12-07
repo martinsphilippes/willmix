@@ -1,24 +1,58 @@
+import { ownsParty } from "@/lib/auth/profile-view";
+import { isOrderOpen } from "@/lib/order-status";
+import { gateHrefOf } from "@/lib/requirement-gate";
+import { stepChatCards } from "./step-chat-cards";
+import { productPhotoList } from "@/lib/services/product-list";
+import { PhotoGallery } from "./photo-gallery";
+import { galleryProps } from "./photo-gallery-props";
+import { StepActionBlock, StepActions, StepDoneTable } from "./step-actions";
+import {
+  can,
+  canSeeMoney,
+  canSeePurchasePrice,
+} from "@/lib/auth/function-access";
+import { pendingBefore, sequenceOrder } from "@/lib/step-sequence";
+import { partyOfRole } from "@/lib/turn";
+import { ArtBriefCard } from "./art-brief-card";
+import { StepProductsTable } from "./step-products-table";
+import { StepFlowBar } from "./step-flow-bar";
+import { stepProductLanes } from "@/lib/step-products";
+import { stepProductRows } from "@/lib/services/step-products";
+import { productDues } from "@/lib/services/step-product-dues";
+import { CertAgendaCard } from "./cert-agenda-card";
+import { CertMemorialCard } from "./cert-memorial-card";
 import type { Requirement, User } from "@/lib/db/schema";
 import {
   currentMilestone,
   milestoneTitle,
   orderMilestoneText,
+  stepOfItem,
 } from "@/lib/milestones";
 import { requirementLabel, productNameText, type Translate } from "@/i18n";
 import { getStore } from "@/lib/db";
 import { canViewOrder, isWellmix } from "@/lib/auth/permissions";
-import { canSubmitRequirement } from "@/lib/workflow/engine";
+import {
+  canSubmitRequirement,
+  dateBoundsFor,
+  datePrerequisite,
+} from "@/lib/workflow/engine";
 import {
   INSPECTION_SHEET_APPROVED_KEY,
   INSPECTION_SHEET_SENT_KEY,
   PRODUCTION_VIDEO_KEY,
   RETIRED_INSPECTION_KEYS,
+  approvalSourceOf,
   SUPPLIER_CONFORMITY_KEY,
   isRetiredInspectionItem,
   isRoutedLaneKey,
   itemIdOf,
   laneInputKeys,
+  LANE_KEYS,
+  laneKey,
+  baseKeyOf,
+  isAutoGateKey,
 } from "@/lib/purchase-lanes";
+import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
   blockLabelKey,
   flowStepOfImportKey,
@@ -35,6 +69,7 @@ import { ProductionCard } from "./production-card";
 import { ReceivingCard } from "./receiving-card";
 import { ArtworkCard } from "./artwork-card";
 import { FreightOrderCard } from "./freight-order-card";
+import { FreightTariffBox, FreightTariffUploadBox } from "./freight-tariff-box";
 import { InspectionResultCard } from "./inspection-result-card";
 import { InspectionSheetCard } from "./inspection-sheet-card";
 import { ownScreenOf } from "./flow-step-forms";
@@ -83,11 +118,14 @@ export async function FlowOrderInStep({
   t,
   notices,
   focus = null,
+  tariffOrigin = null,
 }: {
   user: User;
   step: FlowStep;
   orderId: string;
   t: Translate;
+  /** Porto de embarque escolhido no quadro do frete (?tariffOrigin=). */
+  tariffOrigin?: string | null;
   /** Produto (item do pedido) do "Resolver" da linha; nulo = tudo do passo. */
   focus?: string | null;
   notices: {
@@ -100,6 +138,13 @@ export async function FlowOrderInStep({
     /** Relatório de inspeção: o erro e o aviso da última ação na tabela. */
     sheetError?: string | null;
     sheetDone?: string | null;
+    /** Briefing da arte gravado agora (?artBrief=saved). */
+    artBriefSaved?: boolean;
+    /** Agenda da certificação mudou agora (?certAgenda=saved). */
+    certAgendaSaved?: boolean;
+    /** Memorial de certificação: o aviso e o erro da última ação. */
+    certMemorialDone?: string | null;
+    certMemorialError?: string | null;
   };
 }) {
   const store = getStore();
@@ -130,6 +175,17 @@ export async function FlowOrderInStep({
       ? store.get("parties", order.customerId)
       : Promise.resolve(null),
   ]);
+  const approvesOwn = (r: Requirement) => {
+    const source = approvalSourceOf(r.key);
+    return (
+      !!source &&
+      requirements.some(
+        (x) =>
+          x.key === source &&
+          (x.role === user.role || canSubmitRequirement(user, order, x)),
+      )
+    );
+  };
   // Itens do passo (fase 5g: pelo passo gravado no item), feitos e abertos;
   // o parceiro só vê os do papel dele (ou os que ele pode fazer).
   const mine = requirements
@@ -137,13 +193,38 @@ export async function FlowOrderInStep({
     .filter((r) => !isRetiredInspectionItem(r))
     .filter(
       (r) =>
-        wellmix || r.role === user.role || canSubmitRequirement(user, order, r),
+        wellmix ||
+        r.role === user.role ||
+        canSubmitRequirement(user, order, r) ||
+        // A aprovação da Wellmix do que é dele (o BL e o embarque da
+        // marítima, a arte da agência): fica à vista como "Aguardando
+        // Analista", para ele saber que o pedido espera a Wellmix (regras
+        // de consistência, docs/FLOW_MENU.md, rodada 3).
+        approvesOwn(r) ||
+        // O que segura uma ação dele (o contrato assinado pela Wellmix antes
+        // do fornecedor): à vista como "Aguardando <quem>", para ele saber o
+        // que o pedido espera (conferência da rodada 3, 06/12/2026).
+        requirements.some(
+          (x) =>
+            (x.role === user.role || canSubmitRequirement(user, order, x)) &&
+            pendingBefore(x.key, requirements).includes(r.key),
+        ),
     )
     .filter((r) =>
       flowStepsOf({
         kind: "requirement",
         items: [{ key: r.key, step: r.step }],
-      }).some((x) => stepId(x) === id),
+      }).some(
+        (x) =>
+          stepId(x) === id ||
+          // Cadastro e fiscal (NCM validado, ficha completa, a aprovação do
+          // GP) não têm tela por pedido: são do marco Pedido novo e aparecem
+          // no passo dele, os conferidos com o atalho para onde se resolvem
+          // (página do pedido, 06/12/2026).
+          (id === "order/orders" &&
+            wellmix &&
+            stepId(x) === "registry/products"),
+      ),
     )
     .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
   // Produto da linha: só os itens dele (o link de outro pedido ou de um
@@ -225,6 +306,52 @@ export async function FlowOrderInStep({
       ? stepWaiting(t, r, requirements, order.flow === "supplier_request")
       : null;
 
+  // Pedido, depois produto (dono, 05/12/2026; docs/FLOW_MENU.md): nos
+  // passos com itens por produto, a tabela dos produtos do pedido; sem um
+  // produto aberto e com mais de um, a lista embaixo fica só com os itens do
+  // pedido inteiro, e cada produto resolve os dele na tela só dele.
+  const productLanes = stepProductLanes(id);
+  const productRows = productLanes
+    ? await stepProductRows({
+        user,
+        order,
+        stepId: id,
+        requirements: mine,
+        all: requirements,
+        mine: canAct,
+        waiting: (r) => !!waitingOf(r),
+        hrefOf: (itemId) => orderInStepHref(step, order.id, itemId),
+        dueOf: await productDues(user, step, order.id),
+      }).catch(() => [])
+    : [];
+  const byProduct = productRows.length > 1 && !focusOn;
+  const focusRow = focusOn
+    ? (productRows.find((p) => p.itemId === focus) ?? null)
+    : null;
+
+  // Na Arte, o produto aberto mostra o die cut e a foto em alta do
+  // fornecedor ao lado da arte (o material da agência).
+  const materialIds =
+    focusRow && id === "order/art"
+      ? [LANE_KEYS.dieCut, LANE_KEYS.hdPhoto]
+          .map(
+            (base) =>
+              requirements.find((x) => x.key === laneKey(base, focusRow.itemId))
+                ?.documentId,
+          )
+          .filter((x): x is string => !!x)
+      : [];
+  const materialDocs = new Map(
+    (materialIds.length
+      ? await store
+          .list("documents", { filter: { id: materialIds } })
+          .catch(() => [])
+      : []
+    ).map((d) => [d.id, d]),
+  );
+  const listed = byProduct
+    ? shown.filter((r) => itemIdOf(r.key) === null)
+    : shown;
   // Passos do embarque, da origem, da certificação e das amostras do passo.
   const importFlow = await import("@/lib/services/import-flow");
   const importViews =
@@ -249,7 +376,7 @@ export async function FlowOrderInStep({
   // Produção: a Wellmix e o fornecedor do pedido (a regra do pedido).
   const production =
     (wellmix ||
-      (user.role === "supplier" && order.supplierId === user.partyId)) &&
+      (user.role === "supplier" && ownsParty(user, order.supplierId))) &&
     step.block === "production" &&
     ["pre-production", "production", "inspection"].includes(step.key)
       ? await (
@@ -258,6 +385,50 @@ export async function FlowOrderInStep({
           .productionView(order)
           .catch(() => null)
       : null;
+  // Frete pelo tarifário (saiu dos marcos do pedido, dono, 06/12/2026): no
+  // passo Booking, e no Embarque com o Booking já feito, até o embarque
+  // concluir. A Wellmix compara as companhias; a marítima do pedido manda a
+  // planilha dela.
+  const tariffStep =
+    id === "production/booking" || id === "production/shipment";
+  const tariffMilestones =
+    tariffStep && isOrderOpen(order.status)
+      ? await store
+          .list("order_milestones", { filter: { orderId: order.id } })
+          .catch(() => [])
+      : [];
+  const tariffOpen =
+    tariffStep &&
+    isOrderOpen(order.status) &&
+    !tariffMilestones.some(
+      (r) => r.key === "shipment" && r.status === "done",
+    ) &&
+    (id === "production/booking" ||
+      tariffMilestones.some((r) => r.key === "booking" && r.status === "done"));
+  const freightTariff = await (async () => {
+    if (!tariffOpen) return null;
+    const svc = await import("@/lib/services/freight-tariff");
+    if (wellmix)
+      return {
+        kind: "compare" as const,
+        view: await svc
+          .orderTariffView(user, order, tariffOrigin?.slice(0, 80) ?? null)
+          .catch((error: unknown): "failed" => {
+            console.error("orderTariffView failed", error);
+            return "failed";
+          }),
+      };
+    if (
+      user.role === "shipping_line" &&
+      !!user.partyId &&
+      ownsParty(user, order.shippingLineId)
+    )
+      return {
+        kind: "upload" as const,
+        status: await svc.myTariffStatus(user).catch((): "failed" => "failed"),
+      };
+    return null;
+  })();
   // Inspeção no formato antigo (medidas e fotos por pedido): só como
   // histórico, quando o pedido tem algo enviado nele.
   const legacyReport =
@@ -297,6 +468,39 @@ export async function FlowOrderInStep({
     artworkSvc.canFixArt(user, order)
       ? await artworkSvc.artworkView(user, order).catch(() => null)
       : null;
+  // Briefing da arte (dono, 04/12/2026, H05): no passo Arte, para a
+  // Wellmix e para quem faz a arte do pedido.
+  const artBrief =
+    step.block === "order" && step.key === "art" && order.status !== "CANCELLED"
+      ? await (
+          await import("@/lib/services/art-brief")
+        )
+          .artBriefView(user, order)
+          .catch(() => null)
+      : null;
+  // Agenda da certificação (dono, 04/12/2026, H05): no passo Certificação,
+  // para a Wellmix, a certificadora e o despachante do pedido.
+  const certAgenda =
+    step.block === "order" && step.key === "certification"
+      ? await (
+          await import("@/lib/services/cert-agenda")
+        )
+          .certAgendaOf(user, order)
+          .catch(() => null)
+      : null;
+  // Memorial de certificação por produto (dono, 06/12/2026): no passo
+  // Certificação, para a Wellmix e a certificadora do pedido.
+  const certMemorial =
+    step.block === "order" && step.key === "certification"
+      ? await (
+          await import("@/lib/services/cert-memorial")
+        )
+          .certMemorialView(user, order)
+          .catch((error) => {
+            console.error("certMemorialView", order.id, error);
+            return null;
+          })
+      : null;
   const freight =
     wellmix &&
     step.block === "production" &&
@@ -333,6 +537,27 @@ export async function FlowOrderInStep({
   const items = creation
     ? await store.list("order_items", { filter: { orderId: order.id } })
     : [];
+  // Foto na primeira coluna da tabela dos produtos (regra 4 do padrão,
+  // docs/FLOW_MENU.md): a primeira do catálogo, como a tabela dos produtos
+  // do passo.
+  const itemPhotos = new Map<string, string>();
+  if (creation && items.length) {
+    const ids = [
+      ...new Set(items.map((i) => i.productId).filter((x): x is string => !!x)),
+    ];
+    const [products, photos] = ids.length
+      ? await Promise.all([
+          store.list("products", { filter: { id: ids } }),
+          store
+            .list("product_photos", { filter: { productId: ids } })
+            .catch(() => []),
+        ])
+      : [[], []];
+    for (const p of products) {
+      const first = productPhotoList(p, photos)[0]?.documentId;
+      if (first) itemPhotos.set(p.id, first);
+    }
+  }
   const { OrderRoundsSection } = creation
     ? await import("@/app/app/orders/[id]/_components/rounds")
     : { OrderRoundsSection: null };
@@ -347,106 +572,303 @@ export async function FlowOrderInStep({
     !freight &&
     !creation;
 
-  /** Um item do passo: situação, quem enviou, o que espera e o formulário. */
-  const itemRow = (r: Requirement) => {
-    const doc = docOf(r.documentId);
-    const own = ownScreenOf(r.key, order.id);
+  // O designer pode ser da agência ou da Wellmix (dono, 05/12/2026): o da
+  // Wellmix não está na conversa do portal, que é com quem é de fora.
+  const wellmixDesigner =
+    artwork?.designer && isWellmix(artwork.designer) ? artwork.designer : null;
+  // A arte do produto aberto já foi aprovada (a validação da Wellmix)?
+  const artApproved =
+    !!focusRow &&
+    requirements.some(
+      (r) =>
+        r.key === laneKey(LANE_KEYS.artReview, focusRow.itemId) &&
+        r.status === "done",
+    );
+  const focusIssues =
+    !!focusRow &&
+    !!artwork?.items.some(
+      ({ item, issues }) => item.id === focusRow.itemId && issues.length > 0,
+    );
+  // Dados do produto para a arte (medidas, cores, EAN e selo), no quadro do
+  // material, sem a tabela do briefing (dono, 05/12/2026).
+  const focusFacts =
+    focusRow && artBrief
+      ? (artBrief.products.find((p) => p.itemId === focusRow.itemId) ?? null)
+      : null;
+
+  /**
+   * As ações do passo no pedido inteiro (dono, 05/12/2026: "o nível de todas
+   * as ações do pedido, necessárias naquele passo, com inputs inteligentes
+   * ... e se houver ordem e dependência (ver o Mapa), aparecer apenas à
+   * medida que o pré-requisito foi satisfeito"): na ordem do Mapa, só as que
+   * já podem ser feitas, cada uma com quem faz e o formulário do tipo dela;
+   * as que esperam outra ficam escondidas (só a contagem); o que já foi
+   * feito, numa tabela embaixo.
+   */
+  // Atalho do item automático (só a Wellmix, no pedido de compra).
+  const gateItems =
+    wellmix &&
+    order.flow === "supplier_request" &&
+    requirements.some((r) => isAutoGateKey(r.key) && r.status !== "done")
+      ? await store.list("order_items", { filter: { orderId: order.id } })
+      : [];
+  const gateOf = (r: Requirement) =>
+    gateItems.length && r.status !== "done"
+      ? gateHrefOf(order.id, r, gateItems)
+      : null;
+  const guidedActions = (rows: Requirement[]) => {
+    const ordered = sequenceOrder(rows);
+    const held = (r: Requirement) =>
+      pendingBefore(r.key, requirements).length > 0 ||
+      !!waitingOf(r) ||
+      // Data que espera outra do mesmo passo (a chegada só depois do
+      // embarque, para nunca ficar antes dela; a mesma regra do pedido).
+      (r.type === "date" &&
+        (() => {
+          const pre = datePrerequisite(stepOfItem(r) ?? "", r.key);
+          return (
+            !!pre &&
+            requirements.some((x) => x.key === pre.key && x.status !== "done")
+          );
+        })()) ||
+      // A aprovação da pré-produção pelo Planner só depois dos dados e do
+      // ETD do fornecedor (cartão de produção; Mapa, Pré-produção).
+      (r.key === "approval_pre_production" &&
+        !!production &&
+        !production.track?.etd);
+    const done = ordered.filter((r) => r.status === "done");
+    const open = ordered.filter((r) => r.status !== "done" && !held(r));
+    const later = ordered.filter((r) => r.status !== "done" && held(r));
+    const viewerParty = wellmix ? "wellmix" : partyOfRole(user.role);
+    const who = (r: Requirement) => t(`role.${r.role}` as DictionaryKey);
     return (
-      <li
-        key={r.id}
-        className="flex flex-col gap-2 py-2.5 @container"
-        data-flow-order-requirement={r.key}
-        data-flow-order-item={itemIdOf(r.key) ?? undefined}
-        data-status={r.status}
-      >
-        <div className="min-w-0 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-zinc-900">
-              {requirementLabel(t, r)}
-            </span>
-            <Badge
-              tone={
-                r.status === "done"
-                  ? "success"
-                  : r.status === "rejected"
-                    ? "danger"
-                    : "neutral"
-              }
-            >
-              {t(`reqStatus.${r.status}`)}
-            </Badge>
-          </div>
-          {r.status !== "pending" ? (
-            <p className="mt-0.5 text-xs text-zinc-500">
-              {doc ? (
-                <TextLink href={`/api/files/${doc.id}`} target="_blank">
-                  {doc.name} (v{doc.version})
-                </TextLink>
-              ) : r.value && r.type !== "confirm" ? (
-                <span>{r.value}</span>
-              ) : null}{" "}
-              · {name(r.submittedByUserId)} · {formatDate(r.submittedAt, t)}
-            </p>
-          ) : null}
-          {r.note ? (
-            <p className="mt-0.5 text-xs text-zinc-600">{r.note}</p>
-          ) : null}
-          {laneInputKeys(r.key, requirements).map((input) => {
+      <StepActions
+        t={t}
+        later={later.length}
+        open={open.map((r) => {
+          const own = ownScreenOf(r.key, order.id);
+          const act = canAct(r);
+          const files = laneInputKeys(r.key, requirements).flatMap((input) => {
             const file = docOf(input.documentId);
-            return file ? (
-              <span
-                key={file.id}
-                className="mr-3 mt-0.5 inline-block text-xs text-zinc-600"
-              >
-                {t(input.label)}:{" "}
-                <TextLink href={`/api/files/${file.id}`} target="_blank">
-                  {file.name} (v{file.version})
-                </TextLink>
-              </span>
-            ) : null;
-          })}
-        </div>
-        {waitingOf(r) ? (
-          // Espera outra tarefa (a validação espera a arte; a arte
-          // final, a validação e o certificado): diz o que falta,
-          // como no detalhe do pedido, sem os botões.
-          <p className="text-xs text-zinc-500" data-flow-order-waiting>
-            {waitingOf(r)}
-          </p>
-        ) : canAct(r) ? (
-          own ? (
-            <div>
-              <LinkButton href={own.href} variant="secondary">
-                {t(own.label)}
-              </LinkButton>
-            </div>
-          ) : (
-            <RequirementForm
-              requirement={r}
-              orderId={order.id}
+            return file ? [{ label: input.label, file }] : [];
+          });
+          return (
+            <StepActionBlock
+              key={r.id}
               t={t}
-              returnTo={formReturnTo}
-            />
-          )
-        ) : null}
-      </li>
+              title={requirementLabel(t, r)}
+              by={who(r)}
+              optional={r.required === false}
+              // A Wellmix registrando no lugar de quem é de fora: dito.
+              onBehalf={
+                act &&
+                !!partyOfRole(r.role) &&
+                partyOfRole(r.role) !== viewerParty
+              }
+              rejected={r.status === "rejected" ? (r.note ?? true) : null}
+              facts={
+                files.length
+                  ? files.map(({ label, file }) => (
+                      <span key={file.id} className="mr-3 inline-block">
+                        {t(label)}:{" "}
+                        <TextLink
+                          href={`/api/files/${file.id}`}
+                          target="_blank"
+                        >
+                          {file.name} (v{file.version})
+                        </TextLink>
+                      </span>
+                    ))
+                  : null
+              }
+              data={{
+                "data-flow-order-requirement": r.key,
+                "data-flow-order-item": itemIdOf(r.key) ?? undefined,
+                "data-status": r.status,
+              }}
+            >
+              {gateOf(r) ? (
+                // Item que o sistema conclui sozinho: o atalho para a tela
+                // onde se resolve (o NCM, a ficha, o sinal, o relatório).
+                <LinkButton
+                  href={gateOf(r)!.href}
+                  variant="secondary"
+                  data-requirement-gate={baseKeyOf(r.key)}
+                >
+                  {t(gateOf(r)!.label)}
+                </LinkButton>
+              ) : act ? (
+                own ? (
+                  <LinkButton href={own.href} variant="secondary">
+                    {t(own.label)}
+                  </LinkButton>
+                ) : (
+                  <RequirementForm
+                    requirement={r}
+                    orderId={order.id}
+                    t={t}
+                    returnTo={formReturnTo}
+                    // Datas já informadas (chegada ≥ embarque, entrega ≥
+                    // chegada), a mesma regra do pedido.
+                    dateBounds={
+                      r.type === "date"
+                        ? dateBoundsFor(
+                            stepOfItem(r) ?? "",
+                            r.key,
+                            (st, key) =>
+                              requirements.find(
+                                (x) =>
+                                  x.key === key &&
+                                  x.status === "done" &&
+                                  stepOfItem(x) === st,
+                              )?.value ?? null,
+                          )
+                        : undefined
+                    }
+                  />
+                )
+              ) : null}
+            </StepActionBlock>
+          );
+        })}
+        done={
+          <StepDoneTable
+            t={t}
+            rows={done.map((r) => {
+              const doc = docOf(r.documentId);
+              return {
+                key: r.id,
+                action: requirementLabel(t, r),
+                info: doc ? (
+                  <TextLink href={`/api/files/${doc.id}`} target="_blank">
+                    {doc.name} (v{doc.version})
+                  </TextLink>
+                ) : r.value && r.type !== "confirm" && r.type !== "approval" ? (
+                  r.type === "date" ? (
+                    formatDate(r.value, t)
+                  ) : (
+                    r.value
+                  )
+                ) : r.type === "approval" ? (
+                  t("stepActions.approved")
+                ) : (
+                  "—"
+                ),
+                by: r.submittedByUserId ? name(r.submittedByUserId) : "—",
+                at: r.submittedAt ? formatDate(r.submittedAt, t) : "—",
+                data: {
+                  "data-flow-order-requirement": r.key,
+                  "data-flow-order-item": itemIdOf(r.key) ?? undefined,
+                  "data-status": r.status,
+                },
+              };
+            })}
+          />
+        }
+      />
     );
   };
+
+  // Coluna da direita (dono, 05/12/2026: "as ações de gravar o briefing e
+  // vincular o designer deveriam ficar numa coluna à direita, como é de
+  // costume"): no pedido da Arte, o briefing (só o texto) e o designer, sem
+  // repetir os produtos; no produto aberto, a conversa dele.
+  const orderSide =
+    !focusRow && productRows.length && (artBrief || artwork) ? (
+      <>
+        {artBrief ? (
+          <ArtBriefCard
+            t={t}
+            orderId={order.id}
+            view={artBrief}
+            returnTo={returnTo}
+            saved={!!notices.artBriefSaved}
+            part="order"
+          />
+        ) : null}
+        {artwork ? (
+          <ArtworkCard
+            t={t}
+            order={order}
+            view={artwork}
+            wellmix={wellmix}
+            notice={notices.artwork}
+            returnTo={returnTo}
+            part="designer"
+          />
+        ) : null}
+      </>
+    ) : null;
+  // A conversa do passo, à direita (dono, 05/12/2026): com cada parte do
+  // passo pelo Mapa, presa ao pedido neste passo ou ao produto aberto.
+  const chatCards = await stepChatCards({
+    t,
+    user,
+    order,
+    stepId: id,
+    stepLabel: t(stepLabelKey(step)),
+    orderItemId: focusRow?.itemId ?? null,
+    returnTo: focusRow ? formReturnTo : returnTo,
+    notes:
+      id === "order/art" && wellmixDesigner
+        ? {
+            agency: t("stepProducts.wellmixDesigner", {
+              name: wellmixDesigner.name,
+            }),
+          }
+        : undefined,
+  });
+  const aside =
+    focusRow || orderSide || chatCards ? (
+      <aside
+        className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20"
+        data-flow-order-side={focusRow ? "product" : "order"}
+      >
+        {chatCards}
+        {focusRow && artBrief ? (
+          <ArtBriefCard
+            t={t}
+            orderId={order.id}
+            view={artBrief}
+            returnTo={formReturnTo}
+            saved={!!notices.artBriefSaved}
+            part="product"
+            itemId={focusRow.itemId}
+          />
+        ) : null}
+        {orderSide}
+      </aside>
+    ) : null;
 
   return (
     <div className="space-y-4" data-flow-order={order.id}>
       <Card
-        title={t("flow.order.title", {
-          n: order.number,
-          step: t(stepLabelKey(step)),
-        })}
+        title={
+          focusRow
+            ? t("stepProducts.focus", {
+                n: String(focusRow.seq),
+                name: focusRow.name,
+              })
+            : t("flow.order.title", {
+                n: order.number,
+                step: t(stepLabelKey(step)),
+              })
+        }
         actions={
-          <TextLink
-            href={`/app/flow/${step.block}/${step.key}`}
-            data-flow-back-step
-          >
-            {t("flow.order.back", { step: t(stepLabelKey(step)) })}
-          </TextLink>
+          <span className="flex flex-wrap items-center gap-3">
+            {focusRow ? (
+              <TextLink href={returnTo} data-flow-order-all>
+                {t("stepProducts.back", { n: order.number })}
+              </TextLink>
+            ) : (
+              <TextLink
+                href={`/app/flow/${step.block}/${step.key}`}
+                data-flow-back-step
+              >
+                {t("flow.order.back", { step: t(stepLabelKey(step)) })}
+              </TextLink>
+            )}
+          </span>
         }
       >
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
@@ -487,216 +909,445 @@ export async function FlowOrderInStep({
           </div>
         </dl>
         <p className="mt-2 text-xs text-zinc-500">
-          {t("flow.order.hint", { block: t(blockLabelKey(step.block)) })}
+          {focusRow
+            ? t("flow.order.title", {
+                n: order.number,
+                step: t(stepLabelKey(step)),
+              })
+            : t("flow.order.hint", { block: t(blockLabelKey(step.block)) })}
         </p>
       </Card>
 
-      {creation ? (
-        <Card title={t("flow.order.items")}>
-          {items.length ? (
-            <Table tools={false}>
-              <thead>
-                <tr>
-                  <Th>{t("flow.order.product")}</Th>
-                  <Th className="text-right">{t("flow.order.quantity")}</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((i) => (
-                  <tr key={i.id} className={rowClass} data-flow-order-item>
-                    <Td>{productNameText(t, i.name)}</Td>
-                    <Td className="text-right tabular-nums">
-                      {i.quantity.toLocaleString(t.intl)} {i.unit}
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          ) : (
-            <Empty>{t("common.none")}</Empty>
-          )}
-        </Card>
-      ) : null}
-      {creation && OrderRoundsSection ? (
-        <OrderRoundsSection order={order} wellmix spawned={null} t={t} />
-      ) : null}
+      <div
+        className={
+          aside
+            ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+            : undefined
+        }
+        data-flow-order-layout={aside ? "side" : "single"}
+        data-step-product-focus={focusRow?.itemId}
+      >
+        <div className="min-w-0 space-y-4">
+          {creation ? (
+            <Card title={t("flow.order.items")}>
+              {items.length ? (
+                <Table tools={false}>
+                  <thead>
+                    <tr>
+                      <Th>{t("stepProducts.col.photo")}</Th>
+                      <Th>{t("flow.order.product")}</Th>
+                      <Th className="text-right">{t("flow.order.quantity")}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((i) => (
+                      <tr key={i.id} className={rowClass} data-flow-order-item>
+                        <Td>
+                          <PhotoGallery
+                            name={productNameText(t, i.name)}
+                            className="h-10 w-10"
+                            {...galleryProps(
+                              t,
+                              i.productId && itemPhotos.get(i.productId)
+                                ? [
+                                    {
+                                      documentId: itemPhotos.get(i.productId)!,
+                                      kind: null,
+                                    },
+                                  ]
+                                : [],
+                            )}
+                          />
+                        </Td>
+                        <Td>{productNameText(t, i.name)}</Td>
+                        <Td className="text-right tabular-nums">
+                          {i.quantity.toLocaleString(t.intl)} {i.unit}
+                        </Td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+              ) : (
+                <Empty>{t("common.none")}</Empty>
+              )}
+            </Card>
+          ) : null}
+          {creation && OrderRoundsSection ? (
+            <OrderRoundsSection order={order} wellmix spawned={null} t={t} />
+          ) : null}
 
-      {focus && !focusOn ? (
-        <Alert tone="info">{t("flow.order.focus.missing")}</Alert>
-      ) : null}
-      {sheet ? (
-        <>
-          {/* O passo, em ordem: quem faz o quê e como está. */}
-          <Card title={t("inspectionSheet.walk.title")}>
-            <ol className="space-y-2 text-sm" data-inspection-walk>
-              <li
-                className="flex flex-wrap items-center gap-2"
-                data-inspection-walk-step="report"
+          {focus && !focusOn ? (
+            <Alert tone="info">{t("flow.order.focus.missing")}</Alert>
+          ) : null}
+          {sheet ? (
+            <>
+              {/* O passo, em ordem: quem faz o quê e como está. */}
+              <Card title={t("inspectionSheet.walk.title")}>
+                <ol className="space-y-2 text-sm" data-inspection-walk>
+                  <li
+                    className="flex flex-wrap items-center gap-2"
+                    data-inspection-walk-step="report"
+                  >
+                    <span className="font-medium text-zinc-900">
+                      1. {t("inspectionSheet.walk.report")}
+                    </span>
+                    <Badge tone={sheet.progress.sent ? "success" : "neutral"}>
+                      {t("inspectionSheet.walk.count", {
+                        done: String(
+                          sheet.progress.submitted + sheet.progress.approved,
+                        ),
+                        total: String(sheet.progress.total),
+                      })}
+                    </Badge>
+                    {sheet.progress.rejected ? (
+                      <Badge tone="danger">
+                        {t("inspectionSheet.walk.returned", {
+                          n: String(sheet.progress.rejected),
+                        })}
+                      </Badge>
+                    ) : null}
+                    <span className="text-xs text-zinc-500">
+                      {t("inspectionSheet.walk.bySupplier")}
+                    </span>
+                  </li>
+                  {walk.length ? (
+                    <li data-inspection-walk-step="supplier-items">
+                      <span className="font-medium text-zinc-900">
+                        2. {t("inspectionSheet.walk.statement")}
+                      </span>
+                      <div className="mt-2">{guidedActions(walk)}</div>
+                    </li>
+                  ) : null}
+                  <li
+                    className="flex flex-wrap items-center gap-2"
+                    data-inspection-walk-step="review"
+                  >
+                    <span className="font-medium text-zinc-900">
+                      {walk.length ? 3 : 2}. {t("inspectionSheet.walk.review")}
+                    </span>
+                    <Badge
+                      tone={sheet.progress.approvedAll ? "success" : "neutral"}
+                    >
+                      {t("inspectionSheet.walk.count", {
+                        done: String(sheet.progress.approved),
+                        total: String(sheet.progress.total),
+                      })}
+                    </Badge>
+                    <span className="text-xs text-zinc-500">
+                      {t("inspectionSheet.walk.byWellmix")}
+                    </span>
+                  </li>
+                </ol>
+              </Card>
+              <InspectionSheetCard
+                t={t}
+                view={sheet}
+                returnTo={returnTo}
+                error={notices.sheetError ?? null}
+                done={notices.sheetDone ?? null}
+              />
+            </>
+          ) : null}
+          {productRows.length && !focusRow ? (
+            <StepFlowBar
+              t={t}
+              stepId={id}
+              requirements={requirements}
+              trading={supplier?.type === "trading"}
+              briefWritten={
+                id === "order/art" ? !!order.artBrief?.text?.trim() : null
+              }
+            />
+          ) : null}
+          {productRows.length && !focusRow ? (
+            <StepProductsTable
+              t={t}
+              rows={productRows}
+              lanes={productLanes ?? []}
+              current={focusOn ? focus : null}
+            />
+          ) : null}
+          {focusRow && id === "order/art" ? (
+            <Card title={t("stepProducts.material.title")}>
+              <div
+                className="grid gap-4 sm:grid-cols-2"
+                data-step-product-material
               >
-                <span className="font-medium text-zinc-900">
-                  1. {t("inspectionSheet.walk.report")}
-                </span>
-                <Badge tone={sheet.progress.sent ? "success" : "neutral"}>
-                  {t("inspectionSheet.walk.count", {
-                    done: String(
-                      sheet.progress.submitted + sheet.progress.approved,
-                    ),
-                    total: String(sheet.progress.total),
-                  })}
-                </Badge>
-                {sheet.progress.rejected ? (
-                  <Badge tone="danger">
-                    {t("inspectionSheet.walk.returned", {
-                      n: String(sheet.progress.rejected),
-                    })}
-                  </Badge>
-                ) : null}
-                <span className="text-xs text-zinc-500">
-                  {t("inspectionSheet.walk.bySupplier")}
-                </span>
-              </li>
-              {walk.length ? (
-                <li data-inspection-walk-step="supplier-items">
-                  <span className="font-medium text-zinc-900">
-                    2. {t("inspectionSheet.walk.statement")}
-                  </span>
-                  <ul className="mt-1 divide-y divide-zinc-100 border-l-2 border-zinc-100 pl-3">
-                    {walk.map(itemRow)}
-                  </ul>
-                </li>
-              ) : null}
-              <li
-                className="flex flex-wrap items-center gap-2"
-                data-inspection-walk-step="review"
-              >
-                <span className="font-medium text-zinc-900">
-                  {walk.length ? 3 : 2}. {t("inspectionSheet.walk.review")}
-                </span>
-                <Badge
-                  tone={sheet.progress.approvedAll ? "success" : "neutral"}
+                {[LANE_KEYS.dieCut, LANE_KEYS.hdPhoto].map((base) => {
+                  const r = requirements.find(
+                    (x) => x.key === laneKey(base, focusRow.itemId),
+                  );
+                  const doc = r?.documentId
+                    ? materialDocs.get(r.documentId)
+                    : null;
+                  return (
+                    <div key={base} data-step-product-material-item={base}>
+                      <div className="mb-1 text-xs font-medium text-zinc-600">
+                        {t(`stepProducts.lane.${base}` as DictionaryKey)}
+                      </div>
+                      {doc ? (
+                        <a
+                          href={`/api/files/${doc.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={doc.name}
+                        >
+                          {doc.mime?.startsWith("image/") ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={`/api/files/${doc.id}`}
+                              alt={doc.name}
+                              className="max-h-64 rounded-lg border border-zinc-200 object-contain"
+                            />
+                          ) : (
+                            <span className="text-sm text-brand-700 underline">
+                              {doc.name}
+                            </span>
+                          )}
+                        </a>
+                      ) : (
+                        <span className="text-sm text-zinc-400">
+                          {t("stepProducts.material.empty")}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {focusFacts ? (
+                <dl
+                  className="mt-4 grid gap-x-6 gap-y-1 border-t border-zinc-100 pt-3 text-sm sm:grid-cols-2"
+                  data-step-product-facts
                 >
-                  {t("inspectionSheet.walk.count", {
-                    done: String(sheet.progress.approved),
-                    total: String(sheet.progress.total),
-                  })}
-                </Badge>
-                <span className="text-xs text-zinc-500">
-                  {t("inspectionSheet.walk.byWellmix")}
-                </span>
-              </li>
-            </ol>
-          </Card>
-          <InspectionSheetCard
-            t={t}
-            view={sheet}
-            returnTo={returnTo}
-            error={notices.sheetError ?? null}
-            done={notices.sheetDone ?? null}
-          />
-        </>
-      ) : null}
-      {shown.length ? (
-        <Card
-          title={t(
-            focusOn ? "flow.order.focus.title" : "flow.order.items.step",
-          )}
-          actions={
-            focusOn ? (
-              <TextLink href={returnTo} data-flow-order-all>
-                {t("flow.order.focus.all")}
-              </TextLink>
-            ) : null
-          }
-        >
-          {focusOn ? (
-            <p className="mb-1 text-xs text-zinc-500" data-flow-order-focus>
-              {t("flow.order.focus.hint")}
+                  {(
+                    [
+                      [
+                        "artBrief.col.sizes",
+                        [
+                          `${t("artBrief.piece")}: ${sizeText(focusFacts.pieceCm)}`,
+                          `${t("artBrief.box")}: ${sizeText(focusFacts.boxCm)}`,
+                        ].join(" · "),
+                      ],
+                      [
+                        "artBrief.col.colors",
+                        [focusFacts.color, ...focusFacts.pantones]
+                          .filter(Boolean)
+                          .join(" · ") || "—",
+                      ],
+                      [
+                        "artBrief.col.product",
+                        [
+                          focusFacts.code,
+                          focusFacts.ean
+                            ? t("artBrief.ean", { ean: focusFacts.ean })
+                            : null,
+                          focusFacts.material,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "—",
+                      ],
+                      [
+                        "artBrief.col.seal",
+                        t(
+                          focusFacts.seal
+                            ? "artBrief.seal.yes"
+                            : "artBrief.seal.no",
+                        ),
+                      ],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-xs text-zinc-500">{t(label)}</dt>
+                      <dd className="text-zinc-900">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </Card>
+          ) : null}
+          {certMemorial &&
+          (!focusRow ||
+            certMemorial.lines.some((l) => l.item.id === focusRow.itemId)) ? (
+            <CertMemorialCard
+              t={t}
+              view={certMemorial}
+              focusItemId={focusRow?.itemId ?? null}
+              returnTo={focusRow ? formReturnTo : returnTo}
+              hrefOf={(itemId) => orderInStepHref(step, order.id, itemId)}
+              done={notices.certMemorialDone ?? null}
+              error={notices.certMemorialError ?? null}
+            />
+          ) : null}
+          {byProduct ? (
+            <p className="text-sm text-zinc-600" data-step-products-pick>
+              {t("stepProducts.pick")}
             </p>
           ) : null}
-          <ul className="divide-y divide-zinc-100" data-flow-order-requirements>
-            {shown.map(itemRow)}
-          </ul>
-        </Card>
-      ) : null}
+          {freightTariff?.kind === "compare" ? (
+            <div id="freight-tariff">
+              <FreightTariffBox
+                t={t}
+                orderId={order.id}
+                anchor="freight-tariff"
+                pagePath={returnTo}
+                shippingLineId={order.shippingLineId}
+                view={freightTariff.view}
+              />
+            </div>
+          ) : freightTariff?.kind === "upload" ? (
+            <FreightTariffUploadBox
+              t={t}
+              orderId={order.id}
+              status={freightTariff.status}
+              pagePath={returnTo}
+            />
+          ) : null}
+          {listed.length ? (
+            <Card
+              title={t(
+                focusOn ? "flow.order.focus.title" : "stepActions.title",
+              )}
+            >
+              {focusOn ? (
+                <p className="mb-1 text-xs text-zinc-500" data-flow-order-focus>
+                  {t("flow.order.focus.hint")}
+                </p>
+              ) : null}
+              {/* O produto aberto também no quadro guiado (regra 8 do
+              padrão): na ordem das raias, com quem faz e o formulário. */}
+              {guidedActions(listed)}
+            </Card>
+          ) : null}
+          {/* Histórico de não conformidades do produto, logo abaixo da ação
+          principal (dono, 05/12/2026). Antes da arte aprovada, sem nenhuma
+          registrada, não aparece: quem devolve a arte é o Reprovar. */}
+          {artwork && focusRow && (artApproved || focusIssues) ? (
+            <ArtworkCard
+              t={t}
+              order={order}
+              view={artwork}
+              wellmix={wellmix}
+              notice={notices.artwork}
+              returnTo={formReturnTo}
+              part="item"
+              itemId={focusRow.itemId}
+              approved={artApproved}
+            />
+          ) : null}
 
-      {importViews.length ? (
-        <ImportFlowCard
-          t={t}
-          order={order}
-          steps={importViews}
-          names={names}
-          title={t(stepLabelKey(step))}
-          anchor={
-            step.key === "certification" ? "certification" : "import-flow"
-          }
-          notice={notices.import}
-          returnTo={returnTo}
-        />
-      ) : null}
+          {importViews.length ? (
+            <ImportFlowCard
+              t={t}
+              order={order}
+              steps={importViews}
+              names={names}
+              title={t(stepLabelKey(step))}
+              anchor={
+                step.key === "certification" ? "certification" : "import-flow"
+              }
+              notice={notices.import}
+              returnTo={returnTo}
+              guided
+            />
+          ) : null}
 
-      {report ? (
-        <details data-flow-inspection-report>
-          <summary className="cursor-pointer text-sm font-medium text-zinc-600">
-            {t("inspectionSheet.legacy.title")}
-          </summary>
-          <p className="my-2 text-xs text-zinc-500">
-            {t("inspectionSheet.legacy.hint")}
-          </p>
-          <InspectionResultCard t={t} report={report} userName={name} />
-        </details>
-      ) : null}
-      {production ? (
-        <ProductionCard
-          t={t}
-          user={user}
-          order={order}
-          view={production}
-          wellmix={wellmix}
-          names={names}
-          notice={notices.production}
-          sections={
-            step.key === "inspection"
-              ? ["inspection"]
-              : step.key === "pre-production"
-                ? ["plan"]
-                : ["plan", "followup"]
-          }
-          returnTo={returnTo}
-        />
-      ) : null}
-      {receiving ? (
-        <ReceivingCard
-          t={t}
-          order={order}
-          view={receiving}
-          notice={notices.receiving}
-          sections={step.key === "storage" ? ["storage"] : ["return"]}
-          returnTo={returnTo}
-        />
-      ) : null}
-      {artwork ? (
-        <ArtworkCard
-          t={t}
-          order={order}
-          view={artwork}
-          wellmix={wellmix}
-          notice={notices.artwork}
-          returnTo={returnTo}
-        />
-      ) : null}
-      {freight ? (
-        <FreightOrderCard
-          t={t}
-          user={user}
-          orderId={order.id}
-          notice={notices.freight}
-          count={notices.freightN}
-          error={null}
-          returnTo={returnTo}
-        />
-      ) : null}
+          {report ? (
+            <details data-flow-inspection-report>
+              <summary className="cursor-pointer text-sm font-medium text-zinc-600">
+                {t("inspectionSheet.legacy.title")}
+              </summary>
+              <p className="my-2 text-xs text-zinc-500">
+                {t("inspectionSheet.legacy.hint")}
+              </p>
+              <InspectionResultCard t={t} report={report} userName={name} />
+            </details>
+          ) : null}
+          {production ? (
+            <ProductionCard
+              t={t}
+              user={user}
+              order={order}
+              view={production}
+              wellmix={wellmix}
+              names={names}
+              notice={notices.production}
+              sections={
+                step.key === "inspection"
+                  ? ["inspection"]
+                  : step.key === "pre-production"
+                    ? ["plan"]
+                    : ["plan", "followup"]
+              }
+              returnTo={returnTo}
+            />
+          ) : null}
+          {receiving ? (
+            <ReceivingCard
+              t={t}
+              order={order}
+              view={receiving}
+              notice={notices.receiving}
+              sections={step.key === "storage" ? ["storage"] : ["return"]}
+              returnTo={returnTo}
+              canQuality={await receivingSvc.canDoQuality(user)}
+              showCustomerValues={canSeeMoney(user) || can(user, "sale.record")}
+              showSupplierValues={canSeePurchasePrice(user)}
+            />
+          ) : null}
+          {certAgenda ? (
+            <CertAgendaCard
+              t={t}
+              orderId={order.id}
+              rows={certAgenda}
+              returnTo={returnTo}
+              today={new Date().toISOString().slice(0, 10)}
+              saved={!!notices.certAgendaSaved}
+            />
+          ) : null}
+          {(artBrief || artwork) && !focusRow && !productRows.length ? (
+            <>
+              {artBrief ? (
+                <ArtBriefCard
+                  t={t}
+                  orderId={order.id}
+                  view={artBrief}
+                  returnTo={returnTo}
+                  saved={!!notices.artBriefSaved}
+                />
+              ) : null}
+              {artwork ? (
+                <ArtworkCard
+                  t={t}
+                  order={order}
+                  view={artwork}
+                  wellmix={wellmix}
+                  notice={notices.artwork}
+                  returnTo={returnTo}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {freight ? (
+            <FreightOrderCard
+              t={t}
+              user={user}
+              orderId={order.id}
+              notice={notices.freight}
+              count={notices.freightN}
+              error={null}
+              returnTo={returnTo}
+            />
+          ) : null}
 
-      {nothing ? <Empty>{t("flow.order.empty")}</Empty> : null}
+          {nothing ? <Empty>{t("flow.order.empty")}</Empty> : null}
+        </div>
+        {aside}
+      </div>
     </div>
   );
+}
+
+/** "10 × 20 × 5" (cm), com "—" no que falta. */
+function sizeText(v: [number | null, number | null, number | null]): string {
+  return v.every((n) => n === null) ? "—" : v.map((n) => n ?? "—").join(" × ");
 }

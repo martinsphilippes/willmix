@@ -167,7 +167,9 @@ describe("contraproposta", () => {
       filter: { userId: supplierA.id, channel: "inapp" },
     });
     expect(
-      notes.some((n) => n.link === `/app/supplier-requests/${request.id}`),
+      notes.some(
+        (n) => n.link === `/app/supplier-requests/${request.id}?view=item`,
+      ),
     ).toBe(true);
     await expect(
       svc.decideSupplierRequest(admin, request.id, "approved", null),
@@ -478,6 +480,16 @@ describe("conversa e arquivos", () => {
       }),
     });
     const r = (await store.get("supplier_requests", request.id))!;
+    // O aviso da mensagem leva direto à conversa do produto, não à lista da
+    // Consulta (dono, 07/12/2026).
+    const wellmixNotes = await store.list("notifications", {
+      filter: { userId: r.createdByUserId, channel: "inapp" },
+    });
+    expect(
+      wellmixNotes.some(
+        (n) => n.link === `/app/supplier-requests/${request.id}?view=item#chat`,
+      ),
+    ).toBe(true);
     const withFile = r.negotiation!.find((e) => e.documentId)!;
     expect(withFile).toMatchObject({ side: "supplier", fileName: "caixa.pdf" });
     const doc = (await store.get("documents", withFile.documentId!))!;

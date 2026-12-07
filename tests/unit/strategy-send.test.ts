@@ -204,7 +204,12 @@ describe("quem recebe a cotação", () => {
       ok: true,
       type: "trading",
     });
-    expect(checks.get(factoryParty)!.issues).toEqual(["no_login"]);
+    // A Factory também sem a autorização da Wellmix (dono, 04/12/2026;
+    // docs/SUPPLIER_PRIMACY.md): sem itens, não está apta.
+    expect(checks.get(factoryParty)!.issues).toEqual([
+      "no_login",
+      "factory_unauthorized",
+    ]);
     expect(checks.get("fornecedor-b")!.issues).toContain("inactive");
     expect(checks.get(gpParty)!.issues).toContain("not_quote_type");
     await getStore().update("parties", "fornecedor-b", { active: true });
@@ -459,7 +464,7 @@ describe("envio da Estratégia de Compra", () => {
     expect(status(traderParty)).toMatchObject({ status: "sent", logins: 1 });
     expect(status(factoryParty)).toMatchObject({
       status: "blocked",
-      reasons: ["no_login"],
+      reasons: ["no_login", "factory_unauthorized"],
     });
     // Pendência para regularizar e tentar de novo.
     const drafts = await strategy.strategyTaskDrafts([]);
@@ -483,6 +488,19 @@ describe("envio da Estratégia de Compra", () => {
       role: "supplier",
       locale: "zh",
       password: "SenhaTeste123",
+    });
+    // Só o login não basta: a Factory precisa da autorização da Wellmix para
+    // o produto (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md).
+    expect((await strategy.retryStrategySend(buyer, send.id, t)).sentNow).toBe(
+      0,
+    );
+    const { setFactoryAuthorization } =
+      await import("@/lib/services/supplier-primacy");
+    await setFactoryAuthorization(admin, {
+      partyId: factoryParty,
+      scope: "product",
+      refId: "prod-jarra",
+      on: true,
     });
     const retried = await strategy.retryStrategySend(buyer, send.id, t);
     expect(retried.sentNow).toBe(1);

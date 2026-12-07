@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { formatAmount } from "@/lib/workflow/money";
@@ -43,7 +44,7 @@ export function canViewKit(user: User, kit: MarketingKit) {
   if (isWellmix(user)) return true;
   if (user.role !== "customer" || !user.partyId) return false;
   return (
-    kit.customerId === user.partyId &&
+    ownsParty(user, kit.customerId) &&
     !["draft", "preview", "cancelled"].includes(kit.status)
   );
 }
@@ -63,7 +64,8 @@ export function canViewKitDocument(
   documentId: string,
 ) {
   if (isWellmix(user)) return true;
-  if (user.role !== "customer" || kit.customerId !== user.partyId) return false;
+  if (user.role !== "customer" || !ownsParty(user, kit.customerId))
+    return false;
   if (kit.releasedDocumentIds.includes(documentId))
     return kit.status === "released";
   if (kit.previewDocumentIds.includes(documentId))

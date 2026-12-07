@@ -1,3 +1,4 @@
+import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import {
@@ -719,7 +720,13 @@ export function actsAs(user: User, order: Order, actor: StepActor): boolean {
   // Certificação: o despachante do pedido (ou a certificadora designada).
   if (actor === "ocp") return isOrderCertifier(user, order);
   const field = PARTNER_FIELD[actor];
-  return user.role === actor && !!user.partyId && order[field] === user.partyId;
+  // Pelo helper da Visão por perfil (docs/PROFILE_VIEW.md): na lente, o
+  // parceiro do pedido é qualquer um do perfil.
+  return (
+    user.role === actor &&
+    !!user.partyId &&
+    ownsParty(user, order[field] as string | null)
+  );
 }
 
 /**
@@ -780,8 +787,9 @@ export async function canSubmitStep(
 
 /** O login é o designer do pedido (ainda válido: Wellmix ou da agência do pedido). */
 async function isOrderDesigner(user: User, order: Order): Promise<boolean> {
-  if (!order.designerUserId || order.designerUserId !== user.id) return false;
-  return orderDesigner(order, await loadRoutingContext())?.id === user.id;
+  if (!order.designerUserId || !ownsUser(user, order.designerUserId))
+    return false;
+  return ownsUser(user, orderDesigner(order, await loadRoutingContext())?.id);
 }
 
 /** Vê o passo: Wellmix sempre; o parceiro, se o passo é visível ao papel dele. */
@@ -1501,7 +1509,7 @@ export async function validateStep(
   if (decision === "rejected" && !reason?.trim())
     throw new ImportFlowError("reason_required");
   // Quem enviou não valida o próprio passo (exceto admin).
-  if (step.submittedByUserId === user.id && !isAdmin(user))
+  if (ownsUser(user, step.submittedByUserId) && !isAdmin(user))
     throw new ImportFlowError("own_step");
   const updated = await getStore().update("import_steps", step.id, {
     status: decision,
@@ -1669,7 +1677,7 @@ export async function importFlowView(
           actsAs(user, order, tpl.validator) &&
           // Arte com o selo: só quem pode validar arte.
           (tpl.key !== "cert_seal_art" || artValidator) &&
-          (step.submittedByUserId !== user.id || isAdmin(user)),
+          (!ownsUser(user, step.submittedByUserId) || isAdmin(user)),
         assignee: await assigneeOf(tpl, step),
       };
     }),
@@ -1896,7 +1904,7 @@ export async function importTasks(
         // Quem enviou não valida o próprio envio.
         if (
           draft.kind === "cert_validate" &&
-          step?.submittedByUserId === user.id
+          ownsUser(user, step?.submittedByUserId)
         )
           continue;
         out.push({
@@ -1910,7 +1918,7 @@ export async function importTasks(
       if (
         tpl.validator &&
         step?.status === "submitted" &&
-        step.submittedByUserId !== user.id &&
+        !ownsUser(user, step.submittedByUserId) &&
         actsAs(user, order, tpl.validator)
       ) {
         out.push({
@@ -2157,7 +2165,7 @@ export function routeImportCandidates(
       if (draft.kind === "cert_validate" && !teamView) {
         // Quem enviou não valida o próprio envio; a arte com o selo, só
         // quem pode validar arte.
-        if (candidate.submitterId === user.id) continue;
+        if (ownsUser(user, candidate.submitterId)) continue;
         if (tpl.key === "cert_seal_art" && !canValidateArt(user, ctx)) continue;
       }
       out.push({
@@ -2168,7 +2176,11 @@ export function routeImportCandidates(
       continue;
     }
     const v = candidate.validate;
-    if (v && v.submitterId !== user.id && actsAs(user, order, v.validator)) {
+    if (
+      v &&
+      !ownsUser(user, v.submitterId) &&
+      actsAs(user, order, v.validator)
+    ) {
       out.push({
         kind: "import_validate",
         order,
@@ -2298,7 +2310,7 @@ export async function laterStepsFor(
       const validating =
         !!validateRoute &&
         reaches(user, validateRoute) &&
-        step?.submittedByUserId !== user.id &&
+        !ownsUser(user, step?.submittedByUserId) &&
         (tpl.key !== "cert_seal_art" || canValidateArt(user, ctx));
       if (doing || validating) out.certification++;
       continue;

@@ -26,7 +26,7 @@ export const CRON_TOKEN_KEY = "sankhya.load.cronToken";
 export const MAX_FAILURES = 5;
 const LOCK_MS = 90_000;
 
-/** Ordem da fila: locais antes de produtos e saldos; notas por último. */
+/** Ordem da fila: locais antes de produtos e saldos; cópia das compras por último. */
 export const SERVER_LOAD_ORDER: FullLoadEntity[] = [
   "paymentConditions",
   "stockLocations",
@@ -38,7 +38,6 @@ export const SERVER_LOAD_ORDER: FullLoadEntity[] = [
   // Produto × fornecedor depois dos dois cadastros.
   "productSuppliers",
   "stockBalances",
-  "orders",
   // Fotos por último: só dos produtos que já estão no portal.
   "productImages",
   // Caixas (CBM, peças, C1) dos produtos que já estão no portal.
@@ -48,9 +47,6 @@ export const SERVER_LOAD_ORDER: FullLoadEntity[] = [
   "stagePurchaseHeaders",
   "stagePurchaseItems",
   "stagePurchaseLinks",
-  "stageSaleHeaders",
-  "stageSaleItems",
-  "stageSaleLinks",
   "stagePurchaseTracks",
 ];
 

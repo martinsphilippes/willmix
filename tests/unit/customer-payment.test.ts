@@ -3,8 +3,8 @@ import { withTempStore } from "./setup";
 
 /*
  * Forma de pagamento do cliente no pedido (dono, 15/11/2026;
- * docs/CUSTOMER_PAYMENT.md): formas configuráveis (parcelas, alçada, juros
- * depois da entrega), a escolha no pedido com o vendedor, a aprovação de
+ * docs/CUSTOMER_PAYMENT.md): as condições do Sankhya com a parte do portal
+ * (parcelas, alçada, juros depois da entrega; desde 03/12/2026, seção 9), a escolha no pedido com o vendedor, a aprovação de
  * quem responde, as parcelas pelos eventos do pedido, os boletos lidos do
  * Sankhya (TGFFIN) e o aviso de "gerar o boleto" uma vez por parcela.
  */
@@ -16,6 +16,7 @@ const { orderFromRequest } = await import("./helpers/order");
 const cp = await import("@/lib/customer-payment");
 const svc = await import("@/lib/services/customer-payment");
 type User = import("@/lib/db").User;
+type PaymentCondition = import("@/lib/db").PaymentCondition;
 type Order = import("@/lib/db").Order;
 
 const CUSTOMER = "cliente-joao";
@@ -176,20 +177,93 @@ describe("a conta das parcelas", () => {
 });
 
 describe("formas e escolha no pedido", () => {
-  it("sem nenhuma gravada, as duas formas de partida", async () => {
-    const plans = await svc.listPaymentPlans();
+  it('condições do Sankhya: só as ativas marcadas "Usada para cliente" com as parcelas certas (dono, 03/12/2026)', async () => {
+    // A demonstração traz duas marcadas (as parcelas das antigas formas).
+    const plans = await svc.listCustomerConditions();
     expect(plans.map((p) => p.name)).toEqual([
       "10% no pedido; 90% no embarque",
       "20% no pedido; 0% no embarque; 80% na Presença de Carga",
     ]);
-    expect(plans.every((p) => cp.planPercent(p.installments) === 100)).toBe(
-      true,
-    );
+    expect(
+      plans.every((p) => cp.planPercent(p.installments ?? []) === 100),
+    ).toBe(true);
+    // A forma do portal não é mais semeada.
+    expect(await getStore().list("payment_plans")).toEqual([]);
+    // Sem a marca, inativa ou sem parcelas: fora da lista.
+    const base = {
+      notes: null,
+      source: "sankhya" as const,
+      updatedByUserId: null,
+    };
+    await getStore().create("payment_conditions", {
+      ...base,
+      code: 111,
+      name: "30% ANT 70% 30 DAYS AFTER SHIP",
+      active: true,
+    });
+    await getStore().create("payment_conditions", {
+      ...base,
+      code: 112,
+      name: "Inativa",
+      active: false,
+      customerUse: true,
+      installments: [{ percent: 100, event: "order", days: 0 }],
+    });
+    await getStore().create("payment_conditions", {
+      ...base,
+      code: 113,
+      name: "Marcada sem parcelas",
+      active: true,
+      customerUse: true,
+    });
+    expect((await svc.listCustomerConditions()).map((p) => p.code)).toEqual([
+      9001, 9002,
+    ]);
   });
 
-  it("só o administrador configura; a forma é conferida", async () => {
+  it("sem nenhuma marcada, todas as ativas do Sankhya (dono, 03/12/2026)", () => {
+    const c = (over: Partial<PaymentCondition>) =>
+      ({
+        id: "x",
+        code: 1,
+        name: "A",
+        active: true,
+        notes: null,
+        source: "sankhya",
+        updatedByUserId: null,
+        ...over,
+      }) as PaymentCondition;
+    // Nenhuma marcada: a ativa sem parcelas vale; a inativa, não.
+    expect(svc.isCustomerCondition(c({}), false)).toBe(true);
+    expect(svc.isCustomerCondition(c({ active: false }), false)).toBe(false);
+    // Com alguma marcada: só a marcada, e com as parcelas certas.
+    expect(svc.isCustomerCondition(c({}), true)).toBe(false);
+    expect(svc.isCustomerCondition(c({ customerUse: true }), true)).toBe(false);
+    expect(
+      svc.isCustomerCondition(
+        c({
+          customerUse: true,
+          installments: [{ percent: 100, event: "order", days: 0 }],
+        }),
+        true,
+      ),
+    ).toBe(true);
+    expect(svc.anyCustomerMarked([c({ customerUse: true })])).toBe(true);
+    expect(
+      svc.anyCustomerMarked([c({ customerUse: true, active: false })]),
+    ).toBe(false);
+  });
+
+  it("só o administrador grava a parte do portal; a conta é conferida", async () => {
+    const condition = await getStore().create("payment_conditions", {
+      code: 33,
+      name: "IMPORTAÇÃO 30/70",
+      active: true,
+      notes: null,
+      source: "sankhya",
+      updatedByUserId: null,
+    });
     const input = {
-      name: "30% no pedido; 70% em 60 dias após a entrega",
       installments: [
         { percent: 30, event: "order" as const, days: 0 },
         { percent: 70, event: "delivery" as const, days: 60 },
@@ -197,22 +271,36 @@ describe("formas e escolha no pedido", () => {
       requiresApproval: true,
       approverUserId: operator.id,
       monthlyInterestPercent: 1.5,
-      active: true,
-      sortOrder: 3,
+      customerUse: true,
+      notes: "Só com o diretor",
     };
-    await expect(svc.savePaymentPlan(operator, null, input)).rejects.toThrow();
     await expect(
-      svc.savePaymentPlan(admin, null, {
+      svc.savePaymentConditionTerms(operator, condition.id, input),
+    ).rejects.toThrow();
+    await expect(
+      svc.savePaymentConditionTerms(admin, condition.id, {
         ...input,
         installments: [{ percent: 30, event: "order", days: 0 }],
       }),
     ).rejects.toThrow("plan_total");
-    const saved = await svc.savePaymentPlan(admin, null, input);
-    expect(saved).toMatchObject({ requiresApproval: true, sortOrder: 3 });
+    const saved = await svc.savePaymentConditionTerms(
+      admin,
+      condition.id,
+      input,
+    );
+    // O que é do Sankhya fica como veio.
+    expect(saved).toMatchObject({
+      code: 33,
+      name: "IMPORTAÇÃO 30/70",
+      requiresApproval: true,
+      customerUse: true,
+      notes: "Só com o diretor",
+    });
+    expect(svc.isCustomerCondition(saved)).toBe(true);
   });
 
   it("forma sem alçada vale na hora; com alçada espera quem responde", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = await svc.listCustomerConditions();
     const simple = plans.find((p) => !p.requiresApproval)!;
     const gated = plans.find((p) => p.requiresApproval)!;
 
@@ -224,6 +312,28 @@ describe("formas e escolha no pedido", () => {
     });
     expect(chosen.paymentPlanStatus).toBe("approved");
     expect(chosen.sellerUserId).toBe(operator.id);
+    // A cópia leva a condição do Sankhya (CODTIPVENDA; 03/12/2026).
+    expect(chosen.customerPaymentPlan).toMatchObject({
+      planId: simple.id,
+      conditionCode: 9001,
+      name: "9001 · 10% no pedido; 90% no embarque",
+    });
+    // Só o vendedor muda: a mesma forma fica, mesmo com a condição
+    // desmarcada depois.
+    await getStore().update("payment_conditions", simple.id, {
+      customerUse: false,
+    });
+    const kept = await svc.chooseOrderPaymentPlan(admin, a.id, {
+      planId: simple.id,
+      sellerUserId: null,
+      saleNunota: "1519042",
+    });
+    expect(kept.customerPaymentPlan?.chosenAt).toBe(
+      chosen.customerPaymentPlan?.chosenAt,
+    );
+    await getStore().update("payment_conditions", simple.id, {
+      customerUse: true,
+    });
 
     const b = await newOrder();
     const pending = await svc.chooseOrderPaymentPlan(admin, b.id, {
@@ -263,7 +373,7 @@ describe("formas e escolha no pedido", () => {
   });
 
   it("o cliente e o login de fora não escolhem a forma", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = await svc.listCustomerConditions();
     const a = await newOrder();
     await expect(
       svc.chooseOrderPaymentPlan(joao, a.id, {
@@ -284,7 +394,7 @@ describe("boletos e avisos", () => {
   };
 
   it("busca os títulos do pedido de venda no Sankhya e liga às parcelas", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = await svc.listCustomerConditions();
     const plan = plans.find((p) => p.name.startsWith("20%"))!;
     const order = await newOrder();
     await svc.chooseOrderPaymentPlan(admin, order.id, {
@@ -363,7 +473,7 @@ describe("boletos e avisos", () => {
   });
 
   it("parcela no momento sem boleto: avisa o financeiro uma vez", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = await svc.listCustomerConditions();
     const plan = plans.find((p) => p.name.startsWith("10%"))!;
     const order = await newOrder();
     await svc.chooseOrderPaymentPlan(admin, order.id, {
@@ -390,7 +500,9 @@ describe("boletos e avisos", () => {
   });
 
   it("com boleto registrado, a forma não muda", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = (await svc.listCustomerConditions()).filter(
+      (p) => !p.requiresApproval,
+    );
     const order = await newOrder();
     await svc.chooseOrderPaymentPlan(admin, order.id, {
       planId: plans[0].id,
@@ -417,7 +529,7 @@ describe("boletos e avisos", () => {
 
 describe("parcela em aberto trava o pedido (dono, 15/11/2026)", () => {
   it("vencida sem pagamento trava; o administrador destrava e ela não trava de novo", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = await svc.listCustomerConditions();
     const plan = plans.find((p) => p.name.startsWith("10%"))!;
     const order = await newOrder();
     // "10% no pedido" vence no dia em que a forma vale: trava na hora.
@@ -443,7 +555,7 @@ describe("parcela em aberto trava o pedido (dono, 15/11/2026)", () => {
   });
 
   it("o pagamento entra: a trava sai sozinha", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = await svc.listCustomerConditions();
     const plan = plans.find((p) => p.name.startsWith("10%"))!;
     const order = await newOrder();
     await svc.chooseOrderPaymentPlan(admin, order.id, {
@@ -468,7 +580,7 @@ describe("parcela em aberto trava o pedido (dono, 15/11/2026)", () => {
   });
 
   it("pedido pausado por outro motivo (canal) fica como está", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = await svc.listCustomerConditions();
     const order = await newOrder();
     await getStore().update("orders", order.id, {
       pausedAt: "2026-11-01T00:00:00Z",
@@ -540,7 +652,7 @@ describe("busca diária dos boletos (dono, 15/11/2026)", () => {
     }) as typeof globalThis.fetch;
 
   it("o título pago no Sankhya destrava o pedido sem ninguém clicar", async () => {
-    const plans = await svc.listPaymentPlans();
+    const plans = await svc.listCustomerConditions();
     const order = await newOrder();
     await svc.chooseOrderPaymentPlan(admin, order.id, {
       planId: plans.find((p) => p.name.startsWith("10%"))!.id,

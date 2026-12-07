@@ -101,6 +101,7 @@ function fakeSankhya(items: ItemRow[] = BASE_ITEMS) {
         "UNIDADE_NEGOCIADA",
         "QTD_NEGOCIADA",
         "VALOR_ITEM_APOS_DESCONTO_BRL",
+        "PRECO_UNITARIO_APOS_DESCONTO_BRL",
       ];
       rows = items
         .filter((r) => inList.includes(r[0]))
@@ -111,7 +112,12 @@ function fakeSankhya(items: ItemRow[] = BASE_ITEMS) {
             (r[0] === Number(after[1]) && r[1] > Number(after[2])),
         )
         .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-        .slice(0, top);
+        .slice(0, top)
+        // Preço unitário após desconto: o valor do item ÷ a quantidade.
+        .map((r) => [
+          ...r,
+          r[7] === null ? null : Math.round((r[7] / r[6]) * 100) / 100,
+        ]);
     }
     return new Response(
       JSON.stringify({
@@ -141,7 +147,7 @@ beforeAll(async () => {
 describe("SQL da visão Produto", () => {
   it("o cliente e os pedidos no filtro; a página seguinte por NUNOTA e SEQUENCIA", () => {
     expect(sh.customerItemsSql(66550, [1490845, 1490844])).toBe(
-      "SELECT TOP 500 NUNOTA, SEQUENCIA, DATA_PEDIDO, CODPROD, DESCRICAO_PRODUTO, UNIDADE_NEGOCIADA, QTD_NEGOCIADA, VALOR_ITEM_APOS_DESCONTO_BRL FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL WHERE COD_CLIENTE = 66550 AND NUNOTA IN (1490845, 1490844) ORDER BY NUNOTA, SEQUENCIA",
+      "SELECT TOP 500 NUNOTA, SEQUENCIA, DATA_PEDIDO, CODPROD, DESCRICAO_PRODUTO, UNIDADE_NEGOCIADA, QTD_NEGOCIADA, VALOR_ITEM_APOS_DESCONTO_BRL, PRECO_UNITARIO_APOS_DESCONTO_BRL FROM sankhya.VW_AD_PEDCLIENTE_ITEM_WELL WHERE COD_CLIENTE = 66550 AND NUNOTA IN (1490845, 1490844) ORDER BY NUNOTA, SEQUENCIA",
     );
     expect(
       sh.customerItemsSql(66550, [1490845, 1490844], {
@@ -200,6 +206,25 @@ describe("soma por produto e por data", () => {
       lousa.total[0].quantity,
     );
     expect(lousa.value).toBe(199.2);
+  });
+
+  it("preço unitário de cada data: sem repetir, do menor para o maior", () => {
+    // Dono, 07/12/2026: o preço vendido ao cliente em cada entrega.
+    const [p] = sh.productHistory([
+      { ...row("2026-09-15", 1, "A", "UN", 10), unitPrice: 1.7 },
+      { ...row("2026-09-15", 1, "A", "UN", 5), unitPrice: 1.6 },
+      { ...row("2026-09-15", 1, "A", "UN", 5), unitPrice: 1.7 },
+      { ...row("2026-08-01", 1, "A", "UN", 3), unitPrice: null },
+    ]);
+    expect(p.days).toEqual([
+      {
+        date: "2026-09-15",
+        quantities: [{ unit: "UN", quantity: 20 }],
+        unitPrices: [1.6, 1.7],
+      },
+      // Sem preço: a data só com a quantidade.
+      { date: "2026-08-01", quantities: [{ unit: "UN", quantity: 3 }] },
+    ]);
   });
 
   it("unidades diferentes não se somam; sem quantidade fica fora; decimais exatos", () => {
@@ -331,11 +356,21 @@ describe("visão Produto pelo Sankhya", () => {
     expect(lousa.name).toBe(LOUSA);
     expect(lousa.total).toEqual([{ unit: "UN", quantity: 120 }]);
     expect(lousa.days).toEqual([
-      // 60 + 24: dois pedidos no mesmo dia.
-      { date: "2026-09-15", quantities: [{ unit: "UN", quantity: 84 }] },
+      // 60 + 24: dois pedidos no mesmo dia, o mesmo preço uma vez só.
+      {
+        date: "2026-09-15",
+        quantities: [{ unit: "UN", quantity: 84 }],
+        unitPrices: [1.66],
+      },
       // Item sem data: a do pedido.
-      { date: "2026-08-01", quantities: [{ unit: "UN", quantity: 36 }] },
+      {
+        date: "2026-08-01",
+        quantities: [{ unit: "UN", quantity: 36 }],
+        unitPrices: [1.66],
+      },
     ]);
+    // Preço unitário vendido em cada data (dono, 07/12/2026).
+    expect(sqls[1]).toContain("PRECO_UNITARIO_APOS_DESCONTO_BRL");
     expect(result.products.find((p) => p.code === 2930)!.total).toEqual([
       { unit: "UN", quantity: 36 },
     ]);
@@ -422,6 +457,10 @@ describe("visão Produto pelo Sankhya", () => {
     if (op.state !== "ok") throw new Error(op.state);
     expect(op.money).toBe(false);
     expect(op.products.every((p) => p.value === null)).toBe(true);
+    // Nem o preço unitário de cada data.
+    expect(
+      op.products.every((p) => p.days.every((d) => !("unitPrices" in d))),
+    ).toBe(true);
     expect(op.products.find((p) => p.code === 2391)!.total).toEqual([
       { unit: "UN", quantity: 120 },
     ]);

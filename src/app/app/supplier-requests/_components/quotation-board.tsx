@@ -47,14 +47,24 @@ export interface BoardRow {
   /** A cotação aberta nesta tela. */
   current?: boolean;
   winner?: boolean;
+  /** Situação da cotação (ou da resposta) com este fornecedor. */
   state: ReactNode;
+  /** O fornecedor disse que não faz (coluna Resposta). */
+  cantDo?: boolean;
+  /** Prazo da resposta, enquanto ela está aberta. */
+  deadline?: ReactNode;
   price: number | null;
   currency: string | null;
   incoterm: string | null;
   moq: number | null;
   leadTimeDays: number | null;
-  /** Porto, observação e o que mais o fornecedor disse. */
-  conditions: string | null;
+  /**
+   * Uma informação por coluna (dono, 06/12/2026): o item (da alternativa
+   * ligada), o porto e a observação do fornecedor, cada um na sua.
+   */
+  item?: string | null;
+  port?: string | null;
+  note: string | null;
   /** Contraproposta enviada, esperando o fornecedor. */
   pending?: boolean;
   /** Tela da cotação deste fornecedor (outra solicitação ligada). */
@@ -101,6 +111,9 @@ export function QuotationBoard({
       ? "—"
       : n.toLocaleString(t.intl, { maximumFractionDigits: digits });
   const selectable = rows.some((r) => r.target);
+  // Colunas que só aparecem quando alguma linha tem o dado.
+  const hasItem = rows.some((r) => r.item);
+  const hasDeadline = rows.some((r) => r.deadline);
   return (
     <Card title={t("quote.compare")} dense>
       <div data-quotation-board>
@@ -121,11 +134,17 @@ export function QuotationBoard({
               ) : null}
               <Th>{t("quote.supplier")}</Th>
               <Th>{t("quote.state")}</Th>
+              <Th>{t("quotation.board.col.answer")}</Th>
+              {hasDeadline ? (
+                <Th>{t("quotation.board.col.deadline")}</Th>
+              ) : null}
               {showPrice ? <Th>{packLabels(units, t).price}</Th> : null}
               <Th>{t("negotiationScreen.f.incoterm")}</Th>
               <Th>{packLabels(units, t).moq}</Th>
               <Th>{t("negotiationScreen.f.leadTime")}</Th>
-              <Th>{t("quote.conditions")}</Th>
+              {hasItem ? <Th>{t("quotation.board.col.item")}</Th> : null}
+              <Th>{t("quotation.board.col.port")}</Th>
+              <Th>{t("quotation.board.col.note")}</Th>
               <Th>
                 <span className="sr-only">
                   {t("quotation.board.col.actions")}
@@ -139,6 +158,8 @@ export function QuotationBoard({
                 {selectable ? <Td /> : null}
                 <Td className="font-medium text-zinc-600">{reference.label}</Td>
                 <Td>—</Td>
+                <Td>—</Td>
+                {hasDeadline ? <Td>—</Td> : null}
                 <Td className="tabular-nums text-zinc-600">
                   {reference.price !== null
                     ? `${reference.currency ?? ""} ${num(reference.price)}`.trim()
@@ -151,6 +172,8 @@ export function QuotationBoard({
                 <Td className="tabular-nums text-zinc-600">
                   {num(reference.leadTimeDays, 0)}
                 </Td>
+                {hasItem ? <Td>—</Td> : null}
+                <Td>—</Td>
                 <Td className="text-xs text-zinc-600">
                   {reference.note ?? "—"}
                 </Td>
@@ -194,18 +217,34 @@ export function QuotationBoard({
                     ) : null}
                   </span>
                 </Td>
+                <Td>{r.state}</Td>
+                {/* Resposta do fornecedor: não faz ou, com a contraproposta
+                    enviada, esperando a resposta dele. */}
                 <Td>
-                  <span className="flex flex-wrap items-center gap-1">
-                    {r.state}
-                    {r.pending ? (
-                      <span data-quotation-pending>
-                        <Badge tone="warning">
-                          {t("quotation.board.pending")}
-                        </Badge>
-                      </span>
-                    ) : null}
-                  </span>
+                  {r.cantDo || r.pending ? (
+                    <span className="flex flex-wrap items-center gap-1">
+                      {r.cantDo ? (
+                        <span data-quotation-cant-do>
+                          <Badge tone="danger">
+                            {t("supplierRequests.detail.answer.no")}
+                          </Badge>
+                        </span>
+                      ) : null}
+                      {r.pending ? (
+                        <span data-quotation-pending>
+                          <Badge tone="warning">
+                            {t("quotation.board.pending")}
+                          </Badge>
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
                 </Td>
+                {hasDeadline ? (
+                  <Td className="whitespace-nowrap">{r.deadline ?? "—"}</Td>
+                ) : null}
                 {showPrice ? (
                   <Td className="tabular-nums" data-quotation-price>
                     {r.price !== null
@@ -216,8 +255,14 @@ export function QuotationBoard({
                 <Td>{r.incoterm ?? "—"}</Td>
                 <Td className="tabular-nums">{num(r.moq, 0)}</Td>
                 <Td className="tabular-nums">{num(r.leadTimeDays, 0)}</Td>
+                {hasItem ? (
+                  <Td className="max-w-56 whitespace-normal text-xs text-zinc-600">
+                    {r.item ?? "—"}
+                  </Td>
+                ) : null}
+                <Td className="text-xs text-zinc-600">{r.port ?? "—"}</Td>
                 <Td className="max-w-56 whitespace-normal text-xs text-zinc-600">
-                  {r.conditions ?? "—"}
+                  {r.note ?? "—"}
                 </Td>
                 <Td>
                   <span className="flex items-center justify-end gap-0.5">

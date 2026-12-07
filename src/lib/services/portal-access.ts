@@ -71,7 +71,8 @@ export interface PortalLoginInput {
  * A permissão de tela (Cadastros) é conferida na Server Action.
  */
 export async function createPortalLogin(
-  actor: User,
+  /** Quem cria; null: o próprio portal (login do Supplier criado sozinho). */
+  actor: User | null,
   input: PortalLoginInput,
 ): Promise<User> {
   const store = getStore();
@@ -81,7 +82,7 @@ export async function createPortalLogin(
   if (input.password.length < PORTAL_MIN_PASSWORD)
     throw new Error("user_password_short");
   const wellmixRole = WELLMIX_ROLES.includes(input.role);
-  if (wellmixRole && !isAdmin(actor)) throw new Error("forbidden");
+  if (wellmixRole && !(actor && isAdmin(actor))) throw new Error("forbidden");
   const party = input.partyId
     ? await store.get("parties", input.partyId)
     : null;

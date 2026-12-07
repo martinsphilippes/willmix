@@ -118,8 +118,14 @@ async function purchaseOrder(sku: string, owner: User): Promise<Order> {
   );
   await setTestFamily(lot.id);
   await lots.closeBookingLot(admin, lot.id);
+  // As certificações exigidas vêm da família do grupo (dono, 03/12/2026).
+  const certFamilies = new Set(
+    (await store.list("product_families"))
+      .filter((f) => f.requiredCertifications?.length)
+      .map((f) => f.code),
+  );
   const line = (await store.list("product_lines")).find(
-    (l) => l.requiredCertifications?.length,
+    (l) => l.familyCode && certFamilies.has(l.familyCode),
   )!;
   const request = await svc.openSupplierRequest(admin, {
     itemId: items[0].id,
@@ -309,11 +315,11 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       progress: { status: "pending", percent: 0, done: 0, total: 1 },
     });
     // A validação da arte espera a arte: em cinza; a ficha de compra, liberada.
-    // A aprovação do material de arte (Comprador, docs/MILESTONES.md)
-    // espera a faca, a foto, o MOQ e o prazo: em cinza.
+    // Não há aprovação do material de arte (dono, 05/12/2026).
+    // O memorial de certificação da Wellmix corre junto (dono, 06/12/2026).
     expect(rows.PREPARATION).toEqual({
-      open: [],
-      later: ["approval_art_material", "art_review"],
+      open: ["cert_memorial_item"],
+      later: ["art_review"],
       parts: ["sheet"],
       progress: { status: "active", percent: 0, done: 0, total: 3 },
     });
@@ -339,7 +345,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
         progress: { status: "active", percent: 0, done: 0, total: 2 },
       },
     });
-    // O designer: a arte espera a faca e a foto em alta; aplicar o selo, o selo.
+    // O designer: a arte espera a faca; aplicar o selo, o selo.
     expect(await rowsOf(designer, order)).toEqual({
       ORDER_CREATED: {
         open: [],
@@ -358,26 +364,10 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     expect(await rowsOf(otherBuyer, order)).toEqual({});
   });
 
-  it("material de arte completo e aprovado pelo Comprador: a arte fica liberada para o designer do pedido", async () => {
+  it("die cut enviado: a arte fica liberada para o designer do pedido, sem aprovação do material", async () => {
+    // Um processo só (dono, 05/12/2026): a arte espera só o die cut do
+    // produto; a foto em alta, o MOQ e o prazo não seguram.
     await submit(supplierA, order, "die_cut");
-    await submit(supplierA, order, "hd_photo");
-    // Fase 5d: só a faca e a foto não liberam a arte (o marco Arte espera o
-    // Material de arte inteiro, com a aprovação do Comprador).
-    expect((await rowsOf(designer, order)).PREPARATION).toMatchObject({
-      open: [],
-      later: ["art", "art_final"],
-    });
-    await submit(supplierA, order, "moq_confirmed", "1000");
-    await submit(supplierA, order, "lead_time_confirmed", "30");
-    expect((await rowsOf(buyer, order)).PREPARATION).toMatchObject({
-      open: ["approval_art_material"],
-      later: ["art_review"],
-    });
-    await engine.submitRequirement(
-      buyer,
-      (await requirementOf(order, "approval_art_material")).id,
-      {},
-    );
     expect((await rowsOf(designer, order)).PREPARATION).toEqual({
       open: ["art"],
       later: ["art_final"],
@@ -386,7 +376,7 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     });
     // A validação continua em cinza para o Comprador.
     expect((await rowsOf(buyer, order)).PREPARATION).toMatchObject({
-      open: [],
+      open: ["cert_memorial_item"],
       later: ["art_review"],
     });
   });
@@ -406,10 +396,10 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
       progress: { status: "pending", percent: 50, done: 1, total: 2 },
     });
     expect((await rowsOf(buyer, order)).PREPARATION).toEqual({
-      open: ["art_review"],
+      open: ["art_review", "cert_memorial_item"],
       later: [],
       parts: ["sheet"],
-      progress: { status: "active", percent: 33, done: 1, total: 3 },
+      progress: { status: "active", percent: 0, done: 0, total: 3 },
     });
     expect(await rowsOf(otherBuyer, order)).toEqual({});
   });
@@ -418,14 +408,24 @@ describe("pedido do Comprador, com designer da Wellmix e parceiros", () => {
     const review = await requirementOf(order, "art_review");
     await engine.decideRequirement(buyer, review.id, "approve");
     expect((await rowsOf(buyer, order)).PREPARATION).toEqual({
-      open: [],
+      open: ["cert_memorial_item"],
       later: [],
       parts: ["sheet"],
-      progress: { status: "active", percent: 67, done: 2, total: 3 },
+      progress: { status: "active", percent: 33, done: 1, total: 3 },
     });
   });
 
   it("arte final enviada: a etapa sai da lista do designer, com os outros ainda pendentes", async () => {
+    // O certificado espera o memorial, que o Comprador (quem criou o pedido)
+    // envia (dono, 06/12/2026).
+    await expect(submit(ocp, order, "certificate")).rejects.toThrow(
+      "lane_prerequisite",
+    );
+    const memorial = await requirementOf(order, "cert_memorial_item");
+    await engine.submitRequirement(buyer, memorial.id, {
+      value: "sent",
+      memorial: true,
+    });
     await submit(ocp, order, "certificate");
     await submit(designer, order, "art_final");
     const rows = await rowsOf(designer, order);

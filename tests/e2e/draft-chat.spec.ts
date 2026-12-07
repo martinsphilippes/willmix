@@ -5,6 +5,7 @@ import {
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -33,7 +34,7 @@ async function draftForJoao(page: Page): Promise<string> {
   await expect(row.locator('[role="status"]').first()).toBeVisible();
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
+    .fill("565");
   await fillCustomerContacts(page, "loja-joao");
   await page.locator("[data-request-draft-save]").click();
   await page.waitForURL(/[?&]draftSaved=1/);
@@ -104,10 +105,12 @@ test("Encomendas: a conversa do rascunho com o cliente, que passa para a solicit
   await page.goto(`/app/requests/batch/${draftId}`);
   await page.locator("[data-draft-resume]").click();
   await page.waitForURL(new RegExp(`/app/requests/new\\?draft=${draftId}`));
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   const requestId = await createdRequestId(page, { open: false });
+  // A conversa do pedido inteiro (dono, 06/12/2026): o assunto do rascunho
+  // passou para ela, não para a do produto.
   await page
-    .locator(`[data-batch-item="${requestId}"] [data-chat-open]`)
+    .locator(`[data-batch-chat] [data-chat-open="batch:${requestId}"]`)
     .click();
   const sent = await talkToJoao(page);
   await expect(sent.drawer.locator("[data-chat-context]")).toContainText(

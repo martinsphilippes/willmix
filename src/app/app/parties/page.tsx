@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isAdmin } from "@/lib/auth/permissions";
 import { loginLabel } from "@/lib/auth/login-id";
-import { getStore, type Party, type User } from "@/lib/db";
+import { getStore, PARTY_TYPES, type Party, type User } from "@/lib/db";
 import { PARTY_TYPE_SCREEN } from "@/lib/party-types";
 import {
   partnerTypeName,
@@ -19,6 +19,7 @@ import {
   Card,
   Input,
   LinkButton,
+  OpenLink,
   Select,
   Table,
   Td,
@@ -45,16 +46,24 @@ import {
 } from "@/lib/server-table";
 import {
   NO_COUNTRY,
+  OTHER_TYPES,
   PARTNER_FILTERS,
+  PARTNER_TYPE_TABS,
   activeFilterCount,
   applyPartnerFilters,
   parsePartnerFilters,
   partnerFilterOptions,
   partnerListHref,
+  partnerTabCounts,
+  partnerTypeTab,
   type PartnerRow,
 } from "@/lib/partners-list";
 
 /*
+ * Uma informação por coluna (dono, 06/12/2026): Situação | Acesso (o aviso
+ * do cadastro inativo com login ativo) e Logins ativos | Logins inativos,
+ * com o ícone de abrir o cadastro no fim da linha.
+ *
  * Equipe Externa (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md): uma linha por
  * parceiro, nas colunas Nome | Tipo | Situação | Login de Acesso | País |
  * E-mail. Cada coluna tem o filtro no cabeçalho (texto em Nome e E-mail;
@@ -63,6 +72,11 @@ import {
  * o administrador. Filtros, busca, ordem e página no servidor, antes da
  * paginação (a lista tem milhares de fornecedores). Sem os clientes: eles
  * ficam em Cadastros → Clientes (dono, 15/11/2026).
+ *
+ * Abas por tipo no lugar do seletor de tipo (dono, 03/12/2026): Todos |
+ * Fornecedor | Trading | Factory | Outros, pelo mesmo parâmetro `type`
+ * (src/lib/partners-list.ts, `partnerTypeTab`); o seletor de tipo fica só em
+ * Outros, com os tipos dela.
  *
  * Os parâmetros de antes continuam valendo (`type`, `q`, `sort`, `page`).
  * Login de Acesso abre o painel dos logins por cima da lista
@@ -90,7 +104,12 @@ export default async function PartiesPage({
   const store = getStore();
   const admin = isAdmin(user);
   const [allParties, catalog, users, rules, affected] = await Promise.all([
-    store.list("parties", { orderBy: "name" }),
+    // Só os parceiros (desempenho, 05/12/2026): antes vinham também os
+    // ~27 mil clientes, descartados logo abaixo.
+    store.list("parties", {
+      filter: { type: PARTY_TYPES.filter((type) => type !== "customer") },
+      orderBy: "name",
+    }),
     getPartnerTypeCatalog(),
     store.list("users"),
     // Regra "cadastro e login ativos" (R7) e quem ela bloqueia ou bloquearia.
@@ -130,13 +149,29 @@ export default async function PartiesPage({
     r.active
       ? t("externalTeam.status.active")
       : t("externalTeam.status.inactive");
+  /*
+   * Acesso (dono, 06/12/2026: uma informação por coluna): cadastro inativo
+   * com login ativo (R7) entra com a regra desligada; com ela ligada, fica
+   * bloqueado. Sem o caso, "—".
+   */
+  const accessLabel = (r: Row) =>
+    !r.active && r.logins > 0
+      ? rules.requireActiveParty
+        ? t("access.badge.blocked")
+        : t("access.badge.inactiveLoginActive")
+      : null;
   const loginsText = (n: number) =>
     n ? t("externalTeam.logins.count", { n }) : t("externalTeam.logins.none");
   const columns: ServerColumn<Row>[] = [
     { key: "name", text: (r) => r.name },
     { key: "type", text: (r) => r.typeLabel },
     { key: "status", text: statusLabel },
+    { key: "access", text: (r) => accessLabel(r) ?? "—" },
     { key: "logins", text: (r) => loginsText(r.logins) },
+    {
+      key: "inactiveLogins",
+      text: (r) => (r.inactiveLogins ? String(r.inactiveLogins) : "—"),
+    },
     { key: "country", text: (r) => r.country || "—" },
     { key: "email", text: (r) => r.email || "—" },
     // Só a busca do administrador: os logins de cada parceiro (R8).
@@ -161,13 +196,18 @@ export default async function PartiesPage({
 
   // Opções dos filtros de lista: o que existe nos dados.
   const options = partnerFilterOptions(rows);
-  // Tipo: Fornecedores e os tipos do cadastro de tipos (os ativos e os
-  // inativos que ainda têm parceiro), na ordem do catálogo, com busca.
+  // Abas por tipo (dono, 03/12/2026): Todos | Fornecedor | Trading | Factory
+  // | Outros, com quantos cadastros cada uma tem.
+  const tab = partnerTypeTab(filters.type);
+  const tabCounts = partnerTabCounts(rows);
+  // Tipo (só na aba Outros): os tipos do cadastro de tipos que não têm aba
+  // própria (os ativos e os inativos que ainda têm parceiro), na ordem do
+  // catálogo, com busca.
   const inUse = new Set(rows.map((r) => r.typeValue));
   const typeOptions = [
-    { value: "", label: t("parties.filter.typeAll") },
-    { value: "supplier", label: t("nav.suppliers") },
+    { value: OTHER_TYPES, label: t("parties.typeTab.othersAll") },
     ...catalog
+      .filter((e) => partnerTypeTab(e.value) === "others")
       .filter((e) => e.active || inUse.has(e.value))
       .map((e) => ({
         value: e.value,
@@ -291,7 +331,7 @@ export default async function PartiesPage({
             <LinkButton
               // Filtrado por um tipo: o cadastro novo já vem com ele.
               href={
-                filters.type
+                filters.type && filters.type !== OTHER_TYPES
                   ? `/app/parties/new?type=${encodeURIComponent(filters.type)}`
                   : "/app/parties/new"
               }
@@ -348,9 +388,44 @@ export default async function PartiesPage({
           </Link>
         </div>
       ) : null}
+      <nav
+        aria-label={t("parties.typeTabs")}
+        className="mb-3 flex flex-wrap gap-x-4 gap-y-1 border-b border-zinc-200 text-sm"
+        data-parties-type-tabs
+      >
+        {PARTNER_TYPE_TABS.map((key) => (
+          <Link
+            key={key || "all"}
+            // Trocar de aba guarda a busca, os outros filtros e a ordem.
+            href={partnerListHref(
+              { ...filters, type: key },
+              { sort: sortValue },
+            )}
+            aria-current={tab === key ? "page" : undefined}
+            className={
+              tab === key
+                ? "-mb-px border-b-2 border-brand-600 px-1 pb-1.5 font-semibold text-brand-800"
+                : "-mb-px border-b-2 border-transparent px-1 pb-1.5 font-semibold text-zinc-600 hover:text-zinc-900"
+            }
+            data-parties-type-tab={key || "all"}
+          >
+            {t(`parties.typeTab.${key || "all"}`)}{" "}
+            <span
+              className="text-xs font-normal text-zinc-500"
+              data-parties-type-tab-count={tabCounts[key]}
+            >
+              {tabCounts[key].toLocaleString(t.intl)}
+            </span>
+          </Link>
+        ))}
+      </nav>
       <form method="get" action="/app/parties" data-parties-filter>
         {sortValue ? (
           <input type="hidden" name="sort" value={sortValue} />
+        ) : null}
+        {/* A aba de tipo vai junto com os filtros (em Outros, o seletor). */}
+        {tab && tab !== "others" ? (
+          <input type="hidden" name="type" value={filters.type} />
         ) : null}
         <Card className="mb-3">
           <div className="flex flex-wrap items-end gap-3">
@@ -372,7 +447,11 @@ export default async function PartiesPage({
             </label>
             {hasFilters ? (
               <Link
-                href="/app/parties"
+                href={
+                  tab
+                    ? `/app/parties?type=${tab === "others" ? OTHER_TYPES : tab}`
+                    : "/app/parties"
+                }
                 className="mb-2 text-sm font-medium text-brand-700 underline"
                 data-parties-clear
               >
@@ -393,9 +472,14 @@ export default async function PartiesPage({
               {header(t("externalTeam.col.name"), "name")}
               {header(t("externalTeam.col.type"), "type")}
               {header(t("externalTeam.col.status"), "status")}
-              {header(t("externalTeam.col.logins"), "logins")}
+              {header(t("externalTeam.col.access"), "access")}
+              {header(t("externalTeam.col.loginsActive"), "logins")}
+              {header(t("externalTeam.col.loginsInactive"), "inactiveLogins")}
               {header(t("externalTeam.col.country"), "country")}
               {header(t("externalTeam.col.email"), "email")}
+              <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2">
+                <span className="sr-only">{t("externalTeam.col.actions")}</span>
+              </th>
             </tr>
             <tr data-parties-filters>
               <th className={filterTh}>
@@ -411,18 +495,22 @@ export default async function PartiesPage({
                 />
               </th>
               <th className={filterTh}>
-                <div className="min-w-36">
-                  <FilterCombobox
-                    key={filters.type}
-                    name="type"
-                    value={filters.type}
-                    options={typeOptions}
-                    label={by(t("externalTeam.col.type"))}
-                    placeholder={t("parties.filter.typePlaceholder")}
-                    emptyText={t("parties.filter.typeNone")}
-                    marker="party-type-filter"
-                  />
-                </div>
+                {/* Os tipos com aba própria não têm seletor; em Outros, ele
+                    escolhe um dos tipos da aba. */}
+                {tab === "others" ? (
+                  <div className="min-w-36">
+                    <FilterCombobox
+                      key={filters.type}
+                      name="type"
+                      value={filters.type}
+                      options={typeOptions}
+                      label={by(t("externalTeam.col.type"))}
+                      placeholder={t("parties.filter.typePlaceholder")}
+                      emptyText={t("parties.filter.typeNone")}
+                      marker="party-type-filter"
+                    />
+                  </div>
+                ) : null}
               </th>
               <th className={filterTh}>
                 <Select
@@ -441,12 +529,14 @@ export default async function PartiesPage({
                   ))}
                 </Select>
               </th>
+              {/* Acesso: sem filtro próprio (sai da Situação e dos logins). */}
+              <th className={filterTh} />
               <th className={filterTh}>
                 <Select
                   dense
                   name="logins"
                   defaultValue={filters.logins}
-                  aria-label={by(t("externalTeam.col.logins"))}
+                  aria-label={by(t("externalTeam.col.loginsActive"))}
                   className="min-w-28"
                   data-parties-filter-logins
                 >
@@ -458,8 +548,10 @@ export default async function PartiesPage({
                   ))}
                 </Select>
               </th>
+              <th className={filterTh} />
               <th className={filterTh}>
                 <Select
+                  search
                   dense
                   name="country"
                   defaultValue={filters.country}
@@ -492,11 +584,13 @@ export default async function PartiesPage({
                   data-parties-filter-email
                 />
               </th>
+              <th className={filterTh} />
             </tr>
           </thead>
           <tbody>
             {shown.rows.map((r) => {
               const typeLink = typeHref(r);
+              const access = accessLabel(r);
               return (
                 <tr key={r.id} className={rowClass} data-party-row={r.id}>
                   <Td>
@@ -517,11 +611,12 @@ export default async function PartiesPage({
                         {statusLabel(r)}
                       </Badge>
                     </span>
+                  </Td>
+                  <Td>
                     {/* Cadastro inativo com login ativo (R7): entra com a
                         regra desligada; com ela ligada, fica bloqueado. */}
-                    {!r.active && r.logins > 0 ? (
+                    {access ? (
                       <span
-                        className="ml-1"
                         data-party-access-warning={
                           rules.requireActiveParty ? "blocked" : "login-active"
                         }
@@ -529,12 +624,12 @@ export default async function PartiesPage({
                         <Badge
                           tone={rules.requireActiveParty ? "danger" : "warning"}
                         >
-                          {rules.requireActiveParty
-                            ? t("access.badge.blocked")
-                            : t("access.badge.inactiveLoginActive")}
+                          {access}
                         </Badge>
                       </span>
-                    ) : null}
+                    ) : (
+                      "—"
+                    )}
                   </Td>
                   <Td>
                     <Link
@@ -546,21 +641,26 @@ export default async function PartiesPage({
                         {loginsText(r.logins)}
                       </span>
                     </Link>
+                  </Td>
+                  <Td className="tabular-nums">
                     {r.inactiveLogins ? (
-                      <span
-                        className="ml-1 text-xs text-zinc-500"
-                        data-party-logins-inactive={r.inactiveLogins}
-                      >
-                        ·{" "}
-                        {t("externalTeam.logins.inactive", {
-                          n: r.inactiveLogins,
-                        })}
+                      <span data-party-logins-inactive={r.inactiveLogins}>
+                        {r.inactiveLogins}
                       </span>
-                    ) : null}
+                    ) : (
+                      "—"
+                    )}
                   </Td>
                   <Td>{r.country || "—"}</Td>
                   <Td>
                     <span className="text-zinc-600">{r.email || "—"}</span>
+                  </Td>
+                  <Td>
+                    <OpenLink
+                      href={detailHref(r.party)}
+                      label={t("tasks.open")}
+                      data-party-open={r.id}
+                    />
                   </Td>
                 </tr>
               );
@@ -568,7 +668,7 @@ export default async function PartiesPage({
             {shown.matched === 0 ? (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={9}
                   className="px-3 py-6 text-center text-sm text-zinc-500"
                   data-parties-empty
                 >

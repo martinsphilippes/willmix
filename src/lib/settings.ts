@@ -61,6 +61,12 @@ export const DEFAULT_SETTINGS = {
    */
   bookingLockSlaHours: 3,
   /**
+   * Itens por importação de book (dono, 05/12/2026; docs/BOOKING.md,
+   * "Itens por importação"): o total das planilhas de uma importação. Era
+   * fixo em 80 por planilha; o padrão passou a 200.
+   */
+  bookingMaxItems: 200,
+  /**
    * Trabalhar o book na tela do book (dono, 24/11/2026): "Selecionar os
    * marcados" e "Recusar os marcados" na tabela dos itens. Desligada, a
    * seleção é só pela tela Seleção de itens; travar e liberar continuam.
@@ -79,6 +85,14 @@ export const DEFAULT_SETTINGS = {
    * compra. Desligada, a encomenda espera na Estratégia, como antes.
    */
   autoQuoteOrders: true,
+  /**
+   * Login do Supplier criado sozinho (dono, 04/12/2026;
+   * docs/SUPPLIER_PRIMACY.md): o book só fecha e a consulta só sai com o
+   * Supplier com login. Ligada, o portal cria o login nessa hora pelo e-mail
+   * do cadastro e manda o e-mail de definir a senha. Desligada (padrão), só
+   * trava, e o administrador cria o login.
+   */
+  autoSupplierLogin: false,
   /**
    * Conta corrente no menu do parceiro externo (dono, 27/11/2026): o item
    * fica fora dos grupos, logo abaixo das Pendências, e oculto por padrão.
@@ -353,6 +367,13 @@ export const DEFAULT_SETTINGS = {
 };
 
 /**
+ * Faixa aceita para os itens por importação de book (`bookingMaxItems`): o
+ * teto protege o tempo da requisição (cada item grava fotos e linha).
+ */
+export const BOOKING_MAX_ITEMS_MIN = 1;
+export const BOOKING_MAX_ITEMS_MAX = 1000;
+
+/**
  * Frete por m³ refeito a cada planilha de frete importada: aplicado, ou
  * segurado (variação grande demais) / sem cálculo, com o motivo.
  */
@@ -399,8 +420,16 @@ export interface FxSnapshot {
 export type Settings = typeof DEFAULT_SETTINGS;
 export type SettingKey = keyof Settings;
 
+/** As chaves que `getSettings` usa (a tabela guarda também estados internos grandes). */
+const SETTINGS_KEYS = [...Object.keys(DEFAULT_SETTINGS), AI_CREDENTIALS_KEY];
+
 export async function getSettings(): Promise<Settings> {
-  const rows = await getStore().list("settings");
+  // Só as chaves das Configurações (desempenho, 05/12/2026): a tabela tem
+  // ~500 kB de estados da carga e dicionários do Sankhya que nenhuma tela
+  // usa daqui, e esta leitura roda em toda página (menu).
+  const rows = await getStore().list("settings", {
+    filter: { key: SETTINGS_KEYS },
+  });
   const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS };
   for (const row of rows) {
     if (row.key in DEFAULT_SETTINGS) merged[row.key] = row.value;

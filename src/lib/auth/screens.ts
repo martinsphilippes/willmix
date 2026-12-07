@@ -106,6 +106,9 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/supplier-sheets", "products"],
   // Catálogo de materiais (dono, 21/11/2026): quem vê o cadastro de produtos.
   ["/app/materials", "products"],
+  // Famílias (Categoria) com as regras dos produtos (dono, 03/12/2026,
+  // "Regras pela Família"): a tela das antigas Linhas ("lines").
+  ["/app/registry/family", "lines"],
   // Grupos, Cód. da Linha e Layouts do Sankhya (dono, 01/12/2026).
   ["/app/registry", "products"],
   ["/app/inventory", "products"],
@@ -302,7 +305,9 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "requestTs",
     "quotes",
     "purchaseStrategy",
-    // Sem o Cadastrar produto (dono, 01/12/2026): o Comprador não cadastra.
+    // O Comprador cadastra (dono, 04/12/2026; corrige a decisão de
+    // 01/12/2026, docs/PRODUCT_REGISTRATION.md, "Quem faz o quê").
+    "productRegistration",
     "orders",
     "production",
     "sourcing",

@@ -71,6 +71,11 @@ export function InspectionResultCard({
         : review.value === "auto"
           ? t("inspReport.decision.auto")
           : t("inspReport.decision.approved");
+  // Revisão já decidida (aprovada, reprovada ou liberada sozinha).
+  const decided = review && review.status !== "pending" ? review : null;
+  // Nome de quem fez: "—" quando não há.
+  const person = (id: string | null | undefined) =>
+    id ? userName(id) || "—" : "—";
   const openCount = report.reviews.filter((r) => r.status === "open").length;
   const eventLabel = (action: string) => {
     const key = `inspReport.event.${action}` as DictionaryKey;
@@ -114,13 +119,19 @@ export function InspectionResultCard({
                   {t("orders.inspection.tolerance")}
                 </Th>
                 <Th>{t("common.status")}</Th>
+                <Th>{t("orders.inspection.measuredBy")}</Th>
+                <Th>{t("inspReport.col.at")}</Th>
               </tr>
             </thead>
             <tbody>
               {report.rows.map((row) => {
                 const c = row.comparison;
                 return (
-                  <tr key={row.requirement.id} className={rowClass}>
+                  <tr
+                    key={row.requirement.id}
+                    className={rowClass}
+                    data-inspection-measure={row.attribute}
+                  >
                     <Td className="font-medium">
                       {attrLabel(t, row.attribute)}
                     </Td>
@@ -139,7 +150,7 @@ export function InspectionResultCard({
                         c && !c.ok && "font-semibold text-red-700",
                       )}
                     >
-                      {row.requirement.value}
+                      {row.requirement.value ?? "—"}
                     </Td>
                     <Td className="text-right tabular-nums">
                       {c?.tolerancePercent != null
@@ -163,55 +174,86 @@ export function InspectionResultCard({
                         </Badge>
                       )}
                     </Td>
+                    <Td className="whitespace-nowrap">
+                      {person(row.requirement.submittedByUserId)}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {formatDateTime(row.requirement.submittedAt, t.intl)}
+                    </Td>
                   </tr>
                 );
               })}
             </tbody>
           </Table>
-          <p className="mt-2 text-xs text-zinc-500">
-            {t("orders.inspection.measuredBy")}:{" "}
-            {userName(report.rows[0].requirement.submittedByUserId)} ·{" "}
-            {formatDateTime(report.rows[0].requirement.submittedAt, t.intl)}
-          </p>
         </>
       )}
 
+      {/* Fotos: uma por linha, a foto na primeira coluna. */}
       {report.photos.length > 0 ? (
         <div className="mt-4">
           <h3 className="mb-2 text-sm font-semibold text-zinc-900">
             {t("inspReport.photos")}
           </h3>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-            {report.photos.map((p) => (
-              <li key={p.id}>
-                <a
-                  href={`/api/files/${p.documentId}`}
-                  target="_blank"
-                  className="block overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 transition hover:border-brand-300"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/api/files/${p.documentId}`}
-                    alt={requirementLabel(t, p)}
-                    loading="lazy"
-                    className="aspect-square w-full object-cover"
-                  />
-                </a>
-                <p className="mt-1 text-xs text-zinc-600">
-                  {requirementLabel(t, p)}
-                  {p.status === "rejected" ? (
-                    <span className="ml-1 text-amber-700">
-                      · {t("inspReport.awaitingRemeasure")}
-                    </span>
-                  ) : null}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <Table>
+            <thead>
+              <tr>
+                <Th>{t("inspReport.col.photo")}</Th>
+                <Th>{t("inspReport.col.item")}</Th>
+                <Th>{t("common.status")}</Th>
+                <Th>{t("inspReport.col.sentBy")}</Th>
+                <Th>{t("inspReport.col.at")}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.photos.map((p) => (
+                <tr key={p.id} className={rowClass} data-inspection-photo>
+                  <Td className="w-20">
+                    {p.documentId ? (
+                      <a
+                        href={`/api/files/${p.documentId}`}
+                        target="_blank"
+                        className="block h-16 w-16 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 transition hover:border-brand-300"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`/api/files/${p.documentId}`}
+                          alt={requirementLabel(t, p)}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </Td>
+                  <Td className="font-medium text-zinc-900">
+                    {requirementLabel(t, p)}
+                  </Td>
+                  <Td>
+                    {p.status === "rejected" ? (
+                      <Badge tone="warning">
+                        {t("inspReport.awaitingRemeasure")}
+                      </Badge>
+                    ) : (
+                      <Badge tone={p.status === "done" ? "success" : "neutral"}>
+                        {t(`reqStatus.${p.status}`)}
+                      </Badge>
+                    )}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {person(p.submittedByUserId)}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {formatDateTime(p.submittedAt, t.intl)}
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
         </div>
       ) : null}
 
-      {/* Decisão da revisão numa linha. */}
+      {/* Decisão da revisão numa linha, uma informação por coluna. */}
       <div className="mt-4">
         <h3 className="mb-2 text-sm font-semibold text-zinc-900">
           {t("inspReport.decision")}
@@ -220,24 +262,26 @@ export function InspectionResultCard({
           <thead>
             <tr>
               <Th>{t("inspReport.decision")}</Th>
-              <Th>{t("orderView.col.trail")}</Th>
+              <Th>{t("inspReport.col.decidedBy")}</Th>
+              <Th>{t("inspReport.col.at")}</Th>
+              <Th>{t("inspReport.col.note")}</Th>
             </tr>
           </thead>
           <tbody>
             <tr className={rowClass} data-inspection-decision>
               <Td className="min-w-56 text-zinc-800">{decision}</Td>
-              <Td className="text-xs text-zinc-500">
-                {review && review.status !== "pending" ? (
-                  <>
-                    {review.value !== "auto"
-                      ? `${userName(review.submittedByUserId)} · `
-                      : ""}
-                    {formatDateTime(review.submittedAt, t.intl)}
-                    {review.note ? ` · ${review.note}` : ""}
-                  </>
-                ) : (
-                  "—"
-                )}
+              <Td className="whitespace-nowrap">
+                {decided && decided.value !== "auto"
+                  ? person(decided.submittedByUserId)
+                  : decided
+                    ? t("inspReport.decidedBy.auto")
+                    : "—"}
+              </Td>
+              <Td className="whitespace-nowrap">
+                {decided ? formatDateTime(decided.submittedAt, t.intl) : "—"}
+              </Td>
+              <Td className="whitespace-pre-wrap text-xs">
+                {decided?.note || "—"}
               </Td>
             </tr>
           </tbody>
@@ -277,47 +321,50 @@ export function InspectionResultCard({
                 <Th>{t("inspReport.col.when")}</Th>
                 <Th>{t("common.status")}</Th>
                 <Th>{t("inspReport.resolvedBy")}</Th>
+                <Th>{t("inspReport.col.resolvedAt")}</Th>
+                <Th>{t("inspReport.col.note")}</Th>
               </tr>
             </thead>
             <tbody>
-              {report.reviews.map((r) => (
-                <tr
-                  key={r.id}
-                  className={cx(
-                    rowClass,
-                    r.status === "open" && "bg-amber-50/60",
-                  )}
-                >
-                  <Td className="min-w-44 font-medium text-zinc-900">
-                    {r.problem}
-                  </Td>
-                  <Td className="whitespace-nowrap text-right tabular-nums">
-                    {r.expected ?? "—"}
-                  </Td>
-                  <Td className="whitespace-nowrap text-right font-medium tabular-nums text-red-700">
-                    {r.found ?? "—"}
-                  </Td>
-                  <Td className="whitespace-nowrap text-xs text-zinc-600">
-                    {formatDateTime(r.createdAt, t.intl)}
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    <Badge tone={r.status === "open" ? "warning" : "success"}>
-                      {t(`reviews.status.${r.status}`)}
-                    </Badge>
-                  </Td>
-                  <Td className="min-w-40 text-xs text-zinc-500">
-                    {r.status !== "open" ? (
-                      <>
-                        {userName(r.resolvedByUserId)} ·{" "}
-                        {formatDateTime(r.resolvedAt, t.intl)}
-                        {r.resolutionNote ? ` · ${r.resolutionNote}` : ""}
-                      </>
-                    ) : (
-                      "—"
+              {report.reviews.map((r) => {
+                const resolved = r.status !== "open";
+                return (
+                  <tr
+                    key={r.id}
+                    className={cx(
+                      rowClass,
+                      r.status === "open" && "bg-amber-50/60",
                     )}
-                  </Td>
-                </tr>
-              ))}
+                  >
+                    <Td className="min-w-44 font-medium text-zinc-900">
+                      {r.problem}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right tabular-nums">
+                      {r.expected ?? "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap text-right font-medium tabular-nums text-red-700">
+                      {r.found ?? "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {formatDateTime(r.createdAt, t.intl)}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      <Badge tone={resolved ? "success" : "warning"}>
+                        {t(`reviews.status.${r.status}`)}
+                      </Badge>
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {resolved ? person(r.resolvedByUserId) : "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {resolved ? formatDateTime(r.resolvedAt, t.intl) : "—"}
+                    </Td>
+                    <Td className="min-w-40 whitespace-pre-wrap text-xs">
+                      {(resolved && r.resolutionNote) || "—"}
+                    </Td>
+                  </tr>
+                );
+              })}
             </tbody>
           </Table>
         )}
@@ -334,31 +381,37 @@ export function InspectionResultCard({
                 <tr>
                   <Th>{t("inspReport.col.event")}</Th>
                   <Th>{t("inspReport.col.detail")}</Th>
-                  <Th>{t("inspReport.col.who")}</Th>
+                  <Th>{t("inspReport.col.value")}</Th>
+                  <Th>{t("inspReport.col.by")}</Th>
+                  <Th>{t("inspReport.col.at")}</Th>
                 </tr>
               </thead>
               <tbody>
-                {report.timeline.map((e) => (
-                  <tr key={e.id} className={rowClass}>
-                    <Td className="whitespace-nowrap font-medium text-zinc-800">
-                      {eventLabel(e.action)}
-                    </Td>
-                    <Td className="min-w-56 text-xs text-zinc-600">
-                      {e.summary.replace(/^INSPECTION:\s*/, "")}
-                      {e.action === "requirement.submit" &&
-                      e.after &&
-                      typeof e.after === "object" &&
-                      "value" in e.after &&
-                      (e.after as { value: unknown }).value
-                        ? ` = ${String((e.after as { value: unknown }).value)}`
-                        : ""}
-                    </Td>
-                    <Td className="whitespace-nowrap text-xs text-zinc-500">
-                      {userName(e.userId)} ·{" "}
-                      {formatDateTime(e.createdAt, t.intl)}
-                    </Td>
-                  </tr>
-                ))}
+                {report.timeline.map((e) => {
+                  const value =
+                    e.action === "requirement.submit" &&
+                    e.after &&
+                    typeof e.after === "object" &&
+                    "value" in e.after &&
+                    (e.after as { value: unknown }).value
+                      ? String((e.after as { value: unknown }).value)
+                      : null;
+                  return (
+                    <tr key={e.id} className={rowClass}>
+                      <Td className="whitespace-nowrap font-medium text-zinc-800">
+                        {eventLabel(e.action)}
+                      </Td>
+                      <Td className="min-w-56 text-xs text-zinc-600">
+                        {e.summary.replace(/^INSPECTION:\s*/, "") || "—"}
+                      </Td>
+                      <Td className="tabular-nums">{value ?? "—"}</Td>
+                      <Td className="whitespace-nowrap">{person(e.userId)}</Td>
+                      <Td className="whitespace-nowrap">
+                        {formatDateTime(e.createdAt, t.intl)}
+                      </Td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </Table>
           </div>

@@ -113,6 +113,44 @@ A solicitação aberta do grupo leva a programação (`supplier_requests.schedul
 - **Sem duplicar**: antes de criar, os filhos existentes do pai (`parentOrderId` + `roundIndex`) valem mais que a marca no pai.
 - **Pai cancelado** não gera mais rodadas.
 
+## 5. Calendário da programação (dono, 04/12/2026)
+
+Quadro do projeto, H03 (item "Programação de compra em calendário"). Em
+Pedido → Pedidos (para a Wellmix, o passo Pedidos do menu, `/app/flow/order/orders`;
+para os outros, `/app/orders`), o seletor **Lista | Calendário** à direita do título abre
+`/app/orders/calendar`: o mês (domingo a sábado, com "‹ ›" e "Hoje") e cada
+entrega no dia dela, numa etiqueta "#pedido · entrega/total" que abre o
+pedido (o filho da entrega, se já nasceu). Embaixo, a lista das datas do mês
+com o fornecedor, as peças e os containers. Só leitura: nada grava e nada
+muda no que vai ao Sankhya.
+
+- **Datas (decisão do dono: as três):** o dia combinado da entrega
+  (`purchaseRounds[].expectedAt`), o embarque e a chegada ao porto
+  (`importTerms.deliveries[i].etd`/`.eta`) e, quando há, a chegada na Wellmix
+  (`.wellmixAt`). O filtro "Datas" (`?k=delivery|etd|eta|wellmix`) mostra só
+  uma; o mês vai em `?m=AAAA-MM`.
+- **Pedido sem programação:** as datas do pedido de importação (uma
+  entrega). **Pedido vindo do Sankhya:** a chegada na Wellmix
+  (`sankhyaRefs.ETA_FINAL`, a ETA da 1104), marcado "Sankhya". O pedido
+  filho não repete a entrega do pai. Cancelado fica de fora.
+- **Situação (cor):** prevista (o filho ainda não nasceu), aguardando o dia
+  (filho em espera, `held`), em andamento, atrasada (o dia da entrega ou da
+  data passou com o pedido aberto) e concluída.
+- **Dia cheio (dono, 04/12/2026):** a célula mostra só as 5 primeiras datas
+  (`DAY_LIMIT`), para não deformar o calendário; o "+N mais" abre o modal do
+  dia com todas, com o fornecedor, as peças, os containers e a situação.
+- **Containers:** caixas master inteiras × m³ por caixa do cadastro, no
+  maior container das Configurações, para cima; falta a caixa ou o m³ de um
+  produto, "—".
+- **Quem vê (decisão do dono):** a Wellmix vê todos; o fornecedor (e quem é
+  de fora) só os pedidos que já vê em Pedidos (`canViewOrder`), sem o nome
+  do fornecedor nem preço.
+- Código: `src/lib/purchase-calendar.ts` (eventos, mês, containers; teste em
+  `tests/unit/purchase-calendar.test.ts`), `src/app/app/orders/calendar/page.tsx`
+  e `src/components/orders-view-toggle.tsx`.
+
+- **Certificação (04/12/2026, card H05)**: o calendário também mostra os compromissos da agenda da certificação (tipo "Certificação", `?k=cert`, marca ◆; ensaio, auditoria, inspeção, coleta), para a Wellmix e a certificadora ou o despachante do pedido; o cancelado fica de fora e o clique abre a agenda no passo Certificação (docs/CERTIFICATION.md, "Agenda da certificação").
+
 ## Banco (só colunas opcionais)
 
 - `selection_groups.schedule` e `supplier_requests.schedule` (JSON: `intervalDays`, `firstDate`, `items[index, quantity, expectedAt]`).

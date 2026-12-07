@@ -98,6 +98,9 @@ import * as quotation from "./quotation";
 import * as orderTable from "./order-table";
 import * as quoteInnerMaterials from "./quote-inner-materials";
 import * as sankhyaRegistry from "./sankhya-registry";
+import * as familyRules from "./family-rules";
+import * as purchaseCalendar from "./purchase-calendar";
+import * as partyRecord from "./party-record";
 import * as dieCutStep from "./die-cut-step";
 import * as sheetProgress from "./sheet-progress";
 import * as requirementFiles from "./requirement-files";
@@ -149,12 +152,18 @@ import * as purchaseOrder from "./purchase-order";
 import * as purchaseSequence from "./purchase-sequence";
 import * as sampleOrder from "./sample-order";
 import * as desks from "./desks";
+import * as artBrief from "./art-brief";
+import * as certAgenda from "./cert-agenda";
+import * as certMemorial from "./cert-memorial";
+import * as stepProducts from "./step-products";
+import * as stepItems from "./step-items";
 import * as inspectionSequence from "./inspection-sequence";
 import * as shippingDocs from "./shipping-docs";
 import * as inspectionSheet from "./inspection-sheet";
 import * as supplierInvoice from "./supplier-invoice";
 import * as sampleFlow from "./sample-flow";
 import * as exwOrigin from "./exw-origin";
+import * as bookingBatch from "./booking-batch";
 import * as receivingDivergence from "./receiving-divergence";
 import * as delivery from "./delivery";
 import * as salesOrders from "./sales-orders";
@@ -163,6 +172,7 @@ import * as purchaseRounds from "./purchase-rounds";
 import * as colorVariants from "./color-variants";
 import * as selectionPacking from "./selection-packing";
 import * as selectionWork from "./selection-work";
+import * as supplierPrimacy from "./supplier-primacy";
 import * as aiReferences from "./ai-references";
 import * as sampling from "./sampling";
 import * as notifications from "./notifications";
@@ -183,6 +193,7 @@ import * as requestScreens from "./request-screens";
 import * as deliverySchedule from "./delivery-schedule";
 import * as economicGroups from "./economic-groups";
 import * as training from "./training";
+import * as profileView from "./profile-view";
 import * as projectManagement from "./project-management";
 import * as bookWork from "./book-work";
 import * as externalTeam from "./external-team";
@@ -343,12 +354,18 @@ export const modulesPt = {
   ...purchaseSequence.pt,
   ...sampleOrder.pt,
   ...desks.pt,
+  ...artBrief.pt,
+  ...certAgenda.pt,
+  ...certMemorial.pt,
+  ...stepProducts.pt,
+  ...stepItems.pt,
   ...inspectionSequence.pt,
   ...shippingDocs.pt,
   ...inspectionSheet.pt,
   ...supplierInvoice.pt,
   ...sampleFlow.pt,
   ...exwOrigin.pt,
+  ...bookingBatch.pt,
   ...receivingDivergence.pt,
   ...delivery.pt,
   ...salesOrders.pt,
@@ -357,6 +374,7 @@ export const modulesPt = {
   ...colorVariants.pt,
   ...selectionPacking.pt,
   ...selectionWork.pt,
+  ...supplierPrimacy.pt,
   ...aiReferences.pt,
   ...sampling.pt,
   ...intro.pt,
@@ -374,6 +392,7 @@ export const modulesPt = {
   ...deliverySchedule.pt,
   ...economicGroups.pt,
   ...training.pt,
+  ...profileView.pt,
   ...projectManagement.pt,
   ...bookWork.pt,
   ...externalTeam.pt,
@@ -395,6 +414,9 @@ export const modulesPt = {
   ...inquiries.pt,
   ...inquiryOrder.pt,
   ...settingsTabs.pt,
+  ...familyRules.pt,
+  ...purchaseCalendar.pt,
+  ...partyRecord.pt,
 };
 export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...messages.en,
@@ -540,12 +562,18 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...purchaseSequence.en,
   ...sampleOrder.en,
   ...desks.en,
+  ...artBrief.en,
+  ...certAgenda.en,
+  ...certMemorial.en,
+  ...stepProducts.en,
+  ...stepItems.en,
   ...inspectionSequence.en,
   ...shippingDocs.en,
   ...inspectionSheet.en,
   ...supplierInvoice.en,
   ...sampleFlow.en,
   ...exwOrigin.en,
+  ...bookingBatch.en,
   ...receivingDivergence.en,
   ...delivery.en,
   ...salesOrders.en,
@@ -554,6 +582,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...colorVariants.en,
   ...selectionPacking.en,
   ...selectionWork.en,
+  ...supplierPrimacy.en,
   ...aiReferences.en,
   ...sampling.en,
   ...intro.en,
@@ -571,6 +600,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...deliverySchedule.en,
   ...economicGroups.en,
   ...training.en,
+  ...profileView.en,
   ...projectManagement.en,
   ...bookWork.en,
   ...externalTeam.en,
@@ -592,6 +622,9 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...inquiries.en,
   ...inquiryOrder.en,
   ...settingsTabs.en,
+  ...familyRules.en,
+  ...purchaseCalendar.en,
+  ...partyRecord.en,
 };
 export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...messages.zh,
@@ -737,12 +770,18 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...purchaseSequence.zh,
   ...sampleOrder.zh,
   ...desks.zh,
+  ...artBrief.zh,
+  ...certAgenda.zh,
+  ...certMemorial.zh,
+  ...stepProducts.zh,
+  ...stepItems.zh,
   ...inspectionSequence.zh,
   ...shippingDocs.zh,
   ...inspectionSheet.zh,
   ...supplierInvoice.zh,
   ...sampleFlow.zh,
   ...exwOrigin.zh,
+  ...bookingBatch.zh,
   ...receivingDivergence.zh,
   ...delivery.zh,
   ...salesOrders.zh,
@@ -751,6 +790,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...colorVariants.zh,
   ...selectionPacking.zh,
   ...selectionWork.zh,
+  ...supplierPrimacy.zh,
   ...aiReferences.zh,
   ...sampling.zh,
   ...intro.zh,
@@ -768,6 +808,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...deliverySchedule.zh,
   ...economicGroups.zh,
   ...training.zh,
+  ...profileView.zh,
   ...projectManagement.zh,
   ...bookWork.zh,
   ...externalTeam.zh,
@@ -789,4 +830,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...inquiries.zh,
   ...inquiryOrder.zh,
   ...settingsTabs.zh,
+  ...familyRules.zh,
+  ...purchaseCalendar.zh,
+  ...partyRecord.zh,
 };

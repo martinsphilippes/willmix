@@ -1,9 +1,14 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import {
+  BOOK_FACTORY_MATCH_TYPES,
+  BOOK_FACTORY_TYPES,
+  BOOK_SUPPLIER_MATCH_TYPES,
+  BOOK_SUPPLIER_TYPES,
   BOOKING_PARTNER_TYPES,
   bookingDateOf,
   bookingLotEditable,
@@ -15,7 +20,7 @@ import {
   bookingLotLockable,
   manufacturerMismatch,
   canMoveBookingLot,
-  isBookingPartner,
+  isBookSupplier,
   matchSheetSupplier,
   mostCommon,
   assertBookingWeights,
@@ -307,6 +312,12 @@ export interface BookingLotMeta {
   exwValue?: number | null;
   /** Tipo de item do book. */
   itemType?: string | null;
+  /**
+   * Sem uso desde 07/12/2026 (dono): o nome de dentro da planilha vai só
+   * para a fábrica do book, e o Supplier fica em branco até a Wellmix
+   * escolher. Fica no tipo para quem ainda o manda (a carga de vários books).
+   */
+  supplierFromSheet?: boolean;
 }
 
 /**
@@ -342,15 +353,15 @@ async function partnerByName(
   if (!key) return null;
   const found = (
     await getStore().list("parties", {
-      filter: { type: [...BOOKING_PARTNER_TYPES] as never, active: true },
+      filter: { type: BOOK_SUPPLIER_MATCH_TYPES as never, active: true },
     })
   ).find((p) => supplierKey(p.name) === key);
   return found?.id ?? null;
 }
 
 /**
- * Cadastra o Supplier digitado na importação (Fornecedor, sem login) e o põe
- * como Fornecedor do book. Já existe um ativo com o mesmo nome: vale esse.
+ * Cadastra o Supplier digitado na importação (Supplier/Trading, sem login;
+ * dono, 04/12/2026) e o põe como Supplier do book. Já existe um ativo com o mesmo nome: vale esse.
  */
 export async function registerBookingLotPartner(
   user: User,
@@ -369,7 +380,7 @@ export async function registerBookingLotPartner(
     ? ((await store.get("parties", known)) as Party)
     : await store.create("parties", {
         ...PARTY_EXTRA_DEFAULTS,
-        type: "supplier",
+        type: "trading",
         name,
         country: "China",
         email: null,
@@ -434,22 +445,32 @@ export async function createLotFromSheet(
     file: Awaited<ReturnType<typeof sheetBytes>>;
     parsed: ReturnType<typeof parseProductSheet>;
   }> = [];
+  // Itens por importação (dono, 05/12/2026): o total das planilhas, pela
+  // chave das Configurações (padrão 200), no lugar dos 80 por planilha.
+  const { getSettings } = await import("@/lib/settings");
+  const maxItems = (await getSettings()).bookingMaxItems;
   for (const one of sources) {
     const file = await sheetBytes(one);
     const parsed = parseProductSheet(file.bytes, {
       sheet: options.sheet ?? null,
       defaultCurrency: options.defaultCurrency ?? null,
+      maxProducts: null,
     });
     sheets.push({ source: one, file, parsed });
   }
   const groups = sheets.flatMap((sh) => sh.parsed.groups);
   if (!groups.length) throw new SheetImportError("no_rows");
+  if (groups.length > maxItems)
+    throw new BookingLotError("booking_items_too_many");
   const store = getStore();
   const hint = supplierHintOf(groups);
   const suppliers = await store.list("parties", {
-    filter: { type: "supplier", active: true },
+    filter: { type: BOOK_FACTORY_MATCH_TYPES as never, active: true },
   });
   const supplier = matchSheetSupplier(suppliers, hint);
+  // O nome de dentro da planilha é a fábrica (Factory, `supplier` acima),
+  // nunca o Supplier do book (dono, 07/12/2026): sem o Supplier escolhido na
+  // importação, ele fica em branco até a Wellmix escolher.
   const sheetDate = mostCommon(
     groups.map((g) => asText(g.reading.sheetDate, 40)),
   );
@@ -709,7 +730,7 @@ export async function lotsWorkableBy<T extends BookingLot>(
 ): Promise<T[]> {
   if (await canSuperviseBooks(user)) return lots;
   const all = locks ?? (await listBookingLocks());
-  return lots.filter((lot) => lockOfLot(lot, all)?.userId === user.id);
+  return lots.filter((lot) => ownsUser(user, lockOfLot(lot, all)?.userId));
 }
 
 /**
@@ -723,14 +744,16 @@ export async function lockedPendingItems(
   now = new Date(),
 ): Promise<{ count: number; overdue: number }> {
   if (!isWellmix(user)) return { count: 0, overdue: 0 };
-  const locks = (await listBookingLocks()).filter((l) => l.userId === user.id);
+  const locks = (await listBookingLocks()).filter((l) =>
+    ownsUser(user, l.userId),
+  );
   if (!locks.length) return { count: 0, overdue: 0 };
   const store = getStore();
   const lots = (
     await store.list("booking_lots", {
       filter: { status: ["closed", "in_progress", "done"] },
     })
-  ).filter((lot) => lockOfLot(lot, locks)?.userId === user.id);
+  ).filter((lot) => ownsUser(user, lockOfLot(lot, locks)?.userId));
   if (!lots.length) return { count: 0, overdue: 0 };
   const { getSettings } = await import("@/lib/settings");
   const sla = (await getSettings()).bookingLockSlaHours;
@@ -791,23 +814,18 @@ export async function listBookingLots(
   lots = lots.filter((lot) => !bookingLotPreparing(lot.status));
   const locks = await listBookingLocks();
   lots = await lotsVisibleTo(user, lots, locks);
+  const { listByIds } = await import("@/lib/db/lookup");
+  // Só os parceiros dos books (desempenho, 05/12/2026; antes: os ~5,6 mil
+  // fornecedores inteiros e, um a um, os de outros tipos).
   const [parties, users] = await Promise.all([
-    store.list("parties", { filter: { type: "supplier" } }),
+    listByIds(
+      store,
+      "parties",
+      lots.flatMap((l) => [l.partnerId, l.supplierId]),
+    ),
     store.list("users"),
   ]);
   const partyOf = new Map(parties.map((p) => [p.id, p]));
-  // Responsáveis de outros tipos (Trading, Factory…): um a um, são poucos.
-  const otherPartners = [
-    ...new Set(
-      lots
-        .map((l) => l.partnerId)
-        .filter((id): id is string => !!id && !partyOf.has(id)),
-    ),
-  ];
-  for (const p of await Promise.all(
-    otherPartners.map((id) => store.get("parties", id)),
-  ))
-    if (p) partyOf.set(p.id, p);
   const userOf = new Map(users.map((u) => [u.id, u]));
   const canRelease = await releaserOf(user, users);
   const itemsOf = new Map<string, BookingItem[]>();
@@ -890,38 +908,47 @@ export async function getBookingLot(
   const held = lockOfLot(lot, locks);
   if (
     held &&
-    held.userId !== user.id &&
+    !ownsUser(user, held.userId) &&
     !(await lotsVisibleTo(user, [lot], locks)).length
   )
     return null;
-  const [items, suppliers, owner, partnerRows] = await Promise.all([
+  const partnerId = lot.partnerId ?? null;
+  const [items, factories, owner, supplierRows, current] = await Promise.all([
     store.list("booking_items", { filter: { lotId: lot.id } }),
-    store.list("parties", { filter: { type: "supplier" }, orderBy: "name" }),
-    lot.ownerUserId ? store.get("users", lot.ownerUserId) : null,
     store.list("parties", {
-      filter: {
-        type: BOOKING_PARTNER_TYPES.filter((t) => t !== "supplier") as never,
-      },
+      filter: { type: [...BOOK_FACTORY_TYPES] as never },
       orderBy: "name",
     }),
+    lot.ownerUserId ? store.get("users", lot.ownerUserId) : null,
+    store.list("parties", {
+      filter: { type: [...BOOK_SUPPLIER_TYPES] as never },
+      orderBy: "name",
+    }),
+    // O valor já gravado de outro tipo (books antigos) continua na lista.
+    Promise.all(
+      [lot.supplierId, partnerId].map((id) =>
+        id ? store.get("parties", id) : null,
+      ),
+    ),
   ]);
   items.sort((a, b) => a.position - b.position);
-  const partnerId = lot.partnerId ?? null;
-  const partners = [...suppliers, ...partnerRows]
+  const byName = (a: Party, b: Party) => a.name.localeCompare(b.name);
+  const withCurrent = (rows: Party[], keep: Party | null) =>
+    keep && !rows.some((p) => p.id === keep.id) ? [...rows, keep] : rows;
+  const [currentFactory, currentPartner] = current;
+  const suppliers = withCurrent(factories, currentFactory)
+    .filter((s) => s.active || s.id === lot.supplierId)
+    .sort(byName);
+  const partners = withCurrent(supplierRows, currentPartner)
     .filter((p) => p.active || p.id === partnerId)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort(byName);
   return {
     lot,
     items,
-    supplier: lot.supplierId
-      ? (suppliers.find((s) => s.id === lot.supplierId) ?? null)
-      : null,
-    suppliers: suppliers.filter((s) => s.active || s.id === lot.supplierId),
+    supplier: currentFactory,
+    suppliers,
     owner,
-    partner: partnerId
-      ? (partners.find((p) => p.id === partnerId) ??
-        (await store.get("parties", partnerId)))
-      : null,
+    partner: currentPartner,
     partners,
     held: held
       ? {
@@ -961,7 +988,13 @@ export async function setBookingLotSupplier(
   let origin = lot.supplierHint?.city ?? null;
   if (supplierId) {
     const party = await store.get("parties", supplierId);
-    if (!party || party.type !== "supplier" || !party.active)
+    // Só a Factory (dono, 04/12/2026); a já gravada de outro tipo fica.
+    if (
+      !party ||
+      !party.active ||
+      (supplierId !== lot.supplierId &&
+        !(BOOK_FACTORY_TYPES as readonly string[]).includes(party.type))
+    )
       throw new BookingLotError("supplier_invalid");
     origin = clip(party.city, 80) ?? origin;
   }
@@ -1002,7 +1035,13 @@ export async function setBookingLotPartner(
     throw new BookingLotError("booking_lot_locked");
   if (partnerId) {
     const party = await store.get("parties", partnerId);
-    if (!party || !party.active || !isBookingPartner(party))
+    // Só o Supplier/Trading (dono, 04/12/2026); o já gravado de outro tipo
+    // fica.
+    if (
+      !party ||
+      !party.active ||
+      (partnerId !== lot.partnerId && !isBookSupplier(party))
+    )
       throw new BookingLotError("booking_partner_invalid");
   }
   const updated = await withSchema(() =>
@@ -1017,6 +1056,15 @@ export async function setBookingLotPartner(
     { partnerId: lot.partnerId ?? null },
     { partnerId },
   );
+  // O Supplier ligado ao book ganha o login aqui, com a chave das
+  // Configurações ligada (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md). Sem
+  // ela, o book só fecha depois que o administrador criar o login.
+  if (partnerId) {
+    const { ensureSupplierLogins } = await import("./supplier-primacy");
+    await ensureSupplierLogins(user, [partnerId]).catch((error) =>
+      console.error("[booking] login do Supplier", error),
+    );
+  }
   return updated;
 }
 
@@ -1080,16 +1128,18 @@ export async function registerBookingLotSupplier(
   if (!name) throw new BookingLotError("supplier_name_required");
   const store = getStore();
   const suppliers = await store.list("parties", {
-    filter: { type: "supplier" },
+    filter: { type: BOOK_FACTORY_MATCH_TYPES as never },
   });
   const key = supplierKey(name);
   let party =
     suppliers.find((s) => s.active && key && supplierKey(s.name) === key) ??
     null;
+  // A fábrica cadastrada pelo book é Factory (dono, 04/12/2026): antes
+  // nascia Fornecedor.
   if (!party) {
     party = await store.create("parties", {
       ...PARTY_EXTRA_DEFAULTS,
-      type: "supplier",
+      type: "factory",
       name,
       country: clip(input.country, 60) ?? "China",
       email: null,
@@ -1302,6 +1352,19 @@ async function analyzeLot(
   return at;
 }
 
+/** O Supplier do book, com o motivo traduzível quando falta (`BookingLotError`). */
+async function requireSupplierOf(user: User, lot: BookingLot) {
+  const { requireBookSupplier, SupplierPrimacyError } =
+    await import("./supplier-primacy");
+  try {
+    return await requireBookSupplier(user, lot);
+  } catch (error) {
+    if (error instanceof SupplierPrimacyError)
+      throw new BookingLotError(error.message);
+    throw error;
+  }
+}
+
 /**
  * Fecha o booking: fornecedor, data e os campos obrigatórios de todos os
  * itens preenchidos; pede a previsão de preço de todos os itens e passa a
@@ -1337,6 +1400,10 @@ export async function closeBookingLot(
   // Família do produto na capa do book (dono, 26/11/2026): a Wellmix só
   // fecha com ela (na cotação, sugere os fornecedores da família).
   if (!lot.familyCode) throw new BookingLotError("booking_family_required");
+  // Supplier obrigatório e com login (dono, 04/12/2026;
+  // docs/SUPPLIER_PRIMACY.md): quem age do lado do fornecedor é ele; a
+  // Factory só com a autorização do book.
+  await requireSupplierOf(user, lot);
   const at = new Date().toISOString();
   const updated = await store.update("booking_lots", lot.id, {
     status: "closed",
@@ -1607,7 +1674,7 @@ export async function lockBookingLot(
   const held = lockOfLot(lot, locks);
   if (held)
     throw new BookingLotError(
-      held.userId === user.id ? "booking_lock_mine" : "booking_lock_taken",
+      ownsUser(user, held.userId) ? "booking_lock_mine" : "booking_lock_taken",
     );
   const lock = await store.create("booking_locks", {
     scope: "lot",
@@ -1645,7 +1712,7 @@ export async function lockBookingType(
   const held = locks.find((l) => l.scope === "type" && l.typeKey === typeKey);
   if (held)
     throw new BookingLotError(
-      held.userId === user.id ? "booking_lock_mine" : "booking_lock_taken",
+      ownsUser(user, held.userId) ? "booking_lock_mine" : "booking_lock_taken",
     );
   const lock = await store.create("booking_locks", {
     scope: "type",
@@ -1701,7 +1768,9 @@ export async function myBookingLocks(user: User): Promise<
     canRelease: boolean;
   }>
 > {
-  const locks = (await listBookingLocks()).filter((l) => l.userId === user.id);
+  const locks = (await listBookingLocks()).filter((l) =>
+    ownsUser(user, l.userId),
+  );
   if (!locks.length) return [];
   const store = getStore();
   // As dele mesmo: só libera se também supervisiona os books.
@@ -1829,12 +1898,12 @@ export async function removeBookingItem(
   await removeLotItem(user, await editableLot(lotId), itemId);
 }
 
-/** Quem pode ser o Fornecedor de um book: os parceiros ativos, por nome. */
+/** Quem pode ser o Supplier de um book: os Supplier/Trading ativos. */
 export async function bookingPartnerOptions(): Promise<
   Array<Pick<Party, "id" | "name" | "type" | "city">>
 > {
   const rows = await getStore().list("parties", {
-    filter: { type: [...BOOKING_PARTNER_TYPES] as never, active: true },
+    filter: { type: [...BOOK_SUPPLIER_TYPES] as never, active: true },
     orderBy: "name",
   });
   return rows.map((p) => ({
@@ -2126,8 +2195,10 @@ export async function reloadBookingLotPhotos(
     try {
       if (!file.documentId) throw new SheetImportError("file_gone");
       const { bytes } = await sheetBytes({ documentId: file.documentId });
+      // O book já existe: a releitura não tem teto de itens.
       groups = parseProductSheet(bytes, {
         sheet: k === 0 ? lot.sheetName : null,
+        maxProducts: null,
       }).groups;
     } catch (error) {
       console.error("[booking-photos] planilha", lot.id, k, error);

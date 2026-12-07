@@ -341,3 +341,44 @@ describe("regras do motor", () => {
     expect(paidStatus(400, 400)).toBe("paid");
   });
 });
+
+describe("fornecedor Trading com acordo do tipo Fornecedor e do tipo Supplier/Trading", () => {
+  const geral = agreement({
+    id: "geral",
+    rootId: "geral",
+    name: "Fornecedores 1%",
+    beneficiaryType: "supplier",
+    components: [comp({ id: "g", name: "1%", rate: 1, accumulate: true })],
+  });
+  const trading = agreement({
+    id: "trading",
+    rootId: "trading",
+    name: "Tradings 2%",
+    category: "bonus",
+    beneficiaryType: "trading",
+    components: [comp({ id: "t", name: "2%", rate: 2, accumulate: true })],
+  });
+
+  it("o acordo do tipo do cadastro substitui o do tipo Fornecedor: paga uma vez só", () => {
+    const op = order({
+      partiesByType: { supplier: "fornecedor", trading: "fornecedor" },
+    });
+    const r = computeCommissions([geral, trading], op);
+    expect(total(r, "fornecedor")).toBe(300);
+    expect(r.entries.map((e) => e.agreementId)).toEqual(["trading"]);
+    expect(r.replaced).toEqual([
+      expect.objectContaining({
+        agreementName: "Fornecedores 1%",
+        byAgreementName: "Tradings 2%",
+        reason: "partnerType",
+      }),
+    ]);
+  });
+
+  it("fornecedor do tipo Fornecedor: só o acordo do tipo Fornecedor paga", () => {
+    const op = order({ partiesByType: { supplier: "fornecedor" } });
+    const r = computeCommissions([geral, trading], op);
+    expect(total(r, "fornecedor")).toBe(150);
+    expect(r.replaced).toEqual([]);
+  });
+});

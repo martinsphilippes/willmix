@@ -1,4 +1,11 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
+import {
+  LANE_KEYS,
+  baseKeyOf,
+  isRetiredInspectionItem,
+  itemIdOf,
+} from "@/lib/purchase-lanes";
 import { isOrderOpen } from "@/lib/order-status";
 import { realName } from "@/lib/placeholder-name";
 import { can } from "@/lib/auth/function-access";
@@ -122,7 +129,7 @@ export function isOrderSupplier(user: User, order: Pick<Order, "supplierId">) {
   return (
     user.role === "supplier" &&
     !!user.partyId &&
-    order.supplierId === user.partyId
+    ownsParty(user, order.supplierId)
   );
 }
 
@@ -380,12 +387,20 @@ export async function signSendBlockers(
 ): Promise<SignSendBlocker[]> {
   const store = getStore();
   const missing: SignSendBlocker[] = [];
-  // Fase 5g: a arte do documento do pedido (a chave `art` é única nele).
-  const [art] = await store.list("requirements", {
-    filter: { orderId, key: "art" },
-    limit: 1,
-  });
-  if (!art || art.status !== "done") missing.push("art");
+  // A arte por produto (dono, 05/12/2026, um processo só): a de todos os
+  // produtos enviada (a validação da Wellmix o marco Arte já espera). Pedido
+  // ainda com a arte do pedido inteiro (sem produtos): ela enviada.
+  const reqs = await store.list("requirements", { filter: { orderId } });
+  const lanes = reqs.filter(
+    (r) => itemIdOf(r.key) && baseKeyOf(r.key) === LANE_KEYS.art,
+  );
+  const whole = reqs.find(
+    (r) => r.key === "art" && !isRetiredInspectionItem(r),
+  );
+  const artDone = lanes.length
+    ? lanes.every((r) => r.status === "done")
+    : whole?.status === "done";
+  if (!artDone) missing.push("art");
   // Falha ao ler os passos do selo (tabela ainda não publicada): conta como
   // selo não aplicado, sem derrubar a tela do pedido.
   const steps = await store
@@ -1031,14 +1046,22 @@ export async function renderOrderDocumentPdf(
     OrderSignatureView,
     "order" | "document" | "hash" | "wellmix" | "supplier"
   >,
-  options: { printedBy?: string | null; printedAt?: string } = {},
+  options: {
+    printedBy?: string | null;
+    printedAt?: string;
+    /** Endereço do portal (origem), para o link das artes do pedido. */
+    origin?: string | null;
+  } = {},
 ): Promise<Uint8Array> {
-  const [{ buildOrderSheet }, { renderOrderSheetPdf }] = await Promise.all([
-    import("./order-sheet"),
-    import("./order-sheet-pdf"),
-  ]);
+  const [{ buildOrderSheet }, { renderOrderSheetPdf, loadOrderSheetPhotos }] =
+    await Promise.all([import("./order-sheet"), import("./order-sheet-pdf")]);
   const sheet = await buildOrderSheet(view.order, view.document, view.wellmix);
+  const photos = await loadOrderSheetPhotos(sheet);
   return renderOrderSheetPdf({
+    photos,
+    artworkUrl: options.origin
+      ? `${options.origin}/api/orders/${view.order.id}/artwork`
+      : null,
     sheet,
     hash: view.hash,
     wellmix: view.wellmix,

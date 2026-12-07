@@ -17,4 +17,8 @@ Mapa do processo, "Mesas de trabalho" (personas GP, Cadastro e fiscal, Marketing
 
 Prazo vencido aparece em vermelho, "atrasado". As outras mesas do mapa (diretoria, comprador, planner, financeiro, vendas, parceiros da logística) ficam para as próximas etapas.
 
+**Filas no padrão das tabelas (dono, 04/12/2026, card H05):** cada fila usa a tabela padrão (busca ao digitar em todas as colunas, ordenação e páginas), com as colunas Item, Pedido (abre o pedido), Fornecedor (só para a Wellmix: a agência e a certificadora falam com a Wellmix, não com o fornecedor), Situação (A fazer, Devolvida ou atrasado) e Prazo, e o filtro no alto: Todas, Atrasadas ou No prazo (`?due=late|onTime`), com a contagem de cada um. Nas telas dos passos (Pendências), a lista ganhou as colunas Pedido e, para a Wellmix, Fornecedor (`orderSupplierNames`, `src/lib/services/order-supplier-names.ts`).
+
 Código: `src/lib/services/desks.ts`, `src/app/app/tasks/desk/page.tsx`, textos em `src/i18n/modules/desks.ts`. Teste: `tests/unit/purchase-order.test.ts` ("mesas de trabalho"), `tests/unit/purchase-lane-owners.test.ts` ("mesas") e o E2E do caminho principal.
+
+- **Agenda na mesa da certificadora (04/12/2026, card H05)**: a mesa `ocp` ganhou a fila "Agenda" com os compromissos marcados da agenda da certificação (ensaio, auditoria, inspeção, coleta), pelo dia e hora, que abre a agenda do pedido (docs/CERTIFICATION.md, "Agenda da certificação").

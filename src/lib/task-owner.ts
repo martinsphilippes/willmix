@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import { can, type ActionKey } from "@/lib/auth/function-access";
 import { canOpen, type Screen } from "@/lib/auth/screens";
 import { rolloutOf } from "@/lib/auth/access-cache";
@@ -142,6 +143,8 @@ export function kindGate(
     // Venda aguardando o cliente sem login que possa confirmar: quem cria o
     // acesso do cliente (docs/TURNS.md).
     case "customer_login":
+    // Supplier de book sem login: quem cria o acesso (docs/SUPPLIER_PRIMACY.md).
+    case "supplier_login":
       return ADMIN;
     case "import_step":
     case "import_validate":
@@ -233,7 +236,7 @@ export function tasksForFunctions<T extends Filterable>(
     }
     // Mensagem: de quem cuida da conversa (ou de todos, sem analista).
     if (task.kind === "message_reply") {
-      if (!task.ownerUserId || task.ownerUserId === user.id) out.push(task);
+      if (!task.ownerUserId || ownsUser(user, task.ownerUserId)) out.push(task);
       continue;
     }
     // Carteira: o responsável pelo cliente (ou quem atendeu, na cobrança da
@@ -246,7 +249,7 @@ export function tasksForFunctions<T extends Filterable>(
       if (!canOpen(user, "portfolio")) continue;
       if (
         task.ownerUserId
-          ? task.ownerUserId === user.id
+          ? ownsUser(user, task.ownerUserId)
           : can(user, "trade.manage")
       )
         out.push(task);

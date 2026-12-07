@@ -388,6 +388,18 @@ Pedido do dono, com o desenho da tela: o inner só quando o cliente pede, o avis
 - **Esquema (aditivo)**: coluna `requests.innerRequirement` (JSON) e a tabela `materials` (índice único pelo nome). O resto fica no JSON que já existia (`purchase_quotes.items`, `purchase_quote_responses.items`, `supplier_product_sheets.data`).
 - **Testes**: `tests/unit/quote-inner-materials.test.ts` (inner das demandas: ninguém, o mesmo, diferente, sem número; o que o fornecedor vê; "Sim" exige o número; a Composição vira o catálogo; a vencedora com o inner do cliente; a Wellmix define e a pendência some; material inventado ou desativado recusado no servidor; "Sem peso" grava nulo; o catálogo carregado uma vez, nome repetido, só o Cadastro), `tests/unit/supplier-sheet.test.ts` (as regras puras novas), `tests/unit/quote-draft.test.ts` (os campos novos no rascunho) e a E2E `tests/e2e/purchase-quote.spec.ts` (material pelo seletor; depois de recarregar, o material volta; "Sem peso" trava o campo e, desmarcado, o número volta).
 
+### Materiais = Composição do Sankhya (dono, 03/12/2026; vale por cima do "Material do catálogo" acima)
+
+Uma fonte só: o catálogo de materiais é a lista de composições do Sankhya (`AD_COMPOSICOES`, CODIGO e DESCRICAO), a mesma das sub-abas de composição do Cadastrar produto (`AD_COMPOSICAOPROD`, docs/PRODUCT_REGISTRATION.md), também na ficha técnica da cotação do fornecedor.
+
+- **Tabela `materials` como cópia do Sankhya** (colunas novas, aditivas: `sankhyaCode`, `name` e `syncedAt`; `namePt`, `nameEn` e `nameZh` ficam só para a busca e as linhas de antes). A cópia vem da leitura das listas do Sankhya (`registrationLookups`, cache `sankhya.productLookups`) por `syncMaterialsFromSankhya` (`src/lib/services/materials.ts`): no botão **"Atualizar do Sankhya"** da tela (administrador ou quem tem `materials.manage`, que agora quer dizer "atualizar pelo Sankhya") e todo dia no job `/api/jobs/reminders` (passo `materials`). Sem credencial, erro ou lista vazia, nada muda.
+- **Os ids de antes continuam valendo**: na primeira leitura, cada material da lista inicial que é exatamente uma composição (pelo nome em qualquer idioma ou por uma grafia conhecida; `seedKeyFor`) fica com a linha dele (ex.: `mat-vidro` vira "2 - VIDRO"); quando o Sankhya repete o nome ("PLASTICO" 1 e "PLÁSTICO" 143), o de menor código. As outras composições ganham a linha `snk-comp-<CODIGO>`. O material da lista inicial que não é composição e a composição que saiu do Sankhya ficam inativos (somem da escolha; as fichas que os citam continuam lendo o nome). Nada é apagado e nenhuma migração de dados é preciso (em produção, em 03/12/2026, nenhuma ficha nem rascunho citava material).
+- **Um nome só**: a tela mostra o nome do Sankhya e a tradução automática (docs/TRANSLATION.md) mostra no idioma de quem vê; no seletor da cotação, "CODIGO - DESCRICAO" (`materialLabel`), com a busca também pelos nomes antigos da linha. A ficha grava os ids e o nome do Sankhya por extenso.
+- **A tela** (`/app/materials`): a tabela padrão (busca, ordem e páginas do `<Table>`) com Código, Material e Situação, o "Atualizar do Sankhya" e o aviso enquanto a lista ainda não veio do Sankhya. Saíram a inclusão, a edição e o desativar/reativar no portal (incluir ou corrigir material é no Sankhya) e o quadro "Fichas com material fora do catálogo".
+- **Leitura de composições** (`matchMaterials`): o texto inteiro primeiro (a composição do Sankhya já combina materiais, "PP + ABS"), depois cada parte.
+- **Modo memória e testes**: sem o Sankhya, vale a lista inicial de antes (64 materiais), como até aqui.
+- **Testes**: `tests/unit/quote-inner-materials.test.ts` ("Composição do Sankhya": rótulo, ligação com a lista inicial, texto inteiro, atualização com e sem a lista, quem pode, inativos).
+
 ## Cotação nas Pendências do fornecedor (dono, 21/11/2026)
 
 Pergunta do dono (21/11/2026, print das Pendências do PETER): com o pedido em cotação, a barra "Etapas que chegam até você" não mostrava a cotação. A pendência aparecia na lista, mas nenhuma etapa acendia: a barra vai do Book à Invoice, e a cotação de compra ficava fora dela.
@@ -457,6 +469,7 @@ A Estratégia de compra (`/app/purchase-strategy`) tem duas formas de ver, à es
 - O card fica montado mesmo recolhido: o que foi marcado nele não se perde ao fechar a linha.
 - A escolha vai no endereço (`?view=cards|table`) e fica lembrada no navegador (cookie `strategyView`, um ano): a tela abre do mesmo jeito da próxima vez. Sem escolha: cards.
 - Nada muda nas regras nem nas ações; é só a forma de listar. Código: `_components/strategy-view.tsx` (`StrategyViewToggle`, `StrategyTable`, `StrategyTableRow`).
+- **Uma informação por coluna (dono, 06/12/2026)** (docs/FLOW_MENU.md, "Regras de consistência de cada tela"): em Esperando estratégia, "Última compra" virou **Fornecedor da última compra** | **Preço da última compra** (o preço só para quem vê o preço de compra, `canSeePurchasePrice`); em Em andamento, a Situação ficou só com o status e **Parada** ganhou coluna própria; em Enviadas, "Solicitação e produtos" virou **Itens** (quantos), **Solicitações** (nºs) e **Produtos**. O padrão Cards ou Tabela não mudou.
 
 ## Cotação do fornecedor: lista padrão, um produto por tela e formulário reorganizado (dono, 23/11/2026)
 

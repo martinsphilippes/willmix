@@ -1,6 +1,6 @@
 /*
- * Gerador mínimo de PDF (texto, linhas e caixas preenchidas; A4 em pé ou
- * deitado), sem dependências: serve para documentos simples como o do pedido
+ * Gerador mínimo de PDF (texto, linhas, caixas preenchidas, imagens JPEG e
+ * links; A4 em pé ou deitado), sem dependências: serve para documentos simples como o do pedido
  * (docs/ORDER_SIGNATURE.md). Usa as
  * fontes padrão Helvetica e Helvetica-Bold com WinAnsi: cobre português e
  * inglês com acentos. Caracteres fora disso (chinês, por exemplo) são
@@ -97,6 +97,21 @@ const n = (v: number) => (Math.round(v * 100) / 100).toString();
 /** Cor RGB, cada canal de 0 a 1. */
 export type PdfColor = [number, number, number];
 
+/** Imagem JPEG para `SimplePdf.image` (bytes do arquivo e o tamanho em px). */
+export interface PdfJpeg {
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+}
+
+/** Bytes → texto de um caractere por byte (o PDF é montado em Latin-1). */
+const latin1 = (bytes: Uint8Array) => {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 8192)
+    out += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return out;
+};
+
 export class SimplePdf {
   /** A4 em pé (o padrão); a instância diz o tamanho real da página dela. */
   static readonly width = PAGE_W;
@@ -104,6 +119,10 @@ export class SimplePdf {
   readonly width: number;
   readonly height: number;
   private pages: string[][] = [[]];
+  /** Links de cada página: retângulo no sistema do PDF e o endereço. */
+  private links: Array<Array<{ rect: number[]; url: string }>> = [[]];
+  private images: PdfJpeg[] = [];
+  private imageIds = new Map<PdfJpeg, number>();
 
   constructor(options: { landscape?: boolean } = {}) {
     this.width = options.landscape ? PAGE_H : PAGE_W;
@@ -116,6 +135,7 @@ export class SimplePdf {
 
   addPage() {
     this.pages.push([]);
+    this.links.push([]);
   }
 
   get pageCount() {
@@ -170,6 +190,33 @@ export class SimplePdf {
     );
   }
 
+  /**
+   * Imagem JPEG na caixa (x, y, w, h), sem distorcer: cabe inteira e fica
+   * centrada. A mesma imagem em várias páginas entra uma vez só no arquivo.
+   */
+  image(x: number, y: number, w: number, h: number, jpeg: PdfJpeg) {
+    if (!this.imageIds.has(jpeg)) {
+      this.images.push(jpeg);
+      this.imageIds.set(jpeg, this.images.length);
+    }
+    const scale = Math.min(w / jpeg.width, h / jpeg.height);
+    const iw = jpeg.width * scale;
+    const ih = jpeg.height * scale;
+    const ix = x + (w - iw) / 2;
+    const iy = y + (h - ih) / 2;
+    this.page.push(
+      `q ${n(iw)} 0 0 ${n(ih)} ${n(ix)} ${n(this.height - iy - ih)} cm /Im${this.imageIds.get(jpeg)} Do Q`,
+    );
+  }
+
+  /** Área clicável que abre o endereço (no leitor de PDF). */
+  link(x: number, y: number, w: number, h: number, url: string) {
+    this.links[this.links.length - 1].push({
+      rect: [x, this.height - y - h, x + w, this.height - y],
+      url,
+    });
+  }
+
   build(): Uint8Array {
     const objects: string[] = [];
     const add = (body: string) => {
@@ -184,18 +231,31 @@ export class SimplePdf {
     const f2 = add(
       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
     );
+    const imageObjects = this.images.map((img) =>
+      add(
+        `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\nstream\n${latin1(img.bytes)}\nendstream`,
+      ),
+    );
+    const xObjects = imageObjects.length
+      ? ` /XObject << ${imageObjects.map((id, i) => `/Im${i + 1} ${id} 0 R`).join(" ")} >>`
+      : "";
     const kids: number[] = [];
-    for (const ops of this.pages) {
+    this.pages.forEach((ops, pageIndex) => {
       const stream = ops.join("\n");
       const contentId = add(
         `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
       );
-      kids.push(
+      const annots = this.links[pageIndex].map(({ rect, url }) =>
         add(
-          `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${n(this.width)} ${n(this.height)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${contentId} 0 R >>`,
+          `<< /Type /Annot /Subtype /Link /Rect [${rect.map(n).join(" ")}] /Border [0 0 0] /A << /S /URI /URI (${pdfString(url)}) >> >>`,
         ),
       );
-    }
+      kids.push(
+        add(
+          `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${n(this.width)} ${n(this.height)}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xObjects} >> /Contents ${contentId} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(" ")}]` : ""} >>`,
+        ),
+      );
+    });
     objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
     objects[pagesId - 1] =
       `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;

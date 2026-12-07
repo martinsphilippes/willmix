@@ -4,14 +4,8 @@ import { z } from "zod";
 import { CURRENCIES } from "@/lib/currencies";
 import { assertRole, assertWellmix } from "@/lib/auth/permissions";
 import { assertAnyScreen, assertScreen } from "@/lib/auth/screens";
-import {
-  getStore,
-  OPERATION_MODES,
-  RADAR_STATUSES,
-  type LinePrompts,
-} from "@/lib/db";
+import { getStore, OPERATION_MODES, RADAR_STATUSES } from "@/lib/db";
 import { parseList } from "@/lib/ai/prompts";
-import { audit } from "@/lib/services/audit";
 import {
   applyProductSuggestion,
   discardSuggestion,
@@ -42,57 +36,6 @@ import { files, num, requireUser, run, str } from "./helpers";
 /** O campo "back" só aceita caminhos internos do app. */
 function safeBack(value: string, fallback: string) {
   return value.startsWith("/app") && !value.startsWith("//") ? value : fallback;
-}
-
-/* ------------------------------------------------------------------------ */
-/* Prompts por linha                                                         */
-/* ------------------------------------------------------------------------ */
-
-const promptsSchema = z.object({
-  descriptionPrompt: z.string().max(4000).nullable(),
-  marketingPrompt: z.string().max(4000).nullable(),
-  imagePrompt: z.string().max(4000).nullable(),
-  requiredAttributes: z.array(z.string().max(60)).max(30),
-  validationRules: z.array(z.string().max(300)).max(30),
-});
-
-/** Configuração de IA e regras da linha (nulo quando tudo vazio). */
-export async function saveLinePromptsAction(form: FormData) {
-  const user = await requireUser();
-  const lineId = str(form, "lineId");
-  await run("/app/lines", async () => {
-    assertWellmix(user);
-    assertScreen(user, "lines");
-    const store = getStore();
-    const line = await store.get("product_lines", lineId);
-    if (!line) throw new Error("line_not_found");
-    const parsed: LinePrompts = promptsSchema.parse({
-      descriptionPrompt: str(form, "descriptionPrompt") || null,
-      marketingPrompt: str(form, "marketingPrompt") || null,
-      imagePrompt: str(form, "imagePrompt") || null,
-      requiredAttributes: parseList(str(form, "requiredAttributes")),
-      validationRules: parseList(str(form, "validationRules")),
-    });
-    const empty =
-      !parsed.descriptionPrompt &&
-      !parsed.marketingPrompt &&
-      !parsed.imagePrompt &&
-      parsed.requiredAttributes.length === 0 &&
-      parsed.validationRules.length === 0;
-    await store.update("product_lines", lineId, {
-      prompts: empty ? null : parsed,
-    });
-    await audit(
-      user,
-      "line.prompts",
-      "product_line",
-      lineId,
-      `${line.name}: ${empty ? "sem configuração" : `atributos ${parsed.requiredAttributes.join(", ") || "—"}`}`,
-      { prompts: line.prompts },
-      { prompts: empty ? null : parsed },
-    );
-    return `/app/lines?saved=${lineId}`;
-  });
 }
 
 /* ------------------------------------------------------------------------ */

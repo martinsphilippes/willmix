@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -34,23 +34,120 @@ export async function login(page: Page, email: string) {
 }
 
 /**
- * Tela do pedido até "Marcos do pedido" (dono, 27/11/2026): o restante
- * (documentos, produção, recebimento, financeiro, embarque...) abre com um
- * clique em "Ver o restante do pedido" e volta recolhido a cada visita (dono,
- * 28/11/2026), também na volta de uma ação sem âncora.
+ * Pedido em abas (dono, 06/12/2026; docs/FLOW_MENU.md, "Página do pedido"):
+ * Resumo, Produtos, Marcos, Documentos, Operação, Financeiro… Para os testes
+ * que conferem muitas partes do pedido de uma vez, todas as abas à vista
+ * (a barra mostra uma por vez; aqui só se tira o `hidden`).
  */
 export async function showOrderRest(page: Page) {
-  const rest = page.locator("[data-order-rest]");
-  await expect(rest).toHaveCount(1);
-  if (!(await rest.evaluate((el) => (el as HTMLDetailsElement).open)))
-    await page.locator("[data-order-rest-toggle]").click();
-  await expect(rest).toHaveAttribute("open", "");
+  await expect(page.locator("[data-tab-bar]")).toHaveCount(1);
+  // A barra escolhe a aba depois de montar (num quadro seguinte) e esconde
+  // os outros painéis: espera ela assentar e então mostra todos.
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))),
+  );
+  await page
+    .locator("[data-tab-panel]")
+    .evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLElement).hidden = false)),
+    );
 }
 
-/** Abre o pedido com o restante à vista. */
+/**
+ * Todas as abas do pedido à vista em toda página (também depois de uma ação
+ * que recarrega o pedido), para os testes que passam por muitas partes do
+ * pedido. `localStorage["e2e:tabs"] = "1"` volta ao normal (uma aba por vez).
+ */
+export async function keepOrderTabsOpen(page: Page) {
+  await page.addInitScript(() => {
+    const open = () => {
+      try {
+        if (localStorage.getItem("e2e:tabs") === "1") return;
+      } catch {
+        return;
+      }
+      document
+        .querySelectorAll<HTMLElement>("[data-tab-panel]")
+        .forEach((el) => {
+          if (el.hidden) el.hidden = false;
+        });
+    };
+    new MutationObserver(open).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+  });
+}
+
+/** Abre o pedido com todas as abas à vista. */
 export async function openOrder(page: Page, url: string) {
   await page.goto(url);
   await showOrderRest(page);
+}
+
+/**
+ * As telas dos passos do pedido, pelos ícones da tabela dos Marcos (que
+ * agora é só acompanhamento: a ação é feita no passo). `active`: só dos
+ * marcos em andamento.
+ */
+export async function orderStepHrefs(
+  page: Page,
+  orderUrl: string,
+  active = false,
+): Promise<string[]> {
+  await page.goto(orderUrl);
+  const rows = page.locator(
+    active
+      ? '[data-milestone][data-milestone-state="active"] [data-milestone-step-href]'
+      : "[data-milestone] [data-milestone-step-href]",
+  );
+  const hrefs = await rows.evaluateAll((els) =>
+    els.map((el) => el.getAttribute("href") ?? ""),
+  );
+  return [...new Set(hrefs.filter(Boolean))];
+}
+
+/**
+ * A tela do passo e, nos passos com produtos (pedido, depois produto), a
+ * tela de cada produto (`?item=`): os itens do produto só aparecem nela.
+ */
+export async function stepPages(page: Page, href: string): Promise<string[]> {
+  await page.goto(href);
+  const items = await page
+    .locator("[data-step-products] [data-step-product]")
+    .evaluateAll((els) =>
+      els.map((el) => el.getAttribute("data-step-product") ?? ""),
+    );
+  const base = href.split("#")[0].split("?")[0];
+  return [href, ...items.filter(Boolean).map((id) => `${base}?item=${id}`)];
+}
+
+/** Uma ação do pedido numa tela de passo (aberta ou já feita), pelo rótulo. */
+export const stepItem = (page: Page, label: RegExp) =>
+  page.locator("[data-flow-order-requirement]", {
+    has: page.locator("span.font-medium, td.font-medium", { hasText: label }),
+  });
+
+/**
+ * Procura a ação pelo rótulo nas telas dos passos do pedido e deixa a
+ * página na tela em que ela está. Devolve o elemento (o bloco da ação
+ * aberta ou a linha do "Já feito", com `data-status`).
+ */
+export async function findStepItem(
+  page: Page,
+  orderUrl: string,
+  label: RegExp,
+): Promise<Locator> {
+  for (const step of await orderStepHrefs(page, orderUrl))
+    for (const href of await stepPages(page, step)) {
+      await page.goto(href);
+      const item = stepItem(page, label);
+      if (await item.count()) return item.first();
+    }
+  throw new Error(`Ação ${label} não está em nenhum passo de ${orderUrl}`);
 }
 
 /**
@@ -145,6 +242,42 @@ export async function openSettingsTab(page: Page, tab: SettingsTab) {
   await expect(
     page.locator(`[data-tab-bar] [data-tab="${tab}"]`),
   ).toHaveAttribute("aria-selected", "true");
+}
+
+/**
+ * Ficha do parceiro e do cliente em abas (dono, 06/12/2026;
+ * docs/EQUIPE_ACESSOS.md, "Ficha em abas"): cadastro, acesso, modalidade,
+ * sourcing e banco, prazos e pagamento, grupo de produto, visitas, produtos
+ * e certificações. Abre a aba na página aberta antes de mexer nela.
+ */
+export type PartyTab =
+  | "cadastro"
+  | "acesso"
+  | "modalidade"
+  | "sourcing"
+  | "pagamento"
+  | "familias"
+  | "visitas"
+  | "produtos"
+  | "certificacoes";
+
+export async function openPartyTab(page: Page, tab: PartyTab) {
+  // Acesso fica na aba Cadastro, ao lado dele (dono, 07/12/2026).
+  const id = tab === "acesso" ? "cadastro" : tab;
+  const button = page.locator(`[data-tab-bar] [data-tab="${id}"]`);
+  // O clique antes da hidratação não troca a aba: tenta de novo.
+  await expect(async () => {
+    await button.click();
+    await expect(button).toHaveAttribute("aria-selected", "true", {
+      timeout: 1_000,
+    });
+  }).toPass();
+}
+
+/** O Salvar único da ficha (barra fixa no pé): volta com ?saved=record. */
+export async function savePartyRecord(page: Page) {
+  await page.locator("[data-party-save-bar] button").click();
+  await page.waitForURL(/[?&]saved=record/);
 }
 
 /**
@@ -272,11 +405,39 @@ export function bookingSheet(
  * `checkSupplierPicker`, confere também a busca do fornecedor (filtra,
  * troca e volta, gravando a cada escolha).
  */
+/*
+ * Família só do teste (E2E_FAMILIES, playwright.config.ts; códigos 901000000,
+ * 902000000…): a consulta é do Supplier e da família do book (dono,
+ * 07/12/2026; docs/SUPPLIER_REQUESTS.md, "Consulta conjunta"), e o item de um
+ * teste entraria na consulta aberta de outro, com o mesmo Supplier de
+ * demonstração. Mesma família durante o teste inteiro, outra no próximo.
+ */
+const testFamilies = new Map<string, string>();
+export function testFamily(): string {
+  const id = test.info().testId;
+  let code = testFamilies.get(id);
+  if (!code) {
+    const n = (testFamilies.size % 40) + 1;
+    code = `9${String(n).padStart(2, "0")}000000`;
+    testFamilies.set(id, code);
+  }
+  return code;
+}
+
 export async function importAndClose(
   page: Page,
   file: ReturnType<typeof bookingSheet>,
   supplierName: string,
-  { checkSupplierPicker = false, typeSupplier = false } = {},
+  {
+    checkSupplierPicker = false,
+    family,
+  }: {
+    checkSupplierPicker?: boolean;
+    /** Família da capa; `testFamily()` isola a consulta conjunta do teste. */
+    family?: string;
+    /** Sem efeito desde 04/12/2026: o nome é sempre digitado. */
+    typeSupplier?: boolean;
+  } = {},
 ) {
   await page.goto("/app/booking/import");
   await page
@@ -284,9 +445,10 @@ export async function importAndClose(
     .setInputFiles(file);
   await fillBookMeta(page);
   // O Supplier do book digitado (o "Fornecedor" da Seleção de itens; dono,
-  // 25/11/2026).
-  if (typeSupplier)
-    await page.locator("[data-book-supplier-name]").fill(supplierName);
+  // 25/11/2026). Sempre: o campo Supplier do book só lista Supplier/Trading
+  // (dono, 04/12/2026), e o fornecedor de demonstração (cadastro antigo de
+  // Fornecedor, com login) vira o Supplier pelo nome digitado na importação.
+  await page.locator("[data-book-supplier-name]").fill(supplierName);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   // A etapa chama-se Book (dono, 13/11/2026; antes "Booking"): o título, a
@@ -299,7 +461,9 @@ export async function importAndClose(
     page.getByRole("heading", { name: "Fechar o book" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /^Books?$/ }).first(),
+    // O item pode vir com o balão do que espera o login ("Book 1 esperando
+    // ação"; dono, 07/12/2026, "Balões do menu").
+    page.getByRole("link", { name: /^Books?(?: \d|$)/ }).first(),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: /booking/i })).toHaveCount(0);
   // Na caixa "Dados do book" (dono, 13/11/2026): quem fabrica é a
@@ -343,23 +507,9 @@ export async function importAndClose(
     await expect(options).toHaveCount(0);
     await combo.press("Escape");
     await expect(combo).toHaveValue(new RegExp(supplierName));
-    // Trocar e voltar: cada escolha grava sozinha.
-    await combo.click();
-    await options.first().click();
-    await expect(
-      page.locator(
-        '[data-booking-lot-supplier] [data-booking-row-note="saved"]',
-      ),
-    ).toBeVisible();
-    await combo.click();
-    await combo.fill(supplierName);
-    await options.filter({ hasText: supplierName }).first().click();
-    await expect(combo).toHaveValue(new RegExp(supplierName));
-    await expect(
-      page.locator(
-        '[data-booking-lot-supplier] [data-booking-row-note="saved"]',
-      ),
-    ).toBeVisible();
+    // A busca só lista as Factory (dono, 04/12/2026); a fábrica de
+    // demonstração (cadastro antigo de Fornecedor) aparece por ser a atual
+    // (sem "trocar e voltar": fora da lista, não voltaria).
   }
   // NCM obrigatório (docs/BOOKING.md, "NCM do item"): sem produto parecido
   // no cadastro, o item fica com o despachante; a Wellmix preenche aqui.
@@ -373,7 +523,7 @@ export async function importAndClose(
       page.locator('[data-booking-row-note="saved"]').nth(i),
     ).toBeVisible();
   }
-  await setBookFamily(page);
+  await setBookFamily(page, family);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/[?&]closed=1/);
   await expect(page.locator("[data-booking-item-analysis]")).toHaveCount(1);
@@ -388,6 +538,43 @@ export async function setBookFamily(page: Page, code = "20000000") {
   await page.locator("[data-book-family-save]").click();
   await page.waitForURL(/[?&]family=1/);
   await expect(page.locator("select[data-book-family]")).toHaveValue(code);
+  await ensureBookSupplier(page);
+}
+
+/**
+ * Supplier do book (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o book só
+ * fecha com ele. Book sem Supplier: escolhe na busca do campo (só
+ * Supplier/Trading) o de mesmo nome da fábrica da planilha. O fornecedor de
+ * demonstração é um cadastro antigo de Fornecedor e não aparece na busca:
+ * os testes o põem como Supplier pelo nome digitado na importação
+ * (`importAndClose`, `fillBookMeta(page, type, supplier)`).
+ */
+export async function ensureBookSupplier(page: Page) {
+  if (!(await page.locator('[data-book-supplier-gap="no_supplier"]').count()))
+    return;
+  // O campo mostra "Nome · código · cidade"; a busca vai pelo nome.
+  const factory = (
+    await page
+      .locator("[data-booking-lot-supplier] input[role=combobox]")
+      .inputValue()
+  )
+    .split(" · ")[0]
+    .trim();
+  const combo = page.locator("[data-booking-lot-partner] input[role=combobox]");
+  await combo.click();
+  await combo.fill(factory);
+  await page
+    .locator("[data-booking-lot-partner] [role=option]")
+    .filter({ hasText: factory })
+    .first()
+    .click();
+  await expect(
+    page.locator('[data-booking-lot-partner] [data-booking-row-note="saved"]'),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.locator('[data-book-supplier-gap="no_supplier"]'),
+  ).toHaveCount(0);
 }
 
 /**
@@ -496,8 +683,9 @@ export async function gotoProduct(page: Page, id: string) {
 
 /**
  * Preenche, um por vez, os itens pendentes que o usuário logado pode
- * preencher na tela do pedido (aprovação: aprova). `values` dá o número por
- * trecho do rótulo (ex.: peso). Para quando não sobra nenhum ou no `limit`.
+ * preencher nas telas dos passos do pedido (as dos marcos em andamento;
+ * aprovação: aprova). `values` dá o número por trecho do rótulo (ex.:
+ * peso). Para quando não sobra nenhum ou no `limit`.
  */
 export async function fillMyRequirements(
   page: Page,
@@ -505,15 +693,23 @@ export async function fillMyRequirements(
   values: Record<string, string> = {},
   limit = 12,
 ) {
-  for (let guard = 0; guard < limit; guard++) {
-    await page.goto(orderUrl);
-    // O formulário "Excluir" de um anexo enviado não é um requisito a preencher.
-    const forms = page.locator(
-      "form:has(input[name=requirementId]):not([data-requirement-clear])",
+  // O formulário "Excluir" de um anexo enviado não é um requisito a preencher.
+  const formsOf = (p: Page) =>
+    p.locator(
+      "[data-step-actions] form:has(input[name=requirementId]):not([data-requirement-clear])",
     );
-    const count = await forms.count();
-    if (count === 0) return;
-    const form = forms.first();
+  for (let guard = 0; guard < limit; guard++) {
+    let found = false;
+    search: for (const step of await orderStepHrefs(page, orderUrl, true))
+      for (const href of await stepPages(page, step)) {
+        await page.goto(href);
+        if (await formsOf(page).count()) {
+          found = true;
+          break search;
+        }
+      }
+    if (!found) return;
+    const form = formsOf(page).first();
     const file = form.locator("input[type=file]");
     const number = form.locator("input[type=number]");
     const amount = form.locator("[data-money=amount]");
@@ -566,28 +762,21 @@ export async function fillMyRequirements(
 
 /**
  * Aprovações do mapa no fim dos marcos (docs/MILESTONES.md): o login (com a
- * ação, ou o administrador) aprova cada item pelo rótulo, na página do pedido.
+ * ação, ou o administrador) aprova cada item pelo rótulo, na tela do passo.
  */
 export async function approveMilestoneRows(
   page: Page,
   orderUrl: string,
   labels: RegExp[],
 ) {
-  // A mesma linha de item que o caminho principal usa (o <li> do rótulo).
-  const requirementRow = (p: Page, label: RegExp) =>
-    p.locator("li").filter({
-      has: p.locator("span.font-medium", { hasText: label }),
-    });
   for (const label of labels) {
-    await page.goto(orderUrl);
-    const row = requirementRow(page, label).first();
-    await expect(row).toBeVisible();
+    const row = await findStepItem(page, orderUrl, label);
+    await expect(row).toHaveAttribute("data-step-action", "open");
     await Promise.all([
       page.waitForResponse((r) => r.request().method() === "POST"),
       row.locator("form button[type=submit]").first().click(),
     ]);
     await page.waitForLoadState("networkidle");
-    // A última aprovação pode concluir a etapa (a linha some com ela).
     expect(page.url()).not.toContain("error=");
   }
 }
@@ -692,8 +881,16 @@ export async function fillOrderTerms(
  * abre os dois.
  */
 export async function editOrderTerms(page: Page) {
-  const edit = page.locator('[data-order-terms-toggle="edit"]');
-  while (await edit.count()) await edit.first().click();
+  // Um quadro por vez, esperando ele abrir antes do próximo: clicar de novo
+  // antes de a tela reagir fechava o quadro que acabou de abrir.
+  const toggles = page.locator("[data-order-terms-toggle]");
+  const total = await toggles.count();
+  for (let i = 0; i < total; i++) {
+    const toggle = toggles.nth(i);
+    if ((await toggle.getAttribute("data-order-terms-toggle")) === "edit")
+      await toggle.click();
+    await expect(toggle).toHaveAttribute("data-order-terms-toggle", "collapse");
+  }
   for (const body of await page.locator("[data-order-terms-body]").all())
     await expect(body).toBeVisible();
 }
@@ -799,9 +996,76 @@ export async function openReplenishment(
   // quantidade (peças) é digitada.
   const pieces = row.locator("[data-selection-quantity]");
   if (!(await pieces.inputValue())) await pieces.fill(total);
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await page.waitForURL(/\/app\/replenishment\?opened=/);
   return new URL(page.url()).searchParams.get("opened")!;
+}
+
+/**
+ * "Enviar" da Nova solicitação (TS e Venda) com a trava da ocupação dos
+ * containers (dono, 07/12/2026): com todos os containers de 98% a 100%, o
+ * aviso abre e o teste segue pelo "Enviar assim mesmo". Abaixo de 98% o
+ * modal não tem esse botão, e o teste para aqui.
+ */
+export async function sendRequest(page: Page) {
+  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  const dialog = page.locator("[data-occupancy-gate-dialog]");
+  if (!(await dialog.isVisible())) return;
+  // Abaixo de 98%: falha já, com o que o modal diz (quantidade do teste).
+  if ((await dialog.getAttribute("data-occupancy-gate-dialog")) === "blocked")
+    throw new Error(`Ocupação abaixo de 98%: ${await dialog.innerText()}`);
+  await dialog.locator("[data-occupancy-send-anyway]").click();
+}
+
+/**
+ * Pedido da consulta (docs/INQUIRY_ORDER.md, seção 14): põe na linha a
+ * quantidade de caixas inteiras que enche ~99% do 40HC de referência (68 m³),
+ * pela conta da própria tabela (CBM ÷ caixas, peças ÷ caixas), e espera a
+ * composição. O "Criar pedido" passa depois com `clickPastOccupancyGate`.
+ */
+export async function fillInquiryOrderContainer(page: Page, lineId: string) {
+  const line = page.locator(`[data-inquiry-order-line="${lineId}"]`);
+  const qty = line.locator("[data-inquiry-order-qty]");
+  const number = (text: string) =>
+    Number(
+      text
+        .replace(/[^\d,.-]/g, "")
+        .replace(/\./g, "")
+        .replace(",", "."),
+    );
+  const pieces = Number(await qty.inputValue());
+  const cartons = number(
+    await line.locator("[data-inquiry-order-cartons]").innerText(),
+  );
+  const cbm = number(
+    await line.locator("[data-inquiry-order-cbm]").innerText(),
+  );
+  const perCarton = pieces / cartons;
+  const target = Math.floor((68 * 0.99) / (cbm / cartons));
+  await qty.fill(String(Math.round(target * perCarton)));
+  await expect(
+    page.locator(
+      '[data-inquiry-order-composition] [data-container-composition="ready"]',
+    ),
+  ).toBeVisible();
+}
+
+/**
+ * Clica num botão com a trava de ocupação (o "Criar pedido" da consulta) e,
+ * de 98% a 100%, passa pelo modal com o "Criar assim mesmo"; abaixo de 98%,
+ * falha com o que o modal diz.
+ */
+export async function clickPastOccupancyGate(page: Page, button: Locator) {
+  await button.click();
+  const dialog = page.locator("[data-occupancy-gate-dialog]");
+  const shown = await dialog
+    .waitFor({ state: "visible", timeout: 3_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown) return;
+  if ((await dialog.getAttribute("data-occupancy-gate-dialog")) === "blocked")
+    throw new Error(`Ocupação abaixo de 98%: ${await dialog.innerText()}`);
+  await dialog.locator("[data-occupancy-send-anyway]").click();
 }
 
 /**
@@ -872,13 +1136,19 @@ export async function fillQuoteSheet(form: Locator, productId: string) {
  * Importar book: nº da loja e nome do supplier (abertos) e o Tipo de item,
  * obrigatório (dono, 23 e 24/11/2026; docs/BOOKING.md, "Dinâmica dos books").
  */
-export async function fillBookMeta(page: Page, itemType = "Teste E2E") {
+export async function fillBookMeta(
+  page: Page,
+  itemType = "Teste E2E",
+  supplierName?: string,
+) {
   // FOB ou EXW (dono, 24/11/2026): FOB, como as planilhas dos testes.
   await page.locator("[data-book-incoterm]").selectOption("FOB");
   await page.locator("[data-book-store-number]").fill("A 154678");
   // A Fábrica fica em branco: vale a da planilha (digitada diferente, as
   // linhas divergem e o book não fecha; coberto em book-work.spec.ts).
   await page.locator("[data-book-item-type]").fill(itemType);
+  if (supplierName)
+    await page.locator("[data-book-supplier-name]").fill(supplierName);
 }
 
 /** O pedido na tela do passo Inspeção (onde fica o relatório por produto). */

@@ -1,3 +1,5 @@
+import { ownsUser, userFilter } from "@/lib/auth/profile-view";
+import { linkInPhase } from "@/lib/auth/phase";
 import "server-only";
 
 import {
@@ -13,6 +15,22 @@ import { WELLMIX_ROLES } from "@/lib/auth/permissions";
 import { isLoginName } from "@/lib/auth/login-id";
 import { isPathReleased } from "@/lib/rollout";
 import { isLocale, translator, type Translate } from "@/i18n";
+
+/**
+ * Não lidas do sino (até 100: o que a caixa de entrada mostra), só as que
+ * levam a uma área liberada para o login. O layout desenha o número e o sino
+ * confere de novo pela /api/notifications/unread (o layout não é refeito
+ * numa navegação comum; dono, 07/12/2026).
+ */
+export async function unreadBellCount(user: User): Promise<number> {
+  const rows = await getStore().list("notifications", {
+    filter: { userId: userFilter(user), channel: "inapp" },
+    orderBy: "createdAt",
+    direction: "desc",
+    limit: 100,
+  });
+  return rows.filter((n) => !n.readAt && linkInPhase(user, n.link)).length;
+}
 
 export interface NotifyTarget {
   /** Usuários específicos. */
@@ -277,7 +295,8 @@ export async function openNotification(
 ): Promise<string | null> {
   const store = getStore();
   const row = await store.get("notifications", id);
-  if (!row || row.userId !== user.id || row.channel !== "inapp") return null;
+  if (!row || !ownsUser(user, row.userId) || row.channel !== "inapp")
+    return null;
   if (!row.readAt)
     await store.update("notifications", id, {
       readAt: new Date().toISOString(),

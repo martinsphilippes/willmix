@@ -1,3 +1,4 @@
+import { ownsParty, ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { cache } from "react";
 import { can, holdersOf, type FunctionDef } from "@/lib/auth/function-access";
@@ -292,12 +293,12 @@ export function reaches(
   user: Pick<User, "id" | "role" | "partyId">,
   route: Route,
 ): boolean {
-  if (route.userIds?.includes(user.id)) return true;
+  if (route.userIds?.some((id) => ownsUser(user, id))) return true;
   if (route.party)
     return (
       user.role === route.party.role &&
       !!user.partyId &&
-      user.partyId === route.party.partyId
+      ownsParty(user, route.party.partyId)
     );
   return !!route.team && isWellmix(user);
 }
@@ -431,6 +432,10 @@ export function laneRoute(
       return artMakerRoute(order, ctx);
     case LANE_KEYS.artReview:
       return laneReviewRoute(order, ctx, artSubmitterOf(key, siblings));
+    // Memorial de certificação (dono, 06/12/2026): Compras, o mesmo login
+    // que cadastra o produto e cria o pedido (o responsável pelo pedido).
+    case LANE_KEYS.memorial:
+      return internalRoute(order, ctx);
     default:
       return laneCertificateRoute(order, ctx);
   }
@@ -504,6 +509,7 @@ export function laneRoleFor(
         ? "agency"
         : "operator";
     case LANE_KEYS.artReview:
+    case LANE_KEYS.memorial:
       return "operator";
     default:
       return "ocp";

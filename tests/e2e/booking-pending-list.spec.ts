@@ -123,7 +123,7 @@ test("Book: a lista de pendências do fechamento leva a cada campo e se atualiza
   await page
     .locator("[data-booking-import-form] input[type=file]")
     .setInputFiles(sheet());
-  await fillBookMeta(page);
+  await fillBookMeta(page, undefined, SUPPLIER);
   await page.click("[data-booking-import-submit]");
   await page.waitForURL(/\/app\/booking\/lots\/[^/?]+\?created=1/);
   await expect(page.locator("tr[data-booking-item]")).toHaveCount(ROWS);
@@ -135,8 +135,9 @@ test("Book: a lista de pendências do fechamento leva a cada campo e se atualiza
   // Fechar trava: a lista mostra os itens incompletos, com a mesma contagem
   // do "Falta para fechar" (todos sem NCM; o 2 e o 16 com mais campos).
   await setBookFamily(page);
-  await page.click("[data-booking-lot-close-submit]");
-  await page.waitForURL(/error=booking_items_incomplete/);
+  // "Fechar e analisar" desabilitado (dono, 04/12/2026): a lista dos itens
+  // incompletos já está no card do fechamento, sem tentar fechar.
+  await expect(page.locator("[data-booking-lot-close-submit]")).toBeDisabled();
   const list = page.locator("[data-booking-pending-list]");
   await expect(list).toBeVisible();
   await expect(list.locator("[data-booking-pending-item]")).toHaveCount(ROWS);
@@ -210,11 +211,9 @@ test("Book: a lista de pendências do fechamento leva a cada campo e se atualiza
     await expect(link(id, "ncm")).toHaveCount(0);
   }
 
-  // Sem pendências: o aviso manda fechar de novo, e o fechamento segue.
+  // Sem pendências: a lista some, o botão habilita e o fechamento segue.
   await expect(list).toHaveCount(0);
-  await expect(
-    page.locator("[data-booking-lot-incomplete-done]"),
-  ).toBeVisible();
+  await expect(page.locator("[data-booking-lot-close-submit]")).toBeEnabled();
   await setBookFamily(page);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/[?&]closed=1/);

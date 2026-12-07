@@ -1,3 +1,4 @@
+import { ownsParty, ownsUser, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -319,8 +320,12 @@ export async function canAccessDocument(
   user: User,
   doc: Document,
 ): Promise<boolean> {
-  if (isWellmix(user) || doc.uploadedByUserId === user.id) return true;
+  if (isWellmix(user) || ownsUser(user, doc.uploadedByUserId)) return true;
   const store = getStore();
+  // Foto na balança (dono, 04/12/2026): o cliente nunca vê, em lugar nenhum,
+  // nem pelo endereço do arquivo.
+  if (user.role === "customer" && (await isScalePhotoDocument(doc.id)))
+    return false;
   if (doc.conversationTopicId) {
     // Anexo do chat: só quem vê o assunto (empresa da conversa e, no assunto
     // de solicitação/pedido, só quem vê a solicitação/o pedido).
@@ -349,6 +354,13 @@ export async function canAccessDocument(
   if (doc.orderId) {
     const order = await store.get("orders", doc.orderId);
     if (!order || !canViewOrder(user, order)) return false;
+    // Cliente: o arquivo de uma ação de outra empresa (documentos
+    // aduaneiros, BL, die cut...) não abre; ele vê só a situação dela
+    // (dono, 06/12/2026).
+    if (user.role === "customer" && doc.requirementId) {
+      const req = await store.get("requirements", doc.requirementId);
+      if (req && req.role !== "customer") return false;
+    }
     // Pedido de compra: o designer do pedido abre a faca, a foto em alta, a
     // arte, o certificado e a arte final (gravados como internos), e a
     // certificadora o certificado (dono, 14/11/2026; cert-art-routing.ts).
@@ -394,6 +406,12 @@ export async function canAccessDocument(
       (await isShowcaseDocument(doc.productId, doc.id))
     )
       return true;
+    // Despachante: a foto do item de book que foi para ele classificar o NCM
+    // (mesa do NCM, dono, 04/12/2026).
+    if (user.role === "broker" && user.partyId) {
+      const { brokerSeesNcmPhoto } = await import("./booking-ncm");
+      if (await brokerSeesNcmPhoto(user, doc.id)) return true;
+    }
     // Agência: as mesmas fotos de vitrine, só dos produtos de pedidos em que
     // ela é a agência (a arte precisa ver o produto).
     if (
@@ -409,7 +427,7 @@ export async function canAccessDocument(
     // Wellmix). Outro fornecedor e o cliente nunca.
     if (user.role === "supplier" && user.partyId) {
       const [ownCard] = await store.list("manufacturer_cards", {
-        filter: { documentId: doc.id, supplierId: user.partyId },
+        filter: { documentId: doc.id, supplierId: partyFilter(user) },
         limit: 1,
       });
       if (ownCard) return true;
@@ -483,9 +501,9 @@ async function canViewCertificationDocument(
     );
   }
   if (user.role !== "supplier" || !user.partyId) return false;
-  if (cert.entity === "party") return cert.entityId === user.partyId;
+  if (cert.entity === "party") return ownsParty(user, cert.entityId);
   const product = await getStore().get("products", cert.entityId);
-  return !!product && product.supplierId === user.partyId;
+  return !!product && ownsParty(user, product.supplierId);
 }
 
 /** Fornecedor do produto: o principal do cadastro ou um dos ligados a ele. */
@@ -496,16 +514,30 @@ async function isSupplierOfProduct(
   if (user.role !== "supplier" || !user.partyId) return false;
   const product = await getStore().get("products", productId);
   if (!product) return false;
-  if (product.supplierId === user.partyId) return true;
+  if (ownsParty(user, product.supplierId)) return true;
   const { productSupplierLink } = await import("./product-suppliers");
   return !!(await productSupplierLink(productId, user.partyId));
 }
 
-/** Tipos de foto do cadastro que o cliente nunca vê no catálogo. */
-const CATALOG_HIDDEN_KINDS: ProductPhoto["kind"][] = [
+/**
+ * Tipos de foto do cadastro que o cliente nunca vê no catálogo. A foto na
+ * balança (dono, 04/12/2026) também: nem na vitrine, nem em Encomendas, nem
+ * em lugar nenhum para o cliente.
+ */
+export const CATALOG_HIDDEN_KINDS: ProductPhoto["kind"][] = [
   "business_card",
   "prompt",
+  "weight_scale",
 ];
+
+/** O documento é a foto na balança de algum produto (o cliente nunca vê). */
+export async function isScalePhotoDocument(documentId: string) {
+  const rows = await getStore().list("product_photos", {
+    filter: { documentId, kind: "weight_scale" },
+    limit: 1,
+  });
+  return rows.length > 0;
+}
 
 /**
  * Fotos reais (agência na China, aprovadas pelo marketing; docs/SAMPLE_FLOW.md):

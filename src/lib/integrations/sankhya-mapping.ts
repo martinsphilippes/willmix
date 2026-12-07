@@ -230,6 +230,11 @@ export const ENTITY_MAPS: Record<SankhyaEntityKey, EntityMap> = {
         note: "FORNECEDOR = S → supplier; CLIENTE = S → customer (os dois: dois cadastros)",
       },
       { sankhya: "CLIENTE", portal: null },
+      {
+        sankhya: "TRANSPORTADORA",
+        portal: null,
+        note: "TRANSPORTADORA = S → carrier (Transportadora; dono, 07/12/2026)",
+      },
       { sankhya: "ATIVO", portal: "active", transform: "sn" },
       {
         sankhya: "CODCID",
@@ -679,7 +684,6 @@ export const FULL_LOAD_ENTITIES = [
   "productSuppliers",
   "stockLocations",
   "stockBalances",
-  "orders",
   /* Fotos dos produtos (TGFPRO.IMAGEM e AD_IMAGEM*; sankhya-images.ts). */
   "productImages",
   /* Caixas dos produtos (TGFVOA: CBM, peças, C1; sankhya-cartons.ts). */
@@ -688,9 +692,6 @@ export const FULL_LOAD_ENTITIES = [
   "stagePurchaseHeaders",
   "stagePurchaseItems",
   "stagePurchaseLinks",
-  "stageSaleHeaders",
-  "stageSaleItems",
-  "stageSaleLinks",
   "stagePurchaseTracks",
 ] as const;
 export type FullLoadEntity = (typeof FULL_LOAD_ENTITIES)[number];
@@ -772,10 +773,14 @@ export function fullLoadSql(
     return `SELECT * FROM TGFLOC WHERE ${range("CODLOCAL")} ORDER BY CODLOCAL`;
   if (entity === "stockBalances")
     return `SELECT E.CODPROD, E.CODLOCAL, SUM(E.ESTOQUE) AS ESTOQUE, SUM(E.RESERVADO) AS RESERVADO FROM TGFEST E WHERE ${empFilter("E", codEmp)}${range("E.CODPROD")} GROUP BY E.CODPROD, E.CODLOCAL ORDER BY E.CODPROD, E.CODLOCAL`;
-  if (entity === "orders")
-    return `SELECT C.* FROM TGFCAB C WHERE C.CODTIPOPER IN (${IMPORT_TOPS}) AND ${range("C.NUNOTA")} ORDER BY C.NUNOTA`;
   if (entity === "customers")
     return `SELECT V.* FROM ${CUSTOMER_VIEW} V WHERE ${range("V.COD_CLIENTE")} ORDER BY V.COD_CLIENTE`;
+  // Condições de pagamento: com `star`, a versão mais nova de cada uma
+  // (TGFTPV guarda uma linha por DHALTER) com todas as colunas, para a
+  // situação (ATIVO) vir do Sankhya (dono, 03/12/2026); sem a coluna ou sem
+  // DHALTER, a carga volta à consulta só com o código e a descrição.
+  if (entity === "paymentConditions" && star)
+    return `SELECT T.* FROM TGFTPV T WHERE ${range("T.CODTIPVENDA")} AND T.DHALTER = (SELECT MAX(X.DHALTER) FROM TGFTPV X WHERE X.CODTIPVENDA = T.CODTIPVENDA) ORDER BY T.CODTIPVENDA`;
   if (entity === "paymentConditions")
     return `SELECT CODTIPVENDA, MAX(DESCRTIPVENDA) AS DESCRTIPVENDA FROM TGFTPV WHERE CODTIPVENDA > ${int0(after)} AND CODTIPVENDA <= ${int0(upTo)} GROUP BY CODTIPVENDA ORDER BY CODTIPVENDA`;
   if (entity === "productSuppliers")
@@ -807,8 +812,6 @@ export function fullLoadProbeSql(
     return `SELECT MIN(CODLOCAL) AS NEXTCODE, COUNT(*) AS REMAINING FROM TGFLOC WHERE CODLOCAL > ${int0(after)}`;
   if (entity === "stockBalances")
     return `SELECT MIN(E.CODPROD) AS NEXTCODE, COUNT(DISTINCT E.CODPROD) AS REMAINING FROM TGFEST E WHERE ${empFilter("E", codEmp)}E.CODPROD > ${int0(after)}`;
-  if (entity === "orders")
-    return `SELECT MIN(C.NUNOTA) AS NEXTCODE, COUNT(*) AS REMAINING FROM TGFCAB C WHERE C.CODTIPOPER IN (${IMPORT_TOPS}) AND C.NUNOTA > ${int0(after)}`;
   if (entity === "customers")
     return `SELECT MIN(V.COD_CLIENTE) AS NEXTCODE, COUNT(*) AS REMAINING FROM ${CUSTOMER_VIEW} V WHERE V.COD_CLIENTE > ${int0(after)}`;
   if (entity === "paymentConditions")
@@ -836,15 +839,11 @@ export const FULL_LOAD_KEY: Record<FullLoadEntity, string> = {
   productSuppliers: "COD_PRODUTO",
   stockLocations: "CODLOCAL",
   stockBalances: "CODPROD",
-  orders: "NUNOTA",
   productImages: "CODPROD",
   productCartons: "CODPROD",
   stagePurchaseHeaders: "NUNOTA",
   stagePurchaseItems: "NUNOTA",
   stagePurchaseLinks: "NUNOTA",
-  stageSaleHeaders: "NUNOTA",
-  stageSaleItems: "NUNOTA",
-  stageSaleLinks: "NUNOTA",
   stagePurchaseTracks: "NUNOTA",
 };
 

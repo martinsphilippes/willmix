@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import type { ReactNode } from "react";
 import { EntityTimelineCard } from "@/components/entity-timeline-card";
 import { SentMark } from "@/components/sent-mark";
@@ -38,6 +39,7 @@ import {
   Badge,
   Card,
   Field,
+  Input,
   LinkButton,
   PageHeader,
   Select,
@@ -81,6 +83,7 @@ import { STATUS_TONE } from "../_components/status";
 import { canOpen } from "@/lib/auth/screens";
 import { getStore } from "@/lib/db";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
+import { FactoryAuthorizationCard } from "@/components/factory-authorization";
 import { partiesWithoutLogin } from "@/lib/services/portal-access";
 import {
   notifyLateSupplierRequests,
@@ -287,6 +290,49 @@ export default async function SupplierRequestPage({
   const noLogin =
     noLoginNow && supplier ? [{ id: supplier.id, name: supplier.name }] : [];
 
+  // Autorização da Factory (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): a
+  // Wellmix autoriza a Factory neste item (a fábrica do book ou a Factory
+  // que recebeu a consulta); a Factory sem ela só consulta.
+  const primacy = await import("@/lib/services/supplier-primacy");
+  const { isFactoryParty } = await import("@/lib/supplier-primacy");
+  const bookFactory =
+    wellmix && lot?.supplierId
+      ? await getStore()
+          .get("parties", lot.supplierId)
+          .catch(() => null)
+      : null;
+  const itemFactories = wellmix
+    ? [supplier, bookFactory].filter(
+        (p, i, all): p is NonNullable<typeof p> =>
+          !!p &&
+          isFactoryParty(p) &&
+          all.findIndex((q) => q?.id === p.id) === i,
+      )
+    : [];
+  const factoryRows = r.bookingItemId
+    ? await Promise.all(
+        itemFactories.map(async (f) => ({
+          partyId: f.id,
+          label: t("supplierPrimacy.factory.item", { name: f.name }),
+          scope: "book_item" as const,
+          refId: r.bookingItemId,
+          on: !!(await primacy.currentAuthorization(
+            f.id,
+            "book_item",
+            r.bookingItemId,
+          )),
+        })),
+      )
+    : [];
+  const canAuthorize =
+    factoryRows.length && r.bookingItemId
+      ? await primacy.canAuthorizeFactory(user, "book_item", r.bookingItemId)
+      : false;
+  const factoryReadonly =
+    !wellmix && !(await primacy.userMayAct(user, await primacy.requestRefs(r)));
+  if (one("factory") === "saved")
+    notices.push(t("supplierPrimacy.factory.saved"));
+
   // Quem abre o link vê primeiro a tabela dos produtos da solicitação
   // (mesmo fornecedor e booking); "Abrir produto" leva à tela completa
   // (view=item).
@@ -299,6 +345,19 @@ export default async function SupplierRequestPage({
         t={t}
         title="supplierRequests.noLogin.request"
         hint="supplierRequests.noLogin.requestHint"
+      />
+      {factoryReadonly ? (
+        <Alert tone="info">
+          <span data-factory-readonly>
+            {t("supplierPrimacy.factory.readonly")}
+          </span>
+        </Alert>
+      ) : null}
+      <FactoryAuthorizationCard
+        rows={factoryRows}
+        canEdit={canAuthorize}
+        back={`/app/supplier-requests/${r.id}`}
+        t={t}
       />
       {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
       {notices.map((n) => (
@@ -596,7 +655,7 @@ export default async function SupplierRequestPage({
   const nameOf = (p: NegotiationPerson | null | undefined) =>
     !p
       ? "—"
-      : p.userId === user.id
+      : ownsUser(user, p.userId)
         ? `${p.name} · ${t("negotiationScreen.you")}`
         : p.name;
   const loginOf = (p: NegotiationPerson | null | undefined) =>
@@ -819,7 +878,12 @@ export default async function SupplierRequestPage({
             variação, em embalagens, peças e caixas. Para o fornecedor, a
             programação tem a seção própria, a 3 (dono, 27/11/2026). */}
         {r.variant || !wellmix ? null : (
-          <PurchaseScheduleTable schedule={r.schedule} t={t} />
+          <PurchaseScheduleTable
+            schedule={r.schedule}
+            request={r}
+            book={book}
+            t={t}
+          />
         )}
         {/* Variações de cor: cada cor na própria linha, por data. */}
         <RequestColorPlan
@@ -874,7 +938,12 @@ export default async function SupplierRequestPage({
         r.variant ? (
           <VariantRoundsTable request={r} book={book} t={t} />
         ) : (
-          <PurchaseScheduleTable schedule={r.schedule} t={t} />
+          <PurchaseScheduleTable
+            schedule={r.schedule}
+            request={r}
+            book={book}
+            t={t}
+          />
         )
       ) : (
         <p
@@ -979,6 +1048,22 @@ export default async function SupplierRequestPage({
               }}
               labels={packLabels(packUnits, t)}
             />
+            {/* Código do item na trading (dono, 06/12/2026): o "Trading
+                Code" da folha do pedido (docs/ORDER_SIGNATURE.md, 2e). */}
+            <div className="max-w-xs">
+              <Field
+                label={t("supplierRequests.detail.answer.tradingCode")}
+                hint={t("supplierRequests.detail.answer.tradingCodeHint")}
+              >
+                <Input
+                  name="tradingCode"
+                  maxLength={60}
+                  defaultValue={r.supplierTradingCode ?? ""}
+                  className="min-h-9"
+                  data-supplier-answer-trading-code
+                />
+              </Field>
+            </div>
             <Field label={t("supplierRequests.detail.answer.note")}>
               <Textarea
                 name="note"
@@ -1324,31 +1409,21 @@ export default async function SupplierRequestPage({
         supplierName: name,
         current: o.id === r.id,
         state: (
-          <>
-            <Badge tone={STATUS_TONE[o.status]}>
-              {t(`supplierRequests.status.${o.status}` as DictionaryKey)}
-            </Badge>
-            {o.supplierCanDo === "no" ? (
-              <Badge tone="danger">
-                {t("supplierRequests.detail.answer.no")}
-              </Badge>
-            ) : null}
-          </>
+          <Badge tone={STATUS_TONE[o.status]}>
+            {t(`supplierRequests.status.${o.status}` as DictionaryKey)}
+          </Badge>
         ),
+        cantDo: o.supplierCanDo === "no",
         price: seesPrice ? offer.price : null,
         currency: offer.currency,
         incoterm: offer.incoterm,
         moq: offer.moq,
         leadTimeDays: offer.leadTimeDays,
-        conditions:
-          [
-            o.id === r.id
-              ? null
-              : (o.item.description ?? o.item.productName ?? null),
-            o.supplierNote,
-          ]
-            .filter(Boolean)
-            .join(" · ") || null,
+        item:
+          o.id === r.id
+            ? null
+            : (o.item.description ?? o.item.productName ?? null),
+        note: o.supplierNote ?? null,
         pending: waiting,
         href: o.id === r.id ? null : `/app/supplier-requests/${o.id}?view=item`,
         chat: (
@@ -1419,7 +1494,8 @@ export default async function SupplierRequestPage({
             incoterm: x.incoterm,
             moq: x.moq,
             leadTimeDays: x.leadTimeDays,
-            conditions: [x.port, x.note].filter(Boolean).join(" · ") || null,
+            port: x.port,
+            note: x.note,
             chat: messages.length ? (
               <QuoteChat
                 quoteId={won.quoteId}

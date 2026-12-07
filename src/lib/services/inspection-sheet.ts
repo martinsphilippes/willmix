@@ -1,3 +1,4 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
@@ -64,7 +65,7 @@ export class InspectionSheetError extends Error {}
 const isOrderSupplier = (user: User, order: Order) =>
   user.role === "supplier" &&
   !!user.partyId &&
-  user.partyId === order.supplierId;
+  ownsParty(user, order.supplierId);
 
 /** Quem vê a tela: a Wellmix e o fornecedor do pedido (o cliente nunca). */
 export const canViewInspectionSheet = (user: User, order: Order) =>
@@ -97,6 +98,8 @@ export interface InspectionSheetLine {
    * corrigiu ao reenviar a linha.
    */
   needsFix: boolean;
+  /** Foto do produto, a primeira coluna (dono, 05/12/2026). */
+  photoId?: string | null;
 }
 
 export interface InspectionSheetView {
@@ -162,9 +165,16 @@ export async function inspectionSheetView(
   const productIds = [
     ...new Set(items.map((i) => i.productId).filter(Boolean)),
   ] as string[];
-  const products = productIds.length
-    ? await store.list("products", { filter: { id: productIds } })
-    : [];
+  const [products, productPhotos] = productIds.length
+    ? await Promise.all([
+        store.list("products", { filter: { id: productIds } }),
+        store
+          .list("product_photos", { filter: { productId: productIds } })
+          .catch(() => []),
+      ])
+    : [[], []];
+  const { productPhotoList } = await import("./product-list");
+  const wellmixViewer = isWellmix(user);
   const documentIds = [
     ...new Set(sheets.flatMap((s) => Object.values(s.photos ?? {}).flat())),
   ];
@@ -193,6 +203,16 @@ export async function inspectionSheetView(
       inspection,
       needsFix:
         inspection?.result === "rejected" && !inspection.supplierRespondedAt,
+      // A principal do catálogo só para a Wellmix (a regra da tabela de
+      // itens do pedido); quem é de fora, as fotos ligadas ao produto.
+      photoId: product
+        ? (productPhotoList(
+            wellmixViewer
+              ? product
+              : { ...product, primaryPhotoDocumentId: null },
+            productPhotos,
+          )[0]?.documentId ?? null)
+        : null,
     };
   });
   const progress = sheetProgress(lines.map((l) => l.row.status));
@@ -766,7 +786,7 @@ export async function inspectionSheetTasks(
     await store.list("orders", {
       filter: {
         id: active.map((m) => m.orderId),
-        supplierId: user.partyId!,
+        supplierId: partyFilter(user),
       },
     })
   ).filter((o) => isOrderOpen(o.status));

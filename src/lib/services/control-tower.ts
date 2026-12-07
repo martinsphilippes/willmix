@@ -1,7 +1,8 @@
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import { withoutPlaceholder } from "@/lib/placeholder-name";
-import { indexBy, listByIds } from "@/lib/db/lookup";
+import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
+import { CONTAINER_STATUSES } from "@/lib/db/schema";
 
 import {
   getStore,
@@ -196,7 +197,6 @@ export async function loadControlTower(
   ]);
   // Quem age agora: o próximo item obrigatório do marco atual (fase 5g).
   const liveIds = orders.filter((o) => isOrderOpen(o.status)).map((o) => o.id);
-  const { listColumns } = await import("@/lib/db/lookup");
   const flowItems = liveIds.length
     ? await listColumns(
         store,
@@ -588,11 +588,16 @@ export async function loadTowerTotals(): Promise<TowerTotals> {
 export async function loadContainerTotals(
   currency: string,
 ): Promise<Pick<TowerTotals, "containers" | "commercial">> {
-  const { listContainers, loadContainer } = await import("./containers");
-  const containers = await listContainers();
-  const openContainers = containers.filter(
-    (c) => c.container.status !== "closed",
-  );
+  const { listContainers } = await import("./containers");
+  const store = getStore();
+  // Desempenho (05/12/2026): só os itens dos containers não encerrados
+  // (antes: os ~39 mil itens de todos os containers e, por container aberto,
+  // mais quatro leituras), e o total de containers pela contagem das linhas.
+  const open = CONTAINER_STATUSES.filter((s) => s !== "closed");
+  const [all, openContainers] = await Promise.all([
+    listColumns(store, "containers", ["status"]),
+    listContainers({ status: [...open] }),
+  ]);
   const avgOccupancyPercent =
     openContainers.length > 0
       ? Math.round(
@@ -601,25 +606,48 @@ export async function loadContainerTotals(
             10,
         ) / 10
       : null;
-  const commercial = await Promise.all(
-    openContainers.map(async (c) => {
-      const view = await loadContainer(c.container.id);
-      return {
-        id: c.container.id,
-        code: c.container.code,
-        customer: c.customerName,
-        totalCbm: c.usage.totalCbm,
-        occupancyPercent: c.usage.occupancyPercent,
-        soldPercent: c.split.soldPercent,
-        availablePercent: c.split.availablePercent,
-        soldValue: view?.soldValue ?? 0,
-        soldCurrency: view?.soldCurrency ?? currency,
-      };
-    }),
+  // Valor vendido de cada container: os pedidos dos itens dele (moeda do primeiro).
+  const items = openContainers.length
+    ? await listColumns(store, "container_items", ["containerId", "orderId"], {
+        filter: { containerId: openContainers.map((c) => c.container.id) },
+      })
+    : [];
+  const orders = await listByIds(
+    store,
+    "orders",
+    items.map((i) => i.orderId).filter((x): x is string => !!x),
   );
+  const orderById = new Map(orders.map((o) => [o.id, o]));
+  const ordersOf = new Map<string, string[]>();
+  for (const i of items) {
+    if (!i.orderId) continue;
+    const list = ordersOf.get(i.containerId) ?? [];
+    if (!list.includes(i.orderId)) list.push(i.orderId);
+    ordersOf.set(i.containerId, list);
+  }
+  const commercial = openContainers.map((c) => {
+    const mine = (ordersOf.get(c.container.id) ?? [])
+      .map((id) => orderById.get(id))
+      .filter((o): o is NonNullable<typeof o> => !!o);
+    const soldCurrency = mine[0]?.sellCurrency ?? "BRL";
+    const soldValue = mine
+      .filter((o) => (o.sellCurrency ?? "BRL") === soldCurrency)
+      .reduce((s, o) => s + (o.sellPrice ?? 0), 0);
+    return {
+      id: c.container.id,
+      code: c.container.code,
+      customer: c.customerName,
+      totalCbm: c.usage.totalCbm,
+      occupancyPercent: c.usage.occupancyPercent,
+      soldPercent: c.split.soldPercent,
+      availablePercent: c.split.availablePercent,
+      soldValue: mine.length ? soldValue : 0,
+      soldCurrency: mine.length ? soldCurrency : currency,
+    };
+  });
   return {
     containers: {
-      total: containers.length,
+      total: all.length,
       open: openContainers.length,
       avgOccupancyPercent,
     },

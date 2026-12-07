@@ -18,9 +18,16 @@ import {
   similarQuery,
 } from "@/lib/supplier-requests";
 import {
+  jointConsultasFor,
   listSelectionItems,
   type SelectionRow,
 } from "@/lib/services/supplier-requests";
+import {
+  JointConsultaPanel,
+  SelectionJointProvider,
+  type JointConsultaView,
+} from "@/components/joint-consulta";
+import { compositionLabels } from "@/components/order-terms-labels";
 import {
   SELECTION_DIMENSIONS,
   SELECTION_TABS,
@@ -202,6 +209,8 @@ export default async function BookingSelectionPage({
       : n.toLocaleString(intl, { maximumFractionDigits: digits });
   const col = (k: string) =>
     t(`supplierRequests.selection.col.${k}` as DictionaryKey);
+  // Célula sem o dado: "—" só nela (uma informação por coluna).
+  const dash = "—";
   const listRows = result?.rows ?? [];
   const groupRows = group?.rows ?? [];
   // A tabela de comparação: na aba Seleção, o grupo; na aba Itens, a lista
@@ -229,6 +238,30 @@ export default async function BookingSelectionPage({
       : null;
   // O escolhido na tela: o do rascunho ou o da escolha gravada.
   const chosenNow = restore?.chosen ?? current?.chosenItemId ?? null;
+  // Consulta conjunta (dono, 07/12/2026): para cada item do grupo, a consulta
+  // aberta do Supplier e da família do book dele, que o item vai integrar.
+  const jointRaw =
+    tab === "selection" && groupRows.length
+      ? await jointConsultasFor(user, groupRows)
+      : {};
+  const consultas: Record<string, JointConsultaView> = Object.fromEntries(
+    Object.entries(jointRaw).map(([id, c]) => [
+      id,
+      {
+        ...c,
+        rows: c.rows.map((r) => ({
+          ...r,
+          statusText: t(`supplierRequests.status.${r.status}` as DictionaryKey),
+        })),
+      },
+    ]),
+  );
+  const itemNames = Object.fromEntries(
+    groupRows.map(({ item }) => [
+      item.id,
+      item.description ?? item.productName ?? item.factoryItemCode ?? item.id,
+    ]),
+  );
   // Blocos sugeridos com a escolha de cada um; depois, as escolhas de grupos
   // montados à mão (que não batem com nenhum bloco).
   const blockCards = blocks.map((b) => ({
@@ -395,17 +428,28 @@ export default async function BookingSelectionPage({
             {[
               ...(basket ? [] : ["choose"]),
               "photo",
+              // Uma informação por coluna (dono, 06/12/2026): o código da
+              // fábrica e a cor saem do Item; a origem, do Fornecedor; a
+              // situação e a data, do Book; o Incoterm, do Preço; a caixa
+              // vira Master | Inner; a embalagem sai do Material.
               "item",
+              "factoryCode",
+              "color",
               "supplier",
+              "origin",
               "booking",
-              ...(seesPrice ? ["price", "priceUsd"] : []),
+              "bookStatus",
+              "bookDate",
+              ...(seesPrice ? ["price", "incoterm", "priceUsd"] : []),
               "moq",
-              "box",
+              "master",
+              "inner",
               "cbm",
               // No lugar de "Medidas (cm)": Comprimento | Largura | Altura.
               ...SELECTION_DIMENSIONS.map((d) => d.key),
               "capacity",
               "material",
+              "packaging",
               "sheetQty",
               ...(seesPrice ? ["costPiece", "forecast"] : []),
               "situation",
@@ -512,11 +556,6 @@ export default async function BookingSelectionPage({
                   <span className="block max-w-64 min-w-44 whitespace-normal font-medium">
                     {item.description ?? item.productName ?? "—"}
                   </span>
-                  <span className="block text-xs text-zinc-500">
-                    {[item.factoryItemCode, item.colorAssortment]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
                   {similar ? (
                     <Link
                       href={`/app/booking/selection?q=${encodeURIComponent(similar)}`}
@@ -542,19 +581,26 @@ export default async function BookingSelectionPage({
                     </Link>
                   ) : null}
                 </td>
+                <td className={cx(td, "whitespace-nowrap")}>
+                  {item.factoryItemCode || dash}
+                </td>
+                <td className={td}>
+                  <span className="block max-w-36 whitespace-normal">
+                    {item.colorAssortment || dash}
+                  </span>
+                </td>
                 <td className={td}>
                   <span className="block max-w-40 min-w-28 whitespace-normal">
                     {supplierLabel || "—"}
                   </span>
+                  {/* "Sem login" só qualifica o fornecedor: fica como selo. */}
                   {supplier && noLoginIds.has(supplier.id) ? (
                     <span data-selection-no-login={supplier.id}>
                       <Badge tone="warning">{t("portalAccess.none")}</Badge>
                     </span>
                   ) : null}
-                  <span className="block text-xs text-zinc-500">
-                    {lot.origin ?? ""}
-                  </span>
                 </td>
+                <td className={td}>{lot.origin || dash}</td>
                 <td className={cx(td, "whitespace-nowrap")}>
                   <Link
                     href={`/app/booking/lots/${lot.id}`}
@@ -562,29 +608,28 @@ export default async function BookingSelectionPage({
                   >
                     nº {lot.number}
                   </Link>
+                </td>
+                <td className={cx(td, "whitespace-nowrap")}>
                   {lot.status !== "closed" ? (
-                    <span
-                      className="block"
-                      data-selection-lot-status={lot.status}
-                    >
+                    <span data-selection-lot-status={lot.status}>
                       <Badge tone={draft ? "warning" : "neutral"}>
                         {t(`bookingLots.status.${lot.status}` as DictionaryKey)}
                       </Badge>
                     </span>
-                  ) : null}
-                  <span className="block text-xs text-zinc-500">
-                    {formatDate(lot.bookingDate, t)}
-                  </span>
+                  ) : (
+                    t("bookingLots.status.closed")
+                  )}
+                </td>
+                <td className={cx(td, "whitespace-nowrap")}>
+                  {formatDate(lot.bookingDate, t)}
                 </td>
                 {seesPrice ? (
                   <>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
                       {num(item.price)} {item.currency ?? ""}
-                      {item.incoterm ? (
-                        <span className="block text-xs text-zinc-500">
-                          {item.incoterm}
-                        </span>
-                      ) : null}
+                    </td>
+                    <td className={cx(td, "whitespace-nowrap")}>
+                      {item.incoterm || dash}
                     </td>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
                       {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}
@@ -594,11 +639,9 @@ export default async function BookingSelectionPage({
                 <td className={cx(td, "tabular-nums")}>{num(item.moq, 0)}</td>
                 <td className={cx(td, "tabular-nums")}>
                   {num(item.masterCartonQty, 0)}
-                  {item.innerQty ? (
-                    <span className="block text-xs text-zinc-500">
-                      inner {num(item.innerQty, 0)}
-                    </span>
-                  ) : null}
+                </td>
+                <td className={cx(td, "tabular-nums")}>
+                  {item.innerQty ? num(item.innerQty, 0) : dash}
                 </td>
                 <td className={cx(td, "tabular-nums")}>
                   {num(item.cbmPerCarton)}
@@ -628,8 +671,10 @@ export default async function BookingSelectionPage({
                   <span className="block max-w-36 whitespace-normal">
                     {item.material ?? "—"}
                   </span>
-                  <span className="block text-xs text-zinc-500">
-                    {item.packageType ?? ""}
+                </td>
+                <td className={td}>
+                  <span className="block max-w-36 whitespace-normal">
+                    {item.packageType || dash}
                   </span>
                 </td>
                 <td className={cx(td, "tabular-nums")}>
@@ -696,200 +741,230 @@ export default async function BookingSelectionPage({
         className="space-y-4"
         data-selection-form
       >
-        <input type="hidden" name="filters" value={filterParams.toString()} />
-        <input
-          type="hidden"
-          name="group"
-          value={list.map((r) => r.item.id).join(",")}
-        />
-        {costHint}
-        {table}
-        {/* Vencedor marcado: a barra com "Rever opções" e o card "Variações"
+        <SelectionJointProvider
+          formId={FORM}
+          names={itemNames}
+          consultas={consultas}
+        >
+          <input type="hidden" name="filters" value={filterParams.toString()} />
+          <input
+            type="hidden"
+            name="group"
+            value={list.map((r) => r.item.id).join(",")}
+          />
+          {costHint}
+          {table}
+          {/* Vencedor marcado: a barra com "Rever opções" e o card "Variações"
             (cores do Book do item) logo abaixo dele (dono, 14/11/2026). */}
-        <SelectionVariations
-          items={list.map(({ item, supplierLabel }) => ({
-            id: item.id,
-            name:
-              item.description ??
-              item.productName ??
-              item.factoryItemCode ??
-              item.id,
-            colors: colorsOf(item.colorAssortment),
-            carton: item.masterCartonQty,
-            // Embalagens e variações (dono, 26/11/2026): a tabela de uma
-            // linha igual ao vencedor (preço só com "Ver preço de compra").
-            photo: item.photoDocumentId,
-            supplier: supplierLabel,
-            price: seesPrice ? item.price : null,
-            currency: item.currency,
-            incoterm: item.incoterm,
-            priceUsd: seesPrice
-              ? priceInUsd(item.price, item.currency, rmbPerUsd)
-              : null,
-            moq: item.moq,
-            cbm:
-              item.cbmPerCarton ??
-              cbmFromDimensions(item.lengthCm, item.widthCm, item.heightCm),
-            dims: SELECTION_DIMENSIONS.map((d) =>
-              formatMeasure(item[d.field], intl),
-            ) as [string, string, string],
-            capacity:
-              item.capacityMl === null && item.sizeText
-                ? item.sizeText
-                : num(item.capacityMl, 0),
-            material: item.material,
-          }))}
-          chosenItemId={chosenNow}
-          savedColors={restore ? null : (current?.colorPlan?.included ?? null)}
-          savedPacking={restore?.packing ?? current?.packing ?? null}
-          draftArts={restore?.arts ?? null}
-          seesPrice={seesPrice}
-          packLabels={packingLabels(t)}
-          labels={{
-            intl,
-            chosen: t("colors.chosen"),
-            collapsed: t("colors.collapsed", { n: "{n}" }),
-            review: t("colors.review"),
-            reviewHint: t("colors.reviewHint"),
-            title: t("colors.card.title"),
-            hint: t("colors.card.hint"),
-            include: t("colors.card.include", { color: "{color}" }),
-            excluded: t("colors.card.excluded"),
-            count: t("colors.card.count", { n: "{n}", total: "{total}" }),
-            pieces: t("colors.card.pieces", { n: "{n}" }),
-            line: t("colors.line", { product: "{product}", color: "{color}" }),
-            cartons: t("colors.card.cartons"),
-            cartonsOf: t("colors.card.cartonsOf", { color: "{color}" }),
-            none: t("colors.none"),
-          }}
-        />
+          <SelectionVariations
+            items={list.map(({ item, supplierLabel }) => ({
+              id: item.id,
+              name:
+                item.description ??
+                item.productName ??
+                item.factoryItemCode ??
+                item.id,
+              colors: colorsOf(item.colorAssortment),
+              carton: item.masterCartonQty,
+              // Embalagens e variações (dono, 26/11/2026): a tabela de uma
+              // linha igual ao vencedor (preço só com "Ver preço de compra").
+              photo: item.photoDocumentId,
+              supplier: supplierLabel,
+              price: seesPrice ? item.price : null,
+              currency: item.currency,
+              incoterm: item.incoterm,
+              priceUsd: seesPrice
+                ? priceInUsd(item.price, item.currency, rmbPerUsd)
+                : null,
+              moq: item.moq,
+              cbm:
+                item.cbmPerCarton ??
+                cbmFromDimensions(item.lengthCm, item.widthCm, item.heightCm),
+              dims: SELECTION_DIMENSIONS.map((d) =>
+                formatMeasure(item[d.field], intl),
+              ) as [string, string, string],
+              capacity:
+                item.capacityMl === null && item.sizeText
+                  ? item.sizeText
+                  : num(item.capacityMl, 0),
+              material: item.material,
+            }))}
+            chosenItemId={chosenNow}
+            savedColors={
+              restore ? null : (current?.colorPlan?.included ?? null)
+            }
+            savedPacking={restore?.packing ?? current?.packing ?? null}
+            draftArts={restore?.arts ?? null}
+            seesPrice={seesPrice}
+            packLabels={packingLabels(t)}
+            labels={{
+              intl,
+              chosen: t("colors.chosen"),
+              collapsed: t("colors.collapsed", { n: "{n}" }),
+              review: t("colors.review"),
+              reviewHint: t("colors.reviewHint"),
+              title: t("colors.card.title"),
+              hint: t("colors.card.hint"),
+              include: t("colors.card.include", { color: "{color}" }),
+              excluded: t("colors.card.excluded"),
+              count: t("colors.card.count", { n: "{n}", total: "{total}" }),
+              pieces: t("colors.card.pieces", { n: "{n}" }),
+              line: t("colors.line", {
+                product: "{product}",
+                color: "{color}",
+              }),
+              cartons: t("colors.card.cartons"),
+              cartonsOf: t("colors.card.cartonsOf", { color: "{color}" }),
+              none: t("colors.none"),
+            }}
+          />
 
-        {/* A escolha em cima e os prompts de IA logo abaixo: cada cartão ocupa
+          {/* A escolha em cima e os prompts de IA logo abaixo: cada cartão ocupa
             a largura toda da área de conteúdo (pedido do dono, 13/11/2026). */}
-        <div className="space-y-4" data-selection-choice-cards>
-          <Card title={t("supplierRequests.selection.form.title")}>
-            <p className="mb-3 text-sm text-zinc-600">
-              {t("supplierRequests.selection.form.body")}
-            </p>
-            <div className="grid gap-3 md:grid-cols-3">
-              <SelectionQuantity
-                label={t("supplierRequests.selection.form.quantity")}
-                hint={t("supplierRequests.selection.form.quantityHint")}
-                scheduledHint={t("purchaseRounds.form.quantityOff")}
-                defaultQuantity={
-                  restore ? restore.quantity : (current?.quantity ?? null)
-                }
-                schedule={
-                  restore ? restore.schedule : (current?.schedule ?? null)
-                }
-                chosenItemId={chosenNow}
-                containerTypes={containerTypes}
-                items={list.map(({ item }) => ({
-                  id: item.id,
-                  masterCartonQty: item.masterCartonQty,
-                  cbmPerCarton:
-                    item.cbmPerCarton ??
-                    cbmFromDimensions(
-                      item.lengthCm,
-                      item.widthCm,
-                      item.heightCm,
-                    ),
-                  sheetQty: sheetQuantity(item),
-                  colors: colorsOf(item.colorAssortment),
-                  // "Resultado da programação" (dono, 15/11/2026): a caixa
-                  // inner e o peso líquido do Book, que é por peça (kg); o
-                  // bruto (G.W./PC, 16/11/2026) também.
-                  innerQty: item.innerQty,
-                  netWeight: {
-                    value: item.netWeightPcKg,
-                    unit: "kg",
-                    basis: "piece" as const,
-                  },
-                  grossWeight: {
-                    value: item.grossWeightPcKg,
-                    unit: "kg",
-                    basis: "piece" as const,
-                  },
-                }))}
-                savedColors={
-                  restore ? null : (current?.colorPlan?.included ?? null)
-                }
-                colorLabels={{
-                  title: t("colors.preview.title"),
-                  hint: t("colors.preview.hint"),
-                  single: t("colors.preview.single"),
-                  round: t("colors.preview.round", {
-                    n: "{n}",
-                    date: "{date}",
-                  }),
-                  subtotal: t("colors.preview.subtotal"),
-                  total: t("colors.preview.total"),
-                  color: t("colors.preview.color"),
-                  pieces: t("colors.preview.pieces"),
-                  cartons: t("colors.preview.cartons"),
-                  adjust: t("colors.adjust", {
-                    pieces: "{pieces}",
-                    where: "{where}",
-                    carton: "{carton}",
-                    down: "{down}",
-                    up: "{up}",
-                  }),
-                  adjustWhere: t("colors.adjustWhere", { n: "{n}" }),
-                  none: t("colors.none"),
-                  custom: t("colors.card.custom"),
-                  reset: t("colors.card.reset"),
-                }}
-                savedCartons={
-                  restore ? restore.cartons : savedCartonsOf(current, list)
-                }
-                gen={generateLabels(t)}
-                labels={purchaseScheduleLabels(t, intl)}
-              />
-              <div className="md:col-span-3">
-                <Field
-                  label={t("supplierRequests.selection.form.needs")}
-                  hint={t("supplierRequests.selection.form.needsHint")}
-                >
-                  <Textarea
-                    name="needs"
-                    rows={3}
-                    maxLength={4000}
-                    defaultValue={restore?.needs ?? current?.needs ?? undefined}
-                    data-selection-needs
-                  />
-                </Field>
+          <div className="space-y-4" data-selection-choice-cards>
+            <Card title={t("supplierRequests.selection.form.title")}>
+              <p className="mb-3 text-sm text-zinc-600">
+                {t("supplierRequests.selection.form.body")}
+              </p>
+              <div className="grid gap-3 md:grid-cols-3">
+                <SelectionQuantity
+                  label={t("supplierRequests.selection.form.quantity")}
+                  hint={t("supplierRequests.selection.form.quantityHint")}
+                  scheduledHint={t("purchaseRounds.form.quantityOff")}
+                  defaultQuantity={
+                    restore ? restore.quantity : (current?.quantity ?? null)
+                  }
+                  schedule={
+                    restore ? restore.schedule : (current?.schedule ?? null)
+                  }
+                  chosenItemId={chosenNow}
+                  containerTypes={containerTypes}
+                  items={list.map(({ item }) => ({
+                    id: item.id,
+                    masterCartonQty: item.masterCartonQty,
+                    cbmPerCarton:
+                      item.cbmPerCarton ??
+                      cbmFromDimensions(
+                        item.lengthCm,
+                        item.widthCm,
+                        item.heightCm,
+                      ),
+                    sheetQty: sheetQuantity(item),
+                    colors: colorsOf(item.colorAssortment),
+                    // "Resultado da programação" (dono, 15/11/2026): a caixa
+                    // inner e o peso líquido do Book, que é por peça (kg); o
+                    // bruto (G.W./PC, 16/11/2026) também.
+                    innerQty: item.innerQty,
+                    netWeight: {
+                      value: item.netWeightPcKg,
+                      unit: "kg",
+                      basis: "piece" as const,
+                    },
+                    grossWeight: {
+                      value: item.grossWeightPcKg,
+                      unit: "kg",
+                      basis: "piece" as const,
+                    },
+                  }))}
+                  savedColors={
+                    restore ? null : (current?.colorPlan?.included ?? null)
+                  }
+                  colorLabels={{
+                    title: t("colors.preview.title"),
+                    hint: t("colors.preview.hint"),
+                    single: t("colors.preview.single"),
+                    round: t("colors.preview.round", {
+                      n: "{n}",
+                      date: "{date}",
+                    }),
+                    subtotal: t("colors.preview.subtotal"),
+                    total: t("colors.preview.total"),
+                    color: t("colors.preview.color"),
+                    pieces: t("colors.preview.pieces"),
+                    cartons: t("colors.preview.cartons"),
+                    adjust: t("colors.adjust", {
+                      pieces: "{pieces}",
+                      where: "{where}",
+                      carton: "{carton}",
+                      down: "{down}",
+                      up: "{up}",
+                    }),
+                    adjustWhere: t("colors.adjustWhere", { n: "{n}" }),
+                    none: t("colors.none"),
+                    custom: t("colors.card.custom"),
+                    reset: t("colors.card.reset"),
+                  }}
+                  savedCartons={
+                    restore ? restore.cartons : savedCartonsOf(current, list)
+                  }
+                  gen={generateLabels(t)}
+                  labels={purchaseScheduleLabels(t, intl)}
+                />
+                <div className="md:col-span-3">
+                  <Field
+                    label={t("supplierRequests.selection.form.needs")}
+                    hint={t("supplierRequests.selection.form.needsHint")}
+                  >
+                    <Textarea
+                      name="needs"
+                      rows={3}
+                      maxLength={4000}
+                      defaultValue={
+                        restore?.needs ?? current?.needs ?? undefined
+                      }
+                      data-selection-needs
+                    />
+                  </Field>
+                </div>
               </div>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <SubmitButton
-                pendingText={t("supplierRequests.selection.form.pending")}
-                data-selection-submit
-              >
-                {t("supplierRequests.selection.form.submit")}
-              </SubmitButton>
-              {/* Rascunho automático da seleção em andamento. */}
-              <SelectionDraftAutosave
-                ids={groupIds.length ? groupIds : list.map((r) => r.item.id)}
-                restored={draftOpen}
-                savedText={t("selectionDraft.saved", { time: "{time}" })}
-              />
-            </div>
-          </Card>
-          {/* "Prompts de IA para o fornecedor" fora da tela por ora (dono,
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <SubmitButton
+                  pendingText={t("supplierRequests.selection.form.pending")}
+                  data-selection-submit
+                >
+                  {t("supplierRequests.selection.form.submit")}
+                </SubmitButton>
+                {/* Rascunho automático da seleção em andamento. */}
+                <SelectionDraftAutosave
+                  ids={groupIds.length ? groupIds : list.map((r) => r.item.id)}
+                  restored={draftOpen}
+                  savedText={t("selectionDraft.saved", { time: "{time}" })}
+                />
+              </div>
+            </Card>
+            {/* "Prompts de IA para o fornecedor" fora da tela por ora (dono,
               26/11/2026): o painel e a geração continuam no código e voltam
               com `SHOW_AI_PROMPTS`. */}
-          {SHOW_AI_PROMPTS ? (
-            <SelectionAiPrompts
-              prompts={effectivePrompts(current?.aiPrompts, aiDefaults)}
-              assets={current?.aiAssets}
-              mode={aiMedia.mode}
-              models={{ image: aiMedia.imageModel, text: aiMedia.textModel }}
-              generated={aiGenerated}
-              error={aiError}
-              t={t}
-            />
-          ) : null}
-        </div>
+            {SHOW_AI_PROMPTS ? (
+              <SelectionAiPrompts
+                prompts={effectivePrompts(current?.aiPrompts, aiDefaults)}
+                assets={current?.aiAssets}
+                mode={aiMedia.mode}
+                models={{ image: aiMedia.imageModel, text: aiMedia.textModel }}
+                generated={aiGenerated}
+                error={aiError}
+                t={t}
+              />
+            ) : null}
+          </div>
+          <JointConsultaPanel
+            formId={FORM}
+            consultas={consultas}
+            composition={compositionLabels(t)}
+            labels={{
+              title: t("jointConsulta.title", { n: "{n}" }),
+              hint: t("jointConsulta.hint"),
+              none: t("jointConsulta.none"),
+              open: t("jointConsulta.open"),
+              product: t("jointConsulta.product"),
+              situation: t("jointConsulta.situation"),
+              pieces: t("jointConsulta.pieces"),
+              cartons: t("jointConsulta.cartons"),
+              cbm: t("jointConsulta.cbm"),
+              intl,
+            }}
+          />
+        </SelectionJointProvider>
       </form>
     );
   };
@@ -1092,6 +1167,7 @@ export default async function BookingSelectionPage({
                     label={t("supplierRequests.selection.filter.supplier")}
                   >
                     <Select
+                      search
                       name="supplier"
                       defaultValue={filters.supplierId ?? ""}
                       data-auto-submit
@@ -1109,6 +1185,7 @@ export default async function BookingSelectionPage({
                   </Field>
                   <Field label={t("supplierRequests.selection.filter.origin")}>
                     <Select
+                      search
                       name="origin"
                       defaultValue={filters.origin ?? ""}
                       data-auto-submit
@@ -1127,6 +1204,7 @@ export default async function BookingSelectionPage({
                   {/* Nº do book (dono, 26/11/2026): trabalhar um book inteiro. */}
                   <Field label={t("supplierRequests.selection.filter.book")}>
                     <Select
+                      search
                       name="book"
                       defaultValue={
                         filters.lotNumber ? String(filters.lotNumber) : ""

@@ -234,6 +234,7 @@ export function RequestPeopleFields({
       {accessField ?? (
         <Field label={labels.access} hint={accessHint}>
           <Select
+            search
             key={customerId ?? (stock ? "stock" : "none")}
             name="requestedForUserId"
             defaultValue={
@@ -294,6 +295,7 @@ export function RequestPeopleFields({
             />
           ) : (
             <Select
+              search
               key={customerId ?? "none"}
               name="rcaCode"
               defaultValue={

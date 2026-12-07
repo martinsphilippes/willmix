@@ -149,6 +149,7 @@ export function CopyPanel({
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("partnerAccess.copy.from")}>
             <Select
+              search
               name="from"
               defaultValue={from?.key ?? ""}
               data-access-copy-from
@@ -157,7 +158,12 @@ export function CopyPanel({
             </Select>
           </Field>
           <Field label={t("partnerAccess.copy.to")}>
-            <Select name="to" defaultValue={to?.key ?? ""} data-access-copy-to>
+            <Select
+              search
+              name="to"
+              defaultValue={to?.key ?? ""}
+              data-access-copy-to
+            >
               <ProfileOptions profiles={profiles} t={t} />
             </Select>
           </Field>

@@ -112,6 +112,27 @@ describe("ficha: bloco Fornecedor vem dos cadastros", () => {
     expect(after.records.missing).toEqual([]);
   });
 
+  it("cidade, loja e telefone são da fábrica: não vão para o cadastro do Supplier/Trading", async () => {
+    const store = getStore();
+    const { orderB } = await ordersFor("prod-panela");
+    await store.update("parties", "fornecedor-b", {
+      type: "trading",
+      storeNumber: null,
+      phone: null,
+    });
+    try {
+      await ps.saveSheet(admin, orderB.id, {
+        supplierStore: "T 123",
+        supplierPhone: "+86 1",
+      });
+      const b = (await store.get("parties", "fornecedor-b"))!;
+      expect(b.storeNumber ?? null).toBeNull();
+      expect(b.phone ?? null).toBeNull();
+    } finally {
+      await store.update("parties", "fornecedor-b", { type: "supplier" });
+    }
+  });
+
   it("produto sem fornecedor: código não entra nem vaza entre fornecedores", async () => {
     const store = getStore();
     await store.update("products", "prod-panela", {

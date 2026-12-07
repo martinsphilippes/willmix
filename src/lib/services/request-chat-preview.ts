@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import { getStore } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
@@ -33,10 +34,60 @@ export async function requestChatPreview(
   requestId: string,
   limit = 5,
 ): Promise<ChatPreview> {
+  return topicsPreview(user, { requestId }, limit);
+}
+
+/**
+ * A mesma prévia para um produto do pedido (dono, 05/12/2026: a tela do
+ * produto no passo, com a conversa dele à vista na coluna da direita).
+ */
+export async function orderItemChatPreview(
+  user: User,
+  orderItemId: string,
+  limit = 6,
+  /**
+   * Só as conversas com esta empresa (passo Arte: a agência; o fornecedor
+   * não entra na conversa da arte, dono, 05/12/2026). `null`: nenhuma.
+   */
+  partyId?: string | null,
+): Promise<ChatPreview> {
+  if (partyId === null) return { total: 0, messages: [] };
+  return topicsPreview(user, { orderItemId }, limit, partyId);
+}
+
+/**
+ * A conversa do pedido (dono, 05/12/2026: o item do passo sozinho, com a
+ * conversa ao lado): os assuntos do pedido inteiro, sem os dos produtos.
+ */
+export async function orderChatPreview(
+  user: User,
+  orderId: string,
+  limit = 6,
+  partyId?: string | null,
+): Promise<ChatPreview> {
+  if (partyId === null) return { total: 0, messages: [] };
+  return topicsPreview(user, { orderId }, limit, partyId);
+}
+
+async function topicsPreview(
+  user: User,
+  filter: { requestId: string } | { orderItemId: string } | { orderId: string },
+  limit: number,
+  partyId?: string,
+): Promise<ChatPreview> {
   const store = getStore();
-  const topics = await store
-    .list("conversation_topics", { filter: { requestId } })
-    .catch(() => []);
+  let topics = (
+    await store.list("conversation_topics", { filter }).catch(() => [])
+  ).filter((x) => !("orderId" in filter) || !x.orderItemId);
+  if (partyId && topics.length) {
+    const conversations = await listByIds(store, "conversations", [
+      ...new Set(topics.map((x) => x.conversationId)),
+    ]);
+    const ofParty = new Set(
+      conversations.filter((c) => c.partyId === partyId).map((c) => c.id),
+    );
+    topics = topics.filter((x) => ofParty.has(x.conversationId));
+  }
   const visible: string[] = [];
   for (const topic of topics)
     if (await canOpenTopic(user, topic.id)) visible.push(topic.id);
@@ -53,7 +104,7 @@ export async function requestChatPreview(
     messages: last.map((m) => ({
       id: m.id,
       author: authors.find((u) => u.id === m.authorUserId)?.name ?? "—",
-      mine: m.authorUserId === user.id,
+      mine: ownsUser(user, m.authorUserId),
       body: m.body,
       attachment: !!m.attachmentDocumentId,
       at: m.createdAt,

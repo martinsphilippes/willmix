@@ -76,8 +76,11 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
     if (!erp.on) throw new Error("Sankhya fora do ar");
     if (sql.includes("FROM TGFPRO WHERE NCM IN"))
       return { columns: [], rows: erp.ncmRows };
-    if (sql.startsWith("SELECT REFFORN FROM TGFPRO"))
-      return { columns: ["REFFORN"], rows: [{ REFFORN: erp.refforn }] };
+    if (sql.startsWith("SELECT REFFORN, REFERENCIA FROM TGFPRO"))
+      return {
+        columns: ["REFFORN", "REFERENCIA"],
+        rows: [{ REFFORN: erp.refforn, REFERENCIA: "7891234567895" }],
+      };
     if (sql.includes("FROM TGFIPN"))
       return { columns: ["CODIPI"], rows: [{ CODIPI: erp.ipi }] };
     if (sql.includes("FROM TGFVOA"))
@@ -205,15 +208,15 @@ describe("catálogo de campos", () => {
     });
   });
 
-  it("a tela nasce só para o Cadastro; o Comprador, o Gerente de produto, o Planejamento, o designer e Vendas não (dono, 01/12/2026)", async () => {
+  it("a tela nasce para o Cadastro e o Comprador (dono, 04/12/2026); o Gerente de produto, o Planejamento, o designer e Vendas não", async () => {
     const { canOpen } = await import("@/lib/auth/screens");
     const who = (fn: string) =>
       ({ role: "operator", functions: [fn] }) as Parameters<typeof canOpen>[0];
     expect(canOpen(who("catalog"), "productRegistration")).toBe(true);
+    expect(canOpen(who("buyer"), "productRegistration")).toBe(true);
     // O GP só consulta o cadastro do item dele (conversa); quem cadastra é o
-    // Cadastro, que não trabalha books.
+    // Cadastro (e o Comprador), que não trabalha books.
     for (const fn of [
-      "buyer",
       "product_manager",
       "planner",
       "designer",
@@ -513,6 +516,22 @@ describe("de-para com a TGFPRO", () => {
         masterDepth: "0,4",
       }).cbm,
     ).toBe(0.12);
+    // Embalagem individual e DUN-14 (dono, 06/12/2026): vão ao produto.
+    expect(
+      lib.productPatch({
+        ...values,
+        packHeight: "0,2",
+        packWidth: "0,15",
+        packDepth: "0,1",
+        dunMaster: "1789-1234 5678 92",
+        dunInner: "",
+      }),
+    ).toMatchObject({
+      packHeightCm: 20,
+      packWidthCm: 15,
+      packLengthCm: 10,
+      dun14Master: "17891234567892",
+    });
     // Opções fixas do Sankhya: o apelido acha a opção; o que não é opção sai.
     const options = {
       productManager: {
@@ -848,6 +867,33 @@ describe("tela Cadastrar produto", () => {
     expect(listed.dueAt).not.toBeNull();
     expect(overview.kpis.toRegister).toBeGreaterThanOrEqual(1);
     expect(overview.topMissing.length).toBeGreaterThan(0);
+    // Nível da consulta (dono, 06/12/2026): uma linha por consulta na lista
+    // e, com `inquiry`, os produtos dela.
+    const key = reg.registrationInquiryKey(request);
+    const inquiryRow = overview.inquiries.find((q) => q.key === key)!;
+    expect(inquiryRow).toMatchObject({
+      number: request.number,
+      origin: "book",
+      registered: 0,
+      nextAction: { kind: "complete" },
+    });
+    expect(inquiryRow.requestIds).toContain(request.id);
+    expect(inquiryRow.products).toBeGreaterThanOrEqual(1);
+    expect(overview.inquiryCounts.open).toBeGreaterThanOrEqual(1);
+    const level = await reg.registrationOverview(admin, "open", new Date(), {
+      inquiry: request.id,
+    });
+    expect(level.inquiry?.key).toBe(key);
+    expect(level.rows.map((r) => r.request.id)).toContain(request.id);
+    expect(
+      level.rows.every((r) => reg.registrationInquiryKey(r.request) === key),
+    ).toBe(true);
+    expect(
+      reg.registrationNextAction({
+        state: "to_send",
+        completeness: { missingRequired: [] },
+      }),
+    ).toBe("send");
     // O rascunho volta na tela.
     expect(ctx?.values.descrPt).toBe("Caneca Registro 300 ml");
     // Sem a linha: recusa apontando o campo.
@@ -1043,6 +1089,8 @@ describe("tela Cadastrar produto", () => {
       sankhyaCode: "31001",
       sku: "WG31001",
       supplierSku: "REG-9",
+      // O EAN que o Sankhya tem (REFERENCIA), lido junto (dono, 06/12/2026).
+      ean: "7891234567895",
     });
     expect(saved?.registration).toMatchObject({
       sendStatus: "done",

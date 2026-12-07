@@ -373,7 +373,7 @@ async function copyPhoto(
   user: User,
   productId: string,
   documentId: string | null,
-  kind: "supplier" | "packaging" = "supplier",
+  kind: "supplier" | "packaging" | "weight_scale" = "supplier",
 ) {
   if (!documentId) return;
   try {
@@ -477,7 +477,10 @@ export async function createProductFromRequest(
   ].filter(
     (x, i, all): x is string => !!x && x !== artId && all.indexOf(x) === i,
   );
-  await copyPhoto(user, product.id, photoIds[0] ?? null);
+  // A primeira foto do item do book é sempre a foto na balança (dono,
+  // 04/12/2026): entra no produto nesse lugar (fora da capa, da vitrine e de
+  // tudo o que o cliente vê); a capa é a próxima.
+  await copyPhoto(user, product.id, photoIds[0] ?? null, "weight_scale");
   // A arte entra como foto de embalagem, logo depois da principal.
   await copyPhoto(user, product.id, artId, "packaging");
   for (const photoId of photoIds.slice(1, 12))

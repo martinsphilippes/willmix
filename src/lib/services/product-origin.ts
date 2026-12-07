@@ -2,6 +2,7 @@ import "server-only";
 import { getStore } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
 import { countryKey, countryName } from "@/lib/order-terms";
+import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import { hiddenBookingProductIds } from "./booking-visibility";
 import { sankhyaProductSuppliers } from "./sankhya-product-suppliers";
 import {
@@ -123,8 +124,12 @@ async function buildIndex(): Promise<OriginIndex> {
         jsonKeys: { sankhyaRefs: ["CODPARCFORN"] },
       },
     ),
+    // Todos os tipos do lado do fornecedor (06/12/2026): desde a
+    // classificação de 03/12/2026 a maioria é Trading ou Factory, e só com o
+    // tipo "Fornecedor" quase todo produto ficava sem país (a China caiu de
+    // mais de 10 mil produtos para uns 460).
     listColumns(store, "parties", ["country", "sankhyaCode"], {
-      filter: { type: "supplier" },
+      filter: { type: [...SANKHYA_SUPPLIER_TYPES] },
     }),
     hiddenBookingProductIds(),
     listColumns(store, "product_lines", ["name", "sankhyaCode"]),

@@ -1,5 +1,6 @@
 import "server-only";
 import { executeQuery } from "@/lib/integrations/sankhya-client";
+import { mapToEntries, sharedCache } from "@/lib/shared-cache";
 
 /*
  * Árvore de grupos de produto do Sankhya (TGFGRU) e a família de cada
@@ -63,7 +64,13 @@ export async function sankhyaProductGroups(): Promise<
   Map<string, SankhyaGroup>
 > {
   if (cached && Date.now() - cached.at < TTL_MS) return cached.map;
-  pending ??= load()
+  pending ??= sharedCache(
+    "sankhya-product-groups",
+    TTL_MS / 1000,
+    async () => mapToEntries(await load()),
+    (entries) => entries.length === 0,
+  )
+    .then((entries) => new Map(entries))
     .catch((error) => {
       const kind = (error as { code?: string }).code;
       if (kind !== "sankhya_not_configured")
@@ -151,7 +158,13 @@ export async function sankhyaFamiliesByProduct(): Promise<
 > {
   if (familiesCached && Date.now() - familiesCached.at < TTL_MS)
     return familiesCached.map;
-  familiesPending ??= loadFamilies()
+  familiesPending ??= sharedCache(
+    "sankhya-families-by-product",
+    TTL_MS / 1000,
+    async () => mapToEntries(await loadFamilies()),
+    (entries) => entries.length === 0,
+  )
+    .then((entries) => new Map(entries))
     .catch((error) => {
       const kind = (error as { code?: string }).code;
       if (kind !== "sankhya_not_configured")

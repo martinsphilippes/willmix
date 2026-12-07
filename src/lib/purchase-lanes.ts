@@ -52,6 +52,12 @@ export const LANE_KEYS = {
   art: "art",
   artReview: "art_review",
   certificate: "certificate",
+  /**
+   * Memorial de certificação do produto (dono, 06/12/2026): a Wellmix
+   * completa os dados que a certificadora pede (src/lib/cert-memorial.ts),
+   * junto do certificado.
+   */
+  memorial: "cert_memorial_item",
   artFinal: "art_final",
   ncmValidated: "ncm_validated",
   sheetComplete: "sheet_complete",
@@ -130,7 +136,22 @@ export const RETIRED_INSPECTION_KEYS: readonly string[] = [
   SKU_APPROVED_KEY,
 ];
 
-/** Item antigo da Inspeção aposentado: pendente e não obrigatório. */
+/**
+ * Arte num processo só, por produto (dono, 05/12/2026: "como pode fazer um
+ * processo novo, tela nova e ainda existir um processo antigo? A empresa é
+ * uma só"; docs/ARTWORK.md, "Um processo só"): a arte da embalagem do pedido
+ * inteiro e a aprovação dela pelo fornecedor (pedido clássico, também os do
+ * Sankhya) e a aprovação do material de arte pelo Comprador saíram. O que
+ * ficou pendente deixa de ser obrigatório e sai das telas; o concluído fica
+ * como histórico.
+ */
+export const RETIRED_ART_KEYS: readonly string[] = [
+  "art",
+  "art_approval",
+  "approval_art_material",
+];
+
+/** Item antigo aposentado (Inspeção ou arte): pendente e não obrigatório. */
 export const isRetiredInspectionItem = (r: {
   key: string;
   required?: boolean | null;
@@ -138,7 +159,7 @@ export const isRetiredInspectionItem = (r: {
 }) =>
   r.required === false &&
   r.status !== "done" &&
-  RETIRED_INSPECTION_KEYS.includes(r.key);
+  (RETIRED_INSPECTION_KEYS.includes(r.key) || RETIRED_ART_KEYS.includes(r.key));
 
 /**
  * Itens que o sistema confere sozinho (ninguém marca à mão): o NCM validado
@@ -166,6 +187,9 @@ const ROUTED_LANE_BASES = new Set<string>([
   LANE_KEYS.artReview,
   LANE_KEYS.certificate,
   LANE_KEYS.artFinal,
+  // O memorial de certificação: quem cadastra o produto e cria o pedido
+  // (dono, 06/12/2026), o responsável pelo pedido.
+  LANE_KEYS.memorial,
 ]);
 
 /** É uma das quatro (`art__item`, `certificate__item`…)? */
@@ -183,7 +207,8 @@ const ART_KEYS = new Set<string>([
 /** Raia do requisito pela chave base. */
 export function laneOf(key: string): Lane {
   const base = baseKeyOf(key);
-  if (base === LANE_KEYS.certificate) return "certification";
+  if (base === LANE_KEYS.certificate || base === LANE_KEYS.memorial)
+    return "certification";
   if (ART_KEYS.has(base)) return "art";
   if (base === LANE_KEYS.ncmValidated || base === LANE_KEYS.sheetComplete)
     return "registration";
@@ -276,9 +301,11 @@ export function preparationApprovals(
   const cert = lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.certificate);
   const artMaterial =
     !lanes.length || lanes.some((r) => baseKeyOf(r.key) === LANE_KEYS.dieCut);
+  // Sem a aprovação do material de arte pelo Comprador (dono, 05/12/2026:
+  // não existe no processo; o die cut enviado já libera a arte).
+  void artMaterial;
   return [
     approvalTemplate(MILESTONE_APPROVALS.registration),
-    ...(artMaterial ? [approvalTemplate(MILESTONE_APPROVALS.artMaterial)] : []),
     ...(cert ? [approvalTemplate(MILESTONE_APPROVALS.certification)] : []),
   ];
 }
@@ -314,10 +341,17 @@ export function prerequisitesOf(key: string): string[] {
   const item = itemIdOf(key);
   if (!item) return [];
   const base = baseKeyOf(key);
-  // A agência cria a arte sobre a faca e a foto em alta do fornecedor (P4 → P5).
-  if (base === LANE_KEYS.art)
-    return [laneKey(LANE_KEYS.dieCut, item), laneKey(LANE_KEYS.hdPhoto, item)];
+  // A agência só começa a arte com o die cut do produto (dono, 05/12/2026:
+  // "a agência só pode começar a fazer a arte depois de ter o die cut"; sem
+  // aprovação do material: mandou, pode começar). A foto em alta segue
+  // pedida ao fornecedor, sem segurar a arte.
+  if (base === LANE_KEYS.art) return [laneKey(LANE_KEYS.dieCut, item)];
   if (base === LANE_KEYS.artReview) return [laneKey(LANE_KEYS.art, item)];
+  // O certificado espera o memorial de certificação da Wellmix (dono,
+  // 06/12/2026: "o certificado deve esperar o memorial? Sim"). Pedido antigo
+  // sem o memorial não prende o certificado (`blockedBy` conta só o que existe).
+  if (base === LANE_KEYS.certificate)
+    return [laneKey(LANE_KEYS.memorial, item)];
   if (base === LANE_KEYS.artFinal)
     return [
       laneKey(LANE_KEYS.artReview, item),
@@ -328,6 +362,9 @@ export function prerequisitesOf(key: string): string[] {
 
 /** A aprovação e o requisito que ela confere (a validação da arte confere a arte). */
 export function approvalSourceOf(key: string): string | null {
+  // Embarque: o analista aprova o que a marítima informou (R23, R27).
+  if (key === "bl_approval") return "bl";
+  if (key === "shipped_approval") return "shipped";
   const item = itemIdOf(key);
   if (item && baseKeyOf(key) === LANE_KEYS.artReview)
     return laneKey(LANE_KEYS.art, item);
@@ -557,6 +594,19 @@ export function laneRequirements(
       );
     if (certified)
       out.push(
+        // Memorial de certificação (dono, 06/12/2026): o que a Wellmix
+        // entrega à certificadora; o produto já certificado pelo período do
+        // pedido não renova e não precisa dele.
+        ...(item.certificationCovered
+          ? []
+          : [
+              req(
+                laneKey(LANE_KEYS.memorial, item.id),
+                of("Memorial de certificação"),
+                "confirm",
+                "operator",
+              ),
+            ]),
         req(
           laneKey(LANE_KEYS.certificate, item.id),
           of("Certificado (Inmetro)"),
@@ -633,6 +683,7 @@ function daysOf(key: string, sla: LaneSla): number | null {
     case LANE_KEYS.artReview:
       return sla.reviewDays;
     case LANE_KEYS.certificate:
+    case LANE_KEYS.memorial:
       return sla.certDays ?? null;
     case LANE_KEYS.artFinal:
       return sla.finalDays ?? null;
@@ -728,4 +779,42 @@ export function laneInputKeys(
   if (certificate)
     out.push({ label: "lane.input.certificate", documentId: certificate });
   return out;
+}
+
+/**
+ * A arte por produto de todo pedido que não é o de compra do portal (pedido
+ * clássico e os vindos do Sankhya; dono, 05/12/2026, um processo só): o
+ * fornecedor manda o die cut e a foto em alta, quem faz a arte (a agência do
+ * pedido ou, sem ela, a Wellmix) envia a arte de cada produto e a Wellmix
+ * aprova ou devolve. Sem MOQ, prazo e cadastro (o pedido já existe no
+ * Sankhya) e sem a aprovação do fornecedor.
+ */
+export function artLaneRequirements(
+  items: readonly Pick<LaneItem, "id" | "name">[],
+  artRole: Role,
+): RequirementTemplate[] {
+  return items.flatMap((item) => {
+    const of = (label: string) => titleWithName(label, item.name);
+    return [
+      req(
+        laneKey(LANE_KEYS.dieCut, item.id),
+        of("Faca (die cut)"),
+        "file",
+        "supplier",
+      ),
+      req(
+        laneKey(LANE_KEYS.hdPhoto, item.id),
+        of("Foto em alta resolução"),
+        "photo",
+        "supplier",
+      ),
+      req(laneKey(LANE_KEYS.art, item.id), of("Arte"), "file", artRole),
+      req(
+        laneKey(LANE_KEYS.artReview, item.id),
+        of("Validação da arte pela Wellmix"),
+        "approval",
+        "operator",
+      ),
+    ];
+  });
 }

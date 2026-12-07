@@ -1,12 +1,16 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   bookingSheet,
+  clickPastOccupancyGate,
+  fillInquiryOrderContainer,
   importAndClose,
+  testFamily,
   login,
   openReplenishment,
   selectAndOpenSupplierRequest,
   createdRequestId,
   setAutoQuote,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -43,11 +47,13 @@ async function firstPurchase(page: Page): Promise<string> {
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Bottle ${TAG} 500ml`),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await importAndClose(
     page,
     bookingSheet("Guangzhou Supplier B", codeB, `Bottle ${TAG} with lid`),
     "Guangzhou Supplier B",
+    { family: testFamily() },
   );
   const requestUrl = await selectAndOpenSupplierRequest(
     page,
@@ -78,6 +84,16 @@ async function firstPurchase(page: Page): Promise<string> {
   // completude e o prazo, e o buscador que acha em qualquer coluna.
   await page.goto("/app/product-registration");
   await expect(page.locator("[data-registration-kpis]")).toBeVisible();
+  // Nível da consulta (dono, 06/12/2026): uma linha por consulta; ela abre
+  // os produtos dela.
+  const inquiryRow = page.locator(
+    `[data-registration-inquiry-requests~="${requestId}"]`,
+  );
+  await expect(inquiryRow).toBeVisible();
+  await expect(inquiryRow.locator("[data-inquiry-completion]")).toBeVisible();
+  await inquiryRow.locator("[data-registration-inquiry-open]").click();
+  await page.waitForURL(/[?&]consulta=/);
+  await expect(page.locator("[data-registration-inquiry-head]")).toBeVisible();
   const row = page.locator(`[data-registration-row="${requestId}"]`);
   await expect(row).toBeVisible();
   await expect(row.locator("[data-inquiry-completion]")).toBeVisible();
@@ -111,7 +127,12 @@ async function firstPurchase(page: Page): Promise<string> {
       `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
-  await page.click("[data-inquiry-order-submit]");
+  // Ocupação mínima para criar o pedido (docs/INQUIRY_ORDER.md, seção 14).
+  await fillInquiryOrderContainer(page, requestId);
+  await clickPastOccupancyGate(
+    page,
+    page.locator("[data-inquiry-order-submit]"),
+  );
   await page.waitForURL(/[?&]created=/);
   await page
     .locator("[data-inquiry-order-created]")
@@ -153,7 +174,7 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
 
   // (a) Reposição aberta pelo Planner.
   await login(page, "operador@wellmix.com");
-  const replenishment = await openReplenishment(page, TAG, "3000");
+  const replenishment = await openReplenishment(page, TAG, "2830");
   // O Comprador: a reposição entra sozinha na fila; a última compra aparece
   // (fornecedor A, 1,40) e ele escolhe o pedido direto.
   await page.goto("/app/purchase-strategy");
@@ -177,15 +198,16 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
   });
   await expect(tableRow.first()).toBeVisible();
   // Peças, caixas master e CBM da solicitação na linha (dono, 23/11/2026):
-  // 3.000 caixas de 48 peças = 144.000 peças e 360 m³.
+  // 2.830 caixas de 48 peças = 135.840 peças e 339,6 m³ (cinco 40HC com
+  // 566 caixas de 0,12 m³, a 99,9%: a ocupação mínima para enviar).
   await expect(
     tableRow.first().locator("[data-strategy-row-pieces]"),
-  ).toHaveText("144.000");
+  ).toHaveText("135.840");
   await expect(
     tableRow.first().locator("[data-strategy-row-boxes]"),
-  ).toHaveText("3.000");
+  ).toHaveText("2.830");
   await expect(tableRow.first().locator("[data-strategy-row-cbm]")).toHaveText(
-    "360",
+    "339,6",
   );
   await expect(line).toBeHidden();
   const rowKey = await line.evaluate((el) =>
@@ -240,7 +262,11 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
   );
   // Produto do catálogo: a quantidade já vem no pedido mínimo (em caixas).
   await expect(item.locator("[data-selection-quantity]")).not.toHaveValue("");
-  await page.getByRole("button", { name: /enviar|send/i }).click();
+  // Um 40HC com 566 caixas (99,9%), a ocupação mínima para enviar.
+  await item
+    .locator("[data-rounds-generator] [data-generate-total]")
+    .fill("566");
+  await sendRequest(page);
   await createdRequestId(page);
   const encomenda = new URL(page.url()).pathname.split("/").pop()!;
   // O cliente não vê fornecedor nem custo na encomenda.

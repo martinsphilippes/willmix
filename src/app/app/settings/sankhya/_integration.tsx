@@ -9,128 +9,43 @@ import {
   Input,
   Select,
   TextLink,
+  Textarea,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
-import { RequiredCard } from "./_required";
 import { getStore } from "@/lib/db";
 import {
   executeQuery,
   loadRecords,
-  type LoadRecordsInput,
   type SankhyaRow,
-  type SankhyaTable,
 } from "@/lib/integrations/sankhya-client";
 import {
   SANKHYA_SECRET_FIELDS,
   erpMissing,
   getSankhyaConfigStatus,
   getSankhyaErpSettings,
-  type SankhyaErpSettings,
 } from "@/lib/integrations/sankhya-settings";
-import {
-  checkTestOrder,
-  readNote,
-  type TestOrderCheck,
-} from "@/lib/integrations/sankhya-test-order";
 import {
   saveSankhyaCredentialsAction,
   saveSankhyaErpAction,
-  sankhyaCancelTestAction,
-  sankhyaTestOrderAction,
   testSankhyaAuthAction,
 } from "../../actions/sankhya-integration";
-import { Failure, ResultTable, attempt, one, type Outcome } from "./_shared";
+import { Outcome as OutcomeView, ResultTable, attempt, one } from "./_shared";
 
 /*
  * Aba Integração Sankhya (só o administrador; docs/SANKHYA.md):
  * 1. credenciais (cifradas; a tela só mostra o final de cada uma);
  * 2. teste de autenticação;
- * 3. códigos do ERP para os pedidos (as 5 perguntas da integração);
- * 4. consultas de exemplo com o resultado em tabela e JSON;
- * 5. pedido/cotação de teste: pré-visualização (só leitura), envio, o que
- *    ficou gravado no ERP e o cancelamento.
+ * 3. códigos do ERP usados nos envios de pedido (configuração em uso);
+ * 4. SQL somente leitura no banco do Sankhya.
+ * As consultas de exemplo, o pedido de teste e "O que o Sankhya exige"
+ * saíram em 03/12/2026 (dono: a integração está em produção, não em teste),
+ * junto com a aba Explorar dados (só o SQL ficou, aqui).
  * Leituras rodam no servidor ao desenhar (GET); escritas são Server Actions.
  */
 
 type Params = Record<string, string | string[] | undefined>;
 
 const BASE = "/app/settings/sankhya";
-
-const EXAMPLES = ["companies", "product", "partner", "tops", "notes"] as const;
-type Example = (typeof EXAMPLES)[number];
-
-const DEFAULT_TERM: Partial<Record<Example, string>> = {
-  product: "WX7588",
-  partner: "WELLMIX",
-};
-
-interface ExampleRun {
-  request: unknown;
-  result: Outcome;
-}
-
-function exampleRequest(
-  example: Example,
-  term: string,
-  erp: SankhyaErpSettings,
-): { load?: LoadRecordsInput; sql?: string } {
-  switch (example) {
-    case "companies":
-      return {
-        load: {
-          entity: "Empresa",
-          fields: "CODEMP, NOMEFANTASIA, RAZAOSOCIAL",
-        },
-      };
-    case "product":
-      return {
-        load: {
-          entity: "Produto",
-          fields: "CODPROD, DESCRPROD, REFFORN, REFERENCIA, CODVOL, NCM, ATIVO",
-          where: "REFFORN = ?",
-          params: [{ type: "S", value: term }],
-        },
-      };
-    case "partner":
-      return {
-        load: {
-          entity: "Parceiro",
-          fields: "CODPARC, NOMEPARC, RAZAOSOCIAL, CGC_CPF, FORNECEDOR, ATIVO",
-          where: "UPPER(NOMEPARC) LIKE ?",
-          params: [{ type: "S", value: `%${term.toUpperCase()}%` }],
-        },
-      };
-    case "tops":
-      return {
-        sql: "SELECT DISTINCT CODTIPOPER, DESCROPER, TIPMOV FROM TGFTOP WHERE TIPMOV = 'O' ORDER BY CODTIPOPER",
-      };
-    case "notes": {
-      const tops = [erp.topOrder, erp.topQuote]
-        .filter((v): v is number => Number.isInteger(v))
-        .join(", ");
-      return {
-        sql: `SELECT NUNOTA, CODEMP, CODTIPOPER, CODPARC, DTNEG, VLRNOTA, STATUSNOTA FROM TGFCAB WHERE CODTIPOPER IN (${tops || "-1"}) AND NUNOTA > (SELECT MAX(NUNOTA) - 5000 FROM TGFCAB) ORDER BY NUNOTA DESC`,
-      };
-    }
-  }
-}
-
-async function runExample(
-  example: Example,
-  term: string,
-  erp: SankhyaErpSettings,
-): Promise<ExampleRun> {
-  const request = exampleRequest(example, term, erp);
-  const result = await attempt<SankhyaTable>(() =>
-    request.load ? loadRecords(request.load) : executeQuery(request.sql!),
-  );
-  return {
-    request: request.load
-      ? { service: "CRUDServiceProvider.loadRecords", ...request.load }
-      : { service: "DbExplorerSP.executeQuery", sql: request.sql },
-    result,
-  };
-}
 
 /**
  * Opções das listas da parte 3, lidas do ERP. A primeira leitura também testa
@@ -187,27 +102,7 @@ function Options({
   );
 }
 
-function Json({ title, value }: { title: string; value: unknown }) {
-  return (
-    <details className="mt-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-      <summary className="cursor-pointer text-xs font-semibold text-zinc-700">
-        {title}
-      </summary>
-      <pre className="mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-all font-mono text-xs text-zinc-800">
-        {JSON.stringify(value, null, 2)}
-      </pre>
-    </details>
-  );
-}
-
 const anchor = (id: string) => <div id={id} className="scroll-mt-4" />;
-
-const nameOf = (row: SankhyaRow | undefined, ...fields: string[]) =>
-  fields
-    .map((f) => row?.[f])
-    .filter((v) => v != null && String(v).trim())
-    .map((v) => String(v).trim())
-    .join(" · ");
 
 function parseRows(raw: string): SankhyaRow[] {
   try {
@@ -250,47 +145,15 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
     );
   };
 
-  // Consultas de exemplo (GET ?ex=…&term=…#queries).
-  const exParam = one(q.ex) as Example;
-  const example = EXAMPLES.includes(exParam) ? exParam : null;
-  const term =
-    one(q.term).trim() || (example ? (DEFAULT_TERM[example] ?? "") : "");
+  // SQL somente leitura (GET ?sql=…#sql).
+  const sql = one(q.sql);
 
-  // Pedido de teste: pré-visualização (GET ?op=preview…) e resultado do envio.
-  const op = one(q.op);
-  const orderForm = {
-    kind: one(q.kind) === "quote" ? ("quote" as const) : ("order" as const),
-    codParc: one(q.codParc),
-    codProd: one(q.codProd),
-    quantity: one(q.quantity) || "1",
-    unitPrice: one(q.unitPrice) || "1",
-  };
-  const previewInput =
-    op === "preview" &&
-    Number(orderForm.codParc) > 0 &&
-    Number(orderForm.codProd) > 0 &&
-    Number(orderForm.quantity.replace(",", ".")) > 0 &&
-    Number(orderForm.unitPrice.replace(",", ".")) >= 0
-      ? {
-          kind: orderForm.kind,
-          codParc: Math.trunc(Number(orderForm.codParc)),
-          codProd: Math.trunc(Number(orderForm.codProd)),
-          quantity: Number(orderForm.quantity.replace(",", ".")),
-          unitPrice: Number(orderForm.unitPrice.replace(",", ".")),
-        }
-      : null;
-  const nunota = it === "order" ? one(q.nunota).replace(/\D/g, "") : "";
-
-  const [options, exampleRun, preview, saved] = ready
+  const [options, sqlResult] = ready
     ? await Promise.all([
         erpOptions(),
-        example ? runExample(example, term, erp) : null,
-        previewInput
-          ? attempt<TestOrderCheck>(() => checkTestOrder(erp, previewInput))
-          : null,
-        nunota ? attempt(() => readNote(nunota)) : null,
+        sql ? attempt(() => executeQuery(sql)) : null,
       ])
-    : [null, null, null, null];
+    : [null, null];
 
   const missingErp = [
     ...new Set([...erpMissing(erp, "order"), ...erpMissing(erp, "quote")]),
@@ -504,6 +367,7 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
             >
               {conditions.length ? (
                 <Select
+                  search
                   name="codTipVenda"
                   defaultValue={codeValue(erp.codTipVenda)}
                 >
@@ -633,280 +497,33 @@ export async function IntegrationTab({ t, q }: { t: Translate; q: Params }) {
         </form>
       </Card>
 
-      {/* 4. Consultas de exemplo */}
-      <Card title={t("sankhyaInt.q")}>
-        {anchor("queries")}
-        <p className="mb-3 text-sm text-zinc-600">{t("sankhyaInt.q.hint")}</p>
+      {/* SQL somente leitura (antes na aba Explorar, que saiu em 03/12/2026) */}
+      <Card title={t("sankhya.sql")}>
+        {anchor("sql")}
+        <p className="mb-3 text-sm text-zinc-600">{t("sankhya.sql.hint")}</p>
         {ready ? (
-          <>
-            <form
-              method="get"
-              action={`${BASE}#queries`}
-              className="flex flex-wrap items-end gap-2"
-            >
-              <Field label={t("sankhyaInt.q.run")}>
-                <Select name="ex" defaultValue={example ?? "companies"}>
-                  {EXAMPLES.map((ex) => (
-                    <option key={ex} value={ex}>
-                      {t(`sankhyaInt.q.ex.${ex}` as DictionaryKey)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label={t("sankhyaInt.q.term")}>
-                <Input name="term" defaultValue={term} placeholder="WX7588" />
-              </Field>
+          <form method="get" action={`${BASE}#sql`} className="grid gap-2">
+            <Textarea
+              name="sql"
+              defaultValue={sql}
+              className="min-h-28 font-mono text-xs"
+              placeholder="SELECT CODPROD, DESCRPROD FROM TGFPRO WHERE ATIVO = 'S'"
+            />
+            <div>
               <SubmitButton variant="secondary" pendingText="…">
-                {t("sankhyaInt.q.run")}
+                {t("sankhya.sql.run")}
               </SubmitButton>
-            </form>
-            {exampleRun ? (
-              <div className="mt-3">
-                <Json
-                  title={t("sankhyaInt.q.request")}
-                  value={exampleRun.request}
-                />
-                {exampleRun.result.error !== null ? (
-                  <div className="mt-2">
-                    <Failure t={t} text={exampleRun.result.error} />
-                  </div>
-                ) : (
-                  <>
-                    <p className="mb-2 mt-3 text-xs text-zinc-500">
-                      {t("sankhyaInt.q.rows", {
-                        n: exampleRun.result.data.rows.length,
-                      })}
-                    </p>
-                    <ResultTable t={t} table={exampleRun.result.data} />
-                    <Json
-                      title={t("sankhyaInt.q.json")}
-                      value={exampleRun.result.data.rows.slice(0, 50)}
-                    />
-                  </>
-                )}
-              </div>
-            ) : null}
-          </>
+            </div>
+          </form>
         ) : (
           <p className="text-sm text-zinc-500">{t("sankhyaInt.needConfig")}</p>
         )}
-      </Card>
-
-      {/* 5. Pedido ou cotação de teste */}
-      <Card title={t("sankhyaInt.order")}>
-        {anchor("order")}
-        <p className="mb-3 text-sm text-zinc-600">
-          {t("sankhyaInt.order.hint")}
-        </p>
-        {errorAt("order")}
-        {it === "cancelled" ? (
-          <Alert tone="success">
-            {t("sankhyaInt.order.cancelled", { nunota: one(q.nunota) })}
-          </Alert>
+        {sqlResult ? (
+          <div className="mt-3">
+            <OutcomeView t={t} result={sqlResult} />
+          </div>
         ) : null}
-        {ready ? (
-          <>
-            <form
-              method="get"
-              action={`${BASE}#order`}
-              className="grid gap-3 md:grid-cols-5"
-            >
-              <input type="hidden" name="op" value="preview" />
-              <Field label={t("sankhyaInt.order.kind")}>
-                <Select name="kind" defaultValue={orderForm.kind}>
-                  <option value="order">
-                    {t("sankhyaInt.order.kind.order", {
-                      top: codeValue(erp.topOrder) || "—",
-                    })}
-                  </option>
-                  <option value="quote">
-                    {t("sankhyaInt.order.kind.quote", {
-                      top: codeValue(erp.topQuote) || "—",
-                    })}
-                  </option>
-                </Select>
-              </Field>
-              <Field label={t("sankhyaInt.order.codParc")}>
-                <Input
-                  name="codParc"
-                  inputMode="numeric"
-                  required
-                  defaultValue={orderForm.codParc}
-                />
-              </Field>
-              <Field label={t("sankhyaInt.order.codProd")}>
-                <Input
-                  name="codProd"
-                  inputMode="numeric"
-                  required
-                  defaultValue={orderForm.codProd}
-                />
-              </Field>
-              <Field label={t("sankhyaInt.order.quantity")}>
-                <Input
-                  name="quantity"
-                  inputMode="decimal"
-                  required
-                  defaultValue={orderForm.quantity}
-                />
-              </Field>
-              <Field label={t("sankhyaInt.order.unitPrice")}>
-                <Input
-                  name="unitPrice"
-                  inputMode="decimal"
-                  required
-                  defaultValue={orderForm.unitPrice}
-                />
-              </Field>
-              <div className="md:col-span-5">
-                <SubmitButton variant="secondary" pendingText="…">
-                  {t("sankhyaInt.order.preview")}
-                </SubmitButton>
-              </div>
-            </form>
-
-            {preview ? (
-              <div className="mt-4 grid gap-3">
-                {preview.error !== null ? (
-                  <Failure t={t} text={preview.error} />
-                ) : !preview.data.ok ? (
-                  <Alert tone="danger">
-                    {t(
-                      `sankhyaInt.error.${preview.data.code}` as DictionaryKey,
-                      {
-                        detail: preview.data.detail,
-                      },
-                    )}
-                  </Alert>
-                ) : (
-                  <>
-                    <h3 className="text-sm font-semibold text-zinc-800">
-                      {t("sankhyaInt.order.previewTitle")}
-                    </h3>
-                    <DescriptionList
-                      items={[
-                        [
-                          "TOP",
-                          nameOf(
-                            preview.data.top,
-                            "CODTIPOPER",
-                            "DESCROPER",
-                            "TIPMOV",
-                          ),
-                        ],
-                        [
-                          t("sankhyaInt.order.codParc"),
-                          nameOf(preview.data.partner, "CODPARC", "NOMEPARC"),
-                        ],
-                        [
-                          t("sankhyaInt.order.codProd"),
-                          nameOf(
-                            preview.data.product,
-                            "CODPROD",
-                            "DESCRPROD",
-                            "CODVOL",
-                          ),
-                        ],
-                      ]}
-                    />
-                    <Json title="CACSP.incluirNota" value={preview.data.note} />
-                    <p className="text-xs text-zinc-500">
-                      {t("sankhyaInt.order.previewNote")}
-                    </p>
-                    <form action={sankhyaTestOrderAction}>
-                      <input type="hidden" name="kind" value={orderForm.kind} />
-                      <input
-                        type="hidden"
-                        name="codParc"
-                        value={orderForm.codParc}
-                      />
-                      <input
-                        type="hidden"
-                        name="codProd"
-                        value={orderForm.codProd}
-                      />
-                      <input
-                        type="hidden"
-                        name="quantity"
-                        value={orderForm.quantity}
-                      />
-                      <input
-                        type="hidden"
-                        name="unitPrice"
-                        value={orderForm.unitPrice}
-                      />
-                      <SubmitButton pendingText="…">
-                        {t("sankhyaInt.order.send")}
-                      </SubmitButton>
-                    </form>
-                  </>
-                )}
-              </div>
-            ) : null}
-
-            {nunota ? (
-              <div className="mt-4 grid gap-3">
-                <Alert tone="success">
-                  {t("sankhyaInt.order.ok", { nunota })}
-                </Alert>
-                {saved?.error ? (
-                  <Failure t={t} text={saved.error} />
-                ) : saved?.data ? (
-                  <>
-                    <h3 className="text-sm font-semibold text-zinc-800">
-                      {t("sankhyaInt.order.header")}
-                    </h3>
-                    <ResultTable t={t} table={saved.data.header} />
-                    <h3 className="text-sm font-semibold text-zinc-800">
-                      {t("sankhyaInt.order.items")}
-                    </h3>
-                    <ResultTable t={t} table={saved.data.items} />
-                    <Json
-                      title={t("sankhyaInt.q.json")}
-                      value={{
-                        header: saved.data.header.rows,
-                        items: saved.data.items.rows,
-                      }}
-                    />
-                  </>
-                ) : null}
-                <form
-                  action={sankhyaCancelTestAction}
-                  className="flex flex-wrap items-end gap-2"
-                >
-                  <input type="hidden" name="nunota" value={nunota} />
-                  <Field label={t("sankhyaInt.order.justification")}>
-                    <Input
-                      name="justification"
-                      required
-                      minLength={5}
-                      defaultValue={t("sankhyaInt.order.cancelReason")}
-                    />
-                  </Field>
-                  <SubmitButton
-                    variant="danger"
-                    pendingText="…"
-                    confirmText={t("sankhyaInt.order.cancel")}
-                  >
-                    {t("sankhyaInt.order.cancel")}
-                  </SubmitButton>
-                </form>
-                <TextLink
-                  className="text-sm"
-                  href={`${BASE}?tab=explore&entity=CabecalhoNota&where=${encodeURIComponent("NUNOTA = ?")}&params=${encodeURIComponent(`I:${nunota}`)}#records`}
-                >
-                  {t("sankhya.table.query")}
-                </TextLink>
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <p className="text-sm text-zinc-500">{t("sankhyaInt.needConfig")}</p>
-        )}
       </Card>
-
-      {/* 6. O que o Sankhya exige para incluir */}
-      <RequiredCard t={t} q={q} ready={ready} />
     </div>
   );
 }

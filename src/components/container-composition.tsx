@@ -1,11 +1,16 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useCompositionSource } from "./composition-source";
 import { useRequestCustomer } from "./request-customer-context";
-import { Card } from "./ui";
+import { Button, Card } from "./ui";
 import {
   containerComposition,
+  MIN_CONTAINER_SHARE,
+  occupancyCheck,
   sharePercent,
+  type OccupancyCheck,
+  type OccupancyShort,
 } from "@/lib/container-composition";
 
 export interface ContainerCompositionLabels {
@@ -56,26 +61,21 @@ function goToRow(key: string) {
 }
 
 /**
- * Composição de containers da Nova solicitação (dono, 15/11/2026;
- * docs/ORDER_TERMS.md seção 8): linhas = containers, colunas =
- * programações. Cada célula é a ocupação do container naquela programação
- * (a soma das caixas dos produtos do pedido dentro dele); cada linha nasce
- * fechada e abre para mostrar a ocupação de cada produto. Lê as
- * programações e a carga de cada produto do formulário ao lado.
+ * A composição calculada do formulário ao lado: as programações e a carga de
+ * cada produto (a mesma conta da tabela e da trava de ocupação).
  */
-export function ContainerComposition({
-  labels,
-  className,
-}: {
-  labels: ContainerCompositionLabels;
-  className?: string;
-}) {
+function useRequestComposition() {
   const shared = useRequestCustomer();
-  const [open, setOpen] = useState<Record<number, boolean>>({});
-  const dates = useMemo(() => shared?.planDates ?? [], [shared?.planDates]);
+  // Fora da Nova solicitação (Seleção de itens, pedido da consulta): a fonte
+  // própria da tela.
+  const source = useCompositionSource();
+  const dates = useMemo(
+    () => source?.dates ?? shared?.planDates ?? [],
+    [source?.dates, shared?.planDates],
+  );
   const loads = useMemo(
-    () => Object.values(shared?.loads ?? {}),
-    [shared?.loads],
+    () => source?.loads ?? Object.values(shared?.loads ?? {}),
+    [source?.loads, shared?.loads],
   );
   // O container de referência: o escolhido na 1ª linha de produto com um.
   const reference = loads.find((l) => l.capacityCbm && l.containerCode);
@@ -91,8 +91,31 @@ export function ContainerComposition({
     0,
   );
   const capacity = reference?.capacityCbm ?? null;
-  const composition =
-    capacity && rounds ? containerComposition(loads, rounds, capacity) : null;
+  const composition = useMemo(
+    () =>
+      capacity && rounds ? containerComposition(loads, rounds, capacity) : null,
+    [loads, rounds, capacity],
+  );
+  return { dates, loads, reference, mixed, composition };
+}
+
+/**
+ * Composição de containers da Nova solicitação (dono, 15/11/2026;
+ * docs/ORDER_TERMS.md seção 8): linhas = containers, colunas =
+ * programações. Cada célula é a ocupação do container naquela programação
+ * (a soma das caixas dos produtos do pedido dentro dele); cada linha nasce
+ * fechada e abre para mostrar a ocupação de cada produto. Lê as
+ * programações e a carga de cada produto do formulário ao lado.
+ */
+export function ContainerComposition({
+  labels,
+  className,
+}: {
+  labels: ContainerCompositionLabels;
+  className?: string;
+}) {
+  const [open, setOpen] = useState<Record<number, boolean>>({});
+  const { dates, reference, mixed, composition } = useRequestComposition();
   const fmtDate = (iso: string | undefined) =>
     iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(labels.intl) : "";
   const pct = (share: number) => `${sharePercent(share)}%`;
@@ -300,5 +323,190 @@ export function ContainerComposition({
         ) : null}
       </div>
     </Card>
+  );
+}
+
+export interface OccupancyGateLabels {
+  blockedTitle: string;
+  /** "… no mínimo {min}% …" */
+  blockedText: string;
+  partialTitle: string;
+  partialText: string;
+  /** "Programação {round} · Container {n}: {pct}% ocupado ({cbm} m³ livres)" */
+  line: string;
+  /** "Cabem mais: {list}" */
+  fits: string;
+  /** "{cartons} cx de {name}" */
+  fit: string;
+  /** Separador da lista de produtos que cabem (" ou "). */
+  or: string;
+  noFit: string;
+  back: string;
+  sendAnyway: string;
+  close: string;
+  intl: string;
+}
+
+/**
+ * Ocupação mínima dos containers (dono, 07/12/2026): ao clicar em "Enviar"
+ * nas telas TS e Venda (encomenda e reposição), cada container de cada
+ * programação da Composição de containers precisa ter no mínimo 98%. Abaixo
+ * disso, um modal diz quais containers faltam e a solicitação não é criada;
+ * de 98% a 100%, o modal diz onde ainda cabem itens e deixa "Enviar assim
+ * mesmo". Só o botão marcado com `data-occupancy-gate` passa por aqui (o
+ * rascunho grava como está). Formulário com campos inválidos segue para a
+ * validação do navegador; sem composição (sem container ou programação),
+ * não há o que conferir.
+ */
+export function ContainerOccupancyGate({
+  formId,
+  labels,
+}: {
+  formId: string;
+  labels: OccupancyGateLabels;
+}) {
+  const { loads, composition } = useRequestComposition();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [check, setCheck] = useState<OccupancyCheck | null>(null);
+  const submitter = useRef<HTMLButtonElement | null>(null);
+  // O clique lê a conta de agora (o efeito do clique não é refeito a cada
+  // mudança do formulário).
+  const current = useMemo(
+    () =>
+      composition?.rows.length ? occupancyCheck(composition, loads) : null,
+    [composition, loads],
+  );
+  const latest = useRef<OccupancyCheck | null>(null);
+  useEffect(() => {
+    latest.current = current;
+  }, [current]);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      // Teclado (Enter/espaço) não envia: o KeyboardSubmitGuard segura.
+      if (event.detail === 0) return;
+      const button = (event.target as HTMLElement | null)?.closest?.(
+        "button[data-occupancy-gate]",
+      ) as HTMLButtonElement | null;
+      if (!button || button.form?.id !== formId || button.disabled) return;
+      // Campos inválidos: o navegador mostra o que falta primeiro.
+      if (!button.form.checkValidity()) return;
+      const result = latest.current;
+      if (!result || (!result.blocked.length && !result.partial.length)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      submitter.current = button;
+      setCheck(result);
+      dialog.current?.showModal();
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [formId]);
+
+  const blocked = !!check?.blocked.length;
+  const list = blocked ? check!.blocked : (check?.partial ?? []);
+  const min = String(Math.round(MIN_CONTAINER_SHARE * 100));
+  const pct = (share: number) =>
+    (Math.floor(share * 1000 + 1e-6) / 10).toLocaleString(labels.intl, {
+      maximumFractionDigits: 1,
+    });
+  const line = (c: OccupancyShort) =>
+    labels.line
+      .replace("{round}", String(c.round))
+      .replace("{n}", String(c.n))
+      .replace("{pct}", pct(c.share))
+      .replace(
+        "{cbm}",
+        c.freeCbm.toLocaleString(labels.intl, { maximumFractionDigits: 2 }),
+      );
+  const close = () => dialog.current?.close();
+  return (
+    <dialog
+      ref={dialog}
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-0 text-left shadow-2xl backdrop:bg-zinc-900/40"
+      onClick={(e) => {
+        if (e.target === dialog.current) close();
+      }}
+      aria-labelledby={`${formId}-occupancy-title`}
+      data-occupancy-gate-dialog={blocked ? "blocked" : "partial"}
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-2.5">
+        <h2
+          id={`${formId}-occupancy-title`}
+          className="text-sm font-semibold text-zinc-900"
+        >
+          {blocked ? labels.blockedTitle : labels.partialTitle}
+        </h2>
+        <button
+          type="button"
+          onClick={close}
+          aria-label={labels.close}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+        >
+          ×
+        </button>
+      </div>
+      <div className="space-y-3 p-4 text-sm">
+        <p className={blocked ? "text-red-800" : "text-amber-900"}>
+          {(blocked ? labels.blockedText : labels.partialText).replace(
+            "{min}",
+            min,
+          )}
+        </p>
+        <ul className="space-y-2">
+          {list.map((c) => (
+            <li
+              key={`${c.round}-${c.n}`}
+              className={`rounded-lg px-3 py-2 ring-1 ${blocked ? "bg-red-50 ring-red-200" : "bg-amber-50 ring-amber-200"}`}
+              data-occupancy-container={`${c.n}-${c.round}`}
+            >
+              <p className="font-medium text-zinc-900">{line(c)}</p>
+              <p className="mt-0.5 text-xs text-zinc-600">
+                {c.fits.length
+                  ? labels.fits.replace(
+                      "{list}",
+                      c.fits
+                        .map((f) =>
+                          labels.fit
+                            .replace(
+                              "{cartons}",
+                              f.cartons.toLocaleString(labels.intl),
+                            )
+                            .replace("{name}", f.name),
+                        )
+                        .join(labels.or),
+                    )
+                  : labels.noFit}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={close}
+            data-occupancy-back
+          >
+            {labels.back}
+          </Button>
+          {blocked ? null : (
+            <Button
+              type="button"
+              onClick={() => {
+                close();
+                const button = submitter.current;
+                // Envia pelo mesmo botão (o nome e o valor dele vão junto);
+                // sem clique, a trava não roda de novo.
+                button?.form?.requestSubmit(button);
+              }}
+              data-occupancy-send-anyway
+            >
+              {labels.sendAnyway}
+            </Button>
+          )}
+        </div>
+      </div>
+    </dialog>
   );
 }

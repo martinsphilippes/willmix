@@ -101,8 +101,6 @@ beforeAll(async () => {
   await store.update("product_lines", "linha-inflaveis", {
     sankhyaCode: "110101001",
   });
-  // Vínculo antigo "Linhas atendidas": o fornecedor B na de utilidades.
-  await quotes.setSupplierLines(admin, "fornecedor-b", ["linha-utilidades"]);
 });
 
 describe("regras puras", () => {
@@ -173,15 +171,8 @@ describe("cadastro de famílias pelo Sankhya", () => {
     expect(
       (await store.get("product_lines", "linha-inflaveis"))!.familyCode,
     ).toBe("110000000");
-    // O vínculo antigo virou a família da linha; o antigo continua, marcado.
-    expect(await fam.partyFamilyCodes("fornecedor-b")).toEqual(["20000000"]);
-    const oldLinks = await store.list("supplier_lines", {
-      filter: { supplierId: "fornecedor-b" },
-    });
-    expect(oldLinks).toHaveLength(1);
-    expect(oldLinks[0].familyConvertedAt).toBeTruthy();
     const again = await fam.syncProductFamilies(admin);
-    expect(again).toMatchObject({ created: 0, converted: 0 });
+    expect(again).toMatchObject({ created: 0 });
     expect(
       (await fam.listProductFamilies({ includeInactive: true })).length,
     ).toBe(5);
@@ -295,9 +286,7 @@ describe("cotação de compra pelas famílias", () => {
     ).not.toContain("cliente-joao");
   });
 
-  it("Linhas atendidas convertidas: a família manda (desmarcar tira da cotação e atualizar do Sankhya não refaz); a de linha sem família continua valendo", async () => {
-    const store = getStore();
-    // fornecedor-b: o vínculo antigo (utilidades) virou a família 20000000.
+  it("a família manda: desmarcar tira da cotação e atualizar do Sankhya não refaz", async () => {
     await fam.setPartyFamilies(admin, "fornecedor-b", ["20000000"]);
     expect(await quotes.supplierIdsForLines(["linha-utilidades"])).toContain(
       "fornecedor-b",
@@ -313,26 +302,6 @@ describe("cotação de compra pelas famílias", () => {
     expect(
       await quotes.supplierIdsForLines(["linha-utilidades"]),
     ).not.toContain("fornecedor-b");
-    // Linha sem grupo do Sankhya: o vínculo antigo não vira família e
-    // continua valendo na cotação.
-    const manual = await store.create("product_lines", {
-      name: "Linha manual",
-      manualDocumentId: null,
-      requirements: [],
-      active: true,
-      requiredCertifications: null,
-      prompts: null,
-      sankhyaCode: null,
-    });
-    await quotes.setSupplierLines(admin, "fornecedor-c", [manual.id]);
-    await fam.refreshFamiliesFromSankhya(admin);
-    const [kept] = await store.list("supplier_lines", {
-      filter: { supplierId: "fornecedor-c", lineId: manual.id },
-    });
-    expect(kept.familyConvertedAt ?? null).toBeNull();
-    expect(await quotes.supplierIdsForLines([manual.id])).toContain(
-      "fornecedor-c",
-    );
   });
 
   it("linha sem a família gravada: calculada pela árvore e gravada", async () => {
@@ -360,6 +329,16 @@ describe("cotação de compra pelas famílias", () => {
       active: true,
       importerId: null,
     } as never);
+    // A Factory só é convidada com a autorização da Wellmix para o produto
+    // (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md).
+    const { setFactoryAuthorization } =
+      await import("@/lib/services/supplier-primacy");
+    await setFactoryAuthorization(admin, {
+      partyId: party.factory,
+      scope: "product",
+      refId: "prod-jarra",
+      on: true,
+    });
     const T0 = new Date();
     const plus = (h: number) => new Date(T0.getTime() + h * 3_600_000);
     const d = await requests.createRequest(joao, {

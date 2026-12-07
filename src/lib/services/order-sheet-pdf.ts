@@ -1,12 +1,23 @@
 import "server-only";
 
-import { SimplePdf, pdfWrap, type PdfColor } from "@/lib/simple-pdf";
+import {
+  SimplePdf,
+  pdfWrap,
+  type PdfColor,
+  type PdfJpeg,
+} from "@/lib/simple-pdf";
+import {
+  ORDER_SHEET_LOGO,
+  ORDER_SHEET_SHIPPING_MARK,
+} from "@/lib/order-sheet-assets";
 import {
   ORDER_PROCEDURES,
   ORDER_PROCEDURES_TITLE,
 } from "@/lib/order-procedures";
 import {
+  ORDER_SHEET_ARTWORK_COLUMN,
   ORDER_SHEET_BAND_A,
+  ORDER_SHEET_PICTURE_COLUMN,
   orderSheetBandB,
   orderSheetCargoTotals,
   orderSheetCurrencySign,
@@ -23,14 +34,73 @@ import type { OrderSheet } from "./order-sheet";
 /*
  * PDF do pedido no formato do modelo da Wellmix (folha deitada): cabeçalho,
  * cada item em duas faixas, totais, comentários e a página "WELLMIX
- * PROCEDURES". O fornecedor baixa, assina no quadro do canto e anexa de
- * volta (docs/ORDER_SIGNATURE.md). Campo sem dado fica em branco.
+ * PROCEDURES" e a página "Shipping Mark", como o relatório do Sankhya
+ * (Pedido_Compra_Planilha). O fornecedor baixa, imprime, assina no quadro do
+ * canto e anexa de volta (docs/ORDER_SIGNATURE.md, seções 2a e 2e). Campo
+ * sem dado fica em branco.
  */
+
+const fromBase64 = (asset: {
+  base64: string;
+  width: number;
+  height: number;
+}): PdfJpeg => ({
+  bytes: Uint8Array.from(Buffer.from(asset.base64, "base64")),
+  width: asset.width,
+  height: asset.height,
+});
+
+/**
+ * Fotos principais dos produtos da folha, em JPEG pequeno para o PDF
+ * (documento → arquivo → sharp). Foto que falha fica de fora (célula vazia).
+ */
+export async function loadOrderSheetPhotos(
+  sheet: OrderSheet,
+): Promise<Map<string, PdfJpeg>> {
+  const ids = [
+    ...new Set(
+      sheet.items
+        .map((i) => i.photoDocumentId)
+        .filter((id): id is string => !!id),
+    ),
+  ];
+  const photos = new Map<string, PdfJpeg>();
+  if (!ids.length) return photos;
+  const [{ getStore }, sharp] = await Promise.all([
+    import("@/lib/db"),
+    import("sharp").then((m) => m.default),
+  ]);
+  const store = getStore();
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const doc = await store.get("documents", id);
+        const file = doc?.storageKey
+          ? await store.getFile(doc.storageKey)
+          : null;
+        if (!file) return;
+        const { data, info } = await sharp(Buffer.from(file.bytes))
+          .rotate()
+          .resize(320, 320, { fit: "inside", withoutEnlargement: true })
+          .flatten({ background: "#ffffff" })
+          .jpeg({ quality: 78 })
+          .toBuffer({ resolveWithObject: true });
+        photos.set(id, {
+          bytes: new Uint8Array(data),
+          width: info.width,
+          height: info.height,
+        });
+      } catch {
+        // Sem a foto: a célula fica vazia, o PDF sai do mesmo jeito.
+      }
+    }),
+  );
+  return photos;
+}
 
 const M = 20;
 const GRAY: PdfColor = [0.8, 0.8, 0.8];
-const RED: PdfColor = [0.78, 0.1, 0.13];
-const WHITE: PdfColor = [1, 1, 1];
+const BLUE: PdfColor = [0.1, 0.1, 0.95];
 
 export function renderOrderSheetPdf(input: {
   sheet: OrderSheet;
@@ -42,6 +112,10 @@ export function renderOrderSheetPdf(input: {
   printedBy: string | null;
   /** Momento da geração (ISO); quem chama informa (testes fixam). */
   printedAt: string;
+  /** Fotos dos produtos por documento (`loadOrderSheetPhotos`). */
+  photos?: Map<string, PdfJpeg>;
+  /** Endereço das artes do pedido, para o "Link Artwork" de cada item. */
+  artworkUrl?: string | null;
 }): Uint8Array {
   const { sheet } = input;
   const h = sheet.header;
@@ -128,14 +202,8 @@ export function renderOrderSheetPdf(input: {
     bold: true,
     align: "center",
   });
-  // Logo (marca em texto: o gerador não embute imagens).
-  pdf.fillRect(M, y + 28, logoW, 40, RED);
-  pdf.text(M + logoW / 2, y + 55, "Wellmix", {
-    size: 20,
-    bold: true,
-    align: "center",
-    color: WHITE,
-  });
+  // Logo da Wellmix (a imagem do modelo).
+  pdf.image(M, y + 26, logoW, 48, fromBase64(ORDER_SHEET_LOGO));
   // Dados do pedido, em três colunas de rótulo e valor.
   const infoY = y + 18;
   const infoH = 80;
@@ -206,13 +274,53 @@ export function renderOrderSheetPdf(input: {
     const commentLines = pdfWrap(comments, 6, usable - factoryW - 6);
     const commentsH = Math.max(34, commentLines.length * 7.6 + 6);
     const hA = measure(bandA, bandALabels, 5.5, false);
-    const vA = Math.max(measure(bandA, valuesA, 5.5, false), 44);
+      // A linha do item tem a altura da foto (como no modelo).
+    const vA = Math.max(measure(bandA, valuesA, 5.5, false), 60);
     const hB = measure(bandB, bandBLabels, 5.2, false);
     const vB = Math.max(measure(bandB, valuesB, 6, false), 18);
     need(hA + vA + hB + vB + commentsH + 4);
 
     drawRow(M, bandA, bandALabels, { size: 5.5, height: hA });
-    drawRow(M, bandA, valuesA, { size: 5.5, height: vA });
+    const rowY = y;
+    // A arte vai em azul e negrito, à parte (como o link do modelo).
+    const artwork = valuesA[ORDER_SHEET_ARTWORK_COLUMN];
+    drawRow(
+      M,
+      bandA,
+      valuesA.map((v, i) => (i === ORDER_SHEET_ARTWORK_COLUMN ? "" : v)),
+      { size: 5.5, height: vA },
+    );
+    // Foto do produto na célula "Picture" e o link das artes na da arte.
+    const cellX = (col: number) =>
+      M + bandA.slice(0, col).reduce((a, b) => a + b, 0);
+    const photo = item.photoDocumentId
+      ? input.photos?.get(item.photoDocumentId)
+      : null;
+    if (photo)
+      pdf.image(
+        cellX(ORDER_SHEET_PICTURE_COLUMN) + 2,
+        rowY + 2,
+        bandA[ORDER_SHEET_PICTURE_COLUMN] - 4,
+        vA - 4,
+        photo,
+      );
+    const artX = cellX(ORDER_SHEET_ARTWORK_COLUMN);
+    const artW = bandA[ORDER_SHEET_ARTWORK_COLUMN];
+    pdfWrap(artwork, 8, artW - 8, true).forEach((line, li) =>
+      pdf.text(artX + 4, rowY + vA / 2 - 6 + li * 9.5, line, {
+        size: 8,
+        bold: true,
+        color: BLUE,
+      }),
+    );
+    if (input.artworkUrl)
+      pdf.link(
+        cellX(ORDER_SHEET_ARTWORK_COLUMN),
+        rowY,
+        bandA[ORDER_SHEET_ARTWORK_COLUMN],
+        vA,
+        input.artworkUrl,
+      );
     drawRow(M, bandB, bandBLabels, { size: 5.2, height: hB });
     drawRow(M, bandB, valuesB, { size: 6, height: vB });
     // Comentários do item e a fábrica.
@@ -320,6 +428,11 @@ export function renderOrderSheetPdf(input: {
       y += height;
     }
   }
+  /* ---------------------------------------------------------------- */
+  /* Shipping Mark                                                     */
+  /* ---------------------------------------------------------------- */
+  newPage();
+  pdf.image(M, y, usable, bottom - y, fromBase64(ORDER_SHEET_SHIPPING_MARK));
   footer();
   return pdf.build();
 }

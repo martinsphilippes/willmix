@@ -1,3 +1,5 @@
+import { isMainSupplierType } from "@/lib/sankhya-supplier";
+import { BOOK_FACTORY_MATCH_TYPES } from "@/lib/booking-lots";
 import "server-only";
 
 import {
@@ -7,6 +9,7 @@ import {
   getStore,
   type ImportBatch,
   type Party,
+  type PartyType,
   type Product,
   type SheetCurrency,
   type SheetIncoterm,
@@ -529,6 +532,12 @@ export function parseProductSheet(
   options: {
     sheet?: string | null;
     defaultCurrency?: SheetCurrency | null;
+    /**
+     * Teto de produtos da aba (padrão `MAX_SHEET_PRODUCTS`, o da importação
+     * de produtos). `null`: sem teto aqui; o book confere o total pelas
+     * Configurações (`bookingMaxItems`, dono, 05/12/2026).
+     */
+    maxProducts?: number | null;
   } = {},
 ): ParsedSheet {
   // Excel atual (.xlsx, ZIP) ou antigo (.xls, OLE/BIFF8): o mesmo leitor por trás.
@@ -717,7 +726,11 @@ export function parseProductSheet(
     warnings,
     photoColumn,
   );
-  if (groups.length > MAX_SHEET_PRODUCTS)
+  const maxProducts =
+    options.maxProducts === undefined
+      ? MAX_SHEET_PRODUCTS
+      : options.maxProducts;
+  if (maxProducts !== null && groups.length > maxProducts)
     throw new SheetImportError("too_many");
   return {
     sheetName,
@@ -1296,7 +1309,10 @@ async function resolveSupplier(
   if (!name) return null;
   const party = await store.create("parties", {
     ...PARTY_EXTRA_DEFAULTS,
-    type: "supplier",
+    // O fornecedor que vem de dentro da planilha (nome ou nº da loja) é a
+    // fábrica: nasce Factory (dono, 07/12/2026). O escolhido na tela já é
+    // um cadastro e não passa por aqui.
+    type: "factory",
     name: name.slice(0, 160),
     country: "China",
     email: null,
@@ -1428,7 +1444,7 @@ export async function importProductSheet(
   if (
     options.supplierId &&
     (!chosenSupplier ||
-      chosenSupplier.type !== "supplier" ||
+      !isMainSupplierType(chosenSupplier.type) ||
       !chosenSupplier.active)
   )
     throw new SheetImportError("supplier_invalid");
@@ -1444,7 +1460,11 @@ export async function importProductSheet(
   });
 
   const [suppliers, products] = await Promise.all([
-    store.list("parties", { filter: { type: "supplier" } }),
+    // O fornecedor de dentro da planilha é a fábrica: procurado entre as
+    // Factory e o cadastro antigo de Fornecedor (dono, 07/12/2026).
+    store.list("parties", {
+      filter: { type: [...BOOK_FACTORY_MATCH_TYPES] as PartyType[] },
+    }),
     store.list("products"),
   ]);
   const ctx: ImportContext = {
@@ -1590,19 +1610,47 @@ async function attachGroupPhotos(
  * fornecedor (ou sem fornecedor); nome igual de outro fornecedor vira produto
  * novo, com o fornecedor no nome.
  */
-function matchProduct(
+/**
+ * O fornecedor principal do produto: o escolhido na tela ou o cadastro antigo
+ * de Fornecedor achado pela planilha; a Factory fica fora (dono, 07/12/2026).
+ */
+const mainSupplierId = (party: Party | null | undefined) =>
+  party && isMainSupplierType(party.type) ? party.id : null;
+
+async function matchProduct(
   products: Product[],
   lineId: string,
   name: string,
   supplierId: string | null,
   supplierName: string | null,
-): { existing: Product | undefined; name: string } {
+  factory: Party | null = null,
+): Promise<{ existing: Product | undefined; name: string }> {
   const sameName = products.filter(
     (p) => p.lineId === lineId && norm(p.name) === norm(name),
   );
-  const existing = sameName.find(
-    (p) => !p.supplierId || !supplierId || p.supplierId === supplierId,
-  );
+  let existing: Product | undefined;
+  if (factory && !supplierId) {
+    // Só a Factory da planilha (ela não é o fornecedor principal; dono,
+    // 07/12/2026): o produto dela é o sem fornecedor principal cuja ficha
+    // mestre é da mesma fábrica (nome ou nº da loja) ou não diz a fábrica.
+    for (const p of sameName) {
+      if (p.supplierId) continue;
+      const sheet = await getProductSheet(p.id).catch(() => null);
+      const sheetName = norm(sheet?.supplierName);
+      const sheetStore = norm(sheet?.supplierStore);
+      const same =
+        (!sheetName && !sheetStore) ||
+        (!!sheetName && sheetName === norm(factory.name)) ||
+        (!!sheetStore && sheetStore === norm(factory.storeNumber));
+      if (same) {
+        existing = p;
+        break;
+      }
+    }
+  } else
+    existing = sameName.find(
+      (p) => !p.supplierId || !supplierId || p.supplierId === supplierId,
+    );
   if (!existing && sameName.length && supplierName)
     return { existing, name: `${name} · ${supplierName}`.slice(0, 160) };
   return { existing, name };
@@ -1642,7 +1690,8 @@ async function importAsProducts(ctx: ImportContext): Promise<void> {
         : await resolveSupplier(user, group.reading, suppliers);
       if (supplier?.created) summary.suppliersCreated++;
       result.supplierName = supplier?.party.name ?? null;
-      const supplierId = supplier?.party.id ?? null;
+      // A Factory da planilha não é o fornecedor principal do produto.
+      const supplierId = mainSupplierId(supplier?.party);
       const supplierSku =
         typeof group.reading.factoryItemCode === "string"
           ? group.reading.factoryItemCode.slice(0, 60)
@@ -1654,12 +1703,13 @@ async function importAsProducts(ctx: ImportContext): Promise<void> {
       };
       // Mesmo nome na mesma linha: só do mesmo fornecedor (ou sem fornecedor).
       // Nome igual de outro fornecedor: produto novo, com o fornecedor no nome.
-      const matched = matchProduct(
+      const matched = await matchProduct(
         products,
         options.lineId,
         result.name,
         supplierId,
         supplier?.party.name ?? null,
+        supplierId ? null : (supplier?.party ?? null),
       );
       let existing = matched.existing;
       let name = matched.name;
@@ -1849,7 +1899,7 @@ async function importAsVariants(ctx: ImportContext): Promise<void> {
       : await resolveSupplier(user, first.reading, suppliers);
     if (supplier?.created) summary.suppliersCreated++;
     result.supplierName = supplier?.party.name ?? null;
-    const supplierId = supplier?.party.id ?? null;
+    const supplierId = mainSupplierId(supplier?.party);
     const supplierOf = (g: ProductGroup) =>
       typeof g.reading.supplierName === "string" ? g.reading.supplierName : "";
     const others = [
@@ -1865,12 +1915,13 @@ async function importAsVariants(ctx: ImportContext): Promise<void> {
       typeof first.reading.factoryItemCode === "string"
         ? first.reading.factoryItemCode.slice(0, 60)
         : null;
-    const matched = matchProduct(
+    const matched = await matchProduct(
       products,
       options.lineId,
       result.name,
       supplierId,
       supplier?.party.name ?? null,
+      supplierId ? null : (supplier?.party ?? null),
     );
     const existing = matched.existing;
     const name = matched.name;

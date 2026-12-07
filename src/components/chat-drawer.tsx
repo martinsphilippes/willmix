@@ -178,6 +178,8 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
   const [partyFilter, setPartyFilter] = useState<string | null>(null);
   /** Lista "Escolher conversa" aberta. */
   const [picking, setPicking] = useState(false);
+  // Conversa presa a uma empresa e a um item (tela do produto no passo).
+  const [locked, setLocked] = useState(false);
   const [itemId, setItemId] = useState<string | null>(null);
   /** Rascunho de cada conversa (pessoa + assunto), para não ir para outra. */
   const drafts = useRef(new Map<string, string>());
@@ -277,7 +279,8 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
       setError(null);
       const res = await chatOpenAction({
         orderId: c.kind === "order" ? c.id : null,
-        requestId: c.kind === "request" ? c.id : null,
+        requestId: c.kind === "request" || c.kind === "batch" ? c.id : null,
+        batch: c.kind === "batch",
         orderItemId: c.kind === "order" ? item : null,
         draftId: c.kind === "draft" ? c.id : null,
         peerUserId: peer,
@@ -327,6 +330,7 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
       const res = await chatContextAction({
         orderId: detail.orderId ?? null,
         requestId: detail.requestId ?? null,
+        batch: !!detail.batch,
         draftId: detail.draftId ?? null,
       });
       if (!res.ok) {
@@ -337,12 +341,16 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
       const c = res.data;
       setCtx(c);
       drafts.current.clear();
+      // Presa: quem é de fora só fala com a Wellmix (fica só o item preso).
+      const lock = !!detail.lock;
       const filter =
-        !c.own && c.participants.some((p) => p.partyId === detail.partyId)
+        (lock && !c.own && !!detail.partyId) ||
+        (!c.own && c.participants.some((p) => p.partyId === detail.partyId))
           ? detail.partyId!
           : null;
       const peer = defaultPeer(c, detail.peerUserId ?? null, filter);
       const item = detail.orderItemId ?? null;
+      setLocked(lock);
       setPartyFilter(filter);
       setPicking(!peer);
       setPeerId(peer);
@@ -426,6 +434,12 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
     if (peer) setPicking(false);
     if (ctx) void openTopic(ctx, peer, item);
   };
+  // Quantas pessoas dá para escolher (presa a uma empresa: só as dela).
+  const lockedPeers = !ctx
+    ? 0
+    : locked && partyFilter
+      ? ctx.peers.filter((p) => p.partyId === partyFilter).length
+      : ctx.peers.length;
   // Escreve só com a conversa carregada e aberta para quem vê (nem a antiga,
   // nem o administrador lendo a de outros, nem com a outra pessoa sem login).
   const writable = !!topic && !!view?.identity.canWrite;
@@ -509,13 +523,13 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
               <p className="mt-0.5 text-sm text-zinc-500">
                 {loading && peerId
                   ? labels.loading
-                  : ctx.peers.length
+                  : lockedPeers
                     ? labels.identity.pickFirst
                     : labels.identity.noPeers}
               </p>
             }
             action={
-              ctx.peers.length > 1 || (ctx.peers.length === 1 && !peerId) ? (
+              lockedPeers > 1 || (lockedPeers === 1 && !peerId) ? (
                 <button
                   type="button"
                   onClick={() => setPicking((v) => !v)}
@@ -523,7 +537,7 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
                   className={chip(picking)}
                   data-chat-choose
                 >
-                  {labels.identity.choose} ({ctx.peers.length})
+                  {labels.identity.choose} ({lockedPeers})
                 </button>
               ) : null
             }
@@ -535,12 +549,13 @@ export function ChatDrawer({ labels }: { labels: ChatDrawerLabels }) {
               partyFilter={partyFilter}
               onFilter={setPartyFilter}
               onPick={(id) => choose(id, itemId)}
+              locked={locked}
               labels={labels.identity}
               chip={chip}
             />
           ) : null}
           {/* Sobre: o pedido inteiro ou um item (a conversa desce até o produto). */}
-          {ctx.kind === "order" && ctx.items.length ? (
+          {ctx.kind === "order" && ctx.items.length && !locked ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
                 {labels.about}
@@ -841,20 +856,24 @@ function PeerPicker({
   onPick,
   labels,
   chip,
+  locked = false,
 }: {
   ctx: ChatContext;
   peerId: string | null;
   partyFilter: string | null;
   onFilter: (id: string | null) => void;
   onPick: (id: string) => void;
+  /** Conversa presa a uma empresa: sem o filtro das outras. */
+  locked?: boolean;
   labels: ChatIdentityLabels;
   chip: (active: boolean) => string;
 }) {
-  const companies = ctx.own
-    ? []
-    : ctx.participants.filter((p) =>
-        ctx.peers.some((x) => x.partyId === p.partyId),
-      );
+  const companies =
+    ctx.own || locked
+      ? []
+      : ctx.participants.filter((p) =>
+          ctx.peers.some((x) => x.partyId === p.partyId),
+        );
   const list: ChatPeerOption[] = partyFilter
     ? ctx.peers.filter((p) => p.partyId === partyFilter)
     : ctx.peers;

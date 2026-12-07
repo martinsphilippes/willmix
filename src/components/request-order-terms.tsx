@@ -193,8 +193,9 @@ export function RequestOrderTerms({
   labels: RequestOrderTermsLabels;
   initial?: OrderTermsInitial;
   /**
-   * Formas de pagamento ativas de Configurações → Formas de pagamento do
-   * cliente (dono, 16/11/2026), na ordem da lista.
+   * Formas de pagamento (dono, 16/11/2026): desde 03/12/2026, as condições
+   * do Sankhya usadas para cliente (Cadastros → Condições de pagamento), na
+   * ordem do código.
    */
   paymentPlans?: RequestPaymentPlan[];
   /**
@@ -790,6 +791,7 @@ export function RequestOrderTerms({
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={labels.country}>
                 <Select
+                  search
                   name="originCountry"
                   value={country}
                   required
@@ -815,6 +817,7 @@ export function RequestOrderTerms({
               </Field>
               <Field label={labels.group}>
                 <Select
+                  search
                   name="productFamily"
                   value={family}
                   required
@@ -943,6 +946,7 @@ function CarrierPicker({
         {label}
       </label>
       <Select
+        search
         name={name}
         value={value}
         onChange={(e) => setPick(e.target.value)}
@@ -1078,6 +1082,7 @@ function PaymentPlanField({
     <div className="grid gap-3 sm:grid-cols-2" data-order-terms-payment>
       <Field label={labels.plan} hint={labels.hint}>
         <Select
+          search
           name="paymentPlanId"
           required
           value={value}

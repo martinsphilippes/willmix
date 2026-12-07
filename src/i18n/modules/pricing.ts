@@ -28,7 +28,7 @@ export const pt = {
     "Ao selecionar o fornecedor, o valor ao cliente vem calculado: preço da ficha × quantidade convertido pela PTAX do dia + frete + imposto de importação + IPI da ficha, mais a margem. O operador ainda pode ajustar.",
   "pricing.settings.margin": "Margem geral (%)",
   "pricing.settings.marginHint":
-    "Vale quando o cliente e a linha do produto não têm margem própria.",
+    "Vale quando o cliente e o grupo do produto não têm margem própria.",
   "pricing.settings.freight": "Frete marítimo estimado por CBM",
   "pricing.settings.freightHint":
     "Vazio: sem estimativa (o operador informa o frete da companhia marítima).",
@@ -36,13 +36,13 @@ export const pt = {
   "pricing.settings.fx": "Câmbio do dia",
   "pricing.settings.fxManualHint":
     'Câmbio manual de reserva: só é usado se nenhuma cotação tiver sido obtida. "Buscar cotações" consulta a do dia e preenche os três campos.',
-  "pricing.settings.byLine": "Margem por linha de produto (facultativa)",
+  "pricing.settings.byLine": "Margem por grupo de produto (facultativa)",
   "pricing.settings.byOptionalHint":
     "Vazio: usa a margem geral. Vale quando o cliente não tem margem própria.",
   "pricing.settings.byCustomer": "Margem por cliente (facultativa)",
   "pricing.settings.byCustomerHint":
     "Vazio: usa a da linha ou a geral. Tem prioridade sobre as demais.",
-  "pricing.settings.inherit": "linha/geral",
+  "pricing.settings.inherit": "grupo/geral",
   "pricing.settings.byCustomerFew":
     "Aparecem os clientes com margem própria. Para dar margem a outro, busque abaixo.",
   "pricing.settings.addCustomer": "Incluir cliente",
@@ -66,7 +66,7 @@ export const pt = {
   "pricing.calc.landed": "Custo importado",
   "pricing.calc.margin": "Margem {pct}% ({source})",
   "pricing.calc.source.customer": "do cliente",
-  "pricing.calc.source.line": "da linha",
+  "pricing.calc.source.line": "do grupo",
   "pricing.calc.source.default": "geral",
   "pricing.calc.sell": "Valor ao cliente",
   "pricing.calc.inCurrency": "Em {currency} (câmbio {rate})",
@@ -134,7 +134,7 @@ export const en: Record<keyof typeof pt, string> = {
     "When the supplier is selected, the customer value is calculated: sheet price × quantity converted at today's PTAX + freight + import duty + IPI from the sheet, plus the margin. The operator can still adjust it.",
   "pricing.settings.margin": "Default margin (%)",
   "pricing.settings.marginHint":
-    "Used when neither the customer nor the product line has its own margin.",
+    "Used when neither the customer nor the product group has its own margin.",
   "pricing.settings.freight": "Estimated freight per CBM",
   "pricing.settings.freightHint":
     "Empty: no estimate (the operator enters the shipping line's freight).",
@@ -142,13 +142,13 @@ export const en: Record<keyof typeof pt, string> = {
   "pricing.settings.fx": "Today's exchange rate",
   "pricing.settings.fxManualHint":
     'Manual fallback rate: only used if no rate has ever been obtained. "Fetch rates" gets today\'s rates and fills all three fields.',
-  "pricing.settings.byLine": "Margin per product line (optional)",
+  "pricing.settings.byLine": "Margin per product group (optional)",
   "pricing.settings.byOptionalHint":
     "Empty: uses the default margin. Applies when the customer has no margin of its own.",
   "pricing.settings.byCustomer": "Margin per customer (optional)",
   "pricing.settings.byCustomerHint":
     "Empty: uses the line or default margin. Takes priority over the others.",
-  "pricing.settings.inherit": "line/default",
+  "pricing.settings.inherit": "group/default",
   "pricing.settings.byCustomerFew":
     "Customers with their own margin are listed. To set a margin for another one, search below.",
   "pricing.settings.addCustomer": "Add customer",
@@ -172,7 +172,7 @@ export const en: Record<keyof typeof pt, string> = {
   "pricing.calc.landed": "Landed cost",
   "pricing.calc.margin": "Margin {pct}% ({source})",
   "pricing.calc.source.customer": "customer",
-  "pricing.calc.source.line": "product line",
+  "pricing.calc.source.line": "product group",
   "pricing.calc.source.default": "default",
   "pricing.calc.sell": "Customer value",
   "pricing.calc.inCurrency": "In {currency} (rate {rate})",
@@ -233,20 +233,20 @@ export const zh: Record<keyof typeof pt, string> = {
   "pricing.settings.hint":
     "选择供应商时自动计算客户价格：采购单价格 × 数量，按当日 PTAX 汇率换算，加运费、进口税和 IPI，再加利润率。操作员仍可调整。",
   "pricing.settings.margin": "默认利润率（%）",
-  "pricing.settings.marginHint": "客户和产品线都没有单独利润率时使用。",
+  "pricing.settings.marginHint": "客户和产品分组都没有单独利润率时使用。",
   "pricing.settings.freight": "每立方米预估运费",
   "pricing.settings.freightHint": "留空：不预估（由操作员填写船公司运费）。",
   "pricing.settings.freightCurrency": "运费币种",
   "pricing.settings.fx": "当日汇率",
   "pricing.settings.fxManualHint":
     "手动备用汇率：仅在从未获取任何汇率时使用。“获取汇率”可查询当日汇率并填入三个字段。",
-  "pricing.settings.byLine": "按产品线利润率（可选）",
+  "pricing.settings.byLine": "按产品分组利润率（可选）",
   "pricing.settings.byOptionalHint":
     "留空：使用默认利润率。客户无单独利润率时适用。",
   "pricing.settings.byCustomer": "按客户利润率（可选）",
   "pricing.settings.byCustomerHint":
     "留空：使用产品线或默认利润率。优先于其他设置。",
-  "pricing.settings.inherit": "产品线/默认",
+  "pricing.settings.inherit": "分组/默认",
   "pricing.settings.byCustomerFew":
     "列出已有单独利润率的客户。要为其他客户设置，请在下方搜索。",
   "pricing.settings.addCustomer": "添加客户",
@@ -268,7 +268,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "pricing.calc.landed": "到岸成本",
   "pricing.calc.margin": "利润率 {pct}%（{source}）",
   "pricing.calc.source.customer": "客户",
-  "pricing.calc.source.line": "产品线",
+  "pricing.calc.source.line": "产品分组",
   "pricing.calc.source.default": "默认",
   "pricing.calc.sell": "客户价格",
   "pricing.calc.inCurrency": "折合 {currency}（汇率 {rate}）",

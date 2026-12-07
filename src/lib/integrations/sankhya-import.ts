@@ -2,33 +2,17 @@ import "server-only";
 import {
   getStore,
   LINE_EXTRA_DEFAULTS,
-  ORDER_EXTRA_DEFAULTS,
   PARTY_EXTRA_DEFAULTS,
-  PAYMENT_EXTRA_DEFAULTS,
   PRODUCT_EXTRA_DEFAULTS,
-  REQUEST_EXTRA_DEFAULTS,
-  type Order,
   type Party,
   type Product,
   type ProductLine,
   type User,
 } from "@/lib/db";
-import { STAGE_KEYS } from "@/lib/db/schema";
 import { DEFAULT_PREPARATION_REQUIREMENTS } from "@/lib/workflow/templates";
-import { createOrderRequirements } from "@/lib/workflow/engine";
 import { audit } from "@/lib/services/audit";
 import type { SankhyaRow } from "./sankhya-client";
-import {
-  convert,
-  isInternalGroup,
-  refsOf,
-  sankhyaDate,
-  TOP_STAGES,
-  topMilestone,
-} from "./sankhya-mapping";
-import { legacyGroupOfItem, milestoneRank } from "@/lib/milestones";
-import { milestoneOfItem } from "@/lib/milestone-release";
-import type { ImportSet } from "./sankhya-sample";
+import { convert, isInternalGroup, refsOf } from "./sankhya-mapping";
 import {
   productSupplierFromView,
   viewSnapshot,
@@ -38,25 +22,24 @@ import {
   partnerContacts,
   partnerExtras,
   productExtras,
-  titleTypeNames,
   type PartnerExtra,
   type ProductExtra,
 } from "./sankhya-relations";
-import {
-  DEFAULT_SANKHYA_ERP,
-  getSankhyaErpSettings,
-  type SankhyaErpSettings,
-} from "./sankhya-settings";
+import { DEFAULT_SANKHYA_ERP, getSankhyaErpSettings } from "./sankhya-settings";
 import { pendingPartySync, pendingProductSync } from "@/lib/sankhya-pending";
 import {
+  findSankhyaPartner,
   findSankhyaSupplier,
   isSankhyaSupplierType,
   sankhyaSuppliersByCode,
+  supplierTypeFromView,
+  carrierFlag,
+  sankhyaPartnerType,
 } from "@/lib/sankhya-supplier";
 
 /*
  * Grava no portal o que veio do Sankhya (aba Carga do Sankhya; docs/SANKHYA.md):
- * a amostra (notas com tudo o que elas usam) e a carga completa de cadastros
+ * a carga completa de cadastros
  * (fornecedores, clientes, produtos, linhas e condições de pagamento).
  *
  * Decisões da Wellmix: pedidos entram como pedidos normais, a TOP define a
@@ -130,12 +113,6 @@ const filled = <T extends Record<string, unknown>>(data: T): Partial<T> =>
 /** Marca o que veio do Sankhya como sincronizado (não volta para lá). */
 const syncedNow = () => new Date(Date.now() + 10_000).toISOString();
 
-/** "AAAA-MM-DD" → ISO ao meio-dia de Brasília (evita virar o dia). */
-const isoOf = (value: unknown) => {
-  const day = sankhyaDate(value);
-  return day ? `${day}T15:00:00.000Z` : null;
-};
-
 /* ------------------------------------------------------------------------ */
 /* Contexto: cadastros do portal carregados uma vez por lote                 */
 /* ------------------------------------------------------------------------ */
@@ -155,6 +132,11 @@ export interface ImportContext {
    * ser enviado, então o Sankhya segue mandando (nulo).
    */
   protectSince: string | null;
+  /**
+   * Contexto só com os cadastros do lote (carga completa, 07/12/2026): quem
+   * precisa de um parceiro fora do escopo o busca por `ensureParties`.
+   */
+  scoped?: boolean;
 }
 
 /** Motivo gravado na linha do cadastro que a carga não sobrescreveu. */
@@ -169,7 +151,8 @@ export const PROTECTED_REASON =
 export interface ContextScope {
   parties: string[];
   products: string[];
-  lines: string[];
+  /** "all": a tabela inteira (poucas linhas; o grupo também casa pelo nome). */
+  lines: string[] | "all";
 }
 
 export async function importContext(
@@ -208,7 +191,9 @@ export async function importContext(
     return [...coded, ...portal];
   };
   const [lines, parties, products] = await Promise.all([
-    byCodes("product_lines", scope.lines),
+    scope.lines === "all"
+      ? store.list("product_lines")
+      : byCodes("product_lines", scope.lines),
     byCodes("parties", scope.parties),
     byCodes("products", scope.products),
   ]);
@@ -220,7 +205,25 @@ export async function importContext(
     parties: parties as Party[],
     products: products as Product[],
     protectSince,
+    scoped: true,
   };
+}
+
+/**
+ * Contexto com escopo: traz os parceiros destes códigos que ainda não estão
+ * nele (o fornecedor da última nota de importação só se conhece no meio da
+ * gravação dos produtos). Sem escopo, já tem todos.
+ */
+export async function ensureParties(ctx: ImportContext, codes: string[]) {
+  if (!ctx.scoped) return;
+  const have = new Set(ctx.parties.map((p) => p.sankhyaCode));
+  const missing = [...new Set(codes.filter((c) => c && !have.has(c)))];
+  if (!missing.length) return;
+  const found = await getStore().list("parties", {
+    filter: { sankhyaCode: missing } as never,
+  });
+  const ids = new Set(ctx.parties.map((p) => p.id));
+  for (const p of found as Party[]) if (!ids.has(p.id)) ctx.parties.push(p);
 }
 
 /* ---- Linhas de produto (grupos) ---- */
@@ -328,6 +331,13 @@ function productFields(row: SankhyaRow) {
  * caixas) e da descrição complementar: só preenchem o que estiver vazio no
  * portal (a negociação feita no portal vale mais).
  */
+function supplierCodeOf(row: SankhyaRow, extra: ProductExtra | undefined) {
+  const principal = code(row.CODPARCFORN);
+  return principal && principal !== "0"
+    ? String(Number(principal))
+    : (extra?.supplierCode ?? null);
+}
+
 function productExtraFields(
   ctx: ImportContext,
   row: SankhyaRow,
@@ -337,11 +347,7 @@ function productExtraFields(
   // Fornecedor principal do cadastro do produto (TGFPRO.CODPARCFORN; dono,
   // 20/11/2026) antes do fornecedor da última nota de importação. Só preenche
   // o produto sem fornecedor no portal.
-  const principal = code(row.CODPARCFORN);
-  const supplierCode =
-    principal && principal !== "0"
-      ? String(Number(principal))
-      : (extra?.supplierCode ?? null);
+  const supplierCode = supplierCodeOf(row, extra);
   // Fornecedor, Trading, Supplier ou Factory do código (src/lib/sankhya-supplier.ts).
   const supplier = supplierCode
     ? findSankhyaSupplier(ctx.parties, supplierCode)
@@ -387,6 +393,13 @@ export async function upsertProducts(
   const known = new Set(ctx.products.map((p) => p.sankhyaCode));
   const extras = await productExtras(
     extrasOnlyNew ? rows.filter((r) => !known.has(code(r.CODPROD))) : rows,
+  );
+  await ensureParties(
+    ctx,
+    [
+      ...rows.map((r) => supplierCodeOf(r, undefined)),
+      ...[...extras.values()].map((e) => e?.supplierCode ?? ""),
+    ].filter((c): c is string => !!c),
   );
   const byCode = new Map<
     string,
@@ -519,6 +532,16 @@ interface PartyData {
   active: boolean;
   /** Campos a mais do cadastro (ex.: grupo econômico da view de clientes). */
   more?: Partial<Party>;
+  /**
+   * Tipo do fornecedor dado pelo Sankhya (`TIPO_FORNECEDOR` da view; dono,
+   * 03/12/2026): Fornecedor, Trading ou Factory. Nulo: o tipo do portal fica.
+   */
+  sankhyaType?: Party["type"] | null;
+  /**
+   * Cadastro do código a usar antes do fornecedor: o de outro tipo que já é
+   * o desta linha (a Transportadora do código; dono, 07/12/2026).
+   */
+  matchType?: Party["type"] | null;
 }
 
 export async function upsertParty(
@@ -533,9 +556,14 @@ export async function upsertParty(
   // sendo o do código: é atualizado (sem mudar o tipo), não duplicado
   // (src/lib/sankhya-supplier.ts).
   let party =
-    data.type === "supplier"
-      ? findSankhyaSupplier(ctx.parties, key)
-      : ctx.parties.find((p) => p.sankhyaCode === key && p.type === data.type);
+    (data.matchType
+      ? ctx.parties.find(
+          (p) => p.sankhyaCode === key && p.type === data.matchType,
+        )
+      : undefined) ??
+    (data.type === "supplier"
+      ? findSankhyaPartner(ctx.parties, key)
+      : ctx.parties.find((p) => p.sankhyaCode === key && p.type === data.type));
   let outcome: ImportOutcome = "existing";
   const fields = {
     name: data.name,
@@ -584,9 +612,15 @@ export async function upsertParty(
     });
     return party;
   }
+  // O tipo dado pelo Sankhya vale por cima do portal (dono, 03/12/2026).
+  const retype =
+    party && data.sankhyaType && party.type !== data.sankhyaType
+      ? { from: party.type, to: data.sankhyaType }
+      : null;
   if (party && ctx.update) {
     party = await store.update("parties", party.id, {
       ...fields,
+      ...(retype ? { type: retype.to } : {}),
       sankhyaSyncedAt: syncedNow(),
     });
     outcome = "updated";
@@ -594,7 +628,10 @@ export async function upsertParty(
   if (!party) {
     party = ctx.parties.find(
       (p) =>
-        p.type === data.type &&
+        // Supplier/Trading e Factory nascidos no portal também são o
+        // fornecedor do Sankhya (vão com o AD_TIPOFORN; 03/12/2026).
+        (p.type === data.type ||
+          (data.type === "supplier" && isSankhyaSupplierType(p.type))) &&
         !p.sankhyaCode &&
         ((data.taxId && (p.taxId ?? "").replace(/\D/g, "") === data.taxId) ||
           norm(p.name) === norm(data.name)),
@@ -621,7 +658,7 @@ export async function upsertParty(
     party = await store.create("parties", {
       ...PARTY_EXTRA_DEFAULTS,
       ...fields,
-      type: data.type,
+      type: data.sankhyaType ?? data.type,
       country: fields.country ?? null,
       notes: "Importado do Sankhya",
       sankhyaCode: key,
@@ -631,7 +668,16 @@ export async function upsertParty(
     outcome = "created";
   }
   replaceIn(ctx.parties, party);
-  ctx.out.push({ entity, code: key, outcome, id: party.id, label: party.name });
+  ctx.out.push({
+    entity,
+    code: key,
+    outcome,
+    id: party.id,
+    label: party.name,
+    ...(retype && outcome === "updated"
+      ? { reason: `tipo pelo Sankhya: ${retype.from} → ${retype.to}` }
+      : {}),
+  });
   return party;
 }
 
@@ -671,12 +717,11 @@ export async function upsertPartners(ctx: ImportContext, rows: SankhyaRow[]) {
     const key = code(row.CODPARC);
     const extra = extras.get(key);
     if (convert("sn", row.FORNECEDOR, row) === true)
-      await upsertParty(
-        ctx,
-        "partners",
-        key,
-        partnerData(row, "supplier", extra),
-      );
+      await upsertParty(ctx, "partners", key, {
+        ...partnerData(row, "supplier", extra),
+        // Transportadora pela TGFPAR (dono, 07/12/2026).
+        ...carrierMatch(ctx, key, row),
+      });
     else
       ctx.out.push({
         entity: "partners",
@@ -880,10 +925,30 @@ export function supplierViewData(
     address,
     sankhyaRefs: refs,
     active: convert("sn", row.ATIVO, row) !== false,
+    sankhyaType: supplierTypeFromView(row),
     more: {
       sankhyaSupplier: viewSnapshot(row),
       sankhyaSupplierAt: new Date().toISOString(),
     },
+  };
+}
+
+/**
+ * O cadastro e o tipo de uma linha de fornecedor do Sankhya (Transportadora;
+ * dono, 07/12/2026): com a marca de transportadora, a Transportadora do
+ * código, quando já existe, é o cadastro desta linha (não vira outra
+ * Transportadora no Fornecedor de mesmo código).
+ */
+function carrierMatch(ctx: ImportContext, key: string, row: SankhyaRow) {
+  const carrier =
+    carrierFlag(row) === true
+      ? ctx.parties.find((p) => p.sankhyaCode === key && p.type === "carrier")
+      : undefined;
+  const before = carrier ?? findSankhyaPartner(ctx.parties, key);
+  return {
+    before,
+    matchType: carrier ? ("carrier" as const) : null,
+    sankhyaType: sankhyaPartnerType(row, before?.type),
   };
 }
 
@@ -911,7 +976,10 @@ export async function upsertSuppliersFromView(
       continue;
     }
     const data = supplierViewData(row, contacts.get(key));
-    const before = findSankhyaSupplier(ctx.parties, key);
+    const match = carrierMatch(ctx, key, row);
+    data.matchType = match.matchType;
+    data.sankhyaType = match.sankhyaType;
+    const before = match.before;
     if (before?.sankhyaRefs)
       data.sankhyaRefs = { ...before.sankhyaRefs, ...data.sankhyaRefs };
     await upsertParty(ctx, "partners", key, data);
@@ -919,6 +987,46 @@ export async function upsertSuppliersFromView(
 }
 
 /* ---- Produto × fornecedor (VW_AD_PRODUTO_FORNECEDOR_WELL; 20/11/2026) ---- */
+
+/** Valor estável para comparar (chaves em ordem; ausente = nulo). */
+function stable(v: unknown): string {
+  if (v === undefined || v === null) return "null";
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (typeof v === "object")
+    return `{${Object.keys(v as Record<string, unknown>)
+      .sort()
+      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+      .map(
+        (k) =>
+          `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`,
+      )
+      .join(",")}}`;
+  return JSON.stringify(v);
+}
+
+/**
+ * A ligação já tem o que o Sankhya manda (portos, preferencial, validado,
+ * última compra e "na view"); a data da sincronização não conta.
+ */
+export function sameSankhyaLink(linkRow: object, sankhyaRow: object): boolean {
+  const link = linkRow as Record<string, unknown>;
+  const sankhya = sankhyaRow as Record<string, unknown>;
+  return Object.keys(sankhya)
+    .filter((k) => k !== "sankhyaSyncedAt")
+    .every((k) =>
+      k === "sankhyaLastPurchaseAt"
+        ? sameInstant(link[k], sankhya[k])
+        : stable(link[k]) === stable(sankhya[k]),
+    );
+}
+
+/** Mesma data, escrita de jeitos diferentes (o banco devolve com fuso). */
+function sameInstant(a: unknown, b: unknown): boolean {
+  if (a == null || b == null) return a == null && b == null;
+  const x = Date.parse(String(a));
+  const y = Date.parse(String(b));
+  return Number.isNaN(x) || Number.isNaN(y) ? a === b : x === y;
+}
 
 /**
  * Grava os vínculos produto × fornecedor do Sankhya em `product_suppliers`
@@ -1038,12 +1146,19 @@ export async function upsertProductSuppliers(
       let id: string;
       if (link) {
         const priced = link.price == null && last?.lastPrice != null;
-        const updated = await store.update("product_suppliers", link.id, {
-          ...sankhya,
-          ...(priced ? { price: last.lastPrice, currency } : {}),
-        });
-        replaceIn(existing, updated);
-        outcome = "updated";
+        if (!priced && sameSankhyaLink(link, sankhya)) {
+          // Nada mudou no Sankhya: não regrava (dono, 03/12/2026). A carga
+          // regravava as ~140 mil ligações toda noite, levava mais de 2 h e
+          // ficava mais exposta ao corte de conexão.
+          outcome = "existing";
+        } else {
+          const updated = await store.update("product_suppliers", link.id, {
+            ...sankhya,
+            ...(priced ? { price: last.lastPrice, currency } : {}),
+          });
+          replaceIn(existing, updated);
+          outcome = "updated";
+        }
         id = link.id;
       } else {
         const created = await store.create("product_suppliers", {
@@ -1095,7 +1210,11 @@ export async function upsertPaymentConditions(
 ) {
   const store = getStore();
   const existing = await store.list("payment_conditions");
-  for (const row of rows) {
+  // Uma linha por código (a consulta antiga agrupa; a nova já traz só a
+  // versão mais nova, mas um empate de DHALTER repete o código).
+  const byCode = new Map<number, SankhyaRow>();
+  for (const row of rows) byCode.set(Number(row.CODTIPVENDA), row);
+  for (const row of byCode.values()) {
     const value = Number(row.CODTIPVENDA);
     if (!Number.isInteger(value)) continue;
     const name =
@@ -1138,347 +1257,95 @@ export async function upsertPaymentConditions(
   }
 }
 
-/* ------------------------------------------------------------------------ */
-/* Amostra: notas com tudo o que elas usam                                  */
-/* ------------------------------------------------------------------------ */
-
-export async function importSankhyaSet(
-  user: User,
-  set: ImportSet,
-  erp: SankhyaErpSettings = DEFAULT_SANKHYA_ERP,
-  /** Rótulo da auditoria; null = quem chamou audita (carga completa). */
-  auditLabel: string | null = "sample",
-): Promise<ImportLine[]> {
-  const store = getStore();
-  const ctx = await importContext(user, false, {
-    parties: [
-      ...[...set.partners, ...(set.carriers ?? [])].map((r) => code(r.CODPARC)),
-      // Empresas (TSIEMP) são gravadas com o código "EMP-<CODEMP>".
-      ...[...(set.companies ?? []), ...set.orders].map(
-        (c) => `EMP-${code(c.CODEMP)}`,
-      ),
-    ],
-    products: set.products.map((r) => code(r.CODPROD)),
-    lines: set.groups.map((r) => code(r.CODGRUPOPROD)),
-  });
-
-  // Parceiros antes dos produtos: o fornecedor da última compra do produto
-  // é ligado pelo código do parceiro.
-  // Dados extras (cidade, endereço, contatos) só dos parceiros que ainda não
-  // estão no portal: nos que já estão, esta carga não atualiza nada (cada
-  // consulta a mais ao Sankhya atrasava a nota).
-  const knownParty = new Set(
-    ctx.parties.map(
-      (p) =>
-        `${isSankhyaSupplierType(p.type) ? "supplier" : p.type}:${p.sankhyaCode}`,
-    ),
-  );
-  const extras = await partnerExtras([
-    ...set.partners.filter(
-      (r) => !knownParty.has(`supplier:${code(r.CODPARC)}`),
-    ),
-    ...(set.carriers ?? []).filter(
-      (r) => !knownParty.has(`carrier:${code(r.CODPARC)}`),
-    ),
-  ]);
-  const supplierByCode = new Map<string, Party>();
-  for (const row of set.partners) {
-    const key = code(row.CODPARC);
-    supplierByCode.set(
-      key,
-      await upsertParty(
-        ctx,
-        "partners",
-        key,
-        partnerData(row, "supplier", extras.get(key)),
-      ),
-    );
-  }
-  const carrierByCode = new Map<string, Party>();
-  for (const row of set.carriers ?? []) {
-    const key = code(row.CODPARC);
-    carrierByCode.set(
-      key,
-      await upsertParty(
-        ctx,
-        "carriers",
-        key,
-        partnerData(row, "carrier", extras.get(key)),
-      ),
-    );
-  }
-
-  const lineByGroup = await upsertGroups(ctx, set.groups);
-  const productByCode = await upsertProducts(
-    ctx,
-    set.products,
-    lineByGroup,
-    erp.currency,
-    { extrasOnlyNew: !ctx.update },
-  );
-  const conditionByCode = new Map(
-    (await store.list("payment_conditions")).map((c) => [String(c.code), c]),
-  );
-  const titleNames = await titleTypeNames(set.financial);
-  const customerByEmp = new Map<string, Party>();
-  const companyName = (emp: string) =>
-    text(
-      set.companies.find((c) => code(c.CODEMP) === emp) ?? {},
-      "NOMEFANTASIA",
-    ) ?? `Empresa ${emp}`;
-  for (const emp of [
-    ...new Set(set.orders.map((o) => code(o.CODEMP)).filter(Boolean)),
+/**
+ * Nome da condição na linha da view de importação: a coluna de descrição que
+ * vier (o dicionário da view ainda não chegou), senão "Condição N".
+ */
+export function importConditionName(row: SankhyaRow, code: number): string {
+  for (const key of [
+    "DESCRICAO",
+    "DESCR_TIPO_NEGOCIACAO",
+    "DESCRTIPVENDA",
+    "TIPO_NEGOCIACAO",
+    "NOME_TIPO_NEGOCIACAO",
+    "CONDICAO",
+    "NOME",
   ]) {
-    customerByEmp.set(
-      emp,
-      await upsertParty(ctx, "companies", `EMP-${emp}`, {
-        type: "customer",
-        name: companyName(emp),
-        taxId: null,
+    const v = text(row, key);
+    if (v) return v;
+  }
+  const other = Object.keys(row).find(
+    (k) => /DESCR|NOME/.test(k.toUpperCase()) && text(row, k),
+  );
+  return (other && text(row, other)) || `Condição ${code}`;
+}
+
+/**
+ * Condições pela VW_AD_CONDPAGTO_IMPORT_WELL (técnico do Sankhya e dono,
+ * 03/12/2026): as da view ficam ativas, com o nome dela; as do Sankhya que
+ * não estão na view ficam inativas (não são apagadas, e a parte do portal,
+ * parcelas, alçada e juros, fica guardada). A condição criada no portal não
+ * muda. View vazia: nada muda (não desliga tudo por uma leitura ruim).
+ */
+export async function upsertImportConditions(
+  ctx: ImportContext,
+  rows: SankhyaRow[],
+) {
+  const store = getStore();
+  const existing = await store.list("payment_conditions");
+  const byCode = new Map<number, SankhyaRow>();
+  for (const row of rows) {
+    const value = Number(row.COD_TIPO_NEGOCIACAO ?? row.CODTIPVENDA);
+    if (Number.isInteger(value)) byCode.set(value, row);
+  }
+  if (!byCode.size) return;
+  for (const [value, row] of byCode) {
+    const name = importConditionName(row, value);
+    let found = existing.find((c) => c.code === value);
+    let outcome: ImportOutcome = "existing";
+    if (found && (found.name !== name || found.active !== true)) {
+      found = await store.update("payment_conditions", found.id, {
+        name,
         active: true,
-      }),
-    );
-  }
-
-  /* ---- Pedidos (com solicitação, itens e etapas pela TOP) ---- */
-  const out = ctx.out;
-  const orderByNunota = new Map<string, Order>();
-  for (const row of set.orders) {
-    const nunota = code(row.NUNOTA);
-    const top = Number(row.CODTIPOPER);
-    const [existing] = [
-      ...(await store.list("orders", {
-        filter: { sankhyaCode: nunota },
-        limit: 1,
-      })),
-      ...(await store.list("orders", {
-        filter: { erpNumber: nunota },
-        limit: 1,
-      })),
-    ];
-    if (existing) {
-      orderByNunota.set(nunota, existing);
-      out.push({
-        entity: "orders",
-        code: nunota,
-        outcome: "existing",
-        id: existing.id,
-        label: `#${existing.number}`,
+        updatedByUserId: ctx.user.id,
       });
-      continue;
+      outcome = "updated";
     }
-    const target = TOP_STAGES[top];
-    const supplier = supplierByCode.get(code(row.CODPARC));
-    const customer = customerByEmp.get(code(row.CODEMP));
-    const items = set.items.filter((i) => code(i.NUNOTA) === nunota);
-    const skip = (reason: string) =>
-      out.push({
-        entity: "orders",
-        code: nunota,
-        outcome: "skipped",
-        id: null,
-        label: `NUNOTA ${nunota}`,
-        reason,
+    if (!found) {
+      found = await store.create("payment_conditions", {
+        code: value,
+        name,
+        active: true,
+        notes: null,
+        source: "sankhya",
+        updatedByUserId: ctx.user.id,
       });
-    if (!target) {
-      skip(`TOP ${top} fora da tabela de etapas`);
-      continue;
+      existing.push(found);
+      outcome = "created";
     }
-    if (!supplier) {
-      skip(`parceiro ${code(row.CODPARC)} não encontrado`);
-      continue;
-    }
-    if (!customer) {
-      skip(`empresa ${code(row.CODEMP)} não encontrada`);
-      continue;
-    }
-    if (!items.length) {
-      skip("nota sem itens");
-      continue;
-    }
-
-    // Moeda: com câmbio no pedido, valores na moeda do pedido (USD); sem, R$.
-    const rate = number(row, "VLRMOEDA");
-    const fx = rate && rate > 0 ? rate : null;
-    const currency = fx ? erp.currency : "BRL";
-    const inCurrency = (v: number | null) =>
-      v == null ? null : fx ? round(v / fx) : v;
-
-    const first = items[0];
-    const firstProduct = productByCode.get(code(first.CODPROD)) ?? null;
-    const createdAt = isoOf(row.DTNEG) ?? new Date().toISOString();
-    const erpNumber =
-      erp.erpNumberField === "NUMNOTA" && code(row.NUMNOTA)
-        ? code(row.NUMNOTA)
-        : nunota;
-    const expected = sankhyaDate(row.DTPREVENT);
-    const note = [
-      `Importado do Sankhya: NUNOTA ${nunota}, TOP ${top} ${target.label}`,
-      fx && `câmbio ${String(fx).replace(".", ",")}`,
-      expected && `previsão de entrega ${expected}`,
-    ]
-      .filter(Boolean)
-      .join(", ");
-    const request = await store.create("requests", {
-      ...REQUEST_EXTRA_DEFAULTS,
-      customerId: customer.id,
-      createdByUserId: user.id,
-      productId: firstProduct?.id ?? null,
-      productName:
-        text(first, "DESCRPROD") ??
-        firstProduct?.name ??
-        `Produto ${code(first.CODPROD)}`,
-      description: note,
-      specification: null,
-      quantity: number(first, "QTDNEG") ?? 0,
-      unit: text(first, "CODVOL") ?? "UN",
-      deadline: null,
-      status: "ORDERED",
-      orderId: null,
-      sellPrice: null,
-      sellCurrency: null,
-      downPaymentAmount: null,
-      notes: note,
-      origin: "manual",
-    });
-    const order = await store.create("orders", {
-      ...ORDER_EXTRA_DEFAULTS,
-      number: await store.nextNumber("order_number"),
-      requestId: request.id,
-      customerId: customer.id,
-      supplierId: supplier.id,
-      lineId: firstProduct?.lineId ?? null,
-      status: "ORDER_CREATED",
-      currentStageId: null,
-      fobTotal: inCurrency(number(row, "VLRNOTA")),
-      fobCurrency: currency,
-      sellPrice: null,
-      sellCurrency: null,
-      erpSyncStatus: "synced",
-      erpNumber,
-      sankhyaCode: nunota,
-      sankhyaSyncedAt: syncedNow(),
-      // Agência de arte da linha (dono, 13/11/2026).
-      agencyId: await (
-        await import("@/lib/services/line-agency")
-      ).lineAgencyOf(firstProduct?.lineId),
-      brokerId: null,
-      shippingLineId: null,
-      carrierId: carrierByCode.get(code(row.CODPARCTRANSP))?.id ?? null,
-      closedAt: null,
-      notes: [note, text(row, "OBSERVACAO")].filter(Boolean).join("\n"),
-      incoterm: convert("incoterm", row.CIF_FOB, row) as string | null,
-      paymentConditionId:
-        conditionByCode.get(code(row.CODTIPVENDA))?.id ?? null,
-      fxRate: fx,
-      sankhyaRefs: refsOf(row),
-    });
-    await store.update("requests", request.id, { orderId: order.id });
-    // Itens em paralelo, 8 por vez (um por um custava uma ida ao banco cada).
-    const createItem = async (item: SankhyaRow) => {
-      const product = productByCode.get(code(item.CODPROD)) ?? null;
-      await store.create("order_items", {
-        orderId: order.id,
-        productId: product?.id ?? null,
-        name:
-          text(item, "DESCRPROD") ??
-          product?.name ??
-          `Produto ${code(item.CODPROD)}`,
-        quantity: number(item, "QTDNEG") ?? 0,
-        unit: text(item, "CODVOL") ?? "UN",
-        unitPrice: inCurrency(number(item, "VLRUNIT")),
-        sankhyaCode: code(item.SEQUENCIA) || null,
-        sankhyaRefs: refsOf(item),
-      });
-    };
-    for (let i = 0; i < items.length; i += 8)
-      await Promise.all(items.slice(i, i + 8).map(createItem));
-    await createOrderRequirements(order, undefined, { shadow: true });
-    await advanceMilestones(order.id, top, createdAt);
-    const saved = (await store.get("orders", order.id)) ?? order;
-    orderByNunota.set(nunota, saved);
-    out.push({
-      entity: "orders",
-      code: nunota,
-      outcome: "created",
-      id: order.id,
-      label: `#${order.number} · ${target.label}`,
+    ctx.out.push({
+      entity: "paymentConditions",
+      code: String(value),
+      outcome,
+      id: found.id,
+      label: found.name,
     });
   }
-
-  /* ---- Financeiro (títulos das notas, em R$) ---- */
-  for (const row of set.financial) {
-    const key = code(row.NUFIN);
-    const [existing] = await store.list("payments", {
-      filter: { sankhyaCode: key },
-      limit: 1,
-    });
-    if (existing) {
-      out.push({
-        entity: "financial",
-        code: key,
-        outcome: "existing",
-        id: existing.id,
-        label: `NUFIN ${key}`,
+  for (const c of existing)
+    if (c.source !== "portal" && c.active && !byCode.has(c.code)) {
+      await store.update("payment_conditions", c.id, {
+        active: false,
+        updatedByUserId: ctx.user.id,
       });
-      continue;
-    }
-    const order = orderByNunota.get(code(row.NUNOTA));
-    const direction = convert("recDesp", row.RECDESP, row) as
-      "customer_in" | "supplier_out" | null;
-    const amount = number(row, "VLRDESDOB");
-    if (!order || !direction || amount == null) {
-      out.push({
-        entity: "financial",
-        code: key,
-        outcome: "skipped",
-        id: null,
-        label: `NUFIN ${key}`,
-        reason: !order
-          ? "pedido da nota não importado"
-          : !direction
-            ? "RECDESP sem direção"
-            : "sem valor",
+      ctx.out.push({
+        entity: "paymentConditions",
+        code: String(c.code),
+        outcome: "updated",
+        id: c.id,
+        label: c.name,
+        reason: "fora da lista de importação do Sankhya",
       });
-      continue;
     }
-    const status = convert("paidAt", row.DHBAIXA, row) as
-      "pending" | "confirmed" | "received";
-    const payment = await store.create("payments", {
-      ...PAYMENT_EXTRA_DEFAULTS,
-      orderId: order.id,
-      requestId: null,
-      direction,
-      amount,
-      currency: "BRL",
-      fxRate: order.fxRate ?? null,
-      method: titleNames.get(code(row.CODTIPTIT)) ?? "Sankhya",
-      status,
-      proofDocumentId: null,
-      registeredByUserId: user.id,
-      confirmedByUserId: status === "pending" ? null : user.id,
-      confirmedAt: status === "pending" ? null : isoOf(row.DHBAIXA),
-      note: [
-        `Sankhya NUFIN ${key}`,
-        sankhyaDate(row.DTVENC) && `vencimento ${sankhyaDate(row.DTVENC)}`,
-        text(row, "HISTORICO"),
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      sankhyaCode: key,
-      sankhyaRefs: refsOf(row),
-    });
-    out.push({
-      entity: "financial",
-      code: key,
-      outcome: "created",
-      id: payment.id,
-      label: `NUFIN ${key} · R$ ${amount}`,
-    });
-  }
-
-  if (auditLabel) await auditImport(user, auditLabel, out);
-  return out;
 }
 
 /* ---- Locais de estoque (TGFLOC) ---- */
@@ -1660,72 +1527,3 @@ export async function auditImport(
  * fora das listas gerais (store.ts, `hidesHeld`). O botão Configurações →
  * Go-live tira a marca e desliga esta (src/lib/services/go-live.ts).
  */
-
-/**
- * Pedido histórico pelos marcos (fase 5d, docs/SANKHYA.md): TOP → marco
- * (`topMilestone`). Os itens dos marcos antes do marco da TOP ficam feitos
- * (e os que nasciam nas situações antigas antes da situação da TOP, como
- * antes); FINALIZADO encerra tudo. Fase 5g: sem etapas; os marcos são
- * sincronizados em sombra, com a espera do pedido e sem avisos nem eventos,
- * e gravam `orders.status` derivado do marco atual.
- */
-async function advanceMilestones(orderId: string, top: number, at: string) {
-  const target = TOP_STAGES[top];
-  if (!target) return;
-  const milestone = topMilestone(top);
-  const store = getStore();
-  const [order, requirements] = await Promise.all([
-    store.get("orders", orderId),
-    store.list("requirements", { filter: { orderId } }),
-  ]);
-  if (!order) return;
-  const closed = !!target.closed;
-  const targetRank = milestone ? milestoneRank(milestone) : 0;
-  const targetIndex = STAGE_KEYS.indexOf(target.stage);
-  const { historyHoldActive } = await import("@/lib/services/go-live");
-  const holding = await historyHoldActive();
-  const hold = holding ? { held: true } : {};
-  // Feito pela carga: o pedido encerrado, o item de um marco antes do da
-  // TOP ou da situação antiga antes da dela.
-  const before = (req: (typeof requirements)[number]) => {
-    if (closed) return true;
-    const key = milestoneOfItem(req);
-    if (key && milestoneRank(key) < targetRank) return true;
-    const group = legacyGroupOfItem(req, order);
-    return !!group && STAGE_KEYS.indexOf(group) < targetIndex;
-  };
-  // As gravações vão em paralelo (uma por vez, a nota levava ~15 s só aqui).
-  const writes: Array<() => Promise<unknown>> = [];
-  for (const req of requirements)
-    if (req.status === "pending" && before(req))
-      writes.push(() =>
-        store.update("requirements", req.id, {
-          status: "done",
-          note: "Marco concluído no Sankhya (carga do histórico)",
-          submittedAt: at,
-          ...hold,
-        }),
-      );
-    else if (holding)
-      writes.push(() => store.update("requirements", req.id, hold));
-  for (let i = 0; i < writes.length; i += 8)
-    await Promise.all(writes.slice(i, i + 8).map((w) => w()));
-  // A situação da TOP (fase 5g: os marcos sincronizados a seguir só a
-  // levam para a frente, `legacyStatusOf`).
-  await store.update("orders", orderId, {
-    status: closed ? "CLOSED" : target.stage,
-    currentStageId: null,
-    closedAt: closed ? at : null,
-    ...hold,
-  });
-  // Fase 5b (docs/MILESTONES.md): os marcos do pedido em sombra, na hora (a
-  // carga pode ter milhares de pedidos numa requisição), com a marca de
-  // espera do pedido e nunca avisando. Falha não para a carga: a migração
-  // refaz.
-  try {
-    const { syncMilestones } = await import("@/lib/services/order-milestones");
-    await syncMilestones(orderId, { shadow: true });
-  } catch (error) {
-    console.error("[milestones] carga do Sankhya", orderId, error);
-  }
-}

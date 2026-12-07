@@ -404,3 +404,13 @@ Pedido do dono (20/11/2026, com o print de Encomendas): a encomenda nº 9, confi
 - **Testes**:
   - `tests/unit/strategy-send.test.ts`: o título e o detalhe da pendência;
   - `tests/e2e/turns.spec.ts`: a venda confirmada pelo cliente, a pendência com o nº, o selo que envia num toque e a vez na Estratégia de compra.
+
+## 12. Encomendas: uma informação por coluna e a conversa do pedido inteiro (dono, 06/12/2026)
+
+Pelas "Regras de consistência" de docs/FLOW_MENU.md (uma informação por coluna; a conversa no mesmo nível da tela):
+
+- **Track ID** saiu da célula do Nº e ganhou coluna própria. Não é coluna padrão (docs/ORDER_TABLES.md), então fica no fim, com as colunas da tela, depois de Fornecedor; todos que já o viam continuam vendo (`data-order-col="track"`, `data-order-track`).
+- **Situação** (a antiga "Próxima ação") mostra só a ação ("Confirmar pedido"). Quem deve agir (a pessoa, a equipe ou o parceiro, com o balão "Quem pode agir") foi para a coluna nova **Com quem está**, também no fim, só para a Wellmix (`data-request-with=<passo>`; no rascunho, quem o salvou). Com ações paralelas, a lista aberta "N ações" continua na Situação como detalhe, cada uma com os produtos, quem age e o prazo. O filtro `?vez=` não mudou (é o Status).
+- **Status** ficou como estava: os selos "Aguardando cliente ×2" são um fato só (de quem é a vez), e o "×n" é quantos produtos do pedido estão nessa vez.
+- **Conversa do pedido**: o ícone da linha e o botão "Conversa do pedido" da página do pedido (`/app/requests/batch/<id>`, `data-batch-chat`) abrem a conversa do pedido inteiro, não a do primeiro produto. É um assunto novo, `conversation_topics.kind = "batch"`, preso em `requestId` à primeira solicitação do lote (mesmo `groupId`, a mais antiga; sem lote, a própria; `batchAnchor`), com as mesmas partes da conversa da solicitação (o login da Wellmix e o login do cliente que vê a encomenda; `ChatTargetDetail.batch`, `data-chat-open="batch:<id>"`). A conversa de cada produto (`kind = "request"`) não mudou. O banco guarda o tipo como texto: nada a publicar no Supabase.
+- O rascunho enviado (seção 8) passa a conversa dele para o pedido inteiro, não mais para o primeiro produto. As conversas antigas abertas pela lista ficam onde estavam (no assunto do primeiro produto).

@@ -22,6 +22,7 @@ import {
   type ScreenExceptions,
 } from "@/lib/auth/screen-picker";
 import { PermissionList, type PermissionGroup } from "./permission-list";
+import { SearchSelect } from "@/components/search-select";
 
 /*
  * Editar acessos de uma pessoa da equipe (dono, 14/11/2026; docs/ACCESS.md):
@@ -494,7 +495,8 @@ export function TeamAccessEditor({
               área junto. */}
           <label className="block sm:col-span-2">
             <span className={field}>{texts.position}</span>
-            <select
+            <SearchSelect
+              plain
               name="positionId"
               value={positionId}
               onChange={(e) => setPositionId(e.target.value)}
@@ -523,7 +525,7 @@ export function TeamAccessEditor({
                   </optgroup>
                 ) : null;
               })}
-            </select>
+            </SearchSelect>
             <span className="mt-1 block text-[11px] text-zinc-500">
               {texts.positionNote}
             </span>
@@ -574,7 +576,8 @@ export function TeamAccessEditor({
             {positionArea ? (
               <input type="hidden" name="areaId" value={positionArea} />
             ) : null}
-            <select
+            <SearchSelect
+              plain
               name={positionArea ? undefined : "areaId"}
               value={shownArea}
               onChange={(e) => setAreaId(e.target.value)}
@@ -601,14 +604,15 @@ export function TeamAccessEditor({
                     {o.active ? o.label : `${o.label} ${texts.inactiveSuffix}`}
                   </option>
                 ))}
-            </select>
+            </SearchSelect>
             <span className="mt-1 block text-[11px] text-zinc-500">
               {positionArea ? texts.areaFromPosition : texts.areaNote}
             </span>
           </label>
           <label className="block sm:col-span-2">
             <span className={field}>{texts.manager}</span>
-            <select
+            <SearchSelect
+              plain
               name="managerUserId"
               value={manager}
               onChange={(e) => setManager(e.target.value)}
@@ -623,7 +627,7 @@ export function TeamAccessEditor({
                     {o.label}
                   </option>
                 ))}
-            </select>
+            </SearchSelect>
           </label>
         </div>
 
@@ -662,7 +666,8 @@ export function TeamAccessEditor({
               </span>
             ))}
             {unselected.length ? (
-              <select
+              <SearchSelect
+                plain
                 value=""
                 onChange={(e) => {
                   const key = e.target.value;
@@ -678,7 +683,7 @@ export function TeamAccessEditor({
                     {f.label}
                   </option>
                 ))}
-              </select>
+              </SearchSelect>
             ) : null}
           </div>
         </div>

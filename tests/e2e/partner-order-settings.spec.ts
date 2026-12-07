@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { login, openPartyTab, savePartyRecord } from "./helpers";
 
 /*
  * Condição de pagamento, início da produção e fatura no cadastro de quem pode
@@ -36,39 +36,30 @@ for (const [type, label] of [
     await login(page, "admin@wellmix.com");
     const path = await newPartner(page, type, `${label} Pedido ${tag}`);
 
-    // Início da produção.
+    // Ficha em abas com um Salvar só (dono, 06/12/2026): os três quadros
+    // ficam na aba Prazos e pagamento e o Salvar da barra grava todos.
+    await openPartyTab(page, "pagamento");
     const start = page.locator("[data-production-start-form]");
     await start.locator('input[name="productionStartDays"]').fill("7");
-    await start.getByRole("button").click();
-    await page.waitForURL(/saved=production/);
-    await expect(
-      page.getByText("Prazo de início da produção salvo."),
-    ).toBeVisible();
+    const invoice = page.locator("[data-invoice-days-form]");
+    await invoice.locator('input[name="invoiceDays"]').fill("25");
+    // Condição de pagamento: vazia antes, gravada depois.
+    const terms = page.locator("[data-payment-terms]");
+    await expect(terms).toBeVisible();
+    await terms.locator('[data-terms-preset="0"]').click();
+    await savePartyRecord(page);
+    await expect(page.locator("[data-party-saved]")).toBeVisible();
+    await openPartyTab(page, "pagamento");
     await expect(
       page
         .locator("[data-production-start-form]")
         .locator('input[name="productionStartDays"]'),
     ).toHaveValue("7");
-
-    // Fatura ativa.
-    const invoice = page.locator("[data-invoice-days-form]");
-    await invoice.locator('input[name="invoiceDays"]').fill("25");
-    await invoice.getByRole("button").click();
-    await page.waitForURL(/saved=invoice/);
-    await expect(page.getByText("Prazo da fatura salvo.")).toBeVisible();
     await expect(
       page
         .locator("[data-invoice-days-form]")
         .locator('input[name="invoiceDays"]'),
     ).toHaveValue("25");
-
-    // Condição de pagamento: vazia antes, gravada depois.
-    const terms = page.locator("[data-payment-terms]");
-    await expect(terms).toBeVisible();
-    await terms.locator('[data-terms-preset="0"]').click();
-    await terms.getByRole("button", { name: "Salvar condição" }).click();
-    await page.waitForURL(/saved=terms/);
-    await expect(page.getByText("Condição de pagamento salva.")).toBeVisible();
     await expect(page.locator("[data-terms-sum]")).toHaveAttribute(
       "data-terms-sum",
       "100",
@@ -76,6 +67,7 @@ for (const [type, label] of [
 
     // Recarregada, a ficha mantém os três.
     await page.goto(path);
+    await openPartyTab(page, "pagamento");
     await expect(
       page
         .locator("[data-production-start-form]")

@@ -130,15 +130,16 @@ describe("reposição e encomenda com certificado novo: só a arte final", () =>
 });
 
 describe("pedido do Book (sem demanda)", () => {
-  it("a arte espera o Material de arte inteiro", async () => {
+  it("a arte de cada produto espera só o die cut dele, sem a aprovação do material", async () => {
     const order = await directOrder("prod-panela", []);
     const keys = await bases(order.id);
     expect(keys).toContain(LANE_KEYS.dieCut);
     expect(keys).toContain(LANE_KEYS.art);
-    expect(keys).toContain("approval_art_material");
+    expect(keys).not.toContain("approval_art_material");
     const views = await milestonesOf(order);
     expect(view(views, "art-material").state).toBe("active");
-    expect(view(views, "art").state).toBe("waiting");
-    expect(view(views, "art").waitingFor).toBe("art-material");
+    // Um processo só (dono, 05/12/2026): o marco Arte abre junto; o item da
+    // arte de cada produto espera o die cut (pré-requisito da raia).
+    expect(view(views, "art").state).toBe("active");
   });
 });

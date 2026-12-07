@@ -5,9 +5,15 @@ import { requireScreen } from "@/lib/auth/guard";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
-import { productNameText } from "@/i18n";
+import { productNameText, type Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { registrationOverview } from "@/lib/services/product-registration";
+import {
+  registrationNextAction,
+  registrationOverview,
+  type RegistrationInquiryRow,
+  type RegistrationNextAction,
+  type RegistrationOverviewRow,
+} from "@/lib/services/product-registration";
 import type { RegistrationState } from "@/lib/product-registration";
 import {
   Badge,
@@ -28,6 +34,12 @@ import { pinnedColumns } from "@/components/pinned-columns";
 import { CompletionTd } from "../supplier-requests/_components/completion";
 
 /*
+ * Nível da consulta (dono, 06/12/2026): lista → consulta → produtos →
+ * produto. A lista tem uma linha por consulta (a solicitação de onde os
+ * produtos vieram); `?consulta=<chave>` abre os produtos dela, cada um com o
+ * cadastro de sempre (`/app/product-registration/<id>`). Uma informação por
+ * coluna nas duas tabelas.
+ *
  * Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): no
  * menu, logo depois da Consulta. Uma linha por produto aprovado na cotação
  * que veio do book; "A cadastrar" até o produto ter o código do Sankhya.
@@ -61,18 +73,18 @@ export default async function ProductRegistrationPage({
   const t = await getT();
   const tab = sp.tab === "done" ? "done" : "open";
   const now = new Date();
-  const { rows, kpis, topMissing, slaDays } = await registrationOverview(
-    user,
-    tab,
-    now,
-  );
+  const consulta =
+    typeof sp.consulta === "string" && sp.consulta ? sp.consulta : null;
+  const { rows, inquiries, inquiry, inquiryCounts, kpis, topMissing, slaDays } =
+    await registrationOverview(user, tab, now, { inquiry: consulta });
   // Preço de compra só com "Ver preço de compra" (regra fixa do dono).
   const seesPrice = canSeePurchasePrice(user);
   const field = (id: string) =>
     t(`productRegistration.field.${id}` as DictionaryKey);
-  const n = (v: number, digits = 4) =>
-    v.toLocaleString(t.intl, { maximumFractionDigits: digits });
-  const pin = pinnedColumns(["3rem", "4rem", "14rem"]);
+  const listHref =
+    tab === "done"
+      ? "/app/product-registration?tab=done"
+      : "/app/product-registration";
   const chip = (key: "open" | "done", label: string, count: number) => (
     <Link
       href={
@@ -92,11 +104,6 @@ export default async function ProductRegistrationPage({
       {label} ({count})
     </Link>
   );
-  const heads = [
-    t("productRegistration.col.photo"),
-    t("productRegistration.col.quote"),
-    t("productRegistration.col.product"),
-  ];
   return (
     <div data-product-registration-list>
       <PageHeader
@@ -181,239 +188,54 @@ export default async function ProductRegistrationPage({
           ))}
         </div>
       ) : null}
-      <div className="mb-3 flex flex-wrap gap-2">
-        {chip("open", t("productRegistration.tab.open"), kpis.open)}
-        {chip("done", t("productRegistration.tab.done"), kpis.done)}
-      </div>
+      {inquiry ? (
+        <div
+          className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm"
+          data-registration-inquiry-head={inquiry.key}
+        >
+          <Link href={listHref} className={linkClass} data-registration-back>
+            {t("productRegistration.inquiry.back")}
+          </Link>
+          <span className="font-semibold text-zinc-900">
+            {t("productRegistration.inquiry.title", {
+              number: inquiry.number,
+            })}
+          </span>
+          <span className="text-zinc-700">{inquiry.supplierName ?? "—"}</span>
+          <span className="tabular-nums text-zinc-600">
+            {t("productRegistration.inquiry.registeredOf", {
+              done: inquiry.registered,
+              total: inquiry.products,
+            })}
+          </span>
+          <Link
+            href={`/app/supplier-requests/${inquiry.requestId}`}
+            className={linkClass}
+            data-registration-inquiry-link
+          >
+            {t("productRegistration.inquiry.openInquiry")}
+          </Link>
+        </div>
+      ) : (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {chip("open", t("productRegistration.tab.open"), inquiryCounts.open)}
+          {chip("done", t("productRegistration.tab.done"), inquiryCounts.done)}
+        </div>
+      )}
       <Card>
-        {rows.length ? (
-          /* Buscador em qualquer coluna, sempre à vista (dono, 27/11/2026). */
-          <Table alwaysSearch>
-            <thead>
-              <tr>
-                {heads.map((label, i) => (
-                  <Th
-                    key={label}
-                    className={pin.cell(i, true)}
-                    style={pin.style(i)}
-                  >
-                    {i === 0 ? <span className="sr-only">{label}</span> : label}
-                  </Th>
-                ))}
-                <Th>{t("productRegistration.col.state")}</Th>
-                <Th className="whitespace-nowrap">
-                  {t("productRegistration.col.completeness")}
-                </Th>
-                <Th>{t("productRegistration.col.missing")}</Th>
-                <Th>{t("productRegistration.col.responsible")}</Th>
-                <Th className="whitespace-nowrap">
-                  {t("productRegistration.col.sla")}
-                </Th>
-                <Th>{t("productRegistration.col.supplier")}</Th>
-                <Th>{t("productRegistration.col.book")}</Th>
-                <Th className="whitespace-nowrap">
-                  {t("productRegistration.col.quantity")}
-                </Th>
-                {seesPrice ? (
-                  <Th className="whitespace-nowrap">
-                    {t("productRegistration.col.price")}
-                  </Th>
-                ) : null}
-                <Th>{t("productRegistration.col.ncm")}</Th>
-                <Th>{t("productRegistration.col.code")}</Th>
-                <Th>{t("productRegistration.col.saved")}</Th>
-                <Th>
-                  <span className="sr-only">
-                    {t("productRegistration.open")}
-                  </span>
-                </Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const r = row.request;
-                const c = row.completeness;
-                const href = `/app/product-registration/${r.id}`;
-                return (
-                  <tr
-                    key={r.id}
-                    className={cx(rowClass, pin.row)}
-                    data-registration-row={r.id}
-                  >
-                    <Td className={pin.cell(0)} style={pin.style(0)}>
-                      <div style={pin.box(0)}>
-                        <HoverZoomPhoto photoId={row.photoId} />
-                      </div>
-                    </Td>
-                    <Td className={pin.cell(1)} style={pin.style(1)}>
-                      <div style={pin.box(1)} className="tabular-nums">
-                        <Link
-                          href={`/app/supplier-requests/${r.id}?view=item`}
-                          className={linkClass}
-                        >
-                          {r.number}
-                        </Link>
-                      </div>
-                    </Td>
-                    <Td className={pin.cell(2)} style={pin.style(2)}>
-                      <div
-                        style={pin.box(2)}
-                        className="space-y-0.5 whitespace-normal"
-                      >
-                        <Link
-                          href={href}
-                          className="line-clamp-2 font-medium text-zinc-900 hover:underline"
-                          data-registration-product
-                        >
-                          {productNameText(t, row.name)}
-                        </Link>
-                        <span className="block text-xs text-zinc-500">
-                          {[row.factoryCode, row.variation]
-                            .filter(Boolean)
-                            .join(" · ") || "—"}
-                        </span>
-                      </div>
-                    </Td>
-                    <Td>
-                      <span data-registration-state={row.state}>
-                        <Badge tone={TONE[row.state]}>
-                          {t(`productRegistration.state.${row.state}`)}
-                        </Badge>
-                      </span>
-                    </Td>
-                    <CompletionTd
-                      c={{ done: c.filled, total: c.total, percent: c.percent }}
-                      t={t}
-                    />
-                    <Td
-                      className="max-w-56 whitespace-normal text-xs"
-                      data-registration-missing={c.missingRequired.length}
-                    >
-                      {c.missingRequired.length ? (
-                        <span
-                          className="text-red-700"
-                          title={c.missingRequired.map(field).join(", ")}
-                        >
-                          {t("productRegistration.missingRequired", {
-                            n: c.missingRequired.length,
-                            fields: c.missingRequired
-                              .slice(0, 3)
-                              .map(field)
-                              .join(", "),
-                          })}
-                        </span>
-                      ) : (
-                        <span className="text-emerald-700">
-                          {t("productRegistration.requiredOk")}
-                        </span>
-                      )}
-                      <span
-                        className="mt-0.5 block text-zinc-500"
-                        title={c.missing.map(field).join(", ")}
-                      >
-                        {t("productRegistration.missingOthers", {
-                          n: c.missing.length,
-                        })}
-                      </span>
-                    </Td>
-                    <Td className="whitespace-normal text-xs">
-                      {row.responsible ? (
-                        <>
-                          <span className="block font-medium text-zinc-800">
-                            {row.responsible.name}
-                          </span>
-                          <span className="block text-zinc-500">
-                            {t(
-                              `productRegistration.responsible.${row.responsible.kind}` as DictionaryKey,
-                            )}
-                          </span>
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
-                    <Td
-                      className="whitespace-nowrap text-xs"
-                      data-registration-sla={
-                        row.dueAt ? (row.late ? "late" : "ok") : "none"
-                      }
-                    >
-                      {row.dueAt ? (
-                        <>
-                          <Badge tone={row.late ? "danger" : "success"}>
-                            {t(
-                              row.late
-                                ? "productRegistration.sla.late"
-                                : "productRegistration.sla.ok",
-                            )}
-                          </Badge>
-                          <span className="mt-0.5 block text-zinc-500">
-                            {t("productRegistration.sla.due", {
-                              date: formatDate(row.dueAt, t),
-                            })}
-                          </span>
-                        </>
-                      ) : row.state === "waiting_sample" ? (
-                        <span className="text-zinc-500">
-                          {t("productRegistration.sla.waiting")}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
-                    <Td className="whitespace-normal">
-                      {row.supplierName ?? "—"}
-                    </Td>
-                    <Td className="tabular-nums">
-                      {r.bookingLotId && row.lotNumber !== null ? (
-                        <Link
-                          href={`/app/booking/lots/${r.bookingLotId}`}
-                          className={linkClass}
-                        >
-                          {row.lotNumber}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
-                    <Td className="whitespace-nowrap text-right tabular-nums">
-                      {row.units > 1
-                        ? t("supplierRequests.variant.packs", {
-                            n: n(row.quantity, 0),
-                          })
-                        : t("supplierRequests.detail.pieces", {
-                            n: n(row.quantity, 0),
-                          })}
-                    </Td>
-                    {seesPrice ? (
-                      <Td className="whitespace-nowrap text-right tabular-nums">
-                        {row.price !== null
-                          ? `${n(row.price)} ${row.currency ?? ""} ${row.incoterm ?? ""}`.trim()
-                          : "—"}
-                      </Td>
-                    ) : null}
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {row.ncm ?? "—"}
-                    </Td>
-                    <Td className="tabular-nums">
-                      {row.product?.sankhyaCode ?? "—"}
-                    </Td>
-                    <Td className="whitespace-nowrap tabular-nums">
-                      {r.registration?.savedAt
-                        ? formatDate(r.registration.savedAt, t)
-                        : "—"}
-                    </Td>
-                    <Td>
-                      <OpenLink
-                        href={href}
-                        label={t("productRegistration.open")}
-                      />
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
+        {inquiry ? (
+          rows.length ? (
+            <ProductTable rows={rows} seesPrice={seesPrice} t={t} />
+          ) : (
+            <p
+              className="text-sm text-zinc-600"
+              data-product-registration-empty
+            >
+              {t("productRegistration.empty.open")}
+            </p>
+          )
+        ) : inquiries.length ? (
+          <InquiryTable inquiries={inquiries} tab={tab} t={t} />
         ) : (
           <p className="text-sm text-zinc-600" data-product-registration-empty>
             {t(
@@ -425,5 +247,447 @@ export default async function ProductRegistrationPage({
         )}
       </Card>
     </div>
+  );
+}
+
+const NEXT_TONE: Record<
+  RegistrationNextAction,
+  "warning" | "info" | "neutral" | "success"
+> = {
+  complete: "warning",
+  register: "success",
+  send: "info",
+  wait_sample: "neutral",
+};
+
+/** Prazo numa coluna, a situação dele em outra. */
+function SlaCells({
+  dueAt,
+  late,
+  waiting,
+  t,
+}: {
+  dueAt: string | null;
+  late: boolean;
+  waiting: boolean;
+  t: Translate;
+}) {
+  return (
+    <>
+      <Td className="whitespace-nowrap tabular-nums text-xs">
+        {dueAt ? formatDate(dueAt, t) : "—"}
+      </Td>
+      <Td
+        className="whitespace-nowrap text-xs"
+        data-registration-sla={dueAt ? (late ? "late" : "ok") : "none"}
+      >
+        {dueAt ? (
+          <Badge tone={late ? "danger" : "success"}>
+            {t(
+              late
+                ? "productRegistration.sla.late"
+                : "productRegistration.sla.ok",
+            )}
+          </Badge>
+        ) : waiting ? (
+          <span className="text-zinc-500">
+            {t("productRegistration.sla.waiting")}
+          </span>
+        ) : (
+          "—"
+        )}
+      </Td>
+    </>
+  );
+}
+
+function NextActionBadge({
+  kind,
+  n,
+  t,
+}: {
+  kind: RegistrationNextAction | null;
+  n?: number;
+  t: Translate;
+}) {
+  if (!kind) return <>—</>;
+  return (
+    <span data-registration-next={kind}>
+      <Badge tone={NEXT_TONE[kind]}>
+        {t(`productRegistration.next.${kind}` as DictionaryKey)}
+        {n && n > 1 ? ` (${n})` : ""}
+      </Badge>
+    </span>
+  );
+}
+
+/** A lista do passo: uma linha por consulta (dono, 06/12/2026). */
+function InquiryTable({
+  inquiries,
+  tab,
+  t,
+}: {
+  inquiries: RegistrationInquiryRow[];
+  tab: "open" | "done";
+  t: Translate;
+}) {
+  const field = (id: string) =>
+    t(`productRegistration.field.${id}` as DictionaryKey);
+  const pin = pinnedColumns(["5rem", "14rem"]);
+  const heads = [
+    t("productRegistration.col.quote"),
+    t("productRegistration.col.supplier"),
+  ];
+  return (
+    <Table alwaysSearch>
+      <thead>
+        <tr>
+          {heads.map((label, i) => (
+            <Th key={label} className={pin.cell(i, true)} style={pin.style(i)}>
+              {label}
+            </Th>
+          ))}
+          <Th>{t("productRegistration.col.origin")}</Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.products")}
+          </Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.registered")}
+          </Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.averageCompleteness")}
+          </Th>
+          <Th>{t("productRegistration.col.topMissing")}</Th>
+          <Th>{t("productRegistration.col.nextAction")}</Th>
+          <Th>{t("productRegistration.col.withWhom")}</Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.sla")}
+          </Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.slaState")}
+          </Th>
+          <Th>
+            <span className="sr-only">
+              {t("productRegistration.inquiry.open")}
+            </span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {inquiries.map((q) => {
+          const href = `/app/product-registration?${
+            tab === "done" ? "tab=done&" : ""
+          }consulta=${encodeURIComponent(q.key)}`;
+          return (
+            <tr
+              key={q.key}
+              className={cx(rowClass, pin.row)}
+              data-registration-inquiry={q.key}
+              data-registration-inquiry-requests={q.requestIds.join(" ")}
+            >
+              <Td className={pin.cell(0)} style={pin.style(0)}>
+                <div style={pin.box(0)} className="tabular-nums">
+                  <Link
+                    href={href}
+                    className={linkClass}
+                    data-registration-inquiry-open
+                  >
+                    {q.number}
+                  </Link>
+                </div>
+              </Td>
+              <Td className={pin.cell(1)} style={pin.style(1)}>
+                <div style={pin.box(1)} className="whitespace-normal">
+                  {q.supplierName ?? "—"}
+                </div>
+              </Td>
+              <Td className="whitespace-nowrap tabular-nums">
+                {q.origin === "book" ? (
+                  q.bookingLotId && q.lotNumber !== null ? (
+                    <Link
+                      href={`/app/booking/lots/${q.bookingLotId}`}
+                      className={linkClass}
+                    >
+                      {t("productRegistration.origin.book", {
+                        number: q.lotNumber,
+                      })}
+                    </Link>
+                  ) : (
+                    "—"
+                  )
+                ) : (
+                  t("productRegistration.origin.quote")
+                )}
+              </Td>
+              <Td
+                className="text-right tabular-nums"
+                data-registration-inquiry-products={q.products}
+              >
+                {q.products}
+              </Td>
+              <Td className="whitespace-nowrap text-right tabular-nums">
+                {t("productRegistration.inquiry.registeredOf", {
+                  done: q.registered,
+                  total: q.products,
+                })}
+              </Td>
+              <CompletionTd c={q.completeness} t={t} />
+              <Td className="max-w-56 whitespace-normal text-xs">
+                {q.topMissing ? (
+                  <span title={String(q.topMissing.n)}>
+                    {field(q.topMissing.id)}
+                  </span>
+                ) : (
+                  "—"
+                )}
+              </Td>
+              <Td className="whitespace-nowrap text-xs">
+                <NextActionBadge
+                  kind={q.nextAction?.kind ?? null}
+                  n={q.nextAction?.n}
+                  t={t}
+                />
+              </Td>
+              <Td className="whitespace-normal text-xs">
+                {q.responsible ?? "—"}
+              </Td>
+              <SlaCells
+                dueAt={q.dueAt}
+                late={q.late}
+                waiting={q.nextAction?.kind === "wait_sample"}
+                t={t}
+              />
+              <Td>
+                <OpenLink
+                  href={href}
+                  label={t("productRegistration.inquiry.open")}
+                />
+              </Td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
+  );
+}
+
+/** Os produtos da consulta, um por linha, uma informação por coluna. */
+function ProductTable({
+  rows,
+  seesPrice,
+  t,
+}: {
+  rows: RegistrationOverviewRow[];
+  seesPrice: boolean;
+  t: Translate;
+}) {
+  const field = (id: string) =>
+    t(`productRegistration.field.${id}` as DictionaryKey);
+  const n = (v: number, digits = 4) =>
+    v.toLocaleString(t.intl, { maximumFractionDigits: digits });
+  const pin = pinnedColumns(["3rem", "4rem", "14rem"]);
+  const heads = [
+    t("productRegistration.col.photo"),
+    t("productRegistration.col.quote"),
+    t("productRegistration.col.product"),
+  ];
+  return (
+    /* Buscador em qualquer coluna, sempre à vista (dono, 27/11/2026). */
+    <Table alwaysSearch>
+      <thead>
+        <tr>
+          {heads.map((label, i) => (
+            <Th key={label} className={pin.cell(i, true)} style={pin.style(i)}>
+              {i === 0 ? <span className="sr-only">{label}</span> : label}
+            </Th>
+          ))}
+          <Th>{t("productRegistration.col.factoryCode")}</Th>
+          <Th>{t("productRegistration.col.variation")}</Th>
+          <Th>{t("productRegistration.col.state")}</Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.completeness")}
+          </Th>
+          <Th>{t("productRegistration.col.missing")}</Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.missingCount")}
+          </Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.blankCount")}
+          </Th>
+          <Th>{t("productRegistration.col.nextAction")}</Th>
+          <Th>{t("productRegistration.col.responsible")}</Th>
+          <Th>{t("productRegistration.col.role")}</Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.sla")}
+          </Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.slaState")}
+          </Th>
+          <Th>{t("productRegistration.col.supplier")}</Th>
+          <Th>{t("productRegistration.col.book")}</Th>
+          <Th className="whitespace-nowrap">
+            {t("productRegistration.col.quantity")}
+          </Th>
+          {seesPrice ? (
+            <Th className="whitespace-nowrap">
+              {t("productRegistration.col.price")}
+            </Th>
+          ) : null}
+          <Th>{t("productRegistration.col.ncm")}</Th>
+          <Th>{t("productRegistration.col.code")}</Th>
+          <Th>{t("productRegistration.col.saved")}</Th>
+          <Th>
+            <span className="sr-only">{t("productRegistration.open")}</span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const r = row.request;
+          const c = row.completeness;
+          const href = `/app/product-registration/${r.id}`;
+          return (
+            <tr
+              key={r.id}
+              className={cx(rowClass, pin.row)}
+              data-registration-row={r.id}
+            >
+              <Td className={pin.cell(0)} style={pin.style(0)}>
+                <div style={pin.box(0)}>
+                  <HoverZoomPhoto photoId={row.photoId} />
+                </div>
+              </Td>
+              <Td className={pin.cell(1)} style={pin.style(1)}>
+                <div style={pin.box(1)} className="tabular-nums">
+                  <Link
+                    href={`/app/supplier-requests/${r.id}?view=item`}
+                    className={linkClass}
+                  >
+                    {r.number}
+                  </Link>
+                </div>
+              </Td>
+              <Td className={pin.cell(2)} style={pin.style(2)}>
+                <div style={pin.box(2)} className="whitespace-normal">
+                  <Link
+                    href={href}
+                    className="line-clamp-2 font-medium text-zinc-900 hover:underline"
+                    data-registration-product
+                  >
+                    {productNameText(t, row.name)}
+                  </Link>
+                </div>
+              </Td>
+              <Td className="whitespace-nowrap tabular-nums text-xs">
+                {row.factoryCode ?? "—"}
+              </Td>
+              <Td className="whitespace-normal text-xs">
+                {row.variation ?? "—"}
+              </Td>
+              <Td>
+                <span data-registration-state={row.state}>
+                  <Badge tone={TONE[row.state]}>
+                    {t(`productRegistration.state.${row.state}`)}
+                  </Badge>
+                </span>
+              </Td>
+              <CompletionTd
+                c={{ done: c.filled, total: c.total, percent: c.percent }}
+                t={t}
+              />
+              <Td
+                className="max-w-56 whitespace-normal text-xs"
+                data-registration-missing={c.missingRequired.length}
+              >
+                {c.missingRequired.length ? (
+                  <span className="text-red-700">
+                    {c.missingRequired.map(field).join(", ")}
+                  </span>
+                ) : (
+                  <span className="text-emerald-700">
+                    {t("productRegistration.requiredOk")}
+                  </span>
+                )}
+              </Td>
+              <Td
+                className={cx(
+                  "text-right tabular-nums",
+                  c.missingRequired.length ? "text-red-700" : "",
+                )}
+              >
+                {c.missingRequired.length}
+              </Td>
+              <Td className="text-right tabular-nums text-zinc-600">
+                <span title={c.missing.map(field).join(", ")}>
+                  {c.missing.length}
+                </span>
+              </Td>
+              <Td className="whitespace-nowrap text-xs">
+                <NextActionBadge kind={registrationNextAction(row)} t={t} />
+              </Td>
+              <Td className="whitespace-normal text-xs">
+                {row.responsible?.name ?? "—"}
+              </Td>
+              <Td className="whitespace-nowrap text-xs text-zinc-600">
+                {row.responsible
+                  ? t(
+                      `productRegistration.responsible.${row.responsible.kind}` as DictionaryKey,
+                    )
+                  : "—"}
+              </Td>
+              <SlaCells
+                dueAt={row.dueAt}
+                late={row.late}
+                waiting={row.state === "waiting_sample"}
+                t={t}
+              />
+              <Td className="whitespace-normal">{row.supplierName ?? "—"}</Td>
+              <Td className="tabular-nums">
+                {r.bookingLotId && row.lotNumber !== null ? (
+                  <Link
+                    href={`/app/booking/lots/${r.bookingLotId}`}
+                    className={linkClass}
+                  >
+                    {row.lotNumber}
+                  </Link>
+                ) : (
+                  "—"
+                )}
+              </Td>
+              <Td className="whitespace-nowrap text-right tabular-nums">
+                {row.units > 1
+                  ? t("supplierRequests.variant.packs", {
+                      n: n(row.quantity, 0),
+                    })
+                  : t("supplierRequests.detail.pieces", {
+                      n: n(row.quantity, 0),
+                    })}
+              </Td>
+              {seesPrice ? (
+                <Td className="whitespace-nowrap text-right tabular-nums">
+                  {row.price !== null
+                    ? `${n(row.price)} ${row.currency ?? ""} ${row.incoterm ?? ""}`.trim()
+                    : "—"}
+                </Td>
+              ) : null}
+              <Td className="whitespace-nowrap tabular-nums">
+                {row.ncm ?? "—"}
+              </Td>
+              <Td className="tabular-nums">
+                {row.product?.sankhyaCode ?? "—"}
+              </Td>
+              <Td className="whitespace-nowrap tabular-nums">
+                {r.registration?.savedAt
+                  ? formatDate(r.registration.savedAt, t)
+                  : "—"}
+              </Td>
+              <Td>
+                <OpenLink href={href} label={t("productRegistration.open")} />
+              </Td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }

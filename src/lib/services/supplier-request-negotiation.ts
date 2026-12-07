@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
@@ -63,7 +64,7 @@ function sideOf(user: User, request: SupplierRequest) {
   if (
     user.role === "supplier" &&
     !!user.partyId &&
-    request.supplierId === user.partyId
+    ownsParty(user, request.supplierId)
   )
     return "supplier" as const;
   return null;
@@ -82,7 +83,18 @@ async function load(user: User, id: string) {
   }
   const side = request ? sideOf(user, request) : null;
   if (!request || !side) throw new SupplierRequestError("not_found");
+  if (side === "supplier") await assertMayAct(user, request);
   return { request, side };
+}
+
+/**
+ * Factory só age com a autorização da Wellmix (dono, 04/12/2026;
+ * docs/SUPPLIER_PRIMACY.md): sem ela, a consulta fica só para consultar.
+ */
+async function assertMayAct(user: User, request: SupplierRequest) {
+  const { userMayAct, requestRefs } = await import("./supplier-primacy");
+  if (!(await userMayAct(user, await requestRefs(request))))
+    throw new SupplierRequestError("factory_not_authorized");
 }
 
 function event(
@@ -102,6 +114,10 @@ function event(
 const append = (request: SupplierRequest, e: SupplierRequestEvent) =>
   [...(request.negotiation ?? []), e].slice(-MAX_EVENTS);
 
+/** Tela do produto da solicitação (`?view=item`), com a âncora opcional. */
+export const supplierRequestItemHref = (id: string, anchor = "") =>
+  `/app/supplier-requests/${id}?view=item${anchor ? `#${anchor}` : ""}`;
+
 /** Avisa o outro lado: a Wellmix (quem abriu) ou os logins do fornecedor. */
 async function notifyOther(
   request: SupplierRequest,
@@ -109,6 +125,7 @@ async function notifyOther(
   subject: DictionaryKey,
   body: DictionaryKey,
   vars: Record<string, string | number> = {},
+  anchor = "",
 ) {
   const { notify } = await import("./notifications");
   await notify(
@@ -116,7 +133,9 @@ async function notifyOther(
       ? { userIds: [request.createdByUserId] }
       : { role: "supplier", partyId: request.supplierId },
     {
-      link: `/app/supplier-requests/${request.id}`,
+      // Direto na tela do produto (dono, 07/12/2026): a solicitação é de
+      // um item só; a lista da Consulta obrigaria a procurar o produto.
+      link: supplierRequestItemHref(request.id, anchor),
       kind: "action",
       ...(to === "wellmix" ? { actor: "wellmix" as const } : {}),
       text: (t) => ({
@@ -421,6 +440,7 @@ export async function postRequestMessage(
       : "supplierRequests.notify.message.subject",
     "supplierRequests.notify.message.body",
     { text: (text ?? fileName ?? "").slice(0, 200) },
+    "chat",
   );
   return updated;
 }
@@ -435,7 +455,7 @@ export async function canOpenRequestFile(
   const request = await getStore()
     .get("supplier_requests", supplierRequestId)
     .catch(() => null);
-  return !!request && request.supplierId === user.partyId;
+  return !!request && ownsParty(user, request.supplierId);
 }
 
 /* ------------------------------------------------------------------------ */

@@ -5,6 +5,7 @@ import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
+import { getSettings } from "@/lib/settings";
 import { getInvite, inviteLate } from "@/lib/services/booking-invites";
 import { getStore, SHEET_CURRENCIES } from "@/lib/db";
 import { isWellmix } from "@/lib/auth/permissions";
@@ -36,6 +37,10 @@ const STATUS_TONE: Record<string, Tone> = {
   answered: "success",
   cancelled: "neutral",
 };
+
+// A resposta pela planilha grava cada item com as fotos: um book grande (até
+// o teto das Configurações, `bookingMaxItems`) precisa do tempo longo.
+export const maxDuration = 300;
 
 export default async function BookingInviteDetailPage({
   params,
@@ -72,7 +77,7 @@ export default async function BookingInviteDetailPage({
   const errorText = !error
     ? null
     : errorKey
-      ? t(errorKey)
+      ? t(errorKey, { n: (await getSettings()).bookingMaxItems })
       : fallbackError(t, error);
 
   return (
@@ -199,6 +204,8 @@ export default async function BookingInviteDetailPage({
                   label={t("bookingLots.import.file")}
                   uploadingLabel={t("sheetImport.uploading")}
                   failedLabel={t("sheetImport.uploadFailed")}
+                  staleLabel={t("sheetImport.staleVersion")}
+                  reloadLabel={t("sheetImport.reload")}
                   chosenLabel={t("sheetImport.uploaded")}
                   required={false}
                 />

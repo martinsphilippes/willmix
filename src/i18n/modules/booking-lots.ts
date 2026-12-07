@@ -172,9 +172,9 @@ export const pt = {
   "bookingLots.detail.items": "Itens",
   "bookingLots.detail.note": "Observação",
   "bookingLots.detail.noteSave": "Salvar observação",
-  "bookingLots.detail.suggest.title": "Fornecedor da planilha sem cadastro",
+  "bookingLots.detail.suggest.title": "Fábrica da planilha sem cadastro",
   "bookingLots.detail.suggest.body":
-    "Confira os dados que vieram da planilha e cadastre. Ele entra em Cadastros → Fornecedores, sem login, e passa a ser o fornecedor deste book.",
+    "Confira os dados que vieram da planilha e cadastre. Ela entra em Parceiros como Factory, sem login, e passa a ser a fábrica deste book.",
   "bookingLots.detail.suggest.name": "Nome",
   "bookingLots.detail.suggest.store": "Nº da loja",
   "bookingLots.detail.suggest.phone": "Telefone",
@@ -188,10 +188,14 @@ export const pt = {
   "bookingLots.detail.itemsLocked": "Book {status}: os itens não mudam mais.",
   "bookingLots.detail.pending": "Falta para fechar: {list}.",
   "bookingLots.detail.ready": "Tudo preenchido: o book pode ser fechado.",
-  "bookingLots.pending.supplier": "o fornecedor",
+  "bookingLots.pending.supplier": "a fábrica",
   "bookingLots.pending.date": "a data",
   "bookingLots.pending.items": "itens incompletos ({n})",
   "bookingLots.pending.noItems": "itens",
+  "bookingLots.pending.manufacturer": "a conferência do fabricante ({n} itens)",
+  "bookingLots.pending.bookSupplier": "o Supplier",
+  "bookingLots.pending.factoryAuth": "a autorização da Factory",
+  "bookingLots.pending.supplierLogin": "o login do Supplier",
   "bookingLots.detail.close.title": "Fechar o book",
   "bookingLots.detail.close.body":
     "Ao fechar, cada item vai à API de preço do Sankhya (a mesma da Nova solicitação) com o NCM e a ficha do item, e o book deixa de ser editável.",
@@ -244,13 +248,13 @@ export const pt = {
   "bookingLots.photos.title": "Fotos do item {item}",
   "bookingLots.photos.close": "Fechar",
   "bookingLots.photos.open": "Abrir a foto",
-  "bookingLots.photos.main": "Principal",
+  "bookingLots.photos.main": "Principal · na balança",
   "bookingLots.photos.makeMain": "Tornar principal",
   "bookingLots.photos.remove": "Tirar do item",
   "bookingLots.photos.removeHint":
     "A foto sai do item; o arquivo continua guardado.",
   "bookingLots.photos.limit":
-    "Até {max} fotos por item. A principal aparece na tabela e segue para a seleção.",
+    "Até {max} fotos por item. A principal (a primeira carregada) é a foto na balança: aparece na tabela, segue para a seleção e, no produto, entra como foto na balança, que o cliente nunca vê.",
   "bookingLots.photos.reload": "Buscar as fotos na planilha",
   "bookingLots.photos.reloadPending": "Buscando as fotos…",
   "bookingLots.photos.reloadHint":
@@ -272,9 +276,9 @@ export const pt = {
   "bookingLots.item.missingData": "Faltou: {list}",
 
   "bookingLots.partner.title": "Fornecedor",
-  "bookingLots.partner.supplier": "A fábrica do book",
+  "bookingLots.partner.supplier": "Sem Supplier",
   "bookingLots.partner.hint":
-    "As solicitações dos itens deste book vão para ele. Vazio: vão para a fábrica.",
+    "O Supplier: as consultas dos itens deste book vão para ele, e o book só fecha com ele e com o login dele. A fábrica só age com autorização da Wellmix.",
   "bookingLots.partner.search": "Digite para buscar o fornecedor",
   "bookingLots.partner.noMatch": "Nenhum fornecedor encontrado",
   "bookingLots.error.booking_partner_invalid":
@@ -505,9 +509,9 @@ export const en: typeof pt = {
   "bookingLots.detail.items": "Items",
   "bookingLots.detail.note": "Note",
   "bookingLots.detail.noteSave": "Save note",
-  "bookingLots.detail.suggest.title": "Spreadsheet supplier not registered",
+  "bookingLots.detail.suggest.title": "Spreadsheet factory not registered",
   "bookingLots.detail.suggest.body":
-    "Check the data from the spreadsheet and register it. It goes to Records → Suppliers, with no login, and becomes this book's supplier.",
+    "Check the data from the spreadsheet and register it. It goes to Partners as a Factory, with no login, and becomes this book's factory.",
   "bookingLots.detail.suggest.name": "Name",
   "bookingLots.detail.suggest.store": "Store no.",
   "bookingLots.detail.suggest.phone": "Phone",
@@ -521,10 +525,14 @@ export const en: typeof pt = {
   "bookingLots.detail.itemsLocked": "Book {status}: items no longer change.",
   "bookingLots.detail.pending": "Missing to close: {list}.",
   "bookingLots.detail.ready": "All filled in: the book can be closed.",
-  "bookingLots.pending.supplier": "the supplier",
+  "bookingLots.pending.supplier": "the factory",
   "bookingLots.pending.date": "the date",
   "bookingLots.pending.items": "incomplete items ({n})",
   "bookingLots.pending.noItems": "items",
+  "bookingLots.pending.manufacturer": "the manufacturer check ({n} items)",
+  "bookingLots.pending.bookSupplier": "the Supplier",
+  "bookingLots.pending.factoryAuth": "the Factory authorization",
+  "bookingLots.pending.supplierLogin": "the Supplier's login",
   "bookingLots.detail.close.title": "Close the book",
   "bookingLots.detail.close.body":
     "On closing, each item goes to Sankhya's price API (the same as New request) with its NCM and data, and the book can no longer be edited.",
@@ -577,13 +585,13 @@ export const en: typeof pt = {
   "bookingLots.photos.title": "Photos of item {item}",
   "bookingLots.photos.close": "Close",
   "bookingLots.photos.open": "Open the photo",
-  "bookingLots.photos.main": "Main",
+  "bookingLots.photos.main": "Main · on the scale",
   "bookingLots.photos.makeMain": "Make main",
   "bookingLots.photos.remove": "Remove from item",
   "bookingLots.photos.removeHint":
     "The photo leaves the item; the file stays stored.",
   "bookingLots.photos.limit":
-    "Up to {max} photos per item. The main one shows in the table and goes on to the selection.",
+    "Up to {max} photos per item. The main one (the first loaded) is the photo on the scale: it shows in the table, goes on to the selection and, in the product, becomes the scale photo, which customers never see.",
   "bookingLots.photos.reload": "Fetch the photos from the sheet",
   "bookingLots.photos.reloadPending": "Fetching the photos…",
   "bookingLots.photos.reloadHint":
@@ -605,9 +613,9 @@ export const en: typeof pt = {
   "bookingLots.item.missingData": "Missing: {list}",
 
   "bookingLots.partner.title": "Supplier",
-  "bookingLots.partner.supplier": "The book factory",
+  "bookingLots.partner.supplier": "No Supplier",
   "bookingLots.partner.hint":
-    "Requests for this book's items go to this partner. Empty: they go to the factory.",
+    "The Supplier: inquiries for this book's items go to it, and the book only closes with it and its login. The factory only acts with Wellmix authorization.",
   "bookingLots.partner.search": "Type to search the supplier",
   "bookingLots.partner.noMatch": "No supplier found",
   "bookingLots.error.booking_partner_invalid":
@@ -828,9 +836,9 @@ export const zh: typeof pt = {
   "bookingLots.detail.items": "条目",
   "bookingLots.detail.note": "备注",
   "bookingLots.detail.noteSave": "保存备注",
-  "bookingLots.detail.suggest.title": "表格中的供应商未登记",
+  "bookingLots.detail.suggest.title": "表格中的工厂未登记",
   "bookingLots.detail.suggest.body":
-    "核对来自表格的信息并登记。它会进入“登记 → 供应商”（无登录），并成为此 Book 的供应商。",
+    "核对来自表格的信息并登记。它会以 Factory 身份进入“合作伙伴”（无登录），并成为此 Book 的工厂。",
   "bookingLots.detail.suggest.name": "名称",
   "bookingLots.detail.suggest.store": "店铺号",
   "bookingLots.detail.suggest.phone": "电话",
@@ -844,10 +852,14 @@ export const zh: typeof pt = {
   "bookingLots.detail.itemsLocked": "Book {status}：条目不再更改。",
   "bookingLots.detail.pending": "关闭前还缺：{list}。",
   "bookingLots.detail.ready": "已全部填写：可以关闭 Book。",
-  "bookingLots.pending.supplier": "供应商",
+  "bookingLots.pending.supplier": "工厂",
   "bookingLots.pending.date": "日期",
   "bookingLots.pending.items": "{n} 个不完整条目",
   "bookingLots.pending.noItems": "条目",
+  "bookingLots.pending.manufacturer": "制造商核对（{n} 项）",
+  "bookingLots.pending.bookSupplier": "Supplier",
+  "bookingLots.pending.factoryAuth": "Factory 授权",
+  "bookingLots.pending.supplierLogin": "Supplier 的登录账号",
   "bookingLots.detail.close.title": "关闭 Book",
   "bookingLots.detail.close.body":
     "关闭时，每个条目都会带着 NCM 和资料发送到 Sankhya 价格 API（与新申请相同），Book 将不能再编辑。",
@@ -899,12 +911,12 @@ export const zh: typeof pt = {
   "bookingLots.photos.title": "商品 {item} 的照片",
   "bookingLots.photos.close": "关闭",
   "bookingLots.photos.open": "打开照片",
-  "bookingLots.photos.main": "主图",
+  "bookingLots.photos.main": "主图 · 称重照",
   "bookingLots.photos.makeMain": "设为主图",
   "bookingLots.photos.remove": "从商品移除",
   "bookingLots.photos.removeHint": "照片从商品中移除，文件仍然保留。",
   "bookingLots.photos.limit":
-    "每个商品最多 {max} 张照片。主图显示在表格中并进入选品。",
+    "每个商品最多 {max} 张照片。主图（第一张载入的）是称重照片：显示在表格中并进入选品，在产品中作为称重照片，客户永远看不到。",
   "bookingLots.photos.reload": "从表格重新读取照片",
   "bookingLots.photos.reloadPending": "正在读取照片…",
   "bookingLots.photos.reloadHint":
@@ -925,9 +937,9 @@ export const zh: typeof pt = {
   "bookingLots.item.missingData": "缺少：{list}",
 
   "bookingLots.partner.title": "供应商",
-  "bookingLots.partner.supplier": "Book 的工厂",
+  "bookingLots.partner.supplier": "无供应商",
   "bookingLots.partner.hint":
-    "此 Book 商品的询价都发给该合作方。留空：发给工厂。",
+    "供应商：此 Book 商品的询价发给它，书册必须有供应商及其账号才能关闭。工厂需 Wellmix 授权才能操作。",
   "bookingLots.partner.search": "输入以搜索供应商",
   "bookingLots.partner.noMatch": "未找到供应商",
   "bookingLots.error.booking_partner_invalid":

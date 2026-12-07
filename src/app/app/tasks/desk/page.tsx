@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isWellmix } from "@/lib/auth/permissions";
 import { requireScreen } from "@/lib/auth/guard";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
@@ -37,12 +38,28 @@ export default async function DeskPage({
   requireScreen(user, "tasks");
   const desks = desksFor(user);
   if (!desks.length) redirect("/app/tasks");
-  const { desk: asked } = await searchParams;
+  const { desk: asked, due: askedDue } = await searchParams;
   const desk =
     isDeskKey(asked) && desks.includes(asked) ? asked : defaultDesk(user)!;
   const t = await getT();
-  const queues = await loadDesk(user, desk);
+  const loaded = await loadDesk(user, desk);
+  // Filtro do prazo (dono, 04/12/2026: as filas no padrão das tabelas, com
+  // busca e filtros): todas, atrasadas ou no prazo.
+  const due = askedDue === "late" || askedDue === "onTime" ? askedDue : null;
+  const queues = loaded.map((q) => ({
+    ...q,
+    rows: due
+      ? q.rows.filter((r) => (due === "late" ? !!r.late : !r.late))
+      : q.rows,
+  }));
   const total = queues.reduce((n, q) => n + q.rows.length, 0);
+  const all = loaded.flatMap((q) => q.rows);
+  const counts = {
+    all: all.length,
+    late: all.filter((r) => r.late).length,
+    onTime: all.filter((r) => !r.late).length,
+  };
+  const wellmix = isWellmix(user);
 
   return (
     <>
@@ -76,6 +93,27 @@ export default async function DeskPage({
           ))}
         </nav>
       ) : null}
+      <nav className="mb-4 flex flex-wrap gap-2 text-sm" data-desk-filters>
+        {(["all", "late", "onTime"] as const).map((f) => {
+          const active = (due ?? "all") === f;
+          return (
+            <Link
+              key={f}
+              href={`/app/tasks/desk?desk=${desk}${f === "all" ? "" : `&due=${f}`}`}
+              data-desk-filter={f}
+              aria-current={active ? "page" : undefined}
+              className={cx(
+                "rounded-full border px-3 py-1",
+                active
+                  ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
+                  : "border-zinc-200 text-zinc-700 hover:bg-zinc-50",
+              )}
+            >
+              {t(`desk.filter.${f}`)} ({counts[f]})
+            </Link>
+          );
+        })}
+      </nav>
       <div className="space-y-4" data-desk={desk} data-desk-total={total}>
         {queues.map((q) => (
           <Card
@@ -89,11 +127,15 @@ export default async function DeskPage({
           >
             <div data-desk-queue={q.key} data-count={q.rows.length}>
               {q.rows.length ? (
-                <Table tools={false}>
+                <Table alwaysSearch>
                   <thead>
                     <tr>
+                      <Th>{t("desk.col.kind")}</Th>
                       <Th>{t("desk.col.item")}</Th>
+                      <Th>{t("desk.col.note")}</Th>
                       <Th>{t("desk.col.order")}</Th>
+                      {wellmix ? <Th>{t("desk.col.supplier")}</Th> : null}
+                      <Th>{t("desk.col.situation")}</Th>
                       <Th>{t("desk.col.due")}</Th>
                       <Th />
                     </tr>
@@ -103,27 +145,52 @@ export default async function DeskPage({
                       const late = !!r.late;
                       return (
                         <tr key={r.id} data-desk-row={r.id}>
+                          {/* Uma informação por coluna (docs/FLOW_MENU.md, regra 1). */}
+                          <Td className="whitespace-nowrap text-zinc-700">
+                            {r.kindKey ? t(r.kindKey as DictionaryKey) : "—"}
+                          </Td>
                           <Td>
                             <TextLink
                               href={r.link}
                               className="font-medium text-zinc-900 no-underline hover:underline"
                             >
-                              {r.title}
+                              {r.title || "—"}
                             </TextLink>
-                            {r.note ? (
-                              <span className="block text-xs text-amber-700">
-                                {r.note}
-                              </span>
-                            ) : null}
                           </Td>
-                          <Td>{r.orderNumber ? `#${r.orderNumber}` : "—"}</Td>
+                          <Td className="text-xs text-amber-700">
+                            {r.note || <span className="text-zinc-400">—</span>}
+                          </Td>
+                          <Td>
+                            {r.orderNumber && r.orderId ? (
+                              <TextLink href={`/app/orders/${r.orderId}`}>
+                                #{r.orderNumber}
+                              </TextLink>
+                            ) : r.orderNumber ? (
+                              `#${r.orderNumber}`
+                            ) : (
+                              "—"
+                            )}
+                          </Td>
+                          {wellmix ? <Td>{r.supplier ?? "—"}</Td> : null}
+                          <Td className="whitespace-nowrap">
+                            {r.returned ? (
+                              <Badge tone="danger">
+                                {t("desk.situation.returned")}
+                              </Badge>
+                            ) : late ? (
+                              <Badge tone="danger">{t("desk.late")}</Badge>
+                            ) : (
+                              <Badge tone="neutral">
+                                {t("desk.situation.open")}
+                              </Badge>
+                            )}
+                          </Td>
                           <Td>
                             {r.dueAt ? (
                               <span
                                 className={late ? "text-red-700" : undefined}
                               >
                                 {formatDate(r.dueAt, t)}
-                                {late ? ` · ${t("desk.late")}` : ""}
                               </span>
                             ) : (
                               "—"

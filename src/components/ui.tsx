@@ -5,6 +5,7 @@ import { twMerge } from "tailwind-merge";
 import type { Translate } from "@/i18n";
 import { PAGE_HELP_ENABLED, PageHelp, type HelpSpec } from "./page-help";
 import { TableTools } from "./table-tools";
+import { SearchSelect } from "./search-select";
 import type { ReturnList } from "@/lib/list-return";
 
 /*
@@ -554,11 +555,19 @@ export function Textarea({
   );
 }
 
+/**
+ * `search`: lista que vem do banco ou de uma API (dono, 05/12/2026): com mais
+ * de 5 opções vira a lista com busca, em ordem alfabética e que rola com as
+ * setas (SearchSelect); com até 5, a lista de seleção de sempre.
+ */
 export function Select({
   className,
   dense,
+  search,
   ...props
-}: ComponentProps<"select"> & { dense?: boolean }) {
+}: ComponentProps<"select"> & { dense?: boolean; search?: boolean }) {
+  if (search)
+    return <SearchSelect {...props} dense={dense} className={className} />;
   return (
     <select
       {...props}

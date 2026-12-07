@@ -34,9 +34,71 @@ O dono enviou (10/11/2026) o modelo do pedido assinado pelo fornecedor. O PDF qu
 
 Os valores vêm da ficha do pedido (`purchase_sheets`), da variação pedida e do cadastro do produto, nessa ordem. Caixas e totais só são calculados com a quantidade em peças; um total só aparece quando todos os itens têm o dado (total parcial enganaria).
 
-**Campo sem dado fica em branco, nunca inventado.** Hoje ficam em branco, por não existirem no portal: foto na folha, Trading Code, EAN, DUN master e inner, medidas da embalagem da peça, LI, comissão. A página "Shipping Mark" do modelo (as marcas de embarque por linha) ainda não sai no PDF.
+**Campo sem dado fica em branco, nunca inventado.** O que ainda fica em branco e de onde cada coluna vem: seção 2e (06/12/2026), que vale por cima desta.
 
 A folha é **apresentação**: a versão que as partes assinam (a impressão digital) continua sendo o conteúdo comercial do `OrderDocument` (produto, quantidade, preço, total, incoterm, MOQ, prazo, pagamento, embalagem). Preencher a ficha depois da assinatura muda a folha, não a versão assinada.
+
+## 2e. Igual ao pedido do Sankhya, coluna por coluna (dono, 06/12/2026; vale por cima da 2a)
+
+O dono enviou o PDF do pedido 117653 como o Sankhya imprime (relatório `Pedido_Compra_Planilha`) e pediu a folha do portal **igual**, com os dados do pedido e dos produtos, para o fornecedor imprimir, assinar e devolver no portal; o que faltar, dizer em que momento do processo, até o contrato, o portal deveria ter o dado.
+
+O que mudou no PDF:
+
+- **Imagens**: o gerador (`src/lib/simple-pdf.ts`) passou a embutir JPEG e links. Entram o **logo** da Wellmix, a **foto principal** de cada produto na coluna Picture (reduzida pelo `sharp`; foto que falha deixa a célula vazia) e a página **Shipping Mark** (as oito marcas de embarque do modelo, como imagem, depois dos procedimentos). As duas imagens fixas foram tiradas do PDF modelo e estão em `src/lib/order-sheet-assets.ts` (a assinatura que vinha no modelo **não** foi copiada).
+- **Link Artwork**: "Link Artwork / Supplier Outline - WX…" em azul, clicável, abre as artes do pedido (`/api/orders/<id>/artwork`, o zip das artes que a pessoa pode ver).
+- **Cabeçalho pelo pedido de importação** (a tela de criação do pedido da Consulta, `orders.importTerms`, também para a entrega filha pelo `importOrderOf`): Forwarding Agent = o despachante ("código - nome" e o e-mail na linha de baixo), Payment Condition = a condição do Sankhya ("172 - 20% ANT-80% 120 DAYS AFTER"), Incoterm, **Commission %** e as linhas Commission Value e Total Value + Commission, ETD da entrega (o filho a dele, o pai a primeira; sem ela, o da produção) e a observação no quadro de comentários. Partner com o código do Sankhya na frente. Números do pedido com ponto de milhar (117.653).
+- **Itens pelo cadastro**: EAN (`products.ean`, a REFERENCIA do Sankhya), DUN master e inner (`products.dun14Master`/`dun14Inner`), medidas da embalagem da peça (`products.pack*Cm`), descrição em inglês e em português e o código da fábrica como foram no Cadastrar produto (`supplier_requests.registration`: `descrEn`, `descrPt`, `factoryCode`) e a Factory pelo código do cadastro (CODFAB).
+
+### Coluna por coluna: de onde vem e quando o processo deveria ter
+
+| Coluna do modelo | De onde vem no portal | Situação | Momento certo (até o contrato) |
+|---|---|---|---|
+| Order Issued by / Order print by | analista dono do pedido / quem baixou | ok | — |
+| Date of issuance / On / Lote | criação do pedido / geração do PDF / nº-ano | ok | — |
+| Partner | Supplier do pedido, com o código do Sankhya | ok | Book (Supplier com login e código) |
+| Forwarding Agent | despachante do pedido de importação + e-mail do cadastro | ok quando informado | **Criação do pedido** (hoje opcional; o e-mail vem do cadastro do despachante) |
+| Incoterm, Payment Condition, Commission % | pedido de importação | ok | Criação do pedido |
+| Date ETD | entrega do pedido de importação | ok | Criação do pedido |
+| Purchase Order | número do Sankhya (NUNOTA) | ok depois do envio | Confirmação do pedido |
+| WELLMIX Number | número do pedido no portal (dono, 06/12/2026) | ok | Criação do pedido |
+| Sent to partner on | assinatura da Wellmix | ok | Contrato |
+| Supplier/Factory Contact | ficha do pedido (loja e telefone) | ok (vazio no modelo) | Consulta |
+| Picture | foto principal do produto | ok | Book / Cadastrar produto |
+| Packing/Die Cut Artwork | link das artes do pedido | ok | Arte e embalagem (antes do contrato) |
+| Pantone | cor da variação, da ficha ou do produto e os Pantone | ok | Seleção / Cadastrar produto |
+| Supplier/Factory Product Code | variação, ficha ou Cadastrar produto | ok | Book / Consulta |
+| Trading Code | `supplier_requests.supplierTradingCode` (a do fornecedor do pedido primeiro) | ok desde 06/12/2026 | **Consulta**: o fornecedor digita "Seu código do produto (Trading Code)" na resposta do item, antes da decisão da Wellmix |
+| Wellmix Product Code | SKU do produto (WX…) | ok | Cadastrar produto (o Sankhya gera) |
+| EAN Code | `products.ean` (REFERENCIA do Sankhya) | ok desde 06/12/2026 | **Cadastrar produto**: lido do Sankhya na inclusão, junto com o código Wellmix (`readSku`); a carga da noite segue atualizando. Se o Sankhya ainda não tiver o EAN na inclusão, ele chega na carga da noite seguinte |
+| Dun Code Master / Inner | `products.dun14Master`/`dun14Inner` | ok desde 06/12/2026 | **Cadastrar produto**: campos "DUN-14 da caixa master" e "DUN-14 da caixa inner" no bloco Embalagem (só do portal, não vão ao Sankhya), copiados ao produto no Cadastrar; o relatório de inspeção completa o que faltar |
+| Product Description / Portuguese | Cadastrar produto (inglês e português) | ok | Cadastrar produto |
+| Any batteries? | ficha (alimentação) | ok (modelo imprime "--0-0") | Cadastrar produto (tipo e quantidade de pilhas) |
+| NCM | ficha ou produto | ok | Mesa do NCM (Book) |
+| Import authorization - LI | `booking_items.importLicense` → `products.importLicense` ("NO", "YES - PRE BOARDING", "YES - POST BOARDING") | ok desde 06/12/2026 | **Mesa do NCM**: o despachante escolhe a LI junto com o NCM a aplicar; vai ao produto no Cadastrar produto |
+| Packing | tipo de embalagem da variação ou da ficha | ok | Book / Cadastrar produto |
+| Medidas da peça | variação, ficha ou produto | ok | Consulta (ficha técnica) |
+| Product packing (medidas da embalagem da peça) | `products.pack*Cm` | ok desde 06/12/2026 | **Cadastrar produto**: a altura, largura e profundidade da embalagem individual (que já iam ao Sankhya como ALTURA/LARGURA/ESPESSURA) agora vão também ao produto do portal |
+| CBM, pesos, peças por inner e master, caixas, peças, preço, valor | ficha, variação, cadastro e o pedido | ok | Consulta / criação do pedido |
+| Comments / Specifications (item) | observação da ficha | ok (modelo imprime "null") | Consulta |
+| Factory | Factory do Cadastrar produto (código); sem ela, a da produção | ok | Book |
+| Totais e comissão | soma dos itens; comissão do pedido de importação | ok | — |
+| WELLMIX PROCEDURES | texto fixo (`src/lib/order-procedures.ts`, com os erros de digitação do modelo corrigidos) | ok | — |
+| Shipping Mark | imagem fixa do modelo (as oito linhas) | ok | — |
+
+### Respostas do dono (06/12/2026)
+
+1. **WELLMIX Number**: o número do pedido no portal (como está).
+2. **Quadros de assinatura**: ficam os títulos pequenos.
+3. **Shipping Mark**: a página inteira, como no modelo.
+4. **Os campos que faltavam** entram nos momentos da tabela acima, todos antes do contrato: a LI na Mesa do NCM (Book), o Trading Code na resposta da Consulta, o EAN, o DUN e as medidas da embalagem no Cadastrar produto. Pedido antigo, de produto cadastrado antes, mostra esses campos em branco até alguém preencher (DUN e embalagem pelo relatório de inspeção; EAN pela carga da noite).
+
+**Em aberto**: quem gera o EAN no Sankhya e quando (se o Sankhya ainda não tiver o EAN quando o produto é incluído, a folha só o terá depois da carga da noite).
+
+## 2d. Assinatura off-line, só pelo arquivo (dono, 04/12/2026; vale por cima)
+
+Decisão do dono, na revisão do card H05: "a assinatura é off-line: o fornecedor imprime, assina e carrega no sistema", para os dois lados e em todo pedido, sem o aceite no portal e sem provedor de assinatura eletrônica. A assinatura vale também como o aceite da programação de entregas (o fornecedor não confirma as datas à parte). Mapa P11 revisto no mesmo dia.
+
+No portal isso já vale para todo pedido criado hoje: o único caminho é a tela de criação do pedido da Consulta (docs/INQUIRY_ORDER.md, seção 10), que gera o pedido de compra (`flow = supplier_request`), e nele as duas partes só assinam com o arquivo (`signature_file_required`, desde a seção 2b). O aceite no portal da seção 2b fica só no fluxo antigo (pedidos que não nascem mais) e nos testes dele.
 
 ## 2c. Ordem nova: a assinatura vem depois da arte e do selo (10/11/2026)
 
@@ -96,7 +158,7 @@ Sem coluna nova: a assinatura fica no próprio item da etapa (`requirements.valu
 
 ## 8. Melhorias futuras
 
-- Assinatura com validade jurídica por serviço externo (Clicksign, DocuSign) quando contratado.
+- Assinatura com validade jurídica por serviço externo (Clicksign, DocuSign): fora do plano desde 04/12/2026 (assinatura off-line, seção 2d).
 - Alçada por função para a assinatura da Wellmix e reassinatura obrigatória quando o documento muda.
 - Guardar o PDF gerado junto ao pedido e lembrete por prazo ao fornecedor.
-- Folha do pedido: foto do produto e a página "Shipping Mark" no PDF (o gerador ainda não embute imagens); campos de EAN, DUN, trading, LI, comissão e medidas da embalagem da peça no cadastro; texto dos procedimentos editável nas Configurações.
+- Folha do pedido: texto dos procedimentos editável nas Configurações; quem gera o EAN no Sankhya (seção 2e).

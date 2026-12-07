@@ -44,7 +44,8 @@ const LIST_URL: Record<ImportEntity, string> = {
   products: "/app/products",
   sourcing_items: "/app/sourcing",
   parties: "/app/parties",
-  lines: "/app/lines",
+  // Os grupos (linhas) não têm mais tela própria (dono, 03/12/2026).
+  lines: "/app/products",
 };
 
 const hasKey = (key: string): key is DictionaryKey => key in dictionaryPt;
@@ -219,6 +220,7 @@ export default async function ImportBatchPage({
                     hint={t("import.mapping.defaultLineHint")}
                   >
                     <Select
+                      search
                       name="__defaultLineId"
                       defaultValue={batch.mapping.__defaultLineId ?? ""}
                     >

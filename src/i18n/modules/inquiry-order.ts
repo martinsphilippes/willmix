@@ -92,6 +92,13 @@ export const pt = {
   "inquiryOrder.notice.openOrder": "Abrir o pedido",
   "inquiryOrder.error.inquiry_order_undecided":
     "Ainda há item sem decisão nesta consulta: aprove ou recuse cada um antes de criar o pedido.",
+  "inquiryOrder.error.container_occupancy":
+    "O pedido não foi criado: cada container de cada entrega precisa ter no mínimo 98% de ocupação. Ajuste as quantidades ou acrescente itens à consulta.",
+  "inquiryOrder.gate.blockedText":
+    "O pedido não foi criado: cada container de cada entrega precisa ter no mínimo {min}% de ocupação (o ideal é 100%). Ajuste as quantidades ou acrescente itens do mesmo Supplier e família à consulta:",
+  "inquiryOrder.gate.partialText":
+    "Todos os containers têm o mínimo de {min}%, mas estes ainda têm espaço. O ideal é 100%; dá para acrescentar itens aqui:",
+  "inquiryOrder.gate.sendAnyway": "Criar assim mesmo",
   "inquiryOrder.error.inquiry_order_not_ready":
     "Há item aprovado sem cadastro ou sem a amostra aprovada: o pedido só sai com todos prontos.",
   "inquiryOrder.error.inquiry_order_supplier_code":
@@ -249,6 +256,13 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.notice.openOrder": "Open the order",
   "inquiryOrder.error.inquiry_order_undecided":
     "There are still undecided items in this inquiry: approve or decline each one before creating the order.",
+  "inquiryOrder.error.container_occupancy":
+    "The order was not created: each container in each delivery must be at least 98% full. Adjust the quantities or add items to the inquiry.",
+  "inquiryOrder.gate.blockedText":
+    "The order was not created: each container in each delivery must be at least {min}% full (ideally 100%). Adjust the quantities or add items of the same Supplier and family to the inquiry:",
+  "inquiryOrder.gate.partialText":
+    "All containers reach the {min}% minimum, but these still have room. Ideally 100%; you can add items here:",
+  "inquiryOrder.gate.sendAnyway": "Create anyway",
   "inquiryOrder.error.inquiry_order_not_ready":
     "An approved item is not registered or its sample is not approved: the order needs all of them ready.",
   "inquiryOrder.error.inquiry_order_supplier_code":
@@ -402,6 +416,13 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.notice.openOrder": "打开订单",
   "inquiryOrder.error.inquiry_order_undecided":
     "本咨询单还有未决定的产品：请先逐一批准或拒绝，再创建订单。",
+  "inquiryOrder.error.container_occupancy":
+    "订单未创建：每批交货的每个集装箱装载率至少需达到98%。请调整数量或向询价中添加产品。",
+  "inquiryOrder.gate.blockedText":
+    "订单未创建：每批交货的每个集装箱装载率至少需达到{min}%（理想为100%）。请调整数量，或向询价中添加同一供应商和品类的产品：",
+  "inquiryOrder.gate.partialText":
+    "所有集装箱都已达到{min}%的最低装载率，但以下集装箱仍有空间。理想为100%；可以在此添加产品：",
+  "inquiryOrder.gate.sendAnyway": "仍然创建",
   "inquiryOrder.error.inquiry_order_not_ready":
     "有已批准的产品尚未建档或样品未批准：全部就绪后才能生成订单。",
   "inquiryOrder.error.inquiry_order_supplier_code":

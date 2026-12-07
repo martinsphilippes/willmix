@@ -1,3 +1,4 @@
+import { ownsParty, ownsRequester } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { can } from "@/lib/auth/function-access";
@@ -12,6 +13,7 @@ import {
 import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
 import { getSettings } from "@/lib/settings";
 import { audit } from "@/lib/services/audit";
+import { lineWithRules, linesWithRules } from "@/lib/services/family-rules";
 import { notify, notifyWellmix } from "@/lib/services/notifications";
 import { requirementLabel } from "@/i18n";
 import { realName, withoutPlaceholder } from "@/lib/placeholder-name";
@@ -52,6 +54,7 @@ import {
   isAutoGateKey,
   isRoutedLaneKey,
   isSampleOrderKey,
+  itemIdOf,
   prerequisitesOf,
   type LaneItem,
   milestoneApprovalOf,
@@ -231,9 +234,8 @@ export async function createOrderRequirements(
   const existingRequirements = await store.list("requirements", {
     filter: { orderId: order.id },
   });
-  const line = order.lineId
-    ? await store.get("product_lines", order.lineId)
-    : null;
+  // Regras pela família do grupo (dono, 03/12/2026; src/lib/family-rules.ts).
+  const line = await lineWithRules(order.lineId);
   // Pedido de compra: as raias são produto a produto, com o checklist da
   // linha de cada produto (docs/PURCHASE_ORDER.md).
   // Reposição ou encomenda (ou rodada de uma): sem Material de arte e Arte.
@@ -242,9 +244,13 @@ export async function createOrderRequirements(
       ? await store.get("orders", order.parentOrderId)
       : null;
   const withoutArt = purchaseWithoutArt(order, parent);
+  // Pedido clássico (também os do Sankhya): os produtos, para a arte por
+  // produto (dono, 05/12/2026, um processo só).
   const items = isPurchaseFlow(order)
     ? await purchaseLaneItems(order.id, withoutArt)
-    : undefined;
+    : (await store.list("order_items", { filter: { orderId: order.id } }))
+        .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""))
+        .map((i) => ({ id: i.id, name: i.name }));
   const ctx = {
     order,
     line,
@@ -330,9 +336,7 @@ async function purchaseLaneItems(
     ? await store.list("products", { filter: { id: productIds } })
     : [];
   const lineIds = [...new Set(products.map((p) => p.lineId))];
-  const lines = lineIds.length
-    ? await store.list("product_lines", { filter: { id: lineIds } })
-    : [];
+  const lines = await linesWithRules(lineIds);
   const covered = new Set<string>();
   if (withoutArt) {
     const { certificationCoversHorizon } =
@@ -378,6 +382,8 @@ export interface SubmitInput {
   signature?: boolean;
   /** Só o serviço do pedido de amostras marca os itens dele (docs/SAMPLE_ORDER.md). */
   sampleOrder?: boolean;
+  /** Só o envio do memorial de certificação completo conclui o item dele. */
+  memorial?: boolean;
 }
 
 /**
@@ -434,19 +440,19 @@ export function canSubmitRequirement(
     if (!user.partyId) return false;
     const base = baseKeyOf(requirement.key ?? "");
     if (base === LANE_KEYS.certificate)
-      return user.role === "ocp" && order.ocpId === user.partyId;
+      return user.role === "ocp" && ownsParty(user, order.ocpId);
     if (base === LANE_KEYS.art || base === LANE_KEYS.artFinal)
-      return user.role === "agency" && order.agencyId === user.partyId;
+      return user.role === "agency" && ownsParty(user, order.agencyId);
     return false;
   }
   if (user.role !== requirement.role) return false;
   // Cliente: só o login solicitante do pedido.
-  if (user.role === "customer" && order.requestedByUserId !== user.id)
+  if (user.role === "customer" && !ownsRequester(user, order.requestedByUserId))
     return false;
   const partyField = ROLE_PARTY_FIELD[user.role];
   // Login sem empresa não casa com pedido que ainda não tem esse parceiro.
   if (!partyField || !user.partyId) return false;
-  return order[partyField] === user.partyId;
+  return ownsParty(user, order[partyField]);
 }
 
 export async function submitRequirement(
@@ -481,9 +487,16 @@ export async function submitRequirement(
   // Pedido de amostras: só pela página dele.
   if (isSampleOrderKey(requirement.key) && !input.sampleOrder)
     throw new WorkflowError("sample_order_required");
+  // Memorial de certificação: só pelo quadro dele, completo (dono, 06/12/2026).
+  if (baseKeyOf(requirement.key) === LANE_KEYS.memorial && !input.memorial)
+    throw new WorkflowError("use_cert_memorial");
   // Pedido de compra: a ordem dentro das raias (validar só a arte enviada;
   // arte final só com a arte validada e o certificado).
-  if (isPurchaseFlow(order) && prerequisitesOf(requirement.key).length) {
+  // A arte por produto vale em todo pedido (dono, 05/12/2026).
+  if (
+    (isPurchaseFlow(order) || itemIdOf(requirement.key)) &&
+    prerequisitesOf(requirement.key).length
+  ) {
     const siblings = await store.list("requirements", {
       filter: { orderId: order.id },
     });
@@ -579,7 +592,7 @@ export async function submitRequirement(
 
   // Pedido de compra: o passo seguinte da raia é avisado (validar a arte,
   // fazer a arte final com o certificado).
-  if (isPurchaseFlow(order)) {
+  if (isPurchaseFlow(order) || itemIdOf(requirement.key)) {
     const { afterLaneStep } = await import("@/lib/services/purchase-order");
     await afterLaneStep(order, requirement.key, before.status);
   }
@@ -611,7 +624,7 @@ export async function submitRequirement(
   }
 
   // Pedido de compra: a arte reenviada volta para a validação da Wellmix.
-  if (isPurchaseFlow(order) && baseKeyOf(requirement.key) === "art") {
+  if (itemIdOf(requirement.key) && baseKeyOf(requirement.key) === "art") {
     const reviewKey = requirement.key.replace(/^art__/, "art_review__");
     const [review] = await store.list("requirements", {
       filter: { orderId: order.id, key: reviewKey },
@@ -788,7 +801,7 @@ export async function decideRequirement(
       requirement.id,
       `${step}: ${withoutPlaceholder(requirement.label)}`,
     );
-    if (isPurchaseFlow(order)) {
+    if (isPurchaseFlow(order) || itemIdOf(requirement.key)) {
       const { afterLaneStep } = await import("@/lib/services/purchase-order");
       await afterLaneStep(order, requirement.key);
     }

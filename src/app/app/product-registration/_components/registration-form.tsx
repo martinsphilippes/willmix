@@ -178,7 +178,7 @@ function OptionSelect({
   // Só as opções do Sankhya: o que não é opção não aparece nem é gravado.
   const current = value ? (matchOption(options, value) ?? "") : "";
   return (
-    <Select name={name} defaultValue={current} {...attrs}>
+    <Select search name={name} defaultValue={current} {...attrs}>
       <option value="">{t("common.select")}</option>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -230,6 +230,7 @@ function FieldControl({
       return (
         <div className="space-y-1">
           <Select
+            search
             name={name}
             defaultValue={value}
             aria-label={label}
@@ -350,7 +351,13 @@ function FieldControl({
   switch (field.type) {
     case "yesno":
       return (
-        <Select name={name} defaultValue={value || "N"} {...attrs}>
+        // A pergunta do memorial começa sem resposta (dono, 06/12/2026).
+        <Select
+          name={name}
+          defaultValue={value || (field.memorial ? "" : "N")}
+          {...attrs}
+        >
+          {field.memorial ? <option value="">—</option> : null}
           <option value="S">{t("productRegistration.yes")}</option>
           <option value="N">{t("productRegistration.no")}</option>
         </Select>

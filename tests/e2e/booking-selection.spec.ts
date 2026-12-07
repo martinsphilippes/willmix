@@ -123,19 +123,9 @@ async function importAndClose(
   await expect(options).toHaveCount(0);
   await combo.press("Escape");
   await expect(combo).toHaveValue(new RegExp(supplierName));
-  // Trocar e voltar: cada escolha grava sozinha.
-  await combo.click();
-  await options.first().click();
-  await expect(
-    page.locator('[data-booking-lot-supplier] [data-booking-row-note="saved"]'),
-  ).toBeVisible();
-  await combo.click();
-  await combo.fill(supplierName);
-  await options.filter({ hasText: supplierName }).first().click();
-  await expect(combo).toHaveValue(new RegExp(supplierName));
-  await expect(
-    page.locator('[data-booking-lot-supplier] [data-booking-row-note="saved"]'),
-  ).toBeVisible();
+  // A busca só lista as Factory (dono, 04/12/2026); a fábrica de
+  // demonstração (cadastro antigo de Fornecedor) aparece por ser a atual
+  // (sem "trocar e voltar": fora da lista, não voltaria).
   // NCM obrigatório (docs/BOOKING.md, "NCM do item"): sem produto parecido
   // no cadastro, o item fica com o despachante; a Wellmix preenche aqui.
   const ncmInputs = page.locator("input[data-booking-item-ncm]");

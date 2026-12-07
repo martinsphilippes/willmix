@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   SHEET_CURRENCIES,
@@ -10,12 +9,14 @@ import {
 import type { Translate } from "@/i18n";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
+import { getSettings } from "@/lib/settings";
 import {
   bookingCapacityShown,
   bookingItemFieldKind,
   bookingLotPreparing,
   isRequiredItemField,
   type BookingItemField,
+  type BookingLotRow,
 } from "@/lib/booking-lots";
 import {
   canLaunchBooking,
@@ -34,12 +35,8 @@ import {
   PageHeader,
   Select,
   Table,
-  Td,
-  Th,
   cx,
   formatDate,
-  linkClass,
-  rowClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { SheetFileInput } from "@/components/sheet-file-input";
@@ -70,6 +67,8 @@ import {
 } from "../../actions/booking-lots";
 import { BookMetaFields } from "./book-meta-fields";
 import { ManufacturerAlert, ManufacturerCell } from "./manufacturer";
+import { BookingLotsTable } from "./booking-lots-table";
+import { bookingLotsTableLabels } from "./booking-lots-labels";
 
 /*
  * Tela Booking para o login externo (Trading, Factory, Supplier, GP; dono,
@@ -99,6 +98,57 @@ const statusOf = (t: Translate, status: BookingLotStatus) => {
     tone: own?.tone ?? ("neutral" as const),
   };
 };
+
+/** Cor do status do fornecedor na tabela da lista. */
+const PARTNER_TONE = Object.fromEntries(
+  Object.entries(PARTNER_STATUS).map(([k, v]) => [k, v.tone]),
+) as Partial<Record<BookingLotStatus, "warning" | "info" | "success">>;
+
+/**
+ * Linha da lista do fornecedor no formato da tabela da Wellmix (dono,
+ * 07/12/2026): só o que ele pode ver; trava, prazo, previsão e responsável
+ * vão vazios (as colunas nem aparecem).
+ */
+function partnerLotRow(t: Translate, lot: PartnerBookingLot): BookingLotRow {
+  const worked = lot.worked ?? { worked: 0, total: 0, pct: 0 };
+  return {
+    id: lot.id,
+    number: lot.number,
+    status: lot.status,
+    statusLabel: statusOf(t, lot.status).label,
+    origin: lot.origin ?? "",
+    supplier: lot.supplierName || lot.partnerName || "",
+    factory: lot.factoryName ?? "",
+    factoryStore: lot.storeNumber ?? "",
+    date: lot.bookingDate ?? null,
+    dateText: lot.bookingDate ? formatDate(lot.bookingDate, t) : "",
+    fileName: lot.fileName,
+    itemCount: lot.itemCount,
+    pendingItems: 0,
+    viable: 0,
+    below: 0,
+    loss: 0,
+    missing: 0,
+    owner: "",
+    createdAt: lot.createdAt,
+    createdText: formatDate(lot.createdAt, t),
+    itemType: lot.itemType ?? "",
+    incoterm: lot.incoterm ?? "",
+    workedPct: worked.pct,
+    workedText: "",
+    workedCount: worked.worked,
+    holder: "",
+    lockId: null,
+    lockMine: false,
+    lockCanRelease: false,
+    lockByType: false,
+    lockScope: "",
+    heldMinutes: null,
+    heldText: "",
+    heldSince: null,
+    workDoneAt: null,
+  };
+}
 
 /** Nome do booking: o número vem no envio; antes disso, "novo, não enviado". */
 const lotTitle = (
@@ -251,84 +301,18 @@ export async function PartnerBookingList({
       ) : null}
       <Card>
         {lots?.length ? (
-          <Table>
-            <thead>
-              <tr>
-                <Th>{t("bookingLots.col.number")}</Th>
-                <Th>{t("bookingLots.col.status")}</Th>
-                <Th>{t("bookingLots.col.date")}</Th>
-                <Th>{t("bookingLots.col.fileName")}</Th>
-                <Th>{t("bookWork.itemType")}</Th>
-                <Th className="text-right">{t("bookingLots.col.itemCount")}</Th>
-                <Th className="text-right">{t("bookWork.col.workedPct")}</Th>
-                <Th>{t("bookingLots.col.createdAt")}</Th>
-              </tr>
-            </thead>
-            <tbody data-partner-booking-list>
-              {lots.map((lot) => (
-                <tr
-                  key={lot.id}
-                  className={rowClass}
-                  data-partner-booking={lot.id}
-                  data-partner-booking-status={lot.status}
-                >
-                  <Td className="whitespace-nowrap font-medium">
-                    <Link
-                      href={`/app/booking/lots/${lot.id}`}
-                      className={linkClass}
-                    >
-                      {lotTitle(t, lot)}
-                    </Link>
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    <Badge tone={statusOf(t, lot.status).tone}>
-                      {statusOf(t, lot.status).label}
-                    </Badge>
-                  </Td>
-                  <Td className="whitespace-nowrap tabular-nums">
-                    {lot.bookingDate ? formatDate(lot.bookingDate, t) : "—"}
-                  </Td>
-                  <Td className="min-w-48">{lot.fileName}</Td>
-                  <Td>
-                    {[
-                      lot.storeNumber,
-                      lot.supplierName,
-                      lot.itemType,
-                      lot.incoterm,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "—"}
-                  </Td>
-                  <Td className="text-right tabular-nums">
-                    {num(t, lot.itemCount)}
-                  </Td>
-                  {/* Quanto do book a Wellmix já trabalhou na Seleção de
-                      itens (dono, 23/11/2026); antes de enviar, "—". */}
-                  <Td
-                    className="text-right tabular-nums"
-                    data-partner-booking-worked={lot.worked?.pct ?? 0}
-                  >
-                    {bookingLotPreparing(lot.status) || !lot.worked ? (
-                      "—"
-                    ) : (
-                      <span className="inline-flex flex-col items-end">
-                        <span className="font-semibold">{lot.worked.pct}%</span>
-                        <span className="text-[11px] text-zinc-500">
-                          {t("bookWork.worked.count", {
-                            worked: lot.worked.worked,
-                            total: lot.worked.total,
-                          })}
-                        </span>
-                      </span>
-                    )}
-                  </Td>
-                  <Td className="whitespace-nowrap tabular-nums">
-                    {formatDate(lot.createdAt, t)}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          // A mesma tabela da Wellmix (dono, 07/12/2026: "na visão do
+          // supplier... os mesmos ajustes"): uma informação por coluna, busca,
+          // ordem em qualquer título, Nº, Supplier e Status fixos e o ícone de
+          // abrir; sem as colunas internas (trava, prazo, previsão, responsável).
+          <BookingLotsTable
+            variant="partner"
+            rows={lots.map((lot) => partnerLotRow(t, lot))}
+            showSignals={false}
+            statusTone={PARTNER_TONE}
+            defaultSort={null}
+            labels={bookingLotsTableLabels(t)}
+          />
         ) : (
           <Empty>
             {t(
@@ -370,7 +354,11 @@ export async function PartnerBookingLaunch({
     `bookingLots.error.${error}`,
     `sheetImport.error.${error}`,
   ].find((k) => k in dictionaries.pt) as DictionaryKey | undefined;
-  const errorText = !error ? null : known ? t(known) : fallbackError(t, error);
+  const errorText = !error
+    ? null
+    : known
+      ? t(known, { n: (await getSettings()).bookingMaxItems })
+      : fallbackError(t, error);
   return (
     <>
       <PageHeader
@@ -414,6 +402,8 @@ export async function PartnerBookingLaunch({
                 label={t("bookingLots.import.file")}
                 uploadingLabel={t("sheetImport.uploading")}
                 failedLabel={t("sheetImport.uploadFailed")}
+                staleLabel={t("sheetImport.staleVersion")}
+                reloadLabel={t("sheetImport.reload")}
                 chosenLabel={t("sheetImport.uploaded")}
                 multiple
                 countLabel={t("bookWork.import.files")}

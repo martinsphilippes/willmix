@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import {
   FUNCTION_SCREENS,
   SCREEN_PARENT,
@@ -561,8 +562,8 @@ export function canSeeOrderPurchasePrice(
 ): boolean {
   if (canSeePurchasePrice(user)) return true;
   if (!user.partyId) return false;
-  if (user.role === "supplier") return order.supplierId === user.partyId;
-  if (user.role === "broker") return order.brokerId === user.partyId;
+  if (user.role === "supplier") return ownsParty(user, order.supplierId);
+  if (user.role === "broker") return ownsParty(user, order.brokerId);
   return false;
 }
 

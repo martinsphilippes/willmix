@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fillBookMeta, login, setBookFamily } from "./helpers";
+import { fillBookMeta, login, PASSWORD, setBookFamily } from "./helpers";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -252,6 +252,27 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
     ).toBeVisible();
   }
   await setBookFamily(page);
+  // Supplier sem login (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): o
+  // aviso aponta o Supplier (não a fábrica) e o book não fecha.
+  const noLogin = page.locator("[data-supplier-no-login]");
+  await expect(noLogin).toContainText(`Home ${TAG}`);
+  // "Fechar e analisar" desabilitado enquanto o book não pode fechar (dono,
+  // 04/12/2026), com o que falta no card.
+  await expect(page.locator("[data-booking-lot-close-submit]")).toBeDisabled();
+  await expect(page.locator("[data-booking-lot-close-pending]")).toContainText(
+    "login do Supplier",
+  );
+  // O administrador cria o login pelo aviso; aí o book fecha.
+  await noLogin.locator("[data-supplier-no-login-party]").click();
+  await page.waitForURL(/\/app\/parties\/[^/?#]+/);
+  const access = page.locator("[data-party-access]");
+  await access.locator('input[name="name"]').fill(`Home ${TAG}`);
+  await access.locator('input[name="login"]').fill(`home-${TAG.toLowerCase()}`);
+  await access.locator('input[name="password"]').fill(PASSWORD);
+  await access.locator("[data-party-access-create]").click();
+  await page.waitForURL(/saved=user/);
+  await page.goto(lotPath);
+  await expect(page.locator("[data-supplier-no-login]")).toHaveCount(0);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/[?&]closed=1/);
 
@@ -304,7 +325,8 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
   // verde; no balão, o prazo e há quanto tempo está com a pessoa.
   const sla = held.locator('[data-booking-sla="ok"]');
   await expect(sla).toContainText(/Faltam (3 h 00|2 h 5\d) min/);
-  await expect(sla.locator("[data-booking-sla-at]")).toHaveText(
+  // A data do prazo na coluna seguinte (dono, 07/12/2026).
+  await expect(held.locator("[data-booking-sla-at]")).toHaveText(
     /^até \d{2}\/\d{2} \d{2}:\d{2}$/,
   );
   await expect(sla).toHaveAttribute(
@@ -334,7 +356,9 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
     .locator(`[data-booking-lot-row="${lotId}"]`)
     .locator('[data-booking-sla="done"]');
   await expect(done).toContainText(/Feito (agora|há \d+ min)/);
-  await expect(done.locator("[data-booking-sla-at]")).toHaveText(
-    /^em \d{2}\/\d{2} \d{2}:\d{2}$/,
-  );
+  await expect(
+    page
+      .locator(`[data-booking-lot-row="${lotId}"]`)
+      .locator("[data-booking-sla-at]"),
+  ).toHaveText(/^em \d{2}\/\d{2} \d{2}:\d{2}$/);
 });

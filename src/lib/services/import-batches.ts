@@ -1,3 +1,4 @@
+import { isMainSupplierType } from "@/lib/sankhya-supplier";
 import "server-only";
 
 import {
@@ -474,7 +475,14 @@ export async function previewBatch(batch: ImportBatch): Promise<PreviewRow[]> {
       ? store.list("sourcing_items")
       : Promise.resolve([] as SourcingItem[]),
   ]);
-  const suppliers = parties.filter((p) => p.type === "supplier");
+  // O fornecedor principal do produto: Supplier/Trading ou o Fornecedor
+  // antigo, nunca a Factory (dono, 07/12/2026); no nome repetido, vence o
+  // reclassificado, que é o cadastro em uso.
+  const suppliers = parties
+    .filter((p) => isMainSupplierType(p.type))
+    .sort(
+      (a, b) => Number(a.type === "supplier") - Number(b.type === "supplier"),
+    );
   const byFold = <T extends { name: string }>(rows: T[], name: string) =>
     rows.find((r) => fold(r.name) === fold(name)) ?? null;
   const defaultLineId = batch.mapping.__defaultLineId ?? null;

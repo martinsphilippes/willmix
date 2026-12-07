@@ -41,6 +41,8 @@ async function guard<T>(
 const contextSchema = z.object({
   orderId: optionalId,
   requestId: optionalId,
+  /** Com `requestId`: o pedido inteiro da encomenda, não o produto. */
+  batch: z.boolean().nullable().optional(),
   /** O rascunho de uma solicitação (só quem o salvou; o serviço confere). */
   draftId: optionalId,
 });
@@ -58,6 +60,7 @@ export async function chatContextAction(input: unknown) {
 const openSchema = z.object({
   orderId: optionalId,
   requestId: optionalId,
+  batch: z.boolean().nullable().optional(),
   orderItemId: optionalId,
   draftId: optionalId,
   partyId: optionalId,

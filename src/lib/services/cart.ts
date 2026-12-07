@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import type { Translate } from "@/i18n";
@@ -33,6 +34,7 @@ import {
 } from "./product-variants";
 import { createRequestBatch, type RequestBatchItem } from "./requests";
 import { splitCart } from "@/lib/purchase-demand";
+import type { OccupancyRow } from "./request-occupancy";
 import { availableForSale } from "./purchase-demand";
 import type { SalesOrder } from "@/lib/db";
 
@@ -237,7 +239,8 @@ async function ownLine(user: User, itemId: string) {
   if (user.role !== "customer" || !user.partyId) throw new ForbiddenError();
   const line = await getStore().get("cart_items", itemId);
   // Item de outro login: como se não existisse.
-  if (!line || line.userId !== user.id) throw new Error("cart_item_not_found");
+  if (!line || !ownsUser(user, line.userId))
+    throw new Error("cart_item_not_found");
   return line;
 }
 
@@ -418,6 +421,45 @@ function checkoutNotes(
 }
 
 /**
+ * Ocupação mínima dos containers (dono, 07/12/2026; docs/ORDER_TERMS.md,
+ * seção 8): as linhas que viram encomenda entram na mesma conta da Nova
+ * solicitação, em peças, numa entrega só. A pronta entrega sai do estoque e
+ * fica de fora.
+ */
+export function cartOccupancyRows(
+  lines: ReadonlyArray<{
+    productId: string;
+    variantId?: string | null;
+    quantity: number;
+  }>,
+): OccupancyRow[] {
+  return lines.map((line, index) => ({
+    index,
+    productId: line.productId,
+    variantId: line.variantId ?? null,
+    quantity: line.quantity,
+    unit: "un",
+    schedule: null,
+    containerCode: null,
+  }));
+}
+
+/**
+ * Recusa a encomenda com algum container abaixo de 98%:
+ * Error("container_occupancy"). De 98% a 100% passa (a tela já avisou).
+ */
+async function assertCartOccupancy(
+  user: User,
+  t: Translate,
+  lines: Parameters<typeof cartOccupancyRows>[0],
+) {
+  if (!lines.length) return;
+  const { requestOccupancy } = await import("./request-occupancy");
+  const check = await requestOccupancy(user, t, cartOccupancyRows(lines));
+  if (check?.blocked.length) throw new Error("container_occupancy");
+}
+
+/**
  * Envia o carrinho (mapa V6; dono, 15/11/2026; docs/PURCHASE_DEMAND.md): o
  * item que o estoque livre ou uma compra a caminho atende por inteiro vira
  * uma ordem de venda em rascunho (pronta entrega, V7); o resto vira
@@ -452,6 +494,8 @@ export async function checkoutCart(
     sendable,
     await availableForSale(sendable.map((i) => i.productId)),
   );
+  // Antes de criar qualquer coisa: a encomenda enche os containers.
+  await assertCartOccupancy(user, t, order);
   const notes = checkoutNotes(input, t);
   const created = order.length
     ? await createRequestBatch(
@@ -526,7 +570,9 @@ export async function cartFulfilment(
     await availableForSale(lines.map((l) => l.productId)),
   );
   const readyIds = new Set(ready.map((l) => l.id));
-  return new Map(lines.map((l) => [l.id, readyIds.has(l.id) ? "ready" : "order"]));
+  return new Map(
+    lines.map((l) => [l.id, readyIds.has(l.id) ? "ready" : "order"]),
+  );
 }
 
 /**
@@ -576,6 +622,10 @@ export async function requestProductNow(
     );
     return { request: null, salesOrder };
   }
+  // A encomenda de um produto só também enche os containers (dono, 07/12/2026).
+  await assertCartOccupancy(user, t, [
+    { productId: product.id, variantId: variant?.id ?? null, quantity: qty },
+  ]);
   const [created] = await createRequestBatch(
     user,
     { customerId, deadline: null, notes: null, requestedForUserId: null },

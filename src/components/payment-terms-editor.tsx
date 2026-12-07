@@ -64,6 +64,7 @@ export function PaymentTermsEditor({
   texts,
   locale,
   children,
+  noSave,
 }: {
   initial: PaymentTermInstallment[];
   bases: readonly PaymentTermBase[];
@@ -71,6 +72,12 @@ export function PaymentTermsEditor({
   locale: string;
   /** Campos extras antes do botão de salvar (ex.: observação). */
   children?: ReactNode;
+  /**
+   * Sem o botão próprio: dentro do formulário da ficha em abas (dono,
+   * 06/12/2026), o Salvar da barra fixa grava tudo e o servidor confere a
+   * soma.
+   */
+  noSave?: boolean;
 }) {
   const toRows = (terms: PaymentTermInstallment[]) =>
     terms.map((term, i) => ({
@@ -323,9 +330,11 @@ export function PaymentTermsEditor({
         </span>
       </div>
       {children}
-      <div>
-        <SubmitButton disabled={!ok}>{texts.save}</SubmitButton>
-      </div>
+      {noSave ? null : (
+        <div>
+          <SubmitButton disabled={!ok}>{texts.save}</SubmitButton>
+        </div>
+      )}
     </div>
   );
 }

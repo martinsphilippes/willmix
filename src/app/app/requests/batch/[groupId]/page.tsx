@@ -364,6 +364,19 @@ export default async function RequestBatchPage({
               {t("reqAdd.button")}
             </LinkButton>
           ) : null}
+          {/* A conversa do pedido inteiro (o lote), não a de um produto
+                (dono, 06/12/2026; docs/ORDER_LEVEL_LISTS.md, seção 12): as
+                mesmas partes da conversa da solicitação. Os produtos seguem
+                com a conversa deles na tabela. */}
+          <span data-batch-chat="">
+            <ChatOpenButton
+              target={{ requestId: rows[0].id, batch: true }}
+              label={t("chat.openBatch")}
+              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+            >
+              {t("chat.openBatch.text")}
+            </ChatOpenButton>
+          </span>
           {/* Volta para a lista como estava (busca, filtros, página e
                 rolagem; src/lib/list-return.ts). */}
           <ListReturnLink list="requests" data-details-back="">
@@ -488,7 +501,9 @@ export default async function RequestBatchPage({
           openLabel: t("reqBatch.openProduct"),
           sku: product?.sku ?? null,
           variantName: r.variant?.name ?? null,
-          photos: product ? productPhotoList(product, photos) : [],
+          photos: product
+            ? productPhotoList(product, photos, { forCustomer: !wellmix })
+            : [],
           packing: packing.get(r.id),
           line: lineOf.get(r.id)!,
           quantity: r.quantity,

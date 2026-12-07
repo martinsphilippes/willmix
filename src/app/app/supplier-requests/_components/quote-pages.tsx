@@ -163,15 +163,15 @@ export async function QuotationQuotePage({
       supplierName,
       winner: quote.winnerResponseId === r.id,
       state: (
-        <>
-          <Badge tone={state === "answered" ? "success" : "neutral"}>
-            {t(`quote.response.${state}` as DictionaryKey)}
-          </Badge>
-          {state === "open" ? (
-            <QuoteDeadline t={t} dueAt={r.dueAt} now={now} />
-          ) : null}
-        </>
+        <Badge tone={state === "answered" ? "success" : "neutral"}>
+          {t(`quote.response.${state}` as DictionaryKey)}
+        </Badge>
       ),
+      // Prazo numa coluna própria (dono, 06/12/2026).
+      deadline:
+        state === "open" ? (
+          <QuoteDeadline t={t} dueAt={r.dueAt} now={now} />
+        ) : null,
       price: seesPrice
         ? (r.prices?.find((p) => p.productId === productId)?.unitPrice ?? null)
         : null,
@@ -179,7 +179,8 @@ export async function QuotationQuotePage({
       incoterm: r.incoterm,
       // Prazo e mínimo do produto (dono, 23/11/2026).
       ...quoteProductTerms(r, productId),
-      conditions: [r.port, r.note].filter(Boolean).join(" · ") || null,
+      port: r.port,
+      note: r.note,
       pending: pendingQuoteProposals(r).some((e) => e.productId === productId),
       chat: (
         <>

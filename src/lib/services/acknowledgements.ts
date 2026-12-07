@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 
 import { getStore, type AckEvent, type User } from "@/lib/db";
@@ -146,7 +147,7 @@ export async function confirmSupplierPaymentReceipt(
   // próprio fornecedor do pedido.
   if (!(
     isAdmin(user) ||
-    (user.role === "supplier" && order.supplierId === user.partyId)
+    (user.role === "supplier" && ownsParty(user, order.supplierId))
   ))
     throw new ForbiddenError();
   if (payment.status !== "received") {

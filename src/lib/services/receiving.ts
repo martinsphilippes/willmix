@@ -1,3 +1,4 @@
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 import {
   milestoneReached,
@@ -490,6 +491,14 @@ export interface ReceivingView {
   missing: (keyof ReceivingMissing)[];
   divergences: number;
   finance: FinancialSummary;
+  /**
+   * Foto do produto de cada item do pedido (primeira coluna das tabelas de
+   * produtos, docs/FLOW_MENU.md "Tabelas dos passos"; o recebimento é só da
+   * Wellmix, então vale a principal do catálogo).
+   */
+  photos?: Record<string, string | null>;
+  /** Nome de quem fez (qualidade, encerramento, última gravação). */
+  names?: Record<string, string>;
 }
 
 export async function receivingView(order: Order): Promise<ReceivingView> {
@@ -498,6 +507,31 @@ export async function receivingView(order: Order): Promise<ReceivingView> {
     getStore().list("order_items", { filter: { orderId: order.id } }),
     financialSummary(order),
   ]);
+  const store = getStore();
+  const productIds = [
+    ...new Set(items.map((i) => i.productId).filter(Boolean)),
+  ] as string[];
+  const userIds = [
+    row?.updatedByUserId,
+    row?.qualityByUserId,
+    row?.closedByUserId,
+  ].filter((id): id is string => !!id);
+  const [products, productPhotos, users] = await Promise.all([
+    productIds.length
+      ? store.list("products", { filter: { id: productIds } }).catch(() => [])
+      : Promise.resolve([]),
+    productIds.length
+      ? store
+          .list("product_photos", { filter: { productId: productIds } })
+          .catch(() => [])
+      : Promise.resolve([]),
+    userIds.length
+      ? store
+          .list("users", { filter: { id: [...new Set(userIds)] } })
+          .catch(() => [])
+      : Promise.resolve([]),
+  ]);
+  const { productPhotoList } = await import("./product-list");
   return {
     row,
     items,
@@ -505,6 +539,18 @@ export async function receivingView(order: Order): Promise<ReceivingView> {
     missing: missingForClose(row, items),
     divergences: (row?.items ?? []).filter(hasDivergence).length,
     finance,
+    photos: Object.fromEntries(
+      items.map((item) => {
+        const product = products.find((p) => p.id === item.productId);
+        return [
+          item.id,
+          product
+            ? (productPhotoList(product, productPhotos)[0]?.documentId ?? null)
+            : null,
+        ];
+      }),
+    ),
+    names: Object.fromEntries(users.map((u) => [u.id, u.name])),
   };
 }
 
@@ -533,7 +579,7 @@ export async function canDoQuality(user: User): Promise<boolean> {
   if (isAdmin(user)) return true;
   if (!isWellmix(user)) return false;
   const holders = await qualityHolders();
-  return holders.length === 0 || holders.some((u) => u.id === user.id);
+  return holders.length === 0 || holders.some((u) => ownsUser(user, u.id));
 }
 
 /** A qualidade conclui a conferência (a contagem por SKU já registrada). */

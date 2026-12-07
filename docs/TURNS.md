@@ -53,7 +53,7 @@ A vez é o papel do próximo item obrigatório do marco atual. Cada item é uma 
 - **Pedido novo**: a ficha de compra é do fornecedor; o cadastro e a validação são da Wellmix.
 - **Certificação**: a certificadora (OCP) do pedido; sem ela, a Wellmix designa.
 - **Material de arte (Die Cut)**: o fornecedor.
-- **Arte**: a agência (ou a Wellmix); a validação é da Wellmix; a aprovação é do fornecedor.
+- **Arte**: a agência (ou a Wellmix); a aprovação é do Marketing da Wellmix, que aprova ou comenta até aprovar. O fornecedor não aprova a arte (dono, 04/12/2026; mapa P5?).
 - **Contrato**: a Wellmix assina, depois o fornecedor (e o aceite do pedido de amostras).
 - **Sinal**: o financeiro da Wellmix paga; o fornecedor confirma o recebimento.
 - **Pré-produção e Inspeção**: o fornecedor envia; a Wellmix aprova; o SKU reprovado volta ao fornecedor.

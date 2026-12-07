@@ -371,24 +371,6 @@ export async function quoteNoAnswerAction(form: FormData) {
   });
 }
 
-/** Linhas que o fornecedor atende (Cadastros → fornecedor). */
-export async function setSupplierLinesAction(form: FormData) {
-  const user = await requireUser();
-  const supplierId = str(form, "supplierId");
-  const back = ID.safeParse(supplierId).success
-    ? `/app/suppliers/${supplierId}?tab=info`
-    : "/app/suppliers";
-  await run(back, async () => {
-    assertScreen(user, "parties");
-    const lineIds = z
-      .array(ID)
-      .max(200)
-      .parse(form.getAll("lineId").map(String));
-    const { setSupplierLines } = await import("@/lib/services/purchase-quote");
-    await setSupplierLines(user, ID.parse(supplierId), lineIds);
-    return `${back}&lines=saved`;
-  });
-}
 
 /* Estratégia de Compra por produto (dono, 18/11/2026; docs/PURCHASE_DEMAND.md). */
 

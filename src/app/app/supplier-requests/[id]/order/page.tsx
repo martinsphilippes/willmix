@@ -8,6 +8,12 @@ import { canOpen } from "@/lib/auth/screens";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getStore } from "@/lib/db";
 import { getT } from "@/i18n/server";
+import { getSettings } from "@/lib/settings";
+import { referenceContainer } from "@/lib/services/request-occupancy";
+import {
+  compositionLabels,
+  occupancyGateLabels,
+} from "@/components/order-terms-labels";
 import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { errorTextFor } from "@/i18n/error-text";
@@ -68,6 +74,8 @@ export const maxDuration = 300;
  * cada item para o último ajuste. "Criar pedido" gera o pedido de compra e o
  * inclui no Sankhya; o pedido segue no bloco Pedido.
  */
+const ORDER_FORM = "inquiry-order-form";
+
 export default async function InquiryOrderPage({
   params,
   searchParams,
@@ -178,6 +186,12 @@ export default async function InquiryOrderPage({
       checked: picked.has(r.id),
     };
   });
+  // Composição de containers e a ocupação mínima do "Criar pedido" (dono,
+  // 07/12/2026): o container de referência das Configurações (o 40HC).
+  const container = referenceContainer(
+    [],
+    (await getSettings()).containerTypes,
+  );
   const outside = view.items.filter((i) => i.state !== "ready");
   const currencies = [...new Set(ready.map((i) => i.currency ?? "—"))];
 
@@ -444,7 +458,11 @@ export default async function InquiryOrderPage({
         ) : null}
 
         {lines.length ? (
-          <form action={confirmInquiryOrderAction} className="space-y-3">
+          <form
+            id={ORDER_FORM}
+            action={confirmInquiryOrderAction}
+            className="space-y-3"
+          >
             <input type="hidden" name="id" value={anchor.id} />
             <Card title={t("inquiryOrder.form.title")}>
               <p className="mb-3 text-sm text-zinc-600">
@@ -704,6 +722,21 @@ export default async function InquiryOrderPage({
                   showPrice={showPrice}
                   initialTyped={initialTyped}
                   max={PURCHASE_ORDER_MAX_ITEMS}
+                  occupancy={{
+                    formId: ORDER_FORM,
+                    container,
+                    composition: compositionLabels(t),
+                    gate: {
+                      ...occupancyGateLabels(t),
+                      blockedText: t("inquiryOrder.gate.blockedText", {
+                        min: "{min}",
+                      }),
+                      partialText: t("inquiryOrder.gate.partialText", {
+                        min: "{min}",
+                      }),
+                      sendAnyway: t("inquiryOrder.gate.sendAnyway"),
+                    },
+                  }}
                   labels={{
                     include: t("purchaseOrder.col.include"),
                     number: t("inquiryOrder.col.number"),
@@ -742,6 +775,7 @@ export default async function InquiryOrderPage({
                       <SubmitButton
                         pendingText={t("inquiryOrder.pending")}
                         disabled={!customer}
+                        data-occupancy-gate=""
                         data-inquiry-order-submit
                       >
                         {t(

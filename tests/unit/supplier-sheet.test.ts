@@ -31,6 +31,7 @@ const { seedDemo } = await import("@/lib/seed");
 const requests = await import("@/lib/services/requests");
 const strategy = await import("@/lib/services/purchase-strategy");
 const quotes = await import("@/lib/services/purchase-quote");
+const { setPartyFamilies } = await import("@/lib/services/product-families");
 const sheets = await import("@/lib/services/supplier-sheets");
 type User = import("@/lib/db").User;
 
@@ -50,8 +51,8 @@ const blank: SupplierSheetDraft = {
 const full: SupplierSheetDraft = sheetFor("x").draft;
 /** O catálogo dos testes puros (a lista inicial tem o mesmo id). */
 const catalog = new Map([
-  [MATERIAL_VIDRO, { namePt: "Vidro" }],
-  ["mat-plastico", { namePt: "Plástico" }],
+  [MATERIAL_VIDRO, { name: "Vidro" }],
+  ["mat-plastico", { name: "Plástico" }],
 ]);
 
 describe("regras puras da ficha técnica", () => {
@@ -296,9 +297,8 @@ describe("na cotação de compra", () => {
     joao = by("joao@lojista.com");
     supplierA = by("supplier.a@china.com");
     supplierC = by("supplier.c@china.com");
-    await quotes.setSupplierLines(admin, supplierC.partyId!, [
-      "linha-utilidades",
-    ]);
+    // C atende a família de utilidades (a da linha da jarra).
+    await setPartyFamilies(admin, supplierC.partyId!, ["20000000"]);
     // O cadastro da jarra (como veio do Sankhya) e A, que já vendeu a jarra.
     await getStore().update("products", "prod-jarra", {
       masterBoxQty: 24,

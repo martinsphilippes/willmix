@@ -1,3 +1,4 @@
+import { ownsParty, ownsRequester, partyFilter } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -52,9 +53,10 @@ export function canConfirmAs(
     user.active !== false &&
     user.role === "customer" &&
     request.status === "AWAITING_CUSTOMER" &&
-    request.customerId === user.partyId &&
+    ownsParty(user, request.customerId) &&
     !!request.orderTerms &&
-    (request.requestedForUserId === user.id || forAllCustomerLogins(request))
+    (ownsRequester(user, request.requestedForUserId) ||
+      forAllCustomerLogins(request))
   );
 }
 
@@ -265,7 +267,7 @@ export async function turnTaskDrafts(
   const awaiting = await store.list("requests", {
     filter: {
       status: "AWAITING_CUSTOMER",
-      ...(customer ? { customerId: user.partyId! } : {}),
+      ...(customer ? { customerId: partyFilter(user) } : {}),
     },
   });
   if (!awaiting.length) return [];

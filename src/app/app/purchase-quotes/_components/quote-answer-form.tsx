@@ -103,9 +103,9 @@ export interface QuoteSheetProduct {
   legacyMaterial: string | null;
 }
 
-/** Um material do catálogo na tela (o nome no idioma dela e o português). */
+/** Um material do catálogo na tela ("CODIGO - DESCRICAO" e o nome). */
 export interface QuoteMaterialOption extends MaterialPickerOption {
-  namePt: string;
+  name: string;
 }
 
 export interface QuoteAnswerLabels {
@@ -993,7 +993,7 @@ export function QuoteAnswerForm({
         const s = sheets[p.productId];
         const draft = toDraft(s);
         const materialTextPt = s.materialIds
-          .map((id) => catalog.get(id)?.namePt)
+          .map((id) => catalog.get(id)?.name)
           .filter(Boolean)
           .join(" / ");
         const changed = p.soldBefore

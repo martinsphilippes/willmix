@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   NO_COUNTRY,
+  OTHER_TYPES,
   activeFilterCount,
   applyPartnerFilters,
   parsePartnerFilters,
   partnerFilterOptions,
   partnerListHref,
+  partnerTabCounts,
+  partnerTypeTab,
   type PartnerRow,
 } from "@/lib/partners-list";
 
@@ -149,7 +152,10 @@ describe("Equipe Externa: filtros por coluna", () => {
 
   it("conta os filtros em uso (para mostrar Limpar filtros)", () => {
     expect(activeFilterCount(filtersOf({}))).toBe(0);
-    expect(activeFilterCount(filtersOf({ q: "x", type: "trading" }))).toBe(2);
+    // A aba de tipo não conta como filtro; o tipo escolhido em Outros conta.
+    expect(activeFilterCount(filtersOf({ q: "x", type: "trading" }))).toBe(1);
+    expect(activeFilterCount(filtersOf({ type: OTHER_TYPES }))).toBe(0);
+    expect(activeFilterCount(filtersOf({ type: "broker" }))).toBe(1);
   });
 
   it("o endereço guarda a busca, os filtros, a ordem, a página e o painel", () => {
@@ -171,5 +177,40 @@ describe("Equipe Externa: filtros por coluna", () => {
     expect(partnerListHref(filtersOf({}), { sort: null, page: "" })).toBe(
       "/app/parties",
     );
+  });
+});
+
+describe("abas por tipo (dono, 03/12/2026)", () => {
+  it("cada tipo do Sankhya tem a sua aba; os demais ficam em Outros", () => {
+    expect(partnerTypeTab("")).toBe("");
+    expect(partnerTypeTab("supplier")).toBe("supplier");
+    expect(partnerTypeTab("trading")).toBe("trading");
+    expect(partnerTypeTab("factory")).toBe("factory");
+    expect(partnerTypeTab("carrier")).toBe("carrier");
+    for (const t of ["broker", "gp", "custom:abc", OTHER_TYPES])
+      expect(partnerTypeTab(t)).toBe("others");
+  });
+
+  it("a aba Outros lista todos os outros tipos, e o seletor escolhe um", () => {
+    expect(
+      ids(applyPartnerFilters(rows, filtersOf({ type: OTHER_TYPES }))),
+    ).toEqual(["c", "d"]);
+    expect(
+      ids(applyPartnerFilters(rows, filtersOf({ type: "agency" }))),
+    ).toEqual(["c"]);
+    expect(
+      ids(applyPartnerFilters(rows, filtersOf({ type: "supplier" }))),
+    ).toEqual(["a"]);
+  });
+
+  it("conta os cadastros de cada aba", () => {
+    expect(partnerTabCounts(rows)).toEqual({
+      "": 4,
+      supplier: 1,
+      trading: 1,
+      factory: 0,
+      carrier: 0,
+      others: 2,
+    });
   });
 });

@@ -9,6 +9,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import {
   getSettings,
+  BOOKING_MAX_ITEMS_MAX,
+  BOOKING_MAX_ITEMS_MIN,
   DEFAULT_SETTINGS,
   milestoneDueDaysOf,
 } from "@/lib/settings";
@@ -16,7 +18,7 @@ import { MILESTONE_KEYS, milestoneTitle } from "@/lib/milestones";
 import { getStore } from "@/lib/db";
 import { getFxRates } from "@/lib/services/fx";
 import { PricingSettings } from "@/components/pricing-settings";
-import { listByIds } from "@/lib/db/lookup";
+import { listByIds, listColumns } from "@/lib/db/lookup";
 import { SERVER_TABLE_FROM } from "@/lib/server-table";
 import { FiscalTableCard, TaxRateFields } from "@/components/fiscal-settings";
 import { fiscalStatus } from "@/lib/services/fiscal";
@@ -157,15 +159,26 @@ export default async function SettingsPage({
   } = await searchParams;
   const t = await getT();
   const store = getStore();
-  const [s, lineRows, customerCount, fx, fiscalInfo] = await Promise.all([
-    getSettings(),
-    store.list("product_lines", { orderBy: "name" }),
-    store.count
-      ? store.count("parties", { type: "customer" })
-      : Promise.resolve(0),
-    getFxRates(),
-    fiscalStatus(),
-  ]);
+  const [s, lineRows, customerCount, fx, fiscalInfo, carrierRows] =
+    await Promise.all([
+      getSettings(),
+      store.list("product_lines", { orderBy: "name" }),
+      store.count
+        ? store.count("parties", { type: "customer" })
+        : Promise.resolve(0),
+      getFxRates(),
+      fiscalStatus(),
+      // Transportadora padrão (dono, 07/12/2026): só as Transportadoras.
+      listColumns(store, "parties", ["name"], {
+        filter: { type: "carrier", active: true },
+        orderBy: "name",
+      }),
+    ]);
+  const carrierNames = [...new Set(carrierRows.map((c) => c.name))];
+  const carrierOptions = (current: string) =>
+    current && !carrierNames.includes(current)
+      ? [current, ...carrierNames]
+      : carrierNames;
   // Margem por cliente (auditoria de performance, 14/11/2026): com o cadastro
   // grande, só os clientes que têm margem própria (a busca inclui outro); a
   // lista com um campo por cliente fazia a tela sair com 62 MB (26 mil).
@@ -386,6 +399,24 @@ export default async function SettingsPage({
                   data-setting-booking-lock-sla
                 />
               </Field>
+              <Field
+                label={t("bookWork.settings.maxItems")}
+                hint={t("bookWork.settings.maxItemsHint", {
+                  min: BOOKING_MAX_ITEMS_MIN,
+                  max: BOOKING_MAX_ITEMS_MAX,
+                })}
+              >
+                <Input
+                  name="bookingMaxItems"
+                  type="number"
+                  min={BOOKING_MAX_ITEMS_MIN}
+                  max={BOOKING_MAX_ITEMS_MAX}
+                  step="1"
+                  required
+                  defaultValue={s.bookingMaxItems}
+                  data-setting-booking-max-items
+                />
+              </Field>
             </div>
           </Group>
           <Group title={t("settingsTabs.group.inquiry")}>
@@ -424,6 +455,18 @@ export default async function SettingsPage({
                 "purchaseRegistrationSlaDays",
                 t("purchaseSequence.settings.registrationDays"),
               )}
+              <Field
+                label={t("supplierPrimacy.settings.label")}
+                hint={t("supplierPrimacy.settings.hint")}
+              >
+                <Select
+                  name="autoSupplierLogin"
+                  defaultValue={String(s.autoSupplierLogin)}
+                  data-setting-auto-supplier-login
+                >
+                  {yesNo}
+                </Select>
+              </Field>
             </div>
           </Group>
         </div>
@@ -838,18 +881,32 @@ export default async function SettingsPage({
           <Group title={t("settingsTabs.group.carriers")}>
             <div className={grid2}>
               <Field label={t("settings.label.carrierItapoaName")}>
-                <Input
+                <Select
+                  search
                   name="carrierItapoaName"
-                  maxLength={120}
                   defaultValue={s.carrierItapoaName}
-                />
+                >
+                  <option value="">—</option>
+                  {carrierOptions(s.carrierItapoaName).map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
               </Field>
               <Field label={t("settings.label.carrierDefaultName")}>
-                <Input
+                <Select
+                  search
                   name="carrierDefaultName"
-                  maxLength={120}
                   defaultValue={s.carrierDefaultName}
-                />
+                >
+                  <option value="">—</option>
+                  {carrierOptions(s.carrierDefaultName).map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </Select>
               </Field>
             </div>
           </Group>

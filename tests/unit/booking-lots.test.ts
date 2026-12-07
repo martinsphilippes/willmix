@@ -209,7 +209,7 @@ describe("booking por planilha", () => {
       country: null,
     });
     expect(party).toMatchObject({
-      type: "supplier",
+      type: "factory",
       storeNumber: "A 154678",
       phone: "+86 138 0000 1111",
       city: "Yiwu",
@@ -401,6 +401,18 @@ describe("regras puras", () => {
     expect(
       lib.matchSheetSupplier(parties, hint({ name: "Nobody" })),
     ).toBeNull();
+    // A fábrica cadastrada pelo book nasce Factory e é reconhecida; o
+    // cliente de mesmo nome, nunca.
+    const typed = [
+      { ...base, id: "f", type: "factory", name: "Ningbo Plastics" },
+      { ...base, id: "k", type: "customer", name: "Loja Cliente" },
+    ] as unknown as import("@/lib/db").Party[];
+    expect(
+      lib.matchSheetSupplier(typed, hint({ name: "ningbo plastics" }))?.id,
+    ).toBe("f");
+    expect(
+      lib.matchSheetSupplier(typed, hint({ name: "Loja Cliente" })),
+    ).toBeNull();
   });
 
   it("busca por qualquer campo e ordena por coluna", () => {
@@ -438,6 +450,9 @@ describe("regras puras", () => {
         heldText: "",
         heldSince: null,
         workDoneAt: null,
+        incoterm: "",
+        workedCount: 0,
+        lockScope: "",
       }) satisfies import("@/lib/booking-lots").BookingLotRow;
     const rows = [
       row(1, "Ningbo Glass", "Yiwu"),
@@ -588,5 +603,77 @@ describe("o prazo do book explicado (dono, 24/11/2026)", () => {
       main: "剩余 2 h 10 min",
       at: "截止 24/11 19:52",
     });
+  });
+});
+
+describe("Supplier e Factory do book: a busca só com o tipo certo (dono, 04/12/2026)", () => {
+  const party = async (type: string, name: string) => {
+    const { PARTY_EXTRA_DEFAULTS } = await import("@/lib/db/schema");
+    return getStore().create("parties", {
+      ...PARTY_EXTRA_DEFAULTS,
+      type: type as never,
+      name,
+      country: "China",
+      email: null,
+      phone: null,
+      taxId: null,
+      notes: null,
+      active: true,
+      city: null,
+    } as never);
+  };
+
+  it("o campo Supplier lista só Supplier/Trading e o da Factory só Factory; o atual de outro tipo continua", async () => {
+    const trading = await party("trading", "TYPE TRADING CO");
+    const partnerOld = await party("supplier_partner", "TYPE SUPPLIER CO");
+    const factory = await party("factory", "TYPE FACTORY CO");
+    const legacy = await party("supplier", "TYPE LEGACY CO");
+    const lot = await svc.createBookingLotFromSheet(
+      admin,
+      file([line("1", "TY-01", "Glass cup")]),
+    );
+    // A fábrica da planilha (cadastro antigo de Fornecedor) é reconhecida
+    // pelo nome e continua como a atual.
+    const detail = (await svc.getBookingLot(admin, lot.id))!;
+    const partnerIds = detail.partners.map((p) => p.id);
+    expect(partnerIds).toEqual(
+      expect.arrayContaining([trading.id, partnerOld.id]),
+    );
+    expect(partnerIds).not.toContain(factory.id);
+    expect(partnerIds).not.toContain(legacy.id);
+    expect(
+      detail.partners.every((p) =>
+        ["trading", "supplier_partner"].includes(p.type),
+      ),
+    ).toBe(true);
+    const factoryIds = detail.suppliers.map((s) => s.id);
+    expect(factoryIds).toContain(factory.id);
+    expect(factoryIds).not.toContain(legacy.id);
+    expect(factoryIds).not.toContain(trading.id);
+    expect(
+      detail.suppliers.every(
+        (s) => s.type === "factory" || s.id === lot.supplierId,
+      ),
+    ).toBe(true);
+    // Gravar: só o tipo certo; o atual de outro tipo pode ficar.
+    await expect(
+      svc.setBookingLotPartner(admin, lot.id, legacy.id),
+    ).rejects.toThrow("booking_partner_invalid");
+    await expect(
+      svc.setBookingLotPartner(admin, lot.id, factory.id),
+    ).rejects.toThrow("booking_partner_invalid");
+    await svc.setBookingLotPartner(admin, lot.id, trading.id);
+    await expect(
+      svc.setBookingLotSupplier(admin, lot.id, legacy.id),
+    ).rejects.toThrow("supplier_invalid");
+    await expect(
+      svc.setBookingLotSupplier(admin, lot.id, trading.id),
+    ).rejects.toThrow("supplier_invalid");
+    if (lot.supplierId)
+      await svc.setBookingLotSupplier(admin, lot.id, lot.supplierId);
+    await svc.setBookingLotSupplier(admin, lot.id, factory.id);
+    const after = (await svc.getBookingLot(admin, lot.id))!;
+    expect(after.lot.partnerId).toBe(trading.id);
+    expect(after.lot.supplierId).toBe(factory.id);
   });
 });

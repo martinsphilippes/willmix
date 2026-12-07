@@ -18,7 +18,9 @@ Processos" e "Configurações → Formas de pagamento do cliente" passaram a diz
 
 ## 2. Formas de pagamento (Cadastros)
 
-- Endereço de sempre: `/app/settings/payment-plans`. Só o administrador abre
+> Desde 03/12/2026 o item é **Condições de pagamento** (`/app/payment-conditions`): as condições do Sankhya com a parte do portal (parcelas, alçada, juros e "Usada para cliente"); o endereço antigo e a aba "Condições de pagamento" da Integração Sankhya levam para lá (docs/CUSTOMER_PAYMENT.md, seção 9).
+
+- Desde 03/12/2026, Cadastros → Condições de pagamento (`/app/payment-conditions`, docs/CUSTOMER_PAYMENT.md seção 9); o endereço antigo `/app/settings/payment-plans` leva para lá. Só o administrador abre
   a página, então só ele vê o item (`navFor`, grupo `nav.group.registry`).
 - O link "Voltar às configurações" saiu da página; vale o "Voltar" do topo,
   como nas outras telas de Cadastros.
@@ -55,7 +57,7 @@ aberta é lembrada (inclusive depois de salvar).
 
 | Aba (id)                             | O que tem                                                                                                                                                                                                                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Book e consulta** (`book`)         | Book: prazo do convite, trabalhar o book na tela do book, prazo do book travado. Consulta: SLA da negociação, prazo da amostragem, prazo de cadastro e fiscal                                                                                                                        |
+| **Book e consulta** (`book`)         | Book: prazo do convite, trabalhar o book na tela do book, prazo do book travado, itens por importação de book (`bookingMaxItems`, padrão 200, docs/BOOKING.md). Consulta: SLA da negociação, prazo da amostragem, prazo de cadastro e fiscal                                         |
 | **Encomendas e vendas** (`vendas`)   | Encomendas: cliente cria solicitação, SLA da encomenda, lembretes da confirmação, busca automática pausada. Cotação de compra: prazo em horas, encomenda vira cotação sozinha. Venda e pós-venda: frete de entrega padrão, TOP de venda, prazo de atendimento da carteira, pós-venda |
 | **Pedido e produção** (`pedido`)     | Arte e certificação (arte pela agência e os prazos), Contrato e sinal, Produção e lembretes, Prazo por marco, Inspeção (prazos, tentativas, tolerâncias e checagens), Conformidade e importação (certificação, bloqueios, RADAR, importadora) e Pagamento ao fornecedor              |
 | **Entrega e containers** (`entrega`) | Transportadoras; NCMs com LPCO, dias do faturamento e quem confirma a entrega; Containers (ocupação, vários clientes, tipos)                                                                                                                                                         |

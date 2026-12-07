@@ -403,7 +403,7 @@ describe("Excluir acesso: opções da confirmação", () => {
   });
 
   it("redistribui só as pendências dela; sem para quem ir, conta e deixa", async () => {
-    await team.setLineDivision(admin, "linha-utilidades", "wellmix");
+    await team.setFamilyDivision(admin, "20000000", "wellmix");
     const analyst = await newLogin("Olga Analista", "olga@wellmix.com");
     await place(analyst, null, "wellmix");
     const target = await newLogin("Paula Compras", "paula@wellmix.com");

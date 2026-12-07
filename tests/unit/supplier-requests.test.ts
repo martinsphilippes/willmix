@@ -81,7 +81,11 @@ const file = (rows: string[][]) =>
   );
 
 /** Sobe e fecha um booking do fornecedor (o do cadastro de demonstração). */
-async function closedLot(supplierName: string, rows: string[][]) {
+async function closedLot(
+  supplierName: string,
+  rows: string[][],
+  family?: string,
+) {
   const lot = await lots.createBookingLotFromSheet(admin, file(rows));
   expect(lot.supplierId).toBeTruthy();
   // NCM é obrigatório para fechar (docs/BOOKING.md, "NCM do item").
@@ -94,7 +98,7 @@ async function closedLot(supplierName: string, rows: string[][]) {
     items.map((i) => i.id),
     "7013.37.00",
   );
-  await setTestFamily(lot.id);
+  await setTestFamily(lot.id, family);
   return lots.closeBookingLot(admin, lot.id);
 }
 
@@ -242,9 +246,11 @@ describe("seleção de itens e solicitação ao fornecedor", () => {
       leadTimeDays: 45,
       note: "Âmbar sem custo extra",
       incoterm: "EXW",
+      tradingCode: "  AMB-200  ",
     });
     expect(answered).toMatchObject({
       status: "answered",
+      supplierTradingCode: "AMB-200",
       supplierCanDo: "yes",
       supplierPrice: 1.4,
       supplierMoq: 2000,
@@ -303,14 +309,23 @@ describe("seleção de itens e solicitação ao fornecedor", () => {
     expect(again.quantity).toBe(500);
   });
 
-  it("tabela da solicitação: só a própria, não as outras do booking", async () => {
-    const lot = await closedLot("Shenzhen Supplier A", [
-      row("Shenzhen Supplier A", "G-1", "Group mug one"),
-      row("Shenzhen Supplier A", "G-2", "Group mug two"),
-    ]);
-    const other = await closedLot("Shenzhen Supplier A", [
-      row("Shenzhen Supplier A", "G-3", "Group mug three"),
-    ]);
+  it("tabela da solicitação: a consulta do Supplier e da família, não a de outra família", async () => {
+    // Consulta conjunta (dono, 07/12/2026; docs/SUPPLIER_REQUESTS.md): os
+    // itens do mesmo Supplier e da mesma família do book entram na mesma
+    // consulta, até ela virar pedido; outra família abre outra.
+    const lot = await closedLot(
+      "Shenzhen Supplier A",
+      [
+        row("Shenzhen Supplier A", "G-1", "Group mug one"),
+        row("Shenzhen Supplier A", "G-2", "Group mug two"),
+      ],
+      "TEST-G1",
+    );
+    const other = await closedLot(
+      "Shenzhen Supplier A",
+      [row("Shenzhen Supplier A", "G-3", "Group mug three")],
+      "TEST-G2",
+    );
     const items = await getStore().list("booking_items", {
       filter: { lotId: [lot.id, other.id] },
     });
@@ -324,16 +339,26 @@ describe("seleção de itens e solicitação ao fornecedor", () => {
       });
     const first = await open("G-1");
     const second = await open("G-2");
-    await open("G-3");
+    const third = await open("G-3");
     const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
+    expect(second.number).toBe(first.number);
+    expect(third.number).not.toBe(first.number);
     expect(ids(await svc.supplierRequestGroup(supplierA, second))).toEqual([
+      first.id,
       second.id,
     ]);
-    // A Wellmix também recebe só a própria; outro fornecedor, nada.
-    expect(ids(await svc.supplierRequestGroup(admin, first))).toEqual([
+    // A Wellmix vê a mesma consulta (a 1ª ganhou o lote com a 2ª: relida);
+    // outro fornecedor, nada.
+    const firstNow = (await getStore().get("supplier_requests", first.id))!;
+    expect(firstNow.batchId).toBe(second.batchId);
+    expect(ids(await svc.supplierRequestGroup(admin, firstNow))).toEqual([
       first.id,
+      second.id,
     ]);
-    expect(await svc.supplierRequestGroup(supplierB, first)).toEqual([]);
+    expect(ids(await svc.supplierRequestGroup(admin, third))).toEqual([
+      third.id,
+    ]);
+    expect(await svc.supplierRequestGroup(supplierB, firstNow)).toEqual([]);
 
     // Respostas de antes do histórico: a auditoria guarda cada uma.
     const answer = {
@@ -1083,10 +1108,10 @@ describe("seleção: rascunhos, filtros e grupo", () => {
     expect(all!.suppliers.map((s) => s.id)).toEqual(
       expect.arrayContaining(["Home In Trading Co., Ltd.", "Ocean Supplier"]),
     );
-    // A fábrica não entra nas opções.
-    expect(all!.suppliers.map((s) => s.name)).not.toContain(
-      "Guangzhou Supplier B",
-    );
+    // A fábrica do book (Guangzhou Supplier B, sem Supplier próprio aqui)
+    // não vira o Supplier dele: o rótulo da linha é o Supplier digitado. (Ela
+    // aparece nas opções só porque é o Supplier de outros books deste
+    // arquivo, fechados com ela; docs/SUPPLIER_PRIMACY.md.)
     expect(all!.rows.map((r) => r.supplierLabel).sort()).toEqual([
       "Home In Trading Co., Ltd.",
       "Ocean Supplier",
@@ -1149,7 +1174,7 @@ describe("seleção: rascunhos, filtros e grupo", () => {
 });
 
 describe("responsável pelo booking (para quem vão as solicitações)", () => {
-  it("a solicitação vai ao responsável; sem ele, ao fornecedor; cliente não pode ser", async () => {
+  it("a solicitação vai ao Supplier com login; sem ele, a ninguém; cliente não pode ser", async () => {
     const store = getStore();
     const { PARTY_EXTRA_DEFAULTS } = await import("@/lib/db/schema");
     const trading = await store.create("parties", {
@@ -1196,15 +1221,26 @@ describe("responsável pelo booking (para quem vão as solicitações)", () => {
         needs: null,
         searchQuery: null,
       });
+    // Supplier sem login (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md): a
+    // consulta não sai até o login existir.
+    await expect(open("T-1")).rejects.toThrow("book_supplier_no_login");
+    const { createPortalLogin } = await import("@/lib/services/portal-access");
+    await createPortalLogin(admin, {
+      partyId: trading.id,
+      email: "trading-ningbo",
+      name: "Trading Ningbo",
+      role: "supplier",
+      locale: "en",
+      password: "senha-provisoria",
+    });
     const toTrading = await open("T-1");
     expect(toTrading.supplierId).toBe(trading.id);
     // O fornecedor do booking não vê a solicitação do responsável.
     expect(await svc.getSupplierRequest(supplierA, toTrading.id)).toBeNull();
 
-    // Vazio: volta a valer o fornecedor do booking.
+    // Vazio: a consulta nunca vai para a fábrica por falta do Supplier.
     await lots.setBookingLotPartner(admin, lot.id, null);
-    const toSupplier = await open("T-2");
-    expect(toSupplier.supplierId).toBe(lot.supplierId);
+    await expect(open("T-2")).rejects.toThrow("book_supplier_required");
   });
 });
 

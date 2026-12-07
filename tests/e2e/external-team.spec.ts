@@ -20,7 +20,11 @@ async function partnerWithLogins(page: Page, name: string, logins: string[]) {
   await page.waitForURL(/\/app\/parties\/[^/?#]+(#access)?$/);
   const id = new URL(page.url()).pathname.split("/").pop()!;
   for (const email of logins) {
-    const access = page.locator("[data-party-access]");
+    // O formulário de criar login (a troca de e-mail dos logins que já
+    // existem também tem um campo "login").
+    const access = page
+      .locator("[data-party-access] form")
+      .filter({ has: page.locator("[data-party-access-create]") });
     await access.locator('input[name="name"]').fill(`Pessoa ${email}`);
     await access.locator('input[name="login"]').fill(email);
     await access.locator('input[name="password"]').fill(PASSWORD);
@@ -34,6 +38,15 @@ const rows = (page: Page) => page.locator("[data-party-row]");
 
 /** Filtro de tipo (seletor com busca no cabeçalho): digita e escolhe. */
 async function chooseType(page: Page, text: string, value: string) {
+  // Fornecedor, Trading e Factory são abas (dono, 03/12/2026); os outros
+  // tipos, o seletor com busca dentro da aba Outros.
+  if (["supplier", "trading", "factory", "carrier"].includes(value)) {
+    await page.locator(`[data-parties-type-tab="${value}"]`).click();
+    await page.waitForURL(new RegExp(`type=${value}`));
+    return;
+  }
+  await page.locator('[data-parties-type-tab="others"]').click();
+  await page.waitForURL(/type=others/);
   const input = page.locator("[data-party-type-filter-input]");
   await expect(input).toHaveAttribute("data-party-type-filter-ready", "1");
   await input.click();
@@ -86,14 +99,17 @@ test.describe("Equipe Externa", () => {
       "Nome",
       "Tipo",
       "Situação",
-      "Login de Acesso",
+      "Acesso",
+      "Logins ativos",
+      "Logins inativos",
       "País",
       "E-mail",
+      "Ações",
     ];
     await expect(heads).toHaveCount(expected.length);
     for (const [i, label] of expected.entries())
       await expect(heads.nth(i)).toContainText(label);
-    await expect(page.locator("[data-parties-filters] th")).toHaveCount(6);
+    await expect(page.locator("[data-parties-filters] th")).toHaveCount(9);
     await expect(page.locator("[data-parties-clear]")).toHaveCount(0);
 
     // Nome (texto).
@@ -139,7 +155,7 @@ test.describe("Equipe Externa", () => {
         const [types, statuses, countries] = await Promise.all([
           cells(2),
           cells(3),
-          cells(5),
+          cells(7),
         ]);
         return (
           types.length >= 3 &&
@@ -264,8 +280,8 @@ test.describe("Equipe Externa", () => {
     await expect(panel.locator("[data-party-login]")).toHaveCount(1);
     await expect(panel.locator("[data-party-logins-admin-only]")).toBeVisible();
     await expect(panel.locator("[data-party-logins-create]")).toHaveCount(0);
-    // No cadastro: o aviso no lugar do formulário.
-    await page.goto(`/app/parties/${none}`);
+    // No cadastro (aba Acesso): o aviso no lugar do formulário.
+    await page.goto(`/app/parties/${none}#access`);
     await expect(page.locator("[data-party-access-admin-only]")).toBeVisible();
     await expect(page.locator("[data-party-access-create]")).toHaveCount(0);
     await expect(page.locator("[data-party-no-access]")).toContainText(

@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { SHEET_CURRENCIES } from "@/lib/db";
 import { getT } from "@/i18n/server";
+import { getSettings } from "@/lib/settings";
 import { dictionaries, type DictionaryKey } from "@/i18n/dictionaries";
 import { fallbackError } from "@/i18n/error-text";
 import {
@@ -46,6 +47,10 @@ const ITEM_TYPE_HINT_ID = "book-import-item-type-hint";
  * cadastro é criado. Erros de leitura usam os textos da ficha técnica (o
  * leitor é o mesmo).
  */
+// A importação grava cada item com as fotos: um book grande (até o teto das
+// Configurações, `bookingMaxItems`) precisa do tempo longo da Vercel.
+export const maxDuration = 300;
+
 export default async function BookingImportPage({
   searchParams,
 }: PageProps<"/app/booking/import">) {
@@ -65,11 +70,16 @@ export default async function BookingImportPage({
   const known = [`bookingLots.error.${code}`, `sheetImport.error.${code}`].find(
     (k) => k in dictionaries.pt,
   ) as DictionaryKey | undefined;
-  const errorText = !code ? null : known ? t(known) : fallbackError(t, code);
-  const [types, partners] = await Promise.all([
+  const [types, partners, settings] = await Promise.all([
     bookingItemTypes(),
     bookingPartnerOptions(),
+    getSettings(),
   ]);
+  const errorText = !code
+    ? null
+    : known
+      ? t(known, { n: settings.bookingMaxItems })
+      : fallbackError(t, code);
 
   return (
     <>
@@ -87,6 +97,11 @@ export default async function BookingImportPage({
               data-book-template
             >
               {t("bookWork.template")}
+            </LinkButton>
+            {/* Vários books de uma vez, pela pasta do Drive ou por um .zip
+                (dono, 05/12/2026; docs/BOOKING.md, "Importar vários books"). */}
+            <LinkButton href="/app/booking/batch" data-booking-batch-open>
+              {t("bookingBatch.open")}
             </LinkButton>
             <LinkButton href="/app/booking">
               {t("bookingLots.backToList")}
@@ -211,6 +226,8 @@ export default async function BookingImportPage({
                 label={t("bookingLots.import.file")}
                 uploadingLabel={t("sheetImport.uploading")}
                 failedLabel={t("sheetImport.uploadFailed")}
+                staleLabel={t("sheetImport.staleVersion")}
+                reloadLabel={t("sheetImport.reload")}
                 chosenLabel={t("sheetImport.uploaded")}
                 required={false}
                 multiple

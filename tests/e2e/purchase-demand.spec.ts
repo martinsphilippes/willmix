@@ -1,9 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   chooseCustomerLogin,
+  clickPastOccupancyGate,
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  sendRequest,
   createdRequestId,
 } from "./helpers";
 
@@ -122,7 +124,20 @@ test("carrinho da vitrine: um item de pronta entrega e outro sob encomenda", asy
     "data-cart-split",
     "1/1",
   );
-  await page.locator("[data-cart-checkout]").click();
+  // A encomenda enche o container (dono, 07/12/2026): 816 caixas da panela
+  // (4 peças, 0,0833 m³) dão 99,99% do 40HC; a jarra sai do estoque.
+  await page.fill('[data-cart-quantity="prod-panela"]', "3264");
+  await page.locator('[data-cart-update="prod-panela"]').click();
+  await expect(page.locator('[data-cart-line="prod-panela"]')).toHaveAttribute(
+    "data-cart-qty",
+    "3264",
+  );
+  await expect(
+    page.locator(
+      '[data-cart-composition] [data-container-composition="ready"]',
+    ),
+  ).toBeVisible();
+  await clickPastOccupancyGate(page, page.locator("[data-cart-checkout]"));
   // Nasce a encomenda (a panela) e a ordem de venda (a jarra).
   await page.waitForURL(
     /\/app\/requests\/batch\/[^/]+\?created=1&fromCart=1&sale=\d+/,
@@ -170,8 +185,9 @@ test("reposição aberta pelo + Adicionar entra na fila", async ({ page }) => {
   await expect(row.locator('[role="status"]').first()).toBeVisible();
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("3000");
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+    // 2.825 caixas: cinco 40HC com 99,8% (a trava da ocupação, 07/12/2026).
+    .fill("2825");
+  await sendRequest(page);
   await page.waitForURL(/\/app\/replenishment\?opened=/);
   await expect(page.locator("[data-replenishment-opened]")).toBeVisible();
   const opened = new URL(page.url()).searchParams.get("opened");

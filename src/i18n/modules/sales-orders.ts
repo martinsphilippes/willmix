@@ -203,6 +203,10 @@ export const pt = {
   "salesFreight.proof": "Comprovante",
   "salesFreight.pay": "Marcar como pago",
   "salesFreight.done": "Frete marcado como pago.",
+  "salesFreight.paidStatus": "Pago",
+  "salesFreight.paidAt": "Pago em",
+  "salesFreight.action": "Ação",
+  "salesFreight.close": "Fechar",
   "finance.salesFreight.title": "Frete das ordens de venda (no custo)",
   "finance.salesFreight.hint":
     "Frete das ordens de venda expedidas ligadas a este pedido, já somado ao custo e descontado da margem, pago ou não.",
@@ -413,6 +417,10 @@ export const en: Record<keyof typeof pt, string> = {
   "salesFreight.proof": "Proof",
   "salesFreight.pay": "Mark as paid",
   "salesFreight.done": "Freight marked as paid.",
+  "salesFreight.paidStatus": "Paid",
+  "salesFreight.paidAt": "Paid on",
+  "salesFreight.action": "Action",
+  "salesFreight.close": "Close",
   "finance.salesFreight.title": "Sales order freight (in the cost)",
   "finance.salesFreight.hint":
     "Freight of the shipped sales orders linked to this order, already added to the cost and taken off the margin, paid or not.",
@@ -603,6 +611,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "salesFreight.proof": "凭证",
   "salesFreight.pay": "标记为已付",
   "salesFreight.done": "运费已标记为已付。",
+  "salesFreight.paidStatus": "已付",
+  "salesFreight.paidAt": "付款日期",
+  "salesFreight.action": "操作",
+  "salesFreight.close": "关闭",
   "finance.salesFreight.title": "销售订单运费（已计入成本）",
   "finance.salesFreight.hint":
     "与本订单关联的已发货销售订单运费，无论是否已付，均已计入成本并从毛利中扣除。",

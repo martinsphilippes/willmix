@@ -18,7 +18,58 @@ import { noteWrite, removalNeedsRow } from "./summary-dirty";
  */
 const requestReads = cache(() => new Map<string, Promise<unknown>>());
 
+/*
+ * Visão por perfil do administrador (docs/PROFILE_VIEW.md): é só consulta.
+ * Numa ação (Server Action, que o proxy marca com o método POST) com a
+ * visão ligada, nenhuma
+ * gravação passa: o administrador vê as telas e os botões do perfil, mas
+ * nada é gravado em nome de ninguém. A página (GET) não é barrada: o que ela
+ * grava sozinha (marcas de leitura, resumos) segue como sempre.
+ */
+const VIEW_COOKIE = "wm_view";
+
+export class ProfileViewReadonlyError extends Error {
+  constructor() {
+    super("profile_view_readonly");
+  }
+}
+
+async function assertWritable() {
+  let blocked = false;
+  try {
+    const { headers, cookies } = await import("next/headers");
+    const [h, jar] = await Promise.all([headers(), cookies()]);
+    const method = (h.get("x-wm-method") ?? "GET").toUpperCase();
+    blocked =
+      method !== "GET" && method !== "HEAD" && !!jar.get(VIEW_COOKIE)?.value;
+  } catch {
+    // Fora de uma requisição (job, teste, script): grava como sempre.
+  }
+  if (blocked) throw new ProfileViewReadonlyError();
+}
+
 const trace = process.env.DB_TRACE === "1";
+/**
+ * Leitura lenta: registrada sempre (sem o DB_TRACE), para achar nas
+ * publicações as telas que pesam (desempenho, 05/12/2026). DB_SLOW_MS muda o
+ * limite; 0 desliga.
+ */
+const slowMs = Number(process.env.DB_SLOW_MS ?? 800);
+
+function timed<T>(key: string, load: () => Promise<T>): Promise<T> {
+  if (!trace && !(slowMs > 0)) return load();
+  const started = performance.now();
+  return load().then((value) => {
+    const ms = performance.now() - started;
+    if (trace || ms >= slowMs) {
+      const rows = Array.isArray(value) ? ` rows=${value.length}` : "";
+      console.info(
+        `[db]${ms >= slowMs ? " slow" : ""} ${key.slice(0, 160)} ${ms.toFixed(0)}ms${rows}`,
+      );
+    }
+    return value;
+  });
+}
 /** DB_CACHE=0 desliga a memorização (comparação e emergência). */
 const enabled = process.env.DB_CACHE !== "0";
 
@@ -34,27 +85,11 @@ export class CachedStore implements Store {
   }
 
   private read<T>(key: string, load: () => Promise<T>): Promise<T> {
-    if (!enabled) {
-      const started = trace ? performance.now() : 0;
-      return load().then((value) => {
-        if (trace)
-          console.info(
-            `[db] ${key.slice(0, 120)} ${(performance.now() - started).toFixed(0)}ms`,
-          );
-        return value;
-      });
-    }
+    if (!enabled) return timed(key, load);
     const reads = requestReads();
     let pending = reads.get(key) as Promise<T> | undefined;
     if (!pending) {
-      const started = trace ? performance.now() : 0;
-      pending = load().then((value) => {
-        if (trace)
-          console.info(
-            `[db] ${key.slice(0, 120)} ${(performance.now() - started).toFixed(0)}ms`,
-          );
-        return value;
-      });
+      pending = timed(key, load);
       // Falha não fica memorizada: a próxima leitura tenta de novo.
       pending.catch(() => reads.delete(key));
       reads.set(key, pending);
@@ -94,6 +129,7 @@ export class CachedStore implements Store {
   }
 
   async create<K extends TableName>(table: K, data: NewRow<Tables[K]>) {
+    await assertWritable();
     this.written();
     try {
       const row = await this.base.create(table, data);
@@ -110,6 +146,7 @@ export class CachedStore implements Store {
     id: string,
     patch: Patch<Tables[K]>,
   ) {
+    await assertWritable();
     this.written();
     try {
       const row = await this.base.update(table, id, patch);
@@ -127,6 +164,7 @@ export class CachedStore implements Store {
       table: K,
       rows: Array<NewRow<Tables[K]> & { id: string }>,
     ) => {
+      await assertWritable();
       this.written();
       try {
         await base(table, rows);
@@ -145,6 +183,7 @@ export class CachedStore implements Store {
     filter: Filter<Tables[K]>,
     patch: Patch<Tables[K]>,
   ) {
+    await assertWritable();
     this.written();
     try {
       if (this.base.updateWhere)
@@ -165,6 +204,7 @@ export class CachedStore implements Store {
   }
 
   async remove<K extends TableName>(table: K, id: string) {
+    await assertWritable();
     this.written();
     try {
       // Linha lida antes de apagar: o pedido dela também é recalculado.
@@ -178,7 +218,8 @@ export class CachedStore implements Store {
     }
   }
 
-  putFile(bytes: Uint8Array, name: string, mime: string) {
+  async putFile(bytes: Uint8Array, name: string, mime: string) {
+    await assertWritable();
     return this.base.putFile(bytes, name, mime);
   }
 

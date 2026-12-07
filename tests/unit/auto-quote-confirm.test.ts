@@ -213,9 +213,11 @@ describe("cliente confirma: a cotação sai sozinha", () => {
       line.recipients.find((r) => r.partyId === id);
     expect(status("fornecedor-a")?.status).toBe("sent");
     expect(status(traderParty)?.status).toBe("sent");
+    // A Factory fica de fora: sem login e sem a autorização da Wellmix para
+    // o produto (dono, 04/12/2026; docs/SUPPLIER_PRIMACY.md).
     expect(status(factoryParty)).toMatchObject({
       status: "blocked",
-      reasons: ["no_login"],
+      reasons: ["no_login", "factory_unauthorized"],
     });
     const invited = await store.list("purchase_quote_responses", {
       filter: { quoteId: quote.id },

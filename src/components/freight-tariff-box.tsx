@@ -5,6 +5,7 @@ import type {
   OrderTariffView,
 } from "@/lib/services/freight-tariff";
 import { Badge, LinkButton, TextLink, cx, formatDate, formatMoney } from "./ui";
+import { SearchSelect } from "./search-select";
 
 /** Opções mostradas no cartão (as mais baratas; a companhia do pedido sempre aparece). */
 const TOP = 4;
@@ -22,9 +23,12 @@ export function FreightTariffBox({
   shippingLineId = null,
   view,
   keepParams = {},
+  pagePath,
 }: {
   t: Translate;
   orderId: string;
+  /** Tela onde o quadro está (padrão: o pedido); o "Ver frete" volta para ela. */
+  pagePath?: string;
   /** Âncora do marco na tela do pedido (ex.: "milestone-booking"). */
   anchor: string;
   /** Companhia marítima do pedido: já vem marcada na importação. */
@@ -34,7 +38,8 @@ export function FreightTariffBox({
   /** null = nenhum tarifário importado; "failed" = não deu para ler agora. */
   view: OrderTariffView | "failed" | null;
 }) {
-  const tariffHref = `/app/freight/tariff?from=${encodeURIComponent(`/app/orders/${orderId}`)}`;
+  const page = pagePath ?? `/app/orders/${encodeURIComponent(orderId)}`;
+  const tariffHref = `/app/freight/tariff?from=${encodeURIComponent(page)}`;
   const importHref = shippingLineId
     ? `${tariffHref}&company=${encodeURIComponent(shippingLineId)}`
     : tariffHref;
@@ -148,7 +153,7 @@ export function FreightTariffBox({
         /* Porto de embarque à mão (ex.: fornecedor em Yiwu embarca por Ningbo). */
         <form
           method="get"
-          action={`/app/orders/${encodeURIComponent(orderId)}#${anchor}`}
+          action={`${page}#${anchor}`}
           className="mt-2 flex flex-wrap items-end gap-2"
           data-tariff-origin-form=""
         >
@@ -157,7 +162,8 @@ export function FreightTariffBox({
           ))}
           <label className="text-xs font-medium text-zinc-700">
             <span className="mb-1 block">{t("tariff.order.pickOrigin")}</span>
-            <select
+            <SearchSelect
+              plain
               name="tariffOrigin"
               defaultValue={data.selectedOrigin ?? ""}
               className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
@@ -168,7 +174,7 @@ export function FreightTariffBox({
                   {o}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </label>
           <button
             type="submit"
@@ -199,13 +205,16 @@ export function FreightTariffUploadBox({
   t,
   orderId,
   status,
+  pagePath,
 }: {
   t: Translate;
   orderId: string;
   /** null = ainda não mandou; "failed" = não deu para ler agora. */
   status: MyTariffStatus | "failed" | null;
+  /** Tela onde o quadro está (padrão: o pedido). */
+  pagePath?: string;
 }) {
-  const href = `/app/freight/tariff?from=${encodeURIComponent(`/app/orders/${orderId}`)}`;
+  const href = `/app/freight/tariff?from=${encodeURIComponent(pagePath ?? `/app/orders/${orderId}`)}`;
   return (
     <div
       className="mb-3 rounded-2xl border border-sky-200 bg-sky-50/60 p-3"

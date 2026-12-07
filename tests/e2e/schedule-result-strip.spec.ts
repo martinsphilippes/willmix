@@ -4,6 +4,7 @@ import {
   chooseItem,
   chooseOrderOrigin,
   importAndClose,
+  testFamily,
   login,
 } from "./helpers";
 
@@ -182,6 +183,7 @@ test("Resultado da programação: a faixa nas duas telas, o container, a caixa i
       },
     ),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   // 1. Seleção de itens, item A: 300 caixas em 2 datas.
   await openSelection(page, `${TAG}-A`);

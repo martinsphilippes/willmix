@@ -34,13 +34,28 @@ export function matchesProduct(
     .some((v) => v.includes(term));
 }
 
-/** Foto da linha: a principal do produto; senão a marcada como principal; senão a primeira. */
+/** Tipos de foto que o cliente nunca vê (o mesmo de CATALOG_HIDDEN_KINDS). */
+export const CUSTOMER_HIDDEN_PHOTO_KINDS: readonly ProductPhoto["kind"][] = [
+  "business_card",
+  "prompt",
+  "weight_scale",
+];
+
+/**
+ * Foto da linha: a principal do produto; senão a marcada como principal;
+ * senão a primeira que não é a da balança (dono, 04/12/2026: a foto na
+ * balança nunca é a capa).
+ */
 export function productThumbId(
   p: Pick<Product, "id" | "primaryPhotoDocumentId">,
-  photos: Pick<ProductPhoto, "productId" | "documentId" | "isPrimary">[],
+  photos: (Pick<ProductPhoto, "productId" | "documentId" | "isPrimary"> & {
+    kind?: ProductPhoto["kind"];
+  })[],
 ): string | null {
   if (p.primaryPhotoDocumentId) return p.primaryPhotoDocumentId;
-  const own = photos.filter((ph) => ph.productId === p.id);
+  const own = photos.filter(
+    (ph) => ph.productId === p.id && ph.kind !== "weight_scale",
+  );
   return (own.find((ph) => ph.isPrimary) ?? own[0])?.documentId ?? null;
 }
 
@@ -142,7 +157,9 @@ export function inProductFilter(
 
 /**
  * Todas as fotos do produto para a galeria da linha: a principal primeiro,
- * depois a marcada como principal e as demais, sem repetir.
+ * depois a marcada como principal e as demais, sem repetir. Para o cliente
+ * (`forCustomer`), sem as que ele nunca vê (a foto na balança, o cartão do
+ * fornecedor e o prompt; dono, 04/12/2026).
  */
 export function productPhotoList(
   p: Pick<Product, "id" | "primaryPhotoDocumentId">,
@@ -150,8 +167,14 @@ export function productPhotoList(
     ProductPhoto,
     "productId" | "documentId" | "isPrimary" | "kind"
   >[],
+  options: { forCustomer?: boolean } = {},
 ): { documentId: string; kind: ProductPhoto["kind"] | null }[] {
-  const own = photos.filter((ph) => ph.productId === p.id);
+  const hidden: readonly ProductPhoto["kind"][] = options.forCustomer
+    ? CUSTOMER_HIDDEN_PHOTO_KINDS
+    : [];
+  const own = photos.filter(
+    (ph) => ph.productId === p.id && !hidden.includes(ph.kind),
+  );
   const ordered = [
     ...own.filter((ph) => ph.documentId === p.primaryPhotoDocumentId),
     ...own.filter((ph) => ph.isPrimary),
@@ -161,7 +184,12 @@ export function productPhotoList(
   const out: { documentId: string; kind: ProductPhoto["kind"] | null }[] = [];
   if (
     p.primaryPhotoDocumentId &&
-    !own.some((ph) => ph.documentId === p.primaryPhotoDocumentId)
+    !own.some((ph) => ph.documentId === p.primaryPhotoDocumentId) &&
+    // A principal escondida do cliente (uma das tiradas acima) não volta.
+    !photos.some(
+      (ph) =>
+        ph.productId === p.id && ph.documentId === p.primaryPhotoDocumentId,
+    )
   ) {
     seen.add(p.primaryPhotoDocumentId);
     out.push({ documentId: p.primaryPhotoDocumentId, kind: null });
@@ -172,4 +200,97 @@ export function productPhotoList(
     out.push({ documentId: ph.documentId, kind: ph.kind });
   }
   return out;
+}
+
+/**
+ * Colunas que ordenam o catálogo inteiro ao clicar no cabeçalho (dono,
+ * 06/12/2026: "clicar no cabeçalho ordena o catálogo inteiro, e não só a
+ * página"). `price` só para quem vê o preço de compra: sem a permissão, a
+ * ordem pelo preço não existe (nem pelo endereço), para não revelar o preço.
+ */
+export const PRODUCT_SORT_KEYS = [
+  "name",
+  "approval",
+  "category",
+  "sku",
+  "supplierSku",
+  "line",
+  "price",
+  "moq",
+  "boxQty",
+  "cbm",
+  "material",
+  "color",
+  "supplier",
+  "source",
+  "sheet",
+] as const;
+export type ProductSortKey = (typeof PRODUCT_SORT_KEYS)[number];
+
+export interface ProductSort {
+  key: ProductSortKey;
+  desc: boolean;
+}
+
+/**
+ * Lê a ordem da coluna da URL: `?sort=coluna` (crescente) ou `?sort=-coluna`
+ * (decrescente), o mesmo formato das outras listas ordenadas no servidor
+ * (src/lib/server-table.ts); `?dir=desc` também vale. Coluna desconhecida,
+ * ou o preço sem "Ver preço de compra": sem ordem de coluna.
+ */
+export function readProductSort(
+  sp: { sort?: string | string[]; dir?: string | string[] },
+  options: { seesPrice: boolean },
+): ProductSort | null {
+  const one = (v: string | string[] | undefined) =>
+    ((Array.isArray(v) ? v[0] : v) ?? "").trim();
+  const raw = one(sp.sort);
+  const key = raw.replace(/^-/, "") as ProductSortKey;
+  if (!(PRODUCT_SORT_KEYS as readonly string[]).includes(key)) return null;
+  if (key === "price" && !options.seesPrice) return null;
+  return { key, desc: raw.startsWith("-") || one(sp.dir) === "desc" };
+}
+
+/** `?sort=` da ordem (nula: sem ordem de coluna). */
+export function productSortParam(sort: ProductSort | null): string | null {
+  return sort ? `${sort.desc ? "-" : ""}${sort.key}` : null;
+}
+
+export type ProductSortValue = string | number | null | undefined;
+
+const sortCollator = new Intl.Collator("pt-BR", {
+  numeric: true,
+  sensitivity: "base",
+});
+
+/**
+ * O catálogo inteiro (já filtrado) na ordem da coluna, antes de dividir em
+ * páginas. Texto sem acento nem caixa e com número natural; número pelo
+ * valor; vazio ("—") sempre no fim, nas duas direções; empate fica na ordem
+ * de antes (nome ou mais recentes, a do seletor "Ordem").
+ */
+export function sortProductsBy<T>(
+  products: readonly T[],
+  sort: ProductSort | null,
+  valueOf: (p: T, key: ProductSortKey) => ProductSortValue,
+): T[] {
+  if (!sort) return [...products];
+  const empty = (v: ProductSortValue): v is null | undefined | "" =>
+    v === null ||
+    v === undefined ||
+    (typeof v === "number" && Number.isNaN(v)) ||
+    (typeof v === "string" && (!v.trim() || v.trim() === "—"));
+  const rows = products.map((p, i) => ({ p, i, v: valueOf(p, sort.key) }));
+  rows.sort((a, b) => {
+    const ea = empty(a.v);
+    const eb = empty(b.v);
+    if (ea || eb) return ea === eb ? a.i - b.i : ea ? 1 : -1;
+    let r: number;
+    if (typeof a.v === "number" && typeof b.v === "number") r = a.v - b.v;
+    else if (typeof a.v === "number") r = -1;
+    else if (typeof b.v === "number") r = 1;
+    else r = sortCollator.compare(String(a.v).trim(), String(b.v).trim());
+    return (sort.desc ? -r : r) || a.i - b.i;
+  });
+  return rows.map((r) => r.p);
 }

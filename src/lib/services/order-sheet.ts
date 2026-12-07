@@ -14,7 +14,8 @@ import type { OrderDocument, OrderSignature } from "./order-signature";
  *
  * É a apresentação: o que as partes assinam (a "versão", impressão digital)
  * continua sendo o `OrderDocument`. Campo sem dado no portal fica em branco:
- * nada é inventado (EAN, DUN, comissão e LI ainda não existem no cadastro).
+ * nada é inventado. Fontes de cada coluna e o momento em que o processo
+ * deveria ter o dado: docs/ORDER_SIGNATURE.md, seção 2e.
  */
 
 export interface OrderSheetHeader {
@@ -34,12 +35,24 @@ export interface OrderSheetHeader {
   wellmixNumber: number;
   /** Assinatura da Wellmix: quando o pedido foi enviado ao fornecedor (ISO). */
   sentToPartnerAt: string | null;
+  /** Comissão do pedido de importação (%), quando informada. */
+  commissionPct: number | null;
+  /** Observação do pedido de importação (quadro geral de comentários). */
+  note: string | null;
 }
 
 export interface OrderSheetItem {
   n: number;
   contact: string | null;
   artwork: string | null;
+  /** Foto principal do produto (documento), para o PDF embutir. */
+  photoDocumentId: string | null;
+  tradingCode: string | null;
+  ean: string | null;
+  dunMaster: string | null;
+  dunInner: string | null;
+  /** Licença de importação antes do embarque (LI); o portal ainda não tem. */
+  li: string | null;
   pantone: string | null;
   factoryCode: string | null;
   wellmixCode: string | null;
@@ -52,6 +65,10 @@ export interface OrderSheetItem {
   lengthM: number | null;
   widthM: number | null;
   heightM: number | null;
+  /** Medidas da embalagem da peça, em metros. */
+  packLengthM: number | null;
+  packWidthM: number | null;
+  packHeightM: number | null;
   cbmCarton: number | null;
   totalCbm: number | null;
   netKg: number | null;
@@ -80,6 +97,9 @@ export interface OrderSheet {
     netKg: number | null;
     grossKg: number | null;
     value: number | null;
+    /** Comissão sobre o valor (só com o percentual informado). */
+    commission: number | null;
+    valueWithCommission: number | null;
   };
   /** Do documento assinado: pedido mínimo e prazo. */
   moq: number | null;
@@ -103,6 +123,24 @@ const sumAll = (values: Array<number | null>, digits: number) =>
         digits,
       )
     : null;
+/** "12,5" ou "12.5" → 12.5; vazio ou inválido → nulo. */
+const parseDecimal = (v: string | null | undefined) => {
+  const text = v?.trim().replace(",", ".");
+  if (!text) return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : null;
+};
+// LI como na folha do Sankhya (decidida na Mesa do NCM, copiada ao produto
+// no Cadastrar produto).
+export function importLicenseText(
+  li: string | null | undefined,
+): string | null {
+  if (li === "no") return "NO";
+  if (li === "pre") return "YES - PRE BOARDING";
+  if (li === "post") return "YES - POST BOARDING";
+  return null;
+}
+
 const isPieces = (unit: string) =>
   /^(un|und|unid|unidade|unidades|pc|pcs|pç|pçs|peça|peças|piece|pieces)\.?$/i.test(
     unit.trim(),
@@ -134,6 +172,30 @@ export async function buildOrderSheet(
       orderRequest(order, store),
       order.ownerUserId ? store.get("users", order.ownerUserId) : null,
     ]);
+  // Pedido de importação (a tela de criação do pedido da Consulta): o
+  // despachante, a condição, a comissão, o ETD e a observação vêm dele.
+  const importOrder = await import("./import-order").then((m) =>
+    m.importOrderOf(order).catch(() => null),
+  );
+  const terms = importOrder?.importTerms ?? null;
+  const quiet = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
+  const [brokers, [payment]] = await Promise.all([
+    terms?.brokerCode
+      ? quiet(store.list("parties", { filter: { type: "broker" } }), [])
+      : [],
+    terms?.paymentCode && Number.isFinite(Number(terms.paymentCode))
+      ? quiet(
+          store.list("payment_conditions", {
+            filter: { code: Number(terms.paymentCode) },
+            limit: 1,
+          }),
+          [],
+        )
+      : [],
+  ]);
+  const broker =
+    brokers.find((b) => clean(b.sankhyaCode) === clean(terms?.brokerCode)) ??
+    null;
   const productIds = [
     ...new Set(
       items.map((i) => i.productId).filter((id): id is string => !!id),
@@ -143,6 +205,32 @@ export async function buildOrderSheet(
     ? await store.list("products", { filter: { id: productIds } })
     : [];
   const productOf = new Map(products.map((p) => [p.id, p]));
+  // Cadastrar produto (docs/PRODUCT_REGISTRATION.md): as descrições em
+  // português e inglês e o código da fábrica, como foram ao Sankhya.
+  const registrations = productIds.length
+    ? await quiet(
+        store.list("supplier_requests", { filter: { productId: productIds } }),
+        [],
+      )
+    : [];
+  const registrationOf = new Map(
+    registrations
+      .filter((r) => r.productId && r.registration?.values)
+      .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+      .map((r) => [r.productId as string, r.registration?.values ?? {}]),
+  );
+  // Trading Code (dono, 06/12/2026): o código que o fornecedor informou na
+  // resposta da Consulta; o do fornecedor deste pedido primeiro.
+  const tradingCodeOf = new Map<string, string>();
+  for (const r of [...registrations]
+    .filter((r) => r.productId && clean(r.supplierTradingCode))
+    .sort(
+      (a, b) =>
+        Number(a.supplierId === order.supplierId) -
+          Number(b.supplierId === order.supplierId) ||
+        a.updatedAt.localeCompare(b.updatedAt),
+    ))
+    tradingCodeOf.set(r.productId as string, clean(r.supplierTradingCode)!);
   const { describeTerms } = await import("@/components/supplier-terms-text");
   const { translator } = await import("@/i18n");
   const t = translator("en");
@@ -152,6 +240,7 @@ export async function buildOrderSheet(
   );
   const rows: OrderSheetItem[] = sorted.map((item, index) => {
     const product = item.productId ? productOf.get(item.productId) : null;
+    const reg = (item.productId && registrationOf.get(item.productId)) || {};
     const variant = item.variant ?? null;
     const priced = doc.items[index];
     const piecesPerMaster =
@@ -203,15 +292,25 @@ export async function buildOrderSheet(
         [clean(sheet?.supplierStore), clean(sheet?.supplierPhone)]
           .filter(Boolean)
           .join(" · ") || null,
-      artwork: null,
+      // O link da arte da embalagem do pedido (a página da arte no portal).
+      artwork: `Link Artwork\nSupplier Outline - ${clean(product?.sku) ?? ""}`.trim(),
+      photoDocumentId: product?.primaryPhotoDocumentId ?? null,
+      tradingCode:
+        (item.productId && tradingCodeOf.get(item.productId)) || null,
+      ean: clean(product?.ean),
+      dunMaster: clean(product?.dun14Master),
+      dunInner: clean(product?.dun14Inner),
+      li: importLicenseText(product?.importLicense),
       pantone: [color, pantones].filter(Boolean).join(" · ") || null,
       factoryCode:
         clean(variant?.factoryItemCode) ??
         clean(sheet?.factoryItemCode) ??
+        clean(reg.factoryCode) ??
         clean(product?.supplierSku),
       wellmixCode: clean(product?.sku),
-      description: name,
+      description: clean(reg.descrEn) ?? name,
       descriptionPt:
+        clean(reg.descrPt) ??
         clean(sheet?.ecommerceDescription) ??
         (requestText && requestText !== item.name ? requestText : null),
       batteries:
@@ -225,6 +324,9 @@ export async function buildOrderSheet(
       lengthM: cmToM(variant?.lengthCm ?? sheet?.lengthCm ?? product?.lengthCm),
       widthM: cmToM(variant?.widthCm ?? sheet?.widthCm ?? product?.widthCm),
       heightM: cmToM(variant?.heightCm ?? sheet?.heightCm ?? product?.heightCm),
+      packLengthM: cmToM(product?.packLengthCm),
+      packWidthM: cmToM(product?.packWidthCm),
+      packHeightM: cmToM(product?.packHeightCm),
       cbmCarton,
       totalCbm: times(masterCartons, cbmCarton, 4),
       netKg,
@@ -241,11 +343,29 @@ export async function buildOrderSheet(
       price: priced?.unitPrice ?? null,
       total: priced?.total ?? null,
       comments: clean(sheet?.notes),
-      factory: clean(track?.factoryName),
+      // Factory do cadastro (CODFAB); sem ela, a fábrica da produção.
+      factory: clean(reg.factory) ?? clean(track?.factoryName),
     };
   });
 
-  const etd = clean(track?.etd)?.slice(0, 10) ?? null;
+  // ETD: a entrega deste pedido no pedido de importação (o filho tem a dele;
+  // o pai, a primeira); sem ela, o da produção.
+  const deliveries = (terms?.deliveries ?? []).filter((d) => clean(d.etd));
+  const ownDelivery =
+    order.roundIndex && deliveries[order.roundIndex - 1]
+      ? deliveries[order.roundIndex - 1]
+      : [...deliveries].sort((a, b) => a.etd.localeCompare(b.etd))[0];
+  const etd =
+    clean(ownDelivery?.etd)?.slice(0, 10) ??
+    clean(track?.etd)?.slice(0, 10) ??
+    null;
+  const commissionPct = parseDecimal(terms?.commissionPct);
+  const commission =
+    commissionPct !== null && doc.total !== null
+      ? round((doc.total * commissionPct) / 100, 4)
+      : null;
+  const coded = (code: string | null | undefined, name: string | null) =>
+    [clean(code), clean(name)].filter(Boolean).join(" - ") || null;
   const year = (etd ?? order.createdAt).slice(0, 4);
   return {
     header: {
@@ -253,18 +373,32 @@ export async function buildOrderSheet(
       issuedBy: owner?.name ?? null,
       issuedAt: order.createdAt,
       lot: `${order.number}-${year}`,
-      partner: doc.supplierName || supplier?.name || "",
-      forwardingAgent: agent
-        ? [agent.name, clean(agent.email)].filter(Boolean).join(" · ")
-        : null,
-      incoterm: doc.incoterm,
-      paymentCondition: doc.paymentTerms.length
-        ? describeTerms(t, doc.paymentTerms)
-        : null,
+      partner:
+        coded(supplier?.sankhyaCode, doc.supplierName || supplier?.name || "") ??
+        "",
+      // Despachante do pedido de importação ("código - nome" e o e-mail,
+      // como no Sankhya); sem ele, o agente de carga do pedido.
+      forwardingAgent: broker
+        ? [coded(broker.sankhyaCode, broker.name), clean(broker.email)]
+            .filter(Boolean)
+            .join("\n")
+        : agent
+          ? [coded(agent.sankhyaCode, agent.name), clean(agent.email)]
+              .filter(Boolean)
+              .join("\n")
+          : null,
+      incoterm: clean(terms?.incoterm) ?? doc.incoterm,
+      paymentCondition: payment
+        ? coded(String(payment.code), payment.name)
+        : doc.paymentTerms.length
+          ? describeTerms(t, doc.paymentTerms)
+          : null,
       etd,
-      purchaseOrder: clean(order.erpNumber),
+      purchaseOrder: clean(order.erpNumber) ?? clean(order.sankhyaCode),
       wellmixNumber: order.number,
       sentToPartnerAt: wellmixSignature?.at ?? null,
+      commissionPct,
+      note: clean(terms?.note),
     },
     currency: doc.currency,
     items: rows,
@@ -282,6 +416,11 @@ export async function buildOrderSheet(
         3,
       ),
       value: doc.total,
+      commission,
+      valueWithCommission:
+        commission !== null && doc.total !== null
+          ? round(doc.total + commission, 4)
+          : null,
     },
     moq: doc.moq,
     leadTimeDays: doc.leadTimeDays,

@@ -1,3 +1,5 @@
+import { ownsParty, partyFilter } from "@/lib/auth/profile-view";
+import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
 
 import {
@@ -14,7 +16,6 @@ import { assertScreen, canOpen, screensFor } from "@/lib/auth/screens";
 import {
   BOOKING_ITEM_FIELDS,
   bookingLotPreparing,
-  bookingRecipientId,
   isBookingPartner,
   bookingItemPatch,
   type BookingItemField,
@@ -61,11 +62,16 @@ function assertPartnerBooking(user: User): string {
   return user.partyId;
 }
 
-/** O booking é da empresa: é ela quem responde por ele. */
+/**
+ * O booking é da empresa: o responsável ou, sem ele, a fábrica. É o que ela
+ * VÊ em Meus books; agir (receber a consulta, responder) é só do Supplier, e
+ * a Factory só com a autorização da Wellmix (dono, 04/12/2026;
+ * docs/SUPPLIER_PRIMACY.md, `bookingRecipientId`).
+ */
 const isOwnLot = (
   lot: Pick<BookingLot, "supplierId" | "partnerId">,
-  partyId: string,
-) => bookingRecipientId(lot) === partyId;
+  user: Pick<User, "partyId">,
+) => ownsParty(user, lot.partnerId ?? lot.supplierId ?? null);
 
 export type PartnerBookingLot = Pick<
   BookingLot,
@@ -90,6 +96,13 @@ export type PartnerBookingLot = Pick<
    * quantos e o percentual. Só nas leituras que carregam os itens.
    */
   worked?: { worked: number; total: number; pct: number };
+  /**
+   * Nomes do Supplier (responsável, `partnerId`) e da Factory (`supplierId`)
+   * pelo cadastro, para as colunas Supplier e Fábrica da lista (dono,
+   * 07/12/2026; os mesmos do cabeçalho do book). Só na lista.
+   */
+  partnerName?: string | null;
+  factoryName?: string | null;
 };
 
 const lotView = (lot: BookingLot): PartnerBookingLot => ({
@@ -162,7 +175,7 @@ const itemView = (i: BookingItem): PartnerBookingItem => {
 export async function listPartnerBookingLots(
   user: User,
 ): Promise<PartnerBookingLot[] | null> {
-  const partyId = assertPartnerBooking(user);
+  assertPartnerBooking(user);
   const store = getStore();
   let lots: BookingLot[];
   try {
@@ -170,8 +183,12 @@ export async function listPartnerBookingLots(
     // outras empresas nem são lidos.
     lots = (
       await Promise.all([
-        store.list("booking_lots", { filter: { partnerId: partyId } }),
-        store.list("booking_lots", { filter: { supplierId: partyId } }),
+        store.list("booking_lots", {
+          filter: { partnerId: partyFilter(user) },
+        }),
+        store.list("booking_lots", {
+          filter: { supplierId: partyFilter(user) },
+        }),
       ])
     ).flat();
   } catch (error) {
@@ -180,7 +197,7 @@ export async function listPartnerBookingLots(
     throw error;
   }
   const own = new Map(
-    lots.filter((lot) => isOwnLot(lot, partyId)).map((lot) => [lot.id, lot]),
+    lots.filter((lot) => isOwnLot(lot, user)).map((lot) => [lot.id, lot]),
   );
   const preparing = (lot: BookingLot) => bookingLotPreparing(lot.status);
   // Percentual trabalhado de cada book (só a coluna da marca é lida).
@@ -205,10 +222,25 @@ export async function listPartnerBookingLots(
       if (!isSchemaMissing(error)) throw error;
     }
   }
+  // Nomes do Supplier e da Factory do cadastro (colunas da lista).
+  const partyIds = [
+    ...new Set(
+      [...own.values()]
+        .flatMap((lot) => [lot.partnerId, lot.supplierId])
+        .filter((id): id is string => !!id),
+    ),
+  ];
+  const parties = partyIds.length
+    ? await store.list("parties", { filter: { id: partyIds } })
+    : [];
+  const nameOf = (id: string | null | undefined) =>
+    (id && parties.find((p) => p.id === id)?.name) || null;
   const withShare = (lot: BookingLot): PartnerBookingLot => {
     const s = share.get(lot.id) ?? { worked: 0, total: 0 };
     return {
       ...lotView(lot),
+      partnerName: nameOf(lot.partnerId),
+      factoryName: nameOf(lot.supplierId),
       worked: {
         ...s,
         pct: s.total ? Math.round((s.worked / s.total) * 100) : 0,
@@ -254,7 +286,7 @@ export async function partnerSeesBookingPhoto(
     const lotIds = [...byPhoto, ...byCard].map((i) => i.lotId);
     if (!lotIds.length) return false;
     const lots = await listByIds(store, "booking_lots", lotIds);
-    return lots.some((lot) => isOwnLot(lot, user.partyId as string));
+    return lots.some((lot) => isOwnLot(lot, user));
   } catch {
     return false;
   }
@@ -275,10 +307,10 @@ export async function getPartnerBookingLot(
   /** Nº da loja da planilha, quando diferente do digitado. */
   sheetStore: string | null;
 } | null> {
-  const partyId = assertPartnerBooking(user);
+  assertPartnerBooking(user);
   const store = getStore();
   const lot = await store.get("booking_lots", lotId);
-  if (!lot || !isOwnLot(lot, partyId)) return null;
+  if (!lot || !isOwnLot(lot, user)) return null;
   const items = await store.list("booking_items", { filter: { lotId } });
   // Cabeçalho (dono, 14/11/2026): o Fornecedor e a Fábrica do registro, pelo
   // cadastro (nunca pelo nome do arquivo), como na tela da Wellmix.
@@ -440,11 +472,10 @@ export async function launchPartnerBooking(
 
 /** O booking é dele e ainda está em preenchimento (não foi enviado). */
 async function ownPreparingLot(user: User, lotId: string): Promise<BookingLot> {
-  const partyId = assertPartnerBooking(user);
+  assertPartnerBooking(user);
   const lot = await getStore().get("booking_lots", lotId);
   // De outra empresa ou inexistente: a mesma resposta.
-  if (!lot || !isOwnLot(lot, partyId))
-    throw new PartnerBookingError("not_found");
+  if (!lot || !isOwnLot(lot, user)) throw new PartnerBookingError("not_found");
   if (!bookingLotPreparing(lot.status))
     throw new PartnerBookingError("booking_partner_sent");
   return lot;
@@ -563,7 +594,7 @@ export async function discardPartnerBooking(
   for (const id of new Set(documentIds)) {
     try {
       const doc = await store.get("documents", id);
-      if (!doc || doc.uploadedByUserId !== user.id) continue;
+      if (!doc || !ownsUser(user, doc.uploadedByUserId)) continue;
       await store.remove("documents", doc.id);
       if (!(await fileKeyTaken(doc.storageKey)))
         await store.removeFile(doc.storageKey);

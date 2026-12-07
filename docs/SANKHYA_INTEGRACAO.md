@@ -332,7 +332,7 @@ A leitura incremental a cada 15 minutos (item 1) ainda não existe. O que existe
 
 | Do Sankhya para o portal                                                                                                               | Quando (Brasília)                                  | Quem começa                                                 | Se falhar                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Cadastros: condições de pagamento, locais, fornecedores, vendedores, clientes, produtos e linhas, produto × fornecedor, saldos, caixas | Todo dia, 23:10 (02:10 UTC); umas 2 horas          | Cron da Vercel `/api/jobs/sankhya-daily`, fase `registry`   | O cadastro que falha fica de fora, com aviso aos administradores; os outros e os pedidos seguem |
+| Cadastros: condições de pagamento, locais, fornecedores, vendedores, clientes, produtos e linhas, produto × fornecedor, saldos, caixas | Todo dia, 03:00 (06:00 UTC); umas 2 horas          | Cron da Vercel `/api/jobs/sankhya-daily`, fase `registry`   | O cadastro que falha fica de fora, com aviso aos administradores; os outros e os pedidos seguem |
 | Pedidos de compra: cópia das views, ensaio e carga (marcos, embarques, cancelados, reposição)                                          | Na mesma rodada, logo depois dos cadastros         | A própria rodada, fases `copy`, `projection` e `load` (9.6) | A rodada para na fase, com aviso; os pedidos ficam como estavam                                 |
 | Fotos dos produtos                                                                                                                     | Todo dia, 08:00 (11:00 UTC)                        | `/api/jobs/reminders` → `scheduleImageRefresh`              | A passada parada há mais de 6 h recomeça no dia seguinte                                        |
 | Base de vendas por cliente (`customer_sales_monthly`)                                                                                  | Todo dia, 01:40 (04:40 UTC)                        | Cron `/api/jobs/customer-sales`                             | docs/TRADE_COMERCIAL.md                                                                         |
@@ -563,7 +563,7 @@ por estas fases, depois da fase dos cadastros:
 **Encadeada com os cadastros (02/12/2026).** De 30/11 a 02/12/2026 a rodada
 só tinha os pedidos e começava às 06:10 UTC, pelo cron
 `/api/jobs/sankhya-orders` (arquivo `sankhya-orders-daily.ts`). Agora o cron
-da Vercel chama `/api/jobs/sankhya-daily` às **02:10 UTC (23:10 em
+da Vercel chama `/api/jobs/sankhya-daily` às **06:00 UTC (03:00 em
 Brasília)**: a rodada começa pela fase `registry`, que recarrega os cadastros
 (fornecedores, clientes, produtos, produto × fornecedor, vendedores,
 condições, locais, saldos e caixas; docs/SANKHYA.md, "Rodada diária"), e as
@@ -572,7 +572,9 @@ disputam a fila (antes, uma carga de cadastros ainda rodando às 06:10 deixava
 o dia sem carga de pedidos: a rodada devolvia `busy`), e o pedido novo já
 encontra o fornecedor e o produto criados no Sankhya no mesmo dia. Um
 cadastro que falha não segura os pedidos. A rota `/api/jobs/sankhya-orders`
-ficou para chamar à mão: começa a rodada só com os pedidos.
+(rodada só com os pedidos, para chamar à mão) saiu em 03/12/2026, na limpeza
+da integração (docs/SANKHYA.md, "Limpeza da integração"), junto com a aba
+Pedidos (ensaio) da tela: a carga dos pedidos ficou na aba Carga.
 
 Quem anda com a rodada é o agendador de 30 segundos que já move a fila
 (`/api/jobs/sankhya-load`): depois da rodada da fila, ele chama

@@ -1,7 +1,11 @@
 import { loginLabel } from "@/lib/auth/login-id";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, getSessionUser } from "@/lib/auth/session";
+import { userFilter, viewLensOf } from "@/lib/auth/profile-view";
+import { listViewProfiles } from "@/lib/services/profile-view";
+import { ProfileViewSwitcher } from "@/components/profile-view-switcher";
+import { setProfileViewAction } from "./actions/profile-view";
 import { getStore } from "@/lib/db";
 import { getLocale, getT } from "@/i18n/server";
 import type { Translate } from "@/i18n";
@@ -15,7 +19,7 @@ import {
 } from "@/lib/nav";
 import { projectManagementNav } from "@/lib/project-management";
 import { getSettings } from "@/lib/settings";
-import { isWellmix } from "@/lib/auth/permissions";
+import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import { partnerTypeLabelOf } from "@/lib/services/partner-access";
 import {
@@ -28,6 +32,7 @@ import { UnreadMessagesBar } from "@/components/unread-messages-bar";
 import { AppSidebar, MobileNav } from "@/components/app-nav";
 import { flowCasesFor, flowTasksFor } from "@/lib/services/flow";
 import { countByStep } from "@/lib/flow";
+import { looseCounts } from "@/lib/nav-badges";
 import { WellmixLogo } from "@/components/brand";
 import { LogoutButton } from "@/components/logout-button";
 import { PasswordChangeCard } from "@/components/password-change-card";
@@ -39,9 +44,11 @@ import { dataMode } from "@/lib/env";
 import { Suspense } from "react";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AccessWatcher } from "@/components/access-watcher";
+import { NotificationsBell } from "@/components/notifications-bell";
 import { AutoTranslate } from "@/components/auto-translate";
 import { accessStamp } from "@/lib/auth/access-stamp";
 import { linkInPhase } from "@/lib/auth/phase";
+import { unreadBellCount } from "@/lib/services/notifications";
 import { ChatDrawer } from "@/components/chat-drawer";
 import { ChatAccess } from "@/components/chat-access";
 import {
@@ -61,49 +68,6 @@ import { BackButton } from "@/components/back-button";
  */
 const HEADER_ICON =
   "relative inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 transition hover:bg-white/10 focus-visible:outline-white";
-
-/** Sino com as notificações não lidas (link para a caixa de entrada). */
-function NotificationsBell({
-  unread,
-  label,
-  unreadLabel,
-}: {
-  unread: number;
-  label: string;
-  unreadLabel: string;
-}) {
-  return (
-    <Link
-      href="/app/notifications"
-      aria-label={unread > 0 ? `${label}: ${unreadLabel}` : label}
-      title={label}
-      data-notifications-bell={unread}
-      className={HEADER_ICON}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-        className="h-5 w-5"
-      >
-        <path d="M6 9a6 6 0 1 1 12 0v4.5l1.6 2.4a.6.6 0 0 1-.5.9H4.9a.6.6 0 0 1-.5-.9L6 13.5V9Z" />
-        <path d="M10 19.5a2 2 0 0 0 4 0" />
-      </svg>
-      {unread > 0 ? (
-        <span
-          aria-hidden
-          className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold leading-none text-brand-700 ring-2 ring-brand-700"
-        >
-          {unread > 99 ? "99+" : unread}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
 
 /**
  * Mensagens no cabeçalho, ao lado do sino: o balão com o número de mensagens
@@ -253,11 +217,42 @@ function demoAccounts(
 export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/app");
-  const t = await getT();
-  const locale = await getLocale();
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  // As leituras do cabeçalho e do menu saem juntas (desempenho, 05/12/2026):
+  // antes, uma esperava a outra. Cada uma segura a própria falha.
+  const seesTasks = canOpen(user, "tasks");
+  const flowTasksP = seesTasks
+    ? flowTasksFor(user).catch((error: unknown) => {
+        console.error("flowTasksFor failed", error);
+        return [];
+      })
+    : Promise.resolve([]);
+  const flowCasesP = seesTasks
+    ? flowCasesFor(user).catch(() => flowTasksP)
+    : flowTasksP;
+  const lockedP = canOpen(user, "booking")
+    ? import("@/lib/services/booking-lots")
+        .then((m) => m.lockedPendingItems(user))
+        .catch(() => null)
+    : Promise.resolve(null);
+  const sessionUserP = getSessionUser();
+  const viewOptionsP = sessionUserP.then((s) =>
+    isAdmin(s ?? user)
+      ? listViewProfiles(t).catch((error: unknown) => {
+          console.error("listViewProfiles failed", error);
+          return [];
+        })
+      : [],
+  );
+  const partnerTypeP = partnerTypeLabelOf(user, t.locale).catch(
+    (error: unknown) => {
+      console.error("partnerTypeLabelOf failed", error);
+      return null;
+    },
+  );
   // Tradução automática da tela (docs/TRANSLATION.md): ligada nas
   // Configurações e com a IA de verdade. Falha aqui não derruba o portal.
-  const autoTranslate = await import("@/lib/services/text-translation")
+  const autoTranslateP = import("@/lib/services/text-translation")
     .then((m) => m.screenTranslationOn())
     .catch(() => false);
   // Mensagens não lidas (selo do item "Mensagens" e do balão do cabeçalho);
@@ -266,69 +261,108 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // Sem a tela Mensagens no perfil (Gestão de telas), o cabeçalho não traz
   // mensagens: nem a faixa da mais recente, nem os ícones e o painel de chat.
   const seesMessages = canOpen(user, "messages");
-  const digest =
+  const digestP =
     isWellmix(user) || !seesMessages
-      ? null
-      : await unreadDigest(user, locale).catch((error: unknown) => {
+      ? Promise.resolve(null)
+      : unreadDigest(user, locale).catch((error: unknown) => {
           console.error("unreadDigest failed", error);
           return null;
         });
-  const unreadMessages = digest
-    ? digest.total
-    : !seesMessages
-      ? 0
-      : await unreadCountFor(user).catch((error: unknown) => {
-          console.error("unreadCountFor failed", error);
-          return 0;
-        });
+  const unreadMessagesP = digestP.then((digest) =>
+    digest
+      ? digest.total
+      : !seesMessages
+        ? 0
+        : unreadCountFor(user).catch((error: unknown) => {
+            console.error("unreadCountFor failed", error);
+            return 0;
+          }),
+  );
   // Não lidas no sino (até 100: o que a caixa de entrada mostra). Sem a tela
   // Notificações no perfil, o sino não aparece (ele levaria a uma tela negada).
   const seesNotifications = canOpen(user, "notifications");
-  const unread = seesNotifications
-    ? (
-        await getStore().list("notifications", {
-          filter: { userId: user.id, channel: "inapp" },
-          orderBy: "createdAt",
-          direction: "desc",
-          limit: 100,
-        })
-      ).filter((n) => !n.readAt && linkInPhase(user, n.link)).length
-    : 0;
+  const unreadP = seesNotifications
+    ? unreadBellCount(user).catch((error: unknown) => {
+        console.error("unreadBellCount failed", error);
+        return 0;
+      })
+    : Promise.resolve(0);
+  const partnerAccountP =
+    !isWellmix(user) && user.role !== "customer"
+      ? getSettings()
+          .then((s) => s.partnerAccountInMenu)
+          .catch(() => false)
+      : Promise.resolve(false);
+  const [
+    autoTranslate,
+    digest,
+    unreadMessages,
+    unread,
+    flowTasks,
+    flowCases,
+    locked,
+    partnerAccount,
+    sessionUserRow,
+    viewOptions,
+    partnerTypeLabel,
+  ] = await Promise.all([
+    autoTranslateP,
+    digestP,
+    unreadMessagesP,
+    unreadP,
+    flowTasksP,
+    flowCasesP,
+    lockedP,
+    partnerAccountP,
+    sessionUserP,
+    viewOptionsP,
+    partnerTypeP,
+  ]);
   // Contadores do menu (docs/FLOW_MENU.md): o que espera ação do login em
   // cada passo, das mesmas pendências da tela Pendências; vermelho quando
   // alguma já passou do prazo. Falha aqui não derruba o portal.
-  const flowTasks = canOpen(user, "tasks")
-    ? await flowTasksFor(user).catch((error: unknown) => {
-        console.error("flowTasksFor failed", error);
-        return [];
-      })
-    : [];
   // Os passos contam também os casos fora das Pendências (recebimento no CD);
   // a bolinha de Pendências é o total da tela Pendências.
-  const flowCounts = countByStep(
-    canOpen(user, "tasks")
-      ? await flowCasesFor(user).catch(() => flowTasks)
-      : flowTasks,
-  );
+  const flowCounts = countByStep(flowCases);
   // Seleção de itens (dono, 26/11/2026): os itens não trabalhados dos books
   // travados para o login (vermelho quando a trava passou do prazo).
-  if (canOpen(user, "booking")) {
-    const { lockedPendingItems } = await import("@/lib/services/booking-lots");
-    const locked = await lockedPendingItems(user).catch(() => null);
-    if (locked?.count)
-      flowCounts.set("new-product/selection", {
-        count: locked.count,
-        overdue: locked.overdue,
-      });
-  }
+  if (locked?.count)
+    flowCounts.set("new-product/selection", {
+      count: locked.count,
+      overdue: locked.overdue,
+    });
   const tasksOverdue = flowTasks.filter((x) => x.overdue).length;
+  // Gestão do projeto (docs/PROJECT_MANAGEMENT.md): só para os logins da
+  // lista, no fim do menu; para os outros, o menu não muda.
+  // Conta corrente no menu do parceiro (dono, 27/11/2026): oculta até as
+  // Configurações ligarem.
+  const nav = [
+    ...navFor(user, { partnerAccount }),
+    ...projectManagementNav(user),
+  ];
+  const footerNav = navFooterFor(user);
+  // Balões dos itens sem passo (dono, 07/12/2026; docs/FLOW_MENU.md,
+  // "Balões do menu"): o caso que não caiu em nenhum passo à vista no menu
+  // conta no item que acende na tela onde ele se resolve (Fretes, Conta
+  // corrente, Pedidos, Encomendas do cliente…).
+  const menuLeaves = [
+    ...sidebarNav(nav).flatMap((entry) =>
+      (isNavGroup(entry) ? entry.items : [entry]).flatMap(
+        (l) => l.children ?? [l],
+      ),
+    ),
+    ...footerNav,
+  ];
+  const loose = looseCounts(menuLeaves, flowCases);
   const badgeOf = (l: NavLink) => {
     const c =
       l.badge === "tasks"
         ? { count: flowTasks.length, overdue: tasksOverdue }
         : l.step
           ? flowCounts.get(l.step)
-          : undefined;
+          : l.badge
+            ? undefined
+            : loose.get(l.href);
     if (!c || c.count <= 0) return {};
     return {
       badge: c.count,
@@ -350,20 +384,6 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     ...leaf(l),
     ...(l.children ? { id: l.key, items: l.children.map(leaf) } : {}),
   });
-  // Gestão do projeto (docs/PROJECT_MANAGEMENT.md): só para os logins da
-  // lista, no fim do menu; para os outros, o menu não muda.
-  // Conta corrente no menu do parceiro (dono, 27/11/2026): oculta até as
-  // Configurações ligarem.
-  const partnerAccount =
-    !isWellmix(user) && user.role !== "customer"
-      ? await getSettings()
-          .then((s) => s.partnerAccountInMenu)
-          .catch(() => false)
-      : false;
-  const nav = [
-    ...navFor(user, { partnerAccount }),
-    ...projectManagementNav(user),
-  ];
   // Barra lateral e menu do celular sem Mensagens e Notificações (só nos
   // ícones do cabeçalho; dono, 14/11/2026). O cabeçalho e o "Voltar" seguem
   // a lista inteira (nav).
@@ -387,7 +407,6 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         }
       : link(entry),
   );
-  const footerNav = navFooterFor(user);
   const footerLinks = footerNav.map(link);
   // Tela mãe do "Voltar" sem tela anterior: os links do menu e os outros
   // endereços de cada área (as telas de Parceiros em Equipe Acessos e Parceiros).
@@ -396,13 +415,32 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     ...(l.match ?? []),
   ]);
   const showDemo = demoAccountsEnabled();
+  // Visão por perfil (docs/PROFILE_VIEW.md): o administrador de verdade
+  // escolhe o perfil na barra vermelha; com um perfil escolhido, `user` é a
+  // lente dele (menu, telas e dados do perfil).
+  const sessionUser = sessionUserRow ?? user;
+  const viewLens = viewLensOf(user);
+  const viewLabel = viewLens
+    ? (viewOptions.find((o) => o.key === viewLens.key)?.label ?? viewLens.key)
+    : null;
+  const viewSwitcher = (variant: "header" | "light") =>
+    viewOptions.length ? (
+      <ProfileViewSwitcher
+        options={viewOptions}
+        current={viewLens?.key ?? ""}
+        variant={variant}
+        labels={{
+          title: t("profileView.title"),
+          mine: t("profileView.mine"),
+          internal: t("profileView.internal"),
+          external: t("profileView.external"),
+        }}
+      />
+    ) : null;
   // Embaixo do nome: o papel; nos logins de Trading, Factory, Supplier, GP e
   // tipos criados no painel (que entram como o Fornecedor), o nome do tipo.
-  const roleLabel =
-    (await partnerTypeLabelOf(user, t.locale).catch((error: unknown) => {
-      console.error("partnerTypeLabelOf failed", error);
-      return null;
-    })) ?? t(`role.${user.role}`);
+  // Na visão por perfil, o nome do perfil.
+  const roleLabel = viewLabel ?? partnerTypeLabel ?? t(`role.${user.role}`);
   // Falha aqui não derruba o portal: o seletor só fica sem as contas.
   const demoList = showDemo
     ? demoAccounts(
@@ -411,15 +449,16 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           console.error("existingDemoAccounts failed", error);
           return new Set<string>();
         }),
-        user,
-        roleLabel,
+        sessionUser,
+        viewLens ? t("role.admin") : roleLabel,
       )
     : [];
   const bell = seesNotifications ? (
     <NotificationsBell
       unread={unread}
       label={t("nav.notifications")}
-      unreadLabel={t("nav.notifications.unread", { n: String(unread) })}
+      unreadTemplate={t("nav.notifications.unread", { n: "{n}" })}
+      className={HEADER_ICON}
     />
   ) : null;
   const hasMessages = flattenNav(nav).some((l) => l.href === "/app/messages");
@@ -442,16 +481,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-full flex-1 flex-col">
       <Suspense fallback={null}>
         <AccessWatcher stamp={accessStamp(user)} />
-        {autoTranslate ? (
-          <AutoTranslate
-            locale={locale}
-            labels={{
-              note: t("autoTranslate.note"),
-              showOriginal: t("autoTranslate.showOriginal"),
-              showTranslation: t("autoTranslate.showTranslation"),
-            }}
-          />
-        ) : null}
+        {autoTranslate ? <AutoTranslate locale={locale} /> : null}
         <NavigationProgress />
         <SelectOnFocus />
         <SubmitTracker />
@@ -495,6 +525,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
+                    {viewSwitcher("light")}
                     <LocaleSwitcher
                       locale={locale}
                       dark={false}
@@ -503,7 +534,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
                     {showDemo ? (
                       <DemoSwitcher
                         accounts={demoList}
-                        current={user.email}
+                        current={sessionUser.email}
                         password={DEMO_PASSWORD}
                         label={t("nav.demo")}
                         variant="light"
@@ -537,6 +568,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             </span>
           </Link>
           <div className="ml-auto flex items-center gap-2">
+            {/* Visão por perfil: só o administrador, à esquerda do idioma. */}
+            <div className="hidden md:block">{viewSwitcher("header")}</div>
             <div className="hidden md:block">
               <LocaleSwitcher locale={locale} dark label={t("nav.language")} />
             </div>
@@ -544,7 +577,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               <div className="hidden md:block">
                 <DemoSwitcher
                   accounts={demoList}
-                  current={user.email}
+                  current={sessionUser.email}
                   password={DEMO_PASSWORD}
                   label={t("nav.demo")}
                   errors={{
@@ -585,6 +618,26 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           }}
         />
         <div className="flex min-w-0 flex-1 flex-col">
+          {viewLens ? (
+            <div
+              className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-100 px-4 py-2 text-center text-xs text-amber-950"
+              data-profile-view-banner={viewLens.key}
+              role="status"
+            >
+              <span>
+                {t("profileView.banner", { profile: viewLabel ?? "" })}
+              </span>
+              <form action={setProfileViewAction}>
+                <input type="hidden" name="profile" value="" />
+                <button
+                  type="submit"
+                  className="rounded-md bg-amber-950 px-2 py-1 font-semibold text-white hover:bg-amber-900"
+                >
+                  {t("profileView.exit")}
+                </button>
+              </form>
+            </div>
+          ) : null}
           {unreadBar(t, digest)}
           {dataMode() === "memory" && process.env.NODE_ENV === "production" ? (
             <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">

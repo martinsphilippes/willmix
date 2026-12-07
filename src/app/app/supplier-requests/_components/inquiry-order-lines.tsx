@@ -3,6 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Input, Table, Td, Th, cx, linkClass } from "@/components/ui";
+import { CompositionSourceProvider } from "@/components/composition-source";
+import {
+  ContainerComposition,
+  ContainerOccupancyGate,
+  type ContainerCompositionLabels,
+  type OccupancyGateLabels,
+} from "@/components/container-composition";
+import type { RowLoad } from "@/components/request-customer-context";
 
 /*
  * Itens do pedido da consulta (docs/INQUIRY_ORDER.md): a tabela da
@@ -68,7 +76,18 @@ export function InquiryOrderLines({
   showPrice,
   max,
   initialTyped = {},
+  occupancy,
 }: {
+  /**
+   * Composição de containers dos itens marcados e a trava do "Criar pedido"
+   * (dono, 07/12/2026): cada container com pelo menos 98%.
+   */
+  occupancy?: {
+    formId: string;
+    container: { code: string; capacityCbm: number } | null;
+    composition: ContainerCompositionLabels;
+    gate: OccupancyGateLabels;
+  };
   /** O que o rascunho guardou (pelo nome do campo). */
   initialTyped?: Record<string, string>;
   lines: InquiryOrderLine[];
@@ -114,6 +133,19 @@ export function InquiryOrderLines({
     picked.some((l) => pick(load(l)) === null)
       ? null
       : picked.reduce((s, l) => s + (pick(load(l)) ?? 0), 0);
+  // A carga dos marcados para a Composição de containers (as entregas na
+  // ordem da programação; a única, na primeira).
+  const container = occupancy?.container ?? null;
+  const loads: RowLoad[] = picked.map((l) => ({
+    key: l.id,
+    name: `${l.label} · ${l.name}`,
+    masterCartonQty: l.masterQty,
+    cbmPerCarton: l.cbmPerCarton,
+    pieces: quantities(l),
+    containerCode: container?.code ?? null,
+    capacityCbm: container?.capacityCbm ?? null,
+  }));
+  const source = { loads, dates: [] as string[] };
   const mixed = new Set(picked.map((l) => l.scheduleKey)).size > 1;
   const currencies = [...new Set(picked.map((l) => l.currency ?? ""))];
   const warnings = [
@@ -301,7 +333,12 @@ export function InquiryOrderLines({
                 >
                   {num(x.cartons, 0)}
                 </Td>
-                <Td className="whitespace-nowrap tabular-nums">{num(x.cbm)}</Td>
+                <Td
+                  className="whitespace-nowrap tabular-nums"
+                  data-inquiry-order-cbm={l.id}
+                >
+                  {num(x.cbm)}
+                </Td>
                 {showPrice ? (
                   <Td
                     className="whitespace-nowrap tabular-nums"
@@ -351,6 +388,17 @@ export function InquiryOrderLines({
           </tr>
         </tfoot>
       </Table>
+      {occupancy ? (
+        <CompositionSourceProvider value={source}>
+          <div data-inquiry-order-composition>
+            <ContainerComposition labels={occupancy.composition} />
+          </div>
+          <ContainerOccupancyGate
+            formId={occupancy.formId}
+            labels={occupancy.gate}
+          />
+        </CompositionSourceProvider>
+      ) : null}
     </div>
   );
 }

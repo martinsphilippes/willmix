@@ -119,6 +119,8 @@ Seis ajustes pedidos pelo dono para trabalhar a Seleção de itens book a book:
 
 Esquema (aditivo): `booking_lots.familyCode`. Testes: `tests/unit/selection-work.test.ts` e `tests/e2e/booking-selection.spec.ts`.
 
+**Uma informação por coluna (dono, 06/12/2026)** (docs/FLOW_MENU.md, "Regras de consistência de cada tela"): na tabela dos itens, o Item ficou só com a descrição (e os atalhos "Parecidos" e "Abrir cotação"), com **Cód. fábrica** e **Cor / sortimento** ao lado; o Fornecedor ficou com o nome (e o selo "Sem login", que só o qualifica) e a **Origem** em coluna própria; o Book, com o nº (link), seguido de **Situação do book** e **Data do book**; o Preço, com o valor e a moeda, e o **Incoterm** ao lado (só para quem vê o preço); a "Qtd/caixa" virou **Qtd/caixa master** | **Qtd/inner**; "Material / embalagem" virou **Material** | **Embalagem**. O selo "Menor custo por peça" segue junto do custo (só qualifica o valor). Nada mudou nas regras.
+
 ### Referências por IA (pedido do dono, 12/11/2026)
 
 Logo abaixo do bloco "Gravar a escolha do grupo" fica o painel **Prompts de IA para o fornecedor** (até 13/11/2026 ficava à direita; pedido do dono: os dois cartões um sobre o outro, cada um na largura toda da área de conteúdo, com os três prompts lado a lado; em tela estreita, um por linha): três prompts que a OpenAI transforma em arquivos anexados à solicitação, para o fornecedor ver, além das demais informações, como o produto deve ficar de forma aproximada ao final da produção.
@@ -189,6 +191,12 @@ Na tabela dos produtos da solicitação (Wellmix e fornecedor), o nível é o do
 6. **Foto, nº e produto fixos** à esquerda na rolagem horizontal, a partir de 768px (`LEFT` em `supplier-table.tsx`; a foto e o nº em caixas de largura certa, `--pin-photo` e `--pin-number`). No celular, as três ocupariam a tela.
 8. **"Foto Marketing"** (dono, 26/11/2026): a arte que a Wellmix pôs na variação × embalagem é a segunda coluna, logo depois da Foto, fixa junto com ela, o nº e o produto, e aparece também nas sublinhas (`data-supplier-table-marketing`; a Foto mostra só a foto do Book). A coluna só existe quando a tabela tem itens de variação × embalagem; sem ela, `--pin-mkt` é zero e as colunas fixas ficam como antes.
 7. **Conversa no detalhe do item** (`?view=item`): fica na coluna da direita, abaixo do histórico, sempre aberta, para a Wellmix e para o fornecedor (`chatBlock`, `data-negotiation-chat`). A coluna do fornecedor também fica fixa na rolagem. A mensagem enviada volta para `#chat`; no quadro comparativo, o modal da conversa continua como era.
+
+9. **ETD, Moeda antes do Preço do book, cubagem e peso por programação** (dono, 07/12/2026; vale por cima do item 2):
+   - na tabela dos produtos (Wellmix e fornecedor), a coluna "Programações" virou **ETD**: na linha do produto, a data de cada programação separadas por " / " ("—" sem programação; o número de programações saiu, as sublinhas mostram), e na sublinha a data daquela programação (`data-supplier-table-etd` e `data-supplier-table-round-etd`; chave nova `supplierRequests.table.col.etd`);
+   - **"Preço do book" logo depois da "Moeda"** (antes vinha antes dela), na linha do produto e nas sublinhas; os dois continuam só para quem vê o preço;
+   - no detalhe do item (`?view=item`), a tabela da programação (seção 3 do fornecedor; na Wellmix, junto do "A Wellmix precisa" e no quadro "Variação e embalagem") troca "Pedido em" por **ETD** (a mesma data da programação; chave nova `purchaseRounds.col.etd`, o "Pedido em" das outras telas não mudou) e ganha, depois de **Caixas master**, as colunas **Cubagem (m³)** e **Peso bruto (kg)** (`data-round-cbm`, `data-round-gross-weight`). A tabela sem variação ganhou também a coluna Caixas master e os totais das três na linha Total;
+   - a conta é `requestRoundLoads` (`src/lib/supplier-request-specs.ts`): caixas e cubagem pela regra da tabela (`requestItemSpecs` da quantidade da programação: caixas inteiras × CBM da caixa master, com "≈" quando o CBM sai das medidas); peso bruto = quantidade da programação × peso bruto da unidade (a cotação não guarda o peso da caixa master; na variação × embalagem, embalagens × peso por embalagem, ou peças × peso da peça quando o peso veio do Book). Sem o dado, "—", nunca zero. Teste: `tests/unit/supplier-table-rounds.test.ts`.
 
 ### Três respostas na tabela (pedido do dono, 13/11/2026)
 
@@ -438,3 +446,20 @@ Pedido do dono para a tela do fornecedor (login externo):
   conferência, antes de "Enviar para Wellmix Conferir", na coluna Foto presa
   na rolagem, como na tabela depois do envio. A importação já gravava as
   fotos; só a tabela de conferência não tinha a coluna.
+
+## Consulta conjunta por Supplier e família (dono, 07/12/2026)
+
+A consulta, que depois vira o pedido, é do **Supplier e da família do book**: a família é a da capa do book, `booking_lots.familyCode`. Tudo o que é trabalhado do mesmo Supplier e da mesma família entra na mesma consulta até ela virar pedido.
+
+- **Ao gravar a escolha** na Seleção de itens, `openSupplierRequest` procura a consulta aberta do Supplier e da família (`findJointConsulta` / `openJointConsulta` em `src/lib/services/supplier-requests.ts`). O produto entra nela com o mesmo `batchId` e o mesmo número.
+  - Uma consulta está aberta enquanto **nenhum produto dela tem pedido** (`orderId`) e **algum produto está aberto, respondido ou aprovado**.
+  - Produtos já respondidos ou aprovados não impedem a entrada ("até virar pedido").
+  - Sem consulta aberta, o produto abre uma nova.
+  - A consulta antiga de um produto só, sem lote, ganha o `batchId` na hora de receber o segundo produto.
+  - Com várias escolhas gravadas juntas, o lote é por Supplier **e** família: famílias diferentes do mesmo Supplier abrem consultas diferentes.
+- **Na Seleção de itens**, ao marcar "Escolher" num item, aparece abaixo do formulário:
+  - a tabela "Consulta conjunta nº N", com os produtos que já estão na consulta do Supplier e da família dele: foto, produto, situação, peças, caixas, CBM e um link para abrir; ou o aviso de que o item abre uma consulta nova;
+  - a **Composição de containers**, que soma o item em escolha (a Programação de compra) com esses produtos, no container escolhido no item.
+  - Código: `jointConsultasFor`, `src/components/joint-consulta.tsx` e a fonte `src/components/composition-source.tsx`.
+- **A Seleção não trava**: o item entra na consulta e vai ao Supplier normalmente. A ocupação mínima de 98% vale no "Criar pedido" (docs/INQUIRY_ORDER.md, seção 14).
+- O book enviado pelo parceiro continua indo para a Estratégia de compra, sem consulta.

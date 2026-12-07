@@ -197,6 +197,24 @@ describe("pendências", () => {
     expect(sync.partnerValues(party, erp, "update")).not.toHaveProperty(
       "CODCID",
     );
+    // Factory vai como fornecedor, com o tipo no AD_TIPOFORN (03/12/2026).
+    const factory = { ...(party as object), type: "factory" } as never;
+    expect(
+      sync.partnerValues(factory, erp, "create", {}, "FABRICA"),
+    ).toMatchObject({ FORNECEDOR: "S", AD_TIPOFORN: "FABRICA" });
+    expect(sync.partnerValues(factory, erp, "update")).not.toHaveProperty(
+      "AD_TIPOFORN",
+    );
+    expect(sync.supplierTypeOptionOf("FABRICA", [])).toBe("FABRICA");
+    expect(
+      sync.supplierTypeOptionOf("FABRICA", [
+        { value: "F", label: "Fábrica" },
+        { value: "T", label: "Trading" },
+      ]),
+    ).toBe("F");
+    expect(
+      sync.supplierTypeOptionOf("TRADING", [{ value: "TRADING", label: "x" }]),
+    ).toBe("TRADING");
     const product = {
       name: "Caneca",
       sku: "WX1",

@@ -551,7 +551,9 @@ export function matchSheetSupplier(
   suppliers: Party[],
   hint: { name: string | null; phone: string | null; store: string | null },
 ): Party | null {
-  const active = suppliers.filter((s) => s.type === "supplier" && s.active);
+  const active = suppliers.filter(
+    (s) => BOOK_FACTORY_MATCH_TYPES.includes(s.type) && s.active,
+  );
   const name = supplierKey(hint.name);
   if (name) {
     const byName = active.find((s) => supplierKey(s.name) === name);
@@ -664,6 +666,14 @@ export interface BookingLotRow {
    */
   heldSince: string | null;
   workDoneAt: string | null;
+  /**
+   * Uma informação por coluna (dono, 07/12/2026): FOB ou EXW do book, quantos
+   * itens já trabalhados (o total é a coluna Itens) e como está travado
+   * ("Pelo tipo", "Pelo book"; vazio = livre), cada um na sua coluna.
+   */
+  incoterm: string;
+  workedCount: number;
+  lockScope: string;
 }
 
 export const BOOKING_LOT_SORT_KEYS = [
@@ -683,6 +693,13 @@ export const BOOKING_LOT_SORT_KEYS = [
   "workedPct",
   "holder",
   "heldMinutes",
+  "factoryStore",
+  "incoterm",
+  "workedCount",
+  "lockScope",
+  "below",
+  "loss",
+  "missing",
 ] as const satisfies readonly (keyof BookingLotRow)[];
 export type BookingLotSortKey = (typeof BOOKING_LOT_SORT_KEYS)[number];
 
@@ -713,6 +730,8 @@ export function searchBookingLots(
         row.factory,
         row.factoryStore,
         row.holder,
+        row.incoterm,
+        row.lockScope,
       ].join(" "),
     );
     return words.every((w) => hay.includes(w));
@@ -746,6 +765,31 @@ export function sortBookingLots(
 }
 
 /**
+ * Tipos que podem ser a Factory do book (`booking_lots.supplierId`): só a
+ * Factory (dono, 04/12/2026). A fábrica cadastrada pelo book nasce Factory.
+ */
+export const BOOK_FACTORY_TYPES = ["factory"] as const;
+
+/**
+ * Tipos que podem ser o Supplier do book (`booking_lots.partnerId`): só o
+ * Supplier/Trading (dono, 04/12/2026). O Supplier cadastrado pelo book nasce
+ * Supplier/Trading. O valor já gravado de outro tipo continua aparecendo.
+ */
+export const BOOK_SUPPLIER_TYPES = ["trading", "supplier_partner"] as const;
+
+/**
+ * Reconhecer pelo nome (a fábrica da planilha, o Supplier digitado na
+ * importação) acha também o cadastro antigo de Fornecedor ainda não
+ * classificado, para não nascer um cadastro repetido. A busca nos campos e
+ * a escolha à mão ficam só com o tipo certo.
+ */
+export const BOOK_FACTORY_MATCH_TYPES = [...BOOK_FACTORY_TYPES, "supplier"];
+export const BOOK_SUPPLIER_MATCH_TYPES = [...BOOK_SUPPLIER_TYPES, "supplier"];
+
+export const isBookSupplier = (p: Pick<Party, "type">) =>
+  (BOOK_SUPPLIER_TYPES as readonly string[]).includes(p.type);
+
+/**
  * Tipos que podem ser o responsável pelo booking: o fornecedor, os parceiros
  * à parte (Trading, Factory, Supplier, GP) e os tipos criados no painel.
  */
@@ -761,11 +805,16 @@ export const BOOKING_PARTNER_TYPES = [
 export const isBookingPartner = (p: Pick<Party, "type">) =>
   (BOOKING_PARTNER_TYPES as readonly string[]).includes(p.type);
 
-/** Para quem vão as solicitações do booking: o responsável ou, sem ele, o fornecedor. */
+/**
+ * Para quem vão as solicitações do booking: o Supplier (o responsável,
+ * `partnerId`). Desde 04/12/2026 (dono; docs/SUPPLIER_PRIMACY.md), nunca a
+ * fábrica por falta dele: o book só fecha com o Supplier, e a Factory só age
+ * com a autorização da Wellmix.
+ */
 export function bookingRecipientId(
   lot: Pick<BookingLot, "supplierId" | "partnerId">,
 ): string | null {
-  return lot.partnerId ?? lot.supplierId ?? null;
+  return lot.partnerId ?? null;
 }
 
 /* ------------------------------------------------------------------------ */

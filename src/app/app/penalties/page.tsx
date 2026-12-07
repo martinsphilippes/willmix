@@ -1,3 +1,4 @@
+import { ownsParty } from "@/lib/auth/profile-view";
 import { indexBy, listByIds } from "@/lib/db/lookup";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -54,7 +55,7 @@ export default async function PenaltiesPage() {
   const penalties = seesAll
     ? allPenalties
     : allPenalties.filter(
-        (p) => !!user.partyId && p.responsiblePartyId === user.partyId,
+        (p) => !!user.partyId && ownsParty(user, p.responsiblePartyId),
       );
 
   return (

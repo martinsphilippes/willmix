@@ -1,3 +1,4 @@
+import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 import "server-only";
 
 import { getStore } from "@/lib/db";
@@ -67,7 +68,7 @@ export async function inventoryData(filter: {
       })
     : [];
   const suppliers = await store.list("parties", {
-    filter: { type: "supplier" },
+    filter: { type: [...SANKHYA_SUPPLIER_TYPES] },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
   const supplierName = (id: string | null) =>

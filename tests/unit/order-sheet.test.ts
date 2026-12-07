@@ -141,6 +141,9 @@ describe("folha do pedido no modelo da Wellmix", () => {
       netKg: 212.75,
       grossKg: 222,
       value: 42476,
+      // Sem pedido de importação com comissão: sem a conta.
+      commission: null,
+      valueWithCommission: null,
     });
 
     // As células saem na ordem das colunas do modelo, com os números em pt-BR.
@@ -195,11 +198,46 @@ describe("folha do pedido no modelo da Wellmix", () => {
       netKg: null,
       grossKg: null,
       value: 22960,
+      commission: null,
+      valueWithCommission: null,
     });
     expect(sheet.header.sentToPartnerAt).toBeNull();
     const b = layout.orderSheetValuesB(sheet.items[0]);
     expect(b.slice(0, 16).every((v) => v === "")).toBe(true);
     expect(b.slice(-3)).toEqual(["1.000", "22,9600", "22.960,0000"]);
+  });
+
+  it("Trading Code da resposta do fornecedor, LI, EAN, DUN e medidas da embalagem do cadastro", async () => {
+    const store = getStore();
+    const products = await store.list("products", { limit: 2 });
+    const product = products[1];
+    await store.update("products", product.id, {
+      importLicense: "post",
+      ean: "7891234567895",
+      dun14Master: "17891234567892",
+      packLengthCm: 20,
+    } as never);
+    const order = await newOrder(product.id);
+    // Uma resposta de outro fornecedor e uma do fornecedor do pedido.
+    await store.create("supplier_requests", {
+      productId: product.id,
+      supplierId: "outro",
+      supplierTradingCode: "OTHER-1",
+    } as never);
+    await store.create("supplier_requests", {
+      productId: product.id,
+      supplierId: order.supplierId,
+      supplierTradingCode: " TR-88 ",
+    } as never);
+    const view = (await sig.getOrderSignatureView(admin, order.id))!;
+    const sheet = await buildOrderSheet(order, view.document, view.wellmix);
+    expect(sheet.items[0]).toMatchObject({
+      tradingCode: "TR-88",
+      li: "YES - POST BOARDING",
+      ean: "7891234567895",
+      dunMaster: "17891234567892",
+      packLengthM: 0.2,
+    });
   });
 
   it("a folha é só apresentação: preencher a ficha não muda a versão assinada", async () => {
