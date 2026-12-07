@@ -75,6 +75,8 @@ import { updatePartyExtraAction } from "../../actions/catalog";
 import { saveCustomerOperationAction } from "../../actions/vision";
 import { CertificationsSection } from "../../products/_components/certifications-section";
 import { listSupplierProducts } from "@/lib/services/product-suppliers";
+import { listColumns } from "@/lib/db/lookup";
+import { pagePartyProducts, partyQuadros } from "@/lib/party-products";
 import { catalogError } from "../../products/_components/shared";
 
 /**
@@ -107,6 +109,17 @@ const roleForType: Record<string, string> = {
   ocp: "ocp",
   marketing_agency: "marketing_agency",
 };
+
+/** Colunas dos produtos que o quadro Produtos da ficha mostra. */
+const PRODUCT_COLUMNS = [
+  "name",
+  "sku",
+  "supplierSku",
+  "price",
+  "currency",
+  "moq",
+  "primaryPhotoDocumentId",
+] as const;
 
 /** Parâmetros do endereço do cadastro (saved, error, login, rca, n). */
 export type RecordQuery = Record<string, string | string[] | undefined>;
@@ -141,7 +154,10 @@ export async function renderPartyRecord({
   const party = await store.get("parties", id);
   if (!party) notFound();
   const t = await getT();
-  const isSupplier = party.type === "supplier";
+  // Quadros por tipo (dono, 07/12/2026; src/lib/party-products.ts): Produtos
+  // da Trading/Supplier e do Fornecedor antigo, Visitas dos quatro tipos e
+  // Certificações da Factory e do Fornecedor antigo.
+  const quadros = partyQuadros(party.type);
   // Pode ser o fornecedor do pedido de compra (vence a cotação; Fornecedor,
   // Trading, Supplier e Factory, docs/PARTNER_FAMILIES.md): condição de
   // pagamento, início da produção e fatura também valem para ele.
@@ -150,20 +166,23 @@ export async function renderPartyRecord({
   const [users, visits, products, certs, allUsers, settings] =
     await Promise.all([
       store.list("users", { filter: { partyId: id } }),
-      isSupplier
+      quadros.visits
         ? store.list("supplier_visits", {
             filter: { supplierId: id },
             orderBy: "visitedAt",
             direction: "desc",
           })
         : Promise.resolve([]),
-      isSupplier
-        ? store.list("products", {
+      // Só as colunas do quadro: a Trading pode ter milhares de produtos.
+      quadros.products
+        ? listColumns(store, "products", PRODUCT_COLUMNS, {
             filter: { supplierId: id },
             orderBy: "name",
           })
         : Promise.resolve([]),
-      isSupplier ? listCertifications("party", id) : Promise.resolve([]),
+      quadros.certifications
+        ? listCertifications("party", id)
+        : Promise.resolve([]),
       store.list("users"),
       isCustomer ? getSettings() : Promise.resolve(null),
     ]);
@@ -183,12 +202,15 @@ export async function renderPartyRecord({
   };
   // Produtos que o fornecedor fornece: os em que é o principal e os em que
   // entrou pela cotação (cada um com o código, preço e MOQ dele).
-  const links = isSupplier ? await listSupplierProducts(id) : [];
+  const links = quadros.products ? await listSupplierProducts(id) : [];
+  const mainIds = new Set(products.map((p) => p.id));
   const extraIds = links
     .map((l) => l.productId)
-    .filter((pid) => !products.some((p) => p.id === pid));
+    .filter((pid) => !mainIds.has(pid));
   const extraProducts = extraIds.length
-    ? await store.list("products", { filter: { id: extraIds } })
+    ? await listColumns(store, "products", PRODUCT_COLUMNS, {
+        filter: { id: extraIds },
+      })
     : [];
   const supplierProducts = [
     ...products.map((p) => ({
@@ -215,6 +237,20 @@ export async function renderPartyRecord({
         : [];
     }),
   ].sort((a, b) => a.product.name.localeCompare(b.product.name));
+  // Quadro Produtos paginado (dono, 07/12/2026): 50 por vez, busca por nome,
+  // SKU ou código do fornecedor (?pq=) e a página (?pp=).
+  const productQuery = typeof query.pq === "string" ? query.pq.trim() : "";
+  const productPage = pagePartyProducts(supplierProducts, {
+    q: productQuery,
+    page: Number(typeof query.pp === "string" ? query.pp : 1),
+  });
+  const productPageHref = (page: number) => {
+    const qs = new URLSearchParams();
+    if (productQuery) qs.set("pq", productQuery);
+    if (page > 1) qs.set("pp", String(page));
+    const text = qs.toString();
+    return `?${text}#party-products`;
+  };
   /* Erros da condição de pagamento aparecem no card dela (âncora #payment-terms). */
   const termsError = typeof error === "string" && error.startsWith("terms_");
   /* Erros da criação do login aparecem no quadro de acesso (âncora #access). */
@@ -242,7 +278,7 @@ export async function renderPartyRecord({
   // Função do acesso: a do tipo deste cadastro (o servidor recusa as outras);
   // as da Wellmix continuam só para o administrador.
   // Perfil: cartão do fabricante mais recente e o responsável na Wellmix.
-  const [profileCard] = isSupplier
+  const [profileCard] = quadros.visits
     ? await store
         .list("manufacturer_cards", {
           filter: { supplierId: id },
@@ -364,7 +400,7 @@ export async function renderPartyRecord({
         party={party}
         users={users}
         ownerName={ownerName}
-        productCount={isSupplier ? supplierProducts.length : null}
+        productCount={quadros.products ? supplierProducts.length : null}
         card={profileCard ?? null}
         t={t}
       />
@@ -935,7 +971,7 @@ export async function renderPartyRecord({
         </div>
       </div>
 
-      {isSupplier ? (
+      {quadros.visits ? (
         <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
           <Card
             title={t("catalog.party.visits")}
@@ -997,92 +1033,168 @@ export async function renderPartyRecord({
               </Table>
             )}
           </Card>
-          <Card title={t("catalog.party.products")}>
-            {supplierProducts.length === 0 ? (
-              <Empty>{t("catalog.party.products.empty")}</Empty>
-            ) : (
-              /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
+          {quadros.products ? (
+            <div
+              id="party-products"
+              data-party-products-total={supplierProducts.length}
+            >
+              <Card
+                title={t("catalog.party.products.count", {
+                  n: supplierProducts.length.toLocaleString(t.intl),
+                })}
+                actions={
+                  <TextLink
+                    href={`/app/products?supplier=${encodeURIComponent(party.id)}`}
+                    className="text-xs"
+                  >
+                    {t("catalog.party.products.catalog")}
+                  </TextLink>
+                }
+              >
+                {supplierProducts.length > 0 ? (
+                  <form
+                    method="get"
+                    action="#party-products"
+                    className="mb-3 flex flex-wrap items-center gap-2"
+                  >
+                    <Input
+                      type="search"
+                      name="pq"
+                      defaultValue={productQuery}
+                      placeholder={t("catalog.party.products.search")}
+                      aria-label={t("catalog.party.products.search")}
+                      className="min-w-0 flex-1"
+                      data-party-products-search
+                    />
+                    <SubmitButton className="px-3 py-1.5 text-xs">
+                      {t("common.search")}
+                    </SubmitButton>
+                  </form>
+                ) : null}
+                {productPage.rows.length === 0 ? (
+                  <Empty>
+                    {supplierProducts.length === 0
+                      ? t("catalog.party.products.empty")
+                      : t("catalog.party.products.none")}
+                  </Empty>
+                ) : (
+                  /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
                  SKU | Papel | Cód. fornecedor | Preço | MOQ, com a foto
                  primeiro e o ícone de abrir o produto no fim. O preço segue
                  só para quem vê o preço de compra (seesPrice). */
-              <Table>
-                <thead>
-                  <tr>
-                    <Th className="w-14">
-                      {t("catalog.party.products.photo")}
-                    </Th>
-                    <Th>{t("common.product")}</Th>
-                    <Th>{t("catalog.party.products.sku")}</Th>
-                    <Th>{t("common.role")}</Th>
-                    <Th>{t("catalog.supplierSku")}</Th>
-                    {seesPrice ? (
-                      <Th className="text-right">{t("common.price")}</Th>
-                    ) : null}
-                    <Th className="text-right">{t("catalog.moq")}</Th>
-                    <Th className="w-10">
-                      <span className="sr-only">{t("common.actions")}</span>
-                    </Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {supplierProducts.map(
-                    ({ product: p, main, code, price, currency, moq }) => (
-                      <tr
-                        key={p.id}
-                        className={rowClass}
-                        data-party-product={p.id}
-                      >
-                        <Td>
-                          <HoverZoomPhoto
-                            photoId={p.primaryPhotoDocumentId ?? null}
-                          />
-                        </Td>
-                        <Td className="font-medium">
-                          <TextLink
-                            href={`/app/products/${p.id}`}
-                            className="text-zinc-900"
-                          >
-                            {p.name}
-                          </TextLink>
-                        </Td>
-                        <Td>
-                          <span className="font-mono text-xs">
-                            {p.sku || "—"}
-                          </span>
-                        </Td>
-                        <Td>
-                          {main
-                            ? t("productSuppliers.partyRole.main")
-                            : t("productSuppliers.partyRole.linked")}
-                        </Td>
-                        <Td>
-                          <span className="font-mono text-xs">
-                            {code || "—"}
-                          </span>
-                        </Td>
+                  <Table>
+                    <thead>
+                      <tr>
+                        <Th className="w-14">
+                          {t("catalog.party.products.photo")}
+                        </Th>
+                        <Th>{t("common.product")}</Th>
+                        <Th>{t("catalog.party.products.sku")}</Th>
+                        <Th>{t("common.role")}</Th>
+                        <Th>{t("catalog.supplierSku")}</Th>
                         {seesPrice ? (
-                          <Td className="whitespace-nowrap text-right tabular-nums">
-                            {price !== null
-                              ? formatMoney(price, currency, t)
-                              : "—"}
-                          </Td>
+                          <Th className="text-right">{t("common.price")}</Th>
                         ) : null}
-                        <Td className="text-right tabular-nums">
-                          {moq !== null ? moq.toLocaleString(t.intl) : "—"}
-                        </Td>
-                        <Td>
-                          <OpenLink
-                            href={`/app/products/${p.id}`}
-                            label={t("catalog.party.products.open")}
-                          />
-                        </Td>
+                        <Th className="text-right">{t("catalog.moq")}</Th>
+                        <Th className="w-10">
+                          <span className="sr-only">{t("common.actions")}</span>
+                        </Th>
                       </tr>
-                    ),
-                  )}
-                </tbody>
-              </Table>
-            )}
-          </Card>
+                    </thead>
+                    <tbody>
+                      {productPage.rows.map(
+                        ({ product: p, main, code, price, currency, moq }) => (
+                          <tr
+                            key={p.id}
+                            className={rowClass}
+                            data-party-product={p.id}
+                          >
+                            <Td>
+                              <HoverZoomPhoto
+                                photoId={p.primaryPhotoDocumentId ?? null}
+                              />
+                            </Td>
+                            <Td className="font-medium">
+                              <TextLink
+                                href={`/app/products/${p.id}`}
+                                className="text-zinc-900"
+                              >
+                                {p.name}
+                              </TextLink>
+                            </Td>
+                            <Td>
+                              <span className="font-mono text-xs">
+                                {p.sku || "—"}
+                              </span>
+                            </Td>
+                            <Td>
+                              {main
+                                ? t("productSuppliers.partyRole.main")
+                                : t("productSuppliers.partyRole.linked")}
+                            </Td>
+                            <Td>
+                              <span className="font-mono text-xs">
+                                {code || "—"}
+                              </span>
+                            </Td>
+                            {seesPrice ? (
+                              <Td className="whitespace-nowrap text-right tabular-nums">
+                                {price !== null
+                                  ? formatMoney(price, currency, t)
+                                  : "—"}
+                              </Td>
+                            ) : null}
+                            <Td className="text-right tabular-nums">
+                              {moq !== null ? moq.toLocaleString(t.intl) : "—"}
+                            </Td>
+                            <Td>
+                              <OpenLink
+                                href={`/app/products/${p.id}`}
+                                label={t("catalog.party.products.open")}
+                              />
+                            </Td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </Table>
+                )}
+                {productPage.pages > 1 ? (
+                  <nav
+                    className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600"
+                    aria-label={t("catalog.party.products.pages")}
+                    data-party-products-pager
+                  >
+                    <span>
+                      {t("catalog.party.products.pageOf", {
+                        page: productPage.page,
+                        pages: productPage.pages,
+                        n: productPage.matched.toLocaleString(t.intl),
+                      })}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      {productPage.page > 1 ? (
+                        <TextLink
+                          href={productPageHref(productPage.page - 1)}
+                          data-party-products-prev
+                        >
+                          ‹ {t("catalog.party.products.prev")}
+                        </TextLink>
+                      ) : null}
+                      {productPage.page < productPage.pages ? (
+                        <TextLink
+                          href={productPageHref(productPage.page + 1)}
+                          data-party-products-next
+                        >
+                          {t("catalog.party.products.next")} ›
+                        </TextLink>
+                      ) : null}
+                    </span>
+                  </nav>
+                ) : null}
+              </Card>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -1102,7 +1214,7 @@ export async function renderPartyRecord({
       ) : null}
 
       {/* Segunda Onda: certificações da fábrica (ISO, BSCI, auditorias). */}
-      {isSupplier ? (
+      {quadros.certifications ? (
         <Card title={t("catalog.cert.party.title")} className="mt-4">
           <CertificationsSection
             entity="party"
