@@ -325,7 +325,8 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
   // verde; no balão, o prazo e há quanto tempo está com a pessoa.
   const sla = held.locator('[data-booking-sla="ok"]');
   await expect(sla).toContainText(/Faltam (3 h 00|2 h 5\d) min/);
-  await expect(sla.locator("[data-booking-sla-at]")).toHaveText(
+  // A data do prazo na coluna seguinte (dono, 07/12/2026).
+  await expect(held.locator("[data-booking-sla-at]")).toHaveText(
     /^até \d{2}\/\d{2} \d{2}:\d{2}$/,
   );
   await expect(sla).toHaveAttribute(
@@ -355,7 +356,9 @@ test("Book da Wellmix: seleção direto do book e trava", async ({ page }) => {
     .locator(`[data-booking-lot-row="${lotId}"]`)
     .locator('[data-booking-sla="done"]');
   await expect(done).toContainText(/Feito (agora|há \d+ min)/);
-  await expect(done.locator("[data-booking-sla-at]")).toHaveText(
-    /^em \d{2}\/\d{2} \d{2}:\d{2}$/,
-  );
+  await expect(
+    page
+      .locator(`[data-booking-lot-row="${lotId}"]`)
+      .locator("[data-booking-sla-at]"),
+  ).toHaveText(/^em \d{2}\/\d{2} \d{2}:\d{2}$/);
 });

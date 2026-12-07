@@ -878,7 +878,12 @@ export default async function SupplierRequestPage({
             variação, em embalagens, peças e caixas. Para o fornecedor, a
             programação tem a seção própria, a 3 (dono, 27/11/2026). */}
         {r.variant || !wellmix ? null : (
-          <PurchaseScheduleTable schedule={r.schedule} t={t} />
+          <PurchaseScheduleTable
+            schedule={r.schedule}
+            request={r}
+            book={book}
+            t={t}
+          />
         )}
         {/* Variações de cor: cada cor na própria linha, por data. */}
         <RequestColorPlan
@@ -933,7 +938,12 @@ export default async function SupplierRequestPage({
         r.variant ? (
           <VariantRoundsTable request={r} book={book} t={t} />
         ) : (
-          <PurchaseScheduleTable schedule={r.schedule} t={t} />
+          <PurchaseScheduleTable
+            schedule={r.schedule}
+            request={r}
+            book={book}
+            t={t}
+          />
         )
       ) : (
         <p
