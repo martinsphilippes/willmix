@@ -39,370 +39,370 @@ mostramos aqui.
 Primeiro: a modalidade EXW.
 
 9
-00:00:26.154 --> 00:00:28.214
+00:00:26.155 --> 00:00:28.215
 O exemplo aqui é outro pedido, de um copo.
 
 10
-00:00:28.534 --> 00:00:33.644
+00:00:28.535 --> 00:00:33.645
 Na modalidade EXW, o transporte da fábrica
 até o porto fica fora do seu preço.
 
 11
-00:00:33.964 --> 00:00:36.894
+00:00:33.965 --> 00:00:36.895
 Ela é combinada logo na resposta da
 solicitação.
 
 12
-00:00:37.248 --> 00:00:40.758
+00:00:37.300 --> 00:00:40.810
 Na linha da solicitação, clique no ícone
 de abrir, à direita.
 
 13
-00:00:42.247 --> 00:00:45.777
+00:00:42.468 --> 00:00:45.998
 Para responder com todos os dados, use o
 ícone "Abrir produto".
 
 14
-00:00:47.278 --> 00:00:51.258
+00:00:47.614 --> 00:00:51.594
 Na pergunta "Faz o que foi pedido?", a
 resposta é "Sim, faço".
 
 15
-00:00:52.588 --> 00:00:55.718
-Digite o preço por peça, sem o transporte
-até o porto.
+00:00:53.000 --> 00:00:57.210
+Antes do preço, o campo que muda: em
+"Incoterm", escolha "EXW".
 
 16
-00:00:57.498 --> 00:00:58.958
-Depois, o pedido mínimo.
+00:00:58.550 --> 00:01:02.380
+Agora digite o preço por peça, já sem o
+transporte até o porto.
 
 17
-00:01:00.871 --> 00:01:02.971
-E o prazo de produção, em dias.
+00:01:04.231 --> 00:01:05.691
+Depois, o pedido mínimo.
 
 18
-00:01:04.592 --> 00:01:08.052
-Agora, o campo que muda: em "Incoterm",
-escolha "EXW".
+00:01:07.748 --> 00:01:09.848
+E o prazo de produção, em dias.
 
 19
-00:01:09.420 --> 00:01:11.630
+00:01:11.527 --> 00:01:13.737
 Confira tudo e clique em "Enviar
 resposta".
 
 20
-00:01:13.425 --> 00:01:16.535
+00:01:15.472 --> 00:01:18.582
 A resposta foi registrada com a modalidade
 EXW.
 
 21
-00:01:16.855 --> 00:01:20.515
+00:01:18.902 --> 00:01:22.562
 Até a reserva no navio, o caminho é o
 mesmo que você já viu.
 
 22
-00:01:21.821 --> 00:01:25.646
+00:01:23.870 --> 00:01:27.695
 Depois da reserva no navio, a compra EXW
 traz uma pendência que a
 
 23
-00:01:25.666 --> 00:01:28.801
+00:01:27.715 --> 00:01:30.850
 outra modalidade não tem: a transportadora
 na origem.
 
 24
-00:01:29.155 --> 00:01:31.985
+00:01:31.204 --> 00:01:34.034
 Na linha dela, clique no ícone de abrir, à
 direita.
 
 25
-00:01:33.638 --> 00:01:37.368
+00:01:35.687 --> 00:01:39.417
 No cartão "Container na origem", a compra
 EXW tem oito passos.
 
 26
-00:01:37.688 --> 00:01:40.998
+00:01:39.737 --> 00:01:43.047
 Os três primeiros são do transporte da
 fábrica até o porto.
 
 27
-00:01:41.351 --> 00:01:44.451
+00:01:43.400 --> 00:01:46.500
 No primeiro, escreva o nome da
 transportadora contratada.
 
 28
-00:01:44.771 --> 00:01:47.741
+00:01:46.820 --> 00:01:49.790
 É a empresa que leva o container da
 fábrica até o porto.
 
 29
-00:01:48.091 --> 00:01:49.111
+00:01:50.140 --> 00:01:51.160
 E clique em "Enviar".
 
 30
-00:01:52.132 --> 00:01:56.052
+00:01:54.181 --> 00:01:58.101
 No segundo, informe a data prevista para o
 container vazio chegar à fábrica.
 
 31
-00:01:58.400 --> 00:02:00.450
+00:02:00.449 --> 00:02:02.499
 Depois, o botão "Enviar" dessa linha.
 
 32
-00:02:02.204 --> 00:02:04.994
+00:02:04.253 --> 00:02:07.043
 No terceiro, vão os custos desse
 transporte.
 
 33
-00:02:05.314 --> 00:02:08.444
+00:02:07.363 --> 00:02:10.493
 Antes de digitar, confira a moeda, logo
 abaixo do valor.
 
 34
-00:02:08.764 --> 00:02:12.824
+00:02:10.813 --> 00:02:14.873
 O texto de fundo do valor fala em reais,
 mas vale a moeda escolhida aqui.
 
 35
-00:02:13.178 --> 00:02:14.408
+00:02:15.227 --> 00:02:16.457
 Agora, digite o valor.
 
 36
-00:02:16.496 --> 00:02:19.246
+00:02:18.545 --> 00:02:21.295
 Escolha o comprovante: o recibo da
 transportadora.
 
 37
-00:02:20.597 --> 00:02:21.617
+00:02:22.646 --> 00:02:23.666
 E clique em "Enviar".
 
 38
-00:02:24.508 --> 00:02:27.678
+00:02:26.557 --> 00:02:29.727
 Os custos ficam como "Enviado, aguardando
 validação".
 
 39
-00:02:27.998 --> 00:02:29.378
+00:02:30.047 --> 00:02:31.427
 Quem valida é a Wellmix.
 
 40
-00:02:29.698 --> 00:02:34.298
+00:02:31.747 --> 00:02:36.347
 Só depois disso abre o passo do container
 vazio, e o caminho segue como você já viu.
 
 41
-00:02:35.600 --> 00:02:39.046
+00:02:37.649 --> 00:02:41.095
 Agora é com você: pause o vídeo e registre
 o transporte
 
 42
-00:02:39.066 --> 00:02:41.650
+00:02:41.115 --> 00:02:43.699
 na origem de um pedido na modalidade EXW.
 
 43
-00:02:42.967 --> 00:02:44.717
+00:02:45.016 --> 00:02:46.766
 Agora: a compra programada.
 
 44
-00:02:46.034 --> 00:02:49.094
+00:02:48.083 --> 00:02:51.143
 Agora, outro exemplo, com outro produto:
 uma tigela.
 
 45
-00:02:49.414 --> 00:02:52.541
+00:02:51.463 --> 00:02:54.590
 Na compra programada, a Wellmix divide a
 quantidade em
 
 46
-00:02:52.561 --> 00:02:55.184
+00:02:54.610 --> 00:02:57.233
 várias programações, cada uma com a sua
 data.
 
 47
-00:02:55.504 --> 00:02:57.314
+00:02:57.553 --> 00:02:59.363
 Você vê isso desde a solicitação.
 
 48
-00:02:57.668 --> 00:03:01.178
+00:02:59.717 --> 00:03:03.227
 Na linha da solicitação, clique no ícone
 de abrir, à direita.
 
 49
-00:03:02.661 --> 00:03:03.631
+00:03:04.710 --> 00:03:05.680
 A tabela é larga.
 
 50
-00:03:03.951 --> 00:03:07.301
+00:03:06.000 --> 00:03:09.350
 Do lado direito, a coluna "Programações"
 mostra quantas são.
 
 51
-00:03:07.621 --> 00:03:08.561
+00:03:09.670 --> 00:03:10.610
 Aqui, duas.
 
 52
-00:03:08.914 --> 00:03:15.264
+00:03:10.963 --> 00:03:17.313
 E a coluna "Peças por programação" mostra
 as peças de cada uma: 1.800 e 1.800.
 
 53
-00:03:15.618 --> 00:03:18.248
+00:03:17.667 --> 00:03:20.297
 Para ver as datas, use o ícone "Abrir
 produto".
 
 54
-00:03:19.714 --> 00:03:22.422
+00:03:21.763 --> 00:03:24.471
 O quadro "Programação de compra" mostra
 cada
 
 55
-00:03:22.442 --> 00:03:24.984
+00:03:24.491 --> 00:03:27.033
 programação: a data do pedido e as peças.
 
 56
-00:03:25.337 --> 00:03:29.258
+00:03:27.386 --> 00:03:31.307
 A sua resposta é uma só e vale para o
 total: o preço, o pedido
 
 57
-00:03:29.278 --> 00:03:32.837
+00:03:31.327 --> 00:03:34.886
 mínimo e o prazo são os mesmos em todas as
 programações.
 
 58
-00:03:34.140 --> 00:03:34.940
+00:03:36.189 --> 00:03:36.989
 Sua vez.
 
 59
-00:03:35.180 --> 00:03:39.010
+00:03:37.229 --> 00:03:41.059
 Pause o vídeo e leia a programação de
 compra de uma solicitação.
 
 60
-00:03:40.310 --> 00:03:42.880
+00:03:42.359 --> 00:03:44.929
 Por fim: o pedido pai e os pedidos filhos.
 
 61
-00:03:44.180 --> 00:03:47.660
+00:03:46.229 --> 00:03:49.709
 Fechada a negociação, o pedido de compra
 nasce como pedido pai.
 
 62
-00:03:47.980 --> 00:03:50.390
+00:03:50.029 --> 00:03:52.439
 Nele, o Die Cut é feito uma vez só.
 
 63
-00:03:50.710 --> 00:03:53.700
+00:03:52.759 --> 00:03:55.749
 Na confirmação, cada programação vira um
 pedido filho.
 
 64
-00:03:54.020 --> 00:03:57.080
+00:03:56.069 --> 00:03:59.129
 O filho de data futura fica em espera até
 o dia dele.
 
 65
-00:03:57.434 --> 00:04:00.914
+00:03:59.483 --> 00:04:02.963
 O pedido filho chega com as pendências que
 você já conhece,
 
 66
-00:04:00.934 --> 00:04:04.533
+00:04:02.983 --> 00:04:06.582
 aqui do pedido número 2: a assinatura do
 contrato e, no passo
 
 67
-00:04:04.553 --> 00:04:07.104
+00:04:06.602 --> 00:04:09.153
 "Contrato", o aceite do pedido de
 amostras.
 
 68
-00:04:07.457 --> 00:04:10.527
+00:04:09.506 --> 00:04:12.576
 Use o ícone de abrir da linha que leva à
 página do pedido.
 
 69
-00:04:12.104 --> 00:04:15.337
+00:04:14.153 --> 00:04:17.386
 No alto do pedido filho, a faixa mostra de
 onde ele vem: a
 
 70
-00:04:15.357 --> 00:04:17.824
+00:04:17.406 --> 00:04:19.873
 primeira de duas programações do pedido
 pai.
 
 71
-00:04:18.177 --> 00:04:20.667
+00:04:20.226 --> 00:04:22.716
 Para ver o pai, use o link "Abrir o pedido
 pai".
 
 72
-00:04:22.232 --> 00:04:26.322
+00:04:24.281 --> 00:04:28.371
 No pedido pai, o cartão "Programação de
 compra" lista os pedidos filhos.
 
 73
-00:04:26.642 --> 00:04:30.062
+00:04:28.691 --> 00:04:32.111
 O número 2, da primeira programação, já
 começou.
 
 74
-00:04:30.382 --> 00:04:33.852
+00:04:32.431 --> 00:04:35.901
 O número 3, da segunda, fica em espera até
 a data dele.
 
 75
-00:04:34.205 --> 00:04:37.565
+00:04:36.254 --> 00:04:39.614
 O pedido pai guarda o total, a negociação
 e as artes.
 
 76
-00:04:37.885 --> 00:04:41.150
+00:04:39.934 --> 00:04:43.199
 O contrato, o sinal, a produção e o
 embarque acontecem
 
 77
-00:04:41.170 --> 00:04:43.665
+00:04:43.219 --> 00:04:45.714
 em cada pedido filho, um por programação.
 
 78
-00:04:44.980 --> 00:04:45.780
+00:04:47.029 --> 00:04:47.829
 Agora você.
 
 79
-00:04:46.060 --> 00:04:49.140
+00:04:48.109 --> 00:04:51.189
 Pause o vídeo e abra o pedido pai a partir
 de um pedido filho.
 
 80
-00:04:50.446 --> 00:04:53.821
+00:04:52.495 --> 00:04:55.870
 Resumindo: na compra EXW, você informa a
 transportadora, a
 
 81
-00:04:53.841 --> 00:04:57.236
+00:04:55.890 --> 00:04:59.285
 previsão do container e os custos do
 transporte na origem.
 
 82
-00:04:57.556 --> 00:05:00.500
+00:04:59.605 --> 00:05:02.549
 Na compra programada, o pedido pai guarda
 o total, e
 
 83
-00:05:00.520 --> 00:05:02.686
+00:05:02.569 --> 00:05:04.735
 cada programação vira um pedido filho.
 
 84
-00:05:03.036 --> 00:05:05.476
+00:05:05.085 --> 00:05:07.525
 Com isso, você viu o caminho inteiro do
 pedido.
 
 85
-00:05:05.796 --> 00:05:07.286
+00:05:07.845 --> 00:05:09.335
 Responda ao quiz deste módulo.
 
 86
-00:05:07.606 --> 00:05:09.716
+00:05:09.655 --> 00:05:11.765
 O próximo é para quem lança o próprio
 book.
