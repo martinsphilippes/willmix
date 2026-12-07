@@ -79,10 +79,10 @@ test("Clientes: novo cliente, cadastro e login na tela própria; endereços anti
   await page.locator("[data-account-logins-manage]").click();
   await page.waitForURL(new RegExp(`/app/customers/${id}/edit#access$`));
   await expect(
-    page.locator('[data-tab-bar] [data-tab="acesso"]'),
+    page.locator('[data-tab-bar] [data-tab="cadastro"]'),
   ).toHaveAttribute("aria-selected", "true");
 
-  // Editar, aba Acesso: desativar e reativar o login.
+  // Editar, aba Cadastro e acesso: desativar e reativar o login.
   const loginRow = page.locator("[data-account-login]");
   await expect(loginRow).toHaveAttribute("data-account-login-state", "active");
   page.once("dialog", (d) => void d.accept());

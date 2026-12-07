@@ -262,9 +262,16 @@ export type PartyTab =
   | "certificacoes";
 
 export async function openPartyTab(page: Page, tab: PartyTab) {
-  const button = page.locator(`[data-tab-bar] [data-tab="${tab}"]`);
-  await button.click();
-  await expect(button).toHaveAttribute("aria-selected", "true");
+  // Acesso fica na aba Cadastro, ao lado dele (dono, 07/12/2026).
+  const id = tab === "acesso" ? "cadastro" : tab;
+  const button = page.locator(`[data-tab-bar] [data-tab="${id}"]`);
+  // O clique antes da hidratação não troca a aba: tenta de novo.
+  await expect(async () => {
+    await button.click();
+    await expect(button).toHaveAttribute("aria-selected", "true", {
+      timeout: 1_000,
+    });
+  }).toPass();
 }
 
 /** O Salvar único da ficha (barra fixa no pé): volta com ?saved=record. */
