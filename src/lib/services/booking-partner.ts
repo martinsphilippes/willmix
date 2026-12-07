@@ -96,6 +96,13 @@ export type PartnerBookingLot = Pick<
    * quantos e o percentual. Só nas leituras que carregam os itens.
    */
   worked?: { worked: number; total: number; pct: number };
+  /**
+   * Nomes do Supplier (responsável, `partnerId`) e da Factory (`supplierId`)
+   * pelo cadastro, para as colunas Supplier e Fábrica da lista (dono,
+   * 07/12/2026; os mesmos do cabeçalho do book). Só na lista.
+   */
+  partnerName?: string | null;
+  factoryName?: string | null;
 };
 
 const lotView = (lot: BookingLot): PartnerBookingLot => ({
@@ -215,10 +222,25 @@ export async function listPartnerBookingLots(
       if (!isSchemaMissing(error)) throw error;
     }
   }
+  // Nomes do Supplier e da Factory do cadastro (colunas da lista).
+  const partyIds = [
+    ...new Set(
+      [...own.values()]
+        .flatMap((lot) => [lot.partnerId, lot.supplierId])
+        .filter((id): id is string => !!id),
+    ),
+  ];
+  const parties = partyIds.length
+    ? await store.list("parties", { filter: { id: partyIds } })
+    : [];
+  const nameOf = (id: string | null | undefined) =>
+    (id && parties.find((p) => p.id === id)?.name) || null;
   const withShare = (lot: BookingLot): PartnerBookingLot => {
     const s = share.get(lot.id) ?? { worked: 0, total: 0 };
     return {
       ...lotView(lot),
+      partnerName: nameOf(lot.partnerId),
+      factoryName: nameOf(lot.supplierId),
       worked: {
         ...s,
         pct: s.total ? Math.round((s.worked / s.total) * 100) : 0,

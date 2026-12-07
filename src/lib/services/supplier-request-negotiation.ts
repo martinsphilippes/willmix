@@ -114,6 +114,10 @@ function event(
 const append = (request: SupplierRequest, e: SupplierRequestEvent) =>
   [...(request.negotiation ?? []), e].slice(-MAX_EVENTS);
 
+/** Tela do produto da solicitação (`?view=item`), com a âncora opcional. */
+export const supplierRequestItemHref = (id: string, anchor = "") =>
+  `/app/supplier-requests/${id}?view=item${anchor ? `#${anchor}` : ""}`;
+
 /** Avisa o outro lado: a Wellmix (quem abriu) ou os logins do fornecedor. */
 async function notifyOther(
   request: SupplierRequest,
@@ -121,6 +125,7 @@ async function notifyOther(
   subject: DictionaryKey,
   body: DictionaryKey,
   vars: Record<string, string | number> = {},
+  anchor = "",
 ) {
   const { notify } = await import("./notifications");
   await notify(
@@ -128,7 +133,9 @@ async function notifyOther(
       ? { userIds: [request.createdByUserId] }
       : { role: "supplier", partyId: request.supplierId },
     {
-      link: `/app/supplier-requests/${request.id}`,
+      // Direto na tela do produto (dono, 07/12/2026): a solicitação é de
+      // um item só; a lista da Consulta obrigaria a procurar o produto.
+      link: supplierRequestItemHref(request.id, anchor),
       kind: "action",
       ...(to === "wellmix" ? { actor: "wellmix" as const } : {}),
       text: (t) => ({
@@ -433,6 +440,7 @@ export async function postRequestMessage(
       : "supplierRequests.notify.message.subject",
     "supplierRequests.notify.message.body",
     { text: (text ?? fileName ?? "").slice(0, 200) },
+    "chat",
   );
   return updated;
 }

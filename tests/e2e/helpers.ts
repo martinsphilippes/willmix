@@ -245,6 +245,42 @@ export async function openSettingsTab(page: Page, tab: SettingsTab) {
 }
 
 /**
+ * Ficha do parceiro e do cliente em abas (dono, 06/12/2026;
+ * docs/EQUIPE_ACESSOS.md, "Ficha em abas"): cadastro, acesso, modalidade,
+ * sourcing e banco, prazos e pagamento, grupo de produto, visitas, produtos
+ * e certificações. Abre a aba na página aberta antes de mexer nela.
+ */
+export type PartyTab =
+  | "cadastro"
+  | "acesso"
+  | "modalidade"
+  | "sourcing"
+  | "pagamento"
+  | "familias"
+  | "visitas"
+  | "produtos"
+  | "certificacoes";
+
+export async function openPartyTab(page: Page, tab: PartyTab) {
+  // Acesso fica na aba Cadastro, ao lado dele (dono, 07/12/2026).
+  const id = tab === "acesso" ? "cadastro" : tab;
+  const button = page.locator(`[data-tab-bar] [data-tab="${id}"]`);
+  // O clique antes da hidratação não troca a aba: tenta de novo.
+  await expect(async () => {
+    await button.click();
+    await expect(button).toHaveAttribute("aria-selected", "true", {
+      timeout: 1_000,
+    });
+  }).toPass();
+}
+
+/** O Salvar único da ficha (barra fixa no pé): volta com ?saved=record. */
+export async function savePartyRecord(page: Page) {
+  await page.locator("[data-party-save-bar] button").click();
+  await page.waitForURL(/[?&]saved=record/);
+}
+
+/**
  * Câmbio manual em Configurações (Wellmix). As conversões de moeda das
  * telas precisam de câmbio, e o do dia vem de sites
  * públicos que nem todo ambiente de teste alcança (rede restrita). Com a

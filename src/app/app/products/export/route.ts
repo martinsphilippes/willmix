@@ -11,7 +11,17 @@ import {
   inProductFilter,
   matchesProduct,
   readProductFilter,
+  readProductOrder,
+  readProductSort,
+  sortProducts,
+  sortProductsBy,
 } from "@/lib/services/product-list";
+import {
+  productSheetStates,
+  sheetSortValue,
+} from "@/lib/services/product-sheet-state";
+import { productNameText } from "@/i18n";
+import { awaitingApproval } from "@/lib/product-approval";
 import { SANKHYA_SUPPLIER_TYPES } from "@/lib/sankhya-supplier";
 
 export const dynamic = "force-dynamic";
@@ -44,16 +54,68 @@ export async function GET(request: NextRequest) {
   const links = await listLinksForProducts(active.map((p) => p.id));
   const supplierName = (id: string | null) =>
     id ? (suppliers.find((s) => s.id === id)?.name ?? "") : "";
-  const rows = active.filter(
-    (p) =>
-      inProductFilter(
-        p,
-        filter,
-        new Set(
-          links.filter((l) => l.productId === p.id).map((l) => l.supplierId),
-        ),
-      ) && matchesProduct(p, supplierName(p.supplierId), filter.q),
+  const filtered = sortProducts(
+    active.filter(
+      (p) =>
+        inProductFilter(
+          p,
+          filter,
+          new Set(
+            links.filter((l) => l.productId === p.id).map((l) => l.supplierId),
+          ),
+        ) && matchesProduct(p, supplierName(p.supplierId), filter.q),
+    ),
+    readProductOrder({ order: sp.get("order") ?? undefined }),
   );
+  // A mesma ordem da tela (seletor e coluna clicada; dono, 06/12/2026); o
+  // preço só ordena para quem o vê.
+  const sort = readProductSort(
+    { sort: sp.get("sort") ?? undefined, dir: sp.get("dir") ?? undefined },
+    { seesPrice },
+  );
+  const sheets =
+    sort?.key === "sheet"
+      ? await productSheetStates(
+          store,
+          filtered.map((p) => p.id),
+        )
+      : null;
+  const rows = sortProductsBy(filtered, sort, (p, key) => {
+    switch (key) {
+      case "name":
+        return productNameText(t, p.name);
+      case "approval":
+        return awaitingApproval(p) ? p.approvalStatus : null;
+      case "category":
+        return p.category;
+      case "sku":
+        return p.sku;
+      case "supplierSku":
+        return p.supplierSku;
+      case "line":
+        return lines.find((l) => l.id === p.lineId)?.name;
+      case "price":
+        return seesPrice ? p.price : null;
+      case "moq":
+        return p.moq;
+      case "boxQty":
+        return p.masterBoxQty;
+      case "cbm":
+        return p.cbm;
+      case "material":
+        return p.material;
+      case "color":
+        return p.color;
+      case "supplier":
+        return supplierName(p.supplierId);
+      case "source":
+        return p.source
+          ? t(`catalog.source.${p.source}` as DictionaryKey)
+          : null;
+      case "sheet":
+        return sheetSortValue(sheets?.get(p.id));
+    }
+  });
   const cell = (v: string | number | null | undefined) => {
     const s = v === null || v === undefined ? "" : String(v);
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

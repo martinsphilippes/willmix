@@ -87,7 +87,7 @@ Pedido do dono: a carga trazia todo parceiro da `VW_AD_FORNECEDOR_WELL` como For
   - pela TGFPAR (se a view falhar), a mesma regra, com a coluna `TRANSPORTADORA`.
 - **Campos de transportadora**: o Transportador e o Re-despacho da Nova solicitação (Encomendas, TS, Venda e Reposição), a transportadora da ordem de venda, a sugestão pelo porto na Entrega, a confirmação do cliente e o cadastro do pedido já liam só o tipo Transportadora (e, no Sankhya, só `TRANSPORTADORA = 'S'`, `src/lib/services/delivery-carriers.ts`). Com a carga, as transportadoras do Sankhya passam a estar no portal. A "Transportadora padrão" de Itapoá e dos demais portos (Configurações → Entrega e containers) virou lista com busca das Transportadoras (o valor continua o nome do cadastro).
 - **Envio ao Sankhya**: a Transportadora alterada no portal vai com `TRANSPORTADORA = S` (antes ia como `CLIENTE = S`; `partnerValues`).
-- **Em aberto**: 6 transportadoras criadas no portal (FENIX LOG, BLU LOGISTICS, FITLOG, EDUAL TRANSPORTES, WEST LOG e EDUAL OPERADOR LOGISTICO) têm um Fornecedor gêmeo com o mesmo código, sem pedidos. A carga atualiza a Transportadora e deixa o gêmeo como está; juntar os dois espera o dono.
+- **Gêmeos juntados (dono, 07/12/2026)**: 6 transportadoras criadas no portal (FENIX LOG, BLU LOGISTICS, FITLOG, EDUAL TRANSPORTES, WEST LOG e EDUAL OPERADOR LOGISTICO) tinham um Fornecedor gêmeo com o mesmo código, sem nada ligado a ele. A Transportadora ficou com os dados do Sankhya do gêmeo (linha da view, códigos, contato e endereço que faltavam); o gêmeo ficou inativo, sem o código do Sankhya e com a nota "Juntado com a Transportadora…". Cópia dos 12 cadastros em `backup_carriers_20261207`. A BLU LOGISTICS não tem a marca de transportadora no Sankhya: pela regra acima, a carga a devolve a Fornecedor até o Sankhya ser marcado.
 - **Testes**: `tests/unit/sankhya-carrier.test.ts` e `tests/unit/partners-list.test.ts`.
 
 ## 4. Estados de cadastro e login (etapa 2)
@@ -131,12 +131,34 @@ Cadastros → Clientes passou a ter as telas do cliente, sem passar por Parceiro
 
 - **Endereços de antes**: `/app/parties/<id>` de um cliente e `/app/parties/new?type=customer` levam para as telas novas, com os parâmetros (avisos, erros, RCA). Notificações, a Auditoria e links salvos continuam abrindo. O cadastro de quem não é cliente segue em `/app/parties/<id>` (e o endereço de cliente com um parceiro volta para lá).
 - **Gravar**: salvar o cadastro, o RCA e gerar login voltam para o cadastro em Clientes.
-- **Logins do cliente**: na ficha (aba de informações), com Desativar e Reativar para o administrador (a mesma regra da Equipe Externa, R7); gerar login, só o administrador (R5).
+- **Logins do cliente**: na ficha (aba de informações), com Desativar e Reativar para o administrador (a mesma regra da Equipe Externa, R7); gerar login, só o administrador (R5). Desde 06/12/2026 (dono), só no Editar, aba Acesso; a ficha mostra a lista para consulta (seção 6.1).
 - **Acessos dos clientes** (só o administrador): o botão na lista leva ao perfil de telas dos logins de cliente (Tipos e acessos → Perfis de login e telas, perfil Cliente).
 - **Menu**: o cadastro e o novo cliente acendem Cadastros → Clientes (antes, o cadastro acendia Equipe Acessos e Parceiros).
 - **Dados de cada cliente**: o login de cliente continua vendo só o que é dele (as solicitações e os pedidos do próprio login, nem os de outros logins da mesma empresa: `canViewRequest` e `canViewOrder` em `src/lib/auth/permissions.ts`); nada mudou nessa regra.
 - **Peças**: o cadastro e o novo cadastro saíram das páginas para `src/app/app/parties/_record/party-record.tsx` e `new-party.tsx`, chamados pelas páginas de Parceiros e de Clientes; os endereços em `src/lib/customer-routes.ts`.
 - **Testes**: `tests/e2e/customer-screens.spec.ts` (novo cliente, cadastro e login em Clientes, endereços de antes, Acessos dos clientes, desativar e reativar na ficha; quem não é administrador sem esses botões) e os testes que criavam cliente pelo endereço de antes, atualizados.
+
+### 6.1 Ficha em abas e logins só no Editar (dono, 06/12/2026; vale por cima)
+
+Decisões do dono (06/12/2026): "Ficha do cliente e do parceiro em abas, com um Salvar fixo no pé" e "Login do cliente: fica na página Editar".
+
+- **Abas do cadastro** (`/app/parties/<id>` e `/app/customers/<id>/edit`, o mesmo `src/app/app/parties/_record/party-record.tsx`), com o `TabBar` da ficha do produto e só as abas do tipo:
+
+  | Aba                              | Para quem                                                                           | O que tem                                                                                                                   |
+  | -------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+  | Cadastro                         | todos                                                                               | tipo, nome, país, e-mail, telefone, CNPJ, RCA (cliente), observação e Ativo                                                 |
+  | Acesso                           | todos                                                                               | logins do cadastro, gerar login, desativar e reativar, alterar o e-mail do login (`#access`)                                |
+  | Modalidade                       | cliente                                                                             | modalidade de operação e RADAR                                                                                              |
+  | Sourcing (e banco)               | todos                                                                               | cidade, contato, endereço, WeChat; nº da loja e banco para quem pode ser o fornecedor do pedido                             |
+  | Prazos e pagamento               | Fornecedor, Trading, Supplier e Factory, para o administrador ou quem abre Finanças | início da produção e fatura (administrador) e condição de pagamento (grava só o administrador; para os outros, só consulta) |
+  | Grupo de produto                 | os mesmos quatro tipos, para a Wellmix                                              | as famílias atendidas (docs/PARTNER_FAMILIES.md)                                                                            |
+  | Visitas, Produtos, Certificações | pelos quadros do tipo (`partyQuadros`)                                              | como antes                                                                                                                  |
+
+- **Um Salvar**: os campos das abas Cadastro, Modalidade, Sourcing, Prazos e pagamento e Grupo de produto são um formulário só (`party-record-form`), gravado pela barra fixa no pé (`data-party-save-bar`), com o `TabInvalidOpener` das Configurações. A ação `savePartyRecordAction` (`src/app/app/actions/party-record.ts`) lê e confere tudo antes de gravar (a soma da condição dá 100%), grava só o que veio e o que mudou, com as regras de acesso das ações de cada quadro, e volta com `?saved=record`. A leitura e a gravação são as mesmas das ações antigas (`src/lib/services/party-record-save.ts`, usado por `savePartyAction`, `updatePartyExtraAction` e `saveSupplierTermsAction`, que continuam).
+- **Botões próprios**: gerar, desativar e reativar o login, alterar o e-mail do login, "Trazer a lista do Sankhya" (RCA), "Atualizar do Sankhya" (famílias), a busca dos produtos e as certificações seguem com o botão deles, dentro da aba.
+- **Logins só no Editar**: a aba Informações da ficha do cliente e do fornecedor (`/app/customers/<id>?tab=info` e `/app/suppliers/<id>?tab=info`, `src/app/app/_party-accounts/detail.tsx`) mostra a lista dos logins só para consulta, com "Gerenciar logins no Editar", que abre a aba Acesso do cadastro (`/app/customers/<id>/edit#access` ou `/app/parties/<id>#access`). Desativar, reativar e alterar o e-mail voltam para o cadastro (`backOf` em `src/app/app/actions/access-state.ts` aceita os dois endereços, com a âncora). As ações não mudaram.
+- **Cadastro e acesso numa aba; Sourcing e banco lado a lado** (dono, 07/12/2026; vale por cima da tabela): a aba Acesso saiu e os logins ficam na aba **Cadastro e acesso**, um bloco ao lado do outro (o formulário é `contents` e os dois painéis se arrumam na mesma grade; `#access` abre essa aba); na aba Sourcing e banco, os contatos e endereço e os dados bancários são dois blocos lado a lado.
+- **Testes**: `tests/e2e/customer-screens.spec.ts` (a lista só de consulta na ficha, o atalho e desativar, reativar e alterar o e-mail no Editar), `partner-order-settings`, `party-families`, `customer-rca`, `access-states`, `external-team` e `party-quadros`, com `openPartyTab` e `savePartyRecord` em `tests/e2e/helpers.ts`.
 
 ## 7. Equipe Interna (etapa 5a)
 
@@ -215,6 +237,7 @@ Na equipe da Wellmix, o **cadastro na equipe** (`users.active`) e o **login** (`
 Pedido do dono (20/11/2026): um login de cliente foi criado pelo balão "Quem pode agir" (docs/ORDER_LEVEL_LISTS.md, seção 10) com o e-mail do contato digitado errado ("gabrial" no lugar de "gabriela"). A cliente não entrava, e o portal não tinha como corrigir o e-mail sem desativar o login e criar outro.
 
 - **Onde**: na ficha do cliente ou do fornecedor, aba Informações, lista de logins (`/app/customers/<id>?tab=info` e `/app/suppliers/<id>?tab=info`). Ao lado de "Desativar", o "Alterar e-mail" abre o campo com o login de hoje. "Salvar o novo e-mail" pede confirmação.
+- **Onde, desde 06/12/2026 (dono; vale por cima)**: os logins só se gerenciam no Editar. O "Alterar e-mail" fica no cadastro, aba Acesso (`/app/customers/<id>/edit#access` e `/app/parties/<id>#access`), na lista de logins, ao lado de "Desativar", com a mesma ação e a conta do Supabase Auth trocando junto. A aba Informações da ficha mostra os logins só para consulta, com o atalho "Gerenciar logins no Editar" (seção 6.1).
 - **Quem**: só o administrador, como gerar e desativar login (R5 e R7). Só logins de cliente ou parceiro. Os da equipe ficam pela Equipe Interna.
 - **O que muda**: só o e-mail (ou o nome de usuário) com que o login entra. Continuam iguais o cadastro, o papel, as telas, a senha, a troca no 1º acesso e as encomendas em que ele é o login com acesso. O login antigo deixa de entrar.
 - **Regras**:
@@ -227,10 +250,10 @@ Pedido do dono (20/11/2026): um login de cliente foi criado pelo balão "Quem po
   - `changeLoginEmail` (`src/lib/services/access-state.ts`);
   - `supabaseChangeEmail` e `supabaseUserIdByEmail` (`src/lib/auth/supabase-auth.ts`);
   - `changeLoginEmailAction` (`src/app/app/actions/access-state.ts`);
-  - a ficha (`src/app/app/_party-accounts/detail.tsx`) e os textos em `src/i18n/modules/access-state.ts`.
+  - a ficha (`src/app/app/_party-accounts/detail.tsx`) e os textos em `src/i18n/modules/access-state.ts`; desde 06/12/2026, o cadastro (`src/app/app/parties/_record/party-record.tsx`, aba Acesso).
 - **Testes**:
   - `tests/unit/login-email.test.ts`: entra com o novo e a mesma senha, e o antigo não; nome de usuário; as recusas; a troca no Auth com respostas simuladas (pelo filtro e por páginas, conta ausente, e-mail de outra conta);
-  - `tests/e2e/customer-screens.spec.ts`: na ficha do cliente, alterar o e-mail, entrar com o novo e o antigo dar "Credenciais inválidas".
+  - `tests/e2e/customer-screens.spec.ts`: no Editar do cliente, aba Acesso (antes, na ficha), alterar o e-mail, entrar com o novo e o antigo dar "Credenciais inválidas".
 
 ## 13. Conferência com as planilhas da Wellmix (dono, 04/12/2026)
 

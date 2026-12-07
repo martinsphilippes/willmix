@@ -1,12 +1,11 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
-import { getStore, type ProductFamilyRow } from "@/lib/db";
+import { getStore } from "@/lib/db";
 import { listColumns } from "@/lib/db/lookup";
 import { getT } from "@/i18n/server";
-import { requirementLabel, type Translate } from "@/i18n";
+import { requirementLabel } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { rulesOfFamily } from "@/lib/family-rules";
 import {
@@ -17,27 +16,16 @@ import {
   Alert,
   Badge,
   Card,
-  Field,
-  Input,
   OpenLink,
   PageHeader,
-  Select,
   Table,
   Td,
-  Textarea,
   Th,
-  linkClass,
   rowClass,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { pinnedColumns } from "@/components/pinned-columns";
-import {
-  refreshFamilyRulesAction,
-  saveFamilyPromptsAction,
-  saveFamilyRequirementsAction,
-  setFamilyAgencyAction,
-  setFamilyCertificationsAction,
-} from "../../actions/family-rules";
+import { refreshFamilyRulesAction } from "../../actions/family-rules";
 import { catalogError } from "../../products/_components/shared";
 import { visionError } from "../../products/_components/ai-section";
 
@@ -53,7 +41,11 @@ import { visionError } from "../../products/_components/ai-section";
  * Uma informação por coluna (dono, 06/12/2026): a antiga coluna IA virou
  * Atributos obrigatórios | Regras de validação | Prompts, o vazio é "—",
  * Cód. e Família ficam fixos na rolagem e o "Editar regras" virou o ícone de
- * abrir (o editor segue em cima da tabela, pelo ?edit=).
+ * abrir.
+ *
+ * Cada família numa página própria (dono, 06/12/2026): o ícone de abrir
+ * leva a `/app/registry/family/<código>` (abas e um Salvar só); o antigo
+ * `?edit=<código>` redireciona para lá.
  */
 
 const PAGE = "/app/registry/family";
@@ -66,8 +58,21 @@ export default async function FamilyRulesPage({
   requireScreen(user, "lines");
   if (!isWellmix(user)) notFound();
   const sp = await searchParams;
-  const t = await getT();
   const one = (k: string) => (typeof sp[k] === "string" ? sp[k] : null);
+  // O editor em cima da lista virou a página da família (dono, 06/12/2026):
+  // o link antigo (?edit=<código>) leva para lá, com os outros parâmetros
+  // (aviso de salvo ou de erro) junto.
+  const editCode = one("edit");
+  if (editCode) {
+    const rest = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp))
+      if (k !== "edit" && typeof v === "string") rest.set(k, v);
+    const query = rest.toString();
+    redirect(
+      `${PAGE}/${encodeURIComponent(editCode)}${query ? `?${query}` : ""}`,
+    );
+  }
+  const t = await getT();
   await ensureFamilyRegistry();
   const store = getStore();
   const [families, lines, agencies] = await Promise.all([
@@ -80,10 +85,6 @@ export default async function FamilyRulesPage({
     if (l.familyCode)
       groupCount.set(l.familyCode, (groupCount.get(l.familyCode) ?? 0) + 1);
   const agencyName = new Map(agencies.map((a) => [a.id, a.name]));
-  const editCode = one("edit");
-  const editing = editCode
-    ? (families.find((f) => f.code === editCode) ?? null)
-    : null;
   const error = one("error");
   const errorText = error
     ? error === "family_not_found"
@@ -132,13 +133,6 @@ export default async function FamilyRulesPage({
           <Alert tone="danger">{errorText}</Alert>
         </div>
       ) : null}
-      {editing ? (
-        <FamilyEditor
-          t={t}
-          family={editing}
-          agencies={agencies.map((a) => ({ id: a.id, name: a.name }))}
-        />
-      ) : null}
       {families.length === 0 ? (
         <Card>
           <p className="text-sm text-zinc-600" data-registry-empty>
@@ -174,7 +168,6 @@ export default async function FamilyRulesPage({
           <tbody>
             {families.map((f) => {
               const rules = rulesOfFamily(f);
-              const open = editing?.id === f.id;
               const prompts = rules.prompts;
               return (
                 <tr
@@ -284,21 +277,10 @@ export default async function FamilyRulesPage({
                     </Badge>
                   </Td>
                   <Td className="whitespace-nowrap">
-                    {/* Abre (ou fecha) o editor das regras em cima da
-                        tabela, pelo mesmo ?edit= de antes. */}
+                    {/* Abre a página da família (dono, 06/12/2026). */}
                     <OpenLink
-                      href={
-                        open
-                          ? PAGE
-                          : `${PAGE}?edit=${encodeURIComponent(f.code)}`
-                      }
-                      label={
-                        open ? t("familyRules.close") : t("familyRules.edit")
-                      }
-                      aria-current={open ? "true" : undefined}
-                      className={
-                        open ? "bg-brand-50 text-brand-700" : undefined
-                      }
+                      href={`${PAGE}/${encodeURIComponent(f.code)}`}
+                      label={t("familyRules.edit")}
                       data-family-open={f.code}
                     />
                   </Td>
@@ -309,206 +291,5 @@ export default async function FamilyRulesPage({
         </Table>
       )}
     </div>
-  );
-}
-
-/** As regras da família aberta: checklist, certificações, agência e IA. */
-function FamilyEditor({
-  t,
-  family,
-  agencies,
-}: {
-  t: Translate;
-  family: ProductFamilyRow;
-  agencies: Array<{ id: string; name: string }>;
-}) {
-  const rules = rulesOfFamily(family);
-  const toText = (reqs: typeof rules.requirements) =>
-    reqs
-      .map((r) => `${r.key} | ${r.label} | ${r.type} | ${r.required ? 1 : 0}`)
-      .join("\n");
-  const hidden = <input type="hidden" name="familyCode" value={family.code} />;
-  return (
-    <section
-      className="mb-4 rounded-2xl border border-brand-200 bg-brand-50/40 p-4"
-      data-family-editor={family.code}
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-zinc-900">
-          {t("familyRules.editing", {
-            name: `${family.code} - ${family.name}`,
-          })}
-        </h2>
-        <Link href={PAGE} className={linkClass}>
-          {t("familyRules.close")}
-        </Link>
-      </div>
-      <p className="mb-3 text-xs text-zinc-600">
-        {t("familyRules.division.hint")}{" "}
-        <Link href="/app/team?tab=lines" className={linkClass}>
-          {t("internalTeam.btn.lines")}
-        </Link>
-      </p>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card title={t("lines.requirements")}>
-          <form action={saveFamilyRequirementsAction} className="space-y-3">
-            {hidden}
-            <Field
-              label={t("lines.requirements")}
-              hint={`${t("lines.requirementsHint")} ${t("familyRules.requirements.hintDefault")}`}
-            >
-              <Textarea
-                name="requirements"
-                rows={5}
-                maxLength={8000}
-                className="font-mono text-xs"
-                defaultValue={
-                  family.requirements?.length ? toText(family.requirements) : ""
-                }
-                placeholder={toText(rules.requirements)}
-              />
-            </Field>
-            <SubmitButton variant="secondary" pendingText="…">
-              {t("familyRules.requirements.save")}
-            </SubmitButton>
-          </form>
-        </Card>
-        <div className="grid gap-4">
-          <Card title={t("catalog.lines.certifications")}>
-            <form action={setFamilyCertificationsAction}>
-              {hidden}
-              <div className="flex gap-2">
-                <Input
-                  name="certifications"
-                  maxLength={500}
-                  placeholder={t("ph.line.certifications")}
-                  aria-label={t("catalog.lines.certifications")}
-                  defaultValue={(rules.requiredCertifications ?? []).join(", ")}
-                  className="flex-1"
-                />
-                <SubmitButton
-                  variant="secondary"
-                  className="shrink-0"
-                  pendingText="…"
-                >
-                  {t("common.save")}
-                </SubmitButton>
-              </div>
-              <p className="mt-1 text-xs text-zinc-500">
-                {t("catalog.lines.certificationsHint")}
-              </p>
-            </form>
-          </Card>
-          <Card title={t("catalog.lines.agency")}>
-            <form
-              action={setFamilyAgencyAction}
-              data-family-agency={family.code}
-            >
-              {hidden}
-              <div className="flex gap-2">
-                <Select
-                  search
-                  name="agencyId"
-                  defaultValue={rules.agencyId ?? ""}
-                  aria-label={t("catalog.lines.agency")}
-                  className="min-w-0 flex-1"
-                >
-                  <option value="">{t("catalog.lines.agency.none")}</option>
-                  {agencies.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </Select>
-                <SubmitButton
-                  variant="secondary"
-                  className="shrink-0"
-                  pendingText="…"
-                >
-                  {t("common.save")}
-                </SubmitButton>
-              </div>
-              <p className="mt-1 text-xs text-zinc-500">
-                {t("catalog.lines.agencyHint")}
-              </p>
-            </form>
-          </Card>
-        </div>
-        <Card
-          title={t("vision.lines.title")}
-          className="@container lg:col-span-2"
-        >
-          <form action={saveFamilyPromptsAction} className="space-y-3">
-            {hidden}
-            <p className="text-xs text-zinc-500">{t("vision.lines.hint")}</p>
-            <div className="grid gap-3 @2xl:grid-cols-3">
-              <Field label={t("vision.lines.descriptionPrompt")}>
-                <Textarea
-                  name="descriptionPrompt"
-                  rows={3}
-                  maxLength={4000}
-                  defaultValue={rules.prompts?.descriptionPrompt ?? ""}
-                  className="min-h-0"
-                />
-              </Field>
-              <Field label={t("vision.lines.marketingPrompt")}>
-                <Textarea
-                  name="marketingPrompt"
-                  rows={3}
-                  maxLength={4000}
-                  defaultValue={rules.prompts?.marketingPrompt ?? ""}
-                  className="min-h-0"
-                />
-              </Field>
-              <Field label={t("vision.lines.imagePrompt")}>
-                <Textarea
-                  name="imagePrompt"
-                  rows={3}
-                  maxLength={4000}
-                  defaultValue={rules.prompts?.imagePrompt ?? ""}
-                  className="min-h-0"
-                />
-              </Field>
-            </div>
-            <div className="grid gap-3 @md:grid-cols-2">
-              <Field
-                label={t("vision.lines.requiredAttributes")}
-                hint={t("vision.lines.requiredAttributesHint")}
-              >
-                <Textarea
-                  name="requiredAttributes"
-                  rows={3}
-                  placeholder={t("vision.lines.requiredAttributesPlaceholder")}
-                  defaultValue={(rules.prompts?.requiredAttributes ?? []).join(
-                    "\n",
-                  )}
-                  className="min-h-0 font-mono text-xs"
-                />
-              </Field>
-              <Field
-                label={t("vision.lines.validationRules")}
-                hint={t("vision.lines.validationRulesHint")}
-              >
-                <Textarea
-                  name="validationRules"
-                  rows={3}
-                  defaultValue={(rules.prompts?.validationRules ?? []).join(
-                    "\n",
-                  )}
-                  className="min-h-0 text-xs"
-                />
-              </Field>
-            </div>
-            <SubmitButton
-              variant="secondary"
-              className="w-full sm:w-auto"
-              pendingText="…"
-            >
-              {t("vision.lines.save")}
-            </SubmitButton>
-          </form>
-        </Card>
-      </div>
-    </section>
   );
 }

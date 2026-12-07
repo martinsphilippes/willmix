@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
+  bookingLotPreparing,
   searchBookingLots,
   sortBookingLots,
   type BookingLotRow,
@@ -21,6 +22,7 @@ import {
   Empty,
   inputClass,
   linkClass,
+  OpenLink,
   type Tone,
 } from "@/components/ui";
 import { TableTools } from "@/components/table-tools";
@@ -35,6 +37,9 @@ import {
  * enquanto se digita, e cada cabeçalho ordena (clicar de novo inverte). Tudo
  * no navegador: a lista inteira vem do servidor.
  *
+ * A mesma tabela na lista do fornecedor (`variant="partner"`, dono,
+ * 07/12/2026), sem as colunas internas da Wellmix.
+ *
  * Linha fina (dono, 24/11/2026, com o print do Supplier em sete linhas): letra
  * menor e cada célula numa linha só; o texto longo (Supplier, Fábrica,
  * Origem, Planilha, Responsável) corta com "…" e o "ver mais" ao
@@ -48,18 +53,20 @@ export interface BookingLotsTableLabels {
   count: string;
   noMatch: string;
   sortBy: string;
-  factoryNone: string;
-  signalsNone: string;
   /** "ver mais" e "ver menos" do texto longo numa linha. */
   more: string;
   less: string;
+  /** Nome do ícone de abrir (OpenLink). */
+  open: string;
   signal: { viable: string; below: string; loss: string; missing: string };
   cols: Record<BookingLotSortKey, string>;
-  /** Travar, liberar, "Livre", "pelo tipo" e os selos do prazo. */
+  /** Títulos das colunas que não ordenam: a data do prazo e as ações. */
+  heldDue: string;
+  actions: string;
+  /** Travar, liberar, "Livre" e os selos do prazo. */
   lock: string;
   unlock: string;
   free: string;
-  byType: string;
   slaOk: string;
   slaLate: string;
   /**
@@ -94,7 +101,7 @@ function useNow(start: number, everyMs = 30_000): number {
  * As três primeiras colunas fixas (Nº, Supplier, Status): largura fixa e o
  * deslocamento à esquerda de cada uma, somando as anteriores.
  */
-const FROZEN: Partial<Record<BookingLotSortKey, string>> = {
+const FROZEN: Partial<Record<ColumnKey, string>> = {
   number: "sticky left-0 z-10 w-14 min-w-14 max-w-14",
   supplier: "sticky left-14 z-10 w-44 min-w-44 max-w-44",
   status:
@@ -111,68 +118,128 @@ const STATUS_TONE: Record<BookingLotRow["status"], Tone> = {
   cancelled: "neutral",
 };
 
+/** Colunas que não ordenam: a data do prazo e as ações. */
+type ColumnKey = BookingLotSortKey | "heldDue" | "actions";
+
 /*
- * Dono, 25/11/2026: Supplier na 2ª coluna e Fábrica na 7ª (antes "Fornecedor"
- * trazia a fábrica e "Loja / Supplier" misturava o código da fábrica com o
- * Supplier); as três primeiras ficam fixas ao rolar para o lado, e o Prazo
- * em duas linhas, com todas as linhas na altura das duas.
+ * Dono, 25/11/2026: Supplier na 2ª coluna e Fábrica depois (antes
+ * "Fornecedor" trazia a fábrica e "Loja / Supplier" misturava o código da
+ * fábrica com o Supplier); as três primeiras ficam fixas ao rolar para o
+ * lado.
+ *
+ * Uma informação por coluna (dono, 07/12/2026; docs/FLOW_MENU.md, "Tabelas
+ * dos passos", regra 1): a pessoa da trava, como está travado (pelo tipo ou
+ * pelo book) e o prazo (quanto falta) e a data dele em colunas próprias; a
+ * Loja separada da Fábrica; o Incoterm; os itens trabalhados e o percentual
+ * em duas colunas; cada sinal da previsão na sua coluna; "Travar",
+ * "Liberar" e o ícone de abrir na coluna Ações, no fim.
  */
-const COLUMNS: Array<{ key: BookingLotSortKey; numeric?: boolean }> = [
+const COLUMNS: Array<{ key: ColumnKey; numeric?: boolean }> = [
   { key: "number", numeric: true },
   { key: "supplier" },
   { key: "status" },
-  // Com quem está e há quanto tempo, logo depois do status (à vista sem
-  // rolar a tabela para o lado).
+  // Com quem está e o prazo, logo depois do status (à vista sem rolar a
+  // tabela para o lado).
   { key: "holder" },
+  { key: "lockScope" },
   { key: "heldMinutes", numeric: true },
+  { key: "heldDue" },
   { key: "origin" },
   { key: "factory" },
+  { key: "factoryStore" },
   { key: "itemType" },
+  { key: "incoterm" },
   { key: "date" },
   { key: "fileName" },
   { key: "itemCount", numeric: true },
+  { key: "workedCount", numeric: true },
   { key: "workedPct", numeric: true },
   { key: "pendingItems", numeric: true },
-  { key: "viable" },
+  { key: "viable", numeric: true },
+  { key: "below", numeric: true },
+  { key: "loss", numeric: true },
+  { key: "missing", numeric: true },
   { key: "owner" },
   { key: "createdAt" },
+  { key: "actions" },
 ];
+
+/**
+ * Visão do fornecedor (Supplier/Trading, Factory, Fornecedor; dono,
+ * 07/12/2026): as mesmas colunas, sem as internas da Wellmix (trava, com quem
+ * está, prazo, incompletos, previsão de preço e responsável).
+ */
+const PARTNER_HIDDEN = new Set<ColumnKey>([
+  "holder",
+  "lockScope",
+  "heldMinutes",
+  "heldDue",
+  "pendingItems",
+  "viable",
+  "below",
+  "loss",
+  "missing",
+  "owner",
+]);
+
+const SIGNAL_KEYS = ["viable", "below", "loss", "missing"] as const;
+const SIGNAL_TONE: Record<(typeof SIGNAL_KEYS)[number], Tone> = {
+  viable: "success",
+  below: "warning",
+  loss: "danger",
+  missing: "neutral",
+};
 
 export function BookingLotsTable({
   rows,
   labels,
   showSignals = true,
-  slaHours,
-  renderedAt,
+  slaHours = 0,
+  renderedAt = 0,
+  variant = "wellmix",
+  statusTone,
+  defaultSort = { key: "number", dir: "desc" },
 }: {
   rows: BookingLotRow[];
   labels: BookingLotsTableLabels;
   /** Prazo do book travado (horas, Configurações). */
-  slaHours: number;
+  slaHours?: number;
   /** A hora em que o servidor leu a lista (ms): o relógio do prazo parte dela. */
-  renderedAt: number;
+  renderedAt?: number;
   /**
    * Sinais da previsão de preço: falso sem "Ver preço de compra" (dono, 15/11/2026;
    * docs/LINHA_DE_VISAO.md, seção 7).
    */
   showSignals?: boolean;
+  /**
+   * "partner": a lista do fornecedor (sem as colunas internas, sem travar e
+   * com as marcas `data-partner-booking*` nas linhas).
+   */
+  variant?: "wellmix" | "partner";
+  /** Cor do status, por cima da padrão (o fornecedor tem as palavras dele). */
+  statusTone?: Partial<Record<BookingLotRow["status"], Tone>>;
+  /** Ordem inicial; nulo mantém a ordem do servidor até clicar num título. */
+  defaultSort?: { key: BookingLotSortKey; dir: "asc" | "desc" } | null;
 }) {
-  const columns = showSignals
-    ? COLUMNS
-    : COLUMNS.filter((c) => c.key !== "viable");
+  const partner = variant === "partner";
+  const columns = COLUMNS.filter(
+    (c) =>
+      !(partner && PARTNER_HIDDEN.has(c.key)) &&
+      (showSignals || !(SIGNAL_KEYS as readonly ColumnKey[]).includes(c.key)),
+  );
   const now = useNow(renderedAt);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{
     key: BookingLotSortKey;
     dir: "asc" | "desc";
-  }>({ key: "number", dir: "desc" });
-  const shown = useMemo(
-    () => sortBookingLots(searchBookingLots(rows, query), sort.key, sort.dir),
-    [rows, query, sort],
-  );
+  } | null>(defaultSort);
+  const shown = useMemo(() => {
+    const found = searchBookingLots(rows, query);
+    return sort ? sortBookingLots(found, sort.key, sort.dir) : found;
+  }, [rows, query, sort]);
   const toggle = (key: BookingLotSortKey) =>
     setSort((s) =>
-      s.key === key
+      s?.key === key
         ? { key, dir: s.dir === "asc" ? "desc" : "asc" }
         : {
             key,
@@ -194,86 +261,168 @@ export function BookingLotsTable({
     ) : (
       muted
     );
-  const cell = (row: BookingLotRow, key: BookingLotSortKey) => {
+  const plain = (text: string) =>
+    text ? <span className="whitespace-nowrap">{text}</span> : muted;
+  const clockOf = (row: BookingLotRow) =>
+    partner
+      ? null
+      : bookClock(
+          { since: row.heldSince, workDoneAt: row.workDoneAt },
+          slaHours,
+          now,
+        );
+  const href = (row: BookingLotRow) => `/app/booking/lots/${row.id}`;
+  const cell = (row: BookingLotRow, key: ColumnKey) => {
+    // Book do fornecedor ainda não enviado: sem número e sem o trabalhado.
+    const preparing = bookingLotPreparing(row.status);
     switch (key) {
       case "number":
-        return (
-          <Link href={`/app/booking/lots/${row.id}`} className={linkClass}>
+        return preparing ? (
+          muted
+        ) : (
+          <Link href={href(row)} className={linkClass}>
             {row.number}
           </Link>
         );
       case "status":
         // Numa linha só ("Em andamento" quebrava em duas).
         return (
-          <Badge tone={STATUS_TONE[row.status]} className="whitespace-nowrap">
+          <Badge
+            tone={statusTone?.[row.status] ?? STATUS_TONE[row.status]}
+            className="whitespace-nowrap"
+          >
             {row.statusLabel}
           </Badge>
         );
       case "supplier":
         return clamp(row.supplier, "max-w-[10rem]");
       case "factory":
-        // O cadastro da fábrica; sem ele, o nº da loja (o código da fábrica).
-        return row.factory || row.factoryStore ? (
-          clamp(row.factory || row.factoryStore, "max-w-[11rem]")
-        ) : (
-          <span className="whitespace-nowrap text-zinc-500">
-            {labels.factoryNone}
-          </span>
-        );
+        return clamp(row.factory, "max-w-[11rem]");
+      case "factoryStore":
+        return plain(row.factoryStore);
       case "origin":
         return clamp(row.origin, "max-w-[8rem]");
       case "itemType":
         return clamp(row.itemType, "max-w-[8rem]");
+      case "incoterm":
+        return plain(row.incoterm);
       case "owner":
         return clamp(row.owner, "max-w-[9rem]");
       case "date":
-        return row.dateText ? (
-          <span className="whitespace-nowrap">{row.dateText}</span>
-        ) : (
-          muted
-        );
+        return plain(row.dateText);
       case "createdAt":
-        return row.createdText ? (
-          <span className="whitespace-nowrap">{row.createdText}</span>
-        ) : (
-          muted
-        );
+        return plain(row.createdText);
       case "fileName":
         return clamp(row.fileName, "max-w-[11rem]");
+      case "workedCount":
+        // Itens trabalhados na Seleção de itens (o total é a coluna Itens).
+        return preparing ? muted : String(row.workedCount);
       case "workedPct":
-        // Itens trabalhados na Seleção de itens: percentual e "3 de 10".
-        return (
+        return preparing ? (
           <span
-            className="inline-flex items-baseline gap-1 whitespace-nowrap"
-            data-booking-lot-worked={row.workedPct}
+            {...(partner
+              ? { "data-partner-booking-worked": row.workedPct }
+              : { "data-booking-lot-worked": row.workedPct })}
           >
-            <span className="font-semibold">{row.workedPct}%</span>
-            <span className="text-[11px] text-zinc-500">{row.workedText}</span>
+            {muted}
+          </span>
+        ) : (
+          <span
+            className="whitespace-nowrap font-semibold"
+            {...(partner
+              ? { "data-partner-booking-worked": row.workedPct }
+              : { "data-booking-lot-worked": row.workedPct })}
+          >
+            {row.workedPct}%
           </span>
         );
       case "holder":
-        // Com quem está: livre (com "Travar") ou a pessoa (com "Liberar"
-        // para ela mesma e para quem supervisiona), lado a lado, para a
-        // linha ficar fina (dono, 24/11/2026).
+        // Com quem está: a pessoa ou "Livre" (Travar e Liberar ficam em Ações).
         return (
           <span
-            className="flex items-baseline gap-2 whitespace-nowrap"
+            className="whitespace-nowrap"
             data-booking-lot-holder={row.lockId ?? "free"}
           >
             {row.lockId ? (
-              <span>
-                {row.holder}
-                {row.lockByType ? (
-                  <span className="text-[11px] text-zinc-500">
-                    {" "}
-                    ({labels.byType})
-                  </span>
-                ) : null}
-              </span>
+              row.holder || "—"
             ) : (
               <span className="text-zinc-500">{labels.free}</span>
             )}
-            {row.lockId ? (
+          </span>
+        );
+      case "lockScope":
+        return row.lockId ? plain(row.lockScope) : muted;
+      case "heldMinutes": {
+        // Quanto falta, quanto está atrasado ou há quanto tempo está feito
+        // (dono, 24/11/2026); no balão, o prazo e há quanto tempo está com a
+        // pessoa. A data fica na coluna seguinte (dono, 07/12/2026).
+        const clock = clockOf(row);
+        if (!clock) return muted;
+        const text = bookClockText(clock, labels.clock);
+        const tone = CLOCK_TONE[clock.stage];
+        const title =
+          clock.stage === "done"
+            ? labels.clock.doneHint
+            : `${clock.stage === "late" ? labels.slaLate : labels.slaOk} · ${labels.clock.heldBy
+                .replace("{name}", row.holder || "—")
+                .replace("{time}", durationText(clock.elapsed))}`;
+        return (
+          <span
+            className="inline-flex items-center gap-1.5 whitespace-nowrap"
+            title={title}
+            data-booking-sla={clock.stage}
+          >
+            {clock.stage === "done" ? (
+              <span aria-hidden className="text-[11px] text-emerald-600">
+                ✓
+              </span>
+            ) : (
+              <span
+                aria-hidden
+                className={cx("size-1.5 shrink-0 rounded-full", tone.dot)}
+              />
+            )}
+            <span className={cx("font-medium", tone.text)}>{text.main}</span>
+          </span>
+        );
+      }
+      case "heldDue": {
+        // "até 24/11 21:37", "venceu 24/11 21:37" ou "em 24/11 21:37".
+        const clock = clockOf(row);
+        if (!clock) return muted;
+        return (
+          <span
+            className="whitespace-nowrap tabular-nums text-zinc-600"
+            data-booking-sla-at
+            data-booking-sla-stage={clock.stage}
+          >
+            {bookClockText(clock, labels.clock).at}
+          </span>
+        );
+      }
+      case "pendingItems":
+        return row.pendingItems ? (
+          <Badge tone="warning">{row.pendingItems}</Badge>
+        ) : (
+          muted
+        );
+      case "viable":
+      case "below":
+      case "loss":
+      case "missing":
+        // Um sinal da previsão por coluna (antes, os quatro selos juntos).
+        return row[key] > 0 ? (
+          <span title={labels.signal[key]} data-booking-lot-signal={key}>
+            <Badge tone={SIGNAL_TONE[key]}>{row[key]}</Badge>
+          </span>
+        ) : (
+          muted
+        );
+      case "actions":
+        // Abrir (o ícone) e, na Wellmix, Travar ou Liberar.
+        return (
+          <span className="flex items-center justify-end gap-2 whitespace-nowrap">
+            {partner ? null : row.lockId ? (
               // A trava pelo tipo é liberada na faixa de cima (vale para
               // todos os books do tipo).
               row.lockCanRelease && !row.lockByType ? (
@@ -301,92 +450,13 @@ export function BookingLotsTable({
                 </button>
               </form>
             ) : null}
+            <OpenLink
+              href={href(row)}
+              label={labels.open}
+              data-booking-lot-open={row.id}
+            />
           </span>
         );
-      case "heldMinutes": {
-        // O prazo explicado numa linha (dono, 24/11/2026): quanto falta e até
-        // quando, quanto está atrasado e desde quando venceu, ou há quanto
-        // tempo está feito e quando. No balão, o prazo e há quanto tempo está
-        // com a pessoa.
-        const clock = bookClock(
-          { since: row.heldSince, workDoneAt: row.workDoneAt },
-          slaHours,
-          now,
-        );
-        if (!clock) return muted;
-        const text = bookClockText(clock, labels.clock);
-        const tone = CLOCK_TONE[clock.stage];
-        const title =
-          clock.stage === "done"
-            ? labels.clock.doneHint
-            : `${clock.stage === "late" ? labels.slaLate : labels.slaOk} · ${labels.clock.heldBy
-                .replace("{name}", row.holder || "—")
-                .replace("{time}", durationText(clock.elapsed))}`;
-        return (
-          // Duas linhas (dono, 25/11/2026): "Atrasado 17 h 21 min" em cima e
-          // "venceu 24/11 21:37" embaixo.
-          <span
-            className="inline-flex flex-col items-end whitespace-nowrap"
-            title={title}
-            data-booking-sla={clock.stage}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              {clock.stage === "done" ? (
-                <span aria-hidden className="text-[11px] text-emerald-600">
-                  ✓
-                </span>
-              ) : (
-                <span
-                  aria-hidden
-                  className={cx("size-1.5 shrink-0 rounded-full", tone.dot)}
-                />
-              )}
-              <span className={cx("font-medium", tone.text)}>{text.main}</span>
-            </span>
-            <span
-              className="text-[11px] tabular-nums text-zinc-500"
-              data-booking-sla-at
-            >
-              {text.at}
-            </span>
-          </span>
-        );
-      }
-      case "pendingItems":
-        return row.pendingItems ? (
-          <Badge tone="warning">{row.pendingItems}</Badge>
-        ) : (
-          muted
-        );
-      case "viable": {
-        const parts = (
-          [
-            ["viable", "success"],
-            ["below", "warning"],
-            ["loss", "danger"],
-            ["missing", "neutral"],
-          ] as const
-        ).filter(([k]) => row[k] > 0);
-        if (!parts.length)
-          return (
-            <span className="whitespace-nowrap text-zinc-500">
-              {labels.signalsNone}
-            </span>
-          );
-        // Os selos lado a lado, cada um numa linha ("1 Falta dado" quebrava
-        // em duas e esticava a linha; dono, 24/11/2026).
-        return (
-          <span className="flex gap-1 whitespace-nowrap">
-            {parts.map(([k, tone]) => (
-              <span key={k} title={labels.signal[k]}>
-                <Badge tone={tone} className="whitespace-nowrap">
-                  {row[k]} {labels.signal[k]}
-                </Badge>
-              </span>
-            ))}
-          </span>
-        );
-      }
       default: {
         // Os números (os textos têm o seu caso, numa linha só).
         const v: unknown = row[key];
@@ -395,8 +465,14 @@ export function BookingLotsTable({
     }
   };
 
+  const headClass =
+    "border-b border-zinc-200 bg-zinc-50 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500";
+
   return (
-    <div className="space-y-2" data-booking-lots>
+    <div
+      className="space-y-2"
+      {...(partner ? {} : { "data-booking-lots": "" })}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex w-full max-w-md flex-col gap-1 text-xs font-medium text-zinc-700">
           {labels.search}
@@ -417,26 +493,38 @@ export function BookingLotsTable({
       </div>
       {shown.length ? (
         <TableTools
-          tableClassName="min-w-[76rem]"
+          tableClassName={partner ? "min-w-[72rem]" : "min-w-[100rem]"}
           sortable={false}
           searchable={false}
         >
           <thead>
             <tr>
               {columns.map(({ key, numeric }) => {
-                const active = sort.key === key;
+                if (key === "heldDue" || key === "actions")
+                  return (
+                    <th
+                      key={key}
+                      className={cx(
+                        headClass,
+                        key === "actions" && "text-right",
+                      )}
+                    >
+                      {key === "actions" ? labels.actions : labels.heldDue}
+                    </th>
+                  );
+                const active = sort?.key === key;
                 return (
                   <th
                     key={key}
                     aria-sort={
                       active
-                        ? sort.dir === "asc"
+                        ? sort?.dir === "asc"
                           ? "ascending"
                           : "descending"
                         : "none"
                     }
                     className={cx(
-                      "border-b border-zinc-200 bg-zinc-50 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500",
+                      headClass,
                       numeric && "text-right",
                       FROZEN[key],
                     )}
@@ -453,7 +541,7 @@ export function BookingLotsTable({
                     >
                       {labels.cols[key]}
                       <span aria-hidden className="text-[10px]">
-                        {active ? (sort.dir === "asc" ? "▲" : "▼") : "↕"}
+                        {active ? (sort?.dir === "asc" ? "▲" : "▼") : "↕"}
                       </span>
                     </button>
                   </th>
@@ -461,20 +549,25 @@ export function BookingLotsTable({
               })}
             </tr>
           </thead>
-          <tbody>
+          <tbody {...(partner ? { "data-partner-booking-list": "" } : {})}>
             {shown.map((row) => (
               <tr
                 key={row.id}
                 className="group transition hover:bg-brand-50/40"
-                data-booking-lot-row={row.id}
+                {...(partner
+                  ? {
+                      "data-partner-booking": row.id,
+                      "data-partner-booking-status": row.status,
+                    }
+                  : { "data-booking-lot-row": row.id })}
               >
                 {columns.map(({ key, numeric }) => (
                   <td
                     key={key}
                     className={cx(
-                      // h-11: toda linha na altura das duas linhas do Prazo.
-                      "h-11 border-b border-zinc-100 px-2 py-1.5 align-top text-xs leading-snug text-zinc-800",
-                      numeric && "text-right tabular-nums",
+                      "h-9 border-b border-zinc-100 px-2 py-1.5 align-middle text-xs leading-snug text-zinc-800",
+                      (numeric || key === "actions") &&
+                        "text-right tabular-nums",
                       FROZEN[key] &&
                         cx(FROZEN[key], "bg-white group-hover:bg-brand-50"),
                     )}

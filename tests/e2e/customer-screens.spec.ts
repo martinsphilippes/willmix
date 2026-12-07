@@ -5,8 +5,9 @@ import { PASSWORD, login } from "./helpers";
  * Clientes com telas próprias (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md,
  * etapa 4): o novo cliente e o cadastro do cliente em Cadastros → Clientes;
  * os endereços de antes (/app/parties/<id> e /app/parties/new?type=customer)
- * levam para cá; "Acessos dos clientes" e desativar e reativar o login na
- * ficha, só o administrador.
+ * levam para cá; "Acessos dos clientes" e desativar e reativar o login, só o
+ * administrador, no Editar (aba Acesso; desde 06/12/2026 os logins só se
+ * gerenciam no Editar e a ficha mostra a lista para consulta).
  */
 
 test("Clientes: novo cliente, cadastro e login na tela própria; endereços antigos levam para lá", async ({
@@ -65,8 +66,23 @@ test("Clientes: novo cliente, cadastro e login na tela própria; endereços anti
     "role:customer",
   );
 
-  // Ficha do cliente: desativar e reativar o login.
+  // Ficha do cliente (aba Informações): os logins só para consulta, com o
+  // atalho para o Editar (dono, 06/12/2026: logins só no Editar).
   await page.goto(`/app/customers/${id}?tab=info`);
+  await expect(page.locator("[data-account-login]")).toHaveAttribute(
+    "data-account-login-state",
+    "active",
+  );
+  await expect(page.locator("[data-account-login-toggle]")).toHaveCount(0);
+  await expect(page.locator("[data-account-login-email]")).toHaveCount(0);
+  await expect(page.locator("[data-account-login-form]")).toHaveCount(0);
+  await page.locator("[data-account-logins-manage]").click();
+  await page.waitForURL(new RegExp(`/app/customers/${id}/edit#access$`));
+  await expect(
+    page.locator('[data-tab-bar] [data-tab="cadastro"]'),
+  ).toHaveAttribute("aria-selected", "true");
+
+  // Editar, aba Cadastro e acesso: desativar e reativar o login.
   const loginRow = page.locator("[data-account-login]");
   await expect(loginRow).toHaveAttribute("data-account-login-state", "active");
   page.once("dialog", (d) => void d.accept());
@@ -94,6 +110,11 @@ test("Clientes: quem não é administrador não vê Acessos dos clientes nem des
   await page.goto("/app/customers/cliente-joao?tab=info");
   await expect(page.locator("[data-account-login]").first()).toBeVisible();
   await expect(page.locator("[data-account-login-toggle]")).toHaveCount(0);
+  // No Editar, aba Acesso: a lista sem desativar nem alterar o e-mail.
+  await page.goto("/app/customers/cliente-joao/edit#access");
+  await expect(page.locator("[data-account-login]").first()).toBeVisible();
+  await expect(page.locator("[data-account-login-toggle]")).toHaveCount(0);
+  await expect(page.locator("[data-account-login-email]")).toHaveCount(0);
 });
 
 test("Ficha do cliente: alterar o e-mail do login (administrador); entra com o novo e a mesma senha", async ({
@@ -116,8 +137,9 @@ test("Ficha do cliente: alterar o e-mail do login (administrador); entra com o n
   await card.locator("[data-party-access-create]").click();
   await page.waitForURL(/saved=user/);
 
-  // Ficha: "Alterar e-mail", com o login de hoje já no campo.
-  await page.goto(`/app/customers/${id}?tab=info`);
+  // Editar, aba Acesso (os logins só no Editar, dono, 06/12/2026):
+  // "Alterar e-mail", com o login de hoje já no campo.
+  await page.goto(`/app/customers/${id}/edit#access`);
   const box = page.locator("[data-account-login-email]");
   await box.locator("summary").click();
   const input = box.locator("[data-account-login-email-input]");
@@ -129,6 +151,11 @@ test("Ficha do cliente: alterar o e-mail do login (administrador); entra com o n
   await expect(
     page.locator('[data-account-login-saved="login_email"]'),
   ).toContainText(right);
+  await expect(
+    page.locator("li", { has: page.locator("[data-account-login]") }),
+  ).toContainText(right);
+  // A aba Informações da ficha mostra o login novo (só consulta).
+  await page.goto(`/app/customers/${id}?tab=info`);
   await expect(
     page.locator("li", { has: page.locator("[data-account-login]") }),
   ).toContainText(right);

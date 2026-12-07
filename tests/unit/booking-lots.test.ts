@@ -450,6 +450,9 @@ describe("regras puras", () => {
         heldText: "",
         heldSince: null,
         workDoneAt: null,
+        incoterm: "",
+        workedCount: 0,
+        lockScope: "",
       }) satisfies import("@/lib/booking-lots").BookingLotRow;
     const rows = [
       row(1, "Ningbo Glass", "Yiwu"),

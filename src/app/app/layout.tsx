@@ -43,9 +43,11 @@ import { dataMode } from "@/lib/env";
 import { Suspense } from "react";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AccessWatcher } from "@/components/access-watcher";
+import { NotificationsBell } from "@/components/notifications-bell";
 import { AutoTranslate } from "@/components/auto-translate";
 import { accessStamp } from "@/lib/auth/access-stamp";
 import { linkInPhase } from "@/lib/auth/phase";
+import { unreadBellCount } from "@/lib/services/notifications";
 import { ChatDrawer } from "@/components/chat-drawer";
 import { ChatAccess } from "@/components/chat-access";
 import {
@@ -65,49 +67,6 @@ import { BackButton } from "@/components/back-button";
  */
 const HEADER_ICON =
   "relative inline-flex h-9 w-9 items-center justify-center rounded-full text-white/90 transition hover:bg-white/10 focus-visible:outline-white";
-
-/** Sino com as notificações não lidas (link para a caixa de entrada). */
-function NotificationsBell({
-  unread,
-  label,
-  unreadLabel,
-}: {
-  unread: number;
-  label: string;
-  unreadLabel: string;
-}) {
-  return (
-    <Link
-      href="/app/notifications"
-      aria-label={unread > 0 ? `${label}: ${unreadLabel}` : label}
-      title={label}
-      data-notifications-bell={unread}
-      className={HEADER_ICON}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-        className="h-5 w-5"
-      >
-        <path d="M6 9a6 6 0 1 1 12 0v4.5l1.6 2.4a.6.6 0 0 1-.5.9H4.9a.6.6 0 0 1-.5-.9L6 13.5V9Z" />
-        <path d="M10 19.5a2 2 0 0 0 4 0" />
-      </svg>
-      {unread > 0 ? (
-        <span
-          aria-hidden
-          className="absolute -right-0.5 -top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold leading-none text-brand-700 ring-2 ring-brand-700"
-        >
-          {unread > 99 ? "99+" : unread}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
 
 /**
  * Mensagens no cabeçalho, ao lado do sino: o balão com o número de mensagens
@@ -322,17 +281,10 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   // Notificações no perfil, o sino não aparece (ele levaria a uma tela negada).
   const seesNotifications = canOpen(user, "notifications");
   const unreadP = seesNotifications
-    ? getStore()
-        .list("notifications", {
-          filter: { userId: userFilter(user), channel: "inapp" },
-          orderBy: "createdAt",
-          direction: "desc",
-          limit: 100,
-        })
-        .then(
-          (rows) =>
-            rows.filter((n) => !n.readAt && linkInPhase(user, n.link)).length,
-        )
+    ? unreadBellCount(user).catch((error: unknown) => {
+        console.error("unreadBellCount failed", error);
+        return 0;
+      })
     : Promise.resolve(0);
   const partnerAccountP =
     !isWellmix(user) && user.role !== "customer"
@@ -489,7 +441,8 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     <NotificationsBell
       unread={unread}
       label={t("nav.notifications")}
-      unreadLabel={t("nav.notifications.unread", { n: String(unread) })}
+      unreadTemplate={t("nav.notifications.unread", { n: "{n}" })}
+      className={HEADER_ICON}
     />
   ) : null;
   const hasMessages = flattenNav(nav).some((l) => l.href === "/app/messages");
@@ -512,9 +465,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-full flex-1 flex-col">
       <Suspense fallback={null}>
         <AccessWatcher stamp={accessStamp(user)} />
-        {autoTranslate ? (
-          <AutoTranslate locale={locale} />
-        ) : null}
+        {autoTranslate ? <AutoTranslate locale={locale} /> : null}
         <NavigationProgress />
         <SelectOnFocus />
         <SubmitTracker />
