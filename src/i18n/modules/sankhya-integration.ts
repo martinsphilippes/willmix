@@ -293,7 +293,8 @@ export const en: Record<keyof typeof pt, string> = {
   "sankhyaLoad.full.source.view": "Read from the portal view",
   "sankhyaLoad.full.source.table": "The view failed: read from the table",
   "sankhyaLoad.full.entity.customers": "Customers (VW_AD_CLIENTE_WELL)",
-  "sankhyaLoad.full.entity.products": "Products and groups (VW_AD_PRODUTO_WELL)",
+  "sankhyaLoad.full.entity.products":
+    "Products and groups (VW_AD_PRODUTO_WELL)",
   "sankhyaLoad.full.status": "Status",
   "sankhyaLoad.full.counts": "Result",
   "sankhyaLoad.full.updated": "Last run",

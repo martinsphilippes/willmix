@@ -282,6 +282,14 @@ Pedido do dono: "varredura completa no portal para deixarmos de ter tabelas mal 
 
 O detalhe do pedido (`/app/orders/<id>`) usa o `ImportFlowCard` sem o guiado: a tabela do pedido inteiro com as colunas separadas e a ação numa coluna própria.
 
+### Pendências: uma informação por coluna (dono, 07/12/2026)
+
+A rodada de Pendências aplica a regra 1 de "Tabelas dos passos" às três tabelas da tela, sem mudar o que entra na lista, a ordem, os filtros nem os links:
+
+- **Pendências** (`/app/tasks`, `TaskItems` em `src/components/task-list.tsx`, também no início do cliente em Encomendas): **Pendência** (fixa na rolagem, `pinnedColumns`) · **Pedido** (nº, abre o pedido; "—" sem pedido) · **Situação** (Atrasada, Vence hoje, No prazo ou Sem prazo; antes o selo ficava ao lado do título) · **Detalhe** · **Tipo** (ou **Etapa** para o fornecedor e a agência) · para o fornecedor, **Com você desde** · **Há** · **Produto no sistema desde** (antes as três numa célula) · **Prazo** · **Faltam** ("vence em 3 dias", "atrasada há 2 dias"; antes abaixo da data) · os ícones de abrir e da conversa. Marcadores novos: `data-task-order`, `data-task-situation`, `data-task-left`.
+- **Histórico do Sankhya em espera** (`HeldTasks`): **O que espera** · **Detalhe** (os itens, antes abaixo do título) · **Prazo**.
+- **Mesa de trabalho** (`/app/tasks/desk`): **Tipo** · **Item** · **Observação** (antes juntos na célula do item) · Pedido · Fornecedor · Situação · **Prazo** só com a data (o "Atrasado" fica na Situação).
+
 ### Regras de consistência de cada tela (dono, 05/12/2026)
 
 "As instruções do padrão têm que conter estas de consistência do que está sendo feito em cada tela, conforme a situação e realidade dela." Antes de dar uma tela de passo por pronta, conferir:
