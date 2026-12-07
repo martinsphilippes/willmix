@@ -322,7 +322,7 @@ export async function setSupplierPaymentFx(
     "payment.fx",
     "payment",
     paymentId,
-    `${payment.currency} ${payment.amount}: câmbio ${fxRate} (R$ por 1 ${payment.currency})`,
+    `${payment.currency} ${payment.amount}: câmbio ${payment.currency} 1 = R$ ${fxRate}`,
     { fxRate: payment.fxRate ?? null },
     { fxRate },
   );

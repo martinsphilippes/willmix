@@ -557,6 +557,8 @@ export async function QuoteBoard({
             <tr>
               <Th>{t("quote.supplier")}</Th>
               <Th>{t("quote.state")}</Th>
+              {/* Incoterm antes da moeda e do preço (dono, 07/12/2026). */}
+              <Th>{t("strategy.last.incoterm")}</Th>
               {seesPrice
                 ? quote.items.map((i) => (
                     <Th key={i.productId}>
@@ -577,6 +579,7 @@ export async function QuoteBoard({
                 <Td className="font-medium text-zinc-600">
                   {t("quote.lastPurchase")}
                 </Td>
+                <Td>—</Td>
                 <Td>—</Td>
                 {quote.items.map((i) => {
                   const ref = refs.get(i.productId);
@@ -615,6 +618,13 @@ export async function QuoteBoard({
                       <QuoteDeadline t={t} dueAt={r.dueAt} now={now} />
                     ) : null}
                   </Td>
+                  <Td className="whitespace-nowrap text-xs text-zinc-600">
+                    {r.status === "answered" && r.incoterm
+                      ? r.incoterm === "EXW" && r.incotermValue != null
+                        ? `EXW (${r.currency ?? ""} ${r.incotermValue.toLocaleString(t.intl, { maximumFractionDigits: 4 })})`
+                        : r.incoterm
+                      : "—"}
+                  </Td>
                   {seesPrice
                     ? quote.items.map((i) => {
                         const p = r.prices?.find(
@@ -637,9 +647,6 @@ export async function QuoteBoard({
                   <Td className="text-xs text-zinc-600">
                     {r.status === "answered"
                       ? [
-                          r.incoterm === "EXW" && r.incotermValue != null
-                            ? `EXW (${r.currency ?? ""} ${r.incotermValue.toLocaleString(t.intl, { maximumFractionDigits: 4 })})`
-                            : r.incoterm,
                           r.port,
                           // Prazo e mínimo de cada produto (dono, 23/11/2026).
                           ...quote.items.map((i) => {

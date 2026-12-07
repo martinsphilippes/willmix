@@ -131,10 +131,10 @@ export async function GET(request: NextRequest) {
         lines.find((l) => l.id === p.lineId)?.name ?? "",
         supplierName(p.supplierId),
         // Até 4 casas (5,1392 não vira 5,14); pelo menos 2, como antes.
+        seesPrice ? p.currency : "",
         seesPrice && p.price !== null
           ? p.price.toFixed(4).replace(/0{1,2}$/, "")
           : "",
-        seesPrice ? p.currency : "",
         p.moq,
         p.masterBoxQty,
         p.cbm,

@@ -284,13 +284,13 @@ export default async function InquiryOrderPage({
                 ["supplierCode", supplier?.sankhyaCode ?? "—"],
                 ["buyer", customer?.name ?? "—"],
                 ["origin", origin],
-                ["currency", currencies.join(" / ") || "—"],
                 [
                   "incoterm",
                   [...new Set(ready.map((i) => i.incoterm ?? "—"))].join(
                     " / ",
                   ) || "—",
                 ],
+                ["currency", currencies.join(" / ") || "—"],
                 ["top", sankhya.top === null ? "—" : String(sankhya.top)],
                 [
                   "sankhya",

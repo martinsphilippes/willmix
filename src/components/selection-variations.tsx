@@ -664,12 +664,13 @@ export function SelectionVariations({
         {seesPrice ? (
           <>
             <td className={cx(td, "whitespace-nowrap")} data-packing-price>
-              {item.currency ?? ""} {num(sku.price)}
+              {/* Incoterm antes da moeda e do preço (dono, 07/12/2026). */}
               {item.incoterm ? (
                 <span className="block text-xs text-zinc-500">
                   {item.incoterm}
                 </span>
               ) : null}
+              {item.currency ?? ""} {num(sku.price)}
             </td>
             <td className={cx(td, "whitespace-nowrap")} data-packing-price-usd>
               {usd === null ? "—" : `US$ ${num(usd, 3)}`}

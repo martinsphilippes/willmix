@@ -818,13 +818,6 @@ export default async function CommissionsPage({
                   <Field label={t("commission.sim.party")}>
                     <Input name="party" defaultValue={one("party")} />
                   </Field>
-                  <Field label={t("commission.sim.received")}>
-                    <Input
-                      name="received"
-                      inputMode="decimal"
-                      defaultValue={one("received")}
-                    />
-                  </Field>
                   <Field label={t("commission.form.currency")}>
                     <Select
                       name="currency"
@@ -836,6 +829,13 @@ export default async function CommissionsPage({
                         </option>
                       ))}
                     </Select>
+                  </Field>
+                  <Field label={t("commission.sim.received")}>
+                    <Input
+                      name="received"
+                      inputMode="decimal"
+                      defaultValue={one("received")}
+                    />
                   </Field>
                 </div>
                 <div>

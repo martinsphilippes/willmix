@@ -270,9 +270,9 @@ export interface LastTexts {
 
 /**
  * Última compra em duas linhas (dono, 19/11/2026, cards mais baixos):
- * "Última compra: fornecedor · preço · Pedido #2 · 19/11/2026" e, embaixo,
- * Prazo | Incoterm | Mín. As explicações ficam em lugares fixos (início da
- * linha e as três colunas), para a caixinha caber no card.
+ * "Última compra: fornecedor · FOB · preço · Pedido #2 · 19/11/2026" e,
+ * embaixo, Prazo | Mín. (o Incoterm antes do preço, dono, 07/12/2026). As
+ * explicações ficam em lugares fixos, para a caixinha caber no card.
  */
 export function LastLines({
   data,
@@ -309,6 +309,12 @@ export function LastLines({
         >
           {data.supplierName}
         </span>
+        {/* Incoterm antes da moeda e do preço (dono, 07/12/2026). */}
+        {data.incoterm ? (
+          <span className="text-zinc-600" data-last-incoterm>
+            <Tip label={data.incoterm} tip={texts.incotermTip} />
+          </span>
+        ) : null}
         {data.price ? (
           <span className="font-semibold tabular-nums text-zinc-900">
             {data.price}
@@ -321,9 +327,8 @@ export function LastLines({
           </Link>
         </span>
       </p>
-      <p className="grid grid-cols-3 gap-x-1.5 text-[11px]">
+      <p className="grid grid-cols-2 gap-x-1.5 text-[11px]">
         {cell(texts.lead, texts.leadTip, data.leadTime)}
-        {cell(texts.incoterm, texts.incotermTip, data.incoterm)}
         {cell(texts.moq, texts.moqTip, data.moq, "end")}
       </p>
     </div>

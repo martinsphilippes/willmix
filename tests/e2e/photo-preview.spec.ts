@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 /*
  * Prévia grande da foto ao passar o mouse (src/components/photo-hover-preview.tsx):

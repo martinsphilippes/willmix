@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 /*
  * Abertura do portal (docs/ARQUITETURA.md, seção 6): no desktop a animação
