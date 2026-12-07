@@ -5,12 +5,7 @@ import { PartnerBookingList } from "./_components/partner-booking";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import {
-  bookingLotLockable,
-  BOOKING_LOT_SORT_KEYS,
-  type BookingLotRow,
-  type BookingLotSortKey,
-} from "@/lib/booking-lots";
+import { bookingLotLockable, type BookingLotRow } from "@/lib/booking-lots";
 import {
   canSuperviseBooks,
   listBookingLots,
@@ -32,6 +27,7 @@ import {
   formatDate,
 } from "@/components/ui";
 import { BookingLotsTable } from "./_components/booking-lots-table";
+import { bookingLotsTableLabels } from "./_components/booking-lots-labels";
 
 /*
  * Booking (docs/BOOKING.md, "Booking por planilha"): os bookings já
@@ -93,6 +89,16 @@ export default async function BookingLotsPage({
         worked: e.worked.worked,
         total: e.worked.total,
       }),
+      // Uma informação por coluna (dono, 07/12/2026).
+      workedCount: e.worked.worked,
+      incoterm: e.lot.incoterm ?? "",
+      lockScope: e.held
+        ? t(
+            e.held.lock.scope === "type"
+              ? "bookingLots.lockScope.type"
+              : "bookingLots.lockScope.book",
+          )
+        : "",
       holder: e.held ? (e.held.user?.name ?? "—") : "",
       lockId: e.held?.lock.id ?? null,
       lockMine: ownsUser(user, e.held?.lock.userId),
@@ -133,13 +139,6 @@ export default async function BookingLotsPage({
       !freeTypes.has(itemTypeKey(e.lot.itemType))
     )
       freeTypes.set(itemTypeKey(e.lot.itemType), e.lot.itemType);
-  const cols = Object.fromEntries(
-    BOOKING_LOT_SORT_KEYS.map((k) => [
-      k,
-      t(`bookingLots.col.${k}` as DictionaryKey),
-    ]),
-  ) as Record<BookingLotSortKey, string>;
-
   return (
     <>
       <PageHeader
@@ -217,42 +216,7 @@ export default async function BookingLotsPage({
             showSignals={seesPrice}
             slaHours={slaHours}
             renderedAt={renderedAt}
-            labels={{
-              lock: t("bookWork.lock"),
-              unlock: t("bookWork.unlock"),
-              free: t("bookWork.lock.free"),
-              byType: t("bookWork.lock.byTypeShort"),
-              slaOk: t("bookWork.sla.ok", { h: slaHours }),
-              slaLate: t("bookWork.sla.late", { h: slaHours }),
-              // Com os {marcadores}: a tela preenche com a hora de agora.
-              clock: {
-                left: t("bookWork.clock.left"),
-                late: t("bookWork.clock.late"),
-                done: t("bookWork.clock.done"),
-                doneNow: t("bookWork.clock.doneNow"),
-                until: t("bookWork.clock.until"),
-                due: t("bookWork.clock.due"),
-                doneAt: t("bookWork.clock.doneAt"),
-                heldBy: t("bookWork.lock.heldBy"),
-                doneHint: t("bookWork.clock.doneHint"),
-              },
-              search: t("bookingLots.search"),
-              searchPlaceholder: t("bookingLots.searchPlaceholder"),
-              count: t("bookingLots.count"),
-              noMatch: t("bookingLots.noMatch"),
-              sortBy: t("bookingLots.sortBy"),
-              factoryNone: t("bookingLots.factoryNone"),
-              signalsNone: t("bookingLots.signals.none"),
-              more: t("requestSheet.more"),
-              less: t("requestSheet.less"),
-              signal: {
-                viable: t("booking.signal.viable"),
-                below: t("booking.signal.below"),
-                loss: t("booking.signal.loss"),
-                missing: t("booking.signal.missing"),
-              },
-              cols,
-            }}
+            labels={bookingLotsTableLabels(t, slaHours)}
           />
         ) : (
           <Empty>{t("bookingLots.empty")}</Empty>

@@ -392,7 +392,8 @@ test("Trading com login: lança o booking dele e vê só os bookings dele", asyn
   await expect(page.locator("[data-booking-import-link]")).toHaveCount(0);
   await expect(page.locator('a[href="/app/booking/selection"]')).toHaveCount(0);
   await expect(page.locator("[data-partner-booking-launch]")).toBeVisible();
-  await rows.first().locator("a").click();
+  // O ícone de abrir na coluna Ações (dono, 07/12/2026).
+  await rows.first().locator("[data-open-link]").click();
   await page.waitForURL((url) => url.pathname === ownUrl);
   const items = page.locator("[data-partner-booking-items]");
   await expect(items.locator("tr")).toHaveCount(1);

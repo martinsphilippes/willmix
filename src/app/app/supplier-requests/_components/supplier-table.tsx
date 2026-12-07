@@ -246,14 +246,17 @@ export function SupplierRequestTable({
     "masterCartonQty",
     "innerQty",
     "cbmPerCarton",
+    // "ETD": a data de cada programação (dono, 07/12/2026; antes
+    // "Programações", com o número delas).
     "rounds",
     "perRound",
     "quantity",
     "totalCartons",
     "totalCbm",
     "bookingMoq",
-    "bookingPrice",
+    // "Preço do book" logo depois da "Moeda" (dono, 07/12/2026).
     "bookingCurrency",
+    "bookingPrice",
     "bookingIncoterm",
     "needs",
     "canDo",
@@ -277,7 +280,11 @@ export function SupplierRequestTable({
     "quantity",
   ]);
   const colLabel = (c: string) =>
-    setMode && SET_COLS.has(c) ? k(`set.col.${c}`) : k(`col.${c}`);
+    setMode && SET_COLS.has(c)
+      ? k(`set.col.${c}`)
+      : c === "rounds"
+        ? k("col.etd")
+        : k(`col.${c}`);
   // Condições iniciais (primeira resposta) e finais (as que valem hoje).
   const conditionCols = [
     "price",
@@ -662,13 +669,25 @@ export function SupplierRequestTable({
         >
           {num(specs.cbmPerCarton)}
         </Td>
-        {/* Programação de compra: rodadas, peças por rodada e o total. */}
+        {/* Programação de compra: o ETD de cada programação (dono,
+            07/12/2026), as peças por programação e o total. */}
         <Td
           className={cx(nowrap, "tabular-nums")}
           data-supplier-table-rounds={r.id}
+          data-supplier-table-etd={r.id}
         >
           <span title={roundsDates(r.schedule, t) ?? undefined}>
-            {r.schedule?.items.length ?? 1}
+            {rounds.some((i) => i.expectedAt)
+              ? rounds
+                  .map((i) =>
+                    i.expectedAt
+                      ? new Date(`${i.expectedAt}T12:00:00`).toLocaleDateString(
+                          intl,
+                        )
+                      : "—",
+                  )
+                  .join(" / ")
+              : "—"}
           </span>
         </Td>
         <Td
@@ -712,8 +731,8 @@ export function SupplierRequestTable({
         <Td className={cx(nowrap, "tabular-nums")}>{moqText}</Td>
         {showPrice ? (
           <>
-            <Td className={cx(nowrap, "tabular-nums")}>{num(it.price)}</Td>
             <Td className={nowrap}>{it.currency ?? "—"}</Td>
+            <Td className={cx(nowrap, "tabular-nums")}>{num(it.price)}</Td>
           </>
         ) : null}
         <Td className={nowrap}>{it.incoterm ?? "—"}</Td>
@@ -1255,6 +1274,7 @@ export function SupplierRequestTable({
             key="rounds"
             className={cx(nowrap, "tabular-nums")}
             data-supplier-table-round-date
+            data-supplier-table-round-etd
           >
             {round.expectedAt
               ? new Date(`${round.expectedAt}T12:00:00`).toLocaleDateString(

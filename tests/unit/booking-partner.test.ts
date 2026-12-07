@@ -162,6 +162,8 @@ describe("tela Booking do Trading", () => {
         "bookingDate",
         "createdAt",
         "exwValue",
+        // Nomes do Supplier e da Factory pelo cadastro (dono, 07/12/2026).
+        "factoryName",
         "fileName",
         "id",
         "incoterm",
@@ -171,6 +173,7 @@ describe("tela Booking do Trading", () => {
         "itemType",
         "number",
         "origin",
+        "partnerName",
         "storeNumber",
         "status",
         "supplierName",

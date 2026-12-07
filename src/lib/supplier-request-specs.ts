@@ -129,3 +129,82 @@ export function requestItemSpecs(
     cbmFromMeasures: totalCbm !== null && !!measured,
   };
 }
+
+/** Uma programação da cotação com as caixas, a cubagem e o peso bruto. */
+export interface RequestRoundLoad {
+  index: number;
+  /** ETD da programação (a data dela, AAAA-MM-DD). */
+  expectedAt: string | null;
+  /** Quantidade da programação (peças; embalagens na variação × embalagem). */
+  quantity: number;
+  /** Caixas master inteiras da programação. */
+  cartons: number | null;
+  /** Cubagem (m³): caixas × CBM da caixa master. */
+  cbm: number | null;
+  /** O CBM veio das medidas (sem CBM informado): "≈". */
+  cbmFromMeasures: boolean;
+  /** Peso bruto (kg): quantidade × peso bruto da unidade. */
+  grossKg: number | null;
+}
+
+/**
+ * As programações da cotação com caixas, cubagem e peso bruto (dono,
+ * 07/12/2026; docs/SUPPLIER_REQUESTS.md, "Programação em sublinhas e itens
+ * em sets"). Caixas e cubagem pela mesma regra dos totais da tabela
+ * (`requestItemSpecs`, programação a programação). O peso bruto é a
+ * quantidade × o peso bruto da unidade: a cotação não guarda o peso da caixa
+ * master. Na variação × embalagem a quantidade e o peso gravado são por
+ * embalagem; o peso que veio do Book é por peça (quantidade × peças por
+ * embalagem). Falta o dado: nulo ("—"), nunca zero.
+ */
+export function requestRoundLoads(
+  request: Pick<SupplierRequest, "item" | "quantity" | "schedule"> & {
+    variant?: { units?: number | null } | null;
+  },
+  book?: Partial<RequestBookSpecs> | null,
+): {
+  rounds: RequestRoundLoad[];
+  totals: {
+    cartons: number | null;
+    cbm: number | null;
+    grossKg: number | null;
+  };
+} {
+  const units = Math.max(1, Math.round(request.variant?.units ?? 1));
+  const rounds = (request.schedule?.items ?? []).map((r) => {
+    const s = requestItemSpecs(
+      { item: request.item, quantity: r.quantity, schedule: null },
+      book,
+    );
+    const weight = s.grossWeightPcKg;
+    const count =
+      units > 1 && s.fromBook.includes("grossWeightPcKg")
+        ? r.quantity * units
+        : r.quantity;
+    return {
+      index: r.index,
+      expectedAt: r.expectedAt ?? null,
+      quantity: r.quantity,
+      cartons: s.totalCartons,
+      cbm: s.totalCbm,
+      cbmFromMeasures: s.cbmFromMeasures,
+      grossKg:
+        weight && weight > 0 && count > 0
+          ? Math.round(weight * count * 100) / 100
+          : null,
+    };
+  });
+  const sum = (pick: (r: RequestRoundLoad) => number | null, digits: number) =>
+    rounds.length && rounds.every((r) => pick(r) !== null)
+      ? Math.round(rounds.reduce((s, r) => s + pick(r)!, 0) * 10 ** digits) /
+        10 ** digits
+      : null;
+  return {
+    rounds,
+    totals: {
+      cartons: sum((r) => r.cartons, 0),
+      cbm: sum((r) => r.cbm, 4),
+      grossKg: sum((r) => r.grossKg, 2),
+    },
+  };
+}

@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import type { SupplierRequest, SupplierRequestVariant } from "@/lib/db/schema";
 import { variantFacts } from "@/lib/selection-packing";
-import type { RequestBookSpecs } from "@/lib/supplier-request-specs";
+import {
+  requestRoundLoads,
+  type RequestBookSpecs,
+} from "@/lib/supplier-request-specs";
 import { Badge } from "@/components/ui";
 
 /** A variação e a embalagem numa linha ("AZUL · Emb. 3 pç"); nulo sem variação. */
@@ -263,19 +266,35 @@ export function RequestVariant({
           </figcaption>
         </figure>
       </div>
-      <RoundsTable f={f} t={t} />
+      <RoundsTable f={f} request={request} book={book} t={t} />
     </section>
   );
 }
 
 type Facts = NonNullable<ReturnType<typeof variantFacts>>;
 
-/** As entregas da variação, em embalagens, peças e caixas. */
-function RoundsTable({ f, t }: { f: Facts; t: Translate }) {
+/**
+ * As entregas da variação, em embalagens, peças e caixas, com o ETD, a
+ * cubagem e o peso bruto de cada uma (dono, 07/12/2026).
+ */
+function RoundsTable({
+  f,
+  request,
+  book,
+  t,
+}: {
+  f: Facts;
+  request: Pick<SupplierRequest, "variant" | "item" | "quantity" | "schedule">;
+  book?: Partial<RequestBookSpecs> | null;
+  t: Translate;
+}) {
   if (!f.rounds.length) return null;
   const num = (v: number | null, max = 4) =>
     v === null ? "—" : v.toLocaleString(t.intl, { maximumFractionDigits: max });
   const packed = f.units > 1;
+  const loads = new Map(
+    requestRoundLoads(request, book).rounds.map((l) => [l.index, l]),
+  );
   return (
     <div className="overflow-x-auto" data-request-variant-rounds>
       <table className="min-w-full text-left text-xs">
@@ -285,7 +304,7 @@ function RoundsTable({ f, t }: { f: Facts; t: Translate }) {
               {t("purchaseRounds.col.round")}
             </th>
             <th className="py-1 pr-3 font-semibold">
-              {t("purchaseRounds.col.date")}
+              {t("purchaseRounds.col.etd")}
             </th>
             {packed ? (
               <th className="py-1 pr-3 text-right font-semibold">
@@ -295,33 +314,49 @@ function RoundsTable({ f, t }: { f: Facts; t: Translate }) {
             <th className="py-1 pr-3 text-right font-semibold">
               {t("purchaseRounds.col.pieces")}
             </th>
-            <th className="py-1 text-right font-semibold">
+            <th className="py-1 pr-3 text-right font-semibold">
               {t("supplierRequests.variant.col.cartons")}
+            </th>
+            <th className="py-1 pr-3 text-right font-semibold">
+              {t("purchaseRounds.col.cbm")}
+            </th>
+            <th className="py-1 text-right font-semibold">
+              {t("purchaseRounds.col.grossWeight")}
             </th>
           </tr>
         </thead>
         <tbody className="tabular-nums text-zinc-800">
-          {f.rounds.map((r) => (
-            <tr
-              key={r.index}
-              className="border-t border-brand-100"
-              data-request-variant-round={r.index}
-            >
-              <td className="py-1 pr-3">{r.index}</td>
-              <td className="py-1 pr-3">
-                {r.expectedAt
-                  ? new Date(`${r.expectedAt}T12:00:00`).toLocaleDateString(
-                      t.intl,
-                    )
-                  : "—"}
-              </td>
-              {packed ? (
-                <td className="py-1 pr-3 text-right">{num(r.quantity, 0)}</td>
-              ) : null}
-              <td className="py-1 pr-3 text-right">{num(r.pieces, 0)}</td>
-              <td className="py-1 text-right">{num(r.cartons, 0)}</td>
-            </tr>
-          ))}
+          {f.rounds.map((r) => {
+            const load = loads.get(r.index);
+            return (
+              <tr
+                key={r.index}
+                className="border-t border-brand-100"
+                data-request-variant-round={r.index}
+              >
+                <td className="py-1 pr-3">{r.index}</td>
+                <td className="py-1 pr-3" data-request-variant-round-etd>
+                  {r.expectedAt
+                    ? new Date(`${r.expectedAt}T12:00:00`).toLocaleDateString(
+                        t.intl,
+                      )
+                    : "—"}
+                </td>
+                {packed ? (
+                  <td className="py-1 pr-3 text-right">{num(r.quantity, 0)}</td>
+                ) : null}
+                <td className="py-1 pr-3 text-right">{num(r.pieces, 0)}</td>
+                <td className="py-1 pr-3 text-right">{num(r.cartons, 0)}</td>
+                <td className="py-1 pr-3 text-right" data-round-cbm>
+                  {load?.cbm != null && load.cbmFromMeasures ? "≈ " : ""}
+                  {num(load?.cbm ?? null)}
+                </td>
+                <td className="py-1 text-right" data-round-gross-weight>
+                  {num(load?.grossKg ?? null, 2)}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -343,5 +378,5 @@ export function VariantRoundsTable({
   t: Translate;
 }) {
   const f = variantFacts(request, book);
-  return f ? <RoundsTable f={f} t={t} /> : null;
+  return f ? <RoundsTable f={f} request={request} book={book} t={t} /> : null;
 }
