@@ -921,8 +921,25 @@ function ProductsPanel({
                       <span className="text-zinc-600">
                         {format.date(d.date)}
                       </span>
-                      <span className="tabular-nums text-zinc-900">
+                      <span className="text-right tabular-nums text-zinc-900">
                         {quantityText(d.quantities, format)}
+                        {/* Preço unitário vendido ao cliente nessa data
+                            (dono, 07/12/2026), menor e sem negrito, como o
+                            unitário do total. */}
+                        {d.unitPrices?.length ? (
+                          <span
+                            className="text-[11px] text-zinc-500"
+                            title={labels.f.unitNet}
+                            data-sankhya-product-day-price
+                          >
+                            <span aria-hidden="true">/</span>
+                            <span className="sr-only">
+                              {" "}
+                              {labels.f.unitNet}:{" "}
+                            </span>
+                            {d.unitPrices.map(format.money).join(" · ")}
+                          </span>
+                        ) : null}
                       </span>
                     </li>
                   ))}

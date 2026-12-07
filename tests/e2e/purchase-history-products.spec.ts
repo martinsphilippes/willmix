@@ -54,7 +54,18 @@ const joaoProducts = (shown: number, money = true) => ({
       name: "CAIXA MISTA",
       total: [q("CX", 2), q("UN", 10)],
       value: money ? 420 : null,
-      days: [day("2026-09-15", q("CX", 2)), day("2026-08-01", q("UN", 10))],
+      // Preço unitário vendido em cada data (dono, 07/12/2026); dois pedidos
+      // no mesmo dia com preços diferentes mostram os dois.
+      days: [
+        {
+          ...day("2026-09-15", q("CX", 2)),
+          ...(money ? { unitPrices: [140, 160] } : {}),
+        },
+        {
+          ...day("2026-08-01", q("UN", 10)),
+          ...(money ? { unitPrices: [12] } : {}),
+        },
+      ],
     },
     {
       key: "2391",
@@ -285,6 +296,15 @@ test("histórico do cliente: Pedido | Produto, Ordenar, unidades e valor", async
       '[data-sankhya-product="5000"] [data-sankhya-product-unit-value]',
     ),
   ).toHaveCount(0);
+  // Preço unitário vendido em cada data, ao lado da quantidade.
+  await expect(
+    history.locator(
+      '[data-sankhya-product="5000"] [data-sankhya-product-day-price]',
+    ),
+  ).toHaveText([/R\$\s140,00 · R\$\s160,00$/, /R\$\s12,00$/]);
+  await expect(lousa.locator("[data-sankhya-product-day-price]")).toHaveCount(
+    0,
+  );
   await expect(
     history.locator(
       '[data-sankhya-product="5000"] [data-sankhya-product-total]',
@@ -456,5 +476,9 @@ test('sem "Ver valores e margem": só as ordens por unidades e o valor com "—"
   await expect(
     history.locator("[data-sankhya-product-value]").first(),
   ).toHaveText("—");
+  // Nem o preço unitário de cada data.
+  await expect(history.locator("[data-sankhya-product-day-price]")).toHaveCount(
+    0,
+  );
   expect(await orderOf(history)).toEqual(["2391", "6000", "2930", "5000"]);
 });

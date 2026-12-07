@@ -132,7 +132,7 @@ export function customerItemsSql(
   return [
     `SELECT TOP ${PRODUCT_ROWS_PAGE} NUNOTA, SEQUENCIA, DATA_PEDIDO, CODPROD,`,
     "DESCRICAO_PRODUTO, UNIDADE_NEGOCIADA, QTD_NEGOCIADA,",
-    "VALOR_ITEM_APOS_DESCONTO_BRL",
+    "VALOR_ITEM_APOS_DESCONTO_BRL, PRECO_UNITARIO_APOS_DESCONTO_BRL",
     `FROM ${VIEW} WHERE ${where.join(" AND ")}`,
     "ORDER BY NUNOTA, SEQUENCIA",
   ].join(" ");
@@ -173,7 +173,20 @@ export interface SankhyaHistoryProduct extends SankhyaCatalogLink {
    */
   value: number | null;
   /** Da data mais recente para a mais antiga; pedidos do mesmo dia somados. */
-  days: Array<{ date: string | null; quantities: SankhyaQuantity[] }>;
+  days: SankhyaHistoryDay[];
+}
+
+/** Uma data (entrega) do produto na visão Produto. */
+export interface SankhyaHistoryDay {
+  date: string | null;
+  quantities: SankhyaQuantity[];
+  /**
+   * Preço unitário vendido ao cliente nessa data, em R$ (dono, 07/12/2026):
+   * PRECO_UNITARIO_APOS_DESCONTO_BRL dos itens, sem repetir, do menor para o
+   * maior (dois pedidos no mesmo dia podem ter preços diferentes). Ausente
+   * sem preço ou para quem não vê valores.
+   */
+  unitPrices?: number[];
 }
 
 /** Item lido para a soma (um por item de pedido). */
@@ -185,6 +198,8 @@ export interface SankhyaProductRow {
   quantity: number | null;
   /** VALOR_ITEM_APOS_DESCONTO_BRL (nulo sem valor ou sem permissão). */
   value: number | null;
+  /** PRECO_UNITARIO_APOS_DESCONTO_BRL (nulo sem valor ou sem permissão). */
+  unitPrice?: number | null;
 }
 
 /** Soma sem o resto do ponto flutuante (0,1 + 0,2). */
@@ -222,6 +237,7 @@ export function productHistory(
       /** Soma dos valores; nula assim que um item vier sem valor. */
       value: number | null;
       days: Map<string | null, Map<string | null, number>>;
+      prices: Map<string | null, Set<number>>;
     }
   >();
   for (const row of rows) {
@@ -236,6 +252,7 @@ export function productHistory(
         total: new Map(),
         value: 0,
         days: new Map(),
+        prices: new Map(),
       };
       products.set(key, p);
     } else if (byDateDesc(row.date, p.nameDate) < 0) {
@@ -249,6 +266,11 @@ export function productHistory(
     const day = p.days.get(row.date) ?? new Map<string | null, number>();
     day.set(unit, add(day.get(unit) ?? 0, row.quantity));
     p.days.set(row.date, day);
+    if (row.unitPrice != null) {
+      const prices = p.prices.get(row.date) ?? new Set<number>();
+      prices.add(Math.round(row.unitPrice * 100) / 100);
+      p.prices.set(row.date, prices);
+    }
   }
   return [...products.entries()]
     .map(([key, p]) => ({
@@ -259,7 +281,12 @@ export function productHistory(
       value: p.value === null ? null : Math.round(p.value * 100) / 100,
       days: [...p.days.entries()]
         .sort(([a], [b]) => byDateDesc(a, b))
-        .map(([date, units]) => ({ date, quantities: sumByUnit(units) })),
+        .map(([date, units]): SankhyaHistoryDay => {
+          const prices = [...(p.prices.get(date) ?? [])].sort((a, b) => a - b);
+          return prices.length
+            ? { date, quantities: sumByUnit(units), unitPrices: prices }
+            : { date, quantities: sumByUnit(units) };
+        }),
     }))
     .sort(
       (a, b) =>
@@ -528,6 +555,7 @@ export async function sankhyaCustomerProducts(
           unit: text(r.UNIDADE_NEGOCIADA),
           quantity: num(r.QTD_NEGOCIADA),
           value: money ? num(r.VALOR_ITEM_APOS_DESCONTO_BRL) : null,
+          unitPrice: money ? num(r.PRECO_UNITARIO_APOS_DESCONTO_BRL) : null,
         });
       }
       const last = table.rows.at(-1);

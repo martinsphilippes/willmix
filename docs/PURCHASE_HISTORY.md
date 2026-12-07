@@ -134,6 +134,7 @@ No card do histórico pelo Sankhya (seção 9), um seletor **"Pedido | Produto"*
   - Mostra os produtos dos pedidos da lista (os mesmos que a visão Pedido já leu), agrupados pelo **código do produto no Sankhya** (CODPROD).
   - Em cada produto: o nome à esquerda e o **total pedido no período** à direita, na mesma linha, e o código embaixo.
   - Abaixo, a **quantidade pedida em cada data**, da mais recente para a mais antiga. Dois pedidos do mesmo produto no mesmo dia somam numa linha.
+  - **Preço unitário vendido em cada data (dono, 07/12/2026):** ao lado da quantidade, menor e sem negrito ("84 UN/R$ 1,66"), o `PRECO_UNITARIO_APOS_DESCONTO_BRL` dos itens daquela data (o "Preço unitário após desconto" da visão Pedido). Dois pedidos no mesmo dia com preços diferentes mostram os dois, do menor para o maior ("R$ 1,60 · R$ 1,70"). Sem preço, ou sem "Ver valores e margem", a data fica só com a quantidade. Código: `unitPrices` de cada data em `productHistory`.
   - O total é a soma das datas. O nome é o do pedido mais recente.
   - Ordem: do produto comprado mais recentemente para o mais antigo; no mesmo dia, pelo nome.
 - **Período consultado:** os pedidos que a lista já leu (10 de início), com as datas do mais antigo ao mais recente e o número de pedidos ("Período consultado: 01/08/2026 a 15/09/2026 (3 pedido(s))"). "Carregar mais pedidos" lê mais 10 na lista e soma de novo; o período e os totais crescem juntos.
