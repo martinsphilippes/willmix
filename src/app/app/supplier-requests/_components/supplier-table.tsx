@@ -254,10 +254,10 @@ export function SupplierRequestTable({
     "totalCartons",
     "totalCbm",
     "bookingMoq",
-    // "Preço do book" logo depois da "Moeda" (dono, 07/12/2026).
+    // Incoterm, "Moeda" e "Preço do book", nessa ordem (dono, 07/12/2026).
+    "bookingIncoterm",
     "bookingCurrency",
     "bookingPrice",
-    "bookingIncoterm",
     "needs",
     "canDo",
   ]
@@ -286,11 +286,12 @@ export function SupplierRequestTable({
         ? k("col.etd")
         : k(`col.${c}`);
   // Condições iniciais (primeira resposta) e finais (as que valem hoje).
+  // Incoterm, moeda e preço, nessa ordem (dono, 07/12/2026).
   const conditionCols = [
+    "incoterm",
     "currency",
     "price",
     "moq",
-    "incoterm",
     "leadTime",
   ].filter((c) => showPrice || (c !== "price" && c !== "currency"));
   // Depois das condições; "Situação" fecha a tabela, com as ações. Uma
@@ -427,6 +428,7 @@ export function SupplierRequestTable({
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-md border border-zinc-200 bg-zinc-50/70 p-2 text-xs">
           {(
             [
+              ["incoterm", offer.conditions.incoterm ?? "—"],
               [
                 "price",
                 offer.conditions.price === null
@@ -436,7 +438,6 @@ export function SupplierRequestTable({
                       .join(" "),
               ],
               ["moq", num(offer.conditions.moq, 0)],
-              ["incoterm", offer.conditions.incoterm ?? "—"],
               ["leadTime", num(offer.conditions.leadTimeDays, 0)],
             ] as const
           ).map(([key, value]) => (
@@ -729,13 +730,13 @@ export function SupplierRequestTable({
           </span>
         </Td>
         <Td className={cx(nowrap, "tabular-nums")}>{moqText}</Td>
+        <Td className={nowrap}>{it.incoterm ?? "—"}</Td>
         {showPrice ? (
           <>
             <Td className={nowrap}>{it.currency ?? "—"}</Td>
             <Td className={cx(nowrap, "tabular-nums")}>{num(it.price)}</Td>
           </>
         ) : null}
-        <Td className={nowrap}>{it.incoterm ?? "—"}</Td>
         <Td>
           <span
             className="block max-w-56 truncate text-xs text-zinc-600"
@@ -1033,6 +1034,21 @@ export function SupplierRequestTable({
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       <Field
+                        label={t("supplierRequests.detail.answer.incoterm")}
+                      >
+                        <Select
+                          name="incoterm"
+                          defaultValue={offer.conditions.incoterm ?? "FOB"}
+                          data-supplier-table-answer-incoterm
+                        >
+                          {SHEET_INCOTERMS.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                      <Field
                         label={t("supplierRequests.detail.answer.currency")}
                       >
                         <Select
@@ -1080,21 +1096,6 @@ export function SupplierRequestTable({
                           defaultValue={raw(offer.conditions.moq)}
                           data-supplier-table-answer-moq
                         />
-                      </Field>
-                      <Field
-                        label={t("supplierRequests.detail.answer.incoterm")}
-                      >
-                        <Select
-                          name="incoterm"
-                          defaultValue={offer.conditions.incoterm ?? "FOB"}
-                          data-supplier-table-answer-incoterm
-                        >
-                          {SHEET_INCOTERMS.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </Select>
                       </Field>
                     </div>
                     <Field label={t("supplierRequests.detail.answer.note")}>

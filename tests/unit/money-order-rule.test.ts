@@ -80,6 +80,56 @@ const CODE_PATTERNS: Array<[string, RegExp]> = [
   ],
 ];
 
+/*
+ * Incoterm antes da moeda (dono, 07/12/2026): onde aparecem juntos, a ordem é
+ * Incoterm | Moeda | Valor ("FOB USD 1,25"), nunca a moeda ou o preço antes
+ * do Incoterm. Os mesmos jeitos de escrever, com o Incoterm depois.
+ */
+const INCO = String.raw`(?:incoterm|Incoterm|INCOTERM)`;
+const MONEY_WORD = String.raw`(?:${CUR_WORD}|price|Price|preco|valor)`;
+const STR = String.raw`["'\x60]\w*["'\x60]`;
+const INCOTERM_PATTERNS: Array<[string, RegExp]> = [
+  [
+    "incoterm-texto",
+    new RegExp(
+      String.raw`\$\{${CURRENCY}\}[^\x60]{0,80}?\$\{[^{}\x60]*${INCO}[^{}\x60]*\}`,
+      "g",
+    ),
+  ],
+  [
+    "incoterm-colunas",
+    new RegExp(
+      String.raw`["'\x60]\w*${MONEY_WORD}\w*["'\x60](?:\s*,\s*${STR}){0,4}\s*,\s*["'\x60]\w*${INCO}\w*["'\x60]`,
+      "g",
+    ),
+  ],
+  [
+    "incoterm-quadro",
+    new RegExp(
+      String.raw`label=\{[^{}]*${MONEY_WORD}[^{}]*\}(?:(?!label=\{[^{}]*${INCO})(?!</(?:form|table|dl)>)[\s\S]){0,1500}?label=\{[^{}]*${INCO}[^{}]*\}`,
+      "g",
+    ),
+  ],
+  [
+    "incoterm-formulário",
+    new RegExp(
+      String.raw`\sname=\{?["'\x60](?:currency|price)["'\x60]\}?(?:(?!</form>)(?!name=\{?["'\x60]incoterm)[\s\S]){0,2500}?\sname=\{?["'\x60]incoterm["'\x60]`,
+      "g",
+    ),
+  ],
+];
+
+const I18N_INCOTERM_PATTERNS: Array<[string, RegExp]> = [
+  [
+    "incoterm-tradução",
+    /\{(?:currency|cur|ccy|price|value|amount|total)\}[^"\n{]{0,20}\{incoterm\}/g,
+  ],
+  [
+    "incoterm-cabeçalho",
+    /(?:Moeda|Currency|币种|货币|Preço|Price|价格|单价)[^;"\n]{0,30};(?:[^;"\n]{0,30};){0,3}(?:Incoterm|INCOTERM|贸易术语)/g,
+  ],
+];
+
 const I18N_PATTERNS: Array<[string, RegExp]> = [
   [
     "cabeçalho",
@@ -128,6 +178,18 @@ describe("moeda antes do valor", () => {
       `grep -rlE "currency|Currency|moeda|Moeda" src --include=*.ts --include=*.tsx`,
     ).filter((f) => !f.startsWith("src/i18n/"));
     expect(scan(files, CODE_PATTERNS)).toEqual([]);
+  });
+
+  it("o código das telas e dos serviços não põe a moeda ou o preço antes do Incoterm", () => {
+    const files = list(
+      `grep -rlE "incoterm|Incoterm" src --include=*.ts --include=*.tsx`,
+    ).filter((f) => !f.startsWith("src/i18n/"));
+    expect(scan(files, INCOTERM_PATTERNS)).toEqual([]);
+  });
+
+  it("os textos traduzidos não põem a moeda ou o preço antes do Incoterm", () => {
+    const files = list(`find src/i18n -name "*.ts"`);
+    expect(scan(files, I18N_INCOTERM_PATTERNS)).toEqual([]);
   });
 
   it("os textos traduzidos (pt, en, zh) não escrevem o valor antes da moeda", () => {

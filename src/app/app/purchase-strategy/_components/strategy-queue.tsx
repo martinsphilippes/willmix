@@ -535,12 +535,12 @@ export function StrategyQueue({
           <Link href={line.last.orderHref} className={linkClass}>
             {line.last.orderLabel}
           </Link>
+          {line.last.incoterm
+            ? ` · ${texts.lastIncoterm}: ${line.last.incoterm}`
+            : ""}
           {line.last.price ? ` · ${texts.lastPrice}: ${line.last.price}` : ""}
           {line.last.leadTime
             ? ` · ${texts.lastLeadTime}: ${line.last.leadTime}`
-            : ""}
-          {line.last.incoterm
-            ? ` · ${texts.lastIncoterm}: ${line.last.incoterm}`
             : ""}
           {line.last.moq ? ` · ${texts.lastMoq}: ${line.last.moq}` : ""}
         </p>
@@ -552,8 +552,8 @@ export function StrategyQueue({
     );
 
   /**
-   * Última compra no card: fornecedor, preço e moeda, pedido anterior e data,
-   * prazo, Incoterm e pedido mínimo (rótulos curtos, explicação ao tocar).
+   * Última compra no card: fornecedor, Incoterm, moeda e preço, pedido
+   * anterior e data, prazo e pedido mínimo (rótulos curtos, explicação ao tocar).
    */
   const compactLast = (last: StrategyLineData["last"]) =>
     last ? (

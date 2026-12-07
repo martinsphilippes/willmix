@@ -35,7 +35,7 @@ export const pt = {
   "supplierRequests.selection.best": "Menor custo por peça",
   "supplierRequests.selection.col.costPiece": "Custo/peça (previsão)",
   "supplierRequests.selection.costHint":
-    "Custo/peça: quanto cada peça custa, pela previsão de preço do Sankhya (a mesma API da Nova solicitação), pedida ao fechar o book com o NCM, os pesos, a caixa, o preço, a moeda e o Incoterm do item. Compare com o preço que o cliente paga para decidir o escolhido e as alternativas. Passe o mouse na previsão para ver a data.",
+    "Custo/peça: quanto cada peça custa, pela previsão de preço do Sankhya (a mesma API da Nova solicitação), pedida ao fechar o book com o NCM, os pesos, a caixa, o Incoterm, a moeda e o preço do item. Compare com o preço que o cliente paga para decidir o escolhido e as alternativas. Passe o mouse na previsão para ver a data.",
   "supplierRequests.detail.chosenCost": "Custo/peça {price}",
   "supplierRequests.selection.similar": "ver parecidos",
   "supplierRequests.selection.tab.items": "Itens",
@@ -533,7 +533,7 @@ export const en: typeof pt = {
   "supplierRequests.selection.best": "Lowest cost per piece",
   "supplierRequests.selection.col.costPiece": "Cost/piece (forecast)",
   "supplierRequests.selection.costHint":
-    "Cost/piece: what each piece costs, from Sankhya's price forecast (the same API as New request), requested when the book was closed with the item's NCM, weights, carton, price, currency and Incoterm. Compare with what the customer pays to decide the chosen item and the alternatives. Hover over the forecast to see the date.",
+    "Cost/piece: what each piece costs, from Sankhya's price forecast (the same API as New request), requested when the book was closed with the item's NCM, weights, carton, Incoterm, currency and price. Compare with what the customer pays to decide the chosen item and the alternatives. Hover over the forecast to see the date.",
   "supplierRequests.detail.chosenCost": "Cost/piece {price}",
   "supplierRequests.selection.similar": "see similar",
   "supplierRequests.selection.tab.items": "Items",
@@ -1023,7 +1023,7 @@ export const zh: typeof pt = {
   "supplierRequests.selection.best": "单件成本最低",
   "supplierRequests.selection.col.costPiece": "单件成本（预测）",
   "supplierRequests.selection.costHint":
-    "单件成本：每件产品的成本，来自 Sankhya 的价格预测（与新申请相同的 API），在关闭 Book 时按条目的 NCM、重量、箱子、价格、币种和贸易条款请求。与客户支付的价格比较，以决定选中条目和备选。鼠标悬停在预测上可查看日期。",
+    "单件成本：每件产品的成本，来自 Sankhya 的价格预测（与新申请相同的 API），在关闭 Book 时按条目的 NCM、重量、箱子、贸易条款、币种和价格请求。与客户支付的价格比较，以决定选中条目和备选。鼠标悬停在预测上可查看日期。",
   "supplierRequests.detail.chosenCost": "单件成本 {price}",
   "supplierRequests.selection.similar": "查看相似",
   "supplierRequests.selection.tab.items": "项目",

@@ -440,7 +440,7 @@ export default async function BookingSelectionPage({
               "booking",
               "bookStatus",
               "bookDate",
-              ...(seesPrice ? ["price", "incoterm", "priceUsd"] : []),
+              ...(seesPrice ? ["incoterm", "price", "priceUsd"] : []),
               "moq",
               "master",
               "inner",
@@ -625,11 +625,11 @@ export default async function BookingSelectionPage({
                 </td>
                 {seesPrice ? (
                   <>
-                    <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                      {item.currency ?? ""} {num(item.price)}
-                    </td>
                     <td className={cx(td, "whitespace-nowrap")}>
                       {item.incoterm || dash}
+                    </td>
+                    <td className={cx(td, "whitespace-nowrap tabular-nums")}>
+                      {item.currency ?? ""} {num(item.price)}
                     </td>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
                       {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}

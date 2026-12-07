@@ -1732,10 +1732,10 @@ export function QuoteAnswerForm({
           className="mt-3 space-y-2"
         >
           <input type="hidden" name="quoteId" value={quoteId} />
-          <input type="hidden" name="currency" value={terms.currency} />
           {/* Os termos comerciais vão sempre por aqui: valem para a cotação
               inteira e a tela de cada produto só os mostra. */}
           <input type="hidden" name="incoterm" value={terms.incoterm} />
+          <input type="hidden" name="currency" value={terms.currency} />
           <input
             type="hidden"
             name="incotermValue"

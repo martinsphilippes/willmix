@@ -546,10 +546,10 @@ test("Trading com login: lança o booking dele e vê só os bookings dele", asyn
     "name",
     "sku",
     "itemNumber",
-    // Moeda antes do valor (dono, 07/12/2026).
+    // Incoterm, moeda e valor, nessa ordem (dono, 07/12/2026).
+    "incoterm",
     "currency",
     "price",
-    "incoterm",
     "moq",
     "master",
     "inner",

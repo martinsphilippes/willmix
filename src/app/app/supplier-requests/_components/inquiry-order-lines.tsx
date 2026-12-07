@@ -173,8 +173,8 @@ export function InquiryOrderLines({
             <Th>{labels.include}</Th>
             <Th>{labels.number}</Th>
             <Th>{labels.product}</Th>
-            {showPrice ? <Th>{labels.price}</Th> : null}
             <Th>{labels.incoterm}</Th>
+            {showPrice ? <Th>{labels.price}</Th> : null}
             <Th>{labels.moq}</Th>
             <Th>{labels.leadTime}</Th>
             <Th>{labels.perCarton}</Th>
@@ -236,12 +236,12 @@ export function InquiryOrderLines({
                     </span>
                   </span>
                 </Td>
+                <Td className="whitespace-nowrap">{l.incoterm ?? "—"}</Td>
                 {showPrice ? (
                   <Td className="whitespace-nowrap tabular-nums">
                     {l.currency ?? ""} {num(l.price)}
                   </Td>
                 ) : null}
-                <Td className="whitespace-nowrap">{l.incoterm ?? "—"}</Td>
                 <Td className="whitespace-nowrap tabular-nums">
                   {num(l.moq, 0)}
                 </Td>
