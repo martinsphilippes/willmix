@@ -132,7 +132,17 @@ Respostas do dono (07/12/2026):
 
 - **Limpeza dos cadastros do Sankhya** (Configurações → Limpar, `catalog-reset.ts`): fica como está; Supplier/Trading e Factory **nunca** são apagados por ela (só Fornecedor, Cliente e Transportadora sem login).
 
-Ainda em aberto: os quadros Produtos, Visitas e Certificações da ficha do parceiro (Trading com até 14 mil produtos; precisam de paginação).
+### Quadros da ficha do parceiro (dono, 07/12/2026)
+
+Os quadros de baixo da ficha do parceiro (`/app/parties/<id>`) por tipo (`partyQuadros`, `src/lib/party-products.ts`):
+
+| Quadro | Trading / Supplier | Factory | Fornecedor antigo |
+|---|---|---|---|
+| Produtos (paginado) | sim | não (nunca é a principal) | sim |
+| Visitas do Sourcing | sim | sim | sim |
+| Certificações da fábrica | não | sim | sim |
+
+O quadro Produtos mostra o total no título ("Produtos do fornecedor (13.938)"), 50 por página com "Anterior" e "Próxima" (`?pp=`), a busca por nome, SKU ou código do fornecedor em qualquer ordem e sem acento (`?pq=`, `pagePartyProducts`) e o link "Ver todos no catálogo", que abre Cadastros → Produtos filtrado pelo fornecedor (`/app/products?supplier=<id>`). A página lê só as colunas do quadro (`listColumns`), não a linha inteira dos produtos.
 
 ## Dados reaproveitados e convertidos
 
