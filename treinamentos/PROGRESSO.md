@@ -361,4 +361,5 @@ Pedido do dono (07/12/2026): "atualize para ver se tem mais alguma mudança". Os
 - **M11:** a cena `m11-c1-modalidade` escolhe o EXW antes de digitar o preço (regravada nas duas línguas).
 - **Dados:** `_demo/e2e/caminho-*.spec.ts` ajustados; ponto novo `f2-m7-relatorio`.
 - **Problemas do portal:** 039 a 047 em `problemas-encontrados.md`.
-- Conferência: português auditado quadro a quadro (agente); chinês com ensaio de todas as cenas antes da gravação.
+- Conferência: português auditado quadro a quadro (agente); chinês com ensaio de todas as cenas antes da gravação e a cena do EXW conferida nos quadros (sem a auditoria completa por agente desta vez).
+- Montar e empacotar o chinês pedem o `num2words` (legenda traduzida): rodar com `_pipeline/.venv-stt/bin/python`.
