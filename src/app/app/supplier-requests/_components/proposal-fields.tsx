@@ -355,11 +355,11 @@ export function ProposalFields({
               <span>
                 {l.simNeeded}:{" "}
                 <strong>
-                  {money(needed)}{" "}
                   {inverse.answer?.mode === "api" &&
                   inverse.answer.kind === "solve"
                     ? (inverse.answer.maxPurchaseCurrency ?? currency)
-                    : currency}
+                    : currency}{" "}
+                  {money(needed)}
                 </strong>
               </span>
               <button
