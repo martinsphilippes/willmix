@@ -1,5 +1,6 @@
 import "server-only";
 import { executeQuery } from "@/lib/integrations/sankhya-client";
+import { mapToEntries, sharedCache } from "@/lib/shared-cache";
 import { PRODUCT_VIEW } from "@/lib/integrations/sankhya-views";
 
 /*
@@ -71,7 +72,13 @@ async function load(): Promise<Map<string, string>> {
 /** CODPROD → CODPARCFORN do Sankhya (vazio sem o Sankhya ou com erro). */
 export async function sankhyaProductSuppliers(): Promise<Map<string, string>> {
   if (cached && Date.now() - cached.at < TTL_MS) return cached.map;
-  pending ??= load()
+  pending ??= sharedCache(
+    "sankhya-product-suppliers",
+    TTL_MS / 1000,
+    async () => mapToEntries(await load()),
+    (entries) => entries.length === 0,
+  )
+    .then((entries) => new Map(entries))
     .catch((error) => {
       const code = (error as { code?: string }).code;
       if (code !== "sankhya_not_configured")
