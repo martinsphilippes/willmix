@@ -16,10 +16,7 @@ import type {
 } from "@/lib/db/schema";
 import { listByIds } from "@/lib/db/lookup";
 import { canViewOrder, isWellmix } from "@/lib/auth/permissions";
-import {
-  canSeeMoney,
-  canSeePurchasePrice,
-} from "@/lib/auth/function-access";
+import { canSeeMoney, canSeePurchasePrice } from "@/lib/auth/function-access";
 import type { RequestSchedule } from "@/lib/workflow/request-schedule";
 import {
   normLabel,
@@ -249,7 +246,9 @@ export function moneyText(
         ? { minimumFractionDigits: 2, maximumFractionDigits: 4 }
         : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
   if (!code)
-    return amount.toLocaleString(t.intl, digits) + " " + t("requestSheet.noCurrency");
+    return (
+      t("requestSheet.noCurrency") + " " + amount.toLocaleString(t.intl, digits)
+    );
   try {
     return new Intl.NumberFormat(t.intl, {
       style: "currency",
@@ -339,7 +338,14 @@ function pick<T>(
 
 /** Títulos de cada atributo nas especificações (pt, en, zh), normalizados. */
 const SYNONYMS: Record<string, readonly string[]> = {
-  material: ["material", "materiais", "composicao", "composition", "材质", "材料"],
+  material: [
+    "material",
+    "materiais",
+    "composicao",
+    "composition",
+    "材质",
+    "材料",
+  ],
   colors: ["cor", "cores", "color", "colors", "colour", "colours", "颜色"],
   pantone: ["pantone", "cores pantone"],
   package: ["embalagem", "packaging", "package", "包装"],
@@ -349,9 +355,7 @@ const SYNONYMS: Record<string, readonly string[]> = {
 };
 
 const hasLabel = (lines: readonly SpecLine[], attr: keyof typeof SYNONYMS) =>
-  lines.some(
-    (l) => l.label && SYNONYMS[attr].includes(normLabel(l.label)),
-  );
+  lines.some((l) => l.label && SYNONYMS[attr].includes(normLabel(l.label)));
 
 function measureText(t: Translate, m: Pick<SpecMeasure, "values">) {
   const known = m.values.every((v) => v.axis);
@@ -431,7 +435,10 @@ export function packingFactsOf(inputs: SheetInputs): PackingFacts {
   const view = inputs.product
     ? productPurchaseView(inputs.product, inputs.master)
     : null;
-  const spec = parseRequestSpec(inputs.request.specification, PORTAL_ORDER_LABELS);
+  const spec = parseRequestSpec(
+    inputs.request.specification,
+    PORTAL_ORDER_LABELS,
+  );
   const candidates = packingCandidates(inputs, tech, spec, view);
   const perMaster = pick<number>(candidates.perBox);
   // A primeira inner informada vale, com o 0 (sem caixa inner) contando.
@@ -473,11 +480,20 @@ export function buildSheetRow(
   t: Translate,
   current: boolean,
 ): SheetRow {
-  const { request, product, line, order, orderItem, orderSheet, negotiation, book } =
-    inputs;
+  const {
+    request,
+    product,
+    line,
+    order,
+    orderItem,
+    orderSheet,
+    negotiation,
+    book,
+  } = inputs;
   // O que vem de fora da solicitação só para quem vê a ficha técnica.
   const tech = access.technical;
-  const view = tech && product ? productPurchaseView(product, inputs.master) : null;
+  const view =
+    tech && product ? productPurchaseView(product, inputs.master) : null;
   const master = view?.master ?? null;
   const variant = request.variant ?? null;
   const neg = tech ? (negotiation?.item ?? null) : null;
@@ -511,8 +527,17 @@ export function buildSheetRow(
      batem entre as telas. As fontes são as mesmas da Estratégia de compra
      (`packingCandidates`). Aqui ficam só os textos e as notas. */
   const packing = resolvePacking(inputs, tech, spec);
-  const { schedule, perBox, boxUnit, scheduled, pieces, boxDims, inner, moq, cbmTotal } =
-    packing;
+  const {
+    schedule,
+    perBox,
+    boxUnit,
+    scheduled,
+    pieces,
+    boxDims,
+    inner,
+    moq,
+    cbmTotal,
+  } = packing;
   if (scheduled !== null && scheduled !== request.quantity)
     warnings.push(
       t("requestSheet.warn.scheduleMismatch", {
@@ -527,7 +552,9 @@ export function buildSheetRow(
       })
     : null;
   const piecesText = (n: number) =>
-    boxUnit ? t("requestSheet.pieces", { n: count(t, n) }) : quantityText(t, n, request.unit);
+    boxUnit
+      ? t("requestSheet.pieces", { n: count(t, n) })
+      : quantityText(t, n, request.unit);
   const piecesField = field(
     "pieces",
     L("totalPieces"),
@@ -550,8 +577,14 @@ export function buildSheetRow(
     if (b.perRound) {
       const list = b.perRound.map((n) => count(t, n)).join(" + ");
       return b.exact
-        ? t("requestSheet.note.boxesRoundsExact", { list, perBox: count(t, perBox.value) })
-        : t("requestSheet.note.boxesRounds", { list, perBox: count(t, perBox.value) });
+        ? t("requestSheet.note.boxesRoundsExact", {
+            list,
+            perBox: count(t, perBox.value),
+          })
+        : t("requestSheet.note.boxesRounds", {
+            list,
+            perBox: count(t, perBox.value),
+          });
     }
     return pieces
       ? t("requestSheet.note.boxesTotal", {
@@ -564,7 +597,11 @@ export function buildSheetRow(
   })();
   const boxes: { value: number; kind: SourceKind; note: string | null } | null =
     packing.boxes
-      ? { value: packing.boxes.value, kind: packing.boxes.kind, note: boxesNote }
+      ? {
+          value: packing.boxes.value,
+          kind: packing.boxes.kind,
+          note: boxesNote,
+        }
       : null;
   const boxesField = field(
     "boxes",
@@ -631,8 +668,18 @@ export function buildSheetRow(
           ),
         ]
       : []),
-    field("innerQty", L("innerQty"), inner ? count(t, inner.value) : null, inner?.kind ?? null),
-    field("perBox", L("perBox"), perBox ? count(t, perBox.value) : null, perBox?.kind ?? null),
+    field(
+      "innerQty",
+      L("innerQty"),
+      inner ? count(t, inner.value) : null,
+      inner?.kind ?? null,
+    ),
+    field(
+      "perBox",
+      L("perBox"),
+      perBox ? count(t, perBox.value) : null,
+      perBox?.kind ?? null,
+    ),
     boxesField,
   ];
   const cartonFields: SheetField[] = [
@@ -645,7 +692,14 @@ export function buildSheetRow(
     cbmPerBoxField,
     cbmTotalField,
     ...(tech
-      ? [field("moq", L("moq"), moq ? count(t, moq.value) : null, moq?.kind ?? null)]
+      ? [
+          field(
+            "moq",
+            L("moq"),
+            moq ? count(t, moq.value) : null,
+            moq?.kind ?? null,
+          ),
+        ]
       : []),
   ];
 
@@ -661,9 +715,19 @@ export function buildSheetRow(
           { value: sheet?.factoryItemCode, kind: "order" },
           { value: neg?.factoryItemCode, kind: "negotiation" },
           { value: bk?.factoryItemCode, kind: "book" },
-          { value: product?.supplierSku ?? master?.factoryItemCode, kind: "current" },
+          {
+            value: product?.supplierSku ?? master?.factoryItemCode,
+            kind: "current",
+          },
         ]);
-        return [field("factory", L("factory"), factory?.value ?? null, factory?.kind ?? null)];
+        return [
+          field(
+            "factory",
+            L("factory"),
+            factory?.value ?? null,
+            factory?.kind ?? null,
+          ),
+        ];
       })(),
       field("ean", L("ean"), text(product?.ean), "current"),
       ...((): SheetField[] => {
@@ -680,12 +744,16 @@ export function buildSheetRow(
     );
   }
   if (variant)
-    identity.push(field("variant", L("variant"), text(variant.name), "request"));
+    identity.push(
+      field("variant", L("variant"), text(variant.name), "request"),
+    );
   identity.push(
     field(
       "description",
       L("description"),
-      text(request.description ? withoutPlaceholder(request.description) : null),
+      text(
+        request.description ? withoutPlaceholder(request.description) : null,
+      ),
       "request",
     ),
   );
@@ -700,23 +768,27 @@ export function buildSheetRow(
     specFields.push(field("spec", L("spec"), loose.join("\n"), "request"));
   spec.lines
     .filter((l): l is SpecLine & { label: string } => !!l.label)
-    .forEach((l, i) => specFields.push(field(`spec.${i}`, l.label, l.value, "request")));
+    .forEach((l, i) =>
+      specFields.push(field(`spec.${i}`, l.label, l.value, "request")),
+    );
   const seen = new Set(
     spec.lines.filter((l) => l.label).map((l) => normLabel(l.label as string)),
   );
   if (productSpec) {
     productSpec.lines
-      .filter((l): l is SpecLine & { label: string } => !!l.label && !seen.has(normLabel(l.label)))
+      .filter(
+        (l): l is SpecLine & { label: string } =>
+          !!l.label && !seen.has(normLabel(l.label)),
+      )
       .forEach((l, i) => {
         seen.add(normLabel(l.label));
-        specFields.push(field(`spec.current.${i}`, l.label, l.value, "current"));
+        specFields.push(
+          field(`spec.current.${i}`, l.label, l.value, "current"),
+        );
       });
   }
   if (tech) {
-    const all = [
-      ...spec.lines,
-      ...(productSpec?.lines ?? []),
-    ];
+    const all = [...spec.lines, ...(productSpec?.lines ?? [])];
     const complement = (
       attr: keyof typeof SYNONYMS,
       key: string,
@@ -726,7 +798,9 @@ export function buildSheetRow(
       const hit = pick<string>(candidates);
       if (hit) specFields.push(field(key, L(key), hit.value, hit.kind));
     };
-    complement("category", "category", [{ value: product?.category, kind: "current" }]);
+    complement("category", "category", [
+      { value: product?.category, kind: "current" },
+    ]);
     complement("material", "material", [
       { value: variant?.material, kind: "variant" },
       { value: sheet?.material, kind: "order" },
@@ -764,12 +838,22 @@ export function buildSheetRow(
       { value: bk?.capacityMl, kind: "book" },
       { value: master?.capacityMl, kind: "current" },
     ]);
-    complement("capacity", "capacity", ml ? [{ value: `${decimal(t, ml.value, 1)} ml`, kind: ml.kind }] : []);
-    const powerOf = (s: { powerSource?: string | null; powerDetail?: string | null } | null | undefined) => {
+    complement(
+      "capacity",
+      "capacity",
+      ml ? [{ value: `${decimal(t, ml.value, 1)} ml`, kind: ml.kind }] : [],
+    );
+    const powerOf = (
+      s:
+        | { powerSource?: string | null; powerDetail?: string | null }
+        | null
+        | undefined,
+    ) => {
       if (!s) return null;
-      const source = s.powerSource && s.powerSource !== "none"
-        ? t(`sheet.power.${s.powerSource}` as DictionaryKey)
-        : null;
+      const source =
+        s.powerSource && s.powerSource !== "none"
+          ? t(`sheet.power.${s.powerSource}` as DictionaryKey)
+          : null;
       const detail = text(s.powerDetail);
       return source && detail ? `${source} (${detail})` : (source ?? detail);
     };
@@ -785,18 +869,32 @@ export function buildSheetRow(
   const lineFields: SheetField[] = [];
   if (tech && line) {
     const known = [...spec.lines, ...(productSpec?.lines ?? [])];
-    for (const [i, attr] of (line.prompts?.requiredAttributes ?? []).entries()) {
+    for (const [i, attr] of (
+      line.prompts?.requiredAttributes ?? []
+    ).entries()) {
       const a = normLabel(attr);
       const found = known.find(
-        (l) => l.label && (normLabel(l.label) === a || normLabel(l.label).includes(a)),
+        (l) =>
+          l.label &&
+          (normLabel(l.label) === a || normLabel(l.label).includes(a)),
       );
       lineFields.push(
-        field(`lineAttr.${i}`, attr, found?.value ?? null, found ? (spec.lines.includes(found) ? "request" : "current") : null),
+        field(
+          `lineAttr.${i}`,
+          attr,
+          found?.value ?? null,
+          found ? (spec.lines.includes(found) ? "request" : "current") : null,
+        ),
       );
     }
     if (line.requiredCertifications?.length)
       lineFields.push(
-        field("certifications", L("certifications"), line.requiredCertifications.join(", "), "line"),
+        field(
+          "certifications",
+          L("certifications"),
+          line.requiredCertifications.join(", "),
+          "line",
+        ),
       );
   }
 
@@ -805,19 +903,50 @@ export function buildSheetRow(
   if (spec.measures.length) {
     spec.measures.forEach((m, i) =>
       measureFields.push(
-        field(`measure.${i}`, m.label, measureText(t, m), "request", measureNote(t, m)),
+        field(
+          `measure.${i}`,
+          m.label,
+          measureText(t, m),
+          "request",
+          measureNote(t, m),
+        ),
       ),
     );
   } else {
     const dims = pick<Pick<SpecMeasure, "values">>([
-      { value: tech && variant ? dimsMeasure(variant.lengthCm, variant.widthCm, variant.heightCm) : null, kind: "variant" },
+      {
+        value:
+          tech && variant
+            ? dimsMeasure(variant.lengthCm, variant.widthCm, variant.heightCm)
+            : null,
+        kind: "variant",
+      },
       // Book e negociação: SIZE LENGTH/WIDTH/HEIGHT são as medidas da peça.
-      { value: neg ? dimsMeasure(neg.lengthCm, neg.widthCm, neg.heightCm) : null, kind: "negotiation" },
-      { value: bk ? dimsMeasure(bk.lengthCm, bk.widthCm, bk.heightCm) : null, kind: "book" },
-      { value: tech && product ? dimsMeasure(product.lengthCm, product.widthCm, product.heightCm) : null, kind: "current" },
+      {
+        value: neg
+          ? dimsMeasure(neg.lengthCm, neg.widthCm, neg.heightCm)
+          : null,
+        kind: "negotiation",
+      },
+      {
+        value: bk ? dimsMeasure(bk.lengthCm, bk.widthCm, bk.heightCm) : null,
+        kind: "book",
+      },
+      {
+        value:
+          tech && product
+            ? dimsMeasure(product.lengthCm, product.widthCm, product.heightCm)
+            : null,
+        kind: "current",
+      },
     ]);
     measureFields.push(
-      field("pieceDims", L("pieceDims"), dims ? measureText(t, dims.value) : null, dims?.kind ?? null),
+      field(
+        "pieceDims",
+        L("pieceDims"),
+        dims ? measureText(t, dims.value) : null,
+        dims?.kind ?? null,
+      ),
     );
   }
   const weight = (
@@ -830,7 +959,12 @@ export function buildSheetRow(
     currentKg: number | null | undefined,
   ) => {
     if (fromSpec)
-      return field(key, L(key), `${decimal(t, fromSpec.value, 5)} ${fromSpec.unit}`, "request");
+      return field(
+        key,
+        L(key),
+        `${decimal(t, fromSpec.value, 5)} ${fromSpec.unit}`,
+        "request",
+      );
     const hit = pick<number>([
       { value: tech ? variantKg : null, kind: "variant" },
       { value: sheetKg, kind: "order" },
@@ -839,11 +973,32 @@ export function buildSheetRow(
       { value: tech ? currentKg : null, kind: "current" },
     ]);
     // Peso com até 5 casas: 0,01295 kg (12,95 g) não vira 0,013.
-    return field(key, L(key), hit ? `${decimal(t, hit.value, 5)} kg` : null, hit?.kind ?? null);
+    return field(
+      key,
+      L(key),
+      hit ? `${decimal(t, hit.value, 5)} kg` : null,
+      hit?.kind ?? null,
+    );
   };
   measureFields.push(
-    weight("netWeight", spec.netWeight, variant?.netWeightKg, sheet?.netWeightPcKg, neg?.netWeightPcKg, bk?.netWeightPcKg, view?.netWeightPcKg),
-    weight("grossWeight", spec.grossWeight, variant?.grossWeightKg, sheet?.grossWeightPcKg, neg?.grossWeightPcKg, bk?.grossWeightPcKg, view?.grossWeightPcKg),
+    weight(
+      "netWeight",
+      spec.netWeight,
+      variant?.netWeightKg,
+      sheet?.netWeightPcKg,
+      neg?.netWeightPcKg,
+      bk?.netWeightPcKg,
+      view?.netWeightPcKg,
+    ),
+    weight(
+      "grossWeight",
+      spec.grossWeight,
+      variant?.grossWeightKg,
+      sheet?.grossWeightPcKg,
+      neg?.grossWeightPcKg,
+      bk?.grossWeightPcKg,
+      view?.grossWeightPcKg,
+    ),
   );
 
   const productGroup: SheetGroup = {
@@ -851,14 +1006,22 @@ export function buildSheetRow(
     title: t("requestSheet.g.product"),
     restricted: null,
     sections: [
-      { key: "identity", title: t("requestSheet.s.identity"), fields: identity },
+      {
+        key: "identity",
+        title: t("requestSheet.s.identity"),
+        fields: identity,
+      },
       ...(specFields.length
         ? [{ key: "spec", title: t("requestSheet.s.spec"), fields: specFields }]
         : []),
       ...(lineFields.length
         ? [{ key: "line", title: t("requestSheet.s.line"), fields: lineFields }]
         : []),
-      { key: "measures", title: t("requestSheet.s.measures"), fields: measureFields },
+      {
+        key: "measures",
+        title: t("requestSheet.s.measures"),
+        fields: measureFields,
+      },
     ],
   };
   const packingGroup: SheetGroup = {
@@ -866,8 +1029,16 @@ export function buildSheetRow(
     title: t("requestSheet.g.packing"),
     restricted: null,
     sections: [
-      { key: "quantity", title: t("requestSheet.s.quantity"), fields: packingFields },
-      { key: "carton", title: t("requestSheet.s.carton"), fields: cartonFields },
+      {
+        key: "quantity",
+        title: t("requestSheet.s.quantity"),
+        fields: packingFields,
+      },
+      {
+        key: "carton",
+        title: t("requestSheet.s.carton"),
+        fields: cartonFields,
+      },
     ],
   };
 
@@ -878,8 +1049,18 @@ export function buildSheetRow(
   const saleUnit = access.sale
     ? (() => {
         if (order && pos(orderItem?.sellUnitPrice))
-          return { amount: orderItem.sellUnitPrice, currency: order.sellCurrency, kind: "order" as const, note: null };
-        if (order && pos(order.sellPrice) && inputs.orderItemCount <= 1 && piecesN)
+          return {
+            amount: orderItem.sellUnitPrice,
+            currency: order.sellCurrency,
+            kind: "order" as const,
+            note: null,
+          };
+        if (
+          order &&
+          pos(order.sellPrice) &&
+          inputs.orderItemCount <= 1 &&
+          piecesN
+        )
           return {
             amount: order.sellPrice / piecesN,
             currency: order.sellCurrency,
@@ -905,7 +1086,12 @@ export function buildSheetRow(
   const saleTotal = access.sale
     ? (() => {
         if (order && pos(order.sellPrice) && inputs.orderItemCount <= 1)
-          return { amount: order.sellPrice, currency: order.sellCurrency, kind: "order" as const, note: null };
+          return {
+            amount: order.sellPrice,
+            currency: order.sellCurrency,
+            kind: "order" as const,
+            note: null,
+          };
         if (order && pos(orderItem?.sellUnitPrice) && piecesN)
           return {
             amount: orderItem.sellUnitPrice * piecesN,
@@ -913,38 +1099,70 @@ export function buildSheetRow(
             kind: "calculated" as const,
             note: t("requestSheet.note.times", {
               pieces: count(t, piecesN),
-              price: moneyText(t, orderItem.sellUnitPrice, order.sellCurrency, "exact"),
+              price: moneyText(
+                t,
+                orderItem.sellUnitPrice,
+                order.sellCurrency,
+                "exact",
+              ),
             }),
           };
         if (pos(request.sellPrice))
-          return { amount: request.sellPrice, currency: request.sellCurrency, kind: "request" as const, note: null };
+          return {
+            amount: request.sellPrice,
+            currency: request.sellCurrency,
+            kind: "request" as const,
+            note: null,
+          };
         return null;
       })()
     : null;
   const moneyField = (
     key: string,
-    m: { amount: number; currency: string | null | undefined; kind: SourceKind; note?: string | null } | null,
+    m: {
+      amount: number;
+      currency: string | null | undefined;
+      kind: SourceKind;
+      note?: string | null;
+    } | null,
     unit: boolean,
   ) =>
-    field(key, L(key), m ? moneyText(t, m.amount, m.currency, unit) : null, m?.kind ?? null, m?.note ?? null);
+    field(
+      key,
+      L(key),
+      m ? moneyText(t, m.amount, m.currency, unit) : null,
+      m?.kind ?? null,
+      m?.note ?? null,
+    );
 
   // Compra: pedido → negociado → cotação do Book.
   const negotiated =
     access.purchase && negotiation && pos(negotiation.supplierPrice)
-      ? { amount: negotiation.supplierPrice, currency: negotiation.supplierCurrency, kind: "negotiation" as const }
+      ? {
+          amount: negotiation.supplierPrice,
+          currency: negotiation.supplierCurrency,
+          kind: "negotiation" as const,
+        }
       : null;
   const pendingProposal = (() => {
     if (!access.purchase || !negotiation?.negotiation?.length) return null;
     const last = negotiation.negotiation[negotiation.negotiation.length - 1];
     return last.kind === "proposal" && pos(last.price)
-      ? { amount: last.price, currency: last.currency ?? negotiation.supplierCurrency }
+      ? {
+          amount: last.price,
+          currency: last.currency ?? negotiation.supplierCurrency,
+        }
       : null;
   })();
   const quoted =
     access.purchase && book && pos(book.price)
       ? { amount: book.price, currency: book.currency, kind: "book" as const }
       : access.purchase && negotiation && pos(negotiation.item?.price)
-        ? { amount: negotiation.item.price, currency: negotiation.item.currency, kind: "book" as const }
+        ? {
+            amount: negotiation.item.price,
+            currency: negotiation.item.currency,
+            kind: "book" as const,
+          }
         : null;
   const orderUnit =
     access.purchase && order && pos(orderItem?.unitPrice)
@@ -953,7 +1171,12 @@ export function buildSheetRow(
   const purchaseUnit = orderUnit ?? negotiated ?? quoted;
   const purchaseTotal = access.purchase
     ? order && pos(order.fobTotal) && inputs.orderItemCount <= 1
-      ? { amount: order.fobTotal, currency: order.fobCurrency, kind: "order" as const, note: null }
+      ? {
+          amount: order.fobTotal,
+          currency: order.fobCurrency,
+          kind: "order" as const,
+          note: null,
+        }
       : purchaseUnit && piecesN
         ? {
             amount: purchaseUnit.amount * piecesN,
@@ -961,7 +1184,12 @@ export function buildSheetRow(
             kind: "calculated" as const,
             note: t("requestSheet.note.timesFrom", {
               pieces: count(t, piecesN),
-              price: moneyText(t, purchaseUnit.amount, purchaseUnit.currency, "exact"),
+              price: moneyText(
+                t,
+                purchaseUnit.amount,
+                purchaseUnit.currency,
+                "exact",
+              ),
               from: src(purchaseUnit.kind).label,
             }),
           }
@@ -971,9 +1199,17 @@ export function buildSheetRow(
   const cost = !access.purchase
     ? null
     : variant && pos(variant.price)
-      ? { amount: variant.price, currency: variant.currency, kind: "variant" as const }
+      ? {
+          amount: variant.price,
+          currency: variant.currency,
+          kind: "variant" as const,
+        }
       : view && pos(view.price)
-        ? { amount: view.price, currency: view.currency, kind: "current" as const }
+        ? {
+            amount: view.price,
+            currency: view.currency,
+            kind: "current" as const,
+          }
         : null;
   const costTotal =
     cost && piecesN
@@ -1002,7 +1238,10 @@ export function buildSheetRow(
     valuesSections.push({
       key: "sale",
       title: t("requestSheet.s.sale"),
-      fields: [moneyField("saleUnit", saleUnit, true), moneyField("saleTotal", saleTotal, false)],
+      fields: [
+        moneyField("saleUnit", saleUnit, true),
+        moneyField("saleTotal", saleTotal, false),
+      ],
     });
   if (access.purchase || access.cost) {
     const analysis =
@@ -1014,7 +1253,9 @@ export function buildSheetRow(
       field(
         "negotiated",
         L("negotiated"),
-        negotiated ? moneyText(t, negotiated.amount, negotiated.currency, true) : null,
+        negotiated
+          ? moneyText(t, negotiated.amount, negotiated.currency, true)
+          : null,
         negotiated ? "negotiation" : null,
         negotiation
           ? t(`requestSheet.negStatus.${negotiation.status}` as DictionaryKey)
@@ -1025,7 +1266,12 @@ export function buildSheetRow(
             field(
               "proposal",
               L("proposal"),
-              moneyText(t, pendingProposal.amount, pendingProposal.currency, true),
+              moneyText(
+                t,
+                pendingProposal.amount,
+                pendingProposal.currency,
+                true,
+              ),
               "negotiation",
               t("requestSheet.note.proposalPending"),
             ),
@@ -1033,7 +1279,12 @@ export function buildSheetRow(
         : []),
       moneyField("purchaseUnit", orderUnit, true),
       moneyField("purchaseTotal", purchaseTotal, false),
-      field("incoterm", L("incoterm"), incoterm?.value ?? null, incoterm?.kind ?? null),
+      field(
+        "incoterm",
+        L("incoterm"),
+        incoterm?.value ?? null,
+        incoterm?.kind ?? null,
+      ),
     ];
     const costFields: SheetField[] = [
       ...(access.purchase ? [moneyField("cost", cost, true)] : []),
@@ -1047,7 +1298,12 @@ export function buildSheetRow(
                 .map((tier) =>
                   t("requestSheet.tier", {
                     qty: count(t, tier.minQty),
-                    price: moneyText(t, tier.price, view?.currency ?? product.currency, true),
+                    price: moneyText(
+                      t,
+                      tier.price,
+                      view?.currency ?? product.currency,
+                      true,
+                    ),
                   }),
                 )
                 .join(" · "),
@@ -1059,12 +1315,24 @@ export function buildSheetRow(
         ? [
             moneyField(
               "landed",
-              pos(analysis.costBrl) ? { amount: analysis.costBrl, currency: "BRL", kind: "forecast" } : null,
+              pos(analysis.costBrl)
+                ? {
+                    amount: analysis.costBrl,
+                    currency: "BRL",
+                    kind: "forecast",
+                  }
+                : null,
               true,
             ),
             moneyField(
               "suggested",
-              pos(analysis.salePriceBrl) ? { amount: analysis.salePriceBrl, currency: "BRL", kind: "forecast" } : null,
+              pos(analysis.salePriceBrl)
+                ? {
+                    amount: analysis.salePriceBrl,
+                    currency: "BRL",
+                    kind: "forecast",
+                  }
+                : null,
               true,
             ),
             field(
@@ -1085,22 +1353,36 @@ export function buildSheetRow(
         fields: purchaseFields,
       });
     if (costFields.length)
-      valuesSections.push({ key: "cost", title: t("requestSheet.s.cost"), fields: costFields });
+      valuesSections.push({
+        key: "cost",
+        title: t("requestSheet.s.cost"),
+        fields: costFields,
+      });
   }
   const valuesGroup: SheetGroup = {
     key: "values",
     title: t("requestSheet.g.values"),
     sections: valuesSections,
-    restricted: valuesSections.length ? null : t("requestSheet.restricted.values"),
+    restricted: valuesSections.length
+      ? null
+      : t("requestSheet.restricted.values"),
   };
 
   /* ---------- Pagamento ---------- */
   const paymentSections: SheetSection[] = [];
   if (access.purchase) {
-    const orderTerms = order?.supplierPaymentTerms?.length ? order.supplierPaymentTerms : null;
-    const partyTerms = inputs.supplier?.paymentTerms?.length ? inputs.supplier.paymentTerms : null;
+    const orderTerms = order?.supplierPaymentTerms?.length
+      ? order.supplierPaymentTerms
+      : null;
+    const partyTerms = inputs.supplier?.paymentTerms?.length
+      ? inputs.supplier.paymentTerms
+      : null;
     const terms = orderTerms ?? partyTerms;
-    const termsKind: SourceKind | null = orderTerms ? "order" : partyTerms ? "supplier" : null;
+    const termsKind: SourceKind | null = orderTerms
+      ? "order"
+      : partyTerms
+        ? "supplier"
+        : null;
     const summary = terms ? termsSummary(t, terms) : null;
     const supplierKind: SourceKind | null =
       inputs.supplierFrom === "order"
@@ -1118,7 +1400,11 @@ export function buildSheetRow(
               .reduce((s, x) => s + x.percent, 0);
             return pct > 0
               ? t("requestSheet.note.depositAmount", {
-                  amount: moneyText(t, (purchaseTotal.amount * pct) / 100, purchaseTotal.currency),
+                  amount: moneyText(
+                    t,
+                    (purchaseTotal.amount * pct) / 100,
+                    purchaseTotal.currency,
+                  ),
                 })
               : null;
           })()
@@ -1127,11 +1413,32 @@ export function buildSheetRow(
       key: "supplierPay",
       title: t("requestSheet.s.supplierPay"),
       fields: [
-        field("supplier", L("supplier"), text(inputs.supplier?.name), supplierKind),
+        field(
+          "supplier",
+          L("supplier"),
+          text(inputs.supplier?.name),
+          supplierKind,
+        ),
         field("terms", L("terms"), summary?.full ?? null, termsKind),
-        field("method", L("method"), text(inputs.supplier?.paymentTermsNote), "supplier"),
-        field("deposit", L("deposit"), summary?.deposit ?? null, termsKind, depositAmount),
-        field("installments", L("installments"), summary?.installments ?? null, termsKind),
+        field(
+          "method",
+          L("method"),
+          text(inputs.supplier?.paymentTermsNote),
+          "supplier",
+        ),
+        field(
+          "deposit",
+          L("deposit"),
+          summary?.deposit ?? null,
+          termsKind,
+          depositAmount,
+        ),
+        field(
+          "installments",
+          L("installments"),
+          summary?.installments ?? null,
+          termsKind,
+        ),
         field("term", L("term"), summary?.term ?? null, termsKind),
         field(
           "erpCondition",
@@ -1169,7 +1476,11 @@ export function buildSheetRow(
     const installments = plan
       ? (cp?.installments.length
           ? cp.installments
-          : plan.installments.map((i, k) => ({ ...i, index: k + 1, amount: null }))
+          : plan.installments.map((i, k) => ({
+              ...i,
+              index: k + 1,
+              amount: null,
+            }))
         ).map(
           (i) =>
             `${pct(i.percent)} ${eventText(i.event, i.days).toLocaleLowerCase(t.intl)}` +
@@ -1215,7 +1526,11 @@ export function buildSheetRow(
               L("saleDeposit"),
               plan
                 ? planDeposit > 0
-                  ? t("requestSheet.depositPct", { pct: planDeposit.toLocaleString(t.intl, { maximumFractionDigits: 2 }) })
+                  ? t("requestSheet.depositPct", {
+                      pct: planDeposit.toLocaleString(t.intl, {
+                        maximumFractionDigits: 2,
+                      }),
+                    })
                   : t("requestSheet.noDeposit")
                 : null,
               plan ? "order" : null,
@@ -1233,7 +1548,9 @@ export function buildSheetRow(
     key: "payment",
     title: t("requestSheet.g.payment"),
     sections: paymentSections,
-    restricted: paymentSections.length ? null : t("requestSheet.restricted.payment"),
+    restricted: paymentSections.length
+      ? null
+      : t("requestSheet.restricted.payment"),
   };
 
   return {
@@ -1252,7 +1569,9 @@ export function buildSheetRow(
         ? field(
             "purchase",
             t("requestSheet.col.purchase"),
-            purchaseUnit ? moneyText(t, purchaseUnit.amount, purchaseUnit.currency, true) : null,
+            purchaseUnit
+              ? moneyText(t, purchaseUnit.amount, purchaseUnit.currency, true)
+              : null,
             purchaseUnit?.kind ?? null,
           )
         : null,
@@ -1285,7 +1604,8 @@ export async function loadRequestSheet(
 ): Promise<RequestSheetView> {
   const access = sheetAccess(user);
   const requests = [request, ...siblings].sort(
-    (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+    (a, b) =>
+      a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
   );
   const rows = await loadSheetInputs(user, requests);
   // Pagamento do cliente: só com acesso à venda na ficha e pela regra do
@@ -1367,36 +1687,49 @@ export async function loadSheetInputs(
   const access = sheetAccess(user);
   const store = getStore();
   const productIds = [
-    ...new Set(requests.map((r) => r.productId).filter((v): v is string => !!v)),
+    ...new Set(
+      requests.map((r) => r.productId).filter((v): v is string => !!v),
+    ),
   ];
   const orderIds = [
     ...new Set(requests.map((r) => r.orderId).filter((v): v is string => !!v)),
   ];
   const fromProduct = access.technical || access.purchase || access.cost;
-  const [products, masters, ordersRaw, items, orderSheets, negotiations, books] =
-    await Promise.all([
-      fromProduct ? listByIds(store, "products", productIds) : Promise.resolve([]),
-      fromProduct && productIds.length
-        ? store.list("purchase_sheets", { filter: { orderId: productIds } })
-        : Promise.resolve([] as PurchaseSheet[]),
-      orderIds.length && (access.technical || access.sale)
-        ? listByIds(store, "orders", orderIds)
-        : Promise.resolve([] as Order[]),
-      orderIds.length && (access.technical || access.sale)
-        ? store.list("order_items", { filter: { orderId: orderIds } })
-        : Promise.resolve([] as OrderItem[]),
-      orderIds.length && access.technical
-        ? store.list("purchase_sheets", { filter: { orderId: orderIds } })
-        : Promise.resolve([] as PurchaseSheet[]),
-      fromProduct && productIds.length
-        ? store.list("supplier_requests", { filter: { productId: productIds } })
-        : Promise.resolve([] as SupplierRequest[]),
-      fromProduct && productIds.length
-        ? store.list("booking_items", { filter: { productId: productIds } })
-        : Promise.resolve([] as BookingItem[]),
-    ]);
+  const [
+    products,
+    masters,
+    ordersRaw,
+    items,
+    orderSheets,
+    negotiations,
+    books,
+  ] = await Promise.all([
+    fromProduct
+      ? listByIds(store, "products", productIds)
+      : Promise.resolve([]),
+    fromProduct && productIds.length
+      ? store.list("purchase_sheets", { filter: { orderId: productIds } })
+      : Promise.resolve([] as PurchaseSheet[]),
+    orderIds.length && (access.technical || access.sale)
+      ? listByIds(store, "orders", orderIds)
+      : Promise.resolve([] as Order[]),
+    orderIds.length && (access.technical || access.sale)
+      ? store.list("order_items", { filter: { orderId: orderIds } })
+      : Promise.resolve([] as OrderItem[]),
+    orderIds.length && access.technical
+      ? store.list("purchase_sheets", { filter: { orderId: orderIds } })
+      : Promise.resolve([] as PurchaseSheet[]),
+    fromProduct && productIds.length
+      ? store.list("supplier_requests", { filter: { productId: productIds } })
+      : Promise.resolve([] as SupplierRequest[]),
+    fromProduct && productIds.length
+      ? store.list("booking_items", { filter: { productId: productIds } })
+      : Promise.resolve([] as BookingItem[]),
+  ]);
   // O cliente vê a venda só dos pedidos que ele pode abrir.
-  const orders = ordersRaw.filter((o) => isWellmix(user) || canViewOrder(user, o));
+  const orders = ordersRaw.filter(
+    (o) => isWellmix(user) || canViewOrder(user, o),
+  );
   const productById = new Map(products.map((p) => [p.id, p]));
   const masterByProduct = new Map(masters.map((s) => [s.orderId, s]));
   const orderById = new Map(orders.map((o) => [o.id, o]));

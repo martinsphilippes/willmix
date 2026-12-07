@@ -1033,6 +1033,20 @@ export function SupplierRequestTable({
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                       <Field
+                        label={t("supplierRequests.detail.answer.currency")}
+                      >
+                        <Select
+                          name="currency"
+                          defaultValue={offer.conditions.currency ?? "USD"}
+                        >
+                          {SHEET_CURRENCIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                      <Field
                         label={
                           units > 1
                             ? k("set.price")
@@ -1052,20 +1066,6 @@ export function SupplierRequestTable({
                           currency="currency"
                           locale={t.intl}
                         />
-                      </Field>
-                      <Field
-                        label={t("supplierRequests.detail.answer.currency")}
-                      >
-                        <Select
-                          name="currency"
-                          defaultValue={offer.conditions.currency ?? "USD"}
-                        >
-                          {SHEET_CURRENCIES.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </Select>
                       </Field>
                       <Field
                         label={

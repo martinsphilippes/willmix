@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { fillBookMeta, login, setBookFamily } from "./helpers";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 

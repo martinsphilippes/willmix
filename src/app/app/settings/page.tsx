@@ -1192,6 +1192,16 @@ export default async function SettingsPage({
             </div>
             <div className={grid}>
               <Field
+                label={t("settings.label.marketingKitCurrency")}
+                hint={t("operations.settings.hint.marketingKitCurrency")}
+              >
+                <CurrencySelect
+                  name="marketingKitCurrency"
+                  value={s.marketingKitCurrency}
+                  t={t}
+                />
+              </Field>
+              <Field
                 label={t("settings.label.marketingKitDefaultPrice")}
                 hint={t("operations.settings.hint.marketingKitDefaultPrice")}
               >
@@ -1201,16 +1211,6 @@ export default async function SettingsPage({
                   step="0.01"
                   min="0"
                   defaultValue={s.marketingKitDefaultPrice}
-                />
-              </Field>
-              <Field
-                label={t("settings.label.marketingKitCurrency")}
-                hint={t("operations.settings.hint.marketingKitCurrency")}
-              >
-                <CurrencySelect
-                  name="marketingKitCurrency"
-                  value={s.marketingKitCurrency}
-                  t={t}
                 />
               </Field>
             </div>

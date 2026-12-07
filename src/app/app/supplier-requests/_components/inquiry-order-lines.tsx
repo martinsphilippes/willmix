@@ -378,10 +378,10 @@ export function InquiryOrderLines({
                 data-inquiry-order-total
               >
                 {currencies.length === 1
-                  ? `${num(
+                  ? `${currencies[0]} ${num(
                       sum((x) => x.total),
                       2,
-                    )} ${currencies[0]}`
+                    )}`
                   : "—"}
               </Td>
             ) : null}

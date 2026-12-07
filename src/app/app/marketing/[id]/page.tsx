@@ -818,12 +818,12 @@ export default async function MarketingKitPage({
                           name="customerId"
                           value={kit.customerId ?? ""}
                         />
-                        <input type="hidden" name="price" value={kit.price} />
                         <input
                           type="hidden"
                           name="currency"
                           value={kit.currency}
                         />
+                        <input type="hidden" name="price" value={kit.price} />
                         <input
                           type="hidden"
                           name="pantone"

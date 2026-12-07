@@ -4,7 +4,7 @@ import {
   test,
   type Locator,
   type Page,
-} from "@playwright/test";
+} from "./fixtures";
 import { fillBookMeta, login, setBookFamily } from "./helpers";
 import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
 
