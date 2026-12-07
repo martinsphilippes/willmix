@@ -10,9 +10,23 @@ import { brazilDay } from "@/lib/supplier-terms";
 import { canBuyOnStorefront } from "@/lib/services/catalog-explore";
 import {
   cartFulfilment,
+  cartOccupancyRows,
   cartView,
   type CartView,
 } from "@/lib/services/cart";
+import {
+  occupancyItems,
+  referenceContainer,
+} from "@/lib/services/request-occupancy";
+import { CompositionSourceProvider } from "@/components/composition-source";
+import {
+  ContainerComposition,
+  ContainerOccupancyGate,
+} from "@/components/container-composition";
+import {
+  compositionLabels,
+  occupancyGateLabels,
+} from "@/components/order-terms-labels";
 import { checkoutCartAction, cartLineAction } from "@/app/app/actions/cart";
 import { brl, CartIcon, PhotoPlaceholder } from "@/components/explore-ui";
 import { CartLineForm } from "@/components/cart-line-form";
@@ -25,6 +39,9 @@ import { Alert, cx, formatDate } from "@/components/ui";
  * Mudar ou remover um item grava sem trocar de tela (a data e as observações
  * do envio, já digitadas, ficam). Só o cliente tem carrinho.
  */
+/** O formulário do envio (a trava da ocupação olha o botão dele). */
+const CHECKOUT_FORM = "cart-checkout-form";
+
 export default async function CartPage({
   searchParams,
 }: PageProps<"/app/explore/cart">) {
@@ -71,6 +88,21 @@ export default async function CartPage({
   const orderCount = [...fulfilment.values()].filter(
     (v) => v === "order",
   ).length;
+  // Ocupação mínima dos containers (dono, 07/12/2026): os itens que viram
+  // encomenda, na mesma conta da Nova solicitação e no 40HC de referência.
+  const orderLines = lines.filter((l) => fulfilment.get(l.id) === "order");
+  const container = referenceContainer([], settings.containerTypes);
+  const loads = container
+    ? (
+        await occupancyItems(user, t, cartOccupancyRows(orderLines)).catch(
+          () => [],
+        )
+      ).map((item) => ({
+        ...item,
+        containerCode: container.code,
+        capacityCbm: container.capacityCbm,
+      }))
+    : [];
   const saleNumber =
     typeof sp.sale === "string" && /^\d{1,9}$/.test(sp.sale) ? sp.sale : null;
   // Erros do item (mostrados no próprio item, sem trocar de tela).
@@ -322,8 +354,26 @@ export default async function CartPage({
                   ) : null}
                 </div>
               ) : null}
+              {orderLines.length ? (
+                <div className="mt-4 space-y-2" data-cart-composition>
+                  <p className="text-xs text-zinc-500">
+                    {t("explore.cart.compositionHint")}
+                  </p>
+                  <CompositionSourceProvider value={{ loads, dates: [] }}>
+                    <ContainerComposition labels={compositionLabels(t)} />
+                    <ContainerOccupancyGate
+                      formId={CHECKOUT_FORM}
+                      labels={occupancyGateLabels(t)}
+                    />
+                  </CompositionSourceProvider>
+                </div>
+              ) : null}
               {canBuy ? (
-                <form action={checkoutCartAction} className="mt-4 space-y-3">
+                <form
+                  id={CHECKOUT_FORM}
+                  action={checkoutCartAction}
+                  className="mt-4 space-y-3"
+                >
                   <label className="block text-xs font-medium text-zinc-700">
                     <span className="mb-1 block">
                       {t("explore.cart.deadline")}
@@ -351,6 +401,7 @@ export default async function CartPage({
                   <SubmitButton
                     className="h-12 w-full rounded-xl text-base"
                     data-cart-checkout=""
+                    data-occupancy-gate=""
                   >
                     {t("explore.cart.checkout")}
                   </SubmitButton>

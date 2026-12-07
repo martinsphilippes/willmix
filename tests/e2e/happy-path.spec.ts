@@ -2284,18 +2284,25 @@ test("vitrine: busca, página do produto, carrinho e pedido de orçamento", asyn
     "data-cart-qty",
     "2500",
   );
-  // Sair do campo já grava (sem precisar de "Atualizar").
-  await page.fill('[data-cart-quantity="prod-panela"]', "800");
+  // Sair do campo já grava (sem precisar de "Atualizar"). A encomenda enche
+  // o container (dono, 07/12/2026): 53 caixas da boneca (6,37 m³) e 735 da
+  // panela (61,25 m³) dão 99,4% do 40HC.
+  await page.fill('[data-cart-quantity="prod-panela"]', "2940");
   await page.locator("[data-cart-notes]").click();
   await expect(page.locator('[data-cart-line="prod-panela"]')).toHaveAttribute(
     "data-cart-qty",
-    "800",
+    "2940",
   );
   await expect(page.locator("[data-cart-notes]")).toHaveValue(
     "Entrega em Curitiba",
   );
   await page.fill("[data-cart-deadline]", "2099-12-20");
-  await page.locator("[data-cart-checkout]").click();
+  await expect(
+    page.locator(
+      '[data-cart-composition] [data-container-composition="ready"]',
+    ),
+  ).toBeVisible();
+  await clickPastOccupancyGate(page, page.locator("[data-cart-checkout]"));
   await page.waitForURL(/\/app\/requests\/batch\/.+fromCart=1/);
   await expect(page.locator("[data-batch-created]")).toContainText(
     "Pedido de orçamento enviado",
@@ -2307,7 +2314,8 @@ test("vitrine: busca, página do produto, carrinho e pedido de orçamento", asyn
 
   // "Solicitar orçamento agora": só aquele produto, sem passar pelo carrinho.
   await page.goto("/app/explore/prod-piscina");
-  await page.fill("[data-quantity-input]", "400");
+  // 566 caixas de 6 peças (0,12 m³): 99,9% do 40HC.
+  await page.fill("[data-quantity-input]", "3396");
   await page.locator("[data-explore-buy-now]").click();
   // A página da solicitação, também com um produto só.
   await page.waitForURL(/\/app\/requests\/batch\/[^/]+\?created=1&fromCart=1/);

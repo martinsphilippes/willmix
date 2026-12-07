@@ -151,6 +151,10 @@ export const pt = {
     "Algum campo está inválido: confira a quantidade e a data.",
   "explore.error.cart_below_moq":
     "Quantidade abaixo do pedido mínimo deste produto.",
+  "explore.error.container_occupancy":
+    "A encomenda não foi criada: cada container precisa ter no mínimo 98% de ocupação (o ideal é 100%). Ajuste as quantidades dos itens que viram encomenda.",
+  "explore.cart.compositionHint":
+    "Só os itens que viram encomenda entram nesta conta; os de pronta entrega saem do estoque. Para enviar, cada container precisa ter no mínimo 98% de ocupação.",
   "explore.cart.belowMoq":
     "Abaixo do pedido mínimo ({n} un). Ao alterar a quantidade, ela sobe pelo menos até o mínimo.",
   "explore.variant.label": "Variação",
@@ -315,6 +319,10 @@ export const en: Record<keyof typeof pt, string> = {
     "A field is invalid: check the quantity and the date.",
   "explore.error.cart_below_moq":
     "Quantity below this product's minimum order.",
+  "explore.error.container_occupancy":
+    "The made-to-order request was not created: each container must be at least 98% full (ideally 100%). Adjust the quantities of the items that are made to order.",
+  "explore.cart.compositionHint":
+    "Only the items that are made to order count here; ready-stock items come from stock. To send, each container must be at least 98% full.",
   "explore.cart.belowMoq":
     "Below the minimum order ({n}). When you change the quantity, it goes up to at least the minimum.",
   "explore.variant.label": "Variation",
@@ -459,6 +467,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "explore.error.forbidden": "只有客户可以使用购物车。",
   "explore.error.invalid_input": "有字段无效：请检查数量和日期。",
   "explore.error.cart_below_moq": "数量低于该产品的起订量。",
+  "explore.error.container_occupancy":
+    "订货未创建：每个集装箱的装载率至少需要 98%（理想为 100%）。请调整转为订货的产品数量。",
+  "explore.cart.compositionHint":
+    "只有转为订货的产品计入此处；现货产品从库存发出。提交前，每个集装箱的装载率至少需要 98%。",
   "explore.cart.belowMoq":
     "低于起订量（{n} 件）。修改数量时，将至少提升至起订量。",
   "explore.variant.label": "款式",

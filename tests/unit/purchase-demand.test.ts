@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 import { demandChannel, demandKind, splitCart } from "@/lib/purchase-demand";
 
@@ -68,6 +68,13 @@ describe("regras puras", () => {
     expect(order).toHaveLength(1);
   });
 });
+
+// A ocupação mínima dos containers tem o teste dela (cart-occupancy.test.ts):
+// aqui, as quantidades pequenas de sempre, sem a conta.
+vi.mock("@/lib/services/request-occupancy", async (original) => ({
+  ...(await original<typeof import("@/lib/services/request-occupancy")>()),
+  requestOccupancy: async () => null,
+}));
 
 withTempStore();
 
