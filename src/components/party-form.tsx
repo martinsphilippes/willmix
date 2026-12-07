@@ -39,6 +39,7 @@ export function PartyForm({
   quickType,
   rca,
   autosave,
+  embedded,
 }: {
   party?: Party | null;
   t: Translate;
@@ -57,12 +58,20 @@ export function PartyForm({
    * enquanto a pessoa digita.
    */
   autosave?: { form: string; savedText: string };
+  /**
+   * Só os campos, dentro do formulário da ficha em abas (dono, 06/12/2026):
+   * sem o `<form>` próprio, sem o id (a ficha manda) e sem o Salvar (o da
+   * barra fixa no pé grava tudo).
+   */
+  embedded?: boolean;
 }) {
   const value = (field: keyof PartyDraft, saved: string | null | undefined) =>
     draft?.[field] ?? saved ?? "";
-  return (
-    <form action={savePartyAction} className="@container space-y-3">
-      {party ? <input type="hidden" name="id" value={party.id} /> : null}
+  const body = (
+    <>
+      {party && !embedded ? (
+        <input type="hidden" name="id" value={party.id} />
+      ) : null}
       <div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-6">
         <div className="min-w-0 @lg:col-span-2">
           <Field label={t("parties.type")}>
@@ -231,7 +240,7 @@ export function PartyForm({
             {t("common.status")}: {t("common.yes")}
           </label>
         ) : null}
-        <SubmitButton>{t("common.save")}</SubmitButton>
+        {embedded ? null : <SubmitButton>{t("common.save")}</SubmitButton>}
         {autosave && !party ? (
           <>
             {/* O tipo escolhido decide qual rascunho (cliente, fornecedor
@@ -245,6 +254,15 @@ export function PartyForm({
           </>
         ) : null}
       </div>
+    </>
+  );
+  return embedded ? (
+    <div className="@container space-y-3" data-party-form-fields>
+      {body}
+    </div>
+  ) : (
+    <form action={savePartyAction} className="@container space-y-3">
+      {body}
     </form>
   );
 }

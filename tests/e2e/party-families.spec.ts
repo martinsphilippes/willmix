@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { login } from "./helpers";
+import { login, openPartyTab, savePartyRecord } from "./helpers";
 
 /*
  * Grupo de produto (família) no cadastro do parceiro (dono, 18/11/2026;
@@ -31,6 +31,7 @@ async function newPartner(page: Page, type: string, name: string) {
  * aparecem, cada um com o seu código; nada encontrado mostra o aviso.
  */
 async function checkSearch(page: Page) {
+  await openFamilies(page);
   const section = page.locator("[data-party-families]");
   const search = section.locator("[data-party-families-search]");
   const option = (code: string) =>
@@ -51,8 +52,21 @@ async function checkSearch(page: Page) {
   await search.fill("");
 }
 
+/**
+ * Ficha do parceiro em abas (dono, 06/12/2026): a seção fica na aba Grupo de
+ * produto e grava pelo Salvar único da ficha. Na tela própria do Fornecedor
+ * (aba Informações) segue com o botão dela.
+ */
+const onPartyRecord = (page: Page) =>
+  new URL(page.url()).pathname.startsWith("/app/parties/");
+
+async function openFamilies(page: Page) {
+  if (onPartyRecord(page)) await openPartyTab(page, "familias");
+}
+
 /** Marca as famílias, grava e confere que voltam marcadas. */
 async function chooseFamilies(page: Page, codes: string[]) {
+  await openFamilies(page);
   const section = page.locator("[data-party-families]");
   await expect(section).toBeVisible();
   // O título é o do quadro (#families), acima do texto de apoio.
@@ -67,10 +81,15 @@ async function chooseFamilies(page: Page, codes: string[]) {
   await expect(
     section.locator("[data-party-families-selected]"),
   ).toHaveAttribute("data-party-families-selected", String(codes.length));
-  await section.locator("[data-party-families-save]").click();
-  await page.waitForURL(/[?&]families=saved/);
-  await expect(page.locator("[data-party-families-saved]")).toBeVisible();
+  if (onPartyRecord(page)) {
+    await savePartyRecord(page);
+  } else {
+    await section.locator("[data-party-families-save]").click();
+    await page.waitForURL(/[?&]families=saved/);
+    await expect(page.locator("[data-party-families-saved]")).toBeVisible();
+  }
   await page.reload();
+  await openFamilies(page);
   const again = page.locator("[data-party-families]");
   await expect(again).toHaveAttribute(
     "data-party-families",
@@ -97,6 +116,7 @@ test("Fornecedor: a seção substitui as Linhas atendidas; busca por nome e cód
   // volta para ela, e a tela própria do Fornecedor mostra a mesma seleção.
   const other = await newPartner(page, "supplier", `Família supplier B ${tag}`);
   await page.goto(other);
+  await openFamilies(page);
   await expect(page.locator("[data-party-families]")).toHaveAttribute(
     "data-party-families",
     "0",
@@ -136,6 +156,7 @@ for (const [type, codes] of [
     await chooseFamilies(page, [...codes]);
     // O outro parceiro do mesmo tipo continua sem nenhuma.
     await page.goto(second);
+    await openFamilies(page);
     const other = page.locator("[data-party-families]");
     await expect(other).toHaveAttribute("data-party-families", "0");
     for (const code of codes)

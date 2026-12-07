@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, login } from "./helpers";
+import { PASSWORD, login, openPartyTab, savePartyRecord } from "./helpers";
 
 /*
  * Estados de cadastro e login (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md,
@@ -22,17 +22,13 @@ async function tryLogin(page: Page, email: string, password: string) {
 /** Liga ou desliga o "Ativo" do cadastro e espera gravar. */
 async function setPartyActive(page: Page, partyId: string, active: boolean) {
   await page.goto(`/app/parties/${partyId}`);
+  // Ficha em abas com um Salvar só (dono, 06/12/2026): o "Ativo" fica na
+  // aba Cadastro e o Salvar na barra fixa no pé.
+  await openPartyTab(page, "cadastro");
   const box = page.locator('input[type="checkbox"][name="active"]');
   if (active) await box.check();
   else await box.uncheck();
-  const form = page.locator("form", { has: box });
-  const saved = page.waitForResponse(
-    (r) =>
-      r.request().method() === "POST" &&
-      r.url().includes(`/app/parties/${partyId}`),
-  );
-  await form.getByRole("button", { name: "Salvar" }).click();
-  await saved;
+  await savePartyRecord(page);
 }
 
 test("desativar e reativar login; regra cadastro e login ativos ligada pelo administrador", async ({

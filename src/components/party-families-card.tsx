@@ -36,6 +36,7 @@ export async function PartyFamiliesCard({
   notice,
   error,
   synced,
+  embedded,
 }: {
   partyId: string;
   /** Tela onde a seção está: gravar volta para ela. */
@@ -48,6 +49,12 @@ export async function PartyFamiliesCard({
   error: string | null;
   /** Quantas famílias vieram na atualização (?n=). */
   synced: string | null;
+  /**
+   * Dentro do formulário da ficha em abas (dono, 06/12/2026): sem os
+   * formulários próprios; o Salvar da barra fixa grava as famílias
+   * (`familiesForm`) e o "Atualizar do Sankhya" vai pelo `formAction`.
+   */
+  embedded?: boolean;
 }) {
   // Cadastro vazio: carrega do Sankhya uma vez (como os resumos dos pedidos).
   await ensureFamilyRegistry();
@@ -68,6 +75,25 @@ export async function PartyFamiliesCard({
     error && (FAMILY_ERRORS as readonly string[]).includes(error)
       ? t(`partyFamilies.error.${error}` as Parameters<Translate>[0])
       : null;
+  const picker = (
+    <PartyFamiliesPicker
+      families={families.map((f) => ({
+        code: f.code,
+        name: f.name,
+        active: f.active,
+      }))}
+      selected={mine}
+      labels={{
+        search: t("partyFamilies.search"),
+        selected: t("partyFamilies.selected", { n: "{n}" }),
+        none: t("partyFamilies.none"),
+        noMatch: t("partyFamilies.noMatch"),
+        code: t("partyFamilies.code", { code: "{code}" }),
+        inactive: t("partyFamilies.inactive"),
+        remove: t("partyFamilies.remove", { name: "{name}" }),
+      }}
+    />
+  );
   return (
     <section id="families" className="mt-4 scroll-mt-4">
       <Card title={t("partyFamilies.title")}>
@@ -96,36 +122,48 @@ export async function PartyFamiliesCard({
             </p>
           ) : null}
           {families.length ? (
-            <form action={setPartyFamiliesAction} className="space-y-3">
-              <input type="hidden" name="partyId" value={partyId} />
-              <input type="hidden" name="screen" value={screen} />
-              <PartyFamiliesPicker
-                families={families.map((f) => ({
-                  code: f.code,
-                  name: f.name,
-                  active: f.active,
-                }))}
-                selected={mine}
-                labels={{
-                  search: t("partyFamilies.search"),
-                  selected: t("partyFamilies.selected", { n: "{n}" }),
-                  none: t("partyFamilies.none"),
-                  noMatch: t("partyFamilies.noMatch"),
-                  code: t("partyFamilies.code", { code: "{code}" }),
-                  inactive: t("partyFamilies.inactive"),
-                  remove: t("partyFamilies.remove", { name: "{name}" }),
-                }}
-              />
-              <SubmitButton data-party-families-save>
-                {t("partyFamilies.save")}
-              </SubmitButton>
-            </form>
+            embedded ? (
+              <div className="space-y-3">
+                <input type="hidden" name="familiesForm" value="1" />
+                {picker}
+              </div>
+            ) : (
+              <form action={setPartyFamiliesAction} className="space-y-3">
+                <input type="hidden" name="partyId" value={partyId} />
+                <input type="hidden" name="screen" value={screen} />
+                {picker}
+                <SubmitButton data-party-families-save>
+                  {t("partyFamilies.save")}
+                </SubmitButton>
+              </form>
+            )
           ) : (
             <p className="text-sm text-zinc-600" data-party-families-empty>
               {t("partyFamilies.empty")}
             </p>
           )}
-          {admin ? (
+          {admin && embedded ? (
+            <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
+              <input type="hidden" name="partyId" value={partyId} />
+              <input type="hidden" name="screen" value={screen} />
+              <SubmitButton
+                variant="secondary"
+                formAction={refreshPartyFamiliesAction}
+                formNoValidate
+                data-party-families-sync
+              >
+                {t("partyFamilies.sync")}
+              </SubmitButton>
+              {lastSync ? (
+                <span>
+                  {t("partyFamilies.syncedAt", {
+                    date: formatDate(lastSync, t),
+                  })}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          {admin && !embedded ? (
             <form
               action={refreshPartyFamiliesAction}
               className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-xs text-zinc-500"

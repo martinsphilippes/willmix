@@ -136,11 +136,11 @@ Respostas do dono (07/12/2026):
 
 Os quadros de baixo da ficha do parceiro (`/app/parties/<id>`) por tipo (`partyQuadros`, `src/lib/party-products.ts`):
 
-| Quadro | Trading / Supplier | Factory | Fornecedor antigo |
-|---|---|---|---|
-| Produtos (paginado) | sim | não (nunca é a principal) | sim |
-| Visitas do Sourcing | sim | sim | sim |
-| Certificações da fábrica | não | sim | sim |
+| Quadro                   | Trading / Supplier | Factory                   | Fornecedor antigo |
+| ------------------------ | ------------------ | ------------------------- | ----------------- |
+| Produtos (paginado)      | sim                | não (nunca é a principal) | sim               |
+| Visitas do Sourcing      | sim                | sim                       | sim               |
+| Certificações da fábrica | não                | sim                       | sim               |
 
 O quadro Produtos mostra o total no título ("Produtos do fornecedor (13.938)"), 50 por página com "Anterior" e "Próxima" (`?pp=`), a busca por nome, SKU ou código do fornecedor em qualquer ordem e sem acento (`?pq=`, `pagePartyProducts`) e o link "Ver todos no catálogo", que abre Cadastros → Produtos filtrado pelo fornecedor (`/app/products?supplier=<id>`). A página lê só as colunas do quadro (`listColumns`), não a linha inteira dos produtos.
 
@@ -184,6 +184,7 @@ Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **gr
 - **Banco (aditivo)**: `product_families.requirements`, `requiredCertifications`, `prompts`, `agencyId` e `division`. Vazio vale o padrão; nenhuma regra antiga foi copiada (em produção, as 1.080 linhas tinham só o checklist padrão, sem certificação, agência, divisão ou prompt).
 - **Grupos, Cód. da Linha e Layouts** (`/app/registry/<kind>`): também na tabela padrão (busca, ordenação e paginação do `<Table>`), com todas as linhas.
 - **Colunas da lista de Famílias** (dono, 06/12/2026; uma informação por coluna, docs/FLOW_MENU.md "Tabelas dos passos"): **Cód.** e **Família** fixos na rolagem · Grupos · Checklist · Certificações ("—" quando não há) · Agência · **Atributos obrigatórios** · **Regras de validação** (quantas) · **Prompts** (configurados ou não) · Divisão · Situação · o ícone de abrir, que abre (ou fecha) o editor das regras em cima da tabela pelo mesmo `?edit=` de antes. A antiga coluna "IA" (os três juntos) saiu.
+- **Cada família numa página própria (dono, 06/12/2026)**: "Famílias: cada família numa página própria com abas e um Salvar só". O ícone de abrir da lista (`data-family-open`) leva a **`/app/registry/family/<código>`** (`src/app/app/registry/family/[code]/page.tsx`): cabeçalho com a volta para a lista, código e nome da família, Grupos, Divisão (só leitura, com o link para Equipe Interna → Famílias e divisões) e Situação; as regras em abas (`TabBar` da ficha do produto): **Checklist da Preparação**, **Certificações e agência** e **IA** (prompts de descrição, marketing e imagem, atributos obrigatórios e regras de validação). Um formulário só e um **Salvar** numa barra fixa no pé, que grava todas as abas (`saveFamilyAction`: valida tudo antes de gravar, grava e registra na auditoria só a parte que mudou e, com agência, aplica-a de novo aos pedidos abertos sem agência, como antes); o campo inválido de uma aba escondida abre a aba dele (`TabInvalidOpener`). O editor que abria em cima da tabela saiu; o link antigo `?edit=<código>` redireciona para a página, com os outros parâmetros. As ações de uma parte só (`saveFamilyRequirementsAction`, `setFamilyCertificationsAction`, `setFamilyAgencyAction`, `saveFamilyPromptsAction`) continuam, sobre os mesmos passos (`read…`/`apply…`), e voltam para a página da família. Mesma tela de acesso (`lines`) e mesma área do go-live (Cadastros, prefixo `/app/registry`). Teste: `tests/e2e/family-page.spec.ts`.
 
 ## Onde está
 
@@ -196,7 +197,7 @@ Decisão do dono: a "Linha" do portal (`product_lines`, ~1 mil linhas) é o **gr
 | Telas          | `src/components/party-families-card.tsx`, `src/components/party-families-picker.tsx`, `src/app/app/_party-accounts/detail.tsx` (Fornecedor), `src/app/app/parties/_record/party-record.tsx` (os outros) |
 | Convite manual | `src/lib/services/party-search.ts`, `src/app/api/parties/search/route.ts`, `src/components/party-picker.tsx`                                                                                            |
 | Textos         | `src/i18n/modules/party-families.ts`                                                                                                                                                                    |
-| Testes         | `tests/unit/party-families.test.ts`, `tests/e2e/party-families.spec.ts`, `tests/e2e/purchase-quote.spec.ts`                                                                                             |
+| Testes         | `tests/unit/party-families.test.ts`, `tests/e2e/party-families.spec.ts`, `tests/e2e/purchase-quote.spec.ts`, `tests/e2e/family-page.spec.ts`                                                            |
 
 ## O que ficou de fora
 

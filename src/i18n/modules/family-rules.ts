@@ -31,6 +31,14 @@ export const pt = {
   "familyRules.active": "Ativa",
   "familyRules.inactive": "Inativa",
   "familyRules.error.family_not_found": "Família não encontrada.",
+  // Página da família (dono, 06/12/2026): abas e um Salvar só.
+  "familyRules.page.back": "Voltar às famílias",
+  "familyRules.tabs.label": "Regras da família",
+  "familyRules.tab.checklist": "Checklist da Preparação",
+  "familyRules.tab.certAgency": "Certificações e agência",
+  "familyRules.tab.ai": "IA",
+  "familyRules.save": "Salvar regras",
+  "familyRules.saveHint": "Um Salvar grava todas as abas.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -60,6 +68,13 @@ export const en: Record<keyof typeof pt, string> = {
   "familyRules.active": "Active",
   "familyRules.inactive": "Inactive",
   "familyRules.error.family_not_found": "Family not found.",
+  "familyRules.page.back": "Back to families",
+  "familyRules.tabs.label": "Family rules",
+  "familyRules.tab.checklist": "Preparation checklist",
+  "familyRules.tab.certAgency": "Certifications and agency",
+  "familyRules.tab.ai": "AI",
+  "familyRules.save": "Save rules",
+  "familyRules.saveHint": "One Save stores every tab.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -87,4 +102,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "familyRules.active": "启用",
   "familyRules.inactive": "停用",
   "familyRules.error.family_not_found": "未找到品类。",
+  "familyRules.page.back": "返回品类列表",
+  "familyRules.tabs.label": "品类规则",
+  "familyRules.tab.checklist": "准备清单",
+  "familyRules.tab.certAgency": "认证与代理机构",
+  "familyRules.tab.ai": "AI",
+  "familyRules.save": "保存规则",
+  "familyRules.saveHint": "一次保存即可保存所有标签页。",
 };

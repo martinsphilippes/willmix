@@ -560,81 +560,12 @@ export async function updatePartyExtraAction(form: FormData) {
   await run(`/app/parties/${id}`, async () => {
     assertWellmix(user);
     assertScreen(user, "parties");
-    const store = getStore();
-    const party = await store.get("parties", id);
+    const party = await getStore().get("parties", id);
     if (!party) throw new Error("party_not_found");
-    const parsed = z
-      .object({
-        city: optionalText(80),
-        address: optionalText(255),
-        contactName: optionalText(120),
-        wechat: optionalText(80),
-        storeNumber: optionalText(60),
-        bankBeneficiary: optionalText(160),
-        bankName: optionalText(160),
-        bankAccount: optionalText(80),
-        bankSwift: optionalText(20),
-        bankAddress: optionalText(255),
-      })
-      .parse({
-        city: str(form, "city") || null,
-        address: str(form, "address") || null,
-        contactName: str(form, "contactName") || null,
-        wechat: str(form, "wechat") || null,
-        storeNumber: str(form, "storeNumber") || null,
-        bankBeneficiary: str(form, "bankBeneficiary") || null,
-        bankName: str(form, "bankName") || null,
-        bankAccount: str(form, "bankAccount") || null,
-        bankSwift: str(form, "bankSwift")
-          ? str(form, "bankSwift").toUpperCase()
-          : null,
-        bankAddress: str(form, "bankAddress") || null,
-      });
-    // Dados bancários só vão para o banco quando mudam: editar o parceiro
-    // continua funcionando mesmo antes de as colunas novas serem publicadas.
-    const bankKeys = [
-      "bankBeneficiary",
-      "bankName",
-      "bankAccount",
-      "bankSwift",
-      "bankAddress",
-      "storeNumber",
-    ] as const;
-    const update: Partial<typeof parsed> = {
-      city: parsed.city,
-      address: parsed.address,
-      contactName: parsed.contactName,
-      wechat: parsed.wechat,
-    };
-    for (const key of bankKeys)
-      // Só o campo que veio no formulário: o que a tela não mostra fica.
-      if (form.has(key) && parsed[key] !== (party[key] ?? null))
-        update[key] = parsed[key];
-    await store.update("parties", id, update);
-    {
-      const { syncSoon } = await import("@/lib/integrations/sankhya-sync");
-      await syncSoon(user, "party", id);
-    }
-    await audit(
-      user,
-      "party.update",
-      "party",
-      id,
-      party.name,
-      {
-        city: party.city,
-        address: party.address,
-        contactName: party.contactName,
-        wechat: party.wechat,
-        storeNumber: party.storeNumber ?? null,
-        bankBeneficiary: party.bankBeneficiary,
-        bankName: party.bankName,
-        bankAccount: party.bankAccount,
-        bankSwift: party.bankSwift,
-        bankAddress: party.bankAddress,
-      },
-      parsed,
-    );
+    // A mesma gravação do Salvar único da ficha (dono, 06/12/2026).
+    const { applyPartyExtra, parsePartyExtra } =
+      await import("@/lib/services/party-record-save");
+    await applyPartyExtra(user, party, parsePartyExtra(form), form);
     return `/app/parties/${id}?saved=1`;
   });
 }

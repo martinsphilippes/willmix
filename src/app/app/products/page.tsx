@@ -1,5 +1,6 @@
 import { LiveSearch } from "@/components/live-search";
 import { AutoSubmit } from "@/components/auto-submit";
+import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -8,7 +9,11 @@ import { getStore } from "@/lib/db";
 import { indexBy, listByIds, listColumns } from "@/lib/db/lookup";
 import { PartyPicker } from "@/components/party-picker";
 import { partyPickerLabels } from "@/components/party-picker-labels";
-import { missingForCompletion } from "@/lib/services/purchase-sheet-calc";
+import {
+  productSheetStates,
+  sheetSortValue,
+} from "@/lib/services/product-sheet-state";
+import { SortTh } from "@/components/server-table";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
 import {
@@ -51,9 +56,13 @@ import {
   matchesProduct,
   productPage,
   productPhotoList,
+  productSortParam,
   readProductFilter,
   readProductOrder,
+  readProductSort,
   sortProducts,
+  sortProductsBy,
+  type ProductSortKey,
 } from "@/lib/services/product-list";
 import { awaitingApproval } from "@/lib/product-approval";
 import {
@@ -83,6 +92,10 @@ export default async function ProductsPage({
   const filter = readProductFilter(sp);
   // Ordem da lista inteira (nome ou mais recentes primeiro), antes das páginas.
   const order = readProductOrder(sp);
+  // Clique no cabeçalho: ordena o catálogo filtrado inteiro, antes das
+  // páginas (dono, 06/12/2026); o preço só para quem vê o preço de compra.
+  const sort = readProductSort(sp, { seesPrice });
+  const sortValue = productSortParam(sort);
   const filtering = !!(filter.q || filter.lineId || filter.supplierId);
   const showDeleted = view === "deleted";
   // Produtos novos aguardando a aprovação (ou recusados): lista à parte, nem
@@ -108,6 +121,14 @@ export default async function ProductsPage({
         "approvalStatus",
         "lineId",
         "supplierId",
+        // As colunas que ordenam pelo cabeçalho (dono, 06/12/2026).
+        "price",
+        "moq",
+        "masterBoxQty",
+        "cbm",
+        "material",
+        "color",
+        "source",
       ],
       { orderBy: "name" },
     ),
@@ -147,8 +168,9 @@ export default async function ProductsPage({
   );
   const noSupplier: ReadonlySet<string> = new Set();
   // Busca e filtros (linha, fornecedor principal ou vinculado) pela URL, no
-  // catálogo inteiro; depois a ordem pedida.
-  const products = sortProducts(
+  // catálogo inteiro; depois a ordem pedida (seletor "Ordem") e, por cima, a
+  // coluna clicada no cabeçalho (dono, 06/12/2026), tudo antes das páginas.
+  const filtered = sortProducts(
     listed.filter(
       (p) =>
         inProductFilter(
@@ -159,6 +181,58 @@ export default async function ProductsPage({
     ),
     order,
   );
+  const lineNames = new Map(lines.map((l) => [l.id, l.name]));
+  // Ficha do catálogo filtrado inteiro, só quando a ordem é pela Ficha.
+  const sortSheets =
+    sort?.key === "sheet"
+      ? await productSheetStates(
+          store,
+          filtered.map((p) => p.id),
+        )
+      : null;
+  const products = sortProductsBy(filtered, sort, (p, key: ProductSortKey) => {
+    switch (key) {
+      case "name":
+        return productNameText(t, p.name);
+      case "approval":
+        return awaitingApproval(p)
+          ? t(
+              p.approvalStatus === "rejected"
+                ? "productApproval.badge.rejected"
+                : "productApproval.badge.pending",
+            )
+          : null;
+      case "category":
+        return p.category;
+      case "sku":
+        return p.sku;
+      case "supplierSku":
+        return p.supplierSku;
+      case "line":
+        return p.lineId ? lineNames.get(p.lineId) : null;
+      case "price":
+        // readProductSort já recusa o preço sem "Ver preço de compra".
+        return seesPrice ? p.price : null;
+      case "moq":
+        return p.moq;
+      case "boxQty":
+        return p.masterBoxQty;
+      case "cbm":
+        return p.cbm;
+      case "material":
+        return p.material;
+      case "color":
+        return p.color;
+      case "supplier":
+        return p.supplierId ? supplierNames.get(p.supplierId) : null;
+      case "source":
+        return p.source
+          ? t(`catalog.source.${p.source}` as DictionaryKey)
+          : null;
+      case "sheet":
+        return sheetSortValue(sortSheets?.get(p.id));
+    }
+  });
   // Uma página por vez: ficha, fotos, variações e vínculos só dos produtos
   // mostrados (o cadastro tem dezenas de milhares de produtos).
   const paging = productPage(products.length, sp.page);
@@ -178,10 +252,31 @@ export default async function ProductsPage({
     const out = q.toString();
     return out ? `?${out}` : "";
   };
-  /** Endereço de outra página, com a busca, os filtros, a ordem e "Ver excluídos". */
-  const pageHref = (n: number) => {
+  /** Ordem pedida (seletor e coluna) no endereço: páginas, "Limpar" e CSV. */
+  const withOrder = (q: URLSearchParams) => {
+    if (order !== "name") q.set("order", order);
+    if (sortValue) q.set("sort", sortValue);
+    return q;
+  };
+  /**
+   * Endereço com a ordem de outra coluna (nula: sem ordem de coluna): mantém
+   * a busca, os filtros, a ordem do seletor e a lista, e volta à página 1.
+   */
+  const sortHref = (value: string | null) => {
     const q = new URLSearchParams(listQuery());
     if (order !== "name") q.set("order", order);
+    if (value) q.set("sort", value);
+    if (viewParam) q.set("view", viewParam);
+    const out = q.toString();
+    return `/app/products${out ? `?${out}` : ""}`;
+  };
+  const exportQuery = (() => {
+    const out = withOrder(new URLSearchParams(listQuery())).toString();
+    return out ? `?${out}` : "";
+  })();
+  /** Endereço de outra página, com a busca, os filtros, a ordem e "Ver excluídos". */
+  const pageHref = (n: number) => {
+    const q = withOrder(new URLSearchParams(listQuery()));
     if (viewParam) q.set("view", viewParam);
     if (n > 1) q.set("page", String(n));
     const out = q.toString();
@@ -189,35 +284,23 @@ export default async function ProductsPage({
   };
   /** "Limpar": tira a busca e os filtros; a ordem e a lista escolhidas ficam. */
   const clearHref = (() => {
-    const q = new URLSearchParams();
+    const q = withOrder(new URLSearchParams());
     if (viewParam) q.set("view", viewParam);
-    if (order !== "name") q.set("order", order);
     const out = q.toString();
     return `/app/products${out ? `?${out}` : ""}`;
   })();
-  // Ficha mestre de cada produto (uma consulta): completa, parcial ou sem ficha.
-  const masters = visibleIds.length
-    ? await store.list("purchase_sheets", {
-        filter: { orderId: visibleIds },
-      })
-    : [];
   // Fotos dos produtos (uma consulta): as 5 da ficha contam para "completa".
   const productPhotos = visibleIds.length
     ? await store.list("product_photos", {
         filter: { productId: visibleIds },
       })
     : [];
-  const masterState = (productId: string) => {
-    const m = masters.find((x) => x.orderId === productId);
-    if (!m) return "none" as const;
-    const kinds = productPhotos
-      .filter((ph) => ph.productId === productId)
-      .map((ph) => ph.kind as string);
-    const missing = missingForCompletion(m, kinds).filter(
-      (k) => k !== "lot1" && k !== "productionStartAt",
-    );
-    return missing.length ? ("partial" as const) : ("complete" as const);
-  };
+  // Ficha mestre de cada produto da página: completa, parcial ou sem ficha
+  // (a mesma regra da ordem pela coluna Ficha).
+  const sheetStates =
+    sortSheets ?? (await productSheetStates(store, visibleIds, productPhotos));
+  const masterState = (productId: string) =>
+    sheetStates.get(productId) ?? "none";
   // Variações ativas (uma consulta): preço "a partir de" e selo "N variações".
   const variants = await variantsByProduct(visibleIds);
   const otherSuppliers = (p: { id: string; supplierId: string | null }) => [
@@ -229,6 +312,22 @@ export default async function ProductsPage({
   ];
   // Seleção, Foto e Nome fixos à esquerda na rolagem (dono, 06/12/2026).
   const pin = pinnedColumns(["1rem", "2.5rem", "12rem"]);
+  /** Cabeçalho que ordena o catálogo filtrado inteiro (seta da ordem ativa). */
+  const sortTh = (
+    label: string,
+    column: ProductSortKey,
+    extra: { className?: string; style?: CSSProperties } = {},
+  ) => (
+    <SortTh
+      label={label}
+      column={column}
+      sort={sort}
+      href={sortHref}
+      t={t}
+      className={extra.className}
+      style={extra.style}
+    />
+  );
 
   return (
     <>
@@ -339,6 +438,10 @@ export default async function ProductsPage({
           {viewParam ? (
             <input type="hidden" name="view" value={viewParam} />
           ) : null}
+          {/* A ordem da coluna clicada fica ao buscar e filtrar. */}
+          {sortValue ? (
+            <input type="hidden" name="sort" value={sortValue} />
+          ) : null}
           {/* A busca da tela (dono, 17/11/2026): procura no catálogo inteiro,
               não só na página; a tabela não tem outra caixa de busca. */}
           <span className="relative w-full max-w-md">
@@ -427,7 +530,7 @@ export default async function ProductsPage({
         </span>
         {!viewParam ? (
           <LinkButton
-            href={`/app/products/export${listQuery()}`}
+            href={`/app/products/export${exportQuery}`}
             data-product-export
           >
             {t("prodList.export")}
@@ -473,8 +576,9 @@ export default async function ProductsPage({
             // Uma página do catálogo (50): a busca e as páginas são as da
             // tela, no catálogo inteiro. Sem a busca e as páginas da tabela,
             // que só olhavam os 50 desta página (dono, 17/11/2026). Clicar no
-            // cabeçalho continua ordenando a página, como antes.
-            <Table searchable={false} paginated={false}>
+            // cabeçalho ordena o catálogo filtrado inteiro, no servidor, e
+            // volta à página 1 (dono, 06/12/2026; `?sort=coluna|-coluna`).
+            <Table searchable={false} paginated={false} sortable={false}>
               <thead>
                 <tr>
                   {/* Seleção, Foto e Nome fixos na rolagem; uma informação
@@ -491,28 +595,35 @@ export default async function ProductsPage({
                   <Th className={pin.cell(1, true)} style={pin.style(1)}>
                     {t("prodList.col.photo")}
                   </Th>
-                  <Th className={pin.cell(2, true)} style={pin.style(2)}>
-                    {t("common.name")}
-                  </Th>
-                  <Th>{t("prodList.col.approval")}</Th>
+                  {sortTh(t("common.name"), "name", {
+                    className: pin.cell(2, true),
+                    style: pin.style(2),
+                  })}
+                  {sortTh(t("prodList.col.approval"), "approval")}
                   <Th>{t("prodList.col.variants")}</Th>
-                  <Th>{t("prodList.col.category")}</Th>
-                  <Th>{t("prodList.col.sku")}</Th>
-                  <Th>{t("prodList.col.supplierSku")}</Th>
-                  <Th>{t("catalog.line")}</Th>
-                  {seesPrice ? (
-                    <Th className="text-right">{t("common.price")}</Th>
-                  ) : null}
-                  <Th className="text-right">{t("catalog.moq")}</Th>
-                  <Th className="text-right">{t("prodList.col.boxQty")}</Th>
-                  <Th className="text-right">{t("prodList.col.cbm")}</Th>
-                  <Th>{t("prodList.col.materialOnly")}</Th>
-                  <Th>{t("prodList.col.color")}</Th>
+                  {sortTh(t("prodList.col.category"), "category")}
+                  {sortTh(t("prodList.col.sku"), "sku")}
+                  {sortTh(t("prodList.col.supplierSku"), "supplierSku")}
+                  {sortTh(t("catalog.line"), "line")}
+                  {seesPrice
+                    ? sortTh(t("common.price"), "price", {
+                        className: "text-right",
+                      })
+                    : null}
+                  {sortTh(t("catalog.moq"), "moq", { className: "text-right" })}
+                  {sortTh(t("prodList.col.boxQty"), "boxQty", {
+                    className: "text-right",
+                  })}
+                  {sortTh(t("prodList.col.cbm"), "cbm", {
+                    className: "text-right",
+                  })}
+                  {sortTh(t("prodList.col.materialOnly"), "material")}
+                  {sortTh(t("prodList.col.color"), "color")}
                   <Th>{t("prodList.col.notes")}</Th>
-                  <Th>{t("common.supplier")}</Th>
+                  {sortTh(t("common.supplier"), "supplier")}
                   <Th>{t("prodList.col.otherSuppliers")}</Th>
-                  <Th>{t("catalog.source")}</Th>
-                  <Th>{t("productSheet.column")}</Th>
+                  {sortTh(t("catalog.source"), "source")}
+                  {sortTh(t("productSheet.column"), "sheet")}
                   <Th className="text-right">{t("prodList.col.actions")}</Th>
                 </tr>
               </thead>
