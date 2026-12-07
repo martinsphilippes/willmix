@@ -359,13 +359,15 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     await form.locator('textarea[name="note"]').fill(r.obs);
     await concluir(page, /[?&]answered=1/, "responder a nº 1", () => form.locator("[data-supplier-answer-submit]").click());
 
+    // O copo e a tigela pela tabela da consulta nº 1 (uma linha por produto).
+    const idDe = (k: string) => CONSULTAS[k].split("/").pop()!;
     await page.goto(CONSULTAS.copo);
-    await page.locator("[data-supplier-table-confirm]").first().click();
+    await page.locator(`[data-supplier-table-confirm="${idDe("copo")}"]`).click();
     await concluir(page, /[?&]offer=confirmed/, "aprovar a oferta da nº 2", () =>
       page.locator("dialog[open] [data-supplier-table-confirm-submit]").click(),
     );
     await page.goto(CONSULTAS.tigela);
-    await page.locator("[data-supplier-table-refuse]").first().click();
+    await page.locator(`[data-supplier-table-refuse="${idDe("tigela")}"]`).click();
     await concluir(page, /[?&]offer=refused/, "recusar a oferta da nº 3", () =>
       page.locator("dialog[open] [data-supplier-table-refuse-submit]").click(),
     );
@@ -394,7 +396,7 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
       page.click("[data-negotiation-respond=accept]"),
     );
     await login(page, WELLMIX);
-    for (const n of [1, 2]) {
+    for (const n of ["pote", "copo"]) {
       await page.goto(`${CONSULTAS[n]}?view=item`);
       await concluir(page, /[?&]decided=approved/, `aprovar a nº ${n}`, () => page.click("[data-supplier-decide=approved]"));
       await concluir(page, /[?&]samplingNeed=yes/, `marcar a amostragem da nº ${n}`, () =>
@@ -410,8 +412,8 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
   if (roda("f2-m5-reprovada")) {
     await login(page, FORNECEDOR);
     for (const [n, arquivos, obs] of [
-      [1, H.pote.amostra, H.pote.amostraObs],
-      [2, H.copo.amostra, null],
+      ["pote", H.pote.amostra, H.pote.amostraObs],
+      ["copo", H.copo.amostra, null],
     ] as const) {
       const item = `${CONSULTAS[n]}?view=item`;
       for (const nome of arquivos) {
@@ -429,8 +431,8 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     }
     await login(page, WELLMIX);
     for (const [n, aprova, motivo] of [
-      [1, true, null],
-      [2, false, H.copo.motivo],
+      ["pote", true, null],
+      ["copo", false, H.copo.motivo],
     ] as const) {
       await page.goto(`${CONSULTAS[n]}?view=item`);
       const form = page.locator("[data-sampling-review-form]").first();
