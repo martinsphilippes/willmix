@@ -432,7 +432,9 @@ export async function importAndClose(
     page.getByRole("heading", { name: "Fechar o book" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: /^Books?$/ }).first(),
+    // O item pode vir com o balão do que espera o login ("Book 1 esperando
+    // ação"; dono, 07/12/2026, "Balões do menu").
+    page.getByRole("link", { name: /^Books?(?: \d|$)/ }).first(),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: /booking/i })).toHaveCount(0);
   // Na caixa "Dados do book" (dono, 13/11/2026): quem fabrica é a

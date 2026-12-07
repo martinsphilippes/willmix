@@ -370,6 +370,14 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   sales_sample: "sales/samples",
   sales_product: "sales/offers",
   receiving_return: "delivery/return",
+  // Balões do menu (dono, 07/12/2026; docs/FLOW_MENU.md, "Balões do menu"):
+  // casos do menu, fora das Pendências. O book que o parceiro ainda preenche
+  // (falta enviar à Wellmix) e o book em rascunho com a Wellmix (falta
+  // fechar): Books. A consulta com todos os itens decididos e cadastrados,
+  // sem o pedido: Consulta ("Criar pedido").
+  partner_book_preparing: "new-product/books",
+  book_draft: "new-product/books",
+  inquiry_order: "new-product/negotiations",
 };
 
 const toStep = (ref: Ref | null | undefined): FlowStep | null => {

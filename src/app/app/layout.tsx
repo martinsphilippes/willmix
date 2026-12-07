@@ -32,6 +32,7 @@ import { UnreadMessagesBar } from "@/components/unread-messages-bar";
 import { AppSidebar, MobileNav } from "@/components/app-nav";
 import { flowCasesFor, flowTasksFor } from "@/lib/services/flow";
 import { countByStep } from "@/lib/flow";
+import { looseCounts } from "@/lib/nav-badges";
 import { WellmixLogo } from "@/components/brand";
 import { LogoutButton } from "@/components/logout-button";
 import { PasswordChangeCard } from "@/components/password-change-card";
@@ -379,13 +380,37 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       overdue: locked.overdue,
     });
   const tasksOverdue = flowTasks.filter((x) => x.overdue).length;
+  // Gestão do projeto (docs/PROJECT_MANAGEMENT.md): só para os logins da
+  // lista, no fim do menu; para os outros, o menu não muda.
+  // Conta corrente no menu do parceiro (dono, 27/11/2026): oculta até as
+  // Configurações ligarem.
+  const nav = [
+    ...navFor(user, { partnerAccount }),
+    ...projectManagementNav(user),
+  ];
+  const footerNav = navFooterFor(user);
+  // Balões dos itens sem passo (dono, 07/12/2026; docs/FLOW_MENU.md,
+  // "Balões do menu"): o caso que não caiu em nenhum passo à vista no menu
+  // conta no item que acende na tela onde ele se resolve (Fretes, Conta
+  // corrente, Pedidos, Encomendas do cliente…).
+  const menuLeaves = [
+    ...sidebarNav(nav).flatMap((entry) =>
+      (isNavGroup(entry) ? entry.items : [entry]).flatMap(
+        (l) => l.children ?? [l],
+      ),
+    ),
+    ...footerNav,
+  ];
+  const loose = looseCounts(menuLeaves, flowCases);
   const badgeOf = (l: NavLink) => {
     const c =
       l.badge === "tasks"
         ? { count: flowTasks.length, overdue: tasksOverdue }
         : l.step
           ? flowCounts.get(l.step)
-          : undefined;
+          : l.badge
+            ? undefined
+            : loose.get(l.href);
     if (!c || c.count <= 0) return {};
     return {
       badge: c.count,
@@ -407,14 +432,6 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     ...leaf(l),
     ...(l.children ? { id: l.key, items: l.children.map(leaf) } : {}),
   });
-  // Gestão do projeto (docs/PROJECT_MANAGEMENT.md): só para os logins da
-  // lista, no fim do menu; para os outros, o menu não muda.
-  // Conta corrente no menu do parceiro (dono, 27/11/2026): oculta até as
-  // Configurações ligarem.
-  const nav = [
-    ...navFor(user, { partnerAccount }),
-    ...projectManagementNav(user),
-  ];
   // Barra lateral e menu do celular sem Mensagens e Notificações (só nos
   // ícones do cabeçalho; dono, 14/11/2026). O cabeçalho e o "Voltar" seguem
   // a lista inteira (nav).
@@ -438,7 +455,6 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         }
       : link(entry),
   );
-  const footerNav = navFooterFor(user);
   const footerLinks = footerNav.map(link);
   // Tela mãe do "Voltar" sem tela anterior: os links do menu e os outros
   // endereços de cada área (as telas de Parceiros em Equipe Acessos e Parceiros).
