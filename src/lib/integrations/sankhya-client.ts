@@ -273,14 +273,23 @@ export const isConcurrencyError = (e: unknown) =>
   e instanceof SankhyaError &&
   /concorr[eê]ncia|simultaneamente/i.test(e.detail ?? "");
 
+const SANKHYA_SLOW_MS = Number(process.env.SANKHYA_SLOW_MS ?? 1500);
+
 export async function callService(
   serviceName: string,
   requestBody: unknown,
   options: SankhyaClientOptions & { module?: SankhyaModule } = {},
 ): Promise<SankhyaServiceResponse> {
+  const started = Date.now();
   for (let attempt = 0; ; attempt++) {
     try {
-      return await callServiceOnce(serviceName, requestBody, options);
+      const out = await callServiceOnce(serviceName, requestBody, options);
+      // Chamada lenta ao Sankhya, como o "[db] slow" das leituras do banco
+      // (desempenho, 07/12/2026): limite em SANKHYA_SLOW_MS (padrão 1,5 s).
+      const ms = Date.now() - started;
+      if (ms >= SANKHYA_SLOW_MS)
+        console.warn(`[sankhya] slow ${serviceName} ${ms}ms`);
+      return out;
     } catch (e) {
       if (attempt >= 3 || !isConcurrencyError(e)) throw e;
       await new Promise((r) =>
