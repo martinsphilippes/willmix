@@ -1843,7 +1843,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator(`[data-flow-sales-case="${salesOrderId}"]`),
   ).toHaveCount(0);
   await expect(
-    page.locator("[data-flow-sales-offer]", { hasText: "Loja Exemplo E2E" }),
+    page
+      .locator("[data-flow-sales-offer]", { hasText: "Loja Exemplo E2E" })
+      .first(),
   ).toBeVisible();
   await page.goto("/app/flow/sales/offers");
   const productCase = page.locator("[data-flow-sales-case]").first();
@@ -1853,7 +1855,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     productCase.locator("[data-flow-sales-submit]").click(),
   ]);
   await expect(
-    page.locator("[data-flow-sales-offer]", { hasText: "Rede Exemplo E2E" }),
+    page
+      .locator("[data-flow-sales-offer]", { hasText: "Rede Exemplo E2E" })
+      .first(),
   ).toBeVisible();
   // V3 e V7 (docs/SALES_ORDERS.md): a decisão do cliente fica na oferta e a
   // tela das ordens de venda abre com a agenda.

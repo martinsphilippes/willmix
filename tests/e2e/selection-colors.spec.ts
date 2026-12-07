@@ -234,7 +234,9 @@ test("vencedor, variações de cor e composição por data até a solicitação"
   await page.waitForURL(/[?&]created=1/);
 
   // 10. Cada item é de uma cor, com as peças dela em cada data.
-  const rows = page.locator("[data-supplier-table-row]");
+  // A consulta é do Supplier e da família (docs/SUPPLIER_REQUESTS.md,
+  // "Consulta conjunta"): pode já ter itens de outro teste; contam os deste.
+  const rows = page.locator("[data-supplier-table-row]", { hasText: TAG });
   await expect(rows).toHaveCount(2);
   const ids = await rows.evaluateAll((els) =>
     els.map((el) => el.getAttribute("data-supplier-table-row")),
