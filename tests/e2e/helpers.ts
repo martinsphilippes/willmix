@@ -972,9 +972,25 @@ export async function openReplenishment(
   // quantidade (peças) é digitada.
   const pieces = row.locator("[data-selection-quantity]");
   if (!(await pieces.inputValue())) await pieces.fill(total);
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await page.waitForURL(/\/app\/replenishment\?opened=/);
   return new URL(page.url()).searchParams.get("opened")!;
+}
+
+/**
+ * "Enviar" da Nova solicitação (TS e Venda) com a trava da ocupação dos
+ * containers (dono, 07/12/2026): com todos os containers de 98% a 100%, o
+ * aviso abre e o teste segue pelo "Enviar assim mesmo". Abaixo de 98% o
+ * modal não tem esse botão, e o teste para aqui.
+ */
+export async function sendRequest(page: Page) {
+  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  const dialog = page.locator("[data-occupancy-gate-dialog]");
+  if (!(await dialog.isVisible())) return;
+  // Abaixo de 98%: falha já, com o que o modal diz (quantidade do teste).
+  if ((await dialog.getAttribute("data-occupancy-gate-dialog")) === "blocked")
+    throw new Error(`Ocupação abaixo de 98%: ${await dialog.innerText()}`);
+  await dialog.locator("[data-occupancy-send-anyway]").click();
 }
 
 /**

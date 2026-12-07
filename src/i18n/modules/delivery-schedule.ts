@@ -95,6 +95,8 @@ export const pt = {
     "O 1º recebimento previsto pelo cliente precisa ser a partir de {date}: 120 dias depois do lançamento da solicitação.",
   "deliverySchedule.error.schedule_out_of_order":
     "As datas previstas de recebimento estão fora de ordem: cada programação precisa ser recebida depois da anterior.",
+  "deliverySchedule.error.container_occupancy":
+    "A solicitação não foi criada: cada container de cada entrega programada precisa ter no mínimo 98% de ocupação. Veja a Composição de containers e ajuste as quantidades.",
   "deliverySchedule.error.schedule_mismatch":
     "As programações dos produtos não batem: as datas previstas de recebimento são do pedido e precisam ser as mesmas em todos os produtos.",
   "deliverySchedule.error.schedule_product_changed":
@@ -186,6 +188,8 @@ export const en: typeof pt = {
     "The customer's 1st expected receipt must be from {date}: 120 days after the request was launched.",
   "deliverySchedule.error.schedule_out_of_order":
     "The expected receipt dates are out of order: each schedule must be received after the previous one.",
+  "deliverySchedule.error.container_occupancy":
+    "The request was not created: each container of each scheduled delivery must be at least 98% full. Check the container composition and adjust the quantities.",
   "deliverySchedule.error.schedule_mismatch":
     "The products' schedules do not match: the expected receipt dates belong to the order and must be the same for every product.",
   "deliverySchedule.error.schedule_product_changed":
@@ -273,6 +277,8 @@ export const zh: typeof pt = {
     "客户第 1 次预计收货须不早于 {date}：需求单下单后 120 天。",
   "deliverySchedule.error.schedule_out_of_order":
     "预计收货日期顺序有误：每个计划须晚于上一个计划收货。",
+  "deliverySchedule.error.container_occupancy":
+    "申请未创建：每次计划交货的每个集装箱装载率至少需要 98%。请查看集装箱组成并调整数量。",
   "deliverySchedule.error.schedule_mismatch":
     "各产品的计划不一致：预计收货日期属于订单，所有产品必须相同。",
   "deliverySchedule.error.schedule_product_changed":

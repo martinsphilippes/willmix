@@ -169,6 +169,22 @@ export const pt = {
   "historyPick.filtered":
     "Só os produtos da família escolhida ({n} de outras famílias não aparecem).",
   "composition.goTo": "Ir para o produto no pedido",
+  "composition.gate.blockedTitle": "Ocupação dos containers insuficiente",
+  "composition.gate.blockedText":
+    "A solicitação não foi criada: cada container da programação precisa ter no mínimo {min}% de ocupação (o ideal é 100%). Ajuste as quantidades destes containers:",
+  "composition.gate.partialTitle": "Containers abaixo de 100%",
+  "composition.gate.partialText":
+    "Todos os containers têm o mínimo de {min}%, mas estes ainda têm espaço. O ideal é 100%; dá para acrescentar itens aqui:",
+  "composition.gate.line":
+    "Programação {round} · Container {n}: {pct}% ocupado ({cbm} m³ livres)",
+  "composition.gate.fits": "Cabem mais: {list}",
+  "composition.gate.fit": "{cartons} cx de {name}",
+  "composition.gate.or": " ou ",
+  "composition.gate.noFit":
+    "Nenhuma caixa master dos produtos do pedido cabe no espaço livre.",
+  "composition.gate.back": "Voltar e ajustar",
+  "composition.gate.sendAnyway": "Enviar assim mesmo",
+  "composition.gate.close": "Fechar",
   "orderTerms.switchTitle": "Trocar o país ou a família?",
   "orderTerms.switchBody":
     "Este pedido já tem produtos do país e da família escolhidos. Recomendamos terminar este pedido assim e começar outro depois para o outro país ou família. Se preferir trocar agora, todos os produtos do pedido serão removidos.",
@@ -272,6 +288,8 @@ export const pt = {
     "Há produto de outro país ou grupo. Um pedido só tem produtos do país e do grupo escolhidos.",
   "reqBatch.error.rca_invalid":
     "Escolha um RCA da lista de vendedores ativos do Sankhya.",
+  "reqBatch.error.container_occupancy":
+    "A solicitação não foi criada: cada container da programação precisa ter no mínimo 98% de ocupação. Veja a Composição de containers e ajuste as quantidades.",
   "reqBatch.error.catalog_only":
     "Nesta tela só entram produtos da base: escolha um produto do catálogo em cada linha.",
   "reqBatch.error.contacts_required":
@@ -483,6 +501,22 @@ export const en: Record<keyof typeof pt, string> = {
   "historyPick.filtered":
     "Only products of the chosen family ({n} from other families are hidden).",
   "composition.goTo": "Go to the product in the order",
+  "composition.gate.blockedTitle": "Container occupancy too low",
+  "composition.gate.blockedText":
+    "The request was not created: each container in the schedule must be at least {min}% full (ideally 100%). Adjust the quantities of these containers:",
+  "composition.gate.partialTitle": "Containers below 100%",
+  "composition.gate.partialText":
+    "All containers reach the {min}% minimum, but these still have room. Ideally 100%; you can add items here:",
+  "composition.gate.line":
+    "Schedule {round} · Container {n}: {pct}% full ({cbm} m³ free)",
+  "composition.gate.fits": "Still fits: {list}",
+  "composition.gate.fit": "{cartons} ctn of {name}",
+  "composition.gate.or": " or ",
+  "composition.gate.noFit":
+    "No master carton of the order's products fits in the free space.",
+  "composition.gate.back": "Go back and adjust",
+  "composition.gate.sendAnyway": "Send anyway",
+  "composition.gate.close": "Close",
   "orderTerms.switchTitle": "Change the country or family?",
   "orderTerms.switchBody":
     "This order already has products of the chosen country and family. We recommend finishing this order as it is and starting another one later for the other country or family. If you prefer to change now, all products in the order will be removed.",
@@ -586,6 +620,8 @@ export const en: Record<keyof typeof pt, string> = {
     "There is a product from another country or group. An order only has products of the chosen country and group.",
   "reqBatch.error.rca_invalid":
     "Choose a sales rep from the list of active Sankhya sales reps.",
+  "reqBatch.error.container_occupancy":
+    "The request was not created: each container in the schedule must be at least 98% full. Check the container composition and adjust the quantities.",
   "reqBatch.error.catalog_only":
     "Only products from the catalog can be ordered on this screen: choose a catalog product in each row.",
   "reqBatch.error.contacts_required":
@@ -780,6 +816,21 @@ export const zh: Record<keyof typeof pt, string> = {
   "historyPick.filtered":
     "只显示所选产品系列的产品（其他系列的 {n} 个已隐藏）。",
   "composition.goTo": "跳转到订单中的该产品",
+  "composition.gate.blockedTitle": "集装箱装载率不足",
+  "composition.gate.blockedText":
+    "申请未创建：排期中的每个集装箱装载率至少需要 {min}%（理想为 100%）。请调整以下集装箱的数量：",
+  "composition.gate.partialTitle": "集装箱未装满 100%",
+  "composition.gate.partialText":
+    "所有集装箱都达到 {min}% 的最低要求，但以下仍有空间。理想为 100%，可以在这里增加商品：",
+  "composition.gate.line":
+    "排期 {round} · 集装箱 {n}：已装 {pct}%（剩余 {cbm} m³）",
+  "composition.gate.fits": "还能装：{list}",
+  "composition.gate.fit": "{name} {cartons} 箱",
+  "composition.gate.or": " 或 ",
+  "composition.gate.noFit": "订单中产品的外箱都放不进剩余空间。",
+  "composition.gate.back": "返回调整",
+  "composition.gate.sendAnyway": "仍然发送",
+  "composition.gate.close": "关闭",
   "orderTerms.switchTitle": "要更换国家或产品系列吗？",
   "orderTerms.switchBody":
     "此订单已包含所选国家和产品系列的产品。建议先完成此订单，之后再为其他国家或产品系列新建订单。如果现在更换，订单中的所有产品都将被移除。",
@@ -878,6 +929,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "有来自其他国家或产品组的产品。订单只能包含所选国家和产品组的产品。",
   "reqBatch.error.rca_invalid":
     "请从 Sankhya 的在职销售代表列表中选择一位销售代表。",
+  "reqBatch.error.container_occupancy":
+    "申请未创建：排期中的每个集装箱装载率至少需要 98%。请查看集装箱组成并调整数量。",
   "reqBatch.error.catalog_only":
     "此页面只能订购目录中的产品：请在每一行选择目录中的产品。",
   "reqBatch.error.contacts_required":

@@ -7,6 +7,7 @@ import {
   fillOrderTerms,
   login,
   setAutoQuote,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -36,9 +37,9 @@ async function newSaleForJoao(page: Page) {
   await expect(row.locator('[role="status"]').first()).toBeVisible();
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
+    .fill("565");
   await fillCustomerContacts(page, "loja-joao");
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   await createdRequestId(page);
   return new URL(page.url()).pathname.split("/").pop()!;
 }
@@ -53,7 +54,11 @@ async function customerEncomenda(page: Page) {
   await product.locator('[data-product-picker-option="prod-boneca"]').click();
   // Produto do catálogo: a quantidade já vem no pedido mínimo (em caixas).
   await expect(item.locator("[data-selection-quantity]")).not.toHaveValue("");
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  // Ocupação mínima dos containers: 565 caixas enchem um 40HC (99,8%).
+  await item
+    .locator("[data-rounds-generator] [data-generate-total]")
+    .fill("565");
+  await sendRequest(page);
   await createdRequestId(page);
   return new URL(page.url()).pathname.split("/").pop()!;
 }
@@ -202,9 +207,9 @@ async function saleForNewCustomer(page: Page, name: string, prefix: string) {
   await expect(item.locator('[role="status"]').first()).toBeVisible();
   await item
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("100");
+    .fill("565");
   await fillCustomerContacts(page, `${prefix}-${tag}`);
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+  await sendRequest(page);
   const requestId = await createdRequestId(page);
   return {
     requestId,

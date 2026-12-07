@@ -4,6 +4,7 @@ import {
   fillCustomerContacts,
   fillOrderTerms,
   login,
+  sendRequest,
   createdRequestId,
 } from "./helpers";
 
@@ -170,8 +171,9 @@ test("reposição aberta pelo + Adicionar entra na fila", async ({ page }) => {
   await expect(row.locator('[role="status"]').first()).toBeVisible();
   await row
     .locator("[data-rounds-generator] [data-generate-total]")
-    .fill("3000");
-  await page.getByRole("button", { name: /^(Enviar|Send)$/ }).click();
+    // 2.825 caixas: cinco 40HC com 99,8% (a trava da ocupação, 07/12/2026).
+    .fill("2825");
+  await sendRequest(page);
   await page.waitForURL(/\/app\/replenishment\?opened=/);
   await expect(page.locator("[data-replenishment-opened]")).toBeVisible();
   const opened = new URL(page.url()).searchParams.get("opened");

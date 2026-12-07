@@ -48,11 +48,15 @@ import { RequestOrderTerms } from "@/components/request-order-terms";
 import { RequestDraftAutosave } from "@/components/request-draft-autosave";
 import {
   compositionLabels,
+  occupancyGateLabels,
   customerContactsLabels,
   orderTermsLabels,
   productBrowserLabels,
 } from "@/components/order-terms-labels";
-import { ContainerComposition } from "@/components/container-composition";
+import {
+  ContainerComposition,
+  ContainerOccupancyGate,
+} from "@/components/container-composition";
 import { SankhyaPurchaseHistory } from "@/components/sankhya-purchase-history";
 import { sankhyaHistoryLabels } from "@/components/sankhya-history-labels";
 import {
@@ -552,6 +556,10 @@ export async function renderNewRequest({
   // condições do pedido (docs/ORDER_TERMS.md). Fora da compra para estoque
   // (a tela esconde quando a caixa de estoque é marcada).
   const sellsToCustomer = isWellmix(user) && !addToRequest;
+  // Trava da ocupação mínima dos containers (dono, 07/12/2026): toda Nova
+  // solicitação com a Composição de containers ao lado (TS, Venda e
+  // Reposição, e a de Encomendas); fora do "adicionar à solicitação".
+  const occupancyGate = !addToRequest;
   // Formas de pagamento (dono, 16/11/2026), logo abaixo do Valor total nas
   // condições do pedido. Desde 03/12/2026 (docs/CUSTOMER_PAYMENT.md, seção
   // 9): as condições do Sankhya ativas e marcadas "Usada para cliente".
@@ -1512,9 +1520,21 @@ export async function renderNewRequest({
             )}
             <div className="border-t border-zinc-100 pt-3">
               <div className="flex flex-wrap items-center gap-2">
-                <SubmitButton pendingText="...">
+                <SubmitButton
+                  pendingText="..."
+                  // Ocupação mínima dos containers (dono, 07/12/2026): nas
+                  // telas TS e Venda (encomenda e reposição), o "Enviar"
+                  // passa pela trava da Composição de containers.
+                  data-occupancy-gate={occupancyGate ? "" : undefined}
+                >
                   {addToRequest ? t("reqAdd.submit") : t("common.send")}
                 </SubmitButton>
+                {occupancyGate ? (
+                  <ContainerOccupancyGate
+                    formId={FORM_ID}
+                    labels={occupancyGateLabels(t)}
+                  />
+                ) : null}
                 {/* Rascunho (dono, 15/11/2026): grava como está, sem
                     conferir; o vendedor completa depois. */}
                 {sellsToCustomer ? (

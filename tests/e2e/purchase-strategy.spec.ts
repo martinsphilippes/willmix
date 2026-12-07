@@ -7,6 +7,7 @@ import {
   selectAndOpenSupplierRequest,
   createdRequestId,
   setAutoQuote,
+  sendRequest,
 } from "./helpers";
 
 /*
@@ -163,7 +164,7 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
 
   // (a) Reposição aberta pelo Planner.
   await login(page, "operador@wellmix.com");
-  const replenishment = await openReplenishment(page, TAG, "3000");
+  const replenishment = await openReplenishment(page, TAG, "2830");
   // O Comprador: a reposição entra sozinha na fila; a última compra aparece
   // (fornecedor A, 1,40) e ele escolhe o pedido direto.
   await page.goto("/app/purchase-strategy");
@@ -187,15 +188,16 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
   });
   await expect(tableRow.first()).toBeVisible();
   // Peças, caixas master e CBM da solicitação na linha (dono, 23/11/2026):
-  // 3.000 caixas de 48 peças = 144.000 peças e 360 m³.
+  // 2.830 caixas de 48 peças = 135.840 peças e 339,6 m³ (cinco 40HC com
+  // 566 caixas de 0,12 m³, a 99,9%: a ocupação mínima para enviar).
   await expect(
     tableRow.first().locator("[data-strategy-row-pieces]"),
-  ).toHaveText("144.000");
+  ).toHaveText("135.840");
   await expect(
     tableRow.first().locator("[data-strategy-row-boxes]"),
-  ).toHaveText("3.000");
+  ).toHaveText("2.830");
   await expect(tableRow.first().locator("[data-strategy-row-cbm]")).toHaveText(
-    "360",
+    "339,6",
   );
   await expect(line).toBeHidden();
   const rowKey = await line.evaluate((el) =>
@@ -250,7 +252,11 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
   );
   // Produto do catálogo: a quantidade já vem no pedido mínimo (em caixas).
   await expect(item.locator("[data-selection-quantity]")).not.toHaveValue("");
-  await page.getByRole("button", { name: /enviar|send/i }).click();
+  // Um 40HC com 566 caixas (99,9%), a ocupação mínima para enviar.
+  await item
+    .locator("[data-rounds-generator] [data-generate-total]")
+    .fill("566");
+  await sendRequest(page);
   await createdRequestId(page);
   const encomenda = new URL(page.url()).pathname.split("/").pop()!;
   // O cliente não vê fornecedor nem custo na encomenda.
