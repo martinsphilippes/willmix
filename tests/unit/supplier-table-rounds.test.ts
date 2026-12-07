@@ -174,3 +174,99 @@ describe("tabela da solicitação: Foto Marketing", () => {
     expect(html).not.toContain("data-supplier-table-marketing");
   });
 });
+
+/*
+ * Colunas da consulta (dono, 07/12/2026): "Preço do book" logo depois da
+ * "Moeda" e "ETD" (a data de cada programação) no lugar de "Programações".
+ */
+describe("tabela da solicitação: Moeda, Preço do book e ETD", () => {
+  const renderPrice = (rows: SupplierRequest[]) =>
+    renderToStaticMarkup(
+      createElement(SupplierRequestTable, {
+        rows,
+        currentId: rows[0].id,
+        slaMinutes: 1440,
+        wellmix: false,
+        legacy: new Map(),
+        showPrice: true,
+        t: translator("pt"),
+      }),
+    );
+
+  it("Preço do book logo depois da Moeda", () => {
+    const html = renderPrice([request({ variant: null })]);
+    const head = html.slice(0, html.indexOf("</thead>"));
+    const moeda = head.indexOf(">Moeda<");
+    const price = head.indexOf(">Preço do book<");
+    expect(moeda).toBeGreaterThan(-1);
+    expect(price).toBeGreaterThan(moeda);
+    // Nada entre as duas colunas.
+    expect(head.slice(moeda, price).match(/<th/g)).toHaveLength(1);
+  });
+
+  it("ETD com a data de cada programação, sem o título Programações", () => {
+    const html = render([request({ variant: null })]);
+    const head = html.slice(0, html.indexOf("</thead>"));
+    expect(head).toContain(">ETD<");
+    expect(head).not.toContain(">Programações<");
+    const cell = html.match(
+      /data-supplier-table-etd="sr-6"[^>]*><span[^>]*>([^<]*)</,
+    );
+    expect(cell?.[1]).toBe("10/01/2027 / 09/02/2027 / 11/03/2027");
+  });
+
+  it("sem programação, ETD em branco (—)", () => {
+    const html = render([request({ variant: null, schedule: null })]);
+    const cell = html.match(
+      /data-supplier-table-etd="sr-6"[^>]*><span[^>]*>([^<]*)</,
+    );
+    expect(cell?.[1]).toBe("—");
+  });
+});
+
+describe("programação da consulta: caixas, cubagem e peso bruto", () => {
+  it("caixas × CBM da caixa e peças × peso bruto da peça", async () => {
+    const { requestRoundLoads } = await import("@/lib/supplier-request-specs");
+    const { rounds, totals } = requestRoundLoads(request({ variant: null }));
+    // 600 peças ÷ 24 = 25 caixas; 25 × 0,08 = 2 m³; 600 × 0,351 = 210,6 kg.
+    expect(rounds.map((r) => r.cartons)).toEqual([25, 25, 25]);
+    expect(rounds.map((r) => r.cbm)).toEqual([2, 2, 2]);
+    expect(rounds.map((r) => r.grossKg)).toEqual([210.6, 210.6, 210.6]);
+    expect(totals).toEqual({ cartons: 75, cbm: 6, grossKg: 631.8 });
+  });
+
+  it("sem peso bruto: nulo, nunca zero", async () => {
+    const { requestRoundLoads } = await import("@/lib/supplier-request-specs");
+    const base = request({ variant: null });
+    const { rounds, totals } = requestRoundLoads({
+      ...base,
+      item: { ...base.item, grossWeightPcKg: null },
+    });
+    expect(rounds.every((r) => r.grossKg === null)).toBe(true);
+    expect(totals.grossKg).toBeNull();
+  });
+
+  it("a tabela da seção 3 com ETD, Cubagem e Peso bruto", async () => {
+    const { PurchaseScheduleTable } =
+      await import("@/components/purchase-rounds");
+    const r = request({ variant: null });
+    const html = renderToStaticMarkup(
+      createElement(PurchaseScheduleTable, {
+        schedule: r.schedule,
+        request: r,
+        t: translator("pt"),
+      }),
+    );
+    expect(html).toContain(">ETD<");
+    expect(html).not.toContain(">Pedido em<");
+    const head = html.slice(0, html.indexOf("</thead>"));
+    expect(head.indexOf("Cubagem (m³)")).toBeGreaterThan(
+      head.indexOf("Caixas master"),
+    );
+    expect(head.indexOf("Peso bruto (kg)")).toBeGreaterThan(
+      head.indexOf("Cubagem (m³)"),
+    );
+    expect(html.match(/data-round-cbm="true">2</g)).toHaveLength(3);
+    expect(html).toContain('data-round-total-gross-weight="true">631,8<');
+  });
+});

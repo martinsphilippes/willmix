@@ -666,6 +666,14 @@ export interface BookingLotRow {
    */
   heldSince: string | null;
   workDoneAt: string | null;
+  /**
+   * Uma informação por coluna (dono, 07/12/2026): FOB ou EXW do book, quantos
+   * itens já trabalhados (o total é a coluna Itens) e como está travado
+   * ("Pelo tipo", "Pelo book"; vazio = livre), cada um na sua coluna.
+   */
+  incoterm: string;
+  workedCount: number;
+  lockScope: string;
 }
 
 export const BOOKING_LOT_SORT_KEYS = [
@@ -685,6 +693,13 @@ export const BOOKING_LOT_SORT_KEYS = [
   "workedPct",
   "holder",
   "heldMinutes",
+  "factoryStore",
+  "incoterm",
+  "workedCount",
+  "lockScope",
+  "below",
+  "loss",
+  "missing",
 ] as const satisfies readonly (keyof BookingLotRow)[];
 export type BookingLotSortKey = (typeof BOOKING_LOT_SORT_KEYS)[number];
 
@@ -715,6 +730,8 @@ export function searchBookingLots(
         row.factory,
         row.factoryStore,
         row.holder,
+        row.incoterm,
+        row.lockScope,
       ].join(" "),
     );
     return words.every((w) => hay.includes(w));
