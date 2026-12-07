@@ -87,7 +87,14 @@ export function ImportFlowCard({
   replaced = null,
   replaceFailed = null,
   guided = false,
+  wellmix = false,
 }: {
+  /**
+   * Quem vê é da Wellmix: na ação de outra empresa que ela pode registrar,
+   * a linha diz "você registra no lugar dela" (regras de consistência,
+   * docs/FLOW_MENU.md, regra 3).
+   */
+  wellmix?: boolean;
   /**
    * Tela do passo do menu (dono, 05/12/2026: "o nível de todas as ações do
    * pedido, necessárias naquele passo"): as ações em ordem, só as que já
@@ -521,6 +528,9 @@ export function ImportFlowCard({
         </div>
         <p className="mt-0.5 text-xs text-zinc-500" data-import-actor>
           {t("stepActions.by", { who: whoLabel(tpl.actor) })}
+          {wellmix && canSubmit && !sent && PARTY_ROLES.has(tpl.actor)
+            ? ` · ${t("stepActions.onBehalf")}`
+            : null}
           {tpl.validator
             ? ` · ${t("stepActions.validator", { who: whoLabel(tpl.validator) })}`
             : null}

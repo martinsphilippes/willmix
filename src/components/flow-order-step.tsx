@@ -2,6 +2,7 @@ import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
 import { gateHrefOf } from "@/lib/requirement-gate";
 import { stepChatCards } from "./step-chat-cards";
+import { RealMediaStepAction, SalesSampleWork } from "./step-samples-work";
 import { productPhotoList } from "@/lib/services/product-list";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
@@ -562,7 +563,18 @@ export async function FlowOrderInStep({
     ? await import("@/app/app/orders/[id]/_components/rounds")
     : { OrderRoundsSection: null };
 
+  // Vendas → Amostras e as fotos reais de Produção → Amostra: a ação no
+  // pedido no passo (conferência dos passos estacionados, 07/12/2026).
+  const samplesWork =
+    order.status === "CANCELLED" || focusOn
+      ? null
+      : id === "sales/samples"
+        ? await SalesSampleWork({ t, user, order, returnTo })
+        : id === "production/sample"
+          ? await RealMediaStepAction({ t, user, order })
+          : null;
   const nothing =
+    !samplesWork &&
     !shown.length &&
     !sheet &&
     !importViews.length &&
@@ -1248,6 +1260,7 @@ export async function FlowOrderInStep({
               notice={notices.import}
               returnTo={returnTo}
               guided
+              wellmix={wellmix}
             />
           ) : null}
 
@@ -1338,6 +1351,8 @@ export async function FlowOrderInStep({
               returnTo={returnTo}
             />
           ) : null}
+
+          {samplesWork}
 
           {nothing ? <Empty>{t("flow.order.empty")}</Empty> : null}
         </div>
