@@ -123,7 +123,11 @@ test("Alterar, embalagens, variações e uma cotação por combinação", async 
   // combinação (dono, 26/11/2026), que abre direto.
   await page.click("[data-selection-submit]");
   await page.waitForURL(/[?&]created=1/);
-  await expect(page.locator("[data-supplier-table-row]")).toHaveCount(6);
+  // A consulta é do Supplier e da família (docs/SUPPLIER_REQUESTS.md,
+  // "Consulta conjunta"): pode já ter itens de outro teste; contam os deste.
+  await expect(
+    page.locator("[data-supplier-table-row]", { hasText: code }),
+  ).toHaveCount(6);
 
   // 8. O item do Preto fosco em embalagem de 3: a variação, a embalagem (8
   // por caixa) e a arte do Mix.

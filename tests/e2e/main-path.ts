@@ -1843,7 +1843,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator(`[data-flow-sales-case="${salesOrderId}"]`),
   ).toHaveCount(0);
   await expect(
-    page.locator("[data-flow-sales-offer]", { hasText: "Loja Exemplo E2E" }),
+    page
+      .locator("[data-flow-sales-offer]", { hasText: "Loja Exemplo E2E" })
+      .first(),
   ).toBeVisible();
   await page.goto("/app/flow/sales/offers");
   const productCase = page.locator("[data-flow-sales-case]").first();
