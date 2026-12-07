@@ -45,14 +45,21 @@ async function familyOf(user: User, form: FormData): Promise<ProductFamilyRow> {
   return family;
 }
 
+/**
+ * Página da família (dono, 06/12/2026: cada família numa página própria com
+ * abas e um Salvar só), `/app/registry/family/<código>`. O antigo `?edit=`
+ * da lista leva para lá.
+ */
+const familyPage = (code: string) => `${PAGE}/${encodeURIComponent(code)}`;
+
 /** Volta do erro: a mesma família aberta (código só com caracteres seguros). */
 function editBack(form: FormData): string {
   const code = familyCode.safeParse(str(form, "familyCode"));
-  return code.success ? `${PAGE}?edit=${encodeURIComponent(code.data)}` : PAGE;
+  return code.success ? familyPage(code.data) : PAGE;
 }
 
 const back = (family: ProductFamilyRow, extra = "") =>
-  `${PAGE}?edit=${encodeURIComponent(family.code)}&saved=1${extra}`;
+  `${familyPage(family.code)}?saved=1${extra}`;
 
 /** "chave | rótulo | tipo | obrigatório" por linha → checklist da Preparação. */
 function parseRequirements(text: string): RequirementTemplate[] {
@@ -82,25 +89,151 @@ function parseRequirements(text: string): RequirementTemplate[] {
     .filter((r) => r.key);
 }
 
+/*
+ * Cada parte das regras em dois passos: ler e validar o formulário
+ * (`read…`) e gravar com o registro na auditoria (`apply…`). As ações de
+ * uma parte só (o editor antigo) e o Salvar único da página da família
+ * (`saveFamilyAction`) usam os mesmos passos.
+ */
+
+function readRequirements(form: FormData): RequirementTemplate[] {
+  return parseRequirements(field(form, "requirements", z.string().max(8000)));
+}
+
+async function applyRequirements(
+  user: User,
+  family: ProductFamilyRow,
+  requirements: RequirementTemplate[],
+) {
+  await getStore().update("product_families", family.id, {
+    requirements: requirements.length ? requirements : null,
+  });
+  await audit(
+    user,
+    "family.requirements",
+    "product_family",
+    family.code,
+    `${family.name}: ${requirements.map((r) => r.key).join(", ") || "padrão"}`,
+    { requirements: family.requirements ?? null },
+    { requirements },
+  );
+}
+
+/** Lista separada por vírgula → certificações, sem repetidas. */
+function readCertifications(form: FormData): string[] {
+  const text = field(form, "certifications", z.string().max(500));
+  const seen = new Set<string>();
+  return text
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter((s) => {
+      const key = s.toLowerCase();
+      if (!s || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+async function applyCertifications(
+  user: User,
+  family: ProductFamilyRow,
+  list: string[],
+) {
+  await getStore().update("product_families", family.id, {
+    requiredCertifications: list.length ? list : null,
+  });
+  await audit(
+    user,
+    "family.certifications",
+    "product_family",
+    family.code,
+    `${family.name}: ${list.join(", ") || "nenhuma"}`,
+    { requiredCertifications: family.requiredCertifications ?? null },
+    { requiredCertifications: list },
+  );
+}
+
+/** A agência escolhida (vazio = nenhuma); só agência ativa. */
+async function readAgency(form: FormData): Promise<string | null> {
+  const agencyId = field(form, "agencyId", z.string().max(64)) || null;
+  if (agencyId) {
+    const party = await getStore().get("parties", agencyId);
+    if (!party || party.type !== "agency" || !party.active)
+      throw new Error("invalid_agency");
+  }
+  return agencyId;
+}
+
+/** Grava a agência; os pedidos abertos ainda sem agência a recebem. */
+async function applyAgency(
+  user: User,
+  family: ProductFamilyRow,
+  agencyId: string | null,
+): Promise<number> {
+  await getStore().update("product_families", family.id, { agencyId });
+  const { applyFamilyAgency } = await import("@/lib/services/line-agency");
+  const applied = agencyId ? await applyFamilyAgency(family.code) : 0;
+  await audit(
+    user,
+    "family.agency",
+    "product_family",
+    family.code,
+    `${family.name}: ${agencyId ?? "sem agência"}; pedidos abertos atualizados: ${applied}`,
+    { agencyId: family.agencyId ?? null },
+    { agencyId },
+  );
+  return applied;
+}
+
+const promptsSchema = z.object({
+  descriptionPrompt: z.string().max(4000).nullable(),
+  marketingPrompt: z.string().max(4000).nullable(),
+  imagePrompt: z.string().max(4000).nullable(),
+  requiredAttributes: z.array(z.string().max(60)).max(30),
+  validationRules: z.array(z.string().max(300)).max(30),
+});
+
+/** Configuração de IA do formulário; nulo quando tudo vazio. */
+function readPrompts(form: FormData): LinePrompts | null {
+  const parsed: LinePrompts = promptsSchema.parse({
+    descriptionPrompt: str(form, "descriptionPrompt") || null,
+    marketingPrompt: str(form, "marketingPrompt") || null,
+    imagePrompt: str(form, "imagePrompt") || null,
+    requiredAttributes: parseList(str(form, "requiredAttributes")),
+    validationRules: parseList(str(form, "validationRules")),
+  });
+  const empty =
+    !parsed.descriptionPrompt &&
+    !parsed.marketingPrompt &&
+    !parsed.imagePrompt &&
+    parsed.requiredAttributes.length === 0 &&
+    parsed.validationRules.length === 0;
+  return empty ? null : parsed;
+}
+
+async function applyPrompts(
+  user: User,
+  family: ProductFamilyRow,
+  prompts: LinePrompts | null,
+) {
+  await getStore().update("product_families", family.id, { prompts });
+  await audit(
+    user,
+    "family.prompts",
+    "product_family",
+    family.code,
+    `${family.name}: ${prompts ? `atributos ${prompts.requiredAttributes?.join(", ") || "—"}` : "sem configuração"}`,
+    { prompts: family.prompts ?? null },
+    { prompts },
+  );
+}
+
 /** Checklist da Preparação da família (vazio = o padrão). */
 export async function saveFamilyRequirementsAction(form: FormData) {
   const user = await requireUser();
   await run(editBack(form), async () => {
     const family = await familyOf(user, form);
-    const text = field(form, "requirements", z.string().max(8000));
-    const requirements = parseRequirements(text);
-    await getStore().update("product_families", family.id, {
-      requirements: requirements.length ? requirements : null,
-    });
-    await audit(
-      user,
-      "family.requirements",
-      "product_family",
-      family.code,
-      `${family.name}: ${requirements.map((r) => r.key).join(", ") || "padrão"}`,
-      { requirements: family.requirements ?? null },
-      { requirements },
-    );
+    await applyRequirements(user, family, readRequirements(form));
     return back(family);
   });
 }
@@ -110,29 +243,7 @@ export async function setFamilyCertificationsAction(form: FormData) {
   const user = await requireUser();
   await run(editBack(form), async () => {
     const family = await familyOf(user, form);
-    const text = field(form, "certifications", z.string().max(500));
-    const seen = new Set<string>();
-    const list = text
-      .split(/[,;\n]/)
-      .map((s) => s.trim())
-      .filter((s) => {
-        const key = s.toLowerCase();
-        if (!s || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-    await getStore().update("product_families", family.id, {
-      requiredCertifications: list.length ? list : null,
-    });
-    await audit(
-      user,
-      "family.certifications",
-      "product_family",
-      family.code,
-      `${family.name}: ${list.join(", ") || "nenhuma"}`,
-      { requiredCertifications: family.requiredCertifications ?? null },
-      { requiredCertifications: list },
-    );
+    await applyCertifications(user, family, readCertifications(form));
     return back(family);
   });
 }
@@ -145,68 +256,58 @@ export async function setFamilyAgencyAction(form: FormData) {
   const user = await requireUser();
   await run(editBack(form), async () => {
     const family = await familyOf(user, form);
-    const store = getStore();
-    const agencyId = field(form, "agencyId", z.string().max(64)) || null;
-    if (agencyId) {
-      const party = await store.get("parties", agencyId);
-      if (!party || party.type !== "agency" || !party.active)
-        throw new Error("invalid_agency");
-    }
-    await store.update("product_families", family.id, { agencyId });
-    const { applyFamilyAgency } = await import("@/lib/services/line-agency");
-    const applied = agencyId ? await applyFamilyAgency(family.code) : 0;
-    await audit(
-      user,
-      "family.agency",
-      "product_family",
-      family.code,
-      `${family.name}: ${agencyId ?? "sem agência"}; pedidos abertos atualizados: ${applied}`,
-      { agencyId: family.agencyId ?? null },
-      { agencyId },
-    );
+    const applied = await applyAgency(user, family, await readAgency(form));
     return back(family, `&agencyApplied=${applied}`);
   });
 }
-
-const promptsSchema = z.object({
-  descriptionPrompt: z.string().max(4000).nullable(),
-  marketingPrompt: z.string().max(4000).nullable(),
-  imagePrompt: z.string().max(4000).nullable(),
-  requiredAttributes: z.array(z.string().max(60)).max(30),
-  validationRules: z.array(z.string().max(300)).max(30),
-});
 
 /** Configuração de IA e regras da família (nulo quando tudo vazio). */
 export async function saveFamilyPromptsAction(form: FormData) {
   const user = await requireUser();
   await run(editBack(form), async () => {
     const family = await familyOf(user, form);
-    const parsed: LinePrompts = promptsSchema.parse({
-      descriptionPrompt: str(form, "descriptionPrompt") || null,
-      marketingPrompt: str(form, "marketingPrompt") || null,
-      imagePrompt: str(form, "imagePrompt") || null,
-      requiredAttributes: parseList(str(form, "requiredAttributes")),
-      validationRules: parseList(str(form, "validationRules")),
-    });
-    const empty =
-      !parsed.descriptionPrompt &&
-      !parsed.marketingPrompt &&
-      !parsed.imagePrompt &&
-      parsed.requiredAttributes.length === 0 &&
-      parsed.validationRules.length === 0;
-    await getStore().update("product_families", family.id, {
-      prompts: empty ? null : parsed,
-    });
-    await audit(
-      user,
-      "family.prompts",
-      "product_family",
-      family.code,
-      `${family.name}: ${empty ? "sem configuração" : `atributos ${parsed.requiredAttributes.join(", ") || "—"}`}`,
-      { prompts: family.prompts ?? null },
-      { prompts: empty ? null : parsed },
-    );
+    await applyPrompts(user, family, readPrompts(form));
     return back(family);
+  });
+}
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * Salvar único da página da família (dono, 06/12/2026): checklist,
+ * certificações, agência e IA de uma vez. Tudo é validado antes de gravar
+ * (um campo recusado não deixa nada pela metade), e só a parte que mudou
+ * é gravada e vai para a auditoria. A agência, quando há, é aplicada de novo
+ * aos pedidos abertos sem agência, como no Salvar da agência de antes.
+ */
+export async function saveFamilyAction(form: FormData) {
+  const user = await requireUser();
+  await run(editBack(form), async () => {
+    const family = await familyOf(user, form);
+    const requirements = readRequirements(form);
+    const certifications = readCertifications(form);
+    const agencyId = await readAgency(form);
+    const prompts = readPrompts(form);
+    if (!same(requirements.length ? requirements : null, family.requirements))
+      await applyRequirements(user, family, requirements);
+    if (
+      !same(
+        certifications.length ? certifications : null,
+        family.requiredCertifications,
+      )
+    )
+      await applyCertifications(user, family, certifications);
+    let applied = 0;
+    if (agencyId !== (family.agencyId ?? null))
+      applied = await applyAgency(user, family, agencyId);
+    else if (agencyId) {
+      const { applyFamilyAgency } = await import("@/lib/services/line-agency");
+      applied = await applyFamilyAgency(family.code);
+    }
+    if (!same(prompts, family.prompts))
+      await applyPrompts(user, family, prompts);
+    return back(family, applied ? `&agencyApplied=${applied}` : "");
   });
 }
 

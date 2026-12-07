@@ -19,11 +19,12 @@ import {
 import { parseTerms } from "@/lib/supplier-terms";
 import { PaymentTermsEditor } from "@/components/payment-terms-editor";
 import { paymentTermsTexts } from "@/components/supplier-terms-text";
+import { savePartyRecordAction } from "../../actions/party-record";
 import {
-  saveSupplierProductionStartAction,
-  saveSupplierInvoiceDaysAction,
-  saveSupplierTermsAction,
-} from "../../actions/supplier-terms";
+  changeLoginEmailAction,
+  setPartnerLoginActiveAction,
+} from "../../actions/access-state";
+import { TabBar, TabInvalidOpener } from "@/components/tab-panels";
 import { getSettings } from "@/lib/settings";
 import { getT } from "@/i18n/server";
 import { LOCALE_NAMES, type Translate } from "@/i18n";
@@ -60,7 +61,7 @@ import {
   getPartnerTypeCatalog,
   loginRoleOfParty,
 } from "@/lib/services/partner-types";
-import { SubmitButton } from "@/components/submit-button";
+import { FormDoneSignal, SubmitButton } from "@/components/submit-button";
 import { listCertifications } from "@/lib/services/compliance";
 import { radarProblem } from "@/lib/services/operations";
 import { createUserAction } from "../../actions";
@@ -71,8 +72,6 @@ import {
 import { loginLabel, suggestLoginName } from "@/lib/auth/login-id";
 import { PartyProfile } from "@/components/party-profile";
 import { AccessCopy } from "@/components/access-copy";
-import { updatePartyExtraAction } from "../../actions/catalog";
-import { saveCustomerOperationAction } from "../../actions/vision";
 import { CertificationsSection } from "../../products/_components/certifications-section";
 import { listSupplierProducts } from "@/lib/services/product-suppliers";
 import { listColumns } from "@/lib/db/lookup";
@@ -120,6 +119,9 @@ const PRODUCT_COLUMNS = [
   "moq",
   "primaryPhotoDocumentId",
 ] as const;
+
+/** Formulário único da ficha em abas (dono, 06/12/2026). */
+const FORM_ID = "party-record-form";
 
 /** Parâmetros do endereço do cadastro (saved, error, login, rca, n). */
 export type RecordQuery = Record<string, string | string[] | undefined>;
@@ -255,13 +257,11 @@ export async function renderPartyRecord({
   const termsError = typeof error === "string" && error.startsWith("terms_");
   /* Erros da criação do login aparecem no quadro de acesso (âncora #access). */
   const userError = typeof error === "string" && error.startsWith("user_");
-  /* Erros do Grupo de produto (família) aparecem na seção dela (#families). */
-  const familyError =
-    typeof error === "string" &&
-    (error.startsWith("family_") || error.startsWith("families_"));
   const accessError = userError ? partyError(t, error) : null;
-  const errorText =
-    termsError || userError || familyError ? null : partyError(t, error);
+  // Com as abas (dono, 06/12/2026), o erro do Salvar único aparece no alto,
+  // à vista de qualquer aba; o da condição e o do Grupo de produto também
+  // ficam no quadro deles.
+  const errorText = userError ? null : partyError(t, error);
   const currentTerms = ordersSupplier
     ? parseTerms(party.paymentTerms ?? null)
     : null;
@@ -338,6 +338,54 @@ export async function renderPartyRecord({
     ),
   ];
 
+  // Ficha em abas com um Salvar só (dono, 06/12/2026; docs/EQUIPE_ACESSOS.md,
+  // "Ficha em abas"): os campos do cadastro ficam num formulário só, gravado
+  // pela barra fixa no pé; o que não é campo (gerar, desativar e reativar o
+  // login, alterar o e-mail do login, visitas, produtos e certificações)
+  // segue com o botão próprio dentro da aba.
+  const admin = isAdmin(user);
+  const showPayTab = ordersSupplier && (admin || canOpen(user, "finance"));
+  const showFamilies = servesFamilies(party.type) && isWellmix(user);
+  const tabs = [
+    { id: "cadastro", label: t("partyTabs.tab.registration") },
+    { id: "acesso", label: t("partyTabs.tab.access") },
+    ...(isCustomer
+      ? [{ id: "modalidade", label: t("partyTabs.tab.operation") }]
+      : []),
+    {
+      id: "sourcing",
+      label: ordersSupplier
+        ? t("partyTabs.tab.sourcingBank")
+        : t("partyTabs.tab.sourcing"),
+    },
+    ...(showPayTab
+      ? [{ id: "pagamento", label: t("partyTabs.tab.payment") }]
+      : []),
+    ...(showFamilies
+      ? [{ id: "familias", label: t("partyTabs.tab.families") }]
+      : []),
+    ...(quadros.visits
+      ? [{ id: "visitas", label: t("partyTabs.tab.visits") }]
+      : []),
+    ...(quadros.products
+      ? [{ id: "produtos", label: t("partyTabs.tab.products") }]
+      : []),
+    ...(quadros.certifications
+      ? [{ id: "certificacoes", label: t("partyTabs.tab.certifications") }]
+      : []),
+  ];
+  // Endereço desta ficha: os botões do login voltam para cá, na aba Acesso.
+  const recordPath = isCustomer
+    ? `/app/customers/${party.id}/edit`
+    : `/app/parties/${party.id}`;
+  const loginSaved =
+    typeof saved === "string" &&
+    ["user", "login_on", "login_off", "login_email"].includes(saved)
+      ? saved
+      : null;
+  const param = (v: string | string[] | undefined) =>
+    typeof v === "string" ? v : "";
+
   return (
     <>
       <PageHeader
@@ -363,7 +411,7 @@ export async function renderPartyRecord({
         }
         actions={
           <>
-            {/* O login nasce no quadro de acesso desta tela: atalho à vista. */}
+            {/* O login nasce na aba Acesso desta tela: atalho à vista. */}
             {loginRole ? (
               <LinkButton
                 href="#access"
@@ -381,12 +429,16 @@ export async function renderPartyRecord({
           </>
         }
       />
-      {saved && saved !== "terms" && saved !== "user" ? (
-        <Alert tone="success">
-          {saved === "operation"
-            ? t("operations.mode.saved")
-            : t("catalog.saved")}
-        </Alert>
+      {saved && saved !== "terms" && !loginSaved ? (
+        <div data-party-saved={typeof saved === "string" ? saved : ""}>
+          <Alert tone="success">
+            {saved === "operation"
+              ? t("operations.mode.saved")
+              : saved === "record"
+                ? t("partyTabs.saved")
+                : t("catalog.saved")}
+          </Alert>
+        </div>
       ) : null}
       {errorText ? <Alert tone="danger">{errorText}</Alert> : null}
       {rcaNotice === "listed" ? (
@@ -404,11 +456,30 @@ export async function renderPartyRecord({
         card={profileCard ?? null}
         t={t}
       />
-      {/* Dois cartões por linha no iPad/desktop: cadastro e usuários à esquerda; modalidade e sourcing/banco à direita. */}
-      <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
-        <div className="min-w-0 space-y-4">
-          <Card title={t("common.edit")}>
+
+      <TabBar
+        ariaLabel={t("partyTabs.label")}
+        storageKey={`party:${party.id}`}
+        tabs={tabs}
+      />
+      {/* Campo inválido numa aba escondida: abre a aba para o aviso aparecer. */}
+      <TabInvalidOpener formId={FORM_ID} />
+
+      {/* ---- Um formulário só: as abas com campos do cadastro ---- */}
+      <form
+        id={FORM_ID}
+        action={savePartyRecordAction}
+        className="mt-4"
+        data-party-record-form
+      >
+        {/* O Salvar fica fora do formulário: avisa o fim do envio. */}
+        <FormDoneSignal />
+        <input type="hidden" name="id" value={party.id} />
+
+        <div data-tab-panel="cadastro" className="space-y-4">
+          <Card title={t("partyTabs.tab.registration")}>
             <PartyForm
+              embedded
               party={party}
               t={t}
               types={typeOptions}
@@ -425,211 +496,11 @@ export async function renderPartyRecord({
               }
             />
           </Card>
-          {/* Acesso ao portal: o login nasce aqui, preso a este cadastro
-              (o Booking traz para cá o fornecedor sem login). */}
-          <div id="access" className="scroll-mt-24" data-party-access>
-            <Card title={t("partnerAccess.login.card")}>
-              {saved === "user" ? (
-                <div className="mb-3" data-party-access-saved>
-                  <Alert tone="success">
-                    {typeof savedLogin === "string" && savedLogin
-                      ? t("portalAccess.saved.login", {
-                          name: party.name,
-                          login: savedLogin.slice(0, 254),
-                        })
-                      : t("portalAccess.saved", { name: party.name })}
-                  </Alert>
-                </div>
-              ) : null}
-              {accessError ? (
-                <div className="mb-3">
-                  <Alert tone="danger">{accessError}</Alert>
-                </div>
-              ) : null}
-              {!users.some((u) => u.active) ? (
-                <div className="mb-3" data-party-no-access>
-                  <Alert tone="warning">
-                    {isAdmin(user)
-                      ? t("portalAccess.party.none")
-                      : t("portalAccess.party.noneAsk")}
-                  </Alert>
-                </div>
-              ) : null}
-              <p className="mb-3 text-xs text-zinc-500">
-                {t("portalAccess.party.linked", { name: party.name })}
-              </p>
-              {isAdmin(user) && accessProfile ? (
-                <p className="mb-3 text-sm" data-party-access-profile>
-                  <Link
-                    href={`/app/parties/access?profile=${encodeURIComponent(accessProfile.key)}`}
-                    className="font-medium text-brand-700 underline"
-                  >
-                    {t("partnerAccess.configure")}
-                  </Link>{" "}
-                  <span className="text-zinc-600">
-                    ·{" "}
-                    {t("partnerAccess.partyProfile", {
-                      profile: accessProfile.label,
-                    })}
-                  </span>
-                </p>
-              ) : null}
-              <ul className="mb-3 divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 text-sm">
-                {users.map((u) => (
-                  <li
-                    key={u.id}
-                    className="flex items-center justify-between gap-3 px-3 py-2"
-                  >
-                    <span className="min-w-0 break-words">
-                      <span className="font-medium text-zinc-900">
-                        {u.name}
-                      </span>{" "}
-                      <span className="text-zinc-500">
-                        · {loginLabel(u.email)}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1">
-                      {u.active ? null : (
-                        <Badge tone="neutral">
-                          {t("portalAccess.party.inactive")}
-                        </Badge>
-                      )}
-                      <Badge>
-                        <span data-party-login-role>{roleName(u.role)}</span>
-                      </Badge>
-                    </span>
-                  </li>
-                ))}
-                {users.length === 0 ? (
-                  <li className="px-3 py-2 text-zinc-500">
-                    {t("common.none")}
-                  </li>
-                ) : null}
-              </ul>
-              {!isAdmin(user) ? (
-                // Gerar login é dar acesso ao portal: só o administrador
-                // (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md, R5).
-                <div data-party-access-admin-only>
-                  <Alert tone="info">{t("portalAccess.adminOnly")}</Alert>
-                </div>
-              ) : !loginRole ? (
-                // Tipo criado no painel: ainda sem classe de login (a criação
-                // do acesso recusaria; docs/PARTNER_TYPES.md).
-                <div data-party-no-login-class>
-                  <Alert tone="info">{t("partnerTypes.noLogin")}</Alert>
-                </div>
-              ) : (
-                <form
-                  action={createUserAction}
-                  className="@container space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3"
-                >
-                  <input type="hidden" name="partyId" value={party.id} />
-                  <div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-6">
-                    <div className="min-w-0 @lg:col-span-3">
-                      <Field label={t("common.name")}>
-                        <Input
-                          name="name"
-                          defaultValue={
-                            users.length
-                              ? ""
-                              : (party.contactName ?? party.name)
-                          }
-                          required
-                        />
-                      </Field>
-                    </div>
-                    <div className="min-w-0 @lg:col-span-3">
-                      <Field
-                        label={t("portalAccess.login.label")}
-                        hint={t("portalAccess.login.hint")}
-                      >
-                        <Input
-                          name="login"
-                          defaultValue={loginSuggestion}
-                          autoCapitalize="none"
-                          autoCorrect="off"
-                          spellCheck={false}
-                          autoComplete="off"
-                          maxLength={254}
-                          required
-                        />
-                      </Field>
-                    </div>
-                    <div className="min-w-0 @lg:col-span-2">
-                      <Field label={t("common.role")}>
-                        <Select
-                          name="role"
-                          defaultValue={
-                            loginRole ?? roleForType[party.type] ?? "customer"
-                          }
-                        >
-                          {roles.map((r) => (
-                            <option key={r} value={r}>
-                              {roleName(r)}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                    </div>
-                    <div className="min-w-0 @lg:col-span-2">
-                      <Field label={t("common.language")}>
-                        <Select
-                          name="locale"
-                          defaultValue={isChina(party.country) ? "zh" : "pt"}
-                        >
-                          {LOCALES.map((l) => (
-                            <option key={l} value={l}>
-                              {LOCALE_NAMES[l]}
-                            </option>
-                          ))}
-                        </Select>
-                      </Field>
-                    </div>
-                    <div className="min-w-0 @lg:col-span-2">
-                      <Field
-                        label={t("login.password")}
-                        hint={t("portalAccess.password.hint", {
-                          n: PORTAL_MIN_PASSWORD,
-                        })}
-                      >
-                        <Input
-                          name="password"
-                          type="text"
-                          minLength={PORTAL_MIN_PASSWORD}
-                          maxLength={128}
-                          defaultValue={passwordSuggestion}
-                          autoComplete="off"
-                          required
-                        />
-                      </Field>
-                    </div>
-                  </div>
-                  <p className="text-xs text-zinc-500">
-                    {t("portalAccess.copy.hint")}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <AccessCopy
-                      labels={{
-                        copy: t("portalAccess.copy"),
-                        copied: t("portalAccess.copied"),
-                        empty: t("portalAccess.copy.empty"),
-                        portal: t("portalAccess.copy.portal"),
-                        login: t("portalAccess.login.label"),
-                        password: t("login.password"),
-                      }}
-                    />
-                    <SubmitButton variant="primary" data-party-access-create="">
-                      + {t("portalAccess.create")}
-                    </SubmitButton>
-                  </div>
-                </form>
-              )}
-            </Card>
-          </div>
         </div>
-        <div className="min-w-0 space-y-4">
-          {/* Visão de Produto: modalidade de operação do cliente (importação própria / via trade / outra) e RADAR. */}
-          {isCustomer ? (
+
+        {/* Visão de Produto: modalidade de operação do cliente (importação própria / via trade / outra) e RADAR. */}
+        {isCustomer ? (
+          <div data-tab-panel="modalidade" hidden className="space-y-4">
             <Card title={t("operations.mode.title")}>
               <p className="mb-3 text-xs text-zinc-500">
                 {t("operations.mode.hint")}
@@ -648,11 +519,7 @@ export async function renderPartyRecord({
                   </Alert>
                 </div>
               ) : null}
-              <form
-                action={saveCustomerOperationAction}
-                className="@container space-y-3"
-              >
-                <input type="hidden" name="partyId" value={party.id} />
+              <div className="@container" data-party-operation>
                 <div className="grid gap-3 @sm:grid-cols-2">
                   <Field label={t("operations.mode.operationMode")}>
                     <Select
@@ -698,18 +565,14 @@ export async function renderPartyRecord({
                     </Field>
                   </div>
                 </div>
-                <SubmitButton variant="secondary">
-                  {t("operations.mode.save")}
-                </SubmitButton>
-              </form>
+              </div>
             </Card>
-          ) : null}
+          </div>
+        ) : null}
+
+        <div data-tab-panel="sourcing" hidden className="space-y-4">
           <Card title={t("catalog.party.sourcing")}>
-            <form
-              action={updatePartyExtraAction}
-              className="@container space-y-3"
-            >
-              <input type="hidden" name="id" value={party.id} />
+            <div className="@container space-y-3" data-party-sourcing>
               <div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-6">
                 <div className="min-w-0 @lg:col-span-2">
                   <Field label={t("catalog.party.city")}>
@@ -825,154 +688,490 @@ export async function renderPartyRecord({
                   </div>
                 </fieldset>
               ) : null}
-              <SubmitButton variant="secondary">
-                {t("common.save")}
-              </SubmitButton>
-            </form>
+            </div>
           </Card>
-          {ordersSupplier && isAdmin(user) ? (
-            /* Início da produção: dias depois do contrato assinado, por
-               fornecedor (só o administrador). Vazio: o padrão das Configurações. */
-            <Card
-              title={
-                <span id="production-start" className="scroll-mt-24">
-                  {t("prodStart.title")}
-                </span>
-              }
-            >
-              <p className="mb-3 text-xs leading-relaxed text-zinc-500">
-                {t("prodStart.hint", {
-                  days: String(productionStart.fallback),
-                })}
-              </p>
-              {saved === "production" ? (
-                <div className="mb-3">
-                  <Alert tone="success">{t("prodStart.saved")}</Alert>
-                </div>
-              ) : null}
-              <form
-                action={saveSupplierProductionStartAction}
-                className="flex flex-wrap items-end gap-2"
-                data-production-start-form
+        </div>
+
+        {showPayTab ? (
+          <div
+            data-tab-panel="pagamento"
+            hidden
+            className="grid items-start gap-4 lg:grid-cols-2"
+          >
+            {admin ? (
+              /* Início da produção: dias depois do contrato assinado, por
+                 fornecedor (só o administrador). Vazio: o padrão das Configurações. */
+              <Card
+                title={
+                  <span id="production-start" className="scroll-mt-24">
+                    {t("prodStart.title")}
+                  </span>
+                }
               >
-                <input type="hidden" name="id" value={party.id} />
-                <Field label={t("prodStart.label")}>
-                  <Input
-                    name="productionStartDays"
-                    type="number"
-                    step="1"
-                    min="0"
-                    max="365"
-                    defaultValue={productionStart.own ?? ""}
-                    placeholder={String(productionStart.fallback)}
-                  />
-                </Field>
-                <SubmitButton variant="secondary">
-                  {t("common.save")}
-                </SubmitButton>
-              </form>
-            </Card>
-          ) : null}
-          {ordersSupplier && isAdmin(user) ? (
-            /* Fatura ativa (mapa R24): dias depois dos documentos do
-               embarque conferidos. Vazio: o padrão das Configurações. */
-            <Card
-              title={
-                <span id="invoice-days" className="scroll-mt-24">
-                  {t("supplierInvoice.title")}
-                </span>
-              }
-            >
-              <p className="mb-3 text-xs leading-relaxed text-zinc-500">
-                {t("supplierInvoice.hint", {
-                  days: String(invoiceDays.fallback),
-                })}
-              </p>
-              {saved === "invoice" ? (
-                <div className="mb-3">
-                  <Alert tone="success">{t("supplierInvoice.saved")}</Alert>
-                </div>
-              ) : null}
-              <form
-                action={saveSupplierInvoiceDaysAction}
-                className="flex flex-wrap items-end gap-2"
-                data-invoice-days-form
-              >
-                <input type="hidden" name="id" value={party.id} />
-                <Field label={t("supplierInvoice.label")}>
-                  <Input
-                    name="invoiceDays"
-                    type="number"
-                    step="1"
-                    min="0"
-                    max="365"
-                    defaultValue={invoiceDays.own ?? ""}
-                    placeholder={String(invoiceDays.fallback)}
-                  />
-                </Field>
-                <SubmitButton variant="secondary">
-                  {t("common.save")}
-                </SubmitButton>
-              </form>
-            </Card>
-          ) : null}
-          {ordersSupplier && canOpen(user, "finance") ? (
-            /* Condição de pagamento negociada com o fornecedor: os pedidos novos
-               copiam; vira parcelas em Contas a pagar. Financeiro: só o admin. */
-            <Card
-              title={
-                <span id="payment-terms" className="scroll-mt-24">
-                  {t("payTerms.title")}
-                </span>
-              }
-            >
-              <p className="mb-3 text-xs leading-relaxed text-zinc-500">
-                {t("payTerms.hint")}
-              </p>
-              {saved === "terms" ? (
-                <div className="mb-3">
-                  <Alert tone="success">{t("payTerms.saved")}</Alert>
-                </div>
-              ) : null}
-              {termsError ? (
-                <div className="mb-3">
-                  <Alert tone="danger">{partyError(t, error)}</Alert>
-                </div>
-              ) : null}
-              {!currentTerms ? (
-                <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                  {t("payTerms.empty")}
+                <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+                  {t("prodStart.hint", {
+                    days: String(productionStart.fallback),
+                  })}
                 </p>
-              ) : null}
-              <form action={saveSupplierTermsAction}>
-                <input type="hidden" name="id" value={party.id} />
-                <PaymentTermsEditor
-                  initial={currentTerms ?? []}
-                  bases={PAYMENT_TERM_BASES}
-                  texts={paymentTermsTexts(t)}
-                  locale={t.intl}
-                >
-                  <Field
-                    label={t("payTerms.note")}
-                    hint={t("payTerms.noteHint")}
-                  >
-                    <Textarea
-                      name="paymentTermsNote"
-                      maxLength={500}
-                      rows={2}
-                      defaultValue={party.paymentTermsNote ?? ""}
-                      placeholder={t("payTerms.notePlaceholder")}
+                {saved === "production" ? (
+                  <div className="mb-3">
+                    <Alert tone="success">{t("prodStart.saved")}</Alert>
+                  </div>
+                ) : null}
+                <div data-production-start-form>
+                  <Field label={t("prodStart.label")}>
+                    <Input
+                      name="productionStartDays"
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="365"
+                      defaultValue={productionStart.own ?? ""}
+                      placeholder={String(productionStart.fallback)}
                     />
                   </Field>
-                </PaymentTermsEditor>
+                </div>
+              </Card>
+            ) : null}
+            {admin ? (
+              /* Fatura ativa (mapa R24): dias depois dos documentos do
+                 embarque conferidos. Vazio: o padrão das Configurações. */
+              <Card
+                title={
+                  <span id="invoice-days" className="scroll-mt-24">
+                    {t("supplierInvoice.title")}
+                  </span>
+                }
+              >
+                <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+                  {t("supplierInvoice.hint", {
+                    days: String(invoiceDays.fallback),
+                  })}
+                </p>
+                {saved === "invoice" ? (
+                  <div className="mb-3">
+                    <Alert tone="success">{t("supplierInvoice.saved")}</Alert>
+                  </div>
+                ) : null}
+                <div data-invoice-days-form>
+                  <Field label={t("supplierInvoice.label")}>
+                    <Input
+                      name="invoiceDays"
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="365"
+                      defaultValue={invoiceDays.own ?? ""}
+                      placeholder={String(invoiceDays.fallback)}
+                    />
+                  </Field>
+                </div>
+              </Card>
+            ) : null}
+            {canOpen(user, "finance") ? (
+              /* Condição de pagamento negociada com o fornecedor: os pedidos novos
+                 copiam; vira parcelas em Contas a pagar. Gravar: só o admin
+                 (para os outros, só consulta). */
+              <div className="lg:col-span-2">
+                <Card
+                  title={
+                    <span id="payment-terms" className="scroll-mt-24">
+                      {t("payTerms.title")}
+                    </span>
+                  }
+                >
+                  <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+                    {t("payTerms.hint")}
+                  </p>
+                  {saved === "terms" ? (
+                    <div className="mb-3">
+                      <Alert tone="success">{t("payTerms.saved")}</Alert>
+                    </div>
+                  ) : null}
+                  {termsError ? (
+                    <div className="mb-3">
+                      <Alert tone="danger">{partyError(t, error)}</Alert>
+                    </div>
+                  ) : null}
+                  {!currentTerms ? (
+                    <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                      {t("payTerms.empty")}
+                    </p>
+                  ) : null}
+                  {admin ? (
+                    <input type="hidden" name="termsForm" value="1" />
+                  ) : null}
+                  <fieldset disabled={!admin} className="min-w-0">
+                    <PaymentTermsEditor
+                      noSave
+                      initial={currentTerms ?? []}
+                      bases={PAYMENT_TERM_BASES}
+                      texts={paymentTermsTexts(t)}
+                      locale={t.intl}
+                    >
+                      <Field
+                        label={t("payTerms.note")}
+                        hint={t("payTerms.noteHint")}
+                      >
+                        <Textarea
+                          name="paymentTermsNote"
+                          maxLength={500}
+                          rows={2}
+                          defaultValue={party.paymentTermsNote ?? ""}
+                          placeholder={t("payTerms.notePlaceholder")}
+                        />
+                      </Field>
+                    </PaymentTermsEditor>
+                  </fieldset>
+                </Card>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Grupo de produto (família) que o parceiro atende (dono, 18/11/2026;
+            docs/PARTNER_FAMILIES.md): Fornecedor, Trading, Supplier e Factory
+            entram na cotação de compra das linhas das famílias marcadas. */}
+        {showFamilies ? (
+          <div data-tab-panel="familias" hidden>
+            <PartyFamiliesCard
+              embedded
+              partyId={party.id}
+              screen="parties"
+              t={t}
+              admin={admin}
+              notice={
+                typeof query.families === "string" ? query.families : null
+              }
+              error={typeof error === "string" ? error : null}
+              synced={typeof query.n === "string" ? query.n : null}
+            />
+          </div>
+        ) : null}
+      </form>
+
+      {/* ---- Acesso ao portal: o login nasce aqui, preso a este cadastro
+          (o Booking traz para cá o fornecedor sem login). Os logins só se
+          gerenciam aqui (dono, 06/12/2026): criar, desativar e reativar e
+          alterar o e-mail do login. ---- */}
+      <div data-tab-panel="acesso" hidden className="mt-4">
+        <div id="access" className="scroll-mt-24" data-party-access>
+          <Card title={t("partnerAccess.login.card")}>
+            {saved === "user" ? (
+              <div className="mb-3" data-party-access-saved>
+                <Alert tone="success">
+                  {typeof savedLogin === "string" && savedLogin
+                    ? t("portalAccess.saved.login", {
+                        name: party.name,
+                        login: savedLogin.slice(0, 254),
+                      })
+                    : t("portalAccess.saved", { name: party.name })}
+                </Alert>
+              </div>
+            ) : null}
+            {loginSaved === "login_off" || loginSaved === "login_on" ? (
+              <div className="mb-3" data-account-login-saved={loginSaved}>
+                <Alert tone="success">
+                  {t(
+                    loginSaved === "login_off"
+                      ? "access.login.saved.off"
+                      : "access.login.saved.on",
+                    { name: param(savedLogin).slice(0, 120) },
+                  )}
+                </Alert>
+              </div>
+            ) : null}
+            {loginSaved === "login_email" ? (
+              <div className="mb-3" data-account-login-saved="login_email">
+                <Alert tone="success">
+                  {t("access.login.email.saved", {
+                    name: param(query.who).slice(0, 120),
+                    login: param(savedLogin).slice(0, 254),
+                  })}
+                </Alert>
+              </div>
+            ) : null}
+            {accessError ? (
+              <div className="mb-3">
+                <Alert tone="danger">{accessError}</Alert>
+              </div>
+            ) : null}
+            {!users.some((u) => u.active) ? (
+              <div className="mb-3" data-party-no-access>
+                <Alert tone="warning">
+                  {admin
+                    ? t("portalAccess.party.none")
+                    : t("portalAccess.party.noneAsk")}
+                </Alert>
+              </div>
+            ) : null}
+            <p className="mb-3 text-xs text-zinc-500">
+              {t("portalAccess.party.linked", { name: party.name })}
+            </p>
+            {admin && accessProfile ? (
+              <p className="mb-3 text-sm" data-party-access-profile>
+                <Link
+                  href={`/app/parties/access?profile=${encodeURIComponent(accessProfile.key)}`}
+                  className="font-medium text-brand-700 underline"
+                >
+                  {t("partnerAccess.configure")}
+                </Link>{" "}
+                <span className="text-zinc-600">
+                  ·{" "}
+                  {t("partnerAccess.partyProfile", {
+                    profile: accessProfile.label,
+                  })}
+                </span>
+              </p>
+            ) : null}
+            <ul className="mb-3 divide-y divide-zinc-100 rounded-xl border border-zinc-200/80 text-sm">
+              {users.map((u) => {
+                // Login da equipe preso ao cadastro (administrador ou
+                // operador) não se desativa nem troca o e-mail por aqui.
+                const manageable =
+                  admin && u.role !== "admin" && u.role !== "operator";
+                return (
+                  <li
+                    key={u.id}
+                    className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2"
+                  >
+                    <span className="min-w-0 break-words">
+                      <span className="font-medium text-zinc-900">
+                        {u.name}
+                      </span>{" "}
+                      <span className="text-zinc-500">
+                        · {loginLabel(u.email)}
+                      </span>
+                    </span>
+                    <span
+                      className="flex shrink-0 items-center gap-1"
+                      data-account-login={u.id}
+                      data-account-login-state={
+                        u.active ? "active" : "inactive"
+                      }
+                    >
+                      {u.active ? null : (
+                        <Badge tone="neutral">
+                          {t("portalAccess.party.inactive")}
+                        </Badge>
+                      )}
+                      <Badge>
+                        <span data-party-login-role>{roleName(u.role)}</span>
+                      </Badge>
+                      {/* Desativar e reativar o login: só o administrador
+                          (docs/EQUIPE_ACESSOS.md, R7). */}
+                      {manageable ? (
+                        <form action={setPartnerLoginActiveAction}>
+                          <input type="hidden" name="userId" value={u.id} />
+                          <input
+                            type="hidden"
+                            name="active"
+                            value={u.active ? "0" : "1"}
+                          />
+                          <input
+                            type="hidden"
+                            name="back"
+                            value={`${recordPath}#access`}
+                          />
+                          <SubmitButton
+                            variant="secondary"
+                            className="px-2.5 py-1 text-xs"
+                            confirmText={
+                              u.active
+                                ? t("access.login.confirmOff", { name: u.name })
+                                : undefined
+                            }
+                            data-account-login-toggle={u.active ? "off" : "on"}
+                          >
+                            {u.active
+                              ? t("access.login.deactivate")
+                              : t("access.login.reactivate")}
+                          </SubmitButton>
+                        </form>
+                      ) : null}
+                    </span>
+                    {/* Alterar o e-mail do login (dono, 20/11/2026;
+                        docs/EQUIPE_ACESSOS.md, seção 12): só o administrador.
+                        A conta do Supabase Auth troca junto; a senha
+                        continua e o login antigo deixa de entrar. */}
+                    {manageable ? (
+                      <details
+                        className="w-full"
+                        data-account-login-email={u.id}
+                      >
+                        <summary className="cursor-pointer text-xs font-medium text-brand-700 hover:text-brand-800">
+                          {t("access.login.email.change")}
+                        </summary>
+                        <form
+                          action={changeLoginEmailAction}
+                          className="mt-2 flex flex-wrap items-end gap-2"
+                        >
+                          <input type="hidden" name="userId" value={u.id} />
+                          <input
+                            type="hidden"
+                            name="back"
+                            value={`${recordPath}#access`}
+                          />
+                          <div className="min-w-0 flex-1 basis-64">
+                            <Field
+                              label={t("access.login.email.new")}
+                              hint={t("access.login.email.hint")}
+                            >
+                              <Input
+                                name="login"
+                                defaultValue={loginLabel(u.email)}
+                                required
+                                minLength={3}
+                                maxLength={254}
+                                autoComplete="off"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                data-account-login-email-input=""
+                              />
+                            </Field>
+                          </div>
+                          <SubmitButton
+                            variant="primary"
+                            className="px-2.5 py-1 text-xs"
+                            confirmText={t("access.login.email.confirm", {
+                              name: u.name,
+                            })}
+                            data-account-login-email-save=""
+                          >
+                            {t("access.login.email.save")}
+                          </SubmitButton>
+                        </form>
+                      </details>
+                    ) : null}
+                  </li>
+                );
+              })}
+              {users.length === 0 ? (
+                <li className="px-3 py-2 text-zinc-500">{t("common.none")}</li>
+              ) : null}
+            </ul>
+            {!admin ? (
+              // Gerar login é dar acesso ao portal: só o administrador
+              // (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md, R5).
+              <div data-party-access-admin-only>
+                <Alert tone="info">{t("portalAccess.adminOnly")}</Alert>
+              </div>
+            ) : !loginRole ? (
+              // Tipo criado no painel: ainda sem classe de login (a criação
+              // do acesso recusaria; docs/PARTNER_TYPES.md).
+              <div data-party-no-login-class>
+                <Alert tone="info">{t("partnerTypes.noLogin")}</Alert>
+              </div>
+            ) : (
+              <form
+                action={createUserAction}
+                className="@container space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3"
+              >
+                <input type="hidden" name="partyId" value={party.id} />
+                <div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-6">
+                  <div className="min-w-0 @lg:col-span-3">
+                    <Field label={t("common.name")}>
+                      <Input
+                        name="name"
+                        defaultValue={
+                          users.length ? "" : (party.contactName ?? party.name)
+                        }
+                        required
+                      />
+                    </Field>
+                  </div>
+                  <div className="min-w-0 @lg:col-span-3">
+                    <Field
+                      label={t("portalAccess.login.label")}
+                      hint={t("portalAccess.login.hint")}
+                    >
+                      <Input
+                        name="login"
+                        defaultValue={loginSuggestion}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        autoComplete="off"
+                        maxLength={254}
+                        required
+                      />
+                    </Field>
+                  </div>
+                  <div className="min-w-0 @lg:col-span-2">
+                    <Field label={t("common.role")}>
+                      <Select
+                        name="role"
+                        defaultValue={
+                          loginRole ?? roleForType[party.type] ?? "customer"
+                        }
+                      >
+                        {roles.map((r) => (
+                          <option key={r} value={r}>
+                            {roleName(r)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                  <div className="min-w-0 @lg:col-span-2">
+                    <Field label={t("common.language")}>
+                      <Select
+                        name="locale"
+                        defaultValue={isChina(party.country) ? "zh" : "pt"}
+                      >
+                        {LOCALES.map((l) => (
+                          <option key={l} value={l}>
+                            {LOCALE_NAMES[l]}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                  <div className="min-w-0 @lg:col-span-2">
+                    <Field
+                      label={t("login.password")}
+                      hint={t("portalAccess.password.hint", {
+                        n: PORTAL_MIN_PASSWORD,
+                      })}
+                    >
+                      <Input
+                        name="password"
+                        type="text"
+                        minLength={PORTAL_MIN_PASSWORD}
+                        maxLength={128}
+                        defaultValue={passwordSuggestion}
+                        autoComplete="off"
+                        required
+                      />
+                    </Field>
+                  </div>
+                </div>
+                <p className="text-xs text-zinc-500">
+                  {t("portalAccess.copy.hint")}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <AccessCopy
+                    labels={{
+                      copy: t("portalAccess.copy"),
+                      copied: t("portalAccess.copied"),
+                      empty: t("portalAccess.copy.empty"),
+                      portal: t("portalAccess.copy.portal"),
+                      login: t("portalAccess.login.label"),
+                      password: t("login.password"),
+                    }}
+                  />
+                  <SubmitButton variant="primary" data-party-access-create="">
+                    + {t("portalAccess.create")}
+                  </SubmitButton>
+                </div>
               </form>
-            </Card>
-          ) : null}
+            )}
+          </Card>
         </div>
       </div>
 
       {quadros.visits ? (
-        <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+        <div data-tab-panel="visitas" hidden className="mt-4">
           <Card
             title={t("catalog.party.visits")}
             actions={
@@ -1033,199 +1232,206 @@ export async function renderPartyRecord({
               </Table>
             )}
           </Card>
-          {quadros.products ? (
-            <div
-              id="party-products"
-              data-party-products-total={supplierProducts.length}
-            >
-              <Card
-                title={t("catalog.party.products.count", {
-                  n: supplierProducts.length.toLocaleString(t.intl),
-                })}
-                actions={
-                  <TextLink
-                    href={`/app/products?supplier=${encodeURIComponent(party.id)}`}
-                    className="text-xs"
-                  >
-                    {t("catalog.party.products.catalog")}
-                  </TextLink>
-                }
-              >
-                {supplierProducts.length > 0 ? (
-                  <form
-                    method="get"
-                    action="#party-products"
-                    className="mb-3 flex flex-wrap items-center gap-2"
-                  >
-                    <Input
-                      type="search"
-                      name="pq"
-                      defaultValue={productQuery}
-                      placeholder={t("catalog.party.products.search")}
-                      aria-label={t("catalog.party.products.search")}
-                      className="min-w-0 flex-1"
-                      data-party-products-search
-                    />
-                    <SubmitButton className="px-3 py-1.5 text-xs">
-                      {t("common.search")}
-                    </SubmitButton>
-                  </form>
-                ) : null}
-                {productPage.rows.length === 0 ? (
-                  <Empty>
-                    {supplierProducts.length === 0
-                      ? t("catalog.party.products.empty")
-                      : t("catalog.party.products.none")}
-                  </Empty>
-                ) : (
-                  /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
-                 SKU | Papel | Cód. fornecedor | Preço | MOQ, com a foto
-                 primeiro e o ícone de abrir o produto no fim. O preço segue
-                 só para quem vê o preço de compra (seesPrice). */
-                  <Table>
-                    <thead>
-                      <tr>
-                        <Th className="w-14">
-                          {t("catalog.party.products.photo")}
-                        </Th>
-                        <Th>{t("common.product")}</Th>
-                        <Th>{t("catalog.party.products.sku")}</Th>
-                        <Th>{t("common.role")}</Th>
-                        <Th>{t("catalog.supplierSku")}</Th>
-                        {seesPrice ? (
-                          <Th className="text-right">{t("common.price")}</Th>
-                        ) : null}
-                        <Th className="text-right">{t("catalog.moq")}</Th>
-                        <Th className="w-10">
-                          <span className="sr-only">{t("common.actions")}</span>
-                        </Th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {productPage.rows.map(
-                        ({ product: p, main, code, price, currency, moq }) => (
-                          <tr
-                            key={p.id}
-                            className={rowClass}
-                            data-party-product={p.id}
-                          >
-                            <Td>
-                              <HoverZoomPhoto
-                                photoId={p.primaryPhotoDocumentId ?? null}
-                              />
-                            </Td>
-                            <Td className="font-medium">
-                              <TextLink
-                                href={`/app/products/${p.id}`}
-                                className="text-zinc-900"
-                              >
-                                {p.name}
-                              </TextLink>
-                            </Td>
-                            <Td>
-                              <span className="font-mono text-xs">
-                                {p.sku || "—"}
-                              </span>
-                            </Td>
-                            <Td>
-                              {main
-                                ? t("productSuppliers.partyRole.main")
-                                : t("productSuppliers.partyRole.linked")}
-                            </Td>
-                            <Td>
-                              <span className="font-mono text-xs">
-                                {code || "—"}
-                              </span>
-                            </Td>
-                            {seesPrice ? (
-                              <Td className="whitespace-nowrap text-right tabular-nums">
-                                {price !== null
-                                  ? formatMoney(price, currency, t)
-                                  : "—"}
-                              </Td>
-                            ) : null}
-                            <Td className="text-right tabular-nums">
-                              {moq !== null ? moq.toLocaleString(t.intl) : "—"}
-                            </Td>
-                            <Td>
-                              <OpenLink
-                                href={`/app/products/${p.id}`}
-                                label={t("catalog.party.products.open")}
-                              />
-                            </Td>
-                          </tr>
-                        ),
-                      )}
-                    </tbody>
-                  </Table>
-                )}
-                {productPage.pages > 1 ? (
-                  <nav
-                    className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600"
-                    aria-label={t("catalog.party.products.pages")}
-                    data-party-products-pager
-                  >
-                    <span>
-                      {t("catalog.party.products.pageOf", {
-                        page: productPage.page,
-                        pages: productPage.pages,
-                        n: productPage.matched.toLocaleString(t.intl),
-                      })}
-                    </span>
-                    <span className="flex items-center gap-2">
-                      {productPage.page > 1 ? (
-                        <TextLink
-                          href={productPageHref(productPage.page - 1)}
-                          data-party-products-prev
-                        >
-                          ‹ {t("catalog.party.products.prev")}
-                        </TextLink>
-                      ) : null}
-                      {productPage.page < productPage.pages ? (
-                        <TextLink
-                          href={productPageHref(productPage.page + 1)}
-                          data-party-products-next
-                        >
-                          {t("catalog.party.products.next")} ›
-                        </TextLink>
-                      ) : null}
-                    </span>
-                  </nav>
-                ) : null}
-              </Card>
-            </div>
-          ) : null}
         </div>
       ) : null}
 
-      {/* Grupo de produto (família) que o parceiro atende (dono, 18/11/2026;
-          docs/PARTNER_FAMILIES.md): Fornecedor, Trading, Supplier e Factory
-          entram na cotação de compra das linhas das famílias marcadas. */}
-      {servesFamilies(party.type) && isWellmix(user) ? (
-        <PartyFamiliesCard
-          partyId={party.id}
-          screen="parties"
-          t={t}
-          admin={isAdmin(user)}
-          notice={typeof query.families === "string" ? query.families : null}
-          error={typeof error === "string" ? error : null}
-          synced={typeof query.n === "string" ? query.n : null}
-        />
+      {quadros.products ? (
+        <div data-tab-panel="produtos" hidden className="mt-4">
+          <div
+            id="party-products"
+            data-party-products-total={supplierProducts.length}
+          >
+            <Card
+              title={t("catalog.party.products.count", {
+                n: supplierProducts.length.toLocaleString(t.intl),
+              })}
+              actions={
+                <TextLink
+                  href={`/app/products?supplier=${encodeURIComponent(party.id)}`}
+                  className="text-xs"
+                >
+                  {t("catalog.party.products.catalog")}
+                </TextLink>
+              }
+            >
+              {supplierProducts.length > 0 ? (
+                <form
+                  method="get"
+                  action="#party-products"
+                  className="mb-3 flex flex-wrap items-center gap-2"
+                >
+                  <Input
+                    type="search"
+                    name="pq"
+                    defaultValue={productQuery}
+                    placeholder={t("catalog.party.products.search")}
+                    aria-label={t("catalog.party.products.search")}
+                    className="min-w-0 flex-1"
+                    data-party-products-search
+                  />
+                  <SubmitButton className="px-3 py-1.5 text-xs">
+                    {t("common.search")}
+                  </SubmitButton>
+                </form>
+              ) : null}
+              {productPage.rows.length === 0 ? (
+                <Empty>
+                  {supplierProducts.length === 0
+                    ? t("catalog.party.products.empty")
+                    : t("catalog.party.products.none")}
+                </Empty>
+              ) : (
+                /* Uma informação por coluna (dono, 06/12/2026): Foto | Produto |
+             SKU | Papel | Cód. fornecedor | Preço | MOQ, com a foto
+             primeiro e o ícone de abrir o produto no fim. O preço segue
+             só para quem vê o preço de compra (seesPrice). */
+                <Table>
+                  <thead>
+                    <tr>
+                      <Th className="w-14">
+                        {t("catalog.party.products.photo")}
+                      </Th>
+                      <Th>{t("common.product")}</Th>
+                      <Th>{t("catalog.party.products.sku")}</Th>
+                      <Th>{t("common.role")}</Th>
+                      <Th>{t("catalog.supplierSku")}</Th>
+                      {seesPrice ? (
+                        <Th className="text-right">{t("common.price")}</Th>
+                      ) : null}
+                      <Th className="text-right">{t("catalog.moq")}</Th>
+                      <Th className="w-10">
+                        <span className="sr-only">{t("common.actions")}</span>
+                      </Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {productPage.rows.map(
+                      ({ product: p, main, code, price, currency, moq }) => (
+                        <tr
+                          key={p.id}
+                          className={rowClass}
+                          data-party-product={p.id}
+                        >
+                          <Td>
+                            <HoverZoomPhoto
+                              photoId={p.primaryPhotoDocumentId ?? null}
+                            />
+                          </Td>
+                          <Td className="font-medium">
+                            <TextLink
+                              href={`/app/products/${p.id}`}
+                              className="text-zinc-900"
+                            >
+                              {p.name}
+                            </TextLink>
+                          </Td>
+                          <Td>
+                            <span className="font-mono text-xs">
+                              {p.sku || "—"}
+                            </span>
+                          </Td>
+                          <Td>
+                            {main
+                              ? t("productSuppliers.partyRole.main")
+                              : t("productSuppliers.partyRole.linked")}
+                          </Td>
+                          <Td>
+                            <span className="font-mono text-xs">
+                              {code || "—"}
+                            </span>
+                          </Td>
+                          {seesPrice ? (
+                            <Td className="whitespace-nowrap text-right tabular-nums">
+                              {price !== null
+                                ? formatMoney(price, currency, t)
+                                : "—"}
+                            </Td>
+                          ) : null}
+                          <Td className="text-right tabular-nums">
+                            {moq !== null ? moq.toLocaleString(t.intl) : "—"}
+                          </Td>
+                          <Td>
+                            <OpenLink
+                              href={`/app/products/${p.id}`}
+                              label={t("catalog.party.products.open")}
+                            />
+                          </Td>
+                        </tr>
+                      ),
+                    )}
+                  </tbody>
+                </Table>
+              )}
+              {productPage.pages > 1 ? (
+                <nav
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600"
+                  aria-label={t("catalog.party.products.pages")}
+                  data-party-products-pager
+                >
+                  <span>
+                    {t("catalog.party.products.pageOf", {
+                      page: productPage.page,
+                      pages: productPage.pages,
+                      n: productPage.matched.toLocaleString(t.intl),
+                    })}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {productPage.page > 1 ? (
+                      <TextLink
+                        href={productPageHref(productPage.page - 1)}
+                        data-party-products-prev
+                      >
+                        ‹ {t("catalog.party.products.prev")}
+                      </TextLink>
+                    ) : null}
+                    {productPage.page < productPage.pages ? (
+                      <TextLink
+                        href={productPageHref(productPage.page + 1)}
+                        data-party-products-next
+                      >
+                        {t("catalog.party.products.next")} ›
+                      </TextLink>
+                    ) : null}
+                  </span>
+                </nav>
+              ) : null}
+            </Card>
+          </div>
+        </div>
       ) : null}
 
       {/* Segunda Onda: certificações da fábrica (ISO, BSCI, auditorias). */}
       {quadros.certifications ? (
-        <Card title={t("catalog.cert.party.title")} className="mt-4">
-          <CertificationsSection
-            entity="party"
-            entityId={party.id}
-            certs={certs}
-            users={allUsers}
-            user={user}
-            t={t}
-          />
-        </Card>
+        <div data-tab-panel="certificacoes" hidden className="mt-4">
+          <Card title={t("catalog.cert.party.title")}>
+            <CertificationsSection
+              entity="party"
+              entityId={party.id}
+              certs={certs}
+              users={allUsers}
+              user={user}
+              t={t}
+            />
+          </Card>
+        </div>
       ) : null}
+
+      {/* Salvar sempre à vista, numa barra fixa no pé da tela (dono,
+          06/12/2026), como na ficha do produto e nas Configurações: fica fora
+          do formulário, ligado a ele pelo `form`. Um Salvar grava as abas
+          Cadastro, Modalidade, Sourcing e banco, Prazos e pagamento e
+          Grupo de produto. */}
+      <div
+        className="sticky bottom-0 z-10 -mx-4 mt-4 flex items-center justify-end gap-3 border-t border-zinc-200 bg-white/95 px-4 py-3 shadow-[0_-4px_12px_-6px_rgba(0,0,0,0.15)] backdrop-blur sm:mx-0 sm:rounded-t-lg sm:border sm:border-b-0"
+        data-party-save-bar
+      >
+        <span className="hidden text-xs text-zinc-500 sm:inline">
+          {t("partyTabs.saveHint")}
+        </span>
+        <SubmitButton form={FORM_ID} className="w-full py-3 sm:w-auto sm:py-2">
+          {t("common.save")}
+        </SubmitButton>
+      </div>
     </>
   );
 }

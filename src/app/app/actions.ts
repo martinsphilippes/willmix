@@ -1138,72 +1138,33 @@ export async function savePartyAction(form: FormData) {
   await run(id ? `/app/parties/${id}` : "/app/parties/new", async () => {
     assertWellmix(user);
     assertScreen(user, "parties");
-    const input = z
-      .object({
-        // Tipo de fábrica ("agency") ou criado no painel ("custom:<id>").
-        type: z.string().regex(/^(custom:)?[A-Za-z0-9_-]{1,64}$/),
-        name: z.string().min(2),
-        country: z.string().nullable(),
-        email: z.string().email().nullable(),
-        phone: z.string().nullable(),
-        taxId: z.string().nullable(),
-        notes: z.string().nullable(),
-        active: z.boolean(),
-      })
-      .parse({
-        type: str(form, "type"),
-        name: str(form, "name"),
-        country: str(form, "country") || null,
-        email: str(form, "email") || null,
-        phone: str(form, "phone") || null,
-        taxId: str(form, "taxId") || null,
-        notes: str(form, "notes") || null,
-        // Cadastro novo nasce ativo: o formulário de criação não tem a caixa
-        // de status, e sem isto todo parceiro novo nascia inativo e ficava
-        // fora das listas de escolha (ex.: responsável pelo booking). Na
-        // edição vale a caixa (o hidden "off" vem antes do checkbox: só a
-        // lista diz se "on" foi enviado).
-        active: id ? form.getAll("active").includes("on") : true,
-      });
+    // Leitura e gravação do cadastro em src/lib/services/party-record-save.ts
+    // (a mesma do Salvar único da ficha em abas, dono, 06/12/2026).
+    const partySave = await import("@/lib/services/party-record-save");
+    if (id) {
+      const change = await partySave.preparePartyMain(id, form);
+      const type = await partySave.applyPartyMain(user, change);
+      // Cliente: o cadastro em Cadastros → Clientes (etapa 4).
+      return type === "customer"
+        ? `/app/customers/${id}/edit`
+        : `/app/parties/${id}`;
+    }
+    const { input } = partySave.parsePartyMainInput(form, false);
     const store = getStore();
-    // O tipo sai do catálogo (docs/PARTNER_TYPES.md): inativo só continua no
-    // cadastro que já o tinha.
+    // O tipo sai do catálogo (docs/PARTNER_TYPES.md).
     const { resolvePartyType } = await import("@/lib/services/partner-types");
-    const existing = id ? await store.get("parties", id) : null;
-    if (id && !existing) throw new Error("not_found");
-    const resolved = await resolvePartyType(input.type, existing);
+    const resolved = await resolvePartyType(input.type, null);
     // A coluna do tipo criado só vai ao banco quando há o que gravar (o
     // cadastro continua salvando antes de o esquema ser publicado).
     const parsed = {
       ...input,
       type: resolved.type,
-      ...(resolved.partnerTypeId || existing?.partnerTypeId
+      ...(resolved.partnerTypeId
         ? { partnerTypeId: resolved.partnerTypeId }
         : {}),
     };
-    // Fornecedor/cliente novo ou alterado vai para o Sankhya (fase 3).
+    // Fornecedor/cliente novo vai para o Sankhya (fase 3).
     const { syncSoon } = await import("@/lib/integrations/sankhya-sync");
-    // RCA responsável (só no cadastro de cliente; docs/CUSTOMER_RCA.md): o
-    // código do vendedor do Sankhya, "0" = sem RCA.
-    const rcaCode = form.has("rcaCode")
-      ? z
-          .string()
-          .regex(/^\d{1,10}$/)
-          .parse(str(form, "rcaCode"))
-      : null;
-    if (id) {
-      await store.update("parties", id, parsed);
-      await audit(user, "party.update", "party", id, parsed.name);
-      if (rcaCode !== null && resolved.type === "customer") {
-        const { setCustomerRca } = await import("@/lib/services/rca");
-        await setCustomerRca(user, id, rcaCode);
-      }
-      await syncSoon(user, "party", id);
-      // Cliente: o cadastro em Cadastros → Clientes (etapa 4).
-      return resolved.type === "customer"
-        ? `/app/customers/${id}/edit`
-        : `/app/parties/${id}`;
-    }
     const party = await store.create("parties", {
       ...PARTY_EXTRA_DEFAULTS,
       ...parsed,

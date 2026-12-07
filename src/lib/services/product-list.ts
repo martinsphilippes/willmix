@@ -201,3 +201,96 @@ export function productPhotoList(
   }
   return out;
 }
+
+/**
+ * Colunas que ordenam o catálogo inteiro ao clicar no cabeçalho (dono,
+ * 06/12/2026: "clicar no cabeçalho ordena o catálogo inteiro, e não só a
+ * página"). `price` só para quem vê o preço de compra: sem a permissão, a
+ * ordem pelo preço não existe (nem pelo endereço), para não revelar o preço.
+ */
+export const PRODUCT_SORT_KEYS = [
+  "name",
+  "approval",
+  "category",
+  "sku",
+  "supplierSku",
+  "line",
+  "price",
+  "moq",
+  "boxQty",
+  "cbm",
+  "material",
+  "color",
+  "supplier",
+  "source",
+  "sheet",
+] as const;
+export type ProductSortKey = (typeof PRODUCT_SORT_KEYS)[number];
+
+export interface ProductSort {
+  key: ProductSortKey;
+  desc: boolean;
+}
+
+/**
+ * Lê a ordem da coluna da URL: `?sort=coluna` (crescente) ou `?sort=-coluna`
+ * (decrescente), o mesmo formato das outras listas ordenadas no servidor
+ * (src/lib/server-table.ts); `?dir=desc` também vale. Coluna desconhecida,
+ * ou o preço sem "Ver preço de compra": sem ordem de coluna.
+ */
+export function readProductSort(
+  sp: { sort?: string | string[]; dir?: string | string[] },
+  options: { seesPrice: boolean },
+): ProductSort | null {
+  const one = (v: string | string[] | undefined) =>
+    ((Array.isArray(v) ? v[0] : v) ?? "").trim();
+  const raw = one(sp.sort);
+  const key = raw.replace(/^-/, "") as ProductSortKey;
+  if (!(PRODUCT_SORT_KEYS as readonly string[]).includes(key)) return null;
+  if (key === "price" && !options.seesPrice) return null;
+  return { key, desc: raw.startsWith("-") || one(sp.dir) === "desc" };
+}
+
+/** `?sort=` da ordem (nula: sem ordem de coluna). */
+export function productSortParam(sort: ProductSort | null): string | null {
+  return sort ? `${sort.desc ? "-" : ""}${sort.key}` : null;
+}
+
+export type ProductSortValue = string | number | null | undefined;
+
+const sortCollator = new Intl.Collator("pt-BR", {
+  numeric: true,
+  sensitivity: "base",
+});
+
+/**
+ * O catálogo inteiro (já filtrado) na ordem da coluna, antes de dividir em
+ * páginas. Texto sem acento nem caixa e com número natural; número pelo
+ * valor; vazio ("—") sempre no fim, nas duas direções; empate fica na ordem
+ * de antes (nome ou mais recentes, a do seletor "Ordem").
+ */
+export function sortProductsBy<T>(
+  products: readonly T[],
+  sort: ProductSort | null,
+  valueOf: (p: T, key: ProductSortKey) => ProductSortValue,
+): T[] {
+  if (!sort) return [...products];
+  const empty = (v: ProductSortValue): v is null | undefined | "" =>
+    v === null ||
+    v === undefined ||
+    (typeof v === "number" && Number.isNaN(v)) ||
+    (typeof v === "string" && (!v.trim() || v.trim() === "—"));
+  const rows = products.map((p, i) => ({ p, i, v: valueOf(p, sort.key) }));
+  rows.sort((a, b) => {
+    const ea = empty(a.v);
+    const eb = empty(b.v);
+    if (ea || eb) return ea === eb ? a.i - b.i : ea ? 1 : -1;
+    let r: number;
+    if (typeof a.v === "number" && typeof b.v === "number") r = a.v - b.v;
+    else if (typeof a.v === "number") r = -1;
+    else if (typeof b.v === "number") r = 1;
+    else r = sortCollator.compare(String(a.v).trim(), String(b.v).trim());
+    return (sort.desc ? -r : r) || a.i - b.i;
+  });
+  return rows.map((r) => r.p);
+}
