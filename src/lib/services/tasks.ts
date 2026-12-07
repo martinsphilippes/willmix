@@ -1245,6 +1245,7 @@ export async function pendingTasksFor(
           title: `Avalie a compra: pedido #${order.number}`,
           detail: "Como foi a experiência? Quer repor?",
           link: `/app/orders/${order.id}#after-sales`,
+          orderId: order.id,
           dueAt: null,
           orderNumber: order.number,
           customerId: order.customerId,
@@ -1336,6 +1337,7 @@ export async function pendingTasksFor(
             detail: `${f.totalCbm ?? "?"} m³ · ${f.cartons ?? "?"} cx · ${f.grossWeightKg ?? "?"} kg`,
             link: `/app/freight/${f.id}`,
             chat: { orderId: order.id },
+            orderId: order.id,
             dueAt: null,
           },
           now,
@@ -1511,6 +1513,7 @@ export async function pendingTasksFor(
             title: p.title,
             detail: p.detail,
             link: `/app/orders/${p.order.id}#production`,
+            orderId: p.order.id,
             dueAt: p.dueAt,
             requestId: p.order.requestId,
             sinceAt: p.sinceAt ?? null,
@@ -1651,6 +1654,10 @@ export async function pendingTasksFor(
                 }
               : {}),
             link: p.link ?? `/app/orders/${p.order.id}#import-flow`,
+            // O pedido (uma linha por pedido na tela do passo, Pedido nas
+            // Pendências; docs/FLOW_MENU.md, "Tabelas dos passos"). A
+            // Certificação é por produto e segue como antes.
+            ...(cert ? {} : { orderId: p.order.id }),
             stepKey: assignOcp ? "assign" : p.key,
             dueAt: null,
             requestId: p.order.requestId,
@@ -1688,6 +1695,7 @@ export async function pendingTasksFor(
               detail: ptText(detail, values),
               text: { title, detail, values },
               link: `/app/orders/${p.order.id}/real-media`,
+              orderId: p.order.id,
               dueAt: null,
               requestId: p.order.requestId,
               orderNumber: p.order.number,
@@ -1725,6 +1733,7 @@ export async function pendingTasksFor(
                 values,
               },
               link: `/app/orders/${order.id}#samples`,
+              orderId: order.id,
               dueAt: null,
               requestId: order.requestId,
               orderNumber: order.number,

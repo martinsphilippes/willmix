@@ -20,6 +20,7 @@ import {
 import { loadOrderCells } from "@/lib/services/order-cells";
 import { turnTone, turnWaitingKey, type TurnParty } from "@/lib/turn";
 import { FlowCases, caseDetail, caseTitle } from "./flow-cases";
+import { productPhotoList } from "@/lib/services/product-list";
 import {
   OrderStandardHeads,
   OrderTermsTds,
@@ -458,9 +459,41 @@ export async function StepOrdersTable({
       ) : null}
       {others.length ? (
         <Card title={t("stepOrders.others")}>
-          <FlowCases step={step} tasks={others} t={t} now={now} />
+          <FlowCases
+            step={step}
+            tasks={others}
+            t={t}
+            now={now}
+            photos={await casePhotos(others)}
+          />
         </Card>
       ) : null}
     </div>
   );
+}
+
+/**
+ * Foto de cada produto dos casos por produto (Vendas → Ofertas), para a
+ * primeira coluna da tabela; nada quando nenhum caso é de produto.
+ */
+async function casePhotos(
+  tasks: Task[],
+): Promise<Map<string, string> | undefined> {
+  const ids = [
+    ...new Set(tasks.map((x) => x.productId).filter((x): x is string => !!x)),
+  ];
+  if (!ids.length) return undefined;
+  const store = getStore();
+  const [products, photos] = await Promise.all([
+    store.list("products", { filter: { id: ids } }).catch(() => []),
+    store
+      .list("product_photos", { filter: { productId: ids } })
+      .catch(() => []),
+  ]);
+  const out = new Map<string, string>();
+  for (const p of products) {
+    const first = productPhotoList(p, photos)[0]?.documentId;
+    if (first) out.set(p.id, first);
+  }
+  return out;
 }

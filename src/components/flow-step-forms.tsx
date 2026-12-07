@@ -24,6 +24,9 @@ import { recordSalesOfferAction } from "@/app/app/actions/sales-offers";
 import { decideOfferAction } from "@/app/app/actions/sales-orders";
 import { PartyPicker } from "./party-picker";
 import { partyPickerLabels } from "./party-picker-labels";
+import { PhotoGallery } from "./photo-gallery";
+import { galleryProps } from "./photo-gallery-props";
+import { productPhotoList } from "@/lib/services/product-list";
 
 /*
  * Tela própria de cada item (`ownScreenOf`) e o registro das Amostras e
@@ -128,6 +131,20 @@ export async function FlowSalesWork({
         })
       : Promise.resolve([]),
   ]);
+  // Foto do produto na primeira coluna do histórico das Ofertas (regra 4
+  // das tabelas dos passos, docs/FLOW_MENU.md).
+  const productPhotos = new Map<string, string>();
+  if (!sample && products.length) {
+    const photos = await getStore()
+      .list("product_photos", {
+        filter: { productId: products.map((p) => p.id) },
+      })
+      .catch(() => []);
+    for (const p of products) {
+      const first = productPhotoList(p, photos)[0]?.documentId;
+      if (first) productPhotos.set(p.id, first);
+    }
+  }
   const returnTo = pathOf(step);
   const what = (o: { orderId: string | null; productId: string | null }) =>
     o.orderId
@@ -145,8 +162,12 @@ export async function FlowSalesWork({
               <StepActionBlock
                 key={c.orderId ?? c.productId ?? c.title}
                 t={t}
+                // Amostra: "Amostras do pedido #n no Brasil"; produto: o nome
+                // do produto (o caso traz a ação no título).
                 title={
-                  c.text ? t(c.text.title, taskTextValues(t, c.text)) : c.title
+                  c.text && sample
+                    ? t(c.text.title, taskTextValues(t, c.text))
+                    : c.title
                 }
                 by={t("flow.sales.by.sales")}
                 data={{
@@ -203,6 +224,9 @@ export async function FlowSalesWork({
           <Table tools={false}>
             <thead>
               <tr>
+                {sample ? null : (
+                  <Th className="w-14">{t("stepProducts.col.photo")}</Th>
+                )}
                 <Th>{t("flow.sales.when")}</Th>
                 <Th>
                   {sample ? t("flow.all.order") : t("flow.order.product")}
@@ -216,6 +240,25 @@ export async function FlowSalesWork({
             <tbody>
               {offers.map((o) => (
                 <tr key={o.id} className={rowClass} data-flow-sales-offer>
+                  {sample ? null : (
+                    <Td className="w-14" data-flow-sales-offer-photo>
+                      <PhotoGallery
+                        name={what(o)}
+                        className="h-10 w-10"
+                        {...galleryProps(
+                          t,
+                          o.productId && productPhotos.get(o.productId)
+                            ? [
+                                {
+                                  documentId: productPhotos.get(o.productId)!,
+                                  kind: null,
+                                },
+                              ]
+                            : [],
+                        )}
+                      />
+                    </Td>
+                  )}
                   <Td className="whitespace-nowrap">
                     {formatDate(o.offeredAt, t)}
                   </Td>

@@ -20,6 +20,8 @@ import {
   formatDate,
   rowClass,
 } from "./ui";
+import { PhotoGallery } from "./photo-gallery";
+import { galleryProps } from "./photo-gallery-props";
 
 /*
  * Casos de um passo do fluxo (docs/FLOW_MENU.md): o que espera ação do login,
@@ -66,11 +68,18 @@ export function FlowCases({
   t,
   now = new Date(),
   suppliers,
+  photos,
 }: {
   step: FlowStep;
   tasks: Task[];
   t: Translate;
   now?: Date;
+  /**
+   * Casos por produto (Vendas → Ofertas): a foto do produto na primeira
+   * coluna (regra 4 das tabelas dos passos, docs/FLOW_MENU.md), produto →
+   * documento da foto.
+   */
+  photos?: Map<string, string>;
   /** Fornecedor de cada pedido (pedido → nome); só para a Wellmix. */
   suppliers?: Map<string, string>;
 }) {
@@ -79,6 +88,9 @@ export function FlowCases({
     <Table>
       <thead>
         <tr>
+          {photos ? (
+            <Th className="w-14">{t("stepProducts.col.photo")}</Th>
+          ) : null}
           <Th>{t("flow.cases.what")}</Th>
           <Th>{t("flow.cases.detail")}</Th>
           <Th>{t("flow.cases.order")}</Th>
@@ -105,6 +117,25 @@ export function FlowCases({
               data-flow-case-item={productOfCase(step, task) ?? undefined}
               className={cx(rowClass, "group/row")}
             >
+              {photos ? (
+                <Td className="w-14" data-flow-case-photo>
+                  <PhotoGallery
+                    name={caseDetail(task, step, t) || caseTitle(task, t)}
+                    className="h-10 w-10"
+                    {...galleryProps(
+                      t,
+                      task.productId && photos.get(task.productId)
+                        ? [
+                            {
+                              documentId: photos.get(task.productId)!,
+                              kind: null,
+                            },
+                          ]
+                        : [],
+                    )}
+                  />
+                </Td>
+              ) : null}
               {/* Uma informação por coluna (dono, 05/12/2026). */}
               <Td className="font-medium text-zinc-900">
                 {caseTitle(task, t)}

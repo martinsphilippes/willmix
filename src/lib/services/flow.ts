@@ -308,9 +308,11 @@ export const flowSalesCasesFor = cache(
         kind: "sales_product",
         title: product.name,
         detail: "",
+        // Uma informação por coluna (docs/FLOW_MENU.md): "O que espera" é a
+        // ação; o produto vai no Detalhe (e na foto da primeira coluna).
         text: {
-          title: "flow.sales.product.title",
-          detail: "flow.sales.product.detail",
+          title: "flow.sales.product.detail",
+          detail: "flow.sales.product.title",
           values: { name: product.name },
         },
         link: "/app/flow/sales/offers",
@@ -357,22 +359,20 @@ export const flowBookCasesFor = cache(
         .catch(() => []);
       return lots
         .filter((lot) => ownsParty(user, lot.partnerId ?? null))
-        .map(
-          (lot): FlowCase => ({
-            ...looseCase,
-            kind: "partner_book_preparing",
-            title: lot.fileName,
-            detail: "",
-            text: {
-              title: "flow.books.preparing.title",
-              detail: "flow.books.preparing.detail",
-              values: { name: lot.fileName },
-            },
-            link: `/app/booking/${lot.id}`,
-            sinceAt: lot.createdAt,
-            group: "partner_book_preparing",
-          }),
-        );
+        .map((lot): FlowCase => ({
+          ...looseCase,
+          kind: "partner_book_preparing",
+          title: lot.fileName,
+          detail: "",
+          text: {
+            title: "flow.books.preparing.title",
+            detail: "flow.books.preparing.detail",
+            values: { name: lot.fileName },
+          },
+          link: `/app/booking/${lot.id}`,
+          sinceAt: lot.createdAt,
+          group: "partner_book_preparing",
+        }));
     }
     const lots = await store
       .list("booking_lots", { filter: { status: "draft" } })
@@ -384,23 +384,21 @@ export const flowBookCasesFor = cache(
       .filter((lot) =>
         lot.ownerUserId ? ownsUser(user, lot.ownerUserId) : supervisor,
       )
-      .map(
-        (lot): FlowCase => ({
-          ...looseCase,
-          kind: "book_draft",
-          title: `Book nº ${lot.number}`,
-          detail: lot.fileName,
-          text: {
-            title: "flow.books.draft.title",
-            detail: "flow.books.draft.detail",
-            values: { n: lot.number, name: lot.fileName },
-          },
-          link: `/app/booking/${lot.id}`,
-          ownerUserId: lot.ownerUserId ?? null,
-          sinceAt: lot.statusChangedAt ?? lot.createdAt,
-          group: "book_draft",
-        }),
-      );
+      .map((lot): FlowCase => ({
+        ...looseCase,
+        kind: "book_draft",
+        title: `Book nº ${lot.number}`,
+        detail: lot.fileName,
+        text: {
+          title: "flow.books.draft.title",
+          detail: "flow.books.draft.detail",
+          values: { n: lot.number, name: lot.fileName },
+        },
+        link: `/app/booking/${lot.id}`,
+        ownerUserId: lot.ownerUserId ?? null,
+        sinceAt: lot.statusChangedAt ?? lot.createdAt,
+        group: "book_draft",
+      }));
   },
 );
 
