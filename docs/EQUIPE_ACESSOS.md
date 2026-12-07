@@ -74,6 +74,22 @@ Pedido do dono: a tabela de parceiros igual ao Sankhya, sem a mais nem a menos, 
   - O parceiro editado no portal e ainda não enviado fica protegido da carga até o envio passar. O Supplier/Trading ou a Factory nascidos no portal são reconhecidos na carga pelo documento ou pelo nome.
 - **Testes**: `tests/unit/partners-list.test.ts` (aba de cada tipo, Outros, contagem) e os E2E que filtravam pelo seletor passaram a usar a aba.
 
+### 3.2 Transportadoras (dono, 07/12/2026)
+
+Pedido do dono: a carga trazia todo parceiro da `VW_AD_FORNECEDOR_WELL` como Fornecedor, também as transportadoras. O Sankhya marca a transportadora em `TGFPAR.TRANSPORTADORA` (na view, `E_TRANSPORTADORA`).
+
+- **Aba Transportadora** em Equipe Externa, entre Factory e Outros (`type=carrier`), como Trading e Factory. O tipo Transportadora saiu do seletor de Outros.
+- **Carga** (`sankhyaPartnerType`, `carrierFlag` em `src/lib/sankhya-supplier.ts`; `carrierMatch` em `src/lib/integrations/sankhya-import.ts`):
+  - o Fornecedor comum com `E_TRANSPORTADORA = S` vira Transportadora (na produção, 440 em 07/12/2026);
+  - a Trading ou Factory classificada no Sankhya (`TIPO_FORNECEDOR`) ou reclassificada no portal (Despachante, Agência...) fica como está, mesmo com a marca (9 Tradings de vidro e cerâmica têm a marca hoje);
+  - a Transportadora que perde a marca no Sankhya volta a ser Fornecedor;
+  - a Transportadora que já existe no portal com o mesmo código é o cadastro da linha (não nasce outra);
+  - pela TGFPAR (se a view falhar), a mesma regra, com a coluna `TRANSPORTADORA`.
+- **Campos de transportadora**: o Transportador e o Re-despacho da Nova solicitação (Encomendas, TS, Venda e Reposição), a transportadora da ordem de venda, a sugestão pelo porto na Entrega, a confirmação do cliente e o cadastro do pedido já liam só o tipo Transportadora (e, no Sankhya, só `TRANSPORTADORA = 'S'`, `src/lib/services/delivery-carriers.ts`). Com a carga, as transportadoras do Sankhya passam a estar no portal. A "Transportadora padrão" de Itapoá e dos demais portos (Configurações → Entrega e containers) virou lista com busca das Transportadoras (o valor continua o nome do cadastro).
+- **Envio ao Sankhya**: a Transportadora alterada no portal vai com `TRANSPORTADORA = S` (antes ia como `CLIENTE = S`; `partnerValues`).
+- **Em aberto**: 6 transportadoras criadas no portal (FENIX LOG, BLU LOGISTICS, FITLOG, EDUAL TRANSPORTES, WEST LOG e EDUAL OPERADOR LOGISTICO) têm um Fornecedor gêmeo com o mesmo código, sem pedidos. A carga atualiza a Transportadora e deixa o gêmeo como está; juntar os dois espera o dono.
+- **Testes**: `tests/unit/sankhya-carrier.test.ts` e `tests/unit/partners-list.test.ts`.
+
 ## 4. Estados de cadastro e login (etapa 2)
 
 O cadastro (da empresa parceira ou cliente, `parties.active`) e o login (`users.active`) têm estados próprios. A pessoa só entra com o **login ativo** e, com a regra ligada, com o **cadastro ativo** também; as telas e as ações seguem as permissões de sempre.

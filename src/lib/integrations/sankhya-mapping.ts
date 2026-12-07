@@ -230,6 +230,11 @@ export const ENTITY_MAPS: Record<SankhyaEntityKey, EntityMap> = {
         note: "FORNECEDOR = S → supplier; CLIENTE = S → customer (os dois: dois cadastros)",
       },
       { sankhya: "CLIENTE", portal: null },
+      {
+        sankhya: "TRANSPORTADORA",
+        portal: null,
+        note: "TRANSPORTADORA = S → carrier (Transportadora; dono, 07/12/2026)",
+      },
       { sankhya: "ATIVO", portal: "active", transform: "sn" },
       {
         sankhya: "CODCID",

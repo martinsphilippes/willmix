@@ -36,7 +36,7 @@ const rows = (page: Page) => page.locator("[data-party-row]");
 async function chooseType(page: Page, text: string, value: string) {
   // Fornecedor, Trading e Factory são abas (dono, 03/12/2026); os outros
   // tipos, o seletor com busca dentro da aba Outros.
-  if (["supplier", "trading", "factory"].includes(value)) {
+  if (["supplier", "trading", "factory", "carrier"].includes(value)) {
     await page.locator(`[data-parties-type-tab="${value}"]`).click();
     await page.waitForURL(new RegExp(`type=${value}`));
     return;

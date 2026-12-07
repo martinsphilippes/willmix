@@ -44,7 +44,7 @@ async function openModule(page: Page, key: string) {
 async function chooseType(page: Page, text: string, value: string) {
   // Fornecedor, Trading e Factory são abas (dono, 03/12/2026); os outros
   // tipos, o seletor com busca dentro da aba Outros.
-  if (["supplier", "trading", "factory"].includes(value)) {
+  if (["supplier", "trading", "factory", "carrier"].includes(value)) {
     await page.locator(`[data-parties-type-tab="${value}"]`).click();
     await page.waitForURL(new RegExp(`type=${value}`));
     return;
@@ -76,7 +76,14 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
     .evaluateAll((els) =>
       els.map((el) => el.getAttribute("data-parties-type-tab")),
     );
-  expect(tabs).toEqual(["all", "supplier", "trading", "factory", "others"]);
+  expect(tabs).toEqual([
+    "all",
+    "supplier",
+    "trading",
+    "factory",
+    "carrier",
+    "others",
+  ]);
   await page.goto("/app/parties?type=others");
   const input = page.locator("[data-party-type-filter-input]");
   await expect(input).toHaveAttribute("data-party-type-filter-ready", "1");
@@ -100,7 +107,7 @@ test("Factory com login: telas do Fornecedor, revogar, comparar e copiar", async
       a.localeCompare(b, "pt-BR", { numeric: true, sensitivity: "base" }),
     ),
   );
-  for (const own of ["customer", "supplier", "trading", "factory"])
+  for (const own of ["customer", "supplier", "trading", "factory", "carrier"])
     expect(values).not.toContain(own);
   await input.press("Escape");
   await expect(page.locator('[data-parties-tab="types-access"]')).toBeVisible();
