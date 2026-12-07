@@ -29,12 +29,13 @@ test.beforeAll(async () => {
  * amostragem, tudo pela tela, como cada papel faria (portal de hoje, modo
  * memória). Salva os pontos de salvamento das cenas:
  *
- *   f2-m1-base       convite de book concorrente (GZ-C300) + consulta nº 1 (pote)
- *   f2-m3-base       consultas nº 1 (pote), nº 2 (copo) e nº 3 (tigela) a responder
- *   f2-m3-contra     nº 1 respondida e devolvida com contraproposta (nº 2 aprovada
- *                    e nº 3 recusada pelo fornecedor)
- *   f2-m5-base       nº 1 e nº 2 aprovadas com "Necessita amostragem"
- *   f2-m5-reprovada  amostra da nº 1 aprovada e a da nº 2 reprovada (rodada 2)
+ *   f2-m1-base       convite de book concorrente (GZ-C300) + consulta nº 1 só com o pote
+ *   f2-m3-base       consulta conjunta nº 1 (Supplier A, mesma família) com o pote (1.1),
+ *                    o copo (1.2) e a tigela (1.3) a responder
+ *   f2-m3-contra     pote respondido e devolvido com contraproposta; copo aprovado e
+ *                    tigela recusada pelo fornecedor, pela tabela
+ *   f2-m5-base       pote e copo aprovados com "Necessita amostragem" (vale para a consulta)
+ *   f2-m5-reprovada  amostra do pote aprovada e a do copo reprovada (rodada 2)
  *
  *   cd /home/user/willmix && TREINO_PORTA=3201 TREINO_DADOS=.data-a \
  *     npx playwright test --config treinamentos/_demo/e2e/playwright.consulta.config.ts --trace off
