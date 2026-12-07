@@ -1,4 +1,4 @@
-# Fornecedor · Módulo 2 · Solicitação: responder e negociar
+# Fornecedor · Módulo 3 · Solicitação: responder e negociar
 # Tarefas T2 (responder), T3 (contraproposta) e T4 (conversa) do levantamento.
 # Dados: `_demo/caminho-fornecedor.mjs` (pontos f2-m3-base e f2-m3-contra).
 from roteiro_util import *  # noqa: F401,F403
@@ -11,12 +11,15 @@ C4 = "4 · Responder à contraproposta"
 FORM = "form:has([data-supplier-answer-submit]) "
 OBS = "Tampa preta e caixa com a marca: USD 2,25 por peça."
 MSG = "Bom dia! A tampa preta é a deste modelo? Segue a foto de referência."
-ABRIR_1 = abrir_na_linha("Solicitação nº 1")
+POTE_PEND = "Solicitação nº 1: Glass jar"
+ABRIR_1 = abrir_na_linha(POTE_PEND)
+ROW = lambda nome: f'[data-supplier-table-row]:has-text("{nome}") '  # noqa: E731
+ABRIR_LISTA = "main a[data-supplier-request-open]"
 VAI_PRODUTO = {"url": "view=item", "rede": True}
 
 cenas = [
     abertura("m3-a0-abertura", "Fornecedor", "Solicitação: responder e negociar", 3, [
-        'Aqui você aprende a responder quando a Wellmix abre uma solicitação: dizer se faz o item, por qual preço e em que prazo.',
+        'Aqui você aprende a responder quando a Wellmix abre uma solicitação: dizer se faz cada item, por qual preço e em que prazo. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação.',
         'Você também vai aprovar ou recusar pela tabela, conversar com a Wellmix e responder a uma contraproposta.',
     ]),
 
@@ -24,20 +27,20 @@ cenas = [
     capitulo("m3-c1-cartao", C1, 1, 4, "Responder à solicitação", "Dizer se faz o item e em que condições",
              "Primeiro: responder à solicitação."),
     tela("m3-c1-responder", C1, "f2-m3-base", salvar="f2-m3-s1", tarefa="Responder a uma solicitação", passos=[
-        mostrar("p1", 'Quando a Wellmix escolhe um item do seu book, ela abre uma solicitação. Quer saber se você faz o item e em que condições.',
-                linha("Solicitação nº 1")),
-        clicar("p2", 'A solicitação aparece nas pendências. Na linha da solicitação número 1, clique no ícone de abrir, à direita.', ABRIR_1,
-               alvo_visual=linha("Solicitação nº 1"), 
+        mostrar("p1", 'Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação. Aqui, a solicitação número 1 tem três produtos: o pote, o copo e a tigela. Nas pendências, cada produto aparece numa linha, com o mesmo número.',
+                linha(POTE_PEND)),
+        clicar("p2", 'Comece pelo pote. Na linha dele, clique no ícone de abrir, à direita.', ABRIR_1,
+               alvo_visual=linha(POTE_PEND), 
                resumo='Em Pendências, clique no ícone de abrir na linha da solicitação', destaque_em={"em": "linha"},
                espera={"url": "/app/supplier-requests/", "rede": True}),
-        mostrar("p3", 'Esta é a solicitação. Cada linha é um produto, com a ficha dele: código, material, embalagem e medidas.',
+        mostrar("p3", 'Esta é a solicitação número 1. Cada linha é um produto: 1.1 é o pote, 1.2 o copo e 1.3 a tigela. Cada um tem a sua ficha, a programação e a sua própria resposta.',
                 {"papel": "heading", "nome": "Produtos desta solicitação"}, foco=False),
         mostrar("p4", 'À direita, você vê a situação, que agora é "Aberta", e o prazo para responder.',
                 "main table tbody td:has([data-supplier-table-sla-toggle])", rotulo="Situação e prazo", rotulo_lado="esquerda"),
         fora(clicar("p5", 'O sinal de mais mostra a data e a hora em que o prazo termina.', "[data-supplier-table-sla-toggle]", zoom=1.4)),
-        mostrar("p6", 'Em "Ações", a linha de baixo tem três ícones: aprovar a oferta, renegociar e recusar. Eles ficam para daqui a pouco.',
-acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar · Recusar", rotulo_lado="abaixo", zoom=1.3),
-        clicar("p7", 'Para responder com todos os dados, use o ícone "Abrir produto".', "[data-supplier-table-open]",
+        mostrar("p6", 'Em "Ações", cada produto tem, na linha de baixo, três ícones: aprovar a oferta, renegociar e recusar. Eles ficam para daqui a pouco.',
+acima(sel(ROW("Glass jar") + "[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar · Recusar", rotulo_lado="abaixo", zoom=1.3),
+        clicar("p7", 'Para responder o pote com todos os dados, use o ícone "Abrir produto" da linha dele.', ROW("Glass jar") + "[data-supplier-table-open]",
                rotulo="Abrir produto", rotulo_lado="acima", resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
         mostrar("p8", 'À esquerda está o que se negocia: o item, a quantidade, o preço do book e o pedido mínimo.',
                 {"papel": "heading", "nome": "O que está sendo negociado"}, foco=False),
@@ -56,11 +59,14 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
                 rotulo="Prazo de produção (dias)", rotulo_lado="abaixo", resumo="Digite o prazo de produção, em dias"),
         mostrar("p15", 'O "Incoterm", a modalidade de entrega, já vem igual à do seu book. Mude só se for outra.', "[data-supplier-answer-incoterm]",
                 rotulo="Incoterm", rotulo_lado="esquerda"),
+        digitar("p15b", 'Em "Seu código do produto", o Trading Code, informe o código deste produto no seu catálogo. Ele vai na folha do pedido.',
+                "[data-supplier-answer-trading-code]", "SZ-JR15", rotulo="Seu código do produto (Trading Code)", rotulo_lado="esquerda",
+                resumo="Digite o seu código do produto (Trading Code)"),
         {**digitar("p16", 'Em "Observação", explique o que mudou. Aqui, o novo preço vem da tampa preta e da caixa com a marca.', FORM + 'textarea[name="note"]', OBS, rotulo="Observação",
                    rotulo_lado="esquerda", resumo='Em "Observação", explique o que mudou', acao_em={"apos": "Observação"}, pausa=0.4), "sim": False},
         clicar("p17", 'Confira tudo e clique em "Enviar resposta".', "[data-supplier-answer-submit]", rotulo="Enviar resposta",
                rotulo_lado="direita", resumo='Clique em "Enviar resposta"', espera={"url": "answered=1", "rede": True}),
-        mostrar("p18", 'Pronto: resposta registrada. A situação mudou para "Respondida", e a pendência saiu da sua lista.',
+        mostrar("p18", 'Pronto: resposta registrada. A situação do pote mudou para "Respondida", e a pendência dele saiu da sua lista. O copo e a tigela continuam esperando.',
                 texto("Resposta registrada.")),
         mostrar("p19", 'Errou algum valor? Ainda dá para corrigir: a resposta pode mudar enquanto a Wellmix não decide.',
                 texto("Você pode mudar a resposta até a Wellmix decidir."), pausa=0.6),
@@ -70,7 +76,7 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
     ]),
     cuidado("m3-c1-cuidado", C1, "f2-m3-base", antes=[
         pre("clicar", ABRIR_1, {"url": "/app/supplier-requests/", "rede": True}),
-        pre("clicar", "[data-supplier-table-open]", VAI_PRODUTO),
+        pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
     ], passos=[
         mostrar("p1", 'Agora um cuidado. Voltei à solicitação, antes da resposta, para mostrar um erro comum: dizer que faz e não informar o preço.',
                 texto("Responder", exato=True), foco=False),
@@ -84,7 +90,7 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
     sua_vez("m3-c1-suavez", C1, "Responder a uma solicitação", [
         'Em Pendências, clique no ícone de abrir na linha da solicitação',
         'Clique no ícone "Abrir produto"',
-        'Escolha "Sim, faço" e preencha preço, pedido mínimo e prazo',
+        'Escolha "Sim, faço" e preencha preço, pedido mínimo, prazo e o seu código do produto',
         'Clique em "Enviar resposta"',
     ], "Agora é com você: pause o vídeo e responda a uma solicitação."),
 
@@ -97,19 +103,19 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
         clicar("p2", 'E clique em "Consultas".', "aside a[href='/app/supplier-requests']",
                rotulo="Consultas", resumo='Clique em "Consultas"',
                espera={"url": "/app/supplier-requests$", "rede": True}),
-        mostrar("p3", 'A lista mostra as solicitações em negociação: o número, a situação, quantos produtos, a quantidade, as programações e a sua resposta. A número 1 já aparece como "Respondida". Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba "Encerradas".',
+        mostrar("p3", 'A lista junta tudo o que a Wellmix pediu a você: o convite de book e a solicitação número 1, com o pote e mais dois produtos. Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba "Encerradas".',
                 "main table", foco=False),
-        clicar("p4", 'Abra a solicitação número 2, do copo de 350 mililitros. É só clicar no número.', numero_da_solicitacao(2),
-               alvo_visual=linha_solicitacao(2), resumo="Abra a solicitação nº 2, clicando no número",
-               destaque_em={"em": "número"}, espera={"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
-        fora(clicar("p5", 'Na coluna "Ações", o ícone do meio é o "Renegociar". Ele abre as condições em vigor, para você mudar e enviar uma contraproposta.',
-                    "[data-supplier-table-answer-open]", rotulo="Renegociar", rotulo_lado="abaixo", zoom=1.4,
+        clicar("p4", 'Abra a solicitação número 1 pelo ícone de abrir, no fim da linha.', ABRIR_LISTA,
+               alvo_visual=linha("Glass jar"), resumo="Abra a solicitação nº 1 pelo ícone de abrir",
+               destaque_em={"em": "abrir"}, espera={"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
+        fora(clicar("p5", 'Agora o copo, na linha 1.2. Na coluna "Ações", o ícone do meio é o "Renegociar". Ele abre as condições em vigor, para você mudar e enviar uma contraproposta.',
+                    ROW("Glass cup") + "[data-supplier-table-answer-open]", rotulo="Renegociar", rotulo_lado="abaixo", zoom=1.4,
                     destaque_em={"em": "meio"}, acao_em={"apos": "Renegociar"}, espera={"seletor": "dialog[open]"})),
         mostrar("p6", 'Dá para mudar o preço, a moeda, o pedido mínimo e a modalidade de entrega. O prazo de produção não aparece aqui: para informar o prazo, use a tela do produto.',
                 "dialog[open]", foco=False),
-        fora(clicar("p7", 'Fecho sem enviar, porque nesta solicitação a oferta do book serve como está.',
+        fora(clicar("p7", 'Fecho sem enviar, porque para o copo a oferta do book serve como está.',
                     "dialog[open] button[aria-label='Fechar']", espera={"some": "dialog[open]"})),
-        clicar("p8", 'Para aceitar a oferta do jeito que está no book, use o ícone verde, "Aprovar oferta".', "[data-supplier-table-confirm]",
+        clicar("p8", 'Para aceitar a oferta do copo do jeito que está no book, use o ícone verde, "Aprovar oferta", na linha dele.', ROW("Glass cup") + "[data-supplier-table-confirm]",
                rotulo="Aprovar oferta", rotulo_lado="abaixo", resumo='Clique no ícone verde, "Aprovar oferta"', zoom=1.4,
                espera={"seletor": "dialog[open]"}),
         mostrar("p9", 'O portal mostra o que você está aceitando: o produto, o preço, o pedido mínimo e a entrega. Confira antes de confirmar.',
@@ -118,23 +124,19 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
                rotulo="Aprovar oferta", rotulo_lado="direita", resumo='Confirme no botão verde "Aprovar oferta"',
                espera={"url": "offer=confirmed", "rede": True}),
         mostrar("p11", 'Oferta confirmada. A Wellmix é avisada na hora.', texto("Oferta confirmada.")),
-        clicar("p12", 'Volte para a lista, em "Voltar às solicitações".', sel("main a", "Voltar às solicitações"), rotulo="Voltar às solicitações",
-               rotulo_lado="esquerda", resumo='Clique em "Voltar às solicitações"', espera={"url": "/app/supplier-requests$", "rede": True}),
-        clicar("p13", 'Em seguida, abra a solicitação número 3, da tigela.', numero_da_solicitacao(3), alvo_visual=linha_solicitacao(3),
-               resumo="Abra a solicitação nº 3", espera={"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
-        mostrar("p14", 'A tabela é larga. Deslize para o lado até a coluna "A Wellmix precisa". Aqui ela pede tampa de bambu. Suponha que a sua fábrica não faz.',
+        mostrar("p14", 'Agora a tigela, na linha 1.3. A tabela é larga: deslize para o lado até a coluna "A Wellmix precisa". Aqui ela pede tampa de bambu. Suponha que a sua fábrica não faz.',
                 texto("Tigela com tampa de bambu."), rotulo="A Wellmix precisa", rotulo_lado="abaixo", zoom=1.3),
-        clicar("p15", 'Quando você não faz o item, use o ícone vermelho, "Recusar oferta".', "[data-supplier-table-refuse]", rotulo="Recusar oferta",
+        clicar("p15", 'Quando você não faz o item, use o ícone vermelho, "Recusar oferta", na linha dele.', ROW("Glass bowl") + "[data-supplier-table-refuse]", rotulo="Recusar oferta",
                rotulo_lado="abaixo", resumo='Clique no ícone vermelho, "Recusar oferta"', zoom=1.4, espera={"seletor": "dialog[open]"}),
         clicar("p16", 'E confirme no botão "Recusar oferta".', "dialog[open] [data-supplier-table-refuse-submit]", rotulo="Recusar oferta",
                rotulo_lado="direita", resumo='Confirme no botão "Recusar oferta"', espera={"url": "offer=refused", "rede": True}),
-        mostrar("p17", 'Oferta recusada. A Wellmix fica sabendo que você não faz este item e pode procurar outro fornecedor.',
+        mostrar("p17", 'Oferta recusada. A Wellmix fica sabendo que você não faz a tigela e pode procurar outro fornecedor. O pote e o copo seguem na mesma solicitação.',
                 texto("Oferta recusada."), pausa=0.6),
     ]),
     sua_vez("m3-c2-suavez", C2, "Aprovar a oferta pela tabela", [
         'Abra "Meus books" e clique em "Consultas"',
-        'Abra uma solicitação clicando no número',
-        'Clique no ícone verde, "Aprovar oferta"',
+        'Abra a solicitação pelo ícone de abrir',
+        'Na linha do produto, clique no ícone verde, "Aprovar oferta"',
         'Confira os valores e confirme em "Aprovar oferta"',
     ], "Sua vez. Pause o vídeo e aprove uma oferta pela tabela."),
 
@@ -142,14 +144,14 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
     capitulo("m3-c3-cartao", C3, 3, 4, "Conversar com a Wellmix", "Mensagem e arquivo dentro da solicitação",
              "Agora: a conversa dentro da solicitação."),
     tela("m3-c3-conversa", C3, "f2-m3-s2", salvar="f2-m3-s3", inicio="/app/supplier-requests", tarefa="Mandar mensagem e arquivo na solicitação",
-         antes=[pre("clicar", numero_da_solicitacao(1), {"url": "/app/supplier-requests/[^/?]+$", "rede": True})], passos=[
+         antes=[pre("clicar", ABRIR_LISTA, {"url": "/app/supplier-requests/[^/?]+$", "rede": True})], passos=[
         mostrar("p1", 'Ficou com dúvida, ou quer combinar um detalhe? Fale com a Wellmix dentro da própria solicitação. Assim a conversa fica junto do produto.',
                 {"papel": "heading", "nome": "Produtos desta solicitação"}, foco=False),
         fora(clicar("p2", 'Na tabela, o ícone "Mensagem" abre uma caixa para um recado rápido, só com texto.', "[data-supplier-table-message]",
                     rotulo="Mensagem", rotulo_lado="acima", zoom=1.4, espera={"seletor": "dialog[open]"})),
         fora(clicar("p3", 'Fecho, porque desta vez quero mandar também uma foto.', "dialog[open] button[aria-label='Fechar']",
                     espera={"some": "dialog[open]"})),
-        clicar("p4", 'Para mandar um arquivo junto, abra o produto.', "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
+        clicar("p4", 'Para mandar um arquivo junto, abra o produto. Aqui, o pote.', ROW("Glass jar") + "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
                resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
         mostrar("p5", 'À direita, embaixo do quadro "Responder", fica a "Conversa" deste produto, já aberta.', "[data-request-chat-toggle]",
                 rotulo="Conversa", rotulo_lado="esquerda", resumo='À direita, ache a "Conversa", embaixo de "Responder"'),
@@ -167,8 +169,8 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
          "solucao": "A conversa não aceita vídeo. Nada foi enviado: mande foto, PDF ou Excel. O vídeo da amostra vai na amostragem."},
     ]),
     cuidado("m3-c3-cuidado", C3, "f2-m3-s2", inicio="/app/supplier-requests", antes=[
-        pre("clicar", numero_da_solicitacao(1), {"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
-        pre("clicar", "[data-supplier-table-open]", VAI_PRODUTO),
+        pre("clicar", ABRIR_LISTA, {"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
+        pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
     ], passos=[
         mostrar("p1", 'Agora um cuidado. Voltei no tempo: a conversa ainda está vazia. Ela aceita foto, PDF e Excel. Vídeo não entra.', "[data-request-chat]", foco=False),
         anexar("p2", 'Veja o que acontece se eu escolher um vídeo.', "[data-negotiation-message-file]", "amostra-3d-video.mp4",
@@ -189,12 +191,12 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
              "Por fim: a contraproposta da Wellmix."),
     tela("m3-c4-contra", C4, "f2-m3-contra", tarefa="Responder a uma contraproposta", passos=[
         mostrar("p1", 'A Wellmix pode devolver a sua resposta com outros valores. É a contraproposta. A pendência volta para a sua lista, com esse aviso.',
-                linha("Solicitação nº 1")),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_1, alvo_visual=linha("Solicitação nº 1"), 
+                linha(POTE_PEND)),
+        clicar("p2", 'Na linha do pote, clique no ícone de abrir, à direita.', ABRIR_1, alvo_visual=linha(POTE_PEND), 
                resumo='Em Pendências, clique no ícone de abrir na solicitação com a contraproposta', espera={"url": "/app/supplier-requests/", "rede": True}),
         mostrar("p3", 'A tabela confirma: a contraproposta espera você.',
                 texto("Contraproposta esperando você: confirme, renegocie ou recuse."), rotulo="Vez", rotulo_lado="acima"),
-        clicar("p4", 'Abra o produto para ver os detalhes.', "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
+        clicar("p4", 'Abra o pote para ver os detalhes.', ROW("Glass jar") + "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
                resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
         mostrar("p5", 'No "Histórico de interações", a última linha é a contraproposta. A Wellmix propõe dois dólares e dezoito centavos, com o mesmo prazo, e deixa um comentário.',
                 sel("[data-timeline] li", "Contraproposta da Wellmix"), rotulo="Contraproposta", rotulo_lado="esquerda"),
@@ -214,7 +216,7 @@ acima(sel("[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar ·
     ]),
     cuidado("m3-c4-cuidado", C4, "f2-m3-contra", antes=[
         pre("clicar", ABRIR_1, {"url": "/app/supplier-requests/", "rede": True}),
-        pre("clicar", "[data-supplier-table-open]", VAI_PRODUTO),
+        pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
     ], passos=[
         mostrar("p1", 'Outro cuidado. Voltei à contraproposta, antes do aceite. Na nova proposta, o preço é obrigatório.', texto("Responder à contraproposta", exato=True), foco=False),
         digitar("p2", 'Veja o que acontece sem o preço.', "[data-negotiation-price]", "", rotulo="Preço por peça", rotulo_lado="esquerda"),
