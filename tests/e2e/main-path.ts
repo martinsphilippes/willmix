@@ -1855,7 +1855,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     productCase.locator("[data-flow-sales-submit]").click(),
   ]);
   await expect(
-    page.locator("[data-flow-sales-offer]", { hasText: "Rede Exemplo E2E" }),
+    page
+      .locator("[data-flow-sales-offer]", { hasText: "Rede Exemplo E2E" })
+      .first(),
   ).toBeVisible();
   // V3 e V7 (docs/SALES_ORDERS.md): a decisão do cliente fica na oferta e a
   // tela das ordens de venda abre com a agenda.
