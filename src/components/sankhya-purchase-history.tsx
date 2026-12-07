@@ -11,6 +11,7 @@ import {
   PRODUCT_SORTS,
   VALUE_SORTS,
   sortProducts,
+  unitValue,
   type ProductSort,
 } from "@/lib/sankhya-product-sort";
 import { useRequestCustomer } from "./request-customer-context";
@@ -883,6 +884,20 @@ function ProductsPanel({
                     data-sankhya-product-value
                   >
                     {format.money(p.value)}
+                    {/* Valor unitário ao lado do total, menor e sem negrito
+                        (dono, 07/12/2026): total ÷ quantidade do período,
+                        só com uma unidade só (UN ou CX) e quantidade. */}
+                    {unitValue(p) !== null ? (
+                      <span
+                        className="text-[11px] font-normal text-zinc-500"
+                        title={labels.f.unitPrice}
+                        data-sankhya-product-unit-value
+                      >
+                        <span aria-hidden="true">/</span>
+                        <span className="sr-only">{labels.f.unitPrice}: </span>
+                        {format.money(unitValue(p))}
+                      </span>
+                    ) : null}
                   </p>
                 </div>
               </div>
