@@ -546,8 +546,9 @@ test("Trading com login: lança o booking dele e vê só os bookings dele", asyn
     "name",
     "sku",
     "itemNumber",
-    "price",
+    // Moeda antes do valor (dono, 07/12/2026).
     "currency",
+    "price",
     "incoterm",
     "moq",
     "master",
