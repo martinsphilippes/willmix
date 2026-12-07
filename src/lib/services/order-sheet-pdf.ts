@@ -274,7 +274,7 @@ export function renderOrderSheetPdf(input: {
     const commentLines = pdfWrap(comments, 6, usable - factoryW - 6);
     const commentsH = Math.max(34, commentLines.length * 7.6 + 6);
     const hA = measure(bandA, bandALabels, 5.5, false);
-      // A linha do item tem a altura da foto (como no modelo).
+    // A linha do item tem a altura da foto (como no modelo).
     const vA = Math.max(measure(bandA, valuesA, 5.5, false), 60);
     const hB = measure(bandB, bandBLabels, 5.2, false);
     const vB = Math.max(measure(bandB, valuesB, 6, false), 18);

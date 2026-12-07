@@ -334,7 +334,9 @@ export async function listContainers(
       ? []
       : await store.list(
           "container_items",
-          scoped ? { filter: { containerId: containers.map((c) => c.id) } } : {},
+          scoped
+            ? { filter: { containerId: containers.map((c) => c.id) } }
+            : {},
         );
   const itemsOf = new Map<string, typeof items>();
   for (const i of items) {

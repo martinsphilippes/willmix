@@ -176,7 +176,6 @@ export async function applyFamilyTree(
   };
 }
 
-
 let lastAttempt = 0;
 let pendingFill: Promise<void> | null = null;
 const RETRY_MS = 10 * 60 * 1000;

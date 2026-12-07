@@ -841,7 +841,7 @@ export async function answerSupplierRequest(
     await notify(
       { userIds: [request.createdByUserId] },
       {
-        link: `/app/supplier-requests/${request.id}`,
+        link: `/app/supplier-requests/${request.id}?view=item`,
         kind: "action",
         actor: "wellmix",
         text: (t) => ({

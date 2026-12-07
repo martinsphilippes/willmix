@@ -260,8 +260,11 @@ async function notifyMessage(
       : { userIds: wellmixIds.length ? wellmixIds : [quote.openedByUserId] },
     {
       kind: "action",
+      // Os dois lados abrem direto no produto da mensagem (dono, 07/12/2026).
       link: fromWellmix
-        ? `/app/purchase-quotes/${quote.id}`
+        ? productId
+          ? `/app/purchase-quotes/${quote.id}?item=${encodeURIComponent(productId)}`
+          : `/app/purchase-quotes/${quote.id}`
         : quoteItemHref(quote.id, productId),
       ...(fromWellmix ? { actor: "wellmix" as const } : {}),
       text: (t) => ({

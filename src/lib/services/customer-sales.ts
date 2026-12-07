@@ -1,10 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import {
-  getStore,
-  type CustomerSalesLoad,
-  type User,
-} from "@/lib/db";
+import { getStore, type CustomerSalesLoad, type User } from "@/lib/db";
 import { ForbiddenError } from "@/lib/auth/permissions";
 import {
   SankhyaError,
