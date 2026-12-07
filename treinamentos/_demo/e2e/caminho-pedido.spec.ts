@@ -4,6 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   approveInspectionSheet,
   approveMilestoneRows,
+  clickPastOccupancyGate,
+  fillInquiryOrderContainer,
+  findStepItem,
+  orderStepHrefs,
+  stepPages,
   fillMyRequirements,
   gotoProduct,
   openOrder,
@@ -194,6 +199,8 @@ async function importarBookA(page: Page) {
   await page.locator("[data-book-incoterm]").selectOption("FOB");
   await page.locator("[data-book-store-number]").fill("A 154678");
   await page.locator("[data-book-item-type]").fill("Utilidades de vidro");
+  // Supplier do book (04/12/2026, docs/SUPPLIER_PRIMACY.md): o book só fecha com ele.
+  await page.locator("[data-book-supplier-name]").fill("Shenzhen Supplier A");
   await concluir(page, /\/app\/booking\/lots\/[^/?]+\?created=1/, "importar o book", () =>
     page.click("[data-booking-import-submit]"),
   );
@@ -289,11 +296,34 @@ async function criarPedido(page: Page, requestId: string) {
     page.locator(`[data-request-to-order="${requestId}"]`).click(),
   );
   await expect(page.locator(`[data-inquiry-order-line="${requestId}"] input[type=checkbox]`)).toBeChecked();
-  await concluir(page, /[?&]created=/, "criar o pedido", () => page.click("[data-inquiry-order-submit]"));
+  // Trava de ocupação (07/12/2026, docs/INQUIRY_ORDER.md seção 14): o pedido enche o 40HC
+  // (~99%), como o comprador faria, e passa pelo "Criar assim mesmo" de 98% a 100%.
+  if (await page.locator(`[data-inquiry-order-qty="${requestId}"]`).count()) await fillInquiryOrderContainer(page, requestId);
+  else await encherEntregas(page, requestId);
+  await concluir(page, /[?&]created=/, "criar o pedido", () =>
+    clickPastOccupancyGate(page, page.locator("[data-inquiry-order-submit]")),
+  );
   await concluir(page, /\/app\/orders\/[^/?]+$/, "abrir o pedido", () =>
     page.locator("[data-inquiry-order-created]").getByRole("link", { name: "Abrir o pedido" }).click(),
   );
   return new URL(page.url()).pathname;
+}
+
+
+/** Compra programada: cada entrega enche um 40HC (~99%), pela conta da própria tabela. */
+async function encherEntregas(page: Page, requestId: string) {
+  const linha = page.locator(`[data-inquiry-order-line="${requestId}"]`);
+  const numero = (t: string) => Number(t.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(",", "."));
+  const entregas = linha.locator("[data-inquiry-order-round]");
+  let pecas = 0;
+  for (let i = 0; i < (await entregas.count()); i++) pecas += Number(await entregas.nth(i).inputValue());
+  const caixas = numero(await linha.locator("[data-inquiry-order-cartons]").innerText());
+  const cbm = numero(await linha.locator("[data-inquiry-order-cbm]").innerText());
+  const porCaixa = pecas / caixas;
+  const caixasPorEntrega = Math.floor((68 * 0.99) / (cbm / caixas));
+  for (let i = 0; i < (await entregas.count()); i++)
+    await entregas.nth(i).fill(String(Math.round(caixasPorEntrega * porCaixa)));
+  await expect(page.locator('[data-inquiry-order-composition] [data-container-composition="ready"]')).toBeVisible();
 }
 
 /** Wellmix, "Parceiros do pedido": designa quem ainda está sem ninguém (o primeiro do cadastro). */
@@ -343,32 +373,40 @@ async function preencherItens(
   responde: (rotulo: string) => Resposta,
   limite = 15,
 ) {
+  // Desde 05/12/2026 as ações ficam nas telas dos passos (docs/FLOW_MENU.md, "Tabelas dos
+  // passos"): procura nos passos dos marcos em andamento, como o `fillMyRequirements`.
   const feitos: string[] = [];
   const pulados = new Set<string>();
+  const formsDe = (p: Page) =>
+    p.locator("[data-step-actions] form:has(input[name=requirementId]):not([data-requirement-clear])");
   for (let g = 0; g < limite; g++) {
-    await openOrder(page, pedido);
-    const forms = page.locator("form:has(input[name=requirementId]):not([data-requirement-clear])");
     let alvo = -1;
     let rotulo = "";
-    for (let i = 0; i < (await forms.count()); i++) {
-      const r = ((await forms.nth(i).locator("xpath=ancestor::li[1]").locator("span.font-medium").first().textContent()) ?? "").trim();
-      if (pulados.has(r)) continue;
-      alvo = i;
-      rotulo = r;
-      break;
-    }
+    busca: for (const passo of await orderStepHrefs(page, pedido, true))
+      for (const href of await stepPages(page, passo)) {
+        await page.goto(href);
+        const forms = formsDe(page);
+        for (let i = 0; i < (await forms.count()); i++) {
+          const r = ((await forms.nth(i).locator("xpath=ancestor::li[1]").locator("span.font-medium").first().textContent()) ?? "").trim();
+          if (pulados.has(r)) continue;
+          alvo = i;
+          rotulo = r;
+          break busca;
+        }
+      }
     if (alvo < 0) break;
     const resp = responde(rotulo);
     if (!resp) {
+      if (process.env.TREINO_DEBUG) console.log(`    (deixa: ${rotulo} em ${page.url()})`);
       pulados.add(rotulo);
       continue;
     }
-    const form = forms.nth(alvo);
+    const form = formsDe(page).nth(alvo);
     const file = form.locator("input[type=file]");
     if (await file.count()) {
       await Promise.all([
         page.waitForResponse((r) => r.request().method() === "POST"),
-        file.setInputFiles(arquivo(resp.arquivo ?? H.arte)),
+        file.first().setInputFiles(arquivo(resp.arquivo ?? H.arte)),
       ]);
       await page.waitForLoadState("networkidle");
     } else {
@@ -386,6 +424,30 @@ async function preencherItens(
     feitos.push(rotulo);
   }
   return feitos;
+}
+
+/** Aprova (botão "approve") as ações abertas cujo rótulo bate, nas telas dos passos. */
+async function aprovarNosPassos(page: Page, pedido: string, rotulo: RegExp, limite = 10) {
+  let n = 0;
+  for (let g = 0; g < limite; g++) {
+    let achou = false;
+    busca: for (const passo of await orderStepHrefs(page, pedido, true))
+      for (const href of await stepPages(page, passo)) {
+        await page.goto(href);
+        const botao = page
+          .locator("[data-step-actions] li")
+          .filter({ has: page.locator("span.font-medium", { hasText: rotulo }) })
+          .locator("button[value=approve]");
+        if (await botao.count()) {
+          await Promise.all([page.waitForLoadState("networkidle"), botao.first().click()]);
+          achou = true;
+          n++;
+          break busca;
+        }
+      }
+    if (!achou) break;
+  }
+  return n;
 }
 
 /** Passo de um cartão (embarque, container, amostras, certificação): preenche e envia. */
@@ -429,17 +491,26 @@ async function showRest(page: Page) {
     await page.locator("[data-order-rest-toggle]").click();
 }
 
-/** Aprovações do mapa que estiverem liberadas para a Wellmix (pelo rótulo "… aprovad[oa] pel[oa] …"). */
+/** Aprovações do mapa que estiverem liberadas para a Wellmix, nas telas dos passos. */
 async function aprovacoesLiberadas(page: Page, pedido: string, so: RegExp[]) {
-  await openOrder(page, pedido);
-  const feitas: RegExp[] = [];
+  const feitas: string[] = [];
   for (const rotulo of so) {
-    const linha = page.locator("li").filter({ has: page.locator("span.font-medium", { hasText: rotulo }) }).first();
-    if (!(await linha.count()) || !(await linha.locator("form button[type=submit]").count())) continue;
-    feitas.push(rotulo);
+    let linha;
+    try {
+      linha = await findStepItem(page, pedido, rotulo);
+    } catch {
+      continue;
+    }
+    if ((await linha.getAttribute("data-step-action")) !== "open") continue;
+    if (!(await linha.locator("form button[type=submit]").count())) continue;
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST"),
+      linha.locator("form button[type=submit]").first().click(),
+    ]);
+    await page.waitForLoadState("networkidle");
+    feitas.push(String(rotulo));
   }
-  if (feitas.length) await approveMilestoneRows(page, pedido, feitas);
-  return feitas.map(String);
+  return feitas;
 }
 
 // ------------------------------------------------- produção e inspeção --
@@ -452,8 +523,19 @@ async function numeroDoPedido(page: Page, pedido: string) {
 
 /** Fornecedor: cartão Produção (tipo, ETD), no pedido. */
 async function salvarProducao(page: Page, pedido: string, etdEmDias: number) {
-  await openOrder(page, pedido);
-  const plano = page.locator("[data-production-plan]");
+  // O cartão Produção fica na tela do passo (a página do pedido só acompanha, 06/12/2026).
+  let plano = page.locator("[data-production-plan]");
+  busca: for (const passo of await orderStepHrefs(page, pedido, true))
+    for (const href of await stepPages(page, passo)) {
+      await page.goto(href);
+      plano = page.locator("[data-production-plan]");
+      if (await plano.count()) break busca;
+    }
+  if (!(await plano.count()) || !(await plano.first().isVisible())) {
+    // Para o fornecedor, o cartão fica no pedido, aba Operação ("Produção e inspeção" → #production).
+    await abrir(page, `${pedido}#production`);
+    plano = page.locator("[data-production-plan]");
+  }
   await expect(plano).toBeVisible();
   await plano.locator('select[name="mode"]').selectOption("factory");
   const inicio = plano.locator('input[name="productionStartAt"]');
@@ -583,8 +665,14 @@ async function fazerDieCut(page: Page, pedido: string, moq: string, prazo: strin
  */
 async function raiasDosOutros(page: Page, pedido: string, chave: string) {
   await entrar(page, ADMIN);
-  await openOrder(page, pedido);
-  const gate = page.locator("[data-requirement-gate=ncm_validated]");
+  // Cadastro e fiscal (NCM validado, ficha completa) não têm tela por pedido: o atalho
+  // fica na tela do passo Pedido novo (docs/FLOW_MENU.md, "Página do pedido", 06/12/2026).
+  let gate = page.locator("[data-requirement-gate=ncm_validated]");
+  for (const passo of await orderStepHrefs(page, pedido)) {
+    await page.goto(passo);
+    gate = page.locator("[data-requirement-gate=ncm_validated]");
+    if (await gate.count()) break;
+  }
   if (await gate.count()) {
     const taxUrl = (await gate.first().getAttribute("href"))!;
     const productId = taxUrl.split("/")[3];
@@ -618,45 +706,156 @@ async function raiasDosOutros(page: Page, pedido: string, chave: string) {
     await page.locator("#product-form input[name=color]").fill("Transparente");
     await Promise.all([page.waitForURL(/[?&]saved=1/), page.locator("#product-form button[type=submit]").last().click()]);
   }
-  console.log(`  aprovações: ${(await aprovacoesLiberadas(page, pedido, [/Material de arte aprovado pelo Comprador/])).join(" · ")}`);
 
-  // Agência de arte: a arte (sobre a faca e a foto em alta); a Wellmix valida.
-  await entrar(page, AGENCIA_ARTE);
-  console.log(`  agência: ${(await preencherItens(page, pedido, (r) => (/^Arte ·/.test(r) ? { arquivo: H.arte } : null))).join(" · ")}`);
+  // O resto das raias (certificação, arte e aprovações), cada parte no passo dela; a
+  // Wellmix registra no lugar de quem ainda não fez. Repete até não sobrar nada aberto.
+  const arquivoPara = (r: string): Resposta => ({
+    arquivo: /selo/i.test(r) ? (/arte/i.test(r) ? H.arteFinal : H.selo.arquivo)
+      : /certificad/i.test(r) ? H.certificado
+      : /memorial/i.test(r) ? H.memorial
+      : /arte/i.test(r) ? H.arte : H.certificado,
+    valor: /selo/i.test(r) && !/arte/i.test(r) ? H.selo.numero : undefined,
+  });
+  await memorialECertificacao(page, pedido);
+  for (let rodada = 0; rodada < 5; rodada++) {
+    let feito = 0;
+    for (const [quem, login] of [["agência", AGENCIA_ARTE], ["certificadora", CERTIFICADORA], ["Wellmix", ADMIN]] as const) {
+      await entrar(page, login);
+      if (login === CERTIFICADORA) feito += await memorialESeloDoPedido(page, pedido);
+      // Passos do cartão Certificação, agora na tela do passo: laudo do ensaio (OCP) e o selo
+      // aplicado na arte (agência); a Wellmix valida.
+      feito += await passosDoCartao(page, pedido, ["cert_lab", "cert_seal_art"], {
+        cert_lab: { valor: "LAB-2026-0115", arquivo: H.certificado },
+        cert_seal_art: { arquivo: H.arteFinal },
+      });
+      if (login === ADMIN) feito += await validarNosPassos(page, pedido, ["cert_lab", "cert_seal_art"]);
+      const itens = await preencherItens(page, pedido, (r) => (/die.?cut|foto em alta|assinad|sinal|inspe|produ/i.test(r) ? null : arquivoPara(r)), 25);
+      const aprov = login === ADMIN ? await aprovarNosPassos(page, pedido, /./, 15) : 0;
+      if (itens.length || aprov) console.log(`  ${quem}: ${itens.join(" · ")}${aprov ? ` · ${aprov} aprovação(ões)` : ""}`);
+      feito += itens.length + aprov;
+    }
+    if (!feito) break;
+  }
   await entrar(page, ADMIN);
   await openOrder(page, pedido);
-  const reviews = page.locator("li").filter({ has: page.locator("span.font-medium", { hasText: /Validação da arte pela Wellmix/ }) }).locator("button[value=approve]");
-  while (await reviews.count()) {
-    await reviews.first().click();
-    await page.waitForLoadState("networkidle");
-    await openOrder(page, pedido);
-  }
+  console.log("  marcos: " + (await page.locator("[data-milestone]").allInnerTexts()).slice(0, 6).map((t) => t.replace(/\s+/g, " ")).join(" | "));
+}
 
-  // Certificadora: certificado (raia), memorial e selo (cartão Certificação).
-  await entrar(page, CERTIFICADORA);
-  const certs = await preencherItens(page, pedido, (r) => (/^Certificado/.test(r) ? { arquivo: H.certificado } : null));
-  console.log(`  certificadora: ${certs.join(" · ") || "nada (a linha não exige)"}`);
-  if (certs.length) {
-    for (const [key, nome, valor] of [
-      ["cert_memorial", H.memorial, null],
-      ["cert_seal", H.selo.arquivo, H.selo.numero],
-    ] as const) {
-      await abrir(page, `${pedido}#certification`);
-      await showRest(page);
-      const box = page.locator(`[data-import-featured="${key}"]`);
-      if (valor) await box.locator("input[name=value]").fill(valor);
-      await box.locator("input[type=file]").setInputFiles(arquivo(nome));
-      await concluir(page, /certStep=submitted/, `enviar ${key}`, () => box.locator(`[data-import-submit="${key}"]`).click());
-    }
-    // Agência: arte final com o selo e o selo aplicado na arte; a Wellmix confere.
-    await entrar(page, AGENCIA_ARTE);
-    console.log(`  agência: ${(await preencherItens(page, pedido, (r) => (/Arte final com o selo/.test(r) ? { arquivo: H.arteFinal } : null))).join(" · ")}`);
-    await enviarPasso(page, pedido, "certification", "cert_seal_art", { arquivo: H.arteFinal });
-    await entrar(page, ADMIN);
-    await validarPasso(page, pedido, "certification", "cert_seal_art");
-  }
+
+/**
+ * Memorial de certificação por produto (06/12/2026, docs/CERTIFICATION.md): a Wellmix
+ * completa o que o portal não tem e envia; a certificadora devolve o registro e o lote.
+ */
+async function memorialECertificacao(page: Page, pedido: string) {
   await entrar(page, ADMIN);
-  console.log(`  aprovações: ${(await aprovacoesLiberadas(page, pedido, [/Cadastro e fiscal aprovados pelo GP/, /Certificação aprovada pelo GP/, /Material de arte aprovado pelo Comprador/])).join(" · ")}`);
+  const cert = (await orderStepHrefs(page, pedido)).find((h) => h.includes("/certification/"));
+  if (!cert) return;
+  const produtos = (await stepPages(page, cert)).slice(1);
+  const valores: Record<string, string> = {
+    m_code: "WX-SZJR15", m_ean: "7891234567895", m_brand: "Wellmix", m_ageIndication: "Uso adulto",
+    m_ageRestriction: "Não indicado para menores de 3 anos", m_piecesInPackage: "1",
+  };
+  for (const href of produtos) {
+    await page.goto(href);
+    const form = page.locator("[data-cert-memorial-form]");
+    if (!(await form.locator("[data-cert-memorial-send]").count())) continue;
+    await Promise.all([
+      page.waitForURL(/certMemorial=sent|error=cert_memorial_incomplete/),
+      form.locator("[data-cert-memorial-send]").click(),
+    ]);
+    if (page.url().includes("error=")) {
+      await page.waitForLoadState("networkidle");
+      if (process.env.TREINO_DEBUG) console.log(`    memorial: faltam ${await form.locator("[data-missing]").count()} · selects ${await form.locator("[data-missing] select").count()} · inputs ${await form.locator("[data-missing] input").count()}`);
+      const selects = form.locator("[data-missing] select");
+      for (let i = 0; i < (await selects.count()); i++) await selects.nth(i).selectOption({ label: "Não" });
+      const inputs = form.locator("[data-missing] input");
+      for (let i = 0; i < (await inputs.count()); i++) {
+        const nome = (await inputs.nth(i).getAttribute("name")) ?? "";
+        await inputs.nth(i).fill(valores[nome] ?? "1");
+      }
+      // A página já está com "error=" na URL: espera o envio de verdade (sent) ou o erro de novo.
+      await Promise.all([
+        page.waitForResponse((r) => r.request().method() === "POST"),
+        form.locator("[data-cert-memorial-send]").click(),
+      ]);
+      await page.waitForLoadState("networkidle");
+      await page.waitForURL(/certMemorial=sent/, { timeout: 10_000 }).catch(() => {});
+      if (!page.url().includes("certMemorial=sent"))
+        throw new Error(`memorial recusado; faltam: ${(await form.locator("[data-missing]").evaluateAll((els) => els.map((e) => e.getAttribute("data-cert-memorial-field")))).join(", ")}`);
+    }
+    console.log(`  memorial enviado: ${href.split("item=")[1]}`);
+  }
+  await entrar(page, CERTIFICADORA);
+  for (const href of produtos) {
+    await page.goto(href);
+    const dados = page.locator("[data-cert-memorial-cert]");
+    if (!(await dados.count())) continue;
+    const reg = dados.locator("select[name=m_needsRegistration]");
+    if (await reg.count()) await reg.selectOption("Sim");
+    await dados.locator("input[name=m_registrationNumber]").fill("REG-INMETRO-2026-0115");
+    await dados.locator("input[name=m_lot]").fill("LOTE-0115");
+    await concluir(page, /certMemorial=certSaved/, "salvar a certificação", () => dados.locator("[data-cert-memorial-cert-save]").click());
+  }
+}
+
+/** Certificadora: memorial descritivo e selo do pedido (quadros do alto do cartão Certificação). */
+async function memorialESeloDoPedido(page: Page, pedido: string) {
+  let n = 0;
+  for (const [key, nome, valor] of [
+    ["cert_memorial", H.memorial, null],
+    ["cert_seal", H.selo.arquivo, H.selo.numero],
+  ] as const) {
+    await openOrder(page, `${pedido}#certification`);
+    const box = page.locator(`[data-import-featured="${key}"]`);
+    if (!(await box.count()) || !(await box.locator(`[data-import-submit="${key}"]`).count())) continue;
+    if (valor) await box.locator("input[name=value]").fill(valor);
+    await box.locator("input[type=file]").first().setInputFiles(arquivo(nome));
+    await concluir(page, /certStep=submitted/, `enviar ${key}`, () => box.locator(`[data-import-submit="${key}"]`).click());
+    n++;
+  }
+  return n;
+}
+
+
+/** Envia, nas telas dos passos em andamento, os passos de cartão (import flow) dados, se abertos. */
+async function passosDoCartao(
+  page: Page,
+  pedido: string,
+  chaves: string[],
+  dados: Record<string, { valor?: string; arquivo?: string }>,
+) {
+  let n = 0;
+  for (const passo of await orderStepHrefs(page, pedido, true))
+    for (const href of await stepPages(page, passo))
+      for (const chave of chaves) {
+        await page.goto(href);
+        const botao = page.locator(`[data-import-submit="${chave}"]:visible`);
+        if (!(await botao.count())) continue;
+        const form = botao.first().locator("xpath=ancestor::form[1]");
+        const d = dados[chave] ?? {};
+        const valor = form.locator("input[name=value]");
+        if (await valor.count()) await valor.fill(d.valor ?? "ok");
+        const file = form.locator("input[type=file]");
+        if (d.arquivo && (await file.count())) await file.first().setInputFiles(arquivo(d.arquivo));
+        await concluir(page, /(importStep|certStep)=submitted/, `enviar o passo ${chave}`, () => botao.first().click());
+        n++;
+      }
+  return n;
+}
+
+/** A Wellmix valida, nas telas dos passos, os passos de cartão dados. */
+async function validarNosPassos(page: Page, pedido: string, chaves: string[]) {
+  let n = 0;
+  for (const passo of await orderStepHrefs(page, pedido, true))
+    for (const href of await stepPages(page, passo))
+      for (const chave of chaves) {
+        await page.goto(href);
+        const botao = page.locator(`[data-import-validate="${chave}"]:visible`);
+        if (!(await botao.count())) continue;
+        await concluir(page, /(importStep|certStep)=validated/, `validar o passo ${chave}`, () => botao.first().click());
+        n++;
+      }
+  return n;
 }
 
 /** Wellmix: pedido de amostras e o contrato assinado por ela. */
@@ -666,6 +865,18 @@ async function contratoDaWellmix(page: Page, pedido: string) {
   const criar = page.locator("form[data-sample-order-create] button[type=submit]");
   if (await criar.count())
     await concluir(page, /[?&]decided=ordered/, "gerar o pedido de amostras", () => criar.click());
+  if (process.env.TREINO_DEBUG) {
+    for (const passo of await orderStepHrefs(page, pedido, true)) {
+      for (const href of await stepPages(page, passo)) {
+        await page.goto(href);
+        console.log(`\nPASSO ${href}: ` + (await page.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 2500));
+        console.log((await page.locator("main form, main button, main a[href*=memorial], main input:not([type=hidden])").evaluateAll((els) => els.map((e) => `<${e.tagName.toLowerCase()} ${[...e.attributes].filter((a) => a.name.startsWith("data-") || ["name", "type", "href", "value"].includes(a.name)).map((a) => a.name + "=" + JSON.stringify(a.value.slice(0, 60))).join(" ")}> ${(e as HTMLElement).innerText?.replace(/\s+/g, " ").slice(0, 40) ?? ""}`))).slice(0, 60).join("\n"));
+      }
+    }
+    console.log("SAMPLES: " + (await page.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 1500));
+    await openOrder(page, pedido);
+    console.log("MARCOS: " + (await page.locator("[data-milestone]").allInnerTexts()).map((t) => t.replace(/\s+/g, " ")).join("\n"));
+  }
   await abrir(page, `${pedido}/purchase-order`);
   await expect(page.locator("[data-order-sign-turn]")).toBeVisible();
   await Promise.all([
@@ -714,6 +925,13 @@ async function sinalConfirmado(page: Page, pedido: string) {
   await openOrder(page, pedido);
   await expect(page.locator('[data-installment="1"]')).toHaveAttribute("data-status", "received");
   await approveMilestoneRows(page, pedido, [/Sinal aprovado pela Diretoria de compras/]);
+  // Desde 06/12/2026 a aprovação do Planner só aparece depois dos dados da produção e do
+  // ETD do fornecedor (docs/FLOW_MENU.md, rodada 3): ela fica para depois do cartão Produção.
+}
+
+/** Wellmix: aprova a pré-produção (depois dos dados e do ETD do fornecedor). */
+async function preProducaoAprovada(page: Page, pedido: string) {
+  await entrar(page, ADMIN);
   await approveMilestoneRows(page, pedido, [/Pré-produção \(dados e ETD\) aprovada pelo Planner/]);
 }
 
@@ -721,6 +939,8 @@ async function sinalConfirmado(page: Page, pedido: string) {
 async function inspecaoEnviada(page: Page, pedido: string, etdEmDias: number, dados: Record<string, string>) {
   await entrar(page, FORNECEDOR);
   await salvarProducao(page, pedido, etdEmDias);
+  await preProducaoAprovada(page, pedido);
+  await entrar(page, FORNECEDOR);
   await enviarRelatorioDeInspecao(page, pedido, dados);
   console.log(`  fornecedor: ${(await videoEDeclaracao(page, pedido)).join(" · ")}`);
 }
