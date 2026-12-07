@@ -19,6 +19,13 @@ NO_PEDIDO = {"url": "/app/orders/[^/?#]+", "rede": True}
 NA_INSPECAO = {"url": "/app/flow/production/inspection/", "rede": True}
 AVISO_PRODUCAO = sel("[data-notification-open]", "produção liberada")
 ABA_OPERACAO = 'button[data-tab="order-tab-operation"]'
+# Depois do "Resolver", o aviso sai de "Precisa de você": no cuidado, o pedido abre pela lista.
+PELA_LISTA = [pre("clicar", sel("aside button", "Pedido"), {"seletor": "aside a[href='/app/flow/order/orders']"}),
+              pre("clicar", "aside a[href='/app/flow/order/orders']", {"url": "/app/flow/order/orders", "rede": True}),
+              pre("clicar", "main a[data-flow-orders-list]", {"url": "/app/orders$", "rede": True}),
+              pre("clicar", sel("main table tbody tr a", n=0), {"url": "/purchase-order", "rede": True}),
+              pre("clicar", sel("main a", "Etapas e pendências do pedido"), NO_PEDIDO),
+              pre("clicar", 'button[data-tab="order-tab-operation"]', {"seletor": "[data-production-plan]"})]
 ATE_O_CARTAO = [pre("clicar", "header a[href='/app/notifications']", {"url": "/app/notifications", "rede": True}),
                 pre("clicar", AVISO_PRODUCAO, NO_PEDIDO), pre("clicar", ABA_OPERACAO, {"seletor": "[data-production-plan]"})]
 LINHA = "[data-inspection-sheet-row] "
@@ -74,7 +81,7 @@ cenas = [
         {"erro": '"Informe o motivo da mudança do ETD."',
          "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
     ]),
-    cuidado("m7-c1-cuidado", C1, "f2-m7-s1", antes=ATE_O_CARTAO, passos=[
+    cuidado("m7-c1-cuidado", C1, "f2-m7-s1", antes=PELA_LISTA, passos=[
         mostrar("p1", 'Agora um cuidado. Toda mudança do ETD pede o motivo.', PLANO.strip(), foco=False),
         data("p2", 'Veja: mudo o ETD para cinco dias depois.', PLANO + "[data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima"),
         clicar("p3", 'E salvo sem escrever o motivo.', PLANO + "[data-production-save]", espera={"texto": "Informe o motivo da mudança do ETD", "rede": True}),
@@ -172,12 +179,12 @@ cenas = [
                resumo='Na linha do pedido, clique no ícone "Abrir o pedido no passo"', espera=NA_INSPECAO),
         anexar("p2", 'Em "Vídeo da produção", use "Escolher arquivo" e mande o vídeo da linha de produção.', VIDEO + 'input[aria-label="Escolher arquivo"]',
                "producao-video.mp4", alvo_visual=VIDEO + "[data-file-button]", rotulo="Escolher arquivo", rotulo_lado="esquerda",
-               resumo='Em "Vídeo da produção", escolha o vídeo', acao_em="fim", espera={"seletor": VIDEO.strip()[:-1] + '][data-status="done"]', "rede": True}),
+               resumo='Em "Vídeo da produção", escolha o vídeo', acao_em="fim", espera={"some": VIDEO.strip(), "rede": True}),
         mostrar("p3", 'Com o relatório e o vídeo enviados, a declaração "Produto conforme o pedido" fica liberada.', DECLARACAO),
         clicar("p4", 'Confira o produto e clique em "Confirmar".', sel("button[type=submit]", dentro=DECLARACAO), rotulo="Confirmar",
                rotulo_lado="esquerda", resumo='Na declaração "Produto conforme o pedido", clique em "Confirmar"',
-               espera={"seletor": 'li[data-flow-order-requirement][data-status="done"]:has-text("Produto conforme o pedido")', "rede": True}),
-        mostrar("p5", 'Declaração feita. Agora a Wellmix valida cada produto: aprova, devolve uma linha para correção ou reprova o produto.',
+               espera={"some": 'li[data-step-action="open"]:has-text("Produto conforme o pedido")', "rede": True}),
+        mostrar("p5", 'Declaração feita: as duas ações foram para a tabela "Já feito". Agora a Wellmix valida cada produto: aprova, devolve uma linha para correção ou reprova o produto.',
                 "[data-inspection-walk]", foco=False, pausa=0.6),
     ]),
     sua_vez("m7-c3-suavez", C3, "Vídeo e declaração", [
