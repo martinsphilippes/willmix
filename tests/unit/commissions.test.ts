@@ -280,6 +280,21 @@ describe("acordos", () => {
     expect(memory.replaced[0].reason).toBe("individual");
   });
 
+  it("acordo por tipo Supplier/Trading paga o fornecedor do pedido quando ele é Trading", async () => {
+    const store = getStore();
+    const op = await svc.buildOperation(order);
+    expect(op.partiesByType.trading ?? null).toBeNull();
+    await store.update("parties", order.supplierId!, { type: "trading" });
+    try {
+      const trading = await svc.buildOperation(order);
+      expect(trading.partiesByType.trading).toBe(order.supplierId);
+      expect(trading.partiesByType.supplier).toBe(order.supplierId);
+      expect(trading.partiesByType.factory ?? null).toBeNull();
+    } finally {
+      await store.update("parties", order.supplierId!, { type: "supplier" });
+    }
+  });
+
   it("conflito: outro padrão igual não ativa", async () => {
     const twin = await svc.saveAgreementDraft(
       admin,

@@ -37,7 +37,13 @@ describe("clientes e fornecedores separados", () => {
     const customers = await ca.customerAccounts({ status: "all" });
     const suppliers = await ca.customerAccounts({ status: "all" }, "supplier");
     expect(customers.rows.every((r) => r.party.type === "customer")).toBe(true);
-    expect(suppliers.rows.every((r) => r.party.type === "supplier")).toBe(true);
+    expect(
+      suppliers.rows.every((r) =>
+        ["supplier", "trading", "supplier_partner", "factory"].includes(
+          r.party.type,
+        ),
+      ),
+    ).toBe(true);
     expect(suppliers.rows.length).toBeGreaterThan(0);
   });
 });

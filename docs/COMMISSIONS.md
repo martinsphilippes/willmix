@@ -20,7 +20,7 @@ Pedido do dono (11/11/2026): configurar remunerações pelo painel, negociar exc
 
 ## Acordo
 
-- **Beneficiário**: padrão de um **tipo de parceiro** (recebe o parceiro desse tipo ligado ao pedido) ou **individual** (uma empresa ou pessoa do cadastro, com ou sem login). O individual vale quando a empresa está ligada ao pedido, ou quando o acordo diz de que clientes ou fornecedores vale (sem isso pagaria em todo pedido). A empresa é uma só: o número de logins dela não muda a comissão.
+- **Beneficiário**: padrão de um **tipo de parceiro** (recebe o parceiro desse tipo ligado ao pedido; o tipo Fornecedor é o fornecedor do pedido, seja qual for o cadastro dele, e Supplier/Trading ou Factory é o fornecedor do pedido quando o cadastro dele é desse tipo, dono, 07/12/2026) ou **individual** (uma empresa ou pessoa do cadastro, com ou sem login). O individual vale quando a empresa está ligada ao pedido, ou quando o acordo diz de que clientes ou fornecedores vale (sem isso pagaria em todo pedido). A empresa é uma só: o número de logins dela não muda a comissão.
 - **Abrangência**: clientes, fornecedores, linhas de produto (por regra) e vigência (datas).
 - **Regras** (componentes), combináveis no mesmo acordo:
   - **Percentual** sobre: valor dos itens (item a item, com taxa por linha), venda do pedido, custo do pedido (FOB) ou recebido do cliente. Com **faixas** (só sobre o pedido): progressivo ou a taxa da faixa atingida na base inteira.

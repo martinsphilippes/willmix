@@ -67,7 +67,7 @@ const sheet = (rows: Array<[sku: string, supplier: string, desc: string]>) =>
   );
 
 const suppliers = () =>
-  getStore().list("parties", { filter: { type: "supplier" } });
+  getStore().list("parties", { filter: { type: ["supplier", "factory"] } });
 
 describe("fornecedor escolhido ao importar a ficha", () => {
   it("liga todos os produtos ao fornecedor escolhido, sem cadastrar o da planilha", async () => {

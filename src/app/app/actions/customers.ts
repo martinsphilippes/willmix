@@ -1,5 +1,6 @@
 "use server";
 
+import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import { z } from "zod";
 import { assertWellmix } from "@/lib/auth/permissions";
 import { assertScreen } from "@/lib/auth/screens";
@@ -43,7 +44,9 @@ export async function setCustomersActiveAction(form: FormData) {
     const parties = await store.list("parties", { filter: { id: ids } });
     let changed = 0;
     for (const p of parties) {
-      if (p.type !== type) continue;
+      const ofType =
+        type === "supplier" ? isSankhyaSupplierType(p.type) : p.type === type;
+      if (!ofType) continue;
       const next = active === "on";
       if (p.active === next) continue;
       await store.update("parties", p.id, { active: next });

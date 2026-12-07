@@ -697,7 +697,7 @@ describe("importação (um produto por linha, o modo anterior)", () => {
 
     // Fornecedor novo com nº da loja, telefone e cidade.
     const [minYan] = await store.list("parties", {
-      filter: { type: "supplier", name: "MIN YAN" },
+      filter: { type: "factory", name: "MIN YAN" },
     });
     expect(minYan).toMatchObject({
       storeNumber: "E4-9558",
@@ -840,7 +840,7 @@ describe("importação (um produto por linha, o modo anterior)", () => {
     const store = getStore();
     const before = (await store.list("products")).length;
     const suppliersBefore = (
-      await store.list("parties", { filter: { type: "supplier" } })
+      await store.list("parties", { filter: { type: ["supplier", "factory"] } })
     ).length;
     // Produto importado pela versão anterior guardou a foto da planilha como "original".
     const [first] = await store.list("products", {
@@ -864,7 +864,11 @@ describe("importação (um produto por linha, o modo anterior)", () => {
     });
     expect((await store.list("products")).length).toBe(before);
     expect(
-      (await store.list("parties", { filter: { type: "supplier" } })).length,
+      (
+        await store.list("parties", {
+          filter: { type: ["supplier", "factory"] },
+        })
+      ).length,
     ).toBe(suppliersBefore);
     const photos = await store.list("product_photos", {
       filter: { productId: result.results[0].productId! },
@@ -1070,7 +1074,7 @@ describe("importação (um produto por linha, o modo anterior)", () => {
       material: "PS+PVC",
     });
     const [supplier] = await store.list("parties", {
-      filter: { type: "supplier", name: "MIN YAN XLS" },
+      filter: { type: "factory", name: "MIN YAN XLS" },
     });
     expect(supplier).toMatchObject({
       storeNumber: "E4-9559",

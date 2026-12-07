@@ -1,3 +1,7 @@
+import {
+  isSankhyaSupplierType,
+  SANKHYA_SUPPLIER_TYPES,
+} from "@/lib/sankhya-supplier";
 import "server-only";
 
 import {
@@ -216,7 +220,12 @@ async function load(side: AccountSide): Promise<Loaded> {
   const supplier = side === "supplier";
   const [parties, { rows }, requests, payments, quotes] = await Promise.all([
     store
-      .list("parties", { filter: { type: side }, orderBy: "name" })
+      .list("parties", {
+        // Fornecedor de qualquer tipo: a Trading é o fornecedor de verdade
+        // (dono, 07/12/2026).
+        filter: { type: supplier ? [...SANKHYA_SUPPLIER_TYPES] : side },
+        orderBy: "name",
+      })
       // Cliente é quem compra da Wellmix: a empresa interna de estoque fica fora.
       .then((list) => list.filter((p) => p.id !== STOCK_PARTY_ID)),
     loadFinance({ estimate: false }),
@@ -328,7 +337,11 @@ export async function customerDetail(
 ): Promise<CustomerDetail | null> {
   const store = getStore();
   const party = await store.get("parties", partyId);
-  if (!party || party.type !== side || party.id === STOCK_PARTY_ID) return null;
+  const ofSide =
+    side === "supplier"
+      ? isSankhyaSupplierType(party?.type)
+      : party?.type === side;
+  if (!party || !ofSide || party.id === STOCK_PARTY_ID) return null;
   const data = await load(side);
   const mine = data.finance.filter((f) => ownerOf(f, side) === party.id);
   const orders = mine
