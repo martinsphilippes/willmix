@@ -138,7 +138,10 @@ export function partnerValues(
     ATIVO: party.active ? "S" : "N",
     ...(isSankhyaSupplierType(party.type)
       ? { FORNECEDOR: "S" }
-      : { CLIENTE: "S" }),
+      : party.type === "carrier"
+        ? // Transportadora (dono, 07/12/2026): a marca do Sankhya, não cliente.
+          { TRANSPORTADORA: "S" }
+        : { CLIENTE: "S" }),
     ...(supplierType ? { AD_TIPOFORN: supplierType } : {}),
   };
 }

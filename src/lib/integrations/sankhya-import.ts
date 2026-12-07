@@ -33,6 +33,8 @@ import {
   isSankhyaSupplierType,
   sankhyaSuppliersByCode,
   supplierTypeFromView,
+  carrierFlag,
+  sankhyaPartnerType,
 } from "@/lib/sankhya-supplier";
 
 /*
@@ -535,6 +537,11 @@ interface PartyData {
    * 03/12/2026): Fornecedor, Trading ou Factory. Nulo: o tipo do portal fica.
    */
   sankhyaType?: Party["type"] | null;
+  /**
+   * Cadastro do código a usar antes do fornecedor: o de outro tipo que já é
+   * o desta linha (a Transportadora do código; dono, 07/12/2026).
+   */
+  matchType?: Party["type"] | null;
 }
 
 export async function upsertParty(
@@ -549,9 +556,14 @@ export async function upsertParty(
   // sendo o do código: é atualizado (sem mudar o tipo), não duplicado
   // (src/lib/sankhya-supplier.ts).
   let party =
-    data.type === "supplier"
+    (data.matchType
+      ? ctx.parties.find(
+          (p) => p.sankhyaCode === key && p.type === data.matchType,
+        )
+      : undefined) ??
+    (data.type === "supplier"
       ? findSankhyaPartner(ctx.parties, key)
-      : ctx.parties.find((p) => p.sankhyaCode === key && p.type === data.type);
+      : ctx.parties.find((p) => p.sankhyaCode === key && p.type === data.type));
   let outcome: ImportOutcome = "existing";
   const fields = {
     name: data.name,
@@ -705,12 +717,11 @@ export async function upsertPartners(ctx: ImportContext, rows: SankhyaRow[]) {
     const key = code(row.CODPARC);
     const extra = extras.get(key);
     if (convert("sn", row.FORNECEDOR, row) === true)
-      await upsertParty(
-        ctx,
-        "partners",
-        key,
-        partnerData(row, "supplier", extra),
-      );
+      await upsertParty(ctx, "partners", key, {
+        ...partnerData(row, "supplier", extra),
+        // Transportadora pela TGFPAR (dono, 07/12/2026).
+        ...carrierMatch(ctx, key, row),
+      });
     else
       ctx.out.push({
         entity: "partners",
@@ -923,6 +934,25 @@ export function supplierViewData(
 }
 
 /**
+ * O cadastro e o tipo de uma linha de fornecedor do Sankhya (Transportadora;
+ * dono, 07/12/2026): com a marca de transportadora, a Transportadora do
+ * código, quando já existe, é o cadastro desta linha (não vira outra
+ * Transportadora no Fornecedor de mesmo código).
+ */
+function carrierMatch(ctx: ImportContext, key: string, row: SankhyaRow) {
+  const carrier =
+    carrierFlag(row) === true
+      ? ctx.parties.find((p) => p.sankhyaCode === key && p.type === "carrier")
+      : undefined;
+  const before = carrier ?? findSankhyaPartner(ctx.parties, key);
+  return {
+    before,
+    matchType: carrier ? ("carrier" as const) : null,
+    sankhyaType: sankhyaPartnerType(row, before?.type),
+  };
+}
+
+/**
  * Carga de fornecedores pela VW_AD_FORNECEDOR_WELL (20/11/2026): um cadastro
  * por CODPARC, tipo fornecedor, como a TGFPAR fazia. Os códigos que vieram da
  * TGFPAR (rua, bairro...) ficam: os da view só se somam.
@@ -946,7 +976,10 @@ export async function upsertSuppliersFromView(
       continue;
     }
     const data = supplierViewData(row, contacts.get(key));
-    const before = findSankhyaPartner(ctx.parties, key);
+    const match = carrierMatch(ctx, key, row);
+    data.matchType = match.matchType;
+    data.sankhyaType = match.sankhyaType;
+    const before = match.before;
     if (before?.sankhyaRefs)
       data.sankhyaRefs = { ...before.sankhyaRefs, ...data.sankhyaRefs };
     await upsertParty(ctx, "partners", key, data);

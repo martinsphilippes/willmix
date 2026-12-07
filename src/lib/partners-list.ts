@@ -28,11 +28,11 @@ export type PartnerFilters = Record<PartnerFilterKey, string> & {
 /*
  * Abas por tipo (dono, 03/12/2026; docs/EQUIPE_ACESSOS.md, "Abas por tipo"):
  * no lugar do seletor de tipo, Todos | Fornecedor | Trading | Factory |
- * Outros. Os três primeiros tipos são os do Sankhya (a tabela fica igual a
- * ele); Outros junta os demais (transportadora, despachante, agência, GP,
+ * Outros (e Transportadora, 07/12/2026). Os primeiros tipos são os do Sankhya (a tabela fica igual a
+ * ele); Outros junta os demais (despachante, agência, GP,
  * tipos criados no painel), e só nela o seletor escolhe um tipo. A aba é o
  * mesmo parâmetro `type` de antes: `type=supplier|trading|factory` abre a
- * aba do tipo, `type=others` abre Outros e um tipo de Outros (`type=carrier`)
+ * aba do tipo, `type=others` abre Outros e um tipo de Outros (`type=broker`)
  * abre Outros com o tipo escolhido.
  */
 
@@ -42,6 +42,7 @@ export const PARTNER_TYPE_TABS = [
   "supplier",
   "trading",
   "factory",
+  "carrier",
   "others",
 ] as const;
 export type PartnerTypeTab = (typeof PARTNER_TYPE_TABS)[number];
@@ -49,8 +50,17 @@ export type PartnerTypeTab = (typeof PARTNER_TYPE_TABS)[number];
 /** Valor do filtro de tipo que abre a aba Outros com todos os tipos dela. */
 export const OTHER_TYPES = "others";
 
-/** Tipos do Sankhya, cada um com a sua aba. */
-const SANKHYA_TABS: readonly string[] = ["supplier", "trading", "factory"];
+/**
+ * Tipos do Sankhya, cada um com a sua aba. Transportadora (dono, 07/12/2026):
+ * o parceiro com `TRANSPORTADORA = S` no Sankhya tem a aba dele, separado
+ * dos Fornecedores como Trading e Factory.
+ */
+const SANKHYA_TABS: readonly string[] = [
+  "supplier",
+  "trading",
+  "factory",
+  "carrier",
+];
 
 /** A aba de um tipo de cadastro (o valor do filtro de tipo). */
 export const partnerTypeTab = (typeValue: string): PartnerTypeTab =>
@@ -192,6 +202,7 @@ export function partnerTabCounts<P>(
     supplier: 0,
     trading: 0,
     factory: 0,
+    carrier: 0,
     others: 0,
   };
   for (const row of rows) {

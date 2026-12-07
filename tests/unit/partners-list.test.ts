@@ -186,7 +186,8 @@ describe("abas por tipo (dono, 03/12/2026)", () => {
     expect(partnerTypeTab("supplier")).toBe("supplier");
     expect(partnerTypeTab("trading")).toBe("trading");
     expect(partnerTypeTab("factory")).toBe("factory");
-    for (const t of ["carrier", "broker", "gp", "custom:abc", OTHER_TYPES])
+    expect(partnerTypeTab("carrier")).toBe("carrier");
+    for (const t of ["broker", "gp", "custom:abc", OTHER_TYPES])
       expect(partnerTypeTab(t)).toBe("others");
   });
 
@@ -208,6 +209,7 @@ describe("abas por tipo (dono, 03/12/2026)", () => {
       supplier: 1,
       trading: 1,
       factory: 0,
+      carrier: 0,
       others: 2,
     });
   });

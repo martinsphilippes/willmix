@@ -180,3 +180,40 @@ export function sankhyaSupplierTypeToSend(
     return null;
   return word;
 }
+
+/*
+ * Transportadora pelo Sankhya (dono, 07/12/2026): o parceiro com
+ * `TGFPAR.TRANSPORTADORA = 'S'` (na VW_AD_FORNECEDOR_WELL, `E_TRANSPORTADORA`)
+ * vira Transportadora no portal, separado dos Fornecedores, e só ele aparece
+ * nos campos de transportadora. A Trading ou Factory classificada no Sankhya
+ * (`TIPO_FORNECEDOR`) ou reclassificada no portal fica como está: a marca só
+ * troca o Fornecedor comum. A Transportadora que perde a marca volta a ser
+ * Fornecedor.
+ */
+
+/** A marca de transportadora da linha (nula: a linha não traz a coluna). */
+export function carrierFlag(row: Record<string, unknown>): boolean | null {
+  const raw = row.E_TRANSPORTADORA ?? row.TRANSPORTADORA;
+  if (raw == null) return null;
+  const v = String(raw).trim().toUpperCase();
+  return v === "S" ? true : v === "N" ? false : null;
+}
+
+/**
+ * O tipo que a carga dá ao parceiro da view de fornecedores, para o tipo de
+ * agora no portal (`current`; nulo = cadastro novo). Nulo: o tipo não muda.
+ */
+export function sankhyaPartnerType(
+  row: Record<string, unknown>,
+  current: PartyType | null | undefined,
+): PartyType | null {
+  const viewType = supplierTypeFromView(row);
+  if (viewType && viewType !== "supplier") return viewType;
+  const carrier = carrierFlag(row);
+  if (carrier === true)
+    return !current || current === "supplier" || current === "carrier"
+      ? "carrier"
+      : null;
+  if (carrier === false && current === "carrier") return "supplier";
+  return viewType;
+}
