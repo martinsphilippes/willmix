@@ -61,7 +61,7 @@ export const pt = {
     "Referência: câmbio manual, {currency} 1 = R$ {rate}",
   "finance.fx.correct": "Corrigir câmbio",
   "orders.account.action.payment.fx": "Câmbio informado",
-  "finance.fx.paymentRate": "câmbio {rate} (R$ por {currency})",
+  "finance.fx.paymentRate": "câmbio {currency} 1 = R$ {rate}",
   "finance.fx.paymentMissing":
     "sem câmbio: o custo deste pagamento fica estimado",
   "finance.fx.savedNotice":
@@ -126,7 +126,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Reference: manual rate, {currency} 1 = BRL {rate}",
   "finance.fx.correct": "Correct rate",
   "orders.account.action.payment.fx": "Rate entered",
-  "finance.fx.paymentRate": "rate {rate} (BRL per {currency})",
+  "finance.fx.paymentRate": "rate {currency} 1 = BRL {rate}",
   "finance.fx.paymentMissing": "no rate: this payment's cost is estimated",
   "finance.fx.savedNotice":
     "Payment rate saved: its cost is no longer estimated.",
@@ -184,7 +184,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "finance.fx.referenceManual": "参考：手动汇率，{currency} 1 = R$ {rate}",
   "finance.fx.correct": "更正汇率",
   "orders.account.action.payment.fx": "已填写汇率",
-  "finance.fx.paymentRate": "汇率 {rate}（每 {currency} 兑雷亚尔）",
+  "finance.fx.paymentRate": "汇率 {currency} 1 = R$ {rate}",
   "finance.fx.paymentMissing": "未填汇率：该付款成本为估算",
   "finance.fx.savedNotice": "付款汇率已保存：其成本不再是估算。",
   "orders.error.payment_not_settled":

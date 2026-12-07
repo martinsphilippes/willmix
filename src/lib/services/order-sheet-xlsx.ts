@@ -288,8 +288,10 @@ export function renderOrderSheetXlsx(input: {
     [t.valueWithCommission, `Total Value + Commission Value - ${sign}`],
   ];
   values.forEach(([v, text], i) => {
-    put(ws, row + i, col("AO"), v, num("#,##0.0000", true));
-    put(ws, row + i, col("AP"), text, label);
+    // Moeda antes do valor (dono, 07/12/2026): o rótulo com a moeda à
+    // esquerda e o valor à direita, como no PDF.
+    put(ws, row + i, col("AO"), text, label);
+    put(ws, row + i, col("AP"), v, num("#,##0.0000", true));
   });
   ws.heights![row] = 20;
   ws.heights![row + 1] = 20;
