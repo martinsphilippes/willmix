@@ -352,3 +352,13 @@ Pedido do dono (02/12/2026): uma página só do fornecedor com o treinamento de 
 - **Chinês:** papel `fornecedor-zh/` gerado do português por `_pipeline/traduzir_papel.py` (traduções revisáveis em `fornecedor-zh/traducao/`), voz Piper xiao_ya, legenda em português pelo campo `legenda` de cada passo, textos do player em chinês (`_pipeline/pacote/textos.zh.json`).
 - **Problemas do portal:** 028 a 038 em `problemas-encontrados.md`.
 - **Página em chinês publicada (privada, 03/12/2026):** https://claude.ai/artifact/Tvmb9SwvmpEQYdyf43HLrD · `fornecedor-zh/_build/artefato/index.html` + `fornecedor-zh/assets/` + vídeos 720p. Gravada com o portal e o navegador em chinês (o `lib.mjs` abre o navegador na língua do papel, `linguaDoNavegador`), legenda em português. A apresentação no alto das duas páginas vem de `_pipeline/apresentar_fornecedor.py`, que roda depois do `empacotar.py --artefato`. Conferência quadro a quadro feita por agente: volume, durações, legendas e cartões certos; ficam 13 pausas curtas (2,5 a 3,5 s) em que a tela digita ou sobe arquivo e a fala chinesa já acabou.
+
+### Atualização para o portal de 07/12/2026
+
+Pedido do dono (07/12/2026): "atualize para ver se tem mais alguma mudança". Os 12 módulos foram revistos contra os 91 commits novos do `wellmix` e as duas páginas foram refeitas nos mesmos endereços.
+
+- **O que mudou nos roteiros:** consulta conjunta do Supplier e da família (linhas 1.1, 1.2, 1.3), campo Trading Code na resposta da Consulta, Pendências com uma informação por coluna, Books na tabela padrão, sino ao vivo, página do pedido em abas (Resumo, Produtos, Marcos, Documentos, Operação, Financeiro), aceite das amostras pelo Pedido → Contrato, Produção na aba Operação, ocupação mínima de 98% do container, Factory só com a autorização da Wellmix e o GP (tipo de parceiro, não gerente de produto) só com os books dele (M12 e apresentação da página).
+- **M11:** a cena `m11-c1-modalidade` escolhe o EXW antes de digitar o preço (regravada nas duas línguas).
+- **Dados:** `_demo/e2e/caminho-*.spec.ts` ajustados; ponto novo `f2-m7-relatorio`.
+- **Problemas do portal:** 039 a 047 em `problemas-encontrados.md`.
+- Conferência: português auditado quadro a quadro (agente); chinês com ensaio de todas as cenas antes da gravação.
