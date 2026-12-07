@@ -458,7 +458,8 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.books.preparing.detail":
     "Check the items and send the book for Wellmix to review",
   "flow.books.draft.title": "Book no. {n} in draft",
-  "flow.books.draft.detail": "Review the book and close it for analysis ({name})",
+  "flow.books.draft.detail":
+    "Review the book and close it for analysis ({name})",
   "flow.inquiryOrder.title": "Create the order for inquiry no. {n}",
   "flow.inquiryOrder.detail":
     "All items decided and registered ({items} ready): review and create the order",
@@ -767,7 +768,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.books.draft.title": "Book {n} 号草稿",
   "flow.books.draft.detail": "检查Book并关闭以进行分析（{name}）",
   "flow.inquiryOrder.title": "创建询价 {n} 号的订单",
-  "flow.inquiryOrder.detail": "所有商品已决定并登记（{items} 个就绪）：检查并创建订单",
+  "flow.inquiryOrder.detail":
+    "所有商品已决定并登记（{items} 个就绪）：检查并创建订单",
   "flow.receiving.title": "订单 #{n} 收货",
   "flow.receiving.storage": "配送中心卸货：铅封、照片、检查表和按 SKU 清点",
   "flow.receiving.return": "设备交接单、还柜和收货结单",

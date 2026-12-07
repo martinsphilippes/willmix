@@ -32,8 +32,10 @@ export const pt = {
   "milestone.col.holder": "Com quem está",
   "milestone.col.step": "Abrir o passo",
   "milestone.openStep": "Abrir o passo de {milestone}",
-  "milestone.tableHint": "Os 16 marcos do mapa, na ordem, só para acompanhar. A ação de cada marco se faz na tela do passo: o ícone no fim da linha leva até ela, com o pedido aberto.",
-  "milestone.tablePartnerHint": "Os marcos do pedido em que você atua ou acompanha, na ordem do mapa. A ação se faz na tela do passo: o ícone no fim da linha leva até ela.",
+  "milestone.tableHint":
+    "Os 16 marcos do mapa, na ordem, só para acompanhar. A ação de cada marco se faz na tela do passo: o ícone no fim da linha leva até ela, com o pedido aberto.",
+  "milestone.tablePartnerHint":
+    "Os marcos do pedido em que você atua ou acompanha, na ordem do mapa. A ação se faz na tela do passo: o ícone no fim da linha leva até ela.",
   "milestone.block.progress": "{done} de {total} concluídos",
   "milestone.hint":
     'Os 16 marcos do mapa do processo, na ordem. Cada marco junta as subtarefas do pedido e só libera quando os anteriores concluem. Os campos aparecem nos marcos em que há tarefa liberada agora; os outros abrem em "Ver detalhes", só leitura.',
@@ -117,8 +119,10 @@ export const en: Record<keyof typeof pt, string> = {
   "milestone.col.holder": "With whom",
   "milestone.col.step": "Open the step",
   "milestone.openStep": "Open the step of {milestone}",
-  "milestone.tableHint": "The 16 milestones of the process map, in order, for follow-up only. Each milestone's action is done on the step screen: the icon at the end of the row opens it with the order.",
-  "milestone.tablePartnerHint": "The order milestones you act on or follow, in map order. The action is done on the step screen: the icon at the end of the row opens it.",
+  "milestone.tableHint":
+    "The 16 milestones of the process map, in order, for follow-up only. Each milestone's action is done on the step screen: the icon at the end of the row opens it with the order.",
+  "milestone.tablePartnerHint":
+    "The order milestones you act on or follow, in map order. The action is done on the step screen: the icon at the end of the row opens it.",
   "milestone.block.progress": "{done} of {total} done",
   "milestone.hint":
     'The 16 milestones of the process map, in order. Each groups the order\'s subtasks and opens only when the previous ones are done. Fields appear in the milestones with a task released now; the others open in "See details", read-only.',
@@ -198,8 +202,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "milestone.col.holder": "当前负责",
   "milestone.col.step": "打开步骤",
   "milestone.openStep": "打开{milestone}的步骤",
-  "milestone.tableHint": "流程图中的16个里程碑，按顺序排列，仅供跟进。每个里程碑的操作在步骤页面完成：行末的图标会打开该订单的步骤页面。",
-  "milestone.tablePartnerHint": "您参与或跟进的订单里程碑，按流程图顺序。操作在步骤页面完成：行末的图标会打开它。",
+  "milestone.tableHint":
+    "流程图中的16个里程碑，按顺序排列，仅供跟进。每个里程碑的操作在步骤页面完成：行末的图标会打开该订单的步骤页面。",
+  "milestone.tablePartnerHint":
+    "您参与或跟进的订单里程碑，按流程图顺序。操作在步骤页面完成：行末的图标会打开它。",
   "milestone.block.progress": "已完成 {done}/{total}",
   "milestone.hint":
     "流程图中的 16 个里程碑，按顺序排列。每个里程碑汇总订单的子任务，只有前面的完成后才会开放。当前有任务的里程碑显示填写栏；其他里程碑在“查看详情”中只读显示。",

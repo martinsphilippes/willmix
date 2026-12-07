@@ -43,6 +43,11 @@ export const pt = {
   "tasks.dieline.detail":
     "Die-cut, foto em alta, pedido mínimo e prazo de entrega",
   "tasks.col.task": "Pendência",
+  "tasks.col.order": "Pedido",
+  "tasks.col.situation": "Situação",
+  "tasks.col.left": "Faltam",
+  "tasks.situation.onTime": "No prazo",
+  "tasks.situation.noDue": "Sem prazo",
   "tasks.col.detail": "Detalhe",
 };
 
@@ -87,6 +92,11 @@ export const en: Record<keyof typeof pt, string> = {
   "tasks.dieline.detail":
     "Die-cut, high-resolution photo, minimum order and lead time",
   "tasks.col.task": "Task",
+  "tasks.col.order": "Order",
+  "tasks.col.situation": "Status",
+  "tasks.col.left": "Time left",
+  "tasks.situation.onTime": "On time",
+  "tasks.situation.noDue": "No due date",
   "tasks.col.detail": "Detail",
 };
 
@@ -128,5 +138,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "tasks.dieline.detailRequest": "询价单 {n} 号 · 刀模、高清照片、起订量和交期",
   "tasks.dieline.detail": "刀模、高清照片、起订量和交期",
   "tasks.col.task": "待办",
+  "tasks.col.order": "订单",
+  "tasks.col.situation": "状态",
+  "tasks.col.left": "剩余",
+  "tasks.situation.onTime": "按期",
+  "tasks.situation.noDue": "无期限",
   "tasks.col.detail": "详情",
 };

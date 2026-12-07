@@ -91,8 +91,10 @@ export const zh = {
   "autoTranslate.settings.source.screen": "此页面保存的凭证",
   "autoTranslate.settings.source.vercel": "Vercel AI Gateway（无需密钥）",
   "autoTranslate.settings.translationModel": "翻译使用 {model}",
-  "settings.error.ai_key_invalid": "AI 凭证似乎不完整：请粘贴完整密钥，不要有空格。",
+  "settings.error.ai_key_invalid":
+    "AI 凭证似乎不完整：请粘贴完整密钥，不要有空格。",
   "settings.error.ai_key_no_encryption":
     "服务器缺少加密密钥（SANKHYA_ENCRYPTION_KEY 或 SESSION_SECRET）：凭证未保存。",
-  "settings.error.ai_model_invalid": "模型名称无效（只能包含字母、数字、点、连字符和斜杠）。",
+  "settings.error.ai_model_invalid":
+    "模型名称无效（只能包含字母、数字、点、连字符和斜杠）。",
 };

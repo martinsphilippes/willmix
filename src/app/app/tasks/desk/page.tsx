@@ -130,7 +130,9 @@ export default async function DeskPage({
                 <Table alwaysSearch>
                   <thead>
                     <tr>
+                      <Th>{t("desk.col.kind")}</Th>
                       <Th>{t("desk.col.item")}</Th>
+                      <Th>{t("desk.col.note")}</Th>
                       <Th>{t("desk.col.order")}</Th>
                       {wellmix ? <Th>{t("desk.col.supplier")}</Th> : null}
                       <Th>{t("desk.col.situation")}</Th>
@@ -143,22 +145,20 @@ export default async function DeskPage({
                       const late = !!r.late;
                       return (
                         <tr key={r.id} data-desk-row={r.id}>
+                          {/* Uma informação por coluna (docs/FLOW_MENU.md, regra 1). */}
+                          <Td className="whitespace-nowrap text-zinc-700">
+                            {r.kindKey ? t(r.kindKey as DictionaryKey) : "—"}
+                          </Td>
                           <Td>
                             <TextLink
                               href={r.link}
                               className="font-medium text-zinc-900 no-underline hover:underline"
                             >
-                              {r.kindKey
-                                ? [t(r.kindKey as DictionaryKey), r.title]
-                                    .filter(Boolean)
-                                    .join(" · ")
-                                : r.title}
+                              {r.title || "—"}
                             </TextLink>
-                            {r.note ? (
-                              <span className="block text-xs text-amber-700">
-                                {r.note}
-                              </span>
-                            ) : null}
+                          </Td>
+                          <Td className="text-xs text-amber-700">
+                            {r.note || <span className="text-zinc-400">—</span>}
                           </Td>
                           <Td>
                             {r.orderNumber && r.orderId ? (
@@ -191,7 +191,6 @@ export default async function DeskPage({
                                 className={late ? "text-red-700" : undefined}
                               >
                                 {formatDate(r.dueAt, t)}
-                                {late ? ` · ${t("desk.late")}` : ""}
                               </span>
                             ) : (
                               "—"

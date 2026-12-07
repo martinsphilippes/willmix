@@ -40,6 +40,7 @@ import { chatTargetFromHref } from "@/lib/chat-target";
 import type { ResponsibleFix } from "@/lib/request-responsible";
 import { taskFixes } from "@/lib/services/request-fix";
 import { TaskFixButton } from "./request-responsible-tip";
+import { pinnedColumns } from "./pinned-columns";
 
 /*
  * Pendências: a lista vem do serviço já ordenada pelo prazo (atrasadas,
@@ -502,15 +503,30 @@ export function TaskItems({
         ? t("supplierTasks.since.day1")
         : t("supplierTasks.since.days", { n });
   };
+  // Uma informação por coluna (docs/FLOW_MENU.md, "Tabelas dos passos",
+  // regra 1): a pendência, o pedido, a situação, o detalhe, o tipo, as datas
+  // e o que falta, cada um na sua; a pendência fica fixa na rolagem.
+  const pin = pinnedColumns(["14rem"]);
   return (
     <Table>
       <thead>
         <tr>
-          <Th>{t("tasks.col.task")}</Th>
+          <Th className={pin.cell(0, true)} style={pin.style(0)}>
+            {t("tasks.col.task")}
+          </Th>
+          <Th>{t("tasks.col.order")}</Th>
+          <Th>{t("tasks.col.situation")}</Th>
           <Th>{t("tasks.col.detail")}</Th>
           <Th>{t(since ? "supplierTasks.col.step" : "tasks.filter.type")}</Th>
-          {since ? <Th>{t("supplierTasks.col.since")}</Th> : null}
+          {since ? (
+            <>
+              <Th>{t("supplierTasks.col.since")}</Th>
+              <Th>{t("supplierTasks.col.ago")}</Th>
+              <Th>{t("supplierTasks.col.loaded")}</Th>
+            </>
+          ) : null}
           <Th>{t("common.due")}</Th>
+          <Th>{t("tasks.col.left")}</Th>
           <Th className="text-right">
             <span className="sr-only">{t("tasks.open")}</span>
           </Th>
@@ -552,28 +568,45 @@ export function TaskItems({
             task.kind === "customer_login" && task.requestId
               ? fixes?.get(task.requestId)
               : undefined;
+          const dash = <span className="text-zinc-400">—</span>;
           return (
             <tr
               key={i}
               data-task-row
               data-task-due={task.due}
               data-task-group={task.group}
-              className={rowClass}
+              className={cx(rowClass, pin.row)}
             >
-              {/* Título com cara de link (como o nº em Pedidos) e o selo ao lado: no celular a 1ª coluna já diz tudo. */}
-              <Td className="min-w-40">
-                <TextLink href={task.link} className="font-semibold">
-                  {title}
-                </TextLink>
+              <Td className={cx("min-w-40", pin.cell(0))} style={pin.style(0)}>
+                <div style={pin.box(0)}>
+                  <TextLink href={task.link} className="font-semibold">
+                    {title}
+                  </TextLink>
+                </div>
+              </Td>
+              <Td className="whitespace-nowrap tabular-nums" data-task-order>
+                {task.orderNumber && task.orderId ? (
+                  <TextLink href={`/app/orders/${task.orderId}`}>
+                    #{task.orderNumber}
+                  </TextLink>
+                ) : task.orderNumber ? (
+                  `#${task.orderNumber}`
+                ) : (
+                  dash
+                )}
+              </Td>
+              <Td className="whitespace-nowrap" data-task-situation={task.due}>
                 {task.overdue ? (
-                  <span className="ml-1.5 align-middle">
-                    <Badge tone="danger">{t("common.overdue")}</Badge>
-                  </span>
+                  <Badge tone="danger">{t("common.overdue")}</Badge>
                 ) : task.due === "today" ? (
-                  <span className="ml-1.5 align-middle">
-                    <Badge tone="warning">{t("tasks.due.today")}</Badge>
+                  <Badge tone="warning">{t("tasks.due.today")}</Badge>
+                ) : task.dueAt ? (
+                  <Badge tone="neutral">{t("tasks.situation.onTime")}</Badge>
+                ) : (
+                  <span className="text-zinc-500">
+                    {t("tasks.situation.noDue")}
                   </span>
-                ) : null}
+                )}
               </Td>
               <Td className="min-w-32 text-zinc-600">
                 {detail || "—"}
@@ -587,28 +620,23 @@ export function TaskItems({
                 {groupLabel(task.group, !!task.stageKey, t)}
               </Td>
               {since ? (
-                <Td className="whitespace-nowrap tabular-nums" data-task-since>
-                  {task.sinceAt ? (
-                    <>
-                      {formatDate(task.sinceAt, t)}
-                      <span className="block text-xs text-zinc-500">
-                        {ago(task.sinceAt)}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-zinc-400">—</span>
-                  )}
-                  {task.loadedAt ? (
-                    <span
-                      className="block text-xs text-zinc-500"
-                      data-task-loaded
-                    >
-                      {t("supplierTasks.loaded", {
-                        date: formatDate(task.loadedAt, t),
-                      })}
-                    </span>
-                  ) : null}
-                </Td>
+                <>
+                  <Td
+                    className="whitespace-nowrap tabular-nums"
+                    data-task-since
+                  >
+                    {task.sinceAt ? formatDate(task.sinceAt, t) : dash}
+                  </Td>
+                  <Td className="whitespace-nowrap text-zinc-600">
+                    {task.sinceAt ? ago(task.sinceAt) : dash}
+                  </Td>
+                  <Td
+                    className="whitespace-nowrap tabular-nums text-zinc-600"
+                    data-task-loaded
+                  >
+                    {task.loadedAt ? formatDate(task.loadedAt, t) : dash}
+                  </Td>
+                </>
               ) : null}
               <Td
                 className={cx(
@@ -616,23 +644,16 @@ export function TaskItems({
                   task.overdue && "font-semibold text-red-700",
                 )}
               >
-                {task.dueAt ? (
-                  <>
-                    {formatDate(task.dueAt, t)}
-                    {relative ? (
-                      <span
-                        className={cx(
-                          "block text-xs font-normal",
-                          task.overdue ? "text-red-700" : "text-zinc-500",
-                        )}
-                      >
-                        {relative}
-                      </span>
-                    ) : null}
-                  </>
-                ) : (
-                  <span className="text-zinc-400">—</span>
+                {task.dueAt ? formatDate(task.dueAt, t) : dash}
+              </Td>
+              <Td
+                className={cx(
+                  "whitespace-nowrap",
+                  task.overdue ? "text-red-700" : "text-zinc-600",
                 )}
+                data-task-left
+              >
+                {relative ?? dash}
               </Td>
               <Td className="whitespace-nowrap text-right">
                 <span className="inline-flex items-center gap-1.5">

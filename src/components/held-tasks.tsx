@@ -67,6 +67,7 @@ export async function HeldTasks({
           <thead>
             <tr>
               <Th>{t("flow.cases.what")}</Th>
+              <Th>{t("tasks.col.detail")}</Th>
               <Th>{t("flow.cases.due")}</Th>
               <Th>
                 <span className="sr-only">{t("common.actions")}</span>
@@ -80,18 +81,19 @@ export async function HeldTasks({
                 className={rowClass}
                 data-held-task={task.orderId ?? ""}
               >
-                <Td>
-                  <div className="font-medium text-zinc-900">
-                    <TextLink
-                      href={task.link}
-                      className="text-zinc-900 no-underline hover:underline"
-                    >
-                      {caseTitle(task, t)}
-                    </TextLink>
-                  </div>
-                  <div className="text-xs text-zinc-500">
-                    {task.items?.map((x) => x.label).join(", ") || task.detail}
-                  </div>
+                {/* Uma informação por coluna (docs/FLOW_MENU.md, regra 1). */}
+                <Td className="font-medium text-zinc-900">
+                  <TextLink
+                    href={task.link}
+                    className="text-zinc-900 no-underline hover:underline"
+                  >
+                    {caseTitle(task, t)}
+                  </TextLink>
+                </Td>
+                <Td className="text-zinc-600">
+                  {task.items?.map((x) => x.label).join(", ") ||
+                    task.detail ||
+                    "—"}
                 </Td>
                 <Td className="whitespace-nowrap">
                   {task.dueAt ? formatDate(task.dueAt, t) : "—"}
