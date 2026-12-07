@@ -1210,7 +1210,7 @@
      "fala": "Wellmix 从您的 Book 里选中条目后，会发起一个询盘。这里，1 号询盘有三个产品：罐子、杯子和碗。在待办里，每个产品各占一行，编号相同。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Solicitação nº 1: Glass jar"
+      "contem": "询单 1 号：Glass jar"
      },
      "acao": "mostrar",
      "legenda": "Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação. Aqui, a solicitação número 1 tem três produtos: o pote, o copo e a tigela. Nas pendências, cada produto aparece numa linha, com o mesmo número."
@@ -1222,13 +1222,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Solicitação nº 1: Glass jar"
+       "contem": "询单 1 号：Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Solicitação nº 1: Glass jar"
+      "contem": "询单 1 号：Glass jar"
      },
      "resumo": "在“我的待办”里，点击这张询单那一行的打开图标",
      "espera": {
@@ -1487,7 +1487,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "Solicitação nº 1: Glass jar"
+        "contem": "询单 1 号：Glass jar"
        }
       },
       "espera": {
@@ -2205,7 +2205,7 @@
      "fala": "Wellmix 可能会用其他数值回复您的答复，这就是还价。这项待办会带着这个提示回到您的列表。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Solicitação nº 1: Glass jar"
+      "contem": "询单 1 号：Glass jar"
      },
      "acao": "mostrar",
      "legenda": "A Wellmix pode devolver a sua resposta com outros valores. É a contraproposta. A pendência volta para a sua lista, com esse aviso."
@@ -2217,13 +2217,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Solicitação nº 1: Glass jar"
+       "contem": "询单 1 号：Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Solicitação nº 1: Glass jar"
+      "contem": "询单 1 号：Glass jar"
      },
      "resumo": "在“我的待办”里，点击有还价的询单那一行的打开图标",
      "espera": {
@@ -2379,7 +2379,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "Solicitação nº 1: Glass jar"
+        "contem": "询单 1 号：Glass jar"
        }
       },
       "espera": {
@@ -3207,7 +3207,7 @@
      "fala": "Wellmix 接受了您对罐子和杯子的报价。下单之前，它想看看每个产品的样品。所以每个产品都会出现一条打样待办。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Amostragem da solicitação nº 1: Glass jar"
+      "contem": "询价 1 的样品：Glass jar"
      },
      "acao": "mostrar",
      "legenda": "A Wellmix aprovou as suas ofertas do pote e do copo. Antes de fazer o pedido, ela quer ver uma amostra de cada um. Por isso aparece uma pendência de amostragem para cada produto."
@@ -3219,13 +3219,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Amostragem da solicitação nº 1: Glass jar"
+       "contem": "询价 1 的样品：Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Amostragem da solicitação nº 1: Glass jar"
+      "contem": "询价 1 的样品：Glass jar"
      },
      "resumo": "在“我的待办”里，点击样品那一行的打开图标",
      "espera": {
@@ -3406,7 +3406,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "Amostragem da solicitação nº 1: Glass cup"
+        "contem": "询价 1 的样品：Glass cup"
        }
       },
       "espera": {
@@ -3538,7 +3538,7 @@
      "fala": "Wellmix 会核对每个样品。您也提交了杯子的样品。罐子的样品通过了，杯子的退回来了：待办又出现了，提示样品被驳回。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Amostragem da solicitação nº 1: Glass cup"
+      "contem": "询价 1 的样品：Glass cup"
      },
      "acao": "mostrar",
      "legenda": "A Wellmix confere cada amostra. Você enviou também a do copo. A do pote foi aprovada. A do copo voltou: a pendência reaparece, avisando que a amostra foi reprovada."
@@ -3550,13 +3550,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Amostragem da solicitação nº 1: Glass cup"
+       "contem": "询价 1 的样品：Glass cup"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Amostragem da solicitação nº 1: Glass cup"
+      "contem": "询价 1 的样品：Glass cup"
      },
      "resumo": "在“我的待办”里，点击被驳回样品的打开图标",
      "espera": {
@@ -4811,7 +4811,7 @@
      "fala": "通知“采购订单 1 号：已放行生产”表示定金已付，可以开始生产。",
      "alvo": {
       "seletor": "main tr",
-      "contem": "已放行生产"
+      "contem": "produção liberada"
      },
      "acao": "mostrar",
      "legenda": "O aviso \"Pedido de compra número 1: produção liberada\" diz que o sinal foi pago e a produção pode começar."
@@ -4821,7 +4821,7 @@
      "fala": "在它那一行，点击“去处理”。",
      "alvo": {
       "seletor": "[data-notification-open]",
-      "contem": "已放行生产"
+      "contem": "produção liberada"
      },
      "acao": "clicar",
      "rotulo": "去处理",
