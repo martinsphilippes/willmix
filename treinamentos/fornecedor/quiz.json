@@ -210,10 +210,10 @@
      "Nada, é só informação",
      "Você precisa mandar o book de novo",
      "O pedido de compra já está fechado",
-     "A Wellmix quer o item, e ele vira uma solicitação nas suas pendências"
+     "A Wellmix quer o item, e ele entra numa consulta nas suas pendências"
     ],
     "correta": 3,
-    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele chega como solicitação nas suas pendências."
+    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os itens da mesma família, e chega às suas pendências."
    }
   ]
  },
@@ -570,7 +570,7 @@
      "cena": "m5-c1-enviar",
      "passo": "p1"
     },
-    "enunciado": "Apareceu nas suas pendências \"Amostragem da solicitação nº 1\". O que aconteceu antes?",
+    "enunciado": "Apareceu nas suas pendências \"Amostragem da solicitação nº 1: Glass jar 1.5L with lid\". O que aconteceu antes?",
     "alternativas": [
      "A Wellmix aprovou a sua oferta e quer ver uma amostra do item",
      "O pedido de compra já foi assinado",

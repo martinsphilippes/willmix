@@ -370,7 +370,7 @@
     },
     {
      "id": "p7",
-     "fala": "Em cada linha você vê a pendência, o detalhe, a etapa, desde quando está com você e o prazo.",
+     "fala": "Cada coluna traz uma informação: a pendência, a situação, o detalhe, a etapa, desde quando está com você, o prazo e quanto falta.",
      "alvo": {
       "seletor": "main table thead"
      },
@@ -380,9 +380,9 @@
     },
     {
      "id": "p8",
-     "fala": "Veja o prazo: \"vence amanhã\". A lista já vem com o mais urgente primeiro.",
+     "fala": "Veja a coluna \"Faltam\": aqui, \"vence amanhã\". A lista já vem com o mais urgente primeiro.",
      "alvo": {
-      "seletor": "main table tbody tr span",
+      "seletor": "main table tbody td",
       "contem": "vence amanhã"
      },
      "acao": "mostrar",
@@ -1000,7 +1000,7 @@
     },
     {
      "id": "p2",
-     "fala": "Aqui estão os books da sua empresa: os que você lançou e os que a Wellmix carregou em seu nome.",
+     "fala": "Aqui estão os books da sua empresa, os que você lançou e os que a Wellmix carregou em seu nome, numa tabela com busca.",
      "alvo": {
       "seletor": "main table"
      },
@@ -1008,10 +1008,10 @@
     },
     {
      "id": "p3",
-     "fala": "A coluna \"Trabalhados\" diz quanto do book a Wellmix já analisou.",
+     "fala": "A coluna \"% trabalhado\" diz quanto do book a Wellmix já analisou.",
      "alvo": {
       "seletor": "main table thead th",
-      "contem": "Trabalhados"
+      "contem": "% trabalhado"
      },
      "acao": "mostrar"
     },
@@ -1039,7 +1039,7 @@
     },
     {
      "id": "p6",
-     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele vira uma solicitação nas suas pendências.",
+     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os outros itens escolhidos da mesma família, e chega às suas pendências.",
      "alvo": {
       "seletor": "main table tbody tr span",
       "contem": "Selecionado"
@@ -1126,7 +1126,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Aqui você aprende a responder quando a Wellmix abre uma solicitação: dizer se faz o item, por qual preço e em que prazo."
+     "fala": "Aqui você aprende a responder quando a Wellmix abre uma solicitação: dizer se faz cada item, por qual preço e em que prazo. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação."
     },
     {
      "id": "f2",
@@ -1164,27 +1164,27 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Quando a Wellmix escolhe um item do seu book, ela abre uma solicitação. Quer saber se você faz o item e em que condições.",
+     "fala": "Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação. Aqui, a solicitação número 1 tem três produtos: o pote, o copo e a tigela. Nas pendências, cada produto aparece numa linha, com o mesmo número.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Solicitação nº 1"
+      "contem": "Solicitação nº 1: Glass jar"
      },
      "acao": "mostrar"
     },
     {
      "id": "p2",
-     "fala": "A solicitação aparece nas pendências. Na linha da solicitação número 1, clique no ícone de abrir, à direita.",
+     "fala": "Comece pelo pote. Na linha dele, clique no ícone de abrir, à direita.",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Solicitação nº 1"
+       "contem": "Solicitação nº 1: Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Solicitação nº 1"
+      "contem": "Solicitação nº 1: Glass jar"
      },
      "resumo": "Em Pendências, clique no ícone de abrir na linha da solicitação",
      "destaque_em": {
@@ -1197,7 +1197,7 @@
     },
     {
      "id": "p3",
-     "fala": "Esta é a solicitação. Cada linha é um produto, com a ficha dele: código, material, embalagem e medidas.",
+     "fala": "Esta é a solicitação número 1. Cada linha é um produto: 1.1 é o pote, 1.2 o copo e 1.3 a tigela. Cada um tem a sua ficha, a programação e a sua própria resposta.",
      "alvo": {
       "papel": "heading",
       "nome": "Produtos desta solicitação"
@@ -1228,9 +1228,9 @@
     },
     {
      "id": "p6",
-     "fala": "Em \"Ações\", a linha de baixo tem três ícones: aprovar a oferta, renegociar e recusar. Eles ficam para daqui a pouco.",
+     "fala": "Em \"Ações\", cada produto tem, na linha de baixo, três ícones: aprovar a oferta, renegociar e recusar. Eles ficam para daqui a pouco.",
      "alvo": {
-      "seletor": "[data-supplier-table-confirm]",
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-confirm]",
       "acima": 1
      },
      "acao": "mostrar",
@@ -1240,9 +1240,9 @@
     },
     {
      "id": "p7",
-     "fala": "Para responder com todos os dados, use o ícone \"Abrir produto\".",
+     "fala": "Para responder o pote com todos os dados, use o ícone \"Abrir produto\" da linha dele.",
      "alvo": {
-      "seletor": "[data-supplier-table-open]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
      },
      "acao": "clicar",
      "rotulo": "Abrir produto",
@@ -1348,6 +1348,18 @@
      "rotulo_lado": "esquerda"
     },
     {
+     "id": "p15b",
+     "fala": "Em \"Seu código do produto\", o Trading Code, informe o código deste produto no seu catálogo. Ele vai na folha do pedido.",
+     "alvo": {
+      "seletor": "[data-supplier-answer-trading-code]"
+     },
+     "acao": "digitar",
+     "valor": "SZ-JR15",
+     "rotulo": "Seu código do produto (Trading Code)",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o seu código do produto (Trading Code)"
+    },
+    {
      "id": "p16",
      "fala": "Em \"Observação\", explique o que mudou. Aqui, o novo preço vem da tampa preta e da caixa com a marca.",
      "alvo": {
@@ -1381,7 +1393,7 @@
     },
     {
      "id": "p18",
-     "fala": "Pronto: resposta registrada. A situação mudou para \"Respondida\", e a pendência saiu da sua lista.",
+     "fala": "Pronto: resposta registrada. A situação do pote mudou para \"Respondida\", e a pendência dele saiu da sua lista. O copo e a tigela continuam esperando.",
      "alvo": {
       "texto": "Resposta registrada.",
       "exato": false
@@ -1423,7 +1435,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "Solicitação nº 1"
+        "contem": "Solicitação nº 1: Glass jar"
        }
       },
       "espera": {
@@ -1434,7 +1446,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-table-open]"
+       "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
       },
       "espera": {
        "url": "view=item",
@@ -1511,7 +1523,7 @@
     "itens": [
      "Em Pendências, clique no ícone de abrir na linha da solicitação",
      "Clique no ícone \"Abrir produto\"",
-     "Escolha \"Sim, faço\" e preencha preço, pedido mínimo e prazo",
+     "Escolha \"Sim, faço\" e preencha preço, pedido mínimo, prazo e o seu código do produto",
      "Clique em \"Enviar resposta\""
     ]
    },
@@ -1580,7 +1592,7 @@
     },
     {
      "id": "p3",
-     "fala": "A lista mostra as solicitações em negociação: o número, a situação, quantos produtos, a quantidade, as programações e a sua resposta. A número 1 já aparece como \"Respondida\". Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba \"Encerradas\".",
+     "fala": "A lista junta tudo o que a Wellmix pediu a você: o convite de book e a solicitação número 1, com o pote e mais dois produtos. Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba \"Encerradas\".",
      "alvo": {
       "seletor": "main table"
      },
@@ -1589,17 +1601,18 @@
     },
     {
      "id": "p4",
-     "fala": "Abra a solicitação número 2, do copo de 350 mililitros. É só clicar no número.",
+     "fala": "Abra a solicitação número 1 pelo ícone de abrir, no fim da linha.",
      "alvo": {
-      "seletor": "[data-supplier-request-row] td:first-child a:text-is(\"2\")"
+      "seletor": "main a[data-supplier-request-open]"
      },
      "acao": "clicar",
      "alvo_visual": {
-      "seletor": "[data-supplier-request-row]:has(td:first-child a:text-is(\"2\"))"
+      "seletor": "main table tbody tr",
+      "contem": "Glass jar"
      },
-     "resumo": "Abra a solicitação nº 2, clicando no número",
+     "resumo": "Abra a solicitação nº 1 pelo ícone de abrir",
      "destaque_em": {
-      "em": "número"
+      "em": "abrir"
      },
      "espera": {
       "url": "/app/supplier-requests/[^/?]+$",
@@ -1608,9 +1621,9 @@
     },
     {
      "id": "p5",
-     "fala": "Na coluna \"Ações\", o ícone do meio é o \"Renegociar\". Ele abre as condições em vigor, para você mudar e enviar uma contraproposta.",
+     "fala": "Agora o copo, na linha 1.2. Na coluna \"Ações\", o ícone do meio é o \"Renegociar\". Ele abre as condições em vigor, para você mudar e enviar uma contraproposta.",
      "alvo": {
-      "seletor": "[data-supplier-table-answer-open]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass cup\") [data-supplier-table-answer-open]"
      },
      "acao": "clicar",
      "rotulo": "Renegociar",
@@ -1639,7 +1652,7 @@
     },
     {
      "id": "p7",
-     "fala": "Fecho sem enviar, porque nesta solicitação a oferta do book serve como está.",
+     "fala": "Fecho sem enviar, porque para o copo a oferta do book serve como está.",
      "alvo": {
       "seletor": "dialog[open] button[aria-label='Fechar']"
      },
@@ -1652,9 +1665,9 @@
     },
     {
      "id": "p8",
-     "fala": "Para aceitar a oferta do jeito que está no book, use o ícone verde, \"Aprovar oferta\".",
+     "fala": "Para aceitar a oferta do copo do jeito que está no book, use o ícone verde, \"Aprovar oferta\", na linha dele.",
      "alvo": {
-      "seletor": "[data-supplier-table-confirm]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass cup\") [data-supplier-table-confirm]"
      },
      "acao": "clicar",
      "rotulo": "Aprovar oferta",
@@ -1699,40 +1712,8 @@
      "acao": "mostrar"
     },
     {
-     "id": "p12",
-     "fala": "Volte para a lista, em \"Voltar às solicitações\".",
-     "alvo": {
-      "seletor": "main a",
-      "contem": "Voltar às solicitações"
-     },
-     "acao": "clicar",
-     "rotulo": "Voltar às solicitações",
-     "rotulo_lado": "esquerda",
-     "resumo": "Clique em \"Voltar às solicitações\"",
-     "espera": {
-      "url": "/app/supplier-requests$",
-      "rede": true
-     }
-    },
-    {
-     "id": "p13",
-     "fala": "Em seguida, abra a solicitação número 3, da tigela.",
-     "alvo": {
-      "seletor": "[data-supplier-request-row] td:first-child a:text-is(\"3\")"
-     },
-     "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "[data-supplier-request-row]:has(td:first-child a:text-is(\"3\"))"
-     },
-     "resumo": "Abra a solicitação nº 3",
-     "espera": {
-      "url": "/app/supplier-requests/[^/?]+$",
-      "rede": true
-     }
-    },
-    {
      "id": "p14",
-     "fala": "A tabela é larga. Deslize para o lado até a coluna \"A Wellmix precisa\". Aqui ela pede tampa de bambu. Suponha que a sua fábrica não faz.",
+     "fala": "Agora a tigela, na linha 1.3. A tabela é larga: deslize para o lado até a coluna \"A Wellmix precisa\". Aqui ela pede tampa de bambu. Suponha que a sua fábrica não faz.",
      "alvo": {
       "texto": "Tigela com tampa de bambu.",
       "exato": false
@@ -1744,9 +1725,9 @@
     },
     {
      "id": "p15",
-     "fala": "Quando você não faz o item, use o ícone vermelho, \"Recusar oferta\".",
+     "fala": "Quando você não faz o item, use o ícone vermelho, \"Recusar oferta\", na linha dele.",
      "alvo": {
-      "seletor": "[data-supplier-table-refuse]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass bowl\") [data-supplier-table-refuse]"
      },
      "acao": "clicar",
      "rotulo": "Recusar oferta",
@@ -1774,7 +1755,7 @@
     },
     {
      "id": "p17",
-     "fala": "Oferta recusada. A Wellmix fica sabendo que você não faz este item e pode procurar outro fornecedor.",
+     "fala": "Oferta recusada. A Wellmix fica sabendo que você não faz a tigela e pode procurar outro fornecedor. O pote e o copo seguem na mesma solicitação.",
      "alvo": {
       "texto": "Oferta recusada.",
       "exato": false
@@ -1798,8 +1779,8 @@
     "titulo": "Aprovar a oferta pela tabela",
     "itens": [
      "Abra \"Meus books\" e clique em \"Consultas\"",
-     "Abra uma solicitação clicando no número",
-     "Clique no ícone verde, \"Aprovar oferta\"",
+     "Abra a solicitação pelo ícone de abrir",
+     "Na linha do produto, clique no ícone verde, \"Aprovar oferta\"",
      "Confira os valores e confirme em \"Aprovar oferta\""
     ]
    },
@@ -1840,7 +1821,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-request-row] td:first-child a:text-is(\"1\")"
+       "seletor": "main a[data-supplier-request-open]"
       },
       "espera": {
        "url": "/app/supplier-requests/[^/?]+$",
@@ -1891,9 +1872,9 @@
     },
     {
      "id": "p4",
-     "fala": "Para mandar um arquivo junto, abra o produto.",
+     "fala": "Para mandar um arquivo junto, abra o produto. Aqui, o pote.",
      "alvo": {
-      "seletor": "[data-supplier-table-open]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
      },
      "acao": "clicar",
      "rotulo": "Abrir produto",
@@ -2005,7 +1986,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-request-row] td:first-child a:text-is(\"1\")"
+       "seletor": "main a[data-supplier-request-open]"
       },
       "espera": {
        "url": "/app/supplier-requests/[^/?]+$",
@@ -2015,7 +1996,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-table-open]"
+       "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
       },
       "espera": {
        "url": "view=item",
@@ -2135,24 +2116,24 @@
      "fala": "A Wellmix pode devolver a sua resposta com outros valores. É a contraproposta. A pendência volta para a sua lista, com esse aviso.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Solicitação nº 1"
+      "contem": "Solicitação nº 1: Glass jar"
      },
      "acao": "mostrar"
     },
     {
      "id": "p2",
-     "fala": "Na linha dela, clique no ícone de abrir, à direita.",
+     "fala": "Na linha do pote, clique no ícone de abrir, à direita.",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Solicitação nº 1"
+       "contem": "Solicitação nº 1: Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Solicitação nº 1"
+      "contem": "Solicitação nº 1: Glass jar"
      },
      "resumo": "Em Pendências, clique no ícone de abrir na solicitação com a contraproposta",
      "espera": {
@@ -2173,9 +2154,9 @@
     },
     {
      "id": "p4",
-     "fala": "Abra o produto para ver os detalhes.",
+     "fala": "Abra o pote para ver os detalhes.",
      "alvo": {
-      "seletor": "[data-supplier-table-open]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
      },
      "acao": "clicar",
      "rotulo": "Abrir produto",
@@ -2306,7 +2287,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "Solicitação nº 1"
+        "contem": "Solicitação nº 1: Glass jar"
        }
       },
       "espera": {
@@ -2317,7 +2298,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-table-open]"
+       "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
       },
       "espera": {
        "url": "view=item",
@@ -3064,27 +3045,27 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "A Wellmix aprovou a sua oferta. Antes de fazer o pedido, ela quer ver uma amostra do item. Por isso aparece uma pendência nova: a amostragem.",
+     "fala": "A Wellmix aprovou as suas ofertas do pote e do copo. Antes de fazer o pedido, ela quer ver uma amostra de cada um. Por isso aparece uma pendência de amostragem para cada produto.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Amostragem da solicitação nº 1"
+      "contem": "Amostragem da solicitação nº 1: Glass jar"
      },
      "acao": "mostrar"
     },
     {
      "id": "p2",
-     "fala": "Na linha da amostragem da solicitação número 1, clique no ícone de abrir, à direita.",
+     "fala": "Comece pelo pote. Na linha da amostragem dele, clique no ícone de abrir, à direita.",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Amostragem da solicitação nº 1"
+       "contem": "Amostragem da solicitação nº 1: Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Amostragem da solicitação nº 1"
+      "contem": "Amostragem da solicitação nº 1: Glass jar"
      },
      "resumo": "Em Pendências, clique no ícone de abrir na linha da amostragem",
      "espera": {
@@ -3256,7 +3237,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "Amostragem da solicitação nº 2"
+        "contem": "Amostragem da solicitação nº 1: Glass cup"
        }
       },
       "espera": {
@@ -3379,7 +3360,7 @@
      "fala": "A Wellmix confere cada amostra. Você enviou também a do copo. A do pote foi aprovada. A do copo voltou: a pendência reaparece, avisando que a amostra foi reprovada.",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "Amostragem da solicitação nº 2"
+      "contem": "Amostragem da solicitação nº 1: Glass cup"
      },
      "acao": "mostrar"
     },
@@ -3390,13 +3371,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "Amostragem da solicitação nº 2"
+       "contem": "Amostragem da solicitação nº 1: Glass cup"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "Amostragem da solicitação nº 2"
+      "contem": "Amostragem da solicitação nº 1: Glass cup"
      },
      "resumo": "Em Pendências, clique no ícone de abrir na amostragem reprovada",
      "espera": {
