@@ -1997,6 +1997,24 @@
      "Clicar em \"Enviar para Wellmix Conferir\""
     ],
     "feedback": "Importar, carregar, conferir e completar, e só então enviar."
+   },
+   {
+    "id": "q9",
+    "tipo": "cenario",
+    "tema": "O que o GP faz no portal",
+    "rever": {
+     "cena": "m12-c2-acompanhar",
+     "passo": "p4"
+    },
+    "enunciado": "Você entra no portal como GP (parceiro) e lançou o seu book. O que acontece depois?",
+    "alternativas": [
+     "Você precisa lançar o book de novo",
+     "Você aprova os itens no lugar da Wellmix",
+     "Você acompanha o book em \"Meus books\"; consultas, cotações e pedidos vão para o Supplier ou a Trading",
+     "Você recebe a consulta de compra e o pedido"
+    ],
+    "correta": 2,
+    "feedback": "O GP lança e acompanha os books dele. Consultas, cotações e pedidos não chegam para ele: vão para o Supplier ou a Trading."
    }
   ]
  }

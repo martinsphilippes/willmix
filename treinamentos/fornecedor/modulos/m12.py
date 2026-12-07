@@ -88,7 +88,7 @@ cenas = [
         clicar("p2", 'Clique em "Books".', BOOKS, resumo='Clique em "Books"', espera={"url": "/app/booking$", "rede": True}),
         mostrar("p3", 'Cada book numa linha, com o status. Aqui, "Em conferência na Wellmix".', texto("Em conferência na Wellmix")),
         mostrar("p3b", 'Com muitos books, use a busca: ela procura em qualquer coluna.', texto("Buscar em qualquer coluna"), foco=False),
-        mostrar("p4", 'Quando a Wellmix escolher itens do seu book, cada item escolhido chega como solicitação, em "Consultas" e nas suas pendências. Daí em diante, é o caminho do Módulo 3.',
+        mostrar("p4", 'Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe a consulta de compra e depois a solicitação, em "Consultas" e nas pendências: os Módulos 4 e 3. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele.',
                 "aside a[href='/app/supplier-requests']", rotulo="Consultas", rotulo_lado="direita"),
     ])),
     com(FACTORY, tela("m12-c2-factory", C2, "f2-m12-factory", tarefa="Ver o menu da Factory", passos=[
@@ -137,6 +137,11 @@ perguntas = [
             ['Clicar em "Importar book"', 'Escolher a planilha e preencher FOB/EXW, nº da loja e tipo de item', 'Clicar em "Carregar planilha"',
              'Conferir e completar os campos em amarelo', 'Clicar em "Enviar para Wellmix Conferir"'],
             'Importar, carregar, conferir e completar, e só então enviar.'),
+    cenario("q9", "O que o GP faz no portal", ("m12-c2-acompanhar", "p4"),
+            'Você entra no portal como GP (parceiro) e lançou o seu book. O que acontece depois?',
+            ['Você recebe a consulta de compra e o pedido', 'Você acompanha o book em "Meus books"; consultas, cotações e pedidos vão para o Supplier ou a Trading',
+             'Você aprova os itens no lugar da Wellmix', 'Você precisa lançar o book de novo'], 1,
+            'O GP lança e acompanha os books dele. Consultas, cotações e pedidos não chegam para ele: vão para o Supplier ou a Trading.'),
 ]
 
 MODULO = {"modulo": {"id": 12, "titulo": "Lançar o próprio book"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

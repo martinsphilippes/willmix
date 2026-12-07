@@ -8681,7 +8681,7 @@
     },
     {
      "id": "p4",
-     "fala": "Quando a Wellmix escolher itens do seu book, cada item escolhido chega como solicitação, em \"Consultas\" e nas suas pendências. Daí em diante, é o caminho do Módulo 3.",
+     "fala": "Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe a consulta de compra e depois a solicitação, em \"Consultas\" e nas pendências: os Módulos 4 e 3. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele.",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
