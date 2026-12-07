@@ -1963,6 +1963,24 @@
     "feedback": "\"Enviar para Wellmix Conferir\" manda o book. Antes disso, a Wellmix não recebe nada."
    },
    {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "O que a Factory pode fazer",
+    "rever": {
+     "cena": "m12-c2-factory",
+     "passo": "p3"
+    },
+    "enunciado": "Você entra como Factory. Chegou uma consulta da Wellmix, mas a Wellmix não autorizou a sua fábrica naquele book. O que acontece?",
+    "alternativas": [
+     "A consulta vai sozinha para outro fornecedor",
+     "Você responde normalmente",
+     "Você precisa lançar o book de novo",
+     "A resposta não é aceita: sem a autorização da Wellmix, quem responde é o Supplier ou a Trading"
+    ],
+    "correta": 3,
+    "feedback": "A Factory só age (responde, negocia, envia amostra, recebe cotação) com a autorização da Wellmix no book, no item ou no produto."
+   },
+   {
     "id": "q7",
     "tipo": "ordenar",
     "tema": "Ordem do lançamento",

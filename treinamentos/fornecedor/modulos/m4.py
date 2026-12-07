@@ -106,7 +106,7 @@ cenas = [
     capitulo("m4-c3-cartao", C3, 3, 3, "Quando você é o escolhido", "A consulta vira a negociação do produto",
              "Por fim: quando a sua resposta vence."),
     tela("m4-c3-vencedora", C3, "f2-m4-vencedora", tarefa="Ver a consulta escolhida", passos=[
-        clicar("p1", 'Quando a Wellmix escolhe a sua resposta, chega o aviso no sino.', "header a[href='/app/notifications']",
+        clicar("p1", 'Quando a Wellmix escolhe a sua resposta, chega o aviso no sino. O número do sino se atualiza sozinho.', "header a[href='/app/notifications']",
                rotulo="Avisos", rotulo_lado="esquerda", resumo="Clique no sino", espera={"url": "/app/notifications", "rede": True}),
         mostrar("p2", 'O aviso diz: a sua consulta foi a escolhida.', texto("foi a escolhida"), foco=False),
         mostrar("p3", 'A partir daqui, o produto segue como uma solicitação ao fornecedor, igual à do book: a mesma tabela, a amostragem quando a Wellmix pedir, e depois o pedido de compra.',

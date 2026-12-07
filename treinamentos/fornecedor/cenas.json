@@ -2955,7 +2955,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Quando a Wellmix escolhe a sua resposta, chega o aviso no sino.",
+     "fala": "Quando a Wellmix escolhe a sua resposta, chega o aviso no sino. O número do sino se atualiza sozinho.",
      "alvo": {
       "seletor": "header a[href='/app/notifications']"
      },
@@ -8681,12 +8681,22 @@
     },
     {
      "id": "p3",
-     "fala": "O status diz onde ele está: \"Em conferência na Wellmix\".",
+     "fala": "Cada book numa linha, com o status. Aqui, \"Em conferência na Wellmix\".",
      "alvo": {
       "texto": "Em conferência na Wellmix",
       "exato": false
      },
      "acao": "mostrar"
+    },
+    {
+     "id": "p3b",
+     "fala": "Com muitos books, use a busca: ela procura em qualquer coluna.",
+     "alvo": {
+      "texto": "Buscar em qualquer coluna",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false
     },
     {
      "id": "p4",
@@ -8729,6 +8739,15 @@
      "fala": "O menu é o mesmo: pendências, \"Meus books\", o pedido e a produção. Lançar o book é pelo mesmo \"Importar book\".",
      "alvo": {
       "seletor": "aside nav"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "Um cuidado: a Factory só responde a consultas, amostras e cotações quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading.",
+     "alvo": {
+      "seletor": "main"
      },
      "acao": "mostrar",
      "foco": false,

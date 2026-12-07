@@ -399,9 +399,11 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     for (const n of ["pote", "copo"]) {
       await page.goto(`${CONSULTAS[n]}?view=item`);
       await concluir(page, /[?&]decided=approved/, `aprovar a nº ${n}`, () => page.click("[data-supplier-decide=approved]"));
-      await concluir(page, /[?&]samplingNeed=yes/, `marcar a amostragem da nº ${n}`, () =>
-        page.click("[data-sampling-need-toggle=yes]"),
-      );
+      // "Necessita amostragem" vale para a consulta inteira: marcado no pote, o copo já vem marcado.
+      if (await page.locator("[data-sampling-need-toggle=yes]").first().isVisible())
+        await concluir(page, /[?&]samplingNeed=yes/, `marcar a amostragem da nº ${n}`, () =>
+          page.locator("[data-sampling-need-toggle=yes]").first().click(),
+        );
       await expect(page.locator("[data-sampling=pending]")).toBeVisible();
     }
     await salvar(page, "f2-m5-base");
