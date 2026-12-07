@@ -1,670 +1,707 @@
 WEBVTT
 
 1
-00:00:00.450 --> 00:00:03.513
+00:00:00.450 --> 00:00:04.365
 Aqui você aprende a responder quando a
-Wellmix abre uma
+Wellmix abre uma solicitação:
 
 2
-00:00:03.533 --> 00:00:07.120
-solicitação: dizer se faz o item, por qual
-preço e em que prazo.
+00:00:04.385 --> 00:00:07.510
+dizer se faz cada item, por qual preço e
+em que prazo.
 
 3
-00:00:07.470 --> 00:00:10.689
+00:00:07.830 --> 00:00:10.504
+Os itens do mesmo Supplier e da mesma
+família
+
+4
+00:00:10.524 --> 00:00:12.680
+entram juntos, na mesma solicitação.
+
+5
+00:00:13.030 --> 00:00:16.249
 Você também vai aprovar ou recusar pela
 tabela, conversar
 
-4
-00:00:10.709 --> 00:00:13.380
+6
+00:00:16.269 --> 00:00:18.940
 com a Wellmix e responder a uma
 contraproposta.
 
-5
-00:00:14.683 --> 00:00:16.783
+7
+00:00:20.250 --> 00:00:22.350
 Primeiro: responder à solicitação.
 
-6
-00:00:17.490 --> 00:00:21.230
-Quando a Wellmix escolhe um item do seu
+8
+00:00:23.650 --> 00:00:27.280
+Quando a Wellmix escolhe itens do seu
 book, ela abre uma solicitação.
 
-7
-00:00:21.550 --> 00:00:24.400
-Quer saber se você faz o item e em que
-condições.
-
-8
-00:00:24.756 --> 00:00:27.166
-A solicitação aparece nas pendências.
-
 9
-00:00:27.486 --> 00:00:31.336
-Na linha da solicitação número 1, clique
-no ícone de abrir, à direita.
+00:00:27.600 --> 00:00:32.610
+Aqui, a solicitação número 1 tem três
+produtos: o pote, o copo e a tigela.
 
 10
-00:00:32.868 --> 00:00:34.278
-Esta é a solicitação.
+00:00:32.930 --> 00:00:36.540
+Nas pendências, cada produto aparece numa
+linha, com o mesmo número.
 
 11
-00:00:34.598 --> 00:00:39.718
-Cada linha é um produto, com a ficha dele:
-código, material, embalagem e medidas.
+00:00:36.894 --> 00:00:37.954
+Comece pelo pote.
 
 12
-00:00:40.085 --> 00:00:44.995
+00:00:38.274 --> 00:00:41.224
+Na linha dele, clique no ícone de abrir, à
+direita.
+
+13
+00:00:42.785 --> 00:00:44.475
+Esta é a solicitação número 1.
+
+14
+00:00:44.795 --> 00:00:50.276
+Cada linha é um produto: 1.1 é o pote, 1.2
+o copo e 1.3 a tigela.
+
+15
+00:00:50.596 --> 00:00:54.465
+Cada um tem a sua ficha, a programação e a
+sua própria resposta.
+
+16
+00:00:54.819 --> 00:00:59.729
 À direita, você vê a situação, que agora é
 "Aberta", e o prazo para responder.
 
-13
-00:00:45.348 --> 00:00:48.638
+17
+00:01:00.084 --> 00:01:03.374
 O sinal de mais mostra a data e a hora em
 que o prazo termina.
 
-14
-00:00:50.033 --> 00:00:53.013
-Em "Ações", a linha de baixo tem três
-ícones:
+18
+00:01:04.838 --> 00:01:08.337
+Em "Ações", cada produto tem, na linha de
+baixo, três
 
-15
-00:00:53.033 --> 00:00:55.633
-aprovar a oferta, renegociar e recusar.
+19
+00:01:08.357 --> 00:01:11.478
+ícones: aprovar a oferta, renegociar e
+recusar.
 
-16
-00:00:55.953 --> 00:00:57.653
+20
+00:01:11.798 --> 00:01:13.498
 Eles ficam para daqui a pouco.
 
-17
-00:00:58.007 --> 00:01:01.537
-Para responder com todos os dados, use o
-ícone "Abrir produto".
+21
+00:01:13.850 --> 00:01:18.460
+Para responder o pote com todos os dados,
+use o ícone "Abrir produto" da linha dele.
 
-18
-00:01:03.045 --> 00:01:05.764
+22
+00:01:19.947 --> 00:01:22.666
 À esquerda está o que se negocia: o item,
 a
 
-19
-00:01:05.784 --> 00:01:08.715
+23
+00:01:22.686 --> 00:01:25.617
 quantidade, o preço do book e o pedido
 mínimo.
 
-20
-00:01:09.066 --> 00:01:11.696
+24
+00:01:25.973 --> 00:01:28.603
 Leia com atenção o que a Wellmix precisa
 no produto.
 
-21
-00:01:12.016 --> 00:01:15.346
+25
+00:01:28.923 --> 00:01:32.253
 Aqui, ela pede caixa com a marca e tampa
 na cor preta.
 
-22
-00:01:15.698 --> 00:01:19.748
+26
+00:01:32.612 --> 00:01:36.662
 À direita, no quadro "Responder", vem a
 pergunta: "Faz o que foi pedido?".
 
-23
-00:01:20.068 --> 00:01:21.448
+27
+00:01:36.982 --> 00:01:38.362
 Escolha "Sim, faço".
 
-24
-00:01:22.774 --> 00:01:25.044
+28
+00:01:39.736 --> 00:01:42.006
 Em "Preço por peça", digite o seu preço.
 
-25
-00:01:25.364 --> 00:01:29.274
+29
+00:01:42.326 --> 00:01:46.236
 Com a tampa preta, fica em dois dólares e
 vinte e cinco centavos.
 
-26
-00:01:29.626 --> 00:01:31.046
+30
+00:01:46.586 --> 00:01:48.006
 Confira a moeda, ao lado.
 
-27
-00:01:31.399 --> 00:01:35.069
+31
+00:01:48.361 --> 00:01:52.031
 Em "Pedido mínimo", o menor número de
 peças que você aceita produzir.
 
-28
-00:01:36.840 --> 00:01:39.260
+32
+00:01:53.865 --> 00:01:56.285
 Em "Prazo de produção", o número de dias.
 
-29
-00:01:40.873 --> 00:01:44.863
+33
+00:01:57.939 --> 00:02:01.929
 O "Incoterm", a modalidade de entrega, já
 vem igual à do seu book.
 
-30
-00:01:45.183 --> 00:01:46.503
+34
+00:02:02.249 --> 00:02:03.569
 Mude só se for outra.
 
-31
-00:01:46.860 --> 00:01:49.070
+35
+00:02:03.923 --> 00:02:06.736
+Em "Seu código do produto", o Trading
+Code, informe
+
+36
+00:02:06.756 --> 00:02:08.923
+o código deste produto no seu catálogo.
+
+37
+00:02:09.243 --> 00:02:10.643
+Ele vai na folha do pedido.
+
+38
+00:02:12.604 --> 00:02:14.814
 Em "Observação", explique o que mudou.
 
-32
-00:01:49.390 --> 00:01:52.850
+39
+00:02:15.134 --> 00:02:18.594
 Aqui, o novo preço vem da tampa preta e da
 caixa com a marca.
 
-33
-00:01:53.303 --> 00:01:55.513
+40
+00:02:19.107 --> 00:02:21.317
 Confira tudo e clique em "Enviar
 resposta".
 
-34
-00:01:57.220 --> 00:01:59.020
+41
+00:02:23.136 --> 00:02:24.936
 Pronto: resposta registrada.
 
-35
-00:01:59.340 --> 00:02:03.200
-A situação mudou para "Respondida", e a
-pendência saiu da sua lista.
+42
+00:02:25.256 --> 00:02:27.868
+A situação do pote mudou para
+"Respondida", e a
 
-36
-00:02:03.557 --> 00:02:04.477
+43
+00:02:27.888 --> 00:02:29.736
+pendência dele saiu da sua lista.
+
+44
+00:02:30.056 --> 00:02:32.396
+O copo e a tigela continuam esperando.
+
+45
+00:02:32.748 --> 00:02:33.668
 Errou algum valor?
 
-37
-00:02:04.797 --> 00:02:09.017
+46
+00:02:33.988 --> 00:02:38.208
 Ainda dá para corrigir: a resposta pode
 mudar enquanto a Wellmix não decide.
 
-38
-00:02:10.323 --> 00:02:11.193
+47
+00:02:39.518 --> 00:02:40.388
 Agora um cuidado.
 
-39
-00:02:11.513 --> 00:02:14.832
+48
+00:02:40.708 --> 00:02:44.026
 Voltei à solicitação, antes da resposta,
 para mostrar um
 
-40
-00:02:14.852 --> 00:02:17.773
+49
+00:02:44.046 --> 00:02:46.968
 erro comum: dizer que faz e não informar o
 preço.
 
-41
-00:02:18.124 --> 00:02:20.574
+50
+00:02:47.327 --> 00:02:49.777
 Escolho "Sim, faço" e deixo o preço em
 branco.
 
-42
-00:02:21.910 --> 00:02:23.580
+51
+00:02:51.107 --> 00:02:52.777
 E clico em "Enviar resposta".
 
-43
-00:02:25.052 --> 00:02:27.362
+52
+00:02:54.235 --> 00:02:56.545
 O portal avisa que falta o preço por peça.
 
-44
-00:02:27.682 --> 00:02:28.762
+53
+00:02:56.865 --> 00:02:57.945
 Nada foi gravado.
 
-45
-00:02:29.082 --> 00:02:32.322
+54
+00:02:58.265 --> 00:03:01.505
 Marque de novo que faz o item, preencha o
 preço e envie.
 
-46
-00:02:33.626 --> 00:02:37.676
+55
+00:03:02.817 --> 00:03:06.867
 Agora é com você: pause o vídeo e responda
 a uma solicitação.
 
-47
-00:02:38.992 --> 00:02:41.122
+56
+00:03:08.183 --> 00:03:10.313
 Agora: os três ícones da tabela.
 
-48
-00:02:42.427 --> 00:02:44.757
+57
+00:03:11.618 --> 00:03:13.948
 Você também chega às solicitações pelo
 menu.
 
-49
-00:02:45.077 --> 00:02:46.537
+58
+00:03:14.268 --> 00:03:15.728
 Abra o grupo "Meus books".
 
-50
-00:02:47.984 --> 00:02:49.214
+59
+00:03:17.154 --> 00:03:18.384
 E clique em "Consultas".
 
-51
-00:02:51.145 --> 00:02:55.383
-A lista mostra as solicitações em
-negociação: o número, a situação,
+60
+00:03:20.320 --> 00:03:24.430
+A lista junta tudo o que a Wellmix pediu a
+você: o convite de book e
 
-52
-00:02:55.403 --> 00:02:59.535
-quantos produtos, a quantidade, as
-programações e a sua resposta.
+61
+00:03:24.450 --> 00:03:27.850
+a solicitação número 1, com o pote e mais
+dois produtos.
 
-53
-00:02:59.855 --> 00:03:01.835
-A número 1 já aparece como "Respondida".
-
-54
-00:03:02.155 --> 00:03:05.211
+62
+00:03:28.170 --> 00:03:31.227
 Quando a Wellmix aprova ou recusa todos os
 produtos, a
 
-55
-00:03:05.231 --> 00:03:07.625
+63
+00:03:31.247 --> 00:03:33.640
 solicitação passa para a aba "Encerradas".
 
-56
-00:03:07.994 --> 00:03:12.154
-Abra a solicitação número 2, do copo de
-350 mililitros.
+64
+00:03:33.994 --> 00:03:37.194
+Abra a solicitação número 1 pelo ícone de
+abrir, no fim da linha.
 
-57
-00:03:12.474 --> 00:03:13.524
-É só clicar no número.
+65
+00:03:38.958 --> 00:03:41.128
+Agora o copo, na linha 1.2.
 
-58
-00:03:15.099 --> 00:03:18.229
+66
+00:03:41.448 --> 00:03:44.578
 Na coluna "Ações", o ícone do meio é o
 "Renegociar".
 
-59
-00:03:18.549 --> 00:03:22.829
+67
+00:03:44.898 --> 00:03:49.178
 Ele abre as condições em vigor, para você
 mudar e enviar uma contraproposta.
 
-60
-00:03:23.180 --> 00:03:27.440
+68
+00:03:49.529 --> 00:03:53.789
 Dá para mudar o preço, a moeda, o pedido
 mínimo e a modalidade de entrega.
 
-61
-00:03:27.760 --> 00:03:32.530
+69
+00:03:54.109 --> 00:03:58.879
 O prazo de produção não aparece aqui: para
 informar o prazo, use a tela do produto.
 
-62
-00:03:32.884 --> 00:03:37.194
-Fecho sem enviar, porque nesta solicitação
-a oferta do book serve como está.
+70
+00:03:59.231 --> 00:04:02.871
+Fecho sem enviar, porque para o copo a
+oferta do book serve como está.
 
-63
-00:03:38.635 --> 00:03:43.535
-Para aceitar a oferta do jeito que está no
-book, use o ícone verde, "Aprovar oferta".
+71
+00:04:04.350 --> 00:04:07.633
+Para aceitar a oferta do copo do jeito que
+está no book, use
 
-64
-00:03:44.923 --> 00:03:47.494
+72
+00:04:07.653 --> 00:04:10.240
+o ícone verde, "Aprovar oferta", na linha
+dele.
+
+73
+00:04:11.721 --> 00:04:14.292
 O portal mostra o que você está aceitando:
 o
 
-65
-00:03:47.514 --> 00:03:50.223
+74
+00:04:14.312 --> 00:04:17.021
 produto, o preço, o pedido mínimo e a
 entrega.
 
-66
-00:03:50.543 --> 00:03:51.953
+75
+00:04:17.341 --> 00:04:18.751
 Confira antes de confirmar.
 
-67
-00:03:52.307 --> 00:03:54.467
+76
+00:04:19.109 --> 00:04:21.269
 Só o botão verde "Aprovar oferta" envia.
 
-68
-00:03:54.787 --> 00:03:56.737
+77
+00:04:21.589 --> 00:04:23.539
 "Cancelar" fecha sem gravar nada.
 
-69
-00:03:58.360 --> 00:03:59.440
+78
+00:04:25.298 --> 00:04:26.378
 Oferta confirmada.
 
-70
-00:03:59.760 --> 00:04:01.640
+79
+00:04:26.698 --> 00:04:28.578
 A Wellmix é avisada na hora.
 
-71
-00:04:01.993 --> 00:04:04.653
-Volte para a lista, em "Voltar às
-solicitações".
-
-72
-00:04:06.185 --> 00:04:09.425
-Em seguida, abra a solicitação número 3,
-da tigela.
-
-73
-00:04:10.855 --> 00:04:11.825
-A tabela é larga.
-
-74
-00:04:12.145 --> 00:04:15.005
-Deslize para o lado até a coluna "A
-Wellmix precisa".
-
-75
-00:04:15.325 --> 00:04:16.985
-Aqui ela pede tampa de bambu.
-
-76
-00:04:17.305 --> 00:04:19.235
-Suponha que a sua fábrica não faz.
-
-77
-00:04:19.588 --> 00:04:23.158
-Quando você não faz o item, use o ícone
-vermelho, "Recusar oferta".
-
-78
-00:04:24.590 --> 00:04:26.610
-E confirme no botão "Recusar oferta".
-
-79
-00:04:28.151 --> 00:04:29.291
-Oferta recusada.
-
 80
-00:04:29.611 --> 00:04:32.118
-A Wellmix fica sabendo que você não faz
-este
+00:04:28.931 --> 00:04:31.051
+Agora a tigela, na linha 1.3.
 
 81
-00:04:32.138 --> 00:04:34.321
-item e pode procurar outro fornecedor.
+00:04:31.371 --> 00:04:36.141
+A tabela é larga: deslize para o lado até
+a coluna "A Wellmix precisa".
 
 82
-00:04:35.635 --> 00:04:36.435
-Sua vez.
+00:04:36.461 --> 00:04:38.121
+Aqui ela pede tampa de bambu.
 
 83
-00:04:36.675 --> 00:04:39.335
+00:04:38.441 --> 00:04:40.371
+Suponha que a sua fábrica não faz.
+
+84
+00:04:40.724 --> 00:04:45.174
+Quando você não faz o item, use o ícone
+vermelho, "Recusar oferta", na linha dele.
+
+85
+00:04:46.606 --> 00:04:48.626
+E confirme no botão "Recusar oferta".
+
+86
+00:04:50.186 --> 00:04:51.326
+Oferta recusada.
+
+87
+00:04:51.646 --> 00:04:56.396
+A Wellmix fica sabendo que você não faz a
+tigela e pode procurar outro fornecedor.
+
+88
+00:04:56.716 --> 00:04:59.516
+O pote e o copo seguem na mesma
+solicitação.
+
+89
+00:05:00.820 --> 00:05:01.620
+Sua vez.
+
+90
+00:05:01.860 --> 00:05:04.520
 Pause o vídeo e aprove uma oferta pela
 tabela.
 
-84
-00:04:40.635 --> 00:04:43.295
+91
+00:05:05.820 --> 00:05:08.480
 Agora: a conversa dentro da solicitação.
 
-85
-00:04:44.601 --> 00:04:47.211
+92
+00:05:09.787 --> 00:05:12.397
 Ficou com dúvida, ou quer combinar um
 detalhe?
 
-86
-00:04:47.531 --> 00:04:50.191
+93
+00:05:12.717 --> 00:05:15.377
 Fale com a Wellmix dentro da própria
 solicitação.
 
-87
-00:04:50.511 --> 00:04:52.831
+94
+00:05:15.697 --> 00:05:18.017
 Assim a conversa fica junto do produto.
 
-88
-00:04:53.184 --> 00:04:57.864
+95
+00:05:18.371 --> 00:05:23.051
 Na tabela, o ícone "Mensagem" abre uma
 caixa para um recado rápido, só com texto.
 
-89
-00:04:59.230 --> 00:05:01.970
+96
+00:05:24.521 --> 00:05:27.261
 Fecho, porque desta vez quero mandar
 também uma foto.
 
-90
-00:05:03.361 --> 00:05:05.751
+97
+00:05:28.772 --> 00:05:31.162
 Para mandar um arquivo junto, abra o
 produto.
 
-91
-00:05:07.185 --> 00:05:09.937
+98
+00:05:31.482 --> 00:05:32.532
+Aqui, o pote.
+
+99
+00:05:34.013 --> 00:05:36.765
 À direita, embaixo do quadro "Responder",
 fica a
 
-92
-00:05:09.957 --> 00:05:12.035
+100
+00:05:36.785 --> 00:05:38.863
 "Conversa" deste produto, já aberta.
 
-93
-00:05:12.387 --> 00:05:14.517
+101
+00:05:39.216 --> 00:05:41.346
 Escreva sua mensagem no campo de baixo.
 
-94
-00:05:14.837 --> 00:05:18.507
+102
+00:05:41.666 --> 00:05:45.336
 Neste exemplo, uma pergunta sobre a tampa,
 que vai junto com uma foto.
 
-95
-00:05:19.939 --> 00:05:23.789
+103
+00:05:46.970 --> 00:05:50.820
 Para anexar, use o ícone à esquerda do
 campo e escolha o arquivo.
 
-96
-00:05:24.109 --> 00:05:26.389
+104
+00:05:51.140 --> 00:05:53.420
 Vale foto, PDF ou Excel.
 
-97
-00:05:27.715 --> 00:05:30.325
+105
+00:05:54.788 --> 00:05:57.398
 E clique no botão de enviar, à direita do
 campo.
 
-98
-00:05:31.851 --> 00:05:32.951
+106
+00:05:59.148 --> 00:06:00.248
 Mensagem enviada.
 
-99
-00:05:33.271 --> 00:05:37.051
+107
+00:06:00.568 --> 00:06:04.348
 Ela fica na conversa, com o arquivo, e a
 Wellmix recebe um aviso.
 
-100
-00:05:37.404 --> 00:05:40.094
+108
+00:06:04.702 --> 00:06:07.392
 Só a Wellmix e a sua empresa abrem esse
 arquivo.
 
-101
-00:05:41.401 --> 00:05:42.271
+109
+00:06:08.701 --> 00:06:09.571
 Agora um cuidado.
 
-102
-00:05:42.591 --> 00:05:45.181
+110
+00:06:09.891 --> 00:06:12.481
 Voltei no tempo: a conversa ainda está
 vazia.
 
-103
-00:05:45.501 --> 00:05:48.121
+111
+00:06:12.801 --> 00:06:15.421
 Ela aceita foto, PDF e Excel.
 
-104
-00:05:48.441 --> 00:05:49.241
+112
+00:06:15.741 --> 00:06:16.541
 Vídeo não entra.
 
-105
-00:05:49.523 --> 00:05:51.653
+113
+00:06:16.831 --> 00:06:18.961
 Veja o que acontece se eu escolher um
 vídeo.
 
-106
-00:05:52.977 --> 00:05:54.627
+114
+00:06:20.361 --> 00:06:22.011
 Depois, o botão de enviar.
 
-107
-00:05:56.044 --> 00:05:58.504
+115
+00:06:23.598 --> 00:06:26.058
 O portal responde que o arquivo não foi
 aceito.
 
-108
-00:05:58.824 --> 00:05:59.914
+116
+00:06:26.378 --> 00:06:27.468
 Nada foi enviado.
 
-109
-00:06:00.234 --> 00:06:04.404
+117
+00:06:27.788 --> 00:06:31.958
 O vídeo da amostra tem lugar próprio: a
 amostragem, no próximo módulo.
 
-110
-00:06:05.706 --> 00:06:06.506
+118
+00:06:33.267 --> 00:06:34.067
 Agora você.
 
-111
-00:06:06.786 --> 00:06:10.616
+119
+00:06:34.347 --> 00:06:38.177
 Pause, abra a conversa de uma solicitação
 e mande uma mensagem.
 
-112
-00:06:11.916 --> 00:06:14.206
+120
+00:06:39.477 --> 00:06:41.767
 Por fim: a contraproposta da Wellmix.
 
-113
-00:06:15.517 --> 00:06:19.177
+121
+00:06:43.078 --> 00:06:46.738
 A Wellmix pode devolver a sua resposta com
 outros valores.
 
-114
-00:06:19.497 --> 00:06:20.637
+122
+00:06:47.058 --> 00:06:48.198
 É a contraproposta.
 
-115
-00:06:20.957 --> 00:06:23.597
+123
+00:06:48.518 --> 00:06:51.158
 A pendência volta para a sua lista, com
 esse aviso.
 
-116
-00:06:23.949 --> 00:06:26.779
-Na linha dela, clique no ícone de abrir, à
-direita.
+124
+00:06:51.510 --> 00:06:54.590
+Na linha do pote, clique no ícone de
+abrir, à direita.
 
-117
-00:06:28.224 --> 00:06:31.114
+125
+00:06:56.337 --> 00:06:59.227
 A tabela confirma: a contraproposta espera
 você.
 
-118
-00:06:31.466 --> 00:06:33.406
-Abra o produto para ver os detalhes.
+126
+00:06:59.578 --> 00:07:01.318
+Abra o pote para ver os detalhes.
 
-119
-00:06:34.815 --> 00:06:38.505
+127
+00:07:02.819 --> 00:07:06.509
 No "Histórico de interações", a última
 linha é a contraproposta.
 
-120
-00:06:38.825 --> 00:06:41.663
+128
+00:07:06.829 --> 00:07:09.667
 A Wellmix propõe dois dólares e dezoito
 centavos,
 
-121
-00:06:41.683 --> 00:06:44.075
+129
+00:07:09.687 --> 00:07:12.079
 com o mesmo prazo, e deixa um comentário.
 
-122
-00:06:44.428 --> 00:06:47.038
+130
+00:07:12.434 --> 00:07:15.044
 À direita, no quadro "Responder", você
 responde.
 
-123
-00:06:47.390 --> 00:06:50.200
+131
+00:07:15.398 --> 00:07:18.208
 Os campos já vêm com os valores que a
 Wellmix propôs.
 
-124
-00:06:50.552 --> 00:06:51.632
+132
+00:07:18.560 --> 00:07:19.640
 São três saídas.
 
-125
-00:06:51.952 --> 00:06:55.132
+133
+00:07:19.960 --> 00:07:23.140
 "Aceitar": os valores da Wellmix viram a
 sua resposta.
 
-126
-00:06:55.452 --> 00:06:58.352
+134
+00:07:23.460 --> 00:07:26.360
 "Enviar nova proposta": você muda os
 campos e devolve.
 
-127
-00:06:58.672 --> 00:07:01.292
+135
+00:07:26.680 --> 00:07:29.300
 "Recusar": fica valendo a sua resposta
 anterior.
 
-128
-00:07:01.645 --> 00:07:03.295
+136
+00:07:29.655 --> 00:07:31.305
 Neste caso, o preço serve.
 
-129
-00:07:03.615 --> 00:07:04.525
+137
+00:07:31.625 --> 00:07:32.535
 Clique em "Aceitar".
 
-130
-00:07:06.171 --> 00:07:08.051
+138
+00:07:34.258 --> 00:07:36.138
 A contraproposta foi aceita.
 
-131
-00:07:08.371 --> 00:07:11.181
+139
+00:07:36.458 --> 00:07:39.268
 Os valores propostos agora são a sua
 resposta.
 
-132
-00:07:11.532 --> 00:07:13.272
+140
+00:07:39.622 --> 00:07:41.362
 Falta só a aprovação da Wellmix.
 
-133
-00:07:13.592 --> 00:07:16.712
+141
+00:07:41.682 --> 00:07:44.802
 Depois dela, chega a próxima tarefa: a
 amostragem.
 
-134
-00:07:18.016 --> 00:07:18.876
+142
+00:07:46.112 --> 00:07:46.972
 Outro cuidado.
 
-135
-00:07:19.196 --> 00:07:21.926
+143
+00:07:47.292 --> 00:07:50.022
 Voltei à contraproposta, antes do aceite.
 
-136
-00:07:22.246 --> 00:07:24.616
+144
+00:07:50.342 --> 00:07:52.712
 Na nova proposta, o preço é obrigatório.
 
-137
-00:07:24.968 --> 00:07:26.788
+145
+00:07:53.066 --> 00:07:54.886
 Veja o que acontece sem o preço.
 
-138
-00:07:28.190 --> 00:07:30.180
+146
+00:07:56.339 --> 00:07:58.329
 E envio a nova proposta assim mesmo.
 
-139
-00:07:31.587 --> 00:07:34.327
+147
+00:07:59.942 --> 00:08:02.682
 O portal recusa, porque falta o preço por
 peça.
 
-140
-00:07:34.647 --> 00:07:35.447
+148
+00:08:03.002 --> 00:08:03.802
 Nada mudou.
 
-141
-00:07:35.767 --> 00:07:38.027
+149
+00:08:04.122 --> 00:08:06.382
 Basta informar o valor e enviar de novo.
 
-142
-00:07:39.330 --> 00:07:40.130
+150
+00:08:07.686 --> 00:08:08.486
 Sua vez.
 
-143
-00:07:40.370 --> 00:07:42.910
+151
+00:08:08.726 --> 00:08:11.266
 Pause o vídeo e responda a uma
 contraproposta.
 
-144
-00:07:44.210 --> 00:07:48.981
+152
+00:08:12.566 --> 00:08:17.337
 Resumindo: você responde à solicitação
 pela tela do produto, aprova ou recusa
 
-145
-00:07:49.001 --> 00:07:53.480
+153
+00:08:17.357 --> 00:08:21.836
 pela tabela, conversa dentro da
 solicitação e responde à contraproposta.
 
-146
-00:07:53.830 --> 00:07:55.630
+154
+00:08:22.186 --> 00:08:23.986
 Agora responda ao quiz deste módulo.
 
-147
-00:07:55.950 --> 00:07:58.110
+155
+00:08:24.306 --> 00:08:26.466
 No próximo, você envia a amostragem.

@@ -29,265 +29,253 @@ mostramos aqui.
 Primeiro: acompanhar os pedidos.
 
 7
-00:00:21.229 --> 00:00:25.269
+00:00:21.227 --> 00:00:25.267
 Quando tudo o que dependia de você está
 feito, a lista de pendências fica vazia.
 
 8
-00:00:25.589 --> 00:00:28.529
+00:00:25.587 --> 00:00:28.527
 Mas o pedido continua andando, e você pode
 acompanhar.
 
 9
-00:00:28.882 --> 00:00:30.612
+00:00:28.880 --> 00:00:30.610
 No menu, abra o grupo "Pedido".
 
 10
-00:00:32.003 --> 00:00:33.263
+00:00:32.052 --> 00:00:33.312
 E clique em "Pedidos".
 
 11
-00:00:35.105 --> 00:00:38.535
+00:00:35.249 --> 00:00:38.679
 Esta tela mostra só os pedidos que esperam
 algo neste passo.
 
 12
-00:00:38.855 --> 00:00:39.655
+00:00:38.999 --> 00:00:39.799
 Agora, nenhum.
 
 13
-00:00:40.001 --> 00:00:43.671
+00:00:40.142 --> 00:00:43.812
 Para ver todos os seus pedidos, clique em
 "Lista de todos os pedidos".
 
 14
-00:00:45.156 --> 00:00:48.338
+00:00:45.371 --> 00:00:48.554
 A lista mostra todos os seus pedidos: a
 data, a
 
 15
-00:00:48.358 --> 00:00:51.766
+00:00:48.574 --> 00:00:51.981
 situação, com quem está a vez, o prazo e
 os itens.
 
 16
-00:00:52.118 --> 00:00:55.627
+00:00:52.335 --> 00:00:55.844
 Com muitos pedidos, use os filtros do
 cabeçalho: por número,
 
 17
-00:00:55.647 --> 00:00:58.588
+00:00:55.864 --> 00:00:58.805
 por produto, por marco, por situação ou
 por prazo.
 
 18
-00:00:58.941 --> 00:01:01.201
+00:00:59.158 --> 00:01:01.418
 Para abrir um pedido, clique no número
 dele.
 
 19
-00:01:02.652 --> 00:01:05.412
+00:01:03.043 --> 00:01:05.803
 O número abre o documento do pedido, que é
 o contrato.
 
 20
-00:01:05.764 --> 00:01:09.404
+00:01:06.157 --> 00:01:09.797
 Para ver o pedido inteiro, use o link
 "Etapas e pendências do pedido".
 
 21
-00:01:10.949 --> 00:01:13.950
-Em "Marcos do pedido", as etapas em que
-você atua ou
+00:01:11.594 --> 00:01:17.064
+O pedido abre em abas: Resumo, Produtos,
+Marcos, Documentos, Operação e Financeiro.
 
 22
-00:01:13.970 --> 00:01:16.759
-acompanha vêm em dois blocos: Pedido e
-Produção.
+00:01:17.384 --> 00:01:18.334
+Clique em "Marcos".
 
 23
-00:01:17.079 --> 00:01:19.867
+00:01:19.811 --> 00:01:24.103
+A tabela mostra cada marco em que você
+atua ou acompanha, em dois blocos,
+
+24
+00:01:24.123 --> 00:01:28.141
+Pedido e Produção: a situação, o
+andamento, o prazo e com quem está.
+
+25
+00:01:28.461 --> 00:01:31.249
 Aqui, a inspeção já está concluída, e o
 embarque
 
-24
-00:01:19.887 --> 00:01:22.519
+26
+00:01:31.269 --> 00:01:33.901
 segue em andamento, com a companhia
 marítima.
 
-25
-00:01:22.876 --> 00:01:25.310
-Logo abaixo ficam as partes do pedido com
-tela
-
-26
-00:01:25.330 --> 00:01:27.356
-própria, cada uma com o botão "Abrir".
-
 27
-00:01:27.676 --> 00:01:29.616
-A Ficha de compra segue em andamento.
+00:01:34.256 --> 00:01:35.986
+A página do pedido só acompanha.
 
 28
-00:01:29.969 --> 00:01:33.239
-O bloco "Pedido" está fechado, porque tudo
-nele está concluído.
+00:01:36.306 --> 00:01:40.336
+A ação se faz na tela do passo: o ícone no
+fim da linha leva até ela.
 
 29
-00:01:33.559 --> 00:01:34.659
-Clique nele para abrir.
+00:01:40.691 --> 00:01:44.673
+Logo abaixo ficam as partes do pedido com
+tela própria, cada uma com
 
 30
-00:01:36.031 --> 00:01:38.427
-Numa etapa concluída, como o contrato,
-"Ver
+00:01:44.693 --> 00:01:48.401
+"Abrir": a Ficha de compra, o documento do
+pedido e a produção.
 
 31
-00:01:38.447 --> 00:01:40.581
-detalhes" mostra o que foi feito nela.
+00:01:48.762 --> 00:01:51.262
+Os arquivos do pedido ficam na aba
+"Documentos".
 
 32
-00:01:41.952 --> 00:01:45.442
-A etapa abre ali mesmo, com cada item,
-quem fez e quando.
+00:01:52.746 --> 00:01:55.781
+A lista mostra os arquivos do pedido, com
+a data de
 
 33
-00:01:45.797 --> 00:01:48.718
-Os documentos, a produção e o container
-ficam em "Ver
+00:01:55.801 --> 00:01:58.256
+envio e se já foram vistos e confirmados.
 
 34
-00:01:48.738 --> 00:01:50.957
-o restante do pedido", no fim da página.
-
-35
-00:01:52.333 --> 00:01:55.240
-A lista de documentos mostra os arquivos
-do pedido,
-
-36
-00:01:55.260 --> 00:01:57.613
-com a data de envio e se já foram vistos.
-
-37
-00:01:57.968 --> 00:02:00.461
+00:01:58.643 --> 00:02:01.135
 E para falar sobre este pedido, use
 "Conversar
 
-38
-00:02:00.481 --> 00:02:02.338
+35
+00:02:01.155 --> 00:02:03.013
 com a Wellmix", no alto da página.
 
-39
-00:02:03.643 --> 00:02:07.603
+36
+00:02:04.327 --> 00:02:08.287
 Agora é com você: pause o vídeo e
 acompanhe um pedido pelo menu.
 
-40
-00:02:08.909 --> 00:02:11.099
+37
+00:02:09.593 --> 00:02:11.783
 Agora: as certificações da fábrica.
 
-41
-00:02:12.410 --> 00:02:15.308
+38
+00:02:13.094 --> 00:02:15.993
 As certificações da fábrica ficam na Conta
 corrente, a
 
-42
-00:02:15.328 --> 00:02:17.490
+39
+00:02:16.013 --> 00:02:18.174
 mesma tela em que você confirma o sinal.
 
-43
-00:02:17.810 --> 00:02:20.960
+40
+00:02:18.494 --> 00:02:21.644
 Ela abre pela pendência do sinal, como no
 módulo 6.
 
-44
-00:02:21.311 --> 00:02:25.148
+41
+00:02:21.999 --> 00:02:25.836
 No fim da página fica o quadro
 "Certificações do fornecedor": as
 
-45
-00:02:25.168 --> 00:02:28.361
+42
+00:02:25.856 --> 00:02:29.049
 certificações da fábrica, como a ISO e as
 auditorias.
 
-46
-00:02:28.713 --> 00:02:34.243
+43
+00:02:29.401 --> 00:02:34.931
 Para registrar uma, comece pelo tipo, que
 é obrigatório: a norma, como ISO 9001.
 
-47
-00:02:36.279 --> 00:02:39.629
+44
+00:02:37.028 --> 00:02:40.378
 Depois, o título do certificado, como está
 no documento.
 
-48
-00:02:39.949 --> 00:02:42.599
+45
+00:02:40.698 --> 00:02:43.348
 Neste exemplo, um sistema de gestão da
 qualidade.
 
-49
-00:02:43.496 --> 00:02:46.466
+46
+00:02:44.343 --> 00:02:47.313
 O órgão emissor: a entidade que emitiu o
 certificado.
 
-50
-00:02:48.095 --> 00:02:50.675
+47
+00:02:48.961 --> 00:02:51.541
 O número do certificado, igual ao do
 documento.
 
-51
-00:02:53.194 --> 00:02:54.484
+48
+00:02:54.092 --> 00:02:55.382
 E a data de validade.
 
-52
-00:02:57.160 --> 00:03:00.880
+49
+00:02:58.080 --> 00:03:01.800
 Escolha o documento: o PDF ou uma imagem
 do certificado.
 
-53
-00:03:02.195 --> 00:03:04.495
+50
+00:03:03.143 --> 00:03:05.443
 E clique em "+ Registrar certificação".
 
-54
-00:03:06.044 --> 00:03:08.524
+51
+00:03:07.080 --> 00:03:09.560
 A certificação aparece na lista como
 "Pendente".
 
-55
-00:03:08.844 --> 00:03:12.794
+52
+00:03:09.880 --> 00:03:13.830
 Quem valida é a Wellmix: depois da
 conferência, a situação muda.
 
-56
-00:03:14.109 --> 00:03:14.909
+53
+00:03:15.133 --> 00:03:15.933
 Sua vez.
 
-57
-00:03:15.149 --> 00:03:18.149
+54
+00:03:16.173 --> 00:03:19.173
 Pause o vídeo e registre uma certificação
 da fábrica.
 
-58
-00:03:19.449 --> 00:03:23.970
+55
+00:03:20.473 --> 00:03:24.994
 Resumindo: pelo menu "Pedido", "Pedidos",
 você acompanha qualquer pedido, etapa
 
-59
-00:03:23.990 --> 00:03:27.899
+56
+00:03:25.014 --> 00:03:28.923
 por etapa, e registra as certificações da
 fábrica na Conta corrente.
 
-60
-00:03:28.249 --> 00:03:30.729
+57
+00:03:29.273 --> 00:03:31.753
 Com isso, você viu o caminho do book ao
 embarque.
 
-61
-00:03:31.049 --> 00:03:32.539
+58
+00:03:32.073 --> 00:03:33.563
 Responda ao quiz deste módulo.
 
-62
-00:03:32.859 --> 00:03:37.629
+59
+00:03:33.883 --> 00:03:38.653
 O próximo mostra dois casos especiais: a
 compra EXW e a compra programada.
