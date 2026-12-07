@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { translator } from "@/i18n";
 import { SCREEN_ROUTES } from "@/lib/auth/screens";
-import { TRAINING_PATH } from "@/lib/training";
+import {
+  canSeeTrainingPreview,
+  TRAINING_PATH,
+  trainingMime,
+  trainingObjectPath,
+  trainingPlayerSrc,
+} from "@/lib/training";
 
 /*
  * Treinamento do Portal (dono, 16/11/2026; docs/TRAINING.md): o capelo da
@@ -28,5 +34,34 @@ describe("Treinamento do Portal", () => {
           route === TRAINING_PATH || route.startsWith(`${TRAINING_PATH}/`),
       ),
     ).toBe(false);
+  });
+
+  it("Treinamento do Fornecedor em prévia: só administradores e os logins do Well", () => {
+    expect(canSeeTrainingPreview({ role: "admin", email: "x@wellmix.com" })).toBe(true);
+    expect(canSeeTrainingPreview({ role: "operator", email: "well@wellmix.com.br" })).toBe(true);
+    expect(canSeeTrainingPreview({ role: "operator", email: " WELL_WELLMIX@wellmix.com " })).toBe(true);
+    expect(canSeeTrainingPreview({ role: "operator", email: "operador@wellmix.com" })).toBe(false);
+    expect(canSeeTrainingPreview({ role: "supplier", email: "supplier.a@china.com" })).toBe(false);
+    expect(canSeeTrainingPreview(null)).toBe(false);
+  });
+
+  it("arquivos do player: só curso, língua e nomes conhecidos", () => {
+    expect(trainingPlayerSrc("fornecedor", "zh")).toBe(
+      "/app/training/fornecedor/zh/index.html",
+    );
+    expect(trainingObjectPath("fornecedor", "pt", ["assets", "quadros", "m1-p2.jpg"])).toBe(
+      "fornecedor/pt/assets/quadros/m1-p2.jpg",
+    );
+    expect(trainingObjectPath("fornecedor", "pt", ["modulo-1.mp4"])).toBe(
+      "fornecedor/pt/modulo-1.mp4",
+    );
+    expect(trainingObjectPath("cliente", "pt", ["index.html"])).toBeNull();
+    expect(trainingObjectPath("fornecedor", "en", ["index.html"])).toBeNull();
+    expect(trainingObjectPath("fornecedor", "pt", [".."])).toBeNull();
+    expect(trainingObjectPath("fornecedor", "pt", ["a..b"])).toBeNull();
+    expect(trainingObjectPath("fornecedor", "pt", [])).toBeNull();
+    expect(trainingObjectPath("fornecedor", "pt", [".env"])).toBeNull();
+    expect(trainingMime("x/modulo-1.mp4")).toBe("video/mp4");
+    expect(trainingMime("index.html")).toBe("text/html; charset=utf-8");
   });
 });

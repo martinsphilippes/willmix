@@ -43,3 +43,17 @@ Sem mudança no banco.
   - se há treinamento obrigatório (por exemplo, antes de liberar uma tela);
   - como guardar o andamento e as notas de cada login;
   - quem cria e publica o conteúdo.
+
+## 5. Treinamento do Fornecedor em prévia (dono, 07/12/2026)
+
+Pedido do dono: colocar no portal o treinamento em vídeo do fornecedor (o mesmo das páginas publicadas, atualizado para o portal de 07/12/2026) para o Well olhar e dar retorno antes de liberar aos usuários. "Gestor", nas palavras do dono, é o login do Well e os administradores.
+
+- **Onde:** nesta página, abaixo da área de conteúdo (que segue em branco para todos), o quadro "Treinamento do Fornecedor" com o selo de prévia, a troca de língua (Português, ou 中文 com legenda em português; `?lang=pt|zh`, padrão pelo idioma do login), o player num iframe e "Abrir em tela cheia".
+- **Quem vê:** os administradores e os logins do Well, a mesma regra da Gestão do projeto (`canSeeTrainingPreview` = `canSeeProjectManagement`, `src/lib/training.ts`). Para os outros logins a página fica como antes, e os arquivos respondem "não encontrado". A visão por perfil do administrador segue o perfil escolhido.
+- **O conteúdo:** 12 módulos com vídeo, prática (simulação pelos quadros) e quiz, do convite de book à invoice. O andamento do quiz fica no navegador de quem faz (localStorage, chave `treino:Fornecedor:…`), como no artifact.
+- **Arquivos:** no Supabase Storage, bucket privado `training`, em `fornecedor/<pt|zh>/` (a página do player, o guia rápido, `assets/` com os dados, o player e os quadros, e os vídeos 720p). A rota `/app/training/<curso>/<língua>/<arquivo>` (`src/app/app/training/[course]/[lang]/[...path]/route.ts`) confere o login, aceita só curso, língua e nomes conhecidos (`trainingObjectPath`) e repassa o pedaço pedido do vídeo (Range) a partir do Storage (`src/lib/services/training-files.ts`). No modo memória não há arquivo (só a regra de acesso é testada).
+- **Atualizar os vídeos:** no ramo dos treinamentos, depois de `empacotar.py --artefato` e `apresentar_fornecedor.py`, rodar `node scripts/training-upload.mjs <pasta do papel> fornecedor <pt|zh>` com `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`; regrava por cima.
+- **Liberar para os usuários:** decisão do dono depois do retorno do Well. É trocar `canSeeTrainingPreview` (por exemplo, por uma chave nas Configurações ou pelo tipo de login: fornecedores e a equipe) e tirar o selo de prévia.
+- **Testes:** `tests/unit/training.test.ts` (quem vê e os caminhos aceitos) e `tests/e2e/training.spec.ts` ("Treinamento do Fornecedor em prévia": o administrador vê o player e troca a língua; o comprador e o fornecedor não veem e recebem 404 nos arquivos).
+
+Sem mudança no banco de dados (o bucket é do Storage).
