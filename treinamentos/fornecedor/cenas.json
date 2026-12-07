@@ -7802,8 +7802,20 @@
      "resumo": "Em \"Faz o que foi pedido?\", escolha \"Sim, faço\""
     },
     {
+     "id": "p8",
+     "fala": "Antes do preço, o campo que muda: em \"Incoterm\", escolha \"EXW\".",
+     "alvo": {
+      "seletor": "[data-supplier-answer-incoterm]"
+     },
+     "acao": "escolher",
+     "valor": "EXW",
+     "rotulo": "Incoterm",
+     "rotulo_lado": "esquerda",
+     "resumo": "Em \"Incoterm\", escolha \"EXW\""
+    },
+    {
      "id": "p5",
-     "fala": "Digite o preço por peça, sem o transporte até o porto.",
+     "fala": "Agora digite o preço por peça, já sem o transporte até o porto.",
      "alvo": {
       "seletor": "[data-supplier-answer-price]"
      },
@@ -7838,18 +7850,6 @@
      "rotulo_lado": "abaixo",
      "resumo": "Digite o prazo de produção, em dias",
      "sim": false
-    },
-    {
-     "id": "p8",
-     "fala": "Agora, o campo que muda: em \"Incoterm\", escolha \"EXW\".",
-     "alvo": {
-      "seletor": "[data-supplier-answer-incoterm]"
-     },
-     "acao": "escolher",
-     "valor": "EXW",
-     "rotulo": "Incoterm",
-     "rotulo_lado": "esquerda",
-     "resumo": "Em \"Incoterm\", escolha \"EXW\""
     },
     {
      "id": "p9",

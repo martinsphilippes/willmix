@@ -146,5 +146,7 @@
  "Que falta você assinar o pai": "您还没签父订单",
  "Que é de uma programação com data futura e começa no dia dela": "它属于日期在未来的一批，到那天才开始",
  "Que foi cancelado": "它被取消了",
- "Os filhos nascem na confirmação. O de data futura fica em espera e começa na data da programação.": "子订单在确认时生成。日期在未来的会等待，到这一批的日期才开始。"
+ "Os filhos nascem na confirmação. O de data futura fica em espera e começa na data da programação.": "子订单在确认时生成。日期在未来的会等待，到这一批的日期才开始。",
+ "Antes do preço, o campo que muda: em \"Incoterm\", escolha \"EXW\".": "在填价格之前，先改这个字段：在“贸易条款”里，选择“EXW”。",
+ "Agora digite o preço por peça, já sem o transporte até o porto.": "然后填写单件价格，不含到港口的运输。"
 }

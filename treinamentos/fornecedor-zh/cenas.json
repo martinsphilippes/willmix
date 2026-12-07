@@ -8311,8 +8311,21 @@
      "legenda": "Na pergunta \"Faz o que foi pedido?\", a resposta é \"Sim, faço\"."
     },
     {
+     "id": "p8",
+     "fala": "在填价格之前，先改这个字段：在“贸易条款”里，选择“EXW”。",
+     "alvo": {
+      "seletor": "[data-supplier-answer-incoterm]"
+     },
+     "acao": "escolher",
+     "valor": "EXW",
+     "rotulo": "贸易术语",
+     "rotulo_lado": "esquerda",
+     "resumo": "在“贸易条款”里选择“EXW”",
+     "legenda": "Antes do preço, o campo que muda: em \"Incoterm\", escolha \"EXW\"."
+    },
+    {
      "id": "p5",
-     "fala": "填写单件价格，不含到港口的运输。",
+     "fala": "然后填写单件价格，不含到港口的运输。",
      "alvo": {
       "seletor": "[data-supplier-answer-price]"
      },
@@ -8321,7 +8334,7 @@
      "rotulo": "单件价格",
      "rotulo_lado": "esquerda",
      "resumo": "填写不含到港运输的单件价格",
-     "legenda": "Digite o preço por peça, sem o transporte até o porto."
+     "legenda": "Agora digite o preço por peça, já sem o transporte até o porto."
     },
     {
      "id": "p6",
@@ -8350,19 +8363,6 @@
      "resumo": "填写生产天数",
      "sim": false,
      "legenda": "E o prazo de produção, em dias."
-    },
-    {
-     "id": "p8",
-     "fala": "现在是不同的字段：在“贸易条款”里，选择“EXW”。",
-     "alvo": {
-      "seletor": "[data-supplier-answer-incoterm]"
-     },
-     "acao": "escolher",
-     "valor": "EXW",
-     "rotulo": "贸易术语",
-     "rotulo_lado": "esquerda",
-     "resumo": "在“贸易条款”里选择“EXW”",
-     "legenda": "Agora, o campo que muda: em \"Incoterm\", escolha \"EXW\"."
     },
     {
      "id": "p9",
