@@ -74,7 +74,11 @@ const file = (rows: string[][]) =>
   );
 
 /** Sobe e fecha um booking do fornecedor (o do cadastro de demonstração). */
-async function closedLot(supplierName: string, rows: string[][]) {
+async function closedLot(
+  supplierName: string,
+  rows: string[][],
+  family?: string,
+) {
   const lot = await lots.createBookingLotFromSheet(admin, file(rows));
   expect(lot.supplierId).toBeTruthy();
   // NCM é obrigatório para fechar (docs/BOOKING.md, "NCM do item").
@@ -87,7 +91,7 @@ async function closedLot(supplierName: string, rows: string[][]) {
     items.map((i) => i.id),
     "7013.37.00",
   );
-  await setTestFamily(lot.id);
+  await setTestFamily(lot.id, family);
   return lots.closeBookingLot(admin, lot.id);
 }
 
@@ -242,14 +246,23 @@ describe("escolha por grupo", () => {
 
   it("abrir vários de uma vez vira uma solicitação só por fornecedor, com os produtos dentro", async () => {
     const store = getStore();
-    await closedLot("Shenzhen Supplier A", [
-      row("Shenzhen Supplier A", "GB-1", "Blue vase tall", "100"),
-      row("Shenzhen Supplier A", "GB-2", "Green bowl deep", "200"),
-    ]);
-    // Outro booking do mesmo fornecedor: entra na mesma solicitação.
-    await closedLot("Shenzhen Supplier A", [
-      row("Shenzhen Supplier A", "GB-3", "Red plate flat", "300"),
-    ]);
+    // Família só deste teste: a consulta é do Supplier e da família (dono,
+    // 07/12/2026), e a de outro teste aberta com a família padrão ficaria de
+    // fora desta conta.
+    await closedLot(
+      "Shenzhen Supplier A",
+      [
+        row("Shenzhen Supplier A", "GB-1", "Blue vase tall", "100"),
+        row("Shenzhen Supplier A", "GB-2", "Green bowl deep", "200"),
+      ],
+      "TEST-GB",
+    );
+    // Outro booking do mesmo fornecedor e família: entra na mesma solicitação.
+    await closedLot(
+      "Shenzhen Supplier A",
+      [row("Shenzhen Supplier A", "GB-3", "Red plate flat", "300")],
+      "TEST-GB",
+    );
     const items = await store.list("booking_items");
     const of = (code: string) => items.find((i) => i.factoryItemCode === code)!;
     const saved: string[] = [];

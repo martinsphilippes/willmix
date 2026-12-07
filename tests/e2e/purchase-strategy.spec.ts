@@ -1,7 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   bookingSheet,
+  clickPastOccupancyGate,
+  fillInquiryOrderContainer,
   importAndClose,
+  testFamily,
   login,
   openReplenishment,
   selectAndOpenSupplierRequest,
@@ -44,11 +47,13 @@ async function firstPurchase(page: Page): Promise<string> {
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Bottle ${TAG} 500ml`),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await importAndClose(
     page,
     bookingSheet("Guangzhou Supplier B", codeB, `Bottle ${TAG} with lid`),
     "Guangzhou Supplier B",
+    { family: testFamily() },
   );
   const requestUrl = await selectAndOpenSupplierRequest(
     page,
@@ -122,7 +127,12 @@ async function firstPurchase(page: Page): Promise<string> {
       `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
-  await page.click("[data-inquiry-order-submit]");
+  // Ocupação mínima para criar o pedido (docs/INQUIRY_ORDER.md, seção 14).
+  await fillInquiryOrderContainer(page, requestId);
+  await clickPastOccupancyGate(
+    page,
+    page.locator("[data-inquiry-order-submit]"),
+  );
   await page.waitForURL(/[?&]created=/);
   await page
     .locator("[data-inquiry-order-created]")

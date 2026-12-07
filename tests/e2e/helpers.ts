@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 
 /*
@@ -405,14 +405,36 @@ export function bookingSheet(
  * `checkSupplierPicker`, confere também a busca do fornecedor (filtra,
  * troca e volta, gravando a cada escolha).
  */
+/*
+ * Família só do teste (E2E_FAMILIES, playwright.config.ts; códigos 901000000,
+ * 902000000…): a consulta é do Supplier e da família do book (dono,
+ * 07/12/2026; docs/SUPPLIER_REQUESTS.md, "Consulta conjunta"), e o item de um
+ * teste entraria na consulta aberta de outro, com o mesmo Supplier de
+ * demonstração. Mesma família durante o teste inteiro, outra no próximo.
+ */
+const testFamilies = new Map<string, string>();
+export function testFamily(): string {
+  const id = test.info().testId;
+  let code = testFamilies.get(id);
+  if (!code) {
+    const n = (testFamilies.size % 40) + 1;
+    code = `9${String(n).padStart(2, "0")}000000`;
+    testFamilies.set(id, code);
+  }
+  return code;
+}
+
 export async function importAndClose(
   page: Page,
   file: ReturnType<typeof bookingSheet>,
   supplierName: string,
   {
     checkSupplierPicker = false,
+    family,
   }: {
     checkSupplierPicker?: boolean;
+    /** Família da capa; `testFamily()` isola a consulta conjunta do teste. */
+    family?: string;
     /** Sem efeito desde 04/12/2026: o nome é sempre digitado. */
     typeSupplier?: boolean;
   } = {},
@@ -499,7 +521,7 @@ export async function importAndClose(
       page.locator('[data-booking-row-note="saved"]').nth(i),
     ).toBeVisible();
   }
-  await setBookFamily(page);
+  await setBookFamily(page, family);
   await page.click("[data-booking-lot-close-submit]");
   await page.waitForURL(/[?&]closed=1/);
   await expect(page.locator("[data-booking-item-analysis]")).toHaveCount(1);
@@ -988,6 +1010,57 @@ export async function sendRequest(page: Page) {
   const dialog = page.locator("[data-occupancy-gate-dialog]");
   if (!(await dialog.isVisible())) return;
   // Abaixo de 98%: falha já, com o que o modal diz (quantidade do teste).
+  if ((await dialog.getAttribute("data-occupancy-gate-dialog")) === "blocked")
+    throw new Error(`Ocupação abaixo de 98%: ${await dialog.innerText()}`);
+  await dialog.locator("[data-occupancy-send-anyway]").click();
+}
+
+/**
+ * Pedido da consulta (docs/INQUIRY_ORDER.md, seção 14): põe na linha a
+ * quantidade de caixas inteiras que enche ~99% do 40HC de referência (68 m³),
+ * pela conta da própria tabela (CBM ÷ caixas, peças ÷ caixas), e espera a
+ * composição. O "Criar pedido" passa depois com `clickPastOccupancyGate`.
+ */
+export async function fillInquiryOrderContainer(page: Page, lineId: string) {
+  const line = page.locator(`[data-inquiry-order-line="${lineId}"]`);
+  const qty = line.locator("[data-inquiry-order-qty]");
+  const number = (text: string) =>
+    Number(
+      text
+        .replace(/[^\d,.-]/g, "")
+        .replace(/\./g, "")
+        .replace(",", "."),
+    );
+  const pieces = Number(await qty.inputValue());
+  const cartons = number(
+    await line.locator("[data-inquiry-order-cartons]").innerText(),
+  );
+  const cbm = number(
+    await line.locator("[data-inquiry-order-cbm]").innerText(),
+  );
+  const perCarton = pieces / cartons;
+  const target = Math.floor((68 * 0.99) / (cbm / cartons));
+  await qty.fill(String(Math.round(target * perCarton)));
+  await expect(
+    page.locator(
+      '[data-inquiry-order-composition] [data-container-composition="ready"]',
+    ),
+  ).toBeVisible();
+}
+
+/**
+ * Clica num botão com a trava de ocupação (o "Criar pedido" da consulta) e,
+ * de 98% a 100%, passa pelo modal com o "Criar assim mesmo"; abaixo de 98%,
+ * falha com o que o modal diz.
+ */
+export async function clickPastOccupancyGate(page: Page, button: Locator) {
+  await button.click();
+  const dialog = page.locator("[data-occupancy-gate-dialog]");
+  const shown = await dialog
+    .waitFor({ state: "visible", timeout: 3_000 })
+    .then(() => true)
+    .catch(() => false);
+  if (!shown) return;
   if ((await dialog.getAttribute("data-occupancy-gate-dialog")) === "blocked")
     throw new Error(`Ocupação abaixo de 98%: ${await dialog.innerText()}`);
   await dialog.locator("[data-occupancy-send-anyway]").click();

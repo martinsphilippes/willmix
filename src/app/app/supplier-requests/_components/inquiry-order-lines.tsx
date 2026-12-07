@@ -333,7 +333,12 @@ export function InquiryOrderLines({
                 >
                   {num(x.cartons, 0)}
                 </Td>
-                <Td className="whitespace-nowrap tabular-nums">{num(x.cbm)}</Td>
+                <Td
+                  className="whitespace-nowrap tabular-nums"
+                  data-inquiry-order-cbm={l.id}
+                >
+                  {num(x.cbm)}
+                </Td>
                 {showPrice ? (
                   <Td
                     className="whitespace-nowrap tabular-nums"

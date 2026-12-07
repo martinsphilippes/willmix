@@ -1138,7 +1138,7 @@ export const zh: typeof pt = {
   "supplierRequests.col.createdAt": "发起时间",
   "jointConsulta.title": "联合询价 第 {n} 号",
   "jointConsulta.hint":
-    "询价（之后转为订单）按供应商和画册品类归集。保存选择后，该产品将与下方产品一起进入此询价，直至转为订单。集装箱组合会把正在选择的产品与它们合并计算。",
+    "询价（之后转为订单）按供应商和 Book 的品类归集。保存选择后，该产品将与下方产品一起进入此询价，直至转为订单。集装箱组合会把正在选择的产品与它们合并计算。",
   "jointConsulta.none": "该供应商和品类没有进行中的询价：该产品将新建询价。",
   "jointConsulta.open": "打开",
   "jointConsulta.product": "询价中的产品",

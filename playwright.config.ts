@@ -13,7 +13,7 @@ const port = process.env.E2E_PORT ?? "3100";
  * roda o mesmo código que vai para a Vercel. E2E_DEV=1 volta ao `next dev`
  * (para depurar com recarga automática).
  */
-const DATA = "DATA_MODE=memory DATA_DIR=.data-e2e";
+const DATA = "DATA_MODE=memory DATA_DIR=.data-e2e E2E_FAMILIES=40";
 // Cada rodada começa dos dados de fábrica: o .data-e2e de uma rodada
 // anterior acumulava grupos e pedidos, e testes que contam o que há na tela
 // (Seleção de itens, comissões) falhavam sem nada quebrado (15/11/2026).

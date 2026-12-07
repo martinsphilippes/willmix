@@ -446,3 +446,20 @@ Pedido do dono para a tela do fornecedor (login externo):
   conferência, antes de "Enviar para Wellmix Conferir", na coluna Foto presa
   na rolagem, como na tabela depois do envio. A importação já gravava as
   fotos; só a tabela de conferência não tinha a coluna.
+
+## Consulta conjunta por Supplier e família (dono, 07/12/2026)
+
+A consulta, que depois vira o pedido, é do **Supplier e da família do book**: a família é a da capa do book, `booking_lots.familyCode`. Tudo o que é trabalhado do mesmo Supplier e da mesma família entra na mesma consulta até ela virar pedido.
+
+- **Ao gravar a escolha** na Seleção de itens, `openSupplierRequest` procura a consulta aberta do Supplier e da família (`findJointConsulta` / `openJointConsulta` em `src/lib/services/supplier-requests.ts`). O produto entra nela com o mesmo `batchId` e o mesmo número.
+  - Uma consulta está aberta enquanto **nenhum produto dela tem pedido** (`orderId`) e **algum produto está aberto, respondido ou aprovado**.
+  - Produtos já respondidos ou aprovados não impedem a entrada ("até virar pedido").
+  - Sem consulta aberta, o produto abre uma nova.
+  - A consulta antiga de um produto só, sem lote, ganha o `batchId` na hora de receber o segundo produto.
+  - Com várias escolhas gravadas juntas, o lote é por Supplier **e** família: famílias diferentes do mesmo Supplier abrem consultas diferentes.
+- **Na Seleção de itens**, ao marcar "Escolher" num item, aparece abaixo do formulário:
+  - a tabela "Consulta conjunta nº N", com os produtos que já estão na consulta do Supplier e da família dele: foto, produto, situação, peças, caixas, CBM e um link para abrir; ou o aviso de que o item abre uma consulta nova;
+  - a **Composição de containers**, que soma o item em escolha (a Programação de compra) com esses produtos, no container escolhido no item.
+  - Código: `jointConsultasFor`, `src/components/joint-consulta.tsx` e a fonte `src/components/composition-source.tsx`.
+- **A Seleção não trava**: o item entra na consulta e vai ao Supplier normalmente. A ocupação mínima de 98% vale no "Criar pedido" (docs/INQUIRY_ORDER.md, seção 14).
+- O book enviado pelo parceiro continua indo para a Estratégia de compra, sem consulta.

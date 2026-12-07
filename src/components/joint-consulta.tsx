@@ -159,10 +159,10 @@ export function JointConsultaPanel({
   const td = "border-t border-zinc-100 px-2.5 py-2 align-middle text-sm";
   return (
     <div
-      className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]"
+      className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]"
       data-joint-consulta={consulta ? consulta.number : "none"}
     >
-      <section className="rounded-xl border border-zinc-200 bg-white p-4">
+      <section className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4">
         <h3 className="text-sm font-semibold text-zinc-900">
           {consulta
             ? labels.title.replace("{n}", String(consulta.number))
@@ -245,7 +245,7 @@ export function JointConsultaPanel({
           </div>
         ) : null}
       </section>
-      <div data-joint-consulta-composition>
+      <div className="min-w-0" data-joint-consulta-composition>
         <ContainerComposition labels={composition} />
       </div>
     </div>

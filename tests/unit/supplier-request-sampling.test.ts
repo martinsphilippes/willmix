@@ -108,7 +108,9 @@ async function approvedRequest() {
     items.map((i) => i.id),
     "7013.37.00",
   );
-  await setTestFamily(lot.id);
+  // Família própria: cada caso com a sua consulta (a consulta é do Supplier
+  // e da família do book; dono, 07/12/2026).
+  await setTestFamily(lot.id, `TEST-S-${crypto.randomUUID()}`);
   await lots.closeBookingLot(admin, lot.id);
   const request = await svc.openSupplierRequest(admin, {
     itemId: items[0].id,
