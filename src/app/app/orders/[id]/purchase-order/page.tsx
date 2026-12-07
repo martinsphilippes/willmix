@@ -370,14 +370,27 @@ export default async function PurchaseOrderPage({
             })}
           </Badge>
           {/* Rota de arquivo (não é página): link comum, que baixa o PDF. */}
-          <a
-            href={`/api/orders/${order.id}/purchase-order`}
-            download
-            className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50"
-            data-order-pdf
-          >
-            {t("orderSign.download")}
-          </a>
+          <span className="flex flex-wrap items-center gap-2">
+            <a
+              href={`/api/orders/${order.id}/purchase-order`}
+              download
+              className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50"
+              data-order-pdf
+            >
+              {t("orderSign.download")}
+            </a>
+            {/* A mesma folha em Excel, só para a Wellmix (seção 2f). */}
+            {isWellmix(user) ? (
+              <a
+                href={`/api/orders/${order.id}/purchase-order/xlsx`}
+                download
+                className="inline-flex items-center rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50"
+                data-order-xlsx
+              >
+                {t("orderSign.downloadXlsx")}
+              </a>
+            ) : null}
+          </span>
         </div>
       ) : null}
       {myTasks.length ? (

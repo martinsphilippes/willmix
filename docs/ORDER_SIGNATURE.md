@@ -94,6 +94,16 @@ O que mudou no PDF:
 
 **Em aberto**: quem gera o EAN no Sankhya e quando (se o Sankhya ainda não tiver o EAN quando o produto é incluído, a folha só o terá depois da carga da noite).
 
+## 2f. PDF e Excel para a Wellmix baixar (dono, 07/12/2026)
+
+Na tela do contrato (`/app/orders/<id>/purchase-order`), ao lado de "Baixar o documento em PDF", a Wellmix tem **"Baixar a planilha em Excel"** (`/api/orders/<id>/purchase-order/xlsx`, `renderOrderDocumentXlsx`). O fornecedor continua só com o PDF, que é o que ele imprime, assina e devolve.
+
+- O Excel segue a planilha que o Sankhya gera para o mesmo pedido (`Pedido_Compra_Planilha`, modelo Order_117653.xls enviado pelo dono): uma aba só; o cabeçalho nas linhas 1 a 13, com a logo e os mesmos rótulos nas mesmas células; os títulos na linha 14; uma linha por item, com as 42 colunas de A a AP; a linha TOTALS com o CBM e os pesos; os totais de valor à direita (Total Amount, Commission Value, Total Value + Commission Value); e "Comments / Observações" no pé. As larguras das colunas, as mesclas, as fontes e os formatos de número são os do modelo, e a impressão sai em 100%, sem margem, como a do Sankhya.
+- Os dados são os mesmos do PDF (`buildOrderSheet`): a foto do produto em "Picture", o "Link Artwork" clicável, a LI, o Trading Code, o EAN e o DUN da seção 2e. Os comentários do item vão em "Comments / Specifications" e a Factory na coluna "Factory".
+- Medidas, pesos, CBM, peças, caixas, preço e valores vão como número. O Excel soma e mostra no idioma de quem abre.
+- Diferenças do modelo: a versão do documento vai junto dos comentários do pé, e "Comission"/"Comimission" estão escritos certo ("Commission").
+- Sem dependência nova: a planilha sai do gerador próprio `src/lib/simple-xlsx.ts`, e o desenho fica em `src/lib/services/order-sheet-xlsx.ts`.
+
 ## 2d. Assinatura off-line, só pelo arquivo (dono, 04/12/2026; vale por cima)
 
 Decisão do dono, na revisão do card H05: "a assinatura é off-line: o fornecedor imprime, assina e carrega no sistema", para os dois lados e em todo pedido, sem o aceite no portal e sem provedor de assinatura eletrônica. A assinatura vale também como o aceite da programação de entregas (o fornecedor não confirma as datas à parte). Mapa P11 revisto no mesmo dia.

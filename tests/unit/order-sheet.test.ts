@@ -240,6 +240,62 @@ describe("folha do pedido no modelo da Wellmix", () => {
     });
   });
 
+  it("a mesma folha em Excel, como a planilha do Sankhya: uma linha por item com os números como número", async () => {
+    const store = getStore();
+    const [product] = await store.list("products", { limit: 1 });
+    const order = await newOrder(product.id);
+    await fillSheet(order.id, product.id);
+    const view = (await sig.getOrderSignatureView(admin, order.id))!;
+    const bytes = await sig.renderOrderDocumentXlsx(view, {
+      printedBy: "Ana",
+      printedAt: "2026-12-07T13:00:00.000Z",
+      origin: "https://portal.test",
+    });
+    if (process.env.ORDER_SHEET_XLSX_OUT)
+      (await import("node:fs")).writeFileSync(
+        process.env.ORDER_SHEET_XLSX_OUT,
+        bytes,
+      );
+    const xlsx = await import("@/lib/services/xlsx");
+    expect(xlsx.listSheets(bytes)).toEqual(["Pedido_Compra_Planilha"]);
+    const order1 = new TextDecoder().decode(
+      xlsx.zipEntry(bytes, "xl/worksheets/sheet1.xml")!,
+    );
+    /** Texto ou número da célula, pelo endereço do modelo. */
+    const at = (ref: string) => {
+      const m = new RegExp(`<c r="${ref}"[^>]*>([\\s\\S]*?)</c>`).exec(order1);
+      const inner = m?.[1] ?? "";
+      return (
+        (/<t[^>]*>([\s\S]*?)<\/t>/.exec(inner) ??
+          /<v>(.*?)<\/v>/.exec(inner))?.[1]?.replace(/&amp;/g, "&") ?? ""
+      );
+    };
+    // Cabeçalho e títulos nas células do modelo.
+    expect(at("D3")).toBe("Order Issued by:");
+    expect(at("U4")).toBe("WELLMIX Number:");
+    expect(at("AO6")).toBe("Ana");
+    expect(at("A14")).toBe("Item\nList\nNº");
+    expect(at("AP14")).toBe("Factory");
+    // O item na linha 15, de A a AP.
+    expect(at("A15")).toBe("1");
+    expect(at("F15")).toBe("BLB-4030");
+    expect(at("T15")).toBe("44219100");
+    expect(at("V15")).toBe("KRAFT WINDOW BOX");
+    expect(at("Q16")).toBe("TOTALS");
+    // Medidas e quantidades como número (0,37 m e 1.850 peças).
+    expect(order1).toMatch(/<c r="W15"[^>]*><v>0.37<\/v>/);
+    expect(order1).toMatch(/<c r="AL15"[^>]*><v>1850<\/v>/);
+    expect(
+      new TextDecoder().decode(
+        xlsx.zipEntry(bytes, "xl/worksheets/_rels/sheet1.xml.rels")!,
+      ),
+    ).toContain(`https://portal.test/api/orders/${order.id}/artwork`);
+    // A logo (a foto entra quando o produto tem a principal).
+    expect(
+      xlsx.zipEntryNames(bytes).filter((n) => n.startsWith("xl/media/")),
+    ).toHaveLength(1);
+  });
+
   it("a folha é só apresentação: preencher a ficha não muda a versão assinada", async () => {
     const store = getStore();
     const [product] = await store.list("products", { limit: 1 });
