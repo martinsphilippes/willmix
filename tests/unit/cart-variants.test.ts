@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
@@ -8,6 +8,13 @@ import { withTempStore } from "./setup";
  * mínimo dela, e o envio cria uma solicitação por linha com o nome "Produto ·
  * Variação" e o variantId. Produto sem variações continua exatamente igual.
  */
+// A ocupação mínima dos containers tem o teste dela (cart-occupancy.test.ts):
+// aqui, as quantidades pequenas de sempre, sem a conta.
+vi.mock("@/lib/services/request-occupancy", async (original) => ({
+  ...(await original<typeof import("@/lib/services/request-occupancy")>()),
+  requestOccupancy: async () => null,
+}));
+
 withTempStore();
 
 const { getStore, PRODUCT_EXTRA_DEFAULTS } = await import("@/lib/db");

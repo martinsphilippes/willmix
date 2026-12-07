@@ -55,10 +55,24 @@ export async function requestOccupancy(
   t: Translate,
   rows: readonly OccupancyRow[],
 ): Promise<OccupancyCheck | null> {
+  const items = await occupancyItems(user, t, rows);
+  return items.length ? itemsOccupancy(items, rows) : null;
+}
+
+/**
+ * A carga de cada linha (caixa master, CBM e peças por programação), pela
+ * mesma fonte da tela (`requestProductFills`). Também o carrinho da vitrine,
+ * que mostra a Composição com ela.
+ */
+export async function occupancyItems(
+  user: User,
+  t: Translate,
+  rows: readonly OccupancyRow[],
+): Promise<CompositionItem[]> {
   const ids = [
     ...new Set(rows.map((r) => r.productId).filter((id): id is string => !!id)),
   ];
-  if (!ids.length) return null;
+  if (!ids.length) return [];
   const store = getStore();
   const products = (
     await Promise.all(ids.map((id) => store.get("products", id)))
@@ -66,7 +80,7 @@ export async function requestOccupancy(
   const fills = new Map(
     (await requestProductFills(user, t, products)).map((f) => [f.id, f]),
   );
-  const items: CompositionItem[] = rows.map((row) => {
+  return rows.map((row): CompositionItem => {
     const fill = row.productId ? fills.get(row.productId) : undefined;
     const variant = row.variantId
       ? fill?.variants.find((v) => v.id === row.variantId)
@@ -90,7 +104,6 @@ export async function requestOccupancy(
       pieces,
     };
   });
-  return itemsOccupancy(items, rows);
 }
 
 /**

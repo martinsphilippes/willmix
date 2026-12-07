@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
 /*
@@ -7,6 +7,13 @@ import { withTempStore } from "./setup";
  * envia; cada produto vira uma solicitação de orçamento no mesmo lote. Cada
  * login tem o próprio carrinho; a Wellmix e os fornecedores não compram aqui.
  */
+// A ocupação mínima dos containers tem o teste dela (cart-occupancy.test.ts):
+// aqui, as quantidades pequenas de sempre, sem a conta.
+vi.mock("@/lib/services/request-occupancy", async (original) => ({
+  ...(await original<typeof import("@/lib/services/request-occupancy")>()),
+  requestOccupancy: async () => null,
+}));
+
 withTempStore();
 
 const { getStore } = await import("@/lib/db");
