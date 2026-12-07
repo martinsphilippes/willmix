@@ -1,4 +1,3 @@
-import { isSankhyaSupplierType } from "@/lib/sankhya-supplier";
 import { ownsParty } from "@/lib/auth/profile-view";
 import "server-only";
 import { getStore } from "@/lib/db";
@@ -168,7 +167,13 @@ export async function fillRecordsFromSheet(
   const store = getStore();
   const filled: RecordField[] = [];
   const supplier = await store.get("parties", supplierId);
-  if (supplier && isSankhyaSupplierType(supplier.type)) {
+  // Cidade, loja e telefone da ficha são os da fábrica, como no book (dono,
+  // 07/12/2026): completam a Factory ou o cadastro antigo de Fornecedor,
+  // nunca o Supplier/Trading.
+  if (
+    supplier &&
+    (supplier.type === "factory" || supplier.type === "supplier")
+  ) {
     const patch: Partial<Party> = {};
     const location = clean(sheet.location);
     const storeNumber = clean(sheet.supplierStore);

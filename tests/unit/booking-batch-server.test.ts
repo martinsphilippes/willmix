@@ -113,6 +113,28 @@ describe("carga de vários books no servidor", () => {
     expect(out.books[1].reused).toBe(true);
   });
 
+  it("sem o Supplier escolhido, o nome de dentro da planilha não vira o Supplier do book", async () => {
+    const store = getStore();
+    // Um Supplier/Trading com o mesmo nome da fábrica da planilha.
+    await store.create("parties", {
+      name: "Yiwu Glass Co.",
+      type: "trading",
+      active: true,
+    } as never);
+    const bytes = zip([["YIWU_1019_D4-400_CUP.xlsx", sheet(["D1"])]]);
+    const stored = await store.putFile(bytes, "d.zip", "application/zip");
+    const batch = await svc.createBookingBatch(admin, {
+      source: { kind: "zip", fileKey: stored.key, fileName: "d.zip" },
+      rules: { ...DEFAULT_BATCH_RULES, exwValue: 6500 },
+    });
+    await svc.startBookingBatch(admin, batch.id);
+    await svc.runBookingBatchTick({ settleMs: 0 });
+    const out = (await store.get("booking_batches", batch.id))!;
+    const lot = (await store.get("booking_lots", out.books[0].lotId!))!;
+    expect(lot.partnerId ?? null).toBeNull();
+    expect(lot.supplierName ?? null).toBeNull();
+  });
+
   it("com o Supplier escolhido, todos os books nascem com ele", async () => {
     const store = getStore();
     const supplier = await store.create("parties", {
