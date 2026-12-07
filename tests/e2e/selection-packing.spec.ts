@@ -3,6 +3,7 @@ import {
   bookingSheet,
   chooseItem,
   importAndClose,
+  testFamily,
   login,
   png,
   setManualFx,
@@ -30,6 +31,7 @@ test("Alterar, embalagens, variações e uma cotação por combinação", async 
     page,
     bookingSheet("Shenzhen Supplier A", code, `Copo ${TAG}`, "AZUL / ROSA"),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
 
   await page.goto(`/app/booking/selection?q=${encodeURIComponent(TAG)}`);

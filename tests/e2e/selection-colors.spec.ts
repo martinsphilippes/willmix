@@ -3,6 +3,7 @@ import {
   bookingSheet,
   chooseItem,
   importAndClose,
+  testFamily,
   login,
   setManualFx,
 } from "./helpers";
@@ -36,11 +37,13 @@ test("vencedor, variações de cor e composição por data até a solicitação"
       "BEGE / CARVALHO / MARROM",
     ),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await importAndClose(
     page,
     bookingSheet("Guangzhou Supplier B", plain, `Vaso ${TAG} liso`),
     "Guangzhou Supplier B",
+    { family: testFamily() },
   );
 
   // Grupo dos dois itens (aba Itens → Agrupar).

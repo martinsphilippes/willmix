@@ -1223,6 +1223,39 @@ export async function saveInquiryOrderDraft(
  * exige (dados do pedido, fornecedor com CODPARC, produtos com CODPROD) é
  * conferido antes, para o pedido não nascer sem ter como ir.
  */
+/**
+ * A Composição de containers do pedido da consulta, refeita no servidor com
+ * as peças que vão no pedido (a quantidade ajustada de cada entrega, ou a da
+ * solicitação) e a caixa master e o CBM do item.
+ */
+export async function inquiryOccupancy(
+  items: readonly InquiryOrderItem[],
+  lines: readonly PurchaseOrderLine[],
+) {
+  const byId = new Map(items.map((i) => [i.request.id, i]));
+  const { itemsOccupancy } = await import("./request-occupancy");
+  return itemsOccupancy(
+    lines.flatMap((line) => {
+      const item = byId.get(line.requestId);
+      if (!item) return [];
+      const r = item.request;
+      const rounds = r.schedule?.items ?? [];
+      const pieces = rounds.length
+        ? rounds.map((round, i) => line.rounds?.[i] ?? round.quantity)
+        : [line.quantity ?? r.quantity];
+      return [
+        {
+          key: r.id,
+          name: item.label,
+          masterCartonQty: item.specs.masterCartonQty ?? null,
+          cbmPerCarton: item.specs.cbmPerCarton ?? null,
+          pieces,
+        },
+      ];
+    }),
+  );
+}
+
 export async function confirmInquiryOrder(
   user: User,
   id: string,
@@ -1249,6 +1282,12 @@ export async function confirmInquiryOrder(
     if (state !== "ready")
       throw new PurchaseOrderError("inquiry_order_not_ready");
   }
+  // Ocupação mínima dos containers (dono, 07/12/2026; docs/INQUIRY_ORDER.md,
+  // "Ocupação mínima para criar o pedido"): cada container de cada entrega
+  // com pelo menos 98% (de 98% a 100% a tela já avisou).
+  const check = await inquiryOccupancy(view.items, lines);
+  if (check?.blocked.length)
+    throw new PurchaseOrderError("container_occupancy");
   // A moeda de origem é a do preço negociado, nunca a digitada.
   const merged = mergeTerms(view.terms, terms);
   if (view.sankhya.on) {

@@ -3,6 +3,7 @@ import {
   bookingSheet,
   createTeamLogin,
   importAndClose,
+  testFamily,
   login,
   selectAndOpenSupplierRequest,
   setManualFx,
@@ -36,7 +37,9 @@ test("I2: Comprador ↔ Supplier na consulta, sem administrador", async ({
     ["Shenzhen Supplier A", `${TAG}-A`, `Bowl ${TAG} 500ml`],
     ["Guangzhou Supplier B", `${TAG}-B`, `Bowl ${TAG} lid`],
   ]) {
-    await importAndClose(page, bookingSheet(supplier, code, name), supplier);
+    await importAndClose(page, bookingSheet(supplier, code, name), supplier, {
+      family: testFamily(),
+    });
     lots.push(new URL(page.url()).pathname);
   }
   await createTeamLogin(page, buyerName, buyerEmail, ["buyer"]);

@@ -81,7 +81,11 @@ const file = (rows: string[][]) =>
   );
 
 /** Sobe e fecha um booking do fornecedor (o do cadastro de demonstração). */
-async function closedLot(supplierName: string, rows: string[][]) {
+async function closedLot(
+  supplierName: string,
+  rows: string[][],
+  family?: string,
+) {
   const lot = await lots.createBookingLotFromSheet(admin, file(rows));
   expect(lot.supplierId).toBeTruthy();
   // NCM é obrigatório para fechar (docs/BOOKING.md, "NCM do item").
@@ -94,7 +98,7 @@ async function closedLot(supplierName: string, rows: string[][]) {
     items.map((i) => i.id),
     "7013.37.00",
   );
-  await setTestFamily(lot.id);
+  await setTestFamily(lot.id, family);
   return lots.closeBookingLot(admin, lot.id);
 }
 
@@ -305,14 +309,23 @@ describe("seleção de itens e solicitação ao fornecedor", () => {
     expect(again.quantity).toBe(500);
   });
 
-  it("tabela da solicitação: só a própria, não as outras do booking", async () => {
-    const lot = await closedLot("Shenzhen Supplier A", [
-      row("Shenzhen Supplier A", "G-1", "Group mug one"),
-      row("Shenzhen Supplier A", "G-2", "Group mug two"),
-    ]);
-    const other = await closedLot("Shenzhen Supplier A", [
-      row("Shenzhen Supplier A", "G-3", "Group mug three"),
-    ]);
+  it("tabela da solicitação: a consulta do Supplier e da família, não a de outra família", async () => {
+    // Consulta conjunta (dono, 07/12/2026; docs/SUPPLIER_REQUESTS.md): os
+    // itens do mesmo Supplier e da mesma família do book entram na mesma
+    // consulta, até ela virar pedido; outra família abre outra.
+    const lot = await closedLot(
+      "Shenzhen Supplier A",
+      [
+        row("Shenzhen Supplier A", "G-1", "Group mug one"),
+        row("Shenzhen Supplier A", "G-2", "Group mug two"),
+      ],
+      "TEST-G1",
+    );
+    const other = await closedLot(
+      "Shenzhen Supplier A",
+      [row("Shenzhen Supplier A", "G-3", "Group mug three")],
+      "TEST-G2",
+    );
     const items = await getStore().list("booking_items", {
       filter: { lotId: [lot.id, other.id] },
     });
@@ -326,16 +339,26 @@ describe("seleção de itens e solicitação ao fornecedor", () => {
       });
     const first = await open("G-1");
     const second = await open("G-2");
-    await open("G-3");
+    const third = await open("G-3");
     const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
+    expect(second.number).toBe(first.number);
+    expect(third.number).not.toBe(first.number);
     expect(ids(await svc.supplierRequestGroup(supplierA, second))).toEqual([
+      first.id,
       second.id,
     ]);
-    // A Wellmix também recebe só a própria; outro fornecedor, nada.
-    expect(ids(await svc.supplierRequestGroup(admin, first))).toEqual([
+    // A Wellmix vê a mesma consulta (a 1ª ganhou o lote com a 2ª: relida);
+    // outro fornecedor, nada.
+    const firstNow = (await getStore().get("supplier_requests", first.id))!;
+    expect(firstNow.batchId).toBe(second.batchId);
+    expect(ids(await svc.supplierRequestGroup(admin, firstNow))).toEqual([
       first.id,
+      second.id,
     ]);
-    expect(await svc.supplierRequestGroup(supplierB, first)).toEqual([]);
+    expect(ids(await svc.supplierRequestGroup(admin, third))).toEqual([
+      third.id,
+    ]);
+    expect(await svc.supplierRequestGroup(supplierB, firstNow)).toEqual([]);
 
     // Respostas de antes do histórico: a auditoria guarda cada uma.
     const answer = {

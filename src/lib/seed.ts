@@ -371,6 +371,16 @@ export async function seedDemo(): Promise<{
     { code: "10000000", name: "BRINQUEDOS" },
     { code: "110000000", name: "BRINQUEDOS" },
     { code: "40000000", name: "DECORACAO" },
+    // Só no E2E (E2E_FAMILIES=n, playwright.config.ts): famílias a mais, com
+    // as regras de utilidades, para cada teste ter a sua consulta conjunta
+    // (Supplier + família, docs/SUPPLIER_REQUESTS.md) sem herdar a de outro.
+    ...Array.from(
+      { length: Math.min(Number(process.env.E2E_FAMILIES) || 0, 99) },
+      (_, i) => ({
+        code: `9${String(i + 1).padStart(2, "0")}000000`,
+        name: `E2E ${String(i + 1).padStart(2, "0")}`,
+      }),
+    ),
   ];
   const lineFamily: Record<string, string> = {
     "linha-utilidades": "20000000",
@@ -379,13 +389,13 @@ export async function seedDemo(): Promise<{
   };
   // Regras pela Família (dono, 03/12/2026): o checklist, as certificações e
   // os prompts ficam na família do grupo (src/lib/family-rules.ts).
-  const familyRules = new Map(
-    lines.map((l) => [lineFamily[l.id], l] as const),
-  );
+  const familyRules = new Map(lines.map((l) => [lineFamily[l.id], l] as const));
   // Sem data de atualização: na demonstração as famílias não vieram do
   // Sankhya, e a tela não deve dizer que vieram.
   for (const f of families) {
-    const rules = familyRules.get(f.code);
+    const rules = familyRules.get(
+      f.name.startsWith("E2E ") ? "20000000" : f.code,
+    );
     await store
       .create("product_families", {
         code: f.code,

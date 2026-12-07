@@ -292,3 +292,15 @@ Sem mudança de esquema.
 
 2. **Campo próprio para a chave do portal** no cabeçalho da nota (técnico do Sankhya), no lugar da observação.
 3. **Etapas antigas da nota:** a conferência olha as TOPs 1101 e 1003. Se o Sankhya cancela a nota, ela sai da TGFCAB e o reenvio inclui outra (é o esperado).
+
+## 14. Ocupação mínima para criar o pedido (dono, 07/12/2026)
+
+A mesma regra da Nova solicitação (docs/ORDER_TERMS.md, seção 8) vale no pedido da consulta: cada container de cada entrega precisa ter **no mínimo 98%** de ocupação; o ideal é 100%.
+
+- A página `/app/supplier-requests/<id>/order` mostra a **Composição de containers** dos itens marcados, com as quantidades digitadas por entrega e a caixa master e o CBM de cada item, no container de referência das Configurações (o 40HC).
+- Ao clicar em "Criar pedido":
+  - **abaixo de 98%**, um aviso diz quais containers faltam e o pedido não é criado;
+  - **de 98% a 100%**, o aviso diz onde ainda cabem itens e oferece **"Criar assim mesmo"**.
+- "Salvar rascunho" grava como está.
+- **No servidor**, `confirmInquiryOrder` refaz a conta (`inquiryOccupancy`, `itemsOccupancy` em `src/lib/services/request-occupancy.ts`) e recusa com `container_occupancy` abaixo de 98%.
+- Para encher os containers, acrescente à consulta itens do mesmo Supplier e família pela Seleção de itens (docs/SUPPLIER_REQUESTS.md, "Consulta conjunta por Supplier e família").

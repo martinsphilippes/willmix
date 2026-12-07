@@ -6,7 +6,10 @@ import {
   bookingSheet,
   fillMyRequirements,
   gotoProduct,
+  clickPastOccupancyGate,
+  fillInquiryOrderContainer,
   importAndClose,
+  testFamily,
   keepOrderTabsOpen,
   login,
   openOrder,
@@ -237,11 +240,13 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Glass cup ${TAG} 350ml`),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await importAndClose(
     page,
     bookingSheet("Guangzhou Supplier B", codeB, `Glass cup ${TAG} with handle`),
     "Guangzhou Supplier B",
+    { family: testFamily() },
   );
 
   // 2. Seleção de itens: o A é o escolhido, o B a alternativa; abre a
@@ -359,7 +364,12 @@ test("booking → seleção → solicitação ao fornecedor → produto → pedi
       `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
-  await page.click("[data-inquiry-order-submit]");
+  // Ocupação mínima para criar o pedido (docs/INQUIRY_ORDER.md, seção 14).
+  await fillInquiryOrderContainer(page, requestId);
+  await clickPastOccupancyGate(
+    page,
+    page.locator("[data-inquiry-order-submit]"),
+  );
   await page.waitForURL(/[?&]created=/);
   await page
     .locator("[data-inquiry-order-created]")

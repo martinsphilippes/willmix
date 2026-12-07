@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useCompositionSource } from "./composition-source";
 import { cx, inputDenseClass } from "@/components/ui";
 import {
   RequestScheduleFields,
@@ -715,8 +716,12 @@ export function SelectionQuantity({
   // Composição de containers: a carga deste produto, depois de cada
   // renderização (as rodadas da tela estão em `liveRef`, escritas pelo gerador).
   const lastLoad = useRef<string>("");
+  // Fora da Nova solicitação, a Seleção de itens manda a carga para a fonte
+  // da Composição da tela (consulta conjunta, dono, 07/12/2026).
+  const source = useCompositionSource();
   const emitLoad = useEffectEvent(() => {
-    if (!onLoadChange) return;
+    const sink = onLoadChange ?? source?.setLoad;
+    if (!sink) return;
     const single = Number(String(qty).replace(",", ".")) || 0;
     const live = liveRef.current.length
       ? liveRef.current
@@ -735,7 +740,7 @@ export function SelectionQuantity({
     const text = JSON.stringify(load);
     if (text === lastLoad.current) return;
     lastLoad.current = text;
-    onLoadChange(load);
+    sink(load);
   });
   useEffect(() => {
     emitLoad();

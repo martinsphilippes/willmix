@@ -3,7 +3,10 @@ import {
   bookingSheet,
   createTeamLogin,
   grantTeamScreen,
+  clickPastOccupancyGate,
+  fillInquiryOrderContainer,
   importAndClose,
+  testFamily,
   login,
   selectAndOpenSupplierRequest,
   setManualFx,
@@ -39,13 +42,13 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Glass cup ${TAG} 350ml`),
     "Shenzhen Supplier A",
-    { checkSupplierPicker: true, typeSupplier: true },
+    { checkSupplierPicker: true, typeSupplier: true, family: testFamily() },
   );
   await importAndClose(
     page,
     bookingSheet("Guangzhou Supplier B", codeB, `Glass cup ${TAG} with handle`),
     "Guangzhou Supplier B",
-    { checkSupplierPicker: true, typeSupplier: true },
+    { checkSupplierPicker: true, typeSupplier: true, family: testFamily() },
   );
   await page.goto("/app/booking");
   await page.fill("[data-booking-lots-search]", codeA.slice(0, 6));
@@ -341,6 +344,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page,
     bookingSheet("Shenzhen Supplier A", codeC, `Glass cup ${TAG} small`),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await login(page, plannerEmail);
   await page.goto(requestUrl);
@@ -870,9 +874,16 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   ).toHaveValue("62");
   // O embarque da entrega, para achar o pedido no calendário adiante.
   const etd = await page.locator('input[name="d_etd_1"]').inputValue();
+  // Ocupação mínima para criar o pedido (dono, 07/12/2026;
+  // docs/INQUIRY_ORDER.md, seção 14): a quantidade que enche o container, e o
+  // "Criar assim mesmo" passa o aviso de 98% a 100%.
+  await fillInquiryOrderContainer(page, requestId);
   // Sem credencial do Sankhya no teste: o pedido nasce só no portal e a
   // página diz isso, com o "Abrir o pedido".
-  await page.click("[data-inquiry-order-submit]");
+  await clickPastOccupancyGate(
+    page,
+    page.locator("[data-inquiry-order-submit]"),
+  );
   await page.waitForURL(/[?&]created=/);
   const createdNotice = page.locator("[data-inquiry-order-created]");
   await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
@@ -1030,6 +1041,7 @@ test("tabela da solicitação: aprovar e recusar pedem confirmação", async ({
     page,
     bookingSheet("Shenzhen Supplier A", `${tag}-A`, `Glass cup ${tag} 350ml`),
     "Shenzhen Supplier A",
+    { family: testFamily() },
   );
   await importAndClose(
     page,
@@ -1039,6 +1051,7 @@ test("tabela da solicitação: aprovar e recusar pedem confirmação", async ({
       `Glass cup ${tag} with handle`,
     ),
     "Guangzhou Supplier B",
+    { family: testFamily() },
   );
   const requestUrl = await selectAndOpenSupplierRequest(
     page,
