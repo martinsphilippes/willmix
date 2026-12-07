@@ -40,13 +40,15 @@ test("Seleção: o item do mesmo Supplier e família entra na consulta aberta, c
 }) => {
   test.slow();
   await login(page, "admin@wellmix.com");
-  // Dois books por rodada (o escolhido do Supplier A e um parecido do B),
+  // Dois books por rodada (a 3ª só para o item do Supplier B) (o escolhido do Supplier A e um parecido do B),
   // todos com a mesma família da capa.
   for (const [round, supplier] of [
     ["1", "Shenzhen Supplier A"],
     ["1", "Guangzhou Supplier B"],
     ["2", "Shenzhen Supplier A"],
     ["2", "Guangzhou Supplier B"],
+    ["3", "Shenzhen Supplier A"],
+    ["3", "Guangzhou Supplier B"],
   ] as const)
     await importAndClose(
       page,
@@ -95,9 +97,14 @@ test("Seleção: o item do mesmo Supplier e família entra na consulta aberta, c
   expect(await save(page)).toBe(first);
 
   // O item do Supplier B (outro Supplier) não vê essa consulta.
-  await openGroup(page, `${TAG}1`, `${TAG}1-Guangzhou`);
+  await openGroup(page, `${TAG}3`, `${TAG}3-Guangzhou`);
   await expect(page.locator("[data-joint-consulta]")).not.toHaveAttribute(
     "data-joint-consulta",
     first,
+  );
+  // Sem gravar: o rascunho da seleção sai, e as próximas seleções ficam livres.
+  await page.click("[data-selection-draft-cancel-this]");
+  await expect(page.locator("[data-selection-draft-cancel-this]")).toHaveCount(
+    0,
   );
 });
