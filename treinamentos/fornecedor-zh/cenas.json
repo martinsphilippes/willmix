@@ -367,25 +367,25 @@
     },
     {
      "id": "p7",
-     "fala": "每一行都有待办、详情、环节、收到日期和截止日期。",
+     "fala": "每一列只有一项信息：待办、状态、详情、环节、收到日期、截止日期和剩余时间。",
      "alvo": {
       "seletor": "main table thead"
      },
      "acao": "mostrar",
      "foco": false,
      "cursor": false,
-     "legenda": "Em cada linha você vê a pendência, o detalhe, a etapa, desde quando está com você e o prazo."
+     "legenda": "Cada coluna traz uma informação: a pendência, a situação, o detalhe, a etapa, desde quando está com você, o prazo e quanto falta."
     },
     {
      "id": "p8",
-     "fala": "看截止日期：“明天到期”。列表已经把最紧急的排在最前面。",
+     "fala": "看“剩余”这一列：这里是“明天到期”。列表已经把最紧急的排在最前面。",
      "alvo": {
-      "seletor": "main table tbody tr span",
+      "seletor": "main table tbody td",
       "contem": "明天到期"
      },
      "acao": "mostrar",
      "zoom": 1.3,
-     "legenda": "Veja o prazo: \"vence amanhã\". A lista já vem com o mais urgente primeiro."
+     "legenda": "Veja a coluna \"Faltam\": aqui, \"vence amanhã\". A lista já vem com o mais urgente primeiro."
     },
     {
      "id": "p9",
@@ -1025,22 +1025,22 @@
     },
     {
      "id": "p2",
-     "fala": "这里是贵公司的 Book：有您自己上传的，也有 Wellmix 代您上传的。",
+     "fala": "这里是贵公司的 Book：您自己上传的，以及 Wellmix 代您上传的，放在一个可以搜索的表格里。",
      "alvo": {
       "seletor": "main table"
      },
      "acao": "mostrar",
-     "legenda": "Aqui estão os books da sua empresa: os que você lançou e os que a Wellmix carregou em seu nome."
+     "legenda": "Aqui estão os books da sua empresa, os que você lançou e os que a Wellmix carregou em seu nome, numa tabela com busca."
     },
     {
      "id": "p3",
-     "fala": "“已处理”这一列，表示 Wellmix 已经审核了多少。",
+     "fala": "“已处理比例”这一列显示 Wellmix 已经分析了 Book 的多少。",
      "alvo": {
       "seletor": "main table thead th",
-      "contem": "已处理"
+      "contem": "已处理比例"
      },
      "acao": "mostrar",
-     "legenda": "A coluna \"Trabalhados\" diz quanto do book a Wellmix já analisou."
+     "legenda": "A coluna \"% trabalhado\" diz quanto do book a Wellmix já analisou."
     },
     {
      "id": "p4",
@@ -1068,13 +1068,13 @@
     },
     {
      "id": "p6",
-     "fala": "“已选中”表示 Wellmix 想要这个产品。它会变成一张询单，出现在您的待办里。",
+     "fala": "“已选中”表示 Wellmix 想要这个条目。它会和同一产品系列中其他被选中的条目一起进入一个询盘，并出现在您的待办里。",
      "alvo": {
       "seletor": "main table tbody tr span",
       "contem": "已选中"
      },
      "acao": "mostrar",
-     "legenda": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele vira uma solicitação nas suas pendências."
+     "legenda": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os outros itens escolhidos da mesma família, e chega às suas pendências."
     },
     {
      "id": "p7",
@@ -1164,8 +1164,8 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "在这里，您将学会在 Wellmix 发出询单时如何答复：能否生产、价格多少、交期多久。",
-     "legenda": "Aqui você aprende a responder quando a Wellmix abre uma solicitação: dizer se faz o item, por qual preço e em que prazo."
+     "fala": "这里您将学习在 Wellmix 发起询盘时如何回复：说明每个条目您是否能做、价格多少、交期多长。同一个 Supplier、同一产品系列的条目会一起进入同一个询盘。",
+     "legenda": "Aqui você aprende a responder quando a Wellmix abre uma solicitação: dizer se faz cada item, por qual preço e em que prazo. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação."
     },
     {
      "id": "f2",
@@ -1207,46 +1207,46 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Wellmix 从您的 Book 里选中某个产品后，会发出一张询单，想知道您能否生产，以及条件如何。",
+     "fala": "Wellmix 从您的 Book 里选中条目后，会发起一个询盘。这里，1 号询盘有三个产品：罐子、杯子和碗。在待办里，每个产品各占一行，编号相同。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "询单 1 号"
+      "contem": "Solicitação nº 1: Glass jar"
      },
      "acao": "mostrar",
-     "legenda": "Quando a Wellmix escolhe um item do seu book, ela abre uma solicitação. Quer saber se você faz o item e em que condições."
+     "legenda": "Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação. Aqui, a solicitação número 1 tem três produtos: o pote, o copo e a tigela. Nas pendências, cada produto aparece numa linha, com o mesmo número."
     },
     {
      "id": "p2",
-     "fala": "询单会出现在待办里。在询单 1 号这一行，点击右边的打开图标。",
+     "fala": "先从罐子开始。在它那一行，点击右边的打开图标。",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "询单 1 号"
+       "contem": "Solicitação nº 1: Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "询单 1 号"
+      "contem": "Solicitação nº 1: Glass jar"
      },
      "resumo": "在“我的待办”里，点击这张询单那一行的打开图标",
      "espera": {
       "url": "/app/supplier-requests/",
       "rede": true
      },
-     "legenda": "A solicitação aparece nas pendências. Na linha da solicitação número 1, clique no ícone de abrir, à direita."
+     "legenda": "Comece pelo pote. Na linha dele, clique no ícone de abrir, à direita."
     },
     {
      "id": "p3",
-     "fala": "这就是询单。每一行是一个产品，带着它的资料：货号、材质、包装和尺寸。",
+     "fala": "这是 1 号询盘。每一行是一个产品：1.1 是罐子，1.2 是杯子，1.3 是碗。每个产品都有自己的资料、排期和自己的回复。",
      "alvo": {
       "papel": "heading",
       "nome": "本次询单的产品"
      },
      "acao": "mostrar",
      "foco": false,
-     "legenda": "Esta é a solicitação. Cada linha é um produto, com a ficha dele: código, material, embalagem e medidas."
+     "legenda": "Esta é a solicitação número 1. Cada linha é um produto: 1.1 é o pote, 1.2 o copo e 1.3 a tigela. Cada um tem a sua ficha, a programação e a sua própria resposta."
     },
     {
      "id": "p4",
@@ -1273,22 +1273,22 @@
     },
     {
      "id": "p6",
-     "fala": "在“操作”里，下面一行有三个图标：接受报价、重新议价和拒绝报价。稍后再讲它们。",
+     "fala": "在“操作”里，每个产品下面一行有三个图标：接受报价、重新议价和拒绝报价。稍后会用到它们。",
      "alvo": {
-      "seletor": "[data-supplier-table-confirm]",
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-confirm]",
       "acima": 1
      },
      "acao": "mostrar",
      "rotulo": "接受 · 重新议价 · 拒绝",
      "rotulo_lado": "abaixo",
      "zoom": 1.3,
-     "legenda": "Em \"Ações\", a linha de baixo tem três ícones: aprovar a oferta, renegociar e recusar. Eles ficam para daqui a pouco."
+     "legenda": "Em \"Ações\", cada produto tem, na linha de baixo, três ícones: aprovar a oferta, renegociar e recusar. Eles ficam para daqui a pouco."
     },
     {
      "id": "p7",
-     "fala": "要填写完整的答复，请用“打开产品”图标。",
+     "fala": "要把罐子的所有数据都填好再回复，请使用它那一行的“打开产品”图标。",
      "alvo": {
-      "seletor": "[data-supplier-table-open]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
      },
      "acao": "clicar",
      "rotulo": "打开产品",
@@ -1299,7 +1299,7 @@
       "rede": true
      },
      "zoom": 1.4,
-     "legenda": "Para responder com todos os dados, use o ícone \"Abrir produto\"."
+     "legenda": "Para responder o pote com todos os dados, use o ícone \"Abrir produto\" da linha dele."
     },
     {
      "id": "p8",
@@ -1397,6 +1397,19 @@
      "legenda": "O \"Incoterm\", a modalidade de entrega, já vem igual à do seu book. Mude só se for outra."
     },
     {
+     "id": "p15b",
+     "fala": "在“您的产品编码”，也就是 Trading Code 里，填写这个产品在您产品目录中的编码。它会出现在订单单据上。",
+     "alvo": {
+      "seletor": "[data-supplier-answer-trading-code]"
+     },
+     "acao": "digitar",
+     "valor": "SZ-JR15",
+     "rotulo": "您的产品编码 (Trading Code)",
+     "rotulo_lado": "esquerda",
+     "resumo": "填写您的产品编码 (Trading Code)",
+     "legenda": "Em \"Seu código do produto\", o Trading Code, informe o código deste produto no seu catálogo. Ele vai na folha do pedido."
+    },
+    {
      "id": "p16",
      "fala": "在“备注”里，说明改了什么。这里，新价格是因为黑色盖子和带品牌的外箱。",
      "alvo": {
@@ -1429,13 +1442,13 @@
     },
     {
      "id": "p18",
-     "fala": "好了：回复已记录。状态变成“已回复”，这项待办也从您的列表里消失了。",
+     "fala": "好了：回复已记录。罐子的状态变成了“已回复”，它的待办也从您的列表里消失了。杯子和碗还在等待。",
      "alvo": {
       "texto": "回复已记录。",
       "exato": false
      },
      "acao": "mostrar",
-     "legenda": "Pronto: resposta registrada. A situação mudou para \"Respondida\", e a pendência saiu da sua lista."
+     "legenda": "Pronto: resposta registrada. A situação do pote mudou para \"Respondida\", e a pendência dele saiu da sua lista. O copo e a tigela continuam esperando."
     },
     {
      "id": "p19",
@@ -1474,7 +1487,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "询单 1 号"
+        "contem": "Solicitação nº 1: Glass jar"
        }
       },
       "espera": {
@@ -1485,7 +1498,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-table-open]"
+       "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
       },
       "espera": {
        "url": "view=item",
@@ -1567,7 +1580,7 @@
     "itens": [
      "在“我的待办”里，点击这张询单那一行的打开图标",
      "点击“打开产品”图标",
-     "选择“可以”，填写价格、最低起订量和生产天数",
+     "选择“是，我能做”，填写价格、最小起订量、交期和您的产品编码",
      "点击“发送回复”"
     ]
    },
@@ -1642,36 +1655,37 @@
     },
     {
      "id": "p3",
-     "fala": "列表显示正在协商的询单：编号、状态、产品数、数量、交货批次和您的答复。1 号已经显示“已回复”。当 Wellmix 对所有产品都接受或拒绝后，询单会移到“已结束”标签页。",
+     "fala": "这个列表汇总了 Wellmix 向您提出的所有请求：Book 邀请，以及 1 号询盘，里面有罐子和另外两个产品。当 Wellmix 对所有产品都接受或拒绝后，询盘会移到“已结束”标签页。",
      "alvo": {
       "seletor": "main table"
      },
      "acao": "mostrar",
      "foco": false,
-     "legenda": "A lista mostra as solicitações em negociação: o número, a situação, quantos produtos, a quantidade, as programações e a sua resposta. A número 1 já aparece como \"Respondida\". Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba \"Encerradas\"."
+     "legenda": "A lista junta tudo o que a Wellmix pediu a você: o convite de book e a solicitação número 1, com o pote e mais dois produtos. Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba \"Encerradas\"."
     },
     {
      "id": "p4",
-     "fala": "打开 2 号询单，就是 350 毫升的杯子。点击编号就行。",
+     "fala": "点击这一行末尾的打开图标，打开 1 号询盘。",
      "alvo": {
-      "seletor": "[data-supplier-request-row] td:first-child a:text-is(\"2\")"
+      "seletor": "main a[data-supplier-request-open]"
      },
      "acao": "clicar",
      "alvo_visual": {
-      "seletor": "[data-supplier-request-row]:has(td:first-child a:text-is(\"2\"))"
+      "seletor": "main table tbody tr",
+      "contem": "Glass jar"
      },
-     "resumo": "点击编号，打开 2 号询单",
+     "resumo": "点击打开图标，打开 1 号询盘",
      "espera": {
       "url": "/app/supplier-requests/[^/?]+$",
       "rede": true
      },
-     "legenda": "Abra a solicitação número 2, do copo de 350 mililitros. É só clicar no número."
+     "legenda": "Abra a solicitação número 1 pelo ícone de abrir, no fim da linha."
     },
     {
      "id": "p5",
-     "fala": "在“操作”栏里，中间的图标是“重新议价”。它会打开当前的条件，您可以修改后发出新报价。",
+     "fala": "现在是杯子，在 1.2 这一行。在“操作”列，中间的图标是“重新议价”。它会打开当前的条件，您可以修改后发出还价。",
      "alvo": {
-      "seletor": "[data-supplier-table-answer-open]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass cup\") [data-supplier-table-answer-open]"
      },
      "acao": "clicar",
      "rotulo": "重新议价",
@@ -1682,7 +1696,7 @@
      },
      "conta_passo": false,
      "sim": false,
-     "legenda": "Na coluna \"Ações\", o ícone do meio é o \"Renegociar\". Ele abre as condições em vigor, para você mudar e enviar uma contraproposta."
+     "legenda": "Agora o copo, na linha 1.2. Na coluna \"Ações\", o ícone do meio é o \"Renegociar\". Ele abre as condições em vigor, para você mudar e enviar uma contraproposta."
     },
     {
      "id": "p6",
@@ -1696,7 +1710,7 @@
     },
     {
      "id": "p7",
-     "fala": "我不发送就关闭，因为这张询单里，Book 的报价可以直接接受。",
+     "fala": "我不发送就关掉，因为杯子按 Book 里的报价就可以。",
      "alvo": {
       "seletor": "dialog[open] button[aria-label='关闭']"
      },
@@ -1706,13 +1720,13 @@
      },
      "conta_passo": false,
      "sim": false,
-     "legenda": "Fecho sem enviar, porque nesta solicitação a oferta do book serve como está."
+     "legenda": "Fecho sem enviar, porque para o copo a oferta do book serve como está."
     },
     {
      "id": "p8",
-     "fala": "要按 Book 里的报价接受，请用绿色图标“接受报价”。",
+     "fala": "要按 Book 里的条件接受杯子的报价，请使用它那一行的绿色图标“接受报价”。",
      "alvo": {
-      "seletor": "[data-supplier-table-confirm]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass cup\") [data-supplier-table-confirm]"
      },
      "acao": "clicar",
      "rotulo": "接受报价",
@@ -1722,7 +1736,7 @@
      "espera": {
       "seletor": "dialog[open]"
      },
-     "legenda": "Para aceitar a oferta do jeito que está no book, use o ícone verde, \"Aprovar oferta\"."
+     "legenda": "Para aceitar a oferta do copo do jeito que está no book, use o ícone verde, \"Aprovar oferta\", na linha dele."
     },
     {
      "id": "p9",
@@ -1761,42 +1775,8 @@
      "legenda": "Oferta confirmada. A Wellmix é avisada na hora."
     },
     {
-     "id": "p12",
-     "fala": "点击“返回询单列表”回到列表。",
-     "alvo": {
-      "seletor": "main a",
-      "contem": "返回询单列表"
-     },
-     "acao": "clicar",
-     "rotulo": "返回询单列表",
-     "rotulo_lado": "esquerda",
-     "resumo": "点击“返回询单列表”",
-     "espera": {
-      "url": "/app/supplier-requests$",
-      "rede": true
-     },
-     "legenda": "Volte para a lista, em \"Voltar às solicitações\"."
-    },
-    {
-     "id": "p13",
-     "fala": "接着，打开 3 号询单，也就是碗。",
-     "alvo": {
-      "seletor": "[data-supplier-request-row] td:first-child a:text-is(\"3\")"
-     },
-     "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "[data-supplier-request-row]:has(td:first-child a:text-is(\"3\"))"
-     },
-     "resumo": "打开 3 号询单",
-     "espera": {
-      "url": "/app/supplier-requests/[^/?]+$",
-      "rede": true
-     },
-     "legenda": "Em seguida, abra a solicitação número 3, da tigela."
-    },
-    {
      "id": "p14",
-     "fala": "表格很宽。向旁边滑动，找到“Wellmix 需要”这一列。这里要求竹盖。假设您的工厂做不了。",
+     "fala": "现在是碗，在 1.3 这一行。表格很宽：向旁边滑动到“Wellmix 需要”这一列。这里要求竹盖。假设您的工厂做不了。",
      "alvo": {
       "texto": "Tigela com tampa de bambu.",
       "exato": false
@@ -1805,13 +1785,13 @@
      "rotulo": "Wellmix 需要",
      "rotulo_lado": "abaixo",
      "zoom": 1.3,
-     "legenda": "A tabela é larga. Deslize para o lado até a coluna \"A Wellmix precisa\". Aqui ela pede tampa de bambu. Suponha que a sua fábrica não faz."
+     "legenda": "Agora a tigela, na linha 1.3. A tabela é larga: deslize para o lado até a coluna \"A Wellmix precisa\". Aqui ela pede tampa de bambu. Suponha que a sua fábrica não faz."
     },
     {
      "id": "p15",
-     "fala": "做不了这个产品时，用红色图标“拒绝报价”。",
+     "fala": "如果您不做这个条目，请使用它那一行的红色图标“拒绝报价”。",
      "alvo": {
-      "seletor": "[data-supplier-table-refuse]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass bowl\") [data-supplier-table-refuse]"
      },
      "acao": "clicar",
      "rotulo": "拒绝报价",
@@ -1821,7 +1801,7 @@
      "espera": {
       "seletor": "dialog[open]"
      },
-     "legenda": "Quando você não faz o item, use o ícone vermelho, \"Recusar oferta\"."
+     "legenda": "Quando você não faz o item, use o ícone vermelho, \"Recusar oferta\", na linha dele."
     },
     {
      "id": "p16",
@@ -1841,14 +1821,14 @@
     },
     {
      "id": "p17",
-     "fala": "报价已拒绝。Wellmix 知道您做不了这个产品，可以去找其他供应商。",
+     "fala": "报价已拒绝。Wellmix 会知道您不做这个碗，可以去找别的供应商。罐子和杯子继续留在同一个询盘里。",
      "alvo": {
       "texto": "报价已拒绝。",
       "exato": false
      },
      "acao": "mostrar",
      "pausa": 0.6,
-     "legenda": "Oferta recusada. A Wellmix fica sabendo que você não faz este item e pode procurar outro fornecedor."
+     "legenda": "Oferta recusada. A Wellmix fica sabendo que você não faz a tigela e pode procurar outro fornecedor. O pote e o copo seguem na mesma solicitação."
     }
    ],
    "salvar": "zh-f2-m3-s2",
@@ -1867,8 +1847,8 @@
     "titulo": "在表格里接受报价",
     "itens": [
      "打开“我的 Book”，点击“询盘”",
-     "点击编号打开一张询单",
-     "点击绿色图标“接受报价”",
+     "点击打开图标，打开询盘",
+     "在产品那一行，点击绿色图标“接受报价”",
      "核对数值，用“接受报价”确认"
     ]
    },
@@ -1913,7 +1893,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-request-row] td:first-child a:text-is(\"1\")"
+       "seletor": "main a[data-supplier-request-open]"
       },
       "espera": {
        "url": "/app/supplier-requests/[^/?]+$",
@@ -1967,9 +1947,9 @@
     },
     {
      "id": "p4",
-     "fala": "要同时发文件，请打开产品。",
+     "fala": "如果要一起发送文件，请打开产品。这里是罐子。",
      "alvo": {
-      "seletor": "[data-supplier-table-open]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
      },
      "acao": "clicar",
      "rotulo": "打开产品",
@@ -1980,7 +1960,7 @@
       "rede": true
      },
      "zoom": 1.4,
-     "legenda": "Para mandar um arquivo junto, abra o produto."
+     "legenda": "Para mandar um arquivo junto, abra o produto. Aqui, o pote."
     },
     {
      "id": "p5",
@@ -2086,7 +2066,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-request-row] td:first-child a:text-is(\"1\")"
+       "seletor": "main a[data-supplier-request-open]"
       },
       "espera": {
        "url": "/app/supplier-requests/[^/?]+$",
@@ -2096,7 +2076,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-table-open]"
+       "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
       },
       "espera": {
        "url": "view=item",
@@ -2225,32 +2205,32 @@
      "fala": "Wellmix 可能会用其他数值回复您的答复，这就是还价。这项待办会带着这个提示回到您的列表。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "询单 1 号"
+      "contem": "Solicitação nº 1: Glass jar"
      },
      "acao": "mostrar",
      "legenda": "A Wellmix pode devolver a sua resposta com outros valores. É a contraproposta. A pendência volta para a sua lista, com esse aviso."
     },
     {
      "id": "p2",
-     "fala": "在这一行，点击右边的打开图标。",
+     "fala": "在罐子那一行，点击右边的打开图标。",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "询单 1 号"
+       "contem": "Solicitação nº 1: Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "询单 1 号"
+      "contem": "Solicitação nº 1: Glass jar"
      },
      "resumo": "在“我的待办”里，点击有还价的询单那一行的打开图标",
      "espera": {
       "url": "/app/supplier-requests/",
       "rede": true
      },
-     "legenda": "Na linha dela, clique no ícone de abrir, à direita."
+     "legenda": "Na linha do pote, clique no ícone de abrir, à direita."
     },
     {
      "id": "p3",
@@ -2266,9 +2246,9 @@
     },
     {
      "id": "p4",
-     "fala": "打开产品查看详情。",
+     "fala": "打开罐子，查看详情。",
      "alvo": {
-      "seletor": "[data-supplier-table-open]"
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
      },
      "acao": "clicar",
      "rotulo": "打开产品",
@@ -2279,7 +2259,7 @@
       "rede": true
      },
      "zoom": 1.4,
-     "legenda": "Abra o produto para ver os detalhes."
+     "legenda": "Abra o pote para ver os detalhes."
     },
     {
      "id": "p5",
@@ -2399,7 +2379,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "询单 1 号"
+        "contem": "Solicitação nº 1: Glass jar"
        }
       },
       "espera": {
@@ -2410,7 +2390,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-supplier-table-open]"
+       "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
       },
       "espera": {
        "url": "view=item",
@@ -3103,7 +3083,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Wellmix 选中您的答复时，铃铛里会收到通知。",
+     "fala": "当 Wellmix 选中您的回复时，铃铛里会收到通知。铃铛上的数字会自动更新。",
      "alvo": {
       "seletor": "header a[href='/app/notifications']"
      },
@@ -3115,7 +3095,7 @@
       "url": "/app/notifications",
       "rede": true
      },
-     "legenda": "Quando a Wellmix escolhe a sua resposta, chega o aviso no sino."
+     "legenda": "Quando a Wellmix escolhe a sua resposta, chega o aviso no sino. O número do sino se atualiza sozinho."
     },
     {
      "id": "p2",
@@ -3224,28 +3204,28 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Wellmix 接受了您的报价。下单之前，它想看看这个产品的样品。所以会出现一项新的待办：样品资料。",
+     "fala": "Wellmix 接受了您对罐子和杯子的报价。下单之前，它想看看每个产品的样品。所以每个产品都会出现一条打样待办。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "询价 1 的样品"
+      "contem": "Amostragem da solicitação nº 1: Glass jar"
      },
      "acao": "mostrar",
-     "legenda": "A Wellmix aprovou a sua oferta. Antes de fazer o pedido, ela quer ver uma amostra do item. Por isso aparece uma pendência nova: a amostragem."
+     "legenda": "A Wellmix aprovou as suas ofertas do pote e do copo. Antes de fazer o pedido, ela quer ver uma amostra de cada um. Por isso aparece uma pendência de amostragem para cada produto."
     },
     {
      "id": "p2",
-     "fala": "在询单 1 号的样品这一行，点击右边的打开图标。",
+     "fala": "先从罐子开始。在它的打样那一行，点击右边的打开图标。",
      "alvo": {
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "询价 1 的样品"
+       "contem": "Amostragem da solicitação nº 1: Glass jar"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "询价 1 的样品"
+      "contem": "Amostragem da solicitação nº 1: Glass jar"
      },
      "resumo": "在“我的待办”里，点击样品那一行的打开图标",
      "espera": {
@@ -3253,7 +3233,7 @@
       "seletor": "#amostragem",
       "rede": true
      },
-     "legenda": "Na linha da amostragem da solicitação número 1, clique no ícone de abrir, à direita."
+     "legenda": "Comece pelo pote. Na linha da amostragem dele, clique no ícone de abrir, à direita."
     },
     {
      "id": "p3",
@@ -3426,7 +3406,7 @@
        "seletor": "a[data-open-link]",
        "dentro": {
         "seletor": "main table tbody tr",
-        "contem": "询价 2 的样品"
+        "contem": "Amostragem da solicitação nº 1: Glass cup"
        }
       },
       "espera": {
@@ -3558,7 +3538,7 @@
      "fala": "Wellmix 会核对每个样品。您也提交了杯子的样品。罐子的样品通过了，杯子的退回来了：待办又出现了，提示样品被驳回。",
      "alvo": {
       "seletor": "main table tbody tr",
-      "contem": "询价 2 的样品"
+      "contem": "Amostragem da solicitação nº 1: Glass cup"
      },
      "acao": "mostrar",
      "legenda": "A Wellmix confere cada amostra. Você enviou também a do copo. A do pote foi aprovada. A do copo voltou: a pendência reaparece, avisando que a amostra foi reprovada."
@@ -3570,13 +3550,13 @@
       "seletor": "a[data-open-link]",
       "dentro": {
        "seletor": "main table tbody tr",
-       "contem": "询价 2 的样品"
+       "contem": "Amostragem da solicitação nº 1: Glass cup"
       }
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "询价 2 的样品"
+      "contem": "Amostragem da solicitação nº 1: Glass cup"
      },
      "resumo": "在“我的待办”里，点击被驳回样品的打开图标",
      "espera": {
@@ -4112,62 +4092,87 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "设计稿和证书准备好后，Wellmix 会生成样品订单并签署合同。您会收到两项待办。",
+     "fala": "图稿和证书都准备好后，Wellmix 会生成样品订单并签署合同。交给您的两项任务都在“合同”这一步里。",
      "alvo": {
       "seletor": "main table tbody"
      },
      "acao": "mostrar",
      "foco": false,
-     "legenda": "Com a arte e o certificado prontos, a Wellmix gera o pedido de amostras e assina o contrato. Chegam duas pendências para você."
+     "legenda": "Com a arte e o certificado prontos, a Wellmix gera o pedido de amostras e assina o contrato. As duas tarefas que chegam para você ficam no passo \"Contrato\"."
     },
     {
      "id": "p2",
-     "fala": "注意：目前这两项标题相同，都是“签署订单”，内容也一样。一项打开订单文件，用来签署；另一项打开订单页面，在那里接受样品订单。先处理后一项：点击这一行的打开图标。",
+     "fala": "在菜单里，打开“订单”分组。",
      "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr:has(a[data-open-link]:not([href*=\"purchase-order\"]))",
-       "contem": "订单 #1：签署订单"
-      }
+      "seletor": "aside button",
+      "contem": "订单"
      },
      "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "main table tbody tr:has(a[data-open-link]:not([href*=\"purchase-order\"]))",
-      "contem": "订单 #1：签署订单"
-     },
-     "resumo": "在“我的待办”里，打开通往订单页面的那一行“签署订单”",
+     "resumo": "在菜单里，打开“订单”",
      "espera": {
-      "url": "/app/orders/[^/?#]+$",
+      "seletor": "aside a[href='/app/flow/order/contract']"
+     },
+     "legenda": "No menu, abra o grupo \"Pedido\"."
+    },
+    {
+     "id": "p2b",
+     "fala": "然后点击“合同”。",
+     "alvo": {
+      "seletor": "aside a[href='/app/flow/order/contract']"
+     },
+     "acao": "clicar",
+     "rotulo": "合同",
+     "rotulo_lado": "direita",
+     "resumo": "点击“合同”",
+     "espera": {
+      "url": "/app/flow/order/contract$",
       "rede": true
      },
-     "legenda": "Atenção: hoje as duas aparecem com o mesmo título, \"Assinar o pedido\", e o mesmo texto. Uma abre o documento do pedido, para a assinatura. A outra abre a página do pedido, onde está o aceite das amostras. Comece por ela: use o ícone de abrir dessa linha."
+     "legenda": "E clique em \"Contrato\"."
     },
     {
      "id": "p3",
-     "fala": "订单在“合同”这个节点打开。有两项在等您：先处理“供应商已接受样品订单”。",
+     "fala": "列表每个订单一行，显示有几项操作是您的，以及下一项操作。点击这一行末尾的图标打开订单。",
      "alvo": {
-      "seletor": "main li",
-      "contem": "供应商已接受样品订单"
+      "seletor": "main a[data-step-order-open]"
+     },
+     "acao": "clicar",
+     "rotulo": "打开本步骤中的订单",
+     "rotulo_lado": "esquerda",
+     "resumo": "在订单那一行，点击“打开本步骤中的订单”图标",
+     "espera": {
+      "url": "/app/flow/order/contract/",
+      "rede": true
+     },
+     "legenda": "A lista tem uma linha por pedido, com quantas ações são suas e a próxima. Abra o pedido pelo ícone no fim da linha."
+    },
+    {
+     "id": "p3b",
+     "fala": "在“本步骤的操作”里，两项都是您的：接受样品订单和签署订单文件。先从接受开始。",
+     "alvo": {
+      "seletor": "li[data-flow-order-requirement=\"sample_order_supplier\"]"
      },
      "acao": "mostrar",
-     "legenda": "O pedido abre no marco \"Contrato\". Há dois itens esperando você: comece pelo \"Pedido de amostras aceito pelo fornecedor\"."
+     "legenda": "Em \"Ações deste passo\", as duas são suas: o aceite do pedido de amostras e a assinatura do documento. Comece pelo aceite."
     },
     {
      "id": "p4",
-     "fala": "在这一项里，点击“样品订单”。",
+     "fala": "点击“打开样品订单”。",
      "alvo": {
-      "seletor": "a[data-sample-order-link=\"sample_order_supplier\"]"
+      "seletor": "a",
+      "dentro": {
+       "seletor": "li[data-flow-order-requirement=\"sample_order_supplier\"]"
+      }
      },
      "acao": "clicar",
-     "rotulo": "样品订单",
-     "rotulo_lado": "acima",
-     "resumo": "在接受这一项里，点击红色按钮“样品订单”",
+     "rotulo": "打开样品订单",
+     "rotulo_lado": "abaixo",
+     "resumo": "点击“打开样品订单”",
      "espera": {
       "url": "/samples",
       "rede": true
      },
-     "zoom": 1.3,
-     "legenda": "Nesse item, clique em \"Pedido de amostras\"."
+     "legenda": "Clique em \"Abrir o pedido de amostras\"."
     },
     {
      "id": "p5",
@@ -4249,8 +4254,8 @@
     "tipo": "suavez",
     "titulo": "接受样品订单",
     "itens": [
-     "在“我的待办”里，打开通往订单页面（不是订单文件）的那一行“签署订单”",
-     "在“供应商已接受样品订单”这一项，点击红色按钮“样品订单”",
+     "在菜单“订单”里点击“合同”，再点击这一行末尾的图标打开订单",
+     "在“供应商已接受样品订单”这项操作里，点击“打开样品订单”",
      "填写全名，勾选“我已阅读样品订单，同意……”",
      "点击“接受样品订单”"
     ]
@@ -4777,50 +4782,71 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "定金确认后，订单的待办“验货”就来了。首先，填写生产信息和离港日期。",
+     "fala": "定金确认后，生产开始。第一步是您的：填写生产信息和出货日期，也就是 ETD。目前这一步还不会出现在待办里：要通过铃铛里的通知进入。",
      "alvo": {
-      "seletor": "main table tbody tr",
-      "contem": "订单 #1：验货"
+      "seletor": "main"
      },
      "acao": "mostrar",
-     "legenda": "Com o sinal confirmado, chega a pendência do pedido: \"Inspeção\". Antes de tudo, informe a produção e a data de saída."
+     "foco": false,
+     "legenda": "Com o sinal confirmado, a produção começa. O primeiro passo é seu: informar os dados da produção e a data de saída, o ETD. Hoje esse passo ainda não aparece nas Pendências: o caminho é o aviso do sino."
     },
     {
      "id": "p2",
-     "fala": "在这一行，点击右边的打开图标。",
+     "fala": "点击上方的铃铛。",
      "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr",
-       "contem": "订单 #1：验货"
-      }
+      "seletor": "header a[href='/app/notifications']"
      },
      "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "main table tbody tr",
-      "contem": "订单 #1：验货"
+     "rotulo": "通知",
+     "rotulo_lado": "esquerda",
+     "resumo": "点击铃铛",
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
      },
-     "resumo": "在“我的待办”里，点击“订单 #1：验货”那一行的打开图标",
+     "legenda": "Clique no sino, no alto."
+    },
+    {
+     "id": "p2b",
+     "fala": "通知“采购订单 1 号：已放行生产”表示定金已付，可以开始生产。",
+     "alvo": {
+      "seletor": "main tr",
+      "contem": "已放行生产"
+     },
+     "acao": "mostrar",
+     "legenda": "O aviso \"Pedido de compra número 1: produção liberada\" diz que o sinal foi pago e a produção pode começar."
+    },
+    {
+     "id": "p2c",
+     "fala": "在它那一行，点击“去处理”。",
+     "alvo": {
+      "seletor": "[data-notification-open]",
+      "contem": "已放行生产"
+     },
+     "acao": "clicar",
+     "rotulo": "去处理",
+     "rotulo_lado": "esquerda",
+     "resumo": "在“已放行生产”的通知里，点击“去处理”",
      "espera": {
       "url": "/app/orders/[^/?#]+",
       "rede": true
      },
-     "legenda": "Na linha dela, clique no ícone de abrir, à direita."
+     "legenda": "Na linha dele, clique em \"Resolver\"."
     },
     {
      "id": "p3",
-     "fala": "这是订单页面。打开下面的“查看订单其余部分”。",
+     "fala": "订单打开了。订单按标签页整理：“生产”卡片在“运营”里。",
      "alvo": {
-      "seletor": "[data-order-rest-toggle]"
+      "seletor": "button[data-tab=\"order-tab-operation\"]"
      },
      "acao": "clicar",
-     "rotulo": "查看订单其余部分",
-     "rotulo_lado": "acima",
-     "resumo": "点击“查看订单其余部分”",
+     "rotulo": "运营",
+     "rotulo_lado": "abaixo",
+     "resumo": "点击“运营”标签页",
      "espera": {
       "seletor": "[data-production-plan]"
      },
-     "legenda": "Esta é a tela do pedido. Abra \"Ver o restante do pedido\", mais abaixo."
+     "legenda": "O pedido abre. As abas organizam o pedido: o cartão \"Produção\" fica em \"Operação\"."
     },
     {
      "id": "p4",
@@ -4920,11 +4946,49 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "a[data-open-link]",
-       "dentro": {
-        "seletor": "main table tbody tr",
-        "contem": "订单 #1：验货"
-       }
+       "seletor": "aside button",
+       "contem": "订单"
+      },
+      "espera": {
+       "seletor": "aside a[href='/app/flow/order/orders']"
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "aside a[href='/app/flow/order/orders']"
+      },
+      "espera": {
+       "url": "/app/flow/order/orders",
+       "rede": true
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main a[data-flow-orders-list]"
+      },
+      "espera": {
+       "url": "/app/orders$",
+       "rede": true
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main table tbody tr a",
+       "n": 0
+      },
+      "espera": {
+       "url": "/purchase-order",
+       "rede": true
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main a",
+       "contem": "订单步骤与待办"
       },
       "espera": {
        "url": "/app/orders/[^/?#]+",
@@ -4934,7 +4998,7 @@
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "[data-order-rest-toggle]"
+       "seletor": "button[data-tab=\"order-tab-operation\"]"
       },
       "espera": {
        "seletor": "[data-production-plan]"
@@ -5025,8 +5089,8 @@
     "tipo": "suavez",
     "titulo": "填写 ETD",
     "itens": [
-     "在“我的待办”里，点击“订单 #1：验货”那一行的打开图标",
-     "打开“查看订单其余部分”，找到“生产”卡片",
+     "在铃铛里找到“已放行生产”的通知，点击“去处理”",
+     "在订单里打开“运营”标签页，找到“生产”卡片",
      "选择“工厂”或“贸易公司”，填写 ETD",
      "点击“保存生产信息”"
     ]
@@ -5065,20 +5129,20 @@
    "id": "m7-c2-relatorio",
    "tipo": "tela",
    "capitulo": "2 · 验货报告",
-   "estado": "f2-m7-base",
+   "estado": "f2-m7-relatorio",
    "inicio": {
     "url": "/app"
    },
    "passos": [
     {
      "id": "p1",
-     "fala": "产品完工后，会收到“填写验货报告”这项待办。订单里的每个产品一行。",
+     "fala": "Wellmix 批准生产前准备后，会收到待办“填写验货报告”。报告里订单的每个产品各占一行。",
      "alvo": {
       "seletor": "main table tbody tr",
       "contem": "填写验货报告"
      },
      "acao": "mostrar",
-     "legenda": "Com o produto pronto, chega a pendência \"Preencher o relatório de inspeção\". É uma linha por produto do pedido."
+     "legenda": "Quando a Wellmix aprova a pré-produção, chega a pendência \"Preencher o relatório de inspeção\". O relatório tem uma linha por produto do pedido."
     },
     {
      "id": "p2",
@@ -5450,7 +5514,7 @@
    "id": "m7-c2-cuidado",
    "tipo": "tela",
    "capitulo": "2 · 验货报告",
-   "estado": "f2-m7-base",
+   "estado": "f2-m7-relatorio",
    "inicio": {
     "url": "/app",
     "antes": [
@@ -5635,19 +5699,19 @@
     },
     {
      "id": "p1",
-     "fala": "列表显示等您处理的事项：1 号订单的生产视频。点击“处理”。",
+     "fala": "列表每个订单一行，显示下一项操作：1 号订单的生产视频。点击这一行末尾的图标打开。",
      "alvo": {
-      "seletor": "main a[data-flow-case-open]"
+      "seletor": "main a[data-step-order-open]"
      },
      "acao": "clicar",
-     "rotulo": "去处理",
+     "rotulo": "打开本步骤中的订单",
      "rotulo_lado": "esquerda",
-     "resumo": "在订单这一行，点击“处理”",
+     "resumo": "在订单那一行，点击“打开本步骤中的订单”图标",
      "espera": {
       "url": "/app/flow/production/inspection/",
       "rede": true
      },
-     "legenda": "A lista mostra o que espera você: o vídeo da produção do pedido número 1. Clique em \"Resolver\"."
+     "legenda": "A lista mostra uma linha por pedido, com a próxima ação: o vídeo da produção do pedido número 1. Abra pelo ícone no fim da linha."
     },
     {
      "id": "p2",
@@ -5663,7 +5727,7 @@
      "resumo": "在“生产视频”里选择视频",
      "acao_em": "fim",
      "espera": {
-      "seletor": "li[data-flow-order-requirement=\"production_video\"][data-status=\"done\"]",
+      "some": "li[data-flow-order-requirement=\"production_video\"]",
       "rede": true
      },
      "legenda": "Em \"Vídeo da produção\", use \"Escolher arquivo\" e mande o vídeo da linha de produção."
@@ -5693,21 +5757,21 @@
      "rotulo_lado": "esquerda",
      "resumo": "在“产品符合订单”的声明上，点击“确认”",
      "espera": {
-      "seletor": "li[data-flow-order-requirement][data-status=\"done\"]:has-text(\"产品符合订单\")",
+      "some": "li[data-step-action=\"open\"]:has-text(\"Produto conforme o pedido\")",
       "rede": true
      },
      "legenda": "Confira o produto e clique em \"Confirmar\"."
     },
     {
      "id": "p5",
-     "fala": "声明已完成。现在 Wellmix 会逐个审核产品：批准、退回某一行修改，或者驳回产品。",
+     "fala": "声明已完成：两项操作都移到了“已完成”表格。现在 Wellmix 会逐个验证产品：批准、退回某一行修改，或判定产品不合格。",
      "alvo": {
       "seletor": "[data-inspection-walk]"
      },
      "acao": "mostrar",
      "foco": false,
      "pausa": 0.6,
-     "legenda": "Declaração feita. Agora a Wellmix valida cada produto: aprova, devolve uma linha para correção ou reprova o produto."
+     "legenda": "Declaração feita: as duas ações foram para a tabela \"Já feito\". Agora a Wellmix valida cada produto: aprova, devolve uma linha para correção ou reprova o produto."
     }
    ],
    "salvar": "zh-f2-m7-s3",
@@ -5725,7 +5789,7 @@
     "tipo": "suavez",
     "titulo": "视频和声明",
     "itens": [
-     "在“生产”的“验货”里，点击订单那一行的“处理”",
+     "在“生产”、“验货”里，点击这一行末尾的图标打开订单",
      "在“生产视频”里选择视频",
      "在“产品符合订单”的声明上，点击“确认”"
     ]
@@ -6588,7 +6652,7 @@
       "seletor": "#container-origin-step-container_loaded input[name=\"value\"]"
      },
      "acao": "digitar",
-     "valor": "200 箱，无破损。",
+     "valor": "975 caixas, sem avarias.",
      "rotulo": "装货检查",
      "rotulo_lado": "esquerda",
      "resumo": "填写装货检查：箱数、破损和备注",
@@ -7008,12 +7072,12 @@
     },
     {
      "id": "p4",
-     "fala": "表格显示订单的箱数、已装的箱数和还差的箱数。这里，订单总共 200 箱。",
+     "fala": "表格显示订单的箱数、已装的和还差的。这里，这个订单装满一个集装箱：九百七十五箱。",
      "alvo": {
       "seletor": "[data-load-line]"
      },
      "acao": "mostrar",
-     "legenda": "A tabela mostra as caixas do pedido, as carregadas e as que faltam. Aqui, o total do pedido é 200."
+     "legenda": "A tabela mostra as caixas do pedido, as carregadas e as que faltam. Aqui, o pedido enche um container: novecentas e setenta e cinco caixas."
     },
     {
      "id": "p5",
@@ -7022,7 +7086,7 @@
       "seletor": "form[data-shipping-load-form] input[name^=\"add_\"]"
      },
      "acao": "digitar",
-     "valor": "120",
+     "valor": "600",
      "rotulo": "本次装柜",
      "rotulo_lado": "acima",
      "resumo": "在“本次装柜”里，填写这一次的箱数",
@@ -7046,12 +7110,12 @@
     },
     {
      "id": "p7",
-     "fala": "订单会逐步扣减：已装一百二十箱，还差八十箱。",
+     "fala": "订单逐步扣减：已装六百箱，还差三百七十五箱。",
      "alvo": {
       "seletor": "[data-load-line]"
      },
      "acao": "mostrar",
-     "legenda": "O pedido vai sendo abatido: cento e vinte carregadas, faltam oitenta."
+     "legenda": "O pedido vai sendo abatido: seiscentas carregadas, faltam trezentas e setenta e cinco."
     },
     {
      "id": "p8",
@@ -7060,7 +7124,7 @@
       "seletor": "form[data-shipping-load-form] input[name^=\"add_\"]"
      },
      "acao": "digitar",
-     "valor": "80",
+     "valor": "375",
      "rotulo": "本次装柜",
      "rotulo_lado": "acima",
      "resumo": "登记缺少的箱数",
@@ -7479,7 +7543,7 @@
       "seletor": "form[data-shipping-form=invoice] [data-doc-line] input[name^=\"pieces_\"]"
      },
      "acao": "digitar",
-     "valor": "2300",
+     "valor": "11600",
      "rotulo": "件数",
      "rotulo_lado": "acima",
      "conta_passo": false,
@@ -7797,86 +7861,75 @@
     },
     {
      "id": "p9",
-     "fala": "在“订单里程碑”里，您参与或跟进的环节分成两组：订单和生产。这里，验货已经完成，装船还在进行，由船公司负责。",
+     "fala": "订单按标签页打开：概要、产品、里程碑、文件、运营和财务。点击“里程碑”。",
      "alvo": {
-      "seletor": "#order-stages"
+      "seletor": "button[data-tab=\"order-tab-milestones\"]"
      },
-     "acao": "mostrar",
-     "foco": false,
-     "legenda": "Em \"Marcos do pedido\", as etapas em que você atua ou acompanha vêm em dois blocos: Pedido e Produção. Aqui, a inspeção já está concluída, e o embarque segue em andamento, com a companhia marítima."
+     "acao": "clicar",
+     "rotulo": "里程碑",
+     "rotulo_lado": "abaixo",
+     "resumo": "点击“里程碑”标签页",
+     "espera": {
+      "seletor": "[data-milestone]"
+     },
+     "legenda": "O pedido abre em abas: Resumo, Produtos, Marcos, Documentos, Operação e Financeiro. Clique em \"Marcos\"."
     },
     {
      "id": "p9b",
-     "fala": "下面是订单中有独立页面的部分，每个都有“打开”按钮。采购单还在进行中。",
+     "fala": "表格分订单和生产两部分，列出您参与或跟进的每个里程碑：状态、进度、期限，以及在谁手里。这里，验货已经完成，出运还在进行中，由船公司负责。",
      "alvo": {
-      "seletor": "[data-order-parts]"
+      "seletor": "[data-milestone]",
+      "contem": "出运"
      },
      "acao": "mostrar",
-     "legenda": "Logo abaixo ficam as partes do pedido com tela própria, cada uma com o botão \"Abrir\". A Ficha de compra segue em andamento."
+     "legenda": "A tabela mostra cada marco em que você atua ou acompanha, em dois blocos, Pedido e Produção: a situação, o andamento, o prazo e com quem está. Aqui, a inspeção já está concluída, e o embarque segue em andamento, com a companhia marítima."
     },
     {
      "id": "p10",
-     "fala": "“订单”这一组是收起的，因为里面的环节都已完成。点击它展开。",
+     "fala": "订单页面只用来跟进。操作在各步骤的页面里完成：行末的图标会带您过去。",
      "alvo": {
-      "seletor": "[data-milestone-block-toggle=\"order\"]"
+      "seletor": "a[data-milestone-step-href]"
      },
-     "acao": "clicar",
-     "rotulo": "订单",
-     "rotulo_lado": "direita",
-     "resumo": "点击“订单”组展开",
-     "espera": {
-      "seletor": "[data-milestone-details=\"contract\"]"
-     },
-     "legenda": "O bloco \"Pedido\" está fechado, porque tudo nele está concluído. Clique nele para abrir."
+     "acao": "mostrar",
+     "rotulo": "打开步骤",
+     "rotulo_lado": "esquerda",
+     "legenda": "A página do pedido só acompanha. A ação se faz na tela do passo: o ícone no fim da linha leva até ela."
     },
     {
      "id": "p10b",
-     "fala": "在已完成的环节里，比如合同，“查看详情”会显示这个环节做了什么。",
+     "fala": "下面是订单中有单独页面的部分，每部分都有“打开”：采购资料表、订单文件和生产。",
      "alvo": {
-      "seletor": "[data-milestone-details=\"contract\"] > summary"
-     },
-     "acao": "clicar",
-     "rotulo": "查看详情",
-     "rotulo_lado": "esquerda",
-     "resumo": "在已完成的环节里，点击“查看详情”",
-     "espera": {
-      "seletor": "[data-milestone-details=\"contract\"][open]"
-     },
-     "legenda": "Numa etapa concluída, como o contrato, \"Ver detalhes\" mostra o que foi feito nela."
-    },
-    {
-     "id": "p10c",
-     "fala": "这个环节就地展开，显示每一项、谁做的、什么时候做的。",
-     "alvo": {
-      "seletor": "[data-milestone=\"contract\"]"
+      "seletor": "[data-order-part-open=\"sheet\"]"
      },
      "acao": "mostrar",
-     "foco": false,
-     "legenda": "A etapa abre ali mesmo, com cada item, quem fez e quando."
+     "rotulo": "打开",
+     "rotulo_lado": "esquerda",
+     "legenda": "Logo abaixo ficam as partes do pedido com tela própria, cada uma com \"Abrir\": a Ficha de compra, o documento do pedido e a produção."
     },
     {
      "id": "p11",
-     "fala": "单据、生产和集装箱都在页面底部的“查看订单其余部分”里。",
+     "fala": "订单的文件在“文件”标签页里。",
      "alvo": {
-      "seletor": "[data-order-rest-toggle]"
+      "seletor": "button[data-tab=\"order-tab-documents\"]"
      },
      "acao": "clicar",
-     "rotulo": "查看订单其余部分",
+     "rotulo": "文件",
      "rotulo_lado": "abaixo",
-     "resumo": "点击“查看订单其余部分”",
+     "resumo": "点击“文件”标签页",
      "espera": {
-      "seletor": "#order-documents"
+      "seletor": "main a[href^='/api/files/']"
      },
-     "legenda": "Os documentos, a produção e o container ficam em \"Ver o restante do pedido\", no fim da página."
+     "legenda": "Os arquivos do pedido ficam na aba \"Documentos\"."
     },
     {
      "id": "p11b",
-     "fala": "单据列表显示订单的文件，带有上传日期，以及是否已被查看。",
+     "fala": "列表显示订单的文件，以及发送日期、是否已被查看和确认。",
      "alvo": {
-      "seletor": "#order-documents"
+      "seletor": "main table",
+      "contem": "packing-list"
      },
      "acao": "mostrar",
-     "legenda": "A lista de documentos mostra os arquivos do pedido, com a data de envio e se já foram vistos."
+     "legenda": "A lista mostra os arquivos do pedido, com a data de envio e se já foram vistos e confirmados."
     },
     {
      "id": "p12",
@@ -7909,7 +7962,7 @@
      "点击“全部订单列表”",
      "点击一个订单号",
      "点击“订单步骤与待办”",
-     "展开“订单”组，在已完成的环节里用“查看详情”"
+     "查看“里程碑”和“文件”标签页"
     ]
    },
    "passos": [
@@ -8745,13 +8798,13 @@
     },
     {
      "id": "p2",
-     "fala": "子订单会带来您已经熟悉的待办。这里两项都属于 2 号订单。两项都显示为“签署订单”：打开订单页面的那项是接受样品订单；另一项是签署合同。",
+     "fala": "子订单带来的待办您都已经熟悉，这里是 2 号订单的：签署合同，以及在“合同”这一步里接受样品订单。",
      "alvo": {
       "seletor": "main table tbody"
      },
      "acao": "mostrar",
      "cursor": false,
-     "legenda": "O pedido filho chega com as pendências que você já conhece. Aqui, as duas são do pedido número 2. As duas aparecem como \"Assinar o pedido\": a que abre a página do pedido é o aceite do pedido de amostras; a outra, a assinatura do contrato."
+     "legenda": "O pedido filho chega com as pendências que você já conhece, aqui do pedido número 2: a assinatura do contrato e, no passo \"Contrato\", o aceite do pedido de amostras."
     },
     {
      "id": "p3",
@@ -9261,24 +9314,35 @@
     },
     {
      "id": "p3",
-     "fala": "状态说明它在哪个阶段：“Wellmix 核对中”。",
+     "fala": "每个 Book 一行，显示状态。这里是“Wellmix 核对中”。",
      "alvo": {
       "texto": "Wellmix 核对中",
       "exato": false
      },
      "acao": "mostrar",
-     "legenda": "O status diz onde ele está: \"Em conferência na Wellmix\"."
+     "legenda": "Cada book numa linha, com o status. Aqui, \"Em conferência na Wellmix\"."
+    },
+    {
+     "id": "p3b",
+     "fala": "Book 很多时，用搜索：它会在任意一列里查找。",
+     "alvo": {
+      "texto": "搜索任意列",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "legenda": "Com muitos books, use a busca: ela procura em qualquer coluna."
     },
     {
      "id": "p4",
-     "fala": "Wellmix 从您的 Book 里选中产品后，每个选中的产品都会作为询单，出现在“询盘”和您的待办里。之后的流程就是第 3 单元讲的。",
+     "fala": "如果 Wellmix 对这些条目感兴趣，Supplier 或 Trading 会先收到采购询价，然后收到询盘，在“询盘”和待办里：也就是第 4 和第 3 单元。GP 只上传并跟进自己的 Book：询盘、采购询价和订单都不会发给 GP。",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
      "acao": "mostrar",
      "rotulo": "询盘",
      "rotulo_lado": "direita",
-     "legenda": "Quando a Wellmix escolher itens do seu book, cada item escolhido chega como solicitação, em \"Consultas\" e nas suas pendências. Daí em diante, é o caminho do Módulo 3."
+     "legenda": "Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe a consulta de compra e depois a solicitação, em \"Consultas\" e nas pendências: os Módulos 4 e 3. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele."
     }
    ],
    "tarefa": "跟进已提交的 Book",
@@ -9316,8 +9380,18 @@
      },
      "acao": "mostrar",
      "foco": false,
-     "pausa": 0.6,
      "legenda": "O menu é o mesmo: pendências, \"Meus books\", o pedido e a produção. Lançar o book é pelo mesmo \"Importar book\"."
+    },
+    {
+     "id": "p3",
+     "fala": "注意：只有 Wellmix 在 Book 或产品上授权后，Factory 才能回复询盘、样品和采购询价。没有授权时，由 Supplier 或 Trading 与 Wellmix 对接。",
+     "alvo": {
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6,
+     "legenda": "Um cuidado: a Factory só responde a consultas, amostras e cotações quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading."
     }
    ],
    "tarefa": "查看 Factory 的菜单",

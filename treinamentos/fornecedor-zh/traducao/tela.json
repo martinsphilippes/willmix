@@ -100,7 +100,11 @@
   "Trocamos o molde da tampa e refizemos as 20 peças com rebarba.": "我们更换了盖子的模具，重做了 20 件有毛边的产品。",
   "200 caixas, sem avarias.": "200 箱，无破损。",
   "Sistema de gestão da qualidade": "质量管理体系",
-  "Utilidades de vidro": "玻璃日用品"
+  "Utilidades de vidro": "玻璃日用品",
+  "% trabalhado": "已处理比例",
+  "Buscar em qualquer coluna": "搜索任意列",
+  "Embarque": "出运",
+  "produção liberada": "已放行生产"
  },
  "seletores": {
   "div:has(> div > div:text-is(\"Total\")):has(> div > div:text-is(\"Saldo\"))": "div:has(> div > div:text-is(\"合计\")):has(> div > div:text-is(\"余额\"))",
