@@ -165,6 +165,8 @@ export const pt = {
   "commission.memory.reason.individual": "exceção individual",
   "commission.memory.reason.priority": "prioridade maior",
   "commission.memory.reason.specific": "regra do grupo ganha da geral",
+  "commission.memory.reason.partnerType":
+    "o tipo do fornecedor ganha do tipo Fornecedor",
   "commission.memory.pending": "Pendências",
   "commission.memory.note.floor": "Piso",
   "commission.memory.note.cap": "Teto",
@@ -419,6 +421,8 @@ export const en: typeof pt = {
   "commission.memory.reason.individual": "individual exception",
   "commission.memory.reason.priority": "higher priority",
   "commission.memory.reason.specific": "group rule overrides the general one",
+  "commission.memory.reason.partnerType":
+    "the supplier's own type overrides the Supplier type",
   "commission.memory.pending": "Pending issues",
   "commission.memory.note.floor": "Floor",
   "commission.memory.note.cap": "Cap",
@@ -664,6 +668,7 @@ export const zh: typeof pt = {
   "commission.memory.reason.individual": "个别例外",
   "commission.memory.reason.priority": "优先级更高",
   "commission.memory.reason.specific": "分组规则优先于通用规则",
+  "commission.memory.reason.partnerType": "供应商自身类型优先于通用供应商类型",
   "commission.memory.pending": "待处理事项",
   "commission.memory.note.floor": "下限",
   "commission.memory.note.cap": "上限",
