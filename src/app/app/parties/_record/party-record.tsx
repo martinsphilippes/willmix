@@ -715,81 +715,14 @@ export async function renderPartyRecord({
               hidden
               className="grid items-start gap-4 lg:col-span-2 lg:grid-cols-2"
             >
-              {admin ? (
-                /* Início da produção: dias depois do contrato assinado, por
-                 fornecedor (só o administrador). Vazio: o padrão das Configurações. */
-                <Card
-                  title={
-                    <span id="production-start" className="scroll-mt-24">
-                      {t("prodStart.title")}
-                    </span>
-                  }
-                >
-                  <p className="mb-3 text-xs leading-relaxed text-zinc-500">
-                    {t("prodStart.hint", {
-                      days: String(productionStart.fallback),
-                    })}
-                  </p>
-                  {saved === "production" ? (
-                    <div className="mb-3">
-                      <Alert tone="success">{t("prodStart.saved")}</Alert>
-                    </div>
-                  ) : null}
-                  <div data-production-start-form>
-                    <Field label={t("prodStart.label")}>
-                      <Input
-                        name="productionStartDays"
-                        type="number"
-                        step="1"
-                        min="0"
-                        max="365"
-                        defaultValue={productionStart.own ?? ""}
-                        placeholder={String(productionStart.fallback)}
-                      />
-                    </Field>
-                  </div>
-                </Card>
-              ) : null}
-              {admin ? (
-                /* Fatura ativa (mapa R24): dias depois dos documentos do
-                 embarque conferidos. Vazio: o padrão das Configurações. */
-                <Card
-                  title={
-                    <span id="invoice-days" className="scroll-mt-24">
-                      {t("supplierInvoice.title")}
-                    </span>
-                  }
-                >
-                  <p className="mb-3 text-xs leading-relaxed text-zinc-500">
-                    {t("supplierInvoice.hint", {
-                      days: String(invoiceDays.fallback),
-                    })}
-                  </p>
-                  {saved === "invoice" ? (
-                    <div className="mb-3">
-                      <Alert tone="success">{t("supplierInvoice.saved")}</Alert>
-                    </div>
-                  ) : null}
-                  <div data-invoice-days-form>
-                    <Field label={t("supplierInvoice.label")}>
-                      <Input
-                        name="invoiceDays"
-                        type="number"
-                        step="1"
-                        min="0"
-                        max="365"
-                        defaultValue={invoiceDays.own ?? ""}
-                        placeholder={String(invoiceDays.fallback)}
-                      />
-                    </Field>
-                  </div>
-                </Card>
-              ) : null}
+              {/* Prazos e pagamento lado a lado (dono, 07/12/2026): a condição
+                  de pagamento à esquerda e os dois prazos, um embaixo do
+                  outro, à direita. */}
               {canOpen(user, "finance") ? (
                 /* Condição de pagamento negociada com o fornecedor: os pedidos novos
                  copiam; vira parcelas em Contas a pagar. Gravar: só o admin
                  (para os outros, só consulta). */
-                <div className="lg:col-span-2">
+                <div className="min-w-0">
                   <Card
                     title={
                       <span id="payment-terms" className="scroll-mt-24">
@@ -841,6 +774,82 @@ export async function renderPartyRecord({
                       </PaymentTermsEditor>
                     </fieldset>
                   </Card>
+                </div>
+              ) : null}
+              {admin ? (
+                <div className="min-w-0 space-y-4">
+                  {admin ? (
+                    /* Início da produção: dias depois do contrato assinado, por
+                 fornecedor (só o administrador). Vazio: o padrão das Configurações. */
+                    <Card
+                      title={
+                        <span id="production-start" className="scroll-mt-24">
+                          {t("prodStart.title")}
+                        </span>
+                      }
+                    >
+                      <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+                        {t("prodStart.hint", {
+                          days: String(productionStart.fallback),
+                        })}
+                      </p>
+                      {saved === "production" ? (
+                        <div className="mb-3">
+                          <Alert tone="success">{t("prodStart.saved")}</Alert>
+                        </div>
+                      ) : null}
+                      <div data-production-start-form>
+                        <Field label={t("prodStart.label")}>
+                          <Input
+                            name="productionStartDays"
+                            type="number"
+                            step="1"
+                            min="0"
+                            max="365"
+                            defaultValue={productionStart.own ?? ""}
+                            placeholder={String(productionStart.fallback)}
+                          />
+                        </Field>
+                      </div>
+                    </Card>
+                  ) : null}
+                  {admin ? (
+                    /* Fatura ativa (mapa R24): dias depois dos documentos do
+                 embarque conferidos. Vazio: o padrão das Configurações. */
+                    <Card
+                      title={
+                        <span id="invoice-days" className="scroll-mt-24">
+                          {t("supplierInvoice.title")}
+                        </span>
+                      }
+                    >
+                      <p className="mb-3 text-xs leading-relaxed text-zinc-500">
+                        {t("supplierInvoice.hint", {
+                          days: String(invoiceDays.fallback),
+                        })}
+                      </p>
+                      {saved === "invoice" ? (
+                        <div className="mb-3">
+                          <Alert tone="success">
+                            {t("supplierInvoice.saved")}
+                          </Alert>
+                        </div>
+                      ) : null}
+                      <div data-invoice-days-form>
+                        <Field label={t("supplierInvoice.label")}>
+                          <Input
+                            name="invoiceDays"
+                            type="number"
+                            step="1"
+                            min="0"
+                            max="365"
+                            defaultValue={invoiceDays.own ?? ""}
+                            placeholder={String(invoiceDays.fallback)}
+                          />
+                        </Field>
+                      </div>
+                    </Card>
+                  ) : null}
                 </div>
               ) : null}
             </div>
