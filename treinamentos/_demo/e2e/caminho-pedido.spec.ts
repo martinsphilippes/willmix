@@ -57,7 +57,7 @@ const H = {
   pote: {
     codigo: "SZ-JR15",
     nome: "Glass jar 1.5L with lid",
-    caixas: 200, // 12 peças por caixa master: 2.400 peças
+    caixas: 200, // 12 peças por caixa master: 2.400 peças na consulta; o pedido enche o 40HC: 975 caixas, 11.700 peças
     pecas: 2400,
     precisa: "Caixa com a marca Wellmix e tampa na cor preta.",
     resposta: { preco: "2,18", moq: "1200", prazo: "35", obs: "Tampa preta e caixa com a marca: USD 2,18 por peça, FOB Shenzhen." },
@@ -98,7 +98,7 @@ const H = {
   booking: "BKG-2026-0115",
   container: {
     numero: "WMXU4829135", vazioFoto: "container-vazio.jpg", carregamentoFoto: "container-carregamento.jpg",
-    checkDeCarga: "200 caixas, sem avarias.", lacreFoto: "container-lacre.jpg",
+    checkDeCarga: "975 caixas, sem avarias.", lacreFoto: "container-lacre.jpg",
   },
   documentos: { packingList: "packing-list-PL-2026-0115.pdf", invoiceNumero: "INV-2026-0115", invoice: "invoice-INV-2026-0115.pdf" },
   inspecao: { reprovacao: "Tampa com rebarba em 3 das 20 peças conferidas." },
@@ -936,10 +936,18 @@ async function preProducaoAprovada(page: Page, pedido: string) {
 }
 
 /** Fornecedor: produção (ETD), relatório de inspeção, vídeo e declaração. */
-async function inspecaoEnviada(page: Page, pedido: string, etdEmDias: number, dados: Record<string, string>) {
+async function inspecaoEnviada(
+  page: Page,
+  pedido: string,
+  etdEmDias: number,
+  dados: Record<string, string>,
+  pontoDoRelatorio?: string,
+) {
   await entrar(page, FORNECEDOR);
   await salvarProducao(page, pedido, etdEmDias);
   await preProducaoAprovada(page, pedido);
+  // Produção informada e pré-produção aprovada: o relatório de inspeção chega ao fornecedor.
+  if (pontoDoRelatorio) await salvar(page, pontoDoRelatorio);
   await entrar(page, FORNECEDOR);
   await enviarRelatorioDeInspecao(page, pedido, dados);
   console.log(`  fornecedor: ${(await videoEDeclaracao(page, pedido)).join(" · ")}`);
@@ -1052,7 +1060,7 @@ test("04 sinal confirmado e aprovações → f2-m7-base", async ({ page }) => {
 test("05 inspeção enviada e o SKU reprovado → f2-m7-reprovado", async ({ page }) => {
   await partirDe("f2-m7-base");
   const pedido = endereco("pedidoPote");
-  await inspecaoEnviada(page, pedido, Number(H.pote.resposta.prazo), RELATORIO_POTE);
+  await inspecaoEnviada(page, pedido, Number(H.pote.resposta.prazo), RELATORIO_POTE, "f2-m7-relatorio");
   await salvar(page, "f2-m7-enviado");
   // Ramo: a Wellmix reprova o produto (qualidade) com o motivo.
   await entrar(page, ADMIN);
