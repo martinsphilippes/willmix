@@ -169,7 +169,7 @@ test("Encomendas: totais na lista, na página da encomenda e no CSV", async ({
   await expect(doll.locator("[data-batch-boxes]")).toHaveText("900");
   // Peças por inner (a tabela padrão de itens mostra a inner, não as caixas).
   await expect(doll.locator("[data-batch-per-inner]")).not.toHaveText("—");
-  await expect(doll.locator("[data-batch-cbm]")).toHaveText("108,18");
+  await expect(doll.locator("[data-batch-cbm]")).toHaveText("108,180");
   // MOQ saiu da tabela de itens (segue no total e na ficha do produto).
   await expect(doll.locator("[data-batch-moq]")).toHaveCount(0);
   const pool = item(/Piscina/);
