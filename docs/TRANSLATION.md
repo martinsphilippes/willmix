@@ -18,8 +18,10 @@ escreveu em chinês ou inglês.
    junta os textos que não estão no idioma de quem vê e pede a tradução à rota
    `/api/translate`. A tradução entra no lugar do texto, sem recarregar. O que
    muda depois (tabela filtrada, modal, outra página) é traduzido também.
-   - No canto da tela, "Textos traduzidos automaticamente · Ver original"
-     volta tudo ao original (e "Ver tradução" de novo).
+   - Sem aviso na tela: o balão do canto ("Textos traduzidos automaticamente
+     · Ver original") saiu a pedido do dono (07/12/2026), por atrapalhar o
+     uso. O original de uma caixa de texto continua nela; o chat segue com o
+     "Ver original" em cada mensagem.
    - **Caixa de texto** (o que a pessoa edita) guarda o valor original, para
      não gravar a tradução por engano; a tradução aparece no balão do mouse.
    - Fica de fora: código, números, datas, e-mails, links e o que tem
@@ -95,5 +97,5 @@ em uso" mostra qual vale.
 
 `tests/unit/auto-translate.test.ts` (regras, molde, palpite do idioma, cache,
 uma chamada à IA por texto e idioma, texto da interface) e
-`tests/e2e/auto-translate.spec.ts` (inglês na tela, "Ver original", caixa de
+`tests/e2e/auto-translate.spec.ts` (inglês na tela, sem o balão do canto, caixa de
 texto com o valor original e o balão).

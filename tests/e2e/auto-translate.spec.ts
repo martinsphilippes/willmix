@@ -3,11 +3,11 @@ import { login, openSettingsTab } from "./helpers";
 
 /*
  * Tradução automática da tela (dono, 02/12/2026; docs/TRANSLATION.md): quem
- * vê em inglês vê o nome do produto (digitado em português) em inglês, com o
- * "Ver original"; a caixa de texto guarda o valor e mostra a tradução no
+ * vê em inglês vê o nome do produto (digitado em português) em inglês, sem o
+ * balão do canto; a caixa de texto guarda o valor e mostra a tradução no
  * balão. A IA é simulada pela rota /api/translate do navegador.
  */
-test("textos digitados aparecem no idioma de quem vê, com o original a um toque", async ({
+test("textos digitados aparecem no idioma de quem vê, sem o balão do canto", async ({
   page,
   context,
 }) => {
@@ -46,13 +46,8 @@ test("textos digitados aparecem no idioma de quem vê, com o original a um toque
     await expect(page.getByText("Glass jug 1.5 L").first()).toBeVisible();
     // O nome digitado foi pedido (a interface o servidor reconhece sozinho).
     expect(asked).toContain("Jarra de vidro 1,5 L");
-    const bar = page.locator("[data-auto-translate]");
-    await expect(bar).toHaveAttribute("data-auto-translate", "translated");
-    await page.locator("[data-auto-translate-toggle]").click();
-    await expect(bar).toHaveAttribute("data-auto-translate", "original");
-    await expect(page.getByText("Jarra de vidro 1,5 L").first()).toBeVisible();
-    await page.locator("[data-auto-translate-toggle]").click();
-    await expect(page.getByText("Glass jug 1.5 L").first()).toBeVisible();
+    // Sem o balão do canto (saiu a pedido do dono, 07/12/2026).
+    await expect(page.locator("[data-auto-translate]")).toHaveCount(0);
 
     // Na ficha do produto, a caixa do nome guarda o valor original.
     await page.goto("/app/products/prod-jarra");

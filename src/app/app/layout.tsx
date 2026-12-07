@@ -513,14 +513,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       <Suspense fallback={null}>
         <AccessWatcher stamp={accessStamp(user)} />
         {autoTranslate ? (
-          <AutoTranslate
-            locale={locale}
-            labels={{
-              note: t("autoTranslate.note"),
-              showOriginal: t("autoTranslate.showOriginal"),
-              showTranslation: t("autoTranslate.showTranslation"),
-            }}
-          />
+          <AutoTranslate locale={locale} />
         ) : null}
         <NavigationProgress />
         <SelectOnFocus />
