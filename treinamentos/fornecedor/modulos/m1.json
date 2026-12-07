@@ -314,7 +314,7 @@
     },
     {
      "id": "p7",
-     "fala": "Em cada linha você vê a pendência, o detalhe, a etapa, desde quando está com você e o prazo.",
+     "fala": "Cada coluna traz uma informação: a pendência, a situação, o detalhe, a etapa, desde quando está com você, o prazo e quanto falta.",
      "alvo": {
       "seletor": "main table thead"
      },
@@ -324,9 +324,9 @@
     },
     {
      "id": "p8",
-     "fala": "Veja o prazo: \"vence amanhã\". A lista já vem com o mais urgente primeiro.",
+     "fala": "Veja a coluna \"Faltam\": aqui, \"vence amanhã\". A lista já vem com o mais urgente primeiro.",
      "alvo": {
-      "seletor": "main table tbody tr span",
+      "seletor": "main table tbody td",
       "contem": "vence amanhã"
      },
      "acao": "mostrar",

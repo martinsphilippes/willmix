@@ -9,8 +9,10 @@ C2 = "2 · Amostra reprovada: nova rodada"
 ARQUIVO = "[data-sampling-upload] input[type=file]"
 BOTAO = "[data-sampling-upload] [data-file-button], [data-sampling-upload] [data-photo-button]"
 DA_RODADA = "[data-sampling-file]:not(details [data-sampling-file])"
-ABRIR_1 = abrir_na_linha("Amostragem da solicitação nº 1")
-ABRIR_2 = abrir_na_linha("Amostragem da solicitação nº 2")
+POTE = "Amostragem da solicitação nº 1: Glass jar"
+COPO = "Amostragem da solicitação nº 1: Glass cup"
+ABRIR_1 = abrir_na_linha(POTE)
+ABRIR_2 = abrir_na_linha(COPO)
 NA_AMOSTRAGEM = {"url": "/app/supplier-requests/", "seletor": "#amostragem", "rede": True}
 
 cenas = [
@@ -23,10 +25,10 @@ cenas = [
     capitulo("m5-c1-cartao", C1, 1, 2, "Enviar a amostragem", "Fotos e vídeos da amostra do item",
              "Para começar: como enviar a amostragem."),
     tela("m5-c1-enviar", C1, "f2-m5-base", salvar="f2-m5-s1", tarefa="Enviar a amostragem", passos=[
-        mostrar("p1", 'A Wellmix aprovou a sua oferta. Antes de fazer o pedido, ela quer ver uma amostra do item. Por isso aparece uma pendência nova: a amostragem.',
-                linha("Amostragem da solicitação nº 1")),
-        clicar("p2", 'Na linha da amostragem da solicitação número 1, clique no ícone de abrir, à direita.', ABRIR_1,
-               alvo_visual=linha("Amostragem da solicitação nº 1"), 
+        mostrar("p1", 'A Wellmix aprovou as suas ofertas do pote e do copo. Antes de fazer o pedido, ela quer ver uma amostra de cada um. Por isso aparece uma pendência de amostragem para cada produto.',
+                linha(POTE)),
+        clicar("p2", 'Comece pelo pote. Na linha da amostragem dele, clique no ícone de abrir, à direita.', ABRIR_1,
+               alvo_visual=linha(POTE), 
                resumo='Em Pendências, clique no ícone de abrir na linha da amostragem', espera=NA_AMOSTRAGEM),
         mostrar("p3", 'Você cai direto no cartão "Amostragem". Ele mostra a rodada e o prazo para enviar.', "#amostragem", foco=False),
         mostrar("p4", 'A amostra é a do item, feita em impressora 3D. Você manda fotos e vídeos dela, mostrando detalhes, medidas e encaixes. A amostra física não é enviada.',
@@ -71,8 +73,8 @@ cenas = [
              "Agora: quando a amostra é reprovada."),
     tela("m5-c2-rodada", C2, "f2-m5-reprovada", tarefa="Enviar a nova rodada de uma amostra reprovada", passos=[
         mostrar("p1", 'A Wellmix confere cada amostra. Você enviou também a do copo. A do pote foi aprovada. A do copo voltou: a pendência reaparece, avisando que a amostra foi reprovada.',
-                linha("Amostragem da solicitação nº 2")),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_2, alvo_visual=linha("Amostragem da solicitação nº 2"), 
+                linha(COPO)),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_2, alvo_visual=linha(COPO), 
                resumo='Em Pendências, clique no ícone de abrir na amostragem reprovada', espera=NA_AMOSTRAGEM),
         mostrar("p3", 'O selo avisa: amostra reprovada, envie de novo.', texto("Amostra reprovada: envie de novo"), zoom=1.3),
         mostrar("p4", 'E o motivo vem escrito no cartão. Aqui, a borda veio lascada em duas peças, e a Wellmix pede fotos de outra peça.', texto("A borda veio lascada em duas peças.")),
@@ -105,7 +107,7 @@ cenas = [
 E, CU, RO = "m5-c1-enviar", "m5-c1-cuidado", "m5-c2-rodada"
 perguntas = [
     cenario("q1", "Quando a amostragem chega", (E, "p1"),
-            'Apareceu nas suas pendências "Amostragem da solicitação nº 1". O que aconteceu antes?',
+            'Apareceu nas suas pendências "Amostragem da solicitação nº 1: Glass jar 1.5L with lid". O que aconteceu antes?',
             ['A Wellmix recusou a sua oferta', 'A Wellmix aprovou a sua oferta e quer ver uma amostra do item', 'O pedido de compra já foi assinado', 'A Wellmix pagou o sinal'], 1,
             'A amostragem vem depois da aprovação da solicitação e antes do produto e do pedido de compra.'),
     cenario("q2", "O que é a amostragem", (E, "p4"),

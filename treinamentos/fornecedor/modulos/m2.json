@@ -365,7 +365,7 @@
     },
     {
      "id": "p2",
-     "fala": "Aqui estão os books da sua empresa: os que você lançou e os que a Wellmix carregou em seu nome.",
+     "fala": "Aqui estão os books da sua empresa, os que você lançou e os que a Wellmix carregou em seu nome, numa tabela com busca.",
      "alvo": {
       "seletor": "main table"
      },
@@ -373,10 +373,10 @@
     },
     {
      "id": "p3",
-     "fala": "A coluna \"Trabalhados\" diz quanto do book a Wellmix já analisou.",
+     "fala": "A coluna \"% trabalhado\" diz quanto do book a Wellmix já analisou.",
      "alvo": {
       "seletor": "main table thead th",
-      "contem": "Trabalhados"
+      "contem": "% trabalhado"
      },
      "acao": "mostrar"
     },
@@ -404,7 +404,7 @@
     },
     {
      "id": "p6",
-     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele vira uma solicitação nas suas pendências.",
+     "fala": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os outros itens escolhidos da mesma família, e chega às suas pendências.",
      "alvo": {
       "seletor": "main table tbody tr span",
       "contem": "Selecionado"
@@ -576,12 +576,12 @@
     "enunciado": "Um item do seu book aparece como \"Selecionado\". O que acontece agora?",
     "alternativas": [
      "Nada, é só informação",
-     "A Wellmix quer o item, e ele vira uma solicitação nas suas pendências",
+     "A Wellmix quer o item, e ele entra numa consulta nas suas pendências",
      "O pedido de compra já está fechado",
      "Você precisa mandar o book de novo"
     ],
     "correta": 1,
-    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele chega como solicitação nas suas pendências."
+    "feedback": "\"Selecionado\" quer dizer que a Wellmix quer o item. Ele entra numa consulta, junto com os itens da mesma família, e chega às suas pendências."
    }
   ]
  }
