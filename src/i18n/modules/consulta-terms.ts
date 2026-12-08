@@ -5,24 +5,20 @@
  * programação e preço na Consulta"). Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "consultaTerms.title": "Mudar programação e preço",
+  "consultaTerms.title": "Mudar preço",
   "consultaTerms.hint":
-    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por peça, a quantidade e as entregas.",
+    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por peça. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha).",
   "consultaTerms.hintPacks":
-    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço, a quantidade e as entregas. Aqui tudo conta em embalagens.",
+    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por embalagem. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha).",
   "consultaTerms.again":
     "O fornecedor já respondeu. Ao gravar, a resposta dele fica no Histórico e o item volta para ele responder de novo (também o aprovado).",
   "consultaTerms.price": "Preço por peça",
   "consultaTerms.pricePack": "Preço por embalagem",
   "consultaTerms.priceHint":
     "Só números (ex.: 10,80). É o preço que o fornecedor vê como referência do item.",
-  "consultaTerms.quantity": "Quantidade total",
   "consultaTerms.save": "Gravar e avisar o fornecedor",
   "consultaTerms.saving": "Gravando…",
-  "consultaTerms.saved":
-    "Programação e preço gravados. O fornecedor foi avisado.",
-  "consultaTerms.unit.pieces": "pcs",
-  "consultaTerms.unit.packs": "embalagens",
+  "consultaTerms.saved": "Preço gravado. O fornecedor foi avisado.",
   "consultaTerms.notify.subject": "Consulta nº {n}: a Wellmix mudou o item",
   "consultaTerms.notify.body":
     "A Wellmix mudou a programação ou o preço do item {code} da consulta nº {n}. Confira antes de responder.",
@@ -42,23 +38,20 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "consultaTerms.title": "Change schedule and price",
+  "consultaTerms.title": "Change price",
   "consultaTerms.hint":
-    "Until the product enters the inquiry's order, Wellmix can change the price per piece, the quantity and the deliveries.",
+    "Until the product enters the inquiry's order, Wellmix can change the price per piece. Each color's schedule and quantity change in the Selection (Review the choice).",
   "consultaTerms.hintPacks":
-    "Until the product enters the inquiry's order, Wellmix can change the price, the quantity and the deliveries. Everything here counts in packs.",
+    "Until the product enters the inquiry's order, Wellmix can change the price per pack. Each color's schedule and quantity change in the Selection (Review the choice).",
   "consultaTerms.again":
     "The supplier has already answered. On save, their answer stays in the History and the item goes back to them to answer again (approved items too).",
   "consultaTerms.price": "Price per piece",
   "consultaTerms.pricePack": "Price per pack",
   "consultaTerms.priceHint":
     "Numbers only (e.g. 10.80). This is the price the supplier sees as the item reference.",
-  "consultaTerms.quantity": "Total quantity",
   "consultaTerms.save": "Save and notify the supplier",
   "consultaTerms.saving": "Saving…",
-  "consultaTerms.saved": "Schedule and price saved. The supplier was notified.",
-  "consultaTerms.unit.pieces": "pcs",
-  "consultaTerms.unit.packs": "packs",
+  "consultaTerms.saved": "Price saved. The supplier was notified.",
   "consultaTerms.notify.subject": "Inquiry #{n}: Wellmix changed the item",
   "consultaTerms.notify.body":
     "Wellmix changed the schedule or the price of item {code} in inquiry #{n}. Please check before answering.",
@@ -79,23 +72,20 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "consultaTerms.title": "修改交货计划和价格",
+  "consultaTerms.title": "修改价格",
   "consultaTerms.hint":
-    "在产品进入询价的订单之前，Wellmix 可以修改每件价格、数量和交货批次。",
+    "在产品进入询价的订单之前，Wellmix 可以修改每件价格。每个颜色的交货计划和数量在选品中修改（重新选择）。",
   "consultaTerms.hintPacks":
-    "在产品进入询价的订单之前，Wellmix 可以修改价格、数量和交货批次。这里全部按包装计算。",
+    "在产品进入询价的订单之前，Wellmix 可以修改每个包装的价格。每个颜色的交货计划和数量在选品中修改（重新选择）。",
   "consultaTerms.again":
     "供应商已经回复。保存后，其回复保留在历史中，该项目退回供应商重新回复（已批准的也一样）。",
   "consultaTerms.price": "每件价格",
   "consultaTerms.pricePack": "每个包装价格",
   "consultaTerms.priceHint":
     "只输入数字（例如 10.80）。这是供应商看到的项目参考价格。",
-  "consultaTerms.quantity": "总数量",
   "consultaTerms.save": "保存并通知供应商",
   "consultaTerms.saving": "正在保存…",
-  "consultaTerms.saved": "交货计划和价格已保存，已通知供应商。",
-  "consultaTerms.unit.pieces": "件",
-  "consultaTerms.unit.packs": "包装",
+  "consultaTerms.saved": "价格已保存，已通知供应商。",
   "consultaTerms.notify.subject": "询价第 {n} 号：Wellmix 修改了项目",
   "consultaTerms.notify.body":
     "Wellmix 修改了询价第 {n} 号中项目 {code} 的交货计划或价格。回复前请先查看。",

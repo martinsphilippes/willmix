@@ -939,25 +939,18 @@ export async function setSupplierRequestSamplingAction(form: FormData) {
 }
 
 /**
- * "Mudar programação e preço" no item da Consulta (dono, 08/12/2026;
- * docs/SUPPLIER_REQUESTS.md, "Mudar programação e preço na Consulta"): até
- * o pedido; com a resposta já dada, o item volta para o fornecedor.
+ * "Mudar preço" no item da Consulta (dono, 08/12/2026; docs/SUPPLIER_REQUESTS.md,
+ * "Mudar programação e preço na Consulta"): só o preço, até o pedido; com a
+ * resposta já dada, o item volta para o fornecedor. A programação muda pela
+ * Seleção ("Rever a escolha").
  */
 export async function editRequestTermsAction(form: FormData) {
   const user = await requireUser();
   const id = ID.parse(str(form, "id"));
   await run(detail(id), async () => {
-    const { parseRequestSchedule } =
-      await import("@/lib/workflow/request-schedule");
-    const { MAX_PURCHASE_ROUNDS } = await import("@/lib/purchase-rounds");
-    const schedule = parseRequestSchedule(form, "", MAX_PURCHASE_ROUNDS);
     const { editRequestTerms } =
       await import("@/lib/services/supplier-request-terms");
-    await editRequestTerms(user, id, {
-      price: form.has("price") ? number(form, "price") : null,
-      quantity: schedule ? null : number(form, "quantity", true),
-      schedule,
-    });
+    await editRequestTerms(user, id, { price: number(form, "price") ?? NaN });
     return withQuery(detail(id), "terms", "1");
   });
 }
