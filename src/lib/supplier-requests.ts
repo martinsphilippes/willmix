@@ -188,7 +188,15 @@ export function supplierRequestDecisions(
 /* ---- Negociação (docs/SUPPLIER_REQUESTS.md, "Negociação") ---- */
 
 /** Passos que mudam os valores negociados (as mensagens não contam). */
-const OFFER_KINDS = new Set(["proposal", "accept", "counter", "reject"]);
+// "terms" (dono, 08/12/2026): a Wellmix mudou as condições na Consulta; a
+// contraproposta que esperava deixa de esperar (o item volta ao fornecedor).
+const OFFER_KINDS = new Set([
+  "proposal",
+  "accept",
+  "counter",
+  "reject",
+  "terms",
+]);
 
 /**
  * A contraproposta da Wellmix que ainda espera o fornecedor (o último passo

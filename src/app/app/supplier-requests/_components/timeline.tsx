@@ -20,6 +20,7 @@ const DOT: Record<string, string> = {
   counter: "bg-amber-500",
   reject: "bg-red-500",
   message: "bg-zinc-300",
+  terms: "bg-brand-500",
   decided: "bg-brand-600",
   product: "bg-emerald-600",
   showcase: "bg-emerald-600",
@@ -99,6 +100,8 @@ export function RequestTimeline({
         return e?.documentId && !e.text ? k("file") : k("message");
       case "keep":
         return k("keep");
+      case "terms":
+        return k("terms");
       case "decided":
         return k(`decided.${entry.outcome ?? "approved"}`);
       case "product":

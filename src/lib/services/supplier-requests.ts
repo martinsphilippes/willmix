@@ -370,7 +370,7 @@ export interface SupplierRequestBatch {
   number: number;
 }
 
-const jointConsultaKey = (supplierId: string, family: string | null) =>
+export const jointConsultaKey = (supplierId: string, family: string | null) =>
   `${supplierId}|${family ?? ""}`;
 
 /**
@@ -1041,7 +1041,7 @@ export async function decideSupplierRequest(
 }
 
 /** Grava a decisão da Wellmix, com auditoria e aviso ao fornecedor. */
-async function writeDecision(
+export async function writeDecision(
   user: User,
   request: SupplierRequest,
   decision: "approved" | "declined" | "cancelled",

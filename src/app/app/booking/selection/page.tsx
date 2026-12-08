@@ -228,13 +228,31 @@ export default async function BookingSelectionPage({
         )
       : [];
   const rowById = new Map((result?.all ?? []).map((r) => [r.item.id, r]));
-  // Escolha gravada (ainda não enviada) do grupo aberto: volta preenchida.
+  // Escolha gravada do grupo aberto: volta preenchida. Desde 08/12/2026
+  // também a já enviada à Consulta (refazer a Seleção atualiza a consulta).
   const current =
     tab === "selection" && groupIds.length
       ? groupForBlock(
           groupIds,
-          savedGroups.map((e) => e.group).filter((g) => g.status === "saved"),
+          savedGroups
+            .map((e) => e.group)
+            .filter(
+              (g) =>
+                g.status === "saved" ||
+                (g.status === "requested" && !g.demandIds?.length),
+            ),
         )
+      : null;
+  // Os itens da Consulta desta escolha (refazer a Seleção os atualiza).
+  const revisable = new Set(
+    current?.status === "requested"
+      ? (current.supplierRequestIds ??
+          (current.supplierRequestId ? [current.supplierRequestId] : []))
+      : [],
+  );
+  const currentConsulta =
+    current?.status === "requested"
+      ? (savedGroups.find((e) => e.group.id === current.id)?.request ?? null)
       : null;
   // O escolhido na tela: o do rascunho ou o da escolha gravada.
   const chosenNow = restore?.chosen ?? current?.chosenItemId ?? null;
@@ -469,7 +487,10 @@ export default async function BookingSelectionPage({
             const a = item.analysis;
             const cost = bookingItemCost(a);
             const draft = lot.status === "draft";
-            const busy = !!activeRequest || draft;
+            // Refazer a Seleção (dono, 08/12/2026): a consulta aberta pela
+            // própria escolha não trava o item (gravar atualiza a consulta).
+            const busy =
+              (!!activeRequest && !revisable.has(activeRequest.id)) || draft;
             const priceUsd = priceInUsd(item.price, item.currency, rmbPerUsd);
             const similar = similarQuery(item);
             return (
@@ -753,6 +774,15 @@ export default async function BookingSelectionPage({
             value={list.map((r) => r.item.id).join(",")}
           />
           {costHint}
+          {currentConsulta && !restore ? (
+            <Alert tone="info">
+              <span data-selection-revise={currentConsulta.number}>
+                {t("consultaTerms.selection.notice", {
+                  n: currentConsulta.number,
+                })}
+              </span>
+            </Alert>
+          ) : null}
           {table}
           {/* Vencedor marcado: a barra com "Rever opções" e o card "Variações"
             (cores do Book do item) logo abaixo dele (dono, 14/11/2026). */}
@@ -1754,6 +1784,10 @@ function packingLabels(t: Translate) {
     combo: t("packing.combo", { variation: "{variation}", pack: "{pack}" }),
     unitOnly: t("packing.unitOnly"),
     bookCarton: t("packing.bookCarton", { n: "{n}" }),
+    priceCol: t("packing.price.col"),
+    priceHint: t("packing.price.hint", { price: "{price}" }),
+    priceOf: t("packing.price.of", { variation: "{variation}" }),
+    priceError: t("packing.price.error"),
     col: {
       photo: col("photo"),
       item: col("item"),

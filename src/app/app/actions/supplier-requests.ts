@@ -281,9 +281,27 @@ export async function saveSelectionGroupAction(form: FormData) {
     if (str(form, "generate") !== "1") {
       const { saveAndOpenSelectionGroup } =
         await import("@/lib/services/selection-groups");
-      const { group, opened } = await saveAndOpenSelectionGroup(user, input2);
+      const { group, opened, revised } = await saveAndOpenSelectionGroup(
+        user,
+        input2,
+      );
       // Concluída: o rascunho da seleção em andamento some.
       await clearSelectionDraft(user);
+      // Refazer a Seleção de uma escolha já na Consulta (dono, 08/12/2026):
+      // volta para a consulta com o resumo do que mudou.
+      if (revised) {
+        const first = opened.opened[0] ?? revised.cancelled[0];
+        if (!first) return selectionBack(form, "requested");
+        const to =
+          opened.opened.length > 1 || !opened.opened.length
+            ? `/app/supplier-requests/${first.id}`
+            : detail(first.id);
+        return withQuery(
+          to,
+          "revised",
+          `${revised.changed}-${revised.opened.length}-${revised.cancelled.length}`,
+        );
+      }
       const { groupRequests } = await import("@/lib/supplier-requests");
       const count = groupRequests(opened.opened).length;
       const strategy = opened.strategy.reduce(
@@ -352,6 +370,8 @@ function packingOf(form: FormData, chosen: string) {
           z.object({
             label: z.string().trim().min(1).max(60),
             custom: z.boolean(),
+            // Preço por peça da variação (dono, 08/12/2026); vazio = o do Book.
+            price: z.number().positive().max(1e9).nullable().optional(),
           }),
         )
         .max(40),
@@ -915,5 +935,29 @@ export async function setSupplierRequestSamplingAction(form: FormData) {
       await import("@/lib/services/supplier-request-sampling");
     await setSupplierRequestSamplingNeed(user, id, need);
     return withQuery(back, "samplingNeed", need ? "yes" : "no");
+  });
+}
+
+/**
+ * "Mudar programação e preço" no item da Consulta (dono, 08/12/2026;
+ * docs/SUPPLIER_REQUESTS.md, "Mudar programação e preço na Consulta"): até
+ * o pedido; com a resposta já dada, o item volta para o fornecedor.
+ */
+export async function editRequestTermsAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  await run(detail(id), async () => {
+    const { parseRequestSchedule } =
+      await import("@/lib/workflow/request-schedule");
+    const { MAX_PURCHASE_ROUNDS } = await import("@/lib/purchase-rounds");
+    const schedule = parseRequestSchedule(form, "", MAX_PURCHASE_ROUNDS);
+    const { editRequestTerms } =
+      await import("@/lib/services/supplier-request-terms");
+    await editRequestTerms(user, id, {
+      price: form.has("price") ? number(form, "price") : null,
+      quantity: schedule ? null : number(form, "quantity", true),
+      schedule,
+    });
+    return withQuery(detail(id), "terms", "1");
   });
 }
