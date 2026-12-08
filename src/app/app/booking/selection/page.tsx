@@ -92,6 +92,7 @@ import {
   RequestedGroups,
   type RequestedGroupCard,
 } from "./_components/requested-groups";
+import { RefusedItems } from "./_components/refused-items";
 import { defaultPrompts, effectivePrompts } from "@/lib/ai-references";
 import { getMediaAdapter } from "@/lib/integrations/openai-media";
 import {
@@ -175,12 +176,22 @@ export default async function BookingSelectionPage({
   const [result, group, fx, savedGroups, settings] = await Promise.all([
     // Itens e Blocos Sugeridos: só os itens não trabalhados dos books
     // fechados, sem o filtro de status (dono, 26/11/2026).
-    listSelectionItems(user, q, { filters, pendingOnly: true }),
+    // Recusados (dono, 08/12/2026): os itens recusados de todos os books
+    // fechados (o book todo trabalhado já não tem trava).
+    tab === "refused"
+      ? listSelectionItems(user, q, {
+          filters,
+          refusedOnly: true,
+          workable: false,
+        })
+      : listSelectionItems(user, q, { filters, pendingOnly: true }),
     groupIds.length
       ? listSelectionItems(user, "", { ids: groupIds, workable: true })
       : Promise.resolve(null),
     getFxRates(),
-    tab !== "items" ? listSelectionGroups(user) : Promise.resolve([]),
+    tab !== "items" && tab !== "refused"
+      ? listSelectionGroups(user)
+      : Promise.resolve([]),
     getSettings(),
   ]);
   const aiDefaults = defaultPrompts(settings);
@@ -368,6 +379,24 @@ export default async function BookingSelectionPage({
   const noLogin = [...noLoginIds]
     .map((id) => ({ id, name: rowSuppliers.get(id) ?? id }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  // Quem recusou, na aba Recusados.
+  const refusedBy =
+    tab === "refused"
+      ? [
+          ...new Set(
+            listRows
+              .map((r) => r.item.refusedByUserId)
+              .filter((id): id is string => !!id),
+          ),
+        ]
+      : [];
+  const refusedNames = new Map<string, string>();
+  if (refusedBy.length) {
+    const { listByIds } = await import("@/lib/db/lookup");
+    const { getStore } = await import("@/lib/db");
+    for (const u of await listByIds(getStore(), "users", refusedBy))
+      refusedNames.set(u.id, u.name);
+  }
   const th =
     "border-b border-zinc-200 bg-zinc-50/80 px-2 py-2 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-zinc-500";
   const td =
@@ -1247,11 +1276,16 @@ export default async function BookingSelectionPage({
                       </option>
                       {result.books.map((b) => (
                         <option key={b.number} value={b.number}>
-                          {t("supplierRequests.selection.filter.bookOption", {
-                            n: b.number,
-                            supplier: b.supplier || "—",
-                            pending: b.pending,
-                          })}
+                          {t(
+                            tab === "refused"
+                              ? "selectionRefuse.bookOption"
+                              : "supplierRequests.selection.filter.bookOption",
+                            {
+                              n: b.number,
+                              supplier: b.supplier || "—",
+                              pending: b.pending,
+                            },
+                          )}
                         </option>
                       ))}
                     </Select>
@@ -1259,7 +1293,9 @@ export default async function BookingSelectionPage({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-zinc-500">
-                    {t("supplierRequests.selection.filter.pendingOnly")}
+                    {tab === "refused"
+                      ? t("selectionRefuse.filterHint")
+                      : t("supplierRequests.selection.filter.pendingOnly")}
                   </span>
                   <span className="ml-auto flex gap-2">
                     <SubmitButton variant="secondary">
@@ -1306,6 +1342,14 @@ export default async function BookingSelectionPage({
                     group: t("supplierRequests.selection.basket.group"),
                     clear: t("supplierRequests.selection.basket.clear"),
                     limit: t("supplierRequests.selection.basket.limit"),
+                  }}
+                  // Recusar na Seleção (dono, 08/12/2026): os marcados vão
+                  // para a aba Recusados.
+                  refuseLabels={{
+                    action: t("selectionRefuse.action"),
+                    pending: t("selectionRefuse.pending"),
+                    ask: t("selectionRefuse.ask"),
+                    offline: t("bookingLots.bulk.offline"),
                   }}
                 />
               </>
@@ -1668,6 +1712,16 @@ export default async function BookingSelectionPage({
                 )}
               </Card>
             </>
+          ) : tab === "refused" ? (
+            <Card>
+              <RefusedItems
+                t={t}
+                rows={listRows}
+                total={result.total}
+                userNames={refusedNames}
+                filtered={filtered}
+              />
+            </Card>
           ) : (
             <>
               <span id="requested" className="block scroll-mt-24" />
