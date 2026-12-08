@@ -10,6 +10,10 @@ import { useEffect, useRef, useState } from "react";
  * filtro e a busca mostram). A cesta fica guardada nesta aba do navegador:
  * dá para buscar outra coisa e continuar marcando. "Agrupar" abre a aba
  * Seleção com os itens marcados, de vários fornecedores, para comparar.
+ * Gravada a escolha, os itens dela saem da cesta (`BasketRelease`): sem
+ * isso, o próximo "Agrupar" levava junto os itens da escolha anterior, que
+ * já estão numa Consulta, e gravar virava a revisão daquela escolha
+ * (cancelando o item dela) em vez de abrir a nova (08/12/2026).
  */
 
 const KEY = "wm.selection.basket";
@@ -29,6 +33,33 @@ function write(ids: string[]) {
   } catch {
     // Sem armazenamento (aba privada): a cesta vale só até recarregar.
   }
+}
+
+/** Tira da cesta os itens dados (os da escolha que acabou de ser gravada). */
+export function dropFromBasket(ids: readonly string[]) {
+  if (!ids.length) return;
+  const gone = new Set(ids);
+  write(read().filter((id) => !gone.has(id)));
+}
+
+/**
+ * No formulário da aba Seleção: ao gravar a escolha ("Gravar escolha" ou
+ * "Gravar e gerar com IA"), os itens do grupo (o campo `group`) saem da
+ * cesta. Se a gravação falhar, a tela volta com o grupo no endereço.
+ */
+export function BasketRelease({ formId }: { formId: string }) {
+  useEffect(() => {
+    const form = document.getElementById(formId);
+    if (!(form instanceof HTMLFormElement)) return;
+    const onSubmit = () => {
+      const field = form.elements.namedItem("group");
+      const value = field instanceof HTMLInputElement ? field.value : "";
+      dropFromBasket(value.split(",").filter(Boolean));
+    };
+    form.addEventListener("submit", onSubmit);
+    return () => form.removeEventListener("submit", onSubmit);
+  }, [formId]);
+  return null;
 }
 
 export function SelectionBasket({

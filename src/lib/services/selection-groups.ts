@@ -716,9 +716,13 @@ export interface GroupRevision {
 const IN_CONSULTA = new Set(["open", "answered", "approved"]);
 
 /**
- * As escolhas já enviadas à Consulta (book da Wellmix, com solicitação) com
- * algum item em comum com a que vai ser gravada, e os itens delas na
- * Consulta. O book do parceiro (que foi para a Estratégia) fica de fora.
+ * As escolhas já enviadas à Consulta (book da Wellmix, com solicitação) cujo
+ * item escolhido (o que está na Consulta) faz parte da que vai ser gravada, e
+ * os itens delas na Consulta: a mesma regra da tela, que só avisa "Esta
+ * escolha já está na Consulta" nesse caso (`groupForBlock`). Ter só uma
+ * alternativa em comum não é refazer aquela escolha: a nova abre (ou entra na
+ * consulta conjunta) sem cancelar nada. O book do parceiro (que foi para a
+ * Estratégia) fica de fora.
  */
 async function requestedGroupsFor(input: SaveSelectionGroupInput): Promise<{
   groups: SelectionGroup[];
@@ -734,7 +738,7 @@ async function requestedGroupsFor(input: SaveSelectionGroupInput): Promise<{
     (g) =>
       !g.demandIds?.length &&
       (g.supplierRequestId || g.supplierRequestIds?.length) &&
-      g.itemIds.some((i) => mine.has(i)),
+      mine.has(g.chosenItemId),
   );
   if (!groups.length) return { groups: [], requests: [] };
   const ids = [

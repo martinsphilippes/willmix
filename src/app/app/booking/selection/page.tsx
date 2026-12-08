@@ -42,7 +42,10 @@ import {
   type SelectionTab,
 } from "@/lib/booking-selection";
 import { DateRangePicker } from "@/components/date-range-picker";
-import { SelectionBasket } from "@/components/selection-basket";
+import {
+  BasketRelease,
+  SelectionBasket,
+} from "@/components/selection-basket";
 import { AutoSubmit } from "@/components/auto-submit";
 import { getFxRates } from "@/lib/services/fx";
 import { getSettings } from "@/lib/settings";
@@ -767,6 +770,7 @@ export default async function BookingSelectionPage({
           names={itemNames}
           consultas={consultas}
         >
+          <BasketRelease formId={FORM} />
           <input type="hidden" name="filters" value={filterParams.toString()} />
           <input
             type="hidden"

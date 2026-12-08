@@ -230,4 +230,32 @@ describe("refazer a Seleção", () => {
       }),
     ).rejects.toThrow("selection_group_ordered");
   });
+
+  it("só uma alternativa em comum não refaz a escolha: a nova entra na consulta sem cancelar nada", async () => {
+    const x = await closedItem("CT-4", "");
+    const y = await closedItem("CT-5", "");
+    const z = await closedItem("CT-6", "");
+    const first = await groups.saveAndOpenSelectionGroup(admin, {
+      itemIds: [x.item.id, y.item.id],
+      chosenItemId: x.item.id,
+      quantity: 96,
+      needs: null,
+    });
+    const [onX] = first.opened.opened;
+    expect(onX.bookingItemId).toBe(x.item.id);
+    // Outro grupo com o Y (alternativa da escolha anterior) como escolhido.
+    const second = await groups.saveAndOpenSelectionGroup(admin, {
+      itemIds: [y.item.id, z.item.id],
+      chosenItemId: y.item.id,
+      quantity: 96,
+      needs: null,
+    });
+    expect(second.revised).toBeUndefined();
+    const [onY] = second.opened.opened;
+    expect(onY.bookingItemId).toBe(y.item.id);
+    // A consulta conjunta do Supplier e da família: o mesmo número.
+    expect(onY.number).toBe(onX.number);
+    const store = getStore();
+    expect((await store.get("supplier_requests", onX.id))!.status).toBe("open");
+  });
 });
