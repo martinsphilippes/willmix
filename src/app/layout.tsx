@@ -7,6 +7,7 @@ import { IntroPlayer } from "@/components/intro-player";
 import { INTRO_BOOT } from "@/lib/intro";
 import { PwaInstall } from "@/components/pwa-install";
 import { PhotoHoverPreview } from "@/components/photo-hover-preview";
+import { ArrowNav } from "@/components/arrow-nav";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -61,6 +62,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col bg-[#f5f5f6] text-zinc-900">
         {children}
+        {/* Setas entre os campos de todo formulário (dono, 08/12/2026). */}
+        <ArrowNav />
         {/* Prévia grande de qualquer foto ao passar o mouse (vale no portal todo). */}
         <PhotoHoverPreview />
         <PwaInstall
