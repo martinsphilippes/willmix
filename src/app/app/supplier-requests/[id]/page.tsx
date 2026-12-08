@@ -137,7 +137,6 @@ import {
 import { SamplingNeedForm } from "../_components/sampling-need";
 import { RequestTermsEdit } from "../_components/terms-edit";
 import { requestTermsEditable } from "@/lib/services/supplier-request-terms";
-import { purchaseScheduleLabels } from "@/components/generate-labels";
 import {
   entityLinkAccess,
   linksForSupplierRequest,
@@ -911,23 +910,16 @@ export default async function SupplierRequestPage({
           }
           t={t}
         />
-        {/* Mudar programação e preço até o pedido (dono, 08/12/2026). */}
+        {/* Mudar o preço até o pedido (dono, 08/12/2026; a programação muda
+            pela Seleção). */}
         {wellmix &&
+        seesPrice &&
         can(user, "supplierRequest.decide") &&
         requestTermsEditable(r) ? (
           <RequestTermsEdit
             id={r.id}
             price={it.price ?? null}
             currency={it.currency ?? null}
-            quantity={r.quantity}
-            schedule={r.schedule ?? null}
-            unit={
-              packUnits > 1
-                ? t("consultaTerms.unit.packs")
-                : t("consultaTerms.unit.pieces")
-            }
-            carton={it.masterCartonQty ?? null}
-            seesPrice={seesPrice}
             answered={r.status !== "open"}
             labels={{
               title: t("consultaTerms.title"),
@@ -943,11 +935,9 @@ export default async function SupplierRequestPage({
                   : "consultaTerms.price",
               ),
               priceHint: t("consultaTerms.priceHint"),
-              quantity: t("consultaTerms.quantity"),
               save: t("consultaTerms.save"),
               saving: t("consultaTerms.saving"),
             }}
-            scheduleLabels={purchaseScheduleLabels(t, intl)}
           />
         ) : null}
       </div>
