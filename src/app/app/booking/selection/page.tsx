@@ -846,6 +846,8 @@ export default async function BookingSelectionPage({
               cartons: t("colors.card.cartons"),
               cartonsOf: t("colors.card.cartonsOf", { color: "{color}" }),
               none: t("colors.none"),
+              fill: t("colors.card.fill", { color: "{color}" }),
+              fillHint: t("colors.card.fillHint"),
             }}
           />
 
@@ -923,6 +925,10 @@ export default async function BookingSelectionPage({
                     none: t("colors.none"),
                     custom: t("colors.card.custom"),
                     reset: t("colors.card.reset"),
+                    cbm: t("colors.preview.cbm"),
+                    occupancy: t("colors.preview.occupancy", {
+                      container: "{container}",
+                    }),
                   }}
                   savedCartons={
                     restore ? restore.cartons : savedCartonsOf(current, list)

@@ -122,6 +122,12 @@ export interface ColorPreviewLabels {
   custom: string;
   /** Voltar à divisão igual. */
   reset: string;
+  /**
+   * Cubagem e ocupação de cada cor em cada data (dono, 08/12/2026): "m³" e
+   * "Ocupação {container}" (a fração de um container que as caixas ocupam).
+   */
+  cbm?: string;
+  occupancy?: string;
 }
 
 /** Evento do formulário com as cores incluídas do vencedor (card "Variações"). */
@@ -160,6 +166,11 @@ export interface CartonsEventDetail {
   color?: string;
   cartons?: number;
   reset?: boolean;
+  /**
+   * Calculadora da cor (dono, 08/12/2026): esta cor (ou combinação) recebe as
+   * caixas que faltam para fechar o último container de cada programação.
+   */
+  fill?: boolean;
 }
 /**
  * Peças de cada programação vindas de fora do campo (a soma das empresas do
@@ -1204,9 +1215,14 @@ export function SelectionQuantity({
       return;
     }
     const per = item.masterCartonQty;
-    if (!per || per < 1 || !d.color || d.cartons === undefined) return;
+    if (!per || per < 1 || !d.color) return;
     const base =
       shownRef.current?.itemId === item.id ? shownRef.current.cartons : {};
+    if (d.fill) {
+      fillColor(item.id, per, d.color, base);
+      return;
+    }
+    if (d.cartons === undefined) return;
     retotal(
       item.id,
       per,
@@ -1218,6 +1234,47 @@ export function SelectionQuantity({
       Object.keys(base),
     );
   });
+
+  /**
+   * Calculadora da cor (dono, 08/12/2026): em cada programação (ou no pedido
+   * único), as caixas que faltam para fechar o último container vão para
+   * esta cor; as outras cores não mudam. Cada programação passa a ter
+   * containers cheios; a que já está cheia não muda.
+   */
+  function fillColor(
+    itemId: string,
+    per: number,
+    color: string,
+    base: Record<string, number>,
+  ) {
+    if (!perContainer || !(color in base)) return;
+    const live = liveRef.current;
+    const useRounds = scheduled && live.length > 0 && !!applyRef.current;
+    // As mesmas peças da Composição por cor: as rodadas ou, no pedido
+    // único, a quantidade da tela (em branco, a da planilha).
+    const typedPieces = parseCount(pieces);
+    const single =
+      typedPieces > 0
+        ? typedPieces
+        : (items.find((i) => i.id === itemId)?.sheetQty ?? 0);
+    const rounds = useRounds ? live : [single];
+    const now = rounds.map((q) => Math.ceil(Math.max(0, q) / per - 1e-9));
+    const target = now.map(
+      (c) => Math.max(1, Math.ceil(c / perContainer - 1e-9)) * perContainer,
+    );
+    const extra = target.reduce((s, t, i) => s + t - now[i], 0);
+    if (extra <= 0) return;
+    setCustom({
+      itemId,
+      cartons: { ...base, [color]: (base[color] ?? 0) + extra },
+    });
+    setError(null);
+    if (useRounds) applyRef.current!(target.map((n) => n * per));
+    else {
+      setQty(String(target[0] * per));
+      setAmountEdit(null);
+    }
+  }
 
   /** Grava as caixas por cor e faz do total a soma das cores incluídas. */
   function retotal(
@@ -1757,6 +1814,29 @@ export function SelectionQuantity({
       });
     };
     const cellClass = "px-2 py-1 text-right tabular-nums";
+    // Cubagem e ocupação por cor e por data (dono, 08/12/2026): as caixas
+    // master × o CBM da caixa, e a parte de um container que elas ocupam
+    // (pelas caixas que cabem nele, a mesma conta da programação).
+    const cbmPer = item.cbmPerCarton ?? null;
+    const showLoad = !!(cl.cbm && carton && carton > 0 && cbmPer);
+    const cartonsOf = (q: number) => Math.ceil(q / carton! - 1e-9);
+    const cbmText = (q: number) => fmt(cartonsOf(q) * cbmPer!, 2);
+    const occText = (q: number) =>
+      perContainer
+        ? `${pctText(Math.round((cartonsOf(q) * 100) / perContainer))}%`
+        : "—";
+    const span = showLoad ? 5 : 3;
+    const loadCells = (q: number) =>
+      showLoad ? (
+        <>
+          <td className={cx(cellClass, "text-zinc-500")} data-color-cbm>
+            {cbmText(q)}
+          </td>
+          <td className={cx(cellClass, "text-zinc-500")} data-color-occupancy>
+            {occText(q)}
+          </td>
+        </>
+      ) : null;
     return (
       <div
         className="space-y-1.5 rounded-lg border border-zinc-200 bg-white p-2.5"
@@ -1806,6 +1886,16 @@ export function SelectionQuantity({
                 <th className="px-2 py-1 text-right font-semibold">
                   {cl.cartons}
                 </th>
+                {showLoad ? (
+                  <>
+                    <th className="px-2 py-1 text-right font-semibold">
+                      {cl.cbm}
+                    </th>
+                    <th className="px-2 py-1 text-right font-semibold">
+                      {fill(cl.occupancy ?? "", { container })}
+                    </th>
+                  </>
+                ) : null}
               </tr>
             </thead>
             {rounds.map((q, i) => (
@@ -1816,7 +1906,7 @@ export function SelectionQuantity({
               >
                 <tr>
                   <th
-                    colSpan={3}
+                    colSpan={span}
                     className="px-2 pt-1.5 text-left font-semibold text-zinc-700"
                   >
                     {single
@@ -1835,6 +1925,7 @@ export function SelectionQuantity({
                     <td className={cx(cellClass, "text-zinc-500")}>
                       {boxes(r.rounds[i])}
                     </td>
+                    {loadCells(r.rounds[i])}
                   </tr>
                 ))}
                 <tr className="font-semibold text-zinc-800">
@@ -1843,6 +1934,7 @@ export function SelectionQuantity({
                     {fmt(q)}
                   </td>
                   <td className={cx(cellClass, "text-zinc-500")}>{boxes(q)}</td>
+                  {loadCells(q)}
                 </tr>
               </tbody>
             ))}
@@ -1858,6 +1950,7 @@ export function SelectionQuantity({
                       <td className={cx(cellClass, "text-zinc-500")}>
                         {boxes(r.quantity)}
                       </td>
+                      {loadCells(r.quantity)}
                     </tr>
                   ))}
               <tr className="font-semibold text-zinc-900">
@@ -1868,6 +1961,7 @@ export function SelectionQuantity({
                 <td className={cx(cellClass, "text-zinc-500")}>
                   {boxes(grand)}
                 </td>
+                {loadCells(grand)}
               </tr>
             </tbody>
           </table>
