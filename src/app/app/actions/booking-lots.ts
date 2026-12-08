@@ -741,6 +741,23 @@ export async function refuseBookingItemsAction(
 }
 
 /**
+ * Recusar na Seleção de itens (dono, 08/12/2026): os itens marcados na aba
+ * Itens, de um ou vários books, saem da lista e vão para a aba Recusados.
+ */
+export async function refuseSelectionItemsAction(
+  itemIds: string[],
+): Promise<InlineResult> {
+  const result = await inline(null, async (user) => {
+    const input = z.array(ID).min(1).max(500).parse(itemIds);
+    const { refuseSelectionItems } =
+      await import("@/lib/services/booking-lots");
+    await refuseSelectionItems(user, input);
+  });
+  if (result.ok) revalidatePath("/app/booking/selection");
+  return result;
+}
+
+/**
  * "Voltar para a seleção" (dono, 08/12/2026): o item recusado deixa de ser
  * trabalhado e volta para a aba Itens da Seleção. Da tela do book (com o
  * book) ou da Seleção, aba "Com solicitação aberta" (sem o book).

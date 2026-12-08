@@ -139,6 +139,13 @@ export interface SelectionOptions {
    * trabalhados dos books fechados, sem o filtro de status.
    */
   pendingOnly?: boolean;
+  /**
+   * Aba Recusados (dono, 08/12/2026): só os itens recusados (na Seleção ou
+   * na tela do book), de todos os books fora do rascunho, para consultar e
+   * voltar para a seleção. Use com `workable: false`: o book todo trabalhado
+   * já não tem trava.
+   */
+  refusedOnly?: boolean;
 }
 
 /**
@@ -199,7 +206,7 @@ export async function listSelectionItems(
     // O nº do book filtra as linhas depois: a lista de books do filtro
     // continua com todos os books que os outros filtros deixam.
     const effective = {
-      ...(options.pendingOnly
+      ...(options.pendingOnly || options.refusedOnly
         ? { ...filters, statuses: [...CLOSED_SELECTION_STATUSES] }
         : filters),
       lotNumber: null,
@@ -249,7 +256,10 @@ export async function listSelectionItems(
     .filter((i) => !workable || openIds.has(i.lotId))
     // Recusado na tela do book: não vai para a seleção (o grupo aberto
     // pelos ids, de uma escolha já gravada, não muda).
-    .filter((i) => options.ids || !i.refusedAt)
+    .filter(
+      (i) =>
+        options.ids || (options.refusedOnly ? !!i.refusedAt : !i.refusedAt),
+    )
     // Já trabalhado (escolha gravada ou cotação aberta): sai de Itens e dos
     // Blocos Sugeridos (dono, 26/11/2026).
     .filter((i) => !options.pendingOnly || !i.workedAt)
@@ -295,9 +305,13 @@ export async function listSelectionItems(
   // Books com item a trabalhar, para o filtro do nº do book (os que o login
   // trabalha, fechados, com item não trabalhado nem recusado).
   const pendingByLot = new Map<string, number>();
-  if (options.pendingOnly)
+  // Na aba Recusados, os books com item recusado (e quantos).
+  if (options.pendingOnly || options.refusedOnly)
     for (const i of items)
-      if (!i.workedAt && !i.refusedAt && openIds.has(i.lotId))
+      if (
+        (options.refusedOnly ? !!i.refusedAt : !i.workedAt && !i.refusedAt) &&
+        openIds.has(i.lotId)
+      )
         pendingByLot.set(i.lotId, (pendingByLot.get(i.lotId) ?? 0) + 1);
   const books = lots
     .filter(

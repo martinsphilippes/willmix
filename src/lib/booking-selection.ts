@@ -102,6 +102,9 @@ export const SELECTION_TABS = [
   "blocks",
   "selection",
   "requested",
+  // Recusados (dono, 08/12/2026): os itens recusados, com "Voltar para a
+  // seleção".
+  "refused",
 ] as const;
 export type SelectionTab = (typeof SELECTION_TABS)[number];
 

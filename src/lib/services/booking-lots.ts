@@ -1971,6 +1971,57 @@ export async function refuseBookingItems(
 }
 
 /**
+ * Recusar na Seleção de itens (dono, 08/12/2026; docs/SUPPLIER_REQUESTS.md,
+ * "Recusar na Seleção e aba Recusados"): os itens marcados na aba Itens, de
+ * um ou vários books, saem da lista sem entrar numa escolha. Mesma marca da
+ * recusa na tela do book (`refusedAt` + trabalhado), mas sem a chave
+ * `bookingWorkOnLot` (ela vale só para a tela do book). Só itens de books
+ * fora do rascunho, travados para quem recusa (ou quem supervisiona); o já
+ * trabalhado fica como está. Devolve quantos foram recusados.
+ */
+export async function refuseSelectionItems(
+  user: User,
+  itemIds: readonly string[],
+): Promise<number> {
+  assertBooking(user);
+  const store = getStore();
+  const ids = [...new Set(itemIds)];
+  if (!ids.length) return 0;
+  const items = (
+    await withSchema(() => store.list("booking_items", { filter: { id: ids } }))
+  ).filter((i) => !i.workedAt && !i.refusedAt);
+  if (!items.length) return 0;
+  const lotIds = [...new Set(items.map((i) => i.lotId))];
+  const lots = (await Promise.all(lotIds.map((id) => wellmixLot(id)))).filter(
+    (l): l is BookingLot => !!l,
+  );
+  if (lots.length < lotIds.length) throw new BookingLotError("not_found");
+  if (lots.some((l) => !bookingLotLockable(l.status)))
+    throw new BookingLotError("booking_refuse_draft");
+  await assertLotsWorkable(user, lotIds);
+  const at = new Date().toISOString();
+  for (const item of items)
+    await store.update("booking_items", item.id, {
+      refusedAt: at,
+      refusedByUserId: user.id,
+    });
+  await markItemsWorked(user, items);
+  for (const lot of lots) {
+    const mine = items.filter((i) => i.lotId === lot.id);
+    await audit(
+      user,
+      "booking_item.refuse",
+      "booking_lot",
+      lot.id,
+      `Book nº ${lot.number}: ${mine.length} item(ns) recusado(s) na Seleção de itens: ${mine
+        .map((i) => i.factoryItemCode ?? i.description ?? i.id)
+        .join(", ")}`,
+    );
+  }
+  return items.length;
+}
+
+/**
  * Caminho de volta do recusado (dono, 08/12/2026; docs/BOOKING.md, "Voltar
  * para a seleção"): o item recusado (na tela do book ou por não ter sido o
  * escolhido numa comparação) deixa de ser trabalhado e volta para a aba
