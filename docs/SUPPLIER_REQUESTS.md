@@ -463,3 +463,21 @@ A consulta, que depois vira o pedido, é do **Supplier e da família do book**: 
   - Código: `jointConsultasFor`, `src/components/joint-consulta.tsx` e a fonte `src/components/composition-source.tsx`.
 - **A Seleção não trava**: o item entra na consulta e vai ao Supplier normalmente. A ocupação mínima de 98% vale no "Criar pedido" (docs/INQUIRY_ORDER.md, seção 14).
 - O book enviado pelo parceiro continua indo para a Estratégia de compra, sem consulta.
+
+
+## Mudar programação e preço na Consulta (dono, 08/12/2026)
+
+Pedido do dono: com a consulta já estruturada (`/app/supplier-requests/<id>?view=item`), ainda tem de ser possível editar a programação de entrega e o preço dos produtos; na Seleção também, sobretudo por cor, porque a cor muda o preço mesmo com o valor base do Book; e refazer o trabalho da Seleção. Respostas do dono (08/12/2026, todas as recomendadas):
+
+1. **Até quando**: até o produto entrar no pedido de compra da consulta (`orderId`), mesmo já respondido ou aprovado. Cancelado ou recusado não muda.
+2. **Com a resposta do fornecedor já dada**: o item volta para ele responder. A resposta anterior fica no Histórico (a antiga, de antes do histórico, entra nele antes de sair dos campos), a situação volta a "Aguardando fornecedor" (`open`, também o aprovado, com a aprovação desfeita e anotada no passo), a contraproposta que esperava deixa de esperar e ele recebe o aviso.
+3. **Refazer a Seleção**: a combinação que sai fica **Cancelada** na consulta ("Saiu na revisão da Seleção"); a que fica é atualizada no mesmo item; a nova entra na mesma consulta.
+4. **Preço por cor na Seleção**: por peça, na moeda do Book; a embalagem multiplica (preço × N), como antes; em branco, o do Book.
+
+Como ficou:
+
+- **Na Consulta** (tela do item, só a Wellmix com "Decidir a solicitação ao fornecedor", até o pedido): o quadro recolhido **"Mudar programação e preço"** logo abaixo do que a Wellmix precisa, com o preço (por peça, ou por embalagem no item em sets; só com "Ver preço de compra"), a quantidade total e o bloco "Programação de compra" de sempre (`RequestTermsEdit`, `_components/terms-edit.tsx`; ação `editRequestTermsAction`; serviço `editRequestTerms` em `src/lib/services/supplier-request-terms.ts`). O plano por cor do item (`colorPlan`) é refeito com as datas novas, na divisão igual em caixas master. Sem nada diferente, não grava.
+- **No Histórico**: o passo novo `terms` ("A Wellmix mudou a programação ou o preço"), com o que mudou escrito (preço de → para, entregas de → para); conta como passo da negociação (`OFFER_KINDS`). Auditoria `supplier_request.terms` com o antes e o depois.
+- **Na Seleção**: a coluna **Preço/peça** no card Variações, uma por variação (só com "Ver preço de compra"; o do Book aparece apagado no campo vazio; número ilegível trava o "Gravar escolha"). Vai em `selection_groups.packing.variations[].price` e na cópia do item de cada SKU (`skuItemOf` com `variationPrice`); a cor com preço próprio não é combinação trivial. O quadro "Variação e embalagem" mostra o preço por peça de hoje (`variantFacts.piecePrice`).
+- **Refazer a Seleção**: "Rever a escolha" da escolha já na Consulta (book da Wellmix) volta preenchida, o item não fica travado pela consulta da própria escolha e a tela avisa "Esta escolha já está na Consulta nº N…". "Gravar escolha" chama `saveAndOpenSelectionGroup`, que acha a escolha enviada com algum item em comum (`requestedGroupsFor`) e, em vez de abrir outra, revisa (`reviseGroupRequests`): casa cada combinação pela chave da variação, cancela as que saíram, atualiza as que ficaram pelo mesmo caminho da Consulta (`applyRequestTerms`, motivo "Revisão da Seleção"; o preço mudado na Consulta continua, a não ser que a Seleção digite o da cor) e abre as novas no mesmo lote. A escolha nova fica `requested` com os itens, a antiga `replaced`, e a tela volta à consulta com "Consulta atualizada pela revisão da Seleção: X mudaram, Y entraram e Z foram cancelados". Com algum item já no pedido, recusa (`selection_group_ordered`). O book enviado pelo parceiro (que vai para a Estratégia) segue como antes.
+- Sem coluna nova: o preço da cor fica no JSON `packing`, o passo `terms` no JSON `negotiation`. Textos em `src/i18n/modules/consulta-terms.ts`. Testes: `tests/unit/consulta-terms.test.ts` e `tests/e2e/consulta-terms.spec.ts`.

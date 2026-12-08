@@ -52,6 +52,11 @@ export interface PackCombo {
 export interface PackVariation {
   label: string;
   custom: boolean;
+  /**
+   * Preço por peça desta variação, na moeda do Book (dono, 08/12/2026: a cor
+   * muda o preço); nulo ou ausente = o preço do Book.
+   */
+  price?: number | null;
 }
 
 /** O que a tela manda (JSON `packing.<item>`). */
@@ -243,14 +248,19 @@ export function splitPacking(input: {
  */
 export function skuItemOf(
   item: SupplierRequestItem,
-  packing: Pick<SelectionPacking, "carton" | "cbm">,
+  packing: Pick<SelectionPacking, "carton" | "cbm"> &
+    Partial<Pick<SelectionPacking, "variations">>,
   combo: Pick<PackCombo, "variation" | "units">,
 ): SupplierRequestItem {
   const carton = packing.carton ?? item.masterCartonQty;
   const cbm = packing.carton ? packing.cbm : item.cbmPerCarton;
   const n = Math.max(1, combo.units);
   const sku = packSku(
-    { price: item.price, moq: item.moq, cbm: cbm ?? null },
+    {
+      price: variationPrice(packing, combo.variation) ?? item.price,
+      moq: item.moq,
+      cbm: cbm ?? null,
+    },
     carton ?? null,
     n,
   );
@@ -274,6 +284,21 @@ export function skuItemOf(
   };
 }
 
+/**
+ * O preço por peça digitado na Seleção para a variação (dono, 08/12/2026);
+ * nulo = o do Book.
+ */
+export function variationPrice(
+  packing: Partial<Pick<SelectionPacking, "variations">>,
+  variation: string | null,
+): number | null {
+  if (!variation) return null;
+  const price = packing.variations?.find((v) => v.label === variation)?.price;
+  return typeof price === "number" && Number.isFinite(price) && price > 0
+    ? price
+    : null;
+}
+
 /** Peças de uma linha do plano em embalagens (a quantidade da cotação do SKU). */
 export const piecesToPacks = (pieces: number, units: number) =>
   Math.round(pieces / Math.max(1, units));
@@ -294,6 +319,8 @@ export function trivialPacking(
     !p.carton &&
     !p.lines[0].artDocumentId &&
     !p.variations.some((v) => v.custom) &&
+    // Preço próprio da cor (dono, 08/12/2026): o SKU leva o preço dela.
+    !p.variations.some((v) => variationPrice(p, v.label) !== null) &&
     p.variations.length <= 1 &&
     (p.variations.length === 0 || bookColors <= 1)
   );
@@ -419,11 +446,12 @@ export function variantFacts(
       ? (v.bookCbm ?? book?.cbmPerCarton ?? null)
       : (it.cbmPerCarton ?? null),
     price: it.price ?? null,
+    // O preço por peça de hoje: a cor pode ter preço próprio e a Consulta
+    // pode mudar o preço (dono, 08/12/2026); sem preço, o do Book.
     piecePrice:
-      v.bookPrice ??
-      (it.price === null || it.price === undefined
-        ? null
-        : round6(it.price / n)),
+      it.price === null || it.price === undefined
+        ? (v.bookPrice ?? null)
+        : round6(it.price / n),
     currency: it.currency ?? null,
     moq: it.moq ?? null,
     moqPieces:

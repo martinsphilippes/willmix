@@ -16,6 +16,7 @@ import { shrink } from "@/components/photo-input";
 import { uploadDirect } from "@/components/direct-upload";
 import { uploadSelectionArtAction } from "@/app/app/actions/supplier-requests";
 import type { SelectionPacking } from "@/lib/db/schema";
+import { parseNumberInput } from "@/lib/number-input";
 import {
   MAX_PACKS,
   MAX_VARIATIONS,
@@ -136,7 +137,11 @@ export type PackingLabels = Record<
   | "combo"
   | "unitOnly"
   | "variationRepeat"
-  | "bookCarton",
+  | "bookCarton"
+  | "priceCol"
+  | "priceHint"
+  | "priceOf"
+  | "priceError",
   string
 > & {
   /** Títulos das colunas da tabela do item. */
@@ -182,7 +187,14 @@ interface ItemState {
   /** Cores do Book incluídas (nulo = todas). */
   picked: string[] | null;
   customs: CustomRow[];
+  /**
+   * Preço por peça digitado por variação (dono, 08/12/2026), pelo nome em
+   * minúsculas; vazio = o do Book.
+   */
+  prices: Record<string, string>;
 }
+
+const priceKey = (label: string) => label.toLocaleLowerCase("pt-BR");
 
 /** Arte escolhida: o arquivo (no formulário), o já subido ou a gravada. */
 type Art =
@@ -199,6 +211,7 @@ function blank(item: VariationItem): ItemState {
     mix: false,
     picked: null,
     customs: [],
+    prices: {},
   };
 }
 
@@ -219,6 +232,11 @@ function fromSaved(
     customs: saved.variations
       .filter((v) => v.custom)
       .map((v) => ({ id: newId(), text: v.label })),
+    prices: Object.fromEntries(
+      saved.variations
+        .filter((v) => typeof v.price === "number" && v.price > 0)
+        .map((v) => [priceKey(v.label), String(v.price).replace(".", ",")]),
+    ),
   };
 }
 
@@ -946,6 +964,21 @@ export function SelectionVariations({
       </section>
     ) : null;
 
+  /* ---- Preço por peça de cada variação (dono, 08/12/2026) ---- */
+  const priceText = (label: string) => st?.prices?.[priceKey(label)] ?? "";
+  const priceOf = (label: string): number | null | "error" => {
+    const text = priceText(label).trim();
+    if (!text) return null;
+    const n = parseNumberInput(text);
+    return n !== null && Number.isFinite(n) && n > 0 && n <= 1e9 ? n : "error";
+  };
+  const setPrice = (label: string, text: string) =>
+    update((s) => ({
+      ...s,
+      prices: { ...(s.prices ?? {}), [priceKey(label)]: text },
+    }));
+  const showPrices = seesPrice && !!L;
+
   /* ---- O que vai no formulário ---- */
   const payload = item
     ? JSON.stringify({
@@ -953,7 +986,10 @@ export function SelectionVariations({
         packs: validPacks,
         parentOption: st?.parentOption ?? true,
         mix,
-        variations,
+        variations: variations.map((v) => {
+          const price = showPrices ? priceOf(v.label) : null;
+          return typeof price === "number" ? { ...v, price } : v;
+        }),
       })
     : "";
 
@@ -1033,6 +1069,46 @@ export function SelectionVariations({
     })),
   ];
   const plainRow = !bookColors.length && !customRows.length;
+  // A coluna do preço por peça: só com variações e "Ver preço de compra".
+  const priceColumn = showPrices && !plainRow;
+  const bookPriceText =
+    item?.price !== null && item?.price !== undefined
+      ? `${item.currency ?? ""} ${num(item.price)}`.trim()
+      : "—";
+  const priceCell = (variation: string) => {
+    const bad = priceOf(variation) === "error";
+    return (
+      <span className="inline-flex flex-col items-end gap-0.5">
+        <input
+          type="text"
+          inputMode="decimal"
+          value={priceText(variation)}
+          placeholder={item?.price != null ? num(item.price) : ""}
+          onChange={(e) => setPrice(variation, e.target.value)}
+          onKeyDown={enterBlur}
+          aria-label={fill(L?.priceOf ?? "{variation}", { variation })}
+          title={fill(L?.priceHint ?? "", { price: bookPriceText })}
+          aria-invalid={bad || undefined}
+          className={cx(
+            "h-8 w-24 rounded-md border bg-white px-2 text-right text-sm tabular-nums text-zinc-900 focus:outline-none focus:ring-2",
+            bad
+              ? "border-red-400 focus:ring-red-200"
+              : "border-zinc-300 focus:border-brand-500 focus:ring-brand-200",
+          )}
+          data-packing-price={variation}
+        />
+        {bad ? (
+          <span
+            className="text-[11px] font-medium text-red-700"
+            role="alert"
+            data-packing-error="price"
+          >
+            {L?.priceError}
+          </span>
+        ) : null}
+      </span>
+    );
+  };
   const toggleColor = (color: string, on: boolean) =>
     update((s) => {
       const now = new Set(s.picked ?? bookColors);
@@ -1125,6 +1201,20 @@ export function SelectionVariations({
               <thead>
                 <tr>
                   <th className={th}>{labels.title}</th>
+                  {priceColumn ? (
+                    <th
+                      className={cx(th, "text-right")}
+                      title={fill(L!.priceHint, { price: bookPriceText })}
+                      data-packing-price-col
+                    >
+                      {L!.priceCol}
+                      {item.currency ? (
+                        <span className="block font-normal normal-case tracking-normal text-zinc-400">
+                          {item.currency}
+                        </span>
+                      ) : null}
+                    </th>
+                  ) : null}
                   {options.map((o) => (
                     <th
                       key={o.units}
@@ -1251,6 +1341,13 @@ export function SelectionVariations({
                           </span>
                         )}
                       </td>
+                      {priceColumn ? (
+                        <td className={cx(td, "text-right")}>
+                          {row.on && row.variation
+                            ? priceCell(row.variation)
+                            : null}
+                        </td>
+                      ) : null}
                       {options.map((o) => {
                         const c =
                           row.on && row.variation
@@ -1272,6 +1369,7 @@ export function SelectionVariations({
                     >
                       {L?.artRow}
                     </td>
+                    {priceColumn ? <td className={td} /> : null}
                     {options.map((o) => (
                       <td key={o.units} className={cx(td, "text-right")}>
                         {artCell(

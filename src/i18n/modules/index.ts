@@ -171,6 +171,7 @@ import * as divergenceLots from "./divergence-lots";
 import * as purchaseRounds from "./purchase-rounds";
 import * as colorVariants from "./color-variants";
 import * as selectionPacking from "./selection-packing";
+import * as consultaTerms from "./consulta-terms";
 import * as selectionWork from "./selection-work";
 import * as supplierPrimacy from "./supplier-primacy";
 import * as aiReferences from "./ai-references";
@@ -373,6 +374,7 @@ export const modulesPt = {
   ...purchaseRounds.pt,
   ...colorVariants.pt,
   ...selectionPacking.pt,
+  ...consultaTerms.pt,
   ...selectionWork.pt,
   ...supplierPrimacy.pt,
   ...aiReferences.pt,
@@ -581,6 +583,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...purchaseRounds.en,
   ...colorVariants.en,
   ...selectionPacking.en,
+  ...consultaTerms.en,
   ...selectionWork.en,
   ...supplierPrimacy.en,
   ...aiReferences.en,
@@ -789,6 +792,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...purchaseRounds.zh,
   ...colorVariants.zh,
   ...selectionPacking.zh,
+  ...consultaTerms.zh,
   ...selectionWork.zh,
   ...supplierPrimacy.zh,
   ...aiReferences.zh,

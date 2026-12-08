@@ -135,6 +135,9 @@ import {
   samplingRequired,
 } from "@/lib/supplier-request-sampling";
 import { SamplingNeedForm } from "../_components/sampling-need";
+import { RequestTermsEdit } from "../_components/terms-edit";
+import { requestTermsEditable } from "@/lib/services/supplier-request-terms";
+import { purchaseScheduleLabels } from "@/components/generate-labels";
 import {
   entityLinkAccess,
   linksForSupplierRequest,
@@ -245,6 +248,17 @@ export default async function SupplierRequestPage({
       ),
     );
   if (one("answered")) notices.push(t("supplierRequests.detail.answered"));
+  if (one("terms")) notices.push(t("consultaTerms.saved"));
+  // Revisão da Seleção (dono, 08/12/2026): "mudados-novos-cancelados".
+  const revisedParts = /^(\d{1,3})-(\d{1,3})-(\d{1,3})$/.exec(one("revised"));
+  if (revisedParts)
+    notices.push(
+      t("consultaTerms.selection.revised", {
+        updated: revisedParts[1],
+        opened: revisedParts[2],
+        cancelled: revisedParts[3],
+      }),
+    );
   const decided = one("decided");
   if (["approved", "declined", "cancelled"].includes(decided))
     notices.push(
@@ -897,6 +911,45 @@ export default async function SupplierRequestPage({
           }
           t={t}
         />
+        {/* Mudar programação e preço até o pedido (dono, 08/12/2026). */}
+        {wellmix &&
+        can(user, "supplierRequest.decide") &&
+        requestTermsEditable(r) ? (
+          <RequestTermsEdit
+            id={r.id}
+            price={it.price ?? null}
+            currency={it.currency ?? null}
+            quantity={r.quantity}
+            schedule={r.schedule ?? null}
+            unit={
+              packUnits > 1
+                ? t("consultaTerms.unit.packs")
+                : t("consultaTerms.unit.pieces")
+            }
+            carton={it.masterCartonQty ?? null}
+            seesPrice={seesPrice}
+            answered={r.status !== "open"}
+            labels={{
+              title: t("consultaTerms.title"),
+              hint: t(
+                packUnits > 1
+                  ? "consultaTerms.hintPacks"
+                  : "consultaTerms.hint",
+              ),
+              again: t("consultaTerms.again"),
+              price: t(
+                packUnits > 1
+                  ? "consultaTerms.pricePack"
+                  : "consultaTerms.price",
+              ),
+              priceHint: t("consultaTerms.priceHint"),
+              quantity: t("consultaTerms.quantity"),
+              save: t("consultaTerms.save"),
+              saving: t("consultaTerms.saving"),
+            }}
+            scheduleLabels={purchaseScheduleLabels(t, intl)}
+          />
+        ) : null}
       </div>
     </NegotiationSection>
   );

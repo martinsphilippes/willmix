@@ -52,6 +52,11 @@ export const pt = {
   "packing.combo": "{variation} · {pack}",
   "packing.unitOnly": "Item como está no Book",
   "packing.bookCarton": "Book: {n}",
+  "packing.price.col": "Preço/peça",
+  "packing.price.hint":
+    "Preço por peça desta variação, na moeda do Book. Em branco, vale o do Book ({price}). As embalagens multiplicam pelo número de peças.",
+  "packing.price.of": "Preço por peça de {variation}",
+  "packing.price.error": "Digite o preço só com números (ex.: 10,80).",
   "supplierRequests.error.selection_pack_carton":
     "A Qtd/caixa alterada tem de ser um número inteiro de peças.",
   "supplierRequests.error.selection_pack_units":
@@ -166,6 +171,11 @@ export const en: Record<keyof typeof pt, string> = {
   "packing.combo": "{variation} · {pack}",
   "packing.unitOnly": "Item as in the Book",
   "packing.bookCarton": "Book: {n}",
+  "packing.price.col": "Price/piece",
+  "packing.price.hint":
+    "Price per piece for this variation, in the Book currency. Blank uses the Book price ({price}). Packs multiply by the number of pieces.",
+  "packing.price.of": "Price per piece of {variation}",
+  "packing.price.error": "Type the price using numbers only (e.g. 10.80).",
   "supplierRequests.error.selection_pack_carton":
     "The changed Qty/carton must be a whole number of pieces.",
   "supplierRequests.error.selection_pack_units":
@@ -277,6 +287,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "packing.combo": "{variation} · {pack}",
   "packing.unitOnly": "Book 中的原样产品",
   "packing.bookCarton": "Book：{n}",
+  "packing.price.col": "单价/件",
+  "packing.price.hint":
+    "该变体的每件价格（Book 的币种）。留空则使用 Book 价格（{price}）。包装按件数相乘。",
+  "packing.price.of": "{variation} 的每件价格",
+  "packing.price.error": "请只输入数字（例如 10.80）。",
   "supplierRequests.error.selection_pack_carton":
     "修改后的每箱数量必须是整数件。",
   "supplierRequests.error.selection_pack_units": "每个新包装至少需要 2 件。",

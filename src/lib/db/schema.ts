@@ -3930,6 +3930,12 @@ export const SUPPLIER_REQUEST_EVENT_KINDS = [
   "answer",
   /** Wellmix continua negociando depois de aprovar uma solicitação ligada (só a Wellmix vê). */
   "keep",
+  /**
+   * Wellmix mudou a programação, a quantidade ou o preço do item na Consulta
+   * ou ao refazer a Seleção (dono, 08/12/2026): a resposta anterior fica no
+   * histórico e o item volta para o fornecedor responder.
+   */
+  "terms",
 ] as const;
 export type SupplierRequestEventKind =
   (typeof SUPPLIER_REQUEST_EVENT_KINDS)[number];
@@ -4788,8 +4794,11 @@ export interface SelectionPacking {
   parentOption: boolean;
   /** Mix de cores: uma imagem por embalagem. */
   mix: boolean;
-  /** Variações incluídas: cores do Book e as digitadas. */
-  variations: Array<{ label: string; custom: boolean }>;
+  /**
+   * Variações incluídas: cores do Book e as digitadas, com o preço por peça
+   * próprio da variação (dono, 08/12/2026; nulo ou ausente = o do Book).
+   */
+  variations: Array<{ label: string; custom: boolean; price?: number | null }>;
   /** Cada combinação (SKU): as peças no total e por data e a imagem. */
   lines: SelectionPackingLine[];
   /** As caixas de cada combinação foram digitadas (não é a divisão igual). */
