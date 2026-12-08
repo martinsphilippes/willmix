@@ -4,7 +4,7 @@ import { getStore } from "@/lib/db";
 import type { FlowEntity } from "@/lib/services/flow";
 import { orderInStepHref, stepId, type FlowStep } from "@/lib/flow";
 import { elsewhereOf, openSummary } from "@/lib/flow-open-summary";
-import { Empty, Table, Td, TextLink, Th, rowClass } from "./ui";
+import { Badge, Empty, Table, Td, TextLink, Th, rowClass } from "./ui";
 import { loadOrderCells } from "@/lib/services/order-cells";
 import {
   OrderStandardHeads,
@@ -76,6 +76,19 @@ export async function FlowAll({
         })),
       ).catch(() => null);
   const num = "whitespace-nowrap text-right tabular-nums";
+  // Encerrado (dono, 08/12/2026): o pedido encerrado que segue no passo
+  // (recebimento no CD em Retorno e Armazenagem, ou Vendas em aberto) leva o
+  // selo, para não se confundir com os pedidos em andamento.
+  const closedBadge = (status: string) =>
+    status === "CLOSED" ? (
+      <span
+        className="ml-2"
+        title={t("flow.all.closed.hint")}
+        data-flow-all-closed=""
+      >
+        <Badge tone="neutral">{t("flow.all.closed")}</Badge>
+      </span>
+    ) : null;
   return (
     <>
       <p className="mb-2 text-sm text-zinc-600">
@@ -181,6 +194,7 @@ export async function FlowAll({
                 >
                   <Td className="whitespace-nowrap font-medium text-zinc-900">
                     #{e.order.number}
+                    {closedBadge(e.order.status)}
                   </Td>
                   <OrderTermsTds
                     t={t}
@@ -229,6 +243,7 @@ export async function FlowAll({
               >
                 <Td className="whitespace-nowrap font-medium text-zinc-900">
                   #{e.order.number}
+                  {closedBadge(e.order.status)}
                 </Td>
                 {partner ? null : <Td>{supplierCell}</Td>}
                 <Td className="whitespace-nowrap">

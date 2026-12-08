@@ -12,6 +12,7 @@ import {
 } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { addDays } from "@/lib/supplier-terms";
+import { salePriceSet } from "@/lib/sales-pending";
 import { audit } from "./audit";
 import { notify } from "./notifications";
 
@@ -498,7 +499,10 @@ export async function scheduleSalesOrderDelivery(
   input: {
     deliveryDate: string;
     deliveryWindow: string | null;
-    /** Preço unitário digitado por produto (vazio: o que já está na ordem). */
+    /**
+     * Preço unitário digitado por produto, só para o produto sem preço (o
+     * que já tem preço fica como está; vazio: o que já está na ordem).
+     */
     prices: Record<string, number | null>;
   },
 ) {
@@ -506,10 +510,14 @@ export async function scheduleSalesOrderDelivery(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.deliveryDate))
     throw new SalesOrderError("delivery_date_required");
   await updateSalesOrder(user, id, {
+    // O preço que já está na ordem só se confere (dono, 08/12/2026): fica
+    // como está; o digitado vale só para o produto sem preço.
     lines: order.lines.map((l) => ({
       productId: l.productId,
       quantity: l.quantity,
-      unitPrice: input.prices[l.productId] ?? l.unitPrice,
+      unitPrice: salePriceSet(l.unitPrice)
+        ? l.unitPrice
+        : (input.prices[l.productId] ?? l.unitPrice),
     })),
     paymentConditionId: order.paymentConditionId,
     currency: order.currency,

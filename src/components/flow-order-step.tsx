@@ -886,6 +886,13 @@ export async function FlowOrderInStep({
         }
         actions={
           <span className="flex flex-wrap items-center gap-3">
+            {/* Encerrado (dono, 08/12/2026): o pedido encerrado que segue no
+                passo (recebimento no CD ou Vendas em aberto), à vista. */}
+            {order.status === "CLOSED" ? (
+              <span title={t("flow.all.closed.hint")} data-flow-order-closed="">
+                <Badge tone="neutral">{t("flow.all.closed")}</Badge>
+              </span>
+            ) : null}
             {focusRow ? (
               <TextLink href={returnTo} data-flow-order-all>
                 {t("stepProducts.back", { n: order.number })}

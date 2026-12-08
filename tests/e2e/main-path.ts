@@ -1852,13 +1852,27 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       .locator("[data-flow-sales-offer]", { hasText: "Loja Exemplo E2E" })
       .first(),
   ).toBeVisible();
-  await page.goto("/app/flow/sales/offers");
-  const productCase = page.locator("[data-flow-sales-case]").first();
+  // Oferta do produto no pedido no passo (dono, 08/12/2026): fica ligada ao
+  // pedido e ao produto; o histórico da lista mostra o produto e o pedido.
+  await page.goto(`/app/flow/sales/offers/${salesOrderId}`);
+  const productCase = page
+    .locator("[data-flow-sales-work=offer] [data-flow-sales-case]")
+    .first();
   await productCase.locator("[data-flow-sales-to]").fill("Rede Exemplo E2E");
   await Promise.all([
-    page.waitForURL(/\/app\/flow\/sales\/offers\?saved=1/),
+    page.waitForURL(
+      new RegExp(`/app/flow/sales/offers/${salesOrderId}\\?saved=1`),
+    ),
     productCase.locator("[data-flow-sales-submit]").click(),
   ]);
+  await expect(
+    page
+      .locator('[data-flow-sales-offer-link="order"]', {
+        hasText: "Rede Exemplo E2E",
+      })
+      .first(),
+  ).toBeVisible();
+  await page.goto("/app/flow/sales/offers");
   await expect(
     page
       .locator("[data-flow-sales-offer]", { hasText: "Rede Exemplo E2E" })

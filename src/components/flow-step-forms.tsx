@@ -147,10 +147,15 @@ export async function FlowSalesWork({
     }
   }
   const returnTo = pathOf(step);
-  const what = (o: { orderId: string | null; productId: string | null }) =>
-    o.orderId
-      ? `#${orders.find((x) => x.id === o.orderId)?.number ?? "—"}`
-      : (products.find((x) => x.id === o.productId)?.name ?? "—");
+  const orderNo = (id: string) =>
+    `#${orders.find((x) => x.id === id)?.number ?? "—"}`;
+  // Amostra: o pedido. Produto: o nome e, na oferta gravada no pedido no
+  // passo (dono, 08/12/2026), o pedido junto ("Copo · #123").
+  const what = (o: { orderId: string | null; productId: string | null }) => {
+    if (sample) return o.orderId ? orderNo(o.orderId) : "—";
+    const name = products.find((x) => x.id === o.productId)?.name ?? "—";
+    return o.orderId ? `${name} · ${orderNo(o.orderId)}` : name;
+  };
   return (
     <section className="mt-6 space-y-4" data-flow-sales={kind}>
       {cases.length ? (

@@ -4,8 +4,15 @@ import { isWellmix } from "@/lib/auth/permissions";
 import { recordSalesOfferAction } from "@/app/app/actions/sales-offers";
 import { scheduleSalesOrderAction } from "@/app/app/actions/sales-orders";
 import type { DictionaryKey } from "@/i18n/dictionaries";
+import {
+  offerCountsFor,
+  productOfferedInOrder,
+  productsCountText,
+  salePriceSet,
+  salesPendingText,
+} from "@/lib/sales-pending";
 import { ActionError } from "./action-error";
-import { Alert, Card, Input, LinkButton, formatDate } from "./ui";
+import { Alert, Card, Input, LinkButton, formatDate, formatMoney } from "./ui";
 import { SubmitButton } from "./submit-button";
 import {
   StepActionBlock,
@@ -120,11 +127,8 @@ export async function SalesSampleWork({
           t={t}
           title={t("flow.sales.sample.detail")}
           by={t("flow.sales.by.sales")}
-          facts={
-            products
-              ? t("flow.sales.products", { count: String(products) })
-              : null
-          }
+          // "3 amostras a oferecer" (dono, 08/12/2026).
+          facts={products ? salesPendingText(t, "samples", products) : null}
           data={{ "data-flow-sales-case": order.id }}
         >
           <form
@@ -284,9 +288,11 @@ export async function RealMediaStepAction({
 /**
  * Vendas → Ofertas no pedido no passo (dono, 08/12/2026; docs/FLOW_MENU.md,
  * "Decisões do dono sobre os passos parados"): os produtos deste pedido com
- * a venda ativada (foto real aprovada) ainda não oferecidos, cada um com o
- * registro de a quem foi oferecido (o mesmo da lista do passo), e as ofertas
- * já feitas no "Já feito". Só a Wellmix.
+ * a venda ativada (foto real aprovada) ainda não oferecidos neste pedido,
+ * cada um com o registro de a quem foi oferecido, que grava a oferta ligada
+ * ao pedido e ao produto (`sales_offers.orderId`), e no "Já feito" a quem
+ * cada produto deste pedido foi oferecido (as do pedido e as antigas, sem
+ * pedido, que valem para o produto). Só a Wellmix.
  */
 export async function SalesOfferWork({
   t,
@@ -308,7 +314,7 @@ export async function SalesOfferWork({
   ).filter((m) => !!m.productId);
   if (!media.length) return null;
   const productIds = [...new Set(media.map((m) => m.productId!))];
-  const [items, offers] = await Promise.all([
+  const [items, all] = await Promise.all([
     store.list("order_items", { filter: { orderId: order.id } }),
     store
       .list("sales_offers", {
@@ -316,6 +322,10 @@ export async function SalesOfferWork({
       })
       .catch(() => []),
   ]);
+  // As ofertas que valem neste pedido: as dele e as antigas, sem pedido.
+  const offers = all
+    .filter((o) => productIds.some((id) => offerCountsFor(o, id, order.id)))
+    .sort((a, b) => a.offeredAt.localeCompare(b.offeredAt));
   const nameOf = (productId: string) =>
     items.find((i) => i.productId === productId)?.name ?? productId;
   const names = new Map(
@@ -327,7 +337,7 @@ export async function SalesOfferWork({
     ).map((u) => [u.id, u.name]),
   );
   const open = productIds
-    .filter((id) => !offers.some((o) => o.productId === id))
+    .filter((id) => !productOfferedInOrder(offers, id, order.id))
     .map((productId) => (
       <StepActionBlock
         key={productId}
@@ -343,6 +353,8 @@ export async function SalesOfferWork({
         >
           <input type="hidden" name="kind" value="product" />
           <input type="hidden" name="returnTo" value={returnTo} />
+          {/* A oferta é do pedido e do produto (dono, 08/12/2026). */}
+          <input type="hidden" name="orderId" value={order.id} />
           <input type="hidden" name="productId" value={productId} />
           <label className="text-xs text-zinc-600">
             {t("flow.sales.offeredTo")}
@@ -371,7 +383,11 @@ export async function SalesOfferWork({
     info: `${nameOf(o.productId ?? "")} · ${o.offeredTo}`,
     by: names.get(o.offeredByUserId) ?? "—",
     at: formatDate(o.offeredAt, t),
-    data: { "data-flow-sales-done": "offer" },
+    data: {
+      "data-flow-sales-done": "offer",
+      // A oferta ligada a este pedido ("order") ou a antiga, sem pedido.
+      "data-flow-sales-offer-link": o.orderId ? "order" : "product",
+    },
   }));
   return (
     <Card title={t("stepActions.title")}>
@@ -435,7 +451,10 @@ export async function SalesSaleWork({
         facts={t("flow.sales.sale.facts", {
           n: String(so.number),
           customer: customerOf(so.customerId),
-          count: String(new Set(so.lines.map((l) => l.productId)).size),
+          products: productsCountText(
+            t,
+            new Set(so.lines.map((l) => l.productId)).size,
+          ),
         })}
         data={{ "data-flow-sales-sale": so.id }}
       >
@@ -454,20 +473,33 @@ export async function SalesSaleWork({
                 <span className="text-xs text-zinc-500 tabular-nums">
                   {l.quantity} {l.unit}
                 </span>
-                {/* Moeda antes do valor (docs/ARQUITETURA.md). */}
-                <label className="flex items-center gap-1 text-xs text-zinc-600">
-                  {t("flow.sales.sale.price")}
-                  <span className="font-medium">{so.currency}</span>
-                  <Input
-                    dense
-                    name={`unitPrice_${l.productId}`}
-                    inputMode="decimal"
-                    defaultValue={l.unitPrice ?? ""}
-                    required={!l.unitPrice}
-                    className="w-28"
-                    data-flow-sales-sale-price
-                  />
-                </label>
+                {/* Moeda antes do valor (docs/ARQUITETURA.md). O preço que
+                    já está na ordem só se confere, sem campo (dono,
+                    08/12/2026); o que falta se preenche aqui. */}
+                {salePriceSet(l.unitPrice) ? (
+                  <span
+                    className="flex items-center gap-1 text-xs text-zinc-600"
+                    data-flow-sales-sale-price-fixed
+                  >
+                    {t("flow.sales.sale.price")}
+                    <span className="font-medium text-zinc-900 tabular-nums">
+                      {formatMoney(l.unitPrice, so.currency, t)}
+                    </span>
+                  </span>
+                ) : (
+                  <label className="flex items-center gap-1 text-xs text-zinc-600">
+                    {t("flow.sales.sale.price")}
+                    <span className="font-medium">{so.currency}</span>
+                    <Input
+                      dense
+                      name={`unitPrice_${l.productId}`}
+                      inputMode="decimal"
+                      required
+                      className="w-28"
+                      data-flow-sales-sale-price
+                    />
+                  </label>
+                )}
               </li>
             ))}
           </ul>
