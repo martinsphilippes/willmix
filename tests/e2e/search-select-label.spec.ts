@@ -113,7 +113,13 @@ test("Lista simples controlada: a escolha feita pela pessoa fica", async ({
     page.locator("[data-order-terms-origin] [data-search-select-input]"),
   ).toHaveCount(0);
   await select.focus();
+  // ↓ vai para o próximo campo sem trocar o país (setas entre os campos,
+  // dono, 08/12/2026); pelo teclado, a escolha é pela letra.
   await page.keyboard.press("ArrowDown");
+  await expect(select).not.toBeFocused();
+  await expect(select).toHaveValue("");
+  await select.focus();
+  await page.keyboard.press("c");
   await expect(select).toHaveValue("CHINA");
   // O grupo de produto abre com as famílias do país escolhido.
   await expect(
