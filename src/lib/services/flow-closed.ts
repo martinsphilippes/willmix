@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getStore } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
+import { productOfferedInOrder } from "@/lib/sales-pending";
 import {
   flowClosedCounts,
   type SalesFlowStep,
@@ -71,7 +72,8 @@ const earliest = (dates: (string | null | undefined)[]) =>
  * - Amostras: a amostra conferida no show room (samples_brazil_received) e
  *   ainda não oferecida: os produtos do pedido.
  * - Ofertas: o produto com a venda ativada (foto real aprovada) e ainda não
- *   oferecido.
+ *   oferecido neste pedido (a oferta ligada ao pedido; a antiga, sem pedido,
+ *   vale para o produto em todos).
  * - Venda: a ordem de venda em rascunho ligada ao pedido (entrega a agendar
  *   com o cliente; mapa V7/V8).
  */
@@ -95,14 +97,17 @@ export const salesPendingByOrder = cache(
     const offeredOrders = new Set(
       offers.filter((o) => o.kind === "sample").map((o) => o.orderId),
     );
-    const offeredProducts = new Set(
-      offers.filter((o) => o.kind === "product").map((o) => o.productId),
-    );
+    // A oferta do produto é do pedido (dono, 08/12/2026): a gravada no
+    // pedido no passo vale só para ele; a antiga, sem pedido, para o produto
+    // em todos os pedidos (`productOfferedInOrder`).
+    const productOffers = offers.filter((o) => o.kind === "product");
     const sampleSteps = arrived.filter(
       (x) => doneStep(x) && !offeredOrders.has(x.orderId),
     );
     const media = approved.filter(
-      (m) => !!m.productId && !offeredProducts.has(m.productId),
+      (m) =>
+        !!m.productId &&
+        !productOfferedInOrder(productOffers, m.productId, m.orderId),
     );
     const sales = drafts.filter((d) => !!d.purchaseOrderId);
     const orderIds = [
@@ -130,10 +135,12 @@ export const salesPendingByOrder = cache(
       key: SalesFlowStep,
       products: string[],
       since: string | null,
+      count?: number,
     ) => {
       if (!live.has(orderId) || !products.length) return;
       const row = out.get(orderId) ?? {};
-      row[key] = { products: [...new Set(products)], since };
+      const unique = [...new Set(products)];
+      row[key] = { products: unique, since, count: count ?? unique.length };
       out.set(orderId, row);
     };
     for (const orderId of new Set(sampleSteps.map((x) => x.orderId))) {
@@ -164,6 +171,8 @@ export const salesPendingByOrder = cache(
         "sale",
         mine.flatMap((d) => d.lines.map((l) => l.name)),
         earliest(mine.map((d) => d.createdAt)),
+        // Venda: quantas ordens de venda a agendar (dono, 08/12/2026).
+        mine.length,
       );
     }
     return out;

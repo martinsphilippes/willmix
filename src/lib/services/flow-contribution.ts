@@ -20,6 +20,7 @@ import {
 } from "@/lib/flow-progress";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { parseSampleOrder } from "@/lib/sample-order";
+import { salesPendingKey } from "@/lib/sales-pending";
 import { openImportStepKeys } from "./import-flow";
 import {
   downPaymentStateOf,
@@ -66,6 +67,12 @@ export type SalesFlowStep = (typeof SALES_FLOW_STEPS)[number];
 export interface SalesPending {
   products: string[];
   since: string | null;
+  /**
+   * Quantos esperam, na unidade do passo (dono, 08/12/2026): amostras e
+   * produtos sem oferta contam os produtos; a Venda, as ordens de venda a
+   * agendar. Sem valor, os produtos.
+   */
+  count?: number;
 }
 
 /** O que a regra lê de um pedido. */
@@ -259,14 +266,17 @@ function salesFlowEntries(sales: OrderFlowInput["sales"]): FlowEntry[] {
   for (const key of SALES_FLOW_STEPS) {
     const pending = sales?.[key];
     if (!pending?.products.length) continue;
+    // "1 amostra a oferecer", "2 produtos sem oferta", "3 ordens de venda a
+    // agendar" (dono, 08/12/2026: singular e plural, sem "produto(s)").
+    const count = pending.count ?? pending.products.length;
     out.push({
       step: `sales/${key}`,
       item: {
         kind: "case",
         title: {
-          title: `flow.all.sales.${key}` as DictionaryKey,
-          detail: `flow.all.sales.${key}` as DictionaryKey,
-          values: { count: pending.products.length },
+          title: salesPendingKey(key, count),
+          detail: salesPendingKey(key, count),
+          values: { count },
         },
         products: pending.products,
       },

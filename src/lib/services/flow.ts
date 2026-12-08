@@ -296,9 +296,12 @@ export const flowSalesCasesFor = cache(
         detail: "",
         text: {
           title: "flow.sales.sample.title",
-          detail: products
-            ? "flow.sales.sample.detailCount"
-            : "flow.sales.sample.detail",
+          // "(1 amostra)" / "(3 amostras)" (dono, 08/12/2026).
+          detail: !products
+            ? "flow.sales.sample.detail"
+            : products === 1
+              ? "flow.sales.sample.detailCount.one"
+              : "flow.sales.sample.detailCount",
           values: { n: order.number, count: products },
         },
         link: `/app/flow/sales/samples/${order.id}`,
@@ -378,7 +381,10 @@ export const flowSalesCasesFor = cache(
         detail: customer,
         text: {
           title: "flow.sales.sale.title",
-          detail: "flow.sales.sale.detail",
+          detail:
+            products === 1
+              ? "flow.sales.sale.detail.one"
+              : "flow.sales.sale.detail",
           values: { n: so.number, customer, count: products },
         },
         link: order

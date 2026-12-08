@@ -18,6 +18,7 @@ import {
   summarizeNow,
 } from "@/lib/step-products";
 import { loadOrderCells } from "@/lib/services/order-cells";
+import { salesSummaryText, type SalesStepKey } from "@/lib/sales-pending";
 import { turnTone, turnWaitingKey, type TurnParty } from "@/lib/turn";
 import { FlowCases, caseDetail, caseTitle } from "./flow-cases";
 import { productPhotoList } from "@/lib/services/product-list";
@@ -167,6 +168,11 @@ export async function StepOrdersTable({
   const nowrap = "whitespace-nowrap";
   const num = "whitespace-nowrap text-right tabular-nums";
   const totalProducts = list.reduce((n, r) => n + r.mineProducts.size, 0);
+  const salesStep =
+    step.block === "sales" &&
+    (step.key === "samples" || step.key === "offers" || step.key === "sale")
+      ? (step.key as SalesStepKey)
+      : null;
   const actionName = (base: string) =>
     t(`stepProducts.action.${base}` as DictionaryKey);
   const laneName = (lane: string) =>
@@ -177,10 +183,20 @@ export async function StepOrdersTable({
       {list.length ? (
         <>
           <p className="text-sm text-zinc-600" data-step-orders-count>
-            {t("stepOrders.count", {
-              n: String(list.length),
-              products: String(totalProducts),
-            })}
+            {/* Vendas (dono, 08/12/2026): o que espera na unidade do passo,
+                no singular ou no plural ("1 pedido · 3 amostras a
+                oferecer"); a pendência de Vendas não traz itens por produto. */}
+            {salesStep
+              ? salesSummaryText(
+                  t,
+                  salesStep,
+                  list.length,
+                  list.flatMap((r) => r.tasks),
+                )
+              : t("stepOrders.count", {
+                  n: String(list.length),
+                  products: String(totalProducts),
+                })}
           </p>
           <div data-step-orders>
             <Table alwaysSearch>
