@@ -50,7 +50,11 @@ export function openSummary(
       }
     } else if (item.kind === "import")
       label = t(`importFlow.step.${item.key}` as DictionaryKey);
-    else label = item.title ? t(item.title.detail, item.title.values) : "—";
+    else {
+      label = item.title ? t(item.title.detail, item.title.values) : "—";
+      // Vendas (dono, 08/12/2026): os produtos que esperam no passo.
+      for (const name of item.products ?? []) products.add(name);
+    }
     const group = groups.get(where) ?? new Map<string, number>();
     group.set(label, (group.get(label) ?? 0) + 1);
     groups.set(where, group);

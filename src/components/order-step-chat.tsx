@@ -54,11 +54,14 @@ const STEP_PARTIES: Record<string, PartyType[]> = {
   "delivery/storage": ["carrier", "supplier"], // E20, E25 a E27
   // Vendas (conferência dos passos estacionados, 07/12/2026): Amostras e
   // Ofertas são só da Wellmix (E23 vendas:R, gp:A, mkt:C; V2 vendas:R,
-  // dono:A, mkt:C, cliente:I), sem conversa com o fornecedor; na Venda, o
-  // cliente (V7 e o pós-venda).
+  // dono:A, mkt:C, cliente:I), sem conversa com o fornecedor. Na Venda
+  // (dono, 08/12/2026), o passo é das ordens de venda do pedido de compra: o
+  // cliente delas não é parte do pedido de compra (o cliente dele é a
+  // Wellmix), então também sem conversa; a do cliente fica na ordem de venda
+  // e o pós-venda ("Avalie a compra"), nas Pendências dele.
   "sales/samples": [],
   "sales/offers": [],
-  "sales/sale": ["customer"],
+  "sales/sale": [],
 };
 
 /** Empresas de cada passo com quem a Wellmix conversa ali. */

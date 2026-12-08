@@ -299,7 +299,8 @@ export const pt = {
   "flow.help.sales.offers":
     "Oferta ativa aos clientes: o produto com a venda ativada (foto real aprovada), a oferecer a um cliente, com o registro de a quem foi oferecido.",
   "flow.step.sales.sale": "Venda",
-  "flow.help.sales.sale": "Pedidos de clientes, ordem de venda e pós-venda.",
+  "flow.help.sales.sale":
+    "Ordens de venda com a entrega a agendar com o cliente, e o pós-venda.",
   "flow.step.sales.portfolio": "Carteira e atendimento",
   "flow.help.sales.portfolio":
     "Clientes acompanhados, dias sem atendimento confirmado e o prazo; registrar o atendimento e mandar o link para o cliente confirmar.",
@@ -315,6 +316,28 @@ export const pt = {
   "flow.step.registry.products": "Produtos",
   "flow.help.registry.products":
     "NCM a classificar e fichas mestre incompletas.",
+  "flow.all.productionNext": "Próximo acompanhamento em {date}",
+  "flow.all.sales.samples": "{count} produto(s) com a amostra a oferecer",
+  "flow.all.sales.offers": "{count} produto(s) com a venda ativada a oferecer",
+  "flow.all.sales.sale":
+    "{count} produto(s) com a entrega a agendar com o cliente",
+  "flow.sales.sample.detailCount":
+    "Oferecer a amostra a um cliente e registrar a quem ({count} produto(s))",
+  "flow.sales.products": "{count} produto(s)",
+  "flow.sales.product.offered": "Produto oferecido",
+  "flow.sales.sale.title": "Ordem de venda nº {n}: {customer}",
+  "flow.sales.sale.detail":
+    "Agendar a entrega com o cliente ({count} produto(s))",
+  "flow.sales.sale.action": "Agendar a entrega com o cliente",
+  "flow.sales.sale.facts":
+    "Ordem de venda nº {n} · {customer} · {count} produto(s)",
+  "flow.sales.sale.price": "Preço unitário",
+  "flow.sales.sale.submit": "Agendar a entrega e confirmar",
+  "flow.sales.sale.open": "Abrir a ordem de venda",
+  "flow.sales.sale.done": "Entrega agendada com o cliente",
+  "flow.sales.sale.doneInfo": "Ordem de venda nº {n} · {customer} · {date}",
+  "flow.sales.sale.scheduled":
+    "Entrega agendada: a ordem de venda foi confirmada e entrou na agenda de entregas.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -614,7 +637,8 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.help.sales.offers":
     "Active offers to customers: products with the sale activated (real photo approved), to offer to a customer, recording to whom.",
   "flow.step.sales.sale": "Sale",
-  "flow.help.sales.sale": "Customer requests, sales order and after-sales.",
+  "flow.help.sales.sale":
+    "Sales orders with the delivery to schedule with the customer, and after-sales.",
   "flow.step.sales.portfolio": "Accounts and customer service",
   "flow.help.sales.portfolio":
     "Followed customers, days without a confirmed contact and the deadline; record a contact and send the link for the customer to confirm.",
@@ -630,6 +654,28 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.registry.products": "Products",
   "flow.help.registry.products":
     "NCM to classify and incomplete master sheets.",
+  "flow.all.productionNext": "Next follow-up on {date}",
+  "flow.all.sales.samples": "{count} product(s) with the sample to offer",
+  "flow.all.sales.offers": "{count} product(s) with sales enabled to offer",
+  "flow.all.sales.sale":
+    "{count} product(s) with the delivery to schedule with the customer",
+  "flow.sales.sample.detailCount":
+    "Offer the sample to a customer and record to whom ({count} product(s))",
+  "flow.sales.products": "{count} product(s)",
+  "flow.sales.product.offered": "Product offered",
+  "flow.sales.sale.title": "Sales order no. {n}: {customer}",
+  "flow.sales.sale.detail":
+    "Schedule the delivery with the customer ({count} product(s))",
+  "flow.sales.sale.action": "Schedule the delivery with the customer",
+  "flow.sales.sale.facts":
+    "Sales order no. {n} · {customer} · {count} product(s)",
+  "flow.sales.sale.price": "Unit price",
+  "flow.sales.sale.submit": "Schedule the delivery and confirm",
+  "flow.sales.sale.open": "Open the sales order",
+  "flow.sales.sale.done": "Delivery scheduled with the customer",
+  "flow.sales.sale.doneInfo": "Sales order no. {n} · {customer} · {date}",
+  "flow.sales.sale.scheduled":
+    "Delivery scheduled: the sales order was confirmed and is on the delivery schedule.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -905,7 +951,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.help.sales.offers":
     "主动向客户推荐：已开始销售的产品（实拍照片已批准），向客户推荐并记录推荐给谁。",
   "flow.step.sales.sale": "销售",
-  "flow.help.sales.sale": "客户需求、销售订单和售后。",
+  "flow.help.sales.sale": "待与客户约定送货的销售订单，以及售后。",
   "flow.step.sales.portfolio": "客户组合与拜访",
   "flow.help.sales.portfolio":
     "跟进的客户、未确认拜访的天数和期限；登记拜访并发送链接给客户确认。",
@@ -919,4 +965,22 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.help.finance.finance": "供应商定金、付款和到期发票。",
   "flow.step.registry.products": "产品",
   "flow.help.registry.products": "待归类的 NCM 和不完整的主数据表。",
+  "flow.all.productionNext": "下次跟进：{date}",
+  "flow.all.sales.samples": "{count} 个产品的样品待推荐",
+  "flow.all.sales.offers": "{count} 个已开始销售的产品待推荐",
+  "flow.all.sales.sale": "{count} 个产品待与客户约定送货",
+  "flow.sales.sample.detailCount":
+    "向客户提供样品并记录提供给谁（{count} 个产品）",
+  "flow.sales.products": "{count} 个产品",
+  "flow.sales.product.offered": "产品已推荐",
+  "flow.sales.sale.title": "销售订单 {n}：{customer}",
+  "flow.sales.sale.detail": "与客户约定送货（{count} 个产品）",
+  "flow.sales.sale.action": "与客户约定送货",
+  "flow.sales.sale.facts": "销售订单 {n} · {customer} · {count} 个产品",
+  "flow.sales.sale.price": "单价",
+  "flow.sales.sale.submit": "约定送货并确认",
+  "flow.sales.sale.open": "打开销售订单",
+  "flow.sales.sale.done": "已与客户约定送货",
+  "flow.sales.sale.doneInfo": "销售订单 {n} · {customer} · {date}",
+  "flow.sales.sale.scheduled": "已约定送货：销售订单已确认并进入送货日程。",
 };

@@ -51,9 +51,18 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       const step = `/app/flow/production/production/${orderId}`;
       await login(page, "admin@wellmix.com");
       await page.goto("/app/flow/production/production?tab=all");
-      await expect(
-        page.locator(`[data-flow-all-order="${orderId}"]`).first(),
-      ).toBeVisible();
+      const row = page.locator(`[data-flow-all-order="${orderId}"]`).first();
+      await expect(row).toBeVisible();
+      // Decisão 6 (dono, 08/12/2026): o próximo acompanhamento na linha,
+      // como informação; não é pendência antes do dia (a aba Pendências e o
+      // menu não contam este pedido).
+      await expect(row.locator("[data-flow-all-open]")).toContainText(
+        /Próximo acompanhamento em \d{2}\/\d{2}/,
+      );
+      await page.goto("/app/flow/production/production");
+      await expect(page.locator(`[data-step-order="${orderId}"]`)).toHaveCount(
+        0,
+      );
       await page.goto(step);
       await expect(page.locator("[data-production-plan]")).toBeVisible();
       // A Wellmix registra os dados da produção no lugar do fornecedor.
@@ -61,14 +70,60 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         "você registra no lugar dela",
       );
       expect(await chatParties(page)).toEqual(["supplier"]);
-      // Fornecedor e cliente: a tela do passo é só da Wellmix
-      // (docs/FLOW_MENU.md); o fornecedor registra pelo cartão de produção
-      // do pedido.
+      // Decisão 1 (dono, 08/12/2026; mapa R1 forn:R): o fornecedor abre
+      // Produção → Produção, só com os pedidos dele, e registra pelo mesmo
+      // formulário do cartão de produção, sem o "no lugar dela".
       await asProfile(page, "role:supplier");
-      expect(await statusOf(page, step)).toBe(404);
+      expect(await statusOf(page, step)).toBe(200);
+      await expect(page.locator("[data-production-plan] form")).toBeVisible();
+      await expect(page.locator("[data-production-plan]")).not.toContainText(
+        "você registra no lugar dela",
+      );
       // Cliente: o passo não é dele.
       await asProfile(page, "role:customer");
       expect(await statusOf(page, step)).toBe(404);
+      expect(
+        await statusOf(page, `/app/flow/production/pre-production/${orderId}`),
+      ).toBe(404);
+      // O fornecedor do pedido, com o login dele: o passo no menu, o pedido
+      // em "Todos no passo" com o próximo acompanhamento e a mudança do ETD
+      // com o motivo (fica no histórico do ETD).
+      await login(page, "supplier.a@china.com");
+      await page.goto("/app/flow/production/production?tab=all");
+      await expect(
+        page.locator('[data-nav-link="/app/flow/production/production"]'),
+      ).not.toHaveCount(0);
+      const mine = page.locator(`[data-flow-all-order="${orderId}"]`).first();
+      await expect(mine).toBeVisible();
+      // O login do fornecedor abre o portal em chinês ("下次跟进：DD/MM").
+      await expect(mine.locator("[data-flow-all-open]")).toContainText(
+        /(Próximo acompanhamento em |下次跟进：)\d{2}\/\d{2}/,
+      );
+      await page.goto(step);
+      const plan = page.locator("[data-production-plan] form");
+      const etd = plan.locator("[data-production-etd]");
+      const next = new Date(
+        Date.parse(`${await etd.inputValue()}T12:00:00Z`) + 2 * 86_400_000,
+      )
+        .toISOString()
+        .slice(0, 10);
+      await etd.fill(next);
+      await plan.locator("input[name=etdReason]").fill("Atraso no material");
+      await Promise.all([
+        page.waitForURL(/production=saved/),
+        plan.locator("[data-production-save]").click(),
+      ]);
+      expect(page.url()).not.toContain("error=");
+      expect(page.url()).toContain(step);
+      await expect(page.locator("[data-production-data]")).toBeVisible();
+      await expect(page.getByText("Atraso no material").first()).toBeAttached();
+      // Fornecedor B: o pedido não é dele.
+      await login(page, "supplier.b@china.com");
+      expect(await statusOf(page, step)).toBe(404);
+      await page.goto("/app/flow/production/production?tab=all");
+      await expect(
+        page.locator(`[data-flow-all-order="${orderId}"]`),
+      ).toHaveCount(0);
     },
 
     // Produção → Logística (R17/R18): container vazio na fábrica, do
@@ -175,12 +230,44 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
           404,
         );
         expect(await statusOf(page, "/app/flow/sales/offers")).toBe(404);
+        expect(await statusOf(page, `/app/flow/sales/sale/${orderId}`)).toBe(
+          404,
+        );
       }
+      await asProfile(page, "");
+      // Decisão 5 (dono, 08/12/2026): sem o "oferecer a amostra" embaixo da
+      // lista; a linha leva ao pedido no passo.
+      await page.goto("/app/flow/sales/samples");
+      await expect(
+        page.locator(`[data-step-order="${orderId}"] [data-step-order-open]`),
+      ).toHaveAttribute("href", `/app/flow/sales/samples/${orderId}`);
+      await expect(page.locator("[data-flow-sales-case]")).toHaveCount(0);
+      await expect(page.locator("[data-flow-sales-submit]")).toHaveCount(0);
+      // Decisão 4b: "Todos no passo" de Amostras e Ofertas conta o pedido
+      // enquanto há produto em aberto, com quantos.
+      for (const key of ["samples", "offers"]) {
+        await page.goto(`/app/flow/sales/${key}?tab=all`);
+        const row = page.locator(`[data-flow-all-order="${orderId}"]`);
+        await expect(row).toBeVisible();
+        await expect(row.locator("[data-flow-all-open-products]")).toHaveText(
+          /^[1-9]\d*$/,
+        );
+        await expect(row.locator("[data-flow-all-open]")).toContainText(
+          "produto(s)",
+        );
+      }
+      // Ofertas: o pedido no passo tem o registro de cada produto.
+      await page.goto(`/app/flow/sales/offers/${orderId}`);
+      await expect(
+        page.locator(
+          "[data-flow-sales-work=offer] [data-flow-sales-case] form",
+        ),
+      ).not.toHaveCount(0);
     },
 
     // Entrega → Retorno: descarga e contagem feitas na Armazenagem; falta o
     // RIC, a devolução do container e o fechamento.
-    delivered: async ({ orderId }) => {
+    delivered: async ({ orderId, orderNumber }) => {
       await login(page, "admin@wellmix.com");
       const storage = `/app/flow/delivery/storage/${orderId}`;
       await page.goto(storage);
@@ -227,10 +314,79 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       });
       await expect(ric).toContainText("você registra no lugar dela");
       expect(await chatParties(page)).toEqual(["shipping_line", "carrier"]);
+      // Decisão 4a (dono, 08/12/2026): o pedido encerrado segue em "Todos no
+      // passo" do Retorno enquanto o recebimento (RIC, devolução) está aberto.
+      await page.goto("/app/flow/delivery/return?tab=all");
+      await expect(
+        page.locator(`[data-flow-all-order="${orderId}"]`),
+      ).toBeVisible();
       await asProfile(page, "role:customer");
       expect(await statusOf(page, `/app/flow/delivery/return/${orderId}`)).toBe(
         404,
       );
+      await asProfile(page, "");
+
+      // Decisão 2 (dono, 08/12/2026; mapa V7/V8): a ordem de venda aberta
+      // com a mercadoria do pedido fica em Vendas → Venda até a entrega ser
+      // agendada com o cliente. A amostra oferecida (caminho principal) fecha
+      // com o cliente: nasce a ordem de venda em rascunho.
+      await page.goto("/app/flow/sales/samples");
+      const offer = page
+        .locator("[data-flow-sales-offer]", { hasText: `#${orderNumber}` })
+        .filter({ has: page.locator("[data-offer-decide]") })
+        .first();
+      await offer.locator("[data-party-picker-input]").fill("loja");
+      await offer
+        .locator('[data-party-picker-option="cliente-joao"]')
+        .first()
+        .click();
+      await offer.locator("input[name=quantity]").fill("2");
+      await Promise.all([
+        page.waitForURL(/\/app\/sales-orders\/[^/?]+\?created=1/),
+        offer.locator("[data-offer-closed]").click(),
+      ]);
+      // Pendências e "Todos no passo": a linha do pedido, com os produtos.
+      const sale = `/app/flow/sales/sale/${orderId}`;
+      await page.goto("/app/flow/sales/sale");
+      await expect(
+        page.locator(`[data-step-order="${orderId}"] [data-step-order-open]`),
+      ).toHaveAttribute("href", sale);
+      await page.goto("/app/flow/sales/sale?tab=all");
+      const saleRow = page.locator(`[data-flow-all-order="${orderId}"]`);
+      await expect(saleRow.locator("[data-flow-all-open-products]")).toHaveText(
+        /^[1-9]\d*$/,
+      );
+      // No pedido no passo: agendar a entrega (preço, dia e janela) confirma
+      // a ordem, que vai para a agenda e sai do passo.
+      await page.goto(sale);
+      expect(await chatParties(page)).toEqual([]);
+      const block = page.locator("[data-flow-sales-sale]").first();
+      await expect(block).toContainText("Quem faz: Comercial / Vendas");
+      for (const price of await block
+        .locator("[data-flow-sales-sale-price]")
+        .all())
+        await price.fill("10,00");
+      await block.locator("[data-flow-sales-sale-date]").fill("2027-01-15");
+      await block.locator("input[name=deliveryWindow]").fill("Manhã");
+      await Promise.all([
+        page.waitForURL(/scheduled=1/),
+        block.locator("[data-flow-sales-sale-submit]").click(),
+      ]);
+      await expect(
+        page.locator("[data-flow-sales-sale-scheduled]"),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-flow-sales-done="sale"]').first(),
+      ).toBeVisible();
+      await expect(page.locator("[data-flow-sales-sale]")).toHaveCount(0);
+      await page.goto("/app/flow/sales/sale");
+      await expect(page.locator(`[data-step-order="${orderId}"]`)).toHaveCount(
+        0,
+      );
+      for (const profile of ["role:customer", "role:supplier"]) {
+        await asProfile(page, profile);
+        expect(await statusOf(page, sale)).toBe(404);
+      }
     },
   });
 });

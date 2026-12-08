@@ -91,9 +91,10 @@ export async function FlowSalesWork({
 }) {
   const sample = step.key === "samples";
   const kind = sample ? "sample" : "product";
-  const cases = tasks.filter(
-    (x) => x.kind === (sample ? "sales_sample" : "sales_product"),
-  );
+  // Amostras (dono, 08/12/2026): o "oferecer a amostra" saiu de baixo da
+  // lista; fica só no pedido no passo (SalesSampleWork), aberto pela linha.
+  // A lista segue com o que espera e, aqui, o histórico das ofertas.
+  const cases = sample ? [] : tasks.filter((x) => x.kind === "sales_product");
   const offers = (
     await getStore().list("sales_offers", {
       filter: { kind },

@@ -107,8 +107,12 @@ import { releaseOf } from "@/lib/milestone-release";
  * 22: o relatório de inspeção por produto é o passo (dono, 30/11/2026;
  * docs/INSPECTION_SHEET.md, seção 6): "Inspecionar de novo" (`p`) sai dos
  * pedidos com o relatório, e os itens antigos da Inspeção deixam de contar.
+ * 23: o pedido encerrado com o recebimento no CD aberto contribui (`kpi.f`)
+ * para Entrega → Armazenagem e Retorno até o RIC e a devolução do container
+ * (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do dono sobre os passos
+ * parados"); antes, o encerrado não contribuía.
  */
-export const SUMMARY_VERSION = 22;
+export const SUMMARY_VERSION = 23;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";

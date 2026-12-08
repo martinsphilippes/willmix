@@ -369,6 +369,9 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   // Vendas: amostra no Brasil e produto com a venda ativada, a oferecer.
   sales_sample: "sales/samples",
   sales_product: "sales/offers",
+  // Venda (mapa V7/V8; dono, 08/12/2026): a ordem de venda com a entrega a
+  // agendar com o cliente.
+  sales_sale: "sales/sale",
   receiving_return: "delivery/return",
   // Balões do menu (dono, 07/12/2026; docs/FLOW_MENU.md, "Balões do menu"):
   // casos do menu, fora das Pendências. O book que o parceiro ainda preenche
@@ -632,11 +635,15 @@ export function flowStepOfImportKey(key: string): FlowStep | null {
  */
 export const PARTNER_FLOW_STEPS: Readonly<Record<string, readonly string[]>> = {
   // Ficha e medidas, Die Cut, assinatura, inspeção, amostras, container na
-  // origem, documentos do embarque (invoice assinada) e embarque.
+  // origem, documentos do embarque (invoice assinada) e embarque. Pré-produção
+  // e Produção (dono, 08/12/2026; mapa R1 forn:R): os dados da produção, o
+  // início e o ETD (com o motivo na mudança), só dos pedidos dele.
   supplier: [
     "order/orders",
     "order/art-material",
     "order/contract",
+    "production/pre-production",
+    "production/production",
     "production/inspection",
     "production/sample",
     "production/logistics",

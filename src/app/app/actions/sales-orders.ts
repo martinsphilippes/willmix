@@ -137,6 +137,39 @@ export async function confirmSalesOrderAction(form: FormData) {
   });
 }
 
+/**
+ * Vendas → Venda (dono, 08/12/2026): agendar a entrega com o cliente no
+ * pedido no passo (dia, janela e o preço que faltar) e confirmar a ordem.
+ */
+export async function scheduleSalesOrderAction(form: FormData) {
+  const user = await requireUser();
+  const id = str(form, "id");
+  const back = flowReturnTo(form) ?? backOf(id);
+  await run(back, async () => {
+    assertScreen(user, "products");
+    ID.parse(id);
+    const deliveryDate = z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .parse(str(form, "deliveryDate"));
+    const prices: Record<string, number | null> = {};
+    for (const raw of form.getAll("productId")) {
+      const productId = ID.parse(String(raw));
+      const value = str(form, `unitPrice_${productId}`);
+      prices[productId] = value ? parseNumberInput(value) : null;
+    }
+    const { scheduleSalesOrderDelivery } =
+      await import("@/lib/services/sales-orders");
+    await scheduleSalesOrderDelivery(user, id, {
+      deliveryDate,
+      deliveryWindow:
+        field(form, "deliveryWindow", z.string().trim().max(60)) || null,
+      prices,
+    });
+    return withQuery(back, "scheduled", "1");
+  });
+}
+
 export async function setSalesOrderErpNumberAction(form: FormData) {
   const user = await requireUser();
   const id = str(form, "id");

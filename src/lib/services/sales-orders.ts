@@ -484,6 +484,43 @@ async function sendToSankhya(order: SalesOrder): Promise<SalesOrder> {
 }
 
 /** Sem integração: vendas informa o número do pedido de venda do Sankhya. */
+/**
+ * Agendar a entrega com o cliente (mapa V8; dono, 08/12/2026: a ação do
+ * passo Vendas → Venda): grava o dia, a janela e o preço que faltar em cada
+ * produto da ordem em rascunho e confirma, com as mesmas regras da tela da
+ * ordem de venda (`updateSalesOrder` e `confirmSalesOrder`: reserva, Sankhya
+ * e o aviso ao planner). Confirmada com o dia, a ordem entra na agenda de
+ * entregas e sai do passo.
+ */
+export async function scheduleSalesOrderDelivery(
+  user: User,
+  id: string,
+  input: {
+    deliveryDate: string;
+    deliveryWindow: string | null;
+    /** Preço unitário digitado por produto (vazio: o que já está na ordem). */
+    prices: Record<string, number | null>;
+  },
+) {
+  const order = await draft(user, id);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.deliveryDate))
+    throw new SalesOrderError("delivery_date_required");
+  await updateSalesOrder(user, id, {
+    lines: order.lines.map((l) => ({
+      productId: l.productId,
+      quantity: l.quantity,
+      unitPrice: input.prices[l.productId] ?? l.unitPrice,
+    })),
+    paymentConditionId: order.paymentConditionId,
+    currency: order.currency,
+    deliveryDate: input.deliveryDate,
+    deliveryWindow: input.deliveryWindow,
+    note: order.note,
+    purchaseOrderId: order.purchaseOrderId,
+  });
+  return confirmSalesOrder(user, id);
+}
+
 export async function setSalesOrderErpNumber(
   user: User,
   id: string,
