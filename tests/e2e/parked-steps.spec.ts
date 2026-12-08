@@ -45,6 +45,9 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
   page,
 }) => {
   test.slow();
+  // Produtos sem oferta do pedido em Vendas → Ofertas antes da oferta do
+  // caminho principal (gravada no pedido no passo; dono, 08/12/2026).
+  let offersBefore = 0;
   await walkMainPath(page, {
     // Produção → Produção (mapa R1): ETD definido, antes do booking.
     production: async ({ orderId }) => {
@@ -244,18 +247,35 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       await expect(page.locator("[data-flow-sales-case]")).toHaveCount(0);
       await expect(page.locator("[data-flow-sales-submit]")).toHaveCount(0);
       // Decisão 4b: "Todos no passo" de Amostras e Ofertas conta o pedido
-      // enquanto há produto em aberto, com quantos.
-      for (const key of ["samples", "offers"]) {
+      // enquanto há produto em aberto, com quantos. Segunda rodada (dono,
+      // 08/12/2026): singular e plural de verdade, sem "produto(s)".
+      const wording = {
+        samples: /^1 amostra a oferecer$|^\d+ amostras a oferecer$/,
+        offers: /^1 produto sem oferta$|^\d+ produtos sem oferta$/,
+      };
+      for (const key of ["samples", "offers"] as const) {
         await page.goto(`/app/flow/sales/${key}?tab=all`);
         const row = page.locator(`[data-flow-all-order="${orderId}"]`);
         await expect(row).toBeVisible();
         await expect(row.locator("[data-flow-all-open-products]")).toHaveText(
           /^[1-9]\d*$/,
         );
-        await expect(row.locator("[data-flow-all-open]")).toContainText(
-          "produto(s)",
-        );
+        const open = row.locator("[data-flow-all-open]");
+        await expect(open).toHaveText(wording[key]);
+        await expect(open).not.toContainText("(s)");
+        if (key === "offers")
+          offersBefore = Number(
+            (await open.innerText()).match(/^\d+/)?.[0] ?? 0,
+          );
       }
+      // A aba Pendências de Amostras: a contagem de verdade (antes, "1
+      // pedido(s) · 0 produto(s)": a amostra não traz itens por produto).
+      await page.goto("/app/flow/sales/samples");
+      const summary = page.locator("[data-step-orders-count]");
+      await expect(summary).toHaveText(
+        /^\d+ pedidos? · (1 amostra|\d+ amostras) a oferecer$/,
+      );
+      await expect(summary).not.toContainText("(s)");
       // Ofertas: o pedido no passo tem o registro de cada produto.
       await page.goto(`/app/flow/sales/offers/${orderId}`);
       await expect(
@@ -315,11 +335,36 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       await expect(ric).toContainText("você registra no lugar dela");
       expect(await chatParties(page)).toEqual(["shipping_line", "carrier"]);
       // Decisão 4a (dono, 08/12/2026): o pedido encerrado segue em "Todos no
-      // passo" do Retorno enquanto o recebimento (RIC, devolução) está aberto.
+      // passo" do Retorno enquanto o recebimento (RIC, devolução) está aberto,
+      // com o selo "Encerrado" (segunda rodada) na linha e no pedido no passo.
       await page.goto("/app/flow/delivery/return?tab=all");
+      const closedRow = page.locator(`[data-flow-all-order="${orderId}"]`);
+      await expect(closedRow).toBeVisible();
+      await expect(closedRow.locator("[data-flow-all-closed]")).toHaveText(
+        "Encerrado",
+      );
+      await page.goto(`/app/flow/delivery/return/${orderId}`);
+      await expect(page.locator("[data-flow-order-closed]")).toHaveText(
+        "Encerrado",
+      );
+      // Ofertas pelo pedido (segunda rodada): a oferta do caminho principal,
+      // gravada no pedido no passo, fica ligada ao pedido; o pedido mostra a
+      // quem o produto foi oferecido e o "faltam N" conta um produto a menos.
+      await page.goto(`/app/flow/sales/offers/${orderId}`);
       await expect(
-        page.locator(`[data-flow-all-order="${orderId}"]`),
+        page.locator('[data-flow-sales-offer-link="order"]', {
+          hasText: "Rede Exemplo E2E",
+        }),
       ).toBeVisible();
+      await page.goto("/app/flow/sales/offers?tab=all");
+      const offersRow = page.locator(`[data-flow-all-order="${orderId}"]`);
+      if (offersBefore <= 1) await expect(offersRow).toHaveCount(0);
+      else
+        await expect(offersRow.locator("[data-flow-all-open]")).toHaveText(
+          offersBefore - 1 === 1
+            ? "1 produto sem oferta"
+            : `${offersBefore - 1} produtos sem oferta`,
+        );
       await asProfile(page, "role:customer");
       expect(await statusOf(page, `/app/flow/delivery/return/${orderId}`)).toBe(
         404,
@@ -345,16 +390,33 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         page.waitForURL(/\/app\/sales-orders\/[^/?]+\?created=1/),
         offer.locator("[data-offer-closed]").click(),
       ]);
+      // Decisão A (segunda rodada): o preço que já está na ordem de venda
+      // só se confere no agendamento, sem campo.
+      await page.locator("input[name=unitPrice_0]").fill("12,50");
+      await Promise.all([
+        page.waitForURL(/saved=1/),
+        page.locator("[data-sales-order-save]").click(),
+      ]);
       // Pendências e "Todos no passo": a linha do pedido, com os produtos.
       const sale = `/app/flow/sales/sale/${orderId}`;
       await page.goto("/app/flow/sales/sale");
       await expect(
         page.locator(`[data-step-order="${orderId}"] [data-step-order-open]`),
       ).toHaveAttribute("href", sale);
+      await expect(page.locator("[data-step-orders-count]")).toHaveText(
+        /^\d+ pedidos? · (1 ordem|\d+ ordens) de venda a agendar$/,
+      );
       await page.goto("/app/flow/sales/sale?tab=all");
       const saleRow = page.locator(`[data-flow-all-order="${orderId}"]`);
       await expect(saleRow.locator("[data-flow-all-open-products]")).toHaveText(
         /^[1-9]\d*$/,
+      );
+      // Uma ordem de venda deste pedido: "1 ordem de venda a agendar".
+      await expect(saleRow.locator("[data-flow-all-open]")).toHaveText(
+        "1 ordem de venda a agendar",
+      );
+      await expect(saleRow.locator("[data-flow-all-closed]")).toHaveText(
+        "Encerrado",
       );
       // No pedido no passo: agendar a entrega (preço, dia e janela) confirma
       // a ordem, que vai para a agenda e sai do passo.
@@ -362,6 +424,9 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
       expect(await chatParties(page)).toEqual([]);
       const block = page.locator("[data-flow-sales-sale]").first();
       await expect(block).toContainText("Quem faz: Comercial / Vendas");
+      await expect(
+        block.locator("[data-flow-sales-sale-price-fixed]").first(),
+      ).toContainText("12,50");
       for (const price of await block
         .locator("[data-flow-sales-sale-price]")
         .all())

@@ -158,12 +158,13 @@ describe("itens não escolhidos do grupo", () => {
    Sugeridos → Seleção → Com Solicitação Aberta; o endereço escolhe a aba e,
    sem ela, fica Itens. */
 describe("abas da Seleção de itens", () => {
-  it("quatro abas, nesta ordem", () => {
+  it("cinco abas, nesta ordem (Recusados por último, 08/12/2026)", () => {
     expect(SELECTION_TABS).toEqual([
       "items",
       "blocks",
       "selection",
       "requested",
+      "refused",
     ]);
   });
 
@@ -171,6 +172,7 @@ describe("abas da Seleção de itens", () => {
     expect(parseSelectionTab("selection")).toBe("selection");
     expect(parseSelectionTab("blocks")).toBe("blocks");
     expect(parseSelectionTab("requested")).toBe("requested");
+    expect(parseSelectionTab("refused")).toBe("refused");
     expect(parseSelectionTab(["blocks", "items"])).toBe("blocks");
     expect(parseSelectionTab(undefined)).toBe("items");
     expect(parseSelectionTab("")).toBe("items");

@@ -227,3 +227,112 @@ describe("Todos no passo: encerrado no Retorno e Vendas por produto", () => {
     ).toBeNull();
   });
 });
+
+/*
+ * Segunda rodada (dono, 08/12/2026): textos com singular e plural, a oferta
+ * ligada ao pedido e ao produto, o preço que já existe na Venda só para
+ * conferir e o resumo da aba Pendências de Vendas com a contagem de verdade.
+ */
+describe("Vendas: singular e plural, sem 'produto(s)'", () => {
+  it("cada passo com a sua unidade, em pt, en e zh", async () => {
+    const { translator } = await import("@/i18n");
+    const { salesPendingText, ordersCountText, salesPendingKey } =
+      await import("@/lib/sales-pending");
+    const pt = translator("pt");
+    expect(salesPendingText(pt, "samples", 1)).toBe("1 amostra a oferecer");
+    expect(salesPendingText(pt, "samples", 3)).toBe("3 amostras a oferecer");
+    expect(salesPendingText(pt, "offers", 1)).toBe("1 produto sem oferta");
+    expect(salesPendingText(pt, "offers", 2)).toBe("2 produtos sem oferta");
+    expect(salesPendingText(pt, "sale", 1)).toBe("1 ordem de venda a agendar");
+    expect(salesPendingText(pt, "sale", 2)).toBe("2 ordens de venda a agendar");
+    expect(ordersCountText(pt, 1)).toBe("1 pedido");
+    expect(ordersCountText(pt, 2)).toBe("2 pedidos");
+    expect(salesPendingText(translator("en"), "sale", 2)).toBe(
+      "2 sales orders to schedule",
+    );
+    expect(salesPendingText(translator("en"), "samples", 1)).toBe(
+      "1 sample to offer",
+    );
+    expect(salesPendingText(translator("zh"), "offers", 2)).toContain("2");
+    expect(salesPendingKey("offers", 0)).toBe("flow.all.sales.offers");
+    // Nenhum texto de Vendas com "(s)" nas três línguas.
+    const flow = await import("@/i18n/modules/flow");
+    for (const dict of [flow.pt, flow.en, flow.zh])
+      for (const [key, text] of Object.entries(dict))
+        if (key.startsWith("flow.all.sales") || key.startsWith("flow.sales."))
+          expect(`${key}: ${text}`).not.toMatch(/\(s\)/);
+  });
+
+  it("Todos no passo: a Venda conta as ordens de venda, não os produtos", () => {
+    const entries = orderFlowEntries(
+      input(order("INSPECTION"), {
+        sales: {
+          samples: { products: ["Copo A"], since: AT },
+          sale: { products: ["Copo A", "Copo B"], since: AT, count: 1 },
+        },
+      }),
+    );
+    const sale = entries.find((e) => e.step === "sales/sale");
+    expect(sale?.item).toMatchObject({
+      title: { detail: "flow.all.sales.sale.one", values: { count: 1 } },
+    });
+    const samples = entries.find((e) => e.step === "sales/samples");
+    expect(samples?.item).toMatchObject({
+      title: { detail: "flow.all.sales.samples.one", values: { count: 1 } },
+    });
+  });
+
+  it("Pendências: o resumo de Amostras conta as amostras (antes, '0 produto(s)')", async () => {
+    const { translator } = await import("@/i18n");
+    const { salesSummaryText, salesUnitsOf } =
+      await import("@/lib/sales-pending");
+    const pt = translator("pt");
+    // A pendência da amostra traz quantos produtos (values.count) e nenhum
+    // item por produto; sem a contagem, a amostra conta 1.
+    const tasks = [
+      { kind: "sales_sample", text: { values: { n: 1, count: 3 } } },
+      { kind: "sales_sample", text: { values: { n: 2, count: 0 } } },
+    ];
+    expect(tasks.map(salesUnitsOf)).toEqual([3, 1]);
+    expect(salesSummaryText(pt, "samples", 2, tasks)).toBe(
+      "2 pedidos · 4 amostras a oferecer",
+    );
+    expect(
+      salesSummaryText(pt, "samples", 1, [
+        { kind: "sales_sample", text: { values: { n: 1, count: 1 } } },
+      ]),
+    ).toBe("1 pedido · 1 amostra a oferecer");
+    expect(
+      salesSummaryText(pt, "sale", 1, [
+        { kind: "sales_sale" },
+        { kind: "sales_sale" },
+      ]),
+    ).toBe("1 pedido · 2 ordens de venda a agendar");
+    expect(salesUnitsOf({ kind: "requirement" })).toBe(0);
+  });
+});
+
+describe("Ofertas: a oferta é do pedido e do produto", () => {
+  it("a do pedido vale só nele; a antiga, sem pedido, no produto em todos", async () => {
+    const { offerCountsFor, productOfferedInOrder } =
+      await import("@/lib/sales-pending");
+    const linked = { kind: "product", productId: "p1", orderId: "o1" };
+    const old = { kind: "product", productId: "p2", orderId: null };
+    const sample = { kind: "sample", productId: "p1", orderId: "o2" };
+    expect(offerCountsFor(linked, "p1", "o1")).toBe(true);
+    expect(offerCountsFor(linked, "p1", "o2")).toBe(false);
+    expect(offerCountsFor(old, "p2", "o1")).toBe(true);
+    expect(offerCountsFor(old, "p2", "o9")).toBe(true);
+    expect(offerCountsFor(sample, "p1", "o2")).toBe(false);
+    expect(productOfferedInOrder([linked, old], "p1", "o2")).toBe(false);
+    expect(productOfferedInOrder([linked, old], "p2", "o2")).toBe(true);
+  });
+
+  it("Venda: o preço que já está na ordem só se confere", async () => {
+    const { salePriceSet } = await import("@/lib/sales-pending");
+    expect(salePriceSet(12.5)).toBe(true);
+    expect(salePriceSet(0)).toBe(false);
+    expect(salePriceSet(null)).toBe(false);
+    expect(salePriceSet(undefined)).toBe(false);
+  });
+});

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { refuseSelectionItemsAction } from "@/app/app/actions/booking-lots";
 
 /*
  * Seleção de itens (aba Itens): a cesta dos itens marcados para agrupar.
@@ -14,6 +15,8 @@ import { useEffect, useRef, useState } from "react";
  * isso, o próximo "Agrupar" levava junto os itens da escolha anterior, que
  * já estão numa Consulta, e gravar virava a revisão daquela escolha
  * (cancelando o item dela) em vez de abrir a nova (08/12/2026).
+ * "Recusar" (dono, 08/12/2026) tira os marcados da lista sem escolha: vão
+ * para a aba Recusados, de onde voltam por "Voltar para a seleção".
  */
 
 const KEY = "wm.selection.basket";
@@ -65,6 +68,7 @@ export function BasketRelease({ formId }: { formId: string }) {
 export function SelectionBasket({
   labels,
   pageKey,
+  refuseLabels,
 }: {
   /** Muda quando a lista muda (busca, filtro): as caixas novas são marcadas de novo. */
   pageKey: string;
@@ -76,8 +80,18 @@ export function SelectionBasket({
     /** "Até {max} itens por grupo" */
     limit: string;
   };
+  /** Sem ele, a cesta não recusa. */
+  refuseLabels?: {
+    action: string;
+    pending: string;
+    /** Pergunta antes; "{n}" = quantos. */
+    ask: string;
+    offline: string;
+  };
 }) {
   const router = useRouter();
+  const [refusing, startRefuse] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const [ids, setIds] = useState<string[]>([]);
   const idsRef = useRef<string[]>([]);
   const mounted = useRef(false);
@@ -131,6 +145,19 @@ export function SelectionBasket({
     return () => document.removeEventListener("change", onChange);
   }, [pageKey]);
 
+  function clear() {
+    write([]);
+    idsRef.current = [];
+    setIds([]);
+    setError(null);
+    for (const b of document.querySelectorAll<HTMLInputElement>(
+      "input[data-basket-item], input[data-basket-all]",
+    )) {
+      b.checked = false;
+      b.indeterminate = false;
+    }
+  }
+
   if (!ids.length) return null;
   return (
     <div
@@ -157,24 +184,49 @@ export function SelectionBasket({
       >
         {labels.group}
       </button>
+      {refuseLabels ? (
+        <button
+          type="button"
+          disabled={refusing}
+          aria-busy={refusing}
+          onClick={() => {
+            if (
+              !window.confirm(
+                refuseLabels.ask.replace("{n}", String(ids.length)),
+              )
+            )
+              return;
+            setError(null);
+            startRefuse(async () => {
+              try {
+                const result = await refuseSelectionItemsAction(ids);
+                if (!result.ok) return setError(result.message);
+                clear();
+                router.refresh();
+              } catch {
+                setError(refuseLabels.offline);
+              }
+            });
+          }}
+          className="rounded-full border border-red-200 px-4 py-1.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+          data-selection-refuse
+        >
+          {refusing ? refuseLabels.pending : refuseLabels.action}
+        </button>
+      ) : null}
       <button
         type="button"
-        onClick={() => {
-          write([]);
-          idsRef.current = [];
-          setIds([]);
-          for (const b of document.querySelectorAll<HTMLInputElement>(
-            "input[data-basket-item], input[data-basket-all]",
-          )) {
-            b.checked = false;
-            b.indeterminate = false;
-          }
-        }}
+        onClick={clear}
         className="rounded-full px-3 py-1.5 font-medium text-zinc-600 hover:bg-zinc-100"
         data-selection-basket-clear
       >
         {labels.clear}
       </button>
+      {error ? (
+        <span className="text-xs text-red-700" role="alert">
+          {error}
+        </span>
+      ) : null}
     </div>
   );
 }
