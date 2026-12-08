@@ -2,7 +2,10 @@ import type { Translate } from "@/i18n";
 import { getStore, type Order, type User } from "@/lib/db";
 import { isWellmix } from "@/lib/auth/permissions";
 import { recordSalesOfferAction } from "@/app/app/actions/sales-offers";
-import { Card, Input, LinkButton, formatDate } from "./ui";
+import { scheduleSalesOrderAction } from "@/app/app/actions/sales-orders";
+import type { DictionaryKey } from "@/i18n/dictionaries";
+import { ActionError } from "./action-error";
+import { Alert, Card, Input, LinkButton, formatDate } from "./ui";
 import { SubmitButton } from "./submit-button";
 import {
   StepActionBlock,
@@ -60,6 +63,14 @@ export async function SalesSampleWork({
       .catch(() => []),
   ]);
   const sent = stepDone(steps.find((s) => s.key === "samples_brazil"));
+  // Quantos produtos a amostra traz (dono, 08/12/2026: "3 produtos").
+  const products = new Set(
+    (
+      await store
+        .list("order_items", { filter: { orderId: order.id } })
+        .catch(() => [])
+    ).map((i) => i.productId ?? i.id),
+  ).size;
   const arrived = stepDone(
     steps.find((s) => s.key === "samples_brazil_received"),
   );
@@ -109,6 +120,11 @@ export async function SalesSampleWork({
           t={t}
           title={t("flow.sales.sample.detail")}
           by={t("flow.sales.by.sales")}
+          facts={
+            products
+              ? t("flow.sales.products", { count: String(products) })
+              : null
+          }
           data={{ "data-flow-sales-case": order.id }}
         >
           <form
@@ -261,6 +277,264 @@ export async function RealMediaStepAction({
           ]}
         />
       )}
+    </Card>
+  );
+}
+
+/**
+ * Vendas → Ofertas no pedido no passo (dono, 08/12/2026; docs/FLOW_MENU.md,
+ * "Decisões do dono sobre os passos parados"): os produtos deste pedido com
+ * a venda ativada (foto real aprovada) ainda não oferecidos, cada um com o
+ * registro de a quem foi oferecido (o mesmo da lista do passo), e as ofertas
+ * já feitas no "Já feito". Só a Wellmix.
+ */
+export async function SalesOfferWork({
+  t,
+  user,
+  order,
+  returnTo,
+}: {
+  t: Translate;
+  user: User;
+  order: Order;
+  returnTo: string;
+}) {
+  if (!isWellmix(user)) return null;
+  const store = getStore();
+  const media = (
+    await store
+      .list("real_media", { filter: { orderId: order.id, status: "approved" } })
+      .catch(() => [])
+  ).filter((m) => !!m.productId);
+  if (!media.length) return null;
+  const productIds = [...new Set(media.map((m) => m.productId!))];
+  const [items, offers] = await Promise.all([
+    store.list("order_items", { filter: { orderId: order.id } }),
+    store
+      .list("sales_offers", {
+        filter: { kind: "product", productId: productIds },
+      })
+      .catch(() => []),
+  ]);
+  const nameOf = (productId: string) =>
+    items.find((i) => i.productId === productId)?.name ?? productId;
+  const names = new Map(
+    (offers.length
+      ? await store.list("users", {
+          filter: { id: [...new Set(offers.map((o) => o.offeredByUserId))] },
+        })
+      : []
+    ).map((u) => [u.id, u.name]),
+  );
+  const open = productIds
+    .filter((id) => !offers.some((o) => o.productId === id))
+    .map((productId) => (
+      <StepActionBlock
+        key={productId}
+        t={t}
+        title={t("flow.sales.product.detail")}
+        by={t("flow.sales.by.sales")}
+        facts={nameOf(productId)}
+        data={{ "data-flow-sales-case": productId }}
+      >
+        <form
+          action={recordSalesOfferAction}
+          className="flex flex-wrap items-end gap-2"
+        >
+          <input type="hidden" name="kind" value="product" />
+          <input type="hidden" name="returnTo" value={returnTo} />
+          <input type="hidden" name="productId" value={productId} />
+          <label className="text-xs text-zinc-600">
+            {t("flow.sales.offeredTo")}
+            <Input
+              name="offeredTo"
+              required
+              minLength={2}
+              maxLength={200}
+              className="mt-0.5 w-56"
+              data-flow-sales-to
+            />
+          </label>
+          <label className="text-xs text-zinc-600">
+            {t("flow.sales.note")}
+            <Input name="note" maxLength={1000} className="mt-0.5 w-64" />
+          </label>
+          <SubmitButton data-flow-sales-submit>
+            {t("flow.sales.submit")}
+          </SubmitButton>
+        </form>
+      </StepActionBlock>
+    ));
+  const done: StepDoneRow[] = offers.map((o) => ({
+    key: o.id,
+    action: t("flow.sales.product.offered"),
+    info: `${nameOf(o.productId ?? "")} · ${o.offeredTo}`,
+    by: names.get(o.offeredByUserId) ?? "—",
+    at: formatDate(o.offeredAt, t),
+    data: { "data-flow-sales-done": "offer" },
+  }));
+  return (
+    <Card title={t("stepActions.title")}>
+      <StepActions
+        t={t}
+        open={open}
+        done={<StepDoneTable t={t} rows={done} />}
+        data={{ "data-flow-sales-work": "offer" }}
+      />
+    </Card>
+  );
+}
+
+/**
+ * Vendas → Venda no pedido no passo (mapa V7/V8; dono, 08/12/2026): as
+ * ordens de venda abertas com a mercadoria deste pedido, cada uma com o
+ * agendamento da entrega com o cliente (dia, janela e o preço que faltar),
+ * que confirma a ordem e a põe na agenda de entregas; as já agendadas no
+ * "Já feito". Só a Wellmix (o passo não é de quem é de fora).
+ */
+export async function SalesSaleWork({
+  t,
+  user,
+  order,
+  returnTo,
+  error,
+  scheduled,
+}: {
+  t: Translate;
+  user: User;
+  order: Order;
+  returnTo: string;
+  /** Código do erro da última ação (?error=). */
+  error?: string | null;
+  /** A entrega acabou de ser agendada (?scheduled=1). */
+  scheduled?: boolean;
+}) {
+  if (!isWellmix(user)) return null;
+  const store = getStore();
+  const all = await store
+    .list("sales_orders", { filter: { purchaseOrderId: order.id } })
+    .catch(() => []);
+  if (!all.length) return null;
+  const customers = new Map(
+    (
+      await store.list("parties", {
+        filter: { id: [...new Set(all.map((x) => x.customerId))] },
+      })
+    ).map((p) => [p.id, p.name]),
+  );
+  const customerOf = (id: string) => customers.get(id) ?? "—";
+  const open = all
+    .filter((x) => x.status === "draft")
+    .sort((a, b) => a.number - b.number)
+    .map((so) => (
+      <StepActionBlock
+        key={so.id}
+        t={t}
+        title={t("flow.sales.sale.action")}
+        by={t("flow.sales.by.sales")}
+        facts={t("flow.sales.sale.facts", {
+          n: String(so.number),
+          customer: customerOf(so.customerId),
+          count: String(new Set(so.lines.map((l) => l.productId)).size),
+        })}
+        data={{ "data-flow-sales-sale": so.id }}
+      >
+        <form action={scheduleSalesOrderAction} className="space-y-2">
+          <input type="hidden" name="id" value={so.id} />
+          <input type="hidden" name="returnTo" value={returnTo} />
+          <ul className="space-y-1 text-sm">
+            {so.lines.map((l) => (
+              <li
+                key={l.productId}
+                className="flex flex-wrap items-center gap-2"
+                data-flow-sales-sale-line={l.productId}
+              >
+                <input type="hidden" name="productId" value={l.productId} />
+                <span className="min-w-48 text-zinc-800">{l.name}</span>
+                <span className="text-xs text-zinc-500 tabular-nums">
+                  {l.quantity} {l.unit}
+                </span>
+                {/* Moeda antes do valor (docs/ARQUITETURA.md). */}
+                <label className="flex items-center gap-1 text-xs text-zinc-600">
+                  {t("flow.sales.sale.price")}
+                  <span className="font-medium">{so.currency}</span>
+                  <Input
+                    dense
+                    name={`unitPrice_${l.productId}`}
+                    inputMode="decimal"
+                    defaultValue={l.unitPrice ?? ""}
+                    required={!l.unitPrice}
+                    className="w-28"
+                    data-flow-sales-sale-price
+                  />
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs text-zinc-600">
+              {t("salesOrder.deliveryDate")}
+              <Input
+                type="date"
+                name="deliveryDate"
+                required
+                defaultValue={so.deliveryDate ?? ""}
+                className="mt-0.5"
+                data-flow-sales-sale-date
+              />
+            </label>
+            <label className="text-xs text-zinc-600">
+              {t("salesOrder.deliveryWindow")}
+              <Input
+                name="deliveryWindow"
+                maxLength={60}
+                defaultValue={so.deliveryWindow ?? ""}
+                className="mt-0.5 w-40"
+              />
+            </label>
+            <SubmitButton data-flow-sales-sale-submit>
+              {t("flow.sales.sale.submit")}
+            </SubmitButton>
+            <LinkButton href={`/app/sales-orders/${so.id}`} variant="secondary">
+              {t("flow.sales.sale.open")}
+            </LinkButton>
+          </div>
+        </form>
+      </StepActionBlock>
+    ));
+  const done: StepDoneRow[] = all
+    .filter((x) => x.status !== "draft" && x.status !== "cancelled")
+    .sort((a, b) => a.number - b.number)
+    .map((so) => ({
+      key: so.id,
+      action: t("flow.sales.sale.done"),
+      info: t("flow.sales.sale.doneInfo", {
+        n: String(so.number),
+        customer: customerOf(so.customerId),
+        date: so.deliveryDate ? formatDate(so.deliveryDate, t) : "—",
+      }),
+      by: t("flow.sales.by.sales"),
+      at: so.confirmedAt ? formatDate(so.confirmedAt, t) : "—",
+      data: { "data-flow-sales-done": "sale" },
+    }));
+  if (!open.length && !done.length) return null;
+  const errorKey = `salesOrder.error.${error ?? ""}` as DictionaryKey;
+  const errorText =
+    error && t(errorKey) !== errorKey ? t(errorKey) : error ? error : null;
+  return (
+    <Card title={t("stepActions.title")}>
+      {scheduled ? (
+        <div className="mb-3" data-flow-sales-sale-scheduled>
+          <Alert tone="success">{t("flow.sales.sale.scheduled")}</Alert>
+        </div>
+      ) : null}
+      <ActionError t={t} code={error} text={errorText} fields={null} />
+      <StepActions
+        t={t}
+        open={open}
+        done={<StepDoneTable t={t} rows={done} />}
+        data={{ "data-flow-sales-work": "sale" }}
+      />
     </Card>
   );
 }

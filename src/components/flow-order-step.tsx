@@ -2,7 +2,12 @@ import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
 import { gateHrefOf } from "@/lib/requirement-gate";
 import { stepChatCards } from "./step-chat-cards";
-import { RealMediaStepAction, SalesSampleWork } from "./step-samples-work";
+import {
+  RealMediaStepAction,
+  SalesOfferWork,
+  SalesSaleWork,
+  SalesSampleWork,
+} from "./step-samples-work";
 import { productPhotoList } from "@/lib/services/product-list";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
@@ -146,6 +151,8 @@ export async function FlowOrderInStep({
     /** Memorial de certificação: o aviso e o erro da última ação. */
     certMemorialDone?: string | null;
     certMemorialError?: string | null;
+    /** Vendas → Venda: a entrega acabou de ser agendada (?scheduled=1). */
+    salesScheduled?: boolean;
   };
 }) {
   const store = getStore();
@@ -570,9 +577,20 @@ export async function FlowOrderInStep({
       ? null
       : id === "sales/samples"
         ? await SalesSampleWork({ t, user, order, returnTo })
-        : id === "production/sample"
-          ? await RealMediaStepAction({ t, user, order })
-          : null;
+        : id === "sales/offers"
+          ? await SalesOfferWork({ t, user, order, returnTo })
+          : id === "sales/sale"
+            ? await SalesSaleWork({
+                t,
+                user,
+                order,
+                returnTo,
+                error: notices.sheetError,
+                scheduled: !!notices.salesScheduled,
+              })
+            : id === "production/sample"
+              ? await RealMediaStepAction({ t, user, order })
+              : null;
   const nothing =
     !samplesWork &&
     !shown.length &&

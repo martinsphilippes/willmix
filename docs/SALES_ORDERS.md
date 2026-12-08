@@ -58,6 +58,16 @@ Data e janela ficam na ordem. A **Agenda de entregas** em
 `/app/sales-orders` lista as ordens confirmadas ou expedidas (ainda não
 entregues) de hoje em diante.
 
+**Passo Vendas → Venda** (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do
+dono sobre os passos parados"): a ordem de venda em rascunho fica no passo
+até a entrega ser agendada com o cliente. Com o pedido de compra de origem,
+a linha é do pedido e o pedido no passo tem a ação "Agendar a entrega com o
+cliente" (preço que faltar, dia e janela), que grava e confirma a ordem
+(`scheduleSalesOrderAction` → `scheduleSalesOrderDelivery`, pelas mesmas
+regras de `updateSalesOrder` e `confirmSalesOrder`); confirmada, ela entra
+na agenda e sai do passo. Sem pedido de compra, a linha abre a ordem de
+venda.
+
 Código: `src/lib/services/sales-orders.ts`, ações em
 `src/app/app/actions/sales-orders.ts`. Teste: `tests/unit/sales-orders.test.ts`.
 

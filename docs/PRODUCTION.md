@@ -3,6 +3,7 @@
 Cartão **Produção** no pedido, fora das etapas, para a Wellmix e para o fornecedor do pedido (cliente não vê).
 
 ## Dados da produção
+
 - **Fornecedor é**: Fábrica ou Trade (revenda). Com Trade, informar a **fábrica** e o **endereço** (onde se inspeciona). Sem o endereço, a inspeção não pode ser agendada.
 - **Início da produção** e **ETD** (saída prevista). Wellmix ou fornecedor preenchem.
 - **Mudança de ETD**:
@@ -11,10 +12,14 @@ Cartão **Produção** no pedido, fora das etapas, para a Wellmix e para o forne
   - mudou pelo fornecedor: alerta ao analista do pedido, planner e comprador;
   - mudou pela Wellmix: aviso ao fornecedor.
 
+**Fornecedor nos passos** (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do dono sobre os passos parados"): o fornecedor do pedido tem Produção → Pré-produção e Produção → Produção no menu, só com os pedidos dele, e informa ali o início e o ETD (com o motivo na mudança), pelo mesmo formulário do cartão.
+
 ## Follow 5/15/25 dias
-Contados do início da produção. Quando vence, vira pendência da Wellmix ("Follow de N dias"). Ao registrar, escolhe-se **No prazo** ou **Atrasado**; atrasado exige observação e avisa o analista e o planner.
+
+Contados do início da produção. Quando vence, vira pendência da Wellmix ("Follow de N dias"). Antes disso, a linha do pedido em Produção → Produção ("Todos no passo") mostra "Próximo acompanhamento em DD/MM", só como informação (dono, 08/12/2026). Ao registrar, escolhe-se **No prazo** ou **Atrasado**; atrasado exige observação e avisa o analista e o planner.
 
 ## Inspeção
+
 - **Agendada** pela Wellmix (data e observação). O fornecedor é avisado.
 - **Por SKU**, um resultado por item do pedido, em rodadas:
   - Aprovado; ou Reprovado, que exige motivo;
@@ -26,6 +31,7 @@ Contados do início da produção. Quando vence, vira pendência da Wellmix ("Fo
 Isso não bloqueia as etapas atuais do pedido (a etapa Inspeção continua com fotos e pesagem). Tudo vai para a auditoria (`production.*`).
 
 ## Esquema
+
 Tabelas `production_tracks` (uma por pedido) e `sku_inspections` (uma linha por item e rodada). Antes do push do esquema, o cartão aparece vazio e salvar responde "esquema desatualizado".
 
 ## Sequência da inspeção do pedido de compra (mapa R3, R4?, R10, R11; dono, 13/11/2026)

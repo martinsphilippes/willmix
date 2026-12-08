@@ -24,7 +24,11 @@ import { getSettings } from "@/lib/settings";
 import { SAMPLE_ORDER_KEY } from "@/lib/purchase-lanes";
 import { receivingApplies } from "./receiving";
 import { compactMilestones } from "@/lib/milestones";
-import { orderFlowEntries, type OrderFlowInput } from "./flow-contribution";
+import {
+  flowClosedCounts,
+  orderFlowEntries,
+  type OrderFlowInput,
+} from "./flow-contribution";
 import {
   downPaymentStateOf,
   milestoneOfStatus,
@@ -64,6 +68,7 @@ export type FlowCase = Omit<Task, "kind"> & {
     | "preproduction_plan"
     | "sales_sample"
     | "sales_product"
+    | "sales_sale"
     | "partner_book_preparing"
     | "book_draft"
     | "inquiry_order";
@@ -173,7 +178,13 @@ const LIVE = (status: string) => isOrderOpen(status);
  */
 export const flowPreProductionCasesFor = cache(
   async (user: User): Promise<FlowCase[]> => {
-    if (!isWellmix(user) || !canOpen(user, "production")) return [];
+    // O fornecedor do pedido também (dono, 08/12/2026; mapa R1 forn:R): ele
+    // informa os dados da produção e o ETD na tela do passo.
+    const wellmix = isWellmix(user);
+    if (wellmix ? !canOpen(user, "production") : user.role !== "supplier")
+      return [];
+    if (!wellmix && !user.partyId) return [];
+    const { ownsParty } = await import("@/lib/auth/profile-view");
     const store = getStore();
     const paid = await store.list("requirements", {
       filter: { key: "down_payment", status: "done" },
@@ -189,6 +200,7 @@ export const flowPreProductionCasesFor = cache(
     const out: FlowCase[] = [];
     for (const order of orders) {
       if (!LIVE(order.status) || order.held) continue;
+      if (!wellmix && !ownsParty(user, order.supplierId)) continue;
       const track = tracks.find((x) => x.orderId === order.id) ?? null;
       if (track?.etd) continue;
       const since = paid.find((r) => r.orderId === order.id);
@@ -272,8 +284,11 @@ export const flowSalesCasesFor = cache(
           (o) => o.status !== "CANCELLED" && !o.held,
         )
       : [];
+    // Quantos produtos esperam em cada pedido (dono, 08/12/2026).
+    const pending = await (await import("./flow-closed")).salesPendingByOrder();
     for (const order of orders) {
       const step = arrived.find((x) => x.orderId === order.id);
+      const products = pending.get(order.id)?.samples?.products.length ?? 0;
       out.push({
         ...base,
         kind: "sales_sample",
@@ -281,8 +296,10 @@ export const flowSalesCasesFor = cache(
         detail: "",
         text: {
           title: "flow.sales.sample.title",
-          detail: "flow.sales.sample.detail",
-          values: { n: order.number },
+          detail: products
+            ? "flow.sales.sample.detailCount"
+            : "flow.sales.sample.detail",
+          values: { n: order.number, count: products },
         },
         link: `/app/flow/sales/samples/${order.id}`,
         orderNumber: order.number,
@@ -320,6 +337,58 @@ export const flowSalesCasesFor = cache(
         orderId: null,
         sinceAt: media?.decidedAt ?? null,
         group: "sales_product",
+      });
+    }
+    // Venda (mapa V7/V8; dono, 08/12/2026): a ordem de venda aberta até a
+    // entrega ser agendada com o cliente (confirmada com a data, na agenda
+    // de entregas). Com o pedido de compra de origem, a linha é do pedido e
+    // abre o pedido no passo; sem ele, a ordem de venda.
+    const drafts = await store
+      .list("sales_orders", { filter: { status: "draft" } })
+      .catch(() => []);
+    const customers = drafts.length
+      ? await listByIds(store, "parties", [
+          ...new Set(drafts.map((d) => d.customerId)),
+        ])
+      : [];
+    const origins = drafts.some((d) => d.purchaseOrderId)
+      ? await listByIds(store, "orders", [
+          ...new Set(
+            drafts
+              .map((d) => d.purchaseOrderId)
+              .filter((x): x is string => !!x),
+          ),
+        ])
+      : [];
+    for (const so of drafts) {
+      const origin = so.purchaseOrderId
+        ? (origins.find((o) => o.id === so.purchaseOrderId) ?? null)
+        : null;
+      // Pedido de compra cancelado ou do histórico em espera: a ordem de
+      // venda segue, sem o pedido.
+      const order =
+        origin && origin.status !== "CANCELLED" && !origin.held ? origin : null;
+      const customer =
+        customers.find((c) => c.id === so.customerId)?.name ?? "—";
+      const products = new Set(so.lines.map((l) => l.productId)).size;
+      out.push({
+        ...base,
+        kind: "sales_sale",
+        title: `Ordem de venda nº ${so.number}`,
+        detail: customer,
+        text: {
+          title: "flow.sales.sale.title",
+          detail: "flow.sales.sale.detail",
+          values: { n: so.number, customer, count: products },
+        },
+        link: order
+          ? `/app/flow/sales/sale/${order.id}`
+          : `/app/sales-orders/${so.id}`,
+        ...(order ? { orderNumber: order.number } : {}),
+        orderId: order?.id ?? null,
+        customerId: so.customerId,
+        sinceAt: so.createdAt ?? null,
+        group: "sales_sale",
       });
     }
     return out;
@@ -642,10 +711,19 @@ async function loadFlowAll(
   if (!isWellmix(user)) return empty;
   if (onlyIds && !onlyIds.length) return empty;
   const store = getStore();
+  const closedFlow = await import("./flow-closed");
+  // O encerrado com o recebimento no CD ou Vendas em aberto também (dono,
+  // 08/12/2026): na lista escolhida (`onlyIds`), pela regra do pedido; na
+  // leitura de todos, só os candidatos.
+  const closed = onlyIds ? null : await closedFlow.closedFlowOrderIds();
   // O histórico em espera também: na situação real, só sem avisos.
   const orders = (
     await store.list("orders", onlyIds ? { filter: { id: onlyIds } } : {})
-  ).filter((o) => isOrderOpen(o.status));
+  ).filter(
+    (o) =>
+      isOrderOpen(o.status) ||
+      (flowClosedCounts(o) && (!closed || closed.has(o.id))),
+  );
   if (!orders.length) return empty;
   const orderById = new Map(orders.map((o) => [o.id, o]));
   const ids = orders.map((o) => o.id);
@@ -719,6 +797,7 @@ async function loadFlowAll(
   // Fase 5g: a situação dos marcos (completude por bloco), calculada agora.
   const { ordersRelease } = await import("./order-milestones");
   const views = await ordersRelease(orders.map((o) => o.id));
+  const sales = await closedFlow.salesPendingByOrder();
   for (const order of orders) {
     const input: OrderFlowInput = {
       order,
@@ -733,6 +812,7 @@ async function loadFlowAll(
       lpco: lpco.has(order.id),
       milestones: milestoneRows.filter((x) => x.orderId === order.id),
       sealArt: !noSealArt.has(order.id),
+      sales: sales.get(order.id) ?? null,
     };
     progress.set(order.id, orderProgress(input.views, input.milestones, now));
     for (const e of orderFlowEntries(input))
@@ -877,8 +957,11 @@ export async function flowStepEntities(
     }
   }
   if (!ids) {
+    // Os encerrados que ainda contam (recebimento no CD ou Vendas em aberto;
+    // dono, 08/12/2026) entram com os em andamento.
+    const closed = await (await import("./flow-closed")).closedFlowOrderIds();
     const live = (await getStore().list("orders")).filter(
-      (o) => !o.held && isOrderOpen(o.status),
+      (o) => !o.held && (isOrderOpen(o.status) || closed.has(o.id)),
     );
     const all =
       (
@@ -1212,6 +1295,7 @@ export async function newProductData(
 export const flowPartnerAllFor = cache(
   async (user: User): Promise<Map<string, FlowEntity[]>> => {
     const { canViewOrder } = await import("@/lib/auth/permissions");
+    const { ownsParty } = await import("@/lib/auth/profile-view");
     const { partnerStepsOf, flowStepOfImportKey } = await import("@/lib/flow");
     const { canSubmitRequirement } = await import("@/lib/workflow/engine");
     if (isWellmix(user) || !user.partyId) return new Map();
@@ -1271,6 +1355,31 @@ export const flowPartnerAllFor = cache(
           { kind: "requirement", requirement: e.requirement },
           e.since,
         );
+    }
+    // Pré-produção e Produção do fornecedor do pedido (dono, 08/12/2026;
+    // mapa R1 forn:R): a mesma regra da Wellmix, só nos pedidos dele.
+    if (
+      user.role === "supplier" &&
+      (mine.has("production/pre-production") ||
+        mine.has("production/production"))
+    ) {
+      const [tracks, paid] = await Promise.all([
+        store
+          .list("production_tracks", { filter: { orderId: ids } })
+          .catch(() => []),
+        Promise.resolve(downPayments.filter((r) => r.status === "done")),
+      ]);
+      const { productionFlowEntries } = await import("./flow-contribution");
+      for (const order of orders) {
+        if (!ownsParty(user, order.supplierId)) continue;
+        for (const e of productionFlowEntries({
+          order,
+          track: tracks.find((x) => x.orderId === order.id) ?? null,
+          downPayment: paid.find((r) => r.orderId === order.id) ?? null,
+          milestones: milestoneRows.filter((m) => m.orderId === order.id),
+        }))
+          add(e.step, order.id, e.item, e.since);
+      }
     }
     const flow = await import("./import-flow");
     const { samplesApply } = await import("./sample-flow");

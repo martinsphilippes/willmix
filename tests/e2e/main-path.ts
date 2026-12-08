@@ -1832,16 +1832,21 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   // Vendas → Amostras; o produto com a venda ativada (foto real aprovada),
   // em Vendas → Ofertas. Registrar a quem foi oferecido tira o caso.
   const salesOrderId = new URL(orderUrl, "http://x").pathname.split("/").pop()!;
-  await page.goto("/app/flow/sales/samples");
+  // Oferecer a amostra só no pedido no passo (dono, 08/12/2026): a lista
+  // mostra o que espera e o histórico, sem o formulário.
+  await page.goto(`/app/flow/sales/samples/${salesOrderId}`);
   const sampleCase = page.locator(`[data-flow-sales-case="${salesOrderId}"]`);
   await sampleCase.locator("[data-flow-sales-to]").fill("Loja Exemplo E2E");
   await Promise.all([
-    page.waitForURL(/\/app\/flow\/sales\/samples\?saved=1/),
+    page.waitForURL(
+      new RegExp(`/app/flow/sales/samples/${salesOrderId}\\?saved=1`),
+    ),
     sampleCase.locator("[data-flow-sales-submit]").click(),
   ]);
   await expect(
     page.locator(`[data-flow-sales-case="${salesOrderId}"]`),
   ).toHaveCount(0);
+  await page.goto("/app/flow/sales/samples");
   await expect(
     page
       .locator("[data-flow-sales-offer]", { hasText: "Loja Exemplo E2E" })
