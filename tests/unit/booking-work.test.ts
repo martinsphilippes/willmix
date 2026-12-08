@@ -840,3 +840,29 @@ describe("recusar na Seleção e aba Recusados (dono, 08/12/2026)", () => {
     expect(c.refusedAt ?? null).toBeNull();
   });
 });
+
+describe("aba Recusados com os não escolhidos (dono, 08/12/2026)", () => {
+  it("o não escolhido da comparação aparece; o escolhido não", async () => {
+    const lot = await closedLot(
+      [row("NC-1", "Naoesc jar"), row("NC-2", "Naoesc cup")],
+      "Nao escolhido",
+    );
+    const [a, b] = await itemsOf(lot.id);
+    await svc.lockBookingLot(ana, lot.id);
+    await groups.saveSelectionGroup(ana, {
+      itemIds: [a.id, b.id],
+      chosenItemId: a.id,
+      quantity: 1000,
+      needs: null,
+    });
+    const codes = async () =>
+      (await requests.listSelectionItems(bia, "Naoesc", {
+        refusedOnly: true,
+        workable: false,
+      }))!.all.map((r) => r.item.factoryItemCode);
+    expect(await codes()).toEqual(["NC-2"]);
+    // Voltou para a seleção: sai da aba Recusados.
+    expect(await svc.restoreBookingItems(ana, [b.id])).toBe(1);
+    expect(await codes()).toEqual([]);
+  });
+});

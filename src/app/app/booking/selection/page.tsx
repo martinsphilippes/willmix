@@ -385,7 +385,11 @@ export default async function BookingSelectionPage({
       ? [
           ...new Set(
             listRows
-              .map((r) => r.item.refusedByUserId)
+              .map((r) =>
+                r.item.refusedAt
+                  ? r.item.refusedByUserId
+                  : r.item.workedByUserId,
+              )
               .filter((id): id is string => !!id),
           ),
         ]
