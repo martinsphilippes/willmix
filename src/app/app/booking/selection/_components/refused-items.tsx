@@ -8,7 +8,8 @@ import { Empty, formatDate, linkClass } from "@/components/ui";
 /*
  * Aba Recusados da Seleção de itens (dono, 08/12/2026;
  * docs/SUPPLIER_REQUESTS.md, "Recusar na Seleção e aba Recusados"): os itens
- * recusados (na aba Itens ou na tela do book), com quando e quem recusou, e
+ * recusados (na aba Itens ou na tela do book) e os que não foram o escolhido
+ * numa comparação (dono, 08/12/2026), com o motivo, quando e quem, e
  * o "Voltar para a seleção" de cada um, que o devolve para a aba Itens.
  */
 export function RefusedItems({
@@ -56,6 +57,7 @@ export function RefusedItems({
             <th className={th}>{col("factoryCode")}</th>
             <th className={th}>{col("supplier")}</th>
             <th className={th}>{col("booking")}</th>
+            <th className={th}>{t("selectionRefuse.col.reason")}</th>
             <th className={th}>{t("selectionRefuse.col.at")}</th>
             <th className={th}>{t("selectionRefuse.col.by")}</th>
             <th className={th}>
@@ -100,13 +102,21 @@ export function RefusedItems({
                   {t("selectionRefuse.book", { n: lot.number })}
                 </Link>
               </td>
+              <td className={td} data-selection-refused-reason>
+                {item.refusedAt
+                  ? t("selectionRefuse.reason.refused")
+                  : t("selectionRefuse.reason.notChosen")}
+              </td>
               <td className={`${td} whitespace-nowrap`}>
-                {formatDate(item.refusedAt, t)}
+                {formatDate(item.refusedAt ?? item.workedAt, t)}
               </td>
               <td className={td}>
-                {(item.refusedByUserId &&
-                  userNames.get(item.refusedByUserId)) ||
-                  "—"}
+                {(() => {
+                  const by = item.refusedAt
+                    ? item.refusedByUserId
+                    : item.workedByUserId;
+                  return (by && userNames.get(by)) || "—";
+                })()}
               </td>
               <td className={`${td} text-right`}>
                 <RestoreBookingItemButton

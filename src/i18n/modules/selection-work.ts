@@ -46,12 +46,16 @@ export const pt = {
     "Recusar os {n} itens marcados? Eles saem da lista sem entrar numa escolha, contam como trabalhados no book e ficam na aba Recusados, de onde podem voltar para a seleção.",
   "selectionRefuse.empty": "Nenhum item recusado nos books fechados.",
   "selectionRefuse.hint":
-    'Itens recusados na Seleção ou na tela do book. "Voltar para a seleção" devolve o item para a aba Itens.',
+    'Itens recusados na Seleção ou na tela do book e os que não foram o escolhido numa comparação. "Voltar para a seleção" devolve o item para a aba Itens.',
   "selectionRefuse.filterHint":
-    "Só os itens recusados dos books fechados, de todos os analistas.",
-  "selectionRefuse.bookOption": "nº {n} · {supplier} · {pending} recusados",
-  "selectionRefuse.col.at": "Recusado em",
-  "selectionRefuse.col.by": "Recusado por",
+    "Só os itens recusados ou não escolhidos dos books fechados, de todos os analistas.",
+  "selectionRefuse.bookOption":
+    "nº {n} · {supplier} · {pending} recusados ou não escolhidos",
+  "selectionRefuse.col.reason": "Motivo",
+  "selectionRefuse.reason.refused": "Recusado",
+  "selectionRefuse.reason.notChosen": "Não escolhido na comparação",
+  "selectionRefuse.col.at": "Em",
+  "selectionRefuse.col.by": "Por",
   "selectionRefuse.book": "Book nº {n}",
 };
 
@@ -95,12 +99,16 @@ export const en: Record<keyof typeof pt, string> = {
     "Refuse the {n} ticked items? They leave the list without entering a choice, count as worked in the book and stay in the Refused tab, from where they can go back to the selection.",
   "selectionRefuse.empty": "No refused items in the closed books.",
   "selectionRefuse.hint":
-    'Items refused in the Selection or on the book screen. "Back to the selection" returns the item to the Items tab.',
+    'Items refused in the Selection or on the book screen, and the ones not chosen in a comparison. "Back to the selection" returns the item to the Items tab.',
   "selectionRefuse.filterHint":
-    "Only the refused items of the closed books, from every analyst.",
-  "selectionRefuse.bookOption": "no. {n} · {supplier} · {pending} refused",
-  "selectionRefuse.col.at": "Refused on",
-  "selectionRefuse.col.by": "Refused by",
+    "Only the refused or not chosen items of the closed books, from every analyst.",
+  "selectionRefuse.bookOption":
+    "no. {n} · {supplier} · {pending} refused or not chosen",
+  "selectionRefuse.col.reason": "Reason",
+  "selectionRefuse.reason.refused": "Refused",
+  "selectionRefuse.reason.notChosen": "Not chosen in the comparison",
+  "selectionRefuse.col.at": "On",
+  "selectionRefuse.col.by": "By",
   "selectionRefuse.book": "Book no. {n}",
 };
 
@@ -141,11 +149,15 @@ export const zh: Record<keyof typeof pt, string> = {
     "拒绝已勾选的 {n} 个项目？它们将离开列表而不进入任何选择，在 book 中计为已处理，并保留在“已拒绝”标签页，之后可退回选品。",
   "selectionRefuse.empty": "已关闭的 book 中没有被拒绝的项目。",
   "selectionRefuse.hint":
-    "在选品或 book 页面被拒绝的项目。“退回选品”会把项目放回“项目”标签页。",
+    "在选品或 book 页面被拒绝的项目，以及比较中未被选中的项目。“退回选品”会把项目放回“项目”标签页。",
   "selectionRefuse.filterHint":
-    "仅显示已关闭 book 中被拒绝的项目（所有分析员）。",
-  "selectionRefuse.bookOption": "编号 {n} · {supplier} · {pending} 个已拒绝",
-  "selectionRefuse.col.at": "拒绝时间",
-  "selectionRefuse.col.by": "拒绝人",
+    "仅显示已关闭 book 中被拒绝或未选中的项目（所有分析员）。",
+  "selectionRefuse.bookOption":
+    "编号 {n} · {supplier} · {pending} 个已拒绝或未选中",
+  "selectionRefuse.col.reason": "原因",
+  "selectionRefuse.reason.refused": "已拒绝",
+  "selectionRefuse.reason.notChosen": "比较中未被选中",
+  "selectionRefuse.col.at": "时间",
+  "selectionRefuse.col.by": "操作人",
   "selectionRefuse.book": "Book 编号 {n}",
 };
