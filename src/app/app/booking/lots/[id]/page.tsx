@@ -64,6 +64,7 @@ import {
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { SuggestInput } from "@/components/suggest-input";
 import { FactoryAuthorizationCard } from "@/components/factory-authorization";
@@ -223,6 +224,12 @@ export default async function BookingLotPage({
   );
   const refusedOf = (i: (typeof items)[number]) =>
     !!i.refusedAt || (!!i.workedAt && !chosen.has(i.id));
+  const restoreLabels = {
+    action: t("bookWork.restore"),
+    pending: t("bookWork.restore.pending"),
+    ask: t("bookWork.restore.ask"),
+    offline: t("bookingLots.bulk.offline"),
+  };
   // Fabricante: a Fábrica do book × o que a planilha traz em cada linha
   // (dono, 24/11/2026). Diferente, o book não fecha.
   const manufacturer = bookManufacturer(lot);
@@ -753,6 +760,16 @@ export default async function BookingLotPage({
                 {item.workedAt ? (
                   <span className="mt-0.5 block text-zinc-500">
                     {formatDate(item.workedAt, t)}
+                  </span>
+                ) : null}
+                {/* Caminho de volta do recusado (dono, 08/12/2026). */}
+                {refused && bookingLotLockable(lot.status) ? (
+                  <span className="mt-1 block">
+                    <RestoreBookingItemButton
+                      itemId={item.id}
+                      lotId={lot.id}
+                      labels={restoreLabels}
+                    />
                   </span>
                 ) : null}
               </td>

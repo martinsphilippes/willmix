@@ -5,6 +5,16 @@
  * book, há quanto tempo e o prazo).
  */
 export const pt = {
+  "bookWork.restore": "Voltar para a seleção",
+  "bookWork.restore.pending": "Voltando…",
+  "bookWork.restore.ask":
+    "Voltar este item para a seleção? Ele deixa de ser recusado, sai da comparação em que foi recusado e aparece de novo na aba Itens da Seleção para entrar em outra escolha.",
+  "bookingLots.error.booking_restore_none":
+    'Este item não está recusado (o escolhido numa comparação se muda por "Rever a escolha").',
+  "bookingLots.error.booking_not_locked_to_you":
+    "Este item é de um book que está travado para outra pessoa.",
+  "bookingLots.error.booking_refuse_draft":
+    "Só dá para selecionar, recusar ou voltar itens depois que o book deixa de ser rascunho.",
   "bookWork.meta.save": "Salvar",
   "bookWork.storeNumber": "Nº da loja",
   "bookWork.supplierName": "Supplier",
@@ -191,6 +201,16 @@ export const pt = {
 };
 
 export const en: typeof pt = {
+  "bookWork.restore": "Back to the selection",
+  "bookWork.restore.pending": "Restoring…",
+  "bookWork.restore.ask":
+    "Send this item back to the selection? It stops being refused, leaves the comparison where it was refused and shows up again in the Items tab of the Selection to join another choice.",
+  "bookingLots.error.booking_restore_none":
+    'This item is not refused (the winner of a comparison is changed with "Review the choice").',
+  "bookingLots.error.booking_not_locked_to_you":
+    "This item belongs to a book locked to someone else.",
+  "bookingLots.error.booking_refuse_draft":
+    "Items can only be selected, refused or sent back once the book is no longer a draft.",
   "bookWork.meta.save": "Save",
   "bookWork.storeNumber": "Store no.",
   "bookWork.supplierName": "Supplier",
@@ -373,6 +393,16 @@ export const en: typeof pt = {
 };
 
 export const zh: typeof pt = {
+  "bookWork.restore": "退回选品",
+  "bookWork.restore.pending": "正在退回…",
+  "bookWork.restore.ask":
+    "将此产品退回选品？它将不再是已拒绝状态，从被拒绝的比较中移除，并重新出现在选品的“产品”标签中，可参与其他选择。",
+  "bookingLots.error.booking_restore_none":
+    "此产品未被拒绝（比较中选中的产品请通过“重新选择”修改）。",
+  "bookingLots.error.booking_not_locked_to_you":
+    "此产品所在的 Book 已由他人锁定。",
+  "bookingLots.error.booking_refuse_draft":
+    "Book 不再是草稿后，才能选择、拒绝或退回产品。",
   "bookWork.meta.save": "保存",
   "bookWork.storeNumber": "店铺号",
   "bookWork.supplierName": "Supplier（供应商）",

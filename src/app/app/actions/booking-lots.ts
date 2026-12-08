@@ -740,6 +740,25 @@ export async function refuseBookingItemsAction(
   });
 }
 
+/**
+ * "Voltar para a seleção" (dono, 08/12/2026): o item recusado deixa de ser
+ * trabalhado e volta para a aba Itens da Seleção. Da tela do book (com o
+ * book) ou da Seleção, aba "Com solicitação aberta" (sem o book).
+ */
+export async function restoreBookingItemsAction(
+  lotId: string | null,
+  itemIds: string[],
+): Promise<InlineResult> {
+  const id = lotId ? ID.safeParse(lotId) : null;
+  const result = await inline(id?.success ? id.data : null, async (user) => {
+    const input = z.array(ID).min(1).max(500).parse(itemIds);
+    const { restoreBookingItems } = await import("@/lib/services/booking-lots");
+    await restoreBookingItems(user, input);
+  });
+  if (result.ok) revalidatePath("/app/booking/selection");
+  return result;
+}
+
 /* ------------------------------------------------------------------------ */
 /* Fotos do item (dono, 26/11/2026; docs/BOOKING.md, "Fotos do item")       */
 /* ------------------------------------------------------------------------ */

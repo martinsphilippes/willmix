@@ -1971,6 +1971,99 @@ export async function refuseBookingItems(
 }
 
 /**
+ * Caminho de volta do recusado (dono, 08/12/2026; docs/BOOKING.md, "Voltar
+ * para a seleção"): o item recusado (na tela do book ou por não ter sido o
+ * escolhido numa comparação) deixa de ser trabalhado e volta para a aba
+ * Itens da Seleção, para entrar em outra escolha. Sai também das escolhas em
+ * que foi comparado (sem isso, a próxima escolha com ele trocaria ou
+ * reveria a antiga). O escolhido (com escolha ou solicitação) não volta: o
+ * caminho dele é "Rever a escolha". Book que já tinha todos os itens
+ * trabalhados volta a ter trabalho: sem trava, fica travado para quem
+ * devolveu. Devolve quantos voltaram.
+ */
+export async function restoreBookingItems(
+  user: User,
+  itemIds: readonly string[],
+): Promise<number> {
+  assertBooking(user);
+  const store = getStore();
+  const ids = [...new Set(itemIds)];
+  if (!ids.length) return 0;
+  const found = await withSchema(() =>
+    store.list("booking_items", { filter: { id: ids } }),
+  );
+  const chosen = await chosenBookingItemIds(found.map((i) => i.id));
+  const items = found.filter(
+    (i) => (i.workedAt || i.refusedAt) && !chosen.has(i.id),
+  );
+  if (!items.length) throw new BookingLotError("booking_restore_none");
+  const lotIds = [...new Set(items.map((i) => i.lotId))];
+  const lots = (await Promise.all(lotIds.map((id) => wellmixLot(id)))).filter(
+    (l): l is BookingLot => !!l,
+  );
+  if (lots.length < lotIds.length) throw new BookingLotError("not_found");
+  if (lots.some((l) => !bookingLotLockable(l.status)))
+    throw new BookingLotError("booking_refuse_draft");
+  // Quem trabalha o book: o dono da trava (ou quem supervisiona). O book
+  // com o trabalho completo não tem trava: quem devolve fica com ele, a não
+  // ser que o tipo de item dele esteja travado para outra pessoa.
+  const supervisor = await canSuperviseBooks(user);
+  const locks = await listBookingLocks();
+  const toLock: BookingLot[] = [];
+  for (const lot of lots) {
+    const held = lockOfLot({ ...lot, workDoneAt: null }, locks);
+    if (held) {
+      if (!supervisor && !ownsUser(user, held.userId))
+        throw new BookingLotError("booking_not_locked_to_you");
+    } else if (!supervisor) toLock.push(lot);
+  }
+  for (const item of items)
+    await store.update("booking_items", item.id, {
+      workedAt: null,
+      workedByUserId: null,
+      ...(item.refusedAt ? { refusedAt: null, refusedByUserId: null } : {}),
+    });
+  // Fora das escolhas em que foi comparado (o ganhador continua o mesmo).
+  const back = new Set(items.map((i) => i.id));
+  const groups = await store.list("selection_groups", {
+    filter: { status: ["saved", "requested"] },
+  });
+  for (const g of groups)
+    if (g.itemIds.some((i) => back.has(i)) && !back.has(g.chosenItemId))
+      await store.update("selection_groups", g.id, {
+        itemIds: g.itemIds.filter((i) => !back.has(i)),
+        updatedByUserId: user.id,
+      });
+  for (const lot of lots)
+    if (lot.workDoneAt)
+      await store.update("booking_lots", lot.id, { workDoneAt: null });
+  for (const lot of toLock)
+    await store.create("booking_locks", {
+      scope: "lot",
+      lotId: lot.id,
+      typeKey: null,
+      itemType: null,
+      userId: user.id,
+      lockedAt: new Date().toISOString(),
+    });
+  for (const lot of lots) {
+    const mine = items.filter((i) => i.lotId === lot.id);
+    await audit(
+      user,
+      "booking_item.restore",
+      "booking_lot",
+      lot.id,
+      `Book nº ${lot.number}: ${mine.length} item(ns) de volta para a seleção: ${mine
+        .map((i) => i.factoryItemCode ?? i.description ?? i.id)
+        .join(
+          ", ",
+        )}${toLock.includes(lot) ? `; book travado de novo para ${user.name}` : ""}`,
+    );
+  }
+  return items.length;
+}
+
+/**
  * Os itens escolhidos na seleção para virar produto (dono, 24/11/2026): o
  * ganhador de uma escolha gravada ou o item de uma solicitação ao
  * fornecedor. O item trabalhado que não está aqui foi recusado (na tela do

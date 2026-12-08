@@ -7,6 +7,7 @@ import { priceInUsd } from "@/lib/supplier-requests";
 import type { SelectionRow } from "@/lib/services/supplier-requests";
 import type { SelectionGroupEntry } from "@/lib/services/selection-groups";
 import { ExpandRow } from "@/components/expand-row";
+import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { Badge, LinkButton, cx, linkClass } from "@/components/ui";
 
 /*
@@ -110,6 +111,12 @@ export function RequestedGroups({
   /** Preço do Book: só com "Ver preço de compra" (docs/LINHA_DE_VISAO.md). */
   showPrice?: boolean;
 }) {
+  const restoreLabels = {
+    action: t("bookWork.restore"),
+    pending: t("bookWork.restore.pending"),
+    ask: t("bookWork.restore.ask"),
+    offline: t("bookingLots.bulk.offline"),
+  };
   const nameOf = (item: BookingItem | null) =>
     item?.description ?? item?.productName ?? item?.factoryItemCode ?? "—";
   const usdOf = (item: BookingItem | null) => {
@@ -203,6 +210,22 @@ export function RequestedGroups({
                             <span className="text-right whitespace-nowrap tabular-nums @3xl:col-start-4">
                               {usdOf(row.item)}
                             </span>
+                            {/* Caminho de volta do recusado (dono,
+                                08/12/2026): sai desta comparação e volta
+                                para a aba Itens. */}
+                            {row.item.workedAt || row.item.refusedAt ? (
+                              <span className="col-span-3 justify-self-end @3xl:col-span-1 @3xl:col-start-5">
+                                <RestoreBookingItemButton
+                                  itemId={row.item.id}
+                                  lotId={row.item.lotId}
+                                  labels={restoreLabels}
+                                />
+                              </span>
+                            ) : (
+                              <span className="col-span-3 justify-self-end text-xs text-zinc-500 @3xl:col-span-1 @3xl:col-start-5">
+                                {t("bookWork.worked.no")}
+                              </span>
+                            )}
                           </li>
                         );
                       })}
