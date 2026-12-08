@@ -95,6 +95,12 @@ export interface VariationLabels {
   cartonsOf: string;
   /** "Inclua pelo menos uma cor". */
   none: string;
+  /**
+   * Calculadora da cor (dono, 08/12/2026): o rótulo acessível ("Encher os
+   * containers com {color}") e a explicação no balão.
+   */
+  fill?: string;
+  fillHint?: string;
 }
 
 /** Textos das embalagens (chaves `packing.*`, com os {marcadores}). */
@@ -512,6 +518,22 @@ export function SelectionVariations({
     ref.current?.closest("form")?.dispatchEvent(
       new CustomEvent<CartonsEventDetail>(CARTONS_EVENT, {
         detail: { itemId: item.id, color: key, cartons: n },
+      }),
+    );
+  };
+
+  // Calculadora da cor: a Programação de compra completa os containers com
+  // esta combinação (`fillColor` em `SelectionQuantity`).
+  const fillCartons = (key: string) => {
+    if (!item) return;
+    setDrafts((d) => {
+      const rest = { ...d };
+      delete rest[key];
+      return rest;
+    });
+    ref.current?.closest("form")?.dispatchEvent(
+      new CustomEvent<CartonsEventDetail>(CARTONS_EVENT, {
+        detail: { itemId: item.id, color: key, fill: true },
       }),
     );
   };
@@ -1026,6 +1048,18 @@ export function SelectionVariations({
             data-selection-color-cartons
           />
         ) : null}
+        {editable && n !== null && labels.fill ? (
+          <button
+            type="button"
+            onClick={() => fillCartons(c.key)}
+            aria-label={fill(labels.fill, { color: name })}
+            title={labels.fillHint}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-600 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
+            data-selection-color-fill={c.key}
+          >
+            <CalculatorIcon />
+          </button>
+        ) : null}
         {n !== null ? (
           <span
             className="shrink-0 text-xs font-semibold tabular-nums text-zinc-700"
@@ -1504,4 +1538,23 @@ function ArtFileField({ name, file }: { name: string; file: File }) {
     el.files = dt.files;
   }, [file]);
   return <input ref={ref} type="file" name={name} hidden tabIndex={-1} />;
+}
+
+/** Ícone da calculadora da cor (encher os containers). */
+function CalculatorIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01" />
+    </svg>
+  );
 }

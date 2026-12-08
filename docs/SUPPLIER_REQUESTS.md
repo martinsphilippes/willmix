@@ -496,3 +496,10 @@ Como ficou:
 
 1. O preço mudado na Consulta continua quando a Seleção é refeita, a não ser que a Seleção digite o preço daquela cor (confirmado).
 2. **Na Consulta, só o preço.** A programação e a quantidade saíram do quadro: cada cor do item tem a sua programação, vinda da Seleção, e mudar a quantidade ou uma data de uma cor só na Consulta descasaria as coisas. A programação muda pela Seleção ("Rever a escolha" e "Gravar escolha", `reviseGroupRequests`), que continua atualizando a programação e a quantidade dos itens da consulta. O `applyRequestTerms` segue aceitando programação para esse caminho; o `editRequestTerms` da tela recebe só o preço (`supplier_request_price_required` sem número válido).
+
+## Aditivos de 08/12/2026 (card PW-235 do quadro do projeto)
+
+- **"Salvar"**: o botão "Gravar escolha" da Seleção de itens se chama "Salvar" (en "Save", zh "保存"); o que ele faz não mudou.
+- **Calculadora da cor**: no card Variações, ao lado das caixas de cada cor (ou combinação cor × embalagem), o botão da calculadora (`data-selection-color-fill`) põe nessa cor as caixas que faltam para fechar o último container de cada programação (no pedido único, do pedido); as outras cores não mudam e a programação que já está cheia fica como está. A conta é `fillColor` em `src/components/selection-quantity.tsx` (evento `selection:cartons` com `fill`), pelas caixas que cabem no container escolhido, a mesma conta do "+ Aumentar".
+- **Cubagem e ocupação por data**: a "Composição por cor" ganhou as colunas m³ (caixas × CBM da caixa) e Ocupação (% de 1 container do tipo escolhido) em cada cor de cada programação, no subtotal da data e no total.
+- **"Necessita amostragem"**: o "i" ao lado do toggle, na Consulta e na cotação de compra, explica o que é a amostragem (amostra em impressora 3D, fotos e vídeos no portal, a Wellmix aprova ou reprova) e o efeito da marca como está.

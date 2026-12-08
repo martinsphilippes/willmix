@@ -15,6 +15,9 @@ export const pt = {
   "inquiries.samplingNeed.label": "Necessita amostragem",
   "inquiries.samplingNeed.mark": "Marcar",
   "inquiries.samplingNeed.unmark": "Desmarcar",
+  "inquiries.samplingNeed.aboutLabel": "O que é a amostragem",
+  "inquiries.samplingNeed.about":
+    "Amostragem é a etapa em que o fornecedor faz uma amostra do produto (em impressora 3D, sem envio físico) e carrega no portal as fotos e os vídeos dela, para a Wellmix conferir forma, acabamento, cor e medidas antes da compra. A Wellmix aprova ou reprova com o motivo, e o fornecedor refaz. Marque quando o produto precisa ser visto antes de seguir.",
   "inquiries.samplingNeed.hintOn":
     "Marcada: o fornecedor vê a amostragem e envia as fotos e os vídeos da amostra; o produto e o pedido de compra esperam a amostra aprovada.",
   "inquiries.samplingNeed.hintOff":
@@ -44,6 +47,9 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiries.samplingNeed.label": "Sampling required",
   "inquiries.samplingNeed.mark": "Check",
   "inquiries.samplingNeed.unmark": "Uncheck",
+  "inquiries.samplingNeed.aboutLabel": "What sampling is",
+  "inquiries.samplingNeed.about":
+    "Sampling is the step where the supplier makes a sample of the product (3D printed, nothing is shipped) and uploads its photos and videos to the portal, so Wellmix can check shape, finish, color and size before the purchase. Wellmix approves it or rejects it with the reason, and the supplier redoes it. Check it when the product needs to be seen before moving on.",
   "inquiries.samplingNeed.hintOn":
     "Checked: the supplier sees the sampling and sends the sample photos and videos; the product and the purchase order wait for the approved sample.",
   "inquiries.samplingNeed.hintOff":
@@ -73,6 +79,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiries.samplingNeed.label": "需要打样",
   "inquiries.samplingNeed.mark": "勾选",
   "inquiries.samplingNeed.unmark": "取消勾选",
+  "inquiries.samplingNeed.aboutLabel": "什么是打样",
+  "inquiries.samplingNeed.about":
+    "打样是指供应商制作产品样品（3D 打印，不寄送实物），并在门户中上传样品的照片和视频，供 Wellmix 在采购前检查外形、做工、颜色和尺寸。Wellmix 批准，或注明原因驳回，供应商重新制作。当产品需要先看样再继续时，请勾选此项。",
   "inquiries.samplingNeed.hintOn":
     "已勾选：供应商可以看到打样并发送样品的照片和视频；产品和采购订单要等样品通过。",
   "inquiries.samplingNeed.hintOff":

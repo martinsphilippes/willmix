@@ -12,7 +12,7 @@ export const pt = {
   "supplierRequests.selection.filter.pendingOnly":
     "Só os itens ainda não trabalhados dos books fechados.",
   "selectionDraft.banner":
-    'Seleção em andamento ({n} itens): conclua com "Gravar escolha" ou cancele antes de começar outra.',
+    'Seleção em andamento ({n} itens): conclua com "Salvar" ou cancele antes de começar outra.',
   "selectionDraft.blocked":
     "Você já tem uma seleção em andamento ({n} itens). Conclua ou cancele aquela antes de abrir outra.",
   "selectionDraft.continue": "Continuar a seleção em andamento",
@@ -66,7 +66,7 @@ export const en: Record<keyof typeof pt, string> = {
   "supplierRequests.selection.filter.pendingOnly":
     "Only the items not yet worked from closed books.",
   "selectionDraft.banner":
-    'Selection in progress ({n} items): finish with "Save choice" or cancel before starting another.',
+    'Selection in progress ({n} items): finish with "Save" or cancel before starting another.',
   "selectionDraft.blocked":
     "You already have a selection in progress ({n} items). Finish or cancel it before opening another.",
   "selectionDraft.continue": "Continue the selection in progress",
@@ -119,7 +119,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "supplierRequests.selection.filter.pendingOnly":
     "只显示已关闭 Book 中尚未处理的产品。",
   "selectionDraft.banner":
-    "选择进行中（{n} 个产品）：请用“保存选择”完成，或取消后再开始新的选择。",
+    "选择进行中（{n} 个产品）：请用“保存”完成，或取消后再开始新的选择。",
   "selectionDraft.blocked":
     "您已有一个进行中的选择（{n} 个产品）。请先完成或取消它，再打开新的选择。",
   "selectionDraft.continue": "继续进行中的选择",

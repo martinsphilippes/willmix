@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Translate } from "@/i18n";
 import { SubmitButton } from "@/components/submit-button";
+import { InfoTip } from "@/components/info-tip";
 
 /*
  * "Necessita amostragem" da consulta (dono, 27/11/2026): só a Wellmix marca;
@@ -82,6 +83,17 @@ export function SamplingNeedForm({
           {label}
         </span>
       )}
+      <InfoTip
+        label={t("inquiries.samplingNeed.aboutLabel")}
+        bubbleClassName="max-w-xs"
+        data-sampling-need-about=""
+      >
+        <span className="block font-semibold">
+          {t("inquiries.samplingNeed.label")}
+        </span>
+        <span className="mt-1 block">{t("inquiries.samplingNeed.about")}</span>
+        <span className="mt-1 block">{hint}</span>
+      </InfoTip>
     </div>
   );
 }
