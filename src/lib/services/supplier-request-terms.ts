@@ -23,8 +23,10 @@ import { SupplierRequestError } from "./supplier-requests";
  * Programação e preço do item da Consulta depois de estruturada (dono,
  * 08/12/2026; docs/SUPPLIER_REQUESTS.md, "Mudar programação e preço na
  * Consulta"):
- * - a Wellmix muda a programação de entrega (ou a quantidade) e o preço do
- *   produto na tela do item (`?view=item`) ou refazendo a Seleção;
+ * - a Wellmix muda o preço do produto na tela do item (`?view=item`); a
+ *   programação, a quantidade e o preço por cor, refazendo a Seleção (a
+ *   programação na Consulta saiu no mesmo dia: descasava a cor da
+ *   programação do item);
  * - vale até o produto entrar no pedido de compra da consulta (`orderId`);
  * - com a resposta do fornecedor já dada (respondido ou aprovado), o item
  *   volta para ele responder: a resposta anterior fica no Histórico, a
@@ -264,18 +266,17 @@ export async function applyRequestTerms(
   return { request: updated, changed: true };
 }
 
-/** O que a tela do item manda. */
+/** O que a tela do item manda: só o preço (dono, 08/12/2026). */
 export interface EditRequestTermsInput {
-  /** Nulo = não mexe no preço (sem "Ver preço de compra", nunca vem). */
-  price: number | null;
-  quantity: number | null;
-  schedule: RequestSchedule | null;
+  price: number;
 }
 
 /**
- * "Mudar programação e preço" na tela do item da Consulta (Wellmix com a
- * decisão da cotação). As cores do item (plano por data) são refeitas na
- * divisão igual em caixas master, com as mesmas cores incluídas.
+ * "Mudar preço" na tela do item da Consulta (Wellmix com a decisão da cotação
+ * e "Ver preço de compra"). Só o preço: a programação e a quantidade de cada
+ * cor vêm da Seleção, e mudar a de uma cor só ali descasaria o item da
+ * programação dele (dono, 08/12/2026); para mudar a programação, "Rever a
+ * escolha" na Seleção.
  */
 export async function editRequestTerms(
   user: User,
@@ -285,33 +286,13 @@ export async function editRequestTerms(
   assertWellmix(user);
   assertScreen(user, "quotes");
   assertCan(user, "supplierRequest.decide");
+  if (!canSeePurchasePrice(user)) throw new SupplierRequestError("forbidden");
+  if (!Number.isFinite(input.price) || input.price <= 0 || input.price > 1e9)
+    throw new SupplierRequestError("supplier_request_price_required");
   const store = getStore();
   const request = await store.get("supplier_requests", id);
   if (!request) throw new SupplierRequestError("not_found");
-  if (input.price !== null && !canSeePurchasePrice(user))
-    throw new SupplierRequestError("forbidden");
-  const schedule = input.schedule?.items.length ? input.schedule : null;
-  const quantity = schedule
-    ? scheduleTotal(schedule)
-    : (input.quantity ?? request.quantity);
-  const patch: RequestTermsPatch = { schedule, quantity };
-  if (input.price !== null) patch.price = Math.round(input.price * 1e6) / 1e6;
-  // As cores do item: a mesma divisão, com as datas novas.
-  if (request.colorPlan && request.bookingItemId) {
-    const book = await store.get("booking_items", request.bookingItemId);
-    const { buildColorPlan } = await import("@/lib/color-split");
-    const colored = buildColorPlan({
-      assortment: book?.colorAssortment ?? request.item.colorAssortment,
-      included: request.colorPlan.included,
-      rounds: schedule
-        ? schedule.items.map((i) => i.quantity)
-        : [Math.round(quantity)],
-      carton: request.item.masterCartonQty,
-      cartons: null,
-    });
-    if ("error" in colored)
-      throw new SupplierRequestError("selection_colors_cartons");
-    patch.colorPlan = colored.plan;
-  }
-  return (await applyRequestTerms(user, request, patch, "consulta")).request;
+  const price = Math.round(input.price * 1e6) / 1e6;
+  return (await applyRequestTerms(user, request, { price }, "consulta"))
+    .request;
 }

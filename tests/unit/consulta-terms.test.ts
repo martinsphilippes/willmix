@@ -145,48 +145,30 @@ describe("mudar programação e preço na Consulta", () => {
       moq: 1000,
       leadTimeDays: 30,
     });
-    const changed = await terms.editRequestTerms(admin, r.id, {
-      price: 1.1,
-      quantity: null,
-      schedule: {
-        intervalDays: 30,
-        firstDate: "2027-01-10",
-        items: [
-          { index: 1, quantity: 48, expectedAt: "2027-01-10" },
-          { index: 2, quantity: 96, expectedAt: "2027-02-09" },
-        ],
-      },
-    });
+    const changed = await terms.editRequestTerms(admin, r.id, { price: 1.1 });
     expect(changed.status).toBe("open");
     expect(changed.supplierCanDo).toBeNull();
     expect(changed.item.price).toBe(1.1);
-    expect(changed.quantity).toBe(144);
-    expect(changed.schedule?.items).toHaveLength(2);
+    // Só o preço: a quantidade e a programação ficam como a Seleção pôs.
+    expect(changed.quantity).toBe(r.quantity);
+    expect(changed.schedule ?? null).toEqual(r.schedule ?? null);
     const kinds = (changed.negotiation ?? []).map((e) => e.kind);
     expect(kinds).toEqual(["answer", "terms"]);
     // Sem mudança: nada novo no histórico.
-    const same = await terms.editRequestTerms(admin, r.id, {
-      price: 1.1,
-      quantity: null,
-      schedule: changed.schedule ?? null,
-    });
+    const same = await terms.editRequestTerms(admin, r.id, { price: 1.1 });
     expect(same.negotiation).toHaveLength(2);
+    // Preço inválido não grava.
+    await expect(
+      terms.editRequestTerms(admin, r.id, { price: Number.NaN }),
+    ).rejects.toThrow("supplier_request_price_required");
     // Depois do pedido, não muda mais.
     await getStore().update("supplier_requests", r.id, { orderId: "o-1" });
     await expect(
-      terms.editRequestTerms(admin, r.id, {
-        price: 1.2,
-        quantity: 96,
-        schedule: null,
-      }),
+      terms.editRequestTerms(admin, r.id, { price: 1.2 }),
     ).rejects.toThrow("supplier_request_terms_ordered");
     // O fornecedor não muda.
     await expect(
-      terms.editRequestTerms(supplierA, r.id, {
-        price: 1.2,
-        quantity: 96,
-        schedule: null,
-      }),
+      terms.editRequestTerms(supplierA, r.id, { price: 1.2 }),
     ).rejects.toThrow();
   });
 });
@@ -207,11 +189,7 @@ describe("refazer a Seleção", () => {
     const azul = first.opened.opened.find((r) => r.variant?.key === "AZUL|1")!;
     const rosa = first.opened.opened.find((r) => r.variant?.key === "ROSA|1")!;
     // O preço mudado na Consulta fica (a Seleção não digitou o da cor).
-    await terms.editRequestTerms(admin, azul.id, {
-      price: 1.05,
-      quantity: azul.quantity,
-      schedule: null,
-    });
+    await terms.editRequestTerms(admin, azul.id, { price: 1.05 });
     const again = await groups.saveAndOpenSelectionGroup(admin, {
       itemIds: [item.id],
       chosenItemId: item.id,

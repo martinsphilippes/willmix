@@ -1,23 +1,15 @@
-"use client";
-
-import { useState } from "react";
 import { inputClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
-import {
-  RequestScheduleFields,
-  type ScheduleLabels,
-} from "@/components/request-schedule";
 import { editRequestTermsAction } from "@/app/app/actions/supplier-requests";
-import { MAX_PURCHASE_ROUNDS } from "@/lib/purchase-rounds";
-import type { RequestSchedule } from "@/lib/workflow/request-schedule";
 
 /*
- * "Mudar programação e preço" no item da Consulta (dono, 08/12/2026;
+ * "Mudar preço" no item da Consulta (dono, 08/12/2026;
  * docs/SUPPLIER_REQUESTS.md, "Mudar programação e preço na Consulta"): o
- * quadro recolhido abaixo do resumo do item, só para a Wellmix, até o produto
- * entrar no pedido. O preço (na unidade da cotação: peça ou embalagem) só
- * com "Ver preço de compra". Com a resposta do fornecedor já dada, o aviso diz
- * que o item volta para ele responder.
+ * quadro recolhido abaixo do resumo do item, só para a Wellmix com "Ver preço
+ * de compra", até o produto entrar no pedido. Só o preço (na unidade da
+ * cotação: peça ou embalagem): a programação de cada cor vem da Seleção e
+ * muda lá ("Rever a escolha"). Com a resposta do fornecedor já dada, o aviso
+ * diz que o item volta para ele responder.
  */
 export interface TermsEditLabels {
   title: string;
@@ -25,7 +17,6 @@ export interface TermsEditLabels {
   again: string;
   price: string;
   priceHint: string;
-  quantity: string;
   save: string;
   saving: string;
 }
@@ -34,32 +25,16 @@ export function RequestTermsEdit({
   id,
   price,
   currency,
-  quantity,
-  schedule,
-  unit,
-  carton,
-  seesPrice,
   answered,
   labels,
-  scheduleLabels,
 }: {
   id: string;
   price: number | null;
   currency: string | null;
-  quantity: number;
-  schedule: RequestSchedule | null;
-  /** "pcs" ou "embalagens": a unidade da quantidade e das entregas. */
-  unit: string;
-  /** Unidades por caixa master (as entregas em caixas inteiras). */
-  carton: number | null;
-  seesPrice: boolean;
   /** O fornecedor já respondeu (ou foi aprovado): volta para ele. */
   answered: boolean;
   labels: TermsEditLabels;
-  scheduleLabels: ScheduleLabels;
 }) {
-  const [total, setTotal] = useState(String(quantity));
-  const [scheduled, setScheduled] = useState(!!schedule?.items.length);
   return (
     <details
       className="mt-3 rounded-lg border border-zinc-200 bg-white"
@@ -80,49 +55,22 @@ export function RequestTermsEdit({
           </p>
         ) : null}
         <div className="flex flex-wrap items-end gap-3">
-          {seesPrice ? (
-            <label className="block text-xs font-medium text-zinc-700">
-              {labels.price}
-              {currency ? ` (${currency})` : ""}
-              <input
-                name="price"
-                type="text"
-                inputMode="decimal"
-                defaultValue={
-                  price === null ? "" : String(price).replace(".", ",")
-                }
-                title={labels.priceHint}
-                className={`${inputClass} mt-1 w-32 text-right tabular-nums`}
-                data-request-terms-price
-              />
-            </label>
-          ) : null}
           <label className="block text-xs font-medium text-zinc-700">
-            {labels.quantity}
+            {labels.price}
+            {currency ? ` (${currency})` : ""}
             <input
-              name={scheduled ? undefined : "quantity"}
+              name="price"
               type="text"
-              inputMode="numeric"
-              value={total}
-              readOnly={scheduled}
-              onChange={(e) => setTotal(e.target.value)}
-              className={`${inputClass} mt-1 w-36 text-right tabular-nums ${scheduled ? "bg-zinc-50 text-zinc-500" : ""}`}
-              data-request-terms-quantity
+              inputMode="decimal"
+              required
+              defaultValue={
+                price === null ? "" : String(price).replace(".", ",")
+              }
+              title={labels.priceHint}
+              className={`${inputClass} mt-1 w-32 text-right tabular-nums`}
+              data-request-terms-price
             />
           </label>
-        </div>
-        <RequestScheduleFields
-          prefix=""
-          total={total}
-          unit={unit}
-          onTotalChange={setTotal}
-          onToggle={setScheduled}
-          labels={scheduleLabels}
-          max={MAX_PURCHASE_ROUNDS}
-          initial={schedule}
-          carton={carton}
-        />
-        <div className="flex justify-end">
           <SubmitButton pendingText={labels.saving} data-request-terms-save>
             {labels.save}
           </SubmitButton>
