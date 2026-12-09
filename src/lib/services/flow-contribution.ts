@@ -21,7 +21,7 @@ import {
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { parseSampleOrder } from "@/lib/sample-order";
 import { salesPendingKey } from "@/lib/sales-pending";
-import { openImportStepKeys } from "./import-flow";
+import { openCertKeys, openImportStepKeys } from "./import-flow";
 import {
   downPaymentStateOf,
   milestoneHomeStep,
@@ -109,6 +109,12 @@ export interface OrderFlowInput {
    * oferecer) e Venda (ordem de venda com a entrega a agendar).
    */
   sales?: Partial<Record<SalesFlowStep, SalesPending>> | null;
+  /**
+   * Pedido de compra com o certificado entre os itens
+   * (`purchaseOrdersNeedingCert`): a certificação vale. Sem valor, o pedido
+   * só entra na Certificação com um passo dela já gravado (como antes).
+   */
+  certNeeded?: boolean;
 }
 
 /**
@@ -382,7 +388,14 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
       .filter((d): d is string => !!d)
       .sort()
       .pop() ?? null;
-  for (const key of openImportStepKeys(order, steps, {
+  // Certificação pela regra das Pendências (dono, 09/12/2026): o pedido
+  // entra desde o primeiro passo, antes de gravar algum.
+  const certKeys =
+    input.certNeeded === undefined
+      ? []
+      : openCertKeys(order, steps, input.certNeeded, input.sealArt ?? true);
+  const keys = new Set([
+    ...openImportStepKeys(order, steps, {
     certification,
     samples,
     lpco: input.lpco ?? false,
@@ -390,8 +403,11 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
     downPayment: input.downPayment
       ? "done"
       : downPaymentStateOf(input.openRequirements),
-    sealArt: input.sealArt,
-  })) {
+      sealArt: input.sealArt,
+    }),
+    ...certKeys,
+  ]);
+  for (const key of keys) {
     const step = flowStepOfImportKey(key);
     if (step)
       out.push({

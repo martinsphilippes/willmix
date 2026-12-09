@@ -1732,7 +1732,7 @@ export interface ImportTasksOptions {
  * "Certificado" na Preparação (mapa do processo, P6). Sem exigência, o selo,
  * o memorial e a arte com o selo não viram pendência.
  */
-async function purchaseOrdersNeedingCert(
+export async function purchaseOrdersNeedingCert(
   orders: Pick<Order, "id" | "flow">[],
 ): Promise<Set<string>> {
   const ids = orders.filter(isPurchaseFlow).map((o) => o.id);
@@ -2386,6 +2386,35 @@ function certCandidate(
         : (before?.validatedAt ?? before?.submittedAt ?? null),
     submitterId: null,
   };
+}
+
+/**
+ * Passos da certificação com algo a fazer ou validar agora, pela mesma regra
+ * das Pendências (`certCandidate`), sem olhar para quem vê: o "Todos no
+ * passo" e o Overview contam o pedido desde o primeiro passo (vincular a
+ * certificadora), antes de qualquer passo gravado (dono, 09/12/2026).
+ */
+export function openCertKeys(
+  order: Order,
+  steps: ImportStep[],
+  purchaseNeedsCert: boolean,
+  sealArt = true,
+): ImportStepKey[] {
+  if (order.status === "CANCELLED" || order.status === "CLOSED") return [];
+  const gate = certGate(order, steps, purchaseNeedsCert);
+  if (!gate.on) return [];
+  return IMPORT_STEPS.filter(
+    (tpl) =>
+      groupOf(tpl) === "certification" &&
+      stepApplies(order, tpl.key, false, steps, sealArt) &&
+      !!certCandidate(
+        order,
+        tpl,
+        steps.find((s) => s.key === tpl.key),
+        steps,
+        gate,
+      ),
+  ).map((tpl) => tpl.key);
 }
 
 /**

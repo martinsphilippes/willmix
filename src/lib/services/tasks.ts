@@ -1390,6 +1390,7 @@ export async function pendingTasksFor(
             detail: `${p.currency} ${p.amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${p.note ? ` · ${p.note}` : ""}`,
             link: "/app/account",
             dueAt: null,
+            orderId: order.id,
             orderNumber: order.number,
             // O sinal pago (P12) e as outras parcelas: a etapa Confirmar sinal.
             supplierStep: "deposit",
@@ -1415,6 +1416,7 @@ export async function pendingTasksFor(
           detail: `${supplierName ?? "—"} · parcela ${i.index}/${i.count} · ${currency} ${i.open.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
           link: `/app/orders/${order.id}#supplier-payment`,
           dueAt: i.dueDate,
+          orderId: order.id,
           orderNumber: order.number,
           customerId: order.customerId,
           ownerUserId: order.ownerUserId ?? null,
@@ -1655,9 +1657,10 @@ export async function pendingTasksFor(
               : {}),
             link: p.link ?? `/app/orders/${p.order.id}#import-flow`,
             // O pedido (uma linha por pedido na tela do passo, Pedido nas
-            // Pendências; docs/FLOW_MENU.md, "Tabelas dos passos"). A
-            // Certificação é por produto e segue como antes.
-            ...(cert ? {} : { orderId: p.order.id }),
+            // Pendências; docs/FLOW_MENU.md, "Tabelas dos passos"), também na
+            // Certificação (dono, 09/12/2026: sem ele, as pendências caíam em
+            // "Pendências sem pedido").
+            orderId: p.order.id,
             stepKey: assignOcp ? "assign" : p.key,
             dueAt: null,
             requestId: p.order.requestId,
@@ -1772,6 +1775,7 @@ export async function pendingTasksFor(
               link: `/app/orders/${order.id}#receiving`,
               dueAt: null,
               requestId: order.requestId,
+              orderId: order.id,
               orderNumber: order.number,
               customerId: order.customerId,
               ownerUserId: order.ownerUserId ?? null,
@@ -1811,6 +1815,7 @@ export async function pendingTasksFor(
               link: `/app/orders/${p.order.id}/lots/${p.lot.id}`,
               dueAt: null,
               requestId: p.order.requestId,
+              orderId: p.order.id,
               orderNumber: p.order.number,
               customerId: p.order.customerId,
               ownerUserId: p.order.ownerUserId ?? null,
@@ -1846,6 +1851,7 @@ export async function pendingTasksFor(
             dueAt: p.due.dueAt,
             sinceAt: p.due.activeAt,
             requestId: p.order.requestId,
+            orderId: p.order.id,
             orderNumber: p.order.number,
             customerId: p.order.customerId,
             ownerUserId: p.order.ownerUserId ?? null,
@@ -1876,6 +1882,7 @@ export async function pendingTasksFor(
               stepKey: "inspection_sheet",
               dueAt: null,
               requestId: p.order.requestId,
+              orderId: p.order.id,
               orderNumber: p.order.number,
               customerId: p.order.customerId,
               ownerUserId: p.order.ownerUserId ?? null,
@@ -1921,6 +1928,7 @@ export async function pendingTasksFor(
               ...(user.role === "supplier"
                 ? supplierPlaceOfImportKey(`shipping_${p.kind}`)
                 : {}),
+              orderId: p.order.id,
               orderNumber: p.order.number,
               customerId: p.order.customerId,
               ownerUserId: p.order.ownerUserId ?? null,
@@ -1975,6 +1983,7 @@ export async function pendingTasksFor(
             dueAt: null,
             requestId: a.order.requestId,
             sinceAt: a.sinceAt,
+            orderId: a.order.id,
             orderNumber: a.order.number,
             customerId: a.order.customerId,
             ownerUserId: a.ownerUserId,
@@ -2075,6 +2084,7 @@ export async function pendingTasksFor(
             },
             link: `/app/orders/${order.id}/purchase-sheet`,
             dueAt: stage.dueAt,
+            orderId: order.id,
             orderNumber: order.number,
             customerId: order.customerId,
             ownerUserId: order.ownerUserId,

@@ -800,6 +800,7 @@ async function loadFlowAll(
   const importFlow = await import("./import-flow");
   const lpco = await importFlow.lpcoOrderIds(orders.map((o) => o.id));
   const noSealArt = await importFlow.ordersWithoutSealArt(orders);
+  const certNeeded = await importFlow.purchaseOrdersNeedingCert(orders);
   // Fase 5g: a situação dos marcos (completude por bloco), calculada agora.
   const { ordersRelease } = await import("./order-milestones");
   const views = await ordersRelease(orders.map((o) => o.id));
@@ -819,6 +820,7 @@ async function loadFlowAll(
       milestones: milestoneRows.filter((x) => x.orderId === order.id),
       sealArt: !noSealArt.has(order.id),
       sales: sales.get(order.id) ?? null,
+      certNeeded: certNeeded.has(order.id),
     };
     progress.set(order.id, orderProgress(input.views, input.milestones, now));
     for (const e of orderFlowEntries(input))
