@@ -384,3 +384,11 @@ Textos em `src/i18n/modules/flow.ts` (pt, en e zh). Testes: `tests/unit/parked-s
 - D. **Textos com singular e plural** (sem "produto(s)"): Amostras "1 amostra a oferecer" / "3 amostras a oferecer"; Ofertas "1 produto sem oferta" / "2 produtos sem oferta"; Venda "1 ordem de venda a agendar" / "2 ordens de venda a agendar" (a Venda conta as ordens de venda, `SalesPending.count`); chaves `flow.all.sales.<passo>` e `.one` (`salesPendingKey`/`salesPendingText`). O resumo da aba Pendências de Vendas (`StepOrdersTable`, `data-step-orders-count`) passou a dizer "1 pedido · 3 amostras a oferecer" pela mesma regra (`salesSummaryText`): antes dizia "1 pedido(s) · 0 produto(s)", porque a pendência da amostra não traz itens por produto.
 
 Sem mudança no esquema nem no resumo dos pedidos (`SUMMARY_VERSION` igual: Vendas não entra no `kpi.f`). Testes: `tests/unit/parked-steps-decisions.test.ts`, `tests/unit/sales-offer-order.test.ts` e `tests/e2e/parked-steps.spec.ts` (o caminho principal grava a oferta do produto no pedido no passo).
+
+### Terceira rodada (dono, 09/12/2026; vale por cima da C)
+
+- **Pendência da oferta por produto**: o produto oferecido em qualquer pedido (ou na oferta antiga, sem pedido) não espera oferta em nenhum. O "faltam N" de cada pedido em "Todos no passo" (`salesPendingByOrder`) e o pedido no passo (`SalesOfferWork`) seguem a mesma regra das Pendências; no "Já feito" do pedido, a oferta feita em outro pedido aparece com "no pedido #N" (`data-flow-sales-offer-link="other"`). A oferta continua ligada ao pedido em que foi gravada (`sales_offers.orderId`), para saber de onde sai a venda. Exemplo: a Jarra Fauno nos pedidos 1 e 7; oferecida à Loja X pelo pedido 1, sai das Pendências e dos dois pedidos, e o pedido 7 mostra "Jarra Fauno · Loja X · no pedido #1".
+- **"Pedido" na oferta pela lista**: em Vendas → Ofertas, o registro de cada produto tem o campo Pedido com "Qualquer pedido" e os pedidos que têm o produto com a venda ativada (foto real aprovada), já escolhido quando é um só (`FlowSalesWork`, `data-flow-sales-order`). "Qualquer pedido" grava a oferta sem pedido, como antes.
+- **Selo "Encerrado" em Vendas**: confirmado como está (a lista de "Todos no passo" de Amostras, Ofertas e Venda já leva o selo, item B).
+
+Sem mudança no esquema. Testes: `tests/unit/sales-offer-order.test.ts` e `tests/e2e/parked-steps.spec.ts`.

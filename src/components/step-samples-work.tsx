@@ -5,8 +5,6 @@ import { recordSalesOfferAction } from "@/app/app/actions/sales-offers";
 import { scheduleSalesOrderAction } from "@/app/app/actions/sales-orders";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
-  offerCountsFor,
-  productOfferedInOrder,
   productsCountText,
   salePriceSet,
   salesPendingText,
@@ -322,10 +320,26 @@ export async function SalesOfferWork({
       })
       .catch(() => []),
   ]);
-  // As ofertas que valem neste pedido: as dele e as antigas, sem pedido.
+  // As ofertas destes produtos: as deste pedido, as antigas, sem pedido, e
+  // as feitas em outro pedido (dono, 09/12/2026, ponto 4: a pendência é do
+  // produto, então o produto oferecido em outro pedido também está oferecido
+  // aqui, com "no pedido #N" no "Já feito").
   const offers = all
-    .filter((o) => productIds.some((id) => offerCountsFor(o, id, order.id)))
+    .filter((o) => !!o.productId && productIds.includes(o.productId))
     .sort((a, b) => a.offeredAt.localeCompare(b.offeredAt));
+  const elsewhereIds = [
+    ...new Set(
+      offers
+        .filter((o) => o.orderId && o.orderId !== order.id)
+        .map((o) => o.orderId!),
+    ),
+  ];
+  const elsewhere = new Map(
+    (elsewhereIds.length
+      ? await store.list("orders", { filter: { id: elsewhereIds } })
+      : []
+    ).map((o) => [o.id, o.number]),
+  );
   const nameOf = (productId: string) =>
     items.find((i) => i.productId === productId)?.name ?? productId;
   const names = new Map(
@@ -337,7 +351,7 @@ export async function SalesOfferWork({
     ).map((u) => [u.id, u.name]),
   );
   const open = productIds
-    .filter((id) => !productOfferedInOrder(offers, id, order.id))
+    .filter((id) => !offers.some((o) => o.productId === id))
     .map((productId) => (
       <StepActionBlock
         key={productId}
@@ -380,13 +394,21 @@ export async function SalesOfferWork({
   const done: StepDoneRow[] = offers.map((o) => ({
     key: o.id,
     action: t("flow.sales.product.offered"),
-    info: `${nameOf(o.productId ?? "")} · ${o.offeredTo}`,
+    info:
+      `${nameOf(o.productId ?? "")} · ${o.offeredTo}` +
+      (o.orderId && o.orderId !== order.id
+        ? ` · ${t("flow.sales.product.offeredElsewhere", { n: String(elsewhere.get(o.orderId) ?? "—") })}`
+        : ""),
     by: names.get(o.offeredByUserId) ?? "—",
     at: formatDate(o.offeredAt, t),
     data: {
       "data-flow-sales-done": "offer",
       // A oferta ligada a este pedido ("order") ou a antiga, sem pedido.
-      "data-flow-sales-offer-link": o.orderId ? "order" : "product",
+      "data-flow-sales-offer-link": !o.orderId
+        ? "product"
+        : o.orderId === order.id
+          ? "order"
+          : "other",
     },
   }));
   return (

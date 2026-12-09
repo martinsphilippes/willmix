@@ -2,7 +2,6 @@ import "server-only";
 import { cache } from "react";
 import { getStore } from "@/lib/db";
 import { listByIds } from "@/lib/db/lookup";
-import { productOfferedInOrder } from "@/lib/sales-pending";
 import {
   flowClosedCounts,
   type SalesFlowStep,
@@ -97,17 +96,21 @@ export const salesPendingByOrder = cache(
     const offeredOrders = new Set(
       offers.filter((o) => o.kind === "sample").map((o) => o.orderId),
     );
-    // A oferta do produto é do pedido (dono, 08/12/2026): a gravada no
-    // pedido no passo vale só para ele; a antiga, sem pedido, para o produto
-    // em todos os pedidos (`productOfferedInOrder`).
-    const productOffers = offers.filter((o) => o.kind === "product");
+    // A pendência da oferta é do produto (dono, 09/12/2026, ponto 4): o
+    // produto oferecido em qualquer pedido (ou na oferta antiga, sem pedido)
+    // não espera oferta em nenhum. A oferta segue ligada ao pedido em que foi
+    // gravada (`sales_offers.orderId`), para saber de onde sai a venda.
+    const offeredProducts = new Set(
+      offers
+        .filter((o) => o.kind === "product" && !!o.productId)
+        .map((o) => o.productId),
+    );
     const sampleSteps = arrived.filter(
       (x) => doneStep(x) && !offeredOrders.has(x.orderId),
     );
     const media = approved.filter(
       (m) =>
-        !!m.productId &&
-        !productOfferedInOrder(productOffers, m.productId, m.orderId),
+        !!m.productId && !offeredProducts.has(m.productId),
     );
     const sales = drafts.filter((d) => !!d.purchaseOrderId);
     const orderIds = [
