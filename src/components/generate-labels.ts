@@ -94,6 +94,29 @@ export function generateLabels(
         piece: t("purchaseRounds.res.grossWeight.piece"),
         total: t("purchaseRounds.res.grossWeight.total"),
       },
+      cartonWeight: {
+        gross: t("packing.weight.result.carton.gross"),
+        net: t("packing.weight.result.carton.net"),
+      },
+      totalWeight: {
+        gross: t("packing.weight.result.total.gross"),
+        net: t("packing.weight.result.total.net"),
+      },
+      weightKind: {
+        gross: t("packing.weight.kind.gross"),
+        net: t("packing.weight.kind.net"),
+      },
+      weightValue: t("packing.weight.value", { kg: "{kg}" }),
+      weightAlert: t("packing.weight.alert", {
+        kg: "{kg}",
+        kind: "{kind}",
+        limit: "{limit}",
+      }),
+      weightBlocked: t("packing.weight.blocked", {
+        kg: "{kg}",
+        kind: "{kind}",
+        limit: "{limit}",
+      }),
       capacity: t("purchaseRounds.res.capacity", { container: "{container}" }),
       capacityValue: t("purchaseRounds.res.capacityValue", {
         cartons: "{cartons}",

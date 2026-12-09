@@ -245,6 +245,24 @@ export async function saveSelectionGroup(
     user,
     items.map((i) => i.lotId),
   );
+  // Peso da caixa master (dono, 09/12/2026; "Peso da caixa na Seleção"): com
+  // o limite das Configurações no modo impedimento, a escolha não é gravada
+  // com a caixa final (a alterada ou a do Book) acima dele.
+  {
+    const { getSettings } = await import("@/lib/settings");
+    const { overCartonLimit, pieceWeightOf, weightOf } =
+      await import("@/lib/carton-weight");
+    const settings = await getSettings();
+    const carton = input.packing?.carton ?? chosen.masterCartonQty;
+    if (
+      settings.cartonWeightLimitMode === "block" &&
+      overCartonLimit(
+        weightOf(pieceWeightOf(chosen), carton),
+        settings.cartonWeightLimitKg,
+      )
+    )
+      throw new SupplierRequestError("selection_carton_weight");
+  }
   const schedule = input.schedule?.items.length ? input.schedule : null;
   const quantity = schedule
     ? scheduleTotal(schedule)

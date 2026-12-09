@@ -73,6 +73,15 @@ export const DEFAULT_SETTINGS = {
    */
   bookingWorkOnLot: true,
   /**
+   * Peso máximo da caixa master na Seleção de itens, em kg (dono,
+   * 09/12/2026; docs/SUPPLIER_REQUESTS.md, "Peso da caixa na Seleção"): nasce
+   * sem valor, e por isso sem limite. Com o limite, a caixa mais pesada fica
+   * em vermelho (alerta) ou a escolha não é gravada (impedimento), conforme
+   * `cartonWeightLimitMode`.
+   */
+  cartonWeightLimitKg: null as number | null,
+  cartonWeightLimitMode: "alert" as "alert" | "block",
+  /**
    * Cotação de compra (mapa B13; dono, 15/11/2026): horas corridas que cada
    * fornecedor tem para responder (padrão 24).
    */
