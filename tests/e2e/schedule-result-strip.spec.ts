@@ -153,6 +153,8 @@ const perRound = {
   cartons: ["Caixas", "150"],
   pieces: ["Peças", "7.200"],
   volume: ["Volume", "18,03 m³"],
+  // Peso da caixa master (dono, 09/12/2026): 150 caixas × 16,8 kg.
+  weight: ["Peso bruto", "2.520 kg"],
   occupancy: ["Ocupação 40HC", "26%"],
 };
 const total = {
@@ -160,6 +162,7 @@ const total = {
   cartons: ["Caixas", "300"],
   pieces: ["Peças", "14.400"],
   volume: ["Volume", "36,06 m³"],
+  weight: ["Peso bruto", "5.040 kg"],
   // 300 caixas ÷ 565 por 40HC = 0,531 → 53%.
   equivalent: ["Ocupação equivalente", "53% de 1 × 40HC"],
 };
@@ -203,6 +206,8 @@ test("Resultado da programação: a faixa nas duas telas, o container, a caixa i
       "cbm-per-carton": ["CBM por caixa", "0,1202 m³"],
       "net-weight": ["Peso líquido por peça", "0,3 kg"],
       "gross-weight": ["Peso bruto por peça", "0,35 kg"],
+      // 48 peças × 0,35 kg (o bruto; sem ele, o líquido).
+      "carton-weight": ["Peso bruto por caixa", "16,8 kg"],
       capacity: ["Capacidade 40HC", "565 caixas · 27.120 peças"],
     },
     "per-round": perRound,
@@ -264,6 +269,8 @@ test("Resultado da programação: a faixa nas duas telas, o container, a caixa i
       "cbm-per-carton": ["CBM por caixa", "0,1202 m³"],
       "net-weight": ["Peso líquido por peça", "0,28 kg"],
       "gross-weight": ["Peso bruto por peça", "0,35 kg"],
+      // 48 peças × 0,35 kg (o bruto; sem ele, o líquido).
+      "carton-weight": ["Peso bruto por caixa", "16,8 kg"],
       capacity: ["Capacidade 40HC", "565 caixas · 27.120 peças"],
     },
     "per-round": perRound,
