@@ -203,6 +203,8 @@ describe("a faixa na tela (o mesmo componente nas duas telas)", async () => {
       "cbm-per-carton",
       "net-weight",
       "gross-weight",
+      // Peso da caixa master (dono, 09/12/2026): o bruto × as peças.
+      "carton-weight",
       "capacity",
     ]);
     // Os dois pesos no mesmo bloco: quebram a linha juntos, lado a lado.

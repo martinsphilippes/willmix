@@ -92,6 +92,21 @@ Esquema (aditivo): `selection_groups.packing` e `supplierRequestIds` (as cotaç�
 
 **Tudo o que a Seleção pôs no item, na cotação** (dono, 26/11/2026: o supplier continua de onde o trabalho parou; antes só apareciam a variação, a embalagem e a arte, e a arte só no detalhe do item). O quadro "Variação e embalagem" (`RequestVariant`, números por `variantFacts` em `src/lib/selection-packing.ts`) mostra a variação (com "Variação digitada na Seleção" quando não é cor do Book), a embalagem, a **caixa master** com a alteração ("Caixa alterada na Seleção (no Book: 60 peças por caixa)"), o **CBM** com a conta (CBM × x1 ÷ x0), o **preço** por embalagem e por peça (só com "Ver preço de compra"), o **mínimo** em embalagens e peças, a **quantidade** em embalagens, peças e caixas master, as **entregas** (data, embalagens, peças e caixas), o Mix e a **arte** (ou "Sem arte de exemplo nesta combinação"). Fica no detalhe do item (`?view=item`), onde a quantidade do resumo vem em embalagens e peças e a arte entra no card Imagens da Wellmix. Na abertura da cotação (a tabela dos produtos), o quadro esteve acima da tabela só no mesmo dia; depois o dono pediu só a tabela, com a arte na galeria da foto (ver "Programação em sublinhas e itens em sets"). A cotação nova grava de onde o SKU partiu no Book (`variant.bookCarton`, `bookCbm`, `bookPrice`, `bookMoq` e `custom`); as abertas antes leem o item do Book (`bookingItemId`).
 
+### Peso da caixa na Seleção (dono, 09/12/2026)
+
+Pedido do dono: "nas telas de seleção onde são definidos a quantidade de peças por caixa e embalagens, sempre vamos colocar o agregado do peso [...] a intenção é não ter caixas demasiadamente pesadas para não dificultar o carregamento". Regras puras em `src/lib/carton-weight.ts` (testes em `tests/unit/carton-weight.test.ts`).
+
+1. **Que peso vale**: o **peso bruto** por peça do Book (`grossWeightPcKg`) quando o item tem; sem ele, o **líquido** (`netWeightPcKg`). O valor mostra de qual veio ("8,4 kg bruto" ou "7,2 kg líquido"). Sem nenhum dos dois, "—" (`pieceWeightOf`).
+2. **A conta**: peso por peça × peças (`weightOf`): da embalagem (× Qtd/Embalagem), da caixa master (× Qtd/caixa final, a alterada ou a do Book), de cada programação e do total (peso da caixa × caixas).
+3. **Onde aparece**, na Seleção de itens (`/app/booking/selection`):
+   - **Tabela de comparação** (abas Itens e Seleção): coluna **Peso/caixa**, depois do CBM, com a caixa do Book de cada item.
+   - **Caixa alterada** ("Alterar"): coluna **Peso/caixa** depois do CBM, que acompanha a Qtd/caixa digitada, com o peso da caixa do Book embaixo ("Book: 16,8 kg").
+   - **Novas embalagens** ("+ Embalagem"): **Peso/emb.** e **Peso/caixa** depois do CBM.
+   - **Resultado da programação**: "Peso bruto por caixa" (ou líquido) no grupo da caixa master e "Peso bruto" (ou líquido) em Por programação e em Total programado.
+4. **Limite** (Configurações → Book e consulta): **Peso máximo da caixa master (kg)** (`cartonWeightLimitKg`), que **nasce em branco = sem limite**, e **Caixa acima do peso máximo** (`cartonWeightLimitMode`): **Alerta** (padrão; o peso fica em vermelho nos quatro lugares e a faixa do resultado diz o peso e o limite, mas a escolha grava) ou **Impedimento** ("Salvar" não envia enquanto a caixa final do escolhido passar do limite; o servidor também recusa, `selection_carton_weight` em `saveSelectionGroup`). Na tabela de comparação o vermelho é só aviso: o impedimento vale para a caixa final do item escolhido.
+
+Sem mudança de esquema: os dois valores ficam na tabela `settings`.
+
 ### Book enviado pelo parceiro (dono, 26/11/2026)
 
 Decisões do dono: o item de book que o parceiro subiu pelo portal vai para a Estratégia de compra; (1) entra como **compra para estoque** ("Estoque Wellmix"); (2) **o parceiro que mandou o book já vem marcado** entre os destinatários; (3) a **cotação de compra aceita o item de book sem produto do cadastro** (o produto continua nascendo só depois da aprovação).

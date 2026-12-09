@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  CARTON_WEIGHT_LIMIT_MAX,
+  CARTON_WEIGHT_MODES,
+} from "@/lib/carton-weight";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
@@ -1485,6 +1489,20 @@ export async function saveSettingsAction(form: FormData) {
         if (!Number.isFinite(n) || n < 0.25 || n > 240)
           throw new Error("booking_lock_sla_invalid");
         value = n;
+      } else if (key === "cartonWeightLimitKg") {
+        // Peso máximo da caixa master na Seleção: vazio = sem limite.
+        const text = String(raw).trim().replace(",", ".");
+        const n = text === "" ? null : Number(text);
+        if (
+          n !== null &&
+          !(Number.isFinite(n) && n > 0 && n <= CARTON_WEIGHT_LIMIT_MAX)
+        )
+          throw new Error("carton_weight_limit_invalid");
+        value = n;
+      } else if (key === "cartonWeightLimitMode") {
+        if (!(CARTON_WEIGHT_MODES as readonly string[]).includes(String(raw)))
+          throw new Error("invalid_input");
+        value = String(raw);
       } else if (key === "bookingMaxItems") {
         // Itens por importação de book (docs/BOOKING.md, "Itens por importação").
         const n = Number(raw);

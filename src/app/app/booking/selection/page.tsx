@@ -42,12 +42,10 @@ import {
   type SelectionTab,
 } from "@/lib/booking-selection";
 import { DateRangePicker } from "@/components/date-range-picker";
-import {
-  BasketRelease,
-  SelectionBasket,
-} from "@/components/selection-basket";
+import { BasketRelease, SelectionBasket } from "@/components/selection-basket";
 import { AutoSubmit } from "@/components/auto-submit";
 import { getFxRates } from "@/lib/services/fx";
+import { overCartonLimit, pieceWeightOf, weightOf } from "@/lib/carton-weight";
 import { getSettings } from "@/lib/settings";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { getT } from "@/i18n/server";
@@ -499,6 +497,8 @@ export default async function BookingSelectionPage({
               "master",
               "inner",
               "cbm",
+              // Peso da caixa master (dono, 09/12/2026).
+              "cartonWeight",
               // No lugar de "Medidas (cm)": Comprimento | Largura | Altura.
               ...SELECTION_DIMENSIONS.map((d) => d.key),
               "capacity",
@@ -512,8 +512,11 @@ export default async function BookingSelectionPage({
                 key={k}
                 className={cx(th, dimKeys.has(k) && dimDivider(k))}
                 data-selection-dim={dimKeys.has(k) ? k : undefined}
+                title={
+                  k === "cartonWeight" ? t("packing.weight.hint") : undefined
+                }
               >
-                {col(k)}
+                {k === "cartonWeight" ? t("packing.weight.col.carton") : col(k)}
               </th>
             ))}
           </tr>
@@ -529,6 +532,14 @@ export default async function BookingSelectionPage({
               (!!activeRequest && !revisable.has(activeRequest.id)) || draft;
             const priceUsd = priceInUsd(item.price, item.currency, rmbPerUsd);
             const similar = similarQuery(item);
+            // Peso da caixa master: o bruto por peça (sem ele, o líquido) ×
+            // as peças da caixa; em vermelho acima do limite das Configurações.
+            const piece = pieceWeightOf(item);
+            const cartonKg = weightOf(piece, item.masterCartonQty);
+            const heavy = overCartonLimit(
+              cartonKg,
+              settings.cartonWeightLimitKg,
+            );
             return (
               <tr
                 key={item.id}
@@ -703,6 +714,33 @@ export default async function BookingSelectionPage({
                 <td className={cx(td, "tabular-nums")}>
                   {num(item.cbmPerCarton)}
                 </td>
+                <td
+                  className={cx(
+                    td,
+                    "whitespace-nowrap tabular-nums",
+                    heavy && "bg-red-50 font-semibold text-red-700",
+                  )}
+                  title={
+                    heavy
+                      ? t("packing.weight.over", {
+                          limit: num(settings.cartonWeightLimitKg, 2),
+                        })
+                      : undefined
+                  }
+                  data-selection-carton-weight
+                  data-weight-over={heavy || undefined}
+                >
+                  {cartonKg === null ? (
+                    dash
+                  ) : (
+                    <>
+                      {t("packing.weight.value", { kg: num(cartonKg, 2) })}
+                      <span className="ml-1 text-[11px] font-normal text-zinc-500">
+                        {t(`packing.weight.kind.${piece!.kind}`)}
+                      </span>
+                    </>
+                  )}
+                </td>
                 {/* Uma medida por célula, do seu campo, com as casas gravadas;
                     sem valor, "—" só nela. A ordem da tabela lê o número da
                     célula (ausentes sempre no fim). */}
@@ -855,7 +893,9 @@ export default async function BookingSelectionPage({
                   ? item.sizeText
                   : num(item.capacityMl, 0),
               material: item.material,
+              weight: pieceWeightOf(item),
             }))}
+            weightLimit={settings.cartonWeightLimitKg}
             chosenItemId={chosenNow}
             savedColors={
               restore ? null : (current?.colorPlan?.included ?? null)
@@ -907,6 +947,10 @@ export default async function BookingSelectionPage({
                     restore ? restore.schedule : (current?.schedule ?? null)
                   }
                   chosenItemId={chosenNow}
+                  cartonWeightLimit={{
+                    kg: settings.cartonWeightLimitKg,
+                    block: settings.cartonWeightLimitMode === "block",
+                  }}
                   containerTypes={containerTypes}
                   items={list.map(({ item }) => ({
                     id: item.id,
@@ -1870,6 +1914,16 @@ function packingLabels(t: Translate) {
       height: col("height"),
       capacity: col("capacity"),
       material: col("material"),
+    },
+    weight: {
+      carton: t("packing.weight.col.carton"),
+      pack: t("packing.weight.col.pack"),
+      gross: t("packing.weight.kind.gross"),
+      net: t("packing.weight.kind.net"),
+      value: t("packing.weight.value", { kg: "{kg}" }),
+      book: t("packing.weight.book", { kg: "{kg}" }),
+      hint: t("packing.weight.hint"),
+      over: t("packing.weight.over", { limit: "{limit}" }),
     },
   };
 }

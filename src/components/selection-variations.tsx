@@ -12,6 +12,11 @@ import {
   type PackingEventDetail,
   type SplitEventDetail,
 } from "@/components/selection-quantity";
+import {
+  overCartonLimit,
+  weightOf,
+  type PieceWeight,
+} from "@/lib/carton-weight";
 import { shrink } from "@/components/photo-input";
 import { uploadDirect } from "@/components/direct-upload";
 import { uploadSelectionArtAction } from "@/app/app/actions/supplier-requests";
@@ -75,6 +80,8 @@ export interface VariationItem {
   dims?: [string, string, string];
   capacity?: string;
   material?: string | null;
+  /** Peso por peça que vale (o bruto do Book ou, sem ele, o líquido). */
+  weight?: PieceWeight | null;
 }
 
 export interface VariationLabels {
@@ -165,6 +172,11 @@ export type PackingLabels = Record<
     | "height"
     | "capacity"
     | "material",
+    string
+  >;
+  /** Peso da caixa master e da embalagem (dono, 09/12/2026). */
+  weight: Record<
+    "carton" | "pack" | "gross" | "net" | "value" | "book" | "hint" | "over",
     string
   >;
 };
@@ -269,6 +281,7 @@ export function SelectionVariations({
   savedPacking = null,
   draftArts = null,
   seesPrice = false,
+  weightLimit = null,
   labels,
   packLabels,
 }: {
@@ -283,6 +296,8 @@ export function SelectionVariations({
   draftArts?: Record<string, string> | null;
   /** Mostra as colunas de preço (permissão "Ver preço de compra"). */
   seesPrice?: boolean;
+  /** Peso máximo da caixa master das Configurações (kg); nulo = sem limite. */
+  weightLimit?: number | null;
   labels: VariationLabels;
   packLabels?: PackingLabels;
 }) {
@@ -671,8 +686,23 @@ export function SelectionVariations({
     cbm: number | null;
     cartonCell?: React.ReactNode;
     name: string;
+    /** Tabela das embalagens novas: também o peso de uma embalagem. */
+    packWeight?: boolean;
+    /** Tabela da caixa alterada: o peso da caixa do Book embaixo. */
+    bookWeight?: boolean;
   }) => {
     if (!item) return null;
+    // Peso da caixa master (dono, 09/12/2026): por peça × peças da caixa.
+    const kgText = (kg: number | null) =>
+      kg === null
+        ? "—"
+        : fill(L?.weight.value ?? "{kg}", {
+            kg: kg.toLocaleString(intl, { maximumFractionDigits: 2 }),
+          });
+    const cartonKg = weightOf(item.weight, opts.carton);
+    const bookKg = weightOf(item.weight, x0);
+    const over = overCartonLimit(cartonKg, weightLimit);
+    const kindText = item.weight ? L?.weight[item.weight.kind] : null;
     const sku = packSku(
       { price: item.price ?? null, moq: item.moq ?? null, cbm: opts.cbm },
       opts.carton,
@@ -726,6 +756,47 @@ export function SelectionVariations({
         <td className={td} data-packing-cbm>
           {num(sku.cbm)}
         </td>
+        {opts.packWeight ? (
+          <td className={cx(td, "whitespace-nowrap")} data-packing-pack-weight>
+            {kgText(weightOf(item.weight, opts.units))}
+          </td>
+        ) : null}
+        <td
+          className={cx(
+            td,
+            "whitespace-nowrap",
+            over && "bg-red-50 font-semibold text-red-700",
+          )}
+          title={
+            over
+              ? fill(L?.weight.over ?? "", {
+                  limit: (weightLimit ?? 0).toLocaleString(intl),
+                })
+              : L?.weight.hint
+          }
+          data-packing-carton-weight
+          data-weight-over={over || undefined}
+        >
+          <span className="flex flex-col gap-0.5">
+            <span>
+              {kgText(cartonKg)}
+              {cartonKg !== null && kindText ? (
+                <span className="ml-1 text-[11px] font-normal text-zinc-500">
+                  {kindText}
+                </span>
+              ) : null}
+            </span>
+            {opts.bookWeight && bookKg !== null && x0 !== opts.carton ? (
+              <span className="text-[11px] font-normal text-zinc-500">
+                {fill(L?.weight.book ?? "", {
+                  kg: bookKg.toLocaleString(intl, {
+                    maximumFractionDigits: 2,
+                  }),
+                })}
+              </span>
+            ) : null}
+          </span>
+        </td>
         {(item.dims ?? ["—", "—", "—"]).map((d, i) => (
           <td key={i} className={cx(td, "whitespace-nowrap")}>
             {d}
@@ -736,7 +807,7 @@ export function SelectionVariations({
       </>
     );
   };
-  const headCells = (
+  const headCells = (packWeight = false) => (
     <>
       <th className={th}>{L?.col.photo}</th>
       <th className={th}>{L?.col.item}</th>
@@ -750,6 +821,10 @@ export function SelectionVariations({
       <th className={th}>{L?.col.moq}</th>
       <th className={th}>{L?.col.box}</th>
       <th className={th}>{L?.col.cbm}</th>
+      {packWeight ? <th className={th}>{L?.weight.pack}</th> : null}
+      <th className={th} title={L?.weight.hint}>
+        {L?.weight.carton}
+      </th>
       <th className={th}>{L?.col.length}</th>
       <th className={th}>{L?.col.width}</th>
       <th className={th}>{L?.col.height}</th>
@@ -825,7 +900,7 @@ export function SelectionVariations({
             <div className="overflow-x-auto rounded-lg border border-zinc-200">
               <table className="w-full min-w-0 text-left">
                 <thead>
-                  <tr>{headCells}</tr>
+                  <tr>{headCells()}</tr>
                 </thead>
                 <tbody>
                   <tr>
@@ -834,6 +909,7 @@ export function SelectionVariations({
                       carton: x1,
                       cbm: cbm1,
                       name: item.name,
+                      bookWeight: true,
                       cartonCell: (
                         <span className="flex flex-col gap-0.5">
                           <input
@@ -889,7 +965,7 @@ export function SelectionVariations({
                 <thead>
                   <tr>
                     <th className={th}>{L.colUnits}</th>
-                    {headCells}
+                    {headCells(true)}
                     <th className={th}>
                       <span className="sr-only">{L.remove}</span>
                     </th>
@@ -940,6 +1016,7 @@ export function SelectionVariations({
                         units: row.error || !row.units ? 1 : row.units,
                         carton: x1,
                         cbm: cbm1,
+                        packWeight: true,
                         name:
                           row.error || !row.units
                             ? item.name

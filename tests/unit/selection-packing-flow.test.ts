@@ -344,3 +344,46 @@ describe("gravar escolha com embalagens e variações", () => {
     expect(sku.item).toMatchObject({ masterCartonQty: 8, price: 2 });
   });
 });
+
+/*
+ * Peso da caixa master (dono, 09/12/2026; docs/SUPPLIER_REQUESTS.md, "Peso
+ * da caixa na Seleção"): com o limite das Configurações, o modo alerta deixa
+ * gravar e o modo impedimento recusa a caixa final acima do limite.
+ */
+describe("peso máximo da caixa master", () => {
+  it("sem limite e no modo alerta grava; no impedimento só com a caixa dentro do limite", async () => {
+    const { setSetting } = await import("@/lib/settings");
+    const { item } = await closedItem("PK-PESO", "");
+    // Caixa do Book: 48 peças × 0,35 kg (bruto) = 16,8 kg.
+    const choice = {
+      itemIds: [item.id],
+      chosenItemId: item.id,
+      quantity: 96,
+      needs: null,
+    };
+    await groups.saveSelectionGroup(admin, choice);
+
+    await setSetting("cartonWeightLimitKg", 10);
+    await setSetting("cartonWeightLimitMode", "alert");
+    await groups.saveSelectionGroup(admin, choice);
+
+    await setSetting("cartonWeightLimitMode", "block");
+    await expect(groups.saveSelectionGroup(admin, choice)).rejects.toThrow(
+      "selection_carton_weight",
+    );
+    // Caixa alterada para 24 peças: 8,4 kg, dentro do limite.
+    await groups.saveSelectionGroup(admin, {
+      ...choice,
+      packing: {
+        carton: 24,
+        packs: [],
+        parentOption: true,
+        mix: false,
+        variations: [],
+      },
+    });
+
+    await setSetting("cartonWeightLimitKg", null);
+    await setSetting("cartonWeightLimitMode", "alert");
+  });
+});
