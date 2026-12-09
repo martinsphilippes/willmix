@@ -392,3 +392,10 @@ Sem mudança no esquema nem no resumo dos pedidos (`SUMMARY_VERSION` igual: Vend
 - **Selo "Encerrado" em Vendas**: confirmado como está (a lista de "Todos no passo" de Amostras, Ofertas e Venda já leva o selo, item B).
 
 Sem mudança no esquema. Testes: `tests/unit/sales-offer-order.test.ts` e `tests/e2e/parked-steps.spec.ts`.
+
+## Toda pendência de pedido na linha do pedido (dono, 09/12/2026)
+
+Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a certificadora (OCP): pedido #…" na lista antiga "Pendências sem pedido" e "Todos no passo (0)". Duas causas, corrigidas para todos os passos:
+
+- **Pendência sem o pedido ligado.** As da certificação (`cert_step`, `cert_validate` e o memorial por produto) e as de confirmar recebimento, pagar fornecedor, conferência de qualidade, divergência do lote, fatura a vencer, relatório de inspeção, documentos de embarque e programação de compra traziam o número do pedido no texto, mas não o pedido (`orderId`). Agora todas trazem, e a tabela do passo (`StepOrdersTable`) põe cada uma na linha do pedido. "Pendências sem pedido" fica só para o que não é de um pedido (convite de book, solicitação, NCM, amostragem, login do parceiro).
+- **"Todos no passo" da Certificação.** O pedido só entrava com um passo da certificação já gravado; o primeiro (o selo, que pede vincular a certificadora) ainda não tem nada gravado. Agora o pedido entra pela mesma regra das Pendências (`openCertKeys` em `src/lib/services/import-flow.ts`, `OrderFlowInput.certNeeded`), também no Overview (`SUMMARY_VERSION` 24).

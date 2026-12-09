@@ -112,7 +112,7 @@ import { releaseOf } from "@/lib/milestone-release";
  * (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do dono sobre os passos
  * parados"); antes, o encerrado não contribuía.
  */
-export const SUMMARY_VERSION = 23;
+export const SUMMARY_VERSION = 24;
 
 /** Marcador em `settings`: a última reconstrução completa. */
 export const SUMMARY_SETTING_KEY = "orderSummaries";
@@ -927,6 +927,7 @@ async function kpisOf(
 async function flowsOf(src: Sources) {
   const { buildOrderFlow } = await import("./flow-contribution");
   const { sealArtApplies } = await import("./import-flow");
+  const { baseKeyOf, LANE_KEYS } = await import("@/lib/purchase-lanes");
   // LPCO: lido uma vez com as fontes (loadSources).
   const lpco = src.lpco;
   const out = new Map<string, unknown>();
@@ -952,6 +953,13 @@ async function flowsOf(src: Sources) {
           order,
           (src.milestoneRequirements.get(order.id) ?? []).map((r) => r.key),
         ),
+        // Certificação desde o primeiro passo (dono, 09/12/2026), como as
+        // Pendências (`purchaseOrdersNeedingCert`).
+        certNeeded:
+          isPortal(order) &&
+          (src.portalRequirements.get(order.id) ?? []).some(
+            (r) => baseKeyOf(r.key) === LANE_KEYS.certificate,
+          ),
       }),
     );
   }
