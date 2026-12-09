@@ -68,7 +68,7 @@ const offer = (productId: string, orderId: string | null) =>
   });
 
 describe("Ofertas pelo pedido", () => {
-  it("a oferta do pedido vale só nele; a antiga, sem pedido, em todos", async () => {
+  it("a pendência é do produto: oferecido em qualquer pedido, sai de todos (dono, 09/12/2026)", async () => {
     const a = await orderWithApproved(990001, "prod-panela");
     const b = await orderWithApproved(990002, "prod-panela");
     const c = await orderWithApproved(990003, "prod-jarra");
@@ -76,15 +76,14 @@ describe("Ofertas pelo pedido", () => {
     let pending = await salesPendingByOrder();
     for (const o of [a, b, c, d])
       expect(pending.get(o.id)?.offers?.count).toBe(1);
-    // Oferecido no pedido A: sai de A, segue em B.
-    await offer("prod-panela", a.id);
+    // Oferecido no pedido A: o produto está oferecido, sai de A e de B.
+    const linked = await offer("prod-panela", a.id);
     // Oferta antiga, sem pedido: vale para o produto em C e D.
     await offer("prod-jarra", null);
     pending = await salesPendingByOrder();
-    expect(pending.get(a.id)?.offers).toBeUndefined();
-    expect(pending.get(b.id)?.offers?.count).toBe(1);
-    expect(pending.get(c.id)?.offers).toBeUndefined();
-    expect(pending.get(d.id)?.offers).toBeUndefined();
+    for (const o of [a, b, c, d]) expect(pending.get(o.id)?.offers).toBeUndefined();
+    // A oferta segue ligada ao pedido em que foi gravada.
+    expect(linked.orderId).toBe(a.id);
   });
 });
 

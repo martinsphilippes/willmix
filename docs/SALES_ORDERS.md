@@ -76,6 +76,10 @@ produto registrada no pedido no passo Vendas → Ofertas grava o pedido junto
 (`sales_offers.orderId`); a da lista do passo e as antigas ficam sem pedido
 e valem para o produto em todos os pedidos (docs/FLOW_MENU.md, "Decisões do
 dono sobre os passos parados", segunda rodada).
+Terceira rodada (dono, 09/12/2026): a pendência da oferta é do produto
+(oferecido em qualquer pedido, sai de todos; o pedido mostra "no pedido #N"),
+e a oferta pela lista pergunta o pedido (campo Pedido, "Qualquer pedido" ou
+os pedidos que têm o produto, já escolhido quando é um só).
 
 Código: `src/lib/services/sales-orders.ts`, ações em
 `src/app/app/actions/sales-orders.ts`. Teste: `tests/unit/sales-orders.test.ts`.

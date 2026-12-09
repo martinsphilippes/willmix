@@ -11,6 +11,7 @@ import {
   Card,
   Empty,
   Input,
+  Select,
   Table,
   Td,
   TextLink,
@@ -146,6 +147,34 @@ export async function FlowSalesWork({
       if (first) productPhotos.set(p.id, first);
     }
   }
+  // Ofertas pela lista (dono, 09/12/2026, ponto 5): o campo "Pedido" com os
+  // pedidos que têm o produto com a venda ativada (foto real aprovada), já
+  // escolhido quando é um só; "Qualquer pedido" grava a oferta sem pedido,
+  // que vale para o produto em todos (como antes).
+  const caseProducts = cases
+    .map((c) => c.productId)
+    .filter((x): x is string => !!x);
+  const caseMedia = caseProducts.length
+    ? await getStore()
+        .list("real_media", {
+          filter: { productId: caseProducts, status: "approved" },
+        })
+        .catch(() => [])
+    : [];
+  const caseOrderIds = [
+    ...new Set(
+      caseMedia.map((m) => m.orderId).filter((x): x is string => !!x),
+    ),
+  ];
+  const caseOrders = caseOrderIds.length
+    ? await getStore().list("orders", { filter: { id: caseOrderIds } })
+    : [];
+  const ordersOfProduct = (productId: string) =>
+    caseOrders
+      .filter((o) =>
+        caseMedia.some((m) => m.productId === productId && m.orderId === o.id),
+      )
+      .sort((a, b) => a.number - b.number);
   const returnTo = pathOf(step);
   const orderNo = (id: string) =>
     `#${orders.find((x) => x.id === id)?.number ?? "—"}`;
@@ -192,6 +221,34 @@ export async function FlowSalesWork({
                   {c.productId ? (
                     <input type="hidden" name="productId" value={c.productId} />
                   ) : null}
+                  {!c.orderId && c.productId
+                    ? (() => {
+                        const choices = ordersOfProduct(c.productId);
+                        return (
+                          <label className="text-xs text-zinc-600">
+                            {t("flow.sales.order")}
+                            <Select
+                              search
+                              name="orderId"
+                              defaultValue={
+                                choices.length === 1 ? choices[0].id : ""
+                              }
+                              className="mt-0.5 w-44"
+                              data-flow-sales-order
+                            >
+                              <option value="">
+                                {t("flow.sales.anyOrder")}
+                              </option>
+                              {choices.map((o) => (
+                                <option key={o.id} value={o.id}>
+                                  #{o.number}
+                                </option>
+                              ))}
+                            </Select>
+                          </label>
+                        );
+                      })()
+                    : null}
                   <label className="text-xs text-zinc-600">
                     {t("flow.sales.offeredTo")}
                     <Input

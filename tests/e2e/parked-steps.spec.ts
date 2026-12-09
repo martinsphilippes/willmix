@@ -276,6 +276,19 @@ test("passos estacionados: Produção, Logística, Amostra, Vendas e Retorno no 
         /^\d+ pedidos? · (1 amostra|\d+ amostras) a oferecer$/,
       );
       await expect(summary).not.toContainText("(s)");
+      // Ofertas pela lista (dono, 09/12/2026, ponto 5): cada produto sem
+      // oferta tem o campo "Pedido", com "Qualquer pedido" e os pedidos que
+      // têm o produto; este pedido está entre eles.
+      await page.goto("/app/flow/sales/offers");
+      const listOrder = page.locator(
+        "[data-flow-sales=product] [data-flow-sales-case] [data-flow-sales-order]",
+      );
+      await expect(listOrder).not.toHaveCount(0);
+      await expect(
+        page.locator(
+          `[data-flow-sales=product] [data-flow-sales-order] option[value="${orderId}"]`,
+        ),
+      ).not.toHaveCount(0);
       // Ofertas: o pedido no passo tem o registro de cada produto.
       await page.goto(`/app/flow/sales/offers/${orderId}`);
       await expect(
