@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
+import { canSeeOrderPurchasePrice } from "@/lib/auth/function-access";
+import { purchaseNumber } from "@/lib/order-table";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { getStore } from "@/lib/db";
@@ -107,6 +109,11 @@ export default async function SalesOrderPage({
   ]);
   const productOf = (pid: string) => products.find((p) => p.id === pid) ?? null;
   const canOpenProducts = canOpen(user, "products");
+  // Compra (dono, 09/12/2026): Incoterm, moeda e preço de compra do pedido de
+  // compra de onde vem a mercadoria, só para quem vê o preço de compra.
+  const seePurchase = !!purchase && canSeeOrderPurchasePrice(user, purchase);
+  const purchaseIncoterm =
+    purchase?.incoterm ?? purchase?.importTerms?.incoterm ?? null;
   const live = order.status !== "draft" && order.status !== "cancelled";
   const out = order.status === "shipped" || order.status === "delivered";
   const carrierName = order.customerPickup
@@ -211,6 +218,13 @@ export default async function SalesOrderPage({
                 <Th>{itemHead("sla")}</Th>
                 <Th>{itemHead("code")}</Th>
                 <Th>{itemHead("description")}</Th>
+                {seePurchase ? (
+                  <>
+                    <Th>{itemHead("incoterm")}</Th>
+                    <Th>{itemHead("currency")}</Th>
+                    <Th className="text-right">{itemHead("purchasePrice")}</Th>
+                  </>
+                ) : null}
                 <Th className="text-right">{itemHead("priceNoIpi")}</Th>
                 <Th className="text-right">{itemHead("priceIpi")}</Th>
                 <Th className="text-right">{itemHead("priceIpiFreight")}</Th>
@@ -283,6 +297,21 @@ export default async function SalesOrderPage({
                         l.name
                       )}
                     </Td>
+                    {seePurchase ? (
+                      <>
+                        <Td className="whitespace-nowrap">
+                          {purchaseIncoterm ?? "—"}
+                        </Td>
+                        <Td className="whitespace-nowrap">
+                          {purchase?.fobCurrency ?? "—"}
+                        </Td>
+                        <Td className="whitespace-nowrap text-right tabular-nums">
+                          {purchaseItem?.unitPrice != null
+                            ? purchaseNumber(purchaseItem.unitPrice, t.intl)
+                            : "—"}
+                        </Td>
+                      </>
+                    ) : null}
                     <Td className="text-right">—</Td>
                     <Td className="text-right">—</Td>
                     <Td className="text-right">—</Td>
