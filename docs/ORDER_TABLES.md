@@ -112,3 +112,18 @@ O que cada coluna mostra para ele:
 | Fornecedor | A empresa dele. |
 
 Na tabela de itens: Código é o código Wellmix do produto; Valor s/ IPI, Valor com IPI e Valor IPI com frete ficam "—" (preços de venda da Wellmix); o preço dele segue na coluna "Seu preço".
+
+## 6. Compra na tabela de itens (dono, 09/12/2026)
+
+Na tabela de itens do pedido, logo depois da **Descrição**, três colunas novas: **Incoterm | Moeda | Valor compra** (`ORDER_ITEM_COLUMNS`, `PURCHASE_ITEM_COLUMNS` em `src/lib/order-table.ts`). O valor é só o número (a moeda está na coluna antes, `purchaseNumber`), por peça. Só aparecem para quem vê o preço de compra (seção 4: `canSeeOrderPurchasePrice`/`canSeePurchasePrice`); o cliente nunca as vê.
+
+De onde vem cada uma, por tela:
+
+| Tela | Incoterm | Moeda | Valor compra |
+|---|---|---|---|
+| Página do pedido | `orders.incoterm` ou o do pedido de importação (`importTerms.incoterm`) | `orders.fobCurrency` | `order_items.unitPrice` (o antigo "Preço unit." do fim da tabela veio para cá; o Total segue no fim) |
+| Pedidos (itens da linha) | `orders.incoterm` | `orders.fobCurrency` | `order_items.unitPrice` |
+| Ordem de venda | o do pedido de compra de onde vem a mercadoria | idem | o item desse pedido de compra |
+| Cotação de compra (Wellmix) | a resposta vencedora | idem | o preço do produto nessa resposta; sem vencedor, "—" |
+| Cotação de compra (fornecedor) | a resposta dele | idem | o preço que ele enviou (era o "Seu preço" do fim da tabela) |
+| Encomenda (produtos) | o do pedido ligado | idem | o item do pedido ligado; sem pedido, "—" |

@@ -86,6 +86,15 @@ export interface OrdersTableItem {
   priceIpiFreight?: string | null;
   perInner?: string | null;
   pieces?: string | null;
+  /**
+   * Compra (dono, 09/12/2026): Incoterm, moeda e preço de compra por peça,
+   * só quando quem vê pode ver o preço de compra (o servidor não manda).
+   */
+  purchase?: {
+    incoterm: string | null;
+    currency: string | null;
+    price: string | null;
+  } | null;
 }
 
 /** Valores já formatados no servidor (nulo = "—"). */
@@ -908,6 +917,7 @@ function ItemsPanel({
   today: string;
 }) {
   const detailed = !!row?.items.some((i) => i.detail);
+  const purchase = !!row?.items.some((i) => i.purchase);
   const cell = "whitespace-nowrap px-2.5 py-2";
   const num = cx(cell, "text-right tabular-nums");
   const dash = (v: string | null | undefined) => v || "—";
@@ -956,6 +966,13 @@ function ItemsPanel({
                 <th className={th}>{h.sla}</th>
                 {detailed ? <th className={th}>{h.code}</th> : null}
                 <th className={th}>{h.description}</th>
+                {purchase ? (
+                  <>
+                    <th className={th}>{h.incoterm}</th>
+                    <th className={th}>{h.currency}</th>
+                    <th className={cx(th, "text-right")}>{h.purchasePrice}</th>
+                  </>
+                ) : null}
                 {showValue ? (
                   <>
                     <th className={cx(th, "text-right")}>{h.priceNoIpi}</th>
@@ -1061,6 +1078,19 @@ function ItemsPanel({
                         {description}
                       </span>
                     </td>
+                    {purchase ? (
+                      <>
+                        <td className={cell} data-orders-item-incoterm>
+                          {dash(item.purchase?.incoterm)}
+                        </td>
+                        <td className={cell}>
+                          {dash(item.purchase?.currency)}
+                        </td>
+                        <td className={num} data-orders-item-purchase-price>
+                          {dash(item.purchase?.price)}
+                        </td>
+                      </>
+                    ) : null}
                     {showValue ? (
                       <>
                         <td className={num}>—</td>
@@ -1113,8 +1143,11 @@ function ItemsPanel({
                   data-orders-items-total
                 >
                   {/* Seq., foto, situação, status, prazo, código e descrição
-                      (e os três valores). */}
-                  <td colSpan={7 + (showValue ? 3 : 0)} className={cell}>
+                      (a compra e os três valores). */}
+                  <td
+                    colSpan={7 + (purchase ? 3 : 0) + (showValue ? 3 : 0)}
+                    className={cell}
+                  >
                     {labels.total}
                   </td>
                   <td />

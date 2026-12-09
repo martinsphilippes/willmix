@@ -70,6 +70,15 @@ export interface DetailsProduct {
   actions?: ReactNode;
   /** Dica do preço quando não há previsão gravada. */
   noPriceHint?: string;
+  /**
+   * Compra (dono, 09/12/2026): Incoterm, moeda e preço de compra do item do
+   * pedido ligado; só para quem vê o preço de compra (nunca o cliente).
+   */
+  purchase?: {
+    incoterm: string | null;
+    currency: string | null;
+    price: string | null;
+  } | null;
 }
 
 const num = (t: Translate, n: number, digits = 0) =>
@@ -182,11 +191,14 @@ export function DetailsProductsTable({
   t,
   items,
   seeSale,
+  seePurchase = false,
 }: {
   t: Translate;
   items: readonly DetailsProduct[];
   wellmix: boolean;
   seeSale: boolean;
+  /** Colunas da compra (Incoterm, Moeda, Valor compra). */
+  seePurchase?: boolean;
 }) {
   return (
     <Table>
@@ -203,6 +215,15 @@ export function DetailsProductsTable({
           <Th>{t("orderItems.head.sla")}</Th>
           <Th>{t("orderItems.head.code")}</Th>
           <Th>{t("orderItems.head.description")}</Th>
+          {seePurchase ? (
+            <>
+              <Th>{t("orderItems.head.incoterm")}</Th>
+              <Th>{t("orderItems.head.currency")}</Th>
+              <Th className="text-right">
+                {t("orderItems.head.purchasePrice")}
+              </Th>
+            </>
+          ) : null}
           {seeSale ? (
             <>
               <Th className="text-right">{t("orderItems.head.priceNoIpi")}</Th>
@@ -297,6 +318,22 @@ export function DetailsProductsTable({
                   </span>
                 ) : null}
               </Td>
+              {seePurchase ? (
+                <>
+                  <Td className="whitespace-nowrap">
+                    {item.purchase?.incoterm ?? "—"}
+                  </Td>
+                  <Td className="whitespace-nowrap">
+                    {item.purchase?.currency ?? "—"}
+                  </Td>
+                  <Td
+                    className="whitespace-nowrap text-right tabular-nums"
+                    data-batch-purchase-price
+                  >
+                    {item.purchase?.price ?? "—"}
+                  </Td>
+                </>
+              ) : null}
               {seeSale ? (
                 <>
                   {price(prices.noIpi, "noIpi")}
@@ -415,6 +452,8 @@ export interface RequestDetailsScreenProps {
   totals: EncomendaTotals;
   wellmix: boolean;
   seeSale: boolean;
+  /** Colunas da compra na tabela de produtos. */
+  seePurchase?: boolean;
   items: readonly DetailsProduct[];
   /** Sem produtos: o texto no lugar da tabela. */
   empty?: string;
@@ -472,6 +511,7 @@ export function RequestDetailsScreen(props: RequestDetailsScreenProps) {
           items={props.items}
           wellmix={props.wellmix}
           seeSale={props.seeSale}
+          seePurchase={props.seePurchase}
         />
       )}
       {props.footer}

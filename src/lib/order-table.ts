@@ -41,6 +41,11 @@ export const ORDER_ITEM_COLUMNS = [
   "sla",
   "code",
   "description",
+  // Compra (dono, 09/12/2026): Incoterm, moeda e o preço de compra por peça,
+  // só para quem vê o preço de compra (`canSeeOrderPurchasePrice`).
+  "incoterm",
+  "currency",
+  "purchasePrice",
   "priceNoIpi",
   "priceIpi",
   "priceIpiFreight",
@@ -51,6 +56,13 @@ export const ORDER_ITEM_COLUMNS = [
   "cbm",
 ] as const;
 export type OrderItemColumn = (typeof ORDER_ITEM_COLUMNS)[number];
+
+/** Colunas da compra: só com "Ver preço de compra" (nunca o cliente). */
+export const PURCHASE_ITEM_COLUMNS: readonly OrderItemColumn[] = [
+  "incoterm",
+  "currency",
+  "purchasePrice",
+];
 
 /**
  * Colunas internas: nunca aparecem para quem é de fora (cliente, fornecedor
@@ -134,4 +146,16 @@ export function itemPrices(
       forecast.wellmixWithFreight ??
       (forecast.basis === "with_freight" ? forecast.unitPrice : null),
   };
+}
+
+/**
+ * Preço de compra na coluna "Valor compra": só o número, porque a moeda vem
+ * na coluna Moeda logo antes (Incoterm | Moeda | Valor; docs/ARQUITETURA.md,
+ * "Moeda antes do valor").
+ */
+export function purchaseNumber(value: number, intl: string): string {
+  return value.toLocaleString(intl, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
 }
