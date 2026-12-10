@@ -17,6 +17,7 @@ import {
 import { isWellmix } from "@/lib/auth/permissions";
 import { overviewHref, stepId } from "@/lib/flow";
 import { ENTITY_BLOCKS } from "@/lib/services/flow-kpis";
+import { FlowProfileList } from "./flow-profile-list";
 import { FlowCases } from "./flow-cases";
 import { CreateOrderButton } from "./create-order-button";
 import { FlowEntities, PercentBar, daysSince } from "./flow-entities";
@@ -335,6 +336,9 @@ async function EntityOverview({
                     ) : null}
                   </div>
                 </Link>
+                {b === "new-product" ? (
+                  <FlowProfileList user={user} block={b} t={t} now={now} />
+                ) : null}
               </li>
             );
           })}

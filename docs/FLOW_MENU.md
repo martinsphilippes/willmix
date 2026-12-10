@@ -172,6 +172,16 @@ Pedido do dono: o Overview de Pedido, Produção e Entrega (só a Wellmix) passa
 - **Marco atual na tabela do Overview** (fase 4d, 15/11/2026; docs/MILESTONES.md): nos blocos Pedido, Produção e Entrega, a coluna "Marco atual" mostra "N. Marco" (pelo resumo, `facts.m`, ou pela situação) no lugar do nome da etapa; o Produto novo continua com a situação do book ou da solicitação.
 - **Histórico do Sankhya em espera** (14/11/2026, decisão do dono): os pedidos da carga do histórico (`held`) aparecem na situação real, nos passos em que têm atividade, como os outros, com o selo "Histórico" na tabela; o indicador "Do histórico (sem avisos)" e o "N do histórico" em cada bloco e passo dizem quantos são. Sem avisos; as pendências deles ficam à parte na tela Pendências (docs/SANKHYA.md).
 
+## Ações paradas por perfil na Linha do tempo geral (dono, 10/12/2026)
+
+Pedido do dono: "no Backlog precisamos saber quantas ações estão paradas em cada perfil (ex.: Despachante, GP, Supplier)".
+
+- No Overview (`/app/flow/new-product` e os outros blocos), o quadro do **Backlog** da Linha do tempo geral ganhou a lista "Ações paradas por perfil" (`data-flow-profiles`): cada perfil com pendências no bloco, quantas, quantas atrasadas e há quantos dias está parada a mais antiga, das com mais atrasadas às com menos.
+- Perfil = os mesmos da Visão por perfil (docs/PROFILE_VIEW.md): as funções da equipe (Gerente de produto, Comprador, Cadastro…) e os perfis de fora (Fornecedor/Supplier, Trading, Factory, GP, Despachante…). A conta de cada perfil é a das Pendências de quem tem o perfil: o login "lente" (`buildViewUser`) com os casos do menu dos passos do bloco (`flowCasesFor`, `casesInStep`). Uma pendência que duas funções podem fazer conta nas duas.
+- "Só o administrador": o que nenhuma função da equipe recebe (ex.: criar o login do Supplier).
+- No Backlog conta também o NCM a classificar do book (Mesa do NCM, `/app/ncm-items`) e da encomenda (`/app/requests/<id>/ncm`), que o menu põe em Cadastros (`profileBlocksOf`).
+- Indicador pronto (docs/RESUMOS.md): `kpi_snapshots`, chave `flow-profiles`, vale 10 minutos; vencido, a tela mostra o último ("Contado às…") e a conta é refeita depois da resposta (`src/lib/services/flow-profiles.ts`, tela `src/components/flow-profile-list.tsx`). A conta já sai para todos os blocos; a tela mostra só no Backlog.
+
 ## Parceiros nos passos (14/11/2026)
 
 Os parceiros (fornecedor, agência, certificadora, despachante, comex, agente de carga, companhia marítima, transportador e agência de marketing) ganham no menu os passos deles no mapa, por bloco, com o contador do que espera ação deles (`PARTNER_FLOW_STEPS` em `src/lib/flow.ts`, tirado de quem faz, valida e vê cada passo do embarque e da certificação e do responsável de cada etapa do pedido). O grupo com as telas do papel (bookings, pedidos, fretes, conta corrente, multas) continua embaixo. O cliente e o jurídico não mudam.
