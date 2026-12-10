@@ -388,8 +388,9 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     await salvar(page, "f2-m3-contra");
   }
 
-  // 4. f2-m5-base: o fornecedor aceita; a Wellmix aprova a nº 1 e a nº 2 e
-  // marca "Necessita amostragem" nas duas.
+  // 4. f2-m5-base: o fornecedor aceita; a Wellmix marca "Necessita amostragem"
+  // antes de decidir (dono, 10/12/2026: a aprovação do item fecha a
+  // amostragem, que corre só durante a consulta). Os itens ficam respondidos.
   if (roda("f2-m5-base")) {
     await login(page, FORNECEDOR);
     await page.goto(`${CONSULTAS.pote}?view=item`);
@@ -399,7 +400,6 @@ test("caminho A: book, consulta e amostragem do fornecedor", async ({ page }) =>
     await login(page, WELLMIX);
     for (const n of ["pote", "copo"]) {
       await page.goto(`${CONSULTAS[n]}?view=item`);
-      await concluir(page, /[?&]decided=approved/, `aprovar a nº ${n}`, () => page.click("[data-supplier-decide=approved]"));
       // "Necessita amostragem" vale para a consulta inteira: marcado no pote, o copo já vem marcado.
       if (await page.locator("[data-sampling-need-toggle=yes]").first().isVisible())
         await concluir(page, /[?&]samplingNeed=yes/, `marcar a amostragem da nº ${n}`, () =>

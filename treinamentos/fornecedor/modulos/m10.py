@@ -1,134 +1,156 @@
-# Fornecedor · Módulo 10 · Acompanhar pedidos e certificações
-# Tarefas T15 (acompanhar pedidos e documentos) e T19 (certificações da fábrica).
-# Dados: ponto f2-fim (pedido com tudo do fornecedor feito até o embarque).
+# Fornecedor · Módulo 10 · Produção e ETD
+# Parte do antigo módulo (trilha de 12 módulos, até 10/12/2026), separado para dar mais ênfase.
 from roteiro_util import *  # noqa: F401,F403
 
-PARTES = 2
-C1 = "1 · Acompanhar os pedidos"
-C2 = "2 · Certificações da fábrica"
+C1 = '1 · Produção e ETD'
+C2 = '2 · Mudar o ETD'
+PLANO = "[data-production-plan] "
+ABRIR_PEDIDO = abrir_na_linha("Pedido #1: Inspeção")
+ABRIR_RELATORIO = abrir_na_linha("Preencher o relatório de inspeção")
+ABRIR_CORRIGIR = abrir_na_linha("Corrigir o relatório de inspeção")
+NO_PEDIDO = {"url": "/app/orders/[^/?#]+", "rede": True}
+NA_INSPECAO = {"url": "/app/flow/production/inspection/", "rede": True}
+AVISO_PRODUCAO = sel("[data-notification-open]", "produção liberada")
+ABA_OPERACAO = 'button[data-tab="order-tab-operation"]'
+PELA_LISTA = [pre("clicar", sel("aside button", "Pedido"), {"seletor": "aside a[href='/app/flow/order/orders']"}),
+              pre("clicar", "aside a[href='/app/flow/order/orders']", {"url": "/app/flow/order/orders", "rede": True}),
+              pre("clicar", "main a[data-flow-orders-list]", {"url": "/app/orders$", "rede": True}),
+              pre("clicar", sel("main table tbody tr a", n=0), {"url": "/purchase-order", "rede": True}),
+              pre("clicar", sel("main a", "Etapas e pendências do pedido"), NO_PEDIDO),
+              pre("clicar", 'button[data-tab="order-tab-operation"]', {"seletor": "[data-production-plan]"})]
+ATE_O_CARTAO = [pre("clicar", "header a[href='/app/notifications']", {"url": "/app/notifications", "rede": True}),
+                pre("clicar", AVISO_PRODUCAO, NO_PEDIDO), pre("clicar", ABA_OPERACAO, {"seletor": "[data-production-plan]"})]
+LINHA = "[data-inspection-sheet-row] "
+VIDEO = 'li[data-flow-order-requirement="production_video"] '
+DECLARACAO = sel("li[data-flow-order-requirement]", "Produto conforme o pedido")
+NO_PASSO = {"url": "/app/flow/production/production/[^/?#]+", "seletor": "main [data-production-etd]", "rede": True}
+MOTIVO = "Atraso na entrega do vidro pela nossa fornecedora."
 
-CERT = "form:has(input[name=kind]) "
-MENU_PEDIDO = sel("aside button", "Pedido")
-PEDIDOS = "aside a[href='/app/flow/order/orders']"
+
+def foto(id, fala, slot, arquivo, rotulo, **kw):
+    """Uma foto do relatório: o "+" do grupo; o envio é na hora e a miniatura aparece."""
+    return anexar(id, fala, f'{LINHA}[data-inspection-add="{slot}"] input[type=file]', arquivo,
+                  alvo_visual=f'{LINHA}[data-inspection-add="{slot}"]', rotulo=rotulo, rotulo_lado="acima", acao_em="fim",
+                  espera={"seletor": f'{LINHA}[data-inspection-slot="{slot}"] [data-inspection-photo]', "rede": True}, **kw)
+
+
+def campo(nome):
+    return f'{LINHA}input[name^="{nome}_"]'
 
 cenas = [
-    abertura("m10-a0-abertura", "Fornecedor", "Acompanhar pedidos e certificações", 10, [
-        'Você já sabe fazer cada tarefa do pedido. Aqui você aprende a acompanhar um pedido inteiro, mesmo quando não há pendência.',
-        'E a registrar as certificações da sua fábrica.',
+    abertura("m10-a0-abertura", "Fornecedor", 'Produção e ETD', 10, [
+        'Sinal confirmado, a produção começa. Aqui você aprende a informar a produção e a data de saída da carga, o ETD, e a mantê-la em dia.',
         'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
     ]),
 
-    # ---------------------------------------------------- 1 · Acompanhar os pedidos
-    capitulo("m10-c1-cartao", C1, 1, PARTES, "Acompanhar os pedidos", "A lista de pedidos e a tela do pedido",
-             "Primeiro: acompanhar os pedidos."),
-    tela("m10-c1-pedidos", C1, "f2-fim", tarefa="Acompanhar um pedido", passos=[
-        mostrar("p1", 'Quando tudo o que dependia de você está feito, a lista de pendências fica vazia. Mas o pedido continua andando, e você pode acompanhar.',
-                texto("Nenhuma pendência agora"), foco=False),
-        clicar("p2", 'No menu, abra o grupo "Pedido".', MENU_PEDIDO, rotulo="Pedido", resumo='Abra o grupo "Pedido"',
-               espera={"seletor": PEDIDOS}),
-        clicar("p3", 'E clique em "Pedidos".', PEDIDOS, rotulo="Pedidos", resumo='Clique em "Pedidos"',
-               espera={"url": "/app/flow/order/orders", "rede": True}),
-        mostrar("p3b", 'Esta tela mostra só os pedidos que esperam algo neste passo. Agora, nenhum.', texto("Nada esperando ação neste passo."), foco=False),
-        clicar("p3c", 'Para ver todos os seus pedidos, clique em "Lista de todos os pedidos".', "main a[data-flow-orders-list]",
-               rotulo="Lista de todos os pedidos", rotulo_lado="abaixo", resumo='Clique em "Lista de todos os pedidos"',
-               espera={"url": "/app/orders$", "rede": True}),
-        mostrar("p4", 'A lista mostra todos os seus pedidos: a data, a situação, com quem está a vez, o prazo e os itens.', sel("main table tbody tr", "#1"), foco=False),
-        mostrar("p5", 'Com muitos pedidos, use os filtros do cabeçalho: por número, por produto, por marco, por situação ou por prazo.',
-                '[data-orders-filter="ph"]', rotulo="Filtro por marco", rotulo_lado="abaixo"),
-        clicar("p6", 'Para abrir um pedido, clique no número dele.', sel("main table tbody tr a", "#1", n=0), alvo_visual=sel("main table tbody tr", "#1"), rotulo="Nº do pedido", rotulo_lado="abaixo",
-               resumo="Clique no número do pedido", espera={"url": "/purchase-order", "rede": True}),
-        mostrar("p7", 'O número abre o documento do pedido, que é o contrato.', {"papel": "heading", "nome": "Documento do pedido #1"}),
-        clicar("p8", 'Para ver o pedido inteiro, use o link "Etapas e pendências do pedido".', sel("main a", "Etapas e pendências do pedido"),
-               rotulo="Etapas e pendências do pedido", rotulo_lado="abaixo", resumo='Clique em "Etapas e pendências do pedido"',
-               espera={"url": "/app/orders/[^/?#]+$", "rede": True}),
-        clicar("p9", 'O pedido abre em abas: Resumo, Produtos, Marcos, Documentos, Operação e Financeiro. Clique em "Marcos".',
-               'button[data-tab="order-tab-milestones"]', rotulo="Marcos", rotulo_lado="abaixo", resumo='Clique na aba "Marcos"',
-               espera={"seletor": "[data-milestone]"}),
-        mostrar("p9b", 'A tabela mostra cada marco em que você atua ou acompanha, em dois blocos, Pedido e Produção: a situação, o andamento, o prazo e com quem está. Aqui, a inspeção já está concluída, e o embarque segue em andamento, com a companhia marítima.',
-                sel("[data-milestone]", "Embarque")),
-        mostrar("p10", 'A página do pedido só acompanha. A ação se faz na tela do passo: o ícone no fim da linha leva até ela.',
-                "a[data-milestone-step-href]", rotulo="Abrir o passo", rotulo_lado="esquerda"),
-        mostrar("p10b", 'Logo abaixo ficam as partes do pedido com tela própria, cada uma com "Abrir": a Ficha de compra, o documento do pedido e a produção.',
-                '[data-order-part-open="sheet"]', rotulo="Abrir", rotulo_lado="esquerda"),
-        clicar("p11", 'Os arquivos do pedido ficam na aba "Documentos".', 'button[data-tab="order-tab-documents"]', rotulo="Documentos",
-               rotulo_lado="abaixo", resumo='Clique na aba "Documentos"', espera={"seletor": "main a[href^='/api/files/']"}),
-        mostrar("p11b", 'A lista mostra os arquivos do pedido, com a data de envio e se já foram vistos e confirmados.', sel("main table", "packing-list")),
-        mostrar("p12", 'E para falar sobre este pedido, use "Conversar com a Wellmix", no alto da página.', '[data-chat-target="own"]',
-                rotulo="Conversar com a Wellmix", rotulo_lado="abaixo", pausa=0.6),
+    # ---------------------------------------------------------- 1 · Produção e ETD
+    capitulo("m10-c1-cartao", C1, 1, 2, "Produção e ETD", "A data prevista de saída da carga",
+             "Para começar: a produção e a data de saída."),
+    tela("m10-c1-producao", C1, "f2-m7-base", salvar="f2-m7-s1", tarefa="Informar a produção e o ETD", passos=[
+        mostrar("p1", 'Com o sinal confirmado, a produção começa. O primeiro passo é seu: informar os dados da produção e a data de saída, o ETD. Hoje esse passo ainda não aparece nas Pendências: o caminho é o aviso do sino.',
+                "main", foco=False),
+        clicar("p2", 'Clique no sino, no alto.', "header a[href='/app/notifications']", rotulo="Avisos", rotulo_lado="esquerda",
+               resumo="Clique no sino", espera={"url": "/app/notifications", "rede": True}),
+        mostrar("p2b", 'O aviso "Pedido de compra número 1: produção liberada" diz que o sinal foi pago e a produção pode começar.',
+                sel("main tr", "produção liberada")),
+        clicar("p2c", 'Na linha dele, clique em "Resolver".', AVISO_PRODUCAO, rotulo="Resolver", rotulo_lado="esquerda",
+               resumo='No aviso "produção liberada", clique em "Resolver"', espera=NO_PEDIDO),
+        clicar("p3", 'O pedido abre. As abas organizam o pedido: o cartão "Produção" fica em "Operação".', ABA_OPERACAO, rotulo="Operação",
+               rotulo_lado="abaixo", resumo='Clique na aba "Operação"', espera={"seletor": PLANO.strip()}),
+        mostrar("p4", 'Aqui fica o cartão "Produção". É nele que você informa a data prevista de saída da carga, o ETD.', PLANO.strip(), foco=False),
+        escolher("p5", 'Em "Fornecedor é", diga se você é a fábrica ou uma revenda. Sendo revenda, informe também a fábrica e o endereço dela, porque a inspeção acontece lá.',
+                 PLANO + 'select[name="mode"]', "Fábrica", rotulo="Fornecedor é", rotulo_lado="acima", resumo='Em "Fornecedor é", escolha "Fábrica" ou "Trade (revenda)"',
+                 acao_em={"apos": "revenda."}),
+        mostrar("p6", 'O início da produção entra sozinho: é o dia do contrato assinado.', PLANO + 'input[name="productionStartAt"]',
+                rotulo="Início da produção", rotulo_lado="acima"),
+        data("p7", 'No campo do ETD, informe a saída prevista.', PLANO + "[data-production-etd]", 35, rotulo="ETD (saída prevista)", rotulo_lado="acima",
+             resumo="Informe o ETD, a saída prevista da carga"),
+        clicar("p8", 'E clique em "Salvar produção".', PLANO + "[data-production-save]", rotulo="Salvar produção", rotulo_lado="acima",
+               resumo='Clique em "Salvar produção"', espera={"url": "production=saved", "rede": True}),
+        mostrar("p9", 'Produção salva. Mantenha essa data em dia: se o ETD mudar, corrija a data com o motivo, como você vê no próximo capítulo.',
+                PLANO + "[data-production-etd]", rotulo="ETD (saída prevista)", rotulo_lado="acima", pausa=0.6),
+    ], cuidados=[
+        {"erro": '"Informe o motivo da mudança do ETD."',
+         "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
     ]),
-    sua_vez("m10-c1-suavez", C1, "Acompanhar um pedido", [
-        'No menu, abra "Pedido" e clique em "Pedidos"',
-        'Clique em "Lista de todos os pedidos"',
-        "Clique no número de um pedido",
-        'Clique em "Etapas e pendências do pedido"',
-        'Veja a aba "Marcos" e a aba "Documentos"',
-    ], "Agora é com você: pause o vídeo e acompanhe um pedido pelo menu."),
+    sua_vez("m10-c1-suavez", C1, "Informar o ETD", [
+        'No sino, ache o aviso "produção liberada" e clique em "Resolver"',
+        'No pedido, abra a aba "Operação" e ache o cartão "Produção"',
+        'Escolha "Fábrica" ou "Trade" e informe o ETD',
+        'Clique em "Salvar produção"',
+    ], "Agora é com você: pause o vídeo e informe o ETD de um pedido."),
 
-    # ------------------------------------------------- 2 · Certificações da fábrica
-    capitulo("m10-c2-cartao", C2, 2, PARTES, "Certificações da fábrica", "Registrar um certificado para a Wellmix validar",
-             "Agora: as certificações da fábrica."),
-    tela("m10-c2-certificacao", C2, "f2-fim", salvar="f2-m10-s1", inicio="/app/account", tarefa="Registrar uma certificação da fábrica", passos=[
-        mostrar("p1", 'As certificações da fábrica ficam na Conta corrente, a mesma tela em que você confirma o sinal. Ela abre pela pendência do sinal, como no módulo 6.',
-                {"papel": "heading", "nome": "Conta corrente"}, foco=False),
-        mostrar("p3", 'No fim da página fica o quadro "Certificações do fornecedor": as certificações da fábrica, como a ISO e as auditorias.',
-                {"papel": "heading", "nome": "Certificações do fornecedor"}),
-        digitar("p4", 'Para registrar uma, comece pelo tipo, que é obrigatório: a norma, como ISO 9001.', CERT + "input[name=kind]", "ISO 9001", rotulo="Tipo", rotulo_lado="acima",
-                resumo='Em "Tipo", escreva a norma, como ISO 9001'),
-        {**digitar("p5", 'Depois, o título do certificado, como está no documento. Neste exemplo, um sistema de gestão da qualidade.', CERT + "input[name=name]", "Sistema de gestão da qualidade", rotulo="Nome / título", rotulo_lado="acima", resumo="Escreva o nome ou título", acao_em={"apos": "documento."}), "sim": False},
-        digitar("p6", 'O órgão emissor: a entidade que emitiu o certificado.', CERT + "input[name=issuer]", "SGS", rotulo="Órgão emissor", rotulo_lado="acima", resumo="Informe o órgão emissor"),
-        {**digitar("p7", 'O número do certificado, igual ao do documento.', CERT + "input[name=number]", "QMS-2026-04471", rotulo="Número", rotulo_lado="acima", resumo="Digite o número do certificado"), "sim": False},
-        data_fixa("p8", 'E a data de validade.', CERT + "input[name=validUntil]", "2028-06-30", rotulo="Validade", rotulo_lado="acima", resumo="Informe a validade"),
-        anexar("p9", 'Escolha o documento: o PDF ou uma imagem do certificado.', CERT + "input[name=document]", "certificado-iso-9001.pdf", rotulo="Documento",
-               rotulo_lado="esquerda", resumo="Escolha o arquivo do certificado", acao_em="fim"),
-        clicar("p10", 'E clique em "+ Registrar certificação".', CERT + "button[type=submit]", rotulo="+ Registrar certificação", rotulo_lado="direita",
-               resumo='Clique em "+ Registrar certificação"', espera={"texto": "QMS-2026-04471", "rede": True}),
-        mostrar("p11", 'A certificação aparece na lista como "Pendente". Quem valida é a Wellmix: depois da conferência, a situação muda.',
-                texto("QMS-2026-04471"), pausa=0.6),
+    # ---------------------------------------------------------- 2 · Mudar o ETD
+    capitulo("m10-c2-cartao", C2, 2, 2, "Mudar o ETD", "A nova data, sempre com o motivo",
+             "Agora: quando o ETD muda."),
+    tela("m10-c2-mudar", C2, "f2-m7-s1", tarefa="Mudar o ETD com o motivo", passos=[
+        clicar("p1", 'A produção atrasou e a carga vai sair depois. Volte ao cartão "Produção" pelo menu: abra o grupo "Produção".', sel("aside button", "Produção"),
+               resumo='No menu, abra o grupo "Produção"', espera={"seletor": "aside a[href='/app/flow/production/production']"}),
+        clicar("p2", 'E clique em "Produção".', "aside a[href='/app/flow/production/production']", rotulo="Produção", rotulo_lado="direita",
+               resumo='Clique em "Produção"', espera={"url": "/app/flow/production/production$", "rede": True}),
+        clicar("p3", 'Sem pendência, a lista começa vazia. Clique em "Todos no passo": ali estão os seus pedidos em produção.', 'main a[data-flow-tab="all"]',
+               rotulo="Todos no passo", rotulo_lado="abaixo", resumo='Clique em "Todos no passo"', espera={"url": "tab=all", "rede": True}),
+        clicar("p4", 'Na linha do pedido, clique em "Ver o pedido".', "main a[data-flow-all-view]", rotulo="Ver o pedido", rotulo_lado="esquerda",
+               resumo='Na linha do pedido, clique em "Ver o pedido"', espera=NO_PASSO),
+        mostrar("p5", 'É o mesmo formulário do cartão "Produção", com o ETD que está valendo.', "main [data-production-etd]", rotulo="ETD (saída prevista)", rotulo_lado="acima"),
+        data("p6", 'Informe a nova data de saída.', "main [data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima",
+             resumo="Informe o novo ETD"),
+        digitar("p7", 'Em "Motivo da mudança do ETD", escreva por que a data mudou. Ele é obrigatório sempre que o ETD muda.', 'main input[name="etdReason"]', MOTIVO,
+                rotulo="Motivo da mudança do ETD", rotulo_lado="abaixo", resumo='Escreva o motivo em "Motivo da mudança do ETD"'),
+        clicar("p8", 'E clique em "Salvar produção".', "main [data-production-save]", rotulo="Salvar produção", rotulo_lado="acima",
+               resumo='Clique em "Salvar produção"', espera={"texto": "Mudanças do ETD (2)", "rede": True}),
+        mostrar("p9", 'Salvo. A mudança fica registrada em "Mudanças do ETD", e a Wellmix é avisada a cada mudança.', texto("Mudanças do ETD (2)"), pausa=0.6),
+    ], cuidados=[
+        {"erro": '"Informe o motivo da mudança do ETD."',
+         "solucao": 'Toda mudança de data pede o motivo. Preencha "Motivo da mudança do ETD" e salve de novo.'},
     ]),
-    sua_vez("m10-c2-suavez", C2, "Registrar uma certificação", [
-        'Abra a Conta corrente (pela pendência do sinal)',
-        'Desça até "Certificações do fornecedor"',
-        "Preencha o tipo, o órgão emissor, o número e a validade",
-        'Escolha o documento e clique em "+ Registrar certificação"',
-    ], "Sua vez. Pause o vídeo e registre uma certificação da fábrica."),
+    cuidado("m10-c2-cuidado", C2, "f2-m7-s1", inicio="/app/flow/production/production?tab=all", antes=[pre("clicar", "main a[data-flow-all-view]", NO_PASSO)], passos=[
+        mostrar("p1", 'Agora um cuidado. Voltei para antes da mudança, para mostrar o que acontece sem o motivo.', "main [data-production-etd]", foco=False),
+        data("p2", 'Veja: mudo o ETD para cinco dias depois.', "main " + "[data-production-etd]", 40, rotulo="ETD (saída prevista)", rotulo_lado="acima"),
+        clicar("p3", 'E salvo sem escrever o motivo.', "main " + "[data-production-save]", espera={"url": "error=etd_reason_required", "rede": True}),
+        mostrar("p4", 'Repare: o ETD voltou para a data anterior. Sem o motivo, nada foi gravado.', "main " + "[data-production-etd]",
+                rotulo="ETD (saída prevista)", rotulo_lado="acima"),
+        mostrar("p4b", 'E "Mudanças do ETD" continua com uma mudança só.', sel("main summary", "Mudanças do ETD"), rotulo="Mudanças do ETD", rotulo_lado="acima"),
+        mostrar("p5", 'O motivo vai no campo "Motivo da mudança do ETD", logo abaixo da data. Informe a data de novo, escreva o motivo e salve.',
+                "main " + 'input[name="etdReason"]', rotulo="Motivo da mudança do ETD", rotulo_lado="abaixo", pausa=0.6),
+    ]),
+    sua_vez("m10-c2-suavez", C2, "Mudar o ETD", [
+        'No menu, abra "Produção" e clique em "Produção"',
+        'Clique em "Todos no passo" e, na linha do pedido, em "Ver o pedido"',
+        'Informe o novo ETD e escreva o motivo',
+        'Clique em "Salvar produção"',
+    ], "Sua vez. Pause o vídeo e mude o ETD de um pedido, com o motivo."),
 
-    encerramento("m10-z9-resumo", "Pedidos e certificações em dia", "Acompanhar pelo menu e registrar na Conta corrente.", [
-        'Resumindo: pelo menu "Pedido", "Pedidos", você acompanha qualquer pedido, etapa por etapa, e registra as certificações da fábrica na Conta corrente.',
-        'Com isso, você viu o caminho do book ao embarque. Responda ao quiz deste módulo. O próximo mostra dois casos especiais: a compra EXW e a compra programada.',
+    encerramento("m10-z9-resumo", 'ETD em dia', 'Informar a produção, o ETD e cada mudança com o motivo.', [
+        'Resumindo: você informa a produção e o ETD no cartão "Produção", e toda mudança da data vai com o motivo.',
+        'Agora responda ao quiz deste módulo. No próximo, o relatório de inspeção.',
     ]),
 ]
 
-PD, CT = "m10-c1-pedidos", "m10-c2-certificacao"
 perguntas = [
-    cenario("q1", "Acompanhar sem pendência", (PD, "p1"),
-            'A sua lista de pendências está vazia, mas você quer saber em que etapa está o pedido #1. Por onde vai?',
-            ['Não dá: sem pendência, o pedido some', 'Pelo menu "Pedido", em "Pedidos"', 'Pelo sino de avisos', 'Pela tela de login'], 1,
-            'Pendências mostra só o que depende de você. Em "Pedido", "Pedidos", a "Lista de todos os pedidos" mostra todos, com a etapa e o prazo.'),
-    clique("q2", "Abrir a lista de pedidos", (PD, "p3"),
-           'Você quer ver os seus pedidos. Clique no item certo do menu.',
-           'Em "Pedido", "Pedidos" leva aos pedidos; de lá, "Lista de todos os pedidos" mostra todos.'),
-    cenario("q3", "O que a linha do pedido abre", (PD, "p7"),
-            'Na lista de pedidos, você clicou no número de um pedido. O que abre?',
-            ['A Conta corrente', 'O documento do pedido, que é o contrato', 'A solicitação original', 'O book'], 1,
-            'A linha abre o documento do pedido. De lá, "Etapas e pendências do pedido" leva ao pedido, com as abas.'),
-    clique("q4", "Ver o pedido inteiro", (PD, "p8"),
-           'Você está no documento do pedido e quer ver todas as etapas. Clique no lugar certo.',
-           '"Etapas e pendências do pedido" abre o pedido, com as abas Marcos, Documentos, Operação e as outras.'),
-    cenario("q5", "Onde se faz a ação", (PD, "p10"),
-            'Você está na aba "Marcos" do pedido e quer fazer uma ação do embarque. Onde ela é feita?',
-            ['Na própria aba "Marcos"', 'Na tela do passo: o ícone no fim da linha do marco leva até ela', 'Na Conta corrente', 'No sino'], 1,
-            'A página do pedido só acompanha. As ações ficam na tela de cada passo, aberta pelo ícone no fim da linha.'),
-    cenario("q6", "Onde ficam as certificações", (CT, "p3"),
-            'Sua fábrica renovou a ISO 9001. Onde você registra o novo certificado?',
-            ['Na solicitação ao fornecedor', 'Na Conta corrente, no quadro "Certificações do fornecedor"', 'No Die Cut', 'Nos documentos do embarque'], 1,
-            'As certificações da fábrica ficam no fim da Conta corrente, separadas das certificações de cada produto.'),
-    cenario("q7", "Depois de registrar a certificação", (CT, "p11"),
-            'Você registrou a certificação e ela apareceu como "Pendente". O que falta?',
-            ['Registrar de novo', 'A Wellmix conferir e validar', 'Assinar o contrato', 'Enviar a amostragem'], 1,
-            'A certificação registrada pelo fornecedor fica pendente até a Wellmix validar.'),
-    clique("q8", "Campo obrigatório da certificação", (CT, "p4"),
-           'Ao registrar uma certificação, um campo é obrigatório: o nome dela. Clique nesse campo.',
-           'O campo "Tipo" recebe o nome da certificação, por exemplo ISO 9001. Sem ele, o registro não é aceito.'),
+    cenario("q1", "O que é o ETD", ("m10-c1-producao", "p4"),
+            'No cartão "Produção", o que você informa no campo ETD?',
+            ['A data em que o contrato foi assinado', 'A data prevista de saída da carga', 'A data do pagamento do sinal', 'A data da inspeção da Wellmix'], 1,
+            'ETD é a saída prevista da carga. A Wellmix acompanha a produção por essa data.'),
+    cenario("q2", "Fábrica ou revenda", ("m10-c1-producao", "p5"),
+            'A sua empresa revende e o produto é feito em outra fábrica. O que muda no cartão "Produção"?',
+            ['Nada', 'Você escolhe "Trade (revenda)" e informa a fábrica e o endereço dela', 'Você não preenche o ETD', 'A inspeção deixa de existir'], 1,
+            'A inspeção acontece onde o produto é feito. Sendo revenda, a fábrica e o endereço precisam estar no cartão.'),
+    cenario("q12", "Mudar o ETD", ("m10-c2-cuidado", "p4"),
+            'Você mudou o ETD, salvou sem o motivo, e o ETD voltou para a data anterior. O que fazer?',
+            ['Deixar assim: a data nova foi gravada', 'Informar a data de novo, escrever o motivo em "Motivo da mudança do ETD" e salvar', 'Mandar o motivo só por mensagem', 'Esperar a Wellmix mudar a data'], 1,
+            'Toda mudança do ETD pede o motivo. Sem ele, nada é gravado e a data volta para a anterior.'),
+    ordenar("q13", "Voltar ao cartão Produção", ("m10-c2-mudar", "p4"),
+            'O ETD mudou e não há pendência. Ponha em ordem o caminho até o formulário da produção.',
+            ['No menu, abrir o grupo "Produção"', 'Clicar em "Produção"', 'Clicar em "Todos no passo"', 'Na linha do pedido, clicar em "Ver o pedido"'],
+            'Sem pendência, a lista do passo começa vazia: "Todos no passo" mostra os seus pedidos em produção.'),
+    clique("q14", "Onde vai o motivo", ("m10-c2-mudar", "p7"),
+           'Você já informou o novo ETD. Clique no campo onde vai o motivo da mudança.',
+           'O motivo vai em "Motivo da mudança do ETD", logo abaixo da data. Sem ele, nada é gravado.'),
+    cenario("q15", "Quem fica sabendo", ("m10-c2-mudar", "p9"),
+            'Você salvou um ETD novo, com o motivo. O que acontece?',
+            ['Nada: a Wellmix só vê no embarque', 'A mudança fica registrada em "Mudanças do ETD" e a Wellmix é avisada', 'O pedido volta para o contrato', 'O sinal é devolvido'], 1,
+            'Cada mudança fica no histórico do pedido, e a Wellmix é avisada.'),
 ]
 
-MODULO = {"modulo": {"id": 10, "titulo": "Acompanhar pedidos e certificações"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 10, "titulo": 'Produção e ETD'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

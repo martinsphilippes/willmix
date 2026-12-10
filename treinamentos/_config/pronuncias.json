@@ -367,6 +367,91 @@
       "fala": "trêidin",
       "status": "proposto",
       "nota": "Como a tela chama quem embarca o pedido (o login do fornecedor)."
+    },
+    {
+      "escrito": "(?<![\\d.])(\\d{2})(\\d{2})\\.00\\.00(?![\\d.,]\\d)",
+      "fala": "\\1 \\2, zero zero, zero zero",
+      "regex": true,
+      "status": "proposto",
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026). NCM com 8 dígitos, lido em pares: 6912.00.00."
+    },
+    {
+      "escrito": "(?<![\\d.])(\\d{2})(\\d{2})\\.(\\d{2})\\.00(?!\\d)",
+      "fala": "\\1 \\2, \\3, zero zero",
+      "regex": true,
+      "status": "proposto",
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026). NCM com 8 dígitos: 7013.49.00."
+    },
+    {
+      "escrito": "LI",
+      "fala": "éle-í",
+      "caixa": true,
+      "status": "proposto",
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026). Licença de importação."
+    },
+    {
+      "escrito": "GP",
+      "fala": "gê-pê",
+      "caixa": true,
+      "status": "proposto",
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026). Gerente de produto."
+    },
+    {
+      "escrito": "B2C",
+      "fala": "bê-dois-cê",
+      "status": "proposto",
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026)."
+    },
+    {
+      "escrito": "ANATEL",
+      "fala": "anatél",
+      "caixa": true,
+      "status": "proposto",
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026)."
+    },
+    {
+      "escrito": "ANVISA",
+      "fala": "anvísa",
+      "caixa": true,
+      "status": "proposto",
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026)."
+    },
+    {
+      "escrito": "PP",
+      "fala": "pê-pê",
+      "caixa": true,
+      "status": "proposto",
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026). Plástico PP."
+    },
+    {
+      "escrito": "Lead time",
+      "fala": "líd táime",
+      "status": "proposto",
+      "nota": "Treinamento do Cadastro (10/12/2026)."
+    },
+    {
+      "escrito": "Hotsell",
+      "fala": "rót sél",
+      "status": "proposto",
+      "nota": "Treinamento do Cadastro (10/12/2026)."
+    },
+    {
+      "escrito": "SHENZHEN",
+      "fala": "shenzên",
+      "status": "proposto",
+      "nota": "Treinamento do Cadastro (10/12/2026)."
+    },
+    {
+      "escrito": "COLOR BOX",
+      "fala": "cálor bóks",
+      "status": "proposto",
+      "nota": "Treinamento do Cadastro (10/12/2026)."
+    },
+    {
+      "escrito": "BLACK LID",
+      "fala": "bléc líd",
+      "status": "proposto",
+      "nota": "Treinamento do Cadastro (10/12/2026)."
     }
   ],
   "fonemas_kokoro": [
@@ -556,6 +641,22 @@
     {
       "ouvido": "x-works",
       "escrito": "EXW"
+    },
+    {
+      "ouvido": "bulk",
+      "escrito": "buque"
+    },
+    {
+      "ouvido": "bulks",
+      "escrito": "buques"
+    },
+    {
+      "ouvido": "bulking",
+      "escrito": "buque"
+    },
+    {
+      "ouvido": "bug",
+      "escrito": "buque"
     }
   ]
 }

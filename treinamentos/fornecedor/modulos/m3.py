@@ -1,288 +1,147 @@
-# Fornecedor · Módulo 3 · Solicitação: responder e negociar
-# Tarefas T2 (responder), T3 (contraproposta) e T4 (conversa) do levantamento.
-# Dados: `_demo/caminho-fornecedor.mjs` (pontos f2-m3-base e f2-m3-contra).
+# Fornecedor · Módulo 3 · Lançar o próprio book
+# Para os parceiros que lançam o book sem esperar convite: Supplier/Trading, Factory e GP entram
+# com o login de fornecedor e têm a mesma tela "Importar book". Dados:
+# `_demo/e2e/caminho-cotacao.spec.ts` (pontos f2-m12-base, f2-m12-enviado e f2-m12-factory;
+# planilha `_demo/planilhas/book-ningbo-home-trading.xlsx`). Telas de 02/12/2026.
 from roteiro_util import *  # noqa: F401,F403
 
-C1 = "1 · Responder à solicitação"
-C2 = "2 · Aprovar ou recusar pela tabela"
-C3 = "3 · Conversar com a Wellmix"
-C4 = "4 · Responder à contraproposta"
+C1 = "1 · Lançar o book"
+C2 = "2 · Acompanhar o book enviado"
 
-FORM = "form:has([data-supplier-answer-submit]) "
-OBS = "Tampa preta e caixa com a marca: USD 2,25 por peça."
-MSG = "Bom dia! A tampa preta é a deste modelo? Segue a foto de referência."
-POTE_PEND = "Solicitação nº 1: Glass jar"
-ABRIR_1 = abrir_na_linha(POTE_PEND)
-ROW = lambda nome: f'[data-supplier-table-row]:has-text("{nome}") '  # noqa: E731
-ABRIR_LISTA = "main a[data-supplier-request-open]"
-VAI_PRODUTO = {"url": "view=item", "rede": True}
+TRADING = {"email": "trading@ningbo.com", "idioma": "pt"}
+FACTORY = {"email": "factory@foshan.com", "idioma": "pt"}
+PLANILHA = "{DEMO}/planilhas/book-ningbo-home-trading.xlsx"
+MENU_BOOKS = sel("aside button", "Meus books")
+BOOKS = "aside a[href='/app/booking']"
+
+
+def com(conta: dict, cena: dict) -> dict:
+    """A cena roda com outro login (o Trading ou a Factory), não com o do papel."""
+    return {**cena, "conta": conta}
+
 
 cenas = [
-    abertura("m3-a0-abertura", "Fornecedor", "Solicitação: responder e negociar", 3, [
-        'Aqui você aprende a responder quando a Wellmix abre uma solicitação: dizer se faz cada item, por qual preço e em que prazo. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação.',
-        'Você também vai aprovar ou recusar pela tabela, conversar com a Wellmix e responder a uma contraproposta.',
+    abertura("m3-a0-abertura", "Fornecedor", "Lançar o próprio book", 3, [
+        'Se você é Supplier ou Trading, Factory ou GP, não precisa esperar o convite: você mesmo lança o seu book no portal.',
+        'Aqui você aprende a carregar a planilha, conferir os campos, completar o que faltou e enviar para a Wellmix.',
     ]),
 
-    # ------------------------------------------------ 1 · Responder à solicitação
-    capitulo("m3-c1-cartao", C1, 1, 4, "Responder à solicitação", "Dizer se faz o item e em que condições",
-             "Primeiro: responder à solicitação."),
-    tela("m3-c1-responder", C1, "f2-m3-base", salvar="f2-m3-s1", tarefa="Responder a uma solicitação", passos=[
-        mostrar("p1", 'Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação. Aqui, a solicitação número 1 tem três produtos: o pote, o copo e a tigela. Nas pendências, cada produto aparece numa linha, com o mesmo número.',
-                linha(POTE_PEND)),
-        clicar("p2", 'Comece pelo pote. Na linha dele, clique no ícone de abrir, à direita.', ABRIR_1,
-               alvo_visual=linha(POTE_PEND), 
-               resumo='Em Pendências, clique no ícone de abrir na linha da solicitação', destaque_em={"em": "linha"},
-               espera={"url": "/app/supplier-requests/", "rede": True}),
-        mostrar("p3", 'Esta é a solicitação número 1. Cada linha é um produto: 1.1 é o pote, 1.2 o copo e 1.3 a tigela. Cada um tem a sua ficha, a programação e a sua própria resposta.',
-                {"papel": "heading", "nome": "Produtos desta solicitação"}, foco=False),
-        mostrar("p4", 'À direita, você vê a situação, que agora é "Aberta", e o prazo para responder.',
-                "main table tbody td:has([data-supplier-table-sla-toggle])", rotulo="Situação e prazo", rotulo_lado="esquerda"),
-        fora(clicar("p5", 'O sinal de mais mostra a data e a hora em que o prazo termina.', "[data-supplier-table-sla-toggle]", zoom=1.4)),
-        mostrar("p6", 'Em "Ações", cada produto tem, na linha de baixo, três ícones: aprovar a oferta, renegociar e recusar. Eles ficam para daqui a pouco.',
-acima(sel(ROW("Glass jar") + "[data-supplier-table-confirm]"), 1), rotulo="Aprovar · Renegociar · Recusar", rotulo_lado="abaixo", zoom=1.3),
-        clicar("p7", 'Para responder o pote com todos os dados, use o ícone "Abrir produto" da linha dele.', ROW("Glass jar") + "[data-supplier-table-open]",
-               rotulo="Abrir produto", rotulo_lado="acima", resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
-        mostrar("p8", 'À esquerda está o que se negocia: o item, a quantidade, o preço do book e o pedido mínimo.',
-                {"papel": "heading", "nome": "O que está sendo negociado"}, foco=False),
-        mostrar("p9", 'Leia com atenção o que a Wellmix precisa no produto. Aqui, ela pede caixa com a marca e tampa na cor preta.',
-                texto("Caixa com a marca Wellmix e tampa na cor preta.")),
-        escolher("p10", 'À direita, no quadro "Responder", vem a pergunta: "Faz o que foi pedido?". Escolha "Sim, faço".',
-                 "[data-supplier-answer-cando]", "Sim, faço", rotulo="Faz o que foi pedido?", rotulo_lado="esquerda",
-                 resumo='Em "Faz o que foi pedido?", escolha "Sim, faço"', destaque_em={"em": "pergunta"}),
-        digitar("p11", 'Em "Preço por peça", digite o seu preço. Com a tampa preta, fica em dois dólares e vinte e cinco centavos.',
-                "[data-supplier-answer-price]", "2,25", rotulo="Preço por peça", rotulo_lado="esquerda", resumo="Digite o preço por peça",
-                acao_em={"apos": "preço."}),
-        mostrar("p12", 'Confira a moeda, ao lado.', FORM + "select[name=currency]", rotulo="Moeda", rotulo_lado="acima"),
-        digitar("p13", 'Em "Pedido mínimo", o menor número de peças que você aceita produzir.', FORM + 'input[name="moq"]', "1200",
-                rotulo="Pedido mínimo (peças)", rotulo_lado="esquerda", resumo="Digite o pedido mínimo, em peças"),
-        digitar("p14", 'Em "Prazo de produção", o número de dias.', FORM + 'input[name="leadTimeDays"]', "35",
-                rotulo="Prazo de produção (dias)", rotulo_lado="abaixo", resumo="Digite o prazo de produção, em dias"),
-        mostrar("p15", 'O "Incoterm", a modalidade de entrega, já vem igual à do seu book. Mude só se for outra.', "[data-supplier-answer-incoterm]",
-                rotulo="Incoterm", rotulo_lado="esquerda"),
-        digitar("p15b", 'Em "Seu código do produto", o Trading Code, informe o código deste produto no seu catálogo. Ele vai na folha do pedido.',
-                "[data-supplier-answer-trading-code]", "SZ-JR15", rotulo="Seu código do produto (Trading Code)", rotulo_lado="esquerda",
-                resumo="Digite o seu código do produto (Trading Code)"),
-        {**digitar("p16", 'Em "Observação", explique o que mudou. Aqui, o novo preço vem da tampa preta e da caixa com a marca.', FORM + 'textarea[name="note"]', OBS, rotulo="Observação",
-                   rotulo_lado="esquerda", resumo='Em "Observação", explique o que mudou', acao_em={"apos": "Observação"}, pausa=0.4), "sim": False},
-        clicar("p17", 'Confira tudo e clique em "Enviar resposta".', "[data-supplier-answer-submit]", rotulo="Enviar resposta",
-               rotulo_lado="direita", resumo='Clique em "Enviar resposta"', espera={"url": "answered=1", "rede": True}),
-        mostrar("p18", 'Pronto: resposta registrada. A situação do pote mudou para "Respondida", e a pendência dele saiu da sua lista. O copo e a tigela continuam esperando.',
-                texto("Resposta registrada.")),
-        mostrar("p19", 'Errou algum valor? Ainda dá para corrigir: a resposta pode mudar enquanto a Wellmix não decide.',
-                texto("Você pode mudar a resposta até a Wellmix decidir."), pausa=0.6),
+    # ---------------------------------------------------------------- 1 · Lançar o book
+    capitulo("m3-c1-cartao", C1, 1, 2, "Lançar o book", "Da planilha ao envio para a Wellmix",
+             "Primeiro: lançar o book."),
+    com(TRADING, tela("m3-c1-lancar", C1, "f2-m12-base", salvar="f2-m12-s1", tarefa="Lançar o próprio book", passos=[
+        mostrar("p1", 'Este é o login de um Trading. O tipo aparece aqui embaixo, ao lado do nome: "Supplier/Trading". Para a Factory e o GP, a tela é a mesma.',
+                {"seletor": "[data-user-role]", "acima": 1}),
+        clicar("p2", 'No menu, abra o grupo "Meus books".', MENU_BOOKS, resumo='No menu, abra "Meus books"', espera={"seletor": BOOKS}),
+        clicar("p3", 'E clique em "Books".', BOOKS, rotulo="Books", rotulo_lado="direita", resumo='Clique em "Books"',
+               espera={"url": "/app/booking$", "rede": True}),
+        mostrar("p4", 'Ainda não há nenhum book da sua empresa. Para lançar o primeiro, use o botão "Importar book".',
+                "main a[data-partner-booking-launch]", rotulo="Importar book", rotulo_lado="esquerda"),
+        clicar("p5", 'Clique em "Importar book".', "main a[data-partner-booking-launch]", resumo='Clique em "Importar book"',
+               espera={"url": "/app/booking/import", "rede": True}),
+        apontar("p6", 'Não tem o modelo da planilha? Baixe em "Baixar o modelo de book". O portal lê as colunas desse modelo.',
+                "main a[data-book-template]", rotulo="Baixar o modelo de book", rotulo_lado="abaixo",
+                resumo='Se precisar, baixe o modelo em "Baixar o modelo de book"'),
+        {**anexar("p7", 'Em "Arquivo", escolha a planilha do seu book. Dá para escolher várias de uma vez: elas formam um book só.',
+                  "[data-partner-booking-launch-form] input[type=file]", "x", rotulo="Arquivo", rotulo_lado="acima",
+                  resumo='Em "Arquivo", escolha a planilha do book'), "valor": PLANILHA},
+        escolher("p8", 'Em "FOB ou EXW", escolha a condição de entrega. Ela vale para todos os itens do book.', "[data-book-incoterm]", "FOB",
+                 rotulo="FOB ou EXW", rotulo_lado="acima", resumo='Em "FOB ou EXW", escolha a condição'),
+        digitar("p9", 'Em "Nº da loja", o número da sua loja.', "[data-book-store-number]", "A 154678", rotulo="Nº da loja",
+                rotulo_lado="acima", resumo='Digite o "Nº da loja"'),
+        digitar("p10", 'Em "Tipo de item", o tipo dos produtos. Use o mesmo nome dos seus outros books do mesmo tipo.', "[data-book-item-type]",
+                "Utilidades de vidro", rotulo="Tipo de item", rotulo_lado="acima", resumo='Digite o "Tipo de item"'),
+        clicar("p11", 'Clique em "Carregar planilha".', "[data-partner-booking-launch-submit]", rotulo="Carregar planilha", rotulo_lado="acima",
+               resumo='Clique em "Carregar planilha"', espera={"url": "created=1", "rede": True}),
+        mostrar("p12", 'A planilha entrou. Tudo o que veio dela aparece na tela, para você conferir e corrigir. Cada campo grava sozinho quando você sai dele.',
+                texto("Planilha carregada.")),
+        mostrar("p13", 'O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltou o pedido mínimo, o MOQ, nas três linhas.',
+                texto("em branco, destacado(s) em amarelo")),
+        digitar("p14", 'Para preencher várias linhas de uma vez, use o campo acima da coluna. Digite o MOQ:', '[data-bulk-field="moq"]', "1200",
+                rotulo="MOQ para várias linhas", rotulo_lado="acima", resumo='No campo acima da coluna "MOQ", digite o valor'),
+        clicar("p15", 'e clique em "Carregar". Sem nenhuma linha marcada, o valor vai para todas. Com linhas marcadas, só para elas.',
+               "[data-bulk-load]", rotulo="Carregar", rotulo_lado="direita", resumo='Clique em "Carregar"',
+               espera={"seletor": '[data-bulk-status="ok"]', "rede": True}),
+        mostrar("p16", 'Pronto: as três linhas receberam o MOQ.', '[data-bulk-status="ok"]'),
+        clicar("p17", 'Tudo conferido? Clique em "Enviar para Wellmix Conferir".', '[data-partner-booking-send="top"]',
+               rotulo="Enviar para Wellmix Conferir", rotulo_lado="abaixo", resumo='Clique em "Enviar para Wellmix Conferir"',
+               espera={"url": "sent=1", "rede": True}),
+        mostrar("p18", 'Book enviado. Agora a Wellmix confere e analisa, e você passa a só consultar.', "main", foco=False, pausa=0.6),
     ], cuidados=[
-        {"erro": '"Informe o preço por peça para dizer que faz."',
-         "solucao": 'Você escolheu "Sim, faço" e deixou o preço em branco. Nada foi gravado: escolha "Sim, faço" de novo, preencha o preço e envie.'},
-    ]),
-    cuidado("m3-c1-cuidado", C1, "f2-m3-base", antes=[
-        pre("clicar", ABRIR_1, {"url": "/app/supplier-requests/", "rede": True}),
-        pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
-    ], passos=[
-        mostrar("p1", 'Agora um cuidado. Voltei à solicitação, antes da resposta, para mostrar um erro comum: dizer que faz e não informar o preço.',
-                texto("Responder", exato=True), foco=False),
-        escolher("p2", 'Escolho "Sim, faço" e deixo o preço em branco.', "[data-supplier-answer-cando]", "Sim, faço",
-                 rotulo="Faz o que foi pedido?", rotulo_lado="esquerda"),
-        clicar("p3", 'E clico em "Enviar resposta".', "[data-supplier-answer-submit]",
-               espera={"texto": "Informe o preço por peça para dizer que faz.", "rede": True}),
-        mostrar("p4", 'O portal avisa que falta o preço por peça. Nada foi gravado. Marque de novo que faz o item, preencha o preço e envie.',
-                texto("Informe o preço por peça para dizer que faz."), pausa=0.6),
-    ]),
-    sua_vez("m3-c1-suavez", C1, "Responder a uma solicitação", [
-        'Em Pendências, clique no ícone de abrir na linha da solicitação',
-        'Clique no ícone "Abrir produto"',
-        'Escolha "Sim, faço" e preencha preço, pedido mínimo, prazo e o seu código do produto',
-        'Clique em "Enviar resposta"',
-    ], "Agora é com você: pause o vídeo e responda a uma solicitação."),
+        {"erro": 'Campos em amarelo depois de carregar a planilha',
+         "solucao": 'São campos obrigatórios em branco. Preencha na linha, ou de uma vez no campo acima da coluna com "Carregar", antes de enviar.'},
+    ])),
+    sua_vez("m3-c1-suavez", C1, "Lançar o seu book", [
+        'Em "Meus books", "Books", clique em "Importar book"',
+        'Escolha a planilha, a condição FOB ou EXW, o nº da loja e o tipo de item',
+        'Clique em "Carregar planilha" e confira os campos',
+        'Complete os campos em amarelo (pelo campo acima da coluna, se quiser)',
+        'Clique em "Enviar para Wellmix Conferir"',
+    ], "Sua vez. Pause o vídeo e lance o seu book."),
 
-    # ------------------------------------------- 2 · Aprovar ou recusar pela tabela
-    capitulo("m3-c2-cartao", C2, 2, 4, "Aprovar ou recusar pela tabela", "Os três ícones da coluna Ações",
-             "Agora: os três ícones da tabela."),
-    tela("m3-c2-icones", C2, "f2-m3-s1", salvar="f2-m3-s2", tarefa="Aprovar ou recusar a oferta pela tabela", passos=[
-        clicar("p1", 'Você também chega às solicitações pelo menu. Abra o grupo "Meus books".', sel("aside button", "Meus books"),
-               rotulo="Meus books", resumo='Abra o grupo "Meus books"', espera={"seletor": "aside a[href='/app/supplier-requests']"}),
-        clicar("p2", 'E clique em "Consultas".', "aside a[href='/app/supplier-requests']",
-               rotulo="Consultas", resumo='Clique em "Consultas"',
-               espera={"url": "/app/supplier-requests$", "rede": True}),
-        mostrar("p3", 'A lista junta tudo o que a Wellmix pediu a você: o convite de book e a solicitação número 1, com o pote e mais dois produtos. Quando a Wellmix aprova ou recusa todos os produtos, a solicitação passa para a aba "Encerradas".',
-                "main table", foco=False),
-        clicar("p4", 'Abra a solicitação número 1 pelo ícone de abrir, no fim da linha.', ABRIR_LISTA,
-               alvo_visual=linha("Glass jar"), resumo="Abra a solicitação nº 1 pelo ícone de abrir",
-               destaque_em={"em": "abrir"}, espera={"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
-        fora(clicar("p5", 'Agora o copo, na linha 1.2. Na coluna "Ações", o ícone do meio é o "Renegociar". Ele abre as condições em vigor, para você mudar e enviar uma contraproposta.',
-                    ROW("Glass cup") + "[data-supplier-table-answer-open]", rotulo="Renegociar", rotulo_lado="abaixo", zoom=1.4,
-                    destaque_em={"em": "meio"}, acao_em={"apos": "Renegociar"}, espera={"seletor": "dialog[open]"})),
-        mostrar("p6", 'Dá para mudar o preço, a moeda, o pedido mínimo e a modalidade de entrega. O prazo de produção não aparece aqui: para informar o prazo, use a tela do produto.',
-                "dialog[open]", foco=False),
-        fora(clicar("p7", 'Fecho sem enviar, porque para o copo a oferta do book serve como está.',
-                    "dialog[open] button[aria-label='Fechar']", espera={"some": "dialog[open]"})),
-        clicar("p8", 'Para aceitar a oferta do copo do jeito que está no book, use o ícone verde, "Aprovar oferta", na linha dele.', ROW("Glass cup") + "[data-supplier-table-confirm]",
-               rotulo="Aprovar oferta", rotulo_lado="abaixo", resumo='Clique no ícone verde, "Aprovar oferta"', zoom=1.4,
-               espera={"seletor": "dialog[open]"}),
-        mostrar("p9", 'O portal mostra o que você está aceitando: o produto, o preço, o pedido mínimo e a entrega. Confira antes de confirmar.',
-                "dialog[open]", foco=False),
-        clicar("p10", 'Só o botão verde "Aprovar oferta" envia. "Cancelar" fecha sem gravar nada.', "dialog[open] [data-supplier-table-confirm-submit]",
-               rotulo="Aprovar oferta", rotulo_lado="direita", resumo='Confirme no botão verde "Aprovar oferta"',
-               espera={"url": "offer=confirmed", "rede": True}),
-        mostrar("p11", 'Oferta confirmada. A Wellmix é avisada na hora.', texto("Oferta confirmada.")),
-        mostrar("p14", 'Agora a tigela, na linha 1.3. A tabela é larga: deslize para o lado até a coluna "A Wellmix precisa". Aqui ela pede tampa de bambu. Suponha que a sua fábrica não faz.',
-                texto("Tigela com tampa de bambu."), rotulo="A Wellmix precisa", rotulo_lado="abaixo", zoom=1.3),
-        clicar("p15", 'Quando você não faz o item, use o ícone vermelho, "Recusar oferta", na linha dele.', ROW("Glass bowl") + "[data-supplier-table-refuse]", rotulo="Recusar oferta",
-               rotulo_lado="abaixo", resumo='Clique no ícone vermelho, "Recusar oferta"', zoom=1.4, espera={"seletor": "dialog[open]"}),
-        clicar("p16", 'E confirme no botão "Recusar oferta".', "dialog[open] [data-supplier-table-refuse-submit]", rotulo="Recusar oferta",
-               rotulo_lado="direita", resumo='Confirme no botão "Recusar oferta"', espera={"url": "offer=refused", "rede": True}),
-        mostrar("p17", 'Oferta recusada. A Wellmix fica sabendo que você não faz a tigela e pode procurar outro fornecedor. O pote e o copo seguem na mesma solicitação.',
-                texto("Oferta recusada."), pausa=0.6),
-    ]),
-    sua_vez("m3-c2-suavez", C2, "Aprovar a oferta pela tabela", [
-        'Abra "Meus books" e clique em "Consultas"',
-        'Abra a solicitação pelo ícone de abrir',
-        'Na linha do produto, clique no ícone verde, "Aprovar oferta"',
-        'Confira os valores e confirme em "Aprovar oferta"',
-    ], "Sua vez. Pause o vídeo e aprove uma oferta pela tabela."),
-
-    # ----------------------------------------------- 3 · Conversar com a Wellmix
-    capitulo("m3-c3-cartao", C3, 3, 4, "Conversar com a Wellmix", "Mensagem e arquivo dentro da solicitação",
-             "Agora: a conversa dentro da solicitação."),
-    tela("m3-c3-conversa", C3, "f2-m3-s2", salvar="f2-m3-s3", inicio="/app/supplier-requests", tarefa="Mandar mensagem e arquivo na solicitação",
-         antes=[pre("clicar", ABRIR_LISTA, {"url": "/app/supplier-requests/[^/?]+$", "rede": True})], passos=[
-        mostrar("p1", 'Ficou com dúvida, ou quer combinar um detalhe? Fale com a Wellmix dentro da própria solicitação. Assim a conversa fica junto do produto.',
-                {"papel": "heading", "nome": "Produtos desta solicitação"}, foco=False),
-        fora(clicar("p2", 'Na tabela, o ícone "Mensagem" abre uma caixa para um recado rápido, só com texto.', "[data-supplier-table-message]",
-                    rotulo="Mensagem", rotulo_lado="acima", zoom=1.4, espera={"seletor": "dialog[open]"})),
-        fora(clicar("p3", 'Fecho, porque desta vez quero mandar também uma foto.', "dialog[open] button[aria-label='Fechar']",
-                    espera={"some": "dialog[open]"})),
-        clicar("p4", 'Para mandar um arquivo junto, abra o produto. Aqui, o pote.', ROW("Glass jar") + "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
-               resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
-        mostrar("p5", 'À direita, embaixo do quadro "Responder", fica a "Conversa" deste produto, já aberta.', "[data-request-chat-toggle]",
-                rotulo="Conversa", rotulo_lado="esquerda", resumo='À direita, ache a "Conversa", embaixo de "Responder"'),
-        {**digitar("p6", 'Escreva sua mensagem no campo de baixo. Neste exemplo, uma pergunta sobre a tampa, que vai junto com uma foto.', "[data-negotiation-message-text]", MSG, rotulo="Escreva uma mensagem",
-                   rotulo_lado="acima", resumo="Escreva a mensagem", acao_em={"apos": "mensagem"}, pausa=0.4), "sim": False},
-        anexar("p7", 'Para anexar, use o ícone à esquerda do campo e escolha o arquivo. Vale foto, PDF ou Excel.', "[data-negotiation-message-file]",
-               "tampa-preta-referencia.jpg", alvo_visual="label:has([data-negotiation-message-file])", rotulo="Arquivo (opcional)",
-               rotulo_lado="acima", resumo="Clique no clipe e escolha o arquivo", acao_em="fim", zoom=1.3),
-        clicar("p8", 'E clique no botão de enviar, à direita do campo.', "[data-negotiation-message-submit]", rotulo="Enviar", rotulo_lado="acima",
-               resumo='Clique em "Enviar"', espera={"url": "negotiation=message", "rede": True}, zoom=1.3),
-        mostrar("p9", 'Mensagem enviada. Ela fica na conversa, com o arquivo, e a Wellmix recebe um aviso.', texto("Mensagem enviada.")),
-        mostrar("p10", 'Só a Wellmix e a sua empresa abrem esse arquivo.', sel("[data-request-chat] a", "tampa-preta-referencia.jpg"), pausa=0.6),
-    ], cuidados=[
-        {"erro": '"Arquivo não aceito: envie foto, PDF ou Excel."',
-         "solucao": "A conversa não aceita vídeo. Nada foi enviado: mande foto, PDF ou Excel. O vídeo da amostra vai na amostragem."},
-    ]),
-    cuidado("m3-c3-cuidado", C3, "f2-m3-s2", inicio="/app/supplier-requests", antes=[
-        pre("clicar", ABRIR_LISTA, {"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
-        pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
-    ], passos=[
-        mostrar("p1", 'Agora um cuidado. Voltei no tempo: a conversa ainda está vazia. Ela aceita foto, PDF e Excel. Vídeo não entra.', "[data-request-chat]", foco=False),
-        anexar("p2", 'Veja o que acontece se eu escolher um vídeo.', "[data-negotiation-message-file]", "amostra-3d-video.mp4",
-               alvo_visual="label:has([data-negotiation-message-file])", acao_em="fim"),
-        clicar("p3", 'Depois, o botão de enviar.', "[data-negotiation-message-submit]", espera={"texto": "Arquivo não aceito", "rede": True}),
-        mostrar("p4", 'O portal responde que o arquivo não foi aceito. Nada foi enviado. O vídeo da amostra tem lugar próprio: a amostragem, no próximo módulo.',
-                texto("Arquivo não aceito: envie foto, PDF ou Excel."), pausa=0.6),
-    ]),
-    sua_vez("m3-c3-suavez", C3, "Mandar uma mensagem com arquivo", [
-        'Abra a solicitação e clique no ícone "Abrir produto"',
-        'À direita, ache a "Conversa", embaixo de "Responder"',
-        "Escreva a mensagem e anexe uma foto pelo clipe",
-        'Clique em "Enviar"',
-    ], "Agora você. Pause, abra a conversa de uma solicitação e mande uma mensagem."),
-
-    # ---------------------------------------------- 4 · Responder à contraproposta
-    capitulo("m3-c4-cartao", C4, 4, 4, "Responder à contraproposta", "Aceitar, propor de novo ou recusar",
-             "Por fim: a contraproposta da Wellmix."),
-    tela("m3-c4-contra", C4, "f2-m3-contra", tarefa="Responder a uma contraproposta", passos=[
-        mostrar("p1", 'A Wellmix pode devolver a sua resposta com outros valores. É a contraproposta. A pendência volta para a sua lista, com esse aviso.',
-                linha(POTE_PEND)),
-        clicar("p2", 'Na linha do pote, clique no ícone de abrir, à direita.', ABRIR_1, alvo_visual=linha(POTE_PEND), 
-               resumo='Em Pendências, clique no ícone de abrir na solicitação com a contraproposta', espera={"url": "/app/supplier-requests/", "rede": True}),
-        mostrar("p3", 'A tabela confirma: a contraproposta espera você.',
-                texto("Contraproposta esperando você: confirme, renegocie ou recuse."), rotulo="Vez", rotulo_lado="acima"),
-        clicar("p4", 'Abra o pote para ver os detalhes.', ROW("Glass jar") + "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
-               resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
-        mostrar("p5", 'No "Histórico de interações", a última linha é a contraproposta. A Wellmix propõe dois dólares e dezoito centavos, com o mesmo prazo, e deixa um comentário.',
-                sel("[data-timeline] li", "Contraproposta da Wellmix"), rotulo="Contraproposta", rotulo_lado="esquerda"),
-        mostrar("p6", 'À direita, no quadro "Responder", você responde.', texto("A Wellmix devolveu com uma contraproposta."), foco=False),
-        mostrar("p7", 'Os campos já vêm com os valores que a Wellmix propôs.', "[data-negotiation-price]", rotulo="Preço por peça", rotulo_lado="esquerda"),
-        mostrar("p8", 'São três saídas. "Aceitar": os valores da Wellmix viram a sua resposta. "Enviar nova proposta": você muda os campos e devolve. "Recusar": fica valendo a sua resposta anterior.',
-                '[data-negotiation-respond="accept"]', rotulo="Aceitar", rotulo_lado="acima", destaque_em={"em": "Aceitar"},
-                destaques=[{"alvo": {"seletor": '[data-negotiation-respond="counter"]'}, "rotulo": "Enviar nova proposta", "rotulo_lado": "acima", "em": {"em": "Enviar"}},
-                           {"alvo": {"seletor": '[data-negotiation-respond="reject"]'}, "rotulo": "Recusar", "rotulo_lado": "acima", "em": {"em": "Recusar"}}]),
-        clicar("p9", 'Neste caso, o preço serve. Clique em "Aceitar".', '[data-negotiation-respond="accept"]', rotulo="Aceitar", rotulo_lado="acima",
-               resumo='Confira os valores e clique em "Aceitar"', espera={"texto": "Contraproposta aceita", "rede": True}),
-        mostrar("p10", 'A contraproposta foi aceita. Os valores propostos agora são a sua resposta.', texto("Contraproposta aceita")),
-        mostrar("p11", 'Falta só a aprovação da Wellmix. Depois dela, chega a próxima tarefa: a amostragem.', pausa=0.6),
-    ], cuidados=[
-        {"erro": 'Nova proposta sem preço: "Informe o preço por peça para dizer que faz."',
-         "solucao": 'Na nova proposta o preço é obrigatório. Preencha o valor e clique em "Enviar nova proposta" de novo.'},
-    ]),
-    cuidado("m3-c4-cuidado", C4, "f2-m3-contra", antes=[
-        pre("clicar", ABRIR_1, {"url": "/app/supplier-requests/", "rede": True}),
-        pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
-    ], passos=[
-        mostrar("p1", 'Outro cuidado. Voltei à contraproposta, antes do aceite. Na nova proposta, o preço é obrigatório.', texto("Responder à contraproposta", exato=True), foco=False),
-        digitar("p2", 'Veja o que acontece sem o preço.', "[data-negotiation-price]", "", rotulo="Preço por peça", rotulo_lado="esquerda"),
-        clicar("p3", 'E envio a nova proposta assim mesmo.', '[data-negotiation-respond="counter"]', espera={"texto": "Informe o preço por peça para dizer que faz.", "rede": True}),
-        mostrar("p4", 'O portal recusa, porque falta o preço por peça. Nada mudou. Basta informar o valor e enviar de novo.',
-                texto("Informe o preço por peça"), pausa=0.6),
-    ]),
-    sua_vez("m3-c4-suavez", C4, "Responder a uma contraproposta", [
-        'Em Pendências, clique no ícone de abrir na solicitação com a contraproposta',
-        'Clique no ícone "Abrir produto"',
-        'Confira os valores em "Responder à contraproposta"',
-        'Clique em "Aceitar", "Enviar nova proposta" ou "Recusar"',
-    ], "Sua vez. Pause o vídeo e responda a uma contraproposta."),
-
-    encerramento("m3-z9-resumo", "Você já sabe negociar pelo portal", "Responder, aprovar ou recusar, conversar e fechar a contraproposta.", [
-        'Resumindo: você responde à solicitação pela tela do produto, aprova ou recusa pela tabela, conversa dentro da solicitação e responde à contraproposta.',
-        'Agora responda ao quiz deste módulo. No próximo, você envia a amostragem.',
+    # --------------------------------------------------------- 2 · Acompanhar o book enviado
+    capitulo("m3-c2-cartao", C2, 2, 2, "Acompanhar o book enviado", "A conferência da Wellmix e o que vem depois",
+             "Agora: acompanhar o book enviado."),
+    com(TRADING, tela("m3-c2-acompanhar", C2, "f2-m12-enviado", tarefa="Acompanhar o book enviado", passos=[
+        clicar("p1", 'Em "Meus books", "Books", o seu book aparece na lista.', MENU_BOOKS, resumo='No menu, abra "Meus books"',
+               espera={"seletor": BOOKS}),
+        clicar("p2", 'Clique em "Books".', BOOKS, resumo='Clique em "Books"', espera={"url": "/app/booking$", "rede": True}),
+        mostrar("p3", 'Cada book numa linha, com o status. Aqui, "Em conferência na Wellmix".', texto("Em conferência na Wellmix")),
+        mostrar("p3b", 'Com muitos books, use a busca: ela procura em qualquer coluna.', texto("Buscar em qualquer coluna"), foco=False),
+        mostrar("p4", 'Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe primeiro a cotação de compra e depois a solicitação, em "Consultas" e nas pendências: os Módulos 6 e 4. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele.',
+                "aside a[href='/app/supplier-requests']", rotulo="Consultas", rotulo_lado="direita"),
+    ])),
+    com(FACTORY, tela("m3-c2-factory", C2, "f2-m12-factory", tarefa="Ver o menu da Factory", passos=[
+        mostrar("p1", 'Para a Factory, é igual. O tipo aparece embaixo do nome: "Factory".', {"seletor": "[data-user-role]", "acima": 1}),
+        mostrar("p2", 'O menu é o mesmo: pendências, "Meus books", o pedido e a produção. Lançar o book é pelo mesmo "Importar book".', "aside nav", foco=False),
+        mostrar("p3", 'Um cuidado: a Factory só responde a consultas, amostras e cotações quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading.',
+                "main", foco=False, pausa=0.6),
+    ])),
+    encerramento("m3-z9-resumo", "Book lançado", "Importar, conferir, completar e enviar.", [
+        'Resumindo: em "Meus books", "Books", use "Importar book", carregue a planilha, confira e complete os campos em amarelo, e envie para a Wellmix conferir.',
+        'Depois, os itens escolhidos chegam como solicitações. Agora responda ao quiz deste módulo.',
     ]),
 ]
 
-R, CU1, IC, CV, CU3, CT = "m3-c1-responder", "m3-c1-cuidado", "m3-c2-icones", "m3-c3-conversa", "m3-c3-cuidado", "m3-c4-contra"
+L = "m3-c1-lancar"
 perguntas = [
-    cenario("q1", "Onde responder com o prazo de produção", (R, "p7"),
-            'A Wellmix abriu uma solicitação e você quer responder com preço, pedido mínimo e prazo de produção. Onde faz isso?',
-            ['No ícone "Renegociar" da tabela', 'Na tela do produto, no quadro "Responder"', 'Em Mensagens, no alto da tela', 'Na "Conta corrente"'], 1,
-            'O prazo de produção só aparece na tela do produto: ícone "Abrir produto", quadro "Responder". O "Renegociar" da tabela não tem esse campo.'),
-    # q2 (clique em "Abrir produto") retirada a pedido do dono em 16/11/2026. Os outros identificadores ficam como estavam.
-    cenario("q3", "Responder sem preço", (CU1, "p4"),
-            'Você escolheu "Sim, faço", clicou em "Enviar resposta" e o portal respondeu: "Informe o preço por peça para dizer que faz." O que aconteceu?',
-            ['A resposta foi enviada sem preço', 'Nada foi gravado: falta o preço. Preencha e envie de novo', 'A solicitação foi cancelada', 'O prazo da solicitação venceu'], 1,
-            'Quem diz que faz precisa informar o preço por peça. Enquanto o aviso aparece, nada foi gravado.'),
-    cenario("q4", "Corrigir uma resposta já enviada", (R, "p19"),
-            'Você enviou a resposta e percebeu que digitou o prazo errado. A Wellmix ainda não decidiu. O que dá para fazer?',
-            ['Nada: a resposta não muda mais', 'Abrir o produto, corrigir o valor e enviar a resposta de novo', 'Pedir à Wellmix que cancele a solicitação', 'Recusar a oferta e esperar outra solicitação'], 1,
-            'Você pode mudar a resposta até a Wellmix decidir.'),
-    clique("q5", "Aprovar a oferta pela tabela", (IC, "p8"),
-           'Para aprovar a oferta do book do jeito que está, clique no ícone que aprova.',
-           'O ícone verde, "Aprovar oferta", aceita a oferta em vigor: preço, moeda, pedido mínimo e entrega.'),
-    cenario("q6", "O que envia a aprovação", (IC, "p10"),
-            'Você clicou no ícone verde e abriu a caixa "Aprovar oferta". O que envia a aprovação?',
-            ['Fechar a caixa no X', 'O botão verde "Aprovar oferta"', 'O botão "Cancelar"', 'Clicar fora da caixa'], 1,
-            'Só o botão verde "Aprovar oferta" envia. "Cancelar", o X ou clicar fora fecham sem gravar.'),
-    cenario("q7", "Quando você não faz o item", (IC, "p15"),
-            'A Wellmix pede uma tigela com tampa de bambu e a sua fábrica não faz. O que você faz na solicitação?',
-            ['Deixa sem resposta', 'Usa o ícone vermelho, "Recusar oferta", e confirma', 'Aprova a oferta e avisa depois', 'Envia o book de novo'], 1,
-            'Recusar avisa a Wellmix de que você não faz o item. Sem resposta, a solicitação fica parada com o prazo correndo.'),
-    cenario("q8", "Mandar uma foto dentro da solicitação", (CV, "p5"),
-            'Você quer mandar à Wellmix a foto de uma tampa, dentro da solicitação. Por onde?',
-            ['Pelo ícone "Mensagem" da tabela', 'Pela tela do produto: a "Conversa", à direita, com o anexo ao lado do campo', 'Pela "Conta corrente"', 'Por "Convites de book"'], 1,
-            'O ícone "Mensagem" da tabela leva só texto. Para anexar foto, PDF ou Excel, abra o produto e use a "Conversa", à direita.'),
-    cenario("q9", "Arquivo não aceito na conversa", (CU3, "p4"),
-            'Você tentou mandar um vídeo pela conversa e apareceu "Arquivo não aceito: envie foto, PDF ou Excel". E agora?',
-            ['Tentar de novo até passar', 'Mandar foto, PDF ou Excel; o vídeo da amostra vai na amostragem', 'Recusar a oferta', 'Abrir outra solicitação'], 1,
-            'A conversa aceita foto, PDF e Excel. Vídeo da amostra tem lugar próprio: a amostragem.'),
-    ordenar("q10", "Passos para aceitar a contraproposta", (CT, "p2"),
-            'Ponha em ordem os passos para aceitar uma contraproposta da Wellmix.',
-            ['Em Pendências, clicar no ícone de abrir na solicitação com a contraproposta', 'Clicar no ícone "Abrir produto"',
-             'Conferir os valores que a Wellmix propôs', 'Clicar em "Aceitar"'],
-            'A pendência leva à tabela; o produto mostra os valores propostos; depois de conferir, "Aceitar".'),
-    cenario("q11", "Aceitar, propor de novo ou recusar", (CT, "p8"),
-            'A Wellmix propôs USD 2,18 (cerca de RMB 14,54) e você só consegue fazer por USD 2,20 (cerca de RMB 14,68). O que fazer na resposta à contraproposta?',
-            ['"Aceitar"', 'Mudar o preço para USD 2,20 (cerca de RMB 14,68) e clicar em "Enviar nova proposta"', '"Recusar"', 'Não responder'], 1,
-            '"Enviar nova proposta" devolve os valores que você escrever. "Aceitar" fecha nos valores da Wellmix e "Recusar" mantém a sua resposta anterior.'),
-    clique("q12", "Fechar nos valores da Wellmix", (CT, "p9"),
-           'A contraproposta serve. Clique no botão que fecha nos valores da Wellmix.',
-           '"Aceitar" faz os valores propostos virarem a sua resposta. Depois disso, a vez é da Wellmix.'),
+    cenario("q1", "Quem lança o próprio book", (L, "p1"),
+            'Você é um Trading que trabalha com a Wellmix. Precisa esperar um convite para mandar o seu book?',
+            ['Sim, só pelo convite', 'Não: você lança em "Meus books", "Books", "Importar book"', 'Só por e-mail', 'Só a Wellmix pode carregar o book'], 1,
+            'Supplier/Trading, Factory e GP lançam o book quando quiserem, em "Importar book".'),
+    cenario("q2", "FOB ou EXW", (L, "p8"),
+            'Você escolheu FOB na importação, mas a planilha traz EXW em um item. Qual vale?',
+            ['O da planilha, item a item', 'O escolhido na importação, para todos os itens', 'Nenhum dos dois', 'A Wellmix decide'], 1,
+            'O FOB ou EXW escolhido na importação vale para todos os itens do book.'),
+    cenario("q3", "Campos em amarelo", (L, "p13"),
+            'Depois de carregar a planilha, alguns campos ficaram em amarelo. O que isso quer dizer?',
+            ['Que estão errados e serão apagados', 'Que são obrigatórios e estão em branco', 'Que a Wellmix já aprovou', 'Que são opcionais'], 1,
+            'Amarelo é campo obrigatório em branco. Preencha antes de enviar.'),
+    clique("q4", "Preencher várias linhas", (L, "p14"),
+           'O MOQ é o mesmo nas três linhas. Clique onde você digita o valor uma vez só para todas.',
+           'O campo acima da coluna preenche várias linhas de uma vez, com o botão "Carregar".'),
+    cenario("q5", "Linhas marcadas", (L, "p15"),
+            'Você marcou só a linha 2 e usou o campo acima da coluna com "Carregar". Quais linhas recebem o valor?',
+            ['Todas', 'Só a linha 2', 'Nenhuma', 'Só a linha 1'], 1,
+            'Com linhas marcadas, o valor vai só para elas. Sem nenhuma marcada, vai para todas.'),
+    clique("q6", "Enviar o book", (L, "p17"),
+           'O book está conferido. Clique no lugar certo para mandar para a Wellmix.',
+           '"Enviar para Wellmix Conferir" manda o book. Antes disso, a Wellmix não recebe nada.'),
+    cenario("q8", "O que a Factory pode fazer", ("m3-c2-factory", "p3"),
+            'Você entra como Factory. Chegou uma consulta da Wellmix, mas a Wellmix não autorizou a sua fábrica naquele book. O que acontece?',
+            ['Você responde normalmente', 'A resposta não é aceita: sem a autorização da Wellmix, quem responde é o Supplier ou a Trading',
+             'A consulta vai sozinha para outro fornecedor', 'Você precisa lançar o book de novo'], 1,
+            'A Factory só age (responde, negocia, envia amostra, recebe cotação) com a autorização da Wellmix no book, no item ou no produto.'),
+    ordenar("q7", "Ordem do lançamento", (L, "p5"),
+            'Ponha em ordem os passos para lançar o seu book.',
+            ['Clicar em "Importar book"', 'Escolher a planilha e preencher FOB/EXW, nº da loja e tipo de item', 'Clicar em "Carregar planilha"',
+             'Conferir e completar os campos em amarelo', 'Clicar em "Enviar para Wellmix Conferir"'],
+            'Importar, carregar, conferir e completar, e só então enviar.'),
+    cenario("q9", "O que o GP faz no portal", ("m3-c2-acompanhar", "p4"),
+            'Você entra no portal como GP (parceiro) e lançou o seu book. O que acontece depois?',
+            ['Você recebe a consulta de compra e o pedido', 'Você acompanha o book em "Meus books"; consultas, cotações e pedidos vão para o Supplier ou a Trading',
+             'Você aprova os itens no lugar da Wellmix', 'Você precisa lançar o book de novo'], 1,
+            'O GP lança e acompanha os books dele. Consultas, cotações e pedidos não chegam para ele: vão para o Supplier ou a Trading.'),
 ]
 
-MODULO = {"modulo": {"id": 3, "titulo": "Solicitação: responder e negociar"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 3, "titulo": "Lançar o próprio book"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

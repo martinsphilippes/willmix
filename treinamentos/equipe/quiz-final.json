@@ -1,0 +1,186 @@
+{
+ "corte": 0.8,
+ "perguntas": [
+  {
+   "id": "f1",
+   "tipo": "ordenar",
+   "tema": "Do book ao pedido",
+   "rever": {
+    "cena": "m3-c1-importar",
+    "passo": "p1"
+   },
+   "enunciado": "Ponha na ordem o caminho do book até o pedido de compra.",
+   "itens": [
+    "Importar o book",
+    "Trabalhar e fechar o book",
+    "Escolher o item na Seleção",
+    "Negociar e decidir na Consulta",
+    "Cadastrar o produto aprovado",
+    "Criar o pedido da consulta"
+   ],
+   "feedback": "O book entra, é trabalhado e fechado; a Seleção escolhe; a Consulta negocia e decide; o aprovado é cadastrado; e a consulta vira pedido."
+  },
+  {
+   "id": "f2",
+   "tipo": "cenario",
+   "tema": "Fechar o book",
+   "rever": {
+    "cena": "m5-c1-fechar",
+    "passo": "p1"
+   },
+   "enunciado": "\"Fechar e analisar\" está cinza, e todos os itens estão preenchidos. O que falta?",
+   "alternativas": [
+    "O preço de venda",
+    "A Família do produto, na capa do book",
+    "A aprovação do gestor",
+    "A foto da balança"
+   ],
+   "correta": 1,
+   "feedback": "A Família do produto é obrigatória para fechar o book."
+  },
+  {
+   "id": "f3",
+   "tipo": "cenario",
+   "tema": "A trava",
+   "rever": {
+    "cena": "m5-c2-travar",
+    "passo": "p5"
+   },
+   "enunciado": "Você travou um book e quer liberá-lo para outro analista. Quem libera?",
+   "alternativas": [
+    "O fornecedor",
+    "Ela nunca sai",
+    "O seu gestor; e ela sai sozinha com o book todo trabalhado",
+    "Qualquer analista"
+   ],
+   "correta": 2,
+   "feedback": "Quem libera a trava é o gestor de quem travou. Ela sai sozinha quando todos os itens do book estão trabalhados."
+  },
+  {
+   "id": "f4",
+   "tipo": "cenario",
+   "tema": "A foto na balança",
+   "rever": {
+    "cena": "m4-c3-fotos",
+    "passo": "p4"
+   },
+   "enunciado": "A foto principal do item do book é a foto na balança. Quem nunca a vê?",
+   "alternativas": [
+    "O gerente de produto",
+    "O cliente",
+    "O fornecedor",
+    "O Comprador"
+   ],
+   "correta": 1,
+   "feedback": "A foto na balança segue para a seleção e o produto, mas o cliente nunca a vê."
+  },
+  {
+   "id": "f5",
+   "tipo": "cenario",
+   "tema": "Muitos books de uma vez",
+   "rever": {
+    "cena": "m6-c1-regras",
+    "passo": "p3"
+   },
+   "enunciado": "Chegaram trinta planilhas de book numa pasta. Qual é o caminho mais rápido?",
+   "alternativas": [
+    "Importar uma por uma",
+    "\"Importar vários books\", com o link da pasta do Drive ou um .zip de até 50 MB",
+    "Juntar tudo numa planilha só",
+    "Mandar por e-mail ao administrador"
+   ],
+   "correta": 1,
+   "feedback": "\"Importar vários books\" monta o plano antes de gravar e importa um book por vez, no servidor."
+  },
+  {
+   "id": "f6",
+   "tipo": "cenario",
+   "tema": "A consulta conjunta",
+   "rever": {
+    "cena": "m8-c1-conjunta",
+    "passo": "p2"
+   },
+   "enunciado": "Você escolhe na Seleção um segundo item do mesmo Supplier e da mesma família. Para onde ele vai?",
+   "alternativas": [
+    "Para uma consulta nova",
+    "Para a consulta aberta desse Supplier e família",
+    "Para a fila de cadastro",
+    "Direto para o pedido"
+   ],
+   "correta": 1,
+   "feedback": "A consulta é do Supplier e da família: o item entra na consulta aberta deles até ela virar pedido."
+  },
+  {
+   "id": "f7",
+   "tipo": "cenario",
+   "tema": "Só as datas",
+   "rever": {
+    "cena": "m8-c2-datas",
+    "passo": "p6"
+   },
+   "enunciado": "Você muda a data da 1ª programação de todos os itens da consulta. A aprovação de cada item continua?",
+   "alternativas": [
+    "Só a do primeiro item",
+    "Depende do preço",
+    "Sim: só as datas mudam, e o fornecedor é avisado",
+    "Não: tudo volta para o fornecedor"
+   ],
+   "correta": 2,
+   "feedback": "Mudar só as datas não devolve o item: a resposta e a aprovação continuam."
+  },
+  {
+   "id": "f8",
+   "tipo": "cenario",
+   "tema": "A Factory",
+   "rever": {
+    "cena": "m9-c1-lista",
+    "passo": "p8"
+   },
+   "enunciado": "A fábrica do item tem login. Ela recebe a consulta e responde?",
+   "alternativas": [
+    "Sim, sempre",
+    "Só com a autorização da Wellmix; quem age é o Supplier",
+    "Nunca, nem com autorização",
+    "Só se o Supplier estiver sem login"
+   ],
+   "correta": 1,
+   "feedback": "Quem age do lado do fornecedor é o Supplier. A Factory só consulta, a menos que a Wellmix a autorize."
+  },
+  {
+   "id": "f9",
+   "tipo": "cenario",
+   "tema": "A contraproposta",
+   "rever": {
+    "cena": "m9-c2-negociar",
+    "passo": "p8"
+   },
+   "enunciado": "Você digitou o novo preço da contraproposta, mas ela não sai. O que falta?",
+   "alternativas": [
+    "A foto do produto",
+    "A aprovação do gestor",
+    "O NCM",
+    "O comentário, que é obrigatório"
+   ],
+   "correta": 3,
+   "feedback": "A contraproposta pede o comentário e ao menos um valor, para os fornecedores marcados no Quadro comparativo."
+  },
+  {
+   "id": "f10",
+   "tipo": "cenario",
+   "tema": "Os 98%",
+   "rever": {
+    "cena": "m10-c2-criar",
+    "passo": "p7"
+   },
+   "enunciado": "Cada container da consulta está com 60%. O que fazer para criar o pedido?",
+   "alternativas": [
+    "Trocar o container",
+    "Ajustar as quantidades ou pôr mais itens do mesmo Supplier e família, até 98%",
+    "Pedir ao fornecedor",
+    "Criar assim mesmo"
+   ],
+   "correta": 1,
+   "feedback": "Cada container de cada entrega precisa de no mínimo 98% para o pedido ser criado."
+  }
+ ]
+}

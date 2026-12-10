@@ -1,0 +1,50 @@
+# Equipe · Quiz final do papel
+# Perguntas que juntam os dez módulos: a ordem do caminho do book ao pedido, as regras que travam
+# cada passo e quem faz o quê. Cada pergunta aponta para o trecho do vídeo que a responde.
+from roteiro_util import *  # noqa: F401,F403
+
+perguntas = [
+    ordenar("f1", "Do book ao pedido", ("m3-c1-importar", "p1"),
+            'Ponha na ordem o caminho do book até o pedido de compra.',
+            ['Importar o book', 'Trabalhar e fechar o book', 'Escolher o item na Seleção', 'Negociar e decidir na Consulta',
+             'Cadastrar o produto aprovado', 'Criar o pedido da consulta'],
+            'O book entra, é trabalhado e fechado; a Seleção escolhe; a Consulta negocia e decide; o aprovado é cadastrado; e a consulta vira pedido.'),
+    cenario("f2", "Fechar o book", ("m5-c1-fechar", "p1"),
+            '"Fechar e analisar" está cinza, e todos os itens estão preenchidos. O que falta?',
+            ['A foto da balança', 'A Família do produto, na capa do book', 'O preço de venda', 'A aprovação do gestor'], 1,
+            'A Família do produto é obrigatória para fechar o book.'),
+    cenario("f3", "A trava", ("m5-c2-travar", "p5"),
+            'Você travou um book e quer liberá-lo para outro analista. Quem libera?',
+            ['Qualquer analista', 'O seu gestor; e ela sai sozinha com o book todo trabalhado', 'O fornecedor', 'Ela nunca sai'], 1,
+            'Quem libera a trava é o gestor de quem travou. Ela sai sozinha quando todos os itens do book estão trabalhados.'),
+    cenario("f4", "A foto na balança", ("m4-c3-fotos", "p4"),
+            'A foto principal do item do book é a foto na balança. Quem nunca a vê?',
+            ['O gerente de produto', 'O cliente', 'O Comprador', 'O fornecedor'], 1,
+            'A foto na balança segue para a seleção e o produto, mas o cliente nunca a vê.'),
+    cenario("f5", "Muitos books de uma vez", ("m6-c1-regras", "p3"),
+            'Chegaram trinta planilhas de book numa pasta. Qual é o caminho mais rápido?',
+            ['Importar uma por uma', '"Importar vários books", com o link da pasta do Drive ou um .zip de até 50 MB', 'Mandar por e-mail ao administrador', 'Juntar tudo numa planilha só'], 1,
+            '"Importar vários books" monta o plano antes de gravar e importa um book por vez, no servidor.'),
+    cenario("f6", "A consulta conjunta", ("m8-c1-conjunta", "p2"),
+            'Você escolhe na Seleção um segundo item do mesmo Supplier e da mesma família. Para onde ele vai?',
+            ['Para uma consulta nova', 'Para a consulta aberta desse Supplier e família', 'Direto para o pedido', 'Para a fila de cadastro'], 1,
+            'A consulta é do Supplier e da família: o item entra na consulta aberta deles até ela virar pedido.'),
+    cenario("f7", "Só as datas", ("m8-c2-datas", "p6"),
+            'Você muda a data da 1ª programação de todos os itens da consulta. A aprovação de cada item continua?',
+            ['Não: tudo volta para o fornecedor', 'Sim: só as datas mudam, e o fornecedor é avisado', 'Só a do primeiro item', 'Depende do preço'], 1,
+            'Mudar só as datas não devolve o item: a resposta e a aprovação continuam.'),
+    cenario("f8", "A Factory", ("m9-c1-lista", "p8"),
+            'A fábrica do item tem login. Ela recebe a consulta e responde?',
+            ['Sim, sempre', 'Só com a autorização da Wellmix; quem age é o Supplier', 'Só se o Supplier estiver sem login', 'Nunca, nem com autorização'], 1,
+            'Quem age do lado do fornecedor é o Supplier. A Factory só consulta, a menos que a Wellmix a autorize.'),
+    cenario("f9", "A contraproposta", ("m9-c2-negociar", "p8"),
+            'Você digitou o novo preço da contraproposta, mas ela não sai. O que falta?',
+            ['A foto do produto', 'O comentário, que é obrigatório', 'A aprovação do gestor', 'O NCM'], 1,
+            'A contraproposta pede o comentário e ao menos um valor, para os fornecedores marcados no Quadro comparativo.'),
+    cenario("f10", "Os 98%", ("m10-c2-criar", "p7"),
+            'Cada container da consulta está com 60%. O que fazer para criar o pedido?',
+            ['Criar assim mesmo', 'Ajustar as quantidades ou pôr mais itens do mesmo Supplier e família, até 98%', 'Pedir ao fornecedor', 'Trocar o container'], 1,
+            'Cada container de cada entrega precisa de no mínimo 98% para o pedido ser criado.'),
+]
+
+FINAL = {"corte": 0.8, "perguntas": perguntas}

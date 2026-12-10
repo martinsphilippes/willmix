@@ -6,7 +6,7 @@
    "tipo": "ordenar",
    "tema": "完整流程：从 Book 到装船",
    "rever": {
-    "cena": "m3-c1-responder",
+    "cena": "m4-c1-responder",
     "passo": "p1"
    },
    "enunciado": "请按发生的先后顺序，排列供应商的任务，从第一项到最后一项。",
@@ -43,12 +43,12 @@
    "tipo": "clique",
    "tema": "确认定金",
    "rever": {
-    "cena": "m6-c4-sinal",
+    "cena": "m9-c2-sinal",
     "passo": "p6"
    },
    "enunciado": "您在银行核对过了：定金已到账。请点击正确的位置通知 Wellmix。",
    "imagem": {
-    "cena": "m6-c4-sinal",
+    "cena": "m9-c2-sinal",
     "passo": "p6"
    },
    "feedback": "“确认收款”会结清定金。这样，生产就放行，验货也会为您打开。"
@@ -58,7 +58,7 @@
    "tipo": "cenario",
    "tema": "在哪里确认收款",
    "rever": {
-    "cena": "m6-c4-sinal",
+    "cena": "m9-c2-sinal",
     "passo": "p3"
    },
    "enunciado": "在哪个页面确认收到一笔款项？",
@@ -76,7 +76,7 @@
    "tipo": "cenario",
    "tema": "修改日期",
    "rever": {
-    "cena": "m7-c1-cuidado",
+    "cena": "m10-c2-cuidado",
     "passo": "p4"
    },
    "enunciado": "生产延误了，ETD 要改。门户要求什么才能保存新日期？",
@@ -87,14 +87,14 @@
     "一份新合同"
    ],
    "correta": 1,
-   "feedback": "第一次填写 ETD 之后，每次修改日期都要写原因。没有原因，什么都不会保存。每次修改 Wellmix 都会收到通知。"
+   "feedback": "第一次填写 ETD 之后，每次修改日期都要写原因。没有原因，什么都不会保存，日期会回到原来的。每次修改 Wellmix 都会收到通知。"
   },
   {
    "id": "f9",
    "tipo": "cenario",
    "tema": "验货报告中不完整的行",
    "rever": {
-    "cena": "m7-c2-cuidado",
+    "cena": "m11-c1-cuidado",
     "passo": "p4"
    },
    "enunciado": "您提交的验货报告只有正面照片，门户说没有填写完整的行。发生了什么？",
@@ -112,7 +112,7 @@
    "tipo": "cenario",
    "tema": "什么会卡住装柜",
    "rever": {
-    "cena": "m8-c2-devolucao",
+    "cena": "m12-c2-devolucao",
     "passo": "p6"
    },
    "enunciado": "空柜已经到了工厂，但寄给营销代理的样品还没退回。这有什么影响？",
@@ -130,7 +130,7 @@
    "tipo": "ordenar",
    "tema": "出运单据",
    "rever": {
-    "cena": "m9-c1-checklist",
+    "cena": "m14-c1-checklist",
     "passo": "p1"
    },
    "enunciado": "出运单据有四份，按顺序进行。请排好顺序。",
@@ -147,7 +147,7 @@
    "tipo": "cenario",
    "tema": "数字对不上时",
    "rever": {
-    "cena": "m9-c3-cuidado",
+    "cena": "m14-c3-cuidado",
     "passo": "p6"
    },
    "enunciado": "您提交了发票，门户回复不一致，并显示“发现的差异”框。怎么办？",
@@ -165,7 +165,7 @@
    "tipo": "cenario",
    "tema": "不属于您的任务",
    "rever": {
-    "cena": "m9-c3-invoice",
+    "cena": "m14-c3-invoice",
     "passo": "p9"
    },
    "enunciado": "下面哪项任务不由供应商来做？",
@@ -183,7 +183,7 @@
    "tipo": "cenario",
    "tema": "没有待办时如何跟进",
    "rever": {
-    "cena": "m10-c1-pedidos",
+    "cena": "m15-c1-pedidos",
     "passo": "p1"
    },
    "enunciado": "需要您做的都已提交，待办列表是空的。怎么查看订单到了哪个环节？",
@@ -201,7 +201,7 @@
    "tipo": "cenario",
    "tema": "工厂交货采购",
    "rever": {
-    "cena": "m11-c1-origem",
+    "cena": "m16-c2-origem",
     "passo": "p3"
    },
    "enunciado": "工厂交货的订单，“起运地集装箱”卡片在空柜之前有三个步骤。是哪三个？",
@@ -219,7 +219,7 @@
    "tipo": "cenario",
    "tema": "分批采购",
    "rever": {
-    "cena": "m11-c3-pai",
+    "cena": "m17-c2-pai",
     "passo": "p7"
    },
    "enunciado": "一个分批采购有三批。您看到的是什么样子？",
@@ -231,6 +231,60 @@
    ],
    "correta": 0,
    "feedback": "父订单保存总量、谈判和设计稿。每一批变成一个子订单，有自己的合同、定金、生产和装船。"
+  },
+  {
+   "id": "f17",
+   "tipo": "cenario",
+   "tema": "什么时候发样品资料",
+   "rever": {
+    "cena": "m7-c1-enviar",
+    "passo": "p4"
+   },
+   "enunciado": "Wellmix 要了罐子的样品资料，但还没对您的答复做决定。您什么时候发样品的照片和视频？",
+   "alternativas": [
+    "等 Wellmix 批准这个产品之后",
+    "从来不发：样品用快递寄",
+    "现在就发，不用等决定：样品资料在询盘谈判期间进行",
+    "等采购订单之后"
+   ],
+   "correta": 2,
+   "feedback": "样品资料在询盘期间、做决定之前进行。Wellmix 批准这个产品后，样品资料就结束了。"
+  },
+  {
+   "id": "f18",
+   "tipo": "cenario",
+   "tema": "上传您自己的 Book",
+   "rever": {
+    "cena": "m3-c1-lancar",
+    "passo": "p5"
+   },
+   "enunciado": "您想不等邀请，就向 Wellmix 推荐您工厂的新产品。怎么做？",
+   "alternativas": [
+    "在“我的 Book”的“Books”里，用“导入 Book”，核对后点击“提交给 Wellmix 核对”",
+    "开一个采购询盘",
+    "答复一个以前的询单",
+    "用电子邮件发表格"
+   ],
+   "correta": 0,
+   "feedback": "您自己的 Book 用“导入 Book”上传。核对之后，“提交给 Wellmix 核对”会把 Book 发给 Wellmix。"
+  },
+  {
+   "id": "f19",
+   "tipo": "cenario",
+   "tema": "采购询盘",
+   "rever": {
+    "cena": "m6-c1-responder",
+    "passo": "p23"
+   },
+   "enunciado": "收到一个“采购询盘”，但您没有这个产品。怎么办？",
+   "alternativas": [
+    "导入一个 Book",
+    "打开产品，点击“我不报价”",
+    "用零价格提交报价",
+    "不答复"
+   ],
+   "correta": 1,
+   "feedback": "没有这个产品，就答复“我不报价”。这样 Wellmix 就知道了，不会一直等。"
   }
  ]
 }

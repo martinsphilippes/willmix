@@ -106,7 +106,9 @@
   "Embarque": "出运",
   "Solicitação nº 1: Glass jar": "询单 1 号：Glass jar",
   "Amostragem da solicitação nº 1: Glass jar": "询价 1 的样品：Glass jar",
-  "Amostragem da solicitação nº 1: Glass cup": "询价 1 的样品：Glass cup"
+  "Amostragem da solicitação nº 1: Glass cup": "询价 1 的样品：Glass cup",
+  "Mudanças do ETD (2)": "ETD 变更记录 (2)",
+  "Mudanças do ETD": "ETD 变更记录"
  },
  "seletores": {
   "div:has(> div > div:text-is(\"Total\")):has(> div > div:text-is(\"Saldo\"))": "div:has(> div > div:text-is(\"合计\")):has(> div > div:text-is(\"余额\"))",

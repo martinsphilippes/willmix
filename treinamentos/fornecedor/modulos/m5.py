@@ -1,142 +1,150 @@
-# Fornecedor · Módulo 3 · Amostragem
-# Tarefa T5 do levantamento: fotos e vídeos da amostra depois da aprovação, e a nova rodada
-# quando a amostra é reprovada. Dados: pontos f2-m5-base e f2-m5-reprovada.
+# Fornecedor · Módulo 5 · Conversa e contraproposta
+# Parte do antigo módulo (trilha de 12 módulos, até 10/12/2026), separado para dar mais ênfase.
 from roteiro_util import *  # noqa: F401,F403
 
-C1 = "1 · Enviar a amostragem"
-C2 = "2 · Amostra reprovada: nova rodada"
-
-ARQUIVO = "[data-sampling-upload] input[type=file]"
-BOTAO = "[data-sampling-upload] [data-file-button], [data-sampling-upload] [data-photo-button]"
-DA_RODADA = "[data-sampling-file]:not(details [data-sampling-file])"
-POTE = "Amostragem da solicitação nº 1: Glass jar"
-COPO = "Amostragem da solicitação nº 1: Glass cup"
-ABRIR_1 = abrir_na_linha(POTE)
-ABRIR_2 = abrir_na_linha(COPO)
-NA_AMOSTRAGEM = {"url": "/app/supplier-requests/", "seletor": "#amostragem", "rede": True}
+C1 = '1 · Conversar com a Wellmix'
+C2 = '2 · Responder à contraproposta'
+FORM = "form:has([data-supplier-answer-submit]) "
+OBS = "Tampa preta e caixa com a marca: USD 2,25 por peça."
+MSG = "Bom dia! A tampa preta é a deste modelo? Segue a foto de referência."
+POTE_PEND = "Solicitação nº 1: Glass jar"
+ABRIR_1 = abrir_na_linha(POTE_PEND)
+ROW = lambda nome: f'[data-supplier-table-row]:has-text("{nome}") '  # noqa: E731
+ABRIR_LISTA = "main a[data-supplier-request-open]"
+VAI_PRODUTO = {"url": "view=item", "rede": True}
 
 cenas = [
-    abertura("m5-a0-abertura", "Fornecedor", "Amostragem", 5, [
-        'Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra, depois que a Wellmix aprova a sua oferta.',
-        'E descobre o que fazer quando a amostra é reprovada.',
+    abertura("m5-a0-abertura", "Fornecedor", 'Consulta: conversa e contraproposta', 5, [
+        'Depois da sua resposta, a negociação continua. Aqui você aprende a conversar com a Wellmix dentro da consulta, com mensagem e arquivo.',
+        'E a responder quando ela devolve a sua oferta com uma contraproposta.',
     ]),
 
-    # ------------------------------------------------------ 1 · Enviar a amostragem
-    capitulo("m5-c1-cartao", C1, 1, 2, "Enviar a amostragem", "Fotos e vídeos da amostra do item",
-             "Para começar: como enviar a amostragem."),
-    tela("m5-c1-enviar", C1, "f2-m5-base", salvar="f2-m5-s1", tarefa="Enviar a amostragem", passos=[
-        mostrar("p1", 'A Wellmix aprovou as suas ofertas do pote e do copo. Antes de fazer o pedido, ela quer ver uma amostra de cada um. Por isso aparece uma pendência de amostragem para cada produto.',
-                linha(POTE)),
-        clicar("p2", 'Comece pelo pote. Na linha da amostragem dele, clique no ícone de abrir, à direita.', ABRIR_1,
-               alvo_visual=linha(POTE), 
-               resumo='Em Pendências, clique no ícone de abrir na linha da amostragem', espera=NA_AMOSTRAGEM),
-        mostrar("p3", 'Você cai direto no cartão "Amostragem". Ele mostra a rodada e o prazo para enviar.', "#amostragem", foco=False),
-        mostrar("p4", 'A amostra é a do item, feita em impressora 3D. Você manda fotos e vídeos dela, mostrando detalhes, medidas e encaixes. A amostra física não é enviada.',
-                texto("A amostra física não é enviada.")),
-        anexar("p5", 'Use o botão "Adicionar foto ou vídeo" e escolha o primeiro arquivo. Vai um arquivo de cada vez.', ARQUIVO, "amostra-3d-frente.jpg",
-               alvo_visual=BOTAO, rotulo="Adicionar foto ou vídeo", rotulo_lado="acima", resumo='Clique em "Adicionar foto ou vídeo" e escolha a foto',
-               acao_em="fim", espera={"seletor": DA_RODADA, "rede": True}),
-        mostrar("p6", 'A foto entrou na lista da rodada.', DA_RODADA),
-        anexar("p7", 'Adicione a outra foto do mesmo jeito.', ARQUIVO, "amostra-3d-tampa.jpg", alvo_visual=BOTAO, rotulo="Adicionar foto ou vídeo",
-               rotulo_lado="acima", resumo="Adicione a segunda foto", acao_em="fim", espera={"seletor": DA_RODADA + " >> nth=1", "rede": True}),
-        anexar("p8", 'E também o vídeo da amostra.', ARQUIVO, "amostra-3d-video.mp4", alvo_visual=BOTAO, rotulo="Adicionar foto ou vídeo",
-               rotulo_lado="acima", resumo="Adicione o vídeo", acao_em="fim", espera={"seletor": DA_RODADA + " >> nth=2", "rede": True}),
-        mostrar("p9", 'Se escolher o arquivo errado, use o xis ao lado dele para tirar da lista.', sel(DA_RODADA + " button", n=0), zoom=1.3),
-        {**digitar("p10", 'Se quiser, escreva uma observação para a Wellmix.', '[data-sampling-submit-form] textarea[name="note"]',
-                   "Amostra em impressora 3D, com a tampa preta.", rotulo="Observação para a Wellmix (opcional)", rotulo_lado="acima", resumo="Se quiser, escreva uma observação", acao_em={"apos": "quiser"}, pausa=0.4), "sim": False},
-        clicar("p11", 'Com tudo na lista, clique em "Enviar para a validação".', "[data-sampling-submit]", rotulo="Enviar para a validação",
-               rotulo_lado="direita", resumo='Clique em "Enviar para a validação"', espera={"seletor": "[data-sampling=submitted]", "rede": True}),
-        mostrar("p12", 'Enviada. O selo agora diz "Esperando a validação da Wellmix". Ela confere e avisa você.', texto("Esperando a validação da Wellmix"), rotulo="Situação", rotulo_lado="abaixo", pausa=0.6),
+    # ----------------------------------------------- 1 · Conversar com a Wellmix
+    capitulo("m5-c1-cartao", C1, 1, 2, "Conversar com a Wellmix", "Mensagem e arquivo dentro da solicitação",
+             "Agora: a conversa dentro da solicitação."),
+    tela("m5-c1-conversa", C1, "f2-m3-s2", salvar="f2-m3-s3", inicio="/app/supplier-requests", tarefa="Mandar mensagem e arquivo na solicitação",
+         antes=[pre("clicar", ABRIR_LISTA, {"url": "/app/supplier-requests/[^/?]+$", "rede": True})], passos=[
+        mostrar("p1", 'Ficou com dúvida, ou quer combinar um detalhe? Fale com a Wellmix dentro da própria solicitação. Assim a conversa fica junto do produto.',
+                {"papel": "heading", "nome": "Produtos desta solicitação"}, foco=False),
+        fora(clicar("p2", 'Na tabela, o ícone "Mensagem" abre uma caixa para um recado rápido, só com texto.', "[data-supplier-table-message]",
+                    rotulo="Mensagem", rotulo_lado="acima", zoom=1.4, espera={"seletor": "dialog[open]"})),
+        fora(clicar("p3", 'Fecho, porque desta vez quero mandar também uma foto.', "dialog[open] button[aria-label='Fechar']",
+                    espera={"some": "dialog[open]"})),
+        clicar("p4", 'Para mandar um arquivo junto, abra o produto. Aqui, o pote.', ROW("Glass jar") + "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
+               resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
+        mostrar("p5", 'À direita, embaixo do quadro "Responder", fica a "Conversa" deste produto, já aberta.', "[data-request-chat-toggle]",
+                rotulo="Conversa", rotulo_lado="esquerda", resumo='À direita, ache a "Conversa", embaixo de "Responder"'),
+        {**digitar("p6", 'Escreva sua mensagem no campo de baixo. Neste exemplo, uma pergunta sobre a tampa, que vai junto com uma foto.', "[data-negotiation-message-text]", MSG, rotulo="Escreva uma mensagem",
+                   rotulo_lado="acima", resumo="Escreva a mensagem", acao_em={"apos": "mensagem"}, pausa=0.4), "sim": False},
+        anexar("p7", 'Para anexar, use o ícone à esquerda do campo e escolha o arquivo. Vale foto, PDF ou Excel.', "[data-negotiation-message-file]",
+               "tampa-preta-referencia.jpg", alvo_visual="label:has([data-negotiation-message-file])", rotulo="Arquivo (opcional)",
+               rotulo_lado="acima", resumo="Clique no clipe e escolha o arquivo", acao_em="fim", zoom=1.3),
+        clicar("p8", 'E clique no botão de enviar, à direita do campo.', "[data-negotiation-message-submit]", rotulo="Enviar", rotulo_lado="acima",
+               resumo='Clique em "Enviar"', espera={"url": "negotiation=message", "rede": True}, zoom=1.3),
+        mostrar("p9", 'Mensagem enviada. Ela fica na conversa, com o arquivo, e a Wellmix recebe um aviso.', texto("Mensagem enviada.")),
+        mostrar("p10", 'Só a Wellmix e a sua empresa abrem esse arquivo.', sel("[data-request-chat] a", "tampa-preta-referencia.jpg"), pausa=0.6),
     ], cuidados=[
-        {"erro": '"Envie uma foto (JPG, PNG, HEIC) ou um vídeo (MP4, MOV)."',
-         "solucao": "A amostragem só aceita foto e vídeo. O arquivo não entrou na lista: escolha uma foto ou um vídeo."},
-        {"erro": '"Arquivo acima de 50 MB. Grave um vídeo mais curto."',
-         "solucao": "Cada arquivo pode ter até 50 MB. Grave um vídeo mais curto e adicione de novo."},
+        {"erro": '"Arquivo não aceito: envie foto, PDF ou Excel."',
+         "solucao": "A conversa não aceita vídeo. Nada foi enviado: mande foto, PDF ou Excel. O vídeo da amostra vai na amostragem."},
     ]),
-    cuidado("m5-c1-cuidado", C1, "f2-m5-s1", antes=[pre("clicar", ABRIR_2, NA_AMOSTRAGEM)], passos=[
-        mostrar("p1", 'Agora um cuidado, na amostra do copo, que ainda falta enviar. A amostragem aceita foto e vídeo. Documento não entra.', "#amostragem", foco=False),
-        anexar("p2", 'Veja o que acontece se eu escolher um PDF.', ARQUIVO, "faca-caixa-pote-1500ml.pdf", alvo_visual=BOTAO, acao_em="fim",
-               espera={"url": "error=", "rede": True}),
-        mostrar("p3", 'O portal pede uma foto ou um vídeo, e nada entra na lista.', texto("Envie uma foto")),
-        mostrar("p4", 'Outro limite: cada arquivo pode ter até cinquenta megas. Se o vídeo passar disso, grave um mais curto.',
-                texto("50 MB"), pausa=0.6),
+    cuidado("m5-c1-cuidado", C1, "f2-m3-s2", inicio="/app/supplier-requests", antes=[
+        pre("clicar", ABRIR_LISTA, {"url": "/app/supplier-requests/[^/?]+$", "rede": True}),
+        pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
+    ], passos=[
+        mostrar("p1", 'Agora um cuidado. Voltei no tempo: a conversa ainda está vazia. Ela aceita foto, PDF e Excel. Vídeo não entra.', "[data-request-chat]", foco=False),
+        anexar("p2", 'Veja o que acontece se eu escolher um vídeo.', "[data-negotiation-message-file]", "amostra-3d-video.mp4",
+               alvo_visual="label:has([data-negotiation-message-file])", acao_em="fim"),
+        clicar("p3", 'Depois, o botão de enviar.', "[data-negotiation-message-submit]", espera={"texto": "Arquivo não aceito", "rede": True}),
+        mostrar("p4", 'O portal responde que o arquivo não foi aceito. Nada foi enviado. O vídeo da amostra tem lugar próprio: o quadro "Amostragem" do produto, que você vê no Módulo 7.',
+                texto("Arquivo não aceito: envie foto, PDF ou Excel."), pausa=0.6),
     ]),
-    sua_vez("m5-c1-suavez", C1, "Enviar a amostragem", [
-        'Em Pendências, clique no ícone de abrir na linha da amostragem',
-        'Clique em "Adicionar foto ou vídeo" e escolha um arquivo de cada vez',
-        "Confira a lista da rodada",
-        'Clique em "Enviar para a validação"',
-    ], "Agora é com você: pause o vídeo e envie uma amostragem."),
+    sua_vez("m5-c1-suavez", C1, "Mandar uma mensagem com arquivo", [
+        'Abra a solicitação e clique no ícone "Abrir produto"',
+        'À direita, ache a "Conversa", embaixo de "Responder"',
+        "Escreva a mensagem e anexe uma foto pelo clipe",
+        'Clique em "Enviar"',
+    ], "Agora você. Pause, abra a conversa de uma solicitação e mande uma mensagem."),
 
-    # ------------------------------------------ 2 · Amostra reprovada: nova rodada
-    capitulo("m5-c2-cartao", C2, 2, 2, "Amostra reprovada: nova rodada", "Ler o motivo e enviar de novo",
-             "Agora: quando a amostra é reprovada."),
-    tela("m5-c2-rodada", C2, "f2-m5-reprovada", tarefa="Enviar a nova rodada de uma amostra reprovada", passos=[
-        mostrar("p1", 'A Wellmix confere cada amostra. Você enviou também a do copo. A do pote foi aprovada. A do copo voltou: a pendência reaparece, avisando que a amostra foi reprovada.',
-                linha(COPO)),
-        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', ABRIR_2, alvo_visual=linha(COPO), 
-               resumo='Em Pendências, clique no ícone de abrir na amostragem reprovada', espera=NA_AMOSTRAGEM),
-        mostrar("p3", 'O selo avisa: amostra reprovada, envie de novo.', texto("Amostra reprovada: envie de novo"), zoom=1.3),
-        mostrar("p4", 'E o motivo vem escrito no cartão. Aqui, a borda veio lascada em duas peças, e a Wellmix pede fotos de outra peça.', texto("A borda veio lascada em duas peças.")),
-        mostrar("p5", 'O portal abriu a rodada 2.', texto("Rodada 2"), zoom=1.3),
-        mostrar("p5b", 'O arquivo da primeira rodada fica guardado em "Rodadas anteriores".', texto("Rodadas anteriores")),
-        anexar("p6", 'Adicione as fotos de outra peça, com o mesmo botão. Primeiro, a da borda.', ARQUIVO, "amostra-copo-borda.jpg", alvo_visual=BOTAO, rotulo="Adicionar foto ou vídeo",
-               rotulo_lado="acima", resumo='Clique em "Adicionar foto ou vídeo" e escolha a foto da borda', acao_em="fim",
-               espera={"seletor": DA_RODADA, "rede": True}),
-        anexar("p6b", 'Depois, a do fundo.', ARQUIVO, "amostra-copo-fundo.jpg", alvo_visual=BOTAO, rotulo="Adicionar foto ou vídeo",
-               rotulo_lado="acima", resumo="Adicione a foto do fundo", acao_em="fim", espera={"seletor": DA_RODADA + " >> nth=1", "rede": True}),
-        clicar("p7", 'E clique em "Enviar para a validação".', "[data-sampling-submit]", rotulo="Enviar para a validação", rotulo_lado="direita",
-               resumo='Clique em "Enviar para a validação"', espera={"seletor": "[data-sampling=submitted]", "rede": True}),
-        mostrar("p8", 'Pronto: a rodada 2 foi para a validação.', texto("Esperando a validação da Wellmix")),
-        mostrar("p9", 'Quando a Wellmix aprovar, o selo passa a dizer "Amostra aprovada". Só depois disso ela cria o produto e gera o pedido de compra.',
-                "#amostragem", foco=False, pausa=0.6),
+    # ---------------------------------------------- 2 · Responder à contraproposta
+    capitulo("m5-c2-cartao", C2, 2, 2, "Responder à contraproposta", "Aceitar, propor de novo ou recusar",
+             "Por fim: a contraproposta da Wellmix."),
+    tela("m5-c2-contra", C2, "f2-m3-contra", tarefa="Responder a uma contraproposta", passos=[
+        mostrar("p1", 'A Wellmix pode devolver a sua resposta com outros valores. É a contraproposta. A pendência volta para a sua lista, com esse aviso.',
+                linha(POTE_PEND)),
+        clicar("p2", 'Na linha do pote, clique no ícone de abrir, à direita.', ABRIR_1, alvo_visual=linha(POTE_PEND), 
+               resumo='Em Pendências, clique no ícone de abrir na solicitação com a contraproposta', espera={"url": "/app/supplier-requests/", "rede": True}),
+        mostrar("p3", 'A tabela confirma: a contraproposta espera você.',
+                texto("Contraproposta esperando você: confirme, renegocie ou recuse."), rotulo="Vez", rotulo_lado="acima"),
+        clicar("p4", 'Abra o pote para ver os detalhes.', ROW("Glass jar") + "[data-supplier-table-open]", rotulo="Abrir produto", rotulo_lado="acima",
+               resumo='Clique no ícone "Abrir produto"', espera=VAI_PRODUTO, zoom=1.4),
+        mostrar("p5", 'No "Histórico de interações", a última linha é a contraproposta. A Wellmix propõe dois dólares e dezoito centavos, com o mesmo prazo, e deixa um comentário.',
+                sel("[data-timeline] li", "Contraproposta da Wellmix"), rotulo="Contraproposta", rotulo_lado="esquerda"),
+        mostrar("p6", 'À direita, no quadro "Responder", você responde.', texto("A Wellmix devolveu com uma contraproposta."), foco=False),
+        mostrar("p7", 'Os campos já vêm com os valores que a Wellmix propôs.', "[data-negotiation-price]", rotulo="Preço por peça", rotulo_lado="esquerda"),
+        mostrar("p8", 'São três saídas. "Aceitar": os valores da Wellmix viram a sua resposta. "Enviar nova proposta": você muda os campos e devolve. "Recusar": fica valendo a sua resposta anterior.',
+                '[data-negotiation-respond="accept"]', rotulo="Aceitar", rotulo_lado="acima", destaque_em={"em": "Aceitar"},
+                destaques=[{"alvo": {"seletor": '[data-negotiation-respond="counter"]'}, "rotulo": "Enviar nova proposta", "rotulo_lado": "acima", "em": {"em": "Enviar"}},
+                           {"alvo": {"seletor": '[data-negotiation-respond="reject"]'}, "rotulo": "Recusar", "rotulo_lado": "acima", "em": {"em": "Recusar"}}]),
+        clicar("p9", 'Neste caso, o preço serve. Clique em "Aceitar".', '[data-negotiation-respond="accept"]', rotulo="Aceitar", rotulo_lado="acima",
+               resumo='Confira os valores e clique em "Aceitar"', espera={"texto": "Contraproposta aceita", "rede": True}),
+        mostrar("p10", 'A contraproposta foi aceita. Os valores propostos agora são a sua resposta.', texto("Contraproposta aceita")),
+        mostrar("p11", 'Agora a decisão é da Wellmix. Antes de decidir, ela pode pedir uma amostra do item, como você vê no Módulo 7.', pausa=0.6),
+    ], cuidados=[
+        {"erro": 'Nova proposta sem preço: "Informe o preço por peça para dizer que faz."',
+         "solucao": 'Na nova proposta o preço é obrigatório. Preencha o valor e clique em "Enviar nova proposta" de novo.'},
     ]),
-    sua_vez("m5-c2-suavez", C2, "Enviar a nova rodada", [
-        'Em Pendências, clique no ícone de abrir na amostragem reprovada',
-        "Leia o motivo no cartão",
-        'Adicione os arquivos que faltaram em "Adicionar foto ou vídeo"',
-        'Clique em "Enviar para a validação"',
-    ], "Sua vez. Pause o vídeo e envie a nova rodada de uma amostra."),
+    cuidado("m5-c2-cuidado", C2, "f2-m3-contra", antes=[
+        pre("clicar", ABRIR_1, {"url": "/app/supplier-requests/", "rede": True}),
+        pre("clicar", ROW("Glass jar") + "[data-supplier-table-open]", VAI_PRODUTO),
+    ], passos=[
+        mostrar("p1", 'Outro cuidado. Voltei à contraproposta, antes do aceite. Na nova proposta, o preço é obrigatório.', texto("Responder à contraproposta", exato=True), foco=False),
+        digitar("p2", 'Veja o que acontece sem o preço.', "[data-negotiation-price]", "", rotulo="Preço por peça", rotulo_lado="esquerda"),
+        clicar("p3", 'E envio a nova proposta assim mesmo.', '[data-negotiation-respond="counter"]', espera={"texto": "Informe o preço por peça para dizer que faz.", "rede": True}),
+        mostrar("p4", 'O portal recusa, porque falta o preço por peça. Nada mudou. Basta informar o valor e enviar de novo.',
+                texto("Informe o preço por peça"), pausa=0.6),
+    ]),
+    sua_vez("m5-c2-suavez", C2, "Responder a uma contraproposta", [
+        'Em Pendências, clique no ícone de abrir na solicitação com a contraproposta',
+        'Clique no ícone "Abrir produto"',
+        'Confira os valores em "Responder à contraproposta"',
+        'Clique em "Aceitar", "Enviar nova proposta" ou "Recusar"',
+    ], "Sua vez. Pause o vídeo e responda a uma contraproposta."),
 
-    encerramento("m5-z9-resumo", "Amostragem em dia", "Enviar fotos e vídeos, ler o motivo da reprovação e mandar a nova rodada.", [
-        'Resumindo: depois da aprovação, você envia fotos e vídeos da amostra. Se ela for reprovada, você lê o motivo e envia a nova rodada.',
-        'Agora responda ao quiz deste módulo. No próximo, chega o pedido de compra.',
+    encerramento("m5-z9-resumo", 'Negociação pelo portal', 'Conversar dentro da consulta e responder à contraproposta.', [
+        'Resumindo: a conversa fica dentro da consulta, junto do produto. A contraproposta você aceita, devolve com outra proposta ou recusa.',
+        'Agora responda ao quiz deste módulo. No próximo, a cotação de compra.',
     ]),
 ]
 
-E, CU, RO = "m5-c1-enviar", "m5-c1-cuidado", "m5-c2-rodada"
 perguntas = [
-    cenario("q1", "Quando a amostragem chega", (E, "p1"),
-            'Apareceu nas suas pendências "Amostragem da solicitação nº 1: Glass jar 1.5L with lid". O que aconteceu antes?',
-            ['A Wellmix recusou a sua oferta', 'A Wellmix aprovou a sua oferta e quer ver uma amostra do item', 'O pedido de compra já foi assinado', 'A Wellmix pagou o sinal'], 1,
-            'A amostragem vem depois da aprovação da solicitação e antes do produto e do pedido de compra.'),
-    cenario("q2", "O que é a amostragem", (E, "p4"),
-            'O que você envia na amostragem?',
-            ['A amostra física, pelo correio', 'Fotos e vídeos da amostra do item, pelo portal', 'A planilha do book', 'O contrato assinado'], 1,
-            'Você envia fotos e vídeos da amostra feita em impressora 3D. A amostra física não é enviada.'),
-    clique("q3", "Adicionar um arquivo à rodada", (E, "p5"),
-           'Você está no cartão "Amostragem" e quer subir a primeira foto. Clique no lugar certo.',
-           'O botão "Adicionar foto ou vídeo" sobe um arquivo de cada vez; cada um aparece na lista da rodada.'),
-    ordenar("q4", "Passos para enviar a amostragem", (E, "p2"),
-            'Ponha em ordem os passos para enviar a amostragem.',
-            ['Em Pendências, clicar no ícone de abrir na linha da amostragem', 'Adicionar as fotos e o vídeo, um arquivo de cada vez',
-             'Conferir a lista da rodada', 'Clicar em "Enviar para a validação"'],
-            'Abra a pendência, suba os arquivos um a um, confira a lista e só então envie para a validação.'),
-    cenario("q5", "Arquivo recusado na amostragem", (CU, "p3"),
-            'Você escolheu um PDF na amostragem e o portal respondeu: "Envie uma foto (JPG, PNG, HEIC) ou um vídeo (MP4, MOV)". O que fazer?',
-            ['Enviar para a validação assim mesmo', 'Escolher uma foto ou um vídeo: o PDF não entrou na lista', 'Mandar o PDF pela Conta corrente', 'Esperar a Wellmix liberar'], 1,
-            'A amostragem só aceita foto e vídeo, com até 50 MB por arquivo. O que é recusado não entra na lista.'),
-    cenario("q6", "Amostra reprovada", (RO, "p4"),
-            'A pendência da amostragem voltou com o aviso de que a amostra foi reprovada. Qual é o primeiro passo?',
-            ['Enviar as mesmas fotos de novo', 'Abrir a amostragem e ler o motivo escrito no cartão', 'Recusar a solicitação', 'Esperar a Wellmix abrir outra solicitação'], 1,
-            'O motivo da reprovação vem escrito no cartão. É ele que diz o que falta na nova rodada.'),
-    cenario("q7", "Arquivos da rodada anterior", (RO, "p5b"),
-            'O portal abriu a rodada 2 da amostra. O que aconteceu com os arquivos da rodada 1?',
-            ['Foram apagados', 'Ficam guardados em "Rodadas anteriores"', 'Foram enviados de novo sozinhos', 'Voltaram para o book'], 1,
-            'Cada rodada guarda os seus arquivos. Os das rodadas anteriores ficam em "Rodadas anteriores", para consulta.'),
-    clique("q8", "Enviar a nova rodada", (RO, "p7"),
-           'As fotos que faltavam já estão na lista da rodada 2. Clique no botão que manda a rodada para a Wellmix.',
-           '"Enviar para a validação" manda a rodada. O selo passa a "Esperando a validação da Wellmix".'),
+    cenario("q8", "Mandar uma foto dentro da solicitação", ("m5-c1-conversa", "p5"),
+            'Você quer mandar à Wellmix a foto de uma tampa, dentro da solicitação. Por onde?',
+            ['Pelo ícone "Mensagem" da tabela', 'Pela tela do produto: a "Conversa", à direita, com o anexo ao lado do campo', 'Pela "Conta corrente"', 'Por "Convites de book"'], 1,
+            'O ícone "Mensagem" da tabela leva só texto. Para anexar foto, PDF ou Excel, abra o produto e use a "Conversa", à direita.'),
+    cenario("q9", "Arquivo não aceito na conversa", ("m5-c1-cuidado", "p4"),
+            'Você tentou mandar um vídeo pela conversa e apareceu "Arquivo não aceito: envie foto, PDF ou Excel". E agora?',
+            ['Tentar de novo até passar', 'Mandar foto, PDF ou Excel; o vídeo da amostra vai na amostragem', 'Recusar a oferta', 'Abrir outra solicitação'], 1,
+            'A conversa aceita foto, PDF e Excel. Vídeo da amostra tem lugar próprio: a amostragem.'),
+    ordenar("q10", "Passos para aceitar a contraproposta", ("m5-c2-contra", "p2"),
+            'Ponha em ordem os passos para aceitar uma contraproposta da Wellmix.',
+            ['Em Pendências, clicar no ícone de abrir na solicitação com a contraproposta', 'Clicar no ícone "Abrir produto"',
+             'Conferir os valores que a Wellmix propôs', 'Clicar em "Aceitar"'],
+            'A pendência leva à tabela; o produto mostra os valores propostos; depois de conferir, "Aceitar".'),
+    cenario("q11", "Aceitar, propor de novo ou recusar", ("m5-c2-contra", "p8"),
+            'A Wellmix propôs USD 2,18 (cerca de RMB 14,54) e você só consegue fazer por USD 2,20 (cerca de RMB 14,68). O que fazer na resposta à contraproposta?',
+            ['"Aceitar"', 'Mudar o preço para USD 2,20 (cerca de RMB 14,68) e clicar em "Enviar nova proposta"', '"Recusar"', 'Não responder'], 1,
+            '"Enviar nova proposta" devolve os valores que você escrever. "Aceitar" fecha nos valores da Wellmix e "Recusar" mantém a sua resposta anterior.'),
+    clique("q12", "Fechar nos valores da Wellmix", ("m5-c2-contra", "p9"),
+           'A contraproposta serve. Clique no botão que fecha nos valores da Wellmix.',
+           '"Aceitar" faz os valores propostos virarem a sua resposta. Depois disso, a vez é da Wellmix.'),
+    cenario("q13", "Onde a contraproposta aparece", ("m5-c2-contra", "p5"),
+            'A pendência avisa que a Wellmix fez uma contraproposta. Dentro do produto, onde você vê o valor e o comentário dela?',
+            ['Na última linha do "Histórico de interações"', 'Só no e-mail', 'Em "Meus books"', 'Na conversa do book'], 0,
+            'A contraproposta é a última linha do "Histórico de interações" do produto, com o valor e o comentário da Wellmix.'),
+    cenario("q14", "Recusar a contraproposta", ("m5-c2-contra", "p8"),
+            'Você clicou em "Recusar" na contraproposta. O que fica valendo?',
+            ['Os valores da Wellmix', 'A sua resposta anterior', 'Nada: o item é cancelado', 'Um preço médio entre os dois'], 1,
+            '"Recusar" mantém a sua resposta anterior. Depois, a decisão volta para a Wellmix.'),
 ]
 
-MODULO = {"modulo": {"id": 5, "titulo": "Amostragem"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 5, "titulo": 'Consulta: conversa e contraproposta'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

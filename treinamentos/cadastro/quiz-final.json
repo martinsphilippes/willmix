@@ -1,0 +1,146 @@
+{
+ "corte": 0.8,
+ "perguntas": [
+  {
+   "id": "f1",
+   "tipo": "ordenar",
+   "tema": "O trabalho do começo ao fim",
+   "rever": {
+    "cena": "m1-c2-produtos",
+    "passo": "p6"
+   },
+   "enunciado": "Ponha em ordem o cadastro de um produto.",
+   "itens": [
+    "Abrir \"Cadastrar produto\" e a consulta",
+    "Abrir o produto e trazer o que serve do semelhante",
+    "Completar os blocos e gravar o rascunho",
+    "Tirar as dúvidas com o GP",
+    "Clicar em \"Cadastrar produto\""
+   ],
+   "feedback": "Da lista ao produto, do semelhante aos blocos, das dúvidas ao cadastro."
+  },
+  {
+   "id": "f2",
+   "tipo": "cenario",
+   "tema": "De onde vêm os produtos",
+   "rever": {
+    "cena": "m1-c1-lista",
+    "passo": "p3"
+   },
+   "enunciado": "Quais produtos aparecem em \"Cadastrar produto\"?",
+   "alternativas": [
+    "Os pedidos de venda",
+    "Os produtos aprovados na consulta, vindos do book",
+    "Os produtos do cliente",
+    "Todos os produtos do Sankhya"
+   ],
+   "correta": 1,
+   "feedback": "A tela lista os produtos aprovados na consulta, para cadastrar no Sankhya."
+  },
+  {
+   "id": "f3",
+   "tipo": "cenario",
+   "tema": "O que já vem preenchido",
+   "rever": {
+    "cena": "m2-c1-cabecalho",
+    "passo": "p5"
+   },
+   "enunciado": "Ao abrir o cadastro, vários campos já estão preenchidos. Por quê?",
+   "alternativas": [
+    "São valores de exemplo",
+    "O GP digitou",
+    "O processo (book, seleção, negociação, amostra e fornecedor) já tinha esses dados",
+    "O fornecedor preencheu no Sankhya"
+   ],
+   "correta": 2,
+   "feedback": "O que o processo já tem vem preenchido: confira e complete."
+  },
+  {
+   "id": "f4",
+   "tipo": "cenario",
+   "tema": "O semelhante",
+   "rever": {
+    "cena": "m2-c2-semelhante",
+    "passo": "p6"
+   },
+   "enunciado": "O que o produto semelhante do catálogo traz?",
+   "alternativas": [
+    "Tudo, por cima do que já está",
+    "Só os campos marcados, entre os que o processo não preencheu",
+    "O NCM",
+    "Só a foto"
+   ],
+   "correta": 1,
+   "feedback": "O semelhante só oferece o que falta, e só vem o que estiver marcado."
+  },
+  {
+   "id": "f5",
+   "tipo": "cenario",
+   "tema": "Lista do Sankhya",
+   "rever": {
+    "cena": "m4-c1-caracteristicas",
+    "passo": "p2"
+   },
+   "enunciado": "Um campo mostra: Do processo: \"BLACK LID\", fora da lista do Sankhya. O que fazer?",
+   "alternativas": [
+    "Ignorar",
+    "Buscar e escolher o item certo da lista",
+    "Pedir ao fornecedor para mudar",
+    "Escrever nas Observações"
+   ],
+   "correta": 1,
+   "feedback": "O que veio fora da lista precisa ser trocado pelo item da lista do Sankhya."
+  },
+  {
+   "id": "f6",
+   "tipo": "cenario",
+   "tema": "Só no portal",
+   "rever": {
+    "cena": "m4-c2-certificacoes",
+    "passo": "p2"
+   },
+   "enunciado": "As perguntas do memorial de certificação vão ao Sankhya?",
+   "alternativas": [
+    "Sim, todas",
+    "Não: ficam só no portal e vão para o memorial da certificadora",
+    "Vão ao cliente",
+    "Só as que têm Sim"
+   ],
+   "correta": 1,
+   "feedback": "Elas aparecem como \"Só no portal\" e alimentam o memorial de certificação."
+  },
+  {
+   "id": "f7",
+   "tipo": "clique",
+   "tema": "Cadastrar",
+   "rever": {
+    "cena": "m5-c2-cadastrar",
+    "passo": "p2"
+   },
+   "enunciado": "Tudo conferido. Clique no botão que cria o produto.",
+   "imagem": {
+    "cena": "m5-c2-cadastrar",
+    "passo": "p2"
+   },
+   "feedback": "\"Cadastrar produto\" cria o produto e, em produção, envia ao Sankhya."
+  },
+  {
+   "id": "f8",
+   "tipo": "cenario",
+   "tema": "Não foi ao Sankhya",
+   "rever": {
+    "cena": "m5-c2-cadastrar",
+    "passo": "p4"
+   },
+   "enunciado": "Depois de cadastrar, a tela avisa \"Não foi ao Sankhya\". O que isso quer dizer?",
+   "alternativas": [
+    "O cadastro foi perdido",
+    "O produto ficou gravado no portal, mas ainda não chegou ao Sankhya",
+    "Falta a foto",
+    "O GP recusou"
+   ],
+   "correta": 1,
+   "feedback": "O cadastro ficou no portal, e a situação mostra \"Falta o Sankhya\" até o envio."
+  }
+ ]
+}

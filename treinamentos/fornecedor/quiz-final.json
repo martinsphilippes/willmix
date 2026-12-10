@@ -6,7 +6,7 @@
    "tipo": "ordenar",
    "tema": "O caminho inteiro, do book ao embarque",
    "rever": {
-    "cena": "m3-c1-responder",
+    "cena": "m4-c1-responder",
     "passo": "p1"
    },
    "enunciado": "Ponha na ordem em que acontecem as tarefas do fornecedor, da primeira à última.",
@@ -43,12 +43,12 @@
    "tipo": "clique",
    "tema": "Confirmar o sinal",
    "rever": {
-    "cena": "m6-c4-sinal",
+    "cena": "m9-c2-sinal",
     "passo": "p6"
    },
    "enunciado": "Você conferiu no banco: o sinal chegou. Clique no lugar certo para avisar a Wellmix.",
    "imagem": {
-    "cena": "m6-c4-sinal",
+    "cena": "m9-c2-sinal",
     "passo": "p6"
    },
    "feedback": "\"Confirmar recebimento\" quita o sinal. Com isso, a produção fica liberada e a inspeção abre para você."
@@ -58,7 +58,7 @@
    "tipo": "cenario",
    "tema": "Onde confirmar um pagamento",
    "rever": {
-    "cena": "m6-c4-sinal",
+    "cena": "m9-c2-sinal",
     "passo": "p3"
    },
    "enunciado": "Em que tela você confirma o recebimento de um pagamento?",
@@ -76,7 +76,7 @@
    "tipo": "cenario",
    "tema": "Mudança de data",
    "rever": {
-    "cena": "m7-c1-cuidado",
+    "cena": "m10-c2-cuidado",
     "passo": "p4"
    },
    "enunciado": "A produção atrasou e o ETD vai mudar. O que o portal exige para gravar a nova data?",
@@ -87,14 +87,14 @@
     "Um novo contrato"
    ],
    "correta": 1,
-   "feedback": "Depois do primeiro ETD, toda mudança de data pede o motivo. Sem ele, nada é gravado. A Wellmix é avisada a cada mudança."
+   "feedback": "Depois do primeiro ETD, toda mudança de data pede o motivo. Sem ele, nada é gravado e a data volta para a anterior. A Wellmix é avisada a cada mudança."
   },
   {
    "id": "f9",
    "tipo": "cenario",
    "tema": "Linha incompleta no relatório de inspeção",
    "rever": {
-    "cena": "m7-c2-cuidado",
+    "cena": "m11-c1-cuidado",
     "passo": "p4"
    },
    "enunciado": "Você mandou o relatório de inspeção só com a foto da frente, e o portal disse que nenhuma linha está completa. O que aconteceu?",
@@ -112,7 +112,7 @@
    "tipo": "cenario",
    "tema": "O que trava o carregamento",
    "rever": {
-    "cena": "m8-c2-devolucao",
+    "cena": "m12-c2-devolucao",
     "passo": "p6"
    },
    "enunciado": "O container vazio já está na fábrica, mas a amostra que foi para a agência de marketing ainda não voltou. O que isso muda?",
@@ -130,7 +130,7 @@
    "tipo": "ordenar",
    "tema": "Os documentos do embarque",
    "rever": {
-    "cena": "m9-c1-checklist",
+    "cena": "m14-c1-checklist",
     "passo": "p1"
    },
    "enunciado": "Os documentos do embarque são quatro, em ordem. Ponha na ordem certa.",
@@ -147,7 +147,7 @@
    "tipo": "cenario",
    "tema": "Quando o número não bate",
    "rever": {
-    "cena": "m9-c3-cuidado",
+    "cena": "m14-c3-cuidado",
     "passo": "p6"
    },
    "enunciado": "Você enviou a invoice e o portal respondeu que não bateu, com o quadro \"Diferenças encontradas\". O que fazer?",
@@ -165,7 +165,7 @@
    "tipo": "cenario",
    "tema": "Tarefas que não são suas",
    "rever": {
-    "cena": "m9-c3-invoice",
+    "cena": "m14-c3-invoice",
     "passo": "p9"
    },
    "enunciado": "Qual destas tarefas NÃO é feita pelo fornecedor?",
@@ -183,7 +183,7 @@
    "tipo": "cenario",
    "tema": "Acompanhar sem pendência",
    "rever": {
-    "cena": "m10-c1-pedidos",
+    "cena": "m15-c1-pedidos",
     "passo": "p1"
    },
    "enunciado": "Tudo o que dependia de você foi enviado e a lista de pendências está vazia. Como ver em que etapa está o pedido?",
@@ -201,7 +201,7 @@
    "tipo": "cenario",
    "tema": "Compra EXW",
    "rever": {
-    "cena": "m11-c1-origem",
+    "cena": "m16-c2-origem",
     "passo": "p3"
    },
    "enunciado": "Num pedido EXW, o cartão \"Container na origem\" tem três passos antes do container vazio. Quais são?",
@@ -219,7 +219,7 @@
    "tipo": "cenario",
    "tema": "Compra programada",
    "rever": {
-    "cena": "m11-c3-pai",
+    "cena": "m17-c2-pai",
     "passo": "p7"
    },
    "enunciado": "Uma compra programada tem três programações. Como ela aparece para você?",
@@ -231,6 +231,60 @@
    ],
    "correta": 0,
    "feedback": "O pedido pai guarda o total, a negociação e as artes. Cada programação vira um pedido filho, com contrato, sinal, produção e embarque próprios."
+  },
+  {
+   "id": "f17",
+   "tipo": "cenario",
+   "tema": "Quando mandar a amostragem",
+   "rever": {
+    "cena": "m7-c1-enviar",
+    "passo": "p4"
+   },
+   "enunciado": "A Wellmix pediu a amostragem do pote, mas ainda não decidiu a sua resposta. Quando você manda as fotos e os vídeos da amostra?",
+   "alternativas": [
+    "Só depois que a Wellmix aprovar o item",
+    "Nunca: a amostra vai pelo correio",
+    "Já, sem esperar a decisão: a amostragem corre enquanto a consulta está em negociação",
+    "Só depois do pedido de compra"
+   ],
+   "correta": 2,
+   "feedback": "A amostragem acontece durante a consulta, antes da decisão. Quando a Wellmix aprova o item, ela se encerra."
+  },
+  {
+   "id": "f18",
+   "tipo": "cenario",
+   "tema": "Lançar o seu próprio book",
+   "rever": {
+    "cena": "m3-c1-lancar",
+    "passo": "p5"
+   },
+   "enunciado": "Você quer oferecer à Wellmix produtos novos da sua fábrica, sem esperar um convite. Como faz?",
+   "alternativas": [
+    "Em \"Meus books\", \"Books\", usa \"Importar book\", confere e clica em \"Enviar para Wellmix Conferir\"",
+    "Abre uma consulta de compra",
+    "Responde a uma solicitação antiga",
+    "Manda a planilha por e-mail"
+   ],
+   "correta": 0,
+   "feedback": "O seu próprio book entra por \"Importar book\". Depois de conferir, \"Enviar para Wellmix Conferir\" manda o book para a Wellmix."
+  },
+  {
+   "id": "f19",
+   "tipo": "cenario",
+   "tema": "Consulta de compra",
+   "rever": {
+    "cena": "m6-c1-responder",
+    "passo": "p23"
+   },
+   "enunciado": "Chegou uma \"Consulta de compra\" e você não tem o produto. O que fazer?",
+   "alternativas": [
+    "Importar um book",
+    "Abrir o produto e clicar em \"Não vou cotar\"",
+    "Enviar a consulta com preço zero",
+    "Deixar sem resposta"
+   ],
+   "correta": 1,
+   "feedback": "Quem não tem o produto responde \"Não vou cotar\". Assim a Wellmix sabe e não fica esperando."
   }
  ]
 }

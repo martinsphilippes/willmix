@@ -1,0 +1,1213 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Por onde começar o dia",
+    "rever": {
+     "cena": "m1-c2-pendencias",
+     "passo": "p1"
+    },
+    "enunciado": "Você entrou no portal de manhã. Como saber o que precisa fazer primeiro?",
+    "alternativas": [
+     "Olhar \"Minhas pendências\": as tarefas vêm em ordem de prazo",
+     "Abrir cada consulta e procurar",
+     "Abrir a Seleção de itens",
+     "Esperar um e-mail"
+    ],
+    "correta": 0,
+    "feedback": "\"Minhas pendências\" lista tudo o que depende de você, com as mais urgentes primeiro."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Abrir a tarefa",
+    "rever": {
+     "cena": "m1-c2-pendencias",
+     "passo": "p3"
+    },
+    "enunciado": "Clique onde você vai direto ao lugar da tarefa.",
+    "imagem": {
+     "cena": "m1-c2-pendencias",
+     "passo": "p3"
+    },
+    "feedback": "O ícone de abrir, no fim da linha, leva ao lugar da tarefa."
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "Os avisos",
+    "rever": {
+     "cena": "m1-c2-pendencias",
+     "passo": "p4"
+    },
+    "enunciado": "O fornecedor respondeu uma consulta. Clique onde ficam os avisos.",
+    "imagem": {
+     "cena": "m1-c2-pendencias",
+     "passo": "p4"
+    },
+    "feedback": "Os avisos ficam no sino, no alto da tela."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "O que quer dizer \"Sua vez\"",
+    "rever": {
+     "cena": "m1-c2-pendencias",
+     "passo": "p6"
+    },
+    "enunciado": "Um aviso aparece com \"Sua vez\". O que isso quer dizer?",
+    "alternativas": [
+     "Que agora é com a Wellmix agir",
+     "Que o fornecedor está atrasado",
+     "Que o aviso é só informativo",
+     "Que o aviso já foi resolvido"
+    ],
+    "correta": 0,
+    "feedback": "\"Sua vez\" quer dizer que agora é com a Wellmix."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Onde trabalhar os books",
+    "rever": {
+     "cena": "m1-c1-entrar",
+     "passo": "p7"
+    },
+    "enunciado": "Em que grupo do menu ficam os books, a Seleção de itens e a Consulta?",
+    "alternativas": [
+     "Treinamento",
+     "Backlog",
+     "Mensagens",
+     "Pendências"
+    ],
+    "correta": 1,
+    "feedback": "O grupo \"Backlog\" reúne o Overview, a Entrada com os books, a Seleção de itens, a Consulta e o Cadastrar produto."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Quem cadastra o produto",
+    "rever": {
+     "cena": "m1-c1-entrar",
+     "passo": "p12"
+    },
+    "enunciado": "O item foi aprovado na consulta. Quem faz o cadastro em \"Cadastrar produto\"?",
+    "alternativas": [
+     "O fornecedor",
+     "O comprador e o time de cadastro; o gerente de produto só consulta",
+     "O gerente de produto",
+     "Ninguém: é automático"
+    ],
+    "correta": 1,
+    "feedback": "O cadastro é do comprador e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro."
+   },
+   {
+    "id": "q7",
+    "tipo": "ordenar",
+    "tema": "Trocar a senha",
+    "rever": {
+     "cena": "m1-c3-conta",
+     "passo": "p1"
+    },
+    "enunciado": "Ponha em ordem os passos para trocar a senha.",
+    "itens": [
+     "Clicar no seu nome, no pé do menu",
+     "Clicar em \"Trocar senha\"",
+     "Informar a senha atual e duas vezes a nova",
+     "Clicar em \"Salvar senha nova\""
+    ],
+    "feedback": "O seu nome, no pé do menu, abre a conta; \"Trocar senha\" pede a atual e duas vezes a nova."
+   }
+  ]
+ },
+ {
+  "modulo": 2,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Onde fica o Overview",
+    "rever": {
+     "cena": "m2-c1-overview",
+     "passo": "p2"
+    },
+    "enunciado": "Você quer ver numa tela só como está o Backlog inteiro. Aonde vai?",
+    "alternativas": [
+     "\"Consulta\", aba \"Encerradas\"",
+     "\"Backlog\", \"Overview\"",
+     "O sino",
+     "\"Minhas pendências\""
+    ],
+    "correta": 1,
+    "feedback": "O Overview do Backlog fica em \"Backlog\", \"Overview\"."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Filtrar pelo passo",
+    "rever": {
+     "cena": "m2-c1-overview",
+     "passo": "p6"
+    },
+    "enunciado": "Você quer ver só as consultas. Clique onde filtra a tabela.",
+    "imagem": {
+     "cena": "m2-c1-overview",
+     "passo": "p6"
+    },
+    "feedback": "Cada passo da linha do tempo filtra a tabela."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Os quatro blocos",
+    "rever": {
+     "cena": "m2-c1-overview",
+     "passo": "p4"
+    },
+    "enunciado": "Quais são os quatro blocos da \"Linha do tempo geral\", na ordem?",
+    "alternativas": [
+     "Backlog, Pedido, Produção e Entrega",
+     "Book, Seleção, Consulta e Pedido",
+     "Rascunho, Fechado, Em andamento e Concluído",
+     "Pendências, Avisos, Mensagens e Treinamento"
+    ],
+    "correta": 0,
+    "feedback": "O caminho tem quatro blocos: Backlog, Pedido, Produção e Entrega."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Ver a linha do tempo de uma consulta",
+    "rever": {
+     "cena": "m2-c1-overview",
+     "passo": "p8"
+    },
+    "enunciado": "Na tabela do Overview, como você vê a linha do tempo da solicitação nº 1?",
+    "alternativas": [
+     "Exportando a tabela",
+     "Pelo sino",
+     "Não dá para ver",
+     "Clicando no número dela"
+    ],
+    "correta": 3,
+    "feedback": "O número abre a consulta (ou o book) na linha do tempo."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "O que o Overview conta",
+    "rever": {
+     "cena": "m2-c1-overview",
+     "passo": "p3"
+    },
+    "enunciado": "O que o Overview mostra no alto da tela?",
+    "alternativas": [
+     "Só os books",
+     "As mensagens",
+     "Os books e solicitações no Backlog, os atrasados, a completude média e as pendências",
+     "Os preços de compra"
+    ],
+    "correta": 2,
+    "feedback": "Os números do bloco: books e solicitações, atrasados, completude e pendências."
+   }
+  ]
+ },
+ {
+  "modulo": 3,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "FOB ou EXW",
+    "rever": {
+     "cena": "m3-c1-importar",
+     "passo": "p8"
+    },
+    "enunciado": "Você escolheu FOB na importação, mas a planilha traz EXW num item. Qual vale?",
+    "alternativas": [
+     "Nenhum dos dois",
+     "O fornecedor decide",
+     "O da planilha, item a item",
+     "O escolhido na importação, para todos os itens"
+    ],
+    "correta": 3,
+    "feedback": "O FOB ou EXW da importação vale para todos os itens do book."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "O nº da loja",
+    "rever": {
+     "cena": "m3-c1-importar",
+     "passo": "p9"
+    },
+    "enunciado": "Para que serve o \"Nº da loja\" na importação?",
+    "alternativas": [
+     "Para o endereço de entrega",
+     "É o número do pedido",
+     "É o fabricante de todas as linhas do book",
+     "É opcional e não muda nada"
+    ],
+    "correta": 2,
+    "feedback": "O nº da loja é o fabricante do book. Linha com outro nº de loja é de outra fábrica."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Quem é o Supplier",
+    "rever": {
+     "cena": "m3-c1-importar",
+     "passo": "p10"
+    },
+    "enunciado": "No book, quem é o Supplier?",
+    "alternativas": [
+     "O fornecedor que negocia com a Wellmix: as consultas dos itens vão para ele",
+     "O cliente final",
+     "A fábrica que produz",
+     "O despachante"
+    ],
+    "correta": 0,
+    "feedback": "O Supplier é quem negocia com a Wellmix. A fábrica só age com a autorização da Wellmix."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Importar",
+    "rever": {
+     "cena": "m3-c1-importar",
+     "passo": "p12"
+    },
+    "enunciado": "Os campos estão preenchidos. Clique onde o book é criado.",
+    "imagem": {
+     "cena": "m3-c1-importar",
+     "passo": "p12"
+    },
+    "feedback": "\"Importar book\" cria o book em rascunho, com os itens da planilha."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Itens sem NCM",
+    "rever": {
+     "cena": "m3-c2-conferir",
+     "passo": "p2"
+    },
+    "enunciado": "O aviso diz que os itens foram para o despachante classificar o NCM. O que isso muda?",
+    "alternativas": [
+     "Nada: o NCM é opcional",
+     "O fornecedor precisa mandar o NCM",
+     "O book é cancelado",
+     "O book só fecha com o NCM de todos os itens"
+    ],
+    "correta": 3,
+    "feedback": "Sem o NCM de todos os itens, o book não fecha."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Loja errada na importação",
+    "rever": {
+     "cena": "m3-c2-conferir",
+     "passo": "p3"
+    },
+    "enunciado": "Você percebeu que digitou o nº da loja errado e todas as linhas ficaram em vermelho. O que fazer?",
+    "alternativas": [
+     "Cancelar a importação pelo aviso vermelho e importar de novo",
+     "Mandar um e-mail ao fornecedor",
+     "Apagar o book da lista",
+     "Fechar o book assim mesmo"
+    ],
+    "correta": 0,
+    "feedback": "\"Cancelar a importação para refazer\" desfaz o book; importe de novo com o nº certo."
+   },
+   {
+    "id": "q7",
+    "tipo": "ordenar",
+    "tema": "Ordem da importação",
+    "rever": {
+     "cena": "m3-c1-importar",
+     "passo": "p5"
+    },
+    "enunciado": "Ponha em ordem os passos para importar um book.",
+    "itens": [
+     "Clicar em \"Importar book\" na lista dos books",
+     "Escolher a planilha em \"Arquivo\"",
+     "Preencher FOB ou EXW, nº da loja, Supplier e tipo de item",
+     "Clicar em \"Importar book\" no formulário",
+     "Conferir os avisos do book"
+    ],
+    "feedback": "Planilha, campos, importar e conferir."
+   }
+  ]
+ },
+ {
+  "modulo": 4,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Linha de outra loja",
+    "rever": {
+     "cena": "m4-c1-fabrica",
+     "passo": "p1"
+    },
+    "enunciado": "Na coluna \"Fabricante\", uma linha está em vermelho com \"Planilha: B 208114\", e o book é da loja A 154678. O que isso quer dizer?",
+    "alternativas": [
+     "Que o preço está errado",
+     "Que falta a foto",
+     "Que o item é de outra fábrica",
+     "Que o NCM está errado"
+    ],
+    "correta": 2,
+    "feedback": "Cada book tem um fabricante só. A linha de outra loja é removida, ou confirmada se for de propósito."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Remover a linha",
+    "rever": {
+     "cena": "m4-c1-fabrica",
+     "passo": "p2"
+    },
+    "enunciado": "O vaso é de outra fábrica. Clique onde ele sai do book.",
+    "imagem": {
+     "cena": "m4-c1-fabrica",
+     "passo": "p2"
+    },
+    "feedback": "\"Remover a linha\" tira o item do book."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Fábrica sem cadastro",
+    "rever": {
+     "cena": "m4-c1-fabrica",
+     "passo": "p5"
+    },
+    "enunciado": "O que acontece quando você clica em \"Cadastrar e usar neste book\"?",
+    "alternativas": [
+     "O Supplier é trocado",
+     "A fábrica entra no cadastro como Factory, sem login, e vira a fábrica do book",
+     "O book é fechado",
+     "A fábrica recebe um login"
+    ],
+    "correta": 1,
+    "feedback": "A fábrica entra como Factory, sem login, e passa a ser a fábrica do book."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Linhas marcadas",
+    "rever": {
+     "cena": "m4-c2-celulas",
+     "passo": "p9"
+    },
+    "enunciado": "Você marcou duas linhas e usou o campo acima da coluna com \"Carregar\". Quais linhas recebem o valor?",
+    "alternativas": [
+     "Só a primeira",
+     "Só as duas marcadas",
+     "Todas",
+     "Nenhuma"
+    ],
+    "correta": 1,
+    "feedback": "Com linhas marcadas, só elas. Sem nenhuma marcada, todas."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "A fórmula do peso bruto",
+    "rever": {
+     "cena": "m4-c2-celulas",
+     "passo": "p8"
+    },
+    "enunciado": "O que faz \"=*1,07\" no peso bruto?",
+    "alternativas": [
+     "Apaga o peso",
+     "O peso bruto fica o peso líquido do item vezes 1,07",
+     "Copia o peso da linha de cima",
+     "Soma 1,07 kg ao peso"
+    ],
+    "correta": 1,
+    "feedback": "\"=*1,07\" multiplica o peso líquido de cada item por 1,07."
+   },
+   {
+    "id": "q6",
+    "tipo": "clique",
+    "tema": "Preencher várias linhas",
+    "rever": {
+     "cena": "m4-c2-celulas",
+     "passo": "p4"
+    },
+    "enunciado": "O MOQ é o mesmo em todos os itens. Clique onde você digita uma vez só.",
+    "imagem": {
+     "cena": "m4-c2-celulas",
+     "passo": "p4"
+    },
+    "feedback": "O campo acima da coluna preenche várias linhas com \"Carregar\"."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Quando a célula grava",
+    "rever": {
+     "cena": "m4-c2-celulas",
+     "passo": "p2"
+    },
+    "enunciado": "Você digitou o MOQ numa célula. Quando ele é gravado?",
+    "alternativas": [
+     "Só com um botão \"Salvar\" no pé da página",
+     "Só ao fechar o book",
+     "Ao sair da célula, ou no Enter",
+     "Nunca: é só uma prévia"
+    ],
+    "correta": 2,
+    "feedback": "Cada célula grava sozinha ao sair dela, ou no Enter."
+   }
+  ]
+ },
+ {
+  "modulo": 5,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Família obrigatória",
+    "rever": {
+     "cena": "m5-c1-fechar",
+     "passo": "p1"
+    },
+    "enunciado": "\"Fechar e analisar\" está cinza, e o card diz \"a Família do produto (na capa do book)\". O que fazer?",
+    "alternativas": [
+     "Escolher a \"Família do produto\" e clicar em \"Gravar família\"",
+     "Pedir ao fornecedor",
+     "Importar o book de novo",
+     "Fechar pelo \"Mudar status\""
+    ],
+    "correta": 0,
+    "feedback": "A Família do produto é obrigatória para fechar."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Fechar o book",
+    "rever": {
+     "cena": "m5-c1-fechar",
+     "passo": "p5"
+    },
+    "enunciado": "Tudo preenchido. Clique onde o book é fechado.",
+    "imagem": {
+     "cena": "m5-c1-fechar",
+     "passo": "p5"
+    },
+    "feedback": "\"Fechar e analisar\" fecha o book e pede a previsão de preço."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Depois de fechar",
+    "rever": {
+     "cena": "m5-c1-fechar",
+     "passo": "p6"
+    },
+    "enunciado": "O que acontece quando o book é fechado?",
+    "alternativas": [
+     "Nada muda",
+     "O pedido é criado",
+     "Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável",
+     "O fornecedor recebe o pedido de compra"
+    ],
+    "correta": 2,
+    "feedback": "Fechado, o book não muda mais e cada item ganha a previsão de preço."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Quando dá para travar",
+    "rever": {
+     "cena": "m5-c2-travar",
+     "passo": "p1"
+    },
+    "enunciado": "Você quer travar um book que ainda está em rascunho. Dá?",
+    "alternativas": [
+     "Só o administrador trava",
+     "Sim, a qualquer momento",
+     "Só o fornecedor trava",
+     "Não: o book só é travado depois de fechado"
+    ],
+    "correta": 3,
+    "feedback": "A trava começa com o book fechado, quando começa a seleção dos itens."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Quem libera a trava",
+    "rever": {
+     "cena": "m5-c2-travar",
+     "passo": "p5"
+    },
+    "enunciado": "Você travou um book e precisa liberar. Quem libera?",
+    "alternativas": [
+     "O fornecedor",
+     "O seu gestor; e a trava sai sozinha com todos os itens trabalhados",
+     "Ninguém",
+     "Qualquer analista"
+    ],
+    "correta": 1,
+    "feedback": "A trava é liberada pelo gestor de quem travou, ou sozinha com o book todo trabalhado."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "O prazo da trava",
+    "rever": {
+     "cena": "m5-c2-travar",
+     "passo": "p4"
+    },
+    "enunciado": "Qual é o prazo de cada book travado?",
+    "alternativas": [
+     "Um dia",
+     "Três horas por book",
+     "Não tem prazo",
+     "Uma semana"
+    ],
+    "correta": 1,
+    "feedback": "O prazo é de três horas por book, e aparece na coluna \"Prazo\"."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "A Factory",
+    "rever": {
+     "cena": "m5-c2-travar",
+     "passo": "p7"
+    },
+    "enunciado": "A fábrica do book tem login. Ela pode responder a consulta?",
+    "alternativas": [
+     "Só com a autorização da Wellmix no book, no item ou no produto",
+     "Nunca",
+     "Sim, sempre",
+     "Só por e-mail"
+    ],
+    "correta": 0,
+    "feedback": "Quem age é o Supplier. A Factory só age com a autorização da Wellmix."
+   }
+  ]
+ },
+ {
+  "modulo": 6,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "A origem da carga",
+    "rever": {
+     "cena": "m6-c1-regras",
+     "passo": "p2"
+    },
+    "enunciado": "De onde a carga de vários books pode vir?",
+    "alternativas": [
+     "Do Sankhya",
+     "De uma pasta do Google Drive compartilhada com o link, ou de um .zip de até 50 MB",
+     "Só de um arquivo por vez",
+     "Só de e-mail"
+    ],
+    "correta": 1,
+    "feedback": "A origem é a pasta do Drive, com o link, ou um .zip de até 50 MB."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Partes do mesmo book",
+    "rever": {
+     "cena": "m6-c1-regras",
+     "passo": "p5"
+    },
+    "enunciado": "O fornecedor mandou o book de potes em duas planilhas, \"part1\" e \"part2\". Como fazer as duas virarem um book só?",
+    "alternativas": [
+     "Marcar \"Juntar as partes\"",
+     "Renomear os arquivos",
+     "Importar cada uma separada",
+     "Não dá"
+    ],
+    "correta": 0,
+    "feedback": "\"Juntar as partes\" junta as planilhas terminadas em \"part1\", \"part2\" no mesmo book."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Nada marcado",
+    "rever": {
+     "cena": "m6-c1-regras",
+     "passo": "p6"
+    },
+    "enunciado": "Você não marcou nenhuma das regras de \"mesmo book\". O que acontece?",
+    "alternativas": [
+     "Nada é importado",
+     "Todas viram um book só",
+     "O portal escolhe sozinho",
+     "Cada planilha vira um book"
+    ],
+    "correta": 3,
+    "feedback": "Sem nada marcado, cada planilha vira um book."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Supplier em branco",
+    "rever": {
+     "cena": "m6-c1-regras",
+     "passo": "p9"
+    },
+    "enunciado": "Você deixou o \"Supplier\" em branco na carga. O que acontece com os books?",
+    "alternativas": [
+     "Os books nascem fechados",
+     "O Supplier fica sendo a fábrica",
+     "O nome de dentro da planilha vai para a fábrica, e a Wellmix escolhe o Supplier depois",
+     "A carga não começa"
+    ],
+    "correta": 2,
+    "feedback": "Sem o Supplier, o book nasce só com a fábrica, e a Wellmix escolhe o Supplier depois."
+   },
+   {
+    "id": "q5",
+    "tipo": "clique",
+    "tema": "Montar o plano",
+    "rever": {
+     "cena": "m6-c1-regras",
+     "passo": "p12"
+    },
+    "enunciado": "Regras escolhidas. Clique onde o portal lê os arquivos e monta o plano.",
+    "imagem": {
+     "cena": "m6-c1-regras",
+     "passo": "p12"
+    },
+    "feedback": "\"Ler a origem e montar o plano\" não grava nada: só mostra o plano para conferir."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Fechar a tela",
+    "rever": {
+     "cena": "m6-c2-carga",
+     "passo": "p6"
+    },
+    "enunciado": "A carga começou e você precisa sair. Pode fechar a tela?",
+    "alternativas": [
+     "Só com o gestor",
+     "Só depois do primeiro book",
+     "Não: a carga para",
+     "Sim: a carga roda no servidor, um book por vez"
+    ],
+    "correta": 3,
+    "feedback": "A carga roda no servidor. Pode fechar a tela."
+   },
+   {
+    "id": "q7",
+    "tipo": "ordenar",
+    "tema": "Ordem da carga",
+    "rever": {
+     "cena": "m6-c1-regras",
+     "passo": "p1"
+    },
+    "enunciado": "Ponha em ordem os passos da carga de vários books.",
+    "itens": [
+     "Clicar em \"Importar vários books\"",
+     "Escolher a origem (pasta do Drive ou .zip)",
+     "Conferir o molde e as regras",
+     "Clicar em \"Ler a origem e montar o plano\"",
+     "Conferir o plano e clicar em \"Começar a carga\""
+    ],
+    "feedback": "Origem, regras, plano e, por último, a carga."
+   }
+  ]
+ },
+ {
+  "modulo": 7,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "O número do menu",
+    "rever": {
+     "cena": "m7-c1-agrupar",
+     "passo": "p2"
+    },
+    "enunciado": "O que conta o número ao lado de \"Seleção de itens\", no menu?",
+    "alternativas": [
+     "As mensagens",
+     "Os itens não trabalhados dos books que você travou",
+     "As consultas abertas",
+     "Os books importados hoje"
+    ],
+    "correta": 1,
+    "feedback": "O número conta os itens à sua espera, dos books travados com você."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Agrupar",
+    "rever": {
+     "cena": "m7-c1-agrupar",
+     "passo": "p8"
+    },
+    "enunciado": "Você marcou os potes. Clique onde eles viram um grupo para comparar.",
+    "imagem": {
+     "cena": "m7-c1-agrupar",
+     "passo": "p8"
+    },
+    "feedback": "\"Agrupar para seleção\" abre a aba \"Seleção\" com o grupo."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Escolher",
+    "rever": {
+     "cena": "m7-c2-escolher",
+     "passo": "p1"
+    },
+    "enunciado": "No grupo, quantos itens você escolhe como vencedor?",
+    "alternativas": [
+     "Todos",
+     "Nenhum: o portal escolhe",
+     "Um só",
+     "Dois, de fornecedores diferentes"
+    ],
+    "correta": 2,
+    "feedback": "Marque o item que ganhou, um só. Os outros são recolhidos."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "\"Alterar\" a caixa",
+    "rever": {
+     "cena": "m7-c2-escolher",
+     "passo": "p3"
+    },
+    "enunciado": "O fornecedor põe 12 potes na caixa master, e a Wellmix quer 24 na mesma caixa. O que usar?",
+    "alternativas": [
+     "\"+ Variação\"",
+     "\"+ Embalagem\"",
+     "\"Alterar\"",
+     "\"Mix de cores\""
+    ],
+    "correta": 2,
+    "feedback": "\"Alterar\" muda a quantidade de peças da mesma caixa master; o CBM acompanha."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "A programação",
+    "rever": {
+     "cena": "m7-c2-escolher",
+     "passo": "p6"
+    },
+    "enunciado": "Você digitou 200 caixas e duas programações. Como o portal divide?",
+    "alternativas": [
+     "Pelo preço",
+     "O fornecedor decide",
+     "Tudo na primeira",
+     "Igualmente, em caixas master inteiras: 100 em cada"
+    ],
+    "correta": 3,
+    "feedback": "O total é dividido igualmente entre as programações, em caixas master inteiras."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "O que acontece no \"Salvar\"",
+    "rever": {
+     "cena": "m7-c2-escolher",
+     "passo": "p12"
+    },
+    "enunciado": "Num book subido pela Wellmix, o que acontece quando você clica em \"Salvar\" na Seleção?",
+    "alternativas": [
+     "O item é recusado",
+     "O pedido de compra é criado",
+     "A consulta sai na hora para o Supplier do book",
+     "Nada: fica só um rascunho"
+    ],
+    "correta": 2,
+    "feedback": "\"Salvar\" abre a consulta com o Supplier do book (ou põe o item na consulta aberta dele)."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Recusar",
+    "rever": {
+     "cena": "m7-c3-recusar",
+     "passo": "p3"
+    },
+    "enunciado": "Você recusou a tigela. Onde ela fica?",
+    "alternativas": [
+     "Na aba \"Recusados\", e conta como trabalhada",
+     "Some do portal",
+     "Volta para o book",
+     "Vai para a consulta"
+    ],
+    "correta": 0,
+    "feedback": "O item recusado sai da fila, conta como trabalhado e fica na aba \"Recusados\"."
+   }
+  ]
+ },
+ {
+  "modulo": 8,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "De quem é a consulta",
+    "rever": {
+     "cena": "m8-c1-conjunta",
+     "passo": "p2"
+    },
+    "enunciado": "De quem é a consulta, que depois vira o pedido?",
+    "alternativas": [
+     "Da fábrica",
+     "De cada item, separado",
+     "Do Supplier e da família do book",
+     "Do cliente"
+    ],
+    "correta": 2,
+    "feedback": "A consulta é do Supplier e da família do book. O item escolhido entra nela até ela virar pedido."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Um segundo item",
+    "rever": {
+     "cena": "m8-c1-conjunta",
+     "passo": "p10"
+    },
+    "enunciado": "Já há uma consulta aberta da Shenzhen para Utilidades Domésticas. Você escolhe outro item da Shenzhen, da mesma família. O que acontece no \"Salvar\"?",
+    "alternativas": [
+     "O item entra na mesma consulta aberta",
+     "O item vai para a fila de novo",
+     "Nasce outra consulta",
+     "Dá erro"
+    ],
+    "correta": 0,
+    "feedback": "O item entra na consulta conjunta aberta do Supplier e da família."
+   },
+   {
+    "id": "q3",
+    "tipo": "clique",
+    "tema": "A composição",
+    "rever": {
+     "cena": "m8-c1-conjunta",
+     "passo": "p3"
+    },
+    "enunciado": "Clique onde você vê quanto cada programação ocupa do container.",
+    "imagem": {
+     "cena": "m8-c1-conjunta",
+     "passo": "p3"
+    },
+    "feedback": "A \"Composição de containers\" soma todos os produtos da consulta."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Mudar as datas de todos",
+    "rever": {
+     "cena": "m8-c2-datas",
+     "passo": "p6"
+    },
+    "enunciado": "Você muda a data da 1ª programação de todos os itens e clica em \"Aplicar\". O que muda?",
+    "alternativas": [
+     "Nada",
+     "Tudo volta para o fornecedor responder de novo",
+     "As quantidades",
+     "Só as datas: quantidades, resposta e aprovação continuam, e o fornecedor é avisado"
+    ],
+    "correta": 3,
+    "feedback": "Só as datas mudam. O fornecedor é avisado, mas a resposta e a aprovação de cada item continuam."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Por que as mesmas datas",
+    "rever": {
+     "cena": "m8-c2-datas",
+     "passo": "p5"
+    },
+    "enunciado": "Por que os itens de uma consulta devem ter as mesmas datas de programação?",
+    "alternativas": [
+     "Por nada",
+     "Para o preço baixar",
+     "Porque o pedido só junta itens com a mesma programação, e os containers saem juntos",
+     "Porque o fornecedor exige"
+    ],
+    "correta": 2,
+    "feedback": "O pedido junta itens com a mesma programação, para os containers saírem juntos."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Rever a escolha",
+    "rever": {
+     "cena": "m8-c2-datas",
+     "passo": "p8"
+    },
+    "enunciado": "Você quer trocar a variação de um item que já está na consulta. Por onde?",
+    "alternativas": [
+     "Pedir ao fornecedor",
+     "Criar outra seleção do zero",
+     "Não dá",
+     "\"Rever a escolha\", na aba \"Com Solicitação Aberta\": grava de novo na mesma consulta"
+    ],
+    "correta": 3,
+    "feedback": "\"Rever a escolha\" reabre a escolha; o que você grava de novo vai para a mesma consulta."
+   }
+  ]
+ },
+ {
+  "modulo": 9,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Necessita amostragem",
+    "rever": {
+     "cena": "m9-c1-lista",
+     "passo": "p10"
+    },
+    "enunciado": "O fornecedor vai precisar mandar amostra deste item. O que a Wellmix faz?",
+    "alternativas": [
+     "Nada: a amostragem é sempre pedida",
+     "Marca \"Necessita amostragem\"",
+     "Recusa o item",
+     "Manda uma mensagem"
+    ],
+    "correta": 1,
+    "feedback": "\"Necessita amostragem\" vem desmarcado. Só com a marca o fornecedor vê a amostragem."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "A Factory",
+    "rever": {
+     "cena": "m9-c1-lista",
+     "passo": "p8"
+    },
+    "enunciado": "A fábrica tem login no portal. Ela pode responder a consulta?",
+    "alternativas": [
+     "Só com a autorização da Wellmix",
+     "Só se o Supplier pedir",
+     "Sim, sempre",
+     "Nunca"
+    ],
+    "correta": 0,
+    "feedback": "Quem age é o Supplier. A Factory só consulta, a menos que a Wellmix a autorize."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "O preço riscado",
+    "rever": {
+     "cena": "m9-c2-negociar",
+     "passo": "p1"
+    },
+    "enunciado": "No resumo do produto, um preço aparece riscado. Qual é?",
+    "alternativas": [
+     "O do pedido",
+     "O do book",
+     "O da previsão do Sankhya",
+     "O da resposta do fornecedor"
+    ],
+    "correta": 1,
+    "feedback": "O preço do book fica ao lado, riscado; o que vale é o da resposta."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Contraproposta",
+    "rever": {
+     "cena": "m9-c2-negociar",
+     "passo": "p9"
+    },
+    "enunciado": "Você já digitou o preço e o comentário. Clique onde a contraproposta vai para o fornecedor.",
+    "imagem": {
+     "cena": "m9-c2-negociar",
+     "passo": "p9"
+    },
+    "feedback": "\"Enviar aos marcados\" manda a contraproposta aos fornecedores marcados no Quadro comparativo."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Mudar o preço depois de aprovar",
+    "rever": {
+     "cena": "m9-c3-aprovar",
+     "passo": "p5"
+    },
+    "enunciado": "O item já está aprovado e você muda o preço em \"Mudar preço\". O que acontece?",
+    "alternativas": [
+     "O item é cancelado",
+     "Não dá para mudar",
+     "Nada muda para o fornecedor",
+     "O item volta para o fornecedor, e a resposta antiga fica no Histórico"
+    ],
+    "correta": 3,
+    "feedback": "Até o pedido, a Wellmix muda o preço; com a resposta já dada, o item volta para o fornecedor."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "O item recusado",
+    "rever": {
+     "cena": "m9-c3-recusar",
+     "passo": "p5"
+    },
+    "enunciado": "Você recusou a caneca com alça. Onde ela fica?",
+    "alternativas": [
+     "Continua nos itens",
+     "Some do portal",
+     "Volta para a Seleção",
+     "Na aba \"Cancelados\" da consulta, fora da composição dos containers"
+    ],
+    "correta": 3,
+    "feedback": "O recusado vai para a aba \"Cancelados\" e sai da composição dos containers."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Gravar os containers",
+    "rever": {
+     "cena": "m9-c4-containers",
+     "passo": "p6"
+    },
+    "enunciado": "Você muda as caixas de um item em \"Containers e programações\" e grava. O que acontece com o item?",
+    "alternativas": [
+     "Nada",
+     "É aprovado",
+     "Vira pedido",
+     "Volta para o fornecedor responder, e a escolha da Seleção acompanha"
+    ],
+    "correta": 3,
+    "feedback": "Toda quantidade mudada volta para o fornecedor responder."
+   }
+  ]
+ },
+ {
+  "modulo": 10,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Quando o pedido sai",
+    "rever": {
+     "cena": "m10-c1-pronta",
+     "passo": "p5"
+    },
+    "enunciado": "A consulta tem 3 itens: 2 aprovados e cadastrados, 1 sem decisão. Dá para criar o pedido?",
+    "alternativas": [
+     "Sim, com os 2 prontos",
+     "Sim, o portal decide o terceiro",
+     "Só o administrador",
+     "Não: todos precisam estar decididos e os aprovados cadastrados"
+    ],
+    "correta": 3,
+    "feedback": "O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Quem cadastra",
+    "rever": {
+     "cena": "m10-c1-pronta",
+     "passo": "p5"
+    },
+    "enunciado": "Quem cadastra o produto aprovado em \"Cadastrar produto\"?",
+    "alternativas": [
+     "O fornecedor",
+     "O despachante",
+     "O time de Cadastro e o Comprador",
+     "O gerente de produto"
+    ],
+    "correta": 2,
+    "feedback": "O cadastro é do time de Cadastro e do Comprador; o gerente de produto só consulta."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Os 98%",
+    "rever": {
+     "cena": "m10-c2-criar",
+     "passo": "p7"
+    },
+    "enunciado": "Cada container está com 28%. O que acontece no \"Criar pedido\"?",
+    "alternativas": [
+     "O pedido é criado",
+     "Vai para o fornecedor",
+     "O pedido não é criado: cada container precisa de no mínimo 98%",
+     "O portal completa sozinho"
+    ],
+    "correta": 2,
+    "feedback": "Cada container de cada entrega precisa ter no mínimo 98%."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Salvar para depois",
+    "rever": {
+     "cena": "m10-c2-criar",
+     "passo": "p11"
+    },
+    "enunciado": "Você precisa parar e continuar amanhã. Clique onde guarda o que já preencheu.",
+    "imagem": {
+     "cena": "m10-c2-criar",
+     "passo": "p11"
+    },
+    "feedback": "\"Salvar rascunho\" guarda o pedido na consulta até ele ser criado."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "As entregas",
+    "rever": {
+     "cena": "m10-c2-criar",
+     "passo": "p15"
+    },
+    "enunciado": "A consulta tem duas entregas. Como o pedido nasce?",
+    "alternativas": [
+     "Dois pedidos sem ligação",
+     "Um pedido só, sem divisão",
+     "Um pedido pai e um pedido filho por entrega",
+     "Um pedido por produto"
+    ],
+    "correta": 2,
+    "feedback": "O pedido pai e um filho por entrega, cada um com as datas dele."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "O Sankhya",
+    "rever": {
+     "cena": "m10-c2-criar",
+     "passo": "p14"
+    },
+    "enunciado": "Com o Sankhya ligado, quem inclui o pedido no Sankhya?",
+    "alternativas": [
+     "O portal, sozinho, ao criar o pedido",
+     "Você, digitando no Sankhya",
+     "Ninguém",
+     "O fornecedor"
+    ],
+    "correta": 0,
+    "feedback": "O portal inclui o pedido no Sankhya; se falhar, a falha fica no pedido com \"Enviar ao Sankhya de novo\"."
+   }
+  ]
+ }
+]

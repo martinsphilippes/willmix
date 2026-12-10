@@ -1,147 +1,130 @@
-# Fornecedor · Módulo 12 · Lançar o próprio book
-# Para os parceiros que lançam o book sem esperar convite: Supplier/Trading, Factory e GP entram
-# com o login de fornecedor e têm a mesma tela "Importar book". Dados:
-# `_demo/e2e/caminho-cotacao.spec.ts` (pontos f2-m12-base, f2-m12-enviado e f2-m12-factory;
-# planilha `_demo/planilhas/book-ningbo-home-trading.xlsx`). Telas de 02/12/2026.
+# Fornecedor · Módulo 12 · Amostras do pedido
+# Parte do antigo módulo (trilha de 12 módulos, até 10/12/2026), separado para dar mais ênfase.
 from roteiro_util import *  # noqa: F401,F403
 
-C1 = "1 · Lançar o book"
-C2 = "2 · Acompanhar o book enviado"
-
-TRADING = {"email": "trading@ningbo.com", "idioma": "pt"}
-FACTORY = {"email": "factory@foshan.com", "idioma": "pt"}
-PLANILHA = "{DEMO}/planilhas/book-ningbo-home-trading.xlsx"
-MENU_BOOKS = sel("aside button", "Meus books")
-BOOKS = "aside a[href='/app/booking']"
+C1 = '1 · Amostras do pedido'
+C2 = '2 · Validar a devolução da amostra'
+A = "#samples-flow-step-"      # linhas do cartão Amostras
+K = "#container-origin-step-"  # linhas do cartão Container na origem
 
 
-def com(conta: dict, cena: dict) -> dict:
-    """A cena roda com outro login (o Trading ou a Factory), não com o do papel."""
-    return {**cena, "conta": conta}
+def campo(linha: str) -> str:
+    return linha + ' input[name="value"]'
 
+
+def arquivo(linha: str) -> str:
+    return linha + " input[type=file]"
+
+
+def enviar(chave: str) -> str:
+    return f'[data-import-submit="{chave}"]'
+
+
+def feito(linha: str) -> dict:
+    return {"seletor": linha + '[data-import-status="submitted"]', "rede": True}
+
+
+def abre(texto_da_linha: str, linha_do_cartao: str) -> dict:
+    return dict(alvo_visual=linha(texto_da_linha),
+                espera={"url": "/app/orders/", "seletor": linha_do_cartao, "rede": True})
 
 cenas = [
-    abertura("m12-a0-abertura", "Fornecedor", "Lançar o próprio book", 12, [
-        'Se você é Supplier ou Trading, Factory ou GP, não precisa esperar o convite: você mesmo lança o seu book no portal.',
-        'Aqui você aprende a carregar a planilha, conferir os campos, completar o que faltou e enviar para a Wellmix.',
+    abertura("m12-a0-abertura", "Fornecedor", 'Amostras do pedido', 12, [
+        'Inspeção aprovada, chegam as amostras do pedido: as peças do pedido de amostras que você aceitou no começo do pedido.',
+        'Aqui você registra a retirada e os dois envios, ao Brasil e à China, e valida a devolução da amostra que volta da agência.',
+        'Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui.',
     ]),
 
-    # ---------------------------------------------------------------- 1 · Lançar o book
-    capitulo("m12-c1-cartao", C1, 1, 2, "Lançar o book", "Da planilha ao envio para a Wellmix",
-             "Primeiro: lançar o book."),
-    com(TRADING, tela("m12-c1-lancar", C1, "f2-m12-base", salvar="f2-m12-s1", tarefa="Lançar o próprio book", passos=[
-        mostrar("p1", 'Este é o login de um Trading. O tipo aparece aqui embaixo, ao lado do nome: "Supplier/Trading". Para a Factory e o GP, a tela é a mesma.',
-                {"seletor": "[data-user-role]", "acima": 1}),
-        clicar("p2", 'No menu, abra o grupo "Meus books".', MENU_BOOKS, resumo='No menu, abra "Meus books"', espera={"seletor": BOOKS}),
-        clicar("p3", 'E clique em "Books".', BOOKS, rotulo="Books", rotulo_lado="direita", resumo='Clique em "Books"',
-               espera={"url": "/app/booking$", "rede": True}),
-        mostrar("p4", 'Ainda não há nenhum book da sua empresa. Para lançar o primeiro, use o botão "Importar book".',
-                "main a[data-partner-booking-launch]", rotulo="Importar book", rotulo_lado="esquerda"),
-        clicar("p5", 'Clique em "Importar book".', "main a[data-partner-booking-launch]", resumo='Clique em "Importar book"',
-               espera={"url": "/app/booking/import", "rede": True}),
-        apontar("p6", 'Não tem o modelo da planilha? Baixe em "Baixar o modelo de book". O portal lê as colunas desse modelo.',
-                "main a[data-book-template]", rotulo="Baixar o modelo de book", rotulo_lado="abaixo",
-                resumo='Se precisar, baixe o modelo em "Baixar o modelo de book"'),
-        {**anexar("p7", 'Em "Arquivo", escolha a planilha do seu book. Dá para escolher várias de uma vez: elas formam um book só.',
-                  "[data-partner-booking-launch-form] input[type=file]", "x", rotulo="Arquivo", rotulo_lado="acima",
-                  resumo='Em "Arquivo", escolha a planilha do book'), "valor": PLANILHA},
-        escolher("p8", 'Em "FOB ou EXW", escolha a condição de entrega. Ela vale para todos os itens do book.', "[data-book-incoterm]", "FOB",
-                 rotulo="FOB ou EXW", rotulo_lado="acima", resumo='Em "FOB ou EXW", escolha a condição'),
-        digitar("p9", 'Em "Nº da loja", o número da sua loja.', "[data-book-store-number]", "A 154678", rotulo="Nº da loja",
-                rotulo_lado="acima", resumo='Digite o "Nº da loja"'),
-        digitar("p10", 'Em "Tipo de item", o tipo dos produtos. Use o mesmo nome dos seus outros books do mesmo tipo.', "[data-book-item-type]",
-                "Utilidades de vidro", rotulo="Tipo de item", rotulo_lado="acima", resumo='Digite o "Tipo de item"'),
-        clicar("p11", 'Clique em "Carregar planilha".', "[data-partner-booking-launch-submit]", rotulo="Carregar planilha", rotulo_lado="acima",
-               resumo='Clique em "Carregar planilha"', espera={"url": "created=1", "rede": True}),
-        mostrar("p12", 'A planilha entrou. Tudo o que veio dela aparece na tela, para você conferir e corrigir. Cada campo grava sozinho quando você sai dele.',
-                texto("Planilha carregada.")),
-        mostrar("p13", 'O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltou o pedido mínimo, o MOQ, nas três linhas.',
-                texto("em branco, destacado(s) em amarelo")),
-        digitar("p14", 'Para preencher várias linhas de uma vez, use o campo acima da coluna. Digite o MOQ:', '[data-bulk-field="moq"]', "1200",
-                rotulo="MOQ para várias linhas", rotulo_lado="acima", resumo='No campo acima da coluna "MOQ", digite o valor'),
-        clicar("p15", 'e clique em "Carregar". Sem nenhuma linha marcada, o valor vai para todas. Com linhas marcadas, só para elas.',
-               "[data-bulk-load]", rotulo="Carregar", rotulo_lado="direita", resumo='Clique em "Carregar"',
-               espera={"seletor": '[data-bulk-status="ok"]', "rede": True}),
-        mostrar("p16", 'Pronto: as três linhas receberam o MOQ.', '[data-bulk-status="ok"]'),
-        clicar("p17", 'Tudo conferido? Clique em "Enviar para Wellmix Conferir".', '[data-partner-booking-send="top"]',
-               rotulo="Enviar para Wellmix Conferir", rotulo_lado="abaixo", resumo='Clique em "Enviar para Wellmix Conferir"',
-               espera={"url": "sent=1", "rede": True}),
-        mostrar("p18", 'Book enviado. Agora a Wellmix confere e analisa, e você passa a só consultar.', "main", foco=False, pausa=0.6),
-    ], cuidados=[
-        {"erro": 'Campos em amarelo depois de carregar a planilha',
-         "solucao": 'São campos obrigatórios em branco. Preencha na linha, ou de uma vez no campo acima da coluna com "Carregar", antes de enviar.'},
-    ])),
-    sua_vez("m12-c1-suavez", C1, "Lançar o seu book", [
-        'Em "Meus books", "Books", clique em "Importar book"',
-        'Escolha a planilha, a condição FOB ou EXW, o nº da loja e o tipo de item',
-        'Clique em "Carregar planilha" e confira os campos',
-        'Complete os campos em amarelo (pelo campo acima da coluna, se quiser)',
-        'Clique em "Enviar para Wellmix Conferir"',
-    ], "Sua vez. Pause o vídeo e lance o seu book."),
+    # -------------------------------------------------------- 1 · Amostras do pedido
+    capitulo("m12-c1-cartao", C1, 1, 2, "Amostras do pedido", "Retirada, envio ao Brasil e envio à China",
+             "Primeiro: as amostras do pedido."),
+    tela("m12-c1-amostras", C1, "f2-m8-amostras", salvar="f2-m8-s1", tarefa="Registrar a retirada e os envios das amostras", passos=[
+        mostrar("p1", 'Com a inspeção aprovada, é hora das amostras do pedido: as peças do pedido de amostras que você aceitou junto com o contrato.',
+                linha("Retirada das amostras")),
+        clicar("p2", 'Na linha "Retirada das amostras", clique no ícone de abrir, à direita.', abrir_na_linha("Retirada das amostras"),
+               resumo='Em Pendências, clique no ícone de abrir na linha "Retirada das amostras"', **abre("Retirada das amostras", A + "samples_picked")),
+        mostrar("p3", 'O cartão "Amostras" mostra a divisão por produto: quantas peças vão para o show room no Brasil e quantas para a agência de marketing na China.',
+                sel("main table", "Agência (China)")),
+        data("p4", 'Na tabela de passos, comece pela retirada: informe a data em que as amostras foram separadas.', campo(A + "samples_picked"), 0,
+             rotulo="Retirada das amostras (data)", rotulo_lado="esquerda", resumo="Informe a data da retirada das amostras", acao_em={"apos": "retirada:"}),
+        clicar("p5", 'E clique em "Enviar".', A + "samples_picked " + enviar("samples_picked"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha da retirada', espera=feito(A + "samples_picked")),
+        digitar("p6", 'Com a retirada registrada, os dois envios abrem. Comece pelo envio ao show room no Brasil: digite o rastreio.', campo(A + "samples_brazil"), "784-5521 9034",
+                rotulo="Rastreio", rotulo_lado="esquerda", resumo="No envio ao Brasil, digite o rastreio", acao_em={"apos": "Brasil:"}),
+        anexar("p7", 'Escolha também o comprovante do envio. Aqui o arquivo é obrigatório.', arquivo(A + "samples_brazil"), "amostras-envio-brasil.pdf",
+               rotulo="Escolher arquivo", rotulo_lado="esquerda", resumo="Escolha o comprovante do envio ao Brasil", acao_em="fim"),
+        clicar("p8", 'Depois, o botão "Enviar" dessa linha.', A + "samples_brazil " + enviar("samples_brazil"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha do envio ao Brasil', espera=feito(A + "samples_brazil")),
+        digitar("p9", 'Repita os passos para o envio à agência de marketing na China: o rastreio.', campo(A + "samples_china"), "SF 1029 3847 5566",
+                rotulo="Rastreio", rotulo_lado="esquerda", resumo="No envio à China, digite o rastreio", acao_em={"apos": "China:"}),
+        anexar("p10", 'O comprovante.', arquivo(A + "samples_china"), "amostras-envio-china.pdf", rotulo="Escolher arquivo", rotulo_lado="esquerda",
+               resumo="Escolha o comprovante do envio à China", acao_em="fim"),
+        clicar("p11", 'E o botão "Enviar".', A + "samples_china " + enviar("samples_china"), rotulo="Enviar", rotulo_lado="esquerda",
+               resumo='Clique em "Enviar" na linha do envio à China', espera=feito(A + "samples_china")),
+        mostrar("p12", 'O passo seguinte é da agência de marketing: ela registra que recebeu as amostras.', A + "samples_china_received", cursor=False),
+        mostrar("p12b", 'Depois das fotos, a agência devolve uma amostra para você. A tela fala em "trading": é você, que entra com o login do fornecedor.',
+                A + "samples_returned", cursor=False, pausa=0.6),
+    ]),
+    sua_vez("m12-c1-suavez", C1, "Registrar as amostras do pedido", [
+        'Em Pendências, clique no ícone de abrir na linha "Retirada das amostras"',
+        "Informe a data da retirada e envie",
+        "No envio ao Brasil, digite o rastreio, escolha o comprovante e envie",
+        "Faça o mesmo no envio à China",
+    ], "Agora é com você: pause o vídeo e registre as amostras de um pedido."),
 
-    # --------------------------------------------------------- 2 · Acompanhar o book enviado
-    capitulo("m12-c2-cartao", C2, 2, 2, "Acompanhar o book enviado", "A conferência da Wellmix e o que vem depois",
-             "Agora: acompanhar o book enviado."),
-    com(TRADING, tela("m12-c2-acompanhar", C2, "f2-m12-enviado", tarefa="Acompanhar o book enviado", passos=[
-        clicar("p1", 'Em "Meus books", "Books", o seu book aparece na lista.', MENU_BOOKS, resumo='No menu, abra "Meus books"',
-               espera={"seletor": BOOKS}),
-        clicar("p2", 'Clique em "Books".', BOOKS, resumo='Clique em "Books"', espera={"url": "/app/booking$", "rede": True}),
-        mostrar("p3", 'Cada book numa linha, com o status. Aqui, "Em conferência na Wellmix".', texto("Em conferência na Wellmix")),
-        mostrar("p3b", 'Com muitos books, use a busca: ela procura em qualquer coluna.', texto("Buscar em qualquer coluna"), foco=False),
-        mostrar("p4", 'Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe a consulta de compra e depois a solicitação, em "Consultas" e nas pendências: os Módulos 4 e 3. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele.',
-                "aside a[href='/app/supplier-requests']", rotulo="Consultas", rotulo_lado="direita"),
-    ])),
-    com(FACTORY, tela("m12-c2-factory", C2, "f2-m12-factory", tarefa="Ver o menu da Factory", passos=[
-        mostrar("p1", 'Para a Factory, é igual. O tipo aparece embaixo do nome: "Factory".', {"seletor": "[data-user-role]", "acima": 1}),
-        mostrar("p2", 'O menu é o mesmo: pendências, "Meus books", o pedido e a produção. Lançar o book é pelo mesmo "Importar book".', "aside nav", foco=False),
-        mostrar("p3", 'Um cuidado: a Factory só responde a consultas, amostras e cotações quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading.',
-                "main", foco=False, pausa=0.6),
-    ])),
-    encerramento("m12-z9-resumo", "Book lançado", "Importar, conferir, completar e enviar.", [
-        'Resumindo: em "Meus books", "Books", use "Importar book", carregue a planilha, confira e complete os campos em amarelo, e envie para a Wellmix conferir.',
-        'Depois, os itens escolhidos chegam como solicitações. Agora responda ao quiz deste módulo.',
+    # ------------------------------------------- 2 · Validar a devolução da amostra
+    capitulo("m12-c2-cartao", C2, 2, 2, "Validar a devolução da amostra", "A amostra da China volta para seguir com a carga",
+             "Agora: a devolução da amostra."),
+    tela("m12-c2-devolucao", C2, "f2-m8-devolucao", salvar="f2-m8-s2", tarefa="Validar a devolução da amostra", passos=[
+        mostrar("p1", 'A agência de marketing fez as fotos e registrou a devolução da amostra. Falta você confirmar que ela chegou de volta.',
+                linha("Validar Devolução da amostra")),
+        clicar("p2", 'Na linha dela, clique no ícone de abrir, à direita.', abrir_na_linha("Validar Devolução da amostra"),
+               resumo='Em Pendências, clique no ícone de abrir na linha da devolução da amostra', **abre("Validar Devolução da amostra", A + "samples_returned")),
+        mostrar("p3", 'A linha da devolução mostra "Enviado, aguardando validação". Quem valida é você, a trading.', A + "samples_returned"),
+        mostrar("p4", 'Se a amostra não chegou, ou chegou errada, escreva o motivo neste campo e use "Recusar".', A + 'samples_returned input[name="reason"]',
+                rotulo="Motivo (obrigatório para recusar)", rotulo_lado="esquerda"),
+        clicar("p5", 'Se chegou, use o botão "Validar".', A + 'samples_returned [data-import-validate="samples_returned"]', rotulo="Validar", rotulo_lado="esquerda",
+               resumo='Confira a amostra e clique em "Validar"', espera={"url": "importStep=validated", "rede": True}),
+        mostrar("p6", 'Validado. Esse passo é importante: o container só pode ser carregado depois que essa amostra volta.', A + "samples_returned", pausa=0.6),
+    ]),
+    sua_vez("m12-c2-suavez", C2, "Validar a devolução da amostra", [
+        'Em Pendências, clique no ícone de abrir na linha da devolução da amostra',
+        "Confira se a amostra chegou de volta",
+        'Se chegou, clique em "Validar"',
+        'Se não chegou, escreva o motivo e clique em "Recusar"',
+    ], "Sua vez. Pause o vídeo e valide a devolução de uma amostra."),
+
+    encerramento("m12-z9-resumo", 'Amostras enviadas e devolvidas', 'Retirada, envios e a devolução validada.', [
+        'Resumindo: você registra a retirada e os envios das amostras, com rastreio e comprovante, e valida a devolução da amostra.',
+        'Agora responda ao quiz deste módulo. No próximo, o container na origem.',
     ]),
 ]
 
-L = "m12-c1-lancar"
 perguntas = [
-    cenario("q1", "Quem lança o próprio book", (L, "p1"),
-            'Você é um Trading que trabalha com a Wellmix. Precisa esperar um convite para mandar o seu book?',
-            ['Sim, só pelo convite', 'Não: você lança em "Meus books", "Books", "Importar book"', 'Só por e-mail', 'Só a Wellmix pode carregar o book'], 1,
-            'Supplier/Trading, Factory e GP lançam o book quando quiserem, em "Importar book".'),
-    cenario("q2", "FOB ou EXW", (L, "p8"),
-            'Você escolheu FOB na importação, mas a planilha traz EXW em um item. Qual vale?',
-            ['O da planilha, item a item', 'O escolhido na importação, para todos os itens', 'Nenhum dos dois', 'A Wellmix decide'], 1,
-            'O FOB ou EXW escolhido na importação vale para todos os itens do book.'),
-    cenario("q3", "Campos em amarelo", (L, "p13"),
-            'Depois de carregar a planilha, alguns campos ficaram em amarelo. O que isso quer dizer?',
-            ['Que estão errados e serão apagados', 'Que são obrigatórios e estão em branco', 'Que a Wellmix já aprovou', 'Que são opcionais'], 1,
-            'Amarelo é campo obrigatório em branco. Preencha antes de enviar.'),
-    clique("q4", "Preencher várias linhas", (L, "p14"),
-           'O MOQ é o mesmo nas três linhas. Clique onde você digita o valor uma vez só para todas.',
-           'O campo acima da coluna preenche várias linhas de uma vez, com o botão "Carregar".'),
-    cenario("q5", "Linhas marcadas", (L, "p15"),
-            'Você marcou só a linha 2 e usou o campo acima da coluna com "Carregar". Quais linhas recebem o valor?',
-            ['Todas', 'Só a linha 2', 'Nenhuma', 'Só a linha 1'], 1,
-            'Com linhas marcadas, o valor vai só para elas. Sem nenhuma marcada, vai para todas.'),
-    clique("q6", "Enviar o book", (L, "p17"),
-           'O book está conferido. Clique no lugar certo para mandar para a Wellmix.',
-           '"Enviar para Wellmix Conferir" manda o book. Antes disso, a Wellmix não recebe nada.'),
-    cenario("q8", "O que a Factory pode fazer", ("m12-c2-factory", "p3"),
-            'Você entra como Factory. Chegou uma consulta da Wellmix, mas a Wellmix não autorizou a sua fábrica naquele book. O que acontece?',
-            ['Você responde normalmente', 'A resposta não é aceita: sem a autorização da Wellmix, quem responde é o Supplier ou a Trading',
-             'A consulta vai sozinha para outro fornecedor', 'Você precisa lançar o book de novo'], 1,
-            'A Factory só age (responde, negocia, envia amostra, recebe cotação) com a autorização da Wellmix no book, no item ou no produto.'),
-    ordenar("q7", "Ordem do lançamento", (L, "p5"),
-            'Ponha em ordem os passos para lançar o seu book.',
-            ['Clicar em "Importar book"', 'Escolher a planilha e preencher FOB/EXW, nº da loja e tipo de item', 'Clicar em "Carregar planilha"',
-             'Conferir e completar os campos em amarelo', 'Clicar em "Enviar para Wellmix Conferir"'],
-            'Importar, carregar, conferir e completar, e só então enviar.'),
-    cenario("q9", "O que o GP faz no portal", ("m12-c2-acompanhar", "p4"),
-            'Você entra no portal como GP (parceiro) e lançou o seu book. O que acontece depois?',
-            ['Você recebe a consulta de compra e o pedido', 'Você acompanha o book em "Meus books"; consultas, cotações e pedidos vão para o Supplier ou a Trading',
-             'Você aprova os itens no lugar da Wellmix', 'Você precisa lançar o book de novo'], 1,
-            'O GP lança e acompanha os books dele. Consultas, cotações e pedidos não chegam para ele: vão para o Supplier ou a Trading.'),
+    cenario("q1", "Para onde vão as amostras", ("m12-c1-amostras", "p3"),
+            'O cartão "Amostras" divide as peças de cada produto em dois destinos. Quais?',
+            ['O cliente final e o porto', 'O show room no Brasil e a agência de marketing na China', 'A certificadora e o despachante', 'A fábrica e a transportadora'], 1,
+            'A maior parte vai ao show room no Brasil; a outra vai à agência de marketing na China, que faz as fotos e devolve uma amostra.'),
+    ordenar("q2", "Ordem dos passos das amostras", ("m12-c1-amostras", "p4"),
+            'Ponha em ordem o que você registra no cartão "Amostras".',
+            ['A data da retirada das amostras', 'O envio ao show room no Brasil, com rastreio e comprovante',
+             'O envio à agência de marketing na China, com rastreio e comprovante', 'A validação da amostra devolvida pela agência'],
+            'Os envios só abrem depois da retirada; a devolução só chega depois que a agência recebe e faz as fotos.'),
+    clique("q3", "Registrar a retirada", ("m12-c1-amostras", "p5"),
+           'Você já informou a data da retirada das amostras. Clique no botão que grava esse passo.',
+           'Cada passo tem o seu "Enviar", na coluna "Ação" da própria linha.'),
+    cenario("q4", "O que o envio pede", ("m12-c1-amostras", "p7"),
+            'No envio das amostras ao Brasil, o que é obrigatório informar?',
+            ['Só a data', 'O rastreio e o arquivo do comprovante', 'O número do container', 'A foto do lacre'], 1,
+            'Os dois envios pedem o rastreio e o comprovante em arquivo.'),
+    cenario("q5", "Amostra que não voltou", ("m12-c2-devolucao", "p4"),
+            'A agência registrou a devolução, mas a amostra não chegou à sua fábrica. O que fazer?',
+            ['Clicar em "Validar" assim mesmo', 'Escrever o motivo e clicar em "Recusar"', 'Não fazer nada', 'Enviar outra amostra ao Brasil'], 1,
+            'Validar confirma que a amostra chegou. Se não chegou, recuse com o motivo: a agência é avisada.'),
+    cenario("q6", "Por que validar a devolução", ("m12-c2-devolucao", "p6"),
+            'Por que a validação da amostra devolvida é importante para o embarque?',
+            ['Porque libera o pagamento', 'Porque o container só pode ser carregado depois que a amostra volta', 'Porque encerra o pedido', 'Porque troca o ETD'], 1,
+            'A amostra da China segue junto com a carga. Sem a devolução validada, o carregamento não é aceito.'),
 ]
 
-MODULO = {"modulo": {"id": 12, "titulo": "Lançar o próprio book"}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}
+MODULO = {"modulo": {"id": 12, "titulo": 'Amostras do pedido'}, "cenas": cenas, "quiz": {"corte": 0.8, "perguntas": perguntas}}

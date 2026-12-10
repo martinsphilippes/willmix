@@ -16,43 +16,63 @@
   },
   {
    "id": 3,
-   "titulo": "询单：答复与谈判"
+   "titulo": "自己上传 Book"
   },
   {
    "id": 4,
-   "titulo": "采购询盘"
+   "titulo": "询盘：答复询单"
   },
   {
    "id": 5,
-   "titulo": "样品资料"
+   "titulo": "询盘：对话和还价"
   },
   {
    "id": 6,
-   "titulo": "采购订单：刀模、样品、合同和定金"
+   "titulo": "采购询盘"
   },
   {
    "id": 7,
-   "titulo": "生产和验货"
+   "titulo": "样品资料"
   },
   {
    "id": 8,
-   "titulo": "订单样品和起运地集装箱"
+   "titulo": "采购订单：刀模和样品"
   },
   {
    "id": 9,
-   "titulo": "货运单据"
+   "titulo": "采购订单：合同和定金"
   },
   {
    "id": 10,
-   "titulo": "跟进订单和认证"
+   "titulo": "生产和预计离港日"
   },
   {
    "id": 11,
-   "titulo": "特殊情况：工厂交货和分批采购"
+   "titulo": "验货报告"
   },
   {
    "id": 12,
-   "titulo": "自己上传 Book"
+   "titulo": "订单样品"
+  },
+  {
+   "id": 13,
+   "titulo": "起运地的集装箱"
+  },
+  {
+   "id": 14,
+   "titulo": "货运单据"
+  },
+  {
+   "id": 15,
+   "titulo": "跟进订单和认证"
+  },
+  {
+   "id": 16,
+   "titulo": "工厂交货采购"
+  },
+  {
+   "id": 17,
+   "titulo": "分批采购"
   }
  ],
  "cenas": [
@@ -1158,19 +1178,19 @@
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "询单：答复与谈判",
+    "titulo": "自己上传 Book",
     "subtitulo": "第 3 单元"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "这里您将学习在 Wellmix 发起询盘时如何回复：说明每个条目您是否能做、价格多少、交期多长。同一个 Supplier、同一产品系列的条目会一起进入同一个询盘。",
-     "legenda": "Aqui você aprende a responder quando a Wellmix abre uma solicitação: dizer se faz cada item, por qual preço e em que prazo. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação."
+     "fala": "如果您是 Supplier 或 Trading、Factory 或 GP，就不用等邀请：您可以自己在门户里上传 Book。",
+     "legenda": "Se você é Supplier ou Trading, Factory ou GP, não precisa esperar o convite: você mesmo lança o seu book no portal."
     },
     {
      "id": "f2",
-     "fala": "您还会学到：在表格里接受或拒绝报价，与 Wellmix 对话，以及答复还价。",
-     "legenda": "Você também vai aprovar ou recusar pela tabela, conversar com a Wellmix e responder a uma contraproposta."
+     "fala": "在这里，您将学会上传表格、核对字段、补全缺少的内容，然后发给 Wellmix。",
+     "legenda": "Aqui você aprende a carregar a planilha, conferir os campos, completar o que faltou e enviar para a Wellmix."
     }
    ],
    "modulo": 3,
@@ -1179,10 +1199,508 @@
   {
    "id": "m3-c1-cartao",
    "tipo": "cartao",
+   "capitulo": "1 · 上传 Book",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "第 1 部分，共 2 部分",
+    "titulo": "上传 Book",
+    "subtitulo": "从表格到提交给 Wellmix"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "首先：上传 Book。",
+     "legenda": "Primeiro: lançar o book."
+    }
+   ],
+   "modulo": 3,
+   "lingua": "zh"
+  },
+  {
+   "id": "m3-c1-lancar",
+   "tipo": "tela",
+   "capitulo": "1 · 上传 Book",
+   "estado": "f2-m12-base",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "这是一个 Trading 账号。类型显示在下面，名字旁边：“Supplier/Trading”。Factory 和 GP 的页面也一样。",
+     "alvo": {
+      "seletor": "[data-user-role]",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "legenda": "Este é o login de um Trading. O tipo aparece aqui embaixo, ao lado do nome: \"Supplier/Trading\". Para a Factory e o GP, a tela é a mesma."
+    },
+    {
+     "id": "p2",
+     "fala": "在菜单里，打开“我的 Book”分组。",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "我的 Book"
+     },
+     "acao": "clicar",
+     "resumo": "在菜单里打开“我的 Book”",
+     "espera": {
+      "seletor": "aside a[href='/app/booking']"
+     },
+     "legenda": "No menu, abra o grupo \"Meus books\"."
+    },
+    {
+     "id": "p3",
+     "fala": "然后点击“Books”。",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking']"
+     },
+     "acao": "clicar",
+     "rotulo": "Books",
+     "rotulo_lado": "direita",
+     "resumo": "点击“Books”",
+     "espera": {
+      "url": "/app/booking$",
+      "rede": true
+     },
+     "legenda": "E clique em \"Books\"."
+    },
+    {
+     "id": "p4",
+     "fala": "贵公司还没有任何 Book。要上传第一个，用“导入 Book”按钮。",
+     "alvo": {
+      "seletor": "main a[data-partner-booking-launch]"
+     },
+     "acao": "mostrar",
+     "rotulo": "导入 Book",
+     "rotulo_lado": "esquerda",
+     "legenda": "Ainda não há nenhum book da sua empresa. Para lançar o primeiro, use o botão \"Importar book\"."
+    },
+    {
+     "id": "p5",
+     "fala": "点击“导入 Book”。",
+     "alvo": {
+      "seletor": "main a[data-partner-booking-launch]"
+     },
+     "acao": "clicar",
+     "resumo": "点击“导入 Book”",
+     "espera": {
+      "url": "/app/booking/import",
+      "rede": true
+     },
+     "legenda": "Clique em \"Importar book\"."
+    },
+    {
+     "id": "p6",
+     "fala": "没有表格模板？在“下载 Book 模板”里下载。门户读取的就是这个模板的列。",
+     "alvo": {
+      "seletor": "main a[data-book-template]"
+     },
+     "acao": "passar",
+     "rotulo": "下载 Book 模板",
+     "rotulo_lado": "abaixo",
+     "resumo": "如有需要，在“下载 Book 模板”下载模板",
+     "legenda": "Não tem o modelo da planilha? Baixe em \"Baixar o modelo de book\". O portal lê as colunas desse modelo."
+    },
+    {
+     "id": "p7",
+     "fala": "在“文件”里，选择您的 Book 表格。可以一次选择多个：它们会合成一个 Book。",
+     "alvo": {
+      "seletor": "[data-partner-booking-launch-form] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/planilhas/book-ningbo-home-trading.xlsx",
+     "rotulo": "文件",
+     "rotulo_lado": "acima",
+     "resumo": "在“文件”里选择 Book 表格",
+     "legenda": "Em \"Arquivo\", escolha a planilha do seu book. Dá para escolher várias de uma vez: elas formam um book só."
+    },
+    {
+     "id": "p8",
+     "fala": "在“FOB 或 EXW”里，选择交货条件。它适用于 Book 的所有产品。",
+     "alvo": {
+      "seletor": "[data-book-incoterm]"
+     },
+     "acao": "escolher",
+     "valor": "FOB",
+     "rotulo": "FOB 或 EXW",
+     "rotulo_lado": "acima",
+     "resumo": "在“FOB 或 EXW”里选择条件",
+     "legenda": "Em \"FOB ou EXW\", escolha a condição de entrega. Ela vale para todos os itens do book."
+    },
+    {
+     "id": "p9",
+     "fala": "在“店铺号”里，填写您的店铺号。",
+     "alvo": {
+      "seletor": "[data-book-store-number]"
+     },
+     "acao": "digitar",
+     "valor": "A 154678",
+     "rotulo": "店铺号",
+     "rotulo_lado": "acima",
+     "resumo": "填写“店铺号”",
+     "legenda": "Em \"Nº da loja\", o número da sua loja."
+    },
+    {
+     "id": "p10",
+     "fala": "在“产品类型”里，填写产品的类型。和您同类的其他 Book 用同一个名称。",
+     "alvo": {
+      "seletor": "[data-book-item-type]"
+     },
+     "acao": "digitar",
+     "valor": "玻璃日用品",
+     "rotulo": "产品类型",
+     "rotulo_lado": "acima",
+     "resumo": "填写“产品类型”",
+     "legenda": "Em \"Tipo de item\", o tipo dos produtos. Use o mesmo nome dos seus outros books do mesmo tipo."
+    },
+    {
+     "id": "p11",
+     "fala": "点击“上传表格”。",
+     "alvo": {
+      "seletor": "[data-partner-booking-launch-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "上传表格",
+     "rotulo_lado": "acima",
+     "resumo": "点击“上传表格”",
+     "espera": {
+      "url": "created=1",
+      "rede": true
+     },
+     "legenda": "Clique em \"Carregar planilha\"."
+    },
+    {
+     "id": "p12",
+     "fala": "表格已经导入。表格里的所有内容都显示在页面上，供您核对和更正。每个字段在您离开时会自动保存。",
+     "alvo": {
+      "texto": "表格已上传。",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "legenda": "A planilha entrou. Tudo o que veio dela aparece na tela, para você conferir e corrigir. Cada campo grava sozinho quando você sai dele."
+    },
+    {
+     "id": "p13",
+     "fala": "门户会把必填但空着的字段标成黄色。这里，三行都缺最小起订量，也就是 MOQ。",
+     "alvo": {
+      "texto": "为空，已用黄色标出",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "legenda": "O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltou o pedido mínimo, o MOQ, nas três linhas."
+    },
+    {
+     "id": "p14",
+     "fala": "要一次填好多行，用列上方的字段。填写 MOQ：",
+     "alvo": {
+      "seletor": "[data-bulk-field=\"moq\"]"
+     },
+     "acao": "digitar",
+     "valor": "1200",
+     "rotulo": "多行的 MOQ",
+     "rotulo_lado": "acima",
+     "resumo": "在“MOQ”列上方的字段里填写数值",
+     "legenda": "Para preencher várias linhas de uma vez, use o campo acima da coluna. Digite o MOQ:"
+    },
+    {
+     "id": "p15",
+     "fala": "然后点击“载入”。没有勾选任何行时，数值会填到所有行；勾选了行时，只填到勾选的行。",
+     "alvo": {
+      "seletor": "[data-bulk-load]"
+     },
+     "acao": "clicar",
+     "rotulo": "载入",
+     "rotulo_lado": "direita",
+     "resumo": "点击“载入”",
+     "espera": {
+      "seletor": "[data-bulk-status=\"ok\"]",
+      "rede": true
+     },
+     "legenda": "e clique em \"Carregar\". Sem nenhuma linha marcada, o valor vai para todas. Com linhas marcadas, só para elas."
+    },
+    {
+     "id": "p16",
+     "fala": "好了：三行都填好了 MOQ。",
+     "alvo": {
+      "seletor": "[data-bulk-status=\"ok\"]"
+     },
+     "acao": "mostrar",
+     "legenda": "Pronto: as três linhas receberam o MOQ."
+    },
+    {
+     "id": "p17",
+     "fala": "都核对好了？点击“提交给 Wellmix 核对”。",
+     "alvo": {
+      "seletor": "[data-partner-booking-send=\"top\"]"
+     },
+     "acao": "clicar",
+     "rotulo": "提交给 Wellmix 核对",
+     "rotulo_lado": "abaixo",
+     "resumo": "点击“提交给 Wellmix 核对”",
+     "espera": {
+      "url": "sent=1",
+      "rede": true
+     },
+     "legenda": "Tudo conferido? Clique em \"Enviar para Wellmix Conferir\"."
+    },
+    {
+     "id": "p18",
+     "fala": "Book 已提交。现在由 Wellmix 核对和分析，您就只能查看了。",
+     "alvo": {
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6,
+     "legenda": "Book enviado. Agora a Wellmix confere e analisa, e você passa a só consultar."
+    }
+   ],
+   "salvar": "zh-f2-m12-s1",
+   "tarefa": "自己上传 Book",
+   "cuidados": [
+    {
+     "erro": "上传表格后字段是黄色的",
+     "solucao": "这些是必填但空着的字段。提交之前，在这一行填写，或者在列上方的字段里一次填好，再点“载入”。"
+    }
+   ],
+   "conta": {
+    "email": "trading@ningbo.com",
+    "idioma": "zh"
+   },
+   "modulo": 3,
+   "lingua": "zh"
+  },
+  {
+   "id": "m3-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · 上传 Book",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "上传您的 Book",
+    "itens": [
+     "在“我的 Book”的“Books”里，点击“导入 Book”",
+     "选择表格、FOB 或 EXW 条件、店铺号和产品类型",
+     "点击“上传表格”，核对字段",
+     "补全黄色字段（也可以用列上方的字段）",
+     "点击“提交给 Wellmix 核对”"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "轮到您了。暂停视频，上传您的 Book。",
+     "legenda": "Sua vez. Pause o vídeo e lance o seu book."
+    }
+   ],
+   "modulo": 3,
+   "lingua": "zh"
+  },
+  {
+   "id": "m3-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · 跟进已提交的 Book",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "第 2 部分，共 2 部分",
+    "titulo": "跟进已提交的 Book",
+    "subtitulo": "Wellmix 的核对，以及之后的流程"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "接下来：跟进已提交的 Book。",
+     "legenda": "Agora: acompanhar o book enviado."
+    }
+   ],
+   "modulo": 3,
+   "lingua": "zh"
+  },
+  {
+   "id": "m3-c2-acompanhar",
+   "tipo": "tela",
+   "capitulo": "2 · 跟进已提交的 Book",
+   "estado": "f2-m12-enviado",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "在“我的 Book”的“Books”里，您的 Book 会出现在列表中。",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "我的 Book"
+     },
+     "acao": "clicar",
+     "resumo": "在菜单里打开“我的 Book”",
+     "espera": {
+      "seletor": "aside a[href='/app/booking']"
+     },
+     "legenda": "Em \"Meus books\", \"Books\", o seu book aparece na lista."
+    },
+    {
+     "id": "p2",
+     "fala": "点击“Books”。",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking']"
+     },
+     "acao": "clicar",
+     "resumo": "点击“Books”",
+     "espera": {
+      "url": "/app/booking$",
+      "rede": true
+     },
+     "legenda": "Clique em \"Books\"."
+    },
+    {
+     "id": "p3",
+     "fala": "每个 Book 一行，显示状态。这里是“Wellmix 核对中”。",
+     "alvo": {
+      "texto": "Wellmix 核对中",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "legenda": "Cada book numa linha, com o status. Aqui, \"Em conferência na Wellmix\"."
+    },
+    {
+     "id": "p3b",
+     "fala": "Book 很多时，用搜索：它会在任意一列里查找。",
+     "alvo": {
+      "texto": "搜索任意列",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "legenda": "Com muitos books, use a busca: ela procura em qualquer coluna."
+    },
+    {
+     "id": "p4",
+     "fala": "如果 Wellmix 对这些产品感兴趣，Supplier 或 Trading 会先收到采购询盘，然后收到询单，都在“询盘”和待办里：见第 6 和第 4 单元。GP 只上传和跟进自己的 Book：询盘、报价和订单都不会发给他。",
+     "alvo": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     },
+     "acao": "mostrar",
+     "rotulo": "询盘",
+     "rotulo_lado": "direita",
+     "legenda": "Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe primeiro a cotação de compra e depois a solicitação, em \"Consultas\" e nas pendências: os Módulos 6 e 4. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele."
+    }
+   ],
+   "tarefa": "跟进已提交的 Book",
+   "conta": {
+    "email": "trading@ningbo.com",
+    "idioma": "zh"
+   },
+   "modulo": 3,
+   "lingua": "zh"
+  },
+  {
+   "id": "m3-c2-factory",
+   "tipo": "tela",
+   "capitulo": "2 · 跟进已提交的 Book",
+   "estado": "f2-m12-factory",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Factory 也一样。类型显示在名字下面：“Factory”。",
+     "alvo": {
+      "seletor": "[data-user-role]",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "legenda": "Para a Factory, é igual. O tipo aparece embaixo do nome: \"Factory\"."
+    },
+    {
+     "id": "p2",
+     "fala": "菜单是一样的：待办、“我的 Book”、订单和生产。上传 Book 也是用同一个“导入 Book”。",
+     "alvo": {
+      "seletor": "aside nav"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "legenda": "O menu é o mesmo: pendências, \"Meus books\", o pedido e a produção. Lançar o book é pelo mesmo \"Importar book\"."
+    },
+    {
+     "id": "p3",
+     "fala": "注意：只有 Wellmix 在 Book 或产品上授权后，Factory 才能回复询盘、样品和采购询价。没有授权时，由 Supplier 或 Trading 与 Wellmix 对接。",
+     "alvo": {
+      "seletor": "main"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6,
+     "legenda": "Um cuidado: a Factory só responde a consultas, amostras e cotações quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading."
+    }
+   ],
+   "tarefa": "查看 Factory 的菜单",
+   "conta": {
+    "email": "factory@foshan.com",
+    "idioma": "zh"
+   },
+   "modulo": 3,
+   "lingua": "zh"
+  },
+  {
+   "id": "m3-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "总结",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Book 已上传",
+    "subtitulo": "导入、核对、补全并提交。"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "总结一下：在“我的 Book”的“Books”里，用“导入 Book”上传表格，核对并补全黄色字段，然后提交给 Wellmix 核对。",
+     "legenda": "Resumindo: em \"Meus books\", \"Books\", use \"Importar book\", carregue a planilha, confira e complete os campos em amarelo, e envie para a Wellmix conferir."
+    },
+    {
+     "id": "f2",
+     "fala": "之后，选中的产品会作为询单发来。现在请完成本单元的测验。",
+     "legenda": "Depois, os itens escolhidos chegam como solicitações. Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 3,
+   "lingua": "zh"
+  },
+  {
+   "id": "m4-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "欢迎",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Wellmix 门户培训 · 供应商",
+    "titulo": "询盘：答复询单",
+    "subtitulo": "第 4 单元"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Wellmix 从您的 Book 里选中产品后，会开一个询单，出现在“询盘”和您的待办里。同一个 Supplier、同一个产品系列的产品会放在一起，在同一个询单里。",
+     "legenda": "Quando a Wellmix escolhe itens do seu book, ela abre uma solicitação, que aparece em \"Consultas\" e nas suas pendências. Os itens do mesmo Supplier e da mesma família entram juntos, na mesma solicitação."
+    },
+    {
+     "id": "f2",
+     "fala": "这里您将学会怎么答复：在产品页面填写价格、起订量和交期，或者用表格里的图标接受或拒绝报价。",
+     "legenda": "Aqui você aprende a responder: pela tela do produto, com preço, pedido mínimo e prazo, ou pelos ícones da tabela, para aprovar ou recusar a oferta."
+    }
+   ],
+   "modulo": 4,
+   "lingua": "zh"
+  },
+  {
+   "id": "m4-c1-cartao",
+   "tipo": "cartao",
    "capitulo": "1 · 答复询单",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 1 部分，共 4 部分",
+    "sobretitulo": "第 1 部分，共 2 部分",
     "titulo": "答复询单",
     "subtitulo": "说明能否生产，以及条件"
    },
@@ -1193,11 +1711,11 @@
      "legenda": "Primeiro: responder à solicitação."
     }
    ],
-   "modulo": 3,
+   "modulo": 4,
    "lingua": "zh"
   },
   {
-   "id": "m3-c1-responder",
+   "id": "m4-c1-responder",
    "tipo": "tela",
    "capitulo": "1 · 答复询单",
    "estado": "f2-m3-base",
@@ -1336,8 +1854,30 @@
      "legenda": "À direita, no quadro \"Responder\", vem a pergunta: \"Faz o que foi pedido?\". Escolha \"Sim, faço\"."
     },
     {
+     "id": "p15",
+     "fala": "下面是“贸易条款”，也就是交货方式。它默认和您 Book 里的一样：不同时才修改。",
+     "alvo": {
+      "seletor": "[data-supplier-answer-incoterm]"
+     },
+     "acao": "mostrar",
+     "rotulo": "贸易术语",
+     "rotulo_lado": "esquerda",
+     "legenda": "Logo abaixo vem o \"Incoterm\", a modalidade de entrega. Ele já vem igual à do seu book: mude só se for outra."
+    },
+    {
+     "id": "p12",
+     "fala": "旁边是币种。填价格之前先核对。",
+     "alvo": {
+      "seletor": "form:has([data-supplier-answer-submit]) select[name=currency]"
+     },
+     "acao": "mostrar",
+     "rotulo": "币种",
+     "rotulo_lado": "acima",
+     "legenda": "Ao lado, a moeda. Confira antes de digitar o preço."
+    },
+    {
      "id": "p11",
-     "fala": "在“单件价格”里填写您的价格。用黑色盖子，价格是 2.25 美元。",
+     "fala": "然后，在“单件价格”里填写您的价格。用黑色盖子，是 2.25 美元。",
      "alvo": {
       "seletor": "[data-supplier-answer-price]"
      },
@@ -1346,22 +1886,11 @@
      "rotulo": "单件价格",
      "rotulo_lado": "esquerda",
      "resumo": "填写单件价格",
-     "legenda": "Em \"Preço por peça\", digite o seu preço. Com a tampa preta, fica em dois dólares e vinte e cinco centavos."
-    },
-    {
-     "id": "p12",
-     "fala": "再确认旁边的币种。",
-     "alvo": {
-      "seletor": "form:has([data-supplier-answer-submit]) select[name=currency]"
-     },
-     "acao": "mostrar",
-     "rotulo": "币种",
-     "rotulo_lado": "acima",
-     "legenda": "Confira a moeda, ao lado."
+     "legenda": "Depois, em \"Preço/peça\", digite o seu preço. Com a tampa preta, fica em dois dólares e vinte e cinco centavos."
     },
     {
      "id": "p13",
-     "fala": "在“最低起订量”里，填写您愿意生产的最少件数。",
+     "fala": "在“最低起订量（件）”里，填写您接受生产的最少件数。",
      "alvo": {
       "seletor": "form:has([data-supplier-answer-submit]) input[name=\"moq\"]"
      },
@@ -1370,11 +1899,11 @@
      "rotulo": "最低起订量（件）",
      "rotulo_lado": "esquerda",
      "resumo": "填写最低起订量，单位是件",
-     "legenda": "Em \"Pedido mínimo\", o menor número de peças que você aceita produzir."
+     "legenda": "Em \"Mínimo (peças)\", o menor número de peças que você aceita produzir."
     },
     {
      "id": "p14",
-     "fala": "在“生产”里，填写天数。",
+     "fala": "在“生产（天）”里，填写生产天数。",
      "alvo": {
       "seletor": "form:has([data-supplier-answer-submit]) input[name=\"leadTimeDays\"]"
      },
@@ -1383,18 +1912,7 @@
      "rotulo": "生产（天）",
      "rotulo_lado": "abaixo",
      "resumo": "填写生产天数",
-     "legenda": "Em \"Prazo de produção\", o número de dias."
-    },
-    {
-     "id": "p15",
-     "fala": "“贸易条款”，也就是交货方式，默认和您 Book 里的一样。不同时才修改。",
-     "alvo": {
-      "seletor": "[data-supplier-answer-incoterm]"
-     },
-     "acao": "mostrar",
-     "rotulo": "贸易术语",
-     "rotulo_lado": "esquerda",
-     "legenda": "O \"Incoterm\", a modalidade de entrega, já vem igual à do seu book. Mude só se for outra."
+     "legenda": "Em \"Produção (dias)\", o prazo de produção, em dias."
     },
     {
      "id": "p15b",
@@ -1452,14 +1970,14 @@
     },
     {
      "id": "p19",
-     "fala": "填错了？还可以改：在 Wellmix 决定之前，您可以修改回复。",
+     "fala": "填错了？还可以改：在 Wellmix 做决定之前，答复都可以修改。另外，如果 Wellmix 修改了这个产品的价格或款式，它会回到您这里，请您重新答复。",
      "alvo": {
       "texto": "在 Wellmix 决定之前，您可以修改回复。",
       "exato": false
      },
      "acao": "mostrar",
      "pausa": 0.6,
-     "legenda": "Errou algum valor? Ainda dá para corrigir: a resposta pode mudar enquanto a Wellmix não decide."
+     "legenda": "Errou algum valor? Ainda dá para corrigir: a resposta pode mudar enquanto a Wellmix não decide. E, se a Wellmix mudar o preço ou a variação do item, ele volta para você responder de novo."
     }
    ],
    "salvar": "zh-f2-m3-s1",
@@ -1470,11 +1988,11 @@
      "solucao": "您选择了“可以”，但单价是空的。什么都没有保存：重新选择“可以”，填好单价再发送。"
     }
    ],
-   "modulo": 3,
+   "modulo": 4,
    "lingua": "zh"
   },
   {
-   "id": "m3-c1-cuidado",
+   "id": "m4-c1-cuidado",
    "tipo": "tela",
    "capitulo": "1 · 答复询单",
    "estado": "f2-m3-base",
@@ -1565,11 +2083,11 @@
     }
    ],
    "sim": false,
-   "modulo": 3,
+   "modulo": 4,
    "lingua": "zh"
   },
   {
-   "id": "m3-c1-suavez",
+   "id": "m4-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · 答复询单",
    "sua_vez": true,
@@ -1591,16 +2109,16 @@
      "legenda": "Agora é com você: pause o vídeo e responda a uma solicitação."
     }
    ],
-   "modulo": 3,
+   "modulo": 4,
    "lingua": "zh"
   },
   {
-   "id": "m3-c2-cartao",
+   "id": "m4-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · 在表格里接受或拒绝",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 2 部分，共 4 部分",
+    "sobretitulo": "第 2 部分，共 2 部分",
     "titulo": "在表格里接受或拒绝",
     "subtitulo": "“操作”栏的三个图标"
    },
@@ -1611,11 +2129,11 @@
      "legenda": "Agora: os três ícones da tabela."
     }
    ],
-   "modulo": 3,
+   "modulo": 4,
    "lingua": "zh"
   },
   {
-   "id": "m3-c2-icones",
+   "id": "m4-c2-icones",
    "tipo": "tela",
    "capitulo": "2 · 在表格里接受或拒绝",
    "estado": "zh-f2-m3-s1",
@@ -1833,11 +2351,11 @@
    ],
    "salvar": "zh-f2-m3-s2",
    "tarefa": "在表格里接受或拒绝报价",
-   "modulo": 3,
+   "modulo": 4,
    "lingua": "zh"
   },
   {
-   "id": "m3-c2-suavez",
+   "id": "m4-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · 在表格里接受或拒绝",
    "sua_vez": true,
@@ -1859,16 +2377,65 @@
      "legenda": "Sua vez. Pause o vídeo e aprove uma oferta pela tabela."
     }
    ],
-   "modulo": 3,
+   "modulo": 4,
    "lingua": "zh"
   },
   {
-   "id": "m3-c3-cartao",
+   "id": "m4-z9-resumo",
    "tipo": "cartao",
-   "capitulo": "3 · 与 Wellmix 对话",
+   "capitulo": "总结",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "询单已答复",
+    "subtitulo": "在产品页面答复，或者用表格里的图标。"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "总结一下：您可以在产品页面填写全部信息来答复，也可以用表格里的图标接受或拒绝报价。",
+     "legenda": "Resumindo: você responde com todos os dados pela tela do produto, ou aprova e recusa a oferta pelos ícones da tabela."
+    },
+    {
+     "id": "f2",
+     "fala": "现在请完成本单元的测验。下一单元：和 Wellmix 对话，以及还价。",
+     "legenda": "Agora responda ao quiz deste módulo. No próximo, a conversa com a Wellmix e a contraproposta."
+    }
+   ],
+   "modulo": 4,
+   "lingua": "zh"
+  },
+  {
+   "id": "m5-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "欢迎",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Wellmix 门户培训 · 供应商",
+    "titulo": "询盘：对话和还价",
+    "subtitulo": "第 5 单元"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "您答复之后，谈判还会继续。这里您将学会在询盘里和 Wellmix 对话，发消息和文件。",
+     "legenda": "Depois da sua resposta, a negociação continua. Aqui você aprende a conversar com a Wellmix dentro da consulta, com mensagem e arquivo."
+    },
+    {
+     "id": "f2",
+     "fala": "还有，当 Wellmix 用还价退回您的报价时，怎么答复。",
+     "legenda": "E a responder quando ela devolve a sua oferta com uma contraproposta."
+    }
+   ],
+   "modulo": 5,
+   "lingua": "zh"
+  },
+  {
+   "id": "m5-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · 与 Wellmix 对话",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 3 部分，共 4 部分",
+    "sobretitulo": "第 1 部分，共 2 部分",
     "titulo": "与 Wellmix 对话",
     "subtitulo": "在询单里发消息和文件"
    },
@@ -1879,13 +2446,13 @@
      "legenda": "Agora: a conversa dentro da solicitação."
     }
    ],
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m3-c3-conversa",
+   "id": "m5-c1-conversa",
    "tipo": "tela",
-   "capitulo": "3 · 与 Wellmix 对话",
+   "capitulo": "1 · 与 Wellmix 对话",
    "estado": "zh-f2-m3-s2",
    "inicio": {
     "url": "/app/supplier-requests",
@@ -2052,13 +2619,13 @@
      "solucao": "对话里不能发视频。什么都没有发出：请发照片、PDF 或 Excel。样品视频要在样品资料里上传。"
     }
    ],
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m3-c3-cuidado",
+   "id": "m5-c1-cuidado",
    "tipo": "tela",
-   "capitulo": "3 · 与 Wellmix 对话",
+   "capitulo": "1 · 与 Wellmix 对话",
    "estado": "zh-f2-m3-s2",
    "inicio": {
     "url": "/app/supplier-requests",
@@ -2129,7 +2696,7 @@
     },
     {
      "id": "p4",
-     "fala": "门户提示文件不被接受。什么都没有发出。样品视频有专门的位置：样品资料，在下一单元讲。",
+     "fala": "门户提示文件不被接受。什么都没有发出。样品视频有专门的位置：产品的“样品资料”框，在第 7 单元讲。",
      "alvo": {
       "texto": "文件类型不支持：请发送照片、PDF 或 Excel。",
       "exato": false
@@ -2138,17 +2705,17 @@
      "pausa": 0.6,
      "conta_passo": false,
      "sim": false,
-     "legenda": "O portal responde que o arquivo não foi aceito. Nada foi enviado. O vídeo da amostra tem lugar próprio: a amostragem, no próximo módulo."
+     "legenda": "O portal responde que o arquivo não foi aceito. Nada foi enviado. O vídeo da amostra tem lugar próprio: o quadro \"Amostragem\" do produto, que você vê no Módulo 7."
     }
    ],
    "sim": false,
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m3-c3-suavez",
+   "id": "m5-c1-suavez",
    "tipo": "cartao",
-   "capitulo": "3 · 与 Wellmix 对话",
+   "capitulo": "1 · 与 Wellmix 对话",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -2168,16 +2735,16 @@
      "legenda": "Agora você. Pause, abra a conversa de uma solicitação e mande uma mensagem."
     }
    ],
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m3-c4-cartao",
+   "id": "m5-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "4 · 答复还价",
+   "capitulo": "2 · 答复还价",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 4 部分，共 4 部分",
+    "sobretitulo": "第 2 部分，共 2 部分",
     "titulo": "答复还价",
     "subtitulo": "接受、重新报价或拒绝"
    },
@@ -2188,13 +2755,13 @@
      "legenda": "Por fim: a contraproposta da Wellmix."
     }
    ],
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m3-c4-contra",
+   "id": "m5-c2-contra",
    "tipo": "tela",
-   "capitulo": "4 · 答复还价",
+   "capitulo": "2 · 答复还价",
    "estado": "f2-m3-contra",
    "inicio": {
     "url": "/app"
@@ -2350,9 +2917,9 @@
     },
     {
      "id": "p11",
-     "fala": "只差 Wellmix 的批准。批准之后，下一项任务就来了：样品资料。",
+     "fala": "现在由 Wellmix 做决定。决定之前，它可能会要这个产品的样品，第 7 单元会讲。",
      "pausa": 0.6,
-     "legenda": "Falta só a aprovação da Wellmix. Depois dela, chega a próxima tarefa: a amostragem."
+     "legenda": "Agora a decisão é da Wellmix. Antes de decidir, ela pode pedir uma amostra do item, como você vê no Módulo 7."
     }
    ],
    "tarefa": "答复一个还价",
@@ -2362,13 +2929,13 @@
      "solucao": "新报价必须填价格。填好数值，再点击“发送新报价”。"
     }
    ],
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m3-c4-cuidado",
+   "id": "m5-c2-cuidado",
    "tipo": "tela",
-   "capitulo": "4 · 答复还价",
+   "capitulo": "2 · 答复还价",
    "estado": "f2-m3-contra",
    "inicio": {
     "url": "/app",
@@ -2457,13 +3024,13 @@
     }
    ],
    "sim": false,
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m3-c4-suavez",
+   "id": "m5-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "4 · 答复还价",
+   "capitulo": "2 · 答复还价",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -2483,42 +3050,42 @@
      "legenda": "Sua vez. Pause o vídeo e responda a uma contraproposta."
     }
    ],
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m3-z9-resumo",
+   "id": "m5-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "您已经会在门户里谈判了",
-    "subtitulo": "答复、接受或拒绝、对话，以及处理还价。"
+    "titulo": "在门户里谈判",
+    "subtitulo": "在询盘里对话，并答复还价。"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "总结一下：在产品页面答复询单，在表格里接受或拒绝，在询单里对话，并答复还价。",
-     "legenda": "Resumindo: você responde à solicitação pela tela do produto, aprova ou recusa pela tabela, conversa dentro da solicitação e responde à contraproposta."
+     "fala": "总结一下：对话就在询盘里，和产品放在一起。还价可以接受、用新的报价退回，或者拒绝。",
+     "legenda": "Resumindo: a conversa fica dentro da consulta, junto do produto. A contraproposta você aceita, devolve com outra proposta ou recusa."
     },
     {
      "id": "f2",
-     "fala": "现在请完成本单元的测验。下一单元，您将上传样品资料。",
-     "legenda": "Agora responda ao quiz deste módulo. No próximo, você envia a amostragem."
+     "fala": "现在请完成本单元的测验。下一单元：采购询盘。",
+     "legenda": "Agora responda ao quiz deste módulo. No próximo, a cotação de compra."
     }
    ],
-   "modulo": 3,
+   "modulo": 5,
    "lingua": "zh"
   },
   {
-   "id": "m4-a0-abertura",
+   "id": "m6-a0-abertura",
    "tipo": "cartao",
    "capitulo": "欢迎",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
     "titulo": "采购询盘",
-    "subtitulo": "第 4 单元"
+    "subtitulo": "第 6 单元"
    },
    "passos": [
     {
@@ -2530,13 +3097,18 @@
      "id": "f2",
      "fala": "在这里，您将学会答复这种询盘：填写价格、商务条款和技术资料，并处理还价。",
      "legenda": "Aqui você aprende a responder a essa consulta, com o preço, os termos e a ficha técnica, e a lidar com a contraproposta."
+    },
+    {
+     "id": "f3",
+     "fala": "门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。",
+     "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-c1-cartao",
+   "id": "m6-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · 答复采购询盘",
    "cartao": {
@@ -2552,11 +3124,11 @@
      "legenda": "Primeiro: responder à consulta de compra."
     }
    ],
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-c1-responder",
+   "id": "m6-c1-responder",
    "tipo": "tela",
    "capitulo": "1 · 答复采购询盘",
    "estado": "f2-m4-base",
@@ -2864,11 +3436,11 @@
    ],
    "salvar": "zh-f2-m4-s1",
    "tarefa": "答复一份采购询盘",
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-c1-suavez",
+   "id": "m6-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · 答复采购询盘",
    "sua_vez": true,
@@ -2892,11 +3464,11 @@
      "legenda": "Sua vez. Pause o vídeo e responda a uma consulta de compra."
     }
    ],
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-c2-cartao",
+   "id": "m6-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · Wellmix 的还价",
    "cartao": {
@@ -2912,11 +3484,11 @@
      "legenda": "Agora: a contraproposta da Wellmix."
     }
    ],
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-c2-contra",
+   "id": "m6-c2-contra",
    "tipo": "tela",
    "capitulo": "2 · Wellmix 的还价",
    "estado": "f2-m4-contra",
@@ -3023,11 +3595,11 @@
     }
    ],
    "tarefa": "答复采购询盘的还价",
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-c2-suavez",
+   "id": "m6-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · Wellmix 的还价",
    "sua_vez": true,
@@ -3049,11 +3621,11 @@
      "legenda": "Agora você. Pause e responda a uma contraproposta."
     }
    ],
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-c3-cartao",
+   "id": "m6-c3-cartao",
    "tipo": "cartao",
    "capitulo": "3 · 您被选中时",
    "cartao": {
@@ -3069,11 +3641,11 @@
      "legenda": "Por fim: quando a sua resposta vence."
     }
    ],
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-c3-vencedora",
+   "id": "m6-c3-vencedora",
    "tipo": "tela",
    "capitulo": "3 · 您被选中时",
    "estado": "f2-m4-vencedora",
@@ -3121,11 +3693,11 @@
     }
    ],
    "tarefa": "查看被选中的询盘",
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m4-z9-resumo",
+   "id": "m6-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
@@ -3145,24 +3717,24 @@
      "legenda": "Se a Wellmix devolver com contraproposta, ajuste e envie de novo. Agora responda ao quiz deste módulo."
     }
    ],
-   "modulo": 4,
+   "modulo": 6,
    "lingua": "zh"
   },
   {
-   "id": "m5-a0-abertura",
+   "id": "m7-a0-abertura",
    "tipo": "cartao",
    "capitulo": "欢迎",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
     "titulo": "样品资料",
-    "subtitulo": "第 5 单元"
+    "subtitulo": "第 7 单元"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "在这里，您将学会上传样品资料：在 Wellmix 接受您的报价之后，发送样品的照片和视频。",
-     "legenda": "Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra, depois que a Wellmix aprova a sua oferta."
+     "fala": "在对询盘里的某个产品做决定之前，Wellmix 可能会要样品。这里您将学会提交样品资料：样品的照片和视频。",
+     "legenda": "Antes de decidir um item da consulta, a Wellmix pode pedir uma amostra. Aqui você aprende a enviar a amostragem: as fotos e os vídeos da amostra."
     },
     {
      "id": "f2",
@@ -3170,11 +3742,11 @@
      "legenda": "E descobre o que fazer quando a amostra é reprovada."
     }
    ],
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m5-c1-cartao",
+   "id": "m7-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · 上传样品资料",
    "cartao": {
@@ -3190,11 +3762,11 @@
      "legenda": "Para começar: como enviar a amostragem."
     }
    ],
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m5-c1-enviar",
+   "id": "m7-c1-enviar",
    "tipo": "tela",
    "capitulo": "1 · 上传样品资料",
    "estado": "f2-m5-base",
@@ -3204,56 +3776,99 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Wellmix 接受了您对罐子和杯子的报价。下单之前，它想看看每个产品的样品。所以每个产品都会出现一条打样待办。",
+     "fala": "您已经答复了罐子和杯子的询单。做决定之前，Wellmix 想看每个产品的样品。这个要求不会出现在待办里：它出现在询盘里。",
      "alvo": {
-      "seletor": "main table tbody tr",
-      "contem": "询价 1 的样品：Glass jar"
+      "seletor": "main"
      },
      "acao": "mostrar",
-     "legenda": "A Wellmix aprovou as suas ofertas do pote e do copo. Antes de fazer o pedido, ela quer ver uma amostra de cada um. Por isso aparece uma pendência de amostragem para cada produto."
+     "foco": false,
+     "legenda": "Você respondeu à solicitação do pote e do copo. Antes de decidir, a Wellmix quer ver uma amostra de cada um. Esse pedido não aparece nas Pendências: ele aparece na própria consulta."
     },
     {
      "id": "p2",
-     "fala": "先从罐子开始。在它的打样那一行，点击右边的打开图标。",
+     "fala": "在菜单里，打开“我的 Book”分组。",
      "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr",
-       "contem": "询价 1 的样品：Glass jar"
-      }
+      "seletor": "aside button",
+      "contem": "我的 Book"
+     },
+     "acao": "clicar",
+     "rotulo": "我的 Book",
+     "resumo": "在菜单里打开“我的 Book”",
+     "espera": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     },
+     "legenda": "No menu, abra o grupo \"Meus books\"."
+    },
+    {
+     "id": "p2b",
+     "fala": "然后点击“询盘”。",
+     "alvo": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     },
+     "acao": "clicar",
+     "rotulo": "询盘",
+     "resumo": "点击“询盘”",
+     "espera": {
+      "url": "/app/supplier-requests$",
+      "rede": true
+     },
+     "legenda": "E clique em \"Consultas\"."
+    },
+    {
+     "id": "p2c",
+     "fala": "1 号询单已答复，正在等 Wellmix。用这一行最后的图标打开它。",
+     "alvo": {
+      "seletor": "main a[data-supplier-request-open]"
      },
      "acao": "clicar",
      "alvo_visual": {
       "seletor": "main table tbody tr",
-      "contem": "询价 1 的样品：Glass jar"
+      "contem": "Glass jar"
      },
-     "resumo": "在“我的待办”里，点击样品那一行的打开图标",
+     "resumo": "点击打开图标，打开询盘",
      "espera": {
-      "url": "/app/supplier-requests/",
+      "url": "/app/supplier-requests/[^/?]+$",
+      "rede": true
+     },
+     "legenda": "A solicitação número 1 está respondida, esperando a Wellmix. Abra pelo ícone no fim da linha."
+    },
+    {
+     "id": "p2d",
+     "fala": "先从罐子开始：用它那一行的“打开产品”图标。",
+     "alvo": {
+      "seletor": "[data-supplier-table-row]:has-text(\"Glass jar\") [data-supplier-table-open]"
+     },
+     "acao": "clicar",
+     "rotulo": "打开产品",
+     "rotulo_lado": "acima",
+     "resumo": "点击“打开产品”图标",
+     "espera": {
+      "url": "view=item",
       "seletor": "#amostragem",
       "rede": true
      },
-     "legenda": "Comece pelo pote. Na linha da amostragem dele, clique no ícone de abrir, à direita."
+     "zoom": 1.4,
+     "legenda": "Comece pelo pote: use o ícone \"Abrir produto\" da linha dele."
     },
     {
      "id": "p3",
-     "fala": "您会直接进入“样品”卡片。它显示轮次和提交期限。",
+     "fala": "往下滑到页面底部的“样品资料”框。Wellmix 要样品时，它就会出现。标签显示“等待样品”和轮次。",
      "alvo": {
       "seletor": "#amostragem"
      },
      "acao": "mostrar",
      "foco": false,
-     "legenda": "Você cai direto no cartão \"Amostragem\". Ele mostra a rodada e o prazo para enviar."
+     "legenda": "Desça até o quadro \"Amostragem\", no fim da tela. Ele aparece quando a Wellmix pede a amostra. O selo mostra \"Esperando a amostra\" e a rodada."
     },
     {
      "id": "p4",
-     "fala": "样品是这个产品的 3D 打印样品。您发送它的照片和视频，展示细节、尺寸和配合。实物样品不用寄。",
+     "fala": "样品是这个产品用 3D 打印机做的样品。您发它的照片和视频，展示细节、尺寸和配合。实物样品不用寄。也不用等 Wellmix 做决定。",
      "alvo": {
       "texto": "实物样品无需寄送。",
       "exato": false
      },
      "acao": "mostrar",
-     "legenda": "A amostra é a do item, feita em impressora 3D. Você manda fotos e vídeos dela, mostrando detalhes, medidas e encaixes. A amostra física não é enviada."
+     "legenda": "A amostra é a do item, feita em impressora 3D. Você manda fotos e vídeos dela, mostrando detalhes, medidas e encaixes. A amostra física não é enviada. E não precisa esperar a decisão da Wellmix."
     },
     {
      "id": "p5",
@@ -3373,8 +3988,18 @@
      "acao": "mostrar",
      "rotulo": "状态",
      "rotulo_lado": "abaixo",
-     "pausa": 0.6,
      "legenda": "Enviada. O selo agora diz \"Esperando a validação da Wellmix\". Ela confere e avisa você."
+    },
+    {
+     "id": "p13",
+     "fala": "杯子也照样做。注意：样品资料只在询盘谈判期间进行。Wellmix 批准这个产品后，样品资料就结束了。",
+     "alvo": {
+      "seletor": "#amostragem"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6,
+     "legenda": "Faça o mesmo no copo. Atenção: a amostragem só corre enquanto a consulta está em negociação. Quando a Wellmix aprova o item, ela se encerra."
     }
    ],
    "salvar": "zh-f2-m5-s1",
@@ -3389,28 +4014,34 @@
      "solucao": "每个文件最大 50 MB。请录制更短的视频，再添加一次。"
     }
    ],
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m5-c1-cuidado",
+   "id": "m7-c1-cuidado",
    "tipo": "tela",
    "capitulo": "1 · 上传样品资料",
    "estado": "zh-f2-m5-s1",
    "inicio": {
-    "url": "/app",
+    "url": "/app/supplier-requests",
     "antes": [
      {
       "acao": "clicar",
       "alvo": {
-       "seletor": "a[data-open-link]",
-       "dentro": {
-        "seletor": "main table tbody tr",
-        "contem": "询价 1 的样品：Glass cup"
-       }
+       "seletor": "main a[data-supplier-request-open]"
       },
       "espera": {
-       "url": "/app/supplier-requests/",
+       "url": "/app/supplier-requests/[^/?]+$",
+       "rede": true
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "[data-supplier-table-row]:has-text(\"Glass cup\") [data-supplier-table-open]"
+      },
+      "espera": {
+       "url": "view=item",
        "seletor": "#amostragem",
        "rede": true
       }
@@ -3475,11 +4106,11 @@
     }
    ],
    "sim": false,
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m5-c1-suavez",
+   "id": "m7-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · 上传样品资料",
    "sua_vez": true,
@@ -3488,8 +4119,8 @@
     "tipo": "suavez",
     "titulo": "上传样品资料",
     "itens": [
-     "在“我的待办”里，点击样品那一行的打开图标",
-     "点击“添加照片或视频”，一次选择一个文件",
+     "在“询盘”里打开询单，点击“打开产品”图标",
+     "在“样品资料”框里，点击“添加照片或视频”，一次选一个文件",
      "核对这一轮的列表",
      "点击“提交验证”"
     ]
@@ -3501,11 +4132,11 @@
      "legenda": "Agora é com você: pause o vídeo e envie uma amostragem."
     }
    ],
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m5-c2-cartao",
+   "id": "m7-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · 样品被驳回：新一轮",
    "cartao": {
@@ -3521,11 +4152,11 @@
      "legenda": "Agora: quando a amostra é reprovada."
     }
    ],
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m5-c2-rodada",
+   "id": "m7-c2-rodada",
    "tipo": "tela",
    "capitulo": "2 · 样品被驳回：新一轮",
    "estado": "f2-m5-reprovada",
@@ -3535,36 +4166,56 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Wellmix 会核对每个样品。您也提交了杯子的样品。罐子的样品通过了，杯子的退回来了：待办又出现了，提示样品被驳回。",
+     "fala": "Wellmix 会核对每个样品。您也发了杯子的样品。罐子的样品通过了。杯子的被退回了，通知会出现在铃铛里。",
      "alvo": {
-      "seletor": "main table tbody tr",
-      "contem": "询价 1 的样品：Glass cup"
+      "seletor": "header a[href='/app/notifications']"
      },
      "acao": "mostrar",
-     "legenda": "A Wellmix confere cada amostra. Você enviou também a do copo. A do pote foi aprovada. A do copo voltou: a pendência reaparece, avisando que a amostra foi reprovada."
+     "rotulo": "通知",
+     "rotulo_lado": "esquerda",
+     "legenda": "A Wellmix confere cada amostra. Você enviou também a do copo. A do pote foi aprovada. A do copo voltou, e o aviso chega no sino."
     },
     {
      "id": "p2",
-     "fala": "在这一行，点击右边的打开图标。",
+     "fala": "点击铃铛。",
      "alvo": {
-      "seletor": "a[data-open-link]",
-      "dentro": {
-       "seletor": "main table tbody tr",
-       "contem": "询价 1 的样品：Glass cup"
-      }
+      "seletor": "header a[href='/app/notifications']"
      },
      "acao": "clicar",
-     "alvo_visual": {
-      "seletor": "main table tbody tr",
-      "contem": "询价 1 的样品：Glass cup"
-     },
-     "resumo": "在“我的待办”里，点击被驳回样品的打开图标",
+     "resumo": "点击铃铛",
      "espera": {
-      "url": "/app/supplier-requests/",
+      "url": "/app/notifications",
+      "rede": true
+     },
+     "legenda": "Clique no sino."
+    },
+    {
+     "id": "p2b",
+     "fala": "“样品被驳回，请重新发送”的通知里已经写了原因。",
+     "alvo": {
+      "seletor": "main tr",
+      "contem": "amostra reprovada"
+     },
+     "acao": "mostrar",
+     "legenda": "O aviso \"amostra reprovada, envie de novo\" já traz o motivo."
+    },
+    {
+     "id": "p2c",
+     "fala": "在它那一行，点击“去处理”。",
+     "alvo": {
+      "seletor": "[data-notification-open]",
+      "contem": "amostra reprovada"
+     },
+     "acao": "clicar",
+     "rotulo": "去处理",
+     "rotulo_lado": "esquerda",
+     "resumo": "在“样品被驳回”的通知里，点击“去处理”",
+     "espera": {
+      "url": "view=item",
       "seletor": "#amostragem",
       "rede": true
      },
-     "legenda": "Na linha dela, clique no ícone de abrir, à direita."
+     "legenda": "Na linha dele, clique em \"Resolver\"."
     },
     {
      "id": "p3",
@@ -3579,13 +4230,13 @@
     },
     {
      "id": "p4",
-     "fala": "原因写在卡片里。这里，有两件的边缘有缺口，Wellmix 要求拍另一件的照片。",
+     "fala": "原因也写在框里。这里，有两件的边缘有缺口，Wellmix 要另一件的照片。",
      "alvo": {
       "texto": "A borda veio lascada em duas peças.",
       "exato": false
      },
      "acao": "mostrar",
-     "legenda": "E o motivo vem escrito no cartão. Aqui, a borda veio lascada em duas peças, e a Wellmix pede fotos de outra peça."
+     "legenda": "E o motivo vem escrito no quadro. Aqui, a borda veio lascada em duas peças, e a Wellmix pede fotos de outra peça."
     },
     {
      "id": "p5",
@@ -3674,22 +4325,22 @@
     },
     {
      "id": "p9",
-     "fala": "Wellmix 批准后，标签会显示“样品已批准”。之后它才会创建产品，并生成采购订单。",
+     "fala": "Wellmix 批准后，标签会变成“样品已批准”，然后它对这个产品做决定。产品批准后，样品资料就结束了。",
      "alvo": {
       "seletor": "#amostragem"
      },
      "acao": "mostrar",
      "foco": false,
      "pausa": 0.6,
-     "legenda": "Quando a Wellmix aprovar, o selo passa a dizer \"Amostra aprovada\". Só depois disso ela cria o produto e gera o pedido de compra."
+     "legenda": "Quando a Wellmix aprovar, o selo passa a dizer \"Amostra aprovada\", e ela decide o item. Com o item aprovado, a amostragem se encerra."
     }
    ],
    "tarefa": "发送被驳回样品的新一轮资料",
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m5-c2-suavez",
+   "id": "m7-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · 样品被驳回：新一轮",
    "sua_vez": true,
@@ -3698,8 +4349,8 @@
     "tipo": "suavez",
     "titulo": "发送新一轮资料",
     "itens": [
-     "在“我的待办”里，点击被驳回样品的打开图标",
-     "阅读卡片里的原因",
+     "在铃铛里找到“样品被驳回”的通知，点击“去处理”",
+     "在“样品资料”框里阅读原因",
      "用“添加照片或视频”添加缺少的文件",
      "点击“提交验证”"
     ]
@@ -3711,11 +4362,11 @@
      "legenda": "Sua vez. Pause o vídeo e envie a nova rodada de uma amostra."
     }
    ],
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m5-z9-resumo",
+   "id": "m7-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
@@ -3726,8 +4377,8 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "总结一下：报价被接受后，您发送样品的照片和视频。如果被驳回，阅读原因，再发送新一轮。",
-     "legenda": "Resumindo: depois da aprovação, você envia fotos e vídeos da amostra. Se ela for reprovada, você lê o motivo e envia a nova rodada."
+     "fala": "总结一下：Wellmix 要样品时，您在产品页面的“样品资料”框里发照片和视频，不用等它做决定。如果被驳回，阅读原因，然后提交新一轮。",
+     "legenda": "Resumindo: quando a Wellmix pede a amostra, você envia fotos e vídeos pelo quadro \"Amostragem\", na tela do produto, sem esperar a decisão. Se ela for reprovada, você lê o motivo e envia a nova rodada."
     },
     {
      "id": "f2",
@@ -3735,46 +4386,41 @@
      "legenda": "Agora responda ao quiz deste módulo. No próximo, chega o pedido de compra."
     }
    ],
-   "modulo": 5,
+   "modulo": 7,
    "lingua": "zh"
   },
   {
-   "id": "m6-a0-abertura",
+   "id": "m8-a0-abertura",
    "tipo": "cartao",
    "capitulo": "欢迎",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "采购订单",
-    "subtitulo": "第 6 单元"
+    "titulo": "采购订单：刀模和样品",
+    "subtitulo": "第 8 单元"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "样品已经批准，Wellmix 下了采购订单。在这里，您将学会生产开始前由您负责的事项。",
-     "legenda": "A amostra foi aprovada e a Wellmix emitiu o pedido de compra. Aqui você aprende o que é seu até a produção começar."
+     "fala": "Wellmix 批准了您的产品，并创建了采购订单。这里您将学会订单的前两项任务：刀模，以及接受样品订单。",
+     "legenda": "A Wellmix aprovou os seus itens e criou o pedido de compra. Aqui você aprende as duas primeiras tarefas do pedido: o Die Cut e o aceite do pedido de amostras."
     },
     {
      "id": "f2",
-     "fala": "一共四项任务：刀模、接受样品订单、签署合同，以及确认收到定金。",
-     "legenda": "São quatro tarefas: o Die Cut, o aceite do pedido de amostras, a assinatura do contrato e a confirmação do sinal."
-    },
-    {
-     "id": "f3",
-     "fala": "注意：门户的这一部分会在下一个上线阶段开放。如果您现在还看不到，等 Wellmix 开放后就会出现。",
-     "legenda": "Atenção: esta parte do portal abre numa próxima fase do go-live. Se ainda não aparece para você, ela vai aparecer quando a Wellmix liberar."
+     "fala": "门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。",
+     "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
-   "modulo": 6,
+   "modulo": 8,
    "lingua": "zh"
   },
   {
-   "id": "m6-c1-cartao",
+   "id": "m8-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · 刀模",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 1 部分，共 4 部分",
+    "sobretitulo": "第 1 部分，共 2 部分",
     "titulo": "刀模",
     "subtitulo": "外箱刀模、高清照片、起订量和交期"
    },
@@ -3785,11 +4431,11 @@
      "legenda": "Primeiro: o Die Cut."
     }
    ],
-   "modulo": 6,
+   "modulo": 8,
    "lingua": "zh"
   },
   {
-   "id": "m6-c1-diecut",
+   "id": "m8-c1-diecut",
    "tipo": "tela",
    "capitulo": "1 · 刀模",
    "estado": "f2-m6-diecut",
@@ -3948,11 +4594,11 @@
      "solucao": "每个文件最大 50 MB。请压缩文件后重新上传。"
     }
    ],
-   "modulo": 6,
+   "modulo": 8,
    "lingua": "zh"
   },
   {
-   "id": "m6-c1-cuidado",
+   "id": "m8-c1-cuidado",
    "tipo": "tela",
    "capitulo": "1 · 刀模",
    "estado": "f2-m6-diecut",
@@ -4032,11 +4678,11 @@
     }
    ],
    "sim": false,
-   "modulo": 6,
+   "modulo": 8,
    "lingua": "zh"
   },
   {
-   "id": "m6-c1-suavez",
+   "id": "m8-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · 刀模",
    "sua_vez": true,
@@ -4058,16 +4704,16 @@
      "legenda": "Agora é com você: pause o vídeo e faça o Die Cut de um pedido."
     }
    ],
-   "modulo": 6,
+   "modulo": 8,
    "lingua": "zh"
   },
   {
-   "id": "m6-c2-cartao",
+   "id": "m8-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · 接受样品订单",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 2 部分，共 4 部分",
+    "sobretitulo": "第 2 部分，共 2 部分",
     "titulo": "接受样品订单",
     "subtitulo": "一份独立于采购订单的合同"
    },
@@ -4078,11 +4724,11 @@
      "legenda": "Agora: o pedido de amostras."
     }
    ],
-   "modulo": 6,
+   "modulo": 8,
    "lingua": "zh"
   },
   {
-   "id": "m6-c2-amostras",
+   "id": "m8-c2-amostras",
    "tipo": "tela",
    "capitulo": "2 · 接受样品订单",
    "estado": "f2-m6-contrato",
@@ -4241,11 +4887,11 @@
    ],
    "salvar": "zh-f2-m6-s2",
    "tarefa": "接受样品订单",
-   "modulo": 6,
+   "modulo": 8,
    "lingua": "zh"
   },
   {
-   "id": "m6-c2-suavez",
+   "id": "m8-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · 接受样品订单",
    "sua_vez": true,
@@ -4267,16 +4913,65 @@
      "legenda": "Sua vez. Pause o vídeo e aceite um pedido de amostras."
     }
    ],
-   "modulo": 6,
+   "modulo": 8,
    "lingua": "zh"
   },
   {
-   "id": "m6-c3-cartao",
+   "id": "m8-z9-resumo",
    "tipo": "cartao",
-   "capitulo": "3 · 签署合同",
+   "capitulo": "总结",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "刀模完成，样品订单已接受",
+    "subtitulo": "刀模图、高清照片、起订量、交期和样品订单。"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "总结一下：在刀模里，您发送刀模图和高清照片，并确认起订量和交期。然后，在“合同”这一步接受样品订单。",
+     "legenda": "Resumindo: no Die Cut, você envia a faca e a foto em alta e confirma o pedido mínimo e o prazo. Depois, aceita o pedido de amostras no passo \"Contrato\"."
+    },
+    {
+     "id": "f2",
+     "fala": "现在请完成本单元的测验。下一单元：合同和定金。",
+     "legenda": "Agora responda ao quiz deste módulo. No próximo, o contrato e o sinal."
+    }
+   ],
+   "modulo": 8,
+   "lingua": "zh"
+  },
+  {
+   "id": "m9-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "欢迎",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Wellmix 门户培训 · 供应商",
+    "titulo": "采购订单：合同和定金",
+    "subtitulo": "第 9 单元"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "刀模完成、样品订单接受后，还要把订单确定下来。这里您签署合同，总是在 Wellmix 之后签，并确认收到定金。",
+     "legenda": "Com o Die Cut feito e as amostras aceitas, falta fechar o pedido. Aqui você assina o contrato, sempre depois da Wellmix, e confirma o recebimento do sinal."
+    },
+    {
+     "id": "f2",
+     "fala": "门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。",
+     "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
+    }
+   ],
+   "modulo": 9,
+   "lingua": "zh"
+  },
+  {
+   "id": "m9-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · 签署合同",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 3 部分，共 4 部分",
+    "sobretitulo": "第 1 部分，共 2 部分",
     "titulo": "签署合同",
     "subtitulo": "下载、签字、盖章并上传文件"
    },
@@ -4287,13 +4982,13 @@
      "legenda": "Agora: a assinatura do contrato."
     }
    ],
-   "modulo": 6,
+   "modulo": 9,
    "lingua": "zh"
   },
   {
-   "id": "m6-c3-contrato",
+   "id": "m9-c1-contrato",
    "tipo": "tela",
-   "capitulo": "3 · 签署合同",
+   "capitulo": "1 · 签署合同",
    "estado": "zh-f2-m6-s2",
    "inicio": {
     "url": "/app"
@@ -4416,13 +5111,13 @@
      "solucao": "请以 PDF 或照片的形式上传签好的合同，最大 50 MB。"
     }
    ],
-   "modulo": 6,
+   "modulo": 9,
    "lingua": "zh"
   },
   {
-   "id": "m6-c3-cuidado",
+   "id": "m9-c1-cuidado",
    "tipo": "tela",
-   "capitulo": "3 · 签署合同",
+   "capitulo": "1 · 签署合同",
    "estado": "zh-f2-m6-s1",
    "inicio": {
     "url": "/app"
@@ -4522,13 +5217,13 @@
     }
    ],
    "sim": false,
-   "modulo": 6,
+   "modulo": 9,
    "lingua": "zh"
   },
   {
-   "id": "m6-c3-suavez",
+   "id": "m9-c1-suavez",
    "tipo": "cartao",
-   "capitulo": "3 · 签署合同",
+   "capitulo": "1 · 签署合同",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -4548,16 +5243,16 @@
      "legenda": "Agora você. Pause o vídeo e assine o contrato de um pedido."
     }
    ],
-   "modulo": 6,
+   "modulo": 9,
    "lingua": "zh"
   },
   {
-   "id": "m6-c4-cartao",
+   "id": "m9-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "4 · 确认收到定金",
+   "capitulo": "2 · 确认收到定金",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 4 部分，共 4 部分",
+    "sobretitulo": "第 2 部分，共 2 部分",
     "titulo": "确认收到定金",
     "subtitulo": "往来账和第一笔款项"
    },
@@ -4568,13 +5263,13 @@
      "legenda": "Por fim: o sinal."
     }
    ],
-   "modulo": 6,
+   "modulo": 9,
    "lingua": "zh"
   },
   {
-   "id": "m6-c4-sinal",
+   "id": "m9-c2-sinal",
    "tipo": "tela",
-   "capitulo": "4 · 确认收到定金",
+   "capitulo": "2 · 确认收到定金",
    "estado": "f2-m6-pagamento",
    "inicio": {
     "url": "/app"
@@ -4673,13 +5368,13 @@
    ],
    "salvar": "zh-f2-m6-s4",
    "tarefa": "确认收到一笔款项",
-   "modulo": 6,
+   "modulo": 9,
    "lingua": "zh"
   },
   {
-   "id": "m6-c4-suavez",
+   "id": "m9-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "4 · 确认收到定金",
+   "capitulo": "2 · 确认收到定金",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -4699,65 +5394,65 @@
      "legenda": "Sua vez. Pause o vídeo e confirme o recebimento de um pagamento."
     }
    ],
-   "modulo": 6,
+   "modulo": 9,
    "lingua": "zh"
   },
   {
-   "id": "m6-z9-resumo",
+   "id": "m9-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
     "tipo": "encerramento",
     "titulo": "订单可以开始生产了",
-    "subtitulo": "刀模、样品订单、合同和定金。"
+    "subtitulo": "合同双方都已签署，定金已确认。"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "总结一下：您完成刀模，接受样品订单，在 Wellmix 之后签署合同，并确认收到定金。",
-     "legenda": "Resumindo: você faz o Die Cut, aceita o pedido de amostras, assina o contrato depois da Wellmix e confirma o recebimento do sinal."
+     "fala": "总结一下：您在 Wellmix 之后签署合同，在银行核对后确认收到定金。",
+     "legenda": "Resumindo: você assina o contrato depois da Wellmix e confirma o recebimento do sinal, depois de conferir no banco."
     },
     {
      "id": "f2",
-     "fala": "现在请完成本单元的测验。下一单元：生产和验货。",
-     "legenda": "Agora responda ao quiz deste módulo. No próximo, a produção e a inspeção."
+     "fala": "现在请完成本单元的测验。下一单元：生产和 ETD。",
+     "legenda": "Agora responda ao quiz deste módulo. No próximo, a produção e o ETD."
     }
    ],
-   "modulo": 6,
+   "modulo": 9,
    "lingua": "zh"
   },
   {
-   "id": "m7-a0-abertura",
+   "id": "m10-a0-abertura",
    "tipo": "cartao",
    "capitulo": "欢迎",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "生产和验货",
-    "subtitulo": "第 7 单元"
+    "titulo": "生产和预计离港日",
+    "subtitulo": "第 10 单元"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "定金确认后，生产开始。在这里，您将学会及时更新离港日期，并对完工的产品验货。",
-     "legenda": "Sinal confirmado, a produção começa. Aqui você aprende a manter a data de saída em dia e a fazer a inspeção do produto pronto."
+     "fala": "定金确认后，生产开始。这里您将学会填写生产情况和货物的离港日期，也就是 ETD，并让它保持准确。",
+     "legenda": "Sinal confirmado, a produção começa. Aqui você aprende a informar a produção e a data de saída da carga, o ETD, e a mantê-la em dia."
     },
     {
      "id": "f2",
-     "fala": "验货是每个产品一份报告，包含照片和数据，再加上生产视频和您的声明。门户的这一部分会在下一个上线阶段开放。",
-     "legenda": "A inspeção é um relatório por produto, com fotos e dados, mais o vídeo da produção e a sua declaração. Esta parte abre numa próxima fase do go-live do portal."
+     "fala": "门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。",
+     "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
-   "modulo": 7,
+   "modulo": 10,
    "lingua": "zh"
   },
   {
-   "id": "m7-c1-cartao",
+   "id": "m10-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · 生产和预计离港日",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 1 部分，共 4 部分",
+    "sobretitulo": "第 1 部分，共 2 部分",
     "titulo": "生产和预计离港日",
     "subtitulo": "货物的预计离港日期"
    },
@@ -4768,11 +5463,11 @@
      "legenda": "Para começar: a produção e a data de saída."
     }
    ],
-   "modulo": 7,
+   "modulo": 10,
    "lingua": "zh"
   },
   {
-   "id": "m7-c1-producao",
+   "id": "m10-c1-producao",
    "tipo": "tela",
    "capitulo": "1 · 生产和预计离港日",
    "estado": "f2-m7-base",
@@ -4913,7 +5608,7 @@
     },
     {
      "id": "p9",
-     "fala": "生产信息已保存。请及时更新这个日期：如果 ETD 有变化，回到这里，改正日期并写明原因。每次修改 Wellmix 都会收到通知。",
+     "fala": "生产已保存。请让这个日期保持准确：如果 ETD 变了，就带上原因修改日期，下一章会讲。",
      "alvo": {
       "seletor": "[data-production-plan] [data-production-etd]"
      },
@@ -4921,7 +5616,7 @@
      "rotulo": "ETD（预计离港）",
      "rotulo_lado": "acima",
      "pausa": 0.6,
-     "legenda": "Produção salva. Mantenha essa data em dia: se o ETD mudar, volte aqui, corrija a data e escreva o motivo. A Wellmix é avisada a cada mudança."
+     "legenda": "Produção salva. Mantenha essa data em dia: se o ETD mudar, corrija a data com o motivo, como você vê no próximo capítulo."
     }
    ],
    "salvar": "zh-f2-m7-s1",
@@ -4932,155 +5627,11 @@
      "solucao": "每次修改日期都要写原因。填写“ETD 变更原因”，再保存一次。"
     }
    ],
-   "modulo": 7,
+   "modulo": 10,
    "lingua": "zh"
   },
   {
-   "id": "m7-c1-cuidado",
-   "tipo": "tela",
-   "capitulo": "1 · 生产和预计离港日",
-   "estado": "zh-f2-m7-s1",
-   "inicio": {
-    "url": "/app",
-    "antes": [
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "aside button",
-       "contem": "订单"
-      },
-      "espera": {
-       "seletor": "aside a[href='/app/flow/order/orders']"
-      }
-     },
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "aside a[href='/app/flow/order/orders']"
-      },
-      "espera": {
-       "url": "/app/flow/order/orders",
-       "rede": true
-      }
-     },
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "main a[data-flow-orders-list]"
-      },
-      "espera": {
-       "url": "/app/orders$",
-       "rede": true
-      }
-     },
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "main table tbody tr a",
-       "n": 0
-      },
-      "espera": {
-       "url": "/purchase-order",
-       "rede": true
-      }
-     },
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "main a",
-       "contem": "订单步骤与待办"
-      },
-      "espera": {
-       "url": "/app/orders/[^/?#]+",
-       "rede": true
-      }
-     },
-     {
-      "acao": "clicar",
-      "alvo": {
-       "seletor": "button[data-tab=\"order-tab-operation\"]"
-      },
-      "espera": {
-       "seletor": "[data-production-plan]"
-      }
-     }
-    ]
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "注意一个问题。每次修改 ETD 都要写原因。",
-     "alvo": {
-      "seletor": "[data-production-plan]"
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "conta_passo": false,
-     "sim": false,
-     "legenda": "Agora um cuidado. Toda mudança do ETD pede o motivo."
-    },
-    {
-     "id": "p2",
-     "fala": "看：我把 ETD 推后五天。",
-     "alvo": {
-      "seletor": "[data-production-plan] [data-production-etd]"
-     },
-     "acao": "data",
-     "valor": "+40",
-     "rotulo": "ETD（预计离港）",
-     "rotulo_lado": "acima",
-     "conta_passo": false,
-     "sim": false,
-     "legenda": "Veja: mudo o ETD para cinco dias depois."
-    },
-    {
-     "id": "p3",
-     "fala": "不写原因就保存。",
-     "alvo": {
-      "seletor": "[data-production-plan] [data-production-save]"
-     },
-     "acao": "clicar",
-     "espera": {
-      "texto": "请填写 ETD 变更原因",
-      "rede": true
-     },
-     "conta_passo": false,
-     "sim": false,
-     "legenda": "E salvo sem escrever o motivo."
-    },
-    {
-     "id": "p4",
-     "fala": "门户要求填写 ETD 变更原因，什么都没有保存。",
-     "alvo": {
-      "texto": "请填写 ETD 变更原因",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "conta_passo": false,
-     "sim": false,
-     "legenda": "O portal pede o motivo da mudança do ETD, e nada é gravado."
-    },
-    {
-     "id": "p5",
-     "fala": "原因写在同一张卡片的“ETD 变更原因”里。填写日期、写明原因，再保存一次。",
-     "alvo": {
-      "seletor": "[data-production-plan] input[name=\"etdReason\"]"
-     },
-     "acao": "mostrar",
-     "rotulo": "ETD 变更原因",
-     "rotulo_lado": "abaixo",
-     "pausa": 0.6,
-     "conta_passo": false,
-     "sim": false,
-     "legenda": "O motivo vai no campo \"Motivo da mudança do ETD\", no mesmo cartão. Informe a data, escreva o motivo e salve de novo."
-    }
-   ],
-   "sim": false,
-   "modulo": 7,
-   "lingua": "zh"
-  },
-  {
-   "id": "m7-c1-suavez",
+   "id": "m10-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · 生产和预计离港日",
    "sua_vez": true,
@@ -5102,16 +5653,372 @@
      "legenda": "Agora é com você: pause o vídeo e informe o ETD de um pedido."
     }
    ],
-   "modulo": 7,
+   "modulo": 10,
    "lingua": "zh"
   },
   {
-   "id": "m7-c2-cartao",
+   "id": "m10-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "2 · 验货报告",
+   "capitulo": "2 · 修改 ETD",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 2 部分，共 4 部分",
+    "sobretitulo": "第 2 部分，共 2 部分",
+    "titulo": "修改 ETD",
+    "subtitulo": "新的日期，总要带上原因"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "现在：ETD 变了怎么办。",
+     "legenda": "Agora: quando o ETD muda."
+    }
+   ],
+   "modulo": 10,
+   "lingua": "zh"
+  },
+  {
+   "id": "m10-c2-mudar",
+   "tipo": "tela",
+   "capitulo": "2 · 修改 ETD",
+   "estado": "zh-f2-m7-s1",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "生产延误了，货物会晚些出发。从菜单回到“生产”卡片：打开“生产”分组。",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "生产"
+     },
+     "acao": "clicar",
+     "resumo": "在菜单里打开“生产”分组",
+     "espera": {
+      "seletor": "aside a[href='/app/flow/production/production']"
+     },
+     "legenda": "A produção atrasou e a carga vai sair depois. Volte ao cartão \"Produção\" pelo menu: abra o grupo \"Produção\"."
+    },
+    {
+     "id": "p2",
+     "fala": "然后点击“生产”。",
+     "alvo": {
+      "seletor": "aside a[href='/app/flow/production/production']"
+     },
+     "acao": "clicar",
+     "rotulo": "生产",
+     "rotulo_lado": "direita",
+     "resumo": "点击“生产”",
+     "espera": {
+      "url": "/app/flow/production/production$",
+      "rede": true
+     },
+     "legenda": "E clique em \"Produção\"."
+    },
+    {
+     "id": "p3",
+     "fala": "没有待办时，列表一开始是空的。点击“本环节全部”：那里有您正在生产的订单。",
+     "alvo": {
+      "seletor": "main a[data-flow-tab=\"all\"]"
+     },
+     "acao": "clicar",
+     "rotulo": "本环节全部",
+     "rotulo_lado": "abaixo",
+     "resumo": "点击“本环节全部”",
+     "espera": {
+      "url": "tab=all",
+      "rede": true
+     },
+     "legenda": "Sem pendência, a lista começa vazia. Clique em \"Todos no passo\": ali estão os seus pedidos em produção."
+    },
+    {
+     "id": "p4",
+     "fala": "在订单这一行，点击“查看订单”。",
+     "alvo": {
+      "seletor": "main a[data-flow-all-view]"
+     },
+     "acao": "clicar",
+     "rotulo": "查看订单",
+     "rotulo_lado": "esquerda",
+     "resumo": "在订单这一行，点击“查看订单”",
+     "espera": {
+      "url": "/app/flow/production/production/[^/?#]+",
+      "seletor": "main [data-production-etd]",
+      "rede": true
+     },
+     "legenda": "Na linha do pedido, clique em \"Ver o pedido\"."
+    },
+    {
+     "id": "p5",
+     "fala": "这就是“生产”卡片里的那张表，显示的是当前有效的 ETD。",
+     "alvo": {
+      "seletor": "main [data-production-etd]"
+     },
+     "acao": "mostrar",
+     "rotulo": "ETD（预计离港）",
+     "rotulo_lado": "acima",
+     "legenda": "É o mesmo formulário do cartão \"Produção\", com o ETD que está valendo."
+    },
+    {
+     "id": "p6",
+     "fala": "填写新的离港日期。",
+     "alvo": {
+      "seletor": "main [data-production-etd]"
+     },
+     "acao": "data",
+     "valor": "+40",
+     "rotulo": "ETD（预计离港）",
+     "rotulo_lado": "acima",
+     "resumo": "填写新的 ETD",
+     "legenda": "Informe a nova data de saída."
+    },
+    {
+     "id": "p7",
+     "fala": "在“ETD 变更原因”里，写明日期为什么变了。每次修改 ETD 都必须填写。",
+     "alvo": {
+      "seletor": "main input[name=\"etdReason\"]"
+     },
+     "acao": "digitar",
+     "valor": "Atraso na entrega do vidro pela nossa fornecedora.",
+     "rotulo": "ETD 变更原因",
+     "rotulo_lado": "abaixo",
+     "resumo": "在“ETD 变更原因”里写明原因",
+     "legenda": "Em \"Motivo da mudança do ETD\", escreva por que a data mudou. Ele é obrigatório sempre que o ETD muda."
+    },
+    {
+     "id": "p8",
+     "fala": "然后点击“保存生产信息”。",
+     "alvo": {
+      "seletor": "main [data-production-save]"
+     },
+     "acao": "clicar",
+     "rotulo": "保存生产信息",
+     "rotulo_lado": "acima",
+     "resumo": "点击“保存生产信息”",
+     "espera": {
+      "texto": "ETD 变更记录 (2)",
+      "rede": true
+     },
+     "legenda": "E clique em \"Salvar produção\"."
+    },
+    {
+     "id": "p9",
+     "fala": "已保存。这次修改记录在“ETD 变更记录”里，每次修改 Wellmix 都会收到通知。",
+     "alvo": {
+      "texto": "ETD 变更记录 (2)",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "pausa": 0.6,
+     "legenda": "Salvo. A mudança fica registrada em \"Mudanças do ETD\", e a Wellmix é avisada a cada mudança."
+    }
+   ],
+   "tarefa": "带原因修改 ETD",
+   "cuidados": [
+    {
+     "erro": "“请填写 ETD 变更原因。”",
+     "solucao": "每次修改日期都要写原因。填写“ETD 变更原因”，再保存一次。"
+    }
+   ],
+   "modulo": 10,
+   "lingua": "zh"
+  },
+  {
+   "id": "m10-c2-cuidado",
+   "tipo": "tela",
+   "capitulo": "2 · 修改 ETD",
+   "estado": "zh-f2-m7-s1",
+   "inicio": {
+    "url": "/app/flow/production/production?tab=all",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main a[data-flow-all-view]"
+      },
+      "espera": {
+       "url": "/app/flow/production/production/[^/?#]+",
+       "seletor": "main [data-production-etd]",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "现在说一个注意事项。我回到修改之前，看看不写原因会怎样。",
+     "alvo": {
+      "seletor": "main [data-production-etd]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "conta_passo": false,
+     "sim": false,
+     "legenda": "Agora um cuidado. Voltei para antes da mudança, para mostrar o que acontece sem o motivo."
+    },
+    {
+     "id": "p2",
+     "fala": "看：我把 ETD 推后五天。",
+     "alvo": {
+      "seletor": "main [data-production-etd]"
+     },
+     "acao": "data",
+     "valor": "+40",
+     "rotulo": "ETD（预计离港）",
+     "rotulo_lado": "acima",
+     "conta_passo": false,
+     "sim": false,
+     "legenda": "Veja: mudo o ETD para cinco dias depois."
+    },
+    {
+     "id": "p3",
+     "fala": "不写原因就保存。",
+     "alvo": {
+      "seletor": "main [data-production-save]"
+     },
+     "acao": "clicar",
+     "espera": {
+      "url": "error=etd_reason_required",
+      "rede": true
+     },
+     "conta_passo": false,
+     "sim": false,
+     "legenda": "E salvo sem escrever o motivo."
+    },
+    {
+     "id": "p4",
+     "fala": "注意：ETD 回到了原来的日期。没有原因，什么都没有保存。",
+     "alvo": {
+      "seletor": "main [data-production-etd]"
+     },
+     "acao": "mostrar",
+     "rotulo": "ETD（预计离港）",
+     "rotulo_lado": "acima",
+     "conta_passo": false,
+     "sim": false,
+     "legenda": "Repare: o ETD voltou para a data anterior. Sem o motivo, nada foi gravado."
+    },
+    {
+     "id": "p4b",
+     "fala": "“ETD 变更记录”也还是只有一次修改。",
+     "alvo": {
+      "seletor": "main summary",
+      "contem": "ETD 变更记录"
+     },
+     "acao": "mostrar",
+     "rotulo": "ETD 变更记录",
+     "rotulo_lado": "acima",
+     "conta_passo": false,
+     "sim": false,
+     "legenda": "E \"Mudanças do ETD\" continua com uma mudança só."
+    },
+    {
+     "id": "p5",
+     "fala": "原因填在日期下面的“ETD 变更原因”字段里。重新填写日期，写上原因，然后保存。",
+     "alvo": {
+      "seletor": "main input[name=\"etdReason\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "ETD 变更原因",
+     "rotulo_lado": "abaixo",
+     "pausa": 0.6,
+     "conta_passo": false,
+     "sim": false,
+     "legenda": "O motivo vai no campo \"Motivo da mudança do ETD\", logo abaixo da data. Informe a data de novo, escreva o motivo e salve."
+    }
+   ],
+   "sim": false,
+   "modulo": 10,
+   "lingua": "zh"
+  },
+  {
+   "id": "m10-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · 修改 ETD",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "修改 ETD",
+    "itens": [
+     "在菜单里打开“生产”，点击“生产”",
+     "点击“本环节全部”，然后在订单这一行点击“查看订单”",
+     "填写新的 ETD 并写明原因",
+     "点击“保存生产信息”"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "轮到您了。暂停视频，带上原因修改一个订单的 ETD。",
+     "legenda": "Sua vez. Pause o vídeo e mude o ETD de um pedido, com o motivo."
+    }
+   ],
+   "modulo": 10,
+   "lingua": "zh"
+  },
+  {
+   "id": "m10-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "总结",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "ETD 保持准确",
+    "subtitulo": "填写生产、ETD，以及每次修改的原因。"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "总结一下：您在“生产”卡片里填写生产和 ETD，每次修改日期都要带上原因。",
+     "legenda": "Resumindo: você informa a produção e o ETD no cartão \"Produção\", e toda mudança da data vai com o motivo."
+    },
+    {
+     "id": "f2",
+     "fala": "现在请完成本单元的测验。下一单元：验货报告。",
+     "legenda": "Agora responda ao quiz deste módulo. No próximo, o relatório de inspeção."
+    }
+   ],
+   "modulo": 10,
+   "lingua": "zh"
+  },
+  {
+   "id": "m11-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "欢迎",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Wellmix 门户培训 · 供应商",
+    "titulo": "验货报告",
+    "subtitulo": "第 11 单元"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "生产完成后，就是验货。它是每个产品一份报告，包含照片和数据，再加上生产视频和您的声明。",
+     "legenda": "Com a produção pronta, vem a inspeção. Ela é um relatório por produto, com fotos e dados, mais o vídeo da produção e a sua declaração."
+    },
+    {
+     "id": "f2",
+     "fala": "您还会学到怎么修改被 Wellmix 驳回的产品。",
+     "legenda": "Você também aprende a corrigir um produto que a Wellmix reprovou."
+    },
+    {
+     "id": "f3",
+     "fala": "门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。",
+     "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
+    }
+   ],
+   "modulo": 11,
+   "lingua": "zh"
+  },
+  {
+   "id": "m11-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · 验货报告",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "第 1 部分，共 3 部分",
     "titulo": "验货报告",
     "subtitulo": "订单中每个产品的照片和数据"
    },
@@ -5122,13 +6029,13 @@
      "legenda": "Agora: o relatório de inspeção."
     }
    ],
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c2-relatorio",
+   "id": "m11-c1-relatorio",
    "tipo": "tela",
-   "capitulo": "2 · 验货报告",
+   "capitulo": "1 · 验货报告",
    "estado": "f2-m7-relatorio",
    "inicio": {
     "url": "/app"
@@ -5507,13 +6414,13 @@
      "solucao": "只有完整的行才会提交：所有必需的照片和全部数据。补全黄色部分，再点击“保存并提交审核”。"
     }
    ],
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c2-cuidado",
+   "id": "m11-c1-cuidado",
    "tipo": "tela",
-   "capitulo": "2 · 验货报告",
+   "capitulo": "1 · 验货报告",
    "estado": "f2-m7-relatorio",
    "inicio": {
     "url": "/app",
@@ -5610,13 +6517,13 @@
     }
    ],
    "sim": false,
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c2-suavez",
+   "id": "m11-c1-suavez",
    "tipo": "cartao",
-   "capitulo": "2 · 验货报告",
+   "capitulo": "1 · 验货报告",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -5637,16 +6544,16 @@
      "legenda": "Sua vez. Pause o vídeo e preencha o relatório de inspeção de um produto."
     }
    ],
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c3-cartao",
+   "id": "m11-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "3 · 视频和声明",
+   "capitulo": "2 · 视频和声明",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 3 部分，共 4 部分",
+    "sobretitulo": "第 2 部分，共 3 部分",
     "titulo": "视频和声明",
     "subtitulo": "生产视频和符合性声明"
    },
@@ -5657,13 +6564,13 @@
      "legenda": "Agora: o vídeo da produção e a declaração."
     }
    ],
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c3-video",
+   "id": "m11-c2-video",
    "tipo": "tela",
-   "capitulo": "3 · 视频和声明",
+   "capitulo": "2 · 视频和声明",
    "estado": "zh-f2-m7-s2",
    "inicio": {
     "url": "/app"
@@ -5776,13 +6683,13 @@
    ],
    "salvar": "zh-f2-m7-s3",
    "tarefa": "上传视频并声明产品符合要求",
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c3-suavez",
+   "id": "m11-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "3 · 视频和声明",
+   "capitulo": "2 · 视频和声明",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -5801,16 +6708,16 @@
      "legenda": "Agora você. Pause, envie o vídeo da produção e faça a declaração."
     }
    ],
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c4-cartao",
+   "id": "m11-c3-cartao",
    "tipo": "cartao",
-   "capitulo": "4 · 产品被驳回",
+   "capitulo": "3 · 被驳回的产品",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 4 部分，共 4 部分",
+    "sobretitulo": "第 3 部分，共 3 部分",
     "titulo": "产品被驳回",
     "subtitulo": "阅读原因，整改后重新提交"
    },
@@ -5821,13 +6728,13 @@
      "legenda": "Por fim: quando a Wellmix reprova o produto."
     }
    ],
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c4-reprovado",
+   "id": "m11-c3-reprovado",
    "tipo": "tela",
-   "capitulo": "4 · 产品被驳回",
+   "capitulo": "3 · 被驳回的产品",
    "estado": "f2-m7-reprovado",
    "inicio": {
     "url": "/app"
@@ -5935,13 +6842,13 @@
     }
    ],
    "tarefa": "整改验货中被驳回的产品",
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-c4-suavez",
+   "id": "m11-c3-suavez",
    "tipo": "cartao",
-   "capitulo": "4 · 产品被驳回",
+   "capitulo": "3 · 被驳回的产品",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -5962,23 +6869,23 @@
      "legenda": "Agora você. Pause o vídeo e corrija um produto reprovado."
     }
    ],
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m7-z9-resumo",
+   "id": "m11-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "生产跟进完毕",
-    "subtitulo": "及时的 ETD、验货报告、视频和声明。"
+    "titulo": "验货按时完成",
+    "subtitulo": "每个产品的报告、视频、声明和修改。"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "总结一下：及时更新 ETD，填写每个产品的验货报告，上传生产视频，并确认声明。",
-     "legenda": "Resumindo: você mantém o ETD em dia, preenche o relatório de inspeção de cada produto, manda o vídeo da produção e confirma a declaração."
+     "fala": "总结一下：您为每个产品填写验货报告，发送生产视频，并确认声明。",
+     "legenda": "Resumindo: você preenche o relatório de inspeção de cada produto, manda o vídeo da produção e confirma a declaração."
     },
     {
      "id": "f2",
@@ -5986,29 +6893,29 @@
      "legenda": "Se a Wellmix reprovar, você corrige, conta o que fez e envia de novo. Agora responda ao quiz deste módulo."
     }
    ],
-   "modulo": 7,
+   "modulo": 11,
    "lingua": "zh"
   },
   {
-   "id": "m8-a0-abertura",
+   "id": "m12-a0-abertura",
    "tipo": "cartao",
    "capitulo": "欢迎",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "样品和起运地集装箱",
-    "subtitulo": "第 8 单元"
+    "titulo": "订单样品",
+    "subtitulo": "第 12 单元"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "验货通过后，订单就走向装船了。在这里，您将学会登记订单样品，以及集装箱在您工厂的各个步骤。",
-     "legenda": "Inspeção aprovada, o pedido caminha para o embarque. Aqui você aprende a registrar as amostras do pedido e os passos do container na sua fábrica."
+     "fala": "验货通过后，就是订单样品：您在订单一开始接受的样品订单里的那些样品。",
+     "legenda": "Inspeção aprovada, chegam as amostras do pedido: as peças do pedido de amostras que você aceitou no começo do pedido."
     },
     {
      "id": "f2",
-     "fala": "这些登记都很简单，但要按顺序：每一步完成后，下一步才会打开。",
-     "legenda": "São registros simples, mas em ordem: cada passo abre o seguinte."
+     "fala": "这里您登记取件和两次寄送，寄往巴西和中国，并确认从设计公司寄回的样品已归还。",
+     "legenda": "Aqui você registra a retirada e os dois envios, ao Brasil e à China, e valida a devolução da amostra que volta da agência."
     },
     {
      "id": "f3",
@@ -6016,16 +6923,16 @@
      "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
-   "modulo": 8,
+   "modulo": 12,
    "lingua": "zh"
   },
   {
-   "id": "m8-c1-cartao",
+   "id": "m12-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · 订单样品",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 1 部分，共 4 部分",
+    "sobretitulo": "第 1 部分，共 2 部分",
     "titulo": "订单样品",
     "subtitulo": "取样、寄往巴西和寄往中国"
    },
@@ -6036,11 +6943,11 @@
      "legenda": "Primeiro: as amostras do pedido."
     }
    ],
-   "modulo": 8,
+   "modulo": 12,
    "lingua": "zh"
   },
   {
-   "id": "m8-c1-amostras",
+   "id": "m12-c1-amostras",
    "tipo": "tela",
    "capitulo": "1 · 订单样品",
    "estado": "f2-m8-amostras",
@@ -6230,11 +7137,11 @@
    ],
    "salvar": "zh-f2-m8-s1",
    "tarefa": "登记取样和样品寄送",
-   "modulo": 8,
+   "modulo": 12,
    "lingua": "zh"
   },
   {
-   "id": "m8-c1-suavez",
+   "id": "m12-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · 订单样品",
    "sua_vez": true,
@@ -6256,16 +7163,16 @@
      "legenda": "Agora é com você: pause o vídeo e registre as amostras de um pedido."
     }
    ],
-   "modulo": 8,
+   "modulo": 12,
    "lingua": "zh"
   },
   {
-   "id": "m8-c2-cartao",
+   "id": "m12-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · 确认样品退回",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 2 部分，共 4 部分",
+    "sobretitulo": "第 2 部分，共 2 部分",
     "titulo": "确认样品退回",
     "subtitulo": "中国的样品退回，随货出运"
    },
@@ -6276,11 +7183,11 @@
      "legenda": "Agora: a devolução da amostra."
     }
    ],
-   "modulo": 8,
+   "modulo": 12,
    "lingua": "zh"
   },
   {
-   "id": "m8-c2-devolucao",
+   "id": "m12-c2-devolucao",
    "tipo": "tela",
    "capitulo": "2 · 确认样品退回",
    "estado": "f2-m8-devolucao",
@@ -6370,11 +7277,11 @@
    ],
    "salvar": "zh-f2-m8-s2",
    "tarefa": "确认样品退回",
-   "modulo": 8,
+   "modulo": 12,
    "lingua": "zh"
   },
   {
-   "id": "m8-c2-suavez",
+   "id": "m12-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · 确认样品退回",
    "sua_vez": true,
@@ -6396,16 +7303,70 @@
      "legenda": "Sua vez. Pause o vídeo e valide a devolução de uma amostra."
     }
    ],
-   "modulo": 8,
+   "modulo": 12,
    "lingua": "zh"
   },
   {
-   "id": "m8-c3-cartao",
+   "id": "m12-z9-resumo",
    "tipo": "cartao",
-   "capitulo": "3 · 空柜到达工厂",
+   "capitulo": "总结",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "样品已寄出并归还",
+    "subtitulo": "取件、寄送和确认归还。"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "总结一下：您登记样品的取件和寄送，附上快递单号和凭证，并确认样品已归还。",
+     "legenda": "Resumindo: você registra a retirada e os envios das amostras, com rastreio e comprovante, e valida a devolução da amostra."
+    },
+    {
+     "id": "f2",
+     "fala": "现在请完成本单元的测验。下一单元：起运地的集装箱。",
+     "legenda": "Agora responda ao quiz deste módulo. No próximo, o container na origem."
+    }
+   ],
+   "modulo": 12,
+   "lingua": "zh"
+  },
+  {
+   "id": "m13-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "欢迎",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Wellmix 门户培训 · 供应商",
+    "titulo": "起运地的集装箱",
+    "subtitulo": "第 13 单元"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "订舱确认后，空集装箱会送到您的工厂。这里您登记它的每一步：空柜、装柜、铅封和到港。",
+     "legenda": "Com a reserva no navio confirmada, o container vazio vai para a sua fábrica. Aqui você registra cada passo dele: vazio, carregado, lacrado e no porto."
+    },
+    {
+     "id": "f2",
+     "fala": "这些登记都很简单，但要按顺序：每一步完成后，下一步才会打开。",
+     "legenda": "São registros simples, mas em ordem: cada passo abre o seguinte."
+    },
+    {
+     "id": "f3",
+     "fala": "门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。",
+     "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
+    }
+   ],
+   "modulo": 13,
+   "lingua": "zh"
+  },
+  {
+   "id": "m13-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · 空柜到达工厂",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 3 部分，共 4 部分",
+    "sobretitulo": "第 1 部分，共 2 部分",
     "titulo": "空柜到达工厂",
     "subtitulo": "集装箱到达，以及空柜的照片"
    },
@@ -6416,13 +7377,13 @@
      "legenda": "Agora: o container na sua fábrica."
     }
    ],
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m8-c3-vazio",
+   "id": "m13-c1-vazio",
    "tipo": "tela",
-   "capitulo": "3 · 空柜到达工厂",
+   "capitulo": "1 · 空柜到达工厂",
    "estado": "f2-m8-container",
    "inicio": {
     "url": "/app"
@@ -6554,13 +7515,13 @@
    ],
    "salvar": "zh-f2-m8-s3",
    "tarefa": "登记空柜到达工厂",
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m8-c3-suavez",
+   "id": "m13-c1-suavez",
    "tipo": "cartao",
-   "capitulo": "3 · 空柜到达工厂",
+   "capitulo": "1 · 空柜到达工厂",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -6580,16 +7541,16 @@
      "legenda": "Agora você. Pause o vídeo e registre a chegada de um container."
     }
    ],
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m8-c4-cartao",
+   "id": "m13-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "4 · 装柜、铅封和到港",
+   "capitulo": "2 · 装柜、铅封和到港",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 4 部分，共 4 部分",
+    "sobretitulo": "第 2 部分，共 2 部分",
     "titulo": "装柜、铅封和到港",
     "subtitulo": "集装箱的最后三步"
    },
@@ -6600,13 +7561,13 @@
      "legenda": "Por fim: carregamento, lacre e porto."
     }
    ],
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m8-c4-carregamento",
+   "id": "m13-c2-carregamento",
    "tipo": "tela",
-   "capitulo": "4 · 装柜、铅封和到港",
+   "capitulo": "2 · 装柜、铅封和到港",
    "estado": "f2-m9-base",
    "inicio": {
     "url": "/app"
@@ -6711,13 +7672,13 @@
      "solucao": "集装箱的步骤顺序是固定的。请先提交上一步。"
     }
    ],
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m8-c4-cuidado",
+   "id": "m13-c2-cuidado",
    "tipo": "tela",
-   "capitulo": "4 · 装柜、铅封和到港",
+   "capitulo": "2 · 装柜、铅封和到港",
    "estado": "f2-m8-recusado",
    "inicio": {
     "url": "/app",
@@ -6780,13 +7741,13 @@
     }
    ],
    "sim": false,
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m8-c4-lacre",
+   "id": "m13-c2-lacre",
    "tipo": "tela",
-   "capitulo": "4 · 装柜、铅封和到港",
+   "capitulo": "2 · 装柜、铅封和到港",
    "estado": "f2-m8-lacre",
    "inicio": {
     "url": "/app"
@@ -6911,13 +7872,13 @@
    ],
    "salvar": "zh-f2-m8-s4",
    "tarefa": "登记铅封和到港",
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m8-c4-suavez",
+   "id": "m13-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "4 · 装柜、铅封和到港",
+   "capitulo": "2 · 装柜、铅封和到港",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -6937,23 +7898,23 @@
      "legenda": "Sua vez. Pause o vídeo e registre o carregamento de um container."
     }
    ],
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m8-z9-resumo",
+   "id": "m13-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
     "tipo": "encerramento",
     "titulo": "集装箱已封柜到港",
-    "subtitulo": "样品已寄出，退回已确认，集装箱五个步骤完成。"
+    "subtitulo": "起运地集装箱的五个步骤。"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "总结一下：您登记取样和样品寄送，确认样品退回，然后跟进集装箱：空柜、装柜、封柜和到港。",
-     "legenda": "Resumindo: você registra a retirada e os envios das amostras, valida a devolução, e depois acompanha o container: vazio, carregado, lacrado e no porto."
+     "fala": "总结一下：您登记空柜、装柜、铅封和到港。只有装柜需要等 Wellmix 审核。",
+     "legenda": "Resumindo: você registra o container vazio, o carregamento, o lacre e a chegada ao porto. Só o carregamento espera a validação da Wellmix."
     },
     {
      "id": "f2",
@@ -6961,18 +7922,18 @@
      "legenda": "Agora responda ao quiz deste módulo. No próximo, os documentos de carga."
     }
    ],
-   "modulo": 8,
+   "modulo": 13,
    "lingua": "zh"
   },
   {
-   "id": "m9-a0-abertura",
+   "id": "m14-a0-abertura",
    "tipo": "cartao",
    "capitulo": "欢迎",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
     "titulo": "货运单据",
-    "subtitulo": "第 9 单元"
+    "subtitulo": "第 14 单元"
    },
    "passos": [
     {
@@ -6996,11 +7957,11 @@
      "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c1-cartao",
+   "id": "m14-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · 装柜清单",
    "cartao": {
@@ -7016,11 +7977,11 @@
      "legenda": "Primeiro: o check list de carga."
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c1-checklist",
+   "id": "m14-c1-checklist",
    "tipo": "tela",
    "capitulo": "1 · 装柜清单",
    "estado": "f2-m9-base",
@@ -7160,11 +8121,11 @@
    ],
    "salvar": "zh-f2-m9-s1",
    "tarefa": "制作装柜清单",
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c1-suavez",
+   "id": "m14-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · 装柜清单",
    "sua_vez": true,
@@ -7186,11 +8147,11 @@
      "legenda": "Agora é com você: pause o vídeo e faça o check list de carga de um pedido."
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c2-cartao",
+   "id": "m14-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · 装箱单",
    "cartao": {
@@ -7206,11 +8167,11 @@
      "legenda": "Agora: o packing list."
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c2-packing",
+   "id": "m14-c2-packing",
    "tipo": "tela",
    "capitulo": "2 · 装箱单",
    "estado": "zh-f2-m9-s1",
@@ -7312,11 +8273,11 @@
    ],
    "salvar": "zh-f2-m9-s2",
    "tarefa": "提交装箱单",
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c2-suavez",
+   "id": "m14-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · 装箱单",
    "sua_vez": true,
@@ -7338,11 +8299,11 @@
      "legenda": "Sua vez. Pause o vídeo e envie o packing list de um pedido."
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c3-cartao",
+   "id": "m14-c3-cartao",
    "tipo": "cartao",
    "capitulo": "3 · 发票",
    "cartao": {
@@ -7358,11 +8319,11 @@
      "legenda": "Por fim: a invoice."
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c3-invoice",
+   "id": "m14-c3-invoice",
    "tipo": "tela",
    "capitulo": "3 · 发票",
    "estado": "zh-f2-m9-s2",
@@ -7496,11 +8457,11 @@
      "solucao": "发票的号码和文件都是必填的。"
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c3-cuidado",
+   "id": "m14-c3-cuidado",
    "tipo": "tela",
    "capitulo": "3 · 发票",
    "estado": "zh-f2-m9-s2",
@@ -7608,11 +8569,11 @@
     }
    ],
    "sim": false,
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-c3-suavez",
+   "id": "m14-c3-suavez",
    "tipo": "cartao",
    "capitulo": "3 · 发票",
    "sua_vez": true,
@@ -7634,11 +8595,11 @@
      "legenda": "Agora você. Pause o vídeo e envie a invoice de um pedido."
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m9-z9-resumo",
+   "id": "m14-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
@@ -7658,18 +8619,18 @@
      "legenda": "Agora responda ao quiz deste módulo. Depois dele, você aprende a acompanhar os pedidos e a registrar certificações."
     }
    ],
-   "modulo": 9,
+   "modulo": 14,
    "lingua": "zh"
   },
   {
-   "id": "m10-a0-abertura",
+   "id": "m15-a0-abertura",
    "tipo": "cartao",
    "capitulo": "欢迎",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
     "titulo": "跟进订单和认证",
-    "subtitulo": "第 10 单元"
+    "subtitulo": "第 15 单元"
    },
    "passos": [
     {
@@ -7688,11 +8649,11 @@
      "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
     }
    ],
-   "modulo": 10,
+   "modulo": 15,
    "lingua": "zh"
   },
   {
-   "id": "m10-c1-cartao",
+   "id": "m15-c1-cartao",
    "tipo": "cartao",
    "capitulo": "1 · 跟进订单",
    "cartao": {
@@ -7708,11 +8669,11 @@
      "legenda": "Primeiro: acompanhar os pedidos."
     }
    ],
-   "modulo": 10,
+   "modulo": 15,
    "lingua": "zh"
   },
   {
-   "id": "m10-c1-pedidos",
+   "id": "m15-c1-pedidos",
    "tipo": "tela",
    "capitulo": "1 · 跟进订单",
    "estado": "f2-fim",
@@ -7801,14 +8762,14 @@
     },
     {
      "id": "p5",
-     "fala": "订单很多时，用表头的筛选：按编号、产品、里程碑、状态或期限。",
+     "fala": "订单很多时，用每一列表头的筛选：订单号、状态、阶段（也就是订单的里程碑）、回复期限和品项。",
      "alvo": {
       "seletor": "[data-orders-filter=\"ph\"]"
      },
      "acao": "mostrar",
-     "rotulo": "按里程碑筛选",
+     "rotulo": "按阶段筛选",
      "rotulo_lado": "abaixo",
-     "legenda": "Com muitos pedidos, use os filtros do cabeçalho: por número, por produto, por marco, por situação ou por prazo."
+     "legenda": "Com muitos pedidos, use os filtros do cabeçalho de cada coluna: o número, o status, a situação, que é o marco do pedido, o prazo e os itens."
     },
     {
      "id": "p6",
@@ -7945,11 +8906,11 @@
     }
    ],
    "tarefa": "跟进一个订单",
-   "modulo": 10,
+   "modulo": 15,
    "lingua": "zh"
   },
   {
-   "id": "m10-c1-suavez",
+   "id": "m15-c1-suavez",
    "tipo": "cartao",
    "capitulo": "1 · 跟进订单",
    "sua_vez": true,
@@ -7972,11 +8933,11 @@
      "legenda": "Agora é com você: pause o vídeo e acompanhe um pedido pelo menu."
     }
    ],
-   "modulo": 10,
+   "modulo": 15,
    "lingua": "zh"
   },
   {
-   "id": "m10-c2-cartao",
+   "id": "m15-c2-cartao",
    "tipo": "cartao",
    "capitulo": "2 · 工厂认证",
    "cartao": {
@@ -7992,11 +8953,11 @@
      "legenda": "Agora: as certificações da fábrica."
     }
    ],
-   "modulo": 10,
+   "modulo": 15,
    "lingua": "zh"
   },
   {
-   "id": "m10-c2-certificacao",
+   "id": "m15-c2-certificacao",
    "tipo": "tela",
    "capitulo": "2 · 工厂认证",
    "estado": "f2-fim",
@@ -8006,14 +8967,14 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "工厂认证在往来账里，就是您确认定金的那个页面。它从定金的待办打开，和第 6 单元一样。",
+     "fala": "工厂认证在往来账里，就是您确认定金的那个页面。它从定金的待办打开，和第 9 单元一样。",
      "alvo": {
       "papel": "heading",
       "nome": "往来账"
      },
      "acao": "mostrar",
      "foco": false,
-     "legenda": "As certificações da fábrica ficam na Conta corrente, a mesma tela em que você confirma o sinal. Ela abre pela pendência do sinal, como no módulo 6."
+     "legenda": "As certificações da fábrica ficam na Conta corrente, a mesma tela em que você confirma o sinal. Ela abre pela pendência do sinal, como no módulo 9."
     },
     {
      "id": "p3",
@@ -8136,11 +9097,11 @@
    ],
    "salvar": "zh-f2-m10-s1",
    "tarefa": "登记一项工厂认证",
-   "modulo": 10,
+   "modulo": 15,
    "lingua": "zh"
   },
   {
-   "id": "m10-c2-suavez",
+   "id": "m15-c2-suavez",
    "tipo": "cartao",
    "capitulo": "2 · 工厂认证",
    "sua_vez": true,
@@ -8162,11 +9123,11 @@
      "legenda": "Sua vez. Pause o vídeo e registre uma certificação da fábrica."
     }
    ],
-   "modulo": 10,
+   "modulo": 15,
    "lingua": "zh"
   },
   {
-   "id": "m10-z9-resumo",
+   "id": "m15-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
@@ -8182,67 +9143,62 @@
     },
     {
      "id": "f2",
-     "fala": "至此，您已经看完了从 Book 到装船的全过程。请完成本单元的测验。下一单元介绍两种特殊情况：工厂交货采购和分批采购。",
-     "legenda": "Com isso, você viu o caminho do book ao embarque. Responda ao quiz deste módulo. O próximo mostra dois casos especiais: a compra EXW e a compra programada."
+     "fala": "到这里，您已经看完了从 Book 到装船的流程。请完成本单元的测验。后面两个单元讲两种特殊情况：工厂交货采购和分批采购。",
+     "legenda": "Com isso, você viu o caminho do book ao embarque. Responda ao quiz deste módulo. Os próximos mostram dois casos especiais: a compra EXW e a compra programada."
     }
    ],
-   "modulo": 10,
+   "modulo": 15,
    "lingua": "zh"
   },
   {
-   "id": "m11-a0-abertura",
+   "id": "m16-a0-abertura",
    "tipo": "cartao",
    "capitulo": "欢迎",
    "cartao": {
     "tipo": "abertura",
     "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "工厂交货和分批采购",
-    "subtitulo": "第 11 单元"
+    "titulo": "工厂交货采购",
+    "subtitulo": "第 16 单元"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "您已经熟悉订单的流程。本单元介绍两种会改变流程的情况：工厂交货（EXW）采购和分批采购。",
-     "legenda": "Você já conhece o caminho do pedido. Este módulo mostra dois casos que mudam esse caminho: a compra EXW e a compra programada."
+     "fala": "在工厂交货（EXW）采购里，从工厂到港口的运输不包含在您的价格里。这里您将学会用这种方式答复询盘，并登记起运地运输。",
+     "legenda": "Na compra EXW, o transporte da fábrica até o porto fica fora do seu preço. Aqui você aprende a responder a consulta nessa modalidade e a registrar o transporte na origem."
     },
     {
      "id": "f2",
-     "fala": "即使贵公司目前不涉及，也值得了解：页面一样，只是多几个步骤。",
-     "legenda": "Se a sua empresa não trabalha com eles hoje, vale conhecer: as telas são as mesmas, com alguns passos a mais."
-    },
-    {
-     "id": "f3",
-     "fala": "门户的这一部分会在下一个上线阶段开放。开放后，就按这里演示的方式操作。",
-     "legenda": "Esta parte do portal abre numa próxima fase do go-live. Quando ela abrir para você, funciona como mostramos aqui."
+     "fala": "询盘已经在门户里了。起运地运输会在下一个上线阶段开放：开放后，就按这里演示的方式操作。",
+     "legenda": "A consulta já está no portal. O transporte na origem abre numa próxima fase do go-live: quando abrir para você, funciona como mostramos aqui."
     }
    ],
-   "modulo": 11,
+   "modulo": 16,
    "lingua": "zh"
   },
   {
-   "id": "m11-c1-cartao",
+   "id": "m16-c1-cartao",
    "tipo": "cartao",
-   "capitulo": "1 · 工厂交货采购",
+   "capitulo": "1 · 用 EXW 答复",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 1 部分，共 3 部分",
-    "titulo": "工厂交货采购",
-    "subtitulo": "答复里的贸易术语，以及起运地运输"
+    "sobretitulo": "第 1 部分，共 2 部分",
+    "titulo": "用 EXW 答复",
+    "subtitulo": "在询单的答复里选择的交货方式"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "首先：工厂交货（EXW）。",
-     "legenda": "Primeiro: a modalidade EXW."
+     "fala": "首先：答复里的 EXW 方式。",
+     "legenda": "Primeiro: a modalidade EXW na resposta."
     }
    ],
-   "modulo": 11,
+   "modulo": 16,
    "lingua": "zh"
   },
   {
-   "id": "m11-c1-modalidade",
+   "id": "m16-c1-modalidade",
    "tipo": "tela",
-   "capitulo": "1 · 工厂交货采购",
+   "capitulo": "1 · 用 EXW 答复",
    "estado": "f2-exw-solicitacao",
    "inicio": {
     "url": "/app"
@@ -8393,13 +9349,59 @@
     }
    ],
    "tarefa": "按工厂交货答复询单",
-   "modulo": 11,
+   "modulo": 16,
    "lingua": "zh"
   },
   {
-   "id": "m11-c1-origem",
+   "id": "m16-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · 用 EXW 答复",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "用 EXW 答复",
+    "itens": [
+     "在“我的待办”里打开询单，点击“打开产品”图标",
+     "在“能否按要求生产？”里选择“可以”",
+     "在“贸易条款”里选择“EXW”",
+     "填写不含到港运费的单件价格，然后发送答复"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "现在轮到您了：暂停视频，用 EXW 答复一个询单。",
+     "legenda": "Agora é com você: pause o vídeo e responda a uma solicitação em EXW."
+    }
+   ],
+   "modulo": 16,
+   "lingua": "zh"
+  },
+  {
+   "id": "m16-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · 起运地运输",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "第 2 部分，共 2 部分",
+    "titulo": "起运地运输",
+    "subtitulo": "拖车公司、集装箱预计日期和费用"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "现在：起运地运输。",
+     "legenda": "Agora: o transporte na origem."
+    }
+   ],
+   "modulo": 16,
+   "lingua": "zh"
+  },
+  {
+   "id": "m16-c2-origem",
    "tipo": "tela",
-   "capitulo": "1 · 工厂交货采购",
+   "capitulo": "2 · 起运地运输",
    "estado": "f2-exw-base",
    "inicio": {
     "url": "/app"
@@ -8508,14 +9510,14 @@
     },
     {
      "id": "p8",
-     "fala": "第三步，是这段运输的费用。填写前，先核对金额下面的币种。金额框里的提示文字写的是雷亚尔，但以这里选择的币种为准。",
+     "fala": "第三步填写这段运输的费用。填写之前，先核对金额上方的币种。金额输入框里的提示写的是雷亚尔，但以这里选择的币种为准。",
      "alvo": {
       "seletor": "#container-origin-step-origin_costs select[name=\"currency\"]"
      },
      "acao": "mostrar",
      "rotulo": "币种",
      "rotulo_lado": "abaixo",
-     "legenda": "No terceiro, vão os custos desse transporte. Antes de digitar, confira a moeda, logo abaixo do valor. O texto de fundo do valor fala em reais, mas vale a moeda escolhida aqui."
+     "legenda": "No terceiro, vão os custos desse transporte. Antes de digitar, confira a moeda, logo acima do valor. O texto de fundo do valor fala em reais, mas vale a moeda escolhida aqui."
     },
     {
      "id": "p9",
@@ -8579,21 +9581,21 @@
      "solucao": "起运地运输费用要等 Wellmix 审核。审核之后，空柜这一步才会打开。"
     }
    ],
-   "modulo": 11,
+   "modulo": 16,
    "lingua": "zh"
   },
   {
-   "id": "m11-c1-suavez",
+   "id": "m16-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "1 · 工厂交货采购",
+   "capitulo": "2 · 起运地运输",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
     "tipo": "suavez",
-    "titulo": "工厂交货采购",
+    "titulo": "起运地运输",
     "itens": [
-     "在询单的答复里，在“贸易条款”中选择“EXW”",
-     "订舱之后，填写拖车公司和集装箱预计日期",
+     "在“我的待办”里打开“起运地拖车公司（EXW）”",
+     "填写拖车公司和集装箱预计日期",
      "填写运输金额，核对币种，选择凭证",
      "等 Wellmix 审核费用"
     ]
@@ -8601,20 +9603,69 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "现在轮到您了：暂停视频，为一个工厂交货订单登记起运地运输。",
-     "legenda": "Agora é com você: pause o vídeo e registre o transporte na origem de um pedido na modalidade EXW."
+     "fala": "轮到您了。暂停视频，为一个 EXW 订单登记起运地运输。",
+     "legenda": "Sua vez. Pause o vídeo e registre o transporte na origem de um pedido EXW."
     }
    ],
-   "modulo": 11,
+   "modulo": 16,
    "lingua": "zh"
   },
   {
-   "id": "m11-c2-cartao",
+   "id": "m16-z9-resumo",
    "tipo": "cartao",
-   "capitulo": "2 · 分批采购：询单",
+   "capitulo": "总结",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "工厂交货采购",
+    "subtitulo": "答复里的交货方式和起运地运输。"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "总结一下：在工厂交货采购里，您在答复里选择 EXW；订舱之后，填写拖车公司、集装箱预计日期和起运地运输费用。",
+     "legenda": "Resumindo: na compra EXW, você escolhe EXW na resposta e, depois da reserva no navio, informa a transportadora, a previsão do container e os custos do transporte na origem."
+    },
+    {
+     "id": "f2",
+     "fala": "现在请完成本单元的测验。下一单元：分批采购。",
+     "legenda": "Agora responda ao quiz deste módulo. No próximo, a compra programada."
+    }
+   ],
+   "modulo": 16,
+   "lingua": "zh"
+  },
+  {
+   "id": "m17-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "欢迎",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Wellmix 门户培训 · 供应商",
+    "titulo": "分批采购",
+    "subtitulo": "第 17 单元"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "在分批采购里，Wellmix 把数量分成几批，每批有自己的日期。这里您将学会在询盘里看分批计划，并跟进父订单和子订单。",
+     "legenda": "Na compra programada, a Wellmix divide a quantidade em várias programações, cada uma com a sua data. Aqui você aprende a ler a programação na consulta e a acompanhar o pedido pai e os pedidos filhos."
+    },
+    {
+     "id": "f2",
+     "fala": "询盘已经在门户里了。订单会在下一个上线阶段开放：开放后，就按这里演示的方式操作。",
+     "legenda": "A consulta já está no portal. Os pedidos abrem numa próxima fase do go-live: quando abrirem para você, funcionam como mostramos aqui."
+    }
+   ],
+   "modulo": 17,
+   "lingua": "zh"
+  },
+  {
+   "id": "m17-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · 分批采购：询单",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 2 部分，共 3 部分",
+    "sobretitulo": "第 1 部分，共 2 部分",
     "titulo": "分批采购",
     "subtitulo": "一次谈判，多个批次"
    },
@@ -8625,13 +9676,13 @@
      "legenda": "Agora: a compra programada."
     }
    ],
-   "modulo": 11,
+   "modulo": 17,
    "lingua": "zh"
   },
   {
-   "id": "m11-c2-solicitacao",
+   "id": "m17-c1-solicitacao",
    "tipo": "tela",
-   "capitulo": "2 · 分批采购：询单",
+   "capitulo": "1 · 分批采购：询单",
    "estado": "f2-prog-solicitacao",
    "inicio": {
     "url": "/app"
@@ -8671,13 +9722,13 @@
     },
     {
      "id": "p3",
-     "fala": "表格很宽。右边的“批数”这一列显示有几批。这里是两批。",
+     "fala": "表格很宽。“ETD”列显示每批的日期。这里有两批，用斜杠隔开。",
      "alvo": {
       "seletor": "[data-supplier-table-rounds]"
      },
      "acao": "mostrar",
      "zoom": 1.3,
-     "legenda": "A tabela é larga. Do lado direito, a coluna \"Programações\" mostra quantas são. Aqui, duas."
+     "legenda": "A tabela é larga. A coluna \"ETD\" mostra a data de cada programação. Aqui são duas, separadas por uma barra."
     },
     {
      "id": "p3b",
@@ -8728,13 +9779,13 @@
     }
    ],
    "tarefa": "在询单里查看采购计划",
-   "modulo": 11,
+   "modulo": 17,
    "lingua": "zh"
   },
   {
-   "id": "m11-c2-suavez",
+   "id": "m17-c1-suavez",
    "tipo": "cartao",
-   "capitulo": "2 · 分批采购：询单",
+   "capitulo": "1 · 分批采购：询单",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -8754,16 +9805,16 @@
      "legenda": "Sua vez. Pause o vídeo e leia a programação de compra de uma solicitação."
     }
    ],
-   "modulo": 11,
+   "modulo": 17,
    "lingua": "zh"
   },
   {
-   "id": "m11-c3-cartao",
+   "id": "m17-c2-cartao",
    "tipo": "cartao",
-   "capitulo": "3 · 父订单和子订单",
+   "capitulo": "2 · 父订单和子订单",
    "cartao": {
     "tipo": "capitulo",
-    "sobretitulo": "第 3 部分，共 3 部分",
+    "sobretitulo": "第 2 部分，共 2 部分",
     "titulo": "父订单和子订单",
     "subtitulo": "刀模只做一次；每批一份合同"
    },
@@ -8774,13 +9825,13 @@
      "legenda": "Por fim: o pedido pai e os pedidos filhos."
     }
    ],
-   "modulo": 11,
+   "modulo": 17,
    "lingua": "zh"
   },
   {
-   "id": "m11-c3-pai",
+   "id": "m17-c2-pai",
    "tipo": "tela",
-   "capitulo": "3 · 父订单和子订单",
+   "capitulo": "2 · 父订单和子订单",
    "estado": "f2-prog-filhos",
    "inicio": {
     "url": "/app"
@@ -8875,13 +9926,13 @@
     }
    ],
    "tarefa": "跟进父订单和子订单",
-   "modulo": 11,
+   "modulo": 17,
    "lingua": "zh"
   },
   {
-   "id": "m11-c3-suavez",
+   "id": "m17-c2-suavez",
    "tipo": "cartao",
-   "capitulo": "3 · 父订单和子订单",
+   "capitulo": "2 · 父订单和子订单",
    "sua_vez": true,
    "duracao_min": 4.5,
    "cartao": {
@@ -8901,529 +9952,31 @@
      "legenda": "Agora você. Pause o vídeo e abra o pedido pai a partir de um pedido filho."
     }
    ],
-   "modulo": 11,
+   "modulo": 17,
    "lingua": "zh"
   },
   {
-   "id": "m11-z9-resumo",
+   "id": "m17-z9-resumo",
    "tipo": "cartao",
    "capitulo": "总结",
    "cartao": {
     "tipo": "encerramento",
-    "titulo": "工厂交货和分批采购",
-    "subtitulo": "会改变订单流程的两种情况。"
+    "titulo": "分批采购",
+    "subtitulo": "一次谈判，一个父订单，每批一个子订单。"
    },
    "passos": [
     {
      "id": "f1",
-     "fala": "总结一下：工厂交货采购时，您要填写拖车公司、集装箱预计日期和起运地运输费用。分批采购时，父订单保存总量，每一批变成一个子订单。",
-     "legenda": "Resumindo: na compra EXW, você informa a transportadora, a previsão do container e os custos do transporte na origem. Na compra programada, o pedido pai guarda o total, e cada programação vira um pedido filho."
+     "fala": "总结一下：在分批采购里，您只答复一次，针对总量。父订单保存总量，每一批变成一个子订单。",
+     "legenda": "Resumindo: na compra programada, você responde uma vez só, para o total. O pedido pai guarda o total, e cada programação vira um pedido filho."
     },
     {
      "id": "f2",
-     "fala": "至此，您已经看完了订单的全过程。请完成本单元的测验。下一单元适合自己上传 Book 的供应商。",
-     "legenda": "Com isso, você viu o caminho inteiro do pedido. Responda ao quiz deste módulo. O próximo é para quem lança o próprio book."
+     "fala": "到这里，您已经看完了订单的整个流程。现在请完成本单元的测验，然后完成最终测验。",
+     "legenda": "Com isso, você viu o caminho inteiro do pedido. Agora responda ao quiz deste módulo e, depois, ao quiz final."
     }
    ],
-   "modulo": 11,
-   "lingua": "zh"
-  },
-  {
-   "id": "m12-a0-abertura",
-   "tipo": "cartao",
-   "capitulo": "欢迎",
-   "cartao": {
-    "tipo": "abertura",
-    "sobretitulo": "Wellmix 门户培训 · 供应商",
-    "titulo": "自己上传 Book",
-    "subtitulo": "第 12 单元"
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "如果您是 Supplier 或 Trading、Factory 或 GP，就不用等邀请：您可以自己在门户里上传 Book。",
-     "legenda": "Se você é Supplier ou Trading, Factory ou GP, não precisa esperar o convite: você mesmo lança o seu book no portal."
-    },
-    {
-     "id": "f2",
-     "fala": "在这里，您将学会上传表格、核对字段、补全缺少的内容，然后发给 Wellmix。",
-     "legenda": "Aqui você aprende a carregar a planilha, conferir os campos, completar o que faltou e enviar para a Wellmix."
-    }
-   ],
-   "modulo": 12,
-   "lingua": "zh"
-  },
-  {
-   "id": "m12-c1-cartao",
-   "tipo": "cartao",
-   "capitulo": "1 · 上传 Book",
-   "cartao": {
-    "tipo": "capitulo",
-    "sobretitulo": "第 1 部分，共 2 部分",
-    "titulo": "上传 Book",
-    "subtitulo": "从表格到提交给 Wellmix"
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "首先：上传 Book。",
-     "legenda": "Primeiro: lançar o book."
-    }
-   ],
-   "modulo": 12,
-   "lingua": "zh"
-  },
-  {
-   "id": "m12-c1-lancar",
-   "tipo": "tela",
-   "capitulo": "1 · 上传 Book",
-   "estado": "f2-m12-base",
-   "inicio": {
-    "url": "/app"
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "这是一个 Trading 账号。类型显示在下面，名字旁边：“Supplier/Trading”。Factory 和 GP 的页面也一样。",
-     "alvo": {
-      "seletor": "[data-user-role]",
-      "acima": 1
-     },
-     "acao": "mostrar",
-     "legenda": "Este é o login de um Trading. O tipo aparece aqui embaixo, ao lado do nome: \"Supplier/Trading\". Para a Factory e o GP, a tela é a mesma."
-    },
-    {
-     "id": "p2",
-     "fala": "在菜单里，打开“我的 Book”分组。",
-     "alvo": {
-      "seletor": "aside button",
-      "contem": "我的 Book"
-     },
-     "acao": "clicar",
-     "resumo": "在菜单里打开“我的 Book”",
-     "espera": {
-      "seletor": "aside a[href='/app/booking']"
-     },
-     "legenda": "No menu, abra o grupo \"Meus books\"."
-    },
-    {
-     "id": "p3",
-     "fala": "然后点击“Books”。",
-     "alvo": {
-      "seletor": "aside a[href='/app/booking']"
-     },
-     "acao": "clicar",
-     "rotulo": "Books",
-     "rotulo_lado": "direita",
-     "resumo": "点击“Books”",
-     "espera": {
-      "url": "/app/booking$",
-      "rede": true
-     },
-     "legenda": "E clique em \"Books\"."
-    },
-    {
-     "id": "p4",
-     "fala": "贵公司还没有任何 Book。要上传第一个，用“导入 Book”按钮。",
-     "alvo": {
-      "seletor": "main a[data-partner-booking-launch]"
-     },
-     "acao": "mostrar",
-     "rotulo": "导入 Book",
-     "rotulo_lado": "esquerda",
-     "legenda": "Ainda não há nenhum book da sua empresa. Para lançar o primeiro, use o botão \"Importar book\"."
-    },
-    {
-     "id": "p5",
-     "fala": "点击“导入 Book”。",
-     "alvo": {
-      "seletor": "main a[data-partner-booking-launch]"
-     },
-     "acao": "clicar",
-     "resumo": "点击“导入 Book”",
-     "espera": {
-      "url": "/app/booking/import",
-      "rede": true
-     },
-     "legenda": "Clique em \"Importar book\"."
-    },
-    {
-     "id": "p6",
-     "fala": "没有表格模板？在“下载 Book 模板”里下载。门户读取的就是这个模板的列。",
-     "alvo": {
-      "seletor": "main a[data-book-template]"
-     },
-     "acao": "passar",
-     "rotulo": "下载 Book 模板",
-     "rotulo_lado": "abaixo",
-     "resumo": "如有需要，在“下载 Book 模板”下载模板",
-     "legenda": "Não tem o modelo da planilha? Baixe em \"Baixar o modelo de book\". O portal lê as colunas desse modelo."
-    },
-    {
-     "id": "p7",
-     "fala": "在“文件”里，选择您的 Book 表格。可以一次选择多个：它们会合成一个 Book。",
-     "alvo": {
-      "seletor": "[data-partner-booking-launch-form] input[type=file]"
-     },
-     "acao": "anexar",
-     "valor": "{DEMO}/planilhas/book-ningbo-home-trading.xlsx",
-     "rotulo": "文件",
-     "rotulo_lado": "acima",
-     "resumo": "在“文件”里选择 Book 表格",
-     "legenda": "Em \"Arquivo\", escolha a planilha do seu book. Dá para escolher várias de uma vez: elas formam um book só."
-    },
-    {
-     "id": "p8",
-     "fala": "在“FOB 或 EXW”里，选择交货条件。它适用于 Book 的所有产品。",
-     "alvo": {
-      "seletor": "[data-book-incoterm]"
-     },
-     "acao": "escolher",
-     "valor": "FOB",
-     "rotulo": "FOB 或 EXW",
-     "rotulo_lado": "acima",
-     "resumo": "在“FOB 或 EXW”里选择条件",
-     "legenda": "Em \"FOB ou EXW\", escolha a condição de entrega. Ela vale para todos os itens do book."
-    },
-    {
-     "id": "p9",
-     "fala": "在“店铺号”里，填写您的店铺号。",
-     "alvo": {
-      "seletor": "[data-book-store-number]"
-     },
-     "acao": "digitar",
-     "valor": "A 154678",
-     "rotulo": "店铺号",
-     "rotulo_lado": "acima",
-     "resumo": "填写“店铺号”",
-     "legenda": "Em \"Nº da loja\", o número da sua loja."
-    },
-    {
-     "id": "p10",
-     "fala": "在“产品类型”里，填写产品的类型。和您同类的其他 Book 用同一个名称。",
-     "alvo": {
-      "seletor": "[data-book-item-type]"
-     },
-     "acao": "digitar",
-     "valor": "玻璃日用品",
-     "rotulo": "产品类型",
-     "rotulo_lado": "acima",
-     "resumo": "填写“产品类型”",
-     "legenda": "Em \"Tipo de item\", o tipo dos produtos. Use o mesmo nome dos seus outros books do mesmo tipo."
-    },
-    {
-     "id": "p11",
-     "fala": "点击“上传表格”。",
-     "alvo": {
-      "seletor": "[data-partner-booking-launch-submit]"
-     },
-     "acao": "clicar",
-     "rotulo": "上传表格",
-     "rotulo_lado": "acima",
-     "resumo": "点击“上传表格”",
-     "espera": {
-      "url": "created=1",
-      "rede": true
-     },
-     "legenda": "Clique em \"Carregar planilha\"."
-    },
-    {
-     "id": "p12",
-     "fala": "表格已经导入。表格里的所有内容都显示在页面上，供您核对和更正。每个字段在您离开时会自动保存。",
-     "alvo": {
-      "texto": "表格已上传。",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "legenda": "A planilha entrou. Tudo o que veio dela aparece na tela, para você conferir e corrigir. Cada campo grava sozinho quando você sai dele."
-    },
-    {
-     "id": "p13",
-     "fala": "门户会把必填但空着的字段标成黄色。这里，三行都缺最小起订量，也就是 MOQ。",
-     "alvo": {
-      "texto": "为空，已用黄色标出",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "legenda": "O portal pinta de amarelo os campos obrigatórios em branco. Aqui, faltou o pedido mínimo, o MOQ, nas três linhas."
-    },
-    {
-     "id": "p14",
-     "fala": "要一次填好多行，用列上方的字段。填写 MOQ：",
-     "alvo": {
-      "seletor": "[data-bulk-field=\"moq\"]"
-     },
-     "acao": "digitar",
-     "valor": "1200",
-     "rotulo": "多行的 MOQ",
-     "rotulo_lado": "acima",
-     "resumo": "在“MOQ”列上方的字段里填写数值",
-     "legenda": "Para preencher várias linhas de uma vez, use o campo acima da coluna. Digite o MOQ:"
-    },
-    {
-     "id": "p15",
-     "fala": "然后点击“载入”。没有勾选任何行时，数值会填到所有行；勾选了行时，只填到勾选的行。",
-     "alvo": {
-      "seletor": "[data-bulk-load]"
-     },
-     "acao": "clicar",
-     "rotulo": "载入",
-     "rotulo_lado": "direita",
-     "resumo": "点击“载入”",
-     "espera": {
-      "seletor": "[data-bulk-status=\"ok\"]",
-      "rede": true
-     },
-     "legenda": "e clique em \"Carregar\". Sem nenhuma linha marcada, o valor vai para todas. Com linhas marcadas, só para elas."
-    },
-    {
-     "id": "p16",
-     "fala": "好了：三行都填好了 MOQ。",
-     "alvo": {
-      "seletor": "[data-bulk-status=\"ok\"]"
-     },
-     "acao": "mostrar",
-     "legenda": "Pronto: as três linhas receberam o MOQ."
-    },
-    {
-     "id": "p17",
-     "fala": "都核对好了？点击“提交给 Wellmix 核对”。",
-     "alvo": {
-      "seletor": "[data-partner-booking-send=\"top\"]"
-     },
-     "acao": "clicar",
-     "rotulo": "提交给 Wellmix 核对",
-     "rotulo_lado": "abaixo",
-     "resumo": "点击“提交给 Wellmix 核对”",
-     "espera": {
-      "url": "sent=1",
-      "rede": true
-     },
-     "legenda": "Tudo conferido? Clique em \"Enviar para Wellmix Conferir\"."
-    },
-    {
-     "id": "p18",
-     "fala": "Book 已提交。现在由 Wellmix 核对和分析，您就只能查看了。",
-     "alvo": {
-      "seletor": "main"
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "pausa": 0.6,
-     "legenda": "Book enviado. Agora a Wellmix confere e analisa, e você passa a só consultar."
-    }
-   ],
-   "salvar": "zh-f2-m12-s1",
-   "tarefa": "自己上传 Book",
-   "cuidados": [
-    {
-     "erro": "上传表格后字段是黄色的",
-     "solucao": "这些是必填但空着的字段。提交之前，在这一行填写，或者在列上方的字段里一次填好，再点“载入”。"
-    }
-   ],
-   "conta": {
-    "email": "trading@ningbo.com",
-    "idioma": "zh"
-   },
-   "modulo": 12,
-   "lingua": "zh"
-  },
-  {
-   "id": "m12-c1-suavez",
-   "tipo": "cartao",
-   "capitulo": "1 · 上传 Book",
-   "sua_vez": true,
-   "duracao_min": 4.5,
-   "cartao": {
-    "tipo": "suavez",
-    "titulo": "上传您的 Book",
-    "itens": [
-     "在“我的 Book”的“Books”里，点击“导入 Book”",
-     "选择表格、FOB 或 EXW 条件、店铺号和产品类型",
-     "点击“上传表格”，核对字段",
-     "补全黄色字段（也可以用列上方的字段）",
-     "点击“提交给 Wellmix 核对”"
-    ]
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "轮到您了。暂停视频，上传您的 Book。",
-     "legenda": "Sua vez. Pause o vídeo e lance o seu book."
-    }
-   ],
-   "modulo": 12,
-   "lingua": "zh"
-  },
-  {
-   "id": "m12-c2-cartao",
-   "tipo": "cartao",
-   "capitulo": "2 · 跟进已提交的 Book",
-   "cartao": {
-    "tipo": "capitulo",
-    "sobretitulo": "第 2 部分，共 2 部分",
-    "titulo": "跟进已提交的 Book",
-    "subtitulo": "Wellmix 的核对，以及之后的流程"
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "接下来：跟进已提交的 Book。",
-     "legenda": "Agora: acompanhar o book enviado."
-    }
-   ],
-   "modulo": 12,
-   "lingua": "zh"
-  },
-  {
-   "id": "m12-c2-acompanhar",
-   "tipo": "tela",
-   "capitulo": "2 · 跟进已提交的 Book",
-   "estado": "f2-m12-enviado",
-   "inicio": {
-    "url": "/app"
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "在“我的 Book”的“Books”里，您的 Book 会出现在列表中。",
-     "alvo": {
-      "seletor": "aside button",
-      "contem": "我的 Book"
-     },
-     "acao": "clicar",
-     "resumo": "在菜单里打开“我的 Book”",
-     "espera": {
-      "seletor": "aside a[href='/app/booking']"
-     },
-     "legenda": "Em \"Meus books\", \"Books\", o seu book aparece na lista."
-    },
-    {
-     "id": "p2",
-     "fala": "点击“Books”。",
-     "alvo": {
-      "seletor": "aside a[href='/app/booking']"
-     },
-     "acao": "clicar",
-     "resumo": "点击“Books”",
-     "espera": {
-      "url": "/app/booking$",
-      "rede": true
-     },
-     "legenda": "Clique em \"Books\"."
-    },
-    {
-     "id": "p3",
-     "fala": "每个 Book 一行，显示状态。这里是“Wellmix 核对中”。",
-     "alvo": {
-      "texto": "Wellmix 核对中",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "legenda": "Cada book numa linha, com o status. Aqui, \"Em conferência na Wellmix\"."
-    },
-    {
-     "id": "p3b",
-     "fala": "Book 很多时，用搜索：它会在任意一列里查找。",
-     "alvo": {
-      "texto": "搜索任意列",
-      "exato": false
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "legenda": "Com muitos books, use a busca: ela procura em qualquer coluna."
-    },
-    {
-     "id": "p4",
-     "fala": "如果 Wellmix 对这些条目感兴趣，Supplier 或 Trading 会先收到采购询价，然后收到询盘，在“询盘”和待办里：也就是第 4 和第 3 单元。GP 只上传并跟进自己的 Book：询盘、采购询价和订单都不会发给 GP。",
-     "alvo": {
-      "seletor": "aside a[href='/app/supplier-requests']"
-     },
-     "acao": "mostrar",
-     "rotulo": "询盘",
-     "rotulo_lado": "direita",
-     "legenda": "Se a Wellmix se interessar pelos itens, o Supplier ou a Trading recebe a consulta de compra e depois a solicitação, em \"Consultas\" e nas pendências: os Módulos 4 e 3. O GP só lança e acompanha os books dele: consultas, cotações e pedidos não chegam para ele."
-    }
-   ],
-   "tarefa": "跟进已提交的 Book",
-   "conta": {
-    "email": "trading@ningbo.com",
-    "idioma": "zh"
-   },
-   "modulo": 12,
-   "lingua": "zh"
-  },
-  {
-   "id": "m12-c2-factory",
-   "tipo": "tela",
-   "capitulo": "2 · 跟进已提交的 Book",
-   "estado": "f2-m12-factory",
-   "inicio": {
-    "url": "/app"
-   },
-   "passos": [
-    {
-     "id": "p1",
-     "fala": "Factory 也一样。类型显示在名字下面：“Factory”。",
-     "alvo": {
-      "seletor": "[data-user-role]",
-      "acima": 1
-     },
-     "acao": "mostrar",
-     "legenda": "Para a Factory, é igual. O tipo aparece embaixo do nome: \"Factory\"."
-    },
-    {
-     "id": "p2",
-     "fala": "菜单是一样的：待办、“我的 Book”、订单和生产。上传 Book 也是用同一个“导入 Book”。",
-     "alvo": {
-      "seletor": "aside nav"
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "legenda": "O menu é o mesmo: pendências, \"Meus books\", o pedido e a produção. Lançar o book é pelo mesmo \"Importar book\"."
-    },
-    {
-     "id": "p3",
-     "fala": "注意：只有 Wellmix 在 Book 或产品上授权后，Factory 才能回复询盘、样品和采购询价。没有授权时，由 Supplier 或 Trading 与 Wellmix 对接。",
-     "alvo": {
-      "seletor": "main"
-     },
-     "acao": "mostrar",
-     "foco": false,
-     "pausa": 0.6,
-     "legenda": "Um cuidado: a Factory só responde a consultas, amostras e cotações quando a Wellmix autoriza, no book ou no produto. Sem essa autorização, quem trata com a Wellmix é o Supplier ou a Trading."
-    }
-   ],
-   "tarefa": "查看 Factory 的菜单",
-   "conta": {
-    "email": "factory@foshan.com",
-    "idioma": "zh"
-   },
-   "modulo": 12,
-   "lingua": "zh"
-  },
-  {
-   "id": "m12-z9-resumo",
-   "tipo": "cartao",
-   "capitulo": "总结",
-   "cartao": {
-    "tipo": "encerramento",
-    "titulo": "Book 已上传",
-    "subtitulo": "导入、核对、补全并提交。"
-   },
-   "passos": [
-    {
-     "id": "f1",
-     "fala": "总结一下：在“我的 Book”的“Books”里，用“导入 Book”上传表格，核对并补全黄色字段，然后提交给 Wellmix 核对。",
-     "legenda": "Resumindo: em \"Meus books\", \"Books\", use \"Importar book\", carregue a planilha, confira e complete os campos em amarelo, e envie para a Wellmix conferir."
-    },
-    {
-     "id": "f2",
-     "fala": "之后，选中的产品会作为询单发来。现在请完成本单元的测验。",
-     "legenda": "Depois, os itens escolhidos chegam como solicitações. Agora responda ao quiz deste módulo."
-    }
-   ],
-   "modulo": 12,
+   "modulo": 17,
    "lingua": "zh"
   }
  ],
