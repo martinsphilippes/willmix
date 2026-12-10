@@ -13,6 +13,7 @@ import { xlsxBytes } from "../unit/xlsx-fixture";
 const TAG = `PBS${Date.now().toString(36).toUpperCase()}`;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "DATE",
   "LOCAL",
   "SUPPLIER NAME",
@@ -47,6 +48,7 @@ const sheet = {
         cells: [
           HEADER,
           [
+            "USB",
             "2026.10.13",
             "Yiwu",
             "Shenzhen Supplier A",

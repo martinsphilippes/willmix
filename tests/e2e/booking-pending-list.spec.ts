@@ -17,6 +17,7 @@ const SUPPLIER = "Shenzhen Supplier A";
 const ROWS = 16;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "DATE",
   "LOCAL",
   "SUPPLIER NAME",
@@ -66,6 +67,7 @@ function row(n: number, blanks: string[] = []) {
     PACKAGE: "color box",
     MATERIAL: "glass",
     MOQ: "1000",
+    "FUNCTION/BATTERY/110/220": "USB",
     "PURCHASE QTY IN PCS": "3000",
   };
   for (const blank of blanks) values[blank] = "";

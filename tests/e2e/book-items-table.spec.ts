@@ -1,10 +1,4 @@
-import {
-  devices,
-  expect,
-  test,
-  type Locator,
-  type Page,
-} from "./fixtures";
+import { devices, expect, test, type Locator, type Page } from "./fixtures";
 import { fillBookMeta, login, setBookFamily } from "./helpers";
 import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
 
@@ -23,6 +17,7 @@ import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
 const SUPPLIER = "Shenzhen Supplier A";
 const ITEMS = 8;
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "DATE",
   "LOCAL",
   "SUPPLIER NAME",
@@ -49,6 +44,7 @@ const HEADER = [
 const PHOTO_COL = HEADER.indexOf("PHOTO");
 
 const line = (code: string, description: string, inner: string) => [
+  "USB",
   "2026.10.13",
   "Yiwu",
   SUPPLIER,

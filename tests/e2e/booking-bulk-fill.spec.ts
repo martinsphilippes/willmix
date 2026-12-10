@@ -15,6 +15,7 @@ const TAG = `BF${Date.now().toString(36).toUpperCase()}`;
 const ROWS = 30;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "DATE",
   "LOCAL",
   "SUPPLIER NAME",
@@ -39,6 +40,7 @@ const HEADER = [
 ];
 const code = (n: number) => `${TAG}-${String(n).padStart(2, "0")}`;
 const row = (n: number) => [
+  "USB",
   "2026.10.13",
   "Yiwu",
   "Shenzhen Supplier A",

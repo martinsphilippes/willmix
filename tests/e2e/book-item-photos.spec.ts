@@ -13,6 +13,7 @@ import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
  */
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "PHOTOS",
   "DATE",
   "LOCAL",
@@ -27,6 +28,7 @@ const HEADER = [
 ];
 
 const line = (code: string) => [
+  "USB",
   "",
   "2026.10.13",
   "Yiwu",
