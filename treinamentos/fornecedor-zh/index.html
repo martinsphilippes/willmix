@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>培训 · 供应商</title>
+<link rel="stylesheet" href="assets/player.css">
+</head>
+<body>
+<header class="topo">
+  <img src="assets/logo.svg" alt="Wellmix">
+  <div><p class="sobre">Wellmix 门户培训</p><h1 id="titulo"></h1></div>
+  <a class="guia" href="guia-rapido.html">快速指南</a>
+</header>
+<nav class="modulos" id="modulos" aria-label="单元"></nav>
+<nav class="abas" role="tablist">
+  <button role="tab" id="aba-video" aria-selected="true" data-aba="video">视频</button>
+  <button role="tab" id="aba-pratica" aria-selected="false" data-aba="pratica">练习</button>
+  <button role="tab" id="aba-quiz" aria-selected="false" data-aba="quiz">测验</button>
+</nav>
+<main>
+  <section id="painel-video" class="painel">
+    <div class="palco">
+      <video id="video" controls playsinline preload="metadata"></video>
+      <div id="suavez" class="suavez" hidden>
+        <div class="cartao">
+          <p class="sobre">轮到您了</p>
+          <h2 id="suavez-titulo"></h2>
+          <ol id="suavez-itens"></ol>
+          <div class="acoes">
+            <button id="suavez-praticar" class="secundario">在模拟中练习</button>
+            <button id="suavez-continuar" class="primario">继续</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="capitulos"><h2>章节</h2><ol id="capitulos"></ol>
+      <label class="legendas"><input type="checkbox" id="legendas" checked> 字幕（葡萄牙语）</label></aside>
+  </section>
+  <section id="painel-pratica" class="painel" hidden>
+    <div id="sim-lista" class="lista"></div>
+    <div id="sim" hidden>
+      <div class="sim-topo"><button id="sim-voltar" class="secundario">返回练习列表</button>
+        <p id="sim-passo" class="passo"></p></div>
+      <p id="sim-instrucao" class="instrucao"></p>
+      <div id="sim-tela" class="sim-tela"><img id="sim-img" alt="门户页面"><div id="sim-marca" class="sim-marca" hidden></div>
+        <form id="sim-digitar" class="sim-digitar" hidden><label for="sim-campo" id="sim-rotulo"></label>
+          <input id="sim-campo" autocomplete="off"><button class="primario">OK</button></form></div>
+      <p id="sim-dica" class="dica" role="status"></p>
+    </div>
+  </section>
+  <section id="painel-quiz" class="painel" hidden>
+    <div id="quiz"></div>
+  </section>
+</main>
+<footer class="rodape"><p>旁白为合成语音。页面在演示环境中录制，数据均为虚构。</p></footer>
+<script src="assets/dados.js"></script>
+<script src="assets/player.js"></script>
+</body>
+</html>

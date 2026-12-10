@@ -1,0 +1,4471 @@
+{
+ "papel": "equipe",
+ "conta": {
+  "email": "operador@wellmix.com",
+  "idioma": "pt"
+ },
+ "titulo": "Treinamento da Equipe Wellmix",
+ "nome": "Equipe Wellmix",
+ "modulos": [
+  {
+   "id": 1,
+   "titulo": "Primeiros passos"
+  },
+  {
+   "id": 2,
+   "titulo": "Overview do Backlog"
+  },
+  {
+   "id": 3,
+   "titulo": "Importar um book"
+  },
+  {
+   "id": 4,
+   "titulo": "Trabalhar o book"
+  },
+  {
+   "id": 5,
+   "titulo": "Fechar e travar o book"
+  },
+  {
+   "id": 6,
+   "titulo": "Importar vários books"
+  },
+  {
+   "id": 7,
+   "titulo": "Seleção de itens"
+  },
+  {
+   "id": 8,
+   "titulo": "Consulta conjunta e containers"
+  },
+  {
+   "id": 9,
+   "titulo": "Consulta"
+  },
+  {
+   "id": 10,
+   "titulo": "Pedido da consulta"
+  }
+ ],
+ "cenas": [
+  {
+   "id": "m1-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Primeiros passos",
+    "subtitulo": "Módulo 1"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Olá! Este treinamento é para a equipe da Wellmix que trabalha os books, faz a seleção dos itens e negocia com o fornecedor: o gerente de produto e o comprador."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste primeiro módulo, você aprende a entrar no portal, a se localizar no menu e a achar o que depende de você."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Entrar e se localizar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "Entrar e se localizar",
+    "subtitulo": "O login e o menu da fase 1"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: entrar e se localizar."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-entrar",
+   "tipo": "tela",
+   "capitulo": "1 · Entrar e se localizar",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/login?intro=off"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Esta é a entrada do portal. O idioma da tela fica aqui no alto: português, inglês ou chinês.",
+     "alvo": {
+      "papel": "button",
+      "nome": "Português",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "rotulo": "Idioma",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "idioma"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Digite o seu e-mail da Wellmix em \"Login ou e-mail\".",
+     "alvo": {
+      "rotulo": "Login ou e-mail"
+     },
+     "acao": "digitar",
+     "valor": "operador@wellmix.com",
+     "rotulo": "Login ou e-mail",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o seu login",
+     "acao_em": {
+      "apos": "digite"
+     },
+     "pausa": 0.6
+    },
+    {
+     "id": "p3",
+     "fala": "Em \"Senha\", a sua senha.",
+     "alvo": {
+      "rotulo": "Senha"
+     },
+     "acao": "digitar",
+     "valor": "wellmix123",
+     "rotulo": "Senha",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite a sua senha",
+     "acao_em": 1.0
+    },
+    {
+     "id": "p4",
+     "fala": "E clique em \"Entrar\".",
+     "alvo": {
+      "papel": "button",
+      "nome": "Entrar"
+     },
+     "acao": "clicar",
+     "rotulo": "Entrar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Entrar\"",
+     "espera": {
+      "url": "/app",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "O portal abre em \"Minhas pendências\": tudo o que espera por você, com o prazo.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Minhas pendências"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "À esquerda fica o menu. Ele mostra só as áreas liberadas nesta fase do portal.",
+     "alvo": {
+      "seletor": "aside nav"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "cursor": false
+    },
+    {
+     "id": "p7",
+     "fala": "Abra o grupo \"Backlog\". É nele que você trabalha.",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Backlog"
+     },
+     "acao": "clicar",
+     "rotulo": "Backlog",
+     "resumo": "Abra o grupo \"Backlog\"",
+     "espera": {
+      "seletor": "aside a[href='/app/booking/selection']"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Em \"Overview\", o andamento de tudo o que está no Backlog.",
+     "alvo": {
+      "seletor": "aside a[href='/app/flow/new-product']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Overview",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p9",
+     "fala": "\"Entrada\" traz os books: é por onde os itens chegam.",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Entrada"
+     },
+     "acao": "mostrar",
+     "rotulo": "Entrada",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p10",
+     "fala": "Em \"Seleção de itens\", você compara os itens e escolhe o que vai ser comprado. O número ao lado conta os itens à sua espera.",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking/selection']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Seleção de itens",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p11",
+     "fala": "Em \"Consulta\", a negociação com o fornecedor, item por item, até o pedido.",
+     "alvo": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Consulta",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p12",
+     "fala": "E em \"Cadastrar produto\", o cadastro do produto aprovado. Quem cadastra é o comprador e o time de cadastro; o gerente de produto só consulta.",
+     "alvo": {
+      "seletor": "aside a[href='/app/product-registration']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Cadastrar produto",
+     "rotulo_lado": "direita",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Entrar no portal",
+   "login": false,
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Pendências e avisos",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "Pendências e avisos",
+    "subtitulo": "O que depende de você, os avisos e as mensagens"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: as pendências e os avisos."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-pendencias",
+   "tipo": "tela",
+   "capitulo": "2 · Pendências e avisos",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Toda linha é uma tarefa sua. Aqui, três itens da consulta número 1: o fornecedor respondeu e a Wellmix precisa decidir.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "As tarefas vêm em ordem de prazo, as mais urgentes primeiro. Na coluna \"Faltam\", quanto tempo ainda resta.",
+     "alvo": {
+      "seletor": "main table tbody td",
+      "contem": "vence em"
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    },
+    {
+     "id": "p3",
+     "fala": "Para ir direto ao lugar da tarefa, use o ícone de abrir, no fim da linha.",
+     "alvo": {
+      "seletor": "main table tbody tr a[data-open-link]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Abrir",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "ícone"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Os avisos ficam no sino, no alto da tela. O número mostra quantos esperam por você.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "clicar",
+     "rotulo": "Avisos",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no sino",
+     "destaque_em": {
+      "em": "sino"
+     },
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Cada aviso diz o que aconteceu: aqui, as respostas do fornecedor e uma mensagem dele na solicitação número 1.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "\"Sua vez\" quer dizer que agora é com a Wellmix. O ícone de abrir leva ao lugar do aviso.",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "Mensagem na solicitação"
+     },
+     "acao": "mostrar",
+     "zoom": 1.2
+    },
+    {
+     "id": "p7",
+     "fala": "As conversas com as pessoas de fora ficam no balão de mensagens.",
+     "alvo": {
+      "seletor": "header a[href='/app/messages']"
+     },
+     "acao": "clicar",
+     "rotulo": "Mensagens",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no balão de mensagens",
+     "destaque_em": {
+      "em": "balão"
+     },
+     "espera": {
+      "url": "/app/messages",
+      "rede": true
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Em \"Nova conversa\", você abre uma conversa com uma pessoa: digite o nome, o e-mail ou a empresa. A conversa de cada item da negociação fica dentro da própria consulta.",
+     "alvo": {
+      "seletor": "[data-chat-target-input]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Pessoa (nome, e-mail ou empresa)",
+     "rotulo_lado": "abaixo"
+    },
+    {
+     "id": "p9",
+     "fala": "E o capelo, no alto, abre a página do Treinamento do Portal.",
+     "alvo": {
+      "seletor": "header a[href='/app/training']"
+     },
+     "acao": "clicar",
+     "rotulo": "Treinamento",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no capelo",
+     "destaque_em": {
+      "em": "capelo"
+     },
+     "espera": {
+      "url": "/app/training",
+      "rede": true
+     }
+    }
+   ],
+   "tarefa": "Achar o que depende de você",
+   "modulo": 1
+  },
+  {
+   "id": "m1-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · A sua conta",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "A sua conta",
+    "subtitulo": "Trocar a senha e sair"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por último: a sua conta."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c3-conta",
+   "tipo": "tela",
+   "capitulo": "3 · A sua conta",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O seu nome fica no pé do menu. Clique nele para abrir a sua conta.",
+     "alvo": {
+      "seletor": "[data-user-menu]"
+     },
+     "acao": "clicar",
+     "rotulo": "Minha conta",
+     "rotulo_lado": "direita",
+     "resumo": "Clique no seu nome, no pé do menu",
+     "espera": {
+      "texto": "Trocar senha"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Para trocar a senha, clique em \"Trocar senha\". Aqui também fica o \"Sair\".",
+     "alvo": {
+      "seletor": "a",
+      "contem": "Trocar senha"
+     },
+     "acao": "clicar",
+     "rotulo": "Trocar senha",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Trocar senha\"",
+     "espera": {
+      "url": "/app/password",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "Informe a senha atual e duas vezes a senha nova, com pelo menos oito caracteres, diferente da atual. Depois, \"Salvar senha nova\".",
+     "alvo": {
+      "seletor": "main form"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "E, se precisar ver o portal em inglês ou chinês, troque o idioma aqui no alto. Volte para \"PT\" quando quiser.",
+     "alvo": {
+      "seletor": "header [data-locale-switcher]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Idioma",
+     "rotulo_lado": "esquerda",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Trocar a senha",
+   "modulo": 1
+  },
+  {
+   "id": "m1-c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · A sua conta",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Entrar e se localizar",
+    "itens": [
+     "Entre com o seu e-mail e a sua senha",
+     "Abra o grupo \"Backlog\" no menu",
+     "Veja \"Minhas pendências\" e abra uma tarefa pelo ícone de abrir",
+     "Clique no sino e veja os avisos",
+     "No seu nome, no pé do menu, abra \"Trocar senha\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo, entre no portal e veja as suas pendências."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Primeiros passos",
+    "subtitulo": "Login, menu, pendências, avisos e a sua conta."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: as tarefas ficam em \"Minhas pendências\", com o prazo; os avisos, no sino; as conversas, no balão. O seu trabalho fica no grupo \"Backlog\" do menu."
+    },
+    {
+     "id": "f2",
+     "fala": "O texto que outra pessoa digitou em outro idioma aparece traduzido para o seu, quando a tradução automática está ligada. Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m2-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Overview do Backlog",
+    "subtitulo": "Módulo 2"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "O Backlog é a primeira parte do caminho de uma compra: do book até o pedido."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo, você aprende a ver numa tela só onde está cada book e cada consulta, e o que está parado."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · O Backlog numa tela só",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 1",
+    "titulo": "O Backlog numa tela só",
+    "subtitulo": "Números, linha do tempo, passos e a tabela"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Vamos ao Overview."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c1-overview",
+   "tipo": "tela",
+   "capitulo": "1 · O Backlog numa tela só",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No menu, abra o grupo \"Backlog\".",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Backlog"
+     },
+     "acao": "clicar",
+     "rotulo": "Backlog",
+     "resumo": "Abra o grupo \"Backlog\"",
+     "espera": {
+      "seletor": "aside a[href='/app/flow/new-product']"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "E clique em \"Overview\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/flow/new-product']"
+     },
+     "acao": "clicar",
+     "rotulo": "Overview",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Overview\"",
+     "espera": {
+      "url": "/app/flow/new-product",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "No alto, os números do bloco: quantos books e solicitações estão no Backlog, quantos atrasados, a completude média e as pendências.",
+     "alvo": {
+      "texto": "Atrasados no bloco",
+      "exato": false,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "A \"Linha do tempo geral\" mostra os quatro blocos do caminho: Backlog, Pedido, Produção e Entrega, cada um com quantos estão nele e a completude.",
+     "alvo": {
+      "seletor": "[data-flow-general-block='new-product']"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Linha do tempo geral",
+      "acima": 2
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Abaixo, os passos do Backlog: Books, Seleção de itens, Consulta e Cadastrar produto, com quantos estão em cada passo e as pendências.",
+     "alvo": {
+      "seletor": "[data-flow-timeline-step='books']"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "seletor": "[data-flow-timeline-all]",
+      "acima": 2
+     },
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "Para filtrar a tabela, clique num passo. Aqui, \"Consulta\", com três pendências.",
+     "alvo": {
+      "seletor": "[data-flow-timeline-step='negotiations']"
+     },
+     "acao": "clicar",
+     "rotulo": "Consulta",
+     "rotulo_lado": "direita",
+     "resumo": "Clique num passo para filtrar",
+     "espera": {
+      "url": "step=negotiations",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "A tabela mostra só a solicitação número 1: o fornecedor, o passo, a situação, o tempo dela no passo, o atraso e a completude.",
+     "alvo": {
+      "seletor": "main table tbody tr"
+     },
+     "acao": "mostrar",
+     "zoom": 1.2
+    },
+    {
+     "id": "p8",
+     "fala": "Clique no número para abrir a linha do tempo dela.",
+     "alvo": {
+      "seletor": "[data-flow-entity-open]"
+     },
+     "acao": "clicar",
+     "rotulo": "Solicitação nº 1",
+     "rotulo_lado": "direita",
+     "resumo": "Clique no número da solicitação",
+     "espera": {
+      "url": "/app/supplier-requests/",
+      "rede": true
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "A linha do tempo de cada consulta e de cada book mostra os passos, com a completude: aqui, o item já saiu do book e da seleção, e falta a Wellmix decidir os três itens da consulta.",
+     "alvo": {
+      "texto": "Linha do tempo",
+      "acima": 3
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ler o Overview do Backlog",
+   "modulo": 2
+  },
+  {
+   "id": "m2-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Overview do Backlog",
+    "subtitulo": "Números, linha do tempo, passos e a tabela."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: em \"Backlog\", \"Overview\", você vê o bloco inteiro; clique num passo para filtrar e no número para ver a linha do tempo de cada book ou consulta."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m3-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Importar um book",
+    "subtitulo": "Módulo 3"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "O book é a planilha de produtos que o fornecedor manda. Cada book é de um Supplier, que é quem negocia com a Wellmix, e de uma fábrica só."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo, você aprende a subir a planilha do book e a conferir o que o portal leu dela."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Subir a planilha",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Subir a planilha",
+    "subtitulo": "Arquivo, FOB ou EXW, nº da loja, Supplier e tipo de item"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: subir a planilha."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-importar",
+   "tipo": "tela",
+   "capitulo": "1 · Subir a planilha",
+   "estado": "eq-m3-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No menu, abra \"Backlog\".",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Backlog"
+     },
+     "acao": "clicar",
+     "rotulo": "Backlog",
+     "resumo": "Abra o grupo \"Backlog\"",
+     "espera": {
+      "seletor": "aside a[href='/app/booking/selection']"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Depois, \"Entrada\".",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Entrada"
+     },
+     "acao": "clicar",
+     "rotulo": "Entrada",
+     "rotulo_lado": "direita",
+     "resumo": "Abra \"Entrada\"",
+     "espera": {
+      "seletor": "aside a[href='/app/booking']"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "E clique no item \"Book\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking']"
+     },
+     "acao": "clicar",
+     "rotulo": "Book",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Book\"",
+     "espera": {
+      "url": "/app/booking$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Esta é a lista dos books. Ela já tem o book número 1, fechado.",
+     "alvo": {
+      "seletor": "main table"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p5",
+     "fala": "Para subir um book novo, clique em \"Importar book\".",
+     "alvo": {
+      "seletor": "main a[href='/app/booking/import']",
+      "contem": "Importar book"
+     },
+     "acao": "clicar",
+     "rotulo": "Importar book",
+     "rotulo_lado": "abaixo",
+     "resumo": "Clique em \"Importar book\"",
+     "espera": {
+      "url": "/app/booking/import",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Se o fornecedor ainda não tem o modelo da planilha, baixe aqui, em \"Baixar o modelo de book\", e mande para ele.",
+     "alvo": {
+      "seletor": "main a[data-book-template]"
+     },
+     "acao": "passar",
+     "rotulo": "Baixar o modelo de book",
+     "rotulo_lado": "abaixo",
+     "resumo": "Se precisar, baixe o modelo em \"Baixar o modelo de book\""
+    },
+    {
+     "id": "p7",
+     "fala": "Em \"Arquivo\", escolha a planilha do book. Dá para escolher várias planilhas: elas formam um book só.",
+     "alvo": {
+      "seletor": "[data-booking-import-form] input[type=file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/book-foshan-a154678.xlsx",
+     "rotulo": "Arquivo",
+     "rotulo_lado": "acima",
+     "resumo": "Em \"Arquivo\", escolha a planilha",
+     "espera": {
+      "rede": true,
+      "ms": 800
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Escolha a condição de entrega; aqui, FOB. Ela vale para todos os itens, mesmo que a planilha traga outra.",
+     "alvo": {
+      "seletor": "[data-book-incoterm]"
+     },
+     "acao": "escolher",
+     "valor": "FOB",
+     "rotulo": "FOB ou EXW",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha \"FOB ou EXW\""
+    },
+    {
+     "id": "p9",
+     "fala": "Digite o número da loja da fábrica. Ele é o fabricante de todas as linhas do book.",
+     "alvo": {
+      "seletor": "[data-book-store-number]"
+     },
+     "acao": "digitar",
+     "valor": "A 154678",
+     "rotulo": "Nº da loja",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o \"Nº da loja\""
+    },
+    {
+     "id": "p10",
+     "fala": "Em \"Supplier\", o fornecedor que negocia com a Wellmix. Ao digitar, o portal sugere os nomes do cadastro.",
+     "alvo": {
+      "seletor": "[data-book-supplier-name]"
+     },
+     "acao": "digitar",
+     "valor": "Shenzhen Supplier A",
+     "rotulo": "Supplier",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o \"Supplier\""
+    },
+    {
+     "id": "p11",
+     "fala": "Em \"Tipo de item\", o tipo dos produtos. Use o mesmo nome dos outros books do mesmo tipo: a lista sugere os que já existem.",
+     "alvo": {
+      "seletor": "[data-book-item-type]"
+     },
+     "acao": "digitar",
+     "valor": "Utilidades de vidro",
+     "rotulo": "Tipo de item",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o \"Tipo de item\""
+    },
+    {
+     "id": "p12",
+     "fala": "Clique em \"Importar book\".",
+     "alvo": {
+      "seletor": "[data-booking-import-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Importar book",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Importar book\"",
+     "espera": {
+      "url": "created=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p13",
+     "fala": "O book número 2 nasceu em rascunho, com os seis itens da planilha, cada um com a foto da linha dele. Só a tigela veio sem foto.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Book nº 2"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "papel": "heading",
+      "nome": "Book nº 2",
+      "acima": 2
+     },
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "eq-m3-s1",
+   "tarefa": "Importar um book",
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · O que o portal leu",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "O que o portal leu",
+    "subtitulo": "Os avisos do book recém-importado"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: conferir o que o portal leu."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-conferir",
+   "tipo": "tela",
+   "capitulo": "2 · O que o portal leu",
+   "estado": "eq-m3-s1",
+   "inicio": {
+    "url": "/app/booking",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main table tbody tr:first-child td:first-child a"
+      },
+      "espera": {
+       "url": "/app/booking/lots/",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Logo abaixo do nome, os avisos do que o portal achou na planilha.",
+     "alvo": {
+      "texto": "Dados do book",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "cursor": false,
+     "alvo_visual": {
+      "texto": "itens sem NCM",
+      "exato": false,
+      "acima": 2
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Este diz que os itens sem produto parecido no cadastro foram para o despachante classificar o NCM. O book só fecha com o NCM de todos os itens.",
+     "alvo": {
+      "texto": "foram para o despachante",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.2
+    },
+    {
+     "id": "p3",
+     "fala": "Este, em vermelho, diz que uma linha traz outro número de loja: um item de outra fábrica. Você vê como resolver no próximo módulo.",
+     "alvo": {
+      "texto": "trazem outro nº de loja",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.2
+    },
+    {
+     "id": "p4",
+     "fala": "Em \"Dados do book\", o Supplier: as consultas dos itens vão para ele. E a fábrica, que veio da planilha.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Dados do book"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "papel": "heading",
+      "nome": "Dados do book",
+      "acima": 2
+     },
+     "foco": false
+    },
+    {
+     "id": "p5",
+     "fala": "A fábrica da planilha ainda não está no cadastro. O portal mostra o que leu dela, para você conferir e cadastrar.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Fábrica da planilha sem cadastro"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "papel": "heading",
+      "nome": "Fábrica da planilha sem cadastro",
+      "acima": 2
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "E em \"Fechar o book\", tudo o que falta para fechar. É o assunto do próximo módulo.",
+     "alvo": {
+      "texto": "Falta para fechar",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.2,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Conferir o book importado",
+   "cuidados": [
+    {
+     "erro": "A planilha era de outra fábrica, ou o nº da loja foi digitado errado",
+     "solucao": "Use \"Cancelar a importação para refazer\", no aviso vermelho, e importe de novo com o nº da loja certo."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · O que o portal leu",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Importar um book",
+    "itens": [
+     "Em \"Backlog\", \"Entrada\", \"Book\", clique em \"Importar book\"",
+     "Escolha a planilha em \"Arquivo\"",
+     "Preencha \"FOB ou EXW\", \"Nº da loja\", \"Supplier\" e \"Tipo de item\"",
+     "Clique em \"Importar book\"",
+     "Leia os avisos no alto do book"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e importe um book."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Book importado",
+    "subtitulo": "Planilha, condição, loja, Supplier e tipo de item."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: o book entra por \"Importar book\". Você escolhe a planilha, a condição de entrega, o número da loja da fábrica, o Supplier e o tipo de item, e ele nasce em rascunho."
+    },
+    {
+     "id": "f2",
+     "fala": "Os avisos no alto dizem o que conferir. Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m4-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Trabalhar o book",
+    "subtitulo": "Módulo 4"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "O book importado nasce em rascunho. Antes de fechar, você confere a fábrica e completa o que a planilha não trouxe."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo, você aprende a resolver a linha de outra fábrica, a preencher as células, uma por vez ou várias juntas, e a cuidar das fotos."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Fábrica e fabricante",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "Fábrica e fabricante",
+    "subtitulo": "A linha de outra loja e a fábrica sem cadastro"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: a fábrica e o fabricante."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-fabrica",
+   "tipo": "tela",
+   "capitulo": "1 · Fábrica e fabricante",
+   "estado": "eq-m4-base",
+   "inicio": {
+    "url": "/app/booking",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main table tbody tr:first-child td:first-child a"
+      },
+      "espera": {
+       "url": "/app/booking/lots/",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "A linha do vaso está em vermelho na coluna \"Fabricante\": a loja que a planilha traz não é a loja do book.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-VS80\"]) td",
+      "contem": "Planilha: B 208114"
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    },
+    {
+     "id": "p2",
+     "fala": "Um book tem itens de um fabricante só. Como esse vaso é de outra fábrica, clique em \"Remover a linha\" e confirme.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-VS80\"]) [data-book-manufacturer-remove]"
+     },
+     "acao": "clicar",
+     "rotulo": "Remover a linha",
+     "rotulo_lado": "direita",
+     "resumo": "Na linha de outra loja, clique em \"Remover a linha\"",
+     "espera": {
+      "some": "main tr:has(input[value=\"FG-VS80\"])",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "A linha saiu, e o aviso vermelho sumiu. Se o item for de outra fábrica de propósito, a mesma coluna deixa confirmar.",
+     "alvo": {
+      "texto": "Itens (5)",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Falta a fábrica. Ela veio da planilha, mas ainda não está no cadastro: confira o nome, o número da loja, a cidade e o país.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Fábrica da planilha sem cadastro"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "papel": "heading",
+      "nome": "Fábrica da planilha sem cadastro",
+      "acima": 2
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "E clique em \"Cadastrar e usar neste book\". Ela entra no cadastro, do tipo Factory e sem login, e passa a ser a fábrica deste book.",
+     "alvo": {
+      "papel": "button",
+      "nome": "Cadastrar e usar neste book"
+     },
+     "acao": "clicar",
+     "rotulo": "Cadastrar e usar neste book",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Cadastrar e usar neste book\"",
+     "espera": {
+      "rede": true,
+      "ms": 600
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Pronto: a fábrica do book agora é a que você cadastrou.",
+     "alvo": {
+      "texto": "Informações lançadas da Fábrica",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.3,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "eq-m4-s1",
+   "tarefa": "Resolver a fábrica do book",
+   "cuidados": [
+    {
+     "erro": "Fechar e analisar continua cinza por causa da \"conferência do fabricante\"",
+     "solucao": "Há linha com outro nº de loja. Remova a linha ou confirme o fabricante na coluna \"Fabricante\"."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Preencher as células",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "Preencher as células",
+    "subtitulo": "Uma a uma, ou várias de uma vez"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: preencher o que faltou."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-celulas",
+   "tipo": "tela",
+   "capitulo": "2 · Preencher as células",
+   "estado": "eq-m4-s1",
+   "inicio": {
+    "url": "/app/booking",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main table tbody tr:first-child td:first-child a"
+      },
+      "espera": {
+       "url": "/app/booking/lots/",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Em \"Fechar o book\", o portal lista o que falta em cada item: aqui, o MOQ, o NCM e dois pesos brutos.",
+     "alvo": {
+      "texto": "Falta para fechar",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Falta para fechar",
+      "exato": false,
+      "acima": 1
+     },
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Cada célula da tabela é um campo. Digite e aperte Enter: o valor grava sozinho. Aqui, o MOQ do pote.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15\"]) [data-booking-item-field$=\":moq\"]"
+     },
+     "acao": "digitar",
+     "valor": "1000",
+     "enter": true,
+     "rotulo": "MOQ",
+     "rotulo_lado": "acima",
+     "resumo": "Digite na célula e aperte Enter",
+     "espera": {
+      "rede": true,
+      "ms": 500
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "A seta para baixo leva à mesma coluna da linha de baixo, e a seta para cima, à de cima.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15B\"]) [data-booking-item-field$=\":moq\"]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Para preencher várias linhas de uma vez, use o campo acima da coluna. Digite o MOQ:",
+     "alvo": {
+      "seletor": "[data-bulk-field=\"moq\"]"
+     },
+     "acao": "digitar",
+     "valor": "1000",
+     "rotulo": "MOQ para várias linhas",
+     "rotulo_lado": "acima",
+     "resumo": "No campo acima da coluna \"MOQ\", digite o valor"
+    },
+    {
+     "id": "p5",
+     "fala": "e clique em \"Carregar\". Sem nenhuma linha marcada, o valor vai para todas.",
+     "alvo": {
+      "seletor": "[data-bulk-load]"
+     },
+     "acao": "clicar",
+     "rotulo": "Carregar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Carregar\"",
+     "espera": {
+      "rede": true,
+      "ms": 1500
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Agora, o peso bruto, que veio em branco em dois itens. Marque a linha do pote com tampa de bambu",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15B\"]) [data-bulk-check]"
+     },
+     "acao": "marcar",
+     "rotulo": "Marcar a linha",
+     "rotulo_lado": "direita",
+     "resumo": "Marque as linhas"
+    },
+    {
+     "id": "p7",
+     "fala": "e a do copo com alça.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-CP30H\"]) [data-bulk-check]"
+     },
+     "acao": "marcar",
+     "resumo": "Marque a linha do copo com alça"
+    },
+    {
+     "id": "p7b",
+     "fala": "Esta é a coluna do peso bruto: nas duas linhas marcadas, ela está em branco.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15B\"]) [data-booking-item-field$=\":grossWeightPcKg\"]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p8",
+     "fala": "Acima dela, digite igual, asterisco, 1,07: o peso bruto fica o peso líquido do item vezes 1,07.",
+     "alvo": {
+      "seletor": "[data-bulk-field=\"grossWeightPcKg\"]"
+     },
+     "acao": "digitar",
+     "valor": "=*1,07",
+     "rotulo": "Peso bruto para várias linhas",
+     "rotulo_lado": "acima",
+     "resumo": "Acima de \"Peso bruto\", digite =*1,07"
+    },
+    {
+     "id": "p9",
+     "fala": "Clique em \"Carregar\". Com linhas marcadas, só elas recebem o valor. O peso bruto é sempre maior que o líquido.",
+     "alvo": {
+      "seletor": "[data-bulk-load]"
+     },
+     "acao": "clicar",
+     "rotulo": "Carregar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Carregar\"",
+     "espera": {
+      "rede": true,
+      "ms": 1500
+     }
+    },
+    {
+     "id": "p10",
+     "fala": "Antes do próximo campo, tire a marca das duas linhas: marcadas, só elas receberiam o valor.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15B\"]) [data-bulk-check]"
+     },
+     "acao": "clicar",
+     "rotulo": "Desmarcar",
+     "rotulo_lado": "direita",
+     "resumo": "Desmarque as linhas"
+    },
+    {
+     "id": "p10b",
+     "fala": "Desmarque a outra também.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-CP30H\"]) [data-bulk-check]"
+     },
+     "acao": "clicar",
+     "resumo": "Desmarque a outra linha"
+    },
+    {
+     "id": "p10bb",
+     "fala": "Agora, o NCM, que falta em todos os itens. Esta é a coluna dele.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15\"]) td",
+      "contem": "Com o despachante"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p10c",
+     "fala": "Digite o NCM acima da coluna",
+     "alvo": {
+      "seletor": "[data-bulk-field=\"ncm\"]"
+     },
+     "acao": "digitar",
+     "valor": "7013.37.00",
+     "rotulo": "NCM para várias linhas",
+     "rotulo_lado": "acima",
+     "resumo": "Acima de \"NCM\", digite o NCM"
+    },
+    {
+     "id": "p11",
+     "fala": "e clique em \"Carregar\". Sem linha marcada, todos os itens recebem o NCM.",
+     "alvo": {
+      "seletor": "[data-bulk-load]"
+     },
+     "acao": "clicar",
+     "rotulo": "Carregar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Carregar\"",
+     "espera": {
+      "rede": true,
+      "ms": 1500
+     }
+    },
+    {
+     "id": "p12",
+     "fala": "Pronto: a lista do que falta para fechar diminuiu. Ficou só o que é da capa do book.",
+     "alvo": {
+      "texto": "Falta para fechar",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.2,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "eq-m4-s2",
+   "tarefa": "Completar os itens do book",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Fotos do item",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Fotos do item",
+    "subtitulo": "Pôr a foto que faltou e escolher a principal"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por último: as fotos."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c3-fotos",
+   "tipo": "tela",
+   "capitulo": "3 · Fotos do item",
+   "estado": "eq-m4-s2",
+   "inicio": {
+    "url": "/app/booking",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main table tbody tr:first-child td:first-child a"
+      },
+      "espera": {
+       "url": "/app/booking/lots/",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "A tigela veio sem foto na planilha. Na coluna \"Foto\", o mais abre os arquivos do computador.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-BW50\"]) td:nth-child(2)"
+     },
+     "acao": "mostrar",
+     "zoom": 1.4
+    },
+    {
+     "id": "p2",
+     "fala": "Escolha a foto do item.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-BW50\"]) input[type=file][name=\"photo\"]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/book-sz-bw50-tigela.jpg",
+     "resumo": "Na coluna \"Foto\", clique no mais e escolha a foto",
+     "espera": {
+      "rede": true,
+      "ms": 1500
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "A câmera mostra quantas fotos o item tem. Clique nela para abrir a galeria do item.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15\"]) [data-booking-item-photos]"
+     },
+     "acao": "clicar",
+     "rotulo": "Fotos do item",
+     "rotulo_lado": "direita",
+     "resumo": "Clique na câmera para abrir a galeria",
+     "espera": {
+      "seletor": "dialog[open]"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Na galeria, a principal é a foto na balança: ela segue para a seleção e o produto, e o cliente nunca a vê. Com mais fotos, você escolhe a principal; \"Tirar do item\" tira a que não serve. São até doze fotos por item.",
+     "alvo": {
+      "seletor": "dialog[open]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Cuidar das fotos do item",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Fotos do item",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Trabalhar o book",
+    "itens": [
+     "Remova a linha de outra loja (ou confirme o fabricante)",
+     "Cadastre a fábrica em \"Cadastrar e usar neste book\"",
+     "Preencha uma célula e aperte Enter",
+     "Use o campo acima da coluna com \"Carregar\", com e sem linhas marcadas",
+     "Ponha a foto que faltou pelo mais da coluna \"Foto\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e trabalhe um book ainda em rascunho."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Book trabalhado",
+    "subtitulo": "Fabricante, células, preenchimento em massa e fotos."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: um book tem uma fábrica só; a célula grava ao sair; o campo acima da coluna preenche todas as linhas, ou só as marcadas; e o peso bruto pode sair do líquido, vezes 1,07."
+    },
+    {
+     "id": "f2",
+     "fala": "No próximo módulo, você fecha o book. Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m5-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Fechar e travar o book",
+    "subtitulo": "Módulo 5"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Com o book trabalhado, falta fechar. Fechado, ele não muda mais, e os itens vão para a Seleção."
+    },
+    {
+     "id": "f2",
+     "fala": "Aqui, você aprende a fechar o book, a travar os books com que vai trabalhar e a autorizar a fábrica, quando for preciso."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Fechar o book",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Fechar o book",
+    "subtitulo": "A Família do produto e o \"Fechar e analisar\""
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: fechar o book."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-c1-fechar",
+   "tipo": "tela",
+   "capitulo": "1 · Fechar o book",
+   "estado": "eq-m5-base",
+   "inicio": {
+    "url": "/app/booking",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main table tbody tr:first-child td:first-child a"
+      },
+      "espera": {
+       "url": "/app/booking/lots/",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O botão \"Fechar e analisar\" está cinza, e o card diz o que falta: a Família do produto, na capa do book.",
+     "alvo": {
+      "texto": "Falta para fechar",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Falta para fechar",
+      "exato": false,
+      "acima": 1
+     },
+     "zoom": 1.2
+    },
+    {
+     "id": "p2",
+     "fala": "Em \"Família do produto\", escolha a família dos itens. Ela é obrigatória para fechar, e a consulta dos itens é do Supplier e da família.",
+     "alvo": {
+      "seletor": "select[data-book-family]"
+     },
+     "acao": "escolher",
+     "valor": "20000000",
+     "rotulo": "Família do produto",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha a \"Família do produto\""
+    },
+    {
+     "id": "p3",
+     "fala": "Depois, clique no botão \"Gravar família\".",
+     "alvo": {
+      "seletor": "[data-book-family-save]"
+     },
+     "acao": "clicar",
+     "rotulo": "Gravar família",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Gravar família\"",
+     "espera": {
+      "url": "family=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Agora o card diz: \"Tudo preenchido: o book pode ser fechado.\"",
+     "alvo": {
+      "texto": "Tudo preenchido",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.2
+    },
+    {
+     "id": "p5",
+     "fala": "Agora, clique em \"Fechar e analisar\". Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável.",
+     "alvo": {
+      "seletor": "[data-booking-lot-close-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Fechar e analisar",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Fechar e analisar\"",
+     "espera": {
+      "url": "closed=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Book fechado. O Sankhya calcula a previsão de preço de cada item; o que ficar sem previsão, o portal completa sozinho, de hora em hora.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Previsão de preço"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "papel": "heading",
+      "nome": "Previsão de preço",
+      "acima": 2
+     },
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "eq-m5-s1",
+   "tarefa": "Fechar o book",
+   "cuidados": [
+    {
+     "erro": "\"Fechar e analisar\" está cinza",
+     "solucao": "Leia o card \"Fechar o book\": ele lista o que falta. Toque no nome do campo para ir direto à célula."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Travar e autorizar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Travar e autorizar",
+    "subtitulo": "A trava, o prazo e a autorização da Factory"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: travar os books com que você vai trabalhar."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-c2-travar",
+   "tipo": "tela",
+   "capitulo": "2 · Travar e autorizar",
+   "estado": "eq-m5-s1",
+   "inicio": {
+    "url": "/app/booking"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Com o book fechado, trave os que você vai trabalhar. O que você trava some da lista dos outros analistas.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Travar books"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "papel": "heading",
+      "nome": "Travar books",
+      "acima": 2
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Dá para travar um book, na linha dele, ou todos os books de um tipo de item. Escolha o tipo:",
+     "alvo": {
+      "seletor": "[data-booking-lock-type-form] select"
+     },
+     "acao": "escolher",
+     "valor": "Utilidades de vidro",
+     "rotulo": "Travar todos os books do tipo de item",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha o tipo de item"
+    },
+    {
+     "id": "p3",
+     "fala": "e clique em \"Travar o tipo\".",
+     "alvo": {
+      "seletor": "[data-booking-lock-type]"
+     },
+     "acao": "clicar",
+     "rotulo": "Travar o tipo",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Travar o tipo\"",
+     "espera": {
+      "url": "locked=",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Os dois books de vidro ficaram com você. Na coluna \"Prazo\", quanto falta: são três horas por book.",
+     "alvo": {
+      "seletor": "main table tbody td",
+      "contem": "Faltam"
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    },
+    {
+     "id": "p5",
+     "fala": "Quem libera a trava é o seu gestor. E ela sai sozinha quando todos os itens do book estiverem trabalhados, na Seleção.",
+     "alvo": {
+      "seletor": "main table thead th",
+      "contem": "% trabalhado"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "Abra o book número 2.",
+     "alvo": {
+      "seletor": "main table tbody tr:first-child td:first-child a"
+     },
+     "acao": "clicar",
+     "rotulo": "Book nº 2",
+     "rotulo_lado": "direita",
+     "resumo": "Abra o book",
+     "espera": {
+      "url": "/app/booking/lots/",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Quem age do lado do fornecedor é o Supplier. A fábrica, mesmo com login, só consulta, a menos que a Wellmix a autorize aqui.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Autorização da Factory"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "papel": "heading",
+      "nome": "Autorização da Factory",
+      "acima": 2
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Quem pode autorizar é o administrador e o analista que travou o book: agora, você. Só autorize quando a Wellmix combinou tratar direto com a fábrica.",
+     "alvo": {
+      "seletor": "[data-factory-authorization-toggle]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Autorizar",
+     "rotulo_lado": "direita",
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "eq-m5-s2",
+   "tarefa": "Travar os books de um tipo",
+   "modulo": 5
+  },
+  {
+   "id": "m5-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Travar e autorizar",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Fechar e travar",
+    "itens": [
+     "No book, escolha a \"Família do produto\" e clique em \"Gravar família\"",
+     "Confira o card \"Fechar o book\" e clique em \"Fechar e analisar\"",
+     "Na lista dos books, trave o book ou o tipo de item",
+     "Veja o prazo na coluna \"Prazo\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo, feche e trave um book."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Book fechado e travado",
+    "subtitulo": "Família, fechar, travar e autorizar."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: o book só fecha com a Família do produto e tudo preenchido; fechado, vai para a previsão de preço e para a Seleção. A trava deixa o book com você, com três horas de prazo."
+    },
+    {
+     "id": "f2",
+     "fala": "A fábrica só age com a autorização da Wellmix. Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m6-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Importar vários books",
+    "subtitulo": "Módulo 6"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Quando chegam muitos books de uma vez, por exemplo depois de uma feira, você não precisa importar um por um."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo, você aprende a subir uma pasta inteira de planilhas, a dizer como elas formam os books e a acompanhar a carga."
+    }
+   ],
+   "modulo": 6
+  },
+  {
+   "id": "m6-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · As regras da carga",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "As regras da carga",
+    "subtitulo": "A origem, o nome dos arquivos e o que forma um book"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: a origem e as regras."
+    }
+   ],
+   "modulo": 6
+  },
+  {
+   "id": "m6-c1-regras",
+   "tipo": "tela",
+   "capitulo": "1 · As regras da carga",
+   "estado": "eq-m7-base",
+   "inicio": {
+    "url": "/app/booking"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Na lista dos books, clique em \"Importar vários books\".",
+     "alvo": {
+      "seletor": "main a[href='/app/booking/batch']",
+      "contem": "Importar vários books"
+     },
+     "acao": "clicar",
+     "rotulo": "Importar vários books",
+     "rotulo_lado": "abaixo",
+     "resumo": "Clique em \"Importar vários books\"",
+     "espera": {
+      "url": "/app/booking/batch",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "A origem pode ser o link de uma pasta do Google Drive, compartilhada como \"Qualquer pessoa com o link\". As subpastas entram também.",
+     "alvo": {
+      "seletor": "[data-batch-drive-url]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Link da pasta do Google Drive",
+     "rotulo_lado": "acima"
+    },
+    {
+     "id": "p3",
+     "fala": "Ou um arquivo .zip com as planilhas, de até 50 megabytes. Aqui, um .zip com três planilhas.",
+     "alvo": {
+      "seletor": "[data-batch-zip-file]"
+     },
+     "acao": "anexar",
+     "valor": "{DEMO}/arquivos/carga-books-yiwu.zip",
+     "rotulo": "Ou um arquivo .zip",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha o .zip (ou cole o link da pasta do Drive)"
+    },
+    {
+     "id": "p4",
+     "fala": "O \"Molde do nome do arquivo\" diz o que cada pedaço do nome quer dizer: a cidade, o dia e o mês, o número da loja e o tipo de item, separados por sublinhado.",
+     "alvo": {
+      "seletor": "[data-batch-template]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Molde do nome do arquivo",
+     "rotulo_lado": "acima",
+     "zoom": 1.2
+    },
+    {
+     "id": "p5",
+     "fala": "\"Juntar as partes\" já vem marcado: as partes de uma mesma planilha formam um book só.",
+     "alvo": {
+      "seletor": "[data-batch-rule=joinParts]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Juntar as partes",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p6",
+     "fala": "E aqui você diz quando duas planilhas são o mesmo book: com a mesma loja, o mesmo dia e o mesmo tipo de item. Desmarque o que não vale para esta carga. Sem nada marcado, cada planilha vira um book.",
+     "alvo": {
+      "seletor": "[data-batch-rule=groupByStore]"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "seletor": "[data-batch-rule=groupByStore]",
+      "acima": 2
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "Em \"Supplier\", o mesmo Supplier para todos os books da carga. Em branco, o nome de dentro da planilha vai para a fábrica, e a Wellmix escolhe o Supplier depois.",
+     "alvo": {
+      "seletor": "[data-batch-supplier]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Supplier",
+     "rotulo_lado": "acima"
+    },
+    {
+     "id": "p10",
+     "fala": "A condição de entrega vale para todos os itens. O padrão é EXW; aqui, FOB.",
+     "alvo": {
+      "seletor": "[data-book-incoterm]"
+     },
+     "acao": "escolher",
+     "valor": "FOB",
+     "rotulo": "FOB ou EXW",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha \"FOB ou EXW\""
+    },
+    {
+     "id": "p11",
+     "fala": "E a \"Moeda padrão\" dos preços: aqui, RMB.",
+     "alvo": {
+      "seletor": "[data-batch-currency]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Moeda padrão",
+     "rotulo_lado": "acima"
+    },
+    {
+     "id": "p12",
+     "fala": "Clique em \"Ler a origem e montar o plano\". Nada é gravado ainda: primeiro, você confere o plano.",
+     "alvo": {
+      "seletor": "[data-booking-batch-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Ler a origem e montar o plano",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Ler a origem e montar o plano\"",
+     "espera": {
+      "url": "/app/booking/batch/",
+      "rede": true
+     }
+    }
+   ],
+   "salvar": "eq-m6-s1",
+   "tarefa": "Montar o plano da carga",
+   "modulo": 6
+  },
+  {
+   "id": "m6-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · O plano e a carga",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "O plano e a carga",
+    "subtitulo": "Conferir o plano, começar e acompanhar"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: conferir o plano e começar a carga."
+    }
+   ],
+   "modulo": 6
+  },
+  {
+   "id": "m6-c2-carga",
+   "tipo": "tela",
+   "capitulo": "2 · O plano e a carga",
+   "estado": "eq-m6-s1",
+   "inicio": {
+    "url": "/app/booking/batch",
+    "antes": [
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "main a[href^='/app/booking/batch/']"
+      },
+      "espera": {
+       "url": "/app/booking/batch/",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O plano mostra as regras escolhidas, quantos arquivos o portal achou e quantos books vão nascer: quatro arquivos, dois books.",
+     "alvo": {
+      "texto": "Plano pronto",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Plano pronto",
+      "acima": 3
+     },
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Uma linha por book: o número da loja, o dia, o tipo de item e as planilhas. As duas partes dos potes ficaram juntas, no mesmo book.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "zoom": 1.2
+    },
+    {
+     "id": "p3",
+     "fala": "O que não é planilha de book, como um arquivo de texto, fica em \"Arquivos fora do plano\".",
+     "alvo": {
+      "seletor": "summary",
+      "contem": "Arquivos fora do plano"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p4",
+     "fala": "Se o plano não ficou como você queria, \"Mudar as regras\" monta de novo, sem gravar nada.",
+     "alvo": {
+      "seletor": "summary",
+      "contem": "Mudar as regras"
+     },
+     "acao": "mostrar"
+    },
+    {
+     "id": "p5",
+     "fala": "Plano conferido? Clique em \"Começar a carga\". A carga roda no servidor, um book por vez, e você pode até fechar a tela. Cada linha passa de \"Na fila\" para \"Criado\", com o número do book.",
+     "alvo": {
+      "seletor": "[data-batch-start]"
+     },
+     "acao": "clicar",
+     "rotulo": "Começar a carga",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Começar a carga\"",
+     "espera": {
+      "texto": "Concluída"
+     },
+     "acao_em": {
+      "apos": "Começar a carga"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Carga concluída: dois books criados, cinco itens importados.",
+     "alvo": {
+      "texto": "Concluída",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Concluída",
+      "acima": 3
+     },
+     "foco": false
+    },
+    {
+     "id": "p7",
+     "fala": "Cada book nasce em rascunho, pela mesma importação do \"Importar book\". Daí em diante, é trabalhar, fechar e travar, como nos módulos anteriores.",
+     "alvo": {
+      "seletor": "main table tbody"
+     },
+     "acao": "mostrar",
+     "zoom": 1.2,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Conferir o plano e acompanhar a carga",
+   "cuidados": [
+    {
+     "erro": "A carga caiu no meio, ou você rodou a mesma pasta de novo",
+     "solucao": "O portal não duplica: o book que já está no portal, com as mesmas planilhas, a loja e o tipo, é ligado, e o que caiu no meio é importado de novo."
+    }
+   ],
+   "modulo": 6
+  },
+  {
+   "id": "m6-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · O plano e a carga",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Importar vários books",
+    "itens": [
+     "Em \"Book\", clique em \"Importar vários books\"",
+     "Cole o link da pasta do Drive ou escolha o .zip",
+     "Confira o molde do nome e as regras do mesmo book",
+     "Escolha o Supplier (ou deixe em branco), FOB ou EXW e a moeda",
+     "Clique em \"Ler a origem e montar o plano\", confira e clique em \"Começar a carga\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e monte uma carga."
+    }
+   ],
+   "modulo": 6
+  },
+  {
+   "id": "m6-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Vários books de uma vez",
+    "subtitulo": "Origem, regras, plano e carga."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: escolha a origem, diga pelo molde o que é cada pedaço do nome, marque o que forma o mesmo book, confira o plano e comece a carga. Ela roda no servidor, mesmo com a tela fechada."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 6
+  },
+  {
+   "id": "m7-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Seleção de itens",
+    "subtitulo": "Módulo 7"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Com os books fechados, começa a seleção: você compara os itens parecidos de vários fornecedores e escolhe o que vai ser pedido."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo, você aprende a agrupar, comparar, escolher o vencedor, ajustar a caixa e a programação, e mandar para a consulta."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m7-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Agrupar e comparar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "Agrupar e comparar",
+    "subtitulo": "As abas, a busca e o grupo para seleção"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro, você agrupa e compara."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m7-c1-agrupar",
+   "tipo": "tela",
+   "capitulo": "1 · Agrupar e comparar",
+   "estado": "eq-m7-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No menu, abra \"Backlog\".",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Backlog"
+     },
+     "acao": "clicar",
+     "rotulo": "Backlog",
+     "resumo": "Abra o grupo \"Backlog\"",
+     "espera": {
+      "seletor": "aside a[href='/app/booking/selection']"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "O número ao lado de \"Seleção de itens\" conta os itens que esperam por você: os dos books que você travou. Clique nele para abrir.",
+     "alvo": {
+      "seletor": "aside a[href='/app/booking/selection']"
+     },
+     "acao": "clicar",
+     "rotulo": "Seleção de itens",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Seleção de itens\"",
+     "espera": {
+      "url": "/app/booking/selection",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "As abas vão na ordem do trabalho: \"Itens\", para agrupar; \"Blocos Sugeridos\"; \"Seleção\", para escolher; \"Com Solicitação Aberta\"; e \"Recusados\".",
+     "alvo": {
+      "seletor": "[data-selection-tab='items']"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "seletor": "[data-selection-tab='items']",
+      "acima": 1
+     },
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "A aba \"Itens\" mostra só os itens ainda não trabalhados dos books fechados. Dá para filtrar pelo fornecedor, pela origem e pelo número do book.",
+     "alvo": {
+      "seletor": "[data-selection-filter-book]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Book nº",
+     "rotulo_lado": "acima"
+    },
+    {
+     "id": "p5",
+     "fala": "A busca olha todos os campos. Digite \"jar\", para achar os potes",
+     "alvo": {
+      "seletor": "main input[name=q]"
+     },
+     "acao": "digitar",
+     "valor": "jar",
+     "enter": true,
+     "rotulo": "Buscar",
+     "rotulo_lado": "acima",
+     "resumo": "Busque pelos itens parecidos",
+     "espera": {
+      "url": "q=jar",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Quatro potes, de dois fornecedores. Cada linha traz preço, MOQ, caixa, CBM e peso da caixa.",
+     "alvo": {
+      "texto": "4 itens",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "4 itens",
+      "acima": 2
+     },
+     "foco": false
+    },
+    {
+     "id": "p7",
+     "fala": "Marque todos os da tela, aqui em cima",
+     "alvo": {
+      "seletor": "input[data-basket-all]"
+     },
+     "acao": "marcar",
+     "rotulo": "Marcar todos",
+     "rotulo_lado": "direita",
+     "resumo": "Marque os itens"
+    },
+    {
+     "id": "p8",
+     "fala": "e clique em \"Agrupar para seleção\", na barra do pé da tela.",
+     "alvo": {
+      "seletor": "[data-selection-group]"
+     },
+     "acao": "clicar",
+     "rotulo": "Agrupar para seleção",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Agrupar para seleção\"",
+     "espera": {
+      "url": "tab=selection",
+      "rede": true
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "A aba \"Seleção\" abre com o grupo: quatro itens de dois fornecedores, lado a lado, para comparar.",
+     "alvo": {
+      "texto": "Grupo para seleção",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.2
+    },
+    {
+     "id": "p10",
+     "fala": "A coluna \"Custo/peça\" traz a previsão de preço do Sankhya, pedida ao fechar o book. Neste ambiente de treino o Sankhya não está ligado, por isso aparece \"Sem previsão\".",
+     "alvo": {
+      "seletor": "main table tbody td",
+      "contem": "Sem previsão"
+     },
+     "acao": "mostrar",
+     "zoom": 1.2,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Agrupar itens parecidos",
+   "modulo": 7
+  },
+  {
+   "id": "m7-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Escolher e programar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "Escolher e programar",
+    "subtitulo": "O vencedor, a caixa, as variações e a programação"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: escolher o vencedor e programar a compra."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m7-c2-escolher",
+   "tipo": "tela",
+   "capitulo": "2 · Escolher e programar",
+   "estado": "eq-m7-base",
+   "inicio": {
+    "url": "/app/booking/selection?q=jar",
+    "antes": [
+     {
+      "acao": "marcar",
+      "alvo": {
+       "seletor": "input[data-basket-all]"
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "[data-selection-group]"
+      },
+      "espera": {
+       "url": "tab=selection",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O pote com tampa da Shenzhen tem o menor preço. Clique em \"Escolher\" na linha dele.",
+     "alvo": {
+      "seletor": "[data-selection-item]:has(:text-is(\"FG-JR15\")) [data-selection-choose-button]"
+     },
+     "acao": "clicar",
+     "rotulo": "Escolher",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Escolher\" no item que ganhou",
+     "espera": {
+      "texto": "outros itens recolhidos"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "O escolhido fica no alto, e os outros três são recolhidos. \"Rever opções\" traz todos de volta.",
+     "alvo": {
+      "texto": "outros itens recolhidos",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.2
+    },
+    {
+     "id": "p3",
+     "fala": "\"Alterar\" muda a quantidade de peças da mesma caixa master, e o CBM acompanha. Já o botão \"Mais Embalagem\" cria uma embalagem com várias peças, e o preço é multiplicado pela quantidade.",
+     "alvo": {
+      "seletor": "[data-packing-alter]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Alterar",
+     "rotulo_lado": "acima",
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "[data-packing-add]"
+       },
+       "rotulo": "+ Embalagem",
+       "em": {
+        "em": "Embalagem"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p4",
+     "fala": "Em \"Variações\", uma linha por cor e uma coluna por embalagem. \"Mais Variação\" acrescenta uma cor, e \"Mix de cores\" põe as cores sortidas na mesma embalagem. Cada combinação é pedida ao fornecedor.",
+     "alvo": {
+      "seletor": "[data-packing-variation-add]"
+     },
+     "acao": "mostrar",
+     "rotulo": "+ Variação",
+     "rotulo_lado": "direita",
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "[data-packing-switch='mix']"
+       },
+       "rotulo": "Mix de cores",
+       "em": {
+        "em": "Mix"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p5",
+     "fala": "Em \"Programação de compra\", o total de caixas e o número de programações. O portal divide igualmente, em caixas master inteiras.",
+     "alvo": {
+      "seletor": "[data-rounds-generator] [data-generate-total]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Total de caixas",
+     "rotulo_lado": "acima",
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "[data-rounds-generator] [data-generate-rounds]"
+       },
+       "rotulo": "Programações",
+       "em": {
+        "em": "número"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p6",
+     "fala": "Aqui, 200 caixas em duas programações, num container 40HC. Clique em \"Gerar programação\".",
+     "alvo": {
+      "seletor": "[data-rounds-generator] [data-generate-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Gerar programação",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Gerar programação\"",
+     "espera": {
+      "seletor": "[data-request-schedule=\"on\"]"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "O resultado mostra cada programação: caixas, peças, volume, o peso bruto e a ocupação do container. E o peso bruto por caixa. Se as Configurações têm um limite de peso, a caixa acima dele fica em vermelho, ou não deixa gravar.",
+     "alvo": {
+      "texto": "Peso bruto por caixa",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Resultado da programação",
+      "acima": 1
+     },
+     "foco": false
+    },
+    {
+     "id": "p8",
+     "fala": "Agora as datas. Escolha o intervalo entre as programações: 30 dias.",
+     "alvo": {
+      "seletor": "[data-request-schedule=\"on\"] [data-schedule-interval=\"30\"]"
+     },
+     "acao": "clicar",
+     "rotulo": "30 dias",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha o intervalo entre as programações"
+    },
+    {
+     "id": "p9",
+     "fala": "E a data da 1ª programação.",
+     "alvo": {
+      "seletor": "[data-request-schedule=\"on\"] input[type=\"date\"]"
+     },
+     "acao": "data",
+     "valor": "+60",
+     "rotulo": "Data da 1ª programação",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha a data da 1ª programação"
+    },
+    {
+     "id": "p10",
+     "fala": "Em \"O que a Wellmix precisa no produto\", escreva o que o fornecedor deve atender: cor, embalagem, logo. Ele lê este texto.",
+     "alvo": {
+      "seletor": "[data-selection-needs]"
+     },
+     "acao": "digitar",
+     "valor": "Tampa preta e caixa colorida com a marca Wellmix.",
+     "rotulo": "O que a Wellmix precisa no produto",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva o que a Wellmix precisa"
+    },
+    {
+     "id": "p11",
+     "fala": "Aqui, o portal avisa que ainda não há consulta aberta deste Supplier e desta família: o item abre uma consulta nova.",
+     "alvo": {
+      "seletor": "[data-joint-consulta]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p12",
+     "fala": "Clique em \"Salvar\". A consulta sai na hora para o Supplier do book.",
+     "alvo": {
+      "seletor": "[data-selection-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Salvar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Salvar\"",
+     "espera": {
+      "url": "created=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p13",
+     "fala": "A consulta número 1 nasceu, com o pote e a programação. A partir daqui, a negociação é na Consulta.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Consulta nº 1"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Escolher e mandar para a consulta",
+   "cuidados": [
+    {
+     "erro": "O portal não deixa começar outra seleção",
+     "solucao": "A seleção em andamento fica em rascunho no seu login. Grave com \"Salvar\" ou use \"Cancelar esta seleção\" antes de começar outra."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m7-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Recusar um item",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Recusar um item",
+    "subtitulo": "O item que não interessa sai da fila"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por último: recusar o que não interessa."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m7-c3-recusar",
+   "tipo": "tela",
+   "capitulo": "3 · Recusar um item",
+   "estado": "eq-m7-base",
+   "inicio": {
+    "url": "/app/booking/selection"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "A tigela não interessa. Marque a linha dela.",
+     "alvo": {
+      "seletor": "input[data-basket-item][aria-label=\"Agrupar Glass bowl 500ml\"]"
+     },
+     "acao": "marcar",
+     "rotulo": "Marcar",
+     "rotulo_lado": "direita",
+     "resumo": "Marque o item"
+    },
+    {
+     "id": "p2",
+     "fala": "Na barra do pé da tela, clique em \"Recusar\" e confirme.",
+     "alvo": {
+      "seletor": "[data-selection-refuse]"
+     },
+     "acao": "clicar",
+     "rotulo": "Recusar",
+     "rotulo_lado": "acima",
+     "resumo": "Clique em \"Recusar\" e confirme",
+     "espera": {
+      "rede": true,
+      "ms": 800
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "O item sai da fila e conta como trabalhado. Ele fica na aba \"Recusados\".",
+     "alvo": {
+      "seletor": "[data-selection-tab='refused']"
+     },
+     "acao": "clicar",
+     "rotulo": "Recusados",
+     "rotulo_lado": "abaixo",
+     "resumo": "Abra a aba \"Recusados\"",
+     "espera": {
+      "url": "tab=refused",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Aqui ficam os itens recusados, com o motivo, quem recusou e quando. Se mudar de ideia, \"Voltar para a seleção\" devolve o item.",
+     "alvo": {
+      "seletor": "main table"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Recusar um item",
+   "modulo": 7
+  },
+  {
+   "id": "m7-c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Recusar um item",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Seleção de itens",
+    "itens": [
+     "Em \"Seleção de itens\", busque os itens parecidos e marque-os",
+     "Clique em \"Agrupar para seleção\" e compare",
+     "Clique em \"Escolher\" no vencedor",
+     "Gere a programação de compra e escolha as datas",
+     "Escreva o que a Wellmix precisa e clique em \"Salvar\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e faça uma seleção."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m7-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Seleção feita",
+    "subtitulo": "Agrupar, comparar, escolher, programar e salvar."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: na aba \"Itens\" você junta os itens parecidos; na \"Seleção\", escolhe o vencedor, ajusta a caixa, as variações e a programação, e \"Salvar\" abre a consulta com o Supplier do book."
+    },
+    {
+     "id": "f2",
+     "fala": "O que não interessa, você recusa. Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 7
+  },
+  {
+   "id": "m8-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Consulta conjunta e containers",
+    "subtitulo": "Módulo 8"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "A consulta, que depois vira o pedido, é do Supplier e da família do book. Todo item escolhido do mesmo Supplier e da mesma família entra nela, até ela virar pedido."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo, você vê o item entrar na consulta conjunta, a composição dos containers e como mudar as datas de todos os itens de uma vez."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m8-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · O item entra na consulta conjunta",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "O item entra na consulta conjunta",
+    "subtitulo": "Um Supplier, uma família, uma consulta"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: o item que entra na consulta já aberta."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m8-c1-conjunta",
+   "tipo": "tela",
+   "capitulo": "1 · O item entra na consulta conjunta",
+   "estado": "eq-m8-base",
+   "inicio": {
+    "url": "/app/booking/selection?q=FG-CP35",
+    "antes": [
+     {
+      "acao": "marcar",
+      "alvo": {
+       "seletor": "input[data-basket-all]"
+      }
+     },
+     {
+      "acao": "clicar",
+      "alvo": {
+       "seletor": "[data-selection-group]"
+      },
+      "espera": {
+       "url": "tab=selection",
+       "rede": true
+      }
+     }
+    ]
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O copo de 350 mililitros, da mesma Shenzhen e da mesma família do pote, já está na Seleção. Agora, clique em \"Escolher\".",
+     "alvo": {
+      "seletor": "[data-selection-choose-button]"
+     },
+     "acao": "clicar",
+     "rotulo": "Escolher",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Escolher\"",
+     "espera": {
+      "seletor": "[data-joint-consulta]"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Agora o quadro do pé mostra a \"Consulta conjunta número 1\": ao gravar, o copo entra nela, junto com o pote.",
+     "alvo": {
+      "seletor": "[data-joint-consulta]"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "seletor": "[data-joint-consulta]"
+     },
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "Ao lado, a \"Composição de containers\": quanto cada programação ocupa do container, somando todos os produtos da consulta.",
+     "alvo": {
+      "texto": "Composição de containers",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Composição de containers",
+      "acima": 1
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Na programação de compra, o total: 100 caixas",
+     "alvo": {
+      "seletor": "[data-rounds-generator] [data-generate-total]"
+     },
+     "acao": "digitar",
+     "valor": "100",
+     "rotulo": "Total de caixas",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o total de caixas"
+    },
+    {
+     "id": "p5",
+     "fala": "em duas programações. Clique em \"Gerar programação\".",
+     "alvo": {
+      "seletor": "[data-rounds-generator] [data-generate-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Gerar programação",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Gerar programação\"",
+     "espera": {
+      "seletor": "[data-request-schedule=\"on\"]"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Agora as datas, as mesmas do pote: a cada 30 dias",
+     "alvo": {
+      "seletor": "[data-request-schedule=\"on\"] [data-schedule-interval=\"30\"]"
+     },
+     "acao": "clicar",
+     "rotulo": "30 dias",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha o mesmo intervalo"
+    },
+    {
+     "id": "p7",
+     "fala": "e a mesma data da 1ª programação. Assim os containers saem juntos.",
+     "alvo": {
+      "seletor": "[data-request-schedule=\"on\"] input[type=\"date\"]"
+     },
+     "acao": "data",
+     "valor": "+60",
+     "rotulo": "Data da 1ª programação",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha a mesma data da 1ª programação"
+    },
+    {
+     "id": "p8",
+     "fala": "Escreva o que a Wellmix precisa no produto: cor, embalagem, logo. O fornecedor lê este texto.",
+     "alvo": {
+      "seletor": "[data-selection-needs]"
+     },
+     "acao": "digitar",
+     "valor": "Copo liso, em caixa colorida com a marca Wellmix.",
+     "rotulo": "O que a Wellmix precisa no produto",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva o que a Wellmix precisa",
+     "acao_em": {
+      "apos": "produto"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "E clique em \"Salvar\".",
+     "alvo": {
+      "seletor": "[data-selection-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Salvar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Salvar\"",
+     "espera": {
+      "url": "created=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p10",
+     "fala": "O copo entrou na mesma consulta número 1, como o segundo item. Não nasceu outra consulta.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Consulta nº 1"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Pôr um item na consulta conjunta",
+   "modulo": 8
+  },
+  {
+   "id": "m8-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · As datas de todos os itens",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "As datas de todos os itens",
+    "subtitulo": "A aba \"Com Solicitação Aberta\""
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: acompanhar as escolhas e acertar as datas."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m8-c2-datas",
+   "tipo": "tela",
+   "capitulo": "2 · As datas de todos os itens",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/booking/selection"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Na Seleção de itens, abra a aba \"Com Solicitação Aberta\".",
+     "alvo": {
+      "seletor": "[data-selection-tab='requested']"
+     },
+     "acao": "clicar",
+     "rotulo": "Com Solicitação Aberta",
+     "rotulo_lado": "abaixo",
+     "resumo": "Abra a aba \"Com Solicitação Aberta\"",
+     "espera": {
+      "url": "tab=requested",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Uma linha por escolha já mandada ao fornecedor: o item escolhido, a consulta, a data da 1ª programação, as programações, as caixas, o CBM e os containers.",
+     "alvo": {
+      "texto": "Escolha uma consulta no filtro",
+      "exato": false,
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "No filtro \"Consulta\", escolha a consulta número 1.",
+     "alvo": {
+      "seletor": "[data-requested-consulta-filter]"
+     },
+     "acao": "escolher",
+     "valor": "Consulta nº 1",
+     "rotulo": "Consulta",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha a consulta no filtro",
+     "espera": {
+      "url": "consulta=",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "O resumo da consulta: três produtos, 400 caixas, 38 metros cúbicos, pouco mais de meio container 40HC.",
+     "alvo": {
+      "texto": "3 produto(s)",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    },
+    {
+     "id": "p5",
+     "fala": "Para mudar a data da 1ª programação de todos os itens, escolha a nova data",
+     "alvo": {
+      "seletor": "main input[name=firstDate]"
+     },
+     "acao": "data",
+     "valor": "+75",
+     "rotulo": "Data da 1ª programação (todos os itens)",
+     "rotulo_lado": "acima",
+     "resumo": "Escolha a nova data da 1ª programação"
+    },
+    {
+     "id": "p6",
+     "fala": "e clique em \"Aplicar\". Só as datas mudam: as quantidades, a resposta e a aprovação de cada item continuam, e o fornecedor é avisado.",
+     "alvo": {
+      "seletor": "main form:has(input[name=firstDate]) button[type=submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Aplicar",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Aplicar\"",
+     "espera": {
+      "rede": true,
+      "ms": 800
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "O intervalo entre as programações muda do mesmo jeito, aqui ao lado.",
+     "alvo": {
+      "seletor": "main input[name=intervalDays]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Intervalo entre programações (todos os itens)",
+     "rotulo_lado": "acima"
+    },
+    {
+     "id": "p8",
+     "fala": "O botão \"Rever a escolha\" reabre a escolha na Seleção: o que você gravar de novo vai para a mesma consulta.",
+     "alvo": {
+      "seletor": "[data-selection-block-open]",
+      "contem": "Rever a escolha"
+     },
+     "acao": "mostrar",
+     "rotulo": "Rever a escolha",
+     "rotulo_lado": "esquerda",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Mudar as datas de todos os itens da consulta",
+   "cuidados": [
+    {
+     "erro": "Itens da mesma consulta com datas diferentes",
+     "solucao": "O pedido só junta itens com a mesma programação. Acerte a data e o intervalo de todos de uma vez, na aba \"Com Solicitação Aberta\" ou no \"Containers e programações\" da Consulta."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m8-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · As datas de todos os itens",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Consulta conjunta",
+    "itens": [
+     "Escolha na Seleção um item do mesmo Supplier e família de uma consulta aberta",
+     "Confira o quadro \"Consulta conjunta\" e a \"Composição de containers\"",
+     "Use as mesmas datas e clique em \"Salvar\"",
+     "Na aba \"Com Solicitação Aberta\", filtre a consulta",
+     "Mude a data da 1ª programação de todos os itens com \"Aplicar\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e ponha um item na consulta conjunta."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m8-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Uma consulta por Supplier e família",
+    "subtitulo": "Consulta conjunta, containers e datas."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: o item do mesmo Supplier e família entra na consulta aberta deles; a Composição de containers soma todos os produtos; e as datas de todos os itens mudam de uma vez na aba \"Com Solicitação Aberta\"."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 8
+  },
+  {
+   "id": "m9-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Consulta",
+    "subtitulo": "Módulo 9"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Na Consulta, você conversa com o fornecedor, negocia e decide cada item, até a consulta virar pedido."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo: a lista e a página da consulta, a conversa e a contraproposta, aprovar ou recusar, mudar o preço e ajustar os containers."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · A consulta",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 4",
+    "titulo": "A consulta",
+    "subtitulo": "A lista, a página e os produtos"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: a lista e a página da consulta."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-c1-lista",
+   "tipo": "tela",
+   "capitulo": "1 · A consulta",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No menu, abra \"Backlog\".",
+     "alvo": {
+      "seletor": "aside button",
+      "contem": "Backlog"
+     },
+     "acao": "clicar",
+     "rotulo": "Backlog",
+     "resumo": "Abra o grupo \"Backlog\"",
+     "espera": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "O número ao lado de \"Consulta\" conta os itens que esperam pela Wellmix. Clique nele para abrir.",
+     "alvo": {
+      "seletor": "aside a[href='/app/supplier-requests']"
+     },
+     "acao": "clicar",
+     "rotulo": "Consulta",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Consulta\"",
+     "espera": {
+      "url": "/app/supplier-requests",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "As abas: \"Em andamento\"; \"Encerradas\", as que já viraram pedido; e \"Convites de book\".",
+     "alvo": {
+      "seletor": "[data-supplier-request-tab='open']"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "seletor": "[data-supplier-request-tab='open']",
+      "acima": 1
+     },
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Uma linha por consulta: o fornecedor, a família, o book, os itens, as programações, o ETD, os containers, o CBM e o valor total.",
+     "alvo": {
+      "seletor": "main table",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p5",
+     "fala": "A situação diz com quem está: aqui, \"Aguardando Wellmix\".",
+     "alvo": {
+      "seletor": "main table tbody [data-status-link]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Aguardando Wellmix",
+     "rotulo_lado": "abaixo",
+     "zoom": 1.4
+    },
+    {
+     "id": "p6",
+     "fala": "Abra a consulta pelo ícone.",
+     "alvo": {
+      "seletor": "[data-supplier-request-open='01f29703-9c36-46ef-9822-18c03912faa8']"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir",
+     "rotulo_lado": "esquerda",
+     "resumo": "Abra a consulta",
+     "espera": {
+      "url": "01f29703-9c36-46ef-9822-18c03912faa8",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "No alto, a linha do tempo: do Backlog à Entrega. Em \"Consulta\", quantos itens já estão decididos.",
+     "alvo": {
+      "texto": "Linha do tempo",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Linha do tempo",
+      "acima": 3
+     },
+     "foco": false
+    },
+    {
+     "id": "p8",
+     "fala": "Quem age do lado do fornecedor é o Supplier. A Factory só consulta, a menos que a Wellmix a autorize aqui.",
+     "alvo": {
+      "texto": "Autorização da Factory",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p9",
+     "fala": "Em \"Produtos desta solicitação\", uma linha por produto, com as condições do book e as da última proposta.",
+     "alvo": {
+      "seletor": "[data-supplier-table]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p10",
+     "fala": "\"Necessita amostragem\" vem desmarcado. Só com essa marca o fornecedor vê a amostragem, e algo passa a esperar a amostra.",
+     "alvo": {
+      "seletor": "[data-sampling-need-toggle]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Necessita amostragem",
+     "rotulo_lado": "abaixo",
+     "zoom": 1.4
+    },
+    {
+     "id": "p11",
+     "fala": "Em cada linha, o balão manda uma mensagem ao fornecedor",
+     "alvo": {
+      "seletor": "[data-supplier-table-message='01f29703-9c36-46ef-9822-18c03912faa8']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Mensagem",
+     "rotulo_lado": "esquerda",
+     "zoom": 1.4
+    },
+    {
+     "id": "p12",
+     "fala": "e a seta abre a tela do produto. Abra o pote.",
+     "alvo": {
+      "seletor": "[data-supplier-table-open='01f29703-9c36-46ef-9822-18c03912faa8']"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir produto",
+     "rotulo_lado": "esquerda",
+     "resumo": "Abra o produto",
+     "espera": {
+      "url": "view=item",
+      "rede": true
+     }
+    }
+   ],
+   "tarefa": "Abrir uma consulta",
+   "modulo": 9
+  },
+  {
+   "id": "m9-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Conversar e negociar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 4",
+    "titulo": "Conversar e negociar",
+    "subtitulo": "A conversa e a contraproposta"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: conversar com o fornecedor e negociar o preço."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-c2-negociar",
+   "tipo": "tela",
+   "capitulo": "2 · Conversar e negociar",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/supplier-requests/01f29703-9c36-46ef-9822-18c03912faa8?view=item"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No resumo, o preço da resposta: USD 2,25 por peça. O do book, 2,1, fica ao lado, riscado.",
+     "alvo": {
+      "texto": "Preço/peça",
+      "exato": true,
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "zoom": 1.5
+    },
+    {
+     "id": "p2",
+     "fala": "No Quadro comparativo, cada fornecedor que respondeu. A Shenzhen já está marcada para receber a contraproposta.",
+     "alvo": {
+      "texto": "Quadro comparativo",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "O balão da linha abre a conversa sobre este produto. O fornecedor perguntou sobre a caixa.",
+     "alvo": {
+      "seletor": "[data-quotation-chat]"
+     },
+     "acao": "clicar",
+     "rotulo": "Conversa",
+     "rotulo_lado": "esquerda",
+     "resumo": "Abra a conversa",
+     "espera": {
+      "seletor": "dialog[open] [data-negotiation-message-text]"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Escreva a resposta",
+     "alvo": {
+      "seletor": "dialog[open] [data-negotiation-message-text]"
+     },
+     "acao": "digitar",
+     "valor": "Sim, pode ser a mesma caixa do modelo anterior.",
+     "rotulo": "Mensagem",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva a resposta"
+    },
+    {
+     "id": "p5",
+     "fala": "e envie. A mensagem vai para o login do fornecedor, com o seu nome.",
+     "alvo": {
+      "seletor": "dialog[open] [data-negotiation-message-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Enviar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Envie a mensagem",
+     "espera": {
+      "url": "negotiation=message",
+      "rede": true
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Depois, clique em \"Fechar\".",
+     "alvo": {
+      "seletor": "dialog[open] button[aria-label='Fechar']"
+     },
+     "acao": "clicar",
+     "rotulo": "Fechar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Feche a conversa",
+     "espera": {
+      "some": "dialog[open]"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Agora, a contraproposta, no quadro da direita: o preço que a Wellmix quer, 2,10",
+     "alvo": {
+      "seletor": "[data-negotiation-price]"
+     },
+     "acao": "digitar",
+     "valor": "2,10",
+     "rotulo": "Preço/peça",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o preço da contraproposta"
+    },
+    {
+     "id": "p8",
+     "fala": "e o comentário, que é obrigatório.",
+     "alvo": {
+      "seletor": "[data-negotiation-text]"
+     },
+     "acao": "digitar",
+     "valor": "Podemos fechar a USD 2,10 por peça, como no book?",
+     "rotulo": "Comentário",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva o comentário"
+    },
+    {
+     "id": "p9",
+     "fala": "Clique em \"Enviar aos marcados\".",
+     "alvo": {
+      "seletor": "[data-negotiation-propose-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Enviar aos marcados",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Enviar aos marcados\"",
+     "espera": {
+      "url": "countered=1",
+      "rede": true
+     }
+    },
+    {
+     "id": "p10",
+     "fala": "Pronto: a contraproposta foi para o fornecedor, que responde de novo. Cada proposta fica no Histórico de interações.",
+     "alvo": {
+      "texto": "Contraproposta enviada",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.4
+    },
+    {
+     "id": "p11",
+     "fala": "O quadro \"Alternativas\", que o fornecedor não vê, traz os itens parecidos de outros books, com o preço, para comparar ou abrir outra solicitação.",
+     "alvo": {
+      "texto": "Só a Wellmix vê: itens parecidos",
+      "exato": false,
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "foco": false
+    }
+   ],
+   "tarefa": "Responder e mandar uma contraproposta",
+   "cuidados": [
+    {
+     "erro": "A contraproposta não sai",
+     "solucao": "O comentário é obrigatório, com pelo menos um valor. E o fornecedor precisa estar marcado no Quadro comparativo."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Aprovar ou recusar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 4",
+    "titulo": "Aprovar ou recusar",
+    "subtitulo": "A decisão, o preço e os cancelados"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: a decisão de cada item."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-c3-aprovar",
+   "tipo": "tela",
+   "capitulo": "3 · Aprovar ou recusar",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/supplier-requests/db599cbb-5b78-4840-9659-6a805b1b1004?view=item"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O copo de 350 mililitros veio pelo preço do book: USD 1,25 por peça.",
+     "alvo": {
+      "texto": "Preço/peça",
+      "exato": true,
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "zoom": 1.5
+    },
+    {
+     "id": "p2",
+     "fala": "Na Decisão da Wellmix, escreva a observação. O fornecedor a vê no Histórico de interações.",
+     "alvo": {
+      "seletor": "textarea[name=note]"
+     },
+     "acao": "digitar",
+     "valor": "Aprovado nas condições do book.",
+     "rotulo": "Observação da decisão",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva a observação"
+    },
+    {
+     "id": "p3",
+     "fala": "Clique em \"Aprovar\".",
+     "alvo": {
+      "seletor": "[data-supplier-decide='approved']"
+     },
+     "acao": "clicar",
+     "rotulo": "Aprovar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Aprovar\"",
+     "espera": {
+      "url": "decided=approved",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Até o pedido, ainda dá para mudar o preço. Para isso, abra o quadro \"Mudar preço\".",
+     "alvo": {
+      "seletor": "summary",
+      "contem": "Mudar preço"
+     },
+     "acao": "clicar",
+     "rotulo": "Mudar preço",
+     "rotulo_lado": "direita",
+     "resumo": "Abra \"Mudar preço\"",
+     "espera": {
+      "seletor": "[data-request-terms-price]"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "Com a resposta já dada, mesmo aprovada, o novo preço devolve o item ao fornecedor, e a resposta antiga fica no Histórico.",
+     "alvo": {
+      "seletor": "[data-request-terms-price]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Preço/peça",
+     "rotulo_lado": "acima",
+     "zoom": 1.4
+    },
+    {
+     "id": "p6",
+     "fala": "O quadro \"Mudar variação e arte\" muda a variação e a arte do item, do mesmo jeito.",
+     "alvo": {
+      "seletor": "summary",
+      "contem": "Mudar variação e arte"
+     },
+     "acao": "mostrar",
+     "rotulo": "Mudar variação e arte",
+     "rotulo_lado": "direita",
+     "zoom": 1.3
+    }
+   ],
+   "tarefa": "Aprovar um item",
+   "modulo": 9
+  },
+  {
+   "id": "m9-c3-recusar",
+   "tipo": "tela",
+   "capitulo": "3 · Aprovar ou recusar",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/supplier-requests/720bd158-6692-4b1e-9ca9-d77aaee4af90?view=item"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Para recusar um item, escreva o motivo na observação",
+     "alvo": {
+      "seletor": "textarea[name=note]"
+     },
+     "acao": "digitar",
+     "valor": "Alça fora do padrão da Wellmix.",
+     "rotulo": "Observação da decisão",
+     "rotulo_lado": "acima",
+     "resumo": "Escreva o motivo"
+    },
+    {
+     "id": "p2",
+     "fala": "e clique em \"Recusar\".",
+     "alvo": {
+      "seletor": "[data-supplier-decide='declined']"
+     },
+     "acao": "clicar",
+     "rotulo": "Recusar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Recusar\"",
+     "espera": {
+      "url": "decided=declined",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "O item foi recusado.",
+     "alvo": {
+      "texto": "Solicitação recusada.",
+      "exato": true
+     },
+     "acao": "mostrar",
+     "zoom": 1.4
+    },
+    {
+     "id": "p4",
+     "fala": "Volte aos produtos da consulta.",
+     "alvo": {
+      "seletor": "[data-supplier-table-back]"
+     },
+     "acao": "clicar",
+     "rotulo": "Ver todos os produtos",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Ver todos os produtos\"",
+     "espera": {
+      "seletor": "[data-consulta-tab='cancelled']",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "A consulta ganhou as abas \"Itens\" e \"Cancelados\". O recusado sai dos itens e da composição dos containers.",
+     "alvo": {
+      "seletor": "[data-consulta-tab='items']"
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "seletor": "[data-consulta-tab='items']",
+      "acima": 1
+     },
+     "zoom": 1.3
+    },
+    {
+     "id": "p6",
+     "fala": "Abra \"Cancelados\".",
+     "alvo": {
+      "seletor": "[data-consulta-tab='cancelled']"
+     },
+     "acao": "clicar",
+     "rotulo": "Cancelados",
+     "rotulo_lado": "abaixo",
+     "resumo": "Abra \"Cancelados\"",
+     "espera": {
+      "url": "tab=cancelled",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Aqui ficam os itens recusados e cancelados da consulta, para consultar.",
+     "alvo": {
+      "seletor": "[data-supplier-table]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    }
+   ],
+   "tarefa": "Recusar um item e ver os cancelados",
+   "modulo": 9
+  },
+  {
+   "id": "m9-c4-cartao",
+   "tipo": "cartao",
+   "capitulo": "4 · Containers e programações",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 4 de 4",
+    "titulo": "Containers e programações",
+    "subtitulo": "As caixas de cada item em cada programação"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por fim: ajustar os containers da consulta."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-c4-containers",
+   "tipo": "tela",
+   "capitulo": "4 · Containers e programações",
+   "estado": "eq-m9-base",
+   "inicio": {
+    "url": "/app/supplier-requests/01f29703-9c36-46ef-9822-18c03912faa8"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Na página da consulta, clique em \"Containers e programações\".",
+     "alvo": {
+      "seletor": "[data-consulta-containers-open]"
+     },
+     "acao": "clicar",
+     "rotulo": "Containers e programações",
+     "rotulo_lado": "abaixo",
+     "resumo": "Clique em \"Containers e programações\"",
+     "espera": {
+      "seletor": "[data-consulta-containers]"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "No alto, a data da 1ª programação e o intervalo de todos os itens, como na Seleção.",
+     "alvo": {
+      "texto": "Data da 1ª programação (todos os itens)",
+      "exato": true,
+      "acima": 3
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "Cada linha é um produto: as caixas master em cada programação, com as peças e o percentual do container.",
+     "alvo": {
+      "seletor": "[data-consulta-containers-row='01f29703-9c36-46ef-9822-18c03912faa8']"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Para encher o container, mude o percentual da linha, que vale igual em todas as programações. O pote vai a 30%.",
+     "alvo": {
+      "seletor": "[data-consulta-containers-share='01f29703-9c36-46ef-9822-18c03912faa8']"
+     },
+     "acao": "digitar",
+     "valor": "30",
+     "rotulo": "% do container",
+     "rotulo_lado": "acima",
+     "resumo": "Digite o percentual do container"
+    },
+    {
+     "id": "p5",
+     "fala": "As caixas acompanham: 296 em cada programação. E a Composição de containers sobe para 48%.",
+     "alvo": {
+      "texto": "Composição de containers",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Composição de containers",
+      "acima": 2
+     },
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "Agora, clique em \"Gravar e avisar o fornecedor\". O item mudado volta para o fornecedor, que responde de novo, e a escolha da Seleção acompanha.",
+     "alvo": {
+      "seletor": "[data-consulta-containers-save]"
+     },
+     "acao": "clicar",
+     "rotulo": "Gravar e avisar o fornecedor",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Gravar e avisar o fornecedor\"",
+     "espera": {
+      "texto": "Quantidades gravadas",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Pronto: as quantidades foram gravadas.",
+     "alvo": {
+      "texto": "Quantidades gravadas",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.4
+    }
+   ],
+   "tarefa": "Ajustar os containers da consulta",
+   "cuidados": [
+    {
+     "erro": "Mudar as caixas de um item que já estava respondido",
+     "solucao": "Toda quantidade mudada volta para o fornecedor responder. Para mudar só as datas, use a data da 1ª programação e o intervalo: a resposta e a aprovação continuam."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-c4-suavez",
+   "tipo": "cartao",
+   "capitulo": "4 · Containers e programações",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Consulta",
+    "itens": [
+     "Abra uma consulta em \"Consulta\"",
+     "Abra um produto e responda à conversa",
+     "Mande uma contraproposta com o comentário",
+     "Aprove ou recuse cada item, com a observação",
+     "Confira \"Containers e programações\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e trabalhe uma consulta."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m9-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Consulta decidida",
+    "subtitulo": "Conversar, negociar, decidir e ajustar."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: na Consulta você conversa com o fornecedor, manda a contraproposta, aprova ou recusa cada item, muda o preço até o pedido e ajusta os containers."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo."
+    }
+   ],
+   "modulo": 9
+  },
+  {
+   "id": "m10-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Equipe Wellmix",
+    "titulo": "Pedido da consulta",
+    "subtitulo": "Módulo 10"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Com todos os itens decididos e os aprovados cadastrados, a consulta vira pedido de compra."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste módulo: quando a consulta está pronta, a conferência do pedido, a regra dos 98% por container, o rascunho e o \"Criar pedido\"."
+    }
+   ],
+   "modulo": 10
+  },
+  {
+   "id": "m10-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Pronta para o pedido",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "Pronta para o pedido",
+    "subtitulo": "Decididos e cadastrados"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro: quando a consulta pode virar pedido."
+    }
+   ],
+   "modulo": 10
+  },
+  {
+   "id": "m10-c1-pronta",
+   "tipo": "tela",
+   "capitulo": "1 · Pronta para o pedido",
+   "estado": "eq-m10-base",
+   "inicio": {
+    "url": "/app/supplier-requests"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Em \"Consulta\", quando todos os itens estão decididos, a consulta passa para a aba \"Encerradas\". Abra essa aba.",
+     "alvo": {
+      "seletor": "[data-supplier-request-tab='closed']"
+     },
+     "acao": "clicar",
+     "rotulo": "Encerradas",
+     "rotulo_lado": "abaixo",
+     "resumo": "Abra \"Encerradas\"",
+     "espera": {
+      "url": "tab=closed",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Na linha dela, o botão \"Criar pedido\". Com um rascunho salvo, ele vira \"Abrir rascunho do pedido\".",
+     "alvo": {
+      "seletor": "[data-request-to-order='01f29703-9c36-46ef-9822-18c03912faa8']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Criar pedido",
+     "rotulo_lado": "abaixo",
+     "zoom": 1.3
+    },
+    {
+     "id": "p3",
+     "fala": "Antes, abra a consulta pelo ícone.",
+     "alvo": {
+      "seletor": "[data-supplier-request-open='01f29703-9c36-46ef-9822-18c03912faa8']"
+     },
+     "acao": "clicar",
+     "rotulo": "Abrir",
+     "rotulo_lado": "esquerda",
+     "resumo": "Abra a consulta",
+     "espera": {
+      "url": "01f29703-9c36-46ef-9822-18c03912faa8",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Na linha do tempo, o quadro \"Pedido da consulta\": 3 itens, 3 aprovados, 3 cadastrados.",
+     "alvo": {
+      "texto": "Pedido da consulta",
+      "exato": true,
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "zoom": 1.4
+    },
+    {
+     "id": "p5",
+     "fala": "O pedido só sai com a decisão de todos os itens tomada e os aprovados cadastrados. O cadastro é do time de Cadastro e do Comprador, em \"Cadastrar produto\"; o gerente de produto só consulta.",
+     "alvo": {
+      "seletor": "aside a[href='/app/product-registration']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Cadastrar produto",
+     "rotulo_lado": "direita"
+    },
+    {
+     "id": "p6",
+     "fala": "Tudo pronto: clique em \"Criar pedido\".",
+     "alvo": {
+      "seletor": "[data-inquiry-order-open]"
+     },
+     "acao": "clicar",
+     "rotulo": "Criar pedido",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Criar pedido\"",
+     "espera": {
+      "url": "/order",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Abre a página de conferência. Nada é criado ainda.",
+     "alvo": {
+      "texto": "Confirmar o pedido da consulta nº 1",
+      "exato": true
+     },
+     "acao": "mostrar",
+     "zoom": 1.3,
+     "foco": false
+    }
+   ],
+   "tarefa": "Ver se a consulta está pronta",
+   "modulo": 10
+  },
+  {
+   "id": "m10-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Conferir e criar o pedido",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "Conferir e criar o pedido",
+    "subtitulo": "Dados, datas, itens e containers"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: conferir e criar o pedido."
+    }
+   ],
+   "modulo": 10
+  },
+  {
+   "id": "m10-c2-criar",
+   "tipo": "tela",
+   "capitulo": "2 · Conferir e criar o pedido",
+   "estado": "eq-m10-base",
+   "inicio": {
+    "url": "/app/supplier-requests/01f29703-9c36-46ef-9822-18c03912faa8/order"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Em \"Fornecedor e condições\", o Supplier, o Incoterm, a moeda e a TOP do pedido de compra, 1101.",
+     "alvo": {
+      "texto": "Fornecedor e condições",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Em \"Dados do pedido\", o que o pedido de importação leva ao Sankhya além dos itens: comprador, tipo de negociação, despachante, porto, moeda e taxas, reposição e tipo de importação.",
+     "alvo": {
+      "texto": "Dados do pedido",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p3",
+     "fala": "Em \"Datas das entregas\", o embarque, a chegada e a previsão de cada entrega. Cada entrega vira um pedido filho.",
+     "alvo": {
+      "seletor": "main table:has(input[name=d_etd_1])"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "O quadro \"Itens do pedido\" traz o que foi combinado na consulta. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.",
+     "alvo": {
+      "texto": "Itens do pedido",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p5",
+     "fala": "E a Composição de containers: cada container está com 28%.",
+     "alvo": {
+      "texto": "Composição de containers",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Composição de containers",
+      "acima": 2
+     },
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "Veja o que acontece ao clicar em \"Criar pedido\" assim.",
+     "alvo": {
+      "seletor": "[data-inquiry-order-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Criar pedido",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Criar pedido\"",
+     "espera": {
+      "url": "error=container_occupancy",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "O pedido não foi criado: cada container de cada entrega precisa ter no mínimo 98%.",
+     "alvo": {
+      "texto": "O pedido não foi criado",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    },
+    {
+     "id": "p8",
+     "fala": "Ajuste as quantidades. O pote vai a 9.480 peças na entrega 1",
+     "alvo": {
+      "seletor": "[data-inquiry-order-round='01f29703-9c36-46ef-9822-18c03912faa8:1']"
+     },
+     "acao": "digitar",
+     "valor": "9480",
+     "rotulo": "Entrega 1",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite a quantidade da entrega 1"
+    },
+    {
+     "id": "p9",
+     "fala": "e 9.480 na entrega 2.",
+     "alvo": {
+      "seletor": "[data-inquiry-order-round='01f29703-9c36-46ef-9822-18c03912faa8:2']"
+     },
+     "acao": "digitar",
+     "valor": "9480",
+     "rotulo": "Entrega 2",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite a quantidade da entrega 2"
+    },
+    {
+     "id": "p10",
+     "fala": "Caixas, CBM e valor acompanham, e cada container chega a 98%.",
+     "alvo": {
+      "texto": "Composição de containers",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "alvo_visual": {
+      "texto": "Composição de containers",
+      "acima": 2
+     },
+     "foco": false
+    },
+    {
+     "id": "p11",
+     "fala": "Para continuar depois, \"Salvar rascunho\": o rascunho fica na consulta até o pedido ser criado.",
+     "alvo": {
+      "seletor": "[data-inquiry-order-save-draft]"
+     },
+     "acao": "clicar",
+     "rotulo": "Salvar rascunho",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Salvar rascunho\"",
+     "espera": {
+      "url": "draft=saved",
+      "rede": true
+     }
+    },
+    {
+     "id": "p12",
+     "fala": "Rascunho salvo.",
+     "alvo": {
+      "texto": "Rascunho do pedido salvo.",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    },
+    {
+     "id": "p13",
+     "fala": "Agora, \"Criar pedido\".",
+     "alvo": {
+      "seletor": "[data-inquiry-order-submit]"
+     },
+     "acao": "clicar",
+     "rotulo": "Criar pedido",
+     "rotulo_lado": "direita",
+     "resumo": "Clique em \"Criar pedido\"",
+     "espera": {
+      "url": "created=",
+      "rede": true
+     }
+    },
+    {
+     "id": "p14",
+     "fala": "Pedido de compra número 1 criado. Neste ambiente, o Sankhya está desligado; com ele ligado, o portal inclui o pedido no Sankhya sozinho.",
+     "alvo": {
+      "texto": "Pedido de compra #1 criado",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "zoom": 1.3
+    },
+    {
+     "id": "p15",
+     "fala": "Em \"Pedidos desta consulta\", o pedido pai e um pedido filho por entrega, em espera até a Preparação do pai e o dia da entrega.",
+     "alvo": {
+      "texto": "Pedidos desta consulta",
+      "exato": true,
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "foco": false
+    }
+   ],
+   "salvar": "eq-m10-s1",
+   "tarefa": "Conferir e criar o pedido",
+   "cuidados": [
+    {
+     "erro": "\"Criar pedido\" recusado pelos 98%",
+     "solucao": "Ajuste as quantidades das entregas ou ponha mais itens do mesmo Supplier e família na consulta, até cada container chegar a 98%."
+    },
+    {
+     "erro": "Item de fora por ter outra programação",
+     "solucao": "O pedido só junta itens com as mesmas datas. Acerte a data da 1ª programação e o intervalo de todos os itens antes."
+    }
+   ],
+   "modulo": 10
+  },
+  {
+   "id": "m10-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Depois do pedido",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Depois do pedido",
+    "subtitulo": "A consulta encerrada"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por fim: onde a consulta fica depois do pedido."
+    }
+   ],
+   "modulo": 10
+  },
+  {
+   "id": "m10-c3-encerradas",
+   "tipo": "tela",
+   "capitulo": "3 · Depois do pedido",
+   "estado": "eq-m10-s1",
+   "inicio": {
+    "url": "/app/supplier-requests"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Depois do pedido, a consulta continua em \"Encerradas\".",
+     "alvo": {
+      "seletor": "[data-supplier-request-tab='closed']"
+     },
+     "acao": "clicar",
+     "rotulo": "Encerradas",
+     "rotulo_lado": "abaixo",
+     "resumo": "Abra \"Encerradas\"",
+     "espera": {
+      "url": "tab=closed",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "O \"Criar pedido\" da linha virou \"Ver o pedido de compra\".",
+     "alvo": {
+      "seletor": "main a",
+      "contem": "Ver o pedido de compra"
+     },
+     "acao": "mostrar",
+     "rotulo": "Ver o pedido de compra",
+     "rotulo_lado": "abaixo",
+     "zoom": 1.3
+    }
+   ],
+   "tarefa": "Achar a consulta encerrada",
+   "modulo": 10
+  },
+  {
+   "id": "m10-c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Depois do pedido",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Pedido da consulta",
+    "itens": [
+     "Na consulta, confira o quadro \"Pedido da consulta\"",
+     "Clique em \"Criar pedido\" e confira os dados, as datas e os itens",
+     "Ajuste as quantidades até cada container chegar a 98%",
+     "Salve o rascunho, se for continuar depois",
+     "Clique em \"Criar pedido\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Sua vez. Pause o vídeo e crie o pedido de uma consulta pronta."
+    }
+   ],
+   "modulo": 10
+  },
+  {
+   "id": "m10-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Pedido criado",
+    "subtitulo": "Da consulta ao pedido de compra."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: com todos os itens decididos e os aprovados cadastrados, \"Criar pedido\" abre a conferência; cada container precisa de 98%; e cada entrega vira um pedido filho."
+    },
+    {
+     "id": "f2",
+     "fala": "Agora responda ao quiz deste módulo e, depois, à prova final."
+    }
+   ],
+   "modulo": 10
+  }
+ ]
+}

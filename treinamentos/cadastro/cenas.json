@@ -1,0 +1,2431 @@
+{
+ "papel": "cadastro",
+ "conta": {
+  "email": "cadastro@wellmix.com",
+  "idioma": "pt"
+ },
+ "titulo": "Treinamento do Cadastro de produto",
+ "nome": "Cadastro",
+ "modulos": [
+  {
+   "id": 1,
+   "titulo": "Entrar e a lista do Cadastrar produto"
+  },
+  {
+   "id": 2,
+   "titulo": "Abrir o produto e o semelhante do catálogo"
+  },
+  {
+   "id": 3,
+   "titulo": "Identificação e medidas"
+  },
+  {
+   "id": 4,
+   "titulo": "Características, certificações, embalagem e fiscal"
+  },
+  {
+   "id": 5,
+   "titulo": "Conversa com o GP e Cadastrar produto"
+  }
+ ],
+ "cenas": [
+  {
+   "id": "m1-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Cadastro",
+    "titulo": "Entrar e a lista do Cadastrar produto",
+    "subtitulo": "Módulo 1"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Olá! Este treinamento é para quem cadastra os produtos novos da Wellmix: o time de Cadastro e o Comprador."
+    },
+    {
+     "id": "f2",
+     "fala": "Neste primeiro módulo, você aprende a entrar e a ler a lista do que há para cadastrar."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-t0-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Entrar e se localizar",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "Entrar e se localizar",
+    "subtitulo": "O login e o menu"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Para começar: a entrada e o menu."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-t1-entrar",
+   "tipo": "tela",
+   "capitulo": "1 · Entrar e se localizar",
+   "estado": "cad-base",
+   "inicio": {
+    "url": "/login?intro=off"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Esta é a entrada do portal. O idioma se escolhe aqui no alto.",
+     "alvo": {
+      "papel": "button",
+      "nome": "Português",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "rotulo": "Idioma",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "idioma"
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Em \"Login ou e-mail\", digite o seu login.",
+     "alvo": {
+      "rotulo": "Login ou e-mail"
+     },
+     "acao": "digitar",
+     "valor": "cadastro@wellmix.com",
+     "rotulo": "Login ou e-mail",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o seu login",
+     "acao_em": {
+      "apos": "digite"
+     },
+     "pausa": 0.6
+    },
+    {
+     "id": "p3",
+     "fala": "Logo abaixo, a sua senha.",
+     "alvo": {
+      "rotulo": "Senha"
+     },
+     "acao": "digitar",
+     "valor": "wellmix123",
+     "rotulo": "Senha",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite a sua senha",
+     "acao_em": 1.0
+    },
+    {
+     "id": "p4",
+     "fala": "Depois, clique em \"Entrar\".",
+     "alvo": {
+      "papel": "button",
+      "nome": "Entrar"
+     },
+     "acao": "clicar",
+     "rotulo": "Entrar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Entrar\"",
+     "espera": {
+      "url": "/app",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "O portal abre no Control Tower, o painel geral da Wellmix.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Control Tower"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "O seu trabalho está no menu da esquerda. \"Pendências\" mostra o que espera por você.",
+     "alvo": {
+      "seletor": "aside a[href='/app/tasks']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Pendências",
+     "destaque_em": {
+      "em": "Pendências"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "E \"Cadastrar produto\" é a sua tela principal. O número diz quantos produtos esperam o cadastro.",
+     "alvo": {
+      "seletor": "aside a[href='/app/product-registration']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Cadastrar produto",
+     "destaque_em": {
+      "em": "Cadastrar"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "No alto, à direita, o sino mostra os avisos, como a resposta do gerente de produto a uma dúvida sua.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Notificações",
+     "rotulo_lado": "esquerda",
+     "destaque_em": {
+      "em": "sino"
+     },
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Entrar no portal",
+   "sim": false,
+   "login": false,
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · A lista de consultas",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "A lista de consultas",
+    "subtitulo": "O que há para cadastrar, e o que mais falta"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: a lista do Cadastrar produto."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c1-lista",
+   "tipo": "tela",
+   "capitulo": "2 · A lista de consultas",
+   "estado": "cad-base",
+   "inicio": {
+    "url": "/app/tasks"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Em Pendências, cada produto aprovado vira uma linha \"Cadastrar o produto\". O detalhe diz qual é o produto.",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "Cadastrar o produto"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Para trabalhar, abra \"Cadastrar produto\", no menu.",
+     "alvo": {
+      "seletor": "aside a[href='/app/product-registration']"
+     },
+     "acao": "clicar",
+     "rotulo": "Cadastrar produto",
+     "resumo": "No menu, clique em \"Cadastrar produto\"",
+     "espera": {
+      "url": "/app/product-registration$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "Aqui estão os produtos aprovados na consulta, que vieram dos books. O que o processo já juntou vem preenchido: você confere e completa.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Cadastrar produto"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p4",
+     "fala": "Os cartões do alto resumem o passo: quantos há a cadastrar, quantos faltam ir ao Sankhya, os atrasados, com prazo de três dias, e a completude média.",
+     "alvo": {
+      "seletor": "[data-registration-kpis]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p5",
+     "fala": "Logo abaixo, \"O que mais falta\": os campos em branco mais comuns, com quantos produtos estão sem eles.",
+     "alvo": {
+      "texto": "O que mais falta",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "rotulo": "O que mais falta"
+    },
+    {
+     "id": "p6",
+     "fala": "A lista tem duas abas: \"A cadastrar\" e \"Cadastrados\", os que já estão no Sankhya.",
+     "alvo": {
+      "seletor": "[data-registration-tab=open]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Abas",
+     "destaques": [
+      {
+       "alvo": "[data-registration-tab=done]",
+       "em": {
+        "em": "Cadastrados"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p7",
+     "fala": "Cada linha é uma consulta: o fornecedor, o book de origem, quantos produtos, quantos já estão cadastrados, a completude e o que mais falta.",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "Shenzhen Supplier A"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p8",
+     "fala": "No fim da linha, a próxima ação, com quem está e o prazo.",
+     "alvo": {
+      "seletor": "td",
+      "contem": "Completar o cadastro",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Shenzhen Supplier A"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Próxima ação",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ler a lista do Cadastrar produto",
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Os produtos da consulta",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Os produtos da consulta",
+    "subtitulo": "Uma linha por produto, com o que falta"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: os produtos de uma consulta."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-produtos",
+   "tipo": "tela",
+   "capitulo": "3 · Os produtos da consulta",
+   "estado": "cad-base",
+   "inicio": {
+    "url": "/app/product-registration"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Clique no número da consulta.",
+     "alvo": {
+      "seletor": "[data-registration-inquiry-open]"
+     },
+     "acao": "clicar",
+     "rotulo": "Consulta nº 1",
+     "resumo": "Clique no número da consulta",
+     "espera": {
+      "url": "consulta=",
+      "rede": true
+     }
+    },
+    {
+     "id": "p2",
+     "fala": "Agora a tabela mostra os três produtos da consulta número 1, um por linha. Este é o pote. Este, o copo. E este, a tigela.",
+     "alvo": {
+      "seletor": "a[data-registration-product]",
+      "contem": "Glass jar 1.5L with lid"
+     },
+     "alvo_visual": {
+      "seletor": "td",
+      "contem": "Glass cup 350ml",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Glass cup 350ml"
+      }
+     },
+     "acao": "mostrar",
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "a[data-registration-product]",
+        "contem": "Glass jar 1.5L with lid"
+       },
+       "rotulo": "Pote",
+       "rotulo_lado": "direita",
+       "em": {
+        "em": "pote"
+       }
+      },
+      {
+       "alvo": {
+        "seletor": "a[data-registration-product]",
+        "contem": "Glass cup 350ml"
+       },
+       "rotulo": "Copo",
+       "rotulo_lado": "direita",
+       "em": {
+        "em": "copo"
+       }
+      },
+      {
+       "alvo": {
+        "seletor": "a[data-registration-product]",
+        "contem": "Glass bowl 500ml"
+       },
+       "rotulo": "Tigela",
+       "rotulo_lado": "direita",
+       "em": {
+        "em": "tigela"
+       }
+      }
+     ],
+     "rotulo": "Um produto por linha",
+     "rotulo_lado": "direita",
+     "destaque_em": {
+      "em": "produtos"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "A completude mostra quanto do cadastro já está preenchido.",
+     "alvo": {
+      "seletor": "td",
+      "contem": "28%",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Glass jar 1.5L with lid"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Completude"
+    },
+    {
+     "id": "p4",
+     "fala": "Em \"O que falta\", os campos obrigatórios que ainda faltam. Ao lado, \"Faltam\", quantos são, e \"Em branco\", quantos campos estão vazios.",
+     "alvo": {
+      "seletor": "td",
+      "contem": "Marca, Grupo",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Glass jar 1.5L with lid"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "O que falta"
+    },
+    {
+     "id": "p5",
+     "fala": "Responsável é quem gravou o último rascunho. Antes do primeiro rascunho, é o gerente de produto do book, o GP.",
+     "alvo": {
+      "seletor": "td",
+      "contem": "Otávio Operador",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Glass jar 1.5L with lid"
+      }
+     },
+     "acao": "mostrar",
+     "rotulo": "Responsável"
+    },
+    {
+     "id": "p6",
+     "fala": "Para começar o cadastro, clique no nome do produto.",
+     "alvo": {
+      "seletor": "a[data-registration-product]",
+      "contem": "Glass jar 1.5L with lid"
+     },
+     "acao": "clicar",
+     "rotulo": "Glass jar 1.5L with lid",
+     "resumo": "Clique no nome do produto",
+     "espera": {
+      "url": "/app/product-registration/[^?#]+",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Esta é a tela do cadastro do produto. Ela é o assunto dos próximos módulos.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Cadastrar produto · consulta nº 1"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Abrir os produtos de uma consulta",
+   "modulo": 1
+  },
+  {
+   "id": "m1-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Os produtos da consulta",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "A lista do Cadastrar produto",
+    "itens": [
+     "No menu, abra \"Cadastrar produto\"",
+     "Leia os cartões e \"O que mais falta\"",
+     "Clique no número de uma consulta",
+     "Ache o que falta de um produto e abra o cadastro dele"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e abra o cadastro de um produto pela lista."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m1-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Você sabe onde está o trabalho",
+    "subtitulo": "Pendências, a lista por consulta e os produtos de cada consulta."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: as pendências avisam, e a tela \"Cadastrar produto\" organiza o trabalho por consulta. Em cada consulta, você vê o que falta de cada produto e abre o cadastro."
+    },
+    {
+     "id": "f2",
+     "fala": "Responda ao quiz deste módulo. No próximo, você abre o produto e traz dados de um produto parecido do catálogo."
+    }
+   ],
+   "modulo": 1
+  },
+  {
+   "id": "m2-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Cadastro",
+    "titulo": "Abrir o produto e o semelhante do catálogo",
+    "subtitulo": "Módulo 2"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Neste módulo, você abre o cadastro de um produto, lê o cabeçalho e traz dados de um produto parecido que já está no catálogo."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · O cabeçalho do produto",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "O cabeçalho do produto",
+    "subtitulo": "Foto, arte, fornecedor e o GP"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Para começar: o alto da tela."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c1-cabecalho",
+   "tipo": "tela",
+   "capitulo": "1 · O cabeçalho do produto",
+   "estado": "cad-base",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No alto, o produto: o pote de vidro de um litro e meio, da consulta número 1.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Cadastrar produto · consulta nº 1"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "À esquerda, a foto do item, que veio do book. Ao lado, a arte da Wellmix, gravada na Seleção de itens. As duas ampliam com um clique.",
+     "alvo": {
+      "seletor": "[data-gallery-open]",
+      "dentro": "[data-registration-header]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Foto",
+     "rotulo_lado": "direita",
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "[data-gallery-open][aria-label=\"Arte da Wellmix\"]"
+       },
+       "rotulo": "Arte da Wellmix",
+       "rotulo_lado": "direita",
+       "em": {
+        "em": "arte"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p3",
+     "fala": "Depois, a situação, \"A cadastrar\", o Supplier e o código do item na fábrica, e as condições combinadas na consulta.",
+     "alvo": {
+      "texto": "Shenzhen Supplier A · SZ-JR15",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "rotulo": "Supplier e código",
+     "destaques": [
+      {
+       "alvo": {
+        "seletor": "span",
+        "contem": "A cadastrar",
+        "dentro": "[data-registration-header]"
+       },
+       "rotulo": "Situação",
+       "em": {
+        "em": "situação"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p4",
+     "fala": "À direita, o gerente de produto, o GP: quem gravou a escolha na Seleção de itens. É com ele que você tira as dúvidas.",
+     "alvo": {
+      "seletor": "[data-registration-manager]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Gerente de produto",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p5",
+     "fala": "Logo abaixo, o recado da tela: os campos são os do cadastro no Sankhya, e o que o processo já tem vem preenchido. Confira e complete.",
+     "alvo": {
+      "texto": "Os campos são os do cadastro do produto no Sankhya",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p6",
+     "fala": "E \"Ligar outro item do book\" serve para ligar a este produto o mesmo item que veio em outro book. Você busca e marca o que é o mesmo produto.",
+     "alvo": {
+      "seletor": "[data-registration-item-link]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Ligar outro item do book",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p7",
+     "fala": "Embaixo de cada campo, o destino: \"Sankhya\", com o nome do campo lá, ou \"Só no portal\", quando o dado fica só no portal.",
+     "alvo": {
+      "texto": "Sankhya: AD_FACTORYCODE",
+      "exato": false
+     },
+     "acao": "mostrar",
+     "rotulo": "Destino do campo",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ler o cabeçalho do cadastro",
+   "modulo": 2
+  },
+  {
+   "id": "m2-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · É semelhante a algum do catálogo?",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "É semelhante a algum do catálogo?",
+    "subtitulo": "Trazer o que o processo não preencheu"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora: aproveitar um produto parecido."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-c2-semelhante",
+   "tipo": "tela",
+   "capitulo": "2 · É semelhante a algum do catálogo?",
+   "estado": "cad-base",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Na coluna da direita, \"É semelhante a algum do catálogo?\". Se a Wellmix já tem um produto parecido, ele pode emprestar o que falta.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "É semelhante a algum do catálogo?",
+      "acima": 1
+     },
+     "acao": "mostrar",
+     "rotulo": "É semelhante?",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p2",
+     "fala": "Busque pelo nome, pelo código ou pelo CODPROD. Por exemplo, \"jarra\".",
+     "alvo": {
+      "seletor": "input[data-request-product-search=pq]"
+     },
+     "acao": "digitar",
+     "valor": "jarra",
+     "rotulo": "Buscar no catálogo",
+     "rotulo_lado": "esquerda",
+     "resumo": "Digite o nome na busca do catálogo",
+     "acao_em": {
+      "apos": "exemplo"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "E clique em \"Buscar\". A lista mostra os produtos do catálogo que combinam com a busca.",
+     "acao_em": {
+      "apos": "Buscar"
+     },
+     "alvo": {
+      "seletor": "button",
+      "contem": "Buscar",
+      "dentro": "[data-registration-similar]"
+     },
+     "acao": "clicar",
+     "rotulo": "Buscar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Buscar\"",
+     "espera": {
+      "url": "pq=jarra",
+      "rede": true
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "Apareceu a jarra de vidro de um litro e meio. Marque o produto.",
+     "alvo": {
+      "seletor": "label",
+      "contem": "Jarra de vidro",
+      "dentro": "[data-registration-similar]"
+     },
+     "acao": "clicar",
+     "rotulo": "Jarra de vidro 1,5 L",
+     "rotulo_lado": "esquerda",
+     "resumo": "Marque o produto parecido"
+    },
+    {
+     "id": "p5",
+     "fala": "E clique em \"Associar\". O portal confere o que a jarra tem e o pote ainda não.",
+     "acao_em": {
+      "apos": "Associar"
+     },
+     "alvo": {
+      "seletor": "button",
+      "contem": "Associar",
+      "dentro": "[data-registration-similar]"
+     },
+     "acao": "clicar",
+     "rotulo": "Associar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Associar\"",
+     "espera": {
+      "seletor": "[data-registration-similar-modal] > div"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "Abre o quadro \"Trazer do produto semelhante\". Ele só mostra os campos que o processo não preencheu e que a jarra tem: a marca, as unidades, o Pantone e as medidas da caixa master.",
+     "alvo": {
+      "seletor": "[data-registration-similar-modal] > div"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p7",
+     "fala": "Os campos vazios já vêm marcados. Desmarque o que não serve para o pote.",
+     "alvo": {
+      "seletor": "label",
+      "contem": "Altura da master",
+      "dentro": "[data-registration-similar-modal] > div"
+     },
+     "acao": "mostrar",
+     "rotulo": "Marcado",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p8",
+     "fala": "Então, clique em \"Trazer os marcados\", e o portal copia esses campos para o cadastro.",
+     "alvo": {
+      "seletor": "button",
+      "contem": "Trazer os marcados",
+      "dentro": "[data-registration-similar-modal] > div"
+     },
+     "acao": "clicar",
+     "rotulo": "Trazer os marcados",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Trazer os marcados\"",
+     "espera": {
+      "url": "similarApplied=",
+      "rede": true
+     },
+     "acao_em": {
+      "apos": "marcados"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "O portal avisa quantos campos vieram, e grava o rascunho. A marca já aparece escolhida.",
+     "alvo": {
+      "seletor": "[data-registration-notices]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "destaques": [
+      {
+       "alvo": "input[data-registration-lookup-input][aria-label=\"Marca\"]",
+       "rotulo": "Marca",
+       "em": {
+        "em": "marca"
+       }
+      }
+     ],
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "cad-s1",
+   "tarefa": "Trazer dados do produto semelhante",
+   "modulo": 2
+  },
+  {
+   "id": "m2-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · É semelhante a algum do catálogo?",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "O semelhante do catálogo",
+    "itens": [
+     "Abra o cadastro de um produto e leia o cabeçalho",
+     "Em \"É semelhante a algum do catálogo?\", busque um produto parecido",
+     "Marque o produto e clique em \"Associar\"",
+     "Confira os campos marcados e clique em \"Trazer os marcados\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e traga dados de um produto parecido."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m2-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "O cadastro já começa adiantado",
+    "subtitulo": "O cabeçalho, o destino de cada campo e o produto semelhante."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: o cabeçalho mostra a foto, a arte, o fornecedor e o GP. Cada campo diz para onde vai. E o produto semelhante do catálogo traz o que o processo não preencheu."
+    },
+    {
+     "id": "f2",
+     "fala": "Responda ao quiz. No próximo módulo, você completa a identificação e as medidas."
+    }
+   ],
+   "modulo": 2
+  },
+  {
+   "id": "m3-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Cadastro",
+    "titulo": "Identificação e medidas",
+    "subtitulo": "Módulo 3"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Neste módulo, você completa os dois primeiros blocos do cadastro: a identificação do produto e as medidas e pesos."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Identificação",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Identificação",
+    "subtitulo": "Descrições, marca, grupo e linha"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Para começar: quem é o produto."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-identificacao",
+   "tipo": "tela",
+   "capitulo": "1 · Identificação",
+   "estado": "cad-s1",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O primeiro bloco é a Identificação. O código Wellmix e o código do Sankhya não se digitam: o Sankhya gera os dois quando o produto é incluído.",
+     "alvo": {
+      "seletor": "[data-registration-field=\"supplierRef\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Gerado pelo Sankhya",
+     "destaques": [
+      {
+       "alvo": "[data-registration-field=\"sankhyaCode\"]",
+       "rotulo": "CODPROD",
+       "em": {
+        "em": "Sankhya"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p2",
+     "fala": "O código do item na fábrica, o SKU, já veio do book.",
+     "alvo": {
+      "seletor": "input[name=\"f.factoryCode\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "SKU da fábrica"
+    },
+    {
+     "id": "p3",
+     "fala": "A descrição veio do book, em inglês. Escreva a descrição em português: \"Pote de vidro 1,5 L com tampa\".",
+     "alvo": {
+      "seletor": "input[name=\"f.descrPt\"]"
+     },
+     "acao": "digitar",
+     "valor": "Pote de vidro 1,5 L com tampa",
+     "rotulo": "Descrição (português)",
+     "resumo": "Escreva a descrição em português",
+     "acao_em": {
+      "apos": "português"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "A descrição B2C é o texto de venda. Por exemplo: \"Pote de vidro de 1,5 litro com tampa preta\".",
+     "alvo": {
+      "seletor": "textarea[name=\"f.descrSale\"]"
+     },
+     "acao": "digitar",
+     "valor": "Pote de vidro de 1,5 litro com tampa preta.",
+     "rotulo": "Descrição B2C",
+     "resumo": "Escreva a descrição B2C",
+     "acao_em": {
+      "apos": "venda"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "A marca já veio do produto semelhante.",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Marca\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Marca"
+    },
+    {
+     "id": "p6",
+     "fala": "A Marca Wellmix é uma lista do Sankhya com busca. Digite o começo do nome.",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Marca Wellmix\"]"
+     },
+     "acao": "digitar",
+     "valor": "well",
+     "rotulo": "Marca Wellmix",
+     "resumo": "Digite o começo da Marca Wellmix",
+     "acao_em": {
+      "apos": "busca"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "E escolha \"WELLMIX\".",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "WELLMIX"
+     },
+     "acao": "clicar",
+     "rotulo": "WELLMIX",
+     "resumo": "Escolha na lista"
+    },
+    {
+     "id": "p8",
+     "fala": "O Grupo é obrigatório. Em produção, você escolhe na lista de grupos do Sankhya. Aqui, no ambiente de treino, essa lista não está disponível, e a tela avisa em vermelho: escolha a linha do portal, e o grupo dela vai ao Sankhya.",
+     "alvo": {
+      "seletor": "[data-registration-field=\"group\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Grupo"
+    },
+    {
+     "id": "p9",
+     "fala": "Escolha \"Utilidades domésticas\".",
+     "alvo": {
+      "seletor": "select[name=\"f.group\"]"
+     },
+     "acao": "escolher",
+     "valor": "Utilidades domésticas (sem grupo do Sankhya)",
+     "rotulo": "Grupo",
+     "resumo": "Escolha o Grupo \"Utilidades domésticas\""
+    },
+    {
+     "id": "p10",
+     "fala": "O Cód. linha também é uma lista do Sankhya. Digite \"vid\"...",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Cód. linha\"]"
+     },
+     "acao": "digitar",
+     "valor": "vid",
+     "rotulo": "Cód. linha",
+     "resumo": "Busque o Cód. linha",
+     "acao_em": {
+      "apos": "Digite"
+     }
+    },
+    {
+     "id": "p11",
+     "fala": "... e escolha \"104 - VIDROS\".",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "104 - VIDROS"
+     },
+     "acao": "clicar",
+     "rotulo": "104 - VIDROS",
+     "resumo": "Escolha na lista"
+    },
+    {
+     "id": "p12",
+     "fala": "Na Sazonalidade, digite \"ano\"...",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Sazonalidade\"]"
+     },
+     "acao": "digitar",
+     "valor": "ano",
+     "rotulo": "Sazonalidade",
+     "resumo": "Busque a Sazonalidade",
+     "acao_em": {
+      "apos": "digite"
+     }
+    },
+    {
+     "id": "p13",
+     "fala": "... e escolha \"ANO TODO\".",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "ANO TODO"
+     },
+     "acao": "clicar",
+     "rotulo": "ANO TODO",
+     "resumo": "Escolha na lista"
+    },
+    {
+     "id": "p14",
+     "fala": "Hotsell e Combate são Sim ou Não. Para este pote, ficam em Não.",
+     "alvo": {
+      "seletor": "select[name=\"f.hotsell\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Hotsell",
+     "destaques": [
+      {
+       "alvo": "select[name=\"f.combat\"]",
+       "rotulo": "Combate",
+       "em": {
+        "em": "Combate"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p15",
+     "fala": "Grave o que fez: \"Gravar rascunho\", na barra de baixo.",
+     "alvo": {
+      "seletor": "[data-registration-submit=draft]"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Gravar rascunho\"",
+     "espera": {
+      "url": "registration=saved",
+      "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
+     }
+    },
+    {
+     "id": "p16",
+     "fala": "O portal confirma: \"Rascunho gravado.\"",
+     "alvo": {
+      "seletor": "[data-registration-notices]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "cad-s1b",
+   "tarefa": "Completar a identificação",
+   "modulo": 3
+  },
+  {
+   "id": "m3-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Identificação",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "A identificação",
+    "itens": [
+     "Escreva a descrição em português e a descrição B2C",
+     "Confira a marca e escolha a Marca Wellmix",
+     "Escolha o Grupo e o Cód. linha",
+     "Escolha a Sazonalidade e clique em \"Gravar rascunho\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e complete a identificação de um produto."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Medidas e pesos",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Medidas e pesos",
+    "subtitulo": "A peça, a caixa master e a caixa inner"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora, as medidas. Todas em metros, e os pesos em quilos."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-medidas",
+   "tipo": "tela",
+   "capitulo": "2 · Medidas e pesos",
+   "estado": "cad-s1b",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No bloco Medidas e pesos, as medidas da peça e os pesos vieram da ficha do item, no book.",
+     "alvo": {
+      "seletor": "input[name=\"f.height\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Altura da peça",
+     "destaques": [
+      {
+       "alvo": "input[name=\"f.grossWeight\"]",
+       "rotulo": "Peso bruto",
+       "em": {
+        "em": "pesos"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p2",
+     "fala": "As peças por caixa master e por caixa inner também vieram do book. E as medidas da master, do produto semelhante.",
+     "alvo": {
+      "seletor": "input[name=\"f.masterQty\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Peças por master",
+     "destaques": [
+      {
+       "alvo": "input[name=\"f.masterDepth\"]",
+       "rotulo": "Medidas da master",
+       "em": {
+        "em": "medidas"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p3",
+     "fala": "Faltam as medidas da caixa inner. Como o produto tem inner, elas ficam obrigatórias, em vermelho.",
+     "alvo": {
+      "seletor": "input[name=\"f.innerHeight\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Altura da inner"
+    },
+    {
+     "id": "p4",
+     "fala": "Digite a altura da inner: zero vírgula vinte e sete.",
+     "alvo": {
+      "seletor": "input[name=\"f.innerHeight\"]"
+     },
+     "acao": "digitar",
+     "valor": "0,27",
+     "rotulo": "Altura da inner",
+     "resumo": "Digite a altura da inner",
+     "acao_em": {
+      "apos": "inner"
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "A largura: zero vírgula trinta e sete.",
+     "alvo": {
+      "seletor": "input[name=\"f.innerWidth\"]"
+     },
+     "acao": "digitar",
+     "valor": "0,37",
+     "rotulo": "Largura da inner",
+     "resumo": "Digite a largura da inner",
+     "acao_em": {
+      "apos": "largura"
+     }
+    },
+    {
+     "id": "p6",
+     "fala": "E a profundidade: zero vírgula vinte e cinco.",
+     "alvo": {
+      "seletor": "input[name=\"f.innerDepth\"]"
+     },
+     "acao": "digitar",
+     "valor": "0,25",
+     "rotulo": "Profundidade da inner",
+     "resumo": "Digite a profundidade da inner",
+     "acao_em": {
+      "apos": "profundidade"
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "Para não perder o que fez, clique em \"Gravar rascunho\", na barra de baixo.",
+     "alvo": {
+      "seletor": "[data-registration-submit=draft]"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Gravar rascunho\"",
+     "espera": {
+      "url": "registration=saved",
+      "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "Pronto: \"Rascunho gravado.\" Você pode voltar depois e continuar de onde parou.",
+     "alvo": {
+      "seletor": "[data-registration-notices]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "cad-s2",
+   "tarefa": "Completar as medidas e gravar o rascunho",
+   "modulo": 3
+  },
+  {
+   "id": "m3-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Medidas e pesos",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Medidas e pesos",
+    "itens": [
+     "Confira as medidas e os pesos da peça",
+     "Confira as peças e as medidas da caixa master",
+     "Complete as medidas da caixa inner, em metros",
+     "Clique em \"Gravar rascunho\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo, complete as medidas e grave o rascunho."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m3-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Identificação e medidas completas",
+    "subtitulo": "Descrições, listas do Sankhya, medidas e o rascunho."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: na identificação, você escreve as descrições e escolhe a marca, o grupo, a linha e a sazonalidade nas listas. Nas medidas, confere o que veio do book e completa o que falta, em metros. E grava o rascunho."
+    },
+    {
+     "id": "f2",
+     "fala": "Responda ao quiz. No próximo módulo, as características, as certificações, a embalagem e o fiscal."
+    }
+   ],
+   "modulo": 3
+  },
+  {
+   "id": "m4-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Cadastro",
+    "titulo": "Características, certificações, embalagem e fiscal",
+    "subtitulo": "Módulo 4"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Neste módulo, você completa o resto do cadastro: as características, as certificações, a embalagem, o fiscal e o fornecedor."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Características",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 3",
+    "titulo": "Características",
+    "subtitulo": "Composição, cores e o que o produto faz"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro, as características do produto."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-caracteristicas",
+   "tipo": "tela",
+   "capitulo": "1 · Características",
+   "estado": "cad-s2",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "O bloco Características começa com perguntas de Sim ou Não: som, luz, movimento, controle remoto. Para o pote, tudo fica em Não.",
+     "alvo": {
+      "seletor": "select[name=\"f.sound\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Produto tem som",
+     "destaques": [
+      {
+       "alvo": "select[name=\"f.remote\"]",
+       "rotulo": "Controle remoto",
+       "em": {
+        "em": "controle"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p2",
+     "fala": "A composição veio do book como \"glass\", que não está na lista do Sankhya. A tela avisa: escolha na lista.",
+     "alvo": {
+      "seletor": "[data-registration-field=\"composition\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Composição"
+    },
+    {
+     "id": "p3",
+     "fala": "Digite \"vid\", e a lista mostra as opções que combinam.",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Composição\"]"
+     },
+     "acao": "digitar",
+     "valor": "vid",
+     "rotulo": "Composição",
+     "resumo": "Busque a composição",
+     "acao_em": 0.3
+    },
+    {
+     "id": "p4",
+     "fala": "... e escolha \"VIDRO\". Este campo aceita mais de uma opção.",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "VIDRO"
+     },
+     "acao": "clicar",
+     "rotulo": "VIDRO",
+     "resumo": "Escolha na lista"
+    },
+    {
+     "id": "p5",
+     "fala": "Nas Cores solicitadas, veio a variação da Seleção, \"BLACK LID\", também fora da lista.",
+     "alvo": {
+      "seletor": "[data-registration-field=\"requestedColor\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Cores solicitadas"
+    },
+    {
+     "id": "p6",
+     "fala": "Digite \"pre\", e a lista mostra as cores que combinam.",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Cores solicitadas\"]"
+     },
+     "acao": "digitar",
+     "valor": "pre",
+     "rotulo": "Cores solicitadas",
+     "resumo": "Busque a cor",
+     "acao_em": 0.3
+    },
+    {
+     "id": "p7",
+     "fala": "... e escolha \"PRETO\".",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "PRETO"
+     },
+     "acao": "clicar",
+     "rotulo": "PRETO",
+     "resumo": "Escolha na lista"
+    },
+    {
+     "id": "p8",
+     "fala": "O Pantone veio do produto semelhante. E a capacidade, 1500 mililitros, veio do book.",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Pantone\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Pantone",
+     "destaques": [
+      {
+       "alvo": "input[name=\"f.capacity\"]",
+       "rotulo": "Capacidade",
+       "em": {
+        "em": "capacidade"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p9",
+     "fala": "Lava-louças, forno e micro-ondas: Sim ou Não, pelo que o fornecedor informou.",
+     "alvo": {
+      "seletor": "select[name=\"f.dishwasher\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Lava-louças",
+     "destaques": [
+      {
+       "alvo": "select[name=\"f.microwave\"]",
+       "rotulo": "Micro-ondas",
+       "em": {
+        "em": "micro"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "fala": "No bloco Situação, os padrões já vêm: Solicita compra, Permite comprar e vender, e Catálogo produto, em Sim.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Situação",
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "rotulo": "Situação"
+    },
+    {
+     "id": "p11",
+     "fala": "E o bloco Alimentação só se preenche quando o produto usa pilha ou bateria. O pote não usa.",
+     "alvo": {
+      "papel": "heading",
+      "nome": "Alimentação (pilhas e baterias)",
+      "acima": 2
+     },
+     "acao": "mostrar",
+     "rotulo": "Alimentação"
+    },
+    {
+     "id": "p12",
+     "fala": "Agora, grave o rascunho, para não perder o que fez.",
+     "alvo": {
+      "seletor": "[data-registration-submit=draft]"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Gravar rascunho\"",
+     "espera": {
+      "url": "registration=saved",
+      "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
+     }
+    },
+    {
+     "id": "p13",
+     "fala": "\"Rascunho gravado.\"",
+     "alvo": {
+      "seletor": "[data-registration-notices]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.4
+    }
+   ],
+   "salvar": "cad-s2b",
+   "tarefa": "Completar as características",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Características",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "As características",
+    "itens": [
+     "Responda Sim ou Não às perguntas do produto",
+     "Troque a composição e as cores que vieram fora da lista",
+     "Confira o Pantone e a capacidade",
+     "Confira Situação e Alimentação e grave o rascunho"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e complete as características."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Certificações",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 3",
+    "titulo": "Certificações",
+    "subtitulo": "ANATEL, INMETRO, ANVISA e o memorial"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora, as certificações."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-certificacoes",
+   "tipo": "tela",
+   "capitulo": "2 · Certificações",
+   "estado": "cad-s2b",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No bloco Certificações, as três primeiras vão ao Sankhya: se o produto precisa de certificação da ANATEL, do INMETRO ou da ANVISA.",
+     "alvo": {
+      "seletor": "select[name=\"f.anatel\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "ANATEL",
+     "destaques": [
+      {
+       "alvo": "select[name=\"f.inmetro\"]",
+       "rotulo": "INMETRO",
+       "em": {
+        "em": "INMETRO"
+       }
+      },
+      {
+       "alvo": "select[name=\"f.anvisa\"]",
+       "rotulo": "ANVISA",
+       "em": {
+        "em": "ANVISA"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p2",
+     "fala": "Abaixo, as perguntas do memorial de certificação. Elas ficam só no portal e começam com um traço, sem resposta.",
+     "alvo": {
+      "seletor": "select[name=\"f.cmEva\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Só no portal"
+    },
+    {
+     "id": "p3",
+     "fala": "Responda o que vale para o produto. Possui EVA? Não.",
+     "alvo": {
+      "seletor": "select[name=\"f.cmEva\"]"
+     },
+     "acao": "escolher",
+     "valor": "Não",
+     "rotulo": "Possui EVA",
+     "resumo": "Responda \"Possui EVA\""
+    },
+    {
+     "id": "p4",
+     "fala": "Possui pó, pasta, líquido ou gel? Não.",
+     "alvo": {
+      "seletor": "select[name=\"f.cmPowder\"]"
+     },
+     "acao": "escolher",
+     "valor": "Não",
+     "rotulo": "Possui pó, pasta, líquido ou gel",
+     "resumo": "Responda a pergunta seguinte"
+    },
+    {
+     "id": "p5",
+     "fala": "Possui ímã? Não.",
+     "alvo": {
+      "seletor": "select[name=\"f.cmMagnet\"]"
+     },
+     "acao": "escolher",
+     "valor": "Não",
+     "rotulo": "Possui ímã",
+     "resumo": "Responda \"Possui ímã\""
+    },
+    {
+     "id": "p6",
+     "fala": "As respostas vão para o memorial que a Wellmix envia à certificadora, quando o pedido chega à certificação.",
+     "alvo": {
+      "seletor": "select[name=\"f.cmMagnet\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Memorial"
+    },
+    {
+     "id": "p7",
+     "fala": "Agora, grave o rascunho, para não perder o que fez.",
+     "alvo": {
+      "seletor": "[data-registration-submit=draft]"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Gravar rascunho\"",
+     "espera": {
+      "url": "registration=saved",
+      "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
+     }
+    },
+    {
+     "id": "p8",
+     "fala": "\"Rascunho gravado.\"",
+     "alvo": {
+      "seletor": "[data-registration-notices]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.4
+    }
+   ],
+   "salvar": "cad-s2c",
+   "tarefa": "Responder as certificações",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Certificações",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "As certificações",
+    "itens": [
+     "Diga se o produto exige ANATEL, INMETRO ou ANVISA",
+     "Responda as perguntas do memorial que valem para o produto",
+     "Clique em \"Gravar rascunho\""
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e responda as certificações."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c3-cartao",
+   "tipo": "cartao",
+   "capitulo": "3 · Embalagem, fiscal e fornecedor",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 3 de 3",
+    "titulo": "Embalagem, fiscal e fornecedor",
+    "subtitulo": "Layout, NCM, informações e origem"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por fim, a embalagem, o fiscal e o fornecedor."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-c3-embalagem",
+   "tipo": "tela",
+   "capitulo": "3 · Embalagem, fiscal e fornecedor",
+   "estado": "cad-s2c",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "No bloco Embalagem, o tipo da embalagem já veio do book: COLOR BOX, a caixa colorida.",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Cód. tipo embalagem\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Cód. tipo embalagem"
+    },
+    {
+     "id": "p2",
+     "fala": "O Layout da embalagem é uma lista. Digite \"color\"...",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Layout da embalagem\"]"
+     },
+     "acao": "digitar",
+     "valor": "color",
+     "rotulo": "Layout da embalagem",
+     "resumo": "Busque o Layout da embalagem",
+     "acao_em": {
+      "apos": "Digite"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "... e escolha \"CAIXA COLORIDA WELLMIX\".",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "CAIXA COLORIDA WELLMIX"
+     },
+     "acao": "clicar",
+     "rotulo": "CAIXA COLORIDA WELLMIX",
+     "resumo": "Escolha na lista"
+    },
+    {
+     "id": "p4",
+     "fala": "Os DUN-14 das caixas master e inner ficam só no portal, e entram na folha do pedido.",
+     "alvo": {
+      "seletor": "input[name=\"f.dunMaster\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "DUN-14",
+     "destaques": [
+      {
+       "alvo": "input[name=\"f.dunInner\"]",
+       "rotulo": "DUN-14 inner",
+       "em": {
+        "em": "inner"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p5",
+     "fala": "No Fiscal, o NCM já veio do item do book: é o que o despachante classificou.",
+     "alvo": {
+      "seletor": "input[name=\"f.ncm\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "NCM"
+    },
+    {
+     "id": "p6",
+     "fala": "Em Informações adicionais, veio o que a Wellmix pediu ao fornecedor na consulta.",
+     "alvo": {
+      "seletor": "textarea[name=\"f.specificationInfo\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Informações adicionais"
+    },
+    {
+     "id": "p7",
+     "fala": "No último bloco, o Supplier e a Factory vêm do book quando o parceiro tem código no Sankhya. Aqui, no treino, o fornecedor não tem esse código, e os campos ficam em branco.",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Supplier no Sankhya (parceiro fornecedor preferencial)\"]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Supplier no Sankhya",
+     "destaques": [
+      {
+       "alvo": "input[data-registration-lookup-input][aria-label=\"Factory no Sankhya (fábrica)\"]",
+       "rotulo": "Factory no Sankhya",
+       "em": {
+        "em": "Factory"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p8",
+     "fala": "O País de origem: digite \"chi\"...",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"País de origem\"]"
+     },
+     "acao": "digitar",
+     "valor": "chi",
+     "rotulo": "País de origem",
+     "resumo": "Busque o País de origem",
+     "acao_em": {
+      "apos": "digite"
+     }
+    },
+    {
+     "id": "p9",
+     "fala": "... e escolha \"CHINA\".",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "CHINA"
+     },
+     "acao": "clicar",
+     "rotulo": "CHINA",
+     "resumo": "Escolha na lista"
+    },
+    {
+     "id": "p10",
+     "fala": "O Porto de embarque: \"shen\"...",
+     "alvo": {
+      "seletor": "input[data-registration-lookup-input][aria-label=\"Porto de embarque\"]"
+     },
+     "acao": "digitar",
+     "valor": "shen",
+     "rotulo": "Porto de embarque",
+     "resumo": "Busque o Porto de embarque",
+     "acao_em": {
+      "apos": "embarque"
+     }
+    },
+    {
+     "id": "p11",
+     "fala": "... \"SHENZHEN\".",
+     "alvo": {
+      "seletor": "[role=option]",
+      "contem": "SHENZHEN"
+     },
+     "acao": "clicar",
+     "rotulo": "SHENZHEN",
+     "resumo": "Escolha na lista"
+    },
+    {
+     "id": "p12",
+     "fala": "E o Lead time de compra, em dias. Por exemplo, 45.",
+     "alvo": {
+      "seletor": "input[name=\"f.leadTime\"]"
+     },
+     "acao": "digitar",
+     "valor": "45",
+     "rotulo": "Lead time de compra",
+     "resumo": "Digite o Lead time de compra",
+     "acao_em": {
+      "apos": "exemplo"
+     }
+    },
+    {
+     "id": "p13",
+     "fala": "Agora, grave o rascunho, para não perder o que fez.",
+     "alvo": {
+      "seletor": "[data-registration-submit=draft]"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Gravar rascunho\"",
+     "espera": {
+      "url": "registration=saved",
+      "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
+     }
+    },
+    {
+     "id": "p14",
+     "fala": "\"Rascunho gravado.\" Falta só a conversa com o GP e o envio, no próximo módulo.",
+     "alvo": {
+      "seletor": "[data-registration-notices]"
+     },
+     "acao": "mostrar",
+     "foco": false,
+     "pausa": 0.6
+    }
+   ],
+   "salvar": "cad-s3",
+   "tarefa": "Completar embalagem, fiscal e fornecedor",
+   "modulo": 4
+  },
+  {
+   "id": "m4-c3-suavez",
+   "tipo": "cartao",
+   "capitulo": "3 · Embalagem, fiscal e fornecedor",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Embalagem, fiscal e fornecedor",
+    "itens": [
+     "Confira o tipo e escolha o Layout da embalagem",
+     "Confira o NCM e as Informações adicionais",
+     "Escolha o País de origem e o Porto de embarque",
+     "Digite o Lead time de compra e grave o rascunho"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e complete o fim do cadastro."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m4-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "O cadastro está completo",
+    "subtitulo": "Características, certificações, embalagem, fiscal e fornecedor."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: troque pelo item da lista o que veio fora dela, responda as certificações e o memorial, confira a embalagem, o NCM e as informações, e escolha a origem."
+    },
+    {
+     "id": "f2",
+     "fala": "Responda ao quiz. No último módulo, a conversa com o GP e o \"Cadastrar produto\"."
+    }
+   ],
+   "modulo": 4
+  },
+  {
+   "id": "m5-a0-abertura",
+   "tipo": "cartao",
+   "capitulo": "Boas-vindas",
+   "cartao": {
+    "tipo": "abertura",
+    "sobretitulo": "Treinamento do Portal Wellmix · Cadastro",
+    "titulo": "Conversa com o GP e Cadastrar produto",
+    "subtitulo": "Módulo 5"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Neste módulo, você tira uma dúvida com o gerente de produto e, com tudo conferido, cadastra o produto."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-c1-cartao",
+   "tipo": "cartao",
+   "capitulo": "1 · Conversa com o GP",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 1 de 2",
+    "titulo": "Conversa com o GP",
+    "subtitulo": "Perguntar e ler a resposta"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Primeiro, como tirar uma dúvida com o GP."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-c1-conversa",
+   "tipo": "tela",
+   "capitulo": "1 · Conversa com o GP",
+   "estado": "cad-base",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Na coluna da direita, a Conversa com o GP. Ela fica sempre à vista, enquanto você preenche o cadastro.",
+     "alvo": {
+      "seletor": "section:has([data-registration-chat])"
+     },
+     "acao": "mostrar",
+     "rotulo": "Conversa com o GP",
+     "rotulo_lado": "esquerda"
+    },
+    {
+     "id": "p2",
+     "fala": "Escreva a dúvida. Por exemplo: \"A tampa do pote é de plástico ou de metal? Preciso para a composição.\" Uma pergunta clara, com o que você precisa, tem resposta mais rápida.",
+     "alvo": {
+      "seletor": "[data-registration-chat-body]"
+     },
+     "acao": "digitar",
+     "valor": "A tampa do pote é de plástico ou de metal? Preciso para a composição.",
+     "rotulo": "Sua dúvida",
+     "rotulo_lado": "esquerda",
+     "resumo": "Escreva a dúvida",
+     "acao_em": {
+      "apos": "dúvida"
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "Clique em \"Enviar\". A pergunta vai para o GP deste produto, o Otávio Operador.",
+     "alvo": {
+      "seletor": "[data-registration-chat-send]"
+     },
+     "acao": "clicar",
+     "rotulo": "Enviar",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique em \"Enviar\"",
+     "espera": {
+      "seletor": "[data-registration-chat-message=mine]",
+      "rede": true
+     },
+     "acao_em": {
+      "apos": "Enviar"
+     }
+    },
+    {
+     "id": "p4",
+     "fala": "A mensagem fica na conversa, com o seu nome, e o GP recebe um aviso no portal.",
+     "alvo": {
+      "seletor": "[data-registration-chat-message=mine]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Sua mensagem",
+     "rotulo_lado": "esquerda",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Perguntar ao GP",
+   "modulo": 5
+  },
+  {
+   "id": "m5-c1-resposta",
+   "tipo": "tela",
+   "capitulo": "1 · Conversa com o GP",
+   "estado": "cad-gp",
+   "inicio": {
+    "url": "/app"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Quando o GP responde, o aviso chega no sino.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "mostrar",
+     "rotulo": "Notificações",
+     "rotulo_lado": "esquerda",
+     "zoom": 1.3
+    },
+    {
+     "id": "p2",
+     "fala": "Abra o sino.",
+     "alvo": {
+      "seletor": "header a[href='/app/notifications']"
+     },
+     "acao": "clicar",
+     "rotulo": "Notificações",
+     "rotulo_lado": "esquerda",
+     "resumo": "Clique no sino",
+     "espera": {
+      "url": "/app/notifications",
+      "rede": true
+     },
+     "zoom": 1.3
+    },
+    {
+     "id": "p3",
+     "fala": "O aviso diz de que produto é a mensagem e quem escreveu: \"Cadastrar produto número 1: mensagem de Otávio Operador\".",
+     "alvo": {
+      "seletor": "main table tbody tr",
+      "contem": "mensagem de Otávio Operador"
+     },
+     "acao": "mostrar",
+     "rotulo": "Aviso"
+    },
+    {
+     "id": "p4",
+     "fala": "\"Resolver\" abre o cadastro, direto na conversa.",
+     "alvo": {
+      "seletor": "button[data-notification-open]",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "mensagem de Otávio Operador"
+      }
+     },
+     "acao": "clicar",
+     "rotulo": "Resolver",
+     "rotulo_lado": "esquerda",
+     "resumo": "No aviso, clique em \"Resolver\"",
+     "espera": {
+      "url": "/app/product-registration/[^?#]+",
+      "rede": true
+     }
+    },
+    {
+     "id": "p5",
+     "fala": "E aqui está a resposta: a tampa é de plástico PP, na cor preta. Agora você sabe o que pôr na composição.",
+     "alvo": {
+      "seletor": "[data-registration-chat-message=other]"
+     },
+     "acao": "mostrar",
+     "rotulo": "Resposta do GP",
+     "rotulo_lado": "esquerda",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Ler a resposta do GP",
+   "modulo": 5
+  },
+  {
+   "id": "m5-c1-suavez",
+   "tipo": "cartao",
+   "capitulo": "1 · Conversa com o GP",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Conversa com o GP",
+    "itens": [
+     "Na Conversa com o GP, escreva uma dúvida e clique em \"Enviar\"",
+     "Quando o aviso chegar, abra o sino",
+     "Clique em \"Resolver\" e leia a resposta na conversa"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e tire uma dúvida com o GP."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-c2-cartao",
+   "tipo": "cartao",
+   "capitulo": "2 · Cadastrar o produto",
+   "cartao": {
+    "tipo": "capitulo",
+    "sobretitulo": "Parte 2 de 2",
+    "titulo": "Cadastrar o produto",
+    "subtitulo": "O botão que cria o produto"
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Por fim, o botão que cria o produto."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-c2-cuidado",
+   "tipo": "tela",
+   "capitulo": "2 · Cadastrar o produto",
+   "estado": "cad-base",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Um ponto de atenção: o portal não cadastra sem os obrigatórios. Veja este produto, ainda sem o Grupo. Clique em \"Cadastrar produto\".",
+     "alvo": {
+      "seletor": "[data-registration-submit=register]"
+     },
+     "acao": "clicar",
+     "espera": {
+      "url": "error=registration_required",
+      "rede": true,
+      "ms": 1500
+     },
+     "acao_em": {
+      "apos": "Clique"
+     },
+     "conta_passo": false,
+     "sim": false
+    },
+    {
+     "id": "p2",
+     "fala": "O portal avisa: \"Confira o valor de: Grupo.\" Nada foi enviado. Toque no item do aviso para ir até o campo, preencha e tente de novo.",
+     "alvo": {
+      "seletor": "[data-registration-notices]"
+     },
+     "acao": "mostrar",
+     "pausa": 0.6,
+     "conta_passo": false,
+     "sim": false
+    }
+   ],
+   "sim": false,
+   "modulo": 5
+  },
+  {
+   "id": "m5-c2-cadastrar",
+   "tipo": "tela",
+   "capitulo": "2 · Cadastrar o produto",
+   "estado": "cad-s3",
+   "inicio": {
+    "url": "/app/product-registration/f65f04e9-b607-48ba-98c7-ab3900fc3de3"
+   },
+   "passos": [
+    {
+     "id": "p1",
+     "fala": "Este é o pote, com o cadastro completo e o rascunho gravado.",
+     "alvo": {
+      "seletor": "[data-registration-header]"
+     },
+     "acao": "mostrar",
+     "foco": false
+    },
+    {
+     "id": "p2",
+     "fala": "Com tudo conferido, clique em \"Cadastrar produto\", na barra de baixo.",
+     "alvo": {
+      "seletor": "[data-registration-submit=register]"
+     },
+     "acao": "clicar",
+     "resumo": "Clique em \"Cadastrar produto\"",
+     "espera": {
+      "url": "product=created",
+      "rede": true
+     }
+    },
+    {
+     "id": "p3",
+     "fala": "\"Produto cadastrado no portal.\" Em produção, este botão também envia o produto ao Sankhya, e o Sankhya devolve o código do produto, que aparece no cadastro.",
+     "alvo": {
+      "seletor": "[data-registration-notices] > *",
+      "contem": "Produto cadastrado no portal."
+     },
+     "acao": "mostrar",
+     "rotulo": "Cadastrado"
+    },
+    {
+     "id": "p4",
+     "fala": "Aqui, no ambiente de treino, a integração com o Sankhya está desligada. Por isso a tela avisa: \"Não foi ao Sankhya\". O cadastro ficou gravado no portal.",
+     "alvo": {
+      "seletor": "[data-registration-notices] > *",
+      "contem": "Não foi ao Sankhya"
+     },
+     "acao": "mostrar",
+     "rotulo": "Não foi ao Sankhya"
+    },
+    {
+     "id": "p5",
+     "fala": "No cabeçalho, a situação mudou para \"Falta o Sankhya\". E o produto fica fora da vitrine do cliente até ser liberado.",
+     "alvo": {
+      "seletor": "[data-registration-header] span",
+      "contem": "Falta o Sankhya"
+     },
+     "acao": "mostrar",
+     "rotulo": "Falta o Sankhya",
+     "destaques": [
+      {
+       "alvo": {
+        "texto": "Fora da vitrine do cliente até ser liberado.",
+        "exato": false
+       },
+       "rotulo": "Vitrine",
+       "em": {
+        "em": "vitrine"
+       }
+      }
+     ]
+    },
+    {
+     "id": "p6",
+     "fala": "Volte para a lista: no menu, \"Cadastrar produto\".",
+     "alvo": {
+      "seletor": "aside a[href='/app/product-registration']"
+     },
+     "acao": "clicar",
+     "rotulo": "Cadastrar produto",
+     "resumo": "No menu, clique em \"Cadastrar produto\"",
+     "espera": {
+      "url": "/app/product-registration$",
+      "rede": true
+     }
+    },
+    {
+     "id": "p7",
+     "fala": "O cartão \"Falta o Sankhya\" conta o produto cadastrado no portal que ainda não chegou ao Sankhya.",
+     "alvo": {
+      "seletor": "[data-registration-kpis] > *",
+      "contem": "Falta o Sankhya"
+     },
+     "acao": "mostrar",
+     "rotulo": "Falta o Sankhya",
+     "pausa": 0.6
+    }
+   ],
+   "tarefa": "Cadastrar o produto",
+   "modulo": 5
+  },
+  {
+   "id": "m5-c2-suavez",
+   "tipo": "cartao",
+   "capitulo": "2 · Cadastrar o produto",
+   "sua_vez": true,
+   "duracao_min": 4.5,
+   "cartao": {
+    "tipo": "suavez",
+    "titulo": "Cadastrar o produto",
+    "itens": [
+     "Confira os obrigatórios, marcados com asterisco",
+     "Clique em \"Cadastrar produto\"",
+     "Leia os avisos e a situação no cabeçalho",
+     "Na lista, confira os cartões"
+    ]
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Agora é com você: pause o vídeo e cadastre um produto completo."
+    }
+   ],
+   "modulo": 5
+  },
+  {
+   "id": "m5-z9-resumo",
+   "tipo": "cartao",
+   "capitulo": "Resumo",
+   "cartao": {
+    "tipo": "encerramento",
+    "titulo": "Produto cadastrado",
+    "subtitulo": "Conversa com o GP e o botão Cadastrar produto."
+   },
+   "passos": [
+    {
+     "id": "f1",
+     "fala": "Resumindo: as dúvidas vão ao GP pela conversa, e a resposta chega no sino. Com os obrigatórios preenchidos, \"Cadastrar produto\" cria o produto, e em produção envia ao Sankhya."
+    },
+    {
+     "id": "f2",
+     "fala": "Responda ao quiz deste módulo e, depois, ao quiz final do treinamento."
+    }
+   ],
+   "modulo": 5
+  }
+ ]
+}

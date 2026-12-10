@@ -1,0 +1,726 @@
+[
+ {
+  "modulo": 1,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "clique",
+    "tema": "Sua tela principal",
+    "rever": {
+     "cena": "m1-t1-entrar",
+     "passo": "p7"
+    },
+    "enunciado": "Onde, no menu, fica a tela em que você cadastra os produtos novos?",
+    "imagem": {
+     "cena": "m1-t1-entrar",
+     "passo": "p7"
+    },
+    "feedback": "\"Cadastrar produto\" fica no menu da esquerda, com o número de produtos que esperam o cadastro."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "De onde vêm os produtos",
+    "rever": {
+     "cena": "m1-c1-lista",
+     "passo": "p3"
+    },
+    "enunciado": "Quais produtos aparecem no Cadastrar produto?",
+    "alternativas": [
+     "Os produtos que o cliente pediu",
+     "Os pedidos embarcados",
+     "Os produtos aprovados na consulta, vindos dos books",
+     "Todos os produtos do catálogo"
+    ],
+    "correta": 2,
+    "feedback": "Aprovado na consulta, o produto do book vai para o Cadastrar produto, já com o que o processo juntou."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "O que mais falta",
+    "rever": {
+     "cena": "m1-c1-lista",
+     "passo": "p5"
+    },
+    "enunciado": "Para que serve a faixa \"O que mais falta\"?",
+    "alternativas": [
+     "Mostra os fornecedores",
+     "Mostra os pedidos atrasados",
+     "Mostra o preço",
+     "Mostra os campos em branco mais comuns, com quantos produtos estão sem eles"
+    ],
+    "correta": 3,
+    "feedback": "A faixa aponta os campos que mais faltam, para você atacar primeiro."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "As abas",
+    "rever": {
+     "cena": "m1-c1-lista",
+     "passo": "p6"
+    },
+    "enunciado": "Um produto já está no Sankhya. Em que aba ele aparece?",
+    "alternativas": [
+     "Cadastrados",
+     "Nas duas",
+     "Em nenhuma",
+     "A cadastrar"
+    ],
+    "correta": 0,
+    "feedback": "\"Cadastrados\" mostra os que já estão no Sankhya. \"A cadastrar\" mostra os que ainda faltam."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Uma linha por consulta",
+    "rever": {
+     "cena": "m1-c1-lista",
+     "passo": "p7"
+    },
+    "enunciado": "O que é cada linha da lista do Cadastrar produto?",
+    "alternativas": [
+     "Um fornecedor",
+     "Uma consulta, com os produtos dela",
+     "Um pedido",
+     "Um produto"
+    ],
+    "correta": 1,
+    "feedback": "A lista mostra uma linha por consulta. O número da consulta abre os produtos dela."
+   },
+   {
+    "id": "q6",
+    "tipo": "clique",
+    "tema": "Abrir os produtos",
+    "rever": {
+     "cena": "m1-c2-produtos",
+     "passo": "p1"
+    },
+    "enunciado": "Você quer ver os produtos da consulta. Clique no lugar certo.",
+    "imagem": {
+     "cena": "m1-c2-produtos",
+     "passo": "p1"
+    },
+    "feedback": "O número da consulta abre a tabela com os produtos dela."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "O que falta",
+    "rever": {
+     "cena": "m1-c2-produtos",
+     "passo": "p4"
+    },
+    "enunciado": "Na lista dos produtos, o que mostra a coluna \"O que falta\"?",
+    "alternativas": [
+     "Erros do fornecedor",
+     "Campos opcionais",
+     "Os campos obrigatórios que ainda faltam preencher",
+     "Campos que não vão ao Sankhya"
+    ],
+    "correta": 2,
+    "feedback": "\"O que falta\" lista os obrigatórios que faltam. Ao lado, \"Faltam\" diz quantos são e \"Em branco\", quantos campos estão vazios."
+   },
+   {
+    "id": "q8",
+    "tipo": "cenario",
+    "tema": "Quem é o responsável",
+    "rever": {
+     "cena": "m1-c2-produtos",
+     "passo": "p5"
+    },
+    "enunciado": "Antes do primeiro rascunho, quem aparece como responsável pelo produto?",
+    "alternativas": [
+     "Ninguém",
+     "O fornecedor",
+     "O despachante",
+     "O gerente de produto do book, o GP"
+    ],
+    "correta": 3,
+    "feedback": "Antes do primeiro rascunho, o responsável é o GP do book. Depois, quem gravou o último rascunho."
+   }
+  ]
+ },
+ {
+  "modulo": 2,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "A arte da Wellmix",
+    "rever": {
+     "cena": "m2-c1-cabecalho",
+     "passo": "p2"
+    },
+    "enunciado": "De onde vem a arte que aparece ao lado da foto do produto?",
+    "alternativas": [
+     "Do Sankhya",
+     "Da Seleção de itens, onde a Wellmix gravou a arte do item",
+     "Da agência, depois do pedido",
+     "Do fornecedor"
+    ],
+    "correta": 1,
+    "feedback": "A arte da Wellmix é a gravada na Seleção de itens. A foto vem do book."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Com quem tirar dúvidas",
+    "rever": {
+     "cena": "m2-c1-cabecalho",
+     "passo": "p4"
+    },
+    "enunciado": "Você tem uma dúvida sobre o produto. Aponte quem é o gerente de produto dele.",
+    "imagem": {
+     "cena": "m2-c1-cabecalho",
+     "passo": "p4"
+    },
+    "feedback": "O GP aparece no canto direito do cabeçalho: quem gravou a escolha na Seleção de itens."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "O destino do campo",
+    "rever": {
+     "cena": "m2-c1-cabecalho",
+     "passo": "p7"
+    },
+    "enunciado": "Embaixo de um campo está escrito \"Só no portal\". O que isso quer dizer?",
+    "alternativas": [
+     "O dado fica só no portal e não vai ao Sankhya",
+     "O campo é obrigatório",
+     "O campo é do fornecedor",
+     "O campo está errado"
+    ],
+    "correta": 0,
+    "feedback": "\"Sankhya\" mostra o campo de destino no Sankhya. \"Só no portal\" quer dizer que o dado não vai para lá."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "Ligar outro item do book",
+    "rever": {
+     "cena": "m2-c1-cabecalho",
+     "passo": "p6"
+    },
+    "enunciado": "Para que serve \"Ligar outro item do book\"?",
+    "alternativas": [
+     "Para apagar o item",
+     "Para trocar o fornecedor",
+     "Para abrir um book novo",
+     "Para ligar a este produto o mesmo item que veio em outro book"
+    ],
+    "correta": 3,
+    "feedback": "Você busca nos books e marca o item que é o mesmo produto."
+   },
+   {
+    "id": "q5",
+    "tipo": "ordenar",
+    "tema": "Trazer do semelhante",
+    "rever": {
+     "cena": "m2-c2-semelhante",
+     "passo": "p2"
+    },
+    "enunciado": "Ponha em ordem os passos para trazer dados de um produto parecido.",
+    "itens": [
+     "Buscar no catálogo e clicar em \"Buscar\"",
+     "Marcar o produto parecido",
+     "Clicar em \"Associar\"",
+     "Conferir os campos e clicar em \"Trazer os marcados\""
+    ],
+    "feedback": "Busque, marque, associe e traga só o que serve."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "O que o quadro mostra",
+    "rever": {
+     "cena": "m2-c2-semelhante",
+     "passo": "p6"
+    },
+    "enunciado": "Quais campos aparecem no quadro \"Trazer do produto semelhante\"?",
+    "alternativas": [
+     "Todos os campos do produto parecido",
+     "Só as fotos",
+     "Só o NCM",
+     "Só os que o processo não preencheu e que o produto parecido tem"
+    ],
+    "correta": 3,
+    "feedback": "O quadro não mexe no que o processo já preencheu: só oferece o que está faltando."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Desmarcar",
+    "rever": {
+     "cena": "m2-c2-semelhante",
+     "passo": "p7"
+    },
+    "enunciado": "Um dos campos marcados no quadro não serve para o seu produto. O que fazer?",
+    "alternativas": [
+     "Desmarcar o campo antes de clicar em \"Trazer os marcados\"",
+     "Cancelar o cadastro",
+     "Trazer assim mesmo",
+     "Pedir ao fornecedor"
+    ],
+    "correta": 0,
+    "feedback": "Só vem o que estiver marcado. Desmarque o que não serve."
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "Trazer",
+    "rever": {
+     "cena": "m2-c2-semelhante",
+     "passo": "p8"
+    },
+    "enunciado": "Os campos certos estão marcados. Clique no botão que traz os dados.",
+    "imagem": {
+     "cena": "m2-c2-semelhante",
+     "passo": "p8"
+    },
+    "feedback": "\"Trazer os marcados\" preenche os campos e grava o rascunho."
+   }
+  ]
+ },
+ {
+  "modulo": 3,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Códigos do Sankhya",
+    "rever": {
+     "cena": "m3-c1-identificacao",
+     "passo": "p1"
+    },
+    "enunciado": "O \"Código Wellmix\" e o \"Código Sankhya (CODPROD)\" estão vazios. O que fazer?",
+    "alternativas": [
+     "Copiar o código da fábrica",
+     "Pedir ao fornecedor",
+     "Inventar um código",
+     "Nada: o Sankhya gera os dois quando o produto é incluído"
+    ],
+    "correta": 3,
+    "feedback": "Esses códigos não se digitam: o Sankhya gera na inclusão."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Descrição em português",
+    "rever": {
+     "cena": "m3-c1-identificacao",
+     "passo": "p3"
+    },
+    "enunciado": "A descrição veio do book em inglês. O que você faz no campo \"Descrição (português)\"?",
+    "alternativas": [
+     "Deixa em inglês",
+     "Apaga",
+     "Escreve a descrição em português",
+     "Copia o código"
+    ],
+    "correta": 2,
+    "feedback": "A descrição em português é obrigatória: escreva o nome do produto em português."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Descrição B2C",
+    "rever": {
+     "cena": "m3-c1-identificacao",
+     "passo": "p4"
+    },
+    "enunciado": "O que vai na \"Descrição B2C\"?",
+    "alternativas": [
+     "O texto de venda do produto",
+     "O NCM",
+     "O código do Sankhya",
+     "O nome do fornecedor"
+    ],
+    "correta": 0,
+    "feedback": "A Descrição B2C é o texto de venda."
+   },
+   {
+    "id": "q4",
+    "tipo": "ordenar",
+    "tema": "Listas com busca",
+    "rever": {
+     "cena": "m3-c1-identificacao",
+     "passo": "p10"
+    },
+    "enunciado": "Ponha em ordem como se preenche um campo de lista do Sankhya, como o Cód. linha.",
+    "itens": [
+     "Clicar no campo",
+     "Digitar o começo do nome",
+     "Escolher a opção certa na lista"
+    ],
+    "feedback": "Digite parte do nome e escolha na lista."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Sem a lista de grupos",
+    "rever": {
+     "cena": "m3-c1-identificacao",
+     "passo": "p8"
+    },
+    "enunciado": "A tela avisa \"Sem a lista de grupos do Sankhya agora\". O que fazer?",
+    "alternativas": [
+     "Deixar o Grupo em branco",
+     "Escrever o grupo nas Observações",
+     "Desistir do cadastro",
+     "Escolher a linha do portal: o grupo dela vai ao Sankhya"
+    ],
+    "correta": 3,
+    "feedback": "Sem a lista do Sankhya, escolha a linha do portal, e o grupo dela vai ao Sankhya."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "De onde vêm as medidas",
+    "rever": {
+     "cena": "m3-c2-medidas",
+     "passo": "p1"
+    },
+    "enunciado": "As medidas e os pesos da peça já estão preenchidos. De onde vieram?",
+    "alternativas": [
+     "Da ficha do item, no book",
+     "De um cálculo do portal",
+     "Do cliente",
+     "Do Sankhya"
+    ],
+    "correta": 0,
+    "feedback": "As medidas e os pesos da peça vêm da ficha do item, no book."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "A caixa inner",
+    "rever": {
+     "cena": "m3-c2-medidas",
+     "passo": "p3"
+    },
+    "enunciado": "Por que as medidas da caixa inner ficaram obrigatórias?",
+    "alternativas": [
+     "Porque o Grupo pede",
+     "Porque o produto tem peças por caixa inner",
+     "Porque o fornecedor pediu",
+     "Porque toda caixa é obrigatória"
+    ],
+    "correta": 1,
+    "feedback": "As medidas da inner só são obrigatórias quando o produto tem inner."
+   },
+   {
+    "id": "q8",
+    "tipo": "clique",
+    "tema": "Gravar",
+    "rever": {
+     "cena": "m3-c2-medidas",
+     "passo": "p7"
+    },
+    "enunciado": "Você completou as medidas e quer continuar depois. Clique no botão que guarda o que fez.",
+    "imagem": {
+     "cena": "m3-c2-medidas",
+     "passo": "p7"
+    },
+    "feedback": "\"Gravar rascunho\" guarda tudo sem cadastrar o produto."
+   }
+  ]
+ },
+ {
+  "modulo": 4,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Fora da lista",
+    "rever": {
+     "cena": "m4-c1-caracteristicas",
+     "passo": "p2"
+    },
+    "enunciado": "A Composição mostra: Do processo: \"glass\", fora da lista do Sankhya. O que fazer?",
+    "alternativas": [
+     "Deixar como está",
+     "Escrever \"glass\" nas Observações",
+     "Buscar e escolher o item da lista, \"VIDRO\"",
+     "Apagar a composição"
+    ],
+    "correta": 2,
+    "feedback": "O que veio do processo fora da lista precisa ser trocado pelo item da lista do Sankhya."
+   },
+   {
+    "id": "q2",
+    "tipo": "cenario",
+    "tema": "Mais de um",
+    "rever": {
+     "cena": "m4-c1-caracteristicas",
+     "passo": "p4"
+    },
+    "enunciado": "O produto é de vidro com tampa de plástico. Na Composição, o que fazer?",
+    "alternativas": [
+     "Criar um material novo",
+     "Escolher os dois: o campo aceita mais de uma opção",
+     "Escolher só um",
+     "Deixar em branco"
+    ],
+    "correta": 1,
+    "feedback": "Composição, cores, Pantone e sazonalidade aceitam mais de uma opção."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "Alimentação",
+    "rever": {
+     "cena": "m4-c1-caracteristicas",
+     "passo": "p11"
+    },
+    "enunciado": "Quando se preenche o bloco Alimentação?",
+    "alternativas": [
+     "Nunca",
+     "Só quando o produto usa pilha ou bateria",
+     "Só em alimentos",
+     "Sempre"
+    ],
+    "correta": 1,
+    "feedback": "Alimentação é para pilhas e baterias."
+   },
+   {
+    "id": "q4",
+    "tipo": "cenario",
+    "tema": "O memorial",
+    "rever": {
+     "cena": "m4-c2-certificacoes",
+     "passo": "p2"
+    },
+    "enunciado": "As perguntas do memorial começam com um traço. O que isso quer dizer?",
+    "alternativas": [
+     "Que são do fornecedor",
+     "Que ainda não foram respondidas",
+     "Que a resposta é Não",
+     "Que vão ao Sankhya"
+    ],
+    "correta": 1,
+    "feedback": "O traço é \"sem resposta\". As perguntas do memorial ficam só no portal."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Para onde vai o memorial",
+    "rever": {
+     "cena": "m4-c2-certificacoes",
+     "passo": "p6"
+    },
+    "enunciado": "Para que servem as respostas do memorial?",
+    "alternativas": [
+     "Para o cliente",
+     "Para o memorial que a Wellmix envia à certificadora",
+     "Para o despachante",
+     "Para o Sankhya"
+    ],
+    "correta": 1,
+    "feedback": "As respostas vão ao memorial de certificação do produto."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "O NCM",
+    "rever": {
+     "cena": "m4-c3-embalagem",
+     "passo": "p5"
+    },
+    "enunciado": "De onde vem o NCM do cadastro?",
+    "alternativas": [
+     "Do item do book, classificado pelo despachante",
+     "Do Sankhya, depois do cadastro",
+     "Você inventa",
+     "Do cliente"
+    ],
+    "correta": 0,
+    "feedback": "O NCM vem do item do book, que o despachante classificou na Mesa do NCM."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Supplier em branco",
+    "rever": {
+     "cena": "m4-c3-embalagem",
+     "passo": "p7"
+    },
+    "enunciado": "O Supplier no Sankhya está em branco. Por quê?",
+    "alternativas": [
+     "Porque é opcional sempre",
+     "Porque o fornecedor não existe",
+     "Porque o parceiro do book ainda não tem código no Sankhya",
+     "Porque o GP apagou"
+    ],
+    "correta": 2,
+    "feedback": "O Supplier e a Factory vêm do book quando o parceiro tem código no Sankhya."
+   },
+   {
+    "id": "q8",
+    "tipo": "ordenar",
+    "tema": "Fim do cadastro",
+    "rever": {
+     "cena": "m4-c3-embalagem",
+     "passo": "p1"
+    },
+    "enunciado": "Ponha em ordem o fim do cadastro.",
+    "itens": [
+     "Escolher o Layout da embalagem",
+     "Conferir o NCM e as Informações adicionais",
+     "Escolher o País de origem e o Porto de embarque",
+     "Gravar o rascunho"
+    ],
+    "feedback": "Embalagem, fiscal, origem e, por fim, o rascunho."
+   }
+  ]
+ },
+ {
+  "modulo": 5,
+  "corte": 0.8,
+  "perguntas": [
+   {
+    "id": "q1",
+    "tipo": "cenario",
+    "tema": "Onde perguntar",
+    "rever": {
+     "cena": "m5-c1-conversa",
+     "passo": "p1"
+    },
+    "enunciado": "Você tem uma dúvida sobre o material do produto. Onde pergunta?",
+    "alternativas": [
+     "Na Conversa com o GP, na coluna da direita do cadastro",
+     "Por e-mail ao cliente",
+     "Nas Observações",
+     "No chat do fornecedor"
+    ],
+    "correta": 0,
+    "feedback": "A Conversa com o GP fica no próprio cadastro, sempre à vista."
+   },
+   {
+    "id": "q2",
+    "tipo": "clique",
+    "tema": "Enviar",
+    "rever": {
+     "cena": "m5-c1-conversa",
+     "passo": "p3"
+    },
+    "enunciado": "A dúvida está escrita. Clique no botão que envia.",
+    "imagem": {
+     "cena": "m5-c1-conversa",
+     "passo": "p3"
+    },
+    "feedback": "\"Enviar\" grava a mensagem na conversa e avisa o GP."
+   },
+   {
+    "id": "q3",
+    "tipo": "cenario",
+    "tema": "A resposta",
+    "rever": {
+     "cena": "m5-c1-resposta",
+     "passo": "p1"
+    },
+    "enunciado": "Como você fica sabendo que o GP respondeu?",
+    "alternativas": [
+     "Por telefone",
+     "Só abrindo o Sankhya",
+     "Pelo aviso no sino",
+     "Não fica sabendo"
+    ],
+    "correta": 2,
+    "feedback": "A resposta do GP chega como aviso no sino."
+   },
+   {
+    "id": "q4",
+    "tipo": "clique",
+    "tema": "Resolver",
+    "rever": {
+     "cena": "m5-c1-resposta",
+     "passo": "p4"
+    },
+    "enunciado": "O aviso da resposta está na lista. Clique no botão que abre a conversa.",
+    "imagem": {
+     "cena": "m5-c1-resposta",
+     "passo": "p4"
+    },
+    "feedback": "\"Resolver\" abre o cadastro direto na conversa."
+   },
+   {
+    "id": "q5",
+    "tipo": "cenario",
+    "tema": "Faltou o obrigatório",
+    "rever": {
+     "cena": "m5-c2-cuidado",
+     "passo": "p2"
+    },
+    "enunciado": "O portal respondeu \"Confira o valor de: Grupo.\" O que aconteceu?",
+    "alternativas": [
+     "O GP recusou",
+     "Nada foi enviado: falta preencher o Grupo",
+     "O rascunho foi apagado",
+     "O produto foi ao Sankhya"
+    ],
+    "correta": 1,
+    "feedback": "Sem o obrigatório, nada é cadastrado. Preencha e tente de novo."
+   },
+   {
+    "id": "q6",
+    "tipo": "cenario",
+    "tema": "Em produção",
+    "rever": {
+     "cena": "m5-c2-cadastrar",
+     "passo": "p3"
+    },
+    "enunciado": "Em produção, o que \"Cadastrar produto\" faz?",
+    "alternativas": [
+     "Só grava o rascunho",
+     "Cria o produto no portal, envia ao Sankhya e recebe o código do produto",
+     "Cria o pedido",
+     "Manda o produto ao cliente"
+    ],
+    "correta": 1,
+    "feedback": "O botão cria o produto e o envia ao Sankhya, que devolve o código."
+   },
+   {
+    "id": "q7",
+    "tipo": "cenario",
+    "tema": "Falta o Sankhya",
+    "rever": {
+     "cena": "m5-c2-cadastrar",
+     "passo": "p5"
+    },
+    "enunciado": "O cabeçalho mostra \"Falta o Sankhya\". O que isso quer dizer?",
+    "alternativas": [
+     "Que o produto está cadastrado no portal, mas ainda não chegou ao Sankhya",
+     "Que falta a foto",
+     "Que o produto foi recusado",
+     "Que falta o GP"
+    ],
+    "correta": 0,
+    "feedback": "\"Falta o Sankhya\": o cadastro ficou no portal e ainda não foi ao Sankhya."
+   },
+   {
+    "id": "q8",
+    "tipo": "ordenar",
+    "tema": "Do rascunho ao produto",
+    "rever": {
+     "cena": "m5-c2-cadastrar",
+     "passo": "p2"
+    },
+    "enunciado": "Ponha em ordem o fim do trabalho.",
+    "itens": [
+     "Tirar as dúvidas com o GP",
+     "Completar os campos e gravar o rascunho",
+     "Clicar em \"Cadastrar produto\"",
+     "Conferir os avisos e a situação"
+    ],
+    "feedback": "Dúvidas, campos, cadastrar e conferir."
+   }
+  ]
+ }
+]
