@@ -314,6 +314,7 @@ export async function setAutoQuote(page: Page, on: boolean) {
 }
 
 const BOOKING_HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "DATE",
   "LOCAL",
   "SUPPLIER NAME",
@@ -358,6 +359,7 @@ export function bookingSheet(
     h === "CONI US $/RMB" ? coinHeader : h,
   );
   const row = [
+    "USB",
     "2026.10.13",
     "Yiwu",
     supplier,
