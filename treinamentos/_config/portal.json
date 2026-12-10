@@ -1,0 +1,56 @@
+{
+  "_sobre": "Catálogo do portal de treinamento (portalzinho). Gerado por _pipeline/portal_treinamento.py. Cada curso é a pasta de um papel depois do empacotar.py --artefato; 'cobre' marca as etapas do processo que o curso ensina (as estações do mapa); 'artefato' é o link da página publicada para a revisão (opcional).",
+  "estacoes": [
+    {"id": "book", "pt": "Book", "zh": "Book", "fase": 1},
+    {"id": "selecao", "pt": "Seleção", "zh": "选品", "fase": 1},
+    {"id": "consulta", "pt": "Consulta", "zh": "询盘", "fase": 1},
+    {"id": "cadastro", "pt": "Cadastro", "zh": "产品登记", "fase": 1},
+    {"id": "ncm", "pt": "NCM", "zh": "NCM", "fase": 1},
+    {"id": "pedido", "pt": "Pedido", "zh": "订单", "fase": 2},
+    {"id": "producao", "pt": "Produção", "zh": "生产", "fase": 2},
+    {"id": "embarque", "pt": "Embarque", "zh": "装运", "fase": 2}
+  ],
+  "grupos": [
+    {"id": "equipe", "pt": "Equipe Wellmix", "zh": "Wellmix 团队"},
+    {"id": "parceiros", "pt": "Parceiros", "zh": "合作伙伴"}
+  ],
+  "cursos": [
+    {
+      "id": "equipe", "lingua": "pt", "pasta": "equipe", "grupo": "equipe",
+      "titulo": {"pt": "Do Book à Consulta", "zh": "从 Book 到询盘"},
+      "publico": {"pt": "Gerente de produto (GP) e Comprador: primeiros passos, importar e trabalhar o book, Seleção de itens, consulta conjunta e o pedido da consulta.",
+                  "zh": "产品经理（GP）和采购：入门、导入和处理 Book、选品、联合询盘和询盘订单。"},
+      "cobre": ["book", "selecao", "consulta", "pedido"]
+    },
+    {
+      "id": "cadastro", "lingua": "pt", "pasta": "cadastro", "grupo": "equipe",
+      "titulo": {"pt": "Cadastrar produto", "zh": "产品登记"},
+      "publico": {"pt": "Time de Cadastro e Comprador: a lista, o formulário bloco a bloco, a conversa com o GP e o envio ao Sankhya.",
+                  "zh": "登记团队和采购：列表、逐块填写表单、与 GP 沟通以及发送到 Sankhya。"},
+      "cobre": ["cadastro"]
+    },
+    {
+      "id": "fornecedor", "lingua": "pt", "pasta": "fornecedor", "grupo": "parceiros",
+      "titulo": {"pt": "Fornecedor", "zh": "供应商（葡萄牙语）"},
+      "publico": {"pt": "Fornecedor, Supplier/Trading e Factory: do convite do book até o embarque. O GP parceiro faz só os módulos de entrar e do book.",
+                  "zh": "供应商、Supplier/Trading 和 Factory：从 Book 邀请到装运。葡萄牙语讲解。"},
+      "cobre": ["book", "consulta", "pedido", "producao", "embarque"]
+    },
+    {
+      "id": "fornecedor", "lingua": "zh", "pasta": "fornecedor-zh", "grupo": "parceiros",
+      "titulo": {"pt": "Fornecedor em chinês", "zh": "供应商"},
+      "publico": {"pt": "O mesmo curso do Fornecedor, narrado em chinês e com legenda em português, para os parceiros da China.",
+                  "zh": "与葡萄牙语版相同的课程，中文讲解，葡萄牙语字幕。"},
+      "cobre": ["book", "consulta", "pedido", "producao", "embarque"]
+    },
+    {
+      "id": "despachante", "lingua": "pt", "pasta": "despachante", "grupo": "parceiros",
+      "titulo": {"pt": "Despachante: Mesa do NCM", "zh": "报关行：NCM 工作台"},
+      "publico": {"pt": "Despachante aduaneiro: a Mesa do NCM, busca e filtros, sugestões, aplicar o NCM e a LI.",
+                  "zh": "报关行：NCM 工作台、搜索和筛选、建议、应用 NCM 和进口许可。"},
+      "cobre": ["ncm"]
+    }
+  ],
+  "proximas": {"pt": "Nas próximas fases do go-live: Agência de arte e Certificadora.",
+               "zh": "后续上线阶段：设计代理和认证机构。"}
+}
