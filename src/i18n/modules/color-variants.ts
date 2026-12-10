@@ -57,6 +57,7 @@ export const pt = {
   "colors.card.calcCol": "Calc.",
   "colors.card.calcNone": "Marque as variações do cálculo na coluna Calc.",
   "colors.preview.cbm": "m³",
+  "colors.preview.containers": "Containers ({container})",
   "colors.preview.occupancy": "Ocupação (% de 1 × {container})",
   "purchaseOrder.error.purchase_order_colors_cartons":
     "A quantidade de um produto com variações de cor não fecha caixas master inteiras para dividir entre as cores. Use um múltiplo da caixa master ou deixe a quantidade da solicitação.",
@@ -116,6 +117,7 @@ export const en: Record<keyof typeof pt, string> = {
   "colors.card.calcNone":
     "Check the variations for the calculation in the Calc. column.",
   "colors.preview.cbm": "m³",
+  "colors.preview.containers": "Containers ({container})",
   "colors.preview.occupancy": "Occupancy (% of 1 × {container})",
   "purchaseOrder.error.purchase_order_colors_cartons":
     "The quantity of a product with color variations does not make whole master cartons to split across the colors. Use a multiple of the master carton or keep the request quantity.",
@@ -172,6 +174,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "colors.card.calcCol": "计算",
   "colors.card.calcNone": "请在“计算”列中勾选参与计算的变体。",
   "colors.preview.cbm": "m³",
+  "colors.preview.containers": "集装箱数（{container}）",
   "colors.preview.occupancy": "装载率（1 × {container} 的 %）",
   "purchaseOrder.error.purchase_order_colors_cartons":
     "有颜色款式的产品数量无法凑成整箱外箱来分配颜色。请使用外箱的倍数，或保留询价单的数量。",

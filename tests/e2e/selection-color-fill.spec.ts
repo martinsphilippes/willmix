@@ -90,6 +90,10 @@ test("Calculadora do bloco Variações ocupa o % do container com as variações
   await expect(
     preview.locator('[data-color-line="AZUL"] [data-color-occupancy]').first(),
   ).toHaveText("100%");
+  // Containers ocupados em número, antes da Ocupação: um container inteiro.
+  await expect(
+    preview.locator('[data-color-line="AZUL"] [data-color-containers]').first(),
+  ).toHaveText("1");
 
   // AZUL e ROSA a 50%: as duas com as mesmas caixas, meio container cada.
   await card.locator('[data-selection-calc-pick="ROSA"]').check();
@@ -104,6 +108,9 @@ test("Calculadora do bloco Variações ocupa o % do container com as variações
   await expect(
     preview.locator('[data-color-line="ROSA"] [data-color-occupancy]').first(),
   ).toHaveText(/^(49|50)([,.]\d+)?%$/);
+  await expect(
+    preview.locator('[data-color-line="ROSA"] [data-color-containers]').first(),
+  ).toHaveText(/^0,(49|5)\d*$/);
   await page.screenshot({
     path: "test-results/selection-color-fill.png",
     fullPage: true,

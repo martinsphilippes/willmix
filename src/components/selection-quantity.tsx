@@ -128,6 +128,8 @@ export interface ColorPreviewLabels {
    * "Ocupação {container}" (a fração de um container que as caixas ocupam).
    */
   cbm?: string;
+  /** "Containers ({container})": quantos containers a linha ocupa. */
+  containers?: string;
   occupancy?: string;
 }
 
@@ -1923,13 +1925,26 @@ export function SelectionQuantity({
       perContainer
         ? `${pctText(Math.round((cartonsOf(q) * 100) / perContainer))}%`
         : "—";
-    const span = showLoad ? 5 : 3;
+    // Containers ocupados em número (dono, 10/12/2026): as caixas ÷ as que
+    // cabem num container, com duas casas.
+    const showCount = showLoad && !!cl.containers;
+    const countText = (q: number) =>
+      perContainer ? frac(cartonsOf(q) / perContainer) : "—";
+    const span = showLoad ? (showCount ? 6 : 5) : 3;
     const loadCells = (q: number) =>
       showLoad ? (
         <>
           <td className={cx(cellClass, "text-zinc-500")} data-color-cbm>
             {cbmText(q)}
           </td>
+          {showCount ? (
+            <td
+              className={cx(cellClass, "text-zinc-500")}
+              data-color-containers
+            >
+              {countText(q)}
+            </td>
+          ) : null}
           <td className={cx(cellClass, "text-zinc-500")} data-color-occupancy>
             {occText(q)}
           </td>
@@ -1989,6 +2004,11 @@ export function SelectionQuantity({
                     <th className="px-2 py-1 text-right font-semibold">
                       {cl.cbm}
                     </th>
+                    {showCount ? (
+                      <th className="px-2 py-1 text-right font-semibold">
+                        {fill(cl.containers ?? "", { container })}
+                      </th>
+                    ) : null}
                     <th className="px-2 py-1 text-right font-semibold">
                       {fill(cl.occupancy ?? "", { container })}
                     </th>
