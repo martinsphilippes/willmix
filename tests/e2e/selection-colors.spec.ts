@@ -121,7 +121,9 @@ test("vencedor, variações de cor e composição por data até a solicitação"
 
   // 5. Cor retirada: só BEGE e MARROM, 720 de cada por data.
   await card
-    .locator('[data-selection-color="CARVALHO"] input[type=checkbox]')
+    .locator(
+      '[data-selection-color="CARVALHO"] input[type=checkbox]:not([data-selection-calc-pick])',
+    )
     .uncheck();
   await expect(card.locator("[data-selection-variations-count]")).toHaveText(
     "2 de 3 cores na compra",
@@ -134,7 +136,9 @@ test("vencedor, variações de cor e composição por data até a solicitação"
     round(1).locator('[data-color-line="BEGE"] [data-color-pieces]'),
   ).toHaveText("720");
   await card
-    .locator('[data-selection-color="CARVALHO"] input[type=checkbox]')
+    .locator(
+      '[data-selection-color="CARVALHO"] input[type=checkbox]:not([data-selection-calc-pick])',
+    )
     .check();
 
   // 6. Divisão desigual: 61 caixas em 2 datas (31 + 30) e 3 cores. A 1ª
@@ -220,7 +224,9 @@ test("vencedor, variações de cor e composição por data até a solicitação"
   await page.locator("[data-generate-total]").fill("61");
   await gen.locator("[data-generate-submit]").click();
   await card
-    .locator('[data-selection-color="CARVALHO"] input[type=checkbox]')
+    .locator(
+      '[data-selection-color="CARVALHO"] input[type=checkbox]:not([data-selection-calc-pick])',
+    )
     .uncheck();
   await expect(
     round(1).locator('[data-color-line="BEGE"] [data-color-pieces]'),
