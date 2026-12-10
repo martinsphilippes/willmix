@@ -100,9 +100,9 @@ describe("requestOrderState", () => {
       requestOrderState([row({ id: "a" }), row({ id: "b", productId: null })]),
     ).toEqual({ kind: "missingProduct", missing: 1 });
   });
-  it("amostra ainda não aprovada", () => {
+  it("amostra ainda não aprovada não espera mais (dono, 10/12/2026)", () => {
     expect(requestOrderState([row({ sampling: sample("submitted") })])).toEqual(
-      { kind: "waitingSample", waiting: 1 },
+      { kind: "ready", requestIds: ["r1"] },
     );
   });
   it("já em pedido ou sem aprovados", () => {
