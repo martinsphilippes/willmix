@@ -17,7 +17,9 @@ import {
  * barra vermelha ou pelo endereço. Só exige estar logado (sem controle de
  * telas). A área de conteúdo segue em branco para todos; o Treinamento do
  * Fornecedor aparece em prévia (seção 5, dono, 07/12/2026) só para os
- * administradores e os logins do Well, até o dono liberar.
+ * administradores e os logins do Well, até o dono liberar. Desde 10/12/2026
+ * (seção 6), o quadro abre o portal de treinamento: a entrada com todos os
+ * cursos (Fornecedor, Equipe, Cadastrar produto, Despachante).
  */
 export default async function TrainingPage({
   searchParams,
@@ -37,7 +39,7 @@ export default async function TrainingPage({
         ? "zh"
         : "pt";
   }
-  const src = trainingPlayerSrc("fornecedor", lang);
+  const src = trainingPlayerSrc("inicio", lang);
   return (
     <>
       <PageHeader title={t("training.title")} />
@@ -45,7 +47,7 @@ export default async function TrainingPage({
       <div data-training-content />
       {preview ? (
         <Card
-          title={t("training.supplier.title")}
+          title={t("training.hub.title")}
           actions={
             <a
               href={src}
@@ -58,11 +60,11 @@ export default async function TrainingPage({
             </a>
           }
         >
-          <div data-training-preview="fornecedor" className="space-y-3">
+          <div data-training-preview="inicio" className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="warning">{t("training.preview.badge")}</Badge>
               <p className="text-sm text-zinc-600">
-                {t("training.supplier.about")}
+                {t("training.hub.about")}
               </p>
             </div>
             <nav
@@ -82,14 +84,14 @@ export default async function TrainingPage({
                       : "text-zinc-600 hover:text-zinc-900",
                   )}
                 >
-                  {t(`training.lang.${l}`)}
+                  {t(`training.hub.lang.${l}`)}
                 </Link>
               ))}
             </nav>
             <iframe
               key={lang}
               src={src}
-              title={t("training.supplier.title")}
+              title={t("training.hub.title")}
               data-training-player={lang}
               className="block h-[calc(100dvh-15rem)] min-h-[640px] w-full rounded-xl border border-zinc-200 bg-white"
               allow="fullscreen"

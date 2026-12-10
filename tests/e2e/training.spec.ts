@@ -134,35 +134,36 @@ test.describe("Treinamento do Portal", () => {
     expect([...seen].sort()).toEqual(["en", "pt", "zh"]);
   });
 
-  test("Treinamento do Fornecedor em prévia: só o administrador vê o player", async ({
+  test("Portal de treinamento em prévia: só o administrador vê os cursos", async ({
     page,
   }) => {
     // docs/TRAINING.md, seção 5 (dono, 07/12/2026): administradores e os
-    // logins do Well; a área de conteúdo segue em branco para todos.
+    // logins do Well; a área de conteúdo segue em branco para todos. Desde
+    // 10/12/2026 (seção 6), o quadro abre a entrada com todos os cursos.
     await login(page, "admin@wellmix.com");
     await page.goto("/app/training?lang=pt");
-    const preview = page.locator("[data-training-preview='fornecedor']");
+    const preview = page.locator("[data-training-preview='inicio']");
     await expect(preview).toBeVisible();
     await expect(page.locator("[data-training-content]")).toBeEmpty();
     await expect(page.locator("[data-training-player]")).toHaveAttribute(
       "src",
-      "/app/training/fornecedor/pt/index.html",
+      "/app/training/inicio/pt/index.html",
     );
     await preview.locator("[data-training-lang='zh']").click();
     await expect(page).toHaveURL(/\/app\/training\?lang=zh$/);
     await expect(page.locator("[data-training-player]")).toHaveAttribute(
       "src",
-      "/app/training/fornecedor/zh/index.html",
+      "/app/training/inicio/zh/index.html",
     );
     for (const email of ["operador@wellmix.com", "supplier.a@china.com"]) {
       await login(page, email);
       await page.goto("/app/training");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("[data-training-preview]")).toHaveCount(0);
-      const res = await page.request.get(
-        "/app/training/fornecedor/pt/index.html",
-      );
-      expect(res.status(), email).toBe(404);
+      for (const path of ["inicio/pt/index.html", "equipe/pt/index.html"]) {
+        const res = await page.request.get(`/app/training/${path}`);
+        expect(res.status(), `${email} ${path}`).toBe(404);
+      }
     }
   });
 
