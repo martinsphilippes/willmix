@@ -94,14 +94,20 @@ test("Calculadora do bloco Variações ocupa o % do container com as variações
   await expect(
     preview.locator('[data-color-line="AZUL"] [data-color-containers]').first(),
   ).toHaveText("1");
+  // As caixas de um container inteiro (o que o AZUL tem agora).
+  const full = Number(
+    await azul.locator("[data-selection-color-cartons]").inputValue(),
+  );
 
   // AZUL e ROSA a 50%: as duas com as mesmas caixas, meio container cada.
   await card.locator('[data-selection-calc-pick="ROSA"]').check();
   await card.locator("[data-selection-calc-percent]").fill("50");
   await run.click();
-  const half = await azul
-    .locator("[data-selection-color-cartons]")
-    .inputValue();
+  // Espera a tela refazer a conta: as duas com metade do container.
+  const half = String(Math.floor(full / 2));
+  await expect(azul.locator("[data-selection-color-cartons]")).toHaveValue(
+    half,
+  );
   await expect(rosa.locator("[data-selection-color-cartons]")).toHaveValue(
     half,
   );
