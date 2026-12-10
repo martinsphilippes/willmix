@@ -162,30 +162,12 @@ test("I2: Comprador ↔ Supplier na consulta, sem administrador", async ({
   await buyerChat.locator("[data-negotiation-message-submit]").click();
   await page.waitForURL(/[?&]negotiation=message/);
   await expect(buyerChat.locator("[data-request-chat-message]")).toHaveCount(2);
-  await page.click("[data-supplier-decide=approved]");
-  await page.waitForURL(/[?&]decided=approved/);
-  const linked = page.locator(
-    "[data-linked-asked] [data-linked-resolve=decline]",
-  );
-  if (await linked.count()) {
-    await linked.click();
-    await page.waitForURL(/[?&]linked=decline/);
-  }
+  // Marca "Necessita amostragem" antes de decidir: a aprovação fecha a
+  // amostragem (dono, 10/12/2026), então a amostra corre durante a consulta.
   await page.goto(itemUrl);
   await page.click("[data-sampling-need-toggle=yes]");
   await page.waitForURL(/[?&]samplingNeed=yes/);
   await expect(page.locator("[data-sampling=pending]")).toBeVisible();
-  // A vez passa ao fornecedor: carregar a amostragem.
-  await page.goto(requestUrl);
-  const turnCell = page.locator(
-    `[data-supplier-table-row="${requestId}"] [data-supplier-table-turn]`,
-  );
-  await expect(turnCell).toHaveAttribute(
-    "data-supplier-table-turn-step",
-    "sampling_send",
-  );
-  // Fora o administrador, quem age aparece sem o login (privacidade).
-  await expect(turnCell.locator("[data-responsible-logins]")).toHaveCount(0);
 
   // 6. Amostragem: o fornecedor vê a mensagem do Comprador e sobe a amostra.
   await login(page, SUPPLIER);
@@ -202,21 +184,27 @@ test("I2: Comprador ↔ Supplier na consulta, sem administrador", async ({
   await page.click("[data-sampling-submit]");
   await page.waitForURL(/[?&]sampling=submitted/);
 
-  // 7. A vez volta ao Comprador: valida a amostra, e a consulta não espera
-  // mais ninguém.
+  // 7. O Comprador valida a amostra e aprova o item; aprovado, a consulta
+  // não espera mais ninguém.
   await login(page, buyerEmail);
-  await page.goto(requestUrl);
-  await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "wellmix");
-  await page
-    .locator(
-      `[data-supplier-table-row="${requestId}"] [data-supplier-table-turn-action]`,
-    )
-    .click();
-  await page.waitForURL(/\?view=item#amostragem$/);
+  await page.goto(`${itemUrl}#amostragem`);
   await page.click("[data-sampling-review=approve]");
   await page.waitForURL(/[?&]sampling=approved/);
   await expect(page.locator("[data-sampling=approved]")).toBeVisible();
+  await page.goto(itemUrl);
+  await page.click("[data-supplier-decide=approved]");
+  await page.waitForURL(/[?&]decided=approved/);
+  const linked = page.locator(
+    "[data-linked-asked] [data-linked-resolve=decline]",
+  );
+  if (await linked.count()) {
+    await linked.click();
+    await page.waitForURL(/[?&]linked=decline/);
+  }
   await page.goto(requestUrl);
+  const turnCell = page.locator(
+    `[data-supplier-table-row="${requestId}"] [data-supplier-table-turn]`,
+  );
   await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "none");
 
   // 8. O fornecedor vê a amostra aprovada e nada mais a fazer.

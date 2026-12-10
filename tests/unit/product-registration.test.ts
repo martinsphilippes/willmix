@@ -790,6 +790,9 @@ describe("tela Cadastrar produto", () => {
   }
 
   async function approveSample(id: string) {
+    // A aprovação fecha a amostragem (dono, 10/12/2026): nada a enviar.
+    const current = await getStore().get("supplier_requests", id);
+    if (current?.status === "approved") return;
     await sampling.addSamplingFile(supplierA, id, {
       file: new File([new Uint8Array([137, 80, 78, 71, 1])], "a.png", {
         type: "image/png",

@@ -1,6 +1,6 @@
 /*
- * Amostra aprovada (docs/SUPPLIER_SAMPLING.md): o produto e o pedido de
- * compra só saem depois dela. Nos testes que seguem para o produto, o
+ * Amostra aprovada (docs/SUPPLIER_SAMPLING.md), antes da decisão: depois
+ * da aprovação não há mais amostragem (dono, 10/12/2026). Nos testes que seguem para o produto, o
  * responsável sobe uma foto e envia, e a Wellmix aprova.
  *
  * Importe depois de `withTempStore()`.
@@ -11,6 +11,10 @@ export async function approveSample(admin: User, requestId: string) {
   const { getStore } = await import("@/lib/db");
   const sampling = await import("@/lib/services/supplier-request-sampling");
   const store = getStore();
+  // A aprovação fecha a amostragem (dono, 10/12/2026): na aprovada, nada
+  // espera a amostra e não há o que enviar.
+  const current = (await store.get("supplier_requests", requestId))!;
+  if (current.status === "approved") return current;
   // "Necessita amostragem" (dono, 27/11/2026): o padrão é desmarcado; o
   // teste que passa pela amostra marca a consulta antes.
   const request = await store.update("supplier_requests", requestId, {
