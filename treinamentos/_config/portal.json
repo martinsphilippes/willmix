@@ -20,35 +20,40 @@
       "titulo": {"pt": "Do Book à Consulta", "zh": "从 Book 到询盘"},
       "publico": {"pt": "Gerente de produto (GP) e Comprador: primeiros passos, importar e trabalhar o book, Seleção de itens, consulta conjunta e o pedido da consulta.",
                   "zh": "产品经理（GP）和采购：入门、导入和处理 Book、选品、联合询盘和询盘订单。"},
-      "cobre": ["book", "selecao", "consulta", "pedido"]
+      "cobre": ["book", "selecao", "consulta", "pedido"],
+      "artefato": "https://claude.ai/artifact/16fnhkf7UK4AsMGGLksAGy"
     },
     {
       "id": "cadastro", "lingua": "pt", "pasta": "cadastro", "grupo": "equipe",
       "titulo": {"pt": "Cadastrar produto", "zh": "产品登记"},
       "publico": {"pt": "Time de Cadastro e Comprador: a lista, o formulário bloco a bloco, a conversa com o GP e o envio ao Sankhya.",
                   "zh": "登记团队和采购：列表、逐块填写表单、与 GP 沟通以及发送到 Sankhya。"},
-      "cobre": ["cadastro"]
+      "cobre": ["cadastro"],
+      "artefato": "https://claude.ai/artifact/L25jmXbXyMKf96An84TAuL"
     },
     {
       "id": "fornecedor", "lingua": "pt", "pasta": "fornecedor", "grupo": "parceiros",
       "titulo": {"pt": "Fornecedor", "zh": "供应商（葡萄牙语）"},
       "publico": {"pt": "Fornecedor, Supplier/Trading e Factory: do convite do book até o embarque. O GP parceiro faz só os módulos de entrar e do book.",
                   "zh": "供应商、Supplier/Trading 和 Factory：从 Book 邀请到装运。葡萄牙语讲解。"},
-      "cobre": ["book", "consulta", "pedido", "producao", "embarque"]
+      "cobre": ["book", "consulta", "pedido", "producao", "embarque"],
+      "artefato": "https://claude.ai/artifact/1zA9zMyRJi37fx29JwGZD2"
     },
     {
       "id": "fornecedor", "lingua": "zh", "pasta": "fornecedor-zh", "grupo": "parceiros",
       "titulo": {"pt": "Fornecedor em chinês", "zh": "供应商"},
       "publico": {"pt": "O mesmo curso do Fornecedor, narrado em chinês e com legenda em português, para os parceiros da China.",
                   "zh": "与葡萄牙语版相同的课程，中文讲解，葡萄牙语字幕。"},
-      "cobre": ["book", "consulta", "pedido", "producao", "embarque"]
+      "cobre": ["book", "consulta", "pedido", "producao", "embarque"],
+      "artefato": "https://claude.ai/artifact/Tvmb9SwvmpEQYdyf43HLrD"
     },
     {
       "id": "despachante", "lingua": "pt", "pasta": "despachante", "grupo": "parceiros",
       "titulo": {"pt": "Despachante: Mesa do NCM", "zh": "报关行：NCM 工作台"},
       "publico": {"pt": "Despachante aduaneiro: a Mesa do NCM, busca e filtros, sugestões, aplicar o NCM e a LI.",
                   "zh": "报关行：NCM 工作台、搜索和筛选、建议、应用 NCM 和进口许可。"},
-      "cobre": ["ncm"]
+      "cobre": ["ncm"],
+      "artefato": "https://claude.ai/artifact/Y3F8XPcRSDhrCfNSUQCpYy"
     }
   ],
   "proximas": {"pt": "Nas próximas fases do go-live: Agência de arte e Certificadora.",
