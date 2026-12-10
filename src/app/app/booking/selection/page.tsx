@@ -1013,6 +1013,9 @@ export default async function BookingSelectionPage({
                     custom: t("colors.card.custom"),
                     reset: t("colors.card.reset"),
                     cbm: t("colors.preview.cbm"),
+                    containers: t("colors.preview.containers", {
+                      container: "{container}",
+                    }),
                     occupancy: t("colors.preview.occupancy", {
                       container: "{container}",
                     }),
