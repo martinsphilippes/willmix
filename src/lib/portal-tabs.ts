@@ -17,6 +17,18 @@ export const TAB_STORE_KEY = "wm.tabs";
 export const TAB_FORCE_KEY = "wm.tabs.force";
 /** Atributo de <html> da página aberta dentro de uma aba. */
 export const TAB_ATTR = "data-wm-tab";
+/**
+ * Modos de janela do aplicativo instalado: a janela própria e a tela cheia
+ * (dono, 10/12/2026: em tela cheia a janela do aplicativo deixa de ser
+ * "standalone" e o ⌘ + clique ia para o navegador).
+ */
+export const APP_DISPLAY_MODES = [
+  "standalone",
+  "fullscreen",
+  "window-controls-overlay",
+  "minimal-ui",
+] as const;
+
 /** Limite de abas abertas além da principal. */
 export const MAX_TABS = 8;
 /** Tamanho máximo do título de uma aba. */

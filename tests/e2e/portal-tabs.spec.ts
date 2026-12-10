@@ -69,3 +69,36 @@ test("no navegador comum o Ctrl/⌘ + clique não abre aba do portal", async ({
   await (await popup).close();
   await expect(page.locator("[data-portal-tabs]")).toHaveCount(0);
 });
+
+test("em tela cheia as abas seguem valendo", async ({ page }) => {
+  // Janela do aplicativo em tela cheia: o modo da janela é "fullscreen", não
+  // "standalone" (o Chromium do teste não emula esse modo; a janela responde
+  // como ele).
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      const result = real(query);
+      if (!query.includes("display-mode")) return result;
+      return {
+        matches: query.includes("fullscreen"),
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false,
+      } as MediaQueryList;
+    };
+  });
+  await login(page, "admin@wellmix.com");
+  await page.goto("/app");
+  await page
+    .locator('aside a[href^="/app/"]')
+    .first()
+    .click({ modifiers: ["ControlOrMeta"] });
+  await expect(
+    page.locator("[data-app-header] [data-portal-tabs] [role=tab]"),
+  ).toHaveCount(2);
+  await expect(page).toHaveURL(/\/app$/);
+});
