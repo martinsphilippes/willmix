@@ -24,8 +24,20 @@ test("Ctrl/⌘ + clique abre a tela numa aba do portal", async ({ page }) => {
   const tab = bar.locator('[role="tab"]').nth(1);
   await expect(tab).toHaveAttribute("aria-selected", "false");
 
-  // A aba mostra a tela, sem o cabeçalho dentro dela.
-  await tab.click();
+  // O "×" fica na ponta direita da aba (dono, 10/12/2026).
+  const chipBox = (await tab.locator("..").boundingBox())!;
+  const closeBox = (await bar
+    .locator("[data-portal-tab-close]")
+    .boundingBox())!;
+  expect(
+    chipBox.x + chipBox.width - (closeBox.x + closeBox.width),
+  ).toBeLessThan(8);
+
+  // A aba mostra a tela, sem o cabeçalho dentro dela. O clique em qualquer
+  // ponto da aba abre (aqui, no espaço vazio logo antes do "×").
+  await tab
+    .locator("..")
+    .click({ position: { x: chipBox.width - closeBox.width - 12, y: 6 } });
   await expect(tab).toHaveAttribute("aria-selected", "true");
   const frameEl = page.locator("iframe[data-portal-tab-frame]");
   await expect(frameEl).toBeVisible();
