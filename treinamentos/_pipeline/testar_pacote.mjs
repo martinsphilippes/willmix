@@ -24,7 +24,8 @@ async function clicarEm(page, sel, x, y) {
 }
 
 async function responder(page, q, certo) {
-  if (q.tipo === "cenario") await page.locator(".alternativas button").nth(certo ? q.correta : (q.correta + 1) % q.alternativas.length).click();
+  // pelo texto: o quiz final embaralha as alternativas
+  if (q.tipo === "cenario") await page.locator(".alternativas button", { hasText: q.alternativas[certo ? q.correta : (q.correta + 1) % q.alternativas.length] }).first().click();
   else if (q.tipo === "clique") {
     const cx = q.caixa;
     const [x, y] = certo ? [cx.x + cx.w / 2, cx.y + cx.h / 2] : [cx.x > 960 ? 60 : 1860, cx.y > 540 ? 40 : 1040];
@@ -37,7 +38,7 @@ async function responder(page, q, certo) {
         await page.locator(".ordem li").nth(pos).locator("button").first().click();
       }
     }
-    await page.getByRole("button", { name: "Conferir a ordem" }).click();
+    await page.getByRole("button", { name: /^(Conferir|Confirmar) a ordem$/ }).click();
   }
   await page.locator(".retorno").waitFor();
 }
@@ -139,6 +140,34 @@ async function testarModulo(page, m, modo, completo) {
   }
 }
 
+// Quiz final no modo cego do player: 5 perguntas sorteadas, 2 tentativas, sem gabarito
+// ("Resposta registrada."); a nota só aparece no fim. Responde tudo certo e espera 100%.
+async function testarQuizFinal(page, fim) {
+  await dormir(800);
+  await page.getByRole("button", { name: /Começar a tentativa 1/ }).click();
+  await dormir(600);
+  let n = 0;
+  for (;;) {
+    await page.locator("#quiz .q .corpo").first().waitFor({ state: "attached" });
+    const h2 = (await page.locator("#quiz .q h2").textContent()).trim();
+    const q = fim.quiz.perguntas.find((x) => x.enunciado === h2);
+    if (!q) { conferir(false, `quiz final: pergunta sorteada existe nos dados (${h2.slice(0, 40)})`); return; }
+    await responder(page, q, true);
+    n++;
+    const prox = page.locator(".retorno .primario");
+    await prox.waitFor({ timeout: 5000 });
+    if (n === 1) conferir((await page.locator(".retorno").textContent()).includes("Resposta registrada"), "quiz final: não mostra o gabarito (“Resposta registrada.”)");
+    const txt = await prox.textContent();
+    await prox.click();
+    if (txt.includes("Ver resultado") || n > 20) break;
+    await dormir(650);
+  }
+  await dormir(500);
+  const corpo = await page.locator("#quiz").innerText();
+  conferir(n === Math.min(5, fim.quiz.perguntas.length), `quiz final: ${n} perguntas sorteadas`);
+  conferir(corpo.includes("100%"), `quiz final: tudo certo dá 100% (${corpo.replace(/\s+/g, " ").slice(0, 160)})`);
+}
+
 async function percorrer(url, modo, completo) {
   console.log(`\n== ${modo}: ${url}`);
   const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -156,14 +185,7 @@ async function percorrer(url, modo, completo) {
   if (fim) {
     await page.locator('#modulos button[data-id="final"]').click();
     conferir((await page.locator("#aba-video").isHidden()) && (await page.locator("#aba-pratica").isHidden()) && !(await page.locator("#painel-quiz").isHidden()), "quiz final: abre direto no quiz, sem as abas de vídeo e prática");
-    await testarQuiz(page, fim, "final");
-    const r = fim.quiz.perguntas[0].rever;
-    if (r) {
-      await page.locator(".rever button").first().click();
-      await dormir(700);
-      const onde = await page.evaluate(() => ({ t: document.getElementById("video").currentTime, titulo: document.getElementById("titulo").textContent }));
-      conferir(Math.abs(onde.t - r.t) < 2 && onde.titulo.includes(`Módulo ${r.modulo}`), `quiz final: “Rever no vídeo” abre o módulo ${r.modulo} no trecho (${onde.t.toFixed(1)} s)`);
-    }
+    await testarQuizFinal(page, fim);
   }
   // Guia rápido
   await page.goto(url.replace("index.html", "guia-rapido.html"));
