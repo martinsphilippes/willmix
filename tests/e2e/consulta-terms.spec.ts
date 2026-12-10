@@ -92,4 +92,30 @@ test("preço por cor, mudança na Consulta e Seleção refeita", async ({
   await expect(page.locator("body")).toContainText(
     "Consulta atualizada pela revisão da Seleção",
   );
+
+  // 4. Variação e arte no item, sem cancelar (dono, 10/12/2026).
+  await page.goto(`/app/supplier-requests/${azulId}?view=item`);
+  const variant = page.locator("[data-request-variant-edit]");
+  await variant.locator("summary").click();
+  await variant.locator("[data-request-variant-text]").fill("AZUL CLARO");
+  await variant.locator("[data-request-variant-save]").click();
+  await page.waitForURL(/[?&]variantSaved=1/);
+
+  // 5. Containers e programações: o modal na Consulta, com a quantidade.
+  await page.goto(`/app/supplier-requests/${azulId}`);
+  await expect(page.locator("[data-consulta-tab]")).toHaveCount(0);
+  await page.locator('[data-consulta-containers-open="1"]').click();
+  const modal = page.locator("[data-consulta-containers]");
+  await expect(modal).toBeVisible();
+  await expect(
+    modal.locator(`[data-consulta-containers-row="${azulId}"]`),
+  ).toContainText("AZUL CLARO");
+  const cell = modal.locator(`[data-consulta-containers-cell^="${azulId}:"]`);
+  await cell.first().fill("10");
+  await page.screenshot({
+    path: "test-results/consulta-containers.png",
+    fullPage: true,
+  });
+  await modal.locator("[data-consulta-containers-save]").click();
+  await page.waitForURL(/[?&]quantities=1/);
 });

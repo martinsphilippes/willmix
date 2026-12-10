@@ -122,6 +122,21 @@ export async function applyRequestTerms(
     lines.push(
       `programação: ${scheduleText(request.schedule, request.quantity)} → ${scheduleText(schedule, quantity)}`,
     );
+  // Variação e arte trocadas no mesmo item (dono, 10/12/2026: a variação
+  // pode mudar no mesmo diálogo, sem cancelar o item).
+  if (
+    patch.variant !== undefined &&
+    (patch.variant?.variation ?? null) !== (request.variant?.variation ?? null)
+  )
+    lines.push(
+      `variação ${request.variant?.variation ?? "—"} → ${patch.variant?.variation ?? "—"}`,
+    );
+  if (
+    patch.variant !== undefined &&
+    (patch.variant?.artDocumentId ?? null) !==
+      (request.variant?.artDocumentId ?? null)
+  )
+    lines.push(patch.variant?.artDocumentId ? "arte nova" : "arte retirada");
   const otherChanged =
     (patch.item !== undefined &&
       !same(
@@ -295,4 +310,321 @@ export async function editRequestTerms(
   const price = Math.round(input.price * 1e6) / 1e6;
   return (await applyRequestTerms(user, request, { price }, "consulta"))
     .request;
+}
+
+/*
+ * Variação e arte no item da Consulta (dono, 10/12/2026;
+ * docs/SUPPLIER_REQUESTS.md, "Variação, cancelados e containers na
+ * Consulta"): a variação pode mudar no mesmo diálogo (ex.: a fábrica não
+ * consegue fazer a cor e a Wellmix troca para ver se a nova é possível), sem
+ * cancelar o item. O que mudar volta para o fornecedor responder, como o
+ * preço. A escolha da Seleção acompanha, para "Rever a escolha" abrir já com
+ * a variação nova.
+ */
+
+export interface EditRequestVariantInput {
+  /** Texto da variação (vazio = sem variação). */
+  variation: string;
+  /** Arte nova (imagem). */
+  art?: File | null;
+  /** Tirar a arte atual. */
+  removeArt?: boolean;
+}
+
+/** A escolha da Seleção que abriu o item (a gravada, ainda na Consulta). */
+async function selectionGroupOf(request: SupplierRequest) {
+  const store = getStore();
+  const groups = await store
+    .list("selection_groups", { filter: { status: "requested" } })
+    .catch(() => []);
+  return (
+    groups.find(
+      (g) =>
+        g.supplierRequestIds?.includes(request.id) ||
+        g.supplierRequestId === request.id,
+    ) ?? null
+  );
+}
+
+export async function editRequestVariant(
+  user: User,
+  id: string,
+  input: EditRequestVariantInput,
+): Promise<SupplierRequest> {
+  assertWellmix(user);
+  assertScreen(user, "quotes");
+  assertCan(user, "supplierRequest.decide");
+  const store = getStore();
+  const request = await store.get("supplier_requests", id);
+  if (!request) throw new SupplierRequestError("not_found");
+  if (!requestTermsEditable(request))
+    throw new SupplierRequestError(
+      request.orderId
+        ? "supplier_request_terms_ordered"
+        : "supplier_request_terms_closed",
+    );
+  const { cleanVariation, comboKey } = await import("@/lib/selection-packing");
+  const variation = cleanVariation(input.variation ?? "") || null;
+  const before = request.variant ?? null;
+  const units = before?.units ?? 1;
+  const key = comboKey(variation, units);
+  // Outro item vivo do mesmo produto na consulta já tem esta variação.
+  if (variation !== (before?.variation ?? null) && request.batchId) {
+    const siblings = await store.list("supplier_requests", {
+      filter: { batchId: request.batchId },
+    });
+    if (
+      siblings.some(
+        (s) =>
+          s.id !== request.id &&
+          s.bookingItemId === request.bookingItemId &&
+          EDITABLE.has(s.status) &&
+          (s.variant?.key ?? "") === key,
+      )
+    )
+      throw new SupplierRequestError("supplier_request_variant_taken");
+  }
+  let art = before?.artDocumentId ?? null;
+  if (input.art && input.art.size) {
+    if (!(input.art.type ?? "").startsWith("image/"))
+      throw new SupplierRequestError("mime");
+    const { uploadDocument } = await import("./documents");
+    art = (
+      await uploadDocument(user, input.art, {
+        type: "photo",
+        visibility: "internal",
+        supplierRequestId: request.id,
+      })
+    ).id;
+  } else if (input.removeArt) art = null;
+  const chosen = request.bookingItemId
+    ? await store.get("booking_items", request.bookingItemId).catch(() => null)
+    : null;
+  const { colorsOf } = await import("@/lib/color-split");
+  const bookColors = colorsOf(chosen?.colorAssortment);
+  const variant: SupplierRequestVariant = {
+    ...(before ?? {
+      units: 1,
+      pieceCarton: request.item.masterCartonQty ?? null,
+      mix: false,
+      selectionGroupId: null,
+    }),
+    key,
+    variation,
+    artDocumentId: art,
+    custom: !!variation && !bookColors.includes(variation),
+  };
+  // O nome do item leva a variação ("Produto · COR"), como na abertura.
+  const oldLabel = before?.variation ?? null;
+  const name = request.item.productName ?? null;
+  const base =
+    name && oldLabel && name.endsWith(` · ${oldLabel}`)
+      ? name.slice(0, -` · ${oldLabel}`.length)
+      : name;
+  const item = {
+    ...request.item,
+    productName:
+      base && (oldLabel || variation)
+        ? variation
+          ? `${base} · ${variation}`
+          : base
+        : name,
+  };
+  const { request: updated, changed } = await applyRequestTerms(
+    user,
+    request,
+    { variant, item },
+    "consulta",
+  );
+  if (changed) await syncGroupVariant(user, request, before, variant);
+  return updated;
+}
+
+/** A escolha da Seleção acompanha a variação e a arte trocadas na Consulta. */
+async function syncGroupVariant(
+  user: User,
+  request: SupplierRequest,
+  before: SupplierRequestVariant | null,
+  after: SupplierRequestVariant,
+): Promise<void> {
+  const group = await selectionGroupOf(request);
+  const packing = group?.packing;
+  if (!group || !packing || !before) return;
+  const lines = packing.lines.map((l) =>
+    l.key === before.key
+      ? {
+          ...l,
+          key: after.key,
+          variation: after.variation,
+          artDocumentId: after.artDocumentId,
+        }
+      : l,
+  );
+  let variations = packing.variations;
+  if (after.variation && !variations.some((v) => v.label === after.variation)) {
+    const old = variations.find((v) => v.label === before.variation);
+    variations = [
+      ...variations,
+      { label: after.variation, custom: !!after.custom, price: old?.price },
+    ];
+  }
+  // A variação antiga sai quando nenhuma combinação fica com ela.
+  if (!lines.some((l) => l.variation === before.variation))
+    variations = variations.filter((v) => v.label !== before.variation);
+  await getStore()
+    .update("selection_groups", group.id, {
+      packing: { ...packing, lines, variations },
+      updatedByUserId: user.id,
+    })
+    .catch((error: unknown) =>
+      console.error("syncGroupVariant", group.id, error),
+    );
+}
+
+/*
+ * Containers e programações da Consulta (dono, 10/12/2026): no modal da
+ * Consulta, a Wellmix ajusta a quantidade de cada produto em cada
+ * programação para encher os containers. Cada item mudado volta para o
+ * fornecedor responder (como o preço) e a escolha da Seleção acompanha.
+ */
+
+export interface ConsultaQuantityInput {
+  id: string;
+  /** Quantidade (na unidade do item) de cada programação, na ordem; a única. */
+  rounds: number[];
+}
+
+export async function editConsultaQuantities(
+  user: User,
+  anchorId: string,
+  input: ConsultaQuantityInput[],
+): Promise<{ changed: number }> {
+  assertWellmix(user);
+  assertScreen(user, "quotes");
+  assertCan(user, "supplierRequest.decide");
+  const store = getStore();
+  const anchor = await store.get("supplier_requests", anchorId);
+  if (!anchor) throw new SupplierRequestError("not_found");
+  let changed = 0;
+  for (const line of input.slice(0, 200)) {
+    const request = await store.get("supplier_requests", line.id);
+    if (!request) throw new SupplierRequestError("not_found");
+    // Só os itens desta consulta.
+    if (
+      request.id !== anchor.id &&
+      (!anchor.batchId || request.batchId !== anchor.batchId)
+    )
+      throw new SupplierRequestError("forbidden");
+    if (!requestTermsEditable(request)) continue;
+    // Item com mais de uma cor por programação: a divisão é da Seleção.
+    if ((request.colorPlan?.included?.length ?? 0) > 1) continue;
+    const rounds = line.rounds.map((q) => Math.round(q));
+    if (rounds.some((q) => !Number.isFinite(q) || q < 0 || q > 1e9))
+      throw new SupplierRequestError("supplier_request_qty_required");
+    const items = request.schedule?.items ?? [];
+    let patch: RequestTermsPatch;
+    if (items.length) {
+      if (rounds.length !== items.length)
+        throw new SupplierRequestError("invalid_input");
+      const kept = items
+        .map((it, i) => ({ ...it, quantity: rounds[i] }))
+        .filter((it) => it.quantity > 0)
+        .map((it, i) => ({ ...it, index: i + 1 }));
+      if (!kept.length)
+        throw new SupplierRequestError("supplier_request_qty_required");
+      patch = {
+        schedule: { ...request.schedule!, items: kept },
+        quantity: kept.reduce((n, it) => n + it.quantity, 0),
+      };
+    } else {
+      if (rounds.length !== 1 || rounds[0] <= 0)
+        throw new SupplierRequestError("supplier_request_qty_required");
+      patch = { quantity: rounds[0] };
+    }
+    // A cor única do item acompanha (a divisão por cor é a própria quantidade).
+    const plan = request.colorPlan;
+    if (plan?.rows.length === 1) {
+      const rows = patch.schedule?.items.map((i) => i.quantity) ?? [
+        patch.quantity!,
+      ];
+      patch.colorPlan = {
+        ...plan,
+        rows: [{ ...plan.rows[0], quantity: patch.quantity!, rounds: rows }],
+      };
+    }
+    const result = await applyRequestTerms(user, request, patch, "consulta");
+    if (!result.changed) continue;
+    changed++;
+    await syncGroupQuantity(user, result.request).catch((error: unknown) =>
+      console.error("syncGroupQuantity", request.id, error),
+    );
+  }
+  return { changed };
+}
+
+/** A escolha da Seleção acompanha a quantidade mudada na Consulta. */
+async function syncGroupQuantity(
+  user: User,
+  request: SupplierRequest,
+): Promise<void> {
+  const group = await selectionGroupOf(request);
+  if (!group) return;
+  const dates = group.schedule?.items.map((i) => i.expectedAt) ?? [];
+  const byDate = new Map(
+    (request.schedule?.items ?? []).map((i) => [i.expectedAt, i.quantity]),
+  );
+  const packing = group.packing;
+  const variant = request.variant;
+  if (packing && variant) {
+    const units = Math.max(1, variant.units);
+    const lines = packing.lines.map((l) =>
+      l.key === variant.key
+        ? {
+            ...l,
+            quantity: request.quantity * units,
+            rounds: dates.length
+              ? dates.map((d) => (byDate.get(d) ?? 0) * units)
+              : [request.quantity * units],
+          }
+        : l,
+    );
+    const total = lines.reduce((n, l) => n + l.quantity, 0);
+    await getStore().update("selection_groups", group.id, {
+      packing: { ...packing, lines, custom: true },
+      quantity: total,
+      ...(group.schedule
+        ? {
+            schedule: {
+              ...group.schedule,
+              items: group.schedule.items.map((it, i) => ({
+                ...it,
+                quantity: lines.reduce((n, l) => n + (l.rounds[i] ?? 0), 0),
+              })),
+            },
+          }
+        : {}),
+      updatedByUserId: user.id,
+    });
+    return;
+  }
+  // Escolha de um item só (sem variações): a quantidade e a programação dele.
+  if ((group.supplierRequestIds?.length ?? 0) > 1) return;
+  await getStore().update("selection_groups", group.id, {
+    quantity: request.quantity,
+    ...(request.colorPlan && group.colorPlan?.rows.length === 1
+      ? { colorPlan: request.colorPlan }
+      : {}),
+    ...(group.schedule && request.schedule
+      ? {
+          schedule: {
+            ...group.schedule,
+            items: group.schedule.items.map((it) => ({
+              ...it,
+              quantity: byDate.get(it.expectedAt) ?? 0,
+            })),
+          },
+        }
+      : {}),
+    updatedByUserId: user.id,
+  });
 }
