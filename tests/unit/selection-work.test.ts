@@ -233,18 +233,27 @@ describe("arte da combinação no rascunho", () => {
 });
 
 describe("contador da Seleção de itens no menu", () => {
-  it("os itens não trabalhados dos books travados para o login", async () => {
-    const { lot, items } = await lotWith(["CT-1", "CT-2", "CT-3"]);
+  it("os itens não trabalhados dos books travados para o login e, para quem supervisiona, dos books sem trava", async () => {
+    const later = new Date(Date.now() + 4 * 3_600_000);
     const before = await lots.lockedPendingItems(admin);
+    const lateBefore = await lots.lockedPendingItems(admin, later);
+    const { lot, items } = await lotWith(["CT-1", "CT-2", "CT-3"]);
+    // O administrador supervisiona: o book sem trava já conta (dono,
+    // 10/12/2026), sem atraso.
+    const unlocked = await lots.lockedPendingItems(admin);
+    expect(unlocked.count - before.count).toBe(3);
+    expect(
+      (await lots.lockedPendingItems(admin, later)).overdue -
+        lateBefore.overdue,
+    ).toBe(0);
     await lots.lockBookingLot(admin, lot.id);
-    const after = await lots.lockedPendingItems(admin);
-    expect(after.count - before.count).toBe(3);
+    expect((await lots.lockedPendingItems(admin)).count - before.count).toBe(3);
     await lots.markItemsWorked(admin, [items[0]]);
     expect((await lots.lockedPendingItems(admin)).count - before.count).toBe(2);
     // Trava atrasada (passou de 3 h): os itens contam como atrasados.
-    const later = new Date(Date.now() + 4 * 3_600_000);
-    expect((await lots.lockedPendingItems(admin, later)).overdue).toBe(
-      (await lots.lockedPendingItems(admin, later)).count,
-    );
+    expect(
+      (await lots.lockedPendingItems(admin, later)).overdue -
+        lateBefore.overdue,
+    ).toBe(2);
   });
 });

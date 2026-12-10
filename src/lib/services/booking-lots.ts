@@ -737,23 +737,29 @@ export async function lotsWorkableBy<T extends BookingLot>(
  * Contador da Seleção de itens no menu (dono, 26/11/2026): os itens ainda
  * não trabalhados (nem recusados) dos books travados para o login, fechados
  * e prontos para a seleção; `overdue`, os dos books cuja trava passou do
- * prazo (`bookingLockSlaHours`).
+ * prazo (`bookingLockSlaHours`). Quem supervisiona os books conta também os
+ * dos books que ninguém travou (dono, 10/12/2026: ele os vê e trabalha na
+ * Seleção); esses não atrasam, porque não há trava correndo.
  */
 export async function lockedPendingItems(
   user: User,
   now = new Date(),
 ): Promise<{ count: number; overdue: number }> {
   if (!isWellmix(user)) return { count: 0, overdue: 0 };
-  const locks = (await listBookingLocks()).filter((l) =>
-    ownsUser(user, l.userId),
-  );
-  if (!locks.length) return { count: 0, overdue: 0 };
+  const all = await listBookingLocks();
+  const locks = all.filter((l) => ownsUser(user, l.userId));
+  const supervisor = await canSuperviseBooks(user);
+  if (!locks.length && !supervisor) return { count: 0, overdue: 0 };
   const store = getStore();
   const lots = (
     await store.list("booking_lots", {
       filter: { status: ["closed", "in_progress", "done"] },
     })
-  ).filter((lot) => ownsUser(user, lockOfLot(lot, locks)?.userId));
+  ).filter(
+    (lot) =>
+      ownsUser(user, lockOfLot(lot, locks)?.userId) ||
+      (supervisor && !lockOfLot(lot, all)),
+  );
   if (!lots.length) return { count: 0, overdue: 0 };
   const { getSettings } = await import("@/lib/settings");
   const sla = (await getSettings()).bookingLockSlaHours;
@@ -768,7 +774,8 @@ export async function lockedPendingItems(
     ).length;
     if (!n) continue;
     count += n;
-    const lock = lockOfLot(lot, locks)!;
+    const lock = lockOfLot(lot, locks);
+    if (!lock) continue;
     const since = Date.parse(lockedSince(lot, lock));
     if (sla > 0 && now.getTime() - since > sla * 3_600_000) overdue += n;
   }
