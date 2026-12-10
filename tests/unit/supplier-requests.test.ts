@@ -806,6 +806,17 @@ describe("itens da seleção para o produto", () => {
     ]);
     // Sem busca: o mesmo código da fábrica de outro booking.
     expect(choices.found.map((c) => c.item.id)).toEqual([itemD.id]);
+    // A solicitação cancelada (escolha que a Seleção trocou) não junta as
+    // alternativas dela ao produto (dono, 10/12/2026).
+    const { id: _id, ...copy } = saved;
+    void _id;
+    await store.create("supplier_requests", {
+      ...copy,
+      status: "cancelled",
+      alternativeItemIds: [itemD.id],
+    });
+    const after = await product.requestItemChoices(saved, "");
+    expect(after.suggested.map((c) => c.item.id)).not.toContain(itemD.id);
   });
 });
 
