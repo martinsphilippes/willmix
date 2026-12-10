@@ -261,6 +261,27 @@ test("Book: INNER opcional e fotos presas na rolagem (desktop)", async ({
   await expect(inner1).toHaveValue("");
   await expect(inner2).toHaveValue("12");
 
+  // Função / bateria / 110 / 220: obrigatória; vazia, o botão "N/A" preenche.
+  const powerAt = await columnIndex(page, /^Função \/ bateria/);
+  await expect(titles(page).nth(powerAt)).toContainText("*");
+  const power1 = page.locator(
+    `input[data-booking-item-field="${id1}:powerDetail"]`,
+  );
+  const naButton = power1.locator(
+    "xpath=following-sibling::button[@data-booking-quick]",
+  );
+  // Ao lado de qualquer valor que não seja N/A (corrige num clique).
+  await expect(power1).toHaveValue("USB");
+  await expect(naButton).toBeVisible();
+  await power1.fill("");
+  await power1.press("Enter");
+  await expect(
+    page.locator(`[data-booking-item-missing*="powerDetail"]`).first(),
+  ).toBeVisible();
+  await naButton.click();
+  await expect(power1).toHaveValue("N/A");
+  await expect(naButton).toHaveCount(0);
+
   await checkPhotos(page);
 
   // Fecha com o INNER em branco (o NCM é obrigatório: a Wellmix preenche).

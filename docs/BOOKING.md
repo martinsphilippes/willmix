@@ -278,7 +278,7 @@ Pedido do dono: no book nº 7 (YIWU C3-7683, duas planilhas) a planilha 2 tinha 
 ### Função / bateria / 110 / 220 obrigatória (dono, 10/12/2026)
 
 - A coluna **FUNÇÃO / BATERIA / 110 / 220** (`booking_items.powerDetail`) entrou em `BOOKING_ITEM_REQUIRED`: asterisco e destaque amarelo vazio, na tela da Wellmix e na do parceiro; em branco trava enviar o Book para a Wellmix conferir e fechar, e aparece em "Falta para fechar", na Conferência do item e na lista de pendências. Os books já fechados não mudam.
-- **Item sem energia**: escreve-se "N/A" (ou "Não", "Sem", "None", "-"). Conta como preenchido no book, mas não vai para o "Tipo de alimentação" do Cadastrar produto, para não exigir o tipo e a quantidade de pilhas (`isNoPowerDetail`, `src/lib/booking-lots.ts`). Qualquer outro texto ("USB", "500 mah") segue para lá como antes.
+- **Item sem energia**: o botão **N/A** ao lado do campo grava "N/A" num clique (dono, 10/12/2026: para não digitarem outra coisa; na tela da Wellmix e na do parceiro, ao lado de qualquer valor que não seja N/A; `quick` do `SaveInput`, `NO_POWER_DETAIL`). "Não", "Sem", "None" ou "-" digitados valem igual. Conta como preenchido no book, mas não vai para o "Tipo de alimentação" do Cadastrar produto, para não exigir o tipo e a quantidade de pilhas (`isNoPowerDetail`, `src/lib/booking-lots.ts`). Qualquer outro texto ("USB", "500 mah") segue para lá como antes.
 
 ### Peso bruto: maior que o líquido e a fórmula "=*1,07" (dono, 25/11/2026)
 

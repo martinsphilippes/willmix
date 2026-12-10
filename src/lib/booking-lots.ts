@@ -411,6 +411,9 @@ export function bulkValueValid(
  * 10/12/2026, o item sem energia leva "N/A", "Não", "Sem"... Esse texto não
  * é um tipo de alimentação (não vai para o Cadastrar produto).
  */
+/** O que o botão "N/A" grava na Função / bateria / 110 / 220. */
+export const NO_POWER_DETAIL = "N/A";
+
 export function isNoPowerDetail(value: string | null | undefined): boolean {
   const v = (value ?? "")
     .normalize("NFD")
