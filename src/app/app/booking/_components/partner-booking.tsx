@@ -15,6 +15,7 @@ import {
   bookingItemFieldKind,
   bookingLotPreparing,
   isRequiredItemField,
+  NO_POWER_DETAIL,
   type BookingItemField,
   type BookingLotRow,
 } from "@/lib/booking-lots";
@@ -188,7 +189,7 @@ const EDIT_COLUMNS: Array<{ field: BookingItemField; width: string }> = [
   { field: "material", width: "w-32" },
   { field: "packageType", width: "w-32" },
   { field: "colorAssortment", width: "w-36" },
-  { field: "powerDetail", width: "w-32" },
+  { field: "powerDetail", width: "w-40" },
 ];
 
 /**
@@ -685,6 +686,15 @@ function PreparingItems({
         width={width}
         required={required}
         labels={labels}
+        quick={
+          field === "powerDetail"
+            ? {
+                value: NO_POWER_DETAIL,
+                label: NO_POWER_DETAIL,
+                title: t("bookingLots.item.noPower"),
+              }
+            : undefined
+        }
       />
     );
   };

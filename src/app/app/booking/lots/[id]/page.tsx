@@ -18,6 +18,7 @@ import {
   bookingLotReady,
   incompleteBookingItems,
   isRequiredItemField,
+  NO_POWER_DETAIL,
   missingItemFields,
   type BookingItemField,
 } from "@/lib/booking-lots";
@@ -167,7 +168,7 @@ const COLUMNS: Array<{
   { field: "material", kind: "text", width: "w-32" },
   { field: "moq", kind: "number", width: "w-20" },
   { field: "colorAssortment", kind: "text", width: "w-36" },
-  { field: "powerDetail", kind: "text", width: "w-32" },
+  { field: "powerDetail", kind: "text", width: "w-40" },
 ];
 
 /** A previsão de preço do book roda depois de fechar, item a item (Sankhya). */
@@ -530,6 +531,15 @@ export default async function BookingLotPage({
           width={col.width}
           required={required}
           labels={labels}
+          quick={
+            col.field === "powerDetail"
+              ? {
+                  value: NO_POWER_DETAIL,
+                  label: NO_POWER_DETAIL,
+                  title: t("bookingLots.item.noPower"),
+                }
+              : undefined
+          }
         />
       );
     }

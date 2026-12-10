@@ -112,6 +112,7 @@ export function BookingItemInput({
   width,
   labels,
   required,
+  quick,
 }: {
   lotId: string;
   itemId: string;
@@ -122,6 +123,8 @@ export function BookingItemInput({
   labels: BookingRowFieldLabels;
   /** Obrigatório e vazio: a borda chama a atenção. */
   required?: boolean;
+  /** Botão que grava um valor fixo (o "N/A" do item sem energia). */
+  quick?: { value: string; label: string; title: string };
 }) {
   return (
     <span
@@ -139,6 +142,7 @@ export function BookingItemInput({
         formula={field === "grossWeightPcKg"}
         labels={labels}
         width={width}
+        quick={quick}
         data-booking-item-field={`${itemId}:${field}`}
       />
     </span>
