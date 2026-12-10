@@ -4,9 +4,10 @@ import { withTempStore } from "./setup";
 import { xlsxBytes } from "./xlsx-fixture";
 
 /*
- * Amostragem (docs/SUPPLIER_SAMPLING.md): aprovada a solicitação, o
- * responsável pelo booking sobe fotos e vídeos de uma amostra e envia; a
- * Wellmix aprova ou reprova com o motivo; reprovada, ele manda outra rodada.
+ * Amostragem (docs/SUPPLIER_SAMPLING.md): durante a cotação, o responsável
+ * pelo booking sobe fotos e vídeos de uma amostra e envia; a Wellmix aprova
+ * ou reprova com o motivo; reprovada, ele manda outra rodada. A aprovação do
+ * item fecha a amostragem (dono, 10/12/2026).
  */
 withTempStore();
 
@@ -127,7 +128,7 @@ async function approvedRequest() {
 }
 
 describe("regras da amostragem", () => {
-  it("abre na aprovação; a aprovada antes da etapa vale como pendente", () => {
+  it("a aprovação fecha a amostragem; fica só a amostra já aprovada", () => {
     const base = {
       status: "approved" as const,
       decidedAt: "2026-11-12T10:00:00.000Z",
@@ -135,11 +136,11 @@ describe("regras da amostragem", () => {
       sampling: null,
       samplingNeed: "yes" as const,
     };
-    expect(lib.samplingOf(base)).toMatchObject({
-      status: "pending",
-      round: 1,
-      openedAt: base.decidedAt,
-    });
+    expect(lib.samplingOf(base)).toBeNull();
+    const pending = lib.openSampling(base.decidedAt, "u1");
+    expect(lib.samplingOf({ ...base, sampling: pending })).toBeNull();
+    const done = { ...pending, status: "approved" as const };
+    expect(lib.samplingOf({ ...base, sampling: done })).toBe(done);
     expect(lib.samplingOf({ ...base, status: "answered" })).toBeNull();
     expect(lib.samplingKind("video/quicktime")).toBe("video");
     expect(lib.samplingKind("image/heic")).toBe("photo");
@@ -164,24 +165,8 @@ describe("amostragem da solicitação ao fornecedor", () => {
       leadTimeDays: 30,
       note: null,
     });
-    const approved = await svc.decideSupplierRequest(
-      admin,
-      request.id,
-      "approved",
-      null,
-    );
-    expect(approved.sampling).toMatchObject({ status: "pending", round: 1 });
-    // O responsável é avisado para enviar a amostra.
-    const notes = await getStore().list("notifications", {
-      filter: { userId: supplierA.id, channel: "inapp" },
-    });
-    expect(notes.some((n) => n.link?.endsWith("#amostragem"))).toBe(true);
-    // Pendência do responsável, na etapa Amostragem.
-    expect(
-      (await pendingTasksFor(supplierA)).some(
-        (t) => t.kind === "sampling" && t.link.includes(request.id),
-      ),
-    ).toBe(true);
+    // A amostragem corre durante a cotação, antes da decisão (a aprovação
+    // a fecha, dono, 10/12/2026).
 
     // Só o responsável envia; outro fornecedor não vê; tipo errado recusa.
     await expect(
@@ -248,22 +233,13 @@ describe("amostragem da solicitação ao fornecedor", () => {
       "Amostra do lote piloto",
     );
     expect(submitted.sampling!.status).toBe("submitted");
-    // Enviada: não aceita arquivo; vira pendência da Wellmix.
+    // Enviada: não aceita arquivo; a Wellmix valida na consulta.
     await expect(
       sampling.addSamplingFile(supplierA, request.id, {
         file: photo(),
         uploadedFileId: null,
       }),
     ).rejects.toThrow("sampling_closed");
-    const validate = (await pendingTasksFor(admin)).find(
-      (t) => t.kind === "sampling_validate" && t.link.includes(request.id),
-    );
-    expect(validate).toBeTruthy();
-    // A ação "Validar a amostragem" das listas leva ao mesmo lugar da
-    // pendência: o quadro da amostragem do produto (dono, 24/11/2026).
-    expect(validate!.link).toBe(
-      lib.supplierRequestStepHref(request.id, "sampling_validate"),
-    );
     // O fornecedor não valida; reprovar pede o motivo.
     await expect(
       sampling.reviewSampling(supplierA, request.id, "approve", null),
@@ -295,7 +271,6 @@ describe("amostragem da solicitação ao fornecedor", () => {
     expect(ok.sampling).toMatchObject({ status: "approved", round: 2 });
     expect(ok.sampling!.files.map((f) => f.round)).toEqual([1, 2]);
     expect(ok.sampling!.history.map((e) => e.kind)).toEqual([
-      "open",
       "submit",
       "reject",
       "submit",
@@ -352,7 +327,7 @@ describe("prazo e bloqueio da amostragem (decisões do dono, 12/11/2026)", () =>
     expect(lib.samplingDueAt(rejected)).toBe("2026-11-15T08:00:00.000Z");
   });
 
-  it("aprovada, nem o produto nem o pedido de compra esperam a amostra; atraso avisa uma vez", async () => {
+  it("aprovada, nada espera a amostra e a amostragem fecha (dono, 10/12/2026)", async () => {
     const product = await import("@/lib/services/supplier-request-product");
     const po = await import("@/lib/services/purchase-order");
     const request = await approvedRequest();
@@ -381,23 +356,19 @@ describe("prazo e bloqueio da amostragem (decisões do dono, 12/11/2026)", () =>
     // Aprovada: o pedido de compra também não espera (dono, 10/12/2026).
     expect(await isCandidate()).toBe(true);
 
-    // Passou do prazo: avisa o responsável e quem abriu, uma vez só.
+    // A aprovação fechou a amostragem: nem prazo nem aviso de atraso, e o
+    // fornecedor não envia mais.
     const later = new Date(Date.now() + 2 * 86_400_000);
-    expect(await sampling.notifyLateSampling(later)).toBeGreaterThanOrEqual(1);
-    const again = await sampling.notifyLateSampling(later);
+    await sampling.notifyLateSampling(later);
     const stored = (await getStore().get("supplier_requests", request.id))!;
-    expect(stored.sampling?.lateNotifiedAt).toBeTruthy();
-    expect(again).toBe(0);
-
-    // Amostra aprovada: o produto entra no pedido de compra.
-    const { approveSample } = await import("./helpers/sampling");
-    await approveSample(admin, request.id);
-    const groups = await po.listPurchaseCandidates(admin);
-    expect(
-      groups!.some((g) =>
-        g.candidates.some((c) => c.request.id === request.id),
-      ),
-    ).toBe(true);
+    expect(stored.sampling?.lateNotifiedAt ?? null).toBeNull();
+    expect(lib.supplierRequestTurn(stored)).toBeNull();
+    await expect(
+      sampling.addSamplingFile(supplierA, request.id, {
+        file: photo(),
+        uploadedFileId: null,
+      }),
+    ).rejects.toThrow("sampling_not_open");
   });
 });
 
@@ -492,23 +463,20 @@ describe("de quem é a vez na cotação (dono, 24/11/2026)", () => {
       party: "wellmix",
       step: "supplier_decide",
     });
-    // Aprovada sem a amostragem gravada (antes da etapa): pendente com ele.
+    // Aprovada: a amostragem fecha (dono, 10/12/2026), nada fica com ninguém.
     const approved = {
       ...base,
       status: "approved" as const,
       decidedAt: "2026-11-24T18:03:56.889Z",
     };
-    expect(turn(approved)).toEqual({
-      party: "supplier",
-      step: "sampling_send",
-    });
+    expect(turn(approved)).toBeNull();
     const s = lib.openSampling(approved.decidedAt, "w1");
-    expect(
-      turn({ ...approved, sampling: { ...s, status: "rejected" } }),
-    ).toEqual({ party: "supplier", step: "sampling_send" });
-    expect(
-      turn({ ...approved, sampling: { ...s, status: "submitted" } }),
-    ).toEqual({ party: "wellmix", step: "sampling_validate" });
+    expect(turn({ ...approved, sampling: { ...s, status: "rejected" } })).toBe(
+      null,
+    );
+    expect(turn({ ...approved, sampling: { ...s, status: "submitted" } })).toBe(
+      null,
+    );
     expect(turn({ ...approved, sampling: { ...s, status: "approved" } })).toBe(
       null,
     );
@@ -550,8 +518,30 @@ describe("de quem é a vez na cotação (dono, 24/11/2026)", () => {
       await import("@/lib/services/supplier-request-turns");
     const users = await getStore().list("users");
     const operator = users.find((u) => u.email === "operador@wellmix.com")!;
-    const request = await approvedRequest();
-    await svc.answerSupplierRequest(supplierA, request.id, {
+    // Aberta: a vez é do fornecedor responder.
+    const open = await approvedRequest();
+    const options = {
+      slaMinutes: 30,
+      samplingDays: 1,
+      translate: (key: string) => key,
+    };
+    const asAdmin = (
+      await supplierRequestResponsibles(admin, [open], options)
+    ).get(open.id)!;
+    expect(asAdmin.party).toBe("supplier");
+    expect(asAdmin.missing).toBeNull();
+    expect(asAdmin.people.map((p) => p.login)).toContain(supplierA.email);
+    // O operador vê o nome, sem o login; o fornecedor não recebe nada.
+    const asOperator = (
+      await supplierRequestResponsibles(operator, [open], options)
+    ).get(open.id)!;
+    expect(asOperator.people.length).toBeGreaterThan(0);
+    expect(asOperator.people.every((p) => p.login === null)).toBe(true);
+    expect(
+      (await supplierRequestResponsibles(supplierA, [open], options)).size,
+    ).toBe(0);
+    // Respondida, a vez é da Wellmix (quem decide).
+    const answered = await svc.answerSupplierRequest(supplierA, open.id, {
       canDo: "yes",
       price: 1.1,
       currency: "USD",
@@ -559,47 +549,18 @@ describe("de quem é a vez na cotação (dono, 24/11/2026)", () => {
       leadTimeDays: 30,
       note: null,
     });
+    const decide = (
+      await supplierRequestResponsibles(admin, [answered], options)
+    ).get(open.id)!;
+    expect(decide.party).toBe("wellmix");
+    // Aprovada: a amostragem fecha e ninguém fica com a vez (dono, 10/12/2026).
     const approved = await svc.decideSupplierRequest(
       admin,
-      request.id,
+      open.id,
       "approved",
       null,
     );
-    const options = {
-      slaMinutes: 30,
-      samplingDays: 1,
-      translate: (key: string) => key,
-    };
-    const asAdmin = (
-      await supplierRequestResponsibles(admin, [approved], options)
-    ).get(approved.id)!;
-    expect(asAdmin.party).toBe("supplier");
-    expect(asAdmin.missing).toBeNull();
-    expect(asAdmin.people.map((p) => p.login)).toContain(supplierA.email);
-    // O operador vê o nome, sem o login; o fornecedor não recebe nada.
-    const asOperator = (
-      await supplierRequestResponsibles(operator, [approved], options)
-    ).get(approved.id)!;
-    expect(asOperator.people.length).toBeGreaterThan(0);
-    expect(asOperator.people.every((p) => p.login === null)).toBe(true);
-    expect(
-      (await supplierRequestResponsibles(supplierA, [approved], options)).size,
-    ).toBe(0);
-    // Enviada a amostra, a vez é da Wellmix (quem valida).
-    await sampling.addSamplingFile(supplierA, approved.id, {
-      file: photo(),
-      uploadedFileId: null,
-    });
-    const submitted = await sampling.submitSampling(
-      supplierA,
-      approved.id,
-      null,
-    );
-    const validate = (
-      await supplierRequestResponsibles(admin, [submitted], options)
-    ).get(approved.id)!;
-    expect(validate.party).toBe("wellmix");
-    expect(lib.supplierRequestTurn(submitted)?.step).toBe("sampling_validate");
+    expect(lib.supplierRequestTurn(approved)).toBeNull();
   });
 });
 
@@ -624,12 +585,13 @@ describe("Necessita amostragem (dono, 27/11/2026)", () => {
   it("marcada, a amostragem abre; aprovada, nada espera a amostra (dono, 10/12/2026)", () => {
     const yes = { ...approved, samplingNeed: "yes" as const };
     expect(lib.samplingRequired(yes)).toBe(true);
-    expect(lib.samplingOf(yes)).toMatchObject({ status: "pending" });
-    expect(lib.samplingApproved(yes)).toBe(true);
-    expect(lib.supplierRequestTurn(yes)).toEqual({
-      party: "supplier",
-      step: "sampling_send",
+    // Em cotação, a amostragem abre; aprovada, fecha.
+    expect(lib.samplingFor({ ...yes, status: "open" })).toMatchObject({
+      status: "pending",
     });
+    expect(lib.samplingOf(yes)).toBeNull();
+    expect(lib.samplingApproved(yes)).toBe(true);
+    expect(lib.supplierRequestTurn(yes)).toBeNull();
   });
   it("a de antes da marca segue pedindo só se a amostra já andou", () => {
     const started = {
@@ -680,14 +642,16 @@ describe("Necessita amostragem (dono, 27/11/2026)", () => {
         uploadedFileId: null,
       }),
     ).rejects.toThrow("sampling_not_open");
-    // A Wellmix marca depois: a amostragem abre na hora, com o prazo.
+    // A Wellmix marca depois: aprovada, a amostragem não abre mais (dono,
+    // 10/12/2026).
     const [marked] = await sampling.setSupplierRequestSamplingNeed(
       admin,
       request.id,
       true,
     );
     expect(marked.samplingNeed).toBe("yes");
-    expect(marked.sampling).toMatchObject({ status: "pending", round: 1 });
+    expect(marked.sampling ?? null).toBeNull();
+    expect(lib.supplierRequestTurn(marked)).toBeNull();
     await expect(
       sampling.setSupplierRequestSamplingNeed(supplierA, request.id, false),
     ).rejects.toThrow();

@@ -15,7 +15,6 @@ import {
   similarChoices,
 } from "@/lib/services/product-registration";
 import { NCM_FISCAL_COLUMNS } from "@/lib/ncm-fiscal";
-import { samplingOf } from "@/lib/supplier-request-sampling";
 import { registrationField } from "@/lib/product-registration";
 import { FieldErrors } from "@/components/field-errors";
 import { fieldNamesParam } from "@/components/action-error";
@@ -214,7 +213,9 @@ export default async function ProductRegistrationDetailPage({
     : { ...agreedConditions(r), price: null, currency: null };
 
   // Fotos: a do item (book) e as da amostra.
-  const sampling = samplingOf(r);
+  // As fotos que ele mandou ficam, também as da amostragem fechada na
+  // aprovação (dono, 10/12/2026).
+  const sampling = r.sampling ?? null;
   const photos = [
     ...ctx.photoDocumentIds.map((pid) => ({ id: pid, label: null })),
     ...(sampling?.files ?? [])

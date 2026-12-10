@@ -1074,20 +1074,13 @@ export async function writeDecision(
 ): Promise<SupplierRequest> {
   const store = getStore();
   const decidedAt = new Date().toISOString();
-  // Aprovada: abre a amostragem (o responsável envia fotos e vídeos de uma
-  // amostra; docs/SUPPLIER_SAMPLING.md).
-  const { samplingOnApproval, samplingRequired } =
-    await import("@/lib/supplier-request-sampling");
+  // A aprovação fecha a amostragem (dono, 10/12/2026): não abre outra nem
+  // avisa o fornecedor; o que ele já mandou fica guardado.
   const updated = await store.update("supplier_requests", request.id, {
     status: decision,
     decidedAt,
     decidedByUserId: user.id,
     decisionNote: clip(note, 500),
-    // Só com "Necessita amostragem" (dono, 27/11/2026).
-    ...(decision === "approved" && samplingRequired(request)
-      ? // O que ele já adiantou (ou veio aprovado da cotação) segue valendo.
-        { sampling: samplingOnApproval(request.sampling, decidedAt, user.id) }
-      : {}),
   });
   await audit(
     user,
@@ -1115,11 +1108,6 @@ export async function writeDecision(
       }),
     },
   ).catch((error) => console.error("notify(supplier_request.decide)", error));
-  if (decision === "approved") {
-    const { notifySamplingOpened } =
-      await import("./supplier-request-sampling");
-    await notifySamplingOpened(updated);
-  }
   return updated;
 }
 

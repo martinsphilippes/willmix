@@ -5,7 +5,7 @@ import type {
   SupplierRequest,
 } from "@/lib/db/schema";
 import { quoteNeedsSampling, quoteSamplingOf } from "@/lib/quote-sampling";
-import { samplingOf, samplingRequired } from "@/lib/supplier-request-sampling";
+import { samplingRequired } from "@/lib/supplier-request-sampling";
 
 /*
  * Completude de cada linha da lista de Consultas (dono, 27/11/2026): quanto
@@ -66,8 +66,8 @@ export function requestCompletion(
     }
     if (p.supplierCanDo) done += 1;
     if (p.status === "approved") {
-      done += 1;
-      if (needs && samplingOf(p)?.status === "approved") done += 1;
+      // A aprovação fecha a amostragem (dono, 10/12/2026).
+      done += needs ? 2 : 1;
     }
   }
   return completion(done, total);
