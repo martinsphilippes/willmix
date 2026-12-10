@@ -10,8 +10,8 @@ withTempStore();
 
 const at = await import("@/lib/auto-translate");
 const { setSetting } = await import("@/lib/settings");
-const { getStore } = await import("@/lib/db");
-const { translateScreenTexts, screenTranslationOn, isUiText } =
+const { getStore, USER_EXTRA_DEFAULTS } = await import("@/lib/db");
+const { translateScreenTexts, screenTranslationOn, isUiText, resetNameIndex } =
   await import("@/lib/services/text-translation");
 type AiAdapter = import("@/lib/integrations/ai").AiAdapter;
 
@@ -156,6 +156,47 @@ describe("serviço", () => {
       (await getStore().list("text_translations", { filter: { target: "en" } }))
         .length,
     ).toBe(2);
+  });
+
+  it("nome de pessoa e login não são traduzidos (dono, 10/12/2026)", async () => {
+    await getStore().create("users", {
+      ...USER_EXTRA_DEFAULTS,
+      email: "well@wellmix.example",
+      name: "Well",
+      role: "admin",
+      partyId: null,
+      locale: "pt",
+      passwordHash: null,
+      active: true,
+      importerId: null,
+    });
+    resetNameIndex();
+    const { adapter, calls } = fakeAi();
+    const r = await translateScreenTexts(
+      "zh",
+      ["Well", "Well · well@wellmix.example", "Aprovado por Well em 3 dias"],
+      { adapter },
+    );
+    // Só o nome (ou o login): fica, sem a IA.
+    expect(r.results["Well"]).toBeNull();
+    expect(r.results["Well · well@wellmix.example"]).toBeNull();
+    // Dentro do texto, o nome vai à IA como marca e volta igual.
+    expect(calls).toEqual([["Aprovado por ⟪0⟫ em ⟦0⟧ dias"]]);
+    expect(r.results["Aprovado por Well em 3 dias"]).toBe(
+      "[en] Aprovado por Well em 3 dias",
+    );
+    // Tradução que perde o nome não vale.
+    const lost = fakeAi((texts) => ({
+      items: texts.map((_, i) => ({ i, t: "Aprovado por Bem em ⟦0⟧ dias" })),
+    }));
+    const r2 = await translateScreenTexts(
+      "en",
+      ["Aprovado por Well em 5 dias"],
+      {
+        adapter: lost.adapter,
+      },
+    );
+    expect(r2.pending).toEqual(["Aprovado por Well em 5 dias"]);
   });
 
   it("cada idioma é uma tradução própria", async () => {

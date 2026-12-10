@@ -20,7 +20,8 @@ import { AUTO_TRANSLATE_BATCH, wantsTranslation } from "@/lib/auto-translate";
 
 const SKIP =
   "script,style,noscript,code,pre,textarea,svg,[data-no-translate],[contenteditable='true'],[translate='no']";
-const STORE_KEY = (locale: Locale) => `wm-auto-tr:${locale}`;
+// v2 (10/12/2026): esquece as traduções antigas de nomes ("Well" → "Bem").
+const STORE_KEY = (locale: Locale) => `wm-auto-tr2:${locale}`;
 const MAX_STORED = 4000;
 const RETRY_MS = 6000;
 

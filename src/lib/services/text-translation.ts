@@ -9,10 +9,15 @@ import { screenTranslationPrompt } from "@/lib/ai/prompts";
 import { isSchemaMissing } from "@/lib/db/errors";
 import { dictionaries } from "@/i18n/dictionaries";
 import {
+  buildNameIndex,
   cacheKeyInput,
   fillTemplate,
+  isOnlyNames,
   isTranslatable,
+  protectNames,
+  restoreNames,
   textTemplate,
+  type NameIndex,
 } from "@/lib/auto-translate";
 
 /*
@@ -92,6 +97,32 @@ export function isUiText(target: Locale, text: string): boolean {
   return exact.has(t) || patterns.some((re) => re.test(t));
 }
 
+/*
+ * Nomes de pessoas e logins (dono, 10/12/2026): o nome e o e-mail de cada
+ * login, lidos do banco e guardados por alguns minutos nesta instância.
+ */
+const NAMES_TTL_MS = 10 * 60 * 1000;
+let namesCache: { at: number; index: NameIndex } | null = null;
+
+async function nameIndex(): Promise<NameIndex> {
+  if (namesCache && Date.now() - namesCache.at < NAMES_TTL_MS)
+    return namesCache.index;
+  try {
+    const users = await getStore().list("users");
+    const index = buildNameIndex(users.flatMap((u) => [u.name, u.email]));
+    namesCache = { at: Date.now(), index };
+    return index;
+  } catch (error) {
+    console.error("[text-translation] nomes", error);
+    return namesCache?.index ?? buildNameIndex([]);
+  }
+}
+
+/** Só nos testes: lê os nomes de novo na próxima tradução. */
+export function resetNameIndex(): void {
+  namesCache = null;
+}
+
 export interface ScreenTranslation {
   /** Texto → tradução (null: já está no idioma de quem vê, fica como está). */
   results: Record<string, string | null>;
@@ -125,28 +156,40 @@ export async function translateScreenTexts(
     return out;
 
   // Os textos e os moldes deles.
+  // Nome de pessoa ou login fica como está; dentro do texto, vira marca.
+  const names = await nameIndex();
   const byKey = new Map<
     string,
-    { template: string; texts: { text: string; numbers: string[] }[] }
+    {
+      template: string;
+      texts: { text: string; numbers: string[]; names: string[] }[];
+    }
   >();
   for (const text of new Set(texts)) {
-    if (!isTranslatable(text) || isUiText(target, text)) {
+    if (
+      !isTranslatable(text) ||
+      isUiText(target, text) ||
+      isOnlyNames(text, names)
+    ) {
       out.results[text] = null;
       continue;
     }
-    const { template, numbers } = textTemplate(text);
+    const safe = protectNames(text, names);
+    const { template, numbers } = textTemplate(safe.text);
     const key = keyOf(target, template);
     const entry = byKey.get(key) ?? { template, texts: [] };
-    entry.texts.push({ text, numbers });
+    entry.texts.push({ text, numbers, names: safe.names });
     byKey.set(key, entry);
   }
   if (!byKey.size) return out;
 
   const store = getStore();
   const apply = (key: string, translated: string | null) => {
-    for (const { text, numbers } of byKey.get(key)?.texts ?? [])
-      out.results[text] =
+    for (const { text, numbers, names: kept } of byKey.get(key)?.texts ?? []) {
+      const filled =
         translated === null ? null : fillTemplate(translated, numbers);
+      out.results[text] = filled === null ? null : restoreNames(filled, kept);
+    }
   };
 
   // 1. O que já está guardado.
@@ -254,7 +297,7 @@ async function translateBatch(
     const t = typeof item.t === "string" ? item.t.trim() : null;
     const same = !t || t === template;
     // A tradução precisa manter todas as marcas dos números.
-    const marks = template.match(/⟦\d+⟧/g) ?? [];
+    const marks = template.match(/⟦\d+⟧|⟪\d+⟫/g) ?? [];
     if (!same && marks.some((m) => !t!.includes(m))) continue;
     const text = same ? null : t!.slice(0, 8000);
     got.set(key, text);
