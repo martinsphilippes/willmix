@@ -341,17 +341,15 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "supplier.b@china.com");
   expect((await page.goto(requestUrl))?.status()).toBe(404);
 
-  // 4. A Wellmix aprova a resposta e cadastra o produto vencedor.
+  // 4. A Wellmix marca "Necessita amostragem" (o padrão é desmarcado; dono,
+  // 27/11/2026) antes de decidir: a aprovação fecha a amostragem (dono,
+  // 10/12/2026), então a amostra corre durante a consulta
+  // (docs/SUPPLIER_SAMPLING.md): o fornecedor manda a foto da peça, a
+  // Wellmix valida, aprova a resposta e cadastra o produto vencedor.
   await login(page, "admin@wellmix.com");
   await page.goto(itemUrl);
-  await page.click("[data-supplier-decide=approved]");
-  await page.waitForURL(/[?&]decided=approved/);
-  // "Necessita amostragem" (dono, 27/11/2026): o padrão é desmarcado; aqui
-  // a Wellmix marca, e a amostragem abre.
   await page.click("[data-sampling-need-toggle=yes]");
   await page.waitForURL(/[?&]samplingNeed=yes/);
-  // Amostragem (docs/SUPPLIER_SAMPLING.md): o produto sai depois da amostra
-  // aprovada; o fornecedor manda a foto da peça e a Wellmix aprova.
   await login(page, "supplier.a@china.com");
   await page.goto(itemUrl);
   await page.setInputFiles("[data-sampling-upload] input[type=file]", {
@@ -366,6 +364,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.goto(itemUrl);
   await page.click("[data-sampling-review=approve]");
   await page.waitForURL(/[?&]sampling=approved/);
+  await page.goto(itemUrl);
+  await page.click("[data-supplier-decide=approved]");
+  await page.waitForURL(/[?&]decided=approved/);
   // Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
   // cadastro fica na tela própria; a busca no catálogo fica nela.
   await page.goto(`/app/product-registration/${requestId}`);
