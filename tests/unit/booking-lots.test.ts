@@ -52,6 +52,7 @@ const HEADER = [
   "MATERIAL",
   "MOQ",
   "COLOR ASSORTMENT",
+  "FUNCTION/BATTERY/110/220",
   "CERTIFICATE",
 ];
 
@@ -85,6 +86,7 @@ const line = (
   "glass",
   "1000",
   "clear",
+  extra.power ?? "USB",
   extra.cert ?? "CE",
 ];
 

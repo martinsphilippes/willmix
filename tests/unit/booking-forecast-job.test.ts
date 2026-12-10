@@ -31,6 +31,7 @@ beforeAll(async () => {
 });
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "SUPPLIER NAME",
   "DATE",
   "SKU",
@@ -52,6 +53,7 @@ const HEADER = [
   "MOQ",
 ];
 const row = (sku: string, desc: string, price = "1.25") => [
+  "USB",
   "Shenzhen Supplier A",
   "2026.10.13",
   sku,
