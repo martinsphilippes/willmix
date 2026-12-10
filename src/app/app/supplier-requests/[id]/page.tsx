@@ -597,6 +597,7 @@ export default async function SupplierRequestPage({
                       unchanged: t("consultaContainers.unchanged"),
                       share: t("consultaContainers.share"),
                       shareOf: t("consultaContainers.shareOf"),
+                      varies: t("consultaContainers.shareVaries"),
                       intl,
                     }}
                   />

@@ -42,7 +42,8 @@ export const pt = {
   "consultaSchedule.saved":
     "Datas gravadas: {n} item(ns) mudaram e voltaram para o fornecedor responder ({single} de entrega única ficaram como estavam).",
   "consultaContainers.share": "% do container",
-  "consultaContainers.shareOf": "{product}: % do container na programação {n}",
+  "consultaContainers.shareOf": "{product}: % do container em cada programação",
+  "consultaContainers.shareVaries": "varia",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -82,7 +83,9 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaSchedule.saved":
     "Dates saved: {n} item(s) changed and went back to the supplier to answer ({single} single-delivery item(s) stayed as they were).",
   "consultaContainers.share": "% of the container",
-  "consultaContainers.shareOf": "{product}: % of the container in schedule {n}",
+  "consultaContainers.shareOf":
+    "{product}: % of the container in each schedule",
+  "consultaContainers.shareVaries": "varies",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -122,5 +125,6 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaSchedule.saved":
     "日期已保存：{n} 个产品已修改并退回供应商重新答复（{single} 个一次交货的产品保持不变）。",
   "consultaContainers.share": "集装箱占比 %",
-  "consultaContainers.shareOf": "{product}：交货计划 {n} 的集装箱占比 %",
+  "consultaContainers.shareOf": "{product}：每个交货计划的集装箱占比 %",
+  "consultaContainers.shareVaries": "不同",
 };

@@ -61,8 +61,10 @@ export interface ConsultaContainersLabels {
   unchanged: string;
   /** "% do container" (o ajuste fino linha a linha). */
   share: string;
-  /** "{product}: % do container na programação {n}" (leitor de tela). */
+  /** "{product}: % do container em cada programação" (leitor de tela). */
   shareOf: string;
+  /** "varia" (o % não é o mesmo em todas as programações). */
+  varies: string;
   intl: string;
 }
 
@@ -136,8 +138,10 @@ export function ConsultaContainers({
       ? ((c * r.cbmPerCarton) / container.capacityCbm) * 100
       : null;
   };
-  const setShare = (r: ConsultaContainerRow, i: number, raw: string) => {
-    setShareEdit((prev) => ({ ...prev, [`${r.id}:${i}`]: raw }));
+  // Ajuste fino por produto (dono, 10/12/2026): um % por linha, que vale
+  // igual para todas as programações em que o produto tem entrega.
+  const setShare = (r: ConsultaContainerRow, raw: string) => {
+    setShareEdit((prev) => ({ ...prev, [r.id]: raw }));
     if (!container || !r.masterQty) return;
     const percent = Number(raw.replace(",", ".").replace(/[^\d.]/g, ""));
     const cartons = cartonsForShare(
@@ -146,7 +150,22 @@ export function ConsultaContainers({
       r.cbmPerCarton,
     );
     if (cartons === null) return;
-    setUnits(r, i, cartons * r.masterQty);
+    const units = cartons * r.masterQty;
+    setQty((prev) => ({
+      ...prev,
+      [r.id]: (prev[r.id] ?? r.rounds).map((q, i) =>
+        r.present[i] ? units : q,
+      ),
+    }));
+  };
+  /** O % da linha: o mesmo em todas as entregas; nulo se varia ou sem CBM. */
+  const rowShare = (r: ConsultaContainerRow, values: number[]) => {
+    const shares = values
+      .filter((_, i) => r.present[i])
+      .map((q) => shareOf(r, q));
+    if (!shares.length || shares.some((x) => x === null)) return null;
+    const first = Math.round(shares[0]! * 10);
+    return shares.every((x) => Math.round(x! * 10) === first) ? shares[0] : NaN;
   };
   const setCell = (r: ConsultaContainerRow, i: number, raw: string) => {
     const n = digits(raw);
@@ -189,6 +208,7 @@ export function ConsultaContainers({
             <thead>
               <tr>
                 <th className={th}>{labels.product}</th>
+                <th className={cx(th, "text-right")}>{labels.share}</th>
                 {Array.from({ length: rounds }, (_, i) => {
                   const d = dateOf(i);
                   return (
@@ -242,6 +262,44 @@ export function ConsultaContainers({
                         </span>
                       </span>
                     </td>
+                    {/* % do container da linha: digitado, vale igual para
+                        todas as programações do produto (dono, 10/12/2026). */}
+                    <td className={cx(td, "text-right whitespace-nowrap")}>
+                      {(() => {
+                        const share = rowShare(r, values);
+                        if (share === null) return "—";
+                        const shown = Number.isNaN(share) ? "" : num(share, 1);
+                        return canEdit && !r.locked ? (
+                          <span className="inline-flex items-center gap-1 text-xs text-zinc-500">
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={shareEdit[r.id] ?? shown}
+                              placeholder={labels.varies}
+                              onChange={(e) => setShare(r, e.target.value)}
+                              onBlur={() =>
+                                setShareEdit((prev) => {
+                                  const next = { ...prev };
+                                  delete next[r.id];
+                                  return next;
+                                })
+                              }
+                              aria-label={labels.shareOf.replace(
+                                "{product}",
+                                r.label,
+                              )}
+                              className="w-16 rounded-md border border-zinc-300 px-1.5 py-1 text-right text-sm tabular-nums"
+                              data-consulta-containers-share={r.id}
+                            />
+                            %
+                          </span>
+                        ) : (
+                          <span className="text-sm tabular-nums">
+                            {shown ? `${shown}%` : labels.varies}
+                          </span>
+                        );
+                      })()}
+                    </td>
                     {Array.from({ length: rounds }, (_, i) => {
                       if (!r.present[i])
                         return (
@@ -273,39 +331,9 @@ export function ConsultaContainers({
                               ? `${num(q)} ${labels.pieces}`
                               : labels.pieces}
                           </span>
-                          {/* Ajuste fino (dono, 10/12/2026): o percentual do
-                            container que o produto ocupa nesta programação;
-                            digitado, vira caixas master inteiras. */}
                           {(() => {
                             const share = shareOf(r, q);
-                            if (share === null) return null;
-                            const key = `${r.id}:${i}`;
-                            return canEdit && !r.locked ? (
-                              <span className="mt-1 flex items-center justify-end gap-1 text-xs text-zinc-500">
-                                <input
-                                  type="text"
-                                  inputMode="decimal"
-                                  value={shareEdit[key] ?? num(share, 1)}
-                                  onChange={(e) =>
-                                    setShare(r, i, e.target.value)
-                                  }
-                                  onBlur={() =>
-                                    setShareEdit((prev) => {
-                                      const next = { ...prev };
-                                      delete next[key];
-                                      return next;
-                                    })
-                                  }
-                                  aria-label={labels.shareOf
-                                    .replace("{product}", r.label)
-                                    .replace("{n}", String(i + 1))}
-                                  title={labels.share}
-                                  className="w-16 rounded-md border border-zinc-300 px-1.5 py-0.5 text-right text-xs tabular-nums"
-                                  data-consulta-containers-share={key}
-                                />
-                                %
-                              </span>
-                            ) : (
+                            return share === null ? null : (
                               <span
                                 className="block text-xs text-zinc-500 tabular-nums"
                                 title={labels.share}
@@ -330,6 +358,7 @@ export function ConsultaContainers({
               })}
               <tr className="bg-zinc-50 font-medium">
                 <td className={td}>{labels.cbm}</td>
+                <td className={td} />
                 {Array.from({ length: rounds }, (_, i) => {
                   const cbm = cbmOfRound(i);
                   return (

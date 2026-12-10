@@ -114,6 +114,12 @@ test("preço por cor, mudança na Consulta e Seleção refeita", async ({
   const box = await page.locator("dialog[open]").boundingBox();
   expect(box?.width ?? 0).toBeGreaterThan(800);
   const cell = modal.locator(`[data-consulta-containers-cell^="${azulId}:"]`);
+  // % do container por linha (dono, 10/12/2026): um campo por produto, que
+  // vale igual para todas as programações dele.
+  const share = modal.locator(`[data-consulta-containers-share="${azulId}"]`);
+  await expect(share).toHaveCount(1);
+  await share.fill("20");
+  await expect(cell.first()).not.toHaveValue("0");
   await cell.first().fill("10");
   await page.screenshot({
     path: "test-results/consulta-containers.png",
