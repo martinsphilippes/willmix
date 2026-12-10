@@ -1,0 +1,257 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:02.991
+Com todos os itens decididos e os
+aprovados
+
+2
+00:00:03.011 --> 00:00:05.750
+cadastrados, a consulta vira pedido de
+compra.
+
+3
+00:00:06.100 --> 00:00:10.761
+Neste módulo: quando a consulta está
+pronta, a conferência do pedido, a
+
+4
+00:00:10.781 --> 00:00:14.670
+regra dos 98% por container, o rascunho e
+o "Criar pedido".
+
+5
+00:00:15.983 --> 00:00:18.423
+Primeiro: quando a consulta pode virar
+pedido.
+
+6
+00:00:19.725 --> 00:00:22.649
+Em "Consulta", quando todos os itens estão
+decididos,
+
+7
+00:00:22.669 --> 00:00:24.945
+a consulta passa para a aba "Encerradas".
+
+8
+00:00:25.265 --> 00:00:26.105
+Abra essa aba.
+
+9
+00:00:27.648 --> 00:00:29.678
+Na linha dela, o botão "Criar pedido".
+
+10
+00:00:29.998 --> 00:00:33.028
+Com um rascunho salvo, ele vira "Abrir
+rascunho do pedido".
+
+11
+00:00:33.383 --> 00:00:35.393
+Antes, abra a consulta pelo ícone.
+
+12
+00:00:37.108 --> 00:00:40.431
+Na linha do tempo, o quadro "Pedido da
+consulta":
+
+13
+00:00:40.451 --> 00:00:42.908
+3 itens, 3 aprovados, 3 cadastrados.
+
+14
+00:00:43.261 --> 00:00:48.091
+O pedido só sai com a decisão de todos os
+itens tomada e os aprovados cadastrados.
+
+15
+00:00:48.411 --> 00:00:51.300
+O cadastro é do time de Cadastro e do
+Comprador, em
+
+16
+00:00:51.320 --> 00:00:54.401
+"Cadastrar produto"; o gerente de produto
+só consulta.
+
+17
+00:00:54.764 --> 00:00:56.744
+Tudo pronto: clique em "Criar pedido".
+
+18
+00:00:58.442 --> 00:00:59.942
+Abre a página de conferência.
+
+19
+00:01:00.262 --> 00:01:01.552
+Nada é criado ainda.
+
+20
+00:01:02.859 --> 00:01:04.809
+Agora: conferir e criar o pedido.
+
+21
+00:01:06.126 --> 00:01:10.019
+Em "Fornecedor e condições", o Supplier, o
+Incoterm, a
+
+22
+00:01:10.039 --> 00:01:12.936
+moeda e a TOP do pedido de compra, 1101.
+
+23
+00:01:13.289 --> 00:01:17.570
+Em "Dados do pedido", o que o pedido de
+importação leva ao Sankhya
+
+24
+00:01:17.590 --> 00:01:21.871
+além dos itens: comprador, tipo de
+negociação, despachante, porto,
+
+25
+00:01:21.891 --> 00:01:24.889
+moeda e taxas, reposição e tipo de
+importação.
+
+26
+00:01:25.241 --> 00:01:29.821
+Em "Datas das entregas", o embarque, a
+chegada e a previsão de cada entrega.
+
+27
+00:01:30.141 --> 00:01:31.871
+Cada entrega vira um pedido filho.
+
+28
+00:01:32.224 --> 00:01:35.654
+O quadro "Itens do pedido" traz o que foi
+combinado na consulta.
+
+29
+00:01:35.974 --> 00:01:38.520
+Desmarque o item que fica para outro
+pedido; a
+
+30
+00:01:38.540 --> 00:01:41.384
+quantidade de cada entrega ainda pode ser
+ajustada.
+
+31
+00:01:41.736 --> 00:01:46.316
+E a Composição de containers: cada
+container está com 28%.
+
+32
+00:01:46.668 --> 00:01:49.168
+Veja o que acontece ao clicar em "Criar
+pedido" assim.
+
+33
+00:01:50.683 --> 00:01:56.453
+O pedido não foi criado: cada container de
+cada entrega precisa ter no mínimo 98%.
+
+34
+00:01:56.805 --> 00:01:58.325
+Ajuste as quantidades.
+
+35
+00:01:58.645 --> 00:02:02.325
+O pote vai a 9.480 peças na entrega 1
+
+36
+00:02:04.048 --> 00:02:06.888
+e 9.480 na entrega 2.
+
+37
+00:02:08.615 --> 00:02:14.515
+Caixas, CBM e valor acompanham, e cada
+container chega a 98%.
+
+38
+00:02:14.867 --> 00:02:17.889
+Para continuar depois, "Salvar rascunho":
+o rascunho
+
+39
+00:02:17.909 --> 00:02:20.307
+fica na consulta até o pedido ser criado.
+
+40
+00:02:21.794 --> 00:02:22.794
+Rascunho salvo.
+
+41
+00:02:23.145 --> 00:02:24.415
+Agora, "Criar pedido".
+
+42
+00:02:26.725 --> 00:02:28.385
+Pedido de compra número 1 criado.
+
+43
+00:02:28.705 --> 00:02:32.088
+Neste ambiente, o Sankhya está desligado;
+com ele ligado,
+
+44
+00:02:32.108 --> 00:02:34.735
+o portal inclui o pedido no Sankhya
+sozinho.
+
+45
+00:02:35.087 --> 00:02:38.766
+Em "Pedidos desta consulta", o pedido pai
+e um pedido filho por
+
+46
+00:02:38.786 --> 00:02:42.427
+entrega, em espera até a Preparação do pai
+e o dia da entrega.
+
+47
+00:02:43.729 --> 00:02:46.429
+Por fim: onde a consulta fica depois do
+pedido.
+
+48
+00:02:47.729 --> 00:02:50.669
+Depois do pedido, a consulta continua em
+"Encerradas".
+
+49
+00:02:52.057 --> 00:02:54.877
+O "Criar pedido" da linha virou "Ver o
+pedido de compra".
+
+50
+00:02:56.196 --> 00:02:56.996
+Sua vez.
+
+51
+00:02:57.236 --> 00:02:59.946
+Pause o vídeo e crie o pedido de uma
+consulta pronta.
+
+52
+00:03:01.262 --> 00:03:04.817
+Resumindo: com todos os itens decididos e
+os aprovados
+
+53
+00:03:04.837 --> 00:03:08.920
+cadastrados, "Criar pedido" abre a
+conferência; cada container
+
+54
+00:03:08.940 --> 00:03:12.382
+precisa de 98%; e cada entrega vira um
+pedido filho.
+
+55
+00:03:12.732 --> 00:03:16.372
+Agora responda ao quiz deste módulo e,
+depois, à prova final.

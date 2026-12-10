@@ -1,0 +1,230 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:03.480
+Quando chegam muitos books de uma vez, por
+exemplo depois de
+
+2
+00:00:03.500 --> 00:00:05.890
+uma feira, você não precisa importar um
+por um.
+
+3
+00:00:06.240 --> 00:00:10.107
+Neste módulo, você aprende a subir uma
+pasta inteira de planilhas, a
+
+4
+00:00:10.127 --> 00:00:13.270
+dizer como elas formam os books e a
+acompanhar a carga.
+
+5
+00:00:14.583 --> 00:00:16.933
+Primeiro: a origem e as regras.
+
+6
+00:00:18.260 --> 00:00:21.380
+Na lista dos books, clique em "Importar
+vários books".
+
+7
+00:00:23.295 --> 00:00:26.033
+A origem pode ser o link de uma pasta do
+Google Drive,
+
+8
+00:00:26.053 --> 00:00:28.505
+compartilhada como "Qualquer pessoa com o
+link".
+
+9
+00:00:28.825 --> 00:00:30.375
+As subpastas entram também.
+
+10
+00:00:30.743 --> 00:00:34.633
+Ou um arquivo .zip com as planilhas, de
+até 50 megabytes.
+
+11
+00:00:34.953 --> 00:00:37.213
+Aqui, um .zip com três planilhas.
+
+12
+00:00:38.761 --> 00:00:43.582
+O "Molde do nome do arquivo" diz o que cada
+pedaço do nome quer dizer: a cidade, o
+
+13
+00:00:43.602 --> 00:00:47.911
+dia e o mês, o número da loja e o tipo de
+item, separados por sublinhado.
+
+14
+00:00:48.273 --> 00:00:50.855
+"Juntar as partes" já vem marcado: as
+partes de
+
+15
+00:00:50.875 --> 00:00:52.923
+uma mesma planilha formam um book só.
+
+16
+00:00:53.292 --> 00:00:56.859
+E aqui você diz quando duas planilhas são
+o mesmo book: com a
+
+17
+00:00:56.879 --> 00:00:59.642
+mesma loja, o mesmo dia e o mesmo tipo de
+item.
+
+18
+00:00:59.962 --> 00:01:01.902
+Desmarque o que não vale para esta carga.
+
+19
+00:01:02.222 --> 00:01:04.782
+Sem nada marcado, cada planilha vira um
+book.
+
+20
+00:01:05.168 --> 00:01:08.458
+Em "Supplier", o mesmo Supplier para todos
+os books da carga.
+
+21
+00:01:08.778 --> 00:01:11.485
+Em branco, o nome de dentro da planilha
+vai para a
+
+22
+00:01:11.505 --> 00:01:14.068
+fábrica, e a Wellmix escolhe o Supplier
+depois.
+
+23
+00:01:14.458 --> 00:01:17.198
+A condição de entrega vale para todos os
+itens.
+
+24
+00:01:17.518 --> 00:01:19.838
+O padrão é EXW; aqui, FOB.
+
+25
+00:01:21.329 --> 00:01:24.509
+E a "Moeda padrão" dos preços: aqui, RMB.
+
+26
+00:01:24.869 --> 00:01:27.009
+Clique em "Ler a origem e montar o plano".
+
+27
+00:01:27.329 --> 00:01:30.419
+Nada é gravado ainda: primeiro, você
+confere o plano.
+
+28
+00:01:33.592 --> 00:01:36.172
+Agora: conferir o plano e começar a carga.
+
+29
+00:01:37.473 --> 00:01:41.511
+O plano mostra as regras escolhidas,
+quantos arquivos o portal achou
+
+30
+00:01:41.531 --> 00:01:44.873
+e quantos books vão nascer: quatro
+arquivos, dois books.
+
+31
+00:01:45.228 --> 00:01:50.108
+Uma linha por book: o número da loja, o
+dia, o tipo de item e as planilhas.
+
+32
+00:01:50.428 --> 00:01:53.818
+As duas partes dos potes ficaram juntas,
+no mesmo book.
+
+33
+00:01:54.171 --> 00:01:56.873
+O que não é planilha de book, como um
+arquivo de
+
+34
+00:01:56.893 --> 00:01:59.161
+texto, fica em "Arquivos fora do plano".
+
+35
+00:01:59.515 --> 00:02:02.270
+Se o plano não ficou como você queria,
+"Mudar as
+
+36
+00:02:02.290 --> 00:02:04.545
+regras" monta de novo, sem gravar nada.
+
+37
+00:02:04.898 --> 00:02:05.838
+Plano conferido?
+
+38
+00:02:06.158 --> 00:02:07.368
+Clique em "Começar a carga".
+
+39
+00:02:07.688 --> 00:02:11.978
+A carga roda no servidor, um book por vez,
+e você pode até fechar a tela.
+
+40
+00:02:12.298 --> 00:02:15.638
+Cada linha passa de "Na fila" para
+"Criado", com o número do book.
+
+41
+00:02:17.274 --> 00:02:21.164
+Carga concluída: dois books criados, cinco
+itens importados.
+
+42
+00:02:21.518 --> 00:02:25.318
+Cada book nasce em rascunho, pela mesma
+importação do "Importar book".
+
+43
+00:02:25.638 --> 00:02:30.398
+Daí em diante, é trabalhar, fechar e
+travar, como nos módulos anteriores.
+
+44
+00:02:31.705 --> 00:02:32.505
+Sua vez.
+
+45
+00:02:32.745 --> 00:02:34.185
+Pause o vídeo e monte uma carga.
+
+46
+00:02:36.205 --> 00:02:40.492
+Resumindo: escolha a origem, diga pelo
+molde o que é cada pedaço do nome,
+
+47
+00:02:40.512 --> 00:02:44.405
+marque o que forma o mesmo book, confira o
+plano e comece a carga.
+
+48
+00:02:44.725 --> 00:02:47.425
+Ela roda no servidor, mesmo com a tela
+fechada.
+
+49
+00:02:47.775 --> 00:02:49.575
+Agora responda ao quiz deste módulo.

@@ -93,7 +93,9 @@ async function testarModulo(page, m, modo, completo) {
   conferir(cue.length > 0, `${R} legenda aparece no tempo certo (“${cue.replace(/\n/g, " ").slice(0, 40)}…”)`);
 
   // Pausa "Sua vez": o vídeo para sozinho, mostra o checklist e só segue com "Continuar"
+  // (módulo sem "Sua vez", como um curto de visão geral: o trecho é pulado)
   const p = m.pausas[0];
+  if (p) {
   await page.evaluate((t) => { const x = document.getElementById("video"); x.muted = true; x.currentTime = t - 1.5; return x.play(); }, p.t);
   await page.locator("#suavez:not([hidden])").waitFor({ timeout: 8000 }).catch(() => {});
   const pausa = await page.evaluate(() => ({ visivel: !document.getElementById("suavez").hidden, parado: document.getElementById("video").paused, itens: document.querySelectorAll("#suavez-itens li").length, titulo: document.getElementById("suavez-titulo").textContent }));
@@ -104,6 +106,7 @@ async function testarModulo(page, m, modo, completo) {
   await page.click("#suavez-continuar");
   await dormir(500);
   conferir(await page.evaluate(() => !document.getElementById("video").paused && document.getElementById("suavez").hidden), `${R} “Continuar” retoma o vídeo`);
+  } else console.log(`--   ${R} sem pausa “Sua vez”`);
 
   // Simulações: erra de propósito, vê a dica, acerta e chega ao fim (todas no modo completo)
   const sims = completo ? m.simulacoes : [m.simulacoes.find((x) => x.passos.some((q) => q.tipo === "digitar")) ?? m.simulacoes[0]];

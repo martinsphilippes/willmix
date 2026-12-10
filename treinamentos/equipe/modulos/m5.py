@@ -60,7 +60,7 @@ cenas = [
                 {"papel": "heading", "nome": "Autorização da Factory"},
                 alvo_visual={"papel": "heading", "nome": "Autorização da Factory", "acima": 2}),
         mostrar("p8", 'Quem pode autorizar é o administrador e o analista que travou o book: agora, você. Só autorize quando a Wellmix combinou tratar direto com a fábrica.',
-                "[data-factory-authorization-toggle]", rotulo="Autorizar", rotulo_lado="esquerda", pausa=0.6),
+                "[data-factory-authorization-toggle]", rotulo="Autorizar", rotulo_lado="direita", pausa=0.6),
     ]),
     sua_vez("m5-c2-suavez", C2, "Fechar e travar", [
         'No book, escolha a "Família do produto" e clique em "Gravar família"',

@@ -124,7 +124,7 @@ perguntas = [
             'O grupo "Backlog" reúne o Overview, a Entrada com os books, a Seleção de itens, a Consulta e o Cadastrar produto.'),
     cenario("q6", "Quem cadastra o produto", (E, "p12"),
             'O item foi aprovado na consulta. Quem faz o cadastro em "Cadastrar produto"?',
-            ['O gerente de produto', 'O comprador e o time de cadastro; o gerente de produto só consulta', 'O fornecedor', 'Ninguém: é automático'], 1,
+            ['Só o gerente de produto', 'O comprador e o time de cadastro; o gerente de produto só consulta', 'O fornecedor', 'Ninguém: é automático'], 1,
             'O cadastro é do comprador e do time de cadastro. O gerente de produto trabalha o book e só consulta o cadastro.'),
     ordenar("q7", "Trocar a senha", ("m1-c3-conta", "p1"),
             'Ponha em ordem os passos para trocar a senha.',

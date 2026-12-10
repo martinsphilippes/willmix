@@ -99,7 +99,7 @@
     "alternativas": [
      "O fornecedor",
      "O comprador e o time de cadastro; o gerente de produto só consulta",
-     "O gerente de produto",
+     "Só o gerente de produto",
      "Ninguém: é automático"
     ],
     "correta": 1,
@@ -698,7 +698,7 @@
     "tema": "Fechar a tela",
     "rever": {
      "cena": "m6-c2-carga",
-     "passo": "p6"
+     "passo": "p5"
     },
     "enunciado": "A carga começou e você precisa sair. Pode fechar a tela?",
     "alternativas": [

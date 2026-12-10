@@ -270,6 +270,34 @@ export async function caixaDe(loc, { rolar = true } = {}) {
       paradas = antes && b && Math.abs(b.y - antes.y) < 0.5 && Math.abs(b.x - antes.x) < 0.5 ? paradas + 1 : 0;
       antes = b;
     }
+    // A rolagem suave para o lado pode ser cortada pela própria tela: a tabela com cabeçalho
+    // congelado (TableTools stickyHead) copia o scrollLeft entre o cabeçalho e o corpo, e essa
+    // cópia interrompe o scrollTo suave depois de poucos pixels. Se o alvo continua fora da
+    // parte visível, rola de novo passo a passo (cada quadro um scrollLeft), o que a cópia não
+    // interrompe. Quem já ficou à vista não passa por aqui.
+    const corrigiu = await loc.evaluate(async (el) => {
+      for (let c = el; c && c !== document.body; c = c.parentElement)
+        if (getComputedStyle(c).position === "sticky") return false;
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const s = getComputedStyle(p);
+        if (!/(auto|scroll)/.test(s.overflowX) || p.scrollWidth <= p.clientWidth + 4) continue;
+        const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+        if (!(r.left < pr.left + 24 || r.right > pr.right - 340)) return false;
+        const de = p.scrollLeft;
+        const para = Math.max(0, Math.min(p.scrollWidth - p.clientWidth,
+          p.scrollLeft + (r.left + r.width / 2) - (pr.left + pr.width * 0.4)));
+        const passos = 18;
+        for (let i = 1; i <= passos; i++) {
+          const t = i / passos, k = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          p.scrollLeft = de + (para - de) * k;
+          await new Promise((ok) => requestAnimationFrame(() => ok()));
+        }
+        p.scrollLeft = para;
+        return true;
+      }
+      return false;
+    });
+    if (corrigiu) await dormir(160);
   }
   const b = await loc.boundingBox();
   if (!b) throw new Error("alvo sem caixa visível");

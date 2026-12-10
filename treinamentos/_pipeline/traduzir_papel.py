@@ -25,6 +25,8 @@ import json
 import sys
 from pathlib import Path
 
+PONTOS = Path(__file__).resolve().parent.parent / "_demo" / "snapshots"
+
 
 def ler(arq: Path, padrao=None):
     return json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else padrao
@@ -102,6 +104,9 @@ def traduzir(origem: Path, destino: Path, rascunho: bool) -> int:
         if c.get("salvar"):
             c["salvar"] = prefixo + c["salvar"]
         if c.get("estado") in salvos:
+            c["estado"] = prefixo + c["estado"]
+        elif c.get("estado") and (PONTOS / (prefixo + c["estado"]) / "db.json").exists():
+            # Variante do ponto feita para a língua (valor digitado pelo aluno já traduzido).
             c["estado"] = prefixo + c["estado"]
         c["lingua"] = lingua
         c["capitulo"] = tr.t(c["capitulo"])

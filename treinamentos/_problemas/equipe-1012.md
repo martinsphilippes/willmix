@@ -47,3 +47,9 @@ Ao clicar em "Trocar senha" no menu do usuário, a página `/app/password` abre 
 - Mensagens (`/app/messages`) não lista a conversa da consulta: a conversa é por produto, dentro da Consulta (docs/CHAT_IDENTITY.md).
 - Na carga de vários books, o Supplier de todos os books só oferece "Em branco" neste ambiente: o Supplier vem de cada planilha.
 - "Sem previsão" e "Sankhya sem credencial neste ambiente": o Sankhya não está configurado no modo memória; os vídeos dizem isso.
+
+## E11. Composição de containers na Seleção fica com a data antiga da 1ª programação
+
+- Tela: Seleção de itens → aba Seleção, depois de "Gerar programação" e trocar a "Data da 1ª programação" (24/01/2027 → 08/02/2027).
+- O que acontece: os cartões das programações mostram "Pedido em: 08/02/2027", mas o quadro "Composição de containers" ao lado continua com "Programação 1 · 24/01/2027" até salvar.
+- Impacto: pequeno (o vídeo M7 mostra as duas datas ao mesmo tempo por alguns segundos).

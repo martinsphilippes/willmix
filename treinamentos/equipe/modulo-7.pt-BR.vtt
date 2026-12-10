@@ -1,0 +1,334 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:04.184
+Com os books fechados, começa a seleção:
+você compara os itens
+
+2
+00:00:04.204 --> 00:00:08.080
+parecidos de vários fornecedores e escolhe
+o que vai ser pedido.
+
+3
+00:00:08.430 --> 00:00:12.533
+Neste módulo, você aprende a agrupar,
+comparar, escolher o vencedor,
+
+4
+00:00:12.553 --> 00:00:16.070
+ajustar a caixa e a programação, e mandar
+para a consulta.
+
+5
+00:00:17.383 --> 00:00:19.453
+Primeiro, você agrupa e compara.
+
+6
+00:00:20.762 --> 00:00:22.102
+No menu, abra "Backlog".
+
+7
+00:00:24.186 --> 00:00:27.214
+O número ao lado de "Seleção de itens"
+conta os itens que
+
+8
+00:00:27.234 --> 00:00:29.746
+esperam por você: os dos books que você
+travou.
+
+9
+00:00:30.066 --> 00:00:31.166
+Clique nele para abrir.
+
+10
+00:00:33.171 --> 00:00:37.775
+As abas vão na ordem do trabalho: "Itens",
+para agrupar; "Blocos Sugeridos";
+
+11
+00:00:37.795 --> 00:00:41.811
+"Seleção", para escolher; "Com Solicitação
+Aberta"; e "Recusados".
+
+12
+00:00:42.184 --> 00:00:46.534
+A aba "Itens" mostra só os itens ainda não
+trabalhados dos books fechados.
+
+13
+00:00:46.854 --> 00:00:50.614
+Dá para filtrar pelo fornecedor, pela
+origem e pelo número do book.
+
+14
+00:00:50.982 --> 00:00:52.742
+A busca olha todos os campos.
+
+15
+00:00:53.062 --> 00:00:54.972
+Digite "jar", para achar os potes
+
+16
+00:00:57.674 --> 00:00:59.894
+Quatro potes, de dois fornecedores.
+
+17
+00:01:00.214 --> 00:01:05.304
+Cada linha traz preço, MOQ, caixa, CBM e
+peso da caixa.
+
+18
+00:01:05.658 --> 00:01:07.878
+Marque todos os da tela, aqui em cima
+
+19
+00:01:09.566 --> 00:01:12.666
+e clique em "Agrupar para seleção", na
+barra do pé da tela.
+
+20
+00:01:14.556 --> 00:01:17.844
+A aba "Seleção" abre com o grupo: quatro
+itens de dois
+
+21
+00:01:17.864 --> 00:01:20.376
+fornecedores, lado a lado, para comparar.
+
+22
+00:01:20.749 --> 00:01:25.839
+A coluna "Custo/peça" traz a previsão de
+preço do Sankhya, pedida ao fechar o book.
+
+23
+00:01:26.159 --> 00:01:28.512
+Neste ambiente de treino o Sankhya não
+está
+
+24
+00:01:28.532 --> 00:01:30.739
+ligado, por isso aparece "Sem previsão".
+
+25
+00:01:32.053 --> 00:01:34.743
+Agora: escolher o vencedor e programar a
+compra.
+
+26
+00:01:36.054 --> 00:01:38.414
+O pote com tampa da Shenzhen tem o menor
+preço.
+
+27
+00:01:38.734 --> 00:01:40.384
+Clique em "Escolher" na linha dele.
+
+28
+00:01:42.125 --> 00:01:45.375
+O escolhido fica no alto, e os outros três
+são recolhidos.
+
+29
+00:01:45.695 --> 00:01:47.535
+"Rever opções" traz todos de volta.
+
+30
+00:01:47.890 --> 00:01:53.090
+"Alterar" muda a quantidade de peças da
+mesma caixa master, e o CBM acompanha.
+
+31
+00:01:53.410 --> 00:01:56.668
+Já o botão "Mais Embalagem" cria uma
+embalagem com várias
+
+32
+00:01:56.688 --> 00:01:59.450
+peças, e o preço é multiplicado pela
+quantidade.
+
+33
+00:01:59.802 --> 00:02:03.222
+Em "Variações", uma linha por cor e uma
+coluna por embalagem.
+
+34
+00:02:03.542 --> 00:02:06.474
+"Mais Variação" acrescenta uma cor, e "Mix
+de cores"
+
+35
+00:02:06.494 --> 00:02:08.822
+põe as cores sortidas na mesma embalagem.
+
+36
+00:02:09.142 --> 00:02:11.142
+Cada combinação é pedida ao fornecedor.
+
+37
+00:02:11.497 --> 00:02:15.527
+Em "Programação de compra", o total de
+caixas e o número de programações.
+
+38
+00:02:15.847 --> 00:02:18.967
+O portal divide igualmente, em caixas
+master inteiras.
+
+39
+00:02:19.321 --> 00:02:23.701
+Aqui, 200 caixas em duas programações, num
+container 40HC.
+
+40
+00:02:24.021 --> 00:02:25.511
+Clique em "Gerar programação".
+
+41
+00:02:27.146 --> 00:02:30.394
+O resultado mostra cada programação:
+caixas, peças,
+
+42
+00:02:30.414 --> 00:02:33.426
+volume, o peso bruto e a ocupação do
+container.
+
+43
+00:02:33.746 --> 00:02:35.216
+E o peso bruto por caixa.
+
+44
+00:02:35.536 --> 00:02:38.825
+Se as Configurações têm um limite de peso,
+a caixa acima
+
+45
+00:02:38.845 --> 00:02:41.386
+dele fica em vermelho, ou não deixa
+gravar.
+
+46
+00:02:41.740 --> 00:02:42.710
+Agora as datas.
+
+47
+00:02:43.030 --> 00:02:46.340
+Escolha o intervalo entre as programações:
+30 dias.
+
+48
+00:02:47.859 --> 00:02:49.699
+E a data da 1ª programação.
+
+49
+00:02:52.271 --> 00:02:55.600
+Em "O que a Wellmix precisa no produto",
+escreva o que o
+
+50
+00:02:55.620 --> 00:02:58.371
+fornecedor deve atender: cor, embalagem,
+logo.
+
+51
+00:02:58.691 --> 00:02:59.861
+Ele lê este texto.
+
+52
+00:03:05.495 --> 00:03:08.876
+Aqui, o portal avisa que ainda não há
+consulta aberta deste
+
+53
+00:03:08.896 --> 00:03:12.125
+Supplier e desta família: o item abre uma
+consulta nova.
+
+54
+00:03:12.491 --> 00:03:13.301
+Clique em "Salvar".
+
+55
+00:03:13.621 --> 00:03:16.051
+A consulta sai na hora para o Supplier do
+book.
+
+56
+00:03:17.927 --> 00:03:21.407
+A consulta número 1 nasceu, com o pote e a
+programação.
+
+57
+00:03:21.727 --> 00:03:24.427
+A partir daqui, a negociação é na
+Consulta.
+
+58
+00:03:25.735 --> 00:03:27.815
+Por último: recusar o que não interessa.
+
+59
+00:03:29.121 --> 00:03:30.531
+A tigela não interessa.
+
+60
+00:03:30.851 --> 00:03:31.781
+Marque a linha dela.
+
+61
+00:03:33.257 --> 00:03:36.317
+Na barra do pé da tela, clique em
+"Recusar" e confirme.
+
+62
+00:03:38.790 --> 00:03:41.280
+O item sai da fila e conta como
+trabalhado.
+
+63
+00:03:41.600 --> 00:03:43.340
+Ele fica na aba "Recusados".
+
+64
+00:03:45.006 --> 00:03:49.036
+Aqui ficam os itens recusados, com o
+motivo, quem recusou e quando.
+
+65
+00:03:49.356 --> 00:03:52.426
+Se mudar de ideia, "Voltar para a seleção"
+devolve o item.
+
+66
+00:03:53.729 --> 00:03:54.529
+Sua vez.
+
+67
+00:03:54.769 --> 00:03:56.829
+Pause o vídeo e faça uma seleção.
+
+68
+00:03:58.229 --> 00:04:01.772
+Resumindo: na aba "Itens" você junta os
+itens parecidos; na
+
+69
+00:04:01.792 --> 00:04:05.575
+"Seleção", escolhe o vencedor, ajusta a
+caixa, as variações e a
+
+70
+00:04:05.595 --> 00:04:09.399
+programação, e "Salvar" abre a consulta
+com o Supplier do book.
+
+71
+00:04:09.749 --> 00:04:11.659
+O que não interessa, você recusa.
+
+72
+00:04:11.979 --> 00:04:13.779
+Agora responda ao quiz deste módulo.
