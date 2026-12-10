@@ -18,6 +18,7 @@ import {
   type RequestSchedule,
 } from "@/lib/workflow/request-schedule";
 import { reschedule } from "@/lib/consulta-rounds";
+import { sameValue } from "@/lib/same-value";
 import { audit } from "./audit";
 import { SupplierRequestError } from "./supplier-requests";
 
@@ -51,14 +52,18 @@ export interface RequestTermsPatch {
   alternativeItemIds?: string[] | null;
 }
 
-const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** Igual pelo conteúdo, sem a ordem das chaves do banco (sameValue). */
+const same = sameValue;
 
 /** A programação sem o que não muda o pedido (para comparar). */
 const scheduleKey = (s: RequestSchedule | null | undefined) =>
   s?.items.length
     ? s.items.map((i) => `${i.quantity}@${i.expectedAt}`).join(",")
     : "";
+
+/** Só as quantidades de cada entrega (sem as datas). */
+const quantityKey = (s: RequestSchedule | null | undefined) =>
+  s?.items.length ? s.items.map((i) => i.quantity).join(",") : "";
 
 /** Texto curto, sem tradução (o Histórico traduz na tela). */
 function scheduleText(s: RequestSchedule | null | undefined, qty: number) {
@@ -120,6 +125,14 @@ export async function applyRequestTerms(
   const scheduleChanged =
     quantity !== request.quantity ||
     scheduleKey(schedule) !== scheduleKey(request.schedule);
+  // Só as datas mudaram (as mesmas quantidades em cada entrega): o
+  // fornecedor é avisado, mas a resposta e a aprovação ficam (dono,
+  // 10/12/2026: ajustar a data da 1ª programação ou o intervalo não devolve o
+  // item para ele).
+  const datesOnly =
+    scheduleChanged &&
+    quantity === request.quantity &&
+    quantityKey(schedule) === quantityKey(request.schedule);
   if (scheduleChanged)
     lines.push(
       `programação: ${scheduleText(request.schedule, request.quantity)} → ${scheduleText(schedule, quantity)}`,
@@ -165,7 +178,11 @@ export async function applyRequestTerms(
     });
     return { request: updated, changed: false };
   }
-  const answered = request.status !== "open";
+  const reopens =
+    priceChanged ||
+    (scheduleChanged && !datesOnly) ||
+    otherChanged;
+  const answered = request.status !== "open" && reopens;
   const history = [...(request.negotiation ?? [])];
   // A resposta antiga, de antes do histórico, entra nele antes de sair dos
   // campos (nada se perde).
@@ -190,11 +207,13 @@ export async function applyRequestTerms(
       onBehalf: false,
     });
   const text = `${why === "selection" ? "Revisão da Seleção" : "Mudança na Consulta"}: ${lines.join("; ")}.${
-    request.status === "approved" && request.decidedAt
+    answered && request.status === "approved" && request.decidedAt
       ? ` A aprovação de ${request.decidedAt.slice(0, 10).split("-").reverse().join("/")} volta para nova resposta do fornecedor.`
       : answered
         ? " A resposta anterior fica acima; o fornecedor responde de novo."
-        : ""
+        : request.status !== "open"
+          ? " Só as datas mudaram; a resposta do fornecedor continua valendo."
+          : ""
   }`;
   const event: SupplierRequestEvent = {
     id: crypto.randomUUID(),

@@ -12,6 +12,9 @@ export const pt = {
   "consultaDesk.consultaN": "Consulta nº {n}",
   "consultaDesk.columns": "Colunas",
   "consultaDesk.summary": "{n} produto(s) · {cartons} cx · {cbm} m³",
+  "consultaDesk.containersN": "{n} × {type}",
+  "consultaDesk.col.group": "Escolha",
+  "consultaDesk.col.chosen": "Escolhido",
   "consultaDesk.byDate": "Containers por data",
   "consultaDesk.open": "Abrir a consulta",
   "consultaDesk.pickToAdjust":
@@ -38,9 +41,9 @@ export const pt = {
   "consultaSchedule.apply": "Aplicar",
   "consultaSchedule.applying": "Aplicando…",
   "consultaSchedule.hint":
-    "Muda as datas das programações de todos os itens da consulta, sem mudar as quantidades, para os containers saírem juntos. Cada item mudado volta para o fornecedor responder; o de entrega única fica como está.",
+    "Muda as datas das programações de todos os itens da consulta, sem mudar as quantidades, para os containers saírem juntos. O fornecedor é avisado, mas a resposta e a aprovação de cada item continuam; o de entrega única fica como está.",
   "consultaSchedule.saved":
-    "Datas gravadas: {n} item(ns) mudaram e voltaram para o fornecedor responder ({single} de entrega única ficaram como estavam).",
+    "Datas gravadas: {n} item(ns) mudaram, com a resposta e a aprovação mantidas ({single} de entrega única ficaram como estavam).",
   "consultaContainers.share": "% do container",
   "consultaContainers.shareOf": "{product}: % do container em cada programação",
   "consultaContainers.shareVaries": "varia",
@@ -53,6 +56,9 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaDesk.consultaN": "Inquiry no. {n}",
   "consultaDesk.columns": "Columns",
   "consultaDesk.summary": "{n} product(s) · {cartons} ctn · {cbm} m³",
+  "consultaDesk.containersN": "{n} × {type}",
+  "consultaDesk.col.group": "Choice",
+  "consultaDesk.col.chosen": "Chosen",
   "consultaDesk.byDate": "Containers by date",
   "consultaDesk.open": "Open the inquiry",
   "consultaDesk.pickToAdjust":
@@ -79,9 +85,9 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaSchedule.apply": "Apply",
   "consultaSchedule.applying": "Applying…",
   "consultaSchedule.hint":
-    "Changes the schedule dates of all items of the inquiry, without changing the quantities, so the containers ship together. Each changed item goes back to the supplier to answer; a single-delivery item stays as it is.",
+    "Changes the schedule dates of all items of the inquiry, without changing the quantities, so the containers ship together. The supplier is notified, but each item's answer and approval stay; a single-delivery item stays as it is.",
   "consultaSchedule.saved":
-    "Dates saved: {n} item(s) changed and went back to the supplier to answer ({single} single-delivery item(s) stayed as they were).",
+    "Dates saved: {n} item(s) changed, keeping the answer and approval ({single} single-delivery item(s) stayed as they were).",
   "consultaContainers.share": "% of the container",
   "consultaContainers.shareOf":
     "{product}: % of the container in each schedule",
@@ -95,6 +101,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaDesk.consultaN": "询价 {n} 号",
   "consultaDesk.columns": "列",
   "consultaDesk.summary": "{n} 个产品 · {cartons} 箱 · {cbm} m³",
+  "consultaDesk.containersN": "{n} × {type}",
+  "consultaDesk.col.group": "选择",
+  "consultaDesk.col.chosen": "已选",
   "consultaDesk.byDate": "按日期的集装箱",
   "consultaDesk.open": "打开询价",
   "consultaDesk.pickToAdjust":
@@ -121,9 +130,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaSchedule.apply": "应用",
   "consultaSchedule.applying": "正在应用…",
   "consultaSchedule.hint":
-    "修改询价中所有产品的交货日期，数量不变，使集装箱一起出货。每个被修改的产品会退回供应商重新答复；一次交货的产品保持不变。",
+    "修改询价中所有产品的交货日期，数量不变，使集装箱一起出货。会通知供应商，但每个产品的答复和批准保持不变；一次交货的产品保持不变。",
   "consultaSchedule.saved":
-    "日期已保存：{n} 个产品已修改并退回供应商重新答复（{single} 个一次交货的产品保持不变）。",
+    "日期已保存：{n} 个产品已修改，答复和批准保持不变（{single} 个一次交货的产品保持不变）。",
   "consultaContainers.share": "集装箱占比 %",
   "consultaContainers.shareOf": "{product}：每个交货计划的集装箱占比 %",
   "consultaContainers.shareVaries": "不同",

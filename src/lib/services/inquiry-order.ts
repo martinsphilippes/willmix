@@ -1234,25 +1234,33 @@ export async function inquiryOccupancy(
 ) {
   const byId = new Map(items.map((i) => [i.request.id, i]));
   const { itemsOccupancy } = await import("./request-occupancy");
+  const { alignRoundsByDate } = await import("@/lib/consulta-rounds");
+  const picked = lines.flatMap((line) => {
+    const item = byId.get(line.requestId);
+    if (!item) return [];
+    const r = item.request;
+    const rounds = r.schedule?.items ?? [];
+    return [
+      {
+        item,
+        pieces: rounds.length
+          ? rounds.map((round, i) => line.rounds?.[i] ?? round.quantity)
+          : [line.quantity ?? r.quantity],
+        dates: rounds.map((round) => round.expectedAt),
+      },
+    ];
+  });
+  // As entregas somam pela data, como a Composição da Seleção e a da
+  // Consulta (dono, 10/12/2026: o 98% do "Criar pedido" pela mesma conta).
+  const aligned = alignRoundsByDate(picked);
   return itemsOccupancy(
-    lines.flatMap((line) => {
-      const item = byId.get(line.requestId);
-      if (!item) return [];
-      const r = item.request;
-      const rounds = r.schedule?.items ?? [];
-      const pieces = rounds.length
-        ? rounds.map((round, i) => line.rounds?.[i] ?? round.quantity)
-        : [line.quantity ?? r.quantity];
-      return [
-        {
-          key: r.id,
-          name: item.label,
-          masterCartonQty: item.specs.masterCartonQty ?? null,
-          cbmPerCarton: item.specs.cbmPerCarton ?? null,
-          pieces,
-        },
-      ];
-    }),
+    picked.map(({ item }, i) => ({
+      key: item.request.id,
+      name: item.label,
+      masterCartonQty: item.specs.masterCartonQty ?? null,
+      cbmPerCarton: item.specs.cbmPerCarton ?? null,
+      pieces: aligned.pieces[i],
+    })),
   );
 }
 
