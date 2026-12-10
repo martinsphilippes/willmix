@@ -1,0 +1,228 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:03.871
+Neste módulo, você completa os dois
+primeiros blocos do
+
+2
+00:00:03.891 --> 00:00:07.520
+cadastro: a identificação do produto e as
+medidas e pesos.
+
+3
+00:00:08.820 --> 00:00:10.590
+Para começar: quem é o produto.
+
+4
+00:00:11.892 --> 00:00:13.752
+O primeiro bloco é a Identificação.
+
+5
+00:00:14.072 --> 00:00:17.050
+O código Wellmix e o código do Sankhya não
+se digitam: o
+
+6
+00:00:17.070 --> 00:00:19.692
+Sankhya gera os dois quando o produto é
+incluído.
+
+7
+00:00:20.048 --> 00:00:23.618
+O código do item na fábrica, o SKU, já
+veio do book.
+
+8
+00:00:23.971 --> 00:00:26.281
+A descrição veio do book, em inglês.
+
+9
+00:00:26.601 --> 00:00:31.021
+Escreva a descrição em português: "Pote de
+vidro 1,5 L com tampa".
+
+10
+00:00:32.839 --> 00:00:35.549
+A descrição B2C é o texto de venda.
+
+11
+00:00:35.869 --> 00:00:39.539
+Por exemplo: "Pote de vidro de 1,5 litro
+com tampa preta".
+
+12
+00:00:40.956 --> 00:00:43.006
+A marca já veio do produto semelhante.
+
+13
+00:00:43.362 --> 00:00:46.132
+A Marca Wellmix é uma lista do Sankhya com
+busca.
+
+14
+00:00:46.452 --> 00:00:47.882
+Digite o começo do nome.
+
+15
+00:00:48.232 --> 00:00:49.322
+E escolha "WELLMIX".
+
+16
+00:00:51.491 --> 00:00:52.641
+O Grupo é obrigatório.
+
+17
+00:00:52.961 --> 00:00:56.241
+Em produção, você escolhe na lista de
+grupos do Sankhya.
+
+18
+00:00:56.561 --> 00:01:01.011
+Aqui, no ambiente de treino, essa lista
+não está disponível, e a tela avisa em
+
+19
+00:01:01.031 --> 00:01:04.871
+vermelho: escolha a linha do portal, e o
+grupo dela vai ao Sankhya.
+
+20
+00:01:05.231 --> 00:01:07.071
+Escolha "Utilidades domésticas".
+
+21
+00:01:08.583 --> 00:01:10.873
+O Cód. linha também é uma lista do
+Sankhya.
+
+22
+00:01:11.193 --> 00:01:11.993
+Digite "vid"...
+
+23
+00:01:13.907 --> 00:01:15.927
+... e escolha "104 - VIDROS".
+
+24
+00:01:17.318 --> 00:01:19.128
+Na Sazonalidade, digite "ano"...
+
+25
+00:01:21.201 --> 00:01:22.441
+... e escolha "ANO TODO".
+
+26
+00:01:24.427 --> 00:01:26.527
+Hotsell e Combate são Sim ou Não.
+
+27
+00:01:26.847 --> 00:01:28.347
+Para este pote, ficam em Não.
+
+28
+00:01:28.715 --> 00:01:32.035
+Grave o que fez: "Gravar rascunho", na
+barra de baixo.
+
+29
+00:01:33.043 --> 00:01:35.213
+O portal confirma: "Rascunho gravado."
+
+30
+00:01:36.527 --> 00:01:40.897
+Agora é com você: pause o vídeo e complete
+a identificação de um produto.
+
+31
+00:01:42.197 --> 00:01:43.537
+Agora, as medidas.
+
+32
+00:01:43.857 --> 00:01:46.227
+Todas em metros, e os pesos em quilos.
+
+33
+00:01:47.531 --> 00:01:50.646
+No bloco Medidas e pesos, as medidas da
+peça e os
+
+34
+00:01:50.666 --> 00:01:53.161
+pesos vieram da ficha do item, no book.
+
+35
+00:01:53.534 --> 00:01:57.154
+As peças por caixa master e por caixa
+inner também vieram do book.
+
+36
+00:01:57.474 --> 00:02:00.164
+E as medidas da master, do produto
+semelhante.
+
+37
+00:02:00.518 --> 00:02:02.168
+Faltam as medidas da caixa inner.
+
+38
+00:02:02.488 --> 00:02:05.948
+Como o produto tem inner, elas ficam
+obrigatórias, em vermelho.
+
+39
+00:02:06.317 --> 00:02:09.367
+Digite a altura da inner: zero vírgula
+vinte e sete.
+
+40
+00:02:11.546 --> 00:02:14.116
+A largura: zero vírgula trinta e sete.
+
+41
+00:02:15.368 --> 00:02:18.328
+E a profundidade: zero vírgula vinte e
+cinco.
+
+42
+00:02:19.050 --> 00:02:23.150
+Para não perder o que fez, clique em
+"Gravar rascunho", na barra de baixo.
+
+43
+00:02:24.043 --> 00:02:28.793
+Pronto: "Rascunho gravado." Você pode
+voltar depois e continuar de onde parou.
+
+44
+00:02:30.130 --> 00:02:34.770
+Agora é com você: pause o vídeo, complete
+as medidas e grave o rascunho.
+
+45
+00:02:36.070 --> 00:02:40.223
+Resumindo: na identificação, você escreve
+as descrições e escolhe
+
+46
+00:02:40.243 --> 00:02:43.710
+a marca, o grupo, a linha e a sazonalidade
+nas listas.
+
+47
+00:02:44.030 --> 00:02:48.450
+Nas medidas, confere o que veio do book e
+completa o que falta, em metros.
+
+48
+00:02:48.770 --> 00:02:49.870
+E grava o rascunho.
+
+49
+00:02:50.220 --> 00:02:51.210
+Responda ao quiz.
+
+50
+00:02:51.530 --> 00:02:56.530
+No próximo módulo, as características, as
+certificações, a embalagem e o fiscal.

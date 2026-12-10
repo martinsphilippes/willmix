@@ -24,7 +24,7 @@ ATE_O_CARTAO = [pre("clicar", "header a[href='/app/notifications']", {"url": "/a
 LINHA = "[data-inspection-sheet-row] "
 VIDEO = 'li[data-flow-order-requirement="production_video"] '
 DECLARACAO = sel("li[data-flow-order-requirement]", "Produto conforme o pedido")
-CORRECAO = "Trocamos o molde da tampa e refizemos as 20 peças com rebarba."
+CORRECAO = "Trocamos o molde da tampa."
 
 
 def foto(id, fala, slot, arquivo, rotulo, **kw):

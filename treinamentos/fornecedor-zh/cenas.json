@@ -5779,7 +5779,7 @@
       "seletor": "main input[name=\"etdReason\"]"
      },
      "acao": "digitar",
-     "valor": "Atraso na entrega do vidro pela nossa fornecedora.",
+     "valor": "玻璃交货延迟。",
      "rotulo": "ETD 变更原因",
      "rotulo_lado": "abaixo",
      "resumo": "在“ETD 变更原因”里写明原因",
@@ -6798,7 +6798,7 @@
       "seletor": "[data-inspection-sheet-fix]"
      },
      "acao": "digitar",
-     "valor": "我们更换了盖子的模具，重做了 20 件有毛边的产品。",
+     "valor": "我们更换了盖子的模具。",
      "rotulo": "产品整改内容",
      "rotulo_lado": "acima",
      "resumo": "在“产品整改内容”里描述整改",

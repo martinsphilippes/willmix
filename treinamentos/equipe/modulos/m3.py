@@ -37,9 +37,9 @@ cenas = [
         anexar("p7", 'Em "Arquivo", escolha a planilha do book. Dá para escolher várias planilhas: elas formam um book só.',
                f"{FORM} input[type=file]", "book-foshan-a154678.xlsx", rotulo="Arquivo", rotulo_lado="acima",
                resumo='Em "Arquivo", escolha a planilha', espera={"rede": True, "ms": 800}),
-        escolher("p8", 'Escolha a condição de entrega, EXW ou FOB; aqui, FOB. Ela vale para todos os itens, mesmo que a planilha traga outra.',
+        escolher("p8", 'Escolha a condição de entrega; aqui, FOB. Ela vale para todos os itens, mesmo que a planilha traga outra.',
                  "[data-book-incoterm]", "FOB", rotulo="FOB ou EXW", rotulo_lado="acima", resumo='Escolha "FOB ou EXW"'),
-        digitar("p9", 'Em "Nº da loja", o número da loja da fábrica. Ele é o fabricante de todas as linhas do book.',
+        digitar("p9", 'Digite o número da loja da fábrica. Ele é o fabricante de todas as linhas do book.',
                 "[data-book-store-number]", "A 154678", rotulo="Nº da loja", rotulo_lado="acima", resumo='Digite o "Nº da loja"'),
         digitar("p10", 'Em "Supplier", o fornecedor que negocia com a Wellmix. Ao digitar, o portal sugere os nomes do cadastro.',
                 "[data-book-supplier-name]", "Shenzhen Supplier A", rotulo="Supplier", rotulo_lado="acima", resumo='Digite o "Supplier"'),
@@ -82,7 +82,7 @@ cenas = [
         'Leia os avisos no alto do book',
     ], "Sua vez. Pause o vídeo e importe um book."),
     encerramento("m3-z9-resumo", "Book importado", "Planilha, condição, loja, Supplier e tipo de item.", [
-        'Resumindo: o book entra por "Importar book", com a planilha, a condição EXW ou FOB, o número da loja da fábrica, o Supplier e o tipo de item, e nasce em rascunho.',
+        'Resumindo: o book entra por "Importar book". Você escolhe a planilha, a condição de entrega, o número da loja da fábrica, o Supplier e o tipo de item, e ele nasce em rascunho.',
         'Os avisos no alto dizem o que conferir. Agora responda ao quiz deste módulo.',
     ]),
 ]

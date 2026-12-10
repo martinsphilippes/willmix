@@ -1,0 +1,223 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:03.180
+O book é a planilha de produtos que o
+fornecedor manda.
+
+2
+00:00:03.500 --> 00:00:05.973
+Cada book é de um Supplier, que é quem
+negocia
+
+3
+00:00:05.993 --> 00:00:07.890
+com a Wellmix, e de uma fábrica só.
+
+4
+00:00:08.240 --> 00:00:10.785
+Neste módulo, você aprende a subir a
+planilha do
+
+5
+00:00:10.805 --> 00:00:13.050
+book e a conferir o que o portal leu dela.
+
+6
+00:00:14.350 --> 00:00:16.040
+Primeiro: subir a planilha.
+
+7
+00:00:17.354 --> 00:00:18.694
+No menu, abra "Backlog".
+
+8
+00:00:20.883 --> 00:00:21.833
+Depois, "Entrada".
+
+9
+00:00:24.332 --> 00:00:25.592
+E clique no item "Book".
+
+10
+00:00:27.845 --> 00:00:29.355
+Esta é a lista dos books.
+
+11
+00:00:29.675 --> 00:00:31.825
+Ela já tem o book número 1, fechado.
+
+12
+00:00:32.193 --> 00:00:35.043
+Para subir um book novo, clique em
+"Importar book".
+
+13
+00:00:37.099 --> 00:00:40.323
+Se o fornecedor ainda não tem o modelo da
+planilha, baixe
+
+14
+00:00:40.343 --> 00:00:43.359
+aqui, em "Baixar o modelo de book", e
+mande para ele.
+
+15
+00:00:45.388 --> 00:00:47.678
+Em "Arquivo", escolha a planilha do book.
+
+16
+00:00:47.998 --> 00:00:51.308
+Dá para escolher várias planilhas: elas
+formam um book só.
+
+17
+00:00:53.833 --> 00:00:56.343
+Escolha a condição de entrega; aqui, FOB.
+
+18
+00:00:56.663 --> 00:01:00.183
+Ela vale para todos os itens, mesmo que a
+planilha traga outra.
+
+19
+00:01:01.742 --> 00:01:03.572
+Digite o número da loja da fábrica.
+
+20
+00:01:03.892 --> 00:01:06.362
+Ele é o fabricante de todas as linhas do
+book.
+
+21
+00:01:09.196 --> 00:01:12.016
+Em "Supplier", o fornecedor que negocia
+com a Wellmix.
+
+22
+00:01:12.336 --> 00:01:15.126
+Ao digitar, o portal sugere os nomes do
+cadastro.
+
+23
+00:01:18.947 --> 00:01:21.147
+Em "Tipo de item", o tipo dos produtos.
+
+24
+00:01:21.467 --> 00:01:26.257
+Use o mesmo nome dos outros books do mesmo
+tipo: a lista sugere os que já existem.
+
+25
+00:01:30.189 --> 00:01:31.359
+Clique em "Importar book".
+
+26
+00:01:36.234 --> 00:01:39.517
+O book número 2 nasceu em rascunho, com os
+seis itens da
+
+27
+00:01:39.537 --> 00:01:42.074
+planilha, cada um com a foto da linha
+dele.
+
+28
+00:01:42.394 --> 00:01:43.914
+Só a tigela veio sem foto.
+
+29
+00:01:45.226 --> 00:01:46.946
+Agora: conferir o que o portal leu.
+
+30
+00:01:48.260 --> 00:01:51.810
+Logo abaixo do nome, os avisos do que o
+portal achou na planilha.
+
+31
+00:01:52.190 --> 00:01:55.433
+Este diz que os itens sem produto parecido
+no cadastro
+
+32
+00:01:55.453 --> 00:01:58.050
+foram para o despachante classificar o
+NCM.
+
+33
+00:01:58.370 --> 00:02:01.520
+O book só fecha com o NCM de todos os
+itens.
+
+34
+00:02:01.880 --> 00:02:04.557
+Este, em vermelho, diz que uma linha traz
+outro
+
+35
+00:02:04.577 --> 00:02:06.930
+número de loja: um item de outra fábrica.
+
+36
+00:02:07.250 --> 00:02:09.220
+Você vê como resolver no próximo módulo.
+
+37
+00:02:09.577 --> 00:02:13.677
+Em "Dados do book", o Supplier: as
+consultas dos itens vão para ele.
+
+38
+00:02:13.997 --> 00:02:15.847
+E a fábrica, que veio da planilha.
+
+39
+00:02:16.200 --> 00:02:18.700
+A fábrica da planilha ainda não está no
+cadastro.
+
+40
+00:02:19.020 --> 00:02:22.160
+O portal mostra o que leu dela, para você
+conferir e cadastrar.
+
+41
+00:02:22.519 --> 00:02:25.179
+E em "Fechar o book", tudo o que falta
+para fechar.
+
+42
+00:02:25.499 --> 00:02:27.089
+É o assunto do próximo módulo.
+
+43
+00:02:28.426 --> 00:02:29.226
+Sua vez.
+
+44
+00:02:29.466 --> 00:02:31.386
+Pause o vídeo e importe um book.
+
+45
+00:02:32.926 --> 00:02:35.406
+Resumindo: o book entra por "Importar
+book".
+
+46
+00:02:35.726 --> 00:02:39.788
+Você escolhe a planilha, a condição de
+entrega, o número da loja da
+
+47
+00:02:39.808 --> 00:02:43.586
+fábrica, o Supplier e o tipo de item, e
+ele nasce em rascunho.
+
+48
+00:02:43.936 --> 00:02:46.006
+Os avisos no alto dizem o que conferir.
+
+49
+00:02:46.326 --> 00:02:48.126
+Agora responda ao quiz deste módulo.

@@ -387,7 +387,10 @@
       "fala": "éle-í",
       "caixa": true,
       "status": "proposto",
-      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026). Licença de importação."
+      "nota": "Treinamentos do Cadastro e do Despachante (10/12/2026). Licença de importação. No Piper, 'í' sozinho vira 'i agudo' (espeak lê o nome da letra); por isso 'éle ii', que o reconhecedor de fala ouve como LI (10/12/2026).",
+      "fala_por_motor": {
+        "piper": "éle ii"
+      }
     },
     {
       "escrito": "GP",
@@ -657,6 +660,26 @@
     {
       "ouvido": "bug",
       "escrito": "buque"
+    },
+    {
+      "ouvido": "sankya",
+      "escrito": "sanquia"
+    },
+    {
+      "ouvido": "sankia",
+      "escrito": "sanquia"
+    },
+    {
+      "ouvido": "sankhya",
+      "escrito": "sanquia"
+    },
+    {
+      "ouvido": "suplier",
+      "escrito": "supplier"
+    },
+    {
+      "ouvido": "sanky",
+      "escrito": "sanquia"
     }
   ]
 }

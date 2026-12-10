@@ -858,7 +858,7 @@
     },
     {
      "id": "p8",
-     "fala": "Escolha a condição de entrega, EXW ou FOB; aqui, FOB. Ela vale para todos os itens, mesmo que a planilha traga outra.",
+     "fala": "Escolha a condição de entrega; aqui, FOB. Ela vale para todos os itens, mesmo que a planilha traga outra.",
      "alvo": {
       "seletor": "[data-book-incoterm]"
      },
@@ -870,7 +870,7 @@
     },
     {
      "id": "p9",
-     "fala": "Em \"Nº da loja\", o número da loja da fábrica. Ele é o fabricante de todas as linhas do book.",
+     "fala": "Digite o número da loja da fábrica. Ele é o fabricante de todas as linhas do book.",
      "alvo": {
       "seletor": "[data-book-store-number]"
      },
@@ -1102,7 +1102,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: o book entra por \"Importar book\", com a planilha, a condição EXW ou FOB, o número da loja da fábrica, o Supplier e o tipo de item, e nasce em rascunho."
+     "fala": "Resumindo: o book entra por \"Importar book\". Você escolhe a planilha, a condição de entrega, o número da loja da fábrica, o Supplier e o tipo de item, e ele nasce em rascunho."
     },
     {
      "id": "f2",
@@ -1209,7 +1209,7 @@
     },
     {
      "id": "p4",
-     "fala": "Agora a fábrica. Ela veio da planilha, mas ainda não está no cadastro: confira o nome, o número da loja, a cidade e o país.",
+     "fala": "Falta a fábrica. Ela veio da planilha, mas ainda não está no cadastro: confira o nome, o número da loja, a cidade e o país.",
      "alvo": {
       "papel": "heading",
       "nome": "Fábrica da planilha sem cadastro"
@@ -1223,7 +1223,7 @@
     },
     {
      "id": "p5",
-     "fala": "E clique em \"Cadastrar e usar neste book\". Ela entra no cadastro como Factory, sem login, e passa a ser a fábrica deste book.",
+     "fala": "E clique em \"Cadastrar e usar neste book\". Ela entra no cadastro, do tipo Factory e sem login, e passa a ser a fábrica deste book.",
      "alvo": {
       "papel": "button",
       "nome": "Cadastrar e usar neste book"
@@ -1239,7 +1239,7 @@
     },
     {
      "id": "p6",
-     "fala": "Pronto: a fábrica do book agora é a Foshan Glass Factory.",
+     "fala": "Pronto: a fábrica do book agora é a que você cadastrou.",
      "alvo": {
       "texto": "Informações lançadas da Fábrica",
       "exato": false
@@ -1414,7 +1414,7 @@
     },
     {
      "id": "p10",
-     "fala": "Antes do próximo, desmarque as duas linhas: marcadas, só elas receberiam o valor.",
+     "fala": "Antes do próximo campo, tire a marca das duas linhas: marcadas, só elas receberiam o valor.",
      "alvo": {
       "seletor": "main tr:has(input[value=\"FG-JR15B\"]) [data-bulk-check]"
      },
@@ -1584,7 +1584,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Sua vez. Pause o vídeo e trabalhe um book em rascunho."
+     "fala": "Sua vez. Pause o vídeo e trabalhe um book ainda em rascunho."
     }
    ],
    "modulo": 4
@@ -1627,7 +1627,7 @@
     },
     {
      "id": "f2",
-     "fala": "Neste módulo, você aprende a fechar o book, a travar os books com que vai trabalhar e a autorizar a fábrica, quando for preciso."
+     "fala": "Aqui, você aprende a fechar o book, a travar os books com que vai trabalhar e a autorizar a fábrica, quando for preciso."
     }
    ],
    "modulo": 5
@@ -1688,7 +1688,7 @@
     },
     {
      "id": "p2",
-     "fala": "Em \"Família do produto\", escolha a família dos itens. Ela é obrigatória para fechar e, na consulta, sugere os fornecedores da família.",
+     "fala": "Em \"Família do produto\", escolha a família dos itens. Ela é obrigatória para fechar, e a consulta dos itens é do Supplier e da família.",
      "alvo": {
       "seletor": "select[data-book-family]"
      },
@@ -1700,7 +1700,7 @@
     },
     {
      "id": "p3",
-     "fala": "Clique em \"Gravar família\".",
+     "fala": "Depois, clique no botão \"Gravar família\".",
      "alvo": {
       "seletor": "[data-book-family-save]"
      },
@@ -1725,7 +1725,7 @@
     },
     {
      "id": "p5",
-     "fala": "Clique em \"Fechar e analisar\". Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável.",
+     "fala": "Agora, clique em \"Fechar e analisar\". Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável.",
      "alvo": {
       "seletor": "[data-booking-lot-close-submit]"
      },
@@ -1740,7 +1740,7 @@
     },
     {
      "id": "p6",
-     "fala": "Book fechado. A previsão de preço de cada item é pedida ao Sankhya; o que ficar sem previsão, o portal completa sozinho, de hora em hora.",
+     "fala": "Book fechado. O portal busca no Sankhya a previsão de preço de cada item; o que ficar sem previsão, ele completa sozinho, de hora em hora.",
      "alvo": {
       "papel": "heading",
       "nome": "Previsão de preço"
@@ -2042,7 +2042,7 @@
     },
     {
      "id": "p5",
-     "fala": "\"Juntar as partes\" já vem marcado: as planilhas terminadas em \"part1\", \"part2\" formam o mesmo book.",
+     "fala": "\"Juntar as partes\" já vem marcado: as partes de uma mesma planilha formam um book só.",
      "alvo": {
       "seletor": "[data-batch-rule=joinParts]"
      },
@@ -2074,7 +2074,7 @@
     },
     {
      "id": "p10",
-     "fala": "A condição de entrega, EXW ou FOB, vale para todos os itens. O padrão é EXW; aqui, FOB.",
+     "fala": "A condição de entrega vale para todos os itens. O padrão é EXW; aqui, FOB.",
      "alvo": {
       "seletor": "[data-book-incoterm]"
      },
@@ -2323,7 +2323,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Primeiro: agrupar e comparar."
+     "fala": "Primeiro, você agrupa e compara."
     }
    ],
    "modulo": 7
@@ -2353,7 +2353,7 @@
     },
     {
      "id": "p2",
-     "fala": "O número ao lado de \"Seleção de itens\" conta os itens que esperam por você: os dos books que você travou. Clique.",
+     "fala": "O número ao lado de \"Seleção de itens\" conta os itens que esperam por você: os dos books que você travou. Clique nele para abrir.",
      "alvo": {
       "seletor": "aside a[href='/app/booking/selection']"
      },
@@ -2368,7 +2368,7 @@
     },
     {
      "id": "p3",
-     "fala": "As abas seguem o trabalho: \"Itens\", para agrupar; \"Blocos Sugeridos\"; \"Seleção\", para escolher; \"Com Solicitação Aberta\"; e \"Recusados\".",
+     "fala": "As abas vão na ordem do trabalho: \"Itens\", para agrupar; \"Blocos Sugeridos\"; \"Seleção\", para escolher; \"Com Solicitação Aberta\"; e \"Recusados\".",
      "alvo": {
       "seletor": "[data-selection-tab='items']"
      },
@@ -2391,7 +2391,7 @@
     },
     {
      "id": "p5",
-     "fala": "A busca procura em qualquer campo. Digite \"jar\", para achar os potes",
+     "fala": "A busca olha todos os campos. Digite \"jar\", para achar os potes",
      "alvo": {
       "seletor": "main input[name=q]"
      },
@@ -2408,7 +2408,7 @@
     },
     {
      "id": "p6",
-     "fala": "Quatro potes, de dois fornecedores, cada um com o preço, o MOQ, a caixa, o CBM e o peso da caixa.",
+     "fala": "Quatro potes, de dois fornecedores. Cada linha traz preço, MOQ, caixa, CBM e peso da caixa.",
      "alvo": {
       "texto": "4 itens",
       "exato": false
@@ -2542,7 +2542,7 @@
     },
     {
      "id": "p3",
-     "fala": "\"Alterar\" muda a quantidade de peças da mesma caixa master: o CBM acompanha. \"Mais Embalagem\" cria uma embalagem com várias peças: o preço é multiplicado pela quantidade.",
+     "fala": "\"Alterar\" muda a quantidade de peças da mesma caixa master, e o CBM acompanha. Já o botão \"Mais Embalagem\" cria uma embalagem com várias peças, e o preço é multiplicado pela quantidade.",
      "alvo": {
       "seletor": "[data-packing-alter]"
      },
@@ -2619,7 +2619,7 @@
     },
     {
      "id": "p7",
-     "fala": "O resultado mostra cada programação: caixas, peças, volume, o peso bruto e a ocupação do container. E o peso bruto por caixa. Se as Configurações têm um limite de peso, a caixa acima dele fica em vermelho, ou nem grava.",
+     "fala": "O resultado mostra cada programação: caixas, peças, volume, o peso bruto e a ocupação do container. E o peso bruto por caixa. Se as Configurações têm um limite de peso, a caixa acima dele fica em vermelho, ou não deixa gravar.",
      "alvo": {
       "texto": "Peso bruto por caixa",
       "exato": false
@@ -2830,7 +2830,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: na aba \"Itens\" você agrupa os parecidos; na \"Seleção\", escolhe o vencedor, ajusta a caixa, as variações e a programação, e \"Salvar\" abre a consulta com o Supplier do book."
+     "fala": "Resumindo: na aba \"Itens\" você junta os itens parecidos; na \"Seleção\", escolhe o vencedor, ajusta a caixa, as variações e a programação, e \"Salvar\" abre a consulta com o Supplier do book."
     },
     {
      "id": "f2",
@@ -2908,7 +2908,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "O copo de 350 mililitros, da mesma Shenzhen e da mesma família do pote, já está na Seleção. Clique em \"Escolher\".",
+     "fala": "O copo de 350 mililitros, da mesma Shenzhen e da mesma família do pote, já está na Seleção. Agora, clique em \"Escolher\".",
      "alvo": {
       "seletor": "[data-selection-choose-button]"
      },
@@ -2947,7 +2947,7 @@
     },
     {
      "id": "p4",
-     "fala": "Programe a compra: 100 caixas",
+     "fala": "Na programação de compra, o total: 100 caixas",
      "alvo": {
       "seletor": "[data-rounds-generator] [data-generate-total]"
      },
@@ -2973,7 +2973,7 @@
     },
     {
      "id": "p6",
-     "fala": "Use as mesmas datas do pote: a cada 30 dias",
+     "fala": "Agora as datas, as mesmas do pote: a cada 30 dias",
      "alvo": {
       "seletor": "[data-request-schedule=\"on\"] [data-schedule-interval=\"30\"]"
      },
@@ -3154,7 +3154,7 @@
     },
     {
      "id": "p8",
-     "fala": "E \"Rever a escolha\" reabre a escolha na Seleção: o que você gravar de novo vai para a mesma consulta.",
+     "fala": "O botão \"Rever a escolha\" reabre a escolha na Seleção: o que você gravar de novo vai para a mesma consulta.",
      "alvo": {
       "seletor": "[data-selection-block-open]",
       "contem": "Rever a escolha"
@@ -3285,7 +3285,7 @@
     },
     {
      "id": "p2",
-     "fala": "O número ao lado de \"Consulta\" conta os itens que esperam pela Wellmix. Clique.",
+     "fala": "O número ao lado de \"Consulta\" conta os itens que esperam pela Wellmix. Clique nele para abrir.",
      "alvo": {
       "seletor": "aside a[href='/app/supplier-requests']"
      },
@@ -3487,7 +3487,7 @@
     },
     {
      "id": "p4",
-     "fala": "Responda",
+     "fala": "Escreva a resposta",
      "alvo": {
       "seletor": "dialog[open] [data-negotiation-message-text]"
      },
@@ -3514,7 +3514,7 @@
     },
     {
      "id": "p6",
-     "fala": "Feche a conversa.",
+     "fala": "Depois, feche a conversa.",
      "alvo": {
       "seletor": "dialog[open] button[aria-label='Fechar']"
      },
@@ -3577,7 +3577,7 @@
     },
     {
      "id": "p11",
-     "fala": "Em \"Alternativas\", só a Wellmix vê os itens parecidos de outros books, com o preço, para comparar ou abrir outra solicitação.",
+     "fala": "O quadro \"Alternativas\", que o fornecedor não vê, traz os itens parecidos de outros books, com o preço, para comparar ou abrir outra solicitação.",
      "alvo": {
       "texto": "Só a Wellmix vê: itens parecidos",
       "exato": false,
@@ -3663,7 +3663,7 @@
     },
     {
      "id": "p4",
-     "fala": "Até o pedido, ainda dá para mudar o preço. Abra \"Mudar preço\".",
+     "fala": "Até o pedido, ainda dá para mudar o preço. Para isso, abra o quadro \"Mudar preço\".",
      "alvo": {
       "seletor": "summary",
       "contem": "Mudar preço"
@@ -3689,7 +3689,7 @@
     },
     {
      "id": "p6",
-     "fala": "E em \"Mudar variação e arte\", a variação e a arte do item, do mesmo jeito.",
+     "fala": "O quadro \"Mudar variação e arte\" muda a variação e a arte do item, do mesmo jeito.",
      "alvo": {
       "seletor": "summary",
       "contem": "Mudar variação e arte"
@@ -3894,7 +3894,7 @@
     },
     {
      "id": "p6",
-     "fala": "Clique em \"Gravar e avisar o fornecedor\". O item mudado volta para o fornecedor responder, e a escolha da Seleção acompanha.",
+     "fala": "Agora, clique em \"Gravar e avisar o fornecedor\". O item mudado volta para o fornecedor, que responde de novo, e a escolha da Seleção acompanha.",
      "alvo": {
       "seletor": "[data-consulta-containers-save]"
      },
@@ -4024,7 +4024,7 @@
    "passos": [
     {
      "id": "p1",
-     "fala": "Em \"Consulta\", quando todos os itens estão decididos, a consulta passa para \"Encerradas\". Abra essa aba.",
+     "fala": "Em \"Consulta\", quando todos os itens estão decididos, a consulta passa para a aba \"Encerradas\". Abra essa aba.",
      "alvo": {
       "seletor": "[data-supplier-request-tab='closed']"
      },
@@ -4165,7 +4165,7 @@
     },
     {
      "id": "p3",
-     "fala": "Em \"Datas das entregas\", o embarque, a chegada e a previsão na Wellmix de cada entrega. Cada entrega vira um pedido filho.",
+     "fala": "Em \"Datas das entregas\", o embarque, a chegada e a previsão de cada entrega. Cada entrega vira um pedido filho.",
      "alvo": {
       "seletor": "main table:has(input[name=d_etd_1])"
      },
@@ -4174,7 +4174,7 @@
     },
     {
      "id": "p4",
-     "fala": "Em \"Itens do pedido\", o que foi combinado na consulta. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.",
+     "fala": "O quadro \"Itens do pedido\" traz o que foi combinado na consulta. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.",
      "alvo": {
       "texto": "Itens do pedido",
       "exato": true,
@@ -4431,7 +4431,7 @@
    "passos": [
     {
      "id": "f1",
-     "fala": "Resumindo: com todos os itens decididos e os aprovados cadastrados, \"Criar pedido\" abre a conferência; cada container precisa de 98%; e o pedido nasce com um filho por entrega."
+     "fala": "Resumindo: com todos os itens decididos e os aprovados cadastrados, \"Criar pedido\" abre a conferência; cada container precisa de 98%; e cada entrega vira um pedido filho."
     },
     {
      "id": "f2",

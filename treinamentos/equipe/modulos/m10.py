@@ -25,7 +25,7 @@ cenas = [
     capitulo("m10-c1-cartao", C1, 1, 3, "Pronta para o pedido", "Decididos e cadastrados",
              "Primeiro: quando a consulta pode virar pedido."),
     tela("m10-c1-pronta", C1, "eq-m10-base", inicio="/app/supplier-requests", tarefa="Ver se a consulta está pronta", passos=[
-        clicar("p1", 'Em "Consulta", quando todos os itens estão decididos, a consulta passa para "Encerradas". Abra essa aba.',
+        clicar("p1", 'Em "Consulta", quando todos os itens estão decididos, a consulta passa para a aba "Encerradas". Abra essa aba.',
                "[data-supplier-request-tab='closed']", rotulo="Encerradas", rotulo_lado="abaixo", resumo='Abra "Encerradas"',
                espera={"url": "tab=closed", "rede": True}),
         mostrar("p2", 'Na linha dela, o botão "Criar pedido". Com um rascunho salvo, ele vira "Abrir rascunho do pedido".',
@@ -50,9 +50,9 @@ cenas = [
                 {"texto": "Fornecedor e condições", "exato": True, "acima": 2}, foco=False),
         mostrar("p2", 'Em "Dados do pedido", o que o pedido de importação leva ao Sankhya além dos itens: comprador, tipo de negociação, despachante, porto, moeda e taxas, reposição e tipo de importação.',
                 {"texto": "Dados do pedido", "exato": True, "acima": 2}, foco=False),
-        mostrar("p3", 'Em "Datas das entregas", o embarque, a chegada e a previsão na Wellmix de cada entrega. Cada entrega vira um pedido filho.',
+        mostrar("p3", 'Em "Datas das entregas", o embarque, a chegada e a previsão de cada entrega. Cada entrega vira um pedido filho.',
                 "main table:has(input[name=d_etd_1])", foco=False),
-        mostrar("p4", 'Em "Itens do pedido", o que foi combinado na consulta. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.',
+        mostrar("p4", 'O quadro "Itens do pedido" traz o que foi combinado na consulta. Desmarque o item que fica para outro pedido; a quantidade de cada entrega ainda pode ser ajustada.',
                 {"texto": "Itens do pedido", "exato": True, "acima": 2}, foco=False),
         mostrar("p5", 'E a Composição de containers: cada container está com 28%.', texto("Composição de containers"),
                 alvo_visual={"texto": "Composição de containers", "acima": 2}, foco=False),
@@ -100,7 +100,7 @@ cenas = [
         'Clique em "Criar pedido"',
     ], "Sua vez. Pause o vídeo e crie o pedido de uma consulta pronta."),
     encerramento("m10-z9-resumo", "Pedido criado", "Da consulta ao pedido de compra.", [
-        'Resumindo: com todos os itens decididos e os aprovados cadastrados, "Criar pedido" abre a conferência; cada container precisa de 98%; e o pedido nasce com um filho por entrega.',
+        'Resumindo: com todos os itens decididos e os aprovados cadastrados, "Criar pedido" abre a conferência; cada container precisa de 98%; e cada entrega vira um pedido filho.',
         'Agora responda ao quiz deste módulo e, depois, à prova final.',
     ]),
 ]

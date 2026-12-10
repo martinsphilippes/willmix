@@ -5438,7 +5438,7 @@
       "seletor": "main input[name=\"etdReason\"]"
      },
      "acao": "digitar",
-     "valor": "Atraso na entrega do vidro pela nossa fornecedora.",
+     "valor": "Atraso na entrega do vidro.",
      "rotulo": "Motivo da mudança do ETD",
      "rotulo_lado": "abaixo",
      "resumo": "Escreva o motivo em \"Motivo da mudança do ETD\""
@@ -6384,7 +6384,7 @@
       "seletor": "[data-inspection-sheet-fix]"
      },
      "acao": "digitar",
-     "valor": "Trocamos o molde da tampa e refizemos as 20 peças com rebarba.",
+     "valor": "Trocamos o molde da tampa.",
      "rotulo": "O que foi corrigido no produto",
      "rotulo_lado": "acima",
      "resumo": "Em \"O que foi corrigido no produto\", descreva a correção"

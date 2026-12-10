@@ -1,408 +1,432 @@
 WEBVTT
 
 1
-00:00:00.450 --> 00:00:02.350
-Você já conhece o caminho do pedido.
+00:00:00.450 --> 00:00:02.680
+Com a produção pronta, vem a inspeção.
 
 2
-00:00:02.670 --> 00:00:05.395
-Este módulo mostra dois casos que mudam
-esse
+00:00:03.000 --> 00:00:05.921
+Ela é um relatório por produto, com fotos
+e dados,
 
 3
-00:00:05.415 --> 00:00:08.160
-caminho: a compra EXW e a compra
-programada.
+00:00:05.941 --> 00:00:08.530
+mais o vídeo da produção e a sua
+declaração.
 
 4
-00:00:08.510 --> 00:00:12.030
-Se a sua empresa não trabalha com eles
-hoje, vale conhecer:
+00:00:08.880 --> 00:00:11.900
+Você também aprende a corrigir um produto
+que a Wellmix reprovou.
 
 5
-00:00:12.050 --> 00:00:14.990
-as telas são as mesmas, com alguns passos
-a mais.
-
-6
-00:00:15.340 --> 00:00:18.280
+00:00:12.250 --> 00:00:15.190
 Esta parte do portal abre numa próxima
 fase do go-live.
 
-7
-00:00:18.600 --> 00:00:21.420
+6
+00:00:15.510 --> 00:00:18.330
 Quando ela abrir para você, funciona como
 mostramos aqui.
 
+7
+00:00:19.630 --> 00:00:21.710
+Agora: o relatório de inspeção.
+
 8
-00:00:22.720 --> 00:00:24.850
-Primeiro: a modalidade EXW.
+00:00:23.011 --> 00:00:25.387
+Quando a Wellmix aprova a pré-produção,
+chega a
 
 9
-00:00:26.155 --> 00:00:28.215
-O exemplo aqui é outro pedido, de um copo.
+00:00:25.407 --> 00:00:27.751
+pendência "Preencher o relatório de
+inspeção".
 
 10
-00:00:28.535 --> 00:00:33.645
-Na modalidade EXW, o transporte da fábrica
-até o porto fica fora do seu preço.
+00:00:28.071 --> 00:00:30.601
+O relatório tem uma linha por produto do
+pedido.
 
 11
-00:00:33.965 --> 00:00:36.895
-Ela é combinada logo na resposta da
-solicitação.
+00:00:30.957 --> 00:00:33.097
+Na linha dela, clique no ícone de abrir.
 
 12
-00:00:37.300 --> 00:00:40.810
-Na linha da solicitação, clique no ícone
-de abrir, à direita.
+00:00:35.207 --> 00:00:39.196
+No alto, "Como anda a inspeção deste
+pedido": primeiro o relatório por
 
 13
-00:00:42.468 --> 00:00:45.998
-Para responder com todos os dados, use o
-ícone "Abrir produto".
+00:00:39.216 --> 00:00:43.397
+produto, depois o vídeo e a declaração, e
+por fim a validação da Wellmix.
 
 14
-00:00:47.614 --> 00:00:51.594
-Na pergunta "Faz o que foi pedido?", a
-resposta é "Sim, faço".
+00:00:43.771 --> 00:00:45.421
+Mais abaixo, o relatório.
 
 15
-00:00:53.000 --> 00:00:57.210
-Antes do preço, o campo que muda: em
-"Incoterm", escolha "EXW".
+00:00:45.741 --> 00:00:47.941
+Fundo branco: o portal já tem o dado.
 
 16
-00:00:58.550 --> 00:01:02.380
-Agora digite o preço por peça, já sem o
-transporte até o porto.
+00:00:48.261 --> 00:00:49.761
+Campo aberto: você informa.
 
 17
-00:01:04.231 --> 00:01:05.691
-Depois, o pedido mínimo.
+00:00:50.081 --> 00:00:51.741
+Em amarelo: ainda falta.
 
 18
-00:01:07.748 --> 00:01:09.848
-E o prazo de produção, em dias.
+00:00:52.153 --> 00:00:53.473
+As fotos vão por grupo.
 
 19
-00:01:11.527 --> 00:01:13.737
-Confira tudo e clique em "Enviar
-resposta".
+00:00:53.793 --> 00:00:56.431
+Primeiro, o item dentro da embalagem:
+clique no
 
 20
-00:01:15.472 --> 00:01:18.582
-A resposta foi registrada com a modalidade
-EXW.
+00:00:56.451 --> 00:00:58.373
+mais de "Frente" e escolha a foto.
 
 21
-00:01:18.902 --> 00:01:22.562
-Até a reserva no navio, o caminho é o
-mesmo que você já viu.
+00:00:58.693 --> 00:00:59.653
+Ela sobe na hora.
 
 22
-00:01:23.870 --> 00:01:27.695
-Depois da reserva no navio, a compra EXW
-traz uma pendência que a
+00:01:01.873 --> 00:01:03.553
+Do mesmo jeito, o verso,
 
 23
-00:01:27.715 --> 00:01:30.850
-outra modalidade não tem: a transportadora
-na origem.
+00:01:05.996 --> 00:01:07.016
+e as laterais.
 
 24
-00:01:31.204 --> 00:01:34.034
-Na linha dela, clique no ícone de abrir, à
-direita.
+00:01:09.656 --> 00:01:11.706
+Depois, o item fora da embalagem.
 
 25
-00:01:35.687 --> 00:01:39.417
-No cartão "Container na origem", a compra
-EXW tem oito passos.
+00:01:12.026 --> 00:01:14.906
+O sortimento, com cada variação, é
+opcional.
 
 26
-00:01:39.737 --> 00:01:43.047
-Os três primeiros são do transporte da
-fábrica até o porto.
+00:01:16.914 --> 00:01:19.214
+Na balança: uma foto sem a embalagem,
 
 27
-00:01:43.400 --> 00:01:46.500
-No primeiro, escreva o nome da
-transportadora contratada.
+00:01:21.021 --> 00:01:23.581
+e outra com a embalagem, com o peso à
+vista.
 
 28
-00:01:46.820 --> 00:01:49.790
-É a empresa que leva o container da
-fábrica até o porto.
+00:01:25.516 --> 00:01:27.056
+A caixa master na balança,
 
 29
-00:01:50.140 --> 00:01:51.160
-E clique em "Enviar".
+00:01:29.124 --> 00:01:31.674
+e as marcações da caixa, as shipping
+marks.
 
 30
-00:01:54.181 --> 00:01:58.101
-No segundo, informe a data prevista para o
-container vazio chegar à fábrica.
+00:01:33.634 --> 00:01:37.064
+Por último, o item sem fundo, em PNG ou
+PSD.
 
 31
-00:02:00.449 --> 00:02:02.499
-Depois, o botão "Enviar" dessa linha.
+00:01:38.987 --> 00:01:39.937
+Agora os dados.
 
 32
-00:02:04.253 --> 00:02:07.043
-No terceiro, vão os custos desse
-transporte.
+00:01:40.257 --> 00:01:44.307
+As medidas do produto já estão no portal,
+em fundo branco: só confira.
 
 33
-00:02:07.363 --> 00:02:10.493
-Antes de digitar, confira a moeda, logo
-abaixo do valor.
+00:01:44.667 --> 00:01:48.837
+Se o que você mediu for diferente, escreva
+no campo de baixo, "Medido, se diferente".
 
 34
-00:02:10.813 --> 00:02:14.873
-O texto de fundo do valor fala em reais,
-mas vale a moeda escolhida aqui.
+00:01:49.157 --> 00:01:51.787
+Aqui, a altura deu vinte e seis
+centímetros.
 
 35
-00:02:15.227 --> 00:02:16.457
-Agora, digite o valor.
+00:01:53.729 --> 00:01:55.379
+Os campos abertos são seus.
 
 36
-00:02:18.545 --> 00:02:21.295
-Escolha o comprovante: o recibo da
-transportadora.
+00:01:55.699 --> 00:01:57.789
+As medidas da embalagem: comprimento,
 
 37
-00:02:22.646 --> 00:02:23.666
-E clique em "Enviar".
+00:01:59.615 --> 00:02:00.415
+largura
 
 38
-00:02:26.557 --> 00:02:29.727
-Os custos ficam como "Enviado, aguardando
-validação".
+00:02:03.032 --> 00:02:03.832
+e altura.
 
 39
-00:02:30.047 --> 00:02:31.427
-Quem valida é a Wellmix.
+00:02:06.612 --> 00:02:09.372
+O código de barras da peça, o EAN-13,
 
 40
-00:02:31.747 --> 00:02:36.347
-Só depois disso abre o passo do container
-vazio, e o caminho segue como você já viu.
+00:02:12.263 --> 00:02:14.523
+e o da caixa master, o DUN-14.
 
 41
-00:02:37.649 --> 00:02:41.095
-Agora é com você: pause o vídeo e registre
-o transporte
+00:02:14.843 --> 00:02:16.313
+A caixa inner, só se houver.
 
 42
-00:02:41.115 --> 00:02:43.699
-na origem de um pedido na modalidade EXW.
+00:02:19.208 --> 00:02:21.368
+Os pesos da caixa master: o bruto,
 
 43
-00:02:45.016 --> 00:02:46.766
-Agora: a compra programada.
+00:02:23.242 --> 00:02:24.042
+e o líquido.
 
 44
-00:02:48.083 --> 00:02:51.143
-Agora, outro exemplo, com outro produto:
-uma tigela.
+00:02:26.792 --> 00:02:27.712
+Tudo preenchido?
 
 45
-00:02:51.463 --> 00:02:54.590
-Na compra programada, a Wellmix divide a
-quantidade em
+00:02:28.032 --> 00:02:30.212
+Clique em "Salvar e enviar para
+validação".
 
 46
-00:02:54.610 --> 00:02:57.233
-várias programações, cada uma com a sua
-data.
+00:02:30.532 --> 00:02:33.462
+Se ainda falta algo, "Salvar" guarda o que
+já está feito.
 
 47
-00:02:57.553 --> 00:02:59.363
-Você vê isso desde a solicitação.
+00:02:35.155 --> 00:02:36.285
+Relatório enviado.
 
 48
-00:02:59.717 --> 00:03:03.227
-Na linha da solicitação, clique no ícone
-de abrir, à direita.
+00:02:36.605 --> 00:02:39.735
+Depois de enviada, a linha só muda se a
+Wellmix devolver.
 
 49
-00:03:04.710 --> 00:03:05.680
-A tabela é larga.
+00:02:41.044 --> 00:02:41.914
+Agora um cuidado.
 
 50
-00:03:06.000 --> 00:03:09.350
-Do lado direito, a coluna "Programações"
-mostra quantas são.
+00:02:42.234 --> 00:02:45.054
+Só vai para a Wellmix a linha completa:
+todas as
 
 51
-00:03:09.670 --> 00:03:10.610
-Aqui, duas.
+00:02:45.074 --> 00:02:47.204
+fotos obrigatórias e todos os dados.
 
 52
-00:03:10.963 --> 00:03:17.313
-E a coluna "Peças por programação" mostra
-as peças de cada uma: 1.800 e 1.800.
+00:02:47.560 --> 00:02:49.290
+Vou mandar só a foto da frente.
 
 53
-00:03:17.667 --> 00:03:20.297
-Para ver as datas, use o ícone "Abrir
-produto".
+00:02:51.265 --> 00:02:52.735
+E tento enviar assim mesmo.
 
 54
-00:03:21.763 --> 00:03:24.471
-O quadro "Programação de compra" mostra
-cada
+00:02:55.065 --> 00:02:57.575
+O portal avisa: nenhuma linha está
+completa.
 
 55
-00:03:24.491 --> 00:03:27.033
-programação: a data do pedido e as peças.
+00:02:57.895 --> 00:03:00.815
+O que foi digitado ficou gravado, nada se
+perde.
 
 56
-00:03:27.386 --> 00:03:31.307
-A sua resposta é uma só e vale para o
-total: o preço, o pedido
+00:03:01.171 --> 00:03:02.791
+O que falta continua em amarelo.
 
 57
-00:03:31.327 --> 00:03:34.886
-mínimo e o prazo são os mesmos em todas as
-programações.
+00:03:03.111 --> 00:03:04.501
+Complete e envie de novo.
 
 58
-00:03:36.189 --> 00:03:36.989
+00:03:05.810 --> 00:03:06.610
 Sua vez.
 
 59
-00:03:37.229 --> 00:03:41.059
-Pause o vídeo e leia a programação de
-compra de uma solicitação.
+00:03:06.850 --> 00:03:09.890
+Pause o vídeo e preencha o relatório de
+inspeção de um produto.
 
 60
-00:03:42.359 --> 00:03:44.929
-Por fim: o pedido pai e os pedidos filhos.
+00:03:11.190 --> 00:03:13.970
+Agora: o vídeo da produção e a declaração.
 
 61
-00:03:46.229 --> 00:03:49.709
-Fechada a negociação, o pedido de compra
-nasce como pedido pai.
+00:03:15.271 --> 00:03:18.471
+O vídeo e a declaração ficam na mesma tela
+da Inspeção.
 
 62
-00:03:50.029 --> 00:03:52.439
-Nele, o Die Cut é feito uma vez só.
+00:03:18.791 --> 00:03:20.541
+No menu, abra o grupo "Produção".
 
 63
-00:03:52.759 --> 00:03:55.749
-Na confirmação, cada programação vira um
-pedido filho.
+00:03:22.027 --> 00:03:23.097
+Clique em "Inspeção".
 
 64
-00:03:56.069 --> 00:03:59.129
-O filho de data futura fica em espera até
-o dia dele.
+00:03:25.194 --> 00:03:27.858
+A lista mostra uma linha por pedido, com a
+próxima
 
 65
-00:03:59.483 --> 00:04:02.963
-O pedido filho chega com as pendências que
-você já conhece,
+00:03:27.878 --> 00:03:30.294
+ação: o vídeo da produção do pedido número
+1.
 
 66
-00:04:02.983 --> 00:04:06.582
-aqui do pedido número 2: a assinatura do
-contrato e, no passo
+00:03:30.614 --> 00:03:32.144
+Abra pelo ícone no fim da linha.
 
 67
-00:04:06.602 --> 00:04:09.153
-"Contrato", o aceite do pedido de
-amostras.
+00:03:33.717 --> 00:03:36.242
+Em "Vídeo da produção", use "Escolher
+arquivo" e
 
 68
-00:04:09.506 --> 00:04:12.576
-Use o ícone de abrir da linha que leva à
-página do pedido.
+00:03:36.262 --> 00:03:38.117
+mande o vídeo da linha de produção.
 
 69
-00:04:14.153 --> 00:04:17.386
-No alto do pedido filho, a faixa mostra de
-onde ele vem: a
+00:03:39.827 --> 00:03:42.485
+Com o relatório e o vídeo enviados, a
+declaração
 
 70
-00:04:17.406 --> 00:04:19.873
-primeira de duas programações do pedido
-pai.
+00:03:42.505 --> 00:03:44.847
+"Produto conforme o pedido" fica liberada.
 
 71
-00:04:20.226 --> 00:04:22.716
-Para ver o pai, use o link "Abrir o pedido
-pai".
+00:03:45.202 --> 00:03:47.382
+Confira o produto e clique em "Confirmar".
 
 72
-00:04:24.281 --> 00:04:28.371
-No pedido pai, o cartão "Programação de
-compra" lista os pedidos filhos.
+00:03:49.062 --> 00:03:52.672
+Declaração feita: as duas ações foram para
+a tabela "Já feito".
 
 73
-00:04:28.691 --> 00:04:32.111
-O número 2, da primeira programação, já
-começou.
+00:03:52.992 --> 00:03:55.931
+Agora a Wellmix valida cada produto:
+aprova, devolve
 
 74
-00:04:32.431 --> 00:04:35.901
-O número 3, da segunda, fica em espera até
-a data dele.
+00:03:55.951 --> 00:03:58.512
+uma linha para correção ou reprova o
+produto.
 
 75
-00:04:36.254 --> 00:04:39.614
-O pedido pai guarda o total, a negociação
-e as artes.
-
-76
-00:04:39.934 --> 00:04:43.199
-O contrato, o sinal, a produção e o
-embarque acontecem
-
-77
-00:04:43.219 --> 00:04:45.714
-em cada pedido filho, um por programação.
-
-78
-00:04:47.029 --> 00:04:47.829
+00:03:59.849 --> 00:04:00.649
 Agora você.
 
+76
+00:04:00.929 --> 00:04:04.209
+Pause, envie o vídeo da produção e faça a
+declaração.
+
+77
+00:04:05.516 --> 00:04:07.846
+Por fim: quando a Wellmix reprova o
+produto.
+
+78
+00:04:09.149 --> 00:04:11.614
+Se a Wellmix reprova o produto, chega a
+pendência
+
 79
-00:04:48.109 --> 00:04:51.189
-Pause o vídeo e abra o pedido pai a partir
-de um pedido filho.
+00:04:11.634 --> 00:04:13.409
+"Corrigir o relatório de inspeção".
 
 80
-00:04:52.495 --> 00:04:55.870
-Resumindo: na compra EXW, você informa a
-transportadora, a
+00:04:13.792 --> 00:04:15.932
+Na linha dela, clique no ícone de abrir.
 
 81
-00:04:55.890 --> 00:04:59.285
-previsão do container e os custos do
-transporte na origem.
+00:04:18.086 --> 00:04:21.148
+Na linha do produto, o motivo: tampa com
+rebarba
 
 82
-00:04:59.605 --> 00:05:02.549
-Na compra programada, o pedido pai guarda
-o total, e
+00:04:21.168 --> 00:04:23.416
+em três das vinte peças conferidas.
 
 83
-00:05:02.569 --> 00:05:04.735
-cada programação vira um pedido filho.
+00:04:23.790 --> 00:04:27.240
+Repare: o vídeo e a declaração também
+voltaram para pendente.
 
 84
-00:05:05.085 --> 00:05:07.525
-Com isso, você viu o caminho inteiro do
-pedido.
+00:04:27.560 --> 00:04:29.970
+Depois da correção, você faz os dois de
+novo.
 
 85
-00:05:07.845 --> 00:05:09.335
-Responda ao quiz deste módulo.
+00:04:30.342 --> 00:04:32.122
+Primeiro, corrija na fábrica.
 
 86
-00:05:09.655 --> 00:05:11.765
-O próximo é para quem lança o próprio
-book.
+00:04:32.442 --> 00:04:36.152
+Depois, no campo "O que foi corrigido no
+produto", conte o que foi feito.
+
+87
+00:04:40.698 --> 00:04:45.288
+Se uma foto mudou, troque: a lixeira tira
+a antiga e o mais acrescenta a nova.
+
+88
+00:04:45.674 --> 00:04:47.964
+E clique em "Salvar e enviar para
+validação".
+
+89
+00:04:50.290 --> 00:04:51.380
+Relatório reenviado.
+
+90
+00:04:51.700 --> 00:04:56.210
+Agora mande o vídeo de novo e confirme a
+declaração, como no capítulo anterior.
+
+91
+00:04:57.518 --> 00:04:58.318
+Agora você.
+
+92
+00:04:58.598 --> 00:05:01.008
+Pause o vídeo e corrija um produto
+reprovado.
+
+93
+00:05:02.318 --> 00:05:05.556
+Resumindo: você preenche o relatório de
+inspeção de cada
+
+94
+00:05:05.576 --> 00:05:09.008
+produto, manda o vídeo da produção e
+confirma a declaração.
+
+95
+00:05:09.358 --> 00:05:13.328
+Se a Wellmix reprovar, você corrige, conta
+o que fez e envia de novo.
+
+96
+00:05:13.648 --> 00:05:15.448
+Agora responda ao quiz deste módulo.

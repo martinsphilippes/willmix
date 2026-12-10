@@ -14,7 +14,7 @@ ABRIR_BOOK2 = [pre("clicar", sel("main table tbody tr:first-child td:first-child
 cenas = [
     abertura("m5-a0-abertura", "Equipe Wellmix", "Fechar e travar o book", 5, [
         'Com o book trabalhado, falta fechar. Fechado, ele não muda mais, e os itens vão para a Seleção.',
-        'Neste módulo, você aprende a fechar o book, a travar os books com que vai trabalhar e a autorizar a fábrica, quando for preciso.',
+        'Aqui, você aprende a fechar o book, a travar os books com que vai trabalhar e a autorizar a fábrica, quando for preciso.',
     ]),
 
     # ------------------------------------------------------------------ 1 · Fechar o book
@@ -24,15 +24,15 @@ cenas = [
          tarefa="Fechar o book", passos=[
         mostrar("p1", 'O botão "Fechar e analisar" está cinza, e o card diz o que falta: a Família do produto, na capa do book.',
                 texto("Falta para fechar", exato=False), alvo_visual={"texto": "Falta para fechar", "exato": False, "acima": 1}, zoom=1.2),
-        escolher("p2", 'Em "Família do produto", escolha a família dos itens. Ela é obrigatória para fechar e, na consulta, sugere os fornecedores da família.',
+        escolher("p2", 'Em "Família do produto", escolha a família dos itens. Ela é obrigatória para fechar, e a consulta dos itens é do Supplier e da família.',
                  "select[data-book-family]", "20000000", rotulo="Família do produto", rotulo_lado="acima", resumo='Escolha a "Família do produto"'),
-        clicar("p3", 'Clique em "Gravar família".', "[data-book-family-save]", rotulo="Gravar família", rotulo_lado="direita",
+        clicar("p3", 'Depois, clique no botão "Gravar família".', "[data-book-family-save]", rotulo="Gravar família", rotulo_lado="direita",
                resumo='Clique em "Gravar família"', espera={"url": "family=1", "rede": True}),
         mostrar("p4", 'Agora o card diz: "Tudo preenchido: o book pode ser fechado."', texto("Tudo preenchido", exato=False), zoom=1.2),
-        clicar("p5", 'Clique em "Fechar e analisar". Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável.',
+        clicar("p5", 'Agora, clique em "Fechar e analisar". Cada item vai à previsão de preço do Sankhya, e o book deixa de ser editável.',
                "[data-booking-lot-close-submit]", rotulo="Fechar e analisar", rotulo_lado="acima", resumo='Clique em "Fechar e analisar"',
                espera={"url": "closed=1", "rede": True}),
-        mostrar("p6", 'Book fechado. A previsão de preço de cada item é pedida ao Sankhya; o que ficar sem previsão, o portal completa sozinho, de hora em hora.',
+        mostrar("p6", 'Book fechado. O Sankhya calcula a previsão de preço de cada item; o que ficar sem previsão, o portal completa sozinho, de hora em hora.',
                 {"papel": "heading", "nome": "Previsão de preço"}, alvo_visual={"papel": "heading", "nome": "Previsão de preço", "acima": 2}, pausa=0.6),
     ], cuidados=[
         {"erro": '"Fechar e analisar" está cinza',

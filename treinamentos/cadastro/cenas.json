@@ -361,15 +361,32 @@
     },
     {
      "id": "p2",
-     "fala": "Agora a tabela mostra os três produtos da consulta número 1: o pote, o copo e a tigela.",
+     "fala": "Agora a tabela mostra os três produtos da consulta número 1, um por linha. Este é o pote. Este, o copo. E este, a tigela.",
      "alvo": {
       "seletor": "a[data-registration-product]",
       "contem": "Glass jar 1.5L with lid"
      },
+     "alvo_visual": {
+      "seletor": "td",
+      "contem": "Glass cup 350ml",
+      "dentro": {
+       "seletor": "main table tbody tr",
+       "contem": "Glass cup 350ml"
+      }
+     },
      "acao": "mostrar",
-     "rotulo": "Pote",
-     "rotulo_lado": "direita",
      "destaques": [
+      {
+       "alvo": {
+        "seletor": "a[data-registration-product]",
+        "contem": "Glass jar 1.5L with lid"
+       },
+       "rotulo": "Pote",
+       "rotulo_lado": "direita",
+       "em": {
+        "em": "pote"
+       }
+      },
       {
        "alvo": {
         "seletor": "a[data-registration-product]",
@@ -392,7 +409,12 @@
         "em": "tigela"
        }
       }
-     ]
+     ],
+     "rotulo": "Um produto por linha",
+     "rotulo_lado": "direita",
+     "destaque_em": {
+      "em": "produtos"
+     }
     },
     {
      "id": "p3",
@@ -713,7 +735,10 @@
     },
     {
      "id": "p3",
-     "fala": "E clique em \"Buscar\".",
+     "fala": "E clique em \"Buscar\". A lista mostra os produtos do catálogo que combinam com a busca.",
+     "acao_em": {
+      "apos": "Buscar"
+     },
      "alvo": {
       "seletor": "button",
       "contem": "Buscar",
@@ -743,7 +768,10 @@
     },
     {
      "id": "p5",
-     "fala": "E clique em \"Associar\".",
+     "fala": "E clique em \"Associar\". O portal confere o que a jarra tem e o pote ainda não.",
+     "acao_em": {
+      "apos": "Associar"
+     },
      "alvo": {
       "seletor": "button",
       "contem": "Associar",
@@ -775,11 +803,12 @@
       "dentro": "[data-registration-similar-modal] > div"
      },
      "acao": "mostrar",
-     "rotulo": "Marcado"
+     "rotulo": "Marcado",
+     "rotulo_lado": "esquerda"
     },
     {
      "id": "p8",
-     "fala": "Então, \"Trazer os marcados\".",
+     "fala": "Então, clique em \"Trazer os marcados\", e o portal copia esses campos para o cadastro.",
      "alvo": {
       "seletor": "button",
       "contem": "Trazer os marcados",
@@ -792,6 +821,9 @@
      "espera": {
       "url": "similarApplied=",
       "rede": true
+     },
+     "acao_em": {
+      "apos": "marcados"
      }
     },
     {
@@ -960,7 +992,7 @@
      "rotulo": "Descrição B2C",
      "resumo": "Escreva a descrição B2C",
      "acao_em": {
-      "apos": "exemplo"
+      "apos": "venda"
      }
     },
     {
@@ -1092,12 +1124,13 @@
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
-     "rotulo": "Gravar rascunho",
-     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
      }
     },
     {
@@ -1260,12 +1293,13 @@
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
-     "rotulo": "Gravar rascunho",
-     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
      }
     },
     {
@@ -1402,7 +1436,7 @@
     },
     {
      "id": "p3",
-     "fala": "Digite \"vid\"...",
+     "fala": "Digite \"vid\", e a lista mostra as opções que combinam.",
      "alvo": {
       "seletor": "input[data-registration-lookup-input][aria-label=\"Composição\"]"
      },
@@ -1434,7 +1468,7 @@
     },
     {
      "id": "p6",
-     "fala": "Digite \"pre\"...",
+     "fala": "Digite \"pre\", e a lista mostra as cores que combinam.",
      "alvo": {
       "seletor": "input[data-registration-lookup-input][aria-label=\"Cores solicitadas\"]"
      },
@@ -1515,17 +1549,18 @@
     },
     {
      "id": "p12",
-     "fala": "Grave o rascunho.",
+     "fala": "Agora, grave o rascunho, para não perder o que fez.",
      "alvo": {
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
-     "rotulo": "Gravar rascunho",
-     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
      }
     },
     {
@@ -1672,17 +1707,18 @@
     },
     {
      "id": "p7",
-     "fala": "Grave o rascunho.",
+     "fala": "Agora, grave o rascunho, para não perder o que fez.",
      "alvo": {
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
-     "rotulo": "Gravar rascunho",
-     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
      }
     },
     {
@@ -1904,17 +1940,18 @@
     },
     {
      "id": "p13",
-     "fala": "Grave o rascunho.",
+     "fala": "Agora, grave o rascunho, para não perder o que fez.",
      "alvo": {
       "seletor": "[data-registration-submit=draft]"
      },
      "acao": "clicar",
-     "rotulo": "Gravar rascunho",
-     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Gravar rascunho\"",
      "espera": {
       "url": "registration=saved",
       "rede": true
+     },
+     "acao_em": {
+      "apos": "rascunho"
      }
     },
     {
@@ -2034,7 +2071,7 @@
     },
     {
      "id": "p2",
-     "fala": "Escreva a dúvida. Por exemplo: \"A tampa do pote é de plástico ou de metal? Preciso para a composição.\"",
+     "fala": "Escreva a dúvida. Por exemplo: \"A tampa do pote é de plástico ou de metal? Preciso para a composição.\" Uma pergunta clara, com o que você precisa, tem resposta mais rápida.",
      "alvo": {
       "seletor": "[data-registration-chat-body]"
      },
@@ -2044,12 +2081,12 @@
      "rotulo_lado": "esquerda",
      "resumo": "Escreva a dúvida",
      "acao_em": {
-      "apos": "exemplo"
+      "apos": "dúvida"
      }
     },
     {
      "id": "p3",
-     "fala": "Clique em \"Enviar\".",
+     "fala": "Clique em \"Enviar\". A pergunta vai para o GP deste produto, o Otávio Operador.",
      "alvo": {
       "seletor": "[data-registration-chat-send]"
      },
@@ -2060,6 +2097,9 @@
      "espera": {
       "seletor": "[data-registration-chat-message=mine]",
       "rede": true
+     },
+     "acao_em": {
+      "apos": "Enviar"
      }
     },
     {
@@ -2214,8 +2254,6 @@
       "seletor": "[data-registration-submit=register]"
      },
      "acao": "clicar",
-     "rotulo": "Cadastrar produto",
-     "rotulo_lado": "esquerda",
      "espera": {
       "url": "error=registration_required",
       "rede": true,
@@ -2267,8 +2305,6 @@
       "seletor": "[data-registration-submit=register]"
      },
      "acao": "clicar",
-     "rotulo": "Cadastrar produto",
-     "rotulo_lado": "esquerda",
      "resumo": "Clique em \"Cadastrar produto\"",
      "espera": {
       "url": "product=created",

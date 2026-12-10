@@ -24,7 +24,7 @@ LINHA = "[data-inspection-sheet-row] "
 VIDEO = 'li[data-flow-order-requirement="production_video"] '
 DECLARACAO = sel("li[data-flow-order-requirement]", "Produto conforme o pedido")
 NO_PASSO = {"url": "/app/flow/production/production/[^/?#]+", "seletor": "main [data-production-etd]", "rede": True}
-MOTIVO = "Atraso na entrega do vidro pela nossa fornecedora."
+MOTIVO = "Atraso na entrega do vidro."
 
 
 def foto(id, fala, slot, arquivo, rotulo, **kw):
