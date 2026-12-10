@@ -929,6 +929,8 @@ export default async function BookingSelectionPage({
               calcPick: t("colors.card.calcPick", { color: "{color}" }),
               calcCol: t("colors.card.calcCol"),
               calcNone: t("colors.card.calcNone"),
+              allInclude: t("colors.card.allInclude"),
+              allCalc: t("colors.card.allCalc"),
             }}
           />
 

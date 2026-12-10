@@ -113,6 +113,12 @@ export interface VariationLabels {
   calcPick?: string;
   calcCol?: string;
   calcNone?: string;
+  /**
+   * Marcar ou desmarcar todas de uma vez (dono, 10/12/2026): as cores do Book
+   * na compra e as variações do cálculo.
+   */
+  allInclude?: string;
+  allCalc?: string;
 }
 
 /** Textos das embalagens (chaves `packing.*`, com os {marcadores}). */
@@ -1403,10 +1409,48 @@ export function SelectionVariations({
                       title={labels.calcHint}
                       data-selection-calc-col
                     >
-                      {labels.calcCol}
+                      <span className="flex flex-col items-center gap-1">
+                        {calcRows.length ? (
+                          <AllCheckbox
+                            on={pickedRows.length}
+                            total={calcRows.length}
+                            onChange={(on) =>
+                              setCalcPick((p) => ({
+                                ...p,
+                                ...Object.fromEntries(
+                                  calcRows.map((r) => [pickKey(r.key), on]),
+                                ),
+                              }))
+                            }
+                            label={labels.allCalc}
+                            data="calc"
+                          />
+                        ) : null}
+                        {labels.calcCol}
+                      </span>
                     </th>
                   ) : null}
-                  <th className={th}>{labels.title}</th>
+                  <th className={th}>
+                    {bookColors.length > 1 ? (
+                      <span className="flex items-center gap-2">
+                        <AllCheckbox
+                          on={pickedBook.length}
+                          total={bookColors.length}
+                          onChange={(on) =>
+                            update((s) => ({
+                              ...s,
+                              picked: on ? [...bookColors] : [],
+                            }))
+                          }
+                          label={labels.allInclude}
+                          data="include"
+                        />
+                        {labels.title}
+                      </span>
+                    ) : (
+                      labels.title
+                    )}
+                  </th>
                   {priceColumn ? (
                     <th
                       className={cx(th, "text-right")}
@@ -1659,6 +1703,39 @@ export function SelectionVariations({
 }
 
 /** Interruptor (toggle) com o texto ao lado. */
+/** Caixa de marcar todas: marcada, desmarcada ou "em parte". */
+function AllCheckbox({
+  on,
+  total,
+  onChange,
+  label,
+  data,
+}: {
+  on: number;
+  total: number;
+  onChange: (on: boolean) => void;
+  label?: string;
+  data: string;
+}) {
+  const all = total > 0 && on >= total;
+  const some = on > 0 && !all;
+  return (
+    <input
+      type="checkbox"
+      ref={(el) => {
+        if (el) el.indeterminate = some;
+      }}
+      checked={all}
+      onChange={() => onChange(!all)}
+      aria-label={label}
+      title={label}
+      className="h-4 w-4 shrink-0 accent-brand-600"
+      data-selection-all={data}
+      data-state={all ? "all" : some ? "some" : "none"}
+    />
+  );
+}
+
 function Switch({
   on,
   onChange,

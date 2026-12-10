@@ -56,6 +56,29 @@ test("Calculadora do bloco Variações ocupa o % do container com as variações
   const run = card.locator("[data-selection-calc-run]");
   await expect(run).toBeDisabled();
 
+  // Marcar e desmarcar todas de uma vez: as cores na compra e o cálculo.
+  const allInclude = card.locator('[data-selection-all="include"]');
+  await expect(allInclude).toHaveAttribute("data-state", "all");
+  await allInclude.uncheck();
+  await expect(card.locator("[data-selection-variations-count]")).toHaveText(
+    "0 de 2 cores na compra",
+  );
+  await allInclude.check();
+  await expect(card.locator("[data-selection-variations-count]")).toHaveText(
+    "2 de 2 cores na compra",
+  );
+  await expect(azul.locator("[data-selection-color-cartons]")).toHaveValue("5");
+  const allCalc = card.locator('[data-selection-all="calc"]');
+  await allCalc.check();
+  await expect(card.locator('[data-selection-calc-pick="AZUL"]')).toBeChecked();
+  await expect(card.locator('[data-selection-calc-pick="ROSA"]')).toBeChecked();
+  await expect(run).toBeEnabled();
+  await allCalc.uncheck();
+  await expect(
+    card.locator('[data-selection-calc-pick="ROSA"]'),
+  ).not.toBeChecked();
+  await expect(run).toBeDisabled();
+
   // Só o AZUL a 100%: ele ocupa um container inteiro; o ROSA não muda.
   await card.locator('[data-selection-calc-pick="AZUL"]').check();
   await card.locator("[data-selection-calc-percent]").fill("100");
