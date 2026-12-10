@@ -11,14 +11,22 @@
  * A pasta é a do papel no ramo dos treinamentos (`treinamentos/<papel>`),
  * depois de `empacotar.py --artefato` e `apresentar_fornecedor.py`.
  * Regrava por cima (upsert): rodar de novo atualiza o que mudou.
+ *
+ * Portal de treinamento inteiro (docs/TRAINING.md, seção 6): a pasta gerada
+ * por `treinamentos/_pipeline/portal_treinamento.py` já tem o desenho do
+ * bucket (`inicio/<língua>/…` e `<curso>/<língua>/…`) e sobe como está:
+ *
+ *   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… \
+ *     node scripts/training-upload.mjs --tree ../treinamentos/_build/portal
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const [dir, course, lang] = process.argv.slice(2);
+const tree = process.argv[2] === "--tree";
+const [dir, course, lang] = tree ? [process.argv[3], "", ""] : process.argv.slice(2);
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!dir || !course || !["pt", "zh"].includes(lang) || !url || !key) {
+if (!dir || (!tree && (!course || !["pt", "zh"].includes(lang))) || !url || !key) {
   console.error(
     "uso: SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/training-upload.mjs <pasta> <curso> <pt|zh>",
   );
@@ -51,7 +59,7 @@ async function ensureBucket() {
 }
 
 async function put(path, body) {
-  const target = `${course}/${lang}/${path}`;
+  const target = tree ? path : `${course}/${lang}/${path}`;
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(
       `${url}/storage/v1/object/${BUCKET}/${target.split("/").map(encodeURIComponent).join("/")}`,
@@ -87,6 +95,24 @@ function page() {
 }
 
 await ensureBucket();
+if (tree) {
+  // Só o que mora em <curso>/<língua>/ (a rota do portal não serve a raiz).
+  const files = walk(dir)
+    .map((p) => [relative(dir, p).split("\\").join("/"), p])
+    .filter(([rel]) => rel.split("/").length >= 3);
+  let sent = 0;
+  const pending = [...files];
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      for (let item = pending.shift(); item; item = pending.shift()) {
+        await put(item[0], readFileSync(item[1]));
+        if (++sent % 40 === 0) console.log(`${sent}/${files.length}`);
+      }
+    }),
+  );
+  console.log(`portal: ${files.length} arquivos no bucket ${BUCKET}`);
+  process.exit(0);
+}
 const files = [
   ...walk(join(dir, "assets")).map((p) => [relative(dir, p), p]),
   ["guia-rapido.html", join(dir, "guia-rapido.html")],

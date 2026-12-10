@@ -1,7 +1,8 @@
 /**
  * Treinamento do Portal (dono, 16/11/2026; docs/TRAINING.md): o capelo da
  * barra vermelha (texto de ajuda e nome acessível), o título da página e o
- * Treinamento do Fornecedor em prévia (seção 5, dono, 07/12/2026).
+ * Treinamento do Fornecedor em prévia (seção 5, dono, 07/12/2026) e o portal
+ * de treinamento com todos os cursos (seção 6, dono, 10/12/2026).
  */
 export const pt = {
   "nav.training": "Treinamento do Portal",
@@ -15,6 +16,11 @@ export const pt = {
   "training.lang.label": "Língua do treinamento",
   "training.lang.pt": "Português",
   "training.lang.zh": "中文 · legenda em português",
+  "training.hub.title": "Cursos do portal",
+  "training.hub.about":
+    "Vídeos com a tela de verdade, prática e quiz: Equipe (do Book à Consulta), Cadastrar produto, Fornecedor (também em chinês) e Despachante.",
+  "training.hub.lang.pt": "Português",
+  "training.hub.lang.zh": "中文",
 };
 
 export const en: typeof pt = {
@@ -29,6 +35,11 @@ export const en: typeof pt = {
   "training.lang.label": "Training language",
   "training.lang.pt": "Português",
   "training.lang.zh": "中文 · Portuguese subtitles",
+  "training.hub.title": "Portal courses",
+  "training.hub.about":
+    "Videos of the real screens, with practice and quiz: Team (from the Book to the Inquiry), Product registration, Supplier (also in Chinese) and Customs broker.",
+  "training.hub.lang.pt": "Português",
+  "training.hub.lang.zh": "中文",
 };
 
 export const zh: typeof pt = {
@@ -41,4 +52,8 @@ export const zh: typeof pt = {
   "training.lang.label": "培训语言",
   "training.lang.pt": "Português",
   "training.lang.zh": "中文 · 葡萄牙语字幕",
+  "training.hub.title": "门户课程",
+  "training.hub.about": "真实界面的视频，含练习和测验：团队（从 Book 到询盘）、产品登记、供应商（也有中文版）和报关行。",
+  "training.hub.lang.pt": "Português",
+  "training.hub.lang.zh": "中文",
 };

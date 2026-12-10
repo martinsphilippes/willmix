@@ -55,6 +55,13 @@ describe("Treinamento do Portal", () => {
     expect(trainingObjectPath("fornecedor", "pt", ["modulo-1.mp4"])).toBe(
       "fornecedor/pt/modulo-1.mp4",
     );
+    // Portal de treinamento (seção 6): a entrada e os cursos novos.
+    expect(trainingPlayerSrc("inicio", "pt")).toBe("/app/training/inicio/pt/index.html");
+    for (const course of ["equipe", "cadastro", "despachante"]) {
+      expect(trainingObjectPath(course, "pt", ["assets", "dados.js"])).toBe(
+        `${course}/pt/assets/dados.js`,
+      );
+    }
     expect(trainingObjectPath("cliente", "pt", ["index.html"])).toBeNull();
     expect(trainingObjectPath("fornecedor", "en", ["index.html"])).toBeNull();
     expect(trainingObjectPath("fornecedor", "pt", [".."])).toBeNull();

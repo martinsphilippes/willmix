@@ -57,3 +57,17 @@ Pedido do dono: colocar no portal o treinamento em vídeo do fornecedor (o mesmo
 - **Testes:** `tests/unit/training.test.ts` (quem vê e os caminhos aceitos) e `tests/e2e/training.spec.ts` ("Treinamento do Fornecedor em prévia": o administrador vê o player e troca a língua; o comprador e o fornecedor não veem e recebem 404 nos arquivos).
 
 Sem mudança no banco de dados (o bucket é do Storage).
+
+## 6. Portal de treinamento com todos os cursos (dono, 10/12/2026)
+
+Pedido do dono: "vamos ter um portalzinho de treinamento", com os cursos dos usuários do dia a dia da fase 1 do go-live.
+
+- **Entrada.** O quadro da seção 5 passa a abrir a página de entrada (`/app/training/inicio/<pt|zh>/index.html`). Ela tem o mapa das trilhas (que etapas do processo cada curso ensina, com a fase 1 marcada) e um card por curso com os módulos, a duração, o andamento dos quizzes e os botões "Começar" e "Guia rápido". Cada curso tem "Todos os treinamentos" no alto, que volta para a entrada.
+- **Cursos.**
+  - `equipe`: do Book à Consulta, para o GP e o Comprador.
+  - `cadastro`: Cadastrar produto.
+  - `fornecedor`: em português e em chinês.
+  - `despachante`: Mesa do NCM.
+  - Curso ainda sem pacote aparece como "Em produção", sem link.
+- **Quem vê.** Continua a mesma regra da prévia: administradores e logins do Well (`canSeeTrainingPreview`), até o dono liberar.
+- **Arquivos.** A pasta é gerada no ramo dos treinamentos (`treinamentos/_pipeline/portal_treinamento.py`, catálogo em `treinamentos/_config/portal.json`) com o mesmo desenho do bucket. Ela sai também como `.zip`, para subir em outra plataforma. A subida é `node scripts/training-upload.mjs --tree <pasta>`. A rota e a checagem do login são as da seção 5 (`TRAINING_COURSES` ganhou `inicio`, `equipe`, `cadastro` e `despachante`).

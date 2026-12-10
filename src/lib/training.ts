@@ -32,8 +32,21 @@ export const TRAINING_BUCKET = "training";
 export const TRAINING_LANGS = ["pt", "zh"] as const;
 export type TrainingLang = (typeof TRAINING_LANGS)[number];
 
-/** Cursos publicados (o id é a pasta no bucket). */
-export const TRAINING_COURSES = ["fornecedor"] as const;
+/*
+ * Portal de treinamento (dono, 10/12/2026; docs/TRAINING.md, seção 6): a
+ * página de entrada (`inicio`) com o mapa das trilhas e um card por curso;
+ * cada curso abre pelo link da entrada, na mesma rota. A pasta é gerada no
+ * ramo dos treinamentos (`treinamentos/_pipeline/portal_treinamento.py`) e
+ * sobe inteira por `scripts/training-upload.mjs --tree`.
+ */
+/** Cursos publicados (o id é a pasta no bucket); `inicio` é a página de entrada. */
+export const TRAINING_COURSES = [
+  "inicio",
+  "fornecedor",
+  "equipe",
+  "cadastro",
+  "despachante",
+] as const;
 export type TrainingCourse = (typeof TRAINING_COURSES)[number];
 
 /** Quem vê o treinamento em prévia: administradores e os logins do Well. */
@@ -49,7 +62,7 @@ export const isTrainingLang = (v: unknown): v is TrainingLang =>
 export const isTrainingCourse = (v: unknown): v is TrainingCourse =>
   (TRAINING_COURSES as readonly unknown[]).includes(v);
 
-/** Endereço do player de um curso numa língua (o iframe da página). */
+/** Endereço do player de um curso numa língua (o iframe da página abre a entrada, `inicio`). */
 export const trainingPlayerSrc = (course: TrainingCourse, lang: TrainingLang) =>
   `${TRAINING_PATH}/${course}/${lang}/index.html`;
 
