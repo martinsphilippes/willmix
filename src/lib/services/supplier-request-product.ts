@@ -77,7 +77,10 @@ export interface ItemChoice {
  * dos grupos da Seleção de itens em que ele está (o grupo comparado, de
  * vários bookings) e as alternativas de outras solicitações do mesmo item
  * (a escolha gravada depois de a solicitação já existir abre outra). O
- * escolhido primeiro.
+ * escolhido primeiro. A solicitação cancelada ou recusada não conta (dono,
+ * 10/12/2026): é de uma escolha que a Seleção já trocou, e as alternativas
+ * dela não são mais o mesmo produto (estar na mesma consulta nunca junta
+ * itens; só a comparação da Seleção junta).
  */
 export async function selectionItemIds(
   request: SupplierRequest,
@@ -97,7 +100,12 @@ export async function selectionItemIds(
       .filter((g) => g.chosenItemId === chosen || g.itemIds.includes(chosen))
       .flatMap((g) => g.itemIds),
     ...siblings
-      .filter((s) => s.id !== request.id)
+      .filter(
+        (s) =>
+          s.id !== request.id &&
+          s.status !== "cancelled" &&
+          s.status !== "declined",
+      )
       .flatMap((s) => s.alternativeItemIds ?? []),
   ];
   return [...new Set(ids)].slice(0, MAX_ITEMS);
