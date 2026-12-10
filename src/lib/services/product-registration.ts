@@ -260,7 +260,6 @@ export async function listRegistrations(
     if (isSchemaMissing(error)) return [];
     throw error;
   }
-  const { samplingApproved } = await import("@/lib/supplier-request-sampling");
   const productIds = [
     ...new Set(requests.map((r) => r.productId).filter(Boolean)),
   ] as string[];
@@ -291,7 +290,6 @@ export async function listRegistrations(
         state: registrationState({
           productId: r.productId ?? null,
           sankhyaCode: product?.sankhyaCode ?? null,
-          sampleApproved: samplingApproved(r),
         }),
         name:
           product?.name ??
@@ -514,7 +512,6 @@ export async function registrationOverview(
   const store = getStore();
   const { getSettings } = await import("@/lib/settings");
   const { agreedConditions } = await import("./supplier-request-product");
-  const { samplingRequired } = await import("@/lib/supplier-request-sampling");
   const slaDays = (await getSettings()).purchaseRegistrationSlaDays;
   const all = [...open, ...done];
   const itemIds = [
@@ -580,14 +577,10 @@ export async function registrationOverview(
       ? userOf.get(r.registration.savedByUserId)
       : null;
     const owner = userOf.get(lot?.ownerUserId ?? r.createdByUserId) ?? null;
-    // O prazo corre do momento em que dá para cadastrar: a amostra aprovada
-    // (com "Necessita amostragem") ou a aprovação da cotação.
+    // O prazo corre da aprovação da cotação: o cadastro não espera a
+    // amostra (dono, 10/12/2026).
     const running = row.state === "to_register" || row.state === "to_send";
-    const sinceAt = !running
-      ? null
-      : samplingRequired(r) && r.sampling?.reviewedAt
-        ? r.sampling.reviewedAt
-        : (r.decidedAt ?? r.createdAt);
+    const sinceAt = !running ? null : (r.decidedAt ?? r.createdAt);
     const dueAt = sinceAt
       ? new Date(Date.parse(sinceAt) + slaDays * 86_400_000).toISOString()
       : null;
@@ -698,10 +691,8 @@ export async function registrationTaskRows(): Promise<SupplierRequest[]> {
     if (isSchemaMissing(error)) return [];
     throw error;
   }
-  const { samplingApproved } = await import("@/lib/supplier-request-sampling");
-  return rows.filter(
-    (r) => !!r.bookingItemId && !r.productId && samplingApproved(r),
-  );
+  // Com ou sem a amostra (dono, 10/12/2026): aprovado, já é para cadastrar.
+  return rows.filter((r) => !!r.bookingItemId && !r.productId);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -733,6 +724,11 @@ export interface RegistrationContext {
   state: RegistrationState;
   /** Foto do produto na balança (amostra ou ficha da cotação), se houver. */
   photoDocumentIds: string[];
+  /**
+   * A arte da Wellmix do SKU (Seleção de itens), à vista ao lado da foto
+   * (dono, 10/12/2026).
+   */
+  artDocumentId: string | null;
   /** Listas do Sankhya (linha, embalagem, unidades, marcas, país). */
   lookups: RegistrationLookups;
   lookupSources: Partial<Record<ListKind, string>>;
@@ -1158,7 +1154,6 @@ export async function registrationContext(
         return dictionary;
       });
   }
-  const { samplingApproved } = await import("@/lib/supplier-request-sampling");
   // Factory do book: o cadastro estimado pela planilha (pode ser o Supplier).
   const factory =
     lot?.supplierId && lot.supplierId !== supplier?.id
@@ -1232,9 +1227,9 @@ export async function registrationContext(
     state: registrationState({
       productId: request.productId ?? null,
       sankhyaCode: product?.sankhyaCode ?? null,
-      sampleApproved: samplingApproved(request),
     }),
     photoDocumentIds: [...new Set(photos)].slice(0, 12),
+    artDocumentId: request.variant?.artDocumentId ?? null,
     manager,
     chat: request.registrationChat ?? [],
     readOnly: !registers,
@@ -2161,7 +2156,7 @@ export async function registrationTaskDrafts(
         },
         link: `/app/product-registration/${r.id}`,
         dueAt: null,
-        sinceAt: r.sampling?.reviewedAt ?? r.decidedAt ?? r.createdAt,
+        sinceAt: r.decidedAt ?? r.createdAt,
         loadedAt: r.createdAt,
         ownerUserId: null,
       };

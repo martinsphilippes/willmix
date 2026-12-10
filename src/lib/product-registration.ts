@@ -1571,7 +1571,10 @@ export function productPatch(
 /* ------------------------------------------------------------------------ */
 
 export type RegistrationState =
-  /** Amostra ainda não aprovada: dá para preencher, não para cadastrar. */
+  /**
+   * Amostra ainda não aprovada. Não acontece mais (dono, 10/12/2026: o
+   * cadastro não espera a amostra); fica no tipo pelas telas e rótulos.
+   */
   | "waiting_sample"
   /** Pronto para cadastrar (sem produto ainda). */
   | "to_register"
@@ -1580,13 +1583,17 @@ export type RegistrationState =
   /** Com o CODPROD do Sankhya. */
   | "done";
 
+/**
+ * A situação do cadastro. Desde 10/12/2026 (dono) a aprovação da Wellmix já
+ * leva ao "Cadastrar o produto", com ou sem a amostra: a amostra trava só o
+ * pedido de compra (`samplingApproved` em docs/INQUIRY_ORDER.md).
+ */
 export function registrationState(input: {
   productId: string | null;
   sankhyaCode: string | null;
-  sampleApproved: boolean;
 }): RegistrationState {
   if (input.productId) return input.sankhyaCode ? "done" : "to_send";
-  return input.sampleApproved ? "to_register" : "waiting_sample";
+  return "to_register";
 }
 
 /* ------------------------------------------------------------------------ */

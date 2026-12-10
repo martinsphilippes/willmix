@@ -62,16 +62,6 @@ async function approvedRequest(id: string): Promise<SupplierRequest> {
   return request;
 }
 
-/**
- * Criar ou associar o produto só depois da amostra aprovada (decisão do
- * dono, 12/11/2026; docs/SUPPLIER_SAMPLING.md).
- */
-async function assertSampleApproved(request: SupplierRequest) {
-  const { samplingApproved } = await import("@/lib/supplier-request-sampling");
-  if (!samplingApproved(request))
-    throw new RequestProductError("request_product_sampling_pending");
-}
-
 /* ------------------------------------------------------------------------ */
 /* Busca (itens e produtos)                                                  */
 /* ------------------------------------------------------------------------ */
@@ -419,7 +409,6 @@ export async function createProductFromRequest(
   const request = await approvedRequest(requestId);
   if (request.productId)
     throw new RequestProductError("request_product_exists");
-  await assertSampleApproved(request);
   const name = clip(input.name, 160);
   if (!name) throw new RequestProductError("request_product_name_required");
   // "XPTO" é texto de exemplo, não nome (docs/PURCHASE_ORDER.md).
@@ -506,7 +495,6 @@ export async function linkRequestToProduct(
   const request = await approvedRequest(requestId);
   if (request.productId)
     throw new RequestProductError("request_product_exists");
-  await assertSampleApproved(request);
   const product = await store.get("products", input.productId);
   if (!product || !product.active)
     throw new RequestProductError("request_product_not_found");

@@ -321,6 +321,26 @@ export default async function ProductRegistrationDetailPage({
                   noPhoto: t("supplierRequests.table.noPhoto"),
                 }}
               />
+              {ctx.artDocumentId ? (
+                <figure className="shrink-0" data-registration-art>
+                  <PhotoGallery
+                    photos={[{ id: ctx.artDocumentId, label: null }]}
+                    name={t("productRegistration.header.art")}
+                    className="h-24 w-24"
+                    badge={false}
+                    labels={{
+                      title: t("productRegistration.header.art"),
+                      close: t("supplierRequests.table.close"),
+                      open: t("supplierRequests.table.photoOpen"),
+                      count: t("productRegistration.photos"),
+                      noPhoto: t("supplierRequests.table.noPhoto"),
+                    }}
+                  />
+                  <figcaption className="mt-1 text-center text-xs text-zinc-600">
+                    {t("productRegistration.header.art")}
+                  </figcaption>
+                </figure>
+              ) : null}
               <div className="min-w-0 flex-1 space-y-1.5 text-sm">
                 <p className="flex flex-wrap items-center gap-2">
                   <span data-registration-state={ctx.state}>
