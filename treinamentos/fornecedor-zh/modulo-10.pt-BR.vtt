@@ -1,281 +1,261 @@
 WEBVTT
 
 1
-00:00:00.450 --> 00:00:03.000
-Você já sabe fazer cada tarefa do pedido.
+00:00:00.450 --> 00:00:02.730
+Sinal confirmado, a produção começa.
 
 2
-00:00:03.320 --> 00:00:08.190
-Aqui você aprende a acompanhar um pedido
-inteiro, mesmo quando não há pendência.
+00:00:03.050 --> 00:00:06.996
+Aqui você aprende a informar a produção e
+a data de
 
 3
-00:00:08.540 --> 00:00:10.710
-E a registrar as certificações da sua
-fábrica.
+00:00:07.016 --> 00:00:10.360
+saída da carga, o ETD, e a mantê-la em
+dia.
 
 4
-00:00:11.060 --> 00:00:14.760
+00:00:10.710 --> 00:00:14.410
 Esta parte do portal abre numa próxima
 fase do go-live.
 
 5
-00:00:15.080 --> 00:00:18.180
+00:00:14.730 --> 00:00:17.830
 Quando ela abrir para você, funciona como
 mostramos aqui.
 
 6
-00:00:19.483 --> 00:00:21.163
-Primeiro: acompanhar os pedidos.
+00:00:19.130 --> 00:00:21.420
+Para começar: a produção e a data de
+saída.
 
 7
-00:00:22.464 --> 00:00:26.824
-Quando tudo o que dependia de você está
-feito, a lista de pendências fica vazia.
+00:00:22.732 --> 00:00:25.012
+Com o sinal confirmado, a produção começa.
 
 8
-00:00:27.144 --> 00:00:29.924
-Mas o pedido continua andando, e você pode
-acompanhar.
+00:00:25.332 --> 00:00:30.802
+O primeiro passo é seu: informar os dados
+da produção e a data de saída, o ETD.
 
 9
-00:00:30.277 --> 00:00:32.607
-No menu, abra o grupo "Pedido".
+00:00:31.122 --> 00:00:36.452
+Hoje esse passo ainda não aparece nas
+Pendências: o caminho é o aviso do sino.
 
 10
-00:00:34.018 --> 00:00:35.388
-E clique em "Pedidos".
+00:00:36.807 --> 00:00:38.277
+Clique no sino, no alto.
 
 11
-00:00:37.117 --> 00:00:40.907
-Esta tela mostra só os pedidos que esperam
-algo neste passo.
+00:00:39.861 --> 00:00:42.973
+O aviso "Pedido de compra número 1:
+produção liberada" diz
 
 12
-00:00:41.227 --> 00:00:42.687
-Agora, nenhum.
+00:00:42.993 --> 00:00:45.531
+que o sinal foi pago e a produção pode
+começar.
 
 13
-00:00:43.041 --> 00:00:46.711
-Para ver todos os seus pedidos, clique em
-"Lista de todos os pedidos".
+00:00:45.883 --> 00:00:48.243
+Na linha dele, clique em "Resolver".
 
 14
-00:00:48.291 --> 00:00:51.086
-A lista mostra todos os seus pedidos: a
-data, a
+00:00:49.796 --> 00:00:51.116
+O pedido abre.
 
 15
-00:00:51.106 --> 00:00:54.101
-situação, com quem está a vez, o prazo e
-os itens.
+00:00:51.436 --> 00:00:55.196
+As abas organizam o pedido: o cartão
+"Produção" fica em "Operação".
 
 16
-00:00:54.455 --> 00:00:58.062
-Com muitos pedidos, use os filtros do
-cabeçalho: por número,
+00:00:56.564 --> 00:00:58.194
+Aqui fica o cartão "Produção".
 
 17
-00:00:58.082 --> 00:01:01.105
-por produto, por marco, por situação ou
-por prazo.
+00:00:58.514 --> 00:01:02.904
+É nele que você informa a data prevista de
+saída da carga, o ETD.
 
 18
-00:01:01.459 --> 00:01:03.839
-Para abrir um pedido, clique no número
-dele.
+00:01:03.256 --> 00:01:07.966
+Em "Fornecedor é", diga se você é a
+fábrica ou uma revenda.
 
 19
-00:01:05.303 --> 00:01:08.653
-O número abre o documento do pedido, que é
-o contrato.
+00:01:08.286 --> 00:01:11.393
+Sendo revenda, informe também a fábrica e
+o
 
 20
-00:01:09.007 --> 00:01:12.997
-Para ver o pedido inteiro, use o link
-"Etapas e pendências do pedido".
+00:01:11.413 --> 00:01:14.686
+endereço dela, porque a inspeção acontece
+lá.
 
 21
-00:01:14.648 --> 00:01:20.638
-O pedido abre em abas: Resumo, Produtos,
-Marcos, Documentos, Operação e Financeiro.
+00:01:16.022 --> 00:01:20.792
+O início da produção entra sozinho: é o
+dia do contrato assinado.
 
 22
-00:01:20.958 --> 00:01:22.088
-Clique em "Marcos".
+00:01:21.147 --> 00:01:24.677
+No campo do ETD, informe a saída prevista.
 
 23
-00:01:23.476 --> 00:01:28.447
-A tabela mostra cada marco em que você
-atua ou acompanha, em dois blocos,
+00:01:27.016 --> 00:01:29.376
+E clique em "Salvar produção".
 
 24
-00:01:28.467 --> 00:01:33.116
-Pedido e Produção: a situação, o
-andamento, o prazo e com quem está.
+00:01:30.931 --> 00:01:32.181
+Produção salva.
 
 25
-00:01:33.436 --> 00:01:36.131
-Aqui, a inspeção já está concluída, e o
-embarque
+00:01:32.501 --> 00:01:36.548
+Mantenha essa data em dia: se o ETD mudar,
+corrija a data
 
 26
-00:01:36.151 --> 00:01:38.696
-segue em andamento, com a companhia
-marítima.
+00:01:36.568 --> 00:01:39.921
+com o motivo, como você vê no próximo
+capítulo.
 
 27
-00:01:39.051 --> 00:01:41.111
-A página do pedido só acompanha.
+00:01:41.230 --> 00:01:45.800
+Agora é com você: pause o vídeo e informe
+o ETD de um pedido.
 
 28
-00:01:41.431 --> 00:01:46.271
-A ação se faz na tela do passo: o ícone no
-fim da linha leva até ela.
+00:01:47.100 --> 00:01:49.520
+Agora: quando o ETD muda.
 
 29
-00:01:46.626 --> 00:01:50.577
-Logo abaixo ficam as partes do pedido com
-tela própria, cada uma com
+00:01:50.834 --> 00:01:53.894
+A produção atrasou e a carga vai sair
+depois.
 
 30
-00:01:50.597 --> 00:01:54.276
-"Abrir": a Ficha de compra, o documento do
-pedido e a produção.
+00:01:54.214 --> 00:01:57.804
+Volte ao cartão "Produção" pelo menu: abra
+o grupo "Produção".
 
 31
-00:01:54.632 --> 00:01:57.452
-Os arquivos do pedido ficam na aba
-"Documentos".
+00:01:59.165 --> 00:02:00.645
+E clique em "Produção".
 
 32
-00:01:58.979 --> 00:02:02.290
-A lista mostra os arquivos do pedido, com
-a data de
+00:02:02.217 --> 00:02:05.097
+Sem pendência, a lista começa vazia.
 
 33
-00:02:02.310 --> 00:02:04.989
-envio e se já foram vistos e confirmados.
+00:02:05.417 --> 00:02:09.437
+Clique em "Todos no passo": ali estão os
+seus pedidos em produção.
 
 34
-00:02:05.342 --> 00:02:07.812
-E para falar sobre este pedido, use
-"Conversar
+00:02:11.641 --> 00:02:14.601
+Na linha do pedido, clique em "Ver o
+pedido".
 
 35
-00:02:07.832 --> 00:02:09.672
-com a Wellmix", no alto da página.
+00:02:16.082 --> 00:02:21.762
+É o mesmo formulário do cartão "Produção",
+com o ETD que está valendo.
 
 36
-00:02:10.975 --> 00:02:15.755
-Agora é com você: pause o vídeo e
-acompanhe um pedido pelo menu.
+00:02:22.113 --> 00:02:23.903
+Informe a nova data de saída.
 
 37
-00:02:17.055 --> 00:02:18.885
-Agora: as certificações da fábrica.
+00:02:26.225 --> 00:02:30.435
+Em "Motivo da mudança do ETD", escreva por
+que a data mudou.
 
 38
-00:02:20.196 --> 00:02:22.790
-As certificações da fábrica ficam na Conta
-corrente, a
+00:02:30.755 --> 00:02:33.565
+Ele é obrigatório sempre que o ETD muda.
 
 39
-00:02:22.810 --> 00:02:24.746
-mesma tela em que você confirma o sinal.
+00:02:35.476 --> 00:02:37.836
+E clique em "Salvar produção".
 
 40
-00:02:25.066 --> 00:02:28.506
-Ela abre pela pendência do sinal, como no
-módulo 6.
+00:02:39.449 --> 00:02:40.299
+Salvo.
 
 41
-00:02:28.872 --> 00:02:32.173
-No fim da página fica o quadro
-"Certificações do fornecedor": as
+00:02:40.619 --> 00:02:44.455
+A mudança fica registrada em "Mudanças do
+ETD", e
 
 42
-00:02:32.193 --> 00:02:34.942
-certificações da fábrica, como a ISO e as
-auditorias.
+00:02:44.475 --> 00:02:47.229
+a Wellmix é avisada a cada mudança.
 
 43
-00:02:35.297 --> 00:02:41.307
-Para registrar uma, comece pelo tipo, que
-é obrigatório: a norma, como ISO 9001.
+00:02:48.534 --> 00:02:50.574
+Agora um cuidado.
 
 44
-00:02:43.793 --> 00:02:47.323
-Depois, o título do certificado, como está
-no documento.
+00:02:50.894 --> 00:02:54.354
+Voltei para antes da mudança, para mostrar
+o que acontece sem o motivo.
 
 45
-00:02:47.643 --> 00:02:50.073
-Neste exemplo, um sistema de gestão da
-qualidade.
+00:02:54.705 --> 00:02:57.385
+Veja: mudo o ETD para cinco dias depois.
 
 46
-00:02:51.993 --> 00:02:54.513
-O órgão emissor: a entidade que emitiu o
-certificado.
+00:02:59.707 --> 00:03:01.537
+E salvo sem escrever o motivo.
 
 47
-00:02:56.176 --> 00:02:58.566
-O número do certificado, igual ao do
-documento.
+00:03:03.003 --> 00:03:05.943
+Repare: o ETD voltou para a data anterior.
 
 48
-00:03:01.110 --> 00:03:02.460
-E a data de validade.
+00:03:06.263 --> 00:03:08.663
+Sem o motivo, nada foi gravado.
 
 49
-00:03:05.156 --> 00:03:08.646
-Escolha o documento: o PDF ou uma imagem
-do certificado.
+00:03:09.016 --> 00:03:12.516
+E "Mudanças do ETD" continua com uma
+mudança só.
 
 50
-00:03:10.051 --> 00:03:11.901
-E clique em "+ Registrar certificação".
+00:03:12.868 --> 00:03:16.968
+O motivo vai no campo "Motivo da mudança
+do ETD", logo abaixo da data.
 
 51
-00:03:13.650 --> 00:03:16.960
-A certificação aparece na lista como
-"Pendente".
+00:03:17.288 --> 00:03:20.808
+Informe a data de novo, escreva o motivo e
+salve.
 
 52
-00:03:17.280 --> 00:03:21.240
-Quem valida é a Wellmix: depois da
-conferência, a situação muda.
-
-53
-00:03:22.555 --> 00:03:23.525
+00:03:22.110 --> 00:03:23.080
 Sua vez.
 
+53
+00:03:23.400 --> 00:03:27.310
+Pause o vídeo e mude o ETD de um pedido,
+com o motivo.
+
 54
-00:03:23.845 --> 00:03:26.685
-Pause o vídeo e registre uma certificação
-da fábrica.
+00:03:28.610 --> 00:03:32.265
+Resumindo: você informa a produção e o ETD
+no cartão
 
 55
-00:03:27.989 --> 00:03:32.956
-Resumindo: pelo menu "Pedido", "Pedidos",
-você acompanha qualquer pedido, etapa
+00:03:32.285 --> 00:03:35.960
+"Produção", e toda mudança da data vai com
+o motivo.
 
 56
-00:03:32.976 --> 00:03:37.269
-por etapa, e registra as certificações da
-fábrica na Conta corrente.
+00:03:36.310 --> 00:03:39.050
+Agora responda ao quiz deste módulo.
 
 57
-00:03:37.619 --> 00:03:41.669
-Com isso, você viu o caminho do book ao
-embarque.
-
-58
-00:03:41.989 --> 00:03:44.169
-Responda ao quiz deste módulo.
-
-59
-00:03:44.489 --> 00:03:49.959
-O próximo mostra dois casos especiais: a
-compra EXW e a compra programada.
+00:03:39.370 --> 00:03:41.380
+No próximo, o relatório de inspeção.

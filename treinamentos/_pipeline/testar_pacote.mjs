@@ -13,6 +13,21 @@ const pasta = path.resolve(process.argv[2] ?? ".");
 const dados = JSON.parse(fs.readFileSync(path.join(pasta, "assets", "dados.js"), "utf8").replace(/^window\.TREINO = /, "").replace(/;\s*$/, ""));
 const falhas = [];
 let oks = 0;
+// Textos do player na língua do pacote (pacote/textos.<idioma>.json, como o empacotar.py troca);
+// no português, o próprio texto. Trecho de uma chave em HTML: o texto na mesma posição entre as marcas.
+const papelJson = path.join(pasta, "papel.json");
+const idioma = (fs.existsSync(papelJson) && JSON.parse(fs.readFileSync(papelJson, "utf8")).conta?.idioma) || "pt";
+const TX = idioma === "pt" ? {} : JSON.parse(fs.readFileSync(new URL(`./pacote/textos.${idioma}.json`, import.meta.url), "utf8")).player ?? {};
+function T(pt) {
+  if (pt in TX) return TX[pt];
+  for (const [k, v] of Object.entries(TX)) {
+    if (!k.includes(`>${pt}<`)) continue;
+    const ks = k.split(/(<[^>]*>)/), vs = v.split(/(<[^>]*>)/);
+    if (ks.length === vs.length) return vs[ks.indexOf(pt)];
+  }
+  return pt;
+}
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const conferir = (ok, msg) => { console.log(`${ok ? "ok  " : "FALHA"} ${msg}`); if (ok) oks++; else falhas.push(msg); };
 
 // Clique num ponto da tela parada (coordenadas de 1920×1080); o locator rola a página até ele.
@@ -38,7 +53,7 @@ async function responder(page, q, certo) {
         await page.locator(".ordem li").nth(pos).locator("button").first().click();
       }
     }
-    await page.getByRole("button", { name: /^(Conferir|Confirmar) a ordem$/ }).click();
+    await page.getByRole("button", { name: new RegExp(`^(${esc(T("Conferir a ordem"))}|${esc(T("Confirmar a ordem"))})$`) }).click();
   }
   await page.locator(".retorno").waitFor();
 }
@@ -46,29 +61,29 @@ async function responder(page, q, certo) {
 /** Quiz: erra a primeira de propósito e acerta as outras; a errada volta; nota = (n-1)/n. */
 async function testarQuiz(page, m, rotulo, { errarTudo = false } = {}) {
   const qs = m.quiz.perguntas;
-  await page.getByRole("button", { name: "Começar" }).click();
+  await page.getByRole("button", { name: T("Começar"), exact: true }).click();
   for (let i = 0; i < qs.length; i++) {
     await responder(page, qs[i], i !== 0);
     const txt = await page.locator(".retorno strong").textContent();
-    if (i === 0) conferir(txt === "Ainda não.", `${rotulo} quiz: resposta errada mostra o porquê`);
-    if (i === 1) conferir(txt === "Certo.", `${rotulo} quiz: resposta certa confirma`);
+    if (i === 0) conferir(txt === T("Ainda não."), `${rotulo} quiz: resposta errada mostra o porquê`);
+    if (i === 1) conferir(txt === T("Certo."), `${rotulo} quiz: resposta certa confirma`);
     if (i === 0 && !m.final) conferir((await page.locator(".retorno .secundario").count()) === (qs[0].rever != null ? 1 : 0), `${rotulo} quiz: retorno traz o link “Rever no vídeo”`);
     await page.locator(".retorno .primario").click();
   }
-  conferir((await page.locator(".q .conta").textContent()).startsWith("Revisão"), `${rotulo} quiz: a pergunta errada volta no fim`);
+  conferir((await page.locator(".q .conta").textContent()).startsWith(T("Revisão · ")), `${rotulo} quiz: a pergunta errada volta no fim`);
   await responder(page, qs[0], true);
   await page.locator(".retorno .primario").click();
   const nota = await page.locator(".nota").textContent();
   const esperado = Math.round(((qs.length - 1) / qs.length) * 100) + "%";
   conferir(nota === esperado, `${rotulo} quiz: nota da primeira tentativa (${nota}, esperado ${esperado})`);
   conferir((await page.locator(".rever li").count()) === 1, `${rotulo} quiz: a tela final lista o que rever`);
-  conferir((await page.locator(".q h2").textContent()).startsWith(qs.length - 1 >= qs.length * m.quiz.corte ? "Aprovado" : "Ainda não"), `${rotulo} quiz: aprovação pela nota de corte`);
+  conferir((await page.locator(".q h2").textContent()).startsWith(qs.length - 1 >= qs.length * m.quiz.corte ? T("Aprovado: você acertou ") : T("Ainda não: você acertou ")), `${rotulo} quiz: aprovação pela nota de corte`);
   if (errarTudo) { // segunda rodada: erra tudo → reprovado
-    await page.getByRole("button", { name: "Refazer o quiz" }).click();
-    await page.getByRole("button", { name: "Começar" }).click();
+    await page.getByRole("button", { name: T("Refazer o quiz") }).click();
+    await page.getByRole("button", { name: T("Começar"), exact: true }).click();
     for (let i = 0; i < qs.length; i++) { await responder(page, qs[i], false); await page.locator(".retorno .primario").click(); }
     for (let i = 0; i < qs.length; i++) { await responder(page, qs[i], true); await page.locator(".retorno .primario").click(); }
-    conferir((await page.locator(".nota").textContent()) === "0%" && (await page.locator(".q h2").textContent()).startsWith("Ainda não"), `${rotulo} quiz: errando tudo, nota 0% e reprovado`);
+    conferir((await page.locator(".nota").textContent()) === "0%" && (await page.locator(".q h2").textContent()).startsWith(T("Ainda não: você acertou ")), `${rotulo} quiz: errando tudo, nota 0% e reprovado`);
   }
 }
 
@@ -116,19 +131,19 @@ async function testarModulo(page, m, modo, completo) {
       const q = s.passos[i], cx = q.caixa;
       if (i === 0) {
         await clicarEm(page, "#sim-img", cx.x > 960 ? 60 : 1860, cx.y > 540 ? 40 : 1000);
-        conferir((await page.locator("#sim-dica").textContent()).startsWith("Ainda não"), `${R} simulação “${s.titulo}”: clique errado dá dica e mantém o passo`);
-        conferir((await page.locator("#sim-passo").textContent()).startsWith("Passo 1 "), `${R} simulação: continua no passo 1 depois do erro`);
+        conferir((await page.locator("#sim-dica").textContent()).startsWith(T("Ainda não. Dica: ")), `${R} simulação “${s.titulo}”: clique errado dá dica e mantém o passo`);
+        conferir((await page.locator("#sim-passo").textContent()).startsWith(T("Passo ") + "1 "), `${R} simulação: continua no passo 1 depois do erro`);
       }
       await clicarEm(page, "#sim-img", cx.x + cx.w / 2, cx.y + cx.h / 2);
       if (q.tipo === "digitar") {
         await page.locator("#sim-digitar:not([hidden])").waitFor();
         await page.fill("#sim-campo", "texto errado"); await page.click("#sim-digitar button");
-        conferir((await page.locator("#sim-dica").textContent()).includes("Confira o texto"), `${R} simulação: texto errado não avança`);
+        conferir((await page.locator("#sim-dica").textContent()).includes(T("Confira o texto: é preciso digitar exatamente “")), `${R} simulação: texto errado não avança`);
         await page.fill("#sim-campo", q.valor); await page.click("#sim-digitar button");
       }
       await dormir(800);
     }
-    conferir((await page.locator("#sim-passo").textContent()) === "Concluído", `${R} simulação “${s.titulo}” chega ao fim (${s.passos.length} passos)`);
+    conferir((await page.locator("#sim-passo").textContent()) === T("Concluído"), `${R} simulação “${s.titulo}” chega ao fim (${s.passos.length} passos)`);
   }
 
   await page.evaluate(() => window.__treinoTeste.aba("quiz"));
@@ -147,7 +162,7 @@ async function testarModulo(page, m, modo, completo) {
 // ("Resposta registrada."); a nota só aparece no fim. Responde tudo certo e espera 100%.
 async function testarQuizFinal(page, fim) {
   await dormir(800);
-  await page.getByRole("button", { name: /Começar a tentativa 1/ }).click();
+  await page.getByRole("button", { name: new RegExp(esc(T("Começar a tentativa ")) + "1") }).click();
   await dormir(600);
   let n = 0;
   for (;;) {
@@ -159,10 +174,10 @@ async function testarQuizFinal(page, fim) {
     n++;
     const prox = page.locator(".retorno .primario");
     await prox.waitFor({ timeout: 5000 });
-    if (n === 1) conferir((await page.locator(".retorno").textContent()).includes("Resposta registrada"), "quiz final: não mostra o gabarito (“Resposta registrada.”)");
+    if (n === 1) conferir((await page.locator(".retorno").textContent()).includes(T("Resposta registrada.")), "quiz final: não mostra o gabarito (“Resposta registrada.”)");
     const txt = await prox.textContent();
     await prox.click();
-    if (txt.includes("Ver resultado") || n > 20) break;
+    if (txt.includes(T("Ver resultado")) || n > 20) break;
     await dormir(650);
   }
   await dormir(500);
