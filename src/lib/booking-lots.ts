@@ -35,6 +35,8 @@ export const BOOKING_ITEM_REQUIRED = [
   "packageType",
   "material",
   "moq",
+  // FUNCTION / BATTERY / 110 / 220: obrigatório desde 10/12/2026 (dono).
+  "powerDetail",
   // NCM: por aproximação com o cadastro ou preenchido pelo despachante.
   "ncm",
 ] as const satisfies readonly (keyof BookingItem)[];
@@ -402,6 +404,31 @@ export function bulkValueValid(
   } catch {
     return false;
   }
+}
+
+/**
+ * FUNCTION / BATTERY / 110 / 220 sem energia: obrigatório no book desde
+ * 10/12/2026, o item sem energia leva "N/A", "Não", "Sem"... Esse texto não
+ * é um tipo de alimentação (não vai para o Cadastrar produto).
+ */
+export function isNoPowerDetail(value: string | null | undefined): boolean {
+  const v = (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toUpperCase()
+    .replace(/[\s./_-]+/g, "");
+  return [
+    "",
+    "NA",
+    "NAO",
+    "NO",
+    "NONE",
+    "SEM",
+    "NENHUM",
+    "NENHUMA",
+    "无",
+  ].includes(v);
 }
 
 /** Campos obrigatórios que faltam no item (o tamanho vale como capacidade). */

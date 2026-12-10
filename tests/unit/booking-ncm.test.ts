@@ -25,6 +25,7 @@ let supplierA: User;
 let lineId: string;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "SUPPLIER NAME",
   "DATE",
   "SKU",
@@ -46,6 +47,7 @@ const HEADER = [
   "MOQ",
 ];
 const row = (sku: string, desc: string) => [
+  "USB",
   "Shenzhen Supplier A",
   "2026.10.13",
   sku,

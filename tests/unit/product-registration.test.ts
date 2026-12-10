@@ -693,6 +693,7 @@ describe("tela Cadastrar produto", () => {
   });
 
   const HEADER = [
+    "FUNCTION/BATTERY/110/220",
     "SUPPLIER NAME",
     "DATE",
     "SKU",
@@ -724,6 +725,7 @@ describe("tela Cadastrar produto", () => {
             cells: [
               HEADER,
               [
+                "N/A",
                 "Shenzhen Supplier A",
                 "2026.10.13",
                 sku,

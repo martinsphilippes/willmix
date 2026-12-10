@@ -1,4 +1,5 @@
 import { parseNumberInput } from "@/lib/number-input";
+import { isNoPowerDetail } from "@/lib/booking-lots";
 
 /*
  * Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
@@ -1249,7 +1250,10 @@ export function prefillValues(source: RegistrationSource): RegistrationValues {
       source.capacityMl === null || source.capacityMl === undefined
         ? undefined
         : `${shown(source.capacityMl)}ML`,
-    powerType: source.powerDetail ?? undefined,
+    // "N/A", "Não"... no book: sem energia, não é tipo de alimentação.
+    powerType: isNoPowerDetail(source.powerDetail)
+      ? undefined
+      : (source.powerDetail ?? undefined),
     [nameKey("packageType")]: source.packageType ?? undefined,
     piecesPerPackage: shown(source.piecesPerPackage, 0),
     height: shown(meters(source.heightCm)),

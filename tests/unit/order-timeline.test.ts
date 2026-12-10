@@ -50,6 +50,7 @@ let catalog: User;
 let ocp: User;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "SUPPLIER NAME",
   "DATE",
   "SKU",
@@ -72,6 +73,7 @@ const HEADER = [
   "PURCHASE QTY IN PCS",
 ];
 const row = (sku: string) => [
+  "USB",
   "Shenzhen Supplier A",
   "2026.10.13",
   sku,
