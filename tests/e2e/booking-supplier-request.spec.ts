@@ -645,7 +645,8 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // Marcada, a amostragem abre, esperando o responsável pelo booking.
   await expect(page.locator("[data-sampling=pending]")).toBeVisible();
   await expect(page.locator("[data-sampling-upload]")).toHaveCount(0);
-  // Produto e pedido de compra só depois da amostra aprovada; prazo de 1 dia.
+  // O pedido de compra só depois da amostra aprovada (o cadastro não espera,
+  // dono, 10/12/2026); prazo de 1 dia.
   await expect(
     page.locator("[data-request-product-waits-sample]"),
   ).toBeVisible();

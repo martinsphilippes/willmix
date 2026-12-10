@@ -391,6 +391,7 @@ export const pt = {
     "obrigatório; em vermelho, o que falta preencher ou escolher",
   "productRegistration.field.sankhyaCode": "Código Sankhya (CODPROD)",
   "productRegistration.header.otherPhotos": "Outras fotos do item",
+  "productRegistration.header.art": "Arte da Wellmix",
   "productRegistration.manager.source.product": "GP do produto cadastrado",
   "productRegistration.manager.source.lock": "Quem travou o book",
   "productRegistration.manager.source.request":
@@ -800,6 +801,7 @@ export const en = {
     "required; in red, what is still missing",
   "productRegistration.field.sankhyaCode": "Sankhya code (CODPROD)",
   "productRegistration.header.otherPhotos": "Other photos of the item",
+  "productRegistration.header.art": "Wellmix artwork",
   "productRegistration.manager.source.product": "PM of the registered product",
   "productRegistration.manager.source.lock": "Who locked the book",
   "productRegistration.manager.source.request":
@@ -1200,6 +1202,7 @@ export const zh = {
   "productRegistration.requiredLegend": "必填；红色为尚未填写或选择的字段",
   "productRegistration.field.sankhyaCode": "Sankhya 编码（CODPROD）",
   "productRegistration.header.otherPhotos": "该商品的其他照片",
+  "productRegistration.header.art": "Wellmix 设计稿",
   "productRegistration.manager.source.product": "已登记产品的产品经理",
   "productRegistration.manager.source.lock": "锁定该 Book 的人",
   "productRegistration.manager.source.request": "在选品中保存选择的人",

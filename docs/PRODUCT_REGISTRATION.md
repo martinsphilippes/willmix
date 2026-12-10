@@ -389,3 +389,13 @@ A certificadora precisa de dados que o Sankhya não tem (docs/CERTIFICATION.md, 
 - O Sim/Não começa em branco ("—"): sem resposta, o memorial continua pedindo a resposta no passo Certificação; nunca vira "Não" sozinho.
 - Não são obrigatórias para cadastrar e não contam na completude do cadastro (`memorial` no campo).
 - O memorial do pedido lê as respostas pelo mesmo id, com a origem "Cadastrar produto".
+
+## O cadastro não espera a amostra; arte à vista (dono, 10/12/2026)
+
+Vale por cima das linhas acima que falam de "Esperando a amostra" (situação, pendência, prazo e card).
+
+- **Aprovado pela Wellmix, é para cadastrar**, com ou sem "Necessita amostragem" e com a amostra ainda pendente: a situação é **A cadastrar** (`registrationState` não devolve mais `waiting_sample`; o valor fica no tipo e nos rótulos), a pendência "Cadastrar o produto" nasce na aprovação e acende o contador do menu, e o prazo corre da aprovação da cotação. Criar ou associar o produto também não espera a amostra (`supplier-request-product.ts` sem a trava `request_product_sampling_pending`).
+- **A amostra continua travando o pedido de compra**: o item aprovado só entra no pedido (Consulta → "Criar pedido", `inquiryItemState`, e `listPurchaseCandidates`) depois da amostra aprovada. O aviso da Consulta diz isso ("O pedido de compra fica liberado depois que a Wellmix aprovar a amostra; o cadastro do produto não espera por ela").
+- **Arte da Wellmix ao lado da foto** no cabeçalho do produto (`RegistrationContext.artDocumentId` = `supplier_requests.variant.artDocumentId`, a arte do SKU gravada na Seleção de itens; `data-registration-art`), com o mesmo tamanho e ampliação da foto principal.
+
+Testes: `tests/unit/product-registration.test.ts` (A cadastrar e pendência com a amostra pendente) e `tests/unit/supplier-request-sampling.test.ts` (produto antes da amostra; o pedido de compra só depois).

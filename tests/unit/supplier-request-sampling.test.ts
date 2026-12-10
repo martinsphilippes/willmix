@@ -352,7 +352,7 @@ describe("prazo e bloqueio da amostragem (decisões do dono, 12/11/2026)", () =>
     expect(lib.samplingDueAt(rejected)).toBe("2026-11-15T08:00:00.000Z");
   });
 
-  it("produto e pedido de compra só depois da amostra aprovada; atraso avisa uma vez", async () => {
+  it("o produto não espera a amostra; o pedido de compra sim; atraso avisa uma vez", async () => {
     const product = await import("@/lib/services/supplier-request-product");
     const po = await import("@/lib/services/purchase-order");
     const request = await approvedRequest();
@@ -368,20 +368,17 @@ describe("prazo e bloqueio da amostragem (decisões do dono, 12/11/2026)", () =>
     const line = (
       await getStore().list("product_lines", { filter: { active: true } })
     )[0];
-    await expect(
-      product.createProductFromRequest(admin, request.id, {
-        name: "Caneca amostra",
-        lineId: line.id,
-        itemIds: [request.bookingItemId],
-      }),
-    ).rejects.toThrow("request_product_sampling_pending");
-    const someProduct = (await getStore().list("products"))[0];
-    await expect(
-      product.linkRequestToProduct(admin, request.id, {
-        productId: someProduct.id,
-        itemIds: [],
-      }),
-    ).rejects.toThrow("request_product_sampling_pending");
+    // Cadastro com a amostra pendente (dono, 10/12/2026).
+    await product.createProductFromRequest(admin, request.id, {
+      name: "Caneca amostra",
+      lineId: line.id,
+      itemIds: [request.bookingItemId],
+    });
+    const isCandidate = async () =>
+      ((await po.listPurchaseCandidates(admin)) ?? []).some((g) =>
+        g.candidates.some((c) => c.request.id === request.id),
+      );
+    expect(await isCandidate()).toBe(false);
 
     // Passou do prazo: avisa o responsável e quem abriu, uma vez só.
     const later = new Date(Date.now() + 2 * 86_400_000);
@@ -391,14 +388,9 @@ describe("prazo e bloqueio da amostragem (decisões do dono, 12/11/2026)", () =>
     expect(stored.sampling?.lateNotifiedAt).toBeTruthy();
     expect(again).toBe(0);
 
-    // Amostra aprovada: libera o produto, e ele entra no pedido de compra.
+    // Amostra aprovada: o produto entra no pedido de compra.
     const { approveSample } = await import("./helpers/sampling");
     await approveSample(admin, request.id);
-    await product.createProductFromRequest(admin, request.id, {
-      name: "Caneca amostra",
-      lineId: line.id,
-      itemIds: [request.bookingItemId],
-    });
     const groups = await po.listPurchaseCandidates(admin);
     expect(
       groups!.some((g) =>
