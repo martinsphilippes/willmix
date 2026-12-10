@@ -54,3 +54,15 @@ Regras:
 - Notificação push (pendência nova, mensagem) para quem instalou.
 - Fotos tiradas sem rede na fábrica, enviadas quando a conexão voltar.
 - Telas de abertura (splash) próprias para iPhone/iPad.
+
+## 7. Abas dentro do portal instalado (dono, 10/12/2026)
+
+Pedido do dono: aberto pelo ícone da tela de início, o portal fica numa janela sem a barra do navegador e perde as abas para ver dois lugares em paralelo.
+
+- **Abrir**: no aplicativo instalado, Ctrl + clique (⌘ + clique no Mac) ou o botão do meio do mouse num link do portal abre a tela numa aba na barra vermelha, à direita de "Portal" e antes de "Visão". Como no navegador, a aba nasce em segundo plano; com Shift junto, já abre à vista. O mesmo clique dentro de uma aba abre outra.
+- **Usar**: a primeira aba ("Principal", com o título da tela) é a janela de sempre; cada outra aba tem o seu menu e a sua tela, e trocar de aba não perde o que está aberto em cada uma (filtros, rolagem, formulário). Navegar pela janela principal (logo, sino, mensagens) volta para ela.
+- **Fechar**: o "×" da aba ou o botão do meio sobre ela. Até 8 abas além da principal; recarregar a janela mantém as abas (por janela, `sessionStorage`).
+- **No navegador comum nada muda**: o próprio navegador abre a aba.
+- Só telas do portal (`/app…`) abrem numa aba; arquivos, planilhas, PDFs e sites de fora seguem como antes.
+
+Como está montado: cada aba é o portal num quadro (iframe) da mesma origem; o script `TAB_BOOT` do `<head>` marca `<html data-wm-tab>` dentro do quadro e o `globals.css` esconde ali o cabeçalho e o convite de instalar (`--wm-header` = 0). Regras puras em `src/lib/portal-tabs.ts` (teste `tests/unit/portal-tabs.test.ts`), componente `src/components/portal-tabs.tsx` no cabeçalho de `src/app/app/layout.tsx`, textos em `src/i18n/modules/portal-tabs.ts`, E2E em `tests/e2e/portal-tabs.spec.ts` (o teste liga as abas no navegador comum com `localStorage["wm.tabs.force"] = "1"`). A abertura animada nunca toca dentro de uma aba.
