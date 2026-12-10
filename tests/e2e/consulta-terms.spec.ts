@@ -110,6 +110,9 @@ test("preço por cor, mudança na Consulta e Seleção refeita", async ({
   await expect(
     modal.locator(`[data-consulta-containers-row="${azulId}"]`),
   ).toContainText("AZUL CLARO");
+  // O modal largo (dono, 10/12/2026): mais que a caixa "lg" de 48rem.
+  const box = await page.locator("dialog[open]").boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(800);
   const cell = modal.locator(`[data-consulta-containers-cell^="${azulId}:"]`);
   await cell.first().fill("10");
   await page.screenshot({

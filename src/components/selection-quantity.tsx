@@ -357,6 +357,11 @@ export function fieldUnits<T extends { withNext?: boolean }>(
 /** A carga de um produto para a Composição de containers. */
 export interface SelectionLoad {
   pieces: number[];
+  /**
+   * Data de cada programação (vazia sem programação): a Composição soma os
+   * produtos da consulta conjunta pela data (dono, 10/12/2026).
+   */
+  dates?: string[];
   masterCartonQty: number | null;
   cbmPerCarton: number | null;
   containerCode: string | null;
@@ -546,6 +551,7 @@ export function SelectionQuantity({
   // O que a última renderização mostrou: as rodadas da tela, o `apply` da
   // programação e a divisão por cor (para editar a partir dela).
   const liveRef = useRef<number[]>([]);
+  const datesRef = useRef<string[]>([]);
   const applyRef = useRef<((q: number[]) => void) | null>(null);
   const shownRef = useRef<{
     itemId: string;
@@ -763,6 +769,7 @@ export function SelectionQuantity({
     const load: SelectionLoad | null = item
       ? {
           pieces: [...live],
+          dates: liveRef.current.length ? [...datesRef.current] : [],
           masterCartonQty: item.masterCartonQty ?? null,
           cbmPerCarton: item.cbmPerCarton ?? null,
           containerCode: container || null,
@@ -2234,7 +2241,11 @@ export function SelectionQuantity({
                 kind: liveRef.current.length ? "add" : "generate",
               });
           }}
-          after={colorPreview}
+          after={(live, dates) => {
+            // As datas da programação na tela, para a Composição.
+            datesRef.current = dates;
+            return colorPreview(live, dates);
+          }}
           fixed={fixedPlan}
           aside={scheduleAside}
         />

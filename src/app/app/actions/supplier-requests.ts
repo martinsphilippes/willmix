@@ -1001,3 +1001,37 @@ export async function editConsultaQuantitiesAction(form: FormData) {
     return withQuery(back, "quantities", String(changed));
   });
 }
+
+/**
+ * Data da 1ª programação e intervalo de todos os itens da consulta (dono,
+ * 10/12/2026): pelo modal "Containers e programações" da Consulta ou pela
+ * aba "Com Solicitação Aberta" da Seleção de itens (volta para a tela de
+ * onde veio).
+ */
+export async function editConsultaScheduleAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  const rawBack = str(form, "back");
+  const back =
+    rawBack.startsWith("/app/booking/selection") && !rawBack.includes("//")
+      ? rawBack
+      : `/app/supplier-requests/${id}`;
+  await run(back, async () => {
+    const firstDate = z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .parse(str(form, "firstDate") || undefined);
+    const rawInterval = str(form, "intervalDays");
+    const intervalDays = rawInterval
+      ? z.coerce.number().int().min(0).max(365).parse(rawInterval)
+      : undefined;
+    const { editConsultaSchedule } =
+      await import("@/lib/services/supplier-request-terms");
+    const { changed, single } = await editConsultaSchedule(user, id, {
+      firstDate,
+      intervalDays,
+    });
+    return withQuery(back, "rescheduled", `${changed}-${single}`);
+  });
+}

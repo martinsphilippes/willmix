@@ -35,7 +35,7 @@ export const pt = {
   "consultaContainers.hint":
     "O preenchimento de cada container em cada programação com os produtos da consulta (os cancelados ficam de fora).",
   "consultaContainers.hintEdit":
-    "Ajuste as caixas master de cada produto em cada programação para encher os containers; a composição abaixo acompanha. Ao gravar, cada item mudado volta para o fornecedor responder, e a escolha da Seleção acompanha.",
+    "Ajuste as caixas master de cada produto em cada programação (ou o % do container que ele ocupa, abaixo das caixas) para encher os containers; a composição abaixo acompanha. Ao gravar, cada item mudado volta para o fornecedor responder, e a escolha da Seleção acompanha.",
   "consultaContainers.unchanged": "Nada mudou ainda.",
   "consultaContainers.saved":
     "Quantidades gravadas: {n} item(ns) mudaram e voltaram para o fornecedor responder.",
@@ -72,7 +72,7 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaContainers.hint":
     "How each container is filled in each schedule by the inquiry's products (cancelled ones are left out).",
   "consultaContainers.hintEdit":
-    "Adjust each product's master cartons in each schedule to fill the containers; the composition below follows. On save, each changed item goes back to the supplier to answer, and the Selection choice follows.",
+    "Adjust each product's master cartons in each schedule (or the % of the container it takes, below the cartons) to fill the containers; the composition below follows. On save, each changed item goes back to the supplier to answer, and the Selection choice follows.",
   "consultaContainers.unchanged": "Nothing changed yet.",
   "consultaContainers.saved":
     "Quantities saved: {n} item(s) changed and went back to the supplier to answer.",
@@ -108,7 +108,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaContainers.hint":
     "询价产品在每个交货计划中填充每个集装箱的情况（已取消的不计）。",
   "consultaContainers.hintEdit":
-    "调整每个产品在每个交货计划中的外箱数以装满集装箱；下方的组成会随之更新。保存后，每个修改的项目退回供应商重新回复，选品中的选择同步更新。",
+    "调整每个产品在每个交货计划中的外箱数（或外箱数下方的集装箱占比 %）以装满集装箱；下方的组成会随之更新。保存后，每个修改的项目退回供应商重新回复，选品中的选择同步更新。",
   "consultaContainers.unchanged": "尚无修改。",
   "consultaContainers.saved":
     "数量已保存：{n} 个项目有变化，已退回供应商回复。",

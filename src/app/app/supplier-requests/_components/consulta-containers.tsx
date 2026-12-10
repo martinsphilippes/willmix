@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { cartonsForShare } from "@/lib/consulta-rounds";
 import { CompositionSourceProvider } from "@/components/composition-source";
 import {
   ContainerComposition,
@@ -58,6 +59,10 @@ export interface ConsultaContainersLabels {
   save: string;
   saving: string;
   unchanged: string;
+  /** "% do container" (o ajuste fino linha a linha). */
+  share: string;
+  /** "{product}: % do container na programação {n}" (leitor de tela). */
+  shareOf: string;
   intl: string;
 }
 
@@ -71,7 +76,13 @@ export function ConsultaContainers({
   canEdit,
   labels,
   composition,
+  tools,
 }: {
+  /**
+   * Os auxiliares acima da tabela (data da 1ª programação e intervalo de
+   * todos os itens), com formulários próprios: ficam fora deste.
+   */
+  tools?: ReactNode;
   anchorId: string;
   rows: ConsultaContainerRow[];
   /** Data de cada programação da consulta (vazia na entrega única). */
@@ -116,9 +127,32 @@ export function ConsultaContainers({
       const c = cartonsOf(r, qty[r.id]?.[i] ?? 0);
       return sum + (c !== null && r.cbmPerCarton ? c * r.cbmPerCarton : 0);
     }, 0);
+  // O percentual digitado vale enquanto o campo está em uso (a conta em
+  // caixas inteiras arredonda; o campo não pula enquanto se digita).
+  const [shareEdit, setShareEdit] = useState<Record<string, string>>({});
+  const shareOf = (r: ConsultaContainerRow, q: number) => {
+    const c = cartonsOf(r, q);
+    return container && c !== null && r.cbmPerCarton
+      ? ((c * r.cbmPerCarton) / container.capacityCbm) * 100
+      : null;
+  };
+  const setShare = (r: ConsultaContainerRow, i: number, raw: string) => {
+    setShareEdit((prev) => ({ ...prev, [`${r.id}:${i}`]: raw }));
+    if (!container || !r.masterQty) return;
+    const percent = Number(raw.replace(",", ".").replace(/[^\d.]/g, ""));
+    const cartons = cartonsForShare(
+      percent,
+      container.capacityCbm,
+      r.cbmPerCarton,
+    );
+    if (cartons === null) return;
+    setUnits(r, i, cartons * r.masterQty);
+  };
   const setCell = (r: ConsultaContainerRow, i: number, raw: string) => {
     const n = digits(raw);
-    const units = r.masterQty && r.masterQty > 0 ? n * r.masterQty : n;
+    setUnits(r, i, r.masterQty && r.masterQty > 0 ? n * r.masterQty : n);
+  };
+  const setUnits = (r: ConsultaContainerRow, i: number, units: number) => {
     setQty((prev) => {
       const next = [...(prev[r.id] ?? r.rounds)];
       next[i] = units;
@@ -129,169 +163,215 @@ export function ConsultaContainers({
     "px-2 py-1.5 text-left text-xs font-semibold whitespace-nowrap text-zinc-600";
   const td = "border-t border-zinc-100 px-2 py-1.5 align-middle text-sm";
   return (
-    <form
-      action={editConsultaQuantitiesAction}
-      className="space-y-4"
-      data-consulta-containers
-    >
-      <input type="hidden" name="id" value={anchorId} />
-      <input
-        type="hidden"
-        name="lines"
-        value={JSON.stringify(
-          changed.map((r) => ({
-            id: r.id,
-            rounds: (qty[r.id] ?? r.rounds).filter((_, i) => r.present[i]),
-          })),
-        )}
-      />
-      <p className="text-xs text-zinc-600">
-        {canEdit ? labels.hintEdit : labels.hint}
-      </p>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-max border-collapse">
-          <thead>
-            <tr>
-              <th className={th}>{labels.product}</th>
-              {Array.from({ length: rounds }, (_, i) => {
-                const d = dateOf(i);
-                return (
-                  <th key={i} className={cx(th, "text-right")}>
-                    {rounds === 1 && !d
-                      ? labels.single
-                      : labels.roundN.replace("{n}", String(i + 1))}
-                    {d ? (
-                      <span className="block font-normal text-zinc-500">
-                        {fmtDate(d)}
-                      </span>
-                    ) : null}
-                  </th>
-                );
-              })}
-              <th className={cx(th, "text-right")}>{labels.total}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const values = qty[r.id] ?? r.rounds;
-              const total = values.reduce((s, q) => s + q, 0);
-              const boxes = r.masterQty && r.masterQty > 0;
-              return (
-                <tr key={r.id} data-consulta-containers-row={r.id}>
-                  <td className={td}>
-                    <span className="flex items-center gap-2">
-                      {r.photoId ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={`/api/files/${r.photoId}?thumb=1`}
-                          alt=""
-                          className="h-8 w-8 shrink-0 rounded object-cover ring-1 ring-zinc-200"
-                        />
-                      ) : null}
-                      <span className="block max-w-64 whitespace-normal">
-                        <span className="text-xs text-zinc-500">
-                          {r.label}{" "}
+    <div className="space-y-4">
+      {tools}
+      <form
+        action={editConsultaQuantitiesAction}
+        className="space-y-4"
+        data-consulta-containers
+      >
+        <input type="hidden" name="id" value={anchorId} />
+        <input
+          type="hidden"
+          name="lines"
+          value={JSON.stringify(
+            changed.map((r) => ({
+              id: r.id,
+              rounds: (qty[r.id] ?? r.rounds).filter((_, i) => r.present[i]),
+            })),
+          )}
+        />
+        <p className="text-xs text-zinc-600">
+          {canEdit ? labels.hintEdit : labels.hint}
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-max border-collapse">
+            <thead>
+              <tr>
+                <th className={th}>{labels.product}</th>
+                {Array.from({ length: rounds }, (_, i) => {
+                  const d = dateOf(i);
+                  return (
+                    <th key={i} className={cx(th, "text-right")}>
+                      {rounds === 1 && !d
+                        ? labels.single
+                        : labels.roundN.replace("{n}", String(i + 1))}
+                      {d ? (
+                        <span className="block font-normal text-zinc-500">
+                          {fmtDate(d)}
                         </span>
-                        {r.name}
-                        {r.variant ? (
-                          <span className="block text-xs text-zinc-500">
-                            {r.variant}
-                          </span>
+                      ) : null}
+                    </th>
+                  );
+                })}
+                <th className={cx(th, "text-right")}>{labels.total}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const values = qty[r.id] ?? r.rounds;
+                const total = values.reduce((s, q) => s + q, 0);
+                const boxes = r.masterQty && r.masterQty > 0;
+                return (
+                  <tr key={r.id} data-consulta-containers-row={r.id}>
+                    <td className={td}>
+                      <span className="flex items-center gap-2">
+                        {r.photoId ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={`/api/files/${r.photoId}?thumb=1`}
+                            alt=""
+                            className="h-8 w-8 shrink-0 rounded object-cover ring-1 ring-zinc-200"
+                          />
                         ) : null}
-                        {r.locked && canEdit ? (
-                          <span className="block text-xs text-amber-700">
-                            {labels.locked}
+                        <span className="block max-w-64 whitespace-normal">
+                          <span className="text-xs text-zinc-500">
+                            {r.label}{" "}
                           </span>
-                        ) : null}
+                          {r.name}
+                          {r.variant ? (
+                            <span className="block text-xs text-zinc-500">
+                              {r.variant}
+                            </span>
+                          ) : null}
+                          {r.locked && canEdit ? (
+                            <span className="block text-xs text-amber-700">
+                              {labels.locked}
+                            </span>
+                          ) : null}
+                        </span>
                       </span>
-                    </span>
-                  </td>
-                  {Array.from({ length: rounds }, (_, i) => {
-                    if (!r.present[i])
+                    </td>
+                    {Array.from({ length: rounds }, (_, i) => {
+                      if (!r.present[i])
+                        return (
+                          <td key={i} className={cx(td, "text-right")}>
+                            —
+                          </td>
+                        );
+                      const q = values[i] ?? 0;
+                      const c = cartonsOf(r, q);
                       return (
                         <td key={i} className={cx(td, "text-right")}>
-                          —
+                          {canEdit && !r.locked ? (
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              value={String(boxes ? (c ?? 0) : q)}
+                              onChange={(e) => setCell(r, i, e.target.value)}
+                              aria-label={`${r.label} ${labels.roundN.replace("{n}", String(i + 1))}`}
+                              className="w-20 rounded-md border border-zinc-300 px-2 py-1 text-right text-sm tabular-nums"
+                              data-consulta-containers-cell={`${r.id}:${i}`}
+                            />
+                          ) : (
+                            <span className="tabular-nums">
+                              {num(boxes ? c : q)}
+                            </span>
+                          )}
+                          <span className="block text-xs text-zinc-500 tabular-nums">
+                            {boxes
+                              ? `${num(q)} ${labels.pieces}`
+                              : labels.pieces}
+                          </span>
+                          {/* Ajuste fino (dono, 10/12/2026): o percentual do
+                            container que o produto ocupa nesta programação;
+                            digitado, vira caixas master inteiras. */}
+                          {(() => {
+                            const share = shareOf(r, q);
+                            if (share === null) return null;
+                            const key = `${r.id}:${i}`;
+                            return canEdit && !r.locked ? (
+                              <span className="mt-1 flex items-center justify-end gap-1 text-xs text-zinc-500">
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  value={shareEdit[key] ?? num(share, 1)}
+                                  onChange={(e) =>
+                                    setShare(r, i, e.target.value)
+                                  }
+                                  onBlur={() =>
+                                    setShareEdit((prev) => {
+                                      const next = { ...prev };
+                                      delete next[key];
+                                      return next;
+                                    })
+                                  }
+                                  aria-label={labels.shareOf
+                                    .replace("{product}", r.label)
+                                    .replace("{n}", String(i + 1))}
+                                  title={labels.share}
+                                  className="w-16 rounded-md border border-zinc-300 px-1.5 py-0.5 text-right text-xs tabular-nums"
+                                  data-consulta-containers-share={key}
+                                />
+                                %
+                              </span>
+                            ) : (
+                              <span
+                                className="block text-xs text-zinc-500 tabular-nums"
+                                title={labels.share}
+                              >
+                                {num(share, 1)}%
+                              </span>
+                            );
+                          })()}
                         </td>
                       );
-                    const q = values[i] ?? 0;
-                    const c = cartonsOf(r, q);
-                    return (
-                      <td key={i} className={cx(td, "text-right")}>
-                        {canEdit && !r.locked ? (
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            value={String(boxes ? (c ?? 0) : q)}
-                            onChange={(e) => setCell(r, i, e.target.value)}
-                            aria-label={`${r.label} ${labels.roundN.replace("{n}", String(i + 1))}`}
-                            className="w-20 rounded-md border border-zinc-300 px-2 py-1 text-right text-sm tabular-nums"
-                            data-consulta-containers-cell={`${r.id}:${i}`}
-                          />
-                        ) : (
-                          <span className="tabular-nums">
-                            {num(boxes ? c : q)}
-                          </span>
-                        )}
-                        <span className="block text-xs text-zinc-500 tabular-nums">
-                          {boxes ? `${num(q)} ${labels.pieces}` : labels.pieces}
-                        </span>
-                      </td>
-                    );
-                  })}
-                  <td className={cx(td, "text-right tabular-nums")}>
-                    {num(total)}
-                    <span className="block text-xs text-zinc-500">
-                      {boxes
-                        ? `${num(values.reduce((s, x) => s + (cartonsOf(r, x) ?? 0), 0))} ${labels.cartons}`
-                        : null}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-            <tr className="bg-zinc-50 font-medium">
-              <td className={td}>{labels.cbm}</td>
-              {Array.from({ length: rounds }, (_, i) => {
-                const cbm = cbmOfRound(i);
-                return (
-                  <td
-                    key={i}
-                    className={cx(td, "text-right tabular-nums")}
-                    data-consulta-containers-cbm={i}
-                  >
-                    {num(cbm, 2)}
-                    {container ? (
-                      <span className="block text-xs font-normal text-zinc-500">
-                        {labels.containers
-                          .replace("{n}", num(cbm / container.capacityCbm, 2))
-                          .replace("{code}", container.code)}
+                    })}
+                    <td className={cx(td, "text-right tabular-nums")}>
+                      {num(total)}
+                      <span className="block text-xs text-zinc-500">
+                        {boxes
+                          ? `${num(values.reduce((s, x) => s + (cartonsOf(r, x) ?? 0), 0))} ${labels.cartons}`
+                          : null}
                       </span>
-                    ) : null}
-                  </td>
+                    </td>
+                  </tr>
                 );
               })}
-              <td className={td} />
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <CompositionSourceProvider value={{ loads, dates }}>
-        <ContainerComposition labels={composition} />
-      </CompositionSourceProvider>
-      {canEdit ? (
-        <div className="flex items-center justify-end gap-3">
-          {!changed.length ? (
-            <span className="text-xs text-zinc-500">{labels.unchanged}</span>
-          ) : null}
-          <SubmitButton
-            pendingText={labels.saving}
-            disabled={!changed.length}
-            data-consulta-containers-save
-          >
-            {labels.save}
-          </SubmitButton>
+              <tr className="bg-zinc-50 font-medium">
+                <td className={td}>{labels.cbm}</td>
+                {Array.from({ length: rounds }, (_, i) => {
+                  const cbm = cbmOfRound(i);
+                  return (
+                    <td
+                      key={i}
+                      className={cx(td, "text-right tabular-nums")}
+                      data-consulta-containers-cbm={i}
+                    >
+                      {num(cbm, 2)}
+                      {container ? (
+                        <span className="block text-xs font-normal text-zinc-500">
+                          {labels.containers
+                            .replace("{n}", num(cbm / container.capacityCbm, 2))
+                            .replace("{code}", container.code)}
+                        </span>
+                      ) : null}
+                    </td>
+                  );
+                })}
+                <td className={td} />
+              </tr>
+            </tbody>
+          </table>
         </div>
-      ) : null}
-    </form>
+        <CompositionSourceProvider value={{ loads, dates }}>
+          <ContainerComposition labels={composition} />
+        </CompositionSourceProvider>
+        {canEdit ? (
+          <div className="flex items-center justify-end gap-3">
+            {!changed.length ? (
+              <span className="text-xs text-zinc-500">{labels.unchanged}</span>
+            ) : null}
+            <SubmitButton
+              pendingText={labels.saving}
+              disabled={!changed.length}
+              data-consulta-containers-save
+            >
+              {labels.save}
+            </SubmitButton>
+          </div>
+        ) : null}
+      </form>
+    </div>
   );
 }

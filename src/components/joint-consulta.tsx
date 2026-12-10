@@ -8,6 +8,7 @@ import {
   type ContainerCompositionLabels,
 } from "./container-composition";
 import type { RowLoad } from "./request-customer-context";
+import { alignRoundsByDate } from "@/lib/consulta-rounds";
 import type { SelectionLoad } from "./selection-quantity";
 import { cx, linkClass } from "./ui";
 
@@ -22,6 +23,8 @@ import { cx, linkClass } from "./ui";
 
 export interface JointConsultaRowView {
   id: string;
+  /** O item do book desta linha. */
+  itemId: string;
   number: number;
   status: string;
   /** O texto da situação, no idioma da tela. */
@@ -31,6 +34,8 @@ export interface JointConsultaRowView {
   variant: string | null;
   quantity: number;
   pieces: number[];
+  /** Data de cada programação (vazia na entrega única). */
+  dates: string[];
   masterCartonQty: number | null;
   cbmPerCarton: number | null;
 }
@@ -106,25 +111,46 @@ export function SelectionJointProvider({
   const chosenId = useChosenItem(formId);
   const [load, setLoad] = useState<SelectionLoad | null>(null);
   const value = useMemo(() => {
-    const joint = chosenId ? (consultas[chosenId]?.rows ?? []) : [];
-    const own: RowLoad[] =
-      load && chosenId
-        ? [{ key: "chosen", name: names[chosenId] ?? "", ...load }]
-        : [];
+    // O item já na consulta (a escolha revista) é o que está em escolha: a
+    // linha dele na consulta não entra de novo (dono, 10/12/2026: a
+    // Composição da Seleção tem de bater com a da Consulta).
+    const joint = chosenId
+      ? (consultas[chosenId]?.rows ?? []).filter((r) => !(r.itemId in names))
+      : [];
+    const own = load && chosenId ? [load] : [];
+    // As programações pela data, como no modal da Consulta.
+    const aligned = alignRoundsByDate([
+      ...own.map((l) => ({ pieces: l.pieces, dates: l.dates ?? [] })),
+      ...joint.map((r) => ({ pieces: r.pieces, dates: r.dates })),
+    ]);
+    const containerCode = load?.containerCode ?? null;
+    const capacityCbm = load?.capacityCbm ?? null;
     return {
       loads: [
-        ...own,
-        ...joint.map((r): RowLoad => ({
-          key: r.id,
-          name: r.name,
-          masterCartonQty: r.masterCartonQty,
-          cbmPerCarton: r.cbmPerCarton,
-          pieces: r.pieces,
-          containerCode: load?.containerCode ?? null,
-          capacityCbm: load?.capacityCbm ?? null,
-        })),
+        ...own.map(
+          (l, i): RowLoad => ({
+            key: "chosen",
+            name: names[chosenId!] ?? "",
+            masterCartonQty: l.masterCartonQty,
+            cbmPerCarton: l.cbmPerCarton,
+            pieces: aligned.pieces[i],
+            containerCode: l.containerCode,
+            capacityCbm: l.capacityCbm,
+          }),
+        ),
+        ...joint.map(
+          (r, i): RowLoad => ({
+            key: r.id,
+            name: r.name,
+            masterCartonQty: r.masterCartonQty,
+            cbmPerCarton: r.cbmPerCarton,
+            pieces: aligned.pieces[own.length + i],
+            containerCode,
+            capacityCbm,
+          }),
+        ),
       ],
-      dates: [],
+      dates: aligned.dates,
       setLoad,
     };
   }, [chosenId, consultas, load, names]);

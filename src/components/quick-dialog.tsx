@@ -42,8 +42,11 @@ export function QuickDialog({
   className?: string;
   /** Botão desligado: a caixa não abre (quem usa mostra o motivo ao lado). */
   disabled?: boolean;
-  /** "lg": caixa larga (ex.: tabela de parceiros do pedido). */
-  size?: "sm" | "lg";
+  /**
+   * "lg": caixa larga (ex.: tabela de parceiros do pedido); "xl": quase a
+   * tela toda (Containers e programações da Consulta, dono, 10/12/2026).
+   */
+  size?: "sm" | "lg" | "xl";
   /**
    * Abre sozinha quando o endereço traz este `#âncora` (links antigos que
    * levavam à seção, ex.: `#order-partners`).
@@ -96,9 +99,11 @@ export function QuickDialog({
         ref={dialog}
         className={cx(
           "m-auto rounded-xl border border-zinc-200 bg-white p-0 text-left shadow-2xl backdrop:bg-zinc-900/40",
-          size === "lg"
-            ? "w-[min(48rem,calc(100vw-2rem))]"
-            : "w-[min(26rem,calc(100vw-2rem))]",
+          size === "xl"
+            ? "w-[min(110rem,calc(100vw-2rem))]"
+            : size === "lg"
+              ? "w-[min(48rem,calc(100vw-2rem))]"
+              : "w-[min(26rem,calc(100vw-2rem))]",
         )}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current?.close();

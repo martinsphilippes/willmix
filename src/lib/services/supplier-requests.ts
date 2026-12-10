@@ -451,6 +451,8 @@ export async function findJointConsulta(
 /** Um produto da consulta conjunta, para a Seleção de itens. */
 export interface JointConsultaRow {
   id: string;
+  /** O item do book (o item em escolha não entra duas vezes na conta). */
+  itemId: string;
   number: number;
   status: SupplierRequestStatus;
   name: string;
@@ -459,6 +461,8 @@ export interface JointConsultaRow {
   quantity: number;
   /** Peças de cada programação (a única, na primeira). */
   pieces: number[];
+  /** Data de cada programação (vazia na entrega única). */
+  dates: string[];
   masterCartonQty: number | null;
   cbmPerCarton: number | null;
 }
@@ -502,6 +506,7 @@ export async function jointConsultasFor(
         .filter((r) => r.status !== "cancelled" && r.status !== "declined")
         .map((r) => ({
           id: r.id,
+          itemId: r.bookingItemId,
           number: r.number,
           status: r.status,
           name:
@@ -515,6 +520,9 @@ export async function jointConsultasFor(
           pieces: r.schedule?.items.length
             ? r.schedule.items.map((i) => i.quantity)
             : [r.quantity],
+          dates: r.schedule?.items.length
+            ? r.schedule.items.map((i) => i.expectedAt)
+            : [],
           masterCartonQty: r.item.masterCartonQty ?? null,
           cbmPerCarton:
             r.item.cbmPerCarton ??
