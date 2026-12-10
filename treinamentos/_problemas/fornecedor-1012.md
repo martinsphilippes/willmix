@@ -32,3 +32,15 @@ No caminho de dados da compra programada (tigela, `caminho-pedido.spec.ts`), a s
 ## F6. Tela do passo Produção: o erro do formulário não aparece
 
 Em `/app/flow/production/production/<pedido>` (menu Produção → Produção → "Todos no passo" → "Ver o pedido"), o formulário "Atualizar os dados da produção ou o ETD" salvo com o ETD mudado e sem o motivo volta com `?error=etd_reason_required#production`, mas a tela não mostra mensagem nenhuma: o ETD volta sozinho para a data anterior e o fornecedor não sabe por quê. No cartão "Produção" da página do pedido (`/app/orders/<id>`, aba Operação) o mesmo erro aparece ("Informe o motivo da mudança do ETD."). O vídeo (Módulo 10, capítulo 2) mostra o que acontece hoje: a data volta e "Mudanças do ETD" não aumenta. Sugestão: mostrar o `?error=` na tela do passo, como na página do pedido (vale para os outros formulários dessa tela).
+
+## F7. Lista dos passos (fornecedor em chinês): a coluna "Próxima ação" em português
+
+Nas listas das telas do fluxo (coluna 下一步操作, por exemplo no passo Contrato), `caseDetail` em `src/components/flow-cases.tsx` mostra o rótulo cru do item com `i.label` em vez de `requirementLabel(t, i)`. O fornecedor em chinês lê "Pedido de amostras aceito pelo fornecedor", embora a tradução `req.sample_order_supplier` exista. Aparece no Módulo 8 da versão em chinês.
+
+## F8. Conta corrente: textos gravados em português no histórico
+
+No histórico da conta corrente (往来账), o portal mostra ao fornecedor textos gravados em português no servidor: a forma de pagamento (`methodLabel` em `src/lib/services/supplier-payment.ts`, como "Transferência (dados copiados para o banco)"), a observação "Parcela n/m" e as confirmações "Confirmado" e "Recebimento confirmado pelo fornecedor" (`src/lib/services/acknowledgements.ts`). Aparece nos Módulos 9 e 15 da versão em chinês. Sugestão: gravar a chave e traduzir na tela.
+
+## F9. Relatório de inspeção: a foto do produto vem quebrada para o fornecedor
+
+No relatório de inspeção do fornecedor (Módulo 11), a foto do produto aparece como imagem quebrada (só o texto alternativo "Glass"). A foto principal do produto é um documento com `visibility: "internal"`, que o fornecedor não pode abrir, mas a tabela oferece a foto a ele. Sugestão: mostrar ao fornecedor a foto do item do book (a dele) ou liberar a foto de capa do produto para o fornecedor do pedido.

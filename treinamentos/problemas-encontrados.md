@@ -340,3 +340,58 @@ Os 030 (Fabricante com o nº da loja), 033 (duas "Assinar o pedido") e 034 (insp
 
 - Lista do passo Certificação (Wellmix): a coluna "Agora" mostra `stepProducts.action.cert_memorial_item`.
 - Ponto `f2-m6-diecut`, Certificação → produto: o memorial pede de novo Código Wellmix, EAN e Marca (15 campos).
+
+## Revisão de 10/12/2026: os cinco treinamentos refeitos para o portal de hoje (`wellmix` 8d01d0ef)
+
+Achados ao refazer o Fornecedor (17 módulos, português e chinês) e ao gravar a Equipe, o Cadastro e o Despachante. O texto completo de cada item (passos, onde aparece, sugestão) está no arquivo de cada curso; aqui fica o índice. Nada foi disfarçado nas gravações: quando o problema aparece no vídeo, o vídeo mostra o que a tela faz hoje. Todos esperam a decisão do dono; os marcados com * mudam alguma cena se forem corrigidos.
+
+### Fornecedor (português e chinês) (`_problemas/fornecedor-1012.md`)
+
+- **F1*** A amostragem pedida durante a consulta não chega ao fornecedor
+- **F2** Aviso da amostra reprovada com ponto duplo
+- **F3** Lista "Consultas" do fornecedor: a primeira coluna se chama "Nº do pedido"
+- **F4** Duas pendências iguais, "Pedido #N: Assinar o pedido", no passo Contrato
+- **F5** Compra programada: o pedido nasce com outra quantidade por programação
+- **F6*** Tela do passo Produção: o erro do formulário não aparece
+- **F7** Lista dos passos (fornecedor em chinês): a coluna "Próxima ação" em português
+- **F8** Conta corrente: textos gravados em português no histórico
+- **F9** Relatório de inspeção: a foto do produto vem quebrada para o fornecedor
+
+### Equipe: Book à Consulta (`_problemas/equipe-1012.md`)
+
+- **E1** Pendências: a coluna TIPO mostra a chave crua
+- **E2*** Página do pedido da consulta: "Invalid Date" na Composição e o aviso dos 98% não abre
+- **E3*** Depois de criar o pedido, "Fornecedor e condições" perde o Incoterm e a moeda; "Fora deste pedido" lista os itens do pedido
+- **E4** Lista de Consultas, aba Encerradas: containers e valor da consulta, não do pedido
+- **E5** Texto de ajuda da importação cita um botão que não existe
+- **E6** Overview do Backlog: FORNECEDOR do book é a fábrica, não o Supplier
+- **E7** Seleção, aba "Com Solicitação Aberta": coluna CONSULTA diz "Solicitação nº 1 aberta"
+- **E8** Conversa do produto na Consulta: o quadro "Conversa" da lateral fica fora da tela
+- **E9** Menu do usuário continua aberto depois de "Trocar senha"
+- **E10** Treinamento do Portal (capelo) só com o título para quem não é administrador
+- **E11** Composição de containers na Seleção fica com a data antiga da 1ª programação
+
+### Cadastrar produto (`_problemas/cadastro-1012.md`)
+
+- **C1** O obrigatório da tela não é o obrigatório do servidor
+- **C2** O aviso do erro aparece fora da tela
+- **C3** "Prontos para cadastrar" conta produtos com obrigatório faltando
+- **C4** Cartão "Esperando a amostra" sempre zero
+- **C5** "Com quem está" e "Responsável" mostram o GP antes do primeiro rascunho
+- **C6** Control Tower diz "Nada pendente para você" com 3 pendências
+- **C7** O quadro "Trazer do produto semelhante" oferece campos que não estão no formulário
+- **C8** Rótulo da função na barra do usuário
+- **C9** Coluna "O que falta" estica as linhas da tabela dos produtos
+- **C10** Listas do Sankhya no treino (o que o vídeo não mostra)
+- **C11** Campo com valor continua vermelho até sair dele
+
+### Despachante: Mesa do NCM (`_problemas/despachante-1012.md`)
+
+- **D1** Três nomes para a mesma tela
+- **D2** Nome dos grupos de parecidos em inglês e fora de ordem
+- **D3** Texto do marcador do cabeçalho com a marca crua
+- **D4** "Marque ao menos um item." continua depois de marcar
+- **D5** Coluna das sugestões cortada em 1920 px
+- **D6** "Com NCM" mostra o papel, não a pessoa
+- **D7** Completar só a LI exige digitar o NCM de novo
+- **D8** A linha mostra a LI com o rótulo longo

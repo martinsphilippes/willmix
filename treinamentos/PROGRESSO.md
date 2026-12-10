@@ -363,3 +363,21 @@ Pedido do dono (07/12/2026): "atualize para ver se tem mais alguma mudança". Os
 - **Problemas do portal:** 039 a 047 em `problemas-encontrados.md`.
 - Conferência: português auditado quadro a quadro (agente); chinês com ensaio de todas as cenas antes da gravação e a cena do EXW conferida nos quadros (sem a auditoria completa por agente desta vez).
 - Montar e empacotar o chinês pedem o `num2words` (legenda traduzida): rodar com `_pipeline/.venv-stt/bin/python`.
+
+## Revisão de 10/12/2026: cinco cursos e o portal de treinamento (`wellmix` 8d01d0ef)
+
+Pedido do dono (10/12/2026): rever tudo o que o Well vê, atualizar o Fornecedor (o antigo módulo 7 em dois, e outros separados para dar ênfase) e gravar Equipe (Book à Consulta), Cadastrar produto e Despachante (Mesa do NCM), num portal de treinamento só.
+
+| Curso | Pasta | Módulos | Duração | Página de revisão |
+|---|---|---|---|---|
+| Do Book à Consulta (GP e Comprador) | `equipe` | 10 + quiz final | 32 min | https://claude.ai/artifact/16fnhkf7UK4AsMGGLksAGy |
+| Cadastrar produto | `cadastro` | 5 + quiz final | 15 min | https://claude.ai/artifact/L25jmXbXyMKf96An84TAuL |
+| Fornecedor (português) | `fornecedor` | 17 + quiz final | 64 min | https://claude.ai/artifact/1zA9zMyRJi37fx29JwGZD2 |
+| Fornecedor (chinês, legenda em português) | `fornecedor-zh` | 17 + quiz final | 68 min | https://claude.ai/artifact/Tvmb9SwvmpEQYdyf43HLrD |
+| Despachante: Mesa do NCM | `despachante` | 4 + quiz final | 11 min | https://claude.ai/artifact/Y3F8XPcRSDhrCfNSUQCpYy |
+
+- Portal de treinamento: `_pipeline/portal_treinamento.py` com o catálogo `_config/portal.json` monta `_build/portal/` (página de entrada `inicio/<pt|zh>` e cada curso em `<curso>/<língua>/`, mais o zip para subir em outra plataforma) e, com `--artefato`, a página de entrada para revisão: https://claude.ai/artifact/6Pn4Gizi9gof8j7NFEe1P9. A mesma árvore foi para o bucket `training` do Supabase (`scripts/training-upload.mjs --tree`, do `wellmix`), que `/app/training` mostra em prévia aos administradores e aos logins do Well.
+- Quiz final às cegas: 5 perguntas sorteadas, alternativas embaralhadas, 2 tentativas; o `testar_pacote.mjs` responde pelo texto e confere 100%.
+- Chinês: o curso parte das variantes `zh-<ponto>` com o texto do aluno traduzido (`_pipeline/pontos_traduzidos.py` e `fornecedor-zh/traducao/digitados.json`; os pontos ficam fora do git, refazer com o script depois de gravar os pontos em português). Textos da Wellmix gravados no portal (avisos, exigências, contrapropostas) seguem em português nos vídeos: em produção, a tradução automática da tela os traduz; no modo memória não há IA.
+- Problemas do portal achados nas gravações: índice em `problemas-encontrados.md` ("Revisão de 10/12/2026") e o texto em `_problemas/<curso>-1012.md`. Se F1, F6, E2 ou E3 forem corrigidos, regravar as cenas afetadas (Fornecedor módulos 7 e 10; Equipe módulo 10).
+- Atenção ao empacotar: um `empacotar.py --artefato` interrompido deixa o mp4 cortado e a próxima rodada o pula; apague o mp4 antes de rodar de novo.
