@@ -923,8 +923,12 @@ export default async function BookingSelectionPage({
               cartons: t("colors.card.cartons"),
               cartonsOf: t("colors.card.cartonsOf", { color: "{color}" }),
               none: t("colors.none"),
-              fill: t("colors.card.fill", { color: "{color}" }),
-              fillHint: t("colors.card.fillHint"),
+              calc: t("colors.card.calc"),
+              calcHint: t("colors.card.calcHint"),
+              calcPercent: t("colors.card.calcPercent"),
+              calcPick: t("colors.card.calcPick", { color: "{color}" }),
+              calcCol: t("colors.card.calcCol"),
+              calcNone: t("colors.card.calcNone"),
             }}
           />
 

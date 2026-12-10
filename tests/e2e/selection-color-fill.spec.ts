@@ -9,14 +9,15 @@ import {
 } from "./helpers";
 
 /*
- * PW-235 (dono, 08/12/2026), na Seleção de itens: a calculadora na linha da
- * cor completa o container com aquela cor, e a Composição por cor mostra o
- * m³ e a ocupação do container de cada cor em cada data.
+ * PW-235 (dono, 08/12/2026), na Seleção de itens: a Composição por cor mostra
+ * o m³ e a ocupação do container de cada cor em cada data. A calculadora é do
+ * bloco Variações (dono, 10/12/2026): as variações marcadas na coluna Calc.
+ * ocupam, cada uma, o % digitado de um container; as outras não mudam.
  */
 
 const TAG = `CFL${Date.now().toString(36).toUpperCase()}`;
 
-test("Calculadora da cor enche o container e a composição mostra m³ e ocupação", async ({
+test("Calculadora do bloco Variações ocupa o % do container com as variações marcadas", async ({
   page,
 }) => {
   const code = `${TAG}-A`;
@@ -51,17 +52,35 @@ test("Calculadora da cor enche o container e a composição mostra m³ e ocupaç
     preview.locator('[data-color-line="AZUL"] [data-color-occupancy]').first(),
   ).toHaveText(/%$/);
 
-  // A calculadora do AZUL: o resto do container vai para ele; o ROSA não muda.
-  await azul.locator("[data-selection-color-fill]").click();
+  // Sem variação marcada, o "Calcular" fica desligado.
+  const run = card.locator("[data-selection-calc-run]");
+  await expect(run).toBeDisabled();
+
+  // Só o AZUL a 100%: ele ocupa um container inteiro; o ROSA não muda.
+  await card.locator('[data-selection-calc-pick="AZUL"]').check();
+  await card.locator("[data-selection-calc-percent]").fill("100");
+  await run.click();
   await expect(rosa.locator("[data-selection-color-cartons]")).toHaveValue("5");
   await expect(azul.locator("[data-selection-color-cartons]")).not.toHaveValue(
     "5",
   );
   await expect(
-    preview.locator(
-      "tbody[data-color-round] tr.font-semibold [data-color-occupancy]",
-    ),
+    preview.locator('[data-color-line="AZUL"] [data-color-occupancy]').first(),
   ).toHaveText("100%");
+
+  // AZUL e ROSA a 50%: as duas com as mesmas caixas, meio container cada.
+  await card.locator('[data-selection-calc-pick="ROSA"]').check();
+  await card.locator("[data-selection-calc-percent]").fill("50");
+  await run.click();
+  const half = await azul
+    .locator("[data-selection-color-cartons]")
+    .inputValue();
+  await expect(rosa.locator("[data-selection-color-cartons]")).toHaveValue(
+    half,
+  );
+  await expect(
+    preview.locator('[data-color-line="ROSA"] [data-color-occupancy]').first(),
+  ).toHaveText(/^(49|50)([,.]\d+)?%$/);
   await page.screenshot({
     path: "test-results/selection-color-fill.png",
     fullPage: true,
