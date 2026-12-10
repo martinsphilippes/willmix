@@ -173,6 +173,7 @@ import * as colorVariants from "./color-variants";
 import * as selectionPacking from "./selection-packing";
 import * as consultaTerms from "./consulta-terms";
 import * as consultaVariant from "./consulta-variant";
+import * as consultaDesk from "./consulta-desk";
 import * as consultaList from "./consulta-list";
 import * as selectionWork from "./selection-work";
 import * as supplierPrimacy from "./supplier-primacy";
@@ -379,6 +380,7 @@ export const modulesPt = {
   ...selectionPacking.pt,
   ...consultaTerms.pt,
   ...consultaVariant.pt,
+  ...consultaDesk.pt,
   ...consultaList.pt,
   ...selectionWork.pt,
   ...supplierPrimacy.pt,
@@ -591,6 +593,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...selectionPacking.en,
   ...consultaTerms.en,
   ...consultaVariant.en,
+  ...consultaDesk.en,
   ...consultaList.en,
   ...selectionWork.en,
   ...supplierPrimacy.en,
@@ -803,6 +806,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...selectionPacking.zh,
   ...consultaTerms.zh,
   ...consultaVariant.zh,
+  ...consultaDesk.zh,
   ...consultaList.zh,
   ...selectionWork.zh,
   ...supplierPrimacy.zh,

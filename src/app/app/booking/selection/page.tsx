@@ -10,7 +10,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { canSeePurchasePrice } from "@/lib/auth/function-access";
+import { can, canSeePurchasePrice } from "@/lib/auth/function-access";
 import {
   bestCostItem,
   priceInUsd,
@@ -86,6 +86,13 @@ import { MAX_PURCHASE_ROUNDS } from "@/lib/purchase-rounds";
 import { listSelectionGroups } from "@/lib/services/selection-groups";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { canOpen } from "@/lib/auth/screens";
+import { consultaDesk } from "@/lib/services/consulta-desk";
+import { consultaScheduleLabels } from "@/components/consulta-schedule-labels";
+import {
+  ConsultaDeskTable,
+  type ConsultaDeskRowView,
+} from "./_components/consulta-desk-table";
+import { consultaDeskLabels } from "./_components/consulta-desk-labels";
 import { partiesWithoutLogin } from "@/lib/services/portal-access";
 import { TableTools } from "@/components/table-tools";
 import { SelectionAiPrompts } from "@/components/selection-ai-prompts";
@@ -429,6 +436,64 @@ export default async function BookingSelectionPage({
     p.set("ids", ids.join(","));
     return `/app/booking/selection?${p.toString()}`;
   };
+  // Gestão da consulta (dono, 10/12/2026): os produtos das consultas das
+  // escolhas já pedidas, um por linha, com os campos para ajustar a consulta.
+  const desk =
+    tab === "requested" && requestedCards.length
+      ? await consultaDesk(
+          user,
+          requestedCards.map((c) => c.entry),
+        ).catch((error: unknown) => {
+          console.error("consultaDesk", error);
+          return null;
+        })
+      : null;
+  const reviewOf = new Map(
+    requestedCards.flatMap((c) =>
+      (c.entry.group.supplierRequestIds?.length
+        ? c.entry.group.supplierRequestIds
+        : c.entry.group.supplierRequestId
+          ? [c.entry.group.supplierRequestId]
+          : []
+      ).map((id) => [id, groupHref(c.ids)] as const),
+    ),
+  );
+  const deskRows: ConsultaDeskRowView[] = (desk?.rows ?? []).map((r) => {
+    // Preço do Book só com "Ver preço de compra" (nunca vai à tela sem ela).
+    const unit = seesPrice ? priceInUsd(r.price, r.currency, rmbPerUsd) : null;
+    return {
+      id: r.id,
+      consultaKey: r.consultaKey,
+      consultaNumber: r.consultaNumber,
+      anchorId: r.anchorId,
+      supplierName: r.supplierName,
+      code: r.code,
+      name: r.name ?? t("productName.unnamed"),
+      variant: r.variant,
+      photoId: r.photoId,
+      statusText: t(`supplierRequests.status.${r.status}` as DictionaryKey),
+      quantity: r.quantity,
+      rounds: r.rounds,
+      firstDate: r.firstDate,
+      lastDate: r.lastDate,
+      intervalDays: r.intervalDays,
+      cartons: r.cartons,
+      cbm: r.cbm,
+      cbmByDate: r.cbmByDate,
+      priceUsd: unit,
+      totalUsd: unit === null ? null : unit * r.quantity,
+      orderNumber: canOpen(user, "orders") ? r.orderNumber : null,
+      orderHref:
+        r.orderId && canOpen(user, "orders")
+          ? `/app/orders/${r.orderId}`
+          : null,
+      reviewHref: reviewOf.get(r.id) ?? null,
+      editable: r.editable,
+    };
+  });
+  const rescheduled = /^(\d{1,3})-(\d{1,3})$/.exec(
+    typeof query.rescheduled === "string" ? query.rescheduled : "",
+  );
   const suggestions = result
     ? searchSuggestions(
         result.all.flatMap((r) => [
@@ -1792,6 +1857,31 @@ export default async function BookingSelectionPage({
           ) : (
             <>
               <span id="requested" className="block scroll-mt-24" />
+              {rescheduled ? (
+                <Alert tone="success">
+                  {t("consultaSchedule.saved", {
+                    n: rescheduled[1],
+                    single: rescheduled[2],
+                  })}
+                </Alert>
+              ) : null}
+              {deskRows.length ? (
+                <Card title={t("consultaDesk.title")}>
+                  <ConsultaDeskTable
+                    rows={deskRows}
+                    container={desk?.container ?? null}
+                    initialConsulta={
+                      typeof query.consulta === "string"
+                        ? query.consulta.slice(0, 64)
+                        : null
+                    }
+                    canAdjust={can(user, "supplierRequest.decide")}
+                    showPrice={seesPrice}
+                    labels={consultaDeskLabels(t)}
+                    scheduleLabels={consultaScheduleLabels(t)}
+                  />
+                </Card>
+              ) : null}
               <Card>
                 {requestedCards.length ? (
                   <section data-selection-section="requested">

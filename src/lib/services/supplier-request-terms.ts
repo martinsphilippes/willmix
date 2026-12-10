@@ -13,9 +13,11 @@ import {
   type User,
 } from "@/lib/db";
 import {
+  addDaysIso,
   scheduleTotal,
   type RequestSchedule,
 } from "@/lib/workflow/request-schedule";
+import { reschedule } from "@/lib/consulta-rounds";
 import { audit } from "./audit";
 import { SupplierRequestError } from "./supplier-requests";
 
@@ -560,6 +562,84 @@ export async function editConsultaQuantities(
     );
   }
   return { changed };
+}
+
+/*
+ * Data da 1ª programação e intervalo de toda a consulta (dono, 10/12/2026;
+ * docs/SUPPLIER_REQUESTS.md, "Gestão da consulta e ajuste dos containers"):
+ * para os containers baterem, as programações de todos os produtos da
+ * consulta passam a sair no mesmo dia e com o mesmo intervalo. As
+ * quantidades não mudam; cada item mudado volta para o fornecedor responder
+ * (como a quantidade) e a escolha da Seleção acompanha. O item de entrega
+ * única não tem data e fica como está.
+ */
+export interface ConsultaScheduleChange {
+  firstDate?: string | null;
+  intervalDays?: number | null;
+}
+
+export async function editConsultaSchedule(
+  user: User,
+  anchorId: string,
+  change: ConsultaScheduleChange,
+): Promise<{ changed: number; single: number }> {
+  assertWellmix(user);
+  assertScreen(user, "quotes");
+  assertCan(user, "supplierRequest.decide");
+  if (!change.firstDate && (change.intervalDays ?? null) === null)
+    throw new SupplierRequestError("invalid_input");
+  const store = getStore();
+  const anchor = await store.get("supplier_requests", anchorId);
+  if (!anchor) throw new SupplierRequestError("not_found");
+  const rows = anchor.batchId
+    ? await store.list("supplier_requests", {
+        filter: { batchId: anchor.batchId },
+      })
+    : [anchor];
+  let changed = 0;
+  let single = 0;
+  for (const request of rows.slice(0, 200)) {
+    if (!requestTermsEditable(request)) continue;
+    const schedule = reschedule(request.schedule, change);
+    if (!schedule) {
+      single++;
+      continue;
+    }
+    const result = await applyRequestTerms(
+      user,
+      request,
+      { schedule },
+      "consulta",
+    );
+    if (!result.changed) continue;
+    changed++;
+    await syncGroupSchedule(user, result.request).catch((error: unknown) =>
+      console.error("syncGroupSchedule", request.id, error),
+    );
+  }
+  return { changed, single };
+}
+
+/** A escolha da Seleção acompanha as datas mudadas na Consulta. */
+async function syncGroupSchedule(
+  user: User,
+  request: SupplierRequest,
+): Promise<void> {
+  const group = await selectionGroupOf(request);
+  const next = request.schedule;
+  if (!group?.schedule?.items.length || !next?.items.length) return;
+  await getStore().update("selection_groups", group.id, {
+    schedule: {
+      ...group.schedule,
+      firstDate: next.firstDate,
+      intervalDays: next.intervalDays,
+      items: group.schedule.items.map((it, i) => ({
+        ...it,
+        expectedAt: addDaysIso(next.firstDate, next.intervalDays * i),
+      })),
+    },
+    updatedByUserId: user.id,
+  });
 }
 
 /** A escolha da Seleção acompanha a quantidade mudada na Consulta. */

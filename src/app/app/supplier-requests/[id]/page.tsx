@@ -113,6 +113,13 @@ import {
   type ConsultaContainerRow,
 } from "../_components/consulta-containers";
 import { OpenIcon } from "../_components/icons";
+import { ConsultaScheduleTools } from "@/components/consulta-schedule-tools";
+import { consultaScheduleLabels } from "@/components/consulta-schedule-labels";
+import {
+  alignRoundsByDate,
+  inferInterval,
+  mostCommon,
+} from "@/lib/consulta-rounds";
 import {
   BoardCounterForm,
   QuotationBoard,
@@ -257,6 +264,16 @@ export default async function SupplierRequestPage({
   if (one("answered")) notices.push(t("supplierRequests.detail.answered"));
   if (one("terms")) notices.push(t("consultaTerms.saved"));
   if (one("variantSaved")) notices.push(t("consultaVariant.saved"));
+  // Data da 1ª programação e intervalo de toda a consulta (dono, 10/12/2026):
+  // "mudados-entrega única".
+  const rescheduled = /^(\d{1,3})-(\d{1,3})$/.exec(one("rescheduled"));
+  if (rescheduled)
+    notices.push(
+      t("consultaSchedule.saved", {
+        n: rescheduled[1],
+        single: rescheduled[2],
+      }),
+    );
   const quantitiesSaved = one("quantities");
   if (/^\d{1,3}$/.test(quantitiesSaved))
     notices.push(t("consultaContainers.saved", { n: quantitiesSaved }));
@@ -441,35 +458,28 @@ export default async function SupplierRequestPage({
     const containersView =
       wellmix && liveRows.length
         ? await (async () => {
-            const dates = [
-              ...new Set(
-                liveRows.flatMap(
-                  (p) => p.schedule?.items.map((i) => i.expectedAt) ?? [],
-                ),
+            // As programações pela data, a mesma regra da Seleção de itens
+            // (dono, 10/12/2026: as duas Composições têm de bater).
+            const aligned = alignRoundsByDate(
+              liveRows.map((p) =>
+                p.schedule?.items.length
+                  ? {
+                      pieces: p.schedule.items.map((i) => i.quantity),
+                      dates: p.schedule.items.map((i) => i.expectedAt),
+                    }
+                  : { pieces: [p.quantity], dates: [] },
               ),
-            ].sort();
-            const width = Math.max(1, dates.length);
+            );
+            const dates = aligned.dates;
             const { referenceContainer } =
               await import("@/lib/services/request-occupancy");
             const container = referenceContainer(
               [],
               (await getSettings()).containerTypes,
             );
-            const lines: ConsultaContainerRow[] = liveRows.map((p) => {
-              const rounds = Array.from({ length: width }, () => 0);
-              const present = Array.from({ length: width }, () => false);
-              const items = p.schedule?.items ?? [];
-              if (items.length)
-                for (const it of items) {
-                  const i = dates.indexOf(it.expectedAt);
-                  if (i < 0) continue;
-                  rounds[i] += it.quantity;
-                  present[i] = true;
-                }
-              else {
-                rounds[0] = p.quantity;
-                present[0] = true;
-              }
+            const lines: ConsultaContainerRow[] = liveRows.map((p, index) => {
+              const rounds = aligned.pieces[index];
+              const present = aligned.present[index];
               return {
                 id: p.id,
                 label: p.item.factoryItemCode ?? `#${p.number}`,
@@ -495,7 +505,28 @@ export default async function SupplierRequestPage({
                   (p.colorPlan?.included?.length ?? 0) > 1,
               };
             });
-            return { dates, container, lines };
+            // Ponto de partida dos auxiliares: a 1ª data e o intervalo mais
+            // comuns entre os itens com programação.
+            const scheduled = liveRows.filter((p) => p.schedule?.items.length);
+            return {
+              dates,
+              container,
+              lines,
+              schedule: scheduled.length
+                ? {
+                    firstDate: mostCommon(
+                      scheduled.map(
+                        (p) =>
+                          p.schedule!.firstDate ||
+                          p.schedule!.items[0].expectedAt,
+                      ),
+                    ),
+                    intervalDays: mostCommon(
+                      scheduled.map((p) => inferInterval(p.schedule!)),
+                    ),
+                  }
+                : null,
+            };
           })()
         : null;
     const orderView =
@@ -528,10 +559,21 @@ export default async function SupplierRequestPage({
                   label={t("consultaContainers.button")}
                   title={t("consultaContainers.title")}
                   closeLabel={t("consultaContainers.close")}
-                  size="lg"
+                  size="xl"
                   data-consulta-containers-open="1"
                 >
                   <ConsultaContainers
+                    tools={
+                      containersView.schedule &&
+                      can(user, "supplierRequest.decide") ? (
+                        <ConsultaScheduleTools
+                          anchorId={r.id}
+                          firstDate={containersView.schedule.firstDate}
+                          intervalDays={containersView.schedule.intervalDays}
+                          labels={consultaScheduleLabels(t)}
+                        />
+                      ) : null
+                    }
                     anchorId={r.id}
                     rows={containersView.lines}
                     dates={containersView.dates}
@@ -553,6 +595,8 @@ export default async function SupplierRequestPage({
                       save: t("consultaTerms.save"),
                       saving: t("consultaTerms.saving"),
                       unchanged: t("consultaContainers.unchanged"),
+                      share: t("consultaContainers.share"),
+                      shareOf: t("consultaContainers.shareOf"),
                       intl,
                     }}
                   />

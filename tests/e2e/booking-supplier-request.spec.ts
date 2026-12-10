@@ -121,6 +121,16 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("[data-selection-blocks]")).toHaveCount(0);
   await expect(page.locator("[data-selection-search]")).toHaveCount(0);
   const listed = await checkRequestedRow();
+  // Gestão das consultas (dono, 10/12/2026): a tabela com o produto da
+  // consulta, filtrável pela consulta e com a 1ª programação e os containers.
+  const desk = page.locator("[data-consulta-desk]");
+  await expect(desk).toBeVisible();
+  await expect(
+    desk.locator("[data-consulta-desk-row]", {
+      hasText: `Glass cup ${TAG} 350ml`,
+    }),
+  ).toHaveCount(1);
+  await expect(desk.locator("[data-consulta-desk-filter]")).toHaveCount(1);
   // O link fica fora do botão da seta: tocar nele não abre a linha (aqui com
   // a navegação impedida, para a linha continuar na tela)…
   const requestLink = listed.row.locator("[data-selection-request-link]");
