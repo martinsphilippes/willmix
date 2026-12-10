@@ -399,3 +399,7 @@ Vale por cima das linhas acima que falam de "Esperando a amostra" (situação, p
 - **Arte da Wellmix ao lado da foto** no cabeçalho do produto (`RegistrationContext.artDocumentId` = `supplier_requests.variant.artDocumentId`, a arte do SKU gravada na Seleção de itens; `data-registration-art`), com o mesmo tamanho e ampliação da foto principal.
 
 Testes: `tests/unit/product-registration.test.ts` (A cadastrar e pendência com a amostra pendente) e `tests/unit/supplier-request-sampling.test.ts` (produto antes da amostra; o pedido de compra só depois).
+
+## Itens do book: a relação vem da Seleção (dono, 10/12/2026)
+
+A relação de um item de book com outros itens de books é decidida na Seleção de itens. No Cadastrar produto, o quadro "Itens do book ligados ao produto" só aparece quando a Seleção juntou outros itens ao escolhido (alternativas, grupo comparado ou bloco), e eles já vêm marcados. Escolhido sozinho, nada é perguntado de novo: os itens com o mesmo código da fábrica em outros books deixaram de ser sugeridos. Fica só o botão discreto **Ligar outro item do book** (`data-registration-item-link`, `?itens=1`), que abre a busca nos books (`?iq=`, `data-registration-item-search`; o campo fica no cadastro e envia pelo formulário de busca `registration-item-search`); o achado entra desmarcado e o usuário marca o que é o mesmo produto.
