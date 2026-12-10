@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
+  APP_DISPLAY_MODES,
   MAX_TABS,
   TAB_ATTR,
   TAB_FORCE_KEY,
@@ -47,9 +48,7 @@ function isStandalone(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean };
   return (
     nav.standalone === true ||
-    ["standalone", "window-controls-overlay", "minimal-ui"].some(
-      (m) => matchMedia(`(display-mode: ${m})`).matches,
-    )
+    APP_DISPLAY_MODES.some((m) => matchMedia(`(display-mode: ${m})`).matches)
   );
 }
 
@@ -74,14 +73,17 @@ export function PortalTabs({ labels }: { labels: Labels }) {
   // Só grava depois de ler o que estava guardado (senão a lista vazia apaga).
   const [ready, setReady] = useState(false);
 
-  // Liga só no aplicativo instalado e nunca dentro de uma aba.
+  // Liga só no aplicativo instalado (também em tela cheia) e nunca dentro de uma aba.
   useEffect(() => {
     if (document.documentElement.hasAttribute(TAB_ATTR)) return;
-    const media = matchMedia("(display-mode: standalone)");
+    // Entrar e sair da tela cheia troca o modo da janela: as abas seguem.
+    const medias = APP_DISPLAY_MODES.map((m) =>
+      matchMedia(`(display-mode: ${m})`),
+    );
     const update = () => setEnabled(isStandalone());
     update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    medias.forEach((m) => m.addEventListener("change", update));
+    return () => medias.forEach((m) => m.removeEventListener("change", update));
   }, []);
 
   // As abas da janela sobrevivem ao recarregar.
