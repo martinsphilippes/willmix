@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Input, Table, Td, Th, cx, linkClass } from "@/components/ui";
 import { CompositionSourceProvider } from "@/components/composition-source";
+import { alignRoundsByDate } from "@/lib/consulta-rounds";
 import {
   ContainerComposition,
   ContainerOccupancyGate,
@@ -133,19 +134,26 @@ export function InquiryOrderLines({
     picked.some((l) => pick(load(l)) === null)
       ? null
       : picked.reduce((s, l) => s + (pick(load(l)) ?? 0), 0);
-  // A carga dos marcados para a Composição de containers (as entregas na
-  // ordem da programação; a única, na primeira).
+  // A carga dos marcados para a Composição de containers: as entregas somam
+  // pela data, como na Seleção e na Consulta (dono, 10/12/2026); a única, na
+  // primeira.
   const container = occupancy?.container ?? null;
-  const loads: RowLoad[] = picked.map((l) => ({
+  const aligned = alignRoundsByDate(
+    picked.map((l) => ({
+      pieces: quantities(l),
+      dates: l.rounds?.map((r) => r.date) ?? [],
+    })),
+  );
+  const loads: RowLoad[] = picked.map((l, i) => ({
     key: l.id,
     name: `${l.label} · ${l.name}`,
     masterCartonQty: l.masterQty,
     cbmPerCarton: l.cbmPerCarton,
-    pieces: quantities(l),
+    pieces: aligned.pieces[i],
     containerCode: container?.code ?? null,
     capacityCbm: container?.capacityCbm ?? null,
   }));
-  const source = { loads, dates: [] as string[] };
+  const source = { loads, dates: aligned.dates };
   const mixed = new Set(picked.map((l) => l.scheduleKey)).size > 1;
   const currencies = [...new Set(picked.map((l) => l.currency ?? ""))];
   const warnings = [

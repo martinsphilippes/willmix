@@ -88,17 +88,16 @@ import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { canOpen } from "@/lib/auth/screens";
 import { consultaDesk } from "@/lib/services/consulta-desk";
 import { consultaScheduleLabels } from "@/components/consulta-schedule-labels";
-import {
-  ConsultaDeskTable,
-  type ConsultaDeskRowView,
-} from "./_components/consulta-desk-table";
-import { consultaDeskLabels } from "./_components/consulta-desk-labels";
+import { RequestedConsultaFilter } from "./_components/requested-consulta-filter";
+import { ConsultaScheduleTools } from "@/components/consulta-schedule-tools";
+import { mostCommon } from "@/lib/consulta-rounds";
 import { partiesWithoutLogin } from "@/lib/services/portal-access";
 import { TableTools } from "@/components/table-tools";
 import { SelectionAiPrompts } from "@/components/selection-ai-prompts";
 import {
   RequestedGroups,
   type RequestedGroupCard,
+  type RequestedGroupStats,
 } from "./_components/requested-groups";
 import { RefusedItems } from "./_components/refused-items";
 import { defaultPrompts, effectivePrompts } from "@/lib/ai-references";
@@ -436,8 +435,10 @@ export default async function BookingSelectionPage({
     p.set("ids", ids.join(","));
     return `/app/booking/selection?${p.toString()}`;
   };
-  // Gestão da consulta (dono, 10/12/2026): os produtos das consultas das
-  // escolhas já pedidas, um por linha, com os campos para ajustar a consulta.
+  // Gestão das consultas (dono, 10/12/2026; refeita no mesmo dia: a lista
+  // continua uma linha por escolha, com os números da consulta somados por
+  // escolha): 1ª programação, programações, caixas, CBM e containers, e o
+  // filtro pela consulta, que abre os ajustes de data e intervalo dela.
   const desk =
     tab === "requested" && requestedCards.length
       ? await consultaDesk(
@@ -448,49 +449,100 @@ export default async function BookingSelectionPage({
           return null;
         })
       : null;
-  const reviewOf = new Map(
-    requestedCards.flatMap((c) =>
-      (c.entry.group.supplierRequestIds?.length
-        ? c.entry.group.supplierRequestIds
-        : c.entry.group.supplierRequestId
-          ? [c.entry.group.supplierRequestId]
-          : []
-      ).map((id) => [id, groupHref(c.ids)] as const),
+  const capacity = desk?.container?.capacityCbm ?? null;
+  const requestIdsOf = (g: RequestedGroupCard["entry"]["group"]) =>
+    g.supplierRequestIds?.length
+      ? g.supplierRequestIds
+      : g.supplierRequestId
+        ? [g.supplierRequestId]
+        : [];
+  const groupStats = new Map<string, RequestedGroupStats>();
+  for (const c of requestedCards) {
+    const g = c.entry.group;
+    const ids = new Set(requestIdsOf(g));
+    const own = (desk?.rows ?? []).filter((r) => ids.has(r.id));
+    const firsts = own
+      .map((r) => r.firstDate)
+      .filter((d): d is string => !!d)
+      .sort();
+    const cbm = own.some((r) => r.cbm !== null)
+      ? own.reduce((n, r) => n + (r.cbm ?? 0), 0)
+      : null;
+    const cartons = own.some((r) => r.cartons !== null)
+      ? own.reduce((n, r) => n + (r.cartons ?? 0), 0)
+      : null;
+    groupStats.set(g.id, {
+      consultaNumber:
+        own[0]?.consultaNumber ?? c.entry.request?.number ?? null,
+      firstDate: firsts[0] ?? g.schedule?.firstDate ?? null,
+      rounds:
+        Math.max(0, ...own.map((r) => r.rounds)) ||
+        (g.schedule?.items.length ?? 0),
+      intervalDays:
+        mostCommon(
+          own
+            .map((r) => r.intervalDays)
+            .filter((v): v is number => v !== null),
+        ) ??
+        g.schedule?.intervalDays ??
+        null,
+      cartons,
+      cbm,
+      containers: cbm !== null && capacity ? cbm / capacity : null,
+    });
+  }
+  const consultaNumbers = [
+    ...new Set(
+      [...groupStats.values()]
+        .map((s) => s.consultaNumber)
+        .filter((n): n is number => n !== null),
     ),
-  );
-  const deskRows: ConsultaDeskRowView[] = (desk?.rows ?? []).map((r) => {
-    // Preço do Book só com "Ver preço de compra" (nunca vai à tela sem ela).
-    const unit = seesPrice ? priceInUsd(r.price, r.currency, rmbPerUsd) : null;
-    return {
-      id: r.id,
-      consultaKey: r.consultaKey,
-      consultaNumber: r.consultaNumber,
-      anchorId: r.anchorId,
-      supplierName: r.supplierName,
-      code: r.code,
-      name: r.name ?? t("productName.unnamed"),
-      variant: r.variant,
-      photoId: r.photoId,
-      statusText: t(`supplierRequests.status.${r.status}` as DictionaryKey),
-      quantity: r.quantity,
-      rounds: r.rounds,
-      firstDate: r.firstDate,
-      lastDate: r.lastDate,
-      intervalDays: r.intervalDays,
-      cartons: r.cartons,
-      cbm: r.cbm,
-      cbmByDate: r.cbmByDate,
-      priceUsd: unit,
-      totalUsd: unit === null ? null : unit * r.quantity,
-      orderNumber: canOpen(user, "orders") ? r.orderNumber : null,
-      orderHref:
-        r.orderId && canOpen(user, "orders")
-          ? `/app/orders/${r.orderId}`
-          : null,
-      reviewHref: reviewOf.get(r.id) ?? null,
-      editable: r.editable,
-    };
-  });
+  ].sort((x, y) => y - x);
+  const consultaPick =
+    typeof query.consulta === "string" &&
+    consultaNumbers.includes(Number(query.consulta))
+      ? Number(query.consulta)
+      : null;
+  const shownRequested =
+    consultaPick === null
+      ? requestedCards
+      : requestedCards.filter(
+          (c) => groupStats.get(c.entry.group.id)?.consultaNumber === consultaPick,
+        );
+  const consultaHref = (n: number | null) => {
+    const p = new URLSearchParams(filterParams);
+    p.set("tab", "requested");
+    if (n !== null) p.set("consulta", String(n));
+    return `/app/booking/selection?${p.toString()}`;
+  };
+  // A consulta escolhida inteira (também os produtos de fora das escolhas):
+  // os totais e os ajustes de data e intervalo de todos os itens dela.
+  const pickedRows =
+    consultaPick === null
+      ? []
+      : (desk?.rows ?? []).filter((r) => r.consultaNumber === consultaPick);
+  const pickedCbm = pickedRows.reduce((n, r) => n + (r.cbm ?? 0), 0);
+  const picked = pickedRows.length
+    ? {
+        number: consultaPick!,
+        anchorId: pickedRows[0].anchorId,
+        products: pickedRows.length,
+        cartons: pickedRows.reduce((n, r) => n + (r.cartons ?? 0), 0),
+        cbm: pickedCbm,
+        containers: capacity ? pickedCbm / capacity : null,
+        firstDate: mostCommon(
+          pickedRows
+            .map((r) => r.firstDate)
+            .filter((d): d is string => !!d),
+        ),
+        intervalDays: mostCommon(
+          pickedRows
+            .map((r) => r.intervalDays)
+            .filter((v): v is number => v !== null),
+        ),
+        editable: pickedRows.some((r) => r.editable),
+      }
+    : null;
   const rescheduled = /^(\d{1,3})-(\d{1,3})$/.exec(
     typeof query.rescheduled === "string" ? query.rescheduled : "",
   );
@@ -1865,34 +1917,87 @@ export default async function BookingSelectionPage({
                   })}
                 </Alert>
               ) : null}
-              {deskRows.length ? (
-                <Card title={t("consultaDesk.title")}>
-                  <ConsultaDeskTable
-                    rows={deskRows}
-                    container={desk?.container ?? null}
-                    initialConsulta={
-                      typeof query.consulta === "string"
-                        ? query.consulta.slice(0, 64)
-                        : null
-                    }
-                    canAdjust={can(user, "supplierRequest.decide")}
-                    showPrice={seesPrice}
-                    labels={consultaDeskLabels(t)}
-                    scheduleLabels={consultaScheduleLabels(t)}
-                  />
-                </Card>
-              ) : null}
               <Card>
                 {requestedCards.length ? (
                   <section data-selection-section="requested">
-                    <h3 className="mb-2 text-sm font-semibold text-zinc-800">
-                      {t("supplierRequests.selection.section.requested", {
-                        n: requestedCards.length,
-                      })}
-                    </h3>
+                    <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+                      <h3 className="text-sm font-semibold text-zinc-800">
+                        {t("supplierRequests.selection.section.requested", {
+                          n: shownRequested.length,
+                        })}
+                      </h3>
+                      {consultaNumbers.length ? (
+                        <RequestedConsultaFilter
+                          label={t("consultaDesk.filter")}
+                          value={consultaPick === null ? "" : String(consultaPick)}
+                          options={[
+                            {
+                              value: "",
+                              label: t("consultaDesk.all"),
+                              href: consultaHref(null),
+                            },
+                            ...consultaNumbers.map((n) => ({
+                              value: String(n),
+                              label: t("consultaDesk.consultaN", { n }),
+                              href: consultaHref(n),
+                            })),
+                          ]}
+                        />
+                      ) : null}
+                    </div>
+                    {picked ? (
+                      <div
+                        className="mb-3 grid gap-2"
+                        data-consulta-picked={picked.number}
+                      >
+                        <p className="text-sm text-zinc-700">
+                          <Link
+                            href={`/app/supplier-requests/${picked.anchorId}`}
+                            className={linkClass}
+                          >
+                            {t("consultaDesk.consultaN", { n: picked.number })}
+                          </Link>
+                          {": "}
+                          <span data-consulta-picked-summary>
+                            {t("consultaDesk.summary", {
+                              n: picked.products,
+                              cartons: picked.cartons.toLocaleString(t.intl),
+                              cbm: picked.cbm.toLocaleString(t.intl, {
+                                maximumFractionDigits: 2,
+                              }),
+                            })}
+                            {picked.containers !== null
+                              ? ` · ${t("consultaDesk.containersN", {
+                                  n: picked.containers.toLocaleString(t.intl, {
+                                    maximumFractionDigits: 2,
+                                  }),
+                                  type: desk?.container?.code ?? "",
+                                })}`
+                              : ""}
+                          </span>
+                        </p>
+                        {picked.editable &&
+                        can(user, "supplierRequest.decide") ? (
+                          <ConsultaScheduleTools
+                            anchorId={picked.anchorId}
+                            back={consultaHref(picked.number)}
+                            firstDate={picked.firstDate}
+                            intervalDays={picked.intervalDays}
+                            labels={consultaScheduleLabels(t)}
+                          />
+                        ) : null}
+                      </div>
+                    ) : consultaNumbers.length &&
+                      can(user, "supplierRequest.decide") ? (
+                      <p className="mb-2 text-xs text-zinc-500">
+                        {t("consultaDesk.pickToAdjust")}
+                      </p>
+                    ) : null}
                     <RequestedGroups
                       t={t}
-                      cards={requestedCards}
+                      cards={shownRequested}
+                      stats={groupStats}
+                      containerCode={desk?.container?.code ?? null}
                       rows={requestedRows}
                       rmbPerUsd={rmbPerUsd}
                       hrefOf={groupHref}
