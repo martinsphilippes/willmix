@@ -103,11 +103,16 @@ export interface VariationLabels {
   /** "Inclua pelo menos uma cor". */
   none: string;
   /**
-   * Calculadora da cor (dono, 08/12/2026): o rótulo acessível ("Encher os
-   * containers com {color}") e a explicação no balão.
+   * Calculadora do bloco (dono, 10/12/2026): o botão "Calcular", a explicação
+   * no balão, o campo do %, a caixa de marcar de cada variação ("Usar {color}
+   * no cálculo"), o título da coluna dela e o aviso sem variação marcada.
    */
-  fill?: string;
-  fillHint?: string;
+  calc?: string;
+  calcHint?: string;
+  calcPercent?: string;
+  calcPick?: string;
+  calcCol?: string;
+  calcNone?: string;
 }
 
 /** Textos das embalagens (chaves `packing.*`, com os {marcadores}). */
@@ -331,6 +336,9 @@ export function SelectionVariations({
   const [open, setOpen] = useState(true);
   // Caixas sendo digitadas (o campo mostra o texto até sair dele).
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // Calculadora do bloco: as variações marcadas (por item e linha) e o %.
+  const [calcPick, setCalcPick] = useState<Record<string, boolean>>({});
+  const [calcPercent, setCalcPercent] = useState("100");
 
   const item = items.find((i) => i.id === chosen) ?? null;
   const st = item ? (states[item.id] ?? blank(item)) : null;
@@ -533,22 +541,6 @@ export function SelectionVariations({
     ref.current?.closest("form")?.dispatchEvent(
       new CustomEvent<CartonsEventDetail>(CARTONS_EVENT, {
         detail: { itemId: item.id, color: key, cartons: n },
-      }),
-    );
-  };
-
-  // Calculadora da cor: a Programação de compra completa os containers com
-  // esta combinação (`fillColor` em `SelectionQuantity`).
-  const fillCartons = (key: string) => {
-    if (!item) return;
-    setDrafts((d) => {
-      const rest = { ...d };
-      delete rest[key];
-      return rest;
-    });
-    ref.current?.closest("form")?.dispatchEvent(
-      new CustomEvent<CartonsEventDetail>(CARTONS_EVENT, {
-        detail: { itemId: item.id, color: key, fill: true },
       }),
     );
   };
@@ -1125,18 +1117,6 @@ export function SelectionVariations({
             data-selection-color-cartons
           />
         ) : null}
-        {editable && n !== null && labels.fill ? (
-          <button
-            type="button"
-            onClick={() => fillCartons(c.key)}
-            aria-label={fill(labels.fill, { color: name })}
-            title={labels.fillHint}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-600 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
-            data-selection-color-fill={c.key}
-          >
-            <CalculatorIcon />
-          </button>
-        ) : null}
         {n !== null ? (
           <span
             className="shrink-0 text-xs font-semibold tabular-nums text-zinc-700"
@@ -1180,6 +1160,62 @@ export function SelectionVariations({
     })),
   ];
   const plainRow = !bookColors.length && !customRows.length;
+
+  // Calculadora do bloco (dono, 10/12/2026): as variações marcadas na coluna
+  // Calc. ocupam, cada uma, o % digitado de um container em cada programação
+  // (`shareColors` em `SelectionQuantity`).
+  const calcOn = editable && !!labels.calc;
+  const calcRows = plainRow
+    ? [{ key: "plain", variation: null as string | null }]
+    : variationRows.filter((r) => r.on && r.variation);
+  const pickKey = (rowKey: string) => `${item?.id ?? ""}:${rowKey}`;
+  const pickedRows = calcRows.filter((r) => calcPick[pickKey(r.key)]);
+  const percentValue = Number(calcPercent.replace(",", "."));
+  const percentOk =
+    calcPercent.trim() !== "" &&
+    Number.isFinite(percentValue) &&
+    percentValue > 0 &&
+    percentValue <= 1000;
+  const runCalc = () => {
+    if (!item || !pickedRows.length || !percentOk) return;
+    setDrafts({});
+    ref.current?.closest("form")?.dispatchEvent(
+      new CustomEvent<CartonsEventDetail>(CARTONS_EVENT, {
+        detail: {
+          itemId: item.id,
+          share: {
+            rows: pickedRows.map((r) =>
+              combos
+                .filter((c) => c.variation === r.variation)
+                .map((c) => c.key),
+            ),
+            percent: percentValue,
+          },
+        },
+      }),
+    );
+  };
+  const pickCell = (rowKey: string, label: string, on = true) =>
+    calcOn ? (
+      <td className={cx(td, "w-10 text-center")}>
+        {on ? (
+          <input
+            type="checkbox"
+            checked={!!calcPick[pickKey(rowKey)]}
+            onChange={(e) =>
+              setCalcPick((p) => ({
+                ...p,
+                [pickKey(rowKey)]: e.target.checked,
+              }))
+            }
+            aria-label={fill(labels.calcPick ?? "{color}", { color: label })}
+            title={labels.calcHint}
+            className="h-4 w-4 accent-brand-600"
+            data-selection-calc-pick={label}
+          />
+        ) : null}
+      </td>
+    ) : null;
   // A coluna do preço por peça: só com variações e "Ver preço de compra".
   const priceColumn = showPrices && !plainRow;
   const bookPriceText =
@@ -1289,15 +1325,65 @@ export function SelectionVariations({
               {open ? "▴" : "▾"}
             </span>
           </button>
-          {L ? (
-            <Switch
-              on={mix}
-              onChange={(on) => update((s) => ({ ...s, mix: on }))}
-              label={L.mix}
-              hint={L.mixHint}
-              data="mix"
-            />
-          ) : null}
+          <div className="flex flex-col items-end gap-2">
+            {L ? (
+              <Switch
+                on={mix}
+                onChange={(on) => update((s) => ({ ...s, mix: on }))}
+                label={L.mix}
+                hint={L.mixHint}
+                data="mix"
+              />
+            ) : null}
+            {calcOn ? (
+              <div
+                className="flex items-center gap-1.5"
+                title={labels.calcHint}
+                data-selection-calc
+              >
+                <span className="relative">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={calcPercent}
+                    onChange={(e) =>
+                      setCalcPercent(e.target.value.replace(/[^\d.,]/g, ""))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        runCalc();
+                      }
+                    }}
+                    aria-label={labels.calcPercent}
+                    aria-invalid={!percentOk || undefined}
+                    className={cx(
+                      "h-8 w-20 rounded-md border bg-white pl-2 pr-6 text-right text-sm tabular-nums text-zinc-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200",
+                      percentOk ? "border-zinc-300" : "border-red-400",
+                    )}
+                    data-selection-calc-percent
+                  />
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-zinc-500"
+                  >
+                    %
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={runCalc}
+                  disabled={!pickedRows.length || !percentOk}
+                  title={pickedRows.length ? labels.calcHint : labels.calcNone}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-zinc-300 disabled:hover:bg-white disabled:hover:text-zinc-700"
+                  data-selection-calc-run
+                >
+                  <CalculatorIcon />
+                  {labels.calc}
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
         {/* Fechado, os campos continuam no formulário (só escondidos). */}
         <div
@@ -1311,6 +1397,15 @@ export function SelectionVariations({
             <table className="w-full min-w-0 text-left">
               <thead>
                 <tr>
+                  {calcOn ? (
+                    <th
+                      className={cx(th, "w-10 text-center")}
+                      title={labels.calcHint}
+                      data-selection-calc-col
+                    >
+                      {labels.calcCol}
+                    </th>
+                  ) : null}
                   <th className={th}>{labels.title}</th>
                   {priceColumn ? (
                     <th
@@ -1347,6 +1442,7 @@ export function SelectionVariations({
               <tbody>
                 {plainRow ? (
                   <tr data-selection-color="">
+                    {pickCell("plain", L?.unitOnly || item.name)}
                     <td className={cx(td, "font-medium")}>
                       {L?.unitOnly || item.name}
                     </td>
@@ -1367,6 +1463,7 @@ export function SelectionVariations({
                       data-selection-color={row.label}
                       data-selection-color-on={row.on ? "1" : "0"}
                     >
+                      {pickCell(row.key, row.label, row.on && !!row.variation)}
                       <td className={cx(td, "min-w-48")}>
                         {row.book !== undefined ? (
                           <label className="flex cursor-pointer items-center gap-2">
@@ -1475,6 +1572,7 @@ export function SelectionVariations({
                 )}
                 {mix && combos.length ? (
                   <tr data-packing-art-row>
+                    {calcOn ? <td className={td} /> : null}
                     <td
                       className={cx(td, "text-xs font-semibold text-zinc-600")}
                     >

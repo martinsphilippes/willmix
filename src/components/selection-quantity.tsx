@@ -35,7 +35,7 @@ import {
   type TypedQuantity,
 } from "@/lib/purchase-rounds";
 import { scheduleTotal, splitEvenly } from "@/lib/workflow/request-schedule";
-import { splitByColor, spreadCartons } from "@/lib/color-split";
+import { shareCartons, splitByColor, spreadCartons } from "@/lib/color-split";
 
 /*
  * Quantidade da escolha do grupo com a programação de compra
@@ -168,10 +168,11 @@ export interface CartonsEventDetail {
   cartons?: number;
   reset?: boolean;
   /**
-   * Calculadora da cor (dono, 08/12/2026): esta cor (ou combinação) recebe as
-   * caixas que faltam para fechar o último container de cada programação.
+   * Calculadora do bloco Variações (dono, 10/12/2026): cada variação marcada
+   * (as combinações dela, `variação|N`) ocupa `percent`% de um container em
+   * cada programação; as outras não mudam.
    */
-  fill?: boolean;
+  share?: { rows: string[][]; percent: number };
 }
 /**
  * Peças de cada programação vindas de fora do campo (a soma das empresas do
@@ -1306,14 +1307,14 @@ export function SelectionQuantity({
       return;
     }
     const per = item.masterCartonQty;
-    if (!per || per < 1 || !d.color) return;
+    if (!per || per < 1) return;
     const base =
       shownRef.current?.itemId === item.id ? shownRef.current.cartons : {};
-    if (d.fill) {
-      fillColor(item.id, per, d.color, base);
+    if (d.share) {
+      shareColors(item.id, per, d.share, base);
       return;
     }
-    if (d.cartons === undefined) return;
+    if (!d.color || d.cartons === undefined) return;
     retotal(
       item.id,
       per,
@@ -1327,42 +1328,48 @@ export function SelectionQuantity({
   });
 
   /**
-   * Calculadora da cor (dono, 08/12/2026): em cada programação (ou no pedido
-   * único), as caixas que faltam para fechar o último container vão para
-   * esta cor; as outras cores não mudam. Cada programação passa a ter
-   * containers cheios; a que já está cheia não muda.
+   * Calculadora do bloco Variações (dono, 10/12/2026): cada variação marcada
+   * ocupa o % pedido de um container em cada programação (`shareCartons`);
+   * as não marcadas ficam com as caixas que tinham, repartidas igualmente
+   * pelas programações. Cada programação passa a ter as caixas das marcadas
+   * mais a parte das outras.
    */
-  function fillColor(
+  function shareColors(
     itemId: string,
     per: number,
-    color: string,
+    share: { rows: string[][]; percent: number },
     base: Record<string, number>,
   ) {
-    if (!perContainer || !(color in base)) return;
+    if (!perContainer) return;
+    const rows = share.rows
+      .map((r) => r.filter((k) => k in base))
+      .filter((r) => r.length);
+    if (!rows.length || !(share.percent > 0)) return;
+    // Só a programação já gerada conta; sem ela, o pedido único (dono,
+    // 10/12/2026: "o número digitado em Programações não entra").
     const live = liveRef.current;
     const useRounds = scheduled && live.length > 0 && !!applyRef.current;
-    // As mesmas peças da Composição por cor: as rodadas ou, no pedido
-    // único, a quantidade da tela (em branco, a da planilha).
-    const typedPieces = parseCount(pieces);
-    const single =
-      typedPieces > 0
-        ? typedPieces
-        : (items.find((i) => i.id === itemId)?.sheetQty ?? 0);
-    const rounds = useRounds ? live : [single];
-    const now = rounds.map((q) => Math.ceil(Math.max(0, q) / per - 1e-9));
-    const target = now.map(
-      (c) => Math.max(1, Math.ceil(c / perContainer - 1e-9)) * perContainer,
-    );
-    const extra = target.reduce((s, t, i) => s + t - now[i], 0);
-    if (extra <= 0) return;
-    setCustom({
-      itemId,
-      cartons: { ...base, [color]: (base[color] ?? 0) + extra },
+    const count = useRounds ? live.length : 1;
+    const { perRound, totals } = shareCartons({
+      perContainer,
+      percent: share.percent,
+      rounds: count,
+      rows,
     });
+    const picked = Object.values(perRound).reduce((s, n) => s + n, 0);
+    const others = Object.keys(base)
+      .filter((k) => !(k in totals))
+      .reduce((s, k) => s + (base[k] ?? 0), 0);
+    setCustom({ itemId, cartons: { ...base, ...totals } });
     setError(null);
-    if (useRounds) applyRef.current!(target.map((n) => n * per));
+    if (useRounds)
+      applyRef.current!(
+        spreadCartons(others, Array<number>(count).fill(1)).map(
+          (o) => (o + picked) * per,
+        ),
+      );
     else {
-      setQty(String(target[0] * per));
+      setQty(String((others + picked) * per));
       setAmountEdit(null);
     }
   }
