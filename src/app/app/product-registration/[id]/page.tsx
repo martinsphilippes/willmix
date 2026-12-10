@@ -223,27 +223,90 @@ export default async function ProductRegistrationDetailPage({
   ];
   const name = ctx.product?.name ?? ctx.values.descrPt ?? it.description ?? "—";
 
-  // Itens do book a ligar (antes de o produto existir).
+  // Itens do book a ligar (antes de o produto existir). A relação entre
+  // itens de books é decidida na Seleção (dono, 10/12/2026): aqui vêm só os
+  // que a Seleção juntou ao escolhido (alternativas, grupo comparado, bloco),
+  // já marcados. Escolhido sozinho, nada é perguntado de novo: só o botão
+  // discreto "Ligar outro item do book", que abre a busca (`?itens=1`).
   let items = null;
   if (!readOnly && !ctx.product && r.bookingItemId) {
     const svc = await import("@/lib/services/supplier-request-product");
-    const choices = await svc.requestItemChoices(r, "");
-    const suggested = new Set(choices.suggested.map((c) => c.item.id));
-    const all = [
-      ...choices.suggested,
-      ...choices.found.filter((c) => !c.item.productId),
-    ];
-    items = (
-      <Card dense title={t("productRegistration.items")}>
-        <p className="mb-2 text-xs text-zinc-500">{t("srProduct.itemsHint")}</p>
-        <ItemList
-          choices={all}
-          chosenId={r.bookingItemId}
-          checkedIds={suggested}
-          t={t}
-        />
-      </Card>
+    const itemQuery = one("iq").slice(0, 80);
+    const searching = one("itens") === "1" || !!itemQuery;
+    const choices = await svc.requestItemChoices(r, itemQuery);
+    const fromSelection = choices.suggested.filter(
+      (c) => c.item.id !== r.bookingItemId,
     );
+    const found = itemQuery
+      ? choices.found.filter((c) => !c.item.productId)
+      : [];
+    const chosen = choices.suggested.filter(
+      (c) => c.item.id === r.bookingItemId,
+    );
+    const checked = new Set(fromSelection.map((c) => c.item.id));
+    const search = searching ? (
+      <div
+        className="mt-2 flex flex-wrap items-center gap-2"
+        data-registration-item-search
+      >
+        <input
+          type="search"
+          name="iq"
+          form="registration-item-search"
+          defaultValue={itemQuery}
+          placeholder={t("productRegistration.items.searchPlaceholder")}
+          className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-2 py-1 text-sm"
+          aria-label={t("productRegistration.items.searchPlaceholder")}
+        />
+        <button
+          type="submit"
+          form="registration-item-search"
+          className="rounded-lg border border-zinc-300 px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50"
+        >
+          {t("productRegistration.items.search")}
+        </button>
+        {itemQuery && !found.length ? (
+          <span className="text-xs text-zinc-500">
+            {t("productRegistration.items.none")}
+          </span>
+        ) : null}
+      </div>
+    ) : (
+      <Link
+        href={`/app/product-registration/${r.id}?itens=1#itens`}
+        className="text-xs text-zinc-500 underline-offset-2 hover:text-zinc-700 hover:underline"
+        data-registration-item-link
+      >
+        {t("productRegistration.items.link")}
+      </Link>
+    );
+    items =
+      fromSelection.length || found.length ? (
+        <div id="itens">
+          <Card dense title={t("productRegistration.items")}>
+            <p className="mb-2 text-xs text-zinc-500">
+              {t("productRegistration.items.hint")}
+            </p>
+            <ItemList
+              choices={[...chosen, ...fromSelection, ...found]}
+              chosenId={r.bookingItemId}
+              checkedIds={checked}
+              t={t}
+            />
+            <div className="mt-2">{search}</div>
+          </Card>
+        </div>
+      ) : (
+        <div id="itens" className="flex justify-end">
+          {searching ? (
+            <Card dense className="w-full">
+              {search}
+            </Card>
+          ) : (
+            search
+          )}
+        </div>
+      );
   }
 
   return (
@@ -261,6 +324,15 @@ export default async function ProductRegistrationDetailPage({
           t={t}
         />
       ) : null}
+      {/* A busca de itens do book (campo dentro do cadastro, pelo `form`). */}
+      <form
+        id="registration-item-search"
+        method="get"
+        action={`/app/product-registration/${r.id}#itens`}
+        className="hidden"
+      >
+        <input type="hidden" name="itens" value="1" />
+      </form>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0">
           <div className="mb-3 space-y-2" data-registration-notices>

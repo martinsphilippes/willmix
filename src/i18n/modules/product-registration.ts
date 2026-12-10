@@ -87,6 +87,13 @@ export const pt = {
     "A amostra ainda não foi aprovada: dá para preencher e gravar o rascunho; o cadastro fica liberado com a amostra aprovada.",
   "productRegistration.detail.deal": "Condições combinadas",
   "productRegistration.items": "Itens do book ligados ao produto",
+  "productRegistration.items.hint":
+    "Os itens que a Seleção juntou a este (alternativas, grupo comparado ou bloco) já vêm marcados: desmarque o que não for o mesmo produto. O escolhido sempre entra.",
+  "productRegistration.items.link": "Ligar outro item do book",
+  "productRegistration.items.search": "Buscar",
+  "productRegistration.items.searchPlaceholder":
+    "Item de book que é este mesmo produto (descrição, código da fábrica…)",
+  "productRegistration.items.none": "Nenhum item achado.",
   "productRegistration.saveDraft": "Gravar rascunho",
   "productRegistration.register": "Cadastrar produto",
   "productRegistration.send": "Gravar e enviar ao Sankhya",
@@ -499,6 +506,13 @@ export const en = {
     "The sample has not been approved yet: you can fill in and save the draft; registration opens once the sample is approved.",
   "productRegistration.detail.deal": "Agreed terms",
   "productRegistration.items": "Book items linked to the product",
+  "productRegistration.items.hint":
+    "Items the Selection joined to this one (alternatives, compared group or block) come checked: uncheck what is not the same product. The chosen one is always linked.",
+  "productRegistration.items.link": "Link another book item",
+  "productRegistration.items.search": "Search",
+  "productRegistration.items.searchPlaceholder":
+    "Book item that is this same product (description, factory code…)",
+  "productRegistration.items.none": "No item found.",
   "productRegistration.saveDraft": "Save draft",
   "productRegistration.register": "Register product",
   "productRegistration.send": "Save and send to Sankhya",
@@ -909,6 +923,13 @@ export const zh = {
     "样品尚未批准：可以先填写并保存草稿；样品批准后即可登记。",
   "productRegistration.detail.deal": "约定条件",
   "productRegistration.items": "关联到产品的 Book 项目",
+  "productRegistration.items.hint":
+    "选品时与此商品关联的项目（备选、对比组或批次）已勾选：取消不是同一产品的项目。所选项目始终关联。",
+  "productRegistration.items.link": "关联其他 Book 项目",
+  "productRegistration.items.search": "搜索",
+  "productRegistration.items.searchPlaceholder":
+    "与此为同一产品的 Book 项目（描述、工厂编码…）",
+  "productRegistration.items.none": "未找到项目。",
   "productRegistration.saveDraft": "保存草稿",
   "productRegistration.register": "登记产品",
   "productRegistration.send": "保存并发送到 Sankhya",
