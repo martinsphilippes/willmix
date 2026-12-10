@@ -1383,11 +1383,21 @@
      "alvo": {
       "seletor": "main tr:has(input[value=\"FG-CP30H\"]) [data-bulk-check]"
      },
-     "acao": "marcar"
+     "acao": "marcar",
+     "resumo": "Marque a linha do copo com alça"
+    },
+    {
+     "id": "p7b",
+     "fala": "Esta é a coluna do peso bruto: nas duas linhas marcadas, ela está em branco.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15B\"]) [data-booking-item-field$=\":grossWeightPcKg\"]"
+     },
+     "acao": "mostrar",
+     "foco": false
     },
     {
      "id": "p8",
-     "fala": "Acima da coluna \"Peso bruto\", digite igual, asterisco, 1,07: o peso bruto fica o peso líquido do item vezes 1,07.",
+     "fala": "Acima dela, digite igual, asterisco, 1,07: o peso bruto fica o peso líquido do item vezes 1,07.",
      "alvo": {
       "seletor": "[data-bulk-field=\"grossWeightPcKg\"]"
      },
@@ -1429,11 +1439,22 @@
      "alvo": {
       "seletor": "main tr:has(input[value=\"FG-CP30H\"]) [data-bulk-check]"
      },
-     "acao": "clicar"
+     "acao": "clicar",
+     "resumo": "Desmarque a outra linha"
+    },
+    {
+     "id": "p10bb",
+     "fala": "Agora, o NCM, que falta em todos os itens. Esta é a coluna dele.",
+     "alvo": {
+      "seletor": "main tr:has(input[value=\"FG-JR15\"]) td",
+      "contem": "Com o despachante"
+     },
+     "acao": "mostrar",
+     "foco": false
     },
     {
      "id": "p10c",
-     "fala": "Agora, o NCM: digite acima da coluna \"NCM\"",
+     "fala": "Digite o NCM acima da coluna",
      "alvo": {
       "seletor": "[data-bulk-field=\"ncm\"]"
      },
@@ -1740,7 +1761,7 @@
     },
     {
      "id": "p6",
-     "fala": "Book fechado. O portal busca no Sankhya a previsão de preço de cada item; o que ficar sem previsão, ele completa sozinho, de hora em hora.",
+     "fala": "Book fechado. O Sankhya calcula a previsão de preço de cada item; o que ficar sem previsão, o portal completa sozinho, de hora em hora.",
      "alvo": {
       "papel": "heading",
       "nome": "Previsão de preço"
@@ -3514,7 +3535,7 @@
     },
     {
      "id": "p6",
-     "fala": "Depois, feche a conversa.",
+     "fala": "Depois, clique em \"Fechar\".",
      "alvo": {
       "seletor": "dialog[open] button[aria-label='Fechar']"
      },

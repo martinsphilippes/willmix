@@ -70,7 +70,7 @@ cenas = [
                 rotulo="Mensagem", rotulo_lado="acima", resumo="Escreva a resposta"),
         clicar("p5", 'e envie. A mensagem vai para o login do fornecedor, com o seu nome.', "dialog[open] [data-negotiation-message-submit]",
                rotulo="Enviar", rotulo_lado="esquerda", resumo="Envie a mensagem", espera={"url": "negotiation=message", "rede": True}),
-        clicar("p6", 'Depois, feche a conversa.', "dialog[open] button[aria-label='Fechar']", rotulo="Fechar", rotulo_lado="esquerda",
+        clicar("p6", 'Depois, clique em "Fechar".', "dialog[open] button[aria-label='Fechar']", rotulo="Fechar", rotulo_lado="esquerda",
                resumo="Feche a conversa", espera={"some": "dialog[open]"}),
         digitar("p7", 'Agora, a contraproposta, no quadro da direita: o preço que a Wellmix quer, 2,10',
                 "[data-negotiation-price]", "2,10", rotulo="Preço/peça", rotulo_lado="acima", resumo="Digite o preço da contraproposta"),

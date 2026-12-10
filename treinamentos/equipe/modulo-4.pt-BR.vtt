@@ -1,0 +1,286 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:02.570
+O book importado nasce em rascunho.
+
+2
+00:00:02.890 --> 00:00:07.560
+Antes de fechar, você confere a fábrica e
+completa o que a planilha não trouxe.
+
+3
+00:00:07.910 --> 00:00:12.232
+Neste módulo, você aprende a resolver a
+linha de outra fábrica, a preencher
+
+4
+00:00:12.252 --> 00:00:15.900
+as células, uma por vez ou várias juntas,
+e a cuidar das fotos.
+
+5
+00:00:17.217 --> 00:00:19.457
+Primeiro: a fábrica e o fabricante.
+
+6
+00:00:20.757 --> 00:00:24.011
+A linha do vaso está em vermelho na coluna
+"Fabricante": a
+
+7
+00:00:24.031 --> 00:00:26.627
+loja que a planilha traz não é a loja do
+book.
+
+8
+00:00:26.979 --> 00:00:29.019
+Um book tem itens de um fabricante só.
+
+9
+00:00:29.339 --> 00:00:33.029
+Como esse vaso é de outra fábrica, clique
+em "Remover a linha" e confirme.
+
+10
+00:00:35.084 --> 00:00:37.384
+A linha saiu, e o aviso vermelho sumiu.
+
+11
+00:00:37.704 --> 00:00:41.954
+Se o item for de outra fábrica de
+propósito, a mesma coluna deixa confirmar.
+
+12
+00:00:42.316 --> 00:00:43.186
+Falta a fábrica.
+
+13
+00:00:43.506 --> 00:00:46.747
+Ela veio da planilha, mas ainda não está
+no cadastro:
+
+14
+00:00:46.767 --> 00:00:49.966
+confira o nome, o número da loja, a cidade
+e o país.
+
+15
+00:00:50.329 --> 00:00:52.459
+E clique em "Cadastrar e usar neste book".
+
+16
+00:00:52.779 --> 00:00:55.430
+Ela entra no cadastro, do tipo Factory e
+sem
+
+17
+00:00:55.450 --> 00:00:57.999
+login, e passa a ser a fábrica deste book.
+
+18
+00:01:00.166 --> 00:01:03.456
+Pronto: a fábrica do book agora é a que
+você cadastrou.
+
+19
+00:01:04.768 --> 00:01:06.368
+Agora: preencher o que faltou.
+
+20
+00:01:07.670 --> 00:01:11.387
+Em "Fechar o book", o portal lista o que
+falta em cada
+
+21
+00:01:11.407 --> 00:01:14.520
+item: aqui, o MOQ, o NCM e dois pesos
+brutos.
+
+22
+00:01:14.879 --> 00:01:16.719
+Cada célula da tabela é um campo.
+
+23
+00:01:17.039 --> 00:01:19.559
+Digite e aperte Enter: o valor grava
+sozinho.
+
+24
+00:01:19.879 --> 00:01:21.689
+Aqui, o MOQ do pote.
+
+25
+00:01:24.581 --> 00:01:27.546
+A seta para baixo leva à mesma coluna da
+linha de
+
+26
+00:01:27.566 --> 00:01:29.821
+baixo, e a seta para cima, à de cima.
+
+27
+00:01:30.174 --> 00:01:33.854
+Para preencher várias linhas de uma vez,
+use o campo acima da coluna.
+
+28
+00:01:34.174 --> 00:01:35.314
+Digite o MOQ:
+
+29
+00:01:37.566 --> 00:01:38.576
+e clique em "Carregar".
+
+30
+00:01:38.896 --> 00:01:41.756
+Sem nenhuma linha marcada, o valor vai
+para todas.
+
+31
+00:01:45.066 --> 00:01:48.156
+Agora, o peso bruto, que veio em branco em
+dois itens.
+
+32
+00:01:48.476 --> 00:01:50.436
+Marque a linha do pote com tampa de bambu
+
+33
+00:01:52.410 --> 00:01:53.610
+e a do copo com alça.
+
+34
+00:01:55.672 --> 00:02:00.314
+Acima da coluna "Peso bruto", digite
+igual, asterisco, 1,07: o
+
+35
+00:02:00.334 --> 00:02:04.092
+peso bruto fica o peso líquido do item
+vezes 1,07.
+
+36
+00:02:06.297 --> 00:02:07.097
+Clique em "Carregar".
+
+37
+00:02:07.417 --> 00:02:09.917
+Com linhas marcadas, só elas recebem o
+valor.
+
+38
+00:02:10.237 --> 00:02:12.347
+O peso bruto é sempre maior que o líquido.
+
+39
+00:02:15.680 --> 00:02:18.425
+Antes do próximo campo, tire a marca das
+duas
+
+40
+00:02:18.445 --> 00:02:21.210
+linhas: marcadas, só elas receberiam o
+valor.
+
+41
+00:02:22.662 --> 00:02:23.882
+Desmarque a outra também.
+
+42
+00:02:26.252 --> 00:02:30.002
+Agora, o NCM: digite acima da coluna "NCM"
+
+43
+00:02:32.950 --> 00:02:33.960
+e clique em "Carregar".
+
+44
+00:02:34.280 --> 00:02:37.610
+Sem linha marcada, todos os itens recebem
+o NCM.
+
+45
+00:02:40.691 --> 00:02:43.491
+Pronto: a lista do que falta para fechar
+diminuiu.
+
+46
+00:02:43.811 --> 00:02:45.511
+Ficou só o que é da capa do book.
+
+47
+00:02:46.842 --> 00:02:48.352
+Por último: as fotos.
+
+48
+00:02:49.652 --> 00:02:51.752
+A tigela veio sem foto na planilha.
+
+49
+00:02:52.072 --> 00:02:55.122
+Na coluna "Foto", o mais abre os arquivos
+do computador.
+
+50
+00:02:55.480 --> 00:02:56.840
+Escolha a foto do item.
+
+51
+00:03:00.318 --> 00:03:02.668
+A câmera mostra quantas fotos o item tem.
+
+52
+00:03:02.988 --> 00:03:04.948
+Clique nela para abrir a galeria do item.
+
+53
+00:03:06.859 --> 00:03:10.429
+Na galeria, a principal é a foto na
+balança: ela segue para
+
+54
+00:03:10.449 --> 00:03:13.249
+a seleção e o produto, e o cliente nunca a
+vê.
+
+55
+00:03:13.569 --> 00:03:17.409
+Com mais fotos, você escolhe a principal;
+"Tirar do item" tira a que não serve.
+
+56
+00:03:17.729 --> 00:03:19.539
+São até doze fotos por item.
+
+57
+00:03:20.852 --> 00:03:21.652
+Sua vez.
+
+58
+00:03:21.892 --> 00:03:24.722
+Pause o vídeo e trabalhe um book ainda em
+rascunho.
+
+59
+00:03:26.022 --> 00:03:30.262
+Resumindo: um book tem uma fábrica só; a
+célula grava ao sair; o
+
+60
+00:03:30.282 --> 00:03:34.656
+campo acima da coluna preenche todas as
+linhas, ou só as marcadas;
+
+61
+00:03:34.676 --> 00:03:37.872
+e o peso bruto pode sair do líquido, vezes
+1,07.
+
+62
+00:03:38.222 --> 00:03:40.482
+No próximo módulo, você fecha o book.
+
+63
+00:03:40.802 --> 00:03:42.602
+Agora responda ao quiz deste módulo.
