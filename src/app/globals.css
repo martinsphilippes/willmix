@@ -136,6 +136,15 @@ body {
 html {
   scroll-padding-top: var(--wm-header);
 }
+/* Tela aberta numa aba do portal instalado (src/lib/portal-tabs.ts): o
+   cabeçalho fica só na janela principal; a barra lateral sobe para o alto. */
+html[data-wm-tab] {
+  --wm-header: 0px;
+}
+html[data-wm-tab] [data-app-header],
+html[data-wm-tab] [data-pwa-install] {
+  display: none !important;
+}
 
 /* Seleção de texto e foco de teclado na cor da marca. */
 ::selection {

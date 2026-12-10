@@ -28,11 +28,14 @@ function boot(env: {
   webdriver?: boolean;
   reducedMotion?: boolean;
   storageBroken?: boolean;
+  /** Página dentro de uma aba do portal instalado (quadro). */
+  framed?: boolean;
 }) {
   const attrs = new Map<string, string>();
   const storage = new Map<string, string>();
   if (env.playedOn) storage.set(INTRO_DAY_KEY, env.playedOn);
   const sandbox = {
+    ...(env.framed ? { window: { top: {}, self: {} } } : {}),
     URLSearchParams,
     Date,
     location: { search: env.search ?? "", pathname: env.pathname ?? "/app" },
@@ -75,6 +78,11 @@ describe("abertura do portal: quando cobrir a tela", () => {
       attr: "pending",
       day: TODAY,
     });
+  });
+
+  it("dentro de uma aba do portal instalado (quadro): nunca", () => {
+    expect(boot({ framed: true })).toEqual({ attr: null, day: undefined });
+    expect(boot({ framed: true, search: "?intro=always" }).attr).toBeNull();
   });
 
   it("já tocou hoje: navegar ou abrir outra aba não repete", () => {
