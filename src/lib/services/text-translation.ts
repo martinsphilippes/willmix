@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getStore, type Locale } from "@/lib/db";
+import { listColumns } from "@/lib/db/lookup";
 import { getSettings } from "@/lib/settings";
 import { getAiAdapter, type AiAdapter } from "@/lib/integrations/ai";
 import { screenTranslationPrompt } from "@/lib/ai/prompts";
@@ -98,8 +99,10 @@ export function isUiText(target: Locale, text: string): boolean {
 }
 
 /*
- * Nomes de pessoas e logins (dono, 10/12/2026): o nome e o e-mail de cada
- * login, lidos do banco e guardados por alguns minutos nesta instância.
+ * Nomes de pessoas, logins e empresas (dono, 10/12/2026): o nome e o e-mail
+ * de cada login e os nomes de cada cadastro (fantasia, razão social, contato
+ * e grupo econômico), lidos do banco e guardados por alguns minutos nesta
+ * instância.
  */
 const NAMES_TTL_MS = 10 * 60 * 1000;
 let namesCache: { at: number; index: NameIndex } | null = null;
@@ -108,8 +111,25 @@ async function nameIndex(): Promise<NameIndex> {
   if (namesCache && Date.now() - namesCache.at < NAMES_TTL_MS)
     return namesCache.index;
   try {
-    const users = await getStore().list("users");
-    const index = buildNameIndex(users.flatMap((u) => [u.name, u.email]));
+    const store = getStore();
+    const [users, parties] = await Promise.all([
+      listColumns(store, "users", ["name", "email"]),
+      listColumns(store, "parties", [
+        "name",
+        "legalName",
+        "contactName",
+        "economicGroupName",
+      ]),
+    ]);
+    const index = buildNameIndex([
+      ...users.flatMap((u) => [u.name, u.email]),
+      ...parties.flatMap((p) => [
+        p.name,
+        p.legalName,
+        p.contactName,
+        p.economicGroupName,
+      ]),
+    ]);
     namesCache = { at: Date.now(), index };
     return index;
   } catch (error) {

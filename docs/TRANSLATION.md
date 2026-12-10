@@ -106,6 +106,16 @@ traduzidos, nem quando são uma palavra comum:
   a tradução que perde a marca não vale (`protectNames`, `restoreNames`).
 - O prompt da tela e o do chat dizem para nunca traduzir nome de pessoa nem
   de usuário.
+
+### Nomes de empresas (dono, 10/12/2026)
+
+Também os nomes das empresas ficam como estão: de cada cadastro (clientes e
+parceiros, tabela `parties`), o nome fantasia, a razão social, o contato e o
+grupo econômico entram no mesmo índice. O índice procura pela primeira
+palavra de cada nome (aguenta os ~26 mil cadastros): nome de uma palavra só
+compara com as maiúsculas como estão ("Well" não pega o "well" de um texto em
+inglês); nome de duas palavras ou mais, sem diferenciar. A parte do e-mail
+antes do @ só vale quando o texto é só ela.
 - A memória da aba mudou de chave (`wm-auto-tr2:`), para esquecer as
   traduções antigas de nomes.
 - Documentos gerados (PDF, planilha exportada) não passam por esta tradução.
