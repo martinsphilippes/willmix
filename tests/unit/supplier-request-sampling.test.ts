@@ -352,7 +352,7 @@ describe("prazo e bloqueio da amostragem (decisões do dono, 12/11/2026)", () =>
     expect(lib.samplingDueAt(rejected)).toBe("2026-11-15T08:00:00.000Z");
   });
 
-  it("o produto não espera a amostra; o pedido de compra sim; atraso avisa uma vez", async () => {
+  it("aprovada, nem o produto nem o pedido de compra esperam a amostra; atraso avisa uma vez", async () => {
     const product = await import("@/lib/services/supplier-request-product");
     const po = await import("@/lib/services/purchase-order");
     const request = await approvedRequest();
@@ -378,7 +378,8 @@ describe("prazo e bloqueio da amostragem (decisões do dono, 12/11/2026)", () =>
       ((await po.listPurchaseCandidates(admin)) ?? []).some((g) =>
         g.candidates.some((c) => c.request.id === request.id),
       );
-    expect(await isCandidate()).toBe(false);
+    // Aprovada: o pedido de compra também não espera (dono, 10/12/2026).
+    expect(await isCandidate()).toBe(true);
 
     // Passou do prazo: avisa o responsável e quem abriu, uma vez só.
     const later = new Date(Date.now() + 2 * 86_400_000);
@@ -620,11 +621,11 @@ describe("Necessita amostragem (dono, 27/11/2026)", () => {
     const no = { ...approved, samplingNeed: "no" as const };
     expect(lib.samplingApproved(no)).toBe(true);
   });
-  it("marcada, a amostragem abre e trava até a amostra aprovada", () => {
+  it("marcada, a amostragem abre; aprovada, nada espera a amostra (dono, 10/12/2026)", () => {
     const yes = { ...approved, samplingNeed: "yes" as const };
     expect(lib.samplingRequired(yes)).toBe(true);
     expect(lib.samplingOf(yes)).toMatchObject({ status: "pending" });
-    expect(lib.samplingApproved(yes)).toBe(false);
+    expect(lib.samplingApproved(yes)).toBe(true);
     expect(lib.supplierRequestTurn(yes)).toEqual({
       party: "supplier",
       step: "sampling_send",
@@ -639,7 +640,7 @@ describe("Necessita amostragem (dono, 27/11/2026)", () => {
       },
     };
     expect(lib.samplingRequired(started)).toBe(true);
-    expect(lib.samplingApproved(started)).toBe(false);
+    expect(lib.samplingApproved(started)).toBe(true);
     // A dispensada da cotação não pede.
     expect(
       lib.samplingRequired({

@@ -1,5 +1,8 @@
 import type { SupplierRequest } from "@/lib/db/schema";
-import { samplingApproved } from "@/lib/supplier-request-sampling";
+import {
+  samplingApproved,
+  samplingSettled,
+} from "@/lib/supplier-request-sampling";
 
 /*
  * Solicitação encerrada e "Gerar pedido" (dono, 18/11/2026;
@@ -44,7 +47,7 @@ export const requestClosed = (
   products.every(
     (p) =>
       FINAL.has(p.status) &&
-      (p.status !== "approved" || !!p.orderId || samplingApproved(p)),
+      (p.status !== "approved" || !!p.orderId || samplingSettled(p)),
   );
 
 export type RequestOrderState =

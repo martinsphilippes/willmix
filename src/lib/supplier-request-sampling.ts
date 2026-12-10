@@ -266,8 +266,23 @@ export function supplierRequestTurn(
 }
 
 /**
- * Amostra aprovada: libera criar/associar o produto e o pedido de compra.
- * Sem "Necessita amostragem" (dono, 27/11/2026), nada espera a amostra.
+ * A amostragem acabou: sem "Necessita amostragem" ou com a amostra aprovada.
+ * Só para a aba da consulta (Em andamento enquanto a amostragem corre); as
+ * travas (cadastro e pedido de compra) usam `samplingApproved`.
+ */
+export const samplingSettled = (
+  request: Pick<
+    SupplierRequest,
+    "status" | "decidedAt" | "updatedAt" | "sampling"
+  > &
+    SamplingFlag,
+) => !samplingRequired(request) || samplingOf(request)?.status === "approved";
+
+/**
+ * Nada mais espera a amostra: libera o produto e o pedido de compra. Sem
+ * "Necessita amostragem" (dono, 27/11/2026), nada espera a amostra; e o item
+ * aprovado pela Wellmix também não espera (dono, 10/12/2026: aprovar mostra
+ * que o GP ficou satisfeito sem a amostra, mesmo com a marca esquecida).
  */
 export const samplingApproved = (
   request: Pick<
@@ -275,7 +290,10 @@ export const samplingApproved = (
     "status" | "decidedAt" | "updatedAt" | "sampling"
   > &
     SamplingFlag,
-) => !samplingRequired(request) || samplingOf(request)?.status === "approved";
+) =>
+  request.status === "approved" ||
+  !samplingRequired(request) ||
+  samplingOf(request)?.status === "approved";
 
 /** Padrão do SLA da amostragem (dias corridos), decisão do dono (12/11/2026). */
 export const SAMPLING_SLA_DAYS = 1;

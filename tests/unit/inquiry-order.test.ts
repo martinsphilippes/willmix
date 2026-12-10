@@ -58,7 +58,7 @@ describe("pedido da consulta", () => {
         product,
         false,
       ),
-    ).toBe("waiting_sample");
+    ).toBe("ready"); // aprovado, nada espera a amostra (dono, 10/12/2026)
     expect(inquiryItemState(row({ productId: null }), null, false)).toBe(
       "missing_product",
     );
@@ -161,7 +161,7 @@ describe("completude do item no Backlog (dono, 30/11/2026)", () => {
     expect(p({ status: "answered" })).toBe(40);
     expect(
       p({ samplingNeed: "yes", sampling: { status: "pending", files: [] } }),
-    ).toBe(55);
+    ).toBe(75); // aprovado, a amostra não espera: falta o produto (dono, 10/12/2026)
     expect(p({ productId: null })).toBe(75);
     expect(p({}, { sankhyaCode: null })).toBe(85);
     // Amostra aprovada e produto cadastrado ainda não é 100%: falta o pedido.
