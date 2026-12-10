@@ -23,7 +23,12 @@ import { dictionaries } from "@/i18n/dictionaries";
 import { StatusLink } from "@/components/status-link";
 import { SUPPLIER_REQUEST_STATUSES } from "@/lib/db/schema";
 import { fallbackError } from "@/i18n/error-text";
-import { requestRounds } from "./_components/request-load";
+import {
+  consultaSummary,
+  type ConsultaSummary,
+} from "./_components/request-load";
+import { getSettings } from "@/lib/settings";
+import { referenceContainer } from "@/lib/services/request-occupancy";
 import {
   requestClosed,
   requestOrderState,
@@ -34,6 +39,7 @@ import {
   Badge,
   Card,
   Empty,
+  formatDate,
   LinkButton,
   OpenLink,
   PageHeader,
@@ -44,15 +50,9 @@ import {
   linkClass,
   rowClass,
 } from "@/components/ui";
-import {
-  can,
-  canSeeMoney,
-  canSeePurchasePrice,
-} from "@/lib/auth/function-access";
+import { can, canSeePurchasePrice } from "@/lib/auth/function-access";
 import { loadOrderCells } from "@/lib/services/order-cells";
 import {
-  OrderStandardHeads,
-  OrderTermsTds,
   OrderTotalsTds,
   orderHeadText,
 } from "@/components/order-standard-cells";
@@ -241,21 +241,129 @@ export default async function SupplierRequestsPage({
      da cotação (Origem, Resposta, Finalizada e o pedido) no fim. O
      fornecedor segue com a lista dele, sem cliente nem venda. Cada cotação
      nasce de uma solicitação só (um cliente); a de book não tem cliente. */
-  const seeValue = wellmix && canSeeMoney(user);
+  /* Colunas da lista de Consultas (dono, 10/12/2026; docs/SUPPLIER_REQUESTS.md,
+     "Colunas da lista de Consultas"): ainda não há pedido, então saem as
+     colunas do cliente e do pagamento e entram as da consulta (família,
+     book, itens, programações, ETD, containers, CBM e valor de compra),
+     contadas pelos itens dela. A cotação de compra segue com o CBM das
+     demandas de onde nasceu. */
   const cells = wellmix
-    ? await loadOrderCells([
-        ...tabQuotes.map((q) => ({
+    ? await loadOrderCells(
+        tabQuotes.map((q) => ({
           key: `q:${q.id}`,
           requestIds: q.demandIds ?? [],
         })),
-        ...requests.map((products) => ({
-          key: `r:${products[0].id}`,
-          requestIds: products[0].bookingLotId
-            ? []
-            : [...new Set(products.flatMap((p) => p.demandIds ?? []))],
-        })),
-      ]).catch(() => null)
+      ).catch(() => null)
     : null;
+  const lotIds = [
+    ...new Set(
+      requests
+        .flat()
+        .map((p) => p.bookingLotId)
+        .filter((id): id is string => !!id),
+    ),
+  ];
+  const lots = lotIds.length
+    ? await store
+        .list("booking_lots", { filter: { id: lotIds } })
+        .catch(() => [])
+    : [];
+  const lotById = new Map(lots.map((l) => [l.id, l]));
+  const familyCodes = [
+    ...new Set(lots.map((l) => l.familyCode).filter((c): c is string => !!c)),
+  ];
+  const familyName = new Map(
+    (familyCodes.length
+      ? await store
+          .list("product_families", { filter: { code: familyCodes } })
+          .catch(() => [])
+      : []
+    ).map((f) => [f.code, f.name]),
+  );
+  const container = referenceContainer(
+    [],
+    (await getSettings()).containerTypes,
+  );
+  const capacityCbm = container?.capacityCbm ?? null;
+  const containerCode = container?.code ?? "";
+  const ymd = (d: string) => formatDate(`${d.slice(0, 10)}T12:00:00`, t);
+  const consultaCells = (s: ConsultaSummary | null, cbmCells?: ReactNode) => (
+    <>
+      <Td className={numTd} data-consulta-col="items">
+        {s ? s.items.toLocaleString(t.intl) : "—"}
+      </Td>
+      <Td className={numTd} data-consulta-col="rounds">
+        {s ? s.rounds : "—"}
+      </Td>
+      <Td className="whitespace-nowrap tabular-nums" data-consulta-col="etd">
+        {s?.dates.length
+          ? s.dates.length === 1
+            ? ymd(s.dates[0])
+            : `${ymd(s.dates[0])} → ${ymd(s.dates.at(-1)!)}`
+          : "—"}
+      </Td>
+      <Td
+        className="whitespace-nowrap tabular-nums"
+        data-consulta-col="containers"
+      >
+        <span
+          title={
+            s?.missing ? t("consultaList.partial", { n: s.missing }) : undefined
+          }
+        >
+          {s?.containers
+            ? `${s.containers} × ${containerCode}${
+                s.occupancy !== null
+                  ? ` · ${Math.round(s.occupancy * 100)}%`
+                  : ""
+              }${s.missing ? " *" : ""}`
+            : "—"}
+        </span>
+      </Td>
+      {cbmCells ?? (
+        <>
+          <Td className={numTd} data-consulta-col="cbm">
+            <span
+              title={
+                s?.missing
+                  ? t("consultaList.partial", { n: s.missing })
+                  : undefined
+              }
+            >
+              {s && s.cbm !== null
+                ? `${s.cbm.toLocaleString(t.intl, { maximumFractionDigits: 3 })}${
+                    s.missing ? " *" : ""
+                  }`
+                : "—"}
+            </span>
+          </Td>
+          {seesPrice ? (
+            <Td className={numTd} data-consulta-col="value">
+              <span
+                title={
+                  s?.unpriced
+                    ? t("consultaList.unpriced", { n: s.unpriced })
+                    : undefined
+                }
+              >
+                {s?.amounts.length
+                  ? `${s.incoterm ? `${s.incoterm} ` : ""}${s.amounts
+                      .map(
+                        (a) =>
+                          `${a.currency} ${a.amount.toLocaleString(t.intl, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}`,
+                      )
+                      .join(" · ")}${s.unpriced ? " *" : ""}`
+                  : "—"}
+              </span>
+            </Td>
+          ) : null}
+        </>
+      )}
+    </>
+  );
   const numTd = "whitespace-nowrap text-right tabular-nums";
   // Colunas da Consulta (dono, 27/11/2026): Nº, Fornecedor e Origem
   // primeiro, fixas na rolagem; "Tipo de venda" saiu da tabela.
@@ -271,16 +379,10 @@ export default async function SupplierRequestsPage({
       </div>
     </Td>
   );
-  const termsCells = (key: string, createdAt: string) => (
-    <OrderTermsTds
-      t={t}
-      cells={cells?.byKey.get(key)}
-      createdAt={createdAt}
-      omit={["saleType"]}
-    />
-  );
-  const totalCells = (key: string) => (
-    <OrderTotalsTds t={t} cells={cells?.byKey.get(key)} seeValue={seeValue} />
+  const openedCell = (createdAt: string) => (
+    <Td className="whitespace-nowrap tabular-nums" data-consulta-col="openedAt">
+      {formatDate(createdAt, t)}
+    </Td>
   );
 
   return (
@@ -374,7 +476,7 @@ export default async function SupplierRequestsPage({
             <thead>
               <tr data-order-table="quotation">
                 <Th className={pin.cell(0, true)} style={pin.style(0)}>
-                  {orderHeadText(t, "number")}
+                  {t("consultaList.col.number")}
                 </Th>
                 <Th className={pin.cell(1, true)} style={pin.style(1)}>
                   {orderHeadText(t, "supplier")}
@@ -382,11 +484,44 @@ export default async function SupplierRequestsPage({
                 <Th className={pin.cell(2, true)} style={pin.style(2)}>
                   {t("quotation.col.origin")}
                 </Th>
-                <OrderStandardHeads
-                  t={t}
-                  seeValue={seeValue}
-                  omit={["saleType", "supplier"]}
-                />
+                <Th className="whitespace-nowrap" data-consulta-head="openedAt">
+                  {t("consultaList.col.openedAt")}
+                </Th>
+                <Th data-consulta-head="family">
+                  {t("consultaList.col.family")}
+                </Th>
+                <Th data-consulta-head="book">{t("consultaList.col.book")}</Th>
+                <Th className="whitespace-nowrap" data-order-head="status">
+                  {orderHeadText(t, "status")}
+                </Th>
+                <Th className="whitespace-nowrap" data-order-head="step">
+                  {orderHeadText(t, "step")}
+                </Th>
+                <Th className="whitespace-nowrap" data-order-head="sla">
+                  {orderHeadText(t, "sla")}
+                </Th>
+                {(
+                  [
+                    ["items", "consultaList.hint.items"],
+                    ["rounds", "consultaList.hint.rounds"],
+                    ["etd", "consultaList.hint.etd"],
+                    ["containers", "consultaList.hint.containers"],
+                    ["cbm", null],
+                    ...(seesPrice
+                      ? ([["value", "consultaList.hint.value"]] as const)
+                      : []),
+                  ] as const
+                ).map(([key, hint]) => (
+                  <Th
+                    key={key}
+                    className="whitespace-nowrap"
+                    data-consulta-head={key}
+                  >
+                    <span title={hint ? t(hint) : undefined}>
+                      {t(`consultaList.col.${key}`)}
+                    </span>
+                  </Th>
+                ))}
                 {/* Uma informação por coluna (dono, 06/12/2026): o Status
                     padrão diz com quem está; a ação fica aqui. */}
                 <Th className="whitespace-nowrap">
@@ -438,10 +573,27 @@ export default async function SupplierRequestsPage({
                     quoteSuppliers.find((p) => p.id === r.supplierId)?.name ??
                     "—",
                 );
-                const rounds = Math.max(
-                  1,
-                  ...q.items.map((i) => i.schedule?.items?.length ?? 1),
-                );
+                const quoteDates = [
+                  ...new Set(
+                    q.items.flatMap(
+                      (i) => i.schedule?.items.map((x) => x.expectedAt) ?? [],
+                    ),
+                  ),
+                ]
+                  .filter(Boolean)
+                  .sort();
+                const quoteSummary: ConsultaSummary = {
+                  items: q.items.length,
+                  dates: quoteDates,
+                  rounds: Math.max(1, quoteDates.length),
+                  containers: null,
+                  occupancy: null,
+                  cbm: null,
+                  missing: 0,
+                  amounts: [],
+                  incoterm: null,
+                  unpriced: 0,
+                };
                 const href = `/app/supplier-requests/${q.id}`;
                 const turn =
                   state === "open"
@@ -476,7 +628,9 @@ export default async function SupplierRequestsPage({
                     {pinned(2, originText(null, q.demandIds), {
                       "data-quotation-origin": "",
                     })}
-                    {termsCells(`q:${q.id}`, q.createdAt)}
+                    {openedCell(q.createdAt)}
+                    <Td>—</Td>
+                    <Td>—</Td>
                     {/* Status: de quem é a vez. */}
                     <Td className="whitespace-nowrap">
                       {turn ? (
@@ -515,11 +669,17 @@ export default async function SupplierRequestsPage({
                         "—"
                       )}
                     </Td>
-                    <Td className={numTd} data-quote-products={q.id}>
-                      {new Set(q.items.map((i) => i.productId)).size}
-                    </Td>
-                    <Td className={numTd}>{rounds}</Td>
-                    {totalCells(`q:${q.id}`)}
+                    {consultaCells(
+                      quoteSummary,
+                      <>
+                        <OrderTotalsTds
+                          t={t}
+                          cells={cells?.byKey.get(`q:${q.id}`)}
+                          seeValue={false}
+                        />
+                        {seesPrice ? <Td>—</Td> : null}
+                      </>,
+                    )}
                     <Td>—</Td>
                     <Td className="whitespace-nowrap">
                       {t("supplierRequests.list.answered", {
@@ -577,8 +737,27 @@ export default async function SupplierRequestsPage({
                 const who = turnProduct
                   ? (responsible.get(turnProduct.id) ?? null)
                   : null;
-                const distinct = new Set(products.map((p) => p.bookingItemId))
-                  .size;
+                const summary = consultaSummary(products, capacityCbm);
+                const rowLots = [
+                  ...new Set(
+                    products
+                      .map((p) => p.bookingLotId)
+                      .filter((id): id is string => !!id),
+                  ),
+                ]
+                  .map((id) => lotById.get(id))
+                  .filter((l) => !!l);
+                const families = [
+                  ...new Set(
+                    rowLots
+                      .map((l) =>
+                        l.familyCode
+                          ? (familyName.get(l.familyCode) ?? l.familyCode)
+                          : null,
+                      )
+                      .filter((n): n is string => !!n),
+                  ),
+                ];
                 const answered = products.filter((p) => p.supplierCanDo).length;
                 const orderIds = [
                   ...new Set(
@@ -596,7 +775,6 @@ export default async function SupplierRequestsPage({
                   : null;
                 const late = products.some((p) => finishedLate(p, slaMinutes));
                 const href = `/app/supplier-requests/${r.id}`;
-                const rounds = requestRounds(products);
                 const orderState =
                   closedTab && showPurchase
                     ? requestOrderState(products)
@@ -735,7 +913,25 @@ export default async function SupplierRequestsPage({
                       originText(r.bookingLotId || null, r.demandIds ?? null),
                       { "data-quotation-origin": "" },
                     )}
-                    {termsCells(`r:${r.id}`, r.createdAt)}
+                    {openedCell(r.createdAt)}
+                    <Td data-consulta-col="family">
+                      {families.length ? families.join(", ") : "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap" data-consulta-col="book">
+                      {rowLots.length
+                        ? rowLots.map((l, i) => (
+                            <span key={l.id}>
+                              {i ? ", " : ""}
+                              <Link
+                                href={`/app/booking/lots/${l.id}`}
+                                className={linkClass}
+                              >
+                                #{l.number}
+                              </Link>
+                            </span>
+                          ))
+                        : "—"}
+                    </Td>
                     {/* Status: com quem está e quem age (a ação tem a
                           coluna Próxima ação, dono, 06/12/2026). */}
                     <Td
@@ -794,13 +990,7 @@ export default async function SupplierRequestsPage({
                     <Td className="whitespace-nowrap">
                       {sla ? <SlaBadge sla={sla} t={t} /> : "—"}
                     </Td>
-                    <Td className={numTd} data-supplier-request-products={r.id}>
-                      {distinct.toLocaleString(t.intl)}
-                    </Td>
-                    <Td className={numTd} data-supplier-request-rounds={r.id}>
-                      {rounds}
-                    </Td>
-                    {totalCells(`r:${r.id}`)}
+                    {consultaCells(summary)}
                     <Td className="whitespace-nowrap">{turnAction ?? "—"}</Td>
                     {answerCell}
                     {purchaseOrderCell}
