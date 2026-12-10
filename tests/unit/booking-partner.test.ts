@@ -890,3 +890,92 @@ describe("capacidade com letras na planilha", () => {
     );
   });
 });
+
+describe("vídeo obrigatório de cada item (dono, 10/12/2026)", () => {
+  const video = (name = "item.mp4") =>
+    new File([new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112])], name, {
+      type: "video/mp4",
+    });
+
+  it("ligado antes de subir: o book só é enviado com o vídeo de todos os itens", async () => {
+    const { setSetting } = await import("@/lib/settings");
+    const store = getStore();
+    // Ligada uma hora atrás: vale para o book que sobe agora.
+    await setSetting("bookVideoRequired", true);
+    await setSetting(
+      "bookVideoRequiredSince",
+      new Date(Date.now() - 3_600_000).toISOString(),
+    );
+    try {
+      const lot = await svc.launchPartnerBooking(
+        trader,
+        sheet("video.xlsx", [
+          row("Fábrica V", "V-1", "1.00"),
+          row("Fábrica V", "V-2", "1.10"),
+        ]),
+      );
+      const detail = (await svc.getPartnerBookingLot(trader, lot.id))!;
+      expect(detail.videoRequired).toBe(true);
+      const [first, second] = detail.items;
+      await svc.setPartnerBookingItemVideo(trader, first.id, {
+        file: video(),
+      });
+      await expect(svc.sendPartnerBooking(trader, lot.id)).rejects.toThrow(
+        "booking_video_required",
+      );
+      // Arquivo que não é vídeo: recusado.
+      await expect(
+        svc.setPartnerBookingItemVideo(trader, second.id, {
+          file: new File([new Uint8Array([1, 2])], "x.pdf", {
+            type: "application/pdf",
+          }),
+        }),
+      ).rejects.toThrow();
+      await svc.setPartnerBookingItemVideo(trader, second.id, {
+        file: video("b.mov"),
+      });
+      const saved = (await store.get("booking_items", second.id))!;
+      expect(saved.videoDocumentId).toBeTruthy();
+      // Tirar e pôr de novo.
+      await svc.setPartnerBookingItemVideo(trader, second.id, null);
+      expect(
+        (await store.get("booking_items", second.id))!.videoDocumentId,
+      ).toBeNull();
+      await svc.setPartnerBookingItemVideo(trader, second.id, {
+        file: video(),
+      });
+      const sent = await svc.sendPartnerBooking(trader, lot.id);
+      expect(sent.status).toBe("draft");
+      // Enviado, o parceiro não mexe mais no vídeo.
+      await expect(
+        svc.setPartnerBookingItemVideo(trader, first.id, null),
+      ).rejects.toThrow("booking_partner_sent");
+    } finally {
+      await setSetting("bookVideoRequired", false);
+      await setSetting("bookVideoRequiredSince", null);
+    }
+  });
+
+  it("book que subiu antes de ligar: não exige", async () => {
+    const { setSetting } = await import("@/lib/settings");
+    const lot = await svc.launchPartnerBooking(
+      trader,
+      sheet("antes.xlsx", [row("Fábrica W", "W-1", "1.00")]),
+    );
+    await setSetting("bookVideoRequired", true);
+    await setSetting(
+      "bookVideoRequiredSince",
+      new Date(Date.now() + 1000).toISOString(),
+    );
+    try {
+      expect(
+        (await svc.getPartnerBookingLot(trader, lot.id))!.videoRequired,
+      ).toBe(false);
+      const sent = await svc.sendPartnerBooking(trader, lot.id);
+      expect(sent.status).toBe("draft");
+    } finally {
+      await setSetting("bookVideoRequired", false);
+      await setSetting("bookVideoRequiredSince", null);
+    }
+  });
+});

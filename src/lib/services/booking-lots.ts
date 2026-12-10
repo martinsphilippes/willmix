@@ -15,6 +15,7 @@ import {
   bookingLotPreparing,
   bookingLotPending,
   bookingLotReady,
+  bookVideoRequiredFor,
   bookingRecipientId,
   bookManufacturer,
   bookingLotLockable,
@@ -841,9 +842,13 @@ export async function listBookingLots(
     list.push(item);
     itemsOf.set(item.lotId, list);
   }
+  const { getSettings } = await import("@/lib/settings");
+  const settings = await getSettings();
   return lots.map((lot) => {
     const own = itemsOf.get(lot.id) ?? [];
-    const pending = bookingLotPending(lot, own);
+    const pending = bookingLotPending(lot, own, {
+      video: bookVideoRequiredFor(lot, settings),
+    });
     const signals = { viable: 0, below: 0, loss: 0, missing: 0 };
     for (const item of own) {
       // Só a previsão de preço do Sankhya (os retratos antigos ficam de fora).
@@ -1397,11 +1402,19 @@ export async function closeBookingLot(
   // estava errada (dono, 24/11/2026).
   if ((await manufacturerMismatches(lot, items)).length)
     throw new BookingLotError("booking_manufacturer_mismatch");
-  const pending = bookingLotPending(lot, items);
+  const pending = bookingLotPending(lot, items, {
+    video: await bookVideoRequiredOf(lot),
+  });
   if (!bookingLotReady(pending)) {
     if (pending.supplier) throw new BookingLotError("supplier_required");
     if (pending.date) throw new BookingLotError("booking_date_required");
     if (pending.noItems) throw new BookingLotError("no_rows");
+    if (
+      [...pending.items.values()].every(
+        (f) => f.length === 1 && f[0] === "video",
+      )
+    )
+      throw new BookingLotError("booking_video_required");
     throw new BookingLotError("booking_items_incomplete");
   }
   // Família do produto na capa do book (dono, 26/11/2026): a Wellmix só
@@ -2223,6 +2236,75 @@ export async function addBookingItemPhotos(
     { photos: bookingItemPhotos(saved).length, added },
   );
   return saved;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Vídeo do item (dono, 10/12/2026; docs/BOOKING.md, "Vídeo do item")       */
+/* ------------------------------------------------------------------------ */
+
+/** O vídeo: enviado no formulário (pequeno) ou já subido direto ao armazenamento. */
+export type BookingItemVideoSource = { file: File } | { fileKey: string };
+
+/** O book exige o vídeo de cada item (a chave e a data das Configurações). */
+export async function bookVideoRequiredOf(
+  lot: Pick<BookingLot, "createdAt">,
+): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  return bookVideoRequiredFor(lot, await getSettings());
+}
+
+/**
+ * Grava o vídeo do item (troca o que havia; o arquivo antigo continua
+ * guardado). Quem chama confere o acesso (Wellmix ou o parceiro do book).
+ */
+export async function storeBookingItemVideo(
+  user: User,
+  lot: BookingLot,
+  item: BookingItem,
+  source: BookingItemVideoSource | null,
+): Promise<BookingItem> {
+  let documentId: string | null = null;
+  if (source) {
+    const target = {
+      type: "attachment" as const,
+      visibility: "internal" as const,
+      video: true,
+    };
+    const { registerUploadedDocument } = await import("./documents");
+    const doc =
+      "file" in source
+        ? await uploadDocument(user, source.file, target)
+        : await registerUploadedDocument(user, source.fileKey, target);
+    if (!(doc.mime ?? "").toLowerCase().startsWith("video/"))
+      throw new BookingLotError("mime");
+    documentId = doc.id;
+  }
+  const saved = await getStore().update("booking_items", item.id, {
+    videoDocumentId: documentId,
+    updatedByUserId: user.id,
+  });
+  await audit(
+    user,
+    documentId ? "booking_item.video" : "booking_item.video_remove",
+    "booking_lot",
+    lot.id,
+    `Book nº ${lot.number ?? "—"}: ${documentId ? "vídeo no" : "vídeo tirado do"} item ${itemLabel(item)}`,
+    { videoDocumentId: item.videoDocumentId ?? null },
+    { videoDocumentId: documentId },
+  );
+  return saved;
+}
+
+/** Vídeo do item pela Wellmix (book não cancelado, como as fotos). */
+export async function setBookingItemVideo(
+  user: User,
+  lotId: string,
+  itemId: string,
+  source: BookingItemVideoSource | null,
+): Promise<BookingItem> {
+  assertBooking(user);
+  const { lot, item } = await photoItem(lotId, itemId);
+  return storeBookingItemVideo(user, lot, item, source);
 }
 
 /**

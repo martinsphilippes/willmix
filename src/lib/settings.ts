@@ -80,6 +80,15 @@ export const DEFAULT_SETTINGS = {
    * `cartonWeightLimitMode`.
    */
   cartonWeightLimitKg: null as number | null,
+  /**
+   * Vídeo obrigatório em cada item do book (dono, 10/12/2026; docs/BOOKING.md,
+   * "Vídeo do item"): ligada, o parceiro não envia e a Wellmix não fecha o
+   * book sem o vídeo de todos os itens. Vale só para os books que sobem
+   * depois de ligada (`bookVideoRequiredSince`, gravado pelo sistema ao
+   * ligar; desligada, nenhum book exige).
+   */
+  bookVideoRequired: false,
+  bookVideoRequiredSince: null as string | null,
   cartonWeightLimitMode: "alert" as "alert" | "block",
   /**
    * Cotação de compra (mapa B13; dono, 15/11/2026): horas corridas que cada

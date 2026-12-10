@@ -406,14 +406,14 @@ export function bulkValueValid(
   }
 }
 
+/** O que o botão "N/A" grava na Função / bateria / 110 / 220. */
+export const NO_POWER_DETAIL = "N/A";
+
 /**
  * FUNCTION / BATTERY / 110 / 220 sem energia: obrigatório no book desde
  * 10/12/2026, o item sem energia leva "N/A", "Não", "Sem"... Esse texto não
  * é um tipo de alimentação (não vai para o Cadastrar produto).
  */
-/** O que o botão "N/A" grava na Função / bateria / 110 / 220. */
-export const NO_POWER_DETAIL = "N/A";
-
 export function isNoPowerDetail(value: string | null | undefined): boolean {
   const v = (value ?? "")
     .normalize("NFD")
@@ -434,14 +434,45 @@ export function isNoPowerDetail(value: string | null | undefined): boolean {
   ].includes(v);
 }
 
+/**
+ * O que pode faltar num item: os campos obrigatórios e, nos books que exigem
+ * (`bookVideoRequiredFor`), o vídeo (dono, 10/12/2026).
+ */
+export type BookingItemMissingField = BookingItemRequiredField | "video";
+
+/**
+ * O book exige o vídeo de cada item: a chave das Configurações ligada e o
+ * book subido depois de ligada (dono, 10/12/2026: "vale apenas para os books
+ * que subirem a partir daquela data").
+ */
+export function bookVideoRequiredFor(
+  lot: Pick<BookingLot, "createdAt">,
+  settings: {
+    bookVideoRequired: boolean;
+    bookVideoRequiredSince: string | null;
+  },
+): boolean {
+  if (!settings.bookVideoRequired || !settings.bookVideoRequiredSince)
+    return false;
+  return (
+    Date.parse(lot.createdAt) >= Date.parse(settings.bookVideoRequiredSince)
+  );
+}
+
 /** Campos obrigatórios que faltam no item (o tamanho vale como capacidade). */
 export function missingItemFields(
   item: Pick<BookingItem, BookingItemRequiredField> &
-    Partial<Pick<BookingItem, "sizeText">>,
-): BookingItemRequiredField[] {
-  return BOOKING_ITEM_REQUIRED.filter((f) =>
-    f === "capacityMl" ? bookingCapacityShown(item) === null : !filled(item[f]),
+    Partial<Pick<BookingItem, "sizeText" | "videoDocumentId">>,
+  options: { video?: boolean } = {},
+): BookingItemMissingField[] {
+  const missing: BookingItemMissingField[] = BOOKING_ITEM_REQUIRED.filter(
+    (f) =>
+      f === "capacityMl"
+        ? bookingCapacityShown(item) === null
+        : !filled(item[f]),
   );
+  if (options.video && !item.videoDocumentId) missing.push("video");
+  return missing;
 }
 
 /** O que falta para fechar o booking: no cabeçalho e em cada item. */
@@ -450,16 +481,17 @@ export interface BookingLotPending {
   date: boolean;
   noItems: boolean;
   /** Item id → campos que faltam (só os itens incompletos). */
-  items: Map<string, BookingItemRequiredField[]>;
+  items: Map<string, BookingItemMissingField[]>;
 }
 
 export function bookingLotPending(
   lot: Pick<BookingLot, "supplierId" | "bookingDate">,
   items: BookingItem[],
+  options: { video?: boolean } = {},
 ): BookingLotPending {
-  const map = new Map<string, BookingItemRequiredField[]>();
+  const map = new Map<string, BookingItemMissingField[]>();
   for (const item of items) {
-    const missing = missingItemFields(item);
+    const missing = missingItemFields(item, options);
     if (missing.length) map.set(item.id, missing);
   }
   return {
@@ -469,6 +501,11 @@ export function bookingLotPending(
     items: map,
   };
 }
+
+/** Itens sem o vídeo, num book que o exige. */
+export const itemsWithoutVideo = (
+  items: ReadonlyArray<Pick<BookingItem, "videoDocumentId">>,
+) => items.filter((i) => !i.videoDocumentId).length;
 
 export const bookingLotReady = (p: BookingLotPending) =>
   !p.supplier && !p.date && !p.noItems && p.items.size === 0;
@@ -483,7 +520,7 @@ export interface IncompleteBookingItem {
   /** Linha na tabela (a coluna #): identifica o item sem nome nem código. */
   line: number;
   /** Campos obrigatórios que faltam, na ordem da validação. */
-  fields: BookingItemRequiredField[];
+  fields: BookingItemMissingField[];
 }
 
 const shown = (v: string | null | undefined, max: number) => {
