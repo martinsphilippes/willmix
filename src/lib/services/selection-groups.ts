@@ -812,6 +812,22 @@ async function reviseGroupRequests(
       );
       return { sku, request: i >= 0 ? left.splice(i, 1)[0] : null };
     });
+  // Variação trocada (dono, 10/12/2026): a combinação nova ocupa o item de
+  // uma que saiu, do mesmo produto (de preferência a mesma embalagem), em vez
+  // de cancelar um e abrir outro. A conversa e o histórico do item seguem; a
+  // troca volta para o fornecedor responder. Só cancela o que sobrar.
+  for (const pick of [
+    (r: SupplierRequest, sku: GroupSku) =>
+      (r.variant?.units ?? 1) === (sku.variant?.units ?? 1),
+    () => true,
+  ])
+    for (const m of matched) {
+      if (m.request) continue;
+      const i = left.findIndex(
+        (r) => r.bookingItemId === chosen.id && pick(r, m.sku),
+      );
+      if (i >= 0) m.request = left.splice(i, 1)[0];
+    }
   const revision: GroupRevision = {
     updated: [],
     changed: 0,

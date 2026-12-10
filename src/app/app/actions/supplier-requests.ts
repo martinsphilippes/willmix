@@ -954,3 +954,50 @@ export async function editRequestTermsAction(form: FormData) {
     return withQuery(detail(id), "terms", "1");
   });
 }
+
+/**
+ * Variação e arte no item da Consulta (dono, 10/12/2026): troca no mesmo
+ * item, sem cancelar; volta para o fornecedor responder.
+ */
+export async function editRequestVariantAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  await run(detail(id), async () => {
+    const variation = z.string().max(200).parse(str(form, "variation"));
+    const raw = form.get("art");
+    const art = raw instanceof File && raw.size > 0 ? raw : null;
+    const { editRequestVariant } =
+      await import("@/lib/services/supplier-request-terms");
+    await editRequestVariant(user, id, {
+      variation,
+      art,
+      removeArt: str(form, "removeArt") === "1",
+    });
+    return withQuery(detail(id), "variantSaved", "1");
+  });
+}
+
+/**
+ * Containers e programações da Consulta (dono, 10/12/2026): as quantidades
+ * de cada produto em cada programação, ajustadas no modal.
+ */
+export async function editConsultaQuantitiesAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  const back = `/app/supplier-requests/${id}`;
+  await run(back, async () => {
+    const lines = z
+      .array(
+        z.object({
+          id: ID,
+          rounds: z.array(z.number().int().min(0).max(1e9)).min(1).max(60),
+        }),
+      )
+      .max(200)
+      .parse(JSON.parse(str(form, "lines") || "[]"));
+    const { editConsultaQuantities } =
+      await import("@/lib/services/supplier-request-terms");
+    const { changed } = await editConsultaQuantities(user, id, lines);
+    return withQuery(back, "quantities", String(changed));
+  });
+}

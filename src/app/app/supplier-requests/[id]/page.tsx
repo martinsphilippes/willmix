@@ -105,6 +105,13 @@ import {
 } from "@/components/request-variant";
 import { variantFacts } from "@/lib/selection-packing";
 import { QuickDialog } from "@/components/quick-dialog";
+import { compositionLabels } from "@/components/order-terms-labels";
+import { cbmFromDimensions } from "@/lib/logistics/cbm";
+import { getSettings } from "@/lib/settings";
+import {
+  ConsultaContainers,
+  type ConsultaContainerRow,
+} from "../_components/consulta-containers";
 import { OpenIcon } from "../_components/icons";
 import {
   BoardCounterForm,
@@ -136,6 +143,7 @@ import {
 } from "@/lib/supplier-request-sampling";
 import { SamplingNeedForm } from "../_components/sampling-need";
 import { RequestTermsEdit } from "../_components/terms-edit";
+import { RequestVariantEdit } from "../_components/variant-edit";
 import { requestTermsEditable } from "@/lib/services/supplier-request-terms";
 import {
   entityLinkAccess,
@@ -248,6 +256,10 @@ export default async function SupplierRequestPage({
     );
   if (one("answered")) notices.push(t("supplierRequests.detail.answered"));
   if (one("terms")) notices.push(t("consultaTerms.saved"));
+  if (one("variantSaved")) notices.push(t("consultaVariant.saved"));
+  const quantitiesSaved = one("quantities");
+  if (/^\d{1,3}$/.test(quantitiesSaved))
+    notices.push(t("consultaContainers.saved", { n: quantitiesSaved }));
   // Revisão da Seleção (dono, 08/12/2026): "mudados-novos-cancelados".
   const revisedParts = /^(\d{1,3})-(\d{1,3})-(\d{1,3})$/.exec(one("revised"));
   if (revisedParts)
@@ -414,6 +426,78 @@ export default async function SupplierRequestPage({
     ]);
     // Pedido da consulta: só a Wellmix que gera pedido de compra, e só com
     // algum item decidido (antes disso não há o que contar).
+    // Cancelados numa aba própria (dono, 10/12/2026): o item que saiu da
+    // Seleção ou foi recusado/cancelado na Consulta.
+    const isClosed = (p: (typeof rows)[number]) =>
+      p.status === "cancelled" || p.status === "declined";
+    const closedRows = rows.filter(isClosed);
+    const liveRows = rows.filter((p) => !isClosed(p));
+    const tab =
+      one("tab") === "cancelled" && closedRows.length ? "cancelled" : "items";
+    const shownRows = tab === "cancelled" ? closedRows : liveRows;
+    // Containers e programações (dono, 10/12/2026): o preenchimento dos
+    // containers pelos produtos vivos da consulta, num modal, com as
+    // quantidades editáveis pela Wellmix que decide a cotação.
+    const containersView =
+      wellmix && liveRows.length
+        ? await (async () => {
+            const dates = [
+              ...new Set(
+                liveRows.flatMap(
+                  (p) => p.schedule?.items.map((i) => i.expectedAt) ?? [],
+                ),
+              ),
+            ].sort();
+            const width = Math.max(1, dates.length);
+            const { referenceContainer } =
+              await import("@/lib/services/request-occupancy");
+            const container = referenceContainer(
+              [],
+              (await getSettings()).containerTypes,
+            );
+            const lines: ConsultaContainerRow[] = liveRows.map((p) => {
+              const rounds = Array.from({ length: width }, () => 0);
+              const present = Array.from({ length: width }, () => false);
+              const items = p.schedule?.items ?? [];
+              if (items.length)
+                for (const it of items) {
+                  const i = dates.indexOf(it.expectedAt);
+                  if (i < 0) continue;
+                  rounds[i] += it.quantity;
+                  present[i] = true;
+                }
+              else {
+                rounds[0] = p.quantity;
+                present[0] = true;
+              }
+              return {
+                id: p.id,
+                label: p.item.factoryItemCode ?? `#${p.number}`,
+                name:
+                  p.item.description ??
+                  p.item.productName ??
+                  t("productName.unnamed"),
+                variant: p.variant?.variation ?? null,
+                photoId:
+                  p.variant?.artDocumentId ?? p.item.photoDocumentId ?? null,
+                masterQty: p.item.masterCartonQty ?? null,
+                cbmPerCarton:
+                  p.item.cbmPerCarton ??
+                  cbmFromDimensions(
+                    p.item.lengthCm ?? null,
+                    p.item.widthCm ?? null,
+                    p.item.heightCm ?? null,
+                  ),
+                rounds,
+                present,
+                locked:
+                  !requestTermsEditable(p) ||
+                  (p.colorPlan?.included?.length ?? 0) > 1,
+              };
+            });
+            return { dates, container, lines };
+          })()
+        : null;
     const orderView =
       canOrderInquiry(user) && rows.some((p) => p.decidedAt)
         ? await inquiryOrderView(user, r.id).catch((error) => {
@@ -438,13 +522,50 @@ export default async function SupplierRequestPage({
             .filter(Boolean)
             .join(" · ")}
           actions={
-            <LinkButton href="/app/supplier-requests">
-              {t(
-                wellmix
-                  ? "quotation.detail.back"
-                  : "supplierRequests.detail.back",
-              )}
-            </LinkButton>
+            <>
+              {containersView ? (
+                <QuickDialog
+                  label={t("consultaContainers.button")}
+                  title={t("consultaContainers.title")}
+                  closeLabel={t("consultaContainers.close")}
+                  size="lg"
+                  data-consulta-containers-open="1"
+                >
+                  <ConsultaContainers
+                    anchorId={r.id}
+                    rows={containersView.lines}
+                    dates={containersView.dates}
+                    container={containersView.container}
+                    canEdit={can(user, "supplierRequest.decide")}
+                    composition={compositionLabels(t)}
+                    labels={{
+                      product: t("consultaContainers.product"),
+                      roundN: t("consultaContainers.roundN"),
+                      single: t("consultaContainers.single"),
+                      cartons: t("consultaContainers.cartons"),
+                      pieces: t("consultaContainers.pieces"),
+                      total: t("consultaContainers.total"),
+                      cbm: t("consultaContainers.cbm"),
+                      containers: t("consultaContainers.containers"),
+                      locked: t("consultaContainers.locked"),
+                      hint: t("consultaContainers.hint"),
+                      hintEdit: t("consultaContainers.hintEdit"),
+                      save: t("consultaTerms.save"),
+                      saving: t("consultaTerms.saving"),
+                      unchanged: t("consultaContainers.unchanged"),
+                      intl,
+                    }}
+                  />
+                </QuickDialog>
+              ) : null}
+              <LinkButton href="/app/supplier-requests">
+                {t(
+                  wellmix
+                    ? "quotation.detail.back"
+                    : "supplierRequests.detail.back",
+                )}
+              </LinkButton>
+            </>
           }
         />
         {timelineCard(
@@ -456,9 +577,42 @@ export default async function SupplierRequestPage({
           orderView ? <InquiryOrderStatus view={orderView} t={t} /> : null,
         )}
         {noticeBlock}
+        {closedRows.length ? (
+          <nav
+            aria-label={t("consultaCancelled.tabs")}
+            className="mb-3 flex gap-1 overflow-x-auto border-b border-zinc-200 text-sm"
+            data-consulta-tabs={tab}
+          >
+            {(
+              [
+                ["items", liveRows.length],
+                ["cancelled", closedRows.length],
+              ] as const
+            ).map(([id, n]) => (
+              <Link
+                key={id}
+                href={
+                  id === "items"
+                    ? `/app/supplier-requests/${r.id}`
+                    : `/app/supplier-requests/${r.id}?tab=cancelled`
+                }
+                aria-current={tab === id ? "page" : undefined}
+                data-consulta-tab={id}
+                className={cx(
+                  "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
+                  tab === id
+                    ? "border-brand-600 font-semibold text-brand-700"
+                    : "border-transparent text-zinc-600 hover:text-zinc-900",
+                )}
+              >
+                {t(`consultaCancelled.tab.${id}` as DictionaryKey)} ({n})
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         <div data-supplier-table>
           <SupplierRequestTable
-            rows={rows}
+            rows={shownRows}
             currentId={r.id}
             slaMinutes={slaMinutes}
             samplingSlaDays={samplingDays}
@@ -910,6 +1064,28 @@ export default async function SupplierRequestPage({
           }
           t={t}
         />
+        {/* Variação e arte no mesmo item (dono, 10/12/2026). */}
+        {wellmix &&
+        can(user, "supplierRequest.decide") &&
+        requestTermsEditable(r) ? (
+          <RequestVariantEdit
+            id={r.id}
+            variation={r.variant?.variation ?? null}
+            artId={r.variant?.artDocumentId ?? null}
+            answered={r.status !== "open"}
+            labels={{
+              title: t("consultaVariant.title"),
+              hint: t("consultaVariant.hint"),
+              again: t("consultaTerms.again"),
+              variation: t("consultaVariant.variation"),
+              art: t("consultaVariant.art"),
+              artCurrent: t("consultaVariant.artCurrent"),
+              removeArt: t("consultaVariant.removeArt"),
+              save: t("consultaTerms.save"),
+              saving: t("consultaTerms.saving"),
+            }}
+          />
+        ) : null}
         {/* Mudar o preço até o pedido (dono, 08/12/2026; a programação muda
             pela Seleção). */}
         {wellmix &&

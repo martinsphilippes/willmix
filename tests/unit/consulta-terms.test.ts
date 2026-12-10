@@ -174,7 +174,7 @@ describe("mudar programação e preço na Consulta", () => {
 });
 
 describe("refazer a Seleção", () => {
-  it("atualiza a combinação que fica, cancela a que sai e põe a nova na mesma consulta", async () => {
+  it("atualiza a combinação que fica, troca a variação no mesmo item e só cancela a que sai sem outra no lugar", async () => {
     const { item } = await closedItem("CT-3", "AZUL / ROSA");
     const first = await groups.saveAndOpenSelectionGroup(admin, {
       itemIds: [item.id],
@@ -190,6 +190,7 @@ describe("refazer a Seleção", () => {
     const rosa = first.opened.opened.find((r) => r.variant?.key === "ROSA|1")!;
     // O preço mudado na Consulta fica (a Seleção não digitou o da cor).
     await terms.editRequestTerms(admin, azul.id, { price: 1.05 });
+    // ROSA trocada por VERDE (dono, 10/12/2026): o mesmo item, sem cancelar.
     const again = await groups.saveAndOpenSelectionGroup(admin, {
       itemIds: [item.id],
       chosenItemId: item.id,
@@ -201,24 +202,35 @@ describe("refazer a Seleção", () => {
       ]),
     });
     expect(again.revised).toBeTruthy();
+    expect(again.revised!.opened).toHaveLength(0);
+    expect(again.revised!.cancelled).toHaveLength(0);
     const store = getStore();
     const azulNow = (await store.get("supplier_requests", azul.id))!;
     expect(azulNow.quantity).toBe(96);
     expect(azulNow.item.price).toBe(1.05);
     expect(azulNow.negotiation?.at(-1)?.kind).toBe("terms");
-    const rosaNow = (await store.get("supplier_requests", rosa.id))!;
-    expect(rosaNow.status).toBe("cancelled");
-    expect(rosaNow.decisionNote).toBe("Saiu na revisão da Seleção");
-    const [verde] = again.revised!.opened;
+    const verde = (await store.get("supplier_requests", rosa.id))!;
+    expect(verde.status).toBe("open");
     expect(verde.variant?.key).toBe("VERDE|1");
     expect(verde.item.price).toBe(1.6);
-    expect(verde.number).toBe(azul.number);
-    expect(verde.batchId).toBe(azul.batchId);
+    expect(verde.negotiation?.at(-1)?.text).toContain("variação ROSA → VERDE");
     const saved = (await store.get("selection_groups", again.group.id))!;
     expect(saved.status).toBe("requested");
-    expect(saved.supplierRequestIds).toEqual([azul.id, verde.id]);
+    expect(saved.supplierRequestIds).toEqual([azul.id, rosa.id]);
     const old = (await store.get("selection_groups", first.group.id))!;
     expect(old.id === saved.id || old.status === "replaced").toBe(true);
+    // Saiu sem outra no lugar: Cancelada.
+    const third = await groups.saveAndOpenSelectionGroup(admin, {
+      itemIds: [item.id],
+      chosenItemId: item.id,
+      quantity: 96,
+      needs: null,
+      packing: packing([{ label: "AZUL", custom: false }]),
+    });
+    expect(third.revised!.cancelled.map((r) => r.id)).toEqual([rosa.id]);
+    const gone = (await store.get("supplier_requests", rosa.id))!;
+    expect(gone.status).toBe("cancelled");
+    expect(gone.decisionNote).toBe("Saiu na revisão da Seleção");
     // Com o pedido, não refaz.
     await store.update("supplier_requests", azul.id, { orderId: "o-2" });
     await expect(
@@ -257,5 +269,99 @@ describe("refazer a Seleção", () => {
     expect(onY.number).toBe(onX.number);
     const store = getStore();
     expect((await store.get("supplier_requests", onX.id))!.status).toBe("open");
+  });
+});
+
+describe("variação, arte e containers na Consulta (dono, 10/12/2026)", () => {
+  it("troca a variação e a arte no mesmo item, e a escolha da Seleção acompanha", async () => {
+    const { item } = await closedItem("CT-7", "AZUL / ROSA");
+    const first = await groups.saveAndOpenSelectionGroup(admin, {
+      itemIds: [item.id],
+      chosenItemId: item.id,
+      quantity: 96,
+      needs: null,
+      packing: packing([
+        { label: "AZUL", custom: false },
+        { label: "ROSA", custom: false },
+      ]),
+    });
+    const rosa = first.opened.opened.find((r) => r.variant?.key === "ROSA|1")!;
+    const azul = first.opened.opened.find((r) => r.variant?.key === "AZUL|1")!;
+    const art = new File([new Uint8Array([137, 80, 78, 71])], "arte.png", {
+      type: "image/png",
+    });
+    const updated = await terms.editRequestVariant(admin, rosa.id, {
+      variation: "TERRACOTA E CREME",
+      art,
+    });
+    expect(updated.id).toBe(rosa.id);
+    expect(updated.status).toBe("open");
+    expect(updated.variant?.key).toBe("TERRACOTA E CREME|1");
+    expect(updated.variant?.custom).toBe(true);
+    expect(updated.variant?.artDocumentId).toBeTruthy();
+    expect(updated.negotiation?.at(-1)?.text).toContain(
+      "variação ROSA → TERRACOTA E CREME",
+    );
+    const store = getStore();
+    const group = (await store.get("selection_groups", first.group.id))!;
+    expect(group.packing?.variations.map((v) => v.label)).toEqual([
+      "AZUL",
+      "TERRACOTA E CREME",
+    ]);
+    expect(group.packing?.lines.map((l) => l.key).sort()).toEqual([
+      "AZUL|1",
+      "TERRACOTA E CREME|1",
+    ]);
+    // A variação de outro item do mesmo produto não se repete.
+    await expect(
+      terms.editRequestVariant(admin, azul.id, {
+        variation: "TERRACOTA E CREME",
+      }),
+    ).rejects.toThrow("supplier_request_variant_taken");
+    // O fornecedor não muda.
+    await expect(
+      terms.editRequestVariant(supplierA, rosa.id, { variation: "X" }),
+    ).rejects.toThrow();
+  });
+
+  it("muda a quantidade de cada item pelo modal dos containers e só os da consulta", async () => {
+    const { item } = await closedItem("CT-8", "AZUL / ROSA");
+    const first = await groups.saveAndOpenSelectionGroup(admin, {
+      itemIds: [item.id],
+      chosenItemId: item.id,
+      quantity: 96,
+      needs: null,
+      packing: packing([
+        { label: "AZUL", custom: false },
+        { label: "ROSA", custom: false },
+      ]),
+    });
+    const azul = first.opened.opened.find((r) => r.variant?.key === "AZUL|1")!;
+    const { changed } = await terms.editConsultaQuantities(admin, azul.id, [
+      { id: azul.id, rounds: [azul.quantity + 24] },
+    ]);
+    expect(changed).toBe(1);
+    const store = getStore();
+    const now = (await store.get("supplier_requests", azul.id))!;
+    expect(now.quantity).toBe(azul.quantity + 24);
+    const group = (await store.get("selection_groups", first.group.id))!;
+    expect(group.packing?.lines.find((l) => l.key === "AZUL|1")?.quantity).toBe(
+      azul.quantity + 24,
+    );
+    // Item de outra consulta: recusa.
+    const other = await closedItem("CT-9", "");
+    const lone = await groups.saveAndOpenSelectionGroup(admin, {
+      itemIds: [other.item.id],
+      chosenItemId: other.item.id,
+      quantity: 96,
+      needs: null,
+    });
+    const [far] = lone.opened.opened;
+    if (far.batchId !== azul.batchId)
+      await expect(
+        terms.editConsultaQuantities(admin, azul.id, [
+          { id: far.id, rounds: [10] },
+        ]),
+      ).rejects.toThrow("forbidden");
   });
 });

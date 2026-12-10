@@ -7,9 +7,9 @@
 export const pt = {
   "consultaTerms.title": "Mudar preço",
   "consultaTerms.hint":
-    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por peça. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha).",
+    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por peça. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha) ou no botão Containers e programações da consulta.",
   "consultaTerms.hintPacks":
-    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por embalagem. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha).",
+    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por embalagem. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha) ou no botão Containers e programações da consulta.",
   "consultaTerms.again":
     "O fornecedor já respondeu. Ao gravar, a resposta dele fica no Histórico e o item volta para ele responder de novo (também o aprovado).",
   "consultaTerms.price": "Preço por peça",
@@ -25,7 +25,7 @@ export const pt = {
   "consultaTerms.notify.bodyAgain":
     "A Wellmix mudou a programação ou o preço do item {code} da consulta nº {n}. Responda de novo com as condições para o que mudou.",
   "consultaTerms.selection.notice":
-    "Esta escolha já está na Consulta nº {n}. Gravar de novo atualiza os itens dela: o que mudar volta para o fornecedor responder, a combinação que sair fica Cancelada e a nova entra na mesma consulta.",
+    "Esta escolha já está na Consulta nº {n}. Gravar de novo atualiza os itens dela: o que mudar volta para o fornecedor responder, a variação trocada fica no mesmo item, a combinação que sair sem outra no lugar fica Cancelada e a nova entra na mesma consulta.",
   "consultaTerms.selection.revised":
     "Consulta atualizada pela revisão da Seleção: {updated} item(ns) mudaram, {opened} entraram e {cancelled} foram cancelados.",
   "supplierRequests.timeline.terms": "A Wellmix mudou a programação ou o preço",
@@ -40,9 +40,9 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "consultaTerms.title": "Change price",
   "consultaTerms.hint":
-    "Until the product enters the inquiry's order, Wellmix can change the price per piece. Each color's schedule and quantity change in the Selection (Review the choice).",
+    "Until the product enters the inquiry's order, Wellmix can change the price per piece. Each color's schedule and quantity change in the Selection (Review the choice) or in the inquiry's Containers and schedules button.",
   "consultaTerms.hintPacks":
-    "Until the product enters the inquiry's order, Wellmix can change the price per pack. Each color's schedule and quantity change in the Selection (Review the choice).",
+    "Until the product enters the inquiry's order, Wellmix can change the price per pack. Each color's schedule and quantity change in the Selection (Review the choice) or in the inquiry's Containers and schedules button.",
   "consultaTerms.again":
     "The supplier has already answered. On save, their answer stays in the History and the item goes back to them to answer again (approved items too).",
   "consultaTerms.price": "Price per piece",
@@ -58,7 +58,7 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaTerms.notify.bodyAgain":
     "Wellmix changed the schedule or the price of item {code} in inquiry #{n}. Please answer again with your terms for the change.",
   "consultaTerms.selection.notice":
-    "This choice is already in Inquiry #{n}. Saving again updates its items: what changes goes back to the supplier to answer, a combination that leaves is Cancelled and a new one joins the same inquiry.",
+    "This choice is already in Inquiry #{n}. Saving again updates its items: what changes goes back to the supplier to answer, a changed variation stays in the same item, a combination that leaves without replacement is Cancelled and a new one joins the same inquiry.",
   "consultaTerms.selection.revised":
     "Inquiry updated by the Selection review: {updated} item(s) changed, {opened} joined and {cancelled} were cancelled.",
   "supplierRequests.timeline.terms":
@@ -74,9 +74,9 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "consultaTerms.title": "修改价格",
   "consultaTerms.hint":
-    "在产品进入询价的订单之前，Wellmix 可以修改每件价格。每个颜色的交货计划和数量在选品中修改（重新选择）。",
+    "在产品进入询价的订单之前，Wellmix 可以修改每件价格。每个颜色的交货计划和数量在选品中修改（重新选择），或通过询价的“集装箱和交货计划”按钮修改。",
   "consultaTerms.hintPacks":
-    "在产品进入询价的订单之前，Wellmix 可以修改每个包装的价格。每个颜色的交货计划和数量在选品中修改（重新选择）。",
+    "在产品进入询价的订单之前，Wellmix 可以修改每个包装的价格。每个颜色的交货计划和数量在选品中修改（重新选择），或通过询价的“集装箱和交货计划”按钮修改。",
   "consultaTerms.again":
     "供应商已经回复。保存后，其回复保留在历史中，该项目退回供应商重新回复（已批准的也一样）。",
   "consultaTerms.price": "每件价格",
@@ -92,7 +92,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaTerms.notify.bodyAgain":
     "Wellmix 修改了询价第 {n} 号中项目 {code} 的交货计划或价格。请按修改后的内容重新回复条件。",
   "consultaTerms.selection.notice":
-    "此选择已在询价第 {n} 号中。再次保存会更新其中的项目：有变化的退回供应商回复，移除的组合标为已取消，新的组合加入同一询价。",
+    "此选择已在询价第 {n} 号中。再次保存会更新其中的项目：有变化的退回供应商回复，更换的款式保留在同一项目中，移除且无替代的组合标为已取消，新的组合加入同一询价。",
   "consultaTerms.selection.revised":
     "询价已按选品复审更新：{updated} 个项目有变化，新增 {opened} 个，取消 {cancelled} 个。",
   "supplierRequests.timeline.terms": "Wellmix 修改了交货计划或价格",
