@@ -220,7 +220,7 @@ export function PortalTabs({ labels }: { labels: Labels }) {
   if (!enabled || !tabs.length) return null;
 
   const chip = (selected: boolean) =>
-    `group flex h-8 w-44 min-w-20 shrink items-center gap-1 rounded-md pl-2.5 text-xs font-medium transition-colors ${
+    `group flex h-8 w-44 min-w-20 shrink items-center rounded-md text-xs font-medium transition-colors ${
       selected
         ? "bg-white text-brand-800 shadow-sm"
         : "bg-white/10 text-white/90 hover:bg-white/20"
@@ -235,12 +235,12 @@ export function PortalTabs({ labels }: { labels: Labels }) {
         data-portal-tabs
         data-no-translate
       >
-        <div className={`${chip(active === null)} pr-2.5`}>
+        <div className={chip(active === null)}>
           <button
             type="button"
             role="tab"
             aria-selected={active === null}
-            className="min-w-0 truncate"
+            className="h-full min-w-0 flex-1 truncate rounded-md px-2.5 text-left"
             onClick={() => setActive(null)}
             title={mainTitle || labels.main}
             data-portal-tab="main"
@@ -266,7 +266,7 @@ export function PortalTabs({ labels }: { labels: Labels }) {
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                className="min-w-0 truncate"
+                className="h-full min-w-0 flex-1 truncate rounded-l-md pl-2.5 pr-1 text-left"
                 onClick={() => setActive(t.id)}
                 title={title}
                 data-portal-tab={t.id}
@@ -277,7 +277,7 @@ export function PortalTabs({ labels }: { labels: Labels }) {
                 type="button"
                 aria-label={`${labels.close}: ${title}`}
                 title={labels.close}
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded ${
+                className={`mr-1 grid h-6 w-6 shrink-0 place-items-center rounded ${
                   selected ? "hover:bg-brand-50" : "hover:bg-white/20"
                 }`}
                 onClick={() => close(t.id)}

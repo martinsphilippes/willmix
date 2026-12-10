@@ -61,7 +61,7 @@ Pedido do dono: aberto pelo ícone da tela de início, o portal fica numa janela
 
 - **Abrir**: no aplicativo instalado, Ctrl + clique (⌘ + clique no Mac) ou o botão do meio do mouse num link do portal abre a tela numa aba na barra vermelha, à direita de "Portal" e antes de "Visão". Como no navegador, a aba nasce em segundo plano; com Shift junto, já abre à vista. O mesmo clique dentro de uma aba abre outra.
 - **Usar**: a primeira aba ("Principal", com o título da tela) é a janela de sempre; cada outra aba tem o seu menu e a sua tela, e trocar de aba não perde o que está aberto em cada uma (filtros, rolagem, formulário). Navegar pela janela principal (logo, sino, mensagens) volta para ela.
-- **Fechar**: o "×" da aba ou o botão do meio sobre ela. Até 8 abas além da principal; recarregar a janela mantém as abas (por janela, `sessionStorage`).
+- **Fechar**: o "×" na ponta direita da aba ou o botão do meio sobre ela. O clique em qualquer ponto da aba (fora do "×") a abre. Até 8 abas além da principal; recarregar a janela mantém as abas (por janela, `sessionStorage`).
 - **No navegador comum nada muda**: o próprio navegador abre a aba.
 - Só telas do portal (`/app…`) abrem numa aba; arquivos, planilhas, PDFs e sites de fora seguem como antes.
 
