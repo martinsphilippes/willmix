@@ -1,0 +1,142 @@
+import Link from "next/link";
+import type { Translate } from "@/i18n";
+import type { SelectionRow } from "@/lib/services/supplier-requests";
+import { RestoreBookingItemButton } from "@/components/booking-restore-item";
+import { TableTools } from "@/components/table-tools";
+import { Empty, formatDate, linkClass } from "@/components/ui";
+
+/*
+ * Aba Recusados da Seleção de itens (dono, 08/12/2026;
+ * docs/SUPPLIER_REQUESTS.md, "Recusar na Seleção e aba Recusados"): os itens
+ * recusados (na aba Itens ou na tela do book) e os que não foram o escolhido
+ * numa comparação (dono, 08/12/2026), com o motivo, quando e quem, e
+ * o "Voltar para a seleção" de cada um, que o devolve para a aba Itens.
+ */
+export function RefusedItems({
+  t,
+  rows,
+  total,
+  userNames,
+  filtered,
+}: {
+  t: Translate;
+  rows: SelectionRow[];
+  total: number;
+  /** Nome de quem recusou, pelo id do login. */
+  userNames: Map<string, string>;
+  filtered: boolean;
+}) {
+  if (!rows.length)
+    return (
+      <Empty>
+        {filtered
+          ? t("supplierRequests.selection.empty")
+          : t("selectionRefuse.empty")}
+      </Empty>
+    );
+  const labels = {
+    action: t("bookWork.restore"),
+    pending: t("bookWork.restore.pending"),
+    ask: t("bookWork.restore.ask"),
+    offline: t("bookingLots.bulk.offline"),
+  };
+  const th =
+    "border-b border-zinc-200 bg-zinc-50/80 px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-zinc-500";
+  const td =
+    "border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800";
+  const col = (k: string) =>
+    t(`supplierRequests.selection.col.${k}` as Parameters<Translate>[0]);
+  return (
+    <div className="space-y-2" data-selection-refused={total}>
+      <p className="text-sm text-zinc-600">{t("selectionRefuse.hint")}</p>
+      <TableTools className="" tableClassName="min-w-0">
+        <thead>
+          <tr>
+            <th className={th}>{col("photo")}</th>
+            <th className={th}>{col("item")}</th>
+            <th className={th}>{col("factoryCode")}</th>
+            <th className={th}>{col("supplier")}</th>
+            <th className={th}>{col("booking")}</th>
+            <th className={th}>{t("selectionRefuse.col.reason")}</th>
+            <th className={th}>{t("selectionRefuse.col.at")}</th>
+            <th className={th}>{t("selectionRefuse.col.by")}</th>
+            <th className={th}>
+              <span className="sr-only">{labels.action}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ item, lot, supplierLabel }) => (
+            <tr key={item.id} data-selection-refused-item={item.id}>
+              <td className={td}>
+                {item.photoDocumentId ? (
+                  <a
+                    href={`/api/files/${item.photoDocumentId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- arquivo privado servido por /api/files com sessão */}
+                    <img
+                      src={`/api/files/${item.photoDocumentId}`}
+                      alt=""
+                      loading="lazy"
+                      className="h-12 w-12 rounded border border-zinc-200 object-cover"
+                    />
+                  </a>
+                ) : (
+                  <span className="text-zinc-400">—</span>
+                )}
+              </td>
+              <td className={td}>
+                <span className="block max-w-64 min-w-44 whitespace-normal font-medium">
+                  {item.description ?? item.productName ?? "—"}
+                </span>
+              </td>
+              <td className={td}>{item.factoryItemCode ?? "—"}</td>
+              <td className={td}>{supplierLabel || "—"}</td>
+              <td className={td}>
+                <Link
+                  href={`/app/booking/lots/${lot.id}`}
+                  className={linkClass}
+                >
+                  {t("selectionRefuse.book", { n: lot.number })}
+                </Link>
+              </td>
+              <td className={td} data-selection-refused-reason>
+                {item.refusedAt
+                  ? t("selectionRefuse.reason.refused")
+                  : t("selectionRefuse.reason.notChosen")}
+              </td>
+              <td className={`${td} whitespace-nowrap`}>
+                {formatDate(item.refusedAt ?? item.workedAt, t)}
+              </td>
+              <td className={td}>
+                {(() => {
+                  const by = item.refusedAt
+                    ? item.refusedByUserId
+                    : item.workedByUserId;
+                  return (by && userNames.get(by)) || "—";
+                })()}
+              </td>
+              <td className={`${td} text-right`}>
+                <RestoreBookingItemButton
+                  itemId={item.id}
+                  lotId={item.lotId}
+                  labels={labels}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </TableTools>
+      {total > rows.length ? (
+        <p className="text-xs text-zinc-500">
+          {t("supplierRequests.selection.truncated", {
+            shown: rows.length,
+            n: total,
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}

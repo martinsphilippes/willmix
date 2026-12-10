@@ -47,6 +47,18 @@ export const pt = {
   "colors.card.custom":
     "Caixas por cor digitadas: o total do pedido é a soma das cores.",
   "colors.card.reset": "Dividir igualmente",
+  "colors.card.calc": "Calcular",
+  "colors.card.calcHint":
+    "Calculadora: cada variação marcada ocupa este % de um container em cada programação (caixas para baixo, divididas entre as embalagens dela). As variações não marcadas não mudam.",
+  "colors.card.calcPercent": "% do container por variação",
+  "colors.card.calcPick": "Usar {color} no cálculo",
+  "colors.card.allInclude": "Marcar ou desmarcar todas as cores na compra",
+  "colors.card.allCalc": "Marcar ou desmarcar todas as variações no cálculo",
+  "colors.card.calcCol": "Calc.",
+  "colors.card.calcNone": "Marque as variações do cálculo na coluna Calc.",
+  "colors.preview.cbm": "m³",
+  "colors.preview.containers": "Containers ({container})",
+  "colors.preview.occupancy": "Ocupação (% de 1 × {container})",
   "purchaseOrder.error.purchase_order_colors_cartons":
     "A quantidade de um produto com variações de cor não fecha caixas master inteiras para dividir entre as cores. Use um múltiplo da caixa master ou deixe a quantidade da solicitação.",
 };
@@ -94,6 +106,19 @@ export const en: Record<keyof typeof pt, string> = {
   "colors.card.custom":
     "Cartons typed per color: the order total is the sum of the colors.",
   "colors.card.reset": "Split evenly",
+  "colors.card.calc": "Calculate",
+  "colors.card.calcHint":
+    "Calculator: each checked variation takes this % of one container in each schedule (cartons rounded down, split among its packings). Unchecked variations don't change.",
+  "colors.card.calcPercent": "% of the container per variation",
+  "colors.card.calcPick": "Use {color} in the calculation",
+  "colors.card.allInclude": "Check or uncheck all colors in the purchase",
+  "colors.card.allCalc": "Check or uncheck all variations in the calculation",
+  "colors.card.calcCol": "Calc.",
+  "colors.card.calcNone":
+    "Check the variations for the calculation in the Calc. column.",
+  "colors.preview.cbm": "m³",
+  "colors.preview.containers": "Containers ({container})",
+  "colors.preview.occupancy": "Occupancy (% of 1 × {container})",
   "purchaseOrder.error.purchase_order_colors_cartons":
     "The quantity of a product with color variations does not make whole master cartons to split across the colors. Use a multiple of the master carton or keep the request quantity.",
 };
@@ -139,6 +164,18 @@ export const zh: Record<keyof typeof pt, string> = {
   "colors.card.cartonsOf": "{color} 的箱数",
   "colors.card.custom": "已按颜色输入箱数：订单总数为各颜色之和。",
   "colors.card.reset": "平均分配",
+  "colors.card.calc": "计算",
+  "colors.card.calcHint":
+    "计算器：每个勾选的变体在每个计划中占一个集装箱的此百分比（箱数向下取整，在其包装之间平分）。未勾选的变体不变。",
+  "colors.card.calcPercent": "每个变体占集装箱的 %",
+  "colors.card.calcPick": "将 {color} 用于计算",
+  "colors.card.allInclude": "全选或取消全选采购中的颜色",
+  "colors.card.allCalc": "全选或取消全选参与计算的变体",
+  "colors.card.calcCol": "计算",
+  "colors.card.calcNone": "请在“计算”列中勾选参与计算的变体。",
+  "colors.preview.cbm": "m³",
+  "colors.preview.containers": "集装箱数（{container}）",
+  "colors.preview.occupancy": "装载率（1 × {container} 的 %）",
   "purchaseOrder.error.purchase_order_colors_cartons":
     "有颜色款式的产品数量无法凑成整箱外箱来分配颜色。请使用外箱的倍数，或保留询价单的数量。",
 };

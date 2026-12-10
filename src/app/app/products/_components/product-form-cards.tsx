@@ -348,6 +348,19 @@ export function ProductFormCards({
           {seesPrice ? (
             <>
               <FieldRow
+                label={t("common.currency")}
+                size="sm"
+                {...sheetRequired("currency")}
+              >
+                <CurrencySelect
+                  name="currency"
+                  value={product.currency}
+                  t={t}
+                  allowEmpty
+                  dense
+                />
+              </FieldRow>
+              <FieldRow
                 label={t("common.price")}
                 size="md"
                 {...sheetRequired("price")}
@@ -359,19 +372,6 @@ export function ProductFormCards({
                   defaultAmount={product.price ?? null}
                   decimals={4}
                   size="sm"
-                />
-              </FieldRow>
-              <FieldRow
-                label={t("common.currency")}
-                size="sm"
-                {...sheetRequired("currency")}
-              >
-                <CurrencySelect
-                  name="currency"
-                  value={product.currency}
-                  t={t}
-                  allowEmpty
-                  dense
                 />
               </FieldRow>
             </>

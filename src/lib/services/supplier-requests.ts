@@ -139,6 +139,13 @@ export interface SelectionOptions {
    * trabalhados dos books fechados, sem o filtro de status.
    */
   pendingOnly?: boolean;
+  /**
+   * Aba Recusados (dono, 08/12/2026): só os itens recusados (na Seleção ou
+   * na tela do book) e os que não foram o escolhido numa comparação, de todos os books fora do rascunho, para consultar e
+   * voltar para a seleção. Use com `workable: false`: o book todo trabalhado
+   * já não tem trava.
+   */
+  refusedOnly?: boolean;
 }
 
 /**
@@ -199,7 +206,7 @@ export async function listSelectionItems(
     // O nº do book filtra as linhas depois: a lista de books do filtro
     // continua com todos os books que os outros filtros deixam.
     const effective = {
-      ...(options.pendingOnly
+      ...(options.pendingOnly || options.refusedOnly
         ? { ...filters, statuses: [...CLOSED_SELECTION_STATUSES] }
         : filters),
       lotNumber: null,
@@ -245,11 +252,25 @@ export async function listSelectionItems(
       activeRequest: activeOf.get(item.id) ?? null,
     };
   };
+  // Aba Recusados: o recusado (na Seleção ou na tela do book) e, desde
+  // 08/12/2026, também o trabalhado que não foi o escolhido numa comparação
+  // (o "Recusado" da coluna Seleção do book; dono).
+  let chosen = new Set<string>();
+  if (options.refusedOnly) {
+    const { chosenBookingItemIds } = await import("./booking-lots");
+    chosen = await chosenBookingItemIds(
+      items.filter((i) => i.workedAt && !i.refusedAt).map((i) => i.id),
+    );
+  }
+  const isRefused = (i: BookingItem) =>
+    !!i.refusedAt || (!!i.workedAt && !chosen.has(i.id));
   const matched = items
     .filter((i) => !workable || openIds.has(i.lotId))
     // Recusado na tela do book: não vai para a seleção (o grupo aberto
     // pelos ids, de uma escolha já gravada, não muda).
-    .filter((i) => options.ids || !i.refusedAt)
+    .filter(
+      (i) => options.ids || (options.refusedOnly ? isRefused(i) : !i.refusedAt),
+    )
     // Já trabalhado (escolha gravada ou cotação aberta): sai de Itens e dos
     // Blocos Sugeridos (dono, 26/11/2026).
     .filter((i) => !options.pendingOnly || !i.workedAt)
@@ -295,9 +316,13 @@ export async function listSelectionItems(
   // Books com item a trabalhar, para o filtro do nº do book (os que o login
   // trabalha, fechados, com item não trabalhado nem recusado).
   const pendingByLot = new Map<string, number>();
-  if (options.pendingOnly)
+  // Na aba Recusados, os books com item recusado (e quantos).
+  if (options.pendingOnly || options.refusedOnly)
     for (const i of items)
-      if (!i.workedAt && !i.refusedAt && openIds.has(i.lotId))
+      if (
+        (options.refusedOnly ? isRefused(i) : !i.workedAt && !i.refusedAt) &&
+        openIds.has(i.lotId)
+      )
         pendingByLot.set(i.lotId, (pendingByLot.get(i.lotId) ?? 0) + 1);
   const books = lots
     .filter(
@@ -370,7 +395,7 @@ export interface SupplierRequestBatch {
   number: number;
 }
 
-const jointConsultaKey = (supplierId: string, family: string | null) =>
+export const jointConsultaKey = (supplierId: string, family: string | null) =>
   `${supplierId}|${family ?? ""}`;
 
 /**
@@ -426,6 +451,8 @@ export async function findJointConsulta(
 /** Um produto da consulta conjunta, para a Seleção de itens. */
 export interface JointConsultaRow {
   id: string;
+  /** O item do book (o item em escolha não entra duas vezes na conta). */
+  itemId: string;
   number: number;
   status: SupplierRequestStatus;
   name: string;
@@ -434,6 +461,8 @@ export interface JointConsultaRow {
   quantity: number;
   /** Peças de cada programação (a única, na primeira). */
   pieces: number[];
+  /** Data de cada programação (vazia na entrega única). */
+  dates: string[];
   masterCartonQty: number | null;
   cbmPerCarton: number | null;
 }
@@ -477,6 +506,7 @@ export async function jointConsultasFor(
         .filter((r) => r.status !== "cancelled" && r.status !== "declined")
         .map((r) => ({
           id: r.id,
+          itemId: r.bookingItemId,
           number: r.number,
           status: r.status,
           name:
@@ -490,6 +520,9 @@ export async function jointConsultasFor(
           pieces: r.schedule?.items.length
             ? r.schedule.items.map((i) => i.quantity)
             : [r.quantity],
+          dates: r.schedule?.items.length
+            ? r.schedule.items.map((i) => i.expectedAt)
+            : [],
           masterCartonQty: r.item.masterCartonQty ?? null,
           cbmPerCarton:
             r.item.cbmPerCarton ??
@@ -1041,7 +1074,7 @@ export async function decideSupplierRequest(
 }
 
 /** Grava a decisão da Wellmix, com auditoria e aviso ao fornecedor. */
-async function writeDecision(
+export async function writeDecision(
   user: User,
   request: SupplierRequest,
   decision: "approved" | "declined" | "cancelled",
@@ -1049,20 +1082,13 @@ async function writeDecision(
 ): Promise<SupplierRequest> {
   const store = getStore();
   const decidedAt = new Date().toISOString();
-  // Aprovada: abre a amostragem (o responsável envia fotos e vídeos de uma
-  // amostra; docs/SUPPLIER_SAMPLING.md).
-  const { samplingOnApproval, samplingRequired } =
-    await import("@/lib/supplier-request-sampling");
+  // A aprovação fecha a amostragem (dono, 10/12/2026): não abre outra nem
+  // avisa o fornecedor; o que ele já mandou fica guardado.
   const updated = await store.update("supplier_requests", request.id, {
     status: decision,
     decidedAt,
     decidedByUserId: user.id,
     decisionNote: clip(note, 500),
-    // Só com "Necessita amostragem" (dono, 27/11/2026).
-    ...(decision === "approved" && samplingRequired(request)
-      ? // O que ele já adiantou (ou veio aprovado da cotação) segue valendo.
-        { sampling: samplingOnApproval(request.sampling, decidedAt, user.id) }
-      : {}),
   });
   await audit(
     user,
@@ -1090,11 +1116,6 @@ async function writeDecision(
       }),
     },
   ).catch((error) => console.error("notify(supplier_request.decide)", error));
-  if (decision === "approved") {
-    const { notifySamplingOpened } =
-      await import("./supplier-request-sampling");
-    await notifySamplingOpened(updated);
-  }
   return updated;
 }
 

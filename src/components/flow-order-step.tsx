@@ -2,6 +2,12 @@ import { ownsParty } from "@/lib/auth/profile-view";
 import { isOrderOpen } from "@/lib/order-status";
 import { gateHrefOf } from "@/lib/requirement-gate";
 import { stepChatCards } from "./step-chat-cards";
+import {
+  RealMediaStepAction,
+  SalesOfferWork,
+  SalesSaleWork,
+  SalesSampleWork,
+} from "./step-samples-work";
 import { productPhotoList } from "@/lib/services/product-list";
 import { PhotoGallery } from "./photo-gallery";
 import { galleryProps } from "./photo-gallery-props";
@@ -145,6 +151,8 @@ export async function FlowOrderInStep({
     /** Memorial de certificação: o aviso e o erro da última ação. */
     certMemorialDone?: string | null;
     certMemorialError?: string | null;
+    /** Vendas → Venda: a entrega acabou de ser agendada (?scheduled=1). */
+    salesScheduled?: boolean;
   };
 }) {
   const store = getStore();
@@ -562,7 +570,29 @@ export async function FlowOrderInStep({
     ? await import("@/app/app/orders/[id]/_components/rounds")
     : { OrderRoundsSection: null };
 
+  // Vendas → Amostras e as fotos reais de Produção → Amostra: a ação no
+  // pedido no passo (conferência dos passos estacionados, 07/12/2026).
+  const samplesWork =
+    order.status === "CANCELLED" || focusOn
+      ? null
+      : id === "sales/samples"
+        ? await SalesSampleWork({ t, user, order, returnTo })
+        : id === "sales/offers"
+          ? await SalesOfferWork({ t, user, order, returnTo })
+          : id === "sales/sale"
+            ? await SalesSaleWork({
+                t,
+                user,
+                order,
+                returnTo,
+                error: notices.sheetError,
+                scheduled: !!notices.salesScheduled,
+              })
+            : id === "production/sample"
+              ? await RealMediaStepAction({ t, user, order })
+              : null;
   const nothing =
+    !samplesWork &&
     !shown.length &&
     !sheet &&
     !importViews.length &&
@@ -856,6 +886,13 @@ export async function FlowOrderInStep({
         }
         actions={
           <span className="flex flex-wrap items-center gap-3">
+            {/* Encerrado (dono, 08/12/2026): o pedido encerrado que segue no
+                passo (recebimento no CD ou Vendas em aberto), à vista. */}
+            {order.status === "CLOSED" ? (
+              <span title={t("flow.all.closed.hint")} data-flow-order-closed="">
+                <Badge tone="neutral">{t("flow.all.closed")}</Badge>
+              </span>
+            ) : null}
             {focusRow ? (
               <TextLink href={returnTo} data-flow-order-all>
                 {t("stepProducts.back", { n: order.number })}
@@ -1248,6 +1285,7 @@ export async function FlowOrderInStep({
               notice={notices.import}
               returnTo={returnTo}
               guided
+              wellmix={wellmix}
             />
           ) : null}
 
@@ -1338,6 +1376,8 @@ export async function FlowOrderInStep({
               returnTo={returnTo}
             />
           ) : null}
+
+          {samplesWork}
 
           {nothing ? <Empty>{t("flow.order.empty")}</Empty> : null}
         </div>

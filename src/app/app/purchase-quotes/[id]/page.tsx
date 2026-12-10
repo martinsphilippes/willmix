@@ -1,4 +1,5 @@
 import { supplierPortOptions } from "@/lib/services/ports";
+import { purchaseNumber } from "@/lib/order-table";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -335,10 +336,10 @@ export default async function PurchaseQuotePage({
         </p>
         <p className="mt-1 flex flex-wrap gap-1">
           {[
-            e.price != null
-              ? `${e.price.toLocaleString(t.intl, { maximumFractionDigits: 4 })} ${e.currency ?? ""}`.trim()
-              : null,
             e.incoterm ?? null,
+            e.price != null
+              ? `${e.currency ?? ""} ${e.price.toLocaleString(t.intl, { maximumFractionDigits: 4 })}`.trim()
+              : null,
             e.moq != null ? `MOQ ${e.moq.toLocaleString(t.intl)}` : null,
             e.leadTimeDays != null
               ? t("strategy.days", { n: e.leadTimeDays })
@@ -622,9 +623,9 @@ export default async function PurchaseQuotePage({
         index,
         product,
         name: p.name,
-        price: sent
-          ? `${response.currency ?? ""} ${sent.unitPrice.toLocaleString(t.intl, { maximumFractionDigits: 4 })}`.trim()
-          : null,
+        // Compra (dono, 09/12/2026): Incoterm | Moeda | Valor depois da
+        // descrição, no lugar do "Seu preço" no fim.
+        price: sent ? purchaseNumber(sent.unitPrice, t.intl) : null,
         filled: !!sent || !!typed.trim(),
         counter: counters.some((e) => e.productId === item.productId),
         perBox,
@@ -688,6 +689,9 @@ export default async function PurchaseQuotePage({
                   <Th>{itemHead("sla")}</Th>
                   <Th>{itemHead("code")}</Th>
                   <Th>{itemHead("description")}</Th>
+                  <Th>{itemHead("incoterm")}</Th>
+                  <Th>{itemHead("currency")}</Th>
+                  <Th className="text-right">{itemHead("purchasePrice")}</Th>
                   <Th className="text-right">{itemHead("priceNoIpi")}</Th>
                   <Th className="text-right">{itemHead("priceIpi")}</Th>
                   <Th className="text-right">{itemHead("priceIpiFreight")}</Th>
@@ -696,9 +700,6 @@ export default async function PurchaseQuotePage({
                   <Th className="text-right">{itemHead("boxes")}</Th>
                   <Th className="text-right">{itemHead("pieces")}</Th>
                   <Th className="text-right">{itemHead("cbm")}</Th>
-                  <Th className="text-right">
-                    {t("quote.products.yourPrice")}
-                  </Th>
                   <Th>{t("quote.products.answer")}</Th>
                   <Th>
                     <span className="sr-only">{t("quote.products.open")}</span>
@@ -760,6 +761,18 @@ export default async function PurchaseQuotePage({
                         {row.name}
                       </TextLink>
                     </Td>
+                    <Td className="whitespace-nowrap">
+                      {response.incoterm ?? "—"}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {row.price ? (response.currency ?? "—") : "—"}
+                    </Td>
+                    <Td
+                      className="whitespace-nowrap text-right tabular-nums"
+                      data-quote-product-price
+                    >
+                      {row.price ?? "—"}
+                    </Td>
                     {/* Preços de venda (sem IPI, com IPI e com frete) são da
                         Wellmix com o cliente dela: não saem para o fornecedor. */}
                     <Td className="text-right">—</Td>
@@ -772,12 +785,6 @@ export default async function PurchaseQuotePage({
                       {row.item.quantity.toLocaleString(t.intl)} {row.item.unit}
                     </Td>
                     <Td className="text-right tabular-nums">{n(row.cbm, 3)}</Td>
-                    <Td
-                      className="whitespace-nowrap text-right tabular-nums"
-                      data-quote-product-price
-                    >
-                      {row.price ?? "—"}
-                    </Td>
                     <Td
                       className="whitespace-nowrap"
                       data-quote-product-filled={row.filled ? "1" : "0"}

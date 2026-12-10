@@ -87,6 +87,13 @@ export const pt = {
     "A amostra ainda não foi aprovada: dá para preencher e gravar o rascunho; o cadastro fica liberado com a amostra aprovada.",
   "productRegistration.detail.deal": "Condições combinadas",
   "productRegistration.items": "Itens do book ligados ao produto",
+  "productRegistration.items.hint":
+    "Os itens que a Seleção juntou a este (alternativas, grupo comparado ou bloco) já vêm marcados: desmarque o que não for o mesmo produto. O escolhido sempre entra.",
+  "productRegistration.items.link": "Ligar outro item do book",
+  "productRegistration.items.search": "Buscar",
+  "productRegistration.items.searchPlaceholder":
+    "Item de book que é este mesmo produto (descrição, código da fábrica…)",
+  "productRegistration.items.none": "Nenhum item achado.",
   "productRegistration.saveDraft": "Gravar rascunho",
   "productRegistration.register": "Cadastrar produto",
   "productRegistration.send": "Gravar e enviar ao Sankhya",
@@ -391,6 +398,7 @@ export const pt = {
     "obrigatório; em vermelho, o que falta preencher ou escolher",
   "productRegistration.field.sankhyaCode": "Código Sankhya (CODPROD)",
   "productRegistration.header.otherPhotos": "Outras fotos do item",
+  "productRegistration.header.art": "Arte da Wellmix",
   "productRegistration.manager.source.product": "GP do produto cadastrado",
   "productRegistration.manager.source.lock": "Quem travou o book",
   "productRegistration.manager.source.request":
@@ -498,6 +506,13 @@ export const en = {
     "The sample has not been approved yet: you can fill in and save the draft; registration opens once the sample is approved.",
   "productRegistration.detail.deal": "Agreed terms",
   "productRegistration.items": "Book items linked to the product",
+  "productRegistration.items.hint":
+    "Items the Selection joined to this one (alternatives, compared group or block) come checked: uncheck what is not the same product. The chosen one is always linked.",
+  "productRegistration.items.link": "Link another book item",
+  "productRegistration.items.search": "Search",
+  "productRegistration.items.searchPlaceholder":
+    "Book item that is this same product (description, factory code…)",
+  "productRegistration.items.none": "No item found.",
   "productRegistration.saveDraft": "Save draft",
   "productRegistration.register": "Register product",
   "productRegistration.send": "Save and send to Sankhya",
@@ -800,6 +815,7 @@ export const en = {
     "required; in red, what is still missing",
   "productRegistration.field.sankhyaCode": "Sankhya code (CODPROD)",
   "productRegistration.header.otherPhotos": "Other photos of the item",
+  "productRegistration.header.art": "Wellmix artwork",
   "productRegistration.manager.source.product": "PM of the registered product",
   "productRegistration.manager.source.lock": "Who locked the book",
   "productRegistration.manager.source.request":
@@ -907,6 +923,13 @@ export const zh = {
     "样品尚未批准：可以先填写并保存草稿；样品批准后即可登记。",
   "productRegistration.detail.deal": "约定条件",
   "productRegistration.items": "关联到产品的 Book 项目",
+  "productRegistration.items.hint":
+    "选品时与此商品关联的项目（备选、对比组或批次）已勾选：取消不是同一产品的项目。所选项目始终关联。",
+  "productRegistration.items.link": "关联其他 Book 项目",
+  "productRegistration.items.search": "搜索",
+  "productRegistration.items.searchPlaceholder":
+    "与此为同一产品的 Book 项目（描述、工厂编码…）",
+  "productRegistration.items.none": "未找到项目。",
   "productRegistration.saveDraft": "保存草稿",
   "productRegistration.register": "登记产品",
   "productRegistration.send": "保存并发送到 Sankhya",
@@ -1200,6 +1223,7 @@ export const zh = {
   "productRegistration.requiredLegend": "必填；红色为尚未填写或选择的字段",
   "productRegistration.field.sankhyaCode": "Sankhya 编码（CODPROD）",
   "productRegistration.header.otherPhotos": "该商品的其他照片",
+  "productRegistration.header.art": "Wellmix 设计稿",
   "productRegistration.manager.source.product": "已登记产品的产品经理",
   "productRegistration.manager.source.lock": "锁定该 Book 的人",
   "productRegistration.manager.source.request": "在选品中保存选择的人",

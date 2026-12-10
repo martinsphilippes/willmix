@@ -18,8 +18,10 @@ import {
   summarizeNow,
 } from "@/lib/step-products";
 import { loadOrderCells } from "@/lib/services/order-cells";
+import { salesSummaryText, type SalesStepKey } from "@/lib/sales-pending";
 import { turnTone, turnWaitingKey, type TurnParty } from "@/lib/turn";
 import { FlowCases, caseDetail, caseTitle } from "./flow-cases";
+import { productPhotoList } from "@/lib/services/product-list";
 import {
   OrderStandardHeads,
   OrderTermsTds,
@@ -166,6 +168,11 @@ export async function StepOrdersTable({
   const nowrap = "whitespace-nowrap";
   const num = "whitespace-nowrap text-right tabular-nums";
   const totalProducts = list.reduce((n, r) => n + r.mineProducts.size, 0);
+  const salesStep =
+    step.block === "sales" &&
+    (step.key === "samples" || step.key === "offers" || step.key === "sale")
+      ? (step.key as SalesStepKey)
+      : null;
   const actionName = (base: string) =>
     t(`stepProducts.action.${base}` as DictionaryKey);
   const laneName = (lane: string) =>
@@ -176,10 +183,20 @@ export async function StepOrdersTable({
       {list.length ? (
         <>
           <p className="text-sm text-zinc-600" data-step-orders-count>
-            {t("stepOrders.count", {
-              n: String(list.length),
-              products: String(totalProducts),
-            })}
+            {/* Vendas (dono, 08/12/2026): o que espera na unidade do passo,
+                no singular ou no plural ("1 pedido · 3 amostras a
+                oferecer"); a pendência de Vendas não traz itens por produto. */}
+            {salesStep
+              ? salesSummaryText(
+                  t,
+                  salesStep,
+                  list.length,
+                  list.flatMap((r) => r.tasks),
+                )
+              : t("stepOrders.count", {
+                  n: String(list.length),
+                  products: String(totalProducts),
+                })}
           </p>
           <div data-step-orders>
             <Table alwaysSearch>
@@ -458,9 +475,41 @@ export async function StepOrdersTable({
       ) : null}
       {others.length ? (
         <Card title={t("stepOrders.others")}>
-          <FlowCases step={step} tasks={others} t={t} now={now} />
+          <FlowCases
+            step={step}
+            tasks={others}
+            t={t}
+            now={now}
+            photos={await casePhotos(others)}
+          />
         </Card>
       ) : null}
     </div>
   );
+}
+
+/**
+ * Foto de cada produto dos casos por produto (Vendas → Ofertas), para a
+ * primeira coluna da tabela; nada quando nenhum caso é de produto.
+ */
+async function casePhotos(
+  tasks: Task[],
+): Promise<Map<string, string> | undefined> {
+  const ids = [
+    ...new Set(tasks.map((x) => x.productId).filter((x): x is string => !!x)),
+  ];
+  if (!ids.length) return undefined;
+  const store = getStore();
+  const [products, photos] = await Promise.all([
+    store.list("products", { filter: { id: ids } }).catch(() => []),
+    store
+      .list("product_photos", { filter: { productId: ids } })
+      .catch(() => []),
+  ]);
+  const out = new Map<string, string>();
+  for (const p of products) {
+    const first = productPhotoList(p, photos)[0]?.documentId;
+    if (first) out.set(p.id, first);
+  }
+  return out;
 }

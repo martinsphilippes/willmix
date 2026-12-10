@@ -9,6 +9,16 @@ import { parseByteRange } from "@/lib/http-range";
 
 export const dynamic = "force-dynamic";
 
+/*
+ * Quanto tempo o navegador guarda o arquivo. O arquivo nunca muda (versão
+ * nova = documento novo). A foto fica 30 dias: quem está longe do servidor
+ * (fornecedor na China) não busca de novo em São Paulo a mesma foto a cada
+ * hora (dono, 08/12/2026). O resto (PDF, vídeo, planilha) segue com 1 h.
+ * "private": só neste navegador, nunca numa CDN.
+ */
+const PHOTO_CACHE = "private, max-age=2592000, immutable";
+const FILE_CACHE = "private, max-age=3600";
+
 /**
  * Download controlado: exige sessão e permissão sobre o documento. Aceita
  * pedido de um pedaço do arquivo ("Range"): o vídeo da conversa só toca no
@@ -51,7 +61,7 @@ export async function GET(
         headers: {
           "Content-Type": thumb.mime || "image/jpeg",
           "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(thumb.name)}`,
-          "Cache-Control": "private, max-age=3600",
+          "Cache-Control": PHOTO_CACHE,
           "X-Content-Type-Options": "nosniff",
           "Content-Security-Policy":
             "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
@@ -90,9 +100,9 @@ export async function GET(
     headers: {
       "Content-Type": doc.mime,
       "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(doc.name)}`,
-      // Arquivo nunca muda (versão nova = documento novo): o navegador guarda
-      // por 1 h e não baixa de novo a cada tela. "private": só neste navegador.
-      "Cache-Control": "private, max-age=3600",
+      "Cache-Control": doc.mime.toLowerCase().startsWith("image/")
+        ? PHOTO_CACHE
+        : FILE_CACHE,
       // O navegador pode pedir só um pedaço (vídeo).
       "Accept-Ranges": "bytes",
       ...(file.range

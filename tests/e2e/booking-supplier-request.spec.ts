@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import {
   bookingSheet,
   createTeamLogin,
@@ -121,6 +121,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("[data-selection-blocks]")).toHaveCount(0);
   await expect(page.locator("[data-selection-search]")).toHaveCount(0);
   const listed = await checkRequestedRow();
+  // Gestão das consultas (dono, 10/12/2026): a mesma lista, uma linha por
+  // escolha, com os números da consulta somados (1ª programação, CBM e
+  // containers) e o filtro pela consulta.
+  const stats = listed.row.locator("[data-selection-group-stats]");
+  await expect(stats.locator("[data-selection-group-stat]")).toHaveCount(5);
+  await expect(page.locator("[data-requested-consulta-filter]")).toHaveCount(1);
   // O link fica fora do botão da seta: tocar nele não abre a linha (aqui com
   // a navegação impedida, para a linha continuar na tela)…
   const requestLink = listed.row.locator("[data-selection-request-link]");
@@ -281,7 +287,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(answers).toHaveText(["", "", ""]);
   await expect(
     page.locator("[data-supplier-table-confirm]"),
-  ).toHaveAccessibleName(/1[.,]25 USD/);
+  ).toHaveAccessibleName(/USD 1[.,]25/);
   for (const answer of await answers.all()) {
     await expect(answer).toHaveAccessibleName(/\S/);
     await expect(answer).toHaveAttribute("title", /\S/);
@@ -521,7 +527,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // A oferta vigente passou a ser a contraproposta: é ela que se aprova.
   await expect(
     page.locator("[data-supplier-table-confirm]"),
-  ).toHaveAccessibleName(/1[.,]3 USD/);
+  ).toHaveAccessibleName(/USD 1[.,]3/);
   await page.locator("[data-supplier-table-message]").click();
   await page.fill("[data-supplier-table-message-text]", "Ok, segue a caixa.");
   await page.click("[data-supplier-table-message-submit]");
@@ -636,148 +642,33 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.goto(`${altUrl}?view=item`);
   await expect(page.locator("[data-linked-ask]")).toHaveCount(0);
   await page.goto(itemUrl);
-  // Sem "Necessita amostragem" (o padrão desde 27/11/2026), nada espera a
-  // amostra; a Wellmix marca, e a amostragem abre com o prazo.
-  await expect(page.locator("[data-sampling-need=no]")).toBeVisible();
+  // Aprovada, a amostragem fecha (dono, 10/12/2026): aprovar mostra que o GP
+  // ficou satisfeito sem a amostra. Mesmo com "Necessita amostragem" marcada
+  // depois, nada abre e nada espera a amostra (nem o cadastro nem o pedido).
   await expect(page.locator("[data-sampling=pending]")).toHaveCount(0);
-  await page.click("[data-sampling-need-toggle=yes]");
-  await page.waitForURL(/[?&]samplingNeed=yes/);
-  // Marcada, a amostragem abre, esperando o responsável pelo booking.
-  await expect(page.locator("[data-sampling=pending]")).toBeVisible();
+  const needToggle = page.locator("[data-sampling-need-toggle=yes]");
+  if (await needToggle.count()) {
+    await needToggle.click();
+    await page.waitForURL(/[?&]samplingNeed=yes/);
+  }
+  await expect(page.locator("[data-sampling=pending]")).toHaveCount(0);
   await expect(page.locator("[data-sampling-upload]")).toHaveCount(0);
-  // Produto e pedido de compra só depois da amostra aprovada; prazo de 1 dia.
-  await expect(
-    page.locator("[data-request-product-waits-sample]"),
-  ).toBeVisible();
+  await expect(page.locator("[data-request-product-waits-sample]")).toHaveCount(
+    0,
+  );
   await expect(page.locator("[data-request-product-create]")).toHaveCount(0);
-  await expect(page.locator("[data-sampling-due=ok]")).toBeVisible();
-  // Vez (dono, 24/11/2026): aprovada, a vez é do fornecedor enviar a
-  // amostra (antes aparecia "—"), com quem age e, no balão, o login dele
-  // (só o administrador vê o login).
+  // Na tabela, a situação mostra a aprovação; decidida, sem SLA e sem vez.
   await page.goto(requestUrl);
-  // A linha desta solicitação (no lote não há o realce da atual).
   const turnRow = page.locator(
     `[data-supplier-table-row="${requestUrl.split("/").pop()}"]`,
   );
   const turnCell = turnRow.locator("[data-supplier-table-turn]");
-  await expect(turnCell).toHaveAttribute(
-    "data-supplier-table-turn",
-    "supplier",
-  );
-  await expect(turnCell).toHaveAttribute(
-    "data-supplier-table-turn-step",
-    "sampling_send",
-  );
-  await expect(turnCell).toContainText("Aguardando fornecedor");
-  await expect(turnRow.locator("[data-supplier-table-turn-action]")).toHaveText(
-    "Carregar a amostragem",
-  );
-  const turnWho = turnCell.locator('[data-request-responsible="ok"]');
-  await expect(turnWho).toContainText("Fornecedor");
-  await turnWho.click();
-  await expect(
-    page.locator("[data-info-tip]").filter({ hasText: "supplier.a@china.com" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  // O login de quem carrega a amostragem, à vista para o administrador
-  // (dono, 24/11/2026): na tabela da cotação e na lista de cotações.
-  await expect(turnCell.locator("[data-responsible-logins]")).toContainText(
-    "supplier.a@china.com",
-  );
-  // Aba (dono, 24/11/2026): aprovada com a amostra pendente continua em
-  // "Em andamento", com a ação, até a amostra ser aprovada.
-  const listRowSelector = `[data-supplier-request-row="${requestUrl.split("/").pop()}"]`;
-  const listTurn = page.locator(
-    `${listRowSelector} [data-supplier-request-turn]`,
-  );
-  await page.goto("/app/supplier-requests");
-  // Pela marcação, sem o texto (o nome da ação pode mudar; PR #677).
-  await expect(listTurn).toHaveAttribute(
-    "data-supplier-request-turn",
-    "sampling_send",
-  );
-  // O status leva ao lugar de agir (dono, 24/11/2026): o produto, no quadro
-  // da amostragem.
-  await expect(listTurn.locator("[data-status-link]")).toHaveAttribute(
-    "href",
-    /\?view=item#amostragem$/,
-  );
-  // Quem age e o login de quem carrega, à vista (só o administrador).
-  await expect(
-    listTurn.locator('[data-request-responsible="ok"]'),
-  ).toContainText("Fornecedor");
-  await expect(listTurn.locator("[data-responsible-logins]")).toContainText(
-    "supplier.a@china.com",
-  );
-  await page.goto("/app/supplier-requests?tab=closed");
-  await expect(page.locator(listRowSelector)).toHaveCount(0);
-  // Fora o administrador, quem age sem o login (privacidade).
-  await login(page, plannerEmail);
-  await page.goto("/app/supplier-requests");
-  await expect(
-    listTurn.locator('[data-request-responsible="ok"]'),
-  ).toBeVisible();
-  await expect(listTurn.locator("[data-responsible-logins]")).toHaveCount(0);
-
-  // 4.1 Amostragem: o responsável sobe uma foto da amostra e envia.
-  await login(page, "supplier.a@china.com");
-  await page.goto(itemUrl);
-  await page.setInputFiles("[data-sampling-upload] input[type=file]", {
-    name: "amostra.png",
-    mimeType: "image/png",
-    buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-  });
-  await page.waitForURL(/[?&]sampling=file/);
-  await expect(page.locator("[data-sampling-file]")).toHaveCount(1);
-  await page.click("[data-sampling-submit]");
-  await page.waitForURL(/[?&]sampling=submitted/);
-  await expect(page.locator("[data-sampling=submitted]")).toBeVisible();
-
-  // 4.2 A Wellmix valida a amostra. Enviada, a vez é dela.
-  await login(page, "admin@wellmix.com");
-  // Na lista de Cotação, "Validar a amostragem" é o link para o quadro da
-  // amostragem do produto (dono, 24/11/2026), o mesmo da pendência.
-  // A aprovada esperando a amostra fica em "Em andamento" (PR #680) ou, antes
-  // dele, em Encerradas: a linha numa das duas abas.
-  const listRow = page.locator(
-    `[data-supplier-request-row="${requestUrl.split("/").pop()}"]`,
-  );
-  await page.goto("/app/supplier-requests");
-  if (!(await listRow.count()))
-    await page.goto("/app/supplier-requests?tab=closed");
-  const listAction = listRow.locator(
-    '[data-supplier-request-turn-action="sampling_validate"]',
-  );
-  await expect(listAction).toHaveText("Validar a amostragem");
-  await expect(listAction).toHaveAttribute(
-    "href",
-    /\/app\/supplier-requests\/[^/?]+\?view=item#amostragem$/,
-  );
-  await page.goto(requestUrl);
-  await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "wellmix");
-  const validateLink = turnRow.locator("[data-supplier-table-turn-action]");
-  await expect(validateLink).toHaveText("Validar a amostragem");
-  // Clicar leva ao lugar de agir: o quadro da amostragem, com a validação.
-  await validateLink.click();
-  await page.waitForURL(/\?view=item#amostragem$/);
-  await expect(page.locator("#amostragem")).toBeVisible();
-  await expect(page.locator("[data-sampling-file]")).toHaveCount(1);
-  await page.click("[data-sampling-review=approve]");
-  await page.waitForURL(/[?&]sampling=approved/);
-  await expect(page.locator("[data-sampling=approved]")).toBeVisible();
-  // Na tabela, a situação mostra a aprovação e, na coluna dela, a amostragem (que
-  // leva ao quadro dela no produto); decidida, a solicitação não tem SLA.
-  await page.goto(requestUrl);
   await expect(statusCell).toHaveAttribute(
     "data-supplier-table-status",
     "approved",
   );
   await expect(statusCell).toContainText("Aprovada");
-  const samplingLink = page.locator("[data-supplier-table-sampling=approved]");
-  await expect(samplingLink).toContainText("Amostra aprovada");
-  await expect(samplingLink).toHaveAttribute("href", /view=item#amostragem$/);
   await expect(page.locator("[data-supplier-request-sla]")).toHaveCount(0);
-  // Amostra aprovada: nada mais a fazer nesta tabela.
   await expect(turnCell).toHaveAttribute("data-supplier-table-turn", "none");
   // Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
   // cadastro saiu da cotação; ela leva à tela nova pelo atalho.
@@ -1081,7 +972,7 @@ test("tabela da solicitação: aprovar e recusar pedem confirmação", async ({
   await expect(box).toContainText(`Glass cup ${tag} 350ml`);
   await expect(
     box.locator('[data-supplier-table-offer-summary-value="price"]'),
-  ).toHaveText(/1[.,]25 USD/);
+  ).toHaveText(/USD 1[.,]25/);
   await expect(
     box.locator("[data-supplier-table-confirm-submit]"),
   ).toBeVisible();

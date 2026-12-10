@@ -62,16 +62,6 @@ async function approvedRequest(id: string): Promise<SupplierRequest> {
   return request;
 }
 
-/**
- * Criar ou associar o produto só depois da amostra aprovada (decisão do
- * dono, 12/11/2026; docs/SUPPLIER_SAMPLING.md).
- */
-async function assertSampleApproved(request: SupplierRequest) {
-  const { samplingApproved } = await import("@/lib/supplier-request-sampling");
-  if (!samplingApproved(request))
-    throw new RequestProductError("request_product_sampling_pending");
-}
-
 /* ------------------------------------------------------------------------ */
 /* Busca (itens e produtos)                                                  */
 /* ------------------------------------------------------------------------ */
@@ -87,7 +77,10 @@ export interface ItemChoice {
  * dos grupos da Seleção de itens em que ele está (o grupo comparado, de
  * vários bookings) e as alternativas de outras solicitações do mesmo item
  * (a escolha gravada depois de a solicitação já existir abre outra). O
- * escolhido primeiro.
+ * escolhido primeiro. A solicitação cancelada ou recusada não conta (dono,
+ * 10/12/2026): é de uma escolha que a Seleção já trocou, e as alternativas
+ * dela não são mais o mesmo produto (estar na mesma consulta nunca junta
+ * itens; só a comparação da Seleção junta).
  */
 export async function selectionItemIds(
   request: SupplierRequest,
@@ -107,7 +100,12 @@ export async function selectionItemIds(
       .filter((g) => g.chosenItemId === chosen || g.itemIds.includes(chosen))
       .flatMap((g) => g.itemIds),
     ...siblings
-      .filter((s) => s.id !== request.id)
+      .filter(
+        (s) =>
+          s.id !== request.id &&
+          s.status !== "cancelled" &&
+          s.status !== "declined",
+      )
       .flatMap((s) => s.alternativeItemIds ?? []),
   ];
   return [...new Set(ids)].slice(0, MAX_ITEMS);
@@ -419,7 +417,6 @@ export async function createProductFromRequest(
   const request = await approvedRequest(requestId);
   if (request.productId)
     throw new RequestProductError("request_product_exists");
-  await assertSampleApproved(request);
   const name = clip(input.name, 160);
   if (!name) throw new RequestProductError("request_product_name_required");
   // "XPTO" é texto de exemplo, não nome (docs/PURCHASE_ORDER.md).
@@ -506,7 +503,6 @@ export async function linkRequestToProduct(
   const request = await approvedRequest(requestId);
   if (request.productId)
     throw new RequestProductError("request_product_exists");
-  await assertSampleApproved(request);
   const product = await store.get("products", input.productId);
   if (!product || !product.active)
     throw new RequestProductError("request_product_not_found");

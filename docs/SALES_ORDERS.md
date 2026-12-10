@@ -58,6 +58,29 @@ Data e janela ficam na ordem. A **Agenda de entregas** em
 `/app/sales-orders` lista as ordens confirmadas ou expedidas (ainda não
 entregues) de hoje em diante.
 
+**Passo Vendas → Venda** (dono, 08/12/2026; docs/FLOW_MENU.md, "Decisões do
+dono sobre os passos parados"): a ordem de venda em rascunho fica no passo
+até a entrega ser agendada com o cliente. Com o pedido de compra de origem,
+a linha é do pedido e o pedido no passo tem a ação "Agendar a entrega com o
+cliente" (preço que faltar, dia e janela), que grava e confirma a ordem
+(`scheduleSalesOrderAction` → `scheduleSalesOrderDelivery`, pelas mesmas
+regras de `updateSalesOrder` e `confirmSalesOrder`); confirmada, ela entra
+na agenda e sai do passo. Sem pedido de compra, a linha abre a ordem de
+venda. O preço que já está na ordem aparece só para conferir, sem campo, e
+o agendamento não o troca (dono, 08/12/2026, segunda rodada; `salePriceSet`);
+o campo aparece só para o produto sem preço. O passo conta as ordens de venda
+a agendar ("1 ordem de venda a agendar" / "2 ordens de venda a agendar").
+
+**Oferta ligada ao pedido** (dono, 08/12/2026, segunda rodada): a oferta do
+produto registrada no pedido no passo Vendas → Ofertas grava o pedido junto
+(`sales_offers.orderId`); a da lista do passo e as antigas ficam sem pedido
+e valem para o produto em todos os pedidos (docs/FLOW_MENU.md, "Decisões do
+dono sobre os passos parados", segunda rodada).
+Terceira rodada (dono, 09/12/2026): a pendência da oferta é do produto
+(oferecido em qualquer pedido, sai de todos; o pedido mostra "no pedido #N"),
+e a oferta pela lista pergunta o pedido (campo Pedido, "Qualquer pedido" ou
+os pedidos que têm o produto, já escolhido quando é um só).
+
 Código: `src/lib/services/sales-orders.ts`, ações em
 `src/app/app/actions/sales-orders.ts`. Teste: `tests/unit/sales-orders.test.ts`.
 

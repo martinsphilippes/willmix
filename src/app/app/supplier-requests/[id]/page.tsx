@@ -105,7 +105,21 @@ import {
 } from "@/components/request-variant";
 import { variantFacts } from "@/lib/selection-packing";
 import { QuickDialog } from "@/components/quick-dialog";
+import { compositionLabels } from "@/components/order-terms-labels";
+import { cbmFromDimensions } from "@/lib/logistics/cbm";
+import { getSettings } from "@/lib/settings";
+import {
+  ConsultaContainers,
+  type ConsultaContainerRow,
+} from "../_components/consulta-containers";
 import { OpenIcon } from "../_components/icons";
+import { ConsultaScheduleTools } from "@/components/consulta-schedule-tools";
+import { consultaScheduleLabels } from "@/components/consulta-schedule-labels";
+import {
+  alignRoundsByDate,
+  inferInterval,
+  mostCommon,
+} from "@/lib/consulta-rounds";
 import {
   BoardCounterForm,
   QuotationBoard,
@@ -135,6 +149,9 @@ import {
   samplingRequired,
 } from "@/lib/supplier-request-sampling";
 import { SamplingNeedForm } from "../_components/sampling-need";
+import { RequestTermsEdit } from "../_components/terms-edit";
+import { RequestVariantEdit } from "../_components/variant-edit";
+import { requestTermsEditable } from "@/lib/services/supplier-request-terms";
 import {
   entityLinkAccess,
   linksForSupplierRequest,
@@ -245,6 +262,31 @@ export default async function SupplierRequestPage({
       ),
     );
   if (one("answered")) notices.push(t("supplierRequests.detail.answered"));
+  if (one("terms")) notices.push(t("consultaTerms.saved"));
+  if (one("variantSaved")) notices.push(t("consultaVariant.saved"));
+  // Data da 1ª programação e intervalo de toda a consulta (dono, 10/12/2026):
+  // "mudados-entrega única".
+  const rescheduled = /^(\d{1,3})-(\d{1,3})$/.exec(one("rescheduled"));
+  if (rescheduled)
+    notices.push(
+      t("consultaSchedule.saved", {
+        n: rescheduled[1],
+        single: rescheduled[2],
+      }),
+    );
+  const quantitiesSaved = one("quantities");
+  if (/^\d{1,3}$/.test(quantitiesSaved))
+    notices.push(t("consultaContainers.saved", { n: quantitiesSaved }));
+  // Revisão da Seleção (dono, 08/12/2026): "mudados-novos-cancelados".
+  const revisedParts = /^(\d{1,3})-(\d{1,3})-(\d{1,3})$/.exec(one("revised"));
+  if (revisedParts)
+    notices.push(
+      t("consultaTerms.selection.revised", {
+        updated: revisedParts[1],
+        opened: revisedParts[2],
+        cancelled: revisedParts[3],
+      }),
+    );
   const decided = one("decided");
   if (["approved", "declined", "cancelled"].includes(decided))
     notices.push(
@@ -401,6 +443,92 @@ export default async function SupplierRequestPage({
     ]);
     // Pedido da consulta: só a Wellmix que gera pedido de compra, e só com
     // algum item decidido (antes disso não há o que contar).
+    // Cancelados numa aba própria (dono, 10/12/2026): o item que saiu da
+    // Seleção ou foi recusado/cancelado na Consulta.
+    const isClosed = (p: (typeof rows)[number]) =>
+      p.status === "cancelled" || p.status === "declined";
+    const closedRows = rows.filter(isClosed);
+    const liveRows = rows.filter((p) => !isClosed(p));
+    const tab =
+      one("tab") === "cancelled" && closedRows.length ? "cancelled" : "items";
+    const shownRows = tab === "cancelled" ? closedRows : liveRows;
+    // Containers e programações (dono, 10/12/2026): o preenchimento dos
+    // containers pelos produtos vivos da consulta, num modal, com as
+    // quantidades editáveis pela Wellmix que decide a cotação.
+    const containersView =
+      wellmix && liveRows.length
+        ? await (async () => {
+            // As programações pela data, a mesma regra da Seleção de itens
+            // (dono, 10/12/2026: as duas Composições têm de bater).
+            const aligned = alignRoundsByDate(
+              liveRows.map((p) =>
+                p.schedule?.items.length
+                  ? {
+                      pieces: p.schedule.items.map((i) => i.quantity),
+                      dates: p.schedule.items.map((i) => i.expectedAt),
+                    }
+                  : { pieces: [p.quantity], dates: [] },
+              ),
+            );
+            const dates = aligned.dates;
+            const { referenceContainer } =
+              await import("@/lib/services/request-occupancy");
+            const container = referenceContainer(
+              [],
+              (await getSettings()).containerTypes,
+            );
+            const lines: ConsultaContainerRow[] = liveRows.map((p, index) => {
+              const rounds = aligned.pieces[index];
+              const present = aligned.present[index];
+              return {
+                id: p.id,
+                label: p.item.factoryItemCode ?? `#${p.number}`,
+                name:
+                  p.item.description ??
+                  p.item.productName ??
+                  t("productName.unnamed"),
+                variant: p.variant?.variation ?? null,
+                photoId:
+                  p.variant?.artDocumentId ?? p.item.photoDocumentId ?? null,
+                masterQty: p.item.masterCartonQty ?? null,
+                cbmPerCarton:
+                  p.item.cbmPerCarton ??
+                  cbmFromDimensions(
+                    p.item.lengthCm ?? null,
+                    p.item.widthCm ?? null,
+                    p.item.heightCm ?? null,
+                  ),
+                rounds,
+                present,
+                locked:
+                  !requestTermsEditable(p) ||
+                  (p.colorPlan?.included?.length ?? 0) > 1,
+              };
+            });
+            // Ponto de partida dos auxiliares: a 1ª data e o intervalo mais
+            // comuns entre os itens com programação.
+            const scheduled = liveRows.filter((p) => p.schedule?.items.length);
+            return {
+              dates,
+              container,
+              lines,
+              schedule: scheduled.length
+                ? {
+                    firstDate: mostCommon(
+                      scheduled.map(
+                        (p) =>
+                          p.schedule!.firstDate ||
+                          p.schedule!.items[0].expectedAt,
+                      ),
+                    ),
+                    intervalDays: mostCommon(
+                      scheduled.map((p) => inferInterval(p.schedule!)),
+                    ),
+                  }
+                : null,
+            };
+          })()
+        : null;
     const orderView =
       canOrderInquiry(user) && rows.some((p) => p.decidedAt)
         ? await inquiryOrderView(user, r.id).catch((error) => {
@@ -425,13 +553,64 @@ export default async function SupplierRequestPage({
             .filter(Boolean)
             .join(" · ")}
           actions={
-            <LinkButton href="/app/supplier-requests">
-              {t(
-                wellmix
-                  ? "quotation.detail.back"
-                  : "supplierRequests.detail.back",
-              )}
-            </LinkButton>
+            <>
+              {containersView ? (
+                <QuickDialog
+                  label={t("consultaContainers.button")}
+                  title={t("consultaContainers.title")}
+                  closeLabel={t("consultaContainers.close")}
+                  size="xl"
+                  data-consulta-containers-open="1"
+                >
+                  <ConsultaContainers
+                    tools={
+                      containersView.schedule &&
+                      can(user, "supplierRequest.decide") ? (
+                        <ConsultaScheduleTools
+                          anchorId={r.id}
+                          firstDate={containersView.schedule.firstDate}
+                          intervalDays={containersView.schedule.intervalDays}
+                          labels={consultaScheduleLabels(t)}
+                        />
+                      ) : null
+                    }
+                    anchorId={r.id}
+                    rows={containersView.lines}
+                    dates={containersView.dates}
+                    container={containersView.container}
+                    canEdit={can(user, "supplierRequest.decide")}
+                    composition={compositionLabels(t)}
+                    labels={{
+                      product: t("consultaContainers.product"),
+                      roundN: t("consultaContainers.roundN"),
+                      single: t("consultaContainers.single"),
+                      cartons: t("consultaContainers.cartons"),
+                      pieces: t("consultaContainers.pieces"),
+                      total: t("consultaContainers.total"),
+                      cbm: t("consultaContainers.cbm"),
+                      containers: t("consultaContainers.containers"),
+                      locked: t("consultaContainers.locked"),
+                      hint: t("consultaContainers.hint"),
+                      hintEdit: t("consultaContainers.hintEdit"),
+                      save: t("consultaTerms.save"),
+                      saving: t("consultaTerms.saving"),
+                      unchanged: t("consultaContainers.unchanged"),
+                      share: t("consultaContainers.share"),
+                      shareOf: t("consultaContainers.shareOf"),
+                      varies: t("consultaContainers.shareVaries"),
+                      intl,
+                    }}
+                  />
+                </QuickDialog>
+              ) : null}
+              <LinkButton href="/app/supplier-requests">
+                {t(
+                  wellmix
+                    ? "quotation.detail.back"
+                    : "supplierRequests.detail.back",
+                )}
+              </LinkButton>
+            </>
           }
         />
         {timelineCard(
@@ -443,9 +622,42 @@ export default async function SupplierRequestPage({
           orderView ? <InquiryOrderStatus view={orderView} t={t} /> : null,
         )}
         {noticeBlock}
+        {closedRows.length ? (
+          <nav
+            aria-label={t("consultaCancelled.tabs")}
+            className="mb-3 flex gap-1 overflow-x-auto border-b border-zinc-200 text-sm"
+            data-consulta-tabs={tab}
+          >
+            {(
+              [
+                ["items", liveRows.length],
+                ["cancelled", closedRows.length],
+              ] as const
+            ).map(([id, n]) => (
+              <Link
+                key={id}
+                href={
+                  id === "items"
+                    ? `/app/supplier-requests/${r.id}`
+                    : `/app/supplier-requests/${r.id}?tab=cancelled`
+                }
+                aria-current={tab === id ? "page" : undefined}
+                data-consulta-tab={id}
+                className={cx(
+                  "-mb-px whitespace-nowrap border-b-2 px-3 py-2",
+                  tab === id
+                    ? "border-brand-600 font-semibold text-brand-700"
+                    : "border-transparent text-zinc-600 hover:text-zinc-900",
+                )}
+              >
+                {t(`consultaCancelled.tab.${id}` as DictionaryKey)} ({n})
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         <div data-supplier-table>
           <SupplierRequestTable
-            rows={rows}
+            rows={shownRows}
             currentId={r.id}
             slaMinutes={slaMinutes}
             samplingSlaDays={samplingDays}
@@ -787,6 +999,11 @@ export default async function SupplierRequestPage({
                 ) : null}
               </span>
             </InfoCell>
+            <InfoCell label={t("negotiationScreen.f.incoterm")} mark="incoterm">
+              {deal
+                ? changed(deal.incoterm ?? "—", it.incoterm ?? "—", "incoterm")
+                : (it.incoterm ?? "—")}
+            </InfoCell>
             {seesPrice ? (
               <>
                 {/* Moeda à esquerda do preço (dono, 27/11/2026). */}
@@ -809,11 +1026,6 @@ export default async function SupplierRequestPage({
                 </InfoCell>
               </>
             ) : null}
-            <InfoCell label={t("negotiationScreen.f.incoterm")} mark="incoterm">
-              {deal
-                ? changed(deal.incoterm ?? "—", it.incoterm ?? "—", "incoterm")
-                : (it.incoterm ?? "—")}
-            </InfoCell>
             <InfoCell label={packLabels(packUnits, t).moq} mark="moq">
               {deal
                 ? changed(num(deal.moq, 0), num(it.moq, 0), "moq")
@@ -897,6 +1109,58 @@ export default async function SupplierRequestPage({
           }
           t={t}
         />
+        {/* Variação e arte no mesmo item (dono, 10/12/2026). */}
+        {wellmix &&
+        can(user, "supplierRequest.decide") &&
+        requestTermsEditable(r) ? (
+          <RequestVariantEdit
+            id={r.id}
+            variation={r.variant?.variation ?? null}
+            artId={r.variant?.artDocumentId ?? null}
+            answered={r.status !== "open"}
+            labels={{
+              title: t("consultaVariant.title"),
+              hint: t("consultaVariant.hint"),
+              again: t("consultaTerms.again"),
+              variation: t("consultaVariant.variation"),
+              art: t("consultaVariant.art"),
+              artCurrent: t("consultaVariant.artCurrent"),
+              removeArt: t("consultaVariant.removeArt"),
+              save: t("consultaTerms.save"),
+              saving: t("consultaTerms.saving"),
+            }}
+          />
+        ) : null}
+        {/* Mudar o preço até o pedido (dono, 08/12/2026; a programação muda
+            pela Seleção). */}
+        {wellmix &&
+        seesPrice &&
+        can(user, "supplierRequest.decide") &&
+        requestTermsEditable(r) ? (
+          <RequestTermsEdit
+            id={r.id}
+            price={it.price ?? null}
+            currency={it.currency ?? null}
+            answered={r.status !== "open"}
+            labels={{
+              title: t("consultaTerms.title"),
+              hint: t(
+                packUnits > 1
+                  ? "consultaTerms.hintPacks"
+                  : "consultaTerms.hint",
+              ),
+              again: t("consultaTerms.again"),
+              price: t(
+                packUnits > 1
+                  ? "consultaTerms.pricePack"
+                  : "consultaTerms.price",
+              ),
+              priceHint: t("consultaTerms.priceHint"),
+              save: t("consultaTerms.save"),
+              saving: t("consultaTerms.saving"),
+            }}
+          />
+        ) : null}
       </div>
     </NegotiationSection>
   );
@@ -1286,7 +1550,7 @@ export default async function SupplierRequestPage({
               <span className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
                 {seesPrice ? (
                   <span className="tabular-nums">
-                    {num(item.price)} {item.currency ?? ""}
+                    {item.currency ?? ""} {num(item.price)}
                   </span>
                 ) : null}
                 {seesPrice &&

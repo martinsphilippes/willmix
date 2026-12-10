@@ -35,7 +35,7 @@ export const pt = {
   "supplierRequests.selection.best": "Menor custo por peça",
   "supplierRequests.selection.col.costPiece": "Custo/peça (previsão)",
   "supplierRequests.selection.costHint":
-    "Custo/peça: quanto cada peça custa, pela previsão de preço do Sankhya (a mesma API da Nova solicitação), pedida ao fechar o book com o NCM, os pesos, a caixa, o preço, a moeda e o Incoterm do item. Compare com o preço que o cliente paga para decidir o escolhido e as alternativas. Passe o mouse na previsão para ver a data.",
+    "Custo/peça: quanto cada peça custa, pela previsão de preço do Sankhya (a mesma API da Nova solicitação), pedida ao fechar o book com o NCM, os pesos, a caixa, o Incoterm, a moeda e o preço do item. Compare com o preço que o cliente paga para decidir o escolhido e as alternativas. Passe o mouse na previsão para ver a data.",
   "supplierRequests.detail.chosenCost": "Custo/peça {price}",
   "supplierRequests.selection.similar": "ver parecidos",
   "supplierRequests.selection.tab.items": "Itens",
@@ -118,14 +118,14 @@ export const pt = {
   "supplierRequests.selection.col.situation": "Situação",
   "supplierRequests.selection.form.title": "Gravar a escolha do grupo",
   "supplierRequests.selection.form.body":
-    'Marque o item que ganhou (um só) e informe a quantidade de peças. No book subido pela Wellmix, "Gravar escolha" abre na hora uma cotação com o Supplier do book para cada combinação variação × embalagem. No book enviado pelo parceiro, cada combinação vai para a Estratégia de compra, como compra para estoque.',
+    'Marque o item que ganhou (um só) e informe a quantidade de peças. No book subido pela Wellmix, "Salvar" abre na hora uma cotação com o Supplier do book para cada combinação variação × embalagem. No book enviado pelo parceiro, cada combinação vai para a Estratégia de compra, como compra para estoque.',
   "supplierRequests.selection.form.quantity": "Quantidade (peças)",
   "supplierRequests.selection.form.quantityHint":
     "Em branco: a quantidade da planilha do item escolhido.",
   "supplierRequests.selection.form.needs": "O que a Wellmix precisa no produto",
   "supplierRequests.selection.form.needsHint":
     "Cor, embalagem, logo, ajuste… O fornecedor lê este texto.",
-  "supplierRequests.selection.form.submit": "Gravar escolha",
+  "supplierRequests.selection.form.submit": "Salvar",
   "supplierRequests.selection.form.pending": "Gravando…",
 
   "supplierRequests.list.title": "Solicitações ao fornecedor",
@@ -533,7 +533,7 @@ export const en: typeof pt = {
   "supplierRequests.selection.best": "Lowest cost per piece",
   "supplierRequests.selection.col.costPiece": "Cost/piece (forecast)",
   "supplierRequests.selection.costHint":
-    "Cost/piece: what each piece costs, from Sankhya's price forecast (the same API as New request), requested when the book was closed with the item's NCM, weights, carton, price, currency and Incoterm. Compare with what the customer pays to decide the chosen item and the alternatives. Hover over the forecast to see the date.",
+    "Cost/piece: what each piece costs, from Sankhya's price forecast (the same API as New request), requested when the book was closed with the item's NCM, weights, carton, Incoterm, currency and price. Compare with what the customer pays to decide the chosen item and the alternatives. Hover over the forecast to see the date.",
   "supplierRequests.detail.chosenCost": "Cost/piece {price}",
   "supplierRequests.selection.similar": "see similar",
   "supplierRequests.selection.tab.items": "Items",
@@ -613,14 +613,14 @@ export const en: typeof pt = {
   "supplierRequests.selection.col.situation": "Status",
   "supplierRequests.selection.form.title": "Save the group's choice",
   "supplierRequests.selection.form.body":
-    'Mark the winning item (only one) and enter the quantity in pieces. In a book uploaded by Wellmix, "Save choice" opens right away one quotation with the book\'s Supplier for each variation × package combination. In a book sent by the partner, each combination goes to the Purchase strategy as a stock purchase.',
+    'Mark the winning item (only one) and enter the quantity in pieces. In a book uploaded by Wellmix, "Save" opens right away one quotation with the book\'s Supplier for each variation × package combination. In a book sent by the partner, each combination goes to the Purchase strategy as a stock purchase.',
   "supplierRequests.selection.form.quantity": "Quantity (pieces)",
   "supplierRequests.selection.form.quantityHint":
     "Blank: the chosen item's spreadsheet quantity.",
   "supplierRequests.selection.form.needs": "What Wellmix needs in the product",
   "supplierRequests.selection.form.needsHint":
     "Color, package, logo, adjustment… The supplier reads this text.",
-  "supplierRequests.selection.form.submit": "Save choice",
+  "supplierRequests.selection.form.submit": "Save",
   "supplierRequests.selection.form.pending": "Saving…",
 
   "supplierRequests.list.title": "Supplier requests",
@@ -1023,7 +1023,7 @@ export const zh: typeof pt = {
   "supplierRequests.selection.best": "单件成本最低",
   "supplierRequests.selection.col.costPiece": "单件成本（预测）",
   "supplierRequests.selection.costHint":
-    "单件成本：每件产品的成本，来自 Sankhya 的价格预测（与新申请相同的 API），在关闭 Book 时按条目的 NCM、重量、箱子、价格、币种和贸易条款请求。与客户支付的价格比较，以决定选中条目和备选。鼠标悬停在预测上可查看日期。",
+    "单件成本：每件产品的成本，来自 Sankhya 的价格预测（与新申请相同的 API），在关闭 Book 时按条目的 NCM、重量、箱子、贸易条款、币种和价格请求。与客户支付的价格比较，以决定选中条目和备选。鼠标悬停在预测上可查看日期。",
   "supplierRequests.detail.chosenCost": "单件成本 {price}",
   "supplierRequests.selection.similar": "查看相似",
   "supplierRequests.selection.tab.items": "项目",
@@ -1101,14 +1101,14 @@ export const zh: typeof pt = {
   "supplierRequests.selection.col.situation": "状态",
   "supplierRequests.selection.form.title": "保存本组的选择",
   "supplierRequests.selection.form.body":
-    "勾选胜出的产品（仅一个）并填写数量（件）。在 Wellmix 上传的 Book 中，“保存选择”会立即为每个变体 × 包装组合向 Book 的供应商打开一个报价。在合作伙伴发送的 Book 中，每个组合作为库存采购进入采购策略。",
+    "勾选胜出的产品（仅一个）并填写数量（件）。在 Wellmix 上传的 Book 中，“保存”会立即为每个变体 × 包装组合向 Book 的供应商打开一个报价。在合作伙伴发送的 Book 中，每个组合作为库存采购进入采购策略。",
   "supplierRequests.selection.form.quantity": "数量（件）",
   "supplierRequests.selection.form.quantityHint":
     "留空：使用选中条目的表格数量。",
   "supplierRequests.selection.form.needs": "Wellmix 对产品的要求",
   "supplierRequests.selection.form.needsHint":
     "颜色、包装、标志、调整……供应商会阅读这段文字。",
-  "supplierRequests.selection.form.submit": "保存选择",
+  "supplierRequests.selection.form.submit": "保存",
   "supplierRequests.selection.form.pending": "保存中…",
 
   "supplierRequests.list.title": "供应商询单",

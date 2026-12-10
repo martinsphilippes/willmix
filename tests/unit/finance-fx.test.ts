@@ -609,13 +609,13 @@ describe("falta o câmbio do banco", () => {
   it("cotação automática só de referência, na moeda do pagamento", () => {
     const day = today(5.4);
     expect(text.fxReferenceText(pt, day, "USD")).toBe(
-      "Referência: cotação automática de 17/10, 1 USD = R$ 5,4000",
+      "Referência: cotação automática de 17/10, USD 1 = R$ 5,4000",
     );
     expect(text.fxReferenceText(pt, day, "CNY")).toBe(
-      "Referência: cotação automática de 17/10, 1 CNY = R$ 0,7500",
+      "Referência: cotação automática de 17/10, CNY 1 = R$ 0,7500",
     );
     expect(text.fxReferenceText(pt, today(5.4, "manual"), "USD")).toBe(
-      "Referência: câmbio manual, 1 USD = R$ 5,4000",
+      "Referência: câmbio manual, USD 1 = R$ 5,4000",
     );
     expect(text.fxReferenceText(pt, day, "BRL")).toBeNull();
     expect(text.fxReferenceText(pt, null, "USD")).toBeNull();

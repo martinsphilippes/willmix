@@ -39,7 +39,8 @@ describe("completude das consultas", () => {
         line({ status: "approved", supplierCanDo: "yes", decidedAt: AT }),
       ]).percent,
     ).toBe(100);
-    // Com "Necessita amostragem", falta a amostra.
+    // Com "Necessita amostragem", a aprovação fecha a amostragem (dono,
+    // 10/12/2026): completa.
     expect(
       requestCompletion([
         line({
@@ -49,7 +50,7 @@ describe("completude das consultas", () => {
           samplingNeed: "yes",
         }),
       ]),
-    ).toMatchObject({ done: 2, total: 3 });
+    ).toMatchObject({ done: 3, total: 3 });
     // Recusada conta como resolvida.
     expect(requestCompletion([line({ status: "declined" })]).percent).toBe(100);
   });

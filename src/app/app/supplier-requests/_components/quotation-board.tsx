@@ -138,8 +138,8 @@ export function QuotationBoard({
               {hasDeadline ? (
                 <Th>{t("quotation.board.col.deadline")}</Th>
               ) : null}
-              {showPrice ? <Th>{packLabels(units, t).price}</Th> : null}
               <Th>{t("negotiationScreen.f.incoterm")}</Th>
+              {showPrice ? <Th>{packLabels(units, t).price}</Th> : null}
               <Th>{packLabels(units, t).moq}</Th>
               <Th>{t("negotiationScreen.f.leadTime")}</Th>
               {hasItem ? <Th>{t("quotation.board.col.item")}</Th> : null}
@@ -160,12 +160,12 @@ export function QuotationBoard({
                 <Td>—</Td>
                 <Td>—</Td>
                 {hasDeadline ? <Td>—</Td> : null}
+                <Td className="text-zinc-600">{reference.incoterm ?? "—"}</Td>
                 <Td className="tabular-nums text-zinc-600">
                   {reference.price !== null
                     ? `${reference.currency ?? ""} ${num(reference.price)}`.trim()
                     : "—"}
                 </Td>
-                <Td className="text-zinc-600">{reference.incoterm ?? "—"}</Td>
                 <Td className="tabular-nums text-zinc-600">
                   {num(reference.moq, 0)}
                 </Td>
@@ -245,6 +245,7 @@ export function QuotationBoard({
                 {hasDeadline ? (
                   <Td className="whitespace-nowrap">{r.deadline ?? "—"}</Td>
                 ) : null}
+                <Td>{r.incoterm ?? "—"}</Td>
                 {showPrice ? (
                   <Td className="tabular-nums" data-quotation-price>
                     {r.price !== null
@@ -252,7 +253,6 @@ export function QuotationBoard({
                       : "—"}
                   </Td>
                 ) : null}
-                <Td>{r.incoterm ?? "—"}</Td>
                 <Td className="tabular-nums">{num(r.moq, 0)}</Td>
                 <Td className="tabular-nums">{num(r.leadTimeDays, 0)}</Td>
                 {hasItem ? (
@@ -511,10 +511,10 @@ export function QuoteHistoryList({
     >
       {entries.map((e) => {
         const chips = [
-          showPrice && num(e.price) !== null
-            ? `${num(e.price)} ${e.currency ?? ""}`.trim()
-            : null,
           e.incoterm,
+          showPrice && num(e.price) !== null
+            ? `${e.currency ?? ""} ${num(e.price)}`.trim()
+            : null,
           num(e.moq, 0) !== null ? `MOQ ${num(e.moq, 0)}` : null,
           num(e.leadTimeDays, 0) !== null
             ? t("supplierRequests.timeline.days", {

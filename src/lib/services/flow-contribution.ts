@@ -1,13 +1,14 @@
 import "server-only";
 import { isOrderOpen } from "@/lib/order-status";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import type {
-  ImportStep,
-  Order,
-  OrderItem,
-  ProductionTrack,
-  Receiving,
-  Requirement,
+import {
+  FOLLOWUP_DAYS,
+  type ImportStep,
+  type Order,
+  type OrderItem,
+  type ProductionTrack,
+  type Receiving,
+  type Requirement,
 } from "@/lib/db/schema";
 import { flowStepOfImportKey, flowStepsOf, stepId } from "@/lib/flow";
 import {
@@ -19,7 +20,8 @@ import {
 } from "@/lib/flow-progress";
 import { isPurchaseFlow } from "@/lib/workflow/templates";
 import { parseSampleOrder } from "@/lib/sample-order";
-import { openImportStepKeys } from "./import-flow";
+import { salesPendingKey } from "@/lib/sales-pending";
+import { openCertKeys, openImportStepKeys } from "./import-flow";
 import {
   downPaymentStateOf,
   milestoneHomeStep,
@@ -50,7 +52,28 @@ export type FlowEntityItem =
         detail: DictionaryKey;
         values: Record<string, string | number>;
       };
+      /**
+       * Produtos com algo aberto no passo (Vendas; dono, 08/12/2026: a linha
+       * diz quantos produtos esperam, ex.: "3 produtos").
+       */
+      products?: string[];
     };
+
+/** Passos de Vendas que contam o pedido pelos produtos em aberto. */
+export const SALES_FLOW_STEPS = ["samples", "offers", "sale"] as const;
+export type SalesFlowStep = (typeof SALES_FLOW_STEPS)[number];
+
+/** Produtos de um pedido com algo aberto num passo de Vendas, e desde quando. */
+export interface SalesPending {
+  products: string[];
+  since: string | null;
+  /**
+   * Quantos esperam, na unidade do passo (dono, 08/12/2026): amostras e
+   * produtos sem oferta contam os produtos; a Venda, as ordens de venda a
+   * agendar. Sem valor, os produtos.
+   */
+  count?: number;
+}
 
 /** O que a regra lê de um pedido. */
 export interface OrderFlowInput {
@@ -80,6 +103,18 @@ export interface OrderFlowInput {
   views?: readonly MilestoneProgressView[] | null;
   /** A arte com o selo vale (`sealArtApplies`); sem valor, vale. */
   sealArt?: boolean;
+  /**
+   * Vendas (dono, 08/12/2026): os produtos do pedido com algo aberto em
+   * Amostras (amostra no show room a oferecer), Ofertas (venda ativada a
+   * oferecer) e Venda (ordem de venda com a entrega a agendar).
+   */
+  sales?: Partial<Record<SalesFlowStep, SalesPending>> | null;
+  /**
+   * Pedido de compra com o certificado entre os itens
+   * (`purchaseOrdersNeedingCert`): a certificação vale. Sem valor, o pedido
+   * só entra na Certificação com um passo dela já gravado (como antes).
+   */
+  certNeeded?: boolean;
 }
 
 /**
@@ -135,8 +170,159 @@ export interface FlowEntry {
  */
 export const flowLive = (o: Pick<Order, "status">) => isOrderOpen(o.status);
 
+/**
+ * Pedido encerrado que ainda conta nos passos (dono, 08/12/2026; docs/FLOW_MENU.md,
+ * "Decisões do dono sobre os passos parados"): o encerrado (nem cancelado,
+ * nem do histórico em espera) segue no passo enquanto o recebimento no CD
+ * (descarga, RIC, devolução do container) ou algo de Vendas estiver aberto.
+ */
+export const flowClosedCounts = (o: Pick<Order, "status" | "held">) =>
+  o.status === "CLOSED" && !o.held;
+
 /** Peças da descarga (Armazenagem); o resto (RIC, devolução, fechamento) é Retorno. */
 const STORAGE_PARTS = ["seal", "photos", "checklist", "counts"] as const;
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Próximo acompanhamento da produção (follow de 5, 15 e 25 dias, contados do
+ * início da produção) ainda não registrado; nulo sem início ou com todos
+ * feitos. Só informação (dono, 08/12/2026): não vira pendência nem acende o
+ * menu antes do dia (`dueProductionCandidates`).
+ */
+export function nextFollowupOf(
+  track: Pick<ProductionTrack, "productionStartAt" | "followups"> | null,
+): { day: number; dueAt: string } | null {
+  if (!track?.productionStartAt) return null;
+  const start = Date.parse(track.productionStartAt);
+  if (!Number.isFinite(start)) return null;
+  const done = new Set((track.followups ?? []).map((f) => f.day));
+  const day = FOLLOWUP_DAYS.find((d) => !done.has(d));
+  return day === undefined
+    ? null
+    : { day, dueAt: new Date(start + day * DAY_MS).toISOString() };
+}
+
+/** "DD/MM" de uma data ISO (o dia do calendário gravado). */
+const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/**
+ * Pré-produção (sinal pago e a produção sem ETD) e Produção (com ETD, da
+ * pré-produção ao booking) de um pedido em andamento: a mesma regra para a
+ * Wellmix (todos) e para o fornecedor do pedido (dono, 08/12/2026, mapa R1
+ * forn:R). Na Produção, a linha diz quando é o próximo acompanhamento.
+ */
+export function productionFlowEntries(input: {
+  order: Pick<Order, "number" | "status">;
+  track: ProductionTrack | null;
+  downPayment: Pick<Requirement, "submittedAt" | "updatedAt"> | null;
+  milestones?: OrderFlowInput["milestones"];
+}): FlowEntry[] {
+  const { order, track } = input;
+  const reached = (from: MilestoneKey) =>
+    milestoneReached(order, input.milestones, from);
+  const out: FlowEntry[] = [];
+  // Produção em andamento: com ETD, da pré-produção até o booking.
+  if (track?.etd && reached("pre-production") && !reached("booking")) {
+    const next = nextFollowupOf(track);
+    out.push({
+      step: "production/production",
+      item: {
+        kind: "case",
+        title: next
+          ? {
+              title: "flow.all.production",
+              detail: "flow.all.productionNext",
+              values: {
+                n: order.number,
+                date: dayMonth(next.dueAt),
+                day: next.day,
+              },
+            }
+          : {
+              title: "flow.all.production",
+              detail: "flow.all.production",
+              values: { n: order.number },
+            },
+      },
+      since: track.productionStartAt ?? null,
+    });
+  }
+  // Pré-produção: sinal pago e a produção sem ETD.
+  if (input.downPayment && !track?.etd)
+    out.push({
+      step: "production/pre-production",
+      item: {
+        kind: "case",
+        title: {
+          title: "flow.preproduction.title",
+          detail: "flow.preproduction.detail",
+          values: { n: order.number },
+        },
+      },
+      since:
+        input.downPayment.submittedAt ?? input.downPayment.updatedAt ?? null,
+    });
+  return out;
+}
+
+/** Vendas: o pedido em cada passo com produtos em aberto, e quantos. */
+function salesFlowEntries(sales: OrderFlowInput["sales"]): FlowEntry[] {
+  const out: FlowEntry[] = [];
+  for (const key of SALES_FLOW_STEPS) {
+    const pending = sales?.[key];
+    if (!pending?.products.length) continue;
+    // "1 amostra a oferecer", "2 produtos sem oferta", "3 ordens de venda a
+    // agendar" (dono, 08/12/2026: singular e plural, sem "produto(s)").
+    const count = pending.count ?? pending.products.length;
+    out.push({
+      step: `sales/${key}`,
+      item: {
+        kind: "case",
+        title: {
+          title: salesPendingKey(key, count),
+          detail: salesPendingKey(key, count),
+          values: { count },
+        },
+        products: pending.products,
+      },
+      since: pending.since,
+    });
+  }
+  return out;
+}
+
+/** Recebimento no CD: entregue (ou com a descarga começada) e aberto. */
+function receivingFlowEntries(input: OrderFlowInput): FlowEntry[] {
+  const { order } = input;
+  const row = input.receiving;
+  if (
+    !receivingApplies(order, input.milestones) ||
+    row?.closedAt ||
+    !(row || milestoneReached(order, input.milestones, "delivery"))
+  )
+    return [];
+  const missing = missingForClose(row, input.items);
+  const storage = missing.some((m) =>
+    (STORAGE_PARTS as readonly string[]).includes(m),
+  );
+  return flowStepsOf({
+    kind: storage ? "receiving_storage" : "receiving_return",
+  }).map((step) => ({
+    step: stepId(step),
+    item: {
+      kind: "case" as const,
+      title: {
+        title: "flow.receiving.title" as DictionaryKey,
+        detail: (storage
+          ? "flow.receiving.storage"
+          : "flow.receiving.return") as DictionaryKey,
+        values: { n: order.number },
+      },
+    },
+    since: row?.createdAt ?? null,
+  }));
+}
 
 /**
  * Tudo o que está aberto no pedido, passo a passo: os itens abertos dos
@@ -147,7 +333,24 @@ const STORAGE_PARTS = ["seal", "photos", "checklist", "counts"] as const;
  */
 export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
   const { order } = input;
-  if (!flowLive(order)) return [];
+  if (!flowLive(order)) {
+    // Encerrado: só o recebimento no CD e Vendas em aberto (dono, 08/12/2026).
+    if (!flowClosedCounts(order)) return [];
+    // O recebimento, pelos mesmos candidatos das Pendências
+    // (`flowReceivingCasesFor`): recebimento aberto ou o marco Entrega
+    // gravado (o encerrado antigo, sem marcos, não volta ao passo).
+    const tracked =
+      !!input.receiving ||
+      (input.milestones ?? []).some(
+        (m) =>
+          m.key === "delivery" &&
+          ["active", "blocked", "done"].includes(String(m.status)),
+      );
+    return [
+      ...(tracked ? receivingFlowEntries(input) : []),
+      ...salesFlowEntries(input.sales),
+    ];
+  }
   const out: FlowEntry[] = [];
   // Itens abertos dos marcos em andamento (ou travados).
   for (const e of openMilestoneItems(
@@ -185,7 +388,14 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
       .filter((d): d is string => !!d)
       .sort()
       .pop() ?? null;
-  for (const key of openImportStepKeys(order, steps, {
+  // Certificação pela regra das Pendências (dono, 09/12/2026): o pedido
+  // entra desde o primeiro passo, antes de gravar algum.
+  const certKeys =
+    input.certNeeded === undefined
+      ? []
+      : openCertKeys(order, steps, input.certNeeded, input.sealArt ?? true);
+  const keys = new Set([
+    ...openImportStepKeys(order, steps, {
     certification,
     samples,
     lpco: input.lpco ?? false,
@@ -193,8 +403,11 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
     downPayment: input.downPayment
       ? "done"
       : downPaymentStateOf(input.openRequirements),
-    sealArt: input.sealArt,
-  })) {
+      sealArt: input.sealArt,
+    }),
+    ...certKeys,
+  ]);
+  for (const key of keys) {
     const step = flowStepOfImportKey(key);
     if (step)
       out.push({
@@ -203,64 +416,19 @@ export function orderFlowEntries(input: OrderFlowInput): FlowEntry[] {
         since: after,
       });
   }
-  // Produção em andamento: com ETD, da pré-produção até o booking.
-  if (input.track?.etd && reached("pre-production") && !reached("booking"))
-    out.push({
-      step: "production/production",
-      item: {
-        kind: "case",
-        title: {
-          title: "flow.all.production",
-          detail: "flow.all.production",
-          values: { n: order.number },
-        },
-      },
-      since: input.track.productionStartAt ?? null,
-    });
+  // Produção em andamento (com ETD) e pré-produção (sinal pago, sem ETD).
+  out.push(
+    ...productionFlowEntries({
+      order,
+      track: input.track,
+      downPayment: input.downPayment,
+      milestones: input.milestones,
+    }),
+  );
   // Recebimento no CD: entregue (ou com a descarga começada) e aberto.
-  const row = input.receiving;
-  if (
-    receivingApplies(order, input.milestones) &&
-    !row?.closedAt &&
-    (row || reached("delivery"))
-  ) {
-    const missing = missingForClose(row, input.items);
-    const storage = missing.some((m) =>
-      (STORAGE_PARTS as readonly string[]).includes(m),
-    );
-    for (const step of flowStepsOf({
-      kind: storage ? "receiving_storage" : "receiving_return",
-    }))
-      out.push({
-        step: stepId(step),
-        item: {
-          kind: "case",
-          title: {
-            title: "flow.receiving.title",
-            detail: storage
-              ? "flow.receiving.storage"
-              : "flow.receiving.return",
-            values: { n: order.number },
-          },
-        },
-        since: row?.createdAt ?? null,
-      });
-  }
-  // Pré-produção: sinal pago e a produção sem ETD.
-  if (input.downPayment && !input.track?.etd)
-    out.push({
-      step: "production/pre-production",
-      item: {
-        kind: "case",
-        title: {
-          title: "flow.preproduction.title",
-          detail: "flow.preproduction.detail",
-          values: { n: order.number },
-        },
-      },
-      since:
-        input.downPayment.submittedAt ?? input.downPayment.updatedAt ?? null,
-    });
+  out.push(...receivingFlowEntries(input));
+  // Vendas: amostras, ofertas e ordens de venda em aberto.
+  out.push(...salesFlowEntries(input.sales));
   return out;
 }
 
@@ -299,7 +467,7 @@ const inProgressBlocks = (step: string) =>
 
 export function buildOrderFlow(input: OrderFlowInput): OrderFlow | null {
   const { order } = input;
-  if (!flowLive(order)) return null;
+  if (!flowLive(order) && !flowClosedCounts(order)) return null;
   const s: Record<string, string | null> = {};
   for (const e of orderFlowEntries(input)) {
     if (!inProgressBlocks(e.step)) continue;
@@ -307,6 +475,8 @@ export function buildOrderFlow(input: OrderFlowInput): OrderFlow | null {
     if (!(e.step in s)) s[e.step] = e.since;
     else if (e.since && (!prev || e.since < prev)) s[e.step] = e.since;
   }
+  // Encerrado sem o recebimento aberto: fora do Overview, como antes.
+  if (!flowLive(order) && !Object.keys(s).length) return null;
   const progress = orderProgress(input.views, input.milestones);
   const due = (block: ProgressBlock) => {
     const dates = progress.blocks

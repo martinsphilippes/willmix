@@ -19,7 +19,7 @@ import { dateTime } from "./negotiation";
  * "Tela da negociação reorganizada"): a seção numerada do card "O que está
  * sendo negociado", a ficha do produto em grade (cada informação com a
  * unidade e a referência), a faixa da resposta do fornecedor com as rodadas,
- * a linha única de preço, moeda, mínimo, produção e Incoterm dos formulários
+ * a linha única de Incoterm, moeda, preço, mínimo e produção dos formulários
  * e o "De / Para" de quem envia e de quem recebe. Só exibição: as regras
  * continuam nos serviços de sempre.
  */
@@ -449,13 +449,18 @@ export function SupplierResponseStrip({
             </p>
           </div>
           <InfoGrid>
+            <InfoCell label={k("f.incoterm")} mark="answerIncoterm">
+              <span data-supplier-answer-incoterm-value>
+                {text(r.supplierIncoterm)}
+              </span>
+            </InfoCell>
             {seesPrice ? (
               <>
-                <InfoCell label={k("f.price")} mark="answerPrice">
-                  {n(r.supplierPrice)}
-                </InfoCell>
                 <InfoCell label={k("f.currency")} mark="answerCurrency">
                   {text(r.supplierCurrency)}
+                </InfoCell>
+                <InfoCell label={k("f.price")} mark="answerPrice">
+                  {n(r.supplierPrice)}
                 </InfoCell>
               </>
             ) : null}
@@ -464,11 +469,6 @@ export function SupplierResponseStrip({
             </InfoCell>
             <InfoCell label={k("f.leadTime")} mark="answerLeadTime">
               {n(r.supplierLeadTimeDays, 0)}
-            </InfoCell>
-            <InfoCell label={k("f.incoterm")} mark="answerIncoterm">
-              <span data-supplier-answer-incoterm-value>
-                {text(r.supplierIncoterm)}
-              </span>
             </InfoCell>
             <InfoCell label={k("answer.supplier")} mark="answerSupplier">
               {supplierName}
@@ -532,20 +532,20 @@ export function SupplierResponseStrip({
             </p>
           </div>
           <InfoGrid>
+            <InfoCell label={k("f.incoterm")}>
+              {text(proposal.incoterm)}
+            </InfoCell>
             {seesPrice ? (
               <>
-                <InfoCell label={k("f.price")}>{n(proposal.price)}</InfoCell>
                 <InfoCell label={k("f.currency")}>
                   {text(proposal.currency)}
                 </InfoCell>
+                <InfoCell label={k("f.price")}>{n(proposal.price)}</InfoCell>
               </>
             ) : null}
             <InfoCell label={k("f.moq")}>{n(proposal.moq, 0)}</InfoCell>
             <InfoCell label={k("f.leadTime")}>
               {n(proposal.leadTimeDays, 0)}
-            </InfoCell>
-            <InfoCell label={k("f.incoterm")}>
-              {text(proposal.incoterm)}
             </InfoCell>
             <InfoCell label={k("answer.comment")} wide>
               <span className="whitespace-pre-wrap font-normal">
@@ -578,13 +578,14 @@ export function SupplierResponseStrip({
                   <th className="px-2 py-1 font-medium">{k("rounds.n")}</th>
                   <th className="px-2 py-1 font-medium">{k("rounds.what")}</th>
                   <th className="px-2 py-1 font-medium">{k("rounds.who")}</th>
+                  <th className="px-2 py-1 font-medium">{k("f.incoterm")}</th>
                   {seesPrice ? (
                     <>
-                      <th className="px-2 py-1 text-right font-medium">
-                        {k("f.price")}
-                      </th>
                       <th className="px-2 py-1 font-medium">
                         {k("f.currency")}
+                      </th>
+                      <th className="px-2 py-1 text-right font-medium">
+                        {k("f.price")}
                       </th>
                     </>
                   ) : null}
@@ -594,7 +595,6 @@ export function SupplierResponseStrip({
                   <th className="px-2 py-1 text-right font-medium">
                     {k("f.leadTime")}
                   </th>
-                  <th className="px-2 py-1 font-medium">{k("f.incoterm")}</th>
                   <th className="px-2 py-1 font-medium">{k("answer.at")}</th>
                 </tr>
               </thead>
@@ -630,12 +630,13 @@ export function SupplierResponseStrip({
                           </span>
                         ) : null}
                       </td>
+                      <td className="px-2 py-1">{text(v?.incoterm)}</td>
                       {seesPrice ? (
                         <>
+                          <td className="px-2 py-1">{text(v?.currency)}</td>
                           <td className="px-2 py-1 text-right tabular-nums">
                             {n(v?.price)}
                           </td>
-                          <td className="px-2 py-1">{text(v?.currency)}</td>
                         </>
                       ) : null}
                       <td className="px-2 py-1 text-right tabular-nums">
@@ -644,7 +645,6 @@ export function SupplierResponseStrip({
                       <td className="px-2 py-1 text-right tabular-nums">
                         {n(v?.leadTimeDays, 0)}
                       </td>
-                      <td className="px-2 py-1">{text(v?.incoterm)}</td>
                       <td className="whitespace-nowrap px-2 py-1 tabular-nums text-zinc-600">
                         {dateTime(e.at, t)}
                       </td>

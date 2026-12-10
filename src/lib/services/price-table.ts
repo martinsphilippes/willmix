@@ -73,10 +73,10 @@ export function priceTableCsv(rows: PriceRow[]): string {
     "Produto",
     "Linha",
     "Pedido mínimo",
-    "Preço unitário",
     "Moeda",
-    "FOB unitário",
+    "Preço unitário",
     "Moeda FOB",
+    "FOB unitário",
     "Última venda",
   ];
   const lines = rows.map((r) =>
@@ -85,10 +85,10 @@ export function priceTableCsv(rows: PriceRow[]): string {
       r.name,
       r.line,
       r.moq,
-      r.unitPrice !== null ? String(r.unitPrice).replace(".", ",") : "",
       r.currency,
-      r.fobUnit !== null ? String(r.fobUnit).replace(".", ",") : "",
+      r.unitPrice !== null ? String(r.unitPrice).replace(".", ",") : "",
       r.fobCurrency,
+      r.fobUnit !== null ? String(r.fobUnit).replace(".", ",") : "",
       r.soldAt?.slice(0, 10) ?? "",
     ]
       .map(esc)

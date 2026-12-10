@@ -6,6 +6,35 @@
  * arte de exemplo e a cotação de cada combinação. Mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  "packing.weight.col.carton": "Peso/caixa",
+  "packing.weight.col.pack": "Peso/emb.",
+  "packing.weight.kind.gross": "bruto",
+  "packing.weight.kind.net": "líquido",
+  "packing.weight.value": "{kg} kg",
+  "packing.weight.book": "Book: {kg} kg",
+  "packing.weight.hint":
+    "Peso da caixa master: o peso por peça do Book × as peças da caixa. Vale o peso bruto quando o item tem; sem ele, o líquido.",
+  "packing.weight.over": "Acima do limite de {limit} kg por caixa.",
+  "packing.weight.alert":
+    "A caixa master pesa {kg} kg ({kind}), acima do limite de {limit} kg por caixa das Configurações. Reduza a Qtd/caixa para facilitar o carregamento.",
+  "packing.weight.blocked":
+    "A caixa master pesa {kg} kg ({kind}), acima do limite de {limit} kg por caixa das Configurações. A escolha só é gravada com a caixa dentro do limite: reduza a Qtd/caixa pelo botão Alterar.",
+  "packing.weight.result.carton.gross": "Peso bruto por caixa",
+  "packing.weight.result.carton.net": "Peso líquido por caixa",
+  "packing.weight.result.total.gross": "Peso bruto",
+  "packing.weight.result.total.net": "Peso líquido",
+  "packing.weight.setting.limit": "Peso máximo da caixa master (kg)",
+  "packing.weight.setting.limitHint":
+    "Na Seleção de itens, o peso de cada caixa master (peso bruto por peça × peças da caixa; sem o bruto, o líquido) é comparado com este limite. Em branco: sem limite.",
+  "packing.weight.setting.mode": "Caixa acima do peso máximo",
+  "packing.weight.setting.modeHint":
+    "Alerta: a caixa fica em vermelho e a escolha pode ser gravada. Impedimento: a escolha não é gravada enquanto a caixa passar do limite.",
+  "packing.weight.setting.mode.alert": "Alerta (vermelho)",
+  "packing.weight.setting.mode.block": "Impedimento (não grava)",
+  "settings.error.carton_weight_limit_invalid":
+    "Peso máximo da caixa master: um número maior que zero, até 1000 kg, ou em branco (sem limite).",
+  "supplierRequests.error.selection_carton_weight":
+    "A caixa master do item escolhido passa do peso máximo por caixa das Configurações. Reduza a Qtd/caixa pelo botão Alterar e grave de novo.",
   "packing.alter": "Alterar",
   "packing.alterHint":
     "A mesma caixa master com outra quantidade de peças: o CBM acompanha na proporção (CBM × nova Qtd/caixa ÷ Qtd/caixa do Book).",
@@ -52,6 +81,11 @@ export const pt = {
   "packing.combo": "{variation} · {pack}",
   "packing.unitOnly": "Item como está no Book",
   "packing.bookCarton": "Book: {n}",
+  "packing.price.col": "Preço/peça",
+  "packing.price.hint":
+    "Preço por peça desta variação, na moeda do Book. Em branco, vale o do Book ({price}). As embalagens multiplicam pelo número de peças.",
+  "packing.price.of": "Preço por peça de {variation}",
+  "packing.price.error": "Digite o preço só com números (ex.: 10,80).",
   "supplierRequests.error.selection_pack_carton":
     "A Qtd/caixa alterada tem de ser um número inteiro de peças.",
   "supplierRequests.error.selection_pack_units":
@@ -121,6 +155,35 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "packing.weight.col.carton": "Weight/carton",
+  "packing.weight.col.pack": "Weight/pack",
+  "packing.weight.kind.gross": "gross",
+  "packing.weight.kind.net": "net",
+  "packing.weight.value": "{kg} kg",
+  "packing.weight.book": "Book: {kg} kg",
+  "packing.weight.hint":
+    "Master carton weight: the Book weight per piece × the pieces in the carton. The gross weight is used when the item has it; otherwise, the net weight.",
+  "packing.weight.over": "Above the limit of {limit} kg per carton.",
+  "packing.weight.alert":
+    "The master carton weighs {kg} kg ({kind}), above the limit of {limit} kg per carton set in Settings. Reduce the Qty/carton to make loading easier.",
+  "packing.weight.blocked":
+    "The master carton weighs {kg} kg ({kind}), above the limit of {limit} kg per carton set in Settings. The choice is only saved with the carton within the limit: reduce the Qty/carton with the Change button.",
+  "packing.weight.result.carton.gross": "Gross weight per carton",
+  "packing.weight.result.carton.net": "Net weight per carton",
+  "packing.weight.result.total.gross": "Gross weight",
+  "packing.weight.result.total.net": "Net weight",
+  "packing.weight.setting.limit": "Maximum master carton weight (kg)",
+  "packing.weight.setting.limitHint":
+    "In Item selection, the weight of each master carton (gross weight per piece × pieces in the carton; without the gross weight, the net weight) is compared with this limit. Blank: no limit.",
+  "packing.weight.setting.mode": "Carton above the maximum weight",
+  "packing.weight.setting.modeHint":
+    "Alert: the carton is shown in red and the choice can be saved. Block: the choice is not saved while the carton is above the limit.",
+  "packing.weight.setting.mode.alert": "Alert (red)",
+  "packing.weight.setting.mode.block": "Block (does not save)",
+  "settings.error.carton_weight_limit_invalid":
+    "Maximum master carton weight: a number greater than zero, up to 1000 kg, or blank (no limit).",
+  "supplierRequests.error.selection_carton_weight":
+    "The master carton of the chosen item is above the maximum carton weight set in Settings. Reduce the Qty/carton with the Change button and save again.",
   "packing.alter": "Change",
   "packing.alterHint":
     "The same master carton with another quantity of pieces: the CBM follows proportionally (CBM × new Qty/carton ÷ Book Qty/carton).",
@@ -166,6 +229,11 @@ export const en: Record<keyof typeof pt, string> = {
   "packing.combo": "{variation} · {pack}",
   "packing.unitOnly": "Item as in the Book",
   "packing.bookCarton": "Book: {n}",
+  "packing.price.col": "Price/piece",
+  "packing.price.hint":
+    "Price per piece for this variation, in the Book currency. Blank uses the Book price ({price}). Packs multiply by the number of pieces.",
+  "packing.price.of": "Price per piece of {variation}",
+  "packing.price.error": "Type the price using numbers only (e.g. 10.80).",
   "supplierRequests.error.selection_pack_carton":
     "The changed Qty/carton must be a whole number of pieces.",
   "supplierRequests.error.selection_pack_units":
@@ -233,6 +301,35 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "packing.weight.col.carton": "每箱重量",
+  "packing.weight.col.pack": "每包重量",
+  "packing.weight.kind.gross": "毛重",
+  "packing.weight.kind.net": "净重",
+  "packing.weight.value": "{kg} kg",
+  "packing.weight.book": "Book：{kg} kg",
+  "packing.weight.hint":
+    "外箱重量：Book 的单件重量 × 每箱件数。有毛重时用毛重；没有则用净重。",
+  "packing.weight.over": "超过每箱 {limit} kg 的上限。",
+  "packing.weight.alert":
+    "外箱重 {kg} kg（{kind}），超过设置中每箱 {limit} kg 的上限。请减少每箱数量，便于装柜。",
+  "packing.weight.blocked":
+    "外箱重 {kg} kg（{kind}），超过设置中每箱 {limit} kg 的上限。外箱在上限内才能保存选择：请用“修改”按钮减少每箱数量。",
+  "packing.weight.result.carton.gross": "每箱毛重",
+  "packing.weight.result.carton.net": "每箱净重",
+  "packing.weight.result.total.gross": "毛重",
+  "packing.weight.result.total.net": "净重",
+  "packing.weight.setting.limit": "外箱最大重量 (kg)",
+  "packing.weight.setting.limitHint":
+    "在选品中，每个外箱的重量（单件毛重 × 每箱件数；没有毛重时用净重）与此上限比较。留空：不限。",
+  "packing.weight.setting.mode": "外箱超过最大重量时",
+  "packing.weight.setting.modeHint":
+    "提醒：外箱显示为红色，仍可保存选择。禁止：外箱超过上限时不能保存选择。",
+  "packing.weight.setting.mode.alert": "提醒（红色）",
+  "packing.weight.setting.mode.block": "禁止（不保存）",
+  "settings.error.carton_weight_limit_invalid":
+    "外箱最大重量：大于零、不超过 1000 kg 的数字，或留空（不限）。",
+  "supplierRequests.error.selection_carton_weight":
+    "所选条目的外箱超过设置中的每箱最大重量。请用“修改”按钮减少每箱数量后重新保存。",
   "packing.alter": "修改",
   "packing.alterHint":
     "同一外箱装不同件数：CBM 按比例变化（CBM × 新每箱数量 ÷ Book 每箱数量）。",
@@ -277,6 +374,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "packing.combo": "{variation} · {pack}",
   "packing.unitOnly": "Book 中的原样产品",
   "packing.bookCarton": "Book：{n}",
+  "packing.price.col": "单价/件",
+  "packing.price.hint":
+    "该变体的每件价格（Book 的币种）。留空则使用 Book 价格（{price}）。包装按件数相乘。",
+  "packing.price.of": "{variation} 的每件价格",
+  "packing.price.error": "请只输入数字（例如 10.80）。",
   "supplierRequests.error.selection_pack_carton":
     "修改后的每箱数量必须是整数件。",
   "supplierRequests.error.selection_pack_units": "每个新包装至少需要 2 件。",

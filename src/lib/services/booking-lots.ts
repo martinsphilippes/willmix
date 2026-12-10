@@ -737,23 +737,29 @@ export async function lotsWorkableBy<T extends BookingLot>(
  * Contador da Seleção de itens no menu (dono, 26/11/2026): os itens ainda
  * não trabalhados (nem recusados) dos books travados para o login, fechados
  * e prontos para a seleção; `overdue`, os dos books cuja trava passou do
- * prazo (`bookingLockSlaHours`).
+ * prazo (`bookingLockSlaHours`). Quem supervisiona os books conta também os
+ * dos books que ninguém travou (dono, 10/12/2026: ele os vê e trabalha na
+ * Seleção); esses não atrasam, porque não há trava correndo.
  */
 export async function lockedPendingItems(
   user: User,
   now = new Date(),
 ): Promise<{ count: number; overdue: number }> {
   if (!isWellmix(user)) return { count: 0, overdue: 0 };
-  const locks = (await listBookingLocks()).filter((l) =>
-    ownsUser(user, l.userId),
-  );
-  if (!locks.length) return { count: 0, overdue: 0 };
+  const all = await listBookingLocks();
+  const locks = all.filter((l) => ownsUser(user, l.userId));
+  const supervisor = await canSuperviseBooks(user);
+  if (!locks.length && !supervisor) return { count: 0, overdue: 0 };
   const store = getStore();
   const lots = (
     await store.list("booking_lots", {
       filter: { status: ["closed", "in_progress", "done"] },
     })
-  ).filter((lot) => ownsUser(user, lockOfLot(lot, locks)?.userId));
+  ).filter(
+    (lot) =>
+      ownsUser(user, lockOfLot(lot, locks)?.userId) ||
+      (supervisor && !lockOfLot(lot, all)),
+  );
   if (!lots.length) return { count: 0, overdue: 0 };
   const { getSettings } = await import("@/lib/settings");
   const sla = (await getSettings()).bookingLockSlaHours;
@@ -768,7 +774,8 @@ export async function lockedPendingItems(
     ).length;
     if (!n) continue;
     count += n;
-    const lock = lockOfLot(lot, locks)!;
+    const lock = lockOfLot(lot, locks);
+    if (!lock) continue;
     const since = Date.parse(lockedSince(lot, lock));
     if (sla > 0 && now.getTime() - since > sla * 3_600_000) overdue += n;
   }
@@ -1967,6 +1974,150 @@ export async function refuseBookingItems(
       .map((i) => i.factoryItemCode ?? i.description ?? i.id)
       .join(", ")}`,
   );
+  return items.length;
+}
+
+/**
+ * Recusar na Seleção de itens (dono, 08/12/2026; docs/SUPPLIER_REQUESTS.md,
+ * "Recusar na Seleção e aba Recusados"): os itens marcados na aba Itens, de
+ * um ou vários books, saem da lista sem entrar numa escolha. Mesma marca da
+ * recusa na tela do book (`refusedAt` + trabalhado), mas sem a chave
+ * `bookingWorkOnLot` (ela vale só para a tela do book). Só itens de books
+ * fora do rascunho, travados para quem recusa (ou quem supervisiona); o já
+ * trabalhado fica como está. Devolve quantos foram recusados.
+ */
+export async function refuseSelectionItems(
+  user: User,
+  itemIds: readonly string[],
+): Promise<number> {
+  assertBooking(user);
+  const store = getStore();
+  const ids = [...new Set(itemIds)];
+  if (!ids.length) return 0;
+  const items = (
+    await withSchema(() => store.list("booking_items", { filter: { id: ids } }))
+  ).filter((i) => !i.workedAt && !i.refusedAt);
+  if (!items.length) return 0;
+  const lotIds = [...new Set(items.map((i) => i.lotId))];
+  const lots = (await Promise.all(lotIds.map((id) => wellmixLot(id)))).filter(
+    (l): l is BookingLot => !!l,
+  );
+  if (lots.length < lotIds.length) throw new BookingLotError("not_found");
+  if (lots.some((l) => !bookingLotLockable(l.status)))
+    throw new BookingLotError("booking_refuse_draft");
+  await assertLotsWorkable(user, lotIds);
+  const at = new Date().toISOString();
+  for (const item of items)
+    await store.update("booking_items", item.id, {
+      refusedAt: at,
+      refusedByUserId: user.id,
+    });
+  await markItemsWorked(user, items);
+  for (const lot of lots) {
+    const mine = items.filter((i) => i.lotId === lot.id);
+    await audit(
+      user,
+      "booking_item.refuse",
+      "booking_lot",
+      lot.id,
+      `Book nº ${lot.number}: ${mine.length} item(ns) recusado(s) na Seleção de itens: ${mine
+        .map((i) => i.factoryItemCode ?? i.description ?? i.id)
+        .join(", ")}`,
+    );
+  }
+  return items.length;
+}
+
+/**
+ * Caminho de volta do recusado (dono, 08/12/2026; docs/BOOKING.md, "Voltar
+ * para a seleção"): o item recusado (na tela do book ou por não ter sido o
+ * escolhido numa comparação) deixa de ser trabalhado e volta para a aba
+ * Itens da Seleção, para entrar em outra escolha. Sai também das escolhas em
+ * que foi comparado (sem isso, a próxima escolha com ele trocaria ou
+ * reveria a antiga). O escolhido (com escolha ou solicitação) não volta: o
+ * caminho dele é "Rever a escolha". Book que já tinha todos os itens
+ * trabalhados volta a ter trabalho: sem trava, fica travado para quem
+ * devolveu. Devolve quantos voltaram.
+ */
+export async function restoreBookingItems(
+  user: User,
+  itemIds: readonly string[],
+): Promise<number> {
+  assertBooking(user);
+  const store = getStore();
+  const ids = [...new Set(itemIds)];
+  if (!ids.length) return 0;
+  const found = await withSchema(() =>
+    store.list("booking_items", { filter: { id: ids } }),
+  );
+  const chosen = await chosenBookingItemIds(found.map((i) => i.id));
+  const items = found.filter(
+    (i) => (i.workedAt || i.refusedAt) && !chosen.has(i.id),
+  );
+  if (!items.length) throw new BookingLotError("booking_restore_none");
+  const lotIds = [...new Set(items.map((i) => i.lotId))];
+  const lots = (await Promise.all(lotIds.map((id) => wellmixLot(id)))).filter(
+    (l): l is BookingLot => !!l,
+  );
+  if (lots.length < lotIds.length) throw new BookingLotError("not_found");
+  if (lots.some((l) => !bookingLotLockable(l.status)))
+    throw new BookingLotError("booking_refuse_draft");
+  // Quem trabalha o book: o dono da trava (ou quem supervisiona). O book
+  // com o trabalho completo não tem trava: quem devolve fica com ele, a não
+  // ser que o tipo de item dele esteja travado para outra pessoa.
+  const supervisor = await canSuperviseBooks(user);
+  const locks = await listBookingLocks();
+  const toLock: BookingLot[] = [];
+  for (const lot of lots) {
+    const held = lockOfLot({ ...lot, workDoneAt: null }, locks);
+    if (held) {
+      if (!supervisor && !ownsUser(user, held.userId))
+        throw new BookingLotError("booking_not_locked_to_you");
+    } else if (!supervisor) toLock.push(lot);
+  }
+  for (const item of items)
+    await store.update("booking_items", item.id, {
+      workedAt: null,
+      workedByUserId: null,
+      ...(item.refusedAt ? { refusedAt: null, refusedByUserId: null } : {}),
+    });
+  // Fora das escolhas em que foi comparado (o ganhador continua o mesmo).
+  const back = new Set(items.map((i) => i.id));
+  const groups = await store.list("selection_groups", {
+    filter: { status: ["saved", "requested"] },
+  });
+  for (const g of groups)
+    if (g.itemIds.some((i) => back.has(i)) && !back.has(g.chosenItemId))
+      await store.update("selection_groups", g.id, {
+        itemIds: g.itemIds.filter((i) => !back.has(i)),
+        updatedByUserId: user.id,
+      });
+  for (const lot of lots)
+    if (lot.workDoneAt)
+      await store.update("booking_lots", lot.id, { workDoneAt: null });
+  for (const lot of toLock)
+    await store.create("booking_locks", {
+      scope: "lot",
+      lotId: lot.id,
+      typeKey: null,
+      itemType: null,
+      userId: user.id,
+      lockedAt: new Date().toISOString(),
+    });
+  for (const lot of lots) {
+    const mine = items.filter((i) => i.lotId === lot.id);
+    await audit(
+      user,
+      "booking_item.restore",
+      "booking_lot",
+      lot.id,
+      `Book nº ${lot.number}: ${mine.length} item(ns) de volta para a seleção: ${mine
+        .map((i) => i.factoryItemCode ?? i.description ?? i.id)
+        .join(
+          ", ",
+        )}${toLock.includes(lot) ? `; book travado de novo para ${user.name}` : ""}`,
+    );
+  }
   return items.length;
 }
 

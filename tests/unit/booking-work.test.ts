@@ -542,6 +542,72 @@ describe("trava liberada sozinha", () => {
   });
 });
 
+describe("voltar para a seleção (dono, 08/12/2026)", () => {
+  it("o recusado da comparação e o da tela do book voltam; o escolhido não", async () => {
+    const lot = await closedLot(
+      [
+        row("VT-1", "Volta glass jar"),
+        row("VT-2", "Volta glass cup"),
+        row("VT-3", "Volta glass bowl"),
+      ],
+      "Voltar",
+    );
+    const [a, b, c] = await itemsOf(lot.id);
+    await svc.lockBookingLot(ana, lot.id);
+    const group = await groups.saveSelectionGroup(ana, {
+      itemIds: [a.id, b.id],
+      chosenItemId: a.id,
+      quantity: 3000,
+      needs: null,
+    });
+    await svc.refuseBookingItems(ana, lot.id, [c.id]);
+    // Tudo trabalhado: a trava saiu sozinha.
+    expect(
+      (await svc.getBookingLot(admin, lot.id))!.lot.workDoneAt,
+    ).toBeTruthy();
+    expect(await svc.myBookingLocks(ana)).toEqual([]);
+    // O escolhido não volta por aqui ("Rever a escolha").
+    await expect(svc.restoreBookingItems(ana, [a.id])).rejects.toThrow(
+      "booking_restore_none",
+    );
+    // O não escolhido volta: deixa de ser trabalhado e sai da comparação.
+    expect(await svc.restoreBookingItems(ana, [b.id])).toBe(1);
+    const items = await itemsOf(lot.id);
+    expect(items.map((i) => !!i.workedAt)).toEqual([true, false, true]);
+    const after = await getStore().get("selection_groups", group.id);
+    expect(after?.itemIds).toEqual([a.id]);
+    expect(after?.chosenItemId).toBe(a.id);
+    // O book volta a ter trabalho e fica travado para quem devolveu.
+    const detail = (await svc.getBookingLot(admin, lot.id))!;
+    expect(detail.lot.workDoneAt).toBeFalsy();
+    expect(detail.held?.user?.id).toBe(ana.id);
+    // Outra pessoa não devolve item de book travado para a Ana.
+    await expect(svc.restoreBookingItems(bia, [c.id])).rejects.toThrow(
+      "booking_not_locked_to_you",
+    );
+    // O recusado na tela do book também volta.
+    expect(await svc.restoreBookingItems(ana, [c.id])).toBe(1);
+    const back = (await itemsOf(lot.id)).find((i) => i.id === c.id)!;
+    expect([!!back.refusedAt, !!back.workedAt]).toEqual([false, false]);
+    // E os dois aparecem de novo na Seleção de itens.
+    const codes = (await requests.listSelectionItems(ana, "Volta"))!.all.map(
+      (r) => r.item.factoryItemCode,
+    );
+    expect(codes).toEqual(expect.arrayContaining(["VT-2", "VT-3"]));
+    // Entram numa escolha nova sem mexer na antiga.
+    const next = await groups.saveSelectionGroup(ana, {
+      itemIds: [b.id, c.id],
+      chosenItemId: b.id,
+      quantity: 1000,
+      needs: null,
+    });
+    expect(next.id).not.toBe(group.id);
+    expect((await getStore().get("selection_groups", group.id))?.status).toBe(
+      "saved",
+    );
+  });
+});
+
 describe("travar books", () => {
   it("regras puras: o que cada um vê e o prazo", () => {
     const lot = (id: string, itemType: string | null) => ({
@@ -710,5 +776,93 @@ describe("travar books", () => {
     expect(await seen(bia)).toEqual(
       expect.arrayContaining([glass.id, wood.id, wood2.id]),
     );
+  });
+});
+
+describe("recusar na Seleção e aba Recusados (dono, 08/12/2026)", () => {
+  it("recusa itens de vários books, lista os recusados e volta", async () => {
+    const one = await closedLot([row("RS-1", "Recusa tray")], "Recusa um");
+    const two = await closedLot(
+      [row("RS-2", "Recusa cup"), row("RS-3", "Recusa bowl")],
+      "Recusa dois",
+    );
+    const [a] = await itemsOf(one.id);
+    const [b, c] = await itemsOf(two.id);
+    await svc.lockBookingLot(ana, one.id);
+    await svc.lockBookingLot(ana, two.id);
+    // Outra pessoa não recusa item de book travado para a Ana.
+    await expect(svc.refuseSelectionItems(bia, [a.id])).rejects.toThrow(
+      "booking_not_locked_to_you",
+    );
+    // Não depende da chave da tela do book.
+    const { setSetting } = await import("@/lib/settings");
+    await setSetting("bookingWorkOnLot", false);
+    expect(await svc.refuseSelectionItems(ana, [a.id, b.id])).toBe(2);
+    await setSetting("bookingWorkOnLot", true);
+    // De novo não recusa outra vez.
+    expect(await svc.refuseSelectionItems(ana, [a.id])).toBe(0);
+    // Saem da aba Itens e aparecem na Recusados, com quem recusou.
+    const pending = (await requests.listSelectionItems(ana, "Recusa", {
+      pendingOnly: true,
+    }))!.all
+      .map((r) => r.item.factoryItemCode)
+      .filter((code) => code?.startsWith("RS-"));
+    expect(pending).toEqual(["RS-3"]);
+    const refused = (await requests.listSelectionItems(bia, "Recusa", {
+      refusedOnly: true,
+      workable: false,
+    }))!;
+    expect(
+      refused.all
+        .map((r) => r.item.factoryItemCode)
+        .filter((code) => code?.startsWith("RS-"))
+        .sort(),
+    ).toEqual(["RS-1", "RS-2"]);
+    const mine = refused.all.filter((r) =>
+      r.item.factoryItemCode?.startsWith("RS-"),
+    );
+    expect(mine.every((r) => r.item.refusedByUserId === ana.id)).toBe(true);
+    expect(
+      refused.books
+        .filter((x) => x.number === one.number || x.number === two.number)
+        .map((x) => x.pending),
+    ).toEqual([1, 1]);
+    // O book um ficou todo trabalhado: a trava saiu, e ainda assim está na
+    // aba Recusados. Voltar devolve o item para a aba Itens.
+    expect(await svc.restoreBookingItems(ana, [a.id])).toBe(1);
+    const after = (await requests.listSelectionItems(ana, "Recusa", {
+      refusedOnly: true,
+      workable: false,
+    }))!.all
+      .map((r) => r.item.factoryItemCode)
+      .filter((code) => code?.startsWith("RS-"));
+    expect(after).toEqual(["RS-2"]);
+    expect(c.refusedAt ?? null).toBeNull();
+  });
+});
+
+describe("aba Recusados com os não escolhidos (dono, 08/12/2026)", () => {
+  it("o não escolhido da comparação aparece; o escolhido não", async () => {
+    const lot = await closedLot(
+      [row("NC-1", "Naoesc jar"), row("NC-2", "Naoesc cup")],
+      "Nao escolhido",
+    );
+    const [a, b] = await itemsOf(lot.id);
+    await svc.lockBookingLot(ana, lot.id);
+    await groups.saveSelectionGroup(ana, {
+      itemIds: [a.id, b.id],
+      chosenItemId: a.id,
+      quantity: 1000,
+      needs: null,
+    });
+    const codes = async () =>
+      (await requests.listSelectionItems(bia, "Naoesc", {
+        refusedOnly: true,
+        workable: false,
+      }))!.all.map((r) => r.item.factoryItemCode);
+    expect(await codes()).toEqual(["NC-2"]);
+    // Voltou para a seleção: sai da aba Recusados.
+    expect(await svc.restoreBookingItems(ana, [b.id])).toBe(1);
+    expect(await codes()).toEqual([]);
   });
 });

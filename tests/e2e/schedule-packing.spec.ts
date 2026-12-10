@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { createdRequestId, login, sendRequest } from "./helpers";
 
 /*

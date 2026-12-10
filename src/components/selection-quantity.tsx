@@ -1,5 +1,6 @@
 "use client";
 
+import { overCartonLimit, weightOf } from "@/lib/carton-weight";
 import {
   useEffect,
   useEffectEvent,
@@ -34,7 +35,7 @@ import {
   type TypedQuantity,
 } from "@/lib/purchase-rounds";
 import { scheduleTotal, splitEvenly } from "@/lib/workflow/request-schedule";
-import { splitByColor, spreadCartons } from "@/lib/color-split";
+import { shareCartons, splitByColor, spreadCartons } from "@/lib/color-split";
 
 /*
  * Quantidade da escolha do grupo com a programação de compra
@@ -122,6 +123,14 @@ export interface ColorPreviewLabels {
   custom: string;
   /** Voltar à divisão igual. */
   reset: string;
+  /**
+   * Cubagem e ocupação de cada cor em cada data (dono, 08/12/2026): "m³" e
+   * "Ocupação {container}" (a fração de um container que as caixas ocupam).
+   */
+  cbm?: string;
+  /** "Containers ({container})": quantos containers a linha ocupa. */
+  containers?: string;
+  occupancy?: string;
 }
 
 /** Evento do formulário com as cores incluídas do vencedor (card "Variações"). */
@@ -160,6 +169,12 @@ export interface CartonsEventDetail {
   color?: string;
   cartons?: number;
   reset?: boolean;
+  /**
+   * Calculadora do bloco Variações (dono, 10/12/2026): cada variação marcada
+   * (as combinações dela, `variação|N`) ocupa `percent`% de um container em
+   * cada programação; as outras não mudam.
+   */
+  share?: { rows: string[][]; percent: number };
 }
 /**
  * Peças de cada programação vindas de fora do campo (a soma das empresas do
@@ -224,6 +239,17 @@ export interface GenerateLabels {
     /** Peso bruto sem base conhecida e por base (dono, 16/11/2026). */
     grossWeight: string;
     grossWeightBasis: Record<SelectionWeight["basis"], string>;
+    /**
+     * Peso da caixa master e de cada total (dono, 09/12/2026): o bruto
+     * quando há, senão o líquido. `weightValue`: "{kg} kg".
+     */
+    cartonWeight: Record<"gross" | "net", string>;
+    totalWeight: Record<"gross" | "net", string>;
+    weightKind: Record<"gross" | "net", string>;
+    weightValue: string;
+    /** "A caixa master pesa {kg} kg ({kind}), acima do limite de {limit} kg…" */
+    weightAlert: string;
+    weightBlocked: string;
     /** "Capacidade {container}" e "{cartons} caixas · {pieces} peças". */
     capacity: string;
     capacityValue: string;
@@ -331,6 +357,11 @@ export function fieldUnits<T extends { withNext?: boolean }>(
 /** A carga de um produto para a Composição de containers. */
 export interface SelectionLoad {
   pieces: number[];
+  /**
+   * Data de cada programação (vazia sem programação): a Composição soma os
+   * produtos da consulta conjunta pela data (dono, 10/12/2026).
+   */
+  dates?: string[];
   masterCartonQty: number | null;
   cbmPerCarton: number | null;
   containerCode: string | null;
@@ -344,6 +375,7 @@ export function SelectionQuantity({
   defaultQuantity,
   schedule,
   labels,
+  cartonWeightLimit = null,
   gen,
   items,
   chosenItemId,
@@ -374,6 +406,11 @@ export function SelectionQuantity({
   defaultQuantity: number | null;
   schedule: RequestSchedule | null;
   labels: ScheduleLabels;
+  /**
+   * Peso máximo da caixa master das Configurações (dono, 09/12/2026): acima
+   * dele, o peso fica em vermelho; com `block`, a escolha não é gravada.
+   */
+  cartonWeightLimit?: { kg: number | null; block: boolean } | null;
   gen: GenerateLabels;
   items: SelectionCarton[];
   /** Item marcado como escolhido ao abrir (a escolha gravada). */
@@ -514,6 +551,7 @@ export function SelectionQuantity({
   // O que a última renderização mostrou: as rodadas da tela, o `apply` da
   // programação e a divisão por cor (para editar a partir dela).
   const liveRef = useRef<number[]>([]);
+  const datesRef = useRef<string[]>([]);
   const applyRef = useRef<((q: number[]) => void) | null>(null);
   const shownRef = useRef<{
     itemId: string;
@@ -594,7 +632,7 @@ export function SelectionQuantity({
     // gravado; a tela já diz o ajuste (o servidor também recusa).
     const onSubmit = (e: SubmitEvent) => {
       const blocked = ref.current?.querySelector<HTMLElement>(
-        "[data-colors-error]",
+        "[data-colors-error], [data-weight-block]",
       );
       if (!blocked) return;
       e.preventDefault();
@@ -731,6 +769,7 @@ export function SelectionQuantity({
     const load: SelectionLoad | null = item
       ? {
           pieces: [...live],
+          dates: liveRef.current.length ? [...datesRef.current] : [],
           masterCartonQty: item.masterCartonQty ?? null,
           cbmPerCarton: item.cbmPerCarton ?? null,
           containerCode: container || null,
@@ -982,6 +1021,31 @@ export function SelectionQuantity({
         : dash;
     const weight = item.netWeight ?? null;
     const gross = item.grossWeight ?? null;
+    // Peso da caixa master (dono, 09/12/2026): o bruto quando o item tem,
+    // senão o líquido; por peça × as peças da caixa (ou o da caixa, quando
+    // o dado já é por caixa).
+    const has = (w: SelectionWeight | null) =>
+      !!w && w.value !== null && w.value > 0 && w.unit === "kg";
+    const heavy = has(gross)
+      ? { w: gross!, kind: "gross" as const }
+      : has(weight)
+        ? { w: weight!, kind: "net" as const }
+        : null;
+    const cartonKg = !heavy
+      ? null
+      : heavy.w.basis === "piece"
+        ? weightOf(
+            { kg: heavy.w.value!, kind: heavy.kind },
+            item.masterCartonQty,
+          )
+        : heavy.w.basis === "carton"
+          ? heavy.w.value
+          : null;
+    const kind = heavy?.kind ?? "net";
+    const kgText = (kg: number) => fill(res.weightValue, { kg: fmt(kg, 2) });
+    const cartonsKg = (cartons: number) =>
+      kgText(Math.round(cartonKg! * cartons * 1e6) / 1e6);
+    const over = overCartonLimit(cartonKg, cartonWeightLimit?.kg);
     const groups: Array<{
       key: "carton" | "per-round" | "total";
       title: string;
@@ -994,6 +1058,8 @@ export function SelectionQuantity({
         label: string;
         value: string;
         withNext?: boolean;
+        /** Em vermelho: a caixa acima do peso máximo das Configurações. */
+        alert?: boolean;
       }>;
     }> = [
       {
@@ -1031,6 +1097,12 @@ export function SelectionQuantity({
             value: weightText(gross),
           },
           {
+            key: "carton-weight",
+            label: res.cartonWeight[kind],
+            value: cartonKg === null ? dash : kgText(cartonKg),
+            alert: over,
+          },
+          {
             key: "capacity",
             label: fill(res.capacity, { container }),
             value: fill(res.capacityValue, {
@@ -1063,6 +1135,14 @@ export function SelectionQuantity({
                 }),
               },
               {
+                key: "weight",
+                label: res.totalWeight[kind],
+                value:
+                  cartonKg === null
+                    ? dash
+                    : span(summary.perRound.cartons, cartonsKg),
+              },
+              {
                 key: "occupancy",
                 label: fill(res.occupancy, { container }),
                 value: span(summary.perRound.pct, (n) => `${pctText(n)}%`),
@@ -1072,6 +1152,7 @@ export function SelectionQuantity({
               { key: "cartons", label: res.cartons, value: dash },
               { key: "pieces", label: res.pieces, value: dash },
               { key: "volume", label: res.volume, value: dash },
+              { key: "weight", label: res.totalWeight[kind], value: dash },
               {
                 key: "occupancy",
                 label: fill(res.occupancy, { container }),
@@ -1104,6 +1185,14 @@ export function SelectionQuantity({
             value: summary
               ? fill(res.volumeValue, { cbm: fmt(summary.total.cbm, 2) })
               : dash,
+          },
+          {
+            key: "weight",
+            label: res.totalWeight[kind],
+            value:
+              summary && cartonKg !== null
+                ? cartonsKg(summary.total.cartons)
+                : dash,
           },
           {
             // O total em containers do tipo escolhido, em %: arredondado só
@@ -1163,7 +1252,13 @@ export function SelectionQuantity({
                           <dt className="text-[11px] leading-4 text-zinc-500">
                             {f.label}
                           </dt>
-                          <dd className="text-[13px] font-semibold leading-5 tabular-nums text-zinc-900">
+                          <dd
+                            className={cx(
+                              "text-[13px] font-semibold leading-5 tabular-nums",
+                              f.alert ? "text-red-700" : "text-zinc-900",
+                            )}
+                            data-weight-over={f.alert || undefined}
+                          >
                             {f.value}
                           </dd>
                         </div>
@@ -1175,6 +1270,23 @@ export function SelectionQuantity({
             ))}
           </div>
         </div>
+        {over && cartonKg !== null ? (
+          <p
+            className="text-xs font-medium text-red-700"
+            role="alert"
+            data-weight-alert
+            {...(cartonWeightLimit?.block ? { "data-weight-block": "" } : {})}
+          >
+            {fill(
+              cartonWeightLimit?.block ? res.weightBlocked : res.weightAlert,
+              {
+                kg: fmt(cartonKg, 2),
+                kind: res.weightKind[kind],
+                limit: fmt(cartonWeightLimit?.kg ?? 0, 2),
+              },
+            )}
+          </p>
+        ) : null}
       </div>
     );
   };
@@ -1204,9 +1316,14 @@ export function SelectionQuantity({
       return;
     }
     const per = item.masterCartonQty;
-    if (!per || per < 1 || !d.color || d.cartons === undefined) return;
+    if (!per || per < 1) return;
     const base =
       shownRef.current?.itemId === item.id ? shownRef.current.cartons : {};
+    if (d.share) {
+      shareColors(item.id, per, d.share, base);
+      return;
+    }
+    if (!d.color || d.cartons === undefined) return;
     retotal(
       item.id,
       per,
@@ -1218,6 +1335,53 @@ export function SelectionQuantity({
       Object.keys(base),
     );
   });
+
+  /**
+   * Calculadora do bloco Variações (dono, 10/12/2026): cada variação marcada
+   * ocupa o % pedido de um container em cada programação (`shareCartons`);
+   * as não marcadas ficam com as caixas que tinham, repartidas igualmente
+   * pelas programações. Cada programação passa a ter as caixas das marcadas
+   * mais a parte das outras.
+   */
+  function shareColors(
+    itemId: string,
+    per: number,
+    share: { rows: string[][]; percent: number },
+    base: Record<string, number>,
+  ) {
+    if (!perContainer) return;
+    const rows = share.rows
+      .map((r) => r.filter((k) => k in base))
+      .filter((r) => r.length);
+    if (!rows.length || !(share.percent > 0)) return;
+    // Só a programação já gerada conta; sem ela, o pedido único (dono,
+    // 10/12/2026: "o número digitado em Programações não entra").
+    const live = liveRef.current;
+    const useRounds = scheduled && live.length > 0 && !!applyRef.current;
+    const count = useRounds ? live.length : 1;
+    const { perRound, totals } = shareCartons({
+      perContainer,
+      percent: share.percent,
+      rounds: count,
+      rows,
+    });
+    const picked = Object.values(perRound).reduce((s, n) => s + n, 0);
+    const others = Object.keys(base)
+      .filter((k) => !(k in totals))
+      .reduce((s, k) => s + (base[k] ?? 0), 0);
+    setCustom({ itemId, cartons: { ...base, ...totals } });
+    setError(null);
+    if (useRounds)
+      applyRef.current!(
+        spreadCartons(others, Array<number>(count).fill(1)).map(
+          (o) => (o + picked) * per,
+        ),
+      );
+    else {
+      setQty(String((others + picked) * per));
+      setAmountEdit(null);
+    }
+  }
 
   /** Grava as caixas por cor e faz do total a soma das cores incluídas. */
   function retotal(
@@ -1757,6 +1921,42 @@ export function SelectionQuantity({
       });
     };
     const cellClass = "px-2 py-1 text-right tabular-nums";
+    // Cubagem e ocupação por cor e por data (dono, 08/12/2026): as caixas
+    // master × o CBM da caixa, e a parte de um container que elas ocupam
+    // (pelas caixas que cabem nele, a mesma conta da programação).
+    const cbmPer = item.cbmPerCarton ?? null;
+    const showLoad = !!(cl.cbm && carton && carton > 0 && cbmPer);
+    const cartonsOf = (q: number) => Math.ceil(q / carton! - 1e-9);
+    const cbmText = (q: number) => fmt(cartonsOf(q) * cbmPer!, 2);
+    const occText = (q: number) =>
+      perContainer
+        ? `${pctText(Math.round((cartonsOf(q) * 100) / perContainer))}%`
+        : "—";
+    // Containers ocupados em número (dono, 10/12/2026): as caixas ÷ as que
+    // cabem num container, com duas casas.
+    const showCount = showLoad && !!cl.containers;
+    const countText = (q: number) =>
+      perContainer ? frac(cartonsOf(q) / perContainer) : "—";
+    const span = showLoad ? (showCount ? 6 : 5) : 3;
+    const loadCells = (q: number) =>
+      showLoad ? (
+        <>
+          <td className={cx(cellClass, "text-zinc-500")} data-color-cbm>
+            {cbmText(q)}
+          </td>
+          {showCount ? (
+            <td
+              className={cx(cellClass, "text-zinc-500")}
+              data-color-containers
+            >
+              {countText(q)}
+            </td>
+          ) : null}
+          <td className={cx(cellClass, "text-zinc-500")} data-color-occupancy>
+            {occText(q)}
+          </td>
+        </>
+      ) : null;
     return (
       <div
         className="space-y-1.5 rounded-lg border border-zinc-200 bg-white p-2.5"
@@ -1806,6 +2006,21 @@ export function SelectionQuantity({
                 <th className="px-2 py-1 text-right font-semibold">
                   {cl.cartons}
                 </th>
+                {showLoad ? (
+                  <>
+                    <th className="px-2 py-1 text-right font-semibold">
+                      {cl.cbm}
+                    </th>
+                    {showCount ? (
+                      <th className="px-2 py-1 text-right font-semibold">
+                        {fill(cl.containers ?? "", { container })}
+                      </th>
+                    ) : null}
+                    <th className="px-2 py-1 text-right font-semibold">
+                      {fill(cl.occupancy ?? "", { container })}
+                    </th>
+                  </>
+                ) : null}
               </tr>
             </thead>
             {rounds.map((q, i) => (
@@ -1816,7 +2031,7 @@ export function SelectionQuantity({
               >
                 <tr>
                   <th
-                    colSpan={3}
+                    colSpan={span}
                     className="px-2 pt-1.5 text-left font-semibold text-zinc-700"
                   >
                     {single
@@ -1835,6 +2050,7 @@ export function SelectionQuantity({
                     <td className={cx(cellClass, "text-zinc-500")}>
                       {boxes(r.rounds[i])}
                     </td>
+                    {loadCells(r.rounds[i])}
                   </tr>
                 ))}
                 <tr className="font-semibold text-zinc-800">
@@ -1843,6 +2059,7 @@ export function SelectionQuantity({
                     {fmt(q)}
                   </td>
                   <td className={cx(cellClass, "text-zinc-500")}>{boxes(q)}</td>
+                  {loadCells(q)}
                 </tr>
               </tbody>
             ))}
@@ -1858,6 +2075,7 @@ export function SelectionQuantity({
                       <td className={cx(cellClass, "text-zinc-500")}>
                         {boxes(r.quantity)}
                       </td>
+                      {loadCells(r.quantity)}
                     </tr>
                   ))}
               <tr className="font-semibold text-zinc-900">
@@ -1868,6 +2086,7 @@ export function SelectionQuantity({
                 <td className={cx(cellClass, "text-zinc-500")}>
                   {boxes(grand)}
                 </td>
+                {loadCells(grand)}
               </tr>
             </tbody>
           </table>
@@ -2022,7 +2241,11 @@ export function SelectionQuantity({
                 kind: liveRef.current.length ? "add" : "generate",
               });
           }}
-          after={colorPreview}
+          after={(live, dates) => {
+            // As datas da programação na tela, para a Composição.
+            datesRef.current = dates;
+            return colorPreview(live, dates);
+          }}
           fixed={fixedPlan}
           aside={scheduleAside}
         />

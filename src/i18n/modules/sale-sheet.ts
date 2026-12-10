@@ -61,7 +61,7 @@ export const pt = {
   "sale.files.empty": "Nenhum anexo neste pedido.",
   "sale.money.hidden": "Valores visíveis só para quem abre Finanças.",
   "sale.csv.header":
-    "Nº;Pedido;Produto;Variação;Código;Cód. do item;Especificação;Cor;Peso bruto (kg);Quantidade;Unidade;Qtd. por caixa;Caixas;Volume (m³);Preço unit.;Valor;Moeda;Entregue;Observações",
+    "Nº;Pedido;Produto;Variação;Código;Cód. do item;Especificação;Cor;Peso bruto (kg);Quantidade;Unidade;Qtd. por caixa;Caixas;Volume (m³);Moeda;Preço unit.;Valor;Entregue;Observações",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -123,7 +123,7 @@ export const en: Record<keyof typeof pt, string> = {
   "sale.files.empty": "No attachments on this order.",
   "sale.money.hidden": "Amounts visible only to those who open Finance.",
   "sale.csv.header":
-    "No.;Order;Product;Variant;Code;Item code;Specification;Color;Gross weight (kg);Quantity;Unit;Qty per carton;Cartons;Volume (m³);Unit price;Amount;Currency;Delivered;Notes",
+    "No.;Order;Product;Variant;Code;Item code;Specification;Color;Gross weight (kg);Quantity;Unit;Qty per carton;Cartons;Volume (m³);Currency;Unit price;Amount;Delivered;Notes",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -185,5 +185,5 @@ export const zh: Record<keyof typeof pt, string> = {
   "sale.files.empty": "该订单暂无附件。",
   "sale.money.hidden": "金额仅对可打开财务的用户可见。",
   "sale.csv.header":
-    "序号;订单;产品;规格型号;编号;货号;规格;颜色;毛重 (kg);数量;单位;每箱数量;箱数;体积 (m³);单价;金额;币种;已交货;备注",
+    "序号;订单;产品;规格型号;编号;货号;规格;颜色;毛重 (kg);数量;单位;每箱数量;箱数;体积 (m³);币种;单价;金额;已交货;备注",
 };

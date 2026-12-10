@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import {
   bookingSheet,
   chooseItem,
@@ -121,7 +121,9 @@ test("vencedor, variações de cor e composição por data até a solicitação"
 
   // 5. Cor retirada: só BEGE e MARROM, 720 de cada por data.
   await card
-    .locator('[data-selection-color="CARVALHO"] input[type=checkbox]')
+    .locator(
+      '[data-selection-color="CARVALHO"] input[type=checkbox]:not([data-selection-calc-pick])',
+    )
     .uncheck();
   await expect(card.locator("[data-selection-variations-count]")).toHaveText(
     "2 de 3 cores na compra",
@@ -134,7 +136,9 @@ test("vencedor, variações de cor e composição por data até a solicitação"
     round(1).locator('[data-color-line="BEGE"] [data-color-pieces]'),
   ).toHaveText("720");
   await card
-    .locator('[data-selection-color="CARVALHO"] input[type=checkbox]')
+    .locator(
+      '[data-selection-color="CARVALHO"] input[type=checkbox]:not([data-selection-calc-pick])',
+    )
     .check();
 
   // 6. Divisão desigual: 61 caixas em 2 datas (31 + 30) e 3 cores. A 1ª
@@ -220,7 +224,9 @@ test("vencedor, variações de cor e composição por data até a solicitação"
   await page.locator("[data-generate-total]").fill("61");
   await gen.locator("[data-generate-submit]").click();
   await card
-    .locator('[data-selection-color="CARVALHO"] input[type=checkbox]')
+    .locator(
+      '[data-selection-color="CARVALHO"] input[type=checkbox]:not([data-selection-calc-pick])',
+    )
     .uncheck();
   await expect(
     round(1).locator('[data-color-line="BEGE"] [data-color-pieces]'),
@@ -234,7 +240,9 @@ test("vencedor, variações de cor e composição por data até a solicitação"
   await page.waitForURL(/[?&]created=1/);
 
   // 10. Cada item é de uma cor, com as peças dela em cada data.
-  const rows = page.locator("[data-supplier-table-row]");
+  // A consulta é do Supplier e da família (docs/SUPPLIER_REQUESTS.md,
+  // "Consulta conjunta"): pode já ter itens de outro teste; contam os deste.
+  const rows = page.locator("[data-supplier-table-row]", { hasText: TAG });
   await expect(rows).toHaveCount(2);
   const ids = await rows.evaluateAll((els) =>
     els.map((el) => el.getAttribute("data-supplier-table-row")),

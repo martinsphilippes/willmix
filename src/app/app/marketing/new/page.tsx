@@ -146,6 +146,16 @@ export default async function NewMarketingKitPage({
               <Input name="name" maxLength={160} />
             </Field>
             <div className="grid min-w-0 grid-cols-5 gap-3">
+              <div className="col-span-2 min-w-0">
+                <Field label={t("marketing.new.currency")}>
+                  <CurrencySelect
+                    name="currency"
+                    value={settings.marketingKitCurrency}
+                    t={t}
+                    required
+                  />
+                </Field>
+              </div>
               <div className="col-span-3 min-w-0">
                 <Field
                   label={t("marketing.new.price")}
@@ -157,16 +167,6 @@ export default async function NewMarketingKitPage({
                     watchField="currency"
                     required
                     defaultAmount={settings.marketingKitDefaultPrice}
-                  />
-                </Field>
-              </div>
-              <div className="col-span-2 min-w-0">
-                <Field label={t("marketing.new.currency")}>
-                  <CurrencySelect
-                    name="currency"
-                    value={settings.marketingKitCurrency}
-                    t={t}
-                    required
                   />
                 </Field>
               </div>

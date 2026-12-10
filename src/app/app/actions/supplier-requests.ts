@@ -281,9 +281,27 @@ export async function saveSelectionGroupAction(form: FormData) {
     if (str(form, "generate") !== "1") {
       const { saveAndOpenSelectionGroup } =
         await import("@/lib/services/selection-groups");
-      const { group, opened } = await saveAndOpenSelectionGroup(user, input2);
+      const { group, opened, revised } = await saveAndOpenSelectionGroup(
+        user,
+        input2,
+      );
       // Concluída: o rascunho da seleção em andamento some.
       await clearSelectionDraft(user);
+      // Refazer a Seleção de uma escolha já na Consulta (dono, 08/12/2026):
+      // volta para a consulta com o resumo do que mudou.
+      if (revised) {
+        const first = opened.opened[0] ?? revised.cancelled[0];
+        if (!first) return selectionBack(form, "requested");
+        const to =
+          opened.opened.length > 1 || !opened.opened.length
+            ? `/app/supplier-requests/${first.id}`
+            : detail(first.id);
+        return withQuery(
+          to,
+          "revised",
+          `${revised.changed}-${revised.opened.length}-${revised.cancelled.length}`,
+        );
+      }
       const { groupRequests } = await import("@/lib/supplier-requests");
       const count = groupRequests(opened.opened).length;
       const strategy = opened.strategy.reduce(
@@ -352,6 +370,8 @@ function packingOf(form: FormData, chosen: string) {
           z.object({
             label: z.string().trim().min(1).max(60),
             custom: z.boolean(),
+            // Preço por peça da variação (dono, 08/12/2026); vazio = o do Book.
+            price: z.number().positive().max(1e9).nullable().optional(),
           }),
         )
         .max(40),
@@ -915,5 +935,103 @@ export async function setSupplierRequestSamplingAction(form: FormData) {
       await import("@/lib/services/supplier-request-sampling");
     await setSupplierRequestSamplingNeed(user, id, need);
     return withQuery(back, "samplingNeed", need ? "yes" : "no");
+  });
+}
+
+/**
+ * "Mudar preço" no item da Consulta (dono, 08/12/2026; docs/SUPPLIER_REQUESTS.md,
+ * "Mudar programação e preço na Consulta"): só o preço, até o pedido; com a
+ * resposta já dada, o item volta para o fornecedor. A programação muda pela
+ * Seleção ("Rever a escolha").
+ */
+export async function editRequestTermsAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  await run(detail(id), async () => {
+    const { editRequestTerms } =
+      await import("@/lib/services/supplier-request-terms");
+    await editRequestTerms(user, id, { price: number(form, "price") ?? NaN });
+    return withQuery(detail(id), "terms", "1");
+  });
+}
+
+/**
+ * Variação e arte no item da Consulta (dono, 10/12/2026): troca no mesmo
+ * item, sem cancelar; volta para o fornecedor responder.
+ */
+export async function editRequestVariantAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  await run(detail(id), async () => {
+    const variation = z.string().max(200).parse(str(form, "variation"));
+    const raw = form.get("art");
+    const art = raw instanceof File && raw.size > 0 ? raw : null;
+    const { editRequestVariant } =
+      await import("@/lib/services/supplier-request-terms");
+    await editRequestVariant(user, id, {
+      variation,
+      art,
+      removeArt: str(form, "removeArt") === "1",
+    });
+    return withQuery(detail(id), "variantSaved", "1");
+  });
+}
+
+/**
+ * Containers e programações da Consulta (dono, 10/12/2026): as quantidades
+ * de cada produto em cada programação, ajustadas no modal.
+ */
+export async function editConsultaQuantitiesAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  const back = `/app/supplier-requests/${id}`;
+  await run(back, async () => {
+    const lines = z
+      .array(
+        z.object({
+          id: ID,
+          rounds: z.array(z.number().int().min(0).max(1e9)).min(1).max(60),
+        }),
+      )
+      .max(200)
+      .parse(JSON.parse(str(form, "lines") || "[]"));
+    const { editConsultaQuantities } =
+      await import("@/lib/services/supplier-request-terms");
+    const { changed } = await editConsultaQuantities(user, id, lines);
+    return withQuery(back, "quantities", String(changed));
+  });
+}
+
+/**
+ * Data da 1ª programação e intervalo de todos os itens da consulta (dono,
+ * 10/12/2026): pelo modal "Containers e programações" da Consulta ou pela
+ * aba "Com Solicitação Aberta" da Seleção de itens (volta para a tela de
+ * onde veio).
+ */
+export async function editConsultaScheduleAction(form: FormData) {
+  const user = await requireUser();
+  const id = ID.parse(str(form, "id"));
+  const rawBack = str(form, "back");
+  const back =
+    rawBack.startsWith("/app/booking/selection") && !rawBack.includes("//")
+      ? rawBack
+      : `/app/supplier-requests/${id}`;
+  await run(back, async () => {
+    const firstDate = z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .parse(str(form, "firstDate") || undefined);
+    const rawInterval = str(form, "intervalDays");
+    const intervalDays = rawInterval
+      ? z.coerce.number().int().min(0).max(365).parse(rawInterval)
+      : undefined;
+    const { editConsultaSchedule } =
+      await import("@/lib/services/supplier-request-terms");
+    const { changed, single } = await editConsultaSchedule(user, id, {
+      firstDate,
+      intervalDays,
+    });
+    return withQuery(back, "rescheduled", `${changed}-${single}`);
   });
 }

@@ -7,6 +7,8 @@ import { IntroPlayer } from "@/components/intro-player";
 import { INTRO_BOOT } from "@/lib/intro";
 import { PwaInstall } from "@/components/pwa-install";
 import { PhotoHoverPreview } from "@/components/photo-hover-preview";
+import { ArrowNav } from "@/components/arrow-nav";
+import { TAB_BOOT } from "@/lib/portal-tabs";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -57,10 +59,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* Abertura do portal (desktop): decide antes do primeiro quadro e cobre a tela (src/lib/intro.ts). */}
+        {/* Página aberta numa aba do portal instalado: sem o cabeçalho (src/lib/portal-tabs.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: TAB_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT }} />
       </head>
       <body className="flex min-h-full flex-col bg-[#f5f5f6] text-zinc-900">
         {children}
+        {/* Setas entre os campos de todo formulário (dono, 08/12/2026). */}
+        <ArrowNav />
         {/* Prévia grande de qualquer foto ao passar o mouse (vale no portal todo). */}
         <PhotoHoverPreview />
         <PwaInstall

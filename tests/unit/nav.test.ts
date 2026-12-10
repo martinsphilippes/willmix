@@ -344,9 +344,12 @@ describe("menu lateral", () => {
       },
       {
         group: "nav.production",
+        // Pré-produção e Produção do fornecedor (dono, 08/12/2026; mapa R1).
         items: [
+          "/app/flow/production/pre-production",
           "/app/flow/production/inspection",
           "/app/flow/production/sample",
+          "/app/flow/production/production",
           "/app/flow/production/logistics",
           "/app/flow/production/loading",
           "/app/flow/production/cargo-docs",

@@ -60,7 +60,7 @@ export const pt = {
   "bookingBatch.stat.items": "Itens importados",
   "bookingBatch.stat.errors": "Com erro",
   "bookingBatch.rulesSummary":
-    "Supplier {supplier} · molde {template} · partes {parts} · mesmo book: {group} · {currency} · {incoterm}",
+    "Supplier {supplier} · molde {template} · partes {parts} · mesmo book: {group} · {incoterm} · {currency}",
   "bookingBatch.yes": "juntas",
   "bookingBatch.no": "separadas",
   "bookingBatch.none": "cada planilha",
@@ -178,7 +178,7 @@ export const en: Record<keyof typeof pt, string> = {
   "bookingBatch.stat.items": "Items imported",
   "bookingBatch.stat.errors": "With errors",
   "bookingBatch.rulesSummary":
-    "Supplier {supplier} · pattern {template} · parts {parts} · same book: {group} · {currency} · {incoterm}",
+    "Supplier {supplier} · pattern {template} · parts {parts} · same book: {group} · {incoterm} · {currency}",
   "bookingBatch.yes": "joined",
   "bookingBatch.no": "separate",
   "bookingBatch.none": "each spreadsheet",
@@ -296,7 +296,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "bookingBatch.stat.items": "已导入物品",
   "bookingBatch.stat.errors": "有错误",
   "bookingBatch.rulesSummary":
-    "Supplier {supplier} · 格式 {template} · 分段 {parts} · 同一 Book：{group} · {currency} · {incoterm}",
+    "Supplier {supplier} · 格式 {template} · 分段 {parts} · 同一 Book：{group} · {incoterm} · {currency}",
   "bookingBatch.yes": "合并",
   "bookingBatch.no": "分开",
   "bookingBatch.none": "每个表格",

@@ -7,6 +7,7 @@ import { priceInUsd } from "@/lib/supplier-requests";
 import type { SelectionRow } from "@/lib/services/supplier-requests";
 import type { SelectionGroupEntry } from "@/lib/services/selection-groups";
 import { ExpandRow } from "@/components/expand-row";
+import { RestoreBookingItemButton } from "@/components/booking-restore-item";
 import { Badge, LinkButton, cx, linkClass } from "@/components/ui";
 
 /*
@@ -46,8 +47,12 @@ export interface RequestedGroupCard {
  *   baterem entre as linhas e com os itens não escolhidos, embaixo: o preço
  *   deles fica sob o preço do escolhido.
  */
-const WIDE_COLS =
-  "@3xl:grid-cols-[minmax(0,1fr)_10.5rem_minmax(0,1.8fr)_5.5rem_8.25rem]";
+const WIDE_COLS = cx(
+  "@3xl:grid-cols-[minmax(0,1fr)_10.5rem_minmax(0,1.8fr)_5.5rem_8.25rem]",
+  // Bem larga (a partir de 72rem): os números da consulta somados na escolha
+  // ganham colunas próprias, com o cabeçalho em cima (dono, 10/12/2026).
+  "@6xl:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1.6fr)_7rem_6.5rem_5rem_5.5rem_6rem_5.5rem_8.25rem]",
+);
 const ROW = cx(
   "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-3 py-1.5 text-[13px] text-zinc-800 transition",
   "hover:bg-brand-50/40 data-[expand-row=open]:bg-brand-50/40",
@@ -88,9 +93,35 @@ function Part({
   );
 }
 
+/** Os números da consulta somados nos itens da escolha. */
+export interface RequestedGroupStats {
+  consultaNumber: number | null;
+  firstDate: string | null;
+  rounds: number;
+  intervalDays: number | null;
+  cartons: number | null;
+  cbm: number | null;
+  /** CBM ÷ a capacidade do container de referência. */
+  containers: number | null;
+}
+
+/** As colunas dos números, na linha bem larga (6 a 9). */
+const STAT_COLS = [
+  "@6xl:col-start-4",
+  "@6xl:col-start-5",
+  "@6xl:col-start-6",
+  "@6xl:col-start-7",
+  "@6xl:col-start-8",
+] as const;
+
+const dateBr = (iso: string | null) =>
+  iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—";
+
 export function RequestedGroups({
   t,
   cards,
+  stats,
+  containerCode = null,
   rows,
   rmbPerUsd,
   hrefOf,
@@ -99,6 +130,10 @@ export function RequestedGroups({
 }: {
   t: Translate;
   cards: RequestedGroupCard[];
+  /** Os números da consulta por escolha (id do grupo). */
+  stats?: Map<string, RequestedGroupStats>;
+  /** O container de referência (40HC), para o título da coluna. */
+  containerCode?: string | null;
   /** Itens dos grupos, por id (os da tela e os que o filtro deixou de fora). */
   rows: Map<string, SelectionRow>;
   /** RMB por US$ (câmbio do dia), para o preço em dólar. */
@@ -110,6 +145,12 @@ export function RequestedGroups({
   /** Preço do Book: só com "Ver preço de compra" (docs/LINHA_DE_VISAO.md). */
   showPrice?: boolean;
 }) {
+  const restoreLabels = {
+    action: t("bookWork.restore"),
+    pending: t("bookWork.restore.pending"),
+    ask: t("bookWork.restore.ask"),
+    offline: t("bookingLots.bulk.offline"),
+  };
   const nameOf = (item: BookingItem | null) =>
     item?.description ?? item?.productName ?? item?.factoryItemCode ?? "—";
   const usdOf = (item: BookingItem | null) => {
@@ -121,11 +162,76 @@ export function RequestedGroups({
       ? "—"
       : `US$ ${usd.toLocaleString(t.intl, { maximumFractionDigits: 3 })}`;
   };
+  const num = (n: number | null, digits = 0) =>
+    n === null
+      ? "—"
+      : n.toLocaleString(t.intl, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        });
+  const statCells = (st: RequestedGroupStats | undefined) => [
+    {
+      key: "firstDate",
+      label: t("consultaDesk.col.firstDate"),
+      value: dateBr(st?.firstDate ?? null),
+    },
+    {
+      key: "rounds",
+      label: t("consultaDesk.col.rounds"),
+      value: st?.rounds
+        ? st.intervalDays && st.rounds > 1
+          ? `${st.rounds} × ${st.intervalDays} d`
+          : String(st.rounds)
+        : "—",
+    },
+    {
+      key: "cartons",
+      label: t("consultaDesk.col.cartons"),
+      value: num(st?.cartons ?? null),
+    },
+    {
+      key: "cbm",
+      label: t("consultaDesk.col.cbm"),
+      value: num(st?.cbm ?? null, 2),
+    },
+    {
+      key: "containers",
+      label: containerCode
+        ? `${t("consultaDesk.col.containers")} (${containerCode})`
+        : t("consultaDesk.col.containers"),
+      value: num(st?.containers ?? null, 2),
+    },
+  ];
+  const head = cx(
+    "text-[11px] font-semibold tracking-wide text-zinc-500 uppercase",
+  );
   return (
     <ul
       className="@container divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white"
       data-selection-requested-list={cards.length}
     >
+      {/* Cabeçalho, só na linha bem larga (nas outras, cada número leva o
+          nome ao lado). */}
+      <li
+        aria-hidden
+        className={cx(
+          "hidden px-3 py-1.5 @6xl:grid @6xl:items-end @6xl:gap-x-3",
+          WIDE_COLS,
+          head,
+        )}
+      >
+        <span className="pl-[1.375rem]">{t("consultaDesk.col.group")}</span>
+        <span>{t("consultaDesk.col.consulta")}</span>
+        <span>{t("consultaDesk.col.chosen")}</span>
+        {statCells(undefined).map((c, i) => (
+          <span key={c.key} className={cx("text-right", STAT_COLS[i])}>
+            {c.label}
+          </span>
+        ))}
+        <span className="text-right @6xl:col-start-9">
+          {t("consultaDesk.col.price")}
+        </span>
+      </li>
       {cards.map((card) => {
         const { group: g, request, order } = card.entry;
         const chosen = rows.get(g.chosenItemId)?.item ?? card.entry.chosen;
@@ -137,6 +243,7 @@ export function RequestedGroups({
           rows.get(id),
         );
         const rounds = g.schedule?.items.length ?? 0;
+        const st = stats?.get(g.id);
         return (
           <li
             key={card.key}
@@ -200,9 +307,25 @@ export function RequestedGroups({
                             <span className="min-w-0 truncate text-zinc-500 @3xl:col-start-3">
                               {row.supplierLabel || "—"}
                             </span>
-                            <span className="text-right whitespace-nowrap tabular-nums @3xl:col-start-4">
+                            <span className="text-right whitespace-nowrap tabular-nums @3xl:col-start-4 @6xl:col-start-9">
                               {usdOf(row.item)}
                             </span>
+                            {/* Caminho de volta do recusado (dono,
+                                08/12/2026): sai desta comparação e volta
+                                para a aba Itens. */}
+                            {row.item.workedAt || row.item.refusedAt ? (
+                              <span className="col-span-3 justify-self-end @3xl:col-span-1 @3xl:col-start-5 @6xl:col-start-10">
+                                <RestoreBookingItemButton
+                                  itemId={row.item.id}
+                                  lotId={row.item.lotId}
+                                  labels={restoreLabels}
+                                />
+                              </span>
+                            ) : (
+                              <span className="col-span-3 justify-self-end text-xs text-zinc-500 @3xl:col-span-1 @3xl:col-start-5 @6xl:col-start-10">
+                                {t("bookWork.worked.no")}
+                              </span>
+                            )}
                           </li>
                         );
                       })}
@@ -328,12 +451,40 @@ export function RequestedGroups({
               </div>
               {/* Preço do escolhido (US$), alinhado entre as linhas. */}
               <div
-                className="col-start-2 row-start-3 text-right font-semibold whitespace-nowrap text-zinc-900 tabular-nums @md:col-start-3 @md:row-start-2 @3xl:col-start-4 @3xl:row-start-1"
+                className="col-start-2 row-start-3 text-right font-semibold whitespace-nowrap text-zinc-900 tabular-nums @md:col-start-3 @md:row-start-2 @3xl:col-start-4 @3xl:row-start-1 @6xl:col-start-9"
                 data-selection-winner-price
               >
                 {usdOf(chosen)}
               </div>
-              <div className="col-start-2 row-start-1 justify-self-end @md:col-start-3 @3xl:col-start-5">
+              {/* Os números da consulta somados na escolha: colunas próprias
+                  na linha bem larga; nas outras, uma linha embaixo, cada
+                  número com o nome. */}
+              <div
+                className={cx(
+                  "col-span-2 col-start-1 row-start-4 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-zinc-600",
+                  UNDER_NAME,
+                  "@md:col-span-3 @md:row-start-3",
+                  "@3xl:col-span-5 @3xl:row-start-2",
+                  "@6xl:contents",
+                )}
+                data-selection-group-stats={g.id}
+              >
+                {statCells(st).map((c, i) => (
+                  <span
+                    key={c.key}
+                    className={cx(
+                      "whitespace-nowrap tabular-nums",
+                      "@6xl:row-start-1 @6xl:text-right @6xl:text-[13px] @6xl:text-zinc-800",
+                      STAT_COLS[i],
+                    )}
+                    data-selection-group-stat={c.key}
+                  >
+                    <span className="@6xl:sr-only">{c.label}: </span>
+                    {c.value}
+                  </span>
+                ))}
+              </div>
+              <div className="col-start-2 row-start-1 justify-self-end @md:col-start-3 @3xl:col-start-5 @6xl:col-start-10">
                 <LinkButton
                   href={hrefOf(card.ids)}
                   className="px-2.5 py-1 text-xs whitespace-nowrap"

@@ -108,3 +108,12 @@ A amostragem só aparece para o fornecedor quando a Wellmix marca a consulta com
 - **Marcada**: as regras de sempre. Na solicitação já aprovada, marcar abre a amostragem na hora, com o prazo, e avisa o fornecedor.
 - **Da cotação para a solicitação**: a vencedora leva a marca para a solicitação que nasce dela; sem a marca, a solicitação nasce sem amostragem.
 - **Consultas de antes** (marca nula): seguem pedindo a amostra só se ela já tinha andado (arquivo enviado ou validação); a dispensada (`skipped`) não pede. Regras em `samplingRequired` (`src/lib/supplier-request-sampling.ts`) e `quoteNeedsSampling` (`src/lib/quote-sampling.ts`).
+
+## A aprovação fecha a amostragem (dono, 10/12/2026)
+
+Vale por cima do que está acima sobre a amostragem depois da aprovação. Aprovar o item da consulta mostra que o GP ficou satisfeito sem a amostra (mesmo com "Necessita amostragem" esquecida marcada):
+
+- A amostragem corre só durante a consulta (aberta ou respondida, `samplingFor`). A aprovação não abre amostragem nem avisa o fornecedor, e marcar "Necessita amostragem" numa aprovada não abre nada (`setSupplierRequestSamplingNeed`).
+- Na aprovada, `samplingOf` devolve só a amostra já aprovada (como registro); a pendente, a enviada sem validação e a reprovada deixam de existir para as regras: sem vez do fornecedor, sem "Validar a amostragem", sem prazo nem aviso de atraso, e o fornecedor não envia mais (`sampling_not_open`). Os arquivos que ele mandou ficam guardados (`supplier_requests.sampling`) e aparecem no Cadastrar produto.
+- Nada espera a amostra (`samplingApproved` verdadeiro para toda aprovada): Cadastrar produto, Criar pedido e a aba da consulta (aprovada vai para Encerradas).
+- Os pedidos que já estavam aprovados com a amostra pendente seguem a regra nova sem mudança de dados.

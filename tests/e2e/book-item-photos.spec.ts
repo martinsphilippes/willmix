@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { fillBookMeta, login } from "./helpers";
 import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
 
@@ -152,4 +152,30 @@ test("Book: fotos da coluna PHOTOS, carregar, trocar a principal e tirar", async
   await expect(
     first.locator("[data-booking-item-photo-count='1']"),
   ).toBeVisible({ timeout: 20_000 });
+});
+
+test("Book: a câmera abre a galeria, não o carregador do + ao lado", async ({
+  page,
+}) => {
+  // Dono, 10/12/2026: no portal instalado no Mac (Safari), o campo de
+  // arquivo invisível do "+" passava da borda do botão e o clique na câmera
+  // ("📷 N") abria o carregador de fotos em vez da galeria.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const tag = `FG${Date.now().toString(36)}`;
+  await login(page, "admin@wellmix.com");
+  await importBook(page, tag);
+  const camera = page
+    .locator("[data-booking-item]")
+    .first()
+    .locator("[data-booking-item-photos]");
+  await camera.scrollIntoViewIfNeeded();
+  let chooser = false;
+  page.on("filechooser", () => {
+    chooser = true;
+  });
+  const box = (await camera.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog.locator("[data-booking-item-photo-doc]")).toHaveCount(2);
+  expect(chooser).toBe(false);
 });

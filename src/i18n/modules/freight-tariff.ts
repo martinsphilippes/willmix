@@ -321,7 +321,7 @@ export const en: Record<keyof typeof pt, string> = {
   "tariff.warning.fees_other_agent":
     "{sheet}: in the spreadsheet, the BRL total for {forwarder} adds {other}'s fees ({n} routes). The portal recomputed it with {forwarder}'s own fees.",
   "tariff.warning.total_mismatch":
-    "{sheet}: {n} BRL totals for {forwarder} in the spreadsheet do not match the calculation (freight × FX + freight to the DC + fees). The portal uses the calculation.",
+    "{sheet}: {n} totals in BRL for {forwarder} in the spreadsheet do not match the calculation (freight × FX + freight to the DC + fees). The portal uses the calculation.",
   "tariff.warning.fees_copied":
     "{sheet}: the fees are identical, column by column, to the {otherSheet} tab, but the shipping lines changed places ({pairs}). Check whether they were copied without adjusting.",
   "tariff.warning.ptax_iof_unused":
@@ -580,7 +580,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.viewCurrent": "查看当前运价表",
   "tariff.stat.date": "参考日期",
   "tariff.stat.fx": "表格汇率",
-  "tariff.stat.fxDetail": "1 美元 = {base} 雷亚尔 + 点差 {spread} · {dest}",
+  "tariff.stat.fxDetail": "US$ 1 = R$ {base} + 点差 {spread} · {dest}",
   "tariff.stat.road": "到配送中心的陆运",
   "tariff.stat.roadDetail": "每柜 · {dest}",
   "tariff.stat.rates": "运价",
@@ -608,9 +608,9 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.warning.destination_unknown":
     "{sheet}：未知目的港“{code}”，按原样使用。",
   "tariff.warning.road_freight_missing":
-    "{sheet}：没有“FRETE (CD)”；总额按 {value} 雷亚尔的陆运计算。",
+    "{sheet}：没有“FRETE (CD)”；总额按 R$ {value} 的陆运计算。",
   "tariff.warning.params_differ":
-    "{sheet}：汇率为 {fx} 雷亚尔，与 {first} 工作表（{firstFx} 雷亚尔）不同。每个工作表使用自己的汇率；请确认是否为同一天的汇率。",
+    "{sheet}：汇率为 R$ {fx}，与 {first} 工作表（R$ {firstFx}）不同。每个工作表使用自己的汇率；请确认是否为同一天的汇率。",
   "tariff.warning.sankhya_tab_outdated":
     "表格的 AD_FREINT 工作表与比较表不一致（{n} 行）。请使用此处生成的 CSV。",
   "tariff.warning.sankhya_duplicate_ids":
@@ -634,7 +634,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "tariff.fees.perShipment": "每票",
   "tariff.perCbm.title": "每立方米运费",
   "tariff.perCbm.body":
-    "{ports} 个港口到 {dest} 的最低成本中位数：每柜 {container} 雷亚尔 ÷ {capacity} 立方米（{type}）= 每立方米 {perCbm} 雷亚尔。",
+    "{ports} 个港口到 {dest} 的最低成本中位数：每柜 R$ {container} ÷ {capacity} 立方米（{type}）= 每立方米 R$ {perCbm}。",
   "tariff.perCbm.current": "当前设置：{value}。",
   "tariff.perCbm.none": "未设置",
   "tariff.perCbm.apply": "在报价中使用 R$ {perCbm}/m³（{dest}）",
@@ -690,7 +690,7 @@ export const zh: Record<keyof typeof pt, string> = {
     "整批货（{type}）的雷亚尔总成本：美元运费和费用 × 汇率 × (1 + 船公司的 PTAX) × (1 + IOF) + 到配送中心的陆运费 + 雷亚尔费用。绿色为每个港口的最低成本。",
   "tariff.notes.title": "提示（{n}）",
   "tariff.warning.fx_missing":
-    "{sheet}：汇率为空或有错误；总额使用 {fx} 雷亚尔（来自其他工作表）。请检查美元单元格。",
+    "{sheet}：汇率为空或有错误；总额使用 R$ {fx}（来自其他工作表）。请检查美元单元格。",
   "tariff.warning.containers_differ":
     "{sheet}：估算为 {n} 个柜，而 {first} 工作表为 {firstN} 个。总额为整票运输；订单中按每柜比较各选项。",
   "tariff.warning.destination_fixed_id":

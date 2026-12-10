@@ -8,7 +8,7 @@ export const pt = {
   "sampling.late": "Atrasada",
   "sampling.due": "Prazo: {date}",
   "sampling.productBlocked":
-    "O produto (criar ou associar) e o pedido de compra ficam liberados depois que a Wellmix aprovar a amostra.",
+    "O pedido de compra fica liberado depois que a Wellmix aprovar a amostra; o cadastro do produto não espera por ela.",
   "sampling.settings.sla": "Prazo da amostragem (dias)",
   "sampling.settings.slaHint":
     "Da aprovação da solicitação (ou da amostra reprovada) até o responsável enviar as fotos e vídeos. Padrão: 1 dia.",
@@ -124,7 +124,7 @@ export const en: typeof pt = {
   "sampling.late": "Late",
   "sampling.due": "Due: {date}",
   "sampling.productBlocked":
-    "The product (create or link) and the purchase order are unlocked after Wellmix approves the sample.",
+    "The purchase order is unlocked after Wellmix approves the sample; the product registration does not wait for it.",
   "sampling.settings.sla": "Sampling deadline (days)",
   "sampling.settings.slaHint":
     "From the request approval (or the rejected sample) until the owner sends the photos and videos. Default: 1 day.",
@@ -234,7 +234,7 @@ export const zh: typeof pt = {
   "sampling.late": "已逾期",
   "sampling.due": "期限：{date}",
   "sampling.productBlocked":
-    "Wellmix 批准样品后，才能创建或关联产品并生成采购订单。",
+    "Wellmix 批准样品后才能生成采购订单；产品登记无需等待样品。",
   "sampling.settings.sla": "样品期限（天）",
   "sampling.settings.slaHint":
     "从询价批准（或样品被驳回）到负责人发送照片和视频。默认：1 天。",

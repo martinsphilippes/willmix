@@ -46,9 +46,9 @@ export async function exportSaleSheet(
         l.unitsPerBox,
         l.boxes,
         l.cbm,
+        money ? l.currency : "",
         money && l.unitPrice !== null ? l.unitPrice.toFixed(4) : "",
         money && l.amount !== null ? l.amount.toFixed(2) : "",
-        money ? l.currency : "",
         l.delivered,
         l.notes,
       ]

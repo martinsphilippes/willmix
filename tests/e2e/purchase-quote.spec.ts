@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "./fixtures";
 import {
   createTeamLogin,
   fillQuoteSheet,
@@ -119,8 +119,10 @@ async function answer(
   await page.locator(`[data-quote-invite="${quoteId}"] a`).first().click();
   await page.waitForURL(new RegExp(`/app/purchase-quotes/${quoteId}`));
   // Um produto por tela (dono, 23/11/2026): a cotação abre na lista dos
-  // produtos (tabela padrão de itens); o produto abre a tela só dele.
-  await expect(page.locator("[data-order-items-standard] th")).toHaveCount(18);
+  // produtos (tabela padrão de itens); o produto abre a tela só dele. O
+  // preço dele fica em Incoterm | Moeda | Valor compra, depois da descrição
+  // (dono, 09/12/2026; antes, "Seu preço" no fim).
+  await expect(page.locator("[data-order-items-standard] th")).toHaveCount(20);
   const productRow = page.locator('[data-quote-product-row="prod-jarra"]');
   await expect(productRow).toBeVisible();
   await expect(page.locator('[data-quote-item="prod-jarra"]')).toBeHidden();

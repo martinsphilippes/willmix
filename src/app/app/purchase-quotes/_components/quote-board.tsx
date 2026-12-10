@@ -5,7 +5,7 @@ import {
   canSeeMoney,
   canSeePurchasePrice,
 } from "@/lib/auth/function-access";
-import { itemPrices } from "@/lib/order-table";
+import { itemPrices, purchaseNumber } from "@/lib/order-table";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { productNameText } from "@/i18n";
@@ -204,6 +204,11 @@ export async function QuoteBoard({
   const itemHead = (key: string) =>
     t(`orderItems.head.${key}` as DictionaryKey);
   const seesSale = canSeeMoney(user);
+  // Compra (dono, 09/12/2026): Incoterm, moeda e preço do vencedor da
+  // cotação; sem vencedor, "—".
+  const winner = quote.winnerResponseId
+    ? (responses.find((r) => r.id === quote.winnerResponseId) ?? null)
+    : null;
   const stdState =
     quote.status !== "open"
       ? quote.status
@@ -348,6 +353,13 @@ export async function QuoteBoard({
               <Th>{itemHead("sla")}</Th>
               <Th>{itemHead("code")}</Th>
               <Th>{itemHead("description")}</Th>
+              {seesPrice ? (
+                <>
+                  <Th>{itemHead("incoterm")}</Th>
+                  <Th>{itemHead("currency")}</Th>
+                  <Th>{itemHead("purchasePrice")}</Th>
+                </>
+              ) : null}
               {seesSale ? (
                 <>
                   <Th>{itemHead("priceNoIpi")}</Th>
@@ -421,6 +433,29 @@ export async function QuoteBoard({
                       name
                     )}
                   </Td>
+                  {seesPrice ? (
+                    <>
+                      <Td className="whitespace-nowrap">
+                        {winner?.incoterm ?? "—"}
+                      </Td>
+                      <Td className="whitespace-nowrap">
+                        {winner?.currency ?? "—"}
+                      </Td>
+                      <Td
+                        className="whitespace-nowrap text-right tabular-nums"
+                        data-quote-item-purchase-price={item.productId}
+                      >
+                        {(() => {
+                          const price = winner?.prices?.find(
+                            (x) => x.productId === item.productId,
+                          )?.unitPrice;
+                          return typeof price === "number"
+                            ? purchaseNumber(price, t.intl)
+                            : "—";
+                        })()}
+                      </Td>
+                    </>
+                  ) : null}
                   {seesSale ? (
                     <>
                       <Td>—</Td>
@@ -557,6 +592,8 @@ export async function QuoteBoard({
             <tr>
               <Th>{t("quote.supplier")}</Th>
               <Th>{t("quote.state")}</Th>
+              {/* Incoterm antes da moeda e do preço (dono, 07/12/2026). */}
+              <Th>{t("strategy.last.incoterm")}</Th>
               {seesPrice
                 ? quote.items.map((i) => (
                     <Th key={i.productId}>
@@ -577,6 +614,7 @@ export async function QuoteBoard({
                 <Td className="font-medium text-zinc-600">
                   {t("quote.lastPurchase")}
                 </Td>
+                <Td>—</Td>
                 <Td>—</Td>
                 {quote.items.map((i) => {
                   const ref = refs.get(i.productId);
@@ -615,6 +653,13 @@ export async function QuoteBoard({
                       <QuoteDeadline t={t} dueAt={r.dueAt} now={now} />
                     ) : null}
                   </Td>
+                  <Td className="whitespace-nowrap text-xs text-zinc-600">
+                    {r.status === "answered" && r.incoterm
+                      ? r.incoterm === "EXW" && r.incotermValue != null
+                        ? `EXW (${r.currency ?? ""} ${r.incotermValue.toLocaleString(t.intl, { maximumFractionDigits: 4 })})`
+                        : r.incoterm
+                      : "—"}
+                  </Td>
                   {seesPrice
                     ? quote.items.map((i) => {
                         const p = r.prices?.find(
@@ -637,9 +682,6 @@ export async function QuoteBoard({
                   <Td className="text-xs text-zinc-600">
                     {r.status === "answered"
                       ? [
-                          r.incoterm === "EXW" && r.incotermValue != null
-                            ? `EXW (${r.currency ?? ""} ${r.incotermValue.toLocaleString(t.intl, { maximumFractionDigits: 4 })})`
-                            : r.incoterm,
                           r.port,
                           // Prazo e mínimo de cada produto (dono, 23/11/2026).
                           ...quote.items.map((i) => {

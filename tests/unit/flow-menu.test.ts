@@ -267,16 +267,22 @@ describe("passos dos parceiros", () => {
         FLOW_STEPS.map(stepId).filter((id) => ids.includes(id)),
       );
       expect(partnerStepsOf(role)).toHaveLength(ids.length);
-      // Telas da Wellmix (recebimento, pré-produção, produção, frete do
-      // pedido, Overview) ficam fora do menu dos parceiros.
-      for (const id of [
-        "delivery/storage",
-        "delivery/return",
+      // Telas da Wellmix (recebimento, frete do pedido, Overview) ficam fora
+      // do menu dos parceiros.
+      for (const id of ["delivery/storage", "delivery/return"])
+        expect(ids).not.toContain(id);
+      // Pré-produção e Produção: só do fornecedor (dono, 08/12/2026; mapa R1
+      // forn:R), que informa os dados da produção e o ETD dos pedidos dele.
+      if (role !== "supplier")
+        for (const id of ["production/pre-production", "production/production"])
+          expect(ids, role).not.toContain(id);
+    }
+    expect(PARTNER_FLOW_STEPS.supplier).toEqual(
+      expect.arrayContaining([
         "production/pre-production",
         "production/production",
-      ])
-        expect(ids).not.toContain(id);
-    }
+      ]),
+    );
     expect(partnerStepsOf("customer")).toEqual([]);
     expect(partnerStepsOf("legal")).toEqual([]);
   });

@@ -155,7 +155,13 @@ export function aggregateFlow(
   return { blocks, steps, held };
 }
 
-/** Contribuições dos pedidos em andamento. Nulo: resumos de outro formato. */
+/**
+ * Contribuições dos pedidos em andamento. Nulo: resumos de outro formato.
+ * Sem `ids`, também as dos encerrados com o recebimento no CD aberto (dono,
+ * 08/12/2026: o pedido segue em Entrega → Retorno até o RIC e a devolução
+ * do container); com `ids` (a completude dos pedidos de um book), só as dos
+ * em andamento, como antes.
+ */
 export async function readOrderFlows(ids?: string[]): Promise<Array<{
   id: string;
   f: OrderFlow;
@@ -163,20 +169,28 @@ export async function readOrderFlows(ids?: string[]): Promise<Array<{
   m?: CompactMilestone[] | null;
 }> | null> {
   const { SUMMARY_VERSION } = await import("./order-summary");
-  const rows = await listColumns(
-    getStore(),
-    "order_summaries",
-    ["kpi", "version", "facts"],
-    {
-      filter: ids ? { id: ids } : { live: true },
+  const read = (filter: Record<string, unknown>) =>
+    listColumns(getStore(), "order_summaries", ["kpi", "version", "facts"], {
+      filter: filter as never,
       jsonKeys: { kpi: ["f"], facts: ["m"] },
-    },
-  );
+    });
+  const rows = await read(ids ? { id: ids } : { live: true });
+  if (!ids) {
+    const { closedReceivingOrderIds } = await import("./flow-closed");
+    const live = new Set(rows.map((r) => r.id));
+    const closed = [...(await closedReceivingOrderIds())].filter(
+      (id) => !live.has(id),
+    );
+    // Em lotes: a lista de ids vai no filtro.
+    for (let i = 0; i < closed.length; i += 200)
+      rows.push(...(await read({ id: closed.slice(i, i + 200) })));
+  }
   if (rows.some((r) => r.version !== SUMMARY_VERSION)) return null;
   return rows.flatMap((r) => {
     const f = (r.kpi as { f?: OrderFlow | null } | null)?.f;
     const m = (r.facts as { m?: CompactMilestone[] } | null)?.m ?? null;
-    return f ? [{ id: r.id, f, m }] : [];
+    if (!f || (ids && f.st === "CLOSED")) return [];
+    return [{ id: r.id, f, m }];
   });
 }
 

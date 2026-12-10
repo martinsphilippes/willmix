@@ -273,3 +273,41 @@ export const planMatches = (
   total: number,
 ): boolean =>
   !plan || plan.rows.reduce((s, r) => s + r.quantity, 0) === Math.round(total);
+
+/**
+ * Calculadora do bloco Variações (dono, 10/12/2026): cada variação marcada
+ * ocupa `percent`% de um container em cada programação. As caixas de uma
+ * variação por programação = `percent`% das caixas que cabem num container,
+ * para baixo (para não passar do container; ao menos 1 caixa com % acima de
+ * zero), repartidas igualmente entre as embalagens dela (a sobra nas
+ * primeiras). O total de cada combinação = caixas por programação × número
+ * de programações (1 no pedido único).
+ */
+export function shareCartons(args: {
+  perContainer: number;
+  percent: number;
+  rounds: number;
+  /** As combinações (chaves `variação|N`) de cada variação marcada. */
+  rows: string[][];
+}): { perRound: Record<string, number>; totals: Record<string, number> } {
+  const perRound: Record<string, number> = {};
+  const totals: Record<string, number> = {};
+  const rounds = Math.max(1, Math.floor(args.rounds));
+  if (!(args.perContainer > 0) || !(args.percent > 0))
+    return { perRound, totals };
+  const raw = Math.floor((args.percent / 100) * args.perContainer + 1e-9);
+  const perRow = Math.max(1, raw);
+  for (const row of args.rows) {
+    const keys = row.filter((k) => !(k in perRound));
+    if (!keys.length) continue;
+    const each = Math.floor(perRow / keys.length);
+    let left = perRow - each * keys.length;
+    for (const k of keys) {
+      const n = each + (left > 0 ? 1 : 0);
+      if (left > 0) left--;
+      perRound[k] = n;
+      totals[k] = n * rounds;
+    }
+  }
+  return { perRound, totals };
+}

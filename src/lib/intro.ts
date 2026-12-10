@@ -53,6 +53,8 @@ export const INTRO_ATTR = "data-wm-intro";
  */
 export const INTRO_BOOT =
   "(function(){try{" +
+  // Dentro de uma aba do portal instalado (quadro), nunca.
+  'if(typeof window!=="undefined"&&window.top!==window.self)return;' +
   'var q=new URLSearchParams(location.search).get("intro");' +
   'if(q==="off")return;' +
   'if(q!=="always"){' +

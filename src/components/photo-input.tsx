@@ -187,6 +187,11 @@ export function PhotoInput({
     if (event.target === field) return;
     field.click();
   };
+  // O campo de arquivo invisível cobre o botão inteiro e só ele: o botão
+  // recorta o que passar (overflow-hidden). No Safari e no portal instalado
+  // no Mac, o campo é mais largo que o botão e roubava o clique do vizinho:
+  // a câmera da galeria de fotos do item do book abria o "+" (dono,
+  // 10/12/2026).
   const input = (
     <input
       ref={inputRef}
@@ -212,7 +217,7 @@ export function PhotoInput({
         aria-busy={working || undefined}
         data-photo-button=""
         onClick={openFromButton}
-        className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border font-semibold shadow-sm transition focus-within:ring-2 focus-within:ring-brand-200 ${
+        className={`relative inline-flex shrink-0 items-center overflow-hidden justify-center gap-1.5 rounded-md border font-semibold shadow-sm transition focus-within:ring-2 focus-within:ring-brand-200 ${
           plus
             ? "h-9 w-9 text-sm"
             : dense
@@ -263,8 +268,8 @@ export function PhotoInput({
         onClick={openFromButton}
         className={
           disabled
-            ? "relative flex cursor-not-allowed flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-zinc-300 bg-zinc-50 px-3 py-2.5 text-center text-[13px] text-zinc-400 opacity-70"
-            : "relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-brand-300 bg-brand-50/60 px-3 py-2.5 text-center text-[13px] text-brand-800 transition focus-within:ring-2 focus-within:ring-brand-200 hover:bg-brand-50 active:bg-brand-100"
+            ? "relative flex cursor-not-allowed flex-col overflow-hidden items-center justify-center gap-1 rounded-lg border-2 border-dashed border-zinc-300 bg-zinc-50 px-3 py-2.5 text-center text-[13px] text-zinc-400 opacity-70"
+            : "relative flex cursor-pointer flex-col overflow-hidden items-center justify-center gap-1 rounded-lg border-2 border-dashed border-brand-300 bg-brand-50/60 px-3 py-2.5 text-center text-[13px] text-brand-800 transition focus-within:ring-2 focus-within:ring-brand-200 hover:bg-brand-50 active:bg-brand-100"
         }
       >
         <span aria-hidden className="text-lg leading-none">

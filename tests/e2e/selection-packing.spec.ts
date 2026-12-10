@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import {
   bookingSheet,
   chooseItem,
@@ -59,6 +59,20 @@ test("Alterar, embalagens, variações e uma cotação por combinação", async 
   await expect(pack.locator("[data-packing-box]")).toHaveText("8");
   await expect(pack.locator("[data-packing-moq]")).toHaveText("334");
   await expect(pack.locator("[data-packing-cbm]")).toHaveText("0,06");
+  // Peso da caixa master (dono, 09/12/2026): o bruto do Book (0,35 kg por
+  // peça) × as peças; na embalagem, também o peso de uma embalagem.
+  await expect(altered.locator("[data-packing-carton-weight]")).toContainText(
+    "8,4 kg",
+  );
+  await expect(altered.locator("[data-packing-carton-weight]")).toContainText(
+    "Book: 16,8 kg",
+  );
+  await expect(pack.locator("[data-packing-pack-weight]")).toHaveText(
+    "1,05 kg",
+  );
+  await expect(pack.locator("[data-packing-carton-weight]")).toContainText(
+    "8,4 kg",
+  );
 
   // 3. A tabela pai conta como opção: duas colunas na matriz.
   const parent = packs.locator('[data-packing-switch="parent"]');
@@ -93,6 +107,17 @@ test("Alterar, embalagens, variações e uma cotação por combinação", async 
   // 6. 12 caixas de 24 peças: 2 caixas por combinação.
   await page.locator("[data-generate-total]").fill("12");
   await expect(page.locator("[data-selection-quantity]")).toHaveValue("288");
+  // O peso da caixa e o do total programado, na faixa do resultado.
+  await expect(
+    page.locator(
+      '[data-generate-group="carton"] [data-generate-field="carton-weight"]',
+    ),
+  ).toContainText("8,4 kg");
+  await expect(
+    page.locator(
+      '[data-generate-group="total"] [data-generate-field="weight"]',
+    ),
+  ).toContainText("100,8 kg");
   const cell = card.locator('[data-packing-cell="Preto fosco|3"]');
   await expect(cell.locator("[data-selection-color-cartons]")).toHaveValue("2");
   await expect(cell.locator("[data-selection-color-pieces]")).toHaveText(
@@ -123,7 +148,11 @@ test("Alterar, embalagens, variações e uma cotação por combinação", async 
   // combinação (dono, 26/11/2026), que abre direto.
   await page.click("[data-selection-submit]");
   await page.waitForURL(/[?&]created=1/);
-  await expect(page.locator("[data-supplier-table-row]")).toHaveCount(6);
+  // A consulta é do Supplier e da família (docs/SUPPLIER_REQUESTS.md,
+  // "Consulta conjunta"): pode já ter itens de outro teste; contam os deste.
+  await expect(
+    page.locator("[data-supplier-table-row]", { hasText: code }),
+  ).toHaveCount(6);
 
   // 8. O item do Preto fosco em embalagem de 3: a variação, a embalagem (8
   // por caixa) e a arte do Mix.

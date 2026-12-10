@@ -409,6 +409,8 @@ export async function PartnerBookingLaunch({
                 countLabel={t("bookWork.import.files")}
               />
             </Field>
+            <BookMetaFields t={t} types={types} withSupplier={false} />
+            {/* A moeda depois do FOB/EXW (dono, 07/12/2026). */}
             <Field
               label={t("bookingLots.import.currency")}
               hint={t("bookingLots.import.currencyHint")}
@@ -421,7 +423,6 @@ export async function PartnerBookingLaunch({
                 ))}
               </Select>
             </Field>
-            <BookMetaFields t={t} types={types} withSupplier={false} />
             <SubmitButton
               pendingText={t("bookingLots.import.submitting")}
               data-partner-booking-launch-submit
@@ -909,9 +910,9 @@ interface SentColumn {
 /**
  * Já enviado: só para consultar, sem a análise da Wellmix (dono,
  * 16/11/2026). Uma tabela, uma linha por item, um dado por coluna, na ordem
- * pedida; cada célula vem do seu campo do registro (preço, moeda e Incoterm;
+ * pedida; cada célula vem do seu campo do registro (Incoterm, moeda e preço;
  * caixa master e inner; capacidade em ml e tamanho em texto; as três
- * medidas), sem separar texto: "4 USD EXW" são três campos, "24 / 12" são a
+ * medidas), sem separar texto: "EXW USD 4" são três campos, "24 / 12" são a
  * caixa master e a inner, "A4" é o tamanho. Os outros campos que o parceiro
  * preencheu (descrição, pesos, energia, programação e quantidades) vêm
  * depois, para nada da ficha se perder. Dado ausente: "—".
@@ -1003,11 +1004,11 @@ function SentItems({
       value: (i) => text(i.itemNumber),
     },
     {
-      key: "price",
-      label: label("price"),
-      width: 6.5,
-      align: "right",
-      value: (i) => number(i.price, 4),
+      key: "incoterm",
+      label: label("incoterm"),
+      width: 5.75,
+      align: "center",
+      value: (i) => text(i.incoterm),
     },
     {
       key: "currency",
@@ -1017,11 +1018,11 @@ function SentItems({
       value: (i) => text(i.currency),
     },
     {
-      key: "incoterm",
-      label: label("incoterm"),
-      width: 5.75,
-      align: "center",
-      value: (i) => text(i.incoterm),
+      key: "price",
+      label: label("price"),
+      width: 6.5,
+      align: "right",
+      value: (i) => number(i.price, 4),
     },
     {
       key: "moq",

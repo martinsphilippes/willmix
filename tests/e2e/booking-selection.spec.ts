@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { xlsxBytes } from "../unit/xlsx-fixture";
 import {
   chooseItem,
@@ -285,6 +285,25 @@ test("seleção: rascunho, filtros, período, cesta, agrupar e blocos", async ({
   await page.click('[data-range-day="2026-10-20"]');
   await page.click("[data-date-range-apply]");
   await page.waitForURL(/from=2026-10-10&to=2026-10-20/);
+  await expect(rows).toHaveCount(2);
+
+  // 4b. Recusar na Seleção (dono, 08/12/2026): o marcado sai da aba Itens,
+  // aparece na aba Recusados e volta por "Voltar para a seleção".
+  await page.goto(base);
+  await rowA.locator("input[data-basket-item]").check();
+  page.once("dialog", (d) => void d.accept());
+  await page.click("[data-selection-refuse]");
+  await expect(rows).toHaveCount(1);
+  await expect(page.locator("[data-selection-basket]")).toHaveCount(0);
+  await page.locator('[data-selection-tab="refused"]').click();
+  await page.waitForURL(/tab=refused/);
+  const refused = page.locator("[data-selection-refused-item]");
+  await expect(refused).toHaveCount(1);
+  await expect(refused.first()).toContainText(`${TAG}-A`);
+  page.once("dialog", (d) => void d.accept());
+  await refused.first().locator("[data-booking-restore]").click();
+  await expect(refused).toHaveCount(0);
+  await page.goto(base);
   await expect(rows).toHaveCount(2);
 
   // 5. Cesta: todos os da tela, agrupar e comparar.
@@ -586,6 +605,7 @@ test("seleção: rascunho, filtros, período, cesta, agrupar e blocos", async ({
     "Blocos Sugeridos",
     "Seleção",
     "Com Solicitação Aberta",
+    "Recusados",
   ]);
   // Seleção sem grupo aberto: o caminho para os blocos, sem os blocos aqui.
   await expect(page.locator("[data-selection-group-none]")).toBeVisible();

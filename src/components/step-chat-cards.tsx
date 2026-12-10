@@ -72,8 +72,11 @@ export async function stepChatCards({
     );
 
   const store = getStore();
+  // Passo sem empresa de fora (Vendas → Amostras e Ofertas): sem conversa.
+  const roles = stepChatRoles(stepId);
+  if (!roles.length) return null;
   const cards = await Promise.all(
-    stepChatRoles(stepId).map(async (type) => {
+    roles.map(async (type) => {
       const partyId = partyOfOrder(type, order);
       const party = partyId
         ? await store.get("parties", partyId).catch(() => null)

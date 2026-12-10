@@ -384,8 +384,10 @@ describe("pedido com dois produtos na Certificação", () => {
 
   it("cada produto em uma linha, com o Resolver no produto certo", async () => {
     expect(itemIds).toHaveLength(2);
+    // As linhas por produto (os itens do pedido); a pendência do selo e do
+    // memorial do pedido também traz o pedido desde 09/12/2026.
     const rows = (await flowSvc.flowCasesOf(ocp, CERT)).filter(
-      (r) => r.orderId === order.id,
+      (r) => r.orderId === order.id && r.kind === "requirement",
     );
     expect(rows.map((r) => flow.productOfCase(CERT, r)).sort()).toEqual(
       itemIds,
@@ -402,7 +404,7 @@ describe("pedido com dois produtos na Certificação", () => {
     // A Wellmix: a mesma pendência da Preparação vira duas linhas aqui e
     // segue uma linha só no Die Cut (os outros passos não mudam).
     const mine = (await flowSvc.flowCasesOf(admin, CERT)).filter(
-      (r) => r.orderId === order.id,
+      (r) => r.orderId === order.id && r.kind === "requirement",
     );
     expect(mine.map((r) => flow.productOfCase(CERT, r)).sort()).toEqual(
       itemIds,
@@ -425,7 +427,9 @@ describe("pedido com dois produtos na Certificação", () => {
 
   it("menu, aba e Overview contam as mesmas linhas", async () => {
     const all = await flowSvc.flowCasesOf(ocp, CERT);
-    expect(all.filter((r) => r.orderId === order.id)).toHaveLength(2);
+    expect(
+      all.filter((r) => r.orderId === order.id && r.kind === "requirement"),
+    ).toHaveLength(2);
     expect(
       (await flowSvc.flowCountsFor(ocp)).get("order/certification"),
     ).toEqual({

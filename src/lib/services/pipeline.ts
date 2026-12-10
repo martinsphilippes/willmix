@@ -54,6 +54,8 @@ export interface PipelineItem {
   /** Preço unitário FOB do fornecedor: só a Wellmix (nulo para os demais). */
   unitPrice: number | null;
   currency: string | null;
+  /** Incoterm do pedido, com o preço de compra (nulo para os demais). */
+  incoterm?: string | null;
   /*
    * Para foto, código, especificação, caixas, volume e peso na tabela de
    * itens (como a folha do fornecedor): só a Wellmix (nulos para os demais).
@@ -120,6 +122,7 @@ export interface PipelineRow {
   itemsPending?: boolean;
   /** Moeda FOB do pedido e especificação da solicitação (itens lidos depois). */
   fobCurrency?: string | null;
+  incoterm?: string | null;
   specification?: string | null;
   /**
    * Tabela padrão de pedidos (docs/ORDER_TABLES.md): a solicitação da linha
@@ -148,7 +151,11 @@ type ItemColumns = Pick<OrderItem, (typeof ITEM_COLUMNS)[number] | "id">;
 function pipelineItem(
   i: ItemColumns,
   wellmix: boolean,
-  row: { fobCurrency?: string | null; specification?: string | null },
+  row: {
+    fobCurrency?: string | null;
+    incoterm?: string | null;
+    specification?: string | null;
+  },
   /** Preço de compra: só com "Ver preço de compra" (docs/LINHA_DE_VISAO.md). */
   price = wellmix,
 ): PipelineItem {
@@ -160,6 +167,7 @@ function pipelineItem(
     unit: i.unit,
     unitPrice: price ? i.unitPrice : null,
     currency: price ? (row.fobCurrency ?? null) : null,
+    incoterm: price ? (row.incoterm ?? null) : null,
     productId: wellmix ? i.productId : null,
     variantData: wellmix ? (i.variant ?? null) : null,
     specification: wellmix ? (row.specification ?? null) : null,
@@ -315,6 +323,7 @@ export async function pipelineFor(
         "number",
         "status",
         "requestId",
+        "incoterm",
         "fobCurrency",
         "cancelStageKey",
         "sankhyaTrackId",
@@ -524,6 +533,7 @@ export async function pipelineFor(
           wellmix,
           {
             fobCurrency: o.fobCurrency,
+            incoterm: o.incoterm ?? null,
             specification: request?.specification ?? null,
           },
           seesPrice,
@@ -534,6 +544,7 @@ export async function pipelineFor(
         : (facts?.get(o.id)?.itemCount ?? 0),
       ...(items ? {} : { itemsPending: true }),
       fobCurrency: o.fobCurrency,
+      incoterm: o.incoterm ?? null,
       specification: request?.specification ?? null,
       ...group(request, `order:${o.id}`),
       requestNumber: request?.number ?? null,

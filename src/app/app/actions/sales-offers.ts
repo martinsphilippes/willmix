@@ -18,6 +18,8 @@ import {
  * Vendas (dono, 14/11/2026; docs/FLOW_MENU.md): registra a quem a amostra
  * que chegou ao Brasil (Vendas → Amostras) ou o produto com a venda ativada
  * (Vendas → Ofertas) foi oferecido. Só a Wellmix, com a tela Produtos.
+ * A oferta do produto gravada no pedido no passo leva o pedido também
+ * (`orderId`; dono, 08/12/2026); a da lista do passo, só o produto.
  */
 const ID = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
@@ -48,6 +50,15 @@ export async function recordSalesOfferAction(form: FormData) {
       throw new Error("not_found");
     if (productId && !(await store.get("products", productId)))
       throw new Error("not_found");
+    // Oferta do produto no pedido no passo (dono, 08/12/2026): ligada ao
+    // pedido e ao produto, que tem de ser do pedido. Sem pedido (a lista do
+    // passo), só o produto, como antes.
+    if (kind === "product" && orderId && productId) {
+      const items = await store
+        .list("order_items", { filter: { orderId, productId } })
+        .catch(() => []);
+      if (!items.length) throw new Error("invalid_input");
+    }
     await store.create("sales_offers", {
       kind,
       orderId,

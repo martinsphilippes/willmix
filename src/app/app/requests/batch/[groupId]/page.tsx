@@ -35,7 +35,8 @@ import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { ChatOpenButton } from "@/components/chat-open-button";
 import { productPhotoList } from "@/lib/services/product-list";
 import { getSettings } from "@/lib/settings";
-import { canSeeMoney } from "@/lib/auth/function-access";
+import { canSeeMoney, canSeePurchasePrice } from "@/lib/auth/function-access";
+import { purchaseNumber } from "@/lib/order-table";
 import {
   loadRequestPacking,
   packingRounds,
@@ -177,6 +178,15 @@ export default async function RequestBatchPage({
   const wellmix = isWellmix(user);
   // Venda prevista: só com "Ver valores e margem" (o cliente não vê).
   const seeSale = wellmix && canSeeMoney(user);
+  // Compra (dono, 09/12/2026): Incoterm, moeda e preço do item do pedido
+  // ligado, só com "Ver preço de compra" (nunca o cliente).
+  const seePurchase = wellmix && canSeePurchasePrice(user);
+  const orderItems =
+    seePurchase && orderIds.length
+      ? await store
+          .list("order_items", { filter: { orderId: orderIds } })
+          .catch(() => [])
+      : [];
   const lineOf = new Map(
     rows.map((r) => [
       r.id,
@@ -483,6 +493,7 @@ export default async function RequestBatchPage({
       totals={totals}
       wellmix={wellmix}
       seeSale={seeSale}
+      seePurchase={seePurchase}
       items={rows.map((r): DetailsProduct => {
         const status = requestDisplayStatus(r, cancelled);
         const itemStep = steps.get(r.id) ?? null;
@@ -509,6 +520,24 @@ export default async function RequestBatchPage({
           quantity: r.quantity,
           unit: r.unit,
           forecast: r.priceForecast ?? null,
+          purchase:
+            seePurchase && order
+              ? (() => {
+                  const it = orderItems.find(
+                    (x) =>
+                      x.orderId === order.id && x.productId === r.productId,
+                  );
+                  return {
+                    incoterm:
+                      order.incoterm ?? order.importTerms?.incoterm ?? null,
+                    currency: order.fobCurrency ?? null,
+                    price:
+                      it?.unitPrice != null
+                        ? purchaseNumber(it.unitPrice, t.intl)
+                        : null,
+                  };
+                })()
+              : null,
           rounds: Math.max(1, r.schedule?.items?.length ?? 0),
           // Situação: o momento do passo; Status: o que o produto espera
           // (de quem é a vez); Prazo: o da ação esperada (dono,

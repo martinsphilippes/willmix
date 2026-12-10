@@ -12,10 +12,16 @@ import {
   type PackingEventDetail,
   type SplitEventDetail,
 } from "@/components/selection-quantity";
+import {
+  overCartonLimit,
+  weightOf,
+  type PieceWeight,
+} from "@/lib/carton-weight";
 import { shrink } from "@/components/photo-input";
 import { uploadDirect } from "@/components/direct-upload";
 import { uploadSelectionArtAction } from "@/app/app/actions/supplier-requests";
 import type { SelectionPacking } from "@/lib/db/schema";
+import { parseNumberInput } from "@/lib/number-input";
 import {
   MAX_PACKS,
   MAX_VARIATIONS,
@@ -74,6 +80,8 @@ export interface VariationItem {
   dims?: [string, string, string];
   capacity?: string;
   material?: string | null;
+  /** Peso por peça que vale (o bruto do Book ou, sem ele, o líquido). */
+  weight?: PieceWeight | null;
 }
 
 export interface VariationLabels {
@@ -94,6 +102,23 @@ export interface VariationLabels {
   cartonsOf: string;
   /** "Inclua pelo menos uma cor". */
   none: string;
+  /**
+   * Calculadora do bloco (dono, 10/12/2026): o botão "Calcular", a explicação
+   * no balão, o campo do %, a caixa de marcar de cada variação ("Usar {color}
+   * no cálculo"), o título da coluna dela e o aviso sem variação marcada.
+   */
+  calc?: string;
+  calcHint?: string;
+  calcPercent?: string;
+  calcPick?: string;
+  calcCol?: string;
+  calcNone?: string;
+  /**
+   * Marcar ou desmarcar todas de uma vez (dono, 10/12/2026): as cores do Book
+   * na compra e as variações do cálculo.
+   */
+  allInclude?: string;
+  allCalc?: string;
 }
 
 /** Textos das embalagens (chaves `packing.*`, com os {marcadores}). */
@@ -136,7 +161,11 @@ export type PackingLabels = Record<
   | "combo"
   | "unitOnly"
   | "variationRepeat"
-  | "bookCarton",
+  | "bookCarton"
+  | "priceCol"
+  | "priceHint"
+  | "priceOf"
+  | "priceError",
   string
 > & {
   /** Títulos das colunas da tabela do item. */
@@ -154,6 +183,11 @@ export type PackingLabels = Record<
     | "height"
     | "capacity"
     | "material",
+    string
+  >;
+  /** Peso da caixa master e da embalagem (dono, 09/12/2026). */
+  weight: Record<
+    "carton" | "pack" | "gross" | "net" | "value" | "book" | "hint" | "over",
     string
   >;
 };
@@ -182,7 +216,14 @@ interface ItemState {
   /** Cores do Book incluídas (nulo = todas). */
   picked: string[] | null;
   customs: CustomRow[];
+  /**
+   * Preço por peça digitado por variação (dono, 08/12/2026), pelo nome em
+   * minúsculas; vazio = o do Book.
+   */
+  prices: Record<string, string>;
 }
+
+const priceKey = (label: string) => label.toLocaleLowerCase("pt-BR");
 
 /** Arte escolhida: o arquivo (no formulário), o já subido ou a gravada. */
 type Art =
@@ -199,6 +240,7 @@ function blank(item: VariationItem): ItemState {
     mix: false,
     picked: null,
     customs: [],
+    prices: {},
   };
 }
 
@@ -219,6 +261,11 @@ function fromSaved(
     customs: saved.variations
       .filter((v) => v.custom)
       .map((v) => ({ id: newId(), text: v.label })),
+    prices: Object.fromEntries(
+      saved.variations
+        .filter((v) => typeof v.price === "number" && v.price > 0)
+        .map((v) => [priceKey(v.label), String(v.price).replace(".", ",")]),
+    ),
   };
 }
 
@@ -245,6 +292,7 @@ export function SelectionVariations({
   savedPacking = null,
   draftArts = null,
   seesPrice = false,
+  weightLimit = null,
   labels,
   packLabels,
 }: {
@@ -259,6 +307,8 @@ export function SelectionVariations({
   draftArts?: Record<string, string> | null;
   /** Mostra as colunas de preço (permissão "Ver preço de compra"). */
   seesPrice?: boolean;
+  /** Peso máximo da caixa master das Configurações (kg); nulo = sem limite. */
+  weightLimit?: number | null;
   labels: VariationLabels;
   packLabels?: PackingLabels;
 }) {
@@ -292,6 +342,9 @@ export function SelectionVariations({
   const [open, setOpen] = useState(true);
   // Caixas sendo digitadas (o campo mostra o texto até sair dele).
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // Calculadora do bloco: as variações marcadas (por item e linha) e o %.
+  const [calcPick, setCalcPick] = useState<Record<string, boolean>>({});
+  const [calcPercent, setCalcPercent] = useState("100");
 
   const item = items.find((i) => i.id === chosen) ?? null;
   const st = item ? (states[item.id] ?? blank(item)) : null;
@@ -631,8 +684,23 @@ export function SelectionVariations({
     cbm: number | null;
     cartonCell?: React.ReactNode;
     name: string;
+    /** Tabela das embalagens novas: também o peso de uma embalagem. */
+    packWeight?: boolean;
+    /** Tabela da caixa alterada: o peso da caixa do Book embaixo. */
+    bookWeight?: boolean;
   }) => {
     if (!item) return null;
+    // Peso da caixa master (dono, 09/12/2026): por peça × peças da caixa.
+    const kgText = (kg: number | null) =>
+      kg === null
+        ? "—"
+        : fill(L?.weight.value ?? "{kg}", {
+            kg: kg.toLocaleString(intl, { maximumFractionDigits: 2 }),
+          });
+    const cartonKg = weightOf(item.weight, opts.carton);
+    const bookKg = weightOf(item.weight, x0);
+    const over = overCartonLimit(cartonKg, weightLimit);
+    const kindText = item.weight ? L?.weight[item.weight.kind] : null;
     const sku = packSku(
       { price: item.price ?? null, moq: item.moq ?? null, cbm: opts.cbm },
       opts.carton,
@@ -664,12 +732,13 @@ export function SelectionVariations({
         {seesPrice ? (
           <>
             <td className={cx(td, "whitespace-nowrap")} data-packing-price>
-              {num(sku.price)} {item.currency ?? ""}
+              {/* Incoterm antes da moeda e do preço (dono, 07/12/2026). */}
               {item.incoterm ? (
                 <span className="block text-xs text-zinc-500">
                   {item.incoterm}
                 </span>
               ) : null}
+              {item.currency ?? ""} {num(sku.price)}
             </td>
             <td className={cx(td, "whitespace-nowrap")} data-packing-price-usd>
               {usd === null ? "—" : `US$ ${num(usd, 3)}`}
@@ -685,6 +754,47 @@ export function SelectionVariations({
         <td className={td} data-packing-cbm>
           {num(sku.cbm)}
         </td>
+        {opts.packWeight ? (
+          <td className={cx(td, "whitespace-nowrap")} data-packing-pack-weight>
+            {kgText(weightOf(item.weight, opts.units))}
+          </td>
+        ) : null}
+        <td
+          className={cx(
+            td,
+            "whitespace-nowrap",
+            over && "bg-red-50 font-semibold text-red-700",
+          )}
+          title={
+            over
+              ? fill(L?.weight.over ?? "", {
+                  limit: (weightLimit ?? 0).toLocaleString(intl),
+                })
+              : L?.weight.hint
+          }
+          data-packing-carton-weight
+          data-weight-over={over || undefined}
+        >
+          <span className="flex flex-col gap-0.5">
+            <span>
+              {kgText(cartonKg)}
+              {cartonKg !== null && kindText ? (
+                <span className="ml-1 text-[11px] font-normal text-zinc-500">
+                  {kindText}
+                </span>
+              ) : null}
+            </span>
+            {opts.bookWeight && bookKg !== null && x0 !== opts.carton ? (
+              <span className="text-[11px] font-normal text-zinc-500">
+                {fill(L?.weight.book ?? "", {
+                  kg: bookKg.toLocaleString(intl, {
+                    maximumFractionDigits: 2,
+                  }),
+                })}
+              </span>
+            ) : null}
+          </span>
+        </td>
         {(item.dims ?? ["—", "—", "—"]).map((d, i) => (
           <td key={i} className={cx(td, "whitespace-nowrap")}>
             {d}
@@ -695,7 +805,7 @@ export function SelectionVariations({
       </>
     );
   };
-  const headCells = (
+  const headCells = (packWeight = false) => (
     <>
       <th className={th}>{L?.col.photo}</th>
       <th className={th}>{L?.col.item}</th>
@@ -709,6 +819,10 @@ export function SelectionVariations({
       <th className={th}>{L?.col.moq}</th>
       <th className={th}>{L?.col.box}</th>
       <th className={th}>{L?.col.cbm}</th>
+      {packWeight ? <th className={th}>{L?.weight.pack}</th> : null}
+      <th className={th} title={L?.weight.hint}>
+        {L?.weight.carton}
+      </th>
       <th className={th}>{L?.col.length}</th>
       <th className={th}>{L?.col.width}</th>
       <th className={th}>{L?.col.height}</th>
@@ -784,7 +898,7 @@ export function SelectionVariations({
             <div className="overflow-x-auto rounded-lg border border-zinc-200">
               <table className="w-full min-w-0 text-left">
                 <thead>
-                  <tr>{headCells}</tr>
+                  <tr>{headCells()}</tr>
                 </thead>
                 <tbody>
                   <tr>
@@ -793,6 +907,7 @@ export function SelectionVariations({
                       carton: x1,
                       cbm: cbm1,
                       name: item.name,
+                      bookWeight: true,
                       cartonCell: (
                         <span className="flex flex-col gap-0.5">
                           <input
@@ -848,7 +963,7 @@ export function SelectionVariations({
                 <thead>
                   <tr>
                     <th className={th}>{L.colUnits}</th>
-                    {headCells}
+                    {headCells(true)}
                     <th className={th}>
                       <span className="sr-only">{L.remove}</span>
                     </th>
@@ -899,6 +1014,7 @@ export function SelectionVariations({
                         units: row.error || !row.units ? 1 : row.units,
                         carton: x1,
                         cbm: cbm1,
+                        packWeight: true,
                         name:
                           row.error || !row.units
                             ? item.name
@@ -945,6 +1061,21 @@ export function SelectionVariations({
       </section>
     ) : null;
 
+  /* ---- Preço por peça de cada variação (dono, 08/12/2026) ---- */
+  const priceText = (label: string) => st?.prices?.[priceKey(label)] ?? "";
+  const priceOf = (label: string): number | null | "error" => {
+    const text = priceText(label).trim();
+    if (!text) return null;
+    const n = parseNumberInput(text);
+    return n !== null && Number.isFinite(n) && n > 0 && n <= 1e9 ? n : "error";
+  };
+  const setPrice = (label: string, text: string) =>
+    update((s) => ({
+      ...s,
+      prices: { ...(s.prices ?? {}), [priceKey(label)]: text },
+    }));
+  const showPrices = seesPrice && !!L;
+
   /* ---- O que vai no formulário ---- */
   const payload = item
     ? JSON.stringify({
@@ -952,7 +1083,10 @@ export function SelectionVariations({
         packs: validPacks,
         parentOption: st?.parentOption ?? true,
         mix,
-        variations,
+        variations: variations.map((v) => {
+          const price = showPrices ? priceOf(v.label) : null;
+          return typeof price === "number" ? { ...v, price } : v;
+        }),
       })
     : "";
 
@@ -1032,6 +1166,102 @@ export function SelectionVariations({
     })),
   ];
   const plainRow = !bookColors.length && !customRows.length;
+
+  // Calculadora do bloco (dono, 10/12/2026): as variações marcadas na coluna
+  // Calc. ocupam, cada uma, o % digitado de um container em cada programação
+  // (`shareColors` em `SelectionQuantity`).
+  const calcOn = editable && !!labels.calc;
+  const calcRows = plainRow
+    ? [{ key: "plain", variation: null as string | null }]
+    : variationRows.filter((r) => r.on && r.variation);
+  const pickKey = (rowKey: string) => `${item?.id ?? ""}:${rowKey}`;
+  const pickedRows = calcRows.filter((r) => calcPick[pickKey(r.key)]);
+  const percentValue = Number(calcPercent.replace(",", "."));
+  const percentOk =
+    calcPercent.trim() !== "" &&
+    Number.isFinite(percentValue) &&
+    percentValue > 0 &&
+    percentValue <= 1000;
+  const runCalc = () => {
+    if (!item || !pickedRows.length || !percentOk) return;
+    setDrafts({});
+    ref.current?.closest("form")?.dispatchEvent(
+      new CustomEvent<CartonsEventDetail>(CARTONS_EVENT, {
+        detail: {
+          itemId: item.id,
+          share: {
+            rows: pickedRows.map((r) =>
+              combos
+                .filter((c) => c.variation === r.variation)
+                .map((c) => c.key),
+            ),
+            percent: percentValue,
+          },
+        },
+      }),
+    );
+  };
+  const pickCell = (rowKey: string, label: string, on = true) =>
+    calcOn ? (
+      <td className={cx(td, "w-10 text-center")}>
+        {on ? (
+          <input
+            type="checkbox"
+            checked={!!calcPick[pickKey(rowKey)]}
+            onChange={(e) =>
+              setCalcPick((p) => ({
+                ...p,
+                [pickKey(rowKey)]: e.target.checked,
+              }))
+            }
+            aria-label={fill(labels.calcPick ?? "{color}", { color: label })}
+            title={labels.calcHint}
+            className="h-4 w-4 accent-brand-600"
+            data-selection-calc-pick={label}
+          />
+        ) : null}
+      </td>
+    ) : null;
+  // A coluna do preço por peça: só com variações e "Ver preço de compra".
+  const priceColumn = showPrices && !plainRow;
+  const bookPriceText =
+    item?.price !== null && item?.price !== undefined
+      ? `${item.currency ?? ""} ${num(item.price)}`.trim()
+      : "—";
+  const priceCell = (variation: string) => {
+    const bad = priceOf(variation) === "error";
+    return (
+      <span className="inline-flex flex-col items-end gap-0.5">
+        <input
+          type="text"
+          inputMode="decimal"
+          value={priceText(variation)}
+          placeholder={item?.price != null ? num(item.price) : ""}
+          onChange={(e) => setPrice(variation, e.target.value)}
+          onKeyDown={enterBlur}
+          aria-label={fill(L?.priceOf ?? "{variation}", { variation })}
+          title={fill(L?.priceHint ?? "", { price: bookPriceText })}
+          aria-invalid={bad || undefined}
+          className={cx(
+            "h-8 w-24 rounded-md border bg-white px-2 text-right text-sm tabular-nums text-zinc-900 focus:outline-none focus:ring-2",
+            bad
+              ? "border-red-400 focus:ring-red-200"
+              : "border-zinc-300 focus:border-brand-500 focus:ring-brand-200",
+          )}
+          data-packing-price={variation}
+        />
+        {bad ? (
+          <span
+            className="text-[11px] font-medium text-red-700"
+            role="alert"
+            data-packing-error="price"
+          >
+            {L?.priceError}
+          </span>
+        ) : null}
+      </span>
+    );
+  };
   const toggleColor = (color: string, on: boolean) =>
     update((s) => {
       const now = new Set(s.picked ?? bookColors);
@@ -1101,15 +1331,65 @@ export function SelectionVariations({
               {open ? "▴" : "▾"}
             </span>
           </button>
-          {L ? (
-            <Switch
-              on={mix}
-              onChange={(on) => update((s) => ({ ...s, mix: on }))}
-              label={L.mix}
-              hint={L.mixHint}
-              data="mix"
-            />
-          ) : null}
+          <div className="flex flex-col items-end gap-2">
+            {L ? (
+              <Switch
+                on={mix}
+                onChange={(on) => update((s) => ({ ...s, mix: on }))}
+                label={L.mix}
+                hint={L.mixHint}
+                data="mix"
+              />
+            ) : null}
+            {calcOn ? (
+              <div
+                className="flex items-center gap-1.5"
+                title={labels.calcHint}
+                data-selection-calc
+              >
+                <span className="relative">
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={calcPercent}
+                    onChange={(e) =>
+                      setCalcPercent(e.target.value.replace(/[^\d.,]/g, ""))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        runCalc();
+                      }
+                    }}
+                    aria-label={labels.calcPercent}
+                    aria-invalid={!percentOk || undefined}
+                    className={cx(
+                      "h-8 w-20 rounded-md border bg-white pl-2 pr-6 text-right text-sm tabular-nums text-zinc-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200",
+                      percentOk ? "border-zinc-300" : "border-red-400",
+                    )}
+                    data-selection-calc-percent
+                  />
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-zinc-500"
+                  >
+                    %
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={runCalc}
+                  disabled={!pickedRows.length || !percentOk}
+                  title={pickedRows.length ? labels.calcHint : labels.calcNone}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-700 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-zinc-300 disabled:hover:bg-white disabled:hover:text-zinc-700"
+                  data-selection-calc-run
+                >
+                  <CalculatorIcon />
+                  {labels.calc}
+                </button>
+              </div>
+            ) : null}
+          </div>
         </div>
         {/* Fechado, os campos continuam no formulário (só escondidos). */}
         <div
@@ -1123,7 +1403,68 @@ export function SelectionVariations({
             <table className="w-full min-w-0 text-left">
               <thead>
                 <tr>
-                  <th className={th}>{labels.title}</th>
+                  {calcOn ? (
+                    <th
+                      className={cx(th, "w-10 text-center")}
+                      title={labels.calcHint}
+                      data-selection-calc-col
+                    >
+                      <span className="flex flex-col items-center gap-1">
+                        {calcRows.length ? (
+                          <AllCheckbox
+                            on={pickedRows.length}
+                            total={calcRows.length}
+                            onChange={(on) =>
+                              setCalcPick((p) => ({
+                                ...p,
+                                ...Object.fromEntries(
+                                  calcRows.map((r) => [pickKey(r.key), on]),
+                                ),
+                              }))
+                            }
+                            label={labels.allCalc}
+                            data="calc"
+                          />
+                        ) : null}
+                        {labels.calcCol}
+                      </span>
+                    </th>
+                  ) : null}
+                  <th className={th}>
+                    {bookColors.length > 1 ? (
+                      <span className="flex items-center gap-2">
+                        <AllCheckbox
+                          on={pickedBook.length}
+                          total={bookColors.length}
+                          onChange={(on) =>
+                            update((s) => ({
+                              ...s,
+                              picked: on ? [...bookColors] : [],
+                            }))
+                          }
+                          label={labels.allInclude}
+                          data="include"
+                        />
+                        {labels.title}
+                      </span>
+                    ) : (
+                      labels.title
+                    )}
+                  </th>
+                  {priceColumn ? (
+                    <th
+                      className={cx(th, "text-right")}
+                      title={fill(L!.priceHint, { price: bookPriceText })}
+                      data-packing-price-col
+                    >
+                      {L!.priceCol}
+                      {item.currency ? (
+                        <span className="block font-normal normal-case tracking-normal text-zinc-400">
+                          {item.currency}
+                        </span>
+                      ) : null}
+                    </th>
+                  ) : null}
                   {options.map((o) => (
                     <th
                       key={o.units}
@@ -1145,6 +1486,7 @@ export function SelectionVariations({
               <tbody>
                 {plainRow ? (
                   <tr data-selection-color="">
+                    {pickCell("plain", L?.unitOnly || item.name)}
                     <td className={cx(td, "font-medium")}>
                       {L?.unitOnly || item.name}
                     </td>
@@ -1165,6 +1507,7 @@ export function SelectionVariations({
                       data-selection-color={row.label}
                       data-selection-color-on={row.on ? "1" : "0"}
                     >
+                      {pickCell(row.key, row.label, row.on && !!row.variation)}
                       <td className={cx(td, "min-w-48")}>
                         {row.book !== undefined ? (
                           <label className="flex cursor-pointer items-center gap-2">
@@ -1250,6 +1593,13 @@ export function SelectionVariations({
                           </span>
                         )}
                       </td>
+                      {priceColumn ? (
+                        <td className={cx(td, "text-right")}>
+                          {row.on && row.variation
+                            ? priceCell(row.variation)
+                            : null}
+                        </td>
+                      ) : null}
                       {options.map((o) => {
                         const c =
                           row.on && row.variation
@@ -1266,11 +1616,13 @@ export function SelectionVariations({
                 )}
                 {mix && combos.length ? (
                   <tr data-packing-art-row>
+                    {calcOn ? <td className={td} /> : null}
                     <td
                       className={cx(td, "text-xs font-semibold text-zinc-600")}
                     >
                       {L?.artRow}
                     </td>
+                    {priceColumn ? <td className={td} /> : null}
                     {options.map((o) => (
                       <td key={o.units} className={cx(td, "text-right")}>
                         {artCell(
@@ -1351,6 +1703,39 @@ export function SelectionVariations({
 }
 
 /** Interruptor (toggle) com o texto ao lado. */
+/** Caixa de marcar todas: marcada, desmarcada ou "em parte". */
+function AllCheckbox({
+  on,
+  total,
+  onChange,
+  label,
+  data,
+}: {
+  on: number;
+  total: number;
+  onChange: (on: boolean) => void;
+  label?: string;
+  data: string;
+}) {
+  const all = total > 0 && on >= total;
+  const some = on > 0 && !all;
+  return (
+    <input
+      type="checkbox"
+      ref={(el) => {
+        if (el) el.indeterminate = some;
+      }}
+      checked={all}
+      onChange={() => onChange(!all)}
+      aria-label={label}
+      title={label}
+      className="h-4 w-4 shrink-0 accent-brand-600"
+      data-selection-all={data}
+      data-state={all ? "all" : some ? "some" : "none"}
+    />
+  );
+}
+
 function Switch({
   on,
   onChange,
@@ -1405,4 +1790,23 @@ function ArtFileField({ name, file }: { name: string; file: File }) {
     el.files = dt.files;
   }, [file]);
   return <input ref={ref} type="file" name={name} hidden tabIndex={-1} />;
+}
+
+/** Ícone da calculadora da cor (encher os containers). */
+function CalculatorIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M8 7h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01" />
+    </svg>
+  );
 }

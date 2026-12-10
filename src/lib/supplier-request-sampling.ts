@@ -72,9 +72,12 @@ export function samplingStarted(
 }
 
 /**
- * A amostragem da solicitação: a gravada ou, na aprovada antes da etapa
- * existir, uma pendente aberta na aprovação. Sem aprovação, ou sem
- * "Necessita amostragem" (dono, 27/11/2026), nula.
+ * A amostragem da solicitação aprovada. Desde 10/12/2026 (dono) a aprovação
+ * fecha a amostragem: aprovar mostra que o GP ficou satisfeito sem a amostra.
+ * Fica só a amostra já aprovada antes da decisão (como registro); a pendente,
+ * a enviada sem validação e a reprovada somem (nada mais espera por ela, sem
+ * vez, prazo nem aviso). Sem aprovação, ou sem "Necessita amostragem" (dono,
+ * 27/11/2026), nula.
  */
 export function samplingOf(
   request: Pick<
@@ -85,14 +88,7 @@ export function samplingOf(
 ): SupplierRequestSampling | null {
   if (request.status !== "approved") return null;
   if (!samplingRequired(request)) return null;
-  if (request.sampling) return request.sampling;
-  return {
-    status: "pending",
-    round: 1,
-    openedAt: request.decidedAt ?? request.updatedAt,
-    files: [],
-    history: [],
-  };
+  return request.sampling?.status === "approved" ? request.sampling : null;
 }
 
 /**
@@ -266,8 +262,10 @@ export function supplierRequestTurn(
 }
 
 /**
- * Amostra aprovada: libera criar/associar o produto e o pedido de compra.
- * Sem "Necessita amostragem" (dono, 27/11/2026), nada espera a amostra.
+ * Nada mais espera a amostra: libera o produto e o pedido de compra. Sem
+ * "Necessita amostragem" (dono, 27/11/2026), nada espera a amostra; e o item
+ * aprovado pela Wellmix também não espera (dono, 10/12/2026: aprovar mostra
+ * que o GP ficou satisfeito sem a amostra, mesmo com a marca esquecida).
  */
 export const samplingApproved = (
   request: Pick<
@@ -275,7 +273,10 @@ export const samplingApproved = (
     "status" | "decidedAt" | "updatedAt" | "sampling"
   > &
     SamplingFlag,
-) => !samplingRequired(request) || samplingOf(request)?.status === "approved";
+) =>
+  request.status === "approved" ||
+  !samplingRequired(request) ||
+  samplingOf(request)?.status === "approved";
 
 /** Padrão do SLA da amostragem (dias corridos), decisão do dono (12/11/2026). */
 export const SAMPLING_SLA_DAYS = 1;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 /*
  * Acordos e comissões pela tela (docs/COMMISSIONS.md): acordo padrão por

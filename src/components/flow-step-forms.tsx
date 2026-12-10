@@ -11,6 +11,7 @@ import {
   Card,
   Empty,
   Input,
+  Select,
   Table,
   Td,
   TextLink,
@@ -24,6 +25,9 @@ import { recordSalesOfferAction } from "@/app/app/actions/sales-offers";
 import { decideOfferAction } from "@/app/app/actions/sales-orders";
 import { PartyPicker } from "./party-picker";
 import { partyPickerLabels } from "./party-picker-labels";
+import { PhotoGallery } from "./photo-gallery";
+import { galleryProps } from "./photo-gallery-props";
+import { productPhotoList } from "@/lib/services/product-list";
 
 /*
  * Tela própria de cada item (`ownScreenOf`) e o registro das Amostras e
@@ -88,9 +92,10 @@ export async function FlowSalesWork({
 }) {
   const sample = step.key === "samples";
   const kind = sample ? "sample" : "product";
-  const cases = tasks.filter(
-    (x) => x.kind === (sample ? "sales_sample" : "sales_product"),
-  );
+  // Amostras (dono, 08/12/2026): o "oferecer a amostra" saiu de baixo da
+  // lista; fica só no pedido no passo (SalesSampleWork), aberto pela linha.
+  // A lista segue com o que espera e, aqui, o histórico das ofertas.
+  const cases = sample ? [] : tasks.filter((x) => x.kind === "sales_product");
   const offers = (
     await getStore().list("sales_offers", {
       filter: { kind },
@@ -128,11 +133,58 @@ export async function FlowSalesWork({
         })
       : Promise.resolve([]),
   ]);
+  // Foto do produto na primeira coluna do histórico das Ofertas (regra 4
+  // das tabelas dos passos, docs/FLOW_MENU.md).
+  const productPhotos = new Map<string, string>();
+  if (!sample && products.length) {
+    const photos = await getStore()
+      .list("product_photos", {
+        filter: { productId: products.map((p) => p.id) },
+      })
+      .catch(() => []);
+    for (const p of products) {
+      const first = productPhotoList(p, photos)[0]?.documentId;
+      if (first) productPhotos.set(p.id, first);
+    }
+  }
+  // Ofertas pela lista (dono, 09/12/2026, ponto 5): o campo "Pedido" com os
+  // pedidos que têm o produto com a venda ativada (foto real aprovada), já
+  // escolhido quando é um só; "Qualquer pedido" grava a oferta sem pedido,
+  // que vale para o produto em todos (como antes).
+  const caseProducts = cases
+    .map((c) => c.productId)
+    .filter((x): x is string => !!x);
+  const caseMedia = caseProducts.length
+    ? await getStore()
+        .list("real_media", {
+          filter: { productId: caseProducts, status: "approved" },
+        })
+        .catch(() => [])
+    : [];
+  const caseOrderIds = [
+    ...new Set(
+      caseMedia.map((m) => m.orderId).filter((x): x is string => !!x),
+    ),
+  ];
+  const caseOrders = caseOrderIds.length
+    ? await getStore().list("orders", { filter: { id: caseOrderIds } })
+    : [];
+  const ordersOfProduct = (productId: string) =>
+    caseOrders
+      .filter((o) =>
+        caseMedia.some((m) => m.productId === productId && m.orderId === o.id),
+      )
+      .sort((a, b) => a.number - b.number);
   const returnTo = pathOf(step);
-  const what = (o: { orderId: string | null; productId: string | null }) =>
-    o.orderId
-      ? `#${orders.find((x) => x.id === o.orderId)?.number ?? "—"}`
-      : (products.find((x) => x.id === o.productId)?.name ?? "—");
+  const orderNo = (id: string) =>
+    `#${orders.find((x) => x.id === id)?.number ?? "—"}`;
+  // Amostra: o pedido. Produto: o nome e, na oferta gravada no pedido no
+  // passo (dono, 08/12/2026), o pedido junto ("Copo · #123").
+  const what = (o: { orderId: string | null; productId: string | null }) => {
+    if (sample) return o.orderId ? orderNo(o.orderId) : "—";
+    const name = products.find((x) => x.id === o.productId)?.name ?? "—";
+    return o.orderId ? `${name} · ${orderNo(o.orderId)}` : name;
+  };
   return (
     <section className="mt-6 space-y-4" data-flow-sales={kind}>
       {cases.length ? (
@@ -145,8 +197,12 @@ export async function FlowSalesWork({
               <StepActionBlock
                 key={c.orderId ?? c.productId ?? c.title}
                 t={t}
+                // Amostra: "Amostras do pedido #n no Brasil"; produto: o nome
+                // do produto (o caso traz a ação no título).
                 title={
-                  c.text ? t(c.text.title, taskTextValues(t, c.text)) : c.title
+                  c.text && sample
+                    ? t(c.text.title, taskTextValues(t, c.text))
+                    : c.title
                 }
                 by={t("flow.sales.by.sales")}
                 data={{
@@ -165,6 +221,34 @@ export async function FlowSalesWork({
                   {c.productId ? (
                     <input type="hidden" name="productId" value={c.productId} />
                   ) : null}
+                  {!c.orderId && c.productId
+                    ? (() => {
+                        const choices = ordersOfProduct(c.productId);
+                        return (
+                          <label className="text-xs text-zinc-600">
+                            {t("flow.sales.order")}
+                            <Select
+                              search
+                              name="orderId"
+                              defaultValue={
+                                choices.length === 1 ? choices[0].id : ""
+                              }
+                              className="mt-0.5 w-44"
+                              data-flow-sales-order
+                            >
+                              <option value="">
+                                {t("flow.sales.anyOrder")}
+                              </option>
+                              {choices.map((o) => (
+                                <option key={o.id} value={o.id}>
+                                  #{o.number}
+                                </option>
+                              ))}
+                            </Select>
+                          </label>
+                        );
+                      })()
+                    : null}
                   <label className="text-xs text-zinc-600">
                     {t("flow.sales.offeredTo")}
                     <Input
@@ -203,6 +287,9 @@ export async function FlowSalesWork({
           <Table tools={false}>
             <thead>
               <tr>
+                {sample ? null : (
+                  <Th className="w-14">{t("stepProducts.col.photo")}</Th>
+                )}
                 <Th>{t("flow.sales.when")}</Th>
                 <Th>
                   {sample ? t("flow.all.order") : t("flow.order.product")}
@@ -216,6 +303,25 @@ export async function FlowSalesWork({
             <tbody>
               {offers.map((o) => (
                 <tr key={o.id} className={rowClass} data-flow-sales-offer>
+                  {sample ? null : (
+                    <Td className="w-14" data-flow-sales-offer-photo>
+                      <PhotoGallery
+                        name={what(o)}
+                        className="h-10 w-10"
+                        {...galleryProps(
+                          t,
+                          o.productId && productPhotos.get(o.productId)
+                            ? [
+                                {
+                                  documentId: productPhotos.get(o.productId)!,
+                                  kind: null,
+                                },
+                              ]
+                            : [],
+                        )}
+                      />
+                    </Td>
+                  )}
                   <Td className="whitespace-nowrap">
                     {formatDate(o.offeredAt, t)}
                   </Td>

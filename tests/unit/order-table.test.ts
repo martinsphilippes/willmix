@@ -3,7 +3,9 @@ import {
   INTERNAL_ORDER_COLUMNS,
   ORDER_COLUMNS,
   ORDER_ITEM_COLUMNS,
+  PURCHASE_ITEM_COLUMNS,
   itemPrices,
+  purchaseNumber,
   orderTermsCells,
 } from "@/lib/order-table";
 
@@ -41,6 +43,19 @@ describe("tabela padrão de pedidos", () => {
       "code",
       "description",
     ]);
+    // Compra logo depois da descrição (dono, 09/12/2026): Incoterm | Moeda |
+    // Valor, só para quem vê o preço de compra.
+    expect([...ORDER_ITEM_COLUMNS].slice(7, 10)).toEqual([
+      "incoterm",
+      "currency",
+      "purchasePrice",
+    ]);
+    expect(PURCHASE_ITEM_COLUMNS).toEqual([
+      "incoterm",
+      "currency",
+      "purchasePrice",
+    ]);
+    expect(purchaseNumber(23.68, "pt-BR")).toBe("23,68");
     // Quem é de fora não vê cliente, VIP, valor nem fornecedor.
     for (const key of ["customerName", "vip", "value", "supplier"] as const)
       expect(INTERNAL_ORDER_COLUMNS).toContain(key);

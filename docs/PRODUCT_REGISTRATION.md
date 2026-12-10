@@ -389,3 +389,19 @@ A certificadora precisa de dados que o Sankhya não tem (docs/CERTIFICATION.md, 
 - O Sim/Não começa em branco ("—"): sem resposta, o memorial continua pedindo a resposta no passo Certificação; nunca vira "Não" sozinho.
 - Não são obrigatórias para cadastrar e não contam na completude do cadastro (`memorial` no campo).
 - O memorial do pedido lê as respostas pelo mesmo id, com a origem "Cadastrar produto".
+
+## O cadastro não espera a amostra; arte à vista (dono, 10/12/2026)
+
+Vale por cima das linhas acima que falam de "Esperando a amostra" (situação, pendência, prazo e card).
+
+- **Aprovado pela Wellmix, é para cadastrar**, com ou sem "Necessita amostragem" e com a amostra ainda pendente: a situação é **A cadastrar** (`registrationState` não devolve mais `waiting_sample`; o valor fica no tipo e nos rótulos), a pendência "Cadastrar o produto" nasce na aprovação e acende o contador do menu, e o prazo corre da aprovação da cotação. Criar ou associar o produto também não espera a amostra (`supplier-request-product.ts` sem a trava `request_product_sampling_pending`).
+- ~~A amostra continua travando o pedido de compra~~ (corrigido pelo dono no mesmo dia): **aprovado pela Wellmix, o pedido de compra também não espera a amostra**. A aprovação mostra que o GP ficou satisfeito sem ela, mesmo que a marca "Necessita amostragem" tenha ficado esquecida. `samplingApproved` (`src/lib/supplier-request-sampling.ts`) é verdadeiro para todo item aprovado: Criar pedido da Consulta (`inquiryItemState`), `listPurchaseCandidates` e o estado "pronto para pedido" (`requestOrderState`). Na mesma data o dono decidiu que a aprovação fecha a amostragem (docs/SUPPLIER_SAMPLING.md, "A aprovação fecha a amostragem").
+- **Arte da Wellmix ao lado da foto** no cabeçalho do produto (`RegistrationContext.artDocumentId` = `supplier_requests.variant.artDocumentId`, a arte do SKU gravada na Seleção de itens; `data-registration-art`), com o mesmo tamanho e ampliação da foto principal.
+
+Testes: `tests/unit/product-registration.test.ts` (A cadastrar e pendência com a amostra pendente) e `tests/unit/supplier-request-sampling.test.ts` (produto antes da amostra; o pedido de compra só depois).
+
+## Itens do book: a relação vem da Seleção (dono, 10/12/2026)
+
+A relação de um item de book com outros itens de books é decidida na Seleção de itens. No Cadastrar produto, o quadro "Itens do book ligados ao produto" só aparece quando a Seleção juntou outros itens ao escolhido (alternativas, grupo comparado ou bloco), e eles já vêm marcados. Escolhido sozinho, nada é perguntado de novo: os itens com o mesmo código da fábrica em outros books deixaram de ser sugeridos. Fica só o botão discreto **Ligar outro item do book** (`data-registration-item-link`, `?itens=1`), que abre a busca nos books (`?iq=`, `data-registration-item-search`; o campo fica no cadastro e envia pelo formulário de busca `registration-item-search`); o achado entra desmarcado e o usuário marca o que é o mesmo produto.
+
+Correção (dono, 10/12/2026): só a comparação viva da Seleção junta itens; estar na mesma consulta nunca junta (cada item da consulta é um produto, com quantidade e arte próprias). As alternativas de uma solicitação cancelada ou recusada do mesmo item (a de uma escolha que a Seleção já trocou) deixaram de entrar no quadro (`selectionItemIds`).

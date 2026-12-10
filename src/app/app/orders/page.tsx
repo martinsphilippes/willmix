@@ -2,8 +2,12 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canSeeSupplier, isWellmix } from "@/lib/auth/permissions";
-import { canSeeMoney } from "@/lib/auth/function-access";
-import { ORDER_COLUMNS, ORDER_ITEM_COLUMNS } from "@/lib/order-table";
+import { canSeeMoney, canSeePurchasePrice } from "@/lib/auth/function-access";
+import {
+  ORDER_COLUMNS,
+  ORDER_ITEM_COLUMNS,
+  purchaseNumber,
+} from "@/lib/order-table";
 import {
   loadOrderCells,
   type OrderCellsResult,
@@ -240,6 +244,7 @@ export default async function OrdersPage({
      solicitação ligada a cada pedido, lido só para as linhas da página. */
   const seeTerms = wellmix || user.role === "customer";
   const seeValue = wellmix && canSeeMoney(user);
+  const seePurchase = wellmix && canSeePurchasePrice(user);
   let cells: OrderCellsResult = { byKey: new Map(), byRequest: new Map() };
   const turnText = (turn: TurnParty | null) =>
     turn
@@ -342,6 +347,16 @@ export default async function OrdersPage({
     due: brazilDay(r.dueAt),
     detail: itemDetail(i),
     ...standardItem(r, i),
+    // Compra (dono, 09/12/2026): o serviço só manda o preço a quem pode ver.
+    purchase:
+      wellmix && r.kind === "order" && seePurchase
+        ? {
+            incoterm: i.incoterm ?? null,
+            currency: i.currency ?? null,
+            price:
+              i.unitPrice !== null ? purchaseNumber(i.unitPrice, t.intl) : null,
+          }
+        : null,
   });
   const buildRow = (
     members: (typeof rows)[number][],

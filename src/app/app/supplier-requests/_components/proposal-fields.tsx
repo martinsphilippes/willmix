@@ -201,7 +201,7 @@ export function ProposalFields({
   return (
     <div className="@container space-y-2">
       {/* Uma linha só quando cabe (tela da negociação reorganizada):
-          Preço/peça | Moeda | Mínimo | Produção | Incoterm; em espaço
+          Incoterm | Moeda | Preço/peça | Mínimo | Produção; em espaço
           estreito (iPad em pé, celular), duas ou três colunas. Pela largura
           do quadro, não da tela. */}
       <div
@@ -212,22 +212,23 @@ export function ProposalFields({
         }
         data-offer-row
       >
+        {/* Incoterm antes da moeda e do preço (dono, 07/12/2026). */}
+        <Field label={l.incoterm}>
+          <Select
+            name="incoterm"
+            className="min-h-9"
+            defaultValue={values.incoterm}
+            data-negotiation-incoterm
+          >
+            {incoterms.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </Select>
+        </Field>
         {showPrice ? (
           <>
-            <Field label={l.price}>
-              <Input
-                name="price"
-                inputMode="decimal"
-                className="min-h-9"
-                value={price}
-                onChange={(e) => {
-                  fx.clear();
-                  setPrice(e.target.value);
-                }}
-                data-negotiation-price
-              />
-              <FxNoteLine note={fx.note} onKeep={fx.keep} />
-            </Field>
             <Field label={l.currency}>
               <Select
                 name="currency"
@@ -253,6 +254,20 @@ export function ProposalFields({
                 ))}
               </Select>
             </Field>
+            <Field label={l.price}>
+              <Input
+                name="price"
+                inputMode="decimal"
+                className="min-h-9"
+                value={price}
+                onChange={(e) => {
+                  fx.clear();
+                  setPrice(e.target.value);
+                }}
+                data-negotiation-price
+              />
+              <FxNoteLine note={fx.note} onKeep={fx.keep} />
+            </Field>
           </>
         ) : null}
         <Field label={l.moq}>
@@ -272,20 +287,6 @@ export function ProposalFields({
             defaultValue={raw(values.leadTimeDays)}
             data-negotiation-lead-time
           />
-        </Field>
-        <Field label={l.incoterm}>
-          <Select
-            name="incoterm"
-            className="min-h-9"
-            defaultValue={values.incoterm}
-            data-negotiation-incoterm
-          >
-            {incoterms.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
         </Field>
       </div>
 
@@ -355,11 +356,11 @@ export function ProposalFields({
               <span>
                 {l.simNeeded}:{" "}
                 <strong>
-                  {money(needed)}{" "}
                   {inverse.answer?.mode === "api" &&
                   inverse.answer.kind === "solve"
                     ? (inverse.answer.maxPurchaseCurrency ?? currency)
-                    : currency}
+                    : currency}{" "}
+                  {money(needed)}
                 </strong>
               </span>
               <button

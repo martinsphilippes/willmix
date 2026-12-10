@@ -5,6 +5,7 @@ import { getCurrentUser, getSessionUser } from "@/lib/auth/session";
 import { userFilter, viewLensOf } from "@/lib/auth/profile-view";
 import { listViewProfiles } from "@/lib/services/profile-view";
 import { ProfileViewSwitcher } from "@/components/profile-view-switcher";
+import { PortalTabs } from "@/components/portal-tabs";
 import { setProfileViewAction } from "./actions/profile-view";
 import { getStore } from "@/lib/db";
 import { getLocale, getT } from "@/i18n/server";
@@ -567,7 +568,16 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               Portal
             </span>
           </Link>
-          <div className="ml-auto flex items-center gap-2">
+          {/* Abas do portal instalado (Ctrl/⌘ + clique), entre "Portal" e "Visão". */}
+          <PortalTabs
+            labels={{
+              bar: t("portalTabs.bar"),
+              main: t("portalTabs.main"),
+              close: t("portalTabs.close"),
+              limit: t("portalTabs.limit"),
+            }}
+          />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {/* Visão por perfil: só o administrador, à esquerda do idioma. */}
             <div className="hidden md:block">{viewSwitcher("header")}</div>
             <div className="hidden md:block">

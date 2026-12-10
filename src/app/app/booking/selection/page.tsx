@@ -10,7 +10,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
-import { canSeePurchasePrice } from "@/lib/auth/function-access";
+import { can, canSeePurchasePrice } from "@/lib/auth/function-access";
 import {
   bestCostItem,
   priceInUsd,
@@ -42,9 +42,10 @@ import {
   type SelectionTab,
 } from "@/lib/booking-selection";
 import { DateRangePicker } from "@/components/date-range-picker";
-import { SelectionBasket } from "@/components/selection-basket";
+import { BasketRelease, SelectionBasket } from "@/components/selection-basket";
 import { AutoSubmit } from "@/components/auto-submit";
 import { getFxRates } from "@/lib/services/fx";
+import { overCartonLimit, pieceWeightOf, weightOf } from "@/lib/carton-weight";
 import { getSettings } from "@/lib/settings";
 import { cbmFromDimensions } from "@/lib/logistics/cbm";
 import { getT } from "@/i18n/server";
@@ -85,13 +86,20 @@ import { MAX_PURCHASE_ROUNDS } from "@/lib/purchase-rounds";
 import { listSelectionGroups } from "@/lib/services/selection-groups";
 import { SupplierNoLoginAlert } from "@/components/supplier-no-login";
 import { canOpen } from "@/lib/auth/screens";
+import { consultaDesk } from "@/lib/services/consulta-desk";
+import { consultaScheduleLabels } from "@/components/consulta-schedule-labels";
+import { RequestedConsultaFilter } from "./_components/requested-consulta-filter";
+import { ConsultaScheduleTools } from "@/components/consulta-schedule-tools";
+import { mostCommon } from "@/lib/consulta-rounds";
 import { partiesWithoutLogin } from "@/lib/services/portal-access";
 import { TableTools } from "@/components/table-tools";
 import { SelectionAiPrompts } from "@/components/selection-ai-prompts";
 import {
   RequestedGroups,
   type RequestedGroupCard,
+  type RequestedGroupStats,
 } from "./_components/requested-groups";
+import { RefusedItems } from "./_components/refused-items";
 import { defaultPrompts, effectivePrompts } from "@/lib/ai-references";
 import { getMediaAdapter } from "@/lib/integrations/openai-media";
 import {
@@ -175,12 +183,22 @@ export default async function BookingSelectionPage({
   const [result, group, fx, savedGroups, settings] = await Promise.all([
     // Itens e Blocos Sugeridos: só os itens não trabalhados dos books
     // fechados, sem o filtro de status (dono, 26/11/2026).
-    listSelectionItems(user, q, { filters, pendingOnly: true }),
+    // Recusados (dono, 08/12/2026): os itens recusados de todos os books
+    // fechados (o book todo trabalhado já não tem trava).
+    tab === "refused"
+      ? listSelectionItems(user, q, {
+          filters,
+          refusedOnly: true,
+          workable: false,
+        })
+      : listSelectionItems(user, q, { filters, pendingOnly: true }),
     groupIds.length
       ? listSelectionItems(user, "", { ids: groupIds, workable: true })
       : Promise.resolve(null),
     getFxRates(),
-    tab !== "items" ? listSelectionGroups(user) : Promise.resolve([]),
+    tab !== "items" && tab !== "refused"
+      ? listSelectionGroups(user)
+      : Promise.resolve([]),
     getSettings(),
   ]);
   const aiDefaults = defaultPrompts(settings);
@@ -228,13 +246,31 @@ export default async function BookingSelectionPage({
         )
       : [];
   const rowById = new Map((result?.all ?? []).map((r) => [r.item.id, r]));
-  // Escolha gravada (ainda não enviada) do grupo aberto: volta preenchida.
+  // Escolha gravada do grupo aberto: volta preenchida. Desde 08/12/2026
+  // também a já enviada à Consulta (refazer a Seleção atualiza a consulta).
   const current =
     tab === "selection" && groupIds.length
       ? groupForBlock(
           groupIds,
-          savedGroups.map((e) => e.group).filter((g) => g.status === "saved"),
+          savedGroups
+            .map((e) => e.group)
+            .filter(
+              (g) =>
+                g.status === "saved" ||
+                (g.status === "requested" && !g.demandIds?.length),
+            ),
         )
+      : null;
+  // Os itens da Consulta desta escolha (refazer a Seleção os atualiza).
+  const revisable = new Set(
+    current?.status === "requested"
+      ? (current.supplierRequestIds ??
+          (current.supplierRequestId ? [current.supplierRequestId] : []))
+      : [],
+  );
+  const currentConsulta =
+    current?.status === "requested"
+      ? (savedGroups.find((e) => e.group.id === current.id)?.request ?? null)
       : null;
   // O escolhido na tela: o do rascunho ou o da escolha gravada.
   const chosenNow = restore?.chosen ?? current?.chosenItemId ?? null;
@@ -350,6 +386,28 @@ export default async function BookingSelectionPage({
   const noLogin = [...noLoginIds]
     .map((id) => ({ id, name: rowSuppliers.get(id) ?? id }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  // Quem recusou, na aba Recusados.
+  const refusedBy =
+    tab === "refused"
+      ? [
+          ...new Set(
+            listRows
+              .map((r) =>
+                r.item.refusedAt
+                  ? r.item.refusedByUserId
+                  : r.item.workedByUserId,
+              )
+              .filter((id): id is string => !!id),
+          ),
+        ]
+      : [];
+  const refusedNames = new Map<string, string>();
+  if (refusedBy.length) {
+    const { listByIds } = await import("@/lib/db/lookup");
+    const { getStore } = await import("@/lib/db");
+    for (const u of await listByIds(getStore(), "users", refusedBy))
+      refusedNames.set(u.id, u.name);
+  }
   const th =
     "border-b border-zinc-200 bg-zinc-50/80 px-2 py-2 text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap text-zinc-500";
   const td =
@@ -377,6 +435,117 @@ export default async function BookingSelectionPage({
     p.set("ids", ids.join(","));
     return `/app/booking/selection?${p.toString()}`;
   };
+  // Gestão das consultas (dono, 10/12/2026; refeita no mesmo dia: a lista
+  // continua uma linha por escolha, com os números da consulta somados por
+  // escolha): 1ª programação, programações, caixas, CBM e containers, e o
+  // filtro pela consulta, que abre os ajustes de data e intervalo dela.
+  const desk =
+    tab === "requested" && requestedCards.length
+      ? await consultaDesk(
+          user,
+          requestedCards.map((c) => c.entry),
+        ).catch((error: unknown) => {
+          console.error("consultaDesk", error);
+          return null;
+        })
+      : null;
+  const capacity = desk?.container?.capacityCbm ?? null;
+  const requestIdsOf = (g: RequestedGroupCard["entry"]["group"]) =>
+    g.supplierRequestIds?.length
+      ? g.supplierRequestIds
+      : g.supplierRequestId
+        ? [g.supplierRequestId]
+        : [];
+  const groupStats = new Map<string, RequestedGroupStats>();
+  for (const c of requestedCards) {
+    const g = c.entry.group;
+    const ids = new Set(requestIdsOf(g));
+    const own = (desk?.rows ?? []).filter((r) => ids.has(r.id));
+    const firsts = own
+      .map((r) => r.firstDate)
+      .filter((d): d is string => !!d)
+      .sort();
+    const cbm = own.some((r) => r.cbm !== null)
+      ? own.reduce((n, r) => n + (r.cbm ?? 0), 0)
+      : null;
+    const cartons = own.some((r) => r.cartons !== null)
+      ? own.reduce((n, r) => n + (r.cartons ?? 0), 0)
+      : null;
+    groupStats.set(g.id, {
+      consultaNumber:
+        own[0]?.consultaNumber ?? c.entry.request?.number ?? null,
+      firstDate: firsts[0] ?? g.schedule?.firstDate ?? null,
+      rounds:
+        Math.max(0, ...own.map((r) => r.rounds)) ||
+        (g.schedule?.items.length ?? 0),
+      intervalDays:
+        mostCommon(
+          own
+            .map((r) => r.intervalDays)
+            .filter((v): v is number => v !== null),
+        ) ??
+        g.schedule?.intervalDays ??
+        null,
+      cartons,
+      cbm,
+      containers: cbm !== null && capacity ? cbm / capacity : null,
+    });
+  }
+  const consultaNumbers = [
+    ...new Set(
+      [...groupStats.values()]
+        .map((s) => s.consultaNumber)
+        .filter((n): n is number => n !== null),
+    ),
+  ].sort((x, y) => y - x);
+  const consultaPick =
+    typeof query.consulta === "string" &&
+    consultaNumbers.includes(Number(query.consulta))
+      ? Number(query.consulta)
+      : null;
+  const shownRequested =
+    consultaPick === null
+      ? requestedCards
+      : requestedCards.filter(
+          (c) => groupStats.get(c.entry.group.id)?.consultaNumber === consultaPick,
+        );
+  const consultaHref = (n: number | null) => {
+    const p = new URLSearchParams(filterParams);
+    p.set("tab", "requested");
+    if (n !== null) p.set("consulta", String(n));
+    return `/app/booking/selection?${p.toString()}`;
+  };
+  // A consulta escolhida inteira (também os produtos de fora das escolhas):
+  // os totais e os ajustes de data e intervalo de todos os itens dela.
+  const pickedRows =
+    consultaPick === null
+      ? []
+      : (desk?.rows ?? []).filter((r) => r.consultaNumber === consultaPick);
+  const pickedCbm = pickedRows.reduce((n, r) => n + (r.cbm ?? 0), 0);
+  const picked = pickedRows.length
+    ? {
+        number: consultaPick!,
+        anchorId: pickedRows[0].anchorId,
+        products: pickedRows.length,
+        cartons: pickedRows.reduce((n, r) => n + (r.cartons ?? 0), 0),
+        cbm: pickedCbm,
+        containers: capacity ? pickedCbm / capacity : null,
+        firstDate: mostCommon(
+          pickedRows
+            .map((r) => r.firstDate)
+            .filter((d): d is string => !!d),
+        ),
+        intervalDays: mostCommon(
+          pickedRows
+            .map((r) => r.intervalDays)
+            .filter((v): v is number => v !== null),
+        ),
+        editable: pickedRows.some((r) => r.editable),
+      }
+    : null;
+  const rescheduled = /^(\d{1,3})-(\d{1,3})$/.exec(
+    typeof query.rescheduled === "string" ? query.rescheduled : "",
+  );
   const suggestions = result
     ? searchSuggestions(
         result.all.flatMap((r) => [
@@ -440,11 +609,13 @@ export default async function BookingSelectionPage({
               "booking",
               "bookStatus",
               "bookDate",
-              ...(seesPrice ? ["price", "incoterm", "priceUsd"] : []),
+              ...(seesPrice ? ["incoterm", "price", "priceUsd"] : []),
               "moq",
               "master",
               "inner",
               "cbm",
+              // Peso da caixa master (dono, 09/12/2026).
+              "cartonWeight",
               // No lugar de "Medidas (cm)": Comprimento | Largura | Altura.
               ...SELECTION_DIMENSIONS.map((d) => d.key),
               "capacity",
@@ -458,8 +629,11 @@ export default async function BookingSelectionPage({
                 key={k}
                 className={cx(th, dimKeys.has(k) && dimDivider(k))}
                 data-selection-dim={dimKeys.has(k) ? k : undefined}
+                title={
+                  k === "cartonWeight" ? t("packing.weight.hint") : undefined
+                }
               >
-                {col(k)}
+                {k === "cartonWeight" ? t("packing.weight.col.carton") : col(k)}
               </th>
             ))}
           </tr>
@@ -469,9 +643,20 @@ export default async function BookingSelectionPage({
             const a = item.analysis;
             const cost = bookingItemCost(a);
             const draft = lot.status === "draft";
-            const busy = !!activeRequest || draft;
+            // Refazer a Seleção (dono, 08/12/2026): a consulta aberta pela
+            // própria escolha não trava o item (gravar atualiza a consulta).
+            const busy =
+              (!!activeRequest && !revisable.has(activeRequest.id)) || draft;
             const priceUsd = priceInUsd(item.price, item.currency, rmbPerUsd);
             const similar = similarQuery(item);
+            // Peso da caixa master: o bruto por peça (sem ele, o líquido) ×
+            // as peças da caixa; em vermelho acima do limite das Configurações.
+            const piece = pieceWeightOf(item);
+            const cartonKg = weightOf(piece, item.masterCartonQty);
+            const heavy = overCartonLimit(
+              cartonKg,
+              settings.cartonWeightLimitKg,
+            );
             return (
               <tr
                 key={item.id}
@@ -625,11 +810,11 @@ export default async function BookingSelectionPage({
                 </td>
                 {seesPrice ? (
                   <>
-                    <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                      {num(item.price)} {item.currency ?? ""}
-                    </td>
                     <td className={cx(td, "whitespace-nowrap")}>
                       {item.incoterm || dash}
+                    </td>
+                    <td className={cx(td, "whitespace-nowrap tabular-nums")}>
+                      {item.currency ?? ""} {num(item.price)}
                     </td>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
                       {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}
@@ -645,6 +830,33 @@ export default async function BookingSelectionPage({
                 </td>
                 <td className={cx(td, "tabular-nums")}>
                   {num(item.cbmPerCarton)}
+                </td>
+                <td
+                  className={cx(
+                    td,
+                    "whitespace-nowrap tabular-nums",
+                    heavy && "bg-red-50 font-semibold text-red-700",
+                  )}
+                  title={
+                    heavy
+                      ? t("packing.weight.over", {
+                          limit: num(settings.cartonWeightLimitKg, 2),
+                        })
+                      : undefined
+                  }
+                  data-selection-carton-weight
+                  data-weight-over={heavy || undefined}
+                >
+                  {cartonKg === null ? (
+                    dash
+                  ) : (
+                    <>
+                      {t("packing.weight.value", { kg: num(cartonKg, 2) })}
+                      <span className="ml-1 text-[11px] font-normal text-zinc-500">
+                        {t(`packing.weight.kind.${piece!.kind}`)}
+                      </span>
+                    </>
+                  )}
                 </td>
                 {/* Uma medida por célula, do seu campo, com as casas gravadas;
                     sem valor, "—" só nela. A ordem da tabela lê o número da
@@ -746,6 +958,7 @@ export default async function BookingSelectionPage({
           names={itemNames}
           consultas={consultas}
         >
+          <BasketRelease formId={FORM} />
           <input type="hidden" name="filters" value={filterParams.toString()} />
           <input
             type="hidden"
@@ -753,6 +966,15 @@ export default async function BookingSelectionPage({
             value={list.map((r) => r.item.id).join(",")}
           />
           {costHint}
+          {currentConsulta && !restore ? (
+            <Alert tone="info">
+              <span data-selection-revise={currentConsulta.number}>
+                {t("consultaTerms.selection.notice", {
+                  n: currentConsulta.number,
+                })}
+              </span>
+            </Alert>
+          ) : null}
           {table}
           {/* Vencedor marcado: a barra com "Rever opções" e o card "Variações"
             (cores do Book do item) logo abaixo dele (dono, 14/11/2026). */}
@@ -788,7 +1010,9 @@ export default async function BookingSelectionPage({
                   ? item.sizeText
                   : num(item.capacityMl, 0),
               material: item.material,
+              weight: pieceWeightOf(item),
             }))}
+            weightLimit={settings.cartonWeightLimitKg}
             chosenItemId={chosenNow}
             savedColors={
               restore ? null : (current?.colorPlan?.included ?? null)
@@ -816,6 +1040,14 @@ export default async function BookingSelectionPage({
               cartons: t("colors.card.cartons"),
               cartonsOf: t("colors.card.cartonsOf", { color: "{color}" }),
               none: t("colors.none"),
+              calc: t("colors.card.calc"),
+              calcHint: t("colors.card.calcHint"),
+              calcPercent: t("colors.card.calcPercent"),
+              calcPick: t("colors.card.calcPick", { color: "{color}" }),
+              calcCol: t("colors.card.calcCol"),
+              calcNone: t("colors.card.calcNone"),
+              allInclude: t("colors.card.allInclude"),
+              allCalc: t("colors.card.allCalc"),
             }}
           />
 
@@ -838,6 +1070,10 @@ export default async function BookingSelectionPage({
                     restore ? restore.schedule : (current?.schedule ?? null)
                   }
                   chosenItemId={chosenNow}
+                  cartonWeightLimit={{
+                    kg: settings.cartonWeightLimitKg,
+                    block: settings.cartonWeightLimitMode === "block",
+                  }}
                   containerTypes={containerTypes}
                   items={list.map(({ item }) => ({
                     id: item.id,
@@ -893,6 +1129,13 @@ export default async function BookingSelectionPage({
                     none: t("colors.none"),
                     custom: t("colors.card.custom"),
                     reset: t("colors.card.reset"),
+                    cbm: t("colors.preview.cbm"),
+                    containers: t("colors.preview.containers", {
+                      container: "{container}",
+                    }),
+                    occupancy: t("colors.preview.occupancy", {
+                      container: "{container}",
+                    }),
                   }}
                   savedCartons={
                     restore ? restore.cartons : savedCartonsOf(current, list)
@@ -1217,11 +1460,16 @@ export default async function BookingSelectionPage({
                       </option>
                       {result.books.map((b) => (
                         <option key={b.number} value={b.number}>
-                          {t("supplierRequests.selection.filter.bookOption", {
-                            n: b.number,
-                            supplier: b.supplier || "—",
-                            pending: b.pending,
-                          })}
+                          {t(
+                            tab === "refused"
+                              ? "selectionRefuse.bookOption"
+                              : "supplierRequests.selection.filter.bookOption",
+                            {
+                              n: b.number,
+                              supplier: b.supplier || "—",
+                              pending: b.pending,
+                            },
+                          )}
                         </option>
                       ))}
                     </Select>
@@ -1229,7 +1477,9 @@ export default async function BookingSelectionPage({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-zinc-500">
-                    {t("supplierRequests.selection.filter.pendingOnly")}
+                    {tab === "refused"
+                      ? t("selectionRefuse.filterHint")
+                      : t("supplierRequests.selection.filter.pendingOnly")}
                   </span>
                   <span className="ml-auto flex gap-2">
                     <SubmitButton variant="secondary">
@@ -1276,6 +1526,14 @@ export default async function BookingSelectionPage({
                     group: t("supplierRequests.selection.basket.group"),
                     clear: t("supplierRequests.selection.basket.clear"),
                     limit: t("supplierRequests.selection.basket.limit"),
+                  }}
+                  // Recusar na Seleção (dono, 08/12/2026): os marcados vão
+                  // para a aba Recusados.
+                  refuseLabels={{
+                    action: t("selectionRefuse.action"),
+                    pending: t("selectionRefuse.pending"),
+                    ask: t("selectionRefuse.ask"),
+                    offline: t("bookingLots.bulk.offline"),
                   }}
                 />
               </>
@@ -1638,20 +1896,108 @@ export default async function BookingSelectionPage({
                 )}
               </Card>
             </>
+          ) : tab === "refused" ? (
+            <Card>
+              <RefusedItems
+                t={t}
+                rows={listRows}
+                total={result.total}
+                userNames={refusedNames}
+                filtered={filtered}
+              />
+            </Card>
           ) : (
             <>
               <span id="requested" className="block scroll-mt-24" />
+              {rescheduled ? (
+                <Alert tone="success">
+                  {t("consultaSchedule.saved", {
+                    n: rescheduled[1],
+                    single: rescheduled[2],
+                  })}
+                </Alert>
+              ) : null}
               <Card>
                 {requestedCards.length ? (
                   <section data-selection-section="requested">
-                    <h3 className="mb-2 text-sm font-semibold text-zinc-800">
-                      {t("supplierRequests.selection.section.requested", {
-                        n: requestedCards.length,
-                      })}
-                    </h3>
+                    <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+                      <h3 className="text-sm font-semibold text-zinc-800">
+                        {t("supplierRequests.selection.section.requested", {
+                          n: shownRequested.length,
+                        })}
+                      </h3>
+                      {consultaNumbers.length ? (
+                        <RequestedConsultaFilter
+                          label={t("consultaDesk.filter")}
+                          value={consultaPick === null ? "" : String(consultaPick)}
+                          options={[
+                            {
+                              value: "",
+                              label: t("consultaDesk.all"),
+                              href: consultaHref(null),
+                            },
+                            ...consultaNumbers.map((n) => ({
+                              value: String(n),
+                              label: t("consultaDesk.consultaN", { n }),
+                              href: consultaHref(n),
+                            })),
+                          ]}
+                        />
+                      ) : null}
+                    </div>
+                    {picked ? (
+                      <div
+                        className="mb-3 grid gap-2"
+                        data-consulta-picked={picked.number}
+                      >
+                        <p className="text-sm text-zinc-700">
+                          <Link
+                            href={`/app/supplier-requests/${picked.anchorId}`}
+                            className={linkClass}
+                          >
+                            {t("consultaDesk.consultaN", { n: picked.number })}
+                          </Link>
+                          {": "}
+                          <span data-consulta-picked-summary>
+                            {t("consultaDesk.summary", {
+                              n: picked.products,
+                              cartons: picked.cartons.toLocaleString(t.intl),
+                              cbm: picked.cbm.toLocaleString(t.intl, {
+                                maximumFractionDigits: 2,
+                              }),
+                            })}
+                            {picked.containers !== null
+                              ? ` · ${t("consultaDesk.containersN", {
+                                  n: picked.containers.toLocaleString(t.intl, {
+                                    maximumFractionDigits: 2,
+                                  }),
+                                  type: desk?.container?.code ?? "",
+                                })}`
+                              : ""}
+                          </span>
+                        </p>
+                        {picked.editable &&
+                        can(user, "supplierRequest.decide") ? (
+                          <ConsultaScheduleTools
+                            anchorId={picked.anchorId}
+                            back={consultaHref(picked.number)}
+                            firstDate={picked.firstDate}
+                            intervalDays={picked.intervalDays}
+                            labels={consultaScheduleLabels(t)}
+                          />
+                        ) : null}
+                      </div>
+                    ) : consultaNumbers.length &&
+                      can(user, "supplierRequest.decide") ? (
+                      <p className="mb-2 text-xs text-zinc-500">
+                        {t("consultaDesk.pickToAdjust")}
+                      </p>
+                    ) : null}
                     <RequestedGroups
                       t={t}
-                      cards={requestedCards}
+                      cards={shownRequested}
+                      stats={groupStats}
+                      containerCode={desk?.container?.code ?? null}
                       rows={requestedRows}
                       rmbPerUsd={rmbPerUsd}
                       hrefOf={groupHref}
@@ -1754,6 +2100,10 @@ function packingLabels(t: Translate) {
     combo: t("packing.combo", { variation: "{variation}", pack: "{pack}" }),
     unitOnly: t("packing.unitOnly"),
     bookCarton: t("packing.bookCarton", { n: "{n}" }),
+    priceCol: t("packing.price.col"),
+    priceHint: t("packing.price.hint", { price: "{price}" }),
+    priceOf: t("packing.price.of", { variation: "{variation}" }),
+    priceError: t("packing.price.error"),
     col: {
       photo: col("photo"),
       item: col("item"),
@@ -1768,6 +2118,16 @@ function packingLabels(t: Translate) {
       height: col("height"),
       capacity: col("capacity"),
       material: col("material"),
+    },
+    weight: {
+      carton: t("packing.weight.col.carton"),
+      pack: t("packing.weight.col.pack"),
+      gross: t("packing.weight.kind.gross"),
+      net: t("packing.weight.kind.net"),
+      value: t("packing.weight.value", { kg: "{kg}" }),
+      book: t("packing.weight.book", { kg: "{kg}" }),
+      hint: t("packing.weight.hint"),
+      over: t("packing.weight.over", { limit: "{limit}" }),
     },
   };
 }

@@ -405,7 +405,7 @@ export async function closeReceiving(
     "receiving.closed",
     "order",
     orderId,
-    `Recebimento encerrado; cliente: pago ${summary.customerPaid} de ${summary.customerTotal ?? "—"} ${summary.customerCurrency ?? ""}`,
+    `Recebimento encerrado; cliente: pago ${summary.customerCurrency ?? ""} ${summary.customerPaid} de ${summary.customerCurrency ?? ""} ${summary.customerTotal ?? "—"}`,
   );
   const team = await getStore().list("users", {
     filter: { role: ["admin", "operator"], active: true },

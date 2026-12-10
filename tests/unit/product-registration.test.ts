@@ -790,6 +790,9 @@ describe("tela Cadastrar produto", () => {
   }
 
   async function approveSample(id: string) {
+    // A aprovação fecha a amostragem (dono, 10/12/2026): nada a enviar.
+    const current = await getStore().get("supplier_requests", id);
+    if (current?.status === "approved") return;
     await sampling.addSamplingFile(supplierA, id, {
       file: new File([new Uint8Array([137, 80, 78, 71, 1])], "a.png", {
         type: "image/png",
@@ -800,11 +803,11 @@ describe("tela Cadastrar produto", () => {
     await sampling.reviewSampling(admin, id, "approve", null);
   }
 
-  it("rascunho antes da amostra; com ela aprovada, cadastra o produto com a ficha e sem Sankhya fica para enviar", async () => {
+  it("aprovada, já é para cadastrar mesmo com a amostra pendente; cadastra o produto com a ficha e sem Sankhya fica para enviar", async () => {
     const request = await approvedWithSample("REG-1");
-    // Antes da amostra: dá para gravar o rascunho, não para cadastrar.
+    // Amostra ainda pendente: o cadastro não espera por ela (dono, 10/12/2026).
     let ctx = await reg.registrationContext(admin, request.id);
-    expect(ctx?.state).toBe("waiting_sample");
+    expect(ctx?.state).toBe("to_register");
     expect(ctx?.values.supplierRef).toBeUndefined();
     expect(ctx?.values).toMatchObject({
       descrEn: "Registration mug 300ml",
@@ -824,23 +827,13 @@ describe("tela Cadastrar produto", () => {
         (r) => r.request.id === request.id,
       ),
     ).toMatchObject({
-      state: "waiting_sample",
+      state: "to_register",
       name: "Caneca Registro 300 ml",
     });
     const line = (
       await getStore().list("product_lines", { filter: { active: true } })
     )[0];
-    await expect(
-      reg.registerProduct(
-        admin,
-        request.id,
-        { descrPt: "Caneca Registro 300 ml", group: line.id },
-        [],
-      ),
-    ).rejects.toThrow("request_product_sampling_pending");
-
-    await approveSample(request.id);
-    // Pendência "Cadastrar o produto", no passo do menu.
+    // Pendência "Cadastrar o produto", no passo do menu, antes da amostra.
     expect(
       (await pendingTasksFor(admin)).some(
         (t) =>

@@ -592,6 +592,24 @@ export default async function MarketingKitPage({
                   </Field>
                 </div>
                 <div className="grid min-w-0 grid-cols-5 gap-3 @xl:col-span-3">
+                  <div className="col-span-2 min-w-0">
+                    <Field label={t("marketing.field.currency")}>
+                      {priceLocked ? (
+                        <input
+                          type="hidden"
+                          name="currency"
+                          value={kit.currency}
+                        />
+                      ) : null}
+                      <CurrencySelect
+                        name={priceLocked ? undefined : "currency"}
+                        value={kit.currency}
+                        t={t}
+                        required={!priceLocked}
+                        disabled={priceLocked}
+                      />
+                    </Field>
+                  </div>
                   <div className="col-span-3 min-w-0">
                     <Field
                       label={t("marketing.field.price")}
@@ -612,24 +630,6 @@ export default async function MarketingKitPage({
                         required={!priceLocked}
                         disabled={priceLocked}
                         defaultAmount={kit.price}
-                      />
-                    </Field>
-                  </div>
-                  <div className="col-span-2 min-w-0">
-                    <Field label={t("marketing.field.currency")}>
-                      {priceLocked ? (
-                        <input
-                          type="hidden"
-                          name="currency"
-                          value={kit.currency}
-                        />
-                      ) : null}
-                      <CurrencySelect
-                        name={priceLocked ? undefined : "currency"}
-                        value={kit.currency}
-                        t={t}
-                        required={!priceLocked}
-                        disabled={priceLocked}
                       />
                     </Field>
                   </div>
@@ -818,12 +818,12 @@ export default async function MarketingKitPage({
                           name="customerId"
                           value={kit.customerId ?? ""}
                         />
-                        <input type="hidden" name="price" value={kit.price} />
                         <input
                           type="hidden"
                           name="currency"
                           value={kit.currency}
                         />
+                        <input type="hidden" name="price" value={kit.price} />
                         <input
                           type="hidden"
                           name="pantone"

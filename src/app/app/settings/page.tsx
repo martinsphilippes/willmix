@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CARTON_WEIGHT_LIMIT_MAX } from "@/lib/carton-weight";
 import { redirect } from "next/navigation";
 import { QUOTE_SLA_MAX_DAYS, QUOTE_SLA_MIN_DAYS } from "@/lib/sla";
 import {
@@ -416,6 +417,37 @@ export default async function SettingsPage({
                   defaultValue={s.bookingMaxItems}
                   data-setting-booking-max-items
                 />
+              </Field>
+              <Field
+                label={t("packing.weight.setting.limit")}
+                hint={t("packing.weight.setting.limitHint")}
+              >
+                <Input
+                  name="cartonWeightLimitKg"
+                  type="number"
+                  min={0.001}
+                  max={CARTON_WEIGHT_LIMIT_MAX}
+                  step="any"
+                  defaultValue={s.cartonWeightLimitKg ?? ""}
+                  data-setting-carton-weight-limit
+                />
+              </Field>
+              <Field
+                label={t("packing.weight.setting.mode")}
+                hint={t("packing.weight.setting.modeHint")}
+              >
+                <Select
+                  name="cartonWeightLimitMode"
+                  defaultValue={s.cartonWeightLimitMode}
+                  data-setting-carton-weight-mode
+                >
+                  <option value="alert">
+                    {t("packing.weight.setting.mode.alert")}
+                  </option>
+                  <option value="block">
+                    {t("packing.weight.setting.mode.block")}
+                  </option>
+                </Select>
               </Field>
             </div>
           </Group>
@@ -1192,6 +1224,16 @@ export default async function SettingsPage({
             </div>
             <div className={grid}>
               <Field
+                label={t("settings.label.marketingKitCurrency")}
+                hint={t("operations.settings.hint.marketingKitCurrency")}
+              >
+                <CurrencySelect
+                  name="marketingKitCurrency"
+                  value={s.marketingKitCurrency}
+                  t={t}
+                />
+              </Field>
+              <Field
                 label={t("settings.label.marketingKitDefaultPrice")}
                 hint={t("operations.settings.hint.marketingKitDefaultPrice")}
               >
@@ -1201,16 +1243,6 @@ export default async function SettingsPage({
                   step="0.01"
                   min="0"
                   defaultValue={s.marketingKitDefaultPrice}
-                />
-              </Field>
-              <Field
-                label={t("settings.label.marketingKitCurrency")}
-                hint={t("operations.settings.hint.marketingKitCurrency")}
-              >
-                <CurrencySelect
-                  name="marketingKitCurrency"
-                  value={s.marketingKitCurrency}
-                  t={t}
                 />
               </Field>
             </div>

@@ -27,7 +27,7 @@ import {
   type MilestoneView,
 } from "@/lib/milestones";
 import { partyOfRole, turnTone, turnWaitingKey } from "@/lib/turn";
-import { itemPrices } from "@/lib/order-table";
+import { itemPrices, purchaseNumber } from "@/lib/order-table";
 import { itemLogistics } from "@/lib/services/item-logistics";
 import { milestonesOf } from "@/lib/services/milestones";
 import {
@@ -1241,6 +1241,8 @@ export default async function OrderPage({
     orderViews.find((v) => v.key === headMilestone)?.dueAt ??
     null;
   const itemSale = wellmix && canSeeMoney(user);
+  // Incoterm do pedido (o do Sankhya ou o da criação do pedido).
+  const itemIncoterm = order.incoterm ?? order.importTerms?.incoterm ?? null;
   const itemSalePrices = itemPrices(
     items.length === 1 ? (sourceRequest?.priceForecast ?? null) : null,
   );
@@ -2559,6 +2561,16 @@ export default async function OrderPage({
                   <Th>{itemHead("sla")}</Th>
                   {itemMedia ? <Th>{itemHead("code")}</Th> : null}
                   <Th>{itemHead("description")}</Th>
+                  {/* Compra (dono, 09/12/2026): Incoterm | Moeda | Valor. */}
+                  {purchasePrice ? (
+                    <>
+                      <Th>{itemHead("incoterm")}</Th>
+                      <Th>{itemHead("currency")}</Th>
+                      <Th className="text-right">
+                        {itemHead("purchasePrice")}
+                      </Th>
+                    </>
+                  ) : null}
                   {itemSale ? (
                     <>
                       <Th className="text-right">{itemHead("priceNoIpi")}</Th>
@@ -2578,12 +2590,7 @@ export default async function OrderPage({
                     <Th className="text-right">{itemHead("cbm")}</Th>
                   ) : null}
                   {purchasePrice ? (
-                    <>
-                      <Th className="text-right">
-                        {t("orderView.col.unitPrice")}
-                      </Th>
-                      <Th className="text-right">{t("orderView.col.total")}</Th>
-                    </>
+                    <Th className="text-right">{t("orderView.col.total")}</Th>
                   ) : null}
                   <Th />
                 </tr>
@@ -2674,6 +2681,30 @@ export default async function OrderPage({
                           intl={t.intl}
                         />
                       </Td>
+                      {purchasePrice ? (
+                        <>
+                          <Td
+                            className="whitespace-nowrap"
+                            data-order-item-incoterm
+                          >
+                            {itemIncoterm ?? "—"}
+                          </Td>
+                          <Td
+                            className="whitespace-nowrap"
+                            data-order-item-currency
+                          >
+                            {order.fobCurrency ?? "—"}
+                          </Td>
+                          <Td
+                            className="whitespace-nowrap text-right tabular-nums"
+                            data-order-item-purchase-price
+                          >
+                            {i.unitPrice !== null
+                              ? purchaseNumber(i.unitPrice, t.intl)
+                              : "—"}
+                          </Td>
+                        </>
+                      ) : null}
                       {itemSale ? (
                         <>
                           <Td className="text-right">—</Td>
@@ -2721,11 +2752,6 @@ export default async function OrderPage({
                       ) : null}
                       {purchasePrice ? (
                         <>
-                          <Td className="whitespace-nowrap text-right tabular-nums">
-                            {i.unitPrice !== null
-                              ? formatMoney(i.unitPrice, order.fobCurrency, t)
-                              : "—"}
-                          </Td>
                           <Td className="whitespace-nowrap text-right tabular-nums">
                             {i.unitPrice !== null
                               ? formatMoney(
@@ -3935,6 +3961,13 @@ export default async function OrderPage({
                   className="grid gap-2 border-t border-zinc-200 p-3 sm:grid-cols-2 lg:grid-cols-[10rem_8rem_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end"
                 >
                   <input type="hidden" name="orderId" value={order.id} />
+                  <Field label={t("common.currency")}>
+                    <CurrencySelect
+                      name="currency"
+                      value={finance.sellCurrency}
+                      t={t}
+                    />
+                  </Field>
                   <Field label={t("orders.value")}>
                     <MoneyInput
                       locale={t.intl}
@@ -3943,13 +3976,6 @@ export default async function OrderPage({
                       required
                       defaultAmount={finance.receivable}
                       className="w-full"
-                    />
-                  </Field>
-                  <Field label={t("common.currency")}>
-                    <CurrencySelect
-                      name="currency"
-                      value={finance.sellCurrency}
-                      t={t}
                     />
                   </Field>
                   <Field label={t("finance.method")}>
@@ -4296,6 +4322,9 @@ export default async function OrderPage({
                       <Textarea name="reason" required rows={2} />
                     </Field>
                   </div>
+                  <Field label={t("common.currency")}>
+                    <CurrencySelect name="currency" value="BRL" t={t} />
+                  </Field>
                   <Field label={t("orders.value")}>
                     <MoneyInput
                       locale={t.intl}
@@ -4304,9 +4333,6 @@ export default async function OrderPage({
                       required
                       className="w-full"
                     />
-                  </Field>
-                  <Field label={t("common.currency")}>
-                    <CurrencySelect name="currency" value="BRL" t={t} />
                   </Field>
                   <Field label={t("orders.penalty.responsible")}>
                     <Select search name="responsiblePartyId" defaultValue="">

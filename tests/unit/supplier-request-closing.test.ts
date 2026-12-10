@@ -52,12 +52,12 @@ describe("requestClosed", () => {
     ).toBe(true);
   });
 
-  it("aprovada com a amostra pendente continua em andamento (dono, 24/11/2026)", () => {
-    expect(requestClosed([row({ sampling: sample("pending") })])).toBe(false);
-    expect(requestClosed([row({ sampling: sample("submitted") })])).toBe(false);
-    expect(requestClosed([row({ sampling: sample("rejected") })])).toBe(false);
-    // Aprovada antes da etapa existir (sem amostragem gravada): pendente.
-    expect(requestClosed([row({ sampling: null })])).toBe(false);
+  it("aprovada: a amostragem fecha e a consulta encerra (dono, 10/12/2026)", () => {
+    // Antes (24/11/2026), a aprovada com a amostra pendente seguia em andamento.
+    expect(requestClosed([row({ sampling: sample("pending") })])).toBe(true);
+    expect(requestClosed([row({ sampling: sample("submitted") })])).toBe(true);
+    expect(requestClosed([row({ sampling: sample("rejected") })])).toBe(true);
+    expect(requestClosed([row({ sampling: null })])).toBe(true);
     // Sem "Necessita amostragem" (o padrão desde 27/11/2026), nada espera
     // a amostra: encerrada.
     expect(requestClosed([row({ sampling: null, samplingNeed: null })])).toBe(
@@ -75,13 +75,14 @@ describe("requestClosed", () => {
     expect(
       requestClosed([row({ sampling: sample("pending"), orderId: "o1" })]),
     ).toBe(true);
-    // Um produto com a amostra pendente segura a solicitação inteira.
+    // Um produto aprovado com a amostra pendente não segura mais a
+    // solicitação (dono, 10/12/2026).
     expect(
       requestClosed([
         row({ id: "a" }),
         row({ id: "b", sampling: sample("pending") }),
       ]),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 
@@ -100,9 +101,9 @@ describe("requestOrderState", () => {
       requestOrderState([row({ id: "a" }), row({ id: "b", productId: null })]),
     ).toEqual({ kind: "missingProduct", missing: 1 });
   });
-  it("amostra ainda não aprovada", () => {
+  it("amostra ainda não aprovada não espera mais (dono, 10/12/2026)", () => {
     expect(requestOrderState([row({ sampling: sample("submitted") })])).toEqual(
-      { kind: "waitingSample", waiting: 1 },
+      { kind: "ready", requestIds: ["r1"] },
     );
   });
   it("já em pedido ou sem aprovados", () => {

@@ -127,9 +127,20 @@ async function packingPlan(
     .map((v) => {
       const label = rules.cleanVariation(v.label);
       const fromBook = book.get(label.toLocaleLowerCase("pt-BR"));
-      return !v.custom && fromBook
-        ? { label: fromBook, custom: false }
-        : { label, custom: true };
+      // Preço por peça da variação (dono, 08/12/2026); só quando digitado.
+      const price =
+        typeof v.price === "number" &&
+        Number.isFinite(v.price) &&
+        v.price > 0 &&
+        v.price <= 1e9
+          ? Math.round(v.price * 1e6) / 1e6
+          : null;
+      return {
+        ...(!v.custom && fromBook
+          ? { label: fromBook, custom: false }
+          : { label, custom: true }),
+        ...(price !== null ? { price } : {}),
+      };
     })
     .filter((v) => v.label);
   const clean = { ...input, variations };
@@ -234,6 +245,24 @@ export async function saveSelectionGroup(
     user,
     items.map((i) => i.lotId),
   );
+  // Peso da caixa master (dono, 09/12/2026; "Peso da caixa na Seleção"): com
+  // o limite das Configurações no modo impedimento, a escolha não é gravada
+  // com a caixa final (a alterada ou a do Book) acima dele.
+  {
+    const { getSettings } = await import("@/lib/settings");
+    const { overCartonLimit, pieceWeightOf, weightOf } =
+      await import("@/lib/carton-weight");
+    const settings = await getSettings();
+    const carton = input.packing?.carton ?? chosen.masterCartonQty;
+    if (
+      settings.cartonWeightLimitMode === "block" &&
+      overCartonLimit(
+        weightOf(pieceWeightOf(chosen), carton),
+        settings.cartonWeightLimitKg,
+      )
+    )
+      throw new SupplierRequestError("selection_carton_weight");
+  }
   const schedule = input.schedule?.items.length ? input.schedule : null;
   const quantity = schedule
     ? scheduleTotal(schedule)
@@ -663,9 +692,268 @@ export async function lotUploadedByWellmix(
 export async function saveAndOpenSelectionGroup(
   user: User,
   input: SaveSelectionGroupInput,
-): Promise<{ group: SelectionGroup; opened: OpenGroupRequestsResult }> {
+): Promise<{
+  group: SelectionGroup;
+  opened: OpenGroupRequestsResult;
+  /** Refazer a Seleção de uma escolha já na Consulta (dono, 08/12/2026). */
+  revised?: GroupRevision;
+}> {
+  // A escolha já está numa Consulta (book da Wellmix): gravar de novo
+  // atualiza os itens dela em vez de abrir outros.
+  const previous = await requestedGroupsFor(input);
+  if (previous.groups.length) {
+    if (previous.requests.some((r) => r.orderId))
+      throw new SupplierRequestError("selection_group_ordered");
+    const group = await saveSelectionGroup(user, input);
+    const revised = await reviseGroupRequests(user, group, previous);
+    return {
+      group,
+      opened: {
+        opened: [...revised.updated, ...revised.opened],
+        failed: [],
+        strategy: [],
+      },
+      revised,
+    };
+  }
   const group = await saveSelectionGroup(user, input);
   return { group, opened: await openGroupRequests(user, [group.id]) };
+}
+
+/** O que a revisão da Seleção fez nos itens da Consulta. */
+export interface GroupRevision {
+  /** Itens que ficaram (mudados ou não), já como estão. */
+  updated: SupplierRequest[];
+  /** Quantos dos que ficaram mudaram de fato. */
+  changed: number;
+  opened: SupplierRequest[];
+  cancelled: SupplierRequest[];
+}
+
+/** Situações em que o item está na Consulta (o cancelado e o recusado, não). */
+const IN_CONSULTA = new Set(["open", "answered", "approved"]);
+
+/**
+ * As escolhas já enviadas à Consulta (book da Wellmix, com solicitação) cujo
+ * item escolhido (o que está na Consulta) faz parte da que vai ser gravada, e
+ * os itens delas na Consulta: a mesma regra da tela, que só avisa "Esta
+ * escolha já está na Consulta" nesse caso (`groupForBlock`). Ter só uma
+ * alternativa em comum não é refazer aquela escolha: a nova abre (ou entra na
+ * consulta conjunta) sem cancelar nada. O book do parceiro (que foi para a
+ * Estratégia) fica de fora.
+ */
+async function requestedGroupsFor(input: SaveSelectionGroupInput): Promise<{
+  groups: SelectionGroup[];
+  requests: SupplierRequest[];
+}> {
+  const store = getStore();
+  const mine = new Set([input.chosenItemId, ...input.itemIds]);
+  const requested = await schemaSafe(
+    () => store.list("selection_groups", { filter: { status: "requested" } }),
+    outdated,
+  );
+  const groups = requested.filter(
+    (g) =>
+      !g.demandIds?.length &&
+      (g.supplierRequestId || g.supplierRequestIds?.length) &&
+      mine.has(g.chosenItemId),
+  );
+  if (!groups.length) return { groups: [], requests: [] };
+  const ids = [
+    ...new Set(
+      groups.flatMap((g) =>
+        g.supplierRequestIds?.length
+          ? g.supplierRequestIds
+          : g.supplierRequestId
+            ? [g.supplierRequestId]
+            : [],
+      ),
+    ),
+  ];
+  const requests = ids.length
+    ? await store.list("supplier_requests", { filter: { id: ids } })
+    : [];
+  const live = requests.filter((r) => IN_CONSULTA.has(r.status));
+  // Tudo cancelado ou recusado: a escolha abre de novo, como sempre.
+  return live.length
+    ? { groups, requests: live }
+    : { groups: [], requests: [] };
+}
+
+/**
+ * Refazer a Seleção (dono, 08/12/2026; docs/SUPPLIER_REQUESTS.md, "Refazer
+ * a Seleção"): cada combinação que já estava na Consulta é atualizada no
+ * mesmo item (o que mudar volta para o fornecedor responder), a que saiu fica
+ * Cancelada com o motivo e a nova entra na mesma consulta. O preço digitado
+ * na Consulta continua, a não ser que a Seleção digite o da variação.
+ */
+async function reviseGroupRequests(
+  user: User,
+  group: SelectionGroup,
+  previous: { groups: SelectionGroup[]; requests: SupplierRequest[] },
+): Promise<GroupRevision> {
+  const store = getStore();
+  const chosen = await store.get("booking_items", group.chosenItemId);
+  if (!chosen) throw new SupplierRequestError("not_found");
+  const skus = await groupSkus(group, chosen);
+  const rules = await import("@/lib/selection-packing");
+  const { supplierRequestItemOf } = await import("@/lib/supplier-requests");
+  const { applyRequestTerms } = await import("./supplier-request-terms");
+  const { writeDecision, jointConsultaKey } =
+    await import("./supplier-requests");
+  const keyOf = (v: { key: string } | null | undefined) => v?.key ?? "";
+  const left = [...previous.requests];
+  const matched: Array<{ sku: GroupSku; request: SupplierRequest | null }> =
+    skus.map((sku) => {
+      const i = left.findIndex(
+        (r) =>
+          r.bookingItemId === chosen.id &&
+          keyOf(r.variant) === keyOf(sku.variant),
+      );
+      return { sku, request: i >= 0 ? left.splice(i, 1)[0] : null };
+    });
+  // Variação trocada (dono, 10/12/2026): a combinação nova ocupa o item de
+  // uma que saiu, do mesmo produto (de preferência a mesma embalagem), em vez
+  // de cancelar um e abrir outro. A conversa e o histórico do item seguem; a
+  // troca volta para o fornecedor responder. Só cancela o que sobrar.
+  for (const pick of [
+    (r: SupplierRequest, sku: GroupSku) =>
+      (r.variant?.units ?? 1) === (sku.variant?.units ?? 1),
+    () => true,
+  ])
+    for (const m of matched) {
+      if (m.request) continue;
+      const i = left.findIndex(
+        (r) => r.bookingItemId === chosen.id && pick(r, m.sku),
+      );
+      if (i >= 0) m.request = left.splice(i, 1)[0];
+    }
+  const revision: GroupRevision = {
+    updated: [],
+    changed: 0,
+    opened: [],
+    cancelled: [],
+  };
+  // Primeiro as que saíram (a combinação nova pode ocupar o mesmo item). O
+  // motivo fica gravado em português, como os outros textos do servidor (a
+  // tela traduz).
+  for (const r of left)
+    revision.cancelled.push(
+      await writeDecision(user, r, "cancelled", "Saiu na revisão da Seleção"),
+    );
+  const alternatives = group.itemIds.filter((i) => i !== chosen.id);
+  const linkArt = async (art: string | null | undefined, requestId: string) => {
+    if (!art) return;
+    await store
+      .update("documents", art, { supplierRequestId: requestId })
+      .catch((error: unknown) =>
+        console.error("reviseGroupRequests: arte da combinação", error),
+      );
+  };
+  for (const { sku, request } of matched.filter((m) => m.request)) {
+    const r = request!;
+    const typed = sku.variant
+      ? rules.variationPrice(group.packing ?? {}, sku.variant.variation)
+      : null;
+    // A cópia do item da Seleção; o preço da Consulta fica, a não ser que a
+    // Seleção tenha digitado o da variação.
+    const snapshot = sku.snapshot ?? supplierRequestItemOf(chosen);
+    const item =
+      typed !== null ? snapshot : { ...snapshot, price: r.item.price };
+    const { request: updated, changed } = await applyRequestTerms(
+      user,
+      r,
+      {
+        item,
+        quantity: sku.quantity,
+        schedule: sku.schedule,
+        colorPlan: sku.colorPlan,
+        ...(sku.variant ? { variant: sku.variant } : {}),
+        alternativeItemIds: alternatives,
+      },
+      "selection",
+    );
+    if (sku.variant?.artDocumentId !== r.variant?.artDocumentId)
+      await linkArt(sku.variant?.artDocumentId, r.id);
+    revision.updated.push(updated);
+    if (changed) revision.changed++;
+  }
+  // As novas entram na mesma consulta (o lote dos itens que ficaram).
+  const lot = await store.get("booking_lots", chosen.lotId);
+  const anchor = [...revision.updated, ...previous.requests].find(
+    (r) => r.batchId,
+  );
+  const batches = new Map<string, SupplierRequestBatch>();
+  if (anchor?.batchId && lot)
+    batches.set(jointConsultaKey(anchor.supplierId, lot.familyCode ?? null), {
+      id: anchor.batchId,
+      number: anchor.number,
+    });
+  for (const { sku } of matched.filter((m) => !m.request)) {
+    const opened = await openSupplierRequest(
+      user,
+      {
+        itemId: chosen.id,
+        alternativeIds: alternatives,
+        needs: group.needs,
+        searchQuery: null,
+        quantity: sku.quantity,
+        schedule: sku.schedule,
+        colorPlan: sku.colorPlan,
+        ...(sku.variant
+          ? { snapshot: sku.snapshot, variant: sku.variant }
+          : {}),
+      },
+      batches,
+    );
+    await linkArt(sku.variant?.artDocumentId, opened.id);
+    revision.opened.push(opened);
+  }
+  const all = [...revision.updated, ...revision.opened];
+  const now = new Date().toISOString();
+  await store.update("selection_groups", group.id, {
+    status: "requested",
+    supplierRequestId: all[0]?.id ?? null,
+    ...(all.length > 1 ? { supplierRequestIds: all.map((r) => r.id) } : {}),
+    requestedAt: now,
+    updatedByUserId: user.id,
+  });
+  for (const old of previous.groups)
+    if (old.id !== group.id)
+      await store.update("selection_groups", old.id, {
+        status: "replaced",
+        updatedByUserId: user.id,
+      });
+  // Os novos: o aviso de sempre ao fornecedor (os mudados já avisaram).
+  if (revision.opened.length) {
+    const { notify } = await import("./notifications");
+    const [first] = revision.opened;
+    await notify(
+      { role: "supplier", partyId: first.supplierId },
+      {
+        link: `/app/supplier-requests/${first.id}`,
+        kind: "action",
+        text: (tr) => ({
+          subject: tr("supplierRequests.notify.open.subject", {
+            n: first.number,
+          }),
+          body: tr("supplierRequests.notify.open.bodyMany", {
+            n: first.number,
+            products: revision.opened.length,
+            qty: revision.opened.reduce((n, r) => n + r.quantity, 0),
+          }),
+        }),
+      },
+    ).catch((error) => console.error("notify(selection.revise)", error));
+  }
+  await audit(
+    user,
+    "selection_group.revise",
+    "selection_group",
+    group.id,
+    `Revisão da Seleção: ${revision.changed} item(ns) mudaram, ${revision.opened.length} entraram e ${revision.cancelled.length} foram cancelados na consulta${all[0] ? ` nº ${all[0].number}` : ""}`,
+  );
+  return revision;
 }
 
 /**

@@ -205,16 +205,7 @@ export function ItemForm({
           )}
         >
           {showPrice ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,9rem)] @2xl:col-span-2">
-              <Field label={t("common.price")}>
-                <MoneyInput
-                  locale={t.intl}
-                  name="price"
-                  watchField="currency"
-                  defaultAmount={item?.price ?? null}
-                  decimals={4}
-                />
-              </Field>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @2xl:col-span-2">
               <Field label={t("common.currency")}>
                 <Select
                   name="currency"
@@ -227,6 +218,15 @@ export function ItemForm({
                     </option>
                   ))}
                 </Select>
+              </Field>
+              <Field label={t("common.price")}>
+                <MoneyInput
+                  locale={t.intl}
+                  name="price"
+                  watchField="currency"
+                  defaultAmount={item?.price ?? null}
+                  decimals={4}
+                />
               </Field>
             </div>
           ) : null}

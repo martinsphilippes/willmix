@@ -171,6 +171,10 @@ import * as divergenceLots from "./divergence-lots";
 import * as purchaseRounds from "./purchase-rounds";
 import * as colorVariants from "./color-variants";
 import * as selectionPacking from "./selection-packing";
+import * as consultaTerms from "./consulta-terms";
+import * as consultaVariant from "./consulta-variant";
+import * as consultaDesk from "./consulta-desk";
+import * as consultaList from "./consulta-list";
 import * as selectionWork from "./selection-work";
 import * as supplierPrimacy from "./supplier-primacy";
 import * as aiReferences from "./ai-references";
@@ -193,6 +197,7 @@ import * as requestScreens from "./request-screens";
 import * as deliverySchedule from "./delivery-schedule";
 import * as economicGroups from "./economic-groups";
 import * as training from "./training";
+import * as portalTabs from "./portal-tabs";
 import * as profileView from "./profile-view";
 import * as projectManagement from "./project-management";
 import * as bookWork from "./book-work";
@@ -373,6 +378,10 @@ export const modulesPt = {
   ...purchaseRounds.pt,
   ...colorVariants.pt,
   ...selectionPacking.pt,
+  ...consultaTerms.pt,
+  ...consultaVariant.pt,
+  ...consultaDesk.pt,
+  ...consultaList.pt,
   ...selectionWork.pt,
   ...supplierPrimacy.pt,
   ...aiReferences.pt,
@@ -392,6 +401,7 @@ export const modulesPt = {
   ...deliverySchedule.pt,
   ...economicGroups.pt,
   ...training.pt,
+  ...portalTabs.pt,
   ...profileView.pt,
   ...projectManagement.pt,
   ...bookWork.pt,
@@ -581,6 +591,10 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...purchaseRounds.en,
   ...colorVariants.en,
   ...selectionPacking.en,
+  ...consultaTerms.en,
+  ...consultaVariant.en,
+  ...consultaDesk.en,
+  ...consultaList.en,
   ...selectionWork.en,
   ...supplierPrimacy.en,
   ...aiReferences.en,
@@ -600,6 +614,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...deliverySchedule.en,
   ...economicGroups.en,
   ...training.en,
+  ...portalTabs.en,
   ...profileView.en,
   ...projectManagement.en,
   ...bookWork.en,
@@ -789,6 +804,10 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...purchaseRounds.zh,
   ...colorVariants.zh,
   ...selectionPacking.zh,
+  ...consultaTerms.zh,
+  ...consultaVariant.zh,
+  ...consultaDesk.zh,
+  ...consultaList.zh,
   ...selectionWork.zh,
   ...supplierPrimacy.zh,
   ...aiReferences.zh,
@@ -808,6 +827,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...deliverySchedule.zh,
   ...economicGroups.zh,
   ...training.zh,
+  ...portalTabs.zh,
   ...profileView.zh,
   ...projectManagement.zh,
   ...bookWork.zh,

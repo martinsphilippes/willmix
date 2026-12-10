@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Input, Table, Td, Th, cx, linkClass } from "@/components/ui";
 import { CompositionSourceProvider } from "@/components/composition-source";
+import { alignRoundsByDate } from "@/lib/consulta-rounds";
 import {
   ContainerComposition,
   ContainerOccupancyGate,
@@ -133,19 +134,26 @@ export function InquiryOrderLines({
     picked.some((l) => pick(load(l)) === null)
       ? null
       : picked.reduce((s, l) => s + (pick(load(l)) ?? 0), 0);
-  // A carga dos marcados para a Composição de containers (as entregas na
-  // ordem da programação; a única, na primeira).
+  // A carga dos marcados para a Composição de containers: as entregas somam
+  // pela data, como na Seleção e na Consulta (dono, 10/12/2026); a única, na
+  // primeira.
   const container = occupancy?.container ?? null;
-  const loads: RowLoad[] = picked.map((l) => ({
+  const aligned = alignRoundsByDate(
+    picked.map((l) => ({
+      pieces: quantities(l),
+      dates: l.rounds?.map((r) => r.date) ?? [],
+    })),
+  );
+  const loads: RowLoad[] = picked.map((l, i) => ({
     key: l.id,
     name: `${l.label} · ${l.name}`,
     masterCartonQty: l.masterQty,
     cbmPerCarton: l.cbmPerCarton,
-    pieces: quantities(l),
+    pieces: aligned.pieces[i],
     containerCode: container?.code ?? null,
     capacityCbm: container?.capacityCbm ?? null,
   }));
-  const source = { loads, dates: [] as string[] };
+  const source = { loads, dates: aligned.dates };
   const mixed = new Set(picked.map((l) => l.scheduleKey)).size > 1;
   const currencies = [...new Set(picked.map((l) => l.currency ?? ""))];
   const warnings = [
@@ -173,8 +181,8 @@ export function InquiryOrderLines({
             <Th>{labels.include}</Th>
             <Th>{labels.number}</Th>
             <Th>{labels.product}</Th>
-            {showPrice ? <Th>{labels.price}</Th> : null}
             <Th>{labels.incoterm}</Th>
+            {showPrice ? <Th>{labels.price}</Th> : null}
             <Th>{labels.moq}</Th>
             <Th>{labels.leadTime}</Th>
             <Th>{labels.perCarton}</Th>
@@ -236,12 +244,12 @@ export function InquiryOrderLines({
                     </span>
                   </span>
                 </Td>
+                <Td className="whitespace-nowrap">{l.incoterm ?? "—"}</Td>
                 {showPrice ? (
                   <Td className="whitespace-nowrap tabular-nums">
-                    {num(l.price)} {l.currency ?? ""}
+                    {l.currency ?? ""} {num(l.price)}
                   </Td>
                 ) : null}
-                <Td className="whitespace-nowrap">{l.incoterm ?? "—"}</Td>
                 <Td className="whitespace-nowrap tabular-nums">
                   {num(l.moq, 0)}
                 </Td>
@@ -344,7 +352,7 @@ export function InquiryOrderLines({
                     className="whitespace-nowrap tabular-nums"
                     data-inquiry-order-line-total={l.id}
                   >
-                    {num(x.total, 2)} {x.total === null ? "" : l.currency}
+                    {x.total === null ? "" : l.currency} {num(x.total, 2)}
                   </Td>
                 ) : null}
               </tr>
@@ -378,10 +386,10 @@ export function InquiryOrderLines({
                 data-inquiry-order-total
               >
                 {currencies.length === 1
-                  ? `${num(
+                  ? `${currencies[0]} ${num(
                       sum((x) => x.total),
                       2,
-                    )} ${currencies[0]}`
+                    )}`
                   : "—"}
               </Td>
             ) : null}
