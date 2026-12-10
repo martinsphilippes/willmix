@@ -672,6 +672,15 @@ export default async function BookingLotPage({
                           : "text"
                     }
                     label={colLabel(c.field)}
+                    quick={
+                      c.field === "powerDetail"
+                        ? {
+                            value: NO_POWER_DETAIL,
+                            label: NO_POWER_DETAIL,
+                            title: t("bookingLots.item.noPower"),
+                          }
+                        : undefined
+                    }
                     options={
                       c.kind === "incoterm"
                         ? SHEET_INCOTERMS

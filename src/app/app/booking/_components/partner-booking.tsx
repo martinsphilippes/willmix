@@ -819,6 +819,15 @@ function PreparingItems({
                         field={field}
                         kind={bulkKind(field)}
                         label={colLabel(field)}
+                        quick={
+                          field === "powerDetail"
+                            ? {
+                                value: NO_POWER_DETAIL,
+                                label: NO_POWER_DETAIL,
+                                title: t("bookingLots.item.noPower"),
+                              }
+                            : undefined
+                        }
                         options={
                           field === "incoterm"
                             ? SHEET_INCOTERMS
