@@ -90,6 +90,24 @@ em uso" mostra qual vale.
 - O primeiro a abrir uma tela com textos novos espera alguns segundos pela IA;
   os textos aparecem no original e trocam quando a tradução chega.
 - Nomes próprios, marcas e códigos ficam como estão (regra do prompt).
+
+## Nomes de pessoas e logins (dono, 10/12/2026)
+
+O login "Well" aparecia como "Bem". Agora nome de pessoa e login nunca são
+traduzidos, nem quando são uma palavra comum:
+
+- O servidor conhece o nome e o e-mail de cada login (a parte antes do @
+  também), lidos da tabela `users` e guardados por 10 minutos
+  (`buildNameIndex`, `src/lib/auto-translate.ts`).
+- Texto que é só o nome ou o login (com pontuação ou números em volta) fica
+  como está, sem a IA e antes do cache, então a tradução antiga guardada
+  ("Well" → "Bem") deixa de aparecer (`isOnlyNames`).
+- Dentro de um texto, o nome vai à IA como marca (⟪0⟫, ⟪1⟫…) e volta igual;
+  a tradução que perde a marca não vale (`protectNames`, `restoreNames`).
+- O prompt da tela e o do chat dizem para nunca traduzir nome de pessoa nem
+  de usuário.
+- A memória da aba mudou de chave (`wm-auto-tr2:`), para esquecer as
+  traduções antigas de nomes.
 - Documentos gerados (PDF, planilha exportada) não passam por esta tradução.
 - O valor dentro das caixas de texto não é trocado (só o balão).
 
