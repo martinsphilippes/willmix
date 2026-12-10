@@ -158,7 +158,7 @@ describe("serviço", () => {
     ).toBe(2);
   });
 
-  it("nome de pessoa e login não são traduzidos (dono, 10/12/2026)", async () => {
+  it("nome de pessoa, login e empresa não são traduzidos (dono, 10/12/2026)", async () => {
     await getStore().create("users", {
       ...USER_EXTRA_DEFAULTS,
       email: "well@wellmix.example",
@@ -170,18 +170,47 @@ describe("serviço", () => {
       active: true,
       importerId: null,
     });
+    await getStore().create("parties", {
+      type: "customer",
+      name: "Casa Bonita Utilidades",
+      legalName: "CASA BONITA UTILIDADES DOMESTICAS LTDA",
+      country: "BR",
+      email: null,
+      phone: null,
+      taxId: null,
+      notes: null,
+      active: true,
+    } as never);
     resetNameIndex();
     const { adapter, calls } = fakeAi();
     const r = await translateScreenTexts(
       "zh",
-      ["Well", "Well · well@wellmix.example", "Aprovado por Well em 3 dias"],
+      [
+        "Well",
+        "Well · well@wellmix.example",
+        "Aprovado por Well em 3 dias",
+        "CASA BONITA UTILIDADES DOMESTICAS LTDA",
+        "Pedido da Casa Bonita Utilidades enviado",
+        "The product works well",
+      ],
       { adapter },
     );
     // Só o nome (ou o login): fica, sem a IA.
     expect(r.results["Well"]).toBeNull();
     expect(r.results["Well · well@wellmix.example"]).toBeNull();
     // Dentro do texto, o nome vai à IA como marca e volta igual.
-    expect(calls).toEqual([["Aprovado por ⟪0⟫ em ⟦0⟧ dias"]]);
+    expect(r.results["CASA BONITA UTILIDADES DOMESTICAS LTDA"]).toBeNull();
+    // "well" minúsculo no inglês não é o login "Well".
+    expect(calls).toEqual([
+      [
+        "Aprovado por ⟪0⟫ em ⟦0⟧ dias",
+        "Pedido da ⟪0⟫ enviado",
+        "The product works well",
+      ],
+    ]);
+    expect(r.results["Pedido da Casa Bonita Utilidades enviado"]).toBe(
+      "[en] Pedido da Casa Bonita Utilidades enviado",
+    );
     expect(r.results["Aprovado por Well em 3 dias"]).toBe(
       "[en] Aprovado por Well em 3 dias",
     );
