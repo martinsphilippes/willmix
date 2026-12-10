@@ -250,6 +250,24 @@ test("Book: cabeçalho congelado e Carregar nas linhas 2, 5 e 8 (desktop)", asyn
     line(page, 2).locator('[data-booking-item-field$=":material"]'),
   ).toHaveValue("glass");
 
+  // Função / bateria / 110 / 220: o botão N/A põe "N/A" no campo em massa e
+  // o Carregar grava nas marcadas (1 e 3).
+  const power = head(page).locator('[data-bulk-field="powerDetail"]');
+  await head(page).locator("[data-bulk-quick]").click();
+  await expect(power).toHaveValue("N/A");
+  await expect(head(page).locator("[data-bulk-quick]")).toHaveCount(0);
+  await head(page).locator("[data-bulk-load]").click();
+  await expect(head(page).locator('[data-bulk-status="ok"]')).toContainText(
+    "Itens atualizados: 2.",
+  );
+  for (const n of [1, 3])
+    await expect(
+      line(page, n).locator('[data-booking-item-field$=":powerDetail"]'),
+    ).toHaveValue("N/A");
+  await expect(
+    line(page, 2).locator('[data-booking-item-field$=":powerDetail"]'),
+  ).toHaveValue("USB");
+
   // A caixa do cabeçalho: com algumas marcadas (estado misto) desmarca
   // todas; sem nenhuma, marca todas; de novo, desmarca.
   const all = head(page).locator("[data-bulk-select-all]");
