@@ -655,11 +655,11 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   // Marcada, a amostragem abre, esperando o responsável pelo booking.
   await expect(page.locator("[data-sampling=pending]")).toBeVisible();
   await expect(page.locator("[data-sampling-upload]")).toHaveCount(0);
-  // O pedido de compra só depois da amostra aprovada (o cadastro não espera,
-  // dono, 10/12/2026); prazo de 1 dia.
-  await expect(
-    page.locator("[data-request-product-waits-sample]"),
-  ).toBeVisible();
+  // Aprovada, nada espera a amostra (dono, 10/12/2026): nem o cadastro nem o
+  // pedido de compra; a amostragem segue com o prazo de 1 dia.
+  await expect(page.locator("[data-request-product-waits-sample]")).toHaveCount(
+    0,
+  );
   await expect(page.locator("[data-request-product-create]")).toHaveCount(0);
   await expect(page.locator("[data-sampling-due=ok]")).toBeVisible();
   // Vez (dono, 24/11/2026): aprovada, a vez é do fornecedor enviar a

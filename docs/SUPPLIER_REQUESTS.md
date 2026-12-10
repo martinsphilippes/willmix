@@ -541,3 +541,33 @@ Sem coluna nova. Textos em `src/i18n/modules/consulta-variant.ts`. Testes: `test
 - **Calculadora do bloco Variações** (dono, 10/12/2026; vale por cima da anterior): o botão sai de cada célula e fica um só para o bloco, abaixo da chave "Mix de cores", com o campo do % à esquerda (`data-selection-calc-percent`, nasce em 100) e o "Calcular" (`data-selection-calc-run`). Cada variação incluída ganha a caixa de marcar na coluna "Calc." (`data-selection-calc-pick`), que diz quem entra no cálculo (não é gravada). Cada variação marcada ocupa o % digitado de um container em cada programação: caixas por programação = % × caixas que cabem no container escolhido, para baixo (nunca passa do container; ao menos 1 caixa), repartidas igualmente entre as embalagens da variação (a sobra na primeira); o total da variação = caixas por programação × número de programações já geradas (sem gerar a programação, 1, o pedido único, mesmo com outro número digitado em "Programações"; dono, 10/12/2026). Ex.: só a primeira a 100% = um container dela em cada programação; todas a 50% = cada uma com meio container em cada programação. As variações não marcadas ficam com as caixas que tinham, repartidas igualmente pelas programações; a quantidade de cada programação passa a ser a soma. A conta é `shareCartons` (`src/lib/color-split.ts`), aplicada por `shareColors` em `src/components/selection-quantity.tsx` (evento `selection:cartons` com `share`). Sem variação marcada ou com o % vazio, o "Calcular" fica desligado. No cabeçalho da tabela (dono, 10/12/2026), uma caixa marca ou desmarca todas de uma vez: a da coluna "Calc." para o cálculo (`data-selection-all="calc"`) e a da coluna Variações para as cores do Book na compra (`data-selection-all="include"`, com duas cores ou mais); com só parte marcada, ela aparece "em parte".
 - **Cubagem e ocupação por data**: a "Composição por cor" ganhou as colunas m³ (caixas × CBM da caixa) e Ocupação (% de 1 container do tipo escolhido) em cada cor de cada programação, no subtotal da data e no total. Entre o m³ e a Ocupação, a coluna "Containers (<tipo>)" (dono, 10/12/2026) diz em número quantos containers a linha ocupa (caixas ÷ caixas que cabem num container, até duas casas, `data-color-containers`).
 - **"Necessita amostragem"**: o "i" ao lado do toggle, na Consulta e na cotação de compra, explica o que é a amostragem (amostra em impressora 3D, fotos e vídeos no portal, a Wellmix aprova ou reprova) e o efeito da marca como está.
+
+## Colunas da lista de Consultas (dono, 10/12/2026; vale por cima)
+
+Na lista da Wellmix em `/app/supplier-requests` ainda não há pedido: é uma
+consulta. Por isso a tabela deixou de usar as colunas padrão de pedido do
+cliente e do pagamento (Prazo e Forma de pagamento, Faturamento, VIP, Grupo
+econômico, Cliente nº e nome) e mostra o que vale neste passo:
+
+| Coluna | De onde vem |
+| --- | --- |
+| Nº, Supplier, Origem | fixas à esquerda, como antes |
+| Aberta em | data em que a consulta foi aberta |
+| Família | família do book (`booking_lots.familyCode` → `product_families`) |
+| Book | o(s) nº do(s) book(s) dos itens, com link |
+| Status, Situação, Prazo resposta | como antes |
+| Itens | itens vivos (cada variação × embalagem é um item; cancelados e recusados ficam de fora) |
+| Programações | datas distintas das programações dos itens (a mesma data em vários itens é uma programação só) |
+| ETD | primeira e última data das programações |
+| Containers | containers de referência (40HC das Configurações) somando as programações, enchidos pelas caixas master, com a ocupação média ("3 × 40HC · 88%") |
+| Total CBM | caixas master inteiras × CBM da caixa, por programação |
+| Valor total | só com "Ver preço de compra": peças × preço respondido pelo fornecedor (sem resposta, o do Book), por moeda, com o Incoterm antes ("FOB USD 4.600,00") |
+| Próxima ação, Resposta, Pedido de compra, Finalizada, No prazo, Completude, Pedido | como antes |
+
+Item sem caixa master ou CBM, ou sem preço, deixa a conta parcial: o número
+leva um "*" e a dica diz quantos faltam. A cotação de compra (ainda com os
+fornecedores) mostra itens, programações e ETD pelos itens dela e o CBM das
+demandas de onde nasceu; família, book, containers e valor ficam em "—".
+A conta é `consultaSummary` em
+`src/app/app/supplier-requests/_components/request-load.ts`; textos em
+`src/i18n/modules/consulta-list.ts`.
