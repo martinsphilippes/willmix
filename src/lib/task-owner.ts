@@ -121,6 +121,7 @@ export function kindGate(
     // Produto da cotação a cadastrar (docs/PRODUCT_REGISTRATION.md): quem
     // abre a tela Cadastrar produto.
     case "product_registration":
+    case "product_registration_video":
       return { screen: "productRegistration" };
     // Carteira e atendimento (docs/TRADE_COMERCIAL.md): o dono da pendência
     // é decidido em tasksForFunctions; aqui, só a tela.

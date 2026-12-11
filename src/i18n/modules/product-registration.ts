@@ -9,6 +9,9 @@ export const pt = {
   "nav.productRegistration": "Cadastrar produto",
   "productRegistration.task.title": "Cadastrar o produto: consulta nº {n}",
   "productRegistration.task.detail": "{product}",
+  "productRegistration.task.videoTitle":
+    "Assistir o vídeo do item: consulta nº {n}",
+  "tasks.group.product_registration_video": "Vídeo do item a assistir",
   "productRegistration.title": "Cadastrar produto",
   "productRegistration.subtitle":
     "Produtos aprovados na consulta (vindos do book) para cadastrar no Sankhya, com tudo o que foi preenchido no processo.",
@@ -479,6 +482,8 @@ export const en = {
   "nav.productRegistration": "Register product",
   "productRegistration.task.title": "Register the product: inquiry #{n}",
   "productRegistration.task.detail": "{product}",
+  "productRegistration.task.videoTitle": "Watch the item video: inquiry #{n}",
+  "tasks.group.product_registration_video": "Item video to watch",
   "productRegistration.title": "Register product",
   "productRegistration.subtitle":
     "Products approved in the inquiry (from a book) to register in Sankhya, with everything filled in during the process.",
@@ -946,6 +951,8 @@ export const zh = {
   "nav.productRegistration": "登记产品",
   "productRegistration.task.title": "登记产品：报价第 {n} 号",
   "productRegistration.task.detail": "{product}",
+  "productRegistration.task.videoTitle": "观看商品视频：询价第 {n} 号",
+  "tasks.group.product_registration_video": "待观看的商品视频",
   "productRegistration.title": "登记产品",
   "productRegistration.subtitle":
     "报价中已批准的产品（来自 Book），带着流程中填写的全部信息，在 Sankhya 中登记。",

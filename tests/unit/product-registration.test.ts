@@ -1508,6 +1508,16 @@ describe("tela Cadastrar produto", () => {
       videoDocumentId: "videoA",
       videoWatched: false,
     });
+    // Pendência "Assistir o vídeo do item" de quem cadastra (dono, 11/12/2026).
+    const videoTask = (tasks: Awaited<ReturnType<typeof pendingTasksFor>>) =>
+      tasks.find(
+        (t) =>
+          t.kind === "product_registration_video" &&
+          t.link === `/app/product-registration/${request.id}`,
+      );
+    expect(videoTask(await pendingTasksFor(admin))).toMatchObject({
+      text: { values: { n: String(request.number) } },
+    });
     await expect(
       reg.registerProduct(admin, request.id, ctx!.values, []),
     ).rejects.toThrow("registration_video_unwatched");
@@ -1607,6 +1617,15 @@ describe("tela Cadastrar produto", () => {
     expect(await watch.hasWatchedVideo(supplierA.id, "videoA")).toBe(false);
     const after = await reg.registrationContext(admin, request.id);
     expect(after?.videoWatched).toBe(true);
+    expect(videoTask(await pendingTasksFor(admin))).toBeUndefined();
+    // A de cadastrar continua.
+    expect(
+      (await pendingTasksFor(admin)).some(
+        (t) =>
+          t.kind === "product_registration" &&
+          t.link === `/app/product-registration/${request.id}`,
+      ),
+    ).toBe(true);
     await expect(
       reg.registerProduct(admin, request.id, after!.values, []),
     ).rejects.not.toThrow("registration_video_unwatched");
