@@ -30,6 +30,11 @@ import type {
 import { registrationAction } from "../../actions/product-registration";
 import { RequiredWatcher } from "./required-watcher";
 import {
+  FreeTextField,
+  FreeTextOptions,
+  freeTextShown,
+} from "./free-text-field";
+import {
   GroupField,
   LookupField,
   MultiField,
@@ -282,6 +287,22 @@ function FieldControl({
         labels={extras.groupLabels.picker}
         ariaLabel={label}
       />
+    );
+  }
+  if (field.type === "multi" && field.lookup && field.freeText) {
+    const choices = extras.lists[field.lookup as ListKind]?.options ?? [];
+    const listId = `registration-options-${field.id}`;
+    return (
+      <>
+        <FreeTextField
+          fieldId={field.id}
+          shown={freeTextShown(values[nameKey(field.id)], value, choices)}
+          listId={choices.length ? listId : null}
+          placeholder={t("productRegistration.freeText.placeholder")}
+          ariaLabel={label}
+        />
+        <FreeTextOptions id={listId} options={choices} />
+      </>
     );
   }
   if (field.type === "multi" && field.lookup) {

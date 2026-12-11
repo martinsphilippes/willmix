@@ -111,9 +111,11 @@ export const pt = {
   "productRegistration.family.col.product": "Produto",
   "productRegistration.family.fromSelection": "da Seleção",
   "productRegistration.family.register": "Cadastrar os {n} produtos",
-  "productRegistration.family.send": "Gravar e enviar os {n} produtos ao Sankhya",
+  "productRegistration.family.send":
+    "Gravar e enviar os {n} produtos ao Sankhya",
   "productRegistration.family.single": "Cadastrar cada variação separada",
-  "productRegistration.family.parent": "Cadastrar pelo produto pai ({n} variações)",
+  "productRegistration.family.parent":
+    "Cadastrar pelo produto pai ({n} variações)",
   "productRegistration.family.badge": "Produto pai: {n} variações",
   "productRegistration.error.registration_family_missing":
     "Este produto não tem outras variações na consulta para cadastrar pelo produto pai.",
@@ -405,6 +407,8 @@ export const pt = {
   "productRegistration.field.obsInfo": "Observações",
   "productRegistration.field.specificationInfo": "Informações adicionais",
   "productRegistration.column.subTab": "Sankhya: sub-aba {entity}",
+  "productRegistration.freeText.placeholder":
+    "Digite o código (ex.: 286 C); vários separados por vírgula",
   "productRegistration.multi.remove": "Tirar {name}",
   "productRegistration.multi.unmatched":
     'Do processo: "{name}", fora da lista do Sankhya. Escolha na lista.',
@@ -583,9 +587,11 @@ export const en = {
   "productRegistration.family.col.product": "Product",
   "productRegistration.family.fromSelection": "from the Selection",
   "productRegistration.family.register": "Register the {n} products",
-  "productRegistration.family.send": "Save and send the {n} products to Sankhya",
+  "productRegistration.family.send":
+    "Save and send the {n} products to Sankhya",
   "productRegistration.family.single": "Register each variation separately",
-  "productRegistration.family.parent": "Register through the parent product ({n} variations)",
+  "productRegistration.family.parent":
+    "Register through the parent product ({n} variations)",
   "productRegistration.family.badge": "Parent product: {n} variations",
   "productRegistration.error.registration_family_missing":
     "This product has no other variations in the inquiry to register through the parent product.",
@@ -875,6 +881,8 @@ export const en = {
   "productRegistration.field.obsInfo": "Notes",
   "productRegistration.field.specificationInfo": "Additional information",
   "productRegistration.column.subTab": "Sankhya: sub-tab {entity}",
+  "productRegistration.freeText.placeholder":
+    "Type the code (e.g. 286 C); separate several with commas",
   "productRegistration.multi.remove": "Remove {name}",
   "productRegistration.multi.unmatched":
     'From the process: "{name}", not in the Sankhya list. Choose from the list.',
@@ -1336,6 +1344,8 @@ export const zh = {
   "productRegistration.field.obsInfo": "备注",
   "productRegistration.field.specificationInfo": "补充信息",
   "productRegistration.column.subTab": "Sankhya：子页签 {entity}",
+  "productRegistration.freeText.placeholder":
+    "输入色号（如 286 C）；多个用逗号分隔",
   "productRegistration.multi.remove": "移除 {name}",
   "productRegistration.multi.unmatched":
     '流程带来："{name}"，不在 Sankhya 列表中。请从列表中选择。',
