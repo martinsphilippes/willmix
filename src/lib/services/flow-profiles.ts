@@ -186,6 +186,7 @@ export function processOwner(
     case "sourcing_demand":
       return pick("product_manager");
     case "product_registration":
+    case "product_registration_video":
       return pick("buyer");
     case "replenishment_request":
       return pick("planner");

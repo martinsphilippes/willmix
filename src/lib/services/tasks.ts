@@ -107,6 +107,11 @@ export type TaskKind =
   /** Produto da cotação aprovada a cadastrar (docs/PRODUCT_REGISTRATION.md). */
   | "product_registration"
   /**
+   * O vídeo do item a assistir inteiro antes de cadastrar, por login (dono,
+   * 11/12/2026; docs/PRODUCT_REGISTRATION.md, "Vídeo do item").
+   */
+  | "product_registration_video"
+  /**
    * Carteira (docs/TRADE_COMERCIAL.md): cliente acompanhado passou do prazo
    * sem atendimento confirmado (responsável), e atendimento esperando a
    * confirmação do cliente há 3 dias ou mais (quem atendeu).
@@ -387,6 +392,7 @@ const KIND_ORDER: string[] = [
   "supplier_login",
   "booking_invite",
   "product_approve",
+  "product_registration_video",
   "product_registration",
   "customer_attendance",
   "attendance_confirm",
