@@ -2129,11 +2129,12 @@ async function sendNow(
 /* ------------------------------------------------------------------------ */
 
 export interface RegistrationTaskDraft {
-  kind: "product_registration";
+  kind: "product_registration" | "product_registration_video";
   title: string;
   detail: string;
   text: {
-    title: "productRegistration.task.title";
+    title:
+      "productRegistration.task.title" | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };
@@ -2155,33 +2156,68 @@ export async function registrationTaskDrafts(
   const { isWellmix } = await import("@/lib/auth/permissions");
   const { canOpen } = await import("@/lib/auth/screens");
   if (!isWellmix(user) || !canOpen(user, "productRegistration")) return [];
-  const rows = await registrationTaskRows();
-  return rows
-    .sort((a, b) => a.number - b.number)
-    .map((r) => {
-      const product =
-        r.registration?.values.descrPt ??
-        r.item.productName ??
-        r.item.description ??
-        r.item.factoryItemCode ??
-        "—";
-      const values = { n: String(r.number), product };
-      return {
-        kind: "product_registration" as const,
-        title: `Cadastrar o produto: cotação nº ${r.number}`,
-        detail: product,
-        text: {
-          title: "productRegistration.task.title" as const,
-          detail: "productRegistration.task.detail" as const,
-          values,
-        },
-        link: `/app/product-registration/${r.id}`,
-        dueAt: null,
-        sinceAt: r.decidedAt ?? r.createdAt,
-        loadedAt: r.createdAt,
-        ownerUserId: null,
-      };
+  const rows = (await registrationTaskRows()).sort(
+    (a, b) => a.number - b.number,
+  );
+  const tasks: RegistrationTaskDraft[] = rows.map((r) => {
+    const product =
+      r.registration?.values.descrPt ??
+      r.item.productName ??
+      r.item.description ??
+      r.item.factoryItemCode ??
+      "—";
+    const values = { n: String(r.number), product };
+    return {
+      kind: "product_registration" as const,
+      title: `Cadastrar o produto: cotação nº ${r.number}`,
+      detail: product,
+      text: {
+        title: "productRegistration.task.title" as const,
+        detail: "productRegistration.task.detail" as const,
+        values,
+      },
+      link: `/app/product-registration/${r.id}`,
+      dueAt: null,
+      sinceAt: r.decidedAt ?? r.createdAt,
+      loadedAt: r.createdAt,
+      ownerUserId: null,
+    };
+  });
+  // "Assistir o vídeo do item" (dono, 11/12/2026): a cada login que cadastra,
+  // enquanto não assistiu o vídeo atual do item (docs/PRODUCT_REGISTRATION.md,
+  // "Vídeo do item"). Some quando ele assiste ou o produto é cadastrado.
+  const withItem = rows.filter((r) => r.bookingItemId);
+  if (!withItem.length) return tasks;
+  const store = getStore();
+  const items = await store.list("booking_items", {
+    filter: { id: withItem.map((r) => r.bookingItemId!) },
+  });
+  const videoOf = new Map(
+    items
+      .filter((i) => i.videoDocumentId)
+      .map((i) => [i.id, i.videoDocumentId!]),
+  );
+  if (!videoOf.size) return tasks;
+  const watched = new Set(
+    (
+      await store.list("video_watches", {
+        filter: { userId: user.id, status: "done" },
+      })
+    ).map((w) => w.documentId),
+  );
+  for (const task of [...tasks]) {
+    const r = withItem.find((x) => task.link.endsWith(`/${x.id}`));
+    const video = r ? videoOf.get(r.bookingItemId!) : undefined;
+    if (!r || !video || watched.has(video)) continue;
+    tasks.push({
+      ...task,
+      kind: "product_registration_video",
+      title: `Assistir o vídeo do item: consulta nº ${r.number}`,
+      text: { ...task.text, title: "productRegistration.task.videoTitle" },
+      ownerUserId: user.id,
     });
+  }
+  return tasks;
 }
 
 /* ------------------------------------------------------------------------ */
