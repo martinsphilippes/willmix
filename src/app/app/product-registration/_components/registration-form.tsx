@@ -581,10 +581,13 @@ const SECTION_ORDER: Partial<Record<RegistrationSection, string[]>> = {
   ],
 };
 
-/** Os campos do bloco na tela: sem os fixos (unidades) e o do cabeçalho (GP). */
+/**
+ * Os campos do bloco na tela: sem os fixos (unidades), o do cabeçalho (GP) e
+ * os do Relatório de inspeção (medidas da master; dono, 11/12/2026).
+ */
 export function sectionFields(section: RegistrationSection) {
   const fields = REGISTRATION_FIELDS.filter(
-    (x) => x.section === section && !x.fixed && !x.header,
+    (x) => x.section === section && !x.fixed && !x.header && !x.inspectionOnly,
   );
   const order = SECTION_ORDER[section];
   if (!order) return fields;

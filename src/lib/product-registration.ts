@@ -24,20 +24,20 @@ import { isNoPowerDetail } from "@/lib/booking-lots";
 /*
  * Ordem dos blocos (dono, 30/11/2026): Identificação (com o Grupo e a linha,
  * os códigos Wellmix e Sankhya e o código do item na fábrica), Medidas e
- * pesos (com as caixas master e inner), Características, Alimentação,
- * Certificações, Embalagem, Fiscal, Informações adicionais e Supplier e
- * Factory. "Situação" (descontinuado, solicita compra...) logo depois de
+ * pesos (com as caixas master e inner), Embalagem logo depois (dono,
+ * 11/12/2026), Características, Alimentação, Certificações, Fiscal,
+ * Informações adicionais e Supplier e Factory. "Situação" (descontinuado, solicita compra...) logo depois de
  * Características (dono, 30/11/2026). "group", "master" e "inner" saíram da tela:
  * os campos foram para Identificação e Medidas e pesos.
  */
 export const REGISTRATION_SECTIONS = [
   "identity",
   "measures",
+  "packing",
   "features",
   "status",
   "power",
   "certs",
-  "packing",
   "fiscal",
   "other",
   "supplier",
@@ -144,6 +144,12 @@ export interface RegistrationField {
    * semelhante nem enviado pelo formulário.
    */
   generated?: boolean;
+  /**
+   * Só no Relatório de inspeção (dono, 11/12/2026: as medidas da caixa
+   * master só existem lá): fora do formulário, do rascunho, dos obrigatórios
+   * e da completude. A validação do relatório leva ao cadastro e ao Sankhya.
+   */
+  inspectionOnly?: boolean;
   /**
    * Valor fixo, fora do formulário (dono, 30/11/2026: a unidade de venda e a
    * de compra vão sempre "UN - UNIDADE"): gravado e enviado sempre assim.
@@ -648,13 +654,16 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   ),
   // DUN-14 das caixas (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, 2e): o
   // código de barras da caixa master e da inner, que a folha do pedido
-  // mostra. Só no portal (o Sankhya ainda não tem o campo combinado).
+  // mostra. Não é digitado (dono, 11/12/2026): o Sankhya gera no cadastro e
+  // o portal guarda depois; aqui só mostrado, o do produto.
   f("dunMaster", "packing", "text", ["DUN-14 da caixa master"], {
     portalOnly: true,
+    generated: true,
     max: 14,
   }),
   f("dunInner", "packing", "text", ["DUN-14 da caixa inner"], {
     portalOnly: true,
+    generated: true,
     max: 14,
   }),
   // A peça: medidas e pesos.
@@ -702,21 +711,33 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "measures",
     "number",
     ["Altura da Master", "ALTURA DA MASTER (M)"],
-    { unit: "m", target: "TGFVOA.AD_ALTURA (CX)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_ALTURA (CX)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "masterWidth",
     "measures",
     "number",
     ["Largura da Master", "LARGURA DA MASTER (M)"],
-    { unit: "m", target: "TGFVOA.AD_LARGURA (CX)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_LARGURA (CX)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "masterDepth",
     "measures",
     "number",
     ["Profundidade da Master", "PROFUNDIDADE DA MASTER (M)"],
-    { unit: "m", target: "TGFVOA.AD_ESPESSURA (CX)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_ESPESSURA (CX)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "innerQty",
@@ -791,8 +812,9 @@ export const fixedName = (value: string) => FIXED_NAMES[value] ?? value;
 export function cleanValues(raw: Record<string, unknown>): RegistrationValues {
   const out: RegistrationValues = {};
   for (const field of REGISTRATION_FIELDS) {
-    // O gerado (SKU) não é guardado no rascunho: vem do produto.
-    if (field.generated) continue;
+    // O gerado (SKU, DUN-14) não é guardado no rascunho: vem do produto. O
+    // do Relatório de inspeção (medidas da master) também não.
+    if (field.generated || field.inspectionOnly) continue;
     // Fixo (unidades): sempre o mesmo, digite-se o que for.
     if (field.fixed) {
       out[field.id] = field.fixed;
@@ -1060,9 +1082,6 @@ export function invalidFields(values: RegistrationValues): string[] {
 export const REQUIRED_IF: Readonly<
   Record<string, { field: string; equals?: string }>
 > = {
-  masterHeight: { field: "masterQty" },
-  masterWidth: { field: "masterQty" },
-  masterDepth: { field: "masterQty" },
   innerHeight: { field: "innerQty" },
   innerWidth: { field: "innerQty" },
   innerDepth: { field: "innerQty" },
@@ -1433,7 +1452,8 @@ const numberOf = (values: RegistrationValues, id: string): number | null => {
 /**
  * M3 de uma peça (TGFPRO.M3, obrigatório com o peso bruto): o volume da
  * caixa master (altura × largura × profundidade) dividido pelas peças dela;
- * sem a master, o volume da embalagem individual. O CBM não é digitado
+ * sem a master (as medidas dela só vêm do Relatório de inspeção, dono,
+ * 11/12/2026), o volume da embalagem individual. O CBM não é digitado
  * (dono, 29/11/2026): o Sankhya calcula o da caixa.
  */
 export function productM3(values: RegistrationValues): number | null {
@@ -1474,6 +1494,9 @@ export function volumePayloads(values: RegistrationValues): {
       numberOf(values, `${prefix}${x}`),
     );
     if (dims.some((x) => !x)) {
+      // A master nasce no Sankhya pelo Relatório de inspeção (dono,
+      // 11/12/2026: as medidas dela só existem lá; syncProductCartons).
+      if (unit === "CX") continue;
       incomplete.push(
         ...["Height", "Width", "Depth"]
           .filter((_, i) => !dims[i])
@@ -1776,7 +1799,7 @@ export function similarCandidates(
 ): string[] {
   const defaults = registrationDefaults();
   return REGISTRATION_FIELDS.filter((field) => {
-    if (field.generated) return false;
+    if (field.generated || field.inspectionOnly) return false;
     // O que o processo trouxe só pelo nome (o material do book) também conta.
     const own =
       prefill[field.id] ||
@@ -1837,7 +1860,8 @@ export function registrationCompleteness(
   values: RegistrationValues,
 ): RegistrationCompleteness {
   const counted = REGISTRATION_FIELDS.filter(
-    (x) => x.type !== "yesno" && !x.generated && !x.memorial,
+    (x) =>
+      x.type !== "yesno" && !x.generated && !x.memorial && !x.inspectionOnly,
   );
   const missing = counted.filter((x) => !values[x.id]?.trim()).map((x) => x.id);
   const total = counted.length;
