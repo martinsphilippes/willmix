@@ -733,6 +733,12 @@ export interface RegistrationContext {
    * (dono, 10/12/2026).
    */
   artDocumentId: string | null;
+  /**
+   * O vídeo do item do book (dono, 11/12/2026): ao lado da arte; quem
+   * cadastra precisa assisti-lo inteiro (`videoWatched`).
+   */
+  videoDocumentId: string | null;
+  videoWatched: boolean;
   /** Listas do Sankhya (linha, embalagem, unidades, marcas, país). */
   lookups: RegistrationLookups;
   lookupSources: Partial<Record<ListKind, string>>;
@@ -1330,6 +1336,12 @@ export async function registrationContext(
     }),
     photoDocumentIds: [...new Set(photos)].slice(0, 12),
     artDocumentId: request.variant?.artDocumentId ?? null,
+    videoDocumentId: item?.videoDocumentId ?? null,
+    videoWatched: item?.videoDocumentId
+      ? await import("./video-watch").then((m) =>
+          m.hasWatchedVideo(user.id, item.videoDocumentId!),
+        )
+      : false,
     manager,
     chat: request.registrationChat ?? [],
     readOnly: !registers,
@@ -1484,6 +1496,15 @@ export async function registerProduct(
   const request = await approvedRequest(requestId);
   if (request.productId)
     throw new ProductRegistrationError("request_product_exists");
+  // O vídeo do item, quando houver, assistido inteiro por quem cadastra
+  // (dono, 11/12/2026; docs/PRODUCT_REGISTRATION.md, "Vídeo do item").
+  {
+    const { hasWatchedVideo, requestVideoDocumentId } =
+      await import("./video-watch");
+    const videoId = await requestVideoDocumentId(request);
+    if (videoId && !(await hasWatchedVideo(user.id, videoId)))
+      throw new ProductRegistrationError("registration_video_unwatched");
+  }
   const values = checked(await forcedManager(request, raw));
   const missing = missingRequired(values, "portal");
   if (missing.length)
@@ -1571,6 +1592,15 @@ export async function registerFamily(
   const request = await approvedRequest(requestId);
   const family = await variantFamily(request);
   if (!family) throw new ProductRegistrationError("registration_family_missing");
+  // O vídeo do item vale também para o pai: os filhos são do mesmo item
+  // do book (dono, 11/12/2026; "Vídeo do item").
+  if (family.some((r) => !r.productId)) {
+    const { hasWatchedVideo, requestVideoDocumentId } =
+      await import("./video-watch");
+    const videoId = await requestVideoDocumentId(request);
+    if (videoId && !(await hasWatchedVideo(user.id, videoId)))
+      throw new ProductRegistrationError("registration_video_unwatched");
+  }
   const forced = await forcedManager(request, raw);
   const base = checked(forced);
   const missing = missingRequired(base, "portal");

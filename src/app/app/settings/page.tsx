@@ -411,6 +411,21 @@ export default async function SettingsPage({
                 </Select>
               </Field>
               <Field
+                label={t("videoWatch.settings.idle")}
+                hint={t("videoWatch.settings.idleHint")}
+              >
+                <Input
+                  name="videoWatchIdleSeconds"
+                  type="number"
+                  min={5}
+                  max={600}
+                  step="1"
+                  required
+                  defaultValue={s.videoWatchIdleSeconds}
+                  data-setting-video-watch-idle
+                />
+              </Field>
+              <Field
                 label={t("bookWork.settings.sla")}
                 hint={t("bookWork.settings.slaHint")}
               >

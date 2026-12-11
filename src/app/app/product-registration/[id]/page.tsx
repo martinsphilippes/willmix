@@ -38,6 +38,7 @@ import { groupTuple, type GroupTuple } from "@/lib/sankhya-registry";
 import { registryLabels } from "@/lib/registry-labels";
 import { SimilarColumn, SimilarModal } from "../_components/similar";
 import { ManagerBox, RegistrationChat } from "../_components/manager-chat";
+import { RegistrationVideo } from "../_components/registration-video";
 import { releaseRequestProductAction } from "../../actions/supplier-requests";
 
 /*
@@ -437,6 +438,34 @@ export default async function ProductRegistrationDetailPage({
                     {t("productRegistration.header.art")}
                   </figcaption>
                 </figure>
+              ) : null}
+              {ctx.videoDocumentId ? (
+                <RegistrationVideo
+                  requestId={r.id}
+                  documentId={ctx.videoDocumentId}
+                  watched={ctx.videoWatched}
+                  required={!readOnly && !ctx.product}
+                  labels={{
+                    title: t("productRegistration.video.title"),
+                    watched: t("productRegistration.video.watched"),
+                    toWatch: t("productRegistration.video.toWatch"),
+                    optional: t("productRegistration.video.optional"),
+                    open: t("productRegistration.video.open"),
+                    play: t("productRegistration.video.play"),
+                    pause: t("productRegistration.video.pause"),
+                    close: t("productRegistration.video.close"),
+                    again: t("productRegistration.video.again"),
+                    loading: t("productRegistration.video.loading"),
+                    ended: t("productRegistration.video.ended"),
+                    done: t("productRegistration.video.done"),
+                    expired: t("productRegistration.video.expired"),
+                    reset: t("productRegistration.video.reset"),
+                    busy: t("productRegistration.video.busy"),
+                    busyOther: t("productRegistration.video.busyOther"),
+                    hidden: t("productRegistration.video.hidden"),
+                    failed: t("productRegistration.video.failed"),
+                  }}
+                />
               ) : null}
               <div className="min-w-0 flex-1 space-y-1.5 text-sm">
                 <p className="flex flex-wrap items-center gap-2">

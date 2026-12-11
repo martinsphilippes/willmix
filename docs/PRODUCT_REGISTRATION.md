@@ -448,3 +448,13 @@ variação.
 - **Leitura tomada (a confirmar com o dono):** a descrição de cada filho leva a
   variação no fim, para os produtos não terem o mesmo nome no portal e no
   Sankhya.
+## Vídeo do item: assistir inteiro antes de cadastrar (dono, 11/12/2026)
+
+O vídeo que o book traz em cada item (docs/BOOKING.md, "Vídeo do item") aparece no cabeçalho do Cadastrar produto, ao lado da Arte da Wellmix ("Vídeo do item", com "Assistido ✓" ou "Assistir antes de cadastrar"). Quando existe, assistir é atividade obrigatória.
+
+- **Player sem controles** (pedido do dono): abre num modal só com Play e Pausa; sem barra para avançar, sem velocidade, sem tela cheia, sem baixar (`RegistrationVideo`, `src/app/app/product-registration/_components/registration-video.tsx`). Trocar de aba ou minimizar a janela pausa o vídeo.
+- **Concluído só com o vídeo inteiro**: o player manda um sinal ao servidor de 5 em 5 segundos e a cada play ou pausa; o servidor soma o tempo tocando entre os sinais (`video_watches.playedMs`) e, no fim, só aceita se o tempo tocado cobre a duração (`enoughPlayed`: 90%, ou a duração menos um sinal). Pular para o fim não vale e volta ao início.
+- **Aberto depois do fim**: terminado, a janela precisa ser fechada em até X segundos; aberta por mais tempo, não conta (quem deu o play e saiu do computador) e a tela pede "Assistir de novo". **Pausa** (resposta do dono, 11/12/2026): pausado, ou sem sinal (computador dormindo), por mais de X segundos, o vídeo volta ao início. X = Configurações → Book e consulta, "Vídeo do item no Cadastrar produto: segundos de pausa e depois do fim" (`videoWatchIdleSeconds`, padrão 30, de 5 a 600).
+- **Um vídeo por vez por login** (resposta do dono, 11/12/2026): com um vídeo tocando (outra aba, outro computador), o novo não começa e a tela diz qual consulta está tocando; o outro que parou de mandar sinal libera sozinho em 20 segundos (`VIDEO_LOCK_TTL_MS`).
+- **Quem assiste** (resposta do dono, 11/12/2026): quem cadastra. O "Cadastrar produto" só sai para o login que assistiu o vídeo atual do item (recusa `registration_video_unwatched`); outra pessoa do Cadastro assiste também. O GP, que só consulta, pode assistir sem exigência. Trocado o vídeo no book, o novo precisa ser assistido.
+- **Onde fica**: cada abertura é uma linha de `video_watches` (aberto, tocando, pausado, terminado, `done` = assistido, `expired` = aberto demais depois do fim, `closed` = fechado antes do fim); regras em `src/lib/video-watch.ts`, banco em `src/lib/services/video-watch.ts`, ações em `src/app/app/actions/video-watch.ts`. Fechar a aba do navegador no lugar da janela do vídeo não conclui.
