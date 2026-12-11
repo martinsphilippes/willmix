@@ -96,6 +96,24 @@ export const pt = {
   "productRegistration.items.none": "Nenhum item achado.",
   "productRegistration.saveDraft": "Gravar rascunho",
   "productRegistration.register": "Cadastrar produto",
+  // Produto pai e produtos filhos (variações; dono, 11/12/2026).
+  "productRegistration.family.title": "Variações: produtos filhos",
+  "productRegistration.family.intro":
+    "Este produto tem {n} variações. O cadastro acima é o do produto pai e vale para todas; ao cadastrar, cada variação vira um produto filho no Sankhya, com a variação no fim da descrição e a cor solicitada e o Pantone dela.",
+  "productRegistration.family.fillHint":
+    "A cor solicitada ou o Pantone desta variação não veio pronto da Seleção (ou não está na lista do Sankhya): escolha abaixo.",
+  "productRegistration.family.col.number": "Consulta",
+  "productRegistration.family.col.variation": "Variação",
+  "productRegistration.family.col.description": "Descrição do filho",
+  "productRegistration.family.col.product": "Produto",
+  "productRegistration.family.fromSelection": "da Seleção",
+  "productRegistration.family.register": "Cadastrar os {n} produtos",
+  "productRegistration.family.send": "Gravar e enviar os {n} produtos ao Sankhya",
+  "productRegistration.family.single": "Cadastrar cada variação separada",
+  "productRegistration.family.parent": "Cadastrar pelo produto pai ({n} variações)",
+  "productRegistration.family.badge": "Produto pai: {n} variações",
+  "productRegistration.error.registration_family_missing":
+    "Este produto não tem outras variações na consulta para cadastrar pelo produto pai.",
   "productRegistration.send": "Gravar e enviar ao Sankhya",
   "productRegistration.pending": "Gravando…",
   "productRegistration.savedAt": "Rascunho gravado em {date}",
@@ -548,6 +566,24 @@ export const en = {
   "productRegistration.items.none": "No item found.",
   "productRegistration.saveDraft": "Save draft",
   "productRegistration.register": "Register product",
+  // Parent product and child products (variations; owner, 11/12/2026).
+  "productRegistration.family.title": "Variations: child products",
+  "productRegistration.family.intro":
+    "This product has {n} variations. The form above is the parent product and applies to all of them; on registering, each variation becomes a child product in Sankhya, with the variation at the end of the description and its own requested color and Pantone.",
+  "productRegistration.family.fillHint":
+    "The requested color or the Pantone of this variation did not come ready from the Selection (or is not in the Sankhya list): pick it below.",
+  "productRegistration.family.col.number": "Inquiry",
+  "productRegistration.family.col.variation": "Variation",
+  "productRegistration.family.col.description": "Child description",
+  "productRegistration.family.col.product": "Product",
+  "productRegistration.family.fromSelection": "from the Selection",
+  "productRegistration.family.register": "Register the {n} products",
+  "productRegistration.family.send": "Save and send the {n} products to Sankhya",
+  "productRegistration.family.single": "Register each variation separately",
+  "productRegistration.family.parent": "Register through the parent product ({n} variations)",
+  "productRegistration.family.badge": "Parent product: {n} variations",
+  "productRegistration.error.registration_family_missing":
+    "This product has no other variations in the inquiry to register through the parent product.",
   "productRegistration.send": "Save and send to Sankhya",
   "productRegistration.pending": "Saving…",
   "productRegistration.savedAt": "Draft saved on {date}",
@@ -997,6 +1033,24 @@ export const zh = {
   "productRegistration.items.none": "未找到项目。",
   "productRegistration.saveDraft": "保存草稿",
   "productRegistration.register": "登记产品",
+  // 父产品与子产品（变体；所有者，2026-12-11）。
+  "productRegistration.family.title": "变体：子产品",
+  "productRegistration.family.intro":
+    "该产品有 {n} 个变体。上面的登记是父产品，适用于所有变体；登记时，每个变体在 Sankhya 中成为一个子产品，描述末尾加上变体名称，并带有各自的要求颜色和潘通色号。",
+  "productRegistration.family.fillHint":
+    "该变体的要求颜色或潘通色号未在选品中填好（或不在 Sankhya 列表中）：请在下方选择。",
+  "productRegistration.family.col.number": "询价",
+  "productRegistration.family.col.variation": "变体",
+  "productRegistration.family.col.description": "子产品描述",
+  "productRegistration.family.col.product": "产品",
+  "productRegistration.family.fromSelection": "来自选品",
+  "productRegistration.family.register": "登记 {n} 个产品",
+  "productRegistration.family.send": "保存并发送 {n} 个产品到 Sankhya",
+  "productRegistration.family.single": "逐个登记每个变体",
+  "productRegistration.family.parent": "通过父产品登记（{n} 个变体）",
+  "productRegistration.family.badge": "父产品：{n} 个变体",
+  "productRegistration.error.registration_family_missing":
+    "该产品在询价中没有其他变体，无法通过父产品登记。",
   "productRegistration.send": "保存并发送到 Sankhya",
   "productRegistration.pending": "保存中…",
   "productRegistration.savedAt": "草稿保存于 {date}",

@@ -15,7 +15,12 @@ import {
   similarChoices,
 } from "@/lib/services/product-registration";
 import { NCM_FISCAL_COLUMNS } from "@/lib/ncm-fiscal";
-import { registrationField } from "@/lib/product-registration";
+import {
+  VARIANT_FIELDS,
+  parentDescription,
+  registrationField,
+} from "@/lib/product-registration";
+import { VariantFamily } from "../_components/variant-family";
 import { FieldErrors } from "@/components/field-errors";
 import { fieldNamesParam } from "@/components/action-error";
 import { PhotoGallery } from "@/components/photo-gallery";
@@ -35,6 +40,12 @@ import { SimilarColumn, SimilarModal } from "../_components/similar";
 import { ManagerBox, RegistrationChat } from "../_components/manager-chat";
 import { RegistrationVideo } from "../_components/registration-video";
 import { releaseRequestProductAction } from "../../actions/supplier-requests";
+
+/*
+ * Pelo produto pai, o cadastro inclui um produto por variação no Sankhya,
+ * um depois do outro: a ação pode passar do minuto (dono, 11/12/2026).
+ */
+export const maxDuration = 300;
 
 /*
  * Cadastrar produto: um produto (docs/PRODUCT_REGISTRATION.md). No alto, o
@@ -70,6 +81,16 @@ export default async function ProductRegistrationDetailPage({
   const r = ctx.request;
   const it = r.item;
   const seesPrice = canSeePurchasePrice(user);
+  // Produto pai (dono, 11/12/2026): com variações, o formulário é o do pai e
+  // cada variação vira um filho; `?single=1` cadastra só esta variação.
+  const variants = ctx.variants && one("single") !== "1" ? ctx.variants : null;
+  const formValues = variants
+    ? {
+        ...ctx.values,
+        descrPt:
+          parentDescription(ctx.values.descrPt, r.variant?.variation) ?? "",
+      }
+    : ctx.values;
 
   // Avisos da volta das ações.
   const error = one("error");
@@ -190,6 +211,7 @@ export default async function ProductRegistrationDetailPage({
       labels: registryLabels(t),
     },
     family: ctx.family,
+    hiddenFields: variants ? VARIANT_FIELDS : undefined,
     groupLabels: {
       picker: {
         placeholder: t("productRegistration.picker.placeholder"),
@@ -223,7 +245,9 @@ export default async function ProductRegistrationDetailPage({
       .filter((f) => f.kind === "photo")
       .map((f) => ({ id: f.documentId, label: f.fileName })),
   ];
-  const name = ctx.product?.name ?? ctx.values.descrPt ?? it.description ?? "—";
+  const name = variants
+    ? formValues.descrPt || it.description || "—"
+    : (ctx.product?.name ?? ctx.values.descrPt ?? it.description ?? "—");
 
   // Itens do book a ligar (antes de o produto existir). A relação entre
   // itens de books é decidida na Seleção (dono, 10/12/2026): aqui vêm só os
@@ -614,9 +638,42 @@ export default async function ProductRegistrationDetailPage({
             {t("productRegistration.detail.intro")}
           </p>
 
+          {ctx.variants && !variants ? (
+            <p className="mb-3 text-sm">
+              <Link
+                href={`/app/product-registration/${r.id}#variacoes`}
+                className={linkClass}
+                data-registration-family-parent
+              >
+                {t("productRegistration.family.parent", {
+                  n: ctx.variants.length,
+                })}
+              </Link>
+            </p>
+          ) : null}
           <RegistrationForm
             requestId={r.id}
-            values={ctx.values}
+            family={
+              variants
+                ? {
+                    count: variants.length,
+                    allHaveProduct: variants.every((v) => !!v.product),
+                    node: (
+                      <VariantFamily
+                        rows={variants}
+                        parentDescription={formValues.descrPt}
+                        lists={ctx.lookups.lists}
+                        picker={extras.groupLabels.picker}
+                        readOnly={readOnly}
+                        singleHref={`/app/product-registration/${r.id}?single=1`}
+                        showProducts={canOpen(user, "products")}
+                        t={t}
+                      />
+                    ),
+                  }
+                : null
+            }
+            values={formValues}
             columns={ctx.columns}
             extras={extras}
             state={ctx.state}

@@ -77,6 +77,11 @@ export interface FormExtras {
   };
   family: { code: string; name: string } | null;
   groupLabels: GroupLabels;
+  /**
+   * Campos fora do formulário: no produto pai, a cor solicitada e o Pantone
+   * vão por variação, no quadro dos filhos (dono, 11/12/2026).
+   */
+  hiddenFields?: readonly string[];
 }
 
 /*
@@ -582,7 +587,8 @@ function SectionCard({
   extras: FormExtras;
   t: Translate;
 }) {
-  const fields = sectionFields(section);
+  const hidden = new Set(extras.hiddenFields ?? []);
+  const fields = sectionFields(section).filter((x) => !hidden.has(x.id));
   if (!fields.length) return null;
   return (
     <Card
@@ -742,6 +748,7 @@ export function RegistrationForm({
   state,
   items,
   readOnly = false,
+  family = null,
   t,
 }: {
   requestId: string;
@@ -753,9 +760,16 @@ export function RegistrationForm({
   items?: ReactNode;
   /** O GP sem a tela Cadastrar produto: os campos só para ver, sem botões. */
   readOnly?: boolean;
+  /**
+   * Pelo produto pai (dono, 11/12/2026): o quadro dos filhos, quantos são e
+   * se todos já têm produto (os botões cadastram ou enviam todos).
+   */
+  family?: { node: ReactNode; count: number; allHaveProduct: boolean } | null;
   t: Translate;
 }) {
-  const hasProduct = state === "to_send" || state === "done";
+  const hasProduct = family
+    ? family.allHaveProduct
+    : state === "to_send" || state === "done";
   if (readOnly)
     return (
       <fieldset
@@ -781,6 +795,7 @@ export function RegistrationForm({
             t={t}
           />
         ))}
+        {family?.node}
       </fieldset>
     );
   return (
@@ -791,6 +806,7 @@ export function RegistrationForm({
       data-registration-form
     >
       <input type="hidden" name="id" value={requestId} />
+      {family ? <input type="hidden" name="family" value="1" /> : null}
       {items}
       {REGISTRATION_SECTIONS.map((section) => (
         <SectionCard
@@ -802,6 +818,7 @@ export function RegistrationForm({
           t={t}
         />
       ))}
+      {family?.node}
       <RequiredWatcher formId="cadastro" />
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white/95 p-3 shadow-sm backdrop-blur">
         <span
@@ -827,7 +844,9 @@ export function RegistrationForm({
             pendingText={t("productRegistration.pending")}
             data-registration-submit="send"
           >
-            {t("productRegistration.send")}
+            {family
+              ? t("productRegistration.family.send", { n: family.count })
+              : t("productRegistration.send")}
           </SubmitButton>
         ) : (
           <SubmitButton
@@ -838,7 +857,9 @@ export function RegistrationForm({
             data-registration-submit="register"
             data-request-product-create
           >
-            {t("productRegistration.register")}
+            {family
+              ? t("productRegistration.family.register", { n: family.count })
+              : t("productRegistration.register")}
           </SubmitButton>
         )}
       </div>

@@ -55,7 +55,10 @@ export async function registrationAction(form: FormData) {
     const id = ID.parse(raw);
     const svc = await import("@/lib/services/product-registration");
     const values = formValues(form);
-    await svc.saveRegistrationDraft(user, id, values);
+    // Pelo produto pai (dono, 11/12/2026): o formulário vale para todas as
+    // variações, cada uma com a cor solicitada e o Pantone dela.
+    const family = str(form, "family") === "1";
+    await svc.saveRegistrationDraft(user, id, values, { family });
     if (intent === "draft")
       target = withParams(back, { registration: "saved" });
     else if (intent === "similarPick") {
@@ -82,6 +85,12 @@ export async function registrationAction(form: FormData) {
         fields,
       );
       target = withParams(back, { similarApplied: String(n) });
+    } else if (family && (intent === "register" || intent === "send")) {
+      const result = await svc.registerFamily(user, id, values, itemIds(form));
+      target = withParams(back, {
+        ...(result.created ? { product: "created" } : {}),
+        erp: result.send,
+      });
     } else if (intent === "register") {
       const result = await svc.registerProduct(user, id, values, itemIds(form));
       target = withParams(back, { product: "created", erp: result.send });

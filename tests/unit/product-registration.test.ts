@@ -1410,6 +1410,88 @@ describe("tela Cadastrar produto", () => {
     ).rejects.toThrow();
   });
 
+  it("produto pai: as variações viram produtos filhos com a cor solicitada e o Pantone de cada uma (dono, 11/12/2026)", async () => {
+    const store = getStore();
+    const first = await approvedWithSample("REG-VAR");
+    const original = (await store.get("supplier_requests", first.id))!;
+    const variant = {
+      key: "AZUL|1",
+      variation: "AZUL",
+      units: 1,
+      pieceCarton: 48,
+      mix: false,
+      artDocumentId: null,
+      selectionGroupId: null,
+      pantone: "286 C",
+    };
+    await store.update("supplier_requests", original.id, {
+      batchId: `b-${original.id}`,
+      variant,
+    });
+    const { id: _id, ...rest } = original;
+    void _id;
+    const second = await store.create("supplier_requests", {
+      ...rest,
+      number: original.number + 5000,
+      batchId: `b-${original.id}`,
+      registration: null,
+      variant: { ...variant, key: "VERDE|1", variation: "VERDE", pantone: null },
+    });
+    const ctx = await reg.registrationContext(admin, second.id);
+    expect(ctx?.variants?.map((v) => v.variation)).toEqual(["AZUL", "VERDE"]);
+    expect(ctx?.variants?.[0].selectionPantone).toBe("286 C");
+    expect(ctx?.variants?.[0].values["pantone:name"]).toBe("286 C");
+    expect(ctx?.variants?.[1].values["requestedColor:name"]).toBe("VERDE");
+    const line = (
+      await store.list("product_lines", { filter: { active: true } })
+    )[0];
+    const form: Record<string, string> = {
+      ...ctx!.values,
+      descrPt: "Caneca Variação",
+      group: line.id,
+      height: "0,25",
+      masterHeight: "0,5",
+      masterWidth: "0,5",
+      masterDepth: "0,6",
+      [`var.${original.id}.pantone:name`]: "286 C",
+      [`var.${original.id}.requestedColor:name`]: "AZUL",
+      [`var.${second.id}.pantone:name`]: "347 C",
+      [`var.${second.id}.requestedColor:name`]: "VERDE",
+    };
+    // O rascunho do pai vai para os dois filhos, cada um com a cor dele.
+    await reg.saveRegistrationDraft(admin, second.id, form, { family: true });
+    expect(
+      (await store.get("supplier_requests", original.id))?.registration?.values,
+    ).toMatchObject({ descrPt: "Caneca Variação", "pantone:name": "286 C" });
+    expect(
+      (await store.get("supplier_requests", second.id))?.registration?.values,
+    ).toMatchObject({ "pantone:name": "347 C", "requestedColor:name": "VERDE" });
+    const result = await reg.registerFamily(admin, second.id, form, []);
+    expect(result).toEqual({ send: "off", created: 2 });
+    const a = await store.get("supplier_requests", original.id);
+    const b = await store.get("supplier_requests", second.id);
+    expect(a?.productId).toBeTruthy();
+    expect(b?.productId).toBeTruthy();
+    expect(a?.productId).not.toBe(b?.productId);
+    expect(await store.get("products", a!.productId!)).toMatchObject({
+      name: "Caneca Variação - AZUL",
+      color: "AZUL",
+      pantone: "286 C",
+    });
+    expect(await store.get("products", b!.productId!)).toMatchObject({
+      name: "Caneca Variação - VERDE",
+      color: "VERDE",
+      pantone: "347 C",
+    });
+    // O rascunho fica com a descrição do pai (sem a variação).
+    expect(b?.registration?.values.descrPt).toBe("Caneca Variação");
+    // Enviar de novo: os dois já têm produto, nada é criado.
+    expect(await reg.registerFamily(admin, original.id, form, [])).toEqual({
+      send: "off",
+      created: 0,
+    });
+  });
+
   it("vídeo do item: só cadastra quem assistiu inteiro, fechou a tempo e sem dois vídeos ao mesmo tempo (dono, 11/12/2026)", async () => {
     const watch = await import("@/lib/services/video-watch");
     const request = await approvedWithSample("REG-VID");
@@ -1577,5 +1659,44 @@ describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026
     // O Código Sankhya é só mostrado: nunca vai.
     expect(Object.values(payload.values)).not.toContain("123");
     expect(cleanValues({ sankhyaCode: "123" }).sankhyaCode).toBeUndefined();
+  });
+});
+
+describe("produto pai: regras dos filhos (dono, 11/12/2026)", () => {
+  it("descrição do filho, do pai e os valores de cada variação", async () => {
+    const lib = await import("@/lib/product-registration");
+    expect(lib.variationDescription("Caneca 300 ml", "Azul")).toBe(
+      "Caneca 300 ml - Azul",
+    );
+    expect(lib.variationDescription("Caneca azul", "AZUL")).toBe("Caneca azul");
+    expect(lib.variationDescription("Caneca", null)).toBe("Caneca");
+    expect(lib.parentDescription("Caneca - AZUL", "AZUL")).toBe("Caneca");
+    expect(lib.parentDescription("Caneca · AZUL", "AZUL")).toBe("Caneca");
+    expect(lib.parentDescription("Caneca", "AZUL")).toBe("Caneca");
+    const values = lib.childValues(
+      { descrPt: "Caneca", requestedColor: "9", "pantone:name": "X" },
+      {
+        "var.r1.requestedColor": "3",
+        "var.r1.requestedColor:name": "AZUL",
+        "var.r1.pantone:name": "286 C",
+        "var.r2.pantone:name": "347 C",
+      },
+      "r1",
+    );
+    expect(values).toMatchObject({
+      descrPt: "Caneca",
+      requestedColor: "3",
+      "requestedColor:name": "AZUL",
+      "pantone:name": "286 C",
+    });
+  });
+
+  it("o Pantone sem a palavra acha o da lista do Sankhya", async () => {
+    const lib = await import("@/lib/product-registration");
+    const out = lib.matchMultiNames(
+      { "pantone:name": "286 C" },
+      { pantone: { options: [{ code: "12", name: "PANTONE 286 C" }] } },
+    );
+    expect(out.pantone).toBe("12");
   });
 });

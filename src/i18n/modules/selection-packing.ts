@@ -86,6 +86,11 @@ export const pt = {
     "Preço por peça desta variação, na moeda do Book. Em branco, vale o do Book ({price}). As embalagens multiplicam pelo número de peças.",
   "packing.price.of": "Preço por peça de {variation}",
   "packing.price.error": "Digite o preço só com números (ex.: 10,80).",
+  "packing.pantone.col": "Pantone",
+  "packing.pantone.hint":
+    "Pantone da variação: o Supplier vê na Consulta e vai para o Pantone do produto no Cadastrar produto.",
+  "packing.pantone.of": "Pantone de {variation}",
+  "packing.pantone.placeholder": "Ex.: 286 C",
   "supplierRequests.error.selection_pack_carton":
     "A Qtd/caixa alterada tem de ser um número inteiro de peças.",
   "supplierRequests.error.selection_pack_units":
@@ -234,6 +239,11 @@ export const en: Record<keyof typeof pt, string> = {
     "Price per piece for this variation, in the Book currency. Blank uses the Book price ({price}). Packs multiply by the number of pieces.",
   "packing.price.of": "Price per piece of {variation}",
   "packing.price.error": "Type the price using numbers only (e.g. 10.80).",
+  "packing.pantone.col": "Pantone",
+  "packing.pantone.hint":
+    "Pantone of the variation: the Supplier sees it in the Inquiry and it fills the product's Pantone in Register product.",
+  "packing.pantone.of": "Pantone of {variation}",
+  "packing.pantone.placeholder": "E.g. 286 C",
   "supplierRequests.error.selection_pack_carton":
     "The changed Qty/carton must be a whole number of pieces.",
   "supplierRequests.error.selection_pack_units":
@@ -379,6 +389,11 @@ export const zh: Record<keyof typeof pt, string> = {
     "该变体的每件价格（Book 的币种）。留空则使用 Book 价格（{price}）。包装按件数相乘。",
   "packing.price.of": "{variation} 的每件价格",
   "packing.price.error": "请只输入数字（例如 10.80）。",
+  "packing.pantone.col": "潘通色号",
+  "packing.pantone.hint":
+    "该变体的潘通色号：供应商在询价中可见，并在产品登记中填入产品的潘通色号。",
+  "packing.pantone.of": "{variation} 的潘通色号",
+  "packing.pantone.placeholder": "例如 286 C",
   "supplierRequests.error.selection_pack_carton":
     "修改后的每箱数量必须是整数件。",
   "supplierRequests.error.selection_pack_units": "每个新包装至少需要 2 件。",

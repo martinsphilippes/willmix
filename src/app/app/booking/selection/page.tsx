@@ -2104,6 +2104,10 @@ function packingLabels(t: Translate) {
     priceHint: t("packing.price.hint", { price: "{price}" }),
     priceOf: t("packing.price.of", { variation: "{variation}" }),
     priceError: t("packing.price.error"),
+    pantoneCol: t("packing.pantone.col"),
+    pantoneHint: t("packing.pantone.hint"),
+    pantoneOf: t("packing.pantone.of", { variation: "{variation}" }),
+    pantonePlaceholder: t("packing.pantone.placeholder"),
     col: {
       photo: col("photo"),
       item: col("item"),

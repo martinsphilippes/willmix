@@ -486,6 +486,18 @@ function ProductTable({
   const n = (v: number, digits = 4) =>
     v.toLocaleString(t.intl, { maximumFractionDigits: digits });
   const pin = pinnedColumns(["3rem", "4rem", "14rem"]);
+  // Produto pai (dono, 11/12/2026): quantas variações do mesmo item do book
+  // (e da mesma embalagem) a consulta tem; com duas ou mais, o cadastro de
+  // qualquer uma abre o do pai.
+  const familyKey = (r: RegistrationOverviewRow["request"]) =>
+    r.bookingItemId && r.variant?.variation
+      ? `${r.bookingItemId}|${r.variant.units ?? 1}`
+      : null;
+  const familySize = new Map<string, number>();
+  for (const row of rows) {
+    const k = familyKey(row.request);
+    if (k) familySize.set(k, (familySize.get(k) ?? 0) + 1);
+  }
   const heads = [
     t("productRegistration.col.photo"),
     t("productRegistration.col.quote"),
@@ -583,6 +595,18 @@ function ProductTable({
               </Td>
               <Td className="whitespace-normal text-xs">
                 {row.variation ?? "—"}
+                {(familySize.get(familyKey(r) ?? "") ?? 0) > 1 ? (
+                  <span
+                    className="block text-[11px] text-zinc-500"
+                    data-registration-family-size={familySize.get(
+                      familyKey(r)!,
+                    )}
+                  >
+                    {t("productRegistration.family.badge", {
+                      n: familySize.get(familyKey(r)!)!,
+                    })}
+                  </span>
+                ) : null}
               </Td>
               <Td>
                 <span data-registration-state={row.state}>

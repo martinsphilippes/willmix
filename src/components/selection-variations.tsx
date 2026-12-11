@@ -165,7 +165,11 @@ export type PackingLabels = Record<
   | "priceCol"
   | "priceHint"
   | "priceOf"
-  | "priceError",
+  | "priceError"
+  | "pantoneCol"
+  | "pantoneHint"
+  | "pantoneOf"
+  | "pantonePlaceholder",
   string
 > & {
   /** Títulos das colunas da tabela do item. */
@@ -221,6 +225,11 @@ interface ItemState {
    * minúsculas; vazio = o do Book.
    */
   prices: Record<string, string>;
+  /**
+   * Pantone digitado por variação (dono, 11/12/2026), pelo nome em
+   * minúsculas; vazio = sem Pantone.
+   */
+  pantones?: Record<string, string>;
 }
 
 const priceKey = (label: string) => label.toLocaleLowerCase("pt-BR");
@@ -241,6 +250,7 @@ function blank(item: VariationItem): ItemState {
     picked: null,
     customs: [],
     prices: {},
+    pantones: {},
   };
 }
 
@@ -265,6 +275,11 @@ function fromSaved(
       saved.variations
         .filter((v) => typeof v.price === "number" && v.price > 0)
         .map((v) => [priceKey(v.label), String(v.price).replace(".", ",")]),
+    ),
+    pantones: Object.fromEntries(
+      saved.variations
+        .filter((v) => typeof v.pantone === "string" && v.pantone.trim())
+        .map((v) => [priceKey(v.label), v.pantone!]),
     ),
   };
 }
@@ -1075,6 +1090,14 @@ export function SelectionVariations({
       prices: { ...(s.prices ?? {}), [priceKey(label)]: text },
     }));
   const showPrices = seesPrice && !!L;
+  /* ---- Pantone de cada variação (dono, 11/12/2026) ---- */
+  const pantoneText = (label: string) =>
+    st?.pantones?.[priceKey(label)] ?? "";
+  const setPantone = (label: string, text: string) =>
+    update((s) => ({
+      ...s,
+      pantones: { ...(s.pantones ?? {}), [priceKey(label)]: text.slice(0, 40) },
+    }));
 
   /* ---- O que vai no formulário ---- */
   const payload = item
@@ -1085,7 +1108,12 @@ export function SelectionVariations({
         mix,
         variations: variations.map((v) => {
           const price = showPrices ? priceOf(v.label) : null;
-          return typeof price === "number" ? { ...v, price } : v;
+          const pantone = pantoneText(v.label).trim();
+          return {
+            ...v,
+            ...(typeof price === "number" ? { price } : {}),
+            ...(pantone ? { pantone } : {}),
+          };
         }),
       })
     : "";
@@ -1224,6 +1252,22 @@ export function SelectionVariations({
     ) : null;
   // A coluna do preço por peça: só com variações e "Ver preço de compra".
   const priceColumn = showPrices && !plainRow;
+  // A coluna do Pantone, logo depois da variação (dono, 11/12/2026).
+  const pantoneColumn = !!L && !plainRow;
+  const pantoneCell = (variation: string) => (
+    <input
+      type="text"
+      value={pantoneText(variation)}
+      maxLength={40}
+      placeholder={L?.pantonePlaceholder}
+      onChange={(e) => setPantone(variation, e.target.value)}
+      onKeyDown={enterBlur}
+      aria-label={fill(L?.pantoneOf ?? "{variation}", { variation })}
+      title={L?.pantoneHint}
+      className="h-8 w-32 rounded-md border border-zinc-300 bg-white px-2 text-sm text-zinc-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
+      data-packing-pantone={variation}
+    />
+  );
   const bookPriceText =
     item?.price !== null && item?.price !== undefined
       ? `${item.currency ?? ""} ${num(item.price)}`.trim()
@@ -1451,6 +1495,15 @@ export function SelectionVariations({
                       labels.title
                     )}
                   </th>
+                  {pantoneColumn ? (
+                    <th
+                      className={th}
+                      title={L!.pantoneHint}
+                      data-packing-pantone-col
+                    >
+                      {L!.pantoneCol}
+                    </th>
+                  ) : null}
                   {priceColumn ? (
                     <th
                       className={cx(th, "text-right")}
@@ -1593,6 +1646,13 @@ export function SelectionVariations({
                           </span>
                         )}
                       </td>
+                      {pantoneColumn ? (
+                        <td className={td}>
+                          {row.on && row.variation
+                            ? pantoneCell(row.variation)
+                            : null}
+                        </td>
+                      ) : null}
                       {priceColumn ? (
                         <td className={cx(td, "text-right")}>
                           {row.on && row.variation
@@ -1622,6 +1682,7 @@ export function SelectionVariations({
                     >
                       {L?.artRow}
                     </td>
+                    {pantoneColumn ? <td className={td} /> : null}
                     {priceColumn ? <td className={td} /> : null}
                     {options.map((o) => (
                       <td key={o.units} className={cx(td, "text-right")}>

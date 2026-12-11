@@ -1185,6 +1185,8 @@ export interface RegistrationSource {
   material: string | null;
   colors: string | null;
   variation: string | null;
+  /** Pantone da variação digitado na Seleção (dono, 11/12/2026). */
+  pantone?: string | null;
   capacityMl: number | null;
   powerDetail: string | null;
   packageType: string | null;
@@ -1246,6 +1248,7 @@ export function prefillValues(source: RegistrationSource): RegistrationValues {
     // Listas do Sankhya: o nome do processo; o código, a lista acha por ele.
     [nameKey("composition")]: source.material ?? undefined,
     [nameKey("requestedColor")]: source.variation ?? source.colors ?? undefined,
+    [nameKey("pantone")]: source.pantone ?? undefined,
     capacity:
       source.capacityMl === null || source.capacityMl === undefined
         ? undefined
@@ -1318,12 +1321,24 @@ export function matchMultiNames(
     const options = lists[field.lookup]?.options ?? [];
     if (!options.length) continue;
     const byName = new Map(options.map((o) => [labelKey(o.name), o]));
-    const whole = byName.get(labelKey(name));
+    // Pantone digitado na Seleção sem a palavra "Pantone" ("286 C") acha
+    // "PANTONE 286 C" na lista, e o contrário também (dono, 11/12/2026).
+    if (field.lookup === "pantone")
+      for (const o of options) {
+        const key = labelKey(o.name);
+        const bare = key.replace(/^PANTONE/, "");
+        if (bare && !byName.has(bare)) byName.set(bare, o);
+      }
+    const lookupKey = (text: string) => {
+      const key = labelKey(text);
+      return field.lookup === "pantone" ? key.replace(/^PANTONE/, "") : key;
+    };
+    const whole = byName.get(lookupKey(name)) ?? byName.get(labelKey(name));
     const hits = whole
       ? [whole]
       : name
           .split(/[|,;/+]/)
-          .map((part) => byName.get(labelKey(part)))
+          .map((part) => byName.get(lookupKey(part)))
           .filter((o): o is { code: string; name: string } => !!o);
     if (!hits.length) continue;
     const unique = [...new Map(hits.map((o) => [o.code, o])).values()];
@@ -1794,4 +1809,76 @@ export function registrationCompleteness(
     missingRequired: missingRequired(values, "sankhya"),
     missing,
   };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Produto pai e produtos filhos (variações; dono, 11/12/2026)               */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Os campos de cada variação no cadastro pelo produto pai: o resto do
+ * formulário é um só (o do pai) e vai igual para todos os filhos.
+ */
+export const VARIANT_FIELDS = ["requestedColor", "pantone"] as const;
+
+/** O nome do campo de uma variação no formulário (`f.var.<id>.<campo>`). */
+export const variantFieldId = (requestId: string, fieldId: string) =>
+  `var.${requestId}.${fieldId}`;
+
+/**
+ * A descrição do filho: a do pai com a variação no fim ("CANECA - AZUL"),
+ * a menos que já a tenha.
+ */
+export function variationDescription(
+  description: string | null | undefined,
+  variation: string | null | undefined,
+  max = 100,
+): string | undefined {
+  const base = description?.trim();
+  const v = variation?.trim();
+  if (!base) return base || undefined;
+  if (!v || labelKey(base).includes(labelKey(v))) return base.slice(0, max);
+  const tail = ` - ${v}`;
+  return `${base.slice(0, Math.max(1, max - tail.length)).trim()}${tail}`;
+}
+
+/** A descrição do pai: sem a variação do filho por onde se abriu, no fim. */
+export function parentDescription(
+  description: string | null | undefined,
+  variation: string | null | undefined,
+): string | undefined {
+  const base = description?.trim();
+  const v = variation?.trim();
+  if (!base || !v) return base || undefined;
+  for (const sep of [" - ", " · ", " "]) {
+    const tail = `${sep}${v}`;
+    if (
+      base.length > tail.length &&
+      base.slice(-tail.length).toLocaleLowerCase("pt-BR") ===
+        tail.toLocaleLowerCase("pt-BR")
+    )
+      return base.slice(0, -tail.length).trim();
+  }
+  return base;
+}
+
+/**
+ * Os valores de um filho: os do pai (o formulário), com a cor solicitada e o
+ * Pantone da variação (`var.<id>.<campo>` e `var.<id>.<campo>:name`).
+ */
+export function childValues(
+  base: RegistrationValues,
+  raw: Record<string, string>,
+  requestId: string,
+): RegistrationValues {
+  const out: Record<string, string> = { ...base };
+  for (const id of VARIANT_FIELDS) {
+    delete out[id];
+    delete out[nameKey(id)];
+    const key = variantFieldId(requestId, id);
+    if (typeof raw[key] === "string") out[id] = raw[key];
+    if (typeof raw[nameKey(key)] === "string")
+      out[nameKey(id)] = raw[nameKey(key)];
+  }
+  return cleanValues(out);
 }
