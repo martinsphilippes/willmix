@@ -503,3 +503,69 @@ export async function listLayouts(): Promise<{
     };
   }
 }
+
+/* ------------------------------------------------------------------------ */
+/* Pantone (texto aberto; dono, 11/12/2026)                                  */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * O código do Pantone na lista do Sankhya (AD_PANTONES), pelo texto
+ * digitado: acha pela chave (sem espaço, maiúsculas e sem o prefixo
+ * "PANTONE"), primeiro na cópia do portal e depois no próprio Sankhya (a
+ * cópia pode ter até 12 h), e inclui o que não existir. Chamado no envio do
+ * produto, com a execução no Sankhya já conferida.
+ */
+export async function ensurePantone(
+  user: User | null,
+  name: string,
+): Promise<LookupOption & { created?: boolean }> {
+  const { pantoneKey } = await import("@/lib/product-registration");
+  const key = pantoneKey(name);
+  if (!key) throw new RegistryError("invalid");
+  const lookups = await registrationLookups();
+  const list = lookups.lists.pantone;
+  const source = list?.source ?? {
+    table: "AD_PANTONES",
+    code: "CODIGO",
+    name: "DESCRICAO",
+  };
+  const cached = list?.options.find((o) => pantoneKey(o.name) === key);
+  if (cached) return cached;
+  const { executeQuery, datasetSave } = await client();
+  // O Sankhya pode já ter (incluído por outro produto depois da cópia).
+  const like = key.replace(/[^A-Z0-9]/g, "");
+  const { rows } = await erp(() =>
+    executeQuery(
+      `SELECT ${source.code} AS CODIGO, ${source.name} AS NOME FROM ${source.table} WHERE UPPER(REPLACE(${source.name}, ' ', '')) LIKE ${sqlText(`%${like}%`)}`,
+    ),
+  );
+  for (const row of rows) {
+    const code = numericCode(row.CODIGO);
+    const found = text(row.NOME);
+    if (code && found && pantoneKey(found) === key) {
+      const option = { code, name: found };
+      await appendLookupOption("pantone", option);
+      return option;
+    }
+  }
+  const saved = await erp(() =>
+    datasetSave({
+      entity: source.table,
+      values: { [source.name]: name },
+      returnFields: [source.code],
+    }),
+  );
+  const code = await numbered(saved, source, name);
+  const option = { code, name };
+  await appendLookupOption("pantone", option);
+  await audit(
+    user,
+    "sankhya_registry.pantone",
+    "sankhya",
+    `${source.table}:${code}`,
+    `Pantone criado no Sankhya: ${code} ${name}`,
+    null,
+    option,
+  );
+  return { ...option, created: true };
+}
