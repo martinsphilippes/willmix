@@ -420,6 +420,39 @@ export const pt = {
     "Escreva a mensagem antes de enviar.",
   "productRegistration.readOnly":
     "Você vê este cadastro como o GP do item: só para consultar e responder às dúvidas do time de cadastro na conversa ao lado.",
+  "productRegistration.video.title": "Vídeo do item",
+  "productRegistration.video.watched": "Assistido ✓",
+  "productRegistration.video.toWatch": "Assistir antes de cadastrar",
+  "productRegistration.video.optional": "Não assistido",
+  "productRegistration.video.open": "Abrir vídeo",
+  "productRegistration.video.play": "▶ Play",
+  "productRegistration.video.pause": "❚❚ Pausa",
+  "productRegistration.video.close": "Fechar",
+  "productRegistration.video.again": "Assistir de novo",
+  "productRegistration.video.loading": "Carregando…",
+  "productRegistration.video.ended":
+    "Vídeo assistido até o fim. Feche esta janela em até {s} segundos para concluir.",
+  "productRegistration.video.done": "Vídeo assistido.",
+  "productRegistration.video.expired":
+    "A janela ficou aberta mais de {s} segundos depois do fim: o vídeo não conta como assistido. Assista de novo.",
+  "productRegistration.video.reset":
+    "O vídeo ficou pausado (ou sem conexão) por mais de {s} segundos e voltou ao início.",
+  "productRegistration.video.busy":
+    "Você já está assistindo outro vídeo (em outra aba ou outro computador). Feche-o antes de dar o play neste.",
+  "productRegistration.video.busyOther":
+    "Você já está assistindo o vídeo da consulta nº {n} (em outra aba ou outro computador). Feche-o antes de dar o play neste.",
+  "productRegistration.video.hidden":
+    "O vídeo pausou porque a janela saiu da tela.",
+  "productRegistration.video.failed":
+    "Não deu para abrir o vídeo. Tente de novo.",
+  "productRegistration.error.registration_video_unwatched":
+    "Assista o vídeo do item inteiro (ao lado da arte, no alto) antes de cadastrar o produto.",
+  "videoWatch.settings.idle":
+    "Vídeo do item no Cadastrar produto: segundos de pausa e depois do fim",
+  "videoWatch.settings.idleHint":
+    "Pausado (ou sem conexão) por mais que isso, o vídeo volta ao início; terminado, a janela precisa ser fechada nesse tempo para contar como assistido (5 a 600).",
+  "settings.error.video_watch_idle_invalid":
+    "O tempo do vídeo do item precisa ser um número inteiro de 5 a 600 segundos.",
 };
 
 export const en = {
@@ -837,6 +870,38 @@ export const en = {
     "Write the message before sending.",
   "productRegistration.readOnly":
     "You see this registration as the item’s PM: view only, and answer the registration team’s questions in the chat on the side.",
+  "productRegistration.video.title": "Item video",
+  "productRegistration.video.watched": "Watched ✓",
+  "productRegistration.video.toWatch": "Watch before registering",
+  "productRegistration.video.optional": "Not watched",
+  "productRegistration.video.open": "Open video",
+  "productRegistration.video.play": "▶ Play",
+  "productRegistration.video.pause": "❚❚ Pause",
+  "productRegistration.video.close": "Close",
+  "productRegistration.video.again": "Watch again",
+  "productRegistration.video.loading": "Loading…",
+  "productRegistration.video.ended":
+    "Video watched to the end. Close this window within {s} seconds to complete.",
+  "productRegistration.video.done": "Video watched.",
+  "productRegistration.video.expired":
+    "The window stayed open more than {s} seconds after the end: the video does not count as watched. Watch it again.",
+  "productRegistration.video.reset":
+    "The video was paused (or offline) for more than {s} seconds and went back to the start.",
+  "productRegistration.video.busy":
+    "You are already watching another video (in another tab or computer). Close it before playing this one.",
+  "productRegistration.video.busyOther":
+    "You are already watching the video of inquiry no. {n} (in another tab or computer). Close it before playing this one.",
+  "productRegistration.video.hidden":
+    "The video paused because the window left the screen.",
+  "productRegistration.video.failed": "Could not open the video. Try again.",
+  "productRegistration.error.registration_video_unwatched":
+    "Watch the whole item video (next to the artwork, at the top) before registering the product.",
+  "videoWatch.settings.idle":
+    "Item video in Register product: seconds of pause and after the end",
+  "videoWatch.settings.idleHint":
+    "Paused (or offline) longer than this, the video goes back to the start; once finished, the window must be closed within this time to count as watched (5 to 600).",
+  "settings.error.video_watch_idle_invalid":
+    "The item video time must be a whole number from 5 to 600 seconds.",
 };
 
 export const zh = {
@@ -1240,4 +1305,34 @@ export const zh = {
   "productRegistration.error.registration_chat_empty": "请先写消息再发送。",
   "productRegistration.readOnly":
     "您以该商品产品经理的身份查看此登记：仅供查看，并在旁边的对话中回答产品登记团队的问题。",
+  "productRegistration.video.title": "商品视频",
+  "productRegistration.video.watched": "已观看 ✓",
+  "productRegistration.video.toWatch": "登记前须观看",
+  "productRegistration.video.optional": "未观看",
+  "productRegistration.video.open": "打开视频",
+  "productRegistration.video.play": "▶ 播放",
+  "productRegistration.video.pause": "❚❚ 暂停",
+  "productRegistration.video.close": "关闭",
+  "productRegistration.video.again": "重新观看",
+  "productRegistration.video.loading": "加载中…",
+  "productRegistration.video.ended":
+    "视频已看完。请在 {s} 秒内关闭此窗口以完成。",
+  "productRegistration.video.done": "视频已观看。",
+  "productRegistration.video.expired":
+    "视频结束后窗口打开超过 {s} 秒：不计为已观看。请重新观看。",
+  "productRegistration.video.reset":
+    "视频暂停（或断网）超过 {s} 秒，已回到开头。",
+  "productRegistration.video.busy":
+    "您正在观看另一个视频（其他标签页或电脑）。请先关闭它再播放此视频。",
+  "productRegistration.video.busyOther":
+    "您正在观看询价 {n} 号的视频（其他标签页或电脑）。请先关闭它再播放此视频。",
+  "productRegistration.video.hidden": "窗口离开屏幕，视频已暂停。",
+  "productRegistration.video.failed": "无法打开视频，请重试。",
+  "productRegistration.error.registration_video_unwatched":
+    "登记产品前，请完整观看商品视频（顶部，艺术稿旁边）。",
+  "videoWatch.settings.idle": "产品登记中的商品视频：暂停及结束后的秒数",
+  "videoWatch.settings.idleHint":
+    "暂停（或断网）超过此时间，视频回到开头；看完后须在此时间内关闭窗口才计为已观看（5 至 600）。",
+  "settings.error.video_watch_idle_invalid":
+    "商品视频时间须为 5 至 600 的整数秒。",
 };

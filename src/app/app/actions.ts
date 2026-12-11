@@ -1486,6 +1486,12 @@ export async function saveSettingsAction(form: FormData) {
         if (!Number.isInteger(n) || n < 1 || n > 30)
           throw new Error("booking_invite_sla_invalid");
         value = n;
+      } else if (key === "videoWatchIdleSeconds") {
+        // Vídeo do item no Cadastrar produto: pausa e fim (segundos).
+        const n = Number(raw);
+        if (!Number.isInteger(n) || n < 5 || n > 600)
+          throw new Error("video_watch_idle_invalid");
+        value = n;
       } else if (key === "bookingLockSlaHours") {
         // Prazo do analista com um book travado (docs/BOOKING.md).
         const n = Number(String(raw).replace(",", "."));

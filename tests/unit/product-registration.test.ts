@@ -1409,6 +1409,126 @@ describe("tela Cadastrar produto", () => {
       reg.postRegistrationChat(other, request.id, "oi"),
     ).rejects.toThrow();
   });
+
+  it("vídeo do item: só cadastra quem assistiu inteiro, fechou a tempo e sem dois vídeos ao mesmo tempo (dono, 11/12/2026)", async () => {
+    const watch = await import("@/lib/services/video-watch");
+    const request = await approvedWithSample("REG-VID");
+    const other = await approvedWithSample("REG-VID2");
+    const store = getStore();
+    await store.update("booking_items", request.bookingItemId!, {
+      videoDocumentId: "videoA",
+    });
+    await store.update("booking_items", other.bookingItemId!, {
+      videoDocumentId: "videoB",
+    });
+    const ctx = await reg.registrationContext(admin, request.id);
+    expect(ctx).toMatchObject({
+      videoDocumentId: "videoA",
+      videoWatched: false,
+    });
+    await expect(
+      reg.registerProduct(admin, request.id, ctx!.values, []),
+    ).rejects.toThrow("registration_video_unwatched");
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      let now = Date.parse("2026-12-11T12:00:00Z");
+      const at = (s: number) => vi.setSystemTime(now + s * 1000);
+      const play = (id: string, position: number) =>
+        watch.beatVideoWatch(admin, id, {
+          state: "playing",
+          position,
+          duration: 12,
+        });
+      // Pausado mais de 30 s: volta ao início.
+      at(0);
+      const first = await watch.openVideoWatch(admin, request.id);
+      expect(first.idleSeconds).toBe(30);
+      expect((await play(first.watchId, 0)).status).toBe("ok");
+      at(4);
+      await watch.beatVideoWatch(admin, first.watchId, {
+        state: "paused",
+        position: 4,
+        duration: 12,
+      });
+      at(40);
+      expect(
+        (
+          await watch.beatVideoWatch(admin, first.watchId, {
+            state: "paused",
+            position: 4,
+            duration: 12,
+          })
+        ).status,
+      ).toBe("reset");
+      // Tocando de novo; outro vídeo do mesmo login não começa.
+      expect((await play(first.watchId, 0)).status).toBe("ok");
+      const second = await watch.openVideoWatch(admin, other.id);
+      expect(await play(second.watchId, 0)).toEqual({
+        status: "busy",
+        subjectNumber: request.number,
+      });
+      // Pular para o fim não vale: pouco tempo tocado.
+      at(43);
+      expect(
+        (
+          await watch.endVideoWatch(admin, first.watchId, {
+            position: 12,
+            duration: 12,
+          })
+        ).status,
+      ).toBe("reset");
+      // Do começo ao fim, com os sinais de 5 em 5 segundos.
+      await play(first.watchId, 0);
+      for (const s of [5, 10]) {
+        at(43 + s);
+        await play(first.watchId, s);
+      }
+      at(55);
+      expect(
+        (
+          await watch.endVideoWatch(admin, first.watchId, {
+            position: 12,
+            duration: 12,
+          })
+        ).status,
+      ).toBe("ended");
+      // Aberto mais de 30 s depois do fim: não conta.
+      at(90);
+      expect((await watch.closeVideoWatch(admin, first.watchId)).status).toBe(
+        "expired",
+      );
+      expect(await watch.hasWatchedVideo(admin.id, "videoA")).toBe(false);
+      // De novo, fechado a tempo: assistido.
+      now += 100_000;
+      at(0);
+      const again = await watch.openVideoWatch(admin, request.id);
+      await play(again.watchId, 0);
+      for (const s of [5, 10]) {
+        at(s);
+        await play(again.watchId, s);
+      }
+      at(12);
+      await watch.endVideoWatch(admin, again.watchId, {
+        position: 12,
+        duration: 12,
+      });
+      at(20);
+      expect((await watch.closeVideoWatch(admin, again.watchId)).status).toBe(
+        "done",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await watch.hasWatchedVideo(admin.id, "videoA")).toBe(true);
+    // Outro login ainda não assistiu.
+    expect(await watch.hasWatchedVideo(supplierA.id, "videoA")).toBe(false);
+    const after = await reg.registrationContext(admin, request.id);
+    expect(after?.videoWatched).toBe(true);
+    await expect(
+      reg.registerProduct(admin, request.id, after!.values, []),
+    ).rejects.not.toThrow("registration_video_unwatched");
+  });
 });
 
 describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026)", () => {

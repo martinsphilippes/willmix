@@ -89,6 +89,13 @@ export const DEFAULT_SETTINGS = {
    */
   bookVideoRequired: false,
   bookVideoRequiredSince: null as string | null,
+  /**
+   * Vídeo do item no Cadastrar produto (dono, 11/12/2026;
+   * docs/PRODUCT_REGISTRATION.md, "Vídeo do item"): segundos que o vídeo pode
+   * ficar pausado (ou sem sinal) antes de voltar ao início, e que a janela
+   * pode ficar aberta depois do fim sem desfazer o "assistido".
+   */
+  videoWatchIdleSeconds: 30,
   cartonWeightLimitMode: "alert" as "alert" | "block",
   /**
    * Cotação de compra (mapa B13; dono, 15/11/2026): horas corridas que cada

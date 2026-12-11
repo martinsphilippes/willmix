@@ -676,6 +676,37 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.click("[data-request-product-registration]");
   await page.waitForURL(/\/app\/product-registration\/[^/?#]+/);
   const registrationUrl = new URL(page.url()).pathname;
+  // Vídeo do item (dono, 11/12/2026; docs/PRODUCT_REGISTRATION.md, "Vídeo do
+  // item"): subido no book, aparece ao lado da arte e precisa ser assistido
+  // inteiro, só com play e pausa, antes de cadastrar.
+  const bookHref = await page
+    .locator('a[href^="/app/booking/lots/"]')
+    .first()
+    .getAttribute("href");
+  await page.goto(bookHref!);
+  await page
+    .locator("[data-booking-item-video-input]")
+    .first()
+    .setInputFiles("tests/fixtures/item-video.webm");
+  await expect(
+    page.locator("[data-booking-item-video-open]").first(),
+  ).toBeVisible();
+  await page.goto(registrationUrl);
+  await expect(
+    page.locator("[data-registration-video-state=pending]"),
+  ).toBeVisible();
+  await page.click("[data-registration-video-open]");
+  const player = page.locator("[data-registration-video-modal]");
+  await expect(player.locator("video")).not.toHaveAttribute("controls");
+  await player.locator("[data-registration-video-play]").click();
+  await expect(player.locator("[data-registration-video-pause]")).toBeVisible();
+  await expect(
+    player.locator("[data-registration-video-message=ended]"),
+  ).toBeVisible({ timeout: 15_000 });
+  await player.locator("[data-registration-video-close]").click();
+  await expect(
+    page.locator("[data-registration-video-state=watched]"),
+  ).toBeVisible();
   await page.fill("[data-request-product-name]", `Copo de vidro ${TAG}`);
   await page.selectOption("[data-request-product-line]", { index: 1 });
   await page.click("[data-request-product-create]");
