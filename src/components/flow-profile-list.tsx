@@ -3,6 +3,11 @@ import type { User } from "@/lib/db/schema";
 import type { FlowBlock } from "@/lib/flow";
 import { ADMIN_PROFILE, readFlowProfiles } from "@/lib/services/flow-profiles";
 import { listViewProfiles } from "@/lib/services/profile-view";
+import { cache } from "react";
+
+// Os quatro quadros da linha do tempo leem a mesma linha uma vez por página.
+const readOnce = cache(readFlowProfiles);
+const labelsOnce = cache(listViewProfiles);
 
 /*
  * Ações paradas por perfil no quadro do bloco da Linha do tempo geral (dono,
@@ -22,7 +27,7 @@ export async function FlowProfileList({
   t: Translate;
   now: Date;
 }) {
-  const data = await readFlowProfiles(user, now).catch((error: unknown) => {
+  const data = await readOnce(user, now).catch((error: unknown) => {
     console.error("[flow-profiles] leitura", error);
     return null;
   });
@@ -33,7 +38,7 @@ export async function FlowProfileList({
       </p>
     );
   const labels = new Map(
-    (await listViewProfiles(t).catch(() => [])).map((p) => [p.key, p.label]),
+    (await labelsOnce(t).catch(() => [])).map((p) => [p.key, p.label]),
   );
   const rows = data.rows
     .map((r) => ({ ...r, c: r.blocks[block] }))
@@ -46,7 +51,10 @@ export async function FlowProfileList({
     );
   return (
     <div className="mt-2 px-1" data-flow-profiles={block}>
-      <p className="text-[11px] font-medium text-zinc-600">
+      <p
+        className="text-[11px] font-medium text-zinc-600"
+        title={t("flow.profiles.hint")}
+      >
         {t("flow.profiles.title")}
       </p>
       {rows.length ? (

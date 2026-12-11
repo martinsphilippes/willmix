@@ -336,9 +336,7 @@ async function EntityOverview({
                     ) : null}
                   </div>
                 </Link>
-                {b === "new-product" ? (
-                  <FlowProfileList user={user} block={b} t={t} now={now} />
-                ) : null}
+                <FlowProfileList user={user} block={b} t={t} now={now} />
               </li>
             );
           })}

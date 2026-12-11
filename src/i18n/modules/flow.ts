@@ -75,6 +75,8 @@ export const pt = {
     "Onde estão os books, as solicitações e os pedidos em andamento, bloco a bloco, com a completude média de cada bloco.",
   "flow.general.late": "{n} atrasado(s)",
   "flow.profiles.title": "Ações paradas por perfil",
+  "flow.profiles.hint":
+    "Cada ação conta num perfil só: o dono pelo processo (book com o GP, da Seleção de itens em diante com o Comprador, reposição com o Planner, encomenda com Vendas) ou a função mais baixa que a recebe. O NCM do book conta por item.",
   "flow.profiles.computing": "Contando as ações paradas por perfil…",
   "flow.profiles.none": "Nenhuma ação parada.",
   "flow.profiles.admin": "Só o administrador",
@@ -436,6 +438,8 @@ export const en: Record<keyof typeof pt, string> = {
     "Where the live books, requests and orders are, block by block, with each block's average completion.",
   "flow.general.late": "{n} late",
   "flow.profiles.title": "Stalled actions by profile",
+  "flow.profiles.hint":
+    "Each action counts for one profile only: the process owner (books with the PM, from Item selection on with the Buyer, replenishment with the Planner, customer orders with Sales) or the lowest role that receives it. Book NCM counts per item.",
   "flow.profiles.computing": "Counting stalled actions by profile…",
   "flow.profiles.none": "No stalled actions.",
   "flow.profiles.admin": "Administrator only",
@@ -793,6 +797,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "进行中的 book、申请和订单在各阶段的分布，以及各阶段的平均完成度。",
   "flow.general.late": "{n} 个延误",
   "flow.profiles.title": "各角色停滞的待办",
+  "flow.profiles.hint":
+    "每个待办只计入一个角色：按流程的负责人（book 归产品经理，从选品起归采购，补货归计划，客户订单归销售），否则归接收它的最低职能。book 的 NCM 按单品计数。",
   "flow.profiles.computing": "正在统计各角色停滞的待办…",
   "flow.profiles.none": "没有停滞的待办。",
   "flow.profiles.admin": "仅管理员",

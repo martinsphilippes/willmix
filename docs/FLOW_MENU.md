@@ -180,7 +180,15 @@ Pedido do dono: "no Backlog precisamos saber quantas ações estão paradas em c
 - Perfil = os mesmos da Visão por perfil (docs/PROFILE_VIEW.md): as funções da equipe (Gerente de produto, Comprador, Cadastro…) e os perfis de fora (Fornecedor/Supplier, Trading, Factory, GP, Despachante…). A conta de cada perfil é a das Pendências de quem tem o perfil: o login "lente" (`buildViewUser`) com os casos do menu dos passos do bloco (`flowCasesFor`, `casesInStep`). Uma pendência que duas funções podem fazer conta nas duas.
 - "Só o administrador": o que nenhuma função da equipe recebe (ex.: criar o login do Supplier).
 - No Backlog conta também o NCM a classificar do book (Mesa do NCM, `/app/ncm-items`) e da encomenda (`/app/requests/<id>/ncm`), que o menu põe em Cadastros (`profileBlocksOf`).
-- Indicador pronto (docs/RESUMOS.md): `kpi_snapshots`, chave `flow-profiles`, vale 10 minutos; vencido, a tela mostra o último ("Contado às…") e a conta é refeita depois da resposta (`src/lib/services/flow-profiles.ts`, tela `src/components/flow-profile-list.tsx`). A conta já sai para todos os blocos; a tela mostra só no Backlog.
+- Indicador pronto (docs/RESUMOS.md): `kpi_snapshots`, chave `flow-profiles`, vale 10 minutos; vencido, a tela mostra o último ("Contado às…") e a conta é refeita depois da resposta (`src/lib/services/flow-profiles.ts`, tela `src/components/flow-profile-list.tsx`).
+
+Ajustes do dono (11/12/2026; valem por cima):
+
+- A lista aparece nos quatro quadros: Backlog, Pedido, Produção e Entrega.
+- **Cada ação conta num perfil só da equipe.** Primeiro o dono pelo processo (`processOwner`): book em rascunho com o Gerente de produto (também o importado pelo administrador); da Seleção de itens em diante (Estratégia, Consulta, Criar pedido) com o Comprador, quando ele recebe a ação; Cadastrar produto sempre com Compras (Comprador); reposição com o Planner (mapa B10); encomenda do cliente com Vendas (mapa B14). Senão, a função mais baixa que recebe a ação (`FUNCTION_PRECEDENCE`: Designer, Qualidade, Comex interno, Cadastro, Comprador, Gerente de produto, Planner, Vendas, Financeiro, funções criadas no painel, Diretoria de compras, Diretoria executiva); a diretoria só fica com o que só ela faz (as aprovações). "Só o administrador" fica com o que nenhuma função recebe.
+- A pendência de etapa que junta itens conta um por item (`splitItems`): cada item tem o seu responsável.
+- O NCM do book conta **por item**, não pelo grupo de parecidos da pendência (`caseWeight`).
+- Os perfis de fora contam as Pendências deles (o mesmo item pode estar com a Wellmix e com o parceiro quando cada um tem a sua parte).
 
 ## Parceiros nos passos (14/11/2026)
 
