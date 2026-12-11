@@ -75,6 +75,7 @@ import {
   BOOKING_MAX_ITEMS_MAX,
   BOOKING_MAX_ITEMS_MIN,
   DEFAULT_SETTINGS,
+  getSettings,
   setSetting,
   type SettingKey,
 } from "@/lib/settings";
@@ -1340,6 +1341,8 @@ export async function saveSettingsAction(form: FormData) {
         // Gravados pelo tarifário de frete (destino escolhido e atualização automática).
         key === "freightTariffDestination" ||
         key === "freightPerCbmAuto" ||
+        // Gravado ao ligar o vídeo obrigatório no book (docs/BOOKING.md).
+        key === "bookVideoRequiredSince" ||
         // Prazo por etapa (legado, fase 5e): o editor agora é por marco.
         key === "stageDueDays"
       )
@@ -1606,6 +1609,16 @@ export async function saveSettingsAction(form: FormData) {
     const aiKeyClear = form.get("aiApiKeyClear") === "1";
     if (aiKey && !/^[\x21-\x7e]{20,300}$/.test(aiKey))
       throw new Error("ai_key_invalid");
+    // Vídeo obrigatório no book: ligar marca a hora (vale para os books que
+    // sobem dali em diante); desligar apaga a marca.
+    const video = pairs.find(([key]) => key === "bookVideoRequired");
+    if (video) {
+      const before = await getSettings();
+      if (video[1] && !before.bookVideoRequired)
+        pairs.push(["bookVideoRequiredSince", new Date().toISOString()]);
+      else if (!video[1] && before.bookVideoRequiredSince)
+        pairs.push(["bookVideoRequiredSince", null]);
+    }
     for (const [key, value] of pairs) await setSetting(key, value as never);
     if (aiKey || aiKeyClear) {
       const { saveAiCredential } = await import("@/lib/services/ai-credential");

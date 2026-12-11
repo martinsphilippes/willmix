@@ -230,6 +230,28 @@ export const pt = {
   "bookingLots.item.col.colorAssortment": "Cores",
   "bookingLots.item.col.powerDetail": "Função / bateria / 110 / 220",
   "bookingLots.item.noPower": "Sem energia: preencher com N/A",
+  "bookingLots.item.col.video": "Vídeo",
+  "bookingLots.video.add": "+ Vídeo",
+  "bookingLots.video.open": "Ver vídeo",
+  "bookingLots.video.replace": "Trocar",
+  "bookingLots.video.remove": "Tirar",
+  "bookingLots.video.preparing": "Preparando o vídeo… {percent}%",
+  "bookingLots.video.uploading": "Enviando o vídeo… {percent}%",
+  "bookingLots.video.notVideo": "Escolha um arquivo de vídeo.",
+  "bookingLots.video.tooBig":
+    "O vídeo passa de 50 MB e o aparelho não conseguiu reduzir. Grave um vídeo mais curto.",
+  "bookingLots.video.tooLong": "Vídeo longo demais: grave até {minutes} min.",
+  "bookingLots.video.failed": "O vídeo não foi enviado. Tente de novo.",
+  "bookingLots.video.missing":
+    "Este book exige o vídeo de cada item: faltam {n}. Sem eles, o book não é enviado nem fechado.",
+  "bookingLots.error.booking_video_required":
+    "Falta o vídeo de algum item: este book exige o vídeo de cada item (Configurações → Book e consulta).",
+  "bookingLots.settings.videoRequired":
+    "Vídeo obrigatório em cada item do book",
+  "bookingLots.settings.videoRequiredHint":
+    "Ligada, o parceiro não envia e a Wellmix não fecha o book sem o vídeo de todos os itens. Vale só para os books que subirem depois de ligada; desligada, nenhum book exige.",
+  "bookingLots.settings.videoRequiredSince":
+    "Ligada desde {date}: vale para os books que subiram desde então.",
   "bookingLots.item.col.purchaseSchedule": "Programação de compra",
   "bookingLots.item.col.departureIntervalDays": "Intervalo de saída (dias)",
   "bookingLots.item.col.purchaseQty": "Qtd de compra (pç)",
@@ -568,6 +590,27 @@ export const en: typeof pt = {
   "bookingLots.item.col.colorAssortment": "Color assortment",
   "bookingLots.item.col.powerDetail": "Function / battery / 110 / 220",
   "bookingLots.item.noPower": "No power: fill in N/A",
+  "bookingLots.item.col.video": "Video",
+  "bookingLots.video.add": "+ Video",
+  "bookingLots.video.open": "Watch video",
+  "bookingLots.video.replace": "Replace",
+  "bookingLots.video.remove": "Remove",
+  "bookingLots.video.preparing": "Preparing the video… {percent}%",
+  "bookingLots.video.uploading": "Uploading the video… {percent}%",
+  "bookingLots.video.notVideo": "Choose a video file.",
+  "bookingLots.video.tooBig":
+    "The video is over 50 MB and the device could not shrink it. Record a shorter video.",
+  "bookingLots.video.tooLong": "Video too long: record up to {minutes} min.",
+  "bookingLots.video.failed": "The video was not sent. Try again.",
+  "bookingLots.video.missing":
+    "This book requires a video for each item: {n} missing. Without them, the book cannot be sent or closed.",
+  "bookingLots.error.booking_video_required":
+    "An item is missing its video: this book requires a video for each item (Settings → Book and inquiry).",
+  "bookingLots.settings.videoRequired": "Video required on each book item",
+  "bookingLots.settings.videoRequiredHint":
+    "On: the partner cannot send and Wellmix cannot close the book without a video on every item. Applies only to books uploaded after it is turned on; off, no book requires it.",
+  "bookingLots.settings.videoRequiredSince":
+    "On since {date}: applies to books uploaded since then.",
   "bookingLots.item.col.purchaseSchedule": "Purchase schedule",
   "bookingLots.item.col.departureIntervalDays": "Departure interval (days)",
   "bookingLots.item.col.purchaseQty": "Purchase qty (pcs)",
@@ -896,6 +939,27 @@ export const zh: typeof pt = {
   "bookingLots.item.col.colorAssortment": "颜色",
   "bookingLots.item.col.powerDetail": "功能 / 电池 / 110 / 220",
   "bookingLots.item.noPower": "无电源：填写 N/A",
+  "bookingLots.item.col.video": "视频",
+  "bookingLots.video.add": "+ 视频",
+  "bookingLots.video.open": "查看视频",
+  "bookingLots.video.replace": "更换",
+  "bookingLots.video.remove": "移除",
+  "bookingLots.video.preparing": "正在处理视频… {percent}%",
+  "bookingLots.video.uploading": "正在上传视频… {percent}%",
+  "bookingLots.video.notVideo": "请选择视频文件。",
+  "bookingLots.video.tooBig":
+    "视频超过 50 MB，设备无法压缩。请录制更短的视频。",
+  "bookingLots.video.tooLong": "视频太长：请录制 {minutes} 分钟以内。",
+  "bookingLots.video.failed": "视频未发送，请重试。",
+  "bookingLots.video.missing":
+    "此 book 要求每个产品都有视频：还缺 {n} 个。缺少视频时，book 无法发送或关闭。",
+  "bookingLots.error.booking_video_required":
+    "有产品缺少视频：此 book 要求每个产品都有视频（设置 → Book 与询价）。",
+  "bookingLots.settings.videoRequired": "Book 每个产品必须有视频",
+  "bookingLots.settings.videoRequiredHint":
+    "开启后，合作方无法发送、Wellmix 无法关闭缺少视频的 book。仅适用于开启后上传的 book；关闭后不要求。",
+  "bookingLots.settings.videoRequiredSince":
+    "自 {date} 起开启：适用于此后上传的 book。",
   "bookingLots.item.col.purchaseSchedule": "采购计划",
   "bookingLots.item.col.departureIntervalDays": "出货间隔（天）",
   "bookingLots.item.col.purchaseQty": "采购数量（件）",

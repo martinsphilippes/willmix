@@ -679,3 +679,73 @@ describe("Supplier e Factory do book: a busca só com o tipo certo (dono, 04/12/
     expect(after.lot.supplierId).toBe(factory.id);
   });
 });
+
+describe("vídeo de cada item (dono, 10/12/2026)", () => {
+  it("só os books que sobem depois de ligar exigem; a Wellmix fecha com o vídeo de todos", async () => {
+    expect(
+      lib.bookVideoRequiredFor(
+        { createdAt: "2026-12-10T12:00:00.000Z" },
+        {
+          bookVideoRequired: true,
+          bookVideoRequiredSince: "2026-12-10T11:00:00.000Z",
+        },
+      ),
+    ).toBe(true);
+    expect(
+      lib.bookVideoRequiredFor(
+        { createdAt: "2026-12-10T10:00:00.000Z" },
+        {
+          bookVideoRequired: true,
+          bookVideoRequiredSince: "2026-12-10T11:00:00.000Z",
+        },
+      ),
+    ).toBe(false);
+    expect(
+      lib.bookVideoRequiredFor(
+        { createdAt: "2026-12-10T12:00:00.000Z" },
+        { bookVideoRequired: false, bookVideoRequiredSince: null },
+      ),
+    ).toBe(false);
+
+    const { setSetting } = await import("@/lib/settings");
+    const store = getStore();
+    await setSetting("bookVideoRequired", true);
+    await setSetting(
+      "bookVideoRequiredSince",
+      new Date(Date.now() - 60_000).toISOString(),
+    );
+    try {
+      const lot = await svc.createBookingLotFromSheet(
+        admin,
+        file([line("1", "VD-01", "Video cup")]),
+      );
+      await svc.registerBookingLotSupplier(admin, lot.id, {
+        name: lot.supplierHint!.name!,
+        storeNumber: lot.supplierHint!.store,
+        phone: lot.supplierHint!.phone,
+        city: lot.supplierHint!.city,
+        country: null,
+      });
+      const [item] = await store.list("booking_items", {
+        filter: { lotId: lot.id },
+      });
+      const { setBookingItemsNcm } = await import("@/lib/services/booking-ncm");
+      await setBookingItemsNcm(admin, [item.id], "7013.37.00");
+      await setTestFamily(lot.id);
+      expect(lib.missingItemFields(item, { video: true })).toContain("video");
+      await expect(svc.closeBookingLot(admin, lot.id)).rejects.toThrow(
+        "booking_video_required",
+      );
+      await svc.setBookingItemVideo(admin, lot.id, item.id, {
+        file: new File([new Uint8Array([0, 0, 0, 24])], "v.mp4", {
+          type: "video/mp4",
+        }),
+      });
+      const closed = await svc.closeBookingLot(admin, lot.id);
+      expect(closed.status).toBe("closed");
+    } finally {
+      await setSetting("bookVideoRequired", false);
+      await setSetting("bookVideoRequiredSince", null);
+    }
+  });
+});

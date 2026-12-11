@@ -46,6 +46,8 @@ import {
   PartnerItemSelect,
 } from "@/components/partner-booking-fields";
 import { TableTools } from "@/components/table-tools";
+import { BookingItemVideoCell } from "@/components/booking-item-video";
+import { bookingVideoLabels } from "./video-labels";
 import {
   BookingBulkProvider,
   BulkFieldInput,
@@ -469,7 +471,8 @@ export async function PartnerBookingLotView({
   const detail = await getPartnerBookingLot(user, lotId);
   // Booking de outra empresa (ou que não existe): não se diz qual dos dois.
   if (!detail) notFound();
-  const { lot, items, partnerName, factoryName, manufacturer } = detail;
+  const { lot, items, partnerName, factoryName, manufacturer, videoRequired } =
+    detail;
   const preparing = bookingLotPreparing(lot.status);
   const known = [`bookingLots.error.${error}`, `common.${error}`].find(
     (k) => k in dictionaries.pt,
@@ -535,6 +538,7 @@ export async function PartnerBookingLotView({
           items={items}
           created={created}
           manufacturer={manufacturer}
+          videoRequired={videoRequired}
         />
       ) : (
         <SentItems t={t} items={items} worked={lot.worked} />
@@ -598,6 +602,7 @@ function PreparingItems({
   items,
   created,
   manufacturer,
+  videoRequired,
 }: {
   t: Translate;
   lot: PartnerBookingLot;
@@ -605,7 +610,13 @@ function PreparingItems({
   created: boolean;
   /** A Fábrica do book (o Fabricante de todas as linhas). */
   manufacturer: string | null;
+  /** O book exige o vídeo de cada item (dono, 10/12/2026). */
+  videoRequired: boolean;
 }) {
+  const noVideo = videoRequired
+    ? items.filter((i) => !i.videoDocumentId).length
+    : 0;
+  const videoLabels = bookingVideoLabels(t);
   // Linhas com outro fabricante na planilha: o book não é enviado.
   const mixed = items.filter((i) => i.manufacturerMismatch).length;
   const decimal = t.intl.startsWith("pt") ? "," : ".";
@@ -733,6 +744,13 @@ function PreparingItems({
           <PreparingActions t={t} lotId={lot.id} blanks={blanks} marker="top" />
         }
       >
+        {noVideo ? (
+          <div className="mb-2" data-partner-booking-no-video={noVideo}>
+            <Alert tone="warning">
+              {t("bookingLots.video.missing", { n: noVideo })}
+            </Alert>
+          </div>
+        ) : null}
         <p className="mb-2 text-xs text-zinc-500">
           {t("bookingLots.partner.editHint")}{" "}
           {items.length ? t("bookingLots.bulk.hint") : null}
@@ -773,6 +791,7 @@ function PreparingItems({
               <colgroup>
                 <col style={{ width: `${FIRST_COL_REM}rem` }} />
                 <col style={{ width: `${PHOTO_COL_REM}rem` }} />
+                <col style={{ width: "8rem" }} />
                 <col style={{ width: "13rem" }} />
                 {EDIT_COLUMNS.map(({ field, width }) => (
                   <col key={field} style={{ width: `${colRem(width)}rem` }} />
@@ -787,6 +806,12 @@ function PreparingItems({
                   </th>
                   <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
                     {t("bookingLots.item.col.photo")}
+                  </th>
+                  <th className={th}>
+                    {t("bookingLots.item.col.video")}
+                    {videoRequired ? (
+                      <span className="text-brand-700"> *</span>
+                    ) : null}
                   </th>
                   <th className={th}>{t("bookWork.manufacturer")}</th>
                   {EDIT_COLUMNS.map(({ field }) => (
@@ -812,6 +837,7 @@ function PreparingItems({
                     <BulkLoadButton />
                   </th>
                   <th className={cx(bulkTh, STICKY_PHOTO, "bg-white")} />
+                  <th className={bulkTh} />
                   <th className={bulkTh} />
                   {EDIT_COLUMNS.map(({ field }) => (
                     <th key={field} className={bulkTh}>
@@ -868,6 +894,17 @@ function PreparingItems({
                       {itemPhotos(t, item) ?? (
                         <span className="text-zinc-400">—</span>
                       )}
+                    </td>
+                    <td className={td}>
+                      <BookingItemVideoCell
+                        lotId={lot.id}
+                        itemId={item.id}
+                        side="partner"
+                        videoDocumentId={item.videoDocumentId ?? null}
+                        canEdit
+                        required={videoRequired}
+                        labels={videoLabels}
+                      />
                     </td>
                     <td
                       className={cx(

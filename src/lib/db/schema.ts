@@ -3821,6 +3821,12 @@ export interface BookingItem extends BaseRow {
    * tela do book. A principal continua em `photoDocumentId`. Antigos: nulo.
    */
   extraPhotoDocumentIds?: string[] | null;
+  /**
+   * Vídeo do item (dono, 10/12/2026; docs/BOOKING.md, "Vídeo do item"):
+   * obrigatório nos books que sobem com a chave das Configurações ligada
+   * (`bookVideoRequired`). Antigos: nulo.
+   */
+  videoDocumentId?: string | null;
   cardDocumentId: string | null;
   /** Colunas da planilha sem campo próprio: cabeçalho → valor. Não aparecem na tela. */
   extras: Record<string, string> | null;
@@ -7479,6 +7485,7 @@ export const TABLES: Record<TableName, TableDef> = {
       refusedByUserId: id(false),
       sheetStore: str(60),
       extraPhotoDocumentIds: json(),
+      videoDocumentId: id(false),
     },
     indexes: [
       { key: "by_lot", type: "key", columns: ["lotId"] },

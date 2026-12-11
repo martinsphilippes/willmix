@@ -386,6 +386,31 @@ export default async function SettingsPage({
                 </Select>
               </Field>
               <Field
+                label={t("bookingLots.settings.videoRequired")}
+                hint={
+                  s.bookVideoRequired && s.bookVideoRequiredSince
+                    ? `${t("bookingLots.settings.videoRequiredHint")} ${t(
+                        "bookingLots.settings.videoRequiredSince",
+                        {
+                          date: new Date(
+                            s.bookVideoRequiredSince,
+                          ).toLocaleString(t.intl, {
+                            timeZone: "America/Sao_Paulo",
+                          }),
+                        },
+                      )}`
+                    : t("bookingLots.settings.videoRequiredHint")
+                }
+              >
+                <Select
+                  name="bookVideoRequired"
+                  defaultValue={String(s.bookVideoRequired)}
+                  data-setting-book-video-required
+                >
+                  {yesNo}
+                </Select>
+              </Field>
+              <Field
                 label={t("bookWork.settings.sla")}
                 hint={t("bookWork.settings.slaHint")}
               >
