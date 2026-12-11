@@ -37,6 +37,8 @@ import { ActionError } from "@/components/action-error";
 import { REQUEST_SCREEN, REPLENISHMENT_QUERY } from "@/lib/request-screens";
 import { listDraftsForList } from "@/lib/services/request-drafts";
 import { groupRequestRows } from "@/lib/services/request-groups";
+import { isReplenishmentRequest } from "@/lib/services/replenishment-suppliers";
+import { replenishmentBatchPath } from "@/lib/replenishment-paths";
 
 /*
  * Reposição (mapa B10; dono, 15/11/2026; docs/PURCHASE_DEMAND.md): a fila do
@@ -176,9 +178,13 @@ export default async function ReplenishmentPage({
                   .filter((d): d is string => !!d)
                   .sort()[0];
                 const anyOpen = members.some(isOpenDemand);
-                const href = `/app/requests/batch/${encodeURIComponent(
-                  entry.kind === "batch" ? entry.groupId : (r.groupId ?? r.id),
-                )}`;
+                // No endereço da Reposição (dono, 11/12/2026): o menu fica
+                // em Reposição dentro dela.
+                const groupKey =
+                  entry.kind === "batch" ? entry.groupId : (r.groupId ?? r.id);
+                const href = isReplenishmentRequest(r)
+                  ? replenishmentBatchPath(groupKey)
+                  : `/app/requests/batch/${encodeURIComponent(groupKey)}`;
                 // O status leva ao lugar de agir (dono, 24/11/2026): a
                 // reposição aberta espera a estratégia de compra (a decisão
                 // em andamento, quando já tem); sem a tela, a reposição.

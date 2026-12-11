@@ -519,3 +519,16 @@ Os pedidos do cliente "Estoque Wellmix" (`STOCK_PARTY_ID`, `wellmix-estoque`) ap
 - Sem mudança: o lote aberto pelo endereço (`?group=`), a página da solicitação (`/app/requests/batch/<id>`), o Pipeline, as Pendências e a Estratégia de compra.
 - Em 26/11/2026 eram 47 solicitações (687 produtos), todas da Pre-order 1100, abertas (`REQUESTED`).
 - Testes: `tests/unit/request-list-data.test.ts` e `tests/e2e/purchase-demand.spec.ts` (a reposição aberta pelo "+ Adicionar" não aparece em Encomendas).
+
+## Reposição vinda do Sankhya (dono, 11/12/2026)
+
+A Pre-order 1100 pendente no Sankhya vira uma reposição do Estoque Wellmix (docs/SANKHYA_INTEGRACAO.md, 9.4). Respostas do dono de 11/12/2026: o próximo passo é a **Estratégia de compra** e a cotação, como as outras reposições (opção b); o fornecedor principal é o **da Pre-order**.
+
+- **O que a carga grava** (`loadReplenishment`, `replenishmentPreOrder` em `src/lib/integrations/sankhya-orders-plan.ts`): em `requests.preOrder`, o fornecedor da Pre-order (código, nome e o parceiro do portal com esse código), TRACK_ID e NUNOTA, data do pedido, ETD, ETA, chegada na Wellmix (`DATA_PREVISTA_ENTREGA`), containers do pedido (`QTD_CONTAINERS_PEDIDO`), Incoterm, moeda de origem, preço unitário de origem e caixas do item. O ensaio (`scripts/sankhya-projection.sql`) passou a levar `deliveryAt` e `containers`.
+- **Data desejada:** a chegada na Wellmix (sem ela, o ETA; sem datas, a data do pedido). Antes era a data do pedido.
+- **Programação:** uma entrega na chegada na Wellmix (`replenishmentSchedule`). A carga acompanha a data do Sankhya enquanto a programação é a de uma entrega e a reposição não entrou numa estratégia; a programação mudada no portal fica.
+- **Endereços próprios** (`src/lib/replenishment-paths.ts`): o lote abre em `/app/replenishment/batch/<lote>` e o produto em `/app/replenishment/product/<id>` (as mesmas telas de `/app/requests/batch/<lote>` e `/app/requests/<id>`, que levam até lá), para o menu ficar em Reposição; o título diz "Reposição nº", e a volta é para a Reposição.
+- **"O que fazer agora"** no lote e no produto: escolher a estratégia de compra (o Comprador), com o caminho Reposição → Estratégia → Cotação → Consulta → Pedido; depois, acompanhar.
+- **Quadro "Pre-order do Sankhya"**: fornecedor, datas, containers; no produto, também Incoterm, moeda e preço (só com "Ver preço de compra") e caixas.
+- **Quadro "Fornecedores"** no produto (`src/lib/services/replenishment-suppliers.ts`): o da Pre-order primeiro, depois os do cadastro do produto (preferencial e última compra primeiro), com o login de cada um, "Gerar o login aqui" (o administrador, o mesmo da Estratégia) e "Conversar" com cada login. O chat da reposição fala com o fornecedor ("Conversar com o fornecedor"): os fornecedores da reposição são participantes da conversa dela (`externalCandidates`, `companyInRequest`, `canSeeTopic`), leem e respondem pelo assunto em Mensagens e não abrem a tela da reposição. Na conversa do lote inteiro, só o da Pre-order.
+- **Estratégia de compra:** o fornecedor da Pre-order já vem marcado entre os destinatários.

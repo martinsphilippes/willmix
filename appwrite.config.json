@@ -1596,6 +1596,13 @@
           "array": false,
           "default": null,
           "type": "text"
+        },
+        {
+          "key": "preOrder",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
         }
       ],
       "indexes": [

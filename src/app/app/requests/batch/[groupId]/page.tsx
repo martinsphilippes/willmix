@@ -69,6 +69,20 @@ import {
 } from "../../_details/details-view";
 import { loadDraftDetails } from "../../_details/draft-details";
 import { draftScreenProps } from "../../_details/draft-screen";
+import { headers } from "next/headers";
+import { REQUEST_PATH_HEADER } from "@/lib/auth/session";
+import { isReplenishmentRequest } from "@/lib/services/replenishment-suppliers";
+import {
+  REPLENISHMENT_PATH,
+  replenishmentBatchPath,
+  replenishmentProductPath,
+  underReplenishment,
+  withSearch,
+} from "@/lib/replenishment-paths";
+import {
+  ReplenishmentNextStep,
+  ReplenishmentPreOrderCard,
+} from "@/components/replenishment-panels";
 
 /*
  * Lote de solicitações: os produtos pedidos juntos (mesmo groupId) numa
@@ -88,6 +102,7 @@ export default async function RequestBatchPage({
   searchParams,
 }: PageProps<"/app/requests/batch/[groupId]">) {
   const { groupId } = await params;
+  const search = await searchParams;
   const {
     created,
     deleted,
@@ -99,7 +114,7 @@ export default async function RequestBatchPage({
     strategySent,
     strategySkipped,
     item,
-  } = await searchParams;
+  } = search;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   requireScreen(user, "requests");
@@ -136,6 +151,16 @@ export default async function RequestBatchPage({
     if (own.groupId && own.groupId !== groupId)
       redirect(`/app/requests/batch/${encodeURIComponent(own.groupId)}`);
     rows = [own];
+  }
+  /* Reposição (dono, 11/12/2026; src/lib/replenishment-paths.ts): abre no
+     endereço da Reposição, para o menu acender nela; título, volta e
+     produtos na mesma área, com o próximo passo e a Pre-order do Sankhya. */
+  const replenishment =
+    isWellmix(user) && rows.every((r) => isReplenishmentRequest(r));
+  if (replenishment) {
+    const path = (await headers()).get(REQUEST_PATH_HEADER);
+    if (path && !underReplenishment(path))
+      redirect(withSearch(replenishmentBatchPath(groupId), search));
   }
 
   const orderIds = rows
@@ -295,9 +320,13 @@ export default async function RequestBatchPage({
       t={t}
       state="sent"
       title={
-        number
-          ? t("reqBatch.titleNumbered", { number, n: rows.length })
-          : t("reqBatch.title", { n: rows.length })
+        replenishment && number
+          ? rows.length > 1
+            ? t("repSnk.batch.title", { number, n: rows.length })
+            : t("repSnk.batch.titleOne", { number })
+          : number
+            ? t("reqBatch.titleNumbered", { number, n: rows.length })
+            : t("reqBatch.title", { n: rows.length })
       }
       customerName={customer?.name ?? null}
       date={formatDate(rows[0].createdAt, t)}
@@ -389,13 +418,43 @@ export default async function RequestBatchPage({
           </span>
           {/* Volta para a lista como estava (busca, filtros, página e
                 rolagem; src/lib/list-return.ts). */}
-          <ListReturnLink list="requests" data-details-back="">
-            {t("reqDelete.backToList")}
-          </ListReturnLink>
+          {replenishment ? (
+            <TextLink href={REPLENISHMENT_PATH} data-details-back="">
+              {t("repSnk.back")}
+            </TextLink>
+          ) : (
+            <ListReturnLink list="requests" data-details-back="">
+              {t("reqDelete.backToList")}
+            </ListReturnLink>
+          )}
         </>
       }
       notices={
         <>
+          {replenishment ? (
+            <>
+              <ReplenishmentNextStep
+                rows={rows}
+                t={t}
+                canOpenStrategy={canOpen(user, "purchaseStrategy")}
+              />
+              {rows[0].preOrder ? (
+                <div className="mb-3">
+                  <ReplenishmentPreOrderCard
+                    pre={rows[0].preOrder}
+                    t={t}
+                    seePrice={seePurchase}
+                    showItem={false}
+                    supplierHref={
+                      rows[0].preOrder.supplierId && canOpen(user, "parties")
+                        ? `/app/parties/${rows[0].preOrder.supplierId}`
+                        : null
+                    }
+                  />
+                </div>
+              ) : null}
+            </>
+          ) : null}
           {typeof error === "string" && error ? (
             <div className="mb-3">
               <Alert tone="danger">{errorText(error)}</Alert>
@@ -503,7 +562,9 @@ export default async function RequestBatchPage({
         const order = r.orderId ? orders.find((o) => o.id === r.orderId) : null;
         const product = productOf(r);
         const name = productNameText(t, r.productName);
-        const href = `/app/requests/${r.id}`;
+        const href = replenishment
+          ? replenishmentProductPath(r.id)
+          : `/app/requests/${r.id}`;
         return {
           key: r.id,
           itemId: r.id,

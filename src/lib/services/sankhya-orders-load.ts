@@ -28,6 +28,9 @@ import {
   isReplenishmentTrack,
   sankhyaReplenishmentId,
   sankhyaReplenishmentGroupId,
+  replenishmentDesiredDay,
+  replenishmentPreOrder,
+  replenishmentSchedule,
   trackDocuments,
   realTrackOf,
   trackMilestone,
@@ -395,6 +398,7 @@ async function loadReplenishment(
   row: ProjectionOrder,
   productByCode: Map<string | null | undefined, { id: string }>,
   progress: OrdersLoadProgress,
+  supplierId: string | null = null,
 ) {
   const open = row.situation === "in_progress";
   const items = row.data?.items ?? [];
@@ -420,7 +424,9 @@ async function loadReplenishment(
   const { ensureStockParty } = await import("@/lib/services/stock-party");
   const stock = await ensureStockParty(user);
   const number = orderNumberOf(row);
-  const desiredAt = sankhyaIso(row.data?.orderedAt);
+  // Data desejada = a chegada na Wellmix da Pre-order (dono, 11/12/2026;
+  // antes, a data do pedido); sem ela, a data do pedido.
+  const orderedAt = sankhyaIso(row.data?.orderedAt);
   // Em lote (22/11/2026): uma 1100 chega a 919 itens, e gravar um a um passava
   // dos 60 s da página. Novas vão juntas; as que existem só mudam se o
   // Sankhya mudou (a situação segue o Sankhya enquanto não andou no portal).
@@ -429,13 +435,20 @@ async function loadReplenishment(
   for (const [n, item] of items.entries()) {
     const id = ids[n];
     const name = item.name?.trim() || `Produto ${item.codprod ?? "—"}`;
+    // Fornecedor, datas, containers e condições da Pre-order, e a
+    // programação de uma entrega (dono, 11/12/2026).
+    const preOrder = replenishmentPreOrder(row, item, supplierId);
+    const day = replenishmentDesiredDay(preOrder);
+    const desiredAt = day ? `${day}T12:00:00.000Z` : orderedAt;
+    const quantity = Number(item.qty) || 0;
     const fields = {
       productId: productByCode.get(item.codprod ?? "")?.id ?? null,
       productName: name.slice(0, 160),
-      quantity: Number(item.qty) || 0,
+      quantity,
       unit: (item.unit?.trim() || "UN").slice(0, 20),
       sankhyaCode: `${item.doc ?? mainKeyOf(row)}-${item.seq}`,
       desiredAt,
+      preOrder,
       // Uma solicitação por track, com os produtos dentro (dono, 22/11/2026):
       // o mesmo lote de /app/requests/batch/<groupId>.
       groupId: sankhyaReplenishmentGroupId(row.key),
@@ -450,8 +463,19 @@ async function loadReplenishment(
           : before.status;
       const patch: Record<string, unknown> = {};
       for (const [k, v] of Object.entries({ ...fields, status }))
-        if ((before as unknown as Record<string, unknown>)[k] !== v)
+        if (!sameJson((before as unknown as Record<string, unknown>)[k], v))
           patch[k] = v;
+      // A programação vem do Sankhya enquanto o portal não a mudou: a que
+      // está vazia ou é a de uma entrega da Pre-order acompanha a data.
+      const schedule = replenishmentSchedule(quantity, preOrder);
+      if (
+        schedule &&
+        (!before.schedule || before.schedule.items.length <= 1) &&
+        before.status === "REQUESTED" &&
+        !before.purchaseDecisionId &&
+        !sameJson(before.schedule ?? null, schedule)
+      )
+        patch.schedule = schedule;
       if (Object.keys(patch).length) changed.push({ id, patch });
     } else {
       fresh.push({
@@ -461,6 +485,7 @@ async function loadReplenishment(
         customerId: stock.id,
         createdByUserId: user.id,
         requestedForUserId: null,
+        schedule: replenishmentSchedule(quantity, preOrder),
         description: name,
         specification: item.ref ? `Ref. fornecedor: ${item.ref}` : null,
         deadline: null,
@@ -487,6 +512,10 @@ async function loadReplenishment(
     );
   progress.replenishments = (progress.replenishments ?? 0) + items.length;
 }
+
+/** Igual pelo conteúdo (o JSON gravado volta como objeto novo). */
+const sameJson = (a: unknown, b: unknown) =>
+  a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** Tabelas que a carga grava por pedido (o pedido de 1100 sai com elas). */
 const LOADED_ORDER_TABLES = [
@@ -689,7 +718,14 @@ async function loadOrdersChunk(
     if (isReplenishmentTrack(row)) {
       // 1100 não é pedido: vira reposição (aberta se pendente no Sankhya,
       // encerrada como histórico se não) e sai de Pedidos.
-      await loadReplenishment(user, store, row, productByCode, progress);
+      await loadReplenishment(
+        user,
+        store,
+        row,
+        productByCode,
+        progress,
+        supplierByCode.get(row.supplierCode ?? "")?.id ?? null,
+      );
       const old = existingById.get(sankhyaOrderId(row.key));
       if (old) {
         await removeLoadedOrder(store, old.id);

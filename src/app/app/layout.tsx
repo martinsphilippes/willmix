@@ -236,6 +236,14 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         .then((m) => m.lockedPendingItems(user))
         .catch(() => null)
     : Promise.resolve(null);
+  // Reposição e Encomendas: as solicitações que esperam a Wellmix (dono,
+  // 11/12/2026). Falha aqui não derruba o portal.
+  const entryP = import("@/lib/services/entry-counts")
+    .then((m) => m.entryWaitingCounts(user))
+    .catch((error: unknown) => {
+      console.error("entryWaitingCounts failed", error);
+      return null;
+    });
   const sessionUserP = getSessionUser();
   const viewOptionsP = sessionUserP.then((s) =>
     isAdmin(s ?? user)
@@ -306,6 +314,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     sessionUserRow,
     viewOptions,
     partnerTypeLabel,
+    entry,
   ] = await Promise.all([
     autoTranslateP,
     digestP,
@@ -318,6 +327,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     sessionUserP,
     viewOptionsP,
     partnerTypeP,
+    entryP,
   ]);
   // Contadores do menu (docs/FLOW_MENU.md): o que espera ação do login em
   // cada passo, das mesmas pendências da tela Pendências; vermelho quando
@@ -332,6 +342,21 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       count: locked.count,
       overdue: locked.overdue,
     });
+  // Reposição e Encomendas (dono, 11/12/2026): por solicitação, para quem
+  // abre as telas (antes, por produto e só para quem não escolhe a
+  // estratégia). O atraso continua o das pendências do passo.
+  if (entry)
+    for (const [step, count] of [
+      ["new-product/replenishment", entry.replenishment],
+      ["new-product/demands", entry.demands],
+    ] as const) {
+      const before = flowCounts.get(step);
+      if (count > 0)
+        flowCounts.set(step, {
+          count,
+          overdue: Math.min(before?.overdue ?? 0, count),
+        });
+    }
   const tasksOverdue = flowTasks.filter((x) => x.overdue).length;
   // Gestão do projeto (docs/PROJECT_MANAGEMENT.md): só para os logins da
   // lista, no fim do menu; para os outros, o menu não muda.

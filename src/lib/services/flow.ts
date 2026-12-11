@@ -455,25 +455,32 @@ export const flowBookCasesFor = cache(
     if (!lots.length) return [];
     const { canSuperviseBooks } = await import("./booking-lots");
     const supervisor = await canSuperviseBooks(user);
-    return lots
-      .filter((lot) =>
-        lot.ownerUserId ? ownsUser(user, lot.ownerUserId) : supervisor,
-      )
-      .map((lot): FlowCase => ({
-        ...looseCase,
-        kind: "book_draft",
-        title: `Book nº ${lot.number}`,
-        detail: lot.fileName,
-        text: {
-          title: "flow.books.draft.title",
-          detail: "flow.books.draft.detail",
-          values: { n: lot.number, name: lot.fileName },
-        },
-        link: `/app/booking/${lot.id}`,
-        ownerUserId: lot.ownerUserId ?? null,
-        sinceAt: lot.statusChangedAt ?? lot.createdAt,
-        group: "book_draft",
-      }));
+    return (
+      lots
+        // O dono do book e, de todos, quem supervisiona os books (o
+        // administrador também; dono, 11/12/2026: com os books de outro
+        // login, o balão não aparecia).
+        .filter(
+          (lot) =>
+            supervisor ||
+            (!!lot.ownerUserId && ownsUser(user, lot.ownerUserId)),
+        )
+        .map((lot): FlowCase => ({
+          ...looseCase,
+          kind: "book_draft",
+          title: `Book nº ${lot.number}`,
+          detail: lot.fileName,
+          text: {
+            title: "flow.books.draft.title",
+            detail: "flow.books.draft.detail",
+            values: { n: lot.number, name: lot.fileName },
+          },
+          link: `/app/booking/${lot.id}`,
+          ownerUserId: lot.ownerUserId ?? null,
+          sinceAt: lot.statusChangedAt ?? lot.createdAt,
+          group: "book_draft",
+        }))
+    );
   },
 );
 

@@ -1302,7 +1302,13 @@ export async function strategyBoard(t: Translate): Promise<{
       const bookPartners = unique(
         demands.map((d) => d.bookingSource?.partnerId ?? null),
       );
+      // Reposição do Sankhya (dono, 11/12/2026): o fornecedor da Pre-order
+      // 1100 é o principal e já vem marcado.
+      const preOrderSuppliers = unique(
+        demands.map((d) => d.preOrder?.supplierId ?? null),
+      );
       const linkedIds = unique([
+        ...preOrderSuppliers,
         ...bookPartners,
         ...(origin?.supplierIds ?? []),
       ]);

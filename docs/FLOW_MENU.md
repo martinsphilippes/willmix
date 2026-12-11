@@ -417,3 +417,9 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 
 - **Pendência sem o pedido ligado.** As da certificação (`cert_step`, `cert_validate` e o memorial por produto) e as de confirmar recebimento, pagar fornecedor, conferência de qualidade, divergência do lote, fatura a vencer, relatório de inspeção, documentos de embarque e programação de compra traziam o número do pedido no texto, mas não o pedido (`orderId`). Agora todas trazem, e a tabela do passo (`StepOrdersTable`) põe cada uma na linha do pedido. "Pendências sem pedido" fica só para o que não é de um pedido (convite de book, solicitação, NCM, amostragem, login do parceiro).
 - **"Todos no passo" da Certificação.** O pedido só entrava com um passo da certificação já gravado; o primeiro (o selo, que pede vincular a certificadora) ainda não tem nada gravado. Agora o pedido entra pela mesma regra das Pendências (`openCertKeys` em `src/lib/services/import-flow.ts`, `OrderFlowInput.certNeeded`), também no Overview (`SUMMARY_VERSION` 24).
+
+
+### Balões da Entrada e do Book (dono, 11/12/2026)
+
+- **Reposição e Encomendas** contam as solicitações (o lote, não cada produto) Solicitadas e ainda sem estratégia de compra, para quem abre as telas (`entryWaitingCounts`, `src/lib/services/entry-counts.ts`, no layout). Antes, para quem escolhe a estratégia (o administrador também), elas só contavam em Estratégia de compra, por produto, e a Entrada ficava sem número.
+- **Book:** os books em rascunho contam para o dono do book e, todos, para quem supervisiona os books (o administrador também; `flowBookCasesFor`). Antes, só para o dono (os 136 rascunhos da carga eram do login que importou).

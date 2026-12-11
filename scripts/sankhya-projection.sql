@@ -160,6 +160,8 @@ select 'order:' || leaf, 'order', leaf::text, situation,
     'incoterm', r->>'INCOTERM', 'etd', r->>'ETD', 'eta', r->>'ETA',
     'orderedAt', r->>'DATA_PEDIDO', 'changedAt', r->>'DATA_ALTERACAO_PEDIDO',
     'importType', r->>'TIPO_IMPORTACAO', 'numnota', r->>'NUMNOTA',
+    'deliveryAt', r->>'DATA_PREVISTA_ENTREGA',
+    'containers', nullif(r->>'QTD_CONTAINERS_PEDIDO', '')::numeric,
     'reason', reason),
   now()
 from classified;
