@@ -572,3 +572,15 @@ demandas de onde nasceu; família, book, containers e valor ficam em "—".
 A conta é `consultaSummary` em
 `src/app/app/supplier-requests/_components/request-load.ts`; textos em
 `src/i18n/modules/consulta-list.ts`.
+
+## Pantone da variação na Seleção (dono, 11/12/2026)
+
+Na Seleção de itens, no quadro Variações, a coluna **Pantone** fica logo
+depois da variação, um campo de texto por variação incluída (até 40 letras;
+`packing.variations[].pantone`, `cleanPantone`/`variationPantone` em
+`src/lib/selection-packing.ts`). Gravada a escolha, o Pantone vai no item da
+Consulta (`supplier_requests.variant.pantone`) e o Supplier o vê ao lado da
+variação ("AZUL (Pantone 286 C) · unitária", `variantText`). Uma cor só com
+Pantone deixa de ser a combinação trivial (o SKU leva o Pantone). No Cadastrar
+produto, o Pantone preenche o campo Pantone do produto filho (docs/PRODUCT_REGISTRATION.md,
+"Produto pai e produtos filhos").

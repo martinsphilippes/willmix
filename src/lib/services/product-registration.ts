@@ -58,6 +58,10 @@ import {
   registrationState,
   resolveColumns,
   sankhyaPayload,
+  childValues,
+  registrationField,
+  variationDescription,
+  VARIANT_FIELDS,
   type ColumnResolution,
   type ProductDictionary,
   type RegistrationSource,
@@ -754,6 +758,24 @@ export interface RegistrationContext {
   chat: RegistrationChatMessage[];
   /** O GP sem a tela Cadastrar produto: só consulta e conversa. */
   readOnly: boolean;
+  /**
+   * Produto pai com as variações (dono, 11/12/2026): os filhos (um por
+   * variação, este incluído) quando o item da consulta tem mais de uma;
+   * nulo no produto sem variações.
+   */
+  variants: RegistrationVariantRow[] | null;
+}
+
+/** Um produto filho (uma variação) no cadastro pelo produto pai. */
+export interface RegistrationVariantRow {
+  request: SupplierRequest;
+  product: Product | null;
+  state: RegistrationState;
+  variation: string;
+  /** O Pantone digitado na Seleção. */
+  selectionPantone: string | null;
+  /** Só a cor solicitada e o Pantone (códigos e nomes), já achados na lista. */
+  values: RegistrationValues;
 }
 
 /** De onde veio o GP do cabeçalho. */
@@ -815,6 +837,7 @@ async function prefillSource(
     material: it.material,
     colors: it.colorAssortment,
     variation: variant?.variation ?? null,
+    pantone: variant?.pantone ?? null,
     capacityMl: it.capacityMl,
     powerDetail: it.powerDetail,
     packageType: it.packageType,
@@ -1110,6 +1133,83 @@ function withGenerated(
   return out;
 }
 
+/**
+ * Os filhos do mesmo produto pai (dono, 11/12/2026): as solicitações
+ * aprovadas da mesma consulta, do mesmo item do book e da mesma embalagem,
+ * uma por variação. Nulo com menos de duas (o produto sem variações).
+ */
+export async function variantFamily(
+  request: SupplierRequest,
+): Promise<SupplierRequest[] | null> {
+  const variation = request.variant?.variation;
+  if (!request.bookingItemId || !variation) return null;
+  const units = request.variant?.units ?? 1;
+  const key = registrationInquiryKey(request);
+  const all = await getStore()
+    .list("supplier_requests", {
+      filter: { bookingItemId: request.bookingItemId },
+    })
+    .catch(() => [] as SupplierRequest[]);
+  const seen = new Set<string>();
+  const family = all
+    .filter(
+      (r) =>
+        listed(r) &&
+        registrationInquiryKey(r) === key &&
+        !!r.variant?.variation &&
+        (r.variant.units ?? 1) === units,
+    )
+    .sort((a, b) => a.number - b.number || a.id.localeCompare(b.id))
+    .filter((r) => {
+      const k = r.variant!.variation!.toLocaleLowerCase("pt-BR");
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  if (!family.some((r) => r.id === request.id)) family.unshift(request);
+  return family.length >= 2 ? family : null;
+}
+
+/** A cor solicitada e o Pantone de cada filho, achados nas listas do Sankhya. */
+async function variantRows(
+  family: SupplierRequest[],
+  lists: RegistrationLookups["lists"],
+): Promise<RegistrationVariantRow[]> {
+  const store = getStore();
+  const ids = family.map((r) => r.productId).filter(Boolean) as string[];
+  const products = ids.length
+    ? await store.list("products", { filter: { id: ids } })
+    : [];
+  const productOf = new Map(products.map((p) => [p.id, p]));
+  return family.map((r) => {
+    const product = r.productId ? (productOf.get(r.productId) ?? null) : null;
+    const own = r.registration?.values ?? {};
+    const variation = r.variant?.variation ?? "";
+    const selectionPantone = r.variant?.pantone ?? null;
+    const raw: Record<string, string> = {};
+    const fallback: Record<string, string | null> = {
+      requestedColor: variation || null,
+      pantone: selectionPantone,
+    };
+    for (const id of VARIANT_FIELDS) {
+      if (own[id]) raw[id] = own[id];
+      const name = own[nameKey(id)] || fallback[id];
+      if (name) raw[nameKey(id)] = name;
+    }
+    return {
+      request: r,
+      product,
+      state: registrationState({
+        productId: r.productId ?? null,
+        sankhyaCode: product?.sankhyaCode ?? null,
+      }),
+      variation,
+      selectionPantone,
+      values: matchMultiNames(cleanValues(raw), lists),
+    };
+  });
+}
+
 export async function registrationContext(
   user: User,
   requestId: string,
@@ -1233,6 +1333,9 @@ export async function registrationContext(
     manager,
     chat: request.registrationChat ?? [],
     readOnly: !registers,
+    variants: await variantFamily(request).then((family) =>
+      family ? variantRows(family, lookups.lists) : null,
+    ),
   };
 }
 
@@ -1287,14 +1390,21 @@ export async function saveRegistrationDraft(
   user: User,
   requestId: string,
   raw: Record<string, string>,
+  options: { family?: boolean } = {},
 ): Promise<void> {
   assertRegistration(user);
   const request = await approvedRequest(requestId);
-  await saveValues(
-    user,
-    request,
-    cleanValues(await forcedManager(request, raw)),
-  );
+  const forced = await forcedManager(request, raw);
+  const family = options.family ? await variantFamily(request) : null;
+  if (!family) {
+    await saveValues(user, request, cleanValues(forced));
+    return;
+  }
+  // Pelo produto pai (dono, 11/12/2026): o mesmo formulário em cada filho,
+  // com a cor solicitada e o Pantone dele.
+  const base = cleanValues(forced);
+  for (const sibling of family)
+    await saveValues(user, sibling, childValues(base, forced, sibling.id));
 }
 
 export type SendOutcome = "done" | "error" | "off";
@@ -1437,6 +1547,92 @@ export async function sendRegistration(
   }
   const product = await applyToProduct(user, base, values, request);
   return sendNow(user, request, product, values);
+}
+
+/** O pior dos envios: erro, depois desligado, depois feito. */
+const worstOutcome = (list: SendOutcome[]): SendOutcome =>
+  list.includes("error") ? "error" : list.includes("off") ? "off" : "done";
+
+/**
+ * Cadastra pelo produto pai (dono, 11/12/2026): um formulário só, e cada
+ * variação vira um produto filho no portal e no Sankhya, com a descrição do
+ * pai e a variação no fim, a cor solicitada e o Pantone dela. O filho que
+ * já tem produto é alterado (o mesmo "Enviar ao Sankhya"); os outros são
+ * incluídos. Um envio que falha não desfaz os outros.
+ */
+export async function registerFamily(
+  user: User,
+  requestId: string,
+  raw: Record<string, string>,
+  itemIds: string[],
+): Promise<{ send: SendOutcome; created: number }> {
+  assertRegistration(user);
+  const store = getStore();
+  const request = await approvedRequest(requestId);
+  const family = await variantFamily(request);
+  if (!family) throw new ProductRegistrationError("registration_family_missing");
+  const forced = await forcedManager(request, raw);
+  const base = checked(forced);
+  const missing = missingRequired(base, "portal");
+  if (missing.length)
+    throw new ProductRegistrationError(
+      "registration_required",
+      missing.map((id) => `f.${id}`),
+    );
+  if (await sankhyaSendOn()) {
+    const lacking = missingRequired(base, "sankhya").filter(
+      (id) => !(VARIANT_FIELDS as readonly string[]).includes(id),
+    );
+    if (lacking.length)
+      throw new ProductRegistrationError(
+        "registration_sankhya_required",
+        lacking.map((id) => `f.${id}`),
+      );
+  }
+  const { line } = await lineForGroup(base.group);
+  const { createProductFromRequest } =
+    await import("./supplier-request-product");
+  const max = registrationField("descrPt")?.max ?? 100;
+  const siblings = family
+    .map((r) => r.productId)
+    .filter((id): id is string => !!id);
+  const outcomes: SendOutcome[] = [];
+  let created = 0;
+  for (const member of family) {
+    const current = (await store.get("supplier_requests", member.id)) ?? member;
+    const own = childValues(base, forced, member.id);
+    const named: RegistrationValues = { ...own };
+    const descr = variationDescription(
+      own.descrPt,
+      current.variant?.variation,
+      max,
+    );
+    if (descr) named.descrPt = descr;
+    let product: Product;
+    if (!current.productId) {
+      const fresh = await createProductFromRequest(
+        user,
+        current.id,
+        { name: named.descrPt ?? "", lineId: line.id, itemIds },
+        { access: "registration", siblingProductIds: siblings },
+      );
+      siblings.push(fresh.id);
+      created++;
+      product = await applyToProduct(user, fresh, named, current);
+    } else {
+      const existing = await store.get("products", current.productId);
+      if (!existing)
+        throw new ProductRegistrationError("request_product_not_found");
+      const onLine =
+        existing.lineId !== line.id
+          ? await store.update("products", existing.id, { lineId: line.id })
+          : existing;
+      product = await applyToProduct(user, onLine, named, current);
+    }
+    const again = (await store.get("supplier_requests", current.id)) ?? current;
+    outcomes.push(await sendNow(user, again, product, named, own));
+  }
+  return { send: worstOutcome(outcomes), created };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1879,6 +2075,8 @@ async function sendNow(
   request: SupplierRequest,
   product: Product,
   values: RegistrationValues,
+  /** O que fica no rascunho, quando não é o que vai (o filho: sem a variação na descrição). */
+  saved: RegistrationValues = values,
 ): Promise<SendOutcome> {
   const store = getStore();
   const { getSankhyaErpSettings, getSankhyaConfigStatus, syncedStamp } =
@@ -1896,7 +2094,7 @@ async function sendNow(
   // cadastro fica gravado no portal, sem envio.
   const configured = !!credentials.config;
   if (!configured || !erp.ordersEnabled) {
-    await saveValues(user, request, values, {
+    await saveValues(user, request, saved, {
       sendStatus: "off",
       sendDetail: !configured ? "not_configured" : "execution_off",
       skipped: null,
@@ -1912,7 +2110,7 @@ async function sendNow(
   if (m3 === null && !product.sankhyaCode)
     missing.push("masterQty", "masterHeight", "masterWidth", "masterDepth");
   if (missing.length) {
-    await saveValues(user, request, values, {
+    await saveValues(user, request, saved, {
       sendStatus: "error",
       sendDetail: `missing: ${[...new Set(missing)].join(", ")}`,
       skipped: null,
@@ -2058,7 +2256,7 @@ async function sendNow(
   }
   if (fiscalNote) detail = `${detail} · ${fiscalNote}`;
   const fresh = (await store.get("supplier_requests", request.id)) ?? request;
-  await saveValues(user, fresh, values, {
+  await saveValues(user, fresh, saved, {
     sendStatus: status,
     sendDetail: detail.slice(0, 2000),
     skipped,

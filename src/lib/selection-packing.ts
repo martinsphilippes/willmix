@@ -57,6 +57,12 @@ export interface PackVariation {
    * muda o preço); nulo ou ausente = o preço do Book.
    */
   price?: number | null;
+  /**
+   * Pantone da variação digitado na Seleção (dono, 11/12/2026): vai para o
+   * Supplier na Consulta e para o campo Pantone do produto filho no
+   * Cadastrar produto; nulo ou ausente = sem Pantone.
+   */
+  pantone?: string | null;
 }
 
 /** O que a tela manda (JSON `packing.<item>`). */
@@ -128,6 +134,23 @@ export function packCombos(
       variation,
       units: o.units,
     })),
+  );
+}
+
+/** Pantone digitado na Seleção: sem espaços sobrando, até 40 letras; vazio = nulo. */
+export function cleanPantone(text: string | null | undefined): string | null {
+  const v = (text ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+  return v || null;
+}
+
+/** O Pantone gravado na Seleção para a variação (nulo sem ele). */
+export function variationPantone(
+  packing: Partial<Pick<SelectionPacking, "variations">>,
+  variation: string | null,
+): string | null {
+  if (!variation) return null;
+  return cleanPantone(
+    packing.variations?.find((v) => v.label === variation)?.pantone,
   );
 }
 
@@ -321,6 +344,8 @@ export function trivialPacking(
     !p.variations.some((v) => v.custom) &&
     // Preço próprio da cor (dono, 08/12/2026): o SKU leva o preço dela.
     !p.variations.some((v) => variationPrice(p, v.label) !== null) &&
+    // Pantone da cor (dono, 11/12/2026): o SKU leva o Pantone dela.
+    !p.variations.some((v) => cleanPantone(v.pantone)) &&
     p.variations.length <= 1 &&
     (p.variations.length === 0 || bookColors <= 1)
   );
@@ -331,12 +356,16 @@ export function trivialPacking(
  * na Estratégia e no Book): "AZUL · embalagem de 3 peças"; nulo sem variação.
  */
 export function variantLabel(
-  variant: Pick<SupplierRequestVariant, "variation" | "units"> | null,
+  variant:
+    | (Pick<SupplierRequestVariant, "variation" | "units"> &
+        Partial<Pick<SupplierRequestVariant, "pantone">>)
+    | null,
 ): string | null {
   if (!variant) return null;
   const pack =
     variant.units > 1 ? `embalagem de ${variant.units} peças` : "unitária";
-  return variant.variation ? `${variant.variation} · ${pack}` : pack;
+  const pantone = variant.pantone ? ` (Pantone ${variant.pantone})` : "";
+  return variant.variation ? `${variant.variation}${pantone} · ${pack}` : pack;
 }
 
 /** Uma entrega da cotação de um SKU: embalagens, peças e caixas master. */

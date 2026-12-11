@@ -486,7 +486,12 @@ async function syncGroupVariant(
     const old = variations.find((v) => v.label === before.variation);
     variations = [
       ...variations,
-      { label: after.variation, custom: !!after.custom, price: old?.price },
+      {
+        label: after.variation,
+        custom: !!after.custom,
+        price: old?.price,
+        pantone: old?.pantone,
+      },
     ];
   }
   // A variação antiga sai quando nenhuma combinação fica com ela.

@@ -4804,7 +4804,13 @@ export interface SelectionPacking {
    * Variações incluídas: cores do Book e as digitadas, com o preço por peça
    * próprio da variação (dono, 08/12/2026; nulo ou ausente = o do Book).
    */
-  variations: Array<{ label: string; custom: boolean; price?: number | null }>;
+  variations: Array<{
+    label: string;
+    custom: boolean;
+    price?: number | null;
+    /** Pantone da variação (dono, 11/12/2026). */
+    pantone?: string | null;
+  }>;
   /** Cada combinação (SKU): as peças no total e por data e a imagem. */
   lines: SelectionPackingLine[];
   /** As caixas de cada combinação foram digitadas (não é a divisão igual). */
@@ -4854,6 +4860,11 @@ export interface SupplierRequestVariant {
   bookMoq?: number | null;
   /** Variação digitada na Seleção (não é uma cor do Book). */
   custom?: boolean;
+  /**
+   * Pantone da variação digitado na Seleção (dono, 11/12/2026): o fornecedor
+   * vê ao lado da variação e o Cadastrar produto leva ao campo Pantone.
+   */
+  pantone?: string | null;
 }
 
 /** Os três prompts das referências por IA (duas imagens e uma ficha). */

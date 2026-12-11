@@ -13,6 +13,9 @@ import {
   splitPacking,
   trivialPacking,
   variantFacts,
+  cleanPantone,
+  variantLabel,
+  variationPantone,
 } from "@/lib/selection-packing";
 import type { SupplierRequestItem } from "@/lib/db/schema";
 
@@ -367,5 +370,61 @@ describe("variantFacts", () => {
 
   it("sem variação na cotação: nada", () => {
     expect(variantFacts({ variant: null, item: copy, quantity: 1 })).toBeNull();
+  });
+});
+
+describe("Pantone da variação (dono, 11/12/2026)", () => {
+  it("limpa o texto e lê o Pantone da variação", () => {
+    expect(cleanPantone("  286   C ")).toBe("286 C");
+    expect(cleanPantone("   ")).toBeNull();
+    const packing = {
+      variations: [
+        { label: "AZUL", custom: false, pantone: "286 C" },
+        { label: "VERDE", custom: false },
+      ],
+    };
+    expect(variationPantone(packing, "AZUL")).toBe("286 C");
+    expect(variationPantone(packing, "VERDE")).toBeNull();
+    expect(variationPantone(packing, null)).toBeNull();
+  });
+  it("o Pantone vai ao lado da variação no nome do SKU", () => {
+    expect(variantLabel({ variation: "AZUL", units: 1, pantone: "286 C" })).toBe(
+      "AZUL (Pantone 286 C) · unitária",
+    );
+    expect(variantLabel({ variation: "AZUL", units: 1 })).toBe("AZUL · unitária");
+  });
+  it("uma cor só com Pantone não é a combinação trivial", () => {
+    const base = {
+      carton: null,
+      cbm: null,
+      packs: [],
+      parentOption: true,
+      mix: false,
+      lines: [
+        {
+          key: "AZUL|1",
+          variation: "AZUL",
+          units: 1,
+          quantity: 10,
+          rounds: [],
+          artDocumentId: null,
+        },
+      ],
+    };
+    expect(
+      trivialPacking(
+        { ...base, variations: [{ label: "AZUL", custom: false }] } as never,
+        1,
+      ),
+    ).toBe(true);
+    expect(
+      trivialPacking(
+        {
+          ...base,
+          variations: [{ label: "AZUL", custom: false, pantone: "286 C" }],
+        } as never,
+        1,
+      ),
+    ).toBe(false);
   });
 });

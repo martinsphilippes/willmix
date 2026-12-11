@@ -405,3 +405,46 @@ Testes: `tests/unit/product-registration.test.ts` (A cadastrar e pendência com 
 A relação de um item de book com outros itens de books é decidida na Seleção de itens. No Cadastrar produto, o quadro "Itens do book ligados ao produto" só aparece quando a Seleção juntou outros itens ao escolhido (alternativas, grupo comparado ou bloco), e eles já vêm marcados. Escolhido sozinho, nada é perguntado de novo: os itens com o mesmo código da fábrica em outros books deixaram de ser sugeridos. Fica só o botão discreto **Ligar outro item do book** (`data-registration-item-link`, `?itens=1`), que abre a busca nos books (`?iq=`, `data-registration-item-search`; o campo fica no cadastro e envia pelo formulário de busca `registration-item-search`); o achado entra desmarcado e o usuário marca o que é o mesmo produto.
 
 Correção (dono, 10/12/2026): só a comparação viva da Seleção junta itens; estar na mesma consulta nunca junta (cada item da consulta é um produto, com quantidade e arte próprias). As alternativas de uma solicitação cancelada ou recusada do mesmo item (a de uma escolha que a Seleção já trocou) deixaram de entrar no quadro (`selectionItemIds`).
+
+## Produto pai e produtos filhos (variações; dono, 11/12/2026)
+
+Pedido do dono: um produto da consulta pode ter várias variações. No cadastro,
+preenche-se o produto pai uma vez e, ao enviar ao Sankhya, cada variação vira
+um produto filho, com o nome da variação em "Cores solicitadas" e o Pantone
+dela em "Pantone". O que a Seleção não trouxe aparece para preencher em cada
+variação.
+
+- **Quem é pai de quem.** As solicitações aprovadas da mesma consulta, do mesmo
+  item do book e da mesma embalagem, uma por variação (`variantFamily`,
+  `src/lib/services/product-registration.ts`). Com duas ou mais, o cadastro de
+  qualquer uma abre o do pai (`RegistrationContext.variants`); a lista mostra
+  "Produto pai: N variações" na coluna Variação. Embalagens diferentes do mesmo
+  item continuam produtos separados (caixa, pesos e medidas mudam).
+- **A tela.** O formulário é o do pai: a descrição sem a variação
+  (`parentDescription`) e sem os campos Cores solicitadas e Pantone
+  (`FormExtras.hiddenFields`). Abaixo, o quadro "Variações: produtos filhos"
+  (`_components/variant-family.tsx`) com uma linha por variação: a consulta, a
+  variação (e o Pantone da Seleção), a descrição que o filho terá, a cor
+  solicitada, o Pantone e o produto/CODPROD. Os dois campos vêm da variação e
+  do Pantone da Seleção, achados nas listas do Sankhya (`matchMultiNames`; o
+  Pantone "286 C" acha "PANTONE 286 C"). Quando os dois já estão na lista, a
+  linha só mostra; quando falta um deles, abrem os dois campos de lista
+  (`f.var.<solicitação>.requestedColor` e `.pantone`). "Cadastrar cada
+  variação separada" (`?single=1`) volta ao cadastro de um produto só, como
+  antes.
+- **Gravar.** O rascunho do pai vai para cada filho (`saveRegistrationDraft`
+  com `family`), cada um com a cor solicitada e o Pantone dele (`childValues`).
+- **Cadastrar e enviar.** "Cadastrar os N produtos" (ou "Gravar e enviar os N
+  produtos ao Sankhya", quando todos já têm produto) chama `registerFamily`:
+  para cada variação, cria o produto no portal (ou altera o que já existe) e
+  inclui/altera no Sankhya, um depois do outro, com a descrição do pai e a
+  variação no fim ("CANECA - AZUL", `variationDescription`; sem repetir quando
+  a descrição já tem a variação). O rascunho guarda a descrição do pai. Um
+  envio que falha não desfaz os outros; o resultado é o pior deles.
+- **Item do book.** O item do book fica ligado ao produto da primeira
+  variação; as outras não são mais recusadas por "item já ligado a outro
+  produto" (`siblingProductIds` em `createProductFromRequest`). Antes, a
+  segunda variação do mesmo item não conseguia ser cadastrada.
+- **Leitura tomada (a confirmar com o dono):** a descrição de cada filho leva a
+  variação no fim, para os produtos não terem o mesmo nome no portal e no
+  Sankhya.

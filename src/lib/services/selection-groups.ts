@@ -135,11 +135,14 @@ async function packingPlan(
         v.price <= 1e9
           ? Math.round(v.price * 1e6) / 1e6
           : null;
+      // Pantone da variação (dono, 11/12/2026); só quando digitado.
+      const pantone = rules.cleanPantone(v.pantone);
       return {
         ...(!v.custom && fromBook
           ? { label: fromBook, custom: false }
           : { label, custom: true }),
         ...(price !== null ? { price } : {}),
+        ...(pantone ? { pantone } : {}),
       };
     })
     .filter((v) => v.label);
@@ -523,6 +526,7 @@ async function groupSkus(
           custom: packing.variations.some(
             (v) => v.custom && v.label === line.variation,
           ),
+          pantone: rules.variationPantone(packing, line.variation),
         },
         colorPlan: null,
       };

@@ -372,6 +372,8 @@ function packingOf(form: FormData, chosen: string) {
             custom: z.boolean(),
             // Preço por peça da variação (dono, 08/12/2026); vazio = o do Book.
             price: z.number().positive().max(1e9).nullable().optional(),
+            // Pantone da variação (dono, 11/12/2026); vazio = sem Pantone.
+            pantone: z.string().trim().max(40).nullable().optional(),
           }),
         )
         .max(40),
