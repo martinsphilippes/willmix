@@ -76,7 +76,13 @@ export interface PackingInput {
   mix: boolean;
   /** As variações incluídas, na ordem da tela. */
   variations: PackVariation[];
+  /** Peças no display (dono, 11/12/2026); nulo ou ausente = sem display. */
+  display?: number | null;
 }
+
+/** Peças no display válidas (inteiro de 1 a 1.000.000); senão, nulo. */
+export const cleanDisplay = (n: unknown): number | null =>
+  typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 1e6 ? n : null;
 
 /** CBM da caixa alterada: CBM × x1 ÷ x0 (nulo sem CBM ou sem a caixa original). */
 export function alteredCbm(
@@ -346,6 +352,8 @@ export function trivialPacking(
     !p.variations.some((v) => variationPrice(p, v.label) !== null) &&
     // Pantone da cor (dono, 11/12/2026): o SKU leva o Pantone dela.
     !p.variations.some((v) => cleanPantone(v.pantone)) &&
+    // Peças no display (dono, 11/12/2026): o SKU leva ao Cadastrar produto.
+    !cleanDisplay(p.display) &&
     p.variations.length <= 1 &&
     (p.variations.length === 0 || bookColors <= 1)
   );

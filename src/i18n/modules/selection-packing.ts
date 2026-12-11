@@ -91,6 +91,9 @@ export const pt = {
     "Pantone da variação: o Supplier vê na Consulta e vai para o Pantone do produto no Cadastrar produto.",
   "packing.pantone.of": "Pantone de {variation}",
   "packing.pantone.placeholder": "Ex.: 286 C",
+  "packing.display.label": "Peças no display",
+  "packing.display.hint":
+    "Quantas peças vão em cada display; em branco, sem display. Vai para o Cadastrar produto.",
   "supplierRequests.error.selection_pack_carton":
     "A Qtd/caixa alterada tem de ser um número inteiro de peças.",
   "supplierRequests.error.selection_pack_units":
@@ -244,6 +247,9 @@ export const en: Record<keyof typeof pt, string> = {
     "Pantone of the variation: the Supplier sees it in the Inquiry and it fills the product's Pantone in Register product.",
   "packing.pantone.of": "Pantone of {variation}",
   "packing.pantone.placeholder": "E.g. 286 C",
+  "packing.display.label": "Pieces per display",
+  "packing.display.hint":
+    "How many pieces go in each display; blank means no display. Goes to product registration.",
   "supplierRequests.error.selection_pack_carton":
     "The changed Qty/carton must be a whole number of pieces.",
   "supplierRequests.error.selection_pack_units":
@@ -394,6 +400,9 @@ export const zh: Record<keyof typeof pt, string> = {
     "该变体的潘通色号：供应商在询价中可见，并在产品登记中填入产品的潘通色号。",
   "packing.pantone.of": "{variation} 的潘通色号",
   "packing.pantone.placeholder": "例如 286 C",
+  "packing.display.label": "每展示盒件数",
+  "packing.display.hint":
+    "每个展示盒的件数；留空表示没有展示盒。会带到产品登记。",
   "supplierRequests.error.selection_pack_carton":
     "修改后的每箱数量必须是整数件。",
   "supplierRequests.error.selection_pack_units": "每个新包装至少需要 2 件。",

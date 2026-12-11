@@ -377,6 +377,8 @@ function packingOf(form: FormData, chosen: string) {
           }),
         )
         .max(40),
+      // Peças no display (dono, 11/12/2026); vazio = sem display.
+      display: z.number().int().min(1).max(1e6).nullable().optional(),
     })
     .parse(JSON.parse(raw.slice(0, 20000)));
 }

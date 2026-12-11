@@ -105,6 +105,8 @@ const packing = {
     { label: "AZUL", custom: false },
     { label: "Preto fosco", custom: true },
   ],
+  // Peças no display (dono, 11/12/2026): vão em cada item da Consulta.
+  display: 6,
 };
 
 describe("gravar escolha com embalagens e variações", () => {
@@ -146,6 +148,7 @@ describe("gravar escolha com embalagens e variações", () => {
       units: 3,
       pieceCarton: 24,
       selectionGroupId: group.id,
+      display: 6,
     });
     const unit = requests.find((r) => r.variant?.key === "AZUL|1")!;
     expect(unit.quantity).toBe(48);
@@ -155,6 +158,7 @@ describe("gravar escolha com embalagens e variações", () => {
     expect(saved.status).toBe("requested");
     expect(saved.packing?.lines).toHaveLength(4);
     expect(saved.packing?.cbm).toBe(0.06);
+    expect(saved.packing?.display).toBe(6);
     expect(saved.supplierRequestIds).toEqual(requests.map((r) => r.id));
     expect(saved.colorPlan ?? null).toBeNull();
     // O item tem várias cotações abertas, uma por combinação; a mesma

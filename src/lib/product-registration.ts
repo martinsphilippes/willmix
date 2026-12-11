@@ -1251,6 +1251,8 @@ export interface RegistrationSource {
   powerDetail: string | null;
   packageType: string | null;
   piecesPerPackage: number | null;
+  /** Peças no display, da Seleção (dono, 11/12/2026). */
+  piecesPerDisplay?: number | null;
   lengthCm: number | null;
   widthCm: number | null;
   heightCm: number | null;
@@ -1319,6 +1321,7 @@ export function prefillValues(source: RegistrationSource): RegistrationValues {
       : (source.powerDetail ?? undefined),
     [nameKey("packageType")]: source.packageType ?? undefined,
     piecesPerPackage: shown(source.piecesPerPackage, 0),
+    piecesPerDisplay: shown(source.piecesPerDisplay ?? null, 0),
     height: shown(meters(source.heightCm)),
     width: shown(meters(source.widthCm)),
     depth: shown(meters(source.lengthCm)),
