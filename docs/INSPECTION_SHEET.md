@@ -329,3 +329,9 @@ continua aberta e o relatório é exigido.
 Na tela, o pedido com a Inspeção concluída assim mostra o aviso "concluída
 pelo Sankhya", e a tabela fica só para consulta (`doneOutside`). Se o
 Sankhya voltar atrás, a carga reabre os itens que ela mesma concluiu.
+
+## 7. Medidas da caixa master (dono, 11/12/2026)
+
+As medidas da caixa master saíram do Cadastrar produto (docs/PRODUCT_REGISTRATION.md, "Medidas da master, DUN-14 e o bloco Embalagem"): só o relatório as tem. Colunas novas, depois das peças do pedido e antes do CBM: **Comprimento, Largura e Altura da caixa master (cm)** (`masterLengthCm`/`masterWidthCm`/`masterHeightCm`), obrigatórias, que o fornecedor informa quando o cadastro não tem e contesta ("medido") quando tem.
+
+A validação da linha copia para o cadastro (`products.boxLengthCm`/`boxWidthCm`/`boxHeightCm`) e leva a caixa ao Sankhya (`syncProductCartons`): a master que ainda não existe lá nasce com as peças e as três medidas; a que existe recebe as peças e as medidas. As medidas vão também quando só elas mudaram.

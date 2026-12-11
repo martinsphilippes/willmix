@@ -37,8 +37,8 @@ const row = (over: Partial<SheetRowInput> = {}) =>
   sheetRow({ order, item, product, sheet: null, ...over });
 
 describe("relatório de inspeção: colunas e grupos de foto", () => {
-  it("tem as 29 colunas da planilha: 24 de dado e 5 de foto divididas em grupos", () => {
-    expect(INSPECTION_FIELDS).toHaveLength(24);
+  it("tem as colunas da planilha: 27 de dado (com as medidas da master, dono, 11/12/2026) e 5 de foto divididas em grupos", () => {
+    expect(INSPECTION_FIELDS).toHaveLength(27);
     expect(INSPECTION_PHOTO_COLUMNS.map((c) => c.key)).toEqual([
       "packed",
       "unpacked",
@@ -74,6 +74,9 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
       "packWidthCm",
       "packHeightCm",
       "dun14Master",
+      "masterLengthCm",
+      "masterWidthCm",
+      "masterHeightCm",
       "grossMasterKg",
       "netMasterKg",
     ]);
@@ -101,6 +104,9 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
       packWidthCm: 9,
       packHeightCm: 7,
       dun14Master: "17891234567892",
+      masterLengthCm: 40,
+      masterWidthCm: 30,
+      masterHeightCm: 25,
       grossMasterKg: 15,
       netMasterKg: 12,
     };

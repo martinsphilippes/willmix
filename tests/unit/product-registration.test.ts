@@ -403,8 +403,6 @@ describe("de-para com a TGFPRO", () => {
       "discontinuedReason",
       "batteryType",
       "batteryQty",
-      "masterWidth",
-      "masterDepth",
       "innerHeight",
       "innerWidth",
       "innerDepth",
@@ -916,9 +914,12 @@ describe("tela Cadastrar produto", () => {
         ...ctx!.values,
         group: line.id,
         height: "0,25",
+        // As medidas da master saíram do formulário (dono, 11/12/2026): só o
+        // Relatório de inspeção as informa; digitadas, não ficam.
         masterHeight: "0,5",
-        masterWidth: "0,5",
-        masterDepth: "0,6",
+        packHeight: "0,5",
+        packWidth: "0,5",
+        packDepth: "0,6",
         "pantone:name": "Pantone 286 C",
       },
       [],
@@ -934,7 +935,8 @@ describe("tela Cadastrar produto", () => {
       supplierSku: "REG-1",
       brand: "WELLMIX",
       heightCm: 25,
-      cbm: 0.15,
+      packHeightCm: 50,
+      boxHeightCm: null,
       pantone: "Pantone 286 C",
     });
     const saved = await getStore().get("supplier_requests", request.id);
@@ -964,7 +966,7 @@ describe("tela Cadastrar produto", () => {
     );
   });
 
-  it("inclui no Sankhya na ordem do técnico: produto, caixas, sub-abas e o código Wellmix", async () => {
+  it("inclui no Sankhya na ordem do técnico: produto, sub-abas e o código Wellmix (a master vem da inspeção)", async () => {
     const request = await approvedWithSample("REG-9");
     await approveSample(request.id);
     const line = (
@@ -1024,9 +1026,10 @@ describe("tela Cadastrar produto", () => {
       productManager: "1",
       // A inner do book fica de fora: sem as medidas, não poderia ir.
       innerQty: "",
-      masterHeight: "0,5",
-      masterWidth: "0,6",
-      masterDepth: "0,4",
+      // M3 pela embalagem individual (a master só vem da inspeção).
+      packHeight: "0,5",
+      packWidth: "0,6",
+      packDepth: "0,4",
       // Pantone em texto aberto: o código vem da lista, pelo texto.
       pantone: "",
       "pantone:name": "286 c, Pantone 300 C",
@@ -1043,7 +1046,7 @@ describe("tela Cadastrar produto", () => {
     );
     // Sem conferência de repetido (dono, 27/11/2026).
     expect(erp.loads).toEqual([]);
-    const [create, master, ...tabs] = erp.saves;
+    const [create, ...tabs] = erp.saves;
     expect(create.entity).toBe("Produto");
     expect(create.pk).toBeUndefined();
     expect(create.returnFields).toEqual(["CODPROD"]);
@@ -1071,26 +1074,14 @@ describe("tela Cadastrar produto", () => {
       NCM: "70133700",
       CODGRUPOPROD: "10902001",
       PESOBRUTO: "0.35",
-      // M3 da peça: a master (0,5 × 0,6 × 0,4) ÷ 48 peças.
-      M3: "0.0025",
+      // M3 da peça: a embalagem individual (0,5 × 0,6 × 0,4).
+      M3: "0.12",
       ATIVO: "S",
     });
     expect(create.values).not.toHaveProperty("CODMARCA");
-    // A master vai com as três medidas (sem a inner neste cadastro).
-    expect(master).toEqual({
-      entity: "VolumeAlternativo",
-      values: {
-        CODPROD: "31001",
-        CODVOL: "CX",
-        DIVIDEMULTIPLICA: "M",
-        QUANTIDADE: "48",
-        AD_ALTURA: "0.5",
-        AD_LARGURA: "0.6",
-        AD_ESPESSURA: "0.4",
-        ATIVO: "S",
-        AD_VOLGUARANI: "S",
-      },
-    });
+    // A master não vai no cadastro (dono, 11/12/2026): nasce no Sankhya
+    // pelo Relatório de inspeção, com as medidas (syncProductCartons).
+    expect(tabs.map((x) => x.entity)).not.toContain("VolumeAlternativo");
     expect(tabs).toEqual([
       { entity: "AD_PANTONEPROD", values: { CODPROD: "31001", CODIGO: "12" } },
       { entity: "AD_PANTONEPROD", values: { CODPROD: "31001", CODIGO: "30" } },
@@ -1115,7 +1106,7 @@ describe("tela Cadastrar produto", () => {
     });
     expect(saved?.registration?.values.supplierRef).toBeUndefined();
     expect(saved?.registration?.sendDetail).toContain(
-      "produto 31001 incluído · caixas CX · sub-abas: 2 incluídos · código Wellmix WG31001",
+      "produto 31001 incluído · sub-abas: 2 incluídos · código Wellmix WG31001",
     );
     expect(saved?.registration?.sendDetail).toContain(
       "fiscal do NCM 70133700 (3 produto(s))",
@@ -1144,20 +1135,19 @@ describe("tela Cadastrar produto", () => {
     } finally {
       erp.on = false;
     }
+    // A master que já existe não é mexida pelo cadastro (as medidas e as
+    // peças dela vêm do Relatório de inspeção; dono, 11/12/2026).
     expect(erp.saves.map((x) => x.entity)).toEqual([
       "Produto",
-      "VolumeAlternativo",
       "AD_PANTONES",
       "AD_PANTONEPROD",
     ]);
-    expect(erp.saves[2].values).toEqual({ DESCRICAO: "7401 C" });
+    expect(erp.saves[1].values).toEqual({ DESCRICAO: "7401 C" });
     expect(erp.saves[0].pk).toEqual({ CODPROD: "31001" });
     expect(erp.saves[0].values).not.toHaveProperty("REFFORN");
     expect(erp.saves[0].values).not.toHaveProperty("CSTIPIENT");
     expect(erp.saves[0].values).not.toHaveProperty("USOPROD");
-    expect(erp.saves[1].pk).toEqual({ CODPROD: "31001", CODVOL: "CX" });
-    expect(erp.saves[1].values).not.toHaveProperty("CODVOL");
-    expect(erp.saves[3].values).toEqual({ CODPROD: "31001", CODIGO: "40" });
+    expect(erp.saves[2].values).toEqual({ CODPROD: "31001", CODIGO: "40" });
     expect(erp.removes).toEqual([
       { entity: "AD_PANTONEPROD", pk: { CODPROD: "31001", CODIGO: "12" } },
     ]);
@@ -1187,8 +1177,9 @@ describe("tela Cadastrar produto", () => {
         ),
       ).rejects.toMatchObject({
         message: "registration_sankhya_required",
-        // As medidas das caixas que têm as peças preenchidas.
-        fields: expect.arrayContaining(["f.masterHeight", "f.innerDepth"]),
+        // As medidas da inner, que tem as peças preenchidas (as da master
+        // saíram do formulário; dono, 11/12/2026).
+        fields: expect.arrayContaining(["f.innerDepth"]),
       });
     } finally {
       erp.on = false;
@@ -1219,9 +1210,9 @@ describe("tela Cadastrar produto", () => {
           unit: "UN",
           productManager: "1",
           innerQty: "",
-          masterHeight: "0,5",
-          masterWidth: "0,6",
-          masterDepth: "0,4",
+          packHeight: "0,5",
+          packWidth: "0,6",
+          packDepth: "0,4",
         },
         [],
       );
@@ -1274,9 +1265,9 @@ describe("tela Cadastrar produto", () => {
           unit: "UN",
           productManager: "1",
           innerQty: "",
-          masterHeight: "0,5",
-          masterWidth: "0,6",
-          masterDepth: "0,4",
+          packHeight: "0,5",
+          packWidth: "0,6",
+          packDepth: "0,4",
         },
         [],
       );
@@ -1319,8 +1310,10 @@ describe("tela Cadastrar produto", () => {
     const choice = await reg.similarChoices(admin, ctx!, similar.id);
     // O material veio do book: não aparece; o Pantone e a marca, sim.
     expect(choice?.fields).toEqual(
-      expect.arrayContaining(["pantone", "brand", "masterHeight"]),
+      expect.arrayContaining(["pantone", "brand"]),
     );
+    // A medida da master não vem do semelhante: só da inspeção.
+    expect(choice?.fields).not.toContain("masterHeight");
     expect(choice?.fields).not.toContain("composition");
     expect(choice?.similar.fromSankhya).toBe(false);
     const n = await reg.applySimilarProduct(
@@ -1330,15 +1323,15 @@ describe("tela Cadastrar produto", () => {
       similar.id,
       ["pantone", "masterHeight", "composition"],
     );
-    expect(n).toBe(2);
+    expect(n).toBe(1);
     const saved = (await getStore().get("supplier_requests", request.id))
       ?.registration?.values;
     expect(saved).toMatchObject({
       descrPt: "Caneca digitada",
       "pantone:name": "Pantone 300 C",
-      masterHeight: "0,4",
       "composition:name": "ceramic",
     });
+    expect(saved?.masterHeight).toBeUndefined();
     expect(saved?.["brand:name"]).toBeUndefined();
   });
 
@@ -1478,9 +1471,9 @@ describe("tela Cadastrar produto", () => {
       descrPt: "Caneca Variação",
       group: line.id,
       height: "0,25",
-      masterHeight: "0,5",
-      masterWidth: "0,5",
-      masterDepth: "0,6",
+      packHeight: "0,5",
+      packWidth: "0,5",
+      packDepth: "0,6",
       [`var.${original.id}.pantone:name`]: "286 C",
       [`var.${original.id}.requestedColor:name`]: "AZUL",
       [`var.${second.id}.pantone:name`]: "347 C",
@@ -1670,11 +1663,12 @@ describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026
     expect([...REGISTRATION_SECTIONS]).toEqual([
       "identity",
       "measures",
+      // Embalagem logo depois de Medidas e pesos (dono, 11/12/2026).
+      "packing",
       "features",
       "status",
       "power",
       "certs",
-      "packing",
       "fiscal",
       "other",
       "supplier",

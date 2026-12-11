@@ -100,6 +100,11 @@ export const INSPECTION_FIELDS = [
   "innerQty",
   "cartons",
   "pieces",
+  // Medidas da caixa master (dono, 11/12/2026): só aqui; saíram do
+  // Cadastrar produto. A validação leva ao cadastro e ao Sankhya (TGFVOA CX).
+  "masterLengthCm",
+  "masterWidthCm",
+  "masterHeightCm",
   "cbmPerCarton",
   "cbmTotal",
   "grossUnitKg",
@@ -119,7 +124,12 @@ export const INSPECTION_DATA_FIELDS: InspectionField[] =
   INSPECTION_FIELDS.filter((f) => !INSPECTION_LEAD_FIELDS.includes(f));
 
 type FieldKind =
-  "text" | "decimal" | "integer" | "ean13" | "dun14" | "currency";
+  | "text"
+  | "decimal"
+  | "integer"
+  | "ean13"
+  | "dun14"
+  | "currency";
 
 interface FieldRule {
   kind: FieldKind;
@@ -151,6 +161,9 @@ export const INSPECTION_FIELD_RULES: Record<InspectionField, FieldRule> = {
   innerQty: { kind: "integer", source: "fill", optional: true },
   cartons: { kind: "integer", source: "calc", optional: true },
   pieces: { kind: "integer", source: "portal", optional: true },
+  masterLengthCm: { kind: "decimal", source: "fill" },
+  masterWidthCm: { kind: "decimal", source: "fill" },
+  masterHeightCm: { kind: "decimal", source: "fill" },
   cbmPerCarton: { kind: "decimal", source: "fill" },
   cbmTotal: { kind: "decimal", source: "calc", optional: true },
   grossUnitKg: { kind: "decimal", source: "fill" },
@@ -199,6 +212,9 @@ export const INSPECTION_PRODUCT_FIELDS: Partial<
   dun14Inner: "dun14Inner",
   masterQty: "masterBoxQty",
   innerQty: "innerBoxQty",
+  masterLengthCm: "boxLengthCm",
+  masterWidthCm: "boxWidthCm",
+  masterHeightCm: "boxHeightCm",
   cbmPerCarton: "cbm",
   grossUnitKg: "grossWeightKg",
   netUnitKg: "netWeightKg",
@@ -286,6 +302,9 @@ export function portalValues(
     innerQty: pick(v?.innerBoxQty, p?.innerBoxQty),
     cartons: null,
     pieces: item.quantity,
+    masterLengthCm: pick(p?.boxLengthCm),
+    masterWidthCm: pick(p?.boxWidthCm),
+    masterHeightCm: pick(p?.boxHeightCm),
     cbmPerCarton: pick(v?.cbm, p?.cbm, boxCbm),
     cbmTotal: null,
     grossUnitKg: pick(v?.grossWeightKg, p?.grossWeightKg),

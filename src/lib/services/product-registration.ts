@@ -376,7 +376,10 @@ export const registrationInquiryKey = (r: SupplierRequest): string =>
 
 /** Próxima ação do produto no cadastro, numa palavra para a coluna. */
 export type RegistrationNextAction =
-  "complete" | "register" | "send" | "wait_sample";
+  | "complete"
+  | "register"
+  | "send"
+  | "wait_sample";
 
 export function registrationNextAction(row: {
   state: RegistrationState;
@@ -848,7 +851,9 @@ async function prefillSource(
     capacityMl: it.capacityMl,
     powerDetail: it.powerDetail,
     packageType: it.packageType,
-    piecesPerPackage: variant && variant.units > 1 ? variant.units : null,
+    // A embalagem escolhida na Seleção (dono, 11/12/2026: já registrada lá);
+    // a unitária é 1 peça.
+    piecesPerPackage: variant ? Math.max(1, variant.units) : null,
     lengthCm: it.lengthCm,
     widthCm: it.widthCm,
     heightCm: it.heightCm,
@@ -1131,6 +1136,11 @@ function withGenerated(
   if (product?.sankhyaCode && product.sku) out.supplierRef = product.sku;
   // Código Sankhya (dono, 30/11/2026): o CODPROD do produto, só mostrado.
   if (product?.sankhyaCode) out.sankhyaCode = product.sankhyaCode;
+  // DUN-14 das caixas (dono, 11/12/2026): o Sankhya gera; o do produto.
+  delete out.dunMaster;
+  delete out.dunInner;
+  if (product?.dun14Master) out.dunMaster = product.dun14Master;
+  if (product?.dun14Inner) out.dunInner = product.dun14Inner;
   // Unidades fixas em "UN - UNIDADE" (dono, 30/11/2026).
   for (const field of REGISTRATION_FIELDS)
     if (field.fixed) {
@@ -2169,11 +2179,11 @@ async function sendNow(
   const missing = missingRequired(values, "sankhya");
   const line = await store.get("product_lines", product.lineId);
   if (!line?.sankhyaCode) missing.push("group");
-  // M3 da peça (obrigatório no Sankhya): sai da caixa master ou da
-  // embalagem individual.
+  // M3 da peça (obrigatório no Sankhya): sai da embalagem individual (as
+  // medidas da master só vêm do Relatório de inspeção; dono, 11/12/2026).
   const m3 = productM3(values);
   if (m3 === null && !product.sankhyaCode)
-    missing.push("masterQty", "masterHeight", "masterWidth", "masterDepth");
+    missing.push("packHeight", "packWidth", "packDepth");
   if (missing.length) {
     await saveValues(user, request, saved, {
       sendStatus: "error",
@@ -2376,7 +2386,8 @@ export interface RegistrationTaskDraft {
   detail: string;
   text: {
     title:
-      "productRegistration.task.title" | "productRegistration.task.videoTitle";
+      | "productRegistration.task.title"
+      | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };

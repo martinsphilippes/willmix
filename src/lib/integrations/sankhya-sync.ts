@@ -745,22 +745,32 @@ export async function syncProductCartons(
     );
     const done: string[] = [];
     const skipped: string[] = [];
+    const dims = [
+      meters(product.boxHeightCm),
+      meters(product.boxWidthCm),
+      meters(product.boxLengthCm),
+    ];
     for (const unit of wanted) {
       const QUANTIDADE = String(quantities[unit]);
       if (existing.has(unit)) {
+        // A master leva também as medidas do relatório (dono, 11/12/2026:
+        // só a inspeção as tem).
+        const sized = unit === "CX" && dims.every((d) => !!d);
         await datasetSave({
           entity: "VolumeAlternativo",
           pk: { CODPROD: code, CODVOL: unit },
-          values: { QUANTIDADE },
+          values: sized
+            ? {
+                QUANTIDADE,
+                AD_ALTURA: dims[0]!,
+                AD_LARGURA: dims[1]!,
+                AD_ESPESSURA: dims[2]!,
+              }
+            : { QUANTIDADE },
         });
-        done.push(`${unit} = ${QUANTIDADE}`);
+        done.push(`${unit} = ${QUANTIDADE}${sized ? " (com as medidas)" : ""}`);
         continue;
       }
-      const dims = [
-        meters(product.boxHeightCm),
-        meters(product.boxWidthCm),
-        meters(product.boxLengthCm),
-      ];
       if (unit !== "CX" || dims.some((d) => !d)) {
         skipped.push(`${unit} (sem as medidas da caixa)`);
         continue;
