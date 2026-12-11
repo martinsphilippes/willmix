@@ -9,21 +9,27 @@ import type { FlowCase } from "./flow";
 
 /*
  * Ações paradas por perfil na Linha do tempo geral do Overview (dono,
- * 10/12/2026; docs/FLOW_MENU.md, "Ações paradas por perfil"): em cada bloco,
- * quantas pendências estão com cada perfil (as funções da equipe, como
- * Gerente de produto e Comprador, e os perfis de fora, como Supplier e
- * Despachante). A conta é a mesma das Pendências de quem tem o perfil: o
- * login "lente" da Visão por perfil (docs/PROFILE_VIEW.md) de cada perfil,
- * com os casos do menu de cada passo do bloco. Uma pendência que duas funções
- * podem fazer conta nas duas. "Só o administrador": o que nenhuma função da
- * equipe recebe (ex.: criar o login do Supplier).
+ * 10/12/2026 e 11/12/2026; docs/FLOW_MENU.md, "Ações paradas por perfil"):
+ * em cada bloco, quantas pendências estão com cada perfil (as funções da
+ * equipe e os perfis de fora, como Supplier e Despachante).
+ *
+ * - Quem recebe cada pendência é a regra das Pendências: o login "lente" da
+ *   Visão por perfil (docs/PROFILE_VIEW.md) de cada perfil, com os casos do
+ *   menu de cada passo do bloco.
+ * - Na equipe, cada ação conta num perfil só (dono, 11/12/2026): o dono pelo
+ *   processo (`processOwner`: book em rascunho com o GP; da Seleção em diante
+ *   com o Comprador; cadastro do produto com Compras; reposição com o
+ *   Planner; encomenda com Vendas) ou, senão, a função mais baixa que a
+ *   recebe (`FUNCTION_PRECEDENCE`; a diretoria só fica com o que só ela faz).
+ *   "Só o administrador": o que nenhuma função da equipe recebe.
+ * - O NCM do book conta por item, não por grupo de parecidos (`caseWeight`).
  *
  * Indicador pronto (docs/RESUMOS.md): a linha `kpi_snapshots` "flow-profiles"
  * vale por 10 minutos; vencida, a tela mostra a última e a conta é refeita
  * depois da resposta.
  */
 
-export const FLOW_PROFILES_VERSION = 1;
+export const FLOW_PROFILES_VERSION = 2;
 export const FLOW_PROFILES_KEY = "flow-profiles";
 /** Perfil "só o administrador". */
 export const ADMIN_PROFILE = "admin";
@@ -70,7 +76,23 @@ export function profileBlocksOf(task: FlowCase): Set<FlowBlock> {
 }
 
 /** Identidade de uma pendência (para separar o que só o administrador recebe). */
-const caseKey = (c: FlowCase) => `${c.kind}|${c.link}|${c.detail}`;
+const caseKey = (c: FlowCase) =>
+  c.items?.length
+    ? `${c.kind}|${c.link}|${c.productId ?? ""}|${c.items.map((x) => x.key).join(",")}`
+    : `${c.kind}|${c.link}|${c.detail}|${c.productId ?? ""}`;
+
+/**
+ * A pendência de etapa que junta itens (ex.: arte e documento do mesmo
+ * pedido) vira uma ação por item: cada item tem o seu responsável (o
+ * operador vê só os itens das funções dele).
+ */
+export function splitItems(cases: FlowCase[]): FlowCase[] {
+  return cases.flatMap((c) =>
+    c.kind === "requirement" && (c.items?.length ?? 0) > 1
+      ? c.items!.map((item) => ({ ...c, items: [item], detail: item.label }))
+      : [c],
+  );
+}
 
 /** Os casos de cada bloco, como na linha do tempo (soma dos passos). */
 export function casesByBlock(cases: FlowCase[]): Map<FlowBlock, FlowCase[]> {
@@ -98,14 +120,111 @@ export function countCases(list: FlowCase[], now: Date): FlowProfileCount {
   };
 }
 
-function blocksOf(
-  byBlock: Map<FlowBlock, FlowCase[]>,
+/**
+ * Quantas ações o caso conta: um, menos no NCM do book, em que a pendência
+ * junta os itens parecidos de um grupo e conta cada item (dono, 11/12/2026:
+ * o despachante tem os itens a classificar, não os grupos).
+ */
+export function caseWeight(c: FlowCase): number {
+  if (c.kind === "ncm_classify" && c.link.startsWith("/app/ncm-items")) {
+    const n = Number(c.text?.values?.n);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return 1;
+}
+
+/**
+ * Da função mais baixa à mais alta (dono, 11/12/2026: a ação conta só no
+ * perfil mais baixo responsável por ela; a diretoria só fica com o que só
+ * ela faz, como as aprovações). Função criada no painel fica antes das
+ * diretorias.
+ */
+export const FUNCTION_PRECEDENCE = [
+  "designer",
+  "quality",
+  "comex_internal",
+  "catalog",
+  "buyer",
+  "product_manager",
+  "planner",
+  "sales",
+  "finance",
+  "purchasing_director",
+  "executive_director",
+] as const;
+
+/** A função mais baixa entre as que recebem o caso (nulo: nenhuma). */
+export function lowestFunction(fns: Iterable<string>): string | null {
+  const rank = (fn: string) => {
+    const i = (FUNCTION_PRECEDENCE as readonly string[]).indexOf(fn);
+    if (i >= 0) return i;
+    // Criada no painel: depois das conhecidas da operação, antes das diretorias.
+    return FUNCTION_PRECEDENCE.indexOf("purchasing_director") - 0.5;
+  };
+  return (
+    [...fns].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))[0] ?? null
+  );
+}
+
+/**
+ * Dono do caso pelo processo (dono, 11/12/2026), antes da regra da mais
+ * baixa: o book em rascunho é do Gerente de produto (também o importado
+ * pelo administrador); da Seleção de itens em diante (Estratégia, Consulta,
+ * Cadastrar produto, Criar pedido) é do Comprador, quando ele recebe o
+ * caso, e o cadastro do produto é sempre de Compras; a reposição é do
+ * Planner (mapa B10) e a encomenda do cliente de Vendas (mapa B14).
+ */
+export function processOwner(
+  c: FlowCase,
+  blocks: ReadonlySet<FlowBlock>,
+  fns: ReadonlySet<string>,
+  known: ReadonlySet<string>,
+): string | null {
+  const pick = (fn: string) => (known.has(fn) ? fn : null);
+  switch (c.kind) {
+    case "book_draft":
+    case "sourcing_demand":
+      return pick("product_manager");
+    case "product_registration":
+      return pick("buyer");
+    case "replenishment_request":
+      return pick("planner");
+    case "new_request":
+      return pick("sales");
+  }
+  if (
+    blocks.has("new-product") &&
+    fns.has("buyer") &&
+    !c.link.startsWith("/app/booking") &&
+    c.kind !== "ncm_classify"
+  )
+    return "buyer";
+  return null;
+}
+
+interface UnionCase {
+  c: FlowCase;
+  blocks: Set<FlowBlock>;
+  fns: Set<string>;
+}
+
+function addCount(
+  out: Record<string, FlowProfileCount>,
+  block: FlowBlock,
+  c: FlowCase,
   now: Date,
-): Record<string, FlowProfileCount> {
-  const out: Record<string, FlowProfileCount> = {};
-  for (const [block, list] of byBlock)
-    if (list.length) out[block] = countCases(list, now);
-  return out;
+) {
+  const one = countCases([c], now);
+  const w = caseWeight(c);
+  const cur = out[block] ?? { count: 0, overdue: 0, oldestDays: null };
+  out[block] = {
+    count: cur.count + w,
+    overdue: cur.overdue + (one.overdue ? w : 0),
+    oldestDays:
+      one.oldestDays === null
+        ? cur.oldestDays
+        : Math.max(cur.oldestDays ?? 0, one.oldestDays),
+  };
 }
 
 /** Refaz a conta de todos os perfis e grava. `base`: um login da Wellmix. */
@@ -121,31 +240,31 @@ export async function rebuildFlowProfiles(
     loadFunctionDefs(),
     listAccessProfiles(),
   ]);
-  const keys: Array<{ key: string; group: "internal" | "external" }> = [
-    ...defs
-      .filter((d) => !d.archived)
-      .map((d) => ({ key: `fn:${d.key}`, group: "internal" as const })),
-    ...external
-      .filter((p) => p.type?.active !== false)
-      .map((p) => ({ key: p.key, group: "external" as const })),
-  ];
+  const functions = defs.filter((d) => !d.archived).map((d) => d.key);
+  const known = new Set<string>(functions);
   const rows: FlowProfileRow[] = [];
-  const teamSeen = new Set<string>();
-  for (const { key, group } of keys) {
+
+  // Equipe: cada caso uma vez só, com as funções que o recebem.
+  const union = new Map<string, UnionCase>();
+  const collect = (cases: FlowCase[], fn: string | null) => {
+    for (const [block, list] of casesByBlock(splitItems(cases)))
+      for (const c of list) {
+        const k = caseKey(c);
+        const entry = union.get(k) ?? { c, blocks: new Set(), fns: new Set() };
+        entry.blocks.add(block);
+        if (fn) entry.fns.add(fn);
+        union.set(k, entry);
+      }
+  };
+  for (const fn of functions) {
     try {
-      const lens = await buildViewUser(base, key);
-      if (!lens) continue;
-      const byBlock = casesByBlock(await flowCasesFor(lens));
-      if (group === "internal")
-        for (const list of byBlock.values())
-          for (const c of list) teamSeen.add(caseKey(c));
-      const blocks = blocksOf(byBlock, now);
-      if (Object.keys(blocks).length) rows.push({ key, group, blocks });
+      const lens = await buildViewUser(base, `fn:${fn}`);
+      if (lens) collect(await flowCasesFor(lens), fn);
     } catch (error) {
-      console.error(`[flow-profiles] perfil ${key}`, error);
+      console.error(`[flow-profiles] função ${fn}`, error);
     }
   }
-  // Só o administrador: o que nenhuma função da equipe recebe.
+  // O que só o administrador recebe (ou ninguém da equipe ainda recebe).
   try {
     const admin = {
       ...base,
@@ -153,18 +272,44 @@ export async function rebuildFlowProfiles(
       partyId: null,
       functions: [],
     } as User;
-    const byBlock = casesByBlock(await flowCasesFor(admin));
-    for (const [block, list] of byBlock)
-      byBlock.set(
-        block,
-        list.filter((c) => !teamSeen.has(caseKey(c))),
-      );
-    const blocks = blocksOf(byBlock, now);
-    if (Object.keys(blocks).length)
-      rows.push({ key: ADMIN_PROFILE, group: "admin", blocks });
+    collect(await flowCasesFor(admin), null);
   } catch (error) {
     console.error("[flow-profiles] administrador", error);
   }
+  const team = new Map<string, Record<string, FlowProfileCount>>();
+  for (const { c, blocks, fns } of union.values()) {
+    const owner =
+      processOwner(c, blocks, fns, known) ??
+      lowestFunction(fns) ??
+      ADMIN_PROFILE;
+    const counts = team.get(owner) ?? {};
+    for (const block of blocks) addCount(counts, block, c, now);
+    team.set(owner, counts);
+  }
+  for (const fn of functions) {
+    const blocks = team.get(fn);
+    if (blocks) rows.push({ key: `fn:${fn}`, group: "internal", blocks });
+  }
+  const adminBlocks = team.get(ADMIN_PROFILE);
+
+  // De fora: cada perfil com as pendências dele.
+  for (const p of external.filter((x) => x.type?.active !== false)) {
+    try {
+      const lens = await buildViewUser(base, p.key);
+      if (!lens) continue;
+      const blocks: Record<string, FlowProfileCount> = {};
+      for (const [block, list] of casesByBlock(
+        splitItems(await flowCasesFor(lens)),
+      ))
+        for (const c of list) addCount(blocks, block, c, now);
+      if (Object.keys(blocks).length)
+        rows.push({ key: p.key, group: "external", blocks });
+    } catch (error) {
+      console.error(`[flow-profiles] perfil ${p.key}`, error);
+    }
+  }
+  if (adminBlocks)
+    rows.push({ key: ADMIN_PROFILE, group: "admin", blocks: adminBlocks });
   const snapshot: FlowProfiles = {
     version: FLOW_PROFILES_VERSION,
     computedAt: now.toISOString(),
