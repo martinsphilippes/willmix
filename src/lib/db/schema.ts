@@ -452,6 +452,18 @@ export const BOOKING_LOCK_SCOPES = ["lot", "type"] as const;
  * book inteiro, um item do book ou um produto do catálogo.
  */
 export const FACTORY_AUTH_SCOPES = ["book", "book_item", "product"] as const;
+/** Andamento de um vídeo assistido (`video_watches`). */
+export const VIDEO_WATCH_STATUSES = [
+  "open",
+  "playing",
+  "paused",
+  "ended",
+  "done",
+  "expired",
+  "reset",
+  "closed",
+] as const;
+export type VideoWatchStatus = (typeof VIDEO_WATCH_STATUSES)[number];
 export type FactoryAuthScope = (typeof FACTORY_AUTH_SCOPES)[number];
 export type BookingLockScope = (typeof BOOKING_LOCK_SCOPES)[number];
 /** Carga de vários books (docs/BOOKING.md, "Importar vários books"). */
@@ -3755,6 +3767,33 @@ export interface BookingBatch extends BaseRow {
 }
 
 /**
+ * Vídeo do item assistido no Cadastrar produto (dono, 11/12/2026;
+ * docs/PRODUCT_REGISTRATION.md, "Vídeo do item"): uma linha por vez que o
+ * login abre o vídeo. Conta como assistido só a que chega a `done`: tocou
+ * do começo ao fim (tempo tocando conferido no servidor, `playedMs`), sem
+ * pausa nem silêncio maior que o limite das Configurações, e a janela foi
+ * fechada até esse limite depois do fim. Um login só toca um vídeo por vez.
+ */
+export interface VideoWatch extends BaseRow {
+  userId: string;
+  /** O documento do vídeo (o `videoDocumentId` do item do book). */
+  documentId: string;
+  /** A solicitação (Cadastrar produto) em que foi aberto. */
+  subjectId: string | null;
+  status: VideoWatchStatus;
+  /** Onde o vídeo está (segundos), pelo último sinal. */
+  position: number | null;
+  /** Duração do vídeo (segundos), pelo aparelho. */
+  duration: number | null;
+  /** Tempo tocando contado pelo servidor entre os sinais (ms). */
+  playedMs: number | null;
+  lastBeatAt: string | null;
+  pausedAt: string | null;
+  endedAt: string | null;
+  closedAt: string | null;
+}
+
+/**
  * Autorização explícita da Wellmix para uma Factory agir (dono, 04/12/2026;
  * docs/SUPPLIER_PRIMACY.md): sem ela, a Factory com login só consulta. Quem
  * age do lado do fornecedor é o Supplier. Revogar grava `revokedAt` (a linha
@@ -5317,6 +5356,7 @@ export interface Tables {
   booking_locks: BookingLock;
   booking_batches: BookingBatch;
   factory_authorizations: FactoryAuthorization;
+  video_watches: VideoWatch;
   supplier_requests: SupplierRequest;
   booking_invites: BookingInvite;
   purchase_decisions: PurchaseDecision;
@@ -7428,6 +7468,26 @@ export const TABLES: Record<TableName, TableDef> = {
     indexes: [
       { key: "by_party", type: "key", columns: ["partyId"] },
       { key: "by_ref", type: "key", columns: ["refId"] },
+    ],
+  },
+  video_watches: {
+    label: "Vídeos assistidos (Cadastrar produto)",
+    columns: {
+      userId: id(),
+      documentId: id(),
+      subjectId: id(false),
+      status: enumOf(VIDEO_WATCH_STATUSES),
+      position: float(),
+      duration: float(),
+      playedMs: int(),
+      lastBeatAt: datetime(false),
+      pausedAt: datetime(false),
+      endedAt: datetime(false),
+      closedAt: datetime(false),
+    },
+    indexes: [
+      { key: "by_user", type: "key", columns: ["userId"] },
+      { key: "by_document", type: "key", columns: ["documentId"] },
     ],
   },
   booking_items: {

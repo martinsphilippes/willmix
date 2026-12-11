@@ -2135,6 +2135,28 @@ create index if not exists "factory_authorizations_by_ref" on public."factory_au
 create index if not exists "factory_authorizations_created" on public."factory_authorizations" ("createdAt");
 create index if not exists "factory_authorizations_created_id" on public."factory_authorizations" ("createdAt", "id");
 
+create table if not exists public."video_watches" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."video_watches" enable row level security;
+alter table public."video_watches" add column if not exists "userId" text;
+alter table public."video_watches" add column if not exists "documentId" text;
+alter table public."video_watches" add column if not exists "subjectId" text;
+alter table public."video_watches" add column if not exists "status" text;
+alter table public."video_watches" add column if not exists "position" double precision;
+alter table public."video_watches" add column if not exists "duration" double precision;
+alter table public."video_watches" add column if not exists "playedMs" bigint;
+alter table public."video_watches" add column if not exists "lastBeatAt" timestamptz;
+alter table public."video_watches" add column if not exists "pausedAt" timestamptz;
+alter table public."video_watches" add column if not exists "endedAt" timestamptz;
+alter table public."video_watches" add column if not exists "closedAt" timestamptz;
+create index if not exists "video_watches_by_user" on public."video_watches" ("userId");
+create index if not exists "video_watches_by_document" on public."video_watches" ("documentId");
+create index if not exists "video_watches_created" on public."video_watches" ("createdAt");
+create index if not exists "video_watches_created_id" on public."video_watches" ("createdAt", "id");
+
 create table if not exists public."booking_items" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),
