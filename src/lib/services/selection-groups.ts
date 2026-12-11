@@ -199,6 +199,9 @@ async function packingPlan(
     parentOption: clean.parentOption,
     mix: input.mix,
     variations,
+    ...(rules.cleanDisplay(input.display)
+      ? { display: rules.cleanDisplay(input.display) }
+      : {}),
     lines: combos.map((c, i) => ({
       key: c.key,
       variation: c.variation,
@@ -527,6 +530,7 @@ async function groupSkus(
             (v) => v.custom && v.label === line.variation,
           ),
           pantone: rules.variationPantone(packing, line.variation),
+          display: rules.cleanDisplay(packing.display),
         },
         colorPlan: null,
       };

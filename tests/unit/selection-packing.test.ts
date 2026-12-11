@@ -16,6 +16,7 @@ import {
   cleanPantone,
   variantLabel,
   variationPantone,
+  cleanDisplay,
 } from "@/lib/selection-packing";
 import type { SupplierRequestItem } from "@/lib/db/schema";
 
@@ -388,10 +389,12 @@ describe("Pantone da variação (dono, 11/12/2026)", () => {
     expect(variationPantone(packing, null)).toBeNull();
   });
   it("o Pantone vai ao lado da variação no nome do SKU", () => {
-    expect(variantLabel({ variation: "AZUL", units: 1, pantone: "286 C" })).toBe(
-      "AZUL (Pantone 286 C) · unitária",
+    expect(
+      variantLabel({ variation: "AZUL", units: 1, pantone: "286 C" }),
+    ).toBe("AZUL (Pantone 286 C) · unitária");
+    expect(variantLabel({ variation: "AZUL", units: 1 })).toBe(
+      "AZUL · unitária",
     );
-    expect(variantLabel({ variation: "AZUL", units: 1 })).toBe("AZUL · unitária");
   });
   it("uma cor só com Pantone não é a combinação trivial", () => {
     const base = {
@@ -426,5 +429,32 @@ describe("Pantone da variação (dono, 11/12/2026)", () => {
         1,
       ),
     ).toBe(false);
+  });
+
+  it("peças no display (dono, 11/12/2026): só inteiro de 1 a 1.000.000 e o SKU leva", () => {
+    expect(cleanDisplay(6)).toBe(6);
+    expect(cleanDisplay(0)).toBeNull();
+    expect(cleanDisplay(2.5)).toBeNull();
+    expect(cleanDisplay(null)).toBeNull();
+    const base = {
+      carton: null,
+      cbm: null,
+      packs: [],
+      parentOption: true,
+      mix: false,
+      variations: [],
+      lines: [
+        {
+          key: "|1",
+          variation: null,
+          units: 1,
+          quantity: 10,
+          rounds: [],
+          artDocumentId: null,
+        },
+      ],
+    };
+    expect(trivialPacking(base as never, 0)).toBe(true);
+    expect(trivialPacking({ ...base, display: 12 } as never, 0)).toBe(false);
   });
 });

@@ -440,6 +440,8 @@ describe("de-para com a TGFPRO", () => {
       powerDetail: null,
       packageType: "color box",
       piecesPerPackage: null,
+      // Peças no display, da Seleção (dono, 11/12/2026).
+      piecesPerDisplay: 6,
       lengthCm: 10,
       widthCm: 8,
       heightCm: 20,
@@ -464,6 +466,7 @@ describe("de-para com a TGFPRO", () => {
     // O código da fábrica não vira SKU (REFFORN): este nasce no Sankhya.
     expect(values.supplierRef).toBeUndefined();
     expect(values).toMatchObject({
+      piecesPerDisplay: "6",
       descrPt: "Caneca",
       descrEn: "Mug 300ml",
       factoryCode: "S-1",

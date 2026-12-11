@@ -4883,6 +4883,11 @@ export interface SelectionPacking {
     /** Pantone da variação (dono, 11/12/2026). */
     pantone?: string | null;
   }>;
+  /**
+   * Peças no display (dono, 11/12/2026): registradas na Seleção e levadas
+   * ao Cadastrar produto (Qtde de peças no display); nulo = sem display.
+   */
+  display?: number | null;
   /** Cada combinação (SKU): as peças no total e por data e a imagem. */
   lines: SelectionPackingLine[];
   /** As caixas de cada combinação foram digitadas (não é a divisão igual). */
@@ -4937,6 +4942,8 @@ export interface SupplierRequestVariant {
    * vê ao lado da variação e o Cadastrar produto leva ao campo Pantone.
    */
   pantone?: string | null;
+  /** Peças no display, da Seleção (dono, 11/12/2026). */
+  display?: number | null;
 }
 
 /** Os três prompts das referências por IA (duas imagens e uma ficha). */

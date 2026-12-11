@@ -376,10 +376,7 @@ export const registrationInquiryKey = (r: SupplierRequest): string =>
 
 /** Próxima ação do produto no cadastro, numa palavra para a coluna. */
 export type RegistrationNextAction =
-  | "complete"
-  | "register"
-  | "send"
-  | "wait_sample";
+  "complete" | "register" | "send" | "wait_sample";
 
 export function registrationNextAction(row: {
   state: RegistrationState;
@@ -854,6 +851,8 @@ async function prefillSource(
     // A embalagem escolhida na Seleção (dono, 11/12/2026: já registrada lá);
     // a unitária é 1 peça.
     piecesPerPackage: variant ? Math.max(1, variant.units) : null,
+    // Peças no display, registradas na Seleção (dono, 11/12/2026).
+    piecesPerDisplay: variant?.display ?? null,
     lengthCm: it.lengthCm,
     widthCm: it.widthCm,
     heightCm: it.heightCm,
@@ -2386,8 +2385,7 @@ export interface RegistrationTaskDraft {
   detail: string;
   text: {
     title:
-      | "productRegistration.task.title"
-      | "productRegistration.task.videoTitle";
+      "productRegistration.task.title" | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };

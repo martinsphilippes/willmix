@@ -584,3 +584,7 @@ variação ("AZUL (Pantone 286 C) · unitária", `variantText`). Uma cor só com
 Pantone deixa de ser a combinação trivial (o SKU leva o Pantone). No Cadastrar
 produto, o Pantone preenche o campo Pantone do produto filho (docs/PRODUCT_REGISTRATION.md,
 "Produto pai e produtos filhos").
+
+## Peças no display na Seleção (dono, 11/12/2026)
+
+No quadro de embalagens do item escolhido, o campo **Peças no display** (inteiro de 1 a 1.000.000; vazio = sem display) grava em `selection_groups.packing.display` (`cleanDisplay`, `src/lib/selection-packing.ts`) e vai em cada item da Consulta (`supplier_requests.variant.display`). O Cadastrar produto o traz preenchido na Qtde de peças no display (docs/PRODUCT_REGISTRATION.md, "Medidas da master, DUN-14 e o bloco Embalagem").

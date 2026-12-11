@@ -472,17 +472,14 @@ export default async function BookingSelectionPage({
       ? own.reduce((n, r) => n + (r.cartons ?? 0), 0)
       : null;
     groupStats.set(g.id, {
-      consultaNumber:
-        own[0]?.consultaNumber ?? c.entry.request?.number ?? null,
+      consultaNumber: own[0]?.consultaNumber ?? c.entry.request?.number ?? null,
       firstDate: firsts[0] ?? g.schedule?.firstDate ?? null,
       rounds:
         Math.max(0, ...own.map((r) => r.rounds)) ||
         (g.schedule?.items.length ?? 0),
       intervalDays:
         mostCommon(
-          own
-            .map((r) => r.intervalDays)
-            .filter((v): v is number => v !== null),
+          own.map((r) => r.intervalDays).filter((v): v is number => v !== null),
         ) ??
         g.schedule?.intervalDays ??
         null,
@@ -507,7 +504,8 @@ export default async function BookingSelectionPage({
     consultaPick === null
       ? requestedCards
       : requestedCards.filter(
-          (c) => groupStats.get(c.entry.group.id)?.consultaNumber === consultaPick,
+          (c) =>
+            groupStats.get(c.entry.group.id)?.consultaNumber === consultaPick,
         );
   const consultaHref = (n: number | null) => {
     const p = new URLSearchParams(filterParams);
@@ -531,9 +529,7 @@ export default async function BookingSelectionPage({
         cbm: pickedCbm,
         containers: capacity ? pickedCbm / capacity : null,
         firstDate: mostCommon(
-          pickedRows
-            .map((r) => r.firstDate)
-            .filter((d): d is string => !!d),
+          pickedRows.map((r) => r.firstDate).filter((d): d is string => !!d),
         ),
         intervalDays: mostCommon(
           pickedRows
@@ -1929,7 +1925,9 @@ export default async function BookingSelectionPage({
                       {consultaNumbers.length ? (
                         <RequestedConsultaFilter
                           label={t("consultaDesk.filter")}
-                          value={consultaPick === null ? "" : String(consultaPick)}
+                          value={
+                            consultaPick === null ? "" : String(consultaPick)
+                          }
                           options={[
                             {
                               value: "",
@@ -2108,6 +2106,8 @@ function packingLabels(t: Translate) {
     pantoneHint: t("packing.pantone.hint"),
     pantoneOf: t("packing.pantone.of", { variation: "{variation}" }),
     pantonePlaceholder: t("packing.pantone.placeholder"),
+    displayLabel: t("packing.display.label"),
+    displayHint: t("packing.display.hint"),
     col: {
       photo: col("photo"),
       item: col("item"),
