@@ -17,6 +17,7 @@ export function ChatFloatingForm({
   requestId,
   orderId,
   partyId,
+  peerUserId,
   title,
   children,
 }: {
@@ -24,6 +25,8 @@ export function ChatFloatingForm({
   requestId?: string;
   orderId?: string;
   partyId?: string | null;
+  /** O login da conversa (a empresa tem mais de um). */
+  peerUserId?: string | null;
   title?: string;
   children: ReactNode;
 }) {
@@ -38,6 +41,7 @@ export function ChatFloatingForm({
               requestId: requestId ?? null,
               orderId: orderId ?? null,
               partyId: partyId ?? null,
+              peerUserId: peerUserId ?? null,
               floating: true,
             },
           }),
@@ -53,7 +57,7 @@ export function ChatFloatingForm({
       <SubmitButton
         variant="secondary"
         title={title}
-        data-chat-target={partyId ?? "own"}
+        data-chat-target={peerUserId ?? partyId ?? "own"}
         data-chat-floating-open
       >
         {children}

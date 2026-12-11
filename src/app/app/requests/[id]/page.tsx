@@ -26,6 +26,7 @@ import { requireScreen } from "@/lib/auth/guard";
 import {
   canViewOrder,
   canViewRequest,
+  isAdmin,
   isWellmix,
 } from "@/lib/auth/permissions";
 import { getStore } from "@/lib/db";
@@ -62,6 +63,26 @@ import {
   roundPackingOf,
 } from "@/lib/services/request-packing";
 import { ChatButtons } from "@/components/chat-buttons";
+import { headers } from "next/headers";
+import { REQUEST_PATH_HEADER } from "@/lib/auth/session";
+import { canOpen } from "@/lib/auth/screens";
+import { canSeePurchasePrice } from "@/lib/auth/function-access";
+import {
+  isReplenishmentRequest,
+  replenishmentSuppliers,
+} from "@/lib/services/replenishment-suppliers";
+import {
+  replenishmentBatchPath,
+  replenishmentProductPath,
+  underReplenishment,
+  withSearch,
+} from "@/lib/replenishment-paths";
+import {
+  ReplenishmentNextStep,
+  ReplenishmentPreOrderCard,
+  ReplenishmentSuppliersCard,
+  partnerLoginTexts,
+} from "@/components/replenishment-panels";
 
 export default async function RequestDetailPage({
   params,
@@ -71,6 +92,7 @@ export default async function RequestDetailPage({
   if (!user) redirect("/login");
   requireScreen(user, "requests");
   const { id } = await params;
+  const search = await searchParams;
   const {
     error,
     saved,
@@ -79,9 +101,18 @@ export default async function RequestDetailPage({
     fromCart,
     sale,
     confirmed,
-  } = await searchParams;
+  } = search;
   const request = await getRequestForUser(user, id);
   if (!request) notFound();
+  /* Reposição (dono, 11/12/2026; src/lib/replenishment-paths.ts): no
+     endereço da Reposição, com o próximo passo, a Pre-order do Sankhya e os
+     fornecedores com quem conversar (o da Pre-order primeiro). */
+  const replenishment = isWellmix(user) && isReplenishmentRequest(request);
+  if (replenishment) {
+    const path = (await headers()).get(REQUEST_PATH_HEADER);
+    if (path && !underReplenishment(path))
+      redirect(withSearch(replenishmentProductPath(request.id), search));
+  }
   const t = await getT();
   const store = getStore();
   // Lote: outras solicitações criadas junto com esta (só as que este usuário vê).
@@ -106,6 +137,13 @@ export default async function RequestDetailPage({
     // A conversa à vista: as últimas mensagens que o login pode abrir.
     requestChatPreview(user, request.id).catch(() => null),
   ]);
+  const suppliers = replenishment
+    ? await replenishmentSuppliers(user, request).catch(() => null)
+    : null;
+  const preOrderSupplier = suppliers?.rows.find((r) => r.preOrder) ?? null;
+  const { PORTAL_MIN_PASSWORD } = replenishment
+    ? await import("@/lib/services/portal-access")
+    : { PORTAL_MIN_PASSWORD: 0 };
   /* Caixas master, cubagem e containers de cada programação na tabela das
      empresas do grupo econômico e na Programação de compra (dono,
      22/11/2026; docs/ECONOMIC_GROUPS.md): a mesma embalagem da ficha e o
@@ -277,10 +315,16 @@ export default async function RequestDetailPage({
             {/* O pedido inteiro (dono, 18/11/2026): esta tela é o produto
                 neste pedido; a página do pedido lista todos os produtos. */}
             <TextLink
-              href={`/app/requests/batch/${encodeURIComponent(request.groupId ?? request.id)}`}
+              href={
+                replenishment
+                  ? replenishmentBatchPath(request.groupId ?? request.id)
+                  : `/app/requests/batch/${encodeURIComponent(request.groupId ?? request.id)}`
+              }
               data-back-to-order
             >
-              {t("reqBatch.backToOrder")}
+              {replenishment
+                ? t("repSnk.backToBatch")
+                : t("reqBatch.backToOrder")}
             </TextLink>
             {/* Wellmix: mais produtos nesta solicitação antes do pedido
                 (entram no mesmo lote, com o mesmo número). */}
@@ -323,7 +367,13 @@ export default async function RequestDetailPage({
             {siblings.map((s, i) => (
               <span key={s.id}>
                 {i > 0 ? ", " : null}
-                <TextLink href={`/app/requests/${s.id}`}>
+                <TextLink
+                  href={
+                    replenishment
+                      ? replenishmentProductPath(s.id)
+                      : `/app/requests/${s.id}`
+                  }
+                >
                   {productNameText(t, s.productName)}
                 </TextLink>
               </span>
@@ -332,7 +382,11 @@ export default async function RequestDetailPage({
               <>
                 {" · "}
                 <TextLink
-                  href={`/app/requests/batch/${encodeURIComponent(request.groupId)}`}
+                  href={
+                    replenishment
+                      ? replenishmentBatchPath(request.groupId)
+                      : `/app/requests/batch/${encodeURIComponent(request.groupId)}`
+                  }
                   data-batch-link
                 >
                   {t("reqBatch.viewBatch")}
@@ -438,7 +492,26 @@ export default async function RequestDetailPage({
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <div id="solicitacoes" className="scroll-mt-24" />
+          {replenishment ? (
+            <ReplenishmentNextStep
+              rows={[request]}
+              t={t}
+              canOpenStrategy={canOpen(user, "purchaseStrategy")}
+            />
+          ) : null}
           <RequestProductSheet view={sheet} t={t} />
+          {replenishment && request.preOrder ? (
+            <ReplenishmentPreOrderCard
+              pre={request.preOrder}
+              t={t}
+              seePrice={canSeePurchasePrice(user)}
+              supplierHref={
+                request.preOrder.supplierId && canOpen(user, "parties")
+                  ? `/app/parties/${request.preOrder.supplierId}`
+                  : null
+              }
+            />
+          ) : null}
           <Card title={t("requestProduct.details")}>
             {/* Pedido para um grupo econômico (docs/ECONOMIC_GROUPS.md): logo
                 abaixo da linha do produto, com as caixas master, a cubagem e
@@ -559,19 +632,47 @@ export default async function RequestDetailPage({
                   back={`/app/requests/${request.id}`}
                   requestId={request.id}
                   targets={[
-                    wellmix
+                    // Reposição: o Estoque Wellmix não tem ninguém do outro
+                    // lado; a conversa é com o fornecedor (o da Pre-order).
+                    replenishment
                       ? {
-                          partyId: request.customerId,
-                          label: t("messages.chatCompany"),
-                          title: customer?.name,
+                          partyId: preOrderSupplier?.logins.length
+                            ? preOrderSupplier.party.id
+                            : null,
+                          label: t("repSnk.chat.supplier"),
+                          title: preOrderSupplier?.party.name,
                           floating: true,
                         }
-                      : { label: t("messages.chatWellmix"), floating: true },
+                      : wellmix
+                        ? {
+                            partyId: request.customerId,
+                            label: t("messages.chatCompany"),
+                            title: customer?.name,
+                            floating: true,
+                          }
+                        : { label: t("messages.chatWellmix"), floating: true },
                   ]}
                 />
               </div>
             </div>
           </Card>
+          {replenishment && suppliers ? (
+            <ReplenishmentSuppliersCard
+              requestId={request.id}
+              rows={suppliers.rows}
+              missingPreOrder={suppliers.missingPreOrder}
+              t={t}
+              canOpenParties={canOpen(user, "parties")}
+              login={
+                isAdmin(user)
+                  ? {
+                      minPassword: PORTAL_MIN_PASSWORD,
+                      texts: partnerLoginTexts(t, PORTAL_MIN_PASSWORD),
+                    }
+                  : null
+              }
+            />
+          ) : null}
           {ncmInfo ? (
             <div className="min-w-0 md:row-span-2 lg:row-span-1">
               <RequestNcmCard

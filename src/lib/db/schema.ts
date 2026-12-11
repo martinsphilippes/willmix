@@ -1328,6 +1328,39 @@ export interface Request extends BaseRow {
    * de compra. Nulo nas outras.
    */
   bookingSource?: BookingDemandSource | null;
+  /**
+   * Pre-order 1100 do Sankhya que virou esta reposição (dono, 11/12/2026;
+   * docs/PURCHASE_DEMAND.md, "Reposição vinda do Sankhya"): o fornecedor da
+   * Pre-order, as datas, os containers e as condições, como a carga leu.
+   * Nulo nas outras.
+   */
+  preOrder?: RequestPreOrder | null;
+}
+
+/** O que a Pre-order 1100 do Sankhya traz para a reposição (a carga grava). */
+export interface RequestPreOrder {
+  track: string | null;
+  nunota: string | null;
+  /** COD_FORNECEDOR e o nome, como vieram do Sankhya. */
+  supplierCode: string | null;
+  supplierName: string | null;
+  /** O parceiro do portal com esse código (nulo: não cadastrado). */
+  supplierId: string | null;
+  /** AAAA-MM-DD. */
+  orderedAt: string | null;
+  etd: string | null;
+  eta: string | null;
+  /** DATA_PREVISTA_ENTREGA: chegada na Wellmix. */
+  deliveryAt: string | null;
+  /** QTD_CONTAINERS_PEDIDO (do pedido inteiro). */
+  containers: number | null;
+  incoterm: string | null;
+  /** Moeda de origem como o Sankhya escreve ("RMB PARA US$"). */
+  currency: string | null;
+  /** PRECO_UNITARIO_ORIGEM do item. */
+  unitPrice: number | null;
+  /** QTD_CAIXAS_CALCULADA do item. */
+  boxes: number | null;
 }
 
 /**
@@ -5702,6 +5735,8 @@ export const TABLES: Record<TableName, TableDef> = {
       // Caixa inner exigida pelo cliente (21/11/2026).
       innerRequirement: json(),
       bookingSource: json(),
+      // Pre-order 1100 do Sankhya (reposição; dono, 11/12/2026).
+      preOrder: json(),
     },
     indexes: [
       { key: "by_customer", type: "key", columns: ["customerId"] },
