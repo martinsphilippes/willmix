@@ -445,9 +445,16 @@ variação.
   variação; as outras não são mais recusadas por "item já ligado a outro
   produto" (`siblingProductIds` em `createProductFromRequest`). Antes, a
   segunda variação do mesmo item não conseguia ser cadastrada.
-- **Leitura tomada (a confirmar com o dono):** a descrição de cada filho leva a
+- **Confirmado pelo dono (11/12/2026):** a descrição de cada filho leva a
   variação no fim, para os produtos não terem o mesmo nome no portal e no
   Sankhya.
+
+### Pantone em texto aberto (dono, 11/12/2026; vale por cima)
+
+O Pantone é o código da cor, não uma escolha numa lista. No Cadastrar produto (e na linha de cada variação do produto pai) ele virou um campo de texto aberto: quem cadastra digita "286 C" (vários separados por vírgula, ponto e vírgula ou "|"; o composto "231C+4975C" é um só), e a lista do Sankhya (`AD_PANTONES`, 1.121 registros em 11/12/2026, cadastrados à mão e repetidos) aparece só como sugestão (`<datalist>`, `free-text-field.tsx`). O campo grava só o texto (`pantone:name`).
+
+No envio, no passo das sub-abas, cada Pantone digitado acha o código pela chave (`pantoneKey`: sem espaço, pontuação, maiúsculas e o prefixo "PANTONE"; "Pantone 286 C" = "286c"), primeiro na cópia da lista e depois no próprio Sankhya; o que não existir é incluído na `AD_PANTONES` (`DESCRICAO` em maiúsculas, o Sankhya numera) e ligado ao produto na `AD_PANTONEPROD` (`ensurePantone` em `src/lib/services/sankhya-registry.ts`, `resolveFreeText`, campo `freeText` em `src/lib/product-registration.ts`, auditoria `sankhya_registry.pantone`). O resultado do envio diz "Pantone novo no Sankhya: …". As cores solicitadas seguem na lista.
+
 ## Vídeo do item: assistir inteiro antes de cadastrar (dono, 11/12/2026)
 
 O vídeo que o book traz em cada item (docs/BOOKING.md, "Vídeo do item") aparece no cabeçalho do Cadastrar produto, ao lado da Arte da Wellmix ("Vídeo do item", com "Assistido ✓" ou "Assistir antes de cadastrar"). Quando existe, assistir é atividade obrigatória.

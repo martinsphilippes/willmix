@@ -40,6 +40,8 @@ const erp = {
   }>,
   sql: [] as string[],
   loads: [] as Array<{ entity: string; where?: string }>,
+  /** A lista de Pantones do Sankhya (AD_PANTONES). */
+  pantones: [] as Array<{ CODIGO: number; NOME: string }>,
 };
 vi.mock("@/lib/integrations/sankhya-settings", async (importOriginal) => {
   const real =
@@ -88,6 +90,9 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
         columns: ["CODVOL"],
         rows: erp.volumes.map((v) => ({ CODVOL: v })),
       };
+    // O Pantone digitado procurado na lista do Sankhya (dono, 11/12/2026).
+    if (sql.includes("AS NOME FROM AD_PANTONES"))
+      return { columns: ["CODIGO", "NOME"], rows: erp.pantones };
     const tab = /^SELECT CODIGO FROM (AD_\w+) WHERE CODPROD/.exec(sql);
     if (tab)
       return {
@@ -111,6 +116,12 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
     erp.saves.push(input);
     if (!input.pk && input.entity === "Produto" && erp.created)
       return { columns: ["CODPROD"], rows: [{ CODPROD: erp.created }] };
+    // O Pantone novo: o Sankhya numera depois do maior.
+    if (input.entity === "AD_PANTONES") {
+      const code = Math.max(0, ...erp.pantones.map((p) => p.CODIGO)) + 1;
+      erp.pantones.push({ CODIGO: code, NOME: String(input.values.DESCRICAO) });
+      return { columns: ["CODIGO"], rows: [{ CODIGO: code }] };
+    }
     return { columns: [], rows: [] };
   },
   loadRecords: async (input: { entity: string; where?: string }) => {
@@ -996,6 +1007,12 @@ describe("tela Cadastrar produto", () => {
     erp.removes = [];
     erp.sql = [];
     erp.loads = [];
+    // Os dois Pantones digitados já estão na lista do Sankhya.
+    erp.pantones = [
+      { CODIGO: 12, NOME: "PANTONE 286 C" },
+      { CODIGO: 30, NOME: "300C" },
+      { CODIGO: 39, NOME: "1797 C" },
+    ];
     erp.on = true;
     const form = {
       ...ctx!.values,
@@ -1010,8 +1027,9 @@ describe("tela Cadastrar produto", () => {
       masterHeight: "0,5",
       masterWidth: "0,6",
       masterDepth: "0,4",
-      pantone: "12,30",
-      "pantone:name": "286 C | 300 C",
+      // Pantone em texto aberto: o código vem da lista, pelo texto.
+      pantone: "",
+      "pantone:name": "286 c, Pantone 300 C",
     };
     try {
       const result = await reg.registerProduct(admin, request.id, form, []);
@@ -1118,7 +1136,10 @@ describe("tela Cadastrar produto", () => {
         ...after!.values,
         innerQty: "",
         grossWeight: "0,4",
-        pantone: "30,40",
+        // 300 C fica, 286 C sai e o 7401 C, que o Sankhya não tem, entra
+        // na lista dele (código 40) e no produto.
+        pantone: "",
+        "pantone:name": "300 C; 7401 C",
       });
     } finally {
       erp.on = false;
@@ -1126,15 +1147,17 @@ describe("tela Cadastrar produto", () => {
     expect(erp.saves.map((x) => x.entity)).toEqual([
       "Produto",
       "VolumeAlternativo",
+      "AD_PANTONES",
       "AD_PANTONEPROD",
     ]);
+    expect(erp.saves[2].values).toEqual({ DESCRICAO: "7401 C" });
     expect(erp.saves[0].pk).toEqual({ CODPROD: "31001" });
     expect(erp.saves[0].values).not.toHaveProperty("REFFORN");
     expect(erp.saves[0].values).not.toHaveProperty("CSTIPIENT");
     expect(erp.saves[0].values).not.toHaveProperty("USOPROD");
     expect(erp.saves[1].pk).toEqual({ CODPROD: "31001", CODVOL: "CX" });
     expect(erp.saves[1].values).not.toHaveProperty("CODVOL");
-    expect(erp.saves[2].values).toEqual({ CODPROD: "31001", CODIGO: "40" });
+    expect(erp.saves[3].values).toEqual({ CODPROD: "31001", CODIGO: "40" });
     expect(erp.removes).toEqual([
       { entity: "AD_PANTONEPROD", pk: { CODPROD: "31001", CODIGO: "12" } },
     ]);
@@ -1435,7 +1458,12 @@ describe("tela Cadastrar produto", () => {
       number: original.number + 5000,
       batchId: `b-${original.id}`,
       registration: null,
-      variant: { ...variant, key: "VERDE|1", variation: "VERDE", pantone: null },
+      variant: {
+        ...variant,
+        key: "VERDE|1",
+        variation: "VERDE",
+        pantone: null,
+      },
     });
     const ctx = await reg.registrationContext(admin, second.id);
     expect(ctx?.variants?.map((v) => v.variation)).toEqual(["AZUL", "VERDE"]);
@@ -1465,7 +1493,10 @@ describe("tela Cadastrar produto", () => {
     ).toMatchObject({ descrPt: "Caneca Variação", "pantone:name": "286 C" });
     expect(
       (await store.get("supplier_requests", second.id))?.registration?.values,
-    ).toMatchObject({ "pantone:name": "347 C", "requestedColor:name": "VERDE" });
+    ).toMatchObject({
+      "pantone:name": "347 C",
+      "requestedColor:name": "VERDE",
+    });
     const result = await reg.registerFamily(admin, second.id, form, []);
     expect(result).toEqual({ send: "off", created: 2 });
     const a = await store.get("supplier_requests", original.id);
@@ -1717,5 +1748,23 @@ describe("produto pai: regras dos filhos (dono, 11/12/2026)", () => {
       { pantone: { options: [{ code: "12", name: "PANTONE 286 C" }] } },
     );
     expect(out.pantone).toBe("12");
+  });
+});
+
+describe("Pantone em texto aberto (dono, 11/12/2026)", () => {
+  it("compara sem espaço, maiúsculas e o prefixo PANTONE", () => {
+    expect(lib.pantoneKey("Pantone 286 C")).toBe("286C");
+    expect(lib.pantoneKey("286c")).toBe("286C");
+    expect(lib.pantoneKey(" PANTONE  7401C ")).toBe("7401C");
+  });
+  it("separa por vírgula, ponto e vírgula e |, sem repetir, e mantém o composto", () => {
+    expect(
+      lib.freeTextNames("286 c, Pantone 286 C; 231C+4975C | 7401  c"),
+    ).toEqual(["286 C", "231C+4975C", "7401 C"]);
+    expect(lib.freeTextNames("  ")).toEqual([]);
+  });
+  it("o campo Pantone é texto aberto e o das cores segue na lista", () => {
+    expect(lib.registrationField("pantone")?.freeText).toBe(true);
+    expect(lib.registrationField("requestedColor")?.freeText).toBeUndefined();
   });
 });

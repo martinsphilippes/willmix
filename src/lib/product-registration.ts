@@ -128,6 +128,12 @@ export interface RegistrationField {
   /** Sub-aba do produto (entidade) que recebe os códigos do campo "multi". */
   subEntity?: string;
   /**
+   * Campo "multi" digitado em texto aberto (o Pantone; dono, 11/12/2026): a
+   * lista do Sankhya só sugere, e no envio o texto acha o código na lista ou
+   * vira um registro novo nela (`freeTextNames`, `pantoneKey`).
+   */
+  freeText?: boolean;
+  /**
    * Vai ao Sankhya fora da TGFPRO (volume alternativo); o texto diz onde
    * ("" = não vai: o Sankhya calcula).
    */
@@ -491,9 +497,12 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Cores solicitadas", "COR SOLICITADA (TEXTO)"],
     { lookup: "color", subEntity: "AD_CORPROD" },
   ),
+  // Pantone em texto aberto (dono, 11/12/2026): é o código da cor, não uma
+  // escolha; a lista AD_PANTONES só sugere e ganha o que não tiver.
   f("pantone", "features", "multi", ["Pantone", "PANTONE"], {
     lookup: "pantone",
     subEntity: "AD_PANTONEPROD",
+    freeText: true,
   }),
   f("assortmentQty", "features", "int", ["Sortimento", "QTD SORTIMENTO"], {
     column: "AD_SORT",
@@ -867,6 +876,38 @@ export function labelKey(value: string): string {
     .toUpperCase()
     .replace(/\(S\/N\)|\(M\)|\(KG\)|\(M³\)|\(M3\)/g, "")
     .replace(/[^A-Z0-9]/g, "");
+}
+
+/**
+ * Chave do Pantone para comparar (dono, 11/12/2026): sem acento, espaço,
+ * pontuação e o prefixo "PANTONE": "Pantone 286 C" = "286C" = "286 c".
+ */
+export function pantoneKey(value: string): string {
+  return labelKey(value).replace(/^PANTONE/, "");
+}
+
+/** Maior texto de um Pantone gravado na lista do Sankhya. */
+export const FREE_TEXT_NAME_MAX = 100;
+
+/**
+ * Os nomes digitados num campo de texto aberto (o Pantone): vários
+ * separados por vírgula, ponto e vírgula ou "|", em maiúsculas como a
+ * lista do Sankhya, sem repetir. "+" e "/" ficam (um Pantone composto,
+ * "231C+4975C", é um registro só na lista).
+ */
+export function freeTextNames(text: string | undefined): string[] {
+  const out = new Map<string, string>();
+  for (const part of (text ?? "").split(/[|,;]/)) {
+    const name = part
+      .replace(/\s+/g, " ")
+      .trim()
+      .toUpperCase()
+      .slice(0, FREE_TEXT_NAME_MAX)
+      .trim();
+    const key = pantoneKey(name);
+    if (key && !out.has(key)) out.set(key, name);
+  }
+  return [...out.values()];
 }
 
 /** Coluna válida da TGFPRO (letras, números e "_"). */
@@ -1325,14 +1366,11 @@ export function matchMultiNames(
     // "PANTONE 286 C" na lista, e o contrário também (dono, 11/12/2026).
     if (field.lookup === "pantone")
       for (const o of options) {
-        const key = labelKey(o.name);
-        const bare = key.replace(/^PANTONE/, "");
+        const bare = pantoneKey(o.name);
         if (bare && !byName.has(bare)) byName.set(bare, o);
       }
-    const lookupKey = (text: string) => {
-      const key = labelKey(text);
-      return field.lookup === "pantone" ? key.replace(/^PANTONE/, "") : key;
-    };
+    const lookupKey = (text: string) =>
+      field.lookup === "pantone" ? pantoneKey(text) : labelKey(text);
     const whole = byName.get(lookupKey(name)) ?? byName.get(labelKey(name));
     const hits = whole
       ? [whole]
@@ -1343,9 +1381,11 @@ export function matchMultiNames(
     if (!hits.length) continue;
     const unique = [...new Map(hits.map((o) => [o.code, o])).values()];
     out[field.id] = unique.map((o) => o.code).join(",");
-    out[nameKey(field.id)] = unique
-      .map((o) => o.name)
-      .join(MULTI_NAME_SEPARATOR);
+    // O texto aberto (Pantone) fica como foi digitado.
+    if (!field.freeText)
+      out[nameKey(field.id)] = unique
+        .map((o) => o.name)
+        .join(MULTI_NAME_SEPARATOR);
   }
   return out;
 }

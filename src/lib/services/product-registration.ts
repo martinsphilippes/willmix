@@ -29,6 +29,7 @@ import {
   applySimilar,
   cleanValues,
   layoutCodeOnly,
+  freeTextNames,
   matchMultiNames,
   normalizeOptions,
   MULTI_NAME_SEPARATOR,
@@ -1591,7 +1592,8 @@ export async function registerFamily(
   const store = getStore();
   const request = await approvedRequest(requestId);
   const family = await variantFamily(request);
-  if (!family) throw new ProductRegistrationError("registration_family_missing");
+  if (!family)
+    throw new ProductRegistrationError("registration_family_missing");
   // O vídeo do item vale também para o pai: os filhos são do mesmo item
   // do book (dono, 11/12/2026; "Vídeo do item").
   if (family.some((r) => !r.productId)) {
@@ -2050,11 +2052,13 @@ async function sendVolumes(
  */
 async function sendSubTabs(
   code: string,
-  values: RegistrationValues,
+  formValues: RegistrationValues,
   isNew: boolean,
+  user: User | null = null,
 ): Promise<string> {
   const { datasetSave, datasetRemove, executeQuery } =
     await import("@/lib/integrations/sankhya-client");
+  const { values, created } = await resolveFreeText(formValues, user);
   let added = 0;
   let removed = 0;
   for (const tab of subTabCodes(values)) {
@@ -2085,8 +2089,39 @@ async function sendSubTabs(
       removed++;
     }
   }
-  if (!added && !removed) return "";
-  return `sub-abas: ${added} incluídos${removed ? `, ${removed} tirados` : ""}`;
+  const news = created.length
+    ? `; Pantone novo no Sankhya: ${created.join(", ")}`
+    : "";
+  if (!added && !removed) return news.slice(2);
+  return `sub-abas: ${added} incluídos${removed ? `, ${removed} tirados` : ""}${news}`;
+}
+
+/**
+ * Os campos de texto aberto (o Pantone; dono, 11/12/2026) viram códigos da
+ * lista do Sankhya no envio: o texto digitado acha o código, e o que não
+ * existir é incluído na lista (`ensurePantone`). Sem texto, ficam os
+ * códigos que já estavam (rascunho antigo ou semelhante).
+ */
+async function resolveFreeText(
+  values: RegistrationValues,
+  user: User | null,
+): Promise<{ values: RegistrationValues; created: string[] }> {
+  const out = { ...values };
+  const created: string[] = [];
+  for (const field of REGISTRATION_FIELDS) {
+    if (!field.freeText || field.lookup !== "pantone") continue;
+    const typed = out[nameKey(field.id)];
+    if (!typed?.trim()) continue;
+    const { ensurePantone } = await import("./sankhya-registry");
+    const codes: string[] = [];
+    for (const name of freeTextNames(typed)) {
+      const option = await ensurePantone(user, name);
+      if (option.created) created.push(`${option.code} ${option.name}`);
+      codes.push(option.code);
+    }
+    out[field.id] = [...new Set(codes)].join(",");
+  }
+  return { values: out, created };
 }
 
 /**
@@ -2247,7 +2282,7 @@ async function sendNow(
     const isNew = kind === "create";
     for (const [label, step] of [
       ["caixas", () => sendVolumes(code!, values, isNew)],
-      ["sub-abas", () => sendSubTabs(code!, values, isNew)],
+      ["sub-abas", () => sendSubTabs(code!, values, isNew, user)],
     ] as const) {
       try {
         const note = await step();

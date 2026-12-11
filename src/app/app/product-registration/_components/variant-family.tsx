@@ -17,6 +17,11 @@ import type {
 } from "@/lib/services/sankhya-lookups";
 import { Badge, Card, Input, linkClass } from "@/components/ui";
 import { MultiField } from "./lookup-fields";
+import {
+  FreeTextField,
+  FreeTextOptions,
+  freeTextShown,
+} from "./free-text-field";
 import type { GroupLabels } from "./lookup-fields";
 
 /*
@@ -39,9 +44,19 @@ const TONE = {
   done: "success",
 } as const;
 
-/** Os dois campos da variação vieram prontos (com o código da lista). */
+/**
+ * Os dois campos da variação vieram prontos: a cor com o código da lista e
+ * o Pantone com o texto (texto aberto, achado ou criado no envio).
+ */
 const complete = (values: RegistrationValues) =>
-  VARIANT_FIELDS.every((id) => multiCodes(values[id]).length > 0);
+  VARIANT_FIELDS.every((id) =>
+    id === "pantone"
+      ? !!(values[nameKey(id)]?.trim() || multiCodes(values[id]).length)
+      : multiCodes(values[id]).length > 0,
+  );
+
+/** As sugestões do Pantone, uma vez para a tabela toda. */
+const PANTONE_LIST_ID = "registration-variant-pantone-options";
 
 function names(values: RegistrationValues, id: string): string {
   return values[nameKey(id)] ?? "";
@@ -63,6 +78,21 @@ function VariantField({
   const id = variantFieldId(row.request.id, fieldId);
   const label = `${t(`productRegistration.field.${fieldId}` as DictionaryKey)} · ${row.variation}`;
   const choices = lists[LOOKUP[fieldId]]?.options ?? [];
+  // Pantone em texto aberto (dono, 11/12/2026).
+  if (fieldId === "pantone")
+    return (
+      <FreeTextField
+        fieldId={id}
+        shown={freeTextShown(
+          row.values[nameKey(fieldId)],
+          row.values[fieldId],
+          choices,
+        )}
+        listId={choices.length ? PANTONE_LIST_ID : null}
+        placeholder={t("productRegistration.freeText.placeholder")}
+        ariaLabel={label}
+      />
+    );
   const typed = names(row.values, fieldId);
   const typedNames = typed.split(MULTI_NAME_SEPARATOR);
   const codes = multiCodes(row.values[fieldId]);
@@ -271,6 +301,12 @@ export function VariantFamily({
             </Link>
           </p>
         </div>
+        {readOnly ? null : (
+          <FreeTextOptions
+            id={PANTONE_LIST_ID}
+            options={lists.pantone?.options ?? []}
+          />
+        )}
       </Card>
     </div>
   );
