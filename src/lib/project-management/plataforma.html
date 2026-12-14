@@ -2210,16 +2210,16 @@ a.vf:hover{text-decoration:underline}
     {
      "id": "R4?",
      "nome": "Conformidade do produto",
-     "desc": "O fornecedor (trading) avalia se o produto produzido está conforme o que foi pedido.",
+     "desc": "O fornecedor declara, produto a produto, que o produzido está conforme o pedido (relatório de inspeção); a Wellmix valida, devolve ou reprova cada produto.",
      "quadro": "OK?",
      "tela": "Pedido → Produção → Inspeção por SKU",
-     "status": "partial",
-     "nota": "Varredura de 15/11: diverge. O fornecedor declara a conformidade e a Wellmix aprova por SKU; no mapa quem decide é a trading",
+     "status": "done",
+     "nota": "Decisão do dono (14/12/2026): o fornecedor declara e a Wellmix aprova. Feita: relatório de inspeção por produto no passo Inspeção, com validar, devolver ou reprovar linha a linha (docs/INSPECTION_SHEET.md, seção 6).",
      "saida": "",
      "raci": {
-      "trading": "A",
       "forn": "R",
-      "analista": "C",
+      "analista": "A",
+      "trading": "C",
       "gp": "I"
      },
      "decisao": {
@@ -5870,6 +5870,10 @@ a.vf:hover{text-decoration:underline}
    {
     "em": "2026-12-14T19:30:00.000Z",
     "acao": "Portal: P5, P5?, P11 e P15 com a revisão do dono de 04/12 (repositório da apresentação, revisão 16); P15 atende (agenda da certificação já no portal)"
+   },
+   {
+    "em": "2026-12-14T21:00:00.000Z",
+    "acao": "Portal: R4? com o fornecedor declarando (R) e a Wellmix aprovando (A), decisão do dono de 14/12; R4? atende"
    }
   ],
   "layout": 15,
@@ -7892,7 +7896,7 @@ a.vf:hover{text-decoration:underline}
   ],
   "aValidar": true
  },
- "_rev": 21,
+ "_rev": 22,
  "statusScan": "2026-11-25",
  "historico": {
   "semanas": [
