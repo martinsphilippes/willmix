@@ -105,7 +105,7 @@ cada step do Mapa ao Menu (sidebar)".
   `useSelectedLayoutSegments`), para voltar ao Mapa sem recarregar.
 - A "Situação no Mapa" não é calculada: é a etiqueta de cada passo nos dados
   do Mapa (`status` e `nota` no `wm-data` do `plataforma.html`), da
-  varredura do dono. Os dados do Mapa no portal (revisão 22, 14/12/2026)
+  varredura do dono. Os dados do Mapa no portal (revisão 23, 14/12/2026)
   são a cópia mais nova: a revisão 16 do repositório da apresentação
   (`attilasm/wellmix-presentation`, `data.json`, revisão do dono de 04/12)
   entrou só nos passos que ela mudou (P5, P5?, P11 e P15); o resto do
@@ -115,7 +115,9 @@ cada step do Mapa ao Menu (sidebar)".
   certificação"). O R4? (Conformidade do produto) ficou Atende pela
   decisão do dono de 14/12/2026: o fornecedor declara (R) e a Wellmix
   aprova (A), produto a produto, no relatório de inspeção
-  (docs/INSPECTION_SHEET.md, seção 6); a trading passou a C.
+  (docs/INSPECTION_SHEET.md, seção 6); a trading passou a C. O B6 (Imagem de referência) ficou Atende pela
+  decisão do dono do mesmo dia: a Wellmix faz a arte com IA fora do portal
+  e põe o resultado na Seleção de itens (arte por SKU).
 
 ## Quadro por histórias (01/12/2026)
 
