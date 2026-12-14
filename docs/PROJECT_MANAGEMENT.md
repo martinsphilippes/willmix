@@ -73,6 +73,37 @@ comenta e anexa) com o login dele.
 - Os textos de dentro da plataforma são só em português; o menu tem pt, en
   e zh (`src/i18n/modules/project-management.ts`).
 
+## Mapa no portal (dono, 14/12/2026)
+
+Pedido do dono: "pode colocar mais uma entrada no menu abaixo de Projeto
+(Kanban) para o mapa ficar visível. E faça uma tela em uma aba que mapeie
+cada step do Mapa ao Menu (sidebar)".
+
+- Menu: **Gestão do projeto → Mapa** (`/app/project-management/mapa`), logo
+  abaixo de Projeto (Kanban), para os mesmos logins (`PM_TABS`). O endereço
+  antigo da aba Mapa, que levava ao quadro, volta a abrir o Mapa.
+- A tela tem duas abas:
+  - **Mapa**: a aba Mapa da Plataforma no mesmo iframe do quadro, aberta pelo
+    "#mapa". O estilo do portal (`PM_EMBED_STYLE`) passou a mostrar só a seção
+    aberta (`.active`), em vez de só o quadro, sem margem e sem o "Editar
+    mapa": no portal a edição ficaria só no navegador de quem editou. O mapa
+    muda no `plataforma.html` (seção "Mudar a plataforma"). "Tela cheia"
+    funciona (`allowFullScreen` no iframe).
+  - **Passos no menu** (`/app/project-management/mapa/menu`): uma linha por
+    passo do Mapa, na ordem do mapa, com a etapa, o código, o nome, a
+    situação na varredura do dono, o item do menu lateral em que o passo é
+    feito ("Grupo › Item", com o link) e a nota. Embaixo, os itens do menu
+    que nenhum passo do Mapa usa. O menu é o do administrador (todas as
+    telas, `adminMenuItems`).
+- Os passos vêm do próprio HTML da plataforma (`<script id="wm-data">`,
+  `mapStages`); o de-para fica em `MAP_MENU`
+  (`src/lib/project-management/map-menu.ts`). O teste
+  `tests/unit/project-map-menu.test.ts` reprova passo do Mapa sem linha,
+  linha de passo que não existe e endereço que não é item do menu: mudou o
+  menu ou o mapa, o de-para muda junto.
+- Nessa aba o quadro da plataforma fica montado e escondido (`ProjectFrame`,
+  `useSelectedLayoutSegments`), para voltar ao Mapa sem recarregar.
+
 ## Quadro por histórias (01/12/2026)
 
 Pedido do dono: o quadro tinha 203 cartões soltos e ficou impossível de

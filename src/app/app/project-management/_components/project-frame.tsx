@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter, useSelectedLayoutSegment } from "next/navigation";
+import { useRouter, useSelectedLayoutSegments } from "next/navigation";
 import {
   pmDeleteAction,
   pmListAction,
@@ -76,8 +76,13 @@ function reloadOnce() {
 export function ProjectFrame({ src, title }: { src: string; title: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const router = useRouter();
-  const segment = useSelectedLayoutSegment();
+  const segments = useSelectedLayoutSegments();
+  const segment = segments[0] ?? null;
   const tab = isPmTab(segment) ? segment : PM_TABS[0];
+  // Telas do portal debaixo de uma aba (Mapa → "Passos no menu", dono,
+  // 14/12/2026): a plataforma fica montada, escondida, para voltar sem
+  // recarregar.
+  const hidden = segments.length > 1;
   // O endereço inicial do iframe não muda: trocar de aba não recarrega a plataforma.
   const [initial] = useState(() => `${src}#${tab}`);
   const current = useRef(tab);
@@ -93,7 +98,8 @@ export function ProjectFrame({ src, title }: { src: string; title: string }) {
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+    // A barra de abas da tela (Mapa) muda o topo do quadro.
+  }, [tab, hidden]);
 
   useEffect(() => {
     current.current = tab;
@@ -154,7 +160,9 @@ export function ProjectFrame({ src, title }: { src: string; title: string }) {
       src={initial}
       title={title}
       data-project-frame
-      className="block w-full rounded-lg border border-zinc-200 bg-white"
+      hidden={hidden}
+      allowFullScreen
+      className={`${hidden ? "hidden" : "block"} w-full rounded-lg border border-zinc-200 bg-white`}
       style={{
         height: height
           ? `${height}px`

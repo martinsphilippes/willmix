@@ -12,6 +12,8 @@ import { ProjectFrame } from "./_components/project-frame";
  * Plataforma Wellmix v2 inteira num iframe, com as abas dela no menu
  * lateral. O iframe fica no layout, para trocar de aba sem recarregar a
  * plataforma; cada aba é só o endereço (/app/project-management/<aba>).
+ * A tela da aba vem antes do quadro (a barra de abas do Mapa, e a tela
+ * "Passos no menu", com o quadro escondido; dono, 14/12/2026).
  */
 export default async function ProjectManagementLayout({
   children,
@@ -24,11 +26,11 @@ export default async function ProjectManagementLayout({
   const t = await getT();
   return (
     <>
+      {children}
       <ProjectFrame
         src={`${PROJECT_MANAGEMENT_PATH}/frame`}
         title={t("pm.frame.title")}
       />
-      {children}
     </>
   );
 }

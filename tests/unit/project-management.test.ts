@@ -104,8 +104,10 @@ describe("Gestão do projeto", () => {
     expect(PM_SHIM).toContain("last[c] === key");
   });
 
-  it("no portal fica só o quadro, sem topo e sem margem (dono, 01/12/2026)", () => {
-    expect([...PM_TABS]).toEqual(["projeto"]);
+  it("no portal ficam o quadro e o Mapa, sem topo e sem margem (dono, 01/12 e 14/12/2026)", () => {
+    expect([...PM_TABS]).toEqual(["projeto", "mapa"]);
+    expect(isPmTab("mapa")).toBe(true);
+    expect(PM_OLD_TABS).not.toContain("mapa");
     // Os endereços antigos existem na plataforma e não voltam ao menu.
     for (const tab of PM_OLD_TABS) {
       expect(PLATAFORMA_HTML).toContain(`id="tab-${tab}"`);
@@ -119,6 +121,14 @@ describe("Gestão do projeto", () => {
     // Os seletores que o estilo esconde existem na plataforma.
     expect(PLATAFORMA_HTML).toContain('<header class="top">');
     expect(PLATAFORMA_HTML).toContain('<section id="tab-projeto">');
+    expect(PLATAFORMA_HTML).toContain('<section id="tab-mapa">');
+    // Só a aba aberta aparece (a plataforma marca a seção com .active).
+    expect(PLATAFORMA_HTML).toContain(
+      'document.getElementById("tab-" + id).classList.toggle("active", id === cur)',
+    );
+    // O "Editar mapa" fica fora: no portal a edição ficaria só no navegador.
+    expect(PLATAFORMA_HTML).toContain('id="mEdit"');
+    expect(PLATAFORMA_HTML).toContain('id="mapEditBar"');
     expect(PLATAFORMA_HTML).toContain(".wrap{max-width:1240px");
   });
 
