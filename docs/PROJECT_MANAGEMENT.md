@@ -103,6 +103,16 @@ cada step do Mapa ao Menu (sidebar)".
   menu ou o mapa, o de-para muda junto.
 - Nessa aba o quadro da plataforma fica montado e escondido (`ProjectFrame`,
   `useSelectedLayoutSegments`), para voltar ao Mapa sem recarregar.
+- A "Situação no Mapa" não é calculada: é a etiqueta de cada passo nos dados
+  do Mapa (`status` e `nota` no `wm-data` do `plataforma.html`), da
+  varredura do dono. Os dados do Mapa no portal (revisão 21, 14/12/2026)
+  são a cópia mais nova: a revisão 16 do repositório da apresentação
+  (`attilasm/wellmix-presentation`, `data.json`, revisão do dono de 04/12)
+  entrou só nos passos que ela mudou (P5, P5?, P11 e P15); o resto do
+  portal (etapa Financeiro, B10? e B13 já atendidos) é mais novo que ela. O
+  P15 ficou Atende porque a agenda do ensaio e da auditoria, o "a fazer" da
+  revisão de 04/12, já está no portal (docs/CERTIFICATION.md, "Agenda da
+  certificação").
 
 ## Quadro por histórias (01/12/2026)
 
