@@ -301,23 +301,50 @@ function SlaCells({
   );
 }
 
+/**
+ * Para onde a Próxima ação leva (dono, 15/12/2026): o cadastro do produto;
+ * no "Completar o cadastro", direto no primeiro obrigatório que falta
+ * (`#missing`, lido pelo `RequiredWatcher`). Esperar a amostra não é ação
+ * desta tela: fica sem botão.
+ */
+function nextActionHref(
+  kind: RegistrationNextAction | null,
+  requestId: string | null,
+): string | null {
+  if (!kind || !requestId || kind === "wait_sample") return null;
+  const base = `/app/product-registration/${requestId}`;
+  return kind === "complete" ? `${base}#missing` : base;
+}
+
 function NextActionBadge({
   kind,
   n,
+  href,
   t,
 }: {
   kind: RegistrationNextAction | null;
   n?: number;
+  href?: string | null;
   t: Translate;
 }) {
   if (!kind) return <>—</>;
+  const badge = (
+    <Badge tone={NEXT_TONE[kind]}>
+      {t(`productRegistration.next.${kind}` as DictionaryKey)}
+      {n && n > 1 ? ` (${n})` : ""}
+      {href ? <span aria-hidden="true"> →</span> : null}
+    </Badge>
+  );
+  if (!href) return <span data-registration-next={kind}>{badge}</span>;
   return (
-    <span data-registration-next={kind}>
-      <Badge tone={NEXT_TONE[kind]}>
-        {t(`productRegistration.next.${kind}` as DictionaryKey)}
-        {n && n > 1 ? ` (${n})` : ""}
-      </Badge>
-    </span>
+    <Link
+      href={href}
+      data-registration-next={kind}
+      data-registration-next-link=""
+      className="inline-block rounded-full transition hover:brightness-95 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+    >
+      {badge}
+    </Link>
   );
 }
 
@@ -445,6 +472,10 @@ function InquiryTable({
                 <NextActionBadge
                   kind={q.nextAction?.kind ?? null}
                   n={q.nextAction?.n}
+                  href={nextActionHref(
+                    q.nextAction?.kind ?? null,
+                    q.nextRequestId,
+                  )}
                   t={t}
                 />
               </Td>
@@ -647,7 +678,11 @@ function ProductTable({
                 </span>
               </Td>
               <Td className="whitespace-nowrap text-xs">
-                <NextActionBadge kind={registrationNextAction(row)} t={t} />
+                <NextActionBadge
+                  kind={registrationNextAction(row)}
+                  href={nextActionHref(registrationNextAction(row), r.id)}
+                  t={t}
+                />
               </Td>
               <Td className="whitespace-normal text-xs">
                 {row.responsible?.name ?? "—"}

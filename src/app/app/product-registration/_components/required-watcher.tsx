@@ -50,6 +50,19 @@ export function RequiredWatcher({ formId }: { formId: string }) {
       form.dataset.registrationMissing = String(missing);
     };
     check();
+    // Vindo do botão "Completar o cadastro" da lista (`#missing`, dono,
+    // 15/12/2026): leva ao primeiro obrigatório que falta e põe o cursor nele.
+    if (window.location.hash === "#missing") {
+      const box = form.querySelector<HTMLElement>("[data-missing]");
+      if (box) {
+        box.scrollIntoView({ block: "center" });
+        box
+          .querySelector<HTMLElement>(
+            "input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])",
+          )
+          ?.focus({ preventScroll: true });
+      }
+    }
     form.addEventListener("input", check);
     form.addEventListener("change", check);
     // As listas com busca gravam num campo escondido, sem evento.
