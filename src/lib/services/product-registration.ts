@@ -2317,6 +2317,13 @@ async function sendNow(
       erpCheckedAt: new Date().toISOString(),
     });
     if (sku) detail = `${detail} · código Wellmix ${sku}`;
+    // DUN-14 das caixas (técnico, 15/12/2026): com a Referência e a caixa
+    // já no Sankhya, calcula e lê; senão, fica para a inspeção ou a carga.
+    const { refreshBoxEans } = await import("@/lib/integrations/sankhya-sync");
+    const eans = await refreshBoxEans(user, product.id);
+    if (eans?.status === "error") problems.push(eans.detail);
+    else if (eans?.status === "done")
+      detail = `${detail} · ${eans.detail.replace(/^Sankhya: produto \d+, /, "")}`;
     if (problems.length) {
       status = "error";
       detail = `${detail} · não foi: ${problems.join("; ")}`;

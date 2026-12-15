@@ -479,3 +479,20 @@ Pedido do dono: "Os campos altura, largura e profundidade da master saem do form
 - **Tipo de embalagem e peças na embalagem** vêm da Seleção: o tipo pelo nome do book (a lista do Sankhya acha o código), e as peças na embalagem pela embalagem escolhida (`supplier_requests.variant.units`; a unitária é 1).
 - **Peças no display** (correção do dono, 11/12/2026): a Seleção passa a registrar, no quadro de embalagens do item, o campo "Peças no display" (`selection_groups.packing.display`, inteiro; vazio = sem display). Ele vai em cada item da Consulta (`supplier_requests.variant.display`) e chega preenchido no Cadastrar produto (Qtde de peças no display), que continua editável. Com o display preenchido, a escolha deixa de ser a combinação trivial (`trivialPacking`), como o Pantone.
 - **DUN-14 pela API do produto** (dono, 11/12/2026): deveria vir na consulta do produto ao Sankhya. Enquanto não vier, fica como está: o portal recebe pelo Relatório de inspeção; quando a API trouxer o campo, a leitura entra junto com a do SKU e do EAN (`readSku`).
+
+## DUN-14 pelo Sankhya (técnico do Sankhya, 15/12/2026; vale por cima)
+
+O técnico explicou que criar o produto não gera o EAN das caixas. Primeiro o produto precisa da Referência (o EAN da unidade, `REFERENCIA`), que também não nasce na criação. Depois, o EAN de cada caixa é calculado pela `STP_CALCULA_EAN14`:
+
+- A chamada é `ActionButtonsSP.executeSTP`, ação 21, entidade `VolumeAlternativo`, com o mesmo login de sempre e uma chamada por volume.
+- O parâmetro `INICIO` é "1" na CX e "2" na IN e na C1.
+- A resposta volta só com o status. O código se lê na consulta de produto (`EAN_CX`, `EAN_IN` e `EAN_C1` da `VW_AD_PRODUTO_WELL`).
+
+No portal (`src/lib/integrations/sankhya-box-ean.ts`, `refreshBoxEans` em `sankhya-sync.ts`):
+
+- **Cálculo**: calcula só a caixa que já existe no produto (TGFVOA) e ainda está sem EAN, e só com a Referência preenchida no Sankhya. Sem a Referência, não chama, porque o código sairia em branco, e registra o motivo. Roda em dois momentos:
+  - no fim do envio do Cadastrar produto;
+  - depois que a validação do Relatório de inspeção leva a caixa ao Sankhya (`syncProductCartons`), que vem logo depois do envio do EAN da unidade (`syncSoon`).
+- **Leitura**: o que a consulta de produto traz vai para o produto: `EAN_CX` vira o DUN-14 da master (`products.dun14Master`) e `EAN_IN` (sem ele, `EAN_C1`) vira o da inner (`dun14Inner`).
+- **Carga diária**: a carga dos produtos também lê `EAN_CX`, `EAN_IN` e `EAN_C1` da view (`boxEanFields`). O código vazio não apaga o que o portal tem.
+- **Registro**: cada cálculo fica no registro da sincronização (`process_events`, `sync:product:update`).

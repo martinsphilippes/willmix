@@ -8,6 +8,7 @@ import {
   type User,
 } from "@/lib/db";
 import {
+  callService,
   datasetSave,
   loadRecords,
   upsertNoteItems,
@@ -712,6 +713,89 @@ export async function runSankhyaSync(
 }
 
 /**
+ * DUN-14 das caixas pelo Sankhya (técnico do Sankhya, 15/12/2026): com a
+ * Referência (o EAN da unidade) preenchida lá, calcula o EAN de cada caixa
+ * que o produto já tem e que ainda está sem ele (STP_CALCULA_EAN14, uma
+ * chamada por volume) e guarda no produto o que a consulta de produto traz
+ * (EAN_CX → DUN-14 master; EAN_IN, ou EAN_C1, → inner). Sem a Referência,
+ * não calcula (o código sairia em branco). Só com a execução no Sankhya
+ * ligada; nunca lança.
+ */
+export async function refreshBoxEans(
+  user: User | null,
+  productId: string,
+): Promise<Logged | null> {
+  const { BOX_EAN_SERVICE, boxEanPending, boxEanStpBody } =
+    await import("./sankhya-box-ean");
+  const { PRODUCT_VIEW, boxEanFields } = await import("./sankhya-views");
+  let result: Logged;
+  try {
+    const erp = await getSankhyaErpSettings();
+    if (!erp.ordersEnabled) return null;
+    const product = await getStore().get("products", productId);
+    const code = product?.sankhyaCode ?? "";
+    if (!product || !/^\d+$/.test(code)) return null;
+    const n = Number(code);
+    const [reference, volumes] = await Promise.all([
+      executeQuery(`SELECT REFERENCIA FROM TGFPRO WHERE CODPROD = ${n}`),
+      executeQuery(
+        `SELECT CODVOL FROM TGFVOA WHERE CODPROD = ${n} AND CODVOL IN ('CX', 'IN', 'C1')`,
+      ),
+    ]);
+    const units = volumes.rows.map((r) => String(r.CODVOL ?? ""));
+    const readEans = async () =>
+      (
+        await executeQuery(
+          `SELECT EAN_CX, EAN_IN, EAN_C1 FROM ${PRODUCT_VIEW} WHERE COD_PRODUTO = ${n}`,
+        )
+      ).rows[0] ?? {};
+    let eans = await readEans();
+    const pending = boxEanPending(units, eans);
+    const hasReference = !!String(reference.rows[0]?.REFERENCIA ?? "").trim();
+    const calculated: string[] = [];
+    if (pending.length && hasReference) {
+      for (const unit of pending) {
+        await callService(BOX_EAN_SERVICE, boxEanStpBody(code, unit));
+        calculated.push(unit);
+      }
+      eans = await readEans();
+    }
+    const patch = boxEanFields(eans);
+    const changed = Object.entries(patch).filter(
+      ([k, v]) => product[k as keyof Product] !== v,
+    );
+    if (changed.length)
+      await getStore().update(
+        "products",
+        productId,
+        Object.fromEntries(changed),
+      );
+    const parts = [
+      calculated.length ? `calculado: ${calculated.join(", ")}` : null,
+      pending.length && !hasReference
+        ? `não calculado (${pending.join(", ")}): sem a Referência (EAN da unidade)`
+        : null,
+      changed.length
+        ? `DUN-14 no portal: ${changed.map(([k, v]) => `${k === "dun14Master" ? "master" : "inner"} ${v}`).join(", ")}`
+        : null,
+    ].filter(Boolean);
+    if (!parts.length) return null;
+    result = {
+      status: calculated.length || changed.length ? "done" : "skipped",
+      detail: `Sankhya: produto ${code}, EAN das caixas: ${parts.join("; ")}`,
+      code,
+    };
+  } catch (error) {
+    result = {
+      status: "error",
+      detail: `Sankhya: EAN das caixas: ${errorText(error)}`,
+    };
+  }
+  await log(user, "product", productId, "update", result);
+  return result;
+}
+
+/**
  * Peças por caixa do produto → volumes alternativos do Sankhya (TGFVOA; CX =
  * master, IN = inner), quando o relatório de inspeção validado muda o
  * cadastro (dono, 29/11/2026; docs/INSPECTION_SHEET.md, 5.5). Só a
@@ -806,6 +890,8 @@ export async function syncProductCartons(
     };
   }
   await log(user, "product", productId, "update", result);
+  // Com a caixa no Sankhya, o EAN dela (técnico, 15/12/2026).
+  if (result.status === "done") await refreshBoxEans(user, productId);
   return result;
 }
 

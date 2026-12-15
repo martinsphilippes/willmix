@@ -14,6 +14,7 @@ import { audit } from "@/lib/services/audit";
 import type { SankhyaRow } from "./sankhya-client";
 import { convert, isInternalGroup, refsOf } from "./sankhya-mapping";
 import {
+  boxEanFields,
   productSupplierFromView,
   viewSnapshot,
   type ProductSupplierViewRow,
@@ -308,6 +309,9 @@ function productFields(row: SankhyaRow) {
     name: text(row, "DESCRPROD") ?? `Produto ${code(row.CODPROD)}`,
     sku: text(row, "REFFORN"),
     ean: convert("digits", row.REFERENCIA, row) as string | null,
+    // DUN-14 das caixas (técnico, 15/12/2026): o Sankhya gera; só com o
+    // código preenchido (vazio não apaga o que o portal já tem).
+    ...boxEanFields(row),
     ncm: convert("digits", row.NCM, row) as string | null,
     grossWeightKg: number(row, "PESOBRUTO"),
     netWeightKg: number(row, "PESOLIQ"),
