@@ -409,7 +409,25 @@
       if (q.rever != null) { var b = document.createElement("button"); b.textContent = rotuloRever(q.rever); b.addEventListener("click", function () { verTrecho(q.rever); }); li.appendChild(b); }
       c.children[4].appendChild(li);
     });
-    c.querySelector(".acoes button").addEventListener("click", montarQuiz); raiz.appendChild(c);
+    c.querySelector(".acoes button").addEventListener("click", montarQuiz); botaoSeguir(c.querySelector(".acoes")); raiz.appendChild(c);
+  }
+  /** Botão da próxima etapa no fim de todo quiz (dono, 15/12/2026): o próximo módulo,
+   *  a prova final ou, no último passo, a volta aos cursos (no portal) ou ao Módulo 1. */
+  function botaoSeguir(acoes) {
+    var i = T.modulos.indexOf(modulo), prox = i >= 0 ? T.modulos[i + 1] : null;
+    var volta = document.querySelector("a.voltar"), b = document.createElement("button");
+    b.className = "primario"; b.dataset.seguir = prox ? String(prox.id) : "fim";
+    if (prox) {
+      b.textContent = prox.final ? "Ir para a prova final" : "Próximo: Módulo " + prox.id + " · " + prox.titulo;
+      b.addEventListener("click", function () { abrirModulo(prox); window.scrollTo(0, 0); });
+    } else if (volta) {
+      b.textContent = "Voltar aos cursos";
+      b.addEventListener("click", function () { volta.click(); });
+    } else if (T.modulos.length > 1) {
+      b.textContent = "Voltar ao Módulo 1";
+      b.addEventListener("click", function () { abrirModulo(T.modulos[0]); window.scrollTo(0, 0); });
+    } else return;
+    acoes.insertBefore(b, acoes.firstChild);
   }
   function rotuloRever(r) { return "Rever no vídeo (" + (typeof r === "object" ? "Módulo " + r.modulo + ", " + mmss(r.t) : mmss(r)) + ")"; }
   function verTrecho(r) {
@@ -540,6 +558,7 @@
       var b = document.createElement("button"); b.className = "primario"; b.textContent = "Usar a tentativa " + (k + 1);
       b.addEventListener("click", montarFinal); c.children[6].appendChild(b);
     } else c.children[5].textContent = reprovadoTexto(st);
+    if (ok || k >= TENTATIVAS) botaoSeguir(c.children[6]);
     raiz.appendChild(c);
   }
   /** Reprovado nas tentativas: no portal, o Well é avisado (o servidor manda o aviso). */
@@ -548,11 +567,12 @@
   }
   function telaFechado(st) {
     var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela(); var ok = st.tent.some(passou), melhor = melhorNota(st), c = document.createElement("div"); c.className = "q";
-    c.innerHTML = "<p class='conta'>Prova final</p><p class='nota'></p><h2></h2><p></p><p></p>";
+    c.innerHTML = "<p class='conta'>Prova final</p><p class='nota'></p><h2></h2><p></p><p></p><div class='acoes' style='justify-content:flex-start'></div>";
     c.children[1].textContent = melhor + "%"; c.children[1].style.color = ok ? "var(--ok)" : "var(--erro)";
     c.children[2].textContent = ok ? "Prova final aprovada. Nota: " + melhor + "%." : reprovadoTexto(st);
     c.children[3].textContent = st.tent.map(function (t, i) { return "Tentativa " + (i + 1) + ": " + t.nota + "% (" + t.certas + " de " + (t.total || t.ids.length) + ")"; }).join(" · ");
     c.children[4].textContent = "A nota mínima é " + corteFinal() + "%. A prova final mostra só a nota, sem indicar quais respostas você acertou.";
+    botaoSeguir(c.children[5]);
     raiz.appendChild(c);
   }
   /** Outra aba mexeu no quiz final, a página voltou pelo botão "voltar" ou a aba ganhou o foco:

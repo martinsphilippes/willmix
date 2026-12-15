@@ -36,7 +36,7 @@ TX = {
         "lang": "pt-BR", "titulo": "Treinamento do Portal Wellmix", "nome_pagina": "Treinamento Wellmix",
         "sub": "Vídeos curtos com a tela de verdade, prática clicável e quiz em cada módulo. Escolha o curso do seu papel.",
         "mapa": "O que cada curso ensina", "fase1": "Liberado no go-live (fase 1)", "fase2": "Próximas fases",
-        "modulos": "módulos", "modulo": "módulo", "min": "min", "comecar": "Começar", "continuar": "Continuar", "guia": "Guia rápido",
+        "modulos": "módulos", "modulo": "módulo", "min": "min", "comecar": "Começar", "continuar": "Continuar", "rever": "Rever o curso", "concluido": "Curso concluído", "guia": "Guia rápido",
         "producao": "Em produção", "idioma": {"pt": "Português", "zh": "Chinês"},
         "narra": {"pt": "Narração em português", "zh": "Narração em chinês, legenda em português"},
         "progresso": "{f} de {t} quizzes feitos", "final_ok": "Prova final: {n}%", "final": "Prova final",
@@ -47,7 +47,7 @@ TX = {
         "lang": "zh-CN", "titulo": "Wellmix 门户培训", "nome_pagina": "Wellmix 培训",
         "sub": "真实界面的短视频、可点击的练习和每个单元的测验。请选择与您角色对应的课程。",
         "mapa": "每门课程的内容", "fase1": "上线第一阶段开放", "fase2": "后续阶段",
-        "modulos": "个单元", "modulo": "个单元", "min": "分钟", "comecar": "开始", "continuar": "继续", "guia": "快速指南",
+        "modulos": "个单元", "modulo": "个单元", "min": "分钟", "comecar": "开始", "continuar": "继续", "rever": "复习课程", "concluido": "课程已完成", "guia": "快速指南",
         "producao": "制作中", "idioma": {"pt": "葡萄牙语", "zh": "中文"},
         "narra": {"pt": "葡萄牙语讲解", "zh": "中文讲解，葡萄牙语字幕"},
         "progresso": "已完成 {f}/{t} 个测验", "final_ok": "期末考试：{n}%", "final": "期末考试",
@@ -73,6 +73,8 @@ def cursos() -> list[dict]:
         mods = [m for m in (d or {}).get("modulos", []) if not m.get("final")]
         lista.append({**c, "pronto": bool(d), "papel": (d or {}).get("papel", ""),
                       "temFinal": any(m.get("final") for m in (d or {}).get("modulos", [])),
+                      "corteFinal": next((round(((m.get("quiz") or {}).get("corte") or 0.8) * 100)
+                                          for m in (d or {}).get("modulos", []) if m.get("final")), 80),
                       "mods": [{"id": m["id"], "t": m["titulo"], "d": round(m.get("duracao", 0))} for m in mods]})
     return lista
 
@@ -265,12 +267,18 @@ const card = c => {
   let prog = "";
   if (c.pronto && (feitos.length || fin)) prog = T.progresso.replace("{f}", feitos.length).replace("{t}", c.mods.length) + (fin ? " · " + T.final_ok.replace("{n}", fin.nota) : "");
   const ids = new Set(feitos.map(m => m.id));
+  // Concluído (dono, 15/12/2026): todos os quizzes dos módulos feitos e, com prova final,
+  // aprovado ou sem tentativas: aí o botão é "Rever o curso", não "Continuar".
+  const st = ler("treino:" + c.papel + ":final"), tent = (st && st.tent || []).filter(t => t && t.fim);
+  const finalFeita = !c.temFinal || tent.some(t => t.nota >= c.corteFinal) || tent.length >= 3;
+  const concluido = c.pronto && c.mods.length > 0 && feitos.length >= c.mods.length && finalFeita;
+  if (concluido) prog = T.concluido + (fin ? " · " + T.final_ok.replace("{n}", fin.nota) : "");
   return `<article class="card" id="${ancora(c)}"><h3>${esc(c.titulo[L])}</h3>
     <div class="meta">${c.pronto ? `<b>${c.mods.length} ${esc(c.mods.length === 1 ? T.modulo : T.modulos)}</b><b>${mm(dur)} ${esc(T.min)}</b>` : ""}<span>${esc(T.narra[c.lingua])}</span></div>
     <p>${esc(c.publico[L])}</p>
     ${c.pronto ? `<ol class="mods">${c.mods.map(m => `<li class="${ids.has(m.id) ? "feito" : ""}"><span class="n">${m.id}</span><span class="tt">${esc(m.t)}</span><time>${mm(m.d)} ${esc(T.min)}</time></li>`).join("")}${c.temFinal ? `<li><span class="n">★</span><span class="tt">${esc(T.final)}</span><time></time></li>` : ""}</ol>` : ""}
     <p class="prog">${esc(prog)}</p>
-    <div class="acoes">${c.pronto && c.href ? `<a class="btn pri" href="${esc(c.href)}">${esc(prog ? T.continuar : T.comecar)}</a>${c.guia ? `<a class="btn sec" href="${esc(c.guia)}">${esc(T.guia)}</a>` : ""}` : `<span class="espera">${esc(T.producao)}</span>`}</div>
+    <div class="acoes">${c.pronto && c.href ? `<a class="btn pri" href="${esc(c.href)}">${esc(concluido ? T.rever : prog ? T.continuar : T.comecar)}</a>${c.guia ? `<a class="btn sec" href="${esc(c.guia)}">${esc(T.guia)}</a>` : ""}` : `<span class="espera">${esc(T.producao)}</span>`}</div>
   </article>`;
 };
 document.getElementById("lista").innerHTML = D.grupos.map(g => {

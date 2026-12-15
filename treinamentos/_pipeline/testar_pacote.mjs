@@ -79,6 +79,12 @@ async function testarQuiz(page, m, rotulo, { errarTudo = false } = {}) {
   conferir(nota === esperado, `${rotulo} quiz: acertos da primeira tentativa (${nota}, esperado ${esperado})`);
   conferir((await page.locator(".rever li").count()) === 1, `${rotulo} quiz: a tela final lista o que rever`);
   conferir((await page.locator(".q h2").textContent()).startsWith(T("Você acertou ")), `${rotulo} quiz: só prática, sem aprovado nem reprovado`);
+  // Próxima etapa no fim de todo quiz (dono, 15/12/2026): o próximo módulo ou a prova final.
+  {
+    const i = dados.modulos.indexOf(m), prox = dados.modulos[i + 1];
+    const seguir = page.locator(".q .acoes button[data-seguir]");
+    if (prox) conferir((await seguir.count()) === 1 && (await seguir.getAttribute("data-seguir")) === String(prox.id), `${rotulo} quiz: botão da próxima etapa (${prox.final ? "prova final" : "módulo " + prox.id})`);
+  }
   if (errarTudo) { // segunda rodada: erra tudo → reprovado
     await page.getByRole("button", { name: T("Refazer o quiz") }).click();
     await page.getByRole("button", { name: T("Começar"), exact: true }).click();
@@ -185,6 +191,8 @@ async function testarQuizFinal(page, fim) {
   const corpo = await page.locator("#quiz").innerText();
   conferir(n === Math.min(5, fim.quiz.perguntas.length), `quiz final: ${n} perguntas sorteadas`);
   conferir(corpo.includes("100%"), `quiz final: tudo certo dá 100% (${corpo.replace(/\s+/g, " ").slice(0, 160)})`);
+  const voltar = page.locator("#quiz button[data-seguir]");
+  conferir((await voltar.count()) === 1, "quiz final: aprovado traz o botão da próxima etapa (voltar)");
 }
 
 async function percorrer(url, modo, completo) {
