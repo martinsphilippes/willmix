@@ -282,6 +282,11 @@ export class AnthropicAiAdapter implements AiAdapter {
     this.model = provider === "gateway" ? toGatewayModel(model) : model;
   }
 
+  /** Os cabeçalhos da credencial (para `aiMessages`). */
+  authHeaders(): Promise<Record<string, string>> {
+    return this.auth();
+  }
+
   private async send(
     content: Array<Record<string, unknown>>,
     maxTokens = 1500,
@@ -366,6 +371,79 @@ export class AnthropicAiAdapter implements AiAdapter {
       .trim();
     return { text, json: extractJson(text) };
   }
+}
+
+/**
+ * Chamada direta da API Messages com conversa, ferramentas e modelo próprio
+ * (o Guia Wellmix, docs/GUIDE.md): o corpo vai como veio, com o modelo e a
+ * credencial do adaptador. Devolve a resposta da API (content, stop_reason).
+ */
+export async function aiMessages(
+  adapter: AnthropicAiAdapter,
+  body: Record<string, unknown>,
+  timeoutMs = 280_000,
+): Promise<{
+  content: Array<Record<string, unknown>>;
+  stop_reason: string | null;
+  model: string;
+}> {
+  let auth: Record<string, string>;
+  try {
+    auth = await adapter.authHeaders();
+  } catch {
+    throw new AiError("unauthorized");
+  }
+  const send = (model: string) =>
+    fetch(adapter.provider === "gateway" ? GATEWAY_URL : ANTHROPIC_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "anthropic-version": "2023-06-01",
+        ...auth,
+      },
+      body: JSON.stringify({ ...body, model }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  let model = adapter.model;
+  let response = await send(model);
+  if (
+    !response.ok &&
+    adapter.provider === "gateway" &&
+    (response.status === 400 || response.status === 404)
+  ) {
+    const text = await response
+      .clone()
+      .text()
+      .catch(() => "");
+    const fallback = text.includes("model") ? await pickGatewayModel() : null;
+    if (fallback && fallback !== model) {
+      console.warn("ai model fallback", model, "→", fallback);
+      model = fallback;
+      response = await send(model);
+    }
+  }
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    const code = classifyAiFailure(response.status, text);
+    console.error(
+      "ai_request_failed",
+      adapter.provider,
+      model,
+      response.status,
+      code,
+      text.slice(0, 300),
+    );
+    throw new AiError(code, response.status);
+  }
+  const data = (await response.json()) as {
+    content?: Array<Record<string, unknown>>;
+    stop_reason?: string | null;
+  };
+  return {
+    content: data.content ?? [],
+    stop_reason: data.stop_reason ?? null,
+    model,
+  };
 }
 
 /** Primeiro objeto JSON do texto (a resposta pode vir dentro de ```json ... ```). */
@@ -470,7 +548,9 @@ export function aiStatus(settings: AiSettings) {
     provider: adapter instanceof AnthropicAiAdapter ? adapter.provider : null,
     model: adapter.model,
     translationModel:
-      adapter.mode === "api" ? getAiAdapter(settings, "translation").model : null,
+      adapter.mode === "api"
+        ? getAiAdapter(settings, "translation").model
+        : null,
     source,
     /** A gravada na tela (provedor e fim), mesmo quando outra vale antes. */
     stored: stored

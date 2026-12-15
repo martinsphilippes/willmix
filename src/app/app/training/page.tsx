@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, getSessionUser } from "@/lib/auth/session";
+import { GuideOpenButton, GuideTrainingPanel } from "@/components/guide-bubble";
+import { canUseGuide } from "@/lib/guide";
 import { getLocale, getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import {
@@ -58,6 +60,9 @@ export default async function TrainingPage({
   const locale = await getLocale();
   const params = await searchParams;
   const access = await trainingAccessOf(user);
+  // Guia Wellmix no Treinamento (dono, 15/12/2026; docs/GUIDE.md): quem usa
+  // o Guia o tem aqui também, fechado durante a prova final.
+  const guide = canUseGuide((await getSessionUser()) ?? user);
   const summaries = access.records
     ? await trainingSummariesOf(user.id, access.courses)
     : {};
@@ -101,11 +106,7 @@ export default async function TrainingPage({
           </div>
         ) : null}
         {viewOptions && !course ? (
-          <ViewAsForm
-            current={view?.key ?? ""}
-            options={viewOptions}
-            t={t}
-          />
+          <ViewAsForm current={view?.key ?? ""} options={viewOptions} t={t} />
         ) : null}
         {!access.records && access.courses.length ? (
           <p
@@ -119,6 +120,7 @@ export default async function TrainingPage({
           <CoursePlayer
             course={course}
             lang={trainingLangFor(course, locale, params.lang)}
+            guide={guide}
             t={t}
           />
         ) : shown.courses.length ? (
@@ -146,6 +148,12 @@ export default async function TrainingPage({
           <Empty>{t("training.my.empty")}</Empty>
         ) : null}
       </div>
+      {guide && !course ? (
+        <GuideTrainingPanel
+          title={t("guide.training.title")}
+          about={t("guide.training.about")}
+        />
+      ) : null}
       {access.preview && !course && !view ? (
         <HubPreview lang={hubLang} t={t} />
       ) : null}
@@ -304,10 +312,12 @@ function CourseCard({
 function CoursePlayer({
   course,
   lang,
+  guide,
   t,
 }: {
   course: TrainingCourseId;
   lang: TrainingLang;
+  guide: boolean;
   t: T;
 }) {
   const info = trainingCourseInfo(course);
@@ -325,6 +335,7 @@ function CoursePlayer({
           >
             ← {t("training.back")}
           </Link>
+          {guide ? <GuideOpenButton label={t("guide.training.ask")} /> : null}
           <a
             href={src}
             target="_blank"

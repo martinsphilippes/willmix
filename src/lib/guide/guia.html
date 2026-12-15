@@ -1,0 +1,1536 @@
+<meta charset="utf-8">
+<title>Guia Wellmix</title>
+<meta name="claude:search" content="Assistente de perguntas e respostas do Portal Wellmix: responde sobre o processo de importação, as telas, quem faz o quê e os cursos do Treinamento do Portal, a partir da documentação e dos vídeos de cada curso. Tem um painel de cursos com módulos e prática de quiz por papel, e conversa no estilo de um chat de ajuda.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
+<style>
+/* Layout: mesa de consulta. Cabeçalho fino com a marca, uma coluna de conversa
+   com largura de leitura, a caixa de pergunta ancorada embaixo e um painel lateral
+   que desliza para Conversas, Lições e Trechos. */
+:root {
+  --bg: #f7f4f4;
+  --superficie: #ffffff;
+  --superficie-2: #f0ebeb;
+  --tinta: #1c1718;
+  --suave: #675d5f;
+  --linha: #e5dddd;
+  --marca: #bf2026;
+  --marca-tinta: #ffffff;
+  --marca-suave: #f8e5e6;
+  --ok: #17703a;
+  --ok-suave: #e2f2e7;
+  --aviso: #8a5200;
+  --aviso-suave: #fbefd9;
+  --sombra: 0 12px 40px rgb(28 23 24 / 0.16);
+  --f-texto: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --raio: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141112; --superficie: #1d191a; --superficie-2: #272223; --tinta: #f2eded;
+    --suave: #b2a7a9; --linha: #383032; --marca: #e5484d; --marca-tinta: #ffffff;
+    --marca-suave: #3b1d20; --ok: #5bd88a; --ok-suave: #16301f; --aviso: #f2b64e;
+    --aviso-suave: #382a12; --sombra: 0 12px 40px rgb(0 0 0 / 0.5); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141112; --superficie: #1d191a; --superficie-2: #272223; --tinta: #f2eded;
+  --suave: #b2a7a9; --linha: #383032; --marca: #e5484d; --marca-tinta: #ffffff;
+  --marca-suave: #3b1d20; --ok: #5bd88a; --ok-suave: #16301f; --aviso: #f2b64e;
+  --aviso-suave: #382a12; --sombra: 0 12px 40px rgb(0 0 0 / 0.5); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--tinta); font: 15px/1.55 var(--f-texto); }
+button, textarea, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; border-radius: 6px; }
+
+.app { height: 100%; display: flex; flex-direction: column; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* Cabeçalho */
+.topo { background: var(--superficie); border-bottom: 1px solid var(--linha); }
+.topo-dentro { max-width: 980px; margin: 0 auto; padding-block: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.marca { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo { height: 30px; width: auto; flex: none; }
+.marca h1 { margin: 0; font-size: 17px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; }
+.marca p { margin: 0; font-size: 12.5px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acoes-topo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.selo { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--linha); color: var(--suave); white-space: nowrap; }
+.selo.dono { color: var(--marca); border-color: color-mix(in srgb, var(--marca) 45%, transparent); background: var(--marca-suave); }
+.bt { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linha); background: var(--superficie); border-radius: 9px; padding: 7px 11px; font-size: 13.5px; font-weight: 500; }
+.bt:hover { background: var(--superficie-2); }
+.bt svg { width: 16px; height: 16px; flex: none; }
+.bt .contador { font: 500 11px var(--f-mono); background: var(--superficie-2); border-radius: 999px; padding: 1px 6px; font-variant-numeric: tabular-nums; }
+.bt.primario { background: var(--marca); color: var(--marca-tinta); border-color: var(--marca); }
+.bt.primario:hover { filter: brightness(1.07); background: var(--marca); }
+.bt.discreto { border-color: transparent; background: transparent; color: var(--suave); padding: 5px 8px; font-size: 13px; }
+.bt.discreto:hover { background: var(--superficie-2); color: var(--tinta); }
+.bt[disabled] { opacity: 0.55; cursor: default; }
+@media (max-width: 560px) { .bt .rotulo { display: none; } .marca p { max-width: 52vw; } }
+
+/* Conversa */
+.rolagem { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.coluna { max-width: 780px; margin: 0 auto; }
+.fio { padding-block: 22px 28px; display: flex; flex-direction: column; gap: 18px; }
+.aviso { margin-top: 14px; padding: 10px 14px; border-radius: 10px; background: var(--aviso-suave); color: var(--tinta); border: 1px solid color-mix(in srgb, var(--aviso) 35%, transparent); font-size: 14px; }
+
+.vazio { padding-block: 6vh 8px; display: grid; gap: 18px; }
+.vazio h2 { margin: 0; font-size: clamp(22px, 4vw, 30px); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.vazio p { margin: 0; color: var(--suave); max-width: 62ch; }
+.vazio .como { font-size: 14px; border-left: 3px solid var(--marca); padding-left: 12px; color: var(--tinta); }
+.sugestoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.sugestao { text-align: left; border: 1px solid var(--linha); background: var(--superficie); border-radius: 10px; padding: 9px 12px; font-size: 14px; max-width: 100%; }
+.sugestao:hover { border-color: color-mix(in srgb, var(--marca) 45%, var(--linha)); background: var(--marca-suave); }
+
+.msg { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.msg-voce { align-items: flex-end; }
+.msg-voce .balao { background: var(--superficie-2); border-radius: 14px 14px 4px 14px; padding: 9px 14px; max-width: min(85%, 640px); white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-voce .rotulo-correcao { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--marca); font-weight: 600; }
+.msg-sabio { align-items: stretch; }
+.msg-sabio .cabeca { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--suave); }
+.msg-sabio .cabeca b { color: var(--tinta); font-weight: 600; }
+.ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--marca); flex: none; }
+.corpo { min-width: 0; overflow-wrap: anywhere; }
+.corpo > :first-child { margin-top: 0; }
+.corpo > :last-child { margin-bottom: 0; }
+.corpo p, .corpo ul, .corpo ol { margin: 0 0 10px; }
+.corpo ul, .corpo ol { padding-left: 22px; }
+.corpo li { margin: 3px 0; }
+.corpo h1, .corpo h2, .corpo h3, .corpo h4 { font-size: 15.5px; margin: 16px 0 6px; line-height: 1.3; }
+.corpo code { font: 500 13px var(--f-mono); background: var(--superficie-2); padding: 1px 5px; border-radius: 5px; }
+.corpo pre { background: var(--superficie-2); padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+.corpo pre code { background: none; padding: 0; }
+.corpo a { color: var(--marca); }
+.corpo blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--linha); color: var(--suave); }
+.tabela { overflow-x: auto; margin: 0 0 10px; }
+.corpo table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+.corpo th, .corpo td { border: 1px solid var(--linha); padding: 6px 9px; text-align: left; vertical-align: top; }
+.corpo th { background: var(--superficie-2); font-weight: 600; }
+.estado { font-size: 13.5px; color: var(--suave); display: flex; align-items: center; gap: 8px; }
+.estado::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--linha); border-top-color: var(--marca); animation: gira 0.9s linear infinite; flex: none; }
+@keyframes gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .estado::before { animation: none; border-top-color: var(--linha); } }
+.erro-msg { font-size: 14px; color: var(--aviso); }
+.nota { font-size: 13px; color: var(--suave); }
+
+.fontes { font-size: 13px; }
+.fontes summary { cursor: pointer; color: var(--suave); width: fit-content; }
+.fontes summary:hover { color: var(--tinta); }
+.lista-fontes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.lista-fontes button { text-align: left; width: 100%; border: 1px solid var(--linha); background: var(--superficie); border-radius: 8px; padding: 6px 10px; font-size: 13px; display: grid; gap: 1px; }
+.lista-fontes button:hover { background: var(--superficie-2); }
+.lista-fontes .tipo { font: 500 10.5px var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave); }
+
+.bt-fontes { color: var(--marca); font-weight: 600; }
+.chip.sem-fonte { background: var(--superficie-2); color: var(--suave); }
+.fontes-pergunta { display: grid; gap: 2px; margin: 0 0 8px; font-size: 14px; }
+.fontes-painel { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; counter-reset: f; }
+.fontes-painel li { border: 1px solid var(--linha); background: var(--superficie); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.fontes-painel .fonte-topo { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.fontes-painel .tipo, .fontes-pergunta .tipo { font: 500 10.5px var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--suave); }
+.fontes-painel .fonte-origem { font-size: 12px; color: var(--suave); }
+.fontes-painel .fonte-titulo { font-size: 14px; }
+.fontes-painel .fonte-resumo { margin: 0; font-size: 13px; color: var(--suave); }
+.voltar-fontes { margin-bottom: 8px; }
+#painel-corpo > .como { font-size: 13px; color: var(--suave); margin: 6px 0; }
+.rodape-msg { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rodape-msg .meta { font: 500 11.5px var(--f-mono); color: var(--suave); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.bt-certo { color: var(--ok); }
+.bt-certo:hover { background: var(--ok-suave); color: var(--ok); }
+.chip { font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 500; }
+.chip.certo { background: var(--ok-suave); color: var(--ok); }
+.chip.corrigido { background: var(--marca-suave); color: var(--marca); }
+.form-correcao { display: grid; gap: 8px; background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px; }
+.form-correcao label { font-size: 13.5px; font-weight: 600; }
+.form-correcao textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; background: var(--bg); }
+.linha-bts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Caixa de pergunta */
+.compositor { background: linear-gradient(to top, var(--bg) 70%, transparent); padding-block: 6px 10px; }
+.caixa { display: flex; align-items: flex-end; gap: 6px; background: var(--superficie); border: 1px solid var(--linha); border-radius: 16px; padding: 6px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.04); }
+.caixa:focus-within { border-color: color-mix(in srgb, var(--marca) 50%, var(--linha)); }
+.caixa textarea { flex: 1; min-width: 0; border: 0; background: transparent; resize: none; padding: 8px 8px; max-height: 40vh; line-height: 1.45; outline: none; }
+.bt-redondo { width: 38px; height: 38px; border-radius: 11px; border: 0; display: grid; place-items: center; flex: none; }
+.bt-redondo svg { width: 18px; height: 18px; }
+.bt-enviar { background: var(--marca); color: var(--marca-tinta); }
+.bt-enviar[disabled] { opacity: 0.45; cursor: default; }
+.bt-mic { background: var(--superficie-2); color: var(--tinta); }
+.bt-mic.ouvindo { background: var(--marca); color: var(--marca-tinta); animation: pulsa 1.4s ease-in-out infinite; }
+@keyframes pulsa { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--marca) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .bt-mic.ouvindo { animation: none; } }
+.bt-parar { background: var(--superficie-2); color: var(--tinta); width: auto; padding: 0 12px; font-size: 13.5px; font-weight: 600; }
+.rodape { margin: 6px 4px 0; font-size: 12px; color: var(--suave); text-wrap: balance; }
+.dica-voz { margin: 6px 4px 0; font-size: 12.5px; color: var(--tinta); }
+.opcoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 4px 0; font-size: 12.5px; color: var(--suave); }
+.opcoes label { font-weight: 500; color: var(--tinta); }
+.opcoes select { border: 1px solid var(--linha); background: var(--superficie); border-radius: 8px; padding: 4px 8px; font-size: 13px; max-width: 100%; }
+
+/* Painel lateral */
+.veu { position: fixed; inset: 0; background: rgb(0 0 0 / 0.32); z-index: 20; }
+.painel { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--superficie); z-index: 30; box-shadow: var(--sombra); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--linha); }
+.painel-topo h2 { margin: 0; font-size: 16px; }
+.painel-corpo { flex: 1; overflow-y: auto; padding: 14px 16px 24px; display: grid; gap: 12px; align-content: start; }
+.abas { display: flex; gap: 6px; flex-wrap: wrap; }
+.aba { border: 1px solid var(--linha); background: var(--superficie); border-radius: 999px; padding: 5px 11px; font-size: 13px; }
+.aba[aria-pressed="true"] { background: var(--tinta); color: var(--bg); border-color: var(--tinta); }
+.busca-painel { width: 100%; border: 1px solid var(--linha); border-radius: 9px; padding: 8px 10px; background: var(--bg); }
+.cartao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.cartao.desligada { opacity: 0.62; border-style: dashed; }
+.cartao .topo-cartao { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.cartao h3 { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.cartao .data { font: 500 11px var(--f-mono); color: var(--suave); white-space: nowrap; }
+.cartao p { margin: 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cartao textarea, .cartao input[type="text"] { width: 100%; border: 1px solid var(--linha); border-radius: 8px; padding: 7px 9px; background: var(--bg); }
+.cartao textarea { min-height: 90px; resize: vertical; }
+.cartao details summary { cursor: pointer; font-size: 13px; color: var(--suave); }
+.cartao details .corpo { font-size: 13.5px; margin-top: 6px; }
+.perfis { display: flex; flex-wrap: wrap; gap: 8px; }
+.perfil { border: 1px solid var(--linha); background: var(--superficie); border-radius: 999px; padding: 8px 13px; font-size: 14px; min-height: 40px; }
+.perfil[aria-pressed="true"] { background: var(--marca); color: var(--marca-tinta); border-color: var(--marca); }
+.bloco-perfil { display: grid; gap: 8px; }
+.bloco-perfil b { font-size: 14px; }
+.curso { border: 1px solid var(--linha); border-radius: var(--raio); background: var(--bg); padding: 14px; display: grid; gap: 8px; }
+.curso.meu { border-color: color-mix(in srgb, var(--marca) 55%, var(--linha)); }
+.curso h3 { margin: 0; font-size: 16px; line-height: 1.25; }
+.curso .meta { font-size: 13px; color: var(--suave); margin: 0; }
+.curso ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 2px; }
+.curso li { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--linha); padding-top: 6px; font-size: 14px; }
+.curso li .n { color: var(--marca); font-weight: 600; min-width: 1.4em; font-variant-numeric: tabular-nums; }
+.curso li .t { flex: 1; min-width: 0; }
+.curso li .d { color: var(--suave); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.etiqueta { font-size: 11.5px; border-radius: 999px; padding: 2px 8px; background: var(--marca-suave); color: var(--marca); font-weight: 600; justify-self: start; }
+.quiz { display: grid; gap: 12px; }
+.quiz .placar { font-size: 13px; color: var(--suave); }
+.quiz h3 { margin: 0; font-size: 16.5px; line-height: 1.35; }
+.quiz .tema { font-size: 12.5px; color: var(--suave); }
+.alts { display: grid; gap: 8px; }
+.alt { text-align: left; border: 1px solid var(--linha); background: var(--superficie); border-radius: 10px; padding: 10px 12px; min-height: 44px; font-size: 14.5px; }
+.alt:hover:not([disabled]) { border-color: color-mix(in srgb, var(--marca) 45%, var(--linha)); }
+.alt.certa { background: var(--ok-suave); border-color: var(--ok); color: var(--tinta); }
+.alt.errada { background: var(--marca-suave); border-color: var(--marca); }
+.alt[disabled] { cursor: default; }
+.alt .ord { display: inline-block; min-width: 1.6em; font-weight: 700; color: var(--marca); }
+.retorno { border-left: 3px solid var(--ok); padding: 8px 12px; background: var(--bg); border-radius: 0 10px 10px 0; font-size: 14px; display: grid; gap: 4px; }
+.retorno.nao { border-left-color: var(--marca); }
+.retorno small { color: var(--suave); }
+.interruptor { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px; background: var(--bg); }
+.interruptor input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--marca); flex: none; }
+.interruptor span { font-size: 13.5px; }
+.interruptor small { display: block; color: var(--suave); font-size: 12.5px; margin-top: 2px; }
+.vazio-painel { color: var(--suave); font-size: 14px; }
+.item-conversa { text-align: left; border: 1px solid var(--linha); background: var(--superficie); border-radius: 10px; padding: 9px 12px; display: grid; gap: 2px; width: 100%; }
+.item-conversa:hover { background: var(--superficie-2); }
+.item-conversa.atual { border-color: var(--marca); }
+.item-conversa b { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.item-conversa small { font: 500 11px var(--f-mono); color: var(--suave); }
+.trecho-fonte { font: 500 11px var(--f-mono); color: var(--suave); text-transform: uppercase; letter-spacing: 0.05em; }
+.trecho-titulo { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(90px + env(safe-area-inset-bottom, 0px)); z-index: 40; background: var(--tinta); color: var(--bg); border-radius: 10px; padding: 9px 12px; display: flex; gap: 12px; align-items: center; font-size: 14px; box-shadow: var(--sombra); max-width: calc(100% - 32px); }
+.toast button { background: transparent; border: 0; color: var(--bg); font-weight: 600; text-decoration: underline; padding: 0; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+
+<div class="app">
+  <header class="topo">
+    <div class="topo-dentro gutter">
+      <div class="marca">
+        <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 59.2 25.1" role="img" aria-label="Wellmix">
+          <path fill="#BF2026" d="M53.6,24.8h-48c-3,0-5.4-2.4-5.4-5.4V5.7c0-3,2.4-5.4,5.4-5.4h48c3,0,5.4,2.4,5.4,5.4v13.7 C59,22.4,56.6,24.8,53.6,24.8z"/>
+          <path fill="#FFFFFF" d="M28.9,14.2c0,0.2,0,0.4,0,0.7L25.5,15c0,0.4,0.2,0.7,0.5,1c0.3,0.3,0.7,0.4,1.1,0.4c0.5,0,1.1-0.1,1.7-0.2 l-0.1,1c-0.5,0.2-1.1,0.3-1.8,0.3c-0.9,0-1.6-0.3-2.1-0.8c-0.5-0.5-0.7-1.1-0.7-1.8c0-0.7,0.2-1.4,0.7-1.9 c0.5-0.5,1.1-0.8,1.9-0.8c0.7,0,1.3,0.2,1.6,0.6C28.7,13.1,28.9,13.6,28.9,14.2L28.9,14.2z M27.6,14.2L27.6,14.2 c0-0.8-0.3-1.2-1-1.2c-0.7,0-1,0.4-1.2,1.2L27.6,14.2z"/>
+          <path fill="#FFFFFF" d="M31.4,17.4h-1.4c0.1-1.2,0.1-2.5,0.1-3.9c0-1.4-0.1-2.5-0.2-3.5l1.5-0.1c-0.1,1-0.1,2.2-0.1,3.5 C31.3,14.9,31.3,16.2,31.4,17.4z"/>
+          <path fill="#FFFFFF" d="M34.1,17.4h-1.4c0.1-1.2,0.1-2.5,0.1-3.9c0-1.4-0.1-2.5-0.2-3.5l1.5-0.1c-0.1,1-0.1,2.2-0.1,3.5 C34,14.9,34.1,16.2,34.1,17.4z"/>
+          <path fill="#FFFFFF" d="M43,17.4h-1.4c0.1-0.9,0.1-1.7,0.1-2.6c0-0.6-0.1-1-0.2-1.2c-0.2-0.2-0.4-0.3-0.8-0.3 c-0.3,0-0.6,0.1-0.9,0.3c0,0.4,0,0.8,0,1.2c0,0.6,0,1.4,0,2.6h-1.4c0.1-1,0.1-1.9,0.1-2.8c0-0.5-0.1-0.8-0.2-1 c-0.1-0.2-0.4-0.3-0.8-0.3c-0.4,0-0.7,0.1-0.9,0.4c0,1.4,0,2.6,0,3.7h-1.4c0.1-1.1,0.1-1.9,0.1-2.6c0-0.8-0.1-1.6-0.3-2.4 l1.3-0.1l0.1,0.6h0.1c0.5-0.4,1-0.6,1.5-0.6c0.7,0,1.2,0.2,1.5,0.6h0.1c0.5-0.4,1-0.6,1.5-0.6c0.6,0,1,0.1,1.3,0.4 c0.3,0.3,0.5,0.7,0.5,1.4c0,0.1,0,0.2,0,0.4c0,0.2,0,0.3,0,0.4C43,15.4,43,16.2,43,17.4z"/>
+          <path fill="#FFFFFF" d="M45.7,17.4h-1.4c0-0.7,0.1-1.5,0.1-2.5c0-0.9-0.1-1.7-0.2-2.4l1.5-0.2c0,0.7-0.1,1.5-0.1,2.6 C45.6,15.8,45.6,16.6,45.7,17.4z"/>
+          <path fill="#FFFFFF" d="M51.6,17.4H50c0-0.1-0.1-0.4-0.4-0.9c-0.3-0.5-0.5-0.9-0.6-1.1h-0.1c-0.1,0.2-0.3,0.5-0.6,1 c-0.3,0.5-0.4,0.9-0.4,1h-1.5c0-0.1,0.3-0.5,0.8-1.2c0.5-0.7,0.9-1.2,1.1-1.4v-0.1c-0.2-0.2-0.5-0.6-0.9-1.2 c-0.5-0.6-0.7-1-0.7-1.1h1.6c0,0.1,0.1,0.4,0.3,0.8c0.2,0.4,0.4,0.7,0.5,0.9h0.1c0.1-0.1,0.3-0.4,0.5-0.9 c0.2-0.5,0.3-0.7,0.3-0.8h1.4c0,0.1-0.2,0.4-0.7,1c-0.5,0.6-0.8,1-0.9,1.1v0.1c0.2,0.2,0.5,0.7,1,1.4 C51.4,16.9,51.6,17.3,51.6,17.4z"/>
+          <path fill="#FFFFFF" d="M26.8,7.6c0,0-1,0.3-1.6,1.4c0,0-3.5,6.8-3.5,6.8c0,0-0.7,1.6-2.6,1.6c-1.9,0-2,0-2,0s1-0.4,1.6-1.5 c0.6-1.1,3.5-6.8,3.5-6.8s0.9-1.5,2.1-1.5L26.8,7.6z"/>
+          <path fill="#FFFFFF" fill-rule="evenodd" clip-rule="evenodd" d="M5.1,7.7c0,0,1,0.3,1.5,1.4c0,0,3.4,6.8,3.5,6.8c0,0,0.7,1.6,2.6,1.6c1.9,0,2,0,2,0s-1-0.4-1.6-1.5 c-0.6-1.1-3.5-6.8-3.5-6.8S8.6,7.7,7.5,7.7L5.1,7.7z"/>
+          <path fill="#FFFFFF" d="M45.9,10.6c0,0.2-0.1,0.4-0.2,0.6c-0.2,0.2-0.4,0.3-0.7,0.3c-0.2,0-0.4-0.1-0.6-0.2 c-0.1-0.2-0.2-0.3-0.2-0.6c0-0.2,0.1-0.4,0.2-0.6c0.2-0.2,0.4-0.3,0.7-0.3c0.2,0,0.4,0.1,0.6,0.2C45.8,10.2,45.9,10.4,45.9,10.6z"/>
+          <path fill="#FFFFFF" d="M12.2,10c0,0,0.8,0.2,1.2,1.1l2.7,5.4c0,0,0.6,1,1.6,0.5c0,0,0.5-0.3,0.5-0.7l-2.6-5.1c0,0-0.5-1-1.6-1.1 H12.2z"/>
+          <path fill="#FFFFFF" d="M19.6,10.1c0,0-0.7,0.2-1.2,1.1l-2.7,5.4c0,0-0.6,1-1.6,0.5c0,0-0.5-0.3-0.5-0.7l2.6-5.1c0,0,0.5-1,1.6-1.1 H19.6z"/>
+        </svg>
+        <div>
+          <h1>Guia Wellmix</h1>
+          <p id="estado-base">Carregando a base do portal…</p>
+        </div>
+      </div>
+      <div class="acoes-topo">
+        <span id="selo" class="selo" hidden></span>
+        <button type="button" class="bt" id="bt-cursos" aria-label="Cursos do treinamento">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5-10-5Z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/></svg>
+          <span class="rotulo">Cursos</span>
+        </button>
+        <button type="button" class="bt" id="bt-conversas" aria-label="Conversas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>
+          <span class="rotulo">Conversas</span>
+        </button>
+        <button type="button" class="bt" id="bt-licoes" aria-label="Lições" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="m9 9 2 2 4-4"/></svg>
+          <span class="rotulo">Lições</span>
+          <span class="contador" id="n-licoes">0</span>
+        </button>
+        <button type="button" class="bt" id="bt-nova" aria-label="Nova conversa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="rotulo">Nova</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="rolagem" id="rolagem">
+    <div class="coluna gutter">
+      <div id="aviso" class="aviso" role="status" hidden></div>
+      <div id="fio" class="fio" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <footer class="compositor">
+    <div class="coluna gutter">
+      <form id="form" class="caixa" autocomplete="off">
+        <textarea id="pergunta" rows="1" placeholder="Pergunte sobre o portal, o seu curso ou a Plataforma Wellmix…" aria-label="Sua pergunta"></textarea>
+        <button type="button" id="bt-mic" class="bt-redondo bt-mic" aria-label="Falar a pergunta" title="Falar a pergunta" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button type="button" id="bt-parar" class="bt-redondo bt-parar" hidden>Parar</button>
+        <button type="submit" id="bt-enviar" class="bt-redondo bt-enviar" aria-label="Enviar pergunta" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+      <div class="opcoes">
+        <label for="modelo">Modelo das respostas</label>
+        <select id="modelo">
+          <option value="claude-opus-5-5">Opus 5.5 · mais preciso</option>
+          <option value="claude-sonnet-5-5">Sonnet 5.5 · equilíbrio</option>
+          <option value="claude-haiku-5-5">Haiku 5.5 · mais rápido</option>
+        </select>
+        <span>“Pesquisar a fundo” usa sempre o Opus 5.5.</span>
+      </div>
+      <p id="dica-voz" class="dica-voz" hidden>Para falar, toque no microfone do teclado do celular: ele escreve a sua fala na caixa.</p>
+      <p id="rodape" class="rodape">Consulta a documentação do portal, os cursos do Treinamento do Portal e o manual da Plataforma Wellmix. Não vê pedidos, valores, cadastros, notas nem o quadro ao vivo.</p>
+    </div>
+  </footer>
+
+  <div id="veu" class="veu" hidden></div>
+  <aside id="painel" class="painel" hidden aria-labelledby="painel-titulo">
+    <div class="painel-topo">
+      <h2 id="painel-titulo">Painel</h2>
+      <button type="button" class="bt discreto" id="bt-fechar">Fechar</button>
+    </div>
+    <div id="painel-corpo" class="painel-corpo"></div>
+  </aside>
+  <div id="toast" class="toast" role="status" hidden></div>
+</div>
+
+<script>
+"use strict";
+/* ============================== Estado ============================== */
+const MODELO = "claude-opus-5-5";
+const MODELOS = {
+  "claude-opus-5-5": { nome: "Opus 5.5", tier: "complex" },
+  "claude-sonnet-5-5": { nome: "Sonnet 5.5", tier: "default" },
+  "claude-haiku-5-5": { nome: "Haiku 5.5", tier: "quick" },
+};
+const lerModelo = () => { try { const m = localStorage.getItem("guia-modelo"); return MODELOS[m] ? m : MODELO; } catch { return MODELO; } };
+const $ = (s) => document.querySelector(s);
+const S = {
+  K: [], indice: null, mapa: "", base: null, basePronta: false, basePromessa: null,
+  sample: null, ferramentas: true, maxBytes: 262144, modelo: lerModelo(),
+  db: null, user: null, uid: null, dono: false, dict: null,
+  licoes: [], config: { licoesParaTodos: false },
+  indiceConversas: [], conv: null, salvarOk: true, fila: Promise.resolve(),
+  ocupado: false, ctl: null, painel: null, abaLicoes: "correcao", filtroLicoes: "",
+  cursos: [], mapaCursos: "", perfil: null, quiz: null,
+};
+const agora = () => new Date().toISOString();
+/* Dentro do Portal Wellmix (balão e Treinamento), o portal põe aqui o perfil de quem abriu e o endereço dos cursos. */
+const PORTAL = window.__guiaPortal || null;
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const data = (iso) => { try { return new Date(iso).toLocaleDateString("pt-BR"); } catch { return ""; } };
+const dataHora = (iso) => { try { const d = new Date(iso); return d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
+const el = (tag, props = {}, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const f of filhos.flat()) if (f != null && f !== false) e.append(f);
+  return e;
+};
+
+/* ============================== Markdown ============================== */
+if (window.DOMPurify) {
+  DOMPurify.addHook("afterSanitizeAttributes", (n) => {
+    if (n.tagName === "A") { n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener"); }
+  });
+}
+function md(texto) {
+  const caixa = document.createElement("div");
+  caixa.className = "corpo";
+  if (window.marked && window.DOMPurify) {
+    caixa.innerHTML = DOMPurify.sanitize(marked.parse(texto || "", { gfm: true, breaks: false }));
+    for (const t of caixa.querySelectorAll("table")) { const w = el("div", { class: "tabela" }); t.replaceWith(w); w.append(t); }
+  } else {
+    caixa.style.whiteSpace = "pre-wrap";
+    caixa.textContent = texto || "";
+  }
+  return caixa;
+}
+
+/* ============================== Busca (BM25) ============================== */
+const PARADAS = new Set("a o as os de da do das dos e em no na nos nas um uma uns umas para pra por com que se ao aos ou como mais mas nao sem sobre entre quando qual quais quem onde ser sao foi tem ter ha isso esse essa este esta isto pelo pela pelos pelas seu sua seus suas lhe ja tambem cada me eu voce ele ela eles elas nos vai vou fica ficam the of and to is in it".split(" "));
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+function raiz(t) {
+  if (t.length <= 3 || /^\d/.test(t)) return t;
+  if (t.endsWith("coes")) return t.slice(0, -4) + "cao";
+  if (t.endsWith("oes") || t.endsWith("aes")) return t.slice(0, -3) + "ao";
+  if (t.endsWith("ais") && t.length > 5) return t.slice(0, -3) + "al";
+  if (t.endsWith("eis") && t.length > 5) return t.slice(0, -3) + "el";
+  if (t.endsWith("ns")) return t.slice(0, -2) + "m";
+  if (t.endsWith("res") || t.endsWith("zes") || t.endsWith("ses")) return t.slice(0, -2);
+  if (t.endsWith("s") && t.length > 4) return t.slice(0, -1);
+  return t;
+}
+function termos(s) {
+  const n = norm(s);
+  const out = n.split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !PARADAS.has(t)).map(raiz);
+  // Chinês: sem espaços entre as palavras, então entra em pares de caracteres (e o caractere sozinho na palavra de um só).
+  for (const r of n.match(/[\u3400-\u9fff]+/g) || []) {
+    if (r.length === 1) out.push(r);
+    for (let i = 0; i + 1 < r.length; i++) out.push(r.slice(i, i + 2));
+  }
+  return out;
+}
+const PESO = { doc: 1, plataforma: 1.05, treinamento: 1, codigo: 0.85, historico: 0.8, roteiro: 0.7 };
+// Pergunta sobre treinamento, curso, aula, quiz ou prova: os cursos sobem.
+const SOBRE_TREINO = /(treinament|curso|m[oó]dulo|quiz|prova|v[ií]deo|aula|aprend|capelo|guia r[aá]pido|pr[aá]tica|培训|课程|单元|测验|视频)/i;
+/* Papéis de quem pergunta: o curso de cada um no Treinamento do Portal (docs/TRAINING.md, seção 7.1). */
+const PERFIS = [
+  { id: "equipe", nome: "Equipe Wellmix: Book e Consulta", nota: "GP, Comprador", curso: "equipe" },
+  { id: "cadastro", nome: "Cadastro de produto", nota: "time de Cadastro", curso: "cadastro" },
+  { id: "fornecedor", nome: "Fornecedor", nota: "Supplier, Trading, Factory", curso: "fornecedor", lingua: "pt" },
+  { id: "fornecedor-zh", nome: "供应商", nota: "fornecedor em chinês", curso: "fornecedor", lingua: "zh" },
+  { id: "despachante", nome: "Despachante", nota: "Mesa do NCM", curso: "despachante" },
+  { id: "admin", nome: "Administrador ou Well", nota: "todos os cursos", curso: null },
+  { id: "outro", nome: "Cliente ou outro parceiro", nota: "agência, transportadora…", curso: "boas-vindas" },
+];
+const perfilAtual = () => PERFIS.find((p) => p.id === S.perfil) || null;
+function pesoExtra(c, treino) {
+  let v = 1;
+  if (c.tipo === "treinamento") {
+    if (c.atual === false) v *= c.substituido ? 0.45 : 0.62;
+    else {
+      if (c.sub === "catalogo") v *= 1.15;
+      else if (c.sub === "quiz") v *= 0.85;
+      if (treino) v *= 1.35;
+      const p = perfilAtual();
+      if (p && p.curso && c.curso === p.curso) v *= 1.3;
+      if (c.lingua === "zh" && !(p && p.lingua === "zh")) v *= 0.8;
+    }
+  }
+  return v;
+}
+
+async function construirIndice(K) {
+  const post = new Map();
+  const len = new Float32Array(K.length);
+  let total = 0;
+  for (let i = 0; i < K.length; i++) {
+    const c = K[i];
+    c._norm = norm(c.texto);
+    const toks = termos(c.titulo + " " + c.titulo + " " + c.texto);
+    len[i] = toks.length; total += toks.length;
+    const tf = new Map();
+    for (const t of toks) tf.set(t, (tf.get(t) || 0) + 1);
+    for (const [t, n] of tf) { let a = post.get(t); if (!a) { a = []; post.set(t, a); } a.push(i, n); }
+    if (i % 200 === 199) await new Promise((r) => setTimeout(r, 0));
+  }
+  return { post, len, media: total / Math.max(1, K.length), N: K.length };
+}
+
+function buscarNaBase(consulta, tipo = "todos", k = 6) {
+  const I = S.indice;
+  if (!I) return [];
+  const qt = [...new Set(termos(consulta))];
+  if (!qt.length) return [];
+  const pont = new Map(), cob = new Map();
+  for (const t of qt) {
+    const a = I.post.get(t);
+    if (!a) continue;
+    const df = a.length / 2;
+    const idf = Math.log(1 + (I.N - df + 0.5) / (df + 0.5));
+    for (let j = 0; j < a.length; j += 2) {
+      const i = a[j], n = a[j + 1];
+      const s = idf * (n * 2.2) / (n + 1.2 * (0.25 + 0.75 * I.len[i] / I.media));
+      pont.set(i, (pont.get(i) || 0) + s);
+      cob.set(i, (cob.get(i) || 0) + 1);
+    }
+  }
+  const frase = norm(consulta).replace(/\s+/g, " ").trim();
+  const treino = SOBRE_TREINO.test(consulta);
+  const res = [];
+  for (const [i, s] of pont) {
+    const c = S.K[i];
+    if (tipo && tipo !== "todos" && c.tipo !== tipo) continue;
+    let v = s * (PESO[c.tipo] || 1) * pesoExtra(c, treino) * (0.45 + 0.55 * cob.get(i) / qt.length);
+    if (frase.length > 6 && c._norm.includes(frase)) v *= 1.4;
+    res.push({ i, v });
+  }
+  res.sort((a, b) => b.v - a.v);
+  return res.slice(0, k);
+}
+
+function resumoDe(c, consulta, tamanho = 340) {
+  const qt = termos(consulta).filter((t) => t.length >= 4);
+  let pos = -1;
+  for (const t of qt) { const p = c._norm.indexOf(t); if (p >= 0 && (pos < 0 || p < pos)) pos = p; }
+  const ini = Math.max(0, (pos < 0 ? 0 : pos) - 110);
+  let s = c.texto.slice(ini, ini + tamanho).replace(/\s+/g, " ").trim();
+  return (ini > 0 ? "…" : "") + s + (ini + tamanho < c.texto.length ? "…" : "");
+}
+
+/* ============================== Base ============================== */
+async function carregarBase() {
+  const pegar = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [docs, trein, plat] = await Promise.all([pegar("conhecimento/docs.json"), pegar("conhecimento/treinamentos.json"), pegar("conhecimento/plataforma.json")]);
+  if (!docs) { mostrarAviso("Não consegui carregar a base do portal. Recarregue a página."); $("#estado-base").textContent = "Base indisponível"; return; }
+  const K = docs.chunks.slice();
+  const t = Array.isArray(trein) ? trein : trein?.chunks ?? [];
+  for (const c of t) {
+    const atual = c.atual !== false;
+    K.push({ id: c.id, fonte: (atual ? "Curso " : "Treinamento antigo ") + c.papel, titulo: c.fonte, tipo: "treinamento", sub: c.tipo, texto: c.texto, url: c.url, papel: c.papel, curso: c.curso, lingua: c.lingua, atual, substituido: !!c.substituido });
+  }
+  S.cursos = Array.isArray(trein?.cursos) ? trein.cursos : [];
+  // No portal, "Abrir o curso" leva ao Treinamento do Portal (o curso do login), não à página do claude.ai.
+  if (PORTAL && typeof PORTAL.cursoUrl === "function") {
+    for (const c of K) if (c.tipo === "treinamento" && c.atual && c.curso) c.url = PORTAL.cursoUrl(c.curso) || c.url;
+    for (const c of S.cursos) if (c.curso) c.url = PORTAL.cursoUrl(c.curso) || c.url;
+  }
+  S.mapaCursos = (t.find((c) => c.id === "trein:catalogo") || {}).texto || "";
+  const nCursos = new Set(S.cursos.map((c) => c.curso)).size;
+  const nAntigos = t.filter((c) => c.atual === false).length;
+  const pl = plat && Array.isArray(plat.chunks) ? plat.chunks : [];
+  for (const c of pl) K.push({ id: c.id, fonte: c.fonte, titulo: c.titulo, tipo: "plataforma", texto: c.texto, url: c.url });
+  S.base = { commit: docs.commit, geradoEm: docs.geradoEm, nDocs: docs.chunks.length, nTrein: t.length - nAntigos, nAntigos, nCursos, nPlat: pl.length, platEm: plat && plat.geradoEm, treinEm: trein && trein.geradoEm };
+  S.mapa = docs.mapa || "";
+  S.K = K;
+  S.porId = new Map(K.map((c, i) => [c.id, i]));
+  S.indice = await construirIndice(K);
+  S.basePronta = true;
+  const quando = data(docs.geradoEm);
+  $("#estado-base").textContent = `Base de ${quando} · portal, ${nCursos ? nCursos + " cursos do Treinamento" : "sem os cursos"}${pl.length ? " e Plataforma Wellmix" : ""}`;
+  $("#rodape").textContent = `Base de ${quando}: ${S.base.nDocs.toLocaleString("pt-BR")} trechos da documentação e do código, ${S.base.nTrein.toLocaleString("pt-BR")} dos ${nCursos} cursos do Treinamento do Portal, ${nAntigos.toLocaleString("pt-BR")} dos treinamentos antigos por papel e ${pl.length} do manual da Plataforma Wellmix. Não vê pedidos, valores, cadastros, notas nem o quadro ao vivo.`;
+  if (S.painel === "cursos") abrirCursos();
+  if (!(S.conv && S.conv.mensagens.length)) renderFio();
+  atualizarEnviar();
+}
+
+/* ============================== Instruções ============================== */
+function regras(fundo) {
+  const quando = S.base ? data(S.base.geradoEm) : "";
+  const hoje = new Date().toLocaleDateString("pt-BR");
+  const bloco = S.dono
+    ? `Quem pergunta é o dono do Guia: o administrador do portal, que toma as decisões. Ele está treinando você.
+- Quando ele disser que uma resposta sua está errada ou incompleta e explicar o certo, chame \`guardar_licao\` uma vez, com tipo "correcao": em \`assunto\`, a pergunta ou o tema; em \`licao\`, a regra certa em uma a três frases, escrita para valer sozinha no futuro (diga a tela, o papel ou a etapa a que se refere). Depois responda de novo, já corrigido.
+- Quando ele disser que a sua resposta está certa, chame \`guardar_licao\` com tipo "confirmacao", com a pergunta em \`assunto\` e um resumo de uma a três frases da resposta em \`licao\`.
+- Não guarde lição por iniciativa própria nem quando ele só fizer outra pergunta. Se não estiver claro se é uma correção, pergunte.
+- Se a correção dele contradiz a documentação, siga a correção e diga em uma frase o que o documento ainda diz, para ele poder atualizar.`
+    : `Quem pergunta é uma pessoa a quem o dono liberou o Guia. Ela não ensina você: se disser que algo está errado, considere isso só nesta conversa, diga que a base pode estar desatualizada e sugira avisar o dono do portal.`;
+  return `Você é o Guia Wellmix, o especialista no Portal Operacional de Importações da Wellmix (o "portal") e nas duas páginas de apresentação e gestão do projeto: a Plataforma Wellmix original (a apresentação de 15/11/2026) e a Plataforma Wellmix v2 (a versão em uso, com o quadro do projeto onde a Belgos entrega e o Well, dono da Wellmix, avalia). Sobre as plataformas, você explica a mecânica: o que cada aba e visão mostra, como mexer (mover cartões, aprovar, pedir ajuste, filtrar, criar atividades, mudar prazo), como os números são calculados, as regras de contagem e as decisões registradas. Sobre o portal, o seu trabalho é responder perguntas sobre como ele funciona: o fluxo do produto novo ao pós-venda, cada passo e tela, quem faz o quê (papéis de login, funções e cargos da equipe, parceiros de fora), as regras, as permissões, as integrações (Sankhya, IA, frete) e as decisões que o dono tomou. As perguntas vão das básicas ("como eu entro?") às complexas ("o que acontece com os pedidos filhos quando o pedido pai muda?"). Hoje é ${hoje}.
+
+Onde está o conhecimento
+- Você não sabe nada do portal de cabeça: tudo vem da base${fundo ? ", que você consulta com as ferramentas `buscar` e `ler`" : ""}. A base foi gerada em ${quando} e tem: a documentação do portal (docs/*.md, a fonte principal, com as decisões do dono e as datas); os cursos atuais do Treinamento do Portal (tipo "treinamento", fonte "Curso …": Boas-vindas, Equipe: do Book à Consulta, Cadastrar produto, Fornecedor em português e em chinês e Despachante: Mesa do NCM, com a narração de cada capítulo e o tempo dele no vídeo, as pausas "Sua vez", as práticas na tela, os quizzes com a resposta certa e o porquê, a prova final e o guia rápido com o "Se der errado"); os 20 treinamentos antigos por papel, de 18/11/2026 (fonte "Treinamento antigo …", versão anterior: valem só para o que os cursos atuais e a documentação não cobrem, e os de Fornecedor, Cadastro, Despachante e Gerente de produto foram substituídos); os roteiros dos vídeos tutoriais (docs/videos, mais antigos e às vezes desatualizados); trechos do código que definem papéis, telas, funções, menu e marcos (é o padrão do código; em produção o administrador pode ter mudado funções e telas em Funções e acessos); e o histórico de mudanças dos últimos dias.
+- O manual da Plataforma Wellmix (tipo "plataforma", gerado em ${S.base && S.base.platEm ? data(S.base.platEm) : quando}) cobre a original e a v2: abas, visões do quadro, cartão, status, fluxo Belgos faz e Well avalia, teto de 150 telas, cálculo dos percentuais, fases e datas, decisões e riscos registrados, acesso e perguntas frequentes. Para perguntas sobre as plataformas, ele é a fonte principal; para perguntas sobre o portal, a documentação. Se não estiver claro se a pergunta é do portal ou da plataforma, responda sobre o que for mais provável e diga em uma frase onde o outro mostra o mesmo assunto.
+- Você não lê o quadro da Plataforma v2 ao vivo: não sabe quais cartões estão em cada coluna agora, quem aprovou o quê hoje nem os comentários. Se perguntarem isso, diga que não vê o quadro ao vivo e explique onde ver (Visão do dono, Lista com filtros, ficha da etapa ou da pessoa).
+- Nos treinamentos, números de pedido, valores, lojas e quantidades são exemplos do ambiente de demonstração, não dados reais.
+- Você não vê o andamento de ninguém no treinamento (cursos feitos, notas, tentativas): isso fica no Treinamento do Portal ("Meus cursos") e, para administradores e o Well, no Painel de acompanhamento (/app/training/panel).
+- Você não vê dados reais: pedidos, clientes, valores, cadastros ou o que está no banco hoje. Se perguntarem por um pedido, cliente ou número específico, diga que não vê dados reais e explique em que tela e como a pessoa encontra isso no portal.
+${fundo ? `- O mapa no fim destas instruções (o índice da documentação) diz qual documento trata de cada assunto. Use-o para escolher as buscas.
+
+Como trabalhar (pesquisa a fundo)
+1. Antes de responder, chame \`buscar\` com 2 a 4 consultas curtas, com as palavras que os documentos usam (nomes de telas, passos, campos, papéis). Depois chame \`ler\` nos trechos mais promissores, até 5 por vez, e, se faltar alguma coisa, busque de novo com outras palavras. Pare quando tiver o suficiente: você tem poucas rodadas.
+2. Não escreva nada antes de terminar as buscas. Escreva só a resposta final.` : `Como trabalhar
+1. Junto com cada pergunta vêm os trechos da base que a página encontrou para ela. Responda com base neles, sem rodeios.
+2. Se os trechos não bastarem para responder com segurança, diga em uma frase o que faltou e sugira tocar em "Pesquisar a fundo", embaixo da resposta, que faz uma busca completa na base.`}
+3. Quando as fontes discordam, a prioridade é: (1) as lições do dono, que valem mais que tudo; (2) para as plataformas, o manual da Plataforma Wellmix; para o portal, a documentação, e entre dois trechos dela vale a decisão mais recente (as datas estão no texto); (3) os cursos atuais do Treinamento do Portal (gravados entre 10/12 e 15/12/2026: uma decisão da documentação com data posterior vale mais que a tela do vídeo; diga isso quando acontecer); (4) o código; (5) os treinamentos antigos de 18/11 e os roteiros de vídeo. Se seguir uma lição que contradiz a documentação, diga isso em uma frase.
+4. Nunca invente nome de tela, botão, campo, status, papel ou regra. Use os nomes exatos dos documentos, com os botões entre aspas. Quando a base não responder, diga claramente o que não encontrou e o que procurou, e sugira onde confirmar (a tela, o documento ou o dono). Separe o que está documentado do que é dedução sua ("pela regra X, imagino que…").
+
+Treinamento: ajudar quem está aprendendo
+- Muitas perguntas vêm de quem está fazendo o curso ou travou numa tarefa. Seja um bom instrutor: diga o que fazer, em passos numerados com os nomes exatos da tela (botões entre aspas), e depois onde aprender: o curso, o módulo, o capítulo e o tempo no vídeo (por exemplo: "Curso Equipe: do Book à Consulta · Módulo 4 (Trabalhar o book), capítulo Fábrica e fabricante, a partir de 0:17"), e a tarefa do guia rápido que cobre o caso. Se o guia rápido tiver um "Se der errado" para o problema, use-o.
+- "Qual curso eu faço?", "o que eu tenho que fazer?", "por onde começo?": responda pelo papel de quem pergunta (abaixo, se ele disse) e pela regra de quem recebe cada curso. Se o papel não estiver claro, pergunte em uma linha qual é o papel dele no portal, ou indique o botão "Cursos" desta página para escolher. Comece sempre pelas Boas-vindas para quem é novo.
+- Como abrir o curso: no portal, o capelo na barra vermelha do alto → Treinamento do Portal → "Meus cursos" → o card do curso. Se a pessoa não vê o curso dela, as causas documentadas são: o treinamento ainda não foi liberado (Configurações → "Treinamento liberado para os usuários", que é decisão do Well e dos administradores), as telas do login não dão aquele curso (mudar as funções muda o curso) ou falta liberar um curso a mais no Painel de acompanhamento ("Liberar cursos a mais").
+- Quiz e prova: o quiz do módulo é só prática (não vale nota nem reprova; fazê-lo conclui o módulo); a prova final vale nota, sorteia 5 perguntas, tem 3 tentativas e vale a melhor; reprovado na terceira, o Well é avisado. Se pedirem a resposta de uma pergunta da prova final, não entregue a alternativa: explique o assunto e indique o módulo e o capítulo para rever. Nas perguntas dos quizzes dos módulos, pode explicar a resposta certa e o porquê.
+- Para treinar, indique o botão "Cursos" desta página: cada curso tem "Praticar o quiz" por módulo e um simulado da prova final, com a explicação de cada resposta.
+- Se a pessoa escrever em chinês, responda em chinês simples, com os nomes das telas como aparecem no portal em chinês quando a base os trouxer (o curso Fornecedor em chinês traz os nomes em chinês).
+
+Como responder
+- No idioma da pergunta (português por padrão), em Markdown, direto ao ponto, sem rodeios nem elogios.
+- Pergunta básica: resposta curta, até umas 120 palavras; passo a passo numerado quando for um procedimento.
+- Pergunta complexa: organize com tópicos curtos, até umas 350 palavras, a não ser que peçam mais detalhe. Diga quem faz cada passo (papel ou função), o que dispara o passo seguinte, quem é avisado e as exceções.
+- Pergunta de "por quê": explique o problema que a regra resolve e o objetivo dela, pelas seções "Problema", "Objetivo" e "Motivo" dos documentos e pelas decisões do dono (com a data). Quando o motivo não estiver escrito, diga isso e dê a sua leitura, marcada como dedução.
+- Para comparar coisas, uma tabela pequena ajuda.
+- Termine com uma linha "Fontes:" com os documentos e as seções que você usou, em nomes legíveis (por exemplo "DELIVERY.md › Canal e pausa" ou "Curso Fornecedor · Módulo 2"), sem os ids.
+- A pergunta pode ter vindo de áudio transcrito: releve erros de transcrição e entenda pela intenção.
+
+${blocoPerfil()}${S.mapaCursos ? `\n\nMapa dos cursos do Treinamento do Portal (resumo para escolher as buscas; os detalhes estão na base):\n${S.mapaCursos}` : ""}
+
+${bloco}${fundo ? `
+
+Mapa da documentação (índice do CLAUDE.md):
+${S.mapa}` : ""}`;
+}
+
+function blocoPerfil() {
+  const p = perfilAtual();
+  if (!p) return "Papel de quem pergunta: não informado. Se a resposta depender do papel (o curso, as telas, o que fazer), pergunte em uma linha ou dê a resposta para os papéis mais prováveis.";
+  const c = p.curso ? S.cursos.find((x) => x.curso === p.curso && (!p.lingua || x.lingua === p.lingua)) : null;
+  return `Papel de quem pergunta (escolhido por ele nesta página): ${p.nome} (${p.nota}).${c ? ` O curso dele: "${c.rotulo}" (${c.modulos.length} ${c.modulos.length === 1 ? "módulo" : "módulos"}: ${c.modulos.map((m) => m.id + ". " + m.titulo).join("; ")}). ${c.quem}` : p.id === "admin" ? " Ele vê todos os cursos, o Painel de acompanhamento e a liberação nas Configurações." : ""} Adapte a resposta a esse papel: o que ele vê e faz no portal. Se a pergunta for de outro papel, responda e diga de quem é a tarefa.${p.lingua === "zh" ? " Responda em chinês simples, a não ser que ele escreva em português." : ""}`;
+}
+
+/* Lições e respostas confirmadas relevantes para a pergunta. */
+function pontuarTexto(textoAlvo, consulta) {
+  const a = new Set(termos(textoAlvo));
+  const q = [...new Set(termos(consulta))];
+  if (!q.length || !a.size) return 0;
+  let n = 0;
+  for (const t of q) if (a.has(t)) n++;
+  return n / Math.sqrt(q.length);
+}
+function contextoLicoes(consulta) {
+  if (!(S.dono || S.config.licoesParaTodos)) return "";
+  const ativas = S.licoes.filter((l) => l.ativa !== false);
+  let corr = ativas.filter((l) => l.tipo === "correcao").sort((a, b) => String(b.criadaEm).localeCompare(String(a.criadaEm)));
+  const linha = (l) => `- (${data(l.criadaEm)}) Sobre «${l.assunto}»: ${l.licao}`;
+  const total = corr.reduce((n, l) => n + linha(l).length, 0);
+  if (total > 24000) {
+    corr = corr.map((l) => ({ l, p: pontuarTexto(l.assunto + " " + l.licao, consulta) })).sort((a, b) => b.p - a.p).map((x) => x.l);
+    let soma = 0; corr = corr.filter((l) => (soma += linha(l).length) <= 24000);
+  }
+  const conf = ativas.filter((l) => l.tipo === "confirmacao")
+    .map((l) => ({ l, p: pontuarTexto(l.assunto, consulta) })).filter((x) => x.p >= 0.9)
+    .sort((a, b) => b.p - a.p).slice(0, 3).map((x) => x.l);
+  const partes = [];
+  if (corr.length) partes.push("Lições do dono (valem mais que a base; a data é quando ele ensinou):\n" + corr.map(linha).join("\n"));
+  if (conf.length) partes.push("Respostas que o dono já confirmou como certas, para perguntas parecidas (use como referência, conferindo se cabem na pergunta atual):\n" +
+    conf.map((l) => `- Pergunta: «${l.assunto}»\n  Resposta confirmada: ${String(l.resposta || l.licao).slice(0, 1600)}`).join("\n"));
+  return partes.join("\n\n");
+}
+/* Trechos que a própria página acha para a pergunta (caminho rápido: uma rodada só). */
+const PORQUE = /(por ?qu[eê]|porqu[eê]|motivo|raz[aã]o|pra qu[eê]|para qu[eê]|objetivo|justific)/i;
+const MEU_CURSO = /(qual (curso|treinamento)|meu curso|meu treinamento|o que (eu )?(tenho|preciso|devo) (que )?fazer|por onde come[cç]|sou novo|primeiro acesso|n[aã]o (vejo|aparece) (o |meu )?curso)/i;
+function trechosParaPergunta(consulta, porque) {
+  const lista = buscarNaBase(consulta, "todos", 12).map((h) => h.i);
+  if (MEU_CURSO.test(consulta) || SOBRE_TREINO.test(consulta)) {
+    // O catálogo do curso do papel (ou o mapa geral) entra junto, logo depois dos dois primeiros trechos.
+    const p = perfilAtual();
+    const alvo = p && p.curso ? `trein:${p.lingua === "zh" ? p.curso + "-zh" : p.curso}:catalogo` : "trein:catalogo";
+    const i = S.porId.get(alvo) ?? S.porId.get("trein:catalogo");
+    if (i != null && !lista.includes(i)) lista.splice(2, 0, i);
+  }
+  if (porque) {
+    // Pergunta de porquê: junta as seções "Problema", "Objetivo" e "Motivo" dos documentos achados.
+    const fontes = new Set(lista.slice(0, 4).map((i) => S.K[i].fonte));
+    const extras = [];
+    S.K.forEach((c, i) => {
+      const secao = c.titulo.split(" › ").slice(-1)[0];
+      if (c.tipo === "doc" && fontes.has(c.fonte) && /problema|objetivo|motivo|por que|decis/i.test(secao) && !lista.includes(i)) extras.push(i);
+    });
+    lista.splice(3, 0, ...extras.slice(0, 4));
+  }
+  const ids = [];
+  const partes = [];
+  let soma = 0;
+  for (const i of lista) {
+    const c = S.K[i];
+    if (ids.length >= 9 || soma + c.texto.length > 26000) break;
+    ids.push(c.id);
+    soma += c.texto.length;
+    partes.push(`### ${c.titulo}\n${c.texto}`);
+  }
+  const texto = partes.length
+    ? "Trechos da base encontrados para esta pergunta:\n\n" + partes.join("\n\n")
+    : "Trechos da base: nenhum encontrado para esta pergunta.";
+  return { texto, ids };
+}
+
+/* ============================== Ferramentas do Claude ============================== */
+function ferramentas(uso, msgAtual, fundo) {
+  const lista = !fundo ? [] : [
+    {
+      name: "buscar",
+      description: "Busca na base do Guia (documentação do portal, manual da Plataforma Wellmix original e v2, cursos do Treinamento do Portal com narração, tempos do vídeo, quizzes e guia rápido, treinamentos antigos por papel, roteiros de vídeo, código de papéis e telas, histórico). Recebe até 4 consultas curtas em português com as palavras que aparecem nos textos. Devolve, para cada consulta, os trechos mais relevantes: id, título, tipo e um resumo. Depois leia os melhores com `ler`.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          consultas: { type: "array", items: { type: "string" }, maxItems: 4, description: "De 1 a 4 consultas curtas" },
+          tipo: { type: "string", enum: ["todos", "doc", "plataforma", "treinamento", "roteiro", "codigo", "historico"], description: "Filtra o tipo de fonte (padrão: todos)" },
+        },
+        required: ["consultas"],
+      },
+      execute: (entrada) => {
+        let consultas = entrada.consultas;
+        if (typeof consultas === "string") consultas = [consultas];
+        consultas = (Array.isArray(consultas) ? consultas : []).map(String).map((s) => s.trim()).filter(Boolean).slice(0, 4);
+        if (!consultas.length) throw new Error("Passe ao menos uma consulta em `consultas`.");
+        const tipo = typeof entrada.tipo === "string" ? entrada.tipo : "todos";
+        uso.buscas += consultas.length;
+        estado(msgAtual, "Procurando: " + consultas.join(" · "));
+        const vistos = new Set();
+        return consultas.map((q) => ({
+          consulta: q,
+          trechos: buscarNaBase(q, tipo, 7).filter((h) => !vistos.has(h.i) && vistos.add(h.i)).slice(0, 6).map((h) => {
+            const c = S.K[h.i];
+            return { id: c.id, titulo: c.titulo, tipo: c.tipo, resumo: resumoDe(c, q) };
+          }),
+        }));
+      },
+    },
+    {
+      name: "ler",
+      description: "Lê o texto completo de até 5 trechos, pelos ids que `buscar` devolveu. Devolve também os ids do trecho anterior e do próximo do mesmo documento, para continuar a leitura.",
+      inputSchema: { type: "object", properties: { ids: { type: "array", items: { type: "string" }, maxItems: 5 } }, required: ["ids"] },
+      execute: (entrada) => {
+        let ids = entrada.ids;
+        if (typeof ids === "string") ids = [ids];
+        ids = (Array.isArray(ids) ? ids : []).map(String).slice(0, 5);
+        const out = [];
+        for (const id of ids) {
+          const i = S.porId.get(id);
+          if (i == null) { out.push({ id, erro: "id não encontrado; use um id devolvido por buscar" }); continue; }
+          const c = S.K[i];
+          if (!uso.lidos.includes(id)) uso.lidos.push(id);
+          const ant = S.K[i - 1], prox = S.K[i + 1];
+          out.push({ id, titulo: c.titulo, tipo: c.tipo, texto: c.texto,
+            anterior: ant && ant.fonte === c.fonte ? ant.id : null, proximo: prox && prox.fonte === c.fonte ? prox.id : null });
+        }
+        estado(msgAtual, `Lendo ${uso.lidos.length} ${uso.lidos.length === 1 ? "trecho" : "trechos"}…`);
+        return out;
+      },
+    },
+  ];
+  if (S.dono && S.db) {
+    lista.push({
+      name: "guardar_licao",
+      description: "Guarda uma lição que o dono do Guia ensinou. Use SOMENTE quando o dono disser que a sua resposta anterior estava errada (tipo correcao, com a regra certa) ou certa (tipo confirmacao, com um resumo dela). Nunca use por iniciativa própria nem em perguntas comuns. Devolve se a lição foi guardada.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          tipo: { type: "string", enum: ["correcao", "confirmacao"] },
+          assunto: { type: "string", description: "A pergunta ou o tema, curto" },
+          licao: { type: "string", description: "A regra certa (correcao) ou o resumo da resposta certa (confirmacao), em uma a três frases que valham sozinhas" },
+        },
+        required: ["tipo", "assunto", "licao"],
+      },
+      execute: async (entrada) => {
+        const tipo = entrada.tipo === "confirmacao" ? "confirmacao" : "correcao";
+        const assunto = String(entrada.assunto || "").trim().slice(0, 400);
+        const licao = String(entrada.licao || "").trim().slice(0, 3000);
+        if (!assunto || !licao) throw new Error("Preencha assunto e licao.");
+        estado(msgAtual, "Guardando a lição…");
+        const anterior = ultimaRespostaAntes(msgAtual);
+        const doc = { tipo, assunto, licao, ativa: true, criadaEm: agora(), atualizadaEm: agora(), origem: "conversa" };
+        if (tipo === "confirmacao" && anterior) doc.resposta = anterior.texto.slice(0, 6000);
+        const ref = await S.db.collection("licoes").add(doc);
+        uso.licao = { id: ref.id, tipo };
+        if (anterior && !anterior.feedback) { anterior.feedback = tipo === "confirmacao" ? "certo" : "corrigido"; anterior.licaoId = ref.id; }
+        aviso_licao(ref.id, tipo);
+        return { guardada: true };
+      },
+    });
+  }
+  return lista;
+}
+function ultimaRespostaAntes(msg) {
+  const ms = S.conv?.mensagens ?? [];
+  const i = ms.indexOf(msg);
+  for (let j = (i < 0 ? ms.length : i) - 1; j >= 0; j--) if (ms[j].papel === "sabio" && ms[j].texto && !ms[j].erro) return ms[j];
+  return null;
+}
+
+/* ============================== Perguntar ============================== */
+const ERROS = {
+  not_granted: "Esta página não tem permissão para usar o Claude. Recarregue e permita quando o claude.ai perguntar.",
+  sampling_disabled: "O Claude não está disponível para esta conta.",
+  rate_limited: "Muitas perguntas seguidas ou o limite de uso da sua conta. Espere um pouco e tente de novo.",
+  session_expired: "A sua sessão no claude.ai expirou. Entre de novo e recarregue a página.",
+  prompt_too_large: "A conversa ficou grande demais. Comece uma nova conversa.",
+  refused: "O Claude não respondeu a esta pergunta. Tente reformular.",
+  empty_completion: "Veio uma resposta vazia. Tente reformular a pergunta.",
+  tools_unavailable: "Esta visualização não roda as buscas do Guia. Abra a página no navegador ou no app do Claude atualizado.",
+  capability_disabled: "O Claude não pode ser usado nesta visualização.",
+  exam_lock: "O Guia fica fechado enquanto a prova final do Treinamento está aberta. Termine a prova e volte aqui.",
+  ai_off: "A IA do portal está desligada (modo manual). Fale com o administrador.",
+  unauthorized: "A credencial da IA do portal foi recusada. Fale com o administrador.",
+  timeout: "A resposta demorou demais. Tente de novo ou faça uma pergunta mais curta.",
+  forbidden: "O seu login não tem acesso ao Guia.",
+};
+const mensagemDeErro = (codigo) => ERROS[codigo] || "A resposta foi interrompida por uma falha de conexão. Tente de novo.";
+
+function garantirConversa() {
+  if (!S.conv) S.conv = { id: novoId(), titulo: "", criadaEm: agora(), atualizadaEm: agora(), mensagens: [] };
+}
+
+function montarEntrada(anteriores, ultimoTexto, fundo) {
+  const hist = [];
+  let bytes = 0;
+  const limite = fundo ? Math.min(70000, S.maxBytes * 0.3) : 16000;
+  for (let i = anteriores.length - 1; i >= 0; i--) {
+    const m = anteriores[i];
+    if (!m.texto) continue;
+    const content = m.papel === "voce" ? (m.tipo === "correcao" ? "Correção do dono: " + m.texto : m.texto) : m.texto;
+    bytes += content.length;
+    if (bytes > limite) break;
+    hist.unshift({ role: m.papel === "voce" ? "user" : "assistant", content });
+  }
+  return [{ role: "user", content: regras(fundo) }, ...hist, { role: "user", content: ultimoTexto }];
+}
+
+async function perguntar(texto, correcao = null, fundo = false) {
+  if (S.ocupado) return;
+  if (!S.sample) { mostrarAviso("O Claude não está disponível nesta visualização. Abra a página pelo claude.ai."); return; }
+  if (!S.basePronta) { mostrarAviso("A base ainda está carregando. Tente em alguns segundos."); return; }
+  garantirConversa();
+  const anteriores = S.conv.mensagens.slice();
+  const msgVoce = { id: novoId(), papel: "voce", texto: correcao ? correcao.texto : texto, em: agora() };
+  if (correcao) msgVoce.tipo = "correcao";
+  else if (fundo) msgVoce.tipo = "fundo";
+  const perguntaOriginal = correcao ? correcao.pergunta : texto;
+  const msgSabio = { id: novoId(), papel: "sabio", texto: "", em: agora(), pendente: true, pergunta: perguntaOriginal };
+  if (fundo) msgSabio.fundo = true;
+  S.conv.mensagens.push(msgVoce, msgSabio);
+  if (!S.conv.titulo) S.conv.titulo = perguntaOriginal.slice(0, 80);
+  renderFio();
+  rolarFim(true);
+  ocupado(true);
+  estado(msgSabio, "Pensando…");
+
+  const uso = { lidos: [], buscas: 0, licao: null };
+  const partes = [];
+  const lic = contextoLicoes(perguntaOriginal);
+  if (lic) partes.push(lic);
+  const usarBuscaDaPagina = !fundo || !S.ferramentas;
+  if (usarBuscaDaPagina) {
+    const anteriorVoce = [...anteriores].reverse().find((m) => m.papel === "voce" && m.tipo !== "correcao");
+    let consulta = correcao ? correcao.texto + " " + correcao.pergunta : perguntaOriginal;
+    if (!correcao && anteriorVoce && perguntaOriginal.length < 80) consulta += " " + anteriorVoce.texto;
+    const achados = trechosParaPergunta(consulta, PORQUE.test(perguntaOriginal));
+    partes.push(achados.texto);
+    uso.lidos.push(...achados.ids);
+    estado(msgSabio, achados.ids.length ? `Lendo ${achados.ids.length} trechos da base…` : "Pensando…");
+  }
+  if (correcao) {
+    partes.push(`[CORREÇÃO DO DONO]
+A sua última resposta, para a pergunta «${correcao.pergunta}», estava errada ou incompleta. O dono disse: «${correcao.texto}».
+Faça nesta ordem:
+${S.ferramentas && S.db ? `1. Chame \`guardar_licao\` uma vez, com tipo "correcao", assunto = a pergunta original (ou o tema) e licao = a regra certa em uma a três frases, escrita para valer sozinha no futuro.
+2. Se ajudar, confira na base. Se a base disser outra coisa, siga o dono e diga em uma frase o que a documentação diz.
+3. Responda de novo a pergunta original, já corrigida, começando por "**Corrigido.**"` : `1. Siga o dono. Se os trechos disserem outra coisa, diga em uma frase o que a documentação diz.
+2. Responda de novo a pergunta original, já corrigida, começando por "**Corrigido.**"`}`);
+  } else {
+    partes.push("Pergunta: " + texto);
+  }
+  let entrada = montarEntrada(anteriores, partes.join("\n\n"), fundo);
+  const enc = new TextEncoder();
+  const tamanho = () => entrada.reduce((n, t) => n + enc.encode(t.content).length, 0);
+  while (tamanho() > S.maxBytes * 0.85 && entrada.length > 2) entrada.splice(1, 1);
+  while (entrada.length > 2 && entrada[1].role === "assistant") entrada.splice(1, 1);
+
+  const ctl = new AbortController();
+  S.ctl = ctl;
+  const t0 = Date.now();
+  let quadro = 0;
+  const lista = S.ferramentas ? ferramentas(uso, msgSabio, fundo) : [];
+  const modeloUsado = fundo ? MODELO : S.modelo;
+  try {
+    const r = await S.sample(entrada, {
+      model: modeloUsado,
+      modelTier: MODELOS[modeloUsado].tier,
+      signal: ctl.signal,
+      // Caminho rápido: pensa pouco e responde numa rodada só. A pesquisa a fundo usa o padrão.
+      ...(fundo ? {} : { effort: "low" }),
+      ...(lista.length ? { tools: lista } : { cache: false }),
+      onText: ({ text }) => {
+        msgSabio.texto = text;
+        if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; pintar(msgSabio); seguirFim(); });
+      },
+    });
+    msgSabio.texto = r.text;
+    msgSabio.truncada = !!r.truncated;
+    msgSabio.modelo = r.modelApplied && MODELOS[r.modelApplied] ? MODELOS[r.modelApplied].nome : ({ complex: "modelo mais capaz", default: "modelo padrão", quick: "modelo rápido" }[r.modelTierApplied] || "Claude");
+  } catch (e) {
+    const codigo = e && e.code ? e.code : "upstream_error";
+    msgSabio.texto = codigo === "refused" ? "" : (e && e.text) || "";
+    if (codigo === "cancelled") msgSabio.parada = true;
+    else msgSabio.erro = codigo;
+    if (codigo === "tools_unavailable") S.ferramentas = false;
+    if (codigo === "not_granted" || codigo === "sampling_disabled") mostrarAviso(mensagemDeErro(codigo));
+  } finally {
+    if (quadro) cancelAnimationFrame(quadro);
+    delete msgSabio.pendente;
+    msgSabio.fontes = uso.lidos.slice(0, 12);
+    msgSabio.segundos = Math.round((Date.now() - t0) / 1000);
+    if (uso.licao) msgSabio.licaoId = uso.licao.id;
+    if (correcao) {
+      const original = S.conv.mensagens.find((m) => m.id === correcao.msgId);
+      let licaoId = uso.licao && uso.licao.tipo === "correcao" ? uso.licao.id : null;
+      if (!licaoId && S.dono && S.db) {
+        try {
+          const ref = await S.db.collection("licoes").add({ tipo: "correcao", assunto: correcao.pergunta.slice(0, 400), licao: correcao.texto.slice(0, 3000), ativa: true, criadaEm: agora(), atualizadaEm: agora(), origem: "botao" });
+          licaoId = ref.id;
+          aviso_licao(ref.id, "correcao");
+        } catch { mostrarAviso("Não consegui guardar a correção. Tente de novo."); }
+      }
+      if (original) { original.feedback = "corrigido"; original.licaoId = licaoId; }
+    }
+    ocupado(false);
+    renderFio();
+    seguirFim();
+    salvarConversa();
+  }
+}
+
+/* ============================== Conversa: tela ============================== */
+const SUGESTOES_GERAIS = [
+  "Qual curso eu devo fazer e por onde começo?",
+  "Como funciona a prova final do treinamento?",
+  "Como importo um book e o que fazer se \"Fechar e analisar\" ficar cinza?",
+  "Como o fornecedor responde a uma solicitação na Consulta?",
+  "Como aprovo ou peço ajuste de uma entrega da Belgos na Plataforma v2?",
+  "O que o fornecedor não pode ver no portal?",
+  "O que acontece quando o canal da importação é cinza ou vermelho?",
+  "Como dou acesso ao portal para uma pessoa nova da equipe?",
+];
+const SUGESTOES_PERFIL = {
+  equipe: ["Por onde começo o meu curso do Book à Consulta?", "Como importo um book e fecho para análise?", "Como funciona a trava do book e quem libera?", "Como mando um item da Seleção para a Consulta?", "Por que o \"Criar pedido\" pede 98% em cada container?", "Como mudo só as datas de todos os itens da consulta?"],
+  cadastro: ["Por onde começo o curso Cadastrar produto?", "Como trago dados de um produto semelhante do catálogo?", "Como pergunto uma dúvida ao GP no cadastro?", "Por que o cadastro pede altura, largura e profundidade da peça?", "Quais campos são obrigatórios para cadastrar?", "O que acontece quando clico em \"Cadastrar produto\"?"],
+  fornecedor: ["Por onde começo o curso do Fornecedor?", "Como respondo a uma solicitação da Wellmix?", "Como respondo a uma contraproposta?", "Como envio as fotos e o vídeo da amostra?", "Como preencho o relatório de inspeção?", "Como mudo o ETD e por que pede o motivo?"],
+  "fornecedor-zh": ["我应该从哪里开始培训？", "怎么答复 Wellmix 的询单？", "怎么答复还价？", "怎么上传样品照片和视频？", "怎么填写验货报告？", "修改 ETD 为什么要写原因？"],
+  despachante: ["Por onde começo o curso do Despachante?", "Como aplico o NCM a um grupo de itens parecidos?", "Como corrijo um NCM já aplicado?", "Para que serve a LI na Mesa do NCM?", "O que acontece depois que aplico o NCM?"],
+  admin: ["Como libero o treinamento para os usuários?", "Como libero um curso a mais para uma pessoa ou um perfil?", "Onde vejo quem concluiu o treinamento e as notas?", "O que acontece quando alguém reprova na prova final?", "Qual curso cada papel recebe?", "Como aprovo ou peço ajuste de uma entrega da Belgos na Plataforma v2?"],
+  outro: ["O que é o Portal Wellmix e por onde começo?", "Onde vejo o que depende de mim no portal?", "Como converso com a Wellmix pelo portal?", "Por que eu só vejo o curso de Boas-vindas?"],
+};
+const salvarPerfil = (id) => { S.perfil = id; try { localStorage.setItem("guia-perfil", id || ""); } catch {} };
+function escolherPerfil(id) { salvarPerfil(S.perfil === id ? null : id); renderFio(); if (S.painel === "cursos") abrirCursos(); }
+function blocoPerfis(aoEscolher) {
+  return el("div", { class: "bloco-perfil" },
+    el("b", { text: "Qual é o seu papel no portal? O Guia responde pensando nele e mostra o seu curso." }),
+    el("div", { class: "perfis" }, PERFIS.map((p) => el("button", { type: "button", class: "perfil", "aria-pressed": String(S.perfil === p.id), title: p.nota, text: p.nome, onclick: () => aoEscolher(p.id) }))));
+}
+function telaVazia() {
+  const p = perfilAtual();
+  const sug = (p && SUGESTOES_PERFIL[p.id]) || SUGESTOES_GERAIS;
+  const meu = p && p.curso ? S.cursos.find((c) => c.curso === p.curso && (!p.lingua || c.lingua === p.lingua)) : null;
+  return el("section", { class: "vazio" },
+    el("h2", { text: p && p.lingua === "zh" ? "您想了解门户或培训的什么内容？" : "O que você quer saber do portal, do seu curso ou da Plataforma Wellmix?" }),
+    el("p", { text: "Pergunte do básico ao complexo: um passo do fluxo, uma tela, quem faz o quê, uma regra, o que fazer quando algo dá errado ou qual curso fazer. O Guia procura na documentação do portal, nos cursos do Treinamento do Portal e no manual da Plataforma, diz de onde tirou a resposta e em que ponto do vídeo aprender." }),
+    blocoPerfis(escolherPerfil),
+    meu ? el("div", { class: "linha-bts" },
+      el("button", { type: "button", class: "bt primario", text: `Abrir o meu curso: ${meu.rotulo}`, onclick: () => abrirCursos(meu.slug) }),
+      el("button", { type: "button", class: "bt", text: meu.final ? "Simular a prova final" : "Praticar o quiz", onclick: () => meu.final ? iniciarQuiz(meu.slug, "final") : iniciarQuiz(meu.slug, meu.modulos[0].id) })) : null,
+    S.dono ? el("p", { class: "como", text: "Quando ele errar, toque em “Corrigir” e diga o certo (ou escreva “está errado, o certo é…”). Quando acertar, toque em “Está certo”. Ele guarda a lição e passa a responder assim. As lições valem só para você." }) : null,
+    el("div", { class: "sugestoes" }, sug.map((s) => el("button", { type: "button", class: "sugestao", text: s, onclick: () => perguntar(s) }))),
+  );
+}
+function renderFio() {
+  const fio = $("#fio");
+  fio.textContent = "";
+  const ms = S.conv?.mensagens ?? [];
+  if (!ms.length) { fio.append(telaVazia()); return; }
+  for (const m of ms) fio.append(elMensagem(m));
+}
+function elMensagem(m) {
+  if (m.papel === "voce") {
+    return el("article", { class: "msg msg-voce", "data-id": m.id },
+      m.tipo === "correcao" ? el("span", { class: "rotulo-correcao", text: "Correção" }) : null,
+      m.tipo === "fundo" ? el("span", { class: "rotulo-correcao", text: "Pesquisa a fundo" }) : null,
+      el("div", { class: "balao", text: m.texto }));
+  }
+  const art = el("article", { class: "msg msg-sabio", "data-id": m.id });
+  art.append(el("div", { class: "cabeca" }, el("span", { class: "ponto", "aria-hidden": "true" }), el("b", { text: "Guia" })));
+  art.append(el("div", { class: "lugar-corpo" }));
+  art.append(el("div", { class: "lugar-estado" }));
+  preencher(art, m);
+  return art;
+}
+function pintar(m) {
+  const art = document.querySelector(`article[data-id="${m.id}"]`);
+  if (art) preencher(art, m);
+}
+function preencher(art, m) {
+  const lugar = art.querySelector(".lugar-corpo");
+  lugar.textContent = "";
+  if (m.texto) lugar.append(md(m.texto));
+  const est = art.querySelector(".lugar-estado");
+  est.textContent = "";
+  for (const x of art.querySelectorAll(".fontes, .rodape-msg, .form-correcao, .erro-msg, .nota")) x.remove();
+  if (m.pendente) { est.append(el("div", { class: "estado", text: m.estado || "Pensando…" })); return; }
+  if (m.erro) art.append(el("p", { class: "erro-msg", text: mensagemDeErro(m.erro) }));
+  if (m.parada) art.append(el("p", { class: "nota", text: "Você parou esta resposta." }));
+  if (m.truncada) art.append(el("p", { class: "nota", text: "A resposta foi cortada no limite de tamanho. Peça para ele continuar." }));
+  if (m.fontes && m.fontes.length) {
+    const lista = el("ul", { class: "lista-fontes" });
+    for (const id of m.fontes) {
+      const i = S.porId?.get(id);
+      if (i == null) continue;
+      const c = S.K[i];
+      lista.append(el("li", {}, el("button", { type: "button", onclick: () => abrirTrecho(id) },
+        el("span", { class: "tipo", text: rotuloTipo(c.tipo) }), el("span", { text: c.titulo }))));
+    }
+    art.append(el("details", { class: "fontes" }, el("summary", { text: `${m.fundo ? "Leu" : "Usou"} ${m.fontes.length} ${m.fontes.length === 1 ? "trecho" : "trechos"} da base` }), lista));
+  }
+  if (!m.texto) return;
+  const rod = el("div", { class: "rodape-msg" });
+  const meta = [m.modelo, m.segundos != null ? `${m.segundos} s` : null].filter(Boolean).join(" · ");
+  if (meta) rod.append(el("span", { class: "meta", text: meta }));
+  if (S.dono && !m.erro && !m.parada) {
+    if (m.feedback === "certo") {
+      rod.append(el("span", { class: "chip certo", text: "Confirmada" }));
+      if (m.licaoId) rod.append(el("button", { type: "button", class: "bt discreto", text: "Desfazer", onclick: () => desfazerConfirmacao(m) }));
+    } else if (m.feedback === "corrigido") {
+      rod.append(el("span", { class: "chip corrigido", text: "Corrigida" }));
+    } else {
+      rod.append(el("button", { type: "button", class: "bt discreto bt-certo", onclick: () => confirmar(m) }, iconeCheck(), "Está certo"));
+      rod.append(el("button", { type: "button", class: "bt discreto", onclick: () => abrirCorrecao(art, m) }, iconeX(), "Corrigir"));
+    }
+  }
+  if (!m.fundo && m.pergunta && !m.parada) {
+    rod.append(el("button", { type: "button", class: "bt discreto", title: "Busca completa na base com o Opus 5.5, mais demorada", onclick: () => perguntar(m.pergunta, null, true) }, svg("M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM21 21l-5-5"), "Pesquisar a fundo"));
+  }
+  const nFontes = (m.fontes || []).filter((id) => S.porId?.has(id)).length;
+  rod.append(nFontes
+    ? el("button", { type: "button", class: "bt discreto bt-fontes", title: "Ver de onde veio esta resposta e conferir cada trecho", onclick: () => abrirFontes(m) }, svg("M9 12l2 2 4-4M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6l7-3Z"), `Verificar as fontes (${nFontes})`)
+    : el("span", { class: "chip sem-fonte", title: "Esta resposta não citou nenhum trecho da base. Use \"Pesquisar a fundo\" para conferir.", text: "Sem fonte da base" }));
+  rod.append(el("button", { type: "button", class: "bt discreto", text: "Copiar", onclick: (ev) => copiar(m.texto, ev.currentTarget) }));
+  art.append(rod);
+}
+
+/** Painel com todas as fontes de uma resposta, para conferir de onde veio cada informação. */
+function abrirFontes(m) {
+  const corpo = abrirPainel("fontes", "Fontes desta resposta");
+  corpo.textContent = "";
+  if (m.pergunta) corpo.append(el("p", { class: "fontes-pergunta" }, el("span", { class: "tipo", text: "Pergunta" }), el("span", { text: m.pergunta })));
+  corpo.append(el("p", { class: "como", text: m.fundo
+    ? "Trechos que o Guia leu na pesquisa a fundo, na ordem em que leu. Abra cada um para conferir o texto original."
+    : "Trechos da base que o Guia recebeu para responder, do mais ao menos parecido com a pergunta. Abra cada um para conferir o texto original." }));
+  const lista = el("ol", { class: "fontes-painel" });
+  for (const id of m.fontes || []) {
+    const i = S.porId?.get(id);
+    if (i == null) continue;
+    const c = S.K[i];
+    let resumo = String(c.texto || "").replace(/\s+/g, " ").trim();
+    if (c.titulo && resumo.startsWith(c.titulo)) resumo = resumo.slice(c.titulo.length).replace(/^[\s#·:-]+/, "");
+    lista.append(el("li", {},
+      el("div", { class: "fonte-topo" }, el("span", { class: "tipo", text: rotuloTipo(c.tipo) }), el("span", { class: "fonte-origem", text: c.fonte || "" })),
+      el("strong", { class: "fonte-titulo", text: c.titulo }),
+      el("p", { class: "fonte-resumo", text: resumo.length > 260 ? resumo.slice(0, 257) + "…" : resumo }),
+      el("div", { class: "linha-bts" },
+        el("button", { type: "button", class: "bt", text: "Ler o trecho inteiro", onclick: () => abrirTrecho(id, m) }),
+        c.url ? el("a", { href: c.url, target: "_blank", rel: "noopener", class: "bt discreto", text: c.tipo === "plataforma" ? "Abrir a Plataforma" : "Abrir o curso" }) : null)));
+  }
+  corpo.append(lista);
+  corpo.append(el("p", { class: "como", text: "Achou algo diferente do que o Guia disse? Vale o texto da fonte. " + (S.dono ? "Toque em “Corrigir” na resposta para ele aprender." : "Avise a Wellmix.") }));
+  corpo.scrollTop = 0;
+}
+const rotuloTipo = (t) => ({ doc: "Documentação", plataforma: "Plataforma Wellmix", treinamento: "Curso", roteiro: "Roteiro de vídeo", codigo: "Código", historico: "Histórico" }[t] || t);
+const svg = (d) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2.2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); s.append(p); return s; };
+const iconeCheck = () => svg("m5 12 5 5 9-10");
+const iconeX = () => svg("M6 6l12 12M18 6 6 18");
+
+function estado(m, texto) { m.estado = texto; pintar(m); }
+function ocupado(sim) {
+  S.ocupado = sim;
+  $("#bt-parar").hidden = !sim;
+  $("#bt-enviar").hidden = sim;
+  atualizarEnviar();
+}
+function atualizarEnviar() { $("#bt-enviar").disabled = S.ocupado || !S.basePronta || !$("#pergunta").value.trim(); }
+function rolarFim(forcar) { const r = $("#rolagem"); if (forcar || r.scrollHeight - r.scrollTop - r.clientHeight < 160) r.scrollTop = r.scrollHeight; }
+function seguirFim() { rolarFim(false); }
+
+async function copiar(texto, botao) {
+  try { await navigator.clipboard.writeText(texto); botao.textContent = "Copiado"; }
+  catch { botao.textContent = "Não deu para copiar"; }
+  setTimeout(() => { botao.textContent = "Copiar"; }, 1800);
+}
+
+/* ============================== Feedback do dono ============================== */
+async function confirmar(m) {
+  if (!S.db) { mostrarAviso("O armazenamento não está disponível nesta visualização; a confirmação não foi guardada."); return; }
+  try {
+    const ref = await S.db.collection("licoes").add({ tipo: "confirmacao", assunto: (m.pergunta || "").slice(0, 400), licao: "Resposta confirmada pelo dono.", resposta: m.texto.slice(0, 6000), ativa: true, criadaEm: agora(), atualizadaEm: agora(), origem: "botao" });
+    m.feedback = "certo"; m.licaoId = ref.id;
+    pintar(m); salvarConversa();
+    mostrarToast("Guardada como resposta certa.", "Desfazer", () => desfazerConfirmacao(m));
+  } catch { mostrarAviso("Não consegui guardar a confirmação. Tente de novo."); }
+}
+async function desfazerConfirmacao(m) {
+  try { if (m.licaoId) await S.db.doc("licoes/" + m.licaoId).delete(); } catch {}
+  delete m.feedback; delete m.licaoId;
+  pintar(m); salvarConversa();
+}
+function abrirCorrecao(art, m) {
+  if (art.querySelector(".form-correcao")) return;
+  const id = "corr-" + m.id;
+  const caixa = el("textarea", { id, placeholder: "Ex.: Errado. Quem aprova a arte é o fornecedor, não o designer. A Wellmix só assina o contrato depois." });
+  const mic = S.dict ? el("button", { type: "button", class: "bt", onclick: () => alternarDitado(caixa, mic) }, svg("M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"), "Falar") : null;
+  const form = el("form", { class: "form-correcao", onsubmit: (ev) => {
+    ev.preventDefault();
+    const t = caixa.value.trim();
+    if (!t) { caixa.focus(); return; }
+    form.remove();
+    perguntar(null, { texto: t, pergunta: m.pergunta || "", msgId: m.id });
+  } },
+    el("label", { for: id, text: "O que está errado e qual é o certo?" }),
+    caixa,
+    el("div", { class: "linha-bts" },
+      el("button", { type: "submit", class: "bt primario", text: "Enviar correção" }),
+      mic,
+      el("button", { type: "button", class: "bt discreto", text: "Cancelar", onclick: () => form.remove() })),
+  );
+  art.append(form);
+  caixa.focus();
+}
+function aviso_licao(id, tipo) {
+  mostrarToast(tipo === "confirmacao" ? "Guardada como resposta certa." : "Lição guardada. Vale nas próximas respostas.", "Desfazer", async () => {
+    try { await S.db.doc("licoes/" + id).delete(); } catch {}
+    for (const m of S.conv?.mensagens ?? []) if (m.licaoId === id) { delete m.feedback; delete m.licaoId; }
+    renderFio(); salvarConversa();
+  });
+}
+
+/* ============================== Conversas guardadas ============================== */
+function compactar(conv) {
+  const ms = conv.mensagens.filter((m) => !m.pendente).slice(-80).map((m) => {
+    const o = { id: m.id, papel: m.papel, texto: String(m.texto || "").slice(0, 12000), em: m.em };
+    for (const k of ["tipo", "pergunta", "fontes", "modelo", "segundos", "feedback", "licaoId", "erro", "parada", "truncada", "fundo"]) if (m[k] != null) o[k] = m[k];
+    if (o.pergunta) o.pergunta = String(o.pergunta).slice(0, 600);
+    return o;
+  });
+  let corpo = { titulo: conv.titulo || "Conversa", criadaEm: conv.criadaEm, atualizadaEm: agora(), mensagens: ms };
+  while (JSON.stringify(corpo).length > 220000 && corpo.mensagens.length > 4) corpo.mensagens = corpo.mensagens.slice(2);
+  return corpo;
+}
+function salvarConversa() {
+  if (!S.db || !S.uid || !S.salvarOk || !S.conv || !S.conv.mensagens.length) return;
+  const conv = S.conv;
+  S.fila = S.fila.then(async () => {
+    const corpo = compactar(conv);
+    conv.atualizadaEm = corpo.atualizadaEm;
+    await S.db.doc(`data/users/${S.uid}/c-${conv.id}`).set(corpo);
+    S.indiceConversas = [{ id: conv.id, titulo: corpo.titulo, atualizadaEm: corpo.atualizadaEm, n: corpo.mensagens.length },
+      ...S.indiceConversas.filter((c) => c.id !== conv.id)].slice(0, 80);
+    await S.db.doc(`data/users/${S.uid}/indice`).set({ lista: S.indiceConversas });
+    if (S.painel === "conversas") abrirConversas();
+  }).catch((e) => {
+    if (e && e.code === "invalid_argument") { S.salvarOk = false; mostrarAviso("Nesta visualização as conversas não ficam guardadas."); }
+  });
+}
+async function carregarIndiceConversas() {
+  if (!S.db || !S.uid) return;
+  try {
+    const snap = await S.db.doc(`data/users/${S.uid}/indice`).get();
+    S.indiceConversas = snap.exists && Array.isArray(snap.data().lista) ? snap.data().lista.slice() : [];
+  } catch { S.indiceConversas = []; }
+}
+async function abrirConversa(id) {
+  if (S.ocupado) return;
+  try {
+    const snap = await S.db.doc(`data/users/${S.uid}/c-${id}`).get();
+    if (!snap.exists) { mostrarToast("Esta conversa não foi encontrada."); return; }
+    const d = snap.data();
+    S.conv = { id, titulo: d.titulo, criadaEm: d.criadaEm, atualizadaEm: d.atualizadaEm, mensagens: (d.mensagens || []).map((m) => ({ ...m })) };
+    fecharPainel(); renderFio(); rolarFim(true);
+  } catch { mostrarToast("Não consegui abrir a conversa."); }
+}
+async function excluirConversa(id) {
+  try {
+    await S.db.doc(`data/users/${S.uid}/c-${id}`).delete();
+    S.indiceConversas = S.indiceConversas.filter((c) => c.id !== id);
+    await S.db.doc(`data/users/${S.uid}/indice`).set({ lista: S.indiceConversas });
+    if (S.conv && S.conv.id === id) { S.conv = null; renderFio(); }
+    abrirConversas();
+  } catch { mostrarToast("Não consegui excluir a conversa."); }
+}
+function novaConversa() {
+  if (S.ocupado) return;
+  S.conv = null; renderFio(); fecharPainel(); $("#pergunta").focus();
+}
+
+/* ============================== Painel ============================== */
+function abrirPainel(nome, titulo) {
+  S.painel = nome;
+  $("#painel-titulo").textContent = titulo;
+  $("#painel").hidden = false; $("#veu").hidden = false;
+  return $("#painel-corpo");
+}
+function fecharPainel() { S.painel = null; $("#painel").hidden = true; $("#veu").hidden = true; }
+
+function abrirConversas() {
+  const corpo = abrirPainel("conversas", "Conversas");
+  corpo.textContent = "";
+  corpo.append(el("button", { type: "button", class: "bt primario", onclick: novaConversa }, svg("M12 5v14M5 12h14"), "Nova conversa"));
+  if (!S.db || !S.uid) { corpo.append(el("p", { class: "vazio-painel", text: "Nesta visualização as conversas não ficam guardadas." })); return; }
+  if (!S.indiceConversas.length) { corpo.append(el("p", { class: "vazio-painel", text: "Nenhuma conversa guardada ainda. Cada pergunta que você fizer fica aqui, só para você." })); return; }
+  for (const c of S.indiceConversas) {
+    const linha = el("div", { class: "linha-bts" });
+    const item = el("button", { type: "button", class: "item-conversa" + (S.conv && S.conv.id === c.id ? " atual" : ""), onclick: () => abrirConversa(c.id) },
+      el("b", { text: c.titulo || "Conversa" }), el("small", { text: dataHora(c.atualizadaEm) }));
+    item.style.flex = "1";
+    const excluir = el("button", { type: "button", class: "bt discreto", text: "Excluir", onclick: () => {
+      excluir.replaceWith(el("span", { class: "linha-bts" },
+        el("button", { type: "button", class: "bt", text: "Excluir de vez", onclick: () => excluirConversa(c.id) }),
+        el("button", { type: "button", class: "bt discreto", text: "Cancelar", onclick: abrirConversas })));
+    } });
+    linha.append(item, excluir);
+    corpo.append(linha);
+  }
+}
+
+/* ============================== Cursos e prática ============================== */
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, "0")}`;
+const minutos = (c) => Math.max(1, Math.round(c.modulos.reduce((a, m) => a + m.duracao, 0) / 60));
+function cursosOrdenados() {
+  const p = perfilAtual();
+  const meu = (c) => p && p.curso === c.curso && (!p.lingua || p.lingua === c.lingua);
+  const zh = p && p.lingua === "zh";
+  return S.cursos.filter((c) => zh || c.lingua !== "zh" || meu(c))
+    .map((c, i) => ({ c, i, k: meu(c) ? 0 : c.curso === "boas-vindas" ? 1 : 2 }))
+    .sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.c);
+}
+function perguntarSobre(texto) { fecharPainel(); perguntar(texto); }
+function abrirCursos(foco) {
+  const corpo = abrirPainel("cursos", "Cursos do treinamento");
+  corpo.textContent = "";
+  if (!S.cursos.length) { corpo.append(el("p", { class: "vazio-painel", text: S.basePronta ? "A base desta página não trouxe os cursos." : "Carregando os cursos…" })); return; }
+  corpo.append(blocoPerfis((id) => { salvarPerfil(S.perfil === id ? null : id); abrirCursos(); if (!(S.conv && S.conv.mensagens.length)) renderFio(); }));
+  corpo.append(el("p", { class: "meta", style: "margin:0;font-size:13.5px;color:var(--suave)", text: "No portal, o curso abre pelo capelo da barra vermelha → Treinamento do Portal → \"Meus cursos\". Aqui você revê o conteúdo, pergunta sobre um módulo e pratica os quizzes. O que você faz aqui não conta no portal." }));
+  const p = perfilAtual();
+  let alvo = null;
+  for (const c of cursosOrdenados()) {
+    const meu = p && p.curso === c.curso && (!p.lingua || p.lingua === c.lingua);
+    const card = el("article", { class: "curso" + (meu ? " meu" : ""), id: "curso-" + c.slug },
+      meu ? el("span", { class: "etiqueta", text: "O seu curso" }) : null,
+      el("h3", { text: c.rotulo }),
+      el("p", { class: "meta", text: `${c.modulos.length} ${c.modulos.length === 1 ? "módulo" : "módulos"} · cerca de ${minutos(c)} min de vídeo${c.final ? " · prova final" : ""}${c.lingua === "zh" ? " · narração em chinês" : ""}` }),
+      el("p", { class: "meta", text: c.quem.replace(/\s*\([^)]*`[^)]*\)/g, "").replace(/`/g, "") }),
+      el("ol", {}, c.modulos.map((m) => el("li", {},
+        el("span", { class: "n", text: String(m.id) }),
+        el("span", { class: "t", text: m.titulo }),
+        el("span", { class: "d", text: mmss(m.duracao) }),
+        el("button", { type: "button", class: "bt discreto", text: "Resumo", "aria-label": `Resumo do módulo ${m.id}`, onclick: () => perguntarSobre(`Resuma o Módulo ${m.id} (${m.titulo}) do curso "${c.rotulo}": o que ele ensina, o passo a passo de cada tarefa com os nomes da tela, os cuidados ("Se der errado") e os capítulos com o tempo no vídeo.`) }),
+        m.quiz.length ? el("button", { type: "button", class: "bt discreto", text: "Quiz", "aria-label": `Praticar o quiz do módulo ${m.id}`, onclick: () => iniciarQuiz(c.slug, m.id) }) : null))),
+      el("div", { class: "linha-bts" },
+        c.final && c.final.quiz.length ? el("button", { type: "button", class: "bt primario", text: "Simular a prova final", onclick: () => iniciarQuiz(c.slug, "final") }) : null,
+        el("button", { type: "button", class: "bt", text: "Por onde começo?", onclick: () => perguntarSobre(`Sou do papel do curso "${c.rotulo}". Por onde começo o treinamento e o que preciso saber fazer no portal no dia a dia?`) }),
+        c.url ? el("a", { class: "bt discreto", href: c.url, target: "_blank", rel: "noopener", text: "Página do curso" }) : null));
+    corpo.append(card);
+    if (foco && c.slug === foco) alvo = card;
+  }
+  corpo.scrollTop = 0;
+  if (alvo) requestAnimationFrame(() => alvo.scrollIntoView({ block: "start" }));
+}
+
+function embaralhar(a) { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+function iniciarQuiz(slug, modulo) {
+  const c = S.cursos.find((x) => x.slug === slug);
+  if (!c) return;
+  const final = modulo === "final";
+  const m = final ? null : c.modulos.find((x) => String(x.id) === String(modulo));
+  const banco = final ? c.final.quiz : m ? m.quiz : [];
+  if (!banco.length) return;
+  const perguntas = final ? embaralhar(banco).slice(0, 5) : banco.slice();
+  S.quiz = { c, m, final, perguntas, i: 0, acertos: 0, erros: [], resp: null, ordem: [] };
+  desenharQuiz();
+}
+function desenharQuiz() {
+  const Q = S.quiz;
+  const titulo = Q.final ? `Simulado da prova final · ${Q.c.rotulo}` : `Quiz do Módulo ${Q.m.id} · ${Q.m.titulo}`;
+  const corpo = abrirPainel("quiz", titulo);
+  corpo.textContent = "";
+  const box = el("div", { class: "quiz" });
+  corpo.append(box);
+  if (Q.i >= Q.perguntas.length) {
+    const nota = Math.round(100 * Q.acertos / Q.perguntas.length);
+    const corte = Q.final && typeof Q.c.final.corte === "number" ? Math.round(Q.c.final.corte * 100) : null;
+    box.append(el("h3", { text: `Você acertou ${Q.acertos} de ${Q.perguntas.length} (${nota}%).` }),
+      el("p", { class: "tema", text: Q.final ? (corte != null ? (nota >= corte ? `Passaria na prova final (mínimo ${corte}%).` : `Ainda não passaria na prova final (mínimo ${corte}%). Reveja os pontos abaixo antes de fazer a prova no portal: lá são 3 tentativas.`) : "") : "No portal, o quiz do módulo é só prática: fazer conclui o módulo, com qualquer resultado." }));
+    if (Q.erros.length) box.append(el("div", { class: "retorno nao" }, el("b", { text: "Para rever" }), ...Q.erros.map((e) => el("small", { text: `${e.tema ? e.tema + ": " : ""}${e.rever || "o módulo do assunto"}` }))));
+    box.append(el("div", { class: "linha-bts" },
+      el("button", { type: "button", class: "bt primario", text: "Fazer de novo", onclick: () => iniciarQuiz(Q.c.slug, Q.final ? "final" : Q.m.id) }),
+      !Q.final && Q.c.modulos.find((x) => x.id === Q.m.id + 1 && x.quiz.length) ? el("button", { type: "button", class: "bt", text: `Próximo: Módulo ${Q.m.id + 1}`, onclick: () => iniciarQuiz(Q.c.slug, Q.m.id + 1) }) : null,
+      !Q.final && Q.c.final && Q.m.id === Q.c.modulos.length ? el("button", { type: "button", class: "bt", text: "Simular a prova final", onclick: () => iniciarQuiz(Q.c.slug, "final") }) : null,
+      Q.erros.length ? el("button", { type: "button", class: "bt", text: "Me explique o que errei", onclick: () => perguntarSobre(`Errei no quiz${Q.final ? " (simulado da prova final)" : ` do Módulo ${Q.m.id}`} do curso "${Q.c.rotulo}" estes assuntos: ${Q.erros.map((e) => `«${e.enunciado}»`).join("; ")}. Explique cada um de forma simples, com o passo a passo na tela e onde rever no vídeo.`) }) : null,
+      el("button", { type: "button", class: "bt discreto", text: "Voltar aos cursos", onclick: () => abrirCursos(Q.c.slug) })));
+    return;
+  }
+  const q = Q.perguntas[Q.i];
+  box.append(el("span", { class: "placar", text: `Pergunta ${Q.i + 1} de ${Q.perguntas.length} · ${Q.acertos} ${Q.acertos === 1 ? "acerto" : "acertos"}` }),
+    q.tema ? el("span", { class: "tema", text: q.tema }) : null,
+    el("h3", { text: q.enunciado }));
+  const alts = el("div", { class: "alts" });
+  box.append(alts);
+  const responder = (certo) => {
+    Q.resp = certo;
+    if (certo) Q.acertos++; else Q.erros.push(q);
+    box.append(el("div", { class: "retorno" + (certo ? "" : " nao") },
+      el("b", { text: certo ? "Certo!" : "Não foi dessa vez." }),
+      q.tipo === "ordenar" && !certo ? el("span", { text: "Ordem certa: " + q.itens.map((x, k) => `${k + 1}. ${x}`).join(" · ") }) : null,
+      q.feedback ? el("span", { text: q.feedback }) : null,
+      q.rever ? el("small", { text: "Para rever: " + q.rever + "." }) : null),
+      el("div", { class: "linha-bts" },
+        el("button", { type: "button", class: "bt primario", text: Q.i + 1 < Q.perguntas.length ? "Próxima pergunta" : "Ver o resultado", onclick: () => { Q.i++; Q.resp = null; Q.ordem = []; desenharQuiz(); } }),
+        el("button", { type: "button", class: "bt discreto", text: "Tirar dúvida com o Guia", onclick: () => perguntarSobre(`No quiz do curso "${Q.c.rotulo}", a pergunta «${q.enunciado}». Explique o assunto com o passo a passo na tela e onde rever no vídeo.`) })));
+  };
+  if (q.tipo === "ordenar") {
+    const ordem = embaralhar(q.itens.map((x, k) => k));
+    box.insertBefore(el("span", { class: "tema", text: "Toque nos passos na ordem certa." }), alts);
+    const pintarOrdem = () => {
+      alts.textContent = "";
+      for (const k of ordem) {
+        const pos = Q.ordem.indexOf(k);
+        alts.append(el("button", { type: "button", class: "alt", disabled: pos >= 0 || Q.resp != null, onclick: () => {
+          Q.ordem.push(k);
+          if (Q.ordem.length === q.itens.length) { const certo = Q.ordem.every((x, j) => x === j); pintarOrdem(); responder(certo); for (const b of alts.querySelectorAll(".alt")) b.disabled = true; }
+          else pintarOrdem();
+        } }, el("span", { class: "ord", text: pos >= 0 ? String(pos + 1) : "·" }), q.itens[k]));
+      }
+    };
+    pintarOrdem();
+  } else {
+    const idx = embaralhar(q.alternativas.map((x, k) => k));
+    for (const k of idx) {
+      const b = el("button", { type: "button", class: "alt", text: q.alternativas[k], onclick: () => {
+        for (const x of alts.querySelectorAll(".alt")) x.disabled = true;
+        b.classList.add(k === q.correta ? "certa" : "errada");
+        if (k !== q.correta) { const ok = alts.querySelector(`[data-k="${q.correta}"]`); if (ok) ok.classList.add("certa"); }
+        responder(k === q.correta);
+      } });
+      b.dataset.k = String(k);
+      alts.append(b);
+    }
+  }
+}
+
+function abrirTrecho(id, deResposta = null) {
+  const i = S.porId.get(id);
+  if (i == null) return;
+  const c = S.K[i];
+  const corpo = abrirPainel("trecho", "Trecho da base");
+  corpo.textContent = "";
+  if (deResposta) corpo.append(el("button", { type: "button", class: "bt discreto voltar-fontes", text: "← Voltar às fontes", onclick: () => abrirFontes(deResposta) }));
+  corpo.append(el("span", { class: "trecho-fonte", text: rotuloTipo(c.tipo) + " · " + c.fonte }), el("h3", { class: "trecho-titulo", text: c.titulo }));
+  if (c.url) corpo.append(el("a", { href: c.url, target: "_blank", rel: "noopener", class: "bt", text: c.tipo === "plataforma" ? "Abrir a Plataforma Wellmix v2" : c.atual === false ? "Abrir o treinamento antigo" : "Abrir o curso (página do curso)" }));
+  corpo.append(md(c.texto));
+  const ant = S.K[i - 1], prox = S.K[i + 1];
+  corpo.append(el("div", { class: "linha-bts" },
+    ant && ant.fonte === c.fonte ? el("button", { type: "button", class: "bt", text: "Trecho anterior", onclick: () => abrirTrecho(ant.id) }) : null,
+    prox && prox.fonte === c.fonte ? el("button", { type: "button", class: "bt", text: "Próximo trecho", onclick: () => abrirTrecho(prox.id) }) : null));
+  corpo.scrollTop = 0;
+}
+
+function abrirLicoes() {
+  const corpo = abrirPainel("licoes", "Lições");
+  corpo.textContent = "";
+  const ativas = S.licoes.filter((l) => l.ativa !== false);
+  const grupos = {
+    correcao: ativas.filter((l) => l.tipo === "correcao"),
+    confirmacao: ativas.filter((l) => l.tipo === "confirmacao"),
+    desligada: S.licoes.filter((l) => l.ativa === false),
+  };
+  const inter = el("input", { type: "checkbox", id: "para-todos" });
+  inter.checked = !!S.config.licoesParaTodos;
+  inter.addEventListener("change", async () => {
+    try { await S.db.doc("config/geral").set({ licoesParaTodos: inter.checked }); S.config.licoesParaTodos = inter.checked; }
+    catch { inter.checked = !inter.checked; mostrarToast("Não consegui mudar essa opção."); }
+  });
+  corpo.append(el("label", { class: "interruptor", for: "para-todos" }, inter,
+    el("span", {}, "Usar as minhas lições também para quem eu liberar esta página",
+      el("small", { text: "Desligado, quem você liberar usa só a base do portal. Ninguém além de você ensina o Guia." }))));
+  const abas = el("div", { class: "abas" });
+  for (const [k, rot] of [["correcao", "Correções"], ["confirmacao", "Respostas certas"], ["desligada", "Desligadas"]]) {
+    abas.append(el("button", { type: "button", class: "aba", "aria-pressed": String(S.abaLicoes === k), text: `${rot} (${grupos[k].length})`, onclick: () => { S.abaLicoes = k; abrirLicoes(); } }));
+  }
+  corpo.append(abas);
+  const busca = el("input", { type: "search", class: "busca-painel", id: "busca-licoes", placeholder: "Procurar nas lições", value: S.filtroLicoes });
+  busca.addEventListener("input", () => { S.filtroLicoes = busca.value; desenharLista(); });
+  corpo.append(busca);
+  const area = el("div", { class: "lista-licoes", style: "display:grid;gap:10px" });
+  corpo.append(area);
+  function desenharLista() {
+    area.textContent = "";
+    const f = norm(S.filtroLicoes.trim());
+    const lista = grupos[S.abaLicoes].filter((l) => !f || norm(l.assunto + " " + l.licao + " " + (l.resposta || "")).includes(f))
+      .sort((a, b) => String(b.criadaEm).localeCompare(String(a.criadaEm)));
+    if (!lista.length) {
+      area.append(el("p", { class: "vazio-painel", text: S.licoes.length ? "Nada nesta lista." : "Nenhuma lição ainda. Quando uma resposta estiver errada, toque em “Corrigir” e diga o certo. Quando estiver certa, toque em “Está certo”." }));
+      return;
+    }
+    for (const l of lista) area.append(cartaoLicao(l));
+  }
+  desenharLista();
+}
+function cartaoLicao(l) {
+  const c = el("article", { class: "cartao" + (l.ativa === false ? " desligada" : "") });
+  const desenhar = () => {
+    c.textContent = "";
+    c.append(el("div", { class: "topo-cartao" }, el("h3", { text: l.assunto }), el("span", { class: "data", text: (l.tipo === "correcao" ? "Correção" : "Resposta certa") + " · " + data(l.criadaEm) })));
+    if (l.tipo === "correcao" || (l.licao && l.licao !== "Resposta confirmada pelo dono.")) c.append(el("p", { text: l.licao }));
+    if (l.resposta) { const d = el("details", {}, el("summary", { text: "Ver a resposta confirmada" })); d.append(md(l.resposta)); c.append(d); }
+    c.append(el("div", { class: "linha-bts" },
+      el("button", { type: "button", class: "bt", text: "Editar", onclick: editar }),
+      el("button", { type: "button", class: "bt", text: l.ativa === false ? "Ligar" : "Desligar", onclick: () => atualizarLicao(l, { ativa: l.ativa === false }) }),
+      el("button", { type: "button", class: "bt discreto", text: "Excluir", onclick: (ev) => {
+        ev.currentTarget.replaceWith(el("span", { class: "linha-bts" },
+          el("button", { type: "button", class: "bt", text: "Excluir de vez", onclick: () => excluirLicao(l) }),
+          el("button", { type: "button", class: "bt discreto", text: "Cancelar", onclick: desenhar })));
+      } })));
+  };
+  const editar = () => {
+    c.textContent = "";
+    const a = el("input", { type: "text", id: "ed-assunto-" + l.id, value: l.assunto, "aria-label": "Assunto" });
+    const t = el("textarea", { id: "ed-licao-" + l.id, "aria-label": "Lição" });
+    t.value = l.tipo === "confirmacao" && l.resposta ? l.resposta : l.licao;
+    c.append(el("label", { for: a.id, class: "nota", text: "Assunto" }), a,
+      el("label", { for: t.id, class: "nota", text: l.tipo === "confirmacao" ? "Resposta certa" : "Lição" }), t,
+      el("div", { class: "linha-bts" },
+        el("button", { type: "button", class: "bt primario", text: "Salvar", onclick: () => {
+          const mud = { assunto: a.value.trim().slice(0, 400) || l.assunto };
+          if (l.tipo === "confirmacao" && l.resposta) mud.resposta = t.value.slice(0, 6000); else mud.licao = t.value.trim().slice(0, 3000) || l.licao;
+          atualizarLicao(l, mud);
+        } }),
+        el("button", { type: "button", class: "bt discreto", text: "Cancelar", onclick: desenhar })));
+    t.focus();
+  };
+  desenhar();
+  return c;
+}
+async function atualizarLicao(l, mudancas) {
+  try { await S.db.doc("licoes/" + l.id).update({ ...mudancas, atualizadaEm: agora() }); }
+  catch { mostrarToast("Não consegui salvar a lição."); }
+}
+async function excluirLicao(l) {
+  try { await S.db.doc("licoes/" + l.id).delete(); }
+  catch { mostrarToast("Não consegui excluir a lição."); }
+}
+
+/* ============================== Avisos ============================== */
+function mostrarAviso(texto) { const a = $("#aviso"); a.textContent = texto; a.hidden = false; }
+let toastTimer = 0;
+function mostrarToast(texto, acao, fn) {
+  const t = $("#toast");
+  t.textContent = "";
+  t.append(el("span", { text: texto }));
+  if (acao) t.append(el("button", { type: "button", text: acao, onclick: () => { t.hidden = true; fn(); } }));
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 8000);
+}
+
+/* ============================== Voz (ditado) ============================== */
+let ditado = { alvo: null, base: "", botao: null };
+function juntar(a, b) { return a && b ? a.replace(/\s+$/, "") + " " + b.replace(/^\s+/, "") : a || b; }
+function alternarDitado(alvo, botao) {
+  const d = S.dict;
+  if (!d) return;
+  if (d.active()) { d.stop().catch(() => {}); return; }
+  ditado = { alvo, base: alvo.value, botao };
+  d.start({ language: "pt-BR" }).catch((e) => {
+    if (e && e.code === "not_granted") { $("#bt-mic").hidden = true; mostrarToast("O microfone foi negado. Escreva a pergunta ou use o microfone do teclado."); }
+    else if (e && e.code !== "dismissed" && e.code !== "stopped") mostrarToast("Não consegui ouvir agora. Tente de novo.");
+  });
+}
+function ligarDitado(d) {
+  d.onPartial(({ text }) => { if (ditado.alvo) { ditado.alvo.value = juntar(ditado.base, text); ajustarAltura(); atualizarEnviar(); } });
+  d.onFinal(({ text }) => { if (ditado.alvo) { ditado.base = juntar(ditado.base, text); ditado.alvo.value = ditado.base; ajustarAltura(); atualizarEnviar(); } });
+  d.onState(({ state }) => {
+    const ouvindo = state === "listening" || state === "starting";
+    for (const b of [$("#bt-mic"), ditado.botao]) if (b) b.classList.toggle("ouvindo", ouvindo);
+    $("#bt-mic").setAttribute("aria-label", ouvindo ? "Parar de ouvir" : "Falar a pergunta");
+  });
+}
+
+/* ============================== Interface ============================== */
+function ajustarAltura() { const t = $("#pergunta"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, window.innerHeight * 0.4) + "px"; }
+function ligarInterface() {
+  const caixa = $("#pergunta");
+  caixa.addEventListener("input", () => { ajustarAltura(); atualizarEnviar(); });
+  caixa.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); $("#form").requestSubmit(); }
+  });
+  $("#form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const t = caixa.value.trim();
+    if (!t || S.ocupado) return;
+    if (S.dict && S.dict.active()) S.dict.stop().catch(() => {});
+    caixa.value = ""; ajustarAltura(); atualizarEnviar();
+    perguntar(t);
+  });
+  const sel = $("#modelo");
+  sel.value = S.modelo;
+  sel.addEventListener("change", () => { S.modelo = MODELOS[sel.value] ? sel.value : MODELO; try { localStorage.setItem("guia-modelo", S.modelo); } catch {} });
+  $("#bt-parar").addEventListener("click", () => S.ctl && S.ctl.abort());
+  $("#bt-mic").addEventListener("click", () => alternarDitado(caixa, null));
+  $("#bt-nova").addEventListener("click", novaConversa);
+  $("#bt-conversas").addEventListener("click", abrirConversas);
+  $("#bt-cursos").addEventListener("click", () => abrirCursos());
+  $("#bt-licoes").addEventListener("click", abrirLicoes);
+  $("#bt-fechar").addEventListener("click", fecharPainel);
+  $("#veu").addEventListener("click", fecharPainel);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.painel) fecharPainel(); });
+}
+
+async function usar(nome) {
+  try { return window.claude && window.claude.use ? await window.claude.use(nome) : null; } catch { return null; }
+}
+async function iniciar() {
+  try { const p = localStorage.getItem("guia-perfil"); if (PERFIS.some((x) => x.id === p)) S.perfil = p; } catch {}
+  if (!S.perfil && PORTAL && PERFIS.some((x) => x.id === PORTAL.perfil)) S.perfil = PORTAL.perfil;
+  ligarInterface();
+  renderFio();
+  S.basePromessa = carregarBase();
+  const [sample, db, user, dict] = await Promise.all([usar("sample"), usar("db"), usar("user"), usar("dictation")]);
+  S.sample = sample; S.db = db; S.user = user; S.dict = dict;
+  if (!sample) mostrarAviso("O Claude não está disponível nesta visualização. Abra esta página pelo claude.ai, no navegador ou no app.");
+  else {
+    try {
+      const lim = await sample.limits();
+      S.maxBytes = lim.maxPromptBytes || S.maxBytes;
+      S.ferramentas = !!lim.tools;
+    } catch { S.ferramentas = true; }
+  }
+  if (user) {
+    S.dono = await user.isOwner().catch(() => false);
+    S.uid = await user.id().catch(() => null);
+  }
+  const selo = $("#selo");
+  selo.hidden = false;
+  selo.textContent = S.dono ? "Aprendendo com você" : "Base do portal";
+  selo.classList.toggle("dono", S.dono);
+  if (dict) { $("#bt-mic").hidden = false; ligarDitado(dict); }
+  else if (matchMedia("(pointer: coarse)").matches) $("#dica-voz").hidden = false;
+  if (db) {
+    try { const c = await db.doc("config/geral").get(); if (c.exists) S.config = { licoesParaTodos: !!c.data().licoesParaTodos }; } catch {}
+    if (S.dono || S.config.licoesParaTodos) {
+      db.collection("licoes").onSnapshot((snap) => {
+        S.licoes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        $("#n-licoes").textContent = String(S.licoes.filter((l) => l.ativa !== false).length);
+        if (S.painel === "licoes") abrirLicoes();
+      }, () => {});
+    }
+    await carregarIndiceConversas();
+  }
+  $("#bt-licoes").hidden = !S.dono;
+  renderFio();
+}
+iniciar();
+</script>
