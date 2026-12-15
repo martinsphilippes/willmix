@@ -4,6 +4,7 @@ import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canOpen } from "@/lib/auth/screens";
 import type { User } from "@/lib/db";
 import {
+  COLOR_NAME_MAX,
   GROUP_NAME_MAX,
   LAYOUT_LINK_MAX,
   LAYOUT_NAME_MAX,
@@ -564,6 +565,69 @@ export async function ensurePantone(
     "sankhya",
     `${source.table}:${code}`,
     `Pantone criado no Sankhya: ${code} ${name}`,
+    null,
+    option,
+  );
+  return { ...option, created: true };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Cor                                                                       */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Cor nova na lista de cores do Sankhya (AD_CORES; dono, 15/12/2026): a cor
+ * da variação que veio da Seleção e não está na lista ("CEREJA"). Antes de
+ * incluir, procura na cópia do portal e no Sankhya ao vivo o mesmo nome; se
+ * achar, devolve a que existe (sem repetir).
+ */
+export async function createColor(
+  user: User,
+  rawName: string,
+): Promise<LookupOption & { created?: boolean }> {
+  await assertCreate(user);
+  const name = validName(rawName, COLOR_NAME_MAX);
+  const lookups = await registrationLookups();
+  const list = lookups.lists.color;
+  const source = list?.source ?? {
+    table: "AD_CORES",
+    code: "CODIGO",
+    name: "DESCRICAO",
+  };
+  const cached = list?.options.find((o) => sameRegistryName(o.name, name));
+  if (cached) return cached;
+  const { executeQuery, datasetSave } = await client();
+  // Incluída por outro caminho depois da cópia do portal.
+  const { rows } = await erp(() =>
+    executeQuery(
+      `SELECT ${source.code} AS CODIGO, ${source.name} AS NOME FROM ${source.table} WHERE UPPER(TRIM(${source.name})) = ${sqlText(name)}`,
+    ),
+  );
+  for (const row of rows) {
+    const code = numericCode(row.CODIGO);
+    const found = text(row.NOME);
+    if (code && found) {
+      const option = { code, name: found };
+      await appendLookupOption("color", option);
+      return option;
+    }
+  }
+  const saved = await erp(() =>
+    datasetSave({
+      entity: source.table,
+      values: { [source.name]: name },
+      returnFields: [source.code],
+    }),
+  );
+  const code = await numbered(saved, source, name);
+  const option = { code, name };
+  await appendLookupOption("color", option);
+  await audit(
+    user,
+    "sankhya_registry.color",
+    "sankhya",
+    `${source.table}:${code}`,
+    `Cor criada no Sankhya: ${code} ${name}`,
     null,
     option,
   );

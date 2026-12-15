@@ -413,6 +413,11 @@ export const pt = {
   "productRegistration.multi.remove": "Tirar {name}",
   "productRegistration.multi.unmatched":
     'Do processo: "{name}", fora da lista do Sankhya. Escolha na lista.',
+  "productRegistration.multi.createColor":
+    'Incluir "{name}" na lista de cores do Sankhya',
+  "productRegistration.multi.creatingColor": "Incluindo no Sankhya…",
+  "productRegistration.multi.colorInvalid":
+    "Nome da cor inválido (até 60 letras).",
   "productRegistration.lists.kind.port": "Porto de embarque",
   "productRegistration.lists.kind.composition": "Composição",
   "productRegistration.lists.kind.color": "Cores",
@@ -897,6 +902,11 @@ export const en = {
   "productRegistration.multi.remove": "Remove {name}",
   "productRegistration.multi.unmatched":
     'From the process: "{name}", not in the Sankhya list. Choose from the list.',
+  "productRegistration.multi.createColor":
+    'Add "{name}" to the Sankhya color list',
+  "productRegistration.multi.creatingColor": "Adding to Sankhya…",
+  "productRegistration.multi.colorInvalid":
+    "Invalid color name (up to 60 letters).",
   "productRegistration.lists.kind.port": "Port of shipment",
   "productRegistration.lists.kind.composition": "Composition",
   "productRegistration.lists.kind.color": "Colours",
@@ -1370,6 +1380,10 @@ export const zh = {
   "productRegistration.multi.remove": "移除 {name}",
   "productRegistration.multi.unmatched":
     '流程带来："{name}"，不在 Sankhya 列表中。请从列表中选择。',
+  "productRegistration.multi.createColor":
+    '将 "{name}" 添加到 Sankhya 颜色列表',
+  "productRegistration.multi.creatingColor": "正在添加到 Sankhya…",
+  "productRegistration.multi.colorInvalid": "颜色名称无效（最多 60 个字符）。",
   "productRegistration.lists.kind.port": "装运港",
   "productRegistration.lists.kind.composition": "成分",
   "productRegistration.lists.kind.color": "颜色",

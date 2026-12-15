@@ -529,3 +529,7 @@ Na lista do Cadastrar produto, a coluna **Próxima ação** é um botão nas dua
 - **Esperando a amostra** não é ação desta tela e fica sem botão.
 
 Na tabela das consultas, o botão leva ao produto de prazo mais curto entre os que têm aquela ação (`RegistrationInquiryRow.nextRequestId`); o número entre parênteses continua dizendo quantos produtos da consulta estão nela.
+
+## Cor da variação fora da lista do Sankhya (dono, 15/12/2026)
+
+A cor solicitada de cada variação vem do nome digitado na Seleção (CEREJA, VERDE E AREIA…) e só vai ao Sankhya com o código da lista de cores (`AD_CORES`). Sem o mesmo nome na lista, o campo mostra "Do processo: …, fora da lista do Sankhya" e, para quem cria nas listas do Sankhya (`canCreateRegistry`, com a execução ligada), o botão **Incluir "<nome>" na lista de cores do Sankhya** (`createColorAction` → `createColor`): procura antes o mesmo nome na cópia do portal e no Sankhya ao vivo (achou: usa o que existe), senão inclui, põe na cópia do portal na hora (`appendLookupOption`) e registra em `audit_log` (`sankhya_registry.color`). A cor incluída já fica escolhida no campo. Vale no quadro "Variações: produtos filhos" e no campo de cores do produto sem variações.
