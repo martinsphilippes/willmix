@@ -716,6 +716,36 @@ export default async function SettingsPage({
               )}
             </div>
           </Group>
+          {/* Reconferência no pedido (dono, 15/12/2026): desligada por
+              padrão, o que o book e a consulta resolveram fecha sozinho. */}
+          <Group title={t("orderRecheck.settings.title")}>
+            <div className={grid}>
+              <Field
+                label={t("orderRecheck.settings.ncm")}
+                hint={t("orderRecheck.settings.ncmHint")}
+              >
+                <Select
+                  name="orderRecheckNcm"
+                  defaultValue={String(s.orderRecheckNcm)}
+                >
+                  <option value="true">{t("common.yes")}</option>
+                  <option value="false">{t("common.no")}</option>
+                </Select>
+              </Field>
+              <Field
+                label={t("orderRecheck.settings.moq")}
+                hint={t("orderRecheck.settings.moqHint")}
+              >
+                <Select
+                  name="orderRecheckMoqLeadTime"
+                  defaultValue={String(s.orderRecheckMoqLeadTime)}
+                >
+                  <option value="true">{t("common.yes")}</option>
+                  <option value="false">{t("common.no")}</option>
+                </Select>
+              </Field>
+            </div>
+          </Group>
           <Group title={t("settingsTabs.group.contract")}>
             <div className={grid}>
               {days(

@@ -165,6 +165,9 @@ describe("cópia de teste só no portal", () => {
     const original = (await store.get("supplier_requests", opened.id))!;
     expect(original.productId ?? null).toBeNull();
 
+    const { setSetting } = await import("@/lib/settings");
+    await setSetting("orderRecheckNcm", true);
+    await setSetting("orderRecheckMoqLeadTime", true);
     const copy = await registration.createPortalTestCopy(admin, original.id);
 
     // O original fica como estava: sem produto, sem pedido, mesma consulta.
@@ -201,6 +204,43 @@ describe("cópia de teste só no portal", () => {
       filter: { orderId: order.id },
     });
     expect(items.map((i) => i.productId)).toEqual([product.id]);
+
+    // Reconferência no pedido desligada (o padrão, dono, 15/12/2026): o NCM
+    // do book e o MOQ e o prazo da consulta fecham sozinhos no pedido.
+    const { refreshPurchaseGates } =
+      await import("@/lib/services/purchase-gates");
+    // Ligada (o pedido nasceu assim), o fornecedor confirma de novo e o NCM
+    // espera a tela fiscal: nada fechou sozinho.
+    const before = await store.list("requirements", {
+      filter: { orderId: order.id },
+    });
+    expect(
+      before
+        .filter((r) =>
+          /^(ncm_validated|moq_confirmed|lead_time_confirmed)__/.test(r.key),
+        )
+        .map((r) => r.status),
+    ).not.toContain("done");
+    await setSetting("orderRecheckNcm", false);
+    await setSetting("orderRecheckMoqLeadTime", false);
+    await refreshPurchaseGates(order.id);
+    const reqs = await store.list("requirements", {
+      filter: { orderId: order.id },
+    });
+    const req = (base: string) =>
+      reqs.find((r) => r.key === `${base}__${items[0].id}`)!;
+    expect(req("ncm_validated")).toMatchObject({
+      status: "done",
+      value: "7013.37.00",
+    });
+    expect(req("moq_confirmed")).toMatchObject({
+      status: "done",
+      value: "1000",
+    });
+    expect(req("lead_time_confirmed")).toMatchObject({
+      status: "done",
+      value: "30",
+    });
 
     // O "Enviar ao Sankhya de novo" não envia a cópia.
     const sent = await inquiry.sendOrderToSankhya(admin, order.id);

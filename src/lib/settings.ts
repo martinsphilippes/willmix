@@ -247,6 +247,18 @@ export const DEFAULT_SETTINGS = {
    */
   sankhyaOrderReminders: false,
   /**
+   * Reconferir no pedido o que o book e a consulta já resolveram (dono,
+   * 15/12/2026; docs/PURCHASE_ORDER.md, "Reconferência no pedido"):
+   * desligado por padrão. Desligado, o "NCM validado" do pedido fecha sozinho
+   * com o NCM que o produto trouxe do book (Mesa do NCM), e o "MOQ
+   * confirmado" e o "Prazo de produção confirmado" fecham sozinhos com o que
+   * o fornecedor respondeu (e negociou) na consulta. Ligado, voltam a ser
+   * conferidos no pedido: o NCM pela validação fiscal e o MOQ e o prazo pelo
+   * fornecedor.
+   */
+  orderRecheckNcm: false,
+  orderRecheckMoqLeadTime: false,
+  /**
    * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
    * docs/ORDER_TERMS.md, "Lembrete da confirmação"): um por dia, no job
    * diário, enquanto a encomenda espera o cliente; depois do último, o

@@ -263,6 +263,11 @@ beforeAll(async () => {
   admin = by("admin@wellmix.com");
   supplierA = by("supplier.a@china.com");
   ocp = by("ocp@certifica.com");
+  // Linha do tempo com a reconferência no pedido (NCM, MOQ e prazo à mão;
+  // dono, 15/12/2026, o padrão fecha sozinho: tests/unit/portal-test-copy).
+  const { setSetting } = await import("@/lib/settings");
+  await setSetting("orderRecheckNcm", true);
+  await setSetting("orderRecheckMoqLeadTime", true);
   const store = getStore();
   const wellmixLogin = (name: string, functions: string[]) =>
     store.create("users", {
