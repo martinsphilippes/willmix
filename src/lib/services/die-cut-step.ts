@@ -9,7 +9,9 @@ import {
   dieCutItemOf,
   dieCutHref,
   dieCutProducts,
+  packMeasuresValue,
   type DieCutProduct,
+  type PackMeasures,
 } from "@/lib/die-cut-step";
 import { isOrderSupplier } from "./order-signature";
 
@@ -25,6 +27,8 @@ export interface DieCutViewProduct extends DieCutProduct<Requirement> {
   /** Negociados na solicitação ao fornecedor (o que ele confere e confirma). */
   negotiatedMoq: number | null;
   negotiatedLeadTimeDays: number | null;
+  /** Medidas da embalagem que o produto já tem (cm), para o formulário. */
+  productPack: PackMeasures | null;
 }
 
 export interface DieCutView {
@@ -77,6 +81,31 @@ export async function negotiatedTerms(
   return out;
 }
 
+/** As medidas da embalagem que o produto de cada item já tem (cm). */
+async function productPacks(
+  orderId: string,
+): Promise<Map<string, PackMeasures>> {
+  const store = getStore();
+  const items = await store.list("order_items", { filter: { orderId } });
+  const ids = [
+    ...new Set(items.map((i) => i.productId).filter((x): x is string => !!x)),
+  ];
+  const products = ids.length
+    ? await store.list("products", { filter: { id: ids } })
+    : [];
+  const out = new Map<string, PackMeasures>();
+  for (const item of items) {
+    const p = products.find((x) => x.id === item.productId);
+    if (p?.packHeightCm && p.packWidthCm && p.packLengthCm)
+      out.set(item.id, {
+        heightCm: p.packHeightCm,
+        widthCm: p.packWidthCm,
+        lengthCm: p.packLengthCm,
+      });
+  }
+  return out;
+}
+
 /** Fase 5d: o quadro aceita envio quando o marco Material de arte libera. */
 async function dieCutOpen(requirements: Requirement[]): Promise<boolean> {
   const sample = requirements.find((r) => dieCutItemOf(r.key));
@@ -100,10 +129,12 @@ export async function getDieCutView(
   const mine = requirements
     .filter((r) => legacyGroupOfItem(r, order) === "PREPARATION")
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const packs = await productPacks(orderId);
   const products = dieCutProducts(mine).map((p) => ({
     ...p,
     negotiatedMoq: terms.get(p.itemId)?.moq ?? null,
     negotiatedLeadTimeDays: terms.get(p.itemId)?.days ?? null,
+    productPack: packs.get(p.itemId) ?? null,
   }));
   const docIds = products
     .flatMap((p) => [p.items.dieline?.documentId, p.items.hd?.documentId])
@@ -294,6 +325,66 @@ export async function confirmDieCutTerms(
       days: String(input.leadTimeDays),
       before: { moq: before.moq ?? "—", days: before.days ?? "—" },
     });
+}
+
+/**
+ * Medidas da embalagem individual de um produto (dono, 15/12/2026: saíram do
+ * Cadastrar produto e são informadas aqui): conclui o item do Die Cut, grava
+ * as três medidas no produto do item e leva ao Sankhya (ALTURA, LARGURA e
+ * ESPESSURA do produto, pela sincronização; só com a execução ligada).
+ */
+export async function confirmDieCutPack(
+  user: User,
+  orderId: string,
+  itemId: string,
+  input: PackMeasures,
+): Promise<void> {
+  const store = getStore();
+  const order = await store.get("orders", orderId);
+  if (!order || !canViewDieCut(user, order)) throw new Error("not_found");
+  const requirement = (
+    await store.list("requirements", { filter: { orderId } })
+  ).find((r) => r.key === laneKey(LANE_KEYS.packMeasures, itemId));
+  if (!requirement) throw new Error("not_found");
+  const { submitRequirement } = await import("@/lib/workflow/engine");
+  await submitRequirement(user, requirement.id, {
+    value: packMeasuresValue(input),
+    packMeasures: true,
+  });
+  const item = await store.get("order_items", itemId);
+  const product = item?.productId
+    ? await store.get("products", item.productId)
+    : null;
+  if (!product) return;
+  const patch = {
+    packHeightCm: input.heightCm,
+    packWidthCm: input.widthCm,
+    packLengthCm: input.lengthCm,
+  };
+  const before = {
+    packHeightCm: product.packHeightCm ?? null,
+    packWidthCm: product.packWidthCm ?? null,
+    packLengthCm: product.packLengthCm ?? null,
+  };
+  if (
+    before.packHeightCm === patch.packHeightCm &&
+    before.packWidthCm === patch.packWidthCm &&
+    before.packLengthCm === patch.packLengthCm
+  )
+    return;
+  await store.update("products", product.id, patch);
+  const { audit } = await import("./audit");
+  await audit(
+    user,
+    "die_cut.pack_measures",
+    "product",
+    product.id,
+    `Medidas da embalagem pelo Die Cut do pedido #${order.number}`,
+    before,
+    patch,
+  );
+  const { syncSoon } = await import("@/lib/integrations/sankhya-sync");
+  await syncSoon(user, "product", product.id);
 }
 
 async function notifyDieCut(

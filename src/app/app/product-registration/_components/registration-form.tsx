@@ -7,6 +7,7 @@ import {
   REGISTRATION_SECTIONS,
   MULTI_NAME_SEPARATOR,
   REQUIRED_IF,
+  laterStepOnly,
   requiredIfActive,
   matchOption,
   multiCodes,
@@ -603,7 +604,7 @@ const SECTION_ORDER: Partial<Record<RegistrationSection, string[]>> = {
  */
 export function sectionFields(section: RegistrationSection) {
   const fields = REGISTRATION_FIELDS.filter(
-    (x) => x.section === section && !x.fixed && !x.header && !x.inspectionOnly,
+    (x) => x.section === section && !x.fixed && !x.header && !laterStepOnly(x),
   );
   const order = SECTION_ORDER[section];
   if (!order) return fields;

@@ -66,7 +66,11 @@ export function ownScreenOf(
       label: "flow.work.openMemorial",
     };
   }
-  if (base === LANE_KEYS.moq || base === LANE_KEYS.leadTime)
+  if (
+    base === LANE_KEYS.moq ||
+    base === LANE_KEYS.leadTime ||
+    base === LANE_KEYS.packMeasures
+  )
     return { href: dieCutHref(orderId), label: "flow.work.openDieCut" };
   if (key === "purchase_sheet")
     return {

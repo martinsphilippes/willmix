@@ -7,7 +7,7 @@
 export const pt = {
   "dieCut.title": "Die Cut",
   "dieCut.hint":
-    "Nesta etapa você envia o die-cut e a foto em alta do produto e informa ou confirma o pedido mínimo e o prazo de entrega. A agência faz a arte em cima do die-cut.",
+    "Nesta etapa você envia o die-cut e a foto em alta do produto, informa as medidas da embalagem individual e informa ou confirma o pedido mínimo e o prazo de entrega. A agência faz a arte em cima do die-cut.",
   "dieCut.item.dieline": "Die Cut",
   "dieCut.item.hd": "Foto em alta",
   "dieCut.item.moq": "Pedido mínimo (MOQ)",
@@ -44,6 +44,21 @@ export const pt = {
     "Preencha o pedido mínimo e o prazo de entrega para confirmar.",
   "dieCut.error.photo_required": "Escolha pelo menos uma foto.",
   "dieCut.subtitle": "Pedido #{n}",
+  "dieCut.item.pack": "Medidas da embalagem individual",
+  "dieCut.pack.hint":
+    "Altura, largura e profundidade da embalagem individual de uma peça, em centímetros. Vão para o cadastro do produto.",
+  "dieCut.pack.height": "Altura (cm)",
+  "dieCut.pack.width": "Largura (cm)",
+  "dieCut.pack.length": "Profundidade (cm)",
+  "dieCut.pack.submit": "Salvar as medidas",
+  "dieCut.pack.values": "Altura × largura × profundidade: {value}",
+  "dieCut.saved.pack": "Medidas da embalagem salvas.",
+  "dieCut.error.pack_required":
+    "Informe a altura, a largura e a profundidade da embalagem.",
+  "dieCut.error.invalid_pack_measure":
+    "Medida inválida: use centímetros, maior que zero e até 500 (ex.: 12,5).",
+  "orders.error.use_die_cut":
+    "As medidas da embalagem são informadas no quadro Die Cut do pedido.",
   "dieCut.back": "Voltar ao pedido",
   "dieCut.open": "Abrir o Die Cut",
   "dieCut.view": "Ver o Die Cut",
@@ -70,7 +85,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "dieCut.title": "Die Cut",
   "dieCut.hint":
-    "In this step you send the die-cut and the high-resolution product photo and inform or confirm the minimum order and the lead time. The agency builds the artwork on the die-cut.",
+    "In this step you send the die-cut and the high-resolution product photo, enter the individual packing measures and inform or confirm the minimum order and the lead time. The agency builds the artwork on the die-cut.",
   "dieCut.item.dieline": "Die Cut",
   "dieCut.item.hd": "High-resolution photo",
   "dieCut.item.moq": "Minimum order (MOQ)",
@@ -107,6 +122,21 @@ export const en: Record<keyof typeof pt, string> = {
     "Fill in the minimum order and the lead time to confirm.",
   "dieCut.error.photo_required": "Choose at least one photo.",
   "dieCut.subtitle": "Order #{n}",
+  "dieCut.item.pack": "Individual packing measures",
+  "dieCut.pack.hint":
+    "Height, width and depth of the individual packing of one piece, in centimeters. They go to the product record.",
+  "dieCut.pack.height": "Height (cm)",
+  "dieCut.pack.width": "Width (cm)",
+  "dieCut.pack.length": "Depth (cm)",
+  "dieCut.pack.submit": "Save the measures",
+  "dieCut.pack.values": "Height × width × depth: {value}",
+  "dieCut.saved.pack": "Packing measures saved.",
+  "dieCut.error.pack_required":
+    "Enter the height, width and depth of the packing.",
+  "dieCut.error.invalid_pack_measure":
+    "Invalid measure: use centimeters, greater than zero and up to 500 (e.g. 12.5).",
+  "orders.error.use_die_cut":
+    "The packing measures are entered on the order's Die Cut board.",
   "dieCut.back": "Back to the order",
   "dieCut.open": "Open Die Cut",
   "dieCut.view": "View Die Cut",
@@ -132,7 +162,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "dieCut.title": "刀模 (Die Cut)",
   "dieCut.hint":
-    "在此环节，请上传刀模和产品高清照片，并填写或确认起订量和交期。设计公司将在刀模上制作设计稿。",
+    "在此环节，请上传刀模和产品高清照片，填写单品包装尺寸，并填写或确认起订量和交期。设计公司将在刀模上制作设计稿。",
   "dieCut.item.dieline": "刀模 (Die Cut)",
   "dieCut.item.hd": "高清照片",
   "dieCut.item.moq": "起订量 (MOQ)",
@@ -166,6 +196,18 @@ export const zh: Record<keyof typeof pt, string> = {
   "dieCut.error.terms_required": "请填写起订量和交期后再确认。",
   "dieCut.error.photo_required": "请至少选择一张照片。",
   "dieCut.subtitle": "订单 #{n}",
+  "dieCut.item.pack": "单品包装尺寸",
+  "dieCut.pack.hint": "单件产品单品包装的高、宽、深，单位厘米。会写入产品资料。",
+  "dieCut.pack.height": "高 (cm)",
+  "dieCut.pack.width": "宽 (cm)",
+  "dieCut.pack.length": "深 (cm)",
+  "dieCut.pack.submit": "保存尺寸",
+  "dieCut.pack.values": "高 × 宽 × 深：{value}",
+  "dieCut.saved.pack": "包装尺寸已保存。",
+  "dieCut.error.pack_required": "请填写包装的高、宽、深。",
+  "dieCut.error.invalid_pack_measure":
+    "尺寸无效：请用厘米，大于零且不超过 500（例如 12.5）。",
+  "orders.error.use_die_cut": "包装尺寸请在订单的刀模 (Die Cut) 页面填写。",
   "dieCut.back": "返回订单",
   "dieCut.open": "打开刀模 (Die Cut)",
   "dieCut.view": "查看刀模 (Die Cut)",

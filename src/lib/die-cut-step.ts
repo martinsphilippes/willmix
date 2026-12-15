@@ -10,12 +10,20 @@ import { nameOfLabel } from "@/lib/placeholder-name";
  * certificação" (docs/PURCHASE_ORDER.md); aqui ficam as regras puras.
  */
 
-export const DIE_CUT_ITEMS = ["dieline", "hd", "moq", "leadTime"] as const;
+export const DIE_CUT_ITEMS = [
+  "dieline",
+  "hd",
+  // Medidas da embalagem individual (dono, 15/12/2026).
+  "pack",
+  "moq",
+  "leadTime",
+] as const;
 export type DieCutItem = (typeof DIE_CUT_ITEMS)[number];
 
 const BASE_KEY: Record<DieCutItem, string> = {
   dieline: LANE_KEYS.dieCut,
   hd: LANE_KEYS.hdPhoto,
+  pack: LANE_KEYS.packMeasures,
   moq: LANE_KEYS.moq,
   leadTime: LANE_KEYS.leadTime,
 };
@@ -61,7 +69,13 @@ export function dieCutProducts<
       product = {
         itemId,
         name: productOfLabel(r.label),
-        items: { dieline: null, hd: null, moq: null, leadTime: null },
+        items: {
+          dieline: null,
+          hd: null,
+          pack: null,
+          moq: null,
+          leadTime: null,
+        },
         missing: [],
         complete: false,
       };
@@ -106,4 +120,41 @@ export function parseMoq(raw: string): number | null {
 export function parseLeadTime(raw: string): number | null {
   const n = Number(raw.trim());
   return /^\d{1,3}$/.test(raw.trim()) && n >= 1 && n <= 720 ? n : null;
+}
+
+/** Medidas da embalagem individual, em centímetros. */
+export interface PackMeasures {
+  heightCm: number;
+  widthCm: number;
+  lengthCm: number;
+}
+
+/** Uma medida em cm (vírgula ou ponto), maior que zero e até 500 cm. */
+export function parsePackCm(raw: string): number | null {
+  const text = raw.trim().replace(",", ".");
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(text)) return null;
+  const n = Number(text);
+  return n > 0 && n <= 500 ? n : null;
+}
+
+/**
+ * O valor gravado no item do Die Cut: "altura × largura × profundidade cm",
+ * com vírgula decimal ("12,5 × 8 × 4 cm").
+ */
+export function packMeasuresValue(m: PackMeasures): string {
+  const cm = (n: number) => String(n).replace(".", ",");
+  return `${cm(m.heightCm)} × ${cm(m.widthCm)} × ${cm(m.lengthCm)} cm`;
+}
+
+/** As três medidas de volta do valor gravado; nulo se não der para ler. */
+export function parsePackMeasuresValue(
+  value: string | number | null | undefined,
+): PackMeasures | null {
+  const parts = String(value ?? "")
+    .replace(/cm/i, "")
+    .split("×")
+    .map((x) => parsePackCm(x));
+  if (parts.length !== 3 || parts.some((x) => x === null)) return null;
+  const [heightCm, widthCm, lengthCm] = parts as number[];
+  return { heightCm, widthCm, lengthCm };
 }

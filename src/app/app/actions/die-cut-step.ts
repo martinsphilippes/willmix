@@ -6,7 +6,12 @@ import { z } from "zod";
 import { getT } from "@/i18n/server";
 import { errorTextFor } from "@/i18n/error-text";
 import { assertScreen } from "@/lib/auth/screens";
-import { dieCutHref, parseLeadTime, parseMoq } from "@/lib/die-cut-step";
+import {
+  dieCutHref,
+  parseLeadTime,
+  parseMoq,
+  parsePackCm,
+} from "@/lib/die-cut-step";
 import { errorCode, requireUser, str, withQuery } from "./helpers";
 
 /*
@@ -77,6 +82,61 @@ export async function confirmDieCutTermsAction(
   }
   revalidatePath("/app", "layout");
   redirect(withQuery(back, "saved", "terms"));
+}
+
+export interface DieCutPackState {
+  error: string | null;
+  message: string | null;
+  /** Medida recusada, quando se sabe: a tela marca o campo. */
+  field: "heightCm" | "widthCm" | "lengthCm" | null;
+}
+
+/**
+ * Medidas da embalagem individual de um produto (dono, 15/12/2026): altura,
+ * largura e profundidade em cm. Recusa volta ao formulário com o digitado.
+ */
+export async function confirmDieCutPackAction(
+  _prev: DieCutPackState,
+  form: FormData,
+): Promise<DieCutPackState> {
+  const user = await requireUser();
+  const orderId = str(form, "orderId");
+  const itemId = str(form, "itemId");
+  const back = ID.test(orderId)
+    ? dieCutHref(orderId, ID.test(itemId) ? itemId : null)
+    : "/app";
+  let field: DieCutPackState["field"] = null;
+  try {
+    assertScreen(user, "orders");
+    const order = z.string().regex(ID).parse(orderId);
+    const item = z.string().regex(ID).parse(itemId);
+    const read = (name: "heightCm" | "widthCm" | "lengthCm") => {
+      const raw = str(form, name);
+      const n = raw ? parsePackCm(raw) : null;
+      if (n === null) {
+        field = name;
+        throw new Error(raw ? "invalid_pack_measure" : "pack_required");
+      }
+      return n;
+    };
+    const measures = {
+      heightCm: read("heightCm"),
+      widthCm: read("widthCm"),
+      lengthCm: read("lengthCm"),
+    };
+    const { confirmDieCutPack } = await import("@/lib/services/die-cut-step");
+    await confirmDieCutPack(user, order, item, measures);
+  } catch (error) {
+    const code = errorCode(back, error);
+    const t = await getT();
+    return {
+      error: code,
+      message: errorTextFor(t, code, ["dieCut.error", "orders.error"]),
+      field,
+    };
+  }
+  revalidatePath("/app", "layout");
+  redirect(withQuery(back, "saved", "pack"));
 }
 
 /**

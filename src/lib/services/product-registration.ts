@@ -2184,11 +2184,11 @@ async function sendNow(
   const missing = missingRequired(values, "sankhya");
   const line = await store.get("product_lines", product.lineId);
   if (!line?.sankhyaCode) missing.push("group");
-  // M3 da peça (obrigatório no Sankhya): sai da embalagem individual (as
-  // medidas da master só vêm do Relatório de inspeção; dono, 11/12/2026).
+  // M3 da peça (obrigatório no Sankhya): o campo M3, vindo do book (dono,
+  // 15/12/2026; as medidas da embalagem são do Die Cut e as da master, do
+  // Relatório de inspeção).
   const m3 = productM3(values);
-  if (m3 === null && !product.sankhyaCode)
-    missing.push("packHeight", "packWidth", "packDepth");
+  if (m3 === null && !product.sankhyaCode) missing.push("m3");
   if (missing.length) {
     await saveValues(user, request, saved, {
       sendStatus: "error",

@@ -157,6 +157,11 @@ export function productValues(
   erp: SankhyaErpSettings,
   kind: SyncKind,
 ): Record<string, string | number | null> {
+  const pack = !!(
+    product.packHeightCm &&
+    product.packWidthCm &&
+    product.packLengthCm
+  );
   return {
     ...(kind === "create" ? (erp.productDefaults ?? {}) : {}),
     DESCRPROD: product.name,
@@ -167,9 +172,12 @@ export function productValues(
     CODGRUPOPROD: line?.sankhyaCode ?? null,
     PESOBRUTO: product.grossWeightKg,
     PESOLIQ: product.netWeightKg,
-    ALTURA: meters(product.heightCm),
-    LARGURA: meters(product.widthCm),
-    ESPESSURA: meters(product.lengthCm),
+    // ALTURA/LARGURA/ESPESSURA são da embalagem individual (técnico,
+    // 28/11/2026; informadas no Die Cut, dono, 15/12/2026); sem elas, as da
+    // peça, como antes.
+    ALTURA: meters(pack ? product.packHeightCm : product.heightCm),
+    LARGURA: meters(pack ? product.packWidthCm : product.widthCm),
+    ESPESSURA: meters(pack ? product.packLengthCm : product.lengthCm),
     ...(product.brand ? { MARCA: product.brand } : {}),
     ATIVO: product.active ? "S" : "N",
   };

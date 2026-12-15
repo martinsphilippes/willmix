@@ -15,6 +15,7 @@ import { getDieCutView } from "@/lib/services/die-cut-step";
 import {
   DIE_CUT_ITEMS,
   formatTermsNumber,
+  parsePackMeasuresValue,
   type DieCutItem,
 } from "@/lib/die-cut-step";
 import {
@@ -31,11 +32,13 @@ import { RequirementForm } from "@/components/requirement-form";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import {
   addDieCutPhotosAction,
+  confirmDieCutPackAction,
   confirmDieCutTermsAction,
   removeDieCutPhotoAction,
 } from "../../../actions/die-cut-step";
 import { PhotoInput } from "@/components/photo-input";
 import { DieCutTerms } from "./_components/die-cut-terms";
+import { DieCutPack } from "./_components/die-cut-pack";
 import { StepProductsTable } from "@/components/step-products-table";
 import { stepProductLanes } from "@/lib/step-products";
 import { stepProductRows } from "@/lib/services/step-products";
@@ -328,6 +331,66 @@ export default async function DieCutPage({
                 <ul className="mt-1 divide-y divide-zinc-100">
                   {fileItem("dieline", p.items.dieline)}
                   {fileItem("hd", p.items.hd)}
+                  {p.items.pack ? (
+                    <li
+                      className="flex flex-col gap-2 py-3"
+                      data-die-cut-item="pack"
+                      data-done={p.items.pack.status === "done" ? "yes" : "no"}
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-zinc-900">
+                          {t("dieCut.item.pack")}
+                        </span>
+                        {state(p.items.pack)}
+                      </div>
+                      <DieCutPack
+                        key={p.items.pack.submittedAt ?? ""}
+                        action={confirmDieCutPackAction}
+                        orderId={order.id}
+                        itemId={p.itemId}
+                        confirmed={p.items.pack.status === "done"}
+                        canEdit={canSend(p.items.pack)}
+                        initial={(() => {
+                          const m =
+                            parsePackMeasuresValue(p.items.pack.value) ??
+                            p.productPack;
+                          const cm = (n: number | undefined) =>
+                            n === undefined ? "" : String(n).replace(".", ",");
+                          return {
+                            heightCm: cm(m?.heightCm),
+                            widthCm: cm(m?.widthCm),
+                            lengthCm: cm(m?.lengthCm),
+                          };
+                        })()}
+                        summary={
+                          p.items.pack.status === "done" ? (
+                            <>
+                              <span
+                                className="text-sm font-semibold text-zinc-900 tabular-nums"
+                                data-die-cut-pack-values
+                              >
+                                {t("dieCut.pack.values", {
+                                  value: String(p.items.pack.value ?? "—"),
+                                })}
+                              </span>
+                              <span className="text-xs text-zinc-500">
+                                {sentBy(p.items.pack)}
+                              </span>
+                            </>
+                          ) : null
+                        }
+                        labels={{
+                          hint: t("dieCut.pack.hint"),
+                          heightCm: t("dieCut.pack.height"),
+                          widthCm: t("dieCut.pack.width"),
+                          lengthCm: t("dieCut.pack.length"),
+                          submit: t("dieCut.pack.submit"),
+                          edit: t("common.edit"),
+                          cancel: t("common.cancel"),
+                        }}
+                      />
+                    </li>
+                  ) : null}
                   {moq && lead ? (
                     <li
                       className="flex flex-col gap-2 py-3"

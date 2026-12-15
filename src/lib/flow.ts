@@ -169,6 +169,7 @@ const REQUIREMENT_STEP: Record<string, Ref> = {
   // Material de arte: faca (die cut) e foto em alta, com MOQ e prazo (P4).
   die_cut: "order/art-material",
   hd_photo: "order/art-material",
+  pack_measures: "order/art-material",
   moq_confirmed: "order/art-material",
   lead_time_confirmed: "order/art-material",
   // Arte, validação e arte final (P5, P5?, P7).

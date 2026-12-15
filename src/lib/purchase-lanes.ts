@@ -49,6 +49,12 @@ export const LANE_KEYS = {
   hdPhoto: "hd_photo",
   moq: "moq_confirmed",
   leadTime: "lead_time_confirmed",
+  /**
+   * Medidas da embalagem individual (dono, 15/12/2026): altura, largura e
+   * profundidade, informadas pelo fornecedor no Die Cut (saíram do
+   * Cadastrar produto); vão para o produto e para o Sankhya.
+   */
+  packMeasures: "pack_measures",
   art: "art",
   artReview: "art_review",
   certificate: "certificate",
@@ -411,6 +417,7 @@ export function blockedBy(
 const SUPPLIER_PREPARATION_KEYS = new Set<string>([
   LANE_KEYS.dieCut,
   LANE_KEYS.hdPhoto,
+  LANE_KEYS.packMeasures,
   LANE_KEYS.leadTime,
 ]);
 
@@ -511,6 +518,7 @@ const req = (
 const ART_LANE_BASES: ReadonlySet<string> = new Set([
   LANE_KEYS.dieCut,
   LANE_KEYS.hdPhoto,
+  LANE_KEYS.packMeasures,
   LANE_KEYS.moq,
   LANE_KEYS.leadTime,
   LANE_KEYS.art,
@@ -572,6 +580,13 @@ export function laneRequirements(
       out.push({ ...r, key: laneKey(r.key, item.id), label: of(r.label) });
     if (withArt)
       out.push(
+        // Medidas da embalagem individual (dono, 15/12/2026): no Die Cut.
+        req(
+          laneKey(LANE_KEYS.packMeasures, item.id),
+          of("Medidas da embalagem individual (cm)"),
+          "text",
+          "supplier",
+        ),
         req(
           laneKey(LANE_KEYS.moq, item.id),
           of("MOQ confirmado (peças)"),

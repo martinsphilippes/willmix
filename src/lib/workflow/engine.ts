@@ -384,6 +384,11 @@ export interface SubmitInput {
   sampleOrder?: boolean;
   /** Só o envio do memorial de certificação completo conclui o item dele. */
   memorial?: boolean;
+  /**
+   * Medidas da embalagem individual: só pelo quadro Die Cut, que grava as
+   * três medidas no produto (dono, 15/12/2026).
+   */
+  packMeasures?: boolean;
 }
 
 /**
@@ -490,6 +495,12 @@ export async function submitRequirement(
   // Memorial de certificação: só pelo quadro dele, completo (dono, 06/12/2026).
   if (baseKeyOf(requirement.key) === LANE_KEYS.memorial && !input.memorial)
     throw new WorkflowError("use_cert_memorial");
+  // Medidas da embalagem: só pelo quadro Die Cut (dono, 15/12/2026).
+  if (
+    baseKeyOf(requirement.key) === LANE_KEYS.packMeasures &&
+    !input.packMeasures
+  )
+    throw new WorkflowError("use_die_cut");
   // Pedido de compra: a ordem dentro das raias (validar só a arte enviada;
   // arte final só com a arte validada e o certificado).
   // A arte por produto vale em todo pedido (dono, 05/12/2026).

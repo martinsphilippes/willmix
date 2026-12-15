@@ -156,6 +156,13 @@ export interface RegistrationField {
    */
   inspectionOnly?: boolean;
   /**
+   * Só no quadro Die Cut do pedido (dono, 15/12/2026: as medidas da
+   * embalagem individual são informadas pelo fornecedor lá): fora do
+   * formulário, do rascunho, dos obrigatórios e da completude, como o do
+   * Relatório de inspeção. O Die Cut grava no produto e leva ao Sankhya.
+   */
+  dieCutOnly?: boolean;
+  /**
    * Valor fixo, fora do formulário (dono, 30/11/2026: a unidade de venda e a
    * de compra vão sempre "UN - UNIDADE"): gravado e enviado sempre assim.
    */
@@ -174,6 +181,11 @@ export interface RegistrationField {
    */
   memorial?: boolean;
 }
+
+/** Preenchido numa etapa depois do cadastro (inspeção ou Die Cut). */
+export const laterStepOnly = (
+  field: Pick<RegistrationField, "inspectionOnly" | "dieCutOnly">,
+) => !!(field.inspectionOnly || field.dieCutOnly);
 
 /** Tipo que tem o nome ao lado do código. */
 export const hasName = (field: Pick<RegistrationField, "type">) =>
@@ -635,27 +647,28 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     { column: "AD_QTDEEMBDISP", unit: "pcs" },
   ),
   // A embalagem individual vai em ALTURA/LARGURA/ESPESSURA; a peça sem
-  // embalagem, em AD_EMB* (técnico, 28/11/2026; antes ia trocado).
+  // embalagem, em AD_EMB* (técnico, 28/11/2026; antes ia trocado). Desde
+  // 15/12/2026 (dono), informadas no Die Cut do pedido (`dieCutOnly`).
   f(
     "packHeight",
     "packing",
     "number",
     ["Altura", "ALTURA DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "ALTURA", unit: "m" },
+    { column: "ALTURA", unit: "m", dieCutOnly: true },
   ),
   f(
     "packWidth",
     "packing",
     "number",
     ["Largura", "LARGURA DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "LARGURA", unit: "m" },
+    { column: "LARGURA", unit: "m", dieCutOnly: true },
   ),
   f(
     "packDepth",
     "packing",
     "number",
     ["Espessura/Profundidade", "PROFUNDIDADE  DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "ESPESSURA", unit: "m" },
+    { column: "ESPESSURA", unit: "m", dieCutOnly: true },
   ),
   // DUN-14 das caixas (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, 2e): o
   // código de barras da caixa master e da inner, que a folha do pedido
@@ -703,6 +716,13 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     column: "PESOBRUTO",
     required: "sankhya",
     unit: "kg",
+  }),
+  // M3 da peça (dono, 15/12/2026): o Sankhya exige na inclusão; vem do book
+  // (CBM da caixa master ÷ peças da caixa) e pode ser corrigido.
+  f("m3", "measures", "number", ["M3", "CUBAGEM DA PEÇA (M3)"], {
+    column: "M3",
+    required: "sankhya",
+    unit: "m3",
   }),
   // Caixa master e inner: volumes alternativos do produto (TGFVOA; CX e
   // IN), gravados depois da inclusão. O CBM o Sankhya calcula das medidas.
@@ -821,7 +841,7 @@ export function cleanValues(raw: Record<string, unknown>): RegistrationValues {
   for (const field of REGISTRATION_FIELDS) {
     // O gerado (SKU, DUN-14) não é guardado no rascunho: vem do produto. O
     // do Relatório de inspeção (medidas da master) também não.
-    if (field.generated || field.inspectionOnly) continue;
+    if (field.generated || laterStepOnly(field)) continue;
     // Fixo (unidades): sempre o mesmo, digite-se o que for.
     if (field.fixed) {
       out[field.id] = field.fixed;
@@ -1335,6 +1355,12 @@ export function prefillValues(source: RegistrationSource): RegistrationValues {
     netWeight: shown(source.netWeightKg),
     grossWeight: shown(source.grossWeightKg),
     masterQty: shown(source.masterQty, 0),
+    // M3 da peça pelo book: CBM da caixa master ÷ peças (dono, 15/12/2026).
+    m3: shown(
+      source.masterCbm && source.masterQty
+        ? source.masterCbm / source.masterQty
+        : null,
+    ),
     innerQty: shown(source.innerQty, 0),
     ncm: source.ncm ?? undefined,
     specificationInfo: source.notes ?? undefined,
@@ -1368,7 +1394,11 @@ export function mergeValues(
   // Com rascunho gravado, vale só ele: o campo que a pessoa esvaziou (a inner
   // que veio do book e não existe) não volta com o valor do processo.
   const kept = cleanValues(draft);
-  return Object.keys(kept).length ? kept : prefill;
+  if (!Object.keys(kept).length) return prefill;
+  // O M3 entrou no catálogo depois (dono, 15/12/2026): o rascunho de antes
+  // não tem, e ele vem do book.
+  if (!("m3" in draft) && prefill.m3) kept.m3 = prefill.m3;
+  return kept;
 }
 
 /**
@@ -1468,6 +1498,9 @@ const numberOf = (values: RegistrationValues, id: string): number | null => {
  */
 export function productM3(values: RegistrationValues): number | null {
   const n = (id: string) => numberOf(values, id);
+  // O campo M3 (dono, 15/12/2026), vindo do book ou corrigido.
+  const typed = n("m3");
+  if (typed) return Math.round(typed * 1e6) / 1e6;
   const qty = n("masterQty");
   const [h, w, d] = [n("masterHeight"), n("masterWidth"), n("masterDepth")];
   const box = h && w && d ? h * w * d : null;
@@ -1809,7 +1842,7 @@ export function similarCandidates(
 ): string[] {
   const defaults = registrationDefaults();
   return REGISTRATION_FIELDS.filter((field) => {
-    if (field.generated || field.inspectionOnly) return false;
+    if (field.generated || laterStepOnly(field)) return false;
     // O que o processo trouxe só pelo nome (o material do book) também conta.
     const own =
       prefill[field.id] ||
@@ -1871,7 +1904,7 @@ export function registrationCompleteness(
 ): RegistrationCompleteness {
   const counted = REGISTRATION_FIELDS.filter(
     (x) =>
-      x.type !== "yesno" && !x.generated && !x.memorial && !x.inspectionOnly,
+      x.type !== "yesno" && !x.generated && !x.memorial && !laterStepOnly(x),
   );
   const missing = counted.filter((x) => !values[x.id]?.trim()).map((x) => x.id);
   const total = counted.length;

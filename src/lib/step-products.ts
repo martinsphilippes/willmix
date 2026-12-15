@@ -17,6 +17,7 @@ export const STEP_PRODUCT_LANES: Readonly<Record<string, readonly string[]>> = {
   "order/art-material": [
     LANE_KEYS.dieCut,
     LANE_KEYS.hdPhoto,
+    LANE_KEYS.packMeasures,
     LANE_KEYS.moq,
     LANE_KEYS.leadTime,
   ],
