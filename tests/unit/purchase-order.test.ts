@@ -193,6 +193,12 @@ beforeAll(async () => {
   supplierA = users.find((u) => u.email === "supplier.a@china.com")!;
   agency = users.find((u) => u.email === "agencia@design.com")!;
   ocp = users.find((u) => u.email === "ocp@certifica.com")!;
+  // Estes testes seguem a reconferência no pedido (NCM pela tela fiscal, MOQ
+  // e prazo pelo fornecedor); o padrão sem ela fica em
+  // tests/unit/order-recheck.test.ts (dono, 15/12/2026).
+  const { setSetting } = await import("@/lib/settings");
+  await setSetting("orderRecheckNcm", true);
+  await setSetting("orderRecheckMoqLeadTime", true);
 });
 
 describe("pedido de compra", () => {

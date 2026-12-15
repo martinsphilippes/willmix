@@ -43,11 +43,24 @@ type Verdict = { done: true; value: string; note: string } | { done: false };
 const closed = (order: Order) =>
   order.status === "CLOSED" || order.status === "CANCELLED";
 
-/** NCM validado na tela fiscal e igual ao do produto. */
-async function ncmVerdict(productId: string): Promise<Verdict> {
+/**
+ * NCM validado na tela fiscal e igual ao do produto. Sem a reconferência no
+ * pedido (dono, 15/12/2026, `orderRecheckNcm` desligado, o padrão), o NCM que
+ * o produto trouxe do book (Mesa do NCM, com a Wellmix) basta.
+ */
+async function ncmVerdict(
+  productId: string,
+  recheck: boolean,
+): Promise<Verdict> {
   const store = getStore();
   const product = await store.get("products", productId);
   if (!product?.ncm) return { done: false };
+  if (!recheck)
+    return {
+      done: true,
+      value: product.ncm,
+      note: `NCM ${product.ncm} definido no book`,
+    };
   const rows = await store
     .list("tax_classifications", {
       filter: { productId, status: "validated" },
@@ -57,6 +70,40 @@ async function ncmVerdict(productId: string): Promise<Verdict> {
   return valid
     ? { done: true, value: valid.ncm, note: `NCM ${valid.ncm} validado` }
     : { done: false };
+}
+
+/**
+ * MOQ e prazo de produção que o fornecedor já respondeu (e negociou) na
+ * consulta (dono, 15/12/2026; `orderRecheckMoqLeadTime` desligado): a
+ * consulta do produto ligada ao pedido (ou ao pedido pai da entrega).
+ */
+async function agreedVerdict(
+  order: Order,
+  productId: string,
+  field: "moq" | "leadTimeDays",
+): Promise<Verdict> {
+  const store = getStore();
+  const { agreedConditions } = await import("./supplier-request-product");
+  for (const orderId of [order.id, order.parentOrderId].filter(
+    (x): x is string => !!x,
+  )) {
+    const rows = await store
+      .list("supplier_requests", { filter: { orderId, productId } })
+      .catch(() => []);
+    for (const row of rows) {
+      const value = agreedConditions(row)[field];
+      if (value !== null && value !== undefined && value > 0)
+        return {
+          done: true,
+          value: String(value),
+          note:
+            field === "moq"
+              ? `MOQ ${value} peças combinado na consulta`
+              : `Prazo de ${value} dias combinado na consulta`,
+        };
+    }
+  }
+  return { done: false };
 }
 
 /** Ficha mestre do produto sem nada faltando. */
@@ -196,8 +243,14 @@ async function inspectionSheetVerdict(
 }
 
 /** Itens automáticos ainda abertos do pedido, já liberados (o anterior feito). */
-function openGates(requirements: Requirement[]) {
+function openGates(
+  requirements: Requirement[],
+  options: { moqLeadTime: boolean },
+) {
   const auto = new Set<string>([
+    // MOQ e prazo já combinados na consulta (dono, 15/12/2026), sem a
+    // reconferência ligada nas Configurações.
+    ...(options.moqLeadTime ? [LANE_KEYS.moq, LANE_KEYS.leadTime] : []),
     LANE_KEYS.ncmValidated,
     LANE_KEYS.sheetComplete,
     LANE_KEYS.certificate,
@@ -256,8 +309,12 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
   const { orderRelease } = await import("./order-milestones");
   const { requirementReleased } = await import("@/lib/milestone-release");
   const release = (await orderRelease(orderId))?.release;
+  const { getSettings } = await import("@/lib/settings");
+  const settings = await getSettings();
   const gates = release
-    ? openGates(requirements).filter(
+    ? openGates(requirements, {
+        moqLeadTime: !settings.orderRecheckMoqLeadTime,
+      }).filter(
         (r) =>
           requirementReleased(order, r, release) &&
           (purchase ||
@@ -285,10 +342,14 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
       if (!productId) continue;
       verdict =
         base === LANE_KEYS.ncmValidated
-          ? await ncmVerdict(productId)
-          : base === LANE_KEYS.sheetComplete
-            ? await sheetVerdict(productId)
-            : await certificateVerdict(productId);
+          ? await ncmVerdict(productId, settings.orderRecheckNcm)
+          : base === LANE_KEYS.moq
+            ? await agreedVerdict(order, productId, "moq")
+            : base === LANE_KEYS.leadTime
+              ? await agreedVerdict(order, productId, "leadTimeDays")
+              : base === LANE_KEYS.sheetComplete
+                ? await sheetVerdict(productId)
+                : await certificateVerdict(productId);
     }
     if (!verdict.done) continue;
     await store.update("requirements", r.id, {
@@ -308,8 +369,13 @@ async function refresh(orderId: string, user: User | null): Promise<number> {
       { status: "done", value: verdict.value },
     );
     done += 1;
-    // O passo seguinte da raia fica sabendo (ex.: certificado → arte final).
-    if (base === LANE_KEYS.certificate) {
+    // O passo seguinte da raia fica sabendo (ex.: certificado → arte final;
+    // MOQ e prazo contam para o Die Cut do produto).
+    if (
+      base === LANE_KEYS.certificate ||
+      base === LANE_KEYS.moq ||
+      base === LANE_KEYS.leadTime
+    ) {
       const { afterLaneStep } = await import("./purchase-order");
       await afterLaneStep(order, r.key, r.status);
     }

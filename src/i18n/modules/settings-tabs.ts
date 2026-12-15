@@ -44,6 +44,13 @@ export const pt = {
   "settingsTabs.sankhya.tab.load": "Carga",
   "settingsTabs.sankhya.tab.payment": "Condições de pagamento",
   "settingsTabs.sankhya.tab.process": "Processos",
+  "orderRecheck.settings.title": "Reconferência no pedido",
+  "orderRecheck.settings.ncm": "Reconferir o NCM no pedido",
+  "orderRecheck.settings.ncmHint":
+    'Não: o "NCM validado" do pedido fecha sozinho com o NCM que o produto trouxe do book. Sim: o NCM é validado de novo no pedido.',
+  "orderRecheck.settings.moq": "Fornecedor reconfirma MOQ e prazo no pedido",
+  "orderRecheck.settings.moqHint":
+    "Não: o MOQ e o prazo de produção do pedido fecham sozinhos com a resposta do fornecedor na consulta. Sim: o fornecedor confirma de novo no pedido.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
@@ -87,6 +94,14 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.sankhya.tab.load": "Load",
   "settingsTabs.sankhya.tab.payment": "Payment terms",
   "settingsTabs.sankhya.tab.process": "Processes",
+  "orderRecheck.settings.title": "Re-check in the order",
+  "orderRecheck.settings.ncm": "Re-check the NCM in the order",
+  "orderRecheck.settings.ncmHint":
+    'No: the order\'s "NCM validated" closes on its own with the NCM the product brought from the book. Yes: the NCM is validated again in the order.',
+  "orderRecheck.settings.moq":
+    "Supplier re-confirms MOQ and lead time in the order",
+  "orderRecheck.settings.moqHint":
+    "No: the order's MOQ and production lead time close on their own with the supplier's answer in the inquiry. Yes: the supplier confirms them again in the order.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
@@ -128,4 +143,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.sankhya.tab.load": "导入",
   "settingsTabs.sankhya.tab.payment": "付款条件",
   "settingsTabs.sankhya.tab.process": "流程",
+  "orderRecheck.settings.title": "订单中的复核",
+  "orderRecheck.settings.ncm": "在订单中复核 NCM",
+  "orderRecheck.settings.ncmHint":
+    "否：订单的“NCM 已验证”使用产品从 book 带来的 NCM 自动完成。是：在订单中重新验证 NCM。",
+  "orderRecheck.settings.moq": "供应商在订单中重新确认 MOQ 和交期",
+  "orderRecheck.settings.moqHint":
+    "否：订单的 MOQ 和生产交期使用供应商在询价中的回复自动完成。是：供应商在订单中再次确认。",
 };

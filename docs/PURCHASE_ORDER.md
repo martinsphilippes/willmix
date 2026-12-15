@@ -237,3 +237,12 @@ Só colunas opcionais e um valor novo de enum, nada é apagado:
 - `orders.flow` (enum `supplier_request`);
 - `supplier_requests.orderId` (índice `by_order`);
 - `requests.origin` ganha `supplier_request`.
+
+## Reconferência no pedido (dono, 15/12/2026)
+
+O que o book e a consulta já resolveram não volta a ficar pendente no pedido:
+
+- **NCM validado**: fecha sozinho com o NCM que o produto trouxe do book (definido na Mesa do NCM, com a Wellmix), sem esperar a validação na tela fiscal.
+- **MOQ confirmado** e **Prazo de produção confirmado**: fecham sozinhos com o que o fornecedor respondeu (e negociou) na consulta (`agreedConditions` da solicitação ligada ao pedido ou ao pedido pai), e contam para o quadro Die Cut como se ele tivesse enviado.
+
+Quem precisar da dupla checagem liga nas Configurações → Pedido e produção → "Reconferência no pedido" (`orderRecheckNcm` e `orderRecheckMoqLeadTime`, padrão Não): ligadas, o NCM volta a esperar a validação fiscal e o MOQ e o prazo voltam a ser confirmados pelo fornecedor. A conferência roda em `refreshPurchaseGates` (`src/lib/services/purchase-gates.ts`), nos eventos do pedido e no job diário; sem o NCM no produto ou sem o MOQ/prazo na consulta, o item fica pendente como antes.
