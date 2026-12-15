@@ -656,6 +656,7 @@ export async function listPendingSync(
     products: products
       .filter(
         (row) =>
+          !row.portalOnly &&
           !awaitingApproval(row) &&
           !sentByRegistration(row, inRegistration.has(row.id)),
       )
@@ -670,6 +671,7 @@ export async function listPendingSync(
     // qualquer etapa (dono, 02/12/2026).
     orders: orders.filter(
       (o) =>
+        !o.portalOnly &&
         !fromSankhyaLoad(o) &&
         !!o.sankhyaCode &&
         /^\d+$/.test(o.sankhyaCode) &&
@@ -733,6 +735,7 @@ export async function refreshBoxEans(
     const erp = await getSankhyaErpSettings();
     if (!erp.ordersEnabled) return null;
     const product = await getStore().get("products", productId);
+    if (product?.portalOnly) return null;
     const code = product?.sankhyaCode ?? "";
     if (!product || !/^\d+$/.test(code)) return null;
     const n = Number(code);
@@ -818,6 +821,7 @@ export async function syncProductCartons(
     const erp = await getSankhyaErpSettings();
     if (!erp.ordersEnabled || !erp.syncSince) return null;
     const product = await getStore().get("products", productId);
+    if (product?.portalOnly) return null;
     const code = product?.sankhyaCode ?? "";
     // Produto ainda sem código no Sankhya: as caixas vão quando ele existir lá.
     if (!product || !/^\d+$/.test(code)) return null;
@@ -912,7 +916,8 @@ export async function syncSoon(
       if (kind) await syncParty(user, row, erp, kind);
     } else {
       const row = await store.get("products", id);
-      if (!row || awaitingApproval(row)) return;
+      // A cópia de teste só do portal nunca vai (docs/PRODUCT_REGISTRATION.md).
+      if (!row || awaitingApproval(row) || row.portalOnly) return;
       const linked = await registrationProductIds(row.id);
       if (sentByRegistration(row, linked.has(row.id))) return;
       const kind = pendingKind(row, erp.syncSince);

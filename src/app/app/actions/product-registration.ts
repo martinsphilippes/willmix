@@ -194,3 +194,24 @@ export async function saveRegistrationFieldMapAction(form: FormData) {
     return withParams(back, { map: "saved" }) + "#campos-sankhya";
   });
 }
+
+/**
+ * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+ * "Cópia de teste só no portal"): só o administrador. Abre o pedido criado.
+ */
+export async function portalTestCopyAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "id");
+  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
+  let target = back;
+  try {
+    const id = ID.parse(raw);
+    const svc = await import("@/lib/services/product-registration");
+    const copy = await svc.createPortalTestCopy(user, id);
+    target = `/app/orders/${copy.orderId}?testCopy=1`;
+  } catch (error) {
+    target = withParams(back, { error: errorCode(back, error) });
+  }
+  revalidatePath("/app", "layout");
+  redirect(target);
+}

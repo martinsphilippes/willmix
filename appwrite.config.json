@@ -784,6 +784,13 @@
       "$permissions": [],
       "columns": [
         {
+          "key": "portalOnly",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
+        {
           "key": "lineId",
           "required": true,
           "array": false,
@@ -1676,6 +1683,13 @@
       "rowSecurity": false,
       "$permissions": [],
       "columns": [
+        {
+          "key": "portalOnly",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
         {
           "key": "number",
           "required": true,
@@ -14508,6 +14522,13 @@
       "rowSecurity": false,
       "$permissions": [],
       "columns": [
+        {
+          "key": "portalOnly",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
         {
           "key": "number",
           "required": true,
