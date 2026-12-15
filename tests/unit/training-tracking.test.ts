@@ -39,8 +39,9 @@ const op = (functions: string[] = []) => ({
 });
 
 describe("curso de cada login", () => {
-  it("o catálogo tem os quatro cursos, sem repetir", () => {
+  it("o catálogo tem os cinco cursos, as boas-vindas primeiro, sem repetir", () => {
     expect([...TRAINING_COURSE_IDS]).toEqual([
+      "boas-vindas",
       "equipe",
       "cadastro",
       "fornecedor",
@@ -55,29 +56,34 @@ describe("curso de cada login", () => {
     ]);
     expect(
       trainingRoleCourses({ role: "operator" }, screens("booking")),
-    ).toEqual(["equipe"]);
+    ).toEqual(["boas-vindas", "equipe"]);
     expect(
       trainingRoleCourses({ role: "operator" }, screens("quotes")),
-    ).toEqual(["equipe"]);
+    ).toEqual(["boas-vindas", "equipe"]);
     expect(
       trainingRoleCourses(
         { role: "operator" },
         screens("booking", "productRegistration"),
       ),
-    ).toEqual(["equipe", "cadastro"]);
+    ).toEqual(["boas-vindas", "equipe", "cadastro"]);
     expect(
       trainingRoleCourses({ role: "operator" }, screens("productRegistration")),
-    ).toEqual(["cadastro"]);
+    ).toEqual(["boas-vindas", "cadastro"]);
     expect(
       trainingRoleCourses({ role: "operator" }, screens("orders")),
-    ).toEqual([]);
+    ).toEqual(["boas-vindas"]);
     expect(trainingRoleCourses({ role: "supplier" }, screens())).toEqual([
+      "boas-vindas",
       "fornecedor",
     ]);
     expect(trainingRoleCourses({ role: "broker" }, screens())).toEqual([
+      "boas-vindas",
       "despachante",
     ]);
-    expect(trainingRoleCourses({ role: "customer" }, screens())).toEqual([]);
+    // As boas-vindas ao portal são de todo login, também do cliente.
+    expect(trainingRoleCourses({ role: "customer" }, screens())).toEqual([
+      "boas-vindas",
+    ]);
   });
 
   it("o liberado a mais para a pessoa e para o perfil, na ordem do catálogo", () => {
@@ -91,10 +97,10 @@ describe("curso de cada login", () => {
     expect(grants.users).toEqual({ "u-op": ["despachante"] });
     expect(
       trainingCoursesFor(op(["planner"]), screens("booking"), grants),
-    ).toEqual(["equipe", "fornecedor", "despachante"]);
+    ).toEqual(["boas-vindas", "equipe", "fornecedor", "despachante"]);
     expect(
       trainingCoursesFor({ id: "c1", role: "customer" }, screens(), grants),
-    ).toEqual(["fornecedor"]);
+    ).toEqual(["boas-vindas", "fornecedor"]);
     expect(parseTrainingGrants(null)).toEqual({ users: {}, profiles: {} });
     expect(parseTrainingGrants({ users: [] })).toEqual({
       users: {},
@@ -111,7 +117,7 @@ describe("curso de cada login", () => {
     expect(trainingAccessFor(supplier, screens(), false).courses).toEqual([]);
     const released = trainingAccessFor(supplier, screens(), true);
     expect(released).toEqual({
-      courses: ["fornecedor"],
+      courses: ["boas-vindas", "fornecedor"],
       preview: false,
       panel: false,
       records: true,
@@ -131,7 +137,7 @@ describe("curso de cada login", () => {
     expect(admin.panel).toBe(true);
     // Operador comum, liberado: o curso das telas dele, sem painel.
     const operator = trainingAccessFor(op(), screens("booking"), true);
-    expect(operator.courses).toEqual(["equipe"]);
+    expect(operator.courses).toEqual(["boas-vindas", "equipe"]);
     expect(operator.panel).toBe(false);
     expect(trainingAccessFor(null, screens(), true).courses).toEqual([]);
   });
@@ -143,7 +149,7 @@ describe("curso de cada login", () => {
       email: "visao@wellmix.com",
     };
     expect(trainingAccessFor(lens, screens(), false)).toEqual({
-      courses: ["fornecedor"],
+      courses: ["boas-vindas", "fornecedor"],
       preview: false,
       panel: false,
       records: false,

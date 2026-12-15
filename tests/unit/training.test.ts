@@ -57,7 +57,7 @@ describe("Treinamento do Portal", () => {
     );
     // Portal de treinamento (seção 6): a entrada e os cursos novos.
     expect(trainingPlayerSrc("inicio", "pt")).toBe("/app/training/inicio/pt/index.html");
-    for (const course of ["equipe", "cadastro", "despachante"]) {
+    for (const course of ["boas-vindas", "equipe", "cadastro", "despachante"]) {
       expect(trainingObjectPath(course, "pt", ["assets", "dados.js"])).toBe(
         `${course}/pt/assets/dados.js`,
       );

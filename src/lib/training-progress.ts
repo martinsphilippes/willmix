@@ -1,5 +1,9 @@
 import { z } from "zod";
-import type { TrainingCourseId, TrainingLang } from "@/lib/training";
+import {
+  TRAINING_COURSE_IDS,
+  type TrainingCourseId,
+  type TrainingLang,
+} from "@/lib/training";
 
 /*
  * Andamento do treinamento por login (dono, 15/12/2026; docs/TRAINING.md,
@@ -82,7 +86,7 @@ const outlineItem = z.object({
 
 /** Um evento do player (corpo do POST). */
 export const trainingEventSchema = z.object({
-  course: z.enum(["equipe", "cadastro", "fornecedor", "despachante"]),
+  course: z.enum(TRAINING_COURSE_IDS),
   lang: z.enum(["pt", "zh"]),
   module: moduleId,
   type: z.enum(["open", "beat", "practice", "quiz", "final"]),

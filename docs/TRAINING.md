@@ -80,12 +80,13 @@ Pedido do dono: "cada tipo de usuário e de permissão tenha acesso ao seu curso
 
 | Login | Curso pelo papel |
 | --- | --- |
+| Todo login (equipe, fornecedores, parceiros e clientes) | Boas-vindas ao Portal Wellmix (português e chinês), primeiro da lista |
 | Administrador | Todos |
 | Equipe Wellmix que abre o Book ou a Consulta (`booking`, `quotes`) | Equipe: do Book à Consulta |
 | Equipe Wellmix que abre o Cadastrar produto (`productRegistration`) | Cadastrar produto |
 | Fornecedor (Fornecedor, Trading, Supplier, Factory: papel `supplier`) | Fornecedor (português e chinês) |
 | Despachante (`broker`) | Despachante: Mesa do NCM |
-| Os outros (cliente, agências, armador…) | Nenhum, até ganharem um curso a mais |
+| Os outros (cliente, agências, armador…) | Só as boas-vindas, até ganharem um curso a mais |
 
 - As telas são as do menu (`screensFor`), então mudar as funções da pessoa muda o curso dela.
 - **Cursos a mais** (seção 7.3) somam aos do papel: por pessoa ou por perfil inteiro (papel, como `role:customer`, ou função, como `fn:planner`).
@@ -134,5 +135,12 @@ O player é a página estática do bucket, dentro do iframe; não tem Server Act
 
 ### 7.5 Testes e publicação
 
-- **Testes:** `tests/unit/training-tracking.test.ts` (regras de curso, liberação, visão por perfil, arquivos, eventos, limites, resumo e painel) e `tests/e2e/training.spec.ts`. O E2E tem o teste "liberado": o fornecedor vê só o curso dele e grava o andamento pela rota; o despachante vê o dele e o cliente nenhum; o painel mostra quem concluiu; o administrador libera um curso a mais e depois tira; no fim, a liberação volta para Não.
+- **Testes:** `tests/unit/training-tracking.test.ts` (regras de curso, liberação, visão por perfil, arquivos, eventos, limites, resumo e painel) e `tests/e2e/training.spec.ts`. O E2E tem o teste "liberado": o fornecedor vê só o curso dele e grava o andamento pela rota; o despachante vê o dele e o cliente só as boas-vindas; o painel mostra quem concluiu; o administrador libera um curso a mais e depois tira; no fim, a liberação volta para Não.
 - **Publicação:** a tabela nova vai ao Supabase com a mescla (migração aditiva). O player novo sobe com `scripts/training-upload.mjs --tree` (só os `assets/player.js` mudaram). A chave nasce desligada: nada muda para os usuários até o dono ligar.
+
+### 7.6 Boas-vindas ao portal (dono, 15/12/2026)
+
+- Curso `boas-vindas`, para todo login: o que é o portal, para que serve, o que a pessoa ganha e um passeio pelas telas de todo dia (entrada, Minhas pendências, menu, avisos, mensagens, Treinamento e idioma), com dados de demonstração e sem nada interno (preço, cliente, fornecedor, ERP ou regra).
+- Um módulo de cerca de 4 minutos, com quiz (3 perguntas), mais o quiz final (5 perguntas; nota mínima de 60%), em português e em chinês (narração em chinês e legenda em português).
+- Vem primeiro na lista de cada login e no catálogo (`TRAINING_COURSE_IDS`, `TRAINING_CATALOG`); o andamento conta no painel como os outros cursos.
+- Pastas no ramo dos treinamentos: `treinamentos/boas-vindas` e `boas-vindas-zh`, no grupo "Para todos" de `_config/portal.json`; no Storage, `training/boas-vindas/<pt|zh>/`.

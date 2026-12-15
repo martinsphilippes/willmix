@@ -43,6 +43,7 @@ export type TrainingLang = (typeof TRAINING_LANGS)[number];
 /** Cursos publicados (o id é a pasta no bucket); `inicio` é a página de entrada. */
 export const TRAINING_COURSES = [
   "inicio",
+  "boas-vindas",
   "fornecedor",
   "equipe",
   "cadastro",
@@ -113,8 +114,13 @@ export function trainingMime(path: string): string {
  * administrador mostra o curso do perfil escolhido, sem gravar nada.
  */
 
-/** Os cursos de verdade (sem a página de entrada). */
+/**
+ * Os cursos de verdade (sem a página de entrada). As boas-vindas ao portal
+ * (dono, 15/12/2026: o sistema, os objetivos e os benefícios, sem nada
+ * interno) vêm primeiro e são de todo login.
+ */
 export const TRAINING_COURSE_IDS = [
+  "boas-vindas",
   "equipe",
   "cadastro",
   "fornecedor",
@@ -140,6 +146,12 @@ export interface TrainingCourseInfo {
  * duração aparecem nos cards; o andamento vem do player (`outline`).
  */
 export const TRAINING_CATALOG: readonly TrainingCourseInfo[] = [
+  {
+    id: "boas-vindas",
+    langs: ["pt", "zh"],
+    modules: 1,
+    minutes: { pt: 4, zh: 4 },
+  },
   { id: "equipe", langs: ["pt"], modules: 10, minutes: { pt: 32 } },
   { id: "cadastro", langs: ["pt"], modules: 5, minutes: { pt: 15 } },
   {
@@ -201,7 +213,8 @@ export const trainingProfileKeys = (
  *   (GP, Comprador e quem mais trabalha o book);
  * - Cadastrar produto: equipe Wellmix que abre o Cadastrar produto;
  * - Fornecedor: login de fornecedor (Fornecedor, Trading, Supplier, Factory);
- * - Despachante: login de despachante (Mesa do NCM).
+ * - Despachante: login de despachante (Mesa do NCM);
+ * - Boas-vindas ao portal: todo login (também o cliente e os demais parceiros).
  * O administrador tem todos. Por cima, o que foi liberado a mais para a
  * pessoa ou para o perfil dela (`grants`).
  */
@@ -227,15 +240,15 @@ export function trainingRoleCourses(
   screens: ReadonlySet<string>,
 ): TrainingCourseId[] {
   if (user.role === "admin") return [...TRAINING_COURSE_IDS];
+  const out: TrainingCourseId[] = ["boas-vindas"];
   if (user.role === "operator") {
-    const out: TrainingCourseId[] = [];
     if (screens.has("booking") || screens.has("quotes")) out.push("equipe");
     if (screens.has("productRegistration")) out.push("cadastro");
     return out;
   }
-  if (user.role === "supplier") return ["fornecedor"];
-  if (user.role === "broker") return ["despachante"];
-  return [];
+  if (user.role === "supplier") out.push("fornecedor");
+  if (user.role === "broker") out.push("despachante");
+  return out;
 }
 
 export interface TrainingAccess {

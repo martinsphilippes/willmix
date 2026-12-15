@@ -27,6 +27,9 @@ export const pt = {
     "Não: só os administradores e o Well veem os cursos. Sim: cada login vê o curso do papel dele e o andamento é gravado.",
   "training.my.title": "Meus cursos",
   "training.my.empty": "Nenhum curso para o seu perfil por enquanto.",
+  "training.course.boas-vindas.title": "Boas-vindas ao Portal Wellmix",
+  "training.course.boas-vindas.about":
+    "Para todos: o que é o portal, para que serve, o que você ganha e como se localizar nas telas.",
   "training.course.equipe.title": "Equipe: do Book à Consulta",
   "training.course.equipe.about":
     "Para quem trabalha o book e a consulta: importar, fechar, selecionar itens e acompanhar a consulta até o pedido.",
@@ -146,6 +149,9 @@ export const en: typeof pt = {
     "No: only administrators and Well see the courses. Yes: each login sees the course for its role and progress is recorded.",
   "training.my.title": "My courses",
   "training.my.empty": "No course for your profile yet.",
+  "training.course.boas-vindas.title": "Welcome to the Wellmix Portal",
+  "training.course.boas-vindas.about":
+    "For everyone: what the portal is, what it is for, what you gain and how to find your way around.",
   "training.course.equipe.title": "Team: from the Book to the Inquiry",
   "training.course.equipe.about":
     "For those who work the book and the inquiry: import, close, select items and follow the inquiry up to the order.",
@@ -264,6 +270,9 @@ export const zh: typeof pt = {
     "否：仅管理员和 Well 可见课程。是：每个账号看到其角色对应的课程，并记录学习进度。",
   "training.my.title": "我的课程",
   "training.my.empty": "目前没有适合您角色的课程。",
+  "training.course.boas-vindas.title": "欢迎使用 Wellmix 门户",
+  "training.course.boas-vindas.about":
+    "面向所有人：门户是什么、有什么用、您能得到什么，以及如何在页面中找到方向。",
   "training.course.equipe.title": "团队：从 Book 到询盘",
   "training.course.equipe.about":
     "适用于处理 Book 和询盘的人员：导入、关闭、选择商品并跟进询盘直至订单。",
