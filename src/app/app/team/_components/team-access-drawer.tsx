@@ -11,6 +11,7 @@ import {
   type EditorOptions,
   type EditorTexts,
 } from "./team-access-editor";
+import { TeamInvite, type TeamInviteTexts } from "./team-invite";
 
 /*
  * "Editar acessos" em painel lateral na própria lista da equipe (dono,
@@ -37,6 +38,7 @@ export function TeamAccessDrawer({
   options,
   texts,
   savedText,
+  invite,
 }: {
   members: EditorMember[];
   functions: EditorFunction[];
@@ -47,6 +49,17 @@ export function TeamAccessDrawer({
   texts: EditorTexts;
   /** "Acessos de {name} salvos." */
   savedText: string;
+  /**
+   * Convite de primeiro acesso (docs/EQUIPE_ACESSOS.md, seção 14): só para
+   * o administrador; por pessoa, o login e por que não pode (null = pode).
+   */
+  invite?: {
+    texts: TeamInviteTexts;
+    people: Record<
+      string,
+      { login: string; block: "invite_no_email" | "invite_suspended" | null }
+    >;
+  };
 }) {
   const params = useSearchParams();
   const pathname = usePathname();
@@ -192,6 +205,17 @@ export function TeamAccessDrawer({
                 <span aria-hidden>×</span>
               </button>
             </div>
+            {invite?.people[member.id] ? (
+              <div className="px-4 pb-3 sm:px-5">
+                <TeamInvite
+                  key={member.id}
+                  userId={member.id}
+                  login={invite.people[member.id].login}
+                  block={invite.people[member.id].block}
+                  texts={invite.texts}
+                />
+              </div>
+            ) : null}
             <TeamAccessEditor
               key={member.id}
               member={member}

@@ -269,13 +269,18 @@ A Wellmix mandou três planilhas (acessos da equipe, parceiros estrangeiros e de
 - **Parceiros estrangeiros ativos**: os 163 que estavam como Fornecedor viraram **Supplier/Trading** (`trading`). Dois já eram. Ficaram com envio pendente ao Sankhya (`AD_TIPOFORN` = TRADING), que sai pelo envio diário ou pelo "Enviar agora" de Integração Sankhya → Processos. Até o envio passar, a carga noturna os protege. Três da planilha voltaram para Fornecedor, sem envio ao Sankhya (dono, 04/12/2026): 53615 (a própria Wellmix), 65992 PIPEFY e 61616 CACTUS COMEX. Os 5 que a planilha tem e o portal não (58639, 58737, 58335, 13981, 67762) o dono leva ao técnico do Sankhya; vêm na carga de fornecedores quando estiverem na view.
 - **Despachantes** (80 MAFRA, 62030 e 55418 GREEN COAST): tipo **Despachante** (`broker`). A carga do Sankhya passou a achar o cadastro pelo código, sem criar outro Fornecedor (docs/SANKHYA.md, "Fornecedor trocado de tipo no portal").
 
-## 14. Convite de primeiro acesso por e-mail (dono, 15/12/2026)
+## 14. Convite de primeiro acesso por e-mail ou link (dono, 15/12/2026)
 
-Na página da pessoa da Equipe Interna (`/app/team/<id>`), no quadro Login, o administrador tem o botão **Enviar convite por e-mail**, para qualquer pessoa da equipe (também a si mesmo), quantas vezes quiser (link vencido, senha esquecida).
+O quadro **Primeiro acesso** fica no painel lateral que abre ao tocar no nome da pessoa na Equipe Interna (`/app/team?panel=person&id=<id>`) e na página da pessoa (`/app/team/<id>`). Só o administrador vê, para qualquer pessoa da equipe (também a si mesmo), quantas vezes quiser (link vencido, senha esquecida). Tem dois botões, cada um com confirmação:
 
-- O e-mail leva o link do primeiro acesso: a pessoa abre, define a senha nova na tela de sempre (`/login/reset`) e entra.
-- Quem ainda não tem conta no Supabase Auth recebe o e-mail de **convite** do Supabase (a conta nasce com ele); quem já tem recebe o de **definir a senha**, o mesmo do "Esqueci a senha". Os textos dos dois e-mails são os modelos do Supabase (Authentication → Email Templates: "Invite user" e "Reset password"), que o dono pode editar lá.
-- Sem convite: login que é nome de usuário (sem e-mail) e login suspenso (o botão some e a tela diz o motivo). No modo memória o envio não existe (erro `invite_unavailable`).
-- Envios seguidos para o mesmo e-mail o Supabase segura (erro `invite_rate`, "espere um minuto"); falha do serviço, `invite_failed`.
-- Cada envio fica na Auditoria (`team.invite`, com o tipo de e-mail que saiu).
-- Código: `src/lib/services/team-invite.ts` (`sendTeamInvite`, `inviteBlock`), `supabaseSendInvite` em `src/lib/auth/supabase-auth.ts` e a ação `sendTeamInviteAction` em `src/app/app/actions/access-state.ts`.
+- **Enviar convite por e-mail**: o Supabase manda o e-mail com o link do primeiro acesso. A pessoa abre, define a senha nova na tela de sempre (`/login/reset`) e entra.
+- **Gerar link para copiar**: o mesmo link aparece no quadro, com o botão **Copiar**, para o administrador mandar direto à pessoa (WhatsApp, Teams…). Nenhum e-mail sai (`admin/generate_link` do Supabase).
+
+Regras:
+
+- Quem ainda não tem conta no Supabase Auth recebe o **convite** (a conta nasce com ele); quem já tem, o de **definir a senha**, o mesmo do "Esqueci a senha". Os textos dos e-mails são os modelos do Supabase (Authentication → Email Templates: "Invite user" e "Reset password").
+- O link é de uso único e vale pelo prazo do Supabase (Authentication → Email: "Email OTP Expiration", padrão de 1 hora). Um link novo, por e-mail ou gerado, substitui o anterior da pessoa.
+- Sem convite: login que é nome de usuário (sem e-mail) e login suspenso (no lugar dos botões, o motivo). No modo memória o envio não existe (erro `invite_unavailable`).
+- Envios seguidos para o mesmo e-mail o Supabase segura (`invite_rate`); falha do serviço, `invite_failed`.
+- Cada envio e cada link gerado ficam na Auditoria (`team.invite` e `team.invite_link`, com o tipo; o link não é gravado).
+- Código: `src/lib/services/team-invite.ts` (`sendTeamInvite`, `teamInviteLink`, `inviteBlock`), `supabaseSendInvite` e `supabaseGenerateLink` em `src/lib/auth/supabase-auth.ts`, a ação `teamInviteAction` em `src/app/app/actions/access-state.ts` e o quadro `src/app/app/team/_components/team-invite.tsx` (na página e no `TeamAccessDrawer`).
