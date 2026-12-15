@@ -245,6 +245,30 @@ describe("pendências", () => {
       ALTURA: 0.082,
     });
   });
+
+  it("produto com a embalagem individual (da inspeção): ALTURA/LARGURA/ESPESSURA são dela", () => {
+    const values = sync.productValues(
+      {
+        name: "Caneca",
+        sku: "WX1",
+        heightCm: 8.2,
+        widthCm: 7,
+        lengthCm: 6,
+        packHeightCm: 10,
+        packWidthCm: 9,
+        packLengthCm: 8,
+        active: true,
+      } as never,
+      null,
+      {} as never,
+      "update",
+    );
+    expect(values).toMatchObject({
+      ALTURA: 0.1,
+      LARGURA: 0.09,
+      ESPESSURA: 0.08,
+    });
+  });
 });
 
 describe("envio", () => {

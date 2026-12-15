@@ -635,27 +635,28 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     { column: "AD_QTDEEMBDISP", unit: "pcs" },
   ),
   // A embalagem individual vai em ALTURA/LARGURA/ESPESSURA; a peça sem
-  // embalagem, em AD_EMB* (técnico, 28/11/2026; antes ia trocado).
+  // embalagem, em AD_EMB* (técnico, 28/11/2026; antes ia trocado). Desde
+  // 15/12/2026 (dono), a embalagem só vem do Relatório de inspeção.
   f(
     "packHeight",
     "packing",
     "number",
     ["Altura", "ALTURA DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "ALTURA", unit: "m" },
+    { column: "ALTURA", unit: "m", inspectionOnly: true },
   ),
   f(
     "packWidth",
     "packing",
     "number",
     ["Largura", "LARGURA DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "LARGURA", unit: "m" },
+    { column: "LARGURA", unit: "m", inspectionOnly: true },
   ),
   f(
     "packDepth",
     "packing",
     "number",
     ["Espessura/Profundidade", "PROFUNDIDADE  DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "ESPESSURA", unit: "m" },
+    { column: "ESPESSURA", unit: "m", inspectionOnly: true },
   ),
   // DUN-14 das caixas (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, 2e): o
   // código de barras da caixa master e da inner, que a folha do pedido
@@ -673,27 +674,28 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     generated: true,
     max: 14,
   }),
-  // A peça: medidas e pesos.
+  // A peça: medidas e pesos. As três medidas são obrigatórias (dono,
+  // 15/12/2026): o portal calcula delas o M3 que o Sankhya exige.
   f(
     "height",
     "measures",
     "number",
     ["Altura Produto sem Embalagem (m)", "ALTURA DA PEÇA (M)"],
-    { column: "AD_EMBALTURA", unit: "m" },
+    { column: "AD_EMBALTURA", unit: "m", required: "sankhya" },
   ),
   f(
     "width",
     "measures",
     "number",
     ["Largura Produto sem Embalagem (m)", "LARGURA DA PEÇA (M)"],
-    { column: "AD_EMBLARGURA", unit: "m" },
+    { column: "AD_EMBLARGURA", unit: "m", required: "sankhya" },
   ),
   f(
     "depth",
     "measures",
     "number",
     ["Profundidade Produto sem Embalagem (m)", "PROFUNDIDADE DA PEÇA (M)"],
-    { column: "AD_EMBESPESSURA", unit: "m" },
+    { column: "AD_EMBESPESSURA", unit: "m", required: "sankhya" },
   ),
   f("netWeight", "measures", "number", ["Peso Líquido", "PESO LÍQUIDO (KG)"], {
     column: "PESOLIQ",
@@ -758,21 +760,33 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "measures",
     "number",
     ["Altura da Inner", "ALTURA DA INNER (M)"],
-    { unit: "m", target: "TGFVOA.AD_ALTURA (IN)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_ALTURA (IN)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "innerWidth",
     "measures",
     "number",
     ["Largura da Inner", "LARGURA DA INNER (M)"],
-    { unit: "m", target: "TGFVOA.AD_LARGURA (IN)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_LARGURA (IN)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "innerDepth",
     "measures",
     "number",
     ["Profundidade da Inner", "PROFUNDIDADE DA INNER (M)"],
-    { unit: "m", target: "TGFVOA.AD_ESPESSURA (IN)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_ESPESSURA (IN)",
+      inspectionOnly: true,
+    },
   ),
   // Fiscal.
   f("ncm", "fiscal", "text", ["NCM"], {
@@ -1089,9 +1103,6 @@ export function invalidFields(values: RegistrationValues): string[] {
 export const REQUIRED_IF: Readonly<
   Record<string, { field: string; equals?: string }>
 > = {
-  innerHeight: { field: "innerQty" },
-  innerWidth: { field: "innerQty" },
-  innerDepth: { field: "innerQty" },
   batteryType: { field: "powerType" },
   batteryQty: { field: "powerType" },
   accessoryBatteryType: { field: "accessoryPowerType" },
@@ -1460,20 +1471,15 @@ const numberOf = (values: RegistrationValues, id: string): number | null => {
 };
 
 /**
- * M3 de uma peça (TGFPRO.M3, obrigatório com o peso bruto): o volume da
- * caixa master (altura × largura × profundidade) dividido pelas peças dela;
- * sem a master (as medidas dela só vêm do Relatório de inspeção, dono,
- * 11/12/2026), o volume da embalagem individual. O CBM não é digitado
- * (dono, 29/11/2026): o Sankhya calcula o da caixa.
+ * M3 de uma peça (TGFPRO.M3, obrigatório com o peso bruto): altura ×
+ * largura × profundidade da peça (dono, 15/12/2026: o portal calcula; as
+ * medidas da embalagem e das caixas só vêm do Relatório de inspeção). O CBM
+ * não é digitado (dono, 29/11/2026): o Sankhya calcula o da caixa.
  */
 export function productM3(values: RegistrationValues): number | null {
   const n = (id: string) => numberOf(values, id);
-  const qty = n("masterQty");
-  const [h, w, d] = [n("masterHeight"), n("masterWidth"), n("masterDepth")];
-  const box = h && w && d ? h * w * d : null;
-  if (box && qty) return Math.round((box / qty) * 1e6) / 1e6;
-  const [ph, pw, pd] = [n("packHeight"), n("packWidth"), n("packDepth")];
-  return ph && pw && pd ? Math.round(ph * pw * pd * 1e6) / 1e6 : null;
+  const [h, w, d] = [n("height"), n("width"), n("depth")];
+  return h && w && d ? Math.round(h * w * d * 1e6) / 1e6 : null;
 }
 
 export interface VolumePayload {
@@ -1485,7 +1491,7 @@ export interface VolumePayload {
 /**
  * As caixas do produto como volumes alternativos (TGFVOA): a inner primeiro
  * e a master por último (o Sankhya grava no produto o M3 da última). Caixa
- * com as peças e sem as três medidas não vai: fica em `incomplete`. O M3 da
+ * sem as três medidas não vai (nasce pela inspeção; `incomplete` fica vazio). O M3 da
  * caixa o Sankhya calcula.
  */
 export function volumePayloads(values: RegistrationValues): {
@@ -1503,17 +1509,10 @@ export function volumePayloads(values: RegistrationValues): {
     const dims = ["Height", "Width", "Depth"].map((x) =>
       numberOf(values, `${prefix}${x}`),
     );
-    if (dims.some((x) => !x)) {
-      // A master nasce no Sankhya pelo Relatório de inspeção (dono,
-      // 11/12/2026: as medidas dela só existem lá; syncProductCartons).
-      if (unit === "CX") continue;
-      incomplete.push(
-        ...["Height", "Width", "Depth"]
-          .filter((_, i) => !dims[i])
-          .map((x) => `${prefix}${x}`),
-      );
-      continue;
-    }
+    // As caixas nascem no Sankhya pelo Relatório de inspeção (a master desde
+    // 11/12/2026 e a inner desde 15/12/2026, dono: as medidas delas só
+    // existem lá; syncProductCartons).
+    if (dims.some((x) => !x)) continue;
     volumes.push({
       unit,
       values: {

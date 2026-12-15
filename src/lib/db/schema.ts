@@ -1164,6 +1164,13 @@ export interface Product extends BaseRow {
   packLengthCm?: number | null;
   packWidthCm?: number | null;
   packHeightCm?: number | null;
+  /**
+   * Medidas da caixa inner (cm), só do relatório de inspeção (dono,
+   * 15/12/2026: as caixas saíram do Cadastrar produto).
+   */
+  innerBoxLengthCm?: number | null;
+  innerBoxWidthCm?: number | null;
+  innerBoxHeightCm?: number | null;
   dun14Master?: string | null;
   dun14Inner?: string | null;
   /** Licença de importação (LI), do Cadastrar produto (docs/ORDER_SIGNATURE.md, 2e). */
@@ -5712,6 +5719,9 @@ export const TABLES: Record<TableName, TableDef> = {
       packLengthCm: float(),
       packWidthCm: float(),
       packHeightCm: float(),
+      innerBoxLengthCm: float(),
+      innerBoxWidthCm: float(),
+      innerBoxHeightCm: float(),
       dun14Master: str(20),
       importLicense: enumOf(IMPORT_LICENSES, false),
       dun14Inner: str(20),

@@ -37,8 +37,8 @@ const row = (over: Partial<SheetRowInput> = {}) =>
   sheetRow({ order, item, product, sheet: null, ...over });
 
 describe("relatório de inspeção: colunas e grupos de foto", () => {
-  it("tem as colunas da planilha: 27 de dado (com as medidas da master, dono, 11/12/2026) e 5 de foto divididas em grupos", () => {
-    expect(INSPECTION_FIELDS).toHaveLength(27);
+  it("tem as colunas da planilha: 30 de dado (com as medidas da master, dono, 11/12/2026, e da inner, 15/12/2026) e 5 de foto divididas em grupos", () => {
+    expect(INSPECTION_FIELDS).toHaveLength(30);
     expect(INSPECTION_PHOTO_COLUMNS.map((c) => c.key)).toEqual([
       "packed",
       "unpacked",
@@ -87,6 +87,19 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
     expect(r.cells.dun14Inner.fillable).toBe(false);
     expect(r.missingFields).not.toContain("dun14Master");
     expect(r.complete).toBe(false);
+  });
+
+  it("com caixa inner, as medidas dela são exigidas (dono, 15/12/2026)", () => {
+    const r = row({ product: { ...product, innerBoxQty: 6 } as never });
+    expect(r.missingFields).toEqual(
+      expect.arrayContaining([
+        "innerLengthCm",
+        "innerWidthCm",
+        "innerHeightCm",
+      ]),
+    );
+    // Sem inner, não.
+    expect(row().missingFields).not.toContain("innerLengthCm");
   });
 
   it("o que o fornecedor informa não passa por cima do portal", () => {
