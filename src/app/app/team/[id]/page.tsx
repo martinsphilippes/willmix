@@ -18,7 +18,11 @@ import {
   TextLink,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
-import { setTeamLoginActiveAction } from "../../actions/access-state";
+import {
+  sendTeamInviteAction,
+  setTeamLoginActiveAction,
+} from "../../actions/access-state";
+import { inviteBlock } from "@/lib/services/team-invite";
 import { QuickDialog } from "@/components/quick-dialog";
 import { teamMemberRemoval, wellmixTeam } from "@/lib/services/team";
 import { removeTeamMemberAction } from "../../actions/team";
@@ -70,6 +74,7 @@ export default async function TeamMemberPage({
     notFound();
   }
   const groups = permissionGroups(t);
+  const inviteState = inviteBlock(member);
   // Erro da equipe; o do código do vendedor vem da carteira (portfolio.error.*).
   const errorText =
     typeof error === "string" && error
@@ -233,6 +238,18 @@ export default async function TeamMemberPage({
           </Alert>
         </div>
       ) : null}
+      {saved === "invite" ? (
+        <div className="mb-3" data-team-invite-saved>
+          <Alert tone="success">
+            {t("team.invite.saved", {
+              login:
+                typeof login === "string"
+                  ? login.slice(0, 254)
+                  : loginLabel(member.email),
+            })}
+          </Alert>
+        </div>
+      ) : null}
       {saved === "seller_code" ? (
         <div className="mb-3" data-team-seller-saved>
           <Alert tone="success">{t("portfolio.seller.saved")}</Alert>
@@ -287,6 +304,45 @@ export default async function TeamMemberPage({
           <span className="basis-full text-xs text-zinc-500">
             {t("team.login.hint")}
           </span>
+          {/* Convite de primeiro acesso (dono, 15/12/2026;
+              docs/EQUIPE_ACESSOS.md, seção 14): o e-mail com o link para
+              definir a senha, também para reenviar. */}
+          <div
+            className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-100 pt-2"
+            data-team-invite={inviteState ?? "ready"}
+          >
+            {inviteState ? (
+              <span className="text-xs text-zinc-500">
+                {t(
+                  inviteState === "invite_no_email"
+                    ? "team.invite.noEmail"
+                    : "team.invite.suspended",
+                )}
+              </span>
+            ) : (
+              <form action={sendTeamInviteAction}>
+                <input type="hidden" name="userId" value={member.id} />
+                <input
+                  type="hidden"
+                  name="back"
+                  value={`/app/team/${member.id}`}
+                />
+                <SubmitButton
+                  variant="secondary"
+                  className="px-2.5 py-1 text-xs"
+                  confirmText={t("team.invite.confirm", {
+                    login: loginLabel(member.email),
+                  })}
+                  data-team-invite-send
+                >
+                  {t("team.invite.send")}
+                </SubmitButton>
+              </form>
+            )}
+            <span className="text-xs text-zinc-500">
+              {t("team.invite.hint")}
+            </span>
+          </div>
         </div>
       ) : null}
       {/* Código do vendedor no Sankhya (CODVEND): liga a carteira dos

@@ -9,6 +9,8 @@ import {
   setTeamLoginActive,
 } from "@/lib/services/access-state";
 import { loginLabel } from "@/lib/auth/login-id";
+import { headers } from "next/headers";
+import { sendTeamInvite } from "@/lib/services/team-invite";
 import { requireUser, run, str, withQuery } from "./helpers";
 
 /*
@@ -121,6 +123,30 @@ export async function reactivateTeamMemberAction(form: FormData) {
       withQuery(back, "saved", "reactivated"),
       "login",
       target.name.slice(0, 120),
+    );
+  });
+}
+
+/**
+ * Convite de primeiro acesso da equipe (dono, 15/12/2026;
+ * docs/EQUIPE_ACESSOS.md, seção 14): o e-mail com o link para definir a
+ * senha. Só o administrador (o serviço confere).
+ */
+export async function sendTeamInviteAction(form: FormData) {
+  const user = await requireUser();
+  const back = teamBackOf(form);
+  await run(back, async () => {
+    const userId = z.string().min(1).max(100).parse(str(form, "userId"));
+    const h = await headers();
+    const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+    const origin = host
+      ? `${h.get("x-forwarded-proto") ?? "https"}://${host}`
+      : "";
+    const { target } = await sendTeamInvite(user, userId, origin);
+    return withQuery(
+      withQuery(back, "saved", "invite"),
+      "login",
+      loginLabel(target.email).slice(0, 254),
     );
   });
 }

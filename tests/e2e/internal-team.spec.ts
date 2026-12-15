@@ -414,12 +414,19 @@ test("Login da equipe: suspender e reativar sem tirar da equipe; quem saiu volta
     "data-team-login",
     "active",
   );
+  // Convite de primeiro acesso (docs/EQUIPE_ACESSOS.md, seção 14): o botão
+  // aparece com o login ativo e some com ele suspenso.
+  await expect(page.locator("[data-team-invite-send]")).toBeVisible();
   page.once("dialog", (d) => void d.accept());
   await page.locator('[data-team-login-toggle="off"]').click();
   await page.waitForURL(/saved=login_off/);
   await expect(page.locator("[data-team-login]")).toHaveAttribute(
     "data-team-login",
     "suspended",
+  );
+  await expect(page.locator("[data-team-invite]")).toHaveAttribute(
+    "data-team-invite",
+    "invite_suspended",
   );
   await page.goto(`/app/team?q=${tag}`);
   await expect(

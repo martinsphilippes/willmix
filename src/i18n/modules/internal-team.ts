@@ -6,6 +6,26 @@
  * função" e "Por tela".
  */
 export const pt = {
+  "team.invite.send": "Enviar convite por e-mail",
+  "team.invite.confirm":
+    "Enviar para {login} o e-mail com o link do primeiro acesso? Pelo link a pessoa define uma senha nova (a senha de agora deixa de valer quando ela trocar).",
+  "team.invite.hint":
+    "O convite leva o link para o primeiro acesso e a troca de senha. Pode ser reenviado se o link vencer.",
+  "team.invite.saved":
+    "Convite enviado para {login}. O link vale por tempo limitado; se vencer, envie de novo.",
+  "team.invite.noEmail":
+    "Sem convite: o login é um nome de usuário, sem e-mail.",
+  "team.invite.suspended": "Reative o login para enviar o convite.",
+  "team.error.invite_no_email":
+    "O login desta pessoa não é um e-mail; não há para onde enviar o convite.",
+  "team.error.invite_suspended":
+    "O login está suspenso. Reative antes de enviar o convite.",
+  "team.error.invite_unavailable":
+    "O envio de convite só funciona no portal publicado (Supabase).",
+  "team.error.invite_rate":
+    "Muitos envios seguidos para este e-mail. Espere um minuto e tente de novo.",
+  "team.error.invite_failed":
+    "O e-mail não saiu (falha no serviço de e-mail). Tente de novo em instantes.",
   "formDraft.restored":
     "Rascunho recuperado (guardado em {time}): o que você tinha digitado voltou para o formulário.",
   "formDraft.discard": "Descartar rascunho",
@@ -212,6 +232,26 @@ export const pt = {
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
+  "team.invite.send": "Send invitation e-mail",
+  "team.invite.confirm":
+    "Send {login} the e-mail with the first-access link? Through the link the person sets a new password (the current one stops working once they change it).",
+  "team.invite.hint":
+    "The invitation carries the link for first access and password change. It can be resent if the link expires.",
+  "team.invite.saved":
+    "Invitation sent to {login}. The link is valid for a limited time; if it expires, send it again.",
+  "team.invite.noEmail":
+    "No invitation: the login is a username, without e-mail.",
+  "team.invite.suspended": "Reactivate the login to send the invitation.",
+  "team.error.invite_no_email":
+    "This person's login is not an e-mail; there is nowhere to send the invitation.",
+  "team.error.invite_suspended":
+    "The login is suspended. Reactivate it before sending the invitation.",
+  "team.error.invite_unavailable":
+    "Invitations only work on the published portal (Supabase).",
+  "team.error.invite_rate":
+    "Too many sends to this e-mail in a row. Wait a minute and try again.",
+  "team.error.invite_failed":
+    "The e-mail was not sent (e-mail service failure). Try again shortly.",
   "formDraft.restored":
     "Draft restored (saved on {time}): what you had typed is back in the form.",
   "formDraft.discard": "Discard draft",
@@ -422,6 +462,20 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "team.invite.send": "发送邀请邮件",
+  "team.invite.confirm":
+    "向 {login} 发送首次登录链接的邮件？此人通过链接设置新密码（更改后当前密码失效）。",
+  "team.invite.hint":
+    "邀请包含首次登录和更改密码的链接。链接过期后可重新发送。",
+  "team.invite.saved":
+    "邀请已发送至 {login}。链接有效期有限；过期后请重新发送。",
+  "team.invite.noEmail": "无法邀请：登录名是用户名，没有电子邮件。",
+  "team.invite.suspended": "请先重新启用登录再发送邀请。",
+  "team.error.invite_no_email": "此人的登录不是电子邮件，无法发送邀请。",
+  "team.error.invite_suspended": "登录已暂停。请先重新启用再发送邀请。",
+  "team.error.invite_unavailable": "邀请仅在已发布的门户（Supabase）中可用。",
+  "team.error.invite_rate": "向此邮箱连续发送次数过多。请稍等一分钟再试。",
+  "team.error.invite_failed": "邮件未发出（邮件服务故障）。请稍后再试。",
   "formDraft.restored":
     "已恢复草稿（保存于 {time}）：您之前输入的内容已回到表单中。",
   "formDraft.discard": "丢弃草稿",
