@@ -122,6 +122,7 @@ describe("curso de cada login", () => {
       preview: false,
       panel: false,
       records: true,
+      extra: [],
     });
     const well = trainingAccessFor(
       { id: "w", role: "operator", email: "well@wellmix.com.br" },
@@ -143,6 +144,33 @@ describe("curso de cada login", () => {
     expect(trainingAccessFor(null, screens(), true).courses).toEqual([]);
   });
 
+  it("o curso liberado a mais vem marcado como extra (dono, 15/12/2026)", () => {
+    const buyer = { ...op(), id: "maria" };
+    const grants = { users: { maria: ["fornecedor" as const] }, profiles: {} };
+    const access = trainingAccessFor(
+      buyer,
+      screens("booking", "productRegistration"),
+      true,
+      grants,
+    );
+    expect(access.courses).toEqual([
+      "boas-vindas",
+      "equipe",
+      "cadastro",
+      "fornecedor",
+    ]);
+    expect(access.extra).toEqual(["fornecedor"]);
+    // Administrador vê tudo, sem etiqueta.
+    expect(
+      trainingAccessFor(
+        { id: "a", role: "admin", email: "admin@wellmix.com" },
+        screens(),
+        true,
+        grants,
+      ).extra,
+    ).toEqual([]);
+  });
+
   it("a visão por perfil vê o curso do perfil e não grava", () => {
     const lens = {
       id: "~profile-view",
@@ -154,6 +182,7 @@ describe("curso de cada login", () => {
       preview: false,
       panel: false,
       records: false,
+      extra: [],
     });
   });
 

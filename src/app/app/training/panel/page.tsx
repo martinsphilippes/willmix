@@ -315,6 +315,9 @@ function PanelRow({ row: r, t }: { row: TrainingPanelRow; t: T }) {
       <Td>
         {t(`training.course.${r.course}.title` as DictionaryKey)}
         <div className="text-xs text-zinc-500">
+          {r.origin === "grant" ? (
+            <Badge tone="info">{t("training.card.extra")}</Badge>
+          ) : null}{" "}
           {t(`training.panel.origin.${r.origin}` as DictionaryKey)}
         </div>
       </Td>

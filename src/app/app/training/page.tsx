@@ -99,6 +99,7 @@ export default async function TrainingPage({
                   key={c}
                   course={c}
                   summary={summaries[c] ?? null}
+                  extra={access.extra.includes(c)}
                   t={t}
                 />
               ))}
@@ -118,10 +119,12 @@ type T = Awaited<ReturnType<typeof getT>>;
 function CourseCard({
   course,
   summary,
+  extra,
   t,
 }: {
   course: TrainingCourseId;
   summary: TrainingSummary | null;
+  extra: boolean;
   t: T;
 }) {
   const info = trainingCourseInfo(course);
@@ -139,6 +142,15 @@ function CourseCard({
         <div className="flex items-start justify-between gap-2">
           <h3 className="text-sm font-semibold text-zinc-900">
             {t(`training.course.${course}.title` as DictionaryKey)}
+            {extra ? (
+              <span
+                className="ml-2 align-middle"
+                title={t("training.card.extra.tip")}
+                data-training-extra
+              >
+                <Badge tone="info">{t("training.card.extra")}</Badge>
+              </span>
+            ) : null}
           </h3>
           {summary ? (
             <Badge tone={TRAINING_STATUS_TONE[status]}>
