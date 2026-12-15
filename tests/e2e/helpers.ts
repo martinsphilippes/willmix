@@ -297,6 +297,26 @@ export async function setManualFx(page: Page) {
 }
 
 /**
+ * "Reconferência no pedido" nas Configurações (dono, 15/12/2026;
+ * docs/PURCHASE_ORDER.md, seção de mesmo nome): desligada (o padrão), o NCM
+ * do book e o MOQ e o prazo da consulta fecham sozinhos no pedido; ligada, o
+ * NCM espera a validação fiscal e o fornecedor confirma o MOQ e o prazo.
+ * O caminho principal anda à mão e a liga; quem confere o padrão a desliga.
+ * Precisa do login de administrador.
+ */
+export async function setOrderRecheck(page: Page, on: boolean) {
+  await openSettingsTab(page, "pedido");
+  for (const name of ["orderRecheckNcm", "orderRecheckMoqLeadTime"])
+    await page
+      .locator(`select[name="${name}"]`)
+      .selectOption(on ? "true" : "false");
+  await page
+    .locator('select[name="orderRecheckNcm"]')
+    .evaluate((el) => (el as HTMLSelectElement).form!.requestSubmit());
+  await page.waitForURL(/\/app\/settings\?ok=1/);
+}
+
+/**
  * "Encomenda vira cotação sozinha" nas Configurações (dono, 22/11/2026;
  * docs/PURCHASE_DEMAND.md, "Encomenda vira cotação na hora"). Os testes do
  * fluxo manual da Estratégia desligam a chave e os da cotação na hora a
