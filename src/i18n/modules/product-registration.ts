@@ -425,6 +425,10 @@ export const pt = {
   "productRegistration.lists.kind.seasonality": "Sazonalidade",
   "productRegistration.m3.hint":
     "O Sankhya calcula o M3 da caixa pelas três medidas. As caixas vão como volumes alternativos (inner IN, master CX).",
+  "productRegistration.autosave.saving": "Salvando…",
+  "productRegistration.autosave.saved": "Salvo automaticamente às {time}",
+  "productRegistration.autosave.failed":
+    "Não foi possível salvar sozinho; use Gravar rascunho.",
   "productRegistration.requiredLegend":
     "obrigatório; em vermelho, o que falta preencher ou escolher",
   "productRegistration.field.sankhyaCode": "Código Sankhya (CODPROD)",
@@ -914,6 +918,10 @@ export const en = {
   "productRegistration.lists.kind.seasonality": "Seasonality",
   "productRegistration.m3.hint":
     "Sankhya computes the carton M3 from the three measures. Cartons are sent as alternative volumes (inner IN, master CX).",
+  "productRegistration.autosave.saving": "Saving…",
+  "productRegistration.autosave.saved": "Saved automatically at {time}",
+  "productRegistration.autosave.failed":
+    "Could not save automatically; use Save draft.",
   "productRegistration.requiredLegend":
     "required; in red, what is still missing",
   "productRegistration.field.sankhyaCode": "Sankhya code (CODPROD)",
@@ -1391,6 +1399,9 @@ export const zh = {
   "productRegistration.lists.kind.seasonality": "季节性",
   "productRegistration.m3.hint":
     "Sankhya 根据三项尺寸计算箱体 M3。箱子作为替代单位发送（内箱 IN、外箱 CX）。",
+  "productRegistration.autosave.saving": "正在保存…",
+  "productRegistration.autosave.saved": "已于 {time} 自动保存",
+  "productRegistration.autosave.failed": "无法自动保存，请使用“保存草稿”。",
   "productRegistration.requiredLegend": "必填；红色为尚未填写或选择的字段",
   "productRegistration.field.sankhyaCode": "Sankhya 编码（CODPROD）",
   "productRegistration.header.otherPhotos": "该商品的其他照片",

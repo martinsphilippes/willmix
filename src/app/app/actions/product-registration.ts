@@ -116,6 +116,29 @@ export async function registrationAction(form: FormData) {
   redirect(`${target}${target.includes("error=") ? "#cadastro" : anchor}`);
 }
 
+/**
+ * Rascunho automático (dono, 15/12/2026): o mesmo "Gravar rascunho", chamado
+ * pela tela a cada pausa, sem recarregar a página. Como a tela abre com o
+ * rascunho gravado, o que foi digitado volta ao atualizar, sair e voltar.
+ */
+export async function autosaveRegistrationAction(
+  form: FormData,
+): Promise<{ ok: true; savedAt: string } | { ok: false }> {
+  const user = await requireUser();
+  const parsed = ID.safeParse(str(form, "id"));
+  if (!parsed.success) return { ok: false };
+  try {
+    const svc = await import("@/lib/services/product-registration");
+    await svc.saveRegistrationDraft(user, parsed.data, formValues(form), {
+      family: str(form, "family") === "1",
+    });
+    return { ok: true, savedAt: new Date().toISOString() };
+  } catch (error) {
+    console.error("[product-registration] rascunho automático", error);
+    return { ok: false };
+  }
+}
+
 /** Conversa com o GP no Cadastrar produto (dono, 30/11/2026). */
 export async function registrationChatAction(form: FormData) {
   const user = await requireUser();
