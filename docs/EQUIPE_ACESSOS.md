@@ -280,6 +280,7 @@ Regras:
 
 - Quem ainda não tem conta no Supabase Auth recebe o **convite** (a conta nasce com ele); quem já tem, o de **definir a senha**, o mesmo do "Esqueci a senha". Os textos dos e-mails são os modelos do Supabase (Authentication → Email Templates: "Invite user" e "Reset password").
 - O link é de uso único e vale pelo prazo do Supabase (Authentication → Email: "Email OTP Expiration", padrão de 1 hora). Um link novo, por e-mail ou gerado, substitui o anterior da pessoa.
+- O Supabase só devolve a pessoa ao endereço do link (`/login/reset` no domínio em que o administrador estava) se ele estiver na lista dele (Authentication → URL Configuration → Redirect URLs); fora dela, manda para o "Site URL". Por isso o portal leva qualquer página que receba o token no "#" (`access_token` com `type` invite/recovery, ou o erro de link vencido) para `/login/reset` com o mesmo "#" (`src/lib/auth-link.ts`, `AuthLinkRedirect` no layout raiz; caso visto em 15/12/2026: o link caiu no login pedindo a senha).
 - Sem convite: login que é nome de usuário (sem e-mail) e login suspenso (no lugar dos botões, o motivo). No modo memória o envio não existe (erro `invite_unavailable`).
 - Envios seguidos para o mesmo e-mail o Supabase segura (`invite_rate`); falha do serviço, `invite_failed`.
 - Cada envio e cada link gerado ficam na Auditoria (`team.invite` e `team.invite_link`, com o tipo; o link não é gravado).
