@@ -1190,8 +1190,6 @@ export async function sendInspectionSheet(page: Page, orderUrl: string) {
     // dígitos certos.
     const values: Record<string, string> = {
       ean13: "7891234567895",
-      dun14Master: "17891234567892",
-      dun14Inner: "",
       innerQty: "",
       masterQty: "12",
       grossUnitKg: "1,2",

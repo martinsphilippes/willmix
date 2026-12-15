@@ -153,8 +153,10 @@ export const INSPECTION_FIELD_RULES: Record<InspectionField, FieldRule> = {
   packWidthCm: { kind: "decimal", source: "fill" },
   packHeightCm: { kind: "decimal", source: "fill" },
   ean13: { kind: "ean13", source: "fill" },
-  dun14Master: { kind: "dun14", source: "fill" },
-  dun14Inner: { kind: "dun14", source: "fill", optional: true },
+  // DUN-14 (dono, 15/12/2026): gerado pelo Sankhya (STP_CALCULA_EAN14) e
+  // lido da consulta de produto; o fornecedor não informa nem contesta.
+  dun14Master: { kind: "dun14", source: "portal", optional: true },
+  dun14Inner: { kind: "dun14", source: "portal", optional: true },
   currency: { kind: "currency", source: "fill" },
   price: { kind: "decimal", source: "fill" },
   masterQty: { kind: "integer", source: "fill" },
@@ -208,8 +210,6 @@ export const INSPECTION_PRODUCT_FIELDS: Partial<
   packWidthCm: "packWidthCm",
   packHeightCm: "packHeightCm",
   ean13: "ean",
-  dun14Master: "dun14Master",
-  dun14Inner: "dun14Inner",
   masterQty: "masterBoxQty",
   innerQty: "innerBoxQty",
   masterLengthCm: "boxLengthCm",

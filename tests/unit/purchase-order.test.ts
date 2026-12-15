@@ -1142,8 +1142,9 @@ describe("pedido de compra: sequência do mapa do processo", () => {
       "approved",
       null,
     );
+    // O DUN-14 vem do Sankhya (dono, 15/12/2026): a validação não o leva.
+    expect((await productOf(b.id))?.dun14Master ?? null).toBeNull();
     expect(await productOf(b.id)).toMatchObject({
-      dun14Master: "17891234567892",
       packLengthCm: 12,
       masterGrossWeightKg: 15,
       masterNetWeightKg: 12,
