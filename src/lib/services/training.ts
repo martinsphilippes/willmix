@@ -1,0 +1,254 @@
+import "server-only";
+
+import { getStore, type User } from "@/lib/db";
+import type { TrainingProgress } from "@/lib/db/schema";
+import { accessFromFunctions } from "@/lib/auth/function-access";
+import { isAdmin, isWellmix } from "@/lib/auth/permissions";
+import { isProfileView } from "@/lib/auth/profile-view";
+import { screensFor } from "@/lib/auth/screens";
+import { setRawSetting } from "@/lib/settings";
+import { loadFunctionDefs } from "./team-functions";
+import {
+  canSeeTrainingPreview,
+  EMPTY_TRAINING_GRANTS,
+  parseTrainingGrants,
+  TRAINING_COURSE_IDS,
+  TRAINING_GRANTS_KEY,
+  trainingAccessFor,
+  trainingCourseInfo,
+  trainingCoursesFor,
+  trainingRoleCourses,
+  type TrainingAccess,
+  type TrainingCourseId,
+  type TrainingGrants,
+  type TrainingLang,
+} from "@/lib/training";
+import {
+  applyTrainingEvent,
+  emptyTrainingProgress,
+  summarizeTraining,
+  type TrainingEvent,
+  type TrainingProgressData,
+  type TrainingSummary,
+} from "@/lib/training-progress";
+
+/*
+ * Treinamento por login (dono, 15/12/2026; docs/TRAINING.md, seção 7): quem
+ * vê qual curso, o andamento gravado pelo player e o painel do Well.
+ */
+
+/** O liberado a mais pelos administradores (pessoa ou perfil). */
+export async function loadTrainingGrants(): Promise<TrainingGrants> {
+  const [row] = await getStore().list("settings", {
+    filter: { key: TRAINING_GRANTS_KEY },
+    limit: 1,
+  });
+  return row ? parseTrainingGrants(row.value) : EMPTY_TRAINING_GRANTS;
+}
+
+export async function saveTrainingGrants(grants: TrainingGrants) {
+  await setRawSetting(TRAINING_GRANTS_KEY, parseTrainingGrants(grants));
+}
+
+/** O que o login da requisição vê no treinamento. */
+export async function trainingAccessOf(
+  user: User | null,
+): Promise<TrainingAccess> {
+  if (!user) return trainingAccessFor(null, new Set(), false);
+  const screens = screensFor(user);
+  // Administradores e o Well veem tudo: sem ir ao banco (os arquivos do
+  // player passam por aqui um a um).
+  if (canSeeTrainingPreview(user) && !isProfileView(user))
+    return trainingAccessFor(user, screens, false);
+  const rows = await getStore().list("settings", {
+    filter: { key: ["trainingReleased", TRAINING_GRANTS_KEY] },
+  });
+  const value = (key: string) => rows.find((r) => r.key === key)?.value;
+  return trainingAccessFor(
+    user,
+    screens,
+    value("trainingReleased") === true,
+    parseTrainingGrants(value(TRAINING_GRANTS_KEY)),
+  );
+}
+
+const asData = (row: TrainingProgress): TrainingProgressData => ({
+  lang: (row.lang === "zh" ? "zh" : "pt") as TrainingLang,
+  startedAt: row.startedAt,
+  lastAt: row.lastAt,
+  activeSeconds: row.activeSeconds ?? 0,
+  outline: (row.outline ?? []) as TrainingProgressData["outline"],
+  modules: (row.modules ?? {}) as TrainingProgressData["modules"],
+  finalAttempts: (row.finalAttempts ??
+    []) as TrainingProgressData["finalAttempts"],
+  finalBest: row.finalBest ?? null,
+  passedAt: row.passedAt ?? null,
+});
+
+async function findRow(userId: string, course: TrainingCourseId) {
+  const [row] = await getStore().list("training_progress", {
+    filter: { userId, course },
+    limit: 1,
+  });
+  return row ?? null;
+}
+
+/** O andamento do login num curso (nulo se nunca abriu). */
+export async function loadTrainingProgress(
+  userId: string,
+  course: TrainingCourseId,
+): Promise<TrainingProgressData | null> {
+  const row = await findRow(userId, course);
+  return row ? asData(row) : null;
+}
+
+/** Os resumos dos cursos do login (cards da página). */
+export async function trainingSummariesOf(
+  userId: string,
+  courses: readonly TrainingCourseId[],
+): Promise<Record<string, TrainingSummary>> {
+  if (!courses.length) return {};
+  const rows = await getStore().list("training_progress", {
+    filter: { userId, course: [...courses] },
+  });
+  return Object.fromEntries(
+    courses.map((c) => {
+      const row = rows.find((r) => r.course === c);
+      return [
+        c,
+        summarizeTraining(
+          row ? asData(row) : null,
+          trainingCourseInfo(c).modules,
+        ),
+      ];
+    }),
+  );
+}
+
+/** Grava um evento do player (cria a linha no primeiro). */
+export async function recordTrainingEvent(
+  userId: string,
+  event: TrainingEvent,
+): Promise<TrainingProgressData> {
+  const store = getStore();
+  const now = new Date().toISOString();
+  const course = event.course as TrainingCourseId;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const row = await findRow(userId, course);
+    const next = applyTrainingEvent(
+      row ? asData(row) : emptyTrainingProgress(event.lang, now),
+      event,
+      now,
+    );
+    const patch = { ...next };
+    if (row) {
+      await store.update("training_progress", row.id, patch);
+      return next;
+    }
+    try {
+      await store.create("training_progress", { userId, course, ...patch });
+      return next;
+    } catch (error) {
+      // Dois eventos ao mesmo tempo no primeiro acesso: o outro criou a
+      // linha (índice único); a segunda volta atualiza.
+      if (attempt === 1) throw error;
+    }
+  }
+  throw new Error("training_progress");
+}
+
+export interface TrainingPanelRow {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  /** Equipe Wellmix ou o nome da empresa do parceiro. */
+  company: string | null;
+  partyType: string | null;
+  active: boolean;
+  course: TrainingCourseId;
+  /** Pelo papel, liberado a mais, ou só com andamento (sem o curso hoje). */
+  origin: "role" | "grant" | "history";
+  lang: TrainingLang | null;
+  summary: TrainingSummary;
+  progress: TrainingProgressData | null;
+}
+
+/**
+ * Uma linha por login e curso: todo login com curso (pelo papel ou liberado
+ * a mais) e todo andamento gravado, também de quem não tem mais o curso.
+ */
+export async function trainingPanelRows(): Promise<TrainingPanelRow[]> {
+  const store = getStore();
+  const [users, progress, grants] = await Promise.all([
+    store.list("users", {}),
+    store.list("training_progress", {}),
+    loadTrainingGrants(),
+  ]);
+  const defs = await loadFunctionDefs();
+  const partyIds = [
+    ...new Set(users.map((u) => u.partyId).filter((v): v is string => !!v)),
+  ];
+  const parties = partyIds.length
+    ? await store.list("parties", { filter: { id: partyIds } })
+    : [];
+  const partyById = new Map(parties.map((p) => [p.id, p]));
+  const progressByKey = new Map(
+    progress.map((p) => [`${p.userId}|${p.course}`, p]),
+  );
+  const rows: TrainingPanelRow[] = [];
+  for (const u of users) {
+    const screens = isWellmix(u)
+      ? screensFor(u, accessFromFunctions(u.functions, defs))
+      : screensFor(u);
+    const all = new Set(trainingCoursesFor(u, screens, grants));
+    const byRole = new Set(trainingRoleCourses(u, screens));
+    const party = u.partyId ? partyById.get(u.partyId) : undefined;
+    for (const course of TRAINING_COURSE_IDS) {
+      const row = progressByKey.get(`${u.id}|${course}`);
+      if (!all.has(course) && !row) continue;
+      // Administradores só entram com andamento (têm todos os cursos).
+      if (isAdmin(u) && !row) continue;
+      const data = row ? asData(row) : null;
+      rows.push({
+        userId: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        company: party?.name ?? null,
+        partyType: party?.type ?? null,
+        active: u.active !== false && !u.loginSuspended,
+        course,
+        origin: byRole.has(course)
+          ? "role"
+          : all.has(course)
+            ? "grant"
+            : "history",
+        lang: data?.lang ?? null,
+        summary: summarizeTraining(data, trainingCourseInfo(course).modules),
+        progress: data,
+      });
+    }
+  }
+  return rows.sort(
+    (a, b) =>
+      a.course.localeCompare(b.course) || a.name.localeCompare(b.name, "pt"),
+  );
+}
+
+/** Opções do quadro "Liberar cursos a mais": pessoas ativas e perfis. */
+export async function trainingGrantOptions() {
+  const [users, defs, grants] = await Promise.all([
+    getStore().list("users", { filter: { active: true } }),
+    loadFunctionDefs(),
+    loadTrainingGrants(),
+  ]);
+  return {
+    users: users
+      .filter((u) => !isAdmin(u) && !isProfileView(u))
+      .map((u) => ({ id: u.id, name: u.name, email: u.email, role: u.role }))
+      .sort((a, b) => a.name.localeCompare(b.name, "pt")),
+    functions: defs.filter((d) => !d.archived),
+    grants,
+  };
+}

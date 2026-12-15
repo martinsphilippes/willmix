@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./fixtures";
-import { login, PASSWORD } from "./helpers";
+import { login, openSettingsTab, PASSWORD } from "./helpers";
 
 /*
  * Treinamento do Portal (dono, 16/11/2026; docs/TRAINING.md): o capelo na
@@ -57,11 +57,30 @@ const ACCOUNTS = [
 const icon = (page: Page) =>
   page.locator("[data-app-header] [data-training-link]");
 
-/** A página: o título e a área de conteúdo em branco. */
-async function expectTrainingPage(page: Page, title = TITLE) {
+/** Logins que veem os cursos antes da liberação (administradores e o Well). */
+const PREVIEW = new Set(["admin@wellmix.com"]);
+
+/**
+ * A página: o título e a área de conteúdo, em branco antes da liberação
+ * (seção 7, 15/12/2026); o administrador vê os quatro cursos em prévia.
+ */
+async function expectTrainingPage(page: Page, title = TITLE, email = "") {
   await expect(page).toHaveURL(/\/app\/training$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-  await expect(page.locator("[data-training-content]")).toBeEmpty();
+  if (PREVIEW.has(email))
+    await expect(page.locator("[data-training-course]")).toHaveCount(4);
+  else await expect(page.locator("[data-training-content]")).toBeEmpty();
+}
+
+/** Configurações → Acesso e manutenção: "Treinamento liberado para os usuários". */
+async function setTrainingReleased(page: Page, on: boolean) {
+  await openSettingsTab(page, "acesso");
+  const select = page.locator("[data-setting-training-released]");
+  await select.selectOption(on ? "true" : "false");
+  await select.evaluate((el) =>
+    (el as HTMLSelectElement).form!.requestSubmit(),
+  );
+  await page.waitForURL(/\/app\/settings\?ok=1/);
 }
 
 /** Posição (na tela) do primeiro elemento à vista do seletor, ou null. */
@@ -123,11 +142,11 @@ test.describe("Treinamento do Portal", () => {
           .locator("[data-app-header]")
           .getByRole("link", { name: text })
           .click();
-        await expectTrainingPage(page, text);
+        await expectTrainingPage(page, text, account.email);
         await expect(page.locator("[data-app-header]")).toBeVisible();
         // O endereço direto também abre.
         await page.goto("/app/training");
-        await expectTrainingPage(page, text);
+        await expectTrainingPage(page, text, account.email);
       });
     }
     // Os três idiomas passaram pelos logins de verdade.
@@ -138,13 +157,15 @@ test.describe("Treinamento do Portal", () => {
     page,
   }) => {
     // docs/TRAINING.md, seção 5 (dono, 07/12/2026): administradores e os
-    // logins do Well; a área de conteúdo segue em branco para todos. Desde
-    // 10/12/2026 (seção 6), o quadro abre a entrada com todos os cursos.
+    // logins do Well. Desde 10/12/2026 (seção 6), o quadro abre a entrada
+    // com todos os cursos; desde 15/12/2026 (seção 7), os cursos aparecem
+    // em cards e o painel de acompanhamento fica no alto.
     await login(page, "admin@wellmix.com");
     await page.goto("/app/training?lang=pt");
     const preview = page.locator("[data-training-preview='inicio']");
     await expect(preview).toBeVisible();
-    await expect(page.locator("[data-training-content]")).toBeEmpty();
+    await expect(page.locator("[data-training-course]")).toHaveCount(4);
+    await expect(page.locator("[data-training-panel-link]")).toBeVisible();
     await expect(page.locator("[data-training-player]")).toHaveAttribute(
       "src",
       "/app/training/inicio/pt/index.html",
@@ -223,7 +244,7 @@ test.describe("Treinamento do Portal", () => {
             height: size.height,
           });
           await page.goto("/app/training");
-          await expectTrainingPage(page);
+          await expectTrainingPage(page, TITLE, email);
           const bar = await header(page);
           const where = `${email} · ${size.name}`;
           // Uma faixa só, da mesma altura (h-14).
@@ -270,5 +291,117 @@ test.describe("Treinamento do Portal", () => {
         });
       }
     }
+  });
+
+  test("liberado: cada login vê só o curso dele, o painel acompanha e o administrador libera a mais", async ({
+    page,
+  }) => {
+    // docs/TRAINING.md, seção 7 (dono, 15/12/2026).
+    test.setTimeout(240_000);
+    await login(page, "admin@wellmix.com");
+    await page.goto("/app/training/panel");
+    await expect(page.locator("[data-training-released]")).toHaveAttribute(
+      "data-training-released",
+      "false",
+    );
+    await setTrainingReleased(page, true);
+
+    // Fornecedor: só o curso do Fornecedor, sem painel.
+    await login(page, "supplier.a@china.com");
+    await page.goto("/app/training");
+    await expect(page.locator("[data-training-course]")).toHaveCount(1);
+    await expect(
+      page.locator("[data-training-course='fornecedor']"),
+    ).toBeVisible();
+    await expect(page.locator("[data-training-panel-link]")).toHaveCount(0);
+    expect((await page.request.get("/app/training/panel")).status()).toBe(404);
+    expect(
+      (await page.request.get("/api/training/progress?course=equipe")).status(),
+    ).toBe(403);
+    // O player grava: abriu, passou no quiz do módulo e na prova final.
+    const post = (data: Record<string, unknown>) =>
+      page.request.post("/api/training/progress", {
+        data: { course: "fornecedor", lang: "zh", ...data },
+      });
+    const outline = [
+      { id: "1", title: "M1", duration: 100, practices: 1 },
+      { id: "F", title: "Final", final: true },
+    ];
+    expect((await post({ module: "1", type: "open", outline })).ok()).toBe(
+      true,
+    );
+    expect((await post({ module: "1", type: "quiz", score: 80 })).ok()).toBe(
+      true,
+    );
+    const done = await post({
+      module: "F",
+      type: "final",
+      attempt: 1,
+      score: 80,
+      correct: 4,
+      total: 5,
+    });
+    expect((await done.json()).recorded).toBe(true);
+    const state = await (
+      await page.request.get("/api/training/progress?course=fornecedor")
+    ).json();
+    expect(state.final.attempts).toHaveLength(1);
+    await page.goto("/app/training");
+    await expect(
+      page.locator(
+        "[data-training-course='fornecedor'] [data-training-progress]",
+      ),
+    ).toHaveAttribute("data-training-progress", "100");
+
+    // Despachante: o curso dele; cliente: nenhum.
+    await login(page, "despachante@comex.com");
+    await page.goto("/app/training");
+    await expect(page.locator("[data-training-course]")).toHaveCount(1);
+    await expect(
+      page.locator("[data-training-course='despachante']"),
+    ).toBeVisible();
+    await login(page, "joao@lojista.com");
+    await page.goto("/app/training");
+    await expect(page.locator("[data-training-course]")).toHaveCount(0);
+    await expect(page.locator("[data-training-content]")).not.toBeEmpty();
+
+    // Painel: o fornecedor concluiu; o administrador libera o Despachante a ele.
+    await login(page, "admin@wellmix.com");
+    await page.goto("/app/training/panel?course=fornecedor&status=passed");
+    await expect(
+      page.locator("[data-training-row='supplier.a@china.com:fornecedor']"),
+    ).toBeVisible();
+    const form = page.locator("[data-training-grant-form='user']");
+    const select = form.locator("select[name='key']");
+    const value = await select.evaluate(
+      (el) =>
+        [...(el as HTMLSelectElement).options].find((o) =>
+          o.text.includes("supplier.a@china.com"),
+        )?.value ?? "",
+    );
+    expect(value).not.toBe("");
+    await select.selectOption(value);
+    await form.locator("input[name='course'][value='despachante']").check();
+    await form.getByRole("button").last().click();
+    await page.waitForURL(/[?&]saved=1/);
+    await expect(
+      page.locator(`[data-training-grant='${value}']`),
+    ).toBeVisible();
+
+    await login(page, "supplier.a@china.com");
+    await page.goto("/app/training");
+    await expect(page.locator("[data-training-course]")).toHaveCount(2);
+
+    // Volta como estava: sem o liberado a mais e sem a liberação.
+    await login(page, "admin@wellmix.com");
+    await page.goto("/app/training/panel");
+    const grant = page.locator(`[data-training-grant='${value}']`);
+    await grant.locator("input[value='despachante']").uncheck();
+    await grant.getByRole("button").click();
+    await page.waitForURL(/[?&]saved=1/);
+    await expect(page.locator(`[data-training-grant='${value}']`)).toHaveCount(
+      0,
+    );
+    await setTrainingReleased(page, false);
   });
 });

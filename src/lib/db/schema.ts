@@ -2489,6 +2489,33 @@ export interface TextTranslation extends BaseRow {
   model: string | null;
 }
 
+/**
+ * Andamento do treinamento por login e curso (dono, 15/12/2026;
+ * docs/TRAINING.md, seção 7): o player manda os eventos e o painel do
+ * treinamento lê. Regra em src/lib/training-progress.ts.
+ */
+export interface TrainingProgress extends BaseRow {
+  userId: string;
+  /** Curso (`TRAINING_COURSE_IDS`). */
+  course: string;
+  /** Língua em que fez por último (pt, zh). */
+  lang: string;
+  startedAt: string;
+  lastAt: string;
+  /** Tempo com o curso aberto e a tela à vista (segundos). */
+  activeSeconds: number;
+  /** Os módulos do curso como o player mandou (`TrainingOutlineItem[]`). */
+  outline: unknown[];
+  /** Andamento de cada módulo pelo id (`TrainingModuleProgress`). */
+  modules: Record<string, unknown>;
+  /** Tentativas do quiz final (`TrainingFinalAttempt[]`). */
+  finalAttempts: unknown[];
+  /** Melhor nota do quiz final (0 a 100). */
+  finalBest: number | null;
+  /** Aprovado no quiz final em. */
+  passedAt: string | null;
+}
+
 export interface FormDraft extends BaseRow {
   userId: string;
   form: string;
@@ -5426,6 +5453,7 @@ export interface Tables {
   process_events: ProcessEvent;
   order_summaries: OrderSummary;
   kpi_snapshots: KpiSnapshot;
+  training_progress: TrainingProgress;
 }
 export type TableName = keyof Tables;
 
@@ -8156,6 +8184,26 @@ export const TABLES: Record<TableName, TableDef> = {
       computedAt: datetime(),
     },
     indexes: [{ key: "by_key", type: "unique", columns: ["key"] }],
+  },
+  training_progress: {
+    label: "Treinamento: andamento por login e curso",
+    columns: {
+      userId: id(),
+      course: str(20, true),
+      lang: str(4),
+      startedAt: datetime(),
+      lastAt: datetime(),
+      activeSeconds: int(),
+      outline: json(),
+      modules: jsonLarge(),
+      finalAttempts: json(),
+      finalBest: int(),
+      passedAt: datetime(),
+    },
+    indexes: [
+      { key: "by_user_course", type: "unique", columns: ["userId", "course"] },
+      { key: "by_course", type: "key", columns: ["course"] },
+    ],
   },
 };
 
