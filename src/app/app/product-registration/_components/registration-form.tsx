@@ -42,6 +42,7 @@ import {
   type GroupLabels,
   type GroupTuple,
   type LookupChoice,
+  type MultiCreate,
 } from "./lookup-fields";
 
 /** Uma coluna fiscal que vai (ou foi) pelo NCM. */
@@ -79,6 +80,8 @@ export interface FormExtras {
     canCreate: boolean;
     parents: GroupParentTuple[];
     labels: RegistryLabels;
+    /** "Incluir na lista de cores do Sankhya" (15/12/2026); nulo: sem. */
+    color?: MultiCreate | null;
   };
   family: { code: string; name: string } | null;
   groupLabels: GroupLabels;
@@ -345,6 +348,7 @@ function FieldControl({
             unmatched: t("productRegistration.multi.unmatched"),
           }}
           ariaLabel={label}
+          create={field.lookup === "color" ? extras.registry.color : null}
         />
       );
     // Sem a lista do Sankhya: só o nome, que fica no portal.

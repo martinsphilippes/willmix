@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { MultiCreate } from "../_components/lookup-fields";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
@@ -201,6 +202,20 @@ export default async function ProductRegistrationDetailPage({
       };
     else if (preview) fiscal = preview;
   }
+  // "Incluir na lista de cores do Sankhya" (dono, 15/12/2026).
+  const colorCreate: MultiCreate | null =
+    ctx.registry.canCreate && !readOnly
+      ? {
+          label: t("productRegistration.multi.createColor"),
+          busy: t("productRegistration.multi.creatingColor"),
+          errors: {
+            forbidden: t("registry.error.forbidden"),
+            sankhya_off: t("registry.error.sankhya_off"),
+            invalid: t("productRegistration.multi.colorInvalid"),
+            failed: t("registry.error.failed"),
+          },
+        }
+      : null;
   const extras: FormExtras = {
     fiscal,
     lines: ctx.lines,
@@ -211,6 +226,7 @@ export default async function ProductRegistrationDetailPage({
       canCreate: ctx.registry.canCreate && !readOnly,
       parents: ctx.registry.parents,
       labels: registryLabels(t),
+      color: colorCreate,
     },
     family: ctx.family,
     hiddenFields: variants ? VARIANT_FIELDS : undefined,
@@ -673,6 +689,7 @@ export default async function ProductRegistrationDetailPage({
                         parentDescription={formValues.descrPt}
                         lists={ctx.lookups.lists}
                         picker={extras.groupLabels.picker}
+                        colorCreate={colorCreate}
                         readOnly={readOnly}
                         singleHref={`/app/product-registration/${r.id}?single=1`}
                         showProducts={canOpen(user, "products")}

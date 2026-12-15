@@ -12,7 +12,12 @@ import {
   type RegistryCreateData,
 } from "@/components/registry-create";
 import type { RegistryLabels } from "@/lib/registry-labels";
-import type { GroupParentTuple, GroupTuple } from "@/lib/sankhya-registry";
+import type {
+  GroupParentTuple,
+  GroupTuple,
+  RegistryErrorCode,
+} from "@/lib/sankhya-registry";
+import { createColorAction } from "../../actions/sankhya-registry";
 
 export type { GroupTuple };
 
@@ -165,6 +170,19 @@ export interface MultiLabels {
 }
 
 /**
+ * "Incluir {name} na lista de cores do Sankhya" (dono, 15/12/2026): só nas
+ * cores e para quem cria nas listas do Sankhya.
+ */
+export interface MultiCreate {
+  /** "Incluir "{name}" na lista de cores do Sankhya". */
+  label: string;
+  /** "Incluindo…". */
+  busy: string;
+  /** Texto do erro por código (`registry.error.*`). */
+  errors: Partial<Record<RegistryErrorCode, string>>;
+}
+
+/**
  * Vários itens de uma lista do Sankhya (composição, cores, Pantone e
  * sazonalidade; técnico, 28/11/2026): cada escolhido vira uma etiqueta e
  * vai para a sub-aba do produto. Os códigos vão em `f.<campo>` separados por
@@ -177,6 +195,7 @@ export function MultiField({
   pending,
   labels,
   ariaLabel,
+  create,
 }: {
   fieldId: string;
   options: readonly LookupChoice[];
@@ -185,8 +204,31 @@ export function MultiField({
   pending: string | null;
   labels: MultiLabels;
   ariaLabel: string;
+  create?: MultiCreate | null;
 }) {
   const [chosen, setChosen] = useState<LookupChoice[]>([...initial]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const includePending = async () => {
+    if (!pending || !create) return;
+    setBusy(true);
+    setError(null);
+    const result = await createColorAction(pending).catch(() => null);
+    setBusy(false);
+    if (result?.ok) {
+      const { code, name } = result.option;
+      setChosen((list) =>
+        list.some((x) => x.code === code) ? list : [...list, { code, name }],
+      );
+      return;
+    }
+    const code = result?.error ?? "failed";
+    setError(
+      [create.errors[code] ?? create.errors.failed, result?.detail]
+        .filter(Boolean)
+        .join(" "),
+    );
+  };
   const [round, setRound] = useState(0);
   const taken = new Set(chosen.map((c) => c.code));
   const searchOptions: SearchOption[] = options
@@ -242,6 +284,22 @@ export function MultiField({
       {pending && !chosen.length ? (
         <p className="text-xs text-amber-700" data-registration-multi-pending>
           {labels.unmatched.replace("{name}", pending)}
+        </p>
+      ) : null}
+      {pending && !chosen.length && create ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={includePending}
+          className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs font-medium text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60"
+          data-registration-multi-create={fieldId}
+        >
+          {busy ? create.busy : create.label.replace("{name}", pending)}
+        </button>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-xs text-red-700">
+          {error}
         </p>
       ) : null}
       <input
