@@ -10,6 +10,7 @@ import {
   login,
   selectAndOpenSupplierRequest,
   setManualFx,
+  setOrderRecheck,
   stepItem,
 } from "./helpers";
 
@@ -38,6 +39,8 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await login(page, "admin@wellmix.com");
   // Câmbio manual: a simulação da proposta (adiante) precisa de câmbio.
   await setManualFx(page);
+  // O padrão do pedido: o que a consulta combinou fecha sozinho (passo 7).
+  await setOrderRecheck(page, false);
   await importAndClose(
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Glass cup ${TAG} 350ml`),
@@ -938,13 +941,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("[data-step-actions]")).not.toContainText(
     /Arte final|Certificado|Validação da arte/,
   );
-  await expect(
-    stepItem(page, /^Prazo de produção/).locator('a[href$="/die-cut"]'),
-  ).toBeVisible();
-  await page.goto(`${orderUrl}/die-cut`);
-  await expect(
-    page.locator("[data-die-cut-terms] input[name=leadTimeDays]").first(),
-  ).toHaveValue("35");
+  // Sem a reconferência no pedido (o padrão; dono, 15/12/2026), o prazo de
+  // 35 dias combinado na consulta já fecha o item, sem o fornecedor confirmar.
+  await expect(stepItem(page, /^Prazo de produção/)).toHaveAttribute(
+    "data-status",
+    "done",
+  );
 });
 
 /*

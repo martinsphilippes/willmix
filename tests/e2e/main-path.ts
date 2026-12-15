@@ -9,6 +9,7 @@ import {
   clickPastOccupancyGate,
   fillInquiryOrderContainer,
   importAndClose,
+  setOrderRecheck,
   testFamily,
   keepOrderTabsOpen,
   login,
@@ -252,6 +253,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
 
   // 1. Booking por planilha: dois fornecedores com o mesmo tipo de item.
   await login(page, "admin@wellmix.com");
+  // O caminho anda à mão pelo NCM, MOQ e prazo do pedido: a reconferência
+  // ligada (dono, 15/12/2026; o padrão, que fecha sozinho, fica no teste do
+  // book, tests/e2e/booking-supplier-request.spec.ts).
+  await setOrderRecheck(page, true);
   // Resumos dos pedidos ligados (docs/RESUMOS.md): daqui em diante a Control
   // Tower lê o resumo, recalculado a cada gravação dos pedidos do fluxo.
   await page.goto("/app/settings/summaries");
