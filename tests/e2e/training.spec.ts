@@ -311,10 +311,9 @@ test.describe("Treinamento do Portal", () => {
     await login(page, "supplier.a@china.com");
     await page.goto("/app/training");
     await expect(page.locator("[data-training-course]")).toHaveCount(2);
-    await expect(page.locator("[data-training-course]").first()).toHaveAttribute(
-      "data-training-course",
-      "boas-vindas",
-    );
+    await expect(
+      page.locator("[data-training-course]").first(),
+    ).toHaveAttribute("data-training-course", "boas-vindas");
     await expect(
       page.locator("[data-training-course='fornecedor']"),
     ).toBeVisible();

@@ -96,12 +96,12 @@ Pedido do dono: "cada tipo de usuário e de permissão tenha acesso ao seu curso
 
 ### 7.2 A página e o painel
 
-- **`/app/training`:** "Meus cursos", um card por curso com os módulos, a duração, as línguas, a situação (Não começou, Em andamento, Concluído, Reprovado na prova final), a barra de andamento, os módulos aprovados e a nota da prova final. "Começar", "Continuar" ou "Rever" abre o player do curso na própria página (`?course=<curso>&lang=<língua>`), com "Voltar aos cursos" e "Abrir em tela cheia". Para os administradores e o Well, o link "Painel de acompanhamento" no alto e, embaixo, a entrada com todos os cursos (seção 6).
+- **`/app/training`:** "Meus cursos", um card por curso com os módulos, a duração, as línguas, a situação (Não começou, Em andamento, Concluído, Reprovado na prova final), a barra de andamento, os módulos concluídos e a nota da prova final. "Começar", "Continuar" ou "Rever" abre o player do curso na própria página (`?course=<curso>&lang=<língua>`), com "Voltar aos cursos" e "Abrir em tela cheia". Para os administradores e o Well, o link "Painel de acompanhamento" no alto e, embaixo, a entrada com todos os cursos (seção 6).
 - **`/app/training/panel`** (administradores e Well, fora da visão por perfil):
   - o aviso de liberado ou não;
   - os números: pessoas com curso, concluíram, em andamento, não começaram, reprovados, nota média na prova final, dias até concluir e tempo assistido (médias);
   - a tabela por curso;
-  - a tabela de pessoas: uma linha por login e curso, com empresa e papel, origem (pelo papel, liberado a mais ou "fora do perfil hoje", quando a pessoa tem andamento num curso que não tem mais), língua, situação, andamento, módulos aprovados, vídeos vistos, prova final e tentativas, média dos quizzes, tempo ativo, início, última atividade, concluído em, dias até concluir e os detalhes (cada módulo: parte do vídeo vista, práticas, nota do quiz, aprovado em; cada tentativa da prova final);
+  - a tabela de pessoas: uma linha por login e curso, com empresa e papel, origem (pelo papel, liberado a mais ou "fora do perfil hoje", quando a pessoa tem andamento num curso que não tem mais), língua, situação, andamento, módulos concluídos, vídeos vistos, prova final e tentativas, média dos exercícios (só prática), tempo ativo, início, última atividade, concluído em, dias até concluir e os detalhes (cada módulo: parte do vídeo vista, práticas, nota do quiz, aprovado em; cada tentativa da prova final);
   - filtros por curso, situação, quem (equipe Wellmix ou parceiros e clientes) e busca por nome, e-mail ou empresa;
   - "Baixar CSV" com os mesmos filtros (`/app/training/panel/export`).
   - O administrador só aparece na tabela com andamento (ele tem todos os cursos).
@@ -124,12 +124,12 @@ O player é a página estática do bucket, dentro do iframe; não tem Server Act
   - a prática concluída;
   - a nota do quiz do módulo;
   - cada tentativa da prova final.
-- **Limites no servidor** (`src/lib/training-progress.ts`): o tempo de cada sinal não passa do tempo real desde o anterior (mais 5 s) nem de 2 min; a prova final guarda cada tentativa uma vez, até 2; o vídeo conta como visto a partir de 90%.
+- **Limites no servidor** (`src/lib/training-progress.ts`): o tempo de cada sinal não passa do tempo real desde o anterior (mais 5 s) nem de 2 min; a prova final guarda cada tentativa uma vez, até 3; o vídeo conta como visto a partir de 90%.
 - **Tentativas entre navegadores:** o player lê do servidor as tentativas já feitas e as soma às do navegador, então outro navegador não dá tentativa nova. A tentativa terminada que não chegou ao servidor (rede caiu) é enviada de novo na próxima abertura.
 - **Situação do curso:**
-  - concluído: aprovado na prova final;
-  - reprovado: as 2 tentativas sem a nota mínima;
-  - andamento: (módulos aprovados + prova final) ÷ (módulos + 1).
+  - concluído: aprovado na prova final (no curso sem prova final, como as boas-vindas, todos os módulos concluídos);
+  - reprovado: as 3 tentativas sem a nota mínima;
+  - andamento: (módulos concluídos + prova final) ÷ (módulos + 1); módulo concluído = quiz do módulo feito, com qualquer nota.
 - **Nada é gravado** na visão por perfil, sem login ou num curso que o login não abre.
 - **Tabela `training_progress`:** uma linha por login e curso (índice único `userId` + `course`), com o roteiro (`outline`), os módulos (`modules`), as tentativas (`finalAttempts`), a melhor nota, o tempo ativo e as datas.
 
@@ -141,6 +141,13 @@ O player é a página estática do bucket, dentro do iframe; não tem Server Act
 ### 7.6 Boas-vindas ao portal (dono, 15/12/2026)
 
 - Curso `boas-vindas`, para todo login: o que é o portal, para que serve, o que a pessoa ganha e um passeio pelas telas de todo dia (entrada, Minhas pendências, menu, avisos, mensagens, Treinamento e idioma), com dados de demonstração e sem nada interno (preço, cliente, fornecedor, ERP ou regra).
-- Um módulo de cerca de 4 minutos, com quiz (3 perguntas), mais o quiz final (5 perguntas; nota mínima de 60%), em português e em chinês (narração em chinês e legenda em português).
+- Um módulo de cerca de 4 minutos, com o quiz do módulo (3 perguntas, só prática), sem prova final (curso de um módulo só: conclui com o quiz do módulo feito), em português e em chinês (narração em chinês e legenda em português).
 - Vem primeiro na lista de cada login e no catálogo (`TRAINING_COURSE_IDS`, `TRAINING_CATALOG`); o andamento conta no painel como os outros cursos.
 - Pastas no ramo dos treinamentos: `treinamentos/boas-vindas` e `boas-vindas-zh`, no grupo "Para todos" de `_config/portal.json`; no Storage, `training/boas-vindas/<pt|zh>/`.
+
+### 7.7 Quiz do módulo e prova final (dono, 15/12/2026)
+
+- **Quiz do módulo: só para ensinar.** Não vale nota nem reprova: no fim, o player mostra quantas a pessoa acertou ("4 de 5"), o porquê de cada resposta e o que rever; fazer o quiz conclui o módulo, com qualquer resultado. O painel guarda a média só como informação ("Média dos exercícios (só prática)").
+- **Prova final: vale nota e reprova.** O "Quiz final" virou "Prova final" no player. São **3 tentativas** (antes, 2), cada uma com um novo sorteio de 5 perguntas; vale a melhor nota; sem a nota mínima na terceira, a pessoa fica **reprovada** e a prova fecha.
+- **Aviso ao Well.** Quando a terceira tentativa reprova, o portal avisa os logins do Well (`PROJECT_MANAGEMENT_EMAILS`; sem login ativo do Well, os administradores), no sino e pelos canais do aviso, com o nome, o curso e a melhor nota, e o link para o painel com os reprovados do curso (`trainingJustFailed`, `warnIfFailed` em `src/lib/services/training.ts`). A pessoa vê na tela que a Wellmix foi avisada.
+- **No ramo dos treinamentos:** `TENTATIVAS = 3`, os textos novos (com o chinês em `textos.zh.json`) e o nome "Prova final" nos `dados.js`; `testar_pacote.mjs` confere o quiz do módulo sem nota.

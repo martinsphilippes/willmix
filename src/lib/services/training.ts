@@ -7,6 +7,8 @@ import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { isProfileView } from "@/lib/auth/profile-view";
 import { screensFor } from "@/lib/auth/screens";
 import { setRawSetting } from "@/lib/settings";
+import { PROJECT_MANAGEMENT_EMAILS } from "@/lib/project-management";
+import { notify } from "./notifications";
 import { loadFunctionDefs } from "./team-functions";
 import {
   canSeeTrainingPreview,
@@ -14,6 +16,7 @@ import {
   parseTrainingGrants,
   TRAINING_COURSE_IDS,
   TRAINING_GRANTS_KEY,
+  TRAINING_PATH,
   trainingAccessFor,
   trainingCourseInfo,
   trainingCoursesFor,
@@ -27,6 +30,8 @@ import {
   applyTrainingEvent,
   emptyTrainingProgress,
   summarizeTraining,
+  TRAINING_FINAL_ATTEMPTS,
+  trainingJustFailed,
   type TrainingEvent,
   type TrainingProgressData,
   type TrainingSummary,
@@ -141,12 +146,15 @@ export async function recordTrainingEvent(
       now,
     );
     const patch = { ...next };
+    const before = row ? asData(row) : null;
     if (row) {
       await store.update("training_progress", row.id, patch);
+      await warnIfFailed(userId, course, before, next);
       return next;
     }
     try {
       await store.create("training_progress", { userId, course, ...patch });
+      await warnIfFailed(userId, course, before, next);
       return next;
     } catch (error) {
       // Dois eventos ao mesmo tempo no primeiro acesso: o outro criou a
@@ -155,6 +163,49 @@ export async function recordTrainingEvent(
     }
   }
   throw new Error("training_progress");
+}
+
+/**
+ * Reprovou nas 3 tentativas da prova final: o Well é avisado (dono,
+ * 15/12/2026), no sino e pelos canais do aviso. Sem login do Well ativo, os
+ * administradores. Falha no aviso não desfaz a tentativa gravada.
+ */
+async function warnIfFailed(
+  userId: string,
+  course: TrainingCourseId,
+  before: TrainingProgressData | null,
+  after: TrainingProgressData,
+) {
+  if (!trainingJustFailed(before, after)) return;
+  try {
+    const store = getStore();
+    const [trainee, well] = await Promise.all([
+      store.get("users", userId).catch(() => null),
+      store.list("users", {
+        filter: { email: [...PROJECT_MANAGEMENT_EMAILS], active: true },
+      }),
+    ]);
+    const name = trainee?.name || trainee?.email || userId;
+    const target = well.length
+      ? { userIds: well.map((u) => u.id) }
+      : { role: "admin" as const };
+    await notify(target, {
+      kind: "alert",
+      actor: null,
+      link: `${TRAINING_PATH}/panel?course=${course}&status=failed`,
+      text: (t) => ({
+        subject: t("training.notify.failed.subject", { name }),
+        body: t("training.notify.failed.body", {
+          name,
+          course: t(`training.course.${course}.title`),
+          max: TRAINING_FINAL_ATTEMPTS,
+          best: after.finalBest ?? 0,
+        }),
+      }),
+    });
+  } catch (error) {
+    console.error("training: aviso de reprovação", error);
+  }
 }
 
 export interface TrainingPanelRow {

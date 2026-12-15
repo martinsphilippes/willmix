@@ -15,8 +15,11 @@ import {
  * rota, pela página do curso e pelo painel.
  */
 
-/** Tentativas do quiz final (o player também limita a 2). */
-export const TRAINING_FINAL_ATTEMPTS = 2;
+/**
+ * Tentativas da prova final (dono, 15/12/2026: "pode fazer 3x e se não passar
+ * nas 3 o Well é avisado"; o player também limita a 3).
+ */
+export const TRAINING_FINAL_ATTEMPTS = 3;
 /** Vídeo assistido a partir desta fração conta como visto. */
 export const TRAINING_WATCHED_SHARE = 0.9;
 /** Tempo máximo contado por sinal do player (o player manda a cada 30 s). */
@@ -174,8 +177,9 @@ export function applyTrainingEvent(
     mod.quizScore = score;
     mod.quizBest = Math.max(mod.quizBest ?? 0, score);
     mod.quizAttempts += 1;
-    if (!mod.quizPassedAt && score >= passMarkOf(data, id))
-      mod.quizPassedAt = now;
+    // O quiz do módulo é só para praticar (dono, 15/12/2026): fazer conclui
+    // o módulo, com qualquer nota; a nota e a reprovação são só da prova final.
+    if (!mod.quizPassedAt) mod.quizPassedAt = now;
   }
   if (event.type === "final" && event.score != null && event.attempt) {
     const n = event.attempt;
@@ -206,6 +210,22 @@ export function applyTrainingEvent(
   return data;
 }
 
+/**
+ * A tentativa que acabou de entrar reprovou de vez: a última das
+ * permitidas, sem nenhuma com a nota mínima (é quando o Well é avisado).
+ */
+export function trainingJustFailed(
+  before: TrainingProgressData | null,
+  after: TrainingProgressData,
+): boolean {
+  if (after.passedAt) return false;
+  const was = before?.finalAttempts.length ?? 0;
+  return (
+    was < TRAINING_FINAL_ATTEMPTS &&
+    after.finalAttempts.length >= TRAINING_FINAL_ATTEMPTS
+  );
+}
+
 export type TrainingStatus =
   "not_started" | "in_progress" | "passed" | "failed";
 
@@ -213,11 +233,11 @@ export interface TrainingSummary {
   status: TrainingStatus;
   /** Módulos com vídeo (sem o quiz final). */
   modules: number;
-  /** Módulos com o quiz aprovado. */
+  /** Módulos concluídos (o quiz do módulo, só de prática, feito). */
   modulesPassed: number;
   /** Módulos com o vídeo visto (90% ou mais). */
   modulesWatched: number;
-  /** Andamento (0 a 100): módulos aprovados e o quiz final. */
+  /** Andamento (0 a 100): módulos concluídos e a prova final aprovada. */
   percent: number;
   finalBest: number | null;
   finalAttempts: number;
@@ -268,10 +288,20 @@ export function summarizeTraining(
     if (o.duration && m.maxPosition >= o.duration * TRAINING_WATCHED_SHARE)
       watched += 1;
   }
-  const finalPassed = !!data.passedAt;
+  // Curso sem prova final (as boas-vindas, de um módulo só): conclui com
+  // todos os módulos feitos.
+  const hasFinal = !data.outline.length || data.outline.some((o) => o.final);
+  const finalPassed = hasFinal ? !!data.passedAt : passed >= total;
   const percent = Math.round(
-    ((passed + (finalPassed ? 1 : 0)) / (total + 1)) * 100,
+    hasFinal
+      ? ((passed + (finalPassed ? 1 : 0)) / (total + 1)) * 100
+      : (passed / Math.max(total, 1)) * 100,
   );
+  const doneAt = hasFinal
+    ? data.passedAt
+    : finalPassed
+      ? lastQuizAt(data)
+      : null;
   const status: TrainingStatus = finalPassed
     ? "passed"
     : data.finalAttempts.length >= TRAINING_FINAL_ATTEMPTS
@@ -291,11 +321,20 @@ export function summarizeTraining(
     activeSeconds: data.activeSeconds,
     startedAt: data.startedAt,
     lastAt: data.lastAt,
-    passedAt: data.passedAt,
-    daysToPass: data.passedAt
-      ? Math.max(0, Math.round(seconds(data.startedAt, data.passedAt) / 86400))
+    passedAt: doneAt,
+    daysToPass: doneAt
+      ? Math.max(0, Math.round(seconds(data.startedAt, doneAt) / 86400))
       : null,
   };
+}
+
+/** Quando o último quiz de módulo foi feito (conclusão de curso sem prova). */
+function lastQuizAt(data: TrainingProgressData): string | null {
+  const dates = Object.values(data.modules)
+    .map((m) => m.quizPassedAt)
+    .filter((d): d is string => !!d)
+    .sort();
+  return dates.at(-1) ?? null;
 }
 
 /** O que o player recebe ao abrir (para não dar mais tentativas noutro navegador). */

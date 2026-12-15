@@ -15,6 +15,7 @@ import {
   emptyTrainingProgress,
   summarizeTraining,
   trainingEventSchema,
+  trainingJustFailed,
   trainingPlayerState,
   type TrainingEvent,
 } from "@/lib/training-progress";
@@ -262,11 +263,12 @@ describe("andamento gravado pelo player", () => {
     d = applyTrainingEvent(d, ev({ type: "practice", practice: "p1" }), at(40));
     d = applyTrainingEvent(d, ev({ type: "practice", practice: "p1" }), at(41));
     expect(d.modules["1"].practices).toEqual(["p1"]);
-    d = applyTrainingEvent(d, ev({ type: "quiz", score: 60 }), at(50));
-    expect(d.modules["1"].quizPassedAt).toBeNull();
+    // O quiz do módulo é só prática: feito com qualquer nota, o módulo conclui.
+    d = applyTrainingEvent(d, ev({ type: "quiz", score: 20 }), at(50));
+    expect(d.modules["1"].quizPassedAt).toBe(at(50));
     d = applyTrainingEvent(d, ev({ type: "quiz", score: 80 }), at(60));
     expect(d.modules["1"].quizBest).toBe(80);
-    expect(d.modules["1"].quizPassedAt).toBe(at(60));
+    expect(d.modules["1"].quizPassedAt).toBe(at(50));
     const s = summarizeTraining(d, 17);
     expect(s.status).toBe("in_progress");
     expect(s.modules).toBe(2);
@@ -281,7 +283,35 @@ describe("andamento gravado pelo player", () => {
     });
   });
 
-  it("prova final: duas tentativas no servidor, cada uma uma vez", () => {
+  it("curso sem prova final (boas-vindas): conclui com o quiz do módulo feito", () => {
+    const one = [
+      {
+        id: "1",
+        title: "M1",
+        final: false,
+        duration: 100,
+        practices: 0,
+        passMark: 70,
+      },
+    ];
+    let d = applyTrainingEvent(
+      emptyTrainingProgress("pt", T0),
+      ev({ type: "open", outline: one }),
+      T0,
+    );
+    expect(summarizeTraining(d, 1)).toMatchObject({
+      status: "in_progress",
+      percent: 0,
+    });
+    d = applyTrainingEvent(d, ev({ type: "quiz", score: 33 }), at(90));
+    expect(summarizeTraining(d, 1)).toMatchObject({
+      status: "passed",
+      percent: 100,
+      passedAt: at(90),
+    });
+  });
+
+  it("prova final: três tentativas no servidor, cada uma uma vez; reprova na terceira", () => {
     let d = applyTrainingEvent(
       emptyTrainingProgress("pt", T0),
       ev({ type: "open", outline }),
@@ -301,13 +331,24 @@ describe("andamento gravado pelo player", () => {
     expect(d.finalAttempts).toHaveLength(1);
     expect(summarizeTraining(d, 2).status).toBe("in_progress");
     d = applyTrainingEvent(d, final(2, 60, 200), at(200));
+    expect(summarizeTraining(d, 2).status).toBe("in_progress");
+    const before = d;
+    d = applyTrainingEvent(d, final(3, 40, 300), at(300));
     expect(summarizeTraining(d, 2).status).toBe("failed");
-    d = applyTrainingEvent(d, final(3, 100, 300), at(300)); // passou do limite
-    expect(d.finalAttempts).toHaveLength(2);
+    // O Well é avisado uma vez: quando a terceira reprova.
+    expect(trainingJustFailed(before, d)).toBe(true);
+    expect(trainingJustFailed(d, d)).toBe(false);
+    d = applyTrainingEvent(d, final(4, 100, 400), at(400)); // passou do limite
+    expect(d.finalAttempts).toHaveLength(3);
     expect(d.passedAt).toBeNull();
     expect(trainingPlayerState(d).final.attempts.map((a) => a.score)).toEqual([
-      40, 60,
+      40, 60, 40,
     ]);
+    expect(trainingPlayerState(d).final.max).toBe(3);
+    // Aprovado na terceira: não avisa.
+    const ok = applyTrainingEvent(before, final(3, 80, 300), at(300));
+    expect(summarizeTraining(ok, 2).status).toBe("passed");
+    expect(trainingJustFailed(before, ok)).toBe(false);
   });
 
   it("aprovado na prova final: concluído, nota e dias até concluir", () => {
