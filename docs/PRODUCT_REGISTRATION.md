@@ -496,3 +496,14 @@ No portal (`src/lib/integrations/sankhya-box-ean.ts`, `refreshBoxEans` em `sankh
 - **Leitura**: o que a consulta de produto traz vai para o produto: `EAN_CX` vira o DUN-14 da master (`products.dun14Master`) e `EAN_IN` (sem ele, `EAN_C1`) vira o da inner (`dun14Inner`).
 - **Carga diária**: a carga dos produtos também lê `EAN_CX`, `EAN_IN` e `EAN_C1` da view (`boxEanFields`). O código vazio não apaga o que o portal tem.
 - **Registro**: cada cálculo fica no registro da sincronização (`process_events`, `sync:product:update`).
+
+## Cópia de teste só no portal (dono, 15/12/2026)
+
+Pedido do dono: um produto igual ao que espera o Cadastrar produto e, dele, um pedido, os dois só no portal, sem o Sankhya, para seguir o fluxo e testar as etapas seguintes. **Não tira o item original da Consulta**: o trabalho feito até ali é real e continua pelo caminho normal do portal. A cópia será apagada depois dos testes.
+
+- Na tela do item (`/app/product-registration/<id>`), o administrador tem o quadro "Cópia de teste só no portal" com o botão "Criar a cópia de teste" (`portalTestCopyAction` → `createPortalTestCopy`, em `src/lib/services/product-registration.ts`).
+- A cópia é: um item novo da Consulta (o mesmo item, com número e consulta próprios, `supplier_requests.portalOnly`), o produto com o que o cadastro já tem preenchido e o nome "[TESTE] …" (`products.portalOnly`), e o pedido de compra pai com as entregas da programação (`orders.portalOnly`, também nas entregas), com os dados do pedido de importação que a tela de criação do pedido sugere. O botão abre o pedido.
+- O item do book continua livre para o cadastro do original (a ligação do item ao produto de teste é desfeita na hora).
+- Nada da cópia vai ao Sankhya: o envio do Cadastrar produto (`sendNow`, fica "off" com o motivo `portal_only`), o pedido de importação (`sendNote`, também o "Enviar ao Sankhya de novo"), a sincronização dos produtos e dos itens do pedido (`listPendingSync`, `syncSoon`, caixas), a nota genérica da assinatura, das regras de Processos e do adaptador recusam o que tem `portalOnly`. Teste: `tests/unit/portal-test-copy.test.ts`.
+- Os avisos e as pendências da cópia seguem como os de um pedido de verdade (é o que se quer testar).
+- Para apagar depois: os registros com `portalOnly = true` em `supplier_requests`, `products` e `orders`, e o que pende deles (itens, requisitos, marcos, documentos, conversas e a solicitação ligada ao pedido).

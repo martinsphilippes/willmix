@@ -158,7 +158,11 @@ export async function createPurchaseOrder(
    * marca que o tira da nota genérica do Sankhya (docs/INQUIRY_ORDER.md,
    * seção 13).
    */
-  extra: { importTerms?: Order["importTerms"] } = {},
+  extra: {
+    importTerms?: Order["importTerms"];
+    /** Cópia de teste só do portal (docs/PRODUCT_REGISTRATION.md). */
+    portalOnly?: boolean;
+  } = {},
 ): Promise<Order> {
   assertWellmix(user);
   assertScreen(user, "orders");
@@ -294,6 +298,7 @@ export async function createPurchaseOrder(
     flow: "supplier_request",
     ...(rounds ? { purchaseRounds: rounds } : {}),
     ...(extra.importTerms ? { importTerms: extra.importTerms } : {}),
+    ...(extra.portalOnly ? { portalOnly: true } : {}),
   });
   await store.update("requests", backing.id, { orderId: order.id });
   for (const o of ordered)

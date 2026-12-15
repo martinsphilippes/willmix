@@ -30,7 +30,7 @@ export async function buildPortalNote(
   if (order) {
     const { importOrderOf, IMPORT_ORDER_ONLY } =
       await import("@/lib/services/import-order");
-    if (await importOrderOf(order))
+    if (order.portalOnly || (await importOrderOf(order)))
       return { ok: false, reason: IMPORT_ORDER_ONLY };
   }
   // Sem pedido não há fornecedor escolhido (a cotação saiu em 11/11/2026).

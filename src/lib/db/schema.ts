@@ -1092,6 +1092,12 @@ export const IMPORT_LICENSES = ["no", "pre", "post"] as const;
 export type ImportLicense = (typeof IMPORT_LICENSES)[number];
 
 export interface Product extends BaseRow {
+  /**
+   * Cópia de teste só do portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Cópia de teste só no portal"): nunca vai ao Sankhya, e será apagada.
+   */
+  portalOnly?: boolean | null;
+
   lineId: string;
   name: string;
   sku: string | null;
@@ -1422,6 +1428,12 @@ export interface OrderArtBrief {
 }
 
 export interface Order extends BaseRow {
+  /**
+   * Cópia de teste só do portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Cópia de teste só no portal"): nunca vai ao Sankhya, e será apagada.
+   */
+  portalOnly?: boolean | null;
+
   number: number;
   /**
    * Solicitação do cliente que deu origem ao pedido. Vazio no pedido de
@@ -4605,6 +4617,12 @@ export interface BookingInvite extends BaseRow {
 }
 
 export interface SupplierRequest extends BaseRow {
+  /**
+   * Cópia de teste só do portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Cópia de teste só no portal"): nunca vai ao Sankhya, e será apagada.
+   */
+  portalOnly?: boolean | null;
+
   /** Número sequencial (contador `supplier_request_number`). */
   number: number;
   status: SupplierRequestStatus;
@@ -5623,6 +5641,7 @@ export const TABLES: Record<TableName, TableDef> = {
   products: {
     label: "Produtos",
     columns: {
+      portalOnly: bool(),
       lineId: id(),
       name: str(160, true),
       sku: str(60),
@@ -5757,6 +5776,7 @@ export const TABLES: Record<TableName, TableDef> = {
   orders: {
     label: "Pedidos",
     columns: {
+      portalOnly: bool(),
       number: int(true),
       requestId: id(false),
       customerId: id(),
@@ -7833,6 +7853,7 @@ export const TABLES: Record<TableName, TableDef> = {
   supplier_requests: {
     label: "Solicitações ao fornecedor",
     columns: {
+      portalOnly: bool(),
       number: int(true),
       status: enumOf(SUPPLIER_REQUEST_STATUSES),
       supplierId: id(),

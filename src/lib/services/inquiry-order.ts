@@ -653,6 +653,8 @@ async function sendNote(
   options: { deadline?: number } = {},
 ): Promise<InquirySendResult> {
   const store = getStore();
+  // A cópia de teste só do portal nunca vai ao Sankhya (dono, 15/12/2026).
+  if (order.portalOnly) return { status: "off" };
   const deadline = options.deadline ?? Date.now() + SEND_BUDGET_MS;
   const toSend = (o: Order) =>
     !o.sankhyaCode || (o.purchaseRounds ?? []).some((r) => !r.sankhyaCode);

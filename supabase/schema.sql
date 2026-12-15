@@ -121,6 +121,7 @@ create table if not exists public."products" (
   "updatedAt" timestamptz not null default now()
 );
 alter table public."products" enable row level security;
+alter table public."products" add column if not exists "portalOnly" boolean;
 alter table public."products" add column if not exists "lineId" text;
 alter table public."products" add column if not exists "name" text;
 alter table public."products" add column if not exists "sku" text;
@@ -247,6 +248,7 @@ create table if not exists public."orders" (
   "updatedAt" timestamptz not null default now()
 );
 alter table public."orders" enable row level security;
+alter table public."orders" add column if not exists "portalOnly" boolean;
 alter table public."orders" add column if not exists "number" bigint;
 alter table public."orders" add column if not exists "requestId" text;
 alter table public."orders" add column if not exists "customerId" text;
@@ -2462,6 +2464,7 @@ create table if not exists public."supplier_requests" (
   "updatedAt" timestamptz not null default now()
 );
 alter table public."supplier_requests" enable row level security;
+alter table public."supplier_requests" add column if not exists "portalOnly" boolean;
 alter table public."supplier_requests" add column if not exists "number" bigint;
 alter table public."supplier_requests" add column if not exists "status" text;
 alter table public."supplier_requests" add column if not exists "supplierId" text;

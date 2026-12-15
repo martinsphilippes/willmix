@@ -2167,10 +2167,16 @@ async function sendNow(
   // execução no Sankhya desligada (Configurações → Sankhya → Processos): o
   // cadastro fica gravado no portal, sem envio.
   const configured = !!credentials.config;
-  if (!configured || !erp.ordersEnabled) {
+  // A cópia de teste só do portal nunca vai ao Sankhya (dono, 15/12/2026).
+  const portalOnly = !!(product.portalOnly || request.portalOnly);
+  if (!configured || !erp.ordersEnabled || portalOnly) {
     await saveValues(user, request, saved, {
       sendStatus: "off",
-      sendDetail: !configured ? "not_configured" : "execution_off",
+      sendDetail: portalOnly
+        ? "portal_only"
+        : !configured
+          ? "not_configured"
+          : "execution_off",
       skipped: null,
     });
     return "off";
@@ -2570,4 +2576,139 @@ export async function postRegistrationChat(
     request.id,
     `Conversa com o GP: ${preview}`,
   ).catch(() => undefined);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Cópia de teste só no portal                                               */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+ * "Cópia de teste só no portal"): um caminho paralelo para testar as etapas
+ * depois do cadastro. Copia o item aprovado da Consulta numa consulta própria
+ * (marcada `portalOnly`), cria o produto com o que o cadastro já tem
+ * preenchido e, dele, o pedido de compra com as entregas da programação. Nada
+ * vai ao Sankhya, e o item original fica como está (segue pelo caminho normal
+ * do portal). Só o administrador; a cópia será apagada depois dos testes.
+ */
+export async function createPortalTestCopy(
+  user: User,
+  requestId: string,
+): Promise<{ requestId: string; productId: string; orderId: string }> {
+  assertWellmix(user);
+  if (!isAdmin(user)) throw new ForbiddenError();
+  const store = getStore();
+  const original = await approvedRequest(requestId);
+  if (original.portalOnly)
+    throw new ProductRegistrationError("portal_test_of_test");
+  const ctx = await registrationContext(user, original.id);
+  if (!ctx) throw new ProductRegistrationError("not_found");
+
+  // A consulta da cópia: o mesmo item, num número e numa consulta próprios
+  // (a consulta do original não muda e não conta a cópia).
+  const {
+    id: _id,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ...rest
+  } = original;
+  void _id;
+  void _createdAt;
+  void _updatedAt;
+  const clone = await store.create("supplier_requests", {
+    ...rest,
+    number: await store.nextNumber("supplier_request_number"),
+    batchId: crypto.randomUUID(),
+    productId: null,
+    productAction: null,
+    productLinkedAt: null,
+    productLinkedByUserId: null,
+    orderId: null,
+    orderDraft: null,
+    registration: null,
+    registrationChat: null,
+    portalOnly: true,
+  });
+
+  // O produto, com o que o cadastro já tem preenchido (sem o envio).
+  const base = ctx.values.descrPt?.trim() || clone.item.description || "";
+  const values = cleanValues({
+    ...ctx.values,
+    descrPt: `[TESTE] ${base}`.trim().slice(0, 160),
+  });
+  let line: ProductLine | null = null;
+  if (values.group?.trim())
+    line = await lineForGroup(values.group)
+      .then((r) => r.line)
+      .catch(() => null);
+  if (!line) {
+    const lot = clone.bookingLotId
+      ? await store.get("booking_lots", clone.bookingLotId)
+      : null;
+    const lines = await store.list("product_lines", {
+      filter: { active: true },
+      orderBy: "name",
+    });
+    line =
+      lines.find((l) => lot?.familyCode && l.familyCode === lot.familyCode) ??
+      lines[0] ??
+      null;
+  }
+  if (!line)
+    throw new ProductRegistrationError("registration_required", ["f.group"]);
+  const { createProductFromRequest } =
+    await import("./supplier-request-product");
+  // O item do book continua livre para o cadastro do original: a ligação
+  // que a criação do produto faz no item volta ao que era.
+  const bookItem = clone.bookingItemId
+    ? await store.get("booking_items", clone.bookingItemId)
+    : null;
+  const created = await createProductFromRequest(
+    user,
+    clone.id,
+    {
+      name: values.descrPt || `[TESTE] ${clone.number}`,
+      lineId: line.id,
+      itemIds: [],
+    },
+    { access: "registration" },
+  );
+  await store.update("products", created.id, { portalOnly: true });
+  if (bookItem)
+    await store.update("booking_items", bookItem.id, {
+      productId: bookItem.productId ?? null,
+    });
+  const product = await applyToProduct(
+    user,
+    { ...created, portalOnly: true },
+    values,
+    clone,
+  );
+  const linked = (await store.get("supplier_requests", clone.id)) ?? clone;
+  await saveValues(user, linked, values, {
+    sendStatus: "off",
+    sendDetail: "portal_only",
+    skipped: null,
+  });
+
+  // O pedido de compra (pai e entregas), com os dados do pedido de
+  // importação que a tela de criação do pedido sugere; sem o Sankhya.
+  const { inquiryOrderView } = await import("./inquiry-order");
+  const view = await inquiryOrderView(user, clone.id);
+  const { createPurchaseOrder } = await import("./purchase-order");
+  const order = await createPurchaseOrder(
+    user,
+    [{ requestId: clone.id, quantity: null }],
+    { importTerms: view?.terms ?? null, portalOnly: true },
+  );
+  const { spawnWaitingRounds } = await import("./purchase-rounds");
+  await spawnWaitingRounds(user, order.id);
+  await audit(
+    user,
+    "product_registration.portal_test_copy",
+    "supplier_request",
+    clone.id,
+    `Cópia de teste só no portal do item nº ${original.number} (${original.id}): consulta nº ${clone.number}, produto ${product.id} e pedido #${order.number}; nada vai ao Sankhya`,
+  );
+  return { requestId: clone.id, productId: product.id, orderId: order.id };
 }

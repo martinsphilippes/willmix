@@ -260,7 +260,7 @@ async function sankhyaAction(
       // (docs/INQUIRY_ORDER.md, seção 13); a regra não inclui outro.
       const { importOrderOf, IMPORT_ORDER_ONLY } =
         await import("./import-order");
-      if (await importOrderOf(order))
+      if (order?.portalOnly || (await importOrderOf(order)))
         return { status: "skipped", detail: `Sankhya: ${IMPORT_ORDER_ONLY}` };
       const { buildPortalNote } =
         await import("@/lib/integrations/sankhya-orders");
