@@ -719,6 +719,17 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page.locator("[data-booking-item-video-open]").first(),
   ).toBeVisible();
   await page.goto(registrationUrl);
+  // Rascunho automático (dono, 15/12/2026): o digitado grava sozinho e volta
+  // depois de atualizar a página.
+  const b2c = page.locator('[name="f.descrSale"]');
+  await b2c.fill("Texto salvo sozinho E2E");
+  await expect(
+    page.locator("[data-registration-autosave=saved]"),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.locator('[name="f.descrSale"]')).toHaveValue(
+    "Texto salvo sozinho E2E",
+  );
   await expect(
     page.locator("[data-registration-video-state=pending]"),
   ).toBeVisible();

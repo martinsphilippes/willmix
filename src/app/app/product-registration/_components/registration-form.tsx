@@ -29,6 +29,7 @@ import type {
 } from "@/lib/services/sankhya-lookups";
 import { registrationAction } from "../../actions/product-registration";
 import { RequiredWatcher } from "./required-watcher";
+import { RegistrationAutosave } from "./registration-autosave";
 import {
   FreeTextField,
   FreeTextOptions,
@@ -872,6 +873,14 @@ export function RegistrationForm({
           <span className="text-red-600">*</span>{" "}
           {t("productRegistration.requiredLegend")}
         </span>
+        <RegistrationAutosave
+          formId="cadastro"
+          labels={{
+            saving: t("productRegistration.autosave.saving"),
+            saved: t("productRegistration.autosave.saved"),
+            failed: t("productRegistration.autosave.failed"),
+          }}
+        />
         <SubmitButton
           name="intent"
           value="draft"
