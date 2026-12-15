@@ -209,17 +209,23 @@ export function MultiField({
   const [chosen, setChosen] = useState<LookupChoice[]>([...initial]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const includePending = async () => {
-    if (!pending || !create) return;
+  // Inclui a cor no Sankhya e já a escolhe: o nome digitado na busca ou o
+  // que veio do processo (dono, 15/12/2026).
+  const include = async (raw: string) => {
+    const name = raw.trim() || pending || "";
+    if (!name || !create || busy) return;
     setBusy(true);
     setError(null);
-    const result = await createColorAction(pending).catch(() => null);
+    const result = await createColorAction(name).catch(() => null);
     setBusy(false);
     if (result?.ok) {
-      const { code, name } = result.option;
+      const { code, name: saved } = result.option;
       setChosen((list) =>
-        list.some((x) => x.code === code) ? list : [...list, { code, name }],
+        list.some((x) => x.code === code)
+          ? list
+          : [...list, { code, name: saved }],
       );
+      setRound((n) => n + 1);
       return;
     }
     const code = result?.error ?? "failed";
@@ -229,6 +235,7 @@ export function MultiField({
         .join(" "),
     );
   };
+
   const [round, setRound] = useState(0);
   const taken = new Set(chosen.map((c) => c.code));
   const searchOptions: SearchOption[] = options
@@ -270,6 +277,18 @@ export function MultiField({
           labels={labels.picker}
           className="!static min-w-24 flex-1"
           inputClassName="!h-6 !min-h-0 !border-0 !bg-transparent !px-1 !py-0 !shadow-none !outline-none !ring-0 focus:!ring-0"
+          create={
+            create
+              ? {
+                  label: (text) =>
+                    create.label.replace(
+                      "{name}",
+                      (text.trim() || pending || "").toUpperCase(),
+                    ),
+                  onCreate: (text) => void include(text),
+                }
+              : undefined
+          }
           onChoose={(o) => {
             if (!o) return;
             setChosen((list) =>
@@ -290,7 +309,7 @@ export function MultiField({
         <button
           type="button"
           disabled={busy}
-          onClick={includePending}
+          onClick={() => include("")}
           className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-xs font-medium text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60"
           data-registration-multi-create={fieldId}
         >
