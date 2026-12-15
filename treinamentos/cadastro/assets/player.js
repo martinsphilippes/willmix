@@ -11,6 +11,89 @@
   function guardar(chave, valor) { try { localStorage.setItem("treino:" + T.papel + ":" + chave, JSON.stringify(valor)); } catch (e) {} }
   function ler(chave, padrao) { try { var v = localStorage.getItem("treino:" + T.papel + ":" + chave); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } }
 
+  // ------------------------------------------------------- portal Wellmix --
+  // Dentro do portal (/app/training/<curso>/<língua>/, docs/TRAINING.md, seção 7), o player
+  // manda o andamento do login ao servidor: abriu o módulo, tempo ativo e ponto do vídeo a cada
+  // 30 s, prática feita, nota do quiz e cada tentativa do quiz final. O servidor guarda as
+  // tentativas do quiz final: outro navegador não dá tentativa nova. Fora do portal (arquivo
+  // local, artefato), nada muda.
+  var portal = (function () {
+    var rota = /^\/app\/training\/(equipe|cadastro|fornecedor|despachante)\/(pt|zh)\//.exec(location.pathname);
+    var nada = { abrir: function () {}, pratica: function () {}, quiz: function () {}, final: function () {}, mesclar: function (st) { return st; } };
+    if (!rota || !window.fetch) return nada;
+    var curso = rota[1], lingua = rota[2], desligado = false, servidor = null;
+    var modAtivo = null, ativo = 0, posicao = 0, ultimoGesto = Date.now();
+    var roteiro = T.modulos.map(function (m) {
+      return { id: String(m.id), title: String(m.titulo).slice(0, 200), final: !!m.final, duration: m.duracao || null,
+        practices: (m.simulacoes || []).length, passMark: Math.round(((m.quiz && m.quiz.corte) || 0.7) * 100) };
+    });
+    function enviar(corpo, fica) {
+      if (desligado) return;
+      corpo.course = curso; corpo.lang = lingua;
+      try {
+        fetch("/api/training/progress", { method: "POST", credentials: "same-origin", keepalive: !!fica,
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) })
+          .then(function (r) { if (r.status === 401 || r.status === 403) desligado = true; }).catch(function () {});
+      } catch (e) {}
+    }
+    function batida(fica) {
+      if (modAtivo == null || (!ativo && !posicao)) return;
+      enviar({ module: modAtivo, type: "beat", activeSeconds: Math.min(ativo, 3600), position: Math.round(posicao) }, fica);
+      ativo = 0;
+    }
+    ["pointerdown", "keydown", "wheel", "touchstart"].forEach(function (e) {
+      document.addEventListener(e, function () { ultimoGesto = Date.now(); }, { passive: true, capture: true });
+    });
+    setInterval(function () {
+      if (document.hidden || modAtivo == null) return;
+      var tocando = !video.paused && !video.ended;
+      if (tocando || Date.now() - ultimoGesto < 60000) ativo++;
+      if (tocando || video.ended) posicao = Math.max(posicao, video.ended ? (video.duration || video.currentTime) : video.currentTime);
+    }, 1000);
+    setInterval(function () { batida(false); }, 30000);
+    document.addEventListener("visibilitychange", function () { if (document.hidden) batida(true); });
+    window.addEventListener("pagehide", function () { batida(true); });
+    // "Todos os treinamentos" volta à página do portal (a entrada com todos é só da prévia).
+    var volta = document.querySelector("a.voltar");
+    if (volta) { volta.href = "/app/training"; volta.target = "_top"; }
+    // O que o servidor já tem: as tentativas do quiz final valem por cima do navegador.
+    fetch("/api/training/progress?course=" + curso, { credentials: "same-origin" })
+      .then(function (r) { if (r.status === 401 || r.status === 403) desligado = true; return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.records) { if (d) desligado = true; return; }
+        servidor = (d.final && d.final.attempts) || [];
+        // Tentativa terminada aqui que não chegou ao servidor (rede caiu): manda de novo.
+        var st = estadoFinal(), tem = {};
+        servidor.forEach(function (a) { tem[a.n] = 1; });
+        st.tent.forEach(function (t, i) { if (t.fim && !t.servidor && !tem[i + 1]) api.final(i + 1, t); });
+        if (modulo && modulo.final) montarFinal();
+      }).catch(function () {});
+    var api = {
+      abrir: function (m) {
+        batida(false); modAtivo = String(m.id); posicao = 0; ativo = 0;
+        enviar({ module: modAtivo, type: "open", outline: roteiro });
+      },
+      pratica: function (id) { if (modAtivo != null) enviar({ module: modAtivo, type: "practice", practice: String(id).slice(0, 60) }); },
+      quiz: function (m, nota) { enviar({ module: String(m.id), type: "quiz", score: nota, passed: nota >= m.quiz.corte * 100 }); },
+      final: function (k, t) {
+        enviar({ module: String(fim().id), type: "final", attempt: k, score: t.nota, passed: passou(t),
+          correct: t.certas, total: t.total || t.ids.length, startedAt: t.inicio || null }, true);
+      },
+      /** As tentativas que o servidor tem e este navegador não (feitas noutro navegador). */
+      mesclar: function (st) {
+        if (!servidor) return st;
+        servidor.forEach(function (a) {
+          var i = a.n - 1, t = st.tent[i];
+          if (i < 0 || i >= TENTATIVAS || (t && t.fim)) return;
+          st.tent[i] = { ids: [], resp: {}, alts: {}, ord: {}, fim: true, nota: a.score, certas: a.correct, total: a.total, servidor: true };
+        });
+        st.tent = st.tent.filter(Boolean);
+        return st;
+      }
+    };
+    return api;
+  })();
+
   // ------------------------------------------------------------------ abas --
   function aba(nome) {
     ["video", "pratica", "quiz"].forEach(function (a) {
@@ -25,7 +108,7 @@
 
   // ---------------------------------------------------------------- módulo --
   function abrirModulo(m) {
-    modulo = m; pausasFeitas = {};
+    modulo = m; pausasFeitas = {}; portal.abrir(m);
     var fin = !!m.final; // o quiz final do papel é um "módulo" só com perguntas
     $("titulo").textContent = T.titulo + (fin ? " · " + m.titulo : " · Módulo " + m.id + " · " + m.titulo);
     Array.prototype.forEach.call($("modulos").children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.id === String(m.id))); });
@@ -121,7 +204,7 @@
       $("sim-img").src = s.fim; $("sim-passo").textContent = "Concluído";
       $("sim-instrucao").textContent = "Pronto! Você fez a tarefa inteira: " + s.titulo + ".";
       $("sim-dica").className = "dica ok"; $("sim-dica").textContent = "Volte às práticas ou ao vídeo quando quiser.";
-      var f = ler("praticas", {}); f[s.id] = true; guardar("praticas", f); return;
+      var f = ler("praticas", {}); f[s.id] = true; guardar("praticas", f); portal.pratica(s.id); return;
     }
     var p = s.passos[i];
     $("sim-img").src = p.img; $("sim-passo").textContent = "Passo " + (i + 1) + " de " + s.passos.length;
@@ -285,7 +368,7 @@
     var certas = 0, rever = [];
     modulo.quiz.perguntas.forEach(function (q, i) { if (Q.primeira[i]) certas++; else rever.push(q); });
     var nota = Math.round(certas / Q.total * 100), passou = nota >= modulo.quiz.corte * 100;
-    guardar("quiz-" + modulo.id, { nota: nota, quando: new Date().toISOString() });
+    guardar("quiz-" + modulo.id, { nota: nota, quando: new Date().toISOString() }); portal.quiz(modulo, nota);
     var c = document.createElement("div"); c.className = "q";
     c.innerHTML = "<p class='conta'>Resultado</p><p class='nota'></p><h2></h2><p></p><ul class='rever'></ul><div class='acoes' style='justify-content:flex-start'><button class='secundario'>Refazer o quiz</button></div>";
     c.children[1].textContent = nota + "%"; c.children[1].style.color = passou ? "var(--ok)" : "var(--erro)";
@@ -320,6 +403,7 @@
     if (!semArmazenamento) { try { var v = localStorage.getItem("treino:" + T.papel + ":final"); st = v ? JSON.parse(v) : null; } catch (e) { semArmazenamento = true; } }
     if (semArmazenamento) st = memFinal; // sem armazenamento no navegador, vale a cópia desta página
     if (!st || !st.tent || !st.tent.length) st = { v: 2, tent: [] };
+    st = portal.mesclar(st);
     var ids = {}; fim().quiz.perguntas.forEach(function (q) { ids[q.id] = 1; });
     st.tent.forEach(function (t) { t.ids = t.ids.filter(function (id) { return ids[id]; }); }); // pergunta retirada depois do sorteio
     return st;
@@ -410,6 +494,7 @@
       t.certas = t.ids.filter(function (id) { return acertou(porId[id], t.resp[id]); }).length;
       t.nota = t.ids.length ? Math.round(t.certas / t.ids.length * 100) : 0; t.fim = true; salvarFinal(st);
       guardar("quiz-final", { nota: melhorNota(st), quando: new Date().toISOString() });
+      portal.final(k, t);
     }
     var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela(); var ok = passou(t), c = document.createElement("div"); c.className = "q";
     c.innerHTML = "<p class='conta'></p><p class='nota'></p><h2></h2><p></p><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'></div>";
@@ -431,7 +516,7 @@
     c.innerHTML = "<p class='conta'>Quiz final</p><p class='nota'></p><h2></h2><p></p><p></p>";
     c.children[1].textContent = melhor + "%"; c.children[1].style.color = ok ? "var(--ok)" : "var(--erro)";
     c.children[2].textContent = ok ? "Quiz final concluído. Nota: " + melhor + "%." : "Você usou as " + TENTATIVAS + " tentativas. O quiz final está fechado. Vale a melhor nota: " + melhor + "%.";
-    c.children[3].textContent = st.tent.map(function (t, i) { return "Tentativa " + (i + 1) + ": " + t.nota + "% (" + t.certas + " de " + t.ids.length + ")"; }).join(" · ");
+    c.children[3].textContent = st.tent.map(function (t, i) { return "Tentativa " + (i + 1) + ": " + t.nota + "% (" + t.certas + " de " + (t.total || t.ids.length) + ")"; }).join(" · ");
     c.children[4].textContent = "A nota mínima é " + corteFinal() + "%. O quiz final mostra só a nota, sem indicar quais respostas você acertou.";
     raiz.appendChild(c);
   }
