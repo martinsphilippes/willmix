@@ -77,7 +77,8 @@
   "Reprovado: você acertou ": "未通过：您答对了 ",
   "Reprovado: você usou as ": "未通过：您已用完全部 ",
   " tentativas sem a nota mínima. A prova final está fechada. Melhor nota: ": " 次机会，未达到最低分数。期末考试已关闭。最高分：",
-  " A Wellmix foi avisada e vai combinar com você os próximos passos.": " Wellmix 已收到通知，会与您沟通下一步。"
+  " A Wellmix foi avisada e vai combinar com você os próximos passos.": " Wellmix 已收到通知，会与您沟通下一步。",
+  "Velocidade": "播放速度"
  },
  "pagina": {
   "<html lang=\"pt-BR\">": "<html lang=\"zh-CN\">",

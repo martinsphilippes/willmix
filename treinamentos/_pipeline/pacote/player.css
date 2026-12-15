@@ -69,3 +69,7 @@ video { display:block; width:100%; aspect-ratio:16/9; background:#000; }
 @media (max-width: 900px) { #painel-video { grid-template-columns:1fr; } .topo h1 { font-size:17px; }
   .topo, .modulos, .abas, main { padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
   main { padding-block:16px; } .topo { flex-wrap:wrap; } .topo > div { min-width:0; flex:1 1 200px; } }
+.velocidade { flex-wrap:wrap; gap:6px; }
+.velocidade .vel { font:inherit; font-size:13px; padding:4px 10px; border-radius:999px; border:1px solid #d4d4d8; background:#fff; color:#3f3f46; cursor:pointer; min-height:32px; }
+.velocidade .vel[aria-pressed="true"] { background:#b91c1c; border-color:#b91c1c; color:#fff; font-weight:600; }
+.velocidade .vel:focus-visible { outline:2px solid #b91c1c; outline-offset:2px; }

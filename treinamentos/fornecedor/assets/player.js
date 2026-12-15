@@ -155,6 +155,35 @@
     video.currentTime = t + 0.05; var p = video.play(); if (p && p.catch) p.catch(function () {});
   }
   $("legendas").addEventListener("change", function () { if (trilha) trilha.mode = this.checked ? "showing" : "hidden"; });
+  // Velocidade do vídeo (dono, 15/12/2026): 1x, 1,25x, 1,5x e 2x, lembrada no navegador.
+  // Trocar o vídeo zera o playbackRate: o defaultPlaybackRate mantém a escolha entre módulos.
+  (function velocidades() {
+    var caixa = document.querySelector(".capitulos");
+    if (!caixa) return;
+    var linha = document.createElement("div");
+    linha.className = "legendas velocidade";
+    linha.setAttribute("role", "group");
+    linha.setAttribute("aria-label", "Velocidade");
+    var rotulo = document.createElement("span");
+    rotulo.textContent = "Velocidade";
+    linha.appendChild(rotulo);
+    var opcoes = [1, 1.25, 1.5, 2], botoes = [];
+    function aplicar(v) {
+      video.defaultPlaybackRate = v; video.playbackRate = v;
+      botoes.forEach(function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.v) === v)); });
+    }
+    opcoes.forEach(function (v) {
+      var b = document.createElement("button");
+      b.type = "button"; b.dataset.v = String(v); b.className = "vel";
+      b.textContent = String(v).replace(".", /^pt/i.test(document.documentElement.lang) ? "," : ".") + "x";
+      b.addEventListener("click", function () { aplicar(v); guardar("velocidade", v); });
+      botoes.push(b); linha.appendChild(b);
+    });
+    caixa.appendChild(linha);
+    var salva = Number(ler("velocidade", 1));
+    aplicar(opcoes.indexOf(salva) >= 0 ? salva : 1);
+    video.addEventListener("loadedmetadata", function () { if (video.playbackRate !== video.defaultPlaybackRate) video.playbackRate = video.defaultPlaybackRate; });
+  })();
 
   video.addEventListener("timeupdate", function () {
     if (!modulo) return;
