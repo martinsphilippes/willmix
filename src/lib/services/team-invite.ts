@@ -8,12 +8,14 @@ import { audit } from "./audit";
 
 /*
  * Convite da equipe interna (dono, 15/12/2026; docs/EQUIPE_ACESSOS.md,
- * seção 14): o administrador manda, pela página da pessoa, o e-mail com o
- * link do primeiro acesso, em que a pessoa define a senha (a tela de
- * sempre, /login/reset). Quem ainda não tem conta no Supabase Auth recebe o
- * e-mail de convite do Supabase; quem já tem, o de definir a senha (o mesmo
- * do "Esqueci a senha"). Pode ser reenviado a qualquer hora (troca de senha
- * esquecida, link vencido). O envio fica na Auditoria.
+ * seção 14): o administrador manda, pela página da pessoa ou pelo painel
+ * lateral da lista, o e-mail com o link do primeiro acesso, em que a pessoa
+ * define a senha (a tela de sempre, /login/reset). Quem ainda não tem conta
+ * no Supabase Auth recebe o e-mail de convite do Supabase; quem já tem, o de
+ * definir a senha (o mesmo do "Esqueci a senha"). Ou gera o mesmo link sem
+ * e-mail, para copiar e mandar direto à pessoa. Pode ser refeito a qualquer
+ * hora (troca de senha esquecida, link vencido). Fica na Auditoria (sem o
+ * link).
  */
 
 export class TeamInviteError extends Error {}
@@ -29,12 +31,8 @@ export function inviteBlock(
   return null;
 }
 
-/** Envia o convite; devolve a pessoa e o tipo de e-mail que saiu. */
-export async function sendTeamInvite(
-  user: User,
-  userId: string,
-  origin: string,
-): Promise<{ target: User; kind: "invite" | "recovery" }> {
+/** A pessoa da equipe que pode receber o convite, e o endereço de volta. */
+async function inviteTarget(user: User, userId: string, origin: string) {
   if (!isAdmin(user)) throw new ForbiddenError();
   const target = await getStore().get("users", userId);
   if (
@@ -47,41 +45,123 @@ export async function sendTeamInvite(
   if (block) throw new TeamInviteError(block);
   if (dataMode() !== "supabase" || !origin)
     throw new TeamInviteError("invite_unavailable");
-  const email = target.email.trim().toLowerCase();
-  const redirectTo = `${origin}/login/reset`;
+  return {
+    target,
+    email: target.email.trim().toLowerCase(),
+    redirectTo: `${origin}/login/reset`,
+  };
+}
+
+/** Falha do Supabase no código da tela (o resto vai para o log). */
+function inviteFailure(error: unknown): TeamInviteError {
+  if (error instanceof TeamInviteError) return error;
+  const status = (error as { status?: number }).status;
+  // O Supabase segura envios seguidos para o mesmo e-mail.
+  if (status === 429) return new TeamInviteError("invite_rate");
+  console.error("[team-invite]", status ?? error);
+  return new TeamInviteError("invite_failed");
+}
+
+/** Conta já existe no Auth (convite do Supabase recusado com 422). */
+const isExisting = (error: unknown) =>
+  (error as { status?: number }).status === 422;
+
+/** Envia o convite; devolve a pessoa e o tipo de e-mail que saiu. */
+export async function sendTeamInvite(
+  user: User,
+  userId: string,
+  origin: string,
+): Promise<{ target: User; kind: "invite" | "recovery" }> {
+  const { target, email, redirectTo } = await inviteTarget(
+    user,
+    userId,
+    origin,
+  );
   const auth = await import("@/lib/auth/supabase-auth");
-  let kind: "invite" | "recovery";
+  let kind: "invite" | "recovery" = "recovery";
   try {
     if (await auth.supabaseUserIdByEmail(email)) {
       await auth.supabaseSendRecovery(email, redirectTo);
-      kind = "recovery";
     } else {
       try {
         await auth.supabaseSendInvite(email, target.name, redirectTo);
         kind = "invite";
       } catch (error) {
         // Conta criada no meio do caminho (outra aba): o link de definir a senha.
-        if (!(error instanceof auth.SupabaseAuthError) || error.status !== 422)
-          throw error;
+        if (!isExisting(error)) throw error;
         await auth.supabaseSendRecovery(email, redirectTo);
-        kind = "recovery";
       }
     }
   } catch (error) {
-    const status = (error as { status?: number }).status;
-    // O Supabase segura envios seguidos para o mesmo e-mail.
-    if (status === 429) throw new TeamInviteError("invite_rate");
-    console.error("[team-invite]", status ?? error);
-    throw new TeamInviteError("invite_failed");
+    throw inviteFailure(error);
   }
   await audit(
     user,
     "team.invite",
     "user",
     target.id,
-    `Convite de primeiro acesso enviado para ${target.name} (${loginLabel(target.email)})`,
+    `Convite de primeiro acesso enviado por e-mail para ${target.name} (${loginLabel(target.email)})`,
     null,
     { kind },
   );
   return { target, kind };
+}
+
+/**
+ * O link do primeiro acesso para o administrador copiar e mandar (nenhum
+ * e-mail sai). Uso único; o link novo substitui o anterior da pessoa.
+ */
+export async function teamInviteLink(
+  user: User,
+  userId: string,
+  origin: string,
+): Promise<{ target: User; link: string }> {
+  const { target, email, redirectTo } = await inviteTarget(
+    user,
+    userId,
+    origin,
+  );
+  const auth = await import("@/lib/auth/supabase-auth");
+  let link: string;
+  let kind: "invite" | "recovery" = "recovery";
+  try {
+    if (await auth.supabaseUserIdByEmail(email)) {
+      link = await auth.supabaseGenerateLink(
+        "recovery",
+        email,
+        target.name,
+        redirectTo,
+      );
+    } else {
+      try {
+        link = await auth.supabaseGenerateLink(
+          "invite",
+          email,
+          target.name,
+          redirectTo,
+        );
+        kind = "invite";
+      } catch (error) {
+        if (!isExisting(error)) throw error;
+        link = await auth.supabaseGenerateLink(
+          "recovery",
+          email,
+          target.name,
+          redirectTo,
+        );
+      }
+    }
+  } catch (error) {
+    throw inviteFailure(error);
+  }
+  await audit(
+    user,
+    "team.invite_link",
+    "user",
+    target.id,
+    `Link de primeiro acesso gerado para ${target.name} (${loginLabel(target.email)}), para enviar à pessoa`,
+    null,
+    { kind },
+  );
+  return { target, link };
 }

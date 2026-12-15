@@ -5,6 +5,7 @@ import type { TeamArea, TeamPosition, User } from "@/lib/db";
 import { DIVISIONS, JOB_LEVELS } from "@/lib/db/schema";
 import { loginLabel } from "@/lib/auth/login-id";
 import { isAdmin } from "@/lib/auth/permissions";
+import type { TeamInviteTexts } from "./team-invite";
 import {
   ADMIN_ONLY,
   SCREEN_LABEL,
@@ -246,5 +247,34 @@ export function editorTexts(t: Translate): EditorTexts {
     discard: t("access.discard"),
     deleteLink: t("team.delete.open"),
     intl: t.intl,
+  };
+}
+
+/** Textos do convite de primeiro acesso (docs/EQUIPE_ACESSOS.md, seção 14). */
+export function inviteTexts(t: Translate): TeamInviteTexts {
+  const codes = [
+    "invite_no_email",
+    "invite_suspended",
+    "invite_unavailable",
+    "invite_rate",
+    "invite_failed",
+  ] as const;
+  return {
+    title: t("team.invite.title"),
+    send: t("team.invite.send"),
+    confirm: t("team.invite.confirm"),
+    sent: t("team.invite.saved"),
+    generate: t("team.invite.link"),
+    confirmLink: t("team.invite.confirmLink"),
+    linkReady: t("team.invite.linkReady"),
+    copy: t("team.invite.copy"),
+    copied: t("team.invite.copied"),
+    hint: t("team.invite.hint"),
+    noEmail: t("team.invite.noEmail"),
+    suspended: t("team.invite.suspended"),
+    errors: Object.fromEntries(
+      codes.map((c) => [c, t(`team.error.${c}` as DictionaryKey)]),
+    ),
+    fallbackError: t("common.unexpected"),
   };
 }

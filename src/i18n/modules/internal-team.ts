@@ -6,13 +6,20 @@
  * função" e "Por tela".
  */
 export const pt = {
+  "team.invite.title": "Primeiro acesso",
+  "team.invite.link": "Gerar link para copiar",
+  "team.invite.confirmLink":
+    "Gerar o link do primeiro acesso de {login} para você copiar e enviar? Nenhum e-mail sai, e um link enviado antes deixa de valer.",
+  "team.invite.linkReady":
+    "Link de {login} pronto. Copie e envie só para a pessoa (quem tiver o link define a senha).",
+  "team.invite.copy": "Copiar",
+  "team.invite.copied": "Copiado",
   "team.invite.send": "Enviar convite por e-mail",
   "team.invite.confirm":
-    "Enviar para {login} o e-mail com o link do primeiro acesso? Pelo link a pessoa define uma senha nova (a senha de agora deixa de valer quando ela trocar).",
+    "Enviar para {login} o e-mail com o link do primeiro acesso? Pelo link a pessoa define uma senha nova.",
   "team.invite.hint":
-    "O convite leva o link para o primeiro acesso e a troca de senha. Pode ser reenviado se o link vencer.",
-  "team.invite.saved":
-    "Convite enviado para {login}. O link vale por tempo limitado; se vencer, envie de novo.",
+    "O link serve para o primeiro acesso e para trocar a senha. Vale por tempo limitado e uma vez só; um link novo substitui o anterior.",
+  "team.invite.saved": "Convite enviado por e-mail para {login}.",
   "team.invite.noEmail":
     "Sem convite: o login é um nome de usuário, sem e-mail.",
   "team.invite.suspended": "Reative o login para enviar o convite.",
@@ -232,13 +239,20 @@ export const pt = {
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
+  "team.invite.title": "First access",
+  "team.invite.link": "Generate link to copy",
+  "team.invite.confirmLink":
+    "Generate {login}'s first-access link for you to copy and send? No e-mail is sent, and a link sent earlier stops working.",
+  "team.invite.linkReady":
+    "{login}'s link is ready. Copy it and send it only to the person (whoever has the link sets the password).",
+  "team.invite.copy": "Copy",
+  "team.invite.copied": "Copied",
   "team.invite.send": "Send invitation e-mail",
   "team.invite.confirm":
-    "Send {login} the e-mail with the first-access link? Through the link the person sets a new password (the current one stops working once they change it).",
+    "Send {login} the e-mail with the first-access link? Through the link the person sets a new password.",
   "team.invite.hint":
-    "The invitation carries the link for first access and password change. It can be resent if the link expires.",
-  "team.invite.saved":
-    "Invitation sent to {login}. The link is valid for a limited time; if it expires, send it again.",
+    "The link is for first access and password change. It is valid for a limited time and only once; a new link replaces the previous one.",
+  "team.invite.saved": "Invitation e-mailed to {login}.",
   "team.invite.noEmail":
     "No invitation: the login is a username, without e-mail.",
   "team.invite.suspended": "Reactivate the login to send the invitation.",
@@ -462,13 +476,20 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "team.invite.title": "首次登录",
+  "team.invite.link": "生成链接以复制",
+  "team.invite.confirmLink":
+    "生成 {login} 的首次登录链接供您复制并发送？不会发送邮件，之前发送的链接将失效。",
+  "team.invite.linkReady":
+    "{login} 的链接已生成。请复制并只发送给本人（持有链接的人可设置密码）。",
+  "team.invite.copy": "复制",
+  "team.invite.copied": "已复制",
   "team.invite.send": "发送邀请邮件",
   "team.invite.confirm":
-    "向 {login} 发送首次登录链接的邮件？此人通过链接设置新密码（更改后当前密码失效）。",
+    "向 {login} 发送首次登录链接的邮件？此人通过链接设置新密码。",
   "team.invite.hint":
-    "邀请包含首次登录和更改密码的链接。链接过期后可重新发送。",
-  "team.invite.saved":
-    "邀请已发送至 {login}。链接有效期有限；过期后请重新发送。",
+    "该链接用于首次登录和更改密码。有效期有限且仅能使用一次；新链接会替换之前的链接。",
+  "team.invite.saved": "邀请邮件已发送至 {login}。",
   "team.invite.noEmail": "无法邀请：登录名是用户名，没有电子邮件。",
   "team.invite.suspended": "请先重新启用登录再发送邀请。",
   "team.error.invite_no_email": "此人的登录不是电子邮件，无法发送邀请。",

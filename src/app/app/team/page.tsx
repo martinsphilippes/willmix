@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { isAdmin } from "@/lib/auth/permissions";
+import { loginLabel } from "@/lib/auth/login-id";
+import { inviteBlock } from "@/lib/services/team-invite";
 import { WELLMIX_BASE, hasCustomScreens, screensFor } from "@/lib/auth/screens";
 import { screenCountOf } from "@/lib/auth/screen-origin";
 import {
@@ -95,6 +97,7 @@ import {
   editorMember,
   editorOptions,
   editorTexts,
+  inviteTexts,
   functionScreenMarks,
   permissionGroups,
 } from "./_components/access-payload";
@@ -476,6 +479,19 @@ function TeamTab({
           options={editorOptions(team, t, areas, positions, defs)}
           texts={editorTexts(t)}
           savedText={t("access.savedFor")}
+          invite={
+            admin
+              ? {
+                  texts: inviteTexts(t),
+                  people: Object.fromEntries(
+                    team.map((m) => [
+                      m.id,
+                      { login: loginLabel(m.email), block: inviteBlock(m) },
+                    ]),
+                  ),
+                }
+              : undefined
+          }
         />
       </Suspense>
       <LegacyTeamHash />

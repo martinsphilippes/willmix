@@ -63,4 +63,12 @@ describe("sendTeamInvite", () => {
       invite.sendTeamInvite(admin, operator.id, "https://x"),
     ).rejects.toThrow("invite_unavailable");
   });
+  it("o link para copiar segue as mesmas regras", async () => {
+    await expect(
+      invite.teamInviteLink(operator, admin.id, "https://x"),
+    ).rejects.toThrow();
+    await expect(
+      invite.teamInviteLink(admin, operator.id, "https://x"),
+    ).rejects.toThrow("invite_unavailable");
+  });
 });
