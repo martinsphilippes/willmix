@@ -36,10 +36,10 @@ TX = {
         "lang": "pt-BR", "titulo": "Treinamento do Portal Wellmix", "nome_pagina": "Treinamento Wellmix",
         "sub": "Vídeos curtos com a tela de verdade, prática clicável e quiz em cada módulo. Escolha o curso do seu papel.",
         "mapa": "O que cada curso ensina", "fase1": "Liberado no go-live (fase 1)", "fase2": "Próximas fases",
-        "modulos": "módulos", "min": "min", "comecar": "Começar", "continuar": "Continuar", "guia": "Guia rápido",
+        "modulos": "módulos", "modulo": "módulo", "min": "min", "comecar": "Começar", "continuar": "Continuar", "guia": "Guia rápido",
         "producao": "Em produção", "idioma": {"pt": "Português", "zh": "Chinês"},
         "narra": {"pt": "Narração em português", "zh": "Narração em chinês, legenda em português"},
-        "progresso": "{f} de {t} quizzes feitos", "final_ok": "Quiz final: {n}%", "final": "Quiz final",
+        "progresso": "{f} de {t} quizzes feitos", "final_ok": "Prova final: {n}%", "final": "Prova final",
         "rodape": "Narração em voz sintética. Telas gravadas em ambiente de demonstração, com dados fictícios.",
         "voltar": "Todos os treinamentos", "outra": "中文",
     },
@@ -47,10 +47,10 @@ TX = {
         "lang": "zh-CN", "titulo": "Wellmix 门户培训", "nome_pagina": "Wellmix 培训",
         "sub": "真实界面的短视频、可点击的练习和每个单元的测验。请选择与您角色对应的课程。",
         "mapa": "每门课程的内容", "fase1": "上线第一阶段开放", "fase2": "后续阶段",
-        "modulos": "个单元", "min": "分钟", "comecar": "开始", "continuar": "继续", "guia": "快速指南",
+        "modulos": "个单元", "modulo": "个单元", "min": "分钟", "comecar": "开始", "continuar": "继续", "guia": "快速指南",
         "producao": "制作中", "idioma": {"pt": "葡萄牙语", "zh": "中文"},
         "narra": {"pt": "葡萄牙语讲解", "zh": "中文讲解，葡萄牙语字幕"},
-        "progresso": "已完成 {f}/{t} 个测验", "final_ok": "期末测验：{n}%", "final": "期末测验",
+        "progresso": "已完成 {f}/{t} 个测验", "final_ok": "期末考试：{n}%", "final": "期末考试",
         "rodape": "合成语音讲解。界面录制于演示环境，数据均为虚构。",
         "voltar": "全部培训", "outra": "Português",
     },
@@ -251,7 +251,7 @@ let h = `<div class="r cab"><div class="fase" style="grid-column:2/span ${f1}">$
       + `<div class="r cab" role="row"><span></span>` + est.map(e => `<div class="st" role="columnheader">${esc(e[L])}</div>`).join("") + `</div>`;
 D.cursos.forEach(c => {
   const dur = c.mods.reduce((a, m) => a + m.d, 0);
-  h += `<div class="r" role="row"><a class="rl" href="#${ancora(c)}">${esc(c.titulo[L])}<small>${c.pronto ? `${c.mods.length} ${esc(T.modulos)} · ${mm(dur)} ${esc(T.min)}` : esc(T.producao)}</small></a>`;
+  h += `<div class="r" role="row"><a class="rl" href="#${ancora(c)}">${esc(c.titulo[L])}<small>${c.pronto ? `${c.mods.length} ${esc(c.mods.length === 1 ? T.modulo : T.modulos)} · ${mm(dur)} ${esc(T.min)}` : esc(T.producao)}</small></a>`;
   est.forEach((e, i) => {
     const on = c.cobre.includes(e.id), prev = i > 0 && c.cobre.includes(est[i - 1].id), next = i < est.length - 1 && c.cobre.includes(est[i + 1].id);
     h += `<div class="cell${on ? " on" : ""}${on && e.fase > 1 ? " later" : ""}${on && !prev ? " first" : ""}${on && !next ? " last" : ""}" title="${esc(e[L])}"></div>`;
@@ -266,7 +266,7 @@ const card = c => {
   if (c.pronto && (feitos.length || fin)) prog = T.progresso.replace("{f}", feitos.length).replace("{t}", c.mods.length) + (fin ? " · " + T.final_ok.replace("{n}", fin.nota) : "");
   const ids = new Set(feitos.map(m => m.id));
   return `<article class="card" id="${ancora(c)}"><h3>${esc(c.titulo[L])}</h3>
-    <div class="meta">${c.pronto ? `<b>${c.mods.length} ${esc(T.modulos)}</b><b>${mm(dur)} ${esc(T.min)}</b>` : ""}<span>${esc(T.narra[c.lingua])}</span></div>
+    <div class="meta">${c.pronto ? `<b>${c.mods.length} ${esc(c.mods.length === 1 ? T.modulo : T.modulos)}</b><b>${mm(dur)} ${esc(T.min)}</b>` : ""}<span>${esc(T.narra[c.lingua])}</span></div>
     <p>${esc(c.publico[L])}</p>
     ${c.pronto ? `<ol class="mods">${c.mods.map(m => `<li class="${ids.has(m.id) ? "feito" : ""}"><span class="n">${m.id}</span><span class="tt">${esc(m.t)}</span><time>${mm(m.d)} ${esc(T.min)}</time></li>`).join("")}${c.temFinal ? `<li><span class="n">★</span><span class="tt">${esc(T.final)}</span><time></time></li>` : ""}</ol>` : ""}
     <p class="prog">${esc(prog)}</p>

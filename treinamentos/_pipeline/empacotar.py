@@ -185,7 +185,7 @@ def empacotar(pasta: Path) -> None:
                     rnd.shuffle(ordem)
                 item.update(itens=q["itens"], embaralhado=ordem)
             perguntas.append(item)
-        modulos.append({"id": "final", "final": True, "titulo": G.get("quiz_final", "Quiz final"), "video": None, "duracao": 0, "capitulos": [],
+        modulos.append({"id": "final", "final": True, "titulo": G.get("quiz_final", "Prova final"), "video": None, "duracao": 0, "capitulos": [],
                         "legendas": [], "pausas": [], "simulacoes": [], "quiz": {"corte": final.get("corte", 0.8), "perguntas": perguntas}})
 
     # Nome do papel como se escreve (`nome` em modulos/papel.json: "Agência de arte"); sem ele,

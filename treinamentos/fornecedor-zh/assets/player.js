@@ -19,7 +19,7 @@
   // local, artefato), nada muda.
   var portal = (function () {
     var rota = /^\/app\/training\/(boas-vindas|equipe|cadastro|fornecedor|despachante)\/(pt|zh)\//.exec(location.pathname);
-    var nada = { abrir: function () {}, pratica: function () {}, quiz: function () {}, final: function () {}, mesclar: function (st) { return st; } };
+    var nada = { ligado: false, abrir: function () {}, pratica: function () {}, quiz: function () {}, final: function () {}, mesclar: function (st) { return st; } };
     if (!rota || !window.fetch) return nada;
     var curso = rota[1], lingua = rota[2], desligado = false, servidor = null;
     var modAtivo = null, ativo = 0, posicao = 0, ultimoGesto = Date.now();
@@ -69,12 +69,13 @@
         if (modulo && modulo.final) montarFinal();
       }).catch(function () {});
     var api = {
+      ligado: true,
       abrir: function (m) {
         batida(false); modAtivo = String(m.id); posicao = 0; ativo = 0;
         enviar({ module: modAtivo, type: "open", outline: roteiro });
       },
       pratica: function (id) { if (modAtivo != null) enviar({ module: modAtivo, type: "practice", practice: String(id).slice(0, 60) }); },
-      quiz: function (m, nota) { enviar({ module: String(m.id), type: "quiz", score: nota, passed: nota >= m.quiz.corte * 100 }); },
+      quiz: function (m, nota) { enviar({ module: String(m.id), type: "quiz", score: nota, passed: true }); },
       final: function (k, t) {
         enviar({ module: String(fim().id), type: "final", attempt: k, score: t.nota, passed: passou(t),
           correct: t.certas, total: t.total || t.ids.length, startedAt: t.inicio || null }, true);
@@ -260,9 +261,9 @@
     var c = document.createElement("div"); c.className = "q";
     var ult = ler("quiz-" + modulo.id, null);
     c.innerHTML = "<p class='conta'></p><h2></h2><p></p><p></p><div class='acoes' style='justify-content:flex-start'><button class='primario'>开始</button></div>";
-    c.children[0].textContent = Q.total + " 道题 · 最低分数 " + Math.round(modulo.quiz.corte * 100) + "%";
+    c.children[0].textContent = Q.total + " 道题 · 仅供练习，不计分";
     c.children[1].textContent = "单元测验";
-    c.children[2].textContent = "都是日常工作中的情况。每答一题，您都会看到原因，并可以回看视频片段。答错的题会在最后再出现。";
+    c.children[2].textContent = "仅供练习：不计分，也不会不及格；分数以期末考试为准。都是日常工作中的情况。每答一题，您都会看到原因，并可以回看视频片段。答错的题会在最后再出现。";
     c.children[3].textContent = ult ? "您上次的分数：" + ult.nota + "%." : "";
     c.querySelector("button").addEventListener("click", pergunta); raiz.appendChild(c);
   }
@@ -367,12 +368,12 @@
     var raiz = $("quiz"); raiz.innerHTML = "";
     var certas = 0, rever = [];
     modulo.quiz.perguntas.forEach(function (q, i) { if (Q.primeira[i]) certas++; else rever.push(q); });
-    var nota = Math.round(certas / Q.total * 100), passou = nota >= modulo.quiz.corte * 100;
+    var nota = Math.round(certas / Q.total * 100), passou = certas === Q.total;
     guardar("quiz-" + modulo.id, { nota: nota, quando: new Date().toISOString() }); portal.quiz(modulo, nota);
     var c = document.createElement("div"); c.className = "q";
     c.innerHTML = "<p class='conta'>结果</p><p class='nota'></p><h2></h2><p></p><ul class='rever'></ul><div class='acoes' style='justify-content:flex-start'><button class='secundario'>重新测验</button></div>";
-    c.children[1].textContent = nota + "%"; c.children[1].style.color = passou ? "var(--ok)" : "var(--erro)";
-    c.children[2].textContent = passou ? "通过：您答对了 " + certas + " / " + Q.total + " 题（首次作答）。" : "未通过：您答对了 " + certas + " / " + Q.total + " 题（首次作答）。最低分数为 " + Math.round(modulo.quiz.corte * 100) + "%.";
+    c.children[1].textContent = certas + " / " + Q.total; c.children[1].style.color = passou ? "var(--ok)" : "var(--texto)";
+    c.children[2].textContent = "您答对了 " + certas + " / " + Q.total + " 题（首次作答）。这只是练习，不计分。";
     c.children[3].textContent = rever.length ? "建议回看这些内容：" : (modulo.final ? "全部答对。培训完成！" : "全部答对。可以进入下一单元。");
     rever.forEach(function (q) {
       var li = document.createElement("li"); li.innerHTML = "<span></span> "; li.firstChild.textContent = q.tema + ".";
@@ -392,11 +393,12 @@
 
   // ------------------------------------------------------------ quiz final --
   // Decisões do dono em 16/11/2026: o aluno vê só a nota (não quais acertou); cada tentativa
-  // sorteia 5 perguntas; são 2 tentativas e, depois da segunda, o quiz final fecha ("usou, já era").
+  // sorteia 5 perguntas. Desde 15/12/2026 (dono): é a prova do curso, com nota e reprovação; são 3
+  // tentativas e, sem a nota mínima na terceira, reprova, fecha e o portal avisa o Well.
   // A tentativa conta ao começar e fica guardada no navegador: recarregar continua a mesma.
   // Toda ação relê o que está gravado antes de decidir (duas abas abertas não dão tentativa extra,
   // sorteio novo nem resposta trocada), e o navegador guarda só a resposta dada, nunca se acertou.
-  var TENTATIVAS = 2, SORTEADAS = 5, memFinal = null, semArmazenamento = false, assinatura = "", semEventos = false, travaAte = 0;
+  var TENTATIVAS = 3, SORTEADAS = 5, memFinal = null, semArmazenamento = false, assinatura = "", semEventos = false, travaAte = 0;
   function fim() { return T.modulos.filter(function (m) { return m.final; })[0]; }
   function estadoFinal() {
     var st = null;
@@ -458,10 +460,10 @@
   function telaAbertura(st) {
     var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela();
     var k = st.tent.length + 1, n = Math.min(SORTEADAS, fim().quiz.perguntas.length), c = document.createElement("div"); c.className = "q";
-    c.innerHTML = "<p class='conta'></p><h2>最终测验：全部单元</h2><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'><button class='primario'></button></div>";
+    c.innerHTML = "<p class='conta'></p><h2>期末考试：全部单元</h2><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'><button class='primario'></button></div>";
     c.children[0].textContent = n + " 道随机题 · 最低分数 " + corteFinal() + "% · " + TENTATIVAS + " tentativas";
-    c.children[2].textContent = "这些情况综合了所有单元的内容。每次尝试随机抽取 " + n + " 道题。您有 " + TENTATIVAS + " 次机会：第二次之后，最终测验将关闭。最后会显示分数；结果不显示哪些题答对了。";
-    c.children[3].textContent = k > 1 ? "这是您最后一次机会。第 1 次的分数是 " + st.tent[0].nota + "%." : "";
+    c.children[2].textContent = "这是本课程的考试：计分，不及格即判定未通过。这些情况综合了所有单元的内容。每次尝试随机抽取 " + n + " 道题。您有 " + TENTATIVAS + " 次机会：最后一次仍未达到最低分数即判定未通过，考试关闭。最后会显示分数；结果不显示哪些题答对了。";
+    c.children[3].textContent = k > 1 ? (k === TENTATIVAS ? "这是您最后一次机会。" : "") + "您目前的分数：" + st.tent.map(function (t) { return t.nota + "%"; }).join(" · ") + "." : "";
     c.children[3].hidden = k === 1;
     var b = c.querySelector("button"); b.textContent = "开始尝试 " + k + " / " + TENTATIVAS;
     b.addEventListener("click", function () { comecar(k); });
@@ -500,24 +502,28 @@
     c.innerHTML = "<p class='conta'></p><p class='nota'></p><h2></h2><p></p><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'></div>";
     c.children[0].textContent = "尝试 " + k + " / " + TENTATIVAS;
     c.children[1].textContent = t.nota + "%"; c.children[1].style.color = ok ? "var(--ok)" : "var(--erro)";
-    c.children[2].textContent = (ok ? "通过：您答对了 " : "未通过：您答对了 ") + t.certas + " / " + t.ids.length + ".";
+    c.children[2].textContent = (ok ? "通过：您答对了 " : k >= TENTATIVAS ? "未通过：您答对了 " : "未通过：您答对了 ") + t.certas + " / " + t.ids.length + ".";
     c.children[3].textContent = "最低分数为 " + corteFinal() + "%.";
-    c.children[4].textContent = "最终测验只显示分数，不显示哪些题答对了。";
-    if (ok) c.children[5].textContent = "最终测验已完成。分数：" + t.nota + "%.";
+    c.children[4].textContent = "期末考试只显示分数，不显示哪些题答对了。";
+    if (ok) c.children[5].textContent = "期末考试已通过。分数：" + t.nota + "%.";
     else if (k < TENTATIVAS) {
-      c.children[5].textContent = "您还有 1 次机会，会重新抽题。";
-      var b = document.createElement("button"); b.className = "primario"; b.textContent = "使用第二次机会";
+      c.children[5].textContent = (TENTATIVAS - k === 1 ? "您还有 1 次机会，会重新抽题。" : "您还有 " + (TENTATIVAS - k) + " 次机会，会重新抽题。");
+      var b = document.createElement("button"); b.className = "primario"; b.textContent = "开始尝试 " + (k + 1);
       b.addEventListener("click", montarFinal); c.children[6].appendChild(b);
-    } else c.children[5].textContent = "您已用完 " + TENTATIVAS + " 次机会。最终测验已关闭。以最高分为准：" + melhorNota(st) + "%.";
+    } else c.children[5].textContent = reprovadoTexto(st);
     raiz.appendChild(c);
+  }
+  /** Reprovado nas tentativas: no portal, o Well é avisado (o servidor manda o aviso). */
+  function reprovadoTexto(st) {
+    return "未通过：您已用完全部 " + TENTATIVAS + " 次机会，未达到最低分数。期末考试已关闭。最高分：" + melhorNota(st) + "%." + (portal.ligado ? " Wellmix 已收到通知，会与您沟通下一步。" : "");
   }
   function telaFechado(st) {
     var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela(); var ok = st.tent.some(passou), melhor = melhorNota(st), c = document.createElement("div"); c.className = "q";
-    c.innerHTML = "<p class='conta'>最终测验</p><p class='nota'></p><h2></h2><p></p><p></p>";
+    c.innerHTML = "<p class='conta'>期末考试</p><p class='nota'></p><h2></h2><p></p><p></p>";
     c.children[1].textContent = melhor + "%"; c.children[1].style.color = ok ? "var(--ok)" : "var(--erro)";
-    c.children[2].textContent = ok ? "最终测验已完成。分数：" + melhor + "%." : "您已用完 " + TENTATIVAS + " 次机会。最终测验已关闭。以最高分为准：" + melhor + "%.";
+    c.children[2].textContent = ok ? "期末考试已通过。分数：" + melhor + "%." : reprovadoTexto(st);
     c.children[3].textContent = st.tent.map(function (t, i) { return "尝试 " + (i + 1) + ": " + t.nota + "% (" + t.certas + " / " + (t.total || t.ids.length) + ")"; }).join(" · ");
-    c.children[4].textContent = "最低分数为 " + corteFinal() + "%。最终测验只显示分数，不显示哪些题答对了。";
+    c.children[4].textContent = "最低分数为 " + corteFinal() + "%。期末考试只显示分数，不显示哪些题答对了。";
     raiz.appendChild(c);
   }
   /** Outra aba mexeu no quiz final, a página voltou pelo botão "voltar" ou a aba ganhou o foco:

@@ -73,17 +73,18 @@ async function testarQuiz(page, m, rotulo, { errarTudo = false } = {}) {
   conferir((await page.locator(".q .conta").textContent()).startsWith(T("Revisão · ")), `${rotulo} quiz: a pergunta errada volta no fim`);
   await responder(page, qs[0], true);
   await page.locator(".retorno .primario").click();
+  // O quiz do módulo é só prática (dono, 15/12/2026): mostra quantas acertou, sem nota nem reprovação.
   const nota = await page.locator(".nota").textContent();
-  const esperado = Math.round(((qs.length - 1) / qs.length) * 100) + "%";
-  conferir(nota === esperado, `${rotulo} quiz: nota da primeira tentativa (${nota}, esperado ${esperado})`);
+  const esperado = (qs.length - 1) + T(" de ") + qs.length;
+  conferir(nota === esperado, `${rotulo} quiz: acertos da primeira tentativa (${nota}, esperado ${esperado})`);
   conferir((await page.locator(".rever li").count()) === 1, `${rotulo} quiz: a tela final lista o que rever`);
-  conferir((await page.locator(".q h2").textContent()).startsWith(qs.length - 1 >= qs.length * m.quiz.corte ? T("Aprovado: você acertou ") : T("Ainda não: você acertou ")), `${rotulo} quiz: aprovação pela nota de corte`);
+  conferir((await page.locator(".q h2").textContent()).startsWith(T("Você acertou ")), `${rotulo} quiz: só prática, sem aprovado nem reprovado`);
   if (errarTudo) { // segunda rodada: erra tudo → reprovado
     await page.getByRole("button", { name: T("Refazer o quiz") }).click();
     await page.getByRole("button", { name: T("Começar"), exact: true }).click();
     for (let i = 0; i < qs.length; i++) { await responder(page, qs[i], false); await page.locator(".retorno .primario").click(); }
     for (let i = 0; i < qs.length; i++) { await responder(page, qs[i], true); await page.locator(".retorno .primario").click(); }
-    conferir((await page.locator(".nota").textContent()) === "0%" && (await page.locator(".q h2").textContent()).startsWith(T("Ainda não: você acertou ")), `${rotulo} quiz: errando tudo, nota 0% e reprovado`);
+    conferir((await page.locator(".nota").textContent()) === "0" + T(" de ") + qs.length && (await page.locator(".q h2").textContent()).startsWith(T("Você acertou ")), `${rotulo} quiz: errando tudo, 0 acertos e sem reprovação`);
   }
 }
 
@@ -158,7 +159,7 @@ async function testarModulo(page, m, modo, completo) {
   }
 }
 
-// Quiz final no modo cego do player: 5 perguntas sorteadas, 2 tentativas, sem gabarito
+// Prova final no modo cego do player: 5 perguntas sorteadas, 3 tentativas, sem gabarito
 // ("Resposta registrada."); a nota só aparece no fim. Responde tudo certo e espera 100%.
 async function testarQuizFinal(page, fim) {
   await dormir(800);

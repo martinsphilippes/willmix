@@ -19,7 +19,7 @@
   // local, artefato), nada muda.
   var portal = (function () {
     var rota = /^\/app\/training\/(boas-vindas|equipe|cadastro|fornecedor|despachante)\/(pt|zh)\//.exec(location.pathname);
-    var nada = { abrir: function () {}, pratica: function () {}, quiz: function () {}, final: function () {}, mesclar: function (st) { return st; } };
+    var nada = { ligado: false, abrir: function () {}, pratica: function () {}, quiz: function () {}, final: function () {}, mesclar: function (st) { return st; } };
     if (!rota || !window.fetch) return nada;
     var curso = rota[1], lingua = rota[2], desligado = false, servidor = null;
     var modAtivo = null, ativo = 0, posicao = 0, ultimoGesto = Date.now();
@@ -69,12 +69,13 @@
         if (modulo && modulo.final) montarFinal();
       }).catch(function () {});
     var api = {
+      ligado: true,
       abrir: function (m) {
         batida(false); modAtivo = String(m.id); posicao = 0; ativo = 0;
         enviar({ module: modAtivo, type: "open", outline: roteiro });
       },
       pratica: function (id) { if (modAtivo != null) enviar({ module: modAtivo, type: "practice", practice: String(id).slice(0, 60) }); },
-      quiz: function (m, nota) { enviar({ module: String(m.id), type: "quiz", score: nota, passed: nota >= m.quiz.corte * 100 }); },
+      quiz: function (m, nota) { enviar({ module: String(m.id), type: "quiz", score: nota, passed: true }); },
       final: function (k, t) {
         enviar({ module: String(fim().id), type: "final", attempt: k, score: t.nota, passed: passou(t),
           correct: t.certas, total: t.total || t.ids.length, startedAt: t.inicio || null }, true);
@@ -260,9 +261,9 @@
     var c = document.createElement("div"); c.className = "q";
     var ult = ler("quiz-" + modulo.id, null);
     c.innerHTML = "<p class='conta'></p><h2></h2><p></p><p></p><div class='acoes' style='justify-content:flex-start'><button class='primario'>Começar</button></div>";
-    c.children[0].textContent = Q.total + " perguntas · nota mínima " + Math.round(modulo.quiz.corte * 100) + "%";
+    c.children[0].textContent = Q.total + " perguntas · só para praticar, sem nota";
     c.children[1].textContent = "Quiz do módulo";
-    c.children[2].textContent = "São situações do dia a dia. Depois de cada resposta você vê o porquê e pode rever o trecho do vídeo. As que você errar voltam no fim.";
+    c.children[2].textContent = "É só para praticar: não vale nota e não reprova; a nota é da prova final. São situações do dia a dia. Depois de cada resposta você vê o porquê e pode rever o trecho do vídeo. As que você errar voltam no fim.";
     c.children[3].textContent = ult ? "Sua última nota: " + ult.nota + "%." : "";
     c.querySelector("button").addEventListener("click", pergunta); raiz.appendChild(c);
   }
@@ -367,12 +368,12 @@
     var raiz = $("quiz"); raiz.innerHTML = "";
     var certas = 0, rever = [];
     modulo.quiz.perguntas.forEach(function (q, i) { if (Q.primeira[i]) certas++; else rever.push(q); });
-    var nota = Math.round(certas / Q.total * 100), passou = nota >= modulo.quiz.corte * 100;
+    var nota = Math.round(certas / Q.total * 100), passou = certas === Q.total;
     guardar("quiz-" + modulo.id, { nota: nota, quando: new Date().toISOString() }); portal.quiz(modulo, nota);
     var c = document.createElement("div"); c.className = "q";
     c.innerHTML = "<p class='conta'>Resultado</p><p class='nota'></p><h2></h2><p></p><ul class='rever'></ul><div class='acoes' style='justify-content:flex-start'><button class='secundario'>Refazer o quiz</button></div>";
-    c.children[1].textContent = nota + "%"; c.children[1].style.color = passou ? "var(--ok)" : "var(--erro)";
-    c.children[2].textContent = passou ? "Aprovado: você acertou " + certas + " de " + Q.total + " na primeira tentativa." : "Ainda não: você acertou " + certas + " de " + Q.total + " na primeira tentativa. A nota mínima é " + Math.round(modulo.quiz.corte * 100) + "%.";
+    c.children[1].textContent = certas + " de " + Q.total; c.children[1].style.color = passou ? "var(--ok)" : "var(--texto)";
+    c.children[2].textContent = "Você acertou " + certas + " de " + Q.total + " na primeira tentativa. Era só para praticar: não vale nota.";
     c.children[3].textContent = rever.length ? "Vale rever estes pontos:" : (modulo.final ? "Você não errou nenhuma. Treinamento concluído!" : "Você não errou nenhuma. Pode seguir para o próximo módulo.");
     rever.forEach(function (q) {
       var li = document.createElement("li"); li.innerHTML = "<span></span> "; li.firstChild.textContent = q.tema + ".";
@@ -392,11 +393,12 @@
 
   // ------------------------------------------------------------ quiz final --
   // Decisões do dono em 16/11/2026: o aluno vê só a nota (não quais acertou); cada tentativa
-  // sorteia 5 perguntas; são 2 tentativas e, depois da segunda, o quiz final fecha ("usou, já era").
+  // sorteia 5 perguntas. Desde 15/12/2026 (dono): é a prova do curso, com nota e reprovação; são 3
+  // tentativas e, sem a nota mínima na terceira, reprova, fecha e o portal avisa o Well.
   // A tentativa conta ao começar e fica guardada no navegador: recarregar continua a mesma.
   // Toda ação relê o que está gravado antes de decidir (duas abas abertas não dão tentativa extra,
   // sorteio novo nem resposta trocada), e o navegador guarda só a resposta dada, nunca se acertou.
-  var TENTATIVAS = 2, SORTEADAS = 5, memFinal = null, semArmazenamento = false, assinatura = "", semEventos = false, travaAte = 0;
+  var TENTATIVAS = 3, SORTEADAS = 5, memFinal = null, semArmazenamento = false, assinatura = "", semEventos = false, travaAte = 0;
   function fim() { return T.modulos.filter(function (m) { return m.final; })[0]; }
   function estadoFinal() {
     var st = null;
@@ -458,10 +460,10 @@
   function telaAbertura(st) {
     var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela();
     var k = st.tent.length + 1, n = Math.min(SORTEADAS, fim().quiz.perguntas.length), c = document.createElement("div"); c.className = "q";
-    c.innerHTML = "<p class='conta'></p><h2>Quiz final: todos os módulos</h2><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'><button class='primario'></button></div>";
+    c.innerHTML = "<p class='conta'></p><h2>Prova final: todos os módulos</h2><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'><button class='primario'></button></div>";
     c.children[0].textContent = n + " perguntas sorteadas · nota mínima " + corteFinal() + "% · " + TENTATIVAS + " tentativas";
-    c.children[2].textContent = "Situações que juntam o que você viu em todos os módulos. Cada tentativa sorteia " + n + " perguntas. Você tem " + TENTATIVAS + " tentativas: depois da segunda, o quiz final fica fechado. Você vê a nota no fim; o resultado não mostra quais você acertou.";
-    c.children[3].textContent = k > 1 ? "Esta é a sua última tentativa. Na tentativa 1, a sua nota foi " + st.tent[0].nota + "%." : "";
+    c.children[2].textContent = "É a prova do curso: vale nota e reprova. Situações que juntam o que você viu em todos os módulos. Cada tentativa sorteia " + n + " perguntas. Você tem " + TENTATIVAS + " tentativas: sem a nota mínima na última, você fica reprovado e a prova fecha. Você vê a nota no fim; o resultado não mostra quais você acertou.";
+    c.children[3].textContent = k > 1 ? (k === TENTATIVAS ? "Esta é a sua última tentativa. " : "") + "Suas notas até aqui: " + st.tent.map(function (t) { return t.nota + "%"; }).join(" · ") + "." : "";
     c.children[3].hidden = k === 1;
     var b = c.querySelector("button"); b.textContent = "Começar a tentativa " + k + " de " + TENTATIVAS;
     b.addEventListener("click", function () { comecar(k); });
@@ -500,24 +502,28 @@
     c.innerHTML = "<p class='conta'></p><p class='nota'></p><h2></h2><p></p><p></p><p class='aviso-final'></p><div class='acoes' style='justify-content:flex-start'></div>";
     c.children[0].textContent = "Tentativa " + k + " de " + TENTATIVAS;
     c.children[1].textContent = t.nota + "%"; c.children[1].style.color = ok ? "var(--ok)" : "var(--erro)";
-    c.children[2].textContent = (ok ? "Aprovado: você acertou " : "Ainda não: você acertou ") + t.certas + " de " + t.ids.length + ".";
+    c.children[2].textContent = (ok ? "Aprovado: você acertou " : k >= TENTATIVAS ? "Reprovado: você acertou " : "Ainda não: você acertou ") + t.certas + " de " + t.ids.length + ".";
     c.children[3].textContent = "A nota mínima é " + corteFinal() + "%.";
-    c.children[4].textContent = "O quiz final mostra só a nota, sem indicar quais respostas você acertou.";
-    if (ok) c.children[5].textContent = "Quiz final concluído. Nota: " + t.nota + "%.";
+    c.children[4].textContent = "A prova final mostra só a nota, sem indicar quais respostas você acertou.";
+    if (ok) c.children[5].textContent = "Prova final aprovada. Nota: " + t.nota + "%.";
     else if (k < TENTATIVAS) {
-      c.children[5].textContent = "Você ainda tem 1 tentativa, com um novo sorteio de perguntas.";
-      var b = document.createElement("button"); b.className = "primario"; b.textContent = "Usar a segunda tentativa";
+      c.children[5].textContent = (TENTATIVAS - k === 1 ? "Você ainda tem 1 tentativa, com um novo sorteio de perguntas." : "Você ainda tem " + (TENTATIVAS - k) + " tentativas, com um novo sorteio de perguntas.");
+      var b = document.createElement("button"); b.className = "primario"; b.textContent = "Usar a tentativa " + (k + 1);
       b.addEventListener("click", montarFinal); c.children[6].appendChild(b);
-    } else c.children[5].textContent = "Você usou as " + TENTATIVAS + " tentativas. O quiz final está fechado. Vale a melhor nota: " + melhorNota(st) + "%.";
+    } else c.children[5].textContent = reprovadoTexto(st);
     raiz.appendChild(c);
+  }
+  /** Reprovado nas tentativas: no portal, o Well é avisado (o servidor manda o aviso). */
+  function reprovadoTexto(st) {
+    return "Reprovado: você usou as " + TENTATIVAS + " tentativas sem a nota mínima. A prova final está fechada. Melhor nota: " + melhorNota(st) + "%." + (portal.ligado ? " A Wellmix foi avisada e vai combinar com você os próximos passos." : "");
   }
   function telaFechado(st) {
     var raiz = $("quiz"); raiz.innerHTML = ""; trocaDeTela(); var ok = st.tent.some(passou), melhor = melhorNota(st), c = document.createElement("div"); c.className = "q";
-    c.innerHTML = "<p class='conta'>Quiz final</p><p class='nota'></p><h2></h2><p></p><p></p>";
+    c.innerHTML = "<p class='conta'>Prova final</p><p class='nota'></p><h2></h2><p></p><p></p>";
     c.children[1].textContent = melhor + "%"; c.children[1].style.color = ok ? "var(--ok)" : "var(--erro)";
-    c.children[2].textContent = ok ? "Quiz final concluído. Nota: " + melhor + "%." : "Você usou as " + TENTATIVAS + " tentativas. O quiz final está fechado. Vale a melhor nota: " + melhor + "%.";
+    c.children[2].textContent = ok ? "Prova final aprovada. Nota: " + melhor + "%." : reprovadoTexto(st);
     c.children[3].textContent = st.tent.map(function (t, i) { return "Tentativa " + (i + 1) + ": " + t.nota + "% (" + t.certas + " de " + (t.total || t.ids.length) + ")"; }).join(" · ");
-    c.children[4].textContent = "A nota mínima é " + corteFinal() + "%. O quiz final mostra só a nota, sem indicar quais respostas você acertou.";
+    c.children[4].textContent = "A nota mínima é " + corteFinal() + "%. A prova final mostra só a nota, sem indicar quais respostas você acertou.";
     raiz.appendChild(c);
   }
   /** Outra aba mexeu no quiz final, a página voltou pelo botão "voltar" ou a aba ganhou o foco:
