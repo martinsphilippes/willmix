@@ -3,8 +3,24 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getLocale, getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
-import { Badge, Card, cx, Empty, PageHeader, Progress } from "@/components/ui";
-import { trainingAccessOf, trainingSummariesOf } from "@/lib/services/training";
+import {
+  Badge,
+  Button,
+  Card,
+  cx,
+  Empty,
+  PageHeader,
+  Progress,
+  Select,
+} from "@/components/ui";
+import { ROLES } from "@/lib/db/schema";
+import { functionLabel } from "@/lib/auth/function-access";
+import {
+  trainingAccessOf,
+  trainingGrantOptions,
+  trainingSummariesOf,
+  trainingViewAs,
+} from "@/lib/services/training";
 import {
   isTrainingCourseId,
   isTrainingLang,
@@ -45,6 +61,16 @@ export default async function TrainingPage({
   const summaries = access.records
     ? await trainingSummariesOf(user.id, access.courses)
     : {};
+  // "Ver como" (dono, 15/12/2026): o Well e os administradores veem os
+  // cursos de um tipo de usuário ou de uma pessoa; sem escolha, a visão geral.
+  const viewKey =
+    access.preview && typeof params.como === "string" ? params.como : null;
+  const [view, viewOptions] = access.preview
+    ? await Promise.all([trainingViewAs(viewKey), trainingGrantOptions()])
+    : [null, null];
+  const shown = view
+    ? { courses: view.courses, extra: view.extra, summaries: view.summaries }
+    : { courses: access.courses, extra: access.extra, summaries };
   const asked = params.course;
   const course =
     isTrainingCourseId(asked) && access.courses.includes(asked) ? asked : null;
@@ -74,6 +100,13 @@ export default async function TrainingPage({
             <Badge tone="warning">{t("training.preview.badge")}</Badge>
           </div>
         ) : null}
+        {viewOptions && !course ? (
+          <ViewAsForm
+            current={view?.key ?? ""}
+            options={viewOptions}
+            t={t}
+          />
+        ) : null}
         {!access.records && access.courses.length ? (
           <p
             className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-200"
@@ -88,18 +121,22 @@ export default async function TrainingPage({
             lang={trainingLangFor(course, locale, params.lang)}
             t={t}
           />
-        ) : access.courses.length ? (
-          <section data-training-courses>
+        ) : shown.courses.length ? (
+          <section data-training-courses data-training-view={view?.key ?? ""}>
             <h2 className="mb-3 text-base font-semibold tracking-tight text-zinc-900">
-              {t("training.my.title")}
+              {view
+                ? view.person
+                  ? t("training.viewAs.personTitle", { name: view.person.name })
+                  : t("training.viewAs.profileTitle")
+                : t("training.my.title")}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {access.courses.map((c) => (
+              {shown.courses.map((c) => (
                 <CourseCard
                   key={c}
                   course={c}
-                  summary={summaries[c] ?? null}
-                  extra={access.extra.includes(c)}
+                  summary={shown.summaries[c] ?? null}
+                  extra={shown.extra.includes(c)}
                   t={t}
                 />
               ))}
@@ -109,12 +146,71 @@ export default async function TrainingPage({
           <Empty>{t("training.my.empty")}</Empty>
         ) : null}
       </div>
-      {access.preview && !course ? <HubPreview lang={hubLang} t={t} /> : null}
+      {access.preview && !course && !view ? (
+        <HubPreview lang={hubLang} t={t} />
+      ) : null}
     </>
   );
 }
 
 type T = Awaited<ReturnType<typeof getT>>;
+
+/** "Ver como": geral, um tipo de usuário (papel ou função) ou uma pessoa. */
+function ViewAsForm({
+  current,
+  options,
+  t,
+}: {
+  current: string;
+  options: Awaited<ReturnType<typeof trainingGrantOptions>>;
+  t: T;
+}) {
+  return (
+    <form
+      method="get"
+      action={TRAINING_PATH}
+      className="flex flex-wrap items-end gap-2"
+      data-training-view-as
+    >
+      <label className="flex min-w-0 flex-col gap-1 text-sm">
+        <span className="text-xs font-medium text-zinc-600">
+          {t("training.viewAs.label")}
+        </span>
+        <Select name="como" defaultValue={current} search className="w-80">
+          <option value="">{t("training.viewAs.all")}</option>
+          <optgroup label={t("training.viewAs.profiles")}>
+            {ROLES.filter((r) => r !== "admin").map((r) => (
+              <option key={r} value={`role:${r}`}>
+                {t("training.grants.role", {
+                  name: t(`role.${r}` as DictionaryKey),
+                })}
+              </option>
+            ))}
+            {options.functions.map((f) => (
+              <option key={f.key} value={`fn:${f.key}`}>
+                {t("training.grants.function", {
+                  name: functionLabel(f.key, options.functions, (k) =>
+                    t(k as DictionaryKey),
+                  ),
+                })}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label={t("training.viewAs.people")}>
+            {options.users.map((u) => (
+              <option key={u.id} value={`user:${u.id}`}>
+                {u.name} · {u.email}
+              </option>
+            ))}
+          </optgroup>
+        </Select>
+      </label>
+      <Button type="submit" variant="secondary">
+        {t("training.viewAs.submit")}
+      </Button>
+    </form>
+  );
+}
 
 function CourseCard({
   course,
