@@ -151,3 +151,9 @@ O player é a página estática do bucket, dentro do iframe; não tem Server Act
 - **Prova final: vale nota e reprova.** O "Quiz final" virou "Prova final" no player. São **3 tentativas** (antes, 2), cada uma com um novo sorteio de 5 perguntas; vale a melhor nota; sem a nota mínima na terceira, a pessoa fica **reprovada** e a prova fecha.
 - **Aviso ao Well.** Quando a terceira tentativa reprova, o portal avisa os logins do Well (`PROJECT_MANAGEMENT_EMAILS`; sem login ativo do Well, os administradores), no sino e pelos canais do aviso, com o nome, o curso e a melhor nota, e o link para o painel com os reprovados do curso (`trainingJustFailed`, `warnIfFailed` em `src/lib/services/training.ts`). A pessoa vê na tela que a Wellmix foi avisada.
 - **No ramo dos treinamentos:** `TENTATIVAS = 3`, os textos novos (com o chinês em `textos.zh.json`) e o nome "Prova final" nos `dados.js`; `testar_pacote.mjs` confere o quiz do módulo sem nota.
+
+### 7.8 Etiqueta "Extra" e velocidade do vídeo (dono, 15/12/2026)
+
+- O curso liberado a mais (por pessoa ou perfil, seção 7.3), fora do curso do papel, aparece no card da pessoa com a etiqueta **Extra** (`TrainingAccess.extra`, `trainingAccessFor`) e no painel com a mesma etiqueta ao lado de "Liberado a mais". O administrador e o Well veem todos os cursos sem etiqueta.
+- O player tem a velocidade do vídeo abaixo das legendas: 1x, 1,25x, 1,5x e 2x (`treinamentos/_pipeline/pacote/player.js`, `velocidades`), lembrada no navegador entre os módulos. O andamento conta pela posição do vídeo, então assistir em 2x conta o vídeo inteiro.
+- Primeira liberação a mais em produção (dono, 15/12/2026): o curso Fornecedor para uma Compradora, para ver o lado do fornecedor na consulta, na negociação e na amostragem.

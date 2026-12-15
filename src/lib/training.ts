@@ -260,6 +260,11 @@ export interface TrainingAccess {
   panel: boolean;
   /** O andamento do login é gravado (nunca na visão por perfil). */
   records: boolean;
+  /**
+   * Cursos liberados a mais, fora do papel (dono, 15/12/2026): o card mostra
+   * a etiqueta "Extra".
+   */
+  extra: TrainingCourseId[];
 }
 
 /**
@@ -278,23 +283,38 @@ export function trainingAccessFor(
   released: boolean,
   grants: TrainingGrants = EMPTY_TRAINING_GRANTS,
 ): TrainingAccess {
-  const none = { courses: [], preview: false, panel: false, records: false };
+  const none = {
+    courses: [],
+    preview: false,
+    panel: false,
+    records: false,
+    extra: [],
+  };
   if (!user) return none;
-  if (isProfileView(user))
-    return { ...none, courses: trainingCoursesFor(user, screens, grants) };
+  const extraOf = (courses: TrainingCourseId[]) => {
+    const byRole = new Set(trainingRoleCourses(user, screens));
+    return courses.filter((c) => !byRole.has(c));
+  };
+  if (isProfileView(user)) {
+    const courses = trainingCoursesFor(user, screens, grants);
+    return { ...none, courses, extra: extraOf(courses) };
+  }
   if (canSeeTrainingPreview(user))
     return {
       courses: [...TRAINING_COURSE_IDS],
       preview: true,
       panel: true,
       records: true,
+      extra: [],
     };
   if (!released) return none;
+  const courses = trainingCoursesFor(user, screens, grants);
   return {
-    courses: trainingCoursesFor(user, screens, grants),
+    courses,
     preview: false,
     panel: false,
     records: true,
+    extra: extraOf(courses),
   };
 }
 
