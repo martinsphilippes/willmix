@@ -68,21 +68,24 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
     // Contas: 100 peças ÷ 24 por caixa = 5 caixas; 5 × 0,05 = 0,25 m³.
     expect(r.cells.cartons).toMatchObject({ value: 5, from: "calc" });
     expect(r.cells.cbmTotal.value).toBe(0.25);
-    // O que o portal não tem: embalagem da peça, DUN-14 e pesos da master.
+    // O que o portal não tem: embalagem da peça, medidas e pesos da master.
     expect(r.missingFields).toEqual([
       "packLengthCm",
       "packWidthCm",
       "packHeightCm",
-      "dun14Master",
       "masterLengthCm",
       "masterWidthCm",
       "masterHeightCm",
       "grossMasterKg",
       "netMasterKg",
     ]);
-    // Inner é opcional (produto sem caixa inner).
-    expect(r.cells.dun14Inner.fillable).toBe(true);
-    expect(r.missingFields).not.toContain("dun14Inner");
+    // DUN-14 vem do Sankhya (dono, 15/12/2026): o fornecedor não informa.
+    expect(r.cells.dun14Master).toMatchObject({
+      fillable: false,
+      contestable: false,
+    });
+    expect(r.cells.dun14Inner.fillable).toBe(false);
+    expect(r.missingFields).not.toContain("dun14Master");
     expect(r.complete).toBe(false);
   });
 
@@ -163,13 +166,12 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
       measured: { masterQty: 20 },
     };
     const r = row({ sheet });
+    // O DUN-14 digitado antes da mudança não vai ao cadastro.
     expect(productPatchOf(r, product, false)).toEqual({
       packLengthCm: 12,
-      dun14Master: "17891234567892",
     });
     expect(productPatchOf(r, product, true)).toEqual({
       packLengthCm: 12,
-      dun14Master: "17891234567892",
       masterBoxQty: 20,
     });
   });
