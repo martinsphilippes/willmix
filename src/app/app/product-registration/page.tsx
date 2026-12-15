@@ -18,6 +18,7 @@ import type { RegistrationState } from "@/lib/product-registration";
 import {
   Badge,
   Card,
+  LinkButton,
   OpenLink,
   PageHeader,
   Stat,
@@ -301,23 +302,53 @@ function SlaCells({
   );
 }
 
+/**
+ * Para onde a Próxima ação leva (dono, 15/12/2026): o cadastro do produto;
+ * no "Completar o cadastro", direto no primeiro obrigatório que falta
+ * (`#missing`, lido pelo `RequiredWatcher`). Esperar a amostra não é ação
+ * desta tela: fica sem botão.
+ */
+function nextActionHref(
+  kind: RegistrationNextAction | null,
+  requestId: string | null,
+): string | null {
+  if (!kind || !requestId || kind === "wait_sample") return null;
+  const base = `/app/product-registration/${requestId}`;
+  return kind === "complete" ? `${base}#missing` : base;
+}
+
 function NextActionBadge({
   kind,
   n,
+  href,
   t,
 }: {
   kind: RegistrationNextAction | null;
   n?: number;
+  href?: string | null;
   t: Translate;
 }) {
   if (!kind) return <>—</>;
+  const badge = (
+    <Badge tone={NEXT_TONE[kind]}>
+      {t(`productRegistration.next.${kind}` as DictionaryKey)}
+      {n && n > 1 ? ` (${n})` : ""}
+    </Badge>
+  );
+  if (!href) return <span data-registration-next={kind}>{badge}</span>;
+  // Botão de verdade (dono, 15/12/2026: no notebook parecia etiqueta).
   return (
-    <span data-registration-next={kind}>
-      <Badge tone={NEXT_TONE[kind]}>
-        {t(`productRegistration.next.${kind}` as DictionaryKey)}
-        {n && n > 1 ? ` (${n})` : ""}
-      </Badge>
-    </span>
+    <LinkButton
+      href={href}
+      variant={kind === "complete" ? "primary" : "secondary"}
+      data-registration-next={kind}
+      data-registration-next-link=""
+      className="whitespace-nowrap px-2.5 py-1 text-xs"
+    >
+      {t(`productRegistration.next.${kind}` as DictionaryKey)}
+      {n && n > 1 ? ` (${n})` : ""}
+      <span aria-hidden="true">→</span>
+    </LinkButton>
   );
 }
 
@@ -445,6 +476,10 @@ function InquiryTable({
                 <NextActionBadge
                   kind={q.nextAction?.kind ?? null}
                   n={q.nextAction?.n}
+                  href={nextActionHref(
+                    q.nextAction?.kind ?? null,
+                    q.nextRequestId,
+                  )}
                   t={t}
                 />
               </Td>
@@ -516,6 +551,8 @@ function ProductTable({
           <Th>{t("productRegistration.col.factoryCode")}</Th>
           <Th>{t("productRegistration.col.variation")}</Th>
           <Th>{t("productRegistration.col.state")}</Th>
+          {/* Logo depois da situação, à vista no notebook (dono, 15/12/2026). */}
+          <Th>{t("productRegistration.col.nextAction")}</Th>
           <Th className="whitespace-nowrap">
             {t("productRegistration.col.completeness")}
           </Th>
@@ -526,7 +563,6 @@ function ProductTable({
           <Th className="whitespace-nowrap">
             {t("productRegistration.col.blankCount")}
           </Th>
-          <Th>{t("productRegistration.col.nextAction")}</Th>
           <Th>{t("productRegistration.col.responsible")}</Th>
           <Th>{t("productRegistration.col.role")}</Th>
           <Th className="whitespace-nowrap">
@@ -615,6 +651,13 @@ function ProductTable({
                   </Badge>
                 </span>
               </Td>
+              <Td className="whitespace-nowrap text-xs">
+                <NextActionBadge
+                  kind={registrationNextAction(row)}
+                  href={nextActionHref(registrationNextAction(row), r.id)}
+                  t={t}
+                />
+              </Td>
               <CompletionTd
                 c={{ done: c.filled, total: c.total, percent: c.percent }}
                 t={t}
@@ -645,9 +688,6 @@ function ProductTable({
                 <span title={c.missing.map(field).join(", ")}>
                   {c.missing.length}
                 </span>
-              </Td>
-              <Td className="whitespace-nowrap text-xs">
-                <NextActionBadge kind={registrationNextAction(row)} t={t} />
               </Td>
               <Td className="whitespace-normal text-xs">
                 {row.responsible?.name ?? "—"}

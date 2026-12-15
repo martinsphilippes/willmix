@@ -519,3 +519,17 @@ Pergunta do dono: as medidas da embalagem estavam obrigatórias no cadastro. Res
 - **Embalagem individual** (`packHeight`/`packWidth`/`packDepth`) e **caixa inner** (`innerHeight`/`innerWidth`/`innerDepth`): `inspectionOnly`, como as da master desde 11/12/2026 (fora da tela, do rascunho, dos obrigatórios e da completude; saíram do `REQUIRED_IF`). As peças por caixa master e inner continuam no formulário.
 - **Caixas no Sankhya**: nenhuma caixa vai na inclusão sem as três medidas; a inner e a master nascem (ou recebem as medidas) na validação do Relatório de inspeção (docs/INSPECTION_SHEET.md, seção 8).
 - **Embalagem no Sankhya**: `ALTURA`/`LARGURA`/`ESPESSURA` do produto são da embalagem individual (técnico, 28/11/2026). A sincronização do produto (`productValues`) leva as da embalagem quando o produto as tem (vindas da inspeção); sem elas, as da peça, como antes.
+
+## Próxima ação como botão (dono, 15/12/2026)
+
+Na lista do Cadastrar produto, a coluna **Próxima ação** é um botão nas duas tabelas (a das consultas e a dos produtos de uma consulta):
+
+- **Completar o cadastro** abre o cadastro do produto já no primeiro obrigatório que falta (`/app/product-registration/<id>#missing`): o `RequiredWatcher` rola até o campo vermelho e põe o cursor nele.
+- **Cadastrar** e **Enviar ao Sankhya** abrem o cadastro do produto, onde está o botão.
+- **Esperando a amostra** não é ação desta tela e fica sem botão.
+
+Botão de verdade (vermelho no "Completar o cadastro", branco nos outros) e, na tabela dos produtos, a coluna logo depois de Situação, à vista num notebook de 1366 px sem rolar (dono, 15/12/2026; o E2E `booking-supplier-request` confere e fotografa nessa largura). Na tabela das consultas, o botão leva ao produto de prazo mais curto entre os que têm aquela ação (`RegistrationInquiryRow.nextRequestId`); o número entre parênteses continua dizendo quantos produtos da consulta estão nela.
+
+## Cor da variação fora da lista do Sankhya (dono, 15/12/2026)
+
+A cor solicitada de cada variação vem do nome digitado na Seleção (CEREJA, VERDE E AREIA…) e só vai ao Sankhya com o código da lista de cores (`AD_CORES`). Sem o mesmo nome na lista, o campo mostra "Do processo: …, fora da lista do Sankhya" e, para quem cria nas listas do Sankhya (`canCreateRegistry`, com a execução ligada), o botão **Incluir "<nome>" na lista de cores do Sankhya** (`createColorAction` → `createColor`): procura antes o mesmo nome na cópia do portal e no Sankhya ao vivo (achou: usa o que existe), senão inclui, põe na cópia do portal na hora (`appendLookupOption`) e registra em `audit_log` (`sankhya_registry.color`). A cor incluída já fica escolhida no campo. Vale no quadro "Variações: produtos filhos" e no campo de cores do produto sem variações. Também dentro da busca do campo (dono, 15/12/2026): ao digitar uma cor que não está na lista, a última opção é **+ Incluir "<DIGITADO>" na lista de cores do Sankhya**, que inclui e já escolhe.

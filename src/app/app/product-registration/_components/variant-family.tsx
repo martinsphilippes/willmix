@@ -22,7 +22,7 @@ import {
   FreeTextOptions,
   freeTextShown,
 } from "./free-text-field";
-import type { GroupLabels } from "./lookup-fields";
+import type { GroupLabels, MultiCreate } from "./lookup-fields";
 
 /*
  * Produto pai e produtos filhos (dono, 11/12/2026): o formulário de cima é o
@@ -67,12 +67,14 @@ function VariantField({
   fieldId,
   lists,
   picker,
+  colorCreate,
   t,
 }: {
   row: RegistrationVariantRow;
   fieldId: (typeof VARIANT_FIELDS)[number];
   lists: RegistrationLookups["lists"];
   picker: GroupLabels["picker"];
+  colorCreate: MultiCreate | null;
   t: Translate;
 }) {
   const id = variantFieldId(row.request.id, fieldId);
@@ -115,6 +117,7 @@ function VariantField({
           unmatched: t("productRegistration.multi.unmatched"),
         }}
         ariaLabel={label}
+        create={fieldId === "requestedColor" ? colorCreate : null}
       />
     );
   // Sem a lista do Sankhya: só o nome, que fica no portal.
@@ -133,6 +136,7 @@ export function VariantFamily({
   parentDescription,
   lists,
   picker,
+  colorCreate,
   readOnly,
   singleHref,
   showProducts,
@@ -143,6 +147,8 @@ export function VariantFamily({
   parentDescription: string | undefined;
   lists: RegistrationLookups["lists"];
   picker: GroupLabels["picker"];
+  /** "Incluir na lista de cores do Sankhya" (15/12/2026). */
+  colorCreate: MultiCreate | null;
   readOnly: boolean;
   /** "Cadastrar cada variação separada" (`?single=1`). */
   singleHref: string;
@@ -226,6 +232,7 @@ export function VariantFamily({
                               fieldId={id}
                               lists={lists}
                               picker={picker}
+                              colorCreate={colorCreate}
                               t={t}
                             />
                           ) : (
