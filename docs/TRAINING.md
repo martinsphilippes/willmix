@@ -157,3 +157,8 @@ O player é a página estática do bucket, dentro do iframe; não tem Server Act
 - O curso liberado a mais (por pessoa ou perfil, seção 7.3), fora do curso do papel, aparece no card da pessoa com a etiqueta **Extra** (`TrainingAccess.extra`, `trainingAccessFor`) e no painel com a mesma etiqueta ao lado de "Liberado a mais". O administrador e o Well veem todos os cursos sem etiqueta.
 - O player tem a velocidade do vídeo abaixo das legendas: 1x, 1,25x, 1,5x e 2x (`treinamentos/_pipeline/pacote/player.js`, `velocidades`), lembrada no navegador entre os módulos. O andamento conta pela posição do vídeo, então assistir em 2x conta o vídeo inteiro.
 - Primeira liberação a mais em produção (dono, 15/12/2026): o curso Fornecedor para uma Compradora, para ver o lado do fornecedor na consulta, na negociação e na amostragem.
+
+### 7.9 Próxima etapa no fim do quiz e "Rever o curso" (dono, 15/12/2026)
+
+- Todo quiz termina com o botão da próxima etapa (`botaoSeguir` no player): o próximo módulo ("Próximo: Módulo N · …"), "Ir para a prova final" e, no último passo (prova aprovada, reprovada ou fechada, ou o último módulo do curso sem prova), "Voltar aos cursos" (no portal; fora dele, "Voltar ao Módulo 1").
+- Curso concluído não mostra "Continuar": no card do portal o botão é "Rever o curso" (status Concluído ou Reprovado), e na página com todos os cursos (prévia dos administradores e do Well) também, com "Curso concluído" no lugar do progresso, quando todos os quizzes dos módulos foram feitos e a prova final foi aprovada ou usou as 3 tentativas.
