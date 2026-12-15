@@ -507,3 +507,5 @@ Pedido do dono: um produto igual ao que espera o Cadastrar produto e, dele, um p
 - Nada da cópia vai ao Sankhya: o envio do Cadastrar produto (`sendNow`, fica "off" com o motivo `portal_only`), o pedido de importação (`sendNote`, também o "Enviar ao Sankhya de novo"), a sincronização dos produtos e dos itens do pedido (`listPendingSync`, `syncSoon`, caixas), a nota genérica da assinatura, das regras de Processos e do adaptador recusam o que tem `portalOnly`. Teste: `tests/unit/portal-test-copy.test.ts`.
 - Os avisos e as pendências da cópia seguem como os de um pedido de verdade (é o que se quer testar).
 - Para apagar depois: os registros com `portalOnly = true` em `supplier_requests`, `products` e `orders`, e o que pende deles (itens, requisitos, marcos, documentos, conversas e a solicitação ligada ao pedido).
+
+Na tela (dono, 15/12/2026), os dois campos de DUN-14 mostram "Lido do Sankhya: EAN_CX" e "Lido do Sankhya: EAN_IN / EAN_C1" no lugar de "Só no portal" (`readFrom` do campo): o portal não envia o código, só o lê da consulta de produto.

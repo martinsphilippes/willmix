@@ -125,6 +125,11 @@ export interface RegistrationField {
   sendName?: boolean;
   /** Só no portal: nunca vai ao Sankhya. */
   portalOnly?: boolean;
+  /**
+   * Lido do Sankhya, não enviado (dono, 15/12/2026): a coluna da consulta de
+   * produto de onde vem o valor (o DUN-14 das caixas, EAN_CX e EAN_IN).
+   */
+  readFrom?: string;
   /** Sub-aba do produto (entidade) que recebe os códigos do campo "multi". */
   subEntity?: string;
   /**
@@ -658,11 +663,13 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
   // o portal guarda depois; aqui só mostrado, o do produto.
   f("dunMaster", "packing", "text", ["DUN-14 da caixa master"], {
     portalOnly: true,
+    readFrom: "EAN_CX",
     generated: true,
     max: 14,
   }),
   f("dunInner", "packing", "text", ["DUN-14 da caixa inner"], {
     portalOnly: true,
+    readFrom: "EAN_IN / EAN_C1",
     generated: true,
     max: 14,
   }),

@@ -134,6 +134,22 @@ function ColumnHint({
   resolution: ColumnResolution | undefined;
   t: Translate;
 }) {
+  // Lido do Sankhya (dono, 15/12/2026): o DUN-14 das caixas, que o
+  // Sankhya gera e a consulta de produto traz; o portal não envia.
+  if (field.readFrom) {
+    const read = t("productRegistration.column.read", {
+      column: field.readFrom,
+    });
+    return (
+      <span
+        className="block truncate text-[11px] leading-4 text-zinc-400"
+        data-registration-column={field.readFrom}
+        title={read}
+      >
+        {read}
+      </span>
+    );
+  }
   // Fora da TGFPRO (técnico, 28/11/2026): a sub-aba do produto ou a caixa.
   const elsewhere =
     outsideProduct(field) && !resolution?.column
