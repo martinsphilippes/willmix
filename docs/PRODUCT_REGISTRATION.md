@@ -528,7 +528,7 @@ Na lista do Cadastrar produto, a coluna **Próxima ação** é um botão nas dua
 - **Cadastrar** e **Enviar ao Sankhya** abrem o cadastro do produto, onde está o botão.
 - **Esperando a amostra** não é ação desta tela e fica sem botão.
 
-Na tabela das consultas, o botão leva ao produto de prazo mais curto entre os que têm aquela ação (`RegistrationInquiryRow.nextRequestId`); o número entre parênteses continua dizendo quantos produtos da consulta estão nela.
+Botão de verdade (vermelho no "Completar o cadastro", branco nos outros) e, na tabela dos produtos, a coluna logo depois de Situação, à vista num notebook de 1366 px sem rolar (dono, 15/12/2026; o E2E `booking-supplier-request` confere e fotografa nessa largura). Na tabela das consultas, o botão leva ao produto de prazo mais curto entre os que têm aquela ação (`RegistrationInquiryRow.nextRequestId`); o número entre parênteses continua dizendo quantos produtos da consulta estão nela.
 
 ## Cor da variação fora da lista do Sankhya (dono, 15/12/2026)
 

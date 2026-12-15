@@ -18,6 +18,7 @@ import type { RegistrationState } from "@/lib/product-registration";
 import {
   Badge,
   Card,
+  LinkButton,
   OpenLink,
   PageHeader,
   Stat,
@@ -332,19 +333,22 @@ function NextActionBadge({
     <Badge tone={NEXT_TONE[kind]}>
       {t(`productRegistration.next.${kind}` as DictionaryKey)}
       {n && n > 1 ? ` (${n})` : ""}
-      {href ? <span aria-hidden="true"> →</span> : null}
     </Badge>
   );
   if (!href) return <span data-registration-next={kind}>{badge}</span>;
+  // Botão de verdade (dono, 15/12/2026: no notebook parecia etiqueta).
   return (
-    <Link
+    <LinkButton
       href={href}
+      variant={kind === "complete" ? "primary" : "secondary"}
       data-registration-next={kind}
       data-registration-next-link=""
-      className="inline-block rounded-full transition hover:brightness-95 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+      className="whitespace-nowrap px-2.5 py-1 text-xs"
     >
-      {badge}
-    </Link>
+      {t(`productRegistration.next.${kind}` as DictionaryKey)}
+      {n && n > 1 ? ` (${n})` : ""}
+      <span aria-hidden="true">→</span>
+    </LinkButton>
   );
 }
 
@@ -547,6 +551,8 @@ function ProductTable({
           <Th>{t("productRegistration.col.factoryCode")}</Th>
           <Th>{t("productRegistration.col.variation")}</Th>
           <Th>{t("productRegistration.col.state")}</Th>
+          {/* Logo depois da situação, à vista no notebook (dono, 15/12/2026). */}
+          <Th>{t("productRegistration.col.nextAction")}</Th>
           <Th className="whitespace-nowrap">
             {t("productRegistration.col.completeness")}
           </Th>
@@ -557,7 +563,6 @@ function ProductTable({
           <Th className="whitespace-nowrap">
             {t("productRegistration.col.blankCount")}
           </Th>
-          <Th>{t("productRegistration.col.nextAction")}</Th>
           <Th>{t("productRegistration.col.responsible")}</Th>
           <Th>{t("productRegistration.col.role")}</Th>
           <Th className="whitespace-nowrap">
@@ -646,6 +651,13 @@ function ProductTable({
                   </Badge>
                 </span>
               </Td>
+              <Td className="whitespace-nowrap text-xs">
+                <NextActionBadge
+                  kind={registrationNextAction(row)}
+                  href={nextActionHref(registrationNextAction(row), r.id)}
+                  t={t}
+                />
+              </Td>
               <CompletionTd
                 c={{ done: c.filled, total: c.total, percent: c.percent }}
                 t={t}
@@ -676,13 +688,6 @@ function ProductTable({
                 <span title={c.missing.map(field).join(", ")}>
                   {c.missing.length}
                 </span>
-              </Td>
-              <Td className="whitespace-nowrap text-xs">
-                <NextActionBadge
-                  kind={registrationNextAction(row)}
-                  href={nextActionHref(registrationNextAction(row), r.id)}
-                  t={t}
-                />
               </Td>
               <Td className="whitespace-normal text-xs">
                 {row.responsible?.name ?? "—"}
