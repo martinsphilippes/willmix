@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getStore, type User } from "@/lib/db";
-import type { TrainingProgress } from "@/lib/db/schema";
+import { ROLES, type TrainingProgress } from "@/lib/db/schema";
 import { accessFromFunctions } from "@/lib/auth/function-access";
 import { isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { isProfileView } from "@/lib/auth/profile-view";
@@ -301,5 +301,50 @@ export async function trainingGrantOptions() {
       .sort((a, b) => a.name.localeCompare(b.name, "pt")),
     functions: defs.filter((d) => !d.archived),
     grants,
+  };
+}
+
+/**
+ * "Ver como" da página do treinamento (dono, 15/12/2026; docs/TRAINING.md,
+ * seção 7.10): o Well e os administradores escolhem um tipo de usuário
+ * (`role:x`, `fn:y`) ou uma pessoa (`user:<id>`) e veem só os cursos dele,
+ * com a etiqueta "Extra" no liberado a mais e, na pessoa, o andamento dela.
+ * Sem escolha (ou valor desconhecido), `null`: a visão geral, com todos.
+ */
+export async function trainingViewAs(key: string | null | undefined) {
+  if (!key) return null;
+  const [defs, grants] = await Promise.all([
+    loadFunctionDefs(),
+    loadTrainingGrants(),
+  ]);
+  let who: User | null = null;
+  if (key.startsWith("user:")) {
+    who = await getStore()
+      .get("users", key.slice(5))
+      .catch(() => null);
+    if (!who) return null;
+  } else if (key.startsWith("role:")) {
+    const role = key.slice(5);
+    if (!(ROLES as readonly string[]).includes(role) || role === "admin")
+      return null;
+    who = { id: "", role, functions: [] } as unknown as User;
+  } else if (key.startsWith("fn:")) {
+    const fn = key.slice(3);
+    if (!defs.some((d) => d.key === fn)) return null;
+    who = { id: "", role: "operator", functions: [fn] } as unknown as User;
+  } else return null;
+  const screens = isWellmix(who)
+    ? screensFor(who, accessFromFunctions(who.functions, defs))
+    : screensFor(who);
+  const courses = isAdmin(who)
+    ? [...TRAINING_COURSE_IDS]
+    : trainingCoursesFor(who, screens, grants);
+  const byRole = new Set(trainingRoleCourses(who, screens));
+  return {
+    key,
+    courses,
+    extra: isAdmin(who) ? [] : courses.filter((c) => !byRole.has(c)),
+    summaries: who.id ? await trainingSummariesOf(who.id, courses) : {},
+    person: who.id ? { id: who.id, name: who.name } : null,
   };
 }

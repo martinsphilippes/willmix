@@ -162,3 +162,9 @@ O player é a página estática do bucket, dentro do iframe; não tem Server Act
 
 - Todo quiz termina com o botão da próxima etapa (`botaoSeguir` no player): o próximo módulo ("Próximo: Módulo N · …"), "Ir para a prova final" e, no último passo (prova aprovada, reprovada ou fechada, ou o último módulo do curso sem prova), "Voltar aos cursos" (no portal; fora dele, "Voltar ao Módulo 1").
 - Curso concluído não mostra "Continuar": no card do portal o botão é "Rever o curso" (status Concluído ou Reprovado), e na página com todos os cursos (prévia dos administradores e do Well) também, com "Curso concluído" no lugar do progresso, quando todos os quizzes dos módulos foram feitos e a prova final foi aprovada ou usou as 3 tentativas.
+
+### 7.10 "Ver como" na visão geral (dono, 15/12/2026)
+
+- Na página do treinamento, o Well e os administradores (quem tem a prévia) ganham o seletor "Ver como", com busca: "Geral: todos os cursos" (o padrão, a visão de sempre), um tipo de usuário (papel, como Fornecedor ou Despachante, ou função da equipe, como Comprador) ou uma pessoa.
+- Escolhido o tipo de usuário, a página mostra só os cursos que ele recebe, pela mesma regra do acesso (`trainingCoursesFor`, com os cursos liberados a mais para o papel ou a função e a etiqueta "Extra"); escolhida a pessoa, os cursos dela, com o progresso e o status de cada um ("Cursos de …").
+- É só consulta, pelo endereço (`/app/training?como=role:<papel>|fn:<função>|user:<id>`): nada é gravado e o player abre como sempre para quem está vendo. A escolha inválida volta para a visão geral (`trainingViewAs`, `src/lib/services/training.ts`).
