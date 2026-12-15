@@ -172,11 +172,11 @@ function ViewAsForm({
       className="flex flex-wrap items-end gap-2"
       data-training-view-as
     >
-      <label className="flex min-w-0 flex-col gap-1 text-sm">
+      <label className="flex w-full min-w-0 flex-col gap-1 text-sm sm:w-80">
         <span className="text-xs font-medium text-zinc-600">
           {t("training.viewAs.label")}
         </span>
-        <Select name="como" defaultValue={current} search className="w-80">
+        <Select name="como" defaultValue={current} search className="w-full">
           <option value="">{t("training.viewAs.all")}</option>
           <optgroup label={t("training.viewAs.profiles")}>
             {ROLES.filter((r) => r !== "admin").map((r) => (
