@@ -71,3 +71,68 @@ Pedido do dono: "vamos ter um portalzinho de treinamento", com os cursos dos usu
   - Curso ainda sem pacote aparece como "Em produção", sem link.
 - **Quem vê.** Continua a mesma regra da prévia: administradores e logins do Well (`canSeeTrainingPreview`), até o dono liberar.
 - **Arquivos.** A pasta é gerada no ramo dos treinamentos (`treinamentos/_pipeline/portal_treinamento.py`, catálogo em `treinamentos/_config/portal.json`) com o mesmo desenho do bucket. Ela sai também como `.zip`, para subir em outra plataforma. A subida é `node scripts/training-upload.mjs --tree <pasta>`. A rota e a checagem do login são as da seção 5 (`TRAINING_COURSES` ganhou `inicio`, `equipe`, `cadastro` e `despachante`).
+
+## 7. Curso de cada login, andamento e painel de acompanhamento (dono, 15/12/2026)
+
+Pedido do dono: "cada tipo de usuário e de permissão tenha acesso ao seu curso correspondente, e o Well tb precisa ver em um painel quais são os usuários e quem completou ou não completou o treinamento, notas, tempo que demorou, etc. [...] e pra pessoa poder acessar só a parte dela". E: "usuários com permissão de admin podem ver todos os treinamentos, os demais ficam de acordo com seu papel, mas o Well e outros adms têm que poder adicionar ou liberar mais módulos de treinamento e/ou permissões caso queiram". Pronto para o dono ver antes de ir ao ar (PR de rascunho).
+
+### 7.1 Quem vê qual curso (`src/lib/training.ts`)
+
+| Login | Curso pelo papel |
+| --- | --- |
+| Administrador | Todos |
+| Equipe Wellmix que abre o Book ou a Consulta (`booking`, `quotes`) | Equipe: do Book à Consulta |
+| Equipe Wellmix que abre o Cadastrar produto (`productRegistration`) | Cadastrar produto |
+| Fornecedor (Fornecedor, Trading, Supplier, Factory: papel `supplier`) | Fornecedor (português e chinês) |
+| Despachante (`broker`) | Despachante: Mesa do NCM |
+| Os outros (cliente, agências, armador…) | Nenhum, até ganharem um curso a mais |
+
+- As telas são as do menu (`screensFor`), então mudar as funções da pessoa muda o curso dela.
+- **Cursos a mais** (seção 7.3) somam aos do papel: por pessoa ou por perfil inteiro (papel, como `role:customer`, ou função, como `fn:planner`).
+- **Liberação:** Configurações → Acesso e manutenção → "Treinamento liberado para os usuários" (`trainingReleased`, padrão Não). Com Não, só os administradores e os logins do Well veem os cursos (todos, em prévia) e o painel; os outros veem a página em branco, como antes. Com Sim, cada login vê os cursos dele.
+- **Visão por perfil** do administrador: mostra os cursos do perfil escolhido, com o aviso de que nada é gravado.
+- A rota dos arquivos (`/app/training/<curso>/<língua>/…`) abre só os cursos do login (`canOpenTrainingFiles`); a entrada com todos os cursos (`inicio`) só na prévia. O resto recebe "não encontrado".
+
+### 7.2 A página e o painel
+
+- **`/app/training`:** "Meus cursos", um card por curso com os módulos, a duração, as línguas, a situação (Não começou, Em andamento, Concluído, Reprovado na prova final), a barra de andamento, os módulos aprovados e a nota da prova final. "Começar", "Continuar" ou "Rever" abre o player do curso na própria página (`?course=<curso>&lang=<língua>`), com "Voltar aos cursos" e "Abrir em tela cheia". Para os administradores e o Well, o link "Painel de acompanhamento" no alto e, embaixo, a entrada com todos os cursos (seção 6).
+- **`/app/training/panel`** (administradores e Well, fora da visão por perfil):
+  - o aviso de liberado ou não;
+  - os números: pessoas com curso, concluíram, em andamento, não começaram, reprovados, nota média na prova final, dias até concluir e tempo assistido (médias);
+  - a tabela por curso;
+  - a tabela de pessoas: uma linha por login e curso, com empresa e papel, origem (pelo papel, liberado a mais ou "fora do perfil hoje", quando a pessoa tem andamento num curso que não tem mais), língua, situação, andamento, módulos aprovados, vídeos vistos, prova final e tentativas, média dos quizzes, tempo ativo, início, última atividade, concluído em, dias até concluir e os detalhes (cada módulo: parte do vídeo vista, práticas, nota do quiz, aprovado em; cada tentativa da prova final);
+  - filtros por curso, situação, quem (equipe Wellmix ou parceiros e clientes) e busca por nome, e-mail ou empresa;
+  - "Baixar CSV" com os mesmos filtros (`/app/training/panel/export`).
+  - O administrador só aparece na tabela com andamento (ele tem todos os cursos).
+
+### 7.3 Liberar cursos a mais
+
+No painel, o quadro "Liberar cursos a mais":
+
+- a pessoa (lista com busca) ou o perfil (papel ou função) e os cursos marcados;
+- "Liberados hoje" lista o que já foi liberado, para mudar os cursos ou tirar tudo (nenhum marcado);
+- gravado em `settings`, chave `training.grants` (`{ users: { <id do login>: [cursos] }, profiles: { "role:x" | "fn:y": [cursos] } }`), pela Server Action `saveTrainingGrantAction` (`src/app/app/actions/training.ts`, zod, só administradores e Well, registro em `audit_log` com a ação `training.grants`).
+
+### 7.4 O andamento
+
+O player é a página estática do bucket, dentro do iframe; não tem Server Action. Por isso grava pela rota `/api/training/progress`, no mesmo endereço do portal, com o login da sessão. Exceção à regra das Server Actions: só esta rota, com zod e checagem do login e do curso.
+
+- **Quando o player manda** (`treinamentos/_pipeline/pacote/player.js`, bloco "portal Wellmix", só quando o endereço é `/app/training/<curso>/<língua>/`):
+  - ao abrir o módulo, com o roteiro do curso (módulos, duração do vídeo, práticas e nota mínima);
+  - a cada 30 s, o tempo ativo (vídeo tocando ou mexendo na tela no último minuto, com a aba à vista) e o ponto mais longe do vídeo;
+  - a prática concluída;
+  - a nota do quiz do módulo;
+  - cada tentativa da prova final.
+- **Limites no servidor** (`src/lib/training-progress.ts`): o tempo de cada sinal não passa do tempo real desde o anterior (mais 5 s) nem de 2 min; a prova final guarda cada tentativa uma vez, até 2; o vídeo conta como visto a partir de 90%.
+- **Tentativas entre navegadores:** o player lê do servidor as tentativas já feitas e as soma às do navegador, então outro navegador não dá tentativa nova. A tentativa terminada que não chegou ao servidor (rede caiu) é enviada de novo na próxima abertura.
+- **Situação do curso:**
+  - concluído: aprovado na prova final;
+  - reprovado: as 2 tentativas sem a nota mínima;
+  - andamento: (módulos aprovados + prova final) ÷ (módulos + 1).
+- **Nada é gravado** na visão por perfil, sem login ou num curso que o login não abre.
+- **Tabela `training_progress`:** uma linha por login e curso (índice único `userId` + `course`), com o roteiro (`outline`), os módulos (`modules`), as tentativas (`finalAttempts`), a melhor nota, o tempo ativo e as datas.
+
+### 7.5 Testes e publicação
+
+- **Testes:** `tests/unit/training-tracking.test.ts` (regras de curso, liberação, visão por perfil, arquivos, eventos, limites, resumo e painel) e `tests/e2e/training.spec.ts`. O E2E tem o teste "liberado": o fornecedor vê só o curso dele e grava o andamento pela rota; o despachante vê o dele e o cliente nenhum; o painel mostra quem concluiu; o administrador libera um curso a mais e depois tira; no fim, a liberação volta para Não.
+- **Publicação:** a tabela nova vai ao Supabase com a mescla (migração aditiva). O player novo sobe com `scripts/training-upload.mjs --tree` (só os `assets/player.js` mudaram). A chave nasce desligada: nada muda para os usuários até o dono ligar.
