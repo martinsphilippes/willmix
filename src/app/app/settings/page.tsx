@@ -1309,6 +1309,25 @@ export default async function SettingsPage({
               </Field>
             </div>
           </Group>
+          {/* Treinamento do Portal (dono, 15/12/2026; docs/TRAINING.md,
+              seção 7): desligado, só os administradores e o Well veem os
+              cursos; ligado, cada login vê o curso do papel dele. */}
+          <Group title={t("training.settings.group")}>
+            <div className={grid}>
+              <Field
+                label={t("training.settings.released")}
+                hint={t("training.settings.releasedHint")}
+              >
+                <Select
+                  name="trainingReleased"
+                  defaultValue={String(s.trainingReleased)}
+                  data-setting-training-released
+                >
+                  {yesNo}
+                </Select>
+              </Field>
+            </div>
+          </Group>
           {/* O seletor "Integração Sankhya" (MOCK/MANUAL) saiu da tela
               (02/12/2026): nada o lia; quem liga a integração é a
               "Execução no Sankhya", na aba Processos da Integração Sankhya. */}

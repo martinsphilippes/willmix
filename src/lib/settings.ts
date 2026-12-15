@@ -310,6 +310,13 @@ export const DEFAULT_SETTINGS = {
    * no modo api), com o original a um toque.
    */
   autoTranslateScreens: true,
+  /**
+   * Treinamento liberado para os usuários (dono, 15/12/2026;
+   * docs/TRAINING.md, seção 7): cada login vê o curso do papel dele (e o que
+   * os administradores liberarem a mais). Desligado, só os administradores e
+   * o Well veem, em prévia.
+   */
+  trainingReleased: false,
   /*
    * Referências por IA na escolha do grupo (docs/SUPPLIER_REQUESTS.md,
    * "Referências por IA"): os três prompts padrão (editáveis em cada escolha)

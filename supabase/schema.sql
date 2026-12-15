@@ -2842,6 +2842,28 @@ create unique index if not exists "kpi_snapshots_by_key" on public."kpi_snapshot
 create index if not exists "kpi_snapshots_created" on public."kpi_snapshots" ("createdAt");
 create index if not exists "kpi_snapshots_created_id" on public."kpi_snapshots" ("createdAt", "id");
 
+create table if not exists public."training_progress" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."training_progress" enable row level security;
+alter table public."training_progress" add column if not exists "userId" text;
+alter table public."training_progress" add column if not exists "course" text;
+alter table public."training_progress" add column if not exists "lang" text;
+alter table public."training_progress" add column if not exists "startedAt" timestamptz;
+alter table public."training_progress" add column if not exists "lastAt" timestamptz;
+alter table public."training_progress" add column if not exists "activeSeconds" bigint;
+alter table public."training_progress" add column if not exists "outline" jsonb;
+alter table public."training_progress" add column if not exists "modules" jsonb;
+alter table public."training_progress" add column if not exists "finalAttempts" jsonb;
+alter table public."training_progress" add column if not exists "finalBest" bigint;
+alter table public."training_progress" add column if not exists "passedAt" timestamptz;
+create unique index if not exists "training_progress_by_user_course" on public."training_progress" ("userId", "course");
+create index if not exists "training_progress_by_course" on public."training_progress" ("course");
+create index if not exists "training_progress_created" on public."training_progress" ("createdAt");
+create index if not exists "training_progress_created_id" on public."training_progress" ("createdAt", "id");
+
 create or replace function public.next_number(counter_key text)
 returns bigint
 language sql
