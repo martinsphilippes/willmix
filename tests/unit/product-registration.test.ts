@@ -171,6 +171,15 @@ const fieldOf = (id: string) =>
   lib.REGISTRATION_FIELDS.find((f) => f.id === id);
 
 describe("catálogo de campos", () => {
+  it("DUN-14 das caixas: lido do Sankhya (EAN_CX, EAN_IN/EAN_C1), não enviado", () => {
+    expect(fieldOf("dunMaster")).toMatchObject({
+      portalOnly: true,
+      generated: true,
+      readFrom: "EAN_CX",
+    });
+    expect(fieldOf("dunInner")?.readFrom).toBe("EAN_IN / EAN_C1");
+  });
+
   it("só os campos da devolutiva do técnico do Sankhya (28/11/2026), sem repetir", () => {
     const ids = lib.REGISTRATION_FIELDS.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
