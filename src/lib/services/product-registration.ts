@@ -419,6 +419,12 @@ export interface RegistrationInquiryRow {
   late: boolean;
   /** A próxima ação mais urgente e em quantos produtos. */
   nextAction: { kind: RegistrationNextAction; n: number } | null;
+  /**
+   * O produto onde fazer a próxima ação (o de prazo mais curto entre os que
+   * a têm): o botão da coluna Próxima ação leva direto a ele (dono,
+   * 15/12/2026).
+   */
+  nextRequestId: string | null;
 }
 
 /**
@@ -469,6 +475,10 @@ export function registrationInquiries(
         if (a) actions.set(a, (actions.get(a) ?? 0) + 1);
       }
       const next = NEXT_ACTION_ORDER.find((a) => actions.has(a));
+      const nextRow = next
+        ? (dated.find((r) => registrationNextAction(r) === next) ??
+          open.find((r) => registrationNextAction(r) === next))
+        : undefined;
       const t = totals.get(key) ?? { total: list.length, done: 0 };
       return {
         key,
@@ -491,6 +501,7 @@ export function registrationInquiries(
         dueAt: dated[0]?.dueAt ?? null,
         late: open.some((r) => r.late),
         nextAction: next ? { kind: next, n: actions.get(next)! } : null,
+        nextRequestId: nextRow?.request.id ?? null,
       };
     })
     .sort((a, b) => b.number - a.number);

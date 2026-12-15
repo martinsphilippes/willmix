@@ -519,3 +519,13 @@ Pergunta do dono: as medidas da embalagem estavam obrigatórias no cadastro. Res
 - **Embalagem individual** (`packHeight`/`packWidth`/`packDepth`) e **caixa inner** (`innerHeight`/`innerWidth`/`innerDepth`): `inspectionOnly`, como as da master desde 11/12/2026 (fora da tela, do rascunho, dos obrigatórios e da completude; saíram do `REQUIRED_IF`). As peças por caixa master e inner continuam no formulário.
 - **Caixas no Sankhya**: nenhuma caixa vai na inclusão sem as três medidas; a inner e a master nascem (ou recebem as medidas) na validação do Relatório de inspeção (docs/INSPECTION_SHEET.md, seção 8).
 - **Embalagem no Sankhya**: `ALTURA`/`LARGURA`/`ESPESSURA` do produto são da embalagem individual (técnico, 28/11/2026). A sincronização do produto (`productValues`) leva as da embalagem quando o produto as tem (vindas da inspeção); sem elas, as da peça, como antes.
+
+## Próxima ação como botão (dono, 15/12/2026)
+
+Na lista do Cadastrar produto, a coluna **Próxima ação** é um botão nas duas tabelas (a das consultas e a dos produtos de uma consulta):
+
+- **Completar o cadastro** abre o cadastro do produto já no primeiro obrigatório que falta (`/app/product-registration/<id>#missing`): o `RequiredWatcher` rola até o campo vermelho e põe o cursor nele.
+- **Cadastrar** e **Enviar ao Sankhya** abrem o cadastro do produto, onde está o botão.
+- **Esperando a amostra** não é ação desta tela e fica sem botão.
+
+Na tabela das consultas, o botão leva ao produto de prazo mais curto entre os que têm aquela ação (`RegistrationInquiryRow.nextRequestId`); o número entre parênteses continua dizendo quantos produtos da consulta estão nela.
