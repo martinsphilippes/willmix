@@ -43,6 +43,8 @@ export const pt = {
   "training.course.despachante.about":
     "Para o despachante: a Mesa do NCM, os filtros, as sugestões e a aplicação do NCM nos itens.",
   "training.card.meta": "{n} módulos · {min} min",
+  "training.card.meta.one": "1 módulo · {min} min",
+  "training.card.progress.one": "{passed} de 1 módulo concluído",
   "training.card.progress": "{passed} de {total} módulos concluídos",
   "training.notify.failed.subject":
     "Treinamento: {name} reprovou na prova final",
@@ -169,6 +171,8 @@ export const en: typeof pt = {
   "training.course.despachante.about":
     "For the customs broker: the NCM desk, filters, suggestions and applying the NCM to the items.",
   "training.card.meta": "{n} modules · {min} min",
+  "training.card.meta.one": "1 module · {min} min",
+  "training.card.progress.one": "{passed} of 1 module completed",
   "training.card.progress": "{passed} of {total} modules completed",
   "training.notify.failed.subject": "Training: {name} failed the final test",
   "training.notify.failed.body":
@@ -293,6 +297,8 @@ export const zh: typeof pt = {
   "training.course.despachante.about":
     "适用于报关行：NCM 工作台、筛选、建议以及为商品应用 NCM。",
   "training.card.meta": "{n} 个模块 · {min} 分钟",
+  "training.card.meta.one": "1 个模块 · {min} 分钟",
+  "training.card.progress.one": "已完成 {passed}/1 个模块",
   "training.card.progress": "已完成 {passed}/{total} 个模块",
   "training.notify.failed.subject": "培训：{name} 期末测验未通过",
   "training.notify.failed.body":

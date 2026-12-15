@@ -150,7 +150,9 @@ function CourseCard({
           {t(`training.course.${course}.about` as DictionaryKey)}
         </p>
         <p className="text-xs text-zinc-500">
-          {t("training.card.meta", { n: info.modules, min: minutes })}
+          {info.modules === 1
+            ? t("training.card.meta.one", { min: minutes })
+            : t("training.card.meta", { n: info.modules, min: minutes })}
           {info.langs.length > 1
             ? ` · ${info.langs.map((l) => t(`training.hub.lang.${l}`)).join(" / ")}`
             : ""}
@@ -159,10 +161,14 @@ function CourseCard({
           <div className="space-y-1" data-training-progress={summary.percent}>
             <Progress percent={summary.percent} />
             <p className="text-xs text-zinc-600">
-              {t("training.card.progress", {
-                passed: summary.modulesPassed,
-                total: summary.modules,
-              })}
+              {summary.modules === 1
+                ? t("training.card.progress.one", {
+                    passed: summary.modulesPassed,
+                  })
+                : t("training.card.progress", {
+                    passed: summary.modulesPassed,
+                    total: summary.modules,
+                  })}
               {summary.finalBest != null
                 ? ` · ${t("training.card.final", { score: summary.finalBest })}`
                 : ""}
