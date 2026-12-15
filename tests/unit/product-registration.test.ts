@@ -42,6 +42,10 @@ const erp = {
   loads: [] as Array<{ entity: string; where?: string }>,
   /** A lista de Pantones do Sankhya (AD_PANTONES). */
   pantones: [] as Array<{ CODIGO: number; NOME: string }>,
+  /** EAN das caixas na consulta de produto (técnico, 15/12/2026). */
+  eans: {} as Record<string, string | null>,
+  /** Chamadas de serviço (a STP do EAN das caixas). */
+  services: [] as Array<{ serviceName: string; body: unknown }>,
 };
 vi.mock("@/lib/integrations/sankhya-settings", async (importOriginal) => {
   const real =
@@ -83,6 +87,13 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
         columns: ["REFFORN", "REFERENCIA"],
         rows: [{ REFFORN: erp.refforn, REFERENCIA: "7891234567895" }],
       };
+    if (sql.startsWith("SELECT REFERENCIA FROM TGFPRO"))
+      return {
+        columns: ["REFERENCIA"],
+        rows: [{ REFERENCIA: "7891234567895" }],
+      };
+    if (sql.includes("FROM sankhya.VW_AD_PRODUTO_WELL"))
+      return { columns: ["EAN_CX", "EAN_IN", "EAN_C1"], rows: [erp.eans] };
     if (sql.includes("FROM TGFIPN"))
       return { columns: ["CODIPI"], rows: [{ CODIPI: erp.ipi }] };
     if (sql.includes("FROM TGFVOA"))
@@ -100,6 +111,13 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
         rows: (erp.tabs[tab[1]] ?? []).map((c) => ({ CODIGO: c })),
       };
     throw new Error("Sankhya fora do ar");
+  },
+  // A STP do EAN das caixas: o Sankhya calcula o da caixa pedida.
+  callService: async (serviceName: string, body: unknown) => {
+    erp.services.push({ serviceName, body });
+    const unit = JSON.stringify(body).match(/"CODVOL","\$":"(\w+)"/)?.[1];
+    if (unit === "CX") erp.eans.EAN_CX = "17891234567892";
+    return { status: "1" };
   },
   datasetRemove: async (input: {
     entity: string;
@@ -1123,6 +1141,8 @@ describe("tela Cadastrar produto", () => {
     // que já existe pela chave e acerta as sub-abas: entra o 40, sai o 12.
     erp.saves = [];
     erp.volumes = ["CX"];
+    erp.services = [];
+    erp.eans = {};
     erp.tabs = { AD_PANTONEPROD: [12, 30] };
     erp.on = true;
     try {
@@ -1151,6 +1171,16 @@ describe("tela Cadastrar produto", () => {
     expect(erp.saves[0].values).not.toHaveProperty("CSTIPIENT");
     expect(erp.saves[0].values).not.toHaveProperty("USOPROD");
     expect(erp.saves[2].values).toEqual({ CODPROD: "31001", CODIGO: "40" });
+    // DUN-14 da master (técnico, 15/12/2026): com a Referência e a caixa CX
+    // no Sankhya, a STP calcula e o portal lê da consulta de produto.
+    expect(erp.services).toHaveLength(1);
+    expect(erp.services[0].serviceName).toBe("ActionButtonsSP.executeSTP");
+    expect(JSON.stringify(erp.services[0].body)).toContain(
+      '"paramName":"INICIO","$":"1"',
+    );
+    expect(
+      (await getStore().get("products", saved!.productId!))?.dun14Master,
+    ).toBe("17891234567892");
     expect(erp.removes).toEqual([
       { entity: "AD_PANTONEPROD", pk: { CODPROD: "31001", CODIGO: "12" } },
     ]);

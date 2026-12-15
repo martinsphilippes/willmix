@@ -1,4 +1,5 @@
 import type { SankhyaRow } from "./sankhya-client";
+import { boxEan } from "./sankhya-box-ean";
 
 /*
  * Views do Sankhya feitas para o portal (dicionário de 20/11/2026;
@@ -151,6 +152,12 @@ const PRODUCT_COLUMNS: Array<[view: string, table: string]> = [
   ["COD_PAIS_ORIGEM", "CODPAIS"],
   ["COD_FORNECEDOR_PRINCIPAL", "CODPARCFORN"],
   ["DATA_CADASTRO", "AD_DTCADASTRO"],
+  // EAN-14 das caixas (técnico do Sankhya, 15/12/2026): calculado pela
+  // STP_CALCULA_EAN14 a partir da Referência; não é coluna da TGFPRO, fica
+  // com o nome da view (o portal guarda em dun14Master/dun14Inner).
+  ["EAN_CX", "EAN_CX"],
+  ["EAN_IN", "EAN_IN"],
+  ["EAN_C1", "EAN_C1"],
   ["DATA_ALTERACAO", "DTALTER"],
   // Ainda fora da view (dono, 20/11/2026: pedir ao TI). Se vierem com o
   // nome da tabela, valem.
@@ -173,6 +180,20 @@ export function productRowFromView(row: SankhyaRow): SankhyaRow {
   if (blank(out.CODPARCFORN) || String(out.CODPARCFORN).trim() === "0")
     delete out.CODPARCFORN;
   return out;
+}
+
+/** DUN-14 da master (EAN_CX) e da inner (EAN_IN; sem ele, EAN_C1). */
+export function boxEanFields(row: SankhyaRow): {
+  dun14Master?: string;
+  dun14Inner?: string;
+} {
+  const dun = (v: unknown) => boxEan(v) ?? undefined;
+  const master = dun(row.EAN_CX);
+  const inner = dun(row.EAN_IN) ?? dun(row.EAN_C1);
+  return {
+    ...(master ? { dun14Master: master } : {}),
+    ...(inner ? { dun14Inner: inner } : {}),
+  };
 }
 
 /* ---- Vínculo produto × fornecedor ---- */
