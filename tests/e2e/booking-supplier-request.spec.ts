@@ -679,6 +679,30 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.click("[data-request-product-registration]");
   await page.waitForURL(/\/app\/product-registration\/[^/?#]+/);
   const registrationUrl = new URL(page.url()).pathname;
+  // Próxima ação como botão (dono, 15/12/2026): na lista das consultas e na
+  // dos produtos, "Completar o cadastro" leva ao cadastro do produto.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/app/product-registration");
+  const nextLink = page.locator("[data-registration-next-link]").first();
+  await expect(nextLink).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("next-action-inquiries.png"),
+  });
+  await page.locator("[data-registration-inquiry-open]").first().click();
+  await expect(
+    page
+      .locator("[data-registration-row] [data-registration-next-link]")
+      .first(),
+  ).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("next-action-products.png"),
+  });
+  await page
+    .locator("[data-registration-row] [data-registration-next-link]")
+    .first()
+    .click();
+  await page.waitForURL(/\/app\/product-registration\/[^/?#]+/);
+  await page.goto(registrationUrl);
   // Vídeo do item (dono, 11/12/2026; docs/PRODUCT_REGISTRATION.md, "Vídeo do
   // item"): subido no book, aparece ao lado da arte e precisa ser assistido
   // inteiro, só com play e pausa, antes de cadastrar.
