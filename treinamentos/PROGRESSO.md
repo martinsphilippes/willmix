@@ -381,3 +381,21 @@ Pedido do dono (10/12/2026): rever tudo o que o Well vê, atualizar o Fornecedor
 - Chinês: o curso parte das variantes `zh-<ponto>` com o texto do aluno traduzido (`_pipeline/pontos_traduzidos.py` e `fornecedor-zh/traducao/digitados.json`; os pontos ficam fora do git, refazer com o script depois de gravar os pontos em português). Textos da Wellmix gravados no portal (avisos, exigências, contrapropostas) seguem em português nos vídeos: em produção, a tradução automática da tela os traduz; no modo memória não há IA.
 - Problemas do portal achados nas gravações: índice em `problemas-encontrados.md` ("Revisão de 10/12/2026") e o texto em `_problemas/<curso>-1012.md`. Se F1, F6, E2 ou E3 forem corrigidos, regravar as cenas afetadas (Fornecedor módulos 7 e 10; Equipe módulo 10).
 - Atenção ao empacotar: um `empacotar.py --artefato` interrompido deixa o mp4 cortado e a próxima rodada o pula; apague o mp4 antes de rodar de novo.
+
+## Boas-vindas ao Portal Wellmix, para todos os logins (15/12/2026)
+
+Pedido do dono (15/12/2026): "um vídeo inicial explicativo para todos os usuários e módulos falando sobre o sistema, explicando brevemente o sistema, objetivos e benefícios, sem infos secretas".
+
+| Curso | Pasta | Módulos | Duração | Página de revisão |
+|---|---|---|---|---|
+| Boas-vindas (português) | `boas-vindas` | 1 + quiz final | 3 min 30 s | https://claude.ai/artifact/839nSti2GTvfcqdQoZtPwq |
+| Boas-vindas (chinês, legenda em português) | `boas-vindas-zh` | 1 + quiz final | 4 min 01 s | https://claude.ai/artifact/AgkzrG2BSDH7ANDEfPs3Hr |
+
+- **Roteiro** (`boas-vindas/modulos/m1.py`): abertura; três cartões de lista (cartão novo `lista` em `_pipeline/cartoes.mjs`): o que é o portal, para que serve e o que você ganha; passeio pelas telas da demonstração (entrada e idioma, Minhas pendências, menu pelos blocos com contador, nome e papel no pé do menu, ícone de abrir, sino, mensagens, capelo do Treinamento, troca de idioma); "Sua vez" e o fechamento "abra o seu curso". Dados: ponto `eq-m9-base`, login `operador@wellmix.com`.
+- **Sem dado sensível:** nada de preço, cliente ou fornecedor reais, nome do ERP, credencial ou regra interna; nada do que `docs/videos/institucional/README.md` (seção 1.3) diz que o portal não faz (e-mail ou WhatsApp, tempo real, conversa direta entre parceiros, pagamento on-line). A narração diz que quem é de fora conversa sempre com o responsável da Wellmix.
+- **Quiz:** 3 perguntas no módulo e 5 no quiz final, corte 60% nos dois (o player não tem módulo sem quiz).
+- **Chinês:** gerado do português por `traduzir_papel.py` (`boas-vindas-zh/traducao/`), voz xiao_ya, portal e navegador em chinês, legenda em português.
+- **Conferência:** ensaio das duas cenas de tela nas duas línguas, auditoria quadro a quadro (folhas do `auditar.py`, revistas nesta sessão, sem agente separado), `testar_pacote.mjs` passou nos três modos (73 conferências em cada versão). Divergências do STT aceitas: "Wellmix" (sempre), "despachantes", "login" (pt) e "轮到您" (zh).
+- **Portal de treinamento:** os dois entram primeiro no catálogo (`_config/portal.json`, grupo novo "Para todos"); `_build/portal` refeito.
+- **Para o portal (`wellmix`), ainda a fazer:** pôr o curso `boas-vindas` na lista dos cursos do portal (liberado para todos) e na expressão do `player.js` que reconhece `/app/training/<curso>/<língua>/` (hoje só equipe, cadastro, fornecedor e despachante), e subir `_build/portal/boas-vindas/` ao Storage.
+- **Na tela gravada:** a coluna "Tipo" das Pendências mostra a chave sem tradução (`tasks.group.supplier_request`), no build da demonstração.

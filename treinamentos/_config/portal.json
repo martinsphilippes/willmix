@@ -11,10 +11,27 @@
     {"id": "embarque", "pt": "Embarque", "zh": "装运", "fase": 2}
   ],
   "grupos": [
+    {"id": "todos", "pt": "Para todos", "zh": "所有人"},
     {"id": "equipe", "pt": "Equipe Wellmix", "zh": "Wellmix 团队"},
     {"id": "parceiros", "pt": "Parceiros", "zh": "合作伙伴"}
   ],
   "cursos": [
+    {
+      "id": "boas-vindas", "lingua": "pt", "pasta": "boas-vindas", "grupo": "todos",
+      "titulo": {"pt": "Boas-vindas ao Portal Wellmix", "zh": "欢迎使用 Wellmix 门户（葡萄牙语）"},
+      "publico": {"pt": "Para todos os logins, da equipe e de fora: o que é o portal, para que serve, o que você ganha e um passeio pelas telas de todo dia. Comece por aqui.",
+                  "zh": "适合所有账号，包括团队和外部人员：门户是什么、有什么用、能为您带来什么，以及日常页面的快速导览。请从这里开始。"},
+      "cobre": ["book", "selecao", "consulta", "cadastro", "ncm", "pedido", "producao", "embarque"],
+      "artefato": "https://claude.ai/artifact/839nSti2GTvfcqdQoZtPwq"
+    },
+    {
+      "id": "boas-vindas", "lingua": "zh", "pasta": "boas-vindas-zh", "grupo": "todos",
+      "titulo": {"pt": "Boas-vindas em chinês", "zh": "欢迎使用 Wellmix 门户"},
+      "publico": {"pt": "Para todos os logins, da equipe e de fora: o que é o portal, para que serve, o que você ganha e um passeio pelas telas de todo dia. Comece por aqui.",
+                  "zh": "适合所有账号，包括团队和外部人员：门户是什么、有什么用、能为您带来什么，以及日常页面的快速导览。请从这里开始。"},
+      "cobre": ["book", "selecao", "consulta", "cadastro", "ncm", "pedido", "producao", "embarque"],
+      "artefato": "https://claude.ai/artifact/AgkzrG2BSDH7ANDEfPs3Hr"
+    },
     {
       "id": "equipe", "lingua": "pt", "pasta": "equipe", "grupo": "equipe",
       "titulo": {"pt": "Do Book à Consulta", "zh": "从 Book 到询盘"},

@@ -1,0 +1,91 @@
+{
+ "corte": 0.6,
+ "perguntas": [
+  {
+   "id": "f1",
+   "tipo": "cenario",
+   "tema": "O que é o portal",
+   "rever": {
+    "cena": "m1-c1-oque",
+    "passo": "f1"
+   },
+   "enunciado": "O que o Portal Wellmix reúne?",
+   "alternativas": [
+    "Só as mensagens",
+    "Só os pedidos de venda",
+    "Toda a importação num fluxo só: Wellmix, fornecedores, parceiros de serviço e clientes",
+    "Só os documentos de carga"
+   ],
+   "correta": 2,
+   "feedback": "O portal junta toda a operação de importação, do book à entrega, num fluxo só."
+  },
+  {
+   "id": "f2",
+   "tipo": "cenario",
+   "tema": "De quem é a vez",
+   "rever": {
+    "cena": "m1-c2-objetivos",
+    "passo": "f2"
+   },
+   "enunciado": "Uma etapa parou. Como saber de quem é a vez e o que falta?",
+   "alternativas": [
+    "Procurar numa planilha",
+    "Olhar a etapa no portal: ela tem responsável, prazo e situação",
+    "Esperar alguém avisar",
+    "Mandar um e-mail para todos"
+   ],
+   "correta": 1,
+   "feedback": "Cada etapa tem responsável, prazo e situação, no próprio portal."
+  },
+  {
+   "id": "f3",
+   "tipo": "clique",
+   "tema": "As mensagens",
+   "rever": {
+    "cena": "m1-c4-avisos",
+    "passo": "p5"
+   },
+   "enunciado": "Clique onde você abre as suas conversas.",
+   "imagem": {
+    "cena": "m1-c4-avisos",
+    "passo": "p5"
+   },
+   "feedback": "O balão, ao lado do sino, abre as mensagens."
+  },
+  {
+   "id": "f4",
+   "tipo": "cenario",
+   "tema": "O idioma",
+   "rever": {
+    "cena": "m1-c4-avisos",
+    "passo": "p8"
+   },
+   "enunciado": "Um colega prefere ver o portal em chinês. O que ele faz?",
+   "alternativas": [
+    "Pede outro login",
+    "Troca o idioma no alto da tela: português, inglês ou chinês",
+    "Não dá: o portal é só em português",
+    "Usa um tradutor fora do portal"
+   ],
+   "correta": 1,
+   "feedback": "O portal funciona em português, inglês e chinês, e o idioma se troca no alto da tela."
+  },
+  {
+   "id": "f5",
+   "tipo": "ordenar",
+   "tema": "Depois das boas-vindas",
+   "rever": {
+    "cena": "m1-z9-resumo",
+    "passo": "f2"
+   },
+   "enunciado": "Ponha em ordem o que fazer depois deste vídeo.",
+   "itens": [
+    "Abrir o seu curso no Treinamento",
+    "Assistir aos vídeos",
+    "Praticar na tela",
+    "Fazer o quiz"
+   ],
+   "feedback": "O portal mostra o curso do seu papel: assista, pratique e faça o quiz."
+  }
+ ]
+}

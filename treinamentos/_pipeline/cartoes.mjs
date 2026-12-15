@@ -63,6 +63,15 @@ const MODELOS = {
       ${(p.itens ?? []).map((t, i) => `<div style="display:flex;gap:20px;align-items:flex-start;font-size:31px;line-height:1.3;margin:17px 0">
         <span style="flex:none;width:44px;height:44px;border-radius:999px;background:${C.vermelho};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px">${i + 1}</span>
         <span>${esc(t)}</span></div>`).join("")}</div></div>`,
+  // Lista de ideias (vídeo de boas-vindas): título à esquerda, os pontos com um traço vermelho à direita.
+  lista: (p) => `<div style="position:absolute;inset:0;background:${C.cinza_claro};color:${C.grafite};display:flex;align-items:center;padding:0 150px;gap:90px">
+    <div style="flex:none;width:560px"><img src="${LOGO_COR}" style="height:46px;margin-bottom:56px">
+      ${p.sobretitulo ? `<div style="font-size:28px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:${C.vermelho}">${esc(p.sobretitulo)}</div>` : ""}
+      <div style="font-size:76px;font-weight:700;line-height:1.06;margin-top:14px;letter-spacing:-.01em">${esc(p.titulo)}</div></div>
+    <div style="flex:1;border-left:3px solid ${C.vermelho};padding-left:70px">
+      ${(p.itens ?? []).map((t) => `<div style="display:flex;gap:22px;align-items:flex-start;font-size:36px;line-height:1.3;margin:26px 0">
+        <span style="flex:none;width:46px;height:46px;border-radius:999px;background:${C.vermelho};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px">✓</span>
+        <span>${esc(t)}</span></div>`).join("")}</div></div>`,
   encerramento: (p) => `<div style="position:absolute;inset:0;background:linear-gradient(180deg,${C.vermelho_escuro},${C.vermelho});color:#fff;
     display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
     <img src="${LOGO_BRANCO}" style="height:110px;margin-bottom:54px">
