@@ -1107,6 +1107,27 @@
           "type": "double"
         },
         {
+          "key": "innerBoxLengthCm",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
+          "key": "innerBoxWidthCm",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
+          "key": "innerBoxHeightCm",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
           "key": "dun14Master",
           "required": false,
           "array": false,

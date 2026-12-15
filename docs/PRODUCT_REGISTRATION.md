@@ -509,3 +509,13 @@ Pedido do dono: um produto igual ao que espera o Cadastrar produto e, dele, um p
 - Para apagar depois: os registros com `portalOnly = true` em `supplier_requests`, `products` e `orders`, e o que pende deles (itens, requisitos, marcos, documentos, conversas e a solicitação ligada ao pedido).
 
 Na tela (dono, 15/12/2026), os dois campos de DUN-14 mostram "Lido do Sankhya: EAN_CX" e "Lido do Sankhya: EAN_IN / EAN_C1" no lugar de "Só no portal" (`readFrom` do campo): o portal não envia o código, só o lê da consulta de produto.
+
+## Medidas da peça e o M3; embalagem e caixas só na inspeção (dono, 15/12/2026; vale por cima)
+
+Pergunta do dono: as medidas da embalagem estavam obrigatórias no cadastro. Respostas do dono no mesmo dia: "vamos colocar a altura, largura e comprimento do item e o Sankhya calcula o M3. E deixamos todas as caixas a serem configuradas as medidas no momento da inspeção"; o item é **a peça**, o **portal calcula o M3** e a **embalagem só na inspeção**.
+
+- **Medidas da peça** (`height`/`width`/`depth`, produto sem embalagem, `AD_EMBALTURA`/`AD_EMBLARGURA`/`AD_EMBESPESSURA`): obrigatórias para enviar ao Sankhya (asterisco e campo vermelho).
+- **M3 da peça** (`TGFPRO.M3`, que o Sankhya exige na inclusão, prova do técnico de 28/11/2026): o portal calcula altura × largura × profundidade da peça (`productM3`) e envia; sem as três, a inclusão aponta esses campos. Não há campo M3 na tela.
+- **Embalagem individual** (`packHeight`/`packWidth`/`packDepth`) e **caixa inner** (`innerHeight`/`innerWidth`/`innerDepth`): `inspectionOnly`, como as da master desde 11/12/2026 (fora da tela, do rascunho, dos obrigatórios e da completude; saíram do `REQUIRED_IF`). As peças por caixa master e inner continuam no formulário.
+- **Caixas no Sankhya**: nenhuma caixa vai na inclusão sem as três medidas; a inner e a master nascem (ou recebem as medidas) na validação do Relatório de inspeção (docs/INSPECTION_SHEET.md, seção 8).
+- **Embalagem no Sankhya**: `ALTURA`/`LARGURA`/`ESPESSURA` do produto são da embalagem individual (técnico, 28/11/2026). A sincronização do produto (`productValues`) leva as da embalagem quando o produto as tem (vindas da inspeção); sem elas, as da peça, como antes.

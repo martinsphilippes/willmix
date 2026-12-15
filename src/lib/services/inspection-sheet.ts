@@ -644,11 +644,19 @@ async function copyToProduct(
     patch.boxWidthCm ||
     patch.boxLengthCm
   );
+  // Também as da inner (dono, 15/12/2026).
+  const innerSized = !!(
+    patch.innerBoxHeightCm ||
+    patch.innerBoxWidthCm ||
+    patch.innerBoxLengthCm
+  );
   await syncProductCartons(user, line.product.id, {
     CX:
       patch.masterBoxQty ??
       (boxSized ? (line.product.masterBoxQty ?? null) : null),
-    IN: patch.innerBoxQty ?? null,
+    IN:
+      patch.innerBoxQty ??
+      (innerSized ? (line.product.innerBoxQty ?? null) : null),
   });
 }
 

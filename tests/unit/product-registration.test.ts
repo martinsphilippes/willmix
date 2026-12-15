@@ -402,12 +402,17 @@ describe("de-para com a TGFPRO", () => {
       "brand",
       "productManager",
       "unit",
+      // As medidas da peça: o M3 sai delas (dono, 15/12/2026).
+      "height",
+      "width",
+      "depth",
       "grossWeight",
       "masterQty",
       "ncm",
     ]);
-    // Condicional: as medidas da caixa só com as peças; a pilha só com o
-    // tipo de alimentação; o motivo só no descontinuado.
+    // Condicional: a pilha só com o tipo de alimentação; o motivo só no
+    // descontinuado. As medidas das caixas não: só a inspeção as tem (dono,
+    // 15/12/2026).
     expect(
       lib.missingRequired(
         {
@@ -416,6 +421,9 @@ describe("de-para com a TGFPRO", () => {
           "brand:name": "V",
           productManager: "1",
           unit: "UN",
+          height: "0,2",
+          width: "0,1",
+          depth: "0,1",
           grossWeight: "0,3",
           ncm: "70133700",
           masterQty: "48",
@@ -426,14 +434,7 @@ describe("de-para com a TGFPRO", () => {
         },
         "sankhya",
       ),
-    ).toEqual([
-      "discontinuedReason",
-      "batteryType",
-      "batteryQty",
-      "innerHeight",
-      "innerWidth",
-      "innerDepth",
-    ]);
+    ).toEqual(["discontinuedReason", "batteryType", "batteryQty"]);
     // A marca escolhida só pelo nome já vale.
     expect(
       lib.missingRequired(
@@ -443,12 +444,12 @@ describe("de-para com a TGFPRO", () => {
           "brand:name": "VIDROS",
           productManager: "1",
           unit: "UN",
+          height: "0,2",
+          width: "0,1",
+          depth: "0,1",
           grossWeight: "0,3",
           ncm: "70133700",
           masterQty: "48",
-          masterHeight: "0,5",
-          masterWidth: "0,6",
-          masterDepth: "0,4",
         },
         "sankhya",
       ),
@@ -944,8 +945,9 @@ describe("tela Cadastrar produto", () => {
         ...ctx!.values,
         group: line.id,
         height: "0,25",
-        // As medidas da master saíram do formulário (dono, 11/12/2026): só o
-        // Relatório de inspeção as informa; digitadas, não ficam.
+        // As medidas da master (dono, 11/12/2026) e as da embalagem (dono,
+        // 15/12/2026) saíram do formulário: só o Relatório de inspeção as
+        // informa; digitadas, não ficam.
         masterHeight: "0,5",
         packHeight: "0,5",
         packWidth: "0,5",
@@ -959,13 +961,17 @@ describe("tela Cadastrar produto", () => {
     const product = await getStore().get("products", result.product.id);
     // Sem o Sankhya, o produto fica sem SKU (o código Wellmix nasce lá, na
     // inclusão); o código da fábrica fica no código do fornecedor.
+    // A embalagem só vem da inspeção (dono, 15/12/2026).
+    expect(
+      (await getStore().get("products", result.product.id))?.packHeightCm ??
+        null,
+    ).toBeNull();
     expect(product).toMatchObject({
       name: "Caneca Registro 300 ml",
       sku: null,
       supplierSku: "REG-1",
       brand: "WELLMIX",
       heightCm: 25,
-      packHeightCm: 50,
       boxHeightCm: null,
       pantone: "Pantone 286 C",
     });
@@ -1056,10 +1062,10 @@ describe("tela Cadastrar produto", () => {
       productManager: "1",
       // A inner do book fica de fora: sem as medidas, não poderia ir.
       innerQty: "",
-      // M3 pela embalagem individual (a master só vem da inspeção).
-      packHeight: "0,5",
-      packWidth: "0,6",
-      packDepth: "0,4",
+      // M3 pelas medidas da peça (dono, 15/12/2026: o portal calcula).
+      height: "0,5",
+      width: "0,6",
+      depth: "0,4",
       // Pantone em texto aberto: o código vem da lista, pelo texto.
       pantone: "",
       "pantone:name": "286 c, Pantone 300 C",
@@ -1104,7 +1110,7 @@ describe("tela Cadastrar produto", () => {
       NCM: "70133700",
       CODGRUPOPROD: "10902001",
       PESOBRUTO: "0.35",
-      // M3 da peça: a embalagem individual (0,5 × 0,6 × 0,4).
+      // M3 da peça: as medidas dela (0,5 × 0,6 × 0,4).
       M3: "0.12",
       ATIVO: "S",
     });
@@ -1214,14 +1220,14 @@ describe("tela Cadastrar produto", () => {
             group: line.id,
             "brand:name": "VIDROS",
             unit: "UN",
+            // Sem a profundidade da peça, o M3 não sai (dono, 15/12/2026).
+            depth: "",
           },
           [],
         ),
       ).rejects.toMatchObject({
         message: "registration_sankhya_required",
-        // As medidas da inner, que tem as peças preenchidas (as da master
-        // saíram do formulário; dono, 11/12/2026).
-        fields: expect.arrayContaining(["f.innerDepth"]),
+        fields: expect.arrayContaining(["f.depth"]),
       });
     } finally {
       erp.on = false;

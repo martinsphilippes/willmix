@@ -105,6 +105,11 @@ export const INSPECTION_FIELDS = [
   "masterLengthCm",
   "masterWidthCm",
   "masterHeightCm",
+  // Medidas da caixa inner (dono, 15/12/2026): também só aqui; exigidas
+  // quando o produto tem inner. A validação leva ao Sankhya (TGFVOA IN).
+  "innerLengthCm",
+  "innerWidthCm",
+  "innerHeightCm",
   "cbmPerCarton",
   "cbmTotal",
   "grossUnitKg",
@@ -124,12 +129,7 @@ export const INSPECTION_DATA_FIELDS: InspectionField[] =
   INSPECTION_FIELDS.filter((f) => !INSPECTION_LEAD_FIELDS.includes(f));
 
 type FieldKind =
-  | "text"
-  | "decimal"
-  | "integer"
-  | "ean13"
-  | "dun14"
-  | "currency";
+  "text" | "decimal" | "integer" | "ean13" | "dun14" | "currency";
 
 interface FieldRule {
   kind: FieldKind;
@@ -166,6 +166,9 @@ export const INSPECTION_FIELD_RULES: Record<InspectionField, FieldRule> = {
   masterLengthCm: { kind: "decimal", source: "fill" },
   masterWidthCm: { kind: "decimal", source: "fill" },
   masterHeightCm: { kind: "decimal", source: "fill" },
+  innerLengthCm: { kind: "decimal", source: "fill", optional: true },
+  innerWidthCm: { kind: "decimal", source: "fill", optional: true },
+  innerHeightCm: { kind: "decimal", source: "fill", optional: true },
   cbmPerCarton: { kind: "decimal", source: "fill" },
   cbmTotal: { kind: "decimal", source: "calc", optional: true },
   grossUnitKg: { kind: "decimal", source: "fill" },
@@ -215,12 +218,22 @@ export const INSPECTION_PRODUCT_FIELDS: Partial<
   masterLengthCm: "boxLengthCm",
   masterWidthCm: "boxWidthCm",
   masterHeightCm: "boxHeightCm",
+  innerLengthCm: "innerBoxLengthCm",
+  innerWidthCm: "innerBoxWidthCm",
+  innerHeightCm: "innerBoxHeightCm",
   cbmPerCarton: "cbm",
   grossUnitKg: "grossWeightKg",
   netUnitKg: "netWeightKg",
   grossMasterKg: "masterGrossWeightKg",
   netMasterKg: "masterNetWeightKg",
 };
+
+/** Medidas da caixa inner: exigidas só com peças na inner. */
+export const INNER_SIZE_FIELDS: readonly InspectionField[] = [
+  "innerLengthCm",
+  "innerWidthCm",
+  "innerHeightCm",
+];
 
 export const isContestableField = (key: InspectionField) =>
   key in INSPECTION_PRODUCT_FIELDS;
@@ -305,6 +318,9 @@ export function portalValues(
     masterLengthCm: pick(p?.boxLengthCm),
     masterWidthCm: pick(p?.boxWidthCm),
     masterHeightCm: pick(p?.boxHeightCm),
+    innerLengthCm: pick(p?.innerBoxLengthCm),
+    innerWidthCm: pick(p?.innerBoxWidthCm),
+    innerHeightCm: pick(p?.innerBoxHeightCm),
     cbmPerCarton: pick(v?.cbm, p?.cbm, boxCbm),
     cbmTotal: null,
     grossUnitKg: pick(v?.grossWeightKg, p?.grossWeightKg),
@@ -377,10 +393,13 @@ export function sheetRow(input: SheetRowInput): SheetRow {
       (s.required === true || (s.required === "assortment" && assortment)) &&
       !photos[s.key]?.length,
   ).map((s) => s.key);
+  // Com caixa inner (peças na inner), as medidas dela são exigidas.
+  const withInner = Number(cells.innerQty.value) > 0;
   const missingFields = INSPECTION_FIELDS.filter(
     (key) =>
       cells[key].fillable &&
-      !INSPECTION_FIELD_RULES[key].optional &&
+      (!INSPECTION_FIELD_RULES[key].optional ||
+        (withInner && INNER_SIZE_FIELDS.includes(key))) &&
       !known(cells[key].value),
   );
   const heavier = (gross: InspectionField, net: InspectionField) => {

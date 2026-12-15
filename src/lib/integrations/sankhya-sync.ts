@@ -157,6 +157,11 @@ export function productValues(
   erp: SankhyaErpSettings,
   kind: SyncKind,
 ): Record<string, string | number | null> {
+  const pack = !!(
+    product.packHeightCm &&
+    product.packWidthCm &&
+    product.packLengthCm
+  );
   return {
     ...(kind === "create" ? (erp.productDefaults ?? {}) : {}),
     DESCRPROD: product.name,
@@ -167,9 +172,12 @@ export function productValues(
     CODGRUPOPROD: line?.sankhyaCode ?? null,
     PESOBRUTO: product.grossWeightKg,
     PESOLIQ: product.netWeightKg,
-    ALTURA: meters(product.heightCm),
-    LARGURA: meters(product.widthCm),
-    ESPESSURA: meters(product.lengthCm),
+    // ALTURA/LARGURA/ESPESSURA são da embalagem individual (técnico,
+    // 28/11/2026; informadas no Die Cut, dono, 15/12/2026); sem elas, as da
+    // peça, como antes.
+    ALTURA: meters(pack ? product.packHeightCm : product.heightCm),
+    LARGURA: meters(pack ? product.packWidthCm : product.widthCm),
+    ESPESSURA: meters(pack ? product.packLengthCm : product.lengthCm),
     ...(product.brand ? { MARCA: product.brand } : {}),
     ATIVO: product.active ? "S" : "N",
   };
@@ -833,17 +841,25 @@ export async function syncProductCartons(
     );
     const done: string[] = [];
     const skipped: string[] = [];
-    const dims = [
-      meters(product.boxHeightCm),
-      meters(product.boxWidthCm),
-      meters(product.boxLengthCm),
-    ];
+    // As medidas de cada caixa vêm do relatório de inspeção (a master desde
+    // 11/12/2026 e a inner desde 15/12/2026, dono: só a inspeção as tem).
+    const dimsOf = (unit: "IN" | "CX") =>
+      unit === "CX"
+        ? [
+            meters(product.boxHeightCm),
+            meters(product.boxWidthCm),
+            meters(product.boxLengthCm),
+          ]
+        : [
+            meters(product.innerBoxHeightCm),
+            meters(product.innerBoxWidthCm),
+            meters(product.innerBoxLengthCm),
+          ];
     for (const unit of wanted) {
       const QUANTIDADE = String(quantities[unit]);
+      const dims = dimsOf(unit);
       if (existing.has(unit)) {
-        // A master leva também as medidas do relatório (dono, 11/12/2026:
-        // só a inspeção as tem).
-        const sized = unit === "CX" && dims.every((d) => !!d);
+        const sized = dims.every((d) => !!d);
         await datasetSave({
           entity: "VolumeAlternativo",
           pk: { CODPROD: code, CODVOL: unit },
@@ -859,7 +875,7 @@ export async function syncProductCartons(
         done.push(`${unit} = ${QUANTIDADE}${sized ? " (com as medidas)" : ""}`);
         continue;
       }
-      if (unit !== "CX" || dims.some((d) => !d)) {
+      if (dims.some((d) => !d)) {
         skipped.push(`${unit} (sem as medidas da caixa)`);
         continue;
       }
@@ -874,7 +890,8 @@ export async function syncProductCartons(
           AD_LARGURA: dims[1],
           AD_ESPESSURA: dims[2],
           ATIVO: "S",
-          AD_VOLGUARANI: "S",
+          // Vol Guarani: só a master entra nos preços dos canais de venda.
+          AD_VOLGUARANI: unit === "CX" ? "S" : "N",
         },
       });
       done.push(`${unit} = ${QUANTIDADE} (nova)`);
