@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { trainingAccessOf } from "@/lib/services/training";
 import { fetchTrainingFile } from "@/lib/services/training-files";
+import { withExamWatch } from "@/lib/guide/exam-watch";
 import {
   canOpenTrainingFiles,
   trainingMime,
@@ -30,10 +31,21 @@ export async function GET(
   const file = await fetchTrainingFile(key, request.headers.get("range"));
   if (!file) return new NextResponse("Not found", { status: 404 });
   const isPage = key.endsWith(".html");
-  return new NextResponse(file.body, {
+  // A página do player leva o vigia da prova final: o Guia Wellmix fica
+  // fechado enquanto ela está aberta (docs/GUIDE.md).
+  const page =
+    isPage && file.status === 200
+      ? withExamWatch(await new Response(file.body).text())
+      : null;
+  const headers = { ...file.headers };
+  if (page != null) {
+    delete headers["content-length"];
+    delete headers["content-range"];
+  }
+  return new NextResponse(page ?? file.body, {
     status: file.status,
     headers: {
-      ...file.headers,
+      ...headers,
       "Content-Type": trainingMime(key),
       "Cache-Control": isPage ? "private, no-cache" : "private, max-age=3600",
       "Content-Security-Policy": "frame-ancestors 'self'",

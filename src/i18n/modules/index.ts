@@ -201,6 +201,7 @@ import * as training from "./training";
 import * as portalTabs from "./portal-tabs";
 import * as profileView from "./profile-view";
 import * as projectManagement from "./project-management";
+import * as guide from "./guide";
 import * as bookWork from "./book-work";
 import * as externalTeam from "./external-team";
 import * as accessState from "./access-state";
@@ -406,6 +407,7 @@ export const modulesPt = {
   ...portalTabs.pt,
   ...profileView.pt,
   ...projectManagement.pt,
+  ...guide.pt,
   ...bookWork.pt,
   ...externalTeam.pt,
   ...accessState.pt,
@@ -620,6 +622,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...portalTabs.en,
   ...profileView.en,
   ...projectManagement.en,
+  ...guide.en,
   ...bookWork.en,
   ...externalTeam.en,
   ...accessState.en,
@@ -834,6 +837,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...portalTabs.zh,
   ...profileView.zh,
   ...projectManagement.zh,
+  ...guide.zh,
   ...bookWork.zh,
   ...externalTeam.zh,
   ...accessState.zh,

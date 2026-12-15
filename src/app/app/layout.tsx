@@ -62,6 +62,8 @@ import { SelectOnFocus } from "@/components/select-on-focus";
 import { SubmitTracker } from "@/components/field-errors";
 import { MissingLive } from "@/components/missing-live";
 import { BackButton } from "@/components/back-button";
+import { GuideBubble } from "@/components/guide-bubble";
+import { canUseGuide } from "@/lib/guide";
 
 /**
  * Os ícones redondos do cabeçalho (Treinamento, Mensagens e o sino): o mesmo
@@ -704,6 +706,18 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           </footer>
         </div>
       </div>
+      {/* Guia Wellmix (docs/GUIDE.md): o balão no canto, só para quem usa o
+          Guia (pelo login de verdade, também na visão por perfil). */}
+      {canUseGuide(sessionUser) && !user.mustChangePassword ? (
+        <GuideBubble
+          labels={{
+            open: t("guide.open"),
+            close: t("guide.close"),
+            title: t("guide.title"),
+            full: t("guide.full"),
+          }}
+        />
+      ) : null}
       {/* Painel lateral de chat: abre de qualquer linha com o ícone de conversa. */}
       {seesMessages ? (
         <ChatDrawer
