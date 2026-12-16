@@ -122,10 +122,25 @@ export function containerComposition(
   return { rounds, capacityCbm, rows, missing, tooBig };
 }
 
-/** Ocupação para mostrar: "26" (de 0,262), "<1" para quase nada; para baixo como nos cartões. */
-export function sharePercent(share: number): string {
-  const pct = Math.floor(share * 100 + 1e-9);
-  return share > 0 && pct < 1 ? "<1" : String(pct);
+/**
+ * Ocupação arredondada em duas casas do percentual (dono, 16/12/2026): é a
+ * que se mostra e a que vale na trava dos 98% e no "cheio" (99,996% = 100%).
+ */
+export const roundShare = (share: number) =>
+  Math.round(share * 10_000) / 10_000;
+
+/**
+ * Ocupação para mostrar, com duas casas (dono, 16/12/2026): "26,25" (de
+ * 0,26248), "100,00" (de 0,99996); "<0,01" para quase nada.
+ */
+export function sharePercent(share: number, locale?: string): string {
+  const pct = roundShare(share) * 100;
+  const fmt = (n: number) =>
+    n.toLocaleString(locale ?? "pt-BR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  return share > 0 && pct < 0.01 ? `<${fmt(0.01)}` : fmt(pct);
 }
 
 /**
@@ -170,7 +185,8 @@ export function occupancyCheck(
   );
   for (const row of composition.rows)
     row.cells.forEach((cell, r) => {
-      if (!cell || cell.share >= 1 - 1e-6) return;
+      // Cheio e o mínimo pela ocupação arredondada em duas casas.
+      if (!cell || roundShare(cell.share) >= 1) return;
       const freeCbm = r4(Math.max(0, composition.capacityCbm - cell.cbm));
       const fits = usable
         .map((i) => ({
@@ -186,7 +202,7 @@ export function occupancyCheck(
         freeCbm,
         fits,
       };
-      (cell.share >= MIN_CONTAINER_SHARE - 1e-6 ? partial : blocked).push(
+      (roundShare(cell.share) >= MIN_CONTAINER_SHARE ? partial : blocked).push(
         short,
       );
     });

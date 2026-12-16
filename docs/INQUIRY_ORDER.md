@@ -362,3 +362,11 @@ Todos os dados do pedido de importação vêm do processo, das Configurações e
 | Observação                                      | saiu da tela; a nota leva só a chave do portal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Compradores em 16/12/2026: no Sankhya, LUCAS BORGES (740), TAMIRIS CRISPIM (656), RUTE AGUIAR (679), GABRIEL SOUSA (681) e HELLEN SANTOS (641). No portal, a função Comprador está também em logins que não são Compradores no Sankhya, e Gabriel e Hellen não têm login com o código: o dono pediu que os dois lados fiquem iguais (acerto de cadastro, a fazer na Equipe).
+
+### 18.1 Ocupação em duas casas (dono, 16/12/2026)
+
+Em toda "Composição de containers" (Nova solicitação, carrinho, Seleção, Consulta e criação do pedido) a ocupação aparece com duas casas, arredondada ("99,996%" vira "100,00%"), e o mesmo arredondamento vale na trava: o container cheio é o que dá 100,00%, e o mínimo de 98% é conferido na ocupação arredondada (`roundShare` e `sharePercent` em `src/lib/container-composition.ts`). Antes o número era cortado para baixo e sem casas.
+
+### 18.2 Compradores na Equipe (16/12/2026)
+
+A função Comprador saiu dos logins de teste "Comprador" e "Usuario" e do login do Well (administrador; Gerente no Sankhya). Gabriel Sousa (681) e Hellen Santos (641), Compradores no Sankhya, ainda não têm login no portal: o dono cria pela Equipe. Em discussão: trocar a função "Comprador" do portal pelas funções "Analista de compras" e "Assistente de compras", com os nomes do Sankhya.

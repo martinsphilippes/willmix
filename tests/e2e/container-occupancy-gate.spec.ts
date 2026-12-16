@@ -50,7 +50,7 @@ test("TS: abaixo de 98% não envia; de 98% a 100% avisa e envia assim mesmo", as
   await dollCartons(page, "100");
   await fillCustomerContacts(page, "loja-joao");
   await expect(page.locator('[data-composition-cell="1-1"]')).toContainText(
-    "17%",
+    "17,6",
   );
 
   // 17,6%: o modal diz o container e o que cabe; não há "Enviar assim mesmo".
@@ -61,7 +61,7 @@ test("TS: abaixo de 98% não envia; de 98% a 100% avisa e envia assim mesmo", as
   await expect(dialog).toHaveAttribute("data-occupancy-gate-dialog", "blocked");
   await expect(dialog).toContainText("Ocupação dos containers insuficiente");
   const line = dialog.locator('[data-occupancy-container="1-1"]');
-  await expect(line).toContainText("Programação 1 · Container 1: 17,6%");
+  await expect(line).toContainText("Programação 1 · Container 1: 17,6");
   await expect(line).toContainText("Cabem mais: 465 cx de");
   await expect(dialog.locator("[data-occupancy-send-anyway]")).toHaveCount(0);
   await dialog.locator("[data-occupancy-back]").click();
@@ -71,14 +71,14 @@ test("TS: abaixo de 98% não envia; de 98% a 100% avisa e envia assim mesmo", as
   // 565 caixas: 99,8%. Avisa onde cabe mais e envia assim mesmo.
   await dollCartons(page, "565");
   await expect(page.locator('[data-composition-cell="1-1"]')).toContainText(
-    "99%",
+    "99,8",
   );
   await send.click();
   await expect(dialog).toHaveAttribute("data-occupancy-gate-dialog", "partial");
   await expect(dialog).toContainText("Containers abaixo de 100%");
   await expect(
     dialog.locator('[data-occupancy-container="1-1"]'),
-  ).toContainText("99,8%");
+  ).toContainText("99,8");
   await dialog.locator("[data-occupancy-send-anyway]").click();
   await createdRequestId(page, { open: false });
 });

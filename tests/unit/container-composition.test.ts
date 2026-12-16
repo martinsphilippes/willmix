@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   containerComposition,
   occupancyCheck,
+  roundShare,
   sharePercent,
 } from "@/lib/container-composition";
 
@@ -34,8 +35,8 @@ describe("composição de containers", () => {
     // Programação 2: A 10 cx (10 m³) enche o 1º; B 5 cx (10 m³) enche o 2º.
     expect(c.rows).toHaveLength(2);
     expect(c.rows[0].cells.map((x) => x && sharePercent(x.share))).toEqual([
-      "100",
-      "100",
+      "100,00",
+      "100,00",
     ]);
     expect(c.rows[1].cells[0]).toBeNull();
     expect(c.rows[1].cells[1]?.products).toEqual([
@@ -80,10 +81,18 @@ describe("composição de containers", () => {
     expect(c.rows).toEqual([]);
   });
 
-  it("ocupação para baixo e <1 para quase nada", () => {
-    expect(sharePercent(0.269)).toBe("26");
-    expect(sharePercent(0.004)).toBe("<1");
-    expect(sharePercent(1)).toBe("100");
+  it("ocupação com duas casas, arredondada (dono, 16/12/2026)", () => {
+    expect(sharePercent(0.269)).toBe("26,90");
+    expect(sharePercent(0.26248)).toBe("26,25");
+    expect(sharePercent(0.99996)).toBe("100,00");
+    expect(sharePercent(0.00004)).toBe("<0,01");
+    expect(sharePercent(1)).toBe("100,00");
+    expect(sharePercent(0.5, "en-US")).toBe("50.00");
+  });
+
+  it("99,996% conta como cheio; 97,996% como 98% (aviso, não trava)", () => {
+    expect(roundShare(0.99996)).toBe(1);
+    expect(roundShare(0.97996)).toBe(0.98);
   });
 });
 
