@@ -7,14 +7,14 @@
 export const pt = {
   "supplierSheet.disclaimer.title": "Revalidação do cadastro",
   "supplierSheet.disclaimer.body":
-    "Estamos implantando o novo portal da Wellmix e, por isso, revalidando uma única vez as informações de cadastro dos produtos que já compramos de vocês. Confira os dados abaixo e confirme ou corrija. Depois de confirmados, não pediremos de novo: nas próximas consultas deste produto, só as condições comerciais. Se algo mudar no produto ou na embalagem, avise pela conversa.",
+    "Estamos implantando o novo portal da Wellmix e, por isso, revalidando uma única vez as informações de cadastro dos produtos que já compramos de vocês. Confira os dados abaixo e confirme ou corrija. Depois de confirmados, não pediremos de novo: nas próximas Pre-orders deste produto, só as condições comerciais. Se algo mudar no produto ou na embalagem, avise pela conversa.",
   "supplierSheet.title": "Ficha técnica",
   "supplierSheet.hint.declare":
     "Preencha com o produto e a embalagem que vocês vão fornecer.",
   "supplierSheet.hint.confirm":
     "Estes são os dados do nosso cadastro. Confira cada campo e corrija o que estiver diferente.",
   "supplierSheet.hint.own":
-    "Você já mandou esta ficha nesta consulta e pode corrigir até o fim do prazo.",
+    "Você já mandou esta ficha nesta Pre-order e pode corrigir até o fim do prazo.",
   "supplierSheet.settled": "Ficha técnica confirmada em {date}.",
   "supplierSheet.settled.hint":
     "Se algo mudou no produto ou na embalagem, avise pela conversa.",
@@ -134,7 +134,7 @@ export const pt = {
   "supplierSheet.view.changed": "Mudou",
   "supplierSheet.view.filled": "Preencheu",
   "supplierSheet.view.noSankhya":
-    "Aceitar ou recusar não muda o cadastro do produto nem o Sankhya. Aceita, a ficha vale para este fornecedor nas consultas e nos pedidos dele; recusada, ele confere de novo na próxima consulta.",
+    "Aceitar ou recusar não muda o cadastro do produto nem o Sankhya. Aceita, a ficha vale para este fornecedor nas Pre-orders e nos pedidos dele; recusada, ele confere de novo na próxima Pre-order.",
   "supplierSheet.view.photo": "Foto na balança",
   "supplierSheet.view.noPhoto": "Sem foto",
   "supplierSheet.view.reviewed": "{review} em {date}",
@@ -156,18 +156,18 @@ export const pt = {
   "tasks.group.supplier_sheet_review": "Revisar ficha técnica do fornecedor",
   "action.supplierSheet.review": "Revisar a ficha técnica do fornecedor",
   "action.desc.supplierSheet.review":
-    "Aceitar ou recusar a correção que o fornecedor mandou na consulta. O cadastro do produto e o Sankhya não mudam.",
+    "Aceitar ou recusar a correção que o fornecedor mandou na Pre-order. O cadastro do produto e o Sankhya não mudam.",
   "supplierSheet.notify.rejected.subject":
     "Ficha técnica de {product}: correção recusada",
   "supplierSheet.notify.rejected.body":
-    "Motivo: {note}. Na próxima consulta deste produto, confira os dados de novo.",
+    "Motivo: {note}. Na próxima Pre-order deste produto, confira os dados de novo.",
   "sheet.prefilled.supplier": "Preenchida com a ficha técnica do fornecedor.",
   "sheet.prefilledNotice.supplier":
     "A ficha veio da ficha técnica que o fornecedor informou: confira, ajuste o que mudou e complete o que falta.",
   "supplierSheet.purchaseSheet.hint":
     "Salva completa, esta ficha vale como a confirmação dos dados deste produto, uma vez só.",
   "supplierSheet.purchaseSheet.givenTitle":
-    "Foto na balança enviada na consulta",
+    "Foto na balança enviada na Pre-order",
   "supplierSheet.purchaseSheet.givenNote":
     "Vale como a foto na balança deste pedido. Se quiser, envie outra abaixo.",
   "supplierSheet.purchaseSheet.scaleOwn":

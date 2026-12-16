@@ -25,7 +25,7 @@ export const pt = {
   "orderSign.payment.none": "Conforme combinado (sem parcelas cadastradas).",
   "orderSign.packaging": "Embalagem",
   "orderSign.packaging.ok":
-    "Proposta de embalagem {n}, com o OK do fornecedor na consulta.",
+    "Proposta de embalagem {n}, com o OK do fornecedor na Pre-order.",
   "orderSign.version": "Versão do documento: {hash}",
   "orderSign.signatures": "Assinaturas",
   "orderSign.side.wellmix": "Wellmix",

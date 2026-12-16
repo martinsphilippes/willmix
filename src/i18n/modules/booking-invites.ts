@@ -5,10 +5,10 @@
  */
 export const pt = {
   "nav.bookingInvites": "Convites de book",
-  "bookingInvites.selection.invite": "Abrir consulta",
+  "bookingInvites.selection.invite": "Abrir Pre-order",
   "bookingInvites.selection.inviteHint":
-    "Abre este item sozinho na aba Seleção, como marcar só ele e Agrupar para seleção, para seguir com a consulta",
-  "bookingInvites.invite.title": "Consulta: book concorrente",
+    "Abre este item sozinho na aba Seleção, como marcar só ele e Agrupar para seleção, para seguir com a Pre-order",
+  "bookingInvites.invite.title": "Pre-order: book concorrente",
   "bookingInvites.invite.back": "Voltar à seleção",
   "bookingInvites.invite.item": "Item avaliado",
   "bookingInvites.invite.list": "Convites deste item",

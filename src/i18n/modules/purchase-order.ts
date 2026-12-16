@@ -26,7 +26,7 @@ export const pt = {
   "purchaseOrder.detail.inOrder":
     "Este produto está no pedido de compra. Abrir o pedido.",
   "purchaseOrder.detail.generate":
-    "Produto cadastrado: abra a tela do pedido da consulta para criar o pedido de compra.",
+    "Produto cadastrado: abra a tela do pedido da Pre-order para criar o pedido de compra.",
 
   "purchaseOrder.error.purchase_order_choose_items":
     "Marque ao menos um produto para o pedido.",

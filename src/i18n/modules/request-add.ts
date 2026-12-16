@@ -7,11 +7,11 @@ export const pt = {
   "reqAdd.title": "Adicionar produtos à solicitação",
   "reqAdd.titleNumbered": "Adicionar produtos à solicitação nº {n}",
   "reqAdd.intro":
-    "Os produtos entram nesta solicitação de {customer}, com o mesmo número. Cada um recebe a sua consulta e vira o seu pedido quando o sinal for confirmado.",
+    "Os produtos entram nesta solicitação de {customer}, com o mesmo número. Cada um recebe a sua Pre-order e vira o seu pedido quando o sinal for confirmado.",
   "reqAdd.back": "Voltar para a solicitação",
   "reqAdd.submit": "Adicionar à solicitação",
   "reqAdd.done":
-    "{n} produto(s) adicionado(s). Abra a consulta deles para os fornecedores abaixo.",
+    "{n} produto(s) adicionado(s). Abra a Pre-order deles para os fornecedores abaixo.",
 };
 
 export const en: Record<keyof typeof pt, string> = {

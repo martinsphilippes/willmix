@@ -50,7 +50,7 @@ export const pt = {
   "partnerLogin.submit": "Criar login do parceiro",
   "partnerLogin.cancel": "Fechar",
   "partnerLogin.done":
-    "Login criado no cadastro do parceiro: ele já recebe a consulta. Passe a ele o endereço do portal, o login e a senha.",
+    "Login criado no cadastro do parceiro: ele já recebe a Pre-order. Passe a ele o endereço do portal, o login e a senha.",
   "partnerLogin.changeHint":
     "A senha é provisória: o parceiro troca no 1º acesso. Ela não aparece de novo depois de recarregar a tela.",
   "partnerLogin.error.forbidden":

@@ -164,3 +164,9 @@ O quadro "Variação e embalagem" saiu da tela do fornecedor (informação repet
 O item 2 de "Em aberto" (nome para o fornecedor) ficou resolvido: ele vê "Consultas".
 
 **Uma informação por coluna (dono, 06/12/2026; docs/FLOW_MENU.md, "Tabelas dos passos").** Na lista da Consulta (Wellmix), o Status padrão diz só com quem está (e quem age); a ação foi para **Próxima ação**, o link do pedido de compra para **Pedido de compra** e o selo da finalização para **No prazo**, ao lado de **Finalizada em**. Na tabela dos produtos da consulta, **Com quem está** e **Próxima ação** (com a contraproposta pendente) separadas, e **Amostragem** e **Prazo** (SLA) saíram da **Situação** fixa. No quadro comparativo, **Situação**, **Resposta** (não faz, contraproposta pendente), **Prazo** da resposta, **Item**, **Porto** e **Observação** em colunas próprias. O código morto da lista para o fornecedor (que vê as Consultas dele) saiu.
+
+## 10. Consulta vira Pre-order (dono, 16/12/2026)
+
+"Consulta" não refletia o que a tela é. Em português, o nome da tela e da coisa passou a ser **Pre-order** (plural Pre-orders, feminino, como a Pre-order 1100 do Sankhya, que é onde o pedido de importação nasce): o menu (Backlog → Pre-order), o título, as abas, as colunas ("Nº da Pre-order"), as Pendências, os avisos e as Configurações ("Book e Pre-order"). Só os textos mudaram: chaves, endereços (`/app/supplier-requests`), código e dados ficam iguais.
+
+Ficaram como estavam: "consulta" no sentido de só ler ("só consulta", "só para consulta", "guardadas para consulta"), "preço sob consulta", a "consulta de compra" (cotação de compra das encomendas e reposições), o "Enviar para consulta" das Encomendas, as consultas ao Sankhya e à Receita e a observação que vai ao Sankhya ("consulta nº N"). Em inglês e chinês (o que o fornecedor costuma ver) segue "Inquiry"/"询盘" até o dono decidir.

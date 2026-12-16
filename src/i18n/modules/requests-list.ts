@@ -60,7 +60,7 @@ export const pt = {
   "reqList.head.track.hint":
     "Código do pedido de importação no Sankhya (TRACK_ID), quando a encomenda já virou pedido lá.",
   "reqList.head.deadline.hint":
-    "Prazo de resposta da ação pendente: o mesmo da pendência (convite da consulta, negociação e amostragem com o fornecedor). Sem prazo próprio, vale o prazo de resposta da solicitação.",
+    "Prazo de resposta da ação pendente: o mesmo da pendência (convite da Pre-order, negociação e amostragem com o fornecedor). Sem prazo próprio, vale o prazo de resposta da solicitação.",
   "reqList.head.owner.hint":
     "Analista vinculado à solicitação (escolhido pela divisão da linha do produto). Não é, necessariamente, quem age na próxima ação.",
   "reqList.head.date.hint":
@@ -128,7 +128,7 @@ export const pt = {
   "reqList.col.rounds": "Programações",
   "reqList.open": "Abrir o pedido",
   "reqList.col.next": "Próximo passo",
-  "reqList.col.quotes": "Consultas",
+  "reqList.col.quotes": "Pre-orders",
   "reqList.next.new": "Analisar a solicitação",
   "reqList.next.rfq": "Abrir a cotação com fornecedores",
   "reqList.next.quotes": "Aguardando a cotação dos fornecedores",

@@ -6,21 +6,21 @@
  * "Gestão da consulta e ajuste dos containers"). Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "consultaDesk.title": "Gestão das consultas",
-  "consultaDesk.filter": "Consulta",
-  "consultaDesk.all": "Todas as consultas",
-  "consultaDesk.consultaN": "Consulta nº {n}",
+  "consultaDesk.title": "Gestão das Pre-orders",
+  "consultaDesk.filter": "Pre-order",
+  "consultaDesk.all": "Todas as Pre-orders",
+  "consultaDesk.consultaN": "Pre-order nº {n}",
   "consultaDesk.columns": "Colunas",
   "consultaDesk.summary": "{n} produto(s) · {cartons} cx · {cbm} m³",
   "consultaDesk.containersN": "{n} × {type}",
   "consultaDesk.col.group": "Escolha",
   "consultaDesk.col.chosen": "Escolhido",
   "consultaDesk.byDate": "Containers por data",
-  "consultaDesk.open": "Abrir a consulta",
+  "consultaDesk.open": "Abrir a Pre-order",
   "consultaDesk.pickToAdjust":
-    "Escolha uma consulta no filtro para mudar a data da 1ª programação e o intervalo de todos os itens dela.",
-  "consultaDesk.empty": "Nenhum produto nesta consulta.",
-  "consultaDesk.col.consulta": "Consulta",
+    "Escolha uma Pre-order no filtro para mudar a data da 1ª programação e o intervalo de todos os itens dela.",
+  "consultaDesk.empty": "Nenhum produto nesta Pre-order.",
+  "consultaDesk.col.consulta": "Pre-order",
   "consultaDesk.col.supplier": "Supplier",
   "consultaDesk.col.product": "Produto",
   "consultaDesk.col.status": "Situação",
@@ -41,7 +41,7 @@ export const pt = {
   "consultaSchedule.apply": "Aplicar",
   "consultaSchedule.applying": "Aplicando…",
   "consultaSchedule.hint":
-    "Muda as datas das programações de todos os itens da consulta, sem mudar as quantidades, para os containers saírem juntos. O fornecedor é avisado, mas a resposta e a aprovação de cada item continuam; o de entrega única fica como está.",
+    "Muda as datas das programações de todos os itens da Pre-order, sem mudar as quantidades, para os containers saírem juntos. O fornecedor é avisado, mas a resposta e a aprovação de cada item continuam; o de entrega única fica como está.",
   "consultaSchedule.saved":
     "Datas gravadas: {n} item(ns) mudaram, com a resposta e a aprovação mantidas ({single} de entrega única ficaram como estavam).",
   "consultaContainers.share": "% do container",

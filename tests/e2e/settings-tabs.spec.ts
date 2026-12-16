@@ -28,7 +28,7 @@ test("Configurações em abas: um assunto por aba, um Salvar para todas e o camp
   // As sete abas, na ordem; as do Sankhya e o botão das Formas de pagamento
   // saíram desta tela.
   await expect(page.locator("[data-tab-bar] [data-tab]")).toHaveText([
-    "Book e consulta",
+    "Book e Pre-order",
     "Encomendas e vendas",
     "Pedido e produção",
     "Entrega e containers",

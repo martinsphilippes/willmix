@@ -51,7 +51,7 @@ export const pt = {
   "strategy.line.choose": "O que fazer com este produto?",
   "strategy.option.skip": "Não enviar agora",
   "strategy.choice.quote_last": "Cotar com o fornecedor da última compra",
-  "strategy.option.lastHint": "A consulta vai só para {name}.",
+  "strategy.option.lastHint": "A Pre-order vai só para {name}.",
   "strategy.option.directHint":
     "Sem consulta: vai para a aprovação da Diretoria de compras e depois vira o pedido de compra.",
   "strategy.option.noHistory":
@@ -74,14 +74,14 @@ export const pt = {
   "strategy.recipients.logins": "{n} login(s)",
   "strategy.recipients.ok": "Apto: recebe e responde no portal",
   "strategy.recipients.lastBadge": "Última compra",
-  "strategy.issue.not_quote_type": "Tipo de parceiro que não recebe consulta.",
+  "strategy.issue.not_quote_type": "Tipo de parceiro que não recebe Pre-order.",
   "strategy.issue.inactive": "Cadastro inativo: reative o parceiro.",
   "strategy.issue.type_inactive":
     "O tipo de parceiro está desativado (Tipos e acessos).",
   "strategy.issue.no_login":
     "Sem login ativo: gere o login de acesso no cadastro do parceiro.",
   "strategy.issue.no_quotes_screen":
-    "A tela Consulta está fechada no perfil do tipo (Gestão de telas).",
+    "A tela Pre-order está fechada no perfil do tipo (Gestão de telas).",
   "strategy.warning.no_email": "Login sem e-mail: o aviso fica só no portal.",
   "strategy.issue.fix": "Abrir o cadastro",
   "strategy.review": "Revisar o envio ({n})",
@@ -107,7 +107,7 @@ export const pt = {
   "strategy.tabs.waiting": "Esperando estratégia",
   "strategy.tabs.open": "Em andamento",
   "strategy.tabs.sent": "Enviadas",
-  "strategy.sent.col.what": "Consulta",
+  "strategy.sent.col.what": "Pre-order",
   "strategy.sent.col.items": "Itens",
   "strategy.sent.col.requests": "Solicitações",
   "strategy.sent.col.products": "Produtos",
@@ -122,7 +122,7 @@ export const pt = {
   "strategy.sends.one": "Envio nº {n}",
   "strategy.sends.ok": "Todos receberam",
   "strategy.sends.failures": "{n} sem receber",
-  "strategy.sends.closed": "{n} sem receber (consulta encerrada)",
+  "strategy.sends.closed": "{n} sem receber (Pre-order encerrada)",
   "strategy.sends.lines": "{n} produto(s)",
   "strategy.send.title": "Envio nº {n} da Estratégia de Compra",
   "strategy.send.subtitle":
@@ -139,7 +139,7 @@ export const pt = {
   "strategy.send.logins":
     "Aviso no portal para {n} login(s). E-mail e WhatsApp ainda simulados (provedor pendente).",
   "strategy.send.quote": "Consulta de compra nº {n}",
-  "strategy.send.openQuote": "Abrir a consulta",
+  "strategy.send.openQuote": "Abrir a Pre-order",
   "strategy.send.direct":
     "Pedido direto: esperando a aprovação da Diretoria de compras.",
   "strategy.send.lineError": "Não foi enviado: {error}",
@@ -154,7 +154,7 @@ export const pt = {
   "strategy.error.strategy_send_no_ok_recipient":
     "Produto sem destinatário apto: escolha outro parceiro.",
   "strategy.error.strategy_recipient_type":
-    "Só Fornecedor, Trading, Supplier e Factory recebem a consulta.",
+    "Só Fornecedor, Trading, Supplier e Factory recebem a Pre-order.",
   "strategy.error.strategy_send_not_found": "Envio não encontrado.",
   "strategy.error.strategy_line_duplicated":
     "O mesmo produto apareceu duas vezes no envio.",

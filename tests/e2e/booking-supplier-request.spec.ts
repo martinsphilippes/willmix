@@ -810,7 +810,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await orderSummary.locator("[data-inquiry-order-open]").click();
   await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
   await expect(page.locator("h1").first()).toContainText(
-    "Confirmar o pedido da consulta",
+    "Confirmar o pedido da Pre-order",
   );
   const orderLine = page.locator(`[data-inquiry-order-line="${requestId}"]`);
   await expect(orderLine.locator("input[type=checkbox]")).toBeChecked();

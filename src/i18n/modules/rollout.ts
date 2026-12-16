@@ -32,9 +32,9 @@ export const pt = {
   "rollout.area.books": "Books",
   "rollout.area.books.hint":
     "Books e Seleção de itens; para o fornecedor, Meus books e Importar book.",
-  "rollout.area.inquiry": "Consulta",
+  "rollout.area.inquiry": "Pre-order",
   "rollout.area.inquiry.hint":
-    "Consultas (negociação, amostragem, convites de book) e a criação do pedido.",
+    "Pre-orders (negociação, amostragem, convites de book) e a criação do pedido.",
   "rollout.area.productRegistration": "Cadastrar produto",
   "rollout.area.productRegistration.hint":
     "O cadastro do produto do book, enviado ao Sankhya.",

@@ -7,17 +7,17 @@ export const pt = {
   "productRegistration.sankhya.title": "Campos e listas do Sankhya",
   "tasks.group.product_registration": "Cadastrar produto",
   "nav.productRegistration": "Cadastrar produto",
-  "productRegistration.task.title": "Cadastrar o produto: consulta nº {n}",
+  "productRegistration.task.title": "Cadastrar o produto: Pre-order nº {n}",
   "productRegistration.task.detail": "{product}",
   "productRegistration.task.videoTitle":
-    "Assistir o vídeo do item: consulta nº {n}",
+    "Assistir o vídeo do item: Pre-order nº {n}",
   "tasks.group.product_registration_video": "Vídeo do item a assistir",
   "productRegistration.title": "Cadastrar produto",
   "productRegistration.subtitle":
-    "Produtos aprovados na consulta (vindos do book) para cadastrar no Sankhya, com tudo o que foi preenchido no processo.",
+    "Produtos aprovados na Pre-order (vindos do book) para cadastrar no Sankhya, com tudo o que foi preenchido no processo.",
   "productRegistration.tab.open": "A cadastrar",
   "productRegistration.tab.done": "Cadastrados",
-  "productRegistration.col.quote": "Consulta",
+  "productRegistration.col.quote": "Pre-order",
   "productRegistration.col.product": "Produto",
   "productRegistration.col.supplier": "Fornecedor",
   "productRegistration.col.book": "Book",
@@ -75,14 +75,14 @@ export const pt = {
   "productRegistration.next.wait_sample": "Esperar a amostra",
   "productRegistration.origin.book": "Book nº {number}",
   "productRegistration.origin.quote": "Cotação de compra",
-  "productRegistration.inquiry.back": "← Todas as consultas",
-  "productRegistration.inquiry.title": "Consulta nº {number}",
+  "productRegistration.inquiry.back": "← Todas as Pre-orders",
+  "productRegistration.inquiry.title": "Pre-order nº {number}",
   "productRegistration.inquiry.registeredOf": "{done} de {total}",
-  "productRegistration.inquiry.openInquiry": "Abrir a consulta",
-  "productRegistration.inquiry.open": "Ver os produtos da consulta",
+  "productRegistration.inquiry.openInquiry": "Abrir a Pre-order",
+  "productRegistration.inquiry.open": "Ver os produtos da Pre-order",
   "productRegistration.back": "Voltar para Cadastrar produto",
-  "productRegistration.detail.title": "Cadastrar produto · consulta nº {n}",
-  "productRegistration.detail.quote": "Abrir a consulta",
+  "productRegistration.detail.title": "Cadastrar produto · Pre-order nº {n}",
+  "productRegistration.detail.quote": "Abrir a Pre-order",
   "productRegistration.detail.book": "Book nº {n}",
   "productRegistration.detail.intro":
     "Os campos são os do cadastro do produto no Sankhya (aba Compras) e os da planilha de cadastro. O que o processo já tem (book, seleção, negociação, amostra e fornecedor) vem preenchido: confira e complete.",
@@ -105,7 +105,7 @@ export const pt = {
     "Este produto tem {n} variações. O cadastro acima é o do produto pai e vale para todas; ao cadastrar, cada variação vira um produto filho no Sankhya, com a variação no fim da descrição e a cor solicitada e o Pantone dela.",
   "productRegistration.family.fillHint":
     "A cor solicitada ou o Pantone desta variação não veio pronto da Seleção (ou não está na lista do Sankhya): escolha abaixo.",
-  "productRegistration.family.col.number": "Consulta",
+  "productRegistration.family.col.number": "Pre-order",
   "productRegistration.family.col.variation": "Variação",
   "productRegistration.family.col.description": "Descrição do filho",
   "productRegistration.family.col.product": "Produto",
@@ -118,7 +118,7 @@ export const pt = {
     "Cadastrar pelo produto pai ({n} variações)",
   "productRegistration.family.badge": "Produto pai: {n} variações",
   "productRegistration.error.registration_family_missing":
-    "Este produto não tem outras variações na consulta para cadastrar pelo produto pai.",
+    "Este produto não tem outras variações na Pre-order para cadastrar pelo produto pai.",
   "productRegistration.send": "Gravar e enviar ao Sankhya",
   "productRegistration.pending": "Gravando…",
   "productRegistration.savedAt": "Rascunho gravado em {date}",
@@ -181,7 +181,7 @@ export const pt = {
   "productRegistration.photos.none": "Sem foto no item.",
   "productRegistration.exists.title": "Já existe no catálogo?",
   "productRegistration.exists.hint":
-    "Se o produto já existe no cadastro, associe a consulta a ele em vez de cadastrar de novo.",
+    "Se o produto já existe no cadastro, associe a Pre-order a ele em vez de cadastrar de novo.",
   "productRegistration.map.title": "Campos no Sankhya",
   "productRegistration.map.intro":
     'De-para entre os campos desta tela e as colunas da TGFPRO. Os campos padrão já são conhecidos; os personalizados (AD_) são achados no dicionário do Sankhya pela descrição. Corrija a coluna de um campo ou digite "-" para não enviá-lo.',
@@ -212,7 +212,7 @@ export const pt = {
   "productRegistration.error.registration_column_invalid":
     'Coluna inválida: use letras, números e "_" (ou "-" para não enviar).',
   "productRegistration.error.not_found":
-    "Consulta não encontrada ou ainda não aprovada.",
+    "Pre-order não encontrada ou ainda não aprovada.",
   "productRegistration.groupFallback":
     "Sem a lista de grupos do Sankhya agora: escolha a linha do portal (o grupo dela vai ao Sankhya).",
   "productRegistration.groupInfo.group": "Grupo",
@@ -475,7 +475,7 @@ export const pt = {
   "productRegistration.video.busy":
     "Você já está assistindo outro vídeo (em outra aba ou outro computador). Feche-o antes de dar o play neste.",
   "productRegistration.video.busyOther":
-    "Você já está assistindo o vídeo da consulta nº {n} (em outra aba ou outro computador). Feche-o antes de dar o play neste.",
+    "Você já está assistindo o vídeo da Pre-order nº {n} (em outra aba ou outro computador). Feche-o antes de dar o play neste.",
   "productRegistration.video.hidden":
     "O vídeo pausou porque a janela saiu da tela.",
   "productRegistration.video.failed":

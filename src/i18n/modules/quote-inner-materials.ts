@@ -18,7 +18,7 @@ export const pt = {
   // Cotação: o fornecedor
   "quote.notice.title": "Atualização da ficha do produto",
   "quote.notice.body":
-    "Nesta consulta, solicitamos novamente os dados técnicos para atualizar as informações dos produtos da Wellmix. Informe os dados do produto e da embalagem que serão fornecidos.",
+    "Nesta Pre-order, solicitamos novamente os dados técnicos para atualizar as informações dos produtos da Wellmix. Informe os dados do produto e da embalagem que serão fornecidos.",
   "quote.terms.title": "Termos comerciais",
   "quote.f.master": "Peças por caixa master",
   "quote.f.code": "Código na fábrica",
@@ -43,7 +43,7 @@ export const pt = {
   "quote.material.placeholder": "Buscar material cadastrado",
   "quote.material.empty": "Nenhum material encontrado.",
   "quote.material.missing":
-    "Não achou o material? Fale com a Wellmix pela conversa da consulta.",
+    "Não achou o material? Fale com a Wellmix pela conversa da Pre-order.",
   "quote.material.legacy":
     "Material digitado antes: {text}. Escolha no catálogo.",
   "quote.material.remove": "Tirar {name}",
@@ -52,7 +52,7 @@ export const pt = {
     "Escolha o material na lista do catálogo.",
   "quote.error.quote_inner_invalid":
     "Informe as peças por inner com um número inteiro maior que zero.",
-  "quote.error.quote_item_not_found": "Produto não encontrado na consulta.",
+  "quote.error.quote_item_not_found": "Produto não encontrado na Pre-order.",
   // Cotação: a Wellmix define o inner
   "quote.inner.col": "Inner exigido",
   "quote.inner.required": "{n} peças por inner (exigência do cliente)",
@@ -73,11 +73,11 @@ export const pt = {
   "quote.inner.setBy": "Definida pela Wellmix em {date}.",
   "quote.notice.inner":
     "Caixa inner definida. Os fornecedores já veem a exigência; quem já respondeu pode corrigir no prazo.",
-  "tasks.group.purchase_quote_inner": "Caixa inner da consulta a definir",
+  "tasks.group.purchase_quote_inner": "Caixa inner da Pre-order a definir",
   // Catálogo de materiais
   "materials.title": "Materiais",
   "materials.subtitle":
-    "A lista que o fornecedor escolhe na ficha técnica da consulta, sem texto livre. É a lista de composições do Sankhya, a mesma do Cadastrar produto: incluir ou corrigir um material é no Sankhya.",
+    "A lista que o fornecedor escolhe na ficha técnica da Pre-order, sem texto livre. É a lista de composições do Sankhya, a mesma do Cadastrar produto: incluir ou corrigir um material é no Sankhya.",
   "materials.col.code": "Código",
   "materials.col.name": "Material",
   "materials.col.status": "Situação",
@@ -96,7 +96,7 @@ export const pt = {
     "Só o administrador ou o Cadastro atualizam a lista.",
   "action.materials.manage": "Manter o catálogo de materiais",
   "action.desc.materials.manage":
-    "Atualizar pelo Sankhya a lista de materiais (composições) que o fornecedor escolhe na ficha técnica da consulta.",
+    "Atualizar pelo Sankhya a lista de materiais (composições) que o fornecedor escolhe na ficha técnica da Pre-order.",
 };
 
 export const en: Record<keyof typeof pt, string> = {

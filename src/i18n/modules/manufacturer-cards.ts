@@ -5,16 +5,16 @@
 export const pt = {
   "card.title": "Cartão do fabricante",
   "card.hint":
-    "Obrigatório para enviar a consulta: mostra quem fabrica o produto. Só a Wellmix vê; o cliente nunca.",
+    "Obrigatório para enviar a Pre-order: mostra quem fabrica o produto. Só a Wellmix vê; o cliente nunca.",
   "card.missing":
-    "Envie o cartão do fabricante (ou escolha um já enviado) para poder enviar a consulta.",
+    "Envie o cartão do fabricante (ou escolha um já enviado) para poder enviar a Pre-order.",
   "card.add": "Enviar cartão do fabricante",
   "card.adding": "Enviando o cartão…",
-  "card.added": "Cartão enviado e confirmado nesta consulta.",
-  "card.confirmed": "Cartão confirmado nesta consulta.",
+  "card.added": "Cartão enviado e confirmado nesta Pre-order.",
+  "card.confirmed": "Cartão confirmado nesta Pre-order.",
   "card.saved": "Dados do cartão salvos.",
-  "card.use": "Usar este cartão nesta consulta",
-  "card.current": "Confirmado nesta consulta",
+  "card.use": "Usar este cartão nesta Pre-order",
+  "card.current": "Confirmado nesta Pre-order",
   "card.factory": "Fábrica",
   "card.middleman": "Possível intermediário (sem endereço de fábrica)",
   "card.unread": "Não lido: confira os dados",
@@ -36,13 +36,13 @@ export const pt = {
   "card.edit": "Corrigir dados do cartão",
   "card.save": "Salvar dados do cartão",
   "card.supplier": "Fornecedor",
-  "card.quotes": "Confirmado em {n} consulta(s)",
+  "card.quotes": "Confirmado em {n} Pre-order(s)",
   "card.productTitle": "Cartões do fabricante",
   "card.productHint":
-    "Quem fabrica este produto, por fornecedor. O cartão que vem na planilha da ficha técnica entra sozinho na consulta; o fornecedor pode trocar.",
+    "Quem fabrica este produto, por fornecedor. O cartão que vem na planilha da ficha técnica entra sozinho na Pre-order; o fornecedor pode trocar.",
   "card.productNone": "Nenhum cartão enviado ainda.",
   "quoteSheet.error.manufacturer_card_required":
-    "Falta o cartão do fabricante: envie ou escolha um no quadro “Cartão do fabricante” para enviar a consulta.",
+    "Falta o cartão do fabricante: envie ou escolha um no quadro “Cartão do fabricante” para enviar a Pre-order.",
 };
 
 export const en: Record<keyof typeof pt, string> = {

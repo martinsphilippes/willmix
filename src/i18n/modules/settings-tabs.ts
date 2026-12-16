@@ -7,7 +7,7 @@ export const pt = {
   "nav.paymentConditions": "Condições de pagamento",
   "nav.sankhya": "Integração Sankhya",
   "settingsTabs.label": "Assuntos das Configurações",
-  "settingsTabs.tab.book": "Book e consulta",
+  "settingsTabs.tab.book": "Book e Pre-order",
   "settingsTabs.tab.sales": "Encomendas e vendas",
   "settingsTabs.tab.order": "Pedido e produção",
   "settingsTabs.tab.delivery": "Entrega e containers",
@@ -16,7 +16,7 @@ export const pt = {
   "settingsTabs.tab.access": "Acesso e manutenção",
   "settingsTabs.saveHint": "Salva as configurações de todas as abas.",
   "settingsTabs.group.book": "Book",
-  "settingsTabs.group.inquiry": "Consulta",
+  "settingsTabs.group.inquiry": "Pre-order",
   "settingsTabs.group.demands": "Encomendas",
   "settingsTabs.group.purchaseQuote": "Cotação de compra",
   "settingsTabs.group.sale": "Venda e pós-venda",
@@ -50,7 +50,7 @@ export const pt = {
     'Não: o "NCM validado" do pedido fecha sozinho com o NCM que o produto trouxe do book. Sim: o NCM é validado de novo no pedido.',
   "orderRecheck.settings.moq": "Fornecedor reconfirma MOQ e prazo no pedido",
   "orderRecheck.settings.moqHint":
-    "Não: o MOQ e o prazo de produção do pedido fecham sozinhos com a resposta do fornecedor na consulta. Sim: o fornecedor confirma de novo no pedido.",
+    "Não: o MOQ e o prazo de produção do pedido fecham sozinhos com a resposta do fornecedor na Pre-order. Sim: o fornecedor confirma de novo no pedido.",
 };
 
 export const en: Record<keyof typeof pt, string> = {

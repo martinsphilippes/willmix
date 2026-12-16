@@ -5,15 +5,15 @@
  */
 export const pt = {
   "bookingLots.error.book_supplier_required":
-    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a consulta. A consulta nunca vai para a Factory por falta dele.",
+    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a Pre-order. A Pre-order nunca vai para a Factory por falta dele.",
   "supplierRequests.error.book_supplier_required":
-    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a consulta. A consulta nunca vai para a Factory por falta dele.",
+    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a Pre-order. A Pre-order nunca vai para a Factory por falta dele.",
   "quote.error.book_supplier_required":
-    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a consulta. A consulta nunca vai para a Factory por falta dele.",
+    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a Pre-order. A Pre-order nunca vai para a Factory por falta dele.",
   "strategy.error.book_supplier_required":
-    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a consulta. A consulta nunca vai para a Factory por falta dele.",
+    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a Pre-order. A Pre-order nunca vai para a Factory por falta dele.",
   "supplierPrimacy.error.book_supplier_required":
-    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a consulta. A consulta nunca vai para a Factory por falta dele.",
+    "O book precisa do Supplier (o Fornecedor, dono do book) para fechar e para abrir a Pre-order. A Pre-order nunca vai para a Factory por falta dele.",
   "bookingLots.error.book_factory_unauthorized":
     "O responsável pelo book é uma Factory sem autorização da Wellmix. Autorize a Factory neste book (ou no item) ou escolha o Supplier.",
   "supplierRequests.error.book_factory_unauthorized":
@@ -61,15 +61,15 @@ export const pt = {
   "supplierPrimacy.error.factory_invalid": "Este cadastro não é uma Factory.",
   "supplierPrimacy.task.title": "Criar o login do Supplier {name}",
   "supplierPrimacy.task.detail":
-    "Books nº {books}: sem o login, o book não fecha e a consulta não sai.",
+    "Books nº {books}: sem o login, o book não fecha e a Pre-order não sai.",
   "tasks.group.supplier_login": "Login do Supplier a criar",
   "strategy.issue.factory_unauthorized":
     "Factory sem autorização da Wellmix para este produto",
   "supplierPrimacy.settings.label": "Criar o login do Supplier sozinho",
   "supplierPrimacy.settings.hint":
-    "Não (padrão): Supplier sem login trava o fechamento do book e a consulta, e o administrador cria o login. Sim: nessa hora, o portal cria o login pelo e-mail do cadastro e manda o e-mail para definir a senha.",
+    "Não (padrão): Supplier sem login trava o fechamento do book e a Pre-order, e o administrador cria o login. Sim: nessa hora, o portal cria o login pelo e-mail do cadastro e manda o e-mail para definir a senha.",
   "supplierPrimacy.alert.noLogin":
-    "Supplier do book sem acesso ao portal: o book não fecha e a consulta não sai até o login existir.",
+    "Supplier do book sem acesso ao portal: o book não fecha e a Pre-order não sai até o login existir.",
   "supplierPrimacy.alert.noSupplier":
     "Book sem Supplier: só fecha com ele. Quem age do lado do fornecedor é o Supplier; a Factory só com autorização.",
   "supplierPrimacy.alert.factoryPartner":

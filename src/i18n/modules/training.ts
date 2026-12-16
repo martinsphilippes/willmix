@@ -18,7 +18,7 @@ export const pt = {
   "training.lang.zh": "中文 · legenda em português",
   "training.hub.title": "Cursos do portal",
   "training.hub.about":
-    "Vídeos com a tela de verdade, prática e quiz: Equipe (do Book à Consulta), Cadastrar produto, Fornecedor (também em chinês) e Despachante.",
+    "Vídeos com a tela de verdade, prática e quiz: Equipe (do Book à Pre-order), Cadastrar produto, Fornecedor (também em chinês) e Despachante.",
   "training.hub.lang.pt": "Português",
   "training.hub.lang.zh": "中文",
   "training.settings.group": "Treinamento do Portal",
@@ -30,9 +30,9 @@ export const pt = {
   "training.course.boas-vindas.title": "Boas-vindas ao Portal Wellmix",
   "training.course.boas-vindas.about":
     "Para todos: o que é o portal, para que serve, o que você ganha e como se localizar nas telas.",
-  "training.course.equipe.title": "Equipe: do Book à Consulta",
+  "training.course.equipe.title": "Equipe: do Book à Pre-order",
   "training.course.equipe.about":
-    "Para quem trabalha o book e a consulta: importar, fechar, selecionar itens e acompanhar a consulta até o pedido.",
+    "Para quem trabalha o book e a Pre-order: importar, fechar, selecionar itens e acompanhar a Pre-order até o pedido.",
   "training.course.cadastro.title": "Cadastrar produto",
   "training.course.cadastro.about":
     "Para o time de cadastro e o comprador: completar a ficha do produto aprovado e enviar ao Sankhya.",

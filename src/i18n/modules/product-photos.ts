@@ -5,7 +5,7 @@
 export const pt = {
   "productPhotos.sheet.title": "Fotos da ficha mestre",
   "productPhotos.sheet.hint":
-    "Estas 5 fotos completam a ficha mestre. Pedidos e consultas deste produto já usam as fotos daqui e não pedem de novo.",
+    "Estas 5 fotos completam a ficha mestre. Pedidos e Pre-orders deste produto já usam as fotos daqui e não pedem de novo.",
   "productPhotos.sheet.status": "{done} de {total} enviadas",
   "productPhotos.sheet.missing": "Falta enviar",
   "productSheet.photosLink": "Ver quais faltam",

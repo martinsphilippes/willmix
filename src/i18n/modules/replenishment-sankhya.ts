@@ -27,11 +27,11 @@ export const pt = {
     "Escolher a estratégia de compra: cotar com o fornecedor da Pre-order (já vem marcado) e com outros fornecedores. Quem faz: o Comprador.",
   "repSnk.next.strategyOpen": "Abrir a Estratégia de compra",
   "repSnk.next.inStrategy":
-    "A estratégia de compra já foi escolhida. Acompanhe a cotação até a Consulta e o pedido.",
+    "A estratégia de compra já foi escolhida. Acompanhe a cotação até a Pre-order e o pedido.",
   "repSnk.next.inStrategyOpen": "Ver na Estratégia de compra",
   "repSnk.next.ordered": "O pedido de compra já foi gerado.",
   "repSnk.next.flow":
-    "Caminho: Reposição → Estratégia de compra → Cotação → Consulta → Pedido. No Sankhya, a Pre-order vira pedido (1101) quando o pedido sai.",
+    "Caminho: Reposição → Estratégia de compra → Cotação → Pre-order → Pedido. No Sankhya, a Pre-order vira pedido (1101) quando o pedido sai.",
   "repSnk.suppliers.title": "Fornecedores",
   "repSnk.suppliers.hint":
     "O da Pre-order primeiro (o principal); depois os do cadastro do produto. Eles conversam sobre esta reposição, sem abrir esta tela.",

@@ -90,7 +90,7 @@ test("preço por cor, mudança na Consulta e Seleção refeita", async ({
   await page.click("[data-selection-submit]");
   await page.waitForURL(/[?&]revised=/);
   await expect(page.locator("body")).toContainText(
-    "Consulta atualizada pela revisão da Seleção",
+    "Pre-order atualizada pela revisão da Seleção",
   );
 
   // 4. Variação e arte no item, sem cancelar (dono, 10/12/2026).
