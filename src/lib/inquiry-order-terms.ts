@@ -110,6 +110,22 @@ export const deliveryFromEtd = (etd: string): InquiryOrderDelivery => {
 };
 
 /**
+ * A condição prioritária do Supplier (dono, 16/12/2026): até o Sankhya ter o
+ * campo próprio, a mais usada nos pedidos dele (`byUse`, da mais para a menos
+ * usada) que ainda está ativa (`active`; lista vazia = não conferir); sem
+ * nenhuma, a padrão da Integração.
+ */
+export function preferredPaymentCode(
+  byUse: readonly string[] | null | undefined,
+  active: readonly string[],
+  fallback: string | null,
+): string | null {
+  return (
+    byUse?.find((code) => !active.length || active.includes(code)) ?? fallback
+  );
+}
+
+/**
  * O que a tela mostra de início: o que já se sabe da consulta (moeda,
  * incoterm, origem, datas das entregas) e, quando há, os códigos do último
  * pedido do fornecedor no Sankhya.
@@ -127,13 +143,14 @@ export function defaultTerms(input: {
   replenishment: boolean;
   /** A consulta veio de encomenda de cliente. */
   customerOrder?: boolean;
+  /** O comprador: quem abriu a tela (CODVEND do login; dono, 16/12/2026).
+   * Sem código, em branco (obrigatório para ir ao Sankhya). */
   buyerCode: string | null;
+  /** A condição prioritária do Supplier (por ora, a mais usada nos pedidos
+   * dele; dono, 16/12/2026) ou a padrão da Integração. */
   paymentCode: string | null;
   last?: Partial<
-    Pick<
-      InquiryOrderTerms,
-      "buyerCode" | "paymentCode" | "brokerCode" | "portCode" | "incoterm"
-    >
+    Pick<InquiryOrderTerms, "brokerCode" | "portCode" | "incoterm">
   > | null;
 }): InquiryOrderTerms {
   const text = (n: number | null) =>
@@ -142,8 +159,8 @@ export function defaultTerms(input: {
     ? input.roundDates
     : [addDays(input.today, Math.max(0, input.leadTimeDays ?? 0))];
   return {
-    buyerCode: input.last?.buyerCode || input.buyerCode || "",
-    paymentCode: input.last?.paymentCode || input.paymentCode || "",
+    buyerCode: input.buyerCode || "",
+    paymentCode: input.paymentCode || "",
     currency: input.orderCurrency,
     fxRate: text(input.fxRate),
     originCurrency: input.originCurrency ?? input.orderCurrency,

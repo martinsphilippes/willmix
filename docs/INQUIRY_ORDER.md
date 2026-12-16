@@ -102,18 +102,18 @@ Vale por cima das seções 3 e 5 onde diferem. O técnico do Sankhya entregou o 
 
 A página `/app/supplier-requests/<id>/order` ganhou o quadro **Dados do pedido**, antes dos itens:
 
-| Campo                                      | Vai ao Sankhya como                                                                  | De onde vem o que aparece                                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Comprador                                  | `CODVEND`                                                                            | último pedido do fornecedor no Sankhya; senão o código de vendedor de quem está logado; senão as Configurações |
-| Tipo de negociação                         | `CODTIPVENDA`                                                                        | último pedido do fornecedor; senão as Configurações                                                            |
-| Despachante                                | `AD_CODDESPACHANTE`                                                                  | último pedido do fornecedor                                                                                    |
-| Porto de embarque                          | `AD_PORTOEMBARQUE`                                                                   | último pedido do fornecedor                                                                                    |
-| Incoterm                                   | `AD_INCOTERM` (e `CIF_FOB`)                                                          | a consulta                                                                                                     |
-| Moeda do pedido e taxa em R$               | `CODMOEDA`, `VLRMOEDA`                                                               | moeda das Configurações do Sankhya e o câmbio do dia do portal                                                 |
-| Taxa da moeda de origem                    | `AD_CODMOEDAORIG`, `AD_VLRMOEDAORIG`                                                 | a moeda do preço negociado (não se troca) e o câmbio do dia; 1 se for a mesma                                  |
-| É reposição?                               | `AD_REPOSICAO`                                                                       | Sim quando a consulta veio só de reposição                                                                     |
-| Observação                                 | `OBSERVACAO`                                                                         | digitada (vai depois de "Portal Wellmix: pedido #N · consulta nº X")                                           |
-| Por entrega: ETD, ETA, previsão na Wellmix | `AD_DTETD`/`AD_DTETDORIG`, `AD_DTETA`/`AD_DTETAORIG`, `DTPREVENT`/`AD_DTPREVWELLMIX` | ETD = data da entrega na programação (ou hoje + prazo); ETA = ETD + 50 dias; Wellmix = ETA + 10 dias           |
+| Campo                                      | Vai ao Sankhya como                                                                  | De onde vem o que aparece                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Comprador                                  | `CODVEND`                                                                            | quem abriu a tela (código de vendedor da ficha da pessoa); sem código, em branco e obrigatório (seção 16) |
+| Tipo de negociação                         | `CODTIPVENDA`                                                                        | a condição mais usada nos pedidos do fornecedor; senão as Configurações (seção 16)                        |
+| Despachante                                | `AD_CODDESPACHANTE`                                                                  | último pedido do fornecedor                                                                               |
+| Porto de embarque                          | `AD_PORTOEMBARQUE`                                                                   | último pedido do fornecedor                                                                               |
+| Incoterm                                   | `AD_INCOTERM` (e `CIF_FOB`)                                                          | a consulta                                                                                                |
+| Moeda do pedido e taxa em R$               | `CODMOEDA`, `VLRMOEDA`                                                               | moeda das Configurações do Sankhya e o câmbio do dia do portal                                            |
+| Taxa da moeda de origem                    | `AD_CODMOEDAORIG`, `AD_VLRMOEDAORIG`                                                 | a moeda do preço negociado (não se troca) e o câmbio do dia; 1 se for a mesma                             |
+| É reposição?                               | `AD_REPOSICAO`                                                                       | Sim quando a consulta veio só de reposição                                                                |
+| Observação                                 | `OBSERVACAO`                                                                         | digitada (vai depois de "Portal Wellmix: pedido #N · consulta nº X")                                      |
+| Por entrega: ETD, ETA, previsão na Wellmix | `AD_DTETD`/`AD_DTETDORIG`, `AD_DTETA`/`AD_DTETAORIG`, `DTPREVENT`/`AD_DTPREVWELLMIX` | ETD = data da entrega na programação (ou hoje + prazo); ETA = ETD + 50 dias; Wellmix = ETA + 10 dias      |
 
 "Último pedido do fornecedor" é o pedido de compra (TOP 1101) mais recente dele no Sankhya, lido na abertura da tela, só com a execução ligada. Os códigos são digitados (número); os nomes não aparecem ainda (7.4).
 
@@ -319,3 +319,9 @@ O Sankhya mudou a estrutura dos pedidos: a etapa não é mais marcada pela TOP (
 No código, só mudou a TOP do pedido (`IMPORT_ORDER_FIXED.top`, de 1101 para 1100); a tela de criação do pedido mostra a TOP de lá. Pedidos já enviados na 1101 ficam como estão. Se a gravação der erro, o técnico pediu o retorno completo da chamada: a mensagem do Sankhya fica no registro do envio (`process_events`, evento `order:sankhya_send`) e na tela do pedido, com o "Enviar ao Sankhya de novo".
 
 A TOP do pedido de compra das Configurações → Integração Sankhya (`topOrder`, ainda 1101) é a da nota genérica, que o pedido de importação nunca usa (seção 13.3); não mudou.
+
+## 16. Comprador e condição de pagamento na tela de criação do pedido (dono, 16/12/2026; vale por cima)
+
+- **Comprador**: quem abriu a tela, pelo código de vendedor da ficha da pessoa (`users.sellerCode`, o CODVEND). Vale também sobre o rascunho salvo por outra pessoa. Sem código na ficha, o campo fica em branco e é obrigatório para ir ao Sankhya: escolhe-se na lista. Saíram o comprador do último pedido e o comprador fixo das Configurações como ponto de partida.
+- **Tipo de negociação (condição de pagamento)**: a condição prioritária do Supplier. O Sankhya ainda não tem esse campo (a `VW_AD_FORNECEDOR_WELL` não traz condição); até ele chegar pela API, é a condição mais usada nos pré-pedidos do fornecedor (TGFCAB na TOP do pedido de importação, `CODTIPVENDA` contado; no empate, a mais recente), desde que esteja entre as condições ativas; sem nenhuma, a padrão das Configurações (`preferredPaymentCode` em `src/lib/inquiry-order-terms.ts`, leitura em `lastSupplierTerms`). Quando o campo existir, troca-se só essa leitura.
+- Despachante, porto e incoterm seguem vindo do último pedido do fornecedor.
