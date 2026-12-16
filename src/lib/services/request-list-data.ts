@@ -52,6 +52,40 @@ export async function listedRequests(scope: Scope = {}): Promise<Request[]> {
   return (await activeRequests(scope)).filter(listedInRequests);
 }
 
+/**
+ * Vendas TS (dono, 16/12/2026; docs/FLOW_MENU.md, "Vendas TS"): as
+ * encomendas em andamento e, para o card "Pedido criado", as que viraram um
+ * pedido ainda em andamento (nem cancelado, nem encerrado). O pedido
+ * encerrado ou cancelado sai da tela.
+ */
+export async function salesTsRequests(scope: Scope = {}): Promise<Request[]> {
+  const store = getStore();
+  const [active, ordered] = await Promise.all([
+    listedRequests(scope),
+    store.list("requests", {
+      filter: { ...scoped(scope), status: "ORDERED" },
+      orderBy: "createdAt",
+      direction: "desc",
+    }),
+  ]);
+  const listed = ordered.filter((r) => listedInRequests(r) && r.orderId);
+  const orderIds = [...new Set(listed.map((r) => r.orderId!))];
+  const live = orderIds.length
+    ? new Set(
+        (
+          await listColumns(store, "orders", ["status"], {
+            filter: { id: orderIds },
+          })
+        )
+          .filter((o) => o.status !== "CANCELLED" && o.status !== "CLOSED")
+          .map((o) => o.id),
+      )
+    : new Set<string>();
+  return [...active, ...listed.filter((r) => live.has(r.orderId!))].sort(
+    (a, b) => b.createdAt.localeCompare(a.createdAt),
+  );
+}
+
 /** Ids dos pedidos cancelados (do cliente, quando há). */
 async function cancelledOrders(scope: Scope): Promise<string[]> {
   const rows = await listColumns(getStore(), "orders", ["status"], {
