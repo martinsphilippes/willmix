@@ -125,7 +125,7 @@ export function defaultTerms(input: {
   originRate: number | null;
   incoterm: string | null;
   replenishment: boolean;
-  /** A consulta veio de encomenda de cliente. */
+  /** A consulta veio de encomenda de Vendas TS (Trading encomenda). */
   customerOrder?: boolean;
   /** O comprador: quem abriu a tela (CODVEND do login; dono, 16/12/2026).
    * Sem código, em branco (obrigatório para ir ao Sankhya). */
@@ -156,9 +156,9 @@ export function defaultTerms(input: {
     portCode: input.last?.portCode ?? "",
     incoterm: input.incoterm || input.last?.incoterm || "",
     replenishment: input.replenishment,
-    // Encomenda: trading encomenda; reposição: conta e ordem (dono,
-    // 02/12/2026); o resto, normal. Quem cria o pedido pode trocar.
-    importType: input.customerOrder ? "T" : input.replenishment ? "C" : "N",
+    // Sempre Normal, menos a encomenda de Vendas TS, que é Trading
+    // encomenda (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção 18).
+    importType: input.customerOrder ? "T" : "N",
     commissionPct: "",
     commissionValue: "",
     note: "",

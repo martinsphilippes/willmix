@@ -403,6 +403,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
+  // Só um Comprador cria o pedido (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+  // seção 18): o administrador não; o Comprador abre a mesma tela.
+  const orderPageUrl = page.url();
+  await login(page, "operador@wellmix.com");
+  await page.goto(orderPageUrl);
   // Ocupação mínima para criar o pedido (docs/INQUIRY_ORDER.md, seção 14).
   await fillInquiryOrderContainer(page, requestId);
   await clickPastOccupancyGate(
@@ -410,10 +415,13 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator("[data-inquiry-order-submit]"),
   );
   await page.waitForURL(/[?&]created=/);
-  await page
+  const createdHref = await page
     .locator("[data-inquiry-order-created]")
     .getByRole("link", { name: "Abrir o pedido" })
-    .click();
+    .getAttribute("href");
+  // De volta ao administrador para o resto do caminho.
+  await login(page, "admin@wellmix.com");
+  await page.goto(createdHref!);
   await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   const orderUrl = page.url().split("?")[0];
   const orderNumber = (
@@ -1683,15 +1691,13 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-sku-item]")).toHaveCount(0);
   await expect(page.locator("[data-sku-in-sheet]")).toBeVisible();
   // Operador da Wellmix: "Etapas do pedido" só com as tarefas dele
-  // (docs/PURCHASE_ORDER.md, seção 2e). O pedido de compra é de quem o gerou
-  // (o administrador, responsável interno) e os itens do Embarque são do
-  // armador designado: nenhuma tarefa dele aqui, nem o card do Embarque.
+  // (docs/PURCHASE_ORDER.md, seção 2e). Desde 16/12/2026 só um Comprador
+  // cria o pedido (docs/INQUIRY_ORDER.md, seção 18): o operador do teste é o
+  // Comprador que o gerou e o responsável interno, e vê as tarefas dele.
   await login(page, "operador@wellmix.com");
   await openOrder(page, orderUrl);
   await expect(page.locator("[data-stage-mine-hint]")).toBeVisible();
-  await expect(page.locator("[data-stage-mine-empty]")).toBeVisible();
-  await expect(page.locator("[data-stage-row]")).toHaveCount(0);
-  await expect(page.locator("[data-stage-card]")).toHaveCount(0);
+  await expect(page.locator("[data-stage-mine-empty]")).toHaveCount(0);
   // O administrador continua com a linha do tempo inteira.
   await login(page, "admin@wellmix.com");
   await openOrder(page, orderUrl);
