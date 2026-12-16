@@ -39,7 +39,14 @@ export interface InquiryOrderLine {
   cbmPerCarton: number | null;
   quantity: number;
   /** Entregas da programação (nulo: entrega única). */
-  rounds: Array<{ index: number; date: string; quantity: number }> | null;
+  rounds: Array<{
+    index: number;
+    /** Data para mostrar (já formatada). */
+    date: string;
+    /** A data da entrega (AAAA-MM-DD), para a Composição somar e mostrar. */
+    expectedAt: string;
+    quantity: number;
+  }> | null;
   /** Com variações de cor, a divisão por entrega não muda aqui. */
   roundsLocked: boolean;
   scheduleKey: string;
@@ -141,7 +148,7 @@ export function InquiryOrderLines({
   const aligned = alignRoundsByDate(
     picked.map((l) => ({
       pieces: quantities(l),
-      dates: l.rounds?.map((r) => r.date) ?? [],
+      dates: l.rounds?.map((r) => r.expectedAt) ?? [],
     })),
   );
   const loads: RowLoad[] = picked.map((l, i) => ({

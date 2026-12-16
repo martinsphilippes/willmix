@@ -363,9 +363,11 @@ Todos os dados do pedido de importação vêm do processo, das Configurações e
 
 Compradores em 16/12/2026: no Sankhya, LUCAS BORGES (740), TAMIRIS CRISPIM (656), RUTE AGUIAR (679), GABRIEL SOUSA (681) e HELLEN SANTOS (641). No portal, a função Comprador está também em logins que não são Compradores no Sankhya, e Gabriel e Hellen não têm login com o código: o dono pediu que os dois lados fiquem iguais (acerto de cadastro, a fazer na Equipe).
 
-### 18.1 Ocupação em duas casas (dono, 16/12/2026)
+### 18.1 Ocupação arredondada, sem casas (dono, 16/12/2026)
 
-Em toda "Composição de containers" (Nova solicitação, carrinho, Seleção, Consulta e criação do pedido) a ocupação aparece com duas casas, arredondada ("99,996%" vira "100,00%"), e o mesmo arredondamento vale na trava: o container cheio é o que dá 100,00%, e o mínimo de 98% é conferido na ocupação arredondada (`roundShare` e `sharePercent` em `src/lib/container-composition.ts`). Antes o número era cortado para baixo e sem casas.
+Em toda "Composição de containers" (Nova solicitação, carrinho, Seleção, Consulta e criação do pedido) a ocupação aparece sem casas, **arredondada** ("99,5%" vira "100%"; antes era cortada para baixo, e 99,8% aparecia 99%), e o mesmo arredondamento vale na trava: o container cheio é o que dá 100%, e o mínimo de 98% é conferido na ocupação arredondada (97,5% já passa) (`roundShare` e `sharePercent` em `src/lib/container-composition.ts`). As duas casas, feitas antes no mesmo dia, saíram a pedido do dono.
+
+Na criação do pedido, a Composição recebe a data de cada programação no formato do banco (a tela mandava a data já formatada, e a Composição mostrava "Data inválida").
 
 ### 18.2 Compradores na Equipe (16/12/2026)
 
