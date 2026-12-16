@@ -121,6 +121,12 @@ Para a Wellmix, o card lê o histórico **direto do Sankhya**, na hora, pelo DbE
 - **Requisito no ERP:** o usuário do token do gateway precisa de acesso ao DbExplorer e às views (o documento diz que a chamada com o token do portal não foi testada pela Amplio). A view de compras por fornecedor (`VW_AD_PEDCOMPRA_ITEM_WELL`) ainda não é usada nesta tela.
 - Código: `src/lib/services/sankhya-customer-history.ts` (SQL e leitura), `src/app/api/purchase-history/sankhya/route.ts` (GET `?customer=&shown=` ou `&nunota=`), `src/components/sankhya-purchase-history.tsx` (o card). Testes: `tests/unit/sankhya-customer-history.test.ts`.
 
+### 9.1 Cada item uma vez: sem o pedido de reserva (técnico do Sankhya, 14/12/2026)
+
+A view traz o pedido de reserva e o pedido gerado dele, e a quantidade aparecia em dobro (caso validado: CJ 5 cortadores, 14406, cliente Hiper Diferente, pedido de 10/12 com 192 peças). Toda leitura da `VW_AD_PEDCLIENTE_ITEM_WELL` agora deixa de fora o item que gerou outro pedido (`ISNULL(ITEM_GEROU_OUTRO_PEDIDO, 'N') <> 'S'`; sem valor na coluna, o item conta): a lista de pedidos (a reserva que virou outro pedido some da lista), os itens, a visão Produto, a aba Análise (a estimativa de demanda não conta mais em dobro) e a base de vendas do Painel comercial (`customer_sales_monthly`, corrigida na próxima carga noturna ou no "Atualizar agora"). Se a view responder que não tem a coluna, a leitura roda de novo sem o filtro e avisa no log, para o histórico não parar (`src/lib/integrations/sankhya-pedcliente.ts`, `countOnce`).
+
+O preço unitário da visão Produto é o líquido da nota (`PRECO_UNITARIO_APOS_DESCONTO_BRL`): no mesmo pedido de 10/12, R$ 3,45 com 78,34% de desconto aparece como R$ 0,75. O preço antes do desconto e o desconto aparecem ao abrir o pedido (itens).
+
 ## 10. Produto do catálogo só para leitura (dono, 15/11/2026)
 
 Na Nova solicitação, ao escolher um produto do catálogo, nada da ficha se altera: descrição e especificação aparecem à direita da busca, só para ler, e o nome não se repete (fica no campo da busca). O servidor grava os textos da ficha (`productTexts` e `variantSpecificationText` em `src/lib/services/request-product-fill.ts`), ignorando o que vier diferente no formulário. Produto com nome de exemplo ("Produto novo XPTO") e produto fora do catálogo: os campos continuam editáveis.

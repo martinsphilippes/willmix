@@ -1,10 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import {
-  getStore,
-  type CustomerSalesLoad,
-  type User,
-} from "@/lib/db";
+import { getStore, type CustomerSalesLoad, type User } from "@/lib/db";
 import { ForbiddenError } from "@/lib/auth/permissions";
 import {
   SankhyaError,
@@ -13,6 +9,11 @@ import {
   type SankhyaRow,
 } from "@/lib/integrations/sankhya-client";
 import { sankhyaDate } from "@/lib/integrations/sankhya-mapping";
+import {
+  PEDCLIENTE_VIEW,
+  countOnce,
+  onceFilter,
+} from "@/lib/integrations/sankhya-pedcliente";
 import { audit } from "./audit";
 import { canManagePortfolio, followedCustomerIds } from "./portfolio";
 import { sankhyaInt } from "./sankhya-customer-history";
@@ -27,7 +28,7 @@ import { sankhyaInt } from "./sankhya-customer-history";
  * a base gravada, nunca o Sankhya na hora.
  */
 
-const VIEW = "sankhya.VW_AD_PEDCLIENTE_ITEM_WELL";
+const VIEW = PEDCLIENTE_VIEW;
 /** Linhas por consulta (mês × produto × unidade). */
 export const SALES_PAGE = 500;
 /** Teto de consultas por cliente (50 mil linhas). */
@@ -46,7 +47,11 @@ export const PIECE_UNITS = new Set([
 ]);
 
 /** As vendas do cliente por mês, produto e unidade, a partir do CODPROD. */
-export function monthlySalesSql(codCliente: number, fromCode: number): string {
+export function monthlySalesSql(
+  codCliente: number,
+  fromCode: number,
+  once = true,
+): string {
   const cod = sankhyaInt(codCliente);
   if (!cod) throw new Error("invalid_input");
   const from = Math.max(0, Math.trunc(fromCode));
@@ -55,7 +60,8 @@ export function monthlySalesSql(codCliente: number, fromCode: number): string {
     "UNIDADE_NEGOCIADA, MAX(DESCRICAO_PRODUTO) AS DESCRICAO_PRODUTO,",
     "SUM(QTD_NEGOCIADA) AS QTD, SUM(VALOR_ITEM_APOS_DESCONTO_BRL) AS VALOR,",
     "COUNT(DISTINCT NUNOTA) AS PEDIDOS, MAX(DATA_PEDIDO) AS ULTIMA",
-    `FROM ${VIEW} WHERE COD_CLIENTE = ${cod} AND CODPROD >= ${from}`,
+    // Cada item uma vez (técnico do Sankhya, 14/12/2026): sem a reserva.
+    `FROM ${VIEW} WHERE ${[`COD_CLIENTE = ${cod}`, `CODPROD >= ${from}`, ...onceFilter(once)].join(" AND ")}`,
     "GROUP BY CODPROD, YEAR(DATA_PEDIDO), MONTH(DATA_PEDIDO), UNIDADE_NEGOCIADA",
     "ORDER BY CODPROD, ANO, MES, UNIDADE_NEGOCIADA",
   ].join(" ");
@@ -145,7 +151,9 @@ export async function readCustomerSales(
   const sales: MonthlySale[] = [];
   let from = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
-    const table = await executeQuery(monthlySalesSql(code, from), options);
+    const table = await countOnce((once) =>
+      executeQuery(monthlySalesSql(code, from, once), options),
+    );
     const rows = table.rows.map(toMonthlySale).filter(Boolean) as MonthlySale[];
     if (table.rows.length < SALES_PAGE) {
       sales.push(...rows);
