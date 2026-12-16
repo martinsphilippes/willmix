@@ -41,7 +41,10 @@ export const INTRO_VIDEO = {
     src: "/intro/wellmix-intro-v2.mp4",
     type: 'video/mp4; codecs="avc1.640032"',
   },
-  webm: { src: "/intro/wellmix-intro-v2.webm", type: 'video/webm; codecs="vp9"' },
+  webm: {
+    src: "/intro/wellmix-intro-v2.webm",
+    type: 'video/webm; codecs="vp9"',
+  },
   /** Primeiro quadro, para a tela não ficar vazia enquanto o vídeo carrega. */
   poster: "/intro/wellmix-intro-v2-poster.jpg",
 } as const;
