@@ -870,6 +870,10 @@ export default async function SupplierRequestPage({
       : ownsUser(user, p.userId)
         ? `${p.name} · ${t("negotiationScreen.you")}`
         : p.name;
+  // Histórico de interações: o nome de quem executou cada passo, pela mesma
+  // regra de privacidade da conversa (só quem está em `people`).
+  const actorOf = (userId: string) =>
+    people.byId[userId] ? nameOf(people.byId[userId]) : null;
   const loginOf = (p: NegotiationPerson | null | undefined) =>
     p ? (p.login ? `${p.name} (${p.login})` : p.name) : "—";
 
@@ -1652,7 +1656,13 @@ export default async function SupplierRequestPage({
       boardRequests.map((x) => x.request),
     );
     const chatOpen = one("chat");
-    boardRows = boardRequests.map(({ request: o, supplier: s }) => {
+    // Quem executou cada passo no histórico de cada linha do quadro.
+    const boardPeople = await Promise.all(
+      boardRequests.map((x) =>
+        x.request.id === r.id ? people : negotiationPeople(user, x.request),
+      ),
+    );
+    boardRows = boardRequests.map(({ request: o, supplier: s }, i) => {
       const name = s?.name ?? t("supplierRequests.negotiation.side.supplier");
       const offer =
         o.supplierCanDo === "yes"
@@ -1710,6 +1720,9 @@ export default async function SupplierRequestPage({
             request={o}
             legacyAnswers={boardLegacy.get(o.id) ?? []}
             showPrice={seesPrice}
+            actorName={(id) =>
+              boardPeople[i].byId[id] ? nameOf(boardPeople[i].byId[id]) : null
+            }
             t={t}
           />
         ),
@@ -2101,6 +2114,7 @@ export default async function SupplierRequestPage({
                 request={r}
                 legacyAnswers={timelineLegacy.get(r.id) ?? []}
                 showPrice={seesPrice}
+                actorName={actorOf}
                 t={t}
               />
             </div>
@@ -2146,6 +2160,7 @@ export default async function SupplierRequestPage({
                 legacyAnswers={timelineLegacy.get(r.id) ?? []}
                 showPrice={seesPrice}
                 answerDetail={answerDetail}
+                actorName={actorOf}
                 t={t}
               />
             </div>
