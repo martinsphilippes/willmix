@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getCurrentUser, getSessionUser } from "@/lib/auth/session";
 import {
   canUseGuide,
+  GUIDE_MODELS,
   GUIDE_COLLECTIONS,
   guideMessages,
   isGuideOwner,
@@ -13,7 +14,9 @@ import {
   GUIDE_CHAT_MAX_MESSAGES,
   GUIDE_CHAT_MAX_ROUNDS,
   GUIDE_CHAT_MAX_TEXT,
+  GUIDE_CHAT_DEFAULT_MODEL,
   GUIDE_CHAT_RULES,
+  shortGuideModel,
   guideCourseOf,
   splitSources,
   type GuideChatEvent,
@@ -50,6 +53,8 @@ const bodySchema = z.object({
     .max(GUIDE_CHAT_MAX_MESSAGES),
   path: z.string().max(400).optional().default(""),
   title: z.string().max(300).optional().default(""),
+  /** Modelo escolhido no chat (dono, 16/12/2026); sem ele, o padrão. */
+  model: z.enum(GUIDE_MODELS).optional(),
 });
 
 const fail = (error: string, status: number) =>
@@ -118,6 +123,7 @@ export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return fail("invalid_input", 400);
   const { messages, path, title } = parsed.data;
+  const model = parsed.data.model ?? GUIDE_CHAT_DEFAULT_MODEL;
   if (messages[messages.length - 1].role !== "user")
     return fail("invalid_input", 400);
   if (await guideExamLocked(session.id)) return fail("exam_lock", 423);
@@ -161,7 +167,7 @@ export async function POST(request: Request) {
 
         const adapter = getAiAdapter({
           ...settings,
-          aiModel: "claude-sonnet-5-5",
+          aiModel: model,
         });
         if (!(adapter instanceof AnthropicAiAdapter)) {
           if (adapter.mode === "mock" || dataMode() === "memory") {
@@ -169,6 +175,7 @@ export async function POST(request: Request) {
               type: "answer",
               text: "Resposta de teste do Guia (IA em modo de teste).",
               sources: found.slice(0, 3).map((c) => sourceOf(c, query)),
+              model,
             });
           } else send({ type: "error", code: "ai_off" });
           return;
@@ -265,6 +272,7 @@ export async function POST(request: Request) {
         ]);
 
         let text = "";
+        let usedModel: string = model;
         for (let round = 1; round <= GUIDE_CHAT_MAX_ROUNDS; round++) {
           const lastRound = round === GUIDE_CHAT_MAX_ROUNDS;
           const r = await aiMessages(
@@ -276,6 +284,7 @@ export async function POST(request: Request) {
             },
             100_000,
           );
+          usedModel = shortGuideModel(r.model) ?? r.model;
           text = r.content
             .filter((b) => b.type === "text")
             .map((b) => String(b.text ?? ""))
@@ -323,6 +332,7 @@ export async function POST(request: Request) {
           type: "answer",
           text: split.text,
           sources: cited.map((c) => sourceOf(c, query)),
+          model: usedModel,
         });
       } catch (error) {
         console.error("guide chat failed", error);

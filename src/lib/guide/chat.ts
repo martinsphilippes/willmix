@@ -6,7 +6,32 @@
  * Regra pura, sem banco.
  */
 
+import { GUIDE_MODELS, type GuideModel } from "@/lib/guide";
+
 export const GUIDE_CHAT_PATH = "/api/guide/chat";
+
+/**
+ * Modelo do chat (dono, 16/12/2026: "temos que poder escolher o modelo de IA
+ * dele, e adicionar o Haiku também"): Opus, Sonnet ou Haiku 5.5, escolhido
+ * no rodapé do chat e lembrado no navegador; o padrão é o Sonnet.
+ */
+export const GUIDE_CHAT_DEFAULT_MODEL: GuideModel = "claude-sonnet-5-5";
+export const GUIDE_CHAT_MODEL_KEY = "wm-guide-model";
+
+export const isGuideModel = (v: unknown): v is GuideModel =>
+  (GUIDE_MODELS as readonly unknown[]).includes(v);
+
+/** Nome curto do modelo que respondeu ("claude-haiku-5.5-…" → "claude-haiku-5-5"). */
+export function shortGuideModel(id: string): GuideModel | null {
+  return (
+    GUIDE_MODELS.find(
+      (m) =>
+        id === m ||
+        id.endsWith(m) ||
+        id.includes(m.replace(/-(\d+)-(\d+)$/, "-$1.$2")),
+    ) ?? null
+  );
+}
 
 /** Limites da conversa que o balão manda. */
 export const GUIDE_CHAT_MAX_MESSAGES = 30;
@@ -76,7 +101,13 @@ export interface GuideChatSource {
 /** Evento que a rota manda (uma linha de JSON por evento). */
 export type GuideChatEvent =
   | { type: "status"; text: string }
-  | { type: "answer"; text: string; sources: GuideChatSource[] }
+  | {
+      type: "answer";
+      text: string;
+      sources: GuideChatSource[];
+      /** O modelo que respondeu. */
+      model?: string;
+    }
   | { type: "error"; code: string };
 
 /** Só endereços do portal ou páginas https nos links das respostas. */

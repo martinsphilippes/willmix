@@ -22,6 +22,10 @@ test("o administrador pergunta ao Guia pelo chat do balão e confere as fontes",
   await expect(panel).toBeVisible();
   // Chat simples (dono, 16/12/2026): sugestões, campo e enviar.
   await expect(panel.locator("[data-guide-suggestion]")).toHaveCount(4);
+  // O modelo escolhido no rodapé (dono, 16/12/2026): Haiku.
+  await panel
+    .locator("[data-guide-model-select]")
+    .selectOption("claude-haiku-5-5");
   await panel.locator("[data-guide-input]").fill("Como importo um book?");
   await panel.locator("[data-guide-send]").click();
   await expect(panel.locator("[data-guide-user-message]")).toHaveText(
@@ -30,6 +34,9 @@ test("o administrador pergunta ao Guia pelo chat do balão e confere as fontes",
   await expect(panel.locator("[data-guide-answer]")).toContainText(
     "Resposta de teste do Guia",
     { timeout: 60_000 },
+  );
+  await expect(panel.locator("[data-guide-answer-model]")).toHaveText(
+    "Haiku 5.5",
   );
   // As fontes da resposta abrem num toque.
   await panel.locator("[data-guide-sources]").click();
@@ -43,6 +50,10 @@ test("o administrador pergunta ao Guia pelo chat do balão e confere as fontes",
   await expect(panel.locator("[data-guide-answer]")).toHaveCount(1);
   await panel.locator("[data-guide-new]").click();
   await expect(panel.locator("[data-guide-answer]")).toHaveCount(0);
+  // A escolha do modelo fica lembrada.
+  await expect(panel.locator("[data-guide-model-select]")).toHaveValue(
+    "claude-haiku-5-5",
+  );
 });
 
 test("a prova final aberta fecha o Guia na tela e no servidor", async ({

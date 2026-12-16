@@ -734,6 +734,12 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
             copy: t("guide.chat.copy"),
             copied: t("guide.chat.copied"),
             disclaimer: t("guide.chat.disclaimer"),
+            model: t("guide.chat.model"),
+            models: {
+              "claude-opus-5-5": t("guide.chat.model.opus"),
+              "claude-sonnet-5-5": t("guide.chat.model.sonnet"),
+              "claude-haiku-5-5": t("guide.chat.model.haiku"),
+            },
             errors: {
               default: t("guide.chat.error.default"),
               exam_lock: t("guide.chat.error.exam_lock"),
