@@ -1098,9 +1098,9 @@ export default async function RequestsPage({
             : { body: "help.requests.body", steps: "help.requests.steps" }
         }
         t={t}
-        // Encomendas (dono, 15/11/2026): o mesmo nome do menu, para o
-        // cliente e para a Wellmix.
-        title={t("nav.demands")}
+        // O mesmo nome do menu: na Wellmix, "Trade Sales" (dono,
+        // 16/12/2026); o cliente segue com Encomendas.
+        title={t(wellmix ? "nav.tradeSales" : "nav.demands")}
         subtitle={customer ? t("home.welcome", { name: user.name }) : undefined}
         // O cliente cria pela vitrine (cartão abaixo). Outro login que receba
         // a tela (Gestão de telas) só consulta: não cria solicitação.

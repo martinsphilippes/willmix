@@ -427,4 +427,4 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 ## Compras e Trade Sales no menu (dono, 16/12/2026)
 
 - No Backlog, o subgrupo "Entrada" passou a se chamar **Compras** (Purchasing, 采购), com Book e Reposição.
-- Encomendas saiu de lá e desceu para o grupo **Vendas**, no alto, com o nome **Trade Sales** (`nav.tradeSales`, `TRADE_SALES_HREF` em `src/lib/nav.ts`). A tela, o endereço (`/app/requests`), o contador do passo e quem vê não mudaram; o título da página segue "Encomendas".
+- Encomendas saiu de lá e desceu para o grupo **Vendas**, no alto, com o nome **Trade Sales** (`nav.tradeSales`, `TRADE_SALES_HREF` em `src/lib/nav.ts`). A tela, o endereço (`/app/requests`), o contador do passo e quem vê não mudaram; o título da página na Wellmix também é "Trade Sales" (dono, 16/12/2026); o cliente segue vendo "Encomendas".
