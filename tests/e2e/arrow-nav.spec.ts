@@ -87,9 +87,12 @@ test("importação de book: setas pelos campos lado a lado, lista de seleção e
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowRight");
   await expect(supplier).toBeFocused();
-  // Campo com as sugestões do navegador (os parceiros, `list`): ↓ fica nele.
+  // Supplier: com parceiros para sugerir é a lista do portal (SuggestInput,
+  // ↓ anda nela); sem nenhum, é texto (↓ sai). Dono, 16/12/2026.
+  const supplierCombo = (await supplier.getAttribute("role")) === "combobox";
   await page.keyboard.press("ArrowDown");
-  await expect(supplier).toBeFocused();
+  if (supplierCombo) await expect(supplier).toBeFocused();
+  else await expect(supplier).not.toBeFocused();
   await page.keyboard.press("Escape");
   await supplier.focus();
   await page.keyboard.press("End");
@@ -165,7 +168,8 @@ test("varredura: em cada formulário de várias telas, a → no fim do primeiro 
       });
       return out;
     });
-    if (!starts.length) problems.push(`${path}: nenhum formulário com dois campos`);
+    if (!starts.length)
+      problems.push(`${path}: nenhum formulário com dois campos`);
     for (const mark of starts) {
       const start = page.locator(`[data-arrow-start="${mark}"]`);
       await start.focus();
@@ -196,10 +200,16 @@ test("varredura: em cada formulário de várias telas, a → no fim do primeiro 
         (m) =>
           !!document.activeElement &&
           document.activeElement.closest("form") ===
-            document.querySelector(`[data-arrow-start="${m}"]`)?.closest("form"),
+            document
+              .querySelector(`[data-arrow-start="${m}"]`)
+              ?.closest("form"),
         mark,
       );
-      if (after === before || !/^(input|select|textarea)\|/.test(after) || !sameForm)
+      if (
+        after === before ||
+        !/^(input|select|textarea)\|/.test(after) ||
+        !sameForm
+      )
         problems.push(`${path} (${mark}, ${key}): ${before} → ${after}`);
     }
   }
