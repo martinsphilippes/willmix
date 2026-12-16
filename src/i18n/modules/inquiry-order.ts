@@ -152,6 +152,12 @@ export const pt = {
   "inquiryOrder.error.inquiry_order_terms":
     "Faltam dados do pedido para o Sankhya: comprador, tipo de negociação, incoterm (EXW, FOB ou FCA), as taxas e as datas de cada entrega (chegada depois do embarque, previsão depois da chegada).",
   "inquiryOrder.list.create": "Criar pedido",
+  "inquiryOrder.task.title": "Criar o pedido da consulta nº {n}",
+  "inquiryOrder.task.detail":
+    "{supplier}: {items} itens prontos, cadastrados e com a amostra aprovada",
+  "inquiryOrder.list.withWho": "Com quem está: criar o pedido",
+  "tasks.group.inquiry_order": "Criar pedido da consulta",
+  "tasks.group.supplier_request": "Decidir a resposta do fornecedor",
   "inquiryOrder.list.draft": "Abrir rascunho do pedido",
   "inquiryOrder.list.orders": "Ver os pedidos",
   "inquiryOrder.orders.waiting":
@@ -318,6 +324,12 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.error.inquiry_order_terms":
     "Order data for Sankhya is missing: buyer, negotiation type, broker, port, incoterm, the rates and the dates of each delivery (arrival after shipment, expected date after arrival).",
   "inquiryOrder.list.create": "Create order",
+  "inquiryOrder.task.title": "Create the order for inquiry no. {n}",
+  "inquiryOrder.task.detail":
+    "{supplier}: {items} items ready, registered and with the sample approved",
+  "inquiryOrder.list.withWho": "Who has it: create the order",
+  "tasks.group.inquiry_order": "Create inquiry order",
+  "tasks.group.supplier_request": "Decide on the supplier's answer",
   "inquiryOrder.list.draft": "Open the order draft",
   "inquiryOrder.list.orders": "See the orders",
   "inquiryOrder.orders.waiting":
@@ -479,6 +491,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.error.inquiry_order_terms":
     "缺少发送到 Sankhya 的订单信息：采购员、交易类型、报关行、港口、贸易术语、汇率以及每批的日期（到港晚于装运，预计到达晚于到港）。",
   "inquiryOrder.list.create": "创建订单",
+  "inquiryOrder.task.title": "为询价单 {n} 创建订单",
+  "inquiryOrder.task.detail":
+    "{supplier}：{items} 个商品已就绪、已登记且样品已批准",
+  "inquiryOrder.list.withWho": "当前负责：创建订单",
+  "tasks.group.inquiry_order": "创建询价订单",
+  "tasks.group.supplier_request": "决定供应商的回复",
   "inquiryOrder.list.draft": "打开订单草稿",
   "inquiryOrder.list.orders": "查看订单",
   "inquiryOrder.orders.waiting": "等待父订单的准备完成及该批日期",

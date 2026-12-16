@@ -90,6 +90,8 @@ export type TaskKind =
   | "ncm_classify"
   | "purchase_schedule"
   | "supplier_request"
+  /** Consulta encerrada e pronta: criar o pedido (docs/INQUIRY_ORDER.md). */
+  | "inquiry_order"
   | "sampling"
   | "sampling_validate"
   | "art_fix"
@@ -410,6 +412,7 @@ const KIND_ORDER: string[] = [
   "purchase_quote_approve",
   "supplier_sheet_review",
   "supplier_request",
+  "inquiry_order",
   "sampling_validate",
   "freight_quote",
   "supplier_payment",
@@ -1234,6 +1237,10 @@ export async function pendingTasksFor(
   // Wellmix decidir; a pendência vai a quem decide (supplierRequest.decide,
   // kindGate). A mesma regra de quem está com a vez (`negotiationTurn`).
   if (wellmix) tasks.push(...(await supplierRequestDecideTasks(now)));
+  // Consulta pronta para virar pedido (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+  // "Criar pedido nas Pendências"): a quem cria o pedido da consulta.
+  if (wellmix)
+    tasks.push(...(await inquiryOrderTasks(user, now).catch(() => [])));
   // Amostragem: o responsável envia; a Wellmix (com a ação) valida.
   if (supplier || (wellmix && can(user, "sampling.validate")))
     tasks.push(...(await samplingTasks(user, supplier, now)));
@@ -2452,6 +2459,93 @@ async function supplierRequestDecideTasks(now: Date): Promise<Task[]> {
           dueAt: supplierRequestSlaDue(r, minutes),
           sinceAt: r.respondedAt ?? r.createdAt,
           ownerUserId: r.createdByUserId,
+        },
+        now,
+      );
+    });
+}
+
+/**
+ * "Criar o pedido da consulta" (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+ * "Criar pedido nas Pendências"): a consulta encerrada com os aprovados
+ * cadastrados e a amostra aprovada (`requestOrderState` = pronta, o mesmo
+ * botão "Criar pedido" da aba Encerradas). Para quem cria o pedido da
+ * consulta (`canOrderInquiry`); some quando o pedido nasce.
+ */
+async function inquiryOrderTasks(user: User, now: Date): Promise<Task[]> {
+  const { canOrderInquiry } = await import("./inquiry-order");
+  if (!canOrderInquiry(user)) return [];
+  let rows;
+  try {
+    rows = await getStore().list("supplier_requests", {
+      filter: { status: "approved" },
+    });
+  } catch (error) {
+    const { isSchemaMissing } = await import("@/lib/db/errors");
+    if (isSchemaMissing(error)) return [];
+    throw error;
+  }
+  const free = rows.filter((r) => !r.orderId);
+  if (!free.length) return [];
+  const store = getStore();
+  // A consulta inteira (os decididos de outro jeito também contam).
+  const batchIds = [
+    ...new Set(free.map((r) => r.batchId).filter((id): id is string => !!id)),
+  ];
+  const all = batchIds.length
+    ? await store.list("supplier_requests", { filter: { batchId: batchIds } })
+    : [];
+  const { groupRequests } = await import("@/lib/supplier-requests");
+  const { requestClosed, requestOrderState } =
+    await import("@/lib/supplier-request-closing");
+  const byId = new Map(
+    [...all, ...free.filter((r) => !r.batchId)].map((r) => [r.id, r]),
+  );
+  const groups = groupRequests([...byId.values()]).filter(
+    (products) =>
+      requestClosed(products) && requestOrderState(products).kind === "ready",
+  );
+  if (!groups.length) return [];
+  const supplierIds = [
+    ...new Set(groups.map((g) => g[0].supplierId).filter(Boolean)),
+  ];
+  const parties = supplierIds.length
+    ? await store.list("parties", { filter: { id: supplierIds } })
+    : [];
+  const nameOf = new Map(parties.map((p) => [p.id, p.name]));
+  const ptText = translator("pt");
+  return groups
+    .map((products) => [...products].sort((a, b) => a.number - b.number))
+    .sort((a, b) => a[0].number - b[0].number)
+    .map((products) => {
+      const r = products[0];
+      const ready = products.filter(
+        (p) => p.status === "approved" && !p.orderId,
+      );
+      const since = ready
+        .map((p) => p.decidedAt ?? p.updatedAt)
+        .filter((x): x is string => !!x)
+        .sort()
+        .at(-1);
+      const values = {
+        n: r.number,
+        supplier: nameOf.get(r.supplierId) ?? "—",
+        items: ready.length,
+      };
+      return finish(
+        {
+          kind: "inquiry_order",
+          title: ptText("inquiryOrder.task.title", values),
+          detail: ptText("inquiryOrder.task.detail", values),
+          text: {
+            title: "inquiryOrder.task.title",
+            detail: "inquiryOrder.task.detail",
+            values,
+          },
+          link: `/app/supplier-requests/${r.id}/order`,
+          dueAt: null,
+          sinceAt: since ?? r.createdAt,
+          loadedAt: r.createdAt,
         },
         now,
       );
