@@ -47,7 +47,8 @@ const TOP = ["/app", "/app/tasks"];
 // docs/QUOTATION.md): Overview, Entrada (Book, Reposição e Encomendas, que
 // abre e fecha), Seleção de itens, Estratégia de compra e Cotação, que junta
 // Cotação de compra, Negociação e Convites de book.
-const ENTRY = ["/app/booking", "/app/replenishment", "/app/requests"];
+// Encomendas desceu para Vendas como "Trade Sales" (dono, 16/12/2026).
+const ENTRY = ["/app/booking", "/app/replenishment"];
 const NEW_PRODUCT = [
   "/app/flow/new-product",
   { sub: "nav.entry", items: ENTRY },
@@ -93,6 +94,7 @@ const DELIVERY = [
   "/app/freight/tariff",
 ];
 const SALES = [
+  "/app/requests",
   "/app/inventory",
   "/app/flow/sales/samples",
   "/app/flow/sales/offers",
@@ -288,7 +290,9 @@ describe("menu lateral", () => {
       // Carteira e atendimento: só com a tela (função Vendas ou exceção).
       {
         group: "nav.group.sales",
-        items: SALES.filter((h) => !h.startsWith("/app/portfolio")),
+        items: SALES.filter(
+          (h) => !h.startsWith("/app/portfolio") && h !== "/app/requests",
+        ),
       },
       { link: "/app/sla" },
       // Produtos e a vitrine do cliente (o designer abre as duas).
