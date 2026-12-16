@@ -142,15 +142,32 @@ export async function releaseRegistrationLock(user: User, requestId: string) {
 
 /**
  * Antes de gravar ou cadastrar um produto: a Pre-order tem de estar travada
- * para quem grava. Sem trava, pede o "Iniciar o cadastro"; com a de outra
- * pessoa, recusa.
+ * para quem grava. Sem trava, o primeiro cadastro do Analista ou Assistente
+ * de compras trava para ele sozinho (dono, 16/12/2026); quem não pode travar
+ * recebe o pedido de iniciar. Com a trava de outra pessoa, recusa.
  */
 export async function assertRegistrationHolder(
   user: User,
   request: SupplierRequest,
 ) {
-  const lock = activeLock(await inquiryRowsOf(request));
-  if (!lock) throw new RegistrationLockError("registration_lock_start");
+  const rows = await inquiryRowsOf(request);
+  const lock = activeLock(rows);
+  if (!lock) {
+    if (!canLockRegistration(user))
+      throw new RegistrationLockError("registration_lock_start");
+    const auto = { userId: user.id, lockedAt: new Date().toISOString() };
+    await writeLock(rows, auto);
+    await audit(
+      user,
+      "supplier_request.registration_lock",
+      "supplier_requests",
+      request.id,
+      "Travou a Pre-order no primeiro cadastro",
+      null,
+      auto,
+    );
+    return;
+  }
   if (lock.userId !== user.id)
     throw new RegistrationLockError("registration_locked");
 }

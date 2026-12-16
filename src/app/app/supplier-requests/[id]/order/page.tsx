@@ -18,6 +18,7 @@ import { productNameText } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { errorTextFor } from "@/i18n/error-text";
 import { defaultPicked } from "@/lib/inquiry-order";
+import { PLUS_CHARGE_CURRENCIES } from "@/lib/inquiry-order-fixed";
 import {
   canOrderInquiry,
   inquiryOrderView,
@@ -576,11 +577,26 @@ export default async function InquiryOrderPage({
                     ],
                     [
                       "commissionPct",
-                      terms.incoterm.toUpperCase() === "EXW"
-                        ? terms.commissionPct ||
-                          terms.commissionValue ||
-                          t("inquiryOrder.form.commissionPending")
-                        : t("inquiryOrder.form.commissionNotExw"),
+                      // Só no EXW, do cadastro do fornecedor no Sankhya
+                      // (técnico do Sankhya, 16/12/2026; seção 18.5).
+                      terms.incoterm.toUpperCase() !== "EXW"
+                        ? t("inquiryOrder.form.commissionNotExw")
+                        : fixed.exw?.commissionPct != null ||
+                            fixed.exw?.plusCharge != null
+                          ? [
+                              fixed.exw?.commissionPct != null
+                                ? `${fixed.exw.commissionPct.toLocaleString(intl)}%`
+                                : null,
+                              fixed.exw?.plusCharge != null
+                                ? t("inquiryOrder.form.plusCharge", {
+                                    value:
+                                      `${PLUS_CHARGE_CURRENCIES[fixed.exw.plusChargeCurrency ?? 3] ?? ""} ${fixed.exw.plusCharge.toLocaleString(intl)}`.trim(),
+                                  })
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : t("inquiryOrder.form.commissionPending"),
                     ],
                   ] as const
                 ).map(([key, value]) => (

@@ -120,3 +120,73 @@ export function buyerCheck(input: {
     return { ok: false, reason: "not_registrant" };
   return { ok: true, reason: null };
 }
+
+/** Comissão e plus charge do pedido EXW, do cadastro do fornecedor. */
+export interface ExwCharges {
+  /** Percentual de comissão (AD_PERCCOMISSAO). */
+  commissionPct: number | null;
+  /** Plus charge (AD_PLUSCHARGE). */
+  plusCharge: number | null;
+  /** Moeda do plus charge (AD_CODMOEDAPLUSCHARGE: 1 USD, 2 EUR, 3 RMB, 4 BRL). */
+  plusChargeCurrency: number | null;
+  /** Condição de compra do fornecedor (INCOTERM_PADRAO). */
+  supplierIncoterm: string | null;
+}
+
+/** Moedas do plus charge no Sankhya (técnico, 16/12/2026). */
+export const PLUS_CHARGE_CURRENCIES: Record<number, string> = {
+  1: "USD",
+  2: "EUR",
+  3: "RMB",
+  4: "BRL",
+};
+
+const num = (v: unknown): number | null => {
+  if (v === null || v === undefined || String(v).trim() === "") return null;
+  const n = Number(String(v).replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/**
+ * A condição de compra do fornecedor pela view de fornecedores (técnico do
+ * Sankhya, 16/12/2026; docs/INQUIRY_ORDER.md, seção 18.5): só o pedido EXW
+ * leva comissão e plus charge. O fornecedor "FOB e EXW" (FOBEXW) tem os
+ * valores do EXW em PERC_COMISSAO_EXW e PLUS_CHARGE_EXW; os outros, em
+ * PERC_COMISSAO_FORNECEDOR e PLUS_CHARGE_*. A moeda do plus charge é a coluna
+ * PLUS_CHARGE_* com "MOEDA" (sem ela, RMB, a do cadastro). Pedido FOB ou FCA:
+ * nulo (o Sankhya também não grava).
+ */
+export function exwCharges(
+  row: Record<string, unknown> | null | undefined,
+  orderIncoterm: string,
+): ExwCharges | null {
+  if (orderIncoterm.trim().toUpperCase() !== "EXW") return null;
+  const r = row ?? {};
+  const supplierIncoterm =
+    String(r.INCOTERM_PADRAO ?? "")
+      .trim()
+      .toUpperCase() || null;
+  const keys = Object.keys(r);
+  const plusKeys = keys.filter((k) =>
+    k.toUpperCase().startsWith("PLUS_CHARGE"),
+  );
+  const currencyKey = plusKeys.find((k) => /MOEDA/i.test(k));
+  const valueKey = plusKeys.find(
+    (k) => !/MOEDA|EXW/i.test(k) && num(r[k]) !== null,
+  );
+  const both = supplierIncoterm === "FOBEXW";
+  const plusCharge =
+    (both ? num(r.PLUS_CHARGE_EXW) : null) ??
+    (valueKey ? num(r[valueKey]) : null);
+  return {
+    commissionPct:
+      (both ? num(r.PERC_COMISSAO_EXW) : null) ??
+      num(r.PERC_COMISSAO_FORNECEDOR),
+    plusCharge,
+    plusChargeCurrency:
+      plusCharge === null
+        ? null
+        : ((currencyKey ? num(r[currencyKey]) : null) ?? 3),
+    supplierIncoterm,
+  };
+}

@@ -7,7 +7,7 @@
 export const pt = {
   "registrationLock.title": "Cadastro desta Pre-order",
   "registrationLock.free":
-    "Ninguém iniciou o cadastro desta Pre-order. Quem iniciar fica com todos os produtos dela até o último ser cadastrado, e é quem cria o pedido.",
+    "Ninguém iniciou o cadastro desta Pre-order. Quem iniciar (ou gravar o primeiro cadastro) fica com todos os produtos dela até o último ser cadastrado, e é quem cria o pedido.",
   "registrationLock.start": "Iniciar o cadastro desta Pre-order",
   "registrationLock.notBuyer":
     "Só o Analista ou o Assistente de compras inicia o cadastro de uma Pre-order.",
@@ -41,7 +41,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "registrationLock.title": "Registration of this Pre-order",
   "registrationLock.free":
-    "Nobody has started registering this Pre-order. Whoever starts keeps all its products until the last one is registered, and creates the order.",
+    "Nobody has started registering this Pre-order. Whoever starts (or saves the first registration) keeps all its products until the last one is registered, and creates the order.",
   "registrationLock.start": "Start registering this Pre-order",
   "registrationLock.notBuyer":
     "Only the Purchasing analyst or assistant starts registering a Pre-order.",
@@ -75,7 +75,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "registrationLock.title": "此咨询单的产品登记",
   "registrationLock.free":
-    "尚无人开始登记此咨询单。开始登记的人将负责其全部产品直至最后一个登记完成，并由其创建订单。",
+    "尚无人开始登记此咨询单。开始登记（或保存第一个登记）的人将负责其全部产品直至最后一个登记完成，并由其创建订单。",
   "registrationLock.start": "开始登记此咨询单",
   "registrationLock.notBuyer": "只有采购分析员或采购助理可以开始登记咨询单。",
   "registrationLock.mine":

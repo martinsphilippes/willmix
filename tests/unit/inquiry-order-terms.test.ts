@@ -165,6 +165,32 @@ describe("dados do pedido de importação", () => {
     });
     expect(parent.header).not.toHaveProperty("AD_NUNOTAPAI");
     expect(parent.header).not.toHaveProperty("AD_TRACKID");
+    // Plus charge e comissão só no EXW (técnico do Sankhya, 16/12/2026).
+    expect(parent.header).not.toHaveProperty("AD_PLUSCHARGE");
+    const exw = buildImportNote({
+      ...input,
+      terms: {
+        ...terms,
+        incoterm: "EXW",
+        commissionPct: "5",
+        plusCharge: "7500",
+        plusChargeCurrency: "3",
+      },
+      parentNunota: null,
+    });
+    expect(exw.header).toMatchObject({
+      AD_INCOTERM: "EXW",
+      AD_PERCCOMISSAO: 5,
+      AD_PLUSCHARGE: 7500,
+      AD_CODMOEDAPLUSCHARGE: 3,
+    });
+    expect(
+      buildImportNote({
+        ...input,
+        terms: { ...terms, plusCharge: "7500", plusChargeCurrency: "3" },
+        parentNunota: null,
+      }).header,
+    ).not.toHaveProperty("AD_PLUSCHARGE");
     expect(parent.informPrice).toBe(false);
     expect(parent.items[0]).toMatchObject({
       CODPROD: "17943",
