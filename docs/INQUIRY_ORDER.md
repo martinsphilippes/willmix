@@ -386,3 +386,7 @@ Para o portal falar a língua do Sankhya, a função "Comprador" virou duas, com
 ### 18.4 Quem cria o pedido é quem cadastrou os produtos (dono, 16/12/2026; vale por cima da 18.3)
 
 O comprador do pedido é o Analista ou Assistente de compras que cadastrou os produtos da Pre-order: quem iniciou a trava do cadastro (docs/PRODUCT_REGISTRATION.md, "Trava da Pre-order no cadastro"). Nas Pre-orders cadastradas antes da trava, quem cadastrou o primeiro produto (`registration.savedByUserId` do primeiro enviado). Outra pessoa, mesmo Analista ou Assistente, vê o aviso com o nome de quem cria e o botão desligado; o servidor recusa com `inquiry_order_buyer_not_registrant` (`inquiryRegistrant`, `buyerCheck`). Sem ninguém registrado (nenhum produto cadastrado), vale a regra da 18.3.
+
+## 18. "Comprador" vira "Importador" nos Dados do pedido (dono, 16/12/2026)
+
+- O campo "Comprador *" do quadro Dados do pedido (`inquiryOrder.form.buyerCode`, o código de vendedor do Sankhya de quem cria o pedido) passou a se chamar **Importador** (Importer, 进口商), como o rótulo da empresa no cabeçalho (`inquiryOrder.terms.buyer`). Só o nome muda: o valor e o envio ao Sankhya são os mesmos.
