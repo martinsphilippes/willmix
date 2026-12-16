@@ -19,8 +19,6 @@ export const pt = {
     "EXW: sem valor no cadastro do fornecedor; o Sankhya preenche com o que tiver",
   "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (só no EXW)",
-  "inquiryOrder.buyer.withoutCode":
-    "{name} (sem código de vendedor: o pedido vai sem vendedor no Sankhya)",
   "inquiryOrder.buyer.not_buyer":
     "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele. Seu login não tem nenhuma dessas funções (Equipe → Funções e acessos).",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
@@ -238,8 +236,6 @@ export const en: Record<keyof typeof pt, string> = {
     "EXW: no value on the supplier's record; Sankhya fills in whatever it has",
   "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (EXW only)",
-  "inquiryOrder.buyer.withoutCode":
-    "{name} (no seller code: the order goes to Sankhya without a seller)",
   "inquiryOrder.buyer.not_buyer":
     "Only the Purchasing analyst or assistant creates the order, and is its buyer. Your login has neither function (Team → Functions and access).",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
@@ -456,8 +452,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "EXW：供应商档案中没有此值；Sankhya 将按档案填写",
   "inquiryOrder.form.plusCharge": "附加费 {value}",
   "inquiryOrder.form.commissionNotExw": "—（仅 EXW）",
-  "inquiryOrder.buyer.withoutCode":
-    "{name}（无销售员代码：订单发送到 Sankhya 时不带销售员）",
   "inquiryOrder.buyer.not_buyer":
     "只有采购分析员或采购助理可以创建订单，并作为订单的采购员。您的账号没有这两个职能（团队 → 职能与权限）。",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
