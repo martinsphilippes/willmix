@@ -4,6 +4,20 @@
  * mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  // Cards de Vendas TS pela etapa da compra (dono, 16/12/2026).
+  "salesTs.situ.all": "Total",
+  "salesTs.situ.quotation": "Em cotação",
+  "salesTs.situ.preorder": "Na Pre-order",
+  "salesTs.situ.ordered": "Pedido criado",
+  "salesTs.situ.late": "Atrasadas",
+  "salesTs.situ.all.hint":
+    "Pedidos confirmados pelo cliente, com a busca e o filtro de quem está com a vez.",
+  "salesTs.situ.quotation.hint":
+    "Na Estratégia de compra ou na cotação com os fornecedores.",
+  "salesTs.situ.preorder.hint":
+    "Fornecedor escolhido: negociação, amostragem ou criar o pedido na Pre-order.",
+  "salesTs.situ.ordered.hint": "Já virou pedido de compra, em andamento.",
+  "salesTs.situ.late.hint": "Com o prazo da etapa atual vencido.",
   "reqList.situ.all": "Total",
   "reqList.situ.open": "Abertas",
   "reqList.situ.waiting": "Aguardando sinal",
@@ -189,6 +203,19 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "salesTs.situ.all": "Total",
+  "salesTs.situ.quotation": "In quotation",
+  "salesTs.situ.preorder": "In Pre-order",
+  "salesTs.situ.ordered": "Order created",
+  "salesTs.situ.late": "Late",
+  "salesTs.situ.all.hint":
+    "Orders confirmed by the customer, with the search and the whose-turn filter.",
+  "salesTs.situ.quotation.hint":
+    "In the purchase strategy or in quotation with the suppliers.",
+  "salesTs.situ.preorder.hint":
+    "Supplier chosen: negotiation, sampling or creating the order in the Pre-order.",
+  "salesTs.situ.ordered.hint": "Already a purchase order, in progress.",
+  "salesTs.situ.late.hint": "With the current step's deadline past due.",
   "reqList.situ.all": "Total",
   "reqList.situ.open": "Open",
   "reqList.situ.waiting": "Waiting for down payment",
@@ -371,6 +398,17 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "salesTs.situ.all": "总计",
+  "salesTs.situ.quotation": "报价中",
+  "salesTs.situ.preorder": "Pre-order 中",
+  "salesTs.situ.ordered": "已建订单",
+  "salesTs.situ.late": "逾期",
+  "salesTs.situ.all.hint": "客户已确认的订单，含搜索和当前负责方筛选。",
+  "salesTs.situ.quotation.hint": "处于采购策略或与供应商报价中。",
+  "salesTs.situ.preorder.hint":
+    "已选供应商：在 Pre-order 中谈判、打样或创建订单。",
+  "salesTs.situ.ordered.hint": "已成为采购订单，进行中。",
+  "salesTs.situ.late.hint": "当前步骤已过期限。",
   "reqList.situ.all": "合计",
   "reqList.situ.open": "未完成",
   "reqList.situ.waiting": "待付定金",

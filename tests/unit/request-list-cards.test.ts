@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   entryLate,
+  entryPurchaseStage,
   listCards,
   type CardEntry,
   type CardRow,
@@ -68,7 +69,7 @@ describe("cards por solicitação", () => {
   it("2 enviadas e 2 rascunhos: Total 4, Abertas 2, Rascunhos 2 (a #6 de 2 produtos conta uma vez)", () => {
     const { entries, drafts } = production();
     const out = listCards(entries, drafts, base);
-    expect(out.counts).toEqual({ all: 4, open: 2, draft: 2, late: 0 });
+    expect(out.counts).toMatchObject({ all: 4, open: 2, draft: 2, late: 0 });
     expect(out.entries).toHaveLength(2);
     expect(out.drafts).toHaveLength(2);
   });
@@ -79,11 +80,16 @@ describe("cards por solicitação", () => {
       ...base,
       situation: "draft",
     });
-    expect(onlyDrafts.counts).toEqual({ all: 4, open: 2, draft: 2, late: 0 });
+    expect(onlyDrafts.counts).toMatchObject({
+      all: 4,
+      open: 2,
+      draft: 2,
+      late: 0,
+    });
     expect(onlyDrafts.entries).toEqual([]);
     expect(onlyDrafts.drafts.map((d) => d.number)).toEqual([7, 8]);
     const open = listCards(entries, drafts, { ...base, situation: "open" });
-    expect(open.counts).toEqual(onlyDrafts.counts);
+    expect(open.counts).toMatchObject(onlyDrafts.counts);
     expect(open.entries).toHaveLength(2);
     expect(open.drafts).toEqual([]);
   });
@@ -131,7 +137,9 @@ describe("cards por solicitação", () => {
 
   it("a busca vale para os cards (número com ou sem #, produto, cliente) e acha rascunho pelo número", () => {
     const { entries, drafts } = production();
-    expect(listCards(entries, drafts, { ...base, q: "#6" }).counts).toEqual({
+    expect(
+      listCards(entries, drafts, { ...base, q: "#6" }).counts,
+    ).toMatchObject({
       all: 1,
       open: 1,
       draft: 0,
@@ -170,13 +178,23 @@ describe("cards por solicitação", () => {
       ...base,
       turn: "supplier",
     });
-    expect(supplier.counts).toEqual({ all: 1, open: 1, draft: 0, late: 0 });
+    expect(supplier.counts).toMatchObject({
+      all: 1,
+      open: 1,
+      draft: 0,
+      late: 0,
+    });
     expect(supplier.entries[0].rows).toHaveLength(3);
     const wellmix = listCards([parallel, customerOnly], drafts, {
       ...base,
       turn: "wellmix",
     });
-    expect(wellmix.counts).toEqual({ all: 2, open: 1, draft: 1, late: 0 });
+    expect(wellmix.counts).toMatchObject({
+      all: 2,
+      open: 1,
+      draft: 1,
+      late: 0,
+    });
   });
 
   it("Reposição pelo tipo: sem rascunhos (são encomendas)", () => {
@@ -185,6 +203,43 @@ describe("cards por solicitação", () => {
       ...base,
       kind: "replenishment",
     });
-    expect(out.counts).toEqual({ all: 1, open: 1, draft: 0, late: 0 });
+    expect(out.counts).toMatchObject({ all: 1, open: 1, draft: 0, late: 0 });
+  });
+});
+
+describe("Vendas TS: cards pela etapa da compra (dono, 16/12/2026)", () => {
+  const at = (key: CardRow["step"]["key"], over: Partial<CardRow> = {}) =>
+    row({ step: { key, who: "wellmix" }, ...over });
+  const entries = [
+    entry([at("quote_answer")]),
+    entry([at("strategy")]),
+    entry([at("supplier_decide")]),
+    entry([at("order", { due: { at: "2026-11-10", day: true } })]),
+    // Lote com um produto na Pre-order e outro já em pedido: o mais atrás.
+    entry([at("purchase_order"), at("order")]),
+  ] as CardEntry[];
+
+  it("conta cada solicitação na etapa do produto mais atrás", () => {
+    expect(entries.map(entryPurchaseStage)).toEqual([
+      "quotation",
+      "quotation",
+      "preorder",
+      "ordered",
+      "preorder",
+    ]);
+    const out = listCards(entries, [], base);
+    expect(out.counts).toMatchObject({
+      all: 5,
+      quotation: 2,
+      preorder: 2,
+      ordered: 1,
+      late: 1,
+    });
+  });
+
+  it("o card escolhido filtra a lista", () => {
+    const out = listCards(entries, [], { ...base, situation: "preorder" });
+    expect(out.entries).toHaveLength(2);
+    expect(out.counts.quotation).toBe(2);
   });
 });

@@ -32,6 +32,7 @@ import { canDeleteRequest } from "@/lib/services/requests";
 import {
   closedRequestCount,
   closedRequests,
+  salesTsRequests,
   groupRequests,
   listedRequests as listedActiveRequests,
 } from "@/lib/services/request-list-data";
@@ -88,6 +89,7 @@ import { customerOrdersInProgress } from "@/lib/services/customer-home";
 import { milestoneTitle, orderMilestoneText } from "@/lib/milestones";
 import {
   LISTED_SITUATIONS,
+  SALES_TS_SITUATIONS,
   nextStepText,
   requestNextStep,
   todayBrazil,
@@ -211,7 +213,10 @@ export async function RequestsList({
             rows,
             cancelled: await cancelledOrderIds(rows.map((r) => r.orderId)),
           }))
-        : listedActiveRequests(scope).then((rows) => ({
+        : (wellmix && stage === "confirmed"
+            ? salesTsRequests(scope)
+            : listedActiveRequests(scope)
+          ).then((rows) => ({
             rows,
             cancelled: new Set<string>(),
           })),
@@ -253,8 +258,15 @@ export async function RequestsList({
       (!staged || inRequestsStage(stage, r)),
   );
   // Wellmix: filtro por situação (cartões) e busca, como na ordem de venda.
+  // Os cards da tela: os do Trade Sales ou, em Vendas TS, pela etapa da
+  // compra (dono, 16/12/2026).
+  const situations: readonly RequestSituation[] =
+    wellmix && stage === "confirmed" ? SALES_TS_SITUATIONS : LISTED_SITUATIONS;
+  // Os nomes dos cards de Vendas TS são os da etapa da compra.
+  const cardPrefix =
+    wellmix && stage === "confirmed" ? "salesTs.situ" : "reqList.situ";
   const situation: RequestSituation = (
-    LISTED_SITUATIONS as readonly string[]
+    situations as readonly string[]
   ).includes(String(sp.situ))
     ? (sp.situ as RequestSituation)
     : "all";
@@ -488,13 +500,13 @@ export async function RequestsList({
   // Os rascunhos ainda não foram ao cliente: só no Trade Sales.
   const drafts =
     filtering && stage === "trade"
-    ? (await listDraftsForList(user, "requests", 500)).map((d) => ({
-        ...d,
-        number: d.draft.number ?? null,
-        title: d.draft.title,
-        customerName: d.draft.customerName,
-      }))
-    : [];
+      ? (await listDraftsForList(user, "requests", 500)).map((d) => ({
+          ...d,
+          number: d.draft.number ?? null,
+          title: d.draft.title,
+          customerName: d.draft.customerName,
+        }))
+      : [];
   const cards = filtering
     ? listCards(cardEntries, drafts, {
         situation,
@@ -1362,9 +1374,7 @@ export async function RequestsList({
         ) : showDeleted ? (
           <>
             <span className="text-zinc-600">{t("reqDelete.deletedTitle")}</span>
-            <TextLink href={basePath}>
-              {t("reqDelete.backToList")}
-            </TextLink>
+            <TextLink href={basePath}>{t("reqDelete.backToList")}</TextLink>
           </>
         ) : deletedCount > 0 ? (
           <TextLink href={`${basePath}?view=deleted`} className="ml-auto">
@@ -1377,19 +1387,24 @@ export async function RequestsList({
           {/* Total | Abertas | Rascunhos | Atrasadas (dono, 19/11/2026),
               contados por solicitação; o escolhido fica marcado. */}
           <div
-            className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            className={cx(
+              "grid grid-cols-2 gap-2",
+              situations.length === 5
+                ? "sm:grid-cols-3 lg:grid-cols-5"
+                : "sm:grid-cols-4",
+            )}
             data-request-cards
           >
-            {LISTED_SITUATIONS.map((k) => (
+            {situations.map((k) => (
               <div
                 key={k}
-                title={t(`reqList.situ.${k}.hint`)}
+                title={t(`${cardPrefix}.${k}.hint` as DictionaryKey)}
                 data-request-card={k}
                 data-request-card-count={counts[k]}
               >
                 <Stat
                   compact
-                  label={t(`reqList.situ.${k}`)}
+                  label={t(`${cardPrefix}.${k}` as DictionaryKey)}
                   value={counts[k]}
                   href={`${basePath}${listQuery({ situ: k === "all" ? null : k })}`}
                   tone={

@@ -31,6 +31,9 @@ export const REQUEST_SITUATIONS = [
   "draft",
   "ordered",
   "late",
+  // Vendas TS (dono, 16/12/2026): a etapa da compra do pedido confirmado.
+  "quotation",
+  "preorder",
 ] as const;
 export type RequestSituation = (typeof REQUEST_SITUATIONS)[number];
 
@@ -41,9 +44,20 @@ export type RequestSituation = (typeof REQUEST_SITUATIONS)[number];
  * 19/11/2026; docs/ORDER_LEVEL_LISTS.md, seção 6): Total | Abertas |
  * Rascunhos | Atrasadas, contados por solicitação.
  */
-export const LISTED_SITUATIONS = REQUEST_SITUATIONS.filter(
-  (k): k is Exclude<RequestSituation, "ordered"> => k !== "ordered",
-);
+export const LISTED_SITUATIONS = ["all", "open", "draft", "late"] as const;
+
+/**
+ * Cards de Vendas TS (dono, 16/12/2026; docs/FLOW_MENU.md, "Vendas TS"): o
+ * pedido confirmado pela etapa da compra (Estratégia e cotação, Pre-order,
+ * pedido criado) e os atrasados. Rascunho e "aberta" não existem lá.
+ */
+export const SALES_TS_SITUATIONS = [
+  "all",
+  "quotation",
+  "preorder",
+  "ordered",
+  "late",
+] as const;
 
 /**
  * Em aberto: toda encomenda que ainda depende de uma ação, de quem for a vez
@@ -87,6 +101,10 @@ export function inSituation(
       return false;
     case "ordered":
       return display === "ORDERED";
+    // A etapa da compra vem do próximo passo (listCards); aqui, em aberto.
+    case "quotation":
+    case "preorder":
+      return OPEN.includes(r.status);
     case "late":
       // Ainda sem pedido e com o prazo de resposta vencido.
       return (
