@@ -81,7 +81,8 @@ describe("Ofertas pelo pedido", () => {
     // Oferta antiga, sem pedido: vale para o produto em C e D.
     await offer("prod-jarra", null);
     pending = await salesPendingByOrder();
-    for (const o of [a, b, c, d]) expect(pending.get(o.id)?.offers).toBeUndefined();
+    for (const o of [a, b, c, d])
+      expect(pending.get(o.id)?.offers).toBeUndefined();
     // A oferta segue ligada ao pedido em que foi gravada.
     expect(linked.orderId).toBe(a.id);
   });

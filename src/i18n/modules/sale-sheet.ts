@@ -178,7 +178,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sale.col.payProof": "凭证",
   "sale.col.payRef": "关联",
   "sale.ref.order": "订单 #{n}",
-  "sale.ref.request": "询价 #{n} 定金",
+  "sale.ref.request": "Pre-order #{n} 定金",
   "sale.notes": "备注",
   "sale.notes.empty": "无备注。",
   "sale.files": "附件",

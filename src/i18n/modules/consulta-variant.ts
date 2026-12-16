@@ -44,7 +44,7 @@ export const pt = {
 export const en: Record<keyof typeof pt, string> = {
   "consultaVariant.title": "Change variation and artwork",
   "consultaVariant.hint":
-    "Until the product enters the inquiry's order, Wellmix can change the variation (e.g. the factory cannot make the color and Wellmix asks for another) and the artwork on the same item, without cancelling it. The conversation and the history continue.",
+    "Until the product enters the Pre-order's order, Wellmix can change the variation (e.g. the factory cannot make the color and Wellmix asks for another) and the artwork on the same item, without cancelling it. The conversation and the history continue.",
   "consultaVariant.variation": "Variation",
   "consultaVariant.art": "New artwork",
   "consultaVariant.artCurrent": "Current artwork",
@@ -52,12 +52,12 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaVariant.saved":
     "Variation and artwork saved. The supplier was notified.",
   "supplierRequests.error.supplier_request_variant_taken":
-    "Another item of this product in the inquiry already has this variation.",
-  "consultaCancelled.tabs": "Inquiry items",
+    "Another item of this product in the Pre-order already has this variation.",
+  "consultaCancelled.tabs": "Pre-order items",
   "consultaCancelled.tab.items": "Items",
   "consultaCancelled.tab.cancelled": "Cancelled",
   "consultaContainers.button": "Containers and schedules",
-  "consultaContainers.title": "Inquiry containers and schedules",
+  "consultaContainers.title": "Pre-order containers and schedules",
   "consultaContainers.close": "Close",
   "consultaContainers.product": "Product",
   "consultaContainers.roundN": "Schedule {n}",
@@ -70,7 +70,7 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaContainers.locked":
     "Not changed here (colors split in the Selection, ordered or closed item).",
   "consultaContainers.hint":
-    "How each container is filled in each schedule by the inquiry's products (cancelled ones are left out).",
+    "How each container is filled in each schedule by the Pre-order's products (cancelled ones are left out).",
   "consultaContainers.hintEdit":
     "Adjust each product's master cartons in each schedule (or, in the “% of the container” column, the row percentage, which applies equally to all the product's schedules) to fill the containers; the composition below follows. On save, each changed item goes back to the supplier to answer, and the Selection choice follows.",
   "consultaContainers.unchanged": "Nothing changed yet.",
@@ -81,19 +81,19 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "consultaVariant.title": "修改款式和图稿",
   "consultaVariant.hint":
-    "在产品进入询价的订单之前，Wellmix 可以在同一项目中更换款式（例如工厂做不了该颜色，Wellmix 询问另一种）和图稿，无需取消。对话和历史保留。",
+    "在产品进入 Pre-order 的订单之前，Wellmix 可以在同一项目中更换款式（例如工厂做不了该颜色，Wellmix 询问另一种）和图稿，无需取消。对话和历史保留。",
   "consultaVariant.variation": "款式",
   "consultaVariant.art": "新图稿",
   "consultaVariant.artCurrent": "当前图稿",
   "consultaVariant.removeArt": "移除图稿",
   "consultaVariant.saved": "款式和图稿已保存，已通知供应商。",
   "supplierRequests.error.supplier_request_variant_taken":
-    "该询价中此产品的另一个项目已有此款式。",
-  "consultaCancelled.tabs": "询价项目",
+    "该 Pre-order 中此产品的另一个项目已有此款式。",
+  "consultaCancelled.tabs": "Pre-order 项目",
   "consultaCancelled.tab.items": "项目",
   "consultaCancelled.tab.cancelled": "已取消",
   "consultaContainers.button": "集装箱和交货计划",
-  "consultaContainers.title": "询价的集装箱和交货计划",
+  "consultaContainers.title": "Pre-order 的集装箱和交货计划",
   "consultaContainers.close": "关闭",
   "consultaContainers.product": "产品",
   "consultaContainers.roundN": "交货计划 {n}",
@@ -106,7 +106,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaContainers.locked":
     "此处不能修改（颜色在选品中分配、已下单或项目已关闭）。",
   "consultaContainers.hint":
-    "询价产品在每个交货计划中填充每个集装箱的情况（已取消的不计）。",
+    "Pre-order 产品在每个交货计划中填充每个集装箱的情况（已取消的不计）。",
   "consultaContainers.hintEdit":
     "调整每个产品在每个交货计划中的外箱数（或在“集装箱占比 %”列中填写该行的百分比，适用于该产品的所有交货计划）以装满集装箱；下方的组成会随之更新。保存后，每个修改的项目退回供应商重新回复，选品中的选择同步更新。",
   "consultaContainers.unchanged": "尚无修改。",

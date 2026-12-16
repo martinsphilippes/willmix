@@ -61,20 +61,20 @@ export const en = {
 export const zh = {
   "productDelete.purgeSelected": "永久删除",
   "productDelete.confirmPurge":
-    "永久删除 {n} 个产品？产品、规格、主表和照片将被彻底删除，无法恢复。已用于询价、订单、库存或包装的产品不会被删除（仍在已删除列表中）。",
+    "永久删除 {n} 个产品？产品、规格、主表和照片将被彻底删除，无法恢复。已用于 Pre-order、订单、库存或包装的产品不会被删除（仍在已删除列表中）。",
   "productDelete.purged": "已永久删除 {n} 个产品。",
   "productDelete.blocked":
-    "{n} 个产品已用于询价、订单、库存或包装，无法永久删除，仍在已删除列表中。",
+    "{n} 个产品已用于 Pre-order、订单、库存或包装，无法永久删除，仍在已删除列表中。",
   "productDelete.error.nothing_purged": "没有删除任何产品。",
   "productDelete.error.purge_blocked":
-    "所选产品均已用于询价、订单、库存或包装，无法永久删除。",
+    "所选产品均已用于 Pre-order、订单、库存或包装，无法永久删除。",
   "productDelete.selectAll": "全选",
   "productDelete.selectOne": "选择",
   "productDelete.clear": "清除选择",
   "productDelete.selected": "已选 {n} 个",
   "productDelete.deleteSelected": "删除所选",
   "productDelete.confirmMany":
-    "删除 {n} 个产品？它们将从产品目录、展示页和新询价中移除；订单和历史记录保留。可在“查看已删除”中恢复。",
+    "删除 {n} 个产品？它们将从产品目录、展示页和新 Pre-order 中移除；订单和历史记录保留。可在“查看已删除”中恢复。",
   "productDelete.restoreSelected": "恢复所选",
   "productDelete.confirmRestore": "恢复 {n} 个产品？",
   "productDelete.done": "已删除 {n} 个产品。",

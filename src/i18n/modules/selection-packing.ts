@@ -216,15 +216,15 @@ export const en: Record<keyof typeof pt, string> = {
   "packing.option.perCarton": "{n} per carton",
   "packing.mix": "Color mix",
   "packing.mixHint":
-    "Assorted colors in the same package: one image per package. Each variation is still an inquiry.",
+    "Assorted colors in the same package: one image per package. Each variation is still a Pre-order.",
   "packing.variation.add": "Variation",
   "packing.variation.placeholder": "Variation name (e.g. Matte black)",
   "packing.variation.remove": "Remove this variation",
   "packing.variation.custom": "typed",
   "packing.variation.repeat": "Repeated variation.",
   "packing.variations.hint":
-    "One row per variation (the Book colors and the typed ones) and one column per package. Each combination becomes a separate inquiry. Cartons come from the even split; type those of a combination to change only it.",
-  "packing.count": "{n} combination(s): {n} inquiry(ies) on save",
+    "One row per variation (the Book colors and the typed ones) and one column per package. Each combination becomes a separate Pre-order. Cartons come from the even split; type those of a combination to change only it.",
+  "packing.count": "{n} combination(s): {n} Pre-order(ies) on save",
   "packing.cell.cartonsOf": "Cartons of {combo}",
   "packing.cell.units": "{n} pkg",
   "packing.cell.pieces": "{n} pcs",
@@ -244,7 +244,7 @@ export const en: Record<keyof typeof pt, string> = {
   "packing.price.error": "Type the price using numbers only (e.g. 10.80).",
   "packing.pantone.col": "Pantone",
   "packing.pantone.hint":
-    "Pantone of the variation: the Supplier sees it in the Inquiry and it fills the product's Pantone in Register product.",
+    "Pantone of the variation: the Supplier sees it in the Pre-order and it fills the product's Pantone in Register product.",
   "packing.pantone.of": "Pantone of {variation}",
   "packing.pantone.placeholder": "E.g. 286 C",
   "packing.display.label": "Pieces per display",
@@ -273,7 +273,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Package of {n} pieces ({m} packages per carton)",
   "supplierRequests.variant.mix": "Color mix",
   "supplierRequests.variant.unitsNote":
-    "In this inquiry, quantity, minimum, price and carton count packages: 1 package = {n} pieces.",
+    "In this Pre-order, quantity, minimum, price and carton count packages: 1 package = {n} pieces.",
   "supplierRequests.variant.art": "SKU sample artwork",
   "supplierRequests.variant.artHint":
     "Sample image sent by Wellmix: it shows the SKU being considered, it is not a sample photo.",
@@ -397,7 +397,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "packing.price.error": "请只输入数字（例如 10.80）。",
   "packing.pantone.col": "潘通色号",
   "packing.pantone.hint":
-    "该变体的潘通色号：供应商在询价中可见，并在产品登记中填入产品的潘通色号。",
+    "该变体的潘通色号：供应商在 Pre-order 中可见，并在产品登记中填入产品的潘通色号。",
   "packing.pantone.of": "{variation} 的潘通色号",
   "packing.pantone.placeholder": "例如 286 C",
   "packing.display.label": "每展示盒件数",

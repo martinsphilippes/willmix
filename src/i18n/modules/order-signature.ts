@@ -186,7 +186,7 @@ export const en: Record<keyof typeof pt, string> = {
   "orderSign.payment.none": "As agreed (no installments registered).",
   "orderSign.packaging": "Packaging",
   "orderSign.packaging.ok":
-    "Packaging proposal {n}, with the supplier's OK on the inquiry.",
+    "Packaging proposal {n}, with the supplier's OK on the Pre-order.",
   "orderSign.version": "Document version: {hash}",
   "orderSign.signatures": "Signatures",
   "orderSign.side.wellmix": "Wellmix",

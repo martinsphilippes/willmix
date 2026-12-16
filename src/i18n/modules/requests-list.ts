@@ -421,7 +421,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqList.head.track.hint":
     "Sankhya 中进口订单的代码（TRACK_ID），需求单在那里已成为订单时显示。",
   "reqList.head.deadline.hint":
-    "待处理操作的回复期限：与待办相同（询盘邀请、与供应商的谈判和打样）。没有自己的期限时，按需求单的回复期限。",
+    "待处理操作的回复期限：与待办相同（Pre-order 邀请、与供应商的谈判和打样）。没有自己的期限时，按需求单的回复期限。",
   "reqList.head.owner.hint":
     "与需求单关联的分析员（按产品线部门分配）。不一定是处理下一步的人。",
   "reqList.head.date.hint": "需求单创建日期；草稿为首次保存的日期。",
@@ -466,7 +466,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqList.down.pending": "待付",
   "reqList.down.received": "已收 {amount}",
   "reqList.orders": "{n} 个订单",
-  "reqList.empty": "该搜索或筛选下没有询价。",
+  "reqList.empty": "该搜索或筛选下没有 Pre-order。",
   "reqList.csv.header":
     "编号;日期;产品;客户;分析师;数量;单位;状态;回复期限;订单;下一步;负责方;订单阶段;里程碑",
   "reqList.csv.totals": "件数（件）;外箱;内盒（箱）;体积（m³）;起订量（件）",
@@ -511,10 +511,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqList.card.downDue": "待收定金",
   "reqList.card.downReceived": "已收定金",
   "reqList.card.ordered": "已转订单",
-  "reqList.card.hint.proposed": "本列表中尚未下单（已报价）的询价的客户金额。",
-  "reqList.card.hint.downDue": "本列表中等待定金的询价尚未收到的定金。",
-  "reqList.card.hint.downReceived": "本列表中询价已收到（已确认）的定金。",
-  "reqList.card.hint.ordered": "本列表中已转为订单的询价的客户金额。",
+  "reqList.card.hint.proposed":
+    "本列表中尚未下单（已报价）的 Pre-order 的客户金额。",
+  "reqList.card.hint.downDue": "本列表中等待定金的 Pre-order 尚未收到的定金。",
+  "reqList.card.hint.downReceived":
+    "本列表中 Pre-order 已收到（已确认）的定金。",
+  "reqList.card.hint.ordered": "本列表中已转为订单的 Pre-order 的客户金额。",
   "reqList.col.price": "总价",
   "reqList.col.moq": "总起订量（件）",
   "reqList.col.pieces": "总件数（件）",

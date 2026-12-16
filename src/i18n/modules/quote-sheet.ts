@@ -11,5 +11,5 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "nav.quotes": "供应商询价",
+  "nav.quotes": "供应商 Pre-order",
 };

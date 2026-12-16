@@ -503,16 +503,16 @@ export const en = {
   "productRegistration.sankhya.title": "Sankhya fields and lists",
   "tasks.group.product_registration": "Register product",
   "nav.productRegistration": "Register product",
-  "productRegistration.task.title": "Register the product: inquiry #{n}",
+  "productRegistration.task.title": "Register the product: Pre-order #{n}",
   "productRegistration.task.detail": "{product}",
-  "productRegistration.task.videoTitle": "Watch the item video: inquiry #{n}",
+  "productRegistration.task.videoTitle": "Watch the item video: Pre-order #{n}",
   "tasks.group.product_registration_video": "Item video to watch",
   "productRegistration.title": "Register product",
   "productRegistration.subtitle":
-    "Products approved in the inquiry (from a book) to register in Sankhya, with everything filled in during the process.",
+    "Products approved in the Pre-order (from a book) to register in Sankhya, with everything filled in during the process.",
   "productRegistration.tab.open": "To register",
   "productRegistration.tab.done": "Registered",
-  "productRegistration.col.quote": "Inquiry",
+  "productRegistration.col.quote": "Pre-order",
   "productRegistration.col.product": "Product",
   "productRegistration.col.supplier": "Supplier",
   "productRegistration.col.book": "Book",
@@ -570,14 +570,14 @@ export const en = {
   "productRegistration.next.wait_sample": "Wait for the sample",
   "productRegistration.origin.book": "Book no. {number}",
   "productRegistration.origin.quote": "Purchase quote",
-  "productRegistration.inquiry.back": "← All inquiries",
-  "productRegistration.inquiry.title": "Inquiry no. {number}",
+  "productRegistration.inquiry.back": "← All Pre-orders",
+  "productRegistration.inquiry.title": "Pre-order no. {number}",
   "productRegistration.inquiry.registeredOf": "{done} of {total}",
-  "productRegistration.inquiry.openInquiry": "Open the inquiry",
-  "productRegistration.inquiry.open": "See the inquiry's products",
+  "productRegistration.inquiry.openInquiry": "Open the Pre-order",
+  "productRegistration.inquiry.open": "See the Pre-order's products",
   "productRegistration.back": "Back to Register product",
-  "productRegistration.detail.title": "Register product · inquiry #{n}",
-  "productRegistration.detail.quote": "Open the inquiry",
+  "productRegistration.detail.title": "Register product · Pre-order #{n}",
+  "productRegistration.detail.quote": "Open the Pre-order",
   "productRegistration.detail.book": "Book #{n}",
   "productRegistration.detail.intro":
     "The fields are those of the Sankhya product form (Purchasing tab) and of the registration spreadsheet. What the process already has (book, selection, negotiation, sample and supplier) comes pre-filled: check and complete.",
@@ -600,7 +600,7 @@ export const en = {
     "This product has {n} variations. The form above is the parent product and applies to all of them; on registering, each variation becomes a child product in Sankhya, with the variation at the end of the description and its own requested color and Pantone.",
   "productRegistration.family.fillHint":
     "The requested color or the Pantone of this variation did not come ready from the Selection (or is not in the Sankhya list): pick it below.",
-  "productRegistration.family.col.number": "Inquiry",
+  "productRegistration.family.col.number": "Pre-order",
   "productRegistration.family.col.variation": "Variation",
   "productRegistration.family.col.description": "Child description",
   "productRegistration.family.col.product": "Product",
@@ -613,7 +613,7 @@ export const en = {
     "Register through the parent product ({n} variations)",
   "productRegistration.family.badge": "Parent product: {n} variations",
   "productRegistration.error.registration_family_missing":
-    "This product has no other variations in the inquiry to register through the parent product.",
+    "This product has no other variations in the Pre-order to register through the parent product.",
   "productRegistration.send": "Save and send to Sankhya",
   "productRegistration.pending": "Saving…",
   "productRegistration.savedAt": "Draft saved on {date}",
@@ -676,7 +676,7 @@ export const en = {
   "productRegistration.photos.none": "No photo on the item.",
   "productRegistration.exists.title": "Already in the catalog?",
   "productRegistration.exists.hint":
-    "If the product already exists, link the inquiry to it instead of registering it again.",
+    "If the product already exists, link the Pre-order to it instead of registering it again.",
   "productRegistration.map.title": "Fields in Sankhya",
   "productRegistration.map.intro":
     'Mapping between the fields on this screen and the TGFPRO columns. Standard fields are known; custom ones (AD_) are found in the Sankhya dictionary by their description. Fix a field\'s column or type "-" to not send it.',
@@ -707,7 +707,7 @@ export const en = {
   "productRegistration.error.registration_column_invalid":
     'Invalid column: use letters, numbers and "_" (or "-" to not send).',
   "productRegistration.error.not_found":
-    "Inquiry not found or not approved yet.",
+    "Pre-order not found or not approved yet.",
   "productRegistration.groupFallback":
     "The Sankhya group list is not available now: pick the portal line (its group goes to Sankhya).",
   "productRegistration.groupInfo.group": "Group",
@@ -968,7 +968,7 @@ export const en = {
   "productRegistration.video.busy":
     "You are already watching another video (in another tab or computer). Close it before playing this one.",
   "productRegistration.video.busyOther":
-    "You are already watching the video of inquiry no. {n} (in another tab or computer). Close it before playing this one.",
+    "You are already watching the video of Pre-order no. {n} (in another tab or computer). Close it before playing this one.",
   "productRegistration.video.hidden":
     "The video paused because the window left the screen.",
   "productRegistration.video.failed": "Could not open the video. Try again.",
@@ -997,7 +997,7 @@ export const zh = {
   "nav.productRegistration": "登记产品",
   "productRegistration.task.title": "登记产品：报价第 {n} 号",
   "productRegistration.task.detail": "{product}",
-  "productRegistration.task.videoTitle": "观看商品视频：询价第 {n} 号",
+  "productRegistration.task.videoTitle": "观看商品视频：Pre-order 第 {n} 号",
   "tasks.group.product_registration_video": "待观看的商品视频",
   "productRegistration.title": "登记产品",
   "productRegistration.subtitle":
@@ -1062,11 +1062,11 @@ export const zh = {
   "productRegistration.next.wait_sample": "等待样品",
   "productRegistration.origin.book": "Book 第 {number} 号",
   "productRegistration.origin.quote": "采购报价",
-  "productRegistration.inquiry.back": "← 全部询价",
-  "productRegistration.inquiry.title": "询价第 {number} 号",
+  "productRegistration.inquiry.back": "← 全部 Pre-order",
+  "productRegistration.inquiry.title": "Pre-order 第 {number} 号",
   "productRegistration.inquiry.registeredOf": "{done} / {total}",
-  "productRegistration.inquiry.openInquiry": "打开询价",
-  "productRegistration.inquiry.open": "查看询价的产品",
+  "productRegistration.inquiry.openInquiry": "打开 Pre-order",
+  "productRegistration.inquiry.open": "查看 Pre-order 的产品",
   "productRegistration.back": "返回登记产品",
   "productRegistration.detail.title": "登记产品 · 报价第 {n} 号",
   "productRegistration.detail.quote": "打开报价",
@@ -1092,7 +1092,7 @@ export const zh = {
     "该产品有 {n} 个变体。上面的登记是父产品，适用于所有变体；登记时，每个变体在 Sankhya 中成为一个子产品，描述末尾加上变体名称，并带有各自的要求颜色和潘通色号。",
   "productRegistration.family.fillHint":
     "该变体的要求颜色或潘通色号未在选品中填好（或不在 Sankhya 列表中）：请在下方选择。",
-  "productRegistration.family.col.number": "询价",
+  "productRegistration.family.col.number": "Pre-order",
   "productRegistration.family.col.variation": "变体",
   "productRegistration.family.col.description": "子产品描述",
   "productRegistration.family.col.product": "产品",
@@ -1103,7 +1103,7 @@ export const zh = {
   "productRegistration.family.parent": "通过父产品登记（{n} 个变体）",
   "productRegistration.family.badge": "父产品：{n} 个变体",
   "productRegistration.error.registration_family_missing":
-    "该产品在询价中没有其他变体，无法通过父产品登记。",
+    "该产品在 Pre-order 中没有其他变体，无法通过父产品登记。",
   "productRegistration.send": "保存并发送到 Sankhya",
   "productRegistration.pending": "保存中…",
   "productRegistration.savedAt": "草稿保存于 {date}",
@@ -1442,7 +1442,7 @@ export const zh = {
   "productRegistration.video.busy":
     "您正在观看另一个视频（其他标签页或电脑）。请先关闭它再播放此视频。",
   "productRegistration.video.busyOther":
-    "您正在观看询价 {n} 号的视频（其他标签页或电脑）。请先关闭它再播放此视频。",
+    "您正在观看 Pre-order {n} 号的视频（其他标签页或电脑）。请先关闭它再播放此视频。",
   "productRegistration.video.hidden": "窗口离开屏幕，视频已暂停。",
   "productRegistration.video.failed": "无法打开视频，请重试。",
   "productRegistration.error.registration_video_unwatched":

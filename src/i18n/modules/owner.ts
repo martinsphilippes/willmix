@@ -143,7 +143,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "owner.losses": "最近一次盘点损失",
   "owner.losses.none": "尚无已结束的盘点",
   "owner.losses.qty": "盘点 #{n}：{qty} 件",
-  "owner.ops.requests": "进行中的询价",
+  "owner.ops.requests": "进行中的 Pre-order",
   "owner.ops.waiting": "待付定金",
   "owner.ops.orders": "进行中的订单",
   "owner.chart.title": "近 6 个月销售",
@@ -157,7 +157,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "nav.cashflow": "现金流",
   "cash.title": "现金流预测",
   "cash.subtitle":
-    "按周显示：客户应收入账与供应商应付支出。收入：待付定金的询价（立即）和订单余款（交货时）。支出：按付款条件的供应商分期，以及到期应付承运商的销售运费。",
+    "按周显示：客户应收入账与供应商应付支出。收入：待付定金的 Pre-order（立即）和订单余款（交货时）。支出：按付款条件的供应商分期，以及到期应付承运商的销售运费。",
   "cash.link": "现金流",
   "cash.col.week": "周",
   "cash.col.in": "收入",

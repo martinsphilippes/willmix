@@ -319,7 +319,7 @@ describe("cliente confirma: a cotação sai sozinha", () => {
     expect(
       inbox.filter(
         (n) =>
-          n.subject === `Consulta de compra nº ${quote.number} sem resposta`,
+          n.subject === `Pre-order de compra nº ${quote.number} sem resposta`,
       ),
     ).toEqual([]);
     expect(quote.emptyNotifiedAt).toBeTruthy();

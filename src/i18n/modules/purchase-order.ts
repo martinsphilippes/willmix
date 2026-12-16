@@ -106,7 +106,7 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseOrder.detail.inOrder":
     "This product is in a purchase order. Open the order.",
   "purchaseOrder.detail.generate":
-    "Product registered: open the inquiry's order screen to create the purchase order.",
+    "Product registered: open the Pre-order's order screen to create the purchase order.",
 
   "purchaseOrder.error.purchase_order_choose_items":
     "Tick at least one product for the order.",

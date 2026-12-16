@@ -28,7 +28,7 @@ export const pt = {
 } as const;
 
 export const en: Record<keyof typeof pt, string> = {
-  "consultaList.col.number": "Inquiry no.",
+  "consultaList.col.number": "Pre-order no.",
   "consultaList.col.openedAt": "Opened",
   "consultaList.col.family": "Family",
   "consultaList.col.book": "Book",
@@ -39,7 +39,7 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaList.col.cbm": "Total CBM",
   "consultaList.col.value": "Total value",
   "consultaList.hint.items":
-    "Live items of the inquiry (each variation and packing is an item); cancelled and declined ones are left out.",
+    "Live items of the Pre-order (each variation and packing is an item); cancelled and declined ones are left out.",
   "consultaList.hint.rounds":
     "Shipments by date: the same date on several items is a single shipment.",
   "consultaList.hint.etd": "Date of the first and the last shipment.",
@@ -52,7 +52,7 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "consultaList.col.number": "询价编号",
+  "consultaList.col.number": "Pre-order 编号",
   "consultaList.col.openedAt": "创建日期",
   "consultaList.col.family": "产品家族",
   "consultaList.col.book": "Book",
@@ -63,7 +63,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaList.col.cbm": "总体积 (CBM)",
   "consultaList.col.value": "总金额",
   "consultaList.hint.items":
-    "询价中的有效项目（每个款式和包装为一个项目）；已取消和已拒绝的不计入。",
+    "Pre-order 中的有效项目（每个款式和包装为一个项目）；已取消和已拒绝的不计入。",
   "consultaList.hint.rounds": "按日期计算批次：多个项目的同一日期算一个批次。",
   "consultaList.hint.etd": "第一个和最后一个批次的日期。",
   "consultaList.hint.containers":
