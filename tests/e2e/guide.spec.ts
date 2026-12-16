@@ -4,12 +4,12 @@ import { login } from "./helpers";
 /*
  * Guia Wellmix no portal (dono, 15/12/2026; docs/GUIDE.md): o balão no canto
  * para os administradores, os logins do Well e a Maria Luiza; o Guia no
- * Treinamento; o botão "Verificar as fontes" em cada resposta; e o Guia
+ * Treinamento; o chat do balão com as fontes de cada resposta; e o Guia
  * fechado enquanto a prova final de um curso está aberta (na tela e no
  * servidor). No modo memória, a IA responde com um texto de teste.
  */
 
-test("o administrador pergunta ao Guia pelo balão e confere as fontes", async ({
+test("o administrador pergunta ao Guia pelo chat do balão e confere as fontes", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -18,27 +18,31 @@ test("o administrador pergunta ao Guia pelo balão e confere as fontes", async (
   const button = page.locator("[data-guide-button]");
   await expect(button).toBeVisible();
   await button.click();
-  await expect(page.locator('[data-guide-panel="open"]')).toBeVisible();
-  const guide = page.frameLocator('[data-guide-frame="bubble"]');
-  // A base carrega (documentação, cursos e Plataforma).
-  await expect(guide.locator("#estado-base")).toContainText("Base de", {
-    timeout: 60_000,
-  });
-  await guide.locator("#pergunta").fill("Como importo um book?");
-  await guide.locator("#bt-enviar").click();
-  await expect(guide.getByText("Resposta de teste do Guia")).toBeVisible({
-    timeout: 30_000,
-  });
-  const sources = guide.locator(".bt-fontes");
-  await expect(sources).toContainText("Verificar as fontes");
-  await sources.click();
-  await expect(guide.locator("#painel-titulo")).toHaveText(
-    "Fontes desta resposta",
+  const panel = page.locator('[data-guide-panel="open"]');
+  await expect(panel).toBeVisible();
+  // Chat simples (dono, 16/12/2026): sugestões, campo e enviar.
+  await expect(panel.locator("[data-guide-suggestion]")).toHaveCount(4);
+  await panel.locator("[data-guide-input]").fill("Como importo um book?");
+  await panel.locator("[data-guide-send]").click();
+  await expect(panel.locator("[data-guide-user-message]")).toHaveText(
+    "Como importo um book?",
   );
-  expect(await guide.locator(".fontes-painel li").count()).toBeGreaterThan(0);
-  // Fechar e abrir de novo mantém a conversa.
-  await page.locator("[data-guide-close]").click();
+  await expect(panel.locator("[data-guide-answer]")).toContainText(
+    "Resposta de teste do Guia",
+    { timeout: 60_000 },
+  );
+  // As fontes da resposta abrem num toque.
+  await panel.locator("[data-guide-sources]").click();
+  expect(
+    await panel.locator("[data-guide-source-list] li").count(),
+  ).toBeGreaterThan(0);
+  // Fechar e abrir de novo mantém a conversa; "Nova conversa" limpa.
+  await panel.locator("[data-guide-close]").click();
   await expect(page.locator('[data-guide-panel="open"]')).toHaveCount(0);
+  await button.click();
+  await expect(panel.locator("[data-guide-answer]")).toHaveCount(1);
+  await panel.locator("[data-guide-new]").click();
+  await expect(panel.locator("[data-guide-answer]")).toHaveCount(0);
 });
 
 test("a prova final aberta fecha o Guia na tela e no servidor", async ({
@@ -65,6 +69,10 @@ test("a prova final aberta fecha o Guia na tela e no servidor", async ({
   });
   expect(refused.status()).toBe(423);
   expect((await refused.json()).error).toBe("exam_lock");
+  const chatRefused = await page.request.post("/api/guide/chat", {
+    data: { messages: [{ role: "user", text: "Qual a resposta da prova?" }] },
+  });
+  expect(chatRefused.status()).toBe(423);
   // Saiu da prova: o balão volta e a IA responde de novo.
   await page.evaluate(() =>
     window.postMessage({ wmGuideExam: false }, window.location.origin),
@@ -96,6 +104,10 @@ test("quem não está na lista não vê o Guia", async ({ page }) => {
     data: { messages: [{ role: "user", content: "Oi" }] },
   });
   expect(ai.status()).toBe(403);
+  const chat = await page.request.post("/api/guide/chat", {
+    data: { messages: [{ role: "user", text: "Oi" }] },
+  });
+  expect(chat.status()).toBe(403);
   await page.goto("/app/training");
   await expect(page.locator("[data-guide-training]")).toHaveCount(0);
 });

@@ -710,11 +710,39 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           Guia (pelo login de verdade, também na visão por perfil). */}
       {canUseGuide(sessionUser) && !user.mustChangePassword ? (
         <GuideBubble
+          open={t("guide.open")}
+          firstName={(user.name ?? "").trim().split(/\s+/)[0] ?? ""}
           labels={{
-            open: t("guide.open"),
-            close: t("guide.close"),
             title: t("guide.title"),
-            full: t("guide.full"),
+            subtitle: t("guide.chat.subtitle"),
+            hello: t("guide.chat.hello"),
+            intro: t("guide.chat.intro"),
+            suggestions: [
+              t("guide.chat.s1"),
+              t("guide.chat.s2"),
+              t("guide.chat.s3"),
+              t("guide.chat.s4"),
+            ],
+            placeholder: t("guide.chat.placeholder"),
+            send: t("guide.chat.send"),
+            newChat: t("guide.chat.new"),
+            full: t("guide.chat.fullGuide"),
+            close: t("guide.close"),
+            thinking: t("guide.chat.thinking"),
+            searching: t("guide.chat.searching"),
+            sources: t("guide.chat.sources"),
+            copy: t("guide.chat.copy"),
+            copied: t("guide.chat.copied"),
+            disclaimer: t("guide.chat.disclaimer"),
+            errors: {
+              default: t("guide.chat.error.default"),
+              exam_lock: t("guide.chat.error.exam_lock"),
+              ai_off: t("guide.chat.error.ai_off"),
+              rate_limited: t("guide.chat.error.rate_limited"),
+              session_expired: t("guide.chat.error.session_expired"),
+              forbidden: t("guide.chat.error.forbidden"),
+              timeout: t("guide.chat.error.timeout"),
+            },
           }}
         />
       ) : null}

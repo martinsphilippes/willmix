@@ -145,3 +145,99 @@ describe("a página do Guia", () => {
     expect(Object.keys(zh)).toEqual(Object.keys(pt));
   });
 });
+
+/* Chat do balão (dono, 16/12/2026; docs/GUIDE.md, "Chat do balão"). */
+describe("chat do balão", () => {
+  it("busca na base pelos termos, sem acento e no plural", async () => {
+    const { buildGuideIndex, searchGuide } = await import("@/lib/guide/search");
+    const index = buildGuideIndex([
+      {
+        id: "a",
+        fonte: "A",
+        titulo: "Entrega",
+        tipo: "doc",
+        texto: "Canal vermelho pausa o pedido.",
+      },
+      {
+        id: "b",
+        fonte: "B",
+        titulo: "Book",
+        tipo: "doc",
+        texto: "Importação de books pela planilha.",
+      },
+      {
+        id: "c",
+        fonte: "C",
+        titulo: "Curso",
+        tipo: "treinamento",
+        texto: "Importar o book no módulo 2.",
+        curso: "equipe",
+        atual: true,
+      },
+    ]);
+    const hits = searchGuide(index, "importacao book", { course: "equipe" });
+    expect(hits.map((i) => index.chunks[i].id)).toEqual(
+      expect.arrayContaining(["b", "c"]),
+    );
+    expect(hits.map((i) => index.chunks[i].id)).not.toContain("a");
+  });
+  it("separa a linha de fontes da resposta", async () => {
+    const { splitSources } = await import("@/lib/guide/chat");
+    expect(splitSources("Resposta.\n\n[[fontes: x1, x2, x1]]")).toEqual({
+      text: "Resposta.",
+      ids: ["x1", "x2"],
+    });
+    expect(splitSources("Só texto.")).toEqual({ text: "Só texto.", ids: [] });
+    expect(splitSources("Sem base.\n[[fontes: ]]").ids).toEqual([]);
+  });
+  it("links só para o portal ou https", async () => {
+    const { safeGuideHref } = await import("@/lib/guide/chat");
+    expect(safeGuideHref("/app/tasks")).toBe("/app/tasks");
+    expect(safeGuideHref("/app/training?course=equipe")).toBe(
+      "/app/training?course=equipe",
+    );
+    expect(safeGuideHref("javascript:alert(1)")).toBeNull();
+    expect(safeGuideHref("//evil.com")).toBeNull();
+    expect(safeGuideHref("https://claude.ai/x")).toBe("https://claude.ai/x");
+  });
+  it("o curso de cada papel", async () => {
+    const { guideCourseOf } = await import("@/lib/guide/chat");
+    expect(guideCourseOf("supplier")).toBe("fornecedor");
+    expect(guideCourseOf("operator")).toBe("equipe");
+    expect(guideCourseOf("admin")).toBeNull();
+  });
+  it("a tela aberta pelo item do menu mais comprido", async () => {
+    const { currentScreen, taskLines } =
+      await import("@/lib/services/guide-context");
+    const menu = [
+      { href: "/app", label: "Torre" },
+      { href: "/app/booking", label: "Books" },
+      { href: "/app/booking/selection", label: "Seleção de itens" },
+    ];
+    expect(currentScreen(menu, "/app/booking/selection")?.label).toBe(
+      "Seleção de itens",
+    );
+    expect(currentScreen(menu, "/app/booking/123")?.label).toBe("Books");
+    expect(currentScreen(menu, "/app")?.label).toBe("Torre");
+    const lines = taskLines([
+      {
+        title: "B",
+        detail: "",
+        link: "/b",
+        dueAt: null,
+        overdue: false,
+        daysLeft: null,
+      },
+      {
+        title: "A",
+        detail: "x",
+        link: "/a",
+        dueAt: "2026-12-01T12:00:00Z",
+        overdue: true,
+        daysLeft: -3,
+      },
+    ] as never);
+    expect(lines[0]).toContain("ATRASADA");
+    expect(lines[0]).toContain("/a");
+  });
+});
