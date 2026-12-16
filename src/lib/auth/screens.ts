@@ -114,6 +114,8 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/inventory", "products"],
   ["/app/booking", "booking"],
   ["/app/requests", "requests"],
+  // Vendas TS (dono, 16/12/2026): o confirmado do Trade Sales, a mesma tela.
+  ["/app/sales-ts", "requests"],
   // Nova solicitação por tipo de operação (docs/REQUEST_SCREENS.md): cada
   // tela com a sua chave de acesso.
   ["/app/new-request/ts", "requestTs"],

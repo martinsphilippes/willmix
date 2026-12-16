@@ -310,16 +310,18 @@ test("Encomendas: o número abre os detalhes do registro certo (rascunho de um c
   const draftPath = `/app/requests/batch/${draftId}`;
   const before = await cards(page);
 
-  // Os números na lista.
-  await page.goto("/app/requests");
+  // Os números nas listas: o rascunho no Trade Sales e a enviada pelo
+  // cliente em Vendas TS (dono, 16/12/2026).
   const draftRow = page.locator(`[data-request-list-draft="${draftId}"]`);
   const sentRow = page.locator(
     `[data-request-row]:has(a[data-request-open][href="${sentPath}"])`,
   );
-  const draftNumber = (await draftRow
+  await page.goto("/app/sales-ts");
+  const sentNumber = (await sentRow
     .locator("[data-request-number]")
     .textContent())!.trim();
-  const sentNumber = (await sentRow
+  await page.goto("/app/requests");
+  const draftNumber = (await draftRow
     .locator("[data-request-number]")
     .textContent())!.trim();
   expect(draftNumber).not.toBe(sentNumber);
@@ -361,19 +363,22 @@ test("Encomendas: o número abre os detalhes do registro certo (rascunho de um c
   await draftRow.locator("[data-request-draft-open]").click();
   await page.waitForURL(new RegExp(`${draftPath}$`));
   await expectDraft();
-  // Voltar e clicar no número da enviada: os detalhes dela.
+  // Voltar ao Trade Sales; a enviada, em Vendas TS: os detalhes dela.
   await page.locator("[data-details-back]").click();
   await page.waitForURL(/\/app\/requests$/);
+  await page.goto("/app/sales-ts");
   await sentRow.locator("[data-request-open]").click();
   await page.waitForURL(new RegExp(`${sentPath}$`));
   await expectSent();
   // Ir e voltar de novo, pelo voltar do navegador e pelo ícone.
   await page.goBack();
-  await page.waitForURL(/\/app\/requests$/);
+  await page.waitForURL(/\/app\/sales-ts$/);
+  await page.goto("/app/requests");
   await draftRow.locator("[data-request-list-draft-open]").click();
   await page.waitForURL(new RegExp(`${draftPath}$`));
   await expectDraft();
   await page.goBack();
+  await page.goto("/app/sales-ts");
   await sentRow.locator("[data-request-open]").click();
   await page.waitForURL(new RegExp(`${sentPath}$`));
   await expectSent();

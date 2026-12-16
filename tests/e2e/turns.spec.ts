@@ -133,7 +133,8 @@ test("venda aguardando o cliente: Em aberto e com o cliente; ele confirma pelas 
   await expect(page.locator(`[data-batch-sent="${requestId}"]`)).toContainText(
     "Virou Pre-order sozinha",
   );
-  await page.goto("/app/requests?vez=supplier");
+  // Confirmada: saiu do Trade Sales para Vendas TS (dono, 16/12/2026).
+  await page.goto("/app/sales-ts?vez=supplier");
   await expect(row.locator('[data-request-turn="supplier"]')).toBeVisible();
   await expect(row.locator('[data-request-next="quote_answer"]')).toBeVisible();
   await page.goto("/app/requests?vez=customer");
@@ -387,8 +388,9 @@ test("encomenda aberta pelo cliente: vira cotação na hora, sem a Estratégia d
   await expect(page.locator(`[data-batch-sent="${requestId}"]`)).toContainText(
     "Virou Pre-order sozinha",
   );
-  // A vez é do fornecedor: responder a cotação.
-  await page.goto("/app/requests?situ=open");
+  // A vez é do fornecedor: responder a cotação (aberta pelo cliente, em
+  // Vendas TS; dono, 16/12/2026).
+  await page.goto("/app/sales-ts?situ=open");
   const row = page.locator(`[data-request-row="${requestId}"]`);
   await expect(row.locator('[data-request-turn="supplier"]')).toBeVisible();
   await expect(row.locator('[data-request-next="quote_answer"]')).toBeVisible();

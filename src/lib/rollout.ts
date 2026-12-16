@@ -37,7 +37,12 @@ export const ROLLOUT_AREAS = [
   { key: "backlogOverview", paths: ["/app/flow/new-product"] },
   {
     key: "demands",
-    paths: ["/app/requests", "/app/new-request", "/app/replenishment"],
+    paths: [
+      "/app/requests",
+      "/app/new-request",
+      "/app/replenishment",
+      "/app/sales-ts",
+    ],
   },
   {
     key: "purchaseStrategy",

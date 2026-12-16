@@ -283,7 +283,8 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
   // Está na lista de Encomendas (a linha abre a página do pedido;
   // docs/ORDER_LEVEL_LISTS.md) e já na Estratégia de Compra, sem o "Enviar
   // para cotação" (dono, 22/11/2026).
-  await page.goto("/app/requests");
+  // Aberta pelo cliente: em Vendas TS (dono, 16/12/2026).
+  await page.goto("/app/sales-ts");
   await expect(
     page.locator(`a[href="/app/requests/batch/${encomenda}"]`).first(),
   ).toBeVisible();
