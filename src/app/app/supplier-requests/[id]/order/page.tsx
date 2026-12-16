@@ -509,32 +509,41 @@ export default async function InquiryOrderPage({
                     <Field
                       key={key}
                       label={`${t(`inquiryOrder.form.${key}` as DictionaryKey)}${sankhya.on && required ? " *" : ""}`}
-                      hint={
-                        chosen
-                          ? chosen.name
-                          : t(`inquiryOrder.form.${key}Hint` as DictionaryKey)
-                      }
+                      hint={t(`inquiryOrder.form.${key}Hint` as DictionaryKey)}
                     >
-                      {/* O código, com os nomes que o portal já tem como
-                          sugestão (o Sankhya recebe o código). */}
-                      <Input
-                        name={`t_${key}`}
-                        inputMode="numeric"
-                        defaultValue={value}
-                        maxLength={10}
-                        list={options.length ? `io-${key}` : undefined}
-                        aria-invalid={termsMissing.includes(key) || undefined}
-                        data-inquiry-order-term={key}
-                      />
+                      {/* Lista com busca do portal, "Código - Nome" (dono,
+                          16/12/2026; regra das listas de 05/12/2026); o
+                          formulário manda só o código, que o Sankhya
+                          recebe. Sem lista (falhou ao ler), o código
+                          digitado, como antes. */}
                       {options.length ? (
-                        <datalist id={`io-${key}`}>
+                        <Select
+                          search
+                          name={`t_${key}`}
+                          defaultValue={value}
+                          aria-invalid={termsMissing.includes(key) || undefined}
+                          data-inquiry-order-term={key}
+                        >
+                          <option value="">—</option>
+                          {value && !chosen ? (
+                            <option value={value}>{value}</option>
+                          ) : null}
                           {options.map((o) => (
                             <option key={o.code} value={o.code}>
-                              {o.name}
+                              {`${o.code} - ${o.name}`}
                             </option>
                           ))}
-                        </datalist>
-                      ) : null}
+                        </Select>
+                      ) : (
+                        <Input
+                          name={`t_${key}`}
+                          inputMode="numeric"
+                          defaultValue={value}
+                          maxLength={10}
+                          aria-invalid={termsMissing.includes(key) || undefined}
+                          data-inquiry-order-term={key}
+                        />
+                      )}
                     </Field>
                   );
                 })}
