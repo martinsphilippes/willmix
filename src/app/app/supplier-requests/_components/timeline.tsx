@@ -8,8 +8,9 @@ import { dateTime } from "./negotiation";
 
 /*
  * Linha do tempo da solicitação (docs/SUPPLIER_REQUESTS.md, "Linha do
- * tempo"): cada interação com data e hora, quem fez e o que ficou resolvido
- * nela (abertura, respostas, contrapropostas, mensagens, decisão, produto).
+ * tempo"): cada interação com data e hora, o lado, o nome de quem executou
+ * (abaixo da data, menor e em itálico; dono, 16/12/2026) e o que ficou
+ * resolvido nela (abertura, respostas, contrapropostas, mensagens, decisão, produto).
  */
 
 const DOT: Record<string, string> = {
@@ -39,6 +40,7 @@ export function RequestTimeline({
   legacyAnswers = [],
   showPrice = true,
   answerDetail,
+  actorName,
   t,
 }: {
   request: SupplierRequest;
@@ -51,6 +53,12 @@ export function RequestTimeline({
    * resposta detalhada num modal (dono, 27/11/2026, tela do fornecedor).
    */
   answerDetail?: ReactNode;
+  /**
+   * Nome de quem executou o passo, abaixo da data e hora (dono, 16/12/2026).
+   * Nulo quando quem vê não pode saber (privacidade do fornecedor,
+   * `negotiationPeople`) ou o portal não guardou: a linha não aparece.
+   */
+  actorName?: (userId: string) => string | null;
   t: Translate;
 }) {
   const entries = requestTimeline(r, legacyAnswers);
@@ -125,6 +133,8 @@ export function RequestTimeline({
         {entries.map((entry) => {
           const e = entry.event;
           const chips = e ? values(e) : [];
+          const actor =
+            actorName && entry.byUserId ? actorName(entry.byUserId) : null;
           const dot =
             entry.kind === "sampling"
               ? entry.outcome === "approve"
@@ -166,6 +176,14 @@ export function RequestTimeline({
                   {t(`supplierRequests.negotiation.side.${entry.side}`)}
                 </span>
               </div>
+              {actor ? (
+                <p
+                  className="text-[11px] italic leading-tight text-zinc-500"
+                  data-timeline-actor
+                >
+                  {actor}
+                </p>
+              ) : null}
               {/* div, não p: o botão leva o modal (<dialog> com <h2>), que
                   não cabe num parágrafo; com o p, o navegador fechava o
                   parágrafo antes do modal e a hidratação falhava (o React

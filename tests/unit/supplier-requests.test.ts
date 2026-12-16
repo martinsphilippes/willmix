@@ -913,6 +913,21 @@ describe("regras puras", () => {
       "decided",
       "product",
     ]);
+    // Quem executou cada passo (dono, 16/12/2026): abaixo da data e hora.
+    const withActors = {
+      ...legacy,
+      createdByUserId: "owner",
+      respondedByUserId: "sup",
+      decidedByUserId: "boss",
+      productLinkedByUserId: "cad",
+    } as typeof legacy;
+    expect(requestTimeline(withActors).map((e) => e.byUserId)).toEqual([
+      "owner",
+      "u",
+      "sup",
+      "boss",
+      "cad",
+    ]);
     expect(answerTimes(legacy)).toEqual({
       first: "2026-11-01T11:00:00.000Z",
       last: "2026-11-01T11:00:00.000Z",

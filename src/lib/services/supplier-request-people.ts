@@ -66,6 +66,12 @@ export async function negotiationPeople(
         request.createdByUserId,
         // Quem decidiu: só para a Wellmix ("Decidida em … por …").
         viewerIsWellmix ? request.decidedByUserId : null,
+        // Histórico de interações (dono, 16/12/2026): quem executou cada
+        // passo. Os passos internos da Wellmix (produto, vitrine) só para
+        // ela; a amostragem é passo que os dois lados veem.
+        viewerIsWellmix ? request.productLinkedByUserId : null,
+        viewerIsWellmix ? request.showcaseReleasedByUserId : null,
+        ...(request.sampling?.history ?? []).map((e) => e.byUserId),
       ].filter((id): id is string => !!id),
     ),
   ];
