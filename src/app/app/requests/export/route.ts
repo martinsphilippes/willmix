@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { requestDisplayStatus } from "@/lib/services/order-status";
 import { listedRequests } from "@/lib/services/request-list-data";
+import { inRequestsStage, requestsStageOf } from "@/lib/request-stage";
 import { demandKind, type DemandKind } from "@/lib/purchase-demand";
 import {
   awaitingStrategySend,
@@ -85,7 +86,11 @@ export async function GET(request: NextRequest) {
     listedRequests(),
     store.list("users"),
   ]);
-  const visible = all.filter((r) => canViewRequest(user, r));
+  // Trade Sales ou Vendas TS (?stage=confirmed): a mesma etapa da tela.
+  const stage = requestsStageOf(sp.get("stage"));
+  const visible = all.filter(
+    (r) => canViewRequest(user, r) && inRequestsStage(stage, r),
+  );
   // Só os clientes das solicitações (antes: todos, ~26 mil).
   const parties = (
     await listByIds(
@@ -166,7 +171,10 @@ export async function GET(request: NextRequest) {
       })),
     };
   });
-  const drafts = (await listDraftsForList(user, "requests", 500)).map((d) => ({
+  // Os rascunhos, só no Trade Sales.
+  const drafts = (
+    stage === "trade" ? await listDraftsForList(user, "requests", 500) : []
+  ).map((d) => ({
     ...d,
     number: d.draft.number ?? null,
     title: d.draft.title,

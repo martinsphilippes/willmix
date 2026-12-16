@@ -48,7 +48,8 @@ const TOP = ["/app", "/app/tasks"];
 // abre e fecha), Seleção de itens, Estratégia de compra e Cotação, que junta
 // Cotação de compra, Negociação e Convites de book.
 // Encomendas desceu para Vendas como "Trade Sales" (dono, 16/12/2026).
-const ENTRY = ["/app/booking", "/app/replenishment"];
+// Vendas TS (o confirmado do Trade Sales) abaixo da Reposição (dono, 16/12/2026).
+const ENTRY = ["/app/booking", "/app/replenishment", "/app/sales-ts"];
 const NEW_PRODUCT = [
   "/app/flow/new-product",
   { sub: "nav.entry", items: ENTRY },

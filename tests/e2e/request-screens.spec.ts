@@ -92,8 +92,10 @@ test("TS e Venda fora do menu: o + Adicionar de Encomendas abre TS e o de Reposi
   // Fora do menu (dono, 16/11/2026); Encomendas e Reposição seguem nele.
   expect(links).not.toContain("/app/new-request/ts");
   expect(links).not.toContain("/app/new-request/sale");
+  // Encomendas virou Trade Sales em Vendas; em Compras, Reposição e Vendas TS
+  // (dono, 16/12/2026).
   expect(links).toEqual(
-    expect.arrayContaining(["/app/requests", "/app/replenishment"]),
+    expect.arrayContaining(["/app/replenishment", "/app/sales-ts"]),
   );
 
   // Encomendas: "+ Adicionar" abre TS - Trading Sales; o item do menu acende.

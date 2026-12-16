@@ -48,6 +48,16 @@ describe("volta para a lista", () => {
     expect(parseListReturn(null, "/app/requests")).toBeNull();
   });
 
+  it("aceita os outros endereços da mesma lista (Vendas TS)", () => {
+    const both = ["/app/requests", "/app/sales-ts"] as const;
+    expect(
+      parseListReturn(saved({ url: "/app/sales-ts?situ=open" }), both)?.url,
+    ).toBe("/app/sales-ts?situ=open");
+    expect(
+      parseListReturn(saved({ url: "/app/sales-tsx" }), both),
+    ).toBeNull();
+  });
+
   it("valores estranhos viram o padrão (rolagem 0, página 0, sem ordem)", () => {
     const out = parseListReturn(
       saved({

@@ -1,5 +1,6 @@
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { REQUEST_SCREEN } from "@/lib/request-screens";
+import { SALES_TS_PATH } from "@/lib/request-stage";
 
 import { rolloutOf } from "@/lib/auth/access-cache";
 import { isWellmix } from "@/lib/auth/permissions";
@@ -256,14 +257,25 @@ function quotationEntries(has: Set<Screen>): {
         }
       : link,
   );
-  const children = ENTRY_HREFS.flatMap((href) =>
-    links
-      .filter((l) => l.href === href)
-      .map((l) => ({ ...l, key: ENTRY_KEYS[href] ?? l.key })),
-  );
   const tradeSales = links
     .filter((l) => l.href === TRADE_SALES_HREF)
     .map((l) => ({ ...l, key: "nav.tradeSales" as DictionaryKey }));
+  /*
+   * Vendas TS (dono, 16/12/2026; src/lib/request-stage.ts): o pedido que o
+   * cliente confirmou no Trade Sales, em Compras, logo abaixo da Reposição;
+   * quem abre o Trade Sales abre esta também (a mesma tela, "requests").
+   */
+  const salesTs: NavLink[] = tradeSales.length
+    ? [{ href: SALES_TS_PATH, key: "nav.salesTs" }]
+    : [];
+  const children = [
+    ...ENTRY_HREFS.flatMap((href) =>
+      links
+        .filter((l) => l.href === href)
+        .map((l) => ({ ...l, key: ENTRY_KEYS[href] ?? l.key })),
+    ),
+    ...salesTs,
+  ];
   const rest = links.filter(
     (l) => !ENTRY_HREFS.includes(l.href) && l.href !== TRADE_SALES_HREF,
   );

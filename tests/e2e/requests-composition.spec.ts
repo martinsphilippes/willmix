@@ -92,9 +92,9 @@ test("Encomendas: lista no nível do pedido e a página do pedido com os produto
   const singleId = await sendDoll(page);
   const batchPath = await sendBatch(page);
 
-  // A lista de Encomendas da Wellmix.
+  // A lista da Wellmix: aberta pelo cliente, em Vendas TS (dono, 16/12/2026).
   await login(page, "admin@wellmix.com");
-  await page.goto("/app/requests");
+  await page.goto("/app/sales-ts");
   const titles = await page.evaluate(() =>
     Array.from(document.querySelectorAll("[data-table-tools] thead th"), (th) =>
       (th.textContent ?? "").replace(/\s+/g, " ").trim(),

@@ -428,3 +428,13 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 
 - No Backlog, o subgrupo "Entrada" passou a se chamar **Compras** (Purchasing, 采购), com Book e Reposição.
 - Encomendas saiu de lá e desceu para o grupo **Vendas**, no alto, com o nome **Trade Sales** (`nav.tradeSales`, `TRADE_SALES_HREF` em `src/lib/nav.ts`). A tela, o endereço (`/app/requests`), o contador do passo e quem vê não mudaram; o título da página na Wellmix também é "Trade Sales" (dono, 16/12/2026); o cliente segue vendo "Encomendas".
+
+## Vendas TS (dono, 16/12/2026)
+
+- Em **Compras**, logo abaixo da Reposição, o item **Vendas TS** (`/app/sales-ts`, `nav.salesTs`; TS Sales, TS 销售), para quem abre o Trade Sales (mesma tela de acesso, `requests`; área de liberação `demands`).
+- É a mesma lista do Trade Sales separada pela etapa (`src/lib/request-stage.ts`, `inRequestsStage`):
+  - **Trade Sales** (`/app/requests`): os rascunhos e o pedido que espera o cliente confirmar (`AWAITING_CUSTOMER`), com o "+ Adicionar".
+  - **Vendas TS**: o pedido que o cliente confirmou (e a encomenda aberta pelo próprio cliente), sem rascunhos e sem o "+ Adicionar". O CSV segue a tela (`?stage=confirmed`).
+- Ao confirmar, o pedido sai do Trade Sales e aparece em Vendas TS; a cotação continua nascendo sozinha na confirmação, como antes (escolha do dono).
+- A tela **Venda** do grupo Vendas (ordens de venda de estoque com a entrega a agendar) ficou como estava (escolha do dono).
+- O lote (`?group=`) e as canceladas e excluídas mostram tudo, nas duas telas. O cliente segue vendo tudo junto em **Encomendas**.

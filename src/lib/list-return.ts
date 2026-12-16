@@ -34,6 +34,14 @@ export const LIST_RETURN_PATHS = {
   requests: "/app/requests",
 } as const;
 export type ReturnList = keyof typeof LIST_RETURN_PATHS;
+/**
+ * Outros endereços da mesma lista: Vendas TS é a lista de encomendas com o
+ * confirmado (dono, 16/12/2026; src/lib/request-stage.ts), e os detalhes
+ * voltam para ela quando foram abertos de lá.
+ */
+export const LIST_RETURN_ALSO: Record<ReturnList, readonly string[]> = {
+  requests: ["/app/sales-ts"],
+};
 
 export const LIST_RETURN_PREFIX = "wellmix:list-return:";
 /** Depois disso a lista volta a abrir do início. */
@@ -67,8 +75,9 @@ export function parseTableView(value: unknown): TableViewState | null {
 /** O que foi guardado, conferido (endereço da própria lista, números válidos). */
 export function parseListReturn(
   raw: string | null,
-  listPath: string,
+  listPath: string | readonly string[],
 ): ListReturn | null {
+  const paths = typeof listPath === "string" ? [listPath] : listPath;
   if (!raw) return null;
   let data: unknown;
   try {
@@ -80,7 +89,8 @@ export function parseListReturn(
   const v = data as Record<string, unknown>;
   const url = typeof v.url === "string" ? v.url : "";
   // Só o endereço da própria lista (nunca outro caminho ou outro site).
-  if (url !== listPath && !url.startsWith(`${listPath}?`)) return null;
+  if (!paths.some((path) => url === path || url.startsWith(`${path}?`)))
+    return null;
   if (url.length > 2000) return null;
   const y =
     typeof v.y === "number" && Number.isFinite(v.y) && v.y >= 0
@@ -104,7 +114,7 @@ export function readListReturn(list: ReturnList): ListReturn | null {
   try {
     return parseListReturn(
       window.sessionStorage.getItem(listReturnKey(list)),
-      LIST_RETURN_PATHS[list],
+      [LIST_RETURN_PATHS[list], ...LIST_RETURN_ALSO[list]],
     );
   } catch {
     return null;

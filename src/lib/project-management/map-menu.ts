@@ -116,7 +116,10 @@ export const MAP_MENU: Record<string, MapMenuLink> = {
   B9: { hrefs: [CONSULTA], note: "Decisão do item na Consulta." },
   B10: { hrefs: ["/app/replenishment"] },
   "B7?": { hrefs: [CONSULTA], note: "Resposta do fornecedor na Consulta." },
-  B14: { hrefs: ["/app/requests"] },
+  B14: {
+    hrefs: ["/app/requests", "/app/sales-ts"],
+    note: "Trade Sales até o cliente confirmar; depois, Vendas TS.",
+  },
   "B10?": { hrefs: ["/app/purchase-strategy"] },
   B13: { hrefs: [CONSULTA], note: "Cotação de compra na Consulta." },
   // Pedido.

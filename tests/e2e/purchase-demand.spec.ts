@@ -158,8 +158,9 @@ test("carrinho da vitrine: um item de pronta entrega e outro sob encomenda", asy
   await expect(row).toBeVisible();
   await row.locator("a").first().click();
   await expect(page.locator("main")).toContainText(/Jarra/);
-  // E a encomenda da vitrine aparece com a porta "Vitrine".
-  await page.goto("/app/requests?kind=order&q=panelas");
+  // E a encomenda da vitrine aparece com a porta "Vitrine", em Vendas TS
+  // (aberta pelo próprio cliente; dono, 16/12/2026).
+  await page.goto("/app/sales-ts?kind=order&q=panelas");
   await expect(
     page.locator('[data-demand-channel="vitrine"]').first(),
   ).toBeVisible();
