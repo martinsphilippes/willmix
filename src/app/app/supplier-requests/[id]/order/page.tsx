@@ -1,3 +1,4 @@
+import { IMPORT_ORDER_FIXED } from "@/lib/inquiry-order-terms";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -277,15 +278,34 @@ export default async function InquiryOrderPage({
                 ["supplier", supplier?.name ?? "—"],
                 ["supplierCode", supplier?.sankhyaCode ?? "—"],
                 // Importador pelo despachante (dono, 16/12/2026; seção 18.6).
+                // Código e, abaixo, a filial com o código (dono, 16/12/2026;
+                // docs/INQUIRY_ORDER.md, seção 18.8).
                 [
                   "buyer",
-                  fixed.importer.kind === "trading"
-                    ? t("inquiryOrder.terms.importerTrading", {
-                        name:
-                          fixed.importer.name ||
-                          `Parceiro ${fixed.importer.code}`,
-                      })
-                    : fixed.importer.name || customer?.name || "—",
+                  <span key="buyer" data-inquiry-order-importer>
+                    {fixed.importer.kind === "trading"
+                      ? t("inquiryOrder.terms.importerTrading", {
+                          name: `${fixed.importer.code} - ${
+                            fixed.importer.name ||
+                            `Parceiro ${fixed.importer.code}`
+                          }`,
+                        })
+                      : [
+                          customer?.sankhyaCode,
+                          fixed.importer.name || customer?.name,
+                        ]
+                          .filter(Boolean)
+                          .join(" - ") || "—"}
+                    <span
+                      className="block text-xs font-normal text-zinc-500"
+                      data-inquiry-order-importer-branch
+                    >
+                      {t("inquiryOrder.terms.importerBranch", {
+                        emp: String(IMPORT_ORDER_FIXED.codEmp),
+                        negoc: String(IMPORT_ORDER_FIXED.codEmpNegoc),
+                      })}
+                    </span>
+                  </span>,
                 ],
                 ["origin", origin],
                 [

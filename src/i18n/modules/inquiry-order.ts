@@ -11,6 +11,8 @@ export const pt = {
     "Com o despachante dos termos, o importador é esta trading (código de parceiro no Sankhya, vai em AD_TRADECHINA); com o padrão, a WELLMIX - SC.",
   "inquiryOrder.form.plusChargeLabel": "Plus charge",
   "inquiryOrder.terms.importerTrading": "{name} (trading, pelo despachante)",
+  "inquiryOrder.terms.importerBranch":
+    "Filial: {emp} - WELLMIX - SC · Empresa de negociação: {negoc}",
   "inquiryOrder.form.hintFixed":
     "O que o pedido de importação leva ao Sankhya além dos itens. Nada aqui se digita: tudo vem da Pre-order, das Configurações e do cadastro do fornecedor no Sankhya. O rascunho guarda os itens marcados e as quantidades.",
   "inquiryOrder.form.deliveriesFixed":
@@ -228,6 +230,8 @@ export const en: Record<keyof typeof pt, string> = {
     "With the broker of the terms, the importer is this trading company (partner code in Sankhya, sent in AD_TRADECHINA); with the default, WELLMIX - SC.",
   "inquiryOrder.form.plusChargeLabel": "Plus charge",
   "inquiryOrder.terms.importerTrading": "{name} (trading, by the broker)",
+  "inquiryOrder.terms.importerBranch":
+    "Branch: {emp} - WELLMIX - SC · Negotiating company: {negoc}",
   "inquiryOrder.form.hintFixed":
     "What the import order carries to Sankhya besides the items. Nothing here is typed: everything comes from the Pre-order, the Settings and the supplier's record in Sankhya. The draft keeps the checked items and the quantities.",
   "inquiryOrder.form.deliveriesFixed":
@@ -444,6 +448,8 @@ export const zh: Record<keyof typeof pt, string> = {
     "使用规则中的报关行时，进口商为此贸易商（Sankhya 合作伙伴代码，写入 AD_TRADECHINA）；使用默认报关行时为 WELLMIX - SC。",
   "inquiryOrder.form.plusChargeLabel": "附加费",
   "inquiryOrder.terms.importerTrading": "{name}（贸易商，按报关行）",
+  "inquiryOrder.terms.importerBranch":
+    "分公司：{emp} - WELLMIX - SC · 谈判公司：{negoc}",
   "inquiryOrder.form.hintFixed":
     "进口订单除产品外发送到 Sankhya 的内容。此处无需填写：全部来自咨询单、设置和 Sankhya 中的供应商档案。草稿保存所选产品和数量。",
   "inquiryOrder.form.deliveriesFixed":
