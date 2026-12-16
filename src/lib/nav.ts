@@ -425,10 +425,12 @@ export function navFor(
       ),
       // Vendas: estoque, amostras, ofertas e venda.
       ...group("nav.group.sales", "tag", [
-        // Trade Sales (as Encomendas) no alto de Vendas (dono, 16/12/2026).
+        // Trade Sales (as Encomendas) no alto de Vendas e, logo abaixo, a
+        // Venda do Estoque (o passo "sale"; dono, 16/12/2026).
         ...quotation.tradeSales,
         ...pick(has, [
-          ...flowEntries("sales"),
+          ...flowEntries("sales").filter(([, l]) => l.step === "sales/sale"),
+          ...flowEntries("sales").filter(([, l]) => l.step !== "sales/sale"),
           // Fora do menu (MENU_HIDDEN): Pós-venda. As encomendas (antes
           // "Solicitações") estão no bloco Produto novo (dono, 15/11/2026).
           ["afterSales", { href: "/app/after-sales", key: "nav.afterSales" }],

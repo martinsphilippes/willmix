@@ -314,7 +314,7 @@ export const pt = {
   "flow.step.sales.offers": "Ofertas",
   "flow.help.sales.offers":
     "Oferta ativa aos clientes: o produto com a venda ativada (foto real aprovada), a oferecer a um cliente, com o registro de a quem foi oferecido.",
-  "flow.step.sales.sale": "Venda",
+  "flow.step.sales.sale": "Venda do Estoque",
   "flow.help.sales.sale":
     "Ordens de venda com a entrega a agendar com o cliente, e o pós-venda.",
   "flow.step.sales.portfolio": "Carteira e atendimento",
@@ -679,7 +679,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.sales.offers": "Offers",
   "flow.help.sales.offers":
     "Active offers to customers: products with the sale activated (real photo approved), to offer to a customer, recording to whom.",
-  "flow.step.sales.sale": "Sale",
+  "flow.step.sales.sale": "Stock Sale",
   "flow.help.sales.sale":
     "Sales orders with the delivery to schedule with the customer, and after-sales.",
   "flow.step.sales.portfolio": "Accounts and customer service",
@@ -1021,7 +1021,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.step.sales.offers": "报价推广",
   "flow.help.sales.offers":
     "主动向客户推荐：已开始销售的产品（实拍照片已批准），向客户推荐并记录推荐给谁。",
-  "flow.step.sales.sale": "销售",
+  "flow.step.sales.sale": "库存销售",
   "flow.help.sales.sale": "待与客户约定送货的销售订单，以及售后。",
   "flow.step.sales.portfolio": "客户组合与拜访",
   "flow.help.sales.portfolio":
