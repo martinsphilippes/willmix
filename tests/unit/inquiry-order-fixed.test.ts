@@ -3,6 +3,7 @@ import {
   DEFAULT_BROKER_TERMS,
   brokerForProducts,
   buyerCheck,
+  exwCharges,
   parseBrokerTerms,
   portFromAnswer,
 } from "@/lib/inquiry-order-fixed";
@@ -97,5 +98,49 @@ describe("só Analista ou Assistente de compras cria o pedido (dono, 16/12/2026)
         codeRequired: false,
       }),
     ).toEqual({ ok: true, reason: null });
+  });
+});
+
+describe("comissão e plus charge do EXW (técnico do Sankhya, 16/12/2026)", () => {
+  it("só o pedido EXW leva; os valores do cadastro do fornecedor", () => {
+    const row = {
+      INCOTERM_PADRAO: "EXW",
+      PERC_COMISSAO_FORNECEDOR: 5,
+      PLUS_CHARGE_VALOR: 7500,
+      PLUS_CHARGE_CODMOEDA: 3,
+    };
+    expect(exwCharges(row, "FOB")).toBeNull();
+    expect(exwCharges(row, "exw")).toEqual({
+      commissionPct: 5,
+      plusCharge: 7500,
+      plusChargeCurrency: 3,
+      supplierIncoterm: "EXW",
+    });
+  });
+  it("FOB e EXW: os valores do EXW; sem moeda, RMB", () => {
+    expect(
+      exwCharges(
+        {
+          INCOTERM_PADRAO: "FOBEXW",
+          PERC_COMISSAO_FORNECEDOR: 0,
+          PERC_COMISSAO_EXW: 4,
+          PLUS_CHARGE_EXW: "6000",
+        },
+        "EXW",
+      ),
+    ).toEqual({
+      commissionPct: 4,
+      plusCharge: 6000,
+      plusChargeCurrency: 3,
+      supplierIncoterm: "FOBEXW",
+    });
+  });
+  it("sem nada no cadastro: nada vai (o Sankhya preenche)", () => {
+    expect(exwCharges(null, "EXW")).toEqual({
+      commissionPct: null,
+      plusCharge: null,
+      plusChargeCurrency: null,
+      supplierIncoterm: null,
+    });
   });
 });

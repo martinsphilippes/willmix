@@ -153,7 +153,9 @@ export default async function ProductRegistrationDetailPage({
   const hold = await registrationHold(user, r);
   const { getSettings } = await import("@/lib/settings");
   const lockHours = (await getSettings()).registrationLockSlaHours;
-  const readOnly = ctx.readOnly || (!ctx.product && !hold.mine);
+  // Livre, quem pode travar já edita: o primeiro cadastro trava para ele.
+  const readOnly =
+    ctx.readOnly || (!ctx.product && !hold.mine && !hold.canStart);
   const similarQuery = one("pq").slice(0, 80);
   const candidates = readOnly
     ? []

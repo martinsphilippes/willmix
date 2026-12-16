@@ -10,7 +10,8 @@ export const pt = {
   "inquiryOrder.form.deliveriesFixed":
     "Pela programação da Pre-order: embarque (ETD) na data de cada entrega, chegada ao porto (ETA) 50 dias depois e na Wellmix 10 dias depois.",
   "inquiryOrder.form.commissionPending":
-    "EXW: aguardando a comissão no cadastro do fornecedor no Sankhya (vai sem comissão por enquanto)",
+    "EXW: o cadastro do fornecedor no Sankhya não tem comissão nem plus charge; o Sankhya preenche com o que tiver",
+  "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (só no EXW)",
   "inquiryOrder.buyer.no_code":
     "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele no Sankhya. Seu login não tem o código de vendedor do Sankhya: peça ao administrador para preenchê-lo na sua ficha (Equipe).",
@@ -224,7 +225,8 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.deliveriesFixed":
     "From the Pre-order schedule: shipment (ETD) on each delivery date, port arrival (ETA) 50 days later and at Wellmix 10 days after that.",
   "inquiryOrder.form.commissionPending":
-    "EXW: waiting for the commission on the supplier's record in Sankhya (goes without commission for now)",
+    "EXW: the supplier's record in Sankhya has no commission or plus charge; Sankhya fills in whatever it has",
+  "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (EXW only)",
   "inquiryOrder.buyer.no_code":
     "Only the Purchasing analyst or assistant creates the order, and is its buyer in Sankhya. Your login has no Sankhya seller code: ask the administrator to fill it in on your profile (Team).",
@@ -438,7 +440,8 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.deliveriesFixed":
     "按咨询单的排程：每批交货日期装运（ETD），50 天后到港（ETA），再 10 天后到 Wellmix。",
   "inquiryOrder.form.commissionPending":
-    "EXW：等待 Sankhya 供应商档案中的佣金（暂时不带佣金）",
+    "EXW：Sankhya 供应商档案中没有佣金和附加费；Sankhya 将按档案填写",
+  "inquiryOrder.form.plusCharge": "附加费 {value}",
   "inquiryOrder.form.commissionNotExw": "—（仅 EXW）",
   "inquiryOrder.buyer.no_code":
     "只有采购分析员或采购助理可以创建订单，并作为 Sankhya 中订单的采购员。您的账号没有 Sankhya 销售员代码：请管理员在您的资料（团队）中填写。",

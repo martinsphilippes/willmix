@@ -72,6 +72,13 @@ export interface InquiryOrderTerms {
    */
   commissionPct?: string;
   commissionValue?: string;
+  /**
+   * Plus charge do pedido EXW (AD_PLUSCHARGE) e a moeda dele
+   * (AD_CODMOEDAPLUSCHARGE: 1 USD, 2 EUR, 3 RMB, 4 BRL), do cadastro do
+   * fornecedor (técnico do Sankhya, 16/12/2026). Em branco, não vão.
+   */
+  plusCharge?: string;
+  plusChargeCurrency?: string;
   note: string;
   /** Uma por entrega (a única, sem programação). */
   deliveries: InquiryOrderDelivery[];
@@ -392,6 +399,15 @@ export function buildImportNote(input: {
         : {}),
       ...((terms.commissionValue ?? "").trim()
         ? { AD_VLRCOMISSAO: amount(terms.commissionValue!) ?? 0 }
+        : {}),
+      // Plus charge só no EXW (o Sankhya zera nos outros; 16/12/2026).
+      ...(terms.incoterm.trim().toUpperCase() === "EXW" &&
+      (terms.plusCharge ?? "").trim()
+        ? {
+            AD_PLUSCHARGE: amount(terms.plusCharge!) ?? 0,
+            AD_CODMOEDAPLUSCHARGE:
+              Number((terms.plusChargeCurrency ?? "").trim()) || 3,
+          }
         : {}),
       AD_STATUSORCAMENTO: 1,
       AD_REPOSICAO: terms.replenishment ? "S" : "N",

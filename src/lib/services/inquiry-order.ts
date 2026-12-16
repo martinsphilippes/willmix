@@ -43,6 +43,8 @@ import { inquiryRegistrant } from "@/lib/registration-lock";
 import {
   brokerForProducts,
   buyerCheck,
+  exwCharges,
+  type ExwCharges,
   parseBrokerTerms,
   portFromAnswer,
   type BuyerCheck,
@@ -160,10 +162,17 @@ export interface InquiryOrderFixed {
   portSource: "answer" | "last" | null;
   broker: CodeOption;
   brokerMatch: { product: string; term: string } | null;
+  /**
+   * Comissão e plus charge do pedido EXW, do cadastro do fornecedor no
+   * Sankhya (seção 18.5); nulo nos outros incoterms.
+   */
+  exw: ExwCharges | null;
   /** Dados do fornecedor lidos para a regra (para o pedido e o envio). */
   inputs: {
     answeredPorts: string[];
     lastPortCode: string | null;
+    supplierRow: Record<string, unknown> | null;
+    incoterm: string;
   };
 }
 
@@ -288,26 +297,34 @@ async function lastSupplierTerms(codParc: string) {
  * `COND_PAGTO_PREFERENCIAL` na view de fornecedores, com o código da
  * `VW_AD_CONDPAGTO_IMPORT_WELL`). Vazia no cadastro ou com erro: nulo.
  */
-async function preferredSupplierPayment(
+async function supplierRecord(
   codParc: string,
-): Promise<CodeOption | null> {
-  if (!/^\d+$/.test(codParc)) return null;
+): Promise<{
+  payment: CodeOption | null;
+  row: Record<string, unknown> | null;
+}> {
+  const none = { payment: null, row: null };
+  if (!/^\d+$/.test(codParc)) return none;
   try {
     const { executeQuery } = await import("@/lib/integrations/sankhya-client");
     const { SUPPLIER_VIEW } = await import("@/lib/integrations/sankhya-views");
+    // A linha inteira: a condição preferencial e, desde 16/12/2026, a
+    // condição de compra (INCOTERM_PADRAO), a comissão e o plus charge.
     const table = await executeQuery(
-      `SELECT TOP 1 V.COD_COND_PAGTO_PREFERENCIAL, V.COND_PAGTO_PREFERENCIAL FROM ${SUPPLIER_VIEW} V WHERE V.COD_FORNECEDOR = ${codParc}`,
+      `SELECT TOP 1 V.* FROM ${SUPPLIER_VIEW} V WHERE V.COD_FORNECEDOR = ${codParc}`,
     );
-    const row = table.rows[0];
+    const row = (table.rows[0] as Record<string, unknown> | undefined) ?? null;
     const code = String(row?.COD_COND_PAGTO_PREFERENCIAL ?? "").trim();
-    if (!code || code === "0") return null;
     return {
-      code,
-      name: String(row?.COND_PAGTO_PREFERENCIAL ?? "").trim(),
+      payment:
+        !code || code === "0"
+          ? null
+          : { code, name: String(row?.COND_PAGTO_PREFERENCIAL ?? "").trim() },
+      row,
     };
   } catch (error) {
-    console.error("[inquiry-order] preferred payment", error);
-    return null;
+    console.error("[inquiry-order] supplier record", error);
+    return none;
   }
 }
 
@@ -333,6 +350,10 @@ async function fixedTerms(input: {
   payment: CodeOption | null;
   answeredPorts: string[];
   lastPortCode: string | null;
+  /** A linha do fornecedor na view (comissão e plus charge). */
+  supplierRow: Record<string, unknown> | null;
+  /** Incoterm do pedido (o da Pre-order). */
+  incoterm: string;
 }): Promise<InquiryOrderFixed> {
   const settings = await getSettings();
   const rule = {
@@ -372,9 +393,12 @@ async function fixedTerms(input: {
     portSource,
     broker: named(input.options.brokers, broker.code),
     brokerMatch: broker.matched,
+    exw: exwCharges(input.supplierRow, input.incoterm),
     inputs: {
       answeredPorts: input.answeredPorts,
       lastPortCode: input.lastPortCode,
+      supplierRow: input.supplierRow,
+      incoterm: input.incoterm,
     },
   };
 }
@@ -388,6 +412,16 @@ const withFixed = (
   paymentCode: fixed.payment?.code ?? "",
   portCode: fixed.port?.code ?? "",
   brokerCode: fixed.broker.code,
+  // Só o EXW leva comissão e plus charge (seção 18.5); sem o valor no
+  // cadastro, não vai e o Sankhya preenche com o do fornecedor.
+  commissionPct:
+    fixed.exw?.commissionPct != null ? String(fixed.exw.commissionPct) : "",
+  commissionValue: "",
+  plusCharge: fixed.exw?.plusCharge != null ? String(fixed.exw.plusCharge) : "",
+  plusChargeCurrency:
+    fixed.exw?.plusChargeCurrency != null
+      ? String(fixed.exw.plusChargeCurrency)
+      : "",
 });
 
 /**
@@ -467,14 +501,14 @@ export async function inquiryOrderView(
     ? []
     : [...new Set(rows.flatMap((r) => r.demandIds ?? []))];
   const codParc = sankhya.on ? (detail.supplier?.sankhyaCode ?? null) : null;
-  const [fx, last, demands, options, payment, ports] = await Promise.all([
+  const [fx, last, demands, options, record, ports] = await Promise.all([
     import("./fx").then((m) => m.getFxRates()).catch(() => null),
     codParc ? lastSupplierTerms(codParc) : null,
     demandIds.length
       ? store.list("requests", { filter: { id: demandIds } }).catch(() => [])
       : [],
     codeOptions(),
-    codParc ? preferredSupplierPayment(codParc) : null,
+    codParc ? supplierRecord(codParc) : null,
     answeredPorts(rows),
   ]);
   // Moeda do pedido = a negociada com o fornecedor, com a taxa do dia em R$
@@ -509,8 +543,10 @@ export async function inquiryOrderView(
   const fixed = await fixedTerms({
     items: ready.length ? ready : items,
     options,
-    payment,
+    payment: record?.payment ?? null,
     answeredPorts: ports,
+    supplierRow: record?.row ?? null,
+    incoterm: base.incoterm,
     lastPortCode: last?.portCode || null,
   });
   // Quem cria o pedido é quem cadastrou os produtos (a trava do cadastro;
@@ -1491,6 +1527,8 @@ export async function confirmInquiryOrder(
     payment: view.fixed.payment,
     answeredPorts: view.fixed.inputs.answeredPorts,
     lastPortCode: view.fixed.inputs.lastPortCode,
+    supplierRow: view.fixed.inputs.supplierRow,
+    incoterm: view.fixed.inputs.incoterm,
   });
   // A moeda de origem é a do preço negociado, nunca a digitada.
   // Nada se digita (seção 18): os dados do pedido são os da tela, com o
