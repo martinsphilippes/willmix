@@ -7,6 +7,7 @@ import {
   type RequestBookSpecs,
 } from "@/lib/supplier-request-specs";
 import { Badge } from "@/components/ui";
+import { CellText } from "@/components/cell-text";
 
 /** A variação e a embalagem numa linha ("AZUL · Emb. 3 pç"); nulo sem variação. */
 export function variantText(
@@ -303,27 +304,31 @@ function RoundsTable({
         <thead className="text-[11px] uppercase tracking-wide text-zinc-500">
           <tr>
             <th className="py-1 pr-3 font-semibold">
-              {t("purchaseRounds.col.round")}
+              <CellText max="">{t("purchaseRounds.col.round")}</CellText>
             </th>
             <th className="py-1 pr-3 font-semibold">
-              {t("purchaseRounds.col.etd")}
+              <CellText max="">{t("purchaseRounds.col.etd")}</CellText>
             </th>
             {packed ? (
               <th className="py-1 pr-3 text-right font-semibold">
-                {t("supplierRequests.variant.col.packs")}
+                <CellText max="">
+                  {t("supplierRequests.variant.col.packs")}
+                </CellText>
               </th>
             ) : null}
             <th className="py-1 pr-3 text-right font-semibold">
-              {t("purchaseRounds.col.pieces")}
+              <CellText max="">{t("purchaseRounds.col.pieces")}</CellText>
             </th>
             <th className="py-1 pr-3 text-right font-semibold">
-              {t("supplierRequests.variant.col.cartons")}
+              <CellText max="">
+                {t("supplierRequests.variant.col.cartons")}
+              </CellText>
             </th>
             <th className="py-1 pr-3 text-right font-semibold">
-              {t("purchaseRounds.col.cbm")}
+              <CellText max="">{t("purchaseRounds.col.cbm")}</CellText>
             </th>
             <th className="py-1 text-right font-semibold">
-              {t("purchaseRounds.col.grossWeight")}
+              <CellText max="">{t("purchaseRounds.col.grossWeight")}</CellText>
             </th>
           </tr>
         </thead>
@@ -336,25 +341,37 @@ function RoundsTable({
                 className="border-t border-brand-100"
                 data-request-variant-round={r.index}
               >
-                <td className="py-1 pr-3">{r.index}</td>
+                <td className="py-1 pr-3">
+                  <CellText>{r.index}</CellText>
+                </td>
                 <td className="py-1 pr-3" data-request-variant-round-etd>
-                  {r.expectedAt
-                    ? new Date(`${r.expectedAt}T12:00:00`).toLocaleDateString(
-                        t.intl,
-                      )
-                    : "—"}
+                  <CellText>
+                    {r.expectedAt
+                      ? new Date(`${r.expectedAt}T12:00:00`).toLocaleDateString(
+                          t.intl,
+                        )
+                      : "—"}
+                  </CellText>
                 </td>
                 {packed ? (
-                  <td className="py-1 pr-3 text-right">{num(r.quantity, 0)}</td>
+                  <td className="py-1 pr-3 text-right">
+                    <CellText>{num(r.quantity, 0)}</CellText>
+                  </td>
                 ) : null}
-                <td className="py-1 pr-3 text-right">{num(r.pieces, 0)}</td>
-                <td className="py-1 pr-3 text-right">{num(r.cartons, 0)}</td>
+                <td className="py-1 pr-3 text-right">
+                  <CellText>{num(r.pieces, 0)}</CellText>
+                </td>
+                <td className="py-1 pr-3 text-right">
+                  <CellText>{num(r.cartons, 0)}</CellText>
+                </td>
                 <td className="py-1 pr-3 text-right" data-round-cbm>
-                  {load?.cbm != null && load.cbmFromMeasures ? "≈ " : ""}
-                  {num(load?.cbm ?? null)}
+                  <CellText>
+                    {load?.cbm != null && load.cbmFromMeasures ? "≈ " : ""}
+                    {num(load?.cbm ?? null)}
+                  </CellText>
                 </td>
                 <td className="py-1 text-right" data-round-gross-weight>
-                  {num(load?.grossKg ?? null, 2)}
+                  <CellText>{num(load?.grossKg ?? null, 2)}</CellText>
                 </td>
               </tr>
             );

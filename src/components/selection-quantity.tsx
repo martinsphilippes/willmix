@@ -36,6 +36,7 @@ import {
 } from "@/lib/purchase-rounds";
 import { scheduleTotal, splitEvenly } from "@/lib/workflow/request-schedule";
 import { shareCartons, splitByColor, spreadCartons } from "@/lib/color-split";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Quantidade da escolha do grupo com a programação de compra
@@ -1942,18 +1943,18 @@ export function SelectionQuantity({
       showLoad ? (
         <>
           <td className={cx(cellClass, "text-zinc-500")} data-color-cbm>
-            {cbmText(q)}
+            <CellText>{cbmText(q)}</CellText>
           </td>
           {showCount ? (
             <td
               className={cx(cellClass, "text-zinc-500")}
               data-color-containers
             >
-              {countText(q)}
+              <CellText>{countText(q)}</CellText>
             </td>
           ) : null}
           <td className={cx(cellClass, "text-zinc-500")} data-color-occupancy>
-            {occText(q)}
+            <CellText>{occText(q)}</CellText>
           </td>
         </>
       ) : null;
@@ -1999,25 +2000,31 @@ export function SelectionQuantity({
           <table className="w-full min-w-72 text-xs">
             <thead>
               <tr className="text-left text-[11px] uppercase tracking-wide text-zinc-500">
-                <th className="px-2 py-1 font-semibold">{cl.color}</th>
-                <th className="px-2 py-1 text-right font-semibold">
-                  {cl.pieces}
+                <th className="px-2 py-1 font-semibold">
+                  <CellText max="">{cl.color}</CellText>
                 </th>
                 <th className="px-2 py-1 text-right font-semibold">
-                  {cl.cartons}
+                  <CellText max="">{cl.pieces}</CellText>
+                </th>
+                <th className="px-2 py-1 text-right font-semibold">
+                  <CellText max="">{cl.cartons}</CellText>
                 </th>
                 {showLoad ? (
                   <>
                     <th className="px-2 py-1 text-right font-semibold">
-                      {cl.cbm}
+                      <CellText max="">{cl.cbm}</CellText>
                     </th>
                     {showCount ? (
                       <th className="px-2 py-1 text-right font-semibold">
-                        {fill(cl.containers ?? "", { container })}
+                        <CellText max="">
+                          {fill(cl.containers ?? "", { container })}
+                        </CellText>
                       </th>
                     ) : null}
                     <th className="px-2 py-1 text-right font-semibold">
-                      {fill(cl.occupancy ?? "", { container })}
+                      <CellText max="">
+                        {fill(cl.occupancy ?? "", { container })}
+                      </CellText>
                     </th>
                   </>
                 ) : null}
@@ -2042,23 +2049,27 @@ export function SelectionQuantity({
                 {out.rows.map((r) => (
                   <tr key={r.color} data-color-line={nameOf(r.color)}>
                     <td className="px-2 py-1 text-zinc-700">
-                      {nameOf(r.color)}
+                      <CellText>{nameOf(r.color)}</CellText>
                     </td>
                     <td className={cellClass} data-color-pieces>
-                      {fmt(r.rounds[i])}
+                      <CellText>{fmt(r.rounds[i])}</CellText>
                     </td>
                     <td className={cx(cellClass, "text-zinc-500")}>
-                      {boxes(r.rounds[i])}
+                      <CellText>{boxes(r.rounds[i])}</CellText>
                     </td>
                     {loadCells(r.rounds[i])}
                   </tr>
                 ))}
                 <tr className="font-semibold text-zinc-800">
-                  <td className="px-2 py-1">{cl.subtotal}</td>
-                  <td className={cellClass} data-color-subtotal>
-                    {fmt(q)}
+                  <td className="px-2 py-1">
+                    <CellText>{cl.subtotal}</CellText>
                   </td>
-                  <td className={cx(cellClass, "text-zinc-500")}>{boxes(q)}</td>
+                  <td className={cellClass} data-color-subtotal>
+                    <CellText>{fmt(q)}</CellText>
+                  </td>
+                  <td className={cx(cellClass, "text-zinc-500")}>
+                    <CellText>{boxes(q)}</CellText>
+                  </td>
                   {loadCells(q)}
                 </tr>
               </tbody>
@@ -2069,22 +2080,26 @@ export function SelectionQuantity({
                 : out.rows.map((r) => (
                     <tr key={r.color} data-color-total={nameOf(r.color)}>
                       <td className="px-2 py-1 text-zinc-700">
-                        {nameOf(r.color)}
+                        <CellText>{nameOf(r.color)}</CellText>
                       </td>
-                      <td className={cellClass}>{fmt(r.quantity)}</td>
+                      <td className={cellClass}>
+                        <CellText>{fmt(r.quantity)}</CellText>
+                      </td>
                       <td className={cx(cellClass, "text-zinc-500")}>
-                        {boxes(r.quantity)}
+                        <CellText>{boxes(r.quantity)}</CellText>
                       </td>
                       {loadCells(r.quantity)}
                     </tr>
                   ))}
               <tr className="font-semibold text-zinc-900">
-                <td className="px-2 py-1">{cl.total}</td>
+                <td className="px-2 py-1">
+                  <CellText>{cl.total}</CellText>
+                </td>
                 <td className={cellClass} data-color-grand>
-                  {fmt(grand)}
+                  <CellText>{fmt(grand)}</CellText>
                 </td>
                 <td className={cx(cellClass, "text-zinc-500")}>
-                  {boxes(grand)}
+                  <CellText>{boxes(grand)}</CellText>
                 </td>
                 {loadCells(grand)}
               </tr>

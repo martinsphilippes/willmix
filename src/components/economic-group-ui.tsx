@@ -34,6 +34,7 @@ import { ROUNDS_EVENT, type RoundsEventDetail } from "./selection-quantity";
 import { fillLabel, type EconomicGroupLabels } from "./economic-group-labels";
 import { cx, inputDenseClass } from "./ui";
 import { SearchSelect } from "./search-select";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Pedido para um grupo econômico na Nova solicitação (dono, 18/11/2026;
@@ -156,13 +157,13 @@ function PercentTable({
           <thead className="sticky top-0 bg-zinc-50 text-left text-xs text-zinc-600">
             <tr>
               <th className="px-2 py-1.5 font-semibold">
-                {labels["econGroup.col.company"]}
+                <CellText max="">{labels["econGroup.col.company"]}</CellText>
               </th>
               <th className="px-2 py-1.5 font-semibold">
-                {labels["econGroup.col.taxId"]}
+                <CellText max="">{labels["econGroup.col.taxId"]}</CellText>
               </th>
               <th className="w-24 px-2 py-1.5 font-semibold">
-                {labels["econGroup.col.percent"]}
+                <CellText max="">{labels["econGroup.col.percent"]}</CellText>
               </th>
             </tr>
           </thead>
@@ -178,7 +179,7 @@ function PercentTable({
                   ) : null}
                 </td>
                 <td className="px-2 py-1 tabular-nums text-zinc-600">
-                  {taxIdText(c.taxId)}
+                  <CellText>{taxIdText(c.taxId)}</CellText>
                 </td>
                 <td className="px-2 py-1">
                   <input
@@ -1310,20 +1311,26 @@ function BulkDialog({
               <thead className="sticky top-0 z-10 bg-zinc-50 text-left text-xs text-zinc-600">
                 <tr>
                   <th className="px-2 py-1.5 font-semibold">
-                    {labels["econGroup.col.company"]}
+                    <CellText max="">
+                      {labels["econGroup.col.company"]}
+                    </CellText>
                   </th>
                   {Array.from({ length: n }, (_, i) => (
                     <th
                       key={i}
                       className="px-2 py-1.5 text-right font-semibold whitespace-nowrap"
                     >
-                      {n > 1
-                        ? roundLabel(labels, i, dates[i], intl)
-                        : unitLabel}
+                      <CellText max="">
+                        {n > 1
+                          ? roundLabel(labels, i, dates[i], intl)
+                          : unitLabel}
+                      </CellText>
                     </th>
                   ))}
                   <th className="px-2 py-1.5 text-right font-semibold">
-                    {labels["econGroup.matrix.total"]}
+                    <CellText max="">
+                      {labels["econGroup.matrix.total"]}
+                    </CellText>
                   </th>
                 </tr>
               </thead>
@@ -1416,7 +1423,7 @@ function BulkDialog({
               <tfoot className="sticky bottom-0 bg-zinc-50 text-xs">
                 <tr className="border-t border-zinc-200">
                   <td className="px-2 py-1.5 font-semibold">
-                    {labels["econGroup.matrix.total"]}
+                    <CellText>{labels["econGroup.matrix.total"]}</CellText>
                   </td>
                   {columns.map((v, i) => (
                     <td
@@ -1424,24 +1431,28 @@ function BulkDialog({
                       className="px-2 py-1.5 text-right font-semibold tabular-nums"
                       data-group-column-total={i + 1}
                     >
-                      {fmt(v)}
+                      <CellText>{fmt(v)}</CellText>
                     </td>
                   ))}
                   <td className="px-2 py-1.5 text-right font-semibold tabular-nums">
-                    {fmt(columns.reduce((a, b) => a + b, 0))}
+                    <CellText>
+                      {fmt(columns.reduce((a, b) => a + b, 0))}
+                    </CellText>
                   </td>
                 </tr>
                 {per && load?.capacityCbm ? (
                   <tr>
                     <td className="px-2 py-1 text-zinc-600">
-                      {labels["econGroup.matrix.containers"]}
+                      <CellText>
+                        {labels["econGroup.matrix.containers"]}
+                      </CellText>
                     </td>
                     {columns.map((v, i) => (
                       <td
                         key={i}
                         className="px-2 py-1 text-right tabular-nums text-zinc-600"
                       >
-                        {containersOf(v) ?? "—"}
+                        <CellText>{containersOf(v) ?? "—"}</CellText>
                       </td>
                     ))}
                     <td />

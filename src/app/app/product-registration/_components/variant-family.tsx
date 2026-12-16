@@ -19,6 +19,7 @@ import { Badge, Card, Input, linkClass } from "@/components/ui";
 import { MultiField } from "./lookup-fields";
 import { FreeTextField, freeTextShown } from "./free-text-field";
 import type { GroupLabels, MultiCreate } from "./lookup-fields";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Produto pai e produtos filhos (dono, 11/12/2026): o formulário de cima é o
@@ -162,20 +163,30 @@ export function VariantFamily({
               <thead className="bg-zinc-50 text-xs font-semibold text-zinc-600">
                 <tr>
                   <th className="px-2 py-1.5">
-                    {t("productRegistration.family.col.number")}
+                    <CellText max="">
+                      {t("productRegistration.family.col.number")}
+                    </CellText>
                   </th>
                   <th className="px-2 py-1.5">
-                    {t("productRegistration.family.col.variation")}
+                    <CellText max="">
+                      {t("productRegistration.family.col.variation")}
+                    </CellText>
                   </th>
                   <th className="px-2 py-1.5">
-                    {t("productRegistration.family.col.description")}
+                    <CellText max="">
+                      {t("productRegistration.family.col.description")}
+                    </CellText>
                   </th>
                   <th className="min-w-56 px-2 py-1.5">
-                    {field("requestedColor")}
+                    <CellText max="">{field("requestedColor")}</CellText>
                   </th>
-                  <th className="min-w-56 px-2 py-1.5">{field("pantone")}</th>
+                  <th className="min-w-56 px-2 py-1.5">
+                    <CellText max="">{field("pantone")}</CellText>
+                  </th>
                   <th className="px-2 py-1.5">
-                    {t("productRegistration.family.col.product")}
+                    <CellText max="">
+                      {t("productRegistration.family.col.product")}
+                    </CellText>
                   </th>
                 </tr>
               </thead>
@@ -208,10 +219,12 @@ export function VariantFamily({
                         ) : null}
                       </td>
                       <td className="px-2 py-1.5 text-xs text-zinc-700">
-                        {variationDescription(
-                          parentDescription,
-                          row.variation,
-                        ) ?? "—"}
+                        <CellText>
+                          {variationDescription(
+                            parentDescription,
+                            row.variation,
+                          ) ?? "—"}
+                        </CellText>
                       </td>
                       {VARIANT_FIELDS.map((id) => (
                         <td

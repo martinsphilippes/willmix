@@ -3,6 +3,7 @@ import type { RequestSchedule } from "@/lib/workflow/request-schedule";
 import { scheduleTotal } from "@/lib/workflow/request-schedule";
 import type { RoundPacking } from "@/lib/services/request-packing";
 import { formatDate } from "./ui";
+import { CellText } from "@/components/cell-text";
 
 /**
  * Programação de entregas pedida pelo cliente (solicitação, cotação, ficha).
@@ -84,9 +85,11 @@ export function RequestScheduleTable({
         <table className="min-w-[20rem] text-[13px]">
           <thead>
             <tr className="text-left text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              <th className="py-1 pr-4 font-medium">#</th>
+              <th className="py-1 pr-4 font-medium">
+                <CellText max="">#</CellText>
+              </th>
               <th className="py-1 pr-4 text-right font-medium">
-                {t("reqSchedule.quantity")}
+                <CellText max="">{t("reqSchedule.quantity")}</CellText>
               </th>
               {packingCols.map(([key, label]) => (
                 <th
@@ -94,17 +97,19 @@ export function RequestScheduleTable({
                   className="py-1 pr-4 text-right font-medium"
                   data-request-schedule-col={key}
                 >
-                  {label}
+                  <CellText max="">{label}</CellText>
                 </th>
               ))}
-              <th className="py-1 font-medium">{t("reqSchedule.expected")}</th>
+              <th className="py-1 font-medium">
+                <CellText max="">{t("reqSchedule.expected")}</CellText>
+              </th>
             </tr>
           </thead>
           <tbody>
             {schedule.items.map((item, i) => (
               <tr key={item.index} className="border-t border-zinc-100">
                 <td className="py-1 pr-4 font-semibold text-zinc-800">
-                  {item.index}
+                  <CellText>{item.index}</CellText>
                 </td>
                 <td className="py-1 pr-4 text-right tabular-nums">
                   {typed && typed[i] === false ? (
@@ -127,7 +132,7 @@ export function RequestScheduleTable({
                     className="py-1 pr-4 text-right tabular-nums"
                     data-request-schedule-packing={`${key}:${item.index}`}
                   >
-                    {cell(values, i, text)}
+                    <CellText>{cell(values, i, text)}</CellText>
                   </td>
                 ))}
                 <td
@@ -163,9 +168,11 @@ export function RequestScheduleTable({
                   className="py-1 pr-4 text-right tabular-nums"
                   data-request-schedule-packing={`${key}:total`}
                 >
-                  {total === null || (typed && !typed.some(Boolean))
-                    ? dash
-                    : text(total)}
+                  <CellText>
+                    {total === null || (typed && !typed.some(Boolean))
+                      ? dash
+                      : text(total)}
+                  </CellText>
                 </td>
               ))}
               <td />

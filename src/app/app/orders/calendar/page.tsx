@@ -28,6 +28,7 @@ import {
 import { Card, PageHeader, cx } from "@/components/ui";
 import { OrdersViewToggle } from "@/components/orders-view-toggle";
 import { QuickDialog } from "@/components/quick-dialog";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Programação de compra em calendário (dono, 04/12/2026;
@@ -424,28 +425,40 @@ export default async function OrdersCalendarPage({
               <thead className="text-left text-xs text-zinc-500">
                 <tr>
                   <th className="py-1 pr-3">
-                    {t("purchaseCalendar.col.date")}
+                    <CellText max="">{t("purchaseCalendar.col.date")}</CellText>
                   </th>
                   <th className="py-1 pr-3">
-                    {t("purchaseCalendar.col.kind")}
+                    <CellText max="">{t("purchaseCalendar.col.kind")}</CellText>
                   </th>
                   <th className="py-1 pr-3">
-                    {t("purchaseCalendar.col.order")}
+                    <CellText max="">
+                      {t("purchaseCalendar.col.order")}
+                    </CellText>
                   </th>
                   {showSupplier ? (
                     <th className="py-1 pr-3">
-                      {t("purchaseCalendar.col.supplier")}
+                      <CellText max="">
+                        {t("purchaseCalendar.col.supplier")}
+                      </CellText>
                     </th>
                   ) : null}
                   <th className="py-1 pr-3 text-right">
-                    {t("purchaseCalendar.col.pieces")}
+                    <CellText max="">
+                      {t("purchaseCalendar.col.pieces")}
+                    </CellText>
                   </th>
                   <th className="py-1 pr-3 text-right">
-                    {t("purchaseCalendar.col.containers", {
-                      type: reference?.code ?? "",
-                    })}
+                    <CellText max="">
+                      {t("purchaseCalendar.col.containers", {
+                        type: reference?.code ?? "",
+                      })}
+                    </CellText>
                   </th>
-                  <th className="py-1">{t("purchaseCalendar.col.state")}</th>
+                  <th className="py-1">
+                    <CellText max="">
+                      {t("purchaseCalendar.col.state")}
+                    </CellText>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -458,13 +471,21 @@ export default async function OrdersCalendarPage({
                       data-calendar-row={e.kind}
                     >
                       <td className="py-1 pr-3 tabular-nums">
-                        {new Date(`${e.date}T12:00:00Z`).toLocaleDateString(
-                          t.intl,
-                          { day: "2-digit", month: "2-digit", timeZone: "UTC" },
-                        )}
+                        <CellText>
+                          {new Date(`${e.date}T12:00:00Z`).toLocaleDateString(
+                            t.intl,
+                            {
+                              day: "2-digit",
+                              month: "2-digit",
+                              timeZone: "UTC",
+                            },
+                          )}
+                        </CellText>
                       </td>
                       <td className="py-1 pr-3">
-                        {KIND_MARK[e.kind]} {kindLabel(e.kind)}
+                        <CellText>
+                          {KIND_MARK[e.kind]} {kindLabel(e.kind)}
+                        </CellText>
                       </td>
                       <td className="py-1 pr-3">
                         <Link
@@ -481,14 +502,20 @@ export default async function OrdersCalendarPage({
                       </td>
                       {showSupplier ? (
                         <td className="py-1 pr-3">
-                          {supplierName.get(e.supplierId) ?? "—"}
+                          <CellText>
+                            {supplierName.get(e.supplierId) ?? "—"}
+                          </CellText>
                         </td>
                       ) : null}
                       <td className="py-1 pr-3 text-right tabular-nums">
-                        {e.pieces !== null ? num(e.pieces) : "—"}
+                        <CellText>
+                          {e.pieces !== null ? num(e.pieces) : "—"}
+                        </CellText>
                       </td>
                       <td className="py-1 pr-3 text-right tabular-nums">
-                        {containers !== null ? num(containers) : "—"}
+                        <CellText>
+                          {containers !== null ? num(containers) : "—"}
+                        </CellText>
                       </td>
                       <td className="py-1">
                         <span

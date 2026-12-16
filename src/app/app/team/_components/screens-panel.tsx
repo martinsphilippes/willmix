@@ -23,6 +23,7 @@ import { Alert, Badge, Select, cx } from "@/components/ui";
 import { AutoApply } from "@/components/auto-apply";
 import { SidePanel } from "@/components/side-panel";
 import type { PanelLinks } from "./team-panels";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Gestão de telas da Equipe Interna (dono, 17/11/2026;
@@ -163,11 +164,31 @@ function ScreensTable({
       <table className="w-full min-w-[34rem] text-sm" data-team-screens-table>
         <thead>
           <tr>
-            <th className={th}>{t("internalTeam.screensPanel.col.screen")}</th>
-            <th className={th}>{t("internalTeam.screensPanel.col.status")}</th>
-            <th className={th}>{t("internalTeam.screensPanel.col.opens")}</th>
-            <th className={th}>{t("internalTeam.screensPanel.col.menu")}</th>
-            <th className={th}>{t("internalTeam.screensPanel.col.origin")}</th>
+            <th className={th}>
+              <CellText max="">
+                {t("internalTeam.screensPanel.col.screen")}
+              </CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">
+                {t("internalTeam.screensPanel.col.status")}
+              </CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">
+                {t("internalTeam.screensPanel.col.opens")}
+              </CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">
+                {t("internalTeam.screensPanel.col.menu")}
+              </CellText>
+            </th>
+            <th className={th}>
+              <CellText max="">
+                {t("internalTeam.screensPanel.col.origin")}
+              </CellText>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -178,18 +199,20 @@ function ScreensTable({
               data-team-screen-opens={row.opens ? "1" : "0"}
             >
               <td className={cx(td, "font-medium text-zinc-900")}>
-                {t(SCREEN_LABEL[row.screen])}
+                <CellText>{t(SCREEN_LABEL[row.screen])}</CellText>
               </td>
               <td className={td}>
                 <StatusBadge t={t} row={row} />
               </td>
-              <td className={td}>{yesNo(t, row.opens)}</td>
+              <td className={td}>
+                <CellText>{yesNo(t, row.opens)}</CellText>
+              </td>
               {/* Equipe interna: "No menu" acompanha "Abre" (só consulta, R3). */}
               <td className={cx(td, "text-zinc-500")} data-team-screen-menu>
-                {yesNo(t, row.opens)}
+                <CellText>{yesNo(t, row.opens)}</CellText>
               </td>
               <td className={cx(td, "text-zinc-600")} data-team-screen-origin>
-                {originText(t, row.origin, label)}
+                <CellText>{originText(t, row.origin, label)}</CellText>
               </td>
             </tr>
           ))}
@@ -454,13 +477,19 @@ export function ScreensPanel({
               <thead>
                 <tr>
                   <th className={th}>
-                    {t("internalTeam.screensPanel.col.screen")}
+                    <CellText max="">
+                      {t("internalTeam.screensPanel.col.screen")}
+                    </CellText>
                   </th>
                   <th className={th}>
-                    {t("internalTeam.screensPanel.col.opens")}
+                    <CellText max="">
+                      {t("internalTeam.screensPanel.col.opens")}
+                    </CellText>
                   </th>
                   <th className={th}>
-                    {t("internalTeam.screensPanel.col.origin")}
+                    <CellText max="">
+                      {t("internalTeam.screensPanel.col.origin")}
+                    </CellText>
                   </th>
                 </tr>
               </thead>
@@ -483,16 +512,18 @@ export function ScreensPanel({
                   return (
                     <tr key={screen} data-team-screen-row={screen}>
                       <td className={cx(td, "font-medium text-zinc-900")}>
-                        {t(SCREEN_LABEL[screen])}
+                        <CellText>{t(SCREEN_LABEL[screen])}</CellText>
                       </td>
                       <td className={td} data-team-screen-share={opens.length}>
-                        {t("internalTeam.screensPanel.byScreen.share", {
-                          n: opens.length,
-                          total: people.length,
-                        })}
+                        <CellText>
+                          {t("internalTeam.screensPanel.byScreen.share", {
+                            n: opens.length,
+                            total: people.length,
+                          })}
+                        </CellText>
                       </td>
                       <td className={cx(td, "text-zinc-600")}>
-                        {origins.join(" · ") || "—"}
+                        <CellText>{origins.join(" · ") || "—"}</CellText>
                       </td>
                     </tr>
                   );
@@ -752,15 +783,25 @@ function ByScreen({
             <thead>
               <tr>
                 <th className={th}>
-                  {t("internalTeam.screensPanel.col.person")}
-                </th>
-                <th className={th}>{t("internalTeam.col.position")}</th>
-                <th className={th}>{t("internalTeam.col.area")}</th>
-                <th className={th}>
-                  {t("internalTeam.screensPanel.col.opens")}
+                  <CellText max="">
+                    {t("internalTeam.screensPanel.col.person")}
+                  </CellText>
                 </th>
                 <th className={th}>
-                  {t("internalTeam.screensPanel.col.origin")}
+                  <CellText max="">{t("internalTeam.col.position")}</CellText>
+                </th>
+                <th className={th}>
+                  <CellText max="">{t("internalTeam.col.area")}</CellText>
+                </th>
+                <th className={th}>
+                  <CellText max="">
+                    {t("internalTeam.screensPanel.col.opens")}
+                  </CellText>
+                </th>
+                <th className={th}>
+                  <CellText max="">
+                    {t("internalTeam.screensPanel.col.origin")}
+                  </CellText>
                 </th>
               </tr>
             </thead>
@@ -785,14 +826,16 @@ function ByScreen({
                     </Link>
                   </td>
                   <td className={cx(td, "text-zinc-600")}>
-                    {positionName(member.positionId)}
+                    <CellText>{positionName(member.positionId)}</CellText>
                   </td>
                   <td className={cx(td, "text-zinc-600")}>
-                    {areaName(member.areaId)}
+                    <CellText>{areaName(member.areaId)}</CellText>
                   </td>
-                  <td className={td}>{yesNo(t, access.opens)}</td>
+                  <td className={td}>
+                    <CellText>{yesNo(t, access.opens)}</CellText>
+                  </td>
                   <td className={cx(td, "text-zinc-600")}>
-                    {originText(t, access.origin, label)}
+                    <CellText>{originText(t, access.origin, label)}</CellText>
                   </td>
                 </tr>
               ))}

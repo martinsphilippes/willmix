@@ -264,12 +264,14 @@ describe("programação da consulta: caixas, cubagem e peso bruto", () => {
     const { PurchaseScheduleTable } =
       await import("@/components/purchase-rounds");
     const r = request({ variant: null });
-    const html = renderToStaticMarkup(
-      createElement(PurchaseScheduleTable, {
-        schedule: r.schedule,
-        request: r,
-        t: translator("pt"),
-      }),
+    const html = flat(
+      renderToStaticMarkup(
+        createElement(PurchaseScheduleTable, {
+          schedule: r.schedule,
+          request: r,
+          t: translator("pt"),
+        }),
+      ),
     );
     expect(html).toContain(">ETD<");
     expect(html).not.toContain(">Pedido em<");

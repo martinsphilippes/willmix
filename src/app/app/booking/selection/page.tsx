@@ -107,6 +107,7 @@ import {
   BookingItemForecast,
   bookingItemCost,
 } from "@/components/booking-item-forecast";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Seleção de itens (docs/SUPPLIER_REQUESTS.md): duas abas.
@@ -630,7 +631,11 @@ export default async function BookingSelectionPage({
                   k === "cartonWeight" ? t("packing.weight.hint") : undefined
                 }
               >
-                {k === "cartonWeight" ? t("packing.weight.col.carton") : col(k)}
+                <CellText max="">
+                  {k === "cartonWeight"
+                    ? t("packing.weight.col.carton")
+                    : col(k)}
+                </CellText>
               </th>
             ))}
           </tr>
@@ -764,7 +769,7 @@ export default async function BookingSelectionPage({
                   ) : null}
                 </td>
                 <td className={cx(td, "whitespace-nowrap")}>
-                  {item.factoryItemCode || dash}
+                  <CellText>{item.factoryItemCode || dash}</CellText>
                 </td>
                 <td className={td}>
                   <span className="block max-w-36 whitespace-normal">
@@ -782,7 +787,9 @@ export default async function BookingSelectionPage({
                     </span>
                   ) : null}
                 </td>
-                <td className={td}>{lot.origin || dash}</td>
+                <td className={td}>
+                  <CellText>{lot.origin || dash}</CellText>
+                </td>
                 <td className={cx(td, "whitespace-nowrap")}>
                   <Link
                     href={`/app/booking/lots/${lot.id}`}
@@ -803,30 +810,38 @@ export default async function BookingSelectionPage({
                   )}
                 </td>
                 <td className={cx(td, "whitespace-nowrap")}>
-                  {formatDate(lot.bookingDate, t)}
+                  <CellText>{formatDate(lot.bookingDate, t)}</CellText>
                 </td>
                 {seesPrice ? (
                   <>
                     <td className={cx(td, "whitespace-nowrap")}>
-                      {item.incoterm || dash}
+                      <CellText>{item.incoterm || dash}</CellText>
                     </td>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                      {item.currency ?? ""} {num(item.price)}
+                      <CellText>
+                        {item.currency ?? ""} {num(item.price)}
+                      </CellText>
                     </td>
                     <td className={cx(td, "whitespace-nowrap tabular-nums")}>
-                      {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}
+                      <CellText>
+                        {priceUsd === null ? "—" : `US$ ${num(priceUsd, 3)}`}
+                      </CellText>
                     </td>
                   </>
                 ) : null}
-                <td className={cx(td, "tabular-nums")}>{num(item.moq, 0)}</td>
                 <td className={cx(td, "tabular-nums")}>
-                  {num(item.masterCartonQty, 0)}
+                  <CellText>{num(item.moq, 0)}</CellText>
                 </td>
                 <td className={cx(td, "tabular-nums")}>
-                  {item.innerQty ? num(item.innerQty, 0) : dash}
+                  <CellText>{num(item.masterCartonQty, 0)}</CellText>
                 </td>
                 <td className={cx(td, "tabular-nums")}>
-                  {num(item.cbmPerCarton)}
+                  <CellText>
+                    {item.innerQty ? num(item.innerQty, 0) : dash}
+                  </CellText>
+                </td>
+                <td className={cx(td, "tabular-nums")}>
+                  <CellText>{num(item.cbmPerCarton)}</CellText>
                 </td>
                 <td
                   className={cx(
@@ -868,13 +883,15 @@ export default async function BookingSelectionPage({
                     )}
                     data-selection-dim={d.key}
                   >
-                    {formatMeasure(item[d.field], intl)}
+                    <CellText>{formatMeasure(item[d.field], intl)}</CellText>
                   </td>
                 ))}
                 <td className={cx(td, "tabular-nums")}>
-                  {item.capacityMl === null && item.sizeText
-                    ? item.sizeText
-                    : num(item.capacityMl, 0)}
+                  <CellText>
+                    {item.capacityMl === null && item.sizeText
+                      ? item.sizeText
+                      : num(item.capacityMl, 0)}
+                  </CellText>
                 </td>
                 <td className={td}>
                   <span className="block max-w-36 whitespace-normal">
@@ -887,7 +904,7 @@ export default async function BookingSelectionPage({
                   </span>
                 </td>
                 <td className={cx(td, "tabular-nums")}>
-                  {num(sheetQuantity(item), 0)}
+                  <CellText>{num(sheetQuantity(item), 0)}</CellText>
                 </td>
                 {seesPrice ? (
                   <>

@@ -1,6 +1,7 @@
 import type { Translate } from "@/i18n";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import type { MemoryLine, ReplacedRule } from "@/lib/commission";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Memória de cálculo de uma comissão (docs/COMMISSIONS.md): cada linha com o
@@ -41,19 +42,19 @@ export function CommissionMemory({
           <thead className="text-xs text-zinc-500">
             <tr>
               <th className="py-1 pr-3 font-medium">
-                {t("commission.memory.item")}
+                <CellText max="">{t("commission.memory.item")}</CellText>
               </th>
               <th className="py-1 pr-3 font-medium">
-                {t("commission.memory.rule")}
+                <CellText max="">{t("commission.memory.rule")}</CellText>
               </th>
               <th className="py-1 pr-3 text-right font-medium">
-                {t("commission.memory.base")}
+                <CellText max="">{t("commission.memory.base")}</CellText>
               </th>
               <th className="py-1 pr-3 text-right font-medium">
-                {t("commission.memory.rate")}
+                <CellText max="">{t("commission.memory.rate")}</CellText>
               </th>
               <th className="py-1 text-right font-medium">
-                {t("commission.memory.value")}
+                <CellText max="">{t("commission.memory.value")}</CellText>
               </th>
             </tr>
           </thead>
@@ -61,7 +62,9 @@ export function CommissionMemory({
             {lines.map((l, i) => (
               <tr key={i} className="border-t border-zinc-100">
                 <td className="py-1 pr-3">
-                  {l.itemName ?? t("commission.memory.order")}
+                  <CellText>
+                    {l.itemName ?? t("commission.memory.order")}
+                  </CellText>
                 </td>
                 <td className="py-1 pr-3">
                   {l.componentName}
@@ -73,17 +76,23 @@ export function CommissionMemory({
                   </span>
                 </td>
                 <td className="py-1 pr-3 text-right">
-                  {l.base === null
-                    ? "—"
-                    : l.kind === "per_unit"
-                      ? l.base.toLocaleString(t.intl)
-                      : fmtMoney(t, l.base, currency)}
+                  <CellText>
+                    {l.base === null
+                      ? "—"
+                      : l.kind === "per_unit"
+                        ? l.base.toLocaleString(t.intl)
+                        : fmtMoney(t, l.base, currency)}
+                  </CellText>
                 </td>
                 <td className="py-1 pr-3 text-right">
-                  {l.rate === null ? "—" : `${l.rate.toLocaleString(t.intl)}%`}
+                  <CellText>
+                    {l.rate === null
+                      ? "—"
+                      : `${l.rate.toLocaleString(t.intl)}%`}
+                  </CellText>
                 </td>
                 <td className="py-1 text-right font-medium">
-                  {fmtMoney(t, l.value, currency)}
+                  <CellText>{fmtMoney(t, l.value, currency)}</CellText>
                 </td>
               </tr>
             ))}

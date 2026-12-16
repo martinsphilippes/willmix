@@ -42,6 +42,7 @@ import {
   SelectionQuantity,
   type GenerateLabels,
 } from "@/components/selection-quantity";
+import { CellText } from "@/components/cell-text";
 
 /** Uma linha de produto já preenchida (rascunho). */
 export interface InitialRequestRow {
@@ -656,9 +657,7 @@ export function RequestItems({
             "",
         }
       : null;
-  const focusKey = focus
-    ? JSON.stringify({ ...focus, rowIndex: openRow })
-    : "";
+  const focusKey = focus ? JSON.stringify({ ...focus, rowIndex: openRow }) : "";
   useEffect(() => {
     if (!setFocusProduct) return;
     setFocusProduct(
@@ -1028,18 +1027,20 @@ export function RequestItems({
             <table className="w-full min-w-[34rem] text-left text-sm">
               <thead className="bg-zinc-50 text-xs text-zinc-500">
                 <tr>
-                  <th className="px-3 py-1.5 font-medium">#</th>
                   <th className="px-3 py-1.5 font-medium">
-                    {labels.inOrder.product}
+                    <CellText max="">#</CellText>
                   </th>
                   <th className="px-3 py-1.5 font-medium">
-                    {labels.inOrder.variant}
+                    <CellText max="">{labels.inOrder.product}</CellText>
+                  </th>
+                  <th className="px-3 py-1.5 font-medium">
+                    <CellText max="">{labels.inOrder.variant}</CellText>
                   </th>
                   <th className="px-3 py-1.5 text-right font-medium">
-                    {labels.inOrder.quantity}
+                    <CellText max="">{labels.inOrder.quantity}</CellText>
                   </th>
                   <th className="px-3 py-1.5 font-medium">
-                    {labels.inOrder.status}
+                    <CellText max="">{labels.inOrder.status}</CellText>
                   </th>
                   <th className="px-3 py-1.5" />
                 </tr>
@@ -1072,7 +1073,7 @@ export function RequestItems({
                       className={incomplete ? "bg-amber-50/50" : undefined}
                     >
                       <td className="px-3 py-2 text-xs text-zinc-500">
-                        {position + 1}
+                        <CellText>{position + 1}</CellText>
                       </td>
                       <td className="px-3 py-2">
                         <span className="flex min-w-0 items-center gap-2">
@@ -1103,12 +1104,14 @@ export function RequestItems({
                         </span>
                       </td>
                       <td className="px-3 py-2 text-zinc-700">
-                        {variant || "—"}
+                        <CellText>{variant || "—"}</CellText>
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums text-zinc-900">
-                        {quantity > 0
-                          ? `${quantity.toLocaleString(labels.intl)} ${unit[index] ?? "un"}`
-                          : "—"}
+                        <CellText>
+                          {quantity > 0
+                            ? `${quantity.toLocaleString(labels.intl)} ${unit[index] ?? "un"}`
+                            : "—"}
+                        </CellText>
                       </td>
                       <td className="px-3 py-2">
                         {incomplete ? (
@@ -1371,18 +1374,18 @@ function OrderPlan({
             <thead className="bg-zinc-50 text-zinc-500">
               <tr>
                 <th className="px-2.5 py-1.5 font-medium">
-                  {labels.collapsedDeliveries}
+                  <CellText max="">{labels.collapsedDeliveries}</CellText>
                 </th>
                 {scheduled ? (
                   <>
                     <th className="px-2.5 py-1.5 font-medium">
-                      {labels.collapsedInterval}
+                      <CellText max="">{labels.collapsedInterval}</CellText>
                     </th>
                     <th className="px-2.5 py-1.5 font-medium">
-                      {labels.collapsedFirst}
+                      <CellText max="">{labels.collapsedFirst}</CellText>
                     </th>
                     <th className="px-2.5 py-1.5 font-medium">
-                      {labels.collapsedLast}
+                      <CellText max="">{labels.collapsedLast}</CellText>
                     </th>
                   </>
                 ) : null}
@@ -1391,16 +1394,18 @@ function OrderPlan({
             <tbody>
               <tr className="font-medium text-zinc-900">
                 <td className="px-2.5 py-1.5 tabular-nums">
-                  {scheduled ? count : labels.single}
+                  <CellText>{scheduled ? count : labels.single}</CellText>
                 </td>
                 {scheduled ? (
                   <>
-                    <td className="px-2.5 py-1.5">{intervalText}</td>
-                    <td className="px-2.5 py-1.5 tabular-nums">
-                      {fmtDate(dates[0] ?? "")}
+                    <td className="px-2.5 py-1.5">
+                      <CellText>{intervalText}</CellText>
                     </td>
                     <td className="px-2.5 py-1.5 tabular-nums">
-                      {fmtDate(dates[count - 1] ?? "")}
+                      <CellText>{fmtDate(dates[0] ?? "")}</CellText>
+                    </td>
+                    <td className="px-2.5 py-1.5 tabular-nums">
+                      <CellText>{fmtDate(dates[count - 1] ?? "")}</CellText>
                     </td>
                   </>
                 ) : null}

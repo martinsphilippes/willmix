@@ -6,6 +6,7 @@ import type {
 } from "@/lib/db/schema";
 import { cx } from "@/components/ui";
 import { addDaysIso } from "@/lib/workflow/request-schedule";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Variações de cor do produto (docs/PURCHASE_SCHEDULE.md, "Cores"): cada cor
@@ -121,19 +122,23 @@ export function ColorPlanTable({
                   {name} · <span className="font-semibold">{r.color}</span>
                 </td>
                 <td className="px-2 py-0.5 text-right tabular-nums">
-                  {fmt(r.rounds[i] ?? 0)} pcs
+                  <CellText>{fmt(r.rounds[i] ?? 0)} pcs</CellText>
                 </td>
               </tr>
             ))}
             {count > 1 ? (
               <tr className="font-semibold text-zinc-800">
-                <td className="px-2 py-0.5">{labels.subtotal}</td>
+                <td className="px-2 py-0.5">
+                  <CellText>{labels.subtotal}</CellText>
+                </td>
                 <td
                   className="px-2 py-0.5 text-right tabular-nums"
                   data-color-subtotal
                 >
-                  {fmt(plan.rows.reduce((s, r) => s + (r.rounds[i] ?? 0), 0))}{" "}
-                  pcs
+                  <CellText>
+                    {fmt(plan.rows.reduce((s, r) => s + (r.rounds[i] ?? 0), 0))}{" "}
+                    pcs
+                  </CellText>
                 </td>
               </tr>
             ) : null}
@@ -141,9 +146,13 @@ export function ColorPlanTable({
         ))}
         <tbody className="border-t-2 border-zinc-300">
           <tr className="font-semibold text-zinc-900">
-            <td className="px-2 py-1">{labels.total}</td>
+            <td className="px-2 py-1">
+              <CellText>{labels.total}</CellText>
+            </td>
             <td className="px-2 py-1 text-right tabular-nums" data-color-grand>
-              {fmt(plan.rows.reduce((s, r) => s + r.quantity, 0))} pcs
+              <CellText>
+                {fmt(plan.rows.reduce((s, r) => s + r.quantity, 0))} pcs
+              </CellText>
             </td>
           </tr>
         </tbody>

@@ -79,6 +79,7 @@ import {
   type DemandPacking,
   type LinePacking,
 } from "@/lib/services/strategy-packing";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Estratégia de Compra (mapa B10?; dono, 15/11/2026 e 18/11/2026;
@@ -1311,19 +1312,33 @@ export default async function PurchaseStrategyPage({
             <table className="w-full min-w-[52rem] text-sm">
               <thead className="border-b border-zinc-200 bg-zinc-50 text-left text-xs font-semibold text-zinc-600">
                 <tr>
-                  <th className="px-3 py-2">{t("strategy.sent.col.what")}</th>
+                  <th className="px-3 py-2">
+                    <CellText max="">{t("strategy.sent.col.what")}</CellText>
+                  </th>
                   {/* Uma informação por coluna (dono, 06/12/2026): quantos
                       itens, as solicitações e os produtos, cada um na sua. */}
-                  <th className="px-3 py-2">{t("strategy.sent.col.items")}</th>
                   <th className="px-3 py-2">
-                    {t("strategy.sent.col.requests")}
+                    <CellText max="">{t("strategy.sent.col.items")}</CellText>
                   </th>
                   <th className="px-3 py-2">
-                    {t("strategy.sent.col.products")}
+                    <CellText max="">
+                      {t("strategy.sent.col.requests")}
+                    </CellText>
                   </th>
-                  <th className="px-3 py-2">{t("strategy.sent.col.at")}</th>
-                  <th className="px-3 py-2">{t("strategy.sent.col.status")}</th>
-                  <th className="px-3 py-2">{t("strategy.sent.col.send")}</th>
+                  <th className="px-3 py-2">
+                    <CellText max="">
+                      {t("strategy.sent.col.products")}
+                    </CellText>
+                  </th>
+                  <th className="px-3 py-2">
+                    <CellText max="">{t("strategy.sent.col.at")}</CellText>
+                  </th>
+                  <th className="px-3 py-2">
+                    <CellText max="">{t("strategy.sent.col.status")}</CellText>
+                  </th>
+                  <th className="px-3 py-2">
+                    <CellText max="">{t("strategy.sent.col.send")}</CellText>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -1381,22 +1396,26 @@ export default async function PurchaseStrategyPage({
                         className="px-3 py-2 text-right text-xs tabular-nums text-zinc-700"
                         data-strategy-sent-count
                       >
-                        {demands.length || "—"}
+                        <CellText>{demands.length || "—"}</CellText>
                       </td>
                       <td className="px-3 py-2 text-xs text-zinc-700">
-                        {numbers.length ? numbers.join(", ") : "—"}
-                        {more}
+                        <CellText>
+                          {numbers.length ? numbers.join(", ") : "—"}
+                          {more}
+                        </CellText>
                       </td>
                       <td className="px-3 py-2 text-xs text-zinc-700">
-                        {shown.length
-                          ? shown
-                              .map((d) => productNameText(t, d.productName))
-                              .join(", ")
-                          : "—"}
-                        {more}
+                        <CellText>
+                          {shown.length
+                            ? shown
+                                .map((d) => productNameText(t, d.productName))
+                                .join(", ")
+                            : "—"}
+                          {more}
+                        </CellText>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-600">
-                        {formatDate(send.createdAt, t)}
+                        <CellText>{formatDate(send.createdAt, t)}</CellText>
                       </td>
                       <td className="px-3 py-2">
                         <Badge

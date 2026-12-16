@@ -5,6 +5,7 @@ import { useRequestCustomer } from "./request-customer-context";
 import { ProductPicker } from "./product-picker";
 import type { SearchPickerLabels } from "./search-picker";
 import { SearchSelect } from "./search-select";
+import { CellText } from "@/components/cell-text";
 
 /** Textos do seletor de produtos (no idioma de quem vê). */
 export interface ProductBrowserLabels {
@@ -430,8 +431,12 @@ function ProductBrowserDialog({
                       data-product-browser-select-all
                     />
                   </th>
-                  <th className="w-44 py-2 font-semibold">{labels.photo}</th>
-                  <th className="py-2 font-semibold">{labels.name}</th>
+                  <th className="w-44 py-2 font-semibold">
+                    <CellText max="">{labels.photo}</CellText>
+                  </th>
+                  <th className="py-2 font-semibold">
+                    <CellText max="">{labels.name}</CellText>
+                  </th>
                 </tr>
               </thead>
               <tbody>

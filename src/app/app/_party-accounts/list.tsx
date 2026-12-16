@@ -59,6 +59,7 @@ import {
   serverTable,
   type ServerColumn,
 } from "@/lib/server-table";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Clientes e Fornecedores (Cadastros), a mesma tela dos dois lados (`side`): cartões com a conta de todos os listados (contrato,
@@ -466,12 +467,16 @@ export async function PartyAccountList({
                 className={cx(filterTh, pin.cell(1, true))}
                 style={pin.style(1)}
               >
-                {textFilter("name", L("col.name"))}
+                <CellText max="">{textFilter("name", L("col.name"))}</CellText>
               </th>
               <th className={filterTh}>
-                {textFilter("taxId", L("col.taxId"))}
+                <CellText max="">
+                  {textFilter("taxId", L("col.taxId"))}
+                </CellText>
               </th>
-              <th className={filterTh}>{textFilter("city", L("col.city"))}</th>
+              <th className={filterTh}>
+                <CellText max="">{textFilter("city", L("col.city"))}</CellText>
+              </th>
               <th className={filterTh}>
                 <Select
                   dense
@@ -511,7 +516,9 @@ export async function PartyAccountList({
               {customers ? <th className={filterTh} /> : null}
               <th className={filterTh} />
               <th className={filterTh}>
-                {textFilter("email", L("col.email"))}
+                <CellText max="">
+                  {textFilter("email", L("col.email"))}
+                </CellText>
               </th>
               <th
                 className={filterTh}

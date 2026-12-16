@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Alert, Badge, Button, Card, Textarea, cx } from "@/components/ui";
 import { teamImportAction, type TeamImportState } from "../../actions/team";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Importar equipe (Equipe → "Importar da planilha"; dono, 16/11/2026): cola
@@ -297,15 +298,33 @@ export function TeamImport({
             <table className="min-w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-zinc-200 text-[11px] uppercase tracking-wide text-zinc-500">
-                  <th className="px-2 py-1.5">{texts.colLine}</th>
-                  <th className="px-2 py-1.5">{texts.colName}</th>
-                  <th className="px-2 py-1.5">{texts.colEmail}</th>
-                  <th className="px-2 py-1.5">{texts.colPosition}</th>
-                  <th className="px-2 py-1.5">{texts.colArea}</th>
-                  <th className="px-2 py-1.5">{texts.colFunctions}</th>
-                  <th className="px-2 py-1.5">{texts.colLevel}</th>
-                  <th className="px-2 py-1.5">{texts.colStatus}</th>
-                  <th className="px-2 py-1.5">{texts.colReview}</th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colLine}</CellText>
+                  </th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colName}</CellText>
+                  </th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colEmail}</CellText>
+                  </th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colPosition}</CellText>
+                  </th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colArea}</CellText>
+                  </th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colFunctions}</CellText>
+                  </th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colLevel}</CellText>
+                  </th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colStatus}</CellText>
+                  </th>
+                  <th className="px-2 py-1.5">
+                    <CellText max="">{texts.colReview}</CellText>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -316,11 +335,15 @@ export function TeamImport({
                     data-team-import-row={r.email}
                     data-team-import-status={r.status}
                   >
-                    <td className="px-2 py-1.5 text-zinc-500">{r.line}</td>
-                    <td className="px-2 py-1.5 font-medium text-zinc-900">
-                      {r.name}
+                    <td className="px-2 py-1.5 text-zinc-500">
+                      <CellText>{r.line}</CellText>
                     </td>
-                    <td className="px-2 py-1.5 text-zinc-700">{r.email}</td>
+                    <td className="px-2 py-1.5 font-medium text-zinc-900">
+                      <CellText>{r.name}</CellText>
+                    </td>
+                    <td className="px-2 py-1.5 text-zinc-700">
+                      <CellText>{r.email}</CellText>
+                    </td>
                     <td className="px-2 py-1.5">
                       {r.position || texts.none}
                       {r.position && !r.positionKnown ? (
@@ -329,18 +352,22 @@ export function TeamImport({
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-2 py-1.5">{r.area ?? texts.none}</td>
                     <td className="px-2 py-1.5">
-                      {r.status !== "new"
-                        ? texts.keep
-                        : r.functions.length
-                          ? r.functions
-                              .map((f) => functionLabels[f] ?? f)
-                              .join(", ")
-                          : texts.none}
+                      <CellText>{r.area ?? texts.none}</CellText>
                     </td>
                     <td className="px-2 py-1.5">
-                      {levelLabels[r.level] ?? r.level}
+                      <CellText>
+                        {r.status !== "new"
+                          ? texts.keep
+                          : r.functions.length
+                            ? r.functions
+                                .map((f) => functionLabels[f] ?? f)
+                                .join(", ")
+                            : texts.none}
+                      </CellText>
+                    </td>
+                    <td className="px-2 py-1.5">
+                      <CellText>{levelLabels[r.level] ?? r.level}</CellText>
                     </td>
                     <td className="px-2 py-1.5 whitespace-nowrap">
                       <Badge
