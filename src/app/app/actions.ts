@@ -1402,6 +1402,19 @@ export async function saveSettingsAction(form: FormData) {
       } else if (key === "carrierItapoaName" || key === "carrierDefaultName") {
         // Transportadora padrão pelo porto (mapa E12?): o nome do cadastro.
         value = String(raw).trim().slice(0, 120);
+      } else if (key === "inquiryBrokerTerms") {
+        // Termos do nome do produto da regra do despachante, um por linha.
+        const text = String(raw).trim();
+        if (text.length > 4000) throw new Error("invalid_input");
+        value = text;
+      } else if (
+        key === "inquiryBrokerMatchCode" ||
+        key === "inquiryBrokerDefaultCode"
+      ) {
+        // Código de parceiro do Sankhya (o despachante).
+        const text = String(raw).trim();
+        if (!/^\d{1,10}$/.test(text)) throw new Error("broker_code_invalid");
+        value = text;
       } else if (key === "lpcoNcmPrefixes") {
         // LPCO (mapa E5): prefixos de NCM, só dígitos, pontos e separadores.
         const text = String(raw).trim();

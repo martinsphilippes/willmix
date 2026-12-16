@@ -5,6 +5,7 @@ import {
   AI_CREDENTIALS_KEY,
   attachAiCredential,
 } from "@/lib/integrations/ai-credential-ref";
+import { DEFAULT_BROKER_TERMS } from "@/lib/inquiry-order-fixed";
 import {
   MILESTONE_KEYS,
   milestoneDueDaysFromStages,
@@ -258,6 +259,15 @@ export const DEFAULT_SETTINGS = {
    */
   orderRecheckNcm: false,
   orderRecheckMoqLeadTime: false,
+  /**
+   * Despachante do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+   * seção 17): com um produto cujo nome tem um dos termos (um por linha, sem
+   * acento nem caixa), o pedido vai com o despachante da regra; sem nenhum,
+   * com o padrão. Códigos de parceiro do Sankhya.
+   */
+  inquiryBrokerTerms: DEFAULT_BROKER_TERMS,
+  inquiryBrokerMatchCode: "55418",
+  inquiryBrokerDefaultCode: "80",
   /**
    * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
    * docs/ORDER_TERMS.md, "Lembrete da confirmação"): um por dia, no job

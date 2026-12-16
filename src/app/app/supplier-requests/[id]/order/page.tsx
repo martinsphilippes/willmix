@@ -144,6 +144,7 @@ export default async function InquiryOrderPage({
       if (qty) initialTyped[`round_${id}_${i + 1}`] = qty;
     });
   const terms = view.terms;
+  const fixed = view.fixed;
   const termsMissing = sankhya.on ? missingTerms(terms) : [];
   const lines: InquiryOrderLine[] = ready.map((i) => {
     const r = i.request;
@@ -319,6 +320,66 @@ export default async function InquiryOrderPage({
               </Alert>
             </div>
           ) : null}
+          {/* Condição, porto e despachante fixos (dono, 16/12/2026;
+              docs/INQUIRY_ORDER.md, seção 17): não se escolhem aqui. */}
+          <dl
+            className="mt-4 grid gap-x-6 gap-y-3 border-t border-zinc-100 pt-3 text-sm sm:grid-cols-3"
+            data-inquiry-order-fixed
+          >
+            {(
+              [
+                [
+                  "payment",
+                  fixed.payment,
+                  fixed.payment ? t("inquiryOrder.fixed.paymentFrom") : null,
+                ],
+                [
+                  "port",
+                  fixed.port,
+                  fixed.portSource === "answer"
+                    ? t("inquiryOrder.fixed.portFrom")
+                    : fixed.portSource === "last"
+                      ? t("inquiryOrder.fixed.portLast")
+                      : t("inquiryOrder.fixed.portNone"),
+                ],
+                [
+                  "broker",
+                  fixed.broker,
+                  fixed.brokerMatch
+                    ? t("inquiryOrder.fixed.brokerMatch", fixed.brokerMatch)
+                    : t("inquiryOrder.fixed.brokerDefault"),
+                ],
+              ] as const
+            ).map(([key, value, note]) => (
+              <div key={key} data-inquiry-order-fixed-field={key}>
+                <dt className="text-xs text-zinc-500">
+                  {t(`inquiryOrder.fixed.${key}` as DictionaryKey)}
+                </dt>
+                <dd
+                  className="font-medium text-zinc-900"
+                  data-inquiry-order-fixed-code={value?.code ?? ""}
+                >
+                  {value
+                    ? value.name
+                      ? `${value.code} - ${value.name}`
+                      : value.code
+                    : "—"}
+                </dd>
+                {note ? (
+                  <p className="mt-0.5 text-xs text-zinc-500">{note}</p>
+                ) : null}
+              </div>
+            ))}
+          </dl>
+          {sankhya.on && supplier?.sankhyaCode && !fixed.payment ? (
+            <div className="mt-3" data-inquiry-order-payment-missing>
+              <Alert tone="warning">
+                {t("inquiryOrder.fixed.paymentMissing", {
+                  code: supplier.sankhyaCode,
+                })}
+              </Alert>
+            </div>
+          ) : null}
           {sankhya.on && !supplier?.sankhyaCode ? (
             <div className="mt-3">
               <Alert tone="warning">
@@ -486,22 +547,11 @@ export default async function InquiryOrderPage({
                 className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
                 data-inquiry-order-form
               >
-                {(
+                {// Condição, porto e despachante são fixos e ficam no quadro
+                // "Fornecedor e condições" (dono, 16/12/2026).
+                (
                   [
                     ["buyerCode", terms.buyerCode, view.options.buyers, true],
-                    [
-                      "paymentCode",
-                      terms.paymentCode,
-                      view.options.payments,
-                      true,
-                    ],
-                    [
-                      "brokerCode",
-                      terms.brokerCode,
-                      view.options.brokers,
-                      false,
-                    ],
-                    ["portCode", terms.portCode, view.options.ports, false],
                   ] as const
                 ).map(([key, value, options, required]) => {
                   const chosen = options.find((o) => o.code === value);
@@ -783,7 +833,12 @@ export default async function InquiryOrderPage({
                     <>
                       <SubmitButton
                         pendingText={t("inquiryOrder.pending")}
-                        disabled={!customer}
+                        disabled={
+                          !customer ||
+                          // Sem a condição preferencial no Sankhya, o pedido
+                          // não sai (dono, 16/12/2026).
+                          (sankhya.on && !fixed.payment)
+                        }
                         data-occupancy-gate=""
                         data-inquiry-order-submit
                       >

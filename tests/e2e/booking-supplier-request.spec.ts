@@ -826,8 +826,15 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(cartonsCell).toHaveText(cartonsBefore ?? "");
   // Dados do pedido e rascunho (dono, 01/12/2026): o que foi digitado fica
   // na consulta, e a lista das encerradas abre o rascunho.
-  await page.fill('[data-inquiry-order-term="brokerCode"]', "80");
-  await page.fill('[data-inquiry-order-term="portCode"]', "62");
+  // Despachante fixo pela regra das Configurações (dono, 16/12/2026): copo
+  // de vidro não está na lista, vai o padrão (80).
+  await expect(
+    page.locator('[data-inquiry-order-fixed-field="broker"] dd'),
+  ).toHaveAttribute("data-inquiry-order-fixed-code", "80");
+  await expect(
+    page.locator('[data-inquiry-order-term="brokerCode"]'),
+  ).toHaveCount(0);
+  await page.fill('input[name="t_note"]', `Rascunho ${TAG}`);
   await page.click("[data-inquiry-order-save-draft]");
   await page.waitForURL(/[?&]draft=saved/);
   await expect(page.locator("[data-inquiry-order-draft]")).toBeVisible();
@@ -837,12 +844,9 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(draftButton).toHaveText("Abrir rascunho do pedido");
   await draftButton.click();
   await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
-  await expect(
-    page.locator('[data-inquiry-order-term="brokerCode"]'),
-  ).toHaveValue("80");
-  await expect(
-    page.locator('[data-inquiry-order-term="portCode"]'),
-  ).toHaveValue("62");
+  await expect(page.locator('input[name="t_note"]')).toHaveValue(
+    `Rascunho ${TAG}`,
+  );
   // O embarque da entrega, para achar o pedido no calendário adiante.
   const etd = await page.locator('input[name="d_etd_1"]').inputValue();
   // Ocupação mínima para criar o pedido (dono, 07/12/2026;

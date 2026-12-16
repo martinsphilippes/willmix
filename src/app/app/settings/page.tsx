@@ -746,6 +746,47 @@ export default async function SettingsPage({
               </Field>
             </div>
           </Group>
+          {/* Despachante do pedido de importação (dono, 16/12/2026;
+              docs/INQUIRY_ORDER.md, seção 17). */}
+          <Group title={t("inquiryOrder.settings.title")}>
+            <div className={grid}>
+              <Field
+                label={t("inquiryOrder.settings.terms")}
+                hint={t("inquiryOrder.settings.termsHint")}
+              >
+                <Textarea
+                  name="inquiryBrokerTerms"
+                  rows={6}
+                  defaultValue={String(s.inquiryBrokerTerms)}
+                  data-settings-broker-terms
+                />
+              </Field>
+              <Field
+                label={t("inquiryOrder.settings.matchCode")}
+                hint={t("inquiryOrder.settings.codeHint")}
+              >
+                <Input
+                  name="inquiryBrokerMatchCode"
+                  inputMode="numeric"
+                  required
+                  maxLength={10}
+                  defaultValue={String(s.inquiryBrokerMatchCode)}
+                />
+              </Field>
+              <Field
+                label={t("inquiryOrder.settings.defaultCode")}
+                hint={t("inquiryOrder.settings.codeHint")}
+              >
+                <Input
+                  name="inquiryBrokerDefaultCode"
+                  inputMode="numeric"
+                  required
+                  maxLength={10}
+                  defaultValue={String(s.inquiryBrokerDefaultCode)}
+                />
+              </Field>
+            </div>
+          </Group>
           <Group title={t("settingsTabs.group.contract")}>
             <div className={grid}>
               {days(
