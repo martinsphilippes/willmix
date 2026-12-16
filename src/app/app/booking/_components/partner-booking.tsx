@@ -72,6 +72,7 @@ import { BookMetaFields } from "./book-meta-fields";
 import { ManufacturerAlert, ManufacturerCell } from "./manufacturer";
 import { BookingLotsTable } from "./booking-lots-table";
 import { bookingLotsTableLabels } from "./booking-lots-labels";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Tela Booking para o login externo (Trading, Factory, Supplier, GP; dono,
@@ -805,7 +806,9 @@ function PreparingItems({
                     </span>
                   </th>
                   <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
-                    {t("bookingLots.item.col.photo")}
+                    <CellText max="">
+                      {t("bookingLots.item.col.photo")}
+                    </CellText>
                   </th>
                   <th className={th}>
                     {t("bookingLots.item.col.video")}
@@ -813,7 +816,9 @@ function PreparingItems({
                       <span className="text-brand-700"> *</span>
                     ) : null}
                   </th>
-                  <th className={th}>{t("bookWork.manufacturer")}</th>
+                  <th className={th}>
+                    <CellText max="">{t("bookWork.manufacturer")}</CellText>
+                  </th>
                   {EDIT_COLUMNS.map(({ field }) => (
                     <th key={field} className={th}>
                       {colLabel(field)}
@@ -924,7 +929,7 @@ function PreparingItems({
                     </td>
                     {EDIT_COLUMNS.map(({ field, width }) => (
                       <td key={field} className={td}>
-                        {cell(item, field, width)}
+                        <CellText>{cell(item, field, width)}</CellText>
                       </td>
                     ))}
                   </tr>
@@ -1282,7 +1287,7 @@ function SentItems({
                   )}
                   data-book-head={c.key}
                 >
-                  {c.label}
+                  <CellText max="">{c.label}</CellText>
                 </th>
               ))}
             </tr>
@@ -1313,7 +1318,7 @@ function SentItems({
                     )}
                     data-book-cell={c.key}
                   >
-                    {c.value(item, rowIndex)}
+                    <CellText>{c.value(item, rowIndex)}</CellText>
                   </td>
                 ))}
               </tr>

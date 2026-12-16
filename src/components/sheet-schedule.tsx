@@ -23,6 +23,7 @@ import {
   SCHEDULE_INTERVALS,
 } from "@/lib/workflow/request-schedule";
 import { cx, formatDate, inputDenseClass } from "@/components/ui";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Programação de compra ao vivo (dentro do <form> da ficha): lotes com
@@ -623,14 +624,24 @@ export function SheetSchedule({
         <table className="min-w-[34rem] border-separate border-spacing-0 text-[13px]">
           <thead>
             <tr className="whitespace-nowrap text-left text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-              <th className={cx(th, "w-12 pl-3 pr-3")}>{labels.lotColumn}</th>
-              <th className={cx(th, "w-28 pr-3")}>{labels.interval}</th>
-              <th className={cx(th, "w-32 pr-3")}>{labels.cartons}</th>
-              <th className={cx(th, "w-24 pr-3 text-right")}>
-                {labels.pieces}
+              <th className={cx(th, "w-12 pl-3 pr-3")}>
+                <CellText max="">{labels.lotColumn}</CellText>
               </th>
-              <th className={cx(th, "w-24 pr-3 text-right")}>{labels.cbm}</th>
-              <th className={cx(th, "w-32 pl-3")}>{labels.departure}</th>
+              <th className={cx(th, "w-28 pr-3")}>
+                <CellText max="">{labels.interval}</CellText>
+              </th>
+              <th className={cx(th, "w-32 pr-3")}>
+                <CellText max="">{labels.cartons}</CellText>
+              </th>
+              <th className={cx(th, "w-24 pr-3 text-right")}>
+                <CellText max="">{labels.pieces}</CellText>
+              </th>
+              <th className={cx(th, "w-24 pr-3 text-right")}>
+                <CellText max="">{labels.cbm}</CellText>
+              </th>
+              <th className={cx(th, "w-32 pl-3")}>
+                <CellText max="">{labels.departure}</CellText>
+              </th>
               <th className="relative w-8">
                 <span className="sr-only">{labels.removeLot}</span>
               </th>
@@ -686,10 +697,12 @@ export function SheetSchedule({
                   />
                 </td>
                 <td className="py-1.5 pr-3 text-right tabular-nums text-zinc-800">
-                  {fmt(lot.pieces, 0)}
+                  <CellText>{fmt(lot.pieces, 0)}</CellText>
                 </td>
                 <td className="py-1.5 pr-3 text-right tabular-nums text-zinc-800">
-                  {lot.cbm !== null ? `${fmt(lot.cbm, 4)} m³` : "—"}
+                  <CellText>
+                    {lot.cbm !== null ? `${fmt(lot.cbm, 4)} m³` : "—"}
+                  </CellText>
                 </td>
                 <td className="py-1.5 pl-3 tabular-nums text-zinc-800">
                   {lot.departureAt

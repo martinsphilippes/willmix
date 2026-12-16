@@ -8,6 +8,7 @@ import type {
 import { QuickDialog } from "./quick-dialog";
 import { useRequestCustomer } from "./request-customer-context";
 import { cx, inputDenseClass } from "./ui";
+import { CellText } from "@/components/cell-text";
 
 export interface PriceForecastLabels {
   intl: string;
@@ -571,11 +572,15 @@ function AuditBody({
       <table className="w-full min-w-[30rem] text-left text-xs">
         <thead className="bg-zinc-50 text-zinc-500">
           <tr>
-            <th className="px-2.5 py-1.5 font-medium">{labels.auditParam}</th>
-            <th className="px-2.5 py-1.5 text-right font-medium">
-              {labels.auditValue}
+            <th className="px-2.5 py-1.5 font-medium">
+              <CellText max="">{labels.auditParam}</CellText>
             </th>
-            <th className="px-2.5 py-1.5 font-medium">{labels.auditMeaning}</th>
+            <th className="px-2.5 py-1.5 text-right font-medium">
+              <CellText max="">{labels.auditValue}</CellText>
+            </th>
+            <th className="px-2.5 py-1.5 font-medium">
+              <CellText max="">{labels.auditMeaning}</CellText>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
@@ -588,10 +593,10 @@ function AuditBody({
                 {...{ [`data-price-forecast-audit-${marker}`]: name }}
               >
                 <td className="px-2.5 py-1 font-mono text-[11px] text-zinc-800">
-                  {name}
+                  <CellText>{name}</CellText>
                 </td>
                 <td className="px-2.5 py-1 text-right tabular-nums text-zinc-900">
-                  {value(v)}
+                  <CellText>{value(v)}</CellText>
                 </td>
                 <td className="px-2.5 py-1 text-zinc-600">
                   {labels.params?.[name] ?? "—"}

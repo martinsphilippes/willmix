@@ -9,6 +9,7 @@ import {
 import type { SupplierRequest } from "@/lib/db/schema";
 import { formatDate } from "./ui";
 import { ColorLines } from "./color-lines";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Programação de compra (docs/PURCHASE_SCHEDULE.md) mostrada ao responsável
@@ -92,25 +93,29 @@ export function PurchaseScheduleTable({
           <thead>
             <tr className="text-left text-[11px] font-medium uppercase tracking-wide text-zinc-500">
               <th className="py-1 pr-4 font-medium">
-                {t("purchaseRounds.col.round")}
+                <CellText max="">{t("purchaseRounds.col.round")}</CellText>
               </th>
               {/* "ETD": a data da programação (dono, 07/12/2026). */}
               <th className="py-1 pr-4 font-medium">
-                {t("purchaseRounds.col.etd")}
+                <CellText max="">{t("purchaseRounds.col.etd")}</CellText>
               </th>
               <th className="py-1 pr-4 text-right font-medium">
-                {t("purchaseRounds.col.pieces")}
+                <CellText max="">{t("purchaseRounds.col.pieces")}</CellText>
               </th>
               {packing ? (
                 <>
                   <th className="py-1 pr-4 text-right font-medium">
-                    {t("purchaseRounds.col.cartons")}
+                    <CellText max="">
+                      {t("purchaseRounds.col.cartons")}
+                    </CellText>
                   </th>
                   <th className="py-1 pr-4 text-right font-medium">
-                    {t("purchaseRounds.col.cbm")}
+                    <CellText max="">{t("purchaseRounds.col.cbm")}</CellText>
                   </th>
                   <th className="py-1 text-right font-medium">
-                    {t("purchaseRounds.col.grossWeight")}
+                    <CellText max="">
+                      {t("purchaseRounds.col.grossWeight")}
+                    </CellText>
                   </th>
                 </>
               ) : null}
@@ -126,16 +131,16 @@ export function PurchaseScheduleTable({
                   data-purchase-schedule-round={item.index}
                 >
                   <td className="py-1 pr-4 font-semibold text-zinc-800">
-                    {item.index}
+                    <CellText>{item.index}</CellText>
                   </td>
                   <td
                     className="py-1 pr-4 tabular-nums"
                     data-purchase-schedule-etd
                   >
-                    {formatDate(item.expectedAt, t)}
+                    <CellText>{formatDate(item.expectedAt, t)}</CellText>
                   </td>
                   <td className="py-1 pr-4 text-right tabular-nums">
-                    {item.quantity.toLocaleString(t.intl)}
+                    <CellText>{item.quantity.toLocaleString(t.intl)}</CellText>
                   </td>
                   {packing ? (
                     <>
@@ -143,20 +148,24 @@ export function PurchaseScheduleTable({
                         className="py-1 pr-4 text-right tabular-nums"
                         data-round-cartons
                       >
-                        {num(load?.cartons, 0)}
+                        <CellText>{num(load?.cartons, 0)}</CellText>
                       </td>
                       <td
                         className="py-1 pr-4 text-right tabular-nums"
                         data-round-cbm
                       >
-                        {load?.cbm != null && load.cbmFromMeasures ? "≈ " : ""}
-                        {num(load?.cbm, 4)}
+                        <CellText>
+                          {load?.cbm != null && load.cbmFromMeasures
+                            ? "≈ "
+                            : ""}
+                          {num(load?.cbm, 4)}
+                        </CellText>
                       </td>
                       <td
                         className="py-1 text-right tabular-nums"
                         data-round-gross-weight
                       >
-                        {num(load?.grossKg, 2)}
+                        <CellText>{num(load?.grossKg, 2)}</CellText>
                       </td>
                     </>
                   ) : null}
@@ -164,10 +173,12 @@ export function PurchaseScheduleTable({
               );
             })}
             <tr className="border-t border-zinc-200 font-semibold">
-              <td className="py-1 pr-4">{t("purchaseRounds.col.total")}</td>
+              <td className="py-1 pr-4">
+                <CellText>{t("purchaseRounds.col.total")}</CellText>
+              </td>
               <td />
               <td className="py-1 pr-4 text-right tabular-nums">
-                {s.total.toLocaleString(t.intl)}
+                <CellText>{s.total.toLocaleString(t.intl)}</CellText>
               </td>
               {packing ? (
                 <>
@@ -175,20 +186,22 @@ export function PurchaseScheduleTable({
                     className="py-1 pr-4 text-right tabular-nums"
                     data-round-total-cartons
                   >
-                    {num(packing.totals.cartons, 0)}
+                    <CellText>{num(packing.totals.cartons, 0)}</CellText>
                   </td>
                   <td
                     className="py-1 pr-4 text-right tabular-nums"
                     data-round-total-cbm
                   >
-                    {packing.totals.cbm !== null && approx ? "≈ " : ""}
-                    {num(packing.totals.cbm, 4)}
+                    <CellText>
+                      {packing.totals.cbm !== null && approx ? "≈ " : ""}
+                      {num(packing.totals.cbm, 4)}
+                    </CellText>
                   </td>
                   <td
                     className="py-1 text-right tabular-nums"
                     data-round-total-gross-weight
                   >
-                    {num(packing.totals.grossKg, 2)}
+                    <CellText>{num(packing.totals.grossKg, 2)}</CellText>
                   </td>
                 </>
               ) : null}
@@ -234,16 +247,16 @@ export function OrderRoundsCard({
           <thead>
             <tr className="text-left text-[11px] font-medium uppercase tracking-wide text-zinc-500">
               <th className="py-1 pr-4 font-medium">
-                {t("purchaseRounds.col.round")}
+                <CellText max="">{t("purchaseRounds.col.round")}</CellText>
               </th>
               <th className="py-1 pr-4 font-medium">
-                {t("purchaseRounds.col.date")}
+                <CellText max="">{t("purchaseRounds.col.date")}</CellText>
               </th>
               <th className="py-1 pr-4 text-right font-medium">
-                {t("purchaseRounds.col.pieces")}
+                <CellText max="">{t("purchaseRounds.col.pieces")}</CellText>
               </th>
               <th className="py-1 font-medium">
-                {t("purchaseRounds.col.order")}
+                <CellText max="">{t("purchaseRounds.col.order")}</CellText>
               </th>
             </tr>
           </thead>
@@ -257,10 +270,10 @@ export function OrderRoundsCard({
                   data-order-round={r.index}
                 >
                   <td className="py-1 pr-4 font-semibold text-zinc-800">
-                    {r.index}
+                    <CellText>{r.index}</CellText>
                   </td>
                   <td className="py-1 pr-4 tabular-nums">
-                    {formatDate(r.expectedAt, t)}
+                    <CellText>{formatDate(r.expectedAt, t)}</CellText>
                   </td>
                   <td className="py-1 pr-4 text-right tabular-nums">
                     {multi

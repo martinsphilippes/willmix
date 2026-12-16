@@ -9,6 +9,7 @@ import {
 } from "react";
 import { cx } from "@/components/ui";
 import { STRATEGY_VIEW_COOKIE, type StrategyView } from "@/lib/strategy-view";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Duas formas de ver a Estratégia de compra (dono, 23/11/2026;
@@ -123,7 +124,7 @@ export function StrategyTableRow({
       >
         {cells.map((cell, i) => (
           <td key={i} className="px-2.5 py-2">
-            {cell}
+            <CellText>{cell}</CellText>
           </td>
         ))}
         <td className="whitespace-nowrap px-2.5 py-2 text-right">
@@ -167,7 +168,7 @@ export function StrategyTable({
           <tr>
             {heads.map((head, i) => (
               <th key={i} className="whitespace-nowrap px-2.5 py-2">
-                {head}
+                <CellText max="">{head}</CellText>
               </th>
             ))}
             <th className="w-10 px-2.5 py-2" />

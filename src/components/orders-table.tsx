@@ -26,6 +26,7 @@ import {
   type OrdersFilters as Filters,
   type OrdersSortKey as SortKey,
 } from "@/lib/orders-filter";
+import { CellText } from "@/components/cell-text";
 
 /** Textos da galeria de fotos da linha (já no idioma de quem vê). */
 type GalleryLabels = {
@@ -463,7 +464,7 @@ export function OrdersTable({
       className="whitespace-nowrap border-b border-zinc-200 bg-zinc-50/80 px-2.5 pt-2 text-left align-bottom text-[11px] font-semibold uppercase tracking-wide text-zinc-500"
       data-order-head={key}
     >
-      {labels.std[key]}
+      <CellText max="">{labels.std[key]}</CellText>
     </th>
   );
   const columnCount =
@@ -475,7 +476,7 @@ export function OrdersTable({
     (showSupplier ? 1 : 0);
   const filterCell = (children: React.ReactNode) => (
     <th className="border-b border-zinc-200 bg-zinc-50/80 px-2.5 pb-2 pt-1 text-left align-top">
-      {children}
+      <CellText max="">{children}</CellText>
     </th>
   );
   const text = (key: FilterKey, label: string) => (
@@ -741,40 +742,40 @@ export function OrdersTable({
                     className={cx(td, "tabular-nums")}
                     data-order-col="negotiationDate"
                   >
-                    {dash(std?.negotiationDate)}
+                    <CellText>{dash(std?.negotiationDate)}</CellText>
                   </td>
                   {showTerms ? (
                     <>
                       <td className={td} data-order-col="saleType">
-                        {dash(std?.saleType)}
+                        <CellText>{dash(std?.saleType)}</CellText>
                       </td>
                       <td className={numTd} data-order-col="paymentTerm">
-                        {dash(std?.paymentTerm)}
+                        <CellText>{dash(std?.paymentTerm)}</CellText>
                       </td>
                       <td className={td} data-order-col="paymentMethod">
-                        {line(std?.paymentMethod)}
+                        <CellText>{line(std?.paymentMethod)}</CellText>
                       </td>
                       <td className={td} data-order-col="billing">
-                        {dash(std?.billing)}
+                        <CellText>{dash(std?.billing)}</CellText>
                       </td>
                     </>
                   ) : null}
                   {showCustomer ? (
                     <>
                       <td className={td} data-order-col="vip">
-                        {dash(std?.vip)}
+                        <CellText>{dash(std?.vip)}</CellText>
                       </td>
                       <td className={td} data-order-col="group">
-                        {line(std?.group)}
+                        <CellText>{line(std?.group)}</CellText>
                       </td>
                       <td className={numTd} data-order-col="customerCode">
-                        {dash(std?.customerCode)}
+                        <CellText>{dash(std?.customerCode)}</CellText>
                       </td>
                       <td
                         className={cx(td, "min-w-32")}
                         data-order-col="customerName"
                       >
-                        {line(r.customer)}
+                        <CellText>{line(r.customer)}</CellText>
                       </td>
                     </>
                   ) : null}
@@ -815,28 +816,28 @@ export function OrdersTable({
                     )}
                     data-order-col="sla"
                   >
-                    {r.dueLabel}
+                    <CellText>{r.dueLabel}</CellText>
                   </td>
                   <td
                     className={numTd}
                     title={r.product}
                     data-orders-products={r.productCount ?? r.items.length}
                   >
-                    {r.productCount ?? r.items.length}
+                    <CellText>{r.productCount ?? r.items.length}</CellText>
                   </td>
                   {showTerms ? (
                     <>
                       <td className={numTd} data-order-col="deliveries">
-                        {dash(std?.deliveries)}
+                        <CellText>{dash(std?.deliveries)}</CellText>
                       </td>
                       <td className={numTd} data-order-col="cbm">
-                        {dash(std?.cbm)}
+                        <CellText>{dash(std?.cbm)}</CellText>
                       </td>
                     </>
                   ) : null}
                   {showValue ? (
                     <td className={numTd} data-order-col="value">
-                      {dash(std?.value)}
+                      <CellText>{dash(std?.value)}</CellText>
                     </td>
                   ) : null}
                   {showSupplier ? (
@@ -844,7 +845,7 @@ export function OrdersTable({
                       className="min-w-32 px-2.5 py-2"
                       data-order-col="supplier"
                     >
-                      {r.supplier || "—"}
+                      <CellText>{r.supplier || "—"}</CellText>
                     </td>
                   ) : null}
                   {/* Conversa do pedido/solicitação: sempre na última coluna. */}
@@ -967,41 +968,77 @@ function ItemsPanel({
           >
             <thead>
               <tr className="align-bottom text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                <th className={th}>{h.sequence}</th>
+                <th className={th}>
+                  <CellText max="">{h.sequence}</CellText>
+                </th>
                 {detailed ? (
-                  <th className={cx(th, "w-14")}>{h.photo}</th>
+                  <th className={cx(th, "w-14")}>
+                    <CellText max="">{h.photo}</CellText>
+                  </th>
                 ) : null}
-                <th className={th}>{h.step}</th>
-                <th className={th}>{h.status}</th>
-                <th className={th}>{h.sla}</th>
-                {detailed ? <th className={th}>{h.code}</th> : null}
-                <th className={th}>{h.description}</th>
+                <th className={th}>
+                  <CellText max="">{h.step}</CellText>
+                </th>
+                <th className={th}>
+                  <CellText max="">{h.status}</CellText>
+                </th>
+                <th className={th}>
+                  <CellText max="">{h.sla}</CellText>
+                </th>
+                {detailed ? (
+                  <th className={th}>
+                    <CellText max="">{h.code}</CellText>
+                  </th>
+                ) : null}
+                <th className={th}>
+                  <CellText max="">{h.description}</CellText>
+                </th>
                 {purchase ? (
                   <>
-                    <th className={th}>{h.incoterm}</th>
-                    <th className={th}>{h.currency}</th>
-                    <th className={cx(th, "text-right")}>{h.purchasePrice}</th>
+                    <th className={th}>
+                      <CellText max="">{h.incoterm}</CellText>
+                    </th>
+                    <th className={th}>
+                      <CellText max="">{h.currency}</CellText>
+                    </th>
+                    <th className={cx(th, "text-right")}>
+                      <CellText max="">{h.purchasePrice}</CellText>
+                    </th>
                   </>
                 ) : null}
                 {showValue ? (
                   <>
-                    <th className={cx(th, "text-right")}>{h.priceNoIpi}</th>
-                    <th className={cx(th, "text-right")}>{h.priceIpi}</th>
                     <th className={cx(th, "text-right")}>
-                      {h.priceIpiFreight}
+                      <CellText max="">{h.priceNoIpi}</CellText>
+                    </th>
+                    <th className={cx(th, "text-right")}>
+                      <CellText max="">{h.priceIpi}</CellText>
+                    </th>
+                    <th className={cx(th, "text-right")}>
+                      <CellText max="">{h.priceIpiFreight}</CellText>
                     </th>
                   </>
                 ) : null}
                 {detailed ? (
                   <>
-                    <th className={cx(th, "text-right")}>{h.perBox}</th>
-                    <th className={cx(th, "text-right")}>{h.perInner}</th>
-                    <th className={cx(th, "text-right")}>{h.boxes}</th>
+                    <th className={cx(th, "text-right")}>
+                      <CellText max="">{h.perBox}</CellText>
+                    </th>
+                    <th className={cx(th, "text-right")}>
+                      <CellText max="">{h.perInner}</CellText>
+                    </th>
+                    <th className={cx(th, "text-right")}>
+                      <CellText max="">{h.boxes}</CellText>
+                    </th>
                   </>
                 ) : null}
-                <th className={cx(th, "text-right")}>{h.pieces}</th>
+                <th className={cx(th, "text-right")}>
+                  <CellText max="">{h.pieces}</CellText>
+                </th>
                 {detailed ? (
-                  <th className={cx(th, "text-right")}>{h.cbm}</th>
+                  <th className={cx(th, "text-right")}>
+                    <CellText max="">{h.cbm}</CellText>
+                  </th>
                 ) : null}
                 <th className="w-10 px-2.5 py-2" />
               </tr>
@@ -1024,7 +1061,7 @@ function ItemsPanel({
                     data-orders-item
                   >
                     <td className={cx(cell, "tabular-nums text-zinc-500")}>
-                      {i + 1}
+                      <CellText>{i + 1}</CellText>
                     </td>
                     {detailed ? (
                       <td className="w-14 px-2.5 py-1.5">
@@ -1070,7 +1107,7 @@ function ItemsPanel({
                         late && "font-semibold text-red-700",
                       )}
                     >
-                      {item.dueLabel || "—"}
+                      <CellText>{item.dueLabel || "—"}</CellText>
                     </td>
                     {detailed ? (
                       <td className={cell}>
@@ -1091,29 +1128,39 @@ function ItemsPanel({
                     {purchase ? (
                       <>
                         <td className={cell} data-orders-item-incoterm>
-                          {dash(item.purchase?.incoterm)}
+                          <CellText>{dash(item.purchase?.incoterm)}</CellText>
                         </td>
                         <td className={cell}>
-                          {dash(item.purchase?.currency)}
+                          <CellText>{dash(item.purchase?.currency)}</CellText>
                         </td>
                         <td className={num} data-orders-item-purchase-price>
-                          {dash(item.purchase?.price)}
+                          <CellText>{dash(item.purchase?.price)}</CellText>
                         </td>
                       </>
                     ) : null}
                     {showValue ? (
                       <>
-                        <td className={num}>—</td>
-                        <td className={num}>{dash(item.priceIpi)}</td>
-                        <td className={num}>{dash(item.priceIpiFreight)}</td>
+                        <td className={num}>
+                          <CellText>—</CellText>
+                        </td>
+                        <td className={num}>
+                          <CellText>{dash(item.priceIpi)}</CellText>
+                        </td>
+                        <td className={num}>
+                          <CellText>{dash(item.priceIpiFreight)}</CellText>
+                        </td>
                       </>
                     ) : null}
                     {detailed ? (
                       <>
-                        <td className={num}>{dash(d?.perBox)}</td>
-                        <td className={num}>{dash(item.perInner)}</td>
+                        <td className={num}>
+                          <CellText>{dash(d?.perBox)}</CellText>
+                        </td>
+                        <td className={num}>
+                          <CellText>{dash(item.perInner)}</CellText>
+                        </td>
                         <td className={num} data-orders-item-boxes>
-                          {dash(d?.boxes)}
+                          <CellText>{dash(d?.boxes)}</CellText>
                         </td>
                       </>
                     ) : null}
@@ -1121,11 +1168,11 @@ function ItemsPanel({
                       className={cx(num, "font-semibold")}
                       data-orders-item-qty
                     >
-                      {item.pieces ?? item.quantity}
+                      <CellText>{item.pieces ?? item.quantity}</CellText>
                     </td>
                     {detailed ? (
                       <td className={num} data-orders-item-cbm>
-                        {dash(d?.cbm)}
+                        <CellText>{dash(d?.cbm)}</CellText>
                       </td>
                     ) : null}
                     {/* Conversa do item (desce até o produto): última coluna. */}
@@ -1162,9 +1209,15 @@ function ItemsPanel({
                   </td>
                   <td />
                   <td />
-                  <td className={num}>{dash(row.itemsTotals.boxes)}</td>
-                  <td className={num}>{dash(row.itemsTotals.quantity)}</td>
-                  <td className={num}>{dash(row.itemsTotals.cbm)}</td>
+                  <td className={num}>
+                    <CellText>{dash(row.itemsTotals.boxes)}</CellText>
+                  </td>
+                  <td className={num}>
+                    <CellText>{dash(row.itemsTotals.quantity)}</CellText>
+                  </td>
+                  <td className={num}>
+                    <CellText>{dash(row.itemsTotals.cbm)}</CellText>
+                  </td>
                   <td />
                 </tr>
               ) : null}

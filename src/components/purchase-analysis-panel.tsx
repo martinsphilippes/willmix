@@ -12,6 +12,7 @@ import { ROUNDS_EVENT, type RoundsEventDetail } from "./selection-quantity";
 const FORM_ID = "new-request-form";
 import { useRequestCustomer } from "./request-customer-context";
 import { cx } from "./ui";
+import { CellText } from "@/components/cell-text";
 
 /** Textos da aba Análise (no idioma de quem vê). */
 export interface PurchaseAnalysisLabels {
@@ -263,12 +264,20 @@ export function PurchaseAnalysisPanel({
             <table className={table}>
               <thead className="bg-zinc-50 text-zinc-500">
                 <tr>
-                  <th className="font-medium">{labels.year}</th>
-                  <th className="text-right font-medium">{labels.quantity}</th>
+                  <th className="font-medium">
+                    <CellText max="">{labels.year}</CellText>
+                  </th>
+                  <th className="text-right font-medium">
+                    <CellText max="">{labels.quantity}</CellText>
+                  </th>
                   {result.money && labels.value ? (
-                    <th className="text-right font-medium">{labels.value}</th>
+                    <th className="text-right font-medium">
+                      <CellText max="">{labels.value}</CellText>
+                    </th>
                   ) : null}
-                  <th className="text-right font-medium">{labels.purchases}</th>
+                  <th className="text-right font-medium">
+                    <CellText max="">{labels.purchases}</CellText>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -297,15 +306,15 @@ export function PurchaseAnalysisPanel({
                         </button>
                       </td>
                       <td className="text-right font-semibold tabular-nums">
-                        {qty(y.quantity)}
+                        <CellText>{qty(y.quantity)}</CellText>
                       </td>
                       {result.money && labels.value ? (
                         <td className="text-right tabular-nums">
-                          {money(y.value)}
+                          <CellText>{money(y.value)}</CellText>
                         </td>
                       ) : null}
                       <td className="text-right tabular-nums text-zinc-600">
-                        {y.purchases}
+                        <CellText>{y.purchases}</CellText>
                       </td>
                     </tr>
                     {open.has(y.year)
@@ -328,18 +337,18 @@ export function PurchaseAnalysisPanel({
                                 m.purchases ? "text-zinc-600" : "",
                               )}
                             >
-                              {monthName(m.month)}
+                              <CellText>{monthName(m.month)}</CellText>
                             </td>
                             <td className="text-right tabular-nums">
-                              {qty(m.quantity)}
+                              <CellText>{qty(m.quantity)}</CellText>
                             </td>
                             {result.money && labels.value ? (
                               <td className="text-right tabular-nums">
-                                {money(m.value)}
+                                <CellText>{money(m.value)}</CellText>
                               </td>
                             ) : null}
                             <td className="text-right tabular-nums">
-                              {m.purchases}
+                              <CellText>{m.purchases}</CellText>
                             </td>
                           </tr>
                         ))
@@ -453,10 +462,12 @@ export function PurchaseAnalysisPanel({
                 <thead className="bg-zinc-50 text-zinc-500">
                   <tr>
                     <th className="font-medium">
-                      {by === "month" ? labels.month : labels.year}
+                      <CellText max="">
+                        {by === "month" ? labels.month : labels.year}
+                      </CellText>
                     </th>
                     <th className="text-right font-medium">
-                      {labels.quantity}
+                      <CellText max="">{labels.quantity}</CellText>
                     </th>
                   </tr>
                 </thead>
@@ -469,8 +480,12 @@ export function PurchaseAnalysisPanel({
                     : e.years.map((y) => [y.year, y.quantity, y.year] as const)
                   ).map(([label, q, k]) => (
                     <tr key={k} data-purchase-analysis-forecast={k}>
-                      <td className="text-zinc-700">{label}</td>
-                      <td className="text-right tabular-nums">{qty(q)}</td>
+                      <td className="text-zinc-700">
+                        <CellText>{label}</CellText>
+                      </td>
+                      <td className="text-right tabular-nums">
+                        <CellText>{qty(q)}</CellText>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

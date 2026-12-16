@@ -11,6 +11,7 @@ import type { RowLoad } from "./request-customer-context";
 import { alignRoundsByDate } from "@/lib/consulta-rounds";
 import type { SelectionLoad } from "./selection-quantity";
 import { cx, linkClass } from "./ui";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Consulta conjunta na Seleção de itens (dono, 07/12/2026;
@@ -127,28 +128,24 @@ export function SelectionJointProvider({
     const capacityCbm = load?.capacityCbm ?? null;
     return {
       loads: [
-        ...own.map(
-          (l, i): RowLoad => ({
-            key: "chosen",
-            name: names[chosenId!] ?? "",
-            masterCartonQty: l.masterCartonQty,
-            cbmPerCarton: l.cbmPerCarton,
-            pieces: aligned.pieces[i],
-            containerCode: l.containerCode,
-            capacityCbm: l.capacityCbm,
-          }),
-        ),
-        ...joint.map(
-          (r, i): RowLoad => ({
-            key: r.id,
-            name: r.name,
-            masterCartonQty: r.masterCartonQty,
-            cbmPerCarton: r.cbmPerCarton,
-            pieces: aligned.pieces[own.length + i],
-            containerCode,
-            capacityCbm,
-          }),
-        ),
+        ...own.map((l, i): RowLoad => ({
+          key: "chosen",
+          name: names[chosenId!] ?? "",
+          masterCartonQty: l.masterCartonQty,
+          cbmPerCarton: l.cbmPerCarton,
+          pieces: aligned.pieces[i],
+          containerCode: l.containerCode,
+          capacityCbm: l.capacityCbm,
+        })),
+        ...joint.map((r, i): RowLoad => ({
+          key: r.id,
+          name: r.name,
+          masterCartonQty: r.masterCartonQty,
+          cbmPerCarton: r.cbmPerCarton,
+          pieces: aligned.pieces[own.length + i],
+          containerCode,
+          capacityCbm,
+        })),
       ],
       dates: aligned.dates,
       setLoad,
@@ -200,11 +197,21 @@ export function JointConsultaPanel({
             <table className="w-full min-w-max border-collapse">
               <thead>
                 <tr>
-                  <th className={th}>{labels.product}</th>
-                  <th className={th}>{labels.situation}</th>
-                  <th className={cx(th, "text-right")}>{labels.pieces}</th>
-                  <th className={cx(th, "text-right")}>{labels.cartons}</th>
-                  <th className={cx(th, "text-right")}>{labels.cbm}</th>
+                  <th className={th}>
+                    <CellText max="">{labels.product}</CellText>
+                  </th>
+                  <th className={th}>
+                    <CellText max="">{labels.situation}</CellText>
+                  </th>
+                  <th className={cx(th, "text-right")}>
+                    <CellText max="">{labels.pieces}</CellText>
+                  </th>
+                  <th className={cx(th, "text-right")}>
+                    <CellText max="">{labels.cartons}</CellText>
+                  </th>
+                  <th className={cx(th, "text-right")}>
+                    <CellText max="">{labels.cbm}</CellText>
+                  </th>
                   <th className={th}>
                     <span className="sr-only">{labels.open}</span>
                   </th>
@@ -236,24 +243,26 @@ export function JointConsultaPanel({
                         </span>
                       </td>
                       <td className={cx(td, "whitespace-nowrap")}>
-                        {r.statusText}
+                        <CellText>{r.statusText}</CellText>
                       </td>
                       <td
                         className={cx(td, "text-right tabular-nums")}
                         data-joint-consulta-pieces={r.id}
                       >
-                        {num(r.quantity)}
+                        <CellText>{num(r.quantity)}</CellText>
                       </td>
                       <td className={cx(td, "text-right tabular-nums")}>
-                        {num(cartons)}
+                        <CellText>{num(cartons)}</CellText>
                       </td>
                       <td className={cx(td, "text-right tabular-nums")}>
-                        {num(
-                          cartons !== null && r.cbmPerCarton
-                            ? cartons * r.cbmPerCarton
-                            : null,
-                          3,
-                        )}
+                        <CellText>
+                          {num(
+                            cartons !== null && r.cbmPerCarton
+                              ? cartons * r.cbmPerCarton
+                              : null,
+                            3,
+                          )}
+                        </CellText>
                       </td>
                       <td className={td}>
                         <Link

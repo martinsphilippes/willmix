@@ -19,6 +19,7 @@ import {
   screenName,
   sourceText,
 } from "./shared";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Visão "Por tela" (dono, 14/11/2026): quais tipos e perfis abrem a tela, se
@@ -97,18 +98,20 @@ export function ScreenView({
         <table className="w-full text-left text-sm" data-access-holders>
           <thead>
             <tr>
-              <th className={th}>{t("partnerAccess.profile")}</th>
-              <th className={cx(th, "text-center")}>
-                {t("partnerAccess.col.open")}
+              <th className={th}>
+                <CellText max="">{t("partnerAccess.profile")}</CellText>
               </th>
               <th className={cx(th, "text-center")}>
-                {t("partnerAccess.col.menu")}
+                <CellText max="">{t("partnerAccess.col.open")}</CellText>
+              </th>
+              <th className={cx(th, "text-center")}>
+                <CellText max="">{t("partnerAccess.col.menu")}</CellText>
               </th>
               <th className={cx(th, "hidden sm:table-cell")}>
-                {t("partnerAccess.col.sourceShort")}
+                <CellText max="">{t("partnerAccess.col.sourceShort")}</CellText>
               </th>
               <th className={cx(th, "text-right")}>
-                {t("partnerAccess.col.logins")}
+                <CellText max="">{t("partnerAccess.col.logins")}</CellText>
               </th>
               <th className={th}>
                 <span className="sr-only">{t("partnerAccess.edit")}</span>
@@ -155,10 +158,12 @@ export function ScreenView({
                         <YesNo t={t} value={menu} />
                       </td>
                       <td className={cx(td, "hidden sm:table-cell")}>
-                        {sourceText(t, profiles, p, screen)}
+                        <CellText>
+                          {sourceText(t, profiles, p, screen)}
+                        </CellText>
                       </td>
                       <td className={cx(td, "text-right tabular-nums")}>
-                        {p.users}
+                        <CellText>{p.users}</CellText>
                       </td>
                       <td className={cx(td, "text-right")}>
                         {grantable ? (

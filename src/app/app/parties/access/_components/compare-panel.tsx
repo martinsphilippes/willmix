@@ -17,6 +17,7 @@ import {
   profileLabel,
   screenName,
 } from "./shared";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Painel "Comparar acessos" (dono, 14/11/2026): dois tipos ou perfis, "Abre"
@@ -113,7 +114,7 @@ export function ComparePanel({
             <thead>
               <tr>
                 <th rowSpan={2} className={th}>
-                  {t("partnerAccess.col.screen")}
+                  <CellText max="">{t("partnerAccess.col.screen")}</CellText>
                 </th>
                 <th colSpan={2} className={cx(th, "border-l text-center")}>
                   {t("partnerAccess.col.open")}
@@ -133,7 +134,7 @@ export function ComparePanel({
                     )}
                     title={x === "A" ? nameA : nameB}
                   >
-                    {x}
+                    <CellText max="">{x}</CellText>
                   </th>
                 ))}
               </tr>
@@ -152,7 +153,7 @@ export function ComparePanel({
                   data-menu-differs={r.menuDiff ? "1" : undefined}
                 >
                   <td className={cx(td, "font-medium text-zinc-900")}>
-                    {screenName(t, r.screen)}
+                    <CellText>{screenName(t, r.screen)}</CellText>
                   </td>
                   <td className={cx(td, "border-l text-center")}>
                     <YesNo t={t} value={r.a.open} highlight={r.openDiff} />

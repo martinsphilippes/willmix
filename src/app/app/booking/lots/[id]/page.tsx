@@ -123,6 +123,7 @@ import {
   BookingPendingList,
   type PendingItemView,
 } from "@/components/booking-pending-list";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Detalhamento de um booking (docs/BOOKING.md, "Booking por planilha"):
@@ -617,14 +618,18 @@ export default async function BookingLotPage({
             )}
           </th>
           <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
-            {colLabel("photo")}
+            <CellText max="">{colLabel("photo")}</CellText>
           </th>
           <th className={th}>
             {colLabel("video")}
             {videoRequired ? <span className="text-brand-700"> *</span> : null}
           </th>
-          <th className={th}>{t("bookWork.col.worked")}</th>
-          <th className={th}>{t("bookWork.manufacturer")}</th>
+          <th className={th}>
+            <CellText max="">{t("bookWork.col.worked")}</CellText>
+          </th>
+          <th className={th}>
+            <CellText max="">{t("bookWork.manufacturer")}</CellText>
+          </th>
           <th className={th}>
             {t("bookingNcm.col")}
             <span className="text-brand-700"> *</span>
@@ -649,10 +654,12 @@ export default async function BookingLotPage({
           ))}
           {(seesPrice ? ["check", "analysis"] : ["check"]).map((k) => (
             <th key={k} className={th}>
-              {colLabel(k)}
+              <CellText max="">{colLabel(k)}</CellText>
             </th>
           ))}
-          <th className={th}>{t("entityLinks.col")}</th>
+          <th className={th}>
+            <CellText max="">{t("entityLinks.col")}</CellText>
+          </th>
         </tr>
         {bulkOn ? (
           <tr data-bulk-fill-row="">
@@ -894,7 +901,7 @@ export default async function BookingLotPage({
                   key={c.field}
                   className="border-b border-zinc-100 px-2 py-2 align-top text-[13px] text-zinc-800"
                 >
-                  {itemCell(item, c)}
+                  <CellText>{itemCell(item, c)}</CellText>
                 </td>
               ))}
               <td className="border-b border-zinc-100 px-2 py-2 align-top text-xs">
@@ -913,7 +920,7 @@ export default async function BookingLotPage({
               </td>
               {seesPrice ? (
                 <td className="border-b border-zinc-100 px-2 py-2 align-top">
-                  {analysisCell(item)}
+                  <CellText>{analysisCell(item)}</CellText>
                 </td>
               ) : null}
               <td

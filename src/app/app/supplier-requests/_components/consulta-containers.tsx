@@ -11,6 +11,7 @@ import type { RowLoad } from "@/components/request-customer-context";
 import { SubmitButton } from "@/components/submit-button";
 import { cx } from "@/components/ui";
 import { editConsultaQuantitiesAction } from "@/app/app/actions/supplier-requests";
+import { CellText } from "@/components/cell-text";
 
 /*
  * Containers e programações da Consulta (dono, 10/12/2026;
@@ -207,8 +208,12 @@ export function ConsultaContainers({
           <table className="w-full min-w-max border-collapse">
             <thead>
               <tr>
-                <th className={th}>{labels.product}</th>
-                <th className={cx(th, "text-right")}>{labels.share}</th>
+                <th className={th}>
+                  <CellText max="">{labels.product}</CellText>
+                </th>
+                <th className={cx(th, "text-right")}>
+                  <CellText max="">{labels.share}</CellText>
+                </th>
                 {Array.from({ length: rounds }, (_, i) => {
                   const d = dateOf(i);
                   return (
@@ -224,7 +229,9 @@ export function ConsultaContainers({
                     </th>
                   );
                 })}
-                <th className={cx(th, "text-right")}>{labels.total}</th>
+                <th className={cx(th, "text-right")}>
+                  <CellText max="">{labels.total}</CellText>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -304,7 +311,7 @@ export function ConsultaContainers({
                       if (!r.present[i])
                         return (
                           <td key={i} className={cx(td, "text-right")}>
-                            —
+                            <CellText>—</CellText>
                           </td>
                         );
                       const q = values[i] ?? 0;
@@ -357,7 +364,9 @@ export function ConsultaContainers({
                 );
               })}
               <tr className="bg-zinc-50 font-medium">
-                <td className={td}>{labels.cbm}</td>
+                <td className={td}>
+                  <CellText>{labels.cbm}</CellText>
+                </td>
                 <td className={td} />
                 {Array.from({ length: rounds }, (_, i) => {
                   const cbm = cbmOfRound(i);

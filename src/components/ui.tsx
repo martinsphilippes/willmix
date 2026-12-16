@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { cloneElement, isValidElement, useId } from "react";
+import { CELL_TEXT_MAX, cellText } from "./cell-text";
 import { twMerge } from "tailwind-merge";
 import type { Translate } from "@/i18n";
 import { PAGE_HELP_ENABLED, PageHelp, type HelpSpec } from "./page-help";
@@ -654,8 +655,7 @@ type DataAttrs = { [key: `data-${string}`]: string | undefined };
  * mouse. `wrap` deixa quebrar (texto que precisa ser lido inteiro); a célula
  * que ocupa a linha inteira (colSpan, como "Nada por aqui") quebra sempre.
  */
-/** Largura máxima do texto numa célula antes do "…". */
-export const CELL_TEXT_MAX = "max-w-[18rem]";
+export { CELL_TEXT_MAX };
 
 export function Th({
   children,
@@ -708,12 +708,7 @@ export function Td({
   /** Deixa o texto quebrar a linha (o padrão é uma linha com "…"). */
   wrap?: boolean;
 } & DataAttrs) {
-  const text =
-    typeof children === "string"
-      ? children
-      : typeof children === "number"
-        ? String(children)
-        : null;
+  const text = cellText(children);
   // Texto simples numa linha, com "…" e o texto inteiro no title.
   const oneLine = text !== null && !wrap && !colSpan;
   return (
