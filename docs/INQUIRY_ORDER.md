@@ -382,3 +382,7 @@ Para o portal falar a língua do Sankhya, a função "Comprador" virou duas, com
 - **Quem cria o pedido**: quem tem uma das duas funções e, com o envio ao Sankhya ligado, o código de vendedor na ficha (o CODVEND do pedido). Saiu a conferência pelo tipo "Comprador" do Sankhya. O administrador continua sem criar.
 - A importação da equipe sugere Assistente de compras para o cargo "Assistente de compras" e Analista para os outros cargos de compras.
 - Logins em 16/12/2026: Analistas Lucas Borges (740), Tamiris Crispim (656), Rute Aguiar (679) e Maria Luiza Wensel (sem código); Assistentes Joicy Fagundes (650) e Matheus Lazarte (sem código). Gabriel Sousa (681) e Hellen Santos (641) ainda sem login.
+
+### 18.4 Quem cria o pedido é quem cadastrou os produtos (dono, 16/12/2026; vale por cima da 18.3)
+
+O comprador do pedido é o Analista ou Assistente de compras que cadastrou os produtos da Pre-order: quem iniciou a trava do cadastro (docs/PRODUCT_REGISTRATION.md, "Trava da Pre-order no cadastro"). Nas Pre-orders cadastradas antes da trava, quem cadastrou o primeiro produto (`registration.savedByUserId` do primeiro enviado). Outra pessoa, mesmo Analista ou Assistente, vê o aviso com o nome de quem cria e o botão desligado; o servidor recusa com `inquiry_order_buyer_not_registrant` (`inquiryRegistrant`, `buyerCheck`). Sem ninguém registrado (nenhum produto cadastrado), vale a regra da 18.3.

@@ -1,5 +1,6 @@
 import { ownsUser } from "@/lib/auth/profile-view";
 import "server-only";
+import { lockDueAt } from "@/lib/registration-lock";
 
 import {
   ForbiddenError,
@@ -328,7 +329,7 @@ export interface RegistrationOverviewRow extends RegistrationRow {
   ncm: string | null;
   completeness: RegistrationCompleteness;
   /** Quem cuida: quem gravou o rascunho por último ou, antes, o GP do book. */
-  responsible: { name: string; kind: "saved" | "owner" } | null;
+  responsible: { name: string; kind: "saved" | "owner" | "locked" } | null;
   /** Desde quando o cadastro corre (amostra aprovada ou cotação aprovada). */
   sinceAt: string | null;
   /** Prazo: desde + o prazo do cadastro (Configurações, "Cadastro e fiscal"). */
@@ -528,7 +529,10 @@ export async function registrationOverview(
   const store = getStore();
   const { getSettings } = await import("@/lib/settings");
   const { agreedConditions } = await import("./supplier-request-product");
-  const slaDays = (await getSettings()).purchaseRegistrationSlaDays;
+  const settings = await getSettings();
+  const slaDays = settings.purchaseRegistrationSlaDays;
+  // Pre-order travada (dono, 16/12/2026): as horas de cada produto.
+  const lockHours = settings.registrationLockSlaHours;
   const all = [...open, ...done];
   const itemIds = [
     ...new Set(all.map((r) => r.request.bookingItemId).filter(Boolean)),
@@ -557,6 +561,7 @@ export async function registrationOverview(
       all
         .flatMap((r) => [
           r.request.registration?.savedByUserId,
+          r.request.registrationLock?.userId,
           lotOf.get(r.request.bookingLotId)?.ownerUserId,
           r.request.createdByUserId,
         ])
@@ -596,10 +601,22 @@ export async function registrationOverview(
     // O prazo corre da aprovação da cotação: o cadastro não espera a
     // amostra (dono, 10/12/2026).
     const running = row.state === "to_register" || row.state === "to_send";
-    const sinceAt = !running ? null : (r.decidedAt ?? r.createdAt);
-    const dueAt = sinceAt
-      ? new Date(Date.parse(sinceAt) + slaDays * 86_400_000).toISOString()
-      : null;
+    const readyAt = !running ? null : (r.decidedAt ?? r.createdAt);
+    // Com a Pre-order travada, quem travou cuida, e cada produto tem as
+    // horas das Configurações desde a trava (ou desde que ficou pronto).
+    const lock = running ? (r.registrationLock ?? null) : null;
+    const holder = lock ? (userOf.get(lock.userId) ?? null) : null;
+    const sinceAt =
+      lock && readyAt
+        ? new Date(
+            Math.max(Date.parse(lock.lockedAt), Date.parse(readyAt)),
+          ).toISOString()
+        : readyAt;
+    const dueAt = !sinceAt
+      ? null
+      : lock
+        ? lockDueAt(lock.lockedAt, readyAt, lockHours)
+        : new Date(Date.parse(sinceAt) + slaDays * 86_400_000).toISOString();
     return {
       ...row,
       photoId: r.item.photoDocumentId ?? null,
@@ -612,11 +629,13 @@ export async function registrationOverview(
       incoterm: deal.incoterm ?? null,
       ncm: values.ncm?.trim() || null,
       completeness: registrationCompleteness(values),
-      responsible: savedBy
-        ? { name: savedBy.name, kind: "saved" }
-        : owner
-          ? { name: owner.name, kind: "owner" }
-          : null,
+      responsible: holder
+        ? { name: holder.name, kind: "locked" }
+        : savedBy
+          ? { name: savedBy.name, kind: "saved" }
+          : owner
+            ? { name: owner.name, kind: "owner" }
+            : null,
       sinceAt,
       dueAt,
       late: !!dueAt && Date.parse(dueAt) < now.getTime(),
@@ -1418,6 +1437,18 @@ async function saveValues(
   return registration;
 }
 
+/**
+ * A trava da Pre-order no cadastro (dono, 16/12/2026;
+ * docs/PRODUCT_REGISTRATION.md, "Trava da Pre-order no cadastro"): o produto
+ * ainda não cadastrado só é gravado por quem iniciou o cadastro da Pre-order.
+ * O já cadastrado (reenvio ao Sankhya, correções) não depende da trava.
+ */
+async function lockGuard(user: User, request: SupplierRequest) {
+  if (request.productId) return;
+  const { assertRegistrationHolder } = await import("./registration-lock");
+  await assertRegistrationHolder(user, request);
+}
+
 /** Grava o rascunho (dá para ir preenchendo antes da amostra aprovada). */
 export async function saveRegistrationDraft(
   user: User,
@@ -1427,6 +1458,8 @@ export async function saveRegistrationDraft(
 ): Promise<void> {
   assertRegistration(user);
   const request = await approvedRequest(requestId);
+  // Trava da Pre-order (dono, 16/12/2026): só quem iniciou o cadastro grava.
+  await lockGuard(user, request);
   const forced = await forcedManager(request, raw);
   const family = options.family ? await variantFamily(request) : null;
   if (!family) {
@@ -1515,6 +1548,8 @@ export async function registerProduct(
   assertRegistration(user);
   const store = getStore();
   const request = await approvedRequest(requestId);
+  // Trava da Pre-order (dono, 16/12/2026): só quem iniciou o cadastro grava.
+  await lockGuard(user, request);
   if (request.productId)
     throw new ProductRegistrationError("request_product_exists");
   // O vídeo do item, quando houver, assistido inteiro por quem cadastra
@@ -1575,6 +1610,8 @@ export async function sendRegistration(
   assertRegistration(user);
   const store = getStore();
   const request = await approvedRequest(requestId);
+  // Trava da Pre-order (dono, 16/12/2026): só quem iniciou o cadastro grava.
+  await lockGuard(user, request);
   if (!request.productId)
     throw new ProductRegistrationError("request_product_missing");
   const current = await store.get("products", request.productId);
@@ -1611,6 +1648,8 @@ export async function registerFamily(
   assertRegistration(user);
   const store = getStore();
   const request = await approvedRequest(requestId);
+  // Trava da Pre-order (dono, 16/12/2026): só quem iniciou o cadastro grava.
+  await lockGuard(user, request);
   const family = await variantFamily(request);
   if (!family)
     throw new ProductRegistrationError("registration_family_missing");
@@ -1869,6 +1908,7 @@ export async function applySimilarProduct(
   if (!ctx) throw new ProductRegistrationError("not_found");
   const choice = await similarChoices(user, ctx, productId);
   if (!choice) throw new ProductRegistrationError("request_product_not_found");
+  await lockGuard(user, ctx.request);
   const allowed = new Set(choice.fields);
   const chosen = fields.filter((id) => allowed.has(id));
   const values = applySimilar(cleanValues(raw), choice.similar.values, chosen);

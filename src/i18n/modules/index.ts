@@ -215,6 +215,7 @@ import * as moneyFx from "./money-fx";
 import * as productRegistration from "./product-registration";
 import * as inquiries from "./inquiries";
 import * as inquiryOrder from "./inquiry-order";
+import * as registrationLock from "./registration-lock";
 import * as settingsTabs from "./settings-tabs";
 
 export const modulesPt = {
@@ -427,6 +428,7 @@ export const modulesPt = {
   ...productRegistration.pt,
   ...inquiries.pt,
   ...inquiryOrder.pt,
+  ...registrationLock.pt,
   ...settingsTabs.pt,
   ...familyRules.pt,
   ...purchaseCalendar.pt,
@@ -642,6 +644,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...productRegistration.en,
   ...inquiries.en,
   ...inquiryOrder.en,
+  ...registrationLock.en,
   ...settingsTabs.en,
   ...familyRules.en,
   ...purchaseCalendar.en,
@@ -857,6 +860,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...productRegistration.zh,
   ...inquiries.zh,
   ...inquiryOrder.zh,
+  ...registrationLock.zh,
   ...settingsTabs.zh,
   ...familyRules.zh,
   ...purchaseCalendar.zh,
