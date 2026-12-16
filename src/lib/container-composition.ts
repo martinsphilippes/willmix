@@ -123,24 +123,19 @@ export function containerComposition(
 }
 
 /**
- * Ocupação arredondada em duas casas do percentual (dono, 16/12/2026): é a
- * que se mostra e a que vale na trava dos 98% e no "cheio" (99,996% = 100%).
+ * Ocupação arredondada no percentual inteiro (dono, 16/12/2026): é a que se
+ * mostra e a que vale na trava dos 98% e no "cheio" (99,5% = 100%).
  */
-export const roundShare = (share: number) =>
-  Math.round(share * 10_000) / 10_000;
+export const roundShare = (share: number) => Math.round(share * 100) / 100;
 
 /**
- * Ocupação para mostrar, com duas casas (dono, 16/12/2026): "26,25" (de
- * 0,26248), "100,00" (de 0,99996); "<0,01" para quase nada.
+ * Ocupação para mostrar, sem casas e arredondada (dono, 16/12/2026): "26"
+ * (de 0,262), "100" (de 0,996); "<1" para quase nada.
  */
 export function sharePercent(share: number, locale?: string): string {
-  const pct = roundShare(share) * 100;
-  const fmt = (n: number) =>
-    n.toLocaleString(locale ?? "pt-BR", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  return share > 0 && pct < 0.01 ? `<${fmt(0.01)}` : fmt(pct);
+  void locale;
+  const pct = Math.round(share * 100);
+  return share > 0 && pct < 1 ? "<1" : String(pct);
 }
 
 /**

@@ -35,8 +35,8 @@ describe("composição de containers", () => {
     // Programação 2: A 10 cx (10 m³) enche o 1º; B 5 cx (10 m³) enche o 2º.
     expect(c.rows).toHaveLength(2);
     expect(c.rows[0].cells.map((x) => x && sharePercent(x.share))).toEqual([
-      "100,00",
-      "100,00",
+      "100",
+      "100",
     ]);
     expect(c.rows[1].cells[0]).toBeNull();
     expect(c.rows[1].cells[1]?.products).toEqual([
@@ -81,18 +81,18 @@ describe("composição de containers", () => {
     expect(c.rows).toEqual([]);
   });
 
-  it("ocupação com duas casas, arredondada (dono, 16/12/2026)", () => {
-    expect(sharePercent(0.269)).toBe("26,90");
-    expect(sharePercent(0.26248)).toBe("26,25");
-    expect(sharePercent(0.99996)).toBe("100,00");
-    expect(sharePercent(0.00004)).toBe("<0,01");
-    expect(sharePercent(1)).toBe("100,00");
-    expect(sharePercent(0.5, "en-US")).toBe("50.00");
+  it("ocupação sem casas, arredondada (dono, 16/12/2026)", () => {
+    expect(sharePercent(0.269)).toBe("27");
+    expect(sharePercent(0.262)).toBe("26");
+    expect(sharePercent(0.996)).toBe("100");
+    expect(sharePercent(0.004)).toBe("<1");
+    expect(sharePercent(1)).toBe("100");
   });
 
-  it("99,996% conta como cheio; 97,996% como 98% (aviso, não trava)", () => {
-    expect(roundShare(0.99996)).toBe(1);
-    expect(roundShare(0.97996)).toBe(0.98);
+  it("99,5% conta como cheio; 97,5% como 98% (aviso, não trava)", () => {
+    expect(roundShare(0.995)).toBe(1);
+    expect(roundShare(0.975)).toBe(0.98);
+    expect(roundShare(0.974)).toBe(0.97);
   });
 });
 
@@ -156,8 +156,8 @@ describe("occupancyCheck", () => {
   });
 
   it("logo abaixo de 98% trava; sem caixa que caiba, a lista vem vazia", () => {
-    // 9,79 m³ de 10.
-    const items = [item("a", 9.79, [1])];
+    // 9,74 m³ de 10: 97,4% arredonda para 97% (dono, 16/12/2026).
+    const items = [item("a", 9.74, [1])];
     const check = occupancyCheck(containerComposition(items, 1, 10), items);
     expect(check.partial).toEqual([]);
     expect(check.blocked).toHaveLength(1);

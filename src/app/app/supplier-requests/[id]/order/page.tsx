@@ -170,6 +170,7 @@ export default async function InquiryOrderPage({
         ? r.schedule.items.map((round, index) => ({
             index: index + 1,
             date: formatDate(round.expectedAt, intl),
+            expectedAt: round.expectedAt,
             quantity: round.quantity,
           }))
         : null,
