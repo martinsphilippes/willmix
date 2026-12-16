@@ -472,7 +472,10 @@ export function initialConditions(
  * a contraproposta da Wellmix (só os valores que ela mudou), o aceite ou a
  * recusa e a nova proposta do fornecedor. Sem nenhuma resposta, nulo.
  * Resposta antiga (antes do histórico de respostas): parte da resposta
- * atual do fornecedor.
+ * atual do fornecedor. A nota da Wellmix ("terms") com o Incoterm troca só
+ * o Incoterm do que já está combinado, sem mudar a situação nem pedir nova
+ * resposta (dono, 16/12/2026; docs/SUPPLIER_REQUESTS.md, "Trocar o Incoterm
+ * depois do book fechado").
  */
 export function finalConditions(
   request: SupplierRequest,
@@ -518,6 +521,8 @@ export function finalConditions(
       state = e.kind === "proposal" ? "pending" : "counter";
     } else if (e.kind === "accept" && cur) state = "accepted";
     else if (e.kind === "reject" && cur) state = "rejected";
+    else if (e.kind === "terms" && e.incoterm && cur)
+      cur = { ...cur, incoterm: e.incoterm };
   }
   return cur ? { ...cur, state } : null;
 }

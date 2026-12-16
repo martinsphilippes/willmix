@@ -1015,6 +1015,32 @@ describe("regras puras", () => {
         ],
       } as typeof base),
     ).toMatchObject({ price: 1.35, state: "counter" });
+    // Nota da Wellmix com o Incoterm (16/12/2026): troca só o Incoterm do
+    // combinado, sem mudar a situação; a nota sem Incoterm não muda nada.
+    const accepted = {
+      ...proposed,
+      negotiation: [...proposed.negotiation!, ev("accept", "3")],
+    } as typeof base;
+    expect(
+      lib.finalConditions({
+        ...accepted,
+        negotiation: [
+          ...accepted.negotiation!,
+          ev("terms", "4", { incoterm: "FOB" }),
+        ],
+      } as typeof base),
+    ).toMatchObject({
+      price: 1.3,
+      moq: 2000,
+      incoterm: "FOB",
+      state: "accepted",
+    });
+    expect(
+      lib.finalConditions({
+        ...accepted,
+        negotiation: [...accepted.negotiation!, ev("terms", "4")],
+      } as typeof base),
+    ).toMatchObject({ incoterm: "EXW", state: "accepted" });
     // Sem resposta: nada.
     expect(
       lib.finalConditions({
