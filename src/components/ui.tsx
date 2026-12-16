@@ -647,12 +647,23 @@ export function Table({
 /** Atributos `data-*` repassados à célula (seletores de teste e da tela). */
 type DataAttrs = { [key: `data-${string}`]: string | undefined };
 
+/*
+ * Uma linha por célula (dono, 16/12/2026; docs/ARQUITETURA.md, "Tabelas
+ * numa linha"): o título da coluna não quebra, e a célula de texto simples
+ * fica numa linha, com "…" no que não cabe e o texto inteiro ao passar o
+ * mouse. `wrap` deixa quebrar (texto que precisa ser lido inteiro); a célula
+ * que ocupa a linha inteira (colSpan, como "Nada por aqui") quebra sempre.
+ */
+/** Largura máxima do texto numa célula antes do "…". */
+export const CELL_TEXT_MAX = "max-w-[18rem]";
+
 export function Th({
   children,
   className,
   colSpan,
   rowSpan,
   style,
+  wrap = false,
   ...rest
 }: {
   children?: ReactNode;
@@ -661,6 +672,8 @@ export function Th({
   rowSpan?: number;
   /** Posição da coluna fixa (`left`), quando a largura vem de fora. */
   style?: CSSProperties;
+  /** Deixa o título quebrar a linha (o padrão é uma linha só). */
+  wrap?: boolean;
 } & DataAttrs) {
   return (
     <th
@@ -669,6 +682,7 @@ export function Th({
       style={style}
       className={cx(
         "border-b border-zinc-200 bg-zinc-50/80 px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500",
+        !wrap && "whitespace-nowrap",
         className,
       )}
       {...rest}
@@ -683,6 +697,7 @@ export function Td({
   className,
   colSpan,
   style,
+  wrap = false,
   ...rest
 }: {
   children?: ReactNode;
@@ -690,18 +705,39 @@ export function Td({
   colSpan?: number;
   /** Posição da coluna fixa (`left`), quando a largura vem de fora. */
   style?: CSSProperties;
+  /** Deixa o texto quebrar a linha (o padrão é uma linha com "…"). */
+  wrap?: boolean;
 } & DataAttrs) {
+  const text =
+    typeof children === "string"
+      ? children
+      : typeof children === "number"
+        ? String(children)
+        : null;
+  // Texto simples numa linha, com "…" e o texto inteiro no title.
+  const oneLine = text !== null && !wrap && !colSpan;
   return (
     <td
       colSpan={colSpan}
       style={style}
       className={cx(
         "border-b border-zinc-100 px-2.5 py-2 align-top text-[13px] text-zinc-800",
+        oneLine && "whitespace-nowrap",
         className,
       )}
       {...rest}
     >
-      {children}
+      {oneLine ? (
+        <span
+          className={cx("block truncate", CELL_TEXT_MAX)}
+          title={text.length > 20 ? text : undefined}
+          data-cell-text=""
+        >
+          {text}
+        </span>
+      ) : (
+        children
+      )}
     </td>
   );
 }

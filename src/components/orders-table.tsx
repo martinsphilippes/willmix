@@ -687,6 +687,19 @@ export function OrdersTable({
               const td = "whitespace-nowrap px-2.5 py-2";
               const numTd = cx(td, "text-right tabular-nums");
               const dash = (v: string | undefined) => v || "—";
+              /** Numa linha, com "…" e o texto inteiro no title (dono, 16/12/2026). */
+              const line = (v: string | undefined) =>
+                v ? (
+                  <span
+                    className="block max-w-[18rem] truncate"
+                    title={v}
+                    data-cell-text=""
+                  >
+                    {v}
+                  </span>
+                ) : (
+                  "—"
+                );
               return (
                 <tr
                   key={r.key}
@@ -738,11 +751,8 @@ export function OrdersTable({
                       <td className={numTd} data-order-col="paymentTerm">
                         {dash(std?.paymentTerm)}
                       </td>
-                      <td
-                        className="px-2.5 py-2"
-                        data-order-col="paymentMethod"
-                      >
-                        {dash(std?.paymentMethod)}
+                      <td className={td} data-order-col="paymentMethod">
+                        {line(std?.paymentMethod)}
                       </td>
                       <td className={td} data-order-col="billing">
                         {dash(std?.billing)}
@@ -754,17 +764,17 @@ export function OrdersTable({
                       <td className={td} data-order-col="vip">
                         {dash(std?.vip)}
                       </td>
-                      <td className="px-2.5 py-2" data-order-col="group">
-                        {dash(std?.group)}
+                      <td className={td} data-order-col="group">
+                        {line(std?.group)}
                       </td>
                       <td className={numTd} data-order-col="customerCode">
                         {dash(std?.customerCode)}
                       </td>
                       <td
-                        className="min-w-32 px-2.5 py-2"
+                        className={cx(td, "min-w-32")}
                         data-order-col="customerName"
                       >
-                        {r.customer || "—"}
+                        {line(r.customer)}
                       </td>
                     </>
                   ) : null}

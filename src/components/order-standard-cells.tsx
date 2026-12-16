@@ -73,7 +73,8 @@ export function OrderTermsTds({
   t,
   cells,
   createdAt,
-  compact = false,
+  // Numa linha por padrão (dono, 16/12/2026: tabelas numa linha, com "…").
+  compact = true,
   omit = [],
 }: {
   t: Translate;
