@@ -443,3 +443,7 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 ## Venda do Estoque (dono, 16/12/2026)
 
 - O item "Venda" do grupo Vendas (`/app/flow/sales/sale`, as ordens de venda de estoque com a entrega a agendar) passou a se chamar **Venda do Estoque** (Stock Sale, 库存销售; `flow.step.sales.sale`) e fica logo abaixo do Trade Sales; a tela, o endereço e o contador não mudaram.
+
+## Carteira, Painel comercial e Plano de ação Trade em Painéis (dono, 16/12/2026)
+
+- Carteira e atendimento (`/app/portfolio`), Painel comercial (`/app/portfolio/panel`) e Plano de ação Trade (`/app/portfolio/plan`) saíram do grupo Vendas e ficam no fim de **Painéis** (`PANEL_SALES_STEPS` em `src/lib/nav.ts`), com o contador de sempre. Telas, endereços, acessos e passos do fluxo (`sales/…`) não mudaram.

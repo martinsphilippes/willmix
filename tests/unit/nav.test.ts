@@ -101,9 +101,6 @@ const SALES = [
   "/app/inventory",
   "/app/flow/sales/samples",
   "/app/flow/sales/offers",
-  "/app/portfolio",
-  "/app/portfolio/panel",
-  "/app/portfolio/plan",
 ];
 
 describe("menu lateral", () => {
@@ -127,7 +124,16 @@ describe("menu lateral", () => {
       },
       {
         group: "nav.group.panels",
-        items: ["/app/dashboards/owner", "/app/dashboards", "/app/sla"],
+        // Carteira, Painel comercial e Plano de ação Trade no fim (dono,
+        // 16/12/2026).
+        items: [
+          "/app/dashboards/owner",
+          "/app/dashboards",
+          "/app/sla",
+          "/app/portfolio",
+          "/app/portfolio/panel",
+          "/app/portfolio/plan",
+        ],
       },
       // Parceiros saiu de Cadastros: é uma seção de Equipe Acessos e
       // Parceiros, no rodapé; Clientes ganhou o item próprio (dono,

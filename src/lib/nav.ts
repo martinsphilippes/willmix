@@ -233,6 +233,15 @@ const TRADE_SALES_HREF = "/app/requests";
 const ENTRY_KEYS: Record<string, DictionaryKey> = {
   "/app/booking": "nav.entry.book",
 };
+/**
+ * Passos do bloco Vendas que ficam em Painéis (dono, 16/12/2026): Carteira
+ * e atendimento, Painel comercial e Plano de ação Trade.
+ */
+const PANEL_SALES_STEPS: readonly string[] = [
+  "sales/portfolio",
+  "sales/salesPanel",
+  "sales/tradePlan",
+];
 function quotationEntries(has: Set<Screen>): {
   links: NavLink[];
   tradeSales: NavLink[];
@@ -430,7 +439,10 @@ export function navFor(
         ...quotation.tradeSales,
         ...pick(has, [
           ...flowEntries("sales").filter(([, l]) => l.step === "sales/sale"),
-          ...flowEntries("sales").filter(([, l]) => l.step !== "sales/sale"),
+          ...flowEntries("sales").filter(
+            ([, l]) =>
+              l.step !== "sales/sale" && !PANEL_SALES_STEPS.includes(l.step!),
+          ),
           // Fora do menu (MENU_HIDDEN): Pós-venda. As encomendas (antes
           // "Solicitações") estão no bloco Produto novo (dono, 15/11/2026).
           ["afterSales", { href: "/app/after-sales", key: "nav.afterSales" }],
@@ -470,6 +482,12 @@ export function navFor(
           // Fora do menu (MENU_HIDDEN): Histórico comercial e Marketing.
           ["history", { href: "/app/history", key: "nav.history" }],
           ["marketing", { href: "/app/marketing", key: "nav.marketing" }],
+          // Carteira e atendimento, Painel comercial e Plano de ação Trade
+          // desceram de Vendas para o fim de Painéis (dono, 16/12/2026), com
+          // o contador de sempre.
+          ...flowEntries("sales").filter(([, l]) =>
+            PANEL_SALES_STEPS.includes(l.step!),
+          ),
         ]),
       ),
       ...group(
