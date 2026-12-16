@@ -9,6 +9,11 @@ import {
 } from "@/lib/integrations/sankhya-client";
 import { sankhyaDate } from "@/lib/integrations/sankhya-mapping";
 import {
+  PEDCLIENTE_VIEW,
+  countOnce,
+  onceFilter,
+} from "@/lib/integrations/sankhya-pedcliente";
+import {
   estimateDemand,
   yearTotals,
   type DemandEstimate,
@@ -31,7 +36,7 @@ import {
  * estimativa de demanda (src/lib/purchase-forecast.ts).
  */
 
-const VIEW = "sankhya.VW_AD_PEDCLIENTE_ITEM_WELL";
+const VIEW = PEDCLIENTE_VIEW;
 /** Teto de dias de compra lidos (um produto, o histórico inteiro). */
 const MAX_ROWS = 3000;
 /** Teto de empresas do grupo na consulta. */
@@ -41,6 +46,7 @@ const MAX_COMPANIES = 300;
 export function productPurchasesSql(
   customerCodes: number[],
   productCode: number,
+  once = true,
 ): string {
   const codes = [
     ...new Set(customerCodes.map((c) => sankhyaInt(c)).filter(Boolean)),
@@ -50,7 +56,12 @@ export function productPurchasesSql(
   return [
     `SELECT TOP ${MAX_ROWS} CAST(DATA_PEDIDO AS DATE) AS DIA, UNIDADE_NEGOCIADA,`,
     "SUM(QTD_NEGOCIADA) AS QTD, SUM(VALOR_ITEM_APOS_DESCONTO_BRL) AS VALOR",
-    `FROM ${VIEW} WHERE COD_CLIENTE IN (${codes.join(", ")}) AND CODPROD = ${product}`,
+    `FROM ${VIEW} WHERE ${[
+      `COD_CLIENTE IN (${codes.join(", ")})`,
+      `CODPROD = ${product}`,
+      // Cada item uma vez (técnico do Sankhya, 14/12/2026): sem a reserva.
+      ...onceFilter(once),
+    ].join(" AND ")}`,
     "GROUP BY CAST(DATA_PEDIDO AS DATE), UNIDADE_NEGOCIADA",
     "ORDER BY DIA",
   ].join(" ");
@@ -103,7 +114,9 @@ export async function productPurchaseAnalysis(
   ];
   try {
     const [rows, volumes] = await Promise.all([
-      executeQuery(productPurchasesSql(codes, productCode), options),
+      countOnce((once) =>
+        executeQuery(productPurchasesSql(codes, productCode, once), options),
+      ),
       executeQuery(volumesSql([productCode]), options),
     ]);
     let mixedUnits = false;

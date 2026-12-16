@@ -10,6 +10,11 @@ import {
   type SankhyaRow,
 } from "@/lib/integrations/sankhya-client";
 import { sankhyaDate } from "@/lib/integrations/sankhya-mapping";
+import {
+  PEDCLIENTE_VIEW,
+  countOnce,
+  onceFilter,
+} from "@/lib/integrations/sankhya-pedcliente";
 
 /*
  * Histórico do cliente direto do Sankhya (dono, 15/11/2026; anexo "API
@@ -27,6 +32,9 @@ import { sankhyaDate } from "@/lib/integrations/sankhya-mapping";
  * - Tudo é leitura e só inteiros validados entram no SQL (o cliente vem do
  *   cadastro, nunca do navegador). Só a Wellmix lê; valores só com "Ver
  *   valores e margem".
+ * - Cada item conta uma vez (técnico do Sankhya, 14/12/2026): o pedido de
+ *   reserva que gerou outro pedido fica de fora (`PEDCLIENTE_ONCE`,
+ *   src/lib/integrations/sankhya-pedcliente.ts).
  */
 
 export const SANKHYA_HISTORY_PAGE = 10;
@@ -36,7 +44,7 @@ const ITEMS_PAGE = 100;
 /** Teto de páginas de itens de um pedido (10 × 100 itens). */
 const ITEMS_MAX_PAGES = 10;
 
-const VIEW = "sankhya.VW_AD_PEDCLIENTE_ITEM_WELL";
+const VIEW = PEDCLIENTE_VIEW;
 
 /** Inteiro positivo (código do Sankhya, NUNOTA, SEQUENCIA). */
 export function sankhyaInt(value: unknown): number | null {
@@ -52,16 +60,21 @@ const assertInt = (n: number) => {
 };
 
 /** Os pedidos do cliente, um registro por pedido (o exemplo do anexo). */
-export function customerOrdersSql(codCliente: number, top: number): string {
+export function customerOrdersSql(
+  codCliente: number,
+  top: number,
+  once = true,
+): string {
   const cod = assertInt(codCliente);
   const n = Math.min(assertInt(top), SANKHYA_HISTORY_MAX + 1);
+  const where = [`COD_CLIENTE = ${cod}`, ...onceFilter(once)];
   return [
     `SELECT TOP ${n} NUNOTA, DATA_PEDIDO, MAX(NUMNOTA) AS NUMNOTA,`,
     "MAX(CODEMP) AS CODEMP, MAX(CODTIPOPER) AS CODTIPOPER,",
     "MAX(DESCRICAO_TOP) AS DESCRICAO_TOP, MAX(PEDIDO_PENDENTE) AS PEDIDO_PENDENTE,",
     "MAX(STATUS_NOTA) AS STATUS_NOTA, MAX(VALOR_TOTAL_PEDIDO_BRL) AS VALOR_TOTAL_PEDIDO_BRL,",
     "COUNT(*) AS TOTAL_ITENS",
-    `FROM ${VIEW} WHERE COD_CLIENTE = ${cod}`,
+    `FROM ${VIEW} WHERE ${where.join(" AND ")}`,
     "GROUP BY NUNOTA, DATA_PEDIDO ORDER BY DATA_PEDIDO DESC, NUNOTA DESC",
   ].join(" ");
 }
@@ -89,13 +102,19 @@ export function orderItemsSql(
   codCliente: number,
   nunota: number,
   afterSequence = 0,
+  once = true,
 ): string {
   const cod = assertInt(codCliente);
   const nota = assertInt(nunota);
   const after = Math.max(0, Math.floor(afterSequence));
+  const where = [
+    `COD_CLIENTE = ${cod}`,
+    `NUNOTA = ${nota}`,
+    ...onceFilter(once),
+  ];
   return [
     `SELECT TOP ${ITEMS_PAGE} ${ITEM_COLUMNS.join(", ")}`,
-    `FROM ${VIEW} WHERE COD_CLIENTE = ${cod} AND NUNOTA = ${nota}`,
+    `FROM ${VIEW} WHERE ${where.join(" AND ")}`,
     after > 0 ? `AND SEQUENCIA > ${after}` : "",
     "ORDER BY SEQUENCIA",
   ]
@@ -117,11 +136,16 @@ export function customerItemsSql(
   codCliente: number,
   nunotas: number[],
   after: { nunota: number; sequence: number } | null = null,
+  once = true,
 ): string {
   const cod = assertInt(codCliente);
   const list = [...new Set(nunotas.map(assertInt))];
   if (!list.length) throw new Error("invalid_input");
-  const where = [`COD_CLIENTE = ${cod}`, `NUNOTA IN (${list.join(", ")})`];
+  const where = [
+    `COD_CLIENTE = ${cod}`,
+    `NUNOTA IN (${list.join(", ")})`,
+    ...onceFilter(once),
+  ];
   if (after) {
     const nota = assertInt(after.nunota);
     const seq = Math.max(0, Math.floor(after.sequence));
@@ -437,7 +461,9 @@ export async function sankhyaCustomerOrders(
     SANKHYA_HISTORY_MAX + 1,
   );
   try {
-    const table = await executeQuery(customerOrdersSql(who.code, top), options);
+    const table = await countOnce((once) =>
+      executeQuery(customerOrdersSql(who.code, top, once), options),
+    );
     const money = canSeeMoney(user);
     const rows = table.rows.map((r) => toOrder(r, money));
     const page = rows.slice(skip, skip + SANKHYA_HISTORY_PAGE);
@@ -468,9 +494,8 @@ export async function sankhyaOrderItems(
   try {
     let after = 0;
     for (let page = 0; page < ITEMS_MAX_PAGES; page++) {
-      const table = await executeQuery(
-        orderItemsSql(who.code, nunota, after),
-        options,
+      const table = await countOnce((once) =>
+        executeQuery(orderItemsSql(who.code, nunota, after, once), options),
       );
       const rows = table.rows.map((r) => toItem(r, money));
       items.push(...rows);
@@ -516,9 +541,8 @@ export async function sankhyaCustomerProducts(
     Math.min(Math.floor(shown) || SANKHYA_HISTORY_PAGE, SANKHYA_HISTORY_MAX),
   );
   try {
-    const list = await executeQuery(
-      customerOrdersSql(who.code, count),
-      options,
+    const list = await countOnce((once) =>
+      executeQuery(customerOrdersSql(who.code, count, once), options),
     );
     const orders = list.rows
       .map((r) => toOrder(r, false))
@@ -541,9 +565,8 @@ export async function sankhyaCustomerProducts(
     let after: { nunota: number; sequence: number } | null = null;
     let complete = false;
     for (let page = 0; page < PRODUCT_ROWS_MAX_PAGES; page++) {
-      const table = await executeQuery(
-        customerItemsSql(who.code, nunotas, after),
-        options,
+      const table = await countOnce((once) =>
+        executeQuery(customerItemsSql(who.code, nunotas, after, once), options),
       );
       for (const r of table.rows) {
         const nunota = num(r.NUNOTA) ?? 0;

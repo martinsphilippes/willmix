@@ -58,7 +58,7 @@ describe("aba Análise do histórico de compras", () => {
     // A matriz e as duas lojas do grupo da demonstração.
     expect(result.companies).toBe(3);
     expect(asked.find((s) => s.includes("COD_CLIENTE IN"))).toMatch(
-      /COD_CLIENTE IN \(9100, 9101, 9102\) AND CODPROD = 501/,
+      /COD_CLIENTE IN \(9100, 9101, 9102\) AND CODPROD = 501 AND ISNULL\(ITEM_GEROU_OUTRO_PEDIDO, 'N'\) <> 'S'/,
     );
     expect(result.purchases.map((p) => [p.date, p.quantity])).toEqual([
       ["2026-01-10", 120],
