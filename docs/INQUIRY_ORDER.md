@@ -410,6 +410,6 @@ O Sankhya passou a ter no cadastro do fornecedor a condição de compra (`AD_INC
 
 O técnico do Sankhya confirmou que o pedido de importação não precisa do vendedor (`CODVEND`). Quem cria segue o mesmo (quem cadastrou os produtos da Pre-order, com a função Analista ou Assistente de compras, ou o administrador), mas o código de vendedor na ficha (Equipe) deixou de ser exigido:
 
-- Com o código na ficha de quem cadastrou, ele vai no `CODVEND`, como antes. Sem ele, o pedido vai ao Sankhya sem `CODVEND` (`buildImportNote`), e o campo "Analista de compras" dos Dados do pedido mostra o nome de quem cadastrou, com "sem código de vendedor".
+- Com o código na ficha de quem cadastrou, ele vai no `CODVEND`, como antes. Sem ele, o pedido vai ao Sankhya sem `CODVEND` (`buildImportNote`), e o campo "Analista de compras" dos Dados do pedido mostra só o nome de quem cadastrou (dono, 16/12/2026: sem comentário ao lado do nome).
 - Saíram o aviso e as recusas `inquiry_order_buyer_no_code` e `inquiry_order_buyer_registrant_no_code` (`buyerCheck` em `src/lib/inquiry-order-fixed.ts`); `missingTerms` só reclama do código preenchido com algo que não é número.
 - O analista do pedido no portal (`ownerUserId`) continua sendo quem cadastrou.

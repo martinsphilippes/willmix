@@ -562,17 +562,13 @@ export default async function InquiryOrderPage({
                   [
                     [
                       "buyerCode",
-                      // Sem código de vendedor, o nome de quem cadastrou: o
-                      // pedido vai sem CODVEND (seção 18.7).
+                      // Sem código de vendedor, só o nome de quem cadastrou
+                      // (seção 18.7).
                       view.buyer.ok && terms.buyerCode
                         ? view.buyer.name
                           ? `${terms.buyerCode} - ${view.buyer.name}`
                           : terms.buyerCode
-                        : view.buyer.ok && view.buyer.registrantName
-                          ? t("inquiryOrder.buyer.withoutCode", {
-                              name: view.buyer.registrantName,
-                            })
-                          : "—",
+                        : (view.buyer.registrantName ?? "—"),
                     ],
                     ["incoterm", terms.incoterm || "—"],
                     [
