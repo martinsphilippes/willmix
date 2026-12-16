@@ -276,6 +276,13 @@ export const DEFAULT_SETTINGS = {
   inquiryBrokerMatchCode: "55418",
   inquiryBrokerDefaultCode: "80",
   /**
+   * Importador pelo despachante (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+   * seção 18.6): com o despachante da regra (o de vidro e espelho), o pedido
+   * vai com a trading deste código de parceiro em AD_TRADECHINA (a Trust
+   * Trade); com o padrão, a WELLMIX - SC (empresa do pedido), sem trading.
+   */
+  inquiryTradeChinaCode: "61139",
+  /**
    * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
    * docs/ORDER_TERMS.md, "Lembrete da confirmação"): um por dia, no job
    * diário, enquanto a encomenda espera o cliente; depois do último, o

@@ -94,7 +94,8 @@ export interface BuyerCheck {
    * Assistente de compras; `not_registrant`: outra pessoa cadastrou os
    * produtos da Pre-order (seção 18.4).
    */
-  reason: "no_code" | "not_buyer" | "not_registrant" | null;
+  reason:
+    "no_code" | "not_buyer" | "not_registrant" | "registrant_no_code" | null;
 }
 
 /**
@@ -111,13 +112,29 @@ export function buyerCheck(input: {
   /** Quem cadastrou os produtos da Pre-order (nulo: ninguém ainda). */
   registrantId?: string | null;
   userId?: string;
+  /** O administrador também cria, com a analista de quem cadastrou (18.6). */
+  isAdmin?: boolean;
+  /** Código de vendedor de quem cadastrou (o CODVEND do pedido). */
+  registrantCode?: string | null;
 }): BuyerCheck {
+  const blank = (v: string | null | undefined) => !String(v ?? "").trim();
+  if (input.registrantId) {
+    const own = input.registrantId === input.userId;
+    // Quem cria é quem cadastrou, ou o administrador (dono, 16/12/2026;
+    // seções 18.4 e 18.6); o pedido leva sempre o código de quem cadastrou.
+    if (!own && !input.isAdmin) return { ok: false, reason: "not_registrant" };
+    if (own && !input.hasBuyerFunction)
+      return { ok: false, reason: "not_buyer" };
+    if (
+      input.codeRequired &&
+      blank(own ? input.sellerCode : input.registrantCode)
+    )
+      return { ok: false, reason: own ? "no_code" : "registrant_no_code" };
+    return { ok: true, reason: null };
+  }
   if (!input.hasBuyerFunction) return { ok: false, reason: "not_buyer" };
-  if (input.codeRequired && !String(input.sellerCode ?? "").trim())
+  if (input.codeRequired && blank(input.sellerCode))
     return { ok: false, reason: "no_code" };
-  // Quem cria é quem cadastrou (dono, 16/12/2026; seção 18.4).
-  if (input.registrantId && input.registrantId !== input.userId)
-    return { ok: false, reason: "not_registrant" };
   return { ok: true, reason: null };
 }
 

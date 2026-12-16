@@ -801,6 +801,18 @@ export default async function SettingsPage({
                   defaultValue={String(s.inquiryBrokerDefaultCode)}
                 />
               </Field>
+              <Field
+                label={t("inquiryOrder.settings.tradeChina")}
+                hint={t("inquiryOrder.settings.tradeChinaHint")}
+              >
+                <Input
+                  name="inquiryTradeChinaCode"
+                  inputMode="numeric"
+                  required
+                  maxLength={10}
+                  defaultValue={String(s.inquiryTradeChinaCode)}
+                />
+              </Field>
             </div>
           </Group>
           <Group title={t("settingsTabs.group.contract")}>

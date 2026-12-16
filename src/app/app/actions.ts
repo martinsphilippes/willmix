@@ -1409,7 +1409,8 @@ export async function saveSettingsAction(form: FormData) {
         value = text;
       } else if (
         key === "inquiryBrokerMatchCode" ||
-        key === "inquiryBrokerDefaultCode"
+        key === "inquiryBrokerDefaultCode" ||
+        key === "inquiryTradeChinaCode"
       ) {
         // Código de parceiro do Sankhya (o despachante).
         const text = String(raw).trim();

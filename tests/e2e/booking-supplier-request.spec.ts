@@ -849,10 +849,11 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
     page.locator('[data-inquiry-order-fixed-field="broker"] dd'),
   ).toHaveAttribute("data-inquiry-order-fixed-code", "80");
   await expect(page.locator("[data-inquiry-order-form] input")).toHaveCount(0);
-  await expect(
-    page.locator("[data-inquiry-order-buyer-blocked]"),
-  ).toBeVisible();
-  await expect(page.locator("[data-inquiry-order-submit]")).toBeDisabled();
+  // Quem cadastrou (o Comprador do teste) é o analista do pedido; o
+  // administrador também cria (dono, 16/12/2026; seção 18.6).
+  await expect(page.locator("[data-inquiry-order-buyer-blocked]")).toHaveCount(
+    0,
+  );
   // O rascunho guarda os itens e as quantidades; a lista das encerradas
   // abre o rascunho.
   await page.click("[data-inquiry-order-save-draft]");

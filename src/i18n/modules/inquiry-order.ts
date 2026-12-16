@@ -5,12 +5,22 @@
  * Mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  "inquiryOrder.settings.tradeChina":
+    "Trading do pedido com o despachante da regra (código)",
+  "inquiryOrder.settings.tradeChinaHint":
+    "Com o despachante dos termos, o importador é esta trading (código de parceiro no Sankhya, vai em AD_TRADECHINA); com o padrão, a WELLMIX - SC.",
+  "inquiryOrder.form.plusChargeLabel": "Plus charge",
+  "inquiryOrder.terms.importerTrading": "{name} (trading, pelo despachante)",
+  "inquiryOrder.buyer.registrant_no_code":
+    "{name} cadastrou os produtos desta Pre-order e é a analista do pedido, mas não tem o código de vendedor do Sankhya na ficha (Equipe).",
+  "inquiryOrder.error.inquiry_order_buyer_registrant_no_code":
+    "O pedido não foi criado: quem cadastrou os produtos (a analista do pedido) não tem o código de vendedor do Sankhya na ficha.",
   "inquiryOrder.form.hintFixed":
     "O que o pedido de importação leva ao Sankhya além dos itens. Nada aqui se digita: tudo vem da Pre-order, das Configurações e do cadastro do fornecedor no Sankhya. O rascunho guarda os itens marcados e as quantidades.",
   "inquiryOrder.form.deliveriesFixed":
     "Pela programação da Pre-order: embarque (ETD) na data de cada entrega, chegada ao porto (ETA) 50 dias depois e na Wellmix 10 dias depois.",
   "inquiryOrder.form.commissionPending":
-    "EXW: o cadastro do fornecedor no Sankhya não tem comissão nem plus charge; o Sankhya preenche com o que tiver",
+    "EXW: sem valor no cadastro do fornecedor; o Sankhya preenche com o que tiver",
   "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (só no EXW)",
   "inquiryOrder.buyer.no_code":
@@ -162,7 +172,7 @@ export const pt = {
   "inquiryOrder.form.draftNotice":
     "Rascunho do pedido salvo. Ele fica na Pre-order até o pedido ser criado.",
   "inquiryOrder.form.saveDraft": "Salvar rascunho",
-  "inquiryOrder.form.buyerCode": "Importador",
+  "inquiryOrder.form.buyerCode": "Analista de compras",
   "inquiryOrder.form.buyerCodeHint":
     "Quem abriu a tela, pelo código de vendedor da ficha da pessoa (CODVEND). Sem o código, escolha na lista.",
   "inquiryOrder.form.paymentCode": "Tipo de negociação",
@@ -220,12 +230,22 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "inquiryOrder.settings.tradeChina":
+    "Order trading with the rule's broker (code)",
+  "inquiryOrder.settings.tradeChinaHint":
+    "With the broker of the terms, the importer is this trading company (partner code in Sankhya, sent in AD_TRADECHINA); with the default, WELLMIX - SC.",
+  "inquiryOrder.form.plusChargeLabel": "Plus charge",
+  "inquiryOrder.terms.importerTrading": "{name} (trading, by the broker)",
+  "inquiryOrder.buyer.registrant_no_code":
+    "{name} registered this Pre-order's products and is the order's analyst, but has no Sankhya seller code on their profile (Team).",
+  "inquiryOrder.error.inquiry_order_buyer_registrant_no_code":
+    "The order was not created: whoever registered the products (the order's analyst) has no Sankhya seller code on their profile.",
   "inquiryOrder.form.hintFixed":
     "What the import order carries to Sankhya besides the items. Nothing here is typed: everything comes from the Pre-order, the Settings and the supplier's record in Sankhya. The draft keeps the checked items and the quantities.",
   "inquiryOrder.form.deliveriesFixed":
     "From the Pre-order schedule: shipment (ETD) on each delivery date, port arrival (ETA) 50 days later and at Wellmix 10 days after that.",
   "inquiryOrder.form.commissionPending":
-    "EXW: the supplier's record in Sankhya has no commission or plus charge; Sankhya fills in whatever it has",
+    "EXW: no value on the supplier's record; Sankhya fills in whatever it has",
   "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (EXW only)",
   "inquiryOrder.buyer.no_code":
@@ -376,7 +396,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.draftNotice":
     "Order draft saved. It stays in the Pre-order until the order is created.",
   "inquiryOrder.form.saveDraft": "Save draft",
-  "inquiryOrder.form.buyerCode": "Importer",
+  "inquiryOrder.form.buyerCode": "Purchasing analyst",
   "inquiryOrder.form.buyerCodeHint":
     "Whoever opened the screen, by the seller code on their profile (CODVEND). Without it, pick from the list.",
   "inquiryOrder.form.paymentCode": "Negotiation type",
@@ -435,12 +455,21 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inquiryOrder.settings.tradeChina": "规则报关行对应的订单贸易商（代码）",
+  "inquiryOrder.settings.tradeChinaHint":
+    "使用规则中的报关行时，进口商为此贸易商（Sankhya 合作伙伴代码，写入 AD_TRADECHINA）；使用默认报关行时为 WELLMIX - SC。",
+  "inquiryOrder.form.plusChargeLabel": "附加费",
+  "inquiryOrder.terms.importerTrading": "{name}（贸易商，按报关行）",
+  "inquiryOrder.buyer.registrant_no_code":
+    "{name} 登记了此咨询单的产品并是订单的采购分析员，但其资料中没有 Sankhya 销售员代码（团队）。",
+  "inquiryOrder.error.inquiry_order_buyer_registrant_no_code":
+    "订单未创建：登记产品的人（订单的采购分析员）资料中没有 Sankhya 销售员代码。",
   "inquiryOrder.form.hintFixed":
     "进口订单除产品外发送到 Sankhya 的内容。此处无需填写：全部来自咨询单、设置和 Sankhya 中的供应商档案。草稿保存所选产品和数量。",
   "inquiryOrder.form.deliveriesFixed":
     "按咨询单的排程：每批交货日期装运（ETD），50 天后到港（ETA），再 10 天后到 Wellmix。",
   "inquiryOrder.form.commissionPending":
-    "EXW：Sankhya 供应商档案中没有佣金和附加费；Sankhya 将按档案填写",
+    "EXW：供应商档案中没有此值；Sankhya 将按档案填写",
   "inquiryOrder.form.plusCharge": "附加费 {value}",
   "inquiryOrder.form.commissionNotExw": "—（仅 EXW）",
   "inquiryOrder.buyer.no_code":
@@ -586,7 +615,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.draftNotice":
     "订单草稿已保存，在订单创建前保留在咨询单中。",
   "inquiryOrder.form.saveDraft": "保存草稿",
-  "inquiryOrder.form.buyerCode": "进口商",
+  "inquiryOrder.form.buyerCode": "采购分析员",
   "inquiryOrder.form.buyerCodeHint":
     "打开此页面的人，按其资料中的销售员代码（CODVEND）。没有代码时请从列表中选择。",
   "inquiryOrder.form.paymentCode": "交易类型",
