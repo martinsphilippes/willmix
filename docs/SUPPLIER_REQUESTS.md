@@ -589,3 +589,8 @@ produto, o Pantone preenche o campo Pantone do produto filho (docs/PRODUCT_REGIS
 ## Peças no display na Seleção (dono, 11/12/2026)
 
 No quadro de embalagens do item escolhido, o campo **Peças no display** (inteiro de 1 a 1.000.000; vazio = sem display) grava em `selection_groups.packing.display` (`cleanDisplay`, `src/lib/selection-packing.ts`) e vai em cada item da Consulta (`supplier_requests.variant.display`). O Cadastrar produto o traz preenchido na Qtde de peças no display (docs/PRODUCT_REGISTRATION.md, "Medidas da master, DUN-14 e o bloco Embalagem").
+
+## Colunas da aba Encerradas e nomes numa linha (dono, 16/12/2026)
+
+- Na aba Encerradas da Consulta (`/app/supplier-requests?tab=closed`), Finalizada em, No prazo, Completude e Pedido vêm logo depois das colunas fixas (Nº, Fornecedor, Origem), antes de "Aberta em" (`closingHeads`/`closingCells`); na aba Em andamento ficam no fim, como antes.
+- Na tabela inteira, nome que quebraria a linha (fornecedor, origem, família, quem age, o que falta para o pedido) fica numa linha só, cortado com "…", e o texto inteiro aparece ao passar o mouse (`title`); os botões "Criar pedido" e "Ver os pedidos" não quebram.
