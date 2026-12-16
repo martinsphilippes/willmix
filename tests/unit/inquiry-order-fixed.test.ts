@@ -65,33 +65,37 @@ describe("porto da resposta na consulta", () => {
   });
 });
 
-describe("só um Comprador cria o pedido (dono, 16/12/2026)", () => {
-  it("com a lista do Sankhya: o código de vendedor de um Comprador", () => {
-    const sankhyaBuyers = ["740", "656"];
+describe("só Analista ou Assistente de compras cria o pedido (dono, 16/12/2026)", () => {
+  it("a função de compras e, com o Sankhya ligado, o código de vendedor", () => {
     expect(
-      buyerCheck({ sellerCode: "740", hasBuyerFunction: false, sankhyaBuyers }),
+      buyerCheck({
+        sellerCode: "650",
+        hasBuyerFunction: true,
+        codeRequired: true,
+      }),
     ).toEqual({ ok: true, reason: null });
-    expect(
-      buyerCheck({ sellerCode: "4", hasBuyerFunction: true, sankhyaBuyers }),
-    ).toEqual({ ok: false, reason: "not_buyer" });
-    expect(
-      buyerCheck({ sellerCode: null, hasBuyerFunction: true, sankhyaBuyers }),
-    ).toEqual({ ok: false, reason: "no_code" });
-  });
-  it("sem a lista do Sankhya: a função Comprador do portal", () => {
     expect(
       buyerCheck({
         sellerCode: null,
         hasBuyerFunction: true,
-        sankhyaBuyers: [],
+        codeRequired: true,
       }),
-    ).toEqual({ ok: true, reason: null });
+    ).toEqual({ ok: false, reason: "no_code" });
     expect(
       buyerCheck({
-        sellerCode: "1",
+        sellerCode: "4",
         hasBuyerFunction: false,
-        sankhyaBuyers: [],
+        codeRequired: true,
       }),
     ).toEqual({ ok: false, reason: "not_buyer" });
+  });
+  it("sem o Sankhya ligado, basta a função", () => {
+    expect(
+      buyerCheck({
+        sellerCode: null,
+        hasBuyerFunction: true,
+        codeRequired: false,
+      }),
+    ).toEqual({ ok: true, reason: null });
   });
 });

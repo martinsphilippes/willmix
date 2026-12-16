@@ -144,6 +144,7 @@ export const FUNCTION_PRECEDENCE = [
   "quality",
   "comex_internal",
   "catalog",
+  "purchasing_assistant",
   "buyer",
   "product_manager",
   "planner",

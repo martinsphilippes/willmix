@@ -13,13 +13,13 @@ export const pt = {
     "EXW: aguardando a comissão no cadastro do fornecedor no Sankhya (vai sem comissão por enquanto)",
   "inquiryOrder.form.commissionNotExw": "— (só no EXW)",
   "inquiryOrder.buyer.no_code":
-    "Só um Comprador cria o pedido, e ele é o comprador do pedido no Sankhya. Seu login não tem o código de vendedor do Sankhya: peça ao administrador para preenchê-lo na sua ficha (Equipe).",
+    "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele no Sankhya. Seu login não tem o código de vendedor do Sankhya: peça ao administrador para preenchê-lo na sua ficha (Equipe).",
   "inquiryOrder.buyer.not_buyer":
-    "Só um Comprador cria o pedido (analista ou assistente de compras no Sankhya), e ele é o comprador do pedido. Seu login não está como Comprador.",
+    "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele. Seu login não tem nenhuma dessas funções (Equipe → Funções e acessos).",
   "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "O pedido não foi criado: só um Comprador com o código de vendedor do Sankhya na ficha cria o pedido.",
+    "O pedido não foi criado: só o Analista ou o Assistente de compras com o código de vendedor do Sankhya na ficha cria o pedido.",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
-    "O pedido não foi criado: só um Comprador (analista ou assistente de compras no Sankhya) cria o pedido.",
+    "O pedido não foi criado: só o Analista ou o Assistente de compras cria o pedido.",
   "inquiryOrder.fixed.payment": "Condição de pagamento",
   "inquiryOrder.fixed.paymentFrom":
     "Condição preferencial do cadastro do fornecedor no Sankhya.",
@@ -227,13 +227,13 @@ export const en: Record<keyof typeof pt, string> = {
     "EXW: waiting for the commission on the supplier's record in Sankhya (goes without commission for now)",
   "inquiryOrder.form.commissionNotExw": "— (EXW only)",
   "inquiryOrder.buyer.no_code":
-    "Only a Buyer creates the order, and they are the order's buyer in Sankhya. Your login has no Sankhya seller code: ask the administrator to fill it in on your profile (Team).",
+    "Only the Purchasing analyst or assistant creates the order, and is its buyer in Sankhya. Your login has no Sankhya seller code: ask the administrator to fill it in on your profile (Team).",
   "inquiryOrder.buyer.not_buyer":
-    "Only a Buyer creates the order (purchasing analyst or assistant in Sankhya), and they are the order's buyer. Your login is not a Buyer.",
+    "Only the Purchasing analyst or assistant creates the order, and is its buyer. Your login has neither function (Team → Functions and access).",
   "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "The order was not created: only a Buyer with the Sankhya seller code on their profile creates the order.",
+    "The order was not created: only the Purchasing analyst or assistant with the Sankhya seller code on their profile creates the order.",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
-    "The order was not created: only a Buyer (purchasing analyst or assistant in Sankhya) creates the order.",
+    "The order was not created: only the Purchasing analyst or assistant creates the order.",
   "inquiryOrder.fixed.payment": "Payment condition",
   "inquiryOrder.fixed.paymentFrom":
     "Preferred condition from the supplier's record in Sankhya.",
@@ -441,13 +441,13 @@ export const zh: Record<keyof typeof pt, string> = {
     "EXW：等待 Sankhya 供应商档案中的佣金（暂时不带佣金）",
   "inquiryOrder.form.commissionNotExw": "—（仅 EXW）",
   "inquiryOrder.buyer.no_code":
-    "只有采购员可以创建订单，并作为 Sankhya 中订单的采购员。您的账号没有 Sankhya 销售员代码：请管理员在您的资料（团队）中填写。",
+    "只有采购分析员或采购助理可以创建订单，并作为 Sankhya 中订单的采购员。您的账号没有 Sankhya 销售员代码：请管理员在您的资料（团队）中填写。",
   "inquiryOrder.buyer.not_buyer":
-    "只有采购员（Sankhya 中的采购分析员或采购助理）可以创建订单，并作为订单的采购员。您的账号不是采购员。",
+    "只有采购分析员或采购助理可以创建订单，并作为订单的采购员。您的账号没有这两个职能（团队 → 职能与权限）。",
   "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "订单未创建：只有资料中有 Sankhya 销售员代码的采购员才能创建订单。",
+    "订单未创建：只有资料中有 Sankhya 销售员代码的采购分析员或采购助理才能创建订单。",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
-    "订单未创建：只有采购员（Sankhya 中的采购分析员或采购助理）才能创建订单。",
+    "订单未创建：只有采购分析员或采购助理才能创建订单。",
   "inquiryOrder.fixed.payment": "付款条件",
   "inquiryOrder.fixed.paymentFrom": "Sankhya 中供应商档案的首选条件。",
   "inquiryOrder.fixed.paymentMissing":

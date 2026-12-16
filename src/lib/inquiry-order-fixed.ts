@@ -94,26 +94,19 @@ export interface BuyerCheck {
 }
 
 /**
- * Só um Comprador cria o pedido, e ele é o comprador do pedido (dono,
- * 16/12/2026; docs/INQUIRY_ORDER.md, seção 18): o código de vendedor do login
- * tem de ser de um vendedor ativo do Sankhya do tipo Comprador (os analistas
- * e assistentes de compras). Sem a lista do Sankhya (modo de teste, carga
- * ainda não feita), vale a função Comprador do portal. O administrador não
- * é exceção.
+ * Só quem compra cria o pedido, e é o comprador dele (dono, 16/12/2026;
+ * docs/INQUIRY_ORDER.md, seções 18 e 18.3): a função Analista de compras ou
+ * Assistente de compras no portal (os cargos do Sankhya) e, com o envio ao
+ * Sankhya ligado, o código de vendedor na ficha (o CODVEND do pedido). O
+ * administrador não é exceção.
  */
 export function buyerCheck(input: {
   sellerCode: string | null | undefined;
   hasBuyerFunction: boolean;
-  sankhyaBuyers: readonly string[];
+  codeRequired: boolean;
 }): BuyerCheck {
-  const code = String(input.sellerCode ?? "").trim();
-  if (input.sankhyaBuyers.length) {
-    if (!code) return { ok: false, reason: "no_code" };
-    return input.sankhyaBuyers.includes(code)
-      ? { ok: true, reason: null }
-      : { ok: false, reason: "not_buyer" };
-  }
-  return input.hasBuyerFunction
-    ? { ok: true, reason: null }
-    : { ok: false, reason: "not_buyer" };
+  if (!input.hasBuyerFunction) return { ok: false, reason: "not_buyer" };
+  if (input.codeRequired && !String(input.sellerCode ?? "").trim())
+    return { ok: false, reason: "no_code" };
+  return { ok: true, reason: null };
 }

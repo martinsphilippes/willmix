@@ -36,6 +36,7 @@ import {
   type InquiryOrderTerms,
   type PortalNoteDoc,
 } from "@/lib/inquiry-order-terms";
+import { PURCHASING_FUNCTIONS } from "@/lib/db/schema";
 import { fxRateOf } from "@/lib/fx-convert";
 import { getSettings } from "@/lib/settings";
 import {
@@ -132,10 +133,7 @@ export interface InquiryOrderView {
   /** Quem abriu a tela pode ser o comprador do pedido (seção 18)? */
   buyer: BuyerCheck & { code: string; name: string };
   /** Nomes dos códigos, para a tela sugerir (o que o portal já tem). */
-  options: Record<
-    "buyers" | "payments" | "brokers" | "ports" | "purchasers",
-    CodeOption[]
-  >;
+  options: Record<"buyers" | "payments" | "brokers" | "ports", CodeOption[]>;
 }
 
 export interface CodeOption {
@@ -193,18 +191,6 @@ async function codeOptions(): Promise<InquiryOrderView["options"]> {
     buyers: sort(
       sellers
         .filter((x) => x.active !== false)
-        .map((x) => ({ code: x.code, name: x.name })),
-    ),
-    // Os Compradores do Sankhya (tipo de vendedor "Comprador"; seção 18).
-    purchasers: sort(
-      sellers
-        .filter(
-          (x) =>
-            x.active !== false &&
-            String(x.type ?? "")
-              .trim()
-              .toLowerCase() === "comprador",
-        )
         .map((x) => ({ code: x.code, name: x.name })),
     ),
     payments: sort(
@@ -532,8 +518,10 @@ export async function inquiryOrderView(
     buyer: {
       ...buyerCheck({
         sellerCode: user.sellerCode,
-        hasBuyerFunction: (user.functions ?? []).includes("buyer"),
-        sankhyaBuyers: options.purchasers.map((o) => o.code),
+        hasBuyerFunction: (user.functions ?? []).some((f) =>
+          PURCHASING_FUNCTIONS.includes(f),
+        ),
+        codeRequired: sankhya.on,
       }),
       code: terms.buyerCode,
       name: options.buyers.find((o) => o.code === terms.buyerCode)?.name ?? "",

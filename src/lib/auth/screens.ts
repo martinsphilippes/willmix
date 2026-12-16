@@ -322,6 +322,28 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
     "history",
     "afterSales",
   ],
+  // Assistente de compras: o mesmo do Analista (seção 18.3).
+  purchasing_assistant: [
+    "booking",
+    "requests",
+    "requestTs",
+    "quotes",
+    "purchaseStrategy",
+    // O Comprador cadastra (dono, 04/12/2026; corrige a decisão de
+    // 01/12/2026, docs/PRODUCT_REGISTRATION.md, "Quem faz o quê").
+    "productRegistration",
+    "orders",
+    "production",
+    "sourcing",
+    "reviews",
+    "freight",
+    "freightTariff",
+    "containers",
+    "parties",
+    "products",
+    "history",
+    "afterSales",
+  ],
   product_manager: [
     "booking",
     "requests",
