@@ -5,6 +5,34 @@
  * Mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  "inquiryOrder.fixed.payment": "Condição de pagamento",
+  "inquiryOrder.fixed.paymentFrom":
+    "Condição preferencial do cadastro do fornecedor no Sankhya.",
+  "inquiryOrder.fixed.paymentMissing":
+    "Fornecedor sem condição de pagamento preferencial no Sankhya: cadastre a condição no fornecedor (código {code}) e volte. O pedido não é criado sem ela.",
+  "inquiryOrder.fixed.port": "Porto de embarque",
+  "inquiryOrder.fixed.portFrom":
+    "Porto que o fornecedor respondeu na Pre-order.",
+  "inquiryOrder.fixed.portLast":
+    "A Pre-order não tem porto respondido: porto do último pedido deste fornecedor no Sankhya.",
+  "inquiryOrder.fixed.portNone":
+    "Sem porto: a Pre-order não tem porto respondido nem há pedido anterior do fornecedor.",
+  "inquiryOrder.fixed.broker": "Despachante",
+  "inquiryOrder.fixed.brokerMatch":
+    'Regra das Configurações: "{product}" tem "{term}" no nome.',
+  "inquiryOrder.fixed.brokerDefault":
+    "Regra das Configurações: nenhum produto com os termos da regra, vai o despachante padrão.",
+  "inquiryOrder.error.inquiry_order_supplier_payment":
+    "O pedido não foi criado: o fornecedor não tem condição de pagamento preferencial no Sankhya. Cadastre a condição no fornecedor e tente de novo.",
+  "inquiryOrder.settings.title": "Despachante do pedido de importação",
+  "inquiryOrder.settings.terms": "Termos no nome do produto",
+  "inquiryOrder.settings.termsHint":
+    "Um por linha. Basta um produto do pedido com um destes termos no nome (sem acento nem maiúsculas) para o pedido ir com o despachante da regra.",
+  "inquiryOrder.settings.matchCode": "Despachante com os termos (código)",
+  "inquiryOrder.settings.defaultCode": "Despachante padrão (código)",
+  "inquiryOrder.settings.codeHint": "Código do parceiro no Sankhya (CODPARC).",
+  "settings.error.broker_code_invalid":
+    "Código do despachante inválido: use só números (o código do parceiro no Sankhya).",
   "inquiryOrder.title": "Confirmar o pedido da Pre-order nº {n}",
   "inquiryOrder.back": "Voltar à Pre-order",
   "inquiryOrder.open": "Criar pedido",
@@ -113,7 +141,7 @@ export const pt = {
   "inquiryOrder.form.hint":
     "O que o pedido de importação leva ao Sankhya além dos itens. Dá para salvar o rascunho e voltar depois.",
   "inquiryOrder.form.hintLast":
-    "O que o pedido de importação leva ao Sankhya além dos itens. O tipo de negociação é o mais usado nos pedidos deste fornecedor, e despachante e porto vieram do último pedido dele no Sankhya: confira. Dá para salvar o rascunho e voltar depois.",
+    'O que o pedido de importação leva ao Sankhya além dos itens. Condição de pagamento, porto e despachante são fixos e estão no quadro "Fornecedor e condições". Dá para salvar o rascunho e voltar depois.',
   "inquiryOrder.form.draftSaved": "Rascunho salvo em {at}.",
   "inquiryOrder.form.draftNotice":
     "Rascunho do pedido salvo. Ele fica na Pre-order até o pedido ser criado.",
@@ -176,6 +204,33 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "inquiryOrder.fixed.payment": "Payment condition",
+  "inquiryOrder.fixed.paymentFrom":
+    "Preferred condition from the supplier's record in Sankhya.",
+  "inquiryOrder.fixed.paymentMissing":
+    "This supplier has no preferred payment condition in Sankhya: set it on the supplier (code {code}) and come back. The order is not created without it.",
+  "inquiryOrder.fixed.port": "Port of loading",
+  "inquiryOrder.fixed.portFrom": "Port the supplier answered in the Pre-order.",
+  "inquiryOrder.fixed.portLast":
+    "The Pre-order has no answered port: port of this supplier's last order in Sankhya.",
+  "inquiryOrder.fixed.portNone":
+    "No port: the Pre-order has no answered port and the supplier has no previous order.",
+  "inquiryOrder.fixed.broker": "Customs broker",
+  "inquiryOrder.fixed.brokerMatch":
+    'Settings rule: "{product}" has "{term}" in its name.',
+  "inquiryOrder.fixed.brokerDefault":
+    "Settings rule: no product with the rule's terms, so the default broker goes.",
+  "inquiryOrder.error.inquiry_order_supplier_payment":
+    "The order was not created: the supplier has no preferred payment condition in Sankhya. Set it on the supplier and try again.",
+  "inquiryOrder.settings.title": "Import order customs broker",
+  "inquiryOrder.settings.terms": "Terms in the product name",
+  "inquiryOrder.settings.termsHint":
+    "One per line. One product in the order with one of these terms in its name (ignoring accents and case) is enough for the order to go with the rule's broker.",
+  "inquiryOrder.settings.matchCode": "Broker with the terms (code)",
+  "inquiryOrder.settings.defaultCode": "Default broker (code)",
+  "inquiryOrder.settings.codeHint": "Partner code in Sankhya (CODPARC).",
+  "settings.error.broker_code_invalid":
+    "Invalid broker code: use numbers only (the partner code in Sankhya).",
   "inquiryOrder.title": "Confirm the order of Pre-order no. {n}",
   "inquiryOrder.back": "Back to the Pre-order",
   "inquiryOrder.open": "Create order",
@@ -284,7 +339,7 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.hint":
     "What the import order carries to Sankhya besides the items. You can save the draft and come back later.",
   "inquiryOrder.form.hintLast":
-    "What the import order carries to Sankhya besides the items. The negotiation type is the one most used in this supplier's orders, and broker and port came from their last order in Sankhya: please check. You can save the draft and come back later.",
+    'What the import order carries to Sankhya besides the items. Payment condition, port and broker are fixed and shown in the "Supplier and terms" box. You can save the draft and come back later.',
   "inquiryOrder.form.draftSaved": "Draft saved on {at}.",
   "inquiryOrder.form.draftNotice":
     "Order draft saved. It stays in the Pre-order until the order is created.",
@@ -348,6 +403,32 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inquiryOrder.fixed.payment": "付款条件",
+  "inquiryOrder.fixed.paymentFrom": "Sankhya 中供应商档案的首选条件。",
+  "inquiryOrder.fixed.paymentMissing":
+    "该供应商在 Sankhya 中没有首选付款条件：请在供应商（代码 {code}）中设置后再回来。没有它无法创建订单。",
+  "inquiryOrder.fixed.port": "装运港",
+  "inquiryOrder.fixed.portFrom": "供应商在咨询单中回复的港口。",
+  "inquiryOrder.fixed.portLast":
+    "咨询单中没有回复的港口：使用该供应商在 Sankhya 上一张订单的港口。",
+  "inquiryOrder.fixed.portNone":
+    "无港口：咨询单中没有回复的港口，供应商也没有以前的订单。",
+  "inquiryOrder.fixed.broker": "报关行",
+  "inquiryOrder.fixed.brokerMatch":
+    "设置中的规则：“{product}”名称中含有“{term}”。",
+  "inquiryOrder.fixed.brokerDefault":
+    "设置中的规则：没有产品含有规则中的词，使用默认报关行。",
+  "inquiryOrder.error.inquiry_order_supplier_payment":
+    "订单未创建：该供应商在 Sankhya 中没有首选付款条件。请在供应商中设置后重试。",
+  "inquiryOrder.settings.title": "进口订单报关行",
+  "inquiryOrder.settings.terms": "产品名称中的词",
+  "inquiryOrder.settings.termsHint":
+    "每行一个。订单中只要有一个产品名称含有其中一个词（不区分重音和大小写），整个订单就使用规则中的报关行。",
+  "inquiryOrder.settings.matchCode": "含有这些词时的报关行（代码）",
+  "inquiryOrder.settings.defaultCode": "默认报关行（代码）",
+  "inquiryOrder.settings.codeHint": "Sankhya 中的合作伙伴代码（CODPARC）。",
+  "settings.error.broker_code_invalid":
+    "报关行代码无效：只能使用数字（Sankhya 中的合作伙伴代码）。",
   "inquiryOrder.title": "确认咨询单 {n} 的订单",
   "inquiryOrder.back": "返回咨询单",
   "inquiryOrder.open": "创建订单",
@@ -452,7 +533,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.hint":
     "进口订单除产品外发送到 Sankhya 的内容。可以保存草稿，稍后继续。",
   "inquiryOrder.form.hintLast":
-    "进口订单除产品外发送到 Sankhya 的内容。交易类型为该供应商订单中最常用的，报关行和港口取自其在 Sankhya 的上一张订单，请核对。可以保存草稿，稍后继续。",
+    "进口订单除产品外发送到 Sankhya 的内容。付款条件、港口和报关行是固定的，显示在“供应商与条件”框中。可以保存草稿，稍后继续。",
   "inquiryOrder.form.draftSaved": "草稿保存于 {at}。",
   "inquiryOrder.form.draftNotice":
     "订单草稿已保存，在订单创建前保留在咨询单中。",
