@@ -30,18 +30,20 @@ export const INTRO_MEDIA = "(min-width: 1024px)";
 /** Quem pede menos movimento não vê a abertura. */
 export const INTRO_REDUCED_MEDIA = "(prefers-reduced-motion: reduce)";
 /**
- * O vídeo, em dois formatos (1920 × 1080, 60 quadros, sem som, ~6,8 s): o MP4
+ * O vídeo, em dois formatos (1920 × 1080, 60 quadros, sem som, ~7,2 s; o
+ * novo do dono desde 16/12/2026, com nome novo para o navegador não tocar o
+ * antigo guardado): o MP4
  * (H.264) para Chrome, Safari, Edge e Firefox, e o WebM (VP9) para o Chromium
  * sem H.264 (Playwright). O navegador escolhe o primeiro que sabe tocar.
  */
 export const INTRO_VIDEO = {
   mp4: {
-    src: "/intro/wellmix-intro.mp4",
+    src: "/intro/wellmix-intro-v2.mp4",
     type: 'video/mp4; codecs="avc1.640032"',
   },
-  webm: { src: "/intro/wellmix-intro.webm", type: 'video/webm; codecs="vp9"' },
+  webm: { src: "/intro/wellmix-intro-v2.webm", type: 'video/webm; codecs="vp9"' },
   /** Primeiro quadro, para a tela não ficar vazia enquanto o vídeo carrega. */
-  poster: "/intro/wellmix-intro-poster.jpg",
+  poster: "/intro/wellmix-intro-v2-poster.jpg",
 } as const;
 /** Atributo de fase em `<html>`. */
 export const INTRO_ATTR = "data-wm-intro";
