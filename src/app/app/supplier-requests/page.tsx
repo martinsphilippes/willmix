@@ -63,7 +63,10 @@ import {
   sweepQuotes,
 } from "@/lib/services/purchase-quote";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
-import { supplierRequestResponsibles } from "@/lib/services/supplier-request-turns";
+import {
+  inquiryOrderResponsible,
+  supplierRequestResponsibles,
+} from "@/lib/services/supplier-request-turns";
 import { samplingSlaDays } from "@/lib/services/supplier-request-sampling";
 import {
   ResponsibleLogins,
@@ -232,6 +235,14 @@ export default async function SupplierRequestsPage({
         translate: (key) => t(key as DictionaryKey),
       })
     : new Map<string, null>();
+  // Com quem está a consulta pronta para virar pedido (dono, 16/12/2026):
+  // quem cria o pedido, a mesma regra da pendência "Criar o pedido".
+  const orderWho =
+    wellmix && closedTab && showPurchase
+      ? await inquiryOrderResponsible(user, (key) =>
+          t(key as DictionaryKey),
+        ).catch(() => null)
+      : null;
   const tabProducts = new Set(requests.flat().map((p) => p.bookingItemId)).size;
   // Pedido de compra (docs/PURCHASE_ORDER.md), só na aba Encerradas: os
   // produtos aprovados de cada fornecedor que ainda não estão em pedido.
@@ -839,6 +850,21 @@ export default async function SupplierRequestsPage({
                     ) : (
                       "—"
                     )}
+                    {orderWho && orderState?.kind === "ready" ? (
+                      <span
+                        className="mt-1 block max-w-48 whitespace-normal"
+                        data-request-order-who={r.id}
+                      >
+                        <span className="block text-[11px] text-zinc-500">
+                          {t("inquiryOrder.list.withWho")}
+                        </span>
+                        <ResponsibleTip
+                          r={orderWho}
+                          t={t}
+                          className="block max-w-48 whitespace-normal"
+                        />
+                      </span>
+                    ) : null}
                   </Td>
                 );
                 const orderDraft = products.some((p) => p.orderDraft);

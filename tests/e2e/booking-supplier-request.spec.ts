@@ -786,6 +786,17 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(
     page.locator(`[data-request-to-order="${requestId}"]`),
   ).toBeVisible();
+  // Com quem está e a pendência "Criar o pedido da consulta" (dono,
+  // 16/12/2026; docs/INQUIRY_ORDER.md, "Criar pedido nas Pendências").
+  await expect(
+    page.locator(`[data-request-order-who="${requestId}"]`),
+  ).toBeVisible();
+  await page.goto("/app/tasks");
+  await expect(
+    page.locator(
+      `[data-task-row] a[href="/app/supplier-requests/${requestId}/order"]`,
+    ),
+  ).not.toHaveCount(0);
   // Pedido da consulta (dono, 29/11/2026; docs/INQUIRY_ORDER.md): a Consulta
   // conta os itens cadastrados e, com tudo decidido, leva à conferência.
   await page.goto(requestUrl);

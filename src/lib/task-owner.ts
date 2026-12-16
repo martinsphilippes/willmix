@@ -136,6 +136,9 @@ export function kindGate(
       return { action: "sampling.validate" };
     case "supplier_request":
       return { action: "supplierRequest.decide" };
+    // Criar o pedido da consulta: quem gera o pedido de compra.
+    case "inquiry_order":
+      return { action: "purchaseOrder.generate" };
     case "production_follow":
     case "sku_inspection":
       return COMPRAS;
