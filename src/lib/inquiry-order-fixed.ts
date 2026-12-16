@@ -85,3 +85,35 @@ export function portFromAnswer(
     null
   );
 }
+
+/** Quem abriu a tela pode ser o comprador do pedido? */
+export interface BuyerCheck {
+  ok: boolean;
+  /** `no_code`: sem código de vendedor; `not_buyer`: não é Comprador. */
+  reason: "no_code" | "not_buyer" | null;
+}
+
+/**
+ * Só um Comprador cria o pedido, e ele é o comprador do pedido (dono,
+ * 16/12/2026; docs/INQUIRY_ORDER.md, seção 18): o código de vendedor do login
+ * tem de ser de um vendedor ativo do Sankhya do tipo Comprador (os analistas
+ * e assistentes de compras). Sem a lista do Sankhya (modo de teste, carga
+ * ainda não feita), vale a função Comprador do portal. O administrador não
+ * é exceção.
+ */
+export function buyerCheck(input: {
+  sellerCode: string | null | undefined;
+  hasBuyerFunction: boolean;
+  sankhyaBuyers: readonly string[];
+}): BuyerCheck {
+  const code = String(input.sellerCode ?? "").trim();
+  if (input.sankhyaBuyers.length) {
+    if (!code) return { ok: false, reason: "no_code" };
+    return input.sankhyaBuyers.includes(code)
+      ? { ok: true, reason: null }
+      : { ok: false, reason: "not_buyer" };
+  }
+  return input.hasBuyerFunction
+    ? { ok: true, reason: null }
+    : { ok: false, reason: "not_buyer" };
+}

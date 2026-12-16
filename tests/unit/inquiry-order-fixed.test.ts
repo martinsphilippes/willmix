@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_BROKER_TERMS,
   brokerForProducts,
+  buyerCheck,
   parseBrokerTerms,
   portFromAnswer,
 } from "@/lib/inquiry-order-fixed";
@@ -61,5 +62,36 @@ describe("porto da resposta na consulta", () => {
   it("fora da lista ou vazio: nulo", () => {
     expect(portFromAnswer("Xiamen", ports)).toBeNull();
     expect(portFromAnswer(null, ports)).toBeNull();
+  });
+});
+
+describe("só um Comprador cria o pedido (dono, 16/12/2026)", () => {
+  it("com a lista do Sankhya: o código de vendedor de um Comprador", () => {
+    const sankhyaBuyers = ["740", "656"];
+    expect(
+      buyerCheck({ sellerCode: "740", hasBuyerFunction: false, sankhyaBuyers }),
+    ).toEqual({ ok: true, reason: null });
+    expect(
+      buyerCheck({ sellerCode: "4", hasBuyerFunction: true, sankhyaBuyers }),
+    ).toEqual({ ok: false, reason: "not_buyer" });
+    expect(
+      buyerCheck({ sellerCode: null, hasBuyerFunction: true, sankhyaBuyers }),
+    ).toEqual({ ok: false, reason: "no_code" });
+  });
+  it("sem a lista do Sankhya: a função Comprador do portal", () => {
+    expect(
+      buyerCheck({
+        sellerCode: null,
+        hasBuyerFunction: true,
+        sankhyaBuyers: [],
+      }),
+    ).toEqual({ ok: true, reason: null });
+    expect(
+      buyerCheck({
+        sellerCode: "1",
+        hasBuyerFunction: false,
+        sankhyaBuyers: [],
+      }),
+    ).toEqual({ ok: false, reason: "not_buyer" });
   });
 });

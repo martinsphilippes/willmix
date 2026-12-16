@@ -824,17 +824,19 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(cartonsCell).not.toHaveText(cartonsBefore ?? "");
   await qtyInput.fill(agreedQty);
   await expect(cartonsCell).toHaveText(cartonsBefore ?? "");
-  // Dados do pedido e rascunho (dono, 01/12/2026): o que foi digitado fica
-  // na consulta, e a lista das encerradas abre o rascunho.
-  // Despachante fixo pela regra das Configurações (dono, 16/12/2026): copo
-  // de vidro não está na lista, vai o padrão (80).
+  // Dados do pedido fixos (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seções
+  // 17 e 18): nada se digita. Copo de vidro não está na regra do despachante:
+  // vai o padrão (80). O administrador não é Comprador e não cria o pedido.
   await expect(
     page.locator('[data-inquiry-order-fixed-field="broker"] dd'),
   ).toHaveAttribute("data-inquiry-order-fixed-code", "80");
+  await expect(page.locator("[data-inquiry-order-form] input")).toHaveCount(0);
   await expect(
-    page.locator('[data-inquiry-order-term="brokerCode"]'),
-  ).toHaveCount(0);
-  await page.fill('input[name="t_note"]', `Rascunho ${TAG}`);
+    page.locator("[data-inquiry-order-buyer-blocked]"),
+  ).toBeVisible();
+  await expect(page.locator("[data-inquiry-order-submit]")).toBeDisabled();
+  // O rascunho guarda os itens e as quantidades; a lista das encerradas
+  // abre o rascunho.
   await page.click("[data-inquiry-order-save-draft]");
   await page.waitForURL(/[?&]draft=saved/);
   await expect(page.locator("[data-inquiry-order-draft]")).toBeVisible();
@@ -844,11 +846,18 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(draftButton).toHaveText("Abrir rascunho do pedido");
   await draftButton.click();
   await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
-  await expect(page.locator('input[name="t_note"]')).toHaveValue(
-    `Rascunho ${TAG}`,
+  const orderPageUrl = page.url();
+  // O Comprador cria o pedido (seção 18).
+  await login(page, "operador@wellmix.com");
+  await page.goto(orderPageUrl);
+  await expect(page.locator("[data-inquiry-order-buyer-blocked]")).toHaveCount(
+    0,
   );
   // O embarque da entrega, para achar o pedido no calendário adiante.
-  const etd = await page.locator('input[name="d_etd_1"]').inputValue();
+  const etd =
+    (await page
+      .locator('[data-inquiry-order-delivery="1"]')
+      .getAttribute("data-inquiry-order-etd")) ?? "";
   // Ocupação mínima para criar o pedido (dono, 07/12/2026;
   // docs/INQUIRY_ORDER.md, seção 14): a quantidade que enche o container, e o
   // "Criar assim mesmo" passa o aviso de 98% a 100%.
@@ -864,7 +873,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
   await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(1);
   await expect(page.locator("[data-inquiry-order-line]")).toHaveCount(0);
-  await createdNotice.getByRole("link", { name: "Abrir o pedido" }).click();
+  const createdHref = await createdNotice
+    .getByRole("link", { name: "Abrir o pedido" })
+    .getAttribute("href");
+  // De volta ao administrador para o resto do caminho.
+  await login(page, "admin@wellmix.com");
+  await page.goto(createdHref!);
   await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   await expect(
     // Fase 5e: o selo do pedido mostra o marco atual (não a etapa).

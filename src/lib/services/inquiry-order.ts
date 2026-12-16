@@ -28,7 +28,6 @@ import {
   buildImportNote,
   IMPORT_ORDER_FIXED,
   defaultTerms,
-  mergeTerms,
   missingTerms,
   portalNoteDocOf,
   portalNoteKey,
@@ -41,8 +40,10 @@ import { fxRateOf } from "@/lib/fx-convert";
 import { getSettings } from "@/lib/settings";
 import {
   brokerForProducts,
+  buyerCheck,
   parseBrokerTerms,
   portFromAnswer,
+  type BuyerCheck,
 } from "@/lib/inquiry-order-fixed";
 import { audit } from "./audit";
 import {
@@ -128,8 +129,13 @@ export interface InquiryOrderView {
   termsFromLast: boolean;
   /** Condição, porto e despachante fixos (dono, 16/12/2026; seção 17). */
   fixed: InquiryOrderFixed;
+  /** Quem abriu a tela pode ser o comprador do pedido (seção 18)? */
+  buyer: BuyerCheck & { code: string; name: string };
   /** Nomes dos códigos, para a tela sugerir (o que o portal já tem). */
-  options: Record<"buyers" | "payments" | "brokers" | "ports", CodeOption[]>;
+  options: Record<
+    "buyers" | "payments" | "brokers" | "ports" | "purchasers",
+    CodeOption[]
+  >;
 }
 
 export interface CodeOption {
@@ -187,6 +193,18 @@ async function codeOptions(): Promise<InquiryOrderView["options"]> {
     buyers: sort(
       sellers
         .filter((x) => x.active !== false)
+        .map((x) => ({ code: x.code, name: x.name })),
+    ),
+    // Os Compradores do Sankhya (tipo de vendedor "Comprador"; seção 18).
+    purchasers: sort(
+      sellers
+        .filter(
+          (x) =>
+            x.active !== false &&
+            String(x.type ?? "")
+              .trim()
+              .toLowerCase() === "comprador",
+        )
         .map((x) => ({ code: x.code, name: x.name })),
     ),
     payments: sort(
@@ -467,25 +485,30 @@ export async function inquiryOrderView(
     codParc ? preferredSupplierPayment(codParc) : null,
     answeredPorts(rows),
   ]);
-  const orderRate = fx ? fxRateOf(sankhya.currency, fx.rates) : null;
-  const originRateBrl =
-    fx && originCurrency ? fxRateOf(originCurrency, fx.rates) : null;
+  // Moeda do pedido = a negociada com o fornecedor, com a taxa do dia em R$
+  // (dono, 16/12/2026; seção 18): a de origem é a mesma, com taxa 1.
+  const orderCurrency = originCurrency ?? sankhya.currency;
+  const orderRate = fx ? fxRateOf(orderCurrency, fx.rates) : null;
+  // Tipo de importação: Trading encomenda só com encomenda de Vendas TS;
+  // o resto, Normal. Reposição: só a que nasceu de uma Reposição.
+  const fromTs = demands.some(
+    (d) => d.origin !== "replenishment" && d.orderTerms?.operationType === "ts",
+  );
   const base = defaultTerms({
     today: new Date().toISOString().slice(0, 10),
     roundDates: (sample?.request.schedule?.items ?? []).map(
       (i) => i.expectedAt,
     ),
     leadTimeDays: sample?.leadTimeDays ?? null,
-    originCurrency,
-    orderCurrency: sankhya.currency,
+    originCurrency: orderCurrency,
+    orderCurrency,
     fxRate: orderRate,
-    originRate: orderRate && originRateBrl ? originRateBrl / orderRate : null,
+    originRate: 1,
     incoterm: sample?.incoterm ?? null,
     replenishment:
       demands.length > 0 && demands.every((d) => d.origin === "replenishment"),
-    customerOrder:
-      demands.length > 0 && demands.some((d) => d.origin !== "replenishment"),
-    // Comprador: quem abriu a tela (dono, 16/12/2026).
+    customerOrder: fromTs,
+    // Comprador: quem abriu a tela (dono, 16/12/2026), e só um Comprador.
     buyerCode: user.sellerCode?.trim() || null,
     // Condição, porto e despachante: fixos, por cima (seção 17).
     paymentCode: null,
@@ -498,14 +521,23 @@ export async function inquiryOrderView(
     answeredPorts: ports,
     lastPortCode: last?.portCode || null,
   });
-  const merged = withFixed(mergeTerms(base, draft?.terms), fixed);
+  // Nada dos dados do pedido se digita (dono, 16/12/2026; seção 18): o
+  // rascunho guarda só os itens marcados e as quantidades.
+  const terms = withFixed(base, fixed);
   return {
-    // Quem abre a tela é o comprador, também sobre o rascunho (sem código no
-    // login, fica o do rascunho, se houver).
-    terms: base.buyerCode ? { ...merged, buyerCode: base.buyerCode } : merged,
+    terms,
     draft,
     termsFromLast: !!last,
     fixed,
+    buyer: {
+      ...buyerCheck({
+        sellerCode: user.sellerCode,
+        hasBuyerFunction: (user.functions ?? []).includes("buyer"),
+        sankhyaBuyers: options.purchasers.map((o) => o.code),
+      }),
+      code: terms.buyerCode,
+      name: options.buyers.find((o) => o.code === terms.buyerCode)?.name ?? "",
+    },
     options,
     anchor,
     supplier: detail.supplier,
@@ -1458,7 +1490,12 @@ export async function confirmInquiryOrder(
     lastPortCode: view.fixed.inputs.lastPortCode,
   });
   // A moeda de origem é a do preço negociado, nunca a digitada.
-  const merged = withFixed(mergeTerms(view.terms, terms), fixed);
+  // Nada se digita (seção 18): os dados do pedido são os da tela, com o
+  // despachante pelos itens deste pedido.
+  void terms;
+  if (!view.buyer.ok)
+    throw new PurchaseOrderError(`inquiry_order_buyer_${view.buyer.reason}`);
+  const merged = withFixed(view.terms, fixed);
   if (view.sankhya.on) {
     if (!fixed.payment)
       throw new PurchaseOrderError("inquiry_order_supplier_payment");
