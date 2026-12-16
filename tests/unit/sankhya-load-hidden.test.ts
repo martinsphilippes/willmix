@@ -45,7 +45,7 @@ describe("pedidos da carga do Sankhya ocultos", () => {
     const ids = (await store.list("orders")).map((o) => o.id);
     expect(ids).toContain(portalOrderId);
     expect(ids).not.toContain("snk-t999");
-    const cols = await store.listColumns("orders", ["status"]);
+    const cols = await store.listColumns!("orders", ["status"]);
     expect(cols.map((o) => o.id)).not.toContain("snk-t999");
     expect(cols.every((o) => !("orderId" in o))).toBe(true);
     expect((await store.list("containers")).map((c) => c.id)).not.toContain(
