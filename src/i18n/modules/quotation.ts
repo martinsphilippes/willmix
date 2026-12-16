@@ -8,25 +8,25 @@
  */
 export const pt = {
   "quotation.close": "Fechar",
-  "quotation.list.title": "Consulta",
+  "quotation.list.title": "Pre-order",
   "quotation.list.subtitle":
-    "Todas as consultas com os fornecedores: as que saíram de um book, de uma encomenda ou de uma reposição. A negociação acontece dentro da consulta, até escolher o fornecedor do pedido.",
-  "quotation.list.count": "{n} consultas · {products} produtos distintos",
-  "quotation.list.empty": "Nenhuma consulta ainda.",
+    "Todas as Pre-orders com os fornecedores: as que saíram de um book, de uma encomenda ou de uma reposição. A negociação acontece dentro da Pre-order, até escolher o fornecedor do pedido.",
+  "quotation.list.count": "{n} Pre-orders · {products} produtos distintos",
+  "quotation.list.empty": "Nenhuma Pre-order ainda.",
   "quotation.list.suppliers": "{n} fornecedores",
   "quotation.tabs.open": "Em andamento",
   "quotation.tabs.closed": "Encerradas",
   "quotation.tabs.invites": "Convites de book",
-  "quotation.tabs.emptyOpen": "Nenhuma consulta em andamento.",
-  "quotation.tabs.emptyClosed": "Nenhuma consulta encerrada ainda.",
+  "quotation.tabs.emptyOpen": "Nenhuma Pre-order em andamento.",
+  "quotation.tabs.emptyClosed": "Nenhuma Pre-order encerrada ainda.",
   "quotation.col.origin": "Origem",
   "quotation.origin.book": "Book",
   "quotation.origin.order": "Encomenda",
   "quotation.origin.replenishment": "Reposição",
-  "quotation.detail.title": "Consulta nº {n}",
-  "quotation.detail.back": "Voltar às consultas",
-  "quotation.item.product": "Produto da consulta",
-  "quotation.item.open": "Abrir o produto na consulta",
+  "quotation.detail.title": "Pre-order nº {n}",
+  "quotation.detail.back": "Voltar às Pre-orders",
+  "quotation.item.product": "Produto da Pre-order",
+  "quotation.item.open": "Abrir o produto na Pre-order",
   "quotation.board.hint":
     "Marque os fornecedores que vão receber a contraproposta do bloco ao lado. Os ícones de cada linha abrem a conversa e a sequência de propostas e contrapropostas com aquele fornecedor.",
   "quotation.board.col.select": "Receber a contraproposta",
@@ -43,7 +43,7 @@ export const pt = {
   "quotation.board.chatTitle": "Conversa · {name}",
   "quotation.board.history": "Ver propostas e contrapropostas de {name}",
   "quotation.board.historyTitle": "Propostas e contrapropostas · {name}",
-  "quotation.board.open": "Abrir a consulta de {name}",
+  "quotation.board.open": "Abrir a Pre-order de {name}",
   "quotation.counter.title": "Devolver com contraproposta",
   "quotation.counter.hint":
     "Vai para os fornecedores marcados no quadro comparativo. Comentário obrigatório e ao menos um valor.",
@@ -53,18 +53,18 @@ export const pt = {
     "Nenhum fornecedor pode receber contraproposta agora: é preciso ter respondido e não ter outra contraproposta esperando a resposta dele.",
   "quotation.counter.sent": "Contraproposta enviada a {n} fornecedor(es).",
   "quotation.history.answer": "Proposta do fornecedor",
-  "quotation.history.decline": "O fornecedor recusou a consulta",
+  "quotation.history.decline": "O fornecedor recusou a Pre-order",
   "quotation.history.proposal": "Contraproposta da Wellmix",
   "quotation.history.empty": "Nenhuma proposta ainda.",
   "quotation.error.quote_counter_none":
     "Marque ao menos um fornecedor no quadro comparativo.",
   "quotation.error.quote_counter_not_answered":
-    "A contraproposta só vai para quem já respondeu a consulta.",
+    "A contraproposta só vai para quem já respondeu a Pre-order.",
   "quotation.notify.counter.subject":
-    "Consulta nº {n}: a Wellmix devolveu com contraproposta",
+    "Pre-order nº {n}: a Wellmix devolveu com contraproposta",
   "quotation.notify.counter.body":
-    "Produto: {product}. Abra a consulta, veja a contraproposta e corrija a sua resposta.",
-  "quotation.notify.message.subject": "Consulta nº {n}: nova mensagem",
+    "Produto: {product}. Abra a Pre-order, veja a contraproposta e corrija a sua resposta.",
+  "quotation.notify.message.subject": "Pre-order nº {n}: nova mensagem",
   "quotation.supplier.title": "Negociação com a Wellmix",
   "quotation.supplier.counter": "Contraproposta da Wellmix para {product}",
   "quotation.supplier.counterHint":
@@ -74,7 +74,7 @@ export const pt = {
   "sampling.intro.earlySupplier":
     "Você já pode enviar as fotos e os vídeos da amostra deste item (feita em impressora 3D: detalhes, medidas, encaixes), sem esperar a decisão da Wellmix. A amostra física não é enviada.",
   "sampling.intro.earlyWellmix":
-    "O fornecedor já pode enviar a amostra enquanto a consulta corre. Quando ele enviar, confira e aprove, ou reprove com o motivo para ele mandar de novo.",
+    "O fornecedor já pode enviar a amostra enquanto a Pre-order corre. Quando ele enviar, confira e aprove, ou reprove com o motivo para ele mandar de novo.",
   "quoteSampling.col": "Amostra",
   "quoteSampling.skipped": "Dispensada",
   "quoteSampling.skippedHint":
@@ -99,9 +99,10 @@ export const pt = {
   "quoteSampling.notice.rejected":
     "Amostra reprovada; o fornecedor foi avisado.",
   "quoteSampling.notify.submitted.subject":
-    "Consulta nº {n}: amostra de {product} enviada",
-  "quoteSampling.notify.approved.subject": "Consulta nº {n}: amostra aprovada",
-  "quoteSampling.notify.rejected.subject": "Consulta nº {n}: amostra reprovada",
+    "Pre-order nº {n}: amostra de {product} enviada",
+  "quoteSampling.notify.approved.subject": "Pre-order nº {n}: amostra aprovada",
+  "quoteSampling.notify.rejected.subject":
+    "Pre-order nº {n}: amostra reprovada",
   "quote.error.quote_winner_sampling":
     "A amostra deste fornecedor ainda não foi aprovada: só vence quem tem a amostra aprovada ou é conhecido do produto.",
   "quote.error.sampling_not_open": "Não há amostragem para este produto.",

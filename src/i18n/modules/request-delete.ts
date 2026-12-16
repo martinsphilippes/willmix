@@ -9,10 +9,10 @@ export const pt = {
   "reqDelete.selected": "{n} selecionada(s)",
   "reqDelete.deleteSelected": "Excluir selecionadas",
   "reqDelete.confirmMany":
-    "Excluir {n} solicitação(ões)? Elas saem da lista e as consultas em aberto são encerradas.",
+    "Excluir {n} solicitação(ões)? Elas saem da lista e as Pre-orders em aberto são encerradas.",
   "reqDelete.delete": "Excluir solicitação",
   "reqDelete.confirmOne":
-    "Excluir esta solicitação? Ela sai da lista e as consultas em aberto são encerradas.",
+    "Excluir esta solicitação? Ela sai da lista e as Pre-orders em aberto são encerradas.",
   "reqDelete.ordered":
     "Já virou pedido: não pode ser excluída aqui (o pedido continua).",
   "reqDelete.done": "{n} solicitação(ões) excluída(s).",

@@ -9,30 +9,30 @@
  */
 export const pt = {
   "autoQuote.notify.sent.subject":
-    "Consulta nº {quote} aberta sozinha: encomenda nº {n} · {customer}",
+    "Pre-order nº {quote} aberta sozinha: encomenda nº {n} · {customer}",
   "autoQuote.notify.sent.body":
     "{customer}, {products} produto(s). Convites enviados a {sent} parceiro(s): o fornecedor da última compra e os parceiros da família.",
   "autoQuote.notify.sent.bodyOut":
     '{customer}, {products} produto(s). Convites enviados a {sent} parceiro(s); {out} ficaram de fora (sem login ativo, inativos ou sem a tela de cotações). Regularize e use "Tentar de novo".',
   "autoQuote.notify.empty.subject":
-    "Consulta nº {quote} aberta sem convite: encomenda nº {n} · {customer}",
+    "Pre-order nº {quote} aberta sem convite: encomenda nº {n} · {customer}",
   "autoQuote.notify.empty.body":
     '{products} produto(s). Nenhum fornecedor da família pôde receber: {out} sem login ativo, inativos ou sem a tela de cotações. Gere os logins e use "Tentar de novo", ou convide outros na cotação.',
   "autoQuote.notify.empty.bodyNone":
-    "{products} produto(s). Não há fornecedor da última compra nem parceiro da família, do grupo ou do produto: convide os fornecedores na consulta.",
+    "{products} produto(s). Não há fornecedor da última compra nem parceiro da família, do grupo ou do produto: convide os fornecedores na Pre-order.",
   "autoQuote.notify.queued.subject": "Encomenda nº {n}: escolha a estratégia",
   "autoQuote.notify.queued.body":
-    "{customer}, {products} produto(s). A consulta não saiu sozinha: {reason}",
+    "{customer}, {products} produto(s). A Pre-order não saiu sozinha: {reason}",
   "autoQuote.reason.strategy_whole_request":
     "a solicitação tem outros produtos na fila; envie todos juntos.",
   "autoQuote.reason.other":
-    "erro ao abrir a consulta; escolha a estratégia na tela.",
+    "erro ao abrir a Pre-order; escolha a estratégia na tela.",
   "strategy.send.byAuto":
-    "Envio automático em {date}: a encomenda virou consulta sozinha",
-  "reqSend.sentAuto": "Virou consulta sozinha em {date}",
-  "autoQuote.settings.label": "Encomenda vira consulta sozinha",
+    "Envio automático em {date}: a encomenda virou Pre-order sozinha",
+  "reqSend.sentAuto": "Virou Pre-order sozinha em {date}",
+  "autoQuote.settings.label": "Encomenda vira Pre-order sozinha",
   "autoQuote.settings.hint":
-    "Sim: a encomenda (aberta pelo cliente ou confirmada por ele) vira consulta na hora para o fornecedor da última compra e os parceiros da família, sem a Estratégia de compra. Não: espera na Estratégia.",
+    "Sim: a encomenda (aberta pelo cliente ou confirmada por ele) vira Pre-order na hora para o fornecedor da última compra e os parceiros da família, sem a Estratégia de compra. Não: espera na Estratégia.",
   "reminders.settings.sankhya": "Lembrete dos pedidos que vêm do Sankhya",
   "reminders.settings.sankhyaHint":
     "Não (padrão): os pedidos que vieram da carga do Sankhya não geram lembrete de prazo; os que nascem no portal seguem gerando. Sim: entram no lembrete diário como qualquer outro, um aviso por pessoa por dia.",

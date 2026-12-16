@@ -6,16 +6,16 @@
  */
 export const pt = {
   "nav.partnerBooks": "Books",
-  "nav.customerRequests": "Consultas",
+  "nav.customerRequests": "Pre-orders",
   "partnerBooks.title": "Books",
-  "customerRequests.title": "Consultas",
+  "customerRequests.title": "Pre-orders",
   "customerRequests.subtitle":
     "Tudo o que a Wellmix pediu a você numa tabela só: os convites para enviar um book, as solicitações sobre os itens dos seus books e as consultas de compra.",
   "customerRequests.col.kind": "Tipo",
   "customerRequests.kind.invite": "Convite de book",
   "customerRequests.kind.request": "Solicitação",
   "customerRequests.due": "Prazo {date}",
-  "customerRequests.count": "{n} consulta(s), {products} produto(s)",
+  "customerRequests.count": "{n} Pre-order(s), {products} produto(s)",
 };
 
 export const en: Record<keyof typeof pt, string> = {

@@ -7,9 +7,9 @@
 export const pt = {
   "consultaTerms.title": "Mudar preço",
   "consultaTerms.hint":
-    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por peça. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha) ou no botão Containers e programações da consulta.",
+    "Até o produto entrar no pedido da Pre-order, a Wellmix pode mudar o preço por peça. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha) ou no botão Containers e programações da Pre-order.",
   "consultaTerms.hintPacks":
-    "Até o produto entrar no pedido da consulta, a Wellmix pode mudar o preço por embalagem. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha) ou no botão Containers e programações da consulta.",
+    "Até o produto entrar no pedido da Pre-order, a Wellmix pode mudar o preço por embalagem. A programação e a quantidade de cada cor mudam na Seleção (Rever a escolha) ou no botão Containers e programações da Pre-order.",
   "consultaTerms.again":
     "O fornecedor já respondeu. Ao gravar, a resposta dele fica no Histórico e o item volta para ele responder de novo (também o aprovado).",
   "consultaTerms.price": "Preço por peça",
@@ -19,22 +19,22 @@ export const pt = {
   "consultaTerms.save": "Gravar e avisar o fornecedor",
   "consultaTerms.saving": "Gravando…",
   "consultaTerms.saved": "Preço gravado. O fornecedor foi avisado.",
-  "consultaTerms.notify.subject": "Consulta nº {n}: a Wellmix mudou o item",
+  "consultaTerms.notify.subject": "Pre-order nº {n}: a Wellmix mudou o item",
   "consultaTerms.notify.body":
-    "A Wellmix mudou a programação ou o preço do item {code} da consulta nº {n}. Confira antes de responder.",
+    "A Wellmix mudou a programação ou o preço do item {code} da Pre-order nº {n}. Confira antes de responder.",
   "consultaTerms.notify.bodyAgain":
-    "A Wellmix mudou a programação ou o preço do item {code} da consulta nº {n}. Responda de novo com as condições para o que mudou.",
+    "A Wellmix mudou a programação ou o preço do item {code} da Pre-order nº {n}. Responda de novo com as condições para o que mudou.",
   "consultaTerms.selection.notice":
-    "Esta escolha já está na Consulta nº {n}. Gravar de novo atualiza os itens dela: o que mudar volta para o fornecedor responder, a variação trocada fica no mesmo item, a combinação que sair sem outra no lugar fica Cancelada e a nova entra na mesma consulta.",
+    "Esta escolha já está na Pre-order nº {n}. Gravar de novo atualiza os itens dela: o que mudar volta para o fornecedor responder, a variação trocada fica no mesmo item, a combinação que sair sem outra no lugar fica Cancelada e a nova entra na mesma Pre-order.",
   "consultaTerms.selection.revised":
-    "Consulta atualizada pela revisão da Seleção: {updated} item(ns) mudaram, {opened} entraram e {cancelled} foram cancelados.",
+    "Pre-order atualizada pela revisão da Seleção: {updated} item(ns) mudaram, {opened} entraram e {cancelled} foram cancelados.",
   "supplierRequests.timeline.terms": "A Wellmix mudou a programação ou o preço",
   "supplierRequests.error.supplier_request_terms_ordered":
-    "Este produto já entrou no pedido de compra da consulta: a programação e o preço não mudam mais aqui.",
+    "Este produto já entrou no pedido de compra da Pre-order: a programação e o preço não mudam mais aqui.",
   "supplierRequests.error.supplier_request_terms_closed":
     "Este item está cancelado ou recusado: a programação e o preço não mudam mais.",
   "supplierRequests.error.selection_group_ordered":
-    "Esta escolha já virou pedido de compra na consulta: não dá mais para refazer.",
+    "Esta escolha já virou pedido de compra na Pre-order: não dá mais para refazer.",
 };
 
 export const en: Record<keyof typeof pt, string> = {

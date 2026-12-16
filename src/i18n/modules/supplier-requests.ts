@@ -154,13 +154,13 @@ export const pt = {
   "supplierRequests.col.quantity": "Quantidade",
   "supplierRequests.col.answer": "Resposta",
   "supplierRequests.col.createdAt": "Aberta em",
-  "jointConsulta.title": "Consulta conjunta nº {n}",
+  "jointConsulta.title": "Pre-order conjunta nº {n}",
   "jointConsulta.hint":
-    "A consulta (que depois vira o pedido) é do Supplier e da família do book. Ao gravar a escolha, este item entra nela, junto com os produtos abaixo, até ela virar pedido. A Composição de containers soma o item em escolha com eles.",
+    "A Pre-order (que depois vira o pedido) é do Supplier e da família do book. Ao gravar a escolha, este item entra nela, junto com os produtos abaixo, até ela virar pedido. A Composição de containers soma o item em escolha com eles.",
   "jointConsulta.none":
-    "Nenhuma consulta aberta deste Supplier e família: o item abre uma consulta nova.",
+    "Nenhuma Pre-order aberta deste Supplier e família: o item abre uma Pre-order nova.",
   "jointConsulta.open": "Abrir",
-  "jointConsulta.product": "Produto na consulta",
+  "jointConsulta.product": "Produto na Pre-order",
   "jointConsulta.situation": "Situação",
   "jointConsulta.pieces": "Peças",
   "jointConsulta.cartons": "Caixas",

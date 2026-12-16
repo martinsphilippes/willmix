@@ -176,7 +176,7 @@ export const pt = {
   "settings.error.booking_max_items_invalid":
     "Itens por importação de book: um número inteiro de 1 a 1000.",
   "sheetImport.error.booking_items_too_many":
-    "O book tem itens demais para uma importação: o máximo é {n} (somando as planilhas). Divida em mais de um book ou peça ao administrador para aumentar em Configurações → Book e consulta.",
+    "O book tem itens demais para uma importação: o máximo é {n} (somando as planilhas). Divida em mais de um book ou peça ao administrador para aumentar em Configurações → Book e Pre-order.",
   "settings.error.booking_lock_sla_invalid":
     "Prazo do book travado: de 0,25 a 240 horas.",
   "bookingLots.col.itemType": "Tipo de item",

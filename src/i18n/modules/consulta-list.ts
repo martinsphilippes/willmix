@@ -4,7 +4,7 @@
  * Consultas"). Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "consultaList.col.number": "Nº da consulta",
+  "consultaList.col.number": "Nº da Pre-order",
   "consultaList.col.openedAt": "Aberta em",
   "consultaList.col.family": "Família",
   "consultaList.col.book": "Book",
@@ -15,7 +15,7 @@ export const pt = {
   "consultaList.col.cbm": "Total CBM",
   "consultaList.col.value": "Valor total",
   "consultaList.hint.items":
-    "Itens vivos da consulta (cada variação e embalagem é um item); cancelados e recusados ficam de fora.",
+    "Itens vivos da Pre-order (cada variação e embalagem é um item); cancelados e recusados ficam de fora.",
   "consultaList.hint.rounds":
     "Programações pelas datas: a mesma data em vários itens é uma programação só.",
   "consultaList.hint.etd": "Data da primeira e da última programação.",

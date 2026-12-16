@@ -28,7 +28,7 @@ export const pt = {
     "Você tem outra seleção em andamento: conclua ou cancele aquela antes.",
   "bookFamily.label": "Família do produto",
   "bookFamily.hint":
-    "Grupo de produto (família) dos itens do book. Obrigatória para fechar; na consulta, sugere os fornecedores da família.",
+    "Grupo de produto (família) dos itens do book. Obrigatória para fechar; na Pre-order, sugere os fornecedores da família.",
   "bookFamily.choose": "Escolha a família",
   "bookFamily.save": "Gravar família",
   "bookFamily.option": "{name} · código {code}",

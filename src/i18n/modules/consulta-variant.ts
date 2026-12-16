@@ -7,7 +7,7 @@
 export const pt = {
   "consultaVariant.title": "Mudar variação e arte",
   "consultaVariant.hint":
-    "Até o produto entrar no pedido da consulta, a Wellmix pode trocar a variação (ex.: a fábrica não consegue a cor e a Wellmix pergunta por outra) e a arte no mesmo item, sem cancelar. A conversa e o histórico seguem.",
+    "Até o produto entrar no pedido da Pre-order, a Wellmix pode trocar a variação (ex.: a fábrica não consegue a cor e a Wellmix pergunta por outra) e a arte no mesmo item, sem cancelar. A conversa e o histórico seguem.",
   "consultaVariant.variation": "Variação",
   "consultaVariant.art": "Arte nova",
   "consultaVariant.artCurrent": "Arte atual",
@@ -15,12 +15,12 @@ export const pt = {
   "consultaVariant.saved":
     "Variação e arte gravadas. O fornecedor foi avisado.",
   "supplierRequests.error.supplier_request_variant_taken":
-    "Outro item deste produto na consulta já tem esta variação.",
-  "consultaCancelled.tabs": "Itens da consulta",
+    "Outro item deste produto na Pre-order já tem esta variação.",
+  "consultaCancelled.tabs": "Itens da Pre-order",
   "consultaCancelled.tab.items": "Itens",
   "consultaCancelled.tab.cancelled": "Cancelados",
   "consultaContainers.button": "Containers e programações",
-  "consultaContainers.title": "Containers e programações da consulta",
+  "consultaContainers.title": "Containers e programações da Pre-order",
   "consultaContainers.close": "Fechar",
   "consultaContainers.product": "Produto",
   "consultaContainers.roundN": "Programação {n}",
@@ -33,7 +33,7 @@ export const pt = {
   "consultaContainers.locked":
     "Não muda aqui (cores divididas na Seleção, pedido ou item fechado).",
   "consultaContainers.hint":
-    "O preenchimento de cada container em cada programação com os produtos da consulta (os cancelados ficam de fora).",
+    "O preenchimento de cada container em cada programação com os produtos da Pre-order (os cancelados ficam de fora).",
   "consultaContainers.hintEdit":
     "Ajuste as caixas master de cada produto em cada programação (ou, na coluna “% do container”, o percentual da linha, que vale igual para todas as programações do produto) para encher os containers; a composição abaixo acompanha. Ao gravar, cada item mudado volta para o fornecedor responder, e a escolha da Seleção acompanha.",
   "consultaContainers.unchanged": "Nada mudou ainda.",

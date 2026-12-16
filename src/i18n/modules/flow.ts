@@ -159,7 +159,7 @@ export const pt = {
     "Confira os itens e envie o book para a Wellmix conferir",
   "flow.books.draft.title": "Book nº {n} em rascunho",
   "flow.books.draft.detail": "Confira o book e feche para a análise ({name})",
-  "flow.inquiryOrder.title": "Criar pedido da consulta nº {n}",
+  "flow.inquiryOrder.title": "Criar pedido da Pre-order nº {n}",
   "flow.inquiryOrder.detail":
     "Todos os itens decididos e cadastrados ({items} prontos): confira e crie o pedido",
   "flow.receiving.title": "Recebimento do pedido #{n}",
@@ -179,7 +179,7 @@ export const pt = {
   "nav.group.newProduct": "Backlog",
   "nav.entry": "Entrada",
   "nav.entry.book": "Book",
-  "nav.quotation": "Consulta",
+  "nav.quotation": "Pre-order",
   "nav.group.order": "Pedido",
   "nav.group.arrival": "Entrega",
   "nav.group.sales": "Vendas",
@@ -233,12 +233,12 @@ export const pt = {
   "flow.step.new-product.purchase-quotes": "Consulta de compra",
   "flow.help.new-product.purchase-quotes":
     "Consulta de preço aberta pelo sistema com os fornecedores das linhas, 24 h para cada um responder; o Comprador escolhe e a Diretoria de compras aprova.",
-  "flow.step.new-product.negotiations": "Consulta",
+  "flow.step.new-product.negotiations": "Pre-order",
   "flow.help.new-product.negotiations":
-    "Consulta com os fornecedores: convites, respostas, quadro comparativo, negociação e amostragem até o fornecedor do pedido.",
+    "Pre-order com os fornecedores: convites, respostas, quadro comparativo, negociação e amostragem até o fornecedor do pedido.",
   "flow.step.new-product.registration": "Cadastrar produto",
   "flow.help.new-product.registration":
-    "O produto do book aprovado na consulta ganha o cadastro do Sankhya, já preenchido com o que o processo juntou, e vai ao Sankhya pela API.",
+    "O produto do book aprovado na Pre-order ganha o cadastro do Sankhya, já preenchido com o que o processo juntou, e vai ao Sankhya pela API.",
   "flow.step.order.orders": "Pedidos",
   "flow.help.order.orders":
     "Pedidos de compra: confirmação, programação de compra e ficha do pedido.",

@@ -60,15 +60,15 @@ export const pt = {
   "packing.option.perCarton": "{n} por caixa",
   "packing.mix": "Mix de cores",
   "packing.mixHint":
-    "Cores sortidas na mesma embalagem: uma imagem por embalagem. Cada variação continua sendo uma consulta.",
+    "Cores sortidas na mesma embalagem: uma imagem por embalagem. Cada variação continua sendo uma Pre-order.",
   "packing.variation.add": "Variação",
   "packing.variation.placeholder": "Nome da variação (ex.: Preto fosco)",
   "packing.variation.remove": "Tirar esta variação",
   "packing.variation.custom": "digitada",
   "packing.variation.repeat": "Variação repetida.",
   "packing.variations.hint":
-    "Uma linha por variação (as cores do Book e as digitadas) e uma coluna por embalagem. Cada combinação vira uma consulta separada. As caixas saem da divisão igual; digite as de uma combinação para mudar só ela.",
-  "packing.count": "{n} combinação(ões): {n} consulta(s) ao gravar",
+    "Uma linha por variação (as cores do Book e as digitadas) e uma coluna por embalagem. Cada combinação vira uma Pre-order separada. As caixas saem da divisão igual; digite as de uma combinação para mudar só ela.",
+  "packing.count": "{n} combinação(ões): {n} Pre-order(s) ao gravar",
   "packing.cell.cartonsOf": "Caixas de {combo}",
   "packing.cell.units": "{n} emb.",
   "packing.cell.pieces": "{n} pç",
@@ -88,7 +88,7 @@ export const pt = {
   "packing.price.error": "Digite o preço só com números (ex.: 10,80).",
   "packing.pantone.col": "Pantone",
   "packing.pantone.hint":
-    "Pantone da variação: o Supplier vê na Consulta e vai para o Pantone do produto no Cadastrar produto.",
+    "Pantone da variação: o Supplier vê na Pre-order e vai para o Pantone do produto no Cadastrar produto.",
   "packing.pantone.of": "Pantone de {variation}",
   "packing.pantone.placeholder": "Ex.: 286 C",
   "packing.display.label": "Peças no display",
@@ -117,7 +117,7 @@ export const pt = {
     "Embalagem com {n} peças ({m} embalagens por caixa)",
   "supplierRequests.variant.mix": "Mix de cores",
   "supplierRequests.variant.unitsNote":
-    "Nesta consulta, a quantidade, o mínimo, o preço e a caixa contam embalagens: 1 embalagem = {n} peças.",
+    "Nesta Pre-order, a quantidade, o mínimo, o preço e a caixa contam embalagens: 1 embalagem = {n} peças.",
   "supplierRequests.variant.art": "Arte de exemplo do SKU",
   "supplierRequests.variant.artHint":
     "Imagem de exemplo enviada pela Wellmix: mostra o SKU que está sendo considerado, não é foto de amostra.",

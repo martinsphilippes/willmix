@@ -100,7 +100,8 @@ export const zh: typeof pt = {
   "pm.map.menu.parallel": "并行",
   "pm.map.menu.noItem": "无菜单项",
   "pm.map.menu.unusedTitle": "没有地图步骤的菜单项（{n}）",
-  "pm.map.menu.unusedIntro": "没有任何地图步骤指向的菜单页面：概览、基础数据、面板和设置。",
+  "pm.map.menu.unusedIntro":
+    "没有任何地图步骤指向的菜单页面：概览、基础数据、面板和设置。",
   "pm.map.status.done": "已满足",
   "pm.map.status.partial": "部分",
   "pm.map.status.todo": "缺少",

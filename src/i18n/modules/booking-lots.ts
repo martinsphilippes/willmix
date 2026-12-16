@@ -245,7 +245,7 @@ export const pt = {
   "bookingLots.video.missing":
     "Este book exige o vídeo de cada item: faltam {n}. Sem eles, o book não é enviado nem fechado.",
   "bookingLots.error.booking_video_required":
-    "Falta o vídeo de algum item: este book exige o vídeo de cada item (Configurações → Book e consulta).",
+    "Falta o vídeo de algum item: este book exige o vídeo de cada item (Configurações → Book e Pre-order).",
   "bookingLots.settings.videoRequired":
     "Vídeo obrigatório em cada item do book",
   "bookingLots.settings.videoRequiredHint":
@@ -301,7 +301,7 @@ export const pt = {
   "bookingLots.partner.title": "Fornecedor",
   "bookingLots.partner.supplier": "Sem Supplier",
   "bookingLots.partner.hint":
-    "O Supplier: as consultas dos itens deste book vão para ele, e o book só fecha com ele e com o login dele. A fábrica só age com autorização da Wellmix.",
+    "O Supplier: as Pre-orders dos itens deste book vão para ele, e o book só fecha com ele e com o login dele. A fábrica só age com autorização da Wellmix.",
   "bookingLots.partner.search": "Digite para buscar o fornecedor",
   "bookingLots.partner.noMatch": "Nenhum fornecedor encontrado",
   "bookingLots.error.booking_partner_invalid":

@@ -33,7 +33,7 @@ export const pt = {
   "reqBatch.title": "Solicitação com {n} produtos",
   "reqBatch.count": "{n} produtos",
   "reqBatch.pageHint":
-    "Os produtos foram pedidos juntos. Cada um segue com a própria consulta, fornecedor e pedido: abra um produto para ver os detalhes.",
+    "Os produtos foram pedidos juntos. Cada um segue com a própria Pre-order, fornecedor e pedido: abra um produto para ver os detalhes.",
   "reqBatch.viewBatch": "Ver o lote completo",
   "reqBatch.selectBatch": "Selecionar os produtos do lote",
   "reqBatch.deleteAll": "Excluir o lote",
@@ -52,7 +52,7 @@ export const pt = {
   "requests.numberShort": "Nº",
   "requests.numbered": "Solicitação nº {n}",
   "reqBatch.titleNumbered": "Solicitação nº {number} · {n} produtos",
-  "reqBatch.quotes": "Consultas",
+  "reqBatch.quotes": "Pre-orders",
   "reqBatch.quotesCount": "{answered} de {invited} responderam",
   "reqBatch.rfqTitle": "Abrir RFQ do lote",
   "reqBatch.rfqWholeBatch": "Abrir a RFQ do lote inteiro ({n} produtos) →",
