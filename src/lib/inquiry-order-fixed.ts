@@ -90,51 +90,39 @@ export function portFromAnswer(
 export interface BuyerCheck {
   ok: boolean;
   /**
-   * `no_code`: sem código de vendedor; `not_buyer`: não é Analista nem
-   * Assistente de compras; `not_registrant`: outra pessoa cadastrou os
-   * produtos da Pre-order (seção 18.4).
+   * `not_buyer`: não é Analista nem Assistente de compras;
+   * `not_registrant`: outra pessoa cadastrou os produtos da Pre-order
+   * (seção 18.4).
    */
-  reason:
-    "no_code" | "not_buyer" | "not_registrant" | "registrant_no_code" | null;
+  reason: "not_buyer" | "not_registrant" | null;
 }
 
 /**
- * Só quem compra cria o pedido, e é o comprador dele (dono, 16/12/2026;
- * docs/INQUIRY_ORDER.md, seções 18 e 18.3): a função Analista de compras ou
- * Assistente de compras no portal (os cargos do Sankhya) e, com o envio ao
- * Sankhya ligado, o código de vendedor na ficha (o CODVEND do pedido). O
- * administrador não é exceção.
+ * Só quem compra cria o pedido (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+ * seções 18, 18.3, 18.4 e 18.6): quem cadastrou os produtos da Pre-order,
+ * com a função Analista de compras ou Assistente de compras, ou o
+ * administrador. O código de vendedor do Sankhya na ficha não é exigido
+ * (técnico do Sankhya e dono, 16/12/2026; seção 18.7): com ele, vai no
+ * `CODVEND`; sem ele, o pedido vai sem vendedor.
  */
 export function buyerCheck(input: {
-  sellerCode: string | null | undefined;
   hasBuyerFunction: boolean;
-  codeRequired: boolean;
   /** Quem cadastrou os produtos da Pre-order (nulo: ninguém ainda). */
   registrantId?: string | null;
   userId?: string;
   /** O administrador também cria, com a analista de quem cadastrou (18.6). */
   isAdmin?: boolean;
-  /** Código de vendedor de quem cadastrou (o CODVEND do pedido). */
-  registrantCode?: string | null;
 }): BuyerCheck {
-  const blank = (v: string | null | undefined) => !String(v ?? "").trim();
   if (input.registrantId) {
     const own = input.registrantId === input.userId;
     // Quem cria é quem cadastrou, ou o administrador (dono, 16/12/2026;
-    // seções 18.4 e 18.6); o pedido leva sempre o código de quem cadastrou.
+    // seções 18.4 e 18.6).
     if (!own && !input.isAdmin) return { ok: false, reason: "not_registrant" };
     if (own && !input.hasBuyerFunction)
       return { ok: false, reason: "not_buyer" };
-    if (
-      input.codeRequired &&
-      blank(own ? input.sellerCode : input.registrantCode)
-    )
-      return { ok: false, reason: own ? "no_code" : "registrant_no_code" };
     return { ok: true, reason: null };
   }
   if (!input.hasBuyerFunction) return { ok: false, reason: "not_buyer" };
-  if (input.codeRequired && blank(input.sellerCode))
-    return { ok: false, reason: "no_code" };
   return { ok: true, reason: null };
 }
 

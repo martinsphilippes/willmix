@@ -11,10 +11,6 @@ export const pt = {
     "Com o despachante dos termos, o importador é esta trading (código de parceiro no Sankhya, vai em AD_TRADECHINA); com o padrão, a WELLMIX - SC.",
   "inquiryOrder.form.plusChargeLabel": "Plus charge",
   "inquiryOrder.terms.importerTrading": "{name} (trading, pelo despachante)",
-  "inquiryOrder.buyer.registrant_no_code":
-    "{name} cadastrou os produtos desta Pre-order e é a analista do pedido, mas não tem o código de vendedor do Sankhya na ficha (Equipe).",
-  "inquiryOrder.error.inquiry_order_buyer_registrant_no_code":
-    "O pedido não foi criado: quem cadastrou os produtos (a analista do pedido) não tem o código de vendedor do Sankhya na ficha.",
   "inquiryOrder.form.hintFixed":
     "O que o pedido de importação leva ao Sankhya além dos itens. Nada aqui se digita: tudo vem da Pre-order, das Configurações e do cadastro do fornecedor no Sankhya. O rascunho guarda os itens marcados e as quantidades.",
   "inquiryOrder.form.deliveriesFixed":
@@ -23,12 +19,10 @@ export const pt = {
     "EXW: sem valor no cadastro do fornecedor; o Sankhya preenche com o que tiver",
   "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (só no EXW)",
-  "inquiryOrder.buyer.no_code":
-    "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele no Sankhya. Seu login não tem o código de vendedor do Sankhya: peça ao administrador para preenchê-lo na sua ficha (Equipe).",
+  "inquiryOrder.buyer.withoutCode":
+    "{name} (sem código de vendedor: o pedido vai sem vendedor no Sankhya)",
   "inquiryOrder.buyer.not_buyer":
     "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele. Seu login não tem nenhuma dessas funções (Equipe → Funções e acessos).",
-  "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "O pedido não foi criado: só o Analista ou o Assistente de compras com o código de vendedor do Sankhya na ficha cria o pedido.",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
     "O pedido não foi criado: só o Analista ou o Assistente de compras cria o pedido.",
   "inquiryOrder.fixed.payment": "Condição de pagamento",
@@ -236,10 +230,6 @@ export const en: Record<keyof typeof pt, string> = {
     "With the broker of the terms, the importer is this trading company (partner code in Sankhya, sent in AD_TRADECHINA); with the default, WELLMIX - SC.",
   "inquiryOrder.form.plusChargeLabel": "Plus charge",
   "inquiryOrder.terms.importerTrading": "{name} (trading, by the broker)",
-  "inquiryOrder.buyer.registrant_no_code":
-    "{name} registered this Pre-order's products and is the order's analyst, but has no Sankhya seller code on their profile (Team).",
-  "inquiryOrder.error.inquiry_order_buyer_registrant_no_code":
-    "The order was not created: whoever registered the products (the order's analyst) has no Sankhya seller code on their profile.",
   "inquiryOrder.form.hintFixed":
     "What the import order carries to Sankhya besides the items. Nothing here is typed: everything comes from the Pre-order, the Settings and the supplier's record in Sankhya. The draft keeps the checked items and the quantities.",
   "inquiryOrder.form.deliveriesFixed":
@@ -248,12 +238,10 @@ export const en: Record<keyof typeof pt, string> = {
     "EXW: no value on the supplier's record; Sankhya fills in whatever it has",
   "inquiryOrder.form.plusCharge": "plus charge {value}",
   "inquiryOrder.form.commissionNotExw": "— (EXW only)",
-  "inquiryOrder.buyer.no_code":
-    "Only the Purchasing analyst or assistant creates the order, and is its buyer in Sankhya. Your login has no Sankhya seller code: ask the administrator to fill it in on your profile (Team).",
+  "inquiryOrder.buyer.withoutCode":
+    "{name} (no seller code: the order goes to Sankhya without a seller)",
   "inquiryOrder.buyer.not_buyer":
     "Only the Purchasing analyst or assistant creates the order, and is its buyer. Your login has neither function (Team → Functions and access).",
-  "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "The order was not created: only the Purchasing analyst or assistant with the Sankhya seller code on their profile creates the order.",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
     "The order was not created: only the Purchasing analyst or assistant creates the order.",
   "inquiryOrder.fixed.payment": "Payment condition",
@@ -460,10 +448,6 @@ export const zh: Record<keyof typeof pt, string> = {
     "使用规则中的报关行时，进口商为此贸易商（Sankhya 合作伙伴代码，写入 AD_TRADECHINA）；使用默认报关行时为 WELLMIX - SC。",
   "inquiryOrder.form.plusChargeLabel": "附加费",
   "inquiryOrder.terms.importerTrading": "{name}（贸易商，按报关行）",
-  "inquiryOrder.buyer.registrant_no_code":
-    "{name} 登记了此咨询单的产品并是订单的采购分析员，但其资料中没有 Sankhya 销售员代码（团队）。",
-  "inquiryOrder.error.inquiry_order_buyer_registrant_no_code":
-    "订单未创建：登记产品的人（订单的采购分析员）资料中没有 Sankhya 销售员代码。",
   "inquiryOrder.form.hintFixed":
     "进口订单除产品外发送到 Sankhya 的内容。此处无需填写：全部来自咨询单、设置和 Sankhya 中的供应商档案。草稿保存所选产品和数量。",
   "inquiryOrder.form.deliveriesFixed":
@@ -472,12 +456,10 @@ export const zh: Record<keyof typeof pt, string> = {
     "EXW：供应商档案中没有此值；Sankhya 将按档案填写",
   "inquiryOrder.form.plusCharge": "附加费 {value}",
   "inquiryOrder.form.commissionNotExw": "—（仅 EXW）",
-  "inquiryOrder.buyer.no_code":
-    "只有采购分析员或采购助理可以创建订单，并作为 Sankhya 中订单的采购员。您的账号没有 Sankhya 销售员代码：请管理员在您的资料（团队）中填写。",
+  "inquiryOrder.buyer.withoutCode":
+    "{name}（无销售员代码：订单发送到 Sankhya 时不带销售员）",
   "inquiryOrder.buyer.not_buyer":
     "只有采购分析员或采购助理可以创建订单，并作为订单的采购员。您的账号没有这两个职能（团队 → 职能与权限）。",
-  "inquiryOrder.error.inquiry_order_buyer_no_code":
-    "订单未创建：只有资料中有 Sankhya 销售员代码的采购分析员或采购助理才能创建订单。",
   "inquiryOrder.error.inquiry_order_buyer_not_buyer":
     "订单未创建：只有采购分析员或采购助理才能创建订单。",
   "inquiryOrder.fixed.payment": "付款条件",

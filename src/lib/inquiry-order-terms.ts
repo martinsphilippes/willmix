@@ -141,7 +141,7 @@ export function defaultTerms(input: {
   /** A consulta veio de encomenda de Vendas TS (Trading encomenda). */
   customerOrder?: boolean;
   /** O comprador: quem abriu a tela (CODVEND do login; dono, 16/12/2026).
-   * Sem código, em branco (obrigatório para ir ao Sankhya). */
+   * Sem código, em branco: o pedido vai sem vendedor (seção 18.7). */
   buyerCode: string | null;
   /** Nulo: a condição é fixa, a preferencial do fornecedor no Sankhya, e
    * vai por cima (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção 17). */
@@ -252,7 +252,10 @@ export type TermField = (typeof TERM_FIELDS)[number];
 /** Campos que o Sankhya exige e ainda faltam (ou não servem). */
 export function missingTerms(terms: InquiryOrderTerms): TermField[] {
   const out: TermField[] = [];
-  if (!code(terms.buyerCode)) out.push("buyerCode");
+  // O código de vendedor não é obrigatório (técnico do Sankhya e dono,
+  // 16/12/2026; docs/INQUIRY_ORDER.md, seção 18.7): em branco, o pedido vai
+  // sem vendedor; preenchido, tem de ser código.
+  if (terms.buyerCode.trim() && !code(terms.buyerCode)) out.push("buyerCode");
   if (!code(terms.paymentCode)) out.push("paymentCode");
   if (rate(terms.fxRate) === null) out.push("fxRate");
   if (rate(terms.originRate) === null) out.push("originRate");
@@ -370,7 +373,8 @@ export function buildImportNote(input: {
       DTNEG: input.today,
       DTPREVENT: brDate(delivery.wellmixAt),
       CODPARC: input.supplierCode,
-      CODVEND: terms.buyerCode.trim(),
+      // Sem código de vendedor, vai sem CODVEND (seção 18.7).
+      ...(terms.buyerCode.trim() ? { CODVEND: terms.buyerCode.trim() } : {}),
       CODTIPVENDA: terms.paymentCode.trim(),
       CODPARCTRANSP: 0,
       CODVEICULO: 0,

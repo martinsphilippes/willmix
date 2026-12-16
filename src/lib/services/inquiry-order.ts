@@ -561,7 +561,9 @@ export async function inquiryOrderView(
       demands.length > 0 && demands.every((d) => d.origin === "replenishment"),
     customerOrder: fromTs,
     // Analista do pedido: quem cadastrou os produtos, também quando o
-    // administrador cria (seção 18.6); sem ninguém, quem abriu a tela.
+    // administrador cria (seção 18.6); sem ninguém, quem abriu a tela. Sem
+    // código de vendedor na ficha, em branco: o pedido vai sem CODVEND
+    // (seção 18.7).
     buyerCode:
       (registrantUser ? registrantUser.sellerCode : user.sellerCode)?.trim() ||
       null,
@@ -589,15 +591,12 @@ export async function inquiryOrderView(
     fixed,
     buyer: {
       ...buyerCheck({
-        sellerCode: user.sellerCode,
         hasBuyerFunction: (user.functions ?? []).some((f) =>
           PURCHASING_FUNCTIONS.includes(f),
         ),
-        codeRequired: sankhya.on,
         registrantId: registrant,
         userId: user.id,
         isAdmin: isAdmin(user),
-        registrantCode: registrantUser?.sellerCode ?? null,
       }),
       code: terms.buyerCode,
       name: options.buyers.find((o) => o.code === terms.buyerCode)?.name ?? "",

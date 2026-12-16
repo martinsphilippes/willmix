@@ -67,35 +67,29 @@ describe("porto da resposta na consulta", () => {
 });
 
 describe("só Analista ou Assistente de compras cria o pedido (dono, 16/12/2026)", () => {
-  it("a função de compras e, com o Sankhya ligado, o código de vendedor", () => {
+  it("a função de compras; o código de vendedor não é exigido (seção 18.7)", () => {
+    expect(buyerCheck({ hasBuyerFunction: true })).toEqual({
+      ok: true,
+      reason: null,
+    });
+    expect(buyerCheck({ hasBuyerFunction: false })).toEqual({
+      ok: false,
+      reason: "not_buyer",
+    });
+  });
+  it("quem cadastrou cria, ou o administrador; outra pessoa não", () => {
     expect(
-      buyerCheck({
-        sellerCode: "650",
-        hasBuyerFunction: true,
-        codeRequired: true,
-      }),
+      buyerCheck({ hasBuyerFunction: true, registrantId: "u1", userId: "u1" }),
     ).toEqual({ ok: true, reason: null });
     expect(
-      buyerCheck({
-        sellerCode: null,
-        hasBuyerFunction: true,
-        codeRequired: true,
-      }),
-    ).toEqual({ ok: false, reason: "no_code" });
+      buyerCheck({ hasBuyerFunction: true, registrantId: "u1", userId: "u2" }),
+    ).toEqual({ ok: false, reason: "not_registrant" });
     expect(
       buyerCheck({
-        sellerCode: "4",
         hasBuyerFunction: false,
-        codeRequired: true,
-      }),
-    ).toEqual({ ok: false, reason: "not_buyer" });
-  });
-  it("sem o Sankhya ligado, basta a função", () => {
-    expect(
-      buyerCheck({
-        sellerCode: null,
-        hasBuyerFunction: true,
-        codeRequired: false,
+        registrantId: "u1",
+        userId: "adm",
+        isAdmin: true,
       }),
     ).toEqual({ ok: true, reason: null });
   });

@@ -89,11 +89,10 @@ describe("dados do pedido de importação", () => {
         paymentCode: "1",
       }).importType,
     ).toBe("T");
-    expect(missingTerms(t)).toEqual([
+    // Sem código de vendedor, o pedido vai sem vendedor (seção 18.7).
+    expect(missingTerms(t)).toEqual(["paymentCode", "fxRate", "incoterm"]);
+    expect(missingTerms({ ...base(), buyerCode: "abc" })).toEqual([
       "buyerCode",
-      "paymentCode",
-      "fxRate",
-      "incoterm",
     ]);
     // Despachante e porto não são obrigatórios, mas têm de ser código.
     expect(missingTerms({ ...t, brokerCode: "abc" })).toContain("brokerCode");
@@ -165,6 +164,14 @@ describe("dados do pedido de importação", () => {
     });
     expect(parent.header).not.toHaveProperty("AD_NUNOTAPAI");
     expect(parent.header).not.toHaveProperty("AD_TRACKID");
+    // Sem código de vendedor, vai sem CODVEND (seção 18.7).
+    expect(
+      buildImportNote({
+        ...input,
+        terms: { ...terms, buyerCode: "" },
+        parentNunota: null,
+      }).header,
+    ).not.toHaveProperty("CODVEND");
     // Plus charge e comissão só no EXW (técnico do Sankhya, 16/12/2026).
     expect(parent.header).not.toHaveProperty("AD_PLUSCHARGE");
     const exw = buildImportNote({
