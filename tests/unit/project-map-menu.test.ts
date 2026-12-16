@@ -42,7 +42,7 @@ describe("Passos do Mapa no menu", () => {
     expect(missing).toEqual([]);
     // O caminho mostra o grupo e o subgrupo.
     expect(menu.find((m) => m.href === "/app/booking")?.path).toBe(
-      "Backlog › Entrada › Book",
+      "Backlog › Compras › Book",
     );
     // Passo sem item tem a nota que explica.
     for (const [id, link] of Object.entries(MAP_MENU))

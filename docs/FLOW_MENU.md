@@ -423,3 +423,8 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 
 - **Reposição e Encomendas** contam as solicitações (o lote, não cada produto) Solicitadas e ainda sem estratégia de compra, para quem abre as telas (`entryWaitingCounts`, `src/lib/services/entry-counts.ts`, no layout). Antes, para quem escolhe a estratégia (o administrador também), elas só contavam em Estratégia de compra, por produto, e a Entrada ficava sem número.
 - **Book:** os books em rascunho contam para o dono do book e, todos, para quem supervisiona os books (o administrador também; `flowBookCasesFor`). Antes, só para o dono (os 136 rascunhos da carga eram do login que importou).
+
+## Compras e Trade Sales no menu (dono, 16/12/2026)
+
+- No Backlog, o subgrupo "Entrada" passou a se chamar **Compras** (Purchasing, 采购), com Book e Reposição.
+- Encomendas saiu de lá e desceu para o grupo **Vendas**, no alto, com o nome **Trade Sales** (`nav.tradeSales`, `TRADE_SALES_HREF` em `src/lib/nav.ts`). A tela, o endereço (`/app/requests`), o contador do passo e quem vê não mudaram; o título da página segue "Encomendas".

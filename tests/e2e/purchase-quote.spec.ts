@@ -580,7 +580,7 @@ test("cotação unificada: quadro comparativo do produto, contraproposta em mass
     await serveUtilities(page, id);
 
   await login(page, "operador@wellmix.com");
-  // Menu: a seção Cotação com "Entrada" (Book, Reposição e Encomendas) e um
+  // Menu: a seção Cotação com "Compras" (Book e Reposição) e um
   // item só para a cotação.
   await page.goto("/app/purchase-strategy");
   const sidebar = page.locator("[data-sidebar]");
@@ -588,8 +588,14 @@ test("cotação unificada: quadro comparativo do produto, contraproposta em mass
   await expect(entry).toBeVisible();
   if ((await entry.getAttribute("aria-expanded")) !== "true")
     await entry.click();
-  for (const href of ["/app/booking", "/app/replenishment", "/app/requests"])
+  for (const href of ["/app/booking", "/app/replenishment"])
     await expect(sidebar.locator(`[data-nav-link="${href}"]`)).toBeVisible();
+  // Encomendas desceu para Vendas como "Trade Sales" (dono, 16/12/2026).
+  const sales = sidebar.locator('[data-nav-group="Vendas"]');
+  await sales.locator("button").first().click();
+  await expect(sales.locator('[data-nav-link="/app/requests"]')).toContainText(
+    "Trade Sales",
+  );
   await expect(
     sidebar.locator('[data-nav-link="/app/supplier-requests"]'),
   ).toBeVisible();
