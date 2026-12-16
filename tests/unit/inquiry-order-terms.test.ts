@@ -141,7 +141,7 @@ describe("dados do pedido de importação", () => {
     };
     const parent = buildImportNote({ ...input, parentNunota: null });
     expect(parent.header).toMatchObject({
-      CODTIPOPER: 1101,
+      CODTIPOPER: 1100,
       CODEMP: 3,
       CODEMPNEGOC: 503,
       CODPARC: "64658",

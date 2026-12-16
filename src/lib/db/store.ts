@@ -37,6 +37,12 @@ export interface ListOptions<T> {
    * por pedido, `{ facts: ["order", "reqs"] }` em vez dos ~2,7 kB de cada um.
    */
   jsonKeys?: { [C in keyof T & string]?: readonly string[] };
+  /**
+   * Inclui as linhas da carga dos pedidos do Sankhya, ocultas enquanto o
+   * de-para da situação não existe (`sankhyaLoadOrdersHidden`,
+   * src/lib/sankhya-origin.ts). Só a própria carga e a limpeza usam.
+   */
+  includeSankhyaLoad?: boolean;
 }
 
 /** As colunas JSON da linha só com as chaves de `jsonKeys` (ausente: nula). */

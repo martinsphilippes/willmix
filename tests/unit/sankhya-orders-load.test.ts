@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
+// A carga dos pedidos está pausada no portal (dono, 15/12/2026); aqui se
+// testa a carga em si.
+process.env.SANKHYA_LOAD_ORDERS = "on";
+
 /*
  * Carga real dos pedidos de compra do Sankhya a partir do ensaio
  * (docs/SANKHYA_INTEGRACAO.md, seção 9, etapa 5): pedido por cadeia sem

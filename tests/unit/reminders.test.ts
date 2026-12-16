@@ -1,6 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { withTempStore } from "./setup";
 
+// A carga dos pedidos está pausada no portal (dono, 15/12/2026); aqui se
+// testa a carga em si.
+process.env.SANKHYA_LOAD_ORDERS = "on";
+
 /*
  * Lembrete de prazo (job diário): marco vencido (order_milestones, fase 5c)
  * com item obrigatório pendente avisa o responsável e marca o envio no

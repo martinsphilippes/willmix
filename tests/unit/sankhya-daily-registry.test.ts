@@ -1,6 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { withTempStore } from "./setup";
 
+// A carga dos pedidos está pausada no portal (dono, 15/12/2026); aqui se
+// testa a carga em si.
+process.env.SANKHYA_LOAD_ORDERS = "on";
+
 /*
  * Rodada diária do Sankhya, os cadastros (02/12/2026; docs/SANKHYA.md,
  * "Rodada diária"): começa recarregando os cadastros pela fila do servidor,
@@ -172,6 +176,23 @@ describe("rodada diária do Sankhya: cadastros e encadeamento", () => {
     );
     // Nenhum aviso: nada falhou.
     expect(await alerts()).toEqual([]);
+  });
+
+  it("pedidos do Sankhya pausados (dono, 15/12/2026): a rodada fecha nos cadastros", async () => {
+    delete process.env.SANKHYA_LOAD_ORDERS;
+    try {
+      await daily.startSankhyaDaily();
+      await drainQueue();
+      const state = await daily.tickSankhyaDaily();
+      expect(state.phase).toBe("done");
+      expect(state.lastResult).toBeNull();
+      expect(state.registry?.finishedAt).toBeTruthy();
+      // Sem cópia das views de compra nem ensaio.
+      expect((await q.getServerLoad()).active).toBe(false);
+      expect(projection).not.toHaveBeenCalled();
+    } finally {
+      process.env.SANKHYA_LOAD_ORDERS = "on";
+    }
   });
 
   it("cadastro que falha fica de fora, avisa os administradores e os outros seguem", async () => {

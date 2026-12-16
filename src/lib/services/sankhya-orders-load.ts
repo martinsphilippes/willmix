@@ -40,6 +40,11 @@ import {
   type ProjectionShipment,
 } from "@/lib/integrations/sankhya-orders-plan";
 import { milestoneOfItem } from "@/lib/milestone-release";
+import { sankhyaLoadOrdersHidden } from "@/lib/sankhya-origin";
+
+/** Por que a carga dos pedidos não roda (aparece na tela da carga). */
+export const LOAD_PAUSED_REASON =
+  "carga dos pedidos pausada: o Sankhya marca a situação do pedido num campo próprio e o de-para com o portal ainda não existe (dono, 15/12/2026)";
 import {
   SANKHYA_SUPPLIER_TYPES,
   sankhyaSuppliersByCode,
@@ -993,6 +998,18 @@ export async function runOrdersLoadStep(
   options: { restart?: boolean; budgetMs?: number } = {},
 ): Promise<OrdersLoadProgress> {
   assertAdmin(user);
+  // Pedidos do Sankhya fora do portal até o de-para da situação (dono,
+  // 15/12/2026; src/lib/sankhya-origin.ts): a carga não cria nem atualiza.
+  if (sankhyaLoadOrdersHidden()) {
+    const at = new Date().toISOString();
+    return {
+      ...(await ordersLoadProgress(user)),
+      phase: "done",
+      lockUntil: null,
+      finishedAt: at,
+      skipped: [{ key: "—", reason: LOAD_PAUSED_REASON }],
+    };
+  }
   const store = getStore();
   let progress = await ordersLoadProgress(user);
   const lockMs = (options.budgetMs ?? STEP_BUDGET_MS) + 30_000;
