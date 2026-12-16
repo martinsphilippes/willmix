@@ -12,6 +12,7 @@ import {
 } from "@/lib/db";
 import {
   FOLLOWUP_DAYS,
+  functionKeys,
   type FollowupStatus,
   type ProductionMode,
   type SkuInspectionResult,
@@ -180,7 +181,12 @@ async function wellmixFor(order: Order, fns: string[]): Promise<string[]> {
   const ids = new Set<string>();
   if (order.ownerUserId) ids.add(order.ownerUserId);
   for (const u of team)
-    if ((u.functions ?? []).some((f) => fns.includes(f))) ids.add(u.id);
+    if (
+      (u.functions ?? []).some((f) =>
+        fns.flatMap((fn) => [...functionKeys(fn)]).includes(f),
+      )
+    )
+      ids.add(u.id);
   if (!ids.size) for (const u of team.filter(isAdmin)) ids.add(u.id);
   return [...ids];
 }

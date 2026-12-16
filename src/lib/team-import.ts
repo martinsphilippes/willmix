@@ -181,6 +181,12 @@ const RULES: Rule[] = [
     functions: ["sales"],
     sure: true,
   },
+  // Assistente de compras e Analista de compras (dono, 16/12/2026).
+  {
+    match: /\bassistente de compras\b/,
+    functions: ["purchasing_assistant"],
+    sure: true,
+  },
   { match: /\bcompras\b/, functions: ["buyer"], sure: true },
   {
     match: /\bplanejamento\b/,

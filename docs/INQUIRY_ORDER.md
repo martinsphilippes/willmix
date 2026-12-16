@@ -369,4 +369,14 @@ Em toda "Composição de containers" (Nova solicitação, carrinho, Seleção, C
 
 ### 18.2 Compradores na Equipe (16/12/2026)
 
-A função Comprador saiu dos logins de teste "Comprador" e "Usuario" e do login do Well (administrador; Gerente no Sankhya). Gabriel Sousa (681) e Hellen Santos (641), Compradores no Sankhya, ainda não têm login no portal: o dono cria pela Equipe. Em discussão: trocar a função "Comprador" do portal pelas funções "Analista de compras" e "Assistente de compras", com os nomes do Sankhya.
+A função Comprador saiu dos logins de teste "Comprador" e "Usuario" e do login do Well (administrador; Gerente no Sankhya). Gabriel Sousa (681) e Hellen Santos (641), Compradores no Sankhya, ainda não têm login no portal: o dono cria pela Equipe. A troca da função está na seção 18.3.
+
+### 18.3 Analista de compras e Assistente de compras (dono, 16/12/2026; vale por cima da regra do Comprador da seção 18)
+
+Para o portal falar a língua do Sankhya, a função "Comprador" virou duas, com os nomes dos cargos de lá:
+
+- **Analista de compras**: a função de sempre, renomeada (a chave continua `buyer`; nada gravado muda).
+- **Assistente de compras** (`purchasing_assistant`): função nova, com as mesmas telas, ações e avisos do Analista. Sem configuração própria em Equipe → Funções e acessos, ela copia a do Analista, também o que o administrador mudou nele (`resolveFunctions`); quem procura a função de compras pelo código acha as duas (`functionKeys`, `PURCHASING_FUNCTIONS` em `src/lib/db/schema.ts`: avisos dos marcos, pendências da produção).
+- **Quem cria o pedido**: quem tem uma das duas funções e, com o envio ao Sankhya ligado, o código de vendedor na ficha (o CODVEND do pedido). Saiu a conferência pelo tipo "Comprador" do Sankhya. O administrador continua sem criar.
+- A importação da equipe sugere Assistente de compras para o cargo "Assistente de compras" e Analista para os outros cargos de compras.
+- Logins em 16/12/2026: Analistas Lucas Borges (740), Tamiris Crispim (656), Rute Aguiar (679) e Maria Luiza Wensel (sem código); Assistentes Joicy Fagundes (650) e Matheus Lazarte (sem código). Gabriel Sousa (681) e Hellen Santos (641) ainda sem login.

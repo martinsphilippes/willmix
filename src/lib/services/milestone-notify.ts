@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getStore, type Order, type User } from "@/lib/db";
+import { functionKeys } from "@/lib/db/schema";
 import { isHeld } from "@/lib/db/store";
 import { holdersOf } from "@/lib/auth/function-access";
 import { isAdmin } from "@/lib/auth/permissions";
@@ -50,7 +51,8 @@ async function targetsFor(
     const fn = FUNCTION_OF[who];
     if (fn) {
       for (const u of await team())
-        if (u.functions?.includes(fn)) userIds.add(u.id);
+        if (functionKeys(fn).some((k) => u.functions?.includes(k)))
+          userIds.add(u.id);
       continue;
     }
     switch (who) {

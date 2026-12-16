@@ -684,7 +684,12 @@ export const MESSAGE_MAX_LENGTH = 4000;
  * planeja, quem aprova. Um login pode ter várias. Admin faz tudo.
  */
 export const WELLMIX_FUNCTIONS = [
+  // Analista de compras (o antigo "Comprador"; a chave continua "buyer").
   "buyer",
+  // Assistente de compras (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção
+  // 18.3): os mesmos acessos, ações e avisos do Analista de compras; os
+  // nomes são os cargos do Sankhya.
+  "purchasing_assistant",
   "product_manager",
   "planner",
   "catalog",
@@ -702,6 +707,19 @@ export const WELLMIX_FUNCTIONS = [
   "sales",
 ] as const;
 export type WellmixFunction = (typeof WELLMIX_FUNCTIONS)[number];
+
+/** As funções de compras: Analista e Assistente de compras (seção 18.3). */
+export const PURCHASING_FUNCTIONS: readonly string[] = [
+  "buyer",
+  "purchasing_assistant",
+];
+
+/**
+ * A função pedida, com a de compras valendo pelas duas: quem procura
+ * "buyer" acha também o Assistente de compras.
+ */
+export const functionKeys = (fn: string): readonly string[] =>
+  fn === "buyer" ? PURCHASING_FUNCTIONS : [fn];
 
 /*
  * Produção (Fase C, docs/PRODUCTION.md): fornecedor fábrica ou trade, follow
