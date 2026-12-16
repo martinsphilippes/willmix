@@ -107,3 +107,13 @@ Pedido do dono: "o guia tem que poder responder perguntas de dia a dia dos usuá
 A IA pode buscar e ler mais trechos (`buscar` e `ler`, no servidor, até 4 rodadas), responde curto e com links para as telas do menu da pessoa, e termina com a linha `[[fontes: …]]`, que a rota tira do texto e vira a lista de fontes (`splitSources`, `src/lib/guide/chat.ts`). Links só para `/app…` ou `https` (`safeGuideHref`). A rota manda o andamento ("Procurando: …") e a resposta em linhas de JSON. Modelo: Sonnet 5.5, pela credencial da IA das Configurações.
 
 O que o chat **não** vê: pedidos, valores, clientes e cadastros além das Pendências; ele diz em que tela encontrar. Mesmas travas do Guia: só quem usa o Guia (403) e nunca com a prova final aberta (423 `exam_lock`).
+
+### 7.1 Modelo do chat (dono, 16/12/2026)
+
+Pedido do dono: "o guia que fica no bubble temos que poder escolher o modelo de IA dele ok? e adicionar o haiku tbm".
+
+- No rodapé do chat, ao lado do aviso, fica "Modelo:", com três opções: Opus 5.5 (mais preciso), Sonnet 5.5 (equilíbrio, o padrão) e Haiku 5.5 (mais rápido).
+- A escolha fica no navegador (`localStorage`, chave `wm-guide-model`) e vale para as próximas perguntas.
+- A rota recebe `model` (só os de `GUIDE_MODELS`) e usa esse modelo com a credencial da IA das Configurações.
+- Cada resposta mostra, ao lado do copiar, o modelo que respondeu. Na Vercel sem o modelo, o gateway usa outro, e é esse que aparece.
+- O Guia completo (Treinamento e o botão de expandir) já tinha o seletor "Modelo das respostas" com os mesmos três.

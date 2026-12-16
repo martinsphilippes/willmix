@@ -3,11 +3,15 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   GUIDE_CHAT_MAX_TEXT,
+  GUIDE_CHAT_DEFAULT_MODEL,
+  GUIDE_CHAT_MODEL_KEY,
   GUIDE_CHAT_PATH,
+  isGuideModel,
   safeGuideHref,
   type GuideChatEvent,
   type GuideChatSource,
 } from "@/lib/guide/chat";
+import { GUIDE_MODELS, type GuideModel } from "@/lib/guide";
 
 /*
  * O chat do balão do Guia Wellmix (dono, 16/12/2026; docs/GUIDE.md, "Chat do
@@ -33,6 +37,9 @@ export interface GuideChatLabels {
   copy: string;
   copied: string;
   disclaimer: string;
+  /** "Modelo" e o nome de cada um ("Haiku 5.5 · mais rápido"). */
+  model: string;
+  models: Record<GuideModel, string>;
   errors: Record<string, string>;
 }
 
@@ -40,6 +47,8 @@ interface ChatMessage {
   role: "user" | "assistant";
   text: string;
   sources?: GuideChatSource[];
+  /** O modelo que respondeu. */
+  model?: string;
   error?: boolean;
 }
 
@@ -369,6 +378,23 @@ function CopyButton({
   );
 }
 
+/** O modelo que respondeu, ao lado do copiar ("Haiku 5.5"). */
+function ModelTag({
+  id,
+  labels,
+}: {
+  id: string | undefined;
+  labels: GuideChatLabels;
+}) {
+  if (!id) return null;
+  const name = isGuideModel(id) ? labels.models[id].split(" · ")[0] : id;
+  return (
+    <span className="px-1 text-[11px] text-zinc-400" data-guide-answer-model>
+      {name}
+    </span>
+  );
+}
+
 export function GuideChat({
   labels,
   firstName,
@@ -386,6 +412,7 @@ export function GuideChat({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [model, setModel] = useState<GuideModel>(GUIDE_CHAT_DEFAULT_MODEL);
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const abort = useRef<AbortController | null>(null);
@@ -394,6 +421,12 @@ export function GuideChat({
     // A conversa da aba volta quando o balão monta (sessionStorage).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMessages(readStored());
+    try {
+      const m = window.localStorage.getItem(GUIDE_CHAT_MODEL_KEY);
+      if (isGuideModel(m)) setModel(m);
+    } catch {
+      /* sem armazenamento: fica o padrão */
+    }
   }, []);
 
   useEffect(() => {
@@ -449,6 +482,7 @@ export function GuideChat({
             .map((m) => ({ role: m.role, text: m.text })),
           path: window.location.pathname,
           title: document.title,
+          model,
         }),
       });
       if (!res.ok || !res.body) {
@@ -476,7 +510,12 @@ export function GuideChat({
           else if (ev.type === "answer") {
             update([
               ...base,
-              { role: "assistant", text: ev.text, sources: ev.sources },
+              {
+                role: "assistant",
+                text: ev.text,
+                sources: ev.sources,
+                model: ev.model,
+              },
             ]);
             return;
           } else if (ev.type === "error") {
@@ -612,9 +651,13 @@ export function GuideChat({
                       {m.sources?.length ? (
                         <Sources sources={m.sources} label={labels.sources}>
                           <CopyButton text={m.text} labels={labels} />
+                          <ModelTag id={m.model} labels={labels} />
                         </Sources>
                       ) : (
-                        <CopyButton text={m.text} labels={labels} />
+                        <span className="flex items-center gap-1">
+                          <CopyButton text={m.text} labels={labels} />
+                          <ModelTag id={m.model} labels={labels} />
+                        </span>
                       )}
                     </div>
                   ) : null}
@@ -679,9 +722,34 @@ export function GuideChat({
             <SendIcon />
           </button>
         </div>
-        <p className="mt-1.5 text-center text-[11px] text-zinc-400">
-          {labels.disclaimer}
-        </p>
+        <div className="mt-1.5 flex items-center justify-between gap-2 px-1 text-[11px] text-zinc-400">
+          <label className="flex items-center gap-1" data-guide-model>
+            <span>{labels.model}:</span>
+            <select
+              value={model}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!isGuideModel(v)) return;
+                setModel(v);
+                try {
+                  window.localStorage.setItem(GUIDE_CHAT_MODEL_KEY, v);
+                } catch {
+                  /* sem armazenamento: vale só nesta tela */
+                }
+              }}
+              aria-label={labels.model}
+              className="cursor-pointer rounded-md border-0 bg-transparent py-0 pl-1 pr-5 text-[11px] font-medium text-zinc-600 hover:bg-zinc-100 focus:ring-1 focus:ring-brand-200"
+              data-guide-model-select
+            >
+              {GUIDE_MODELS.map((m) => (
+                <option key={m} value={m}>
+                  {labels.models[m]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="truncate">{labels.disclaimer}</span>
+        </div>
       </form>
     </div>
   );

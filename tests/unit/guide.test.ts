@@ -241,3 +241,25 @@ describe("chat do balão", () => {
     expect(lines[0]).toContain("/a");
   });
 });
+
+/* Modelo do chat (dono, 16/12/2026): Opus, Sonnet ou Haiku 5.5. */
+describe("modelo do chat do balão", () => {
+  it("os três modelos, o Sonnet por padrão e o nome curto do que respondeu", async () => {
+    const { GUIDE_CHAT_DEFAULT_MODEL, isGuideModel, shortGuideModel } =
+      await import("@/lib/guide/chat");
+    expect(GUIDE_CHAT_DEFAULT_MODEL).toBe("claude-sonnet-5-5");
+    expect(isGuideModel("claude-haiku-5-5")).toBe(true);
+    expect(isGuideModel("claude-opus-5-5")).toBe(true);
+    expect(isGuideModel("gpt-4")).toBe(false);
+    expect(shortGuideModel("claude-haiku-5-5")).toBe("claude-haiku-5-5");
+    expect(shortGuideModel("anthropic/claude-haiku-5.5")).toBe(
+      "claude-haiku-5-5",
+    );
+    expect(shortGuideModel("outro")).toBeNull();
+  });
+  it("o nome de cada modelo nos três idiomas", () => {
+    for (const dict of [pt, en, zh])
+      for (const k of ["opus", "sonnet", "haiku"])
+        expect(dict[`guide.chat.model.${k}` as keyof typeof pt]).toBeTruthy();
+  });
+});

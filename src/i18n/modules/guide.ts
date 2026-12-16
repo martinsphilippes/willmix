@@ -29,6 +29,10 @@ export const pt = {
   "guide.chat.copy": "Copiar a resposta",
   "guide.chat.copied": "Copiado",
   "guide.chat.disclaimer": "O Guia pode errar. Confira nas fontes.",
+  "guide.chat.model": "Modelo",
+  "guide.chat.model.opus": "Opus 5.5 · mais preciso",
+  "guide.chat.model.sonnet": "Sonnet 5.5 · equilíbrio",
+  "guide.chat.model.haiku": "Haiku 5.5 · mais rápido",
   "guide.chat.error.default":
     "Não consegui responder agora. Tente de novo em instantes.",
   "guide.chat.error.exam_lock":
@@ -71,6 +75,10 @@ export const en: typeof pt = {
   "guide.chat.copy": "Copy the answer",
   "guide.chat.copied": "Copied",
   "guide.chat.disclaimer": "The Guide can make mistakes. Check the sources.",
+  "guide.chat.model": "Model",
+  "guide.chat.model.opus": "Opus 5.5 · most accurate",
+  "guide.chat.model.sonnet": "Sonnet 5.5 · balanced",
+  "guide.chat.model.haiku": "Haiku 5.5 · fastest",
   "guide.chat.error.default":
     "I couldn't answer right now. Try again in a moment.",
   "guide.chat.error.exam_lock":
@@ -112,6 +120,10 @@ export const zh: typeof pt = {
   "guide.chat.copy": "复制回答",
   "guide.chat.copied": "已复制",
   "guide.chat.disclaimer": "指南可能出错，请核对来源。",
+  "guide.chat.model": "模型",
+  "guide.chat.model.opus": "Opus 5.5 · 最精准",
+  "guide.chat.model.sonnet": "Sonnet 5.5 · 均衡",
+  "guide.chat.model.haiku": "Haiku 5.5 · 最快",
   "guide.chat.error.default": "暂时无法回答，请稍后再试。",
   "guide.chat.error.exam_lock": "培训期末考试进行期间，指南关闭。",
   "guide.chat.error.ai_off": "门户 AI 已关闭，请联系管理员。",
