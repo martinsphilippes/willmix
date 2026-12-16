@@ -1,7 +1,7 @@
 import "server-only";
 
 import { assertCan, can } from "@/lib/auth/function-access";
-import { assertWellmix, isWellmix } from "@/lib/auth/permissions";
+import { assertWellmix, isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { assertScreen, canOpen } from "@/lib/auth/screens";
 import {
   getStore,
@@ -137,7 +137,8 @@ export interface InquiryOrderView {
   buyer: BuyerCheck & {
     code: string;
     name: string;
-    /** Quem cadastrou os produtos (e cria o pedido), para o aviso. */
+    /** Quem cadastrou os produtos (o analista do pedido), para o aviso. */
+    registrantId: string | null;
     registrantName: string | null;
   };
   /** Nomes dos códigos, para a tela sugerir (o que o portal já tem). */
@@ -167,6 +168,12 @@ export interface InquiryOrderFixed {
    * Sankhya (seção 18.5); nulo nos outros incoterms.
    */
   exw: ExwCharges | null;
+  /**
+   * Importador pelo despachante (seção 18.6): a WELLMIX - SC (empresa do
+   * pedido) com o despachante padrão; a trading (AD_TRADECHINA) com o da
+   * regra.
+   */
+  importer: { kind: "company" | "trading"; code: string; name: string };
   /** Dados do fornecedor lidos para a regra (para o pedido e o envio). */
   inputs: {
     answeredPorts: string[];
@@ -297,9 +304,7 @@ async function lastSupplierTerms(codParc: string) {
  * `COND_PAGTO_PREFERENCIAL` na view de fornecedores, com o código da
  * `VW_AD_CONDPAGTO_IMPORT_WELL`). Vazia no cadastro ou com erro: nulo.
  */
-async function supplierRecord(
-  codParc: string,
-): Promise<{
+async function supplierRecord(codParc: string): Promise<{
   payment: CodeOption | null;
   row: Record<string, unknown> | null;
 }> {
@@ -354,6 +359,8 @@ async function fixedTerms(input: {
   supplierRow: Record<string, unknown> | null;
   /** Incoterm do pedido (o da Pre-order). */
   incoterm: string;
+  /** A empresa do pedido (WELLMIX - SC), o importador padrão. */
+  companyName?: string | null;
 }): Promise<InquiryOrderFixed> {
   const settings = await getSettings();
   const rule = {
@@ -367,6 +374,15 @@ async function fixedTerms(input: {
     i.request.item.description,
   ]);
   const broker = brokerForProducts(names, rule);
+  const tradeCode = String(settings.inquiryTradeChinaCode ?? "").trim();
+  const trading = broker.code === rule.matchCode && !!tradeCode;
+  const tradingParty = trading
+    ? (
+        await getStore()
+          .list("parties", { filter: { sankhyaCode: tradeCode } })
+          .catch(() => [])
+      )[0]
+    : null;
   const named = (list: CodeOption[], code: string): CodeOption =>
     list.find((o) => o.code === code) ?? { code, name: "" };
   let port: CodeOption | null = null;
@@ -394,6 +410,9 @@ async function fixedTerms(input: {
     broker: named(input.options.brokers, broker.code),
     brokerMatch: broker.matched,
     exw: exwCharges(input.supplierRow, input.incoterm),
+    importer: trading
+      ? { kind: "trading", code: tradeCode, name: tradingParty?.name ?? "" }
+      : { kind: "company", code: "", name: input.companyName ?? "" },
     inputs: {
       answeredPorts: input.answeredPorts,
       lastPortCode: input.lastPortCode,
@@ -422,6 +441,7 @@ const withFixed = (
     fixed.exw?.plusChargeCurrency != null
       ? String(fixed.exw.plusChargeCurrency)
       : "",
+  tradeChinaCode: fixed.importer.kind === "trading" ? fixed.importer.code : "",
 });
 
 /**
@@ -520,6 +540,12 @@ export async function inquiryOrderView(
   const fromTs = demands.some(
     (d) => d.origin !== "replenishment" && d.orderTerms?.operationType === "ts",
   );
+  // Quem cadastrou os produtos da Pre-order é a analista do pedido (a trava
+  // do cadastro; nas antigas, quem cadastrou o primeiro; seções 18.4 e 18.6).
+  const registrant = inquiryRegistrant(rows);
+  const registrantUser = registrant
+    ? await store.get("users", registrant).catch(() => null)
+    : null;
   const base = defaultTerms({
     today: new Date().toISOString().slice(0, 10),
     roundDates: (sample?.request.schedule?.items ?? []).map(
@@ -534,8 +560,11 @@ export async function inquiryOrderView(
     replenishment:
       demands.length > 0 && demands.every((d) => d.origin === "replenishment"),
     customerOrder: fromTs,
-    // Comprador: quem abriu a tela (dono, 16/12/2026), e só um Comprador.
-    buyerCode: user.sellerCode?.trim() || null,
+    // Analista do pedido: quem cadastrou os produtos, também quando o
+    // administrador cria (seção 18.6); sem ninguém, quem abriu a tela.
+    buyerCode:
+      (registrantUser ? registrantUser.sellerCode : user.sellerCode)?.trim() ||
+      null,
     // Condição, porto e despachante: fixos, por cima (seção 17).
     paymentCode: null,
     last,
@@ -547,14 +576,9 @@ export async function inquiryOrderView(
     answeredPorts: ports,
     supplierRow: record?.row ?? null,
     incoterm: base.incoterm,
+    companyName: customer?.name ?? null,
     lastPortCode: last?.portCode || null,
   });
-  // Quem cria o pedido é quem cadastrou os produtos (a trava do cadastro;
-  // nas antigas, quem cadastrou o primeiro; dono, 16/12/2026, seção 18.4).
-  const registrant = inquiryRegistrant(rows);
-  const registrantName = registrant
-    ? ((await store.get("users", registrant).catch(() => null))?.name ?? null)
-    : null;
   // Nada dos dados do pedido se digita (dono, 16/12/2026; seção 18): o
   // rascunho guarda só os itens marcados e as quantidades.
   const terms = withFixed(base, fixed);
@@ -572,10 +596,13 @@ export async function inquiryOrderView(
         codeRequired: sankhya.on,
         registrantId: registrant,
         userId: user.id,
+        isAdmin: isAdmin(user),
+        registrantCode: registrantUser?.sellerCode ?? null,
       }),
       code: terms.buyerCode,
       name: options.buyers.find((o) => o.code === terms.buyerCode)?.name ?? "",
-      registrantName,
+      registrantId: registrant,
+      registrantName: registrantUser?.name ?? null,
     },
     options,
     anchor,
@@ -1529,6 +1556,7 @@ export async function confirmInquiryOrder(
     lastPortCode: view.fixed.inputs.lastPortCode,
     supplierRow: view.fixed.inputs.supplierRow,
     incoterm: view.fixed.inputs.incoterm,
+    companyName: view.customer?.name ?? null,
   });
   // A moeda de origem é a do preço negociado, nunca a digitada.
   // Nada se digita (seção 18): os dados do pedido são os da tela, com o
@@ -1553,6 +1581,9 @@ export async function confirmInquiryOrder(
   // mantém fora da nota genérica, mesmo que a tela seja cortada no meio.
   const order = await createPurchaseOrder(user, lines, {
     importTerms: merged,
+    // A analista do pedido é quem cadastrou, também quando o administrador
+    // cria (seção 18.6).
+    ownerUserId: view.buyer.registrantId ?? user.id,
   });
   // Os pedidos filhos nascem no portal já na confirmação (dono, 01/12/2026),
   // em espera até a Preparação do pai; o documento de cada um vai agora.

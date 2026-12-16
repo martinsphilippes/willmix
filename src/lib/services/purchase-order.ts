@@ -162,6 +162,12 @@ export async function createPurchaseOrder(
     importTerms?: Order["importTerms"];
     /** Cópia de teste só do portal (docs/PRODUCT_REGISTRATION.md). */
     portalOnly?: boolean;
+    /**
+     * Responsável interno do pedido (o analista): quem cadastrou os produtos
+     * da Pre-order, mesmo quando o administrador cria (dono, 16/12/2026;
+     * docs/INQUIRY_ORDER.md, seção 18.6). Sem ele, quem cria.
+     */
+    ownerUserId?: string | null;
   } = {},
 ): Promise<Order> {
   assertWellmix(user);
@@ -271,7 +277,7 @@ export async function createPurchaseOrder(
     downPaymentAmount: null,
     notes: null,
     origin: "supplier_request",
-    ownerUserId: user.id,
+    ownerUserId: extra.ownerUserId ?? user.id,
   });
   const order = await store.create("orders", {
     ...ORDER_EXTRA_DEFAULTS,
@@ -294,7 +300,7 @@ export async function createPurchaseOrder(
     carrierId: null,
     closedAt: null,
     notes: null,
-    ownerUserId: user.id,
+    ownerUserId: extra.ownerUserId ?? user.id,
     flow: "supplier_request",
     ...(rounds ? { purchaseRounds: rounds } : {}),
     ...(extra.importTerms ? { importTerms: extra.importTerms } : {}),

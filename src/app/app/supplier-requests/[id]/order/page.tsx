@@ -276,7 +276,17 @@ export default async function InquiryOrderPage({
               [
                 ["supplier", supplier?.name ?? "—"],
                 ["supplierCode", supplier?.sankhyaCode ?? "—"],
-                ["buyer", customer?.name ?? "—"],
+                // Importador pelo despachante (dono, 16/12/2026; seção 18.6).
+                [
+                  "buyer",
+                  fixed.importer.kind === "trading"
+                    ? t("inquiryOrder.terms.importerTrading", {
+                        name:
+                          fixed.importer.name ||
+                          `Parceiro ${fixed.importer.code}`,
+                      })
+                    : fixed.importer.name || customer?.name || "—",
+                ],
                 ["origin", origin],
                 [
                   "incoterm",
@@ -581,21 +591,16 @@ export default async function InquiryOrderPage({
                       // (técnico do Sankhya, 16/12/2026; seção 18.5).
                       terms.incoterm.toUpperCase() !== "EXW"
                         ? t("inquiryOrder.form.commissionNotExw")
-                        : fixed.exw?.commissionPct != null ||
-                            fixed.exw?.plusCharge != null
-                          ? [
-                              fixed.exw?.commissionPct != null
-                                ? `${fixed.exw.commissionPct.toLocaleString(intl)}%`
-                                : null,
-                              fixed.exw?.plusCharge != null
-                                ? t("inquiryOrder.form.plusCharge", {
-                                    value:
-                                      `${PLUS_CHARGE_CURRENCIES[fixed.exw.plusChargeCurrency ?? 3] ?? ""} ${fixed.exw.plusCharge.toLocaleString(intl)}`.trim(),
-                                  })
-                                : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")
+                        : fixed.exw?.commissionPct != null
+                          ? `${fixed.exw.commissionPct.toLocaleString(intl)}%`
+                          : t("inquiryOrder.form.commissionPending"),
+                    ],
+                    [
+                      "plusChargeLabel",
+                      terms.incoterm.toUpperCase() !== "EXW"
+                        ? t("inquiryOrder.form.commissionNotExw")
+                        : fixed.exw?.plusCharge != null
+                          ? `${PLUS_CHARGE_CURRENCIES[fixed.exw.plusChargeCurrency ?? 3] ?? ""} ${fixed.exw.plusCharge.toLocaleString(intl)}`.trim()
                           : t("inquiryOrder.form.commissionPending"),
                     ],
                   ] as const

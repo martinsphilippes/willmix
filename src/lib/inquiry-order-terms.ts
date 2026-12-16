@@ -79,6 +79,12 @@ export interface InquiryOrderTerms {
    */
   plusCharge?: string;
   plusChargeCurrency?: string;
+  /**
+   * Trading do pedido (AD_TRADECHINA, código de parceiro; técnico do
+   * Sankhya, 16/12/2026): o importador quando não é a WELLMIX - SC. Em
+   * branco, não vai.
+   */
+  tradeChinaCode?: string;
   note: string;
   /** Uma por entrega (a única, sem programação). */
   deliveries: InquiryOrderDelivery[];
@@ -408,6 +414,9 @@ export function buildImportNote(input: {
             AD_CODMOEDAPLUSCHARGE:
               Number((terms.plusChargeCurrency ?? "").trim()) || 3,
           }
+        : {}),
+      ...((terms.tradeChinaCode ?? "").trim()
+        ? { AD_TRADECHINA: terms.tradeChinaCode!.trim() }
         : {}),
       AD_STATUSORCAMENTO: 1,
       AD_REPOSICAO: terms.replenishment ? "S" : "N",

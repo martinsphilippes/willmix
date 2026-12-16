@@ -33,7 +33,7 @@ export const pt = {
   "settings.error.registration_lock_sla_invalid":
     "Prazo do cadastro inválido: use de 0,25 a 240 horas.",
   "inquiryOrder.buyer.not_registrant":
-    "Quem cria o pedido é quem cadastrou os produtos desta Pre-order: {name}.",
+    "Quem cria o pedido é quem cadastrou os produtos desta Pre-order ({name}) ou o administrador.",
   "inquiryOrder.error.inquiry_order_buyer_not_registrant":
     "O pedido não foi criado: quem cria o pedido é quem cadastrou os produtos desta Pre-order.",
 };
@@ -67,7 +67,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settings.error.registration_lock_sla_invalid":
     "Invalid registration deadline: use 0.25 to 240 hours.",
   "inquiryOrder.buyer.not_registrant":
-    "The order is created by whoever registered this Pre-order's products: {name}.",
+    "The order is created by whoever registered this Pre-order's products ({name}) or the administrator.",
   "inquiryOrder.error.inquiry_order_buyer_not_registrant":
     "The order was not created: it is created by whoever registered this Pre-order's products.",
 };
@@ -99,7 +99,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settings.error.registration_lock_sla_invalid":
     "登记期限无效：请使用 0.25 到 240 小时。",
   "inquiryOrder.buyer.not_registrant":
-    "订单由登记此咨询单产品的人创建：{name}。",
+    "订单由登记此咨询单产品的人（{name}）或管理员创建。",
   "inquiryOrder.error.inquiry_order_buyer_not_registrant":
     "订单未创建：订单由登记此咨询单产品的人创建。",
 };
