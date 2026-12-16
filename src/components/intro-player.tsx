@@ -27,7 +27,7 @@ const FADE_MS = 450;
 const SKIP_FADE_MS = 350;
 /** "Pular" aparece depois do primeiro instante e sai quando o logo cruza a tela. */
 const SKIP_SHOW_AT_S = 0.6;
-const SKIP_HIDE_AT_S = 6.3;
+const SKIP_HIDE_AT_S = 6.8;
 /** A página começa a "pousar" quando faltam estes segundos (o vídeo já está liso). */
 const LAND_BEFORE_END_S = 0.3;
 
