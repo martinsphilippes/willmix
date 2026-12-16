@@ -238,6 +238,8 @@ function boardLabels(t: T): Record<string, string> {
     attNone: k("training.board.attNone"),
     attempts: k("training.board.attempts"),
     idleFor: k("training.board.idleFor"),
+    idleOne: k("training.board.idleOne"),
+    idleToday: k("training.board.idleToday"),
     more: k("training.board.more"),
     peopleTitle: k("training.panel.people"),
     counts: k("training.board.counts"),
