@@ -594,3 +594,7 @@ No quadro de embalagens do item escolhido, o campo **Peças no display** (inteir
 
 - Na aba Encerradas da Consulta (`/app/supplier-requests?tab=closed`), Finalizada em, No prazo, Completude e Pedido vêm logo depois das colunas fixas (Nº, Fornecedor, Origem), antes de "Aberta em" (`closingHeads`/`closingCells`); na aba Em andamento ficam no fim, como antes.
 - Na tabela inteira, nome que quebraria a linha (fornecedor, origem, família, quem age, o que falta para o pedido) fica numa linha só, cortado com "…", e o texto inteiro aparece ao passar o mouse (`title`); os botões "Criar pedido" e "Ver os pedidos" não quebram.
+
+### Larguras das colunas fixas da lista de Pre-orders (dono, 16/12/2026)
+
+- O título "Nº da Pre-order" fica numa linha (a coluna passou a 8rem; o que não couber vira "…", com o nome inteiro ao passar o mouse, `pinnedHead`), e a Origem ficou do tamanho de "Encomenda" e "Reposição" (5,5rem, antes 7rem), sem o vazio que sobrava.

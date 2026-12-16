@@ -378,7 +378,25 @@ export default async function SupplierRequestsPage({
   const numTd = "whitespace-nowrap text-right tabular-nums";
   // Colunas da Consulta (dono, 27/11/2026): Nº, Fornecedor e Origem
   // primeiro, fixas na rolagem; "Tipo de venda" saiu da tabela.
-  const pin = pinnedColumns(["4rem", "10rem", "7rem"]);
+  // Larguras (dono, 16/12/2026): o título "Nº da Pre-order" numa linha só e
+  // Origem do tamanho de "Encomenda" e "Reposição" (sem o vazio de antes).
+  const PIN_WIDTHS = ["8rem", "10rem", "5.5rem"];
+  const pin = pinnedColumns(PIN_WIDTHS);
+  /** Título da coluna fixa numa linha; o que não couber vira "…" (o nome inteiro no title). */
+  const pinnedHead = (i: number, text: string) => (
+    <Th
+      className={cx(pin.cell(i, true), "whitespace-nowrap")}
+      style={pin.style(i)}
+    >
+      <span
+        className="inline-block truncate align-bottom"
+        style={{ maxWidth: `calc(${PIN_WIDTHS[i]} - 1rem)` }}
+        title={text}
+      >
+        {text}
+      </span>
+    </Th>
+  );
   const pinned = (
     i: number,
     content: ReactNode,
@@ -509,15 +527,9 @@ export default async function SupplierRequestsPage({
           <Table alwaysSearch>
             <thead>
               <tr data-order-table="quotation">
-                <Th className={pin.cell(0, true)} style={pin.style(0)}>
-                  {t("consultaList.col.number")}
-                </Th>
-                <Th className={pin.cell(1, true)} style={pin.style(1)}>
-                  {orderHeadText(t, "supplier")}
-                </Th>
-                <Th className={pin.cell(2, true)} style={pin.style(2)}>
-                  {t("quotation.col.origin")}
-                </Th>
+                {pinnedHead(0, t("consultaList.col.number"))}
+                {pinnedHead(1, orderHeadText(t, "supplier"))}
+                {pinnedHead(2, t("quotation.col.origin"))}
                 {closedTab ? closingHeads : null}
                 <Th className="whitespace-nowrap" data-consulta-head="openedAt">
                   {t("consultaList.col.openedAt")}
