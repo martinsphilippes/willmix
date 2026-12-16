@@ -73,6 +73,52 @@ comenta e anexa) com o login dele.
 - Os textos de dentro da plataforma são só em português; o menu tem pt, en
   e zh (`src/i18n/modules/project-management.ts`).
 
+## Mapa no portal (dono, 14/12/2026)
+
+Pedido do dono: "pode colocar mais uma entrada no menu abaixo de Projeto
+(Kanban) para o mapa ficar visível. E faça uma tela em uma aba que mapeie
+cada step do Mapa ao Menu (sidebar)".
+
+- Menu: **Gestão do projeto → Mapa** (`/app/project-management/mapa`), logo
+  abaixo de Projeto (Kanban), para os mesmos logins (`PM_TABS`). O endereço
+  antigo da aba Mapa, que levava ao quadro, volta a abrir o Mapa.
+- A tela tem duas abas:
+  - **Mapa**: a aba Mapa da Plataforma no mesmo iframe do quadro, aberta pelo
+    "#mapa". O estilo do portal (`PM_EMBED_STYLE`) passou a mostrar só a seção
+    aberta (`.active`), em vez de só o quadro, sem margem e sem o "Editar
+    mapa": no portal a edição ficaria só no navegador de quem editou. O mapa
+    muda no `plataforma.html` (seção "Mudar a plataforma"). "Tela cheia"
+    funciona (`allowFullScreen` no iframe).
+  - **Passos no menu** (`/app/project-management/mapa/menu`): uma linha por
+    passo do Mapa, na ordem do mapa, com a etapa, o código, o nome, a
+    situação na varredura do dono, o item do menu lateral em que o passo é
+    feito ("Grupo › Item", com o link) e a nota. Embaixo, os itens do menu
+    que nenhum passo do Mapa usa. O menu é o do administrador (todas as
+    telas, `adminMenuItems`).
+- Os passos vêm do próprio HTML da plataforma (`<script id="wm-data">`,
+  `mapStages`); o de-para fica em `MAP_MENU`
+  (`src/lib/project-management/map-menu.ts`). O teste
+  `tests/unit/project-map-menu.test.ts` reprova passo do Mapa sem linha,
+  linha de passo que não existe e endereço que não é item do menu: mudou o
+  menu ou o mapa, o de-para muda junto.
+- Nessa aba o quadro da plataforma fica montado e escondido (`ProjectFrame`,
+  `useSelectedLayoutSegments`), para voltar ao Mapa sem recarregar.
+- A "Situação no Mapa" não é calculada: é a etiqueta de cada passo nos dados
+  do Mapa (`status` e `nota` no `wm-data` do `plataforma.html`), da
+  varredura do dono. Os dados do Mapa no portal (revisão 23, 14/12/2026)
+  são a cópia mais nova: a revisão 16 do repositório da apresentação
+  (`attilasm/wellmix-presentation`, `data.json`, revisão do dono de 04/12)
+  entrou só nos passos que ela mudou (P5, P5?, P11 e P15); o resto do
+  portal (etapa Financeiro, B10? e B13 já atendidos) é mais novo que ela. O
+  P15 ficou Atende porque a agenda do ensaio e da auditoria, o "a fazer" da
+  revisão de 04/12, já está no portal (docs/CERTIFICATION.md, "Agenda da
+  certificação"). O R4? (Conformidade do produto) ficou Atende pela
+  decisão do dono de 14/12/2026: o fornecedor declara (R) e a Wellmix
+  aprova (A), produto a produto, no relatório de inspeção
+  (docs/INSPECTION_SHEET.md, seção 6); a trading passou a C. O B6 (Imagem de referência) ficou Atende pela
+  decisão do dono do mesmo dia: a Wellmix faz a arte com IA fora do portal
+  e põe o resultado na Seleção de itens (arte por SKU).
+
 ## Quadro por histórias (01/12/2026)
 
 Pedido do dono: o quadro tinha 203 cartões soltos e ficou impossível de

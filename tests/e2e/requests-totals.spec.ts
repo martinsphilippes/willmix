@@ -104,9 +104,10 @@ test("Encomendas: totais na lista, na página da encomenda e no CSV", async ({
   await expect(box("boxes")).toContainText("1.695");
   await expect(box("boxes")).toContainText("Total parcial");
 
-  // A lista da Wellmix: as colunas novas, na ordem pedida.
+  // A lista da Wellmix: as colunas novas, na ordem pedida (aberta pelo
+  // cliente, em Vendas TS; dono, 16/12/2026).
   await login(page, "admin@wellmix.com");
-  await page.goto("/app/requests");
+  await page.goto("/app/sales-ts");
   const titles = await headerTitles(page);
   // Tabela padrão no nível do pedido (dono, 22/11/2026;
   // docs/ORDER_TABLES.md), na ordem do dono. Peças, Master, Inner,
@@ -180,7 +181,10 @@ test("Encomendas: totais na lista, na página da encomenda e no CSV", async ({
   await expect(cup.locator("[data-batch-cbm]")).toHaveText("—");
 
   // CSV: as colunas no fim, com os valores de cada produto (vírgula decimal).
-  const csv = await (await page.request.get("/app/requests/export")).text();
+  // O CSV de Vendas TS (aberta pelo cliente; dono, 16/12/2026).
+  const csv = await (
+    await page.request.get("/app/requests/export?stage=confirmed")
+  ).text();
   const lines = csv.replace(/^\uFEFF/, "").split("\r\n");
   expect(lines[0]).toMatch(
     /;Marco;Peças \(UN\);Caixas master;Inner \(CX\);CBM \(m³\);MOQ \(UN\);Preço previsto \(R\$\)$/,
@@ -217,7 +221,7 @@ test("Encomendas: totais na lista, na página da encomenda e no CSV", async ({
   ]) {
     await login(page, "admin@wellmix.com");
     await page.setViewportSize(size);
-    await page.goto("/app/requests");
+    await page.goto("/app/sales-ts");
     await expect(
       page.locator(`[data-batch-row]:has(a[href="${path}"])`),
     ).toHaveCount(1);

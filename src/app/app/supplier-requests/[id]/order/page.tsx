@@ -19,11 +19,6 @@ import type { DictionaryKey } from "@/i18n/dictionaries";
 import { errorTextFor } from "@/i18n/error-text";
 import { defaultPicked } from "@/lib/inquiry-order";
 import {
-  IMPORT_INCOTERMS,
-  IMPORT_TYPES,
-  missingTerms,
-} from "@/lib/inquiry-order-terms";
-import {
   canOrderInquiry,
   inquiryOrderView,
 } from "@/lib/services/inquiry-order";
@@ -32,11 +27,8 @@ import {
   Alert,
   Badge,
   Card,
-  Field,
-  Input,
   LinkButton,
   PageHeader,
-  Select,
   Table,
   Td,
   Th,
@@ -144,7 +136,7 @@ export default async function InquiryOrderPage({
       if (qty) initialTyped[`round_${id}_${i + 1}`] = qty;
     });
   const terms = view.terms;
-  const termsMissing = sankhya.on ? missingTerms(terms) : [];
+  const fixed = view.fixed;
   const lines: InquiryOrderLine[] = ready.map((i) => {
     const r = i.request;
     const units = Math.max(1, r.variant?.units ?? 1);
@@ -178,6 +170,7 @@ export default async function InquiryOrderPage({
         ? r.schedule.items.map((round, index) => ({
             index: index + 1,
             date: formatDate(round.expectedAt, intl),
+            expectedAt: round.expectedAt,
             quantity: round.quantity,
           }))
         : null,
@@ -316,6 +309,66 @@ export default async function InquiryOrderPage({
             <div className="mt-3">
               <Alert tone="warning">
                 {t("purchaseOrder.error.purchase_order_customer_missing")}
+              </Alert>
+            </div>
+          ) : null}
+          {/* Condição, porto e despachante fixos (dono, 16/12/2026;
+              docs/INQUIRY_ORDER.md, seção 17): não se escolhem aqui. */}
+          <dl
+            className="mt-4 grid gap-x-6 gap-y-3 border-t border-zinc-100 pt-3 text-sm sm:grid-cols-3"
+            data-inquiry-order-fixed
+          >
+            {(
+              [
+                [
+                  "payment",
+                  fixed.payment,
+                  fixed.payment ? t("inquiryOrder.fixed.paymentFrom") : null,
+                ],
+                [
+                  "port",
+                  fixed.port,
+                  fixed.portSource === "answer"
+                    ? t("inquiryOrder.fixed.portFrom")
+                    : fixed.portSource === "last"
+                      ? t("inquiryOrder.fixed.portLast")
+                      : t("inquiryOrder.fixed.portNone"),
+                ],
+                [
+                  "broker",
+                  fixed.broker,
+                  fixed.brokerMatch
+                    ? t("inquiryOrder.fixed.brokerMatch", fixed.brokerMatch)
+                    : t("inquiryOrder.fixed.brokerDefault"),
+                ],
+              ] as const
+            ).map(([key, value, note]) => (
+              <div key={key} data-inquiry-order-fixed-field={key}>
+                <dt className="text-xs text-zinc-500">
+                  {t(`inquiryOrder.fixed.${key}` as DictionaryKey)}
+                </dt>
+                <dd
+                  className="font-medium text-zinc-900"
+                  data-inquiry-order-fixed-code={value?.code ?? ""}
+                >
+                  {value
+                    ? value.name
+                      ? `${value.code} - ${value.name}`
+                      : value.code
+                    : "—"}
+                </dd>
+                {note ? (
+                  <p className="mt-0.5 text-xs text-zinc-500">{note}</p>
+                ) : null}
+              </div>
+            ))}
+          </dl>
+          {sankhya.on && supplier?.sankhyaCode && !fixed.payment ? (
+            <div className="mt-3" data-inquiry-order-payment-missing>
+              <Alert tone="warning">
+                {t("inquiryOrder.fixed.paymentMissing", {
+                  code: supplier.sankhyaCode,
+                })}
               </Alert>
             </div>
           ) : null}
@@ -465,12 +518,10 @@ export default async function InquiryOrderPage({
           >
             <input type="hidden" name="id" value={anchor.id} />
             <Card title={t("inquiryOrder.form.title")}>
+              {/* Nada se digita (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+                  seção 18): tudo vem do processo e do Sankhya. */}
               <p className="mb-3 text-sm text-zinc-600">
-                {t(
-                  view.termsFromLast
-                    ? "inquiryOrder.form.hintLast"
-                    : "inquiryOrder.form.hint",
-                )}
+                {t("inquiryOrder.form.hintFixed")}
               </p>
               {draft ? (
                 <p
@@ -482,196 +533,70 @@ export default async function InquiryOrderPage({
                   })}
                 </p>
               ) : null}
-              <div
-                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+              {!view.buyer.ok ? (
+                <div className="mb-3" data-inquiry-order-buyer-blocked>
+                  <Alert tone="warning">
+                    {t(
+                      `inquiryOrder.buyer.${view.buyer.reason ?? "not_buyer"}` as DictionaryKey,
+                    )}
+                  </Alert>
+                </div>
+              ) : null}
+              <dl
+                className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4"
                 data-inquiry-order-form
               >
                 {(
                   [
-                    ["buyerCode", terms.buyerCode, view.options.buyers, true],
                     [
-                      "paymentCode",
-                      terms.paymentCode,
-                      view.options.payments,
-                      true,
+                      "buyerCode",
+                      view.buyer.ok && terms.buyerCode
+                        ? view.buyer.name
+                          ? `${terms.buyerCode} - ${view.buyer.name}`
+                          : terms.buyerCode
+                        : "—",
+                    ],
+                    ["incoterm", terms.incoterm || "—"],
+                    [
+                      "currency",
+                      terms.fxRate
+                        ? `${terms.currency} · R$ ${terms.fxRate}`
+                        : terms.currency,
                     ],
                     [
-                      "brokerCode",
-                      terms.brokerCode,
-                      view.options.brokers,
-                      false,
+                      "replenishment",
+                      t(terms.replenishment ? "common.yes" : "common.no"),
                     ],
-                    ["portCode", terms.portCode, view.options.ports, false],
-                  ] as const
-                ).map(([key, value, options, required]) => {
-                  const chosen = options.find((o) => o.code === value);
-                  return (
-                    <Field
-                      key={key}
-                      label={`${t(`inquiryOrder.form.${key}` as DictionaryKey)}${sankhya.on && required ? " *" : ""}`}
-                      hint={
-                        chosen
-                          ? chosen.name
-                          : t(`inquiryOrder.form.${key}Hint` as DictionaryKey)
-                      }
-                    >
-                      {/* O código, com os nomes que o portal já tem como
-                          sugestão (o Sankhya recebe o código). */}
-                      <Input
-                        name={`t_${key}`}
-                        inputMode="numeric"
-                        defaultValue={value}
-                        maxLength={10}
-                        list={options.length ? `io-${key}` : undefined}
-                        aria-invalid={termsMissing.includes(key) || undefined}
-                        data-inquiry-order-term={key}
-                      />
-                      {options.length ? (
-                        <datalist id={`io-${key}`}>
-                          {options.map((o) => (
-                            <option key={o.code} value={o.code}>
-                              {o.name}
-                            </option>
-                          ))}
-                        </datalist>
-                      ) : null}
-                    </Field>
-                  );
-                })}
-                <Field
-                  label={`${t("inquiryOrder.form.incoterm")}${sankhya.on ? " *" : ""}`}
-                >
-                  <Select name="t_incoterm" defaultValue={terms.incoterm}>
-                    <option value="">—</option>
-                    {[
-                      ...new Set(
-                        [...IMPORT_INCOTERMS, terms.incoterm].filter(Boolean),
+                    [
+                      "importType",
+                      t(
+                        `inquiryOrder.form.importType.${terms.importType ?? "N"}` as DictionaryKey,
                       ),
-                    ].map((v) => (
-                      <option key={v} value={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field
-                  label={t("inquiryOrder.form.currency")}
-                  hint={t("inquiryOrder.form.currencyHint")}
-                >
-                  <Select name="t_currency" defaultValue={terms.currency}>
-                    {[
-                      ...new Set([terms.currency, "USD", "RMB", "EUR", "BRL"]),
-                    ].map((v) => (
-                      <option key={v} value={v}>
-                        {v}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field
-                  label={`${t("inquiryOrder.form.fxRate")}${sankhya.on ? " *" : ""}`}
-                  hint={t("inquiryOrder.form.fxRateHint")}
-                >
-                  <Input
-                    name="t_fxRate"
-                    inputMode="decimal"
-                    defaultValue={terms.fxRate}
-                    maxLength={12}
-                    data-inquiry-order-term="fxRate"
-                  />
-                </Field>
-                <Field
-                  label={`${t("inquiryOrder.form.originRate", { currency: terms.originCurrency })}${sankhya.on ? " *" : ""}`}
-                  hint={t("inquiryOrder.form.originRateHint")}
-                >
-                  <input
-                    type="hidden"
-                    name="t_originCurrency"
-                    value={terms.originCurrency}
-                  />
-                  <Input
-                    name="t_originRate"
-                    inputMode="decimal"
-                    defaultValue={terms.originRate}
-                    maxLength={12}
-                    data-inquiry-order-term="originRate"
-                  />
-                </Field>
-                <Field label={t("inquiryOrder.form.replenishment")}>
-                  <Select
-                    name="t_replenishment"
-                    defaultValue={terms.replenishment ? "yes" : "no"}
-                  >
-                    <option value="no">{t("common.no")}</option>
-                    <option value="yes">{t("common.yes")}</option>
-                  </Select>
-                </Field>
-                <Field
-                  label={t("inquiryOrder.form.importType")}
-                  hint={t("inquiryOrder.form.importTypeHint")}
-                >
-                  <Select
-                    name="t_importType"
-                    defaultValue={terms.importType ?? "N"}
-                    data-inquiry-order-term="importType"
-                  >
-                    {IMPORT_TYPES.map((v) => (
-                      <option key={v} value={v}>
-                        {t(
-                          `inquiryOrder.form.importType.${v}` as DictionaryKey,
-                        )}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-                {(
-                  [
-                    ["commissionPct", terms.commissionPct ?? ""],
-                    ["commissionValue", terms.commissionValue ?? ""],
+                    ],
+                    [
+                      "commissionPct",
+                      terms.incoterm.toUpperCase() === "EXW"
+                        ? terms.commissionPct ||
+                          terms.commissionValue ||
+                          t("inquiryOrder.form.commissionPending")
+                        : t("inquiryOrder.form.commissionNotExw"),
+                    ],
                   ] as const
                 ).map(([key, value]) => (
-                  <Field
-                    key={key}
-                    label={t(`inquiryOrder.form.${key}` as DictionaryKey)}
-                    hint={t("inquiryOrder.form.commissionHint")}
-                  >
-                    <Input
-                      name={`t_${key}`}
-                      inputMode="decimal"
-                      defaultValue={value}
-                      maxLength={16}
-                      aria-invalid={
-                        termsMissing.includes("commission") || undefined
-                      }
-                      data-inquiry-order-term={key}
-                    />
-                  </Field>
+                  <div key={key} data-inquiry-order-term={key}>
+                    <dt className="text-xs text-zinc-500">
+                      {t(`inquiryOrder.form.${key}` as DictionaryKey)}
+                    </dt>
+                    <dd className="font-medium text-zinc-900">{value}</dd>
+                  </div>
                 ))}
-                <div className="sm:col-span-2">
-                  <Field label={t("inquiryOrder.form.note")}>
-                    <Input
-                      name="t_note"
-                      defaultValue={terms.note}
-                      maxLength={400}
-                    />
-                  </Field>
-                </div>
-              </div>
+              </dl>
               <h3 className="mb-2 mt-4 text-sm font-semibold text-zinc-800">
                 {t("inquiryOrder.form.deliveries")}
               </h3>
               <p className="mb-2 text-xs text-zinc-500">
-                {t(
-                  terms.deliveries.length > 1
-                    ? "inquiryOrder.form.deliveriesHintMany"
-                    : "inquiryOrder.form.deliveriesHintOne",
-                )}
+                {t("inquiryOrder.form.deliveriesFixed")}
               </p>
-              <input
-                type="hidden"
-                name="t_deliveries"
-                value={terms.deliveries.length}
-              />
               <Table tools={false}>
                 <thead>
                   <tr>
@@ -683,29 +608,19 @@ export default async function InquiryOrderPage({
                 </thead>
                 <tbody>
                   {terms.deliveries.map((d, i) => (
-                    <tr key={i} data-inquiry-order-delivery={i + 1}>
+                    <tr
+                      key={i}
+                      data-inquiry-order-delivery={i + 1}
+                      data-inquiry-order-etd={d.etd}
+                    >
                       <Td className="whitespace-nowrap">
                         {terms.deliveries.length > 1
                           ? t("inquiryOrder.lines.delivery", { n: i + 1 })
                           : t("inquiryOrder.form.single")}
                       </Td>
-                      {(
-                        [
-                          ["etd", d.etd],
-                          ["eta", d.eta],
-                          ["wellmix", d.wellmixAt],
-                        ] as const
-                      ).map(([key, value]) => (
-                        <Td key={key}>
-                          <Input
-                            type="date"
-                            name={`d_${key}_${i + 1}`}
-                            defaultValue={value}
-                            className="w-40"
-                            aria-label={`${t(`inquiryOrder.form.${key === "wellmix" ? "wellmixAt" : key}` as DictionaryKey)} ${i + 1}`}
-                          />
-                        </Td>
-                      ))}
+                      <Td>{formatDate(d.etd, intl)}</Td>
+                      <Td>{formatDate(d.eta, intl)}</Td>
+                      <Td>{formatDate(d.wellmixAt, intl)}</Td>
                     </tr>
                   ))}
                 </tbody>
@@ -774,7 +689,14 @@ export default async function InquiryOrderPage({
                     <>
                       <SubmitButton
                         pendingText={t("inquiryOrder.pending")}
-                        disabled={!customer}
+                        disabled={
+                          !customer ||
+                          // Sem a condição preferencial no Sankhya, o pedido
+                          // não sai (dono, 16/12/2026).
+                          (sankhya.on && !fixed.payment) ||
+                          // Só um Comprador cria o pedido (seção 18).
+                          !view.buyer.ok
+                        }
                         data-occupancy-gate=""
                         data-inquiry-order-submit
                       >

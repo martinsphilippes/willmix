@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { setTeamLoginActiveAction } from "../../actions/access-state";
+import { inviteBlock } from "@/lib/services/team-invite";
 import { QuickDialog } from "@/components/quick-dialog";
 import { teamMemberRemoval, wellmixTeam } from "@/lib/services/team";
 import { removeTeamMemberAction } from "../../actions/team";
@@ -29,8 +30,10 @@ import {
   editorMember,
   editorOptions,
   editorTexts,
+  inviteTexts,
   permissionGroups,
 } from "../_components/access-payload";
+import { TeamInvite } from "../_components/team-invite";
 
 /*
  * Acessos de uma pessoa da equipe (só o administrador), na página própria: o
@@ -287,6 +290,19 @@ export default async function TeamMemberPage({
           <span className="basis-full text-xs text-zinc-500">
             {t("team.login.hint")}
           </span>
+        </div>
+      ) : null}
+      {/* Convite de primeiro acesso (dono, 15/12/2026;
+          docs/EQUIPE_ACESSOS.md, seção 14): o e-mail com o link para
+          definir a senha, ou o mesmo link para copiar e mandar. */}
+      {isAdmin(user) ? (
+        <div className="mb-3">
+          <TeamInvite
+            userId={member.id}
+            login={loginLabel(member.email)}
+            block={inviteBlock(member)}
+            texts={inviteTexts(t)}
+          />
         </div>
       ) : null}
       {/* Código do vendedor no Sankhya (CODVEND): liga a carteira dos

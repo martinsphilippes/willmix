@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   // Na Vercel o corpo da requisição tem teto próprio (~4,5 MB): o PhotoInput
   // comprime as fotos no aparelho antes de enviar.
   experimental: { serverActions: { bodySizeLimit: "10mb" } },
+  // Base de conhecimento do Guia Wellmix (docs/GUIDE.md): lida do disco pela
+  // rota, que precisa dos arquivos junto da função na Vercel.
+  outputFileTracingIncludes: {
+    "/app/guide/**": ["./src/lib/guide/knowledge/**/*"],
+    "/api/guide/chat": ["./src/lib/guide/knowledge/**/*"],
+  },
   async headers() {
     return [
       {

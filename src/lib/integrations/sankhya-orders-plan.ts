@@ -1,5 +1,7 @@
 import type {
   ContainerStatus,
+  RequestPreOrder,
+  RequestSchedule,
   SankhyaChainDoc,
   SankhyaOrderSituation,
   ShipmentState,
@@ -52,6 +54,10 @@ export interface ProjectionOrder {
     total?: number | string | null;
     incoterm?: string | null;
     orderedAt?: string | null;
+    /** DATA_PREVISTA_ENTREGA (chegada na Wellmix). */
+    deliveryAt?: string | null;
+    /** QTD_CONTAINERS_PEDIDO. */
+    containers?: number | string | null;
     changedAt?: string | null;
     numnota?: string | null;
     reason?: string | null;
@@ -530,3 +536,64 @@ export const sankhyaReplenishmentGroupId = (track: string | number) =>
  */
 export const isCancelledTrack = (row: Pick<ProjectionOrder, "situation">) =>
   row.situation === "interrupted";
+
+const isoDay = (value: unknown) => sankhyaIso(value)?.slice(0, 10) ?? null;
+const numberOrNull = (value: unknown) => {
+  const n = Number(value);
+  return value === null ||
+    value === undefined ||
+    value === "" ||
+    !Number.isFinite(n)
+    ? null
+    : n;
+};
+
+/**
+ * O que a Pre-order 1100 traz para a reposição de um item (dono,
+ * 11/12/2026; docs/PURCHASE_DEMAND.md, "Reposição vinda do Sankhya"): o
+ * fornecedor, as datas, os containers e as condições.
+ */
+export function replenishmentPreOrder(
+  row: Pick<ProjectionOrder, "key" | "supplierCode" | "supplierName" | "data">,
+  item: Pick<ProjectionItem, "doc" | "price" | "boxes">,
+  supplierId: string | null,
+): RequestPreOrder {
+  const d = row.data ?? {};
+  return {
+    track: d.track ? String(d.track) : String(row.key),
+    nunota: item.doc != null ? String(item.doc) : (d.mainKey ?? null),
+    supplierCode: row.supplierCode ? String(row.supplierCode) : null,
+    supplierName: row.supplierName?.trim() || null,
+    supplierId,
+    orderedAt: isoDay(d.orderedAt),
+    etd: isoDay(d.etd),
+    eta: isoDay(d.eta),
+    deliveryAt: isoDay(d.deliveryAt),
+    containers: numberOrNull(d.containers),
+    incoterm: d.incoterm?.trim() || null,
+    currency: d.currency?.trim() || null,
+    unitPrice: numberOrNull(item.price),
+    boxes: numberOrNull(item.boxes),
+  };
+}
+
+/** Data desejada da reposição: a chegada na Wellmix (sem ela, o ETA). */
+export const replenishmentDesiredDay = (pre: RequestPreOrder) =>
+  pre.deliveryAt ?? pre.eta ?? pre.etd ?? null;
+
+/**
+ * Programação da reposição: a Pre-order é uma entrega só, na data desejada
+ * (a chegada na Wellmix). Sem data, sem programação.
+ */
+export function replenishmentSchedule(
+  quantity: number,
+  pre: RequestPreOrder,
+): RequestSchedule | null {
+  const day = replenishmentDesiredDay(pre);
+  if (!day || !(quantity > 0)) return null;
+  return {
+    intervalDays: 0,
+    firstDate: day,
+    items: [{ index: 1, quantity, expectedAt: day }],
+  };
+}

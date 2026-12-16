@@ -62,6 +62,8 @@ import { SelectOnFocus } from "@/components/select-on-focus";
 import { SubmitTracker } from "@/components/field-errors";
 import { MissingLive } from "@/components/missing-live";
 import { BackButton } from "@/components/back-button";
+import { GuideBubble } from "@/components/guide-bubble";
+import { canUseGuide } from "@/lib/guide";
 
 /**
  * Os ícones redondos do cabeçalho (Treinamento, Mensagens e o sino): o mesmo
@@ -236,6 +238,14 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         .then((m) => m.lockedPendingItems(user))
         .catch(() => null)
     : Promise.resolve(null);
+  // Reposição e Encomendas: as solicitações que esperam a Wellmix (dono,
+  // 11/12/2026). Falha aqui não derruba o portal.
+  const entryP = import("@/lib/services/entry-counts")
+    .then((m) => m.entryWaitingCounts(user))
+    .catch((error: unknown) => {
+      console.error("entryWaitingCounts failed", error);
+      return null;
+    });
   const sessionUserP = getSessionUser();
   const viewOptionsP = sessionUserP.then((s) =>
     isAdmin(s ?? user)
@@ -306,6 +316,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     sessionUserRow,
     viewOptions,
     partnerTypeLabel,
+    entry,
   ] = await Promise.all([
     autoTranslateP,
     digestP,
@@ -318,6 +329,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
     sessionUserP,
     viewOptionsP,
     partnerTypeP,
+    entryP,
   ]);
   // Contadores do menu (docs/FLOW_MENU.md): o que espera ação do login em
   // cada passo, das mesmas pendências da tela Pendências; vermelho quando
@@ -332,6 +344,21 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       count: locked.count,
       overdue: locked.overdue,
     });
+  // Reposição e Encomendas (dono, 11/12/2026): por solicitação, para quem
+  // abre as telas (antes, por produto e só para quem não escolhe a
+  // estratégia). O atraso continua o das pendências do passo.
+  if (entry)
+    for (const [step, count] of [
+      ["new-product/replenishment", entry.replenishment],
+      ["new-product/demands", entry.demands],
+    ] as const) {
+      const before = flowCounts.get(step);
+      if (count > 0)
+        flowCounts.set(step, {
+          count,
+          overdue: Math.min(before?.overdue ?? 0, count),
+        });
+    }
   const tasksOverdue = flowTasks.filter((x) => x.overdue).length;
   // Gestão do projeto (docs/PROJECT_MANAGEMENT.md): só para os logins da
   // lista, no fim do menu; para os outros, o menu não muda.
@@ -679,6 +706,52 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           </footer>
         </div>
       </div>
+      {/* Guia Wellmix (docs/GUIDE.md): o balão no canto, só para quem usa o
+          Guia (pelo login de verdade, também na visão por perfil). */}
+      {canUseGuide(sessionUser) && !user.mustChangePassword ? (
+        <GuideBubble
+          open={t("guide.open")}
+          firstName={(user.name ?? "").trim().split(/\s+/)[0] ?? ""}
+          labels={{
+            title: t("guide.title"),
+            subtitle: t("guide.chat.subtitle"),
+            hello: t("guide.chat.hello"),
+            intro: t("guide.chat.intro"),
+            suggestions: [
+              t("guide.chat.s1"),
+              t("guide.chat.s2"),
+              t("guide.chat.s3"),
+              t("guide.chat.s4"),
+            ],
+            placeholder: t("guide.chat.placeholder"),
+            send: t("guide.chat.send"),
+            newChat: t("guide.chat.new"),
+            full: t("guide.chat.fullGuide"),
+            close: t("guide.close"),
+            thinking: t("guide.chat.thinking"),
+            searching: t("guide.chat.searching"),
+            sources: t("guide.chat.sources"),
+            copy: t("guide.chat.copy"),
+            copied: t("guide.chat.copied"),
+            disclaimer: t("guide.chat.disclaimer"),
+            model: t("guide.chat.model"),
+            models: {
+              "claude-opus-5-5": t("guide.chat.model.opus"),
+              "claude-sonnet-5-5": t("guide.chat.model.sonnet"),
+              "claude-haiku-5-5": t("guide.chat.model.haiku"),
+            },
+            errors: {
+              default: t("guide.chat.error.default"),
+              exam_lock: t("guide.chat.error.exam_lock"),
+              ai_off: t("guide.chat.error.ai_off"),
+              rate_limited: t("guide.chat.error.rate_limited"),
+              session_expired: t("guide.chat.error.session_expired"),
+              forbidden: t("guide.chat.error.forbidden"),
+              timeout: t("guide.chat.error.timeout"),
+            },
+          }}
+        />
+      ) : null}
       {/* Painel lateral de chat: abre de qualquer linha com o ícone de conversa. */}
       {seesMessages ? (
         <ChatDrawer

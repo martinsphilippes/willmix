@@ -303,6 +303,8 @@ export interface TimelineEntry {
   /** Decisão da Wellmix ou o que foi feito com o produto. */
   outcome?: string | null;
   note?: string | null;
+  /** Login de quem executou o passo (nulo quando o portal não guardou). */
+  byUserId?: string | null;
 }
 
 /**
@@ -321,11 +323,19 @@ export function requestTimeline(
       at: request.createdAt,
       kind: "opened",
       side: "wellmix",
+      byUserId: request.createdByUserId || null,
     },
   ];
   const events = request.negotiation ?? [];
   for (const e of events)
-    out.push({ key: e.id, at: e.at, kind: e.kind, side: e.side, event: e });
+    out.push({
+      key: e.id,
+      at: e.at,
+      kind: e.kind,
+      side: e.side,
+      event: e,
+      byUserId: e.byUserId || null,
+    });
   // Respostas antigas (antes do histórico de respostas): as horas vêm da
   // auditoria; só a última tem os valores (a resposta atual), e só se nada
   // foi negociado depois dela.
@@ -345,6 +355,8 @@ export function requestTimeline(
         at: a.at,
         kind: "answer",
         side: "supplier",
+        // Só a resposta mais recente tem quem respondeu (`respondedByUserId`).
+        byUserId: last ? (request.respondedByUserId ?? null) : null,
         event: {
           id: `answer-legacy-${i}`,
           at: a.at,
@@ -374,6 +386,7 @@ export function requestTimeline(
       side: "wellmix",
       outcome: request.status,
       note: request.decisionNote,
+      byUserId: request.decidedByUserId ?? null,
     });
   if (request.productLinkedAt)
     out.push({
@@ -382,6 +395,7 @@ export function requestTimeline(
       kind: "product",
       side: "wellmix",
       outcome: request.productAction ?? null,
+      byUserId: request.productLinkedByUserId ?? null,
     });
   if (request.showcaseReleasedAt)
     out.push({
@@ -389,6 +403,7 @@ export function requestTimeline(
       at: request.showcaseReleasedAt,
       kind: "showcase",
       side: "wellmix",
+      byUserId: request.showcaseReleasedByUserId ?? null,
     });
   if (request.erpCheckedAt)
     out.push({
@@ -408,6 +423,7 @@ export function requestTimeline(
         side: e.side,
         outcome: e.kind,
         note: e.text ?? null,
+        byUserId: e.byUserId || null,
       });
   return out.sort((a, b) => (a.at === b.at ? 0 : a.at < b.at ? -1 : 1));
 }

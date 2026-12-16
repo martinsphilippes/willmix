@@ -9,6 +9,7 @@ import {
   clickPastOccupancyGate,
   fillInquiryOrderContainer,
   importAndClose,
+  setOrderRecheck,
   testFamily,
   keepOrderTabsOpen,
   login,
@@ -252,6 +253,10 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
 
   // 1. Booking por planilha: dois fornecedores com o mesmo tipo de item.
   await login(page, "admin@wellmix.com");
+  // O caminho anda à mão pelo NCM, MOQ e prazo do pedido: a reconferência
+  // ligada (dono, 15/12/2026; o padrão, que fecha sozinho, fica no teste do
+  // book, tests/e2e/booking-supplier-request.spec.ts).
+  await setOrderRecheck(page, true);
   // Resumos dos pedidos ligados (docs/RESUMOS.md): daqui em diante a Control
   // Tower lê o resumo, recalculado a cada gravação dos pedidos do fluxo.
   await page.goto("/app/settings/summaries");
@@ -341,17 +346,15 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await login(page, "supplier.b@china.com");
   expect((await page.goto(requestUrl))?.status()).toBe(404);
 
-  // 4. A Wellmix aprova a resposta e cadastra o produto vencedor.
+  // 4. A Wellmix marca "Necessita amostragem" (o padrão é desmarcado; dono,
+  // 27/11/2026) antes de decidir: a aprovação fecha a amostragem (dono,
+  // 10/12/2026), então a amostra corre durante a consulta
+  // (docs/SUPPLIER_SAMPLING.md): o fornecedor manda a foto da peça, a
+  // Wellmix valida, aprova a resposta e cadastra o produto vencedor.
   await login(page, "admin@wellmix.com");
   await page.goto(itemUrl);
-  await page.click("[data-supplier-decide=approved]");
-  await page.waitForURL(/[?&]decided=approved/);
-  // "Necessita amostragem" (dono, 27/11/2026): o padrão é desmarcado; aqui
-  // a Wellmix marca, e a amostragem abre.
   await page.click("[data-sampling-need-toggle=yes]");
   await page.waitForURL(/[?&]samplingNeed=yes/);
-  // Amostragem (docs/SUPPLIER_SAMPLING.md): o produto sai depois da amostra
-  // aprovada; o fornecedor manda a foto da peça e a Wellmix aprova.
   await login(page, "supplier.a@china.com");
   await page.goto(itemUrl);
   await page.setInputFiles("[data-sampling-upload] input[type=file]", {
@@ -366,6 +369,9 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await page.goto(itemUrl);
   await page.click("[data-sampling-review=approve]");
   await page.waitForURL(/[?&]sampling=approved/);
+  await page.goto(itemUrl);
+  await page.click("[data-supplier-decide=approved]");
+  await page.waitForURL(/[?&]decided=approved/);
   // Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
   // cadastro fica na tela própria; a busca no catálogo fica nela.
   await page.goto(`/app/product-registration/${requestId}`);
@@ -397,6 +403,11 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
       `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
+  // Só um Comprador cria o pedido (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+  // seção 18): o administrador não; o Comprador abre a mesma tela.
+  const orderPageUrl = page.url();
+  await login(page, "operador@wellmix.com");
+  await page.goto(orderPageUrl);
   // Ocupação mínima para criar o pedido (docs/INQUIRY_ORDER.md, seção 14).
   await fillInquiryOrderContainer(page, requestId);
   await clickPastOccupancyGate(
@@ -404,10 +415,13 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
     page.locator("[data-inquiry-order-submit]"),
   );
   await page.waitForURL(/[?&]created=/);
-  await page
+  const createdHref = await page
     .locator("[data-inquiry-order-created]")
     .getByRole("link", { name: "Abrir o pedido" })
-    .click();
+    .getAttribute("href");
+  // De volta ao administrador para o resto do caminho.
+  await login(page, "admin@wellmix.com");
+  await page.goto(createdHref!);
   await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   const orderUrl = page.url().split("?")[0];
   const orderNumber = (
@@ -1677,15 +1691,13 @@ export async function walkMainPath(page: Page, hooks: MainPathHooks = {}) {
   await expect(page.locator("[data-sku-item]")).toHaveCount(0);
   await expect(page.locator("[data-sku-in-sheet]")).toBeVisible();
   // Operador da Wellmix: "Etapas do pedido" só com as tarefas dele
-  // (docs/PURCHASE_ORDER.md, seção 2e). O pedido de compra é de quem o gerou
-  // (o administrador, responsável interno) e os itens do Embarque são do
-  // armador designado: nenhuma tarefa dele aqui, nem o card do Embarque.
+  // (docs/PURCHASE_ORDER.md, seção 2e). Desde 16/12/2026 só um Comprador
+  // cria o pedido (docs/INQUIRY_ORDER.md, seção 18): o operador do teste é o
+  // Comprador que o gerou e o responsável interno, e vê as tarefas dele.
   await login(page, "operador@wellmix.com");
   await openOrder(page, orderUrl);
   await expect(page.locator("[data-stage-mine-hint]")).toBeVisible();
-  await expect(page.locator("[data-stage-mine-empty]")).toBeVisible();
-  await expect(page.locator("[data-stage-row]")).toHaveCount(0);
-  await expect(page.locator("[data-stage-card]")).toHaveCount(0);
+  await expect(page.locator("[data-stage-mine-empty]")).toHaveCount(0);
   // O administrador continua com a linha do tempo inteira.
   await login(page, "admin@wellmix.com");
   await openOrder(page, orderUrl);

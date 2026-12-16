@@ -268,3 +268,20 @@ A Wellmix mandou três planilhas (acessos da equipe, parceiros estrangeiros e de
 - **Comprador cadastra produto** (corrige a decisão de 01/12/2026): a função Comprador ganhou a tela Cadastrar produto, no padrão do código e na função gravada (docs/PRODUCT_REGISTRATION.md, "Quem faz o quê"). Com a tela, a pessoa cadastra (`canRegister`). O pedido da Consulta o Comprador já criava (`purchaseOrder.generate`).
 - **Parceiros estrangeiros ativos**: os 163 que estavam como Fornecedor viraram **Supplier/Trading** (`trading`). Dois já eram. Ficaram com envio pendente ao Sankhya (`AD_TIPOFORN` = TRADING), que sai pelo envio diário ou pelo "Enviar agora" de Integração Sankhya → Processos. Até o envio passar, a carga noturna os protege. Três da planilha voltaram para Fornecedor, sem envio ao Sankhya (dono, 04/12/2026): 53615 (a própria Wellmix), 65992 PIPEFY e 61616 CACTUS COMEX. Os 5 que a planilha tem e o portal não (58639, 58737, 58335, 13981, 67762) o dono leva ao técnico do Sankhya; vêm na carga de fornecedores quando estiverem na view.
 - **Despachantes** (80 MAFRA, 62030 e 55418 GREEN COAST): tipo **Despachante** (`broker`). A carga do Sankhya passou a achar o cadastro pelo código, sem criar outro Fornecedor (docs/SANKHYA.md, "Fornecedor trocado de tipo no portal").
+
+## 14. Convite de primeiro acesso por e-mail ou link (dono, 15/12/2026)
+
+O quadro **Primeiro acesso** fica no painel lateral que abre ao tocar no nome da pessoa na Equipe Interna (`/app/team?panel=person&id=<id>`) e na página da pessoa (`/app/team/<id>`). Só o administrador vê, para qualquer pessoa da equipe (também a si mesmo), quantas vezes quiser (link vencido, senha esquecida). Tem dois botões, cada um com confirmação:
+
+- **Enviar convite por e-mail**: o Supabase manda o e-mail com o link do primeiro acesso. A pessoa abre, define a senha nova na tela de sempre (`/login/reset`) e entra.
+- **Gerar link para copiar**: o mesmo link aparece no quadro, com o botão **Copiar**, para o administrador mandar direto à pessoa (WhatsApp, Teams…). Nenhum e-mail sai (`admin/generate_link` do Supabase).
+
+Regras:
+
+- Quem ainda não tem conta no Supabase Auth recebe o **convite** (a conta nasce com ele); quem já tem, o de **definir a senha**, o mesmo do "Esqueci a senha". Os textos dos e-mails são os modelos do Supabase (Authentication → Email Templates: "Invite user" e "Reset password").
+- O link é de uso único e vale pelo prazo do Supabase (Authentication → Email: "Email OTP Expiration", padrão de 1 hora). Um link novo, por e-mail ou gerado, substitui o anterior da pessoa.
+- O Supabase só devolve a pessoa ao endereço do link (`/login/reset` no domínio em que o administrador estava) se ele estiver na lista dele (Authentication → URL Configuration → Redirect URLs); fora dela, manda para o "Site URL". Por isso o portal leva qualquer página que receba o token no "#" (`access_token` com `type` invite/recovery, ou o erro de link vencido) para `/login/reset` com o mesmo "#" (`src/lib/auth-link.ts`, `AuthLinkRedirect` no layout raiz; caso visto em 15/12/2026: o link caiu no login pedindo a senha).
+- Sem convite: login que é nome de usuário (sem e-mail) e login suspenso (no lugar dos botões, o motivo). No modo memória o envio não existe (erro `invite_unavailable`).
+- Envios seguidos para o mesmo e-mail o Supabase segura (`invite_rate`); falha do serviço, `invite_failed`.
+- Cada envio e cada link gerado ficam na Auditoria (`team.invite` e `team.invite_link`, com o tipo; o link não é gravado).
+- Código: `src/lib/services/team-invite.ts` (`sendTeamInvite`, `teamInviteLink`, `inviteBlock`), `supabaseSendInvite` e `supabaseGenerateLink` em `src/lib/auth/supabase-auth.ts`, a ação `teamInviteAction` em `src/app/app/actions/access-state.ts` e o quadro `src/app/app/team/_components/team-invite.tsx` (na página e no `TeamAccessDrawer`).

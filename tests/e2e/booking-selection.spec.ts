@@ -22,6 +22,7 @@ const PASSWORD = "wellmix123";
 const TAG = `SEL${Date.now().toString(36).toUpperCase()}`;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "DATE",
   "LOCAL",
   "SUPPLIER NAME",
@@ -48,6 +49,7 @@ const HEADER = [
 /** Planilha de booking de um fornecedor do cadastro de demonstração, com um item. */
 function sheet(supplier: string, code: string, description: string) {
   const row = [
+    "USB",
     "2026.10.13",
     "Yiwu",
     supplier,

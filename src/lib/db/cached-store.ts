@@ -1,9 +1,26 @@
 import { cache } from "react";
-import type { TableName, Tables } from "./schema";
+import { TABLES, type TableName, type Tables } from "./schema";
 import type { Filter, ListOptions, NewRow, Patch, Store } from "./store";
 import { pickColumns, projectJson } from "./store";
 import type { ByteRange } from "@/lib/http-range";
 import { noteWrite, removalNeedsRow } from "./summary-dirty";
+import { hidesSankhyaLoad, isLoadRow } from "@/lib/sankhya-origin";
+
+/**
+ * Pedidos do Sankhya fora do portal (dono, 15/12/2026): as linhas da carga
+ * saem das listas gerais aqui, para todas as telas, jobs e contagens de uma
+ * vez (src/lib/sankhya-origin.ts). A opção não vai ao banco.
+ */
+function withoutLoad<K extends TableName, R extends object>(
+  table: K,
+  options: ListOptions<Tables[K]>,
+  load: (options: ListOptions<Tables[K]>) => Promise<R[]>,
+): Promise<R[]> {
+  const { includeSankhyaLoad, ...rest } = options;
+  if (!hidesSankhyaLoad(table, options)) return load(rest);
+  void includeSankhyaLoad;
+  return load(rest).then((rows) => rows.filter((r) => !isLoadRow(table, r)));
+}
 
 /**
  * Leituras memorizadas por requisição. Uma página chama o mesmo `get`/`list`
@@ -103,7 +120,7 @@ export class CachedStore implements Store {
 
   list<K extends TableName>(table: K, options: ListOptions<Tables[K]> = {}) {
     return this.read(`list:${table}:${JSON.stringify(options)}`, () =>
-      this.base.list(table, options),
+      withoutLoad(table, options, (o) => this.base.list(table, o)),
     );
   }
 
@@ -115,12 +132,31 @@ export class CachedStore implements Store {
   ) {
     return this.read(
       `cols:${table}:${columns.join(",")}:${JSON.stringify(options)}`,
-      async () =>
-        this.base.listColumns
-          ? this.base.listColumns(table, columns, options)
-          : (await this.base.list(table, options)).map((r) =>
-              projectJson(pickColumns(r, columns), options.jsonKeys as never),
-            ),
+      () => {
+        const hides = hidesSankhyaLoad(table, options);
+        // A regra precisa do id e do pedido de cada linha.
+        const extra = (hides ? ["orderId", "containerId"] : []).filter(
+          (c) =>
+            !(columns as readonly string[]).includes(c) &&
+            c in (TABLES[table].columns as object),
+        ) as C[];
+        const wide = [...columns, ...extra];
+        return withoutLoad(table, options, async (o) =>
+          this.base.listColumns
+            ? this.base.listColumns(table, wide, o)
+            : (await this.base.list(table, o)).map((r) =>
+                projectJson(pickColumns(r, wide), o.jsonKeys as never),
+              ),
+        ).then((rows) =>
+          extra.length
+            ? rows.map((r) => {
+                const out = { ...(r as Record<string, unknown>) };
+                for (const c of extra) delete out[c];
+                return out as typeof r;
+              })
+            : rows,
+        );
+      },
     );
   }
 

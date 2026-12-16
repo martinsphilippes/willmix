@@ -55,7 +55,10 @@ export async function registrationAction(form: FormData) {
     const id = ID.parse(raw);
     const svc = await import("@/lib/services/product-registration");
     const values = formValues(form);
-    await svc.saveRegistrationDraft(user, id, values);
+    // Pelo produto pai (dono, 11/12/2026): o formulário vale para todas as
+    // variações, cada uma com a cor solicitada e o Pantone dela.
+    const family = str(form, "family") === "1";
+    await svc.saveRegistrationDraft(user, id, values, { family });
     if (intent === "draft")
       target = withParams(back, { registration: "saved" });
     else if (intent === "similarPick") {
@@ -82,6 +85,12 @@ export async function registrationAction(form: FormData) {
         fields,
       );
       target = withParams(back, { similarApplied: String(n) });
+    } else if (family && (intent === "register" || intent === "send")) {
+      const result = await svc.registerFamily(user, id, values, itemIds(form));
+      target = withParams(back, {
+        ...(result.created ? { product: "created" } : {}),
+        erp: result.send,
+      });
     } else if (intent === "register") {
       const result = await svc.registerProduct(user, id, values, itemIds(form));
       target = withParams(back, { product: "created", erp: result.send });
@@ -105,6 +114,29 @@ export async function registrationAction(form: FormData) {
   }
   revalidatePath("/app", "layout");
   redirect(`${target}${target.includes("error=") ? "#cadastro" : anchor}`);
+}
+
+/**
+ * Rascunho automático (dono, 15/12/2026): o mesmo "Gravar rascunho", chamado
+ * pela tela a cada pausa, sem recarregar a página. Como a tela abre com o
+ * rascunho gravado, o que foi digitado volta ao atualizar, sair e voltar.
+ */
+export async function autosaveRegistrationAction(
+  form: FormData,
+): Promise<{ ok: true; savedAt: string } | { ok: false }> {
+  const user = await requireUser();
+  const parsed = ID.safeParse(str(form, "id"));
+  if (!parsed.success) return { ok: false };
+  try {
+    const svc = await import("@/lib/services/product-registration");
+    await svc.saveRegistrationDraft(user, parsed.data, formValues(form), {
+      family: str(form, "family") === "1",
+    });
+    return { ok: true, savedAt: new Date().toISOString() };
+  } catch (error) {
+    console.error("[product-registration] rascunho automático", error);
+    return { ok: false };
+  }
 }
 
 /** Conversa com o GP no Cadastrar produto (dono, 30/11/2026). */
@@ -184,4 +216,25 @@ export async function saveRegistrationFieldMapAction(form: FormData) {
     await svc.saveFieldOverrides(user, map);
     return withParams(back, { map: "saved" }) + "#campos-sankhya";
   });
+}
+
+/**
+ * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+ * "Cópia de teste só no portal"): só o administrador. Abre o pedido criado.
+ */
+export async function portalTestCopyAction(form: FormData) {
+  const user = await requireUser();
+  const raw = str(form, "id");
+  const back = ID.safeParse(raw).success ? `${LIST}/${raw}` : LIST;
+  let target = back;
+  try {
+    const id = ID.parse(raw);
+    const svc = await import("@/lib/services/product-registration");
+    const copy = await svc.createPortalTestCopy(user, id);
+    target = `/app/orders/${copy.orderId}?testCopy=1`;
+  } catch (error) {
+    target = withParams(back, { error: errorCode(back, error) });
+  }
+  revalidatePath("/app", "layout");
+  redirect(target);
 }

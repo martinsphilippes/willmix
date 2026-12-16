@@ -47,7 +47,9 @@ const TOP = ["/app", "/app/tasks"];
 // docs/QUOTATION.md): Overview, Entrada (Book, Reposição e Encomendas, que
 // abre e fecha), Seleção de itens, Estratégia de compra e Cotação, que junta
 // Cotação de compra, Negociação e Convites de book.
-const ENTRY = ["/app/booking", "/app/replenishment", "/app/requests"];
+// Encomendas desceu para Vendas como "Trade Sales" (dono, 16/12/2026).
+// Vendas TS (o confirmado do Trade Sales) abaixo da Reposição (dono, 16/12/2026).
+const ENTRY = ["/app/booking", "/app/replenishment", "/app/sales-ts"];
 const NEW_PRODUCT = [
   "/app/flow/new-product",
   { sub: "nav.entry", items: ENTRY },
@@ -92,14 +94,13 @@ const DELIVERY = [
   "/app/freight",
   "/app/freight/tariff",
 ];
+// Venda do Estoque logo abaixo do Trade Sales (dono, 16/12/2026).
 const SALES = [
+  "/app/requests",
+  "/app/flow/sales/sale",
   "/app/inventory",
   "/app/flow/sales/samples",
   "/app/flow/sales/offers",
-  "/app/flow/sales/sale",
-  "/app/portfolio",
-  "/app/portfolio/panel",
-  "/app/portfolio/plan",
 ];
 
 describe("menu lateral", () => {
@@ -123,7 +124,16 @@ describe("menu lateral", () => {
       },
       {
         group: "nav.group.panels",
-        items: ["/app/dashboards/owner", "/app/dashboards", "/app/sla"],
+        // Carteira, Painel comercial e Plano de ação Trade no fim (dono,
+        // 16/12/2026).
+        items: [
+          "/app/dashboards/owner",
+          "/app/dashboards",
+          "/app/sla",
+          "/app/portfolio",
+          "/app/portfolio/panel",
+          "/app/portfolio/plan",
+        ],
       },
       // Parceiros saiu de Cadastros: é uma seção de Equipe Acessos e
       // Parceiros, no rodapé; Clientes ganhou o item próprio (dono,
@@ -288,7 +298,9 @@ describe("menu lateral", () => {
       // Carteira e atendimento: só com a tela (função Vendas ou exceção).
       {
         group: "nav.group.sales",
-        items: SALES.filter((h) => !h.startsWith("/app/portfolio")),
+        items: SALES.filter(
+          (h) => !h.startsWith("/app/portfolio") && h !== "/app/requests",
+        ),
       },
       { link: "/app/sla" },
       // Produtos e a vitrine do cliente (o designer abre as duas).

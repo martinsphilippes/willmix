@@ -33,7 +33,9 @@ export function textTemplate(text: string): {
   const template = text
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/\d+(?:[.,]\d+)*/g, (n) => {
+    .replace(/⟪\d+⟫|\d+(?:[.,]\d+)*/g, (n) => {
+      // A marca de um nome protegido (⟪0⟫) fica como está.
+      if (n.startsWith("⟪")) return n;
       numbers.push(n);
       return `⟦${numbers.length - 1}⟧`;
     });
@@ -127,4 +129,160 @@ export function wantsTranslation(text: string, locale: Locale): boolean {
 /** Chave do cache no banco: o idioma de destino e o molde. */
 export function cacheKeyInput(target: Locale, template: string): string {
   return `${target}\n${template}`;
+}
+
+/*
+ * Nomes de pessoas, logins e empresas não são traduzidos (dono, 10/12/2026:
+ * o login "Well" aparecia como "Bem"; depois, também os nomes de empresas).
+ * O servidor conhece os nomes e os e-mails dos logins e os nomes dos
+ * cadastros (clientes e parceiros); o texto que é só um nome fica como está,
+ * e o nome dentro de um texto vira uma marca (⟪0⟫, ⟪1⟫…) antes de ir à IA e
+ * volta igual.
+ */
+
+/** Índice dos nomes protegidos: pela primeira palavra de cada nome. */
+export interface NameIndex {
+  /** O nome inteiro, em minúsculas (texto que é só o nome). */
+  exact: Set<string>;
+  /** Primeira palavra → os nomes que começam por ela (palavras). */
+  byFirst: Map<string, string[][]>;
+}
+
+const WORD = /[\p{L}\p{N}]+(?:[&'’.][\p{L}\p{N}]+)*/gu;
+const fold = (w: string) => w.toLowerCase();
+
+function words(text: string): { w: string; start: number; end: number }[] {
+  const out: { w: string; start: number; end: number }[] = [];
+  for (const m of text.matchAll(WORD))
+    out.push({ w: m[0], start: m.index!, end: m.index! + m[0].length });
+  return out;
+}
+
+/*
+ * Nome de uma palavra só compara com as maiúsculas como estão ("Well" não
+ * pega o "well" do inglês); nome de duas palavras ou mais, sem diferenciar.
+ */
+const keyOfWord = (w: string, single: boolean) => (single ? w : fold(w));
+
+/**
+ * Os nomes (pessoas, logins e empresas) → índice. Nome com menos de 3
+ * letras fica fora; do e-mail, também a parte antes do @.
+ */
+export function buildNameIndex(
+  values: Iterable<string | null | undefined>,
+): NameIndex {
+  const names = new Set<string>();
+  const exact = new Set<string>();
+  for (const raw of values) {
+    const v = (raw ?? "").replace(/\s+/g, " ").trim();
+    if (v.replace(/[^\p{L}]/gu, "").length < 3) continue;
+    names.add(v);
+    // A parte do e-mail antes do @ só vale sozinha ("well" no meio de um
+    // texto em inglês é a palavra, não o login).
+    const at = v.indexOf("@");
+    if (at >= 3) exact.add(fold(v.slice(0, at)));
+  }
+  const byFirst = new Map<string, string[][]>();
+  for (const name of names) {
+    exact.add(fold(name));
+    if (name.includes("@")) continue;
+    const ws = words(name).map((x) => x.w);
+    if (!ws.length) continue;
+    const single = ws.length === 1;
+    const key = keyOfWord(ws[0], single);
+    const seq = single ? ws : ws.map(fold);
+    const list = byFirst.get(key) ?? [];
+    list.push(seq);
+    byFirst.set(key, list);
+  }
+  for (const list of byFirst.values()) list.sort((a, b) => b.length - a.length);
+  return { exact, byFirst };
+}
+
+/** Os trechos do texto que são nomes (do mais longo, sem sobrepor). */
+function nameSpans(text: string, index: NameIndex): [number, number][] {
+  const spans: [number, number][] = [];
+  const emails = /\S+@\S+\.\S+/g;
+  for (const m of text.matchAll(emails)) {
+    const e = m[0].replace(/[.,;:)]+$/, "");
+    if (index.exact.has(fold(e))) spans.push([m.index!, m.index! + e.length]);
+  }
+  const ws = words(text);
+  for (let i = 0; i < ws.length; i++) {
+    if (spans.some(([a, b]) => ws[i].start >= a && ws[i].start < b)) continue;
+    const candidates = [
+      ...(index.byFirst.get(ws[i].w) ?? []).filter((n) => n.length === 1),
+      ...(index.byFirst.get(fold(ws[i].w)) ?? []).filter((n) => n.length > 1),
+    ].sort((a, b) => b.length - a.length);
+    const hit = candidates.find(
+      (n) =>
+        i + n.length <= ws.length &&
+        n.every((w, k) =>
+          n.length === 1 ? ws[i + k].w === w : fold(ws[i + k].w) === w,
+        ) &&
+        // As palavras do nome seguidas: só espaço ou pontuação entre elas.
+        n.every(
+          (_, k) =>
+            k === 0 ||
+            !/[\p{L}\p{N}]/u.test(
+              text.slice(ws[i + k - 1].end, ws[i + k].start),
+            ),
+        ),
+    );
+    if (!hit) continue;
+    spans.push([ws[i].start, ws[i + hit.length - 1].end]);
+    i += hit.length - 1;
+  }
+  return spans.sort((a, b) => a[0] - b[0]);
+}
+
+/**
+ * O texto é só nome de pessoa, login ou empresa (com pontuação, números ou
+ * separadores em volta, como "Well · 2")? Fica como está.
+ */
+export function isOnlyNames(text: string, index: NameIndex): boolean {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t) return false;
+  if (index.exact.has(fold(t))) return true;
+  const spans = nameSpans(t, index);
+  if (!spans.length) return false;
+  let rest = "";
+  let at = 0;
+  for (const [a, b] of spans) {
+    rest += t.slice(at, a) + " ";
+    at = b;
+  }
+  rest += t.slice(at);
+  return !/[\p{L}]{2,}/u.test(rest);
+}
+
+/** Os nomes dentro do texto trocados por marcas ⟪0⟫, ⟪1⟫… */
+export function protectNames(
+  text: string,
+  index: NameIndex,
+): { text: string; names: string[] } {
+  const names: string[] = [];
+  const spans = nameSpans(text, index);
+  if (!spans.length) return { text, names };
+  let out = "";
+  let at = 0;
+  for (const [a, b] of spans) {
+    names.push(text.slice(a, b));
+    out += text.slice(at, a) + `⟪${names.length - 1}⟫`;
+    at = b;
+  }
+  return { text: out + text.slice(at), names };
+}
+
+/** Os nomes de volta no lugar das marcas; marca que sumiu: null. */
+export function restoreNames(
+  translated: string,
+  names: readonly string[],
+): string | null {
+  for (let i = 0; i < names.length; i++)
+    if (!translated.includes(`⟪${i}⟫`)) return null;
+  return translated.replace(
+    /⟪(\d+)⟫/g,
+    (m, i: string) => names[Number(i)] ?? m,
+  );
 }

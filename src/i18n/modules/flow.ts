@@ -74,6 +74,17 @@ export const pt = {
   "flow.general.hint":
     "Onde estão os books, as solicitações e os pedidos em andamento, bloco a bloco, com a completude média de cada bloco.",
   "flow.general.late": "{n} atrasado(s)",
+  "flow.profiles.title": "Ações paradas por perfil",
+  "flow.profiles.hint":
+    "Cada ação conta num perfil só: o dono pelo processo (book com o GP, da Seleção de itens em diante com o Comprador, reposição com o Planner, encomenda com Vendas) ou a função mais baixa que a recebe. O NCM do book conta por item.",
+  "flow.profiles.computing": "Contando as ações paradas por perfil…",
+  "flow.profiles.none": "Nenhuma ação parada.",
+  "flow.profiles.admin": "Só o administrador",
+  "flow.profiles.external": "(de fora)",
+  "flow.profiles.late": "· {n} atrasada(s)",
+  "flow.profiles.days": "há {n} d",
+  "flow.profiles.oldest": "A mais antiga está parada há {n} dia(s)",
+  "flow.profiles.asOf": "Contado às {at}",
   "flow.entities.allSteps": "Todos os passos",
   "flow.entities.inStepTitle": "{n} pedido(s) neste passo",
   "flow.entities.pending": "{n} pendência(s)",
@@ -148,7 +159,7 @@ export const pt = {
     "Confira os itens e envie o book para a Wellmix conferir",
   "flow.books.draft.title": "Book nº {n} em rascunho",
   "flow.books.draft.detail": "Confira o book e feche para a análise ({name})",
-  "flow.inquiryOrder.title": "Criar pedido da consulta nº {n}",
+  "flow.inquiryOrder.title": "Criar pedido da Pre-order nº {n}",
   "flow.inquiryOrder.detail":
     "Todos os itens decididos e cadastrados ({items} prontos): confira e crie o pedido",
   "flow.receiving.title": "Recebimento do pedido #{n}",
@@ -166,9 +177,11 @@ export const pt = {
   "flow.work.order": "Pedido #{n}",
   "flow.work.openOrder": "Abrir o pedido completo",
   "nav.group.newProduct": "Backlog",
-  "nav.entry": "Entrada",
+  "nav.entry": "Compras",
+  "nav.tradeSales": "Trade Sales",
+  "nav.salesTs": "Vendas TS",
   "nav.entry.book": "Book",
-  "nav.quotation": "Consulta",
+  "nav.quotation": "Pre-order",
   "nav.group.order": "Pedido",
   "nav.group.arrival": "Entrega",
   "nav.group.sales": "Vendas",
@@ -209,7 +222,7 @@ export const pt = {
     "Itens dos books comparados e escolhidos, com o produto filho.",
   "flow.step.new-product.quotes": "Convites de book",
   "flow.help.new-product.quotes":
-    "Convites de book concorrente: o parceiro manda o book do item. A consulta de preço é a Consulta de compra.",
+    "Convites de book concorrente: o parceiro manda o book do item. A consulta de preço é a Pre-order de compra.",
   "flow.step.new-product.demands": "Encomendas",
   "flow.help.new-product.demands":
     "Encomendas do cliente pela vitrine, pela tela dele ou lançadas por Vendas ou por um operador em nome dele. Seguem para a estratégia de compra.",
@@ -219,15 +232,15 @@ export const pt = {
   "flow.step.new-product.strategy": "Estratégia de compra",
   "flow.help.new-product.strategy":
     "Reposições e encomendas: repetir o fornecedor da última compra ou cotar entre fornecedores, com a aprovação da Diretoria de compras.",
-  "flow.step.new-product.purchase-quotes": "Consulta de compra",
+  "flow.step.new-product.purchase-quotes": "Pre-order de compra",
   "flow.help.new-product.purchase-quotes":
     "Consulta de preço aberta pelo sistema com os fornecedores das linhas, 24 h para cada um responder; o Comprador escolhe e a Diretoria de compras aprova.",
-  "flow.step.new-product.negotiations": "Consulta",
+  "flow.step.new-product.negotiations": "Pre-order",
   "flow.help.new-product.negotiations":
-    "Consulta com os fornecedores: convites, respostas, quadro comparativo, negociação e amostragem até o fornecedor do pedido.",
+    "Pre-order com os fornecedores: convites, respostas, quadro comparativo, negociação e amostragem até o fornecedor do pedido.",
   "flow.step.new-product.registration": "Cadastrar produto",
   "flow.help.new-product.registration":
-    "O produto do book aprovado na consulta ganha o cadastro do Sankhya, já preenchido com o que o processo juntou, e vai ao Sankhya pela API.",
+    "O produto do book aprovado na Pre-order ganha o cadastro do Sankhya, já preenchido com o que o processo juntou, e vai ao Sankhya pela API.",
   "flow.step.order.orders": "Pedidos",
   "flow.help.order.orders":
     "Pedidos de compra: confirmação, programação de compra e ficha do pedido.",
@@ -301,7 +314,7 @@ export const pt = {
   "flow.step.sales.offers": "Ofertas",
   "flow.help.sales.offers":
     "Oferta ativa aos clientes: o produto com a venda ativada (foto real aprovada), a oferecer a um cliente, com o registro de a quem foi oferecido.",
-  "flow.step.sales.sale": "Venda",
+  "flow.step.sales.sale": "Venda do Estoque",
   "flow.help.sales.sale":
     "Ordens de venda com a entrega a agendar com o cliente, e o pós-venda.",
   "flow.step.sales.portfolio": "Carteira e atendimento",
@@ -426,6 +439,17 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.general.hint":
     "Where the live books, requests and orders are, block by block, with each block's average completion.",
   "flow.general.late": "{n} late",
+  "flow.profiles.title": "Stalled actions by profile",
+  "flow.profiles.hint":
+    "Each action counts for one profile only: the process owner (books with the PM, from Item selection on with the Buyer, replenishment with the Planner, customer orders with Sales) or the lowest role that receives it. Book NCM counts per item.",
+  "flow.profiles.computing": "Counting stalled actions by profile…",
+  "flow.profiles.none": "No stalled actions.",
+  "flow.profiles.admin": "Administrator only",
+  "flow.profiles.external": "(external)",
+  "flow.profiles.late": "· {n} late",
+  "flow.profiles.days": "{n} d ago",
+  "flow.profiles.oldest": "The oldest has been waiting {n} day(s)",
+  "flow.profiles.asOf": "Counted at {at}",
   "flow.entities.allSteps": "All steps",
   "flow.entities.inStepTitle": "{n} order(s) in this step",
   "flow.entities.pending": "{n} task(s)",
@@ -500,7 +524,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.books.draft.title": "Book no. {n} in draft",
   "flow.books.draft.detail":
     "Review the book and close it for analysis ({name})",
-  "flow.inquiryOrder.title": "Create the order for inquiry no. {n}",
+  "flow.inquiryOrder.title": "Create the order for Pre-order no. {n}",
   "flow.inquiryOrder.detail":
     "All items decided and registered ({items} ready): review and create the order",
   "flow.receiving.title": "Receiving for order #{n}",
@@ -518,9 +542,11 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.work.order": "Order #{n}",
   "flow.work.openOrder": "Open the full order",
   "nav.group.newProduct": "Backlog",
-  "nav.entry": "Intake",
+  "nav.entry": "Purchasing",
+  "nav.tradeSales": "Trade Sales",
+  "nav.salesTs": "TS Sales",
   "nav.entry.book": "Book",
-  "nav.quotation": "Inquiry",
+  "nav.quotation": "Pre-order",
   "nav.group.order": "Order",
   "nav.group.arrival": "Delivery",
   "nav.group.sales": "Sales",
@@ -561,7 +587,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Book items compared and chosen, with the child product.",
   "flow.step.new-product.quotes": "Book invites",
   "flow.help.new-product.quotes":
-    "Competing book invitations: the partner sends the item's book. Price quotes are in Purchase inquiry.",
+    "Competing book invitations: the partner sends the item's book. Price quotes are in Purchase Pre-order.",
   "flow.step.new-product.demands": "Customer orders",
   "flow.help.new-product.demands":
     "Customer orders from the storefront, from the customer's own screen, or placed by Sales or an operator on the customer's behalf. They go to the purchase strategy.",
@@ -571,15 +597,15 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.new-product.strategy": "Purchase strategy",
   "flow.help.new-product.strategy":
     "Replenishments and customer orders: repeat the last purchase's supplier or quote among suppliers, approved by the Purchasing board.",
-  "flow.step.new-product.purchase-quotes": "Purchase inquiry",
+  "flow.step.new-product.purchase-quotes": "Purchase Pre-order",
   "flow.help.new-product.purchase-quotes":
     "Price quote opened by the system with the lines' suppliers, 24 h for each to answer; the Buyer picks and the Purchasing board approves.",
-  "flow.step.new-product.negotiations": "Inquiry",
+  "flow.step.new-product.negotiations": "Pre-order",
   "flow.help.new-product.negotiations":
-    "Inquiry with suppliers: invitations, answers, comparison board, negotiation and sampling up to the supplier of the order.",
+    "Pre-order with suppliers: invitations, answers, comparison board, negotiation and sampling up to the supplier of the order.",
   "flow.step.new-product.registration": "Register product",
   "flow.help.new-product.registration":
-    "The book product approved in the inquiry gets its Sankhya registration, pre-filled with what the process gathered, and goes to Sankhya through the API.",
+    "The book product approved in the Pre-order gets its Sankhya registration, pre-filled with what the process gathered, and goes to Sankhya through the API.",
   "flow.step.order.orders": "Orders",
   "flow.help.order.orders":
     "Purchase orders: confirmation, purchase schedule and order sheet.",
@@ -653,7 +679,7 @@ export const en: Record<keyof typeof pt, string> = {
   "flow.step.sales.offers": "Offers",
   "flow.help.sales.offers":
     "Active offers to customers: products with the sale activated (real photo approved), to offer to a customer, recording to whom.",
-  "flow.step.sales.sale": "Sale",
+  "flow.step.sales.sale": "Stock Sale",
   "flow.help.sales.sale":
     "Sales orders with the delivery to schedule with the customer, and after-sales.",
   "flow.step.sales.portfolio": "Accounts and customer service",
@@ -774,6 +800,17 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.general.hint":
     "进行中的 book、申请和订单在各阶段的分布，以及各阶段的平均完成度。",
   "flow.general.late": "{n} 个延误",
+  "flow.profiles.title": "各角色停滞的待办",
+  "flow.profiles.hint":
+    "每个待办只计入一个角色：按流程的负责人（book 归产品经理，从选品起归采购，补货归计划，客户订单归销售），否则归接收它的最低职能。book 的 NCM 按单品计数。",
+  "flow.profiles.computing": "正在统计各角色停滞的待办…",
+  "flow.profiles.none": "没有停滞的待办。",
+  "flow.profiles.admin": "仅管理员",
+  "flow.profiles.external": "（外部）",
+  "flow.profiles.late": "· {n} 个延误",
+  "flow.profiles.days": "{n} 天前",
+  "flow.profiles.oldest": "最久的已等待 {n} 天",
+  "flow.profiles.asOf": "统计于 {at}",
   "flow.entities.allSteps": "全部环节",
   "flow.entities.inStepTitle": "本环节 {n} 个订单",
   "flow.entities.pending": "{n} 项待办",
@@ -845,7 +882,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.books.preparing.detail": "检查商品并将Book发送给 Wellmix 审核",
   "flow.books.draft.title": "Book {n} 号草稿",
   "flow.books.draft.detail": "检查Book并关闭以进行分析（{name}）",
-  "flow.inquiryOrder.title": "创建询价 {n} 号的订单",
+  "flow.inquiryOrder.title": "创建 Pre-order {n} 号的订单",
   "flow.inquiryOrder.detail":
     "所有商品已决定并登记（{items} 个就绪）：检查并创建订单",
   "flow.receiving.title": "订单 #{n} 收货",
@@ -861,9 +898,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.work.order": "订单 #{n}",
   "flow.work.openOrder": "打开完整订单",
   "nav.group.newProduct": "待办清单",
-  "nav.entry": "入口",
+  "nav.entry": "采购",
+  "nav.tradeSales": "Trade Sales",
+  "nav.salesTs": "TS 销售",
   "nav.entry.book": "Book",
-  "nav.quotation": "询盘",
+  "nav.quotation": "Pre-order",
   "nav.group.order": "订单",
   "nav.group.arrival": "交付",
   "nav.group.sales": "销售",
@@ -903,7 +942,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.help.new-product.selection": "比较并选定 Book 中的商品及子商品。",
   "flow.step.new-product.quotes": "Book 邀请",
   "flow.help.new-product.quotes":
-    "竞争 Book 邀请：合作方提交商品的 Book。价格报价见采购询盘。",
+    "竞争 Book 邀请：合作方提交商品的 Book。价格报价见采购 Pre-order。",
   "flow.step.new-product.demands": "客户订货",
   "flow.help.new-product.demands":
     "客户通过橱窗、自己的页面下的订货，或由销售或运营人员代客户录入。之后进入采购策略。",
@@ -912,13 +951,13 @@ export const zh: Record<keyof typeof pt, string> = {
     "由计划员发起或来自售后的在售产品补货。之后进入采购策略。",
   "flow.step.new-product.strategy": "采购策略",
   "flow.help.new-product.strategy":
-    "补货和客户订货：沿用上次采购的供应商或在供应商之间询价，由采购总监批准。",
-  "flow.step.new-product.purchase-quotes": "采购询盘",
+    "补货和客户订货：沿用上次采购的供应商或在供应商之间 Pre-order，由采购总监批准。",
+  "flow.step.new-product.purchase-quotes": "采购 Pre-order",
   "flow.help.new-product.purchase-quotes":
-    "系统向产品线的供应商发起询盘，每家 24 小时内回复；采购员选择，采购总监批准。",
-  "flow.step.new-product.negotiations": "询盘",
+    "系统向产品线的供应商发起询价，每家 24 小时内回复；采购员选择，采购总监批准。",
+  "flow.step.new-product.negotiations": "Pre-order",
   "flow.help.new-product.negotiations":
-    "与供应商询盘：邀请、回复、比价表、谈判和打样，直到确定订单的供应商。",
+    "与供应商 Pre-order：邀请、回复、比价表、谈判和打样，直到确定订单的供应商。",
   "flow.step.new-product.registration": "登记产品",
   "flow.help.new-product.registration":
     "报价中批准的 Book 产品在此完成 Sankhya 登记（已预填流程中收集的信息），并通过 API 发送到 Sankhya。",
@@ -982,7 +1021,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "flow.step.sales.offers": "报价推广",
   "flow.help.sales.offers":
     "主动向客户推荐：已开始销售的产品（实拍照片已批准），向客户推荐并记录推荐给谁。",
-  "flow.step.sales.sale": "销售",
+  "flow.step.sales.sale": "库存销售",
   "flow.help.sales.sale": "待与客户约定送货的销售订单，以及售后。",
   "flow.step.sales.portfolio": "客户组合与拜访",
   "flow.help.sales.portfolio":

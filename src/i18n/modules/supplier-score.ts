@@ -57,7 +57,7 @@ export const en: Record<keyof typeof pt, string> = {
 export const zh: Record<keyof typeof pt, string> = {
   "score.title": "供应商评分",
   "score.subtitle":
-    "根据门户记录给出 0 至 100 分：按承诺 ETD 出运、首次验货通过、到货无短缺或破损、订单无设计问题、回复询价。分数为有数据的各项平均值。",
+    "根据门户记录给出 0 至 100 分：按承诺 ETD 出运、首次验货通过、到货无短缺或破损、订单无设计问题、回复 Pre-order。分数为有数据的各项平均值。",
   "score.link": "评分",
   "score.col.supplier": "供应商",
   "score.col.score": "分数",

@@ -8,6 +8,7 @@ import {
   type User,
 } from "@/lib/db";
 import {
+  callService,
   datasetSave,
   loadRecords,
   upsertNoteItems,
@@ -156,6 +157,11 @@ export function productValues(
   erp: SankhyaErpSettings,
   kind: SyncKind,
 ): Record<string, string | number | null> {
+  const pack = !!(
+    product.packHeightCm &&
+    product.packWidthCm &&
+    product.packLengthCm
+  );
   return {
     ...(kind === "create" ? (erp.productDefaults ?? {}) : {}),
     DESCRPROD: product.name,
@@ -166,9 +172,12 @@ export function productValues(
     CODGRUPOPROD: line?.sankhyaCode ?? null,
     PESOBRUTO: product.grossWeightKg,
     PESOLIQ: product.netWeightKg,
-    ALTURA: meters(product.heightCm),
-    LARGURA: meters(product.widthCm),
-    ESPESSURA: meters(product.lengthCm),
+    // ALTURA/LARGURA/ESPESSURA são da embalagem individual (técnico,
+    // 28/11/2026; informadas no Die Cut, dono, 15/12/2026); sem elas, as da
+    // peça, como antes.
+    ALTURA: meters(pack ? product.packHeightCm : product.heightCm),
+    LARGURA: meters(pack ? product.packWidthCm : product.widthCm),
+    ESPESSURA: meters(pack ? product.packLengthCm : product.lengthCm),
     ...(product.brand ? { MARCA: product.brand } : {}),
     ATIVO: product.active ? "S" : "N",
   };
@@ -655,6 +664,7 @@ export async function listPendingSync(
     products: products
       .filter(
         (row) =>
+          !row.portalOnly &&
           !awaitingApproval(row) &&
           !sentByRegistration(row, inRegistration.has(row.id)),
       )
@@ -669,6 +679,7 @@ export async function listPendingSync(
     // qualquer etapa (dono, 02/12/2026).
     orders: orders.filter(
       (o) =>
+        !o.portalOnly &&
         !fromSankhyaLoad(o) &&
         !!o.sankhyaCode &&
         /^\d+$/.test(o.sankhyaCode) &&
@@ -712,6 +723,90 @@ export async function runSankhyaSync(
 }
 
 /**
+ * DUN-14 das caixas pelo Sankhya (técnico do Sankhya, 15/12/2026): com a
+ * Referência (o EAN da unidade) preenchida lá, calcula o EAN de cada caixa
+ * que o produto já tem e que ainda está sem ele (STP_CALCULA_EAN14, uma
+ * chamada por volume) e guarda no produto o que a consulta de produto traz
+ * (EAN_CX → DUN-14 master; EAN_IN, ou EAN_C1, → inner). Sem a Referência,
+ * não calcula (o código sairia em branco). Só com a execução no Sankhya
+ * ligada; nunca lança.
+ */
+export async function refreshBoxEans(
+  user: User | null,
+  productId: string,
+): Promise<Logged | null> {
+  const { BOX_EAN_SERVICE, boxEanPending, boxEanStpBody } =
+    await import("./sankhya-box-ean");
+  const { PRODUCT_VIEW, boxEanFields } = await import("./sankhya-views");
+  let result: Logged;
+  try {
+    const erp = await getSankhyaErpSettings();
+    if (!erp.ordersEnabled) return null;
+    const product = await getStore().get("products", productId);
+    if (product?.portalOnly) return null;
+    const code = product?.sankhyaCode ?? "";
+    if (!product || !/^\d+$/.test(code)) return null;
+    const n = Number(code);
+    const [reference, volumes] = await Promise.all([
+      executeQuery(`SELECT REFERENCIA FROM TGFPRO WHERE CODPROD = ${n}`),
+      executeQuery(
+        `SELECT CODVOL FROM TGFVOA WHERE CODPROD = ${n} AND CODVOL IN ('CX', 'IN', 'C1')`,
+      ),
+    ]);
+    const units = volumes.rows.map((r) => String(r.CODVOL ?? ""));
+    const readEans = async () =>
+      (
+        await executeQuery(
+          `SELECT EAN_CX, EAN_IN, EAN_C1 FROM ${PRODUCT_VIEW} WHERE COD_PRODUTO = ${n}`,
+        )
+      ).rows[0] ?? {};
+    let eans = await readEans();
+    const pending = boxEanPending(units, eans);
+    const hasReference = !!String(reference.rows[0]?.REFERENCIA ?? "").trim();
+    const calculated: string[] = [];
+    if (pending.length && hasReference) {
+      for (const unit of pending) {
+        await callService(BOX_EAN_SERVICE, boxEanStpBody(code, unit));
+        calculated.push(unit);
+      }
+      eans = await readEans();
+    }
+    const patch = boxEanFields(eans);
+    const changed = Object.entries(patch).filter(
+      ([k, v]) => product[k as keyof Product] !== v,
+    );
+    if (changed.length)
+      await getStore().update(
+        "products",
+        productId,
+        Object.fromEntries(changed),
+      );
+    const parts = [
+      calculated.length ? `calculado: ${calculated.join(", ")}` : null,
+      pending.length && !hasReference
+        ? `não calculado (${pending.join(", ")}): sem a Referência (EAN da unidade)`
+        : null,
+      changed.length
+        ? `DUN-14 no portal: ${changed.map(([k, v]) => `${k === "dun14Master" ? "master" : "inner"} ${v}`).join(", ")}`
+        : null,
+    ].filter(Boolean);
+    if (!parts.length) return null;
+    result = {
+      status: calculated.length || changed.length ? "done" : "skipped",
+      detail: `Sankhya: produto ${code}, EAN das caixas: ${parts.join("; ")}`,
+      code,
+    };
+  } catch (error) {
+    result = {
+      status: "error",
+      detail: `Sankhya: EAN das caixas: ${errorText(error)}`,
+    };
+  }
+  await log(user, "product", productId, "update", result);
+  return result;
+}
+
+/**
  * Peças por caixa do produto → volumes alternativos do Sankhya (TGFVOA; CX =
  * master, IN = inner), quando o relatório de inspeção validado muda o
  * cadastro (dono, 29/11/2026; docs/INSPECTION_SHEET.md, 5.5). Só a
@@ -734,6 +829,7 @@ export async function syncProductCartons(
     const erp = await getSankhyaErpSettings();
     if (!erp.ordersEnabled || !erp.syncSince) return null;
     const product = await getStore().get("products", productId);
+    if (product?.portalOnly) return null;
     const code = product?.sankhyaCode ?? "";
     // Produto ainda sem código no Sankhya: as caixas vão quando ele existir lá.
     if (!product || !/^\d+$/.test(code)) return null;
@@ -745,23 +841,41 @@ export async function syncProductCartons(
     );
     const done: string[] = [];
     const skipped: string[] = [];
+    // As medidas de cada caixa vêm do relatório de inspeção (a master desde
+    // 11/12/2026 e a inner desde 15/12/2026, dono: só a inspeção as tem).
+    const dimsOf = (unit: "IN" | "CX") =>
+      unit === "CX"
+        ? [
+            meters(product.boxHeightCm),
+            meters(product.boxWidthCm),
+            meters(product.boxLengthCm),
+          ]
+        : [
+            meters(product.innerBoxHeightCm),
+            meters(product.innerBoxWidthCm),
+            meters(product.innerBoxLengthCm),
+          ];
     for (const unit of wanted) {
       const QUANTIDADE = String(quantities[unit]);
+      const dims = dimsOf(unit);
       if (existing.has(unit)) {
+        const sized = dims.every((d) => !!d);
         await datasetSave({
           entity: "VolumeAlternativo",
           pk: { CODPROD: code, CODVOL: unit },
-          values: { QUANTIDADE },
+          values: sized
+            ? {
+                QUANTIDADE,
+                AD_ALTURA: dims[0]!,
+                AD_LARGURA: dims[1]!,
+                AD_ESPESSURA: dims[2]!,
+              }
+            : { QUANTIDADE },
         });
-        done.push(`${unit} = ${QUANTIDADE}`);
+        done.push(`${unit} = ${QUANTIDADE}${sized ? " (com as medidas)" : ""}`);
         continue;
       }
-      const dims = [
-        meters(product.boxHeightCm),
-        meters(product.boxWidthCm),
-        meters(product.boxLengthCm),
-      ];
-      if (unit !== "CX" || dims.some((d) => !d)) {
+      if (dims.some((d) => !d)) {
         skipped.push(`${unit} (sem as medidas da caixa)`);
         continue;
       }
@@ -776,7 +890,8 @@ export async function syncProductCartons(
           AD_LARGURA: dims[1],
           AD_ESPESSURA: dims[2],
           ATIVO: "S",
-          AD_VOLGUARANI: "S",
+          // Vol Guarani: só a master entra nos preços dos canais de venda.
+          AD_VOLGUARANI: unit === "CX" ? "S" : "N",
         },
       });
       done.push(`${unit} = ${QUANTIDADE} (nova)`);
@@ -796,6 +911,8 @@ export async function syncProductCartons(
     };
   }
   await log(user, "product", productId, "update", result);
+  // Com a caixa no Sankhya, o EAN dela (técnico, 15/12/2026).
+  if (result.status === "done") await refreshBoxEans(user, productId);
   return result;
 }
 
@@ -816,7 +933,8 @@ export async function syncSoon(
       if (kind) await syncParty(user, row, erp, kind);
     } else {
       const row = await store.get("products", id);
-      if (!row || awaitingApproval(row)) return;
+      // A cópia de teste só do portal nunca vai (docs/PRODUCT_REGISTRATION.md).
+      if (!row || awaitingApproval(row) || row.portalOnly) return;
       const linked = await registrationProductIds(row.id);
       if (sentByRegistration(row, linked.has(row.id))) return;
       const kind = pendingKind(row, erp.syncSince);

@@ -47,7 +47,7 @@ situação da linha.
 | Produto: comprimento, largura, altura (sem embalagem) | variação ou cadastro; sem eles, o fornecedor                             |
 | Embalagem: comprimento, largura, altura               | o fornecedor (o portal não tem a embalagem da peça)                      |
 | EAN-13                                                | `products.ean`; sem ele, o fornecedor (13 dígitos)                       |
-| DUN-14 master e inner                                 | o fornecedor (14 dígitos; o da inner é opcional)                         |
+| DUN-14 master e inner                                 | o Sankhya (só consulta; seção 8)                                        |
 | Currency (USD/RMB) e Price                            | preço do item do pedido; sem ele, o fornecedor                           |
 | Peças na caixa master e na inner                      | variação ou cadastro; sem elas, o fornecedor (inner é opcional)          |
 | Order of the Carton                                   | conta: peças do pedido ÷ peças na master, para cima                      |
@@ -329,3 +329,20 @@ continua aberta e o relatório é exigido.
 Na tela, o pedido com a Inspeção concluída assim mostra o aviso "concluída
 pelo Sankhya", e a tabela fica só para consulta (`doneOutside`). Se o
 Sankhya voltar atrás, a carga reabre os itens que ela mesma concluiu.
+
+## 7. Medidas da caixa master (dono, 11/12/2026)
+
+As medidas da caixa master saíram do Cadastrar produto (docs/PRODUCT_REGISTRATION.md, "Medidas da master, DUN-14 e o bloco Embalagem"): só o relatório as tem. Colunas novas, depois das peças do pedido e antes do CBM: **Comprimento, Largura e Altura da caixa master (cm)** (`masterLengthCm`/`masterWidthCm`/`masterHeightCm`), obrigatórias, que o fornecedor informa quando o cadastro não tem e contesta ("medido") quando tem.
+
+A validação da linha copia para o cadastro (`products.boxLengthCm`/`boxWidthCm`/`boxHeightCm`) e leva a caixa ao Sankhya (`syncProductCartons`): a master que ainda não existe lá nasce com as peças e as três medidas; a que existe recebe as peças e as medidas. As medidas vão também quando só elas mudaram.
+
+## 8. DUN-14 pelo Sankhya (dono, 15/12/2026; vale por cima)
+
+O DUN-14 da master e o da inner saíram do que o fornecedor informa: quem gera é o Sankhya (`STP_CALCULA_EAN14`, docs/PRODUCT_REGISTRATION.md, "DUN-14 pelo Sankhya"), e o portal lê o EAN_CX, o EAN_IN e o EAN_C1 da consulta de produto. As duas colunas continuam na tabela, só para consulta, com o que veio do Sankhya (`source: "portal"`, opcionais); o fornecedor não digita nem contesta ("medido"), e a validação da linha não leva o DUN-14 ao cadastro (saiu de `INSPECTION_PRODUCT_FIELDS`). O que já foi digitado antes fica guardado no relatório, sem uso.
+
+## 8. Medidas da caixa inner e da embalagem (dono, 15/12/2026)
+
+Todas as medidas de caixa e de embalagem saíram do Cadastrar produto (docs/PRODUCT_REGISTRATION.md, "Medidas da peça e o M3; embalagem e caixas só na inspeção"): só o relatório as tem.
+
+- Colunas novas, depois das medidas da master: **Comprimento, Largura e Altura da caixa inner (cm)** (`innerLengthCm`/`innerWidthCm`/`innerHeightCm`), exigidas quando a linha tem peças na inner (`INNER_SIZE_FIELDS`). A validação copia para o cadastro (`products.innerBoxLengthCm`/`innerBoxWidthCm`/`innerBoxHeightCm`, colunas novas) e leva a inner ao Sankhya (`syncProductCartons`, TGFVOA IN): nasce com as peças e as medidas, ou a que existe recebe as medidas; vai também quando só as medidas mudaram.
+- As medidas da **embalagem individual** (colunas que já existiam) seguem obrigatórias aqui; validadas, vão ao cadastro (`products.pack*Cm`) e ao Sankhya em `ALTURA`/`LARGURA`/`ESPESSURA` do produto pela sincronização.

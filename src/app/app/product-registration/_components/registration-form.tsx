@@ -29,6 +29,8 @@ import type {
 } from "@/lib/services/sankhya-lookups";
 import { registrationAction } from "../../actions/product-registration";
 import { RequiredWatcher } from "./required-watcher";
+import { RegistrationAutosave } from "./registration-autosave";
+import { FreeTextField, freeTextShown } from "./free-text-field";
 import {
   GroupField,
   LookupField,
@@ -37,6 +39,7 @@ import {
   type GroupLabels,
   type GroupTuple,
   type LookupChoice,
+  type MultiCreate,
 } from "./lookup-fields";
 
 /** Uma coluna fiscal que vai (ou foi) pelo NCM. */
@@ -74,9 +77,16 @@ export interface FormExtras {
     canCreate: boolean;
     parents: GroupParentTuple[];
     labels: RegistryLabels;
+    /** "Incluir na lista de cores do Sankhya" (15/12/2026); nulo: sem. */
+    color?: MultiCreate | null;
   };
   family: { code: string; name: string } | null;
   groupLabels: GroupLabels;
+  /**
+   * Campos fora do formulário: no produto pai, a cor solicitada e o Pantone
+   * vão por variação, no quadro dos filhos (dono, 11/12/2026).
+   */
+  hiddenFields?: readonly string[];
 }
 
 /*
@@ -124,6 +134,22 @@ function ColumnHint({
   resolution: ColumnResolution | undefined;
   t: Translate;
 }) {
+  // Lido do Sankhya (dono, 15/12/2026): o DUN-14 das caixas, que o
+  // Sankhya gera e a consulta de produto traz; o portal não envia.
+  if (field.readFrom) {
+    const read = t("productRegistration.column.read", {
+      column: field.readFrom,
+    });
+    return (
+      <span
+        className="block truncate text-[11px] leading-4 text-zinc-400"
+        data-registration-column={field.readFrom}
+        title={read}
+      >
+        {read}
+      </span>
+    );
+  }
   // Fora da TGFPRO (técnico, 28/11/2026): a sub-aba do produto ou a caixa.
   const elsewhere =
     outsideProduct(field) && !resolution?.column
@@ -279,6 +305,18 @@ function FieldControl({
       />
     );
   }
+  if (field.type === "multi" && field.lookup && field.freeText) {
+    const choices = extras.lists[field.lookup as ListKind]?.options ?? [];
+    return (
+      <FreeTextField
+        fieldId={field.id}
+        shown={freeTextShown(values[nameKey(field.id)], value, choices)}
+        options={choices}
+        placeholder={t("productRegistration.freeText.placeholder")}
+        ariaLabel={label}
+      />
+    );
+  }
   if (field.type === "multi" && field.lookup) {
     const choices = extras.lists[field.lookup as ListKind]?.options ?? [];
     const typed = values[nameKey(field.id)] ?? "";
@@ -303,6 +341,7 @@ function FieldControl({
             unmatched: t("productRegistration.multi.unmatched"),
           }}
           ariaLabel={label}
+          create={field.lookup === "color" ? extras.registry.color : null}
         />
       );
     // Sem a lista do Sankhya: só o nome, que fica no portal.
@@ -555,10 +594,13 @@ const SECTION_ORDER: Partial<Record<RegistrationSection, string[]>> = {
   ],
 };
 
-/** Os campos do bloco na tela: sem os fixos (unidades) e o do cabeçalho (GP). */
+/**
+ * Os campos do bloco na tela: sem os fixos (unidades), o do cabeçalho (GP) e
+ * os do Relatório de inspeção (medidas da master; dono, 11/12/2026).
+ */
 export function sectionFields(section: RegistrationSection) {
   const fields = REGISTRATION_FIELDS.filter(
-    (x) => x.section === section && !x.fixed && !x.header,
+    (x) => x.section === section && !x.fixed && !x.header && !x.inspectionOnly,
   );
   const order = SECTION_ORDER[section];
   if (!order) return fields;
@@ -582,7 +624,8 @@ function SectionCard({
   extras: FormExtras;
   t: Translate;
 }) {
-  const fields = sectionFields(section);
+  const hidden = new Set(extras.hiddenFields ?? []);
+  const fields = sectionFields(section).filter((x) => !hidden.has(x.id));
   if (!fields.length) return null;
   return (
     <Card
@@ -742,6 +785,7 @@ export function RegistrationForm({
   state,
   items,
   readOnly = false,
+  family = null,
   t,
 }: {
   requestId: string;
@@ -753,9 +797,16 @@ export function RegistrationForm({
   items?: ReactNode;
   /** O GP sem a tela Cadastrar produto: os campos só para ver, sem botões. */
   readOnly?: boolean;
+  /**
+   * Pelo produto pai (dono, 11/12/2026): o quadro dos filhos, quantos são e
+   * se todos já têm produto (os botões cadastram ou enviam todos).
+   */
+  family?: { node: ReactNode; count: number; allHaveProduct: boolean } | null;
   t: Translate;
 }) {
-  const hasProduct = state === "to_send" || state === "done";
+  const hasProduct = family
+    ? family.allHaveProduct
+    : state === "to_send" || state === "done";
   if (readOnly)
     return (
       <fieldset
@@ -781,6 +832,7 @@ export function RegistrationForm({
             t={t}
           />
         ))}
+        {family?.node}
       </fieldset>
     );
   return (
@@ -791,6 +843,7 @@ export function RegistrationForm({
       data-registration-form
     >
       <input type="hidden" name="id" value={requestId} />
+      {family ? <input type="hidden" name="family" value="1" /> : null}
       {items}
       {REGISTRATION_SECTIONS.map((section) => (
         <SectionCard
@@ -802,6 +855,7 @@ export function RegistrationForm({
           t={t}
         />
       ))}
+      {family?.node}
       <RequiredWatcher formId="cadastro" />
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white/95 p-3 shadow-sm backdrop-blur">
         <span
@@ -811,6 +865,14 @@ export function RegistrationForm({
           <span className="text-red-600">*</span>{" "}
           {t("productRegistration.requiredLegend")}
         </span>
+        <RegistrationAutosave
+          formId="cadastro"
+          labels={{
+            saving: t("productRegistration.autosave.saving"),
+            saved: t("productRegistration.autosave.saved"),
+            failed: t("productRegistration.autosave.failed"),
+          }}
+        />
         <SubmitButton
           name="intent"
           value="draft"
@@ -827,7 +889,9 @@ export function RegistrationForm({
             pendingText={t("productRegistration.pending")}
             data-registration-submit="send"
           >
-            {t("productRegistration.send")}
+            {family
+              ? t("productRegistration.family.send", { n: family.count })
+              : t("productRegistration.send")}
           </SubmitButton>
         ) : (
           <SubmitButton
@@ -838,7 +902,9 @@ export function RegistrationForm({
             data-registration-submit="register"
             data-request-product-create
           >
-            {t("productRegistration.register")}
+            {family
+              ? t("productRegistration.family.register", { n: family.count })
+              : t("productRegistration.register")}
           </SubmitButton>
         )}
       </div>

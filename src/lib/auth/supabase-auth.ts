@@ -171,6 +171,54 @@ export async function supabaseSendRecovery(email: string, redirectTo: string) {
   });
 }
 
+/**
+ * Convite do Supabase (conta que ainda não existe no Auth): cria a conta e
+ * manda o e-mail "Você foi convidado", com o link para definir a senha
+ * (`redirectTo`, a mesma tela do "Esqueci a senha"). Conta já existente:
+ * 422; quem chama manda o link de definir a senha (`supabaseSendRecovery`).
+ */
+export async function supabaseSendInvite(
+  email: string,
+  name: string,
+  redirectTo: string,
+) {
+  const { service } = env();
+  await call(`invite?redirect_to=${encodeURIComponent(redirectTo)}`, {
+    method: "POST",
+    key: service,
+    body: JSON.stringify({ email, data: { name } }),
+  });
+}
+
+/**
+ * O link de definir a senha sem enviar e-mail (o administrador copia e manda
+ * à pessoa): "invite" cria a conta que ainda não existe; "recovery", a de
+ * quem já tem. Devolve o link de uso único do Supabase, que leva a
+ * `redirectTo` com o token.
+ */
+export async function supabaseGenerateLink(
+  type: "invite" | "recovery",
+  email: string,
+  name: string,
+  redirectTo: string,
+): Promise<string> {
+  const { service } = env();
+  const body = await call("admin/generate_link", {
+    method: "POST",
+    key: service,
+    body: JSON.stringify({
+      type,
+      email,
+      redirect_to: redirectTo,
+      ...(type === "invite" ? { data: { name } } : {}),
+    }),
+  });
+  const props = (body.properties ?? {}) as Record<string, unknown>;
+  const link = String(body.action_link ?? props.action_link ?? "");
+  if (!/^https:\/\//.test(link)) throw new SupabaseAuthError(502, "no_link");
+  return link;
+}
+
 /** Nova senha com o token do link de recuperação; devolve o e-mail da conta. */
 export async function supabaseSetPassword(
   accessToken: string,

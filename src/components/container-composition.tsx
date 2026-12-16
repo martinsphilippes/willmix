@@ -8,6 +8,7 @@ import {
   containerComposition,
   MIN_CONTAINER_SHARE,
   occupancyCheck,
+  roundShare,
   sharePercent,
   type OccupancyCheck,
   type OccupancyShort,
@@ -118,9 +119,9 @@ export function ContainerComposition({
   const { dates, reference, mixed, composition } = useRequestComposition();
   const fmtDate = (iso: string | undefined) =>
     iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(labels.intl) : "";
-  const pct = (share: number) => `${sharePercent(share)}%`;
+  const pct = (share: number) => `${sharePercent(share, labels.intl)}%`;
   const tone = (share: number) =>
-    share >= 0.95
+    roundShare(share) >= 0.95
       ? "bg-emerald-50 text-emerald-800"
       : share >= 0.6
         ? "bg-amber-50 text-amber-800"
@@ -406,10 +407,8 @@ export function ContainerOccupancyGate({
   const blocked = !!check?.blocked.length;
   const list = blocked ? check!.blocked : (check?.partial ?? []);
   const min = String(Math.round(MIN_CONTAINER_SHARE * 100));
-  const pct = (share: number) =>
-    (Math.floor(share * 1000 + 1e-6) / 10).toLocaleString(labels.intl, {
-      maximumFractionDigits: 1,
-    });
+  // Duas casas, arredondadas (dono, 16/12/2026), como a Composição.
+  const pct = (share: number) => sharePercent(share, labels.intl);
   const line = (c: OccupancyShort) =>
     labels.line
       .replace("{round}", String(c.round))

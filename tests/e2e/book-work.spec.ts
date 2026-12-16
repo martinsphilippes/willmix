@@ -13,6 +13,7 @@ const TAG = `BW${Date.now().toString(36).toUpperCase()}`;
 const TYPE = `Vidro ${TAG}`;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "DATE",
   "LOCAL",
   "SUPPLIER NAME",
@@ -38,6 +39,7 @@ const HEADER = [
 ];
 // O nº da loja da linha: o mesmo que fillBookMeta digita na importação.
 const row = (n: number, store = "A 154678") => [
+  "USB",
   "2026.10.13",
   "Yiwu",
   "Shenzhen Supplier A",

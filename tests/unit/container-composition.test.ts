@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   containerComposition,
   occupancyCheck,
+  roundShare,
   sharePercent,
 } from "@/lib/container-composition";
 
@@ -80,10 +81,18 @@ describe("composição de containers", () => {
     expect(c.rows).toEqual([]);
   });
 
-  it("ocupação para baixo e <1 para quase nada", () => {
-    expect(sharePercent(0.269)).toBe("26");
+  it("ocupação sem casas, arredondada (dono, 16/12/2026)", () => {
+    expect(sharePercent(0.269)).toBe("27");
+    expect(sharePercent(0.262)).toBe("26");
+    expect(sharePercent(0.996)).toBe("100");
     expect(sharePercent(0.004)).toBe("<1");
     expect(sharePercent(1)).toBe("100");
+  });
+
+  it("99,5% conta como cheio; 97,5% como 98% (aviso, não trava)", () => {
+    expect(roundShare(0.995)).toBe(1);
+    expect(roundShare(0.975)).toBe(0.98);
+    expect(roundShare(0.974)).toBe(0.97);
   });
 });
 
@@ -147,8 +156,8 @@ describe("occupancyCheck", () => {
   });
 
   it("logo abaixo de 98% trava; sem caixa que caiba, a lista vem vazia", () => {
-    // 9,79 m³ de 10.
-    const items = [item("a", 9.79, [1])];
+    // 9,74 m³ de 10: 97,4% arredonda para 97% (dono, 16/12/2026).
+    const items = [item("a", 9.74, [1])];
     const check = occupancyCheck(containerComposition(items, 1, 10), items);
     expect(check.partial).toEqual([]);
     expect(check.blocked).toHaveLength(1);

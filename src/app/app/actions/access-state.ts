@@ -9,7 +9,9 @@ import {
   setTeamLoginActive,
 } from "@/lib/services/access-state";
 import { loginLabel } from "@/lib/auth/login-id";
-import { requireUser, run, str, withQuery } from "./helpers";
+import { headers } from "next/headers";
+import { sendTeamInvite, teamInviteLink } from "@/lib/services/team-invite";
+import { errorCode, requireUser, run, str, withQuery } from "./helpers";
 
 /*
  * Estados de cadastro e login (dono, 17/11/2026; docs/EQUIPE_ACESSOS.md,
@@ -123,4 +125,45 @@ export async function reactivateTeamMemberAction(form: FormData) {
       target.name.slice(0, 120),
     );
   });
+}
+
+/** O endereço do portal desta requisição (para o link do convite). */
+async function requestOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  return host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : "";
+}
+
+export type TeamInviteResult =
+  { ok: true; login: string; link?: string } | { ok: false; error: string };
+
+/**
+ * Convite de primeiro acesso da equipe (dono, 15/12/2026;
+ * docs/EQUIPE_ACESSOS.md, seção 14): "email" manda o e-mail com o link para
+ * definir a senha; "link" devolve o mesmo link para o administrador copiar
+ * e mandar (nenhum e-mail sai). Só o administrador (o serviço confere). A
+ * tela fica onde está (página da pessoa ou painel lateral da lista).
+ */
+export async function teamInviteAction(input: {
+  userId: string;
+  mode: "email" | "link";
+}): Promise<TeamInviteResult> {
+  const user = await requireUser();
+  try {
+    const parsed = z
+      .object({
+        userId: z.string().min(1).max(100),
+        mode: z.enum(["email", "link"]),
+      })
+      .parse(input);
+    const origin = await requestOrigin();
+    if (parsed.mode === "email") {
+      const { target } = await sendTeamInvite(user, parsed.userId, origin);
+      return { ok: true, login: loginLabel(target.email) };
+    }
+    const { target, link } = await teamInviteLink(user, parsed.userId, origin);
+    return { ok: true, login: loginLabel(target.email), link };
+  } catch (error) {
+    return { ok: false, error: errorCode("/app/team", error) };
+  }
 }

@@ -297,7 +297,7 @@ test("Cargo sugere funções e nível: aplicar só preenche, e vale ao salvar", 
   await page.goto(`/app/team/${id}`);
   await page.locator("[data-team-position]").selectOption({ label: position });
   const suggestion = page.locator("[data-team-position-suggestion]");
-  await expect(suggestion).toContainText("Comprador");
+  await expect(suggestion).toContainText("Analista de compras");
   await expect(suggestion).toContainText("Coordenador");
   await expect(page.locator('[data-team-function-remove="buyer"]')).toHaveCount(
     0,
@@ -319,7 +319,7 @@ test("Cargo sugere funções e nível: aplicar só preenche, e vale ao salvar", 
   await row.locator("[data-team-position-link]").click();
   await expect(
     page.locator('[data-team-panel="position"] [data-team-panel-suggestion]'),
-  ).toHaveText("Funções: Comprador · Nível: Coordenador");
+  ).toHaveText("Funções: Analista de compras · Nível: Coordenador");
 });
 
 test("Painel de SLA: cargo, função e área de cada pessoa; o gestor vê as mudanças da equipe; o administrador, a saúde da árvore", async ({
@@ -414,12 +414,26 @@ test("Login da equipe: suspender e reativar sem tirar da equipe; quem saiu volta
     "data-team-login",
     "active",
   );
+  // Convite de primeiro acesso (docs/EQUIPE_ACESSOS.md, seção 14): os botões
+  // aparecem com o login ativo, também no painel lateral da lista, e somem
+  // com ele suspenso.
+  await expect(page.locator("[data-team-invite-send]")).toBeVisible();
+  await expect(page.locator("[data-team-invite-link]")).toBeVisible();
+  await page.goto(`/app/team?panel=person&id=${pauseId}`);
+  await expect(
+    page.locator("[data-team-drawer] [data-team-invite-link]"),
+  ).toBeVisible();
+  await page.goto(`/app/team/${pauseId}`);
   page.once("dialog", (d) => void d.accept());
   await page.locator('[data-team-login-toggle="off"]').click();
   await page.waitForURL(/saved=login_off/);
   await expect(page.locator("[data-team-login]")).toHaveAttribute(
     "data-team-login",
     "suspended",
+  );
+  await expect(page.locator("[data-team-invite]")).toHaveAttribute(
+    "data-team-invite",
+    "invite_suspended",
   );
   await page.goto(`/app/team?q=${tag}`);
   await expect(

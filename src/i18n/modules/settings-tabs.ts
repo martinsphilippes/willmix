@@ -7,7 +7,7 @@ export const pt = {
   "nav.paymentConditions": "Condições de pagamento",
   "nav.sankhya": "Integração Sankhya",
   "settingsTabs.label": "Assuntos das Configurações",
-  "settingsTabs.tab.book": "Book e consulta",
+  "settingsTabs.tab.book": "Book e Pre-order",
   "settingsTabs.tab.sales": "Encomendas e vendas",
   "settingsTabs.tab.order": "Pedido e produção",
   "settingsTabs.tab.delivery": "Entrega e containers",
@@ -16,7 +16,7 @@ export const pt = {
   "settingsTabs.tab.access": "Acesso e manutenção",
   "settingsTabs.saveHint": "Salva as configurações de todas as abas.",
   "settingsTabs.group.book": "Book",
-  "settingsTabs.group.inquiry": "Consulta",
+  "settingsTabs.group.inquiry": "Pre-order",
   "settingsTabs.group.demands": "Encomendas",
   "settingsTabs.group.purchaseQuote": "Cotação de compra",
   "settingsTabs.group.sale": "Venda e pós-venda",
@@ -44,13 +44,20 @@ export const pt = {
   "settingsTabs.sankhya.tab.load": "Carga",
   "settingsTabs.sankhya.tab.payment": "Condições de pagamento",
   "settingsTabs.sankhya.tab.process": "Processos",
+  "orderRecheck.settings.title": "Reconferência no pedido",
+  "orderRecheck.settings.ncm": "Reconferir o NCM no pedido",
+  "orderRecheck.settings.ncmHint":
+    'Não: o "NCM validado" do pedido fecha sozinho com o NCM que o produto trouxe do book. Sim: o NCM é validado de novo no pedido.',
+  "orderRecheck.settings.moq": "Fornecedor reconfirma MOQ e prazo no pedido",
+  "orderRecheck.settings.moqHint":
+    "Não: o MOQ e o prazo de produção do pedido fecham sozinhos com a resposta do fornecedor na Pre-order. Sim: o fornecedor confirma de novo no pedido.",
 };
 
 export const en: Record<keyof typeof pt, string> = {
   "nav.paymentConditions": "Payment terms",
   "nav.sankhya": "Sankhya integration",
   "settingsTabs.label": "Settings subjects",
-  "settingsTabs.tab.book": "Book and inquiry",
+  "settingsTabs.tab.book": "Book and Pre-order",
   "settingsTabs.tab.sales": "Orders and sales",
   "settingsTabs.tab.order": "Purchase order and production",
   "settingsTabs.tab.delivery": "Delivery and containers",
@@ -59,7 +66,7 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.tab.access": "Access and maintenance",
   "settingsTabs.saveHint": "Saves the settings of every tab.",
   "settingsTabs.group.book": "Book",
-  "settingsTabs.group.inquiry": "Inquiry",
+  "settingsTabs.group.inquiry": "Pre-order",
   "settingsTabs.group.demands": "Customer orders",
   "settingsTabs.group.purchaseQuote": "Purchase quote",
   "settingsTabs.group.sale": "Sale and after-sales",
@@ -87,13 +94,21 @@ export const en: Record<keyof typeof pt, string> = {
   "settingsTabs.sankhya.tab.load": "Load",
   "settingsTabs.sankhya.tab.payment": "Payment terms",
   "settingsTabs.sankhya.tab.process": "Processes",
+  "orderRecheck.settings.title": "Re-check in the order",
+  "orderRecheck.settings.ncm": "Re-check the NCM in the order",
+  "orderRecheck.settings.ncmHint":
+    'No: the order\'s "NCM validated" closes on its own with the NCM the product brought from the book. Yes: the NCM is validated again in the order.',
+  "orderRecheck.settings.moq":
+    "Supplier re-confirms MOQ and lead time in the order",
+  "orderRecheck.settings.moqHint":
+    "No: the order's MOQ and production lead time close on their own with the supplier's answer in the Pre-order. Yes: the supplier confirms them again in the order.",
 };
 
 export const zh: Record<keyof typeof pt, string> = {
   "nav.paymentConditions": "付款条件",
   "nav.sankhya": "Sankhya 集成",
   "settingsTabs.label": "设置主题",
-  "settingsTabs.tab.book": "Book 与询价",
+  "settingsTabs.tab.book": "Book 与 Pre-order",
   "settingsTabs.tab.sales": "订货与销售",
   "settingsTabs.tab.order": "采购订单与生产",
   "settingsTabs.tab.delivery": "交付与集装箱",
@@ -102,7 +117,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.tab.access": "访问与维护",
   "settingsTabs.saveHint": "保存所有页签的设置。",
   "settingsTabs.group.book": "Book",
-  "settingsTabs.group.inquiry": "询价",
+  "settingsTabs.group.inquiry": "Pre-order",
   "settingsTabs.group.demands": "客户订货",
   "settingsTabs.group.purchaseQuote": "采购报价",
   "settingsTabs.group.sale": "销售与售后",
@@ -128,4 +143,11 @@ export const zh: Record<keyof typeof pt, string> = {
   "settingsTabs.sankhya.tab.load": "导入",
   "settingsTabs.sankhya.tab.payment": "付款条件",
   "settingsTabs.sankhya.tab.process": "流程",
+  "orderRecheck.settings.title": "订单中的复核",
+  "orderRecheck.settings.ncm": "在订单中复核 NCM",
+  "orderRecheck.settings.ncmHint":
+    "否：订单的“NCM 已验证”使用产品从 book 带来的 NCM 自动完成。是：在订单中重新验证 NCM。",
+  "orderRecheck.settings.moq": "供应商在订单中重新确认 MOQ 和交期",
+  "orderRecheck.settings.moqHint":
+    "否：订单的 MOQ 和生产交期使用供应商在 Pre-order 中的回复自动完成。是：供应商在订单中再次确认。",
 };

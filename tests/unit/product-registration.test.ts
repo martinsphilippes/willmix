@@ -40,6 +40,12 @@ const erp = {
   }>,
   sql: [] as string[],
   loads: [] as Array<{ entity: string; where?: string }>,
+  /** A lista de Pantones do Sankhya (AD_PANTONES). */
+  pantones: [] as Array<{ CODIGO: number; NOME: string }>,
+  /** EAN das caixas na consulta de produto (técnico, 15/12/2026). */
+  eans: {} as Record<string, string | null>,
+  /** Chamadas de serviço (a STP do EAN das caixas). */
+  services: [] as Array<{ serviceName: string; body: unknown }>,
 };
 vi.mock("@/lib/integrations/sankhya-settings", async (importOriginal) => {
   const real =
@@ -81,6 +87,13 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
         columns: ["REFFORN", "REFERENCIA"],
         rows: [{ REFFORN: erp.refforn, REFERENCIA: "7891234567895" }],
       };
+    if (sql.startsWith("SELECT REFERENCIA FROM TGFPRO"))
+      return {
+        columns: ["REFERENCIA"],
+        rows: [{ REFERENCIA: "7891234567895" }],
+      };
+    if (sql.includes("FROM sankhya.VW_AD_PRODUTO_WELL"))
+      return { columns: ["EAN_CX", "EAN_IN", "EAN_C1"], rows: [erp.eans] };
     if (sql.includes("FROM TGFIPN"))
       return { columns: ["CODIPI"], rows: [{ CODIPI: erp.ipi }] };
     if (sql.includes("FROM TGFVOA"))
@@ -88,6 +101,9 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
         columns: ["CODVOL"],
         rows: erp.volumes.map((v) => ({ CODVOL: v })),
       };
+    // O Pantone digitado procurado na lista do Sankhya (dono, 11/12/2026).
+    if (sql.includes("AS NOME FROM AD_PANTONES"))
+      return { columns: ["CODIGO", "NOME"], rows: erp.pantones };
     const tab = /^SELECT CODIGO FROM (AD_\w+) WHERE CODPROD/.exec(sql);
     if (tab)
       return {
@@ -95,6 +111,13 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
         rows: (erp.tabs[tab[1]] ?? []).map((c) => ({ CODIGO: c })),
       };
     throw new Error("Sankhya fora do ar");
+  },
+  // A STP do EAN das caixas: o Sankhya calcula o da caixa pedida.
+  callService: async (serviceName: string, body: unknown) => {
+    erp.services.push({ serviceName, body });
+    const unit = JSON.stringify(body).match(/"CODVOL","\$":"(\w+)"/)?.[1];
+    if (unit === "CX") erp.eans.EAN_CX = "17891234567892";
+    return { status: "1" };
   },
   datasetRemove: async (input: {
     entity: string;
@@ -111,6 +134,12 @@ vi.mock("@/lib/integrations/sankhya-client", async (importOriginal) => ({
     erp.saves.push(input);
     if (!input.pk && input.entity === "Produto" && erp.created)
       return { columns: ["CODPROD"], rows: [{ CODPROD: erp.created }] };
+    // O Pantone novo: o Sankhya numera depois do maior.
+    if (input.entity === "AD_PANTONES") {
+      const code = Math.max(0, ...erp.pantones.map((p) => p.CODIGO)) + 1;
+      erp.pantones.push({ CODIGO: code, NOME: String(input.values.DESCRICAO) });
+      return { columns: ["CODIGO"], rows: [{ CODIGO: code }] };
+    }
     return { columns: [], rows: [] };
   },
   loadRecords: async (input: { entity: string; where?: string }) => {
@@ -142,6 +171,15 @@ const fieldOf = (id: string) =>
   lib.REGISTRATION_FIELDS.find((f) => f.id === id);
 
 describe("catálogo de campos", () => {
+  it("DUN-14 das caixas: lido do Sankhya (EAN_CX, EAN_IN/EAN_C1), não enviado", () => {
+    expect(fieldOf("dunMaster")).toMatchObject({
+      portalOnly: true,
+      generated: true,
+      readFrom: "EAN_CX",
+    });
+    expect(fieldOf("dunInner")?.readFrom).toBe("EAN_IN / EAN_C1");
+  });
+
   it("só os campos da devolutiva do técnico do Sankhya (28/11/2026), sem repetir", () => {
     const ids = lib.REGISTRATION_FIELDS.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -364,12 +402,17 @@ describe("de-para com a TGFPRO", () => {
       "brand",
       "productManager",
       "unit",
+      // As medidas da peça: o M3 sai delas (dono, 15/12/2026).
+      "height",
+      "width",
+      "depth",
       "grossWeight",
       "masterQty",
       "ncm",
     ]);
-    // Condicional: as medidas da caixa só com as peças; a pilha só com o
-    // tipo de alimentação; o motivo só no descontinuado.
+    // Condicional: a pilha só com o tipo de alimentação; o motivo só no
+    // descontinuado. As medidas das caixas não: só a inspeção as tem (dono,
+    // 15/12/2026).
     expect(
       lib.missingRequired(
         {
@@ -378,6 +421,9 @@ describe("de-para com a TGFPRO", () => {
           "brand:name": "V",
           productManager: "1",
           unit: "UN",
+          height: "0,2",
+          width: "0,1",
+          depth: "0,1",
           grossWeight: "0,3",
           ncm: "70133700",
           masterQty: "48",
@@ -388,16 +434,7 @@ describe("de-para com a TGFPRO", () => {
         },
         "sankhya",
       ),
-    ).toEqual([
-      "discontinuedReason",
-      "batteryType",
-      "batteryQty",
-      "masterWidth",
-      "masterDepth",
-      "innerHeight",
-      "innerWidth",
-      "innerDepth",
-    ]);
+    ).toEqual(["discontinuedReason", "batteryType", "batteryQty"]);
     // A marca escolhida só pelo nome já vale.
     expect(
       lib.missingRequired(
@@ -407,12 +444,12 @@ describe("de-para com a TGFPRO", () => {
           "brand:name": "VIDROS",
           productManager: "1",
           unit: "UN",
+          height: "0,2",
+          width: "0,1",
+          depth: "0,1",
           grossWeight: "0,3",
           ncm: "70133700",
           masterQty: "48",
-          masterHeight: "0,5",
-          masterWidth: "0,6",
-          masterDepth: "0,4",
         },
         "sankhya",
       ),
@@ -431,6 +468,8 @@ describe("de-para com a TGFPRO", () => {
       powerDetail: null,
       packageType: "color box",
       piecesPerPackage: null,
+      // Peças no display, da Seleção (dono, 11/12/2026).
+      piecesPerDisplay: 6,
       lengthCm: 10,
       widthCm: 8,
       heightCm: 20,
@@ -455,6 +494,7 @@ describe("de-para com a TGFPRO", () => {
     // O código da fábrica não vira SKU (REFFORN): este nasce no Sankhya.
     expect(values.supplierRef).toBeUndefined();
     expect(values).toMatchObject({
+      piecesPerDisplay: "6",
       descrPt: "Caneca",
       descrEn: "Mug 300ml",
       factoryCode: "S-1",
@@ -693,6 +733,7 @@ describe("tela Cadastrar produto", () => {
   });
 
   const HEADER = [
+    "FUNCTION/BATTERY/110/220",
     "SUPPLIER NAME",
     "DATE",
     "SKU",
@@ -724,6 +765,7 @@ describe("tela Cadastrar produto", () => {
             cells: [
               HEADER,
               [
+                "N/A",
                 "Shenzhen Supplier A",
                 "2026.10.13",
                 sku,
@@ -903,9 +945,13 @@ describe("tela Cadastrar produto", () => {
         ...ctx!.values,
         group: line.id,
         height: "0,25",
+        // As medidas da master (dono, 11/12/2026) e as da embalagem (dono,
+        // 15/12/2026) saíram do formulário: só o Relatório de inspeção as
+        // informa; digitadas, não ficam.
         masterHeight: "0,5",
-        masterWidth: "0,5",
-        masterDepth: "0,6",
+        packHeight: "0,5",
+        packWidth: "0,5",
+        packDepth: "0,6",
         "pantone:name": "Pantone 286 C",
       },
       [],
@@ -915,13 +961,18 @@ describe("tela Cadastrar produto", () => {
     const product = await getStore().get("products", result.product.id);
     // Sem o Sankhya, o produto fica sem SKU (o código Wellmix nasce lá, na
     // inclusão); o código da fábrica fica no código do fornecedor.
+    // A embalagem só vem da inspeção (dono, 15/12/2026).
+    expect(
+      (await getStore().get("products", result.product.id))?.packHeightCm ??
+        null,
+    ).toBeNull();
     expect(product).toMatchObject({
       name: "Caneca Registro 300 ml",
       sku: null,
       supplierSku: "REG-1",
       brand: "WELLMIX",
       heightCm: 25,
-      cbm: 0.15,
+      boxHeightCm: null,
       pantone: "Pantone 286 C",
     });
     const saved = await getStore().get("supplier_requests", request.id);
@@ -951,7 +1002,7 @@ describe("tela Cadastrar produto", () => {
     );
   });
 
-  it("inclui no Sankhya na ordem do técnico: produto, caixas, sub-abas e o código Wellmix", async () => {
+  it("inclui no Sankhya na ordem do técnico: produto, sub-abas e o código Wellmix (a master vem da inspeção)", async () => {
     const request = await approvedWithSample("REG-9");
     await approveSample(request.id);
     const line = (
@@ -994,6 +1045,12 @@ describe("tela Cadastrar produto", () => {
     erp.removes = [];
     erp.sql = [];
     erp.loads = [];
+    // Os dois Pantones digitados já estão na lista do Sankhya.
+    erp.pantones = [
+      { CODIGO: 12, NOME: "PANTONE 286 C" },
+      { CODIGO: 30, NOME: "300C" },
+      { CODIGO: 39, NOME: "1797 C" },
+    ];
     erp.on = true;
     const form = {
       ...ctx!.values,
@@ -1005,11 +1062,13 @@ describe("tela Cadastrar produto", () => {
       productManager: "1",
       // A inner do book fica de fora: sem as medidas, não poderia ir.
       innerQty: "",
-      masterHeight: "0,5",
-      masterWidth: "0,6",
-      masterDepth: "0,4",
-      pantone: "12,30",
-      "pantone:name": "286 C | 300 C",
+      // M3 pelas medidas da peça (dono, 15/12/2026: o portal calcula).
+      height: "0,5",
+      width: "0,6",
+      depth: "0,4",
+      // Pantone em texto aberto: o código vem da lista, pelo texto.
+      pantone: "",
+      "pantone:name": "286 c, Pantone 300 C",
     };
     try {
       const result = await reg.registerProduct(admin, request.id, form, []);
@@ -1023,7 +1082,7 @@ describe("tela Cadastrar produto", () => {
     );
     // Sem conferência de repetido (dono, 27/11/2026).
     expect(erp.loads).toEqual([]);
-    const [create, master, ...tabs] = erp.saves;
+    const [create, ...tabs] = erp.saves;
     expect(create.entity).toBe("Produto");
     expect(create.pk).toBeUndefined();
     expect(create.returnFields).toEqual(["CODPROD"]);
@@ -1051,26 +1110,14 @@ describe("tela Cadastrar produto", () => {
       NCM: "70133700",
       CODGRUPOPROD: "10902001",
       PESOBRUTO: "0.35",
-      // M3 da peça: a master (0,5 × 0,6 × 0,4) ÷ 48 peças.
-      M3: "0.0025",
+      // M3 da peça: as medidas dela (0,5 × 0,6 × 0,4).
+      M3: "0.12",
       ATIVO: "S",
     });
     expect(create.values).not.toHaveProperty("CODMARCA");
-    // A master vai com as três medidas (sem a inner neste cadastro).
-    expect(master).toEqual({
-      entity: "VolumeAlternativo",
-      values: {
-        CODPROD: "31001",
-        CODVOL: "CX",
-        DIVIDEMULTIPLICA: "M",
-        QUANTIDADE: "48",
-        AD_ALTURA: "0.5",
-        AD_LARGURA: "0.6",
-        AD_ESPESSURA: "0.4",
-        ATIVO: "S",
-        AD_VOLGUARANI: "S",
-      },
-    });
+    // A master não vai no cadastro (dono, 11/12/2026): nasce no Sankhya
+    // pelo Relatório de inspeção, com as medidas (syncProductCartons).
+    expect(tabs.map((x) => x.entity)).not.toContain("VolumeAlternativo");
     expect(tabs).toEqual([
       { entity: "AD_PANTONEPROD", values: { CODPROD: "31001", CODIGO: "12" } },
       { entity: "AD_PANTONEPROD", values: { CODPROD: "31001", CODIGO: "30" } },
@@ -1095,7 +1142,7 @@ describe("tela Cadastrar produto", () => {
     });
     expect(saved?.registration?.values.supplierRef).toBeUndefined();
     expect(saved?.registration?.sendDetail).toContain(
-      "produto 31001 incluído · caixas CX · sub-abas: 2 incluídos · código Wellmix WG31001",
+      "produto 31001 incluído · sub-abas: 2 incluídos · código Wellmix WG31001",
     );
     expect(saved?.registration?.sendDetail).toContain(
       "fiscal do NCM 70133700 (3 produto(s))",
@@ -1109,6 +1156,8 @@ describe("tela Cadastrar produto", () => {
     // que já existe pela chave e acerta as sub-abas: entra o 40, sai o 12.
     erp.saves = [];
     erp.volumes = ["CX"];
+    erp.services = [];
+    erp.eans = {};
     erp.tabs = { AD_PANTONEPROD: [12, 30] };
     erp.on = true;
     try {
@@ -1116,23 +1165,37 @@ describe("tela Cadastrar produto", () => {
         ...after!.values,
         innerQty: "",
         grossWeight: "0,4",
-        pantone: "30,40",
+        // 300 C fica, 286 C sai e o 7401 C, que o Sankhya não tem, entra
+        // na lista dele (código 40) e no produto.
+        pantone: "",
+        "pantone:name": "300 C; 7401 C",
       });
     } finally {
       erp.on = false;
     }
+    // A master que já existe não é mexida pelo cadastro (as medidas e as
+    // peças dela vêm do Relatório de inspeção; dono, 11/12/2026).
     expect(erp.saves.map((x) => x.entity)).toEqual([
       "Produto",
-      "VolumeAlternativo",
+      "AD_PANTONES",
       "AD_PANTONEPROD",
     ]);
+    expect(erp.saves[1].values).toEqual({ DESCRICAO: "7401 C" });
     expect(erp.saves[0].pk).toEqual({ CODPROD: "31001" });
     expect(erp.saves[0].values).not.toHaveProperty("REFFORN");
     expect(erp.saves[0].values).not.toHaveProperty("CSTIPIENT");
     expect(erp.saves[0].values).not.toHaveProperty("USOPROD");
-    expect(erp.saves[1].pk).toEqual({ CODPROD: "31001", CODVOL: "CX" });
-    expect(erp.saves[1].values).not.toHaveProperty("CODVOL");
     expect(erp.saves[2].values).toEqual({ CODPROD: "31001", CODIGO: "40" });
+    // DUN-14 da master (técnico, 15/12/2026): com a Referência e a caixa CX
+    // no Sankhya, a STP calcula e o portal lê da consulta de produto.
+    expect(erp.services).toHaveLength(1);
+    expect(erp.services[0].serviceName).toBe("ActionButtonsSP.executeSTP");
+    expect(JSON.stringify(erp.services[0].body)).toContain(
+      '"paramName":"INICIO","$":"1"',
+    );
+    expect(
+      (await getStore().get("products", saved!.productId!))?.dun14Master,
+    ).toBe("17891234567892");
     expect(erp.removes).toEqual([
       { entity: "AD_PANTONEPROD", pk: { CODPROD: "31001", CODIGO: "12" } },
     ]);
@@ -1157,13 +1220,14 @@ describe("tela Cadastrar produto", () => {
             group: line.id,
             "brand:name": "VIDROS",
             unit: "UN",
+            // Sem a profundidade da peça, o M3 não sai (dono, 15/12/2026).
+            depth: "",
           },
           [],
         ),
       ).rejects.toMatchObject({
         message: "registration_sankhya_required",
-        // As medidas das caixas que têm as peças preenchidas.
-        fields: expect.arrayContaining(["f.masterHeight", "f.innerDepth"]),
+        fields: expect.arrayContaining(["f.depth"]),
       });
     } finally {
       erp.on = false;
@@ -1194,9 +1258,9 @@ describe("tela Cadastrar produto", () => {
           unit: "UN",
           productManager: "1",
           innerQty: "",
-          masterHeight: "0,5",
-          masterWidth: "0,6",
-          masterDepth: "0,4",
+          packHeight: "0,5",
+          packWidth: "0,6",
+          packDepth: "0,4",
         },
         [],
       );
@@ -1249,9 +1313,9 @@ describe("tela Cadastrar produto", () => {
           unit: "UN",
           productManager: "1",
           innerQty: "",
-          masterHeight: "0,5",
-          masterWidth: "0,6",
-          masterDepth: "0,4",
+          packHeight: "0,5",
+          packWidth: "0,6",
+          packDepth: "0,4",
         },
         [],
       );
@@ -1294,8 +1358,10 @@ describe("tela Cadastrar produto", () => {
     const choice = await reg.similarChoices(admin, ctx!, similar.id);
     // O material veio do book: não aparece; o Pantone e a marca, sim.
     expect(choice?.fields).toEqual(
-      expect.arrayContaining(["pantone", "brand", "masterHeight"]),
+      expect.arrayContaining(["pantone", "brand"]),
     );
+    // A medida da master não vem do semelhante: só da inspeção.
+    expect(choice?.fields).not.toContain("masterHeight");
     expect(choice?.fields).not.toContain("composition");
     expect(choice?.similar.fromSankhya).toBe(false);
     const n = await reg.applySimilarProduct(
@@ -1305,15 +1371,15 @@ describe("tela Cadastrar produto", () => {
       similar.id,
       ["pantone", "masterHeight", "composition"],
     );
-    expect(n).toBe(2);
+    expect(n).toBe(1);
     const saved = (await getStore().get("supplier_requests", request.id))
       ?.registration?.values;
     expect(saved).toMatchObject({
       descrPt: "Caneca digitada",
       "pantone:name": "Pantone 300 C",
-      masterHeight: "0,4",
       "composition:name": "ceramic",
     });
+    expect(saved?.masterHeight).toBeUndefined();
     expect(saved?.["brand:name"]).toBeUndefined();
   });
 
@@ -1407,6 +1473,235 @@ describe("tela Cadastrar produto", () => {
       reg.postRegistrationChat(other, request.id, "oi"),
     ).rejects.toThrow();
   });
+
+  it("produto pai: as variações viram produtos filhos com a cor solicitada e o Pantone de cada uma (dono, 11/12/2026)", async () => {
+    const store = getStore();
+    const first = await approvedWithSample("REG-VAR");
+    const original = (await store.get("supplier_requests", first.id))!;
+    const variant = {
+      key: "AZUL|1",
+      variation: "AZUL",
+      units: 1,
+      pieceCarton: 48,
+      mix: false,
+      artDocumentId: null,
+      selectionGroupId: null,
+      pantone: "286 C",
+    };
+    await store.update("supplier_requests", original.id, {
+      batchId: `b-${original.id}`,
+      variant,
+    });
+    const { id: _id, ...rest } = original;
+    void _id;
+    const second = await store.create("supplier_requests", {
+      ...rest,
+      number: original.number + 5000,
+      batchId: `b-${original.id}`,
+      registration: null,
+      variant: {
+        ...variant,
+        key: "VERDE|1",
+        variation: "VERDE",
+        pantone: null,
+      },
+    });
+    const ctx = await reg.registrationContext(admin, second.id);
+    expect(ctx?.variants?.map((v) => v.variation)).toEqual(["AZUL", "VERDE"]);
+    expect(ctx?.variants?.[0].selectionPantone).toBe("286 C");
+    expect(ctx?.variants?.[0].values["pantone:name"]).toBe("286 C");
+    expect(ctx?.variants?.[1].values["requestedColor:name"]).toBe("VERDE");
+    const line = (
+      await store.list("product_lines", { filter: { active: true } })
+    )[0];
+    const form: Record<string, string> = {
+      ...ctx!.values,
+      descrPt: "Caneca Variação",
+      group: line.id,
+      height: "0,25",
+      packHeight: "0,5",
+      packWidth: "0,5",
+      packDepth: "0,6",
+      [`var.${original.id}.pantone:name`]: "286 C",
+      [`var.${original.id}.requestedColor:name`]: "AZUL",
+      [`var.${second.id}.pantone:name`]: "347 C",
+      [`var.${second.id}.requestedColor:name`]: "VERDE",
+    };
+    // O rascunho do pai vai para os dois filhos, cada um com a cor dele.
+    await reg.saveRegistrationDraft(admin, second.id, form, { family: true });
+    expect(
+      (await store.get("supplier_requests", original.id))?.registration?.values,
+    ).toMatchObject({ descrPt: "Caneca Variação", "pantone:name": "286 C" });
+    expect(
+      (await store.get("supplier_requests", second.id))?.registration?.values,
+    ).toMatchObject({
+      "pantone:name": "347 C",
+      "requestedColor:name": "VERDE",
+    });
+    const result = await reg.registerFamily(admin, second.id, form, []);
+    expect(result).toEqual({ send: "off", created: 2 });
+    const a = await store.get("supplier_requests", original.id);
+    const b = await store.get("supplier_requests", second.id);
+    expect(a?.productId).toBeTruthy();
+    expect(b?.productId).toBeTruthy();
+    expect(a?.productId).not.toBe(b?.productId);
+    expect(await store.get("products", a!.productId!)).toMatchObject({
+      name: "Caneca Variação - AZUL",
+      color: "AZUL",
+      pantone: "286 C",
+    });
+    expect(await store.get("products", b!.productId!)).toMatchObject({
+      name: "Caneca Variação - VERDE",
+      color: "VERDE",
+      pantone: "347 C",
+    });
+    // O rascunho fica com a descrição do pai (sem a variação).
+    expect(b?.registration?.values.descrPt).toBe("Caneca Variação");
+    // Enviar de novo: os dois já têm produto, nada é criado.
+    expect(await reg.registerFamily(admin, original.id, form, [])).toEqual({
+      send: "off",
+      created: 0,
+    });
+  });
+
+  it("vídeo do item: só cadastra quem assistiu inteiro, fechou a tempo e sem dois vídeos ao mesmo tempo (dono, 11/12/2026)", async () => {
+    const watch = await import("@/lib/services/video-watch");
+    const request = await approvedWithSample("REG-VID");
+    const other = await approvedWithSample("REG-VID2");
+    const store = getStore();
+    await store.update("booking_items", request.bookingItemId!, {
+      videoDocumentId: "videoA",
+    });
+    await store.update("booking_items", other.bookingItemId!, {
+      videoDocumentId: "videoB",
+    });
+    const ctx = await reg.registrationContext(admin, request.id);
+    expect(ctx).toMatchObject({
+      videoDocumentId: "videoA",
+      videoWatched: false,
+    });
+    // Pendência "Assistir o vídeo do item" de quem cadastra (dono, 11/12/2026).
+    const videoTask = (tasks: Awaited<ReturnType<typeof pendingTasksFor>>) =>
+      tasks.find(
+        (t) =>
+          t.kind === "product_registration_video" &&
+          t.link === `/app/product-registration/${request.id}`,
+      );
+    expect(videoTask(await pendingTasksFor(admin))).toMatchObject({
+      text: { values: { n: String(request.number) } },
+    });
+    await expect(
+      reg.registerProduct(admin, request.id, ctx!.values, []),
+    ).rejects.toThrow("registration_video_unwatched");
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      let now = Date.parse("2026-12-11T12:00:00Z");
+      const at = (s: number) => vi.setSystemTime(now + s * 1000);
+      const play = (id: string, position: number) =>
+        watch.beatVideoWatch(admin, id, {
+          state: "playing",
+          position,
+          duration: 12,
+        });
+      // Pausado mais de 30 s: volta ao início.
+      at(0);
+      const first = await watch.openVideoWatch(admin, request.id);
+      expect(first.idleSeconds).toBe(30);
+      expect((await play(first.watchId, 0)).status).toBe("ok");
+      at(4);
+      await watch.beatVideoWatch(admin, first.watchId, {
+        state: "paused",
+        position: 4,
+        duration: 12,
+      });
+      at(40);
+      expect(
+        (
+          await watch.beatVideoWatch(admin, first.watchId, {
+            state: "paused",
+            position: 4,
+            duration: 12,
+          })
+        ).status,
+      ).toBe("reset");
+      // Tocando de novo; outro vídeo do mesmo login não começa.
+      expect((await play(first.watchId, 0)).status).toBe("ok");
+      const second = await watch.openVideoWatch(admin, other.id);
+      expect(await play(second.watchId, 0)).toEqual({
+        status: "busy",
+        subjectNumber: request.number,
+      });
+      // Pular para o fim não vale: pouco tempo tocado.
+      at(43);
+      expect(
+        (
+          await watch.endVideoWatch(admin, first.watchId, {
+            position: 12,
+            duration: 12,
+          })
+        ).status,
+      ).toBe("reset");
+      // Do começo ao fim, com os sinais de 5 em 5 segundos.
+      await play(first.watchId, 0);
+      for (const s of [5, 10]) {
+        at(43 + s);
+        await play(first.watchId, s);
+      }
+      at(55);
+      expect(
+        (
+          await watch.endVideoWatch(admin, first.watchId, {
+            position: 12,
+            duration: 12,
+          })
+        ).status,
+      ).toBe("ended");
+      // Aberto mais de 30 s depois do fim: não conta.
+      at(90);
+      expect((await watch.closeVideoWatch(admin, first.watchId)).status).toBe(
+        "expired",
+      );
+      expect(await watch.hasWatchedVideo(admin.id, "videoA")).toBe(false);
+      // De novo, fechado a tempo: assistido.
+      now += 100_000;
+      at(0);
+      const again = await watch.openVideoWatch(admin, request.id);
+      await play(again.watchId, 0);
+      for (const s of [5, 10]) {
+        at(s);
+        await play(again.watchId, s);
+      }
+      at(12);
+      await watch.endVideoWatch(admin, again.watchId, {
+        position: 12,
+        duration: 12,
+      });
+      at(20);
+      expect((await watch.closeVideoWatch(admin, again.watchId)).status).toBe(
+        "done",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await watch.hasWatchedVideo(admin.id, "videoA")).toBe(true);
+    // Outro login ainda não assistiu.
+    expect(await watch.hasWatchedVideo(supplierA.id, "videoA")).toBe(false);
+    const after = await reg.registrationContext(admin, request.id);
+    expect(after?.videoWatched).toBe(true);
+    expect(videoTask(await pendingTasksFor(admin))).toBeUndefined();
+    // A de cadastrar continua.
+    expect(
+      (await pendingTasksFor(admin)).some(
+        (t) =>
+          t.kind === "product_registration" &&
+          t.link === `/app/product-registration/${request.id}`,
+      ),
+    ).toBe(true);
+    await expect(
+      reg.registerProduct(admin, request.id, after!.values, []),
+    ).rejects.not.toThrow("registration_video_unwatched");
+  });
 });
 
 describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026)", () => {
@@ -1416,11 +1711,12 @@ describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026
     expect([...REGISTRATION_SECTIONS]).toEqual([
       "identity",
       "measures",
+      // Embalagem logo depois de Medidas e pesos (dono, 11/12/2026).
+      "packing",
       "features",
       "status",
       "power",
       "certs",
-      "packing",
       "fiscal",
       "other",
       "supplier",
@@ -1455,5 +1751,62 @@ describe("Cadastrar produto: ordem dos blocos e unidades fixas (dono, 30/11/2026
     // O Código Sankhya é só mostrado: nunca vai.
     expect(Object.values(payload.values)).not.toContain("123");
     expect(cleanValues({ sankhyaCode: "123" }).sankhyaCode).toBeUndefined();
+  });
+});
+
+describe("produto pai: regras dos filhos (dono, 11/12/2026)", () => {
+  it("descrição do filho, do pai e os valores de cada variação", async () => {
+    const lib = await import("@/lib/product-registration");
+    expect(lib.variationDescription("Caneca 300 ml", "Azul")).toBe(
+      "Caneca 300 ml - Azul",
+    );
+    expect(lib.variationDescription("Caneca azul", "AZUL")).toBe("Caneca azul");
+    expect(lib.variationDescription("Caneca", null)).toBe("Caneca");
+    expect(lib.parentDescription("Caneca - AZUL", "AZUL")).toBe("Caneca");
+    expect(lib.parentDescription("Caneca · AZUL", "AZUL")).toBe("Caneca");
+    expect(lib.parentDescription("Caneca", "AZUL")).toBe("Caneca");
+    const values = lib.childValues(
+      { descrPt: "Caneca", requestedColor: "9", "pantone:name": "X" },
+      {
+        "var.r1.requestedColor": "3",
+        "var.r1.requestedColor:name": "AZUL",
+        "var.r1.pantone:name": "286 C",
+        "var.r2.pantone:name": "347 C",
+      },
+      "r1",
+    );
+    expect(values).toMatchObject({
+      descrPt: "Caneca",
+      requestedColor: "3",
+      "requestedColor:name": "AZUL",
+      "pantone:name": "286 C",
+    });
+  });
+
+  it("o Pantone sem a palavra acha o da lista do Sankhya", async () => {
+    const lib = await import("@/lib/product-registration");
+    const out = lib.matchMultiNames(
+      { "pantone:name": "286 C" },
+      { pantone: { options: [{ code: "12", name: "PANTONE 286 C" }] } },
+    );
+    expect(out.pantone).toBe("12");
+  });
+});
+
+describe("Pantone em texto aberto (dono, 11/12/2026)", () => {
+  it("compara sem espaço, maiúsculas e o prefixo PANTONE", () => {
+    expect(lib.pantoneKey("Pantone 286 C")).toBe("286C");
+    expect(lib.pantoneKey("286c")).toBe("286C");
+    expect(lib.pantoneKey(" PANTONE  7401C ")).toBe("7401C");
+  });
+  it("separa por vírgula, ponto e vírgula e |, sem repetir, e mantém o composto", () => {
+    expect(
+      lib.freeTextNames("286 c, Pantone 286 C; 231C+4975C | 7401  c"),
+    ).toEqual(["286 C", "231C+4975C", "7401 C"]);
+    expect(lib.freeTextNames("  ")).toEqual([]);
+  });
+  it("o campo Pantone é texto aberto e o das cores segue na lista", () => {
+    expect(lib.registrationField("pantone")?.freeText).toBe(true);
+    expect(lib.registrationField("requestedColor")?.freeText).toBeUndefined();
   });
 });

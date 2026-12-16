@@ -7,14 +7,17 @@ export const pt = {
   "productRegistration.sankhya.title": "Campos e listas do Sankhya",
   "tasks.group.product_registration": "Cadastrar produto",
   "nav.productRegistration": "Cadastrar produto",
-  "productRegistration.task.title": "Cadastrar o produto: consulta nº {n}",
+  "productRegistration.task.title": "Cadastrar o produto: Pre-order nº {n}",
   "productRegistration.task.detail": "{product}",
+  "productRegistration.task.videoTitle":
+    "Assistir o vídeo do item: Pre-order nº {n}",
+  "tasks.group.product_registration_video": "Vídeo do item a assistir",
   "productRegistration.title": "Cadastrar produto",
   "productRegistration.subtitle":
-    "Produtos aprovados na consulta (vindos do book) para cadastrar no Sankhya, com tudo o que foi preenchido no processo.",
+    "Produtos aprovados na Pre-order (vindos do book) para cadastrar no Sankhya, com tudo o que foi preenchido no processo.",
   "productRegistration.tab.open": "A cadastrar",
   "productRegistration.tab.done": "Cadastrados",
-  "productRegistration.col.quote": "Consulta",
+  "productRegistration.col.quote": "Pre-order",
   "productRegistration.col.product": "Produto",
   "productRegistration.col.supplier": "Fornecedor",
   "productRegistration.col.book": "Book",
@@ -72,14 +75,14 @@ export const pt = {
   "productRegistration.next.wait_sample": "Esperar a amostra",
   "productRegistration.origin.book": "Book nº {number}",
   "productRegistration.origin.quote": "Cotação de compra",
-  "productRegistration.inquiry.back": "← Todas as consultas",
-  "productRegistration.inquiry.title": "Consulta nº {number}",
+  "productRegistration.inquiry.back": "← Todas as Pre-orders",
+  "productRegistration.inquiry.title": "Pre-order nº {number}",
   "productRegistration.inquiry.registeredOf": "{done} de {total}",
-  "productRegistration.inquiry.openInquiry": "Abrir a consulta",
-  "productRegistration.inquiry.open": "Ver os produtos da consulta",
+  "productRegistration.inquiry.openInquiry": "Abrir a Pre-order",
+  "productRegistration.inquiry.open": "Ver os produtos da Pre-order",
   "productRegistration.back": "Voltar para Cadastrar produto",
-  "productRegistration.detail.title": "Cadastrar produto · consulta nº {n}",
-  "productRegistration.detail.quote": "Abrir a consulta",
+  "productRegistration.detail.title": "Cadastrar produto · Pre-order nº {n}",
+  "productRegistration.detail.quote": "Abrir a Pre-order",
   "productRegistration.detail.book": "Book nº {n}",
   "productRegistration.detail.intro":
     "Os campos são os do cadastro do produto no Sankhya (aba Compras) e os da planilha de cadastro. O que o processo já tem (book, seleção, negociação, amostra e fornecedor) vem preenchido: confira e complete.",
@@ -96,6 +99,26 @@ export const pt = {
   "productRegistration.items.none": "Nenhum item achado.",
   "productRegistration.saveDraft": "Gravar rascunho",
   "productRegistration.register": "Cadastrar produto",
+  // Produto pai e produtos filhos (variações; dono, 11/12/2026).
+  "productRegistration.family.title": "Variações: produtos filhos",
+  "productRegistration.family.intro":
+    "Este produto tem {n} variações. O cadastro acima é o do produto pai e vale para todas; ao cadastrar, cada variação vira um produto filho no Sankhya, com a variação no fim da descrição e a cor solicitada e o Pantone dela.",
+  "productRegistration.family.fillHint":
+    "A cor solicitada ou o Pantone desta variação não veio pronto da Seleção (ou não está na lista do Sankhya): escolha abaixo.",
+  "productRegistration.family.col.number": "Pre-order",
+  "productRegistration.family.col.variation": "Variação",
+  "productRegistration.family.col.description": "Descrição do filho",
+  "productRegistration.family.col.product": "Produto",
+  "productRegistration.family.fromSelection": "da Seleção",
+  "productRegistration.family.register": "Cadastrar os {n} produtos",
+  "productRegistration.family.send":
+    "Gravar e enviar os {n} produtos ao Sankhya",
+  "productRegistration.family.single": "Cadastrar cada variação separada",
+  "productRegistration.family.parent":
+    "Cadastrar pelo produto pai ({n} variações)",
+  "productRegistration.family.badge": "Produto pai: {n} variações",
+  "productRegistration.error.registration_family_missing":
+    "Este produto não tem outras variações na Pre-order para cadastrar pelo produto pai.",
   "productRegistration.send": "Gravar e enviar ao Sankhya",
   "productRegistration.pending": "Gravando…",
   "productRegistration.savedAt": "Rascunho gravado em {date}",
@@ -138,6 +161,7 @@ export const pt = {
     "Não foram ao Sankhya (sem campo achado no Sankhya ou valor fora da lista): {fields}",
   "productRegistration.column": "Sankhya: {column}",
   "productRegistration.column.none": "Só no portal",
+  "productRegistration.column.read": "Lido do Sankhya: {column}",
   "productRegistration.column.off": "Não enviado",
   "productRegistration.yes": "Sim",
   "productRegistration.no": "Não",
@@ -157,7 +181,7 @@ export const pt = {
   "productRegistration.photos.none": "Sem foto no item.",
   "productRegistration.exists.title": "Já existe no catálogo?",
   "productRegistration.exists.hint":
-    "Se o produto já existe no cadastro, associe a consulta a ele em vez de cadastrar de novo.",
+    "Se o produto já existe no cadastro, associe a Pre-order a ele em vez de cadastrar de novo.",
   "productRegistration.map.title": "Campos no Sankhya",
   "productRegistration.map.intro":
     'De-para entre os campos desta tela e as colunas da TGFPRO. Os campos padrão já são conhecidos; os personalizados (AD_) são achados no dicionário do Sankhya pela descrição. Corrija a coluna de um campo ou digite "-" para não enviá-lo.',
@@ -188,7 +212,7 @@ export const pt = {
   "productRegistration.error.registration_column_invalid":
     'Coluna inválida: use letras, números e "_" (ou "-" para não enviar).',
   "productRegistration.error.not_found":
-    "Consulta não encontrada ou ainda não aprovada.",
+    "Pre-order não encontrada ou ainda não aprovada.",
   "productRegistration.groupFallback":
     "Sem a lista de grupos do Sankhya agora: escolha a linha do portal (o grupo dela vai ao Sankhya).",
   "productRegistration.groupInfo.group": "Grupo",
@@ -384,9 +408,16 @@ export const pt = {
   "productRegistration.field.obsInfo": "Observações",
   "productRegistration.field.specificationInfo": "Informações adicionais",
   "productRegistration.column.subTab": "Sankhya: sub-aba {entity}",
+  "productRegistration.freeText.placeholder":
+    "Digite o código (ex.: 286 C); vários separados por vírgula",
   "productRegistration.multi.remove": "Tirar {name}",
   "productRegistration.multi.unmatched":
     'Do processo: "{name}", fora da lista do Sankhya. Escolha na lista.',
+  "productRegistration.multi.createColor":
+    'Incluir "{name}" na lista de cores do Sankhya',
+  "productRegistration.multi.creatingColor": "Incluindo no Sankhya…",
+  "productRegistration.multi.colorInvalid":
+    "Nome da cor inválido (até 60 letras).",
   "productRegistration.lists.kind.port": "Porto de embarque",
   "productRegistration.lists.kind.composition": "Composição",
   "productRegistration.lists.kind.color": "Cores",
@@ -394,6 +425,10 @@ export const pt = {
   "productRegistration.lists.kind.seasonality": "Sazonalidade",
   "productRegistration.m3.hint":
     "O Sankhya calcula o M3 da caixa pelas três medidas. As caixas vão como volumes alternativos (inner IN, master CX).",
+  "productRegistration.autosave.saving": "Salvando…",
+  "productRegistration.autosave.saved": "Salvo automaticamente às {time}",
+  "productRegistration.autosave.failed":
+    "Não foi possível salvar sozinho; use Gravar rascunho.",
   "productRegistration.requiredLegend":
     "obrigatório; em vermelho, o que falta preencher ou escolher",
   "productRegistration.field.sankhyaCode": "Código Sankhya (CODPROD)",
@@ -420,20 +455,64 @@ export const pt = {
     "Escreva a mensagem antes de enviar.",
   "productRegistration.readOnly":
     "Você vê este cadastro como o GP do item: só para consultar e responder às dúvidas do time de cadastro na conversa ao lado.",
+  "productRegistration.video.title": "Vídeo do item",
+  "productRegistration.video.watched": "Assistido ✓",
+  "productRegistration.video.toWatch": "Assistir antes de cadastrar",
+  "productRegistration.video.optional": "Não assistido",
+  "productRegistration.video.open": "Abrir vídeo",
+  "productRegistration.video.play": "▶ Play",
+  "productRegistration.video.pause": "❚❚ Pausa",
+  "productRegistration.video.close": "Fechar",
+  "productRegistration.video.again": "Assistir de novo",
+  "productRegistration.video.loading": "Carregando…",
+  "productRegistration.video.ended":
+    "Vídeo assistido até o fim. Feche esta janela em até {s} segundos para concluir.",
+  "productRegistration.video.done": "Vídeo assistido.",
+  "productRegistration.video.expired":
+    "A janela ficou aberta mais de {s} segundos depois do fim: o vídeo não conta como assistido. Assista de novo.",
+  "productRegistration.video.reset":
+    "O vídeo ficou pausado (ou sem conexão) por mais de {s} segundos e voltou ao início.",
+  "productRegistration.video.busy":
+    "Você já está assistindo outro vídeo (em outra aba ou outro computador). Feche-o antes de dar o play neste.",
+  "productRegistration.video.busyOther":
+    "Você já está assistindo o vídeo da Pre-order nº {n} (em outra aba ou outro computador). Feche-o antes de dar o play neste.",
+  "productRegistration.video.hidden":
+    "O vídeo pausou porque a janela saiu da tela.",
+  "productRegistration.video.failed":
+    "Não deu para abrir o vídeo. Tente de novo.",
+  "productRegistration.error.registration_video_unwatched":
+    "Assista o vídeo do item inteiro (ao lado da arte, no alto) antes de cadastrar o produto.",
+  "videoWatch.settings.idle":
+    "Vídeo do item no Cadastrar produto: segundos de pausa e depois do fim",
+  "videoWatch.settings.idleHint":
+    "Pausado (ou sem conexão) por mais que isso, o vídeo volta ao início; terminado, a janela precisa ser fechada nesse tempo para contar como assistido (5 a 600).",
+  "settings.error.video_watch_idle_invalid":
+    "O tempo do vídeo do item precisa ser um número inteiro de 5 a 600 segundos.",
+  "productRegistration.erp.reason.portal_only":
+    "é uma cópia de teste só do portal, que nunca vai ao Sankhya",
+  "productRegistration.error.portal_test_of_test":
+    "Este item já é uma cópia de teste: faça a cópia a partir do item original.",
+  "productRegistration.testCopy.title": "Cópia de teste só no portal",
+  "productRegistration.testCopy.body":
+    "Cria um produto igual a este e, dele, o pedido de compra com as entregas, só no portal (nada vai ao Sankhya), para testar as etapas seguintes. Este item continua como está, pelo caminho normal. A cópia será apagada depois dos testes.",
+  "productRegistration.testCopy.button": "Criar a cópia de teste",
+  "productRegistration.testCopy.badge": "Cópia de teste: só no portal",
 };
 
 export const en = {
   "productRegistration.sankhya.title": "Sankhya fields and lists",
   "tasks.group.product_registration": "Register product",
   "nav.productRegistration": "Register product",
-  "productRegistration.task.title": "Register the product: inquiry #{n}",
+  "productRegistration.task.title": "Register the product: Pre-order #{n}",
   "productRegistration.task.detail": "{product}",
+  "productRegistration.task.videoTitle": "Watch the item video: Pre-order #{n}",
+  "tasks.group.product_registration_video": "Item video to watch",
   "productRegistration.title": "Register product",
   "productRegistration.subtitle":
-    "Products approved in the inquiry (from a book) to register in Sankhya, with everything filled in during the process.",
+    "Products approved in the Pre-order (from a book) to register in Sankhya, with everything filled in during the process.",
   "productRegistration.tab.open": "To register",
   "productRegistration.tab.done": "Registered",
-  "productRegistration.col.quote": "Inquiry",
+  "productRegistration.col.quote": "Pre-order",
   "productRegistration.col.product": "Product",
   "productRegistration.col.supplier": "Supplier",
   "productRegistration.col.book": "Book",
@@ -491,14 +570,14 @@ export const en = {
   "productRegistration.next.wait_sample": "Wait for the sample",
   "productRegistration.origin.book": "Book no. {number}",
   "productRegistration.origin.quote": "Purchase quote",
-  "productRegistration.inquiry.back": "← All inquiries",
-  "productRegistration.inquiry.title": "Inquiry no. {number}",
+  "productRegistration.inquiry.back": "← All Pre-orders",
+  "productRegistration.inquiry.title": "Pre-order no. {number}",
   "productRegistration.inquiry.registeredOf": "{done} of {total}",
-  "productRegistration.inquiry.openInquiry": "Open the inquiry",
-  "productRegistration.inquiry.open": "See the inquiry's products",
+  "productRegistration.inquiry.openInquiry": "Open the Pre-order",
+  "productRegistration.inquiry.open": "See the Pre-order's products",
   "productRegistration.back": "Back to Register product",
-  "productRegistration.detail.title": "Register product · inquiry #{n}",
-  "productRegistration.detail.quote": "Open the inquiry",
+  "productRegistration.detail.title": "Register product · Pre-order #{n}",
+  "productRegistration.detail.quote": "Open the Pre-order",
   "productRegistration.detail.book": "Book #{n}",
   "productRegistration.detail.intro":
     "The fields are those of the Sankhya product form (Purchasing tab) and of the registration spreadsheet. What the process already has (book, selection, negotiation, sample and supplier) comes pre-filled: check and complete.",
@@ -515,6 +594,26 @@ export const en = {
   "productRegistration.items.none": "No item found.",
   "productRegistration.saveDraft": "Save draft",
   "productRegistration.register": "Register product",
+  // Parent product and child products (variations; owner, 11/12/2026).
+  "productRegistration.family.title": "Variations: child products",
+  "productRegistration.family.intro":
+    "This product has {n} variations. The form above is the parent product and applies to all of them; on registering, each variation becomes a child product in Sankhya, with the variation at the end of the description and its own requested color and Pantone.",
+  "productRegistration.family.fillHint":
+    "The requested color or the Pantone of this variation did not come ready from the Selection (or is not in the Sankhya list): pick it below.",
+  "productRegistration.family.col.number": "Pre-order",
+  "productRegistration.family.col.variation": "Variation",
+  "productRegistration.family.col.description": "Child description",
+  "productRegistration.family.col.product": "Product",
+  "productRegistration.family.fromSelection": "from the Selection",
+  "productRegistration.family.register": "Register the {n} products",
+  "productRegistration.family.send":
+    "Save and send the {n} products to Sankhya",
+  "productRegistration.family.single": "Register each variation separately",
+  "productRegistration.family.parent":
+    "Register through the parent product ({n} variations)",
+  "productRegistration.family.badge": "Parent product: {n} variations",
+  "productRegistration.error.registration_family_missing":
+    "This product has no other variations in the Pre-order to register through the parent product.",
   "productRegistration.send": "Save and send to Sankhya",
   "productRegistration.pending": "Saving…",
   "productRegistration.savedAt": "Draft saved on {date}",
@@ -557,6 +656,7 @@ export const en = {
     "Not sent to Sankhya (no matching Sankhya field or value outside the list): {fields}",
   "productRegistration.column": "Sankhya: {column}",
   "productRegistration.column.none": "Portal only",
+  "productRegistration.column.read": "Read from Sankhya: {column}",
   "productRegistration.column.off": "Not sent",
   "productRegistration.yes": "Yes",
   "productRegistration.no": "No",
@@ -576,7 +676,7 @@ export const en = {
   "productRegistration.photos.none": "No photo on the item.",
   "productRegistration.exists.title": "Already in the catalog?",
   "productRegistration.exists.hint":
-    "If the product already exists, link the inquiry to it instead of registering it again.",
+    "If the product already exists, link the Pre-order to it instead of registering it again.",
   "productRegistration.map.title": "Fields in Sankhya",
   "productRegistration.map.intro":
     'Mapping between the fields on this screen and the TGFPRO columns. Standard fields are known; custom ones (AD_) are found in the Sankhya dictionary by their description. Fix a field\'s column or type "-" to not send it.',
@@ -607,7 +707,7 @@ export const en = {
   "productRegistration.error.registration_column_invalid":
     'Invalid column: use letters, numbers and "_" (or "-" to not send).',
   "productRegistration.error.not_found":
-    "Inquiry not found or not approved yet.",
+    "Pre-order not found or not approved yet.",
   "productRegistration.groupFallback":
     "The Sankhya group list is not available now: pick the portal line (its group goes to Sankhya).",
   "productRegistration.groupInfo.group": "Group",
@@ -801,9 +901,16 @@ export const en = {
   "productRegistration.field.obsInfo": "Notes",
   "productRegistration.field.specificationInfo": "Additional information",
   "productRegistration.column.subTab": "Sankhya: sub-tab {entity}",
+  "productRegistration.freeText.placeholder":
+    "Type the code (e.g. 286 C); separate several with commas",
   "productRegistration.multi.remove": "Remove {name}",
   "productRegistration.multi.unmatched":
     'From the process: "{name}", not in the Sankhya list. Choose from the list.',
+  "productRegistration.multi.createColor":
+    'Add "{name}" to the Sankhya color list',
+  "productRegistration.multi.creatingColor": "Adding to Sankhya…",
+  "productRegistration.multi.colorInvalid":
+    "Invalid color name (up to 60 letters).",
   "productRegistration.lists.kind.port": "Port of shipment",
   "productRegistration.lists.kind.composition": "Composition",
   "productRegistration.lists.kind.color": "Colours",
@@ -811,6 +918,10 @@ export const en = {
   "productRegistration.lists.kind.seasonality": "Seasonality",
   "productRegistration.m3.hint":
     "Sankhya computes the carton M3 from the three measures. Cartons are sent as alternative volumes (inner IN, master CX).",
+  "productRegistration.autosave.saving": "Saving…",
+  "productRegistration.autosave.saved": "Saved automatically at {time}",
+  "productRegistration.autosave.failed":
+    "Could not save automatically; use Save draft.",
   "productRegistration.requiredLegend":
     "required; in red, what is still missing",
   "productRegistration.field.sankhyaCode": "Sankhya code (CODPROD)",
@@ -837,6 +948,47 @@ export const en = {
     "Write the message before sending.",
   "productRegistration.readOnly":
     "You see this registration as the item’s PM: view only, and answer the registration team’s questions in the chat on the side.",
+  "productRegistration.video.title": "Item video",
+  "productRegistration.video.watched": "Watched ✓",
+  "productRegistration.video.toWatch": "Watch before registering",
+  "productRegistration.video.optional": "Not watched",
+  "productRegistration.video.open": "Open video",
+  "productRegistration.video.play": "▶ Play",
+  "productRegistration.video.pause": "❚❚ Pause",
+  "productRegistration.video.close": "Close",
+  "productRegistration.video.again": "Watch again",
+  "productRegistration.video.loading": "Loading…",
+  "productRegistration.video.ended":
+    "Video watched to the end. Close this window within {s} seconds to complete.",
+  "productRegistration.video.done": "Video watched.",
+  "productRegistration.video.expired":
+    "The window stayed open more than {s} seconds after the end: the video does not count as watched. Watch it again.",
+  "productRegistration.video.reset":
+    "The video was paused (or offline) for more than {s} seconds and went back to the start.",
+  "productRegistration.video.busy":
+    "You are already watching another video (in another tab or computer). Close it before playing this one.",
+  "productRegistration.video.busyOther":
+    "You are already watching the video of Pre-order no. {n} (in another tab or computer). Close it before playing this one.",
+  "productRegistration.video.hidden":
+    "The video paused because the window left the screen.",
+  "productRegistration.video.failed": "Could not open the video. Try again.",
+  "productRegistration.error.registration_video_unwatched":
+    "Watch the whole item video (next to the artwork, at the top) before registering the product.",
+  "videoWatch.settings.idle":
+    "Item video in Register product: seconds of pause and after the end",
+  "videoWatch.settings.idleHint":
+    "Paused (or offline) longer than this, the video goes back to the start; once finished, the window must be closed within this time to count as watched (5 to 600).",
+  "settings.error.video_watch_idle_invalid":
+    "The item video time must be a whole number from 5 to 600 seconds.",
+  "productRegistration.erp.reason.portal_only":
+    "it is a portal-only test copy, which never goes to Sankhya",
+  "productRegistration.error.portal_test_of_test":
+    "This item is already a test copy: make the copy from the original item.",
+  "productRegistration.testCopy.title": "Portal-only test copy",
+  "productRegistration.testCopy.body":
+    "Creates a product just like this one and, from it, the purchase order with its deliveries, only in the portal (nothing goes to Sankhya), to test the next steps. This item stays as it is, on the normal path. The copy will be deleted after the tests.",
+  "productRegistration.testCopy.button": "Create the test copy",
+  "productRegistration.testCopy.badge": "Test copy: portal only",
 };
 
 export const zh = {
@@ -845,6 +997,8 @@ export const zh = {
   "nav.productRegistration": "登记产品",
   "productRegistration.task.title": "登记产品：报价第 {n} 号",
   "productRegistration.task.detail": "{product}",
+  "productRegistration.task.videoTitle": "观看商品视频：Pre-order 第 {n} 号",
+  "tasks.group.product_registration_video": "待观看的商品视频",
   "productRegistration.title": "登记产品",
   "productRegistration.subtitle":
     "报价中已批准的产品（来自 Book），带着流程中填写的全部信息，在 Sankhya 中登记。",
@@ -908,11 +1062,11 @@ export const zh = {
   "productRegistration.next.wait_sample": "等待样品",
   "productRegistration.origin.book": "Book 第 {number} 号",
   "productRegistration.origin.quote": "采购报价",
-  "productRegistration.inquiry.back": "← 全部询价",
-  "productRegistration.inquiry.title": "询价第 {number} 号",
+  "productRegistration.inquiry.back": "← 全部 Pre-order",
+  "productRegistration.inquiry.title": "Pre-order 第 {number} 号",
   "productRegistration.inquiry.registeredOf": "{done} / {total}",
-  "productRegistration.inquiry.openInquiry": "打开询价",
-  "productRegistration.inquiry.open": "查看询价的产品",
+  "productRegistration.inquiry.openInquiry": "打开 Pre-order",
+  "productRegistration.inquiry.open": "查看 Pre-order 的产品",
   "productRegistration.back": "返回登记产品",
   "productRegistration.detail.title": "登记产品 · 报价第 {n} 号",
   "productRegistration.detail.quote": "打开报价",
@@ -932,6 +1086,24 @@ export const zh = {
   "productRegistration.items.none": "未找到项目。",
   "productRegistration.saveDraft": "保存草稿",
   "productRegistration.register": "登记产品",
+  // 父产品与子产品（变体；所有者，2026-12-11）。
+  "productRegistration.family.title": "变体：子产品",
+  "productRegistration.family.intro":
+    "该产品有 {n} 个变体。上面的登记是父产品，适用于所有变体；登记时，每个变体在 Sankhya 中成为一个子产品，描述末尾加上变体名称，并带有各自的要求颜色和潘通色号。",
+  "productRegistration.family.fillHint":
+    "该变体的要求颜色或潘通色号未在选品中填好（或不在 Sankhya 列表中）：请在下方选择。",
+  "productRegistration.family.col.number": "Pre-order",
+  "productRegistration.family.col.variation": "变体",
+  "productRegistration.family.col.description": "子产品描述",
+  "productRegistration.family.col.product": "产品",
+  "productRegistration.family.fromSelection": "来自选品",
+  "productRegistration.family.register": "登记 {n} 个产品",
+  "productRegistration.family.send": "保存并发送 {n} 个产品到 Sankhya",
+  "productRegistration.family.single": "逐个登记每个变体",
+  "productRegistration.family.parent": "通过父产品登记（{n} 个变体）",
+  "productRegistration.family.badge": "父产品：{n} 个变体",
+  "productRegistration.error.registration_family_missing":
+    "该产品在 Pre-order 中没有其他变体，无法通过父产品登记。",
   "productRegistration.send": "保存并发送到 Sankhya",
   "productRegistration.pending": "保存中…",
   "productRegistration.savedAt": "草稿保存于 {date}",
@@ -973,6 +1145,7 @@ export const zh = {
     "未发送到 Sankhya（Sankhya 中没有对应字段或值不在列表中）：{fields}",
   "productRegistration.column": "Sankhya：{column}",
   "productRegistration.column.none": "仅门户",
+  "productRegistration.column.read": "从 Sankhya 读取：{column}",
   "productRegistration.column.off": "不发送",
   "productRegistration.yes": "是",
   "productRegistration.no": "否",
@@ -1210,9 +1383,15 @@ export const zh = {
   "productRegistration.field.obsInfo": "备注",
   "productRegistration.field.specificationInfo": "补充信息",
   "productRegistration.column.subTab": "Sankhya：子页签 {entity}",
+  "productRegistration.freeText.placeholder":
+    "输入色号（如 286 C）；多个用逗号分隔",
   "productRegistration.multi.remove": "移除 {name}",
   "productRegistration.multi.unmatched":
     '流程带来："{name}"，不在 Sankhya 列表中。请从列表中选择。',
+  "productRegistration.multi.createColor":
+    '将 "{name}" 添加到 Sankhya 颜色列表',
+  "productRegistration.multi.creatingColor": "正在添加到 Sankhya…",
+  "productRegistration.multi.colorInvalid": "颜色名称无效（最多 60 个字符）。",
   "productRegistration.lists.kind.port": "装运港",
   "productRegistration.lists.kind.composition": "成分",
   "productRegistration.lists.kind.color": "颜色",
@@ -1220,6 +1399,9 @@ export const zh = {
   "productRegistration.lists.kind.seasonality": "季节性",
   "productRegistration.m3.hint":
     "Sankhya 根据三项尺寸计算箱体 M3。箱子作为替代单位发送（内箱 IN、外箱 CX）。",
+  "productRegistration.autosave.saving": "正在保存…",
+  "productRegistration.autosave.saved": "已于 {time} 自动保存",
+  "productRegistration.autosave.failed": "无法自动保存，请使用“保存草稿”。",
   "productRegistration.requiredLegend": "必填；红色为尚未填写或选择的字段",
   "productRegistration.field.sankhyaCode": "Sankhya 编码（CODPROD）",
   "productRegistration.header.otherPhotos": "该商品的其他照片",
@@ -1240,4 +1422,43 @@ export const zh = {
   "productRegistration.error.registration_chat_empty": "请先写消息再发送。",
   "productRegistration.readOnly":
     "您以该商品产品经理的身份查看此登记：仅供查看，并在旁边的对话中回答产品登记团队的问题。",
+  "productRegistration.video.title": "商品视频",
+  "productRegistration.video.watched": "已观看 ✓",
+  "productRegistration.video.toWatch": "登记前须观看",
+  "productRegistration.video.optional": "未观看",
+  "productRegistration.video.open": "打开视频",
+  "productRegistration.video.play": "▶ 播放",
+  "productRegistration.video.pause": "❚❚ 暂停",
+  "productRegistration.video.close": "关闭",
+  "productRegistration.video.again": "重新观看",
+  "productRegistration.video.loading": "加载中…",
+  "productRegistration.video.ended":
+    "视频已看完。请在 {s} 秒内关闭此窗口以完成。",
+  "productRegistration.video.done": "视频已观看。",
+  "productRegistration.video.expired":
+    "视频结束后窗口打开超过 {s} 秒：不计为已观看。请重新观看。",
+  "productRegistration.video.reset":
+    "视频暂停（或断网）超过 {s} 秒，已回到开头。",
+  "productRegistration.video.busy":
+    "您正在观看另一个视频（其他标签页或电脑）。请先关闭它再播放此视频。",
+  "productRegistration.video.busyOther":
+    "您正在观看 Pre-order {n} 号的视频（其他标签页或电脑）。请先关闭它再播放此视频。",
+  "productRegistration.video.hidden": "窗口离开屏幕，视频已暂停。",
+  "productRegistration.video.failed": "无法打开视频，请重试。",
+  "productRegistration.error.registration_video_unwatched":
+    "登记产品前，请完整观看商品视频（顶部，艺术稿旁边）。",
+  "videoWatch.settings.idle": "产品登记中的商品视频：暂停及结束后的秒数",
+  "videoWatch.settings.idleHint":
+    "暂停（或断网）超过此时间，视频回到开头；看完后须在此时间内关闭窗口才计为已观看（5 至 600）。",
+  "settings.error.video_watch_idle_invalid":
+    "商品视频时间须为 5 至 600 的整数秒。",
+  "productRegistration.erp.reason.portal_only":
+    "这是仅在门户中的测试副本，永远不会发送到 Sankhya",
+  "productRegistration.error.portal_test_of_test":
+    "此项目已是测试副本：请从原始项目创建副本。",
+  "productRegistration.testCopy.title": "仅门户测试副本",
+  "productRegistration.testCopy.body":
+    "仅在门户中创建与此相同的产品，并由此创建带有交付批次的采购订单（不会发送到 Sankhya），用于测试后续步骤。此项目保持不变，按正常流程继续。测试后将删除该副本。",
+  "productRegistration.testCopy.button": "创建测试副本",
+  "productRegistration.testCopy.badge": "测试副本：仅门户",
 };

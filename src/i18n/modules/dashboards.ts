@@ -30,7 +30,7 @@ export const pt = {
   "audit.prev": "Anterior",
   "audit.next": "Próxima",
   "audit.module.request": "Solicitações",
-  "audit.module.quote": "Consultas",
+  "audit.module.quote": "Pre-orders",
   "audit.module.approval": "Aprovações",
   "audit.module.order": "Pedidos",
   "audit.module.payment": "Pagamentos",
@@ -237,7 +237,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "dash.erpNote":
     "Sankhya 集成：在配置凭证前为手动模式；ERP 订单号在订单中填写。",
   "dash.metric.openRequests": "未结需求",
-  "dash.metric.supplierRequestsOpen": "等待供应商答复的询价",
+  "dash.metric.supplierRequestsOpen": "等待供应商答复的 Pre-order",
   "dash.metric.supplierRequestsAnswered": "已答复，待 Wellmix 决定",
   "dash.metric.awaitingQuotes": "等待报价",
   "dash.metric.toSelect": "已报价，待选供应商",

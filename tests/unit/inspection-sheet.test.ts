@@ -37,8 +37,8 @@ const row = (over: Partial<SheetRowInput> = {}) =>
   sheetRow({ order, item, product, sheet: null, ...over });
 
 describe("relatório de inspeção: colunas e grupos de foto", () => {
-  it("tem as 29 colunas da planilha: 24 de dado e 5 de foto divididas em grupos", () => {
-    expect(INSPECTION_FIELDS).toHaveLength(24);
+  it("tem as colunas da planilha: 30 de dado (com as medidas da master, dono, 11/12/2026, e da inner, 15/12/2026) e 5 de foto divididas em grupos", () => {
+    expect(INSPECTION_FIELDS).toHaveLength(30);
     expect(INSPECTION_PHOTO_COLUMNS.map((c) => c.key)).toEqual([
       "packed",
       "unpacked",
@@ -68,19 +68,38 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
     // Contas: 100 peças ÷ 24 por caixa = 5 caixas; 5 × 0,05 = 0,25 m³.
     expect(r.cells.cartons).toMatchObject({ value: 5, from: "calc" });
     expect(r.cells.cbmTotal.value).toBe(0.25);
-    // O que o portal não tem: embalagem da peça, DUN-14 e pesos da master.
+    // O que o portal não tem: embalagem da peça, medidas e pesos da master.
     expect(r.missingFields).toEqual([
       "packLengthCm",
       "packWidthCm",
       "packHeightCm",
-      "dun14Master",
+      "masterLengthCm",
+      "masterWidthCm",
+      "masterHeightCm",
       "grossMasterKg",
       "netMasterKg",
     ]);
-    // Inner é opcional (produto sem caixa inner).
-    expect(r.cells.dun14Inner.fillable).toBe(true);
-    expect(r.missingFields).not.toContain("dun14Inner");
+    // DUN-14 vem do Sankhya (dono, 15/12/2026): o fornecedor não informa.
+    expect(r.cells.dun14Master).toMatchObject({
+      fillable: false,
+      contestable: false,
+    });
+    expect(r.cells.dun14Inner.fillable).toBe(false);
+    expect(r.missingFields).not.toContain("dun14Master");
     expect(r.complete).toBe(false);
+  });
+
+  it("com caixa inner, as medidas dela são exigidas (dono, 15/12/2026)", () => {
+    const r = row({ product: { ...product, innerBoxQty: 6 } as never });
+    expect(r.missingFields).toEqual(
+      expect.arrayContaining([
+        "innerLengthCm",
+        "innerWidthCm",
+        "innerHeightCm",
+      ]),
+    );
+    // Sem inner, não.
+    expect(row().missingFields).not.toContain("innerLengthCm");
   });
 
   it("o que o fornecedor informa não passa por cima do portal", () => {
@@ -101,6 +120,9 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
       packWidthCm: 9,
       packHeightCm: 7,
       dun14Master: "17891234567892",
+      masterLengthCm: 40,
+      masterWidthCm: 30,
+      masterHeightCm: 25,
       grossMasterKg: 15,
       netMasterKg: 12,
     };
@@ -157,13 +179,12 @@ describe("relatório de inspeção: colunas e grupos de foto", () => {
       measured: { masterQty: 20 },
     };
     const r = row({ sheet });
+    // O DUN-14 digitado antes da mudança não vai ao cadastro.
     expect(productPatchOf(r, product, false)).toEqual({
       packLengthCm: 12,
-      dun14Master: "17891234567892",
     });
     expect(productPatchOf(r, product, true)).toEqual({
       packLengthCm: 12,
-      dun14Master: "17891234567892",
       masterBoxQty: 20,
     });
   });

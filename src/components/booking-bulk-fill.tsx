@@ -421,6 +421,7 @@ export function BulkFieldInput({
   kind,
   label,
   options = [],
+  quick,
 }: {
   field: BulkField;
   kind: BulkFieldKind;
@@ -428,6 +429,11 @@ export function BulkFieldInput({
   label: string;
   /** Lista (incoterm, moeda): as opções das linhas. */
   options?: readonly string[];
+  /**
+   * Botão ao lado que põe um valor fixo no campo (o "N/A" da Função /
+   * bateria / 110 / 220); "Carregar" grava nas linhas, como o digitado.
+   */
+  quick?: { value: string; label: string; title: string };
 }) {
   const { values, setValue, labels, pending, load } = useBulk();
   const value = values[field] ?? "";
@@ -465,6 +471,35 @@ export function BulkFieldInput({
             </option>
           ))}
         </select>
+      ) : quick ? (
+        <span className="flex items-center gap-1">
+          <input
+            {...common}
+            className={cx(common.className, "min-w-0 flex-1")}
+            type="text"
+            value={value}
+            autoComplete="off"
+            onChange={(e) => setValue(field, e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              load();
+            }}
+          />
+          {value !== quick.value ? (
+            <button
+              type="button"
+              disabled={pending}
+              title={quick.title}
+              aria-label={quick.title}
+              onClick={() => setValue(field, quick.value)}
+              className="shrink-0 rounded-md border border-zinc-300 bg-white px-1.5 py-1 text-[11px] font-semibold normal-case tracking-normal text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+              data-bulk-quick={quick.value}
+            >
+              {quick.label}
+            </button>
+          ) : null}
+        </span>
       ) : (
         <input
           {...common}

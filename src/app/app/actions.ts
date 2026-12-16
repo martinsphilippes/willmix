@@ -75,6 +75,7 @@ import {
   BOOKING_MAX_ITEMS_MAX,
   BOOKING_MAX_ITEMS_MIN,
   DEFAULT_SETTINGS,
+  getSettings,
   setSetting,
   type SettingKey,
 } from "@/lib/settings";
@@ -1340,6 +1341,8 @@ export async function saveSettingsAction(form: FormData) {
         // Gravados pelo tarifário de frete (destino escolhido e atualização automática).
         key === "freightTariffDestination" ||
         key === "freightPerCbmAuto" ||
+        // Gravado ao ligar o vídeo obrigatório no book (docs/BOOKING.md).
+        key === "bookVideoRequiredSince" ||
         // Prazo por etapa (legado, fase 5e): o editor agora é por marco.
         key === "stageDueDays"
       )
@@ -1399,6 +1402,19 @@ export async function saveSettingsAction(form: FormData) {
       } else if (key === "carrierItapoaName" || key === "carrierDefaultName") {
         // Transportadora padrão pelo porto (mapa E12?): o nome do cadastro.
         value = String(raw).trim().slice(0, 120);
+      } else if (key === "inquiryBrokerTerms") {
+        // Termos do nome do produto da regra do despachante, um por linha.
+        const text = String(raw).trim();
+        if (text.length > 4000) throw new Error("invalid_input");
+        value = text;
+      } else if (
+        key === "inquiryBrokerMatchCode" ||
+        key === "inquiryBrokerDefaultCode"
+      ) {
+        // Código de parceiro do Sankhya (o despachante).
+        const text = String(raw).trim();
+        if (!/^\d{1,10}$/.test(text)) throw new Error("broker_code_invalid");
+        value = text;
       } else if (key === "lpcoNcmPrefixes") {
         // LPCO (mapa E5): prefixos de NCM, só dígitos, pontos e separadores.
         const text = String(raw).trim();
@@ -1482,6 +1498,12 @@ export async function saveSettingsAction(form: FormData) {
         const n = Number(raw);
         if (!Number.isInteger(n) || n < 1 || n > 30)
           throw new Error("booking_invite_sla_invalid");
+        value = n;
+      } else if (key === "videoWatchIdleSeconds") {
+        // Vídeo do item no Cadastrar produto: pausa e fim (segundos).
+        const n = Number(raw);
+        if (!Number.isInteger(n) || n < 5 || n > 600)
+          throw new Error("video_watch_idle_invalid");
         value = n;
       } else if (key === "bookingLockSlaHours") {
         // Prazo do analista com um book travado (docs/BOOKING.md).
@@ -1606,6 +1628,16 @@ export async function saveSettingsAction(form: FormData) {
     const aiKeyClear = form.get("aiApiKeyClear") === "1";
     if (aiKey && !/^[\x21-\x7e]{20,300}$/.test(aiKey))
       throw new Error("ai_key_invalid");
+    // Vídeo obrigatório no book: ligar marca a hora (vale para os books que
+    // sobem dali em diante); desligar apaga a marca.
+    const video = pairs.find(([key]) => key === "bookVideoRequired");
+    if (video) {
+      const before = await getSettings();
+      if (video[1] && !before.bookVideoRequired)
+        pairs.push(["bookVideoRequiredSince", new Date().toISOString()]);
+      else if (!video[1] && before.bookVideoRequiredSince)
+        pairs.push(["bookVideoRequiredSince", null]);
+    }
     for (const [key, value] of pairs) await setSetting(key, value as never);
     if (aiKey || aiKeyClear) {
       const { saveAiCredential } = await import("@/lib/services/ai-credential");

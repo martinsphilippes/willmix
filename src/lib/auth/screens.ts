@@ -114,6 +114,8 @@ export const SCREEN_ROUTES: ReadonlyArray<readonly [string, Screen]> = [
   ["/app/inventory", "products"],
   ["/app/booking", "booking"],
   ["/app/requests", "requests"],
+  // Vendas TS (dono, 16/12/2026): o confirmado do Trade Sales, a mesma tela.
+  ["/app/sales-ts", "requests"],
   // Nova solicitação por tipo de operação (docs/REQUEST_SCREENS.md): cada
   // tela com a sua chave de acesso.
   ["/app/new-request/ts", "requestTs"],
@@ -300,6 +302,28 @@ export const FUNCTION_SCREENS: Record<WellmixFunction, readonly Screen[]> = {
   // (o "Gestor") e as diretorias (a "Liderança", pela lista DIRECTOR) abrem
   // as duas; as outras funções, só se o administrador marcar.
   buyer: [
+    "booking",
+    "requests",
+    "requestTs",
+    "quotes",
+    "purchaseStrategy",
+    // O Comprador cadastra (dono, 04/12/2026; corrige a decisão de
+    // 01/12/2026, docs/PRODUCT_REGISTRATION.md, "Quem faz o quê").
+    "productRegistration",
+    "orders",
+    "production",
+    "sourcing",
+    "reviews",
+    "freight",
+    "freightTariff",
+    "containers",
+    "parties",
+    "products",
+    "history",
+    "afterSales",
+  ],
+  // Assistente de compras: o mesmo do Analista (seção 18.3).
+  purchasing_assistant: [
     "booking",
     "requests",
     "requestTs",

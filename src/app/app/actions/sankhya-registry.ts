@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { assertScreen } from "@/lib/auth/screens";
 import {
+  COLOR_NAME_MAX,
   GROUP_NAME_MAX,
   LAYOUT_NAME_MAX,
   LINE_NAME_MAX,
@@ -132,4 +133,30 @@ export async function refreshRegistryAction(form: FormData) {
     }
     return `${back}?refreshed=1`;
   });
+}
+
+/**
+ * Cor da variação fora da lista de cores do Sankhya (dono, 15/12/2026): o
+ * botão "Incluir na lista de cores do Sankhya" do Cadastrar produto. O
+ * serviço confere quem pode, procura a mesma cor antes e só então inclui.
+ */
+export async function createColorAction(
+  input: unknown,
+): Promise<
+  | { ok: true; option: { code: string; name: string } }
+  | { ok: false; error: RegistryErrorCode; detail?: string | null }
+> {
+  const user = await requireUser();
+  const parsed = z.string().trim().min(1).max(COLOR_NAME_MAX).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const svc = await import("@/lib/services/sankhya-registry");
+  try {
+    const made = await svc.createColor(user, parsed.data);
+    return { ok: true, option: { code: made.code, name: made.name } };
+  } catch (error) {
+    if (error instanceof svc.RegistryError)
+      return { ok: false, error: error.code, detail: error.detail };
+    console.error("[sankhya-registry] cor", error);
+    return { ok: false, error: "failed" };
+  }
 }

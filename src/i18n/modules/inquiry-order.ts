@@ -5,10 +5,53 @@
  * Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "inquiryOrder.title": "Confirmar o pedido da consulta nº {n}",
-  "inquiryOrder.back": "Voltar à consulta",
+  "inquiryOrder.form.hintFixed":
+    "O que o pedido de importação leva ao Sankhya além dos itens. Nada aqui se digita: tudo vem da Pre-order, das Configurações e do cadastro do fornecedor no Sankhya. O rascunho guarda os itens marcados e as quantidades.",
+  "inquiryOrder.form.deliveriesFixed":
+    "Pela programação da Pre-order: embarque (ETD) na data de cada entrega, chegada ao porto (ETA) 50 dias depois e na Wellmix 10 dias depois.",
+  "inquiryOrder.form.commissionPending":
+    "EXW: aguardando a comissão no cadastro do fornecedor no Sankhya (vai sem comissão por enquanto)",
+  "inquiryOrder.form.commissionNotExw": "— (só no EXW)",
+  "inquiryOrder.buyer.no_code":
+    "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele no Sankhya. Seu login não tem o código de vendedor do Sankhya: peça ao administrador para preenchê-lo na sua ficha (Equipe).",
+  "inquiryOrder.buyer.not_buyer":
+    "Só o Analista ou o Assistente de compras cria o pedido, e é o comprador dele. Seu login não tem nenhuma dessas funções (Equipe → Funções e acessos).",
+  "inquiryOrder.error.inquiry_order_buyer_no_code":
+    "O pedido não foi criado: só o Analista ou o Assistente de compras com o código de vendedor do Sankhya na ficha cria o pedido.",
+  "inquiryOrder.error.inquiry_order_buyer_not_buyer":
+    "O pedido não foi criado: só o Analista ou o Assistente de compras cria o pedido.",
+  "inquiryOrder.fixed.payment": "Condição de pagamento",
+  "inquiryOrder.fixed.paymentFrom":
+    "Condição preferencial do cadastro do fornecedor no Sankhya.",
+  "inquiryOrder.fixed.paymentMissing":
+    "Fornecedor sem condição de pagamento preferencial no Sankhya: cadastre a condição no fornecedor (código {code}) e volte. O pedido não é criado sem ela.",
+  "inquiryOrder.fixed.port": "Porto de embarque",
+  "inquiryOrder.fixed.portFrom":
+    "Porto que o fornecedor respondeu na Pre-order.",
+  "inquiryOrder.fixed.portLast":
+    "A Pre-order não tem porto respondido: porto do último pedido deste fornecedor no Sankhya.",
+  "inquiryOrder.fixed.portNone":
+    "Sem porto: a Pre-order não tem porto respondido nem há pedido anterior do fornecedor.",
+  "inquiryOrder.fixed.broker": "Despachante",
+  "inquiryOrder.fixed.brokerMatch":
+    'Regra das Configurações: "{product}" tem "{term}" no nome.',
+  "inquiryOrder.fixed.brokerDefault":
+    "Regra das Configurações: nenhum produto com os termos da regra, vai o despachante padrão.",
+  "inquiryOrder.error.inquiry_order_supplier_payment":
+    "O pedido não foi criado: o fornecedor não tem condição de pagamento preferencial no Sankhya. Cadastre a condição no fornecedor e tente de novo.",
+  "inquiryOrder.settings.title": "Despachante do pedido de importação",
+  "inquiryOrder.settings.terms": "Termos no nome do produto",
+  "inquiryOrder.settings.termsHint":
+    "Um por linha. Basta um produto do pedido com um destes termos no nome (sem acento nem maiúsculas) para o pedido ir com o despachante da regra.",
+  "inquiryOrder.settings.matchCode": "Despachante com os termos (código)",
+  "inquiryOrder.settings.defaultCode": "Despachante padrão (código)",
+  "inquiryOrder.settings.codeHint": "Código do parceiro no Sankhya (CODPARC).",
+  "settings.error.broker_code_invalid":
+    "Código do despachante inválido: use só números (o código do parceiro no Sankhya).",
+  "inquiryOrder.title": "Confirmar o pedido da Pre-order nº {n}",
+  "inquiryOrder.back": "Voltar à Pre-order",
   "inquiryOrder.open": "Criar pedido",
-  "inquiryOrder.review": "Ver os pedidos desta consulta ({n})",
+  "inquiryOrder.review": "Ver os pedidos desta Pre-order ({n})",
   "inquiryOrder.pending": "Enviando…",
   "inquiryOrder.submit": "Criar pedido no Sankhya",
   "inquiryOrder.submitPortal": "Criar pedido",
@@ -16,7 +59,7 @@ export const pt = {
     "Cria o pedido de compra no portal com os itens marcados e inclui o pedido no Sankhya (com programação, o pedido pai e um pedido filho por entrega, todos agora). O pedido segue no bloco Pedido.",
   "inquiryOrder.submitHintOff":
     "A execução no Sankhya está desligada: o pedido é criado só no portal e pode ser enviado ao Sankhya depois, nesta mesma página.",
-  "inquiryOrder.summary.title": "Pedido da consulta",
+  "inquiryOrder.summary.title": "Pedido da Pre-order",
   "inquiryOrder.summary.items": "{n} itens",
   "inquiryOrder.summary.approved": "{n} aprovados",
   "inquiryOrder.summary.registered": "{n} cadastrados",
@@ -39,11 +82,11 @@ export const pt = {
   "inquiryOrder.blocked.ordered":
     "Todos os itens aprovados já estão em pedido.",
   "inquiryOrder.blocked.none":
-    "Nenhum item aprovado: esta consulta não vira pedido.",
+    "Nenhum item aprovado: esta Pre-order não vira pedido.",
   "inquiryOrder.terms.title": "Fornecedor e condições",
   "inquiryOrder.terms.supplier": "Fornecedor",
   "inquiryOrder.terms.supplierCode": "Código no Sankhya (CODPARC)",
-  "inquiryOrder.terms.buyer": "Comprador",
+  "inquiryOrder.terms.buyer": "Importador",
   "inquiryOrder.terms.origin": "Origem",
   "inquiryOrder.terms.currency": "Moeda",
   "inquiryOrder.terms.incoterm": "Incoterm",
@@ -54,8 +97,8 @@ export const pt = {
     "Execução no Sankhya desligada (Integração Sankhya → Processos)",
   "inquiryOrder.terms.sankhyaNone": "Sankhya sem credencial neste ambiente",
   "inquiryOrder.terms.currencyNote":
-    "A moeda da consulta é diferente da moeda das Configurações do Sankhya ({currency}): o código da moeda do pedido sai da tabela de moedas do Sankhya.",
-  "inquiryOrder.orders.title": "Pedidos desta consulta",
+    "A moeda da Pre-order é diferente da moeda das Configurações do Sankhya ({currency}): o código da moeda do pedido sai da tabela de moedas do Sankhya.",
+  "inquiryOrder.orders.title": "Pedidos desta Pre-order",
   "inquiryOrder.orders.order": "Pedido",
   "inquiryOrder.orders.items": "Itens",
   "inquiryOrder.orders.sankhya": "Sankhya",
@@ -66,13 +109,13 @@ export const pt = {
   "inquiryOrder.orders.resend": "Enviar ao Sankhya de novo",
   "inquiryOrder.lines.title": "Itens do pedido",
   "inquiryOrder.lines.hint":
-    "Confira o que foi combinado na consulta e faça os últimos ajustes de quantidade. Desmarque o item que deve ficar para outro pedido. Caixas, cubagem e valor acompanham a quantidade.",
+    "Confira o que foi combinado na Pre-order e faça os últimos ajustes de quantidade. Desmarque o item que deve ficar para outro pedido. Caixas, cubagem e valor acompanham a quantidade.",
   "inquiryOrder.lines.none": "Nenhum item pronto para o pedido ainda.",
   "inquiryOrder.lines.totals": "Total",
   "inquiryOrder.lines.picked": "{n} itens marcados",
   "inquiryOrder.lines.delivery": "Entrega {n}",
   "inquiryOrder.lines.roundsLocked":
-    "Com variações de cor, as peças de cada entrega se ajustam na consulta.",
+    "Com variações de cor, as peças de cada entrega se ajustam na Pre-order.",
   "inquiryOrder.lines.belowMoq": "Abaixo do pedido mínimo combinado.",
   "inquiryOrder.line.set": "set de {n} peças",
   "inquiryOrder.col.number": "Nº",
@@ -86,16 +129,16 @@ export const pt = {
   "inquiryOrder.notice.created": "Pedido de compra #{n} criado.",
   "inquiryOrder.notice.sankhyaDone": "Incluído no Sankhya: {nunota}.",
   "inquiryOrder.notice.sankhyaError":
-    'O envio ao Sankhya falhou: veja o motivo em "Pedidos desta consulta" e envie de novo.',
+    'O envio ao Sankhya falhou: veja o motivo em "Pedidos desta Pre-order" e envie de novo.',
   "inquiryOrder.notice.sankhyaOff":
     "A execução no Sankhya está desligada: o pedido ficou só no portal.",
   "inquiryOrder.notice.openOrder": "Abrir o pedido",
   "inquiryOrder.error.inquiry_order_undecided":
-    "Ainda há item sem decisão nesta consulta: aprove ou recuse cada um antes de criar o pedido.",
+    "Ainda há item sem decisão nesta Pre-order: aprove ou recuse cada um antes de criar o pedido.",
   "inquiryOrder.error.container_occupancy":
-    "O pedido não foi criado: cada container de cada entrega precisa ter no mínimo 98% de ocupação. Ajuste as quantidades ou acrescente itens à consulta.",
+    "O pedido não foi criado: cada container de cada entrega precisa ter no mínimo 98% de ocupação. Ajuste as quantidades ou acrescente itens à Pre-order.",
   "inquiryOrder.gate.blockedText":
-    "O pedido não foi criado: cada container de cada entrega precisa ter no mínimo {min}% de ocupação (o ideal é 100%). Ajuste as quantidades ou acrescente itens do mesmo Supplier e família à consulta:",
+    "O pedido não foi criado: cada container de cada entrega precisa ter no mínimo {min}% de ocupação (o ideal é 100%). Ajuste as quantidades ou acrescente itens do mesmo Supplier e família à Pre-order:",
   "inquiryOrder.gate.partialText":
     "Todos os containers têm o mínimo de {min}%, mas estes ainda têm espaço. O ideal é 100%; dá para acrescentar itens aqui:",
   "inquiryOrder.gate.sendAnyway": "Criar assim mesmo",
@@ -113,16 +156,17 @@ export const pt = {
   "inquiryOrder.form.hint":
     "O que o pedido de importação leva ao Sankhya além dos itens. Dá para salvar o rascunho e voltar depois.",
   "inquiryOrder.form.hintLast":
-    "O que o pedido de importação leva ao Sankhya além dos itens. Comprador, tipo de negociação, despachante e porto vieram do último pedido deste fornecedor no Sankhya: confira. Dá para salvar o rascunho e voltar depois.",
+    'O que o pedido de importação leva ao Sankhya além dos itens. Condição de pagamento, porto e despachante são fixos e estão no quadro "Fornecedor e condições". Dá para salvar o rascunho e voltar depois.',
   "inquiryOrder.form.draftSaved": "Rascunho salvo em {at}.",
   "inquiryOrder.form.draftNotice":
-    "Rascunho do pedido salvo. Ele fica na consulta até o pedido ser criado.",
+    "Rascunho do pedido salvo. Ele fica na Pre-order até o pedido ser criado.",
   "inquiryOrder.form.saveDraft": "Salvar rascunho",
   "inquiryOrder.form.buyerCode": "Comprador",
   "inquiryOrder.form.buyerCodeHint":
-    "Código do comprador no Sankhya (CODVEND).",
+    "Quem abriu a tela, pelo código de vendedor da ficha da pessoa (CODVEND). Sem o código, escolha na lista.",
   "inquiryOrder.form.paymentCode": "Tipo de negociação",
-  "inquiryOrder.form.paymentCodeHint": "Código no Sankhya (CODTIPVENDA).",
+  "inquiryOrder.form.paymentCodeHint":
+    "A condição mais usada nos pedidos deste fornecedor no Sankhya (CODTIPVENDA).",
   "inquiryOrder.form.brokerCode": "Despachante",
   "inquiryOrder.form.brokerCodeHint": "Código do despachante no Sankhya.",
   "inquiryOrder.form.portCode": "Porto de embarque",
@@ -151,6 +195,12 @@ export const pt = {
   "inquiryOrder.error.inquiry_order_terms":
     "Faltam dados do pedido para o Sankhya: comprador, tipo de negociação, incoterm (EXW, FOB ou FCA), as taxas e as datas de cada entrega (chegada depois do embarque, previsão depois da chegada).",
   "inquiryOrder.list.create": "Criar pedido",
+  "inquiryOrder.task.title": "Criar o pedido da Pre-order nº {n}",
+  "inquiryOrder.task.detail":
+    "{supplier}: {items} itens prontos, cadastrados e com a amostra aprovada",
+  "inquiryOrder.list.withWho": "Com quem está: criar o pedido",
+  "tasks.group.inquiry_order": "Criar pedido da Pre-order",
+  "tasks.group.supplier_request": "Decidir a resposta do fornecedor",
   "inquiryOrder.list.draft": "Abrir rascunho do pedido",
   "inquiryOrder.list.orders": "Ver os pedidos",
   "inquiryOrder.orders.waiting":
@@ -169,10 +219,52 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "inquiryOrder.title": "Confirm the order of inquiry no. {n}",
-  "inquiryOrder.back": "Back to the inquiry",
+  "inquiryOrder.form.hintFixed":
+    "What the import order carries to Sankhya besides the items. Nothing here is typed: everything comes from the Pre-order, the Settings and the supplier's record in Sankhya. The draft keeps the checked items and the quantities.",
+  "inquiryOrder.form.deliveriesFixed":
+    "From the Pre-order schedule: shipment (ETD) on each delivery date, port arrival (ETA) 50 days later and at Wellmix 10 days after that.",
+  "inquiryOrder.form.commissionPending":
+    "EXW: waiting for the commission on the supplier's record in Sankhya (goes without commission for now)",
+  "inquiryOrder.form.commissionNotExw": "— (EXW only)",
+  "inquiryOrder.buyer.no_code":
+    "Only the Purchasing analyst or assistant creates the order, and is its buyer in Sankhya. Your login has no Sankhya seller code: ask the administrator to fill it in on your profile (Team).",
+  "inquiryOrder.buyer.not_buyer":
+    "Only the Purchasing analyst or assistant creates the order, and is its buyer. Your login has neither function (Team → Functions and access).",
+  "inquiryOrder.error.inquiry_order_buyer_no_code":
+    "The order was not created: only the Purchasing analyst or assistant with the Sankhya seller code on their profile creates the order.",
+  "inquiryOrder.error.inquiry_order_buyer_not_buyer":
+    "The order was not created: only the Purchasing analyst or assistant creates the order.",
+  "inquiryOrder.fixed.payment": "Payment condition",
+  "inquiryOrder.fixed.paymentFrom":
+    "Preferred condition from the supplier's record in Sankhya.",
+  "inquiryOrder.fixed.paymentMissing":
+    "This supplier has no preferred payment condition in Sankhya: set it on the supplier (code {code}) and come back. The order is not created without it.",
+  "inquiryOrder.fixed.port": "Port of loading",
+  "inquiryOrder.fixed.portFrom": "Port the supplier answered in the Pre-order.",
+  "inquiryOrder.fixed.portLast":
+    "The Pre-order has no answered port: port of this supplier's last order in Sankhya.",
+  "inquiryOrder.fixed.portNone":
+    "No port: the Pre-order has no answered port and the supplier has no previous order.",
+  "inquiryOrder.fixed.broker": "Customs broker",
+  "inquiryOrder.fixed.brokerMatch":
+    'Settings rule: "{product}" has "{term}" in its name.',
+  "inquiryOrder.fixed.brokerDefault":
+    "Settings rule: no product with the rule's terms, so the default broker goes.",
+  "inquiryOrder.error.inquiry_order_supplier_payment":
+    "The order was not created: the supplier has no preferred payment condition in Sankhya. Set it on the supplier and try again.",
+  "inquiryOrder.settings.title": "Import order customs broker",
+  "inquiryOrder.settings.terms": "Terms in the product name",
+  "inquiryOrder.settings.termsHint":
+    "One per line. One product in the order with one of these terms in its name (ignoring accents and case) is enough for the order to go with the rule's broker.",
+  "inquiryOrder.settings.matchCode": "Broker with the terms (code)",
+  "inquiryOrder.settings.defaultCode": "Default broker (code)",
+  "inquiryOrder.settings.codeHint": "Partner code in Sankhya (CODPARC).",
+  "settings.error.broker_code_invalid":
+    "Invalid broker code: use numbers only (the partner code in Sankhya).",
+  "inquiryOrder.title": "Confirm the order of Pre-order no. {n}",
+  "inquiryOrder.back": "Back to the Pre-order",
   "inquiryOrder.open": "Create order",
-  "inquiryOrder.review": "See this inquiry's orders ({n})",
+  "inquiryOrder.review": "See this Pre-order's orders ({n})",
   "inquiryOrder.pending": "Sending…",
   "inquiryOrder.submit": "Create order in Sankhya",
   "inquiryOrder.submitPortal": "Create order",
@@ -180,7 +272,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Creates the purchase order in the portal with the checked items and adds the order to Sankhya. The order continues in the Order block.",
   "inquiryOrder.submitHintOff":
     "Sankhya execution is off: the order is created in the portal only and can be sent to Sankhya later, on this same page.",
-  "inquiryOrder.summary.title": "Inquiry order",
+  "inquiryOrder.summary.title": "Order from the Pre-order",
   "inquiryOrder.summary.items": "{n} items",
   "inquiryOrder.summary.approved": "{n} approved",
   "inquiryOrder.summary.registered": "{n} registered",
@@ -202,11 +294,11 @@ export const en: Record<keyof typeof pt, string> = {
     "The order can only be created once every item is decided and the approved ones are registered.",
   "inquiryOrder.blocked.ordered": "Every approved item is already in an order.",
   "inquiryOrder.blocked.none":
-    "No approved item: this inquiry does not become an order.",
+    "No approved item: this Pre-order does not become an order.",
   "inquiryOrder.terms.title": "Supplier and terms",
   "inquiryOrder.terms.supplier": "Supplier",
   "inquiryOrder.terms.supplierCode": "Sankhya code (CODPARC)",
-  "inquiryOrder.terms.buyer": "Buyer",
+  "inquiryOrder.terms.buyer": "Importer",
   "inquiryOrder.terms.origin": "Origin",
   "inquiryOrder.terms.currency": "Currency",
   "inquiryOrder.terms.incoterm": "Incoterm",
@@ -218,8 +310,8 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.terms.sankhyaNone":
     "No Sankhya credentials in this environment",
   "inquiryOrder.terms.currencyNote":
-    "The inquiry currency differs from the Sankhya settings currency ({currency}): the order's currency code comes from Sankhya's currency table.",
-  "inquiryOrder.orders.title": "Orders of this inquiry",
+    "The Pre-order currency differs from the Sankhya settings currency ({currency}): the order's currency code comes from Sankhya's currency table.",
+  "inquiryOrder.orders.title": "Orders of this Pre-order",
   "inquiryOrder.orders.order": "Order",
   "inquiryOrder.orders.items": "Items",
   "inquiryOrder.orders.sankhya": "Sankhya",
@@ -230,13 +322,13 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.orders.resend": "Send to Sankhya again",
   "inquiryOrder.lines.title": "Order items",
   "inquiryOrder.lines.hint":
-    "Check what was agreed in the inquiry and make the last quantity adjustments. Uncheck an item that should go in another order. Cartons, volume and value follow the quantity.",
+    "Check what was agreed in the Pre-order and make the last quantity adjustments. Uncheck an item that should go in another order. Cartons, volume and value follow the quantity.",
   "inquiryOrder.lines.none": "No item is ready for the order yet.",
   "inquiryOrder.lines.totals": "Total",
   "inquiryOrder.lines.picked": "{n} items checked",
   "inquiryOrder.lines.delivery": "Delivery {n}",
   "inquiryOrder.lines.roundsLocked":
-    "With color variations, the pieces of each delivery are adjusted in the inquiry.",
+    "With color variations, the pieces of each delivery are adjusted in the Pre-order.",
   "inquiryOrder.lines.belowMoq": "Below the agreed minimum order.",
   "inquiryOrder.line.set": "set of {n} pieces",
   "inquiryOrder.col.number": "No.",
@@ -250,16 +342,16 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.notice.created": "Purchase order #{n} created.",
   "inquiryOrder.notice.sankhyaDone": "Added to Sankhya: {nunota}.",
   "inquiryOrder.notice.sankhyaError":
-    'Sending to Sankhya failed: see the reason under "Orders of this inquiry" and send again.',
+    'Sending to Sankhya failed: see the reason under "Orders of this Pre-order" and send again.',
   "inquiryOrder.notice.sankhyaOff":
     "Sankhya execution is off: the order exists in the portal only.",
   "inquiryOrder.notice.openOrder": "Open the order",
   "inquiryOrder.error.inquiry_order_undecided":
-    "There are still undecided items in this inquiry: approve or decline each one before creating the order.",
+    "There are still undecided items in this Pre-order: approve or decline each one before creating the order.",
   "inquiryOrder.error.container_occupancy":
-    "The order was not created: each container in each delivery must be at least 98% full. Adjust the quantities or add items to the inquiry.",
+    "The order was not created: each container in each delivery must be at least 98% full. Adjust the quantities or add items to the Pre-order.",
   "inquiryOrder.gate.blockedText":
-    "The order was not created: each container in each delivery must be at least {min}% full (ideally 100%). Adjust the quantities or add items of the same Supplier and family to the inquiry:",
+    "The order was not created: each container in each delivery must be at least {min}% full (ideally 100%). Adjust the quantities or add items of the same Supplier and family to the Pre-order:",
   "inquiryOrder.gate.partialText":
     "All containers reach the {min}% minimum, but these still have room. Ideally 100%; you can add items here:",
   "inquiryOrder.gate.sendAnyway": "Create anyway",
@@ -277,15 +369,17 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.hint":
     "What the import order carries to Sankhya besides the items. You can save the draft and come back later.",
   "inquiryOrder.form.hintLast":
-    "What the import order carries to Sankhya besides the items. Buyer, negotiation type, broker and port came from this supplier's last order in Sankhya: please check. You can save the draft and come back later.",
+    'What the import order carries to Sankhya besides the items. Payment condition, port and broker are fixed and shown in the "Supplier and terms" box. You can save the draft and come back later.',
   "inquiryOrder.form.draftSaved": "Draft saved on {at}.",
   "inquiryOrder.form.draftNotice":
-    "Order draft saved. It stays in the inquiry until the order is created.",
+    "Order draft saved. It stays in the Pre-order until the order is created.",
   "inquiryOrder.form.saveDraft": "Save draft",
   "inquiryOrder.form.buyerCode": "Buyer",
-  "inquiryOrder.form.buyerCodeHint": "Buyer code in Sankhya (CODVEND).",
+  "inquiryOrder.form.buyerCodeHint":
+    "Whoever opened the screen, by the seller code on their profile (CODVEND). Without it, pick from the list.",
   "inquiryOrder.form.paymentCode": "Negotiation type",
-  "inquiryOrder.form.paymentCodeHint": "Code in Sankhya (CODTIPVENDA).",
+  "inquiryOrder.form.paymentCodeHint":
+    "The condition most used in this supplier's orders in Sankhya (CODTIPVENDA).",
   "inquiryOrder.form.brokerCode": "Customs broker",
   "inquiryOrder.form.brokerCodeHint": "Broker code in Sankhya.",
   "inquiryOrder.form.portCode": "Port of loading",
@@ -315,6 +409,12 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.error.inquiry_order_terms":
     "Order data for Sankhya is missing: buyer, negotiation type, broker, port, incoterm, the rates and the dates of each delivery (arrival after shipment, expected date after arrival).",
   "inquiryOrder.list.create": "Create order",
+  "inquiryOrder.task.title": "Create the order for Pre-order no. {n}",
+  "inquiryOrder.task.detail":
+    "{supplier}: {items} items ready, registered and with the sample approved",
+  "inquiryOrder.list.withWho": "Who has it: create the order",
+  "tasks.group.inquiry_order": "Create order from Pre-order",
+  "tasks.group.supplier_request": "Decide on the supplier's answer",
   "inquiryOrder.list.draft": "Open the order draft",
   "inquiryOrder.list.orders": "See the orders",
   "inquiryOrder.orders.waiting":
@@ -333,6 +433,47 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "inquiryOrder.form.hintFixed":
+    "进口订单除产品外发送到 Sankhya 的内容。此处无需填写：全部来自咨询单、设置和 Sankhya 中的供应商档案。草稿保存所选产品和数量。",
+  "inquiryOrder.form.deliveriesFixed":
+    "按咨询单的排程：每批交货日期装运（ETD），50 天后到港（ETA），再 10 天后到 Wellmix。",
+  "inquiryOrder.form.commissionPending":
+    "EXW：等待 Sankhya 供应商档案中的佣金（暂时不带佣金）",
+  "inquiryOrder.form.commissionNotExw": "—（仅 EXW）",
+  "inquiryOrder.buyer.no_code":
+    "只有采购分析员或采购助理可以创建订单，并作为 Sankhya 中订单的采购员。您的账号没有 Sankhya 销售员代码：请管理员在您的资料（团队）中填写。",
+  "inquiryOrder.buyer.not_buyer":
+    "只有采购分析员或采购助理可以创建订单，并作为订单的采购员。您的账号没有这两个职能（团队 → 职能与权限）。",
+  "inquiryOrder.error.inquiry_order_buyer_no_code":
+    "订单未创建：只有资料中有 Sankhya 销售员代码的采购分析员或采购助理才能创建订单。",
+  "inquiryOrder.error.inquiry_order_buyer_not_buyer":
+    "订单未创建：只有采购分析员或采购助理才能创建订单。",
+  "inquiryOrder.fixed.payment": "付款条件",
+  "inquiryOrder.fixed.paymentFrom": "Sankhya 中供应商档案的首选条件。",
+  "inquiryOrder.fixed.paymentMissing":
+    "该供应商在 Sankhya 中没有首选付款条件：请在供应商（代码 {code}）中设置后再回来。没有它无法创建订单。",
+  "inquiryOrder.fixed.port": "装运港",
+  "inquiryOrder.fixed.portFrom": "供应商在咨询单中回复的港口。",
+  "inquiryOrder.fixed.portLast":
+    "咨询单中没有回复的港口：使用该供应商在 Sankhya 上一张订单的港口。",
+  "inquiryOrder.fixed.portNone":
+    "无港口：咨询单中没有回复的港口，供应商也没有以前的订单。",
+  "inquiryOrder.fixed.broker": "报关行",
+  "inquiryOrder.fixed.brokerMatch":
+    "设置中的规则：“{product}”名称中含有“{term}”。",
+  "inquiryOrder.fixed.brokerDefault":
+    "设置中的规则：没有产品含有规则中的词，使用默认报关行。",
+  "inquiryOrder.error.inquiry_order_supplier_payment":
+    "订单未创建：该供应商在 Sankhya 中没有首选付款条件。请在供应商中设置后重试。",
+  "inquiryOrder.settings.title": "进口订单报关行",
+  "inquiryOrder.settings.terms": "产品名称中的词",
+  "inquiryOrder.settings.termsHint":
+    "每行一个。订单中只要有一个产品名称含有其中一个词（不区分重音和大小写），整个订单就使用规则中的报关行。",
+  "inquiryOrder.settings.matchCode": "含有这些词时的报关行（代码）",
+  "inquiryOrder.settings.defaultCode": "默认报关行（代码）",
+  "inquiryOrder.settings.codeHint": "Sankhya 中的合作伙伴代码（CODPARC）。",
+  "settings.error.broker_code_invalid":
+    "报关行代码无效：只能使用数字（Sankhya 中的合作伙伴代码）。",
   "inquiryOrder.title": "确认咨询单 {n} 的订单",
   "inquiryOrder.back": "返回咨询单",
   "inquiryOrder.open": "创建订单",
@@ -369,7 +510,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.terms.title": "供应商与条件",
   "inquiryOrder.terms.supplier": "供应商",
   "inquiryOrder.terms.supplierCode": "Sankhya 代码（CODPARC）",
-  "inquiryOrder.terms.buyer": "买方",
+  "inquiryOrder.terms.buyer": "进口商",
   "inquiryOrder.terms.origin": "来源",
   "inquiryOrder.terms.currency": "币种",
   "inquiryOrder.terms.incoterm": "贸易术语",
@@ -437,15 +578,17 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.hint":
     "进口订单除产品外发送到 Sankhya 的内容。可以保存草稿，稍后继续。",
   "inquiryOrder.form.hintLast":
-    "进口订单除产品外发送到 Sankhya 的内容。采购员、交易类型、报关行和港口取自该供应商在 Sankhya 的上一张订单，请核对。可以保存草稿，稍后继续。",
+    "进口订单除产品外发送到 Sankhya 的内容。付款条件、港口和报关行是固定的，显示在“供应商与条件”框中。可以保存草稿，稍后继续。",
   "inquiryOrder.form.draftSaved": "草稿保存于 {at}。",
   "inquiryOrder.form.draftNotice":
     "订单草稿已保存，在订单创建前保留在咨询单中。",
   "inquiryOrder.form.saveDraft": "保存草稿",
   "inquiryOrder.form.buyerCode": "采购员",
-  "inquiryOrder.form.buyerCodeHint": "Sankhya 中的采购员代码（CODVEND）。",
+  "inquiryOrder.form.buyerCodeHint":
+    "打开此页面的人，按其资料中的销售员代码（CODVEND）。没有代码时请从列表中选择。",
   "inquiryOrder.form.paymentCode": "交易类型",
-  "inquiryOrder.form.paymentCodeHint": "Sankhya 中的代码（CODTIPVENDA）。",
+  "inquiryOrder.form.paymentCodeHint":
+    "该供应商在 Sankhya 订单中最常用的条件（CODTIPVENDA）。",
   "inquiryOrder.form.brokerCode": "报关行",
   "inquiryOrder.form.brokerCodeHint": "Sankhya 中的报关行代码。",
   "inquiryOrder.form.portCode": "装运港",
@@ -474,6 +617,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.error.inquiry_order_terms":
     "缺少发送到 Sankhya 的订单信息：采购员、交易类型、报关行、港口、贸易术语、汇率以及每批的日期（到港晚于装运，预计到达晚于到港）。",
   "inquiryOrder.list.create": "创建订单",
+  "inquiryOrder.task.title": "为 Pre-order {n} 创建订单",
+  "inquiryOrder.task.detail":
+    "{supplier}：{items} 个商品已就绪、已登记且样品已批准",
+  "inquiryOrder.list.withWho": "当前负责：创建订单",
+  "tasks.group.inquiry_order": "创建 Pre-order 订单",
+  "tasks.group.supplier_request": "决定供应商的回复",
   "inquiryOrder.list.draft": "打开订单草稿",
   "inquiryOrder.list.orders": "查看订单",
   "inquiryOrder.orders.waiting": "等待父订单的准备完成及该批日期",

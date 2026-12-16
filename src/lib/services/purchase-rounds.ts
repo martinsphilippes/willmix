@@ -303,6 +303,8 @@ async function createRoundOrder(
   });
   const child = await store.create("orders", {
     ...ORDER_EXTRA_DEFAULTS,
+    // A entrega da cópia de teste também fica só no portal (dono, 15/12/2026).
+    ...(parent.portalOnly ? { portalOnly: true } : {}),
     number: await store.nextNumber("order_number"),
     requestId: backing.id,
     customerId: parent.customerId,

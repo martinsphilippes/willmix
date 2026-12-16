@@ -6,21 +6,21 @@
  * "Gestão da consulta e ajuste dos containers"). Mesmas chaves em pt, en e zh.
  */
 export const pt = {
-  "consultaDesk.title": "Gestão das consultas",
-  "consultaDesk.filter": "Consulta",
-  "consultaDesk.all": "Todas as consultas",
-  "consultaDesk.consultaN": "Consulta nº {n}",
+  "consultaDesk.title": "Gestão das Pre-orders",
+  "consultaDesk.filter": "Pre-order",
+  "consultaDesk.all": "Todas as Pre-orders",
+  "consultaDesk.consultaN": "Pre-order nº {n}",
   "consultaDesk.columns": "Colunas",
   "consultaDesk.summary": "{n} produto(s) · {cartons} cx · {cbm} m³",
   "consultaDesk.containersN": "{n} × {type}",
   "consultaDesk.col.group": "Escolha",
   "consultaDesk.col.chosen": "Escolhido",
   "consultaDesk.byDate": "Containers por data",
-  "consultaDesk.open": "Abrir a consulta",
+  "consultaDesk.open": "Abrir a Pre-order",
   "consultaDesk.pickToAdjust":
-    "Escolha uma consulta no filtro para mudar a data da 1ª programação e o intervalo de todos os itens dela.",
-  "consultaDesk.empty": "Nenhum produto nesta consulta.",
-  "consultaDesk.col.consulta": "Consulta",
+    "Escolha uma Pre-order no filtro para mudar a data da 1ª programação e o intervalo de todos os itens dela.",
+  "consultaDesk.empty": "Nenhum produto nesta Pre-order.",
+  "consultaDesk.col.consulta": "Pre-order",
   "consultaDesk.col.supplier": "Supplier",
   "consultaDesk.col.product": "Produto",
   "consultaDesk.col.status": "Situação",
@@ -41,7 +41,7 @@ export const pt = {
   "consultaSchedule.apply": "Aplicar",
   "consultaSchedule.applying": "Aplicando…",
   "consultaSchedule.hint":
-    "Muda as datas das programações de todos os itens da consulta, sem mudar as quantidades, para os containers saírem juntos. O fornecedor é avisado, mas a resposta e a aprovação de cada item continuam; o de entrega única fica como está.",
+    "Muda as datas das programações de todos os itens da Pre-order, sem mudar as quantidades, para os containers saírem juntos. O fornecedor é avisado, mas a resposta e a aprovação de cada item continuam; o de entrega única fica como está.",
   "consultaSchedule.saved":
     "Datas gravadas: {n} item(ns) mudaram, com a resposta e a aprovação mantidas ({single} de entrega única ficaram como estavam).",
   "consultaContainers.share": "% do container",
@@ -50,21 +50,21 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
-  "consultaDesk.title": "Inquiry management",
-  "consultaDesk.filter": "Inquiry",
-  "consultaDesk.all": "All inquiries",
-  "consultaDesk.consultaN": "Inquiry no. {n}",
+  "consultaDesk.title": "Pre-order management",
+  "consultaDesk.filter": "Pre-order",
+  "consultaDesk.all": "All Pre-orders",
+  "consultaDesk.consultaN": "Pre-order no. {n}",
   "consultaDesk.columns": "Columns",
   "consultaDesk.summary": "{n} product(s) · {cartons} ctn · {cbm} m³",
   "consultaDesk.containersN": "{n} × {type}",
   "consultaDesk.col.group": "Choice",
   "consultaDesk.col.chosen": "Chosen",
   "consultaDesk.byDate": "Containers by date",
-  "consultaDesk.open": "Open the inquiry",
+  "consultaDesk.open": "Open the Pre-order",
   "consultaDesk.pickToAdjust":
-    "Pick an inquiry in the filter to change the date of the 1st schedule and the interval of all its items.",
-  "consultaDesk.empty": "No products in this inquiry.",
-  "consultaDesk.col.consulta": "Inquiry",
+    "Pick a Pre-order in the filter to change the date of the 1st schedule and the interval of all its items.",
+  "consultaDesk.empty": "No products in this Pre-order.",
+  "consultaDesk.col.consulta": "Pre-order",
   "consultaDesk.col.supplier": "Supplier",
   "consultaDesk.col.product": "Product",
   "consultaDesk.col.status": "Status",
@@ -85,7 +85,7 @@ export const en: Record<keyof typeof pt, string> = {
   "consultaSchedule.apply": "Apply",
   "consultaSchedule.applying": "Applying…",
   "consultaSchedule.hint":
-    "Changes the schedule dates of all items of the inquiry, without changing the quantities, so the containers ship together. The supplier is notified, but each item's answer and approval stay; a single-delivery item stays as it is.",
+    "Changes the schedule dates of all items of the Pre-order, without changing the quantities, so the containers ship together. The supplier is notified, but each item's answer and approval stay; a single-delivery item stays as it is.",
   "consultaSchedule.saved":
     "Dates saved: {n} item(s) changed, keeping the answer and approval ({single} single-delivery item(s) stayed as they were).",
   "consultaContainers.share": "% of the container",
@@ -95,21 +95,21 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
-  "consultaDesk.title": "询价管理",
-  "consultaDesk.filter": "询价",
-  "consultaDesk.all": "全部询价",
-  "consultaDesk.consultaN": "询价 {n} 号",
+  "consultaDesk.title": "Pre-order 管理",
+  "consultaDesk.filter": "Pre-order",
+  "consultaDesk.all": "全部 Pre-order",
+  "consultaDesk.consultaN": "Pre-order {n} 号",
   "consultaDesk.columns": "列",
   "consultaDesk.summary": "{n} 个产品 · {cartons} 箱 · {cbm} m³",
   "consultaDesk.containersN": "{n} × {type}",
   "consultaDesk.col.group": "选择",
   "consultaDesk.col.chosen": "已选",
   "consultaDesk.byDate": "按日期的集装箱",
-  "consultaDesk.open": "打开询价",
+  "consultaDesk.open": "打开 Pre-order",
   "consultaDesk.pickToAdjust":
-    "在筛选中选择一个询价，即可修改其所有产品的第 1 次交货日期和交货间隔。",
-  "consultaDesk.empty": "该询价没有产品。",
-  "consultaDesk.col.consulta": "询价",
+    "在筛选中选择一个 Pre-order，即可修改其所有产品的第 1 次交货日期和交货间隔。",
+  "consultaDesk.empty": "该 Pre-order 没有产品。",
+  "consultaDesk.col.consulta": "Pre-order",
   "consultaDesk.col.supplier": "Supplier",
   "consultaDesk.col.product": "产品",
   "consultaDesk.col.status": "状态",
@@ -130,7 +130,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "consultaSchedule.apply": "应用",
   "consultaSchedule.applying": "正在应用…",
   "consultaSchedule.hint":
-    "修改询价中所有产品的交货日期，数量不变，使集装箱一起出货。会通知供应商，但每个产品的答复和批准保持不变；一次交货的产品保持不变。",
+    "修改 Pre-order 中所有产品的交货日期，数量不变，使集装箱一起出货。会通知供应商，但每个产品的答复和批准保持不变；一次交货的产品保持不变。",
   "consultaSchedule.saved":
     "日期已保存：{n} 个产品已修改，答复和批准保持不变（{single} 个一次交货的产品保持不变）。",
   "consultaContainers.share": "集装箱占比 %",

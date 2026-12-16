@@ -359,6 +359,7 @@ const KIND_STEP: Partial<Record<string, Ref>> = {
   purchase_quote_empty: "new-product/negotiations",
   purchase_quote_approve: "new-product/negotiations",
   product_registration: "new-product/registration",
+  product_registration_video: "new-product/registration",
   // Ficha técnica corrigida pelo fornecedor: o Cadastro, em Cadastros → Produtos.
   supplier_sheet_review: "registry/products",
   after_sales: "sales/sale",

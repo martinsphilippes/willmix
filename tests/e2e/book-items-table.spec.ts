@@ -1,10 +1,4 @@
-import {
-  devices,
-  expect,
-  test,
-  type Locator,
-  type Page,
-} from "./fixtures";
+import { devices, expect, test, type Locator, type Page } from "./fixtures";
 import { fillBookMeta, login, setBookFamily } from "./helpers";
 import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
 
@@ -23,6 +17,7 @@ import { PNG_1X1, xlsxBytes } from "../unit/xlsx-fixture";
 const SUPPLIER = "Shenzhen Supplier A";
 const ITEMS = 8;
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "DATE",
   "LOCAL",
   "SUPPLIER NAME",
@@ -49,6 +44,7 @@ const HEADER = [
 const PHOTO_COL = HEADER.indexOf("PHOTO");
 
 const line = (code: string, description: string, inner: string) => [
+  "USB",
   "2026.10.13",
   "Yiwu",
   SUPPLIER,
@@ -264,6 +260,27 @@ test("Book: INNER opcional e fotos presas na rolagem (desktop)", async ({
   await page.reload();
   await expect(inner1).toHaveValue("");
   await expect(inner2).toHaveValue("12");
+
+  // Função / bateria / 110 / 220: obrigatória; vazia, o botão "N/A" preenche.
+  const powerAt = await columnIndex(page, /^Função \/ bateria/);
+  await expect(titles(page).nth(powerAt)).toContainText("*");
+  const power1 = page.locator(
+    `input[data-booking-item-field="${id1}:powerDetail"]`,
+  );
+  const naButton = power1.locator(
+    "xpath=following-sibling::button[@data-booking-quick]",
+  );
+  // Ao lado de qualquer valor que não seja N/A (corrige num clique).
+  await expect(power1).toHaveValue("USB");
+  await expect(naButton).toBeVisible();
+  await power1.fill("");
+  await power1.press("Enter");
+  await expect(
+    page.locator(`[data-booking-item-missing*="powerDetail"]`).first(),
+  ).toBeVisible();
+  await naButton.click();
+  await expect(power1).toHaveValue("N/A");
+  await expect(naButton).toHaveCount(0);
 
   await checkPhotos(page);
 

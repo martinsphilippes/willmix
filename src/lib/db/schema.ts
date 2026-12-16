@@ -452,6 +452,18 @@ export const BOOKING_LOCK_SCOPES = ["lot", "type"] as const;
  * book inteiro, um item do book ou um produto do catálogo.
  */
 export const FACTORY_AUTH_SCOPES = ["book", "book_item", "product"] as const;
+/** Andamento de um vídeo assistido (`video_watches`). */
+export const VIDEO_WATCH_STATUSES = [
+  "open",
+  "playing",
+  "paused",
+  "ended",
+  "done",
+  "expired",
+  "reset",
+  "closed",
+] as const;
+export type VideoWatchStatus = (typeof VIDEO_WATCH_STATUSES)[number];
 export type FactoryAuthScope = (typeof FACTORY_AUTH_SCOPES)[number];
 export type BookingLockScope = (typeof BOOKING_LOCK_SCOPES)[number];
 /** Carga de vários books (docs/BOOKING.md, "Importar vários books"). */
@@ -672,7 +684,12 @@ export const MESSAGE_MAX_LENGTH = 4000;
  * planeja, quem aprova. Um login pode ter várias. Admin faz tudo.
  */
 export const WELLMIX_FUNCTIONS = [
+  // Analista de compras (o antigo "Comprador"; a chave continua "buyer").
   "buyer",
+  // Assistente de compras (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção
+  // 18.3): os mesmos acessos, ações e avisos do Analista de compras; os
+  // nomes são os cargos do Sankhya.
+  "purchasing_assistant",
   "product_manager",
   "planner",
   "catalog",
@@ -690,6 +707,19 @@ export const WELLMIX_FUNCTIONS = [
   "sales",
 ] as const;
 export type WellmixFunction = (typeof WELLMIX_FUNCTIONS)[number];
+
+/** As funções de compras: Analista e Assistente de compras (seção 18.3). */
+export const PURCHASING_FUNCTIONS: readonly string[] = [
+  "buyer",
+  "purchasing_assistant",
+];
+
+/**
+ * A função pedida, com a de compras valendo pelas duas: quem procura
+ * "buyer" acha também o Assistente de compras.
+ */
+export const functionKeys = (fn: string): readonly string[] =>
+  fn === "buyer" ? PURCHASING_FUNCTIONS : [fn];
 
 /*
  * Produção (Fase C, docs/PRODUCTION.md): fornecedor fábrica ou trade, follow
@@ -1080,6 +1110,12 @@ export const IMPORT_LICENSES = ["no", "pre", "post"] as const;
 export type ImportLicense = (typeof IMPORT_LICENSES)[number];
 
 export interface Product extends BaseRow {
+  /**
+   * Cópia de teste só do portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Cópia de teste só no portal"): nunca vai ao Sankhya, e será apagada.
+   */
+  portalOnly?: boolean | null;
+
   lineId: string;
   name: string;
   sku: string | null;
@@ -1146,6 +1182,13 @@ export interface Product extends BaseRow {
   packLengthCm?: number | null;
   packWidthCm?: number | null;
   packHeightCm?: number | null;
+  /**
+   * Medidas da caixa inner (cm), só do relatório de inspeção (dono,
+   * 15/12/2026: as caixas saíram do Cadastrar produto).
+   */
+  innerBoxLengthCm?: number | null;
+  innerBoxWidthCm?: number | null;
+  innerBoxHeightCm?: number | null;
   dun14Master?: string | null;
   dun14Inner?: string | null;
   /** Licença de importação (LI), do Cadastrar produto (docs/ORDER_SIGNATURE.md, 2e). */
@@ -1316,6 +1359,39 @@ export interface Request extends BaseRow {
    * de compra. Nulo nas outras.
    */
   bookingSource?: BookingDemandSource | null;
+  /**
+   * Pre-order 1100 do Sankhya que virou esta reposição (dono, 11/12/2026;
+   * docs/PURCHASE_DEMAND.md, "Reposição vinda do Sankhya"): o fornecedor da
+   * Pre-order, as datas, os containers e as condições, como a carga leu.
+   * Nulo nas outras.
+   */
+  preOrder?: RequestPreOrder | null;
+}
+
+/** O que a Pre-order 1100 do Sankhya traz para a reposição (a carga grava). */
+export interface RequestPreOrder {
+  track: string | null;
+  nunota: string | null;
+  /** COD_FORNECEDOR e o nome, como vieram do Sankhya. */
+  supplierCode: string | null;
+  supplierName: string | null;
+  /** O parceiro do portal com esse código (nulo: não cadastrado). */
+  supplierId: string | null;
+  /** AAAA-MM-DD. */
+  orderedAt: string | null;
+  etd: string | null;
+  eta: string | null;
+  /** DATA_PREVISTA_ENTREGA: chegada na Wellmix. */
+  deliveryAt: string | null;
+  /** QTD_CONTAINERS_PEDIDO (do pedido inteiro). */
+  containers: number | null;
+  incoterm: string | null;
+  /** Moeda de origem como o Sankhya escreve ("RMB PARA US$"). */
+  currency: string | null;
+  /** PRECO_UNITARIO_ORIGEM do item. */
+  unitPrice: number | null;
+  /** QTD_CAIXAS_CALCULADA do item. */
+  boxes: number | null;
 }
 
 /**
@@ -1377,6 +1453,12 @@ export interface OrderArtBrief {
 }
 
 export interface Order extends BaseRow {
+  /**
+   * Cópia de teste só do portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Cópia de teste só no portal"): nunca vai ao Sankhya, e será apagada.
+   */
+  portalOnly?: boolean | null;
+
   number: number;
   /**
    * Solicitação do cliente que deu origem ao pedido. Vazio no pedido de
@@ -2442,6 +2524,33 @@ export interface TextTranslation extends BaseRow {
   same: boolean | null;
   /** Modelo que traduziu. */
   model: string | null;
+}
+
+/**
+ * Andamento do treinamento por login e curso (dono, 15/12/2026;
+ * docs/TRAINING.md, seção 7): o player manda os eventos e o painel do
+ * treinamento lê. Regra em src/lib/training-progress.ts.
+ */
+export interface TrainingProgress extends BaseRow {
+  userId: string;
+  /** Curso (`TRAINING_COURSE_IDS`). */
+  course: string;
+  /** Língua em que fez por último (pt, zh). */
+  lang: string;
+  startedAt: string;
+  lastAt: string;
+  /** Tempo com o curso aberto e a tela à vista (segundos). */
+  activeSeconds: number;
+  /** Os módulos do curso como o player mandou (`TrainingOutlineItem[]`). */
+  outline: unknown[];
+  /** Andamento de cada módulo pelo id (`TrainingModuleProgress`). */
+  modules: Record<string, unknown>;
+  /** Tentativas do quiz final (`TrainingFinalAttempt[]`). */
+  finalAttempts: unknown[];
+  /** Melhor nota do quiz final (0 a 100). */
+  finalBest: number | null;
+  /** Aprovado no quiz final em. */
+  passedAt: string | null;
 }
 
 export interface FormDraft extends BaseRow {
@@ -3755,6 +3864,33 @@ export interface BookingBatch extends BaseRow {
 }
 
 /**
+ * Vídeo do item assistido no Cadastrar produto (dono, 11/12/2026;
+ * docs/PRODUCT_REGISTRATION.md, "Vídeo do item"): uma linha por vez que o
+ * login abre o vídeo. Conta como assistido só a que chega a `done`: tocou
+ * do começo ao fim (tempo tocando conferido no servidor, `playedMs`), sem
+ * pausa nem silêncio maior que o limite das Configurações, e a janela foi
+ * fechada até esse limite depois do fim. Um login só toca um vídeo por vez.
+ */
+export interface VideoWatch extends BaseRow {
+  userId: string;
+  /** O documento do vídeo (o `videoDocumentId` do item do book). */
+  documentId: string;
+  /** A solicitação (Cadastrar produto) em que foi aberto. */
+  subjectId: string | null;
+  status: VideoWatchStatus;
+  /** Onde o vídeo está (segundos), pelo último sinal. */
+  position: number | null;
+  /** Duração do vídeo (segundos), pelo aparelho. */
+  duration: number | null;
+  /** Tempo tocando contado pelo servidor entre os sinais (ms). */
+  playedMs: number | null;
+  lastBeatAt: string | null;
+  pausedAt: string | null;
+  endedAt: string | null;
+  closedAt: string | null;
+}
+
+/**
  * Autorização explícita da Wellmix para uma Factory agir (dono, 04/12/2026;
  * docs/SUPPLIER_PRIMACY.md): sem ela, a Factory com login só consulta. Quem
  * age do lado do fornecedor é o Supplier. Revogar grava `revokedAt` (a linha
@@ -3821,6 +3957,12 @@ export interface BookingItem extends BaseRow {
    * tela do book. A principal continua em `photoDocumentId`. Antigos: nulo.
    */
   extraPhotoDocumentIds?: string[] | null;
+  /**
+   * Vídeo do item (dono, 10/12/2026; docs/BOOKING.md, "Vídeo do item"):
+   * obrigatório nos books que sobem com a chave das Configurações ligada
+   * (`bookVideoRequired`). Antigos: nulo.
+   */
+  videoDocumentId?: string | null;
   cardDocumentId: string | null;
   /** Colunas da planilha sem campo próprio: cabeçalho → valor. Não aparecem na tela. */
   extras: Record<string, string> | null;
@@ -4527,6 +4669,12 @@ export interface BookingInvite extends BaseRow {
 }
 
 export interface SupplierRequest extends BaseRow {
+  /**
+   * Cópia de teste só do portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+   * "Cópia de teste só no portal"): nunca vai ao Sankhya, e será apagada.
+   */
+  portalOnly?: boolean | null;
+
   /** Número sequencial (contador `supplier_request_number`). */
   number: number;
   status: SupplierRequestStatus;
@@ -4798,7 +4946,18 @@ export interface SelectionPacking {
    * Variações incluídas: cores do Book e as digitadas, com o preço por peça
    * próprio da variação (dono, 08/12/2026; nulo ou ausente = o do Book).
    */
-  variations: Array<{ label: string; custom: boolean; price?: number | null }>;
+  variations: Array<{
+    label: string;
+    custom: boolean;
+    price?: number | null;
+    /** Pantone da variação (dono, 11/12/2026). */
+    pantone?: string | null;
+  }>;
+  /**
+   * Peças no display (dono, 11/12/2026): registradas na Seleção e levadas
+   * ao Cadastrar produto (Qtde de peças no display); nulo = sem display.
+   */
+  display?: number | null;
   /** Cada combinação (SKU): as peças no total e por data e a imagem. */
   lines: SelectionPackingLine[];
   /** As caixas de cada combinação foram digitadas (não é a divisão igual). */
@@ -4848,6 +5007,13 @@ export interface SupplierRequestVariant {
   bookMoq?: number | null;
   /** Variação digitada na Seleção (não é uma cor do Book). */
   custom?: boolean;
+  /**
+   * Pantone da variação digitado na Seleção (dono, 11/12/2026): o fornecedor
+   * vê ao lado da variação e o Cadastrar produto leva ao campo Pantone.
+   */
+  pantone?: string | null;
+  /** Peças no display, da Seleção (dono, 11/12/2026). */
+  display?: number | null;
 }
 
 /** Os três prompts das referências por IA (duas imagens e uma ficha). */
@@ -5311,6 +5477,7 @@ export interface Tables {
   booking_locks: BookingLock;
   booking_batches: BookingBatch;
   factory_authorizations: FactoryAuthorization;
+  video_watches: VideoWatch;
   supplier_requests: SupplierRequest;
   booking_invites: BookingInvite;
   purchase_decisions: PurchaseDecision;
@@ -5329,6 +5496,7 @@ export interface Tables {
   process_events: ProcessEvent;
   order_summaries: OrderSummary;
   kpi_snapshots: KpiSnapshot;
+  training_progress: TrainingProgress;
 }
 export type TableName = keyof Tables;
 
@@ -5526,6 +5694,7 @@ export const TABLES: Record<TableName, TableDef> = {
   products: {
     label: "Produtos",
     columns: {
+      portalOnly: bool(),
       lineId: id(),
       name: str(160, true),
       sku: str(60),
@@ -5568,6 +5737,9 @@ export const TABLES: Record<TableName, TableDef> = {
       packLengthCm: float(),
       packWidthCm: float(),
       packHeightCm: float(),
+      innerBoxLengthCm: float(),
+      innerBoxWidthCm: float(),
+      innerBoxHeightCm: float(),
       dun14Master: str(20),
       importLicense: enumOf(IMPORT_LICENSES, false),
       dun14Inner: str(20),
@@ -5645,6 +5817,8 @@ export const TABLES: Record<TableName, TableDef> = {
       // Caixa inner exigida pelo cliente (21/11/2026).
       innerRequirement: json(),
       bookingSource: json(),
+      // Pre-order 1100 do Sankhya (reposição; dono, 11/12/2026).
+      preOrder: json(),
     },
     indexes: [
       { key: "by_customer", type: "key", columns: ["customerId"] },
@@ -5658,6 +5832,7 @@ export const TABLES: Record<TableName, TableDef> = {
   orders: {
     label: "Pedidos",
     columns: {
+      portalOnly: bool(),
       number: int(true),
       requestId: id(false),
       customerId: id(),
@@ -7424,6 +7599,26 @@ export const TABLES: Record<TableName, TableDef> = {
       { key: "by_ref", type: "key", columns: ["refId"] },
     ],
   },
+  video_watches: {
+    label: "Vídeos assistidos (Cadastrar produto)",
+    columns: {
+      userId: id(),
+      documentId: id(),
+      subjectId: id(false),
+      status: enumOf(VIDEO_WATCH_STATUSES),
+      position: float(),
+      duration: float(),
+      playedMs: int(),
+      lastBeatAt: datetime(false),
+      pausedAt: datetime(false),
+      endedAt: datetime(false),
+      closedAt: datetime(false),
+    },
+    indexes: [
+      { key: "by_user", type: "key", columns: ["userId"] },
+      { key: "by_document", type: "key", columns: ["documentId"] },
+    ],
+  },
   booking_items: {
     label: "Itens do booking",
     columns: {
@@ -7479,6 +7674,7 @@ export const TABLES: Record<TableName, TableDef> = {
       refusedByUserId: id(false),
       sheetStore: str(60),
       extraPhotoDocumentIds: json(),
+      videoDocumentId: id(false),
     },
     indexes: [
       { key: "by_lot", type: "key", columns: ["lotId"] },
@@ -7713,6 +7909,7 @@ export const TABLES: Record<TableName, TableDef> = {
   supplier_requests: {
     label: "Solicitações ao fornecedor",
     columns: {
+      portalOnly: bool(),
       number: int(true),
       status: enumOf(SUPPLIER_REQUEST_STATUSES),
       supplierId: id(),
@@ -8036,6 +8233,26 @@ export const TABLES: Record<TableName, TableDef> = {
       computedAt: datetime(),
     },
     indexes: [{ key: "by_key", type: "unique", columns: ["key"] }],
+  },
+  training_progress: {
+    label: "Treinamento: andamento por login e curso",
+    columns: {
+      userId: id(),
+      course: str(20, true),
+      lang: str(4),
+      startedAt: datetime(),
+      lastAt: datetime(),
+      activeSeconds: int(),
+      outline: json(),
+      modules: jsonLarge(),
+      finalAttempts: json(),
+      finalBest: int(),
+      passedAt: datetime(),
+    },
+    indexes: [
+      { key: "by_user_course", type: "unique", columns: ["userId", "course"] },
+      { key: "by_course", type: "key", columns: ["course"] },
+    ],
   },
 };
 

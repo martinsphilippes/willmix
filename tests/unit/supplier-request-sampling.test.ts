@@ -27,6 +27,7 @@ let supplierA: User;
 let supplierB: User;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "SUPPLIER NAME",
   "DATE",
   "SKU",
@@ -50,7 +51,11 @@ const HEADER = [
 ];
 const sheet = (rows: string[][]) =>
   new File(
-    [xlsxBytes([{ name: "BOOKING", cells: [HEADER, ...rows] }])],
+    [
+      xlsxBytes([
+        { name: "BOOKING", cells: [HEADER, ...rows.map((r) => ["USB", ...r])] },
+      ]),
+    ],
     "b.xlsx",
     {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

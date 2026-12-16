@@ -55,9 +55,7 @@ describe("arquivo das ações do pedido para o cliente", () => {
     expect(await canAccessDocument(customer, await docFor(broker.id))).toBe(
       false,
     );
-    expect(await canAccessDocument(customer, await docFor(mine.id))).toBe(
-      true,
-    );
+    expect(await canAccessDocument(customer, await docFor(mine.id))).toBe(true);
     expect(await canAccessDocument(operator, await docFor(broker.id))).toBe(
       true,
     );

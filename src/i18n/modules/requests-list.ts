@@ -4,6 +4,20 @@
  * mesmas chaves em pt, en e zh.
  */
 export const pt = {
+  // Cards de Vendas TS pela etapa da compra (dono, 16/12/2026).
+  "salesTs.situ.all": "Total",
+  "salesTs.situ.quotation": "Em cotação",
+  "salesTs.situ.preorder": "Na Pre-order",
+  "salesTs.situ.ordered": "Pedido criado",
+  "salesTs.situ.late": "Atrasadas",
+  "salesTs.situ.all.hint":
+    "Pedidos confirmados pelo cliente, com a busca e o filtro de quem está com a vez.",
+  "salesTs.situ.quotation.hint":
+    "Na Estratégia de compra ou na cotação com os fornecedores.",
+  "salesTs.situ.preorder.hint":
+    "Fornecedor escolhido: negociação, amostragem ou criar o pedido na Pre-order.",
+  "salesTs.situ.ordered.hint": "Já virou pedido de compra, em andamento.",
+  "salesTs.situ.late.hint": "Com o prazo da etapa atual vencido.",
   "reqList.situ.all": "Total",
   "reqList.situ.open": "Abertas",
   "reqList.situ.waiting": "Aguardando sinal",
@@ -60,7 +74,7 @@ export const pt = {
   "reqList.head.track.hint":
     "Código do pedido de importação no Sankhya (TRACK_ID), quando a encomenda já virou pedido lá.",
   "reqList.head.deadline.hint":
-    "Prazo de resposta da ação pendente: o mesmo da pendência (convite da consulta, negociação e amostragem com o fornecedor). Sem prazo próprio, vale o prazo de resposta da solicitação.",
+    "Prazo de resposta da ação pendente: o mesmo da pendência (convite da Pre-order, negociação e amostragem com o fornecedor). Sem prazo próprio, vale o prazo de resposta da solicitação.",
   "reqList.head.owner.hint":
     "Analista vinculado à solicitação (escolhido pela divisão da linha do produto). Não é, necessariamente, quem age na próxima ação.",
   "reqList.head.date.hint":
@@ -128,7 +142,7 @@ export const pt = {
   "reqList.col.rounds": "Programações",
   "reqList.open": "Abrir o pedido",
   "reqList.col.next": "Próximo passo",
-  "reqList.col.quotes": "Consultas",
+  "reqList.col.quotes": "Pre-orders",
   "reqList.next.new": "Analisar a solicitação",
   "reqList.next.rfq": "Abrir a cotação com fornecedores",
   "reqList.next.quotes": "Aguardando a cotação dos fornecedores",
@@ -189,6 +203,19 @@ export const pt = {
 };
 
 export const en: Record<keyof typeof pt, string> = {
+  "salesTs.situ.all": "Total",
+  "salesTs.situ.quotation": "In quotation",
+  "salesTs.situ.preorder": "In Pre-order",
+  "salesTs.situ.ordered": "Order created",
+  "salesTs.situ.late": "Late",
+  "salesTs.situ.all.hint":
+    "Orders confirmed by the customer, with the search and the whose-turn filter.",
+  "salesTs.situ.quotation.hint":
+    "In the purchase strategy or in quotation with the suppliers.",
+  "salesTs.situ.preorder.hint":
+    "Supplier chosen: negotiation, sampling or creating the order in the Pre-order.",
+  "salesTs.situ.ordered.hint": "Already a purchase order, in progress.",
+  "salesTs.situ.late.hint": "With the current step's deadline past due.",
   "reqList.situ.all": "Total",
   "reqList.situ.open": "Open",
   "reqList.situ.waiting": "Waiting for down payment",
@@ -371,6 +398,17 @@ export const en: Record<keyof typeof pt, string> = {
 };
 
 export const zh: Record<keyof typeof pt, string> = {
+  "salesTs.situ.all": "总计",
+  "salesTs.situ.quotation": "报价中",
+  "salesTs.situ.preorder": "Pre-order 中",
+  "salesTs.situ.ordered": "已建订单",
+  "salesTs.situ.late": "逾期",
+  "salesTs.situ.all.hint": "客户已确认的订单，含搜索和当前负责方筛选。",
+  "salesTs.situ.quotation.hint": "处于采购策略或与供应商报价中。",
+  "salesTs.situ.preorder.hint":
+    "已选供应商：在 Pre-order 中谈判、打样或创建订单。",
+  "salesTs.situ.ordered.hint": "已成为采购订单，进行中。",
+  "salesTs.situ.late.hint": "当前步骤已过期限。",
   "reqList.situ.all": "合计",
   "reqList.situ.open": "未完成",
   "reqList.situ.waiting": "待付定金",
@@ -421,7 +459,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqList.head.track.hint":
     "Sankhya 中进口订单的代码（TRACK_ID），需求单在那里已成为订单时显示。",
   "reqList.head.deadline.hint":
-    "待处理操作的回复期限：与待办相同（询盘邀请、与供应商的谈判和打样）。没有自己的期限时，按需求单的回复期限。",
+    "待处理操作的回复期限：与待办相同（Pre-order 邀请、与供应商的谈判和打样）。没有自己的期限时，按需求单的回复期限。",
   "reqList.head.owner.hint":
     "与需求单关联的分析员（按产品线部门分配）。不一定是处理下一步的人。",
   "reqList.head.date.hint": "需求单创建日期；草稿为首次保存的日期。",
@@ -466,7 +504,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqList.down.pending": "待付",
   "reqList.down.received": "已收 {amount}",
   "reqList.orders": "{n} 个订单",
-  "reqList.empty": "该搜索或筛选下没有询价。",
+  "reqList.empty": "该搜索或筛选下没有 Pre-order。",
   "reqList.csv.header":
     "编号;日期;产品;客户;分析师;数量;单位;状态;回复期限;订单;下一步;负责方;订单阶段;里程碑",
   "reqList.csv.totals": "件数（件）;外箱;内盒（箱）;体积（m³）;起订量（件）",
@@ -511,10 +549,12 @@ export const zh: Record<keyof typeof pt, string> = {
   "reqList.card.downDue": "待收定金",
   "reqList.card.downReceived": "已收定金",
   "reqList.card.ordered": "已转订单",
-  "reqList.card.hint.proposed": "本列表中尚未下单（已报价）的询价的客户金额。",
-  "reqList.card.hint.downDue": "本列表中等待定金的询价尚未收到的定金。",
-  "reqList.card.hint.downReceived": "本列表中询价已收到（已确认）的定金。",
-  "reqList.card.hint.ordered": "本列表中已转为订单的询价的客户金额。",
+  "reqList.card.hint.proposed":
+    "本列表中尚未下单（已报价）的 Pre-order 的客户金额。",
+  "reqList.card.hint.downDue": "本列表中等待定金的 Pre-order 尚未收到的定金。",
+  "reqList.card.hint.downReceived":
+    "本列表中 Pre-order 已收到（已确认）的定金。",
+  "reqList.card.hint.ordered": "本列表中已转为订单的 Pre-order 的客户金额。",
   "reqList.col.price": "总价",
   "reqList.col.moq": "总起订量（件）",
   "reqList.col.pieces": "总件数（件）",

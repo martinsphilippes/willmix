@@ -26,7 +26,7 @@ export const pt = {
   "purchaseOrder.detail.inOrder":
     "Este produto está no pedido de compra. Abrir o pedido.",
   "purchaseOrder.detail.generate":
-    "Produto cadastrado: abra a tela do pedido da consulta para criar o pedido de compra.",
+    "Produto cadastrado: abra a tela do pedido da Pre-order para criar o pedido de compra.",
 
   "purchaseOrder.error.purchase_order_choose_items":
     "Marque ao menos um produto para o pedido.",
@@ -106,7 +106,7 @@ export const en: Record<keyof typeof pt, string> = {
   "purchaseOrder.detail.inOrder":
     "This product is in a purchase order. Open the order.",
   "purchaseOrder.detail.generate":
-    "Product registered: open the inquiry's order screen to create the purchase order.",
+    "Product registered: open the Pre-order's order screen to create the purchase order.",
 
   "purchaseOrder.error.purchase_order_choose_items":
     "Tick at least one product for the order.",

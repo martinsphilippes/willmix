@@ -535,6 +535,17 @@ Conferido pelo técnico na produção do Sankhya, sobre 12 tracks de exemplo e o
 
 - **Tracks 116371 e 117616 (8):** 1104 confirmada, aguardando o aceite do fornecedor, sem embarque. O 116371 já está "Inspecionado", então o 8 perde para a inspeção e ele fica em Booking; o 117616 fica em Sinal.
 
+### 9.8 Pedidos do Sankhya fora do portal (dono, 15/12/2026; vale por cima de 9.3 a 9.6)
+
+O Sankhya deixou de marcar a etapa do pedido pela TOP: a situação vai para um campo próprio. Sem o de-para dessa situação com os marcos do portal, a carga de 9.4 e 9.5 (etapa = último documento confirmado) não serve mais. Até o de-para existir:
+
+- os pedidos que a carga criou (id `snk-…`, 3.327 em 15/12/2026) e o que pende deles (resumo, marcos, itens, pendências, containers `snk-35-…` e itens de container) somem das listas do portal: Pedidos, Pendências, painéis, lembretes, contagens. **Nada é apagado.** A regra fica na camada de dados (`CachedStore`, `hidesSankhyaLoad`/`isLoadRow` em `src/lib/sankhya-origin.ts`): a leitura de um pedido pelo id, ou de linhas filtradas por `id`, `orderId` ou `containerId`, continua vendo, e `includeSankhyaLoad` inclui de propósito;
+- a rodada diária (9.6) fecha depois dos cadastros, sem copiar as views de compra, refazer o ensaio nem carregar pedidos; o "Carregar" da carga dos pedidos não roda e diz por quê (`LOAD_PAUSED_REASON`);
+- as reposições vindas da Pre-order 1100 (`snk-r…`, Reposição) ficam como a última carga as deixou, sem atualização;
+- os pedidos criados no portal (Consulta → Criar pedido) seguem: vão ao Sankhya na TOP 1100 (docs/INQUIRY_ORDER.md, seção 15).
+
+Para voltar (com o de-para pronto e a carga refeita): a variável `SANKHYA_LOAD_ORDERS=on` na Vercel liga de novo a carga e mostra os pedidos; os testes da carga ligam assim.
+
 ## 10. Em aberto
 
 1. Confirmação da Wellmix do de-para da seção 5.1 (D7). Até lá vale a proposta, validada na tela com casos reais.

@@ -219,7 +219,11 @@ async function companyInRequest(
   if (!isPair(conversation) && conversation.partyId)
     return request.customerId === conversation.partyId;
   const owner = await conversationOwner(conversation);
-  return !!owner && (await canSeeRequest(owner, request));
+  if (!owner) return false;
+  if (await canSeeRequest(owner, request)) return true;
+  // Reposição (dono, 11/12/2026): os fornecedores dela também conversam.
+  const { supplierInReplenishment } = await import("./replenishment-suppliers");
+  return supplierInReplenishment(owner, request);
 }
 
 /** A empresa da conversa participa do pedido? */
@@ -250,7 +254,13 @@ async function canSeeTopic(
   // lote, a mesma regra da solicitação (o lote é de um cliente só).
   if ((topic.kind === "request" || topic.kind === "batch") && topic.requestId) {
     const request = await store.get("requests", topic.requestId);
-    return !!request && (await canSeeRequest(user, request));
+    if (!request) return false;
+    if (await canSeeRequest(user, request)) return true;
+    // Reposição (dono, 11/12/2026): o fornecedor dela lê o assunto, sem
+    // abrir a tela da reposição.
+    const { supplierInReplenishment } =
+      await import("./replenishment-suppliers");
+    return supplierInReplenishment(user, request);
   }
   if ((topic.kind === "order" || topic.kind === "item") && topic.orderId) {
     const order = await store.get("orders", topic.orderId);
@@ -1497,6 +1507,8 @@ export interface OpenTopicInput {
 interface PeerContext {
   order?: Order | null;
   request?: Request | null;
+  /** Com `request`: o pedido inteiro da encomenda (o lote). */
+  batch?: boolean;
   draft?: RequestDraft | null;
 }
 
@@ -1507,10 +1519,20 @@ interface PeerContext {
  */
 async function externalCandidates(ctx: PeerContext): Promise<User[]> {
   const store = getStore();
+  // Reposição (dono, 11/12/2026): os fornecedores dela (o da Pre-order
+  // primeiro); no lote inteiro, só o da Pre-order.
+  const suppliers =
+    !ctx.order && ctx.request
+      ? await (
+          await import("./replenishment-suppliers")
+        ).replenishmentSupplierIds(ctx.request, {
+          withProduct: !ctx.batch,
+        })
+      : [];
   const partyIds = ctx.order
     ? orderParties(ctx.order)
     : ctx.request?.customerId
-      ? [ctx.request.customerId]
+      ? [ctx.request.customerId, ...suppliers]
       : ctx.draft?.customerId
         ? [ctx.draft.customerId]
         : [];
@@ -1524,11 +1546,23 @@ async function externalCandidates(ctx: PeerContext): Promise<User[]> {
   const ok = await Promise.all(
     users.map(async (u) => {
       if (ctx.order && !canViewOrder(u, ctx.order)) return false;
-      if (ctx.request && !(await canSeeRequest(u, ctx.request))) return false;
+      if (
+        ctx.request &&
+        !(u.partyId && suppliers.includes(u.partyId)) &&
+        !(await canSeeRequest(u, ctx.request))
+      )
+        return false;
       return hasMessagesScreen(u);
     }),
   );
-  return users.filter((_, i) => ok[i]);
+  // Os logins na ordem dos parceiros (o fornecedor da Pre-order primeiro).
+  const rank = (u: User) => {
+    const at = partyIds.indexOf(u.partyId ?? "");
+    return at < 0 ? partyIds.length : at;
+  };
+  return users
+    .filter((_, i) => ok[i])
+    .sort((a, b) => (suppliers.length ? rank(a) - rank(b) : 0));
 }
 
 /**
@@ -1701,7 +1735,10 @@ export async function openTopic(
     const request = await batchAnchor(ctx.request);
     if (!wellmix && !(await canSeeRequest(user, request)))
       throw new ForbiddenError();
-    const conversation = await resolveConversation(user, input, { request });
+    const conversation = await resolveConversation(user, input, {
+      request,
+      batch: true,
+    });
     if (!(await companyInRequest(conversation, request)))
       throw new MessageError("not_participant");
     const topic =
@@ -1914,8 +1951,15 @@ export async function chatContext(
           })
         ).length
       : 1;
-    ctx = { request };
-    partyIds = [request.customerId].filter((id): id is string => !!id);
+    ctx = { request, batch: true };
+    partyIds = [
+      request.customerId,
+      ...(wellmix
+        ? await (
+            await import("./replenishment-suppliers")
+          ).replenishmentSupplierIds(request, { withProduct: false })
+        : []),
+    ].filter((id): id is string => !!id);
     base = {
       kind: "batch",
       id: request.id,
@@ -1930,7 +1974,14 @@ export async function chatContext(
     if (!wellmix && !(await canSeeRequest(user, request)))
       throw new ForbiddenError();
     ctx = { request };
-    partyIds = [request.customerId].filter((id): id is string => !!id);
+    partyIds = [
+      request.customerId,
+      ...(wellmix
+        ? await (
+            await import("./replenishment-suppliers")
+          ).replenishmentSupplierIds(request)
+        : []),
+    ].filter((id): id is string => !!id);
     base = {
       kind: "request",
       id: request.id,

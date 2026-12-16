@@ -735,3 +735,71 @@ describe("árvore de assuntos", () => {
     expect(orderNode.children[1].orderItemId).toBeTruthy();
   });
 });
+
+describe("reposição: conversa com os fornecedores (dono, 11/12/2026)", () => {
+  let requestId: string;
+
+  beforeAll(async () => {
+    // Reposição do Estoque Wellmix com o fornecedor A na Pre-order.
+    const pf = await import("@/lib/services/stock-party");
+    await pf.ensureStockParty(admin);
+    const req = await getStore().create("requests", {
+      id: "snk-r900-901-1",
+      groupId: "snk-r900",
+      number: 900,
+      customerId: pf.STOCK_PARTY_ID,
+      createdByUserId: admin.id,
+      requestedForUserId: null,
+      productId: null,
+      productName: "Jarra para reposição (chat)",
+      description: "Jarra",
+      specification: null,
+      quantity: 378,
+      unit: "UN",
+      deadline: null,
+      status: "REQUESTED",
+      orderId: null,
+      origin: "replenishment",
+      notes: null,
+      preOrder: {
+        track: "900",
+        nunota: "901",
+        supplierCode: "X",
+        supplierName: "Fornecedor A",
+        supplierId: supplierA.partyId!,
+        orderedAt: null,
+        etd: null,
+        eta: null,
+        deliveryAt: "2027-03-10",
+        containers: 1,
+        incoterm: "FOB",
+        currency: "RMB PARA US$",
+        unitPrice: 1.491,
+        boxes: 189,
+      },
+    } as never);
+    requestId = req.id;
+  });
+
+  it("a Wellmix vê o fornecedor da Pre-order como participante e conversa com ele", async () => {
+    const ctx = await msg.chatContext(admin, { requestId });
+    expect(ctx.participants.map((p) => p.partyId)).toContain(supplierA.partyId);
+    expect(ctx.peers.map((p) => p.userId)).toContain(supplierA.id);
+    expect(ctx.peers.map((p) => p.userId)).not.toContain(supplierB.id);
+    const opened = await msg.openTopic(admin, {
+      requestId,
+      peerUserId: supplierA.id,
+    });
+    await msg.postMessage(admin, opened.topicId, "Podemos rever o ETD?");
+    // O fornecedor lê e responde pelo assunto, sem abrir a reposição.
+    const view = await msg.topicThread(supplierA, opened.topicId);
+    expect(view.messages.map((m) => m.body)).toContain("Podemos rever o ETD?");
+    await msg.postMessage(supplierA, opened.topicId, "Sim, 20/01.");
+  });
+
+  it("outro fornecedor, fora da reposição, não entra", async () => {
+    await expect(
+      msg.openTopic(admin, { requestId, peerUserId: supplierB.id }),
+    ).rejects.toThrow();
+  });
+});

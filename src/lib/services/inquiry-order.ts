@@ -28,7 +28,6 @@ import {
   buildImportNote,
   IMPORT_ORDER_FIXED,
   defaultTerms,
-  mergeTerms,
   missingTerms,
   portalNoteDocOf,
   portalNoteKey,
@@ -37,7 +36,16 @@ import {
   type InquiryOrderTerms,
   type PortalNoteDoc,
 } from "@/lib/inquiry-order-terms";
+import { PURCHASING_FUNCTIONS } from "@/lib/db/schema";
 import { fxRateOf } from "@/lib/fx-convert";
+import { getSettings } from "@/lib/settings";
+import {
+  brokerForProducts,
+  buyerCheck,
+  parseBrokerTerms,
+  portFromAnswer,
+  type BuyerCheck,
+} from "@/lib/inquiry-order-fixed";
 import { audit } from "./audit";
 import {
   createPurchaseOrder,
@@ -120,6 +128,10 @@ export interface InquiryOrderView {
   draft: InquiryOrderDraft | null;
   /** Os códigos vieram do último pedido do fornecedor no Sankhya. */
   termsFromLast: boolean;
+  /** Condição, porto e despachante fixos (dono, 16/12/2026; seção 17). */
+  fixed: InquiryOrderFixed;
+  /** Quem abriu a tela pode ser o comprador do pedido (seção 18)? */
+  buyer: BuyerCheck & { code: string; name: string };
   /** Nomes dos códigos, para a tela sugerir (o que o portal já tem). */
   options: Record<"buyers" | "payments" | "brokers" | "ports", CodeOption[]>;
 }
@@ -127,6 +139,26 @@ export interface InquiryOrderView {
 export interface CodeOption {
   code: string;
   name: string;
+}
+
+/**
+ * Campos do pedido que não se escolhem na tela (dono, 16/12/2026;
+ * docs/INQUIRY_ORDER.md, seção 17): a condição preferencial do cadastro do
+ * fornecedor no Sankhya, o porto que ele respondeu na consulta (sem
+ * resposta, o do último pedido) e o despachante pela regra das
+ * Configurações. Vão por cima do que vier do formulário ou do rascunho.
+ */
+export interface InquiryOrderFixed {
+  payment: CodeOption | null;
+  port: CodeOption | null;
+  portSource: "answer" | "last" | null;
+  broker: CodeOption;
+  brokerMatch: { product: string; term: string } | null;
+  /** Dados do fornecedor lidos para a regra (para o pedido e o envio). */
+  inputs: {
+    answeredPorts: string[];
+    lastPortCode: string | null;
+  };
 }
 
 /**
@@ -218,24 +250,23 @@ async function lastSends(orderIds: string[]) {
 }
 
 /**
- * Códigos do último pré-pedido do fornecedor no Sankhya (comprador, tipo de
- * negociação, despachante, porto e incoterm), para a tela já abrir com eles.
- * Sem pedido anterior ou com erro: nulo (a tela pede).
+ * Códigos do último pré-pedido do fornecedor no Sankhya (porto e incoterm;
+ * o despachante não é mais usado, seção 17). Sem pedido anterior ou com
+ * erro: nulo.
  */
 async function lastSupplierTerms(codParc: string) {
   if (!/^\d+$/.test(codParc)) return null;
   try {
     const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+    const where = `CODTIPOPER = ${IMPORT_ORDER_FIXED.top} AND CODPARC = ${codParc}`;
     const table = await executeQuery(
-      `SELECT TOP 1 CODVEND, CODTIPVENDA, AD_CODDESPACHANTE, AD_PORTOEMBARQUE, AD_INCOTERM FROM TGFCAB WHERE CODTIPOPER = ${IMPORT_ORDER_FIXED.top} AND CODPARC = ${codParc} ORDER BY NUNOTA DESC`,
+      `SELECT TOP 1 AD_PORTOEMBARQUE, AD_INCOTERM FROM TGFCAB WHERE ${where} ORDER BY NUNOTA DESC`,
     );
     const row = table.rows[0];
     if (!row) return null;
     const text = (v: unknown) => (v == null ? "" : String(v).trim());
     return {
-      buyerCode: text(row.CODVEND),
-      paymentCode: text(row.CODTIPVENDA),
-      brokerCode: text(row.AD_CODDESPACHANTE),
+      brokerCode: "",
       portCode: text(row.AD_PORTOEMBARQUE),
       incoterm: text(row.AD_INCOTERM).toUpperCase(),
     };
@@ -244,6 +275,114 @@ async function lastSupplierTerms(codParc: string) {
     return null;
   }
 }
+
+/**
+ * A condição de pagamento preferencial do cadastro do fornecedor no Sankhya
+ * (técnico do Sankhya, 16/12/2026: `COD_COND_PAGTO_PREFERENCIAL` e
+ * `COND_PAGTO_PREFERENCIAL` na view de fornecedores, com o código da
+ * `VW_AD_CONDPAGTO_IMPORT_WELL`). Vazia no cadastro ou com erro: nulo.
+ */
+async function preferredSupplierPayment(
+  codParc: string,
+): Promise<CodeOption | null> {
+  if (!/^\d+$/.test(codParc)) return null;
+  try {
+    const { executeQuery } = await import("@/lib/integrations/sankhya-client");
+    const { SUPPLIER_VIEW } = await import("@/lib/integrations/sankhya-views");
+    const table = await executeQuery(
+      `SELECT TOP 1 V.COD_COND_PAGTO_PREFERENCIAL, V.COND_PAGTO_PREFERENCIAL FROM ${SUPPLIER_VIEW} V WHERE V.COD_FORNECEDOR = ${codParc}`,
+    );
+    const row = table.rows[0];
+    const code = String(row?.COD_COND_PAGTO_PREFERENCIAL ?? "").trim();
+    if (!code || code === "0") return null;
+    return {
+      code,
+      name: String(row?.COND_PAGTO_PREFERENCIAL ?? "").trim(),
+    };
+  } catch (error) {
+    console.error("[inquiry-order] preferred payment", error);
+    return null;
+  }
+}
+
+/** Os portos que o fornecedor respondeu nas cotações dos itens. */
+async function answeredPorts(requests: readonly SupplierRequest[]) {
+  const ids = [
+    ...new Set(requests.map((r) => r.quoteResponseId).filter(Boolean)),
+  ] as string[];
+  if (!ids.length) return [];
+  const responses = await getStore()
+    .list("purchase_quote_responses", { filter: { id: ids } })
+    .catch(() => []);
+  return responses.map((r) => r.port?.trim() ?? "").filter(Boolean);
+}
+
+/**
+ * Condição, porto e despachante do pedido (seção 17). O despachante olha os
+ * nomes dos produtos dos itens que vão no pedido (`items`).
+ */
+async function fixedTerms(input: {
+  items: readonly InquiryOrderItem[];
+  options: InquiryOrderView["options"];
+  payment: CodeOption | null;
+  answeredPorts: string[];
+  lastPortCode: string | null;
+}): Promise<InquiryOrderFixed> {
+  const settings = await getSettings();
+  const rule = {
+    terms: parseBrokerTerms(settings.inquiryBrokerTerms),
+    matchCode: String(settings.inquiryBrokerMatchCode),
+    defaultCode: String(settings.inquiryBrokerDefaultCode),
+  };
+  const names = input.items.flatMap((i) => [
+    i.product?.name,
+    i.request.item.productName,
+    i.request.item.description,
+  ]);
+  const broker = brokerForProducts(names, rule);
+  const named = (list: CodeOption[], code: string): CodeOption =>
+    list.find((o) => o.code === code) ?? { code, name: "" };
+  let port: CodeOption | null = null;
+  let portSource: InquiryOrderFixed["portSource"] = null;
+  for (const answer of input.answeredPorts) {
+    port = portFromAnswer(answer, input.options.ports);
+    if (port) break;
+  }
+  if (port) portSource = "answer";
+  else if (input.lastPortCode) {
+    port = named(input.options.ports, input.lastPortCode);
+    portSource = "last";
+  }
+  return {
+    payment: input.payment
+      ? {
+          code: input.payment.code,
+          name:
+            input.payment.name ||
+            named(input.options.payments, input.payment.code).name,
+        }
+      : null,
+    port,
+    portSource,
+    broker: named(input.options.brokers, broker.code),
+    brokerMatch: broker.matched,
+    inputs: {
+      answeredPorts: input.answeredPorts,
+      lastPortCode: input.lastPortCode,
+    },
+  };
+}
+
+/** Os campos fixos por cima dos dados digitados ou do rascunho. */
+const withFixed = (
+  terms: InquiryOrderTerms,
+  fixed: InquiryOrderFixed,
+): InquiryOrderTerms => ({
+  ...terms,
+  paymentCode: fixed.payment?.code ?? "",
+  portCode: fixed.port?.code ?? "",
+  brokerCode: fixed.broker.code,
+});
 
 /**
  * A consulta pronta para a conferência: cada item com a situação para o
@@ -321,42 +460,72 @@ export async function inquiryOrderView(
   const demandIds = anchor.bookingLotId
     ? []
     : [...new Set(rows.flatMap((r) => r.demandIds ?? []))];
-  const [fx, last, demands, options] = await Promise.all([
+  const codParc = sankhya.on ? (detail.supplier?.sankhyaCode ?? null) : null;
+  const [fx, last, demands, options, payment, ports] = await Promise.all([
     import("./fx").then((m) => m.getFxRates()).catch(() => null),
-    sankhya.on && detail.supplier?.sankhyaCode
-      ? lastSupplierTerms(detail.supplier.sankhyaCode)
-      : null,
+    codParc ? lastSupplierTerms(codParc) : null,
     demandIds.length
       ? store.list("requests", { filter: { id: demandIds } }).catch(() => [])
       : [],
     codeOptions(),
+    codParc ? preferredSupplierPayment(codParc) : null,
+    answeredPorts(rows),
   ]);
-  const orderRate = fx ? fxRateOf(sankhya.currency, fx.rates) : null;
-  const originRateBrl =
-    fx && originCurrency ? fxRateOf(originCurrency, fx.rates) : null;
+  // Moeda do pedido = a negociada com o fornecedor, com a taxa do dia em R$
+  // (dono, 16/12/2026; seção 18): a de origem é a mesma, com taxa 1.
+  const orderCurrency = originCurrency ?? sankhya.currency;
+  const orderRate = fx ? fxRateOf(orderCurrency, fx.rates) : null;
+  // Tipo de importação: Trading encomenda só com encomenda de Vendas TS;
+  // o resto, Normal. Reposição: só a que nasceu de uma Reposição.
+  const fromTs = demands.some(
+    (d) => d.origin !== "replenishment" && d.orderTerms?.operationType === "ts",
+  );
   const base = defaultTerms({
     today: new Date().toISOString().slice(0, 10),
     roundDates: (sample?.request.schedule?.items ?? []).map(
       (i) => i.expectedAt,
     ),
     leadTimeDays: sample?.leadTimeDays ?? null,
-    originCurrency,
-    orderCurrency: sankhya.currency,
+    originCurrency: orderCurrency,
+    orderCurrency,
     fxRate: orderRate,
-    originRate: orderRate && originRateBrl ? originRateBrl / orderRate : null,
+    originRate: 1,
     incoterm: sample?.incoterm ?? null,
     replenishment:
       demands.length > 0 && demands.every((d) => d.origin === "replenishment"),
-    customerOrder:
-      demands.length > 0 && demands.some((d) => d.origin !== "replenishment"),
-    buyerCode: user.sellerCode ?? sankhya.buyerCode,
-    paymentCode: sankhya.paymentCode,
+    customerOrder: fromTs,
+    // Comprador: quem abriu a tela (dono, 16/12/2026), e só um Comprador.
+    buyerCode: user.sellerCode?.trim() || null,
+    // Condição, porto e despachante: fixos, por cima (seção 17).
+    paymentCode: null,
     last,
   });
+  const fixed = await fixedTerms({
+    items: ready.length ? ready : items,
+    options,
+    payment,
+    answeredPorts: ports,
+    lastPortCode: last?.portCode || null,
+  });
+  // Nada dos dados do pedido se digita (dono, 16/12/2026; seção 18): o
+  // rascunho guarda só os itens marcados e as quantidades.
+  const terms = withFixed(base, fixed);
   return {
-    terms: mergeTerms(base, draft?.terms),
+    terms,
     draft,
     termsFromLast: !!last,
+    fixed,
+    buyer: {
+      ...buyerCheck({
+        sellerCode: user.sellerCode,
+        hasBuyerFunction: (user.functions ?? []).some((f) =>
+          PURCHASING_FUNCTIONS.includes(f),
+        ),
+        codeRequired: sankhya.on,
+      }),
+      code: terms.buyerCode,
+      name: options.buyers.find((o) => o.code === terms.buyerCode)?.name ?? "",
+    },
     options,
     anchor,
     supplier: detail.supplier,
@@ -653,6 +822,8 @@ async function sendNote(
   options: { deadline?: number } = {},
 ): Promise<InquirySendResult> {
   const store = getStore();
+  // A cópia de teste só do portal nunca vai ao Sankhya (dono, 15/12/2026).
+  if (order.portalOnly) return { status: "off" };
   const deadline = options.deadline ?? Date.now() + SEND_BUDGET_MS;
   const toSend = (o: Order) =>
     !o.sankhyaCode || (o.purchaseRounds ?? []).some((r) => !r.sankhyaCode);
@@ -1296,9 +1467,26 @@ export async function confirmInquiryOrder(
   const check = await inquiryOccupancy(view.items, lines);
   if (check?.blocked.length)
     throw new PurchaseOrderError("container_occupancy");
+  // Condição, porto e despachante fixos (seção 17); o despachante pelos
+  // produtos que vão neste pedido.
+  const picked = new Set(lines.map((l) => l.requestId));
+  const fixed = await fixedTerms({
+    items: view.items.filter((i) => picked.has(i.request.id)),
+    options: view.options,
+    payment: view.fixed.payment,
+    answeredPorts: view.fixed.inputs.answeredPorts,
+    lastPortCode: view.fixed.inputs.lastPortCode,
+  });
   // A moeda de origem é a do preço negociado, nunca a digitada.
-  const merged = mergeTerms(view.terms, terms);
+  // Nada se digita (seção 18): os dados do pedido são os da tela, com o
+  // despachante pelos itens deste pedido.
+  void terms;
+  if (!view.buyer.ok)
+    throw new PurchaseOrderError(`inquiry_order_buyer_${view.buyer.reason}`);
+  const merged = withFixed(view.terms, fixed);
   if (view.sankhya.on) {
+    if (!fixed.payment)
+      throw new PurchaseOrderError("inquiry_order_supplier_payment");
     if (!view.supplier?.sankhyaCode)
       throw new PurchaseOrderError("inquiry_order_supplier_code");
     if (missingTerms(merged).length)

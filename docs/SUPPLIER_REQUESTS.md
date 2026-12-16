@@ -275,6 +275,7 @@ A situação geral do produto e o SLA ficavam no meio da tabela, entre as condi�
 
 - **Resposta**: o formulário completo tem também a **modalidade de entrega (FOB/EXW)** (`supplierIncoterm`; sem ela, a do item do booking).
 - **Histórico de interações** (linha do tempo, `requestTimeline`), na lateral direita (até 21/11/2026, logo abaixo da resposta do fornecedor; desde então a lateral tem só o Histórico e o Book, ver "Tela da negociação reorganizada"): abertura, cada resposta do fornecedor (as registradas pela Wellmix antes de 12/11/2026 continuam marcadas assim), contrapropostas, aceites, novas propostas, recusas, mensagens e arquivos, a decisão da Wellmix e o produto (criado/associado, vitrine, CODPROD), cada um com data e hora, quem fez e o que ficou resolvido. Cada resposta passa a ser um passo `answer` no histórico. As respostas de antes disso (só a última ficava na solicitação) vêm da auditoria (`supplier_request.answer`, `legacyAnswers`): a hora e o "faz/não faz" de cada uma; só a última tem os valores. A 1ª e a última resposta da tabela usam as mesmas horas.
+- **Quem executou cada passo** (dono, 16/12/2026): no Histórico de interações (o mesmo componente `RequestTimeline` em todos os lugares: a lateral da Wellmix, a do fornecedor e o modal do quadro comparativo), abaixo da data e hora vem o nome de quem executou a ação, em letra menor e itálico (`TimelineEntry.byUserId`: quem abriu, o autor de cada passo, quem respondeu, decidiu, criou ou associou o produto, liberou a vitrine e cada passo da amostragem). O nome segue a privacidade da conversa (`negotiationPeople`): o fornecedor vê só os logins da empresa dele e, da Wellmix, quem mandou um passo que ele vê e o responsável; quem decidiu, o produto e a vitrine só a Wellmix vê. Sem o login guardado (conferência do CODPROD, respostas antigas além da última), a linha não aparece.
 - **Conversa**: até 21/11/2026, ícone flutuante de chat no canto inferior direito, com uma janela pequena das mensagens e o campo para mandar outra (foto, PDF ou Excel). Desde então fica embutida na seção "Negociação e conversa" do card central, logo abaixo da contraproposta (ver "Tela da negociação reorganizada"); desde 26/11/2026 fica na coluna da direita, abaixo do histórico (ver "Programação em sublinhas e itens em sets", item 7).
 
 ### Ficha negociada (decisão do dono, 12/11/2026)
@@ -572,3 +573,24 @@ demandas de onde nasceu; família, book, containers e valor ficam em "—".
 A conta é `consultaSummary` em
 `src/app/app/supplier-requests/_components/request-load.ts`; textos em
 `src/i18n/modules/consulta-list.ts`.
+
+## Pantone da variação na Seleção (dono, 11/12/2026)
+
+Na Seleção de itens, no quadro Variações, a coluna **Pantone** fica logo
+depois da variação, um campo de texto por variação incluída (até 40 letras;
+`packing.variations[].pantone`, `cleanPantone`/`variationPantone` em
+`src/lib/selection-packing.ts`). Gravada a escolha, o Pantone vai no item da
+Consulta (`supplier_requests.variant.pantone`) e o Supplier o vê ao lado da
+variação ("AZUL (Pantone 286 C) · unitária", `variantText`). Uma cor só com
+Pantone deixa de ser a combinação trivial (o SKU leva o Pantone). No Cadastrar
+produto, o Pantone preenche o campo Pantone do produto filho (docs/PRODUCT_REGISTRATION.md,
+"Produto pai e produtos filhos").
+
+## Peças no display na Seleção (dono, 11/12/2026)
+
+No quadro de embalagens do item escolhido, o campo **Peças no display** (inteiro de 1 a 1.000.000; vazio = sem display) grava em `selection_groups.packing.display` (`cleanDisplay`, `src/lib/selection-packing.ts`) e vai em cada item da Consulta (`supplier_requests.variant.display`). O Cadastrar produto o traz preenchido na Qtde de peças no display (docs/PRODUCT_REGISTRATION.md, "Medidas da master, DUN-14 e o bloco Embalagem").
+
+## Colunas da aba Encerradas e nomes numa linha (dono, 16/12/2026)
+
+- Na aba Encerradas da Consulta (`/app/supplier-requests?tab=closed`), Finalizada em, No prazo, Completude e Pedido vêm logo depois das colunas fixas (Nº, Fornecedor, Origem), antes de "Aberta em" (`closingHeads`/`closingCells`); na aba Em andamento ficam no fim, como antes.
+- Na tabela inteira, nome que quebraria a linha (fornecedor, origem, família, quem age, o que falta para o pedido) fica numa linha só, cortado com "…", e o texto inteiro aparece ao passar o mouse (`title`); os botões "Criar pedido" e "Ver os pedidos" não quebram.

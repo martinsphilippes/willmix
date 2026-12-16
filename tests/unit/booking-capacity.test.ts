@@ -103,6 +103,7 @@ describe("capacidade: mililitros ou tamanho", () => {
       packageType: "box",
       material: "glass",
       moq: 1,
+      powerDetail: "USB",
       ncm: "7013.37.00",
     } as const;
     expect(
@@ -118,5 +119,37 @@ describe("capacidade: mililitros ou tamanho", () => {
     expect(missingItemFields({ ...base, capacityMl: null })).toEqual([
       "capacityMl",
     ]);
+  });
+});
+
+describe("função / bateria / 110 / 220", () => {
+  it("obrigatória para fechar; sem energia vale como preenchida e não é alimentação", async () => {
+    const { missingItemFields, isNoPowerDetail } =
+      await import("@/lib/booking-lots");
+    const item = {
+      incoterm: "FOB",
+      currency: "USD",
+      price: 1,
+      masterCartonQty: 1,
+      netWeightPcKg: 1,
+      grossWeightPcKg: 1,
+      cbmPerCarton: 1,
+      lengthCm: 1,
+      widthCm: 1,
+      heightCm: 1,
+      capacityMl: 1,
+      packageType: "box",
+      material: "glass",
+      moq: 1,
+      ncm: "7013.37.00",
+    } as const;
+    expect(missingItemFields({ ...item, powerDetail: null })).toEqual([
+      "powerDetail",
+    ]);
+    expect(missingItemFields({ ...item, powerDetail: "N/A" })).toEqual([]);
+    for (const v of ["N/A", "na", "Não", "NO", "none", "Sem", " - "])
+      expect(isNoPowerDetail(v)).toBe(true);
+    for (const v of ["USB", "500 mah", "110V", "2 AA"])
+      expect(isNoPowerDetail(v)).toBe(false);
   });
 });

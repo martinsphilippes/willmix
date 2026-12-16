@@ -21,6 +21,7 @@ import {
   type Tone,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
+import { SuggestInput } from "@/components/suggest-input";
 import {
   addCertificationAction,
   setCertificationStatusAction,
@@ -79,7 +80,6 @@ export function CertificationsSection({
     </>
   );
   const list = (items: string[]) => (items.length ? items.join(", ") : "—");
-  const listId = `cert-kinds-${entity}-${entityId}`;
 
   return (
     <div className="@container space-y-3">
@@ -305,21 +305,14 @@ export function CertificationsSection({
               label={t("catalog.cert.kind")}
               hint={t("catalog.cert.kindHint")}
             >
-              <Input
+              <SuggestInput
                 name="kind"
                 required
                 maxLength={60}
-                list={suggestedKinds?.length ? listId : undefined}
+                options={suggestedKinds ?? []}
                 defaultValue={check?.missing[0] ?? ""}
               />
             </Field>
-            {suggestedKinds?.length ? (
-              <datalist id={listId}>
-                {suggestedKinds.map((k) => (
-                  <option key={k} value={k} />
-                ))}
-              </datalist>
-            ) : null}
             <div className="@2xl:col-span-2">
               <Field label={t("catalog.cert.name")}>
                 <Input name="name" maxLength={160} />

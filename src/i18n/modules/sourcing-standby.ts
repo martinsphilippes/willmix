@@ -65,7 +65,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcingStandby.state.on": "已启用",
   "sourcingStandby.now.title": "目前的运作方式",
   "sourcingStandby.now.off":
-    "寻源功能暂停中。产品通过上传到 Book 的技术表进入系统，并已带有供应商。目录外产品的需求仍会生成询价单，但不会创建寻源条目，也不会给团队生成待办。已登记的走访和条目仍保存在下方。",
+    "寻源功能暂停中。产品通过上传到 Book 的技术表进入系统，并已带有供应商。目录外产品的需求仍会生成 Pre-order，但不会创建寻源条目，也不会给团队生成待办。已登记的走访和条目仍保存在下方。",
   "sourcingStandby.now.on":
     "寻源功能已启用。目录外产品的需求会创建寻源条目，并给团队生成寻找供应商的待办。",
   "sourcingStandby.kept.title": "已保存的内容（没有删除任何数据）",
@@ -82,5 +82,5 @@ export const zh: Record<keyof typeof pt, string> = {
   "sourcingStandby.saved.on": "寻源已启用。",
   "sourcingStandby.saved.off": "寻源已暂停。",
   "requests.sourcingDemand.hintStandby":
-    "产品留空并描述您要找的东西。Wellmix 会把它作为一个询价单接收并回复。",
+    "产品留空并描述您要找的东西。Wellmix 会把它作为一个 Pre-order 接收并回复。",
 };

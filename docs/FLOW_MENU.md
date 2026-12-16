@@ -172,6 +172,24 @@ Pedido do dono: o Overview de Pedido, Produção e Entrega (só a Wellmix) passa
 - **Marco atual na tabela do Overview** (fase 4d, 15/11/2026; docs/MILESTONES.md): nos blocos Pedido, Produção e Entrega, a coluna "Marco atual" mostra "N. Marco" (pelo resumo, `facts.m`, ou pela situação) no lugar do nome da etapa; o Produto novo continua com a situação do book ou da solicitação.
 - **Histórico do Sankhya em espera** (14/11/2026, decisão do dono): os pedidos da carga do histórico (`held`) aparecem na situação real, nos passos em que têm atividade, como os outros, com o selo "Histórico" na tabela; o indicador "Do histórico (sem avisos)" e o "N do histórico" em cada bloco e passo dizem quantos são. Sem avisos; as pendências deles ficam à parte na tela Pendências (docs/SANKHYA.md).
 
+## Ações paradas por perfil na Linha do tempo geral (dono, 10/12/2026)
+
+Pedido do dono: "no Backlog precisamos saber quantas ações estão paradas em cada perfil (ex.: Despachante, GP, Supplier)".
+
+- No Overview (`/app/flow/new-product` e os outros blocos), o quadro do **Backlog** da Linha do tempo geral ganhou a lista "Ações paradas por perfil" (`data-flow-profiles`): cada perfil com pendências no bloco, quantas, quantas atrasadas e há quantos dias está parada a mais antiga, das com mais atrasadas às com menos.
+- Perfil = os mesmos da Visão por perfil (docs/PROFILE_VIEW.md): as funções da equipe (Gerente de produto, Comprador, Cadastro…) e os perfis de fora (Fornecedor/Supplier, Trading, Factory, GP, Despachante…). A conta de cada perfil é a das Pendências de quem tem o perfil: o login "lente" (`buildViewUser`) com os casos do menu dos passos do bloco (`flowCasesFor`, `casesInStep`). Uma pendência que duas funções podem fazer conta nas duas.
+- "Só o administrador": o que nenhuma função da equipe recebe (ex.: criar o login do Supplier).
+- No Backlog conta também o NCM a classificar do book (Mesa do NCM, `/app/ncm-items`) e da encomenda (`/app/requests/<id>/ncm`), que o menu põe em Cadastros (`profileBlocksOf`).
+- Indicador pronto (docs/RESUMOS.md): `kpi_snapshots`, chave `flow-profiles`, vale 10 minutos; vencido, a tela mostra o último ("Contado às…") e a conta é refeita depois da resposta (`src/lib/services/flow-profiles.ts`, tela `src/components/flow-profile-list.tsx`).
+
+Ajustes do dono (11/12/2026; valem por cima):
+
+- A lista aparece nos quatro quadros: Backlog, Pedido, Produção e Entrega.
+- **Cada ação conta num perfil só da equipe.** Primeiro o dono pelo processo (`processOwner`): book em rascunho com o Gerente de produto (também o importado pelo administrador); da Seleção de itens em diante (Estratégia, Consulta, Criar pedido) com o Comprador, quando ele recebe a ação; Cadastrar produto sempre com Compras (Comprador); reposição com o Planner (mapa B10); encomenda do cliente com Vendas (mapa B14). Senão, a função mais baixa que recebe a ação (`FUNCTION_PRECEDENCE`: Designer, Qualidade, Comex interno, Cadastro, Comprador, Gerente de produto, Planner, Vendas, Financeiro, funções criadas no painel, Diretoria de compras, Diretoria executiva); a diretoria só fica com o que só ela faz (as aprovações). "Só o administrador" fica com o que nenhuma função recebe.
+- A pendência de etapa que junta itens conta um por item (`splitItems`): cada item tem o seu responsável.
+- O NCM do book conta **por item**, não pelo grupo de parecidos da pendência (`caseWeight`).
+- Os perfis de fora contam as Pendências deles (o mesmo item pode estar com a Wellmix e com o parceiro quando cada um tem a sua parte).
+
 ## Parceiros nos passos (14/11/2026)
 
 Os parceiros (fornecedor, agência, certificadora, despachante, comex, agente de carga, companhia marítima, transportador e agência de marketing) ganham no menu os passos deles no mapa, por bloco, com o contador do que espera ação deles (`PARTNER_FLOW_STEPS` em `src/lib/flow.ts`, tirado de quem faz, valida e vê cada passo do embarque e da certificação e do responsável de cada etapa do pedido). O grupo com as telas do papel (bookings, pedidos, fretes, conta corrente, multas) continua embaixo. O cliente e o jurídico não mudam.
@@ -399,3 +417,33 @@ Em produção, Pedido → Certificação mostrava 511 pendências "Vincular a ce
 
 - **Pendência sem o pedido ligado.** As da certificação (`cert_step`, `cert_validate` e o memorial por produto) e as de confirmar recebimento, pagar fornecedor, conferência de qualidade, divergência do lote, fatura a vencer, relatório de inspeção, documentos de embarque e programação de compra traziam o número do pedido no texto, mas não o pedido (`orderId`). Agora todas trazem, e a tabela do passo (`StepOrdersTable`) põe cada uma na linha do pedido. "Pendências sem pedido" fica só para o que não é de um pedido (convite de book, solicitação, NCM, amostragem, login do parceiro).
 - **"Todos no passo" da Certificação.** O pedido só entrava com um passo da certificação já gravado; o primeiro (o selo, que pede vincular a certificadora) ainda não tem nada gravado. Agora o pedido entra pela mesma regra das Pendências (`openCertKeys` em `src/lib/services/import-flow.ts`, `OrderFlowInput.certNeeded`), também no Overview (`SUMMARY_VERSION` 24).
+
+
+### Balões da Entrada e do Book (dono, 11/12/2026)
+
+- **Reposição e Encomendas** contam as solicitações (o lote, não cada produto) Solicitadas e ainda sem estratégia de compra, para quem abre as telas (`entryWaitingCounts`, `src/lib/services/entry-counts.ts`, no layout). Antes, para quem escolhe a estratégia (o administrador também), elas só contavam em Estratégia de compra, por produto, e a Entrada ficava sem número.
+- **Book:** os books em rascunho contam para o dono do book e, todos, para quem supervisiona os books (o administrador também; `flowBookCasesFor`). Antes, só para o dono (os 136 rascunhos da carga eram do login que importou).
+
+## Compras e Trade Sales no menu (dono, 16/12/2026)
+
+- No Backlog, o subgrupo "Entrada" passou a se chamar **Compras** (Purchasing, 采购), com Book e Reposição.
+- Encomendas saiu de lá e desceu para o grupo **Vendas**, no alto, com o nome **Trade Sales** (`nav.tradeSales`, `TRADE_SALES_HREF` em `src/lib/nav.ts`). A tela, o endereço (`/app/requests`), o contador do passo e quem vê não mudaram; o título da página na Wellmix também é "Trade Sales" (dono, 16/12/2026); o cliente segue vendo "Encomendas".
+
+## Vendas TS (dono, 16/12/2026)
+
+- Em **Compras**, logo abaixo da Reposição, o item **Vendas TS** (`/app/sales-ts`, `nav.salesTs`; TS Sales, TS 销售), para quem abre o Trade Sales (mesma tela de acesso, `requests`; área de liberação `demands`).
+- É a mesma lista do Trade Sales separada pela etapa (`src/lib/request-stage.ts`, `inRequestsStage`):
+  - **Trade Sales** (`/app/requests`): os rascunhos e o pedido que espera o cliente confirmar (`AWAITING_CUSTOMER`), com o "+ Adicionar".
+  - **Vendas TS**: o pedido que o cliente confirmou (e a encomenda aberta pelo próprio cliente), sem rascunhos e sem o "+ Adicionar". O CSV segue a tela (`?stage=confirmed`).
+- Ao confirmar, o pedido sai do Trade Sales e aparece em Vendas TS; a cotação continua nascendo sozinha na confirmação, como antes (escolha do dono).
+- A tela **Venda** do grupo Vendas (ordens de venda de estoque com a entrega a agendar) ficou como estava (escolha do dono).
+- O lote (`?group=`) e as canceladas e excluídas mostram tudo, nas duas telas. O cliente segue vendo tudo junto em **Encomendas**.
+- Cards de Vendas TS pela etapa da compra (dono, 16/12/2026), no lugar de Abertas e Rascunhos: **Total**, **Em cotação** (Estratégia de compra e cotação com os fornecedores), **Na Pre-order** (negociação, amostragem e criar o pedido), **Pedido criado** e **Atrasadas** (`SALES_TS_SITUATIONS`, `entryPurchaseStage` em `src/lib/services/request-list-cards.ts`; a solicitação de vários produtos conta na etapa do produto mais atrás). Para o "Pedido criado", Vendas TS mostra também a encomenda que virou um pedido ainda em andamento; pedido cancelado ou encerrado sai da tela (`salesTsRequests`).
+
+## Venda do Estoque (dono, 16/12/2026)
+
+- O item "Venda" do grupo Vendas (`/app/flow/sales/sale`, as ordens de venda de estoque com a entrega a agendar) passou a se chamar **Venda do Estoque** (Stock Sale, 库存销售; `flow.step.sales.sale`) e fica logo abaixo do Trade Sales; a tela, o endereço e o contador não mudaram.
+
+## Carteira, Painel comercial e Plano de ação Trade em Painéis (dono, 16/12/2026)
+
+- Carteira e atendimento (`/app/portfolio`), Painel comercial (`/app/portfolio/panel`) e Plano de ação Trade (`/app/portfolio/plan`) saíram do grupo Vendas e ficam no fim de **Painéis** (`PANEL_SALES_STEPS` em `src/lib/nav.ts`), com o contador de sempre. Telas, endereços, acessos e passos do fluxo (`sales/…`) não mudaram.

@@ -50,7 +50,53 @@ export interface CardDraft {
   customerName: string | null;
 }
 
-export type CardCounts = Record<Exclude<RequestSituation, "ordered">, number>;
+export type CardCounts = Record<RequestSituation, number>;
+
+/**
+ * Etapa da compra do pedido confirmado (Vendas TS; dono, 16/12/2026), pelo
+ * próximo passo: Estratégia e cotação com os fornecedores, Pre-order
+ * (negociação, amostragem e criar o pedido) e pedido criado.
+ */
+export type PurchaseStage = "quotation" | "preorder" | "ordered";
+const STAGE_RANK: Record<PurchaseStage, number> = {
+  quotation: 0,
+  preorder: 1,
+  ordered: 2,
+};
+export function stepPurchaseStage(key: NextStep["key"]): PurchaseStage | null {
+  switch (key) {
+    case "new":
+    case "send":
+    case "strategy":
+    case "strategy_approve":
+    case "strategy_order":
+    case "quote_answer":
+    case "quote_choose":
+    case "quote_empty":
+    case "quote_approve":
+      return "quotation";
+    case "supplier_answer":
+    case "supplier_decide":
+    case "sampling_send":
+    case "sampling_validate":
+    case "purchase_order":
+      return "preorder";
+    case "order":
+      return "ordered";
+    default:
+      return null;
+  }
+}
+
+/** A etapa da solicitação: a do produto mais atrás (um card por solicitação). */
+export function entryPurchaseStage(e: CardEntry): PurchaseStage | null {
+  let out: PurchaseStage | null = null;
+  for (const r of e.rows) {
+    const stage = stepPurchaseStage(r.step.key);
+    if (stage && (!out || STAGE_RANK[stage] < STAGE_RANK[out])) out = stage;
+  }
+  return out;
+}
 
 /** A solicitação tem alguma etapa pendente (de qualquer parte)? */
 export const entryOpen = (e: CardEntry) =>
@@ -117,7 +163,11 @@ export function listCards<E extends CardEntry, D extends CardDraft>(
   const inCard = (e: E) =>
     f.situation === "all" ||
     (f.situation === "open" && entryOpen(e)) ||
-    (f.situation === "late" && entryLate(e, f.now, f.today));
+    (f.situation === "late" && entryLate(e, f.now, f.today)) ||
+    ((f.situation === "quotation" ||
+      f.situation === "preorder" ||
+      f.situation === "ordered") &&
+      entryPurchaseStage(e) === f.situation);
   const showsDrafts = f.situation === "all" || f.situation === "draft";
 
   const base = entries.filter(
@@ -132,6 +182,9 @@ export function listCards<E extends CardEntry, D extends CardDraft>(
     open: base.filter(entryOpen).length,
     draft: baseDrafts.length,
     late: base.filter((e) => entryLate(e, f.now, f.today)).length,
+    quotation: base.filter((e) => entryPurchaseStage(e) === "quotation").length,
+    preorder: base.filter((e) => entryPurchaseStage(e) === "preorder").length,
+    ordered: base.filter((e) => entryPurchaseStage(e) === "ordered").length,
   };
   // "Com quem está": cada parte conta a solicitação uma vez.
   const chipEntries =

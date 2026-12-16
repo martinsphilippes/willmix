@@ -70,7 +70,7 @@ test("Seleção: o item do mesmo Supplier e família entra na consulta aberta, c
   await openGroup(page, `${TAG}2`, `${TAG}2-Shenzhen`);
   const panel = page.locator("[data-joint-consulta]");
   await expect(panel).toHaveAttribute("data-joint-consulta", first);
-  await expect(panel).toContainText(`Consulta conjunta nº ${first}`);
+  await expect(panel).toContainText(`Pre-order conjunta nº ${first}`);
   await expect(panel).toContainText(`Bottle ${TAG}1 Shenzhen`);
   // A composição soma o item em escolha com os da consulta.
   const gen = page.locator("[data-rounds-generator]");

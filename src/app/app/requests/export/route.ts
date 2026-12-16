@@ -7,7 +7,11 @@ import { getStore, type Request } from "@/lib/db";
 import { getT } from "@/i18n/server";
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { requestDisplayStatus } from "@/lib/services/order-status";
-import { listedRequests } from "@/lib/services/request-list-data";
+import {
+  listedRequests,
+  salesTsRequests,
+} from "@/lib/services/request-list-data";
+import { inRequestsStage, requestsStageOf } from "@/lib/request-stage";
 import { demandKind, type DemandKind } from "@/lib/purchase-demand";
 import {
   awaitingStrategySend,
@@ -15,6 +19,7 @@ import {
 } from "@/lib/services/purchase-strategy";
 import {
   LISTED_SITUATIONS,
+  SALES_TS_SITUATIONS,
   nextStepText,
   nextStepWho,
   requestNextStep,
@@ -69,8 +74,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   const t = await getT();
   const sp = request.nextUrl.searchParams;
+  // Trade Sales ou Vendas TS (?stage=confirmed): a mesma etapa e os mesmos
+  // cards da tela.
+  const stage = requestsStageOf(sp.get("stage"));
   const situation: RequestSituation = (
-    LISTED_SITUATIONS as readonly string[]
+    (stage === "confirmed"
+      ? SALES_TS_SITUATIONS
+      : LISTED_SITUATIONS) as readonly string[]
   ).includes(sp.get("situ") ?? "")
     ? (sp.get("situ") as RequestSituation)
     : "all";
@@ -82,10 +92,12 @@ export async function GET(request: NextRequest) {
   const store = getStore();
   // Só as da etapa, pelo banco (src/lib/services/request-list-data.ts).
   const [all, users] = await Promise.all([
-    listedRequests(),
+    stage === "confirmed" ? salesTsRequests() : listedRequests(),
     store.list("users"),
   ]);
-  const visible = all.filter((r) => canViewRequest(user, r));
+  const visible = all.filter(
+    (r) => canViewRequest(user, r) && inRequestsStage(stage, r),
+  );
   // Só os clientes das solicitações (antes: todos, ~26 mil).
   const parties = (
     await listByIds(
@@ -166,7 +178,10 @@ export async function GET(request: NextRequest) {
       })),
     };
   });
-  const drafts = (await listDraftsForList(user, "requests", 500)).map((d) => ({
+  // Os rascunhos, só no Trade Sales.
+  const drafts = (
+    stage === "trade" ? await listDraftsForList(user, "requests", 500) : []
+  ).map((d) => ({
     ...d,
     number: d.draft.number ?? null,
     title: d.draft.title,

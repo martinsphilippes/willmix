@@ -116,6 +116,7 @@ import * as navGroups from "./nav-groups";
 import * as flow from "./flow";
 import * as orderSummary from "./order-summary";
 import * as goLive from "./go-live";
+import * as replenishmentSankhya from "./replenishment-sankhya";
 import * as rollout from "./rollout";
 import * as autoTranslate from "./auto-translate";
 import * as milestones from "./milestones";
@@ -200,6 +201,7 @@ import * as training from "./training";
 import * as portalTabs from "./portal-tabs";
 import * as profileView from "./profile-view";
 import * as projectManagement from "./project-management";
+import * as guide from "./guide";
 import * as bookWork from "./book-work";
 import * as externalTeam from "./external-team";
 import * as accessState from "./access-state";
@@ -298,6 +300,7 @@ export const modulesPt = {
   ...flow.pt,
   ...orderSummary.pt,
   ...goLive.pt,
+  ...replenishmentSankhya.pt,
   ...rollout.pt,
   ...autoTranslate.pt,
   ...milestones.pt,
@@ -404,6 +407,7 @@ export const modulesPt = {
   ...portalTabs.pt,
   ...profileView.pt,
   ...projectManagement.pt,
+  ...guide.pt,
   ...bookWork.pt,
   ...externalTeam.pt,
   ...accessState.pt,
@@ -511,6 +515,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...flow.en,
   ...orderSummary.en,
   ...goLive.en,
+  ...replenishmentSankhya.en,
   ...rollout.en,
   ...autoTranslate.en,
   ...milestones.en,
@@ -617,6 +622,7 @@ export const modulesEn: Record<keyof typeof modulesPt, string> = {
   ...portalTabs.en,
   ...profileView.en,
   ...projectManagement.en,
+  ...guide.en,
   ...bookWork.en,
   ...externalTeam.en,
   ...accessState.en,
@@ -724,6 +730,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...flow.zh,
   ...orderSummary.zh,
   ...goLive.zh,
+  ...replenishmentSankhya.zh,
   ...rollout.zh,
   ...autoTranslate.zh,
   ...milestones.zh,
@@ -830,6 +837,7 @@ export const modulesZh: Record<keyof typeof modulesPt, string> = {
   ...portalTabs.zh,
   ...profileView.zh,
   ...projectManagement.zh,
+  ...guide.zh,
   ...bookWork.zh,
   ...externalTeam.zh,
   ...accessState.zh,

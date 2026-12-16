@@ -21,13 +21,18 @@ export const PROJECT_MANAGEMENT_PATH = "/app/project-management";
  * Abas da plataforma que o portal mostra (o id é o "#" da aba). Desde
  * 01/12/2026 (dono: "deixar apenas a tela do Projeto (Kanban)"), só o quadro;
  * a plataforma abre sem o topo e sem as outras abas (shim.ts, PM_EMBED_STYLE).
+ * O Mapa voltou em 14/12/2026 (dono: "mais uma entrada no menu abaixo de
+ * Projeto (Kanban) para o mapa ficar visível"), com a aba "Passos no menu"
+ * (`PM_MAP_MENU_PATH`, src/lib/project-management/map-menu.ts).
  */
-export const PM_TABS = ["projeto"] as const;
+export const PM_TABS = ["projeto", "mapa"] as const;
+
+/** Aba "Passos no menu" da tela do Mapa: cada passo do Mapa e o item do menu. */
+export const PM_MAP_MENU_PATH = "/app/project-management/mapa/menu";
 
 /** Abas que o menu tinha até 01/12/2026: os endereços antigos levam ao quadro. */
 export const PM_OLD_TABS: readonly string[] = [
   "visao",
-  "mapa",
   "processo",
   "raci",
   "personas",

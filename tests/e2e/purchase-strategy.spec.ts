@@ -127,6 +127,11 @@ async function firstPurchase(page: Page): Promise<string> {
       `[data-inquiry-order-line="${requestId}"] input[type=checkbox]`,
     ),
   ).toBeChecked();
+  // Só um Comprador cria o pedido (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+  // seção 18): o administrador não; o Comprador abre a mesma tela.
+  const orderPageUrl = page.url();
+  await login(page, "operador@wellmix.com");
+  await page.goto(orderPageUrl);
   // Ocupação mínima para criar o pedido (docs/INQUIRY_ORDER.md, seção 14).
   await fillInquiryOrderContainer(page, requestId);
   await clickPastOccupancyGate(
@@ -134,10 +139,13 @@ async function firstPurchase(page: Page): Promise<string> {
     page.locator("[data-inquiry-order-submit]"),
   );
   await page.waitForURL(/[?&]created=/);
-  await page
+  const createdHref = await page
     .locator("[data-inquiry-order-created]")
     .getByRole("link", { name: "Abrir o pedido" })
-    .click();
+    .getAttribute("href");
+  // De volta ao administrador para o resto do caminho.
+  await login(page, "admin@wellmix.com");
+  await page.goto(createdHref!);
   await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   return page.url().split("?")[0];
 }
@@ -275,7 +283,8 @@ test("estratégia de compra: reposição e encomenda pelo fornecedor da última 
   // Está na lista de Encomendas (a linha abre a página do pedido;
   // docs/ORDER_LEVEL_LISTS.md) e já na Estratégia de Compra, sem o "Enviar
   // para cotação" (dono, 22/11/2026).
-  await page.goto("/app/requests");
+  // Aberta pelo cliente: em Vendas TS (dono, 16/12/2026).
+  await page.goto("/app/sales-ts");
   await expect(
     page.locator(`a[href="/app/requests/batch/${encomenda}"]`).first(),
   ).toBeVisible();

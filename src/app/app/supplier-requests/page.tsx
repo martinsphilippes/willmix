@@ -63,7 +63,10 @@ import {
   sweepQuotes,
 } from "@/lib/services/purchase-quote";
 import { turnTone, turnWaitingKey } from "@/lib/turn";
-import { supplierRequestResponsibles } from "@/lib/services/supplier-request-turns";
+import {
+  inquiryOrderResponsible,
+  supplierRequestResponsibles,
+} from "@/lib/services/supplier-request-turns";
 import { samplingSlaDays } from "@/lib/services/supplier-request-sampling";
 import {
   ResponsibleLogins,
@@ -232,6 +235,14 @@ export default async function SupplierRequestsPage({
         translate: (key) => t(key as DictionaryKey),
       })
     : new Map<string, null>();
+  // Com quem está a consulta pronta para virar pedido (dono, 16/12/2026):
+  // quem cria o pedido, a mesma regra da pendência "Criar o pedido".
+  const orderWho =
+    wellmix && closedTab && showPurchase
+      ? await inquiryOrderResponsible(user, (key) =>
+          t(key as DictionaryKey),
+        ).catch(() => null)
+      : null;
   const tabProducts = new Set(requests.flat().map((p) => p.bookingItemId)).size;
   // Pedido de compra (docs/PURCHASE_ORDER.md), só na aba Encerradas: os
   // produtos aprovados de cada fornecedor que ainda não estão em pedido.
@@ -374,7 +385,11 @@ export default async function SupplierRequestsPage({
     mark?: Record<string, string>,
   ) => (
     <Td className={pin.cell(i)} style={pin.style(i)} {...(mark ?? {})}>
-      <div style={pin.box(i)} className="whitespace-normal">
+      <div
+        style={pin.box(i)}
+        className="truncate whitespace-nowrap"
+        title={typeof content === "string" ? content : undefined}
+      >
         {content}
       </div>
     </Td>
@@ -383,6 +398,25 @@ export default async function SupplierRequestsPage({
     <Td className="whitespace-nowrap tabular-nums" data-consulta-col="openedAt">
       {formatDate(createdAt, t)}
     </Td>
+  );
+
+  /* As colunas do fim da consulta (Finalizada em, No prazo, Completude e
+     Pedido): na aba Encerradas vêm logo depois das fixas, antes de "Aberta
+     em" (dono, 16/12/2026); em andamento, no fim, como antes. */
+  const closingHeads = (
+    <>
+      <Th className="whitespace-nowrap">
+        {t("supplierRequests.col.finishedAt")}
+      </Th>
+      <Th className="whitespace-nowrap">
+        {t("supplierRequests.col.finishedOnTime")}
+      </Th>
+      {/* Completude (dono, 27/11/2026). */}
+      <Th className="whitespace-nowrap">{t("inquiries.col.completion")}</Th>
+      {closedTab && showPurchase ? (
+        <Th className="whitespace-nowrap">{t("supplierRequests.col.order")}</Th>
+      ) : null}
+    </>
   );
 
   return (
@@ -484,6 +518,7 @@ export default async function SupplierRequestsPage({
                 <Th className={pin.cell(2, true)} style={pin.style(2)}>
                   {t("quotation.col.origin")}
                 </Th>
+                {closedTab ? closingHeads : null}
                 <Th className="whitespace-nowrap" data-consulta-head="openedAt">
                   {t("consultaList.col.openedAt")}
                 </Th>
@@ -531,17 +566,7 @@ export default async function SupplierRequestsPage({
                 <Th className="whitespace-nowrap">
                   {t("supplierRequests.col.purchaseOrder")}
                 </Th>
-                <Th>{t("supplierRequests.col.finishedAt")}</Th>
-                <Th className="whitespace-nowrap">
-                  {t("supplierRequests.col.finishedOnTime")}
-                </Th>
-                {/* Completude (dono, 27/11/2026). */}
-                <Th className="whitespace-nowrap">
-                  {t("inquiries.col.completion")}
-                </Th>
-                {closedTab && showPurchase ? (
-                  <Th>{t("supplierRequests.col.order")}</Th>
-                ) : null}
+                {closedTab ? null : closingHeads}
                 <Th>
                   <span className="sr-only">{t("tasks.open")}</span>
                 </Th>
@@ -595,6 +620,15 @@ export default async function SupplierRequestsPage({
                   unpriced: 0,
                 };
                 const href = `/app/supplier-requests/${q.id}`;
+                // Finalizada em, No prazo, Completude e Pedido.
+                const quoteClosing = (
+                  <>
+                    <Td>—</Td>
+                    <Td>—</Td>
+                    <CompletionTd c={quoteCompletion(q, mine)} t={t} />
+                    {closedTab && showPurchase ? <Td>—</Td> : null}
+                  </>
+                );
                 const turn =
                   state === "open"
                     ? "supplier"
@@ -628,6 +662,7 @@ export default async function SupplierRequestsPage({
                     {pinned(2, originText(null, q.demandIds), {
                       "data-quotation-origin": "",
                     })}
+                    {closedTab ? quoteClosing : null}
                     {openedCell(q.createdAt)}
                     <Td>—</Td>
                     <Td>—</Td>
@@ -688,10 +723,7 @@ export default async function SupplierRequestsPage({
                       })}
                     </Td>
                     <Td>—</Td>
-                    <Td>—</Td>
-                    <Td>—</Td>
-                    <CompletionTd c={quoteCompletion(q, mine)} t={t} />
-                    {closedTab && showPurchase ? <Td>—</Td> : null}
+                    {closedTab ? null : quoteClosing}
                     <Td>
                       <OpenLink
                         href={href}
@@ -839,11 +871,32 @@ export default async function SupplierRequestsPage({
                     ) : (
                       "—"
                     )}
+                    {orderWho && orderState?.kind === "ready" ? (
+                      <span
+                        className="mt-1 block max-w-48"
+                        data-request-order-who={r.id}
+                      >
+                        <span
+                          className="block truncate whitespace-nowrap text-[11px] text-zinc-500"
+                          title={t("inquiryOrder.list.withWho")}
+                        >
+                          {t("inquiryOrder.list.withWho")}
+                        </span>
+                        <ResponsibleTip
+                          r={orderWho}
+                          t={t}
+                          className="block max-w-48 truncate whitespace-nowrap"
+                        />
+                      </span>
+                    ) : null}
                   </Td>
                 );
                 const orderDraft = products.some((p) => p.orderDraft);
                 const orderCell = orderState ? (
-                  <Td data-request-order-state={orderState.kind}>
+                  <Td
+                    className="whitespace-nowrap"
+                    data-request-order-state={orderState.kind}
+                  >
                     {orderState.kind === "ready" ? (
                       // Pedido da consulta (dono, 01/12/2026;
                       // docs/INQUIRY_ORDER.md, seção 7): abre o rascunho do
@@ -861,13 +914,23 @@ export default async function SupplierRequestsPage({
                         )}
                       </LinkButton>
                     ) : orderState.kind === "missingProduct" ? (
-                      <span className="block max-w-48 whitespace-normal text-xs text-zinc-500">
+                      <span
+                        className="block max-w-48 truncate text-xs text-zinc-500"
+                        title={t("supplierRequests.toOrder.missingProduct", {
+                          n: orderState.missing,
+                        })}
+                      >
                         {t("supplierRequests.toOrder.missingProduct", {
                           n: orderState.missing,
                         })}
                       </span>
                     ) : orderState.kind === "waitingSample" ? (
-                      <span className="block max-w-48 whitespace-normal text-xs text-zinc-500">
+                      <span
+                        className="block max-w-48 truncate text-xs text-zinc-500"
+                        title={t("supplierRequests.toOrder.waitingSample", {
+                          n: orderState.waiting,
+                        })}
+                      >
                         {t("supplierRequests.toOrder.waitingSample", {
                           n: orderState.waiting,
                         })}
@@ -885,6 +948,14 @@ export default async function SupplierRequestsPage({
                     )}
                   </Td>
                 ) : null;
+                const closingCells = (
+                  <>
+                    {finishedCell}
+                    {onTimeCell}
+                    <CompletionTd c={requestCompletion(products)} t={t} />
+                    {orderCell}
+                  </>
+                );
                 const openCell = (
                   <Td>
                     <OpenLink
@@ -913,9 +984,15 @@ export default async function SupplierRequestsPage({
                       originText(r.bookingLotId || null, r.demandIds ?? null),
                       { "data-quotation-origin": "" },
                     )}
+                    {closedTab ? closingCells : null}
                     {openedCell(r.createdAt)}
                     <Td data-consulta-col="family">
-                      {families.length ? families.join(", ") : "—"}
+                      <span
+                        className="block max-w-48 truncate whitespace-nowrap"
+                        title={families.join(", ") || undefined}
+                      >
+                        {families.length ? families.join(", ") : "—"}
+                      </span>
                     </Td>
                     <Td className="whitespace-nowrap" data-consulta-col="book">
                       {rowLots.length
@@ -959,7 +1036,7 @@ export default async function SupplierRequestsPage({
                             <ResponsibleTip
                               r={who}
                               t={t}
-                              className="mt-0.5 block max-w-48 whitespace-normal"
+                              className="mt-0.5 block max-w-48 truncate whitespace-nowrap"
                             />
                           ) : null}
                           <ResponsibleLogins
@@ -994,10 +1071,7 @@ export default async function SupplierRequestsPage({
                     <Td className="whitespace-nowrap">{turnAction ?? "—"}</Td>
                     {answerCell}
                     {purchaseOrderCell}
-                    {finishedCell}
-                    {onTimeCell}
-                    <CompletionTd c={requestCompletion(products)} t={t} />
-                    {orderCell}
+                    {closedTab ? null : closingCells}
                     {openCell}
                   </tr>
                 );

@@ -37,11 +37,30 @@ describe("Treinamento do Portal", () => {
   });
 
   it("Treinamento do Fornecedor em prévia: só administradores e os logins do Well", () => {
-    expect(canSeeTrainingPreview({ role: "admin", email: "x@wellmix.com" })).toBe(true);
-    expect(canSeeTrainingPreview({ role: "operator", email: "well@wellmix.com.br" })).toBe(true);
-    expect(canSeeTrainingPreview({ role: "operator", email: " WELL_WELLMIX@wellmix.com " })).toBe(true);
-    expect(canSeeTrainingPreview({ role: "operator", email: "operador@wellmix.com" })).toBe(false);
-    expect(canSeeTrainingPreview({ role: "supplier", email: "supplier.a@china.com" })).toBe(false);
+    expect(
+      canSeeTrainingPreview({ role: "admin", email: "x@wellmix.com" }),
+    ).toBe(true);
+    expect(
+      canSeeTrainingPreview({ role: "operator", email: "well@wellmix.com.br" }),
+    ).toBe(true);
+    expect(
+      canSeeTrainingPreview({
+        role: "operator",
+        email: " WELL_WELLMIX@wellmix.com ",
+      }),
+    ).toBe(true);
+    expect(
+      canSeeTrainingPreview({
+        role: "operator",
+        email: "operador@wellmix.com",
+      }),
+    ).toBe(false);
+    expect(
+      canSeeTrainingPreview({
+        role: "supplier",
+        email: "supplier.a@china.com",
+      }),
+    ).toBe(false);
     expect(canSeeTrainingPreview(null)).toBe(false);
   });
 
@@ -49,12 +68,25 @@ describe("Treinamento do Portal", () => {
     expect(trainingPlayerSrc("fornecedor", "zh")).toBe(
       "/app/training/fornecedor/zh/index.html",
     );
-    expect(trainingObjectPath("fornecedor", "pt", ["assets", "quadros", "m1-p2.jpg"])).toBe(
-      "fornecedor/pt/assets/quadros/m1-p2.jpg",
-    );
+    expect(
+      trainingObjectPath("fornecedor", "pt", [
+        "assets",
+        "quadros",
+        "m1-p2.jpg",
+      ]),
+    ).toBe("fornecedor/pt/assets/quadros/m1-p2.jpg");
     expect(trainingObjectPath("fornecedor", "pt", ["modulo-1.mp4"])).toBe(
       "fornecedor/pt/modulo-1.mp4",
     );
+    // Portal de treinamento (seção 6): a entrada e os cursos novos.
+    expect(trainingPlayerSrc("inicio", "pt")).toBe(
+      "/app/training/inicio/pt/index.html",
+    );
+    for (const course of ["boas-vindas", "equipe", "cadastro", "despachante"]) {
+      expect(trainingObjectPath(course, "pt", ["assets", "dados.js"])).toBe(
+        `${course}/pt/assets/dados.js`,
+      );
+    }
     expect(trainingObjectPath("cliente", "pt", ["index.html"])).toBeNull();
     expect(trainingObjectPath("fornecedor", "en", ["index.html"])).toBeNull();
     expect(trainingObjectPath("fornecedor", "pt", [".."])).toBeNull();

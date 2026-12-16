@@ -60,15 +60,15 @@ export const pt = {
   "packing.option.perCarton": "{n} por caixa",
   "packing.mix": "Mix de cores",
   "packing.mixHint":
-    "Cores sortidas na mesma embalagem: uma imagem por embalagem. Cada variação continua sendo uma consulta.",
+    "Cores sortidas na mesma embalagem: uma imagem por embalagem. Cada variação continua sendo uma Pre-order.",
   "packing.variation.add": "Variação",
   "packing.variation.placeholder": "Nome da variação (ex.: Preto fosco)",
   "packing.variation.remove": "Tirar esta variação",
   "packing.variation.custom": "digitada",
   "packing.variation.repeat": "Variação repetida.",
   "packing.variations.hint":
-    "Uma linha por variação (as cores do Book e as digitadas) e uma coluna por embalagem. Cada combinação vira uma consulta separada. As caixas saem da divisão igual; digite as de uma combinação para mudar só ela.",
-  "packing.count": "{n} combinação(ões): {n} consulta(s) ao gravar",
+    "Uma linha por variação (as cores do Book e as digitadas) e uma coluna por embalagem. Cada combinação vira uma Pre-order separada. As caixas saem da divisão igual; digite as de uma combinação para mudar só ela.",
+  "packing.count": "{n} combinação(ões): {n} Pre-order(s) ao gravar",
   "packing.cell.cartonsOf": "Caixas de {combo}",
   "packing.cell.units": "{n} emb.",
   "packing.cell.pieces": "{n} pç",
@@ -86,6 +86,14 @@ export const pt = {
     "Preço por peça desta variação, na moeda do Book. Em branco, vale o do Book ({price}). As embalagens multiplicam pelo número de peças.",
   "packing.price.of": "Preço por peça de {variation}",
   "packing.price.error": "Digite o preço só com números (ex.: 10,80).",
+  "packing.pantone.col": "Pantone",
+  "packing.pantone.hint":
+    "Pantone da variação: o Supplier vê na Pre-order e vai para o Pantone do produto no Cadastrar produto.",
+  "packing.pantone.of": "Pantone de {variation}",
+  "packing.pantone.placeholder": "Ex.: 286 C",
+  "packing.display.label": "Peças no display",
+  "packing.display.hint":
+    "Quantas peças vão em cada display; em branco, sem display. Vai para o Cadastrar produto.",
   "supplierRequests.error.selection_pack_carton":
     "A Qtd/caixa alterada tem de ser um número inteiro de peças.",
   "supplierRequests.error.selection_pack_units":
@@ -109,7 +117,7 @@ export const pt = {
     "Embalagem com {n} peças ({m} embalagens por caixa)",
   "supplierRequests.variant.mix": "Mix de cores",
   "supplierRequests.variant.unitsNote":
-    "Nesta consulta, a quantidade, o mínimo, o preço e a caixa contam embalagens: 1 embalagem = {n} peças.",
+    "Nesta Pre-order, a quantidade, o mínimo, o preço e a caixa contam embalagens: 1 embalagem = {n} peças.",
   "supplierRequests.variant.art": "Arte de exemplo do SKU",
   "supplierRequests.variant.artHint":
     "Imagem de exemplo enviada pela Wellmix: mostra o SKU que está sendo considerado, não é foto de amostra.",
@@ -208,15 +216,15 @@ export const en: Record<keyof typeof pt, string> = {
   "packing.option.perCarton": "{n} per carton",
   "packing.mix": "Color mix",
   "packing.mixHint":
-    "Assorted colors in the same package: one image per package. Each variation is still an inquiry.",
+    "Assorted colors in the same package: one image per package. Each variation is still a Pre-order.",
   "packing.variation.add": "Variation",
   "packing.variation.placeholder": "Variation name (e.g. Matte black)",
   "packing.variation.remove": "Remove this variation",
   "packing.variation.custom": "typed",
   "packing.variation.repeat": "Repeated variation.",
   "packing.variations.hint":
-    "One row per variation (the Book colors and the typed ones) and one column per package. Each combination becomes a separate inquiry. Cartons come from the even split; type those of a combination to change only it.",
-  "packing.count": "{n} combination(s): {n} inquiry(ies) on save",
+    "One row per variation (the Book colors and the typed ones) and one column per package. Each combination becomes a separate Pre-order. Cartons come from the even split; type those of a combination to change only it.",
+  "packing.count": "{n} combination(s): {n} Pre-order(ies) on save",
   "packing.cell.cartonsOf": "Cartons of {combo}",
   "packing.cell.units": "{n} pkg",
   "packing.cell.pieces": "{n} pcs",
@@ -234,6 +242,14 @@ export const en: Record<keyof typeof pt, string> = {
     "Price per piece for this variation, in the Book currency. Blank uses the Book price ({price}). Packs multiply by the number of pieces.",
   "packing.price.of": "Price per piece of {variation}",
   "packing.price.error": "Type the price using numbers only (e.g. 10.80).",
+  "packing.pantone.col": "Pantone",
+  "packing.pantone.hint":
+    "Pantone of the variation: the Supplier sees it in the Pre-order and it fills the product's Pantone in Register product.",
+  "packing.pantone.of": "Pantone of {variation}",
+  "packing.pantone.placeholder": "E.g. 286 C",
+  "packing.display.label": "Pieces per display",
+  "packing.display.hint":
+    "How many pieces go in each display; blank means no display. Goes to product registration.",
   "supplierRequests.error.selection_pack_carton":
     "The changed Qty/carton must be a whole number of pieces.",
   "supplierRequests.error.selection_pack_units":
@@ -257,7 +273,7 @@ export const en: Record<keyof typeof pt, string> = {
     "Package of {n} pieces ({m} packages per carton)",
   "supplierRequests.variant.mix": "Color mix",
   "supplierRequests.variant.unitsNote":
-    "In this inquiry, quantity, minimum, price and carton count packages: 1 package = {n} pieces.",
+    "In this Pre-order, quantity, minimum, price and carton count packages: 1 package = {n} pieces.",
   "supplierRequests.variant.art": "SKU sample artwork",
   "supplierRequests.variant.artHint":
     "Sample image sent by Wellmix: it shows the SKU being considered, it is not a sample photo.",
@@ -379,6 +395,14 @@ export const zh: Record<keyof typeof pt, string> = {
     "该变体的每件价格（Book 的币种）。留空则使用 Book 价格（{price}）。包装按件数相乘。",
   "packing.price.of": "{variation} 的每件价格",
   "packing.price.error": "请只输入数字（例如 10.80）。",
+  "packing.pantone.col": "潘通色号",
+  "packing.pantone.hint":
+    "该变体的潘通色号：供应商在 Pre-order 中可见，并在产品登记中填入产品的潘通色号。",
+  "packing.pantone.of": "{variation} 的潘通色号",
+  "packing.pantone.placeholder": "例如 286 C",
+  "packing.display.label": "每展示盒件数",
+  "packing.display.hint":
+    "每个展示盒的件数；留空表示没有展示盒。会带到产品登记。",
   "supplierRequests.error.selection_pack_carton":
     "修改后的每箱数量必须是整数件。",
   "supplierRequests.error.selection_pack_units": "每个新包装至少需要 2 件。",

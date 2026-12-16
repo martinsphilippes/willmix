@@ -37,7 +37,12 @@ export const ROLLOUT_AREAS = [
   { key: "backlogOverview", paths: ["/app/flow/new-product"] },
   {
     key: "demands",
-    paths: ["/app/requests", "/app/new-request", "/app/replenishment"],
+    paths: [
+      "/app/requests",
+      "/app/new-request",
+      "/app/replenishment",
+      "/app/sales-ts",
+    ],
   },
   {
     key: "purchaseStrategy",
@@ -125,6 +130,8 @@ export const ROLLOUT_ALWAYS: readonly string[] = [
   "/app/password",
   "/app/training",
   "/app/project-management",
+  // Guia Wellmix (docs/GUIDE.md): quem usa o Guia o tem em qualquer fase.
+  "/app/guide",
 ];
 
 /** Fase 1 (dono, 02/12/2026): o caminho do book até a criação do pedido. */

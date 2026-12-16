@@ -69,8 +69,9 @@ describe("dados do pedido de importação", () => {
     expect(t.deliveries.map((d) => d.etd)).toEqual(["2026-12-31"]);
     expect(t.originRate).toBe("1");
     expect(t.replenishment).toBe(true);
-    // Reposição: conta e ordem; encomenda: trading encomenda; book: normal.
-    expect(t.importType).toBe("C");
+    // Reposição e book: normal; encomenda de Vendas TS: trading encomenda
+    // (dono, 16/12/2026).
+    expect(t.importType).toBe("N");
     expect(base().importType).toBe("N");
     expect(
       defaultTerms({
@@ -141,7 +142,7 @@ describe("dados do pedido de importação", () => {
     };
     const parent = buildImportNote({ ...input, parentNunota: null });
     expect(parent.header).toMatchObject({
-      CODTIPOPER: 1101,
+      CODTIPOPER: 1100,
       CODEMP: 3,
       CODEMPNEGOC: 503,
       CODPARC: "64658",

@@ -9,3 +9,5 @@ test-results
 playwright-report
 src/lib/project-management/plataforma-html.ts
 src/lib/project-management/plataforma.html
+src/lib/guide/guia-html.ts
+src/lib/guide/guia.html

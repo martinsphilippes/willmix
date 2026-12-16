@@ -386,6 +386,46 @@ export default async function SettingsPage({
                 </Select>
               </Field>
               <Field
+                label={t("bookingLots.settings.videoRequired")}
+                hint={
+                  s.bookVideoRequired && s.bookVideoRequiredSince
+                    ? `${t("bookingLots.settings.videoRequiredHint")} ${t(
+                        "bookingLots.settings.videoRequiredSince",
+                        {
+                          date: new Date(
+                            s.bookVideoRequiredSince,
+                          ).toLocaleString(t.intl, {
+                            timeZone: "America/Sao_Paulo",
+                          }),
+                        },
+                      )}`
+                    : t("bookingLots.settings.videoRequiredHint")
+                }
+              >
+                <Select
+                  name="bookVideoRequired"
+                  defaultValue={String(s.bookVideoRequired)}
+                  data-setting-book-video-required
+                >
+                  {yesNo}
+                </Select>
+              </Field>
+              <Field
+                label={t("videoWatch.settings.idle")}
+                hint={t("videoWatch.settings.idleHint")}
+              >
+                <Input
+                  name="videoWatchIdleSeconds"
+                  type="number"
+                  min={5}
+                  max={600}
+                  step="1"
+                  required
+                  defaultValue={s.videoWatchIdleSeconds}
+                  data-setting-video-watch-idle
+                />
+              </Field>
+              <Field
                 label={t("bookWork.settings.sla")}
                 hint={t("bookWork.settings.slaHint")}
               >
@@ -674,6 +714,77 @@ export default async function SettingsPage({
                 "purchaseArtFinalSlaDays",
                 t("purchaseSequence.settings.finalDays"),
               )}
+            </div>
+          </Group>
+          {/* Reconferência no pedido (dono, 15/12/2026): desligada por
+              padrão, o que o book e a consulta resolveram fecha sozinho. */}
+          <Group title={t("orderRecheck.settings.title")}>
+            <div className={grid}>
+              <Field
+                label={t("orderRecheck.settings.ncm")}
+                hint={t("orderRecheck.settings.ncmHint")}
+              >
+                <Select
+                  name="orderRecheckNcm"
+                  defaultValue={String(s.orderRecheckNcm)}
+                >
+                  <option value="true">{t("common.yes")}</option>
+                  <option value="false">{t("common.no")}</option>
+                </Select>
+              </Field>
+              <Field
+                label={t("orderRecheck.settings.moq")}
+                hint={t("orderRecheck.settings.moqHint")}
+              >
+                <Select
+                  name="orderRecheckMoqLeadTime"
+                  defaultValue={String(s.orderRecheckMoqLeadTime)}
+                >
+                  <option value="true">{t("common.yes")}</option>
+                  <option value="false">{t("common.no")}</option>
+                </Select>
+              </Field>
+            </div>
+          </Group>
+          {/* Despachante do pedido de importação (dono, 16/12/2026;
+              docs/INQUIRY_ORDER.md, seção 17). */}
+          <Group title={t("inquiryOrder.settings.title")}>
+            <div className={grid}>
+              <Field
+                label={t("inquiryOrder.settings.terms")}
+                hint={t("inquiryOrder.settings.termsHint")}
+              >
+                <Textarea
+                  name="inquiryBrokerTerms"
+                  rows={6}
+                  defaultValue={String(s.inquiryBrokerTerms)}
+                  data-settings-broker-terms
+                />
+              </Field>
+              <Field
+                label={t("inquiryOrder.settings.matchCode")}
+                hint={t("inquiryOrder.settings.codeHint")}
+              >
+                <Input
+                  name="inquiryBrokerMatchCode"
+                  inputMode="numeric"
+                  required
+                  maxLength={10}
+                  defaultValue={String(s.inquiryBrokerMatchCode)}
+                />
+              </Field>
+              <Field
+                label={t("inquiryOrder.settings.defaultCode")}
+                hint={t("inquiryOrder.settings.codeHint")}
+              >
+                <Input
+                  name="inquiryBrokerDefaultCode"
+                  inputMode="numeric"
+                  required
+                  maxLength={10}
+                  defaultValue={String(s.inquiryBrokerDefaultCode)}
+                />
+              </Field>
             </div>
           </Group>
           <Group title={t("settingsTabs.group.contract")}>
@@ -1263,6 +1374,25 @@ export default async function SettingsPage({
                   name="partnerAccountInMenu"
                   defaultValue={String(s.partnerAccountInMenu)}
                   data-setting-partner-account
+                >
+                  {yesNo}
+                </Select>
+              </Field>
+            </div>
+          </Group>
+          {/* Treinamento do Portal (dono, 15/12/2026; docs/TRAINING.md,
+              seção 7): desligado, só os administradores e o Well veem os
+              cursos; ligado, cada login vê o curso do papel dele. */}
+          <Group title={t("training.settings.group")}>
+            <div className={grid}>
+              <Field
+                label={t("training.settings.released")}
+                hint={t("training.settings.releasedHint")}
+              >
+                <Select
+                  name="trainingReleased"
+                  defaultValue={String(s.trainingReleased)}
+                  data-setting-training-released
                 >
                   {yesNo}
                 </Select>

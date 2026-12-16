@@ -169,6 +169,7 @@ export function SaveInput({
   form,
   name,
   wrap = true,
+  quick,
   ...data
 }: {
   send: (value: string) => Promise<Result>;
@@ -189,6 +190,11 @@ export function SaveInput({
   name?: string;
   /** Falso: vários campos na mesma célula (o aviso fica embaixo de cada). */
   wrap?: boolean;
+  /**
+   * Botão ao lado do campo que grava um valor fixo num clique (o "N/A" da
+   * Função / bateria / 110 / 220 do item sem energia). Some com o valor gravado.
+   */
+  quick?: { value: string; label: string; title: string };
   [data: `data-${string}`]: string;
 }) {
   const { note, pending, save } = useRowSave(labels);
@@ -211,31 +217,59 @@ export function SaveInput({
     );
   }
 
+  const input = (
+    <input
+      // O valor gravado mudou (esta gravação, a troca do fornecedor que
+      // traz os dados dele, outra pessoa): o campo mostra o novo.
+      key={saved}
+      form={form}
+      name={name}
+      defaultValue={saved}
+      type={type ?? "text"}
+      inputMode={numeric && !formula ? "decimal" : undefined}
+      autoComplete="off"
+      placeholder={placeholder}
+      aria-label={labels.field}
+      aria-busy={pending}
+      onBlur={(e) => commit(e.currentTarget.value)}
+      onKeyDown={(e) => {
+        // Enter grava o campo (em vez de enviar um formulário da tela).
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        commit(e.currentTarget.value);
+      }}
+      className={cx(
+        inputDenseClass,
+        quick ? "min-w-0 flex-1" : width,
+        numeric && "text-right",
+      )}
+      {...data}
+    />
+  );
+  // Só com o botão a célula ganha a linha do campo + botão; sem ele, o
+  // campo segue logo dentro da célula (o aviso é o irmão dele).
   return (
     <span className={cx(wrap ? "block" : "inline-block align-top", width)}>
-      <input
-        // O valor gravado mudou (esta gravação, a troca do fornecedor que
-        // traz os dados dele, outra pessoa): o campo mostra o novo.
-        key={saved}
-        form={form}
-        name={name}
-        defaultValue={saved}
-        type={type ?? "text"}
-        inputMode={numeric && !formula ? "decimal" : undefined}
-        autoComplete="off"
-        placeholder={placeholder}
-        aria-label={labels.field}
-        aria-busy={pending}
-        onBlur={(e) => commit(e.currentTarget.value)}
-        onKeyDown={(e) => {
-          // Enter grava o campo (em vez de enviar um formulário da tela).
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          commit(e.currentTarget.value);
-        }}
-        className={cx(inputDenseClass, width, numeric && "text-right")}
-        {...data}
-      />
+      {quick ? (
+        <span className="flex items-center gap-1">
+          {input}
+          {quick && saved !== quick.value ? (
+            <button
+              type="button"
+              disabled={pending}
+              title={quick.title}
+              aria-label={quick.title}
+              onClick={() => commit(quick.value)}
+              className="shrink-0 rounded-md border border-zinc-300 bg-white px-1.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+              data-booking-quick={quick.value}
+            >
+              {quick.label}
+            </button>
+          ) : null}
+        </span>
+      ) : (
+        input
+      )}
       <RowNote note={note} pending={pending} saving={labels.saving} />
     </span>
   );

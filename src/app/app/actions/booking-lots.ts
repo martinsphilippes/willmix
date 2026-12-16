@@ -312,6 +312,63 @@ export async function setPartnerBookingItemFieldAction(
 }
 
 /* ------------------------------------------------------------------------ */
+/* Vídeo do item (dono, 10/12/2026; docs/BOOKING.md, "Vídeo do item")       */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Grava ou tira o vídeo do item, sem sair da tela. O vídeo vem já subido
+ * direto ao armazenamento (`fileKey`) ou, no modo memória, no formulário
+ * (`video`); `remove` tira. `side`: a tela da Wellmix ou a do parceiro.
+ */
+export async function setBookingItemVideoAction(
+  form: FormData,
+): Promise<InlineResult> {
+  const id = ID.safeParse(str(form, "lotId"));
+  const partner = str(form, "side") === "partner";
+  return inline(
+    id.success ? id.data : null,
+    async (user) => {
+      const input = z
+        .object({
+          lotId: ID,
+          itemId: ID,
+          fileKey: z
+            .string()
+            // A chave do armazenamento, como nas fotos subidas direto.
+            .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/)
+            .optional(),
+        })
+        .parse({
+          lotId: str(form, "lotId"),
+          itemId: str(form, "itemId"),
+          fileKey: str(form, "fileKey") || undefined,
+        });
+      const [file] = files(form, "video");
+      const source =
+        str(form, "remove") === "1"
+          ? null
+          : input.fileKey
+            ? { fileKey: input.fileKey }
+            : file
+              ? { file }
+              : null;
+      if (!source && str(form, "remove") !== "1")
+        throw new Error("invalid_input");
+      if (partner) {
+        const { setPartnerBookingItemVideo } =
+          await import("@/lib/services/booking-partner");
+        await setPartnerBookingItemVideo(user, input.itemId, source);
+      } else {
+        const { setBookingItemVideo } =
+          await import("@/lib/services/booking-lots");
+        await setBookingItemVideo(user, input.lotId, input.itemId, source);
+      }
+    },
+    partner ? partnerUser : screenUser,
+  );
+}
+
+/* ------------------------------------------------------------------------ */
 /* Preenchimento em massa ("Carregar", dono, 16/11/2026)                     */
 /* ------------------------------------------------------------------------ */
 

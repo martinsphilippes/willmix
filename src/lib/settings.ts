@@ -5,6 +5,7 @@ import {
   AI_CREDENTIALS_KEY,
   attachAiCredential,
 } from "@/lib/integrations/ai-credential-ref";
+import { DEFAULT_BROKER_TERMS } from "@/lib/inquiry-order-fixed";
 import {
   MILESTONE_KEYS,
   milestoneDueDaysFromStages,
@@ -80,6 +81,22 @@ export const DEFAULT_SETTINGS = {
    * `cartonWeightLimitMode`.
    */
   cartonWeightLimitKg: null as number | null,
+  /**
+   * Vídeo obrigatório em cada item do book (dono, 10/12/2026; docs/BOOKING.md,
+   * "Vídeo do item"): ligada, o parceiro não envia e a Wellmix não fecha o
+   * book sem o vídeo de todos os itens. Vale só para os books que sobem
+   * depois de ligada (`bookVideoRequiredSince`, gravado pelo sistema ao
+   * ligar; desligada, nenhum book exige).
+   */
+  bookVideoRequired: false,
+  bookVideoRequiredSince: null as string | null,
+  /**
+   * Vídeo do item no Cadastrar produto (dono, 11/12/2026;
+   * docs/PRODUCT_REGISTRATION.md, "Vídeo do item"): segundos que o vídeo pode
+   * ficar pausado (ou sem sinal) antes de voltar ao início, e que a janela
+   * pode ficar aberta depois do fim sem desfazer o "assistido".
+   */
+  videoWatchIdleSeconds: 30,
   cartonWeightLimitMode: "alert" as "alert" | "block",
   /**
    * Cotação de compra (mapa B13; dono, 15/11/2026): horas corridas que cada
@@ -231,6 +248,27 @@ export const DEFAULT_SETTINGS = {
    */
   sankhyaOrderReminders: false,
   /**
+   * Reconferir no pedido o que o book e a consulta já resolveram (dono,
+   * 15/12/2026; docs/PURCHASE_ORDER.md, "Reconferência no pedido"):
+   * desligado por padrão. Desligado, o "NCM validado" do pedido fecha sozinho
+   * com o NCM que o produto trouxe do book (Mesa do NCM), e o "MOQ
+   * confirmado" e o "Prazo de produção confirmado" fecham sozinhos com o que
+   * o fornecedor respondeu (e negociou) na consulta. Ligado, voltam a ser
+   * conferidos no pedido: o NCM pela validação fiscal e o MOQ e o prazo pelo
+   * fornecedor.
+   */
+  orderRecheckNcm: false,
+  orderRecheckMoqLeadTime: false,
+  /**
+   * Despachante do pedido da consulta (dono, 16/12/2026; docs/INQUIRY_ORDER.md,
+   * seção 17): com um produto cujo nome tem um dos termos (um por linha, sem
+   * acento nem caixa), o pedido vai com o despachante da regra; sem nenhum,
+   * com o padrão. Códigos de parceiro do Sankhya.
+   */
+  inquiryBrokerTerms: DEFAULT_BROKER_TERMS,
+  inquiryBrokerMatchCode: "55418",
+  inquiryBrokerDefaultCode: "80",
+  /**
    * Lembretes ao cliente para confirmar a encomenda (dono, 22/11/2026;
    * docs/ORDER_TERMS.md, "Lembrete da confirmação"): um por dia, no job
    * diário, enquanto a encomenda espera o cliente; depois do último, o
@@ -294,6 +332,13 @@ export const DEFAULT_SETTINGS = {
    * no modo api), com o original a um toque.
    */
   autoTranslateScreens: true,
+  /**
+   * Treinamento liberado para os usuários (dono, 15/12/2026;
+   * docs/TRAINING.md, seção 7): cada login vê o curso do papel dele (e o que
+   * os administradores liberarem a mais). Desligado, só os administradores e
+   * o Well veem, em prévia.
+   */
+  trainingReleased: false,
   /*
    * Referências por IA na escolha do grupo (docs/SUPPLIER_REQUESTS.md,
    * "Referências por IA"): os três prompts padrão (editáveis em cada escolha)

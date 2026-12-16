@@ -10,16 +10,14 @@ withTempStore();
 
 const { getStore } = await import("@/lib/db");
 const { seedDemo } = await import("@/lib/seed");
-const { flattenNav, navFor, sidebarNav, isNavGroup } = await import(
-  "@/lib/nav"
-);
+const { flattenNav, navFor, sidebarNav, isNavGroup } =
+  await import("@/lib/nav");
 const { countByStep, flowStepsOf, stepId } = await import("@/lib/flow");
 const { attachAccess } = await import("@/lib/auth/access-cache");
 const { ROLE_SCREENS } = await import("@/lib/auth/screens");
 const { looseCounts, pathOfLink } = await import("@/lib/nav-badges");
-const { flowBookCasesFor, flowInquiryOrderCasesFor } = await import(
-  "@/lib/services/flow"
-);
+const { flowBookCasesFor, flowInquiryOrderCasesFor } =
+  await import("@/lib/services/flow");
 type User = import("@/lib/db").User;
 type NavEntry = import("@/lib/nav").NavEntry;
 
@@ -51,10 +49,12 @@ const kase = (kind: string, link: string, extra: object = {}) => ({
 
 describe("itens do menu com passo", () => {
   it("Consultas e Books do fornecedor contam pelo passo do fluxo", () => {
-    const links = flattenNav(navFor(withBooking({ role: "supplier" as const })));
-    expect(
-      links.find((l) => l.href === "/app/supplier-requests")?.step,
-    ).toBe("new-product/negotiations");
+    const links = flattenNav(
+      navFor(withBooking({ role: "supplier" as const })),
+    );
+    expect(links.find((l) => l.href === "/app/supplier-requests")?.step).toBe(
+      "new-product/negotiations",
+    );
     expect(links.find((l) => l.href === "/app/booking")?.step).toBe(
       "new-product/books",
     );
@@ -119,7 +119,9 @@ describe("itens do menu sem passo (pelo lugar onde se resolve)", () => {
   });
 
   it("fornecedor: o recebimento a confirmar conta na Conta corrente à vista", () => {
-    const shown = leaves(navFor({ role: "supplier" }, { partnerAccount: true }));
+    const shown = leaves(
+      navFor({ role: "supplier" }, { partnerAccount: true }),
+    );
     const counts = looseCounts(shown, [
       kase("confirm_receipt", "/app/account"),
     ]);
@@ -189,22 +191,26 @@ describe("casos do menu lidos do banco", () => {
       partnerId: supplierA.partyId,
       number: 501,
     });
-    const own = await lot({ status: "draft", number: 502, ownerUserId: admin.id });
+    const own = await lot({
+      status: "draft",
+      number: 502,
+      ownerUserId: admin.id,
+    });
     await lot({ status: "draft", number: 503, ownerUserId: "outro-login" });
 
     const partner = await flowBookCasesFor(supplierA);
     expect(partner.map((c) => c.link)).toEqual([`/app/booking/${mine.id}`]);
     expect(partner[0].kind).toBe("partner_book_preparing");
 
-    // O administrador supervisiona: o rascunho dele e o do parceiro sem dono.
+    // O administrador supervisiona: todos os rascunhos, também os de outro
+    // login (dono, 11/12/2026; antes, só os dele e os sem dono).
     const wellmix = await flowBookCasesFor(admin);
     expect(wellmix.map((c) => c.title).sort()).toEqual([
       "Book nº 501",
       "Book nº 502",
+      "Book nº 503",
     ]);
-    expect(wellmix.some((c) => c.link === `/app/booking/${own.id}`)).toBe(
-      true,
-    );
+    expect(wellmix.some((c) => c.link === `/app/booking/${own.id}`)).toBe(true);
   });
 
   it("Consulta: criar o pedido só com todos os itens decididos e cadastrados", async () => {

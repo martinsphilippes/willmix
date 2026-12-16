@@ -1,4 +1,5 @@
 import { parseNumberInput } from "@/lib/number-input";
+import { isNoPowerDetail } from "@/lib/booking-lots";
 
 /*
  * Cadastrar produto (dono, 26/11/2026; docs/PRODUCT_REGISTRATION.md): o
@@ -23,20 +24,20 @@ import { parseNumberInput } from "@/lib/number-input";
 /*
  * Ordem dos blocos (dono, 30/11/2026): Identificação (com o Grupo e a linha,
  * os códigos Wellmix e Sankhya e o código do item na fábrica), Medidas e
- * pesos (com as caixas master e inner), Características, Alimentação,
- * Certificações, Embalagem, Fiscal, Informações adicionais e Supplier e
- * Factory. "Situação" (descontinuado, solicita compra...) logo depois de
+ * pesos (com as caixas master e inner), Embalagem logo depois (dono,
+ * 11/12/2026), Características, Alimentação, Certificações, Fiscal,
+ * Informações adicionais e Supplier e Factory. "Situação" (descontinuado, solicita compra...) logo depois de
  * Características (dono, 30/11/2026). "group", "master" e "inner" saíram da tela:
  * os campos foram para Identificação e Medidas e pesos.
  */
 export const REGISTRATION_SECTIONS = [
   "identity",
   "measures",
+  "packing",
   "features",
   "status",
   "power",
   "certs",
-  "packing",
   "fiscal",
   "other",
   "supplier",
@@ -124,8 +125,19 @@ export interface RegistrationField {
   sendName?: boolean;
   /** Só no portal: nunca vai ao Sankhya. */
   portalOnly?: boolean;
+  /**
+   * Lido do Sankhya, não enviado (dono, 15/12/2026): a coluna da consulta de
+   * produto de onde vem o valor (o DUN-14 das caixas, EAN_CX e EAN_IN).
+   */
+  readFrom?: string;
   /** Sub-aba do produto (entidade) que recebe os códigos do campo "multi". */
   subEntity?: string;
+  /**
+   * Campo "multi" digitado em texto aberto (o Pantone; dono, 11/12/2026): a
+   * lista do Sankhya só sugere, e no envio o texto acha o código na lista ou
+   * vira um registro novo nela (`freeTextNames`, `pantoneKey`).
+   */
+  freeText?: boolean;
   /**
    * Vai ao Sankhya fora da TGFPRO (volume alternativo); o texto diz onde
    * ("" = não vai: o Sankhya calcula).
@@ -137,6 +149,12 @@ export interface RegistrationField {
    * semelhante nem enviado pelo formulário.
    */
   generated?: boolean;
+  /**
+   * Só no Relatório de inspeção (dono, 11/12/2026: as medidas da caixa
+   * master só existem lá): fora do formulário, do rascunho, dos obrigatórios
+   * e da completude. A validação do relatório leva ao cadastro e ao Sankhya.
+   */
+  inspectionOnly?: boolean;
   /**
    * Valor fixo, fora do formulário (dono, 30/11/2026: a unidade de venda e a
    * de compra vão sempre "UN - UNIDADE"): gravado e enviado sempre assim.
@@ -490,9 +508,12 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     ["Cores solicitadas", "COR SOLICITADA (TEXTO)"],
     { lookup: "color", subEntity: "AD_CORPROD" },
   ),
+  // Pantone em texto aberto (dono, 11/12/2026): é o código da cor, não uma
+  // escolha; a lista AD_PANTONES só sugere e ganha o que não tiver.
   f("pantone", "features", "multi", ["Pantone", "PANTONE"], {
     lookup: "pantone",
     subEntity: "AD_PANTONEPROD",
+    freeText: true,
   }),
   f("assortmentQty", "features", "int", ["Sortimento", "QTD SORTIMENTO"], {
     column: "AD_SORT",
@@ -614,60 +635,67 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     { column: "AD_QTDEEMBDISP", unit: "pcs" },
   ),
   // A embalagem individual vai em ALTURA/LARGURA/ESPESSURA; a peça sem
-  // embalagem, em AD_EMB* (técnico, 28/11/2026; antes ia trocado).
+  // embalagem, em AD_EMB* (técnico, 28/11/2026; antes ia trocado). Desde
+  // 15/12/2026 (dono), a embalagem só vem do Relatório de inspeção.
   f(
     "packHeight",
     "packing",
     "number",
     ["Altura", "ALTURA DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "ALTURA", unit: "m" },
+    { column: "ALTURA", unit: "m", inspectionOnly: true },
   ),
   f(
     "packWidth",
     "packing",
     "number",
     ["Largura", "LARGURA DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "LARGURA", unit: "m" },
+    { column: "LARGURA", unit: "m", inspectionOnly: true },
   ),
   f(
     "packDepth",
     "packing",
     "number",
     ["Espessura/Profundidade", "PROFUNDIDADE  DA EMBALAGEM INDIVIDUAL (M)"],
-    { column: "ESPESSURA", unit: "m" },
+    { column: "ESPESSURA", unit: "m", inspectionOnly: true },
   ),
   // DUN-14 das caixas (dono, 06/12/2026; docs/ORDER_SIGNATURE.md, 2e): o
   // código de barras da caixa master e da inner, que a folha do pedido
-  // mostra. Só no portal (o Sankhya ainda não tem o campo combinado).
+  // mostra. Não é digitado (dono, 11/12/2026): o Sankhya gera no cadastro e
+  // o portal guarda depois; aqui só mostrado, o do produto.
   f("dunMaster", "packing", "text", ["DUN-14 da caixa master"], {
     portalOnly: true,
+    readFrom: "EAN_CX",
+    generated: true,
     max: 14,
   }),
   f("dunInner", "packing", "text", ["DUN-14 da caixa inner"], {
     portalOnly: true,
+    readFrom: "EAN_IN / EAN_C1",
+    generated: true,
     max: 14,
   }),
-  // A peça: medidas e pesos.
+  // A peça: medidas e pesos. As três medidas são obrigatórias (dono,
+  // 15/12/2026): o portal calcula delas o M3 que o Sankhya exige.
   f(
     "height",
     "measures",
     "number",
     ["Altura Produto sem Embalagem (m)", "ALTURA DA PEÇA (M)"],
-    { column: "AD_EMBALTURA", unit: "m" },
+    { column: "AD_EMBALTURA", unit: "m", required: "sankhya" },
   ),
   f(
     "width",
     "measures",
     "number",
     ["Largura Produto sem Embalagem (m)", "LARGURA DA PEÇA (M)"],
-    { column: "AD_EMBLARGURA", unit: "m" },
+    { column: "AD_EMBLARGURA", unit: "m", required: "sankhya" },
   ),
   f(
     "depth",
     "measures",
     "number",
     ["Profundidade Produto sem Embalagem (m)", "PROFUNDIDADE DA PEÇA (M)"],
-    { column: "AD_EMBESPESSURA", unit: "m" },
+    { column: "AD_EMBESPESSURA", unit: "m", required: "sankhya" },
   ),
   f("netWeight", "measures", "number", ["Peso Líquido", "PESO LÍQUIDO (KG)"], {
     column: "PESOLIQ",
@@ -692,21 +720,33 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "measures",
     "number",
     ["Altura da Master", "ALTURA DA MASTER (M)"],
-    { unit: "m", target: "TGFVOA.AD_ALTURA (CX)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_ALTURA (CX)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "masterWidth",
     "measures",
     "number",
     ["Largura da Master", "LARGURA DA MASTER (M)"],
-    { unit: "m", target: "TGFVOA.AD_LARGURA (CX)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_LARGURA (CX)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "masterDepth",
     "measures",
     "number",
     ["Profundidade da Master", "PROFUNDIDADE DA MASTER (M)"],
-    { unit: "m", target: "TGFVOA.AD_ESPESSURA (CX)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_ESPESSURA (CX)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "innerQty",
@@ -720,21 +760,33 @@ export const REGISTRATION_FIELDS: readonly RegistrationField[] = [
     "measures",
     "number",
     ["Altura da Inner", "ALTURA DA INNER (M)"],
-    { unit: "m", target: "TGFVOA.AD_ALTURA (IN)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_ALTURA (IN)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "innerWidth",
     "measures",
     "number",
     ["Largura da Inner", "LARGURA DA INNER (M)"],
-    { unit: "m", target: "TGFVOA.AD_LARGURA (IN)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_LARGURA (IN)",
+      inspectionOnly: true,
+    },
   ),
   f(
     "innerDepth",
     "measures",
     "number",
     ["Profundidade da Inner", "PROFUNDIDADE DA INNER (M)"],
-    { unit: "m", target: "TGFVOA.AD_ESPESSURA (IN)" },
+    {
+      unit: "m",
+      target: "TGFVOA.AD_ESPESSURA (IN)",
+      inspectionOnly: true,
+    },
   ),
   // Fiscal.
   f("ncm", "fiscal", "text", ["NCM"], {
@@ -781,8 +833,9 @@ export const fixedName = (value: string) => FIXED_NAMES[value] ?? value;
 export function cleanValues(raw: Record<string, unknown>): RegistrationValues {
   const out: RegistrationValues = {};
   for (const field of REGISTRATION_FIELDS) {
-    // O gerado (SKU) não é guardado no rascunho: vem do produto.
-    if (field.generated) continue;
+    // O gerado (SKU, DUN-14) não é guardado no rascunho: vem do produto. O
+    // do Relatório de inspeção (medidas da master) também não.
+    if (field.generated || field.inspectionOnly) continue;
     // Fixo (unidades): sempre o mesmo, digite-se o que for.
     if (field.fixed) {
       out[field.id] = field.fixed;
@@ -866,6 +919,38 @@ export function labelKey(value: string): string {
     .toUpperCase()
     .replace(/\(S\/N\)|\(M\)|\(KG\)|\(M³\)|\(M3\)/g, "")
     .replace(/[^A-Z0-9]/g, "");
+}
+
+/**
+ * Chave do Pantone para comparar (dono, 11/12/2026): sem acento, espaço,
+ * pontuação e o prefixo "PANTONE": "Pantone 286 C" = "286C" = "286 c".
+ */
+export function pantoneKey(value: string): string {
+  return labelKey(value).replace(/^PANTONE/, "");
+}
+
+/** Maior texto de um Pantone gravado na lista do Sankhya. */
+export const FREE_TEXT_NAME_MAX = 100;
+
+/**
+ * Os nomes digitados num campo de texto aberto (o Pantone): vários
+ * separados por vírgula, ponto e vírgula ou "|", em maiúsculas como a
+ * lista do Sankhya, sem repetir. "+" e "/" ficam (um Pantone composto,
+ * "231C+4975C", é um registro só na lista).
+ */
+export function freeTextNames(text: string | undefined): string[] {
+  const out = new Map<string, string>();
+  for (const part of (text ?? "").split(/[|,;]/)) {
+    const name = part
+      .replace(/\s+/g, " ")
+      .trim()
+      .toUpperCase()
+      .slice(0, FREE_TEXT_NAME_MAX)
+      .trim();
+    const key = pantoneKey(name);
+    if (key && !out.has(key)) out.set(key, name);
+  }
+  return [...out.values()];
 }
 
 /** Coluna válida da TGFPRO (letras, números e "_"). */
@@ -1018,12 +1103,6 @@ export function invalidFields(values: RegistrationValues): string[] {
 export const REQUIRED_IF: Readonly<
   Record<string, { field: string; equals?: string }>
 > = {
-  masterHeight: { field: "masterQty" },
-  masterWidth: { field: "masterQty" },
-  masterDepth: { field: "masterQty" },
-  innerHeight: { field: "innerQty" },
-  innerWidth: { field: "innerQty" },
-  innerDepth: { field: "innerQty" },
   batteryType: { field: "powerType" },
   batteryQty: { field: "powerType" },
   accessoryBatteryType: { field: "accessoryPowerType" },
@@ -1184,10 +1263,14 @@ export interface RegistrationSource {
   material: string | null;
   colors: string | null;
   variation: string | null;
+  /** Pantone da variação digitado na Seleção (dono, 11/12/2026). */
+  pantone?: string | null;
   capacityMl: number | null;
   powerDetail: string | null;
   packageType: string | null;
   piecesPerPackage: number | null;
+  /** Peças no display, da Seleção (dono, 11/12/2026). */
+  piecesPerDisplay?: number | null;
   lengthCm: number | null;
   widthCm: number | null;
   heightCm: number | null;
@@ -1245,13 +1328,18 @@ export function prefillValues(source: RegistrationSource): RegistrationValues {
     // Listas do Sankhya: o nome do processo; o código, a lista acha por ele.
     [nameKey("composition")]: source.material ?? undefined,
     [nameKey("requestedColor")]: source.variation ?? source.colors ?? undefined,
+    [nameKey("pantone")]: source.pantone ?? undefined,
     capacity:
       source.capacityMl === null || source.capacityMl === undefined
         ? undefined
         : `${shown(source.capacityMl)}ML`,
-    powerType: source.powerDetail ?? undefined,
+    // "N/A", "Não"... no book: sem energia, não é tipo de alimentação.
+    powerType: isNoPowerDetail(source.powerDetail)
+      ? undefined
+      : (source.powerDetail ?? undefined),
     [nameKey("packageType")]: source.packageType ?? undefined,
     piecesPerPackage: shown(source.piecesPerPackage, 0),
+    piecesPerDisplay: shown(source.piecesPerDisplay ?? null, 0),
     height: shown(meters(source.heightCm)),
     width: shown(meters(source.widthCm)),
     depth: shown(meters(source.lengthCm)),
@@ -1314,19 +1402,30 @@ export function matchMultiNames(
     const options = lists[field.lookup]?.options ?? [];
     if (!options.length) continue;
     const byName = new Map(options.map((o) => [labelKey(o.name), o]));
-    const whole = byName.get(labelKey(name));
+    // Pantone digitado na Seleção sem a palavra "Pantone" ("286 C") acha
+    // "PANTONE 286 C" na lista, e o contrário também (dono, 11/12/2026).
+    if (field.lookup === "pantone")
+      for (const o of options) {
+        const bare = pantoneKey(o.name);
+        if (bare && !byName.has(bare)) byName.set(bare, o);
+      }
+    const lookupKey = (text: string) =>
+      field.lookup === "pantone" ? pantoneKey(text) : labelKey(text);
+    const whole = byName.get(lookupKey(name)) ?? byName.get(labelKey(name));
     const hits = whole
       ? [whole]
       : name
           .split(/[|,;/+]/)
-          .map((part) => byName.get(labelKey(part)))
+          .map((part) => byName.get(lookupKey(part)))
           .filter((o): o is { code: string; name: string } => !!o);
     if (!hits.length) continue;
     const unique = [...new Map(hits.map((o) => [o.code, o])).values()];
     out[field.id] = unique.map((o) => o.code).join(",");
-    out[nameKey(field.id)] = unique
-      .map((o) => o.name)
-      .join(MULTI_NAME_SEPARATOR);
+    // O texto aberto (Pantone) fica como foi digitado.
+    if (!field.freeText)
+      out[nameKey(field.id)] = unique
+        .map((o) => o.name)
+        .join(MULTI_NAME_SEPARATOR);
   }
   return out;
 }
@@ -1372,19 +1471,15 @@ const numberOf = (values: RegistrationValues, id: string): number | null => {
 };
 
 /**
- * M3 de uma peça (TGFPRO.M3, obrigatório com o peso bruto): o volume da
- * caixa master (altura × largura × profundidade) dividido pelas peças dela;
- * sem a master, o volume da embalagem individual. O CBM não é digitado
- * (dono, 29/11/2026): o Sankhya calcula o da caixa.
+ * M3 de uma peça (TGFPRO.M3, obrigatório com o peso bruto): altura ×
+ * largura × profundidade da peça (dono, 15/12/2026: o portal calcula; as
+ * medidas da embalagem e das caixas só vêm do Relatório de inspeção). O CBM
+ * não é digitado (dono, 29/11/2026): o Sankhya calcula o da caixa.
  */
 export function productM3(values: RegistrationValues): number | null {
   const n = (id: string) => numberOf(values, id);
-  const qty = n("masterQty");
-  const [h, w, d] = [n("masterHeight"), n("masterWidth"), n("masterDepth")];
-  const box = h && w && d ? h * w * d : null;
-  if (box && qty) return Math.round((box / qty) * 1e6) / 1e6;
-  const [ph, pw, pd] = [n("packHeight"), n("packWidth"), n("packDepth")];
-  return ph && pw && pd ? Math.round(ph * pw * pd * 1e6) / 1e6 : null;
+  const [h, w, d] = [n("height"), n("width"), n("depth")];
+  return h && w && d ? Math.round(h * w * d * 1e6) / 1e6 : null;
 }
 
 export interface VolumePayload {
@@ -1396,7 +1491,7 @@ export interface VolumePayload {
 /**
  * As caixas do produto como volumes alternativos (TGFVOA): a inner primeiro
  * e a master por último (o Sankhya grava no produto o M3 da última). Caixa
- * com as peças e sem as três medidas não vai: fica em `incomplete`. O M3 da
+ * sem as três medidas não vai (nasce pela inspeção; `incomplete` fica vazio). O M3 da
  * caixa o Sankhya calcula.
  */
 export function volumePayloads(values: RegistrationValues): {
@@ -1414,14 +1509,10 @@ export function volumePayloads(values: RegistrationValues): {
     const dims = ["Height", "Width", "Depth"].map((x) =>
       numberOf(values, `${prefix}${x}`),
     );
-    if (dims.some((x) => !x)) {
-      incomplete.push(
-        ...["Height", "Width", "Depth"]
-          .filter((_, i) => !dims[i])
-          .map((x) => `${prefix}${x}`),
-      );
-      continue;
-    }
+    // As caixas nascem no Sankhya pelo Relatório de inspeção (a master desde
+    // 11/12/2026 e a inner desde 15/12/2026, dono: as medidas delas só
+    // existem lá; syncProductCartons).
+    if (dims.some((x) => !x)) continue;
     volumes.push({
       unit,
       values: {
@@ -1717,7 +1808,7 @@ export function similarCandidates(
 ): string[] {
   const defaults = registrationDefaults();
   return REGISTRATION_FIELDS.filter((field) => {
-    if (field.generated) return false;
+    if (field.generated || field.inspectionOnly) return false;
     // O que o processo trouxe só pelo nome (o material do book) também conta.
     const own =
       prefill[field.id] ||
@@ -1778,7 +1869,8 @@ export function registrationCompleteness(
   values: RegistrationValues,
 ): RegistrationCompleteness {
   const counted = REGISTRATION_FIELDS.filter(
-    (x) => x.type !== "yesno" && !x.generated && !x.memorial,
+    (x) =>
+      x.type !== "yesno" && !x.generated && !x.memorial && !x.inspectionOnly,
   );
   const missing = counted.filter((x) => !values[x.id]?.trim()).map((x) => x.id);
   const total = counted.length;
@@ -1790,4 +1882,76 @@ export function registrationCompleteness(
     missingRequired: missingRequired(values, "sankhya"),
     missing,
   };
+}
+
+/* ------------------------------------------------------------------------ */
+/* Produto pai e produtos filhos (variações; dono, 11/12/2026)               */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Os campos de cada variação no cadastro pelo produto pai: o resto do
+ * formulário é um só (o do pai) e vai igual para todos os filhos.
+ */
+export const VARIANT_FIELDS = ["requestedColor", "pantone"] as const;
+
+/** O nome do campo de uma variação no formulário (`f.var.<id>.<campo>`). */
+export const variantFieldId = (requestId: string, fieldId: string) =>
+  `var.${requestId}.${fieldId}`;
+
+/**
+ * A descrição do filho: a do pai com a variação no fim ("CANECA - AZUL"),
+ * a menos que já a tenha.
+ */
+export function variationDescription(
+  description: string | null | undefined,
+  variation: string | null | undefined,
+  max = 100,
+): string | undefined {
+  const base = description?.trim();
+  const v = variation?.trim();
+  if (!base) return base || undefined;
+  if (!v || labelKey(base).includes(labelKey(v))) return base.slice(0, max);
+  const tail = ` - ${v}`;
+  return `${base.slice(0, Math.max(1, max - tail.length)).trim()}${tail}`;
+}
+
+/** A descrição do pai: sem a variação do filho por onde se abriu, no fim. */
+export function parentDescription(
+  description: string | null | undefined,
+  variation: string | null | undefined,
+): string | undefined {
+  const base = description?.trim();
+  const v = variation?.trim();
+  if (!base || !v) return base || undefined;
+  for (const sep of [" - ", " · ", " "]) {
+    const tail = `${sep}${v}`;
+    if (
+      base.length > tail.length &&
+      base.slice(-tail.length).toLocaleLowerCase("pt-BR") ===
+        tail.toLocaleLowerCase("pt-BR")
+    )
+      return base.slice(0, -tail.length).trim();
+  }
+  return base;
+}
+
+/**
+ * Os valores de um filho: os do pai (o formulário), com a cor solicitada e o
+ * Pantone da variação (`var.<id>.<campo>` e `var.<id>.<campo>:name`).
+ */
+export function childValues(
+  base: RegistrationValues,
+  raw: Record<string, string>,
+  requestId: string,
+): RegistrationValues {
+  const out: Record<string, string> = { ...base };
+  for (const id of VARIANT_FIELDS) {
+    delete out[id];
+    delete out[nameKey(id)];
+    const key = variantFieldId(requestId, id);
+    if (typeof raw[key] === "string") out[id] = raw[key];
+    if (typeof raw[nameKey(key)] === "string")
+      out[nameKey(id)] = raw[nameKey(key)];
+  }
+  return cleanValues(out);
 }

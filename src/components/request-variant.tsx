@@ -18,7 +18,9 @@ export function variantText(
     variant.units > 1
       ? t("packing.option.pack", { n: variant.units })
       : t("packing.option.unit");
-  return variant.variation ? `${variant.variation} · ${pack}` : pack;
+  // O Pantone da Seleção ao lado da variação (dono, 11/12/2026).
+  const pantone = variant.pantone ? ` (Pantone ${variant.pantone})` : "";
+  return variant.variation ? `${variant.variation}${pantone} · ${pack}` : pack;
 }
 
 /**

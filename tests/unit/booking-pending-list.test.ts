@@ -32,6 +32,7 @@ const complete = {
   packageType: "color box",
   material: "glass",
   moq: 1000,
+  powerDetail: "USB",
   ncm: "7013.37.00",
 };
 

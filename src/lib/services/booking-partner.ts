@@ -18,6 +18,7 @@ import {
   bookingLotPreparing,
   isBookingPartner,
   bookingItemPatch,
+  itemsWithoutVideo,
   type BookingItemField,
 } from "@/lib/booking-lots";
 import { listByIds } from "@/lib/db/lookup";
@@ -138,6 +139,8 @@ export type PartnerBookingItem = Pick<
    */
   photoDocumentId?: string | null;
   cardDocumentId?: string | null;
+  /** Vídeo do item (dono, 10/12/2026; docs/BOOKING.md, "Vídeo do item"). */
+  videoDocumentId?: string | null;
   /**
    * Capacidade (ml) da tabela de consulta. Item com tamanho em texto ("A4")
    * e mililitros ao mesmo tempo (porta-retrato com "0,5 ml": provável erro
@@ -306,6 +309,8 @@ export async function getPartnerBookingLot(
   manufacturer: string | null;
   /** Nº da loja da planilha, quando diferente do digitado. */
   sheetStore: string | null;
+  /** O book exige o vídeo de cada item (dono, 10/12/2026). */
+  videoRequired: boolean;
 } | null> {
   assertPartnerBooking(user);
   const store = getStore();
@@ -356,8 +361,11 @@ export async function getPartnerBookingLot(
   const chosen = await chosenBookingItemIds(
     items.filter((i) => i.workedAt).map((i) => i.id),
   );
+  const { bookVideoRequiredOf } = await import("./booking-lots");
   return {
     lot: { ...lotView(lot), worked: workedShare(items) },
+    // Vídeo de cada item exigido neste book (dono, 10/12/2026).
+    videoRequired: await bookVideoRequiredOf(lot),
     items: items
       .sort((a, b) => a.position - b.position)
       .map((i) => ({
@@ -373,6 +381,7 @@ export async function getPartnerBookingLot(
         // O parceiro vê as fotos dos itens dos books dele (dono, 16/11/2026).
         photoDocumentId: i.photoDocumentId ?? null,
         cardDocumentId: i.cardDocumentId ?? null,
+        videoDocumentId: i.videoDocumentId ?? null,
         capacityMlShown: capacityShown(i),
       })),
     partnerName: nameOf(lot.partnerId),
@@ -507,6 +516,23 @@ export async function setPartnerBookingItemField(
 }
 
 /**
+ * Vídeo do item pelo parceiro, enquanto ele confere a planilha (dono,
+ * 10/12/2026; docs/BOOKING.md, "Vídeo do item"). Nulo tira o vídeo.
+ */
+export async function setPartnerBookingItemVideo(
+  user: User,
+  itemId: string,
+  source: import("./booking-lots").BookingItemVideoSource | null,
+): Promise<void> {
+  assertPartnerBooking(user);
+  const item = await getStore().get("booking_items", itemId);
+  if (!item) throw new PartnerBookingError("not_found");
+  const lot = await ownPreparingLot(user, item.lotId);
+  const { storeBookingItemVideo } = await import("./booking-lots");
+  await storeBookingItemVideo(user, lot, item, source);
+}
+
+/**
  * Preenchimento em massa do parceiro (dono, 16/11/2026): os valores
  * digitados acima das colunas vão para os itens marcados, com as regras da
  * célula (só o booking dele e só antes de enviar).
@@ -549,6 +575,16 @@ export async function sendPartnerBooking(
   );
   if (mixed.length)
     throw new PartnerBookingError("booking_manufacturer_mismatch");
+  // Vídeo obrigatório (dono, 10/12/2026): com a chave ligada antes de o book
+  // subir, cada item vai com o vídeo; sem ele, o book não é enviado.
+  const { bookVideoRequiredOf } = await import("./booking-lots");
+  if (
+    (await bookVideoRequiredOf(lot)) &&
+    itemsWithoutVideo(
+      await getStore().list("booking_items", { filter: { lotId: lot.id } }),
+    )
+  )
+    throw new PartnerBookingError("booking_video_required");
   const sent = await releasePreparingLot(user, lot.id);
   const { notify } = await import("./notifications");
   await notify(

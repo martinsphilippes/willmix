@@ -29,6 +29,7 @@ import {
   applySimilar,
   cleanValues,
   layoutCodeOnly,
+  freeTextNames,
   matchMultiNames,
   normalizeOptions,
   MULTI_NAME_SEPARATOR,
@@ -58,6 +59,10 @@ import {
   registrationState,
   resolveColumns,
   sankhyaPayload,
+  childValues,
+  registrationField,
+  variationDescription,
+  VARIANT_FIELDS,
   type ColumnResolution,
   type ProductDictionary,
   type RegistrationSource,
@@ -414,6 +419,12 @@ export interface RegistrationInquiryRow {
   late: boolean;
   /** A próxima ação mais urgente e em quantos produtos. */
   nextAction: { kind: RegistrationNextAction; n: number } | null;
+  /**
+   * O produto onde fazer a próxima ação (o de prazo mais curto entre os que
+   * a têm): o botão da coluna Próxima ação leva direto a ele (dono,
+   * 15/12/2026).
+   */
+  nextRequestId: string | null;
 }
 
 /**
@@ -464,6 +475,10 @@ export function registrationInquiries(
         if (a) actions.set(a, (actions.get(a) ?? 0) + 1);
       }
       const next = NEXT_ACTION_ORDER.find((a) => actions.has(a));
+      const nextRow = next
+        ? (dated.find((r) => registrationNextAction(r) === next) ??
+          open.find((r) => registrationNextAction(r) === next))
+        : undefined;
       const t = totals.get(key) ?? { total: list.length, done: 0 };
       return {
         key,
@@ -486,6 +501,7 @@ export function registrationInquiries(
         dueAt: dated[0]?.dueAt ?? null,
         late: open.some((r) => r.late),
         nextAction: next ? { kind: next, n: actions.get(next)! } : null,
+        nextRequestId: nextRow?.request.id ?? null,
       };
     })
     .sort((a, b) => b.number - a.number);
@@ -729,6 +745,12 @@ export interface RegistrationContext {
    * (dono, 10/12/2026).
    */
   artDocumentId: string | null;
+  /**
+   * O vídeo do item do book (dono, 11/12/2026): ao lado da arte; quem
+   * cadastra precisa assisti-lo inteiro (`videoWatched`).
+   */
+  videoDocumentId: string | null;
+  videoWatched: boolean;
   /** Listas do Sankhya (linha, embalagem, unidades, marcas, país). */
   lookups: RegistrationLookups;
   lookupSources: Partial<Record<ListKind, string>>;
@@ -754,6 +776,24 @@ export interface RegistrationContext {
   chat: RegistrationChatMessage[];
   /** O GP sem a tela Cadastrar produto: só consulta e conversa. */
   readOnly: boolean;
+  /**
+   * Produto pai com as variações (dono, 11/12/2026): os filhos (um por
+   * variação, este incluído) quando o item da consulta tem mais de uma;
+   * nulo no produto sem variações.
+   */
+  variants: RegistrationVariantRow[] | null;
+}
+
+/** Um produto filho (uma variação) no cadastro pelo produto pai. */
+export interface RegistrationVariantRow {
+  request: SupplierRequest;
+  product: Product | null;
+  state: RegistrationState;
+  variation: string;
+  /** O Pantone digitado na Seleção. */
+  selectionPantone: string | null;
+  /** Só a cor solicitada e o Pantone (códigos e nomes), já achados na lista. */
+  values: RegistrationValues;
 }
 
 /** De onde veio o GP do cabeçalho. */
@@ -815,10 +855,15 @@ async function prefillSource(
     material: it.material,
     colors: it.colorAssortment,
     variation: variant?.variation ?? null,
+    pantone: variant?.pantone ?? null,
     capacityMl: it.capacityMl,
     powerDetail: it.powerDetail,
     packageType: it.packageType,
-    piecesPerPackage: variant && variant.units > 1 ? variant.units : null,
+    // A embalagem escolhida na Seleção (dono, 11/12/2026: já registrada lá);
+    // a unitária é 1 peça.
+    piecesPerPackage: variant ? Math.max(1, variant.units) : null,
+    // Peças no display, registradas na Seleção (dono, 11/12/2026).
+    piecesPerDisplay: variant?.display ?? null,
     lengthCm: it.lengthCm,
     widthCm: it.widthCm,
     heightCm: it.heightCm,
@@ -1101,6 +1146,11 @@ function withGenerated(
   if (product?.sankhyaCode && product.sku) out.supplierRef = product.sku;
   // Código Sankhya (dono, 30/11/2026): o CODPROD do produto, só mostrado.
   if (product?.sankhyaCode) out.sankhyaCode = product.sankhyaCode;
+  // DUN-14 das caixas (dono, 11/12/2026): o Sankhya gera; o do produto.
+  delete out.dunMaster;
+  delete out.dunInner;
+  if (product?.dun14Master) out.dunMaster = product.dun14Master;
+  if (product?.dun14Inner) out.dunInner = product.dun14Inner;
   // Unidades fixas em "UN - UNIDADE" (dono, 30/11/2026).
   for (const field of REGISTRATION_FIELDS)
     if (field.fixed) {
@@ -1108,6 +1158,83 @@ function withGenerated(
       out[nameKey(field.id)] = fixedName(field.fixed);
     }
   return out;
+}
+
+/**
+ * Os filhos do mesmo produto pai (dono, 11/12/2026): as solicitações
+ * aprovadas da mesma consulta, do mesmo item do book e da mesma embalagem,
+ * uma por variação. Nulo com menos de duas (o produto sem variações).
+ */
+export async function variantFamily(
+  request: SupplierRequest,
+): Promise<SupplierRequest[] | null> {
+  const variation = request.variant?.variation;
+  if (!request.bookingItemId || !variation) return null;
+  const units = request.variant?.units ?? 1;
+  const key = registrationInquiryKey(request);
+  const all = await getStore()
+    .list("supplier_requests", {
+      filter: { bookingItemId: request.bookingItemId },
+    })
+    .catch(() => [] as SupplierRequest[]);
+  const seen = new Set<string>();
+  const family = all
+    .filter(
+      (r) =>
+        listed(r) &&
+        registrationInquiryKey(r) === key &&
+        !!r.variant?.variation &&
+        (r.variant.units ?? 1) === units,
+    )
+    .sort((a, b) => a.number - b.number || a.id.localeCompare(b.id))
+    .filter((r) => {
+      const k = r.variant!.variation!.toLocaleLowerCase("pt-BR");
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  if (!family.some((r) => r.id === request.id)) family.unshift(request);
+  return family.length >= 2 ? family : null;
+}
+
+/** A cor solicitada e o Pantone de cada filho, achados nas listas do Sankhya. */
+async function variantRows(
+  family: SupplierRequest[],
+  lists: RegistrationLookups["lists"],
+): Promise<RegistrationVariantRow[]> {
+  const store = getStore();
+  const ids = family.map((r) => r.productId).filter(Boolean) as string[];
+  const products = ids.length
+    ? await store.list("products", { filter: { id: ids } })
+    : [];
+  const productOf = new Map(products.map((p) => [p.id, p]));
+  return family.map((r) => {
+    const product = r.productId ? (productOf.get(r.productId) ?? null) : null;
+    const own = r.registration?.values ?? {};
+    const variation = r.variant?.variation ?? "";
+    const selectionPantone = r.variant?.pantone ?? null;
+    const raw: Record<string, string> = {};
+    const fallback: Record<string, string | null> = {
+      requestedColor: variation || null,
+      pantone: selectionPantone,
+    };
+    for (const id of VARIANT_FIELDS) {
+      if (own[id]) raw[id] = own[id];
+      const name = own[nameKey(id)] || fallback[id];
+      if (name) raw[nameKey(id)] = name;
+    }
+    return {
+      request: r,
+      product,
+      state: registrationState({
+        productId: r.productId ?? null,
+        sankhyaCode: product?.sankhyaCode ?? null,
+      }),
+      variation,
+      selectionPantone,
+      values: matchMultiNames(cleanValues(raw), lists),
+    };
+  });
 }
 
 export async function registrationContext(
@@ -1230,9 +1357,18 @@ export async function registrationContext(
     }),
     photoDocumentIds: [...new Set(photos)].slice(0, 12),
     artDocumentId: request.variant?.artDocumentId ?? null,
+    videoDocumentId: item?.videoDocumentId ?? null,
+    videoWatched: item?.videoDocumentId
+      ? await import("./video-watch").then((m) =>
+          m.hasWatchedVideo(user.id, item.videoDocumentId!),
+        )
+      : false,
     manager,
     chat: request.registrationChat ?? [],
     readOnly: !registers,
+    variants: await variantFamily(request).then((family) =>
+      family ? variantRows(family, lookups.lists) : null,
+    ),
   };
 }
 
@@ -1287,14 +1423,21 @@ export async function saveRegistrationDraft(
   user: User,
   requestId: string,
   raw: Record<string, string>,
+  options: { family?: boolean } = {},
 ): Promise<void> {
   assertRegistration(user);
   const request = await approvedRequest(requestId);
-  await saveValues(
-    user,
-    request,
-    cleanValues(await forcedManager(request, raw)),
-  );
+  const forced = await forcedManager(request, raw);
+  const family = options.family ? await variantFamily(request) : null;
+  if (!family) {
+    await saveValues(user, request, cleanValues(forced));
+    return;
+  }
+  // Pelo produto pai (dono, 11/12/2026): o mesmo formulário em cada filho,
+  // com a cor solicitada e o Pantone dele.
+  const base = cleanValues(forced);
+  for (const sibling of family)
+    await saveValues(user, sibling, childValues(base, forced, sibling.id));
 }
 
 export type SendOutcome = "done" | "error" | "off";
@@ -1374,6 +1517,15 @@ export async function registerProduct(
   const request = await approvedRequest(requestId);
   if (request.productId)
     throw new ProductRegistrationError("request_product_exists");
+  // O vídeo do item, quando houver, assistido inteiro por quem cadastra
+  // (dono, 11/12/2026; docs/PRODUCT_REGISTRATION.md, "Vídeo do item").
+  {
+    const { hasWatchedVideo, requestVideoDocumentId } =
+      await import("./video-watch");
+    const videoId = await requestVideoDocumentId(request);
+    if (videoId && !(await hasWatchedVideo(user.id, videoId)))
+      throw new ProductRegistrationError("registration_video_unwatched");
+  }
   const values = checked(await forcedManager(request, raw));
   const missing = missingRequired(values, "portal");
   if (missing.length)
@@ -1437,6 +1589,102 @@ export async function sendRegistration(
   }
   const product = await applyToProduct(user, base, values, request);
   return sendNow(user, request, product, values);
+}
+
+/** O pior dos envios: erro, depois desligado, depois feito. */
+const worstOutcome = (list: SendOutcome[]): SendOutcome =>
+  list.includes("error") ? "error" : list.includes("off") ? "off" : "done";
+
+/**
+ * Cadastra pelo produto pai (dono, 11/12/2026): um formulário só, e cada
+ * variação vira um produto filho no portal e no Sankhya, com a descrição do
+ * pai e a variação no fim, a cor solicitada e o Pantone dela. O filho que
+ * já tem produto é alterado (o mesmo "Enviar ao Sankhya"); os outros são
+ * incluídos. Um envio que falha não desfaz os outros.
+ */
+export async function registerFamily(
+  user: User,
+  requestId: string,
+  raw: Record<string, string>,
+  itemIds: string[],
+): Promise<{ send: SendOutcome; created: number }> {
+  assertRegistration(user);
+  const store = getStore();
+  const request = await approvedRequest(requestId);
+  const family = await variantFamily(request);
+  if (!family)
+    throw new ProductRegistrationError("registration_family_missing");
+  // O vídeo do item vale também para o pai: os filhos são do mesmo item
+  // do book (dono, 11/12/2026; "Vídeo do item").
+  if (family.some((r) => !r.productId)) {
+    const { hasWatchedVideo, requestVideoDocumentId } =
+      await import("./video-watch");
+    const videoId = await requestVideoDocumentId(request);
+    if (videoId && !(await hasWatchedVideo(user.id, videoId)))
+      throw new ProductRegistrationError("registration_video_unwatched");
+  }
+  const forced = await forcedManager(request, raw);
+  const base = checked(forced);
+  const missing = missingRequired(base, "portal");
+  if (missing.length)
+    throw new ProductRegistrationError(
+      "registration_required",
+      missing.map((id) => `f.${id}`),
+    );
+  if (await sankhyaSendOn()) {
+    const lacking = missingRequired(base, "sankhya").filter(
+      (id) => !(VARIANT_FIELDS as readonly string[]).includes(id),
+    );
+    if (lacking.length)
+      throw new ProductRegistrationError(
+        "registration_sankhya_required",
+        lacking.map((id) => `f.${id}`),
+      );
+  }
+  const { line } = await lineForGroup(base.group);
+  const { createProductFromRequest } =
+    await import("./supplier-request-product");
+  const max = registrationField("descrPt")?.max ?? 100;
+  const siblings = family
+    .map((r) => r.productId)
+    .filter((id): id is string => !!id);
+  const outcomes: SendOutcome[] = [];
+  let created = 0;
+  for (const member of family) {
+    const current = (await store.get("supplier_requests", member.id)) ?? member;
+    const own = childValues(base, forced, member.id);
+    const named: RegistrationValues = { ...own };
+    const descr = variationDescription(
+      own.descrPt,
+      current.variant?.variation,
+      max,
+    );
+    if (descr) named.descrPt = descr;
+    let product: Product;
+    if (!current.productId) {
+      const fresh = await createProductFromRequest(
+        user,
+        current.id,
+        { name: named.descrPt ?? "", lineId: line.id, itemIds },
+        { access: "registration", siblingProductIds: siblings },
+      );
+      siblings.push(fresh.id);
+      created++;
+      product = await applyToProduct(user, fresh, named, current);
+    } else {
+      const existing = await store.get("products", current.productId);
+      if (!existing)
+        throw new ProductRegistrationError("request_product_not_found");
+      const onLine =
+        existing.lineId !== line.id
+          ? await store.update("products", existing.id, { lineId: line.id })
+          : existing;
+      product = await applyToProduct(user, onLine, named, current);
+    }
+    const again = (await store.get("supplier_requests", current.id)) ?? current;
+    outcomes.push(await sendNow(user, again, product, named, own));
+  }
+  return { send: worstOutcome(outcomes), created };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1824,11 +2072,13 @@ async function sendVolumes(
  */
 async function sendSubTabs(
   code: string,
-  values: RegistrationValues,
+  formValues: RegistrationValues,
   isNew: boolean,
+  user: User | null = null,
 ): Promise<string> {
   const { datasetSave, datasetRemove, executeQuery } =
     await import("@/lib/integrations/sankhya-client");
+  const { values, created } = await resolveFreeText(formValues, user);
   let added = 0;
   let removed = 0;
   for (const tab of subTabCodes(values)) {
@@ -1859,8 +2109,39 @@ async function sendSubTabs(
       removed++;
     }
   }
-  if (!added && !removed) return "";
-  return `sub-abas: ${added} incluídos${removed ? `, ${removed} tirados` : ""}`;
+  const news = created.length
+    ? `; Pantone novo no Sankhya: ${created.join(", ")}`
+    : "";
+  if (!added && !removed) return news.slice(2);
+  return `sub-abas: ${added} incluídos${removed ? `, ${removed} tirados` : ""}${news}`;
+}
+
+/**
+ * Os campos de texto aberto (o Pantone; dono, 11/12/2026) viram códigos da
+ * lista do Sankhya no envio: o texto digitado acha o código, e o que não
+ * existir é incluído na lista (`ensurePantone`). Sem texto, ficam os
+ * códigos que já estavam (rascunho antigo ou semelhante).
+ */
+async function resolveFreeText(
+  values: RegistrationValues,
+  user: User | null,
+): Promise<{ values: RegistrationValues; created: string[] }> {
+  const out = { ...values };
+  const created: string[] = [];
+  for (const field of REGISTRATION_FIELDS) {
+    if (!field.freeText || field.lookup !== "pantone") continue;
+    const typed = out[nameKey(field.id)];
+    if (!typed?.trim()) continue;
+    const { ensurePantone } = await import("./sankhya-registry");
+    const codes: string[] = [];
+    for (const name of freeTextNames(typed)) {
+      const option = await ensurePantone(user, name);
+      if (option.created) created.push(`${option.code} ${option.name}`);
+      codes.push(option.code);
+    }
+    out[field.id] = [...new Set(codes)].join(",");
+  }
+  return { values: out, created };
 }
 
 /**
@@ -1879,6 +2160,8 @@ async function sendNow(
   request: SupplierRequest,
   product: Product,
   values: RegistrationValues,
+  /** O que fica no rascunho, quando não é o que vai (o filho: sem a variação na descrição). */
+  saved: RegistrationValues = values,
 ): Promise<SendOutcome> {
   const store = getStore();
   const { getSankhyaErpSettings, getSankhyaConfigStatus, syncedStamp } =
@@ -1895,10 +2178,16 @@ async function sendNow(
   // execução no Sankhya desligada (Configurações → Sankhya → Processos): o
   // cadastro fica gravado no portal, sem envio.
   const configured = !!credentials.config;
-  if (!configured || !erp.ordersEnabled) {
-    await saveValues(user, request, values, {
+  // A cópia de teste só do portal nunca vai ao Sankhya (dono, 15/12/2026).
+  const portalOnly = !!(product.portalOnly || request.portalOnly);
+  if (!configured || !erp.ordersEnabled || portalOnly) {
+    await saveValues(user, request, saved, {
       sendStatus: "off",
-      sendDetail: !configured ? "not_configured" : "execution_off",
+      sendDetail: portalOnly
+        ? "portal_only"
+        : !configured
+          ? "not_configured"
+          : "execution_off",
       skipped: null,
     });
     return "off";
@@ -1906,13 +2195,13 @@ async function sendNow(
   const missing = missingRequired(values, "sankhya");
   const line = await store.get("product_lines", product.lineId);
   if (!line?.sankhyaCode) missing.push("group");
-  // M3 da peça (obrigatório no Sankhya): sai da caixa master ou da
-  // embalagem individual.
+  // M3 da peça (obrigatório no Sankhya): o portal calcula das medidas da
+  // peça (dono, 15/12/2026; embalagem e caixas só na inspeção).
   const m3 = productM3(values);
   if (m3 === null && !product.sankhyaCode)
-    missing.push("masterQty", "masterHeight", "masterWidth", "masterDepth");
+    missing.push("height", "width", "depth");
   if (missing.length) {
-    await saveValues(user, request, values, {
+    await saveValues(user, request, saved, {
       sendStatus: "error",
       sendDetail: `missing: ${[...new Set(missing)].join(", ")}`,
       skipped: null,
@@ -2019,7 +2308,7 @@ async function sendNow(
     const isNew = kind === "create";
     for (const [label, step] of [
       ["caixas", () => sendVolumes(code!, values, isNew)],
-      ["sub-abas", () => sendSubTabs(code!, values, isNew)],
+      ["sub-abas", () => sendSubTabs(code!, values, isNew, user)],
     ] as const) {
       try {
         const note = await step();
@@ -2045,6 +2334,13 @@ async function sendNow(
       erpCheckedAt: new Date().toISOString(),
     });
     if (sku) detail = `${detail} · código Wellmix ${sku}`;
+    // DUN-14 das caixas (técnico, 15/12/2026): com a Referência e a caixa
+    // já no Sankhya, calcula e lê; senão, fica para a inspeção ou a carga.
+    const { refreshBoxEans } = await import("@/lib/integrations/sankhya-sync");
+    const eans = await refreshBoxEans(user, product.id);
+    if (eans?.status === "error") problems.push(eans.detail);
+    else if (eans?.status === "done")
+      detail = `${detail} · ${eans.detail.replace(/^Sankhya: produto \d+, /, "")}`;
     if (problems.length) {
       status = "error";
       detail = `${detail} · não foi: ${problems.join("; ")}`;
@@ -2058,7 +2354,7 @@ async function sendNow(
   }
   if (fiscalNote) detail = `${detail} · ${fiscalNote}`;
   const fresh = (await store.get("supplier_requests", request.id)) ?? request;
-  await saveValues(user, fresh, values, {
+  await saveValues(user, fresh, saved, {
     sendStatus: status,
     sendDetail: detail.slice(0, 2000),
     skipped,
@@ -2108,11 +2404,12 @@ async function sendNow(
 /* ------------------------------------------------------------------------ */
 
 export interface RegistrationTaskDraft {
-  kind: "product_registration";
+  kind: "product_registration" | "product_registration_video";
   title: string;
   detail: string;
   text: {
-    title: "productRegistration.task.title";
+    title:
+      "productRegistration.task.title" | "productRegistration.task.videoTitle";
     detail: "productRegistration.task.detail";
     values: Record<string, string>;
   };
@@ -2134,33 +2431,68 @@ export async function registrationTaskDrafts(
   const { isWellmix } = await import("@/lib/auth/permissions");
   const { canOpen } = await import("@/lib/auth/screens");
   if (!isWellmix(user) || !canOpen(user, "productRegistration")) return [];
-  const rows = await registrationTaskRows();
-  return rows
-    .sort((a, b) => a.number - b.number)
-    .map((r) => {
-      const product =
-        r.registration?.values.descrPt ??
-        r.item.productName ??
-        r.item.description ??
-        r.item.factoryItemCode ??
-        "—";
-      const values = { n: String(r.number), product };
-      return {
-        kind: "product_registration" as const,
-        title: `Cadastrar o produto: cotação nº ${r.number}`,
-        detail: product,
-        text: {
-          title: "productRegistration.task.title" as const,
-          detail: "productRegistration.task.detail" as const,
-          values,
-        },
-        link: `/app/product-registration/${r.id}`,
-        dueAt: null,
-        sinceAt: r.decidedAt ?? r.createdAt,
-        loadedAt: r.createdAt,
-        ownerUserId: null,
-      };
+  const rows = (await registrationTaskRows()).sort(
+    (a, b) => a.number - b.number,
+  );
+  const tasks: RegistrationTaskDraft[] = rows.map((r) => {
+    const product =
+      r.registration?.values.descrPt ??
+      r.item.productName ??
+      r.item.description ??
+      r.item.factoryItemCode ??
+      "—";
+    const values = { n: String(r.number), product };
+    return {
+      kind: "product_registration" as const,
+      title: `Cadastrar o produto: cotação nº ${r.number}`,
+      detail: product,
+      text: {
+        title: "productRegistration.task.title" as const,
+        detail: "productRegistration.task.detail" as const,
+        values,
+      },
+      link: `/app/product-registration/${r.id}`,
+      dueAt: null,
+      sinceAt: r.decidedAt ?? r.createdAt,
+      loadedAt: r.createdAt,
+      ownerUserId: null,
+    };
+  });
+  // "Assistir o vídeo do item" (dono, 11/12/2026): a cada login que cadastra,
+  // enquanto não assistiu o vídeo atual do item (docs/PRODUCT_REGISTRATION.md,
+  // "Vídeo do item"). Some quando ele assiste ou o produto é cadastrado.
+  const withItem = rows.filter((r) => r.bookingItemId);
+  if (!withItem.length) return tasks;
+  const store = getStore();
+  const items = await store.list("booking_items", {
+    filter: { id: withItem.map((r) => r.bookingItemId!) },
+  });
+  const videoOf = new Map(
+    items
+      .filter((i) => i.videoDocumentId)
+      .map((i) => [i.id, i.videoDocumentId!]),
+  );
+  if (!videoOf.size) return tasks;
+  const watched = new Set(
+    (
+      await store.list("video_watches", {
+        filter: { userId: user.id, status: "done" },
+      })
+    ).map((w) => w.documentId),
+  );
+  for (const task of [...tasks]) {
+    const r = withItem.find((x) => task.link.endsWith(`/${x.id}`));
+    const video = r ? videoOf.get(r.bookingItemId!) : undefined;
+    if (!r || !video || watched.has(video)) continue;
+    tasks.push({
+      ...task,
+      kind: "product_registration_video",
+      title: `Assistir o vídeo do item: consulta nº ${r.number}`,
+      text: { ...task.text, title: "productRegistration.task.videoTitle" },
+      ownerUserId: user.id,
     });
+  }
+  return tasks;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -2255,4 +2587,139 @@ export async function postRegistrationChat(
     request.id,
     `Conversa com o GP: ${preview}`,
   ).catch(() => undefined);
+}
+
+/* ------------------------------------------------------------------------ */
+/* Cópia de teste só no portal                                               */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Cópia de teste só no portal (dono, 15/12/2026; docs/PRODUCT_REGISTRATION.md,
+ * "Cópia de teste só no portal"): um caminho paralelo para testar as etapas
+ * depois do cadastro. Copia o item aprovado da Consulta numa consulta própria
+ * (marcada `portalOnly`), cria o produto com o que o cadastro já tem
+ * preenchido e, dele, o pedido de compra com as entregas da programação. Nada
+ * vai ao Sankhya, e o item original fica como está (segue pelo caminho normal
+ * do portal). Só o administrador; a cópia será apagada depois dos testes.
+ */
+export async function createPortalTestCopy(
+  user: User,
+  requestId: string,
+): Promise<{ requestId: string; productId: string; orderId: string }> {
+  assertWellmix(user);
+  if (!isAdmin(user)) throw new ForbiddenError();
+  const store = getStore();
+  const original = await approvedRequest(requestId);
+  if (original.portalOnly)
+    throw new ProductRegistrationError("portal_test_of_test");
+  const ctx = await registrationContext(user, original.id);
+  if (!ctx) throw new ProductRegistrationError("not_found");
+
+  // A consulta da cópia: o mesmo item, num número e numa consulta próprios
+  // (a consulta do original não muda e não conta a cópia).
+  const {
+    id: _id,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ...rest
+  } = original;
+  void _id;
+  void _createdAt;
+  void _updatedAt;
+  const clone = await store.create("supplier_requests", {
+    ...rest,
+    number: await store.nextNumber("supplier_request_number"),
+    batchId: crypto.randomUUID(),
+    productId: null,
+    productAction: null,
+    productLinkedAt: null,
+    productLinkedByUserId: null,
+    orderId: null,
+    orderDraft: null,
+    registration: null,
+    registrationChat: null,
+    portalOnly: true,
+  });
+
+  // O produto, com o que o cadastro já tem preenchido (sem o envio).
+  const base = ctx.values.descrPt?.trim() || clone.item.description || "";
+  const values = cleanValues({
+    ...ctx.values,
+    descrPt: `[TESTE] ${base}`.trim().slice(0, 160),
+  });
+  let line: ProductLine | null = null;
+  if (values.group?.trim())
+    line = await lineForGroup(values.group)
+      .then((r) => r.line)
+      .catch(() => null);
+  if (!line) {
+    const lot = clone.bookingLotId
+      ? await store.get("booking_lots", clone.bookingLotId)
+      : null;
+    const lines = await store.list("product_lines", {
+      filter: { active: true },
+      orderBy: "name",
+    });
+    line =
+      lines.find((l) => lot?.familyCode && l.familyCode === lot.familyCode) ??
+      lines[0] ??
+      null;
+  }
+  if (!line)
+    throw new ProductRegistrationError("registration_required", ["f.group"]);
+  const { createProductFromRequest } =
+    await import("./supplier-request-product");
+  // O item do book continua livre para o cadastro do original: a ligação
+  // que a criação do produto faz no item volta ao que era.
+  const bookItem = clone.bookingItemId
+    ? await store.get("booking_items", clone.bookingItemId)
+    : null;
+  const created = await createProductFromRequest(
+    user,
+    clone.id,
+    {
+      name: values.descrPt || `[TESTE] ${clone.number}`,
+      lineId: line.id,
+      itemIds: [],
+    },
+    { access: "registration" },
+  );
+  await store.update("products", created.id, { portalOnly: true });
+  if (bookItem)
+    await store.update("booking_items", bookItem.id, {
+      productId: bookItem.productId ?? null,
+    });
+  const product = await applyToProduct(
+    user,
+    { ...created, portalOnly: true },
+    values,
+    clone,
+  );
+  const linked = (await store.get("supplier_requests", clone.id)) ?? clone;
+  await saveValues(user, linked, values, {
+    sendStatus: "off",
+    sendDetail: "portal_only",
+    skipped: null,
+  });
+
+  // O pedido de compra (pai e entregas), com os dados do pedido de
+  // importação que a tela de criação do pedido sugere; sem o Sankhya.
+  const { inquiryOrderView } = await import("./inquiry-order");
+  const view = await inquiryOrderView(user, clone.id);
+  const { createPurchaseOrder } = await import("./purchase-order");
+  const order = await createPurchaseOrder(
+    user,
+    [{ requestId: clone.id, quantity: null }],
+    { importTerms: view?.terms ?? null, portalOnly: true },
+  );
+  const { spawnWaitingRounds } = await import("./purchase-rounds");
+  await spawnWaitingRounds(user, order.id);
+  await audit(
+    user,
+    "product_registration.portal_test_copy",
+    "supplier_request",
+    clone.id,
+    `Cópia de teste só no portal do item nº ${original.number} (${original.id}): consulta nº ${clone.number}, produto ${product.id} e pedido #${order.number}; nada vai ao Sankhya`,
+  );
+  return { requestId: clone.id, productId: product.id, orderId: order.id };
 }

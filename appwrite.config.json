@@ -784,6 +784,13 @@
       "$permissions": [],
       "columns": [
         {
+          "key": "portalOnly",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
+        {
           "key": "lineId",
           "required": true,
           "array": false,
@@ -1094,6 +1101,27 @@
         },
         {
           "key": "packHeightCm",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
+          "key": "innerBoxLengthCm",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
+          "key": "innerBoxWidthCm",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
+          "key": "innerBoxHeightCm",
           "required": false,
           "array": false,
           "default": null,
@@ -1596,6 +1624,13 @@
           "array": false,
           "default": null,
           "type": "text"
+        },
+        {
+          "key": "preOrder",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
         }
       ],
       "indexes": [
@@ -1669,6 +1704,13 @@
       "rowSecurity": false,
       "$permissions": [],
       "columns": [
+        {
+          "key": "portalOnly",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
         {
           "key": "number",
           "required": true,
@@ -12619,6 +12661,129 @@
       ]
     },
     {
+      "$id": "video_watches",
+      "databaseId": "willmix",
+      "name": "Vídeos assistidos (Cadastrar produto)",
+      "enabled": true,
+      "rowSecurity": false,
+      "$permissions": [],
+      "columns": [
+        {
+          "key": "userId",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "documentId",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "subjectId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "status",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "format": "enum",
+          "elements": [
+            "open",
+            "playing",
+            "paused",
+            "ended",
+            "done",
+            "expired",
+            "reset",
+            "closed"
+          ]
+        },
+        {
+          "key": "position",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
+          "key": "duration",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "double"
+        },
+        {
+          "key": "playedMs",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "integer"
+        },
+        {
+          "key": "lastBeatAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "pausedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "endedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "closedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_user",
+          "type": "key",
+          "columns": [
+            "userId"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_document",
+          "type": "key",
+          "columns": [
+            "documentId"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
       "$id": "booking_items",
       "databaseId": "willmix",
       "name": "Itens do booking",
@@ -13036,6 +13201,14 @@
           "array": false,
           "default": null,
           "type": "text"
+        },
+        {
+          "key": "videoDocumentId",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
         }
       ],
       "indexes": [
@@ -14370,6 +14543,13 @@
       "rowSecurity": false,
       "$permissions": [],
       "columns": [
+        {
+          "key": "portalOnly",
+          "required": false,
+          "array": false,
+          "default": false,
+          "type": "boolean"
+        },
         {
           "key": "number",
           "required": true,
@@ -16430,6 +16610,120 @@
           "type": "unique",
           "columns": [
             "key"
+          ],
+          "orders": [
+            "ASC"
+          ]
+        }
+      ]
+    },
+    {
+      "$id": "training_progress",
+      "databaseId": "willmix",
+      "name": "Treinamento: andamento por login e curso",
+      "enabled": true,
+      "rowSecurity": false,
+      "$permissions": [],
+      "columns": [
+        {
+          "key": "userId",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 36
+        },
+        {
+          "key": "course",
+          "required": true,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 20
+        },
+        {
+          "key": "lang",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "varchar",
+          "size": 4
+        },
+        {
+          "key": "startedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "lastAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        },
+        {
+          "key": "activeSeconds",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "integer"
+        },
+        {
+          "key": "outline",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
+          "key": "modules",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "longtext"
+        },
+        {
+          "key": "finalAttempts",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "text"
+        },
+        {
+          "key": "finalBest",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "integer"
+        },
+        {
+          "key": "passedAt",
+          "required": false,
+          "array": false,
+          "default": null,
+          "type": "datetime"
+        }
+      ],
+      "indexes": [
+        {
+          "key": "by_user_course",
+          "type": "unique",
+          "columns": [
+            "userId",
+            "course"
+          ],
+          "orders": [
+            "ASC",
+            "ASC"
+          ]
+        },
+        {
+          "key": "by_course",
+          "type": "key",
+          "columns": [
+            "course"
           ],
           "orders": [
             "ASC"

@@ -1648,11 +1648,11 @@ a.vf:hover{text-decoration:underline}
     {
      "id": "B6",
      "nome": "Imagem de referência (IA) + Programação de envios",
-     "desc": "Na escolha do grupo, 1 prompt gera com IA, a imagem do produto final, a de detalhes e embalagem e a ficha em inglês e chinês, anexadas à solicitação ao fornecedor. Faz também a programação de envio ",
+     "desc": "Na escolha do grupo, a Wellmix faz a imagem de referência com IA fora do portal (produto final, detalhes e embalagem) e coloca o resultado na Seleção, como arte anexada à solicitação ao fornecedor. Faz também a programação de envio.",
      "quadro": "Imagem / Prompt",
      "tela": "Seleção → Prompts de IA para o fornecedor",
-     "status": "partial",
-     "nota": "Varredura de 15/11: parcial. Tela pronta; a imagem por IA depende da chave da OpenAI na Vercel (sem ela, nada é gerado)",
+     "status": "done",
+     "nota": "Decisão do dono (14/12/2026), combinada com a Wellmix: a arte é feita com IA fora do portal e o resultado entra no portal pela Seleção de itens (arte por SKU), como já está nos casos presentes. O portal não gera a imagem.",
      "raci": {
       "mkt": "R",
       "comprador": "R",
@@ -1989,11 +1989,11 @@ a.vf:hover{text-decoration:underline}
     {
      "id": "P15",
      "nome": "Certificação com o OCP e selo",
-     "desc": "Certificação com o OCP em passos validados: memorial, ensaio, registro e selo. A agência aplica o selo na arte e a Wellmix confere a aplicação. Corre em paralelo ao die cut e à criação da arte.",
+     "desc": "Certificação com o OCP em passos validados: memorial, ensaio, registro e selo, com a agenda do ensaio e da auditoria por pedido. A agência aplica o selo na arte e a Wellmix confere a aplicação. Corre em paralelo ao die cut e à criação da arte.",
      "quadro": "Linhas XPTO? → Certif. → OK aplicação?",
      "tela": "Pedido → Certificação",
      "status": "done",
-     "nota": "Varredura de 15/11: atende. Memorial, laboratório, registro, selo",
+     "nota": "Revisão de 04/12 (dono): a agenda do ensaio e da auditoria entra no portal. Feita: quadro \"Agenda da certificação\" no passo Certificação, no calendário dos pedidos e na mesa da certificadora (docs/CERTIFICATION.md, card H05).",
      "saida": "Certificado e selo aplicado",
      "raci": {
       "ocp": "R",
@@ -2006,39 +2006,39 @@ a.vf:hover{text-decoration:underline}
     {
      "id": "P5",
      "nome": "Criar arte",
-     "desc": "A agência cria a arte a partir do briefing aberto já na cotação (com prompt pronto para IA); a Wellmix valida e o fornecedor aprova o que vai produzir.",
+     "desc": "A agência cria a arte a partir do die cut e da foto em alta do fornecedor e do briefing do pedido (com prompt pronto para IA); o Marketing da Wellmix aprova ou comenta para a agência aprimorar até aprovar. Tudo passa pela Wellmix: a agência não fala direto com o fornecedor (dono, 04/12/2026).",
      "quadro": "Criar arte → Aprovou?",
      "tela": "/app/packaging · Pedido → Arte e embalagem",
      "status": "done",
-     "nota": "Varredura de 15/11: atende. Raia da agência",
+     "nota": "Revisão de 04/12 (dono): o fornecedor não aprova a arte; a conversa agência ↔ fornecedor passa pela Wellmix.",
      "raci": {
       "agencia": "R",
       "mkt": "A",
       "gp": "C",
-      "forn": "C",
-      "comprador": "I"
+      "comprador": "I",
+      "forn": "I"
      },
      "saida": "Arte para aprovação"
     },
     {
      "id": "P5?",
      "nome": "Arte aprovada?",
-     "desc": "A Wellmix valida a arte da agência e o fornecedor aprova o que vai produzir.",
+     "desc": "O Marketing da Wellmix aprova a arte da agência ou devolve com o comentário; a agência aprimora até a aprovação. O fornecedor não aprova a arte: recebe a arte aprovada para produzir (dono, 04/12/2026).",
      "quadro": "Criar arte → Aprovou?",
      "tela": "/app/packaging · Pedido → Arte e embalagem",
-     "status": "partial",
-     "nota": "Varredura de 15/11: diverge. Quem valida a arte é o analista/comprador (ação Validar a arte), não o Marketing; o fornecedor não aprova",
+     "status": "done",
+     "nota": "Revisão de 04/12 (dono): só o Marketing aprova (função Designer, ação Validar a arte; em produção só ela tem a ação) e o fornecedor não aprova.",
      "saida": "",
      "raci": {
       "mkt": "A",
-      "forn": "R",
+      "agencia": "I",
       "gp": "C",
-      "agencia": "I"
+      "forn": "I"
      },
      "decisao": {
-      "q": "Arte aprovada pela Wellmix e pelo fornecedor?",
+      "q": "Arte aprovada pelo Marketing da Wellmix?",
       "s": "Segue para a verificação do selo",
-      "n": "Volta à agência com o motivo"
+      "n": "Volta à agência com o comentário"
      }
     },
     {
@@ -2109,11 +2109,11 @@ a.vf:hover{text-decoration:underline}
     {
      "id": "P11",
      "nome": "Assinatura",
-     "desc": "A Wellmix assina; o fornecedor baixa o PDF, assina e anexa de volta (ou aceita no portal).",
+     "desc": "A Wellmix assina; o fornecedor baixa o PDF, imprime, assina, carimba e carrega o arquivo de volta. A assinatura é off-line: os dois lados sobem o arquivo assinado, sem aceite no portal, e ela vale como o aceite do pedido e da programação de entregas (dono, 04/12/2026).",
      "quadro": "Assinatura",
      "tela": "Documento do pedido",
      "status": "done",
-     "nota": "Varredura de 15/11: atende. Duas assinaturas no portal (sem provedor de assinatura eletrônica)",
+     "nota": "Revisão de 04/12 (dono): assinatura off-line, só pelo arquivo assinado; sem provedor de assinatura eletrônica.",
      "raci": {
       "comprador": "R",
       "dircompras": "A",
@@ -2210,16 +2210,16 @@ a.vf:hover{text-decoration:underline}
     {
      "id": "R4?",
      "nome": "Conformidade do produto",
-     "desc": "O fornecedor (trading) avalia se o produto produzido está conforme o que foi pedido.",
+     "desc": "O fornecedor declara, produto a produto, que o produzido está conforme o pedido (relatório de inspeção); a Wellmix valida, devolve ou reprova cada produto.",
      "quadro": "OK?",
      "tela": "Pedido → Produção → Inspeção por SKU",
-     "status": "partial",
-     "nota": "Varredura de 15/11: diverge. O fornecedor declara a conformidade e a Wellmix aprova por SKU; no mapa quem decide é a trading",
+     "status": "done",
+     "nota": "Decisão do dono (14/12/2026): o fornecedor declara e a Wellmix aprova. Feita: relatório de inspeção por produto no passo Inspeção, com validar, devolver ou reprovar linha a linha (docs/INSPECTION_SHEET.md, seção 6).",
      "saida": "",
      "raci": {
-      "trading": "A",
       "forn": "R",
-      "analista": "C",
+      "analista": "A",
+      "trading": "C",
       "gp": "I"
      },
      "decisao": {
@@ -5866,6 +5866,18 @@ a.vf:hover{text-decoration:underline}
    {
     "em": "2026-11-18T12:00:00Z",
     "acao": "criou a etapa 6 Financeiro (F1 a F9) em paralelo"
+   },
+   {
+    "em": "2026-12-14T19:30:00.000Z",
+    "acao": "Portal: P5, P5?, P11 e P15 com a revisão do dono de 04/12 (repositório da apresentação, revisão 16); P15 atende (agenda da certificação já no portal)"
+   },
+   {
+    "em": "2026-12-14T21:00:00.000Z",
+    "acao": "Portal: R4? com o fornecedor declarando (R) e a Wellmix aprovando (A), decisão do dono de 14/12; R4? atende"
+   },
+   {
+    "em": "2026-12-14T21:15:00.000Z",
+    "acao": "Portal: B6 atende; a imagem de referência é feita com IA fora do portal e o resultado entra pela Seleção (decisão do dono de 14/12)"
    }
   ],
   "layout": 15,
@@ -7888,7 +7900,7 @@ a.vf:hover{text-decoration:underline}
   ],
   "aValidar": true
  },
- "_rev": 20,
+ "_rev": 23,
  "statusScan": "2026-11-25",
  "historico": {
   "semanas": [

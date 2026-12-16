@@ -48,9 +48,13 @@ const list = (cmd: string) =>
 describe("setas entre os campos", () => {
   it("o layout raiz monta o ouvinte das setas, e é o único layout raiz", () => {
     const root = readFileSync("src/app/layout.tsx", "utf8");
-    expect(root).toMatch(/import \{ ArrowNav \} from "@\/components\/arrow-nav"/);
+    expect(root).toMatch(
+      /import \{ ArrowNav \} from "@\/components\/arrow-nav"/,
+    );
     expect(root).toMatch(/<ArrowNav\s*\/>/);
-    const roots = list(`grep -rlE "^\\s*<html(\\s|>|$)" src/app --include=*.tsx`);
+    const roots = list(
+      `grep -rlE "^\\s*<html(\\s|>|$)" src/app --include=*.tsx`,
+    );
     expect(roots).toEqual(["src/app/layout.tsx"]);
   });
 

@@ -9,10 +9,12 @@
 /** Fixos do pedido de importação (documento do técnico, 01/12/2026). */
 export const IMPORT_ORDER_FIXED = {
   /**
-   * Pedido de compra: nesta etapa o documento é 1101 (dono, 01/12/2026). O
-   * 1100 do passo a passo do técnico era o exemplo de outra etapa.
+   * Pedido de importação: TOP 1100, sem etapa pela TOP (técnico do Sankhya
+   * e dono, 15/12/2026; docs/INQUIRY_ORDER.md, seção 15). A situação do
+   * pedido no Sankhya passou a um campo próprio. De 01/12 a 15/12/2026 era a
+   * 1101.
    */
-  top: 1101,
+  top: 1100,
   /** Pedido de amostras (IMP AMOSTRA; técnico do Sankhya, 02/12/2026). */
   sampleTop: 1003,
   tipMov: "O",
@@ -123,15 +125,16 @@ export function defaultTerms(input: {
   originRate: number | null;
   incoterm: string | null;
   replenishment: boolean;
-  /** A consulta veio de encomenda de cliente. */
+  /** A consulta veio de encomenda de Vendas TS (Trading encomenda). */
   customerOrder?: boolean;
+  /** O comprador: quem abriu a tela (CODVEND do login; dono, 16/12/2026).
+   * Sem código, em branco (obrigatório para ir ao Sankhya). */
   buyerCode: string | null;
+  /** Nulo: a condição é fixa, a preferencial do fornecedor no Sankhya, e
+   * vai por cima (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção 17). */
   paymentCode: string | null;
   last?: Partial<
-    Pick<
-      InquiryOrderTerms,
-      "buyerCode" | "paymentCode" | "brokerCode" | "portCode" | "incoterm"
-    >
+    Pick<InquiryOrderTerms, "brokerCode" | "portCode" | "incoterm">
   > | null;
 }): InquiryOrderTerms {
   const text = (n: number | null) =>
@@ -140,8 +143,8 @@ export function defaultTerms(input: {
     ? input.roundDates
     : [addDays(input.today, Math.max(0, input.leadTimeDays ?? 0))];
   return {
-    buyerCode: input.last?.buyerCode || input.buyerCode || "",
-    paymentCode: input.last?.paymentCode || input.paymentCode || "",
+    buyerCode: input.buyerCode || "",
+    paymentCode: input.paymentCode || "",
     currency: input.orderCurrency,
     fxRate: text(input.fxRate),
     originCurrency: input.originCurrency ?? input.orderCurrency,
@@ -153,9 +156,9 @@ export function defaultTerms(input: {
     portCode: input.last?.portCode ?? "",
     incoterm: input.incoterm || input.last?.incoterm || "",
     replenishment: input.replenishment,
-    // Encomenda: trading encomenda; reposição: conta e ordem (dono,
-    // 02/12/2026); o resto, normal. Quem cria o pedido pode trocar.
-    importType: input.customerOrder ? "T" : input.replenishment ? "C" : "N",
+    // Sempre Normal, menos a encomenda de Vendas TS, que é Trading
+    // encomenda (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seção 18).
+    importType: input.customerOrder ? "T" : "N",
     commissionPct: "",
     commissionValue: "",
     note: "",

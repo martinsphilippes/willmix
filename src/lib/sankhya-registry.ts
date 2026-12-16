@@ -18,6 +18,8 @@ export type RegistryKind = (typeof REGISTRY_KINDS)[number];
 export const GROUP_NAME_MAX = 30;
 export const LINE_NAME_MAX = 60;
 export const LAYOUT_NAME_MAX = 100;
+/** Nome da cor na lista de cores do Sankhya (AD_CORES.DESCRICAO). */
+export const COLOR_NAME_MAX = 60;
 export const LAYOUT_LINK_MAX = 500;
 /** Teto do PDF do layout (o do armazenamento). */
 export const LAYOUT_FILE_MAX_BYTES = 50_000_000;

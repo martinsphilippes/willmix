@@ -8,6 +8,7 @@ import { INTRO_BOOT } from "@/lib/intro";
 import { PwaInstall } from "@/components/pwa-install";
 import { PhotoHoverPreview } from "@/components/photo-hover-preview";
 import { ArrowNav } from "@/components/arrow-nav";
+import { AuthLinkRedirect } from "@/components/auth-link-redirect";
 import { TAB_BOOT } from "@/lib/portal-tabs";
 
 const geistSans = Geist({
@@ -67,6 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         {/* Setas entre os campos de todo formulário (dono, 08/12/2026). */}
         <ArrowNav />
+        <AuthLinkRedirect />
         {/* Prévia grande de qualquer foto ao passar o mouse (vale no portal todo). */}
         <PhotoHoverPreview />
         <PwaInstall

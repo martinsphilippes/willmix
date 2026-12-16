@@ -210,7 +210,10 @@ describe("funções e nível sugeridos pelo cargo", () => {
       functions: ["buyer"],
       sure: true,
     });
-    expect(sure("Assistente de Compras").functions).toEqual(["buyer"]);
+    // Assistente de compras: a função própria (dono, 16/12/2026).
+    expect(sure("Assistente de Compras").functions).toEqual([
+      "purchasing_assistant",
+    ]);
     // Planejamento: Planner sugerido, mas a conferir (na planilha do dono o
     // cargo está em Marketing; o Planner do portal é o da importação).
     expect(sure("Analista de Planejamento Sr")).toMatchObject({

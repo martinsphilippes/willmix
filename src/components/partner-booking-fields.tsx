@@ -27,6 +27,7 @@ export function PartnerItemInput({
   width,
   labels,
   required,
+  quick,
 }: {
   lotId: string;
   itemId: string;
@@ -36,6 +37,8 @@ export function PartnerItemInput({
   width: string;
   labels: BookingRowFieldLabels;
   required?: boolean;
+  /** Botão que grava um valor fixo (o "N/A" do item sem energia). */
+  quick?: { value: string; label: string; title: string };
 }) {
   return (
     <span
@@ -52,6 +55,7 @@ export function PartnerItemInput({
         formula={field === "grossWeightPcKg"}
         labels={labels}
         width={width}
+        quick={quick}
         data-partner-item-field={`${itemId}:${field}`}
       />
     </span>

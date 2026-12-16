@@ -121,6 +121,7 @@ create table if not exists public."products" (
   "updatedAt" timestamptz not null default now()
 );
 alter table public."products" enable row level security;
+alter table public."products" add column if not exists "portalOnly" boolean;
 alter table public."products" add column if not exists "lineId" text;
 alter table public."products" add column if not exists "name" text;
 alter table public."products" add column if not exists "sku" text;
@@ -163,6 +164,9 @@ alter table public."products" add column if not exists "ean" text;
 alter table public."products" add column if not exists "packLengthCm" double precision;
 alter table public."products" add column if not exists "packWidthCm" double precision;
 alter table public."products" add column if not exists "packHeightCm" double precision;
+alter table public."products" add column if not exists "innerBoxLengthCm" double precision;
+alter table public."products" add column if not exists "innerBoxWidthCm" double precision;
+alter table public."products" add column if not exists "innerBoxHeightCm" double precision;
 alter table public."products" add column if not exists "dun14Master" text;
 alter table public."products" add column if not exists "importLicense" text;
 alter table public."products" add column if not exists "dun14Inner" text;
@@ -231,6 +235,7 @@ alter table public."requests" add column if not exists "companyAllocations" json
 alter table public."requests" add column if not exists "sentForm" jsonb;
 alter table public."requests" add column if not exists "innerRequirement" jsonb;
 alter table public."requests" add column if not exists "bookingSource" jsonb;
+alter table public."requests" add column if not exists "preOrder" jsonb;
 create index if not exists "requests_by_customer" on public."requests" ("customerId");
 create index if not exists "requests_by_status" on public."requests" ("status");
 create index if not exists "requests_by_origin" on public."requests" ("origin");
@@ -246,6 +251,7 @@ create table if not exists public."orders" (
   "updatedAt" timestamptz not null default now()
 );
 alter table public."orders" enable row level security;
+alter table public."orders" add column if not exists "portalOnly" boolean;
 alter table public."orders" add column if not exists "number" bigint;
 alter table public."orders" add column if not exists "requestId" text;
 alter table public."orders" add column if not exists "customerId" text;
@@ -2135,6 +2141,28 @@ create index if not exists "factory_authorizations_by_ref" on public."factory_au
 create index if not exists "factory_authorizations_created" on public."factory_authorizations" ("createdAt");
 create index if not exists "factory_authorizations_created_id" on public."factory_authorizations" ("createdAt", "id");
 
+create table if not exists public."video_watches" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."video_watches" enable row level security;
+alter table public."video_watches" add column if not exists "userId" text;
+alter table public."video_watches" add column if not exists "documentId" text;
+alter table public."video_watches" add column if not exists "subjectId" text;
+alter table public."video_watches" add column if not exists "status" text;
+alter table public."video_watches" add column if not exists "position" double precision;
+alter table public."video_watches" add column if not exists "duration" double precision;
+alter table public."video_watches" add column if not exists "playedMs" bigint;
+alter table public."video_watches" add column if not exists "lastBeatAt" timestamptz;
+alter table public."video_watches" add column if not exists "pausedAt" timestamptz;
+alter table public."video_watches" add column if not exists "endedAt" timestamptz;
+alter table public."video_watches" add column if not exists "closedAt" timestamptz;
+create index if not exists "video_watches_by_user" on public."video_watches" ("userId");
+create index if not exists "video_watches_by_document" on public."video_watches" ("documentId");
+create index if not exists "video_watches_created" on public."video_watches" ("createdAt");
+create index if not exists "video_watches_created_id" on public."video_watches" ("createdAt", "id");
+
 create table if not exists public."booking_items" (
   "id" text primary key,
   "createdAt" timestamptz not null default now(),
@@ -2193,6 +2221,7 @@ alter table public."booking_items" add column if not exists "refusedAt" timestam
 alter table public."booking_items" add column if not exists "refusedByUserId" text;
 alter table public."booking_items" add column if not exists "sheetStore" text;
 alter table public."booking_items" add column if not exists "extraPhotoDocumentIds" jsonb;
+alter table public."booking_items" add column if not exists "videoDocumentId" text;
 create index if not exists "booking_items_by_lot" on public."booking_items" ("lotId");
 create index if not exists "booking_items_by_product" on public."booking_items" ("productId");
 create index if not exists "booking_items_created" on public."booking_items" ("createdAt");
@@ -2438,6 +2467,7 @@ create table if not exists public."supplier_requests" (
   "updatedAt" timestamptz not null default now()
 );
 alter table public."supplier_requests" enable row level security;
+alter table public."supplier_requests" add column if not exists "portalOnly" boolean;
 alter table public."supplier_requests" add column if not exists "number" bigint;
 alter table public."supplier_requests" add column if not exists "status" text;
 alter table public."supplier_requests" add column if not exists "supplierId" text;
@@ -2814,6 +2844,28 @@ alter table public."kpi_snapshots" add column if not exists "computedAt" timesta
 create unique index if not exists "kpi_snapshots_by_key" on public."kpi_snapshots" ("key");
 create index if not exists "kpi_snapshots_created" on public."kpi_snapshots" ("createdAt");
 create index if not exists "kpi_snapshots_created_id" on public."kpi_snapshots" ("createdAt", "id");
+
+create table if not exists public."training_progress" (
+  "id" text primary key,
+  "createdAt" timestamptz not null default now(),
+  "updatedAt" timestamptz not null default now()
+);
+alter table public."training_progress" enable row level security;
+alter table public."training_progress" add column if not exists "userId" text;
+alter table public."training_progress" add column if not exists "course" text;
+alter table public."training_progress" add column if not exists "lang" text;
+alter table public."training_progress" add column if not exists "startedAt" timestamptz;
+alter table public."training_progress" add column if not exists "lastAt" timestamptz;
+alter table public."training_progress" add column if not exists "activeSeconds" bigint;
+alter table public."training_progress" add column if not exists "outline" jsonb;
+alter table public."training_progress" add column if not exists "modules" jsonb;
+alter table public."training_progress" add column if not exists "finalAttempts" jsonb;
+alter table public."training_progress" add column if not exists "finalBest" bigint;
+alter table public."training_progress" add column if not exists "passedAt" timestamptz;
+create unique index if not exists "training_progress_by_user_course" on public."training_progress" ("userId", "course");
+create index if not exists "training_progress_by_course" on public."training_progress" ("course");
+create index if not exists "training_progress_created" on public."training_progress" ("createdAt");
+create index if not exists "training_progress_created_id" on public."training_progress" ("createdAt", "id");
 
 create or replace function public.next_number(counter_key text)
 returns bigint

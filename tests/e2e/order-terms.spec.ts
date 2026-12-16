@@ -204,8 +204,9 @@ test("Nova solicitação (Wellmix): cliente, condições, rascunho e confirmaç�
     "data-container-composition",
     "ready",
   );
+  // A ocupação com duas casas (#1028, "99,87%").
   await expect(composition.locator('[data-composition-cell="1-1"]')).toHaveText(
-    /^\d+%$/,
+    /^\d+(,\d{1,2})?%$/,
   );
   await composition.locator('[data-composition-toggle="1"]').click();
   await expect(

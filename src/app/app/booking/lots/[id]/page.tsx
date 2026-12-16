@@ -15,9 +15,11 @@ import {
   manufacturerMismatch,
   bookingLotMoves,
   bookingLotPending,
+  bookVideoRequiredFor,
   bookingLotReady,
   incompleteBookingItems,
   isRequiredItemField,
+  NO_POWER_DETAIL,
   missingItemFields,
   type BookingItemField,
 } from "@/lib/booking-lots";
@@ -90,6 +92,8 @@ import {
 import { reclassifyBookingNcmAction } from "../../../actions/booking-ncm";
 import { reloadBookingLotPhotosAction } from "../../../actions/booking-lots";
 import { BookingItemPhotosCell } from "../../_components/item-photos";
+import { BookingItemVideoCell } from "@/components/booking-item-video";
+import { bookingVideoLabels } from "../../_components/video-labels";
 import {
   entityLinkAccess,
   linksForLot,
@@ -167,7 +171,7 @@ const COLUMNS: Array<{
   { field: "material", kind: "text", width: "w-32" },
   { field: "moq", kind: "number", width: "w-20" },
   { field: "colorAssortment", kind: "text", width: "w-36" },
-  { field: "powerDetail", kind: "text", width: "w-32" },
+  { field: "powerDetail", kind: "text", width: "w-40" },
 ];
 
 /** A previsão de preço do book roda depois de fechar, item a item (Sankhya). */
@@ -297,7 +301,11 @@ export default async function BookingLotPage({
         return new Map();
       })
     : new Map();
-  const pending = bookingLotPending(lot, items);
+  // Vídeo de cada item (dono, 10/12/2026): só nos books que subiram com a
+  // chave das Configurações ligada.
+  const videoRequired = bookVideoRequiredFor(lot, settings);
+  const videoLabels = bookingVideoLabels(t);
+  const pending = bookingLotPending(lot, items, { video: videoRequired });
   // Sem a Família do produto o book não fecha (dono, 26/11/2026).
   const ready = bookingLotReady(pending) && !!lot.familyCode;
   // Ligações de cada item (fase 4b): solicitações, produto e pedidos.
@@ -530,6 +538,15 @@ export default async function BookingLotPage({
           width={col.width}
           required={required}
           labels={labels}
+          quick={
+            col.field === "powerDetail"
+              ? {
+                  value: NO_POWER_DETAIL,
+                  label: NO_POWER_DETAIL,
+                  title: t("bookingLots.item.noPower"),
+                }
+              : undefined
+          }
         />
       );
     }
@@ -577,6 +594,7 @@ export default async function BookingLotPage({
         <col style={{ width: `${FIRST_COL_REM}rem` }} />
         <col style={{ width: "6.5rem" }} />
         <col style={{ width: "8rem" }} />
+        <col style={{ width: "8rem" }} />
         <col style={{ width: "13rem" }} />
         <col style={{ width: "11.5rem" }} />
         {columns.map((c) => (
@@ -600,6 +618,10 @@ export default async function BookingLotPage({
           </th>
           <th className={cx(th, STICKY_PHOTO, "bg-zinc-50")}>
             {colLabel("photo")}
+          </th>
+          <th className={th}>
+            {colLabel("video")}
+            {videoRequired ? <span className="text-brand-700"> *</span> : null}
           </th>
           <th className={th}>{t("bookWork.col.worked")}</th>
           <th className={th}>{t("bookWork.manufacturer")}</th>
@@ -640,6 +662,7 @@ export default async function BookingLotPage({
             <th className={cx(bulkTh, STICKY_PHOTO, "bg-white")} />
             <th className={bulkTh} />
             <th className={bulkTh} />
+            <th className={bulkTh} />
             <th className={bulkTh}>
               {ncmEditable ? (
                 <BulkFieldInput
@@ -662,6 +685,15 @@ export default async function BookingLotPage({
                           : "text"
                     }
                     label={colLabel(c.field)}
+                    quick={
+                      c.field === "powerDetail"
+                        ? {
+                            value: NO_POWER_DETAIL,
+                            label: NO_POWER_DETAIL,
+                            title: t("bookingLots.item.noPower"),
+                          }
+                        : undefined
+                    }
                     options={
                       c.kind === "incoterm"
                         ? SHEET_INCOTERMS
@@ -681,7 +713,7 @@ export default async function BookingLotPage({
       </thead>
       <tbody>
         {items.map((item) => {
-          const missing = missingItemFields(item);
+          const missing = missingItemFields(item, { video: videoRequired });
           // Linha do item trabalhado: fundo verde claro (também nas colunas
           // presas), para ver de longe o que já passou pela Seleção.
           const done = !!item.workedAt;
@@ -745,6 +777,17 @@ export default async function BookingLotPage({
                   cardDocumentId={item.cardDocumentId}
                   canEdit={photosEditable}
                   max={BOOKING_ITEM_PHOTOS_MAX}
+                />
+              </td>
+              <td className="border-b border-zinc-100 px-2 py-2 align-top">
+                <BookingItemVideoCell
+                  lotId={lot.id}
+                  itemId={item.id}
+                  side="wellmix"
+                  videoDocumentId={item.videoDocumentId ?? null}
+                  canEdit={photosEditable}
+                  required={videoRequired}
+                  labels={videoLabels}
                 />
               </td>
               <td className="border-b border-zinc-100 px-2 py-2 align-top text-xs">

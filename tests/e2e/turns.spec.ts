@@ -131,10 +131,25 @@ test("venda aguardando o cliente: Em aberto e com o cliente; ele confirma pelas 
   await login(page, "admin@wellmix.com");
   await page.goto(`/app/requests/batch/${requestId}`);
   await expect(page.locator(`[data-batch-sent="${requestId}"]`)).toContainText(
-    "Virou consulta sozinha",
+    "Virou Pre-order sozinha",
   );
-  await page.goto("/app/requests?vez=supplier");
+  // Confirmada: saiu do Trade Sales para Vendas TS (dono, 16/12/2026).
+  await page.goto("/app/sales-ts?vez=supplier");
   await expect(row.locator('[data-request-turn="supplier"]')).toBeVisible();
+  // Os cards de Vendas TS pela etapa da compra (dono, 16/12/2026): a
+  // cotação aberta conta em "Em cotação"; sem Rascunhos nem Abertas.
+  await expect(page.locator("[data-request-card]")).toHaveCount(5);
+  await expect(page.locator('[data-request-card="draft"]')).toHaveCount(0);
+  await expect(page.locator('[data-request-card="quotation"]')).toContainText(
+    "Em cotação",
+  );
+  expect(
+    Number(
+      await page
+        .locator('[data-request-card="quotation"]')
+        .getAttribute("data-request-card-count"),
+    ),
+  ).toBeGreaterThan(0);
   await expect(row.locator('[data-request-next="quote_answer"]')).toBeVisible();
   await page.goto("/app/requests?vez=customer");
   await expect(row).toHaveCount(0);
@@ -385,10 +400,11 @@ test("encomenda aberta pelo cliente: vira cotação na hora, sem a Estratégia d
   ).toHaveCount(0);
   await page.goto(`/app/requests/batch/${requestId}`);
   await expect(page.locator(`[data-batch-sent="${requestId}"]`)).toContainText(
-    "Virou consulta sozinha",
+    "Virou Pre-order sozinha",
   );
-  // A vez é do fornecedor: responder a cotação.
-  await page.goto("/app/requests?situ=open");
+  // A vez é do fornecedor: responder a cotação (aberta pelo cliente, em
+  // Vendas TS; dono, 16/12/2026).
+  await page.goto("/app/sales-ts?situ=open");
   const row = page.locator(`[data-request-row="${requestId}"]`);
   await expect(row.locator('[data-request-turn="supplier"]')).toBeVisible();
   await expect(row.locator('[data-request-next="quote_answer"]')).toBeVisible();

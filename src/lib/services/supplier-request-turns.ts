@@ -108,3 +108,35 @@ export async function supplierRequestResponsibles(
   }
   return out;
 }
+
+/**
+ * Quem cria o pedido da consulta pronta (dono, 16/12/2026;
+ * docs/INQUIRY_ORDER.md, "Criar pedido nas Pendências"): a mesma porta da
+ * pendência "Criar o pedido da consulta" (`purchaseOrder.generate`), para a
+ * coluna "No prazo" da aba Encerradas dizer com quem está. Só a Wellmix.
+ */
+export async function inquiryOrderResponsible(
+  viewer: User,
+  translate: (key: string) => string,
+): Promise<Responsible | null> {
+  if (!isWellmix(viewer)) return null;
+  const { kindGate } = await import("@/lib/task-owner");
+  const gate = kindGate("inquiry_order") ?? { admin: true as const };
+  const directory = await peopleDirectory(viewer, {
+    users: await getStore().list("users"),
+    requests: [],
+    ctx: null,
+    partnerIds: [],
+    customerName: () => null,
+    translate,
+  });
+  const { people, functions } = directory.team(gate);
+  return {
+    party: "wellmix",
+    group: functions.length ? functions.join(", ") : null,
+    people,
+    partners: [],
+    admins: directory.admins(),
+    missing: people.length ? null : "function",
+  };
+}

@@ -405,3 +405,135 @@ Testes: `tests/unit/product-registration.test.ts` (A cadastrar e pendência com 
 A relação de um item de book com outros itens de books é decidida na Seleção de itens. No Cadastrar produto, o quadro "Itens do book ligados ao produto" só aparece quando a Seleção juntou outros itens ao escolhido (alternativas, grupo comparado ou bloco), e eles já vêm marcados. Escolhido sozinho, nada é perguntado de novo: os itens com o mesmo código da fábrica em outros books deixaram de ser sugeridos. Fica só o botão discreto **Ligar outro item do book** (`data-registration-item-link`, `?itens=1`), que abre a busca nos books (`?iq=`, `data-registration-item-search`; o campo fica no cadastro e envia pelo formulário de busca `registration-item-search`); o achado entra desmarcado e o usuário marca o que é o mesmo produto.
 
 Correção (dono, 10/12/2026): só a comparação viva da Seleção junta itens; estar na mesma consulta nunca junta (cada item da consulta é um produto, com quantidade e arte próprias). As alternativas de uma solicitação cancelada ou recusada do mesmo item (a de uma escolha que a Seleção já trocou) deixaram de entrar no quadro (`selectionItemIds`).
+
+## Produto pai e produtos filhos (variações; dono, 11/12/2026)
+
+Pedido do dono: um produto da consulta pode ter várias variações. No cadastro,
+preenche-se o produto pai uma vez e, ao enviar ao Sankhya, cada variação vira
+um produto filho, com o nome da variação em "Cores solicitadas" e o Pantone
+dela em "Pantone". O que a Seleção não trouxe aparece para preencher em cada
+variação.
+
+- **Quem é pai de quem.** As solicitações aprovadas da mesma consulta, do mesmo
+  item do book e da mesma embalagem, uma por variação (`variantFamily`,
+  `src/lib/services/product-registration.ts`). Com duas ou mais, o cadastro de
+  qualquer uma abre o do pai (`RegistrationContext.variants`); a lista mostra
+  "Produto pai: N variações" na coluna Variação. Embalagens diferentes do mesmo
+  item continuam produtos separados (caixa, pesos e medidas mudam).
+- **A tela.** O formulário é o do pai: a descrição sem a variação
+  (`parentDescription`) e sem os campos Cores solicitadas e Pantone
+  (`FormExtras.hiddenFields`). Abaixo, o quadro "Variações: produtos filhos"
+  (`_components/variant-family.tsx`) com uma linha por variação: a consulta, a
+  variação (e o Pantone da Seleção), a descrição que o filho terá, a cor
+  solicitada, o Pantone e o produto/CODPROD. Os dois campos vêm da variação e
+  do Pantone da Seleção, achados nas listas do Sankhya (`matchMultiNames`; o
+  Pantone "286 C" acha "PANTONE 286 C"). Quando os dois já estão na lista, a
+  linha só mostra; quando falta um deles, abrem os dois campos de lista
+  (`f.var.<solicitação>.requestedColor` e `.pantone`). "Cadastrar cada
+  variação separada" (`?single=1`) volta ao cadastro de um produto só, como
+  antes.
+- **Gravar.** O rascunho do pai vai para cada filho (`saveRegistrationDraft`
+  com `family`), cada um com a cor solicitada e o Pantone dele (`childValues`).
+- **Cadastrar e enviar.** "Cadastrar os N produtos" (ou "Gravar e enviar os N
+  produtos ao Sankhya", quando todos já têm produto) chama `registerFamily`:
+  para cada variação, cria o produto no portal (ou altera o que já existe) e
+  inclui/altera no Sankhya, um depois do outro, com a descrição do pai e a
+  variação no fim ("CANECA - AZUL", `variationDescription`; sem repetir quando
+  a descrição já tem a variação). O rascunho guarda a descrição do pai. Um
+  envio que falha não desfaz os outros; o resultado é o pior deles.
+- **Item do book.** O item do book fica ligado ao produto da primeira
+  variação; as outras não são mais recusadas por "item já ligado a outro
+  produto" (`siblingProductIds` em `createProductFromRequest`). Antes, a
+  segunda variação do mesmo item não conseguia ser cadastrada.
+- **Confirmado pelo dono (11/12/2026):** a descrição de cada filho leva a
+  variação no fim, para os produtos não terem o mesmo nome no portal e no
+  Sankhya.
+
+### Pantone em texto aberto (dono, 11/12/2026; vale por cima)
+
+O Pantone é o código da cor, não uma escolha numa lista. No Cadastrar produto (e na linha de cada variação do produto pai) ele virou um campo de texto aberto: quem cadastra digita "286 C" (vários separados por vírgula, ponto e vírgula ou "|"; o composto "231C+4975C" é um só), e a lista do Sankhya (`AD_PANTONES`, 1.121 registros em 11/12/2026, cadastrados à mão e repetidos) aparece só como sugestão (`<datalist>`, `free-text-field.tsx`). O campo grava só o texto (`pantone:name`).
+
+No envio, no passo das sub-abas, cada Pantone digitado acha o código pela chave (`pantoneKey`: sem espaço, pontuação, maiúsculas e o prefixo "PANTONE"; "Pantone 286 C" = "286c"), primeiro na cópia da lista e depois no próprio Sankhya; o que não existir é incluído na `AD_PANTONES` (`DESCRICAO` em maiúsculas, o Sankhya numera) e ligado ao produto na `AD_PANTONEPROD` (`ensurePantone` em `src/lib/services/sankhya-registry.ts`, `resolveFreeText`, campo `freeText` em `src/lib/product-registration.ts`, auditoria `sankhya_registry.pantone`). O resultado do envio diz "Pantone novo no Sankhya: …". As cores solicitadas seguem na lista.
+
+## Vídeo do item: assistir inteiro antes de cadastrar (dono, 11/12/2026)
+
+O vídeo que o book traz em cada item (docs/BOOKING.md, "Vídeo do item") aparece no cabeçalho do Cadastrar produto, ao lado da Arte da Wellmix ("Vídeo do item", com "Assistido ✓" ou "Assistir antes de cadastrar"). Quando existe, assistir é atividade obrigatória.
+
+- **Player sem controles** (pedido do dono): abre num modal só com Play e Pausa; sem barra para avançar, sem velocidade, sem tela cheia, sem baixar (`RegistrationVideo`, `src/app/app/product-registration/_components/registration-video.tsx`). Trocar de aba ou minimizar a janela pausa o vídeo.
+- **Concluído só com o vídeo inteiro**: o player manda um sinal ao servidor de 5 em 5 segundos e a cada play ou pausa; o servidor soma o tempo tocando entre os sinais (`video_watches.playedMs`) e, no fim, só aceita se o tempo tocado cobre a duração (`enoughPlayed`: 90%, ou a duração menos um sinal). Pular para o fim não vale e volta ao início.
+- **Aberto depois do fim**: terminado, a janela precisa ser fechada em até X segundos; aberta por mais tempo, não conta (quem deu o play e saiu do computador) e a tela pede "Assistir de novo". **Pausa** (resposta do dono, 11/12/2026): pausado, ou sem sinal (computador dormindo), por mais de X segundos, o vídeo volta ao início. X = Configurações → Book e consulta, "Vídeo do item no Cadastrar produto: segundos de pausa e depois do fim" (`videoWatchIdleSeconds`, padrão 30, de 5 a 600).
+- **Um vídeo por vez por login** (resposta do dono, 11/12/2026): com um vídeo tocando (outra aba, outro computador), o novo não começa e a tela diz qual consulta está tocando; o outro que parou de mandar sinal libera sozinho em 20 segundos (`VIDEO_LOCK_TTL_MS`).
+- **Quem assiste** (resposta do dono, 11/12/2026): quem cadastra. O "Cadastrar produto" só sai para o login que assistiu o vídeo atual do item (recusa `registration_video_unwatched`); outra pessoa do Cadastro assiste também. O GP, que só consulta, pode assistir sem exigência. Trocado o vídeo no book, o novo precisa ser assistido.
+- **Nas Pendências** (dono, 11/12/2026): enquanto o login que cadastra não assistiu o vídeo atual de um item a cadastrar, ele tem a pendência "Assistir o vídeo do item: consulta nº N" (tipo `product_registration_video`, grupo "Vídeo do item a assistir", no passo Cadastrar produto do menu, ao lado da de cadastrar), que leva à tela do item e some quando ele assiste ou o produto é cadastrado (`registrationTaskDrafts`).
+- **Onde fica**: cada abertura é uma linha de `video_watches` (aberto, tocando, pausado, terminado, `done` = assistido, `expired` = aberto demais depois do fim, `closed` = fechado antes do fim); regras em `src/lib/video-watch.ts`, banco em `src/lib/services/video-watch.ts`, ações em `src/app/app/actions/video-watch.ts`. Fechar a aba do navegador no lugar da janela do vídeo não conclui.
+
+## Medidas da master, DUN-14 e o bloco Embalagem (dono, 11/12/2026; vale por cima)
+
+Pedido do dono: "Os campos altura, largura e profundidade da master saem do formulário para serem preenchidos apenas na etapa de Inspeção"; "os DUN-14 da caixa master ou inner não são cadastrados no formulário, são informações geradas pelo Sankhya"; "o bloco Embalagem deve ficar imediatamente depois de Medidas e peso; tipo de embalagem e as quantidades de peças já foram registrados na seleção do item".
+
+- **Medidas da master** (`masterHeight`/`masterWidth`/`masterDepth`): marca `inspectionOnly` no catálogo. Fora da tela, do rascunho (`cleanValues`), dos obrigatórios (saíram do `REQUIRED_IF`), da completude e do semelhante. As peças por caixa master continuam no formulário.
+  - O M3 da peça, que o Sankhya exige na inclusão, sai da embalagem individual (altura, largura e profundidade da embalagem, no bloco Embalagem); sem ela, a inclusão aponta esses três campos.
+  - A caixa master (TGFVOA CX) não vai mais no cadastro: pela regra do técnico ela só nasce com as três medidas. Nasce na validação do Relatório de inspeção (docs/INSPECTION_SHEET.md, seção 7).
+- **DUN-14 da master e da inner** (`dunMaster`/`dunInner`): campos `generated`, só mostrados (o do produto, `products.dun14Master`/`dun14Inner`), nunca digitados nem gravados pelo formulário. Hoje o portal os recebe do Relatório de inspeção; a leitura do Sankhya depois da inclusão espera o técnico dizer em que campo o Sankhya grava o DUN gerado.
+- **Ordem dos blocos**: Identificação, Medidas e pesos, **Embalagem**, Características, Situação, Alimentação, Certificações, Fiscal, Informações adicionais e Supplier e Factory.
+- **Tipo de embalagem e peças na embalagem** vêm da Seleção: o tipo pelo nome do book (a lista do Sankhya acha o código), e as peças na embalagem pela embalagem escolhida (`supplier_requests.variant.units`; a unitária é 1).
+- **Peças no display** (correção do dono, 11/12/2026): a Seleção passa a registrar, no quadro de embalagens do item, o campo "Peças no display" (`selection_groups.packing.display`, inteiro; vazio = sem display). Ele vai em cada item da Consulta (`supplier_requests.variant.display`) e chega preenchido no Cadastrar produto (Qtde de peças no display), que continua editável. Com o display preenchido, a escolha deixa de ser a combinação trivial (`trivialPacking`), como o Pantone.
+- **DUN-14 pela API do produto** (dono, 11/12/2026): deveria vir na consulta do produto ao Sankhya. Enquanto não vier, fica como está: o portal recebe pelo Relatório de inspeção; quando a API trouxer o campo, a leitura entra junto com a do SKU e do EAN (`readSku`).
+
+## DUN-14 pelo Sankhya (técnico do Sankhya, 15/12/2026; vale por cima)
+
+O técnico explicou que criar o produto não gera o EAN das caixas. Primeiro o produto precisa da Referência (o EAN da unidade, `REFERENCIA`), que também não nasce na criação. Depois, o EAN de cada caixa é calculado pela `STP_CALCULA_EAN14`:
+
+- A chamada é `ActionButtonsSP.executeSTP`, ação 21, entidade `VolumeAlternativo`, com o mesmo login de sempre e uma chamada por volume.
+- O parâmetro `INICIO` é "1" na CX e "2" na IN e na C1.
+- A resposta volta só com o status. O código se lê na consulta de produto (`EAN_CX`, `EAN_IN` e `EAN_C1` da `VW_AD_PRODUTO_WELL`).
+
+No portal (`src/lib/integrations/sankhya-box-ean.ts`, `refreshBoxEans` em `sankhya-sync.ts`):
+
+- **Cálculo**: calcula só a caixa que já existe no produto (TGFVOA) e ainda está sem EAN, e só com a Referência preenchida no Sankhya. Sem a Referência, não chama, porque o código sairia em branco, e registra o motivo. Roda em dois momentos:
+  - no fim do envio do Cadastrar produto;
+  - depois que a validação do Relatório de inspeção leva a caixa ao Sankhya (`syncProductCartons`), que vem logo depois do envio do EAN da unidade (`syncSoon`).
+- **Leitura**: o que a consulta de produto traz vai para o produto: `EAN_CX` vira o DUN-14 da master (`products.dun14Master`) e `EAN_IN` (sem ele, `EAN_C1`) vira o da inner (`dun14Inner`).
+- **Carga diária**: a carga dos produtos também lê `EAN_CX`, `EAN_IN` e `EAN_C1` da view (`boxEanFields`). O código vazio não apaga o que o portal tem.
+- **Registro**: cada cálculo fica no registro da sincronização (`process_events`, `sync:product:update`).
+
+## Cópia de teste só no portal (dono, 15/12/2026)
+
+Pedido do dono: um produto igual ao que espera o Cadastrar produto e, dele, um pedido, os dois só no portal, sem o Sankhya, para seguir o fluxo e testar as etapas seguintes. **Não tira o item original da Consulta**: o trabalho feito até ali é real e continua pelo caminho normal do portal. A cópia será apagada depois dos testes.
+
+- Na tela do item (`/app/product-registration/<id>`), o administrador tem o quadro "Cópia de teste só no portal" com o botão "Criar a cópia de teste" (`portalTestCopyAction` → `createPortalTestCopy`, em `src/lib/services/product-registration.ts`).
+- A cópia é: um item novo da Consulta (o mesmo item, com número e consulta próprios, `supplier_requests.portalOnly`), o produto com o que o cadastro já tem preenchido e o nome "[TESTE] …" (`products.portalOnly`), e o pedido de compra pai com as entregas da programação (`orders.portalOnly`, também nas entregas), com os dados do pedido de importação que a tela de criação do pedido sugere. O botão abre o pedido.
+- O item do book continua livre para o cadastro do original (a ligação do item ao produto de teste é desfeita na hora).
+- Nada da cópia vai ao Sankhya: o envio do Cadastrar produto (`sendNow`, fica "off" com o motivo `portal_only`), o pedido de importação (`sendNote`, também o "Enviar ao Sankhya de novo"), a sincronização dos produtos e dos itens do pedido (`listPendingSync`, `syncSoon`, caixas), a nota genérica da assinatura, das regras de Processos e do adaptador recusam o que tem `portalOnly`. Teste: `tests/unit/portal-test-copy.test.ts`.
+- Os avisos e as pendências da cópia seguem como os de um pedido de verdade (é o que se quer testar).
+- Para apagar depois: os registros com `portalOnly = true` em `supplier_requests`, `products` e `orders`, e o que pende deles (itens, requisitos, marcos, documentos, conversas e a solicitação ligada ao pedido).
+
+Na tela (dono, 15/12/2026), os dois campos de DUN-14 mostram "Lido do Sankhya: EAN_CX" e "Lido do Sankhya: EAN_IN / EAN_C1" no lugar de "Só no portal" (`readFrom` do campo): o portal não envia o código, só o lê da consulta de produto.
+
+## Medidas da peça e o M3; embalagem e caixas só na inspeção (dono, 15/12/2026; vale por cima)
+
+Pergunta do dono: as medidas da embalagem estavam obrigatórias no cadastro. Respostas do dono no mesmo dia: "vamos colocar a altura, largura e comprimento do item e o Sankhya calcula o M3. E deixamos todas as caixas a serem configuradas as medidas no momento da inspeção"; o item é **a peça**, o **portal calcula o M3** e a **embalagem só na inspeção**.
+
+- **Medidas da peça** (`height`/`width`/`depth`, produto sem embalagem, `AD_EMBALTURA`/`AD_EMBLARGURA`/`AD_EMBESPESSURA`): obrigatórias para enviar ao Sankhya (asterisco e campo vermelho).
+- **M3 da peça** (`TGFPRO.M3`, que o Sankhya exige na inclusão, prova do técnico de 28/11/2026): o portal calcula altura × largura × profundidade da peça (`productM3`) e envia; sem as três, a inclusão aponta esses campos. Não há campo M3 na tela.
+- **Embalagem individual** (`packHeight`/`packWidth`/`packDepth`) e **caixa inner** (`innerHeight`/`innerWidth`/`innerDepth`): `inspectionOnly`, como as da master desde 11/12/2026 (fora da tela, do rascunho, dos obrigatórios e da completude; saíram do `REQUIRED_IF`). As peças por caixa master e inner continuam no formulário.
+- **Caixas no Sankhya**: nenhuma caixa vai na inclusão sem as três medidas; a inner e a master nascem (ou recebem as medidas) na validação do Relatório de inspeção (docs/INSPECTION_SHEET.md, seção 8).
+- **Embalagem no Sankhya**: `ALTURA`/`LARGURA`/`ESPESSURA` do produto são da embalagem individual (técnico, 28/11/2026). A sincronização do produto (`productValues`) leva as da embalagem quando o produto as tem (vindas da inspeção); sem elas, as da peça, como antes.
+
+## Próxima ação como botão (dono, 15/12/2026)
+
+Na lista do Cadastrar produto, a coluna **Próxima ação** é um botão nas duas tabelas (a das consultas e a dos produtos de uma consulta):
+
+- **Completar o cadastro** abre o cadastro do produto já no primeiro obrigatório que falta (`/app/product-registration/<id>#missing`): o `RequiredWatcher` rola até o campo vermelho e põe o cursor nele.
+- **Cadastrar** e **Enviar ao Sankhya** abrem o cadastro do produto, onde está o botão.
+- **Esperando a amostra** não é ação desta tela e fica sem botão.
+
+Botão de verdade (vermelho no "Completar o cadastro", branco nos outros) e, na tabela dos produtos, a coluna logo depois de Situação, à vista num notebook de 1366 px sem rolar (dono, 15/12/2026; o E2E `booking-supplier-request` confere e fotografa nessa largura). Na tabela das consultas, o botão leva ao produto de prazo mais curto entre os que têm aquela ação (`RegistrationInquiryRow.nextRequestId`); o número entre parênteses continua dizendo quantos produtos da consulta estão nela.
+
+## Cor da variação fora da lista do Sankhya (dono, 15/12/2026)
+
+A cor solicitada de cada variação vem do nome digitado na Seleção (CEREJA, VERDE E AREIA…) e só vai ao Sankhya com o código da lista de cores (`AD_CORES`). Sem o mesmo nome na lista, o campo mostra "Do processo: …, fora da lista do Sankhya" e, para quem cria nas listas do Sankhya (`canCreateRegistry`, com a execução ligada), o botão **Incluir "<nome>" na lista de cores do Sankhya** (`createColorAction` → `createColor`): procura antes o mesmo nome na cópia do portal e no Sankhya ao vivo (achou: usa o que existe), senão inclui, põe na cópia do portal na hora (`appendLookupOption`) e registra em `audit_log` (`sankhya_registry.color`). A cor incluída já fica escolhida no campo. Vale no quadro "Variações: produtos filhos" e no campo de cores do produto sem variações. Também dentro da busca do campo (dono, 15/12/2026): ao digitar uma cor que não está na lista, a última opção é **+ Incluir "<DIGITADO>" na lista de cores do Sankhya**, que inclui e já escolhe.
+
+## Rascunho automático (dono, 15/12/2026)
+
+"Quando atualiza, sai e volta, estou perdendo os dados": o Cadastrar produto grava sozinho. A cada pausa de 1,5 s na digitação (também nas listas com busca, que mudam um campo escondido), ao esconder a aba, ao fechar a página e ao sair da tela pelo menu, o formulário inteiro vai para o mesmo rascunho do "Gravar rascunho" (`autosaveRegistrationAction` → `saveRegistrationDraft`, em `supplier_requests.registration`), sem recarregar; só grava quando os campos mudaram. No rodapé fixo, "Salvo automaticamente às HH:MM" (ou o aviso para usar "Gravar rascunho" se falhar). Como a tela abre com o rascunho, o que foi digitado volta. O texto digitado numa lista com busca e não escolhido (ex.: "As3421" no Grupo sem tocar numa opção) não é valor do campo e não é gravado. Não vale no modo só leitura do GP. Componente `_components/registration-autosave.tsx`; o E2E `booking-supplier-request` digita, espera o "Salvo" e confere depois de recarregar.

@@ -1,5 +1,6 @@
 import type { DictionaryKey } from "@/i18n/dictionaries";
 import { REQUEST_SCREEN } from "@/lib/request-screens";
+import { SALES_TS_PATH } from "@/lib/request-stage";
 
 import { rolloutOf } from "@/lib/auth/access-cache";
 import { isWellmix } from "@/lib/auth/permissions";
@@ -222,11 +223,29 @@ const OPENS_FROM: Record<string, string> = {
  * itens, Estratégia de compra e Cotação, que junta as três telas do mesmo
  * passo (Cotação de compra, Negociação e Convites de book).
  */
-const ENTRY_HREFS = ["/app/booking", "/app/replenishment", "/app/requests"];
+const ENTRY_HREFS = ["/app/booking", "/app/replenishment"];
+/*
+ * Encomendas (dono, 16/12/2026): saiu da "Entrada" (agora "Compras") e desceu
+ * para o grupo Vendas com o nome "Trade Sales"; a tela e o endereço são os
+ * mesmos (`/app/requests`), com o contador do passo.
+ */
+const TRADE_SALES_HREF = "/app/requests";
 const ENTRY_KEYS: Record<string, DictionaryKey> = {
   "/app/booking": "nav.entry.book",
 };
-function quotationEntries(has: Set<Screen>): NavLink[] {
+/**
+ * Passos do bloco Vendas que ficam em Painéis (dono, 16/12/2026): Carteira
+ * e atendimento, Painel comercial e Plano de ação Trade.
+ */
+const PANEL_SALES_STEPS: readonly string[] = [
+  "sales/portfolio",
+  "sales/salesPanel",
+  "sales/tradePlan",
+];
+function quotationEntries(has: Set<Screen>): {
+  links: NavLink[];
+  tradeSales: NavLink[];
+} {
   const links = withOpenedScreens(
     pick(has, [
       ...flowEntries("new-product"),
@@ -247,13 +266,29 @@ function quotationEntries(has: Set<Screen>): NavLink[] {
         }
       : link,
   );
-  const children = ENTRY_HREFS.flatMap((href) =>
-    links
-      .filter((l) => l.href === href)
-      .map((l) => ({ ...l, key: ENTRY_KEYS[href] ?? l.key })),
+  const tradeSales = links
+    .filter((l) => l.href === TRADE_SALES_HREF)
+    .map((l) => ({ ...l, key: "nav.tradeSales" as DictionaryKey }));
+  /*
+   * Vendas TS (dono, 16/12/2026; src/lib/request-stage.ts): o pedido que o
+   * cliente confirmou no Trade Sales, em Compras, logo abaixo da Reposição;
+   * quem abre o Trade Sales abre esta também (a mesma tela, "requests").
+   */
+  const salesTs: NavLink[] = tradeSales.length
+    ? [{ href: SALES_TS_PATH, key: "nav.salesTs" }]
+    : [];
+  const children = [
+    ...ENTRY_HREFS.flatMap((href) =>
+      links
+        .filter((l) => l.href === href)
+        .map((l) => ({ ...l, key: ENTRY_KEYS[href] ?? l.key })),
+    ),
+    ...salesTs,
+  ];
+  const rest = links.filter(
+    (l) => !ENTRY_HREFS.includes(l.href) && l.href !== TRADE_SALES_HREF,
   );
-  const rest = links.filter((l) => !ENTRY_HREFS.includes(l.href));
-  if (!children.length) return rest;
+  if (!children.length) return { links: rest, tradeSales };
   const entry: NavLink = {
     href: children[0].href,
     key: "nav.entry",
@@ -261,7 +296,10 @@ function quotationEntries(has: Set<Screen>): NavLink[] {
   };
   // "Entrada" logo abaixo do Overview.
   const at = rest[0]?.key === "flow.overview" ? 1 : 0;
-  return [...rest.slice(0, at), entry, ...rest.slice(at)];
+  return {
+    links: [...rest.slice(0, at), entry, ...rest.slice(at)],
+    tradeSales,
+  };
 }
 
 function withOpenedScreens(links: NavLink[]): NavLink[] {
@@ -350,6 +388,7 @@ export function navFor(
 ): NavEntry[] {
   const has = menuScreensInPhase(user);
   if (isWellmix(user)) {
+    const quotation = quotationEntries(has);
     return [
       ...pick(has, [
         ["home", { href: "/app", key: "nav.controlTower", icon: "tower" }],
@@ -369,7 +408,7 @@ export function navFor(
       // com o contador do que espera ação do login.
       // Cotação (antes "Produto novo"; dono, 22/11/2026): das entradas (Book,
       // Reposição e Encomendas) à cotação com os fornecedores.
-      ...group("nav.group.newProduct", "cart", quotationEntries(has)),
+      ...group("nav.group.newProduct", "cart", quotation.links),
       // Pedido: do pedido de compra ao contrato assinado.
       ...group("nav.group.order", "box", pick(has, flowEntries("order"))),
       // Produção: da pré-produção ao embarque.
@@ -394,16 +433,21 @@ export function navFor(
         ]),
       ),
       // Vendas: estoque, amostras, ofertas e venda.
-      ...group(
-        "nav.group.sales",
-        "tag",
-        pick(has, [
-          ...flowEntries("sales"),
+      ...group("nav.group.sales", "tag", [
+        // Trade Sales (as Encomendas) no alto de Vendas e, logo abaixo, a
+        // Venda do Estoque (o passo "sale"; dono, 16/12/2026).
+        ...quotation.tradeSales,
+        ...pick(has, [
+          ...flowEntries("sales").filter(([, l]) => l.step === "sales/sale"),
+          ...flowEntries("sales").filter(
+            ([, l]) =>
+              l.step !== "sales/sale" && !PANEL_SALES_STEPS.includes(l.step!),
+          ),
           // Fora do menu (MENU_HIDDEN): Pós-venda. As encomendas (antes
           // "Solicitações") estão no bloco Produto novo (dono, 15/11/2026).
           ["afterSales", { href: "/app/after-sales", key: "nav.afterSales" }],
         ]),
-      ),
+      ]),
       ...group(
         "nav.group.finance",
         "money",
@@ -438,6 +482,12 @@ export function navFor(
           // Fora do menu (MENU_HIDDEN): Histórico comercial e Marketing.
           ["history", { href: "/app/history", key: "nav.history" }],
           ["marketing", { href: "/app/marketing", key: "nav.marketing" }],
+          // Carteira e atendimento, Painel comercial e Plano de ação Trade
+          // desceram de Vendas para o fim de Painéis (dono, 16/12/2026), com
+          // o contador de sempre.
+          ...flowEntries("sales").filter(([, l]) =>
+            PANEL_SALES_STEPS.includes(l.step!),
+          ),
         ]),
       ),
       ...group(

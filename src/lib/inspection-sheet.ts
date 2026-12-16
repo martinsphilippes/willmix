@@ -100,6 +100,16 @@ export const INSPECTION_FIELDS = [
   "innerQty",
   "cartons",
   "pieces",
+  // Medidas da caixa master (dono, 11/12/2026): só aqui; saíram do
+  // Cadastrar produto. A validação leva ao cadastro e ao Sankhya (TGFVOA CX).
+  "masterLengthCm",
+  "masterWidthCm",
+  "masterHeightCm",
+  // Medidas da caixa inner (dono, 15/12/2026): também só aqui; exigidas
+  // quando o produto tem inner. A validação leva ao Sankhya (TGFVOA IN).
+  "innerLengthCm",
+  "innerWidthCm",
+  "innerHeightCm",
   "cbmPerCarton",
   "cbmTotal",
   "grossUnitKg",
@@ -143,14 +153,22 @@ export const INSPECTION_FIELD_RULES: Record<InspectionField, FieldRule> = {
   packWidthCm: { kind: "decimal", source: "fill" },
   packHeightCm: { kind: "decimal", source: "fill" },
   ean13: { kind: "ean13", source: "fill" },
-  dun14Master: { kind: "dun14", source: "fill" },
-  dun14Inner: { kind: "dun14", source: "fill", optional: true },
+  // DUN-14 (dono, 15/12/2026): gerado pelo Sankhya (STP_CALCULA_EAN14) e
+  // lido da consulta de produto; o fornecedor não informa nem contesta.
+  dun14Master: { kind: "dun14", source: "portal", optional: true },
+  dun14Inner: { kind: "dun14", source: "portal", optional: true },
   currency: { kind: "currency", source: "fill" },
   price: { kind: "decimal", source: "fill" },
   masterQty: { kind: "integer", source: "fill" },
   innerQty: { kind: "integer", source: "fill", optional: true },
   cartons: { kind: "integer", source: "calc", optional: true },
   pieces: { kind: "integer", source: "portal", optional: true },
+  masterLengthCm: { kind: "decimal", source: "fill" },
+  masterWidthCm: { kind: "decimal", source: "fill" },
+  masterHeightCm: { kind: "decimal", source: "fill" },
+  innerLengthCm: { kind: "decimal", source: "fill", optional: true },
+  innerWidthCm: { kind: "decimal", source: "fill", optional: true },
+  innerHeightCm: { kind: "decimal", source: "fill", optional: true },
   cbmPerCarton: { kind: "decimal", source: "fill" },
   cbmTotal: { kind: "decimal", source: "calc", optional: true },
   grossUnitKg: { kind: "decimal", source: "fill" },
@@ -195,16 +213,27 @@ export const INSPECTION_PRODUCT_FIELDS: Partial<
   packWidthCm: "packWidthCm",
   packHeightCm: "packHeightCm",
   ean13: "ean",
-  dun14Master: "dun14Master",
-  dun14Inner: "dun14Inner",
   masterQty: "masterBoxQty",
   innerQty: "innerBoxQty",
+  masterLengthCm: "boxLengthCm",
+  masterWidthCm: "boxWidthCm",
+  masterHeightCm: "boxHeightCm",
+  innerLengthCm: "innerBoxLengthCm",
+  innerWidthCm: "innerBoxWidthCm",
+  innerHeightCm: "innerBoxHeightCm",
   cbmPerCarton: "cbm",
   grossUnitKg: "grossWeightKg",
   netUnitKg: "netWeightKg",
   grossMasterKg: "masterGrossWeightKg",
   netMasterKg: "masterNetWeightKg",
 };
+
+/** Medidas da caixa inner: exigidas só com peças na inner. */
+export const INNER_SIZE_FIELDS: readonly InspectionField[] = [
+  "innerLengthCm",
+  "innerWidthCm",
+  "innerHeightCm",
+];
 
 export const isContestableField = (key: InspectionField) =>
   key in INSPECTION_PRODUCT_FIELDS;
@@ -286,6 +315,12 @@ export function portalValues(
     innerQty: pick(v?.innerBoxQty, p?.innerBoxQty),
     cartons: null,
     pieces: item.quantity,
+    masterLengthCm: pick(p?.boxLengthCm),
+    masterWidthCm: pick(p?.boxWidthCm),
+    masterHeightCm: pick(p?.boxHeightCm),
+    innerLengthCm: pick(p?.innerBoxLengthCm),
+    innerWidthCm: pick(p?.innerBoxWidthCm),
+    innerHeightCm: pick(p?.innerBoxHeightCm),
     cbmPerCarton: pick(v?.cbm, p?.cbm, boxCbm),
     cbmTotal: null,
     grossUnitKg: pick(v?.grossWeightKg, p?.grossWeightKg),
@@ -358,10 +393,13 @@ export function sheetRow(input: SheetRowInput): SheetRow {
       (s.required === true || (s.required === "assortment" && assortment)) &&
       !photos[s.key]?.length,
   ).map((s) => s.key);
+  // Com caixa inner (peças na inner), as medidas dela são exigidas.
+  const withInner = Number(cells.innerQty.value) > 0;
   const missingFields = INSPECTION_FIELDS.filter(
     (key) =>
       cells[key].fillable &&
-      !INSPECTION_FIELD_RULES[key].optional &&
+      (!INSPECTION_FIELD_RULES[key].optional ||
+        (withInner && INNER_SIZE_FIELDS.includes(key))) &&
       !known(cells[key].value),
   );
   const heavier = (gross: InspectionField, net: InspectionField) => {

@@ -234,7 +234,9 @@ function defaultHolders(action: ActionKey): readonly WellmixFunction[] {
 }
 
 export function defaultActionsFor(fn: WellmixFunction): ActionKey[] {
-  return ACTION_KEYS.filter((a) => defaultHolders(a).includes(fn));
+  // Assistente de compras: as ações do Analista de compras (seção 18.3).
+  const key = fn === "purchasing_assistant" ? "buyer" : fn;
+  return ACTION_KEYS.filter((a) => defaultHolders(a).includes(key));
 }
 
 /** Uma função: de fábrica (as 8 do código) ou criada pelo administrador. */
@@ -467,6 +469,18 @@ export function resolveFunctions(stored: unknown): FunctionDef[] {
       archived: false,
     };
   });
+  // Assistente de compras sem acesso próprio gravado: o mesmo do Analista
+  // de compras, também o que o administrador mudou nele (seção 18.3).
+  if (!saved.has("purchasing_assistant")) {
+    const analyst = builtins.find((d) => d.key === "buyer");
+    const assistant = builtins.find((d) => d.key === "purchasing_assistant");
+    if (analyst && assistant)
+      Object.assign(assistant, {
+        screens: [...analyst.screens],
+        actions: [...analyst.actions],
+        baseOff: [...analyst.baseOff],
+      });
+  }
   const custom = list
     .filter((f) => isCustomFunctionKey(f.key))
     .map((f): FunctionDef => ({

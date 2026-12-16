@@ -21,6 +21,7 @@ let supplierA: User;
 let joao: User;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "SUPPLIER NAME",
   "DATE",
   "SKU",
@@ -43,6 +44,7 @@ const HEADER = [
   "PURCHASE QTY IN PCS",
 ];
 const row = (supplier: string, sku: string, desc: string, qty = "") => [
+  "USB",
   supplier,
   "2026.10.13",
   sku,

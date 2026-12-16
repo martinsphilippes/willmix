@@ -188,13 +188,21 @@ const PM_STYLE =
  * No portal, a plataforma mostra só o quadro (dono, 01/12/2026: "deixar
  * apenas a tela do Projeto (Kanban)" e "zerar a margem" para cobrir todo o
  * espaço): sem o topo, o rodapé e as outras abas, sem a largura máxima de
- * 1240 px e com o cabeçalho do quadro enxuto.
+ * 1240 px e com o cabeçalho do quadro enxuto. Desde 14/12/2026 também o
+ * Mapa (o portal escolhe a aba pelo "#"; só a aba aberta aparece), sem a
+ * margem e sem o "Editar mapa": no portal a edição ficaria só no navegador
+ * de quem editou (o mapa muda no HTML da plataforma, docs/PROJECT_MANAGEMENT.md).
  */
 export const PM_EMBED_STYLE =
   "<style>" +
   "header.top,footer{display:none!important}" +
-  "main>section:not(#tab-projeto){display:none!important}" +
-  "main>#tab-projeto{display:block!important;padding:10px 0 0}" +
+  "main>section:not(.active){display:none!important}" +
+  "main>section.active{display:block!important}" +
+  "main>#tab-projeto{padding:10px 0 0}" +
+  "main>#tab-mapa{padding:8px 0 0}" +
+  "#tab-mapa .mapbar{padding:0 8px 8px}" +
+  "#tab-mapa .map{margin:0 8px}" +
+  "#mEdit,#mapEditBar{display:none!important}" +
   "#tab-projeto>.wrap{max-width:none;padding:0 12px}" +
   "#tab-projeto .sec-head{margin-bottom:10px;align-items:center}" +
   "#tab-projeto .sec-head .eyebrow,#tab-projeto .sec-head p{display:none}" +

@@ -316,7 +316,13 @@ async function linkItems(
   request: SupplierRequest,
   product: Product,
   itemIds: string[],
+  /**
+   * Os produtos das outras variações do mesmo item (dono, 11/12/2026): o
+   * item do book já ligado a um irmão continua com ele, sem recusa.
+   */
+  siblingProductIds: readonly string[] = [],
 ): Promise<number> {
+  const siblings = new Set(siblingProductIds);
   const store = getStore();
   const ids = [...new Set([request.bookingItemId, ...itemIds])].slice(
     0,
@@ -324,7 +330,11 @@ async function linkItems(
   );
   const items = await store.list("booking_items", { filter: { id: ids } });
   for (const item of items)
-    if (item.productId && item.productId !== product.id)
+    if (
+      item.productId &&
+      item.productId !== product.id &&
+      !siblings.has(item.productId)
+    )
       throw new RequestProductError("request_product_item_taken");
   const lotIds = [...new Set(items.map((i) => i.lotId))];
   const lots = lotIds.length
@@ -334,7 +344,7 @@ async function linkItems(
   const { linkSupplierFromBooking } = await import("./product-suppliers");
   const deal = agreedConditions(request);
   for (const item of items) {
-    if (item.productId !== product.id)
+    if (item.productId !== product.id && !siblings.has(item.productId ?? ""))
       await store.update("booking_items", item.id, {
         productId: product.id,
         updatedByUserId: user.id,
@@ -407,7 +417,11 @@ export async function createProductFromRequest(
   user: User,
   requestId: string,
   input: CreateRequestProductInput,
-  options: { access?: "registration" } = {},
+  options: {
+    access?: "registration";
+    /** Os produtos das outras variações do mesmo item (produto pai). */
+    siblingProductIds?: readonly string[];
+  } = {},
 ): Promise<Product> {
   if (options.access === "registration") {
     assertWellmix(user);
@@ -464,7 +478,13 @@ export async function createProductFromRequest(
     product.id,
     sheetFromRequest(request, item, supplier?.name ?? null),
   );
-  const linked = await linkItems(user, request, product, input.itemIds);
+  const linked = await linkItems(
+    user,
+    request,
+    product,
+    input.itemIds,
+    options.siblingProductIds,
+  );
   // As fotos do item (a principal e as outras da linha do book) e a arte da
   // Wellmix posta na Seleção (dono, 29/11/2026: só a principal ia).
   const artId = request.variant?.artDocumentId ?? null;

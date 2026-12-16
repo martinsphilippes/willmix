@@ -27,6 +27,7 @@ let director: User;
 let supplierA: User;
 
 const HEADER = [
+  "FUNCTION/BATTERY/110/220",
   "SUPPLIER NAME",
   "DATE",
   "SKU",
@@ -50,6 +51,7 @@ const HEADER = [
   "SUPPLIER STORE NO",
 ];
 const row = (sku: string, desc: string, store = "") => [
+  "USB",
   "Shenzhen Supplier A",
   "2026.10.13",
   sku,

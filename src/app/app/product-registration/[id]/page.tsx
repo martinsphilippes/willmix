@@ -1,9 +1,10 @@
 import Link from "next/link";
+import type { MultiCreate } from "../_components/lookup-fields";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireScreen } from "@/lib/auth/guard";
 import { canOpen } from "@/lib/auth/screens";
-import { ForbiddenError, isWellmix } from "@/lib/auth/permissions";
+import { ForbiddenError, isAdmin, isWellmix } from "@/lib/auth/permissions";
 import { canSeePurchasePrice } from "@/lib/auth/function-access";
 import { getT } from "@/i18n/server";
 import { productNameText } from "@/i18n";
@@ -15,7 +16,12 @@ import {
   similarChoices,
 } from "@/lib/services/product-registration";
 import { NCM_FISCAL_COLUMNS } from "@/lib/ncm-fiscal";
-import { registrationField } from "@/lib/product-registration";
+import {
+  VARIANT_FIELDS,
+  parentDescription,
+  registrationField,
+} from "@/lib/product-registration";
+import { VariantFamily } from "../_components/variant-family";
 import { FieldErrors } from "@/components/field-errors";
 import { fieldNamesParam } from "@/components/action-error";
 import { PhotoGallery } from "@/components/photo-gallery";
@@ -33,7 +39,15 @@ import { groupTuple, type GroupTuple } from "@/lib/sankhya-registry";
 import { registryLabels } from "@/lib/registry-labels";
 import { SimilarColumn, SimilarModal } from "../_components/similar";
 import { ManagerBox, RegistrationChat } from "../_components/manager-chat";
+import { RegistrationVideo } from "../_components/registration-video";
 import { releaseRequestProductAction } from "../../actions/supplier-requests";
+import { portalTestCopyAction } from "../../actions/product-registration";
+
+/*
+ * Pelo produto pai, o cadastro inclui um produto por variação no Sankhya,
+ * um depois do outro: a ação pode passar do minuto (dono, 11/12/2026).
+ */
+export const maxDuration = 300;
 
 /*
  * Cadastrar produto: um produto (docs/PRODUCT_REGISTRATION.md). No alto, o
@@ -69,6 +83,16 @@ export default async function ProductRegistrationDetailPage({
   const r = ctx.request;
   const it = r.item;
   const seesPrice = canSeePurchasePrice(user);
+  // Produto pai (dono, 11/12/2026): com variações, o formulário é o do pai e
+  // cada variação vira um filho; `?single=1` cadastra só esta variação.
+  const variants = ctx.variants && one("single") !== "1" ? ctx.variants : null;
+  const formValues = variants
+    ? {
+        ...ctx.values,
+        descrPt:
+          parentDescription(ctx.values.descrPt, r.variant?.variation) ?? "",
+      }
+    : ctx.values;
 
   // Avisos da volta das ações.
   const error = one("error");
@@ -109,7 +133,8 @@ export default async function ProductRegistrationDetailPage({
   const offReason =
     last?.sendStatus === "off" &&
     (last.sendDetail === "not_configured" ||
-      last.sendDetail === "execution_off")
+      last.sendDetail === "execution_off" ||
+      last.sendDetail === "portal_only")
       ? t(`productRegistration.erp.reason.${last.sendDetail}`)
       : null;
 
@@ -177,6 +202,20 @@ export default async function ProductRegistrationDetailPage({
       };
     else if (preview) fiscal = preview;
   }
+  // "Incluir na lista de cores do Sankhya" (dono, 15/12/2026).
+  const colorCreate: MultiCreate | null =
+    ctx.registry.canCreate && !readOnly
+      ? {
+          label: t("productRegistration.multi.createColor"),
+          busy: t("productRegistration.multi.creatingColor"),
+          errors: {
+            forbidden: t("registry.error.forbidden"),
+            sankhya_off: t("registry.error.sankhya_off"),
+            invalid: t("productRegistration.multi.colorInvalid"),
+            failed: t("registry.error.failed"),
+          },
+        }
+      : null;
   const extras: FormExtras = {
     fiscal,
     lines: ctx.lines,
@@ -187,8 +226,10 @@ export default async function ProductRegistrationDetailPage({
       canCreate: ctx.registry.canCreate && !readOnly,
       parents: ctx.registry.parents,
       labels: registryLabels(t),
+      color: colorCreate,
     },
     family: ctx.family,
+    hiddenFields: variants ? VARIANT_FIELDS : undefined,
     groupLabels: {
       picker: {
         placeholder: t("productRegistration.picker.placeholder"),
@@ -222,7 +263,9 @@ export default async function ProductRegistrationDetailPage({
       .filter((f) => f.kind === "photo")
       .map((f) => ({ id: f.documentId, label: f.fileName })),
   ];
-  const name = ctx.product?.name ?? ctx.values.descrPt ?? it.description ?? "—";
+  const name = variants
+    ? formValues.descrPt || it.description || "—"
+    : (ctx.product?.name ?? ctx.values.descrPt ?? it.description ?? "—");
 
   // Itens do book a ligar (antes de o produto existir). A relação entre
   // itens de books é decidida na Seleção (dono, 10/12/2026): aqui vêm só os
@@ -316,6 +359,13 @@ export default async function ProductRegistrationDetailPage({
         {t("productRegistration.detail.title", { n: r.number })}
       </h1>
       <p className="mb-3 text-sm text-zinc-600">{productNameText(t, name)}</p>
+      {r.portalOnly ? (
+        <div className="mb-3">
+          <Badge tone="warning">
+            {t("productRegistration.testCopy.badge")}
+          </Badge>
+        </div>
+      ) : null}
       {similar ? (
         <SimilarModal
           requestId={r.id}
@@ -413,6 +463,34 @@ export default async function ProductRegistrationDetailPage({
                     {t("productRegistration.header.art")}
                   </figcaption>
                 </figure>
+              ) : null}
+              {ctx.videoDocumentId ? (
+                <RegistrationVideo
+                  requestId={r.id}
+                  documentId={ctx.videoDocumentId}
+                  watched={ctx.videoWatched}
+                  required={!readOnly && !ctx.product}
+                  labels={{
+                    title: t("productRegistration.video.title"),
+                    watched: t("productRegistration.video.watched"),
+                    toWatch: t("productRegistration.video.toWatch"),
+                    optional: t("productRegistration.video.optional"),
+                    open: t("productRegistration.video.open"),
+                    play: t("productRegistration.video.play"),
+                    pause: t("productRegistration.video.pause"),
+                    close: t("productRegistration.video.close"),
+                    again: t("productRegistration.video.again"),
+                    loading: t("productRegistration.video.loading"),
+                    ended: t("productRegistration.video.ended"),
+                    done: t("productRegistration.video.done"),
+                    expired: t("productRegistration.video.expired"),
+                    reset: t("productRegistration.video.reset"),
+                    busy: t("productRegistration.video.busy"),
+                    busyOther: t("productRegistration.video.busyOther"),
+                    hidden: t("productRegistration.video.hidden"),
+                    failed: t("productRegistration.video.failed"),
+                  }}
+                />
               ) : null}
               <div className="min-w-0 flex-1 space-y-1.5 text-sm">
                 <p className="flex flex-wrap items-center gap-2">
@@ -585,9 +663,43 @@ export default async function ProductRegistrationDetailPage({
             {t("productRegistration.detail.intro")}
           </p>
 
+          {ctx.variants && !variants ? (
+            <p className="mb-3 text-sm">
+              <Link
+                href={`/app/product-registration/${r.id}#variacoes`}
+                className={linkClass}
+                data-registration-family-parent
+              >
+                {t("productRegistration.family.parent", {
+                  n: ctx.variants.length,
+                })}
+              </Link>
+            </p>
+          ) : null}
           <RegistrationForm
             requestId={r.id}
-            values={ctx.values}
+            family={
+              variants
+                ? {
+                    count: variants.length,
+                    allHaveProduct: variants.every((v) => !!v.product),
+                    node: (
+                      <VariantFamily
+                        rows={variants}
+                        parentDescription={formValues.descrPt}
+                        lists={ctx.lookups.lists}
+                        picker={extras.groupLabels.picker}
+                        colorCreate={colorCreate}
+                        readOnly={readOnly}
+                        singleHref={`/app/product-registration/${r.id}?single=1`}
+                        showProducts={canOpen(user, "products")}
+                        t={t}
+                      />
+                    ),
+                  }
+                : null
+            }
+            values={formValues}
             columns={ctx.columns}
             extras={extras}
             state={ctx.state}
@@ -613,6 +725,24 @@ export default async function ProductRegistrationDetailPage({
               t={t}
             />
           )}
+          {/* Cópia de teste só no portal (dono, 15/12/2026): só o administrador. */}
+          {isAdmin(user) && !r.portalOnly ? (
+            <Card
+              className="mt-4"
+              dense
+              title={t("productRegistration.testCopy.title")}
+            >
+              <p className="mb-3 text-xs text-zinc-600">
+                {t("productRegistration.testCopy.body")}
+              </p>
+              <form action={portalTestCopyAction}>
+                <input type="hidden" name="id" value={r.id} />
+                <SubmitButton variant="secondary">
+                  {t("productRegistration.testCopy.button")}
+                </SubmitButton>
+              </form>
+            </Card>
+          ) : null}
         </aside>
       </div>
     </div>

@@ -503,7 +503,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "nav.packaging": "包装",
   "packBrief.title": "包装（刀模与设计稿）",
   "packBrief.subtitle":
-    "与询价同时开启的包装任务：刀模（die-cut）、设计稿、印刷文件和实物包装照片。供应商稍后在订单中审核设计稿。",
+    "与 Pre-order 同时开启的包装任务：刀模（die-cut）、设计稿、印刷文件和实物包装照片。供应商稍后在订单中审核设计稿。",
   "packBrief.empty": "暂无包装任务。",
   "packBrief.detailTitle": "包装：{product}",
   "packBrief.status.open": "制作中",
@@ -593,7 +593,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "packBrief.card.dimsChanged": "尺寸于 {date} 变更",
   "packBrief.card.view": "打开任务",
   "packBrief.rfq.owner": "包装（刀模与设计稿）负责方",
-  "packBrief.rfq.openNow": "与询价同时开启包装任务",
+  "packBrief.rfq.openNow": "与 Pre-order 同时开启包装任务",
   "packBrief.rfq.brief": "给设计公司的说明（可选）",
   "packBrief.rfq.hint":
     "设计公司在供应商报价期间准备刀模和设计稿；销售尚未确认。",
@@ -607,7 +607,7 @@ export const zh: Record<keyof typeof pt, string> = {
   "packBrief.error.not_found": "未找到包装任务。",
   "packBrief.error.invalid_dims": "请填写外箱的长、宽、高（厘米）。",
   "packBrief.error.document_required": "请选择文件。",
-  "settings.option.packagingBriefAt.rfq": "开启询价时（与报价并行）",
+  "settings.option.packagingBriefAt.rfq": "开启 Pre-order 时（与报价并行）",
   "settings.option.packagingBriefAt.selection": "选定供应商时",
   "settings.option.packagingBriefAt.order": "仅在订单中（沿用旧流程）",
   "settings.option.packagingAgencyAuto":

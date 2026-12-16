@@ -737,7 +737,7 @@ export const zh: Record<keyof typeof pt, string> = {
 
   "orders.followup.title": "再次购买 / 新报价",
   "orders.followup.hint":
-    "按原订单数据补货，或申请新报价重新谈判。两者都会创建预填好的采购申请，并走正常流程（询价、报价、定金）。",
+    "按原订单数据补货，或申请新报价重新谈判。两者都会创建预填好的采购申请，并走正常流程（Pre-order、报价、定金）。",
   "orders.followup.lastQuantity": "上次数量",
   "orders.followup.lastPrice": "上次销售单价",
   "orders.followup.lastDate": "采购日期",
@@ -798,7 +798,7 @@ export const zh: Record<keyof typeof pt, string> = {
 
   "requests.sourcingDemand.label": "产品尚未在目录中：希望 Wellmix 寻找供应商",
   "requests.sourcingDemand.hint":
-    "请将产品留空并描述您需要的商品。Wellmix 会为中国寻源团队登记需求，寻找供应商，然后像普通申请一样发起询价。",
+    "请将产品留空并描述您需要的商品。Wellmix 会为中国寻源团队登记需求，寻找供应商，然后像普通申请一样发起 Pre-order。",
   "orders.cargo.title": "货物与交付",
   "orders.cargo.hint":
     "您要运输的货物和目的地。箱数、体积和重量为采购单预计值，装货时请核对。",

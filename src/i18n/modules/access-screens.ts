@@ -50,6 +50,8 @@ export const pt = {
   "team.screens.saveHint": "As telas valem na próxima tela que a pessoa abrir.",
   "function.desc.buyer":
     "abre RFQ, escolhe fornecedor, valida ficha e imagens, acompanha produção e recebimento",
+  "function.desc.purchasing_assistant":
+    "o mesmo do Analista de compras: abre RFQ, escolhe fornecedor, valida ficha e imagens, acompanha produção e recebimento",
   "function.desc.product_manager":
     "libera dumping; cuida de produto, linha, vitrine, marketing e pós-venda",
   "function.desc.planner":
@@ -125,6 +127,8 @@ export const en: Record<keyof typeof pt, string> = {
   "team.screens.saveHint": "Screens apply on the next page the person opens.",
   "function.desc.buyer":
     "opens RFQs, picks the supplier, validates sheet and images, follows production and receiving",
+  "function.desc.purchasing_assistant":
+    "same as the Purchasing analyst: opens RFQs, picks the supplier, validates sheet and images, follows production and receiving",
   "function.desc.product_manager":
     "releases dumping holds; owns product, line, storefront, marketing and after-sales",
   "function.desc.planner":
@@ -196,7 +200,10 @@ export const zh: Record<keyof typeof pt, string> = {
   "team.screens.default": "按职能默认（{n} 个页面）",
   "team.screens.adminNote": "管理员：可打开所有页面，无需勾选。",
   "team.screens.saveHint": "此人下次打开页面时生效。",
-  "function.desc.buyer": "发起询价、选定供应商、审核资料和图片、跟进生产和收货",
+  "function.desc.buyer":
+    "发起 Pre-order、选定供应商、审核资料和图片、跟进生产和收货",
+  "function.desc.purchasing_assistant":
+    "与采购分析员相同：发起 Pre-order、选定供应商、审核资料和图片、跟进生产和收货",
   "function.desc.product_manager":
     "解除反倾销锁定；负责产品、产品线、橱窗、营销和售后",
   "function.desc.planner": "审批预成本（第一级），跟进 ETD、跟单、集装箱和运费",

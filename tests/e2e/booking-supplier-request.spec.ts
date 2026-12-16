@@ -10,6 +10,7 @@ import {
   login,
   selectAndOpenSupplierRequest,
   setManualFx,
+  setOrderRecheck,
   stepItem,
 } from "./helpers";
 
@@ -38,6 +39,8 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await login(page, "admin@wellmix.com");
   // Câmbio manual: a simulação da proposta (adiante) precisa de câmbio.
   await setManualFx(page);
+  // O padrão do pedido: o que a consulta combinou fecha sozinho (passo 7).
+  await setOrderRecheck(page, false);
   await importAndClose(
     page,
     bookingSheet("Shenzhen Supplier A", codeA, `Glass cup ${TAG} 350ml`),
@@ -676,6 +679,72 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await page.click("[data-request-product-registration]");
   await page.waitForURL(/\/app\/product-registration\/[^/?#]+/);
   const registrationUrl = new URL(page.url()).pathname;
+  // Próxima ação como botão (dono, 15/12/2026): na lista das consultas e na
+  // dos produtos, "Completar o cadastro" leva ao cadastro do produto.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/app/product-registration");
+  const nextLink = page.locator("[data-registration-next-link]").first();
+  await expect(nextLink).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("next-action-inquiries.png"),
+  });
+  await page.locator("[data-registration-inquiry-open]").first().click();
+  await expect(
+    page
+      .locator("[data-registration-row] [data-registration-next-link]")
+      .first(),
+  ).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("next-action-products.png"),
+  });
+  await page
+    .locator("[data-registration-row] [data-registration-next-link]")
+    .first()
+    .click();
+  await page.waitForURL(/\/app\/product-registration\/[^/?#]+/);
+  await page.goto(registrationUrl);
+  // Vídeo do item (dono, 11/12/2026; docs/PRODUCT_REGISTRATION.md, "Vídeo do
+  // item"): subido no book, aparece ao lado da arte e precisa ser assistido
+  // inteiro, só com play e pausa, antes de cadastrar.
+  const bookHref = await page
+    .locator('a[href^="/app/booking/lots/"]')
+    .first()
+    .getAttribute("href");
+  await page.goto(bookHref!);
+  await page
+    .locator("[data-booking-item-video-input]")
+    .first()
+    .setInputFiles("tests/fixtures/item-video.webm");
+  await expect(
+    page.locator("[data-booking-item-video-open]").first(),
+  ).toBeVisible();
+  await page.goto(registrationUrl);
+  // Rascunho automático (dono, 15/12/2026): o digitado grava sozinho e volta
+  // depois de atualizar a página.
+  const b2c = page.locator('[name="f.descrSale"]');
+  await b2c.fill("Texto salvo sozinho E2E");
+  await expect(
+    page.locator("[data-registration-autosave=saved]"),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.locator('[name="f.descrSale"]')).toHaveValue(
+    "Texto salvo sozinho E2E",
+  );
+  await expect(
+    page.locator("[data-registration-video-state=pending]"),
+  ).toBeVisible();
+  await page.click("[data-registration-video-open]");
+  const player = page.locator("[data-registration-video-modal]");
+  await expect(player.locator("video")).not.toHaveAttribute("controls");
+  await player.locator("[data-registration-video-play]").click();
+  await expect(player.locator("[data-registration-video-pause]")).toBeVisible();
+  await expect(
+    player.locator("[data-registration-video-message=ended]"),
+  ).toBeVisible({ timeout: 15_000 });
+  await player.locator("[data-registration-video-close]").click();
+  await expect(
+    page.locator("[data-registration-video-state=watched]"),
+  ).toBeVisible();
   await page.fill("[data-request-product-name]", `Copo de vidro ${TAG}`);
   await page.selectOption("[data-request-product-line]", { index: 1 });
   await page.click("[data-request-product-create]");
@@ -717,6 +786,17 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(
     page.locator(`[data-request-to-order="${requestId}"]`),
   ).toBeVisible();
+  // Com quem está e a pendência "Criar o pedido da consulta" (dono,
+  // 16/12/2026; docs/INQUIRY_ORDER.md, "Criar pedido nas Pendências").
+  await expect(
+    page.locator(`[data-request-order-who="${requestId}"]`),
+  ).toBeVisible();
+  await page.goto("/app/tasks");
+  await expect(
+    page.locator(
+      `[data-task-row] a[href="/app/supplier-requests/${requestId}/order"]`,
+    ),
+  ).not.toHaveCount(0);
   // Pedido da consulta (dono, 29/11/2026; docs/INQUIRY_ORDER.md): a Consulta
   // conta os itens cadastrados e, com tudo decidido, leva à conferência.
   await page.goto(requestUrl);
@@ -730,7 +810,7 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await orderSummary.locator("[data-inquiry-order-open]").click();
   await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
   await expect(page.locator("h1").first()).toContainText(
-    "Confirmar o pedido da consulta",
+    "Confirmar o pedido da Pre-order",
   );
   const orderLine = page.locator(`[data-inquiry-order-line="${requestId}"]`);
   await expect(orderLine.locator("input[type=checkbox]")).toBeChecked();
@@ -744,10 +824,19 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(cartonsCell).not.toHaveText(cartonsBefore ?? "");
   await qtyInput.fill(agreedQty);
   await expect(cartonsCell).toHaveText(cartonsBefore ?? "");
-  // Dados do pedido e rascunho (dono, 01/12/2026): o que foi digitado fica
-  // na consulta, e a lista das encerradas abre o rascunho.
-  await page.fill('[data-inquiry-order-term="brokerCode"]', "80");
-  await page.fill('[data-inquiry-order-term="portCode"]', "62");
+  // Dados do pedido fixos (dono, 16/12/2026; docs/INQUIRY_ORDER.md, seções
+  // 17 e 18): nada se digita. Copo de vidro não está na regra do despachante:
+  // vai o padrão (80). O administrador não é Comprador e não cria o pedido.
+  await expect(
+    page.locator('[data-inquiry-order-fixed-field="broker"] dd'),
+  ).toHaveAttribute("data-inquiry-order-fixed-code", "80");
+  await expect(page.locator("[data-inquiry-order-form] input")).toHaveCount(0);
+  await expect(
+    page.locator("[data-inquiry-order-buyer-blocked]"),
+  ).toBeVisible();
+  await expect(page.locator("[data-inquiry-order-submit]")).toBeDisabled();
+  // O rascunho guarda os itens e as quantidades; a lista das encerradas
+  // abre o rascunho.
   await page.click("[data-inquiry-order-save-draft]");
   await page.waitForURL(/[?&]draft=saved/);
   await expect(page.locator("[data-inquiry-order-draft]")).toBeVisible();
@@ -757,14 +846,18 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(draftButton).toHaveText("Abrir rascunho do pedido");
   await draftButton.click();
   await page.waitForURL(/\/app\/supplier-requests\/[^/?]+\/order$/);
-  await expect(
-    page.locator('[data-inquiry-order-term="brokerCode"]'),
-  ).toHaveValue("80");
-  await expect(
-    page.locator('[data-inquiry-order-term="portCode"]'),
-  ).toHaveValue("62");
+  const orderPageUrl = page.url();
+  // O Comprador cria o pedido (seção 18).
+  await login(page, "operador@wellmix.com");
+  await page.goto(orderPageUrl);
+  await expect(page.locator("[data-inquiry-order-buyer-blocked]")).toHaveCount(
+    0,
+  );
   // O embarque da entrega, para achar o pedido no calendário adiante.
-  const etd = await page.locator('input[name="d_etd_1"]').inputValue();
+  const etd =
+    (await page
+      .locator('[data-inquiry-order-delivery="1"]')
+      .getAttribute("data-inquiry-order-etd")) ?? "";
   // Ocupação mínima para criar o pedido (dono, 07/12/2026;
   // docs/INQUIRY_ORDER.md, seção 14): a quantidade que enche o container, e o
   // "Criar assim mesmo" passa o aviso de 98% a 100%.
@@ -780,7 +873,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(createdNotice).toHaveAttribute("data-inquiry-order-send", "off");
   await expect(page.locator("[data-inquiry-order-record]")).toHaveCount(1);
   await expect(page.locator("[data-inquiry-order-line]")).toHaveCount(0);
-  await createdNotice.getByRole("link", { name: "Abrir o pedido" }).click();
+  const createdHref = await createdNotice
+    .getByRole("link", { name: "Abrir o pedido" })
+    .getAttribute("href");
+  // De volta ao administrador para o resto do caminho.
+  await login(page, "admin@wellmix.com");
+  await page.goto(createdHref!);
   await page.waitForURL(/\/app\/orders\/[^/?]+$/);
   await expect(
     // Fase 5e: o selo do pedido mostra o marco atual (não a etapa).
@@ -907,13 +1005,12 @@ test("booking → seleção de itens → solicitação ao fornecedor → produto
   await expect(page.locator("[data-step-actions]")).not.toContainText(
     /Arte final|Certificado|Validação da arte/,
   );
-  await expect(
-    stepItem(page, /^Prazo de produção/).locator('a[href$="/die-cut"]'),
-  ).toBeVisible();
-  await page.goto(`${orderUrl}/die-cut`);
-  await expect(
-    page.locator("[data-die-cut-terms] input[name=leadTimeDays]").first(),
-  ).toHaveValue("35");
+  // Sem a reconferência no pedido (o padrão; dono, 15/12/2026), o prazo de
+  // 35 dias combinado na consulta já fecha o item, sem o fornecedor confirmar.
+  await expect(stepItem(page, /^Prazo de produção/)).toHaveAttribute(
+    "data-status",
+    "done",
+  );
 });
 
 /*
