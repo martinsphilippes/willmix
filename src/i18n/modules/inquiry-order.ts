@@ -113,16 +113,17 @@ export const pt = {
   "inquiryOrder.form.hint":
     "O que o pedido de importação leva ao Sankhya além dos itens. Dá para salvar o rascunho e voltar depois.",
   "inquiryOrder.form.hintLast":
-    "O que o pedido de importação leva ao Sankhya além dos itens. Comprador, tipo de negociação, despachante e porto vieram do último pedido deste fornecedor no Sankhya: confira. Dá para salvar o rascunho e voltar depois.",
+    "O que o pedido de importação leva ao Sankhya além dos itens. O tipo de negociação é o mais usado nos pedidos deste fornecedor, e despachante e porto vieram do último pedido dele no Sankhya: confira. Dá para salvar o rascunho e voltar depois.",
   "inquiryOrder.form.draftSaved": "Rascunho salvo em {at}.",
   "inquiryOrder.form.draftNotice":
     "Rascunho do pedido salvo. Ele fica na consulta até o pedido ser criado.",
   "inquiryOrder.form.saveDraft": "Salvar rascunho",
   "inquiryOrder.form.buyerCode": "Comprador",
   "inquiryOrder.form.buyerCodeHint":
-    "Código do comprador no Sankhya (CODVEND).",
+    "Quem abriu a tela, pelo código de vendedor da ficha da pessoa (CODVEND). Sem o código, escolha na lista.",
   "inquiryOrder.form.paymentCode": "Tipo de negociação",
-  "inquiryOrder.form.paymentCodeHint": "Código no Sankhya (CODTIPVENDA).",
+  "inquiryOrder.form.paymentCodeHint":
+    "A condição mais usada nos pedidos deste fornecedor no Sankhya (CODTIPVENDA).",
   "inquiryOrder.form.brokerCode": "Despachante",
   "inquiryOrder.form.brokerCodeHint": "Código do despachante no Sankhya.",
   "inquiryOrder.form.portCode": "Porto de embarque",
@@ -277,15 +278,17 @@ export const en: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.hint":
     "What the import order carries to Sankhya besides the items. You can save the draft and come back later.",
   "inquiryOrder.form.hintLast":
-    "What the import order carries to Sankhya besides the items. Buyer, negotiation type, broker and port came from this supplier's last order in Sankhya: please check. You can save the draft and come back later.",
+    "What the import order carries to Sankhya besides the items. The negotiation type is the one most used in this supplier's orders, and broker and port came from their last order in Sankhya: please check. You can save the draft and come back later.",
   "inquiryOrder.form.draftSaved": "Draft saved on {at}.",
   "inquiryOrder.form.draftNotice":
     "Order draft saved. It stays in the inquiry until the order is created.",
   "inquiryOrder.form.saveDraft": "Save draft",
   "inquiryOrder.form.buyerCode": "Buyer",
-  "inquiryOrder.form.buyerCodeHint": "Buyer code in Sankhya (CODVEND).",
+  "inquiryOrder.form.buyerCodeHint":
+    "Whoever opened the screen, by the seller code on their profile (CODVEND). Without it, pick from the list.",
   "inquiryOrder.form.paymentCode": "Negotiation type",
-  "inquiryOrder.form.paymentCodeHint": "Code in Sankhya (CODTIPVENDA).",
+  "inquiryOrder.form.paymentCodeHint":
+    "The condition most used in this supplier's orders in Sankhya (CODTIPVENDA).",
   "inquiryOrder.form.brokerCode": "Customs broker",
   "inquiryOrder.form.brokerCodeHint": "Broker code in Sankhya.",
   "inquiryOrder.form.portCode": "Port of loading",
@@ -437,15 +440,17 @@ export const zh: Record<keyof typeof pt, string> = {
   "inquiryOrder.form.hint":
     "进口订单除产品外发送到 Sankhya 的内容。可以保存草稿，稍后继续。",
   "inquiryOrder.form.hintLast":
-    "进口订单除产品外发送到 Sankhya 的内容。采购员、交易类型、报关行和港口取自该供应商在 Sankhya 的上一张订单，请核对。可以保存草稿，稍后继续。",
+    "进口订单除产品外发送到 Sankhya 的内容。交易类型为该供应商订单中最常用的，报关行和港口取自其在 Sankhya 的上一张订单，请核对。可以保存草稿，稍后继续。",
   "inquiryOrder.form.draftSaved": "草稿保存于 {at}。",
   "inquiryOrder.form.draftNotice":
     "订单草稿已保存，在订单创建前保留在咨询单中。",
   "inquiryOrder.form.saveDraft": "保存草稿",
   "inquiryOrder.form.buyerCode": "采购员",
-  "inquiryOrder.form.buyerCodeHint": "Sankhya 中的采购员代码（CODVEND）。",
+  "inquiryOrder.form.buyerCodeHint":
+    "打开此页面的人，按其资料中的销售员代码（CODVEND）。没有代码时请从列表中选择。",
   "inquiryOrder.form.paymentCode": "交易类型",
-  "inquiryOrder.form.paymentCodeHint": "Sankhya 中的代码（CODTIPVENDA）。",
+  "inquiryOrder.form.paymentCodeHint":
+    "该供应商在 Sankhya 订单中最常用的条件（CODTIPVENDA）。",
   "inquiryOrder.form.brokerCode": "报关行",
   "inquiryOrder.form.brokerCodeHint": "Sankhya 中的报关行代码。",
   "inquiryOrder.form.portCode": "装运港",

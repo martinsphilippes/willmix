@@ -8,6 +8,7 @@ import {
   portalNoteDocOf,
   portalNoteKey,
   portalNoteKeyPrefix,
+  preferredPaymentCode,
 } from "@/lib/inquiry-order-terms";
 
 /*
@@ -259,5 +260,17 @@ describe("chave do portal na nota (docs/INQUIRY_ORDER.md, seção 13)", () => {
     expect(portalNoteKeyPrefix("a' OR 1=1 --")).toBeNull();
     expect(portalNoteKeyPrefix("50%_")).toBeNull();
     expect(portalNoteDocOf("50%_", "WMX-50%_-P")).toBeNull();
+  });
+});
+
+describe("condição prioritária do Supplier (dono, 16/12/2026)", () => {
+  it("a mais usada que está ativa; sem nenhuma, a padrão", () => {
+    expect(preferredPaymentCode(["33", "192"], ["192", "33"], "1")).toBe("33");
+    // A mais usada saiu da lista ativa: vale a próxima.
+    expect(preferredPaymentCode(["33", "192"], ["192"], "1")).toBe("192");
+    expect(preferredPaymentCode(["33"], ["192"], "1")).toBe("1");
+    expect(preferredPaymentCode(null, ["192"], "1")).toBe("1");
+    // Sem a lista ativa (não carregou): a mais usada.
+    expect(preferredPaymentCode(["33"], [], null)).toBe("33");
   });
 });

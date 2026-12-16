@@ -33,6 +33,7 @@ import {
   portalNoteDocOf,
   portalNoteKey,
   portalNoteKeyPrefix,
+  preferredPaymentCode,
   type InquiryOrderDraft,
   type InquiryOrderTerms,
   type PortalNoteDoc,
@@ -218,23 +219,30 @@ async function lastSends(orderIds: string[]) {
 }
 
 /**
- * Códigos do último pré-pedido do fornecedor no Sankhya (comprador, tipo de
- * negociação, despachante, porto e incoterm), para a tela já abrir com eles.
- * Sem pedido anterior ou com erro: nulo (a tela pede).
+ * Códigos do último pré-pedido do fornecedor no Sankhya (despachante, porto e
+ * incoterm), para a tela já abrir com eles, e as condições de pagamento dos
+ * pré-pedidos dele, da mais usada para a menos usada (no empate, a mais
+ * recente): a condição prioritária do Supplier até o Sankhya ter o campo
+ * próprio (dono, 16/12/2026). Sem pedido anterior ou com erro: nulo.
  */
 async function lastSupplierTerms(codParc: string) {
   if (!/^\d+$/.test(codParc)) return null;
   try {
     const { executeQuery } = await import("@/lib/integrations/sankhya-client");
-    const table = await executeQuery(
-      `SELECT TOP 1 CODVEND, CODTIPVENDA, AD_CODDESPACHANTE, AD_PORTOEMBARQUE, AD_INCOTERM FROM TGFCAB WHERE CODTIPOPER = ${IMPORT_ORDER_FIXED.top} AND CODPARC = ${codParc} ORDER BY NUNOTA DESC`,
-    );
+    const where = `CODTIPOPER = ${IMPORT_ORDER_FIXED.top} AND CODPARC = ${codParc}`;
+    const [table, used] = await Promise.all([
+      executeQuery(
+        `SELECT TOP 1 AD_CODDESPACHANTE, AD_PORTOEMBARQUE, AD_INCOTERM FROM TGFCAB WHERE ${where} ORDER BY NUNOTA DESC`,
+      ),
+      executeQuery(
+        `SELECT CODTIPVENDA, COUNT(*) AS QTD, MAX(NUNOTA) AS ULTIMA FROM TGFCAB WHERE ${where} AND CODTIPVENDA > 0 GROUP BY CODTIPVENDA ORDER BY COUNT(*) DESC, MAX(NUNOTA) DESC`,
+      ),
+    ]);
     const row = table.rows[0];
     if (!row) return null;
     const text = (v: unknown) => (v == null ? "" : String(v).trim());
     return {
-      buyerCode: text(row.CODVEND),
-      paymentCode: text(row.CODTIPVENDA),
+      paymentsByUse: used.rows.map((r) => text(r.CODTIPVENDA)).filter(Boolean),
       brokerCode: text(row.AD_CODDESPACHANTE),
       portCode: text(row.AD_PORTOEMBARQUE),
       incoterm: text(row.AD_INCOTERM).toUpperCase(),
@@ -349,12 +357,22 @@ export async function inquiryOrderView(
       demands.length > 0 && demands.every((d) => d.origin === "replenishment"),
     customerOrder:
       demands.length > 0 && demands.some((d) => d.origin !== "replenishment"),
-    buyerCode: user.sellerCode ?? sankhya.buyerCode,
-    paymentCode: sankhya.paymentCode,
+    // Comprador: quem abriu a tela (dono, 16/12/2026).
+    buyerCode: user.sellerCode?.trim() || null,
+    // Condição prioritária do Supplier: a mais usada nos pedidos dele que
+    // ainda está ativa; sem nenhuma, a padrão da Integração.
+    paymentCode: preferredPaymentCode(
+      last?.paymentsByUse,
+      options.payments.map((o) => o.code),
+      sankhya.paymentCode,
+    ),
     last,
   });
+  const merged = mergeTerms(base, draft?.terms);
   return {
-    terms: mergeTerms(base, draft?.terms),
+    // Quem abre a tela é o comprador, também sobre o rascunho (sem código no
+    // login, fica o do rascunho, se houver).
+    terms: base.buyerCode ? { ...merged, buyerCode: base.buyerCode } : merged,
     draft,
     termsFromLast: !!last,
     options,
