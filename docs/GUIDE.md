@@ -27,7 +27,7 @@ O Guia abre com o perfil já escolhido pelo papel do login (`guideProfileOf`): A
 
 ## 2. Onde aparece
 
-- **Balão** (`GuideBubble`, `src/components/guide-bubble.tsx`, no layout do portal). Fica no canto de baixo, à direita, acima das barras fixas de Salvar. Abre um painel com o Guia e com "Abrir em tela cheia". No celular, o painel ocupa a tela. Sai da frente quando o painel de chat está aberto. O Guia carrega na primeira vez que abre e mantém a conversa enquanto a página está aberta.
+- **Balão** (`GuideBubble`, `src/components/guide-bubble.tsx`, no layout do portal). Fica no canto de baixo, à direita, acima das barras fixas de Salvar. Desde 16/12/2026 abre um chat simples (seção 7), não mais o Guia completo; o ícone de expandir no cabeçalho do chat abre o Guia completo noutra aba. No celular, o painel ocupa a tela. Sai da frente quando o painel de chat está aberto.
 - **Treinamento**:
   - na lista de cursos, o quadro "Guia Wellmix: tire as suas dúvidas" com o Guia (`GuideTrainingPanel`);
   - no curso aberto, o atalho "Perguntar ao Guia" ao lado de "Abrir em tela cheia", que abre o balão (`GuideOpenButton`).
@@ -85,9 +85,25 @@ O mesmo botão está no artifact do claude.ai (versão 7).
 
 ## 6. Testes
 
-- `tests/unit/guide.test.ts`: quem usa e quem ensina, os caminhos do banco, a trava, o vigia na página do player, a junção das mensagens, a ponte e os textos.
+- `tests/unit/guide.test.ts`: quem usa e quem ensina, os caminhos do banco, a trava, o vigia na página do player, a junção das mensagens, a ponte, os textos e, no chat do balão, a busca, a linha de fontes, os links e a tela aberta pelo menu.
 - `tests/e2e/guide.spec.ts`:
-  - o balão do administrador, a pergunta e "Verificar as fontes";
+  - o chat do balão do administrador: sugestões, pergunta, "Fontes", fechar e abrir com a conversa, "Nova conversa";
   - a prova final, que fecha o balão e faz a IA recusar com `exam_lock`;
   - o Guia no Treinamento;
   - o operador fora da lista, que não vê o Guia e recebe 404/403.
+
+## 7. Chat do balão (dono, 16/12/2026)
+
+Pedido do dono: "o guia tem que poder responder perguntas de dia a dia dos usuários, e tem que ser mais clean o bubble a parte interna depois que abre, somente no bubble tem que ser simples como um chat comum tecnológico". Vale por cima da seção 2 para o balão; o Treinamento segue com o Guia completo.
+
+**A tela** (`GuideChat`, `src/components/guide-chat.tsx`): cabeçalho com o nome, "Nova conversa", expandir (o Guia completo) e fechar; na primeira vez, a saudação com o nome e quatro sugestões ("O que eu tenho para fazer hoje?", "Como funciona esta tela?", "Tenho alguma pendência atrasada?", "Qual curso do Treinamento eu faço?"); as mensagens em balões; o campo que cresce com o texto (Enter envia, Shift+Enter quebra a linha). Cada resposta tem "Fontes (N)", que abre a lista dos trechos usados (com o link do curso quando é do Treinamento), e o copiar. A conversa fica na aba do navegador (`sessionStorage`), sem gravar no banco. Textos em `src/i18n/modules/guide.ts` (`guide.chat.*`), sem a tradução automática da tela (`data-no-translate`).
+
+**Perguntas do dia a dia**: a rota `/api/guide/chat` (`src/app/api/guide/chat/route.ts`) manda à IA, junto com a pergunta:
+
+- o contexto de quem pergunta, lido na hora (`guideContextFor`, `src/lib/services/guide-context.ts`): nome, papel, a tela aberta (o item do menu pelo endereço), os itens do menu que o login vê com o endereço, e as Pendências dele (total, atrasadas e as 12 mais urgentes com prazo e link, pela mesma regra do menu, `flowTasksFor`). Na visão por perfil, o perfil escolhido;
+- os trechos da base achados para a pergunta (a mesma base do Guia completo, lida no servidor e com a busca BM25 em `src/lib/guide/search.ts`, `src/lib/services/guide-knowledge.ts`); com "qual curso eu faço", o catálogo do curso do papel entra junto;
+- as lições do dono (correções), para quem ensina ou quando ele ligou "lições para todos" no Guia completo.
+
+A IA pode buscar e ler mais trechos (`buscar` e `ler`, no servidor, até 4 rodadas), responde curto e com links para as telas do menu da pessoa, e termina com a linha `[[fontes: …]]`, que a rota tira do texto e vira a lista de fontes (`splitSources`, `src/lib/guide/chat.ts`). Links só para `/app…` ou `https` (`safeGuideHref`). A rota manda o andamento ("Procurando: …") e a resposta em linhas de JSON. Modelo: Sonnet 5.5, pela credencial da IA das Configurações.
+
+O que o chat **não** vê: pedidos, valores, clientes e cadastros além das Pendências; ele diz em que tela encontrar. Mesmas travas do Guia: só quem usa o Guia (403) e nunca com a prova final aberta (423 `exam_lock`).

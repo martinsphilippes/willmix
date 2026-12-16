@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   // rota, que precisa dos arquivos junto da função na Vercel.
   outputFileTracingIncludes: {
     "/app/guide/**": ["./src/lib/guide/knowledge/**/*"],
+    "/api/guide/chat": ["./src/lib/guide/knowledge/**/*"],
   },
   async headers() {
     return [
